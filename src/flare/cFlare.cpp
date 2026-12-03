@@ -24,20 +24,20 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // green golden would NOT catch.
 void cFlare::InitialiseObject()
 {
-    if (*(int *)((char *)this + 0x58) == -1) {
+    if (m_handle == -1) {
         sInitFlare init;
-        char *src = *(char **)((char *)this + 0x44);
-        init.pos = *(Vector *)(src + 0x34);
-        init.size = *(float *)(src + 0x40);
-        init.col[2] = src[0x44];
-        init.col[1] = src[0x45];
-        init.col[0] = src[0x46];
-        init.col[3] = src[0x47];
-        init.type = *(int *)(src + 0x48);
+        sInitFlareObj *src = (sInitFlareObj *)m_objInit;
+        init.pos = src->pos;
+        init.size = src->size;
+        init.col[2] = src->col[0];
+        init.col[1] = src->col[1];
+        init.col[0] = src->col[2];
+        init.col[3] = src->col[3];
+        init.type = src->type;
         cEffectFlares *fx = ((cFlareMgr *)g_effectsManager)->flares;
-        *(int *)((char *)this + 0x58) = fx->StartFlare(init);
+        m_handle = fx->StartFlare(init);
     }
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
+    cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
 }
 
 // cFlare::ShutDownObject()  (OG 0x0043c6e0, 0x32 bytes; PS2 0x0035bce0, vtable slot 7) — run the cObject base
@@ -45,15 +45,15 @@ void cFlare::InitialiseObject()
 // sub-object both exist, stop the active flare; finally mark the handle inactive.
 void cFlare::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    if (*(int *)((char *)this + 0x58) != -1) {
+    cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    if (m_handle != -1) {
         cFlareMgr *mgr = (cFlareMgr *)g_effectsManager;
         if (mgr != 0) {
             cEffectFlares *fx = mgr->flares;
             if (fx != 0)
-                fx->StopFlare(*(int *)((char *)this + 0x58));
+                fx->StopFlare(m_handle);
         }
-        *(int *)((char *)this + 0x58) = -1;
+        m_handle = -1;
     }
 }
 
@@ -62,11 +62,11 @@ void cFlare::ShutDownObject()
 // stop every flare in the @+0x5c handle array (count @+0x58) and reset each handle to -1.
 void cFlareCircle::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    int *p = (int *)((char *)this + 0x5c);
+    cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    int *p = m_handles;
     if (*p != -1 && g_effectsManager != 0 && ((cFlareMgr *)g_effectsManager)->flares != 0) {
         int i = 0;
-        while (i < *(int *)((char *)this + 0x58)) {
+        while (i < m_count) {
             ((cFlareMgr *)g_effectsManager)->flares->StopFlare(*p);
             *p = -1;
             i++;
@@ -140,41 +140,40 @@ extern float g_pt1_531104;   // 0x00531104 (= 0.1f). The PS2 twin DIVIDES by 10.
 // WINS; DO NOT REVERT THE MAPPING TO BUY THE POINT BACK.**
 void cFlareCircle::InitialiseObject()
 {
-    char *t = (char *)this;
-    int  *slot = (int *)(t + 0x5c);
+    int  *slot = m_handles;
     if (*slot == -1) {
-        char *cfg = *(char **)(t + 0x44);
+        sInitFlareCircle *cfg = (sInitFlareCircle *)m_objInit;
         sInitFlare init;
-        *(int *)&init.size = *(int *)(cfg + 0x48);
-        init.col[2] = *(unsigned char *)(cfg + 0x4c);
-        init.col[1] = *(unsigned char *)(cfg + 0x4d);
-        init.col[0] = *(unsigned char *)(cfg + 0x4e);
-        init.col[3] = *(unsigned char *)(cfg + 0x4f);
-        init.type = *(int *)(cfg + 0x50);
-        int count = *(int *)(cfg + 0x44);
-        *(int *)(t + 0x58) = count;
+        *(int *)&init.size = *(int *)&cfg->size;
+        init.col[2] = cfg->col[0];
+        init.col[1] = cfg->col[1];
+        init.col[0] = cfg->col[2];
+        init.col[3] = cfg->col[3];
+        init.type = cfg->type;
+        int count = cfg->count;
+        m_count = count;
         if (*(int *)((char *)gpRenderer + 0x4d0) < 7)
-            *(int *)(t + 0x58) = (int)((float)(*(int *)((char *)gpRenderer + 0x4d0) + 3)
-                                     * (float)count * g_pt1_531104);
+            m_count = (int)((float)(*(int *)((char *)gpRenderer + 0x4d0) + 3)
+                            * (float)count * g_pt1_531104);
         float a = 0.0f;
-        float step = (g_pi531038 + g_pi531038) / (float)*(int *)(t + 0x58);
+        float step = (g_pi531038 + g_pi531038) / (float)m_count;
         int   i = 0;
-        if (*(int *)(t + 0x58) > 0) {
+        if (m_count > 0) {
             do {
                 float c = (float)cos(a);
-                *(int *)&init.pos.y = *(int *)(cfg + 0x38);
-                init.pos.x = c * *(float *)(cfg + 0x40) + *(float *)(cfg + 0x34);
+                *(int *)&init.pos.y = *(int *)&cfg->centre.y;
+                init.pos.x = c * cfg->radius + cfg->centre.x;
                 float s = (float)sin(a);
-                init.pos.z = s * *(float *)(cfg + 0x40) + *(float *)(cfg + 0x3c);
+                init.pos.z = s * cfg->radius + cfg->centre.z;
                 int h = ((cFlareMgr *)g_effectsManager)->flares->StartFlare(init);
                 a = a + step;
                 *slot = h;
                 i++;
                 slot++;
-            } while (i < *(int *)(t + 0x58));
+            } while (i < m_count);
         }
     }
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -253,7 +252,7 @@ void *cRegisterFlare::MakeGameObj(int version, void *initData)
     cFlare *obj = (cFlare *)::operator new(0x5c);
     if (obj != 0) {
         new ((cObject *)obj) cObject(eObjType(9), (sInitCObject *)initData, 0);
-        *(int *)((char *)obj + 0x58) = -1;
+        obj->m_handle = -1;
         *(int *)obj = (int)&cFlare_vt;
         return obj;
     }

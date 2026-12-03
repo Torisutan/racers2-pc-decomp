@@ -23,18 +23,46 @@
 struct cFlareMgr    { char _pad[0x84]; cEffectFlares *flares; };      // cEffectsManager: cEffectFlares* @+0x84
 extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
 
-struct cFlare {
+#include "InitCObject.h"   // sInitCObject -- the spawn descriptors below extend it
+
+// The spawn descriptors the two flare objects read through cObject::m_objInit (+0x44). Field offsets are the
+// ones the InitialiseObject bodies read; names [inferred] from how the fields are used.
+struct sInitFlareObj : sInitCObject {
+    Vector        pos;      // +0x34  flare position
+    float         size;     // +0x40
+    unsigned char col[4];   // +0x44  stored channel-swapped into sInitFlare::col (see cFlare.cpp)
+    int           type;     // +0x48  flare texture index
+};
+struct sInitFlareCircle : sInitCObject {
+    Vector        centre;   // +0x34  ring centre (y copied straight, x/z offset by radius*cos/sin)
+    float         radius;   // +0x40
+    int           count;    // +0x44  flares on the ring (scaled down on low detail)
+    float         size;     // +0x48
+    unsigned char col[4];   // +0x4c
+    int           type;     // +0x50
+};
+typedef char _chk_sInitFlareObj[(sizeof(sInitFlareObj) == 0x4c) ? 1 : -1];
+typedef char _chk_sInitFlareCircle[(sizeof(sInitFlareCircle) == 0x54) ? 1 : -1];
+
+struct cFlare : cObject {
     // 0x0043c650 (slot 4; PS2 InitialiseObject__6cFlareFv 0x35bc20) -- if no flare is active yet
     // (@+0x58 == -1), build an sInitFlare from the descriptor at @+0x44 and start one; then the base init.
     void InitialiseObject();
     void ShutDownObject();       // 0x0043c6e0 (slot 7) base + stop the active flare (if the effect exists) + reset handle
+
+    int m_handle;                // +0x58  active cEffectFlares handle, -1 = none (MakeGameObj seeds -1)
 };
+typedef char _chk_cFlare[(sizeof(cFlare) == 0x5c) ? 1 : -1];
 
 // cFlareCircle — sibling in cFlare.cpp (PC vtable 0x005310b4, object size 0x25c); holds a handle ARRAY @+0x5c
 // (count @+0x58). ShutDownObject stops every active flare in the array.
-struct cFlareCircle {
+struct cFlareCircle : cObject {
     void ShutDownObject();       // 0x0043c8d0 (slot 7) base + stop each flare in the @+0x5c array + reset handles
     void InitialiseObject();     // 0x0043c7a0 (slot 4) place the ring of flares (PS2 0x35b860)
+
+    int m_count;                 // +0x58  flares actually started (descriptor count, detail-scaled)
+    int m_handles[0x80];         // +0x5c  handles, -1 = none (MakeGameObj fills 0x80 dwords: rep stosd)
 };
+typedef char _chk_cFlareCircle[(sizeof(cFlareCircle) == 0x25c) ? 1 : -1];
 
 #endif // LR2_CFLARE_H

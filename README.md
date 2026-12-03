@@ -26,16 +26,16 @@ Byte-identical: **26.9 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,941 (26.9 %) | 118,475 (11.2 %) |
+| Byte-identical with the original | 1,944 (26.9 %) | 118,758 (11.2 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,087 | 340,126 |
+| Written, not yet byte-identical | 1,084 | 339,843 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,688
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,664
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -132,7 +132,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
 | `src/firework/FireWorks.cpp` | 10/17 | 16.0 % |
-| `src/flare/cFlare.cpp` | 3/9 | 8.5 % |
+| `src/flare/cFlare.cpp` | 6/9 | 44.6 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
 | `src/force/BaseForceObjects.cpp` | 1/5 | 1.9 % |
