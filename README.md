@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **11.3 %** of game code bytes `###...........................`  
-Byte-identical: **27.2 %** of game functions `########......................`
+Byte-identical: **27.3 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,959 (27.2 %) | 118,927 (11.3 %) |
+| Byte-identical with the original | 1,969 (27.3 %) | 119,474 (11.3 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,069 | 339,674 |
+| Written, not yet byte-identical | 1,059 | 339,127 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,585
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,565
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -229,7 +229,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/sea/Sea.cpp` | 3/9 | 3.7 % |
 | `src/secondaries/Secondaries.cpp` | 34/54 | 14.9 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
-| `src/secondaryfx/SecondaryEffectsManager.cpp` | 1/5 | 18.1 % |
+| `src/secondaryfx/SecondaryEffectsManager.cpp` | 3/5 | 52.4 % |
 | `src/selectcar/SelectCar.cpp` | 6/9 | 44.6 % |
 | `src/selectracer/SelectRacer.cpp` | 6/9 | 47.6 % |
 | `src/shadows/Shadows.cpp` | 0/9 | 0.0 % |
@@ -237,7 +237,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/Skeleton.cpp` | 11/13 | 72.4 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
 | `src/skinprocess/SkinProcess.cpp` | 0/3 | 0.0 % |
-| `src/skybox/Skybox.cpp` | 3/6 | 40.8 % |
+| `src/skybox/Skybox.cpp` | 4/6 | 59.7 % |
 | `src/snow/Snow.cpp` | 6/9 | 47.4 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
 | `src/specialchars/SpecialChars.cpp` | 9/14 | 48.4 % |
@@ -251,7 +251,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/surface/SurfaceManager.cpp` | 2/3 | 69.6 % |
 | `src/terrain/TerrainCollision.cpp` | 1/4 | 2.2 % |
 | `src/terrain/TerrainEditor.cpp` | 0/2 | 0.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 9/35 | 2.3 % |
+| `src/terrain/TerrainGeneric.cpp` | 13/35 | 4.2 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 17/21 | 19.7 % |
@@ -274,7 +274,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/watercourse/WaterCourses.cpp` | 3/7 | 3.5 % |
 | `src/waterfalls/Waterfalls.cpp` | 13/16 | 41.3 % |
 | `src/waveforms/Waveforms.cpp` | 6/13 | 21.4 % |
-| `src/weapons/LegoWeapons.cpp` | 7/10 | 54.2 % |
+| `src/weapons/LegoWeapons.cpp` | 10/10 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 5/10 | 13.4 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 9/12 | 34.2 % |
 | `src/weapons/WeaponIcespikes.cpp` | 4/8 | 4.9 % |

@@ -61,11 +61,54 @@ struct cTerrainAtomPhysicsView {
 };
 typedef char _chk_cTerrainAtomPhysicsView[(sizeof(cTerrainAtomPhysicsView) == 0x5c) ? 1 : -1];
 
+// Embedded terrain mip/accel record (0x48 bytes; cTerrain2::m_mips[256]). Moved here from TerrainGeneric.cpp
+// 03.12.2026. Its dtor is the thiscall sub-object cleanup 0x004a7cc0 -- an ICF-FOLD HUB it shares with
+// cRenderGroup (0x3c): DO NOT collapse it onto cRenderGroup, the 0x48 stride is load-bearing (~cTerrain2's
+// `sub edi,0x48`). ShutDownObject reaches +0x0c (an owned object, slot-0 vcall) and +0x10 of the records.
+struct sTerrMip4Accel { char _pad[0x48]; void Dtor(); };   // Dtor 0x004a7cc0 (declared-only)
 struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     sDirectoryName dataDir;                       // +0xb4  (source directory for terrain data)
-    char           pad134[0x4a58 - 0x134];        // +0x134.. (collision-slice raw-offset region; unmodelled)
+    // ===== DATA +0x134..+0x4aef (03.12.2026; was `char pad134[0x4a58 - 0x134]`) =====
+    // Offsets from the bodies in src/terrain/TerrainGeneric.cpp (grid accessors, GetVertexPos, SetupMipDists,
+    // ShutDownObject's teardown, ~cTerrain2). Names [inferred] from that use unless noted; `_unkNNN` = bytes no
+    // reconstructed body reads (TODO). Size 0x4af0 = cRegisterTerrain2::MakeGameObj's allocation.
+    int            m_numTextures;                 // +0x134 count of m_textures (ShutDownObject unloads them back to front)
+    Vector         m_scale;                       // +0x138 axis scales X/Y/Z (GetVertexPos)
+    char           _unk144[0x15c - 0x144];
+    int            m_dimX;                        // +0x15c heightmap dims (GetVertexPos centres on >>1; GetHeightMapGrid
+    int            m_dimZ;                        // +0x160   divides by them)
+    char           _unk164[0x1bc - 0x164];
+    int            m_gridRows;                    // +0x1bc grid cells along the first axis (GetHeightMapGrid scale)
+    int            m_gridCols;                    // +0x1c0 grid row stride (GetGridInfo / GetHeightMapGrid)
+    int            m_numGrids;                    // +0x1c4 grid-info element count (SetupMipDists)
+    char           _unk1c8[0x1d0 - 0x1c8];
+    struct sGridInfo *m_grids;                    // +0x1d0 grid-info array (stride 0x120; ShutDownObject deletes it)
+    char           _unk1d4[0x1ec - 0x1d4];
+    float          m_mipNegHalfDiag;              // +0x1ec -(m_mipMaxDiag / 2)  (SetupMipDists)
+    float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
+    float          m_mipMaxFlat;                  // +0x1f4 largest XZ grid diagonal (SetupMipDists)
+    char           _unk1f8[0x200 - 0x1f8];        // +0x1f8 (+0x1f8 = the cUnk4c8010 sun sub-object pointer, unmodelled)
+    sTerrMip4Accel m_mips[0x100];                 // +0x200 .. +0x4a00 (~cTerrain2 destroys them in reverse)
+    char           _unk4a00[0x4a08 - 0x4a00];
+    struct cRenderGroup *m_renderGroup;           // +0x4a08 (ShutDownObject: ~cRenderGroup + delete)
+    int            m_groupMaterial;               // +0x4a0c UnloadMaterial (last)
+    int            m_baseMaterial;                // +0x4a10 UnloadMaterial (first)
+    int            _unk4a14;
+    int            m_textures[0x10];              // +0x4a18 .. +0x4a57 (m_numTextures used)
     int            m_debrisTexture;               // +0x4a58 texture id the explosion manager re-skins its default
                                                   //         debris model with (-1 = none); ShutDownObject unloads it [inferred]
+    char           _unk4a5c[0x4a7c - 0x4a5c];
+    void          *m_buf4a7c;                     // +0x4a7c heap block (FreeMemory) [meaning TODO]
+    void          *m_collShell;                   // +0x4a80 collision shell (must exist at shutdown; cCollisionSystem frees it by ref)
+    struct cOcclusionDeterminer *m_occlusion;     // +0x4a84 owned occlusion determiner
+    void          *m_sideBuf;                     // +0x4a88 heap block (FreeMemory) [meaning TODO]
+    void          *m_editData;                    // +0x4a8c editor data (written to disk when m_editDirty)
+    char           _unk4a90[0x4ad8 - 0x4a90];
+    int            m_editDirty;                   // +0x4ad8
+    char           _unk4adc[0x4ae4 - 0x4adc];
+    void          *m_buf4ae4;                     // +0x4ae4 heap block (FreeMemory) [meaning TODO]
+    int            m_numGridBufsA;                // +0x4ae8 per-grid heap buffers @grid+0x98 (stride 0x20 walk)
+    int            m_numGridBufsB;                // +0x4aec per-grid heap buffers @grid+0x90
 
     cTerrain2(sInitTerrain2 &init);               // 0x004c81e0 [declared-only ctor; masked reloc]
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
@@ -97,6 +140,9 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
 typedef char _chk_cTerrain2_base[(sizeof(cObject) + sizeof(cTerrainAtomPhysicsView) == 0xb4) ? 1 : -1];
 typedef char _chk_cTerrain2_dataDirAt[((unsigned)&((cTerrain2 *)0)->dataDir == 0xb4) ? 1 : -1];
 typedef char _chk_cTerrain2_dataDir[(sizeof(cTerrain2) >= 0x174) ? 1 : -1];
+typedef char _chk_cTerrain2_size[(sizeof(cTerrain2) == 0x4af0) ? 1 : -1];
+typedef char _chk_cTerrain2_grids[((unsigned)&((cTerrain2 *)0)->m_grids == 0x1d0) ? 1 : -1];
+typedef char _chk_cTerrain2_mips[((unsigned)&((cTerrain2 *)0)->m_mips == 0x200) ? 1 : -1];
 typedef char _chk_cTerrain2_debrisTex[((unsigned)&((cTerrain2 *)0)->m_debrisTexture == 0x4a58) ? 1 : -1];
 
 #endif // LR2_TERRAIN2_H

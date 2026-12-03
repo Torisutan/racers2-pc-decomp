@@ -37,13 +37,16 @@ struct cSkyObjBase { void DeleteRenderObject();   // 0x004aa530
 
 struct sInitSkyBox;
 
-struct cSkyBox {
+struct cSkyBox : cObject {
     cSkyBox(sInitSkyBox &init);  // 0x004e8ea0 [declared-only; masked reloc] called by cRegisterSkyBox::MakeGameObj
     void ShutDownObject();       // 0x004e9360 (slot 7) unload the sky texture + base + shut down the render object
     // Added 39z. Forwards straight to cRenderObject::SetPosition on the owned render object @+0x48.
     void SetPosition(const Vector &pos);  // 0x004e9390 (PS2 cSkyBox::SetPosition(const Vector&) 0x302de0)
     void  RealDtor();                    // 0x004e8f80 ~cSkyBox (vtable 0x536dd8 + editor-gated render call + base)
     void *ScalarDeletingDtor(char flags); // 0x004e8f60 ??_G scalar deleting dtor (vtable slot 0)
+
+    int   m_texture;   // +0x58  sky texture handle (ShutDownObject unloads it); object size 0x5c (03.12.2026)
 };
+typedef char _chk_cSkyBox_size[(sizeof(cSkyBox) == 0x5c) ? 1 : -1];
 
 #endif // LR2_SKYBOX_H

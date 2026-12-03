@@ -30,7 +30,7 @@ void cSkyBox::SetPosition(const Vector &pos)
 // (@+0x58), run the cObject base teardown, then shut down the owned render object (@+0x48).
 void cSkyBox::ShutDownObject()
 {
-    gpRenderer->UnloadTexture(*(int *)((char *)this + 0x58), 1);
+    gpRenderer->UnloadTexture(m_texture, 1);
     ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     ((cRenderObject *)((void *)((cObject *)this)->m_renderObject))->ShutDown();
 }

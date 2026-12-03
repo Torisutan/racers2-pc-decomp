@@ -16,11 +16,8 @@
 #include "LegoWeapon.h"
 #include "GenMobile.h"   // cGeneralMobile base (ShutDownObject 0x004bcef0)
 
-// Raw-offset accessor for the object flags word @+0x08 (bit 2 = collision asleep). It used to be a named
-// `flags` member of cLegoWeapon, but 2026-08-07 cLegoWeapon became a real cGeneralMobileFadable subclass
-// and +0x08 now falls inside the 0x5c base, so the member had to go. Same address, same dword -- the
-// generated loads/stores are identical, which the goldens confirm. Same idiom as src/car/Wheel.cpp.
-#define F(o)  (*(unsigned int *)((char *)this + (o)))
+// The object flags word @+0x08 (bit 2 = collision asleep) is cObject::m_objControl (03.12.2026; was a raw
+// F(0x08) accessor macro).
 
 // Pin the layout: the conversion must not have resized the object. 0x194 = the flat view's size, and
 // cLegoWeapon::GetObjectSize returns it.
@@ -64,8 +61,8 @@ void cLegoWeapon::DeactivateWeapon()
 {
     state = 0;
     g_weaponsManager->WeaponIsInactive(this, m_target);
-    if ((F(0x08) & 4) != 4)
-        F(0x08) |= 4;
+    if ((m_objControl & 4) != 4)
+        m_objControl |= 4;
     SleepWeaponCollision();
 }
 
@@ -81,8 +78,8 @@ void cLegoWeapon::InitialiseObject()
     ((cGeneralMobile *)this)->InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
     state = 0;
     m_target = 0;
-    if ((F(0x08) & 4) != 4)
-        F(0x08) |= 4;
+    if ((m_objControl & 4) != 4)
+        m_objControl |= 4;
     SleepWeaponCollision();
 }
 
@@ -102,8 +99,8 @@ void cLegoWeapon::ActivateWeapon(cLegoRacer *racer)
     *(int *)&timer = DAT_00533498;
     m_target = racer;
     g_weaponsManager->WeaponIsActive(this, racer);
-    if ((F(0x08) & 4) != 0)
-        F(0x08) &= ~4u;
+    if ((m_objControl & 4) != 0)
+        m_objControl &= ~4u;
 }
 
 // cLegoWeapon::StealWeapon()  (OG 0x00481540, 0x2f bytes; PS2 0x2e7c20) -- only a selected weapon (state 3) can

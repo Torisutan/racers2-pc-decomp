@@ -12,20 +12,20 @@ void cSecondaryEffectsManager::InitialiseObject()
         e->a = 0;
         e->b = 0;
         e->scale = 1.0f;
-        *(sEffect**)((char*)this + 0x58) = e;
+        m_effect = e;
         e->Init();
         return;
     }
-    *(sEffect**)((char*)this + 0x58) = e;   // e == 0 on the alloc-fail path
+    m_effect = e;   // e == 0 on the alloc-fail path
     e->Init();
 }
 
 // cSecondaryEffectsManager::ShutDownObject()  (OG 0x00478fe0, 0x50 bytes)
 void cSecondaryEffectsManager::ShutDownObject()
 {
-    ((sEffect*)*(void**)((char*)this + 0x58))->ShutDown();
-    if (*(void**)((char*)this + 0x58) != 0)
-        ::operator delete(*(void**)((char*)this + 0x58));
+    m_effect->ShutDown();
+    if (m_effect != 0)
+        ::operator delete(m_effect);
     ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
@@ -75,6 +75,6 @@ void* cSecondaryEffectsManager::ScalarDeletingDtor(char flags)
 // InitialiseObject fills and ShutDownObject tears down.
 int cSecondaryEffectsManager::UpdateObject(float dt)
 {
-    ((sEffect *)*(void **)((char *)this + 0x58))->Update_478d20(dt);
+    m_effect->Update_478d20(dt);
     return 1;
 }

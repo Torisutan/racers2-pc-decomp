@@ -35,9 +35,14 @@ struct sGridInfo {
     char     pad0[0xc];
     short    originX;                 // +0xc
     short    originZ;                 // +0xe
-    char     pad1[0x90 - 0x10];
+    Vector   bmin;                    // +0x10  cell bounds min (SetupMipDists diagonal) [inferred]
+    char     pad1c[0x80 - 0x1c];
+    Vector   bmax;                    // +0x80  cell bounds max [inferred]
+    char     pad8c[0x90 - 0x8c];
     sMapGrid mip;                     // +0x90
+    char     pad2[0x120 - 0xb0];       // +0xb0  (element stride 0x120: GetGridInfo / GetHeightMapGrid)
 };
+typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
 extern int gTerrainEdgeParam;         // DAT_0067b68c (EdgeSync argument)
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split across Terrain Generic.cpp / Terrain Collision.cpp)
@@ -125,12 +130,12 @@ cRegisterTerrain2 gRegisterTerrain2;    // 0x0067b670
 // RealDtor below walks an ARRAY of these, so the size is load-bearing -- retyping would turn `sub edi,0x48`
 // into `sub edi,0x3c` and break the byte match. (The eleven genuine aliases of 0x4a7cc0 were collapsed
 // 2026-07-30; this one was excluded on purpose. Address agreement is necessary, not sufficient.)
-struct sTerrMip4Accel { char _pad[0x48]; void Dtor(); };   // Dtor 0x004a7cc0 (declared-only)
+// (sTerrMip4Accel itself now lives in include/Terrain2.h as the element type of cTerrain2::m_mips.)
 
 #pragma auto_inline(off)
 cTerrain2::~cTerrain2()
 {
-    sTerrMip4Accel *p = (sTerrMip4Accel *)((char *)this + 0x4a00);
+    sTerrMip4Accel *p = m_mips + 0x100;
     int i = 0x100;
     do {
         --p;                                      // sub edi,0x48
@@ -175,26 +180,26 @@ extern "C" int TerrainClampHeight(unsigned short *p, short delta)
 // Returns &gridInfo[(width*a + b)] with element stride 0x120.
 int cTerrain2::GetGridInfo(int a, int b)
 {
-    return (F(0x1c0) * a + b) * 0x120 + F(0x1d0);
+    return (int)&m_grids[m_gridCols * a + b];
 }
 
 // cTerrain2::GetHeightMapGrid(int,int) const — OG FUN_004cb680 (66B).
 // Maps (a,b) through the grid dims to a grid cell pointer.
 int cTerrain2::GetHeightMapGrid(int a, int b) const
 {
-    return ((F(0x1bc) * a) / F(0x15c) * F(0x1c0) + (F(0x1c0) * b) / F(0x160)) * 0x120 + F(0x1d0);
+    return (int)&m_grids[(m_gridRows * a) / m_dimX * m_gridCols + (m_gridCols * b) / m_dimZ];
 }
 
 // cTerrain2::GetVertexPos(int,int,unsigned short,Vector&) — OG FUN_004ca630 (110B).
 // Grid cell (gx,gz) + height h -> centred, axis-scaled object-space position.
 void cTerrain2::GetVertexPos(int gx, int gz, unsigned short h, Vector &out)
 {
-    out.x = (float)(gx - (F(0x15c) >> 1));
-    out.z = (float)(gz - (F(0x160) >> 1));
+    out.x = (float)(gx - (m_dimX >> 1));
+    out.z = (float)(gz - (m_dimZ >> 1));
     out.y = (float)h;
-    out.x = FF(0x138) * out.x;
-    out.y = (float)h * FF(0x13c);   // FLOOR: OG retains (float)h on st0 (fst) + fmul; VC6 won't reload-free here
-    out.z = FF(0x140) * out.z;
+    out.x = m_scale.x * out.x;
+    out.y = (float)h * m_scale.y;   // (was a FLOOR note; byte-identical since the 03.12.2026 member rewrite)
+    out.z = m_scale.z * out.z;
 }
 
 // cTerrain2::GetHeightmapPoint(int,int) const — OG FUN_004cb630 (68B).
@@ -339,78 +344,78 @@ void cTerrain2::ShutDownObject()
     ((cObject *)this)->ShutDownObject();
     if ((*(unsigned char *)((char *)this + 8) & 1) == 0) {
         gpRenderer->RemoveTerrainFromShadowList(this);
-        int occ = F(0x4a84);
+        cOcclusionDeterminer *occ = m_occlusion;
         if (occ != 0) {
             ((cTerrOccDtor *)occ)->Dtor();
-            operator delete((void *)occ);
-            F(0x4a84) = 0;
+            operator delete(occ);
+            m_occlusion = 0;
         }
-        if (F(0x4a80) == 0)
+        if (m_collShell == 0)
             TerrFatal(g_terrNoCollShell54a858);
-        cTerrCollSys::Delete((void *)(F(0x54) + 8));
-        cTerrCollSys::FreeMemory((void *)((char *)this + 0x4a80));
+        cTerrCollSys::Delete(&m_physics->f8);
+        cTerrCollSys::FreeMemory(&m_collShell);
         int *pa = (int *)((char *)this + 600);
         int ia = 0xff;
         do { *pa = 0; pa += 0x12; --ia; } while (ia != 0);
         void **pb = (void **)((char *)this + 0x49c4);
         int ib = 0x100;
         do { ((cTerrSlot0 *)*pb)->v0(); *pb = 0; pb -= 0x12; --ib; } while (ib != 0);
-        gpRenderer->UnloadMaterial(F(0x4a10));
+        gpRenderer->UnloadMaterial(m_baseMaterial);
         ((cTerrSlot0 *)F(0x210))->v0();
         F(0x210) = 0;
-        int ic = F(0x4ae8) - 1;
+        int ic = m_numGridBufsA - 1;
         if (ic >= 0) {
             int off = ic * 0x20;
             do {
-                int base = F(0x1d0);
+                int base = (int)m_grids;
                 cMemorySystem *ms = cMemorySystem::GetMemorySys();
                 ms->FreeMemory(*(void **)(off + base + 0x98));
                 off -= 0x20;
                 --ic;
             } while (ic >= 0);
         }
-        int nd = F(0x4aec) - 1;
+        int nd = m_numGridBufsB - 1;
         if (nd > 0) {
             int off = nd * 0x20;
             do {
-                void *v = *(void **)(off + 0x90 + F(0x1d0));
+                void *v = *(void **)(off + 0x90 + (int)m_grids);
                 cMemorySystem *ms = cMemorySystem::GetMemorySys();
                 ms->FreeMemory(v);
                 off -= 0x20;
                 --nd;
             } while (nd != 0);
         }
-        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(*(void **)((char *)this + 0x4a7c)); }
-        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(*(void **)((char *)this + 0x4ae4)); }
-        operator delete((void *)F(0x1d0));
-        int ne = F(0x134);
+        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(m_buf4a7c); }
+        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(m_buf4ae4); }
+        operator delete(m_grids);
+        int ne = m_numTextures;
         if (ne - 1 >= 0) {
-            int *pe = (int *)((char *)this + 0x4a18 + (ne - 1) * 4);
+            int *pe = &m_textures[ne - 1];
             do {
                 gpRenderer->UnloadTexture(*pe, 1);
                 --pe;
                 --ne;
             } while (ne != 0);
         }
-        gpRenderer->UnloadTexture(F(0x4a58), 1);
-        if (F(0x4a8c) != 0) {
-            if (F(0x4ad8) != 0)
+        gpRenderer->UnloadTexture(m_debrisTexture, 1);
+        if (m_editData != 0) {
+            if (m_editDirty != 0)
                 eWriteDataToDisk(0);
             cMemorySystem *ms = cMemorySystem::GetMemorySys();
-            ms->FreeMemory(*(void **)((char *)this + 0x4a8c));
-            F(0x4a8c) = 0;
+            ms->FreeMemory(m_editData);
+            m_editData = 0;
         }
-        if (F(0x4a88) != 0) {
+        if (m_sideBuf != 0) {
             cMemorySystem *ms = cMemorySystem::GetMemorySys();
-            ms->FreeMemory(*(void **)((char *)this + 0x4a88));
-            F(0x4a88) = 0;
+            ms->FreeMemory(m_sideBuf);
+            m_sideBuf = 0;
         }
-        int rg = F(0x4a08);
+        cRenderGroup *rg = m_renderGroup;
         if (rg != 0) {
-            ((cRenderGroup *)rg)->~cRenderGroup();
-            operator delete((void *)rg);
+            rg->~cRenderGroup();
+            operator delete(rg);
         }
-        gpRenderer->UnloadMaterial(F(0x4a0c));
+        gpRenderer->UnloadMaterial(m_groupMaterial);
     }
     ((cTerrObjBase *)this)->DeleteRenderObject();
 }
@@ -432,11 +437,14 @@ extern "C" double sqrt(double);
 // longer than this one; on PC the two are separate functions and this ends in a TAIL CALL.
 void cTerrain2::SetupMipDists()
 {
-    int   n       = *(int *)((char *)this + 0x1c4);
+    int   n       = m_numGrids;
     float maxDiag = 0.0f;
     float maxFlat = g_zero52f2f0;
     if (n > 0) {
-        float *p = (float *)(*(int *)((char *)this + 0x1d0) + 0x10);
+        // The OG walks a FLOAT cursor parked on bmin (+0x10) and reaches bmax as p[0x1c..0x1e] (+0x70 further),
+        // advancing 0x48 floats (= the 0x120 element) per cell. Spelled through sGridInfo members it scores lower
+        // (74.8 / 71.3 / 67.8 for three member spellings vs 78.3 here), so the float-index walk stays (TODO raw).
+        float *p = &m_grids->bmin.x;
         do {
             float ex = p[0x1c] - p[0];
             float ey = p[0x1d] - p[1];
@@ -452,10 +460,10 @@ void cTerrain2::SetupMipDists()
             n--;
         } while (n != 0);
     }
-    *(float *)((char *)this + 500)   = maxFlat;
+    m_mipMaxFlat = maxFlat;
     float half = maxDiag * g_half52f408;
-    *(float *)((char *)this + 0x1f0) = maxDiag;
-    *(float *)((char *)this + 0x1ec) = -half;
+    m_mipMaxDiag = maxDiag;
+    m_mipNegHalfDiag = -half;
     SetupDynamicMipDists();
 }
 

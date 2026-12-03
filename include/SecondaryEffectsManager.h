@@ -26,8 +26,9 @@ struct sEffect { int a; int b; int pad[3]; float scale; void Init(); void ShutDo
 extern void* operator new(unsigned int size);   // 0x004a4190
 extern void  operator delete(void* p);           // 0x004a41b0
 
-class cSecondaryEffectsManager {
+class cSecondaryEffectsManager : public cObject {
 public:
+    sEffect *m_effect;         // +0x58  the owned 0x18-byte effect (cEffectScreenFades); 03.12.2026
     void InitialiseObject();   // 0x00478f90
     void ShutDownObject();     // 0x00478fe0
     int  UpdateObject(float dt);  // 0x00479010, 0x15 bytes

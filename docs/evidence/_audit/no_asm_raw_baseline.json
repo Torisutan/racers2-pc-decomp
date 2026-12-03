@@ -440,7 +440,7 @@
    "CHARARITH": 1
   },
   "src/secondaryfx/SecondaryEffectsManager.cpp": {
-   "OFFSET": 7
+   "OFFSET": 1
   },
   "src/shadows/Shadows.cpp": {
    "OFFSET": 39
@@ -452,7 +452,7 @@
    "OFFSET": 5
   },
   "src/skybox/Skybox.cpp": {
-   "OFFSET": 2
+   "OFFSET": 1
   },
   "src/snow/Snow.cpp": {
    "ASM": 1,
@@ -481,7 +481,7 @@
    "OFFSET": 3
   },
   "src/terrain/TerrainGeneric.cpp": {
-   "OFFSET": 17
+   "OFFSET": 5
   },
   "src/terrainocclusion/TerrainOclusion.cpp": {
    "OFFSET": 8
@@ -528,9 +528,6 @@
    "OFFSET": 16
   },
   "src/waveforms/Waveforms.cpp": {
-   "OFFSET": 1
-  },
-  "src/weapons/LegoWeapons.cpp": {
    "OFFSET": 1
   },
   "src/weapons/WeaponBloodhound.cpp": {
