@@ -19,6 +19,7 @@
 
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "Explosion.h"
+#include "GenMobile.h"     // cGeneralMobileFadable -- the debris boulder @+0x1f4 (GetPosition = cMobilePhysics slot 5)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
 #include "PoolConstants.h"
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
@@ -69,7 +70,7 @@ void cExplosionFireball::Shutdown()
 void cExplosionFireball::Render()
 {
     if (particle != 0) {
-        int v = gpRenderer->GetZOrder((const Vector *)((char *)this + 0x0c));
+        int v = gpRenderer->GetZOrder(&m_pos);
         gpRenderer->device->DrawBatch(2, 0, particle, v);
     }
 }
@@ -134,15 +135,15 @@ struct sFireballUV {
 //      subtractions never showed it because `-` does not commute.
 int cExplosionFireball::Update()
 {
-    sFireballUV uv;
-    uv.tex = 0;
+    sParticleTex uv;
+    uv.handle = 0;
 
-    void *p = particle;
+    cParticle *p = (cParticle *)particle;
     if (p == 0)
         return 0;
 
     if (++field18 == field1c) {
-        gParticleManager.FreeParticle((cParticle *)p);
+        gParticleManager.FreeParticle(p);
         particle = 0;
         return 0;
     }
@@ -151,13 +152,13 @@ int cExplosionFireball::Update()
     if (field20 >= field28)
         field20 -= field28;
 
-    uv.tex = field2c;
+    uv.handle = field2c;
     int c = field20;
     uv.u0 = (float)((c >> 16) & 3) * 0.25f;
     uv.v0 = g_one52f2d0 - (float)(c >> 18) * 0.25f;
     uv.u1 = uv.u0 + 0.25f;
     uv.v1 = uv.v0 - 0.25f;
-    *(sFireballUV *)((char *)p + 0x20) = uv;
+    p->m_tex = uv;
     return 1;
 }
 
@@ -192,13 +193,13 @@ void cExplosionScreenFlash::Render()
         overlay->SetVisibility(0);
         return;
     }
-    if (*(int *)((char *)this + 0x20) != 1)
+    if (m_hasPos != 1)
         return;
 
     Vector p = *((sDebrisPosVT *)(cam + 0x58))->GetPosition();
-    float dx = p.x - *(float *)((char *)this + 0x14);
-    float dy = p.y - *(float *)((char *)this + 0x18);
-    float dz = p.z - *(float *)((char *)this + 0x1c);
+    float dx = p.x - m_pos.x;
+    float dy = p.y - m_pos.y;
+    float dz = p.z - m_pos.z;
     float d2 = dz * dz + dy * dy + dx * dx;
 
     float dist;
@@ -207,8 +208,7 @@ void cExplosionScreenFlash::Render()
     else
         dist = g_zero52f2f0;
 
-    float a = (g_one52f2d0 - dist / *(float *)((char *)this + 0x24))
-              * *(float *)((char *)this + 0x0c);
+    float a = (g_one52f2d0 - dist / m_range) * m_level;
     if (a > g_zero52f2f0) {
         float t = a * 255.0f;
         overlay->SetAlpha((int)t);
@@ -239,8 +239,7 @@ void cExplosionScreenFlash::Render()
 // (2) ONE exit, no guards, so no shared-vs-separate epilogue question arises here.
 void cExplosionSmokingDebris::Render()
 {
-    char *ro = *(char **)((char *)this + 0x1f4);
-    int v = gpRenderer->GetZOrder(((sDebrisPosVT *)(ro + 0x58))->GetPosition());
+    int v = gpRenderer->GetZOrder(m_debris->GetPosition());
     gpRenderer->device->DrawBatch(4, 0, this, v);
 }
 
@@ -436,21 +435,20 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
 // register, matching OG's `mov ecx,0x3f800000` + reuse. PS2 twin 0x002ec9e0.
 void cExplosionBlastRing::Initialise()
 {
-    char *r = (char *)this + 0x28;   // centred so records span [r-0x1c, r+0x4c] (matches OG base)
-    int one = 0x3f800000;            // 1.0f
+    sRenderQuad *q = m_quads;
     int i = 0x18;
     do {
-        *(int *)(r - 0x14) = -1;
-        *(int *)(r + 0x00) = 0;
-        *(int *)(r + 0x18) = one;
-        *(int *)(r + 0x30) = 0;
-        *(int *)(r + 0x48) = one;
-        *(int *)(r + 0x04) = 0;
-        *(int *)(r + 0x1c) = 0;
-        *(int *)(r + 0x34) = one;
-        *(int *)(r + 0x4c) = one;
-        *(int *)(r - 0x1c) = 4;
-        r += 0x70;
+        q->m_material = -1;
+        q->v[0].u = 0.0f;
+        q->v[1].u = 1.0f;
+        q->v[2].u = 0.0f;
+        q->v[3].u = 1.0f;
+        q->v[0].v = 0.0f;
+        q->v[1].v = 0.0f;
+        q->v[2].v = 1.0f;
+        q->v[3].v = 1.0f;
+        q->m_mode = 4;
+        q++;
         i--;
     } while (i != 0);
 }
@@ -467,14 +465,13 @@ void cExplosionBlastRing::Initialise()
 // steerable. No golden.
 int cExplosionBlastRing::Update()
 {
-    char *b = (char *)this;
-    float phase = *(float *)(b + 0xaa0) + *(float *)(b + 0xa94);
-    *(int *)(b + 0xaac) += *(int *)(b + 0xab0);
-    *(float *)(b + 0xa94) = phase;
-    *(float *)(b + 0xaa4) = *(float *)(b + 0xaa8) + *(float *)(b + 0xaa4);
-    if (*(int *)(b + 0xaac) >= *(int *)(b + 0xab4))
-        *(int *)(b + 0xaac) -= *(int *)(b + 0xab4);
-    return phase < *(float *)(b + 0xa98);
+    float phase = m_growth + m_radius;
+    m_cursor += m_cursorStep;
+    m_radius = phase;
+    m_aa4 = m_aa8 + m_aa4;
+    if (m_cursor >= m_cursorWrap)
+        m_cursor -= m_cursorWrap;
+    return phase < m_maxRadius;
 }
 
 // cExplosionBlastRing::Render()  (OG 0x00471c30, 0x308 = 776 bytes / 243 insns, no data in the tail --
@@ -644,15 +641,14 @@ void cExplosionScreenFlash::Shutdown()
 // `df e0` (fnstsw ax), which the operand-form triage permits.
 int cExplosionScreenFlash::Update()
 {
-    if (*(float *)((char *)this + 0x0c) > 0.0f) {
-        float v = *(float *)((char *)this + 0x0c) * 255.0f;
+    if (m_level > 0.0f) {
+        float v = m_level * 255.0f;
         int i;
         __asm { fld v
                 fistp i }
         overlay->SetAlpha((unsigned char)i);   // 0x004b3050 cOverlay::SetAlpha
         overlay->SetVisibility(1);             // 0x004b2e20 cOverlay::SetVisibility
-        *(float *)((char *)this + 0x0c) =
-            *(float *)((char *)this + 0x0c) - *(float *)((char *)this + 0x10);
+        m_level = m_level - m_fadeStep;
         return 1;
     }
     overlay->SetVisibility(0);
@@ -686,14 +682,14 @@ void cExplosionScreenFlash::Init4730e0(unsigned colour, float a, float fadeStep,
                                        float out)
 {
     overlay->SetColour(*(const cBGRA *)&colour);
-    *(float *)((char *)this + 0x0c) = a;
-    *(float *)((char *)this + 0x10) = fadeStep;
-    *(float *)((char *)this + 0x24) = out;
+    m_level = a;
+    m_fadeStep = fadeStep;
+    m_range = out;
     if (at != 0) {
-        *(Vector *)((char *)this + 0x14) = *at;
-        *(int *)((char *)this + 0x20) = 1;
+        m_pos = *at;
+        m_hasPos = 1;
     } else {
-        *(int *)((char *)this + 0x20) = 0;
+        m_hasPos = 0;
     }
 }
 

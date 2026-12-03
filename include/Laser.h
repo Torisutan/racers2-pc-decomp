@@ -12,20 +12,9 @@
 // then a 4-iteration inner loop at 6 words) and the PC cQuadRing::Build 0x00478890 (writes each vertex's
 // pos +0, colour +0xc with alpha byte +0xf forced 0xff, u/v +0x10/+0x14). Type NAMES are ours [inferred];
 // the colour type cBGRA is PS2-attested (Build(const cVectorRing&,const cVectorRing&,const cBGRA&)).
-#include "Maths.h"
-#include "BGRA.h"
-struct sQuadVertex {
-    Vector pos;               // +0x00
-    cBGRA  colour;            // +0x0c  (alpha = +0x0f)
-    float  u, v;              // +0x10 / +0x14
-};
-struct sLaserQuad {
-    char        _hdr[0x10];   // +0x00  batch header (PS2 ctor: +0 = 2, +8 short = 0; PC Build: +4 = 1, +0xc = a
-                              //        shared float) -- roles unread by the reconstructed bodies
-    sQuadVertex v[4];         // +0x10
-};
-typedef char _chk_quadvtx[(sizeof(sQuadVertex) == 0x18) ? 1 : -1];
-typedef char _chk_laserquad[(sizeof(sLaserQuad) == 0x70) ? 1 : -1];
+// The quad record itself is shared with cExplosionBlastRing: include/RenderQuad.h.
+#include "RenderQuad.h"
+typedef sRenderQuad sLaserQuad;
 
 struct cQuadRing {
     sLaserQuad    m_quads[8];         // +0x000

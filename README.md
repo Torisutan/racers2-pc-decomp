@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **10.9 %** of game code bytes `###...........................`  
-Byte-identical: **26.3 %** of game functions `########......................`
+Byte-identical: **11.0 %** of game code bytes `###...........................`  
+Byte-identical: **26.4 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,900 (26.3 %) | 115,501 (10.9 %) |
+| Byte-identical with the original | 1,905 (26.4 %) | 115,954 (11.0 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,128 | 343,100 |
+| Written, not yet byte-identical | 1,123 | 342,647 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,883
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,851
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -126,7 +126,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 9/14 | 38.7 % |
 | `src/events/ScriptedEventList.cpp` | 17/28 | 42.5 % |
 | `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
-| `src/explosion/ExplosionEffects.cpp` | 9/32 | 3.3 % |
+| `src/explosion/ExplosionEffects.cpp` | 14/32 | 9.9 % |
 | `src/explosion/ExplosionManager.cpp` | 13/19 | 26.3 % |
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |

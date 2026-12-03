@@ -19,7 +19,7 @@
 // The global is gpRenderer (ORACLE-ATTESTED). This header used to declare `g_explRenderer` for
 // 0x00549dfc -- a second symbol. The batch VIEW TYPE stays, reached by cast (collapse 2026-07-30).
 #include "Renderer.h"   // cRenderer spine + gpRenderer @0x00549dfc
-struct Vector;          // Maths.h — only passed by const-ref through InitiateSmokingDebris, so incomplete suffices
+#include "Maths.h"      // Vector -- now held by value (cExplosionFireball/BlastRing/SmokingDebris/ScreenFlash)
 
 // A fixed-capacity pool of same-type effect objects (one per type, embedded in the manager).
 struct cExplosionList {
@@ -169,8 +169,7 @@ struct cExplosionFireball {
     void *vtable;    // +0x00
     int   field4;    // +0x04
     void *particle;  // +0x08  cParticle* owned while the effect is live
-    // +0x0c is a Vector (Render passes &this[0x0c] to GetZOrder); reached by cast there, padded here.
-    char  pad0c[0x0c];   // +0x0c .. +0x17
+    Vector m_pos;    // +0x0c  [inferred] Render's GetZOrder key (attested Vector by GetZOrder's signature)
     // POSITIONAL NAMES -- nothing attests these six. Read only by Update (0x004711b0): +0x18/+0x1c are
     // a pre-incremented life counter and its limit; +0x20/+0x24/+0x28 are a 16.16 cursor, its per-frame
     // step and its wrap value; +0x2c is copied unchanged into the first dword of the particle's
@@ -180,7 +179,7 @@ struct cExplosionFireball {
     int   field20;   // +0x20
     int   field24;   // +0x24
     int   field28;   // +0x28
-    int   field2c;   // +0x2c
+    int   field2c;   // +0x2c  copied into the particle's texture handle (cParticle::m_tex.handle)
 
     void Initialise();     // 0x00471180  particle = 0
     void Reinitialise();   // 0x00471190  gParticleManager.FreeParticle(particle); particle = 0
@@ -220,10 +219,27 @@ struct cExplosionHotFragments {
 #include "Overlay.h"   // cBGRA -- Initiate takes two BY VALUE (pulled up; the later include is a no-op)
 
 // cExplosionBlastRing — effect subclass with 24 ring-segment records (stride 0x70) at +0x0c.
+#include "RenderQuad.h"   // sRenderQuad -- the 0x70 mode-3 quad record (shared with cQuadRing)
 struct cExplosionBlastRing {
     void *vtable;   // +0x00
     int   field4;   // +0x04
-    // ring records[24] @ +0x0c
+    // 24 ring-segment quads; Render submits each with DrawBatch(3). Ctor 0x00473b80 builds them.
+    sRenderQuad m_quads[24];   // +0x008 .. +0xa88
+    // Scalar state, names [inferred] from Update/Render/Initiate (roles in their comments).
+    Vector  m_centre;          // +0xa88  ring centre (refreshed from m_follow each Render)
+    float   m_radius;          // +0xa94  inner radius = phase (Update: += m_growth)
+    float   m_maxRadius;       // +0xa98  Update returns m_radius < m_maxRadius; Render fades past half of it
+    float   m_width;           // +0xa9c  outer radius = inner + width
+    float   m_growth;          // +0xaa0
+    float   m_aa4;             // +0xaa4  Update: += m_aa8
+    float   m_aa8;             // +0xaa8  Initiate's `stored_aa8`
+    int     m_cursor;          // +0xaac  16.16 material cursor
+    int     m_cursorStep;      // +0xab0
+    int     m_cursorWrap;      // +0xab4
+    int    *m_materials;       // +0xab8  indexed by m_cursor >> 16
+    cBGRA   m_colour1;         // +0xabc
+    cBGRA   m_colour2;         // +0xac0
+    const Vector *m_follow;    // +0xac4
 
     cExplosionBlastRing();  // 0x00473b80  double-vtable ctor; constructs an inner array per record
     void Initialise();   // 0x00471b80  fill each of the 24 records with the default segment pattern
@@ -249,6 +265,7 @@ struct cExplosionBlastRing {
     void Initiate(const Vector &pos, float radius, float width, float growth, float stored_aa8,
                   float lifetime, int a, int *b, cExplBGRA c1, cExplBGRA c2, const Vector *follow);
 };
+typedef char _chk_cExplosionBlastRing[(sizeof(cExplosionBlastRing) == 0xac8) ? 1 : -1];   // manager pool stride
 
 // The generic array-element construct helper (0x00401020) + the trivial POD element ctor (0x00409190),
 // both now shared. ExplosionEffects.cpp (renamed from Explosion.cpp at t1252) constructs its ring
@@ -260,6 +277,20 @@ struct cExplosionSmokingDebris {
     void *vtable;          // +0x00
     int   field4;          // +0x04
     void *particles[110];  // +0x08 .. +0x1c0
+    // Burst state, names [inferred] from Initiate (0x004725d0) / RenderDirectly / SetupParticleTexture.
+    int    m_1c0;          // +0x1c0  Initiate: 0
+    float  m_1c4;          // +0x1c4  Initiate: PhysicsFPS * 20 (or * 10)
+    int    m_1c8;          // +0x1c8  Initiate: 0
+    float  m_1cc;          // +0x1cc  Initiate: 50.0f (or 10.0f)
+    int    m_1d0;          // +0x1d0  Initiate: 0
+    int    m_1d4;          // +0x1d4  Initiate: -1 (or 0xffff8000)
+    int    m_1d8;          // +0x1d8  Initiate: 0
+    int    m_animStep;     // +0x1dc  16.16 step (0 = no textured particles; RenderDirectly/SetupParticleTexture test it)
+    int    m_animWrap;     // +0x1e0  (spin << 16) - 1
+    int    m_texHandle;    // +0x1e4  Initiate's `count`; BeginBatch handle / particle texture handle
+    Vector m_pos;          // +0x1e8
+    struct cGeneralMobileFadable *m_debris;   // +0x1f4  the boulder (cExplBoulder, 0x188) this effect arms
+    void  *m_sound;        // +0x1f8  sound object handed back by the sound system  [TODO T8]
 
     cExplosionSmokingDebris();  // 0x00473be0  field4 = 0; vtable = &vt (0x532eb0)
     void Initialise();          // 0x00472110  zero all 110 particle slots (rep stosd)
@@ -273,6 +304,7 @@ struct cExplosionSmokingDebris {
     // Signature is the PS2 oracle's: Initiate__23cExplosionSmokingDebrisFRC6VectorP6cModelfiiff.
     void Initiate(const Vector &pos, cModel *model, float a, int b, int c, float d, float e);
 };
+typedef char _chk_cExplosionSmokingDebris[(sizeof(cExplosionSmokingDebris) == 0x1fc) ? 1 : -1];   // pool stride
 
 // The debris render object embedded at cExplosionSmokingDebris+0x1f4; only vtable slot 4 (+0x10, Init) is vcalled.
 struct cDebrisRenderObj { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void Init(); };
@@ -287,6 +319,12 @@ struct cExplosionScreenFlash {
     void               *vtable;   // +0x00
     int                 field4;   // +0x04
     cOverlay *overlay; // +0x08
+    // Roles ATTESTED by Init4730e0 (which stores its parameters here); names [inferred].
+    float     m_level;      // +0x0c  `a`: flash level, aged by Update
+    float     m_fadeStep;   // +0x10  subtracted from m_level per Update
+    Vector    m_pos;        // +0x14  world position (valid when m_hasPos == 1)
+    int       m_hasPos;     // +0x20
+    float     m_range;      // +0x24  `out`: Render fades by distance / m_range
 
     void Reinitialise();  // 0x00472f70  overlay->Reset(0)
     void Shutdown();      // 0x004730d0  tail-call overlay->Shutdown()

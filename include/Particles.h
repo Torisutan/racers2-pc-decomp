@@ -17,11 +17,24 @@ struct cEffectRenderer;   // opaque; only pointers are stored
 // Names [inferred]: cWaterFall::UpdateWaterDrops (PS2 0x327b40) integrates +0x10..+0x18 += +0x00..+0x08
 // and bleeds +0x04, and GetParticle zeroes +0x00..+0x08 -- a velocity/position pair. +0x58 is a
 // per-effect word (the waterfall stores the drop's floor Y there; Geyser zeroes it).
+// The 20-byte texture/UV block every effect writes into a particle at +0x20 in ONE struct assignment
+// (`rep movsd`, ecx = 5): FireWorks, Sparkles, FlareFX, WeaponSlizer, and both explosion effects. The
+// first dword is the batch texture handle (Sparkles/FireWorks hand +0x20 to BeginBatch's `handle`
+// argument); the rest is a UV rectangle. Names [inferred].
+struct sParticleTex {
+    int   handle;   // +0x00  batch texture handle
+    float u0, v0;   // +0x04 / +0x08
+    float u1, v1;   // +0x0c / +0x10
+};
+typedef char _chk_sParticleTex[(sizeof(sParticleTex) == 0x14) ? 1 : -1];
+
 struct cParticle {
     Vector     m_vel;          // +0x00  [inferred] (GetParticle: 0)
     int        m_colour;       // +0x0c  [inferred] (GetParticle: -1; Geyser stores its tint)
     Vector     m_pos;          // +0x10  [inferred]
-    char       _unk1c[0x58 - 0x1c];
+    unsigned   m_tint;         // +0x1c  [inferred] (FlareFX/Sparkles store a packed colour)
+    sParticleTex m_tex;        // +0x20  [inferred]
+    char       _unk34[0x58 - 0x34];
     float      m_user58;       // +0x58  [inferred] per-effect user word
     int        _unk5c;
     cParticle *prev;   // +0x60
