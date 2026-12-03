@@ -37,7 +37,47 @@ struct cCBNpcTextMgr { char _pad[0x5c]; int busy; };
 #include "NPCText.h"   // cNPCTextManager + g_npcTextMgr @0x00554490
 extern "C" void RemoveNPCText_460050(int type);       // 0x00460050 cNPCTextManager::RemoveNPCText(eNPCType)
 
+struct cDirectionalLight;
+struct cAmbientLight;
+
+// LAYOUT 03.12.2026 (raw cleanup): size 0x27b4 (cSecondaryManager::Initialise allocates it). The two
+// sub-objects are ATTESTED by the ctor (placement-constructed at +0xc / +0x410) and by the PS2 dtor; the
+// borrowed-resource slots are PS2=PC (header comment above). Other names [inferred] from the PC bodies.
 struct cCharacterBuilderManager {
+    int                    m_mode;            // +0x0000  -1 = inactive (ctor/End)
+    int                    m_world;           // +0x0004  Begin(world): saved-part row / NPC intro arg
+    struct cFont          *m_font;            // +0x0008  Initialise(font)
+    cStaticOverlayManager  m_overlays;        // +0x000c
+    cScrollingMenu         m_menu;            // +0x0410  (0x28 items)
+    cLegoMiniFig          *m_miniFig;         // +0x271c
+    int                    m_miniFigId;       // +0x2720  -1 = not borrowed
+    cCamera               *m_camera;          // +0x2724
+    int                    m_cameraId;        // +0x2728
+    cAmbientLight         *m_ambient;         // +0x272c
+    int                    m_ambientId;       // +0x2730
+    cDirectionalLight     *m_lights[2];       // +0x2734
+    int                    m_lightIds[2];     // +0x273c
+    int                    m_scrollDir;       // +0x2744  DrawPartOverlays switch
+    int                    m_nextScrollDir;   // +0x2748  InitScrollingState `a`
+    float                  m_scrollTime;      // +0x274c
+    float                  m_scrollDuration;  // +0x2750  InitScrollingState `b`
+    float                  m_scrollRate;      // +0x2754  1 / m_scrollDuration
+    float                  m_scrollDelay;     // +0x2758  InitScrollingState: 0.1f
+    cOverlay              *m_partOverlays[2]; // +0x275c
+    int                    m_texPage;         // +0x2764  current part texture page
+    int                    m_prevTexPage;     // +0x2768
+    int                    m_iconTex;         // +0x276c  LoadTexture handle
+    int                    m_2770;            // +0x2770  (Initialise: the text-props first word)
+    cTextString           *m_texts[5];        // +0x2774
+    int                    m_torsoBase;       // +0x2788  first unlocked torso - 8
+    int                    m_legsBase;        // +0x278c
+    int                    m_headBase;        // +0x2790
+    int                    m_faceBase;        // +0x2794
+    int                    m_2798[4];         // +0x2798  ctor: 0
+    int                    _unk27a8;          // +0x27a8
+    int                    m_dirty;           // +0x27ac  InitScrollingState/Begin: 1
+    int                    _unk27b0;          // +0x27b0
+
     cCharacterBuilderManager();   // 0x00463ec0 (build 2 sub-objects + init borrowed-resource slots to -1/0)
     // 0x00463f20 (PS2 `~cCharacterBuilderManager` 0x270cf0, 100B) -- added 40e. Tears the two embedded
     // members down in REVERSE construction order: the cScrollingMenu @+0x410 first, then the
@@ -65,5 +105,7 @@ struct cCharacterBuilderManager {
     void InitScrollingState(int a, float b);  // 0x00465210  seed the part-scroll animation state fields
     void End();             // 0x00464700 (PS2 0x00271710)
 };
+typedef char _chk_cCharacterBuilderManager_size[(sizeof(cCharacterBuilderManager) == 0x27b4) ? 1 : -1];
+typedef char _chk_cCharacterBuilderManager_menu[((unsigned)&((cCharacterBuilderManager *)0)->m_miniFig == 0x271c) ? 1 : -1];
 
 #endif // LR2_CHARACTERBUILDER_H

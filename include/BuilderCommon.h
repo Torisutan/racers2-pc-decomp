@@ -81,6 +81,11 @@ struct cStaticOverlayManager {
     int       m_ids[128];        // +0x200  (parallel: the source id of each built overlay)
     int       m_count;           // +0x400
     cStaticOverlayManager();                         // 0x00460680 (empty; returns this)
+    // 0x00479030 -- PS2-ATTESTED ~cStaticOverlayManager (0x00272990). On PC the body is empty and ICF-folds
+    // with cMenuItem::ShutDown (the shared 1-byte `c3`), so it is DECLARED-ONLY here (masked reloc). Being a
+    // real dtor is what makes ~cScrollingMenu (m_bank) and ~cCharacterBuilderManager (+0xc) emit the call as
+    // implicit member destruction, in reverse declaration order, instead of a hand-written ShutDown().
+    ~cStaticOverlayManager();
     void Build(sInitOverlayProps* props, int count); // 0x00460690
     void Show();                 // 0x004608a0
     void Hide();                 // 0x004608d0

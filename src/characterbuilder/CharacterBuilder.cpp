@@ -23,11 +23,10 @@ extern float g_tenth532724;                // 0x00532724  (0.1f, from the float 
 // Body-confirmed vs PS2 0x271b30 (twin of cMiniFigSelect::ShutDown's minifig return).
 void cCharacterBuilderManager::ReturnMiniFig()
 {
-    char *b = (char *)this;
-    if (*(int *)(b + 0x2720) != -1) {
-        g_secondaryManager->ReturnMiniFig(*(cLegoMiniFig **)(b + 0x271c), *(int *)(b + 0x2720));
-        *(int *)(b + 0x271c) = 0;
-        *(int *)(b + 0x2720) = -1;
+    if (m_miniFigId != -1) {
+        g_secondaryManager->ReturnMiniFig(m_miniFig, m_miniFigId);
+        m_miniFig = 0;
+        m_miniFigId = -1;
     }
 }
 
@@ -35,11 +34,10 @@ void cCharacterBuilderManager::ReturnMiniFig()
 // 3D camera (@+0x2724, id @+0x2728). Body-confirmed vs PS2 0x271ff0.
 void cCharacterBuilderManager::ReturnCamera()
 {
-    char *b = (char *)this;
-    if (*(int *)(b + 0x2728) != -1) {
-        g_secondaryManager->ReturnCamera3D(*(cCamera **)(b + 0x2724), *(int *)(b + 0x2728));
-        *(int *)(b + 0x2724) = 0;
-        *(int *)(b + 0x2728) = -1;
+    if (m_cameraId != -1) {
+        g_secondaryManager->ReturnCamera3D(m_camera, m_cameraId);
+        m_camera = 0;
+        m_cameraId = -1;
     }
 }
 
@@ -54,8 +52,7 @@ void cCharacterBuilderManager::ReturnCamera()
 // backends. No golden.
 void cCharacterBuilderManager::ReturnLights()
 {
-    char *b = (char *)this;
-    int *p = (int *)(b + 0x2740);
+    int *p = &m_lightIds[1];
     int i = 2;
     do {
         if (*p != -1) {
@@ -67,10 +64,10 @@ void cCharacterBuilderManager::ReturnLights()
         p = p - 1;
         i = i - 1;
     } while (i != 0);
-    if (*(int *)(b + 0x2730) != -1) {
-        cAmbientLight **amb = (cAmbientLight **)(b + 0x272c);
-        g_secondaryManager->ReturnAmbientLight(*amb, *(int *)(b + 0x2730));
-        *(int *)(b + 0x2730) = -1;
+    if (m_ambientId != -1) {
+        cAmbientLight **amb = &m_ambient;
+        g_secondaryManager->ReturnAmbientLight(*amb, m_ambientId);
+        m_ambientId = -1;
         *amb = 0;
     }
 }
@@ -81,11 +78,10 @@ void cCharacterBuilderManager::ReturnLights()
 // moves are what the byte-match pins).
 void cCharacterBuilderManager::InitScrollingState(int a, float b)
 {
-    char *base = (char *)this;
-    *(float *)(base + 0x2758) = g_tenth532724;
-    *(int *)(base + 0x2748) = a;
-    *(float *)(base + 0x2750) = b;
-    *(int *)(base + 0x27ac) = 1;
+    m_scrollDelay = g_tenth532724;
+    m_nextScrollDir = a;
+    m_scrollDuration = b;
+    m_dirty = 1;
 }
 
 // cCharacterBuilderManager::cCharacterBuilderManager()  (OG 0x00463ec0, 0x5b bytes; PS2 0x00270c60) — build the
@@ -93,20 +89,17 @@ void cCharacterBuilderManager::InitScrollingState(int a, float b)
 // borrowed-resource id slots to -1 (minifig/camera/ambient @+0x2720/+0x2728/+0x2730, 2 light ids @+0x273c/+0x2740)
 // and clear the 4 scroll-state words (@+0x2798..+0x27a4). First word (@+0) = -1 (no active mode).
 cCharacterBuilderManager::cCharacterBuilderManager()
+    : m_mode(-1), m_menu(0x28)
 {
-    char *base = (char *)this;
-    *(int *)base = -1;
-    new ((void *)(base + 0xc)) cStaticOverlayManager();
-    new ((void *)(base + 0x410)) cScrollingMenu(0x28);
-    *(int *)(base + 0x2720) = -1;
-    *(int *)(base + 0x2728) = -1;
-    *(int *)(base + 0x2730) = -1;
-    *(int *)(base + 0x2798) = 0;
-    *(int *)(base + 0x279c) = 0;
-    *(int *)(base + 0x27a0) = 0;
-    *(int *)(base + 0x27a4) = 0;
-    *(int *)(base + 0x273c) = -1;
-    *(int *)(base + 0x2740) = -1;
+    m_miniFigId = -1;
+    m_cameraId = -1;
+    m_ambientId = -1;
+    m_2798[0] = 0;
+    m_2798[1] = 0;
+    m_2798[2] = 0;
+    m_2798[3] = 0;
+    for (int i = 0; i < 2; i++)
+        m_lightIds[i] = -1;
 }
 
 // cCharacterBuilderManager::~cCharacterBuilderManager()  (OG 0x00463f20, 0x18 bytes; PS2
@@ -128,9 +121,7 @@ cCharacterBuilderManager::cCharacterBuilderManager()
 // EXTENT: 5 bytes of 0x90 leading filler (the ctor ends 0x00463f1b); ends `c3` at +0x17.
 cCharacterBuilderManager::~cCharacterBuilderManager()
 {
-    char *base = (char *)this;
-    ((cScrollingMenu *)(base + 0x410))->~cScrollingMenu();
-    ((cStaticOverlayManager *)(base + 0xc))->ShutDown();
+    // m_menu then m_overlays are destroyed implicitly (reverse declaration order).
 }
 
 // cCharacterBuilderManager::End()  (OG 0x00464700, 0xbc bytes; PS2 0x00271710) — leave the character
@@ -141,29 +132,28 @@ cCharacterBuilderManager::~cCharacterBuilderManager()
 // the mode word again — the OG really does write it twice. Body-confirmed vs PS2 0x271710.
 void cCharacterBuilderManager::End()
 {
-    char *b = (char *)this;
-    *(int *)b = -1;
+    m_mode = -1;
 
     if (((cCBNpcTextMgr *)g_npcTextMgr)->busy == 0)
         RemoveNPCText_460050(0);
 
-    ((cCBStaticOverlayHide *)(b + 0xc))->Hide();
-    ((cCBScrollingMenuHide *)(b + 0x410))->Hide();
+    m_overlays.Hide();
+    m_menu.Hide();
 
     ReturnMiniFig();
     ReturnLights();
     ReturnCamera();
 
-    (*(cOverlay **)(b + 0x275c))->SetVisibility(0);
-    (*(cOverlay **)(b + 0x2760))->SetVisibility(0);
+    m_partOverlays[0]->SetVisibility(0);
+    m_partOverlays[1]->SetVisibility(0);
 
-    (*(cTextString **)(b + 0x2774))->SetText(-1, 0, 0.0f);
-    (*(cTextString **)(b + 0x2778))->SetText(-1, 0, 0.0f);
-    (*(cTextString **)(b + 0x277c))->SetText(-1, 0, 0.0f);
-    (*(cTextString **)(b + 0x2780))->SetText(-1, 0, 0.0f);
-    (*(cTextString **)(b + 0x2784))->SetText(-1, 0, 0.0f);
+    m_texts[0]->SetText(-1, 0, 0.0f);
+    m_texts[1]->SetText(-1, 0, 0.0f);
+    m_texts[2]->SetText(-1, 0, 0.0f);
+    m_texts[3]->SetText(-1, 0, 0.0f);
+    m_texts[4]->SetText(-1, 0, 0.0f);
 
-    *(int *)b = -1;
+    m_mode = -1;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -183,9 +173,8 @@ void cCharacterBuilderManager::End()
 // consumed immediately by the first multiply.
 void cCharacterBuilderManager::SetUpCamera()
 {
-    char *t = (char *)this;
-    cCamera **cam = (cCamera **)(t + 0x2724);
-    *(int *)(t + 0x2728) = g_secondaryManager->GetCamera3D(*cam);
+    cCamera **cam = &m_camera;
+    m_cameraId = g_secondaryManager->GetCamera3D(*cam);
 
     float fw = (float)g_screenSize->w;
     float fh = (float)g_screenSize->h;
@@ -203,7 +192,7 @@ void cCharacterBuilderManager::SetUpCamera()
     // Built straight into the outgoing argument area (sub esp,16 + four stores), which is what a
     // temporary constructed in the call expression looks like -- not a named local copied in.
     (*cam)->SetDimensions(cRect(rx, ry, rw, rh));
-    *(float *)((char *)*cam + 0x1a4) = 47.5f;
+    (*cam)->m_fov = 47.5f;
     (*cam)->SetCameraActive();
 
     Vector up;
@@ -228,35 +217,34 @@ void cCharacterBuilderManager::SetUpCamera()
 // jobs, which is why it is the only one of the four read back from a register rather than the object.
 void cCharacterBuilderManager::SetUpMiniFig()
 {
-    char *t = (char *)this;
-    if (*(int *)(t + 0x2720) == -1)
-        *(int *)(t + 0x2720) = g_secondaryManager->GetMiniFig(*(cLegoMiniFig **)(t + 0x271c));
+    if (m_miniFigId == -1)
+        m_miniFigId = g_secondaryManager->GetMiniFig(m_miniFig);
 
     char *bp = (char *)gBodypartMgr;
-    *(int *)(t + 0x2788) = *(int *)(bp + 0x460) - 8;
-    *(int *)(t + 0x278c) = *(int *)(bp + 0x468) - 8;
-    *(int *)(t + 0x2790) = *(int *)(bp + 0x458) - 8;
+    m_torsoBase = *(int *)(bp + 0x460) - 8;
+    m_legsBase = *(int *)(bp + 0x468) - 8;
+    m_headBase = *(int *)(bp + 0x458) - 8;
     int face = *(int *)(bp + 0x470) - 8;
-    *(int *)(t + 0x2794) = face;
+    m_faceBase = face;
 
-    int *saved = (int *)((char *)gpGameData + *(int *)(t + 4) * 0x10 + 0x7f6c);
-    int head  = saved[0] - *(int *)(t + 0x2790);
+    int *saved = (int *)((char *)gpGameData + m_world * 0x10 + 0x7f6c);
+    int head  = saved[0] - m_headBase;
     face      = saved[1] - face;
-    int torso = saved[2] - *(int *)(t + 0x2788);
-    int legs  = saved[3] - *(int *)(t + 0x278c);
+    int torso = saved[2] - m_torsoBase;
+    int legs  = saved[3] - m_legsBase;
     if (head < 0 || head >= 8)   head = 0;
     if (face < 0 || face >= 8)   face = 0;
     if (torso < 0 || torso >= 8) torso = 0;
     if (legs < 0 || legs >= 8)   legs = 0;
 
-    cLegoMiniFig *fig = *(cLegoMiniFig **)(t + 0x271c);
-    fig->PickHead(*(int *)(t + 0x2790) - 1);
-    fig->PickFace(*(int *)(t + 0x2794) + face);
+    cLegoMiniFig *fig = m_miniFig;
+    fig->PickHead(m_headBase - 1);
+    fig->PickFace(m_faceBase + face);
     fig->PickExpression(0);
-    fig->PickTorso(*(int *)(t + 0x2788) - 1, 0);
-    fig->PickLegs(*(int *)(t + 0x278c) - 1);
+    fig->PickTorso(m_torsoBase - 1, 0);
+    fig->PickLegs(m_legsBase - 1);
 
-    cScrollingMenu *menu = (cScrollingMenu *)(t + 0x410);
+    cScrollingMenu *menu = &m_menu;
     menu->SetDefaultSelection(0, face, 0);
     menu->SetDefaultSelection(1, head, 0);
     menu->SetDefaultSelection(2, torso, 0);
@@ -276,35 +264,34 @@ void cCharacterBuilderManager::SetUpMiniFig()
 // on-screen and never overlaps. The second and fourth labels are drop shadows, offset by a constant 0.005.
 void cCharacterBuilderManager::Begin(int world)
 {
-    char *t = (char *)this;
-    *(int *)t = 0;
-    *(int *)(t + 4) = world;
-    g_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, *(int *)(t + 4));
-    ((cStaticOverlayManager *)(t + 0xc))->Show();
+    m_mode = 0;
+    m_world = world;
+    g_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, m_world);
+    m_overlays.Show();
     SetUpCamera();
     SetUpLights();
     SetUpMiniFig();
-    ((cScrollingMenu *)(t + 0x410))->Show(*(int *)(t + 0x276c), 0);
-    ((cOverlay *)*(void **)(t + 0x275c))->SetVisibility(1);
-    *(int *)(t + 0x274c) = 0;
+    m_menu.Show(m_iconTex, 0);
+    m_partOverlays[0]->SetVisibility(1);
+    m_scrollTime = 0;
 
     sScrollingMenuItem sel;
-    ((cScrollingMenu *)(t + 0x410))->GetCurrentSelection(sel);
-    *(int *)(t + 0x2764) = sel.texPage;
-    *(int *)(t + 0x2768) = -1;
-    ((cOverlay *)*(void **)(t + 0x275c))->SetTexturePage(sel.texPage);
+    m_menu.GetCurrentSelection(sel);
+    m_texPage = sel.texPage;
+    m_prevTexPage = -1;
+    m_partOverlays[0]->SetTexturePage(sel.texPage);
     DrawPartOverlays(0.0f);
 
-    ((cTextString *)*(void **)(t + 0x2774))->SetText(0x396, 10, 0.0f);
-    ((cTextString *)*(void **)(t + 0x2778))->SetText(0x396, 10, 0.0f);
-    ((cTextString *)*(void **)(t + 0x277c))->SetText(0x397, 10, 0.0f);
-    ((cTextString *)*(void **)(t + 0x2780))->SetText(0x397, 10, 0.0f);
+    m_texts[0]->SetText(0x396, 10, 0.0f);
+    m_texts[1]->SetText(0x396, 10, 0.0f);
+    m_texts[2]->SetText(0x397, 10, 0.0f);
+    m_texts[3]->SetText(0x397, 10, 0.0f);
 
     // Both widths are NAMED LOCALS: the OG keeps the first one live on the FPU stack across the whole
     // computation (fld st(1)) and reuses it for the floor below, which is what a local looks like -- a
     // re-read from the object would reload it.
-    float w0 = *(float *)(*(int *)(t + 0x2774) + 0x250);
-    float w2 = *(float *)(*(int *)(t + 0x277c) + 0x250);
+    float w0 = *(float *)(m_texts[0] + 0x250);
+    float w2 = *(float *)(m_texts[2] + 0x250);
     float x = (g_pt9_532730 - w2) + w0 * 0.5f;
     if (x > g_pt85_570d80)
         x = g_pt85_570d80;
@@ -314,20 +301,20 @@ void cCharacterBuilderManager::Begin(int world)
     sPoint p;
     p.y = g_pt009_532728;
     p.x = x;
-    ((cTextString *)*(void **)(t + 0x2774))->SetPosition(p, -1);
+    m_texts[0]->SetPosition(p, -1);
     p.x = g_pt005_532738 + x;
     p.y = g_pt005_532738 + g_pt009_532728;
-    ((cTextString *)*(void **)(t + 0x2778))->SetPosition(p, -1);
+    m_texts[1]->SetPosition(p, -1);
     p.x = g_pt9_532730;
     p.y = g_pt055_53272c;
-    ((cTextString *)*(void **)(t + 0x277c))->SetPosition(p, -1);
+    m_texts[2]->SetPosition(p, -1);
     p.x = g_pt005_532738 + g_pt9_532730;
     p.y = g_pt055_53272c + g_pt005_532738;
-    ((cTextString *)*(void **)(t + 0x2780))->SetPosition(p, -1);
+    m_texts[3]->SetPosition(p, -1);
 
-    ((cTextString *)*(void **)(t + 0x2784))->SetText(
-        (unsigned short *)((char *)gpGameData + *(int *)(t + 4) * 0x14 + 4), 9, 0.0f);
-    *(int *)(t + 0x27ac) = 1;
+    m_texts[4]->SetText(
+        (unsigned short *)((char *)gpGameData + m_world * 0x14 + 4), 9, 0.0f);
+    m_dirty = 1;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -346,7 +333,6 @@ void cCharacterBuilderManager::Begin(int world)
 // one real global (LR2.MAP: ASPECT_RATIO__14cScrollingMenu, .rodata, Builder Common.cpp).
 void cCharacterBuilderManager::DrawPartOverlays(float dt)
 {
-    char *t = (char *)this;
     sPoint a, b;
     sScrollingMenuItem sel;
     a.x = 0.58f;
@@ -356,11 +342,11 @@ void cCharacterBuilderManager::DrawPartOverlays(float dt)
       a.y = 0.53f - q * 0.5f; }
     b = a;
 
-    if (*(float *)(t + 0x274c) > dt) {
-        float f = *(float *)(t + 0x274c) - dt;
-        *(float *)(t + 0x274c) = f;
-        f = f * *(float *)(t + 0x2754);
-        switch (*(int *)(t + 0x2744)) {
+    if (m_scrollTime > dt) {
+        float f = m_scrollTime - dt;
+        m_scrollTime = f;
+        f = f * m_scrollRate;
+        switch (m_scrollDir) {
         case 1:
             a.x = 0.58f - f * 0.245f;
             b.x = (1.0f - f) * 0.245f + b.x;
@@ -388,23 +374,23 @@ void cCharacterBuilderManager::DrawPartOverlays(float dt)
         b.x = 0.825f;
     }
 
-    ((cOverlay *)*(void **)(t + 0x275c))->SetPosition(a);
-    ((cOverlay *)*(void **)(t + 0x2760))->SetPosition(b);
-    ((cOverlay *)*(void **)(t + 0x275c))->SetTexturePage(*(int *)(t + 0x2764));
-    ((cOverlay *)*(void **)(t + 0x2760))->SetTexturePage(*(int *)(t + 0x2768));
-    ClipOverlayToViewport(*(cOverlay **)(t + 0x275c));
-    ClipOverlayToViewport(*(cOverlay **)(t + 0x2760));
+    m_partOverlays[0]->SetPosition(a);
+    m_partOverlays[1]->SetPosition(b);
+    m_partOverlays[0]->SetTexturePage(m_texPage);
+    m_partOverlays[1]->SetTexturePage(m_prevTexPage);
+    ClipOverlayToViewport(m_partOverlays[0]);
+    ClipOverlayToViewport(m_partOverlays[1]);
 
-    if (*(float *)(t + 0x2758) > dt) {
-        float g = *(float *)(t + 0x2758) - dt;
-        *(float *)(t + 0x2758) = g;
+    if (m_scrollDelay > dt) {
+        float g = m_scrollDelay - dt;
+        m_scrollDelay = g;
         if (g < dt) {
-            *(int *)(t + 0x2744) = *(int *)(t + 0x2748);
-            *(float *)(t + 0x2754) = 1.0f / *(float *)(t + 0x2750);
-            *(int *)(t + 0x274c) = *(int *)(t + 0x2750);
-            *(int *)(t + 0x2768) = *(int *)(t + 0x2764);
-            ((cScrollingMenu *)(t + 0x410))->GetCurrentSelection(sel);
-            *(int *)(t + 0x2764) = sel.texPage;
+            m_scrollDir = m_nextScrollDir;
+            m_scrollRate = 1.0f / m_scrollDuration;
+            m_scrollTime = m_scrollDuration;
+            m_prevTexPage = m_texPage;
+            m_menu.GetCurrentSelection(sel);
+            m_texPage = sel.texPage;
         }
     }
 }
@@ -439,15 +425,14 @@ union sCBInitScratch { sPoint pt; cBGRA shadow; };
 // (5 vs 6), which is what makes them read as shadows.
 void cCharacterBuilderManager::Initialise(cFont *font)
 {
-    char *t = (char *)this;
-    *(cFont **)(t + 8) = font;
-    ((cStaticOverlayManager *)(t + 0xc))->Build(g_cbInitOverlayProps, g_cbInitOverlayCount);
+    m_font = font;
+    m_overlays.Build(g_cbInitOverlayProps, g_cbInitOverlayCount);
     BuildScrollingMenu();
 
     sTextStringProps tsp;
     sCBInitScratch sc;
-    tsp.f00 = *(int *)(t + 8);
-    *(int *)(t + 0x2770) = tsp.f00;
+    tsp.f00 = (int)m_font;
+    m_2770 = tsp.f00;
     tsp.f04 = -1;
     tsp.p10.x = 0.0f; tsp.p10.y = 0.0f;
     sc.pt.x = 1.0f; sc.pt.y = 1.0f;
@@ -458,27 +443,27 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     tsp.f2c = 0;
     tsp.f30 = 0;
 
-    *(cTextString **)(t + 0x2774) = gOverlayMgr.GetTextString(tsp, -1);
-    ((cTextString *)*(void **)(t + 0x2774))->SetLayer(6);
-    *(cTextString **)(t + 0x2778) = gOverlayMgr.GetTextString(tsp, -1);
-    ((cTextString *)*(void **)(t + 0x2778))->SetLayer(5);
+    m_texts[0] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[0]->SetLayer(6);
+    m_texts[1] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[1]->SetLayer(5);
     sc.shadow.b = 0; sc.shadow.g = 0; sc.shadow.r = 0; sc.shadow.a = 0x80;
-    ((cTextString *)*(void **)(t + 0x2778))->SetColour(sc.shadow);
+    m_texts[1]->SetColour(sc.shadow);
 
-    *(cTextString **)(t + 0x277c) = gOverlayMgr.GetTextString(tsp, -1);
-    ((cTextString *)*(void **)(t + 0x277c))->SetLayer(6);
-    *(cTextString **)(t + 0x2780) = gOverlayMgr.GetTextString(tsp, -1);
-    ((cTextString *)*(void **)(t + 0x2780))->SetLayer(5);
+    m_texts[2] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[2]->SetLayer(6);
+    m_texts[3] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[3]->SetLayer(5);
     sc.shadow.b = 0; sc.shadow.g = 0; sc.shadow.r = 0; sc.shadow.a = 0x80;
-    ((cTextString *)*(void **)(t + 0x2780))->SetColour(sc.shadow);
+    m_texts[3]->SetColour(sc.shadow);
 
     tsp.f28 = 0.685f;
-    *(cTextString **)(t + 0x2784) = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[4] = gOverlayMgr.GetTextString(tsp, -1);
     sc.pt.x = 0.225f;
     sc.pt.y = 0.9f;
-    ((cTextString *)*(void **)(t + 0x2784))->SetPosition(sc.pt, -1);
-    ((cTextString *)*(void **)(t + 0x2784))->SetLayer(6);
-    ((cTextString *)*(void **)(t + 0x2784))->SetScale(0.685f);
+    m_texts[4]->SetPosition(sc.pt, -1);
+    m_texts[4]->SetLayer(6);
+    m_texts[4]->SetScale(0.685f);
 
     sOverlayProps op;
     op.f[0] = 0.0f;
@@ -498,12 +483,12 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     op.f[19] = 0.0f;
     op.layer = 0;
 
-    *(cOverlay **)(t + 0x275c) = gOverlayMgr.GetOverlay(op);
-    *(cOverlay **)(t + 0x2760) = gOverlayMgr.GetOverlay(op);
-    ((cOverlay *)*(void **)(t + 0x275c))->SetLayer(6);
-    ((cOverlay *)*(void **)(t + 0x2760))->SetLayer(6);
+    m_partOverlays[0] = gOverlayMgr.GetOverlay(op);
+    m_partOverlays[1] = gOverlayMgr.GetOverlay(op);
+    m_partOverlays[0]->SetLayer(6);
+    m_partOverlays[1]->SetLayer(6);
 
-    *(int *)(t + 0x276c) = gpRenderer->LoadTexture(
+    m_iconTex = gpRenderer->LoadTexture(
         "Game Data\\Frontend\\Ch Builder Bits\\red_peg_tile.tga", 0, -1, 1, 1);
     End();
 }
@@ -533,13 +518,12 @@ extern int         g_cbMenuItemCount;   // 0x005454f8
 // column is arg2.
 void cCharacterBuilderManager::BuildScrollingMenu()
 {
-    char *t = (char *)this;
-    cScrollingMenu *menu = (cScrollingMenu *)(t + 0x410);
+    cScrollingMenu *menu = &m_menu;
     menu->BeginBuild();
     for (int i = 0; i < g_cbMenuTierCount; i++)
         menu->AddTier(*(sInitScrollingMenuTier *)&g_cbMenuTiers[i]);
     for (int j = 0; j < g_cbMenuItemCount; j++)
         menu->AddItem(*(sInitScrollingMenuItem *)&g_cbMenuItems[j], 1);
-    menu->SetFont(*(cFont **)(t + 8));
+    menu->SetFont(m_font);
     menu->EndBuild();
 }

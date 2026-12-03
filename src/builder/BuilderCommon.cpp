@@ -258,7 +258,7 @@ cScrollingMenu::cScrollingMenu(int a)
 // terminator byte of its own -- it ends on the `e9` tail jump.
 cScrollingMenu::~cScrollingMenu()
 {
-    m_bank.ShutDown();
+    // m_bank is destroyed implicitly: ~cStaticOverlayManager (0x00479030) is the tail call.
 }
 
 // cScrollingMenu::InitIconCarDisplays()  (OG 0x00462680, 0x54 bytes; PS2 0x275780) — when enabled
