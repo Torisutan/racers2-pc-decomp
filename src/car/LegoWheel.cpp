@@ -13,8 +13,8 @@ int cLegoWheel::GetObjectSize()
 // then zero the wheel's own field @+0x2ac. Body-confirmed vs PS2 0x353420. Found via tools/worklist.py.
 void cLegoWheel::InitialiseObject()
 {
-    ((cWheel *)this)->InitialiseObject();
-    *(int *)((char *)this + 0x2ac) = 0;
+    cWheel::InitialiseObject();
+    m_i2ac = 0;
 }
 
 // cLegoWheel::cLegoWheel(sInitWheel&)  (OG 0x0044b2f0, ret 4) -- base-construct the cWheel subobject
@@ -28,7 +28,7 @@ void cLegoWheel::InitialiseObject()
 cLegoWheel::cLegoWheel(sInitWheel &init)
     : cWheel(init)
 {
-    *(int *)((char *)this + 0x2ac) = 0;
+    m_i2ac = 0;
 }
 
 // cLegoWheel::~cLegoWheel()  -- EMPTY ON PURPOSE, and it models no OG body.
@@ -245,6 +245,7 @@ void cLegoWheel::CollisionEffectCallBack(cCollisionInfo *info)
 }
 
 #include "String24.h"   // String24 + its INLINED operator== -- the whole of ProcessMessage below
+#include "LegoCar.h"    // cLegoCar::racer @+0x1bc -- the wheel's parent (m_objParent) is its car
 
 // cLegoWheel::ProcessMessage(String24&, void*)  (OG 0x0044c100, 0x1c4, ends `c2 08 00` at 0x0044c2c1;
 // PS2 ProcessMessage__10cLegoWheelFR8String24Pv, 928 bytes)
@@ -284,32 +285,32 @@ extern String24 LRMSG_HitAnIceSpike;      // 0x00576f98 "HIT AN ICE SPIKE"
 
 void cLegoWheel::ProcessMessage(String24 &msg, void *param)
 {
-    char *owner = *(char **)((char *)this + 0x40);
+    cLegoCar *owner = (cLegoCar *)m_objParent;   // a wheel's parent is its car
     if (owner == 0)
         return;
 
     if (msg == LRMSG_HitAPickup) {
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitAPickup, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitAPickup, param);
         return;
     } else if (msg == LRMSG_HitRacer) {
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitRacer, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitRacer, param);
         return;
     } else if (msg == LRMSG_HitAGoldenBrick) {
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitAGoldenBrick, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitAGoldenBrick, param);
         return;
     } else if (msg == LRMSG_HitABonusVortex) {
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitABonusVortex, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitABonusVortex, param);
         return;
     }
 
     if (msg == LRMSG_HitABonusPickup)
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitABonusPickup, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitABonusPickup, param);
     if (msg == LRMSG_HitBySlizer)
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitBySlizer, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitBySlizer, param);
     if (msg == LRMSG_HitByBloodhound)
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitByBloodhound, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitByBloodhound, param);
     if (msg == LRMSG_HitAnIceSpike)
-        ((sWheelMsgTarget *)*(void **)(owner + 0x1bc))->Slot15(LRMSG_HitAnIceSpike, param);
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitAnIceSpike, param);
 }
 
 // cLegoWheel::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x0044c040, 0xf bytes)

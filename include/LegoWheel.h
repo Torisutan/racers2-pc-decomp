@@ -39,6 +39,17 @@ struct cLegoWheel : cWheel {
     // note said no vtable holds it -- the primary vtable 0x00531a88 has it at slot 15 (+0x3c = 0x0044c100),
     // so it overrides cObject::ProcessMessage. Forwards eight named messages to `*(this+0x40) + 0x1bc`.
     void ProcessMessage(struct String24 &msg, void *param);   // 0x0044c100
+
+    // ===== OWN DATA (raw cleanup 03.12.2026) =====
+    // Extent 0x2c8 is GetObjectSize 0x0044b350 and the `operator new(0x2C8)` in cLegoCar 0x00440D0E.
+    char  gap_294[0x2ac - 0x294];   // +0x294..+0x2ab no reconstructed body reads it yet
+    int   m_i2ac;                   // +0x2ac zeroed by the ctor 0x0044b2f0 and InitialiseObject 0x0044bdc0
+                                    //        (PS2 0x00353420). Role unknown.
+    char  m_tyreMarks[0x2c8 - 0x2b0]; // +0x2b0 the cLegoTyreMarks trail (ctor ??0cLegoTyreMarks@@QAE@MMMM@Z
+                                    //        0x0044c2d0 runs on it); that class is still TU-local in
+                                    //        src/car/LegoWheel.cpp, so storage only -- promote with it.
 };
+typedef char cLegoWheel_size_is_0x2c8[(sizeof(cLegoWheel) == 0x2c8) ? 1 : -1];
+typedef char cLegoWheel_i2ac_at_0x2ac[((unsigned)&((cLegoWheel *)0)->m_i2ac == 0x2ac) ? 1 : -1];
 
 #endif // LEGOWHEEL_H

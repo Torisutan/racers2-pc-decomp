@@ -110,9 +110,6 @@
   "src/car/LegoCarBricks.cpp": {
    "OFFSET": 3
   },
-  "src/car/LegoWheel.cpp": {
-   "OFFSET": 3
-  },
   "src/car/Wheel.cpp": {
    "OFFSET": 3
   },
