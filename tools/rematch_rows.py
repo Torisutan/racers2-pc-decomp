@@ -89,7 +89,9 @@ def measure(row, label_override, agent):
     return rec
 
 
-CHAR_ARITH = re.compile(r"\(\s*(?:const\s+)?(?:unsigned\s+)?char\s*\*\s*\)\s*\(?\s*\**[A-Za-z_][\w.\[\]]*(?:->[\w.\[\]]+)*\s*\)?\s*[+-]\s*[\w(]")
+import audit_no_asm_raw as _A
+CHAR_ARITH = _A.PATTERNS["CHARARITH"]   # single source: the ratchet's own pattern (raw-audit-charcast)
+COMPILER_GENERATED = re.compile(r"\?\?_[EG]\w+@@|\?[\w]+@\w+@@W[0-9A-P]+@")
 THUNK_METHOD = re.compile(r"::(?:@\d+@)?(~?\w+)\(\)")
 
 
@@ -208,6 +210,14 @@ def body_is_clean(src, label, pc):
     """True when the definition annotated with this OG address has no asm/raw construct."""
     import variant_search as VS
     import audit_no_asm_raw as A
+    # USER RULING 03.12.2026 ("goal should be 1:1 the src the dev wrote"): compiler-generated functions --
+    # vector/scalar deleting dtors (??_E / ??_G) and MI adjustor thunks (`?M@C@@W..`, `??_E..@@W..`) -- have
+    # no source text; the dev wrote only the virtual declarations that make the compiler emit them. These
+    # mangled names cannot be spelled by hand in C++, so a PASS under such a label IS the compiler's output
+    # from real class declarations: raw-free. (A hand-written stand-in such as `ScalarDeletingDtor` has an
+    # ordinary name and is checked like any other body -- and is itself not 1:1 with the dev's source.)
+    if COMPILER_GENERATED.match(label or ""):
+        return True, "compiler-generated (emitted from class declarations)"
     text = open(os.path.join(ROOT, src), encoding="latin-1", newline="").read()
     try:
         s, e = VS.find_definition(text, label, None, pc)
@@ -224,11 +234,6 @@ def body_is_clean(src, label, pc):
     # only a compiler-emitted vptr (real virtual hierarchy) counts.
     hits += [f"VPTR-STORE: {line.strip()[:100]}" for line in A.strip_comments(text[s:e]).split("\n")
              if VPTR_STORE.search(line)]
-    # STRICTER than the ratchet (open item raw-audit-charcast): byte arithmetic on a char*-cast pointer,
-    # e.g. `(Vector *)((char *)shell->m_shape.m_spheres + index * 0x14)` -- the auditor's OFFSET pattern
-    # only sees `(char *)this + K`, so UpdateBox 0x4d8300 was harvested as raw-free on 03.12.2026.
-    hits += [f"CHAR-ARITH: {line.strip()[:100]}" for line in A.strip_comments(text[s:e]).split("\n")
-             if CHAR_ARITH.search(line)]
     mac = raw_macros_for(src)
     if mac:
         mrx = re.compile(r"\b(" + "|".join(map(re.escape, mac)) + r")\s*\(")

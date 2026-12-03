@@ -28,6 +28,12 @@ PATTERNS = {
                          r'\(?\s*\w+(?:->\w+)*\s*\)?\s*\+\s*(?:0x[0-9A-Fa-f]+|\d+)\b'
                          # this/self reinterpreted as a primitive array: (int *)this, (char*)self ...
                          r'|\(\s*(?:unsigned\s+)?(?:char|int|short|float|BYTE|WORD|DWORD|u8|u16|u32)\s*\*+\s*\)\s*\(?\s*(?:this|self)\b'),
+    # Byte arithmetic on ANY char*-cast pointer expression, not just `this + K`: `(char *)p->m_arr + i * 0x14`,
+    # `(char *)obj + n`. Added 03.12.2026 (user-approved baseline raise, open item raw-audit-charcast-ratchet):
+    # OFFSET missed these, so UpdateBox 0x4d8300 was harvested as raw-free. Counted only where OFFSET did
+    # not already fire on the line (see scan), so no line is counted twice.
+    'CHARARITH': re.compile(r'\(\s*(?:const\s+)?(?:unsigned\s+)?char\s*\*\s*\)\s*\(?\s*\**[A-Za-z_][\w.\[\]]*'
+                            r'(?:->[\w.\[\]]+)*\s*\)?\s*[+-]\s*[\w(]'),
 }
 VENDORED = re.compile(r'(^|/)(src/crt|src/vendor[^/]*)(/|$)|ogg|vorbis', re.I)
 
@@ -53,6 +59,8 @@ def scan(paths):
                     continue
                 for i, line in enumerate(t.split('\n'), 1):
                     for k, rx in PATTERNS.items():
+                        if k == 'CHARARITH' and PATTERNS['OFFSET'].search(line):
+                            continue
                         if rx.search(line):
                             out.append((rel, i, k, line.strip()[:120]))
     return out

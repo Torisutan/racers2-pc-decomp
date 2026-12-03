@@ -21,14 +21,14 @@ matcher compares against.
 
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.2 %** of game code bytes `###...........................`  
+Byte-identical: **11.1 %** of game code bytes `###...........................`  
 Byte-identical: **26.9 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,944 (26.9 %) | 118,758 (11.2 %) |
+| Byte-identical with the original | 1,942 (26.9 %) | 117,170 (11.1 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,084 | 339,843 |
+| Written, not yet byte-identical | 1,086 | 341,431 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -57,7 +57,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 8/9 | 48.2 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 17/19 | 66.4 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 20/34 | 34.4 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 19/34 | 29.2 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 6/10 | 13.7 % |
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
@@ -69,18 +69,18 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickCollision.cpp` | 3/4 | 56.6 % |
 | `src/brick/BrickModifier.cpp` | 0/1 | 0.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
-| `src/brick/LegoBricks.cpp` | 12/14 | 63.2 % |
-| `src/builder/BuilderCommon.cpp` | 28/46 | 22.1 % |
+| `src/brick/LegoBricks.cpp` | 13/14 | 64.2 % |
+| `src/builder/BuilderCommon.cpp` | 27/46 | 20.9 % |
 | `src/builder/CarDisplay.cpp` | 0/3 | 0.0 % |
-| `src/camera/Camera.cpp` | 25/35 | 30.4 % |
+| `src/camera/Camera.cpp` | 27/35 | 31.2 % |
 | `src/camera/CinematicCamera.cpp` | 2/8 | 10.0 % |
 | `src/camera/CinematicOperator.cpp` | 20/28 | 41.3 % |
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 1/2 | 76.7 % |
 | `src/car/Car.cpp` | 9/11 | 60.3 % |
-| `src/car/LegoCar.cpp` | 32/59 | 18.2 % |
+| `src/car/LegoCar.cpp` | 34/59 | 18.3 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
-| `src/car/LegoWheel.cpp` | 9/12 | 69.8 % |
+| `src/car/LegoWheel.cpp` | 11/12 | 71.1 % |
 | `src/car/Wheel.cpp` | 8/10 | 34.8 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 11/25 | 13.1 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 6/14 | 10.8 % |
@@ -124,14 +124,14 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EnsureObjectsLinked.cpp` | 1/1 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 1/1 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 9/14 | 38.7 % |
-| `src/events/ScriptedEventList.cpp` | 17/28 | 42.5 % |
+| `src/events/ScriptedEventList.cpp` | 16/28 | 39.4 % |
 | `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
 | `src/explosion/ExplosionEffects.cpp` | 14/32 | 9.9 % |
-| `src/explosion/ExplosionManager.cpp` | 13/19 | 26.3 % |
+| `src/explosion/ExplosionManager.cpp` | 12/19 | 25.5 % |
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
-| `src/firework/FireWorks.cpp` | 10/17 | 16.0 % |
+| `src/firework/FireWorks.cpp` | 9/17 | 11.4 % |
 | `src/flare/cFlare.cpp` | 6/9 | 44.6 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
@@ -166,7 +166,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/loadingscreens/LoadingScreens.cpp` | 6/7 | 80.8 % |
 | `src/loadworld/Layers.cpp` | 1/2 | 60.1 % |
 | `src/loadworld/LoadWorld.cpp` | 31/39 | 34.6 % |
-| `src/localisation/LocalisationStrings.cpp` | 7/8 | 83.8 % |
+| `src/localisation/LocalisationStrings.cpp` | 5/8 | 40.3 % |
 | `src/magnatrack/MagnaTrack.cpp` | 3/3 | 100.0 % |
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
@@ -176,7 +176,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu/Menu.cpp` | 41/59 | 11.3 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 11/16 | 25.0 % |
-| `src/menu_items/MenuItems.cpp` | 27/44 | 30.8 % |
+| `src/menu_items/MenuItems.cpp` | 26/44 | 28.5 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 33/46 | 58.2 % |
@@ -202,7 +202,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/particles/Particles.cpp` | 5/9 | 25.8 % |
 | `src/partitioner/scPartitioner.cpp` | 15/16 | 95.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
-| `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
+| `src/partitioner/scPartitionerList.cpp` | 15/22 | 46.6 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 20/23 | 81.9 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 4/8 | 16.4 % |
 | `src/patches/Patches.cpp` | 2/2 | 100.0 % |
@@ -227,7 +227,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
 | `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
 | `src/sea/Sea.cpp` | 3/9 | 3.7 % |
-| `src/secondaries/Secondaries.cpp` | 35/54 | 15.7 % |
+| `src/secondaries/Secondaries.cpp` | 34/54 | 14.9 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 1/5 | 18.1 % |
 | `src/selectcar/SelectCar.cpp` | 6/9 | 44.6 % |
@@ -276,7 +276,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waveforms/Waveforms.cpp` | 6/13 | 21.4 % |
 | `src/weapons/LegoWeapons.cpp` | 7/10 | 54.2 % |
 | `src/weapons/WeaponBloodhound.cpp` | 5/10 | 13.4 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 7/12 | 32.7 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 9/12 | 34.2 % |
 | `src/weapons/WeaponIcespikes.cpp` | 4/8 | 4.9 % |
 | `src/weapons/WeaponNemesis.cpp` | 3/6 | 1.2 % |
 | `src/weapons/WeaponOilslick.cpp` | 1/4 | 1.8 % |

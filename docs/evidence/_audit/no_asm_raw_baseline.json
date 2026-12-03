@@ -40,6 +40,7 @@
    "OFFSET": 2
   },
   "src/animhandler/AnimHandler.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 13
   },
   "src/award/AwardDisplay.cpp": {
@@ -58,6 +59,7 @@
    "OFFSET": 2
   },
   "src/bonusgame/BonusGamesCommon.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 39
   },
   "src/bonusgame/BonusVortex.cpp": {
@@ -73,6 +75,7 @@
    "OFFSET": 8
   },
   "src/brick/BrickBuilder.cpp": {
+   "CHARARITH": 2,
    "OFFSET": 13
   },
   "src/brick/BrickCollision.cpp": {
@@ -82,16 +85,20 @@
    "OFFSET": 1
   },
   "src/brick/LegoBricks.cpp": {
+   "CHARARITH": 2,
    "OFFSET": 7
   },
   "src/builder/BuilderCommon.cpp": {
    "ASM": 5,
+   "CHARARITH": 1,
    "OFFSET": 182
   },
   "src/builder/CarDisplay.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 6
   },
   "src/camera/CinematicCamera.cpp": {
+   "CHARARITH": 2,
    "OFFSET": 25
   },
   "src/camera/CinematicOperator.cpp": {
@@ -105,6 +112,7 @@
   },
   "src/car/LegoCar.cpp": {
    "ADDR": 61,
+   "CHARARITH": 2,
    "OFFSET": 81
   },
   "src/car/LegoCarBricks.cpp": {
@@ -118,6 +126,7 @@
   },
   "src/characterbuilder/CharacterBuilder.cpp": {
    "ASM": 4,
+   "CHARARITH": 2,
    "OFFSET": 4
   },
   "src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp": {
@@ -148,6 +157,7 @@
    "OFFSET": 9
   },
   "src/collision/ScOBBox.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 1
   },
   "src/collision/ScPhysics.cpp": {
@@ -157,6 +167,7 @@
    "OFFSET": 7
   },
   "src/collision/ScShell.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 9
   },
   "src/control/ControlGeneric.cpp": {
@@ -198,6 +209,7 @@
    "OFFSET": 13
   },
   "src/effects/Skidmark.cpp": {
+   "CHARARITH": 3,
    "OFFSET": 24
   },
   "src/effects/Sparkles.cpp": {
@@ -207,6 +219,7 @@
    "OFFSET": 34
   },
   "src/events/ScriptedEventList.cpp": {
+   "CHARARITH": 3,
    "OFFSET": 10
   },
   "src/events2/ScriptedEvents.cpp": {
@@ -217,18 +230,21 @@
    "OFFSET": 75
   },
   "src/explosion/ExplosionManager.cpp": {
+   "CHARARITH": 2,
    "OFFSET": 7
   },
   "src/file/FileSupport.cpp": {
    "ASM": 1
   },
   "src/file/FileSupportGeneric.cpp": {
+   "CHARARITH": 4,
    "OFFSET": 2
   },
   "src/file/IDXFileSystem.cpp": {
    "OFFSET": 1
   },
   "src/firework/FireWorks.cpp": {
+   "CHARARITH": 5,
    "OFFSET": 18
   },
   "src/flare/cFlare.cpp": {
@@ -238,12 +254,15 @@
    "OFFSET": 4
   },
   "src/fonts/Fonts.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 6
   },
   "src/force/BaseForceObjects.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 15
   },
   "src/force/ForceObjects.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 2
   },
   "src/force/MaterialPoint.cpp": {
@@ -303,23 +322,31 @@
    "OFFSET": 2
   },
   "src/loadworld/LoadWorld.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 21
+  },
+  "src/localisation/LocalisationStrings.cpp": {
+   "CHARARITH": 2
   },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
    "OFFSET": 21
   },
   "src/memory/Memory.cpp": {
+   "CHARARITH": 6,
    "OFFSET": 4
   },
   "src/menu/Menu.cpp": {
    "ADDR": 1,
+   "CHARARITH": 4,
    "OFFSET": 69
   },
   "src/menu_box/MenuBox.cpp": {
+   "CHARARITH": 5,
    "OFFSET": 52
   },
   "src/menu_items/MenuItems.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 6
   },
   "src/messagebox/MessageBox.cpp": {
@@ -329,9 +356,11 @@
    "OFFSET": 21
   },
   "src/models/Models.cpp": {
+   "CHARARITH": 3,
    "OFFSET": 73
   },
   "src/mousecontrol/MouseControl.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 3
   },
   "src/nameentry/NameEntry.cpp": {
@@ -341,12 +370,15 @@
    "ADDR": 1
   },
   "src/npctext/NPCText.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 1
   },
   "src/object/ObjectControl.cpp": {
+   "CHARARITH": 2,
    "OFFSET": 2
   },
   "src/object/ObjectRendering.cpp": {
+   "CHARARITH": 4,
    "OFFSET": 3
   },
   "src/overlaytextures/OverlayTextures.cpp": {
@@ -363,6 +395,9 @@
   },
   "src/partitioner/scPartitioner.cpp": {
    "OFFSET": 1
+  },
+  "src/partitioner/scPartitionerList.cpp": {
+   "CHARARITH": 2
   },
   "src/partitioner/scPartitionerMobile.cpp": {
    "OFFSET": 10
@@ -393,6 +428,7 @@
   "src/render/Renderer.cpp": {
    "ADDR": 2,
    "ASM": 4,
+   "CHARARITH": 1,
    "OFFSET": 20
   },
   "src/render/Rendering.cpp": {
@@ -407,6 +443,9 @@
   },
   "src/sea/Sea.cpp": {
    "OFFSET": 30
+  },
+  "src/secondaries/Secondaries.cpp": {
+   "CHARARITH": 1
   },
   "src/secondaryfx/SecondaryEffectsManager.cpp": {
    "OFFSET": 7
@@ -434,6 +473,7 @@
    "OFFSET": 4
   },
   "src/splines/Splines.cpp": {
+   "CHARARITH": 4,
    "OFFSET": 29
   },
   "src/splineskeleton/SplineSkeleton.cpp": {
@@ -458,10 +498,12 @@
    "OFFSET": 8
   },
   "src/textbox/TextBox.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 2
   },
   "src/textures/Textures.cpp": {
    "ASM": 1,
+   "CHARARITH": 2,
    "OFFSET": 6
   },
   "src/thruster/ThrusterMobile.cpp": {
@@ -479,6 +521,9 @@
   },
   "src/unknown/tu_004653b0.cpp": {
    "OFFSET": 1
+  },
+  "src/unknown/tu_004e2850.cpp": {
+   "CHARARITH": 2
   },
   "src/viz/VisualizationObjects.cpp": {
    "ASM": 21,
