@@ -16,7 +16,6 @@ matcher compares against.
 | `src/`, `include/` | the reconstruction: one `src/` file per original object file; shared class layouts in `include/` |
 | `tools/` | the match / audit pipeline (VC6 compile, instruction-level diff vs the original, byte-accuracy gate) |
 | `docs/evidence/_db/dump/` | the project ledger (functions, match verdicts, PC/PS2 pairings) as JSONL |
-| `.claude/agents/` | agent role definitions used by the workflow |
 
 ## Progress
 

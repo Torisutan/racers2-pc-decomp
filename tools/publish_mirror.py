@@ -35,7 +35,7 @@ TRAILER = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
 
 # ---- what goes public: (source path, recursive) ------------------------------------------------------
 ALLOW = [
-    "src", "include", "tools", ".claude/agents",
+    "src", "include", "tools",
     "docs/evidence/_db/dump",
     "docs/evidence/_audit/strict_exempt.json",
     "docs/evidence/_audit/no_asm_raw_baseline.json",
@@ -46,7 +46,7 @@ EXCLUDE = [
     # goldens: disassembly / raw bytes of the retail code (user rule 03.12.2026)
     "src/*/goldens/*", "src/*/*/goldens/*", "*.match", "*.og.lst", "*.bytes",
     # tooling that is third-party, generated or local
-    "tools/reccmp-master/*", "tools/mirror_templates/*", "tools/.venv/*", "*/__pycache__/*", "*.pyc", "*.tmp*", "*.bak",
+    "tools/reccmp-master/*", "tools/mirror_templates/*", "tools/.venv/*", "*/__pycache__/*", ".claude/*", "*.pyc", "*.tmp*", "*.bak",
     # wholesale copies of retail-derived data (LR2.MAP symbol table, game strings)
     "tools/ps2_symbols.json", "tools/ps2_fingerprints.json",
     "docs/evidence/_db/dump/ps2_symbol.jsonl", "docs/evidence/_db/dump/ps2_ref.jsonl",
@@ -158,7 +158,7 @@ def journal_since(ts):
 def message(entries):
     n = sum(int(e["text"].split()[1]) for e in entries
             if e["kind"] == "promote" and e["text"].split()[1:2] and e["text"].split()[1].isdigit())
-    head = (f"Sync: {n} more function(s) byte-identical" if n else "Sync")
+    head = (f"Sync: {n} more function(s) byte-identical" if n else "Sync: refresh sources, ledger and README progress")
     if len(head) > 72:
         head = head[:69].rsplit(" ", 1)[0] + "..."
     body = "\n".join(f"- [{e['kind']}] {e['text']}" for e in entries[-40:])
