@@ -980,8 +980,8 @@ void cGameManager::LoadFoyer()
             ->LoadJumpPointScripts(*(int *)((char *)this + 0xe0));
 
     cTriggerManager *trig = cTriggerManager::Instance();
-    *(int *)((char *)trig + 0x58) = 1;
-    *(void **)((char *)trig + 0x5c) = (void *)gpRaceData->m_racers[0];
+    trig->m_storyMode = 1;
+    trig->m_racer = gpRaceData->m_racers[0];
 
     ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.99f);
     ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
@@ -1199,10 +1199,10 @@ void cGameManager::LoadTrack()
 
     cTriggerManager *trig = cTriggerManager::Instance();
     if (gpRaceData->m_storyActive != 0) {
-        *(int *)((char *)trig + 0x58) = 1;
-        *(void **)((char *)trig + 0x5c) = (void *)gpRaceData->m_racers[0];
+        trig->m_storyMode = 1;
+        trig->m_racer = gpRaceData->m_racers[0];
     } else {
-        *(int *)((char *)trig + 0x58) = 0;
+        trig->m_storyMode = 0;
     }
 
     // The receiver is loaded BEFORE the argument is computed (the OG reads [(this+0xa4)+0x80] into a

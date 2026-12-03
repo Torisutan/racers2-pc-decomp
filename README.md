@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **11.2 %** of game code bytes `###...........................`  
-Byte-identical: **26.8 %** of game functions `########......................`
+Byte-identical: **26.9 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,937 (26.8 %) | 118,124 (11.2 %) |
+| Byte-identical with the original | 1,941 (26.9 %) | 118,475 (11.2 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,091 | 340,477 |
+| Written, not yet byte-identical | 1,087 | 340,126 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,711
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,688
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -260,7 +260,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/thruster/ThrusterMobile.cpp` | 5/8 | 10.6 % |
 | `src/timing/Timing.cpp` | 3/8 | 21.5 % |
 | `src/trigger/ScriptTrigger.cpp` | 1/7 | 6.0 % |
-| `src/trigger/ScriptTriggerManager.cpp` | 3/8 | 25.5 % |
+| `src/trigger/ScriptTriggerManager.cpp` | 7/8 | 88.2 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 12/14 | 48.8 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 1/6 | 9.5 % |
 | `src/unknown/tu_004132c0.cpp` | 0/1 | 0.0 % |

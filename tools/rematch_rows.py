@@ -59,6 +59,8 @@ def measure(row, label_override, agent):
     if not label and len(cands) > 1:
         owned = [c for c in cands if VS.label_fits_source(cfg, c)]
         if len(owned) != 1:
+            owned = [c for c in (owned or cands) if c in thunk_twin_by_name(pc, cands)]
+        if len(owned) != 1:
             rec.update(cands=cands, ambiguous=True)
             return rec
         cands = rec["cands"] = owned
@@ -85,6 +87,27 @@ def measure(row, label_override, agent):
     rec["used"] = used
     rec["clean"], rec["why"] = body_is_clean(src, used, pc)
     return rec
+
+
+THUNK_METHOD = re.compile(r"::(?:@\d+@)?(~?\w+)\(\)")
+
+
+def thunk_twin_by_name(pc, cands):
+    """Tie-break for MI adjustor-thunk twins (`@88@` UpdatePhysics / PreparePhysics / ??_E): all are
+    `sub ecx,N; jmp <reloc>`, byte-identical with the reloc masked, so bytes cannot tell them apart. The row's
+    ps2_name names the method the thunk forwards to; keep only candidates whose mangled label is that method's
+    adjustor (`?Method@Class@@W...`, or `??_E...@@W...` for a destructor). Returns [] when it cannot decide."""
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    row = con.execute("select ps2_name from fn where pc=?", (pc,)).fetchone()
+    con.close()
+    name = (row and row[0]) or ""
+    m = THUNK_METHOD.search(name)
+    if not m or not ("@88@" in name or "adjustor" in name):
+        return []
+    meth = m.group(1)
+    if meth.startswith("~"):
+        return [c for c in cands if c.startswith("??_E") and "@@W" in c]
+    return [c for c in cands if c.startswith(f"?{meth}@") and "@@W" in c]
 
 
 def rows_for(pcs, src, all_rows=False):

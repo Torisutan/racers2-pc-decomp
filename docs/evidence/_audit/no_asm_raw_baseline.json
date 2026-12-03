@@ -250,7 +250,7 @@
    "OFFSET": 6
   },
   "src/gamecontrol/GameControl.cpp": {
-   "OFFSET": 90
+   "OFFSET": 85
   },
   "src/genmobile/GenMobile.cpp": {
    "OFFSET": 11
@@ -472,10 +472,7 @@
    "OFFSET": 4
   },
   "src/trigger/ScriptTrigger.cpp": {
-   "OFFSET": 23
-  },
-  "src/trigger/ScriptTriggerManager.cpp": {
-   "OFFSET": 17
+   "OFFSET": 22
   },
   "src/uniqueblocks/UniqueModifier.cpp": {
    "OFFSET": 14

@@ -19,15 +19,15 @@ void operator delete(void *p);                                 // 0x004a41b0
 // prevent the fold. Backend-invariant (all 5 = 83.3%). A toolchain-version tail-merge codegen floor.
 void cTriggerManager::SetFFEffectEnabled(int enabled)
 {
-    *(int *)((char *)this + 0x60) = enabled;
-    cOverlay **p = (cOverlay **)((char *)this + 0x6c);
+    m_ffEnabled = enabled;
+    cOverlay **p = m_overlays;
     int i = 3;
     do {
         (*p)->SetVisibility(enabled);
         p++;
         i--;
     } while (i != 0);
-    cTMFFSub *sub = *(cTMFFSub **)((char *)this + 0x78);
+    cTMFFSub *sub = m_ffSub;
     if (enabled != 0) {
         sub->EnableEffect();
         return;
@@ -38,12 +38,9 @@ void cTriggerManager::SetFFEffectEnabled(int enabled)
 // cTriggerManager::~cTriggerManager()  (OG 0x0047e350, 0x0b bytes) — restore the vtable (0x005331f0) @+0 then
 // tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G thunk emits
 // a real masked-reloc CALL to it.
-extern int cTriggerManager_vt;   // 0x005331f0
 #pragma auto_inline(off)
-void cTriggerManager::RealDtor()
+cTriggerManager::~cTriggerManager()
 {
-    *(int **)this = &cTriggerManager_vt;
-    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
 }
 #pragma auto_inline(on)
 
@@ -52,7 +49,7 @@ void cTriggerManager::RealDtor()
 // (hidden arg bit0) is set.
 void *cTriggerManager::ScalarDeletingDtor(char flags)
 {
-    RealDtor();
+    this->cTriggerManager::~cTriggerManager();
     if (flags & 1) operator delete(this);
     return this;
 }
@@ -91,8 +88,8 @@ void cTriggerManager::Delete()
 // the trigger texture (@+0x80), and free the tracked particle (@+0x7c).
 void cTriggerManager::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    cOverlay **p = (cOverlay **)((char *)this + 0x6c);
+    cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cOverlay **p = m_overlays;
     int i = 3;
     do {
         (*p)->Free();
@@ -101,8 +98,8 @@ void cTriggerManager::ShutDownObject()
     } while (i != 0);
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     ss->StopObjectSounds(this);
-    gpRenderer->UnloadTexture(*(int *)((char *)this + 0x80), 1);
-    gParticleManager.FreeParticle(*(cParticle **)((char *)this + 0x7c));
+    gpRenderer->UnloadTexture(m_texture, 1);
+    gParticleManager.FreeParticle(m_marker);
 }
 
 #include <math.h>
@@ -146,22 +143,22 @@ extern float g_3pt14159274_5331e4;   // 0x005331e4 = 3.1415927f
 // with the jump taken = NOT `> 1.0f`, so the arm is `> 1.0f`.
 int cTriggerManager::UpdateObject(float dt)
 {
-    if (*(int *)((char *)this + 0x60) != 0) {
-        float s = dt + *(float *)((char *)this + 0x64);
-        *(float *)((char *)this + 0x64) = s;
+    if (m_ffEnabled != 0) {
+        float s = dt + m_rippleClock;
+        m_rippleClock = s;
 
         float t = (float)sin(s * g_3pt14159274_5331e4 * 0.25f) * 0.05f;
         int   b = *(int *)&t & 0x7fffffff;              // |t|, done on the bits
 
-        float a = *(float *)&b + *(float *)((char *)this + 0x68);
-        *(float *)((char *)this + 0x68) = a;
+        float a = *(float *)&b + m_ripplePhase;
+        m_ripplePhase = a;
         if (a < 0.0f)
-            *(float *)((char *)this + 0x68) = a + 1.0f;
+            m_ripplePhase = a + 1.0f;
         else if (a > 1.0f)
-            *(float *)((char *)this + 0x68) = a - 1.0f;
+            m_ripplePhase = a - 1.0f;
 
-        float v = *(float *)((char *)this + 0x68);
-        cOverlay **p = (cOverlay **)((char *)this + 0x6c);
+        float v = m_ripplePhase;
+        cOverlay **p = m_overlays;
         int i = 3;
         do {
             sPoint pt;
@@ -188,6 +185,6 @@ int cTriggerManager::UpdateObject(float dt)
 // the terminator, not when it follows one.**
 void cTriggerManager::SetFFSoundPitch(float pitch)
 {
-    cTMFFSub *sub = *(cTMFFSub **)((char *)this + 0x78);
+    cTMFFSub *sub = m_ffSub;
     sub->SetPitch(pitch);
 }

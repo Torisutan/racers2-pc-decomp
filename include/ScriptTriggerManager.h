@@ -39,7 +39,13 @@ struct cTMVtblView {
     virtual void ShutDownObject();         // slot 7 (+0x1c)
 };
 
-struct cTriggerManager {
+struct cLegoRacer;
+
+// cObject-derived (PS2 twin; RealDtor tail-jumps cObject::~cObject 0x004a2ed0). Extent 0x84 = the
+// `operator new(0x84)` in Instance(). Own fields read off the bodies in this TU and the consumers
+// GameControl.cpp (+0x58/+0x5c stores), ScriptTrigger.cpp (+0x5c/+0x7c) and SandyBonusGame.cpp (+0x7c).
+// Names [inferred] from use.
+struct cTriggerManager : cObject {
     cTriggerManager();                      // FUN_0047e2f0 [declared-only default ctor; masked reloc]
     static cTriggerManager *Instance();     // FUN_0047e360 Meyers singleton
     static void Delete();                   // FUN_0047e3b0 (static) shut down + scalar-delete the singleton, null it
@@ -50,10 +56,24 @@ struct cTriggerManager {
     // to [0,1), then scroll the three trigger overlays (+0x6c..+0x74) a third of a cycle apart. Returns 1.
     int  UpdateObject(float dt);            // 0x0047e680
     void ShutDownObject();       // 0x0047e620 (slot 7) base + free 3 overlays + stop sounds + unload texture + free particle
-    void  RealDtor();                    // 0x0047e350 ~cTriggerManager (restore vtable 0x005331f0 + cObject base dtor)
+    // 0x0047e350 (vtable 0x005331f0). A real virtual dtor on the cObject base: the empty body makes VC6 emit
+    // the vptr store and the tail jmp to ~cObject. Called qualified from ScalarDeletingDtor.
+    virtual ~cTriggerManager();
     void  BaseDtor();                    // 0x004a2ed0 cObject::~cObject (declared-only; masked reloc)
     void *ScalarDeletingDtor(char flags); // 0x0047e330 ??_G scalar deleting dtor (vtable slot 0)
+
+    int         m_storyMode;      // +0x58  GameControl sets 1 (story race) / 0 around the race start
+    cLegoRacer *m_racer;          // +0x5c  the player racer (gpRaceData->m_racers[0]); cScriptTrigger::Activate
+                                  //        hands it to the event list
+    int         m_ffEnabled;      // +0x60  SetFFEffectEnabled; UpdateObject idles while 0
+    float       m_rippleClock;    // +0x64  UpdateObject accumulates dt
+    float       m_ripplePhase;    // +0x68  wrapped to [0,1)
+    cOverlay   *m_overlays[3];    // +0x6c  the three trigger overlays (scrolled a third of a cycle apart)
+    cTMFFSub   *m_ffSub;          // +0x78  force-feedback sub-object
+    cParticle  *m_marker;         // +0x7c  shared trigger marker particle (position written @+0x10 by Render)
+    int         m_texture;        // +0x80  trigger texture id (unloaded in ShutDownObject)
 };
+typedef char cTriggerManager_size_is_0x84[(sizeof(cTriggerManager) == 0x84) ? 1 : -1];
 
 extern cTriggerManager *g_triggerManager;   // 0x00572d08 (the singleton)
 

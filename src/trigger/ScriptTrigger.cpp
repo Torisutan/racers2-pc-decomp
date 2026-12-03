@@ -73,7 +73,7 @@ void cScriptTrigger::Activate()
 {
     cTriggerStoryMgr *sm = ((cTriggerStoryMgr *)g_storyMgr);
     int cond = *(int *)(*(char **)((char *)this + 0xe8) + 0xad8);
-    cLegoRacer *racer = *(cLegoRacer **)((char *)cTriggerManager::Instance() + 0x5c);
+    cLegoRacer *racer = cTriggerManager::Instance()->m_racer;
     if (cond != 0) {
         if (sm->PlayStoryContinuationScript(cond) != 0) {
             (*(cEventList **)((char *)this + 0xe8))->Activate(racer, 1);
@@ -154,7 +154,7 @@ void cScriptTrigger::Render()
         return;
 
     // The OG MATERIALISES the +8 flag address (`add eax,8; mov eax,[eax]`) rather than folding it.
-    unsigned int *pf = (unsigned int *)((char *)cTriggerManager::Instance() + 8);
+    unsigned int *pf = &cTriggerManager::Instance()->m_objControl;
     unsigned int f = *pf;
     if (((f & 8) | ((f >> 1) & 8)) != 0)
         return;
@@ -171,8 +171,8 @@ void cScriptTrigger::Render()
     v.z = src->z;
     v.y += g_three_53325c;
 
-    void *marker = *(void **)((char *)cTriggerManager::Instance() + 0x7c);
-    *(Vector *)((char *)marker + 0x10) = v;
+    cParticle *marker = cTriggerManager::Instance()->m_marker;
+    marker->m_pos = v;
 
     int z = gpRenderer->GetZOrder(&v);
     ((cRenderListV *)*(void **)((char *)gpRenderer + 0x80))->Submit(2, 0, marker, z);
