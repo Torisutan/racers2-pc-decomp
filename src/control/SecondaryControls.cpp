@@ -71,7 +71,7 @@ int cSecondaryControls::IsControllerActive(int n) const
 // cSecondaryControls::GetEdgeControlData(int)  (OG FUN_0042b2b0) -- &m_edge[n] (array of 0x10 @ this+0x04).
 void *cSecondaryControls::GetEdgeControlData(int n)
 {
-    return (char *)this + n * 0x10 + 4;
+    return &m_edge[n];
 }
 
 // cSecondaryControls::AnyControllerActivity()  (OG FUN_0042b2c0, PS2 0x32b6e0) -- 1 if any active controller
@@ -80,10 +80,10 @@ void *cSecondaryControls::GetEdgeControlData(int n)
 int cSecondaryControls::AnyControllerActivity()
 {
     int i = 0;
-    char *p = (char *)this + 8;
-    for (; i < 4; i++, p += 0x10) {
+    unsigned *p = &m_edge[0].buttonEdge;           // walk anchored on +0x08: analogEdge = p[2]
+    for (; i < 4; i++, p += 4) {
         if (IsControllerActive(i)) {
-            if (*(int *)(p + 8) != 0 || *(int *)p != 0)
+            if (p[2] != 0 || *p != 0)
                 return 1;
         }
     }
@@ -117,9 +117,9 @@ void cSecondaryControls::ReadSecondaryControllerData(unsigned int mask)
                 buf.b0 = 0;
                 buf.b1 = 0;
                 ((cControlReader *)g_controlInterface)->ReadData(dev, &buf, i, i != 3);
-                ((sEdgeControlData *)((char *)this + i * 0x10 + 4))->CalculateEdgeValues(*(cControlData *)&buf);
+                m_edge[i].CalculateEdgeValues(*(cControlData *)&buf);
                 if (i == 3)
-                    *(int *)((char *)this + 0x44) = *(int *)&buf;
+                    m_ctrl3Raw = *(int *)&buf;
             }
         }
     }
@@ -133,10 +133,10 @@ unsigned int cSecondaryControls::ReadButtons()
     unsigned int mask = 0;
     ReadSecondaryControllerData((unsigned int)-1);
     int i = 0;
-    unsigned int *p = (unsigned int *)((char *)this + 4);
-    for (; i < 4; i++, p += 4) {
+    sEdgeControlData *p = m_edge;
+    for (; i < 4; i++, p++) {
         if (IsControllerActive(i) && i != 3)
-            mask |= *p;
+            mask |= p->buttons;
     }
     return mask;
 }
@@ -270,6 +270,6 @@ int cSecondaryControls::KeyboardPauseButtonPressed()
     // NAMED INT LOCAL to force the promotion: the OG emits `movsx eax,byte ptr [esi+0x28]`, i.e. the
     // byte is sign-extended to 32 bits BEFORE the mask. Masking the char expression directly lets
     // MSVC do it in 8-bit (`mov al,...`) because 0x40 fits in a byte.
-    int b = *(signed char *)((char *)this + 0x28);
+    int b = *(signed char *)&m_edge[2].buttonEdge;   // +0x28: keyboard's button rising-edge, low byte
     return (b & 0x40) >> 6;
 }

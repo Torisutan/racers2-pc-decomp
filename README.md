@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.0 %** of game code bytes `###...........................`  
-Byte-identical: **26.5 %** of game functions `########......................`
+Byte-identical: **11.1 %** of game code bytes `###...........................`  
+Byte-identical: **26.7 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,911 (26.5 %) | 116,337 (11.0 %) |
+| Byte-identical with the original | 1,927 (26.7 %) | 117,056 (11.1 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,117 | 342,264 |
+| Written, not yet byte-identical | 1,101 | 341,545 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,783
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,750
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -103,7 +103,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 6/10 | 21.2 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
 | `src/control/ControlGeneric.cpp` | 15/22 | 23.3 % |
-| `src/control/SecondaryControls.cpp` | 3/9 | 7.9 % |
+| `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 1/6 | 6.2 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 6/6 | 100.0 % |
@@ -142,7 +142,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 2/3 | 32.3 % |
 | `src/gamecontrol/GameControl.cpp` | 20/29 | 41.9 % |
-| `src/gamedata/CarLockData.cpp` | 21/28 | 75.2 % |
+| `src/gamedata/CarLockData.cpp` | 25/28 | 86.0 % |
 | `src/gamedata/GameData.cpp` | 1/2 | 15.9 % |
 | `src/genmobile/GenMobile.cpp` | 10/12 | 46.9 % |
 | `src/genstatic/GenStatic.cpp` | 2/4 | 12.5 % |
@@ -175,7 +175,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 41/59 | 11.3 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
-| `src/menu_box/MenuBox.cpp` | 7/16 | 15.4 % |
+| `src/menu_box/MenuBox.cpp` | 11/16 | 25.0 % |
 | `src/menu_items/MenuItems.cpp` | 27/44 | 30.8 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
@@ -225,7 +225,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/scfileread/scFileRead.cpp` | 1/6 | 24.3 % |
 | `src/scfilewrite/scFileWrite.cpp` | 0/6 | 0.0 % |
 | `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
-| `src/screenprint/ScreenPrint.cpp` | 1/6 | 11.6 % |
+| `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
 | `src/sea/Sea.cpp` | 3/9 | 3.7 % |
 | `src/secondaries/Secondaries.cpp` | 35/54 | 15.7 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |

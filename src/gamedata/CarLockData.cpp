@@ -46,14 +46,14 @@ int cTrackLockData::GetBonusUnlockOrder(int x)
 // HasWorldBeenVisited  (OG FUN_0040b140, 25B) -- test-bit form
 int cTrackLockData::HasWorldBeenVisited(int a)
 {
-    return (1 << a & *(unsigned *)((char *)this + 0x1c)) != 0;
+    return (1 << a & m_visited) != 0;
 }
 
 // GetWorldUnlockOrder  (OG FUN_0040b070, 39B)
 int cTrackLockData::GetWorldUnlockOrder(int x)
 {
     int i = 0;
-    int *p = (int *)((char *)this + 8);
+    int *p = m_worldOrder;
     do {
         if (*p == x) {
             if (i >= 5)
@@ -72,7 +72,7 @@ void cTrackLockData::UnlockAll()
     bits0 = 0xffffffff;
     bits1 = 0xffffffff;
     int i = 0;
-    int *p = (int *)((char *)this + 8);
+    int *p = m_worldOrder;
     do {
         *p = i;
         i++;
@@ -83,7 +83,7 @@ void cTrackLockData::UnlockAll()
 // SetWorldVisited  (OG FUN_0040b120, 19B)
 void cTrackLockData::SetWorldVisited(int a)
 {
-    *(unsigned *)((char *)this + 0x1c) |= 1 << a;
+    m_visited |= 1 << a;
 }
 
 // UnlockBonus  (OG FUN_0040b160, 66B) — set bonus bit (a*3+b) in bits1; if b==0 && c==1 also set bit (a*3+2).
@@ -107,16 +107,16 @@ void cTrackLockData::Merge(const cTrackLockData &other)
     bits1 |= other.bits1;
     int i;
     for (i = 0; i < 5; i++)
-        if (slots[i] == -1)
+        if (m_worldOrder[i] == -1)
             break;
-    int *dst = &slots[i];
+    int *dst = &m_worldOrder[i];
     for (int j = 0; j < 5; j++) {
-        int val = other.slots[j];
+        int val = other.m_worldOrder[j];
         if (val == -1)
             break;
         int k;
         for (k = 0; k < 5; k++)
-            if (slots[k] == val)
+            if (m_worldOrder[k] == val)
                 break;
         if (k >= 5) {
             *dst = val;
@@ -142,9 +142,9 @@ void cTrackLockData::UnlockWorld(int world)
     bits0 |= 1 << world;
     int i;
     for (i = 0; i < 5; i++)
-        if (slots[i] == -1)
+        if (m_worldOrder[i] == -1)
             break;
-    slots[i] = world;
+    m_worldOrder[i] = world;
 }
 
 // UnlockAllTracksForUnlockedWorlds  (OG FUN_0040b2c0, PS2 0x3255e0) -- for every unlocked world, unlock all its
@@ -196,12 +196,12 @@ void cTrackLockData::LockAll()
 {
     bits0 = 0;
     bits1 = 0;
-    slots[0] = -1;
-    slots[1] = -1;
-    slots[2] = -1;
-    slots[3] = -1;
-    slots[4] = -1;
-    slots[5] = 0;
+    m_worldOrder[0] = -1;
+    m_worldOrder[1] = -1;
+    m_worldOrder[2] = -1;
+    m_worldOrder[3] = -1;
+    m_worldOrder[4] = -1;
+    m_visited = 0;
 }
 
 // ===================== cCarLockData =====================

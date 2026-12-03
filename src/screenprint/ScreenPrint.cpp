@@ -7,21 +7,21 @@
 // text strings (@+0x58..+0x64, walked BACKWARD from +0x64, null-checked, nulled) then run the cObject base teardown.
 void cScreenPrint::ShutDownObject()
 {
-    cTextString **p = (cTextString **)((char *)this + 0x64);
+    cTextString **p = &m_strings[3];
     int i = 4;
     do {
         if (*p != 0) { (*p)->Free(); *p = 0; }
         p--;
         i--;
     } while (i != 0);
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cScreenPrint::ClearString(int idx)  (OG 0x0045f930, 0x1a bytes; PS2 0x00278560) — blank one debug line:
 // fetch string[idx] from the @+0x58 array and, if present, reset it via SetText(-1, 0, 0.0f).
 void cScreenPrint::ClearString(int idx)
 {
-    cTextString *s = *(cTextString **)((char *)this + 0x58 + idx * 4);
+    cTextString *s = m_strings[idx];
     if (s != 0)
         s->SetText(-1, 0, 0.0f);
 }
@@ -41,7 +41,7 @@ void cScreenPrint::ClearString(int idx)
 void cScreenPrint::SetStringText(unsigned char *text, int idx)
 {
     if (g_legoFontMgr->m_fonts[0] != 0)
-        ((cTextString **)((char *)this + 0x58))[idx]->SetText(text, 0, 0.0f);
+        m_strings[idx]->SetText(text, 0, 0.0f);
 }
 
 // cScreenPrint::FixUpFonts()  (OG 0x0045f8d0, 0x28 bytes; PS2 0x002784f0) — reapply the current global font to all
@@ -49,7 +49,7 @@ void cScreenPrint::SetStringText(unsigned char *text, int idx)
 void cScreenPrint::FixUpFonts()
 {
     void *font = (void *)g_legoFontMgr->m_fonts[0];
-    cTextString **ts = (cTextString **)((char *)this + 0x58);
+    cTextString **ts = m_strings;
     int i = 0;
     do {
         if (*ts != 0)
@@ -96,7 +96,7 @@ extern float g_pt04_530388;           // 0x00530388  (= 0.04f)  per-line y step
 //   f00/f04/f20/f24/f28/f2c/f30 are direct stores.
 void cScreenPrint::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
+    cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
 
     sTextStringProps props;
     sPoint pt;
@@ -128,7 +128,7 @@ void cScreenPrint::InitialiseObject()
     props.f24 = 0xe;
     acc = 0.0f;
 
-    cTextString **p = (cTextString **)((char *)this + 0x58);
+    cTextString **p = m_strings;
     int i = 4;
     do {
         pt2.y = acc + g_pt69999999_52f6e0;

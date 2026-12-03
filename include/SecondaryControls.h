@@ -6,8 +6,12 @@
 // sEdgeControlData array (each 0x10 bytes) starting at +0x04. Canonical home for the type (was defined
 // locally in src/control/SecondaryControls.cpp; relocated here 2026-07-21 so cSecondaryManager can call it
 // cross-TU). Method bodies live in SecondaryControls.cpp.
+#include "EdgeControlData.h"   // sEdgeControlData (0x10: buttons / buttonEdge / analog / analogEdge)
+
 struct cSecondaryControls {
-    unsigned int m_activeMask;   // +0x00  (bit n set => controller n active)
+    unsigned int     m_activeMask;   // +0x00  (bit n set => controller n active)
+    sEdgeControlData m_edge[4];      // +0x04  per-controller decoded frame (ReadSecondaryControllerData fills)
+    int              m_ctrl3Raw;     // +0x44  [inferred] controller 3's raw 4-byte read frame, cached as-is
 
     void  Initialise();                      // FUN_0042af70 (PS2 0x32b0d0) -- detect + seed default mappings
     int   IsControllerActive(int n) const;   // FUN_0042b200 (PS2 0x32b4e0) -- int return: callers test eax
@@ -24,5 +28,7 @@ struct cSecondaryControls {
     // device 2 is active, read it, then return the +0x28 bit 6.
     int   KeyboardPauseButtonPressed();      // 0x0042b300 (mangled-section attested)
 };
+typedef char cSecondaryControls_edge_at_0x04[((unsigned)&((cSecondaryControls *)0)->m_edge == 0x04) ? 1 : -1];
+typedef char cSecondaryControls_raw_at_0x44[((unsigned)&((cSecondaryControls *)0)->m_ctrl3Raw == 0x44) ? 1 : -1];
 
 #endif // LR2_SECONDARYCONTROLS_H

@@ -166,7 +166,7 @@
    "OFFSET": 10
   },
   "src/control/SecondaryControls.cpp": {
-   "OFFSET": 11
+   "OFFSET": 4
   },
   "src/controllerconfig/ControllerConfig.cpp": {
    "OFFSET": 9
@@ -255,9 +255,6 @@
   "src/gamecontrol/GameControl.cpp": {
    "OFFSET": 90
   },
-  "src/gamedata/CarLockData.cpp": {
-   "OFFSET": 4
-  },
   "src/genmobile/GenMobile.cpp": {
    "OFFSET": 11
   },
@@ -323,7 +320,7 @@
    "OFFSET": 69
   },
   "src/menu_box/MenuBox.cpp": {
-   "OFFSET": 69
+   "OFFSET": 52
   },
   "src/menu_items/MenuItems.cpp": {
    "OFFSET": 6
@@ -413,9 +410,6 @@
   },
   "src/scfilewrite/scFileWrite.cpp": {
    "OFFSET": 18
-  },
-  "src/screenprint/ScreenPrint.cpp": {
-   "OFFSET": 5
   },
   "src/sea/Sea.cpp": {
    "OFFSET": 30

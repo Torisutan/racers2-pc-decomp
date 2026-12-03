@@ -20,7 +20,8 @@ struct cCarLockData {
 struct cTrackLockData {
     unsigned bits0;      // +0x00  world/track unlock bits (bit world*5+4+track)
     unsigned bits1;      // +0x04  bonus bits
-    int      slots[6];   // +0x08  world unlock-order list slots[0..4]; slots[5]/+0x1c = visited bitmask
+    int      m_worldOrder[5]; // +0x08  world unlock-order list (-1 = free); UnlockWorld/Merge append
+    unsigned m_visited;       // +0x1c  world-visited bitmask (SetWorldVisited / HasWorldBeenVisited)
 
     void UnlockAllBonuses();                  // FUN_0040b040  PS2 0x325240
     void UnlockAllTracksForUnlockedWorlds(int all, int bonuses); // FUN_0040b2c0  PS2 0x3255e0
@@ -40,5 +41,7 @@ struct cTrackLockData {
     int  IsBonusCompleted(int a, int b);      // FUN_0040b220  PS2 0x3254f0 (int-return: caller tests eax)
     int  GetBonusUnlockOrder(int x);          // FUN_0040b1e0  PS2 0x3254a0 (int-return: caller assigns to int)
 };
+typedef char cTrackLockData_visited_at_0x1c[((unsigned)&((cTrackLockData *)0)->m_visited == 0x1c) ? 1 : -1];
+typedef char cTrackLockData_size_is_0x20[(sizeof(cTrackLockData) == 0x20) ? 1 : -1];
 
 #endif // LR2_CARLOCKDATA_H

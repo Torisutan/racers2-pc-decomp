@@ -132,14 +132,14 @@ void cMenuBox::Initialise()
 // slot holds two overlay pointers (@slot+0x24 and @slot+0), walked back-to-front; Free each non-null one and null it.
 void cMenuBox::ReturnOverlays()
 {
-    cMBOverlay **p = (cMBOverlay **)((char *)this + 0xb8);
+    cMBOverlay **p = (cMBOverlay **)&overlaysB[8];   // last slot of bank B; shadow = p[9] (shadowsB)
     int i = 9;
     do {
         if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
         if (*p != 0) { (*p)->Free(); *p = 0; }
         p--;
     } while (--i != 0);
-    p = (cMBOverlay **)((char *)this + 0x24);
+    p = (cMBOverlay **)&overlaysA[8];                // last slot of bank A; shadow = p[9] (shadowsA)
     i = 9;
     do {
         if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
@@ -158,8 +158,8 @@ void cMenuBox::ShutDown()
 // then clear the box (tail-call ClearMenuBox).
 void cMenuBox::Fn418260()
 {
-    *(int *)((char *)this + 0x4c) = -1;
-    *(int *)((char *)this + 0x54) = 0;
+    boxMode = -1;
+    fadeMode = 0;
     ClearMenuBox();
 }
 
@@ -168,13 +168,13 @@ void cMenuBox::Fn418260()
 void cMenuBox::ClearMenuBox()
 {
     ReturnOverlays();
-    *(int *)((char *)this + 0x64) = -1;
-    *(int *)((char *)this + 0x68) = -1;
-    *(int *)((char *)this + 0x80) = 0;
-    *(int *)((char *)this + 0xf8) = 0;
-    *(int *)((char *)this + 0x84) = 0;
-    *(int *)((char *)this + 0xe0) = 0;
-    *(int *)((char *)this + 0xfc) = 0;
+    cachedMenuType = -1;
+    activeStyle = -1;
+    sizeCur.x = 0.0f;
+    tabSizeCur.x = 0.0f;
+    sizeCur.y = 0.0f;
+    tabEnabled = 0;
+    tabSizeCur.y = 0.0f;
 }
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -366,22 +366,21 @@ void cMenuBoxManager::Update(float dt)
 // (-0x24, +0x70, +0x94), which is what four same-index arrays compile to.
 cMenuBox::cMenuBox()
 {
-    *(int *)this = 6;
-    int *p = (int *)((char *)this + 0x28);
-    int n = 9;
+    overlayLayerForBankA = 6;
+    int n = 0;
     do {
-        p[-9] = 0;
-        p[0]  = 0;
-        p[28] = 0;
-        p[37] = 0;
-        p++;
-    } while (--n != 0);
+        overlaysA[n] = 0;
+        shadowsA[n]  = 0;
+        overlaysB[n] = 0;
+        shadowsB[n]  = 0;
+        n++;
+    } while (n < 9);
 }
 
-// 0x005611d0 -- zero-initialised .bss dword copied straight into cMenuBox+0x60. Moved as an INTEGER
-// (mov eax,[..] / mov [ecx+0x60],eax), not fld/fstp, so it is an int or handle rather than a float.
-// Address-named: nothing in the tree or the oracle attests it. TODO name it when a writer turns up.
-extern int g_int5611d0;   // 0x005611d0
+// 0x005611d0 -- .bss dword copied straight into cMenuBox::timer (+0x60, a float). The OG moves it with
+// mov/mov, which is exactly what VC6 /O2 emits for a plain float-to-float copy (measured 03.12.2026:
+// `timer = g_flt5611d0` byte-matches), so it is typed float. Address-named; TODO name it when a writer turns up.
+extern float g_flt5611d0;   // 0x005611d0
 
 // cMenuBox::Fn418230()  (OG 0x00418230, 0x26 bytes) -- PC-ONLY: the PS2 twin inlines this whole body,
 // so there is no oracle name and the header's placeholder stands. Guard on the mode at +0x4c:
@@ -389,13 +388,13 @@ extern int g_int5611d0;   // 0x005611d0
 // +0x60 from the global and kick off the shrink/grow animation.
 void cMenuBox::Fn418230()
 {
-    int mode = *(int *)((char *)this + 0x4c);
+    int mode = boxMode;
     if (mode == -1)
         return;
-    *(int *)((char *)this + 0x54) = 1;
+    fadeMode = 1;
     if (mode != 0) {
-        *(int *)((char *)this + 0x54) = 1;
-        *(int *)((char *)this + 0x60) = g_int5611d0;
+        fadeMode = 1;
+        timer = g_flt5611d0;
         SetUpShrinkGrow(1);
     }
 }

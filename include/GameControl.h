@@ -43,7 +43,11 @@ struct cSecondaryManagerView {
     void RemoveSounds();                 // 0x004278d0 = cSecondaryManager::RemoveSounds() (PS2 0x002A1DC0)
     void LoadSounds(int mode);           // 0x004276e0 = cSecondaryManager::LoadSounds(int)
 };
-struct cScreenPrint          { void FixUpFonts();                     // 0x0045f8d0
+struct cTextString;   // Overlay.h (only held as a pointer here)
+// cScreenPrint : cObject (vtable 0x005325b8; GetObjectSize = 0x68). PS2 screenprint.cpp derives it from
+// cObject too (InitialiseObject/ShutDownObject chain the cObject bodies). The non-virtual views below keep
+// the qualified base calls direct; the retail slots stay the cObject objSlotN entries.
+struct cScreenPrint : cObject { void FixUpFonts();                     // 0x0045f8d0
     // 0x0045f7a0 (slot 4; PS2 InitialiseObject__12cScreenPrintFv 0x278300) -- base init, then build the
     // four debug text strings @+0x58..+0x64 from one sTextStringProps whose p08.y steps by 0.04f per line.
     void InitialiseObject();     // 0x0045f7a0
@@ -55,7 +59,11 @@ struct cScreenPrint          { void FixUpFonts();                     // 0x0045f
     // `ret 8` two-argument setter. Address kept IN the name so it cannot be mistaken for an oracle name.
     void SetStringText(unsigned char *text, int idx);       // 0x0045f900 (ORACLE-NAMED t1080)
     int  UpdateObject(float dt);  // 0x0045f8a0 (PS2 0x278480) if no font: clear all 4 + return 1, else 0
+
+    cTextString *m_strings[4];   // +0x58..+0x64  the four debug lines (InitialiseObject creates, ShutDownObject frees)
 };
+typedef char cScreenPrint_strings_at_0x58[((unsigned)&((cScreenPrint *)0)->m_strings == 0x58) ? 1 : -1];
+typedef char cScreenPrint_size_is_0x68[(sizeof(cScreenPrint) == 0x68) ? 1 : -1];
 #include "Bodyparts.h"   // cBodypartManager (canonical home; CacheFace 0x0044e190 used by CachePlayerExpressions)
 
 #include "Camera.h"   // cCamera spine (SetCameraActive @0x004ba3b0)
