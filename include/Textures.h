@@ -15,7 +15,14 @@
 // header carries only the Textures.cpp material/texture surface.
 
 // The 0x4c-byte material-property block (19 dwords), copied by value in cMaterial::Allocate.
-struct cMatPropBlock { int w[19]; };
+// +0x48 (w[18]) = the material's blend mode [name inferred]: cEffectSkidmarks::RenderDirectly forces it to 2 for the
+// cork-furrow second pass and restores 6. Layout-neutral anonymous-union view (03.12.2026).
+struct cMatPropBlock {
+    union {
+        int w[19];
+        struct { int _w0[18]; int m_blendMode; };   // +0x48
+    };
+};
 
 // cBaseTexture — texture base class. vtable @+0x00; slot1 = delayed-load flush hook, slot4 =
 // OnRegister (a nonzero result means the texture must be tracked for device release/reset). Packed

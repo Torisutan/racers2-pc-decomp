@@ -184,23 +184,23 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
 // (~cModel) + engine op-delete. Null slots are skipped.
 void cLegoUniqueBlocks::ShutDownUniqueModelBlocks()
 {
-    int i = *(int *)((char *)this + 0x1f8) - 1;   // last record index (N - 1)
+    int i = m_numBlocks - 1;                      // last record index (N - 1)
     if (i >= 0) {
-        char *rec = (char *)this + i * 0x13c + 0x1fc;
+        sUniqueBlockRecord *rec = &m_blocks[i];
         int n = i + 1;                            // record count (N)
         do {
             for (int k = 3; k >= 0; k--) {
-                void *p = *(void **)(rec + k * 0x28 + 0x8c);
+                cModel *p = rec->rot[k].model;
                 if (p != 0) {
                     if (k == 0)
-                        gModelTracker.DeleteModel((cModel *)p);
+                        gModelTracker.DeleteModel(p);
                     else {
                         ((sModelDelDtor *)p)->~sModelDelDtor();
                         ::operator delete(p);
                     }
                 }
             }
-            rec -= 0x13c;
+            rec--;
         } while (--n != 0);
     }
 }
@@ -262,14 +262,14 @@ struct cUBRenderGroupOwner {
 int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup *rg)
 {
     int id;
-    short count = *(short *)((char *)rg + 0x18);
+    short count = (short)rg->f18;
     short i = 0;
     while (i < count) {
-        if (*(int *)((char *)rg + 0x1c + i * 8) == 0) {
+        if (rg->recs[i].handle == 0) {
             // No `rec` variable: the OG holds nothing across the loop and RECOMPUTES the slot address
             // here, so this stays a separate join-point block the way the twin's goto does.
-            char *rec = (char *)rg + 0x1c + i * 8;
-            id = rec != 0 ? *(short *)(rec + 4) : -1;
+            sRenderGroupRec *rec = &rg->recs[i];
+            id = rec != 0 ? (short)rec->flags : -1;
             goto have_id;
         }
         i++;
@@ -280,7 +280,7 @@ have_id:
     if ((FindStringInString(g_strPIN, name) && !FindStringInString(g_strPINK, name))
         || FindStringInString(g_strHOLE, name)
         || FindStringInString(g_strUND, name))
-        return ((cUBRenderGroupOwner *)*(void **)((char *)rg + 0xc))->NotifyUniquePin();
+        return ((cUBRenderGroupOwner *)rg->fc)->NotifyUniquePin();
     return 0;
 }
 
@@ -292,12 +292,12 @@ have_id:
 int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *rg)
 {
     int id;
-    short count = *(short *)((char *)rg + 0x18);
+    short count = (short)rg->f18;
     short i = 0;
     while (i < count) {
-        if (*(int *)((char *)rg + 0x1c + i * 8) == 0) {
-            char *rec = (char *)rg + 0x1c + i * 8;
-            id = rec != 0 ? *(short *)(rec + 4) : -1;
+        if (rg->recs[i].handle == 0) {
+            sRenderGroupRec *rec = &rg->recs[i];
+            id = rec != 0 ? (short)rec->flags : -1;
             goto have_id;
         }
         i++;
@@ -305,7 +305,7 @@ int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *rg)
     id = -1;
 have_id:
     if (FindStringInString(g_strSEAT_POS, ((cUBRenderer *)gpRenderer)->GetTextureRecord(id) + 8))
-        return ((cUBRenderGroupOwner *)*(void **)((char *)rg + 0xc))->NotifyUniquePin();
+        return ((cUBRenderGroupOwner *)rg->fc)->NotifyUniquePin();
     return 0;
 }
 
@@ -352,5 +352,5 @@ int __cdecl FindStringInString(const char *haystack, const char *needle)
 // that assignment of the two terms.
 struct cModel *cLegoUniqueBlocks::GetUniqueModel(int block, int rotation)
 {
-    return *(struct cModel **)((char *)this + 0x288 + block * 0x13c + rotation * 0x28);
+    return m_blocks[block].rot[rotation].model;
 }

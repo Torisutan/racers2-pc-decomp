@@ -23,7 +23,9 @@ struct Vector;
 struct cBGRA;
 struct cEffectSkidmarks;
 struct sSkidQuad {
-    char _pad[0x50];
+    char _pad[0x44];
+    int  inUse;         // +0x44  0 = free slot (StartSkidmark reuses the first free one) [name inferred]
+    char _pad48[0x50 - 0x48];
     void Fill(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner);
 };
 
@@ -35,10 +37,14 @@ struct cEffectSkidmarks {
     sSkidQuad   *quads;       // +0x04  quad buffer (0 until Initialise allocates)
     int          quadCount;   // +0x08  live-quad count
     unsigned int writeIndex;  // +0x0c  ring write cursor (GetNewQuadIndex)
-    char         pad10[0x14 - 0x10];
+    int          m_ringQuads; // +0x10  quad count Reset replays (x4 vertices); Fn47a810 clamps the cursor by it [inferred]
     int          quadCapacity;// +0x14  max quads the buffer can hold
     unsigned int indexMask;   // +0x18  ring mask (maxQuads - 1)
-    char         pad1c[0x2c - 0x1c];
+    cRenderGroup *m_renderGroup; // +0x1c  the trail geometry (Shutdown destroys it as a cRenderGroup; f0/f2 counts,
+                                 //        f4 material id, recs[0].flags texture id, fc vertex buffer)
+    int          m_material;  // +0x20  UnloadMaterial (Shutdown)
+    int          m_texture;   // +0x24  trail texture (all types)
+    int          m_texture2;  // +0x28  second texture (cork-furrow only; RenderDirectly's 2nd pass)
     int          type;        // +0x2c  eTrailType (0 skid, 1 cork-furrow, 2 ice-cracks)
     int          frame;       // +0x30  per-tick counter
 

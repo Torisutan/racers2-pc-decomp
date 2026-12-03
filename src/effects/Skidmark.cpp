@@ -1,6 +1,7 @@
 // Skidmark.cpp — cEffectSkidmarks. PS2 twin Skidmark.cpp / cEffectSkidmarks. Backend base.
 
 #include "Skidmark.h"
+#include "Textures.h"   // cMaterial (props.m_blendMode @+0x48) -- RenderDirectly's cork-furrow pass
 
 // cEffectSkidmarks::Update()  (OG 0x0047a8d0, vtable slot 1; PS2 cEffectSkidmarks::Update) -- advance the tick
 // counter and report success. PS2 body identical (field +0x30).
@@ -45,7 +46,7 @@ int cEffectSkidmarks::Update()
 // +0x1c member, which changes what is live across the branch.
 void cEffectSkidmarks::Render()
 {
-    if (**(unsigned short **)((char *)this + 0x1c) > 0) {
+    if (m_renderGroup->f0 > 0) {
         sRenderContext *d = gpRenderer->device;
         d->DrawBatch(4, 0, this, (d->field1c - 1) << d->field14);
     }
@@ -80,25 +81,23 @@ struct cRendererSkidVT {
     virtual void s13();                 // byte offset 0x34 -- open the direct-render pass
     virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
     virtual void s18();
-    virtual void s19(int group);        // byte offset 0x4c -- draw one render group
+    virtual void s19(cRenderGroup *group);   // byte offset 0x4c -- draw one render group
 };
 
 void cEffectSkidmarks::RenderDirectly(void *ctx)
 {
-    char *b = (char *)this;
-
     ((cRendererSkidVT *)gpRenderer)->s13();
-    ((cRendererSkidVT *)gpRenderer)->s19(*(int *)(b + 0x1c));
+    ((cRendererSkidVT *)gpRenderer)->s19(m_renderGroup);
 
     if (type == 1) {
-        cMaterial *mat = gpRenderer->GetMaterial((int)*(short *)(*(char **)(b + 0x1c) + 4));
-        *(int *)((char *)mat + 0x48) = 2;
-        int on = *(int *)(b + 0x28);
-        *(short *)(*(char **)(b + 0x1c) + 0x20) = (short)on;
-        ((cRendererSkidVT *)gpRenderer)->s19(*(int *)(b + 0x1c));
-        *(int *)((char *)mat + 0x48) = 6;
-        int off = *(int *)(b + 0x24);
-        *(short *)(*(char **)(b + 0x1c) + 0x20) = (short)off;
+        cMaterial *mat = gpRenderer->GetMaterial((int)(short)m_renderGroup->f4);
+        mat->props.m_blendMode = 2;
+        int on = m_texture2;
+        m_renderGroup->recs[0].flags = (short)on;
+        ((cRendererSkidVT *)gpRenderer)->s19(m_renderGroup);
+        mat->props.m_blendMode = 6;
+        int off = m_texture;
+        m_renderGroup->recs[0].flags = (short)off;
     }
 }
 
@@ -146,34 +145,33 @@ float cEffectSkidmarks::GetTextureAspectRatio() const
 // duplicates the f24 unload. Cold-case outlining + tail-merge are not steerable from C. Not blessed.
 void cEffectSkidmarks::Shutdown()
 {
-    char *base = (char *)this;
     if (!IsInitialised())
         FatalError(g_skidmarkShutMsg);
-    void *rg = *(void **)(base + 0x1c);
+    cRenderGroup *rg = m_renderGroup;
     if (rg != 0) {
-        ((cRenderGroup *)rg)->~cRenderGroup();
+        rg->~cRenderGroup();
         operator delete(rg);
     }
-    int mode = *(int *)(base + 0x2c);
-    *(int *)(base + 0x1c) = 0;
+    int mode = type;
+    m_renderGroup = 0;
     int tex;
     switch (mode) {
     case 0:
     case 2:
-        tex = *(int *)(base + 0x24);
+        tex = m_texture;
         break;
     case 1:
-        gpRenderer->UnloadTexture(*(int *)(base + 0x28), 1);
-        tex = *(int *)(base + 0x24);
+        gpRenderer->UnloadTexture(m_texture2, 1);
+        tex = m_texture;
         break;
     default:
         goto after_tex;
     }
     gpRenderer->UnloadTexture(tex, 1);
 after_tex:
-    gpRenderer->UnloadMaterial(*(int *)(base + 0x20));
-    operator delete(*(void **)(base + 4));
-    *(int *)(base + 4) = 0;
+    gpRenderer->UnloadMaterial(m_material);
+    operator delete(quads);
+    quads = 0;
 }
 
 // cEffectSkidmarks::StartSkidmark(float, const Vector&, const Vector&, const cBGRA&)
@@ -188,21 +186,21 @@ int cEffectSkidmarks::StartSkidmark(float t, const Vector &a, const Vector &b, c
     int count = quadCount;
     int i = 0;
     if (count > 0) {
-        int *inUse = (int *)((char *)quads + 0x44);
+        sSkidQuad *q = quads;
         do {
-            if (*inUse == 0) {
-                ((sSkidQuad *)((char *)quads + i * 0x50))->Fill(t, a, b, c, this);
+            if (q->inUse == 0) {
+                quads[i].Fill(t, a, b, c, this);
                 return i;
             }
             i++;
-            inUse = (int *)((char *)inUse + 0x50);
+            q++;
         } while (i < count);
     }
 
     if (count >= quadCapacity)
         return -1;
 
-    ((sSkidQuad *)((char *)quads + count * 0x50))->Fill(t, a, b, c, this);
+    quads[count].Fill(t, a, b, c, this);
     quadCount = quadCount + 1;
     return count;
 }
@@ -243,12 +241,12 @@ void cEffectSkidmarks::AddSkidmark(int handle, const Vector &a, const Vector &b,
 {
     sWheelTrackBuf track;
 
-    if (*(int *)((char *)gpRenderer + 0x4d0) > 5 && handle >= 0) {
-        if (((sSkidQuadFn *)((char *)quads + handle * 0x50))->Fn47a000(&track, a, b, c, this) != 0) {
-            if (((sWheelTrackFn *)&track)->Fn479bc0(*(void **)((char *)this + 0x1c)) != 0) {
+    if (gpRenderer->m_detailLevel > 5 && handle >= 0) {
+        if (((sSkidQuadFn *)&quads[handle])->Fn47a000(&track, a, b, c, this) != 0) {
+            if (((sWheelTrackFn *)&track)->Fn479bc0(m_renderGroup) != 0) {
                 int n = ((cEffectSkidmarksFn *)this)->Fn47a810();
-                *(unsigned short *)(*(char **)((char *)this + 0x1c)) = (unsigned short)(n + n);
-                *(unsigned short *)(*(char **)((char *)this + 0x1c) + 2) = (unsigned short)(n * 4);
+                m_renderGroup->f0 = (unsigned short)(n + n);
+                m_renderGroup->f2 = (unsigned short)(n * 4);
             }
         }
     }
@@ -309,11 +307,11 @@ struct sSkidResetTarget {
 // Render()/RenderDirectly() do; the spine struct is not reshaped for one function.
 void cEffectSkidmarks::Reset()
 {
-    char *rg = *(char **)((char *)this + 0x1c);
-    int quads = *(int *)((char *)this + 0x10);
+    cRenderGroup *rg = m_renderGroup;
+    int quads = m_ringQuads;
     quadCount = 0;
     writeIndex = 0;
-    sSkidResetTarget *t = *(sSkidResetTarget **)(rg + 0xc);
+    sSkidResetTarget *t = (sSkidResetTarget *)rg->fc;
     int verts = quads * 4;
 
     if (t->s1(0, verts, 1, 0) == 1) {

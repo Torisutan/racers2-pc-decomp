@@ -92,7 +92,7 @@ void cEffectSparkles::Shutdown()
 // god-object header would force a re-verify of every dependent TU for no gain here.
 void cEffectSparkles::StartSparkle(Vector &pos)
 {
-    if (*(int *)((char *)gpRenderer + 0x4d0) > 3 && count != 500) {
+    if (gpRenderer->m_detailLevel > 3 && count != 500) {
         cParticle *p = gParticleManager.GetParticle();
         if (p != 0) {
             char *q = (char *)p;

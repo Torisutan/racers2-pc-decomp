@@ -198,6 +198,11 @@ struct cRenderer {
     int             delayedFlag;           // +0xb0   delayed-texture-loading enabled
     char           _padb4[0x4c4 - 0xb4];   // +0xb4
     sShadowGrowArray *terrainShadowList;   // +0x4c4  projected-shadow terrain growable array
+    int             _unk4c8[2];            // +0x4c8  not read by any shared-view consumer (TODO)
+    // +0x4d0 effects DETAIL LEVEL (ctor 8, Renderer.cpp). [name inferred] from its consumers' thresholds:
+    // Skidmark AddSkidmark > 5, Sparkles > 3, cFlare < 7 / (n + 3) scaling, BoulderSpitter rate scale,
+    // Snow three-arm interpolation. Added 03.12.2026; members past here are not modelled (no sizeof use).
+    int             m_detailLevel;         // +0x4d0
 
     // --- Textures.cpp (texture/material manager) ---
     void UpdateResources();                              // 0x004c0910 (PS2 0x0020f0e0)
@@ -240,6 +245,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     void  AddTerrainToShadowList(void *terrain);         // 0x004be5b0 (PS2 0x2f7620 cTerrain2*; FLOOR)
     void  RemoveTerrainFromShadowList(void *terrain);    // 0x004be5e0 (PS2 0x2f7650 cTerrain2*)
 };
+typedef char _chk_cRenderer_detail[((unsigned)&((cRenderer *)0)->m_detailLevel == 0x4d0) ? 1 : -1];
 
 // The singleton pointer itself. NAME IS ORACLE-ATTESTED: LR2.MAP carries `gpRenderer` in .sdata, owned
 // by "PS2 Rendering.cpp"; the definition lives in this TU's PC twin, src/render/Rendering.cpp. Every

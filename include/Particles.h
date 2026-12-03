@@ -35,10 +35,16 @@ struct cParticle {
     unsigned   m_tint;         // +0x1c  [inferred] (FlareFX/Sparkles store a packed colour)
     sParticleTex m_tex;        // +0x20  [inferred]
     float      m_size;         // +0x34  [inferred] (Geyser GetParticles: 5.0f)
-    char       _unk38[0x48 - 0x38];
+    float      m_f38;          // +0x38  [inferred] 2nd batch-bind float (cFireWork::RenderDirectly hands m_f38, m_size to BeginBatch)
+    char       _unk3c[0x48 - 0x3c];
     int        m_mode;         // +0x48  [inferred] (Geyser GetParticles: 2)
     float      m_f4c;          // +0x4c  [inferred] (Geyser zeroes +0x4c..+0x5c)
-    float      m_fade;         // +0x50  [inferred] draw gate: Geyser RenderDirectly skips it unless > 0
+    // +0x50 draw gate. Geyser tests it as a FLOAT (> 0.0f); cFireWork stores int 1 and tests it as an INT (`cmp dword,0`).
+    // Layout-neutral anonymous union (03.12.2026) so each effect reads it the way its OG code does.
+    union {
+        float  m_fade;         // +0x50  [inferred] Geyser view
+        int    m_live;         // +0x50  [inferred] FireWork view (1 = alive)
+    };
     float      m_f54;          // +0x54  [inferred]
     float      m_user58;       // +0x58  [inferred] per-effect user word
     int        _unk5c;

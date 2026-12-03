@@ -41,7 +41,7 @@ void cBoulderSpitter::InitialiseObject()
     if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
         *(cModel **)((char *)this + 0xc0) =
             cModel::Read("game data\\common\\effects\\explosions\\models\\rock2.md2", 1, 0, 0);
-        int n = *(int *)((char *)gpRenderer + 0x4d0);
+        int n = gpRenderer->m_detailLevel;
         if (n < 5)
             *(float *)((char *)this + 0xb4) =
                 *(float *)((char *)this + 0xb4) * (g_five530930 / (float)n);

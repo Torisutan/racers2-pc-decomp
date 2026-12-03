@@ -199,7 +199,7 @@ inline void *operator new(unsigned int, void *p) { return p; }
 // `[esi+0x68]`. The quotient, by contrast, IS a local -- the `fild` reads `[ebp-8]`, not `[esi+0xa0]`.
 void cWorldRainManager::InitialiseObject()
 {
-    int   hour = *(int *)((char *)gpRenderer + 0x4d0);
+    int   hour = gpRenderer->m_detailLevel;
     float f = 1.0f;
 
     cObjectList *list = cObjectList::GetpObjList();

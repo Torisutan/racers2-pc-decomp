@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.1 %** of game code bytes `###...........................`  
-Byte-identical: **27.0 %** of game functions `########......................`
+Byte-identical: **11.3 %** of game code bytes `###...........................`  
+Byte-identical: **27.2 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,947 (27.0 %) | 117,559 (11.1 %) |
+| Byte-identical with the original | 1,959 (27.2 %) | 118,927 (11.3 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,081 | 341,042 |
+| Written, not yet byte-identical | 1,069 | 339,674 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,642
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,585
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -117,7 +117,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/EffectsManager.cpp` | 5/6 | 47.9 % |
 | `src/effects/FlameTrail.cpp` | 2/9 | 5.9 % |
 | `src/effects/FlareFX.cpp` | 3/8 | 13.8 % |
-| `src/effects/Skidmark.cpp` | 3/10 | 4.5 % |
+| `src/effects/Skidmark.cpp` | 7/10 | 72.5 % |
 | `src/effects/Sparkles.cpp` | 3/5 | 27.1 % |
 | `src/effects/Wind.cpp` | 1/1 | 100.0 % |
 | `src/engine/EngineLinking.cpp` | 1/1 | 100.0 % |
@@ -131,7 +131,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
-| `src/firework/FireWorks.cpp` | 9/17 | 11.4 % |
+| `src/firework/FireWorks.cpp` | 13/17 | 23.2 % |
 | `src/flare/cFlare.cpp` | 6/9 | 44.6 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
@@ -262,7 +262,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTrigger.cpp` | 1/7 | 6.0 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 7/8 | 88.2 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 12/14 | 48.8 % |
-| `src/uniqueblocks/UniqueModifier.cpp` | 1/6 | 9.5 % |
+| `src/uniqueblocks/UniqueModifier.cpp` | 5/6 | 51.2 % |
 | `src/unknown/tu_004132c0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004653b0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004d62b0.cpp` | 1/1 | 100.0 % |

@@ -193,7 +193,7 @@ inline void *operator new(unsigned int, void *p) { return p; }
 //      differs. This is faithful reconstruction, not a bug to fix (rule 18).**
 void cWorldSnowManager::InitialiseObject()
 {
-    int   detail = *(int *)((char *)gpRenderer + 0x4d0);
+    int   detail = gpRenderer->m_detailLevel;
     float f = 1.0f;
 
     cObjectList *list = cObjectList::GetpObjList();

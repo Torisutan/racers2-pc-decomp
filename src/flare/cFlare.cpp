@@ -152,8 +152,8 @@ void cFlareCircle::InitialiseObject()
         init.type = cfg->type;
         int count = cfg->count;
         m_count = count;
-        if (*(int *)((char *)gpRenderer + 0x4d0) < 7)
-            m_count = (int)((float)(*(int *)((char *)gpRenderer + 0x4d0) + 3)
+        if (gpRenderer->m_detailLevel < 7)
+            m_count = (int)((float)(gpRenderer->m_detailLevel + 3)
                             * (float)count * g_pt1_531104);
         float a = 0.0f;
         float step = (g_pi531038 + g_pi531038) / (float)m_count;

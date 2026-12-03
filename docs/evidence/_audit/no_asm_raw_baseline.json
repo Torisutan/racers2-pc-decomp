@@ -69,7 +69,7 @@
    "OFFSET": 26
   },
   "src/boulder/BoulderSpitter.cpp": {
-   "OFFSET": 8
+   "OFFSET": 7
   },
   "src/brick/BrickBuilder.cpp": {
    "CHARARITH": 2,
@@ -205,12 +205,8 @@
   "src/effects/FlareFX.cpp": {
    "OFFSET": 13
   },
-  "src/effects/Skidmark.cpp": {
-   "CHARARITH": 3,
-   "OFFSET": 24
-  },
   "src/effects/Sparkles.cpp": {
-   "OFFSET": 10
+   "OFFSET": 9
   },
   "src/events/ScriptActor.cpp": {
    "OFFSET": 34
@@ -241,11 +237,10 @@
    "OFFSET": 1
   },
   "src/firework/FireWorks.cpp": {
-   "CHARARITH": 5,
-   "OFFSET": 18
+   "OFFSET": 2
   },
   "src/flare/cFlare.cpp": {
-   "OFFSET": 3
+   "OFFSET": 1
   },
   "src/font/Font.cpp": {
    "OFFSET": 4
@@ -417,7 +412,7 @@
   },
   "src/rain/Rain.cpp": {
    "ASM": 1,
-   "OFFSET": 12
+   "OFFSET": 11
   },
   "src/random/Random.cpp": {
    "OFFSET": 2
@@ -461,7 +456,7 @@
   },
   "src/snow/Snow.cpp": {
    "ASM": 1,
-   "OFFSET": 6
+   "OFFSET": 5
   },
   "src/specialchars/SpecialChars.cpp": {
    "OFFSET": 4
@@ -511,7 +506,7 @@
    "OFFSET": 22
   },
   "src/uniqueblocks/UniqueModifier.cpp": {
-   "OFFSET": 14
+   "OFFSET": 3
   },
   "src/unknown/tu_004653b0.cpp": {
    "OFFSET": 1

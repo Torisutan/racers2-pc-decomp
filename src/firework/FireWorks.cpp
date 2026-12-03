@@ -47,7 +47,12 @@ struct cFireWork {
     virtual void RenderDirectly(void *p);   // vtable[3] 0x00475900  (PS2 RenderDirectly__9cFireWorkFPv, 0xf0)
     virtual void Shutdown();        // vtable[4] 0x00474d20  (PS2 Shutdown__9cFireWorkFv, 0xdc)
 
-    char  pad04[0x38 - 0x04];
+    // DATA +0x04..+0x37 (03.12.2026; was char pad04[0x34]). Names [inferred] from GetParticles/Render/Initialise.
+    Vector m_pos;                // +0x04  spawn position (GetParticles: pos; Initialise: origin; Render -> GetZOrder)
+    char  _unk10[0x2c - 0x10];   // +0x10  not touched by any reconstructed body (TODO)
+    int   m_f2c;                 // +0x2c  GetParticles: 0 [meaning TODO]
+    int   m_f30;                 // +0x30  GetParticles: 0 [meaning TODO]
+    int   _unk34;                // +0x34
     int   m_nextTrail;           // +0x38  ring cursor into m_trail, wraps after 0xff
     // +0x3c..+0x4f -- FIVE sound handles. This was `char pad3c[0x50-0x3c]` (0x14 bytes) until 39q; the hole
     // is EXACTLY 5 ints, and Shutdown stops all five through cSoundInterface::StopSound (slot 15) in
@@ -55,9 +60,14 @@ struct cFireWork {
     // separate int members would be codegen-identical, so the byte match does NOT attest that this is one
     // array. What IS attested: the extent, the element width, and that all five are StopSound arguments.
     int   m_sounds[5];           // +0x3c  (role: sound handles; name ours)
-    void *m_trail[256];          // +0x50 .. +0x44f  (object is 0x470)
-    int   m_field450;            // +0x450  the ONLY slot the ctor touches; ROLE UNIDENTIFIED, name is ours
-    char  pad454[0x464 - 0x454];
+    cParticle *m_trail[256];     // +0x50 .. +0x44f  (object is 0x470)
+    // +0x450 the 0x14-byte sParticleTex every trail particle receives at +0x20 (GetParticles copies it WHOLE;
+    // Initialise builds it as {ember texture, 0, 1, 1, 0}). m_field450 is the ctor's view of its first dword --
+    // the ctor's init-list store is what orders it before the vptr store (see cFireWork::cFireWork).
+    union {
+        int          m_field450;  // +0x450  ctor 0
+        sParticleTex m_trailTex;  // +0x450..+0x463
+    };
     int   m_texture;             // +0x464  handle passed to cRenderer::UnloadTexture(h, 1) by Shutdown (39q).
                                  //         DESCRIPTIVE ROLE ONLY -- the name is ours, not attested.
     void *m_field468;            // +0x468  the manager's IN-USE test: a free slot is the one with 0 here
@@ -93,16 +103,15 @@ struct cFireWork {
 // `*(float *)` read would compile to an integer `mov`.
 void cFireWork::RenderDirectly(void *ctx)
 {
-    void **p = m_trail;
+    cParticle **p = m_trail;
     ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
 
     int i = 0;
     for (; i < 0x100; i++, p++) {
-        if (*p != 0 && *(int *)((char *)*p + 0x50) != 0) {
-            float b = *(float *)((char *)*p + 0x34);
-            float a = *(float *)((char *)*p + 0x38);
-            ((cRenderBatchVT *)gpRenderer)->BeginBatch(
-                *(int *)((char *)*p + 0x20), *(int *)((char *)*p + 0x48), a, b);
+        if (*p != 0 && (*p)->m_live != 0) {
+            float b = (*p)->m_size;
+            float a = (*p)->m_f38;
+            ((cRenderBatchVT *)gpRenderer)->BeginBatch((*p)->m_tex.handle, (*p)->m_mode, a, b);
             break;
         }
     }
@@ -110,7 +119,7 @@ void cFireWork::RenderDirectly(void *ctx)
     if (i < 0x100) {
         int n = 0x100 - i;
         do {
-            if (*p != 0 && *(int *)((char *)*p + 0x50) != 0)
+            if (*p != 0 && (*p)->m_live != 0)
                 ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*p);
             p++;
         } while (--n != 0);
@@ -123,7 +132,7 @@ void cFireWork::Render()
 {
     if (m_trail[0] != 0) {
         // NAMED LOCAL (see Geyser.cpp): a nested call lets MSVC hoist the device/vtable load above the helper.
-        int v = ((cRendererFireWorkView *)gpRenderer)->PrepareBatch4bdf00((const Vector *)((char *)this + 0x04));
+        int v = ((cRendererFireWorkView *)gpRenderer)->PrepareBatch4bdf00(&m_pos);
         gpRenderer->device->DrawBatch(4, 0, this, v);
     }
 }
@@ -144,7 +153,7 @@ void cFireWork::Render()
 // not unroll, so these are five statements, not a reverse loop.
 void cFireWork::Shutdown()
 {
-    void **p = m_trail;
+    cParticle **p = m_trail;
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     snd->StopSound(m_sounds[4]);
     snd->StopSound(m_sounds[3]);
@@ -154,19 +163,15 @@ void cFireWork::Shutdown()
 
     int n = 256;
     do {
-        gParticleManager.FreeParticle((cParticle *)*p);
+        gParticleManager.FreeParticle(*p);
         *p = 0;
         p++;
     } while (--n);
 
     gpRenderer->UnloadTexture(m_texture, 1);
 }
-
-// The 20-byte block at cFireWork+0x450 that every trail particle receives at +0x20. Copied WHOLE (VC6 emits
-// `rep movsd` with ecx=5 for a 20-byte struct assignment), so its INTERNAL layout is not observable here --
-// it is deliberately spelled as five opaque dwords rather than invented into named fields. It starts at
-// m_field450 and ends EXCLUSIVE of m_texture @+0x464, which is why no struct change was needed.
-struct cFireWorkBlock20 { int v[5]; };
+// The 20-byte block at cFireWork+0x450 (m_trailTex) is an sParticleTex, copied WHOLE into each trail particle
+// (VC6 emits `rep movsd` ecx=5 for the 20-byte struct assignment).
 
 // cFireWork::GetParticles(const Vector &)  (OG 0x004759a0, 0xa4 bytes; PS2 `GetParticles__9cFireWorkFRC6Vector`
 // 0x349860, 0xd8) -- arm this firework at `pos` and claim its 256 trail particles, but ONLY if the ring is
@@ -187,30 +192,27 @@ struct cFireWorkBlock20 { int v[5]; };
 // because ebx is pinned to the zero constant and esi/edi are consumed by the block copy.
 void cFireWork::GetParticles(const Vector &pos)
 {
-    char *b = (char *)this;
-
     m_field468 = 0;
-    *(Vector *)(b + 0x04) = pos;
-    *(int *)(b + 0x2c) = 0;
+    m_pos = pos;
+    m_f2c = 0;
     m_nextTrail = 0;
-    *(int *)(b + 0x30) = 0;
+    m_f30 = 0;
 
     if (m_trail[0] == 0) {
-        void **slot = m_trail;
+        cParticle **slot = m_trail;
         int n = 0x100;
         do {
             cParticle *p = gParticleManager.GetParticle();
             *slot = p;
             if (p != 0) {
-                char *q = (char *)p;
-                *(int *)(q + 0x4c) = 0;
-                *(int *)(q + 0x50) = 0;
-                *(int *)(q + 0x54) = 0;
-                *(int *)(q + 0x58) = 0;
-                *(int *)(q + 0x5c) = 0;
-                *(int *)(q + 0x48) = 4;
-                *(float *)(q + 0x34) = 1.0f;
-                *(cFireWorkBlock20 *)(q + 0x20) = *(cFireWorkBlock20 *)(b + 0x450);
+                p->m_f4c = 0.0f;
+                p->m_live = 0;
+                p->m_f54 = 0.0f;
+                p->m_user58 = 0.0f;
+                p->_unk5c = 0;
+                p->m_mode = 4;
+                p->m_size = 1.0f;
+                p->m_tex = m_trailTex;
             }
             slot++;
             n--;
@@ -375,7 +377,7 @@ void cFireWorkManager::Render()
 //     byte-typed field directly narrows it to `and cl,127`.
 void cFireWork::SetNextTrailParticle(Vector pos)
 {
-    void *p = m_trail[m_nextTrail];
+    cParticle *p = m_trail[m_nextTrail];
     m_nextTrail = m_nextTrail + 1;
 
     // Second SHORT stream (cRandomWrapper::b1 @+0x34) indexed as unsigned int[]: [0]=mult [1]=inc [2]=state.
@@ -398,17 +400,16 @@ void cFireWork::SetNextTrailParticle(Vector pos)
     col.a = 0xff;
 
     if (p != 0) {
-        char *q = (char *)p;
-        *(cBGRA *)(q + 0x1c) = col;
-        *(int *)(q + 0x58) = 0;
-        *(int *)(q + 0x4c) = *(int *)&DAT_005790d4;
-        *(Vector *)(q + 0x10) = pos;
+        *(cBGRA *)&p->m_tint = col;
+        p->m_user58 = 0.0f;
+        p->m_f4c = DAT_005790d4;
+        p->m_pos = pos;
         // The OG zeroes the incoming `pos` slots and reads them straight back, so the source REUSES the
         // by-value parameter as the zero velocity rather than declaring a second Vector.
         pos = Vector(0.0f, 0.0f, 0.0f);
-        *(Vector *)q = pos;
-        *(int *)(q + 0x50) = 1;
-        *(unsigned int *)(q + 0x54) = 0x3e19999a;   // 0.15f as its bit pattern
+        p->m_vel = pos;
+        p->m_live = 1;
+        p->m_f54 = 0.15f;
     }
 }
 
@@ -559,6 +560,15 @@ struct cFireWorkMgrView {
 };
 
 extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
+#include "EffectsManager.h"   // cEffectsManager::firework @+0x80 (the Geyser.cpp spelling: cast the global, read the member)
+#include "InitCObject.h"      // sInitCObject (0x34-byte spawn descriptor head)
+
+// The firework spawn descriptor [type name inferred: the PS2 MakeGameObj inlines MakeFireWork and the oracle
+// names no sInit type for it]. The factory reads exactly two fields past the sInitCObject head.
+struct sInitFireWork : sInitCObject {
+    Vector pos;     // +0x34  launch position (MakeFireWork arg 1, by reference)
+    float  scale;   // +0x40  MakeFireWork arg 2 (stamped into cFireWork::m_field46c)
+};
 
 struct cRegisterFireWork {
     void *MakeGameObj(int version, void *initData);   // 0x00474300
@@ -566,8 +576,9 @@ struct cRegisterFireWork {
 
 void *cRegisterFireWork::MakeGameObj(int version, void *initData)
 {
-    cFireWorkManager *mgr = *(cFireWorkManager **)(g_effectsManager + 0x80);
-    mgr->MakeFireWork(*(Vector *)((char *)initData + 0x34), *(float *)((char *)initData + 0x40));
+    cFireWorkManager *mgr = (cFireWorkManager *)((cEffectsManager *)g_effectsManager)->firework;
+    sInitFireWork *init = (sInitFireWork *)initData;
+    mgr->MakeFireWork(init->pos, init->scale);
     return (void *)1;
 }
 
@@ -753,21 +764,11 @@ struct cFireWorkSfxSys {
     virtual cFireWorkSoundEffect *SfxGetSound(void *obj, const String24 &name);       // PC +0x44
 };
 
-// The 20-byte payload this firework stamps into every trail particle at +0x20 (see cFireWorkBlock20
-// above, which is the same 20 bytes seen from the READING side). Initialise WRITES it, so its internal
-// shape is finally observable: one texture handle and four floats, measured {h, 0.0f, 1.0f, 1.0f, 0.0f}.
-// The two float pairs are [inferred] min/max pairs -- the values say "scale 0..1, something 1..0" and
-// nothing else in the TU disambiguates them.
-struct cFireWorkTrailInit {
-    int   m_texture;   // +0x00 the ember texture handle, same value as this+0x464
-    float m_a0, m_a1;  // +0x04 +0x08  0.0f, 1.0f  [inferred: min/max pair]
-    float m_b0, m_b1;  // +0x0c +0x10  1.0f, 0.0f  [inferred: min/max pair]
-};
-typedef char _chk_cFireWorkTrailInit[(sizeof(cFireWorkTrailInit) == 0x14) ? 1 : -1];
-
+// The 20-byte payload stamped into every trail particle at +0x20 is cParticle's sParticleTex (Particles.h):
+// Initialise builds it as {ember texture handle, u0 0.0f, v0 1.0f, u1 1.0f, v1 0.0f} (measured), staged in
+// a local and copied whole into cFireWork::m_trailTex @+0x450.
 void cFireWork::Initialise()
 {
-    char *b = (char *)this;
     cFireWorkSfxSys *sfx = (cFireWorkSfxSys *)cSoundInterface::GetSoundSystem(1);
 
     // The five sound LOOKUP KEYS. They are named locals rather than five inline literals because the
@@ -862,18 +863,18 @@ void cFireWork::Initialise()
     float b0 = 1.0f;
     float b1 = 0.0f;
 
-    cFireWorkTrailInit blk;
-    blk.m_texture = m_texture;
-    blk.m_a0 = a0;
-    blk.m_a1 = a1;
-    blk.m_b0 = b0;
-    blk.m_b1 = b1;
-    *(cFireWorkTrailInit *)(b + 0x450) = blk;
+    sParticleTex blk;
+    blk.handle = m_texture;
+    blk.u0 = a0;
+    blk.v0 = a1;
+    blk.u1 = b0;
+    blk.v1 = b1;
+    m_trailTex = blk;
 
     // The spawn position this firework was armed with, reset to the origin. THREE plain `mov`s, not a
     // string op -- VC6 only uses rep movsd for the 20-byte aggregate above.
     Vector origin(0.0f, 0.0f, 0.0f);
-    *(Vector *)(b + 0x04) = origin;
+    m_pos = origin;
 
     memset(m_trail, 0, sizeof(m_trail));
     m_field468 = 0;      // after the memset on purpose -- the OG reuses the memset's EAX=0 here

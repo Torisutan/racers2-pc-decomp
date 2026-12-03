@@ -144,7 +144,7 @@ struct cPS2Renderer : cRenderer {
     void CommitLight(int id, const Vector *pos, const Vector *dir, float range);  // 0x004bf7c0
 
     // ---- data (only what PC bodies address; pads cover bytes nothing reconstructed touches yet) ----
-    char              _pad4c8[0x7b0 - 0x4c8];         // +0x4c8 (cRenderer's own data ends at +0x4c8)
+    char              _pad4d4[0x7b0 - 0x4d4];         // +0x4d4 (cRenderer's modelled data ends at +0x4d4: m_detailLevel @+0x4d0)
     IDirect3DDevice8 *pDevice;                        // +0x7b0  (0x0058b8f0 when addressed off gMDRenderer)
     char              _pad7b4[0xc6290 - 0x7b4];       // +0x7b4
     // +0xc6290 -- 32 light records. COUNT [inferred] from PS2 (cLight::CreateLight scans 0x20 PS2Lights) and
