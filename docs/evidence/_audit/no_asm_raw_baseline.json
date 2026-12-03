@@ -405,9 +405,6 @@
   "src/renderobject/RenderObject.cpp": {
    "OFFSET": 3
   },
-  "src/scfileread/scFileRead.cpp": {
-   "OFFSET": 24
-  },
   "src/scfilewrite/scFileWrite.cpp": {
    "OFFSET": 18
   },

@@ -16,25 +16,27 @@
 // returned cursor.
 int cCollisionShell::Read(char *buf)
 {
-    *(int *)(buf + 0x4c) = 0;
-    if (*(int *)this != 0x82)
+    // The buffer is a serialized cCollisionShell image: clear its +0x4c slot, read the shape past the
+    // 0x50-byte header.
+    ((cCollisionShell *)buf)->m_unk4c = 0;
+    if (m_type != 0x82)
         return 0;
-    int r = ((scShape *)((char *)this + 4))->Read((int)(buf + 0x50));
-    return ((scChilds *)((char *)this + 0x38))->Read(r);
+    int r = m_shape.Read((int)(buf + sizeof(cCollisionShell)));
+    return m_childs.Read(r);
 }
 
 
 int scShape::Read(int cursor)
 {
-    if (*(int *)this != 0) { *(int *)this = cursor; cursor += 0x100; }
-    if (*(int *)((char *)this + 4) != 0) { *(int *)((char *)this + 4) = cursor; cursor += 0x14; }
-    *(int *)((char *)this + 8) = *(int *)((char *)this + 0x10) != 0 ? cursor : 0;
-    cursor = cursor + *(int *)((char *)this + 0x10) * 0x14;
-    *(int *)((char *)this + 0xc) = *(int *)((char *)this + 0x14) != 0 ? cursor : 0;
-    cursor = cursor + *(int *)((char *)this + 0x14) * 0x3c;
-    if (*(int *)this != 0) cursor = ((scAABBtree *)*(int *)this)->Read(cursor);
-    if (*(int *)((char *)this + 4) != 0)
-        cursor = ((scTerrain *)*(int *)((char *)this + 4))->Read(cursor);
+    if (m_tree != 0) { m_tree = (scAABBtree *)cursor; cursor += 0x100; }
+    if (m_terrain != 0) { m_terrain = (scTerrain *)cursor; cursor += 0x14; }
+    m_spheres = m_numSpheres != 0 ? (void *)cursor : 0;
+    cursor = cursor + m_numSpheres * 0x14;
+    m_boxes = m_numBoxes != 0 ? (scOBox *)cursor : 0;
+    cursor = cursor + m_numBoxes * sizeof(scOBox);
+    if (m_tree != 0) cursor = m_tree->Read(cursor);
+    if (m_terrain != 0)
+        cursor = m_terrain->Read(cursor);
     return cursor;
 }
 
@@ -44,9 +46,9 @@ int scShape::Read(int cursor)
 // in edi across the GetSubdivisionInfo call and returns that.
 int scAABBtree::Read(int cursor)
 {
-    int n = *(int *)((char *)this + 4);
-    *(int *)this = n != 0 ? cursor : 0;
-    int r = ((scMesh *)((char *)this + 8))->Read(cursor + n * 2);
+    int n = m_numNodes;
+    m_nodes = n != 0 ? (unsigned short *)cursor : 0;
+    int r = m_mesh.Read(cursor + n * sizeof(unsigned short));
     GetSubdivisionInfo();
     return r;
 }
@@ -59,14 +61,14 @@ int scAABBtree::Read(int cursor)
 // rebase its three vertex pointers from the old base onto the new one. Returns the cursor past both arrays.
 int scMesh::Read(int cursor)
 {
-    int nt = *(int *)((char *)this + 0xc);
-    *(int *)this = nt != 0 ? cursor : 0;
-    int p = cursor + nt * 0x1c;
-    int nv = *(int *)((char *)this + 8);
-    int old = *(int *)((char *)this + 4);
-    *(int *)((char *)this + 4) = nv != 0 ? p : 0;
-    int r = p + nv * 0x18;
-    ResetTriangleIndices((scVertex *)old);
+    int nt = m_numTriangles;
+    m_triangles = nt != 0 ? (scTriangle *)cursor : 0;
+    int p = cursor + nt * sizeof(scTriangle);
+    int nv = m_numVertices;
+    scVertex *old = m_vertices;
+    m_vertices = nv != 0 ? (scVertex *)p : 0;
+    int r = p + nv * sizeof(scVertex);
+    ResetTriangleIndices(old);
     return r;
 }
 
@@ -77,9 +79,8 @@ int scMesh::Read(int cursor)
 // it, so it has no call-tree node, and its single scVertex* argument matches the OG ret 4.
 void scMesh::ResetTriangleIndices(scVertex *oldBase)
 {
-    for (int i = 0; i < *(int *)((char *)this + 0xc); i++)
-        ((scTriangle *)*(int *)this)[i].ResetIndices(
-            (scVertex *)*(int *)((char *)this + 4), oldBase);
+    for (int i = 0; i < m_numTriangles; i++)
+        m_triangles[i].ResetIndices(m_vertices, oldBase);
 }
 
 // scTriangle::ResetIndices(scVertex*, scVertex*)  (OG 0x004fa9e0, 0x6a) -- a triangle stores its three

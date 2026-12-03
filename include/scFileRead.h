@@ -2,6 +2,7 @@
 #define LR2_SCFILEREAD_H
 // scFile Read.cpp — cCollisionShell / scShape binary readers. cCollisionShell canonical in CollisionSystem.h.
 #include "CollisionSystem.h"
+#include "ScMesh.h"    // scMesh -- embedded by value in scAABBtree @+8
 
 // scShape MOVED to include/CollisionSystem.h (03.12.2026) with its data members: cCollisionShell embeds
 // it by value. scShape::Write 0x004fab80 is the mirror of scShape::Read (0x100 block at +0, 0x14 block at
@@ -28,7 +29,16 @@
 // The WRITE side, named 2026-09-02 tick 220 from the same call tree (see include/ScMesh.h for the full
 // chain). Both take the family signature (char*, int&, int) -- ret 0xc on both -- and both end by
 // forwarding to scMesh::Write on their owned mesh, at the same +8 / +4 offsets the Read side uses.
+// DATA MEMBERS (03.12.2026, raw cleanup of scFile Read.cpp): node array @+0 published over the cursor with
+// STRIDE 2 (Read: `lea eax,[ecx+eax*2]`, Write: `shl eax,1`), its count @+4, and the owned scMesh BY VALUE
+// @+8 (ScAABBtree.cpp's ~scAABBtree / Reset delete it at this+8). Names [inferred]; the rest of the
+// 0x100-byte record (subdivision state @+0x94..+0xb0, see ScAABBtree.cpp) is not modelled here -- no TU
+// takes sizeof(scAABBtree) or embeds it by value.
 struct scAABBtree {
+    unsigned short *m_nodes;        // +0x00  [inferred element type: 2-byte stride]
+    int             m_numNodes;     // +0x04
+    scMesh          m_mesh;         // +0x08
+
     int  Read(int cursor);          // 0x004fa9a0  (PS2 0x00268d60, 0x64)
     void GetSubdivisionInfo();      // 0x00508ee0  (PS2 0x002698d0, 0x4f4) [declared-only]
     // 0x004facd0 (PS2 Write__10scAABBtreeFPcRii 0x00269400, 0x120). Copies the node array (count @+4,

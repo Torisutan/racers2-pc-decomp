@@ -26,16 +26,16 @@ Byte-identical: **26.8 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,931 (26.8 %) | 117,390 (11.1 %) |
+| Byte-identical with the original | 1,935 (26.8 %) | 117,652 (11.1 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,097 | 341,211 |
+| Written, not yet byte-identical | 1,093 | 340,949 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,738
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,714
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -222,7 +222,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/Rendering.cpp` | 48/74 | 26.3 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 15/18 | 65.1 % |
-| `src/scfileread/scFileRead.cpp` | 1/6 | 24.3 % |
+| `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
 | `src/scfilewrite/scFileWrite.cpp` | 0/6 | 0.0 % |
 | `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
 | `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
