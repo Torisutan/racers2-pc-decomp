@@ -18,6 +18,279 @@ matcher compares against.
 | `docs/evidence/_db/dump/` | the project ledger (functions, match verdicts, PC/PS2 pairings) as JSONL |
 | `.claude/agents/` | agent role definitions used by the workflow |
 
+## Progress
+
+*Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
+
+Byte-identical: **10.9 %** of game code bytes `###...........................`  
+Byte-identical: **26.3 %** of game functions `########......................`
+
+| Stage | Functions | Code bytes |
+|---|---:|---:|
+| Byte-identical with the original | 1,900 (26.3 %) | 115,501 (10.9 %) |
+| Reimplemented, accepted near-match | 54 | 23,194 |
+| Written, not yet byte-identical | 1,128 | 343,100 |
+| Not yet written | 4,133 | 574,831 |
+| **Game code total** | **7,215** | **1,056,626** |
+
+Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
+
+- Last full byte-accuracy gate: PASS (2026-12-03)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,883
+- PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
+
+<details><summary>Per source file</summary>
+
+| Source file | Functions byte-identical | Bytes byte-identical |
+|---|---:|---:|
+| `src/actorfactory/ActorFactory.cpp` | 3/5 | 28.8 % |
+| `src/ai/AISystem.cpp` | 36/51 | 23.0 % |
+| `src/ai/BergAI.cpp` | 2/4 | 15.0 % |
+| `src/ai/CarAI.cpp` | 12/38 | 5.6 % |
+| `src/ai/MechAI.cpp` | 2/5 | 8.7 % |
+| `src/anim/AnimMaster.cpp` | 17/21 | 65.6 % |
+| `src/anim/AnimPlayer.cpp` | 0/5 | 0.0 % |
+| `src/animhandler/AnimHandler.cpp` | 2/6 | 19.1 % |
+| `src/award/AwardDisplay.cpp` | 1/5 | 1.6 % |
+| `src/award/GoldenBrick.cpp` | 3/8 | 4.1 % |
+| `src/battle/BattleControl.cpp` | 3/10 | 9.4 % |
+| `src/bodyparts/MinifigBodyparts.cpp` | 9/9 | 100.0 % |
+| `src/bonusgame/AdventurersBonusGame.cpp` | 6/6 | 100.0 % |
+| `src/bonusgame/ArcticBonusGame.cpp` | 8/9 | 48.2 % |
+| `src/bonusgame/BonusGamePickups.cpp` | 17/19 | 66.4 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 20/34 | 34.4 % |
+| `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
+| `src/bonusgame/BonusVortex.cpp` | 6/10 | 13.7 % |
+| `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
+| `src/bonusgame/CCBonusGame.cpp` | 6/6 | 100.0 % |
+| `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |
+| `src/bonusgame/SandyBonusGame.cpp` | 15/21 | 67.9 % |
+| `src/boulder/BoulderSpitter.cpp` | 2/4 | 30.0 % |
+| `src/brick/BrickBuilder.cpp` | 13/30 | 14.2 % |
+| `src/brick/BrickCollision.cpp` | 3/4 | 56.6 % |
+| `src/brick/BrickModifier.cpp` | 0/1 | 0.0 % |
+| `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
+| `src/brick/LegoBricks.cpp` | 12/14 | 63.2 % |
+| `src/builder/BuilderCommon.cpp` | 28/46 | 22.1 % |
+| `src/builder/CarDisplay.cpp` | 0/3 | 0.0 % |
+| `src/camera/Camera.cpp` | 25/35 | 30.4 % |
+| `src/camera/CinematicCamera.cpp` | 2/8 | 10.0 % |
+| `src/camera/CinematicOperator.cpp` | 20/28 | 41.3 % |
+| `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
+| `src/camerashaker/CameraShaker.cpp` | 1/2 | 76.7 % |
+| `src/car/Car.cpp` | 9/11 | 60.3 % |
+| `src/car/LegoCar.cpp` | 32/59 | 18.2 % |
+| `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
+| `src/car/LegoWheel.cpp` | 7/12 | 32.4 % |
+| `src/car/Wheel.cpp` | 8/10 | 34.8 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 11/25 | 13.1 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 0/14 | 0.0 % |
+| `src/checkpoint/CheckPoint.cpp` | 15/24 | 37.5 % |
+| `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
+| `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 2/3 | 48.4 % |
+| `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
+| `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
+| `src/clouds/Clouds.cpp` | 4/8 | 12.7 % |
+| `src/collision/BoundingBox.cpp` | 4/5 | 93.4 % |
+| `src/collision/CollisionSFXHolder.cpp` | 2/4 | 24.7 % |
+| `src/collision/ScAABBtree.cpp` | 0/2 | 0.0 % |
+| `src/collision/ScHierarchy.cpp` | 1/6 | 2.5 % |
+| `src/collision/ScInterface.cpp` | 10/10 | 100.0 % |
+| `src/collision/ScInterfaceImplementation.cpp` | 13/14 | 94.8 % |
+| `src/collision/ScMesh.cpp` | 0/3 | 0.0 % |
+| `src/collision/ScOBBox.cpp` | 2/7 | 9.9 % |
+| `src/collision/ScPhysics.cpp` | 0/1 | 0.0 % |
+| `src/collision/ScShape.cpp` | 0/3 | 0.0 % |
+| `src/collision/ScShell.cpp` | 6/10 | 21.2 % |
+| `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
+| `src/control/ControlGeneric.cpp` | 15/22 | 23.3 % |
+| `src/control/SecondaryControls.cpp` | 3/9 | 7.9 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 1/6 | 6.2 % |
+| `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
+| `src/debug/DebugHandling.cpp` | 6/6 | 100.0 % |
+| `src/demo/DemoMode.cpp` | 7/10 | 44.8 % |
+| `src/dinput/DInput.cpp` | 15/19 | 61.1 % |
+| `src/dinput/DInputController.cpp` | 2/4 | 9.0 % |
+| `src/dinput/DInputFormat.cpp` | 1/7 | 0.1 % |
+| `src/dinput/ForceEffect.cpp` | 7/8 | 89.1 % |
+| `src/effects/CarSmoke.cpp` | 3/3 | 100.0 % |
+| `src/effects/DustPuffs.cpp` | 7/9 | 60.9 % |
+| `src/effects/EffectsManager.cpp` | 5/6 | 47.9 % |
+| `src/effects/FlameTrail.cpp` | 2/9 | 5.9 % |
+| `src/effects/FlareFX.cpp` | 3/8 | 13.8 % |
+| `src/effects/Skidmark.cpp` | 3/10 | 4.5 % |
+| `src/effects/Sparkles.cpp` | 3/5 | 27.1 % |
+| `src/effects/Wind.cpp` | 1/1 | 100.0 % |
+| `src/engine/EngineLinking.cpp` | 1/1 | 100.0 % |
+| `src/engine/EnsureObjectsLinked.cpp` | 1/1 | 100.0 % |
+| `src/engine/InitEngine.cpp` | 1/1 | 100.0 % |
+| `src/events/ScriptActor.cpp` | 9/14 | 38.7 % |
+| `src/events/ScriptedEventList.cpp` | 17/28 | 42.5 % |
+| `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
+| `src/explosion/ExplosionEffects.cpp` | 9/32 | 3.3 % |
+| `src/explosion/ExplosionManager.cpp` | 13/19 | 26.3 % |
+| `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
+| `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
+| `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
+| `src/firework/FireWorks.cpp` | 10/17 | 16.0 % |
+| `src/flare/cFlare.cpp` | 3/9 | 8.5 % |
+| `src/font/Font.cpp` | 2/4 | 21.1 % |
+| `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
+| `src/force/BaseForceObjects.cpp` | 1/5 | 1.9 % |
+| `src/force/ForceObjects.cpp` | 1/4 | 1.9 % |
+| `src/force/MaterialPoint.cpp` | 0/4 | 0.0 % |
+| `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
+| `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
+| `src/foyer/Hotspots.cpp` | 2/3 | 32.3 % |
+| `src/gamecontrol/GameControl.cpp` | 20/29 | 41.9 % |
+| `src/gamedata/CarLockData.cpp` | 21/28 | 75.2 % |
+| `src/gamedata/GameData.cpp` | 1/2 | 15.9 % |
+| `src/genmobile/GenMobile.cpp` | 10/12 | 46.9 % |
+| `src/genstatic/GenStatic.cpp` | 2/4 | 12.5 % |
+| `src/geyser/Geyser.cpp` | 7/12 | 30.9 % |
+| `src/hud/Hud.cpp` | 23/31 | 66.9 % |
+| `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
+| `src/hud/HudPositions.cpp` | 1/2 | 83.3 % |
+| `src/laptimer/LapTimer.cpp` | 11/15 | 46.9 % |
+| `src/laser/Laser.cpp` | 7/9 | 29.7 % |
+| `src/leaguetracks/LeagueTracks.cpp` | 0/5 | 0.0 % |
+| `src/legobergracer/LegoBergRacer.cpp` | 13/17 | 44.1 % |
+| `src/legocheats/LegoCheats.cpp` | 3/7 | 36.9 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 17/19 | 80.2 % |
+| `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |
+| `src/legospecialchars/LegoSpecialChars.cpp` | 2/5 | 18.2 % |
+| `src/legoterrain/LegoTerrain.cpp` | 4/5 | 75.6 % |
+| `src/lighting/Lighting.cpp` | 7/7 | 100.0 % |
+| `src/lighting/PS2Lighting.cpp` | 6/8 | 66.1 % |
+| `src/lightning/Lightning.cpp` | 5/11 | 9.7 % |
+| `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
+| `src/loadingscreens/LoadingScreens.cpp` | 6/7 | 80.8 % |
+| `src/loadworld/Layers.cpp` | 1/2 | 60.1 % |
+| `src/loadworld/LoadWorld.cpp` | 31/39 | 34.6 % |
+| `src/localisation/LocalisationStrings.cpp` | 7/8 | 83.8 % |
+| `src/magnatrack/MagnaTrack.cpp` | 3/3 | 100.0 % |
+| `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
+| `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
+| `src/maths/Maths.cpp` | 3/27 | 3.4 % |
+| `src/mech/StomperMech.cpp` | 3/6 | 13.9 % |
+| `src/memory/Memory.cpp` | 12/18 | 35.7 % |
+| `src/menu/Menu.cpp` | 41/59 | 11.3 % |
+| `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
+| `src/menu_box/MenuBox.cpp` | 7/16 | 15.4 % |
+| `src/menu_items/MenuItems.cpp` | 27/44 | 30.8 % |
+| `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
+| `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
+| `src/minifigs/Minifigs.cpp` | 33/46 | 58.2 % |
+| `src/models/Models.cpp` | 16/29 | 10.9 % |
+| `src/motion/ObjectMotion.cpp` | 2/3 | 41.6 % |
+| `src/mousecontrol/MouseControl.cpp` | 2/4 | 71.3 % |
+| `src/nameentry/NameEntry.cpp` | 0/5 | 0.0 % |
+| `src/network/Network.cpp` | 14/14 | 100.0 % |
+| `src/network/NetworkControl.cpp` | 15/25 | 40.0 % |
+| `src/network/NetworkHelper.cpp` | 12/12 | 100.0 % |
+| `src/network/Networking.cpp` | 1/1 | 100.0 % |
+| `src/npctext/NPCText.cpp` | 11/13 | 55.7 % |
+| `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
+| `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
+| `src/object/ObjectControl.cpp` | 19/26 | 61.6 % |
+| `src/object/ObjectRendering.cpp` | 2/4 | 18.9 % |
+| `src/object/TimeController.cpp` | 1/1 | 100.0 % |
+| `src/overlay/Overlay.cpp` | 36/47 | 65.4 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 14/28 | 12.5 % |
+| `src/parser/AsciiParser.cpp` | 5/6 | 65.0 % |
+| `src/parser/ScriptKeyValuePairs.cpp` | 1/1 | 100.0 % |
+| `src/parser/ScriptParsing.cpp` | 19/23 | 65.0 % |
+| `src/particles/Particles.cpp` | 5/9 | 25.8 % |
+| `src/partitioner/scPartitioner.cpp` | 15/16 | 95.0 % |
+| `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
+| `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
+| `src/partitioner/scPartitionerMobile.cpp` | 20/23 | 81.9 % |
+| `src/partitioner/scPartitionerStatic.cpp` | 4/8 | 16.4 % |
+| `src/patches/Patches.cpp` | 2/2 | 100.0 % |
+| `src/pause/Pause.cpp` | 11/13 | 68.4 % |
+| `src/physics/RigidPhysics.cpp` | 7/23 | 11.4 % |
+| `src/pits/ThePits.cpp` | 8/8 | 100.0 % |
+| `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
+| `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
+| `src/race/RaceControl.cpp` | 18/22 | 62.1 % |
+| `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
+| `src/race/RaceStart.cpp` | 15/17 | 50.9 % |
+| `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
+| `src/rain/Rain.cpp` | 5/8 | 26.7 % |
+| `src/random/Random.cpp` | 1/3 | 49.7 % |
+| `src/render/Models.cpp` | 1/1 | 100.0 % |
+| `src/render/Renderer.cpp` | 4/26 | 4.8 % |
+| `src/render/Rendering.cpp` | 48/74 | 26.3 % |
+| `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
+| `src/reverb/cReverbArea.cpp` | 15/18 | 65.1 % |
+| `src/scfileread/scFileRead.cpp` | 1/6 | 24.3 % |
+| `src/scfilewrite/scFileWrite.cpp` | 0/6 | 0.0 % |
+| `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
+| `src/screenprint/ScreenPrint.cpp` | 1/6 | 11.6 % |
+| `src/sea/Sea.cpp` | 3/9 | 3.7 % |
+| `src/secondaries/Secondaries.cpp` | 35/54 | 15.7 % |
+| `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
+| `src/secondaryfx/SecondaryEffectsManager.cpp` | 1/5 | 18.1 % |
+| `src/selectcar/SelectCar.cpp` | 6/9 | 44.6 % |
+| `src/selectracer/SelectRacer.cpp` | 6/9 | 47.6 % |
+| `src/shadows/Shadows.cpp` | 0/9 | 0.0 % |
+| `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
+| `src/skeleton/Skeleton.cpp` | 11/13 | 72.4 % |
+| `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
+| `src/skinprocess/SkinProcess.cpp` | 0/3 | 0.0 % |
+| `src/skybox/Skybox.cpp` | 3/6 | 40.8 % |
+| `src/snow/Snow.cpp` | 6/9 | 47.4 % |
+| `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
+| `src/specialchars/SpecialChars.cpp` | 9/14 | 48.4 % |
+| `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |
+| `src/splinelinker/SplineLinker.cpp` | 1/2 | 5.1 % |
+| `src/splines/Splines.cpp` | 2/6 | 3.2 % |
+| `src/splineskeleton/SplineSkeleton.cpp` | 5/11 | 10.3 % |
+| `src/spotlightlinker/SpotLightLinker.cpp` | 2/2 | 100.0 % |
+| `src/story/StoryControl.cpp` | 44/54 | 62.1 % |
+| `src/sunshine/Sunshine.cpp` | 2/5 | 4.4 % |
+| `src/surface/SurfaceManager.cpp` | 2/3 | 69.6 % |
+| `src/terrain/TerrainCollision.cpp` | 1/4 | 2.2 % |
+| `src/terrain/TerrainEditor.cpp` | 0/2 | 0.0 % |
+| `src/terrain/TerrainGeneric.cpp` | 9/35 | 2.3 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
+| `src/text/WideString.cpp` | 3/4 | 76.7 % |
+| `src/textbox/TextBox.cpp` | 17/21 | 19.7 % |
+| `src/textures/Textures.cpp` | 21/30 | 33.8 % |
+| `src/tgareader/TGAReader.cpp` | 0/1 | 0.0 % |
+| `src/thruster/ThrusterMobile.cpp` | 5/8 | 10.6 % |
+| `src/timing/Timing.cpp` | 3/8 | 21.5 % |
+| `src/trigger/ScriptTrigger.cpp` | 1/7 | 6.0 % |
+| `src/trigger/ScriptTriggerManager.cpp` | 3/8 | 25.5 % |
+| `src/uniqueblocks/UniqueBlocks.cpp` | 12/14 | 48.8 % |
+| `src/uniqueblocks/UniqueModifier.cpp` | 1/6 | 9.5 % |
+| `src/unknown/tu_004132c0.cpp` | 0/1 | 0.0 % |
+| `src/unknown/tu_004653b0.cpp` | 0/1 | 0.0 % |
+| `src/unknown/tu_004d62b0.cpp` | 1/1 | 100.0 % |
+| `src/unknown/tu_004e2850.cpp` | 8/16 | 2.3 % |
+| `src/video/PlayMovie.cpp` | 2/8 | 14.1 % |
+| `src/viz/VisualizationObjects.cpp` | 9/15 | 30.0 % |
+| `src/viz/VisualizationObjectsInternal.cpp` | 7/8 | 76.3 % |
+| `src/water/Water.cpp` | 8/10 | 59.6 % |
+| `src/watercourse/WaterCourses.cpp` | 3/7 | 3.5 % |
+| `src/waterfalls/Waterfalls.cpp` | 13/16 | 41.3 % |
+| `src/waveforms/Waveforms.cpp` | 6/13 | 21.4 % |
+| `src/weapons/LegoWeapons.cpp` | 7/10 | 54.2 % |
+| `src/weapons/WeaponBloodhound.cpp` | 5/10 | 13.4 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 7/12 | 32.7 % |
+| `src/weapons/WeaponIcespikes.cpp` | 4/8 | 4.9 % |
+| `src/weapons/WeaponNemesis.cpp` | 3/6 | 1.2 % |
+| `src/weapons/WeaponOilslick.cpp` | 1/4 | 1.8 % |
+| `src/weapons/WeaponPickups.cpp` | 9/15 | 11.5 % |
+| `src/weapons/WeaponShockwave.cpp` | 8/14 | 23.9 % |
+| `src/weapons/WeaponSlizer.cpp` | 18/24 | 27.6 % |
+| `src/weapons/WeaponStealth.cpp` | 7/10 | 30.2 % |
+| `src/weapons/WeaponThunderBall.cpp` | 5/11 | 7.4 % |
+| `src/weapons/WeaponsManager.cpp` | 15/19 | 78.6 % |
+| `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
+
+</details>
+
 ## Method in one paragraph
 
 The PS2 release and its link map are used as the oracle for names, class layouts and source-file

@@ -165,6 +165,91 @@ def message(entries):
     return f"{head}\n\n{body}\n\n{TRAILER}\n"
 
 
+DB = os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite")
+RAW_BASELINE = os.path.join(ROOT, "docs", "evidence", "_audit", "no_asm_raw_baseline.json")
+
+
+def _bar(frac, width=30):
+    n = int(round(frac * width))
+    return "`" + "#" * n + "." * (width - n) + "`"
+
+
+def render_status():
+    """The README progress section, rendered from the SQLite ledger (user 03.12.2026: README is generated)."""
+    import sqlite3
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    total_n, total_b = con.execute("select count(*), sum(size) from pc_func").fetchone()
+    by = {s: (n, b or 0) for s, n, b in con.execute("select state, count(*), sum(size) from fn group by state")}
+    vend_n, vend_b = by.get("VENDORED", (0, 0))
+    game_n, game_b = total_n - vend_n, total_b - vend_b
+    done_n, done_b = by.get("DONE", (0, 0))
+    reimpl_n, reimpl_b = by.get("REIMPLEMENTED", (0, 0))
+    wr_n, wr_b = con.execute("select count(*), coalesce(sum(size),0) from fn where src is not null and src != '' "
+                             "and state not in ('DONE','REIMPLEMENTED','VENDORED')").fetchone()
+    rest_n, rest_b = game_n - done_n - reimpl_n - wr_n, game_b - done_b - reimpl_b - wr_b
+    tus = con.execute(
+        "select src, count(*), sum(state='DONE'), sum(size), sum(case when state='DONE' then size else 0 end) "
+        "from fn where src is not null and src != '' and state != 'VENDORED' group by src order by src").fetchall()
+    ps2_tot = con.execute("select count(*) from ps2_symbol where kind='func'").fetchone()[0]
+    ps2_pair = con.execute("select count(distinct ps2) from sibling where kind='func' "
+                           "and confidence in ('confirmed','legacy') and ps2 is not null").fetchone()[0]
+    con.close()
+
+    gate = last_gate()
+    gate_txt = (("PASS" if "PASS" in gate["text"] else "FAIL") + f" ({gate['ts'][:10]})") if gate else "n/a"
+    raw = {"ASM": 0, "ADDR": 0, "OFFSET": 0}
+    try:
+        for c in json.load(open(RAW_BASELINE))["counts"].values():
+            for k, v in c.items():
+                raw[k] = raw.get(k, 0) + v
+    except (OSError, ValueError, KeyError):
+        pass
+
+    def pct(a, b):
+        return f"{100.0 * a / b:.1f} %" if b else "-"
+
+    L = [f"## Progress",
+         "",
+         f"*Generated {datetime.date.today().isoformat()} from the project ledger by `tools/publish_mirror.py`.*",
+         "",
+         f"Byte-identical: **{pct(done_b, game_b)}** of game code bytes {_bar(done_b / game_b)}  ",
+         f"Byte-identical: **{pct(done_n, game_n)}** of game functions {_bar(done_n / game_n)}",
+         "",
+         "| Stage | Functions | Code bytes |",
+         "|---|---:|---:|",
+         f"| Byte-identical with the original | {done_n:,} ({pct(done_n, game_n)}) | {done_b:,} ({pct(done_b, game_b)}) |",
+         f"| Reimplemented, accepted near-match | {reimpl_n:,} | {reimpl_b:,} |",
+         f"| Written, not yet byte-identical | {wr_n:,} | {wr_b:,} |",
+         f"| Not yet written | {rest_n:,} | {rest_b:,} |",
+         f"| **Game code total** | **{game_n:,}** | **{game_b:,}** |",
+         "",
+         f"Excluded from the totals: {vend_n} statically linked library functions ({vend_b:,} bytes: C runtime, "
+         f"third-party SDKs), which are not reimplemented.",
+         "",
+         f"- Last full byte-accuracy gate: {gate_txt}",
+         f"- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): "
+         f"{raw['ASM']} / {raw['ADDR']} / {raw['OFFSET']:,}",
+         f"- PS2 functions paired with their PC counterpart: {ps2_pair:,} of {ps2_tot:,} ({pct(ps2_pair, ps2_tot)})",
+         "",
+         "<details><summary>Per source file</summary>",
+         "",
+         "| Source file | Functions byte-identical | Bytes byte-identical |",
+         "|---|---:|---:|"]
+    for src, n, d, b, db in tus:
+        L.append(f"| `{src}` | {d}/{n} | {pct(db or 0, b or 0)} |")
+    L += ["", "</details>"]
+    return "\n".join(L)
+
+
+def build_readme():
+    tpl = open(os.path.join(TEMPLATES, "README.md"), encoding="utf-8").read()
+    out = os.path.join(ROOT, "scratch", "mirror_build", "README.md")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(tpl.replace("<!-- STATUS -->", render_status()))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -179,6 +264,7 @@ def main():
     files = collect()
     for name in os.listdir(TEMPLATES) if os.path.isdir(TEMPLATES) else []:
         files[name] = os.path.join(TEMPLATES, name)          # mirror-only README / .gitignore / LICENSE
+    files["README.md"] = build_readme()                      # generated: template + live progress section
     bad = scan(files)
     if bad:
         print("publish_mirror: ABORT, deny scan hit:")
