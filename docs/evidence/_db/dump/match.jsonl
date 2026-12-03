@@ -2407,6 +2407,8 @@
 [5079376, "src/collision/ScShell.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScShell.cpp:179 cCollisionObject::Enable", "2026-11-27T09:05:49", null]
 [5079376, "src/collision/ScShell.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:57:16", null]
 [5079808, "src/collision/ScShell.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScShell.cpp:197 cCollisionObject::UpdateBox", "2026-11-27T09:05:49", null]
+[5079808, "src/collision/ScShell.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T19:31:13", null]
+[5079808, null, null, null, null, null, null, "FLOOR-RAW", "manual", "2026-12-03T19:31:26", "char* + index*0x14 over untyped m_spheres (scsphere-size); harvest false raw-free (raw-audit-charcast)"]
 [5080160, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/collision/ScShell.cpp:392 *(int *)((char *)this + 0x94) = 0;"]
 [5093632, "src/render/Rendering.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/render/Rendering.cpp:669 cRenderer::SetStageTexPool", "2026-11-27T09:05:49", null]
 [5093632, "src/render/Rendering.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:28:09", null]

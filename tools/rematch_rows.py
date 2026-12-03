@@ -89,6 +89,7 @@ def measure(row, label_override, agent):
     return rec
 
 
+CHAR_ARITH = re.compile(r"\(\s*(?:const\s+)?(?:unsigned\s+)?char\s*\*\s*\)\s*\(?\s*\**[A-Za-z_][\w.\[\]]*(?:->[\w.\[\]]+)*\s*\)?\s*[+-]\s*[\w(]")
 THUNK_METHOD = re.compile(r"::(?:@\d+@)?(~?\w+)\(\)")
 
 
@@ -223,6 +224,11 @@ def body_is_clean(src, label, pc):
     # only a compiler-emitted vptr (real virtual hierarchy) counts.
     hits += [f"VPTR-STORE: {line.strip()[:100]}" for line in A.strip_comments(text[s:e]).split("\n")
              if VPTR_STORE.search(line)]
+    # STRICTER than the ratchet (open item raw-audit-charcast): byte arithmetic on a char*-cast pointer,
+    # e.g. `(Vector *)((char *)shell->m_shape.m_spheres + index * 0x14)` -- the auditor's OFFSET pattern
+    # only sees `(char *)this + K`, so UpdateBox 0x4d8300 was harvested as raw-free on 03.12.2026.
+    hits += [f"CHAR-ARITH: {line.strip()[:100]}" for line in A.strip_comments(text[s:e]).split("\n")
+             if CHAR_ARITH.search(line)]
     mac = raw_macros_for(src)
     if mac:
         mrx = re.compile(r"\b(" + "|".join(map(re.escape, mac)) + r")\s*\(")
@@ -256,7 +262,10 @@ def main():
     if (sum(1 for rx in A.PATTERNS.values() if rx.search(ctl)) < 2 or not IMG_LIT.search("*(int *)b = 0x535488;")
             or not VPTR_STORE.search("    vptr = &vt_cMenuItem;") or not VPTR_STORE.search("p->vtable = (void *)&vt_cPassiveForceObject;")
             or not VPTR_STORE.search("    m_vt = (int)&cRegisterSea_vt;")
-            or VPTR_STORE.search("    m_vptrCount = 1;") or VPTR_STORE.search("    p = &m_vtx;")):
+            or VPTR_STORE.search("    m_vptrCount = 1;") or VPTR_STORE.search("    p = &m_vtx;")
+            or not CHAR_ARITH.search("Vector *dst = (Vector *)((char *)shell->m_shape.m_spheres + index * 0x14);")
+            or CHAR_ARITH.search('    : cClassRegistration((char *)"cFlare")')
+            or CHAR_ARITH.search("    Foo((char *)name, n + 1);")):
         print("WEAK: audit_no_asm_raw patterns no longer flag the control line -- refusing to run")
         return 2
     # macro control: ScriptedEvents.h's F()/VPTR() raw-offset macros must be seen (VPTR only transitively)
