@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **11.1 %** of game code bytes `###...........................`  
-Byte-identical: **26.7 %** of game functions `########......................`
+Byte-identical: **26.8 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,927 (26.7 %) | 117,056 (11.1 %) |
+| Byte-identical with the original | 1,931 (26.8 %) | 117,390 (11.1 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,101 | 341,545 |
+| Written, not yet byte-identical | 1,097 | 341,211 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,750
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,738
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -146,7 +146,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamedata/GameData.cpp` | 1/2 | 15.9 % |
 | `src/genmobile/GenMobile.cpp` | 10/12 | 46.9 % |
 | `src/genstatic/GenStatic.cpp` | 2/4 | 12.5 % |
-| `src/geyser/Geyser.cpp` | 7/12 | 30.9 % |
+| `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
 | `src/hud/Hud.cpp` | 23/31 | 66.9 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
 | `src/hud/HudPositions.cpp` | 1/2 | 83.3 % |

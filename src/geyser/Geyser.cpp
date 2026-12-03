@@ -43,7 +43,24 @@ struct cGeyserObject {
     virtual void Shutdown();                  // slot 4 = 0x004777a0
 
     void GetParticles(const Vector &pos, cBGRA colour, float t);   // 0x00477e70 (PS2 0x0032e9f0)
+
+    // DATA (03.12.2026, from GetParticles/Shutdown/Render/RenderDirectly; size 0x298 = the ctor's malloc).
+    // Names [inferred] from the writes in GetParticles unless noted.
+    int        _unk04;              // +0x004  not touched by any reconstructed body (TODO)
+    int        m_active;            // +0x008  GetParticles: 1
+    Vector     m_pos;               // +0x00c  spawn position (Render hands &m_pos to cRenderer::GetZOrder)
+    char       _unk18[0x24 - 0x18]; // +0x018  not touched by any reconstructed body (TODO)
+    cBGRA      m_tint;              // +0x024  particle tint
+    float      m_life;              // +0x028  lifetime argument
+    int        m_age;               // +0x02c  GetParticles: 0 (int store)
+    float      m_rateA;             // +0x030  GetParticles: 30.0f
+    float      m_rateB;             // +0x034  GetParticles: 10.0f
+    cParticle *m_particles[0x80];   // +0x038  the 128 claimed water particles
+    char       _unk238[0x288 - 0x238];
+    int        m_textures[4];       // +0x288  texture handles (Shutdown unloads them back to front)
 };
+typedef char _chk_cGeyserObject_particles[((unsigned)&((cGeyserObject *)0)->m_particles == 0x38) ? 1 : -1];
+typedef char _chk_cGeyserObject_size[(sizeof(cGeyserObject) == 0x298) ? 1 : -1];
 
 // The renderer entry cGeyserObject::Render calls with the geyser's spawn position before dispatching the
 // batch: __thiscall on the renderer singleton (ecx = gpRenderer is loaded immediately before the call), takes
@@ -61,11 +78,11 @@ struct cRendererGeyserView { int PrepareBatch4bdf00(const Vector *pos); };   // 
 // passing the value the renderer derives from this geyser's spawn position (@+0xc).
 void cGeyserObject::Render()
 {
-    if (*(int *)((char *)this + 0x38) != 0) {
+    if (m_particles[0] != 0) {
         // NAMED LOCAL, not a nested call: the OG evaluates the renderer helper FIRST and only then reloads
         // gpRenderer for the DrawBatch dispatch. Written as one nested expression MSVC hoists the
         // `device`/vtable load above the inner call (13 control-flow diffs).
-        int v = ((cRendererGeyserView *)gpRenderer)->PrepareBatch4bdf00((const Vector *)((char *)this + 0x0c));
+        int v = ((cRendererGeyserView *)gpRenderer)->PrepareBatch4bdf00(&m_pos);
         gpRenderer->device->DrawBatch(4, 0, this, v);
     }
 }
@@ -104,7 +121,7 @@ struct cGeyserBatchVT : cRenderBatchVT {
 // i.e. a `>` against the shared zero constant in MEMORY -- an immediate 0.0f would not emit the fcomp.
 void cGeyserObject::RenderDirectly(void *ctx)
 {
-    void **slot = (void **)((char *)this + 0x38);
+    cParticle **slot = m_particles;
     int bound = 0;
 
     if (slot[0] != 0) {
@@ -112,8 +129,8 @@ void cGeyserObject::RenderDirectly(void *ctx)
 
         int n = 0x80;
         do {
-            void *q = *slot;
-            if (q != 0 && *(float *)((char *)q + 0x50) > g_zero52f2f0) {
+            cParticle *q = *slot;
+            if (q != 0 && q->m_fade > g_zero52f2f0) {
                 if (bound == 0) {
                     ((cGeyserBatchVT *)gpRenderer)->BindFromItem((int)q);
                     bound = 1;
@@ -134,17 +151,17 @@ void cGeyserObject::RenderDirectly(void *ctx)
 // then unregister as a particle renderer.
 void cGeyserObject::Shutdown()
 {
-    void **p = (void **)((char *)this + 0x38);
+    cParticle **p = m_particles;
     int i = 0x80;
     do {
-        gParticleManager.FreeParticle((cParticle *)*p);
+        gParticleManager.FreeParticle(*p);
         *p = 0;
         p++;
     } while (--i);
-    gpRenderer->UnloadTexture(*(int *)((char *)this + 0x294), 1);
-    gpRenderer->UnloadTexture(*(int *)((char *)this + 0x290), 1);
-    gpRenderer->UnloadTexture(*(int *)((char *)this + 0x28c), 1);
-    gpRenderer->UnloadTexture(*(int *)((char *)this + 0x288), 1);
+    gpRenderer->UnloadTexture(m_textures[3], 1);
+    gpRenderer->UnloadTexture(m_textures[2], 1);
+    gpRenderer->UnloadTexture(m_textures[1], 1);
+    gpRenderer->UnloadTexture(m_textures[0], 1);
     gParticleManager.UnregisterRenderer((cEffectRenderer *)this);
 }
 
@@ -391,11 +408,21 @@ struct cRegisterGeyser {
 
 extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
 
+// The geyser spawn descriptor: the shared sInitCObject header (0x34) + the three MakeGeyser arguments,
+// laid out exactly as the factory unpacks them (Vector @+0x34, float @+0x40, cBGRA @+0x44). Name ours.
+#include "InitCObject.h"
+#include "EffectsManager.h"   // cEffectsManager::geyser @+0x7c
+struct sInitGeyser : sInitCObject {
+    Vector pos;      // +0x34
+    float  life;     // +0x40
+    cBGRA  colour;   // +0x44
+};
+typedef char _chk_sInitGeyser[((unsigned)&((sInitGeyser *)0)->colour == 0x44) ? 1 : -1];
+
 void *cRegisterGeyser::MakeGameObj(int version, void *initData)
 {
-    cEffectGeyser *mgr = *(cEffectGeyser **)(g_effectsManager + 0x7c);
-    mgr->MakeGeyser(*(const Vector *)((char *)initData + 0x34),
-                    *(const cBGRA *)((char *)initData + 0x44),
-                    *(float *)((char *)initData + 0x40));
+    cEffectGeyser *mgr = (cEffectGeyser *)((cEffectsManager *)g_effectsManager)->geyser;   // +0x7c (cGeyserE view = cEffectGeyser)
+    sInitGeyser *init = (sInitGeyser *)initData;
+    mgr->MakeGeyser(init->pos, init->colour, init->life);
     return (void *)1;
 }
