@@ -352,7 +352,7 @@ void cTerrain2::ShutDownObject()
         }
         if (m_collShell == 0)
             TerrFatal(g_terrNoCollShell54a858);
-        cTerrCollSys::Delete(&m_physics->f8);
+        cTerrCollSys::Delete(&m_physics->m_collObj);
         cTerrCollSys::FreeMemory(&m_collShell);
         int *pa = (int *)((char *)this + 600);
         int ia = 0xff;

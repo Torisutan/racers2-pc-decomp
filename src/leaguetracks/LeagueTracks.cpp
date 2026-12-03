@@ -15,22 +15,17 @@
 // tried (named local, int-store, float-first order). A 1-load scheduling floor, invariant across backends.
 cLeagueTracks::cLeagueTracks() : cMenuItem(-1)
 {
-    char *b = (char *)this;
-    *(int *)(b + 0x48) = 0;
-    *(int *)(b + 0x4c) = -1;
-    *(int *)(b + 0xac) = 0;
-    *(float *)(b + 0xb8) = -1.0f;
-    *(float *)(b + 0xbc) = -1.0f;
-    *(int *)(b + 0xc0) = -1;
-    *(int *)b = (int)&vt_cLeagueTracks;   // manual vtable store (OG's late placement, after scalars)
-    int *p = (int *)(b + 0x84);
-    int i = 10;
-    do {
-        p[-10] = 0;   // +0x5c array
-        *p = 0;       // +0x84 array
-        p = p + 1;
-        i = i - 1;
-    } while (i != 0);
+    active = 0;
+    selected = -1;
+    fAC = 0;
+    fB8 = -1.0f;
+    fBC = -1.0f;
+    fC0 = -1;
+    vptr = &vt_cLeagueTracks;   // manual vtable store (OG's late placement, after scalars) -- RAW, see vptr-cMenuItem
+    for (int i = 0; i < 10; i++) {
+        trackName[i] = 0;
+        lapText[i] = 0;
+    }
 }
 
 // cLeagueTracks::SetControlsActive(int)  (OG 0x00416fe0, 0x25 bytes; PS2 0x00335540) — set the active flag
@@ -38,12 +33,11 @@ cLeagueTracks::cLeagueTracks() : cMenuItem(-1)
 // @+0x58. Body-confirmed vs PS2 0x335540.
 void cLeagueTracks::SetControlsActive(int active)
 {
-    char *b = (char *)this;
-    *(int *)(b + 0x48) = active;
+    this->active = active;
     if (active != 0) {
-        *(int *)(b + 0x4c) = 0;
+        selected = 0;
         SetTrackStrings();
-        *(int *)(b + 0x58) = 1;
+        stringsBuilt = 1;
     }
 }
 
@@ -57,7 +51,7 @@ void cLeagueTracks::GetMouseActiveOption(int &out, const cMouseControl *mouse)
     // the OG's i=ESI/ptr=EDI assignment + duplicated epilogue). Prior "every source shape" note never tried pack.
     out = -1;
     int i = 0;
-    cTextString **p = (cTextString **)((char *)this + 0x5c);
+    cTextString **p = trackName;
     do {
         if (mouse->IsCursorWithinStringBounds(*p) != 0) {
             out = i;
@@ -75,9 +69,8 @@ void cLeagueTracks::GetMouseActiveOption(int &out, const cMouseControl *mouse)
 // white if it is still locked. Body-confirmed vs PS2 0x335840 (the flag word is PS2 +0x224 / PC +0x228).
 void cLeagueTracks::HighlightString(int index, int selected)
 {
-    char *b = (char *)this;
-    cTextString *name = *(cTextString **)(b + 0x5c + index * 4);
-    cTextString *sub  = *(cTextString **)(b + 0x84 + index * 4);
+    cTextString *name = trackName[index];
+    cTextString *sub  = lapText[index];
 
     cBGRA colour;
     int highlighted = 0;
@@ -101,11 +94,11 @@ void cLeagueTracks::HighlightString(int index, int selected)
     sub->SetColour(colour);
 
     if (highlighted) {
-        *(unsigned int *)((char *)name + 0x228) |= 0x40;
-        *(unsigned int *)((char *)sub + 0x228) |= 0x40;
+        name->styleFlags |= 0x40;
+        sub->styleFlags |= 0x40;
     } else {
-        *(unsigned int *)((char *)name + 0x228) &= ~0x40u;
-        *(unsigned int *)((char *)sub + 0x228) &= ~0x40u;
+        name->styleFlags &= ~0x40u;
+        sub->styleFlags &= ~0x40u;
     }
 }
 
@@ -144,30 +137,28 @@ extern float g_pt025_52fb2c;   // 0x0052fb2c = 0.025f
 // TRIAGE: every FP chain holds exactly ONE live ST slot; no FXCH, no FLD STn, no argument reduction.
 void cLeagueTracks::SetTrackStrings()
 {
-    char *b = (char *)this;
-
     int count = gpRaceData->m_numLeagueRaces;
 
     // ASSIGNED THEN COMPUTED, not one expression: the OG copies the member into the local with an
     // INTEGER mov (the 14r float copy) and only then does `fsubr` FROM THAT SLOT. Collapsing it to a
     // single expression makes VC6 `fsubr [ecx+0x50]` straight off the member instead.
     sPoint p1, p2;
-    p1.x = *(float *)(b + 0x50);
-    p1.x = p1.x - *(float *)(b + 0xb4) * 0.5f;
-    p1.y = *(float *)(b + 0x54);
+    p1.x = pos.x;
+    p1.x = p1.x - nameWidth * 0.5f;
+    p1.y = pos.y;
     p2.x = p1.x;
-    p2.x = *(float *)(b + 0xb0) * 0.5f + p1.x;
-    p2.y = *(float *)(b + 0x54);
+    p2.x = lapWidth * 0.5f + p1.x;
+    p2.y = pos.y;
 
     // Assigned then conditionally overwritten -- the OG stores [this+0x4c] first and only replaces it
     // with -1 when [this+0x48] is zero. A ternary emits the branch the other way round.
-    int sel = *(int *)(b + 0x4c);
-    if (*(int *)(b + 0x48) == 0)
+    int sel = selected;
+    if (active == 0)
         sel = -1;
 
     for (int i = 0; i < 10; i++) {
-        cTextString *name = *(cTextString **)(b + 0x5c + i * 4);
-        cTextString *sub  = *(cTextString **)(b + 0x84 + i * 4);
+        cTextString *name = trackName[i];
+        cTextString *sub  = lapText[i];
 
         // INVERTED: the OG's `cmp ebx,ecx / jl <process>` jumps TO the process arm, so the "-------"
         // arm is the FALL-THROUGH and must come first in the source (the 14r/15a branch-arm lever).

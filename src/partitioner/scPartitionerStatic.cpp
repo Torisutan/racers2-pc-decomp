@@ -4,6 +4,8 @@
 // See include/PartitionerStatic.h for layout/anchors. Backend: base.
 
 #include "PartitionerStatic.h"
+#include "PartitionerInfo.h"
+#include "PartitionerMobile.h"
 
 // scVoxel::scVoxel()  (OG 0x005084b0, 0x09 bytes) — empty the cell.
 scVoxel::scVoxel()
@@ -16,10 +18,10 @@ scVoxel::scVoxel()
 // each cell, remove the info's node (the grid's node pool is @this+0x1c). Bounds reloaded each iteration.
 void scPartitionerStatic::Remove(scPartitionerInfo *info)
 {
-    for (int x = *(int *)((char *)info + 0xc); x < *(int *)((char *)info + 0x10); x++)
-        for (int y = *(int *)((char *)info + 0x14); y < *(int *)((char *)info + 0x18); y++) {
+    for (int x = info->cell[0]; x < info->cell[1]; x++)
+        for (int y = info->cell[2]; y < info->cell[3]; y++) {
             scVoxel *c = GetVoxel(x, y);
-            c->RemoveInfo(info, *(void **)((char *)this + 0x1c));
+            c->RemoveInfo(info, pool);
         }
 }
 
@@ -27,8 +29,7 @@ void scPartitionerStatic::Remove(scPartitionerInfo *info)
 // (x,y): grid base (@+0x20) + (y*width + x)*sizeof(scVoxel), where the row shift (log2 width) is @+0x18.
 scVoxel *scPartitionerStatic::GetVoxel(int x, int y)
 {
-    return (scVoxel *)(*(char **)((char *)this + 0x20) +
-                       ((y << *(int *)((char *)this + 0x18)) + x) * 4);
+    return &voxels[(y << shift) + x];
 }
 
 
@@ -84,36 +85,36 @@ extern float g_half52f408;   // 0x0052f408 (= 0.5f, shared pool constant)
 void scPartitionerStatic::Add(scPartitionerInfo *info)
 {
     float t;
-    int w = *(int *)((char *)this + 0x14);
+    int w = width;
     int n;
-    float scale = *(float *)((char *)this + 0x10);
+    float scale = cellScale;
 
-    t = (*(float *)((char *)info + 0x1c) - *(float *)this) * scale - g_half52f408;
+    t = (info->minX - originX) * scale - g_half52f408;
     __asm { fld t }
     __asm { fistp n }
-    *(int *)((char *)info + 0xc) = n;
-    t = (*(float *)((char *)info + 0x20) - *(float *)((char *)this + 8)) * scale - g_half52f408;
+    info->cell[0] = n;
+    t = (info->minZ - originZ) * scale - g_half52f408;
     __asm { fld t }
     __asm { fistp n }
-    *(int *)((char *)info + 0x14) = n;
-    t = (*(float *)((char *)info + 0x24) - *(float *)this) * scale + g_half52f408;
+    info->cell[2] = n;
+    t = (info->maxX - originX) * scale + g_half52f408;
     __asm { fld t }
     __asm { fistp n }
-    *(int *)((char *)info + 0x10) = n;
-    t = (*(float *)((char *)info + 0x28) - *(float *)((char *)this + 8)) * scale + g_half52f408;
+    info->cell[1] = n;
+    t = (info->maxZ - originZ) * scale + g_half52f408;
     __asm { fld t }
     __asm { fistp n }
-    *(int *)((char *)info + 0x18) = n;
+    info->cell[3] = n;
 
-    if (*(int *)((char *)info + 0xc) < 0) *(int *)((char *)info + 0xc) = 0;
-    if (*(int *)((char *)info + 0x14) < 0) *(int *)((char *)info + 0x14) = 0;
-    if (*(int *)((char *)info + 0x10) >= w) *(int *)((char *)info + 0x10) = w - 1;
-    if (*(int *)((char *)info + 0x18) >= w) *(int *)((char *)info + 0x18) = w - 1;
+    if (info->cell[0] < 0) info->cell[0] = 0;
+    if (info->cell[2] < 0) info->cell[2] = 0;
+    if (info->cell[1] >= w) info->cell[1] = w - 1;
+    if (info->cell[3] >= w) info->cell[3] = w - 1;
 
-    for (int x = *(int *)((char *)info + 0xc); x < *(int *)((char *)info + 0x10); x++)
-        for (int y = *(int *)((char *)info + 0x14); y < *(int *)((char *)info + 0x18); y++) {
+    for (int x = info->cell[0]; x < info->cell[1]; x++)
+        for (int y = info->cell[2]; y < info->cell[3]; y++) {
             scVoxelAddView *c = (scVoxelAddView *)GetVoxel(x, y);
-            c->Add(info, *(void **)((char *)this + 0x1c));
+            c->Add(info, pool);
         }
 }
 
@@ -144,10 +145,10 @@ struct scPartitionerStaticFn {
 // standard scNodePtr chain (item @+0x00, next @+0x08); the tag lives at item+0x04.
 void scPartitionerStatic::Intersect(scPartitionerMobile *mobile)
 {
-    scNodePtr *node = *(scNodePtr **)((char *)mobile + 4);
+    scNodePtr *node = mobile->xList.head;
     while (node != 0) {
         scPartitionerInfo *item = (scPartitionerInfo *)node->item;
-        int tag = *(int *)((char *)item + 4);
+        int tag = item->group;
         if (tag != -1 && tag != -2 && tag != -3)
             ((scPartitionerStaticFn *)this)->Fn508520(item);
         node = node->next;

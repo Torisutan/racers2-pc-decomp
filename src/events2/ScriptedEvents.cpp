@@ -352,7 +352,7 @@ int cCinematicEvent::MakePhysics(void *obj)
     cAtomPhysics *p = (cAtomPhysics *)operator new(0x5c);
     if (p != 0) {
         p->m_owner = (cObject *)obj;
-        p->f8 = 0;
+        p->m_collObj = 0;
         p->quat = q;
         p->f50 = 0;
         p->f54 = 0;

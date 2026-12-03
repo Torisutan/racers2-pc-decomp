@@ -435,7 +435,7 @@ void cFoyerManager::GetJumpPointScriptFileName(sFileName &out, int world, int ro
 // a named local; gpRaceData is RE-READ at 0x0043b0cf for the IsTrackUnlocked argument, so it stays a
 // direct read at each use.
 #include "CollisionSystem.h"   // cCollisionSystem::Disable/EnableCollisions @0x004b9830/0x004b9850
-#include "MobilePhysics.h"     // cAtomPhysics::f8 -- the collision object a barrier's physics body (cObject::m_physics) owns
+#include "MobilePhysics.h"     // cAtomPhysics::m_collObj -- the collision object a barrier's physics body (cObject::m_physics) owns
 // (String24.h / LayerMask.h / EnsureGetcObject now sit at the top of the TU.)
 
 void cFoyerManager::SetBossGate()
@@ -458,7 +458,7 @@ void cFoyerManager::SetBossGate()
                     *f = *f | 0x2000000;
             }
             cCollisionSystem::DisableCollisions(
-                (cCollisionObject *)barrier->m_physics->f8);
+                barrier->m_physics->m_collObj);
         }
         if (barrier2 != 0) {
             unsigned int *f = &barrier2->m_objControl;
@@ -468,7 +468,7 @@ void cFoyerManager::SetBossGate()
                     *f = *f | 0x2000000;
             }
             cCollisionSystem::EnableCollisions(
-                (cCollisionObject *)barrier2->m_physics->f8);
+                barrier2->m_physics->m_collObj);
         }
     } else {
         if (barrier2 != 0) {
@@ -479,7 +479,7 @@ void cFoyerManager::SetBossGate()
                     *f = *f | 0x2000000;
             }
             cCollisionSystem::DisableCollisions(
-                (cCollisionObject *)barrier2->m_physics->f8);
+                barrier2->m_physics->m_collObj);
         }
         if (barrier != 0) {
             unsigned int *f = &barrier->m_objControl;
@@ -489,7 +489,7 @@ void cFoyerManager::SetBossGate()
                     *f = *f | 0x2000000;
             }
             cCollisionSystem::EnableCollisions(
-                (cCollisionObject *)barrier->m_physics->f8);
+                barrier->m_physics->m_collObj);
         }
     }
 }

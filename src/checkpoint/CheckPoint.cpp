@@ -245,7 +245,7 @@ void cCheckPoint::InitialiseObject()
     cModel *v = obj->m_model;
     m_savedModel = v;
     m_savedModel2 = v;
-    void *arg = (void *)cAtomPhysics::f8;   // +0x60 = the cAtomPhysics base's +0x08
+    void *arg = cAtomPhysics::m_collObj;   // +0x60 = the cAtomPhysics base's +0x08
     CheckPointInitHelper(arg);
 }
 

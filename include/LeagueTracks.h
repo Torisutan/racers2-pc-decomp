@@ -23,8 +23,21 @@ extern cBGRA g_niceRedColour;   // 0x00561714
 
 extern int vt_cLeagueTracks;   // 0x0052fb44  cLeagueTracks vtable
 
+// Members past the 0x48-byte cMenuItem base; offsets PS2-confirmed (see above), names [inferred].
 struct cLeagueTracks : cMenuItem {
-    cLeagueTracks();                                                  // 0x00416b20
+    int          active;          // +0x48  SetControlsActive; SetTrackStrings shows no selection when 0
+    int          selected;        // +0x4c  selected row (-1 in the ctor, 0 on activate)
+    sPoint       pos;             // +0x50  table anchor (SetTrackStrings rows start at pos.x - nameWidth/2)
+    int          stringsBuilt;    // +0x58  set to 1 after SetTrackStrings on activate
+    cTextString *trackName[10];   // +0x5c  row name strings
+    cTextString *lapText[10];     // +0x84  row second-column strings
+    int          fAC;             // +0xac  ctor 0; role unattested
+    float        lapWidth;        // +0xb0  SetTrackStrings: p2.x = lapWidth/2 + p1.x
+    float        nameWidth;       // +0xb4  SetTrackStrings: p1.x = pos.x - nameWidth/2
+    float        fB8, fBC;        // +0xb8  ctor -1.0f; roles unattested
+    int          fC0;             // +0xc0  ctor -1; role unattested
+
+    cLeagueTracks();                                                 // 0x00416b20
     void SetControlsActive(int active);                              // 0x00416fe0
     void GetMouseActiveOption(int &out, const cMouseControl *mouse); // 0x00417410
     void HighlightString(int index, int selected);                   // 0x00417230 (PS2 0x00335840)

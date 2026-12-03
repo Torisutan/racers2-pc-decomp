@@ -73,8 +73,24 @@ int FoundValue(int value, int *begin, int *end);
 // The per-frame candidate set an axis sweep collects. 0x20 bytes; fields not yet mapped. The name is
 // attested by the PS2 signature scXSpanList::Intersect(scTestList*) (0x002cb9b0). Two instances live
 // in scPartitionerMobile at +0x28 and +0x48, both built by the shared ctor 0x005078c0.
+// PS2 names the node type scNode32 (scList32::InsertItem(int, scNode32*&), PS2 0x002cb270); the scTestList
+// ctor inlines the scList32 setup ("New scList32." buffer of capacity*8 bytes). Contents [inferred].
+struct scNode32 {
+    int value;    // +0x00 [inferred]
+    int link;     // +0x04 [inferred: 0xffff = end-of-chain index, see scTestList::head]
+};
+
+// Field roles from the ctor 0x005078c0; names [inferred]. +0x00 is never written by the ctor.
 struct scTestList {
-    char _opaque[0x20];
+    int         unk00;      // +0x00  [unattested: not touched by the ctor]
+    int         head;       // +0x04  0xffff = empty
+    scNode32   *nodes;      // +0x08  capacity nodes, "high" heap
+    scNode32   *top;        // +0x0c  &nodes[0xffff] (guard)
+    int         count;      // +0x10
+    int         capacity;   // +0x14
+    int         cursor;     // +0x18
+    scInfoList *master;     // +0x1c  GetObject/GetInfo forward here
+                            // sizeof = 0x20
     // 0x00507a80 [declared-only, POSITIONAL name -- unattested]. scPartitionerMobile::Intersect calls
     // it as `tests0.<this>(&tests1)`, i.e. one test list consuming the other after both span lists have
     // filled them. Non-virtual and declared-only, so the 0x20 layout is unchanged.

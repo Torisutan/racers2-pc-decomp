@@ -286,9 +286,6 @@
    "ASM": 2,
    "OFFSET": 26
   },
-  "src/leaguetracks/LeagueTracks.cpp": {
-   "OFFSET": 19
-  },
   "src/legobergracer/LegoBergRacer.cpp": {
    "OFFSET": 16
   },
@@ -391,12 +388,8 @@
   "src/partitioner/scPartitionerList.cpp": {
    "CHARARITH": 2
   },
-  "src/partitioner/scPartitionerMobile.cpp": {
-   "OFFSET": 10
-  },
   "src/partitioner/scPartitionerStatic.cpp": {
-   "ASM": 8,
-   "OFFSET": 24
+   "ASM": 8
   },
   "src/pause/Pause.cpp": {
    "OFFSET": 4
@@ -546,9 +539,6 @@
   "src/weapons/WeaponOilslick.cpp": {
    "ASM": 1,
    "OFFSET": 20
-  },
-  "src/weapons/WeaponPickups.cpp": {
-   "OFFSET": 23
   },
   "src/weapons/WeaponShockwave.cpp": {
    "OFFSET": 35

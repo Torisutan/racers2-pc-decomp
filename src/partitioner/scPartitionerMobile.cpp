@@ -19,15 +19,14 @@ extern char g_newScList32_54c0f0[];   // 0x0054c0f0
 // buffer + its top guard (@+0x7fff8), a null cursor/count, and the master back-pointer @+0x1c.
 scTestList::scTestList(int capacity, scInfoList *master)
 {
-    *(int *)((char *)this + 0x14) = capacity;
+    this->capacity = capacity;
     cMemorySystem *sys = cMemorySystem::GetMemorySys();
-    void *buf = sys->GetMemoryHigh(*(int *)((char *)this + 0x14) << 3, g_newScList32_54c0f0);
-    *(void **)((char *)this + 0x8) = buf;
-    *(int *)((char *)this + 0x4) = 0xffff;
-    *(char **)((char *)this + 0xc) = (char *)buf + 0x7fff8;
-    *(int *)((char *)this + 0x18) = 0;
-    *(int *)((char *)this + 0x10) = 0;
-    *(scInfoList **)((char *)this + 0x1c) = master;
+    nodes = (scNode32 *)sys->GetMemoryHigh(this->capacity << 3, g_newScList32_54c0f0);
+    head = 0xffff;
+    top = nodes + 0xffff;
+    cursor = 0;
+    count = 0;
+    this->master = master;
 }
 
 // scXSpanList::scXSpanList(scInfoList *master, scNodeBuffer *buffer)  (OG 0x00507be0, 0x22 bytes) — construct the
@@ -273,12 +272,12 @@ void scTest::Reset(int value)
 // master, and it is read with the same `(char *)this + 0x1c` idiom that ctor uses.
 void *scTestList::GetObject(int index) const
 {
-    return (*(scInfoList **)((char *)this + 0x1c))->GetObject(index);
+    return master->GetObject(index);
 }
 
 void *scTestList::GetInfo(int index) const
 {
-    return (*(scInfoList **)((char *)this + 0x1c))->GetInfo(index);
+    return master->GetInfo(index);
 }
 
 // FoundValue(int,int*,int*)  (OG 0x00507d90, 0x24 bytes) -- a FREE function of this compiland: no

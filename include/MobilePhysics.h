@@ -127,7 +127,7 @@ struct cAtomPhysics {
     // points back here), and the collision overrides read it as the colliding party. Same name as
     // cMobilePhysics::m_owner, ready for the `cMobilePhysics : cAtomPhysics` rebase.
     cObject    *m_owner;   // +0x04   the cObject this body is attached to (its +0x50 is the bounding radius)
-    int         f8;        // +0x08
+    struct cCollisionObject *m_collObj;   // +0x08  collision object (was `int f8`; same slot/name as cMobilePhysics::m_collObj; Foyer/CheckPoint/WeaponPickups pass it to Enable/DisableCollisions)
     // +0x0c   low two bits cleared on construction. Bit 0 = immobile (same bit as cMobilePhysics::m_immobile);
     // the BITFIELD view is what reproduces the OG's `(x ^ b) & 1 ^ x` single-bit stores (cSplineSkeleton's
     // freeze-physics idiom). Anonymous union, layout-neutral (03.12.2026).

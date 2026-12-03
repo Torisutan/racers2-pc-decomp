@@ -9,6 +9,8 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 // placement new now comes from CollisionSystem.h (included here); a second definition is C2084.
 
+#include "GenMobile.h"        // cGeneralMobile: the m_spawn object (cObject slots, m_objControl, m_collObj, Set*)
+#include "RaceData.h"         // gpRaceData->m_gameMode (the InitialiseObject tail test)
 #include "WeaponsManager.h"   // cWeaponsManager::RenderPickupBand + g_weaponsManager @0x005544a4
 
 // cWeaponPickup::Render()  (OG 0x00489980, 0x1a bytes; PS2 0x2e11c0, vtable slot 12) -- draw the pickup's
@@ -38,13 +40,13 @@ void cWeaponPickup::Render()
 // (+0xcc), then scalar-delete the sub-object if present.
 void cWeaponPickup::ShutDownObject()
 {
-    cCollisionSystem::DisableCollisions((cCollisionObject *)*(cCollisionObject **)((char *)this + 0x60));
-    ((sPickupSub *)*(void **)((char *)this + 0xc0))->Stop();
+    cCollisionSystem::DisableCollisions(m_collObj);
+    m_spawn->objSlot7();   // cObject slot 7 = ShutDownObject
     ((cGeneralStatic *)this)->ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
-    snd->StopSound(*(int *)((char *)this + 0xcc));
-    if (*(void **)((char *)this + 0xc0) != 0)
-        ((sPickupSub *)*(void **)((char *)this + 0xc0))->Dtor(1);
+    snd->StopSound((int)m_sound);   // StopSound's `int handle` parameter is [inferred]; the value is the object
+    if (m_spawn != 0)
+        delete m_spawn;     // virtual: `push 1; call [vt+0]`
 }
 
 // cWeaponPickup::GetObjectSize()  (OG 0x00489250; PS2 cWeaponPickup::GetObjectSize) -- the object size.
@@ -124,25 +126,11 @@ extern char g_wpSpawnName[];         // 0x00575920 -- the spawn object's registe
 extern char g_wpFxName[];            // 0x00542a2c -- static #1 (String24)
 extern char g_wpFxDir[];             // 0x00548b64 -- static #2 (sDirectoryName)
 extern char g_wpSoundName[];         // 0x0053ea54 -- the sound name assigned into the init struct
-extern void *g_terrainOwner53e3c0;   // 0x0053e3c0 (+8 = the mode word tested by the tail branch)
 
 // The 0x180 spawn object, identical to BonusGamePickups.cpp's view (SAME ctor 0x004cce10).
 // [TU-LOCAL INVENTED VIEW -- the ctor has no row and no oracle line.]
 struct sWpSpawn {
     void Construct_4cce10(eObjType t, const char *name);   // 0x004cce10
-    void Slot4();                                          // vtable slot 4 (vtbl+0x10)
-};
-
-// The sub-object at this+0x58 whose slot 5 reports a position and slot 8 consumes one.
-// [TU-LOCAL INVENTED VIEW -- both are masked-reloc vcalls. Same shape as sPickupNode there.]
-struct sWpNode {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual Vector *s5();                       // vtbl+0x14
-    virtual void s6(); virtual void s7();
-    virtual void s8(const Vector &v);           // vtbl+0x20
-    // ADDED (tick 41m) for UpdateFloatingBrick's second vcall. Additive to an existing TU-LOCAL view that is
-    // never instantiated, so no vtable is emitted and nothing above shifts. [masked-reloc vcall]
-    virtual void s9(const Quaternion &q);       // vtbl+0x24
 };
 
 // The sound object cSoundInterface slot 17 hands back, stored at this+0xcc. ShutDownObject already
@@ -194,9 +182,7 @@ typedef char _chk_sInitPickupFX[(sizeof(sInitPickupFX) == 0x118) ? 1 : -1];
 
 void cWeaponPickup::InitialiseObject()
 {
-    char *tp = (char *)this;
-
-    if ((*(int *)(tp + 8) & 0x800000) == 0) {
+    if ((m_objControl & 0x800000) == 0) {
         void *mem = ::operator new(0x180);
         void *made;
         if (mem != 0) {
@@ -205,8 +191,8 @@ void cWeaponPickup::InitialiseObject()
         } else {
             made = 0;
         }
-        *(void **)(tp + 0xc0) = made;
-        *(int *)((char *)made + 8) = *(int *)((char *)made + 8) | 0x400000;
+        m_spawn = (cGeneralMobile *)made;
+        m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 
         sWpSoundSys *sys = (sWpSoundSys *)cSoundInterface::GetSoundSystem(1);
 
@@ -214,7 +200,7 @@ void cWeaponPickup::InitialiseObject()
         static sDirectoryName s_fxDir(g_wpFxDir);
 
         sInitPickupFX init;
-        init.a   = *(String24 *)(tp + 0x10);
+        init.a   = m_objName;
         init.b   = s_fxName;
         init.dir = s_fxDir;
 
@@ -235,38 +221,38 @@ void cWeaponPickup::InitialiseObject()
         init.name = String24(g_wpSoundName);
 
         sys->Configure(&init, this, 0);
-        *(sWpSound **)(tp + 0xcc) = sys->Acquire(this, &s_fxName);
+        m_sound = sys->Acquire(this, &s_fxName);
 
-        sWpSound *snd = *(sWpSound **)(tp + 0xcc);
+        sWpSound *snd = m_sound;
         snd->SetPair(1.0f, 1.0f);
         snd->SetOne(1.0f);
         snd->SetFlags(0x80);
         snd->Start();
 
-        sWpNode *node = (sWpNode *)(tp + 0x58);
-        Vector *p = node->s5();
+        cAtomPhysics *node = this;
+        Vector *p = node->GetPosition();
         Vector v;
         v.x = p->x;
         v.y = p->y;
         v.z = p->z;
         v.y = v.y + 0.5f;
-        node->s8(v);
+        node->SetPosition(v);
     }
 
     ((cGeneralStatic *)this)->InitialiseObject();
-    *(float *)(tp + 0x50) = 1.0f;
+    m_occlRadius = 1.0f;
     g_weaponsManager->RegisterPickup(this);
-    *(int *)(tp + 8) = (*(int *)(tp + 8) & 0xffe05fff) | 0x4000;
+    m_objControl = (m_objControl & 0xffe05fff) | 0x4000;
 
-    ((sWpSpawn *)*(void **)(tp + 0xc0))->Slot4();
+    m_spawn->objSlot4();   // cObject slot 4 = InitialiseObject
     cCollisionSystem::DisableCollisions(
-        *(cCollisionObject **)((char *)*(void **)(tp + 0xc0) + 0x60));
+        m_spawn->m_collObj);
 
-    *(int *)(tp + 0xbc) = 0;
-    *(int *)(tp + 0xc4) = 0;
-    *(int *)(tp + 0xc8) = 0;
+    m_fBC = 0;
+    m_spin = 0;
+    m_bobPhase = 0;
 
-    if (*(int *)((char *)g_terrainOwner53e3c0 + 8) == 5)
+    if (gpRaceData->m_gameMode == 5)
         this->SetStatus(0);
     else
         this->SetStatus(2);
@@ -302,9 +288,7 @@ void cWeaponPickup::InitialiseObject()
 
 int cWeaponPickup::UpdateObject(float dt)
 {
-    char *tp = (char *)this;
-
-    switch (*(int *)(tp + 0xb4)) {
+    switch (m_status) {
     // MEASURED INERT, REVERTED: adding an explicit empty `case 0: break;` to make the cases contiguous
     // 0..3 changed NOTHING (85.2 / CF 80.0 / 55 insns before and after) -- VC6 folds a case whose body is
     // identical to the default back into the default, so the switch still has only three effective cases
@@ -312,9 +296,9 @@ int cWeaponPickup::UpdateObject(float dt)
     // with FOUR entries (entry 0 = the default target) implies its case 0 carried something the source
     // here does not have. THIS IS THE NAMED RESIDUAL -- see the row.
     case 1:
-        *(float *)(tp + 0xb8) = *(float *)(tp + 0xb8) - dt;
-        if (*(float *)(tp + 0xb8) < 0.0f) {
-            *(float *)(tp + 0xb8) = 0.0f;
+        m_stateTimer = m_stateTimer - dt;
+        if (m_stateTimer < 0.0f) {
+            m_stateTimer = 0.0f;
             this->SetStatus(2);
         }
         break;
@@ -323,14 +307,14 @@ int cWeaponPickup::UpdateObject(float dt)
         this->UpdateFloatingBrick(dt);
         // The OG keeps the sum LIVE in st(0) across the compare (`fcom` before `fst`, and a bare
         // `fstp st0` on the not-taken arm), so no explicit temporary is written here.
-        *(float *)(tp + 0xb8) = dt + *(float *)(tp + 0xb8);
-        if (*(float *)(tp + 0xb8) > 0.05f)
-            *(float *)(tp + 0xb8) = *(float *)(tp + 0xb8) - 0.05f;
+        m_stateTimer = dt + m_stateTimer;
+        if (m_stateTimer > 0.05f)
+            m_stateTimer = m_stateTimer - 0.05f;
         break;
 
     case 3:
-        *(float *)(tp + 0xb8) = *(float *)(tp + 0xb8) - dt;
-        if (*(float *)(tp + 0xb8) < 0.0f)
+        m_stateTimer = m_stateTimer - dt;
+        if (m_stateTimer < 0.0f)
             this->SetStatus(1);
         break;
     }
@@ -382,16 +366,14 @@ extern "C" double cos(double);
 
 void cWeaponPickup::UpdateFloatingBrick(float dt)
 {
-    char *b = (char *)this;
-
-    Vector *p = ((sWpNode *)(b + 0x58))->s5();
+    Vector *p = GetPosition();
     Vector pos = *p;
 
-    *(float *)(b + 0xc8) = dt + *(float *)(b + 0xc8);
-    float spin = dt + *(float *)(b + 0xc4);
-    *(float *)(b + 0xc4) = spin;
+    m_bobPhase = dt + m_bobPhase;
+    float spin = dt + m_spin;
+    m_spin = spin;
 
-    pos.y = (float)sin(*(float *)(b + 0xc8) * 3.0f) * 0.2f + pos.y;
+    pos.y = (float)sin(m_bobPhase * 3.0f) * 0.2f + pos.y;
 
     Vector axis;
     axis.x = 0.0f;
@@ -402,8 +384,8 @@ void cWeaponPickup::UpdateFloatingBrick(float dt)
     *(Vector *)&q = axis;
     q.w = (float)sin(spin);
 
-    ((sWpNode *)((char *)*(void **)(b + 0xc0) + 0x58))->s8(pos);
-    ((sWpNode *)((char *)*(void **)(b + 0xc0) + 0x58))->s9(q);
+    m_spawn->SetPosition(pos);
+    m_spawn->SetOrientation(q);
 }
 
 // cWeaponPickup::PlayPickupSound()  (OG 0x00489850, 0xb, then FIVE `90`) -- a bare tail-call thunk:
@@ -416,7 +398,7 @@ void cWeaponPickup::UpdateFloatingBrick(float dt)
 //  which calls it and then immediately calls SetStatus(3). Reads as PlayPickupSound(); NOT claimed.]
 void cWeaponPickup::PlayPickupSound()
 {
-    ((sWpSound *)*(void **)((char *)this + 0xcc))->v13();
+    m_sound->v13();
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -454,14 +436,13 @@ extern const float g_10_5339e4;  // 0x005339e4 = 10.0f
 
 void cWeaponPickup::SetStatus(int mode)
 {
-    char *tp = (char *)this;
-    cCollisionObject *col = *(cCollisionObject **)(tp + 0x60);
-    unsigned int *f = (unsigned int *)(tp + 8);
+    cCollisionObject *col = m_collObj;
+    unsigned int *f = &m_objControl;
 
     switch (mode) {
     case 1:
-        *(int *)(tp + 0xb4) = 1;
-        *(float *)(tp + 0xb8) = g_2_5339e0;
+        m_status = 1;
+        m_stateTimer = g_2_5339e0;
         break;
 
     case 2: {
@@ -470,14 +451,14 @@ void cWeaponPickup::SetStatus(int mode)
             if ((*f & 8) == 0)
                 *f = *f | 0x2000000;
         }
-        unsigned int *sf = (unsigned int *)((char *)*(void **)(tp + 0xc0) + 8);
+        unsigned int *sf = &m_spawn->m_objControl;
         if ((*sf & 8) != 0) {
             *sf = *sf & 0xfffffff7;
             if ((*sf & 8) == 0)
                 *sf = *sf | 0x2000000;
         }
-        *(float *)(tp + 0xb8) = 0.0f;
-        *(int *)(tp + 0xb4) = 2;
+        m_stateTimer = 0.0f;
+        m_status = 2;
         cCollisionSystem::EnableCollisions(col);
         this->UpdateFloatingBrick(0.0f);
         break;
@@ -489,27 +470,27 @@ void cWeaponPickup::SetStatus(int mode)
             if ((*f & 8) == 0)
                 *f = *f | 0x2000000;
         }
-        unsigned int *sf = (unsigned int *)((char *)*(void **)(tp + 0xc0) + 8);
+        unsigned int *sf = &m_spawn->m_objControl;
         if ((*sf & 8) != 8) {
             *sf = (*sf & 0xfffffff7) | 8;
             if ((*sf & 8) == 0)
                 *sf = *sf | 0x2000000;
         }
-        *(float *)(tp + 0xb8) = g_10_5339e4;
-        *(int *)(tp + 0xb4) = 3;
+        m_stateTimer = g_10_5339e4;
+        m_status = 3;
         cCollisionSystem::DisableCollisions(col);
         break;
     }
 
     default: {
-        *(int *)(tp + 0xb4) = 0;
-        *(float *)(tp + 0xb8) = 0.0f;
+        m_status = 0;
+        m_stateTimer = 0.0f;
         if ((*f & 8) != 8) {
             *f = (*f & 0xfffffff7) | 8;
             if ((*f & 8) == 0)
                 *f = *f | 0x2000000;
         }
-        unsigned int *sf = (unsigned int *)((char *)*(void **)(tp + 0xc0) + 8);
+        unsigned int *sf = &m_spawn->m_objControl;
         if ((*sf & 8) != 8) {
             *sf = (*sf & 0xfffffff7) | 8;
             if ((*sf & 8) == 0)

@@ -14,20 +14,25 @@ struct sInitWeaponPickup;
 struct cCollisionObject;
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 
-// The pickup's render/effect sub-object @+0xc0: slot 0 = scalar-deleting dtor (flag 1), slot 7 (+0x1c) = stop.
-struct sPickupSub {
-    virtual void Dtor(int flags);   // slot 0
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void Stop();            // slot 7 (+0x1c)
-};
-
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method view with a hand-written
 // RealDtor/ScalarDeletingDtor pair and manual vtable stores). Deriving for real is what makes MSVC emit
 // the adjustor thunk at 0x00489a00 -- `83 e9 58` SUB ECX,0x58 + `e9` JMP 0x00489260 -- attested by LR2.MAP as
 // @88@__dt__13cWeaponPickupFv, and impossible to write by hand. No layout impact: this view has no explicit
 // fields, everything is reached by `(char *)this + off` casts.
+struct cGeneralMobile;
+struct sWpSound;   // the cSoundInterface slot-17 sound object (TU-local view in WeaponPickups.cpp)
 struct cWeaponPickup : cGeneralStatic {
+    // ---- OWN DATA (03.12.2026), cGeneralStatic ends at 0xb4, GetObjectSize = 0xd0. Names [inferred]; the
+    // shape mirrors cBonusPickup (state / timer / spawn / bob phase), whose +0x184 spawn is the same
+    // new(0x180) + 0x004cce10 object.
+    int             m_status;      // +0xb4  SetStatus mode (0..3); UpdateObject switches on it
+    float           m_stateTimer;  // +0xb8  per-status timer (2.0f / 0 / 10.0f seeds)
+    int             m_fBC;         // +0xbc  InitialiseObject 0; role unattested
+    cGeneralMobile *m_spawn;       // +0xc0  the visible brick (cObject slots 0/4/7, m_objControl, m_collObj)
+    float           m_spin;        // +0xc4  UpdateFloatingBrick spin angle
+    float           m_bobPhase;    // +0xc8  UpdateFloatingBrick bob phase
+    sWpSound       *m_sound;       // +0xcc  looping pickup sound (PlayPickupSound slot 13; StopSound on shutdown)
+
     cWeaponPickup(sInitWeaponPickup &init); // 0x00489220 [declared-only ctor; masked reloc]
     void  ShutDownObject();          // 0x004895b0 (PS2 ShutDownObject__13cWeaponPickup... slot 7)
     void  InitialiseObject();        // 0x004892a0 (PS2 0x2e0800; vtable slot 4)
@@ -67,6 +72,7 @@ struct cWeaponPickup : cGeneralStatic {
     // declaration. Restores both vtables (0x00533a38 @+0, 0x005339e8 @+0x58) then tail-jmps ~cGeneralStatic 0x004a3db0.
     virtual ~cWeaponPickup();
 };
+typedef char _chk_cWeaponPickup_size[(sizeof(cWeaponPickup) == 0xd0) ? 1 : -1];
 
 #include "ClassRegistration.h"   // cClassRegistration -- the shared base of every cRegisterX factory
 

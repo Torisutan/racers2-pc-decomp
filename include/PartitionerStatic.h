@@ -20,9 +20,20 @@ struct scVoxel {
     void RemoveInfo(scPartitionerInfo *info, void *pool);   // 0x005084e0 unlink info's node from this cell [DONE base]
 };
 
-// 0x24 bytes. Fields not yet mapped; kept opaque so the size is honest and no field is invented.
+// 0x24 bytes. Layout read off the ctor 0x00508690 (all names [inferred], PS2 map carries no members):
+// origin = v - (f,0,f); extent = 2f; cellScale = width / extent; shift = log2(width) (0x004f90e0);
+// voxels = new scVoxel[width*width]. Add uses originX/originZ + cellScale + width, GetVoxel shift + voxels.
 struct scPartitionerStatic {
-    char _opaque[0x24];
+    float         originX;    // +0x00  centre.x - half
+    float         originY;    // +0x04  centre.y (unused by the grid)
+    float         originZ;    // +0x08  centre.z - half
+    float         extent;     // +0x0c  2 * half
+    float         cellScale;  // +0x10  width / extent
+    int           width;      // +0x14  cells per side
+    int           shift;      // +0x18  log2(width): row stride of GetVoxel
+    scNodeBuffer *pool;       // +0x1c  node pool shared with the voxel chains
+    scVoxel      *voxels;     // +0x20  width*width cells
+                              // sizeof = 0x24
 
     scPartitionerStatic(int a, const Vector &v, float f, int b, scNodeBuffer *pool); // 0x00508690
     // [2026-09-03 tick 223 CORRECTION] These two carried INVENTED names, GetCell and Insert. The oracle
