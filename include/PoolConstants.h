@@ -1,0 +1,126 @@
+#ifndef LR2_POOLCONSTANTS_H
+#define LR2_POOLCONSTANTS_H
+
+// Declarations for the OG FP pool constants defined in src/data/PoolConstants.cpp.
+// Consumers keep their own local `extern float X;` declarations; this header exists so the defining
+// TU sees a declaration too (and so the set has one discoverable home).
+
+extern float g_pt75_52f498;   // 0x0052f498  (= 0.75f)
+extern float g_two52f8a4;   // 0x0052f8a4  (= 2.0f)
+extern float g_pt05_52fae0;   // 0x0052fae0  (= 0.05f) -- distinct object from g_pt05_53205c
+extern float g_four5303a4;   // 0x005303a4  (= 4.0f)
+extern float g_one532084;   // 0x00532084  (= 1.0f)
+extern float g_pt8_53221c;   // 0x0053221c  (= 0.8f)
+extern float g_tenth532724;   // 0x00532724  (= 0.1f)
+extern float cScrollingMenuFadeTextTime;   // 0x005326c8
+extern float cScrollingMenuTextScale;   // 0x005326d0
+extern float cScrollingMenuTextYPos;   // 0x005326cc
+extern float gAnalogScale;   // 0x005303d0
+extern float gAnalogThreshLo;   // 0x0052fb14
+extern float gBuilderConst_5326a4;   // 0x005326a4
+extern float gBuilderConst_5326b0;   // 0x005326b0
+extern float gBuilderEps_530658;   // 0x00530658
+extern float gDemoTimerReset;   // 0x0052f4bc
+extern float gFadeTime;   // 0x00530c78
+extern float gModelBBoxInit;   // 0x0053545c
+extern const float gPitFixTimer;   // 0x00531598
+extern float gRepeatRoundBias;   // 0x005326f8
+extern float gRepeatWidthThreshold;   // 0x0052fb5c
+extern float gScrollSpeed;   // 0x005326d4
+extern const float gTextBoxDefaultCharTime;   // 0x00530a04
+extern float g_corkBuildTime;   // 0x0053365c
+extern float g_corkFireTime;   // 0x00533660
+// The three SHARED pool scalars: one .rdata object each, formerly carrying a role name per consumer
+// (see the note at the top of src/data/PoolConstants.cpp). Value+address naming, as g_half52f408
+// already did -- a role name here is a fiction, since the OG object is an anonymous compiler constant.
+extern float g_half52f408;   // 0x0052f408  (= 0.5f)
+extern float g_one52f2d0;    // 0x0052f2d0  (= 1.0f)
+extern float g_zero52f2f0;   // 0x0052f2f0  (= 0.0f)
+extern float g_scale301f4;   // 0x005301f4
+extern float g_slider301f8;   // 0x005301f8
+extern float m_FadeDownTime;   // 0x533d5c
+extern float m_FadeTime;   // 0x53383c
+extern float m_FadeUpTime;   // 0x533d60
+extern float m_GrowTime;   // 0x533838
+extern float m_LaunchTime;   // 0x53356c
+extern float m_ReleaseTime;   // 0x533834
+extern float m_ShockBuildTime;   // 0x00533aac  (= 3.0; PS2-checked 2026-11-30)
+extern float m_ShockFireTime;   // 0x00533ab0  (= 4.0)
+extern float m_StealthTime;   // 0x533d58
+extern float m_ThunderBuildTime;   // 0x00533e64
+extern float m_ThunderFireTime;   // 0x00533e68
+extern float gMinSndWheelSpeed;   // 0x00530928  (= 12.0f)
+extern float g_fifth52f6e4;   // 0x0052f6e4  (= 0.2f)
+extern float g_five530930;   // 0x00530930  (= 5.0f)
+extern float g_thirtieth5309d0;   // 0x005309d0  (= 1/30)
+extern float g_quarter52f49c;   // 0x0052f49c  (= 0.25f)
+extern float g_ten52f3e4;   // 0x0052f3e4  (= 10.0f)
+extern float g_pt3_52fa18;   // 0x0052fa18  (= 0.3f)
+extern float g_4096_5320b0;   // 0x005320b0  (= 4096.0f)
+extern float g_seventieth532208;   // 0x00532208  (= 1/70)
+extern float g_onehalf532074;   // 0x00532074  (= 1.5f)
+extern float g_pt9_532068;   // 0x00532068  (= 0.9f)
+extern float g_pt8_52f3f8;   // 0x0052f3f8  (= 0.8f)
+extern float g_thousandth530658;   // 0x00530658  (= 0.001f) -- degenerate-length epsilon
+// PI. cCircularThing::SetUpIconsForMenu spreads icons over a full turn as (PI + PI) / count -- the OG
+// ADDS the constant to itself rather than multiplying by 2, so 2*PI is not a separate pooled object.
+extern float g_pi52fa20;   // 0x0052fa20  (= 3.14159265f)
+// A SECOND pooled PI, in a different TU's constant pool. Explosion Effects.cpp uses this one and adds
+// it to itself for a full turn, exactly as Circular Thing.cpp does with 0x0052fa20 -- neither build
+// carries a pooled 2*PI.
+extern float g_pi532d3c;   // 0x00532d3c  (= 3.14159265f)
+// Detached-brick launch impulse. cCarBrickManager::DetatchBrickFromCar scales three RNG draws by it:
+// X and Z are centred (draw - 0.5) so bricks scatter sideways, Y is NOT, so they always fly UP.
+extern float g_8000_5314b8;   // 0x005314b8  (= 8000.0f)
+// cLegoCar::UpdatePhysics sleep threshold: linear speed SQUARED below this (with zero throttle and
+// all four wheels grounded) puts the car to sleep.
+extern float g_pt15_52fa14;   // 0x0052fa14  (= 0.15f)
+// Flame Trail.cpp shape constants. The two 3.0f live at DIFFERENT pool addresses and are used for
+// different things -- one is the default trail WIDTH, the other the maximum segment LENGTH -- so
+// they must stay separate objects even though the value is the same.
+extern float g_three532f14;   // 0x00532f14  (= 3.0f)  default trail width
+extern float g_three532f18;   // 0x00532f18  (= 3.0f)  maximum segment length
+extern float g_pt25_532f34;   // 0x00532f34  (= 0.25f) per-point U advance
+extern float g_pt05_532f38;   // 0x00532f38  (= 0.05f) per-point V advance
+extern float g_tenth52f3c8;    // 0x0052f3c8  (= 0.1f)
+// 65536.0 -- the scale that turns a per-step fraction into a 16.16 fixed-point increment.
+extern float g_65536_5325a4;   // 0x005325a4  (= 65536.0f)
+// cCircularThing::CalcIconPos shape constants (roles read off the formula; values not yet attested).
+extern float g_ctRadius52fa38;   // 0x0052fa38  overall radius scale
+extern float g_ctSquash52fa3c;   // 0x0052fa3c  vertical squash applied to the Y basis
+extern float g_ctScaleUp52fa40;  // 0x0052fa40  scale gain for icons in FRONT (cos > 0)
+extern float g_ctScaleDn52fa44;  // 0x0052fa44  scale gain for icons BEHIND (cos <= 0)
+// cCharacterBuilderManager::Begin layout constants. **THESE ARE REAL GLOBALS, NOT LITERALS**: the PC
+// build ADDS pairs of them at RUNTIME -- 0x00532738 + 0x00532728 at 0x0046465e/0x00464664 (fld/fadd),
+// and 0x0053272c + 0x00532738 at 0x004646b6/0x004646bc -- and MSVC would have constant-folded that had
+// they been literals. The PS2 twin folds all of them, so only the PC build shows it. VALUES ATTESTED
+// FROM THE RETAIL DWORDS (0x00532728 = 0x3c1374bc, 0x0053272c = 0x3d6147ae). The old names here said
+// 0.029f / 0.07f and the folded sum quoted with them (0.034) was arithmetic on the wrong value: with
+// the retail dwords the pair above folds to 0.014 (0.005 + 0.009) and 0.06 (0.055 + 0.005).
+extern float g_pt009_532728;   // 0x00532728  (= 0.009f)  part-label row Y
+extern float g_pt055_53272c;   // 0x0053272c  (= 0.055f)  count-label row Y
+extern float g_pt9_532730;     // 0x00532730  (= 0.9f)    right-hand column X
+extern float g_half532734;     // 0x00532734  (= 0.5f)    minimum-X bias
+extern float g_pt005_532738;   // 0x00532738  (= 0.005f)  drop-shadow offset
+extern float g_pt85_570d80;    // 0x00570d80  (= 0.85f)   maximum X -- note .data, not .rdata
+// Character-builder viewport ratios (fractions of screen w/h). Values ATTESTED by the twin of
+// cCharacterBuilderManager::SetUpCamera, which folds each into a literal.
+extern float g_pt055_53273c;   // 0x0053273c  (= 0.055f)  viewport x = width  * 0.055
+extern float g_pt338_532740;   // 0x00532740  (= 0.338f)  viewport y = height * 0.338
+extern float g_pt34_532744;    // 0x00532744  (= 0.34f)   viewport w = width  * 0.34
+extern float g_pt584_532748;   // 0x00532748  (= 0.584f)  viewport h = height * 0.584
+// Values below ATTESTED by the twin of cCarAIObject::DoCarInteraction, which folds each into a plain
+// literal where the PC build keeps the pooled load. Declared here so the evidence survives.
+extern float g_one532200;   // 0x00532200  (= 1.0f)
+extern float g_26_5320a4;   // 0x005320a4  (= 26.0f)
+extern float g_20_531894;   // 0x00531894  (= 20.0f)
+extern float g_10_5320a8;   // 0x005320a8  (= 10.0f)
+extern float g_6_5320ac;    // 0x005320ac  (= 6.0f)
+extern float g_pt3_532070;  // 0x00532070  (= 0.3f)
+extern float g_negpt05_5321f8;   // 0x005321f8  (= -0.05f) -- its OWN pooled object, not a negation
+extern float g_pt05_53205c;   // 0x0053205c  (= 0.05f) -- distinct object from g_pt05_52fae0
+// 0x0056f7c8 sits in .data rather than .rdata, so it is a TUNABLE rather than a compiler constant.
+// Value 36.0f (= 6^2) attested by the twin's folded literal; used as a squared-distance cutoff.
+extern float g_aiPerceptRangeSq56f7c8;   // 0x0056f7c8  (= 36.0f)
+
+#endif // LR2_POOLCONSTANTS_H

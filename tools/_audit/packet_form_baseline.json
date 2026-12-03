@@ -1,0 +1,7491 @@
+{
+ "ack_dirty_at": "2026-10-21 10:34:03",
+ "ack_dirty_reason": "_audit/ops-tick-incident-bak-0834.md is a byte-frozen INCIDENT BACKUP of docs/ai/ops-tick.md written 2026-10-21 08:34 during an incident, not an authored packet; its CRLF head predates this baseline, append-only forbids repairing a pre-existing CRLF/BOM head, and the file will be pruned by the next --tighten once the incident closes. Acked by the coordinator 2026-10-21 C170.",
+ "files": {
+  "0041b0d0-cyesno-begin-LagrangeEvi-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 16409,
+   "cr_bare": 0,
+   "crlf": 5,
+   "lf_lone": 137,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "00424430-cnameentry-begin-HerschelEvi-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 21770,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 89,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "0046fb50-ceffectcamerashaker-update-RutherfordEvi-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 17169,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 101,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "00475ce0-flametrails-initialise-claude-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 16140,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 196,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "004c7800-cregistercar-makegameobj-SaganEvi-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 10771,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 131,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "004d6e60-csplinelinker-followspline-PasteurEvi-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 11954,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 139,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "004fdd30-twin-identity-claude-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 8402,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 106,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Ascii Parser.cpp/_batch.md": {
+   "bom": 0,
+   "bytes": 5569,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 77,
+   "mixed": 0,
+   "nonascii": 45,
+   "tab": 0
+  },
+  "CheckPoint.cpp/evidence-004bbb70-cCheckPoint-DoObjectToCPCheck-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 23143,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 373,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "CheckPoint.cpp/evidence-004bc1c0-cCheckPointSupervisor-UpdateObject-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 33568,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 412,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Control Generic.cpp/_batch.md": {
+   "bom": 0,
+   "bytes": 9289,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 121,
+   "mixed": 0,
+   "nonascii": 120,
+   "tab": 0
+  },
+  "Control Generic.cpp/evidence-004b86f0-PollInputDevice-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 24942,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 311,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 5
+  },
+  "Control Generic.cpp/impl-004b86f0-bohr9-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 11604,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 144,
+   "mixed": 1,
+   "nonascii": 6,
+   "tab": 1
+  },
+  "Controller Config.cpp/implementation-00415ae0-ControllerConfigUpdate-ev415ae0-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 89487,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 990,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "Debug Handling.cpp/_batch.md": {
+   "bom": 0,
+   "bytes": 3301,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 46,
+   "mixed": 0,
+   "nonascii": 47,
+   "tab": 0
+  },
+  "File Support Generic.cpp/_batch_2026-07-01.md": {
+   "bom": 0,
+   "bytes": 6543,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 101,
+   "mixed": 0,
+   "nonascii": 132,
+   "tab": 0
+  },
+  "File Support Generic.cpp/cFile.OpenFile.md": {
+   "bom": 0,
+   "bytes": 10625,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 170,
+   "mixed": 0,
+   "nonascii": 78,
+   "tab": 0
+  },
+  "File Support Generic.cpp/cFileCat.Initialise.md": {
+   "bom": 0,
+   "bytes": 5347,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 103,
+   "mixed": 0,
+   "nonascii": 18,
+   "tab": 0
+  },
+  "File Support Generic.cpp/cFileCat.RegisterFileForReading.md": {
+   "bom": 0,
+   "bytes": 5321,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 96,
+   "mixed": 0,
+   "nonascii": 15,
+   "tab": 0
+  },
+  "File Support Generic.cpp/cFileCat.md": {
+   "bom": 0,
+   "bytes": 4522,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 71,
+   "mixed": 0,
+   "nonascii": 42,
+   "tab": 0
+  },
+  "File Support.cpp/_batch_platform_leaves.md": {
+   "bom": 0,
+   "bytes": 5789,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 74,
+   "mixed": 0,
+   "nonascii": 41,
+   "tab": 0
+  },
+  "File Support.cpp/cCompressedArchive.md": {
+   "bom": 0,
+   "bytes": 5766,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 74,
+   "mixed": 0,
+   "nonascii": 33,
+   "tab": 0
+  },
+  "File Support.cpp/cFile.InternalReadFile.md": {
+   "bom": 0,
+   "bytes": 2620,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 47,
+   "mixed": 0,
+   "nonascii": 27,
+   "tab": 0
+  },
+  "File Support.cpp/cFile.OpenFileForReading.md": {
+   "bom": 0,
+   "bytes": 3206,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 62,
+   "mixed": 0,
+   "nonascii": 31,
+   "tab": 0
+  },
+  "IDX File System.cpp/Decompress.md": {
+   "bom": 0,
+   "bytes": 11257,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 175,
+   "mixed": 0,
+   "nonascii": 75,
+   "tab": 0
+  },
+  "Lego Mech Racer.cpp/implementation-00446790-cLegoMechRacer-SetupFootsteps-ev446790-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 55262,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 730,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "Lego Normal Racer.cpp/evidence-00447540-cLegoNormalRacer-UpdateObject-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 36585,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 444,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Localisation Strings.cpp/_batch.md": {
+   "bom": 0,
+   "bytes": 13967,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 174,
+   "mixed": 1,
+   "nonascii": 110,
+   "tab": 0
+  },
+  "Memory.cpp/EnterFunction.md": {
+   "bom": 0,
+   "bytes": 2205,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 48,
+   "mixed": 0,
+   "nonascii": 18,
+   "tab": 0
+  },
+  "Memory.cpp/ExitFunction.md": {
+   "bom": 0,
+   "bytes": 1541,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 39,
+   "mixed": 0,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "Memory.cpp/FindBestBlock.md": {
+   "bom": 0,
+   "bytes": 2484,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 49,
+   "mixed": 0,
+   "nonascii": 24,
+   "tab": 0
+  },
+  "Memory.cpp/FindBestBlockHigh.md": {
+   "bom": 0,
+   "bytes": 3722,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 69,
+   "mixed": 0,
+   "nonascii": 36,
+   "tab": 0
+  },
+  "Memory.cpp/FreeMemory.md": {
+   "bom": 0,
+   "bytes": 905,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 16,
+   "mixed": 0,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "Memory.cpp/GetMemory.md": {
+   "bom": 0,
+   "bytes": 2262,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 33,
+   "mixed": 0,
+   "nonascii": 27,
+   "tab": 0
+  },
+  "Memory.cpp/InternalBlockInit.md": {
+   "bom": 0,
+   "bytes": 2312,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 43,
+   "mixed": 0,
+   "nonascii": 18,
+   "tab": 0
+  },
+  "Memory.cpp/InternalFixgpCurr.md": {
+   "bom": 0,
+   "bytes": 3253,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 73,
+   "mixed": 0,
+   "nonascii": 24,
+   "tab": 0
+  },
+  "Memory.cpp/InternalFree.md": {
+   "bom": 0,
+   "bytes": 2604,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 46,
+   "mixed": 0,
+   "nonascii": 18,
+   "tab": 0
+  },
+  "Memory.cpp/InternalMalloc.md": {
+   "bom": 0,
+   "bytes": 4334,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 65,
+   "mixed": 0,
+   "nonascii": 24,
+   "tab": 0
+  },
+  "Memory.cpp/SetEngineShutDown.md": {
+   "bom": 0,
+   "bytes": 1351,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 23,
+   "mixed": 0,
+   "nonascii": 15,
+   "tab": 0
+  },
+  "Minifig Bodyparts.cpp/evidence-0044cd00-InitialiseObject-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 8297,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 106,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "NPC Text.cpp/_batch.md": {
+   "bom": 0,
+   "bytes": 11105,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 108,
+   "mixed": 0,
+   "nonascii": 78,
+   "tab": 0
+  },
+  "Network menu.cpp/evidence-00425900-cLobbyDetailsDisplay-Begin-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 24069,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 289,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Object Motion.cpp/implementation-004e6ad0-RespondToCollisions-ev4e6ad0-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 70838,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 964,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 6
+  },
+  "Object Rendering.cpp/evidence-004aa8e0-cObjectList-RenderAllObjects-2026-10-18-objlist1.md": {
+   "bom": 0,
+   "bytes": 25736,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 348,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Overlay Textures.cpp/evidence-004342a0-LoadHUDTextures-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 20369,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 258,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "Overlay Textures.cpp/evidence-00434ed0-LoadCharacterFaceTextures-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 14058,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 169,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "Overlay Textures.cpp/evidence-00434ed0-LoadCharacterFaceTextures-remeasure-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 24148,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 332,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "README.md": {
+   "bom": 0,
+   "bytes": 2315,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 46,
+   "mixed": 0,
+   "nonascii": 9,
+   "tab": 0
+  },
+  "Race Control.cpp/evidence-0040bb20-cracemanager-updateobject-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 21803,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 280,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "Rain.cpp/evidence-0046b4d0-Initialise-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 11623,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 148,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "Script Actor.cpp/evidence-0047c3d0-cScriptActor-Update-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 35019,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 268,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Script Parsing.cpp/_batch.md": {
+   "bom": 0,
+   "bytes": 13023,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 165,
+   "mixed": 0,
+   "nonascii": 138,
+   "tab": 0
+  },
+  "Script Parsing.cpp/evidence-0047d100-KeywordActor-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 18686,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 236,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Script Parsing.cpp/evidence-0047d420-KeywordCinematic-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 15296,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 198,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Sea.cpp/evidence-004fde10-InitialiseObject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 19616,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 207,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Sea.cpp/evidence-004fed90-CreateRequiredGrids-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 11857,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 142,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "TGA Reader.cpp/evidence-004f54a0-LoadFile-2026-10-20-dalton-ix.md": {
+   "bom": 0,
+   "bytes": 34104,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 434,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Terrain Generic.cpp/evidence-004c84c0-InitialiseObject-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 13275,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 174,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "Terrain Generic.cpp/evidence-004c95b0-CreateGridInfo-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 6813,
+   "cr_bare": 1,
+   "crlf": 1,
+   "lf_lone": 90,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 3
+  },
+  "Terrain Generic.cpp/remeasure-004c84c0-InitialiseObject-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 32951,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 442,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "ThrusterMobile+AnimMaster/evidence-tier1-00451cd0-004c5720-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 17218,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 238,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Timing.cpp/_batch.md": {
+   "bom": 0,
+   "bytes": 3642,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 50,
+   "mixed": 0,
+   "nonascii": 43,
+   "tab": 0
+  },
+  "Water.cpp/evidence-004f71f0-cWaterSheet-InitialiseObject-2026-10-21-noether.md": {
+   "bom": 0,
+   "bytes": 29046,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 403,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Water.cpp/evidence-004f78b0-cWaterSheet-UpdateObject-2026-10-21-faraday-ii.md": {
+   "bom": 0,
+   "bytes": 19694,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 271,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Water.cpp/scratch-evidence-004f78b0-2026-10-21-faraday-ii/notes.md": {
+   "bom": 0,
+   "bytes": 6371,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 73,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Waterfalls.cpp/adjudicate-waterfalls-h-record-plus08-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 23503,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 333,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Waterfalls.cpp/evidence-004cfe60-cSteamPoint.cSteamPoint-2026-10-21-sinit-ev.md": {
+   "bom": 0,
+   "bytes": 15845,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 174,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Waterfalls.cpp/evidence-004d0480-cSteamPoint-UpdateObject-2026-10-21-cspupd-ev.md": {
+   "bom": 0,
+   "bytes": 20052,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 201,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon Bloodhound.cpp/evidence-004819f0-InitialiseObject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 29230,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 364,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon Bloodhound.cpp/evidence-004827c0-CheckForTargettingChange-sweep-desync-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 13493,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 183,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon Bloodhound.cpp/evidence-004827c0-og-lst-slice-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 17087,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 236,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon CorkScrew.cpp/evidence-00483b20-InitialiseObject-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 12783,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 147,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "Weapon CorkScrew.cpp/evidence-00483b20-remeasure-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 30290,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 431,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon CorkScrew.cpp/evidence-00484a60-UpdateObject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 34548,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 420,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon Nemesis.cpp/evidence-00486c60-InitialiseObject-2026-10-20-agent486c60.md": {
+   "bom": 0,
+   "bytes": 41749,
+   "cr_bare": 0,
+   "crlf": 7,
+   "lf_lone": 438,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "Weapon Nemesis.cpp/evidence-004878b0-UpdateObject-2026-10-21-wemesis-ev.md": {
+   "bom": 0,
+   "bytes": 22181,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 266,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon Nemesis.cpp/evidence-00487e20-PreparePhysics-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 28308,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 385,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon Nemesis.cpp/evidence-004882e0-Render-2026-10-20-fulton-ix.md": {
+   "bom": 0,
+   "bytes": 33683,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 420,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapon ThunderBall.cpp/evidence-0048e570-InitialiseObject-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 11320,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 88,
+   "mixed": 1,
+   "nonascii": 90,
+   "tab": 0
+  },
+  "Weapon ThunderBall.cpp/evidence-0048f1d0-UpdateObject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 30430,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 421,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "Weapons Manager.cpp/evidence-00490290-CreateAllWeaponsForThisGame-decline-answer-2026-10-18-wmgr1.md": {
+   "bom": 1,
+   "bytes": 14985,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 201,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 1
+  },
+  "Weapons Manager.cpp/implementation-00490830-WeaponPickupBandRendererInitialise-ev490830-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 44294,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 559,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/004ea690-owning-obj-own1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 16557,
+   "cr_bare": 0,
+   "crlf": 230,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/absent-src-378-rows-resolved-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 2998,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 37,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/adjudicate-00419680-extent-adjud-extent-1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12292,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 155,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/adjudicate-00499500-adj1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 14287,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 186,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/adjudicate-9-refused-rows-zc3-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 19322,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 229,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/adjudication-0051aa70-2026-10-20-chadwick-ix.md": {
+   "bom": 0,
+   "bytes": 34821,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 450,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/adjudication-staged-ledger-fixes-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 5654,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 77,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/anchor-00412770-anch1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 11405,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 168,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/artifact-6-unrowed-12b-wrappers-2026-10-20-fristrom-ix.md": {
+   "bom": 0,
+   "bytes": 36370,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 457,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/artifact-atexit-thunk-runs-2026-10-17-vnd1.md": {
+   "bom": 0,
+   "bytes": 8436,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 101,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/attested-vendor-rows-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 16643,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 165,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/attrib-004da020-lit1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 9715,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 130,
+   "mixed": 1,
+   "nonascii": 51,
+   "tab": 0
+  },
+  "_audit/attribution-ambiguity-families-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4369,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 61,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/audit-alias-goldens-noinfo-fix-ninfo1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 6019,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 77,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/bare-key-overlap-hk-fix-check-staged-sizes-bare-key-rows-skip-overlap-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 14264,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 180,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/batch-materialanimators-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 9676,
+   "cr_bare": 0,
+   "crlf": 133,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/batch-network-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7239,
+   "cr_bare": 0,
+   "crlf": 109,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/bucket-c-values-table.md": {
+   "bom": 0,
+   "bytes": 3464,
+   "cr_bare": 0,
+   "crlf": 27,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/bucketd-attestability-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 60807,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 685,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/byte-match-close-audit-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 16063,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 196,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/bytemask-branch-fixups-bmfix6-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 3959,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 47,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/called-targets-triage-2026-10-17-ctri-1.md": {
+   "bom": 0,
+   "bytes": 7519,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 129,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/caller-claims-census-hk-caller-claims-in-archive-recheck-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 77388,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 636,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ccontrolinterface-ctor-pc-twin-vtor1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13272,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 183,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/census-call-target-coverage-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 19265,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 314,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/census-region-pass-deserts-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 30507,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 358,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/census-residual-vendor-bands-2026-10-16-vband-1.md": {
+   "bom": 0,
+   "bytes": 20599,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 267,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/census-single-float-arg-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 12563,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 139,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/census-toppers-real-batch2-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 27573,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 361,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/census-toppers-real-batch3-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 22601,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 300,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/census-unrowed-toppers-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 27045,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 362,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/cf100-cheapwin-impl-cfwin1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7625,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 92,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/cf100-cheapwin-triage-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 9772,
+   "cr_bare": 0,
+   "crlf": 98,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/class-triage-act1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 27219,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 226,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/cmaterialprops-0x58-lever-unattested-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 5872,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 75,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/code-coverage-census-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 10771,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 156,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/comment-corrections-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 6172,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 71,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/compiland-attribution-004ea690-att4-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 14771,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 211,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/compiland-oracle-mismatch-nos1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 22844,
+   "cr_bare": 0,
+   "crlf": 323,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/coverage-census-dropout-62-rc1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 16186,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 207,
+   "mixed": 0,
+   "nonascii": 42,
+   "tab": 0
+  },
+  "_audit/coverage-dashboard-stale-census-fix-ta1-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 6377,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 89,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/createmenu-0041dec0-body-walk-planck9-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 3831,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 51,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/createmenu-readiness-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 7288,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 87,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/crenderer-0x535554-owning-class-cls2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 15887,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 207,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/crenderer-vtable-full-table-vtb1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 29951,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 296,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/crenderer-vtable-identity-rnd1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 33525,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 353,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/crt-atexit-wrappers-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12135,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 142,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/crt-init-thunks-00440630-family-thunk7-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 7490,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 108,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/cycle-note-implnet8-1.md": {
+   "bom": 0,
+   "bytes": 10021,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 155,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dashboard-split-dash2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 6977,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 113,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dataonly-tu-exemption-buildlock-hk2-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 7388,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 98,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/dead-alias-escalations-2026-10-15.md": {
+   "bom": 0,
+   "bytes": 3753,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 49,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dep_index.md": {
+   "bom": 0,
+   "bytes": 425,
+   "cr_bare": 0,
+   "crlf": 19,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "_audit/dispatch-readiness-heads-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 7243,
+   "cr_bare": 0,
+   "crlf": 96,
+   "lf_lone": 1,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dispatch-sizing-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 4009,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 66,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/draft-bodies-six-adjudicated-2026-10-20-kepler-vi.md": {
+   "bom": 0,
+   "bytes": 10536,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 139,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/draft-tu-attribution-risk-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4622,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 61,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dtor-pair-readjudication-dtoradjud1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 25943,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 213,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dup-addr-adjudication-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 9802,
+   "cr_bare": 0,
+   "crlf": 114,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dup-addr-adjudication-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 17928,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 186,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dup-addr-advisories-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 17013,
+   "cr_bare": 0,
+   "crlf": 189,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/dup-definition-adjudication-dupdef1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 9155,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 84,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/entry-candidates-adjudicated-pkt-curie9-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 15365,
+   "cr_bare": 0,
+   "crlf": 6,
+   "lf_lone": 219,
+   "mixed": 1,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "_audit/ev-adjudicate-4-ps2-addr-stubs-stub1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13752,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 186,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ev-name-15slot-family-via-ctors-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 7810,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 103,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ev-unrowed-band-49a820-4f0730-4f5dd0-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 14089,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 170,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-00401bd0-DeactivateCurrentBrick-dc1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 23320,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 309,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-0040bb20-UpdateObject-RaceManager-pkt10-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 14302,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 154,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/evidence-00418280-Update-pkt3-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 57366,
+   "cr_bare": 0,
+   "crlf": 470,
+   "lf_lone": 184,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-0041caf0-UpdateMenu-pkt11-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 11244,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 74,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-0041dec0-backend-pin-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 6370,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 94,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-00428650-SetRaceData-SecondaryManager-pkt13-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 14094,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 163,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-004409a0-InitialiseObject-LegoCar-pkt4-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 38226,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 556,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/evidence-00446790-SetupFootsteps-pkt9-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 14196,
+   "cr_bare": 0,
+   "crlf": 161,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-004626e0-SetTierIconPositions-pkt5-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 19639,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 228,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-00467ff0-cCarBuilderManager-Begin-faraday-ix-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 49981,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 705,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-0046aab0-cClouds-InitialiseObject-cln1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 18882,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 224,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-0046c360-cWorldRain-Update-wrn1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 11880,
+   "cr_bare": 0,
+   "crlf": 156,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-00474350-Initialise-firework-pkt8-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 16951,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 190,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-0047bae0-NewRocketRacer-lrb1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 29588,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 383,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-00486c60-InitialiseObject-pkt6-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 17064,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 187,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-00499500-mvn1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 9133,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 115,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-004b3fd0-Render-pkt3-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 44772,
+   "cr_bare": 0,
+   "crlf": 405,
+   "lf_lone": 124,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-004c6fe0-RenderShadowTexture-pkt12-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13421,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 163,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-004c9fa0-CreateMip4Accels-lbt1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 25045,
+   "cr_bare": 0,
+   "crlf": 310,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/evidence-004ccc40-UpdatePhysics-pkt2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 38451,
+   "cr_bare": 0,
+   "crlf": 404,
+   "lf_lone": 93,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/evidence-004ce7a0-FindWaterfallEdges-pkt2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 35131,
+   "cr_bare": 0,
+   "crlf": 484,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/evidence-004cf2b0-CreateWaterSplashes-lullvi-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 25314,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 301,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-004ea690-cRenderer-RenderTerrain-rnd1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 17708,
+   "cr_bare": 0,
+   "crlf": 5,
+   "lf_lone": 248,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-004fe700-RenderGrid-pkt4-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 23624,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 371,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/evidence-backfill-addr-46-byte-match-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 35775,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 292,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-check-staged-sizes-vacuous-hk-fix-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 8866,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 133,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-classD-census-unified-cdcs1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 29458,
+   "cr_bare": 0,
+   "crlf": 517,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-classD-half1-classd1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 29673,
+   "cr_bare": 0,
+   "crlf": 246,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-classD-half2-classd2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 24807,
+   "cr_bare": 0,
+   "crlf": 181,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-floorclass-field-vs-disposition-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 18545,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 457,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-gap-attribution-gap1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 21983,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 292,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-gate-whole-tree-target-identity-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 1456,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 20,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-golden-drift39-gd1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 10048,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 91,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-golden-key-fullpath-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 7250,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 86,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-index-tool-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 5943,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 87,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-jumptables-detector-fix-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 22361,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 275,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-jumptables-t993-docstring-drift-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 13345,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 169,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-lock-holder-liveness-handle-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 13357,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 181,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-network-two-objects-net1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 21821,
+   "cr_bare": 0,
+   "crlf": 253,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-owner-rows-own1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 16206,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 187,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-pending-newrow-pnr1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 8153,
+   "cr_bare": 0,
+   "crlf": 90,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-phantom-stealer-ph1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 16115,
+   "cr_bare": 0,
+   "crlf": 220,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-realgate-all-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 13044,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 180,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-reloc-residue-scope-classify-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 14291,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 205,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-reloc-target-identity-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 9501,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 138,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-row-extent-defects-ext1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 22649,
+   "cr_bare": 0,
+   "crlf": 175,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/evidence-terminator-axis-toolh-2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 16168,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 284,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/evidence-tiny2-bless-candidates-00404fd0-00424130-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 14171,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 185,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/exempt-site-audit-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 9313,
+   "cr_bare": 0,
+   "crlf": 128,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/extent-integrity-census-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4524,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 73,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/extent-preverification-next-dispatch-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 6554,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 88,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/externs-triage-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 9574,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 117,
+   "mixed": 0,
+   "nonascii": 147,
+   "tab": 0
+  },
+  "_audit/fixup-outside-00419680-extent-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 3955,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 52,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/fixup-outside-census-gate-all-fxcurate1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7258,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 87,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/flags-pin-5-unanimous-pin5x-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 4198,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 66,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/flags-pin-scope-coord-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 5916,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 86,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/flags-provenance-flg1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 11432,
+   "cr_bare": 1,
+   "crlf": 141,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 91,
+   "tab": 0
+  },
+  "_audit/floor-class-adjudication-regalloc-triple-2026-10-20-bose-ix.md": {
+   "bom": 0,
+   "bytes": 14501,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 168,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-class-candidates-cls1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 108558,
+   "cr_bare": 0,
+   "crlf": 897,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 54,
+   "tab": 0
+  },
+  "_audit/floor-class-hint-demotion-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 3216,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 44,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-class-live-audit-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 11366,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 142,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-decision-brief-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 3582,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 58,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-label-triage-floortriage1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 15923,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 199,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-pins-backfill-pins1-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 5105,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 74,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/floor-pins-plan-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 3135,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 35,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-retest-stackslot-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11692,
+   "cr_bare": 0,
+   "crlf": 141,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-retest-triage-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 4989,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 59,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/floor-triage-118kb-tri1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 30020,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 170,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/flx1-screen-fix-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 8224,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 123,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/function_census.md": {
+   "bom": 0,
+   "bytes": 2977,
+   "cr_bare": 0,
+   "crlf": 91,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 5,
+   "tab": 0
+  },
+  "_audit/g5-known-offender-cunk4e2850-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 16931,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 217,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/gaps-ctextstring-cmenubox-gap1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13777,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 159,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/gate-post-0828-report.md": {
+   "bom": 0,
+   "bytes": 7333,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 151,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/golden-basename-collisions-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 12981,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 167,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/golden-binding-cunk4e2850-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 8768,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 111,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/golden-retail-fidelity-census-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 6343,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 79,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/golden-site-audit-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4554,
+   "cr_bare": 0,
+   "crlf": 66,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/guard-abort-audit-2026-10-18-casassert1.md": {
+   "bom": 0,
+   "bytes": 5419,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 72,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/header-closure-case-fold-hc1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 6263,
+   "cr_bare": 0,
+   "crlf": 125,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/header-closure2-case-fold-hc2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 12449,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 176,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/header-gate-map-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 23667,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 302,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/hk-row-creation-refuse-dup-pc-addr-dupguard1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 5113,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 73,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/housekeeping-2026-10-15.md": {
+   "bom": 0,
+   "bytes": 2698,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 40,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/impl-readiness-top6-triage-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 13111,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 164,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "_audit/installer-0x004b0340.md": {
+   "bom": 0,
+   "bytes": 18398,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 204,
+   "mixed": 0,
+   "nonascii": 98,
+   "tab": 0
+  },
+  "_audit/int3-stubs-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12015,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 140,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/interior-label-fold-applied-fold1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 8909,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 107,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/interior-label-join-pair-004ef4f0-004efeb0-join1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 19160,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 238,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/interior-thunk-band1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 7952,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 103,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/island-registry-k-minus-1-fix-mk1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12830,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 158,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/island-target-rows-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8910,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 109,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/label-backfill-ai-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8360,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 101,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/large-band-oracle-bb1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 12120,
+   "cr_bare": 0,
+   "crlf": 142,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/large-band-oracle-bb2-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 14593,
+   "cr_bare": 0,
+   "crlf": 172,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/large-band-tranche-plan-bandplan1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12435,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 150,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/large-band-triage-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 23940,
+   "cr_bare": 0,
+   "crlf": 211,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/layout-cmenubox-ctextstring-lay2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 15092,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 130,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 43929,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 545,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/layout-legocar-csea-lay3-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 23727,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 215,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/layout-legocar-records-rec1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 23122,
+   "cr_bare": 0,
+   "crlf": 3,
+   "lf_lone": 267,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/layout-mobile-inherit-chain-18c-phy1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 21456,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 256,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-cycle-B-applied-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 1955,
+   "cr_bare": 0,
+   "crlf": 27,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-cycle-B-ruling-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10481,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 121,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-cycle-C-applied-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 4571,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 57,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-cycle-D-applied-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 2582,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 37,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-cycle-E-applied-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 6107,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 73,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-cycle-F-applied-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 2734,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 33,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-cycle-G-applied-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 1921,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 22,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-fixes-verify-2026-10-16-vfy-1.md": {
+   "bom": 0,
+   "bytes": 29482,
+   "cr_bare": 0,
+   "crlf": 26,
+   "lf_lone": 344,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-key-blindness-hk-audit-tools-for-ledger-key-blindness-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 16745,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 165,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-key-form-910-thunk-rows-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 3891,
+   "cr_bare": 0,
+   "crlf": 47,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledger-write-close-2026-10-20-noether-ix.md": {
+   "bom": 0,
+   "bytes": 13284,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 305,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ledgerfix-triage-fixtriage1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8015,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 70,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/legocar-i294-ro1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 17866,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 212,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/link-buckets-staleness-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 18681,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 224,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/link-measure-2026-10-15.md": {
+   "bom": 0,
+   "bytes": 5971,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 106,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/lock-liveness-field-method-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4199,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 56,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/lock-ready-queue-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 20178,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 136,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/lockfree-worklist-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 5362,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 58,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/lockfree-worklist-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 6000,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 81,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/menu-selectmenu-mask-mnk1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 21936,
+   "cr_bare": 0,
+   "crlf": 241,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/mf2-source-sha256-and-instruction-counts-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 13563,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 169,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/mixed-backend-triage-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 16871,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 177,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/mojibake-rows-mjb1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 18098,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 248,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/name-adjudication-004fdd30-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10237,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 159,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/near-miss-backlog-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 18990,
+   "cr_bare": 0,
+   "crlf": 88,
+   "lf_lone": 130,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/nested-row-accounting-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7663,
+   "cr_bare": 0,
+   "crlf": 110,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/network-compiland-b-split-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 6927,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 88,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/network-helper-identification-nethelp1-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 18188,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 256,
+   "mixed": 1,
+   "nonascii": 27,
+   "tab": 0
+  },
+  "_audit/next-leaf-batch-scout-leafscout1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 19610,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 252,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/next-leaf-batch-scout2-scout2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 25683,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 319,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/next-leaf-batch-scout3-scout3-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 12686,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 164,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/next-leaf-batch-scout4-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 16430,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 206,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/next-leaf-batch-scout5-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 17630,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 216,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/non-oracle-owner-strings-nos1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 22722,
+   "cr_bare": 0,
+   "crlf": 224,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/nosrc-triage-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 14086,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 186,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/nosrc-triage-fix-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7500,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 114,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/not-in-map-claims-dec1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 12118,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 106,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/note-cshadeprops-two-local-views-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 15693,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 177,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ops-queue-close-lossless-and-sequencing-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 12810,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 184,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ops-queue-concurrency-arms-note-path-and-close-stamps-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 14192,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 189,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ops-queue-cr-claim-notes-blockedby-fix-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 8958,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 118,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ops-queue-single-lock-predicate-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 11496,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 189,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ops-tick-incident-bak-0834.md": {
+   "bom": 0,
+   "bytes": 562871,
+   "cr_bare": 0,
+   "crlf": 316,
+   "first_seen_dirty": 1,
+   "lf_lone": 5999,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ops-tick-incident-live-1003.md": {
+   "bom": 0,
+   "bytes": 11968,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 143,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/orphan-goldens-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11514,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 153,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/orphan-goldens-done-reconcile-2026-10-20-leibniz-ix.md": {
+   "bom": 0,
+   "bytes": 9008,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 122,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/orphan-sidecar-attribution-sidecar1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 29378,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 220,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/orphan-sidecars-92-lit2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 30014,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 261,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/owner-attestation-gate-gt1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 10435,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 161,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/owner-label-paren-relocation-lbl25-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 6911,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 78,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/owner-marker-decision-marker1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 20592,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 270,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/owner-paren-victims-sweep-paren1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 8214,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 100,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/ownerre-widen-blindspot-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 5525,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 80,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/ownerre2-refusal-re-widening-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 6388,
+   "cr_bare": 0,
+   "crlf": 89,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/pad-retire-00440608-thunk-00440610-band1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 8979,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 122,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/pad-separated-jmp-arm-hk-fatal-pad-separated-jmp-into-own-body-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 17103,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 266,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/patch-mobilephysics-spine-phy1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 26798,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 322,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/pc-size-extent-audit-sizeext1-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 7781,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 97,
+   "mixed": 1,
+   "nonascii": 42,
+   "tab": 0
+  },
+  "_audit/pc-size-false-negative-bound-sizeneg1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7027,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 94,
+   "mixed": 0,
+   "nonascii": 63,
+   "tab": 0
+  },
+  "_audit/pc-size-two-flags-anchor2-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 3933,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 57,
+   "mixed": 1,
+   "nonascii": 18,
+   "tab": 0
+  },
+  "_audit/pe-read-call-sites-site-range-hk-pe-read-call-sites-iterates-site-range-not-callees-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 11059,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 191,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/pending-resolution-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 1543,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 18,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/pi-symbol-provenance-pi1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13691,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 170,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/pool-extern-adjudication-2026-10-18-pooldef1.md": {
+   "bom": 1,
+   "bytes": 19605,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 278,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/preedit-backup-triage-pretri1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 10809,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 133,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/prioritizer-retire-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 15515,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 241,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/prose-flags-pfl1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 8021,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 120,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/prose-flags-pfl2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 22117,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 234,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/prose-ps2-addr-adjudication-prose1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 26623,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 380,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2-addr-collision-triage-dup1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 19349,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 243,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2-addr-deleting-dtor-drop-dtor1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 17173,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 203,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2-addr-identity-annotation-paren1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 16873,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 231,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2-addr-thunk-rootcause-thunk1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 19227,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 249,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2-collision-globals-probe-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 3743,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 56,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2-home-carbuilder-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 26946,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 329,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2-twin-map-notes.md": {
+   "bom": 0,
+   "bytes": 3154,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 40,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2addr-522-unresolvable-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 84960,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 636,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "_audit/ps2addr-backfill-1797-mad1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 17060,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 168,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/ps2addr-data-twin-hygiene-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 14426,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 188,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 12
+  },
+  "_audit/ps2addr-data-twin-schema-decision-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12484,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 146,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/quality_checks.md": {
+   "bom": 0,
+   "bytes": 124258,
+   "cr_bare": 0,
+   "crlf": 1040,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/rebless-plan-reblease1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 23809,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 221,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/rebless-sweep-258-results-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 5099,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 79,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/rebless-sweep-50-results-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 3904,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 70,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/rebless-sweep-plan-258-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 2844,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 66,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/reconcile-ps2-names-clear-2mismatch-1fillable-hk-reconcile-agent-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 14661,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 205,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/recount-2026-10-15.md": {
+   "bom": 1,
+   "bytes": 4327,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 66,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/regalloc-floor-cluster-flr1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 21638,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 278,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/regate-debt-union-overlay-secondaries-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 5113,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 145,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/regate-overlay-secondaries-80-tus-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 27314,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 334,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/regate-renderer-h-includer-closure-per-dir-regate1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 20341,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 295,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/reimplemented-state-audit-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 23872,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 232,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/reloc-blindspot-v2goldens-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10981,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 141,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/reloc-identity-gate-spec-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 20615,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 264,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/renderer-offsets-0x7c-0x4c4-attest-ro2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 11607,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 173,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/renderer-slot-spans-spx1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 16134,
+   "cr_bare": 0,
+   "crlf": 122,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/renderer-tu-attribution-tu1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 54803,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 481,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/resolution-impl-004b2xxx-flycamera-setmanualblend.md": {
+   "bom": 0,
+   "bytes": 6492,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 76,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/row-band-4f2fd0-4f3100-rowband1-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 9722,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 143,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/row-band-next-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 18403,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 253,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/scr1-screen-adjudication-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13744,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 124,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/seed-notes-vendor-convention.md": {
+   "bom": 0,
+   "bytes": 1843,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 10,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/shieldlink-ctor-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 3715,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 57,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/sinit-carbuildermenu-ev-004654e0-sinit1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 19642,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 244,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/sinitcarbrickmanager-layout-rec2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 19442,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 223,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/slice-span-length-aware-hk3-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13411,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 177,
+   "mixed": 0,
+   "nonascii": 15,
+   "tab": 0
+  },
+  "_audit/slot30-fold-attribution-cam1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 14404,
+   "cr_bare": 0,
+   "crlf": 162,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/small-unclaimed-run-class-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4444,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 68,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/spine-audit-adjudication-spinaudit1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 11117,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 167,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/spine-checker-fix-spinetool1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 6427,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 94,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/spine-dup-adjudication-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 7604,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 122,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/spine-dup-unification-2026-10-15.md": {
+   "bom": 0,
+   "bytes": 5855,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 71,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/spine-dups-2026-10-15.md": {
+   "bom": 1,
+   "bytes": 3112,
+   "cr_bare": 0,
+   "crlf": 116,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "_audit/spine-exposure-spec-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 36046,
+   "cr_bare": 0,
+   "crlf": 492,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/spine-renderer-vtable-view-hk4-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 8502,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 136,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/src-address-link-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 3268,
+   "cr_bare": 0,
+   "crlf": 48,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/staged-body-naming-pkt-fermat9-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 3274,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 44,
+   "mixed": 1,
+   "nonascii": 12,
+   "tab": 0
+  },
+  "_audit/staged-body-naming-pkt-hilbert9-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 8711,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 103,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/staged-size-overlap-adjudication-ovl1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 10819,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 141,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/staging-159-rows-faraday8-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 15458,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 233,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/stale-packet-gate-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 12004,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 148,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/state-lies-body-check-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 57403,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 907,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/state-vs-body-census-bernis-vi-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 15426,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 213,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/strict-exempt-inert-3-alias-entries-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 3517,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 55,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/strict-exempt-recheck-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 18776,
+   "cr_bare": 0,
+   "crlf": 166,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/sub32-entry-verified-37-runs-kepler8-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 21305,
+   "cr_bare": 0,
+   "crlf": 50,
+   "lf_lone": 196,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/t1-header-delta-t1delta1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 52252,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 276,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/terrain2-secondary-base-ter1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 13396,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 172,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/text-data-islands-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 10710,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 144,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/text-data-islands-registry-islandsimpl1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 6494,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 86,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/text-ownership-census-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 2956,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 60,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/thirdparty-rows-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 20364,
+   "cr_bare": 0,
+   "crlf": 187,
+   "lf_lone": 85,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/thunk-rows-910-batch-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 2653,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 43,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/tiling-class-corpus-3rows-2026-10-17-til2.md": {
+   "bom": 0,
+   "bytes": 11835,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 159,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/tool-check-draft-bodies-code-window-fix-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 14456,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 209,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/tool-check-draft-bodies-struct-return-type-fix-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 13802,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 218,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unattested-owner-re-blindspot-ownre1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 15704,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 205,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unattributed-range-classification-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 24586,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 311,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unflagged-build-work-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 7472,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 101,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unimplemented-link-severity-unimpl1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13107,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 171,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unnamed-rows-pc-only-closure-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 3463,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 59,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unowned-138-runs-adjudication-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 33362,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 349,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unqueued-by-tu-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 14025,
+   "cr_bare": 0,
+   "crlf": 211,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unrowed-0x0043cd60-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8544,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 115,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unrowed-159-stageable-rows-verification-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 8418,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 106,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unrowed-36-ranges-adjudication-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 59272,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 875,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unrowed-thunk-predicates-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 3062,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 41,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unverifiable-395-triage-gd2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13585,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 170,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/unverifiable-goldens-unv1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 44358,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 592,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/v1-golden-rebless-readiness-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12224,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 179,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/v1-value-audit-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 8354,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 113,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/v1-value-audit-menu-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 8961,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 125,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/v1-value-audit-residual-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 20043,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 283,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/v1-value-audit-riskset-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 30736,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 467,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/v1-value-audit-riskset-b2-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 64019,
+   "cr_bare": 0,
+   "crlf": 820,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/v1-value-audit-riskset-b3-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 78652,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 834,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/valias-apply-plan-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 3083,
+   "cr_bare": 0,
+   "crlf": 10,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/valias-worklist.md": {
+   "bom": 0,
+   "bytes": 10109,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 108,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/vendor-convention-measure-2026-10-18-vendconv1.md": {
+   "bom": 1,
+   "bytes": 8533,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 91,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "_audit/vendor-state-convention-write-2026-10-18-vendorconv1.md": {
+   "bom": 0,
+   "bytes": 7538,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 107,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/vendored-region-census-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 17306,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 157,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/vendored-tool-support-spec-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 49052,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 847,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/verify-tu-cross-match-audit-vtmatch1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 15498,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 233,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/verify-tu-ownership-pin-impl14-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 9945,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 127,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/verify-tu-prefix-blindspot-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 16951,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 342,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/viz-006844d4-verdict-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 13157,
+   "cr_bare": 0,
+   "crlf": 3,
+   "lf_lone": 202,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "_audit/vtable-rows-proposal-vt45-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 25730,
+   "cr_bare": 0,
+   "crlf": 279,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/vtable-slot-claim-audit-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 315179,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 2421,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/vtable-slot-fail-adjudication-vtslot1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 24648,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 304,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/worklist-huge-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 29421,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 179,
+   "mixed": 0,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "_audit/worklist-large-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 43872,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 265,
+   "mixed": 0,
+   "nonascii": 21,
+   "tab": 0
+  },
+  "_audit/worklist-large-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 45832,
+   "cr_bare": 0,
+   "crlf": 247,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "_audit/worklist-mass-2026-10-15.md": {
+   "bom": 0,
+   "bytes": 29378,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 234,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/written-claim-support-census-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4550,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 60,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "_audit/zc2-name-adjudication-nonrender-mad1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 11576,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 107,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "actorfactory/evidence-0047b7d0-NewSparky-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11416,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 135,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "actorfactory/evidence-0047b7d0-NewSparky.md": {
+   "bom": 0,
+   "bytes": 9686,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 136,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "aisystem/evidence-004560f0-cCarAIObject-UpdateObject-ev4560f0-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 38838,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 497,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "aisystem/evidence-00456a00-cCarAIObject-DecideWhereToGo-celsius6-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 23864,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 322,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "aisystem/evidence-00459ed0-cMechAIObject-DecideWhereToGo-planck6-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 20871,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 322,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "aisystem/evidence-0045a4e0-Recovering-mech1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 14734,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 205,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "aisystem/evidence-004b6a60-IsPointInFront.md": {
+   "bom": 0,
+   "bytes": 15336,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 203,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "aisystem/evidence-AISystem-bucketD-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 34739,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 457,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "aisystem/evidence-t1batch-ai-kinfolk-004541f0-004544a0-00454790-0045a8c0-0045ab70-0045ae60-kepler-xii-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 29382,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 377,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "aisystem/implementation-00453a60-DecideWhereToGo-ev453a60-1-2026-10-20.md": {
+   "bom": 1,
+   "bytes": 33155,
+   "cr_bare": 0,
+   "crlf": 5,
+   "lf_lone": 441,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 1
+  },
+  "audio/evidence-0043cf40-cRegisterReverbGateway-MakeGameObj-2026-10-18-rvb1.md": {
+   "bom": 0,
+   "bytes": 20428,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 232,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "battle/evidence-004060b0-UpdateObject-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 38704,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 448,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "bonusgame/evidence-00439bd0-cBonusVortex-Render-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 26328,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 363,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 11
+  },
+  "bonusgame/evidence-00455070-DecideWhereToGo-bonus1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 21468,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 294,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "bonusgame/evidence-00496860-cBonusGameManager-InitialiseObject-2026-10-20-niv1.md": {
+   "bom": 0,
+   "bytes": 19658,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 144,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "bonusgame/evidence-bm-bless-bonusgamescommon-4cluster-2026-10-20.md": {
+   "bom": 1,
+   "bytes": 8502,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 100,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "bonuspickup/evidence-00491220-cBonusPickupRenderer-Initialise-2026-10-18-bpr1.md": {
+   "bom": 0,
+   "bytes": 17717,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 196,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "brickbuilder/evidence-00402220-PositionCurrentBrickInBestPos.md": {
+   "bom": 0,
+   "bytes": 24081,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 336,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "brickbuilder/evidence-00402680-GetBrickBounds.md": {
+   "bom": 1,
+   "bytes": 7321,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 102,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "brickbuilder/evidence-004028b0-AddBrickToGrid.md": {
+   "bom": 1,
+   "bytes": 12211,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 155,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "brickbuilder/evidence-00402a10-RemoveBrickFromGrid.md": {
+   "bom": 1,
+   "bytes": 6850,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 95,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "brickbuilder/evidence-00402eb0-CheckBrickPins.md": {
+   "bom": 1,
+   "bytes": 37052,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 429,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "brickbuilder/reconstruction-notes-rec1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 18700,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 145,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "buildercommon/evidence-00461410-004615a0-004618d0-004624c0-00463390-004635c0-scrollingmenu-2026-10-21-ev-readonly-46.md": {
+   "bom": 0,
+   "bytes": 47052,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 583,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "camera/evidence-0045d690-GetObjectBoundCameraPosition.md": {
+   "bom": 0,
+   "bytes": 10555,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 163,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "camera/evidence-0045d920-DoFirstPersonView.md": {
+   "bom": 0,
+   "bytes": 21743,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 313,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "camera/evidence-004bade0-FlyCamera-t2.md": {
+   "bom": 0,
+   "bytes": 14752,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 164,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "camerashaker/evidence-0046ff90-StartGlobalShake.md": {
+   "bom": 0,
+   "bytes": 9435,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 152,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "car/evidence-0043eb90-ccarbrickmanager-initialiseobject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 86161,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 1024,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "car/evidence-0043f9b0-clegocarbrick-updateobject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 29855,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 356,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "car/evidence-004409a0-InitialiseObject-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 17182,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 204,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "car/evidence-004409a0-InitialiseObject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 25200,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 330,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "car/evidence-0044b3d0-UpdatePhysics-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10054,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 63,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/evidence-004658f0-CarBuilderProps-2026-10-18-cbp1.md": {
+   "bom": 0,
+   "bytes": 19098,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 277,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/evidence-004660d5-carbuilder-recs21-23-2026-10-18-recs1.md": {
+   "bom": 0,
+   "bytes": 13668,
+   "cr_bare": 0,
+   "crlf": 171,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/evidence-00466470-WheelData-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 10187,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 128,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "carbuilder/evidence-00467ba0-ccarbuildermanager-initialise-2026-10-20-marsili-ix.md": {
+   "bom": 0,
+   "bytes": 51944,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 634,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/evidence-00468350-Update-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 13279,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 154,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/evidence-00468f40-BuildScrollingMenu-2026-10-20-ritter-ix.md": {
+   "bom": 0,
+   "bytes": 34815,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 474,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/evidence-0046a500-ccardisplay-buildcar-2026-10-21-evcard046a500.md": {
+   "bom": 0,
+   "bytes": 35589,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 529,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/evidence-sinit-stubs.md": {
+   "bom": 0,
+   "bytes": 15932,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 224,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "carbuilder/raw-census-00467ba0-2026-10-20-marsili-ix.md": {
+   "bom": 0,
+   "bytes": 67135,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 1036,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "characterbuilder/evidence-00464240-cCharacterBuilderManager-Update-2026-10-18-cbm1.md": {
+   "bom": 0,
+   "bytes": 19032,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 215,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "characterbuilder/evidence-00464ff0-cCharacterBuilderManager-ClipOverlayToViewport-2026-10-18-cbm2.md": {
+   "bom": 0,
+   "bytes": 22076,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 246,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "circularthing/evidence-sinit-stubs.md": {
+   "bom": 0,
+   "bytes": 13232,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 187,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-004b95e0-scCollisionManager-4c70-block-cpb1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8617,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 108,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-004d8460-cCollisionObject-SetupAsRay-2026-10-21-evcol204d8460.md": {
+   "bom": 0,
+   "bytes": 21311,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 259,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-004f8470-RayTriangleIntersect-2026-10-18-tri4.md": {
+   "bom": 0,
+   "bytes": 26788,
+   "cr_bare": 0,
+   "crlf": 4,
+   "lf_lone": 305,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "collision/evidence-004f97f0-scShape-Intersect-scSphere-2026-10-19-scsh2.md": {
+   "bom": 0,
+   "bytes": 28230,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 380,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-004f9d50-scShape-Intersect-scOBox-2026-10-19-scsh3.md": {
+   "bom": 0,
+   "bytes": 36799,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 512,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-004fa2b0-ShapeBoxRayIntersect-decline-answer-2026-10-18-scsh1.md": {
+   "bom": 0,
+   "bytes": 18953,
+   "cr_bare": 0,
+   "crlf": 188,
+   "lf_lone": 59,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "collision/evidence-00505630-scOBox-Intersect-scSphere-int-2026-10-19-obbint1.md": {
+   "bom": 0,
+   "bytes": 13843,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 165,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-00508ee0-scAABBtree-GetSubdivisionInfo-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 22661,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 289,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "collision/evidence-00509d00-scAABBtree-Intersect-Vector-Vector-2026-10-18-aabb1.md": {
+   "bom": 0,
+   "bytes": 26510,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 356,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-0050ad60-RayCubeIntersect-2026-10-18-ray1.md": {
+   "bom": 0,
+   "bytes": 42112,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 486,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-0050b4a0-scTriangle-Intersect-sphere-2026-10-18-tri2.md": {
+   "bom": 0,
+   "bytes": 27036,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 344,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-0050bfd0-scTriangle-RayIntersect-cCollisionInfo-2026-10-18-tri3.md": {
+   "bom": 0,
+   "bytes": 32840,
+   "cr_bare": 0,
+   "crlf": 5,
+   "lf_lone": 410,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-0050c410-scTriangle-Intersect-2026-10-18-tri1.md": {
+   "bom": 0,
+   "bytes": 23994,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 303,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/evidence-0050cba0-scTriangle-FastMinAxisOverlap-2026-10-20-swammerdam-ix.md": {
+   "bom": 0,
+   "bytes": 43403,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 476,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/note-00431ef0-rename-review-2026-10-18-nm1.md": {
+   "bom": 0,
+   "bytes": 12729,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 201,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collision/raw-census-0050cba0-2026-10-20-swammerdam-ix.md": {
+   "bom": 0,
+   "bytes": 36259,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 698,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "collisionphysics/evidence-0x004fc1f0-cCollisionPhysics-ObjectCollisionImpulse-2026-10-18-phys2.md": {
+   "bom": 1,
+   "bytes": 26803,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 287,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 1
+  },
+  "controllerconfig-anchor-coordinator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 16219,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 215,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "controllerconfig/evidence-00413310-InitKeyboardLookupTable-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 11114,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 143,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "controllerconfig/evidence-00414b00-ControllerConfigLoadInit-2026-10-18-ctrlcfg1.md": {
+   "bom": 0,
+   "bytes": 29635,
+   "cr_bare": 0,
+   "crlf": 53,
+   "lf_lone": 294,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "coverage/evidence-census-denominator-2026-10-18.md": {
+   "bom": 1,
+   "bytes": 12140,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 173,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "credits/evidence-0040c460-InitText-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 32871,
+   "cr_bare": 0,
+   "crlf": 468,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 305,
+   "tab": 0
+  },
+  "dups/evidence-misattrib-advisories-23-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 41184,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 530,
+   "mixed": 0,
+   "nonascii": 18,
+   "tab": 29
+  },
+  "effects/evidence-0046f130-cSunFlare-Render-2026-10-18-sun1.md": {
+   "bom": 0,
+   "bytes": 18656,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 279,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "effects/evidence-00474350-Initialise-reverify-delta-ev474350-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 26132,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 311,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "effects/evidence-00474e70-Update-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 13176,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 169,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "effects/evidence-00476a90-ExtendTrail.md": {
+   "bom": 0,
+   "bytes": 46195,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 604,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "effects/evidence-00476d40-IsFlameVertical.md": {
+   "bom": 1,
+   "bytes": 14314,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 191,
+   "mixed": 1,
+   "nonascii": 12,
+   "tab": 0
+  },
+  "effects/evidence-00476dd0-UpdateFlamePoint.md": {
+   "bom": 0,
+   "bytes": 13231,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 179,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "effects/evidence-sunshine-csunflare-ctor-0046ebc0-2026-10-16-mrow-2.md": {
+   "bom": 0,
+   "bytes": 7192,
+   "cr_bare": 0,
+   "crlf": 92,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "effects/implementation-00474350-Initialise-impl474350-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 16313,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 233,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "evidence-classB-region-half1-classb1-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 26125,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 261,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "evidence-classB-region-half2-classb2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 13223,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 164,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "explosion/evidence-00471c30-blastring-render-body-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 31082,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 379,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "explosion/evidence-00471c30-blastring-render-impl-eimpl-2-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 7248,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 110,
+   "mixed": 0,
+   "nonascii": 84,
+   "tab": 0
+  },
+  "explosion/evidence-004725d0-initiate-impl-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 12609,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 217,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "explosion/evidence-00473250-cexplosionmanager-initialise-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 49649,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 558,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "explosion/evidence-00579140-physicsfps-width-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 21030,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 270,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "explosion/evidence-explosion-effects-tu-census-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 37710,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 494,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "explosion/spine-00473210-reinitall-premise-recheck-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 7583,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 99,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "explosion/spine-00473210-thiscall-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 14267,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 183,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "flags/evidence-flags-recoverability-340-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 16692,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 241,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "fonts/evidence-004c3460-FindFirstPixelInCharacter-2026-10-18-fpx1.md": {
+   "bom": 0,
+   "bytes": 16352,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 203,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "fonts/evidence-004c3540-cFont-Load-2026-10-18-fonts1.md": {
+   "bom": 0,
+   "bytes": 24054,
+   "cr_bare": 0,
+   "crlf": 3,
+   "lf_lone": 310,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "foyer.cpp/evidence-0043a480-cFoyerManager-UpdateObject-ev-43a480-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 29065,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 294,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/evidence-00407250-InitialiseObject-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 12538,
+   "cr_bare": 0,
+   "crlf": 110,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/evidence-00407f40-cgamemanager-shutdownobject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 27402,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 347,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/evidence-00408710-LoadWorld.md": {
+   "bom": 1,
+   "bytes": 18461,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 225,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "gamecontrol/evidence-00408bf0-CreateInGameManagers-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 21177,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 264,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/evidence-00409950-LoadTrack-2026-10-20-liebig-ix.md": {
+   "bom": 0,
+   "bytes": 34374,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 444,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/evidence-00409950-cgamemanager-loadtrack-2026-10-20-liebig-ix.md": {
+   "bom": 0,
+   "bytes": 34374,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 444,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/evidence-0040a540-RegistryLanguage-unattested-2026-10-17.md": {
+   "bom": 0,
+   "bytes": 11433,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 149,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/evidence-cgamemanager-layout-blocker-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 9663,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 144,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gamecontrol/parked-00409950-LoadTrack-2026-10-20-moseley-ix.md": {
+   "bom": 0,
+   "bytes": 109728,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 2792,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-3-desync-og-slices-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 44088,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 746,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-35-non-sweep-boundaries-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 15939,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 216,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-candidate-selection-order-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 17232,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 214,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-census-table-addendum-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4768,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 66,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-end-extent-adjudication-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 11424,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 147,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-fix-initconst56e490-operand-order-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 4954,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 66,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-golden-binding-guard-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 15593,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 202,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-headline-adjudication-227-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 52086,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 638,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-headline-requote-union-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 66155,
+   "cr_bare": 0,
+   "crlf": 572,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-impl-menuitems-operand-order-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 22959,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 334,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "gate/evidence-label-bridge-54-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 30337,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 406,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-masked-call-wrapper-ambiguity-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 98165,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 608,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-orphan-sidecars-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 15185,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 185,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-own-compiland-63-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 23794,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 281,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-proven-bases-order-independence-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 21535,
+   "cr_bare": 20,
+   "crlf": 188,
+   "lf_lone": 41,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-ps2-explosionrenderer-ctor-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 20083,
+   "cr_bare": 0,
+   "crlf": 330,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 12
+  },
+  "gate/evidence-ps2-oracle-227-split-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 64695,
+   "cr_bare": 0,
+   "crlf": 916,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-ps2split-byteidentity-join-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 32679,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 423,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-queue-lock-flag-gate-turing-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 16646,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 216,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-refuted-obsolete-exemption-assertion-supersession-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 6514,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 81,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-reloc-addend-verification-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 18398,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 233,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-reloc-detector-defects-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 25014,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 324,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-retail-slot-attribution-oracle-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 22723,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 275,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-setmessagetext-base-adjudication-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 33452,
+   "cr_bare": 0,
+   "crlf": 5,
+   "lf_lone": 477,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "gate/evidence-slice-25-proof-status-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 39552,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 315,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-exempt-masked-tails-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 10110,
+   "cr_bare": 0,
+   "crlf": 79,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-exempt-retire-attempt-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7687,
+   "cr_bare": 0,
+   "crlf": 104,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "gate/evidence-strict-exempt-reverify-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12828,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 159,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-triage-0-crandomwrapper-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8165,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 123,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-triage-1-gtanktracklinks-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8345,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 125,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-triage-2-setshieldanimator-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 12274,
+   "cr_bare": 0,
+   "crlf": 174,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-triage-3-destroynpcs-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 14039,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 206,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-triage-4-cstorymanager-gjps-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8999,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 116,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-strict-triage-5-cstorymanager-irr-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8831,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 112,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "gate/evidence-unfireable-base-conflict-claim-corrections-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 29398,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 353,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "genmobile/evidence-004bce10-cGeneralMobile-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 47987,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 593,
+   "mixed": 1,
+   "nonascii": 94,
+   "tab": 0
+  },
+  "geyser/evidence-00477830-cGeyserObject-Update-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 17708,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 226,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "goldens/evidence-v1-blindspot-population-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 62421,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 717,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "goldens/v1-p0-101-retail-value-prep-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 20281,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 191,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "goldens/v1-p1-p2-retail-value-measure-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 72825,
+   "cr_bare": 0,
+   "crlf": 552,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hierarchy/evidence-004fa670-Write-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9437,
+   "cr_bare": 0,
+   "crlf": 102,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud-anchor-coordinator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 16427,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 213,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud/evidence-0042e070-InitialiseObject-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 12977,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 150,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud/evidence-0042f620-SetUpHUD-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 7921,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 105,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud/evidence-00430300-cHud-UpdateObject-hud-upd-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 22974,
+   "cr_bare": 0,
+   "crlf": 4,
+   "lf_lone": 268,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "hud/evidence-004310a0-UpdateCPArrow-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 13832,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 173,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud/evidence-00431f10-UpdateRageGauge-2026-10-18-hud2.md": {
+   "bom": 1,
+   "bytes": 17504,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 217,
+   "mixed": 1,
+   "nonascii": 6,
+   "tab": 0
+  },
+  "hud/evidence-00432310-UpdateWeaponIcon-2026-10-18-hud1.md": {
+   "bom": 0,
+   "bytes": 17265,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 224,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud/evidence-00432ae0-UpdateTarget-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 16662,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 200,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud/evidence-00432ae0-UpdateTarget.md": {
+   "bom": 0,
+   "bytes": 9696,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 130,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "hud/evidence-00554478-singleton-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 8208,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 106,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "ledger/evidence-ledger-split-0043eaa0-004b1000-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 12266,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 160,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "ledger/evidence-ps2-twin-0043eab0-cdetachedbricksmanager-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 19446,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 239,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "legocar-anchor-coordinator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 22220,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 292,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "legocar/evidence-00442730-cLegoCar-UpdateObject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 33868,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 460,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "lightning/evidence-004fc770-cLightningThread-Initialise-2026-10-18-bolt1.md": {
+   "bom": 0,
+   "bytes": 21547,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 312,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "lightning/evidence-004fd630-cLightning-ctor-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11583,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 161,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "loadingscreens/evidence-00433aa0-UpdateBricks.md": {
+   "bom": 1,
+   "bytes": 29561,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 383,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "loadingscreens/evidence-00433c50-InitialiseOverlays.md": {
+   "bom": 1,
+   "bytes": 10804,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 138,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "loadingscreens/evidence-00434060-SetBrickPositionAndSize.md": {
+   "bom": 1,
+   "bytes": 10044,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 136,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "loadworld/evidence-0049ae80-cLegoWorld-InitialiseObject-2026-10-19-lwo1.md": {
+   "bom": 0,
+   "bytes": 14008,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 146,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "lobby/evidence-00425dc0-cLobbyDetailsDisplay-Update-2026-10-18-lob1.md": {
+   "bom": 0,
+   "bytes": 34713,
+   "cr_bare": 0,
+   "crlf": 3,
+   "lf_lone": 390,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "materialanimators/evidence-0045ee90-portalmaterialanimator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 23100,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 285,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "materialanimators/implementation-0045ee90-portalmaterialanimator-ohm7-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 10405,
+   "cr_bare": 0,
+   "crlf": 147,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "maths/evidence-004a4ce0-LinearInterpolation-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10581,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 157,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "maths/evidence-004a4e50-TransposedMatMul-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10581,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 151,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "maths/evidence-004a4ea0-GetMatMul-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11024,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 158,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "maths/evidence-004a5110-operatorAddAssign-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9158,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 136,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "maths/evidence-004a5250-Determinant-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9944,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 146,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "mech/evidence-00491ab0-InitialiseObject-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 13358,
+   "cr_bare": 0,
+   "crlf": 155,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "mech/evidence-00493160-stub-run-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 18061,
+   "cr_bare": 0,
+   "crlf": 246,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "menu-tu-anchor-coordinator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 35419,
+   "cr_bare": 0,
+   "crlf": 409,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-0041d360-SetUpMenuTab-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 38019,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 487,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "menu/evidence-0041dec0-CreateMenu-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 15921,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 190,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "menu/evidence-0041dec0-CreateMenu-body-walk-planck9-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 43636,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 559,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-0041dec0-CreateMenu-casesem-planck10-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 34446,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 290,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-00420d30-SelectMenuItem-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 24587,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 327,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-00420d30-SelectMenuItem-remeasure-remeas420-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 31194,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 358,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-00422620-NotifyLoadSaveHasFinished-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10210,
+   "cr_bare": 0,
+   "crlf": 138,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-00422b30-UpdateLeftRightMenuItems.md": {
+   "bom": 0,
+   "bytes": 9317,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 135,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-00423000-PlayMenuSound-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 8948,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 128,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-004238a0-GetMiniFigInfo-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9804,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 133,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-004238e0-GetCCData-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9986,
+   "cr_bare": 0,
+   "crlf": 141,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-00423940-GetNameEntryString-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9598,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 136,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-00424d70-cNameEntry-Update-2026-10-19-kvi.md": {
+   "bom": 0,
+   "bytes": 41522,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 458,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/evidence-language-store-string-ids-planck-readonly-01-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 12029,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 152,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu/impl-00420d30-frame136-and-items18-fermat-ix-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 7151,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 97,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu_items/evidence-0041a340-Begin-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 12087,
+   "cr_bare": 0,
+   "crlf": 143,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 148,
+   "tab": 0
+  },
+  "menu_items/evidence-0041a7c0-SetSliderPosition-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9982,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 132,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu_items/evidence-0041a810-Update-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9952,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 125,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu_items/evidence-0041a810-Update-verdict-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 12286,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 149,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu_items/evidence-0041ab60-FindMouseSliderVal-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9955,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 131,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu_items/evidence-00424130-GetCursorPosition-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 16078,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 196,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu_items/evidence-cdial-family-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 12221,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 152,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "menu_items/evidence-slot68-role-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 10004,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 131,
+   "mixed": 0,
+   "nonascii": 84,
+   "tab": 0
+  },
+  "menumanager-tu-anchor-coordinator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 23262,
+   "cr_bare": 0,
+   "crlf": 253,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "minifigs/evidence-0044e420-sinitlegominifig-sinitlego-2026-10-20-lawrence-ix.md": {
+   "bom": 0,
+   "bytes": 23968,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 361,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "minifigs/evidence-0044ec50-clegominifig-initialiseobject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 25367,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 358,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "minifigs/evidence-0044fac0-clegominifig-modedriving-2026-10-21-ohm-ii.md": {
+   "bom": 0,
+   "bytes": 23948,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 282,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "minifigs/evidence-00450720-clegominifig-modeonfoot-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 30076,
+   "cr_bare": 0,
+   "crlf": 3,
+   "lf_lone": 350,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "minifigs/evidence-00450e70-clegominifig-setuplegodudefootsteps-2026-10-21-ohm-iii.md": {
+   "bom": 0,
+   "bytes": 37052,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 482,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "minifigs/evidence-lrmsg-types.md": {
+   "bom": 0,
+   "bytes": 14598,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 203,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "models/evidence-004a7250-cModel-Render-2026-10-18-mdl1.md": {
+   "bom": 1,
+   "bytes": 20149,
+   "cr_bare": 0,
+   "crlf": 5,
+   "lf_lone": 221,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 1
+  },
+  "models/evidence-004a7510-cModel-RenderDirectly-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 41619,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 483,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "models/evidence-004a8140-ReadModel-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 13091,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 145,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "models/note-texstage-base-0x1c-vs-0x20-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 11964,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 192,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "models/scratch-evidence-004a7510-2026-10-21-curie-ii/notes.md": {
+   "bom": 0,
+   "bytes": 3091,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 9,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "network/evidence-004942f0-330-370-network-helpers.md": {
+   "bom": 0,
+   "bytes": 21194,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 292,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "network/evidence-00494420-ServerStartingRace.md": {
+   "bom": 1,
+   "bytes": 60170,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 767,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "network/evidence-00494670-MaintainPlayerData.md": {
+   "bom": 1,
+   "bytes": 18807,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 272,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "network/evidence-004949a0-CheckDataIsPresent.md": {
+   "bom": 0,
+   "bytes": 19688,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 265,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "network/evidence-cNetworkManager-vtable-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 12081,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 172,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "overlay/evidence-004360d0-LoadMenuBoxTextures-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 7692,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 90,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "overlay/evidence-004b3bb0-CatText.md": {
+   "bom": 0,
+   "bytes": 8220,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 121,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "overlay/evidence-004b43d0-Update-2026-10-20-goodall-ix.md": {
+   "bom": 0,
+   "bytes": 54462,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 808,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "overlay/evidence-textstringprops-elem-class-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 8282,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 135,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "physics/evidence-0x004fbab0-cForceContact-UpdatePhysics-2026-10-18-fcon1.md": {
+   "bom": 1,
+   "bytes": 16751,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 178,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "pool/evidence-inline-literals-vs-pool-va-2026-10-16-lit-1.md": {
+   "bom": 0,
+   "bytes": 43029,
+   "cr_bare": 0,
+   "crlf": 404,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "pool/evidence-inline-literals-vs-pool-va-2026-10-16-lit2-1.md": {
+   "bom": 0,
+   "bytes": 14113,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 197,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "pool/evidence-pool-names-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 3215,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 53,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "ps2/evidence-ps2-twin-attestation-12-prose-drops-2026-10-19-attest12.md": {
+   "bom": 0,
+   "bytes": 22084,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 257,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 34
+  },
+  "ps2/evidence-ps2-twin-attestation-2026-10-19-boole.md": {
+   "bom": 0,
+   "bytes": 15972,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 227,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 12
+  },
+  "race/evidence-0040f3d0-race1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 17040,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 268,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "racer/evidence-00449750-ProcessNormalRacerCamera-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 15353,
+   "cr_bare": 0,
+   "crlf": 148,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "rain/evidence-0046cba0-cWorldRain-RenderDirectly-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 39137,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 521,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "reference/evidence-embedded-ps2-addr-tokens-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 13728,
+   "cr_bare": 0,
+   "crlf": 225,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 6
+  },
+  "reference/evidence-objlabel-truncation-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 11330,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 153,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "reference/evidence-oracle-silent-2-types-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 11955,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 148,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "reference/evidence-pin-proposals-29-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 21869,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 226,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 26
+  },
+  "reference/evidence-ps2-ambiguous-ownership-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 17474,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 266,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 10
+  },
+  "reference/evidence-ps2-ghidra-00473aa0-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 7944,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 110,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "reference/evidence-ps2-name-field-semantics-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8482,
+   "cr_bare": 0,
+   "crlf": 107,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 8
+  },
+  "reference/evidence-ps2-spine-dup-arbitration-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 13682,
+   "cr_bare": 0,
+   "crlf": 164,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "reference/evidence-ps2name-hygiene-2333-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 10988,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 178,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 3
+  },
+  "reference/evidence-registry-defect-marking-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8979,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 127,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "reference/evidence-registry-toplevel-warning-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 9622,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 128,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "reference/evidence-wording-fix-41-icf-rows-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 75869,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 547,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 87
+  },
+  "reference/ps2-ambiguous-ownership-2026-10-18.DO-NOT-PIN-WITHOUT-READING.md": {
+   "bom": 0,
+   "bytes": 9321,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 139,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004ab9e0-extent-compiland-name-ab91-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 8280,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 103,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004ac130-cps2renderer-initialise-bxii-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 35925,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 427,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "render/evidence-004ad640-slot93-setscreenresolution-2026-10-18-ssr1.md": {
+   "bom": 0,
+   "bytes": 30824,
+   "cr_bare": 0,
+   "crlf": 3,
+   "lf_lone": 372,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "render/evidence-004bda20-cRenderer-RenderLink-2026-10-21-renderlink-ev.md": {
+   "bom": 0,
+   "bytes": 17764,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 212,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004be050-crenderer-loadmaterial-kix1-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 22333,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 300,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004bf150-slot15-setuplights-2026-10-18-lights1.md": {
+   "bom": 0,
+   "bytes": 19193,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 236,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004dac90-RendererSlot54Blob-2026-10-18-slot54_1.md": {
+   "bom": 1,
+   "bytes": 19493,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 251,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "render/evidence-004dbbe0-cRenderer-pool38d8-2026-10-18-dbb1.md": {
+   "bom": 0,
+   "bytes": 9273,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 113,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004dd240-perfstats-body-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 25366,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 316,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004dd460-slot19-census-s70-2-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 10615,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 129,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004de460-slot33-bumpmapdirs-2026-10-18-bump1.md": {
+   "bom": 0,
+   "bytes": 18465,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 244,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004de990-rendergroup-rotcache-helper-2026-10-18-mesh1.md": {
+   "bom": 0,
+   "bytes": 25910,
+   "cr_bare": 0,
+   "crlf": 319,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004df260-renderoverlay-soverlayprops-layout-2026-10-18-ovl1.md": {
+   "bom": 0,
+   "bytes": 22667,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 260,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004df7d0-cPS2Renderer-RenderParticle-2026-10-18-psr1.md": {
+   "bom": 0,
+   "bytes": 18167,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 228,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-004ea460-slot70-census-s70-3-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 11641,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 147,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "render/evidence-004eb530-terrain-mesh-helper-2026-10-18-blob2.md": {
+   "bom": 0,
+   "bytes": 18796,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 264,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-adjacent-unrowed-004ea540-004ea440-004ab9e0-adj-1-2026-10-17.md": {
+   "bom": 1,
+   "bytes": 14406,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 202,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "render/evidence-row1-9-unrowed-bodies-render-singleton-band-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 6015,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 87,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-row2-28-unrowed-bodies-render-singleton-band-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 10766,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 134,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "render/evidence-row3-29th-body-004ab5e0-render-singleton-band-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 4293,
+   "cr_bare": 1,
+   "crlf": 63,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "render/raw-census-004be050-2026-10-21-kelvin-ix.md": {
+   "bom": 0,
+   "bytes": 10703,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 122,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "residue/evidence-004e2850-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11069,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 133,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "scOBBox.cpp/evidence-00505ae0-Overlap-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 7760,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 101,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "scOBBox.cpp/evidence-0050cdb0-FastOverlap-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 15367,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 190,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "scriptactor/evidence-0047c090-Initialise.md": {
+   "bom": 0,
+   "bytes": 23529,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 157,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries-anchor-coordinator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 14301,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 194,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-00426820-cSecondaryBackGroundManager-Update-2026-10-18-sbg1.md": {
+   "bom": 0,
+   "bytes": 24539,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 294,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-004270a0-cSecondaryManager-InitialiseObject-2026-10-20-maclintock-ix.md": {
+   "bom": 0,
+   "bytes": 57675,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 690,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-00427a00-UpdateObject-decline-answer-2026-10-18-secp1.md": {
+   "bom": 0,
+   "bytes": 18941,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 257,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-00428540-CopyDataToSaveToBuffer-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 31263,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 431,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-00428bf0-GetNumberOfRacersForANormalRace-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9579,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 126,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-00429400-BeginLoadGame-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 14552,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 185,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-00429580-SetUpStuffAfterLoadingGameData-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 12261,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 171,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-00429790-SetVideoToPlay-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11220,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 144,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "secondaries/evidence-004297d0-StartFrontEnd-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 8837,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 45,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "secondaries/evidence-0042a360-cAmbientLight.InitialiseObject-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 8508,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 124,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "shadows/evidence-004c5bb0-ProduceShadowInfo-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 11621,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 134,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "shadows/evidence-004c5bb0-ProduceShadowInfo-impl-blockers-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 4728,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 56,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "shadows/evidence-004c5bb0-vcall-receivers-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 11790,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 141,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "shadows/evidence-004c6d60-operator-as.md": {
+   "bom": 0,
+   "bytes": 9142,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 138,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "shadows/evidence-004c6d60-operator-assign-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 9350,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 123,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "shootingstars/evidence-00479540-cShootingStars-UpdateObject-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 23057,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 282,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "sinitcar-sinitwheel-layouts-BohrLayouts-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 13254,
+   "cr_bare": 0,
+   "crlf": 152,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "skeleton/evidence-004525b0-MoveWalkerSkeleton-cWalkerSkeleton-volta-vi-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 23326,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 321,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "skeleton/evidence-00452fc0-UpdatePhysics-cWalkerSkeleton-walk1-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 26040,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 357,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "skeleton/evidence-004c2790-CalculateHeadPoint-cSkeleton-evskel04c2790-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 22390,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 269,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "skidmarks/evidence-0047a330-Reset-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 10401,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 129,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "skidmarks/evidence-0047a330-Reset.md": {
+   "bom": 0,
+   "bytes": 7760,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 119,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "skybox/evidence-004e8fc0-cSkyBox-InitialiseObject-2026-10-21-evsky04e8fc0.md": {
+   "bom": 0,
+   "bytes": 23006,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 289,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "snow/evidence-0046dcd0-cWorldSnow-Update-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 32588,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 361,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "splines/evidence-004d1fc0-cSpline-AddVerticesForCrossSection-2026-10-19-davyvi.md": {
+   "bom": 0,
+   "bytes": 29505,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 401,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "splines/evidence-004d2670-cSpline-MakeModel-2026-10-20-ev4d2670.md": {
+   "bom": 0,
+   "bytes": 41050,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 532,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "splines/implementation-004d2670-MakeModel-impl4d2670-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 11520,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 168,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "splineskeleton/evidence-004d65d0-cSplineSkeleton-UpdateObject-2026-10-18-spl1.md": {
+   "bom": 0,
+   "bytes": 20971,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 263,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "sunshine/close-notes-0046ec10-2026-10-20-roentgen-ix.md": {
+   "bom": 0,
+   "bytes": 2932,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 4,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "sunshine/evidence-0046ec10-cSunFlare-InitialiseObject-2026-10-20-roentgen-ix.md": {
+   "bom": 0,
+   "bytes": 34016,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 447,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "sunshine/raw-census-0046ec10-2026-10-20-roentgen-ix.md": {
+   "bom": 0,
+   "bytes": 28171,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 1054,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "terrain-occlusion-anchor-coordinator-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 5240,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 74,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "terraincollision/evidence-004c4200-cTerrain2-GetSupportPoint-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 24131,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 230,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "terrainocclusion/evidence-004d2cb0-cOcclusionDeterminer-ctor-2026-10-19.md": {
+   "bom": 0,
+   "bytes": 25321,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 343,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 1
+  },
+  "terrainocclusion/evidence-GetTerrainGridVisibility-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 17655,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 214,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "terrainocclusion/evidence-cOcclusionLink-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 5812,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 75,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "textbox/evidence-00438940-CopyOverText-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 27989,
+   "cr_bare": 0,
+   "crlf": 152,
+   "lf_lone": 178,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "textbox/evidence-00438940-CopyOverText.md": {
+   "bom": 0,
+   "bytes": 10136,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 156,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "textbox/evidence-00438d60-GetRandomJibber-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 14022,
+   "cr_bare": 0,
+   "crlf": 77,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "textbox/evidence-00438d60-GetRandomJibber.md": {
+   "bom": 0,
+   "bytes": 10281,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 151,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "textures/evidence-004bfd70-cTexture-Load-2026-10-18-tex1.md": {
+   "bom": 0,
+   "bytes": 17288,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 215,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "textures/evidence-cmaterialprops-size-2026-10-18-matsz1.md": {
+   "bom": 0,
+   "bytes": 20576,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 258,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "timerbars/ev-0x004e71c0-TimeBar_Start.md": {
+   "bom": 0,
+   "bytes": 13819,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 169,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "timerbars/evidence-004e77f0-TimeBar_Stop-2026-10-18-tb2.md": {
+   "bom": 0,
+   "bytes": 13923,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 161,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "uniqueblocks/evidence-00405330-GridAlignUniqueModel-2026-10-19.md": {
+   "bom": 1,
+   "bytes": 17813,
+   "cr_bare": 0,
+   "crlf": 2,
+   "lf_lone": 124,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "uniqueblocks/evidence-UniqueModifier-bucketD-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 19883,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 267,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "unknown/evidence-004e4fd0-handlemessage2-2026-10-21.md": {
+   "bom": 0,
+   "bytes": 16341,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 200,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "unknown/hk-missing-row-004acd00-extent-arity-2026-10-18-row4.md": {
+   "bom": 0,
+   "bytes": 10066,
+   "cr_bare": 0,
+   "crlf": 131,
+   "lf_lone": 0,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "unknown/hk-missing-row-004acfb0-extent-arity-2026-10-18-row3.md": {
+   "bom": 0,
+   "bytes": 10242,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 143,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "unknown/hk-missing-row-004bf680-extent-arity-2026-10-18-row2.md": {
+   "bom": 0,
+   "bytes": 7021,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 96,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "unknown/hk-missing-row-004bf6e0-extent-arity-2026-10-18-row1.md": {
+   "bom": 0,
+   "bytes": 7592,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 98,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "viz/evidence-004e8720-vizAddMesh-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 14824,
+   "cr_bare": 0,
+   "crlf": 4,
+   "lf_lone": 182,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "viz/evidence-004e8720-vizAddMesh.md": {
+   "bom": 0,
+   "bytes": 10015,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 138,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "viz/evidence-00502550-VizCylinderGeneric-2026-10-18-vz1.md": {
+   "bom": 0,
+   "bytes": 10857,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 80,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "viz/evidence-vizinternal-names-ps2-2026-10-18.md": {
+   "bom": 0,
+   "bytes": 21806,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 431,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 16
+  },
+  "vtables/evidence-ps2-vtable-batch2-2026-10-16.md": {
+   "bom": 1,
+   "bytes": 10264,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 145,
+   "mixed": 1,
+   "nonascii": 3,
+   "tab": 0
+  },
+  "vtables/evidence-ps2-vtable-pc-map-2026-10-16.md": {
+   "bom": 0,
+   "bytes": 44116,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 405,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "weapons/evidence-0048a7a0-ShockwaveRingInitialise-decline-answer-2026-10-18-shok1.md": {
+   "bom": 0,
+   "bytes": 15031,
+   "cr_bare": 0,
+   "crlf": 1,
+   "lf_lone": 191,
+   "mixed": 1,
+   "nonascii": 0,
+   "tab": 2
+  },
+  "weapons/evidence-0048dbf0-WeaponStealthInitialiseObject-2026-10-19-ev48dbf0.md": {
+   "bom": 0,
+   "bytes": 24201,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 291,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  },
+  "weapons/implementation-00489b60-WeaponShockwaveInitialiseObject-ev489b60-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 37751,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 478,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 10
+  },
+  "weapons/implementation-00489b60-WeaponShockwaveInitialiseObject-impl489b60-1-2026-10-20.md": {
+   "bom": 0,
+   "bytes": 12278,
+   "cr_bare": 0,
+   "crlf": 0,
+   "lf_lone": 180,
+   "mixed": 0,
+   "nonascii": 0,
+   "tab": 0
+  }
+ },
+ "note": "High-water FORM marks per packet (bom/crlf/cr_bare/mixed/tab/nonascii). --update raises, never lowers; --tighten is the deliberate lowering act. This guard writes no packet: normalising one is a separate act that must re-register the append-only high-water marks in the same breath.",
+ "schema": 1,
+ "written_at": "2026-10-21 10:34:03",
+ "written_by": "tools/check_packet_form.py --update"
+}

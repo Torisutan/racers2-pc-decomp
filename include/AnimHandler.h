@@ -1,0 +1,53 @@
+#ifndef LR2_ANIMHANDLER_H
+#define LR2_ANIMHANDLER_H
+
+// Anim Handler.cpp — cAnimHandler, a lazy-constructed global singleton (size 0xa404). PS2 oracle: Anim
+// Handler.cpp / cAnimHandler (LR2.MAP). PC GetHandler @0x004f63c0. Found via tools/worklist.py, body-confirmed
+// vs PS2 0x2d1eb0. The class is modelled sized-only (char pad to 0xa404) so `new cAnimHandler()` emits
+// operator new(0xa404) + the null-guarded ctor call, matching the OG.
+
+// One slot of the handler's 0x80-entry table (stride 0x148), starting at cAnimHandler+4:
+//   +0x000  char name[0x100]   the anim's name (strcpy'd in)
+//   +0x100  String24 file      the source file name
+//   +0x118  int used           0 = free slot
+//   +0x11c  int refs           reference count
+struct String24;
+struct sAnimSlot {
+    char     name[0x100];   // +0x000
+    char     file[0x18];    // +0x100  (a String24 by value)
+    int      used;          // +0x118
+    int      refs;          // +0x11c
+    char     pad120[0x144 - 0x120];
+    float    length;        // +0x144  anim length in seconds [inferred: cScriptActor StartScript/SetNextAnim
+                            //         read it via cAnimPlayer::m_entry and divide it by the play speed]
+    // `file` is stored as raw chars so sAnimSlot stays POD (a String24 member would give the slot table a
+    // compiler-generated construction loop in cAnimHandler's ctor). This is the typed view of it that
+    // cAnimMaster::FindAnimationID compares with String24::operator== (inline).
+    String24 &File() { return *(String24 *)file; }
+};
+typedef char _chk_sAnimSlot_size[(sizeof(sAnimSlot) == 0x148) ? 1 : -1];
+
+struct cAnimHandler {
+    // 2026-11-27 (raw cleanup, matcher-11): the former `char _pad[0xa404]` split into the two members it
+    // always covered -- LAYOUT-IDENTICAL (4 + 0x80*0x148 = 0xa404, asserted below), so `new cAnimHandler()`
+    // still emits operator new(0xa404). cAnimMaster indexes m_slots[id] (the old `handler + id*0x148 + 4`).
+    int       m_head;            // +0x0000  TODO: meaning not attested
+    sAnimSlot m_slots[0x80];     // +0x0004  the anim table (0x80 entries, stride 0x148)
+    cAnimHandler();                        // 0x004f6440 [declared-only ctor; masked reloc]
+    static cAnimHandler *GetHandler();     // 0x004f63c0  lazy singleton accessor
+    void FreeAnim(int idx);                // 0x004f67e0 [DONE base; ORACLE-ATTESTED t237:
+                                           //  FreeAnim__12cAnimHandlerFi] drop one ref on entry
+                                           // idx (stride 0x148), free its data via the memory system at 0 refs
+    int  SetupAnimation(char *name, String24 *file, int activate);   // 0x004f64d0 (PS2 0x2d2070)
+    void ActivateAnim(int idx);            // 0x004f6610 [declared-only]
+};
+typedef char _chk_cAnimHandler_size[(sizeof(cAnimHandler) == 0xa404) ? 1 : -1];
+
+// The singleton's global state: the use/reference counter and the handler pointer. Promoted here from
+// src/animhandler/AnimHandler.cpp during the link-closure alias collapse (2026-07-30) -- src/anim/
+// AnimMaster.cpp had re-declared this same pair as `g_animHandlerRefs` / `g_animHandlerObj`, minting a
+// second symbol on each address. Both names are repo-local (LR2.MAP attests no data symbol here). TODO.
+extern int           g_animHandlerCount;   // 0x006e4e98
+extern cAnimHandler *g_animHandler;        // 0x006e4e9c
+
+#endif // LR2_ANIMHANDLER_H

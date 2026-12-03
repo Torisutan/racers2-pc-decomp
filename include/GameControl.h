@@ -1,0 +1,279 @@
+#ifndef LR2_GAMECONTROL_H
+#define LR2_GAMECONTROL_H
+
+#include "LegoSpecialChars.h"   // cLegoSpecialCharManager -- real Load/UnloadTextures (0x433680/0x433700)
+#include "Font.h"               // cLegoFontManager -- real DestroyFonts/LoadFonts (0x42d020/0x42cef0)
+
+#include "RaceData.h"   // sRaceData (embedded @+0x80ec) + gpRaceData
+#include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+
+// Game Control.cpp — cGameManager (the central game/world/session manager). PS2 oracle:
+// Game Control.cpp / class cGameManager (LR2.MAP). PC anchor (Ghidra): hand-rolled global singleton
+// gTheGameManager @0x005543F8 (methods called __thiscall directly, no vtable slot table). Method cluster
+// ~0x00407f00-0x0040baf0 (+ tail 0x0040e360-0x0040edb0).
+//
+// Layout: see the member list on cGameManager below (27.11.2026). Per-player controller array
+// m_controllers[8] @+0xf0 is indexed by cLegoRacer::m_playerSlot (+0x58, guarded < 8).
+
+struct cLegoRacer;     // opaque here; player slot index @+0x58
+struct cRenderObject;  // opaque here; only ever held as a pointer (shield-animator link table)
+struct cMobilePhysics; // opaque here; only ever held as a pointer (tank-track animator link table)
+
+// The music/sound interface singleton (OG accessor FUN_004af2f0). Modelled polymorphic only to reach
+// the Stop slot at vtable offset +0x60 (slot 24) without laying out the whole interface (vtable-view
+// lever): 24 pad slots then Stop. Names of the pads are irrelevant (declared-only).
+#include "SoundInterface.h"   // cSoundInterface spine (Stop @ slot 24; getter cSoundInterface::GetSoundSystem)
+
+// The control interface singleton (OG @0x0054a330). ReassignController reroutes a racer's controller
+// object; Assign/Unassign call it with mirrored (obj-a, obj-b, c, d) argument order.
+#include "ControlInterface.h"   // cControlInterface spine (ReassignController = 0x004b8010)
+extern cControlInterface *g_controlInterface;          // 0x0054a330
+
+// (The former `cMenuManager2` view is gone: GameControl.cpp calls the real cMenuManager, MenuCtor.h.)
+
+#include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr (0x00554488)
+// TU-LOCAL VIEW of the real cSecondaryManager (canonically declared in Secondaries.h), reached from
+// cGameManager at this+0x78. Renamed t653: it used to be called `cSecondaryMgr2`, an INVENTED class
+// name that appears ZERO times in LR2.MAP and which the ledger had adopted as an oracle name. The
+// `View` suffix keeps it from masquerading as a real class. It cannot simply BE cSecondaryManager
+// here: GameControl.cpp already includes Secondaries.h, so a second definition would be a C2011.
+struct cSecondaryManagerView {
+    // [declared-only] since t1245 -- the DEFINITION lives in src/secondaries/Secondaries.cpp,
+    // the file LR2.MAP owns it to. This view keeps the call sites in GameControl.cpp working.
+    void RemoveSounds();                 // 0x004278d0 = cSecondaryManager::RemoveSounds() (PS2 0x002A1DC0)
+    void LoadSounds(int mode);           // 0x004276e0 = cSecondaryManager::LoadSounds(int)
+};
+struct cScreenPrint          { void FixUpFonts();                     // 0x0045f8d0
+    // 0x0045f7a0 (slot 4; PS2 InitialiseObject__12cScreenPrintFv 0x278300) -- base init, then build the
+    // four debug text strings @+0x58..+0x64 from one sTextStringProps whose p08.y steps by 0.04f per line.
+    void InitialiseObject();     // 0x0045f7a0
+    void ShutDownObject();       // 0x0045f870 (slot 7) free the 4 text strings @+0x58..+0x64 + base teardown
+    void ClearString(int idx);   // 0x0045f930 (PS2 0x278560) blank string[idx] via SetText(-1,0,0)
+    // 0x0045f900 -- set string[idx] to an ASCII text, guarded on a current font existing. THE NAME IS A
+    // REPO-LOCAL PLACEHOLDER, NOT ORACLE-ATTESTED: PS2 screenprint.cpp order puts nothing here (its
+    // ClearString is already rowed at 0x0045f930) and none of the 5 unclaimed PS2 symbols fits a 35-byte
+    // `ret 8` two-argument setter. Address kept IN the name so it cannot be mistaken for an oracle name.
+    void SetStringText(unsigned char *text, int idx);       // 0x0045f900 (ORACLE-NAMED t1080)
+    int  UpdateObject(float dt);  // 0x0045f8a0 (PS2 0x278480) if no font: clear all 4 + return 1, else 0
+};
+#include "Bodyparts.h"   // cBodypartManager (canonical home; CacheFace 0x0044e190 used by CachePlayerExpressions)
+
+#include "Camera.h"   // cCamera spine (SetCameraActive @0x004ba3b0)
+
+// Polymorphic camera object for the teardown path: slot0 = scalar-deleting dtor, slot7 (+0x1c) =
+// ShutDown; sound-active flag @+0x34c.
+struct cCameraObj {
+    virtual ~cCameraObj();              // slot 0 (scalar deleting dtor; `delete cam` guards on null)
+    virtual void v1() {} virtual void v2() {} virtual void v3() {}
+    virtual void v4() {} virtual void v5() {} virtual void v6() {}
+    virtual void ShutDown();            // slot 7  (+0x1c)
+};
+// Sound system view reaching slot 29 (+0x74) = stop-sounds-for-object.
+struct cSoundSystem2 {
+    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
+    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07(int a);   // slot 7 (+0x1c)
+    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
+    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void StopSound(int handle);   // slot 15 (+0x3c)
+    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
+    virtual void s20(int a); virtual void s21() {} virtual void s22() {} virtual void s23() {}   // slot 20 (+0x50)
+    virtual void s24() {} virtual void s25() {} virtual void s26() {} virtual void s27() {}
+    virtual void s28() {} virtual void StopSoundsForObject(cCameraObj *cam);   // slot 29 (+0x74)
+};
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
+#include "FlameTrail.h"   // cEffectFlameTrails spine (owner: Flame Trail.cpp); Reset() @0x00476040
+
+// ---- cGameManager member types -------------------------------------------------------------------
+// Pointer members only need the class NAME here; each consumer TU includes the real header for the
+// methods it calls. Class keys follow the owning headers (class vs struct) to keep MSVC quiet.
+#include "GameData.h"   // sGameData -- EMBEDDED at +0x130 (complete type required)
+struct cLegoPauseDetector;        // +0x6c  (PS2 InitialiseObject: new(0x58) + __vt__18cLegoPauseDetector)
+struct cLegoPauseController;      // +0x70  (PS2: new(0x1c), vptr at +4; torn down by a RAW delete)
+struct cLocalisationStringsManager;
+struct cSecondaryManager;
+struct cRaceManager;
+class  cBattleManager;
+struct cFoyerManager;
+struct cHUDManager;
+class  cStoryManager;
+struct cOverlayTextureManager;
+struct cTextBoxManager;
+struct cNPCTextManager;
+struct cBodypartManager;
+class  cLegoUniqueBlocks;
+struct cEffectsManager;
+class  cSecondaryEffectsManager;
+struct cWeaponsManager;
+struct cMenuManager;
+struct cLegoSpecialCharManager;
+class  cNetworkControl;
+struct cBonusGameManager;
+struct cKillSphereSupervisor;
+struct cReverbAreaManager;
+struct cDemoManager;
+struct cLegoFontManager;
+struct cCollisionSFXManager;
+struct cLoadingScreensManager;
+struct cLegoWorld;
+struct cCamera;
+struct cController;
+struct sInitGameManager;          // ctor descriptor (LR2.MAP __ct__12cGameManagerFP16sInitGameManager)
+
+// The 0x2f0-byte table InitialiseObject allocates into +0xd8 (PS2 `__nw(0x2f0)`, zero-filled:
+// `rep stosd` over +0x04..+0x2d3 then explicit stores to +0x00 and +0x2ec). ShutDownObject clears the
+// head and tail words before freeing it. TYPE NAME IS REPO-LOCAL [inferred]: neither oracle names it;
+// only the two words the code touches by name are split out.
+struct sGameManagerTable {
+    int m_head;              // +0x000
+    int m_body[0xba];        // +0x004..+0x2eb (zero-filled by InitialiseObject, untouched here)
+    int m_tail;              // +0x2ec
+};
+typedef char _chk_sGameManagerTable_size[(sizeof(sGameManagerTable) == 0x2f0) ? 1 : -1];
+
+// The per-player record InitialiseObject news into +0x110[8] (PS2 +0xf8, new(0x5c): an sInitCObject-like
+// head plus copies of the player's race record). Only ever freed with a raw operator delete here, so it
+// stays an incomplete type. TYPE NAME IS REPO-LOCAL [inferred].
+struct sGameManagerPlayerRecord;
+
+// cGameManager is a cObject-derived polymorphic game object (name "Game Manager" @0x53e4b0, vtable
+// 0x0052f528, ctor 0x00406fa0 builds the embedded game-data: sPlayerName arrays + cTrackLockData/
+// cCarLockData/cBestTimes via 0x40b000/0x40b340). Its ??_G scalar-deleting-dtor is 0x004071d0 and the real
+// ~cGameManager is 0x00407240.
+//
+// MEMBER LAYOUT (27.11.2026 raw cleanup). Every sub-manager slot +0x6c..+0xd4 is NAMED BY THE PS2 TWIN:
+// cGameManager::InitialiseObject (PS2 0x002B5EF0) stores each `new`+ctor result into its slot with the
+// class-qualified ctor symbol right there (__ct__27cLocalisationStringsManagerFv -> +0x74, ...), and
+// CreateInGameManagers (docs/evidence/gamecontrol/evidence-00408bf0-...md) does the same for
+// +0xa0/+0xa4/+0xac/+0xbc/+0xd0. These offsets carry NO PC/PS2 shift (the +0x18 shift starts above
+// +0xd8: PS2 +0xf8 -> PC +0x110, PS2 +0x9bc4 -> PC +0x9bdc).
+struct cGameManager : cObject {
+    int  m_gameMode;                                   // +0x58  4 = track, 5 = battle, 6 = bonus [name inferred]
+    int  _unk5c;                                       // +0x5c  unattested
+    int  _unk60;                                       // +0x60  unattested
+    int  m_notRunningOffCD;                            // +0x64  PS2: CheckGameIsNotRunningStraightOffCD...() result
+    int  m_bootVideosPlayed;                           // +0x68  set by PlayBootVideos [name inferred]
+    cLegoPauseDetector          *m_pauseDetector;      // +0x6c
+    cLegoPauseController        *m_pauseController;    // +0x70
+    cLocalisationStringsManager *m_localisationMgr;    // +0x74
+    cSecondaryManager           *m_secondaryMgr;       // +0x78
+    cRaceManager                *m_raceMgr;            // +0x7c  (LoadTrack)
+    cBattleManager              *m_battleMgr;          // +0x80
+    cFoyerManager               *m_foyerMgr;           // +0x84
+    cHUDManager                 *m_hudMgr;             // +0x88  (LoadFoyer / LoadTrack)
+    cStoryManager               *m_storyMgr;           // +0x8c
+    cOverlayTextureManager      *m_overlayTextureMgr;  // +0x90
+    cTextBoxManager             *m_textBoxMgr;         // +0x94
+    cNPCTextManager             *m_npcTextMgr;         // +0x98
+    cBodypartManager            *m_bodypartMgr;        // +0x9c
+    cLegoUniqueBlocks           *m_uniqueBlocks;       // +0xa0  (CreateInGameManagers)
+    cEffectsManager             *m_effectsMgr;         // +0xa4  (CreateInGameManagers)
+    cSecondaryEffectsManager    *m_secondaryFxMgr;     // +0xa8
+    cWeaponsManager             *m_weaponsMgr;         // +0xac  (CreateInGameManagers)
+    cMenuManager                *m_menuMgr;            // +0xb0
+    cLegoSpecialCharManager     *m_specialCharMgr;     // +0xb4
+    cNetworkControl             *m_networkControl;     // +0xb8
+    cBonusGameManager           *m_bonusGameMgr;       // +0xbc  (cBonusGameManager::Build result)
+    cKillSphereSupervisor       *m_killSphereSupervisor; // +0xc0
+    cReverbAreaManager          *m_reverbAreaMgr;      // +0xc4
+    cDemoManager                *m_demoMgr;            // +0xc8
+    cLegoFontManager            *m_fontMgr;            // +0xcc
+    cCollisionSFXManager        *m_collisionSfxMgr;    // +0xd0  (CreateInGameManagers)
+    cLoadingScreensManager      *m_loadingScreensMgr;  // +0xd4
+    sGameManagerTable           *m_table;              // +0xd8  the 0x2f0-byte table
+    cLegoWorld                  *m_world;              // +0xdc  the loaded world object
+    int                          m_worldIndex;         // +0xe0  -1 = no world [name inferred]
+    cCamera                     *m_cameras[3];         // +0xe4  the viewport cameras
+    cController                 *m_controllers[8];     // +0xf0  per-player controller (by racer player slot)
+    sGameManagerPlayerRecord    *m_playerRecords[8];   // +0x110 (PS2 +0xf8)
+    sGameData                    m_gameData;           // +0x130 the game-data block gpGameData points at
+    char _gameDataTail[0x80ec - 0x130 - sizeof(sGameData)];   // rest of sGameData (not yet modelled)
+    // +0x80ec: the race/session block gpRaceData points at (PS2 +0x80d4: cGameManager::InitialiseRaceData
+    // writes it in place, so it is EMBEDDED on both platforms). Type + PS2-attested layout: RaceData.h.
+    sRaceData                    m_raceData;
+    cScreenPrint                *m_screenPrint;        // +0x9bdc (PS2 +0x9bc4) cScreenPrint
+
+    cGameManager(sInitGameManager *init);                          // 0x00406fa0 (PS2 0x002b5a50) [declared-only]
+
+    int  GetObjectSize();                                          // 0x004071c0 (vtable slot 20) -- return 0x9be0 (PS2 0x9bc8)
+    void DestroyWorld();                                           // 0x00408850 (PS2 0x2b8750)
+    char *GetWorldName(int world);                                 // 0x00408910 (PS2 0x2b8880)
+    void SetHumanInputRecorded(cLegoRacer *racer, int recorded);   // 0x0040a150
+    void SetDefaultPlayerNames();                                  // 0x0040a3d0
+    void PlayBootVideos();                                         // 0x0040a440 (from the Secondaries.cpp view)
+    // Writes the user-profile save path. NAME IS REPO-LOCAL: LR2.MAP attests no such member (its
+    // nearest, SetUpLR2Path(), is a different 8-byte no-arg function) and the view carried no PC
+    // address. Kept on cGameManager because the OBJECT is certainly this one. TODO attest.
+    void BuildPath(char *out, int makeDirs);                       // [name repo-local, addr TBD]
+    void DestroyFoyer();                                           // 0x00409880
+    void DestroyInGameManagers();                                  // 0x004091e0
+    void DestroyTrack();                                           // 0x00409e50
+    // vtable 0x0052f528 SLOT 7 -- the game object's own teardown (OG 0x00407f40, 0x35e; PS2 0x2b79d0).
+    // ORACLE NAME IS ShutDownObject (ONE word, capital O) -- LR2.MAP 16810
+    // `002B79D0 000004EC .text cGameManager::ShutDownObject()  (Game Control.cpp)`. Defined in
+    // src/gamecontrol/GameControl.cpp. Non-virtual here (hides cObject's non-virtual base view, which
+    // the body chains to as cObject::ShutDownObject()).
+    void ShutDownObject();                                        // 0x00407f40 (PS2 0x2b79d0)
+    void StopMusic();                                              // 0x0040a3b0
+    void AssignController(cLegoRacer *racer);                      // 0x00409fc0
+    void UnassignController(cLegoRacer *racer);                    // 0x00409fe0
+    void DestroyEverPresentThings(int keep);                       // 0x0040a1d0
+    void LoadEverPresentThings(int keep);                          // 0x0040a170
+    void FixUpFonts();                                             // 0x0040a230
+    void SetCamerasActive();                                       // 0x004095b0
+    void ResetInGameManagers();                                    // 0x004091a0
+    void ReinitialiseObjectsAndManagers();                         // 0x004086e0
+    void DestroyCameras();                                         // 0x00409550
+    void CachePlayerExpressions(int expr);                         // 0x0040a250
+    void ResetCameraViewports();                                   // 0x00409440 (PS2 ResetCameraViewports__12cGameManagerFv)
+    void LoadFoyer();                                              // 0x004095e0 (PS2 0x2ba450) [declared-only]
+    // 0x00409950. LR2.MAP:16831 claims size 0x770 (the PS2 size); the PC extent is 0x4FA -- PC WINS.
+    void LoadTrack();                                                // 0x00409950 (PS2 0x2ba910)
+    void SetDefaultControllerMappings(void *m, int device, int player);  // 0x0040a000
+    // NB: emitted into the *Game Data.cpp* .obj, not this one -- LR2.MAP owns
+    // cGameManager::InitialiseInitRaceData by Game Data.cpp (PS2 0x00324b60). Defined in
+    // src/gamedata/GameData.cpp; declared here because the class spine lives in this header.
+    void InitialiseInitRaceData();                                 // 0x0040ac30
+    // NB: emitted into the *Material Animators.cpp* .obj, not this one -- LR2.MAP owns the shield-animator
+    // pair by Material Animators.cpp (PS2 0x00364ca0 / 0x00364d00). Defined in
+    // src/materialanimators/MaterialAnimators.cpp; declared here because the class spine lives in this header.
+    void AddToShieldAnimator(cRenderObject *obj, float rate);      // 0x0045e930 (PS2 0x00364ca0)
+    void RemoveFromShieldAnimator(cRenderObject *obj);             // 0x0045e960 (declared-only for now)
+    // A DEAD-THIS member: the body is a plain table scan that never touches `this`, so Ghidra types it
+    // __cdecl(2 args) -- but the CALLER still loads ecx (`mov ecx, offset gTheGameManager`), which is
+    // what proves it is __thiscall. Declaring it static costs exactly that one instruction.
+    // Name attested: SetShieldAnimator__12cGameManagerFP13cRenderObjectf.
+    void SetShieldAnimator(cRenderObject *obj, float t);           // 0x0045e9b0
+    // The TANK-TRACK pair, the direct counterpart of the shield trio above and emitted into the same
+    // *Material Animators.cpp* .obj. NAMED 2026-08-13 from cLegoCar::ManageTextureAnimation 0x00445a80,
+    // its only caller found so far, on three independent signals: ARITY (`ret 0xc` = three stack args,
+    // and a bare one-arg scan, matching the oracle's declared 3 and 1), LINK ORDER (the oracle runs
+    // AddToShieldAnimator 0x00364ca0 -> RemoveFromShieldAnimator -> SetShieldAnimator -> two large
+    // animator bodies -> AddToTankTrackAnimator 0x00365280 -> RemoveFromTankTrackAnimator 0x003652c0,
+    // and the PC reproduces that spacing), and BODY (0x0045edf0 appends to a 16-entry stride-0x10 table
+    // at 0x00570b18 whose count is 0x00570c2c; 0x0045ee30 scans that same table).
+    // 0x0045edf0 is a DEAD-THIS member exactly like SetShieldAnimator above -- it never touches ecx as
+    // `this` -- but the caller still loads ecx, which is what makes it __thiscall. [declared-only]
+    void AddToTankTrackAnimator(cRenderObject *obj, cMobilePhysics *phys, int id);  // 0x0045edf0 (PS2 0x00365280)
+    void RemoveFromTankTrackAnimator(cRenderObject *obj);          // 0x0045ee30 (PS2 0x003652c0)
+    // NB: emitted into the *Material Animators.cpp* .obj, not this one -- LR2.MAP 5887 owns
+    // UnregisterMaterialAnimators__12cGameManagerFv by Game Control.cpp's call-graph entry and the
+    // row's owner field reads "cGameManager (Material Animators.cpp)" (state IDENTIFIED, own row at
+    // 0x0045f6c0). Declared here because ShutDownObject calls it with `this` and the class spine
+    // lives in this header.
+    void UnregisterMaterialAnimators();                            // 0x0045f6c0 (PS2 0x00365bd0)
+    void RealDtor();                                               // 0x00407240 ~cGameManager (declared-only)
+    void* ScalarDeletingDtor(char flags);                          // 0x004071d0 ??_G scalar deleting dtor
+};
+typedef char _chk_cGameManager_size[(sizeof(cGameManager) == 0x9be0) ? 1 : -1];   // == GetObjectSize
+
+// The singleton itself. IT IS AN OBJECT AT 0x005543f8, NOT A POINTER -- the OG loads its address as
+// an immediate (`mov ecx,0x5543f8`). Declared by VALUE so call sites emit that same shape.
+//
+// NAME IS ORACLE-ATTESTED: LR2.MAP carries `gTheGameManager (object,global) found in Game Control.cpp`
+// and `004325F0 00009BC8 .bss gTheGameManager`. The 0x9BC8 size corroborates the model -- a 39 KB VALUE
+// object, not a pointer. (An earlier comment here claimed "LR2.MAP has no data symbol" for it; that was
+// the third false negative claim about the oracle in this phase, and re-querying is what disproved it.)
+// RENAMED 2026-07-30 from the repo-local `gGameManager` across 19 files / 42 sites, on the user's call.
+// Metric-neutral: same type and linkage, so identical mangling.
+extern cGameManager gTheGameManager;   // 0x005543f8  [OBJECT, not a pointer]
+
+#endif // LR2_GAMECONTROL_H

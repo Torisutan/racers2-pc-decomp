@@ -1,0 +1,53 @@
+#ifndef LR2_FONT_H
+#define LR2_FONT_H
+
+// Font.cpp — cLegoFontManager: owns up to 4 loaded cFont* slots (@+0x00..+0x0c), keyed by font mode.
+// PS2 twin Font.cpp / cLegoFontManager. Distinct from Fonts.cpp/cFont. The PC cluster (~0x0042ce60-
+// 0x0042d0xx) was located via the cFont operator-new size 0x1d54 pushed inside LoadFonts (PC 0x0042cef0).
+
+// A loaded cFont (0x1d54 bytes): a texture pointer array @+0x1d30 with a live count @+0x1d50.
+struct cLFMFont {
+    char  _pad[0x1d30];
+    int   m_textures[8];   // +0x1d30  texture HANDLES (cRenderer::UnloadTexture(int,int))
+    int   m_texCount;      // +0x1d50  number of live textures
+};
+
+#include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc); UnloadTexture(int,int)
+void operator delete(void *p);        // 0x004a41b0
+
+// sLegoFontInit — one row of the static font table LoadFonts walks (stride 0x1c). The table's PS2 symbol
+// name is ORACLE-ATTESTED (`LegoFontInitData`, Font.cpp); the field names are [inferred] from use.
+struct sLegoFontInit {
+    char         *name;       // +0x00  font name passed to cFont::Load
+    int           dupSource;  // +0x04  -1 = load from file; otherwise duplicate the font in slot N
+    int           dataIndex;  // +0x08  index into LegoFontData[]; also cached in m_fontDataIndex
+    int           a;          // +0x0c  } passed through to cFont::Load
+    int           b;          // +0x10  }
+    float         mode;       // +0x14  stored to cFont+0x2c. TYPE-ATTESTED 2026-10-15: the table holds
+                              //        1.0f/-1.0f here (0x3f800000 / 0xbf800000), so it is a float,
+                              //        not the int the [inferred] layout guessed.
+    float         size;       // +0x18  scaled by 1/640 and 1/480 into cFont+0x14 / +0x18
+};
+
+extern sLegoFontInit  LegoFontInitData[];   // 0x0053fa20  (PS2-attested name)
+extern unsigned char *LegoFontData[];       // 0x0053fa18  font data blobs, indexed by dataIndex
+                                            //   [name repo-local: the PS2 symbol is gp-relative, unattested]
+
+struct cLegoFontManager {
+    cLFMFont *m_fonts[4];   // +0x00..+0x0c  four cFont* slots (null until loaded)
+    int m_fontDataIndex[4]; // +0x10..+0x1c  the dataIndex each loaded slot was built from
+    cLegoFontManager();     // 0x0042ce60  null the 4 font slots
+    void ShutDown();        // 0x0042ce80  free every loaded font (unload its textures, then delete)
+    void DestroyFonts(int mode);  // 0x0042d020  free the fonts in the mode-selected slot range
+    // ORACLE-ATTESTED: cLegoFontManager::LoadFonts(eLegoFontMode) PS2 0x0035dca0 (Font.cpp). Param kept
+    // `int` because eLegoFontMode's enumerator names are not attested anywhere (same call as eMapType).
+    void LoadFonts(int mode);     // 0x0042cef0  [param TODO: eLegoFontMode]
+};
+
+// The font-manager singleton @0x005544c4. IDENTIFIED 2026-07-30 by collapsing four per-TU views that
+// all fit this class: one called DestroyFonts/LoadFonts (this class's attested methods), the others
+// read m_fonts[0], m_fonts[1] and m_fonts[1..2]. TYPE is attested (cLegoFontManager, Font.cpp); the
+// NAME is REPO-LOCAL -- LR2.MAP has no data symbol for it. TODO attest.
+extern cLegoFontManager *g_legoFontMgr;   // 0x005544c4  [name repo-local, type attested]
+
+#endif // LR2_FONT_H

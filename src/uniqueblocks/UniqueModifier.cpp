@@ -1,0 +1,356 @@
+// Unique Modifier.cpp — cLegoUniqueBlocks seat-position query. PS2 twin Unique Modifier.cpp. Backend base.
+//
+// NEW TU, created 2026-08-12 (tick 14r). status.json had one row owning `src/uniqueblocks/UniqueModifier.cpp`
+// and the file did not exist; this is that file. (The screen that nominated it filtered on the DIRECTORY
+// having goldens, not the FILE existing — worth tightening.)
+
+#include "UniqueBlocks.h"
+#include "Maths.h"           // Vector — the out-parameter and the per-vertex position
+#include "PoolConstants.h"   // g_one52f2d0 (= 1.0f) — the reciprocal numerator
+
+// The render group's vertex interface. SAME SLOT NUMBERING as the cVertexBuffer view in
+// src/weapons/WeaponShockwave.cpp (tick 14q): Lock 0x04->1, Unlock 0x08->2, Reset 0x4c->19, Next 0x50->20,
+// GetPosition 0x58->22. Per the standing rule a different TU gets its own copy of a view rather than
+// promoting one without an oracle name. **The slot NUMBERS are attested from the listing; the NAMES are
+// inferred from use and are low-confidence/TU-local.**
+struct cRenderGroupVB {
+    virtual void s0();
+    virtual void Lock(int, int, int, int);   // slot 1   (0x04)
+    virtual void Unlock(int);                // slot 2   (0x08)
+    virtual void s3();  virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18();
+    virtual void Reset(int);                 // slot 19  (0x4c)
+    virtual void Next();                     // slot 20  (0x50)
+    virtual void s21();
+    virtual Vector *GetPosition();           // slot 22  (0x58)
+};
+
+// cLegoUniqueBlocks::FindSeatPosition(block, seat, out, applyOffset)  (OG 0x00405cf0, 0x1db; PS2 0x2bd770)
+// — zero `out`; bail returning 0 if the block's +0x284 type flag is set. Otherwise walk the seat entry's
+// element list (head at +0xc, count at +8, elements at +0x10, stride 0x3c) and for the FIRST element whose
+// UniqueSeatPosTextureExists returns non-zero, lock its render group, sum every vertex position into `out`
+// while tracking the maximum Y, unlock, then scale X and Z by 1/count and write the tracked max into Y.
+// Finally, when applyOffset is set AND a group was found, add the per-seat offset at +0x2a4.
+//
+// SIZE 0x1db CONFIRMED: `ret 0x10` at 0x00405ec5, five `90` bytes, next function (UniqueSeatPosTextureExists)
+// at 0x00405ed0. **`ret 0x10` IS the argument count** — 16 bytes = four dwords, with `this` in ECX.
+//
+// FRAME 0x20 = EIGHT DWORDS, every byte accounted for (low to high): seatOff, blockOff, this, listCount,
+// vertexCount, then the three components of one reused Vector temp. **THREE ARGUMENT SLOTS ARE ALSO REUSED
+// AS LOCALS** — arg1's slot holds `found`, arg2's the loop index, arg3's the byte cursor and later `maxY`.
+// That is the same VC6 behaviour as tick 14q's `y`: once a parameter is dead its slot is fair game. Do not
+// try to steer it; write ordinary locals.
+//
+// THE PS2-vs-PC SLOT PUZZLE IN THE ROW IS A **NAMING** QUESTION, NOT A CODEGEN ONE. The PC vcall
+// displacements (0x04/0x4c/0x58/0x50/0x08) are literal bytes in the instruction and were read straight off
+// the PC listing, so the reconstruction never depended on pairing them against the PS2 vtable. The pairing
+// only decides what the slots are CALLED, which is why the names above are kept TU-local.
+//
+// PER-SITE OPERAND ORDER (Rule 5 — taken from the listing, not normalised): X and Y accumulate as
+// `out.c = out.c + p->c` (`fld [esi]; fadd [ecx]`), but **Z IS COMMUTED** — `fld [ecx+8]; fadd [esi+8]`,
+// i.e. `out.z = p->z + out.z`.
+//
+// THE MAX TEST IS `fcomp; fnstsw; test ah,0x41; jnz skip` — 0x41 is C3|C0, so the jump is taken when
+// ST0 < max OR ST0 == max, and the update happens only on strictly greater: `if (p->y > maxY)`. The store
+// itself is an INTEGER move (`mov eax,[ecx+4]; mov [slot],eax`), which is just VC6's float copy when the
+// value is not wanted on the FP stack.
+//
+// BUILD DIFFERENCE, PC WINS: the PS2 scales all three components by 1/count and then overwrites Y with the
+// tracked maximum; the PC seeds Y with -FLT_MAX and scales only X and Z. Same net result, different order —
+// so the PC listing drove this, not the twin.
+int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int applyOffset)
+{
+    out = Vector(0.0f, 0.0f, 0.0f);
+
+    // TICK 43r: the OG creates `xor edi,edi` at 0x00405d2a -- BEFORE the early return -- and keeps that
+    // zero live in a callee-saved register for the whole body, using it BOTH as the compare operand
+    // (`cmp eax,edi` @0x00405d50, `cmp edx,edi` @0x00405d83) AND to initialise the loop variables
+    // (`mov [esp+38h],edi`, `mov [esp+3ch],edi`). Declaring the zeroed locals ahead of the early return
+    // is what gives that constant a live range spanning it.
+    // AXIS CLOSED (tick 43t) -- BISECTION: moving ONLY `found` and moving ONLY `i` each give the
+    // IDENTICAL 33.8% skeleton / 31.8% reg-norm, the same as moving BOTH (43r). So the effect is NOT
+    // about which variable; **hoisting ANY declaration above the early return produces it, and it
+    // SATURATES at one.** The reg-norm gain and the skeleton loss are two faces of one block-placement
+    // change -- a trade, not a win. The whole declaration-placement axis is spent. Do not retry.
+    //
+    // MEASURED (tick 43r) -- MECHANISM CONFIRMED, SPELLING REJECTED: hoisting `found`/`i` above the
+    // early return moved REG-NORM 21.4% -> 31.8% (+10.4, the largest register movement this row has
+    // seen) but dropped skeleton 45.5% -> 33.8% and CONTROL_FLOW 9 -> 20. So the shared zero constant
+    // IS what EDI holds, but giving it a live range this way relocates the early-exit block. A
+    // spelling is needed that spans the zero WITHOUT moving the branch. Do not re-try this exact form.
+    int blockOff = block * 0x13c;
+    if (*(int *)((char *)this + blockOff + 0x284) != 0)
+        return 0;
+
+    int   seatOff = seat * 0x28;
+    int   found   = 0;
+    int   i       = 0;
+    float maxY;
+
+    // WRITTEN AS THE OG DECOMPOSES IT, NOT AS `+ 0x288`. The OG materialises an intermediate base
+    // `lea edx,[blockOff + this + 0x1fc]` and then indexes it `[seatOff + edx + 0x8c]`, so there is a
+    // sub-object at +0x1fc with the seat array's field at +0x8c (0x1fc + 0x8c = 0x288). This split form
+    // is what fixed our register PUSH ORDER to the OG's staggered one (tick 14s, 36.4% -> 45.2%).
+    //
+    // MEASURED INERT ON THE FRAME SLOT (tick 14t): hoisting `(char *)this + blockOff + 0x1fc` into a
+    // NAMED local `blockBase` -- the 14o lever -- scored 44.5%, slightly WORSE (REGISTER_ALLOC 16 -> 13
+    // but LOGIC 69 -> 73), and the frame stayed 0x1c. VC6 re-folds the address to one combined
+    // `this + blockOff + seatOff` base either way. Do not retry naming it.
+    char *entry     = *(char **)((char *)this + blockOff + 0x1fc + seatOff + 0x8c);
+    int   listCount = *(int *)(*(char **)(entry + 0xc) + 8);
+
+    // MEASURED DEAD (tick 43s) -- AND IT REFUTES 43r's OWN EXPLANATION: feeding the shared zero from
+    // `found` at three sites (`listCount > found`, `byteIdx = found`, `n == found`) WITHOUT moving any
+    // declaration was COMPLETELY INERT -- 45.5%/21.4%/CF 97.3%, same diff composition, same object.
+    // VC6 constant-propagates `found` back to 0 everywhere, so a source-level variable cannot create
+    // the OG's register-held zero. **Therefore 43r's +10.4 reg-norm came from MOVING THE DECLARATIONS
+    // (a live-range/placement change), NOT from the shared zero.** Do not retry a zero-variable.
+    if (listCount > 0) {
+        int byteIdx = 0;
+        do {
+            char *elem = *(char **)(*(char **)(entry + 0xc) + 0x10) + byteIdx;
+            int   n    = UniqueSeatPosTextureExists((cRenderGroup *)elem);
+            if (n == 0) {
+                i++;
+                byteIdx += 0x3c;
+                continue;
+            }
+            {
+                cRenderGroupVB *grp = *(cRenderGroupVB **)(elem + 0xc);
+                found = 1;
+                maxY  = -3.402823466e+38f;
+                grp->Lock(0, n, 0, 0);
+                grp->Reset(0);
+                int k = n;
+                if (k > 0) {
+                    do {
+                        Vector *p = grp->GetPosition();
+                        out.x = out.x + p->x;
+                        out.y = out.y + p->y;
+                        out.z = p->z + out.z;   // COMMUTED — see the header comment
+                        if (p->y > maxY)
+                            maxY = p->y;
+                        grp->Next();
+                    } while (--k);
+                }
+                grp->Unlock(0);
+                float inv = g_one52f2d0 / (float)n;
+                out.y = maxY;
+                out.x = inv * out.x;
+                out.z = inv * out.z;
+                break;
+            }
+        } while (i < listCount);
+    }
+
+    if (applyOffset != 0 && found != 0) {
+        // MEASURED INERT (tick 14s): grouping this as `(seatOff + blockOff)` to mirror the OG's
+        // `add eax,ecx; lea eax,[eax+this+0x2a4]` changed NOTHING (45.2% both ways) -- VC6 folds the
+        // three-term address either way. The remaining frame slot is not won here.
+        // TICK 43q: the OG fills the temp with INTEGER moves -- `mov ecx,[eax]` / `mov [esp+1ch],ecx`
+        // / `fld [esp+1ch]` / `fadd [esi]` -- which is a whole-STRUCT copy, not three float
+        // assignments. Assigning member-by-member as floats lets VC6 fold the temp away entirely
+        // (we emitted a bare `fld [eax+2ACh]`).
+        const Vector *src = (const Vector *)((char *)this + blockOff + seatOff + 0x2a4);
+        Vector off = *src;
+        out.x = off.x + out.x;
+        out.y = off.y + out.y;
+        out.z = off.z + out.z;
+    }
+    return found;
+}
+
+
+// ---- MOVED HERE AT t252 from src/uniqueblocks/UniqueBlocks.cpp ----
+// LR2.MAP attributes these four to the *Unique Modifier.cpp* compiland, i.e. THIS TU, which already
+// owned FindSeatPosition above. Their addresses (0x00404e00, 0x004059a0, 0x00405a00, 0x00405ed0) are
+// contiguous with it -- the file they came from looked "interleaved" only because of a 6-byte COMDAT
+// accessor elsewhere in its range (see t251).
+// They are appended AFTER FindSeatPosition on purpose: it CALLS UniqueSeatPosTextureExists through
+// the declaration in include/UniqueBlocks.h, and a definition placed later cannot be inlined into it.
+// The preambles below travelled whole -- every symbol they declare is used only by these bodies.
+//
+// Models.h comes from the source file HEAD, which is shared infrastructure rather than a movable
+// block: ShutDownUniqueModelBlocks needs gModelTracker::DeleteModel and sModelDelDtor from it.
+// It is included HERE rather than at the top so nothing above this point is affected.
+#include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70), sModelDelDtor = ~cModel
+
+// cLegoUniqueBlocks::ShutDownUniqueModelBlocks()  (OG 0x00404e00, 0x64 bytes) — release the loaded models
+// for every unique-block record. Walk the records back-to-front (rec = &record[N-1], stride 0x13c); each
+// record holds 4 model slots at +0x8c + k*0x28 (k = 3..0). Slot 0 is a shared, ref-counted model -> release
+// it through the global model tracker (DeleteModel); slots 1..3 are owned cModel instances -> destruct
+// (~cModel) + engine op-delete. Null slots are skipped.
+void cLegoUniqueBlocks::ShutDownUniqueModelBlocks()
+{
+    int i = *(int *)((char *)this + 0x1f8) - 1;   // last record index (N - 1)
+    if (i >= 0) {
+        char *rec = (char *)this + i * 0x13c + 0x1fc;
+        int n = i + 1;                            // record count (N)
+        do {
+            for (int k = 3; k >= 0; k--) {
+                void *p = *(void **)(rec + k * 0x28 + 0x8c);
+                if (p != 0) {
+                    if (k == 0)
+                        gModelTracker.DeleteModel((cModel *)p);
+                    else {
+                        ((sModelDelDtor *)p)->~sModelDelDtor();
+                        ::operator delete(p);
+                    }
+                }
+            }
+            rec -= 0x13c;
+        } while (--n != 0);
+    }
+}
+
+#include <string.h>
+#pragma intrinsic(strlen)
+
+#include "RenderGroup.h"   // cRenderGroup — the texture-slot table UniquePinTypeTextureExists walks
+int __cdecl FindStringInString(const char *haystack, const char *needle);   // 0x004059a0 (defined below)
+
+// Texture-name fragments matched by the two *TextureExists predicates. Pushed by ADDRESS, so these are the
+// string bodies themselves, not pointers. The CONTENTS are read straight out of the binary, so the names
+// are attested rather than inferred: the pin-type test is "contains PIN but not PINK, or HOLE, or UND"
+// — the PINK exclusion is there to stop the colour name matching the stud name.
+extern char g_strPIN[];        // 0x0053e37c  "PIN"
+extern char g_strPINK[];       // 0x0053e374  "PINK"
+extern char g_strHOLE[];       // 0x0053e36c  "HOLE"
+extern char g_strUND[];        // 0x0053e368  "UND"
+extern char g_strSEAT_POS[];   // 0x0053e380  "SEAT_POS"
+
+// The render god-object @0x549dfc. Slot 69 (vtable +0x114) maps a texture id to its record; the name
+// starts 8 bytes in on PC (PS2 uses +4, and slot +0x11c — the PS2 = PC + 8 rule). Placeholder-virtual view.
+struct cUBRenderer {
+    virtual void q00(); virtual void q01(); virtual void q02(); virtual void q03(); virtual void q04();
+    virtual void q05(); virtual void q06(); virtual void q07(); virtual void q08(); virtual void q09();
+    virtual void q10(); virtual void q11(); virtual void q12(); virtual void q13(); virtual void q14();
+    virtual void q15(); virtual void q16(); virtual void q17(); virtual void q18(); virtual void q19();
+    virtual void q20(); virtual void q21(); virtual void q22(); virtual void q23(); virtual void q24();
+    virtual void q25(); virtual void q26(); virtual void q27(); virtual void q28(); virtual void q29();
+    virtual void q30(); virtual void q31(); virtual void q32(); virtual void q33(); virtual void q34();
+    virtual void q35(); virtual void q36(); virtual void q37(); virtual void q38(); virtual void q39();
+    virtual void q40(); virtual void q41(); virtual void q42(); virtual void q43(); virtual void q44();
+    virtual void q45(); virtual void q46(); virtual void q47(); virtual void q48(); virtual void q49();
+    virtual void q50(); virtual void q51(); virtual void q52(); virtual void q53(); virtual void q54();
+    virtual void q55(); virtual void q56(); virtual void q57(); virtual void q58(); virtual void q59();
+    virtual void q60(); virtual void q61(); virtual void q62(); virtual void q63(); virtual void q64();
+    virtual void q65(); virtual void q66(); virtual void q67(); virtual void q68();
+    virtual char *GetTextureRecord(int id);      // slot 69 -> vtable +0x114
+};
+// 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
+// this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
+struct cRenderer;
+extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
+
+// The object held at cRenderGroup+0x0c; slot 12 (vtable +0x30) is invoked when the name matches.
+// PS2 reaches it through a +4 secondary base (MI) and slot +0x38; PC has no such adjust.
+struct cUBRenderGroupOwner {
+    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03(); virtual void r04();
+    virtual void r05(); virtual void r06(); virtual void r07(); virtual void r08(); virtual void r09();
+    virtual void r10(); virtual void r11();
+    virtual int  NotifyUniquePin();              // slot 12 -> vtable +0x30
+};
+
+// cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup*)  (OG 0x00405a00, 0xa5 bytes; PS2 0x002bd260,
+// 256B) — dead-this member (`this` is never touched; the OG still emits `ret 4` for the one pushed arg).
+// Find the render group's first EMPTY texture slot (records of 8 bytes from +0x1c, count as a SIGNED short
+// at +0x18), take that slot's id (@+4) or -1 if there is none, ask the renderer for its record, and test the
+// name 8 bytes in against the four fragments. Body-confirmed 1:1 against the twin.
+int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup *rg)
+{
+    int id;
+    short count = *(short *)((char *)rg + 0x18);
+    short i = 0;
+    while (i < count) {
+        if (*(int *)((char *)rg + 0x1c + i * 8) == 0) {
+            // No `rec` variable: the OG holds nothing across the loop and RECOMPUTES the slot address
+            // here, so this stays a separate join-point block the way the twin's goto does.
+            char *rec = (char *)rg + 0x1c + i * 8;
+            id = rec != 0 ? *(short *)(rec + 4) : -1;
+            goto have_id;
+        }
+        i++;
+    }
+    id = -1;
+have_id:
+    char *name = ((cUBRenderer *)gpRenderer)->GetTextureRecord(id) + 8;
+    if ((FindStringInString(g_strPIN, name) && !FindStringInString(g_strPINK, name))
+        || FindStringInString(g_strHOLE, name)
+        || FindStringInString(g_strUND, name))
+        return ((cUBRenderGroupOwner *)*(void **)((char *)rg + 0xc))->NotifyUniquePin();
+    return 0;
+}
+
+// cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup*)  (OG 0x00405ed0, 0x6e bytes; PS2 0x002bda10,
+// 188B) — the direct twin of UniquePinTypeTextureExists above: identical empty-slot scan, identical renderer
+// lookup, but a single "SEAT_POS" name test instead of the four-fragment pin predicate. Same dead-this
+// member shape and the same `goto` join point. NOTE this one is 110 bytes, i.e. BELOW the 129-512 medium
+// bucket — taken anyway because it is a clone of a just-matched sibling and closes the TU's predicate pair.
+int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *rg)
+{
+    int id;
+    short count = *(short *)((char *)rg + 0x18);
+    short i = 0;
+    while (i < count) {
+        if (*(int *)((char *)rg + 0x1c + i * 8) == 0) {
+            char *rec = (char *)rg + 0x1c + i * 8;
+            id = rec != 0 ? *(short *)(rec + 4) : -1;
+            goto have_id;
+        }
+        i++;
+    }
+    id = -1;
+have_id:
+    if (FindStringInString(g_strSEAT_POS, ((cUBRenderer *)gpRenderer)->GetTextureRecord(id) + 8))
+        return ((cUBRenderGroupOwner *)*(void **)((char *)rg + 0xc))->NotifyUniquePin();
+    return 0;
+}
+
+// cLegoUniqueBlocks::FindStringInString(const char*, const char*)  (OG 0x004059a0, 0x5c bytes; dead-this ->
+// __cdecl on PC) — naive substring search: slide the first string across the second; return 1 if the first is
+// found fully as a substring of the second, else 0. Both lengths via inline strlen.
+int __cdecl FindStringInString(const char *haystack, const char *needle)
+{
+    int alen = (int)strlen(haystack);
+    int blen = (int)strlen(needle);
+    int start = 0, m = 0;
+    if (blen > 0) {
+        do {
+            if (haystack[m] == needle[m + start])
+                m++;
+            else {
+                start = m + start + 1;
+                m = 0;
+            }
+            if (m == alen)
+                return 1;
+        } while (start < blen);
+    }
+    return 0;
+}
+
+// cLegoUniqueBlocks::GetUniqueModel(int block, int rotation)  (OG 0x00404fd0, 0x20 bytes;
+// PS2 0x002BC250 GetUniqueModel__17cLegoUniqueBlocksFii -- LR2.MAP:16851; PC 32 / PS2 48 B).
+// Leaf accessor, no frame, no call, one epilogue: `ret 0x8` at 0x00404fed (two stack dwords),
+// ZERO pad, next body 0x00404ff0 (RotateUniqueModel). Every operand is ESP/ECX-relative.
+// OFFSETS, each re-read from retail in the implementation run:
+//   record stride 0x13c  -- `add ebx,0x13c` @0x00404d71 (InitialiseUniqueModelBlocks record cursor)
+//   slot base this+0x288 -- `lea ebx,[esi+0x288]` @0x00404bb2 (record array base is this+0x1fc, so
+//                          the slots run record+0x8c .. record+0x12c, flush against brickScale)
+//   slot stride 0x28 and FOUR slots -- `add eax,0x28` @0x00404d41 with `cmp ebx,0x4`/`jl` @0x00404d4b
+// ARGUMENT ORDER IS ATTESTED, not inferred: the PS2 twin takes the 0x13c stride from its FIRST int
+// argument and the 0x28 stride from its SECOND
+// (`*(undefined4 *)(param_3 * 0x28 + param_1 + param_2 * 0x13c + 0x288)`, param_1 = this there).
+// CODEGEN: the *4 is folded into the SIB scale, so the block term is the strength-reduced INDEX
+// (`lea edx,[eax+eax*4] / shl edx,4 / sub edx,eax` = block*79, read back as `[ecx+edx*4+0x288]`) --
+// the same reduction the byte-DONE sibling GetName 0x00404830 emits for the same class at
+// src/uniqueblocks/UniqueBlocks.cpp:88 -- and the rotation term folds into the BASE in ECX
+// (`lea ecx,[ecx+eax*8]`). Spelling the 0x13c addend before the 0x28 addend is what makes MSVC pick
+// that assignment of the two terms.
+struct cModel *cLegoUniqueBlocks::GetUniqueModel(int block, int rotation)
+{
+    return *(struct cModel **)((char *)this + 0x288 + block * 0x13c + rotation * 0x28);
+}

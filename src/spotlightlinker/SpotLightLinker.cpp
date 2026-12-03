@@ -1,0 +1,65 @@
+// SpotLightLinker.cpp — cSpotLightLinker game object (ctor) + object-registry factory.
+// PS2 twin SpotLightLinker.cpp. Backend base.
+//
+// t1295: these two definitions MOVED HERE from src/reverb/ReverbArea.cpp [renamed-from].
+// t540 proved by vtable that they are cSpotLightLinker, not cReverbArea, and corrected every
+// name — but left them in the reverb TU. The ledger's `owner` has read SpotLightLinker.cpp
+// ever since while its `src` read ReverbArea.cpp [renamed-from] (that file is cReverbArea.cpp
+// from t1296). See include/SpotLightLinker.h for the full t540 evidence; it is not repeated here.
+//
+// The oracle's SpotLightLinker.cpp carries 13 symbols. Three more of its bodies are rowed but
+// unimplemented (0x00501ba0 InitialiseObject, 0x00501c40 UpdateObject, 0x00501c70 FollowSpline,
+// all IDENTIFIED with no `src`), and the dtor 0x00334110 is unrowed on the PC side. This file
+// is therefore 2 of ~6 — it is the correct HOME for them, not the whole compiland.
+
+#include "SpotLightLinker.h"
+
+extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
+inline void *operator new(unsigned int, void *p) { return p; } // placement new
+
+// cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker*)  (OG FUN_00501b40, 0x59 bytes)
+// cObject base ctor (type tag 9), copy the staged default name into the String24 name field, then
+// seed two dwords out of the init descriptor (the other two of the four-dword block are zeroed).
+//
+// t1295: the name source was spelled `g_reverbDefaultName.d` — a String24 view of 0x00553888
+// declared in ReverbArea.h and DEFINED NOWHERE IN THE TREE. include/ScratchName.h already owns
+// that address as `char DAT_553888[]` and exists precisely to stop per-TU views of it from
+// multiplying. Both spellings are the same address (String24::d is at offset 0), so this is
+// byte-neutral — and the byte gate could never have caught the difference either way, because
+// the matcher masks reloc operands. A dangling extern is invisible to a green golden.
+//
+// **BYTE-IDENTICAL 2026-08-14 (tick 20u). THE "FLOOR" ONCE RECORDED HERE WAS WRONG ON BOTH COUNTS**
+// (it claimed ~70.6% skel / 85.7% CF from the base ctor's by-value eObjType(9) argument):
+//   1. the eObjType-byval argument stopped being a floor when eObjType got a declared-only copy
+//      ctor (tick 20d), and the score was already 88.5% before that tick — 70.6% was stale;
+//   2. the remaining store ordering WAS source-steerable: the four field stores belong in the
+//      MEM-INITIALIZER LIST, not the body, which is the whole of the residual (20r's rule).
+// **20u: ALL FOUR FIELD STORES MOVED FROM THE BODY INTO THE MEM-INITIALIZER LIST.** The OG runs
+// `call <cObject ctor>; call <name ctor @+0x58>; mov [esi+0x80],0; mov [esi+0x7c],eax;
+// mov [esi+0x84],ecx; mov [esi+0x88],0; mov [esi],0x5374a8` — every field store precedes the vptr
+// store, which is the init-list position (20r's rule; 20t was the second confirmation).
+cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
+    : cObject(eObjType(9), (sInitCObject *)init, 0),
+      m_name(DAT_553888),
+      field7c(init->field4c),
+      field80(0),
+      field84(init->field50),
+      field88(0)
+{
+}
+
+// cRegisterSpotLightLinker::MakeGameObj(int, void*)  (OG 0x00501d80, 0x25 bytes; PS2 0x00334170, 0xd0)
+// -- allocate a cSpotLightLinker (0x8c) and construct it from the init data; null on alloc fail.
+//
+// The bytes settle the class without any behavioural argument --
+// `push 0x8c` / `call 0x004a4190` / `test eax,eax` / `mov ecx,eax` / `call 0x00501b40` / `ret 8` --
+// the ctor it calls IS 0x00501b40, whose vtable proves the class.
+// The real cRegisterReverbArea::MakeGameObj (PS2 0x00357800) is the PC body at 0x0043ced0, which
+// allocates 0x8c and calls the cReverbArea ctor at 0x0043ce00 instead.
+void *cRegisterSpotLightLinker::MakeGameObj(int version, void *initData)
+{
+    cSpotLightLinker *obj = (cSpotLightLinker *)::operator new(0x8c);
+    if (obj != 0)
+        return new (obj) cSpotLightLinker((sInitSpotLightLinker *)initData);
+    return 0;
+}

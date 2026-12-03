@@ -1,0 +1,101 @@
+#ifndef LR2_GENMOBILE_H
+#define LR2_GENMOBILE_H
+
+#include "RenderObject.h"   // cRenderObject spine (ShutDown 0x004a9b40 / Initialise 0x004a9880)
+
+#include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
+
+#include "MobilePhysics.h"   // cMobilePhysics -- the embedded physics sub-object @+0x58; InitMobilePhysics/
+                            // StandardPreparePhysics/StandardUpdatePhysics are the attested base step methods
+
+// GenMobile.cpp — cGeneralMobile, the shared physics/mobile game-object base (a cObject subclass with a
+// secondary cMobilePhysics subobject @+0x58). Primary vtable 0x005362b4, secondary 0x00536264.
+// Many game objects derive from it (cLegoCarBrick, cWheel, cBonusPickup, weapons, ...). PS2 oracle:
+// GenMobile.cpp (~cGeneralMobile 0x00303680). Its scalar-deleting-dtor 0x00473b10 is ICF-folded and
+// shared by ~8 thin-subclass vtable slot-0s whose own destructor is just ~cGeneralMobile.
+
+void operator delete(void *p);                        // 0x004a41b0
+
+// The embedded mobile-physics sub-object (@+0x58) is a cMobilePhysics (see MobilePhysics.h); its base step
+// methods (InitMobilePhysics / StandardPreparePhysics / StandardUpdatePhysics) are the attested names the
+// forwarders below call. (Was a local `cGMPhysics` fiction view; promoted to cMobilePhysics 2026-08-01.)
+// **CONVERTED 2026-08-06 from a flat method-view to the real MULTIPLE-INHERITANCE shape.** Retail is
+// `cGeneralMobile : cObject, cMobilePhysics` -- cObject's subobject at +0 (polymorphic, vptr@+0, size
+// 0x58) and the physics subobject's vptr at exactly +0x58. Every derived ctor confirms it by storing two
+// vtables at those offsets (e.g. cWeaponSlizer 0x0048b850 -> 0x00533c34 @+0 and 0x00533be4 @+0x58). This
+// is what makes MSVC emit the `@88@` adjustor thunks LR2.MAP attests.
+//
+// THE SECONDARY BASE WAS FIRST MODELLED AS `cGeneralMobileFadable` AND THAT WAS WRONG -- corrected the
+// same day. The offset was right, the class was not. LR2.MAP settles it: cObject's own constructor takes
+// one of these (__ct__7cObjectF8eObjTypeP12sInitCObjectP12cAtomPhysics), and the nine method names that
+// show up as non-dtor `@88@` thunks are cAtomPhysics/cMobilePhysics methods, 9 for 9. cGeneralMobileFadable
+// declares only Render() plus a dtor and carries a `@88@__dt__` of its OWN, so it is a class WITH a base
+// at +0x58 -- a member of the primary chain, not the base. Byte-neutral correction: only the offset
+// reaches codegen (both vtable stores are masked relocs), so nothing re-matched or regressed.
+//
+// SAFE TO CONVERT: nothing derived from cGeneralMobile in C++ -- all 25 consumers CAST to it and call the
+// non-virtual method views below, which compile to the same direct calls either way. Verified by re-gating
+// all four dependent dirs (src/car, src/genmobile, src/skeleton, src/weapons) before and after.
+//
+// The non-virtual method views are RETAINED deliberately: subclass code chains these bodies with a direct
+// `mov ecx,this; call`, never a vcall, so they must stay callable by name.
+struct cGeneralMobile : cObject, cMobilePhysics {
+    // DECLARED-ONLY ON PURPOSE. Both bases declare a virtual destructor, so without this one the two are
+    // ambiguous in every derived class. More importantly it is what makes a derived destructor tail-jump:
+    // a subclass dtor must end in ONE `e9 rel32` to 0x004bcea0, and it only does that if this dtor is an
+    // unresolved extern (masked reloc). Give it a body -- or leave it implicit -- and MSVC inlines the whole
+    // base chain (cObject::~cObject is inline `{ RealDtor(); }`) straight into the subclass dtor instead.
+    // SAME ENTITY as `RealDtor()` below (both are PC 0x004bcea0); the owner TU defines it under the
+    // non-virtual name, which is what subclasses that chain it by direct call link against.
+    // ADDED 2026-08-27 (tick 44a) WITH EXPLICIT USER APPROVAL. Declared-only, like the dtor above:
+    // the base ctor is PC 0x004bce10 (no status.json row -- untracked), attested as the call target of
+    // cGeneralMobileFadable::cGeneralMobileFadable 0x0043f8d0, which pushes (init, type) and calls it.
+    // **THIS SUPPRESSES cGeneralMobile's IMPLICIT DEFAULT CTOR IN EVERY DEPENDENT TU** -- that is the
+    // known cost of the change and why its whole closure is re-gated. Any derived ctor must now carry
+    // an explicit mem-initializer.
+    cGeneralMobile(eObjType type, void *init);        // 0x004bce10 (declared-only; masked reloc)
+    virtual ~cGeneralMobile();                        // ??1 body, declared-only (masked reloc). Slot 0 of this class's PRIMARY vtable 0x005362b4 holds the ??_G 0x00473b10 (ScalarDeletingDtor, declared below), which calls this body; the ??1 address is not a table entry (it occurs nowhere in backed .rdata/.data).
+    void  InitialiseObject();                         // 0x004bced0  init render-obj + physics + cObject base (slot 4)
+    int   UpdatePhysics();                            // 0x004bcf10  forward to the physics sub-object (@+0x58)
+    int   PreparePhysics();                           // 0x004bcf20  forward to the physics sub-object (@+0x58)
+    void  ShutDownObject();                           // 0x004bcef0  base teardown (declared-only; masked call)
+    // 0x004bcf30 -- ATTESTED cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer*) by THREE independent
+    // strands, none of them the body: (1) LR2.MAP lists RelinkToOcclusion__14cGeneralMobileFP20cOcclusion-
+    // Determiner in GenMobile.cpp, and the PC layout of that TU matches the PS2 order ONE-FOR-ONE --
+    // InitialiseObject 0x004bced0/0x00303720, ShutDownObject 0x004bcef0/0x00303760, UpdatePhysics
+    // 0x004bcf10/0x00303790, PreparePhysics 0x004bcf20/0x003037A0, [THIS] 0x004bcf30/0x003037B0,
+    // Fadable::Render 0x004bcf60/0x003037D0; (2) it is `ret 4`, i.e. exactly one pointer arg; (3) its callee
+    // 0x004d40a0 sits in the cOcclusionDeterminer address block (that class's dtor 0x004d34d0 is byte-DONE
+    // there), so the argument really is a cOcclusionDeterminer. It occupies slot 19 of every
+    // Fadable-derived vtable.
+    void  RelinkToOcclusion(struct cOcclusionDeterminer *det);   // 0x004bcf30
+    void  RealDtor();                                 // 0x004bcea0  ~cGeneralMobile()
+    void *ScalarDeletingDtor(char flags);             // 0x00473b10  ??_G scalar deleting dtor (ICF-shared)
+};
+
+// cGeneralMobileFadable -- a THIN cGeneralMobile SUBCLASS. IDENTIFIED 2026-08-06; every fact below is
+// attested, none inferred:
+//   * LR2.MAP: `__vt__21cGeneralMobileFadable` and `Render__21cGeneralMobileFadableFv` in GenMobile.cpp --
+//     the class declares only Render plus a destructor.
+//   * Its primary vtable 0x005308d0 is EXACTLY 20 slots and differs from cGeneralMobile's 0x005362b4 in
+//     only TWO entries: slot 0 (its own ??_G 0x0042f3a0) and slot 12 (0x004bcf60 = Render). That is the
+//     whole class, read straight out of .rdata -- no ordering guessed.
+//   * Secondary vtable 0x00530880 @+0x58; real dtor 0x00440980 (restores both vptrs, tail-jmps
+//     ~cGeneralMobile 0x004bcea0); `@88@__dt__21cGeneralMobileFadableFv` thunk 0x00493440.
+//   * That thunk sits at slot 18 of TEN different secondary vtables, and LR2.MAP shows
+//     `.mwcats___dt__21cGeneralMobileFadableFv` emitted in 8+ TUs -- ten subclasses inherit it.
+// NOTE the earlier tree note calling cGeneralMobileFadable "a class WITH a base at +0x58, i.e. primary
+// chain" was right in spirit but imprecise: it is specifically a cGeneralMobile SUBCLASS.
+// Render is slot 12, which cObject declares as `objSlot12`, so the override must use that name (declared
+// only -- the body 0x004bcf60 is not reconstructed and the vtable entry is a masked reloc either way).
+struct cGeneralMobileFadable : cGeneralMobile {
+    // DECLARED-ONLY base ctor, 0x0043f8d0. ATTESTED as the base-ctor call target of
+    // cSkeleton::cSkeleton 0x004c1ee0 (`e8 d5d9f7ff` -> 0x0043f8d0), and it is `ret 8` = two args:
+    // the by-value eObjType tag plus the init descriptor. Naming it lets derived ctors use a real
+    // mem-initializer instead of a cast-and-call view.
+    cGeneralMobileFadable(eObjType type, void *init);   // 0x0043f8d0
+    virtual void objSlot12();               // slot 12 = Render 0x004bcf60 (declared-only)
+    virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)
+};
+
+#endif // LR2_GENMOBILE_H

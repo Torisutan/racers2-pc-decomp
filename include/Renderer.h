@@ -1,0 +1,250 @@
+#ifndef LR2_RENDERER_H
+#define LR2_RENDERER_H
+
+// cRenderer — the render/resource-manager god-object singleton (*(cRenderer**)0x00549dfc). PS2 oracle:
+// cRenderer (42 methods across PS2 Rendering.cpp/Textures.cpp/Shadows.cpp/Renderer.cpp). The NAMES are
+// PS2-attested and transfer to PC by behaviour; only the BODIES are DirectX 8 (PS2 uses the GS). PC
+// method cluster spans 0x004ac000-0x004c1xxx.
+//
+// SPINE HEADER (the tractable 11/12 view). cRenderer had TWELVE definitions — 8 thin consumer views
+// (effect headers + BonusGames.h/BonusVortex.h/BuilderCommon.h/engine InitEngine.cpp), plus 4 owner
+// .obj slices. This header unifies the 8 thin views AND the three owner slices that use only
+// pointer/scalar fields or raw-offset bodies: Textures.h (texture-manager fields @0x88-0xb0),
+// render/Renderer.cpp (InitialiseGeneric, raw-offset R() body), shadows/Shadows.cpp (terrainShadowList
+// @0x4c4). The FOURTH owner slice — render/Rendering.cpp — is DEFERRED (owner-kept, like the cObject
+// owner): it carries the DirectX 8 device fields (IDirect3DDevice8* @0x7b0, viewports @0x24360, the
+// ~816KB render-state shadow arrays) and embeds helper types BY VALUE (sViewportRec[16]) that this
+// header would otherwise have to define. Merging it is a separate dedicated pass.
+//
+// All field OFFSETS are exact (each owner's method bodies depend on them). Helper types are
+// FORWARD-DECLARED (only ever used as pointers here).
+#include "RenderContext.h"   // sRenderContext (device @+0x7c)
+
+struct cMaterial;
+// A registered material-animator entry (0xc bytes): the callback plus the material NAME it drives.
+struct cMaterial;
+typedef int (*cMaterialAnimator)(cMaterial *m, int mode);
+struct sMatAnimEntry {
+    cMaterialAnimator animator;      // +0x00
+    unsigned char     name[8];       // +0x04  passed straight to GetMaterial(unsigned char*)
+};
+// cMaterial's animator-clear helper (0x004c06a0). The PS2 INLINES this test-and-clear at the end of
+// UnregisterMaterialAnimator; the PC extracted it, so it has no PS2 name of its own -- declared-only.
+struct cMaterialAnimSlot { void ClearAnimator(cMaterialAnimator fn); };   // 0x004c06a0
+struct sTextureBind;
+struct sShadowGrowArray;
+struct cBaseTexture;
+
+// A resource carrying an OPTIONAL reset hook at +0x54, called as a plain __cdecl fn(resource, mode).
+// UpdateResources drives every entry twice: mode 3 then mode 1.
+struct cTexResource;
+typedef void (*cTexResourceHook)(cTexResource *r, int mode);
+struct cTexResource { char _pad[0x54]; cTexResourceHook hook; };   // +0x54
+
+// The object each releaseList entry points AT (the entry is a pointer to a pointer). Only its vtable
+// slot 2 (+0x8) is reached from here.
+struct cTexResetable { virtual void v0() {} virtual void v1() {} virtual void Reset(); };
+
+// Renderer.cpp-local 4-byte BGRA -- the sret return type of ConvertHSVToBGR (see the note in the .cpp:
+// the OG returns it through a hidden pointer, which a 4-byte POD would not do).
+struct cRenderBGRA;
+
+struct Vector;
+struct Matrix;      // slot 11 SetWorldMatrix overload (LR2.MAP:14135)
+struct Quaternion;  // slot 12 SetWorldMatrix overload (LR2.MAP:14136)
+
+struct cRenderer {
+    // ---- cRenderer VTABLE VIEW -- 103 slots, PC table 0x00535728 ------------------------------
+    // PROVEN (docs/evidence/_audit/crenderer-0x535554-owning-class-cls2-2026-10-17.md): the PC object
+    // carries a vptr at +0x00; cRenderer's OWN table is 0x00535728 (103 dwords, extent ends exactly at
+    // 0x005358C4 where the next ctor-stored vptr begins), and 90 of its 103 slots hold the MSVC purecall
+    // body 0x0051A08F -> the class is ABSTRACT on PC. 0x00535554 is the DERIVED cPS2Renderer table
+    // (103 slots, 0 pure) and is NOT modelled here. Sole xref to 0x00535728: mov [esi],0x535728 @0x004ABA1F.
+    // The 90 pure slots are therefore declared `= 0`, which is what MSVC 6 needs to fill the slot with
+    // __purecall WITHOUT requiring an out-of-line definition (probe: docs/evidence/_audit/, 2026-10-17).
+    // SLOT ORDER and COUNT are load-bearing and attested. The names of the 90 pure slots are TRANSFERRED
+    // from the cPS2Renderer overrides (LR2.MAP via crenderer-vtable-full-table-vtb1-2026-10-17.md); the
+    // 13 non-pure names are attested as cRenderer:: directly (MAP:13632..13644).
+    // [SIGNATURE TODO] Return types are NOT attested anywhere and the PC parameter TYPES are not either --
+    // only the measured PC argument COUNT (from the ret-N census in the vtb1 table) is cited. Nothing in
+    // the tree calls these 103 (verified: zero name intersection with the non-virtual members declared
+    // below, and the only `struct cPS2Renderer : cRenderer` at src/render/Rendering.cpp:1338 derives from
+    // that TU's OWN local cRenderer at :95, not from this header), so the placeholders are inert. Do NOT
+    // call through one until its signature is attested.
+    virtual int Initialise() = 0;   // slot   0  -> PC 0x004ac130
+    virtual int Shutdown() = 0;   // slot   1  -> PC 0x004ad060
+    virtual int SetLoadingState(int) = 0;   // slot   2  -> PC 0x004dbab0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int BeginRendering() = 0;   // slot   3  -> PC 0x004dd130
+    virtual int FinishRendering() = 0;   // slot   4  -> PC 0x004dd230
+    virtual int SyncDraw();   // slot   5  -> PC 0x004038d0
+    virtual int FilterScreen();   // slot   6  -> PC 0x004038d0
+    virtual int SetBackgroundColour(int) = 0;   // slot   7  -> PC 0x004ae5c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int EraseBackSurface(int) = 0;   // slot   8  -> PC 0x004dc9b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int DisplayBackSurface() = 0;   // slot   9  -> PC 0x004dfb20
+    virtual int SetProjectionMatrix(int, int, int, int, int, int) = 0;   // slot  10  -> PC 0x004de2e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
+    virtual int SetWorldMatrix(const Matrix *, const Vector *) = 0;   // slot  11  -> PC 0x004ddf30 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetWorldMatrix(const Quaternion *, const Vector *) = 0;   // slot  12  -> PC 0x004de080 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetNoWorldMatrix() = 0;   // slot  13  -> PC 0x004de110
+    virtual int SetViewMatrix(int, int) = 0;   // slot  14  -> PC 0x004de160 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetupLights(int, int, int, int) = 0;   // slot  15  -> PC 0x004bf150 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int GetGlobalLightDirection() = 0;   // slot  16  -> PC 0x004abef0
+    virtual int CreateVertexBuffer(int, int, int, int) = 0;   // slot  17  -> PC 0x004e94b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int FinaliseRenderGroup(int) = 0;   // slot  18  -> PC 0x004e9db0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int ProcessAndRenderGeometry(int) = 0;   // slot  19  -> PC 0x004dd460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int ProcessAndRenderGeometryNoSetup(int) = 0;   // slot  20  -> PC 0x004dd900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int ProcessPoint(int, int) = 0;   // slot  21  -> PC 0x004dd9f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int GetProjectedSize(int, int) = 0;   // slot  22  -> PC 0x004ddb30 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int TransformVector(int, int) = 0;   // slot  23  -> PC 0x004ddb70 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int TransformAndProject(int, int) = 0;   // slot  24  -> PC 0x004ddc00 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int TransformProjectAndScale(int, int) = 0;   // slot  25  -> PC 0x004ddce0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int CalculateMatrices() = 0;   // slot  26  -> PC 0x004abf00
+    virtual int DoesMapTypeUseAlphaChannel(int) = 0;   // slot  27  -> PC 0x004e1f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int DoesMapTypeHaveCoordSet(int) = 0;   // slot  28  -> PC 0x004e1f50 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int DoesMapTypeModifyVertices(int) = 0;   // slot  29  -> PC 0x004e1f80 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int IsEffectAvailable(int) = 0;   // slot  30  -> PC 0x00406cd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int IsStencilBufferPresent();   // slot  31  -> PC 0x004ac030
+    virtual int CreateRenderSetup(int) = 0;   // slot  32  -> PC 0x004e24f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int CreateBumpMapDirections(int) = 0;   // slot  33  -> PC 0x004de460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetStencilBuffer(int) = 0;   // slot  34  -> PC 0x004dee20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetStencilWrites(int) = 0;   // slot  35  -> PC 0x004dee90 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetStencilTestOp(int) = 0;   // slot  36  -> PC 0x004deed0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetStencilWriteOp(int, int, int) = 0;   // slot  37  -> PC 0x004deff0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
+    virtual int SetZBuffer(int) = 0;   // slot  38  -> PC 0x004dc7f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetZBufferBias(int) = 0;   // slot  39  -> PC 0x004dc8c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetZBufferWriteOnly() = 0;   // slot  40  -> PC 0x004dc900
+    virtual int SetSkyBoxClearsZBuffer(int) = 0;   // slot  41  -> PC 0x004dc960 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SkyBoxClearsZBuffer() = 0;   // slot  42  -> PC 0x004dc990
+    virtual int SunIsVisibleAt(int, int, int);   // slot  43  -> PC 0x004abdd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
+    virtual int CreateViewport(int, int, int, int) = 0;   // slot  44  -> PC 0x004ae360 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int SetViewport(int, int, int, int, int) = 0;   // slot  45  -> PC 0x004ae3d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (5) is measured]
+    virtual int SetCurrentViewport(int) = 0;   // slot  46  -> PC 0x004ae430 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int DeleteViewport(int) = 0;   // slot  47  -> PC 0x004ae5a0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetMaterialColourOverride(int) = 0;   // slot  48  -> PC 0x004df190 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RemoveMaterialColourOverride() = 0;   // slot  49  -> PC 0x004df220
+    virtual int SetTransparency(int) = 0;   // slot  50  -> PC 0x004dccc0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetTransparencyOverride(int) = 0;   // slot  51  -> PC 0x004df230 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RemoveTransparencyOverride() = 0;   // slot  52  -> PC 0x004df250
+    virtual int CreateTexture(int, int, int, int, int, int, int) = 0;   // slot  53  -> PC 0x004d9f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (7) is measured]
+    virtual int CreateMipMaps(int, int, int) = 0;   // slot  54  -> PC 0x004da5e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
+    virtual int CreateNormalMap(int, int) = 0;   // slot  55  -> PC 0x004db650 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int UploadTexture(int, int, int, int) = 0;   // slot  56  -> PC 0x004d9cb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int RemoveTexture(int) = 0;   // slot  57  -> PC 0x004da1e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int AreCubeTexturesAvailable() = 0;   // slot  58  -> PC 0x004aeb30
+    virtual int UploadCubeTexture(int, int, int, int) = 0;   // slot  59  -> PC 0x004d9dc0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int SetRenderTarget(int) = 0;   // slot  60  -> PC 0x004dfd80 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RenderOverlay(int, int) = 0;   // slot  61  -> PC 0x004df260 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int RenderTerrain(int) = 0;   // slot  62  -> PC 0x004ea690 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetTerrainGeometry(int, int, int, int, int, int) = 0;   // slot  63  -> PC 0x004eb9d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
+    virtual int CreatePrimitiveBuffer(int, int) = 0;   // slot  64  -> PC 0x004e9e10 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetFog(int) = 0;   // slot  65  -> PC 0x004dc6e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetFogColour(int) = 0;   // slot  66  -> PC 0x004dc740 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetFogRange(int, int) = 0;   // slot  67  -> PC 0x004dc790 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int GetAdditionalVertexFlags(int) = 0;   // slot  68  -> PC 0x004aeb50 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetTexture(int) = 0;   // slot  69  -> PC 0x004ac040 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int CreateAVIVideoFile(int, int) = 0;   // slot  70  -> PC 0x004ea460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetupTextureRedirection(int, int) = 0;   // slot  71  -> PC 0x004db900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetTextureCoordModifier(int, int) = 0;   // slot  72  -> PC 0x004dfd10 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetRenderPipeline(int) = 0;   // slot  73  -> PC 0x004e0560 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetCustomAlpha() = 0;   // slot  74  -> PC 0x004ac060
+    virtual int SetCustomAlpha(int) = 0;   // slot  75  -> PC 0x004ac070 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetPerformanceStats(int) = 0;   // slot  76  -> PC 0x004ac080 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetMaxTextureSize() = 0;   // slot  77  -> PC 0x004ac0a0
+    virtual int RenderLineList(int, int) = 0;   // slot  78  -> PC 0x004e02d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int RenderTriangleList(int, int) = 0;   // slot  79  -> PC 0x004e03d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int RenderPolygon(int) = 0;   // slot  80  -> PC 0x004e0db0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetupParticleRendering(int, int, int, int) = 0;   // slot  81  -> PC 0x004df6b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int RenderParticle(int) = 0;   // slot  82  -> PC 0x004df7d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RenderParticleSetup(int) = 0;   // slot  83  -> PC 0x004df6e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RenderShadowVolume(int) = 0;   // slot  84  -> PC 0x004dffb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RenderShadow() = 0;   // slot  85  -> PC 0x004e00d0
+    virtual int GetShadowBuffer() = 0;   // slot  86  -> PC 0x004ac0d0
+    virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int) = 0;   // slot  87  -> PC 0x004ac0e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
+    virtual int DeletePlatformSpecificGeometry(int) = 0;   // slot  88  -> PC 0x00403930 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetPlatformSpecificGeometry(int, int, int) = 0;   // slot  89  -> PC 0x004abdd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
+    virtual int SetMapTypeTransform(int, int, int) = 0;   // slot  90  -> PC 0x004e18a0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
+    virtual int GetNumScreenResolutions() = 0;   // slot  91  -> PC 0x004ad5a0
+    virtual int GetScreenResolution(int, int, int, int, int) = 0;   // slot  92  -> PC 0x004ad5c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (5) is measured]
+    virtual int SetScreenResolution(int, int, int, int) = 0;   // slot  93  -> PC 0x004ad640 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int UseHighResolutionTextures();   // slot  94  -> PC 0x004dc4c0
+    virtual int SetMirrored(int);   // slot  95  -> PC 0x004ac0f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetLoadingTexture(int);   // slot  96  -> PC 0x004ac100 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetVideoRAMScheme();   // slot  97  -> PC 0x004ac110
+    virtual int SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int DegradeVideoRAMScheme();   // slot  99  -> PC 0x004dc250
+    virtual int UsesShadowVolumes();   // slot 100  -> PC 0x004aeb70
+    virtual int GetTextureMemory();   // slot 101  -> PC 0x004aec60
+    virtual int UsingHardwareTransformation();   // slot 102  -> PC 0x004ac120
+    // 0x004be460 (PS2 ConvertHSVToBGR__9cRendererFiii) -- 10-bit fixed-point HSV -> packed BGRA.
+    cRenderBGRA ConvertHSVToBGR(int h, int s, int v);
+    // 0x004bdf00. **NAME NOW ORACLE-ATTESTED** (2026-08-13): the PS2 twin of cWeaponCorkScrew::Render calls
+    // it as `GetZOrder__9cRendererFPC6Vector`, which also fixes the parameter type (`PC6Vector` = const
+    // Vector *). It had been carried as the invented placeholder `PrepareBatch4bdf00` -- a name containing
+    // its own address -- in TU-local views in src/firework/FireWorks.cpp and src/geyser/Geyser.cpp; both
+    // are noted there. Returns the depth-sort key the effect batch is drawn with.
+    int         GetZOrder(const Vector *pos);
+    char           _pad0[0x78];            // +0x04  (+0x00 is the vptr -- see the vtable view above)
+    sRenderContext *device;                // +0x7c   render-context/viewport (per-effect DrawBatch)
+    char           _pad80[0x88 - 0x80];    // +0x80
+    cMaterial      *materials;             // +0x88   material heap array (stride 0x5c)
+    sTextureBind   *binds;                 // +0x8c   texture-bind handle array (stride 8)
+    int             bindCount;             // +0x90
+    char           _pad94[0x98 - 0x94];    // +0x94
+    sTextureBind  **releaseList;           // +0x98   binds whose tex needs release/reset
+    int             releaseCount;          // +0x9c
+    cTexResource  **resourceList;          // +0xa0   resources with an optional reset hook @+0x54
+    int             resourceCount;         // +0xa4
+    sMatAnimEntry  *animators;             // +0xa8   registered material animators (stride 0xc)
+    int             animatorCount;         // +0xac
+    int             delayedFlag;           // +0xb0   delayed-texture-loading enabled
+    char           _padb4[0x4c4 - 0xb4];   // +0xb4
+    sShadowGrowArray *terrainShadowList;   // +0x4c4  projected-shadow terrain growable array
+
+    // --- Textures.cpp (texture/material manager) ---
+    void UpdateResources();                              // 0x004c0910 (PS2 0x0020f0e0)
+// Find-or-claim an animated-texture slot in the 32 x 0x194 table @+0x94.
+struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);  // 0x004c09a0 (PS2 0x0020f1f0)
+    void UnregisterMaterialAnimator(cMaterialAnimator fn);  // 0x004c1150 (PS2 0x00210070)
+    cMaterial *GetMaterial(int index);                   // 0x004c06d0
+    cMaterial *GetMaterial(unsigned char *name);         // 0x004c06f0
+    sTextureBind *GetTextureBind(void *tex);             // 0x004c0b30 (linear search; DONE pack — loop-rotation crack)
+    int   AddTexture(cBaseTexture *tex, unsigned short maptype);   // 0x004c0a60
+    // PS2 attests the 2nd param as `eMapType`, not int: cRenderer::LoadTexture(const char*,eMapType,
+    // int,int,int) @0x0020F400. Kept as `int` because the enumerator NAMES are not attested anywhere and
+    // inventing them would be a guess; it is one dword by value either way, so this is a naming TODO, not
+    // a layout risk. There is also an attested 1-arg overload cRenderer::LoadTexture(int) @0x0020FAF0.
+    int   LoadTexture(const char *name, int mapType, int c, int d, int e); // 0x004c0b70  [param2 TODO: eMapType]
+    // 0x004c0770 -- takes a filled cMaterialProps and returns a material handle (stored straight into
+    // cLegoMiniFig +0x17c, which cLegoMiniFig::ShutdownShield frees with UnloadMaterial).
+    // [NAME UNATTESTED -- deliberately address-based. NO row and NO oracle line; the call is a masked
+    //  reloc, so a wrong-but-plausible name would be invisible to the matcher.]
+    // 0x004c0770 -- ORACLE-ATTESTED (t240): `LoadMaterial__9cRendererFRC14cMaterialPropsi`.
+    // The old `LoadMaterial` was an address-suffixed placeholder, absent from LR2.MAP. The row
+    // signature is (const cMaterialProps&, int); the declared pointer spelling is left as-is --
+    // a separate param-type question, and both call sites pass a pointer.
+    int   LoadMaterial(struct cMaterialProps *props, int flag);            // 0x004c0770
+    void  UnloadTexture(int handle, int b);              // 0x004c0ee0 (a.k.a. FreeTexture)
+    void  UnloadMaterial(int mat);                         // 0x004c1050
+    void  SetDelayedTextureLoading(int flag);            // 0x004c14f0
+
+    // --- Renderer.cpp / Shadows.cpp ---
+    int   InitialiseGeneric();                           // 0x004be0a0 (PS2 0x2f6f80)
+    // NAME RECOVERED 2026-08-01 from cModel::ProduceShadowInfo's twin, which calls it as
+    // InitialiseProjectedShadows__9cRendererFv -- `Fv` (this only, void), and the PC function is likewise
+    // __thiscall with no arguments. Models.h had it as the unnamed "FUN_004be650 shadow-resource init".
+    // REFCOUNTED: guards on the counter at +0x130 (this[0x130]) and does the work only on the 0->1 edge,
+    // but bumps the counter on EVERY call. Builds the projected-shadow render object (0x3c bytes, fn-ptr
+    // callback 0x0043b860), loads "game data\common\effects\shadow*" via LoadTexture, and registers it.
+    void  InitialiseProjectedShadows();                  // 0x004be650 (PS2 InitialiseProjectedShadows__9cRendererFv)
+    // PS2 attests both params as cTerrain2* (Renderer.cpp). Declared void* here so existing callers that
+    // already hold a void* keep compiling; the attested type is recorded rather than guessed at.
+    void  AddTerrainToShadowList(void *terrain);         // 0x004be5b0 (PS2 0x2f7620 cTerrain2*; FLOOR)
+    void  RemoveTerrainFromShadowList(void *terrain);    // 0x004be5e0 (PS2 0x2f7650 cTerrain2*)
+};
+
+// The singleton pointer itself. NAME IS ORACLE-ATTESTED: LR2.MAP carries `gpRenderer` in .sdata, owned
+// by "PS2 Rendering.cpp"; the definition lives in this TU's PC twin, src/render/Rendering.cpp. Every
+// consumer should reach the renderer through THIS declaration -- the tree previously carried ~28 invented
+// per-TU names (gRenderer / g_renderer / gAIQuadRenderer / gSkyRenderer / ...) for this one global.
+extern cRenderer *gpRenderer;                            // 0x00549dfc
+
+#endif // LR2_RENDERER_H

@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""audit_no_asm_raw.py - ratchet for the NO ASM / NO RAW rule (user rule 27.11.2026, see AGENTS.md).
+
+Scans src/ and include/ (*.c *.cpp *.h *.hpp *.inl) for
+  ASM      __asm / _asm blocks, _emit / __emit, __declspec(naked)
+  ADDR     hard-coded absolute image addresses used as pointers: (T*)0x004xxxxx..0x007xxxxx,
+           reinterpret_cast<...>(0x...), *(T*)0x...
+  OFFSET   raw offset pointer arithmetic: (char*)p + N, (unsigned char*)p + N, (BYTE*)p + N, (int)p + N,
+           and this/self reinterpreted as a primitive array: (int *)this, (char *)self
+Comments are stripped first. Vendored code (src/crt, src/vendor*, paths containing 'ogg'/'vorbis') is
+reported separately and does not gate (statically linked third-party code is an accepted floor).
+
+  python tools/audit_no_asm_raw.py                  summary vs baseline, exit 1 if anything increased
+  python tools/audit_no_asm_raw.py --list [--src F] list findings (file:line kind text)
+  python tools/audit_no_asm_raw.py --write-baseline (re)write docs/evidence/_audit/no_asm_raw_baseline.json
+                                                    - only to LOWER the baseline after a cleanup
+"""
+import argparse, json, os, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.join(ROOT, 'docs', 'evidence', '_audit', 'no_asm_raw_baseline.json')
+EXT = ('.c', '.cpp', '.h', '.hpp', '.inl')
+PATTERNS = {
+    'ASM': re.compile(r'\b(__asm|_asm)\b|\b_{1,2}emit\b|__declspec\s*\(\s*naked\s*\)'),
+    'ADDR': re.compile(r'\(\s*[\w:<>\s]+\*+\s*\)\s*0x0*[4-7][0-9A-Fa-f]{5}\b'
+                       r'|reinterpret_cast\s*<[^>]+>\s*\(\s*0x[0-9A-Fa-f]{6,8}\s*\)'),
+    'OFFSET': re.compile(r'\(\s*(?:unsigned\s+)?(?:char|BYTE|u8|uint8_t|int|unsigned|DWORD)\s*\*?\s*\)\s*'
+                         r'\(?\s*\w+(?:->\w+)*\s*\)?\s*\+\s*(?:0x[0-9A-Fa-f]+|\d+)\b'
+                         # this/self reinterpreted as a primitive array: (int *)this, (char*)self ...
+                         r'|\(\s*(?:unsigned\s+)?(?:char|int|short|float|BYTE|WORD|DWORD|u8|u16|u32)\s*\*+\s*\)\s*\(?\s*(?:this|self)\b'),
+}
+VENDORED = re.compile(r'(^|/)(src/crt|src/vendor[^/]*)(/|$)|ogg|vorbis', re.I)
+
+
+def strip_comments(t):
+    t = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), t, flags=re.S)
+    return re.sub(r'//[^\n]*', '', t)
+
+
+def scan(paths):
+    out = []
+    for top in paths:
+        for dp, dn, fn in os.walk(top):
+            dn[:] = [d for d in dn if d not in ('goldens', '__pycache__')]
+            for f in fn:
+                if not f.lower().endswith(EXT):
+                    continue
+                p = os.path.join(dp, f)
+                rel = os.path.relpath(p, ROOT).replace('\\', '/')
+                try:
+                    t = strip_comments(open(p, encoding='utf-8', errors='replace').read())
+                except OSError:
+                    continue
+                for i, line in enumerate(t.split('\n'), 1):
+                    for k, rx in PATTERNS.items():
+                        if rx.search(line):
+                            out.append((rel, i, k, line.strip()[:120]))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--list', action='store_true')
+    ap.add_argument('--src', help='restrict to one file (repo-relative)')
+    ap.add_argument('--write-baseline', action='store_true')
+    a = ap.parse_args()
+    finds = scan([os.path.join(ROOT, 'src'), os.path.join(ROOT, 'include')])
+    if a.src:
+        want = a.src.replace('\\', '/')
+        finds = [x for x in finds if x[0] == want]
+    counts = {}
+    for rel, _, k, _ in finds:
+        counts.setdefault(rel, {}).setdefault(k, 0)
+        counts[rel][k] += 1
+    if a.list:
+        for rel, i, k, txt in finds:
+            print(f'{rel}:{i}: {k:6} {"(vendored) " if VENDORED.search(rel) else ""}{txt}')
+    tot = {k: 0 for k in PATTERNS}
+    vend = {k: 0 for k in PATTERNS}
+    for rel, c in counts.items():
+        for k, n in c.items():
+            (vend if VENDORED.search(rel) else tot)[k] += n
+    print(f'NO-ASM/RAW: game code {tot}  files={sum(1 for r in counts if not VENDORED.search(r))} | vendored {vend}')
+    if a.write_baseline:
+        if a.src:
+            raise SystemExit('--write-baseline needs the full scan (no --src)')
+        json.dump({'note': 'ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN',
+                   'counts': counts}, open(BASE, 'w', encoding='utf-8'), indent=1, sort_keys=True)
+        print(f'baseline written: {os.path.relpath(BASE, ROOT)}')
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import journal
+            tk = {}
+            for per in counts.values():
+                for k, v in per.items():
+                    tk[k] = tk.get(k, 0) + v
+            journal.add('ratchet', 'raw baseline lowered/written: ' + ' · '.join(f'{k} {v}' for k, v in sorted(tk.items())))
+        except Exception as e:
+            print(f'journal: {e}')
+        return 0
+    if not os.path.exists(BASE):
+        print('no baseline yet (run --write-baseline once)')
+        return 0
+    base = json.load(open(BASE, encoding='utf-8'))['counts']
+    worse = []
+    for rel, c in counts.items():
+        if VENDORED.search(rel):
+            continue
+        for k, n in c.items():
+            b = base.get(rel, {}).get(k, 0)
+            if n > b:
+                worse.append(f'{rel} {k} {b}->{n}')
+    if worse:
+        print('RATCHET FAIL (new asm/raw constructs):')
+        for w in worse:
+            print('  ' + w)
+        return 1
+    print('RATCHET PASS (no file gained asm/raw constructs)')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

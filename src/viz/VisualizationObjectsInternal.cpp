@@ -1,0 +1,79 @@
+// Visualization Objects Internal.cpp -- vzVertexPack / vzTrianglePack / vzPhysics.
+//
+// TU NAMED BY THE ORACLE: LR2.MAP lists every method below as "found in Visualization Objects Internal.cpp".
+// PC obj span 0x00501de0..0x00502ce9 -- a DIFFERENT .obj from Visualization Objects.cpp (0x004e83e0..
+// 0x004e8e79, src/viz/VisualizationObjects.cpp), hence its own file (one OG .obj = one src file).
+// Functions are written in PC address order (/Gy-).
+//
+// Not yet rebuilt here: 0x005028f0 vzVertexPack::Build, 0x00502a90 cPrimitiveBuffer::StackTriangles,
+// 0x00502b80. 0x00502a10 (SetBuffer, folded) is owned by src/loadingscreens/LoadingScreens.cpp (ICF).
+
+#include "VisualizationObjectsInternal.h"
+
+// vzVertexPack::Reset(int,Vector*,int)  (OG 0x005028d0, 0x17 bytes; PS2 0x002d4800)
+// ICF-folded with vzTrianglePack::Reset(int,unsigned short*,int) -- identical bodies.
+void vzVertexPack::Reset(int s, Vector *v, int n)
+{
+    start = s;
+    verts = v;
+    count = n;
+}
+
+// vzVertexPack::vzVertexPack()  (OG 0x005029f0, 0x12 bytes; PS2 0x002d47b0)
+// ICF-folded with vzTrianglePack::vzTrianglePack().
+vzVertexPack::vzVertexPack()
+{
+    Reset(0, 0, 0);
+}
+
+// vzTrianglePack::Build(int,int,int)  (OG 0x00502a20, 0x66 bytes; PS2 0x002d4a00)
+void vzTrianglePack::Build(int baseVertex, int n, int c)
+{
+    int total = start + n;
+    if (total <= buffer->numIndices / 3 && buffer->Lock_v01(0, total * 3, 1) == 1) {
+        buffer->StackTriangles(tris, start, baseVertex, count, c);
+        buffer->Unlock_v02(1, 1);
+    }
+}
+
+// vzPhysics::vzPhysics(const Vector&,const Matrix&,const Vector&)  (OG 0x00502b30, 0x44 bytes; PS2 0x002d4bb0)
+vzPhysics::vzPhysics(const Vector &p, const Matrix &o, const Vector &s)
+    : pos(p), ori(o), scale(s)
+{
+}
+
+// vzPhysics::InverseTransform(Vector&)  (OG 0x00502bf0, 0x49 bytes; PS2 0x002d4d30)
+void vzPhysics::InverseTransform(Vector &v)
+{
+    v.x -= pos.x;
+    v.y -= pos.y;
+    v.z -= pos.z;
+    v.TransposedMatMul(ori);
+    v.x /= scale.x;
+    v.y /= scale.y;
+    v.z /= scale.z;
+}
+
+// vzPhysics::Transform(Vector*)  (OG 0x00502c40, 0x49 bytes; PS2 0x002d4dd0)
+void vzPhysics::Transform(Vector *v)
+{
+    v->x *= scale.x;
+    v->y *= scale.y;
+    v->z *= scale.z;
+    *v *= ori;
+    v->x += pos.x;
+    v->y += pos.y;
+    v->z += pos.z;
+}
+
+// vzVertexPack::Overflow(int)  (OG 0x00502c90, 0x21 bytes; PS2 0x002d4e70)
+int vzVertexPack::Overflow(int n)
+{
+    return n + start > buffer->GetCapacity_v12();
+}
+
+// vzTrianglePack::Overflow(int)  (OG 0x00502cc0, 0x29 bytes; PS2 0x002d4ec0)
+int vzTrianglePack::Overflow(int n)
+{
+    return n + start > buffer->numIndices / 3;
+}

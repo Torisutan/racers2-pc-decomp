@@ -1,0 +1,162 @@
+// Car AI.cpp - cCarAIObject. PS2 twin Car AI.cpp / cCarAIObject. Anchored by GetObjectSize = `mov eax,0x32c; ret`
+// (unique @0x00455ce0, single vtable ref -> no ICF fold). GetObjectSize sweep. See [[legoweapons-subsystem]].
+
+#ifndef CARAI_H
+#define CARAI_H
+
+struct sInitCarAIObject;
+
+// The percept-type dispatch order ExaminePerception walks: six int entries, each a percept type,
+// tried in table order so earlier entries win. PS2 attests the symbol as PerceptPriority.
+extern int PerceptPriority[6];   // 0x005320b8
+// The minimum forward dot-product a pickup must have before the AI will divert to collect it.
+// PS2 attests the symbol as PickupMaxDotP; it lives in .data, so it is a TUNABLE.
+extern float PickupMaxDotP;      // 0x0056f7dc
+#include "Maths.h"      // Vector / Quaternion members
+#include "AISystem.h"   // cAIObject base (canonical; do NOT re-declare it here)
+struct cLegoWeapon;   // opaque here; DoWeaponUsage takes the weapon handle
+
+// cLegoAIObject -- the Lego-themed AI base (Car AI.cpp; PS2 vtable __vt__13cLegoAIObject). HIERARCHY
+// ATTESTED: cBonusAIObject : cLegoAIObject : cAIObject : cObject (BonusAIObject.h), and cCarAIObject
+// derives from it too (its PS2 EndCutScene/HasAIReachedTarget/SwitchingToAIControl override the base's).
+// LAYOUT ADDED 02.12.2026 (Car AI.cpp raw cleanup). The base OWNS +0x260/+0x26c/+0x2a4: its own
+// EndCutScene (PS2 0x281490, two stores) writes +0x260/+0x26c and HasAIReachedTarget reads +0x2a4. It ENDS
+// at or before +0x2a8, where Car (instance index) and Berg (start-sequence timer) store different things.
+// WHICH of the +0x1f8..+0x2a7 fields below are base vs Car-own is NOT attested -- they sit here because
+// the bound allows it; only Car AI.cpp reads them so far. Names [inferred].
+// The two PC bodies under this class's name are header-inline COMDATs on MSVC: 0x004534b0 landed in the
+// Berg AI.cpp cluster, 0x00455d10 in the Car AI.cpp one (PS2 order matches cCarAIObject::HasAIReachedTarget
+// there) -- labels kept as recorded; TODO re-attribute by address.
+struct cLegoAIObject : cAIObject {
+    int        m_i1f8;              // +0x1f8
+    Vector     m_spawnPos;          // +0x1fc  IAmStuckHelpMe: node position raised 2.0 in Y
+    Quaternion m_spawnOri;          // +0x208  IAmStuckHelpMe: line-of-sight orientation
+    int        m_i218;              // +0x218
+    char       _unk21c[0x238 - 0x21c];
+    int        m_i238;              // +0x238
+    float      m_recoverTimer;      // +0x23c
+    float      m_f240;              // +0x240
+    float      m_targetDist;        // +0x244  scaled against the corkscrew lead
+    int        _unk248;             // +0x248
+    float      m_skill;             // +0x24c  1 - skill = nemesis random range
+    float      m_f250;              // +0x250
+    char       _unk254[0x260 - 0x254];
+    int        m_cutSceneDone;      // +0x260  EndCutScene = 1
+    char       _unk264[0x26c - 0x264];
+    int        m_cutSceneState;     // +0x26c  EndCutScene / SwitchingToAIControl = 0
+    cAISection *m_prevSection;      // +0x270  snapshot of m_section before re-localising
+    int        m_prevSectionNode;   // +0x274  snapshot of m_sectionNode
+    char       _unk278[0x284 - 0x278];
+    cAtomPhysics *m_tracked;        // +0x284  tracked percept (checkpoint / pickup / locked target)
+    char       _unk288[0x2a4 - 0x288];
+    int        m_reachedTarget;     // +0x2a4  HasAIReachedTarget
+
+    void EndCutScene();          // 0x004534b0 (PS2 0x281490)  end the AI cut-scene: +0x260=1, +0x26c=0
+    int  HasAIReachedTarget();   // 0x00455d10 (PS2 0x2814a0)  return the reached-target flag @+0x2a4
+};
+typedef char _chk_cLegoAIObject_reached[(offsetof(cLegoAIObject, m_reachedTarget) == 0x2a4) ? 1 : -1];
+typedef char _chk_cLegoAIObject_tracked[(offsetof(cLegoAIObject, m_tracked) == 0x284) ? 1 : -1];
+
+struct cCarAIObject : cLegoAIObject {
+    // LAYOUT ADDED 02.12.2026 (Car AI.cpp raw cleanup); sizeof 0x32c = GetObjectSize. Several words are read
+    // both as int and as float by the OG (float bit patterns stored as integer moves), hence the unions.
+    // Names [inferred].
+    int        m_instanceIndex;     // +0x2a8  ctor: ++RefCount
+    int        m_i2ac;              // +0x2ac
+    int        m_forwards;          // +0x2b0  0 = running the racing line backwards (negate node dir)
+    char       _unk2b4[0x2bc - 0x2b4];
+    int        m_i2bc;              // +0x2bc
+    union { float m_stateTimer; int m_stateTimerBits; };   // +0x2c0
+    int        _unk2c4;             // +0x2c4
+    int        m_state;             // +0x2c8  1 = following, 3 = locked on m_tracked
+    float      m_f2cc;              // +0x2cc
+    union { float m_f2d0; int m_i2d0; };                   // +0x2d0
+    union { float m_checkpointDt; int m_checkpointDtBits; };   // +0x2d4
+    union { float m_stuckTimer; int m_stuckTimerBits; };   // +0x2d8
+    int        _unk2dc;             // +0x2dc
+    float      m_aheadDist;         // +0x2e0
+    union { float m_weaponTimer; int m_weaponTimerBits; }; // +0x2e4  weapon release time
+    union { float m_f2e8; int m_i2e8; };                   // +0x2e8
+    Vector     m_velocity;          // +0x2ec
+    char       _unk2f8[0x308 - 0x2f8];
+    int        m_heldWeapon;        // +0x308
+    int        _unk30c;             // +0x30c
+    float      m_pathOffset;        // +0x310  actual lateral path offset
+    union { float m_desiredPathOffset; int m_desiredPathOffsetBits; };   // +0x314
+    int        m_snapped;           // +0x318  IAmStuckHelpMe teleport latch
+    union { float m_rage; int m_rageBits; };               // +0x31c
+    union { float m_rageLimit; unsigned int m_rageLimitBits; };   // +0x320
+    int        m_i324;              // +0x324
+    cGeneralMobile *m_m328;         // +0x328
+    // (PS2 attests the 0x0056f818 instance counter as the static cCarAIObject::RefCount; CarAI.cpp still
+    //  spells it DAT_0056f818 until the ??_G 0x00455d20 is retired onto a real virtual dtor.)
+
+    cCarAIObject(sInitCarAIObject &init);   // 0x00455ca0 [declared-only ctor; masked reloc]
+    int GetObjectSize();   // 0x00455ce0 (PS2 cCarAIObject::GetObjectSize) -- return 0x32c
+    void InitialiseObject();   // 0x00455d60 (cObject vtable slot 4) -- base init then own slot 20
+    // NOT static: the OG call site inside UpdateObject emits `mov ecx,esi` before the call, i.e. a
+    // __thiscall with `this` in ECX (a static member would be __cdecl and set up no ECX). The BODY never
+    // reads `this`, so the compiled bytes of 0x00458680 are unchanged by the declaration.
+    int IsTrackAIIsCrapAt();          // 0x00458680 (PS2 0x27fc30) -- story-session mode gate
+    void StandardProjectileUsage();   // 0x00459180 [declared-only; called by the Use* helpers]
+    // Arm the nemesis weapon: set the use-flag bit and schedule its release time into +0x2e4.
+    void UseNemesis(int fire);        // 0x004590b0 (PS2 UseNemesis__12cCarAIObjectFi 0x280aa0)
+    void UseCorkscrew(int use);       // 0x00458fe0 (PS2 0x280960)
+    void SwitchingToAIControl();      // 0x00458cf0 (PS2 0x280500)
+    void MrHatesHatesYouAll();        // 0x00459460 (PS2 0x280f30)
+    void UseStealth(int use);         // 0x00459040 (PS2 0x2809f0)
+    void UseBloodhound(int use);      // 0x00458fc0 (PS2 0x280940)  set weapon bit @+0x5d |= 8, timer @+0x2e4 = 0.1f
+    // 0x00458e70 (PS2 UseThunderball__12cCarAIObjectFi) -- completes the Use* family.
+    void UseThunderball(int allowRandomDelay);
+    // 0x00458a70 (PS2 CheckpointTest__12cCarAIObjectFf) -- re-decide which way round the track to go.
+    void CheckpointTest(float dt);
+    // 0x00457260 (PS2 UpdateDesiredPathOffset__12cCarAIObjectFv) -- ease the lateral path offset.
+    void UpdateDesiredPathOffset();
+    // 0x00458160 (PS2 DoCheckpointInteraction__12cCarAIObjectFv) -- should we cut toward the
+    // checkpoint we are tracking? Returns 1 when the AI commits to it.
+    int  DoCheckpointInteraction();
+    // 0x00458340 (PS2 DoPowerupCollect__12cCarAIObjectFv) -- steer toward a tracked pickup.
+    int  DoPowerupCollect();
+    // 0x00457ab0 (PS2 DoObstacleAvoid__12cCarAIObjectFv) -- NAMED 2026-08-01 from the
+    // ExaminePerception twin, which dispatches to it for percept types 0, 4 and 6.
+    int  DoObstacleAvoid();
+    // 0x00457dd0 (PS2 DoCarInteraction__12cCarAIObjectFv) [declared-only; still unreconstructed]
+    int  DoCarInteraction();
+    // 0x004577b0 (PS2 ExaminePerception__12cCarAIObjectFv) [declared-only; see status.json]
+    void ExaminePerception();
+    void UpdateLockedState();         // 0x00458d70 (PS2 0x2805b0)
+    void IAmStuckHelpMe();            // 0x00458540 (PS2 0x27fae0)
+    // 0x00458be0 (PS2 DoRageUsage__12cCarAIObjectFv) -- decide whether the AI should be raging.
+    void DoRageUsage();
+    // 0x00455cf0 (PS2 EndCutScene__12cCarAIObjectFv 0x281400, 16B) -- added 39w. **THE CLASS'S OWN
+    // EndCutScene, DISTINCT FROM cLegoAIObject::EndCutScene 0x004534b0.** Same two-store shape, but this
+    // one sets +0x2c8 where the cLegoAIObject one sets +0x260; both clear +0x26c. Two separate PS2 symbols
+    // at two separate addresses (0x281400 vs 0x281490), so these are genuinely two functions, not an alias.
+    void EndCutScene();
+    // 0x00455d20 -- MSVC ??_G, VTABLE SLOT 0 of the class vtable 0x00532180 (the ONLY dword in the whole
+    // image pointing here). The class's own ~cCarAIObject is INLINED into it: restore the vptr, decrement
+    // the live-instance counter @0x0056f818, then chain the cObject base dtor 0x004a2ed0.
+    void *ScalarDeletingDtor(char flags);
+    // 0x004560f0 (PS2 UpdateObject__12cCarAIObjectFf 0x0027cac0, MAP:16245) -- cCarAIObject vtable
+    // SLOT 6 (0x00532198). THE per-frame driver. Returns 1 (the sole `mov eax,1` is scheduled between the
+    // third and fourth POP, which is what a plain `return 1` tail of a non-void function costs).
+    int  UpdateObject(float dt);
+    // Declared-only members reached ONLY through UpdateObject. Addresses attested by caller-side
+    // rel32 resolution from the UpdateObject body; PS2 twins named in LR2.MAP.
+    void Recovering();               // 0x00457430 (PS2 Recovering__12cCarAIObjectFv)
+    void Following(float dt);        // 0x00457670 (PS2 Following__12cCarAIObjectFf)
+    void DoMoveToPoint(float dt);    // 0x004595c0 (PS2 DoMoveToPoint__12cCarAIObjectFf)
+    void DecideWhereToGo(float dt);  // 0x00456a00 (PS2 DecideWhereToGo__12cCarAIObjectFf)
+    void DoWeaponUsage(cLegoWeapon *weapon);   // 0x00458dc0 (PS2 DoWeaponUsage__12cCarAIObjectFP12cLegoWeapon)
+};
+
+typedef char _chk_cCarAIObject_state[(offsetof(cCarAIObject, m_state) == 0x2c8) ? 1 : -1];
+typedef char _chk_cCarAIObject_weapon[(offsetof(cCarAIObject, m_weaponTimer) == 0x2e4) ? 1 : -1];
+typedef char _chk_cCarAIObject_size[(sizeof(cCarAIObject) == 0x32c) ? 1 : -1];
+
+// cRegisterCarAIObject — object-registry factory for cCarAIObject (PS2 cRegisterCarAIObject, Car AI.cpp).
+struct cRegisterCarAIObject {
+    void *MakeGameObj(int version, void *initData);   // 0x00455c70  new(0x32c) + cCarAIObject ctor
+};
+
+#endif // CARAI_H

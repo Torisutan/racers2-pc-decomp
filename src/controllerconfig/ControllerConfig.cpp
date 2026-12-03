@@ -1,0 +1,172 @@
+// Controller Config.cpp — cControllerConfig. PS2 twin Controller Config.cpp / cControllerConfig. Backend base.
+
+#include "ControllerConfig.h"
+#include "MenuItems.h"   // cMenuItem + its ~cMenuItem @0x00419730 (replaces the MenuItemDtor view)
+
+void operator delete(void *p);   // 0x004a41b0
+// vt_cStringSelect (0x0052fafc) now comes from MenuItems.h, included above.  cStringSelect vtable (restored by the inlined ~cStringSelect)
+
+// The two configured cStringSelect option widgets (@cControllerConfig+0x180 / +0x17c). ShutDown fires a slot-2
+// (byte 8) cleanup virtual on each, then inlines ~cStringSelect: restore the vtable, chain to ~cMenuItem
+// (0x419730), operator delete. Placeholder-virtual view -- only slot 2 is exercised. [inferred slot name]
+struct cStringSelectWidget {
+    virtual void v0() {} virtual void v1() {}
+    virtual void Cleanup();       // slot 2 (byte 0x08)
+};
+
+// cControllerConfig::HasOtherPlayerAlreadyMappedThisButton(int, int, eDeviceType) const  (OG 0x00416aa0,
+// 0x5c bytes; PS2 0x32aff0) — unless the device is the sentinel type 3, scan the two player banks of the live
+// mapping table (@this+0x104, +0xc-based; bank 1 = 2 rows checking the +4 field, bank 2 = 9 rows checking the
+// +0x14 field, both matching the +0 code field) and return 1 if another mapping already uses (button, code).
+// Body-confirmed == PS2 HasOtherPlayerAlreadyMappedThisButton (PC folds the +0xc base offset into the pointer).
+int cControllerConfig::HasOtherPlayerAlreadyMappedThisButton(int button, int code, int deviceType) const
+{
+    if (deviceType != 3) {
+        int *base = (int *)(*(int *)((char *)this + 0x104) + 0xc);
+        int *p1 = base;
+        int i = 0;
+        do {
+            if (p1[1] == button && p1[0] == code)
+                return 1;
+            i = i + 1;
+            p1 = p1 + 2;
+        } while (i < 2);
+        int *p2 = base;
+        i = 0;
+        do {
+            if (p2[5] == button && p2[0] == code)
+                return 1;
+            i = i + 1;
+            p2 = p2 + 2;
+        } while (i < 9);
+    }
+    return 0;
+}
+
+// cControllerConfig::ShutDown()  (OG 0x004158b0, 0x79 bytes; PS2 0x3299f0) — tear down the two configured
+// cStringSelect option widgets (@+0x180 then @+0x17c): fire each widget's slot-2 cleanup virtual, then inline
+// ~cStringSelect (restore its vtable, chain to ~cMenuItem, operator delete) and null the slot. The two blocks
+// are identical mirrors. Body-confirmed == PS2 ShutDown.
+void cControllerConfig::ShutDown()
+{
+    if (*(cStringSelectWidget **)((char *)this + 0x180) != 0) {
+        (*(cStringSelectWidget **)((char *)this + 0x180))->Cleanup();
+        cStringSelectWidget *p = *(cStringSelectWidget **)((char *)this + 0x180);
+        if (p != 0) {
+            *(int *)p = (int)&vt_cStringSelect;
+            ((cMenuItem *)p)->~cMenuItem();   // 0x00419730
+            operator delete(p);
+        }
+        *(void **)((char *)this + 0x180) = 0;
+    }
+    if (*(cStringSelectWidget **)((char *)this + 0x17c) != 0) {
+        (*(cStringSelectWidget **)((char *)this + 0x17c))->Cleanup();
+        cStringSelectWidget *p = *(cStringSelectWidget **)((char *)this + 0x17c);
+        if (p != 0) {
+            *(int *)p = (int)&vt_cStringSelect;
+            ((cMenuItem *)p)->~cMenuItem();   // 0x00419730
+            operator delete(p);
+        }
+        *(void **)((char *)this + 0x17c) = 0;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Load-time key-label table -- PC 0x0055e8e8, 28 records x 0x28 = 0x460. Built by this compiland's
+// CRT dynamic-initializer body (PC 0x00414b00, 0x8c5; dumpbin label `_$E1`), reached ONLY through CRT
+// init-table slot 0x0053d144 -> thunk 0x00414af0 -> 0x00414b00; it has ZERO direct call sites.
+// NO ORACLE NAME for the table or for either ctor (LR2.MAP census: no PS2 data object of size 0x460
+// exists, and no 28-record object at any multiple of 0x28 in [0x280,0x600]). Every name below is
+// [inferred] from the code that writes the table. The TU-level oracle anchor
+// __sinit_Controller Config.cpp (PS2 0x00397CE0, 0x54C .init) is MANY-TO-ONE for this compiland --
+// PC splits its dynamic init across at least this body and 0x004154f0 (AxisLookupTable) -- so it is
+// NOT claimed as a 1:1 twin of this body.
+//
+// THE TABLE IS RUNTIME-ZERO -- it carries NO load-time literals. Measured on the retail PE:
+//   .data va=0x0053d000  vsize=0x1c6b98  rsize=0x17000  =>  last FILE-BACKED byte = 0x00553fff,
+//   i.e. va+rsize == 0x00554000 (asserted against the parsed section table).
+//   0x0055e8e8 is 0xa8e8 PAST that end, and RetailPE.read(0x0055e8e8, 0x460) returns None
+//   ("not file-backed"). The linker merged the zero-fill area into .data. So NOTHING here is a
+//   literal lifted out of the image: 100% of the content is produced by this body at load time from
+//   immediates in .text. The integers in the table below cite THIS BODY, not the data image.
+//
+// LAYOUT -- measured from the writers, not from pointer arithmetic (4 + 9*4 == 0x28 exactly):
+//   +0x00 int32 key           -- 7 records get an open `mov [abs],imm32`, 21 get `*p = key` in the ctor
+//   +0x04..+0x24 9 x { u16 ch; u16 nul }
+//        The element ctor (PC 0x004154d0, 0xc) is exactly `store16 0 / store16 0 / ret` -- it zeroes
+//        TWO 16-bit fields; the record ctor's zero loop is `mov word[ecx],dx / mov word[ecx+2],dx /
+//        add ecx,4`, 9 iterations (the 0x66 prefix is what fixes the width). The reader returns a
+//        short*, so each element is a one-character, zero-terminated 16-bit string. Every value below
+//        is <= 0xfc, so the terminator half is always 0 -- which is why the ctor takes unsigned char.
+//
+// ARGUMENT ORDER -- push order was MEASURED, not assumed. The body pushes e8..e0 and then the key
+// LAST, and the callee maps them in order onto label[0..8]. Cross-checked against the asymmetric
+// rows (key 12: 43 47 45 45 41 223 39 39 43, key 26, key 43) and against key 14's single 0x7a
+// landing at e5, so the table below is not a transposed guess.
+//
+// BUILD ORDER MATTERS: the element ctor exists before the record ctor, both exist before the table,
+// and BOTH ctors are defined inline in the class body -- C2 must be able to inline them into the
+// initializer. Out-of-line definitions collapse the body to 337 insns instead of 567.
+//
+// The explicit `sKeyLabelChar(cN)` temporary is load-bearing, not stylistic: the implicit converting
+// ctor makes C2 stop inlining one record earlier (5 vector-iterated records instead of the OG's 6),
+// which is exactly 42-11 = 31 instructions of the original 567. Writing it explicitly earns the
+// OG's own three-way construction: 1 open-coded record + 6 via ??_H vector iterator + 21 direct calls.
+// Content is closed: 280/280 slots, 0 unknowns. Values from retail code, never guessed.
+// ---------------------------------------------------------------------------------------------
+
+struct sKeyLabelChar {            // [inferred] 4-byte element; PC 0x004154d0 builds it
+    unsigned short ch;
+    unsigned short nul;
+    sKeyLabelChar() { ch = 0; nul = 0; }
+    sKeyLabelChar(unsigned char c) { ch = c; nul = 0; }
+};
+
+struct sKeyLabelRecord {          // [inferred] 0x28 record; PC 0x004153d0 builds it (thiscall, ret 0x28)
+    int key;
+    sKeyLabelChar label[9];
+    sKeyLabelRecord(int keyIn, unsigned char c0, unsigned char c1, unsigned char c2,
+                    unsigned char c3, unsigned char c4, unsigned char c5, unsigned char c6,
+                    unsigned char c7, unsigned char c8) : key(keyIn) {
+        label[0] = sKeyLabelChar(c0);
+        label[1] = sKeyLabelChar(c1);
+        label[2] = sKeyLabelChar(c2);
+        label[3] = sKeyLabelChar(c3);
+        label[4] = sKeyLabelChar(c4);
+        label[5] = sKeyLabelChar(c5);
+        label[6] = sKeyLabelChar(c6);
+        label[7] = sKeyLabelChar(c7);
+        label[8] = sKeyLabelChar(c8);
+    }
+};
+
+static sKeyLabelRecord sKeyLabelTable[28] = {   // [inferred] table @0x0055e8e8; no oracle name
+    sKeyLabelRecord(  2,  49,  49,  49,  49,  38,  49,  49,  49,  49),
+    sKeyLabelRecord(  3,  50,  50,  50,  50, 233,  50,  50,  50,  50),
+    sKeyLabelRecord(  4,  51,  51,  51,  51,  34,  51,  51,  51,  51),
+    sKeyLabelRecord(  5,  52,  52,  52,  52,  39,  52,  52,  52,  52),
+    sKeyLabelRecord(  6,  53,  53,  53,  53,  40,  53,  53,  53,  53),
+    sKeyLabelRecord(  7,  54,  54,  54,  54,  45,  54,  54,  54,  54),
+    sKeyLabelRecord(  8,  55,  55,  55,  55, 232,  55,  55,  55,  55),
+    sKeyLabelRecord(  9,  56,  56,  56,  56,  95,  56,  56,  56,  56),
+    sKeyLabelRecord( 10,  57,  57,  57,  57, 231,  57,  57,  57,  57),
+    sKeyLabelRecord( 11,  48,  48,  48,  48, 224,  48,  48,  48,  48),
+    sKeyLabelRecord( 12,  43,  47,  45,  45,  41, 223,  39,  39,  43),
+    sKeyLabelRecord( 13, 180, 176,  61,  61,  61, 180, 236, 161, 180),
+    sKeyLabelRecord( 16, 113, 113, 113, 113,  97, 113, 113, 113, 113),
+    sKeyLabelRecord( 17, 119, 119, 119, 119, 122, 119, 119, 119, 119),
+    sKeyLabelRecord( 21, 121, 121, 121, 121, 121, 122, 121, 121, 121),
+    sKeyLabelRecord( 26, 229, 168,  91,  91,  94, 252, 232,  96, 229),
+    sKeyLabelRecord( 27, 168,  42,  93,  93,  36,  43,  43,  43, 168),
+    sKeyLabelRecord( 30,  97,  97,  97,  97, 113,  97,  97,  97,  97),
+    sKeyLabelRecord( 39, 230,  43,  59,  59, 109, 246, 242, 241, 246),
+    sKeyLabelRecord( 40, 248, 180,  39,  39, 249, 228, 224, 180, 228),
+    sKeyLabelRecord( 41, 189,  64,  96,  96, 178,  94,  92, 186, 167),
+    sKeyLabelRecord( 43,  39,  60,  35,  92,  42,  35, 249, 231,  39),
+    sKeyLabelRecord( 44, 122, 122, 122, 122, 119, 121, 122, 122, 122),
+    sKeyLabelRecord( 50, 109, 109, 109, 109,  44, 109, 109, 109, 109),
+    sKeyLabelRecord( 51,  44,  44,  44,  44,  59,  44,  44,  44,  44),
+    sKeyLabelRecord( 52,  46,  46,  46,  46,  58,  46,  46,  46,  46),
+    sKeyLabelRecord( 53,  45,  45,  47,  47,  33,  45,  45,  45,  45),
+    sKeyLabelRecord( 86,  60,  93,  92,  92,  60,  60,  60,  60,  60)
+};

@@ -1,0 +1,162 @@
+#ifndef LR2_OBJECT_H
+#define LR2_OBJECT_H
+
+// Object Control.cpp — cObject, the engine game-object grand-base. PS2 oracle: Object Control.cpp
+// owns cObject::cObject / ~cObject / InitialiseObject / ShutDownObject / StoreSubFrameState /
+// LinkToParent / etc. (LR2.MAP). PC cObject cluster ~0x004a2dd0-0x004a37f0.
+//
+// SPINE HEADER (consumer view). `cObject` previously had NINE definitions across the tree
+// (BonusAIObject.h, BonusGames.h, BonusVortex.h, EngineLinking.cpp, EnsureObjectsLinked.cpp,
+// FoyerCtor.cpp, NPCText.cpp, NPCTextCtor.cpp, ObjectControl.cpp) in three incompatible styles:
+// a polymorphic base padded to 0x58 (foyer/npctext), a 4-slot polymorphic base (the bonus headers),
+// a bare DontUnlinkMe() stub (engine), and a non-virtual explicit-vtable owner model reconstructing
+// the base dtor by hand (ObjectControl.cpp). This header is the ONE definition every CONSUMER shares.
+// ObjectControl.cpp (the owner that reconstructs the base ctor/dtor with a hand-managed vtable) keeps
+// its own richer named-field model for now — a deliberate second definition, not resolved here.
+//
+// EVERY fact below is retail/PS2 evidence, not inference:
+//   * ctor signature      cObject::cObject(eObjType,sInitCObject*,cAtomPhysics*)   PS2 0x00215d50
+//                         (LR2.MAP demangle; PC FUN_004a2e20)
+//   * virtual ~cObject()  PS2 0x00216170 / PC 0x004a2ed0 (RealDtor; the base-dtor tail-call target of
+//                         ~50 subclass dtors). Scalar-deleting ??_G at PC 0x004534e0.
+//   * InitialiseObject()  PS2 0x00216220 / PC 0x004a2f10   (retail vtable slot 4)
+//   * ShutDownObject()    PS2 0x00216380 / PC 0x004a2fe0   (retail vtable slot 7)
+//   * StoreSubFrameState  PS2 0x002163e0 / PC 0x004a3010   (retail vtable slot 1)
+//   * DontUnlinkMe()      PS2 0x00216530 / PC 0x00479030   (ICF-folded empty stub)
+//   * size 0x58           three independent TUs (FoyerCtor.cpp cFoyerManager, NPCTextCtor.cpp
+//                         cNPCTextManager, and Object Control.cpp's own +0x54 last field) agree.
+//   * retail vtable @ PC 0x00535240 read directly: 20 slots (0x50 bytes) then PI (0x40490fdb) —
+//         slot 0 = 0x004534e0 (??_G),   slot 1 = 0x004a3010 (StoreSubFrameState),
+//         slot 4 = 0x004a2f10 (InitialiseObject), slot 7 = 0x004a2fe0 (ShutDownObject).
+//     Only slots 0..3 are modelled here (the ones any consumer reaches); derived classes declare
+//     their own new virtuals from slot 4 up, exactly as the retail derived vtables are laid out.
+
+// eObjType — the 1-dword cObject type tag passed BY VALUE to the base ctor. Its ctor stores
+// id = category << 8 (PC FUN_00401410; e.g. cBonusGameManager passes eObjType(9) => 0x900).
+struct eObjType {
+    int id;
+    eObjType(int category);          // FUN_00401410 (extern): id = category << 8
+    // EXPERIMENT (20d): a DECLARED-ONLY copy ctor makes eObjType non-trivially-copyable, which in 20c was
+    // exactly what made MSVC construct a small by-value class argument IN the outgoing slot (`mov ecx,esp`
+    // + ctor call) instead of building it elsewhere and pushing the loaded dword. That is the shape the
+    // eObjType-byval ctor floor family describes. Adds no data and no virtual, so it cannot move layout.
+    eObjType(const eObjType &other);
+};
+
+#include "InitCObject.h"   // sInitCObject (moved to its own header 27.11.2026; text unchanged)
+
+struct cAtomPhysics;                 // opaque physics body           (attested cObject ctor param 3)
+
+// cObject — engine game-object grand-base. Polymorphic (vptr @ +0), size 0x58. Only the retail
+// vtable slots 0..3 are named; derived classes append their own virtuals from slot 4 (matching the
+// retail derived vtables). Field interior is NAMED since the 27.11.2026 spine run (see the data block
+// at the end of the struct); offset asserts follow the struct.
+struct cObject {
+    cObject(eObjType type, sInitCObject *init, cAtomPhysics *physics);  // FUN_004a2e20 (PS2 0x215d50)
+    // Slots 0..3 exist to keep the vptr (and therefore the 0x58 layout) correct; the owner TU defines the
+    // real bodies under non-virtual names (RealDtor / StoreSubFrameState). They were declared-only, which
+    // left 16 unresolved reference sites. Giving them inline bodies is CODEGEN-NEUTRAL BY CONSTRUCTION: a
+    // declared-only symbol still emitted the identical `call` with a masked reloc, so defining it changes
+    // only what the reloc resolves to, never the instruction stream. The dtor forwards to the real body so
+    // the definition is also semantically right; slots 1..3 are never called through this view.
+    // ============ THE FULL 20-SLOT PRIMARY VTABLE, IN ATTESTED ORDER ============
+    // DECODED 2026-08-06 from the retail vtable at 0x00535240 (cGeneralMobile's copy 0x005362b4 overrides
+    // exactly slots 4, 7, 8, 9, 19). Base bodies are ICF-folded stubs, identified by `ret` form:
+    // 0x004038d0 `ret` · 0x004038e0 `ret 8` · 0x004038f0 `xor eax,eax; ret 8` · 0x00403900
+    // `xor eax,eax; ret 4` · 0x00403910 `xor eax,eax; ret` · 0x00403920 `mov eax,1; ret` · 0x00403930 `ret 4`.
+    //
+    // ⛔ NAMES: `objSlotN`, NOT the real ones, and NOT `vslotN`.
+    //   * NOT the real names (InitialiseObject/UpdateObject/ShutDownObject): those are taken by the
+    //     NON-VIRTUAL views below. 91 sites call them via `((cObject *)this)->X()` and 73 more via other
+    //     receivers whose classes declare same-named non-virtual views -- and C++ makes an override
+    //     IMPLICIT, so naming the slots would silently turn all ~164 direct calls into vcalls. Verified.
+    //   * NOT `vslotN`: three derived headers use that for their own padding; the clash is a hard C2555.
+    // Slots 8/9 ARE named -- `UpdatePhysics`/`PreparePhysics` collide with nothing on cObject. They are
+    // ALSO declared on cMobilePhysics (slots 11/12), and living in BOTH vtables is what forces the
+    // primary-`this` convention and makes the SECONDARY slot an `@88@` adjustor thunk.
+    virtual ~cObject();                  // slot  0  (real body PC 0x004a2ed0; ??_G 0x004534e0)
+    virtual void objVirt1() {}           // slot  1  StoreSubFrameState PC 0x004a3010
+    virtual void objVirt2() {}           // slot  2  0x004038d0 stub `ret` (post-link notify)
+    virtual void objVirt3() {}           // slot  3  0x004038d0 stub `ret` (post-unlink notify)
+    virtual void objSlot4() {}                     // slot  4  = InitialiseObject 0x004a2f10
+    virtual int  objSlot5() { return 1; }          // slot  5  0x00403920 `mov eax,1; ret`
+    virtual int  objSlot6(float) { return 0; }     // slot  6  = UpdateObject(float) 0x00403900
+    virtual void objSlot7() {}                     // slot  7  = ShutDownObject 0x004a2fe0
+    virtual int  UpdatePhysics() { return 0; }     // slot  8  0x00403910 `xor eax,eax; ret`
+    virtual int  PreparePhysics() { return 0; }    // slot  9  0x00403910 `xor eax,eax; ret`
+    virtual void objSlot10() {}                    // slot 10  0x004038d0 `ret`
+    virtual void objSlot11() {}                    // slot 11  0x004038d0 `ret`
+    // slot 12 = Render 0x004aa790. DECLARED-ONLY since 28m so the real body can live in
+    // src/motion/ObjectMotion.cpp. **The name stays `objSlot12` deliberately**: renaming it to
+    // `Render` would force the same rename on cGeneralMobileFadable's override (GenMobile.h:90 /
+    // GenMobile.cpp:124), changing that function's MANGLED LABEL and invalidating its golden.
+    virtual void objSlot12();                      // slot 12  0x004aa790 (Render)
+    virtual void objSlot13(int) {}                 // slot 13  0x00403930 `ret 4`
+    virtual int  objSlot14() { return 0; }         // slot 14  0x00403910
+    // slot 15 = ProcessMessage(String24&, void*). NAMED 30.11.2026: cLegoCar's primary vtable 0x00531604
+    // holds 0x004439f0 (byte-matched cLegoCar::ProcessMessage, PS2 ProcessMessage__8cLegoCarFR8String24Pv)
+    // at +0x3c, and every message sender (CarAI, LegoRacer, WeaponSlizer, the collision overrides) dispatches
+    // vtbl+0x3c. Base body is the shared `ret 8` stub. Derived same-signature members become overrides
+    // (primary chain, so `this` is unchanged); no tree code calls ProcessMessage unqualified on itself.
+    virtual void ProcessMessage(struct String24 &msg, void *param) {}   // slot 15  0x004038e0 `ret 8`
+    virtual int  objSlot16() { return 0; }         // slot 16  0x00403910
+    virtual int  objSlot17(int, int) { return 0; } // slot 17  0x004038f0 `xor eax,eax; ret 8`
+    virtual void objSlot18() {}                    // slot 18  0x004a30e0
+    virtual int  objSlot19() { return 1; }         // slot 19 of cObject's own vtable 0x00535240 = 0x00403930 (the `ret 4` entry). TODO body/prototype: retail holds a void(int) stub here, NOT the `mov eax,1; ret` a `{ return 1; }` body produces.
+    // ========================== end of the 20-slot vtable ==========================
+
+    // The ROOT engine-object destructor body, as a NON-VIRTUAL callee. Subclass destructors chain it
+    // with a direct `mov ecx,this; call` — never a vcall — so the consumer view needs a non-virtual
+    // handle on it. This is the SAME entity as `virtual ~cObject()` above (PC 0x004a2ed0); the owner TU
+    // src/object/ObjectControl.cpp models cObject non-polymorphically and DEFINES it under this name
+    // (?RealDtor@cObject@@QAEXXZ), which is what every chained subclass dtor here links against.
+    // `virtual ~cObject()` is retained only to keep the vptr (and therefore the 0x58 layout) correct for
+    // consumers; it stays declared-only. The two cObject models still differ — see the header note above.
+    void RealDtor();                 // FUN_004a2ed0 (PS2 0x216170) ~cObject, non-virtual callee view
+    void InitialiseObject();         // FUN_004a2f10 (PS2 0x216220, retail vtable slot 4; non-virtual view)
+    void ShutDownObject();           // FUN_004a2fe0 (PS2 0x216380, retail vtable slot 7; non-virtual view)
+    void SetFading(int fade);        // FUN_004a3120 (PS2 0x216590) -- attested cObject::SetFading
+    // FUN_004aa790 (PS2 Render__7cObjectFv 0x218be0, retail vtable slot 12; non-virtual callee view).
+    // Added 2026-08-13 for cWeaponIcespikes::Render, which TAIL-CALLS the base Render for its short-count
+    // case. Declared-only and non-virtual, so it adds no data member and no vtable slot -- layout and
+    // codegen for every existing consumer are unchanged by construction.
+    void Render();
+    // FUN_004aa540. **NAME NOW ORACLE-ATTESTED** (2026-08-13): the PS2 twin of cWeaponPickup::Render calls
+    // it as `IsVisible__7cObjectFv`. It was previously carried only as an INFERRED local view
+    // (`cBPVisGate::ShouldRender`) in src/bonusgame/BonusGamePickups.cpp -- see the note there. Per-frame
+    // visibility/LOD gate: returns non-zero when the object should be drawn. Declared-only, non-virtual.
+    int  IsVisible();
+    void DeleteRenderObject();      // FUN_004aa530 -- free this->m_renderObject (@+0x48); attested
+    void DontUnlinkMe();             // FUN_00479030 (PS2 0x216530; ICF-folded empty stub)
+
+    // ===== DATA MEMBERS (spine run 27.11.2026; was one `_pad04[0x54]` blob) =====
+    // Offsets read directly from the PC ctor FUN_004a2e20 (every store below) and its PS2 twin
+    // __ct__7cObjectF8eObjTypeP12sInitCObjectP12cAtomPhysics 0x00215d50, whose layout is the PC one
+    // shifted by -4 (PS2 keeps the vptr LAST, at +0x54). Member NAMES are repo-local (the PS2 ELF carries
+    // no member names); they describe the attested use. The owner TU src/object/ObjectControl.cpp still
+    // carries its own non-polymorphic model with the same offsets.
+    int            m_objType;        // +0x04  eObjType id (category<<8 | order); `>>8` = object type
+    unsigned int   m_objControl;     // +0x08  packed cObjectControl flag word (bit0 active, bits5..12 layer,
+                                     //        bit22 persistent, bit23 initialised); copied from sInitCObject.ctl
+    unsigned int   m_objSavedControl;// +0x0c  control word snapshot (InitialiseObject restores/saves it)
+    String24       m_objName;        // +0x10  own name (GetcObject key)
+    String24       m_objParentName;  // +0x28  parent name (InitialiseObject auto-links when non-empty)
+    cObject       *m_objParent;      // +0x40  parent link (LinkToParent / UnlinkFromParent)
+    sInitCObject  *m_objInit;        // +0x44  spawn descriptor the object was built from (0 if none)
+    struct cRenderObject *m_renderObject; // +0x48  render object (DeleteRenderObject frees it)
+    unsigned char  m_occlState;      // +0x4c  ctor 0xff; start of the occlusion block (+0x4c..+0x4f) whose
+    unsigned char  m_occl4d;         // +0x4d  address LinkToOcclusion hands the determiner; ctor 0
+    unsigned short m_occl4e;         // +0x4e  ctor 0
+    float          m_occlRadius;     // +0x50  cached occlusion radius (ctor 0x4f000000 = 2^31)
+    cAtomPhysics  *m_physics;        // +0x54  physics body (ctor param 3); last field, size 0x58
+};
+
+// Compile-time layout checks (VC6-safe negative-array form). sizeof is the attested 0x58.
+typedef char cObject_size_is_0x58[(sizeof(cObject) == 0x58) ? 1 : -1];
+typedef char String24_size_is_0x18[(sizeof(String24) == 0x18) ? 1 : -1];
+typedef char cObject_name_at_0x10[((unsigned)&((cObject *)0)->m_objName == 0x10) ? 1 : -1];
+typedef char cObject_parent_at_0x40[((unsigned)&((cObject *)0)->m_objParent == 0x40) ? 1 : -1];
+typedef char cObject_render_at_0x48[((unsigned)&((cObject *)0)->m_renderObject == 0x48) ? 1 : -1];
+typedef char cObject_physics_at_0x54[((unsigned)&((cObject *)0)->m_physics == 0x54) ? 1 : -1];
+
+#endif // LR2_OBJECT_H

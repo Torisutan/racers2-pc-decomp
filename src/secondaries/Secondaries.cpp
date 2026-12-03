@@ -1,0 +1,1241 @@
+// Secondaries.cpp — cSecondaryManager (save / menu / meta-game manager).
+// PS2 twin: Secondaries.cpp / cSecondaryManager (LR2.MAP). Anchored HIGH: object-name string
+// "Secondary Manager"@0x53e5a8 -> game-object factory FUN_00407240 -> new(0x4f8) -> ctor FUN_00426f20.
+// Accessed through the global singleton g_secondaryManager @0x00554470. The cheap accessors read/write
+// singleton fields and are compiled __cdecl (no `this`) -> modeled as static members.
+// Field offsets + names derived from LR2.MAP method inventory + behavior. Backend: TBD (sweep).
+
+struct cAmbientLight;
+struct cDirectionalLight;
+#include "Lighting.h"   // cLight spine (SwitchLight 0x004bed30, PS2-attested)
+#include "Skeleton.h"   // cSkeleton spine (HeadOverride)
+// cRandStreamView — the Get* pool allocators pick a slot id by stepping its LCG (seed = mul*seed + add).
+struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0x34/+0x38/+0x3c
+#include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
+#include "Minifigs.h"   // cLegoMiniFig spine (skeleton@+0x64, ChangeMiniFigMode)
+#include "MemorySystem.h"   // cMemorySystem::GetMemorySys/FreeMemory (DestroyLanguageStrings)
+#include "Localisation.h"   // cLocalisationStringsManager::LoadLocalisationFile (SetNewLanguage)
+// The localisation-strings manager singleton PTR (SetNewLanguage loads `mov ecx,[0x679b70]`).
+#include "StringTable.h"   // gStringTable @0x00679b70 (was the raw Ghidra name DAT_00679b70)
+// gTheGameManager singleton OBJECT @0x5543f8. Consumers cast it to whatever slice they need (LoadWorld.cpp
+// reads it as cSavePathBuilder; here it is a minimal names view). SetDefaultPlayerNames = 0x0040a3d0.
+#include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
+#include "GameData.h"      // gpGameData @0x0053e3bc -- holds the stored sound settings at +0x98/+0x9c
+
+#include "Secondaries.h"   // cSecondaryManager spine (this TU owns most methods + the hand-managed dtor)
+
+// THE PER-WORLD CAR COUNT TABLES, ORACLE-NAMED. LR2.MAP attests both as objects of THIS compiland:
+//   0037D650 20 .data  NumCarsPerWorld   (Secondaries.cpp)
+//   0037D670 20 .data  FirstCarsPerWorld (Secondaries.cpp)
+// 20 bytes = 5 ints = one row per world. The VALUES are read out of the PC image at 0x0053ee34 and
+// 0x0053ee48; neither has a WRITE xref, so both are statically initialised. cCarBuilderManager::
+// LoadPreBuiltCars (0x00467eb0) indexes them by the world at +0x04 and slices the secondary manager's
+// car list at +0x180 with first = First[w], last = first + Num[w] - 1.
+// OBSERVED, NOT CORRECTED: that formula over these two tables yields the ranges 0..6, 7..14, 16..22,
+// 23..30, 31..36 -- slot 15 is never taken and slot 36 is one past the 36 cars the counts add up to. So
+// the OG's own tables are not a clean cumulative split. The values are recorded exactly as read.
+int NumCarsPerWorld[5]   = { 7, 8, 7, 8, 6 };      // 0x0053ee34
+int FirstCarsPerWorld[5] = { 0, 7, 16, 23, 31 };   // 0x0053ee48
+#include "SecondaryControls.h"   // cSecondaryControls sub-object @this+0x78 (cross-TU input aggregator)
+#include "EdgeControlData.h"     // sEdgeControlData -- what GetEdgeControlData(n) points at (16 B, 4 masks)
+#include "SecondariesBackground.h"  // cSecondaryBackGroundManager sub-object @this+0x80 (SetMode)
+#include "MenuBox.h"               // cMenuBoxManager     sub-object @this+0x84 (SwitchOnOff)
+#include "CircularThing.h"         // cCircularThing      sub-object @this+0x88 (SwitchOnOff)
+#include "CharacterBuilder.h"      // cCharacterBuilderManager @this+0x70 (Begin)
+#include "CarBuilderManager.h"     // cCarBuilderManager       @this+0x6c (Begin)
+
+// cLegoCheatDetector — the cheat-code sequence watcher held @cSecondaryManager+0x17c. Only Clear() is used
+// here; canonical definition (Lego Cheats.cpp owner) lives in LegoCheats.h.
+#include "LegoCheats.h"
+
+// sizeof check: the member layout in include/Secondaries.h must close at exactly GetObjectSize() = 0x4f8.
+typedef char cSecondaryManager_size_check[sizeof(cSecondaryManager) == 0x4f8 ? 1 : -1];
+
+// ---- TU-LOCAL MEMBER VIEWS of foreign classes (raw-cleanup 27.11.2026) -------------------------------
+// The owning headers model these classes method-only (or with a conflicting layout), and growing them
+// would re-gate every includer, so the members THIS TU touches are named on a cast-only view. Padding
+// covers only bytes no function of this TU touches.
+#include "Camera.h"
+// cCamera::m_active (+0x1c0) / m_affectsWorld (+0x1cc) are real members of include/Camera.h since 02.12.2026.
+// cDirectionalLight = cObject (0x58) followed by its cLight sub-object @+0x58 (the SwitchLight receiver;
+// a plain member, not an MI base: the OG forms `lea ecx,[eax+58h]` with NO null guard).
+struct cDirLightView : cObject {
+    cLight m_light;                  // +0x58
+};
+// cObjectControl -- the packed state dword every cObject carries at +0x08 (canonical model:
+// src/object/ObjectControl.cpp, TU-local there too). bit4 = editor-sleep-all.
+struct cObjCtrlSleepQuery {
+    unsigned int m_flags;                  // +0x00
+    unsigned int GetEditorSleepAll();      // 0x004a3140 (thiscall on object+8)
+};
+// (The former TU-local cObjHeadView is gone: include/Object.h names cObject::m_objControl @+0x08 since
+// the 27.11.2026 spine run, so the control word is reached through the real base.)
+// A racer's per-race state block (racer+0x120) -- only the finished flag (+0x3c) is read here.
+struct sRacerRaceStateView { char _pad00[0x3c]; int finished; };
+struct sRacerFinishView    { char _pad00[0x120]; sRacerRaceStateView *raceState; };
+// gpGameData fields this TU reads. sGameData (GameData.h) models only the name table at +0x04.
+struct sGameDataSettingsView {
+    char  _pad00[0x98];
+    float soundSetting98;            // +0x98 -> sound-system slot 26
+    float soundSetting9c;            // +0x9c -> sound-system slot 8
+    int   soundQuality;              // +0xa0
+    char  _padA4[0x20c - 0xa4];
+    int   numRacersSetting;          // +0x20c (<=2 -> 4 cars, <=4 -> 6, else 8)
+};
+
+// The object at 0x005544a8 is the cMENU manager (`g_menuManager`), NOT the secondary manager -- that one is
+// `g_secondaryManager` @0x00554470 (see CarBuilderManager.h / StoryControl.h / Menu.cpp). This TU previously
+// reached the menu manager under a THIRD spelling, `gMenuMgr`, whose only address marker was the Ghidra form
+// `// DAT_005544a8` -- which is why link_gaps.py --aliases could not see it (fixed 2026-07-30; the report now
+// accepts DAT_ markers too). PROVED 2026-07-21:
+// cSecondaryManager::StartMenu (0x00427d90, below) has its own `this` in ecx (writes +0x58/+0x80/+0x84/
+// +0x88/+0x17c) and separately loads [0x5544a8] into ecx as the receiver of 0x0041dd50, whose +0x19c/+0x1a4
+// stores + PushMenu tail identify it as the PS2 StartMenu__12cMenuManagerF9eMenuType16eMenuControllers
+// twin @0x00298ac0. So the two yes/no-submenu accessors below are forwarders reading the MENU manager's
+// +0x208/+0x210 — exactly as their PS2 twins read the same global (iRam004326a0).
+struct cMenuMgrView {
+    char _pad000[0x208];
+    int  m_yesNoSubMenuActive;   // +0x208
+    char _pad20c[0x210 - 0x20c];
+    int  m_lastYesNoResult;      // +0x210
+    void StartMenu(int menuType, int controllers); void RestartMenu(int controllers, int menuType); void StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e); };   // 0x0041dd50 / RestartMenu 0x0041ddb0 / StartYesNoSubMenu 0x00423640
+extern char *g_menuManager;   // 0x005544a8  [name repo-local; class cMenuManager attested, Menu.cpp]
+extern int gExitGameRequested;                  // DAT_0067a500 (set by app/main-loop too)
+void operator delete(void *p);                  // 0x004a41b0
+
+// cSecondaryManager::~cSecondaryManager()  (OG 0x00427090, 0x0b bytes) — restore the vtable (0x005304e0) @+0
+// then tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G
+// thunk emits a real masked-reloc CALL.
+extern int cSecondaryManager_vt;                // 0x005304e0
+#pragma auto_inline(off)
+void cSecondaryManager::RealDtor()
+{
+    m_vtbl = &cSecondaryManager_vt;
+    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
+}
+#pragma auto_inline(on)
+
+// cSecondaryManager::~cSecondaryManager() [scalar deleting destructor]  (??_G, OG 0x00427070, 0x1e bytes)
+// MSVC compiler thunk for the heap-`delete`d polymorphic cSecondaryManager (vtable 0x005304e0, ctor 0x00426f20,
+// size 0x4f8): run the real dtor (0x00427090, declared-only RealDtor -> masked reloc), then free via operator
+// delete when the deleting flag (bit0) is set. /O2. See docs/ai/kickoff-scalar-deleting-dtor-mining.md.
+void* cSecondaryManager::ScalarDeletingDtor(char flags)
+{
+    RealDtor();
+    if (flags & 1)
+        operator delete(this);
+    return this;
+}
+
+// ============================================================================
+// cSecondaryManager::InitialiseObject()   (OG 0x004270a0, 0x3cf = 975 bytes, 270 instructions)
+// NAME + COMPILAND: LR2.MAP:16621 `002A1160 0000056C .text cSecondaryManager::InitialiseObject()
+// (Secondaries.cpp)`. The PS2 size 0x56C is NOT a PC size (PC 0x3cf, measured to the `ret` at
+// 0x0042746e; the extent was tiled by a linear decode, 271 lengths summing to 976 incl. the pad).
+// Vtable slot 4 of 0x005304e0. ZERO direct callers -- the vtable is the only entry point.
+// IAT census in the extent = 0 (no FF 15 / FF 25 / FF 24), so no import can block byte identity.
+// Evidence: docs/evidence/secondaries/evidence-004270a0-cSecondaryManager-InitialiseObject-2026-10-20-maclintock-ix.md
+//   (block map, call arities read off each callee terminator, vtable resolution, field census, TODOs T1..T11).
+//
+// SHAPE OF THE OG (EBX = this; 0x14c frame; callee-saved pushes INTERLEAVED lazily --
+// push ebx/esi in the prologue, push edi at 0x0042713d, push ebp at 0x0042719e, pop ebp at 0x004272cd,
+// pop edi at 0x00427369):
+//   B1  base InitialiseObject 0x004a2f10 (ECX still = this -- NO `mov ecx,ebx` before it), then
+//       FindKeyboardLayoutType 0x0042ab00 and FindAndStoreAvailableScreenReses 0x0042a870.
+//   B2..B5 the product-serial stamp. cApplication vtable slot 31 (0x00486a70 = `mov eax,1; ret`) is
+//       CONSTANT 1, so the BASLUS arm is live and the BESLES arm at 0x00427106 is DEAD IN RETAIL yet
+//       still occupies bytes that must be emitted. Both arms funnel g_0056b950 through the same
+//       ret-0x18 stub 0x004c1d00, so the global is provably 0 after this body.
+//   B6/B7 two new()+zero objects (this+0x78 size 0x48 with a 4-byte sub-object at +0x44 built by
+//       0x00427470; this+0x7c size 0x10, 4 dwords) then the ICF-folded empty stub 0x00479030.
+//   B8..B11 build the 0x68-byte cCamera init block on the stack and new(0x350) the camera.
+//   B12 46-iteration CCD loop (do-while, ESI = path cursor, EDI = this+0x180 cursor).
+//   B13..B17 the sub-manager new-chain into this+0x70/+0x6c/+0x80/+0x84/+0x88/+0x8c/+0x17c.
+//   B18 0x004175d0 (cLegoCheatDetector::Initialise, ECX already live so MSVC omits the `mov`) then
+//       BeginLoadGame 0x00429400 on `this`.
+// ============================================================================
+
+#include "Application.h"   // cApplication::GetApp() 0x0049a760 (the slot-31 receiver in B2)
+#include "Maths.h"         // Vector / Quaternion -- fields of the cCamera init block
+#include "FileName.h"      // sFileName -- the per-CCD path local in B12
+#include "MessageBox.h"  // cMessageBox -- the 8-byte object at this+0x8c
+
+void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10 call sites here)
+
+// --- TU-LOCAL EXTERNS (values read from the retail image; names are REPO-LOCAL unless noted) -------
+extern int   g_0056b950;                // 0x0056b950 .bss dword, read 2x + written 2x here. UNNAMED -- TODO T4.
+extern char  g_noName53e178[];          // 0x0053e178 "NoName"          (same symbol name src/car/LegoCar.cpp uses)
+extern char  g_secCcdStore53f974[];     // 0x0053f974 "Secondaries CCD Store"
+extern char  g_besles53f98c[];          // 0x0053f98c "BESLES-"
+extern char  g_num50443_53f994[];       // 0x0053f994 "50443"
+extern char  g_baslus53f99c[];          // 0x0053f99c "BASLUS-"
+extern char  g_num20042_53f9a4[];       // 0x0053f9a4 "20042"
+extern char  g_legoRc2_53f9ac[];        // 0x0053f9ac "LEGO_RC2"
+extern char  g_legoRacers2_53f9b8[];    // 0x0053f9b8 "LEGO RACERS 2"
+// g_brickDirName553888 (0x00553888) is declared further down this file; re-declared here because this
+// body needs it and the existing declaration sits below. Identical type, so it is ONE symbol.
+extern char  g_brickDirName553888[];    // 0x00553888 -- the second String24 ctor arg (empty at dump time)
+
+// --- TU-LOCAL VIEWS -----------------------------------------------------------------------------
+// Idiom: cUbiqItemA / cInlA in src/menu/Menu.cpp, cMenuMgrView / sSndSettingsView in this file. The
+// include/ spine models most of these classes as METHOD-ONLY views, so their sizeof there is not the
+// object size; a sized view is what makes `new <view>` push the OG allocation size. The mangled ctor
+// name a view mints is therefore view-specific (a masked reloc in the skeleton) -- the OG ctor ADDRESS
+// is on every line. TODO: the real sizes belong in the spine headers; moving them there re-gates every
+// includer of those headers, which is out of scope for this row.
+
+// cApplication's spine stops at slot 29; B2 vcalls SLOT 31 (+0x7c) of the construction table 0x00534994.
+// Slot 31 = 0x00486a70 = `B8 01000000 C3` = mov eax,1; ret. TODO T3: the source name of that slot.
+struct cAppSlot31View {
+    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03(); virtual void p04();
+    virtual void p05(); virtual void p06(); virtual void p07(); virtual void p08(); virtual void p09();
+    virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14();
+    virtual void p15(); virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
+    virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23(); virtual void p24();
+    virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29();
+    virtual void p30();
+    virtual int  Slot31();   // slot 31 = +0x7c -> 0x00486a70 (mov eax,1; ret)
+};
+
+// The 0x0067a3e0 function-local-static object. TODO T4: class unnamed. Getter 0x004c1d30 is the MSVC
+// local-static guard (`... mov eax,0x0067a3e0; ret`). CONSTRUCTION table 0x0053648c (the dtor installs
+// 0x005364c0, whose slots are purecall thunks -- reading THAT table would have "proved" a purecall).
+// SLOT 2 = 0x004c1d00 = `33 C0 C2 18 00` = xor eax,eax; ret 0x18 -> SIX stack args, callee-cleans, 0.
+struct cSerialQueryView {
+    virtual void v00();
+    virtual void v01();
+    virtual int  Fn4c1d00(const char *a, const char *b, const char *c, int d, int e, const char *f);
+};
+extern cSerialQueryView *Fn4c1d30();    // 0x004c1d30 -- the guard getter for the 0x0067a3e0 static
+
+// The 4-byte sub-object at cSecondaryControls+0x44, built by 0x00427470 (0xe B, no oracle symbol; the
+// other three callers are 0x0045349e, 0x00455cbe, 0x0045992e). TODO T2: its type is unnamed.
+struct cCtlSub44 { void Fn427470(); };  // 0x00427470
+
+// cSecondaryControls is the 0x48 object at this+0x78. SecondaryControls.h models only the methods
+// (sizeof there = 4), so this sized view carries the OG layout: 0x44 POD bytes then the +0x44
+// sub-object (sizeof = 0x44 + 1 rounded to 4 = 0x48). The IN-CLASS ctor is what MSVC /Ob1 inlines into
+// the new-expression: zero 17 dwords (one, then four groups of four in DESCENDING order), then build
+// +0x44. The descending store order inside each group is MSVC's own, and the OG shows it literally.
+struct cSecCtrlNew {
+    int        pod[17];   // +0x00 .. +0x43, all zeroed
+    cCtlSub44  sub;       // +0x44
+    cSecCtrlNew() {
+        pod[0] = 0;
+        int *q = &pod[1];
+        for (int i = 0; i < 4; i++) { q[3] = 0; q[2] = 0; q[1] = 0; q[0] = 0; q += 4; }
+        sub.Fn427470();   // 0x00427470 on the +0x44 sub-object -- OG 0x00427169 lea ecx,[edi+44h]
+    }
+};
+
+// TODO T11: the 0x10 object at this+0x7c is unnamed; the bytes prove 4 zeroed dwords and nothing else.
+struct cObj16New {
+    int d[4];
+    cObj16New() { d[0] = 0; d[1] = 0; d[2] = 0; d[3] = 0; }
+};
+
+// The cCamera init block. PC layout proven by the copy length + the write map (packet section 3b):
+// 13 dwords (= sizeof sInitCObject) copied into +0x00, then the writes at SP1+0x70..0xa0 fill
+// +0x34..+0x64, and the ctor receives exactly this address (0x004272d0 `lea ecx,[esp+3Ch]` + push).
+// The type NAME is LR2.MAP-attested (L399 __ct__7cCameraFP11sInitCamera, L3036/L16825 the sInitCamera
+// ctor) but NO header defines it. TODO T6: field names above +0x34 are unattested -- offset-numbered.
+// +0x60 is a BITFIELD group: the OG reads the dword at +0x60 BEFORE its first write (first write is
+// 0x004272b1, 0x69 bytes after the read at 0x00427248), masks it with AND F8/F7/EF/9F and OR 80, and
+// stores it back -- so the retail flag byte is (garbage AND 0x08) OR 0x80, NOT provably 0x80. Do not
+// "initialise" it: that changes observed behaviour (TODO T5).
+struct sInitCamera {
+    sInitCObject object;   // +0x00 0x34 B {ctl, name, owner} -- ctl = 0, name = "NoName", owner = ""
+    cRect        rect;     // +0x34 four dwords, all 0
+    Quaternion   quat;     // +0x44 x/y/z = 0.0f, w = 1.0f (3F800000h)
+    Vector       pos;      // +0x54 three dwords, all 0.0f
+    union {
+        unsigned int raw;
+        struct { unsigned int b0_2 : 3, b3 : 1, b4 : 1, b5_6 : 2, b7 : 1, hi : 23; } bits;
+    } flags;               // +0x60 the read-modify-write above
+    float        f64;      // +0x64 = 0.01f (3C23D70Ah)
+};
+
+// Sized new-views for the sub-managers. Size + ctor address each come from the OG push/new pair at the
+// site listed in the body below. cLegoCheatDetector needs NO view: LegoCheats.h already lays it out to
+// exactly 0x17c and it has no user-declared ctor (matching the OG, which calls no ctor for it).
+struct cCharBldNew   { cCharBldNew();   char pad[0x27b4]; };   // cCharacterBuilderManager  ctor 0x00463ec0
+struct cCarBldNew    { cCarBldNew();    char pad[0x27e4]; };   // cCarBuilderManager        ctor 0x00467af0
+struct cBgMgrNew     { cBgMgrNew();     char pad[0x3c]; };     // cSecondaryBackGroundManager ctor 0x004267c0
+struct cCircThingNew { cCircThingNew(); char pad[0xac]; };     // cCircularThing            ctor 0x004122d0
+struct cMsgBoxNew    { cMsgBoxNew();    char pad[0x8]; };      // cMessageBox               ctor 0x004239f0
+// cMenuBoxManager (0x28) has NO user-declared ctor in the OG -- the bytes call String24::String24()
+// 0x004a2170 on the object head, i.e. the IMPLICIT default ctor default-constructing a String24 member.
+struct cMenuBoxMgrNew { String24 name; char pad[0x28 - 0x18]; };
+// cCamera is DEFINED by include/Camera.h (this TU includes it) but as a method-only view measuring 92
+// bytes, so the 0x350 allocation needs a separate name. The ctor param type sInitCamera* is the
+// LR2.MAP-attested one (L399).
+struct cCameraNew { cCameraNew(sInitCamera *init); char pad[0x350]; };   // 0x004b9e40, ret 4
+
+void cSecondaryManager::InitialiseObject()
+{
+    // B1 -- the base first. 0x004a2f10 uses the INCOMING ECX, so no `mov ecx,ebx` may precede it.
+    ((cObject *)this)->InitialiseObject();
+    FindKeyboardLayoutType();                 // 0x0042ab00
+    FindAndStoreAvailableScreenReses();       // 0x0042a870
+
+    // B2..B5 -- product-serial stamp. Slot 31 returns a constant 1, so the else-arm below never runs in
+    // retail; the OG nevertheless emits it (0x00427106..0x0042713b). The two arms differ ONLY in the
+    // first two strings: BASLUS-/20042 (live) vs BESLES-/50443 (dead).
+    if (((cAppSlot31View *)cApplication::GetApp())->Slot31()) {
+        if (g_0056b950 == 0)
+            g_0056b950 = Fn4c1d30()->Fn4c1d00(g_baslus53f99c, g_num20042_53f9a4, g_legoRc2_53f9ac,
+                                              0x9df0, 0xc, g_legoRacers2_53f9b8);
+    } else {
+        if (g_0056b950 == 0)
+            g_0056b950 = Fn4c1d30()->Fn4c1d00(g_besles53f98c, g_num50443_53f994, g_legoRc2_53f9ac,
+                                              0x9df0, 0xc, g_legoRacers2_53f9b8);
+    }
+
+    // B6 -- new(0x48) at this+0x78, then cSecondaryControls::Initialise 0x0042af70 on the stored value.
+    cSecCtrlNew *ctrl = new cSecCtrlNew;
+    m_controls = (cSecondaryControls *)ctrl;
+    ((cSecondaryControls *)ctrl)->Initialise();
+
+    // B7 -- new(0x10) at this+0x7c, then the empty ICF-folded stub 0x00479030 (the ledger names that
+    // address cMenuItem::ShutDown; include/Object.h names the same address cObject::DontUnlinkMe -- it is
+    // a lone `C3`, so both readings are the same bytes. Prefer the cObject view: it is a thiscall whose
+    // ECX is already live, which is why the OG has no `mov ecx` before the call).
+    cObj16New *obj16 = new cObj16New;
+    m_unk7c = obj16;
+    ((cObject *)obj16)->DontUnlinkMe();
+
+    // B8..B10 -- the 0x68-byte init block. Storage is a raw buffer because sInitCObject has a
+    // user-declared 3-arg ctor and therefore NO default ctor; the block is deliberately left otherwise
+    // uninitialised (see the +0x60 note above).
+    char initBuf[0x68];
+    sInitCamera *init = (sInitCamera *)initBuf;
+    // The 13-dword `rep movsd` at 0x00427215 is this assignment; the two String24 temporaries for the
+    // ctor arguments are built RIGHT-TO-LEFT by MSVC (0x00553888 first, then "NoName"), then the member
+    // initialisers run in declaration order (ctl, name, owner) -- exactly the OG's two 6-dword copies.
+    sInitCObject initObj(0, g_noName53e178, g_brickDirName553888);
+    init->object = initObj;
+    init->rect.x = 0; init->rect.y = 0; init->rect.w = 0; init->rect.h = 0;
+    Quaternion quatQ;
+    quatQ.x = 0.0f; quatQ.y = 0.0f; quatQ.z = 0.0f; quatQ.w = 1.0f;
+    init->quat = quatQ;
+    Vector posV;
+    posV.x = 0.0f; posV.y = 0.0f; posV.z = 0.0f;
+    init->pos = posV;
+    init->flags.bits.b0_2 = 0;    // AND AL,0F8h
+    init->flags.bits.b3 = 0;      // AND AL,0F7h
+    init->flags.bits.b4 = 0;      // AND AL,0EFh
+    init->flags.bits.b5_6 = 0;    // AND AL,9Fh
+    init->flags.bits.b7 = 1;      // OR  AL,80h
+    init->f64 = 0.01f;
+
+    // B11 -- new(0x350) + cCamera(sInitCamera*) 0x004b9e40, stored at this+0x110. The vcall is cObject
+    // slot 4 (+0x10) of the PRIMARY table 0x00536050 -> 0x004ba1c0 = cCamera::InitialiseObject; the ctor
+    // also installs a SECOND table at this+0x58 (0x00536000) with its own slot numbering -- taking slot 4
+    // of THAT table is the trap. The two field writes below each RE-READ this+0x110 (three loads of the
+    // field in total), so they are spelled through the field, not through the local.
+    cCamera *cam = (cCamera *)new cCameraNew(init);
+    m_camera = cam;
+    ((cObject *)cam)->objSlot4();
+    // The OG forms the control-word ADDRESS first (`add eax,8` then `or [eax]`), so it is taken as a local.
+    cObjCtrlSleepQuery *camCtl = (cObjCtrlSleepQuery *)&((cObject *)m_camera)->m_objControl;
+    camCtl->m_flags |= 0x00400000;
+    m_camera->m_affectsWorld = 0;
+
+    // B12 -- 46 CCD files. `mov esi,53ED7Ch` / `cmp esi,53EE34h` bracket the 46-entry path table in
+    // .rdata/.data; each entry gets a 756-byte block from cMemorySystem::GetMemoryHigh into the
+    // this+0x180 array (this+0x180 .. this+0x237). The sFileName is a loop-local (the SAME slot each
+    // iteration, constructed in place by 0x004a2320 ret 4), which is what the packet's arity note is
+    // about: the two pushes (name, 756) belong to GetMemoryHigh (ret 8), NOT to GetMemorySys (ret 0),
+    // and LoadInCarCreationData sees exactly 2 live dwords with the caller popping 8.
+    sBrickCreationWrapper **cc = m_carCreationData;
+    for (int i = 0; i < 46; i = i + 1) {
+        void *blk = cMemorySystem::GetMemorySys()->GetMemoryHigh(756, g_secCcdStore53f974);
+        cc[i] = (sBrickCreationWrapper *)blk;
+        sFileName ccdName(g_defaultCarNames[i]);
+        LoadInCarCreationData(ccdName, (sBrickCreationWrapper *)blk);
+    }
+
+    // B13..B17 -- the sub-manager new-chain. Note the OG pushes the NEXT size BEFORE storing the current
+    // result (0x00427377 `push 27E4h` / 0x0042737c `mov [ebx+70h],eax`), which is the scheduler, not the
+    // source order.
+    cCharacterBuilderManager *charBld = (cCharacterBuilderManager *)new cCharBldNew;
+    m_charBuilder = charBld;
+
+    cCarBuilderManager *carBld = (cCarBuilderManager *)new cCarBldNew;
+    m_carBuilder = carBld;
+
+    cSecondaryBackGroundManager *bg = (cSecondaryBackGroundManager *)new cBgMgrNew;
+    m_background = bg;
+    bg->Initialise();                       // 0x004267e0
+
+    cMenuBoxManager *menuBox = (cMenuBoxManager *)new cMenuBoxMgrNew;
+    m_menuBox = menuBox;
+    menuBox->Initialise();                  // 0x00419410
+
+    cCircularThing *circ = (cCircularThing *)new cCircThingNew;
+    m_circularThing = circ;
+    circ->Initialise();                     // 0x00412300
+
+    cMessageBox *msgBox = (cMessageBox *)new cMsgBoxNew;
+    m_messageBox = msgBox;
+    ((cObject *)msgBox)->DontUnlinkMe();    // 0x00479030, second site
+
+    // cLegoCheatDetector: new(0x17c) with NO ctor call, then Clear() inside the non-null arm, then
+    // Initialise() 0x004175d0 UNCONDITIONALLY on the stored value (the OG passes the possibly-null
+    // pointer in ECX). LegoCheats.h attests both addresses; sizeof is already exactly 0x17c there.
+    cLegoCheatDetector *cheats = new cLegoCheatDetector;
+    if (cheats)
+        cheats->Clear();                    // 0x00417630
+    m_cheatDetector = cheats;
+    cheats->Initialise();                   // 0x004175d0 (ECX already live -> no `mov ecx` in the OG)
+
+    BeginLoadGame();                        // 0x00429400
+}
+
+// cSecondaryManager::GetButtonPressed(unsigned int)  (OG 0x00429060, 0x49 bytes; PS2 0x2a5340) — poll all 3
+// secondary controllers via the cSecondaryControls sub-object (@this+0x78): refresh their edge data, then
+// return 1 as soon as an active controller's edge-button field (@+4) intersects `mask`, else 0. Body-confirmed
+// == PS2 GetButtonPressed.
+int cSecondaryManager::GetButtonPressed(unsigned int mask)
+{
+    m_controls->ReadSecondaryControllerData(0xffffffff);
+    int i = 0;
+    while (m_controls->IsControllerActive(i) == 0 ||
+           (((sEdgeControlData *)m_controls->GetEdgeControlData(i))->buttonEdge & mask) == 0) {
+        i = i + 1;
+        if (i > 2)
+            return 0;
+    }
+    return 1;
+}
+
+// cStoryManager::InformRaceResult(cLegoRacer*)  (0x00411b10) — declared-only cross-TU view (masked reloc);
+// the story-manager singleton is loaded into ecx from a global.
+struct cStoryRaceResult { void InformRaceResult(int racer); void SaveStoryData(); };  // SaveStoryData 0x411740
+extern cStoryRaceResult *gStoryManager;         // story-manager singleton
+
+// cSecondaryManager::InformRaceHasFinished()  (OG 0x0042a7e0, 0x7c bytes; PS2 0x2a7580) — scan the race's
+// racer array (story session @0x53e3c0: count@+0x18, racers@+0x28) for the one whose finished-flag
+// (*(racer+0x120)+0x3c == 1); in normal-race mode (+8==2) bump the lap/finish counters (+0x1a74/+0x1a70,
+// only counting once for a non-host win), in adventure mode (+8==6) report the winner to the story manager.
+// Returns the finishing racer (0 if none). `this` unused; body-identical to the PS2 twin.
+int cSecondaryManager::InformRaceHasFinished()
+{
+    sRaceData *base = gpRaceData;   // story session (cached in a reg, like the OG's edi)
+    int racer = 0;
+    int i = 0;
+    int count = base->m_numRacers;   // cached once (OG edx); loop compares against it
+    if (count > 0) {
+        int *p = (int *)base->m_racers;
+        do {
+            int cur = *p;
+            if (((sRacerFinishView *)cur)->raceState->finished == 1) {
+                racer = cur;
+                break;
+            }
+            i++;
+            p++;
+        } while (i < count);
+    }
+    if (base->m_gameMode == 2) {
+        if (base->m_mode != 2 && racer == (int)base->m_racers[0])
+            base->m_hostWins = base->m_hostWins + 1;
+        base->m_leagueRace = base->m_leagueRace + 1;
+    }
+    else if (base->m_gameMode == 6) {
+        gStoryManager->InformRaceResult(racer);
+        return racer;
+    }
+    return racer;
+}
+
+// cSecondaryManager::ReturnCamera3D(cCamera*&, int)  (OG 0x00429130, 0x4d bytes) — find the 3D-camera slot
+// (ids @+0x120, 3 of them) holding `slot`; free it (id = -1), null the caller's handle, and clear the camera
+// object's active flag (@+0x1c0). Objects live @+0x114.
+void cSecondaryManager::ReturnCamera3D(cCamera *&out, int slot)
+{
+    int i;
+    for (i = 0; i < 3; i++)
+        if (m_camera3DIds[i] == slot)
+            break;
+    if (i >= 3)
+        return;
+    m_camera3DIds[i] = -1;
+    out = 0;
+    m_cameras3D[i]->m_active = 0;
+}
+
+// cSecondaryManager::GetCamera3D(cCamera*&)  (OG 0x004290b0, 0x76 bytes; PS2 GetCamera3D__17cSecondary
+// ManagerFRP7cCamera 0x2a53d0) -- claim the first free 3D-camera slot (ids @+0x120, 3 of them; id -1 = free):
+// stamp it with a fresh handle from the short RNG stream b1 (@cRandomWrapper+0x34: mult@+0, inc@+4, state@+8;
+// LCG state = state*mult + inc), avoiding the -1 sentinel, hand the caller the slot's camera object (@+0x114),
+// and return the handle. Returns -1 when all 3 slots are busy. Objects @+0x114, ids @+0x120 (as ReturnCamera3D).
+// REIMPLEMENTED floor (97.4%, CF 100%, functionally exact): the SAME 1-insn LCG scheduling floor as the twins
+// GetAmbientLight/GetMiniFig -- the OG keeps the fresh LCG seed in ECX and does `cmp ecx,-1`, while VC6 stores
+// the seed then reloads the field for the compare. Forcing the cmp with a local seed instead perturbs the LCG
+// `+add` into a memory-operand add (as documented on GetMiniFig); the two 1-insn diffs cannot both be satisfied.
+int cSecondaryManager::GetCamera3D(cCamera *&out)
+{
+    int i;
+    for (i = 0; i < 3; i++)
+        if (m_camera3DIds[i] == -1)
+            break;
+    if (i >= 3)
+        return -1;
+    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
+    int *f = &r->mul;                       // f[0]=mul, f[1]=add, f[2]=seed (base rng+0x34)
+    f[2] = f[0] * f[2] + f[1];
+    m_camera3DIds[i] = f[2];
+    if (f[2] == -1)
+        m_camera3DIds[i] = 0;
+    out = m_cameras3D[i];
+    return m_camera3DIds[i];
+}
+
+// cSecondaryManager::GetDirectionalLight(cDirectionalLight*&)  (OG 0x004292a0, 0x76 bytes; PS2 0x2a5680) --
+// exact twin of GetCamera3D with the directional-light slot arrays (ids @+0x148, objects @+0x13c). SAME 97.4%
+// LCG scheduling floor (see GetCamera3D). Functionally exact; not blessed.
+int cSecondaryManager::GetDirectionalLight(cDirectionalLight *&out)
+{
+    int i;
+    for (i = 0; i < 3; i++)
+        if (m_dirLightIds[i] == -1)
+            break;
+    if (i >= 3)
+        return -1;
+    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
+    int *f = &r->mul;
+    f[2] = f[0] * f[2] + f[1];
+    m_dirLightIds[i] = f[2];
+    if (f[2] == -1)
+        m_dirLightIds[i] = 0;
+    out = m_dirLights[i];
+    return m_dirLightIds[i];
+}
+
+// cSecondaryManager::GetObjectSize() — OG FUN_00427060 (vtable slot 16). PS2 twin 0x2A7A90.
+int cSecondaryManager::GetObjectSize() { return 0x4f8; }
+
+// cSecondaryManager::IsYesNoSubMenuActive() — OG FUN_00427e90.
+int cSecondaryManager::IsYesNoSubMenuActive() { return ((cMenuMgrView *)g_menuManager)->m_yesNoSubMenuActive; }
+
+// cSecondaryManager::GetLastYesNoSubMenuResult() — OG FUN_00427ea0.
+int cSecondaryManager::GetLastYesNoSubMenuResult() { return ((cMenuMgrView *)g_menuManager)->m_lastYesNoResult; }
+
+// cSecondaryManager::RequestExitGame() — OG FUN_0042a860 [MEDIUM: bare exit-flag setter, read by
+// the app/main-loop; map's only matching method].
+void cSecondaryManager::RequestExitGame() { gExitGameRequested = 1; }
+
+// cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego()
+// (OG 0x0042af30, 0x1b bytes; PS2 0x2a7ff0, an 8-byte stub -- the PC build carries the real check.)
+// GetDriveTypeA(NULL) reports the type of the CURRENT drive; 5 is DRIVE_CDROM. If the game was started
+// straight off the disc, ask for an exit and report 1; otherwise 0.
+//
+// The name is the ORACLE'S, verbatim, from LR2.MAP's Secondaries.cpp roster -- it sits immediately after
+// DoCDCheck(int) there, and 0x0042ac90 (already rowed as DoCDCheck) sits immediately before this on PC.
+// Static, like the other cheap members here: the body never touches `this` and ends in a bare `ret`.
+extern "C" __declspec(dllimport) unsigned long __stdcall GetDriveTypeA(const char *rootPath);
+
+int cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego()
+{
+    if (GetDriveTypeA(0) == 5) {
+        RequestExitGame();
+        return 1;
+    }
+    return 0;
+}
+
+// cSecondaryManager::ReturnAmbientLight(cAmbientLight*&, int) — OG FUN_00429280. Release the current ambient light
+// (mark slot @+0x138 free = -1) and null the caller's handle.
+void cSecondaryManager::ReturnAmbientLight(cAmbientLight *&out, int flag)
+{
+    m_ambientLightId = -1;
+    out = 0;
+}
+
+// cSecondaryManager::SetMemoryCardSlot(int) — OG FUN_004293f0. Store the memory-card slot @+0x240. This one is a
+// real __thiscall member (this in ecx), unlike the singleton-static getters above.
+void cSecondaryManager::SetMemoryCardSlot(int slot) { m_memoryCardSlot = slot; }
+
+// cAmbientLight::InitialiseObject()  (OG 0x0042a360, 0x1d; PS2 0x002A6F10 size 0x3c [LR2.MAP L16670])
+//
+// THE MEMBER IS NOT IN include/Lighting.h AND THAT HEADER MUST NOT GAIN IT: Lighting.h is pulled in by
+// include/Maths.h and include/Laser.h, so one locally-viewable member would drag a 73-directory transitive
+// re-gate.  The member therefore lives on a TU-local view (precedent in this very file:
+// cSecondaryManagerView::RemoveSounds).  The oracle still owns the class in Secondaries.cpp -- LR2.MAP
+// L6432 mangles InitialiseObject__13cAmbientLightFv in the SAME compiland as __vt__13cAmbientLight.
+// Vtable slot 4 = the cObject InitialiseObject slot (proved against two control tables in the same .rdata
+// cluster).  TODO: the PC vtable BASE 0x00530584 is BACK-DERIVED from the only caller's +0x10 dispatch
+// (cSecondaryManager::StartFrontEnd 0x00429c29); the image slot 0x00530594 itself is unlabeled.
+//
+//   ((cObject *)this)->InitialiseObject();                       0x004a2f10 -- uses the INCOMING ECX, so the
+//                                                                body must NOT emit `mov ecx,esi` first
+//   if (((cObjectControl *)&this->cObject::m_objControl)->GetEditorSleepAll() == 0)   0x004a3140, PC sub-object +0x8
+//       SetLightInfo();                                          0x004bedb0 (include/Lighting.h, DONE)
+//
+// BYTE-CRITICAL: the guard polarity is pinned by OG `85 c0 / 75 07` (TEST EAX,EAX + rel8 JNZ skipping the
+// call), so the source must spell `== 0` -- an if/else rewrite rotates the blocks; and any extra
+// instruction inside the skipped window would force a rel32 and change the length.  PS2 twin is 1:1 on all
+// three callees, their order and the polarity; only delta is the ABI (+0x4 vs +0x8).
+// (cObjCtrlSleepQuery is defined with the other member views at the top of this file.)
+struct cAmbLightInitView { void InitialiseObject(); };             // vtable slot 4
+
+void cAmbLightInitView::InitialiseObject()
+{
+    ((cObject *)this)->InitialiseObject();
+    if (((cObjCtrlSleepQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0)
+        ((cAmbientLight *)this)->SetLightInfo();
+}
+
+// cSecondaryManager::CalculateCheckSum(const void*, int) — OG FUN_00428620. Rolling checksum: sum of adjacent
+// byte products over the buffer (len-1 pairs). `this` is unused (dead-this; args read off the stack).
+// REIMPLEMENTED floor (functionally exact, CF 100%, ~57% reg-normalized): accumulator/counter reg-role swap —
+// OG keeps sum in EAX + counter in ESI (conditionally saved in-branch); MSVC here parks sum in ESI + counter in
+// EDX. Same class as the SecondaryControls EBP/EBX hot-var floor; not steerable in the shape budget. Not blessed.
+int cSecondaryManager::CalculateCheckSum(const void *data, int len)
+{
+    int n = len - 1;
+    const unsigned char *p = (const unsigned char *)data;
+    int sum = 0;
+    if (n > 0) {
+        do {
+            sum += p[0] * p[1];
+            p++;
+        } while (--n);
+    }
+    return sum;
+}
+
+// cSecondaryManager::GetAmbientLight(cAmbientLight*&) — OG FUN_00429220. If the ambient-light slot (@+0x138) is
+// free (-1), claim a random id by stepping the shared LCG (seed = mul*seed + add), avoid the -1 sentinel, hand
+// back the ambient-light ptr (@+0x134) and return the id; else return -1 (already in use).
+// REIMPLEMENTED floor (95.8%, functionally exact, CF 100%): single-instruction schedule diff — OG keeps the LCG
+// result in ECX and does `cmp ecx,-1`; MSVC here reloads the freshly-stored seed (`cmp [reg+off],-1`). Every
+// source shape that fixes the cmp instead perturbs the LCG field-load order (traded 1-insn diff). Not blessed.
+// (Twin GetMiniFig 0x2A5500 has the identical floor -> deferred, not separately banked.)
+int cSecondaryManager::GetAmbientLight(cAmbientLight *&out)
+{
+    if (m_ambientLightId != -1)
+        return -1;
+    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
+    int *f = &r->mul;                       // f[0]=mul, f[1]=add, f[2]=seed (base rng+0x34)
+    f[2] = f[0] * f[2] + f[1];
+    m_ambientLightId = f[2];
+    if (f[2] == -1)
+        m_ambientLightId = 0;
+    out = m_ambientLight;
+    return m_ambientLightId;
+}
+
+// cSecondaryManager::GetMiniFig(cLegoMiniFig*&)  (OG 0x00429180, 0x55 bytes; PS2 0x002a5500) — twin of
+// GetAmbientLight: if the minifig slot (@+0x130) is free (-1), claim a random id by stepping the shared LCG
+// (seed = mul*seed + add), avoid the -1 sentinel, hand back the minifig ptr (@+0x12c) and return the id; else
+// return -1. REIMPLEMENTED floor (95.8%, CF 100%, functionally exact): same 1-insn trade-off as the twin
+// GetAmbientLight -- OG keeps the LCG seed in ECX and does `cmp ecx,-1`, MSVC reloads the stored field. Forcing
+// the cmp with a local (`int id=...; cmp id`) instead perturbs the LCG `+add` into a memory-operand add (93.6%);
+// the two 1-insn diffs cannot both be satisfied. Not blessed.
+int cSecondaryManager::GetMiniFig(cLegoMiniFig *&out)
+{
+    if (m_miniFigId != -1)
+        return -1;
+    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
+    int *f = &r->mul;                       // f[0]=mul, f[1]=add, f[2]=seed
+    f[2] = f[0] * f[2] + f[1];
+    m_miniFigId = f[2];
+    if (f[2] == -1)
+        m_miniFigId = 0;
+    out = m_miniFig;
+    return m_miniFigId;
+}
+
+// cSecondaryManager::SetNewLanguage(int)  (OG 0x0042a6b0, 0x34 bytes; PS2 0x002a73e0) — if the language table
+// is uninitialised (@+0x64 == 0) OR this language's string handle (@+0x4d4[lang]) is non-null, (re)load its
+// localisation file and reset the default player names. `||` short-circuit with a side-effect assignment in
+// the RHS (handle = table[lang]). Body-confirmed vs PS2 0x2a73e0.
+void cSecondaryManager::SetNewLanguage(int lang)
+{
+    int handle = 0;
+    if (m_frontEndLoaded == 0 || (handle = m_languageStrings[lang]) != 0) {
+        gStringTable->LoadLocalisationFile(lang, (void *)handle, 0x10);
+        (&gTheGameManager)->SetDefaultPlayerNames();
+    }
+}
+
+// cSecondaryManager::DestroyLanguageStrings()  (OG 0x0042a660, 0x4d bytes; PS2 0x002a7370) — if a language
+// block is allocated (@+0x4d0 != 0), clear its 9-entry string-handle table (@+0x4d4..+0x4f4, walked DOWN),
+// then free the block via the memory system. Body-confirmed vs PS2 0x2a7370.
+void cSecondaryManager::DestroyLanguageStrings()
+{
+    if (m_languageBlock != 0) {
+        int *p = &m_languageStrings[8];
+        int i = 9;
+        do {
+            *p = 0;
+            p = p - 1;
+            i = i - 1;
+        } while (i != 0);
+        if (m_languageBlock != 0) {
+            cMemorySystem *m = cMemorySystem::GetMemorySys();   // receiver first (OG re-loads the ptr after)
+            m->FreeMemory(m_languageBlock);
+            m_languageBlock = 0;
+        }
+    }
+}
+
+// cSecondaryManager::ReturnMiniFig(cLegoMiniFig*&, int) — OG FUN_004291e0. Release the cached minifig (slot
+// @+0x130 = free), null the caller's handle, then put the minifig back to its idle pose: ChangeMiniFigMode(5)
+// and skeleton HeadOverride(0). The minifig ptr @+0x12c is re-read for each call (not cached). `i` unused.
+void cSecondaryManager::ReturnMiniFig(cLegoMiniFig *&out, int i)
+{
+    (void)i;
+    m_miniFigId = -1;
+    out = 0;
+    m_miniFig->ChangeMiniFigMode(5);
+    m_miniFig->skeleton->HeadOverride(0);
+}
+
+// cSecondaryManager::ReturnDirectionalLight(cDirectionalLight*&, int) — OG FUN_00429320. Find the pool slot whose
+// id (@+0x148[i]) matches `slot`, mark it free (-1), null the caller's handle, and switch the light off
+// (cLight subobject @ dirLight+0x58). Parallel arrays: dirLight ptrs @+0x13c[3], slot ids @+0x148[3].
+// cSecondaryManager::StartMenu(eMenuType)  (OG 0x00427d90, 0x52 bytes; PS2 0x002a24b0) - enter the
+// front-end menu state: state(+0x58) = 2, push the requested menu on the menu manager (controllers = 0),
+// put the background manager (+0x80) in mode 2, switch the menu-box bank (+0x84) and the circular icon
+// selector (+0x88) on, and reset the cheat detector (+0x17c). Body-confirmed vs PS2 0x2a24b0: identical
+// call order, identical field offsets.
+void cSecondaryManager::StartMenu(int menuType)
+{
+    m_state = 2;
+    ((cMenuMgrView *)g_menuManager)->StartMenu(menuType, 0);
+    m_background->SetMode(2);
+    m_menuBox->SwitchOnOff(1);
+    m_circularThing->SwitchOnOff(1);
+    m_cheatDetector->Clear();
+}
+
+// cSecondaryManager::StartYesNoSubMenu(sPoint const&, int,int,int,int,int)  (OG 0x00427e40, 0x44 bytes;
+// PS2 0x2a2580) — enter the yes/no sub-menu state: state(+0x58)=2, forward all six args to the menu manager's
+// StartYesNoSubMenu, then switch the menu-box bank (+0x84) on. Body-confirmed == PS2 (same order/offsets).
+void cSecondaryManager::StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e)
+{
+    m_state = 2;
+    ((cMenuMgrView *)g_menuManager)->StartYesNoSubMenu(pt, a, b, c, d, e);
+    m_menuBox->SwitchOnOff(1);
+}
+
+// cSecondaryManager::StartCharacterBuilder(int)  (OG 0x00429730, 0x19 bytes; PS2 0x002a5c70) - hand off to
+// the character builder (+0x70) and move to state 6. Body-confirmed vs PS2 0x2a5c70.
+void cSecondaryManager::StartCharacterBuilder(int a)
+{
+    m_charBuilder->Begin(a);
+    m_state = 6;
+}
+
+// cSecondaryManager::StartCarBuilder(int,int)  (OG 0x00429750, 0x39 bytes; PS2 0x002a5ca0) - hand off to
+// the car builder (+0x6c) and move to state 7. Begin()'s third argument is 1 unless BOTH the menu-run /
+// story session block (gpRaceData) has a non-zero +0x4 AND `b` is set. Body-confirmed vs PS2
+// 0x2a5ca0: same global +4 test, same argument order.
+void cSecondaryManager::StartCarBuilder(int a, int b)
+{
+    int fresh = 1;
+    if (gpRaceData->m_storyActive != 0 && b != 0)
+        fresh = 0;
+    m_carBuilder->Begin(a, b, fresh);
+    m_state = 7;
+}
+
+void cSecondaryManager::ReturnDirectionalLight(cDirectionalLight *&out, int slot)
+{
+    int i;
+    for (i = 0; i < 3; i++)
+        if (m_dirLightIds[i] == slot)
+            break;
+    if (i >= 3)
+        return;
+    m_dirLightIds[i] = -1;
+    out = 0;
+    ((cDirLightView *)m_dirLights[i])->m_light.SwitchLight(0);
+}
+
+extern int g_LoadSaveDataBuffer[];   // 0x00561b60 (LoadSaveDataBuffer — 0x277c-dword save-data staging area)
+
+// cSecondaryManager::LoadGame()  (OG 0x004293b0, 0x1f bytes; PS2 0x2a5ac0) — enter the load-game state
+// (state@+0x58 = 3, flag@+0x5c = 1) and zero the save-data staging buffer (0x277c dwords, rep stosd). The PS2
+// twin then builds a memory-card message-box UI; the PC build has no memory card, so LoadGame stops here.
+void cSecondaryManager::LoadGame()
+{
+    m_state = 3;
+    m_stateStarted = 1;
+    int *p = g_LoadSaveDataBuffer;
+    int i = 0x277c;
+    do { *p++ = 0; } while (--i != 0);
+}
+
+// cSecondaryManager::CheckMemCardSpace()  (OG 0x004293d0, 0x19 bytes; PS2 0x2a5b20) — enter the mem-card-check
+// state (state@+0x58 = 5, flag@+0x5c = 1) and clear the result field (@+0x250). The PS2 twin then queries the
+// application and pops a cMessageBox if no card; the PC build (no memory card) stops here. == PS2 head.
+void cSecondaryManager::CheckMemCardSpace()
+{
+    m_state = 5;
+    m_stateStarted = 1;
+    m_memCardResult = 0;
+}
+
+// The object reached via cSecondaryManager+0x110 is a cCamera; SetDimensions takes a screen rect by value.
+// cRect / sScreenSize / g_screenSize live in include/Camera.h — Camera.cpp owns them, and
+// cCamera::InitialiseObject builds the same rect from the same global. Do not re-declare them here; that
+// trips the dup ratchet.
+// 2026-08-01: this call used to go through a LOCAL invention, `cViewportSetter::SetViewport`. LR2.MAP has
+// zero occurrences of that class and attests `SetDimensions__7cCameraF5cRect` (Camera.cpp) for 0x004ba810,
+// so the call is a cCamera method and the rect type is cRect. Corrected here and in Camera.h.
+#include "Camera.h"
+
+// cSecondaryManager::ResetCameraViewport()  (OG 0x0042aac0, 0x31 bytes) — reset the camera viewport (@+0x110)
+// to the full screen: SetViewport({0, 0, screenW, screenH}) with the dimensions read from the screen-size
+// global. Body-confirmed vs PS2.
+void cSecondaryManager::ResetCameraViewport()
+{
+    cRect r;
+    r.x = 0;
+    r.y = 0;
+    r.w = g_screenSize->w;
+    r.h = g_screenSize->h;
+    m_camera->SetDimensions(r);
+}
+
+// cSecondaryManager::SaveGame()  (OG 0x00429370, 0x36 bytes; PS2 0x2a57c0) — enter the save-game state
+// (state@+0x58 = 4, flag@+0x5c = 1); if a story session is active (*(0x53e3c0)->+4 != 0) hand off to
+// cStoryManager::SaveStoryData; then zero the save-data staging buffer (0x277c dwords, rep stosd). PS2 twin
+// continues with the memory-card UI; the PC build (no memory card) stops after the buffer clear. == PS2 head.
+void cSecondaryManager::SaveGame()
+{
+    m_state = 4;
+    m_stateStarted = 1;
+    if (gpRaceData->m_storyActive != 0)
+        gStoryManager->SaveStoryData();
+    int *p = g_LoadSaveDataBuffer;
+    int i = 0x277c;
+    do { *p++ = 0; } while (--i != 0);
+}
+
+// CD-check manager singletons (declared-only cross-TU views; masked relocs). UnloadTextures =
+// cLegoSpecialCharManager (0x00433700), DestroyFonts = cLegoFontManager (0x0042d020); both live in the
+// 0x5544xx manager-singleton block (uniquely named here to keep this TU self-contained).
+struct cCDCharMgr { void UnloadTextures(); void LoadTextures(); };  // 0x00433700 / LoadTextures 0x00433680
+#include "Font.h"   // cLegoFontManager -- the real class behind the cCDFontMgr view
+extern cCDCharMgr *g_cdCharMgr;   // 0x005544ac
+
+
+// cSecondaryManager::DestroyStuffNeededForCDCheck()  (OG 0x0042a740, 0x29 bytes; PS2 0x2a74b0) — tear down the
+// resources loaded for the CD-check screen: clear a flag on the +0x110 object (@+0x1c0), unload the special-
+// character textures, and destroy the fonts (mode 2). Body-confirmed == PS2.
+void cSecondaryManager::DestroyStuffNeededForCDCheck()
+{
+    m_camera->m_active = 0;
+    g_cdCharMgr->UnloadTextures();
+    g_legoFontMgr->DestroyFonts(2);
+}
+
+// LoadStuffNeededForCDCheck helpers: the renderer singleton's display-mode vcall (vtable slot 2), and a
+// prep method on the +0x110 viewport object.
+struct cRendererMode { virtual void s0() {} virtual void s1() {} virtual int SetDisplayMode(int m); };  // slot 2 @+8
+// 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
+// this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
+struct cRenderer;
+extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
+// 0x004ba3b0 is cCamera::SetCameraActive() -- UNIQUE in LR2.MAP (Camera.cpp). The old cCDViewportPrep
+// view named it `PrepForCDCheck`, a name LR2.MAP does not carry at all. Collapsed 2026-07-30.   // 0x004ba3b0 (on cSecondaryManager+0x110)
+
+// cSecondaryManager::LoadStuffNeededForCDCheck()  (OG 0x0042a6f0, 0x4b bytes; PS2 0x2a7430) — load the CD-check
+// screen resources: put the renderer in display-mode 0, load the fonts (mode 2) + special-char textures, prep
+// the +0x110 viewport, then re-check the display mode (2); if it comes back 0, request exit. == PS2 twin.
+void cSecondaryManager::LoadStuffNeededForCDCheck()
+{
+    ((cRendererMode *)gpRenderer)->SetDisplayMode(0);
+    g_legoFontMgr->LoadFonts(2);
+    g_cdCharMgr->LoadTextures();
+    m_camera->SetCameraActive();
+    if (((cRendererMode *)gpRenderer)->SetDisplayMode(2) == 0)
+        RequestExitGame();
+}
+
+#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
+// This TU used to carry `extern int g_raceStartFlag2;  // 0x00554454` -- a DEAD declaration (never
+// referenced, because StartTheRace below reached the block through raw address literals instead) that was
+// still an alias of g_quitState's second field. Removed in the alias collapse, 2026-07-30.
+
+// cSecondaryManager::StartTheRace(int)  (OG 0x0042a770, 0x68 bytes; PS2 0x2a74f0) — begin the race: if no race
+// data was pre-set (@+0x64 == 0) build it (SetRaceData) else close the front-end (FinishFrontEnd(1)); raise the
+// race-start flags; move to state 9; and, when `a`, switch the front-end overlays (background @+0x80, menu-box
+// @+0x84, circular selector @+0x88) off. Body-confirmed == PS2 StartTheRace.
+void cSecondaryManager::StartTheRace(int a)
+{
+    if (m_frontEndLoaded != 0)
+        FinishFrontEnd(1);
+    else
+        SetRaceData();
+    // Was `*(int *)0x00554450 = 1; *(int *)0x00554454 = 0;`. A raw absolute VA is not just a hygiene
+    // problem: in the standalone build nothing is mapped there, so those two stores would corrupt memory.
+    // Same instruction encoding either way (`mov dword ptr [addr],imm`) -- the symbol form just adds a
+    // relocation for the operand the literal hard-coded.
+    g_quitState.a = 1;
+    g_quitState.b = 0;
+    m_state = 9;
+    if (a != 0) {
+        m_background->SetMode(0);
+        m_menuBox->SwitchOnOff(0);
+        m_circularThing->SwitchOnOff(0);
+    }
+}
+
+// cSecondaryManager::RestartMenu()  (OG 0x00427df0, 0x42 bytes; PS2 0x2a2520) — return to the front-end menu:
+// state(+0x58) = 2, restart the menu manager (controllers = 0, menu = -1), put the background (+0x80) in mode 2
+// and switch the menu-box (+0x84) and circular selector (+0x88) on. Twin of StartMenu without the cheat-detector
+// reset. Body-confirmed == PS2 RestartMenu.
+void cSecondaryManager::RestartMenu()
+{
+    m_state = 2;
+    ((cMenuMgrView *)g_menuManager)->RestartMenu(0, -1);
+    m_background->SetMode(2);
+    m_menuBox->SwitchOnOff(1);
+    m_circularThing->SwitchOnOff(1);
+}
+
+#include "IntConstants.h"   // g_cdCheckDone @0x00554460 (was a raw VA below -- unmapped in this build)
+
+// cSecondaryManager::Begin()  (OG 0x004279b0, 0x49 bytes; PS2 0x2a1ef0) — the manager's first-frame entry: if
+// the CD check hasn't run (global @0x554460 == 0), run it (DoCDCheck(0)); on failure enter the CD-check state
+// (@+0x58 = 1) and load its resources, otherwise play the boot videos. Settle to idle state 0 and clear the
+// pending-menu field (@+0x60) if it was -1. Body-confirmed == PS2 Begin.
+void cSecondaryManager::Begin()
+{
+    if (g_cdCheckDone == 0) {
+        if (DoCDCheck(0) != 0)
+            (&gTheGameManager)->PlayBootVideos();
+        else {
+            m_state = 1;
+            LoadStuffNeededForCDCheck();
+            return;
+        }
+    }
+    m_state = 0;
+    if (m_pendingMenu == -1)
+        m_pendingMenu = 0;
+}
+
+
+// The cSecondaryManager singleton pointer @0x00554470. This TU is LR2.MAP's owner of the class
+// (Secondaries.cpp), so the ONE definition belongs here. NAME is repo-local (see Secondaries.h).
+cSecondaryManager *g_secondaryManager;         // 0x00554470
+
+// A per-TU view of the sound-system singleton exposing only the three slots these two setters vcall.
+// SoundInterface.h explicitly sanctions this pattern -- "other views of the SAME singleton are
+// separately-named per-TU structs, NOT part of this type; the getter is cast to them where needed" --
+// so the shared spine stays untouched and no other TU needs re-gating.
+//   slot  5 (+0x14) <- SetSoundQuality, one argument
+//   slot  8 (+0x20) <- SetSoundSettings, TWO arguments (the same value pushed twice)
+//   slot 26 (+0x68) <- SetSoundSettings, likewise two
+// [all declared-only; masked relocs. Slot NAMES are unattested, so they are numbered, not invented.]
+struct sSndSettingsView {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
+    virtual void Slot5(int v);
+    virtual void s06(); virtual void s07();
+    virtual void Slot8(float a, float b);
+    virtual void s09(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25();
+    virtual void Slot26(float a, float b);
+};
+
+// cSecondaryManager::SetSoundSettings()  (OG 0x00427910, 0x51 bytes; PS2 0x002A1E40) -- push the two
+// stored sound settings from the game-data singleton into the sound system. Each is fetched through its
+// OWN cSoundInterface::GetSoundSystem(1) call -- the OG really does call the getter twice -- and each is
+// passed TWICE to its slot, which is why the OG shows a doubled `push ecx`.
+void cSecondaryManager::SetSoundSettings()
+{
+    // BYTE-IDENTICAL (tick 22m, 27v27). TWO things are load-bearing:
+    //  (1) ORDER: the OG calls the getter FIRST and only then reads the game-data field into the local.
+    //      Reading the field first folds the local away.
+    //  (2) THE LOCAL IS A `float`, NOT AN `int`, AND SO ARE THE TWO SLOT PARAMETERS. That is what forces
+    //      VC6 to give it a real 4-byte stack slot -- `push ecx` reserves it, `mov [esp],edx` fills it,
+    //      `mov ecx,[esp]` re-reads it for both pushes, `pop ecx` releases it. As `int` the value stayed
+    //      in a register and SIX instructions went missing (21 vs 27). The old comment here, and the row,
+    //      called that gap a "REGISTER-ALLOCATION floor, flat across all 5 backends"; it was neither --
+    //      it was a mistyped local. No FPU op appears because the value is only ever copied, never
+    //      arithmetic'd, so the float moves as raw bits through integer registers.
+    sSndSettingsView *snd;
+    float v;                                     // 22m: FLOAT, not int -- see below
+    snd = (sSndSettingsView *)cSoundInterface::GetSoundSystem(1);
+    v = ((sGameDataSettingsView *)gpGameData)->soundSetting9c;
+    snd->Slot8(v, v);
+    snd = (sSndSettingsView *)cSoundInterface::GetSoundSystem(1);
+    v = ((sGameDataSettingsView *)gpGameData)->soundSetting98;
+    snd->Slot26(v, v);
+}
+
+// 0x004b4a60 (__cdecl) -- "is this string present on the process command line?". The tree already reuses
+// this one function under two local names (GameControl.cpp's IsLevelNameOverridden, LegoCheats.cpp's
+// cheat-switch probe); it is PC-only with no PS2 oracle, so the name stays descriptive.
+extern "C" int CmdLine_HasArg(const char *sw);   // 0x004b4a60
+extern char g_swSoundQuality_53f9c8[];           // 0x0053f9c8 -- the switch string this setter tests
+
+// cSecondaryManager::SetSoundQuality()  (OG 0x00427970, 0x36 bytes; PS2 0x002A1EB0) -- push the stored
+// sound quality into the sound system, unless a command-line switch forces it to 3.
+//
+// The default comes from gpGameData+0xa0 and is loaded into esi BEFORE the switch test, so the override
+// is a plain `if` that overwrites it rather than an if/else -- `test eax,eax; jz` skips only the
+// `mov esi,3`.
+void cSecondaryManager::SetSoundQuality()
+{
+    int q = ((sGameDataSettingsView *)gpGameData)->soundQuality;
+    if (CmdLine_HasArg(g_swSoundQuality_53f9c8))
+        q = 3;
+    ((sSndSettingsView *)cSoundInterface::GetSoundSystem(1))->Slot5(q);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// cSecondaryManager::RemoveSounds()  (OG 0x004278d0)  -- still spelled cSecondaryManagerView here.
+//
+// MOVED HERE FROM src/gamecontrol/GameControl.cpp AT t1245. LR2.MAP attests
+// RemoveSounds__17cSecondaryManagerFv in Secondaries.cpp, PS2 .text 0x002A1DC0 immediately after
+// LoadSounds 0x002A1B60; the PC holds the same pair in the same order (0x004276e0 / 0x004278d0),
+// and include/Secondaries.h's own comment already brackets this address the same way.
+//
+// THE CLASS IS NOT RENAMED. cSecondaryManager is declared in include/Secondaries.h, which TEN
+// TUs include; declaring RemoveSounds on it would re-gate all ten for a cosmetic change. The
+// TU-local view below travels with the body instead, and the rename is OWED.
+//
+// ⚠ ITS GOLDEN CARRIES A HAND-VERIFIED SLICE EXEMPTION (t1176: the v2 golden's 25
+// instructions concatenate to exactly 0x3a bytes and are byte-for-byte equal to the raw PE at
+// [0x004278d0, +0x3a)). strict_exempt.json is keyed by golden PATH, so the key was moved with
+// the file -- t1244 learned that the hard way by not doing it.
+//
+// (No local cSecondaryManagerView declaration is needed: this TU already sees the one in
+//  include/GameControl.h. The first attempt redeclared it and hit C2011 -- compile the
+//  RECIPIENT, not only the donor.)
+
+// The sound system reached through cSoundInterface::GetSoundSystem(1); only slot 15 is used here.
+struct cSoundSystem2Stop {
+    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
+    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
+    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
+    virtual void s12() {} virtual void s13() {} virtual void s14() {}
+    virtual void StopSound(int handle);   // slot 15 (+0x3c)
+};
+// cSecondaryManagerView::RemoveSounds()  (OG 0x004278d0, 0x3a bytes) -- stop and clear the 10 cached sound handles
+// at +0x178 (walked back-to-front). Each non-null handle is stopped through the sound system (slot 15,
+// StopSound) and then nulled. Called by cGameManager::DestroyEverPresentThings.
+void cSecondaryManagerView::RemoveSounds()
+{
+    cSoundSystem2Stop *ss = (cSoundSystem2Stop *)cSoundInterface::GetSoundSystem(1);
+    int *p = &((cSecondaryManager *)this)->m_sounds[9];   // +0x178, walked down
+    int i = 10;
+    do {
+        if (*p != 0) {
+            ss->StopSound(*p);
+            *p = 0;
+        }
+        p--;
+    } while (--i != 0);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Per-TU scaffolding for SetVideoToPlay (0x00429790).
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (statically-linked CRT)
+extern char g_brickDirName553888[];           // 0x00553888 -- runtime-filled name buffer (NOT a literal)
+
+// 0x0040a600 -- reads the install path out of the registry. **UNATTESTED: LR2.MAP names nothing at this
+// address, so it keeps the ADDRESS-BASED PLACEHOLDER the tree already carries in
+// src/gamecontrol/GameControl.cpp rather than an invented name.** The callee cleans two stack args
+// (`ret 8`). This call site spells it as a member of a cGameManager view because the OG materialises
+// `mov ecx,0x5543f8` immediately before the call -- the same dead-this shape include/GameControl.h
+// documents for SetShieldAnimator 0x0045e9b0. GameControl.cpp, where ECX is already live as `this`,
+// keeps its own free-__stdcall declaration; neither declaration is oracle-attested (TODO).
+struct cGameManagerPathView { void Fn40a600(const char **paths, int which); };   // 0x0040a600
+
+// TU-LOCAL VIEW, NOT A NEW CLASS. cSecondaryManager is owned by this compiland (LR2.MAP) but declared on
+// the include/Secondaries.h spine, which 39 directories transitively include; adding one member there
+// would re-gate all of them. The idiom is this file's own (cAmbLightInitView, cMenuMgrView,
+// sSndSettingsView). The METHOD name is LR2.MAP's, at L16667:
+//   002A5CF0 00000054 .text cSecondaryManager::SetVideoToPlay(const char*) (Secondaries.cpp)
+// Do NOT name this cSecondaryManagerView -- include/GameControl.h already declares that name (C2011).
+struct cSecondaryManagerVideoView { void SetVideoToPlay(const char *video); };   // 0x00429790
+
+// cSecondaryManager::SetVideoToPlay(const char *)  (OG 0x00429790, 0x40 bytes; PS2 0x2a5cf0) -- prefix the
+// registry MOVIES path onto a teleport video name and cache the result in the manager's name buffer at
+// +0x90. Its single caller is cStoryManager::TeleportToWorld (0x00411de9), on both platforms.
+//
+// BYTE-CRITICAL ORDER (re-measured from the retail image, not taken from the packet):
+//   00429790 51              push ecx                       <- 4-byte local, ECX value dead on arrival
+//   00429794 8d 44 24 04     lea  eax,[esp+4]               <- the arg ADDRESS is taken first,
+//   00429798 6a 00           push 0                            before the local gets its default
+//   0042979a 50              push eax
+//   0042979b b9 f8 43 55 00  mov  ecx,5543F8h               <- the cGameManager `this`
+//   004297a0 c7 44 24 0c ..  mov  [esp+0Ch],553888h         <- the default lands AFTER the pushes
+//   004297a8 e8 ..           call 0040A600                  <- callee cleans (ret 8)
+//   004297b7 81 c6 90 00 00 00 add esi,90h                  <- destination formed AFTER the two string
+//                                                               args are pushed, BEFORE the format ptr
+// PS2 (PC wins): the twin builds an sFileName temp and block-copies 0x80 bytes into +0x90 with no path
+// prefix (no registry on PS2). What is attested on BOTH sides: destination offset +0x90 and 1 caller.
+void cSecondaryManagerVideoView::SetVideoToPlay(const char *video)
+{
+    const char *path;
+    path = g_brickDirName553888;
+    ((cGameManagerPathView *)&gTheGameManager)->Fn40a600(&path, 0);
+    sprintf(((cSecondaryManager *)this)->m_videoToPlay, "%s%s", path, video);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// cSecondaryManager::GetNumberOfRacersForANormalRace()  (OG 0x00428bf0, 0x58 bytes; PS2 0x2a4a40)
+extern "C" int CmdLine_GetArgInt(const char *sw);   // 0x004b4b30 (src/platform/CmdLine.cpp, PC-only)
+extern char g_swCars_53f9e8[];                      // 0x0053f9e8 = "/cars" (same idiom as the switch above)
+
+// TU-LOCAL VIEW -- see cSecondaryManagerVideoView above for why the spine is not edited.
+struct cSecondaryManagerRaceView { int GetNumberOfRacersForANormalRace(); };   // 0x00428bf0
+
+// Pick the field racer count: gpGameData+0x20c selects 4 (<=2), 6 (<=4) or 8 (otherwise), and a
+// `/cars <n>` command line overrides it -- but ONLY with one of those same three values, otherwise the
+// field default stands. `this` is DEAD (ECX is read by none of the 24 instructions); the __thiscall
+// comes from the two call sites, both inside SetRaceData 0x00428650, each doing `mov ecx,esi` first
+// (0x00428710 and 0x0042873a) -- the convention is read off the callers, never off the callee.
+//
+// BYTE-CRITICAL (re-measured from the retail image):
+//   00428bf0 a1 bc e3 53 00  mov  eax,[53E3BCh]      <- the gpGameData POINTER alone, before the prologue
+//   00428bf5 56              push esi                   push
+//   00428bf6 be 08 00 00 00  mov  esi,8               <- the default materialises after the push
+//   00428bfb 8b 80 0c 02 00 00 mov eax,[eax+20Ch]     <- and only NOW the +0x20c field load
+//   The ladder is cmp 2 / jg / mov esi,4 / jmp, then cmp 4 / jg / mov esi,6 -- so the <=2 arm is the
+//   fallthrough and 8 is the initialiser; a ternary chain would invert the JG and reorder the arms.
+//   The membership test is three cmp/je pairs sharing ONE exit (0x00428c46), not a range check.
+// PS2 (PC wins): the twin is literally `jr ra / li v0,6` -- it returns the constant 6. The 4/6/8 ladder
+//   and the /cars override have no PS2 counterpart; the port keeps the source NAME regardless.
+int cSecondaryManagerRaceView::GetNumberOfRacersForANormalRace()
+{
+    sGameDataSettingsView *g = (sGameDataSettingsView *)gpGameData;
+    int n = 8;
+    int setting = g->numRacersSetting;
+    if (setting <= 2)
+        n = 4;
+    else if (setting <= 4)
+        n = 6;
+    if (CmdLine_HasArg(g_swCars_53f9e8)) {
+        int v = CmdLine_GetArgInt(g_swCars_53f9e8);
+        if (v == 4 || v == 6 || v == 8)
+            return v;
+    }
+    return n;
+}
+
+// The save-data staging buffer, ORACLE-NAMED by LR2.MAP:
+//   00428450 00009DF0 .bss  LoadSaveDataBuffer  (Secondaries.cpp)   -> PC 0x00561b60, size 0x9df0
+// Verified 2026-10-20 to be the ONLY .bss object whose span covers the blob-2 address (PS2
+// 0x00428450 + 0x7fbc = 0x0043040c), so the second blob is an INTERIOR address of this one object
+// and must be spelled as `LoadSaveDataBuffer + 0x1fef`, never as a second invented symbol.
+//
+// g_storyMgr @0x00554484 (include/StoryControl.h:193) and cStoryManager::SetLoadedStoryData
+// (0x00411700, include/StoryControl.h:184) both come off the existing spine -- no header was edited.
+#include "StoryControl.h"
+
+// TU-LOCAL VIEWS -- see cSecondaryManagerVideoView above for why the include/ spine is not edited.
+// Both names are LR2.MAP's (L16642 / L16645):
+//   002A3930 0000044C .text cSecondaryManager::CopyDataToSaveToBuffer()   (Secondaries.cpp)
+//   002A3F10 000002F0 .text cSecondaryManager::CopyLoadedDataFromBuffer() (Secondaries.cpp)
+// CalculateCheckSum is deliberately NOT re-declared here: it is a real cSecondaryManager member
+// (include/Secondaries.h:37, defined in THIS TU at 0x00428620), so both calls below go through the
+// spine type and resolve to the one definition this compiland already owns.
+struct cSecondaryManagerSaveView {
+    void CopyDataToSaveToBuffer();
+    int CopyLoadedDataFromBuffer();
+};
+
+// BLOCK-COPY IDIOM -- read before "simplifying". A hand-written `do { *d++ = *s++; }` loop does NOT
+// reproduce the OG: MSVC 6 /O2 emits it as a real dec/jnz loop (measured: 8 instructions per copy,
+// control-flow 33%). What MSVC folds into `mov ecx,N / mov esi / mov edi / rep movsd` is a STRUCT
+// ASSIGNMENT of a large object, and the OG's own dword counts are exactly `sizeof / 4` -- the OG
+// source assigned whole objects. sStoryData is sized to 0x1e34 by the spine (0x78d dwords); the game
+// blob needs a size view because include/GameData.h models only the accessor-touched fields, and the
+// 0x7fbc is re-measured from the copy itself (0x1fef dwords at 0x0042855a), not guessed.
+struct sGameDataBlobView { char _d[0x7fbc]; };
+
+// cSecondaryManager::CopyDataToSaveToBuffer()  (OG 0x00428540, 0x5e bytes; PS2 0x2a3930)
+// Hand the two live blobs to the staging buffer, then stamp the two checksum trailers. The two copies
+// TILE the buffer with no gap and no header: 0x7fbc + 0x1e34 = 0x9df0 = sizeof LoadSaveDataBuffer.
+// On each region the COPY is 4 bytes LONGER than the HASH, because the checksum dword it produces is
+// written INTO the last dword of the range that was just copied:
+//   buffer + 0x0000  game-data payload   (0x7fbc B from *gpGameData)
+//   buffer + 0x7fb4  magic 0xF00CF00C  = sGameData+0x7fb4  (the LAST HASHED dword of blob 1)
+//   buffer + 0x7fb8  CHECKSUM 1 = CalculateCheckSum(buffer, 0x7fb8)
+//   buffer + 0x7fbc  story payload      (0x1e34 B from the loaded sStoryData)
+//   buffer + 0x9dec  CHECKSUM 2 = CalculateCheckSum(buffer+0x7fbc, 0x1e30)
+// `this` is used ONLY to re-supply ECX for the two CalculateCheckSum calls (the callee ignores it);
+// it has to be spilled because ECX is the rep-movsd dword counter -- that is the MOV EBX,ECX.
+//
+// BYTE-CRITICAL ORDER (re-measured from the retail image 2026-10-20, not taken from the packet):
+//   00428540 a1 84445500   mov  eax,[554484h]   <- the story-manager base is the FIRST instruction,
+//                                                   before any register is pushed, and it stays in
+//                                                   EAX until the second copy's LEA at 00428561.
+//   00428545 53 56         push ebx / push esi  <- both pushes precede the gpGameData load
+//   00428547 8b35 bce35300 mov  esi,[53E3BCh]
+//   0042854d 8bd9          mov  ebx,ecx         <- `this` is spilled BEFORE the edi push
+//   0042854f 57            push edi
+//   copy 1: ecx=1FEFh (0x7fbc B)  esi=*gpGameData  edi=561B60h
+//   copy 2: ecx=78Dh  (0x1e34 B)  esi=EAX+1E34h    edi=569B1Ch  (= buffer + 0x7fbc)
+//   0042856c 68 b87f0000   push 7FB8h           <- checksum-1 arg2 is hoisted ABOVE the second rep
+//   00428571 f3a5          rep movsd               movsd; arg1 (PUSH 561B60h) comes AFTER it.
+//   0042858b a3 189b5600   mov  [569B18h],eax   <- the SUM1 store sits BETWEEN checksum 2's two arg
+//                                                   pushes and its CALL, not next to call #1.
+//   00428595 5f 5e         pop edi / pop esi    <- BEFORE the SUM2 store; pop ebx follows it.
+// PS2 (PC wins): the PS2 twin is 0x44c bytes and walks sGameData field by field; the PC build
+// block-copies the whole object. The names, the buffer identity and the size agree on BOTH sides.
+void cSecondaryManagerSaveView::CopyDataToSaveToBuffer()
+{
+    *(sGameDataBlobView *)g_LoadSaveDataBuffer = *(const sGameDataBlobView *)gpGameData;
+    *(sStoryData *)(g_LoadSaveDataBuffer + 0x1fef) =
+        *(const sStoryData *)((const char *)g_storyMgr + 0x1e34);
+    g_LoadSaveDataBuffer[0x1fee] =                    // buffer + 0x7fb8
+        ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer, 0x7fb8);
+    g_LoadSaveDataBuffer[0x277b] =                    // buffer + 0x9dec
+        ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer + 0x1fef, 0x1e30);
+}
+
+// cSecondaryManager::CopyLoadedDataFromBuffer()  (OG 0x004285a0, 0x77 bytes; PS2 0x2a3f10)
+// The reverse direction plus the three validation gates. The buffer is the copy SOURCE here, which is
+// what settles the direction of the pair: 0x00428540 has EDI = buffer, 0x004285a0 has ESI = buffer
+// (rep movsd writes [EDI] <- [ESI]).
+//
+// COMPARISON ORDER IS BYTE-CRITICAL: writing `CalculateCheckSum(...) != stored` makes MSVC emit
+// `cmp eax,[mem]` (opcode 3B) where the OG has `cmp [mem],eax` (opcode 39). Both gates are therefore
+// spelled stored-on-the-LEFT with the computed value in a named temporary.
+//
+// BYTE-CRITICAL ORDER (re-measured from the retail image 2026-10-20):
+//   004285a0 a1 149b5600   mov  eax,[569B14h]   <- GATE 1 magic (buffer+0x7fb4), before the prologue
+//   004285ab 8bd9          mov  ebx,ecx         <- AFTER the CMP, so `this` is spilled late
+//   004285e2 68 301e0000   push 1E30h           <- checksum-2 arg2 hoisted above the rep movsd;
+//   004285e7 f3a5          rep movsd               arg1 (PUSH 569B1Ch) comes AFTER it
+//   004285f5 8b0d 4cb95600 mov  ecx,[56B94Ch]   <- GATE 3 loads the stored SUM2 BEFORE pop edi
+//   004285fe 5e            pop esi              <- and pops esi AFTER the CMP ECX,EAX
+// OG QUIRK, reproduced deliberately: blob 1 is copied back over *gpGameData at 004285e7 BEFORE
+// checksum 2 is validated at 004285fc, so a save file with a corrupt blob 2 still clobbers the live
+// game data. Do NOT "fix" this -- the ordering IS the retail behaviour.
+//
+// RETURN CONTRACT: the success path returns whatever 0x00411700 leaves in EAX (there is no MOV EAX,1).
+// UNATTESTED: the caller 0x00429400 has no ledger row (queue hk-missing-row-00429400), so nothing
+// proves whether the value is read -- recorded as an open item, not assumed.
+// PS2 (PC wins): the PS2 twin loads from a memory card, not from this buffer; only the name and the
+// role are shared.
+int cSecondaryManagerSaveView::CopyLoadedDataFromBuffer()
+{
+    if (g_LoadSaveDataBuffer[0x1fed] != 0xf00cf00c)       // buffer + 0x7fb4 -- GATE 1 (magic)
+        return 0;
+    int sum1 = ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer, 0x7fb8);
+    if (g_LoadSaveDataBuffer[0x1fee] != sum1)             // buffer + 0x7fb8 -- GATE 2 (checksum 1)
+        return 0;
+
+    *(sGameDataBlobView *)gpGameData = *(const sGameDataBlobView *)g_LoadSaveDataBuffer;
+
+    int sum2 = ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer + 0x1fef, 0x1e30);
+    if (g_LoadSaveDataBuffer[0x277b] != sum2)             // buffer + 0x9dec -- GATE 3 (checksum 2)
+        return 0;
+
+    return g_storyMgr->SetLoadedStoryData((sStoryData *)(g_LoadSaveDataBuffer + 0x1fef));
+}

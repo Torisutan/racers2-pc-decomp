@@ -1,0 +1,103 @@
+
+#include "LegoWeapon.h"   // cLegoWeapon base -- ShutDownObject PC 0x00451be0 (5-byte tail-jump to the folded base body 0x004bcef0), PS2 0x002e7a40
+#include "GenMobile.h"    // cGeneralMobile spine -- the REAL base (dtor tail-jmp target 0x004bcea0)
+// Weapon CorkScrew.cpp — cWeaponCorkScrew (the corkscrew/drill power-up, a cLegoWeapon subclass; multiply
+// inherits a physics/collision base at this+0x58). PS2 twin Weapon CorkScrew.cpp / cWeaponCorkScrew.
+// Stringless class anchored by GetObjectSize = `mov eax,0x5bc; ret` (unique @0x483ac0); primary vtable 0x5336b4.
+// See [[legoweapons-subsystem]].
+
+#ifndef WEAPONCORKSCREW_H
+#define WEAPONCORKSCREW_H
+
+// The two effect-time components (static floats); GetTotalWeaponEffectTime returns their sum.
+// Names/mapping inferred from the PS2 add order (m_CorkBuildTime + m_CorkFireTime); addresses are relocs.
+// Corrected 2026-11-30: the OG FLDs 0x0053365c first and PS2 m_CorkBuildTime = 4.5 / m_CorkFireTime = 0.0,
+// so 0x0053365c (4.5) is the build time (tools/reloc_target_check.py ID-CONFLICT, then PS2 data).
+extern float g_corkBuildTime;   // 0x0053365c (FLD first, 4.5)
+extern float g_corkFireTime;    // 0x00533660 (FADD, 0.0)
+
+struct cCollisionObject;
+
+// A polymorphic effect/render sub-object owned by the corkscrew (3 instances @+0x1f4/+0x1f8/+0x208). Only
+// two vtable slots are used by the teardown: slot 0 = scalar-deleting dtor (called with flag 1), slot 7
+// (vtable+0x1c) = a per-object stop/reset. The +0x208 instance also carries a collision object @+0x60.
+struct sCorkSub {
+    char pad04[0x60 - 0x04];   // +0x04..+0x5f (vptr occupies +0x00)
+    cCollisionObject *coll60;  // +0x60
+    virtual void Dtor(int flags);   // slot 0  (vtable+0x00)
+    virtual void v1() {} virtual void v2() {} virtual void v3() {}
+    virtual void v4() {} virtual void v5() {} virtual void v6() {}
+    virtual void Stop();            // slot 7  (vtable+0x1c)
+};
+
+// **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat view whose `char pad00[0x60]` stood in for the whole
+// base region; the ??_G was borrowed from the generic src/weapons/WeaponScalarDtor.cpp shape and re-homed
+// here). Deriving for real is what makes MSVC emit the three destructor symbols retail has, including the
+// one that cannot be hand-written:
+//   ??1cWeaponCorkScrew@@UAE@XZ     0x00483b00  real dtor -- vtable 0x005336b4 @+0 + 0x00533664 @+0x58, then
+//                                               tail-jmp ~cGeneralMobile 0x004bcea0 (read from the OG bytes)
+//   ??_GcWeaponCorkScrew@@UAEPAXI@Z 0x00483ae0  scalar deleting dtor (slot 0 of the PRIMARY vtable)
+//   [adjustor{88}] thunk            0x00485a00  `83 e9 58` SUB ECX,0x58 + `e9` JMP 0x00483ae0 = LR2.MAP's
+//                                               @88@__dt__16cWeaponCorkScrewFv.
+// Modelled as a DIRECT cGeneralMobile subclass because that is what the codegen attests: the real dtor's
+// tail-jmp goes to ~cGeneralMobile, so the intervening cLegoWeapon has no destructor of its own.
+// LAYOUT: the base subobject now occupies +0x00..0x5b, so the old `pad00[0x60]` placeholder shrinks to the
+// 4 bytes that remain before coll60 at +0x60. The static asserts below fail the BUILD if that ever stops
+// being true, rather than silently sliding every field down.
+struct cWeaponCorkScrew : cGeneralMobile {
+    // Secondary (cMobilePhysics) vtable 0x00533664 (slot 0 = 0x0042f210 IsMobile), slots 11/12 -> the
+    // `@88@` thunks 0x004859e0 / 0x004859f0. A REAL pair: LR2.MAP attests BOTH
+    // @88@UpdatePhysics__16cWeaponCorkScrewFv and @88@PreparePhysics__16cWeaponCorkScrewFv, and both
+    // addresses occur ONCE in .rdata. Targets 0x004857b0 / 0x00485520 also occupy PRIMARY slots 8/9 --
+    // the two-vtable presence MSVC needs to emit the thunks. Primary vtable 0x005336b4, anchored by
+    // slot 20 = 0x00483ac0 = GetObjectSize (byte-matched) and slot 0 = its own ??_G 0x00483ae0.
+    // Declared-only: the real bodies are not reconstructed and each jmp operand is a masked reloc.
+    // No ctor needed here -- this class already emits its vtable (its ??_G and the slot-18 dtor thunk
+    // 0x00485a00 are both banked).
+    virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x004859e0
+    virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x004859f0
+    // 0x00485110 (primary slot 12; PS2 Render__16cWeaponCorkScrewFv 0x31d180) -- run the cObject base
+    // render, then, only in state 3 (@+0x1a0), draw the eight 0x70-byte corkscrew segments from +0x22c,
+    // each depth-sorted by cRenderer::GetZOrder on the position at segment+0x10.
+    void Render();
+    // (+0x60 coll60 is cMobilePhysics::m_collObj since the skeleton spine run 27.11.2026.)
+    char              pad180[0x1a4 - 0x180];
+    int               m_collided;   // +0x1a4 set to 1 by CollisionCallBack 0x00485980 (`[ecx+0x14c]` off the
+                                    //        +0x58 subobject); meaning beyond "a collision happened": TODO
+    char              pad1a8[0x1f4 - 0x1a8];
+    sCorkSub         *sub1f4;    // +0x1f4
+    sCorkSub         *sub1f8;    // +0x1f8
+    char              pad1fc[0x208 - 0x1fc];
+    sCorkSub         *sub208;    // +0x208
+    char              pad20c[0x218 - 0x20c];
+    int               tex218;    // +0x218
+    int               tex21c;    // +0x21c
+    int               tex220;    // +0x220
+    int               tex224;    // +0x224
+    char              pad228[0x5ac - 0x228];
+    int               snd5ac;    // +0x5ac  sound handle
+    int               snd5b0;    // +0x5b0
+    int               snd5b4;    // +0x5b4
+    int               snd5b8;    // +0x5b8
+
+    virtual ~cWeaponCorkScrew();       // 0x00483b00 (+ ??_G 0x00483ae0 + adjustor thunk 0x00485a00)
+    int   GetObjectSize();             // 0x00483ac0 (PS2 cWeaponCorkScrew::GetObjectSize) -- return 0x5bc
+    // 0x00485980 (PS2 CollisionCallBack__16cWeaponCorkScrewFP14cCollisionInfoR16cPhysicsCollInfo
+    // 0x0031dbf0, 12 bytes). OVERRIDE of cMobilePhysics slot 15 (secondary-only virtual, 30.11.2026):
+    // `this` = the +0x58 subobject. Overriding adds no slot -- the slot belongs to cMobilePhysics.
+    void  CollisionCallBack(struct cCollisionInfo *info, struct cPhysicsCollInfo &coll);   // 0x00485980
+    // 0x00485990 (PS2 PreventCollisionImpulse__16cWeaponCorkScrewFP14cCollisionInfo 0x0031dc00, 132).
+    // OVERRIDE of cMobilePhysics slot 13, same convention.
+    int   PreventCollisionImpulse(struct cCollisionInfo *info);         // 0x00485990
+    float GetTotalWeaponEffectTime();  // 0x00483ad0 (PS2 cWeaponCorkScrew::GetTotalWeaponEffectTime)
+    void  ShutDownObject();            // 0x004845b0  slot 7
+    void  UpdateEngineEffect();        // 0x004852e0 (PS2 UpdateEngineEffect__16cWeaponCorkScrewFv)
+};
+
+// Build-time guards for the layout note above: the base region must end exactly at +0x5c so coll60 lands on
+// +0x60, and the whole object must still be the registered 0x5bc. Negative array size = VC6-era static assert.
+typedef char _chk_cWeaponCorkScrew_base[(sizeof(cGeneralMobile) == 0x180) ? 1 : -1];
+typedef char _chk_cWeaponCorkScrew_sub1f4[((unsigned)&((cWeaponCorkScrew *)0)->sub1f4 == 0x1f4) ? 1 : -1];
+typedef char _chk_cWeaponCorkScrew_size[(sizeof(cWeaponCorkScrew) == 0x5bc) ? 1 : -1];
+
+#endif // WEAPONCORKSCREW_H

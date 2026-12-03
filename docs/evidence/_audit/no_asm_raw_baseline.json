@@ -1,0 +1,551 @@
+{
+ "counts": {
+  "include/LegoCar.h": {
+   "OFFSET": 3
+  },
+  "include/LightTable.h": {
+   "ASM": 2
+  },
+  "include/MenuItems.h": {
+   "OFFSET": 2
+  },
+  "include/ScriptedEvents.h": {
+   "OFFSET": 2
+  },
+  "include/SplineSkeleton.h": {
+   "OFFSET": 1
+  },
+  "include/WeaponSlizer.h": {
+   "OFFSET": 1
+  },
+  "src/actorfactory/ActorFactory.cpp": {
+   "OFFSET": 11
+  },
+  "src/ai/AISystem.cpp": {
+   "OFFSET": 40
+  },
+  "src/ai/BergAI.cpp": {
+   "OFFSET": 10
+  },
+  "src/ai/CarAI.cpp": {
+   "OFFSET": 198
+  },
+  "src/ai/MechAI.cpp": {
+   "OFFSET": 21
+  },
+  "src/anim/AnimMaster.cpp": {
+   "OFFSET": 1
+  },
+  "src/anim/AnimPlayer.cpp": {
+   "OFFSET": 2
+  },
+  "src/animhandler/AnimHandler.cpp": {
+   "OFFSET": 13
+  },
+  "src/award/AwardDisplay.cpp": {
+   "OFFSET": 16
+  },
+  "src/award/GoldenBrick.cpp": {
+   "OFFSET": 7
+  },
+  "src/battle/BattleControl.cpp": {
+   "OFFSET": 10
+  },
+  "src/bonusgame/ArcticBonusGame.cpp": {
+   "OFFSET": 1
+  },
+  "src/bonusgame/BonusGamePickups.cpp": {
+   "OFFSET": 2
+  },
+  "src/bonusgame/BonusGamesCommon.cpp": {
+   "OFFSET": 39
+  },
+  "src/bonusgame/BonusVortex.cpp": {
+   "OFFSET": 23
+  },
+  "src/bonusgame/BonusgameAI.cpp": {
+   "OFFSET": 6
+  },
+  "src/bonusgame/SandyBonusGame.cpp": {
+   "OFFSET": 26
+  },
+  "src/boulder/BoulderSpitter.cpp": {
+   "OFFSET": 8
+  },
+  "src/brick/BrickBuilder.cpp": {
+   "OFFSET": 13
+  },
+  "src/brick/BrickCollision.cpp": {
+   "OFFSET": 3
+  },
+  "src/brick/BrickModifier.cpp": {
+   "OFFSET": 1
+  },
+  "src/brick/LegoBricks.cpp": {
+   "OFFSET": 7
+  },
+  "src/builder/BuilderCommon.cpp": {
+   "ASM": 5,
+   "OFFSET": 182
+  },
+  "src/builder/CarDisplay.cpp": {
+   "OFFSET": 6
+  },
+  "src/camera/CinematicCamera.cpp": {
+   "OFFSET": 25
+  },
+  "src/camera/CinematicOperator.cpp": {
+   "OFFSET": 2
+  },
+  "src/camerashaker/CameraShaker.cpp": {
+   "OFFSET": 3
+  },
+  "src/car/Car.cpp": {
+   "OFFSET": 12
+  },
+  "src/car/LegoCar.cpp": {
+   "ADDR": 61,
+   "OFFSET": 81
+  },
+  "src/car/LegoCarBricks.cpp": {
+   "OFFSET": 3
+  },
+  "src/car/LegoWheel.cpp": {
+   "OFFSET": 3
+  },
+  "src/car/Wheel.cpp": {
+   "OFFSET": 3
+  },
+  "src/carbuilder/CarBuilderManager.cpp": {
+   "OFFSET": 46
+  },
+  "src/characterbuilder/CharacterBuilder.cpp": {
+   "ASM": 4,
+   "OFFSET": 72
+  },
+  "src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp": {
+   "OFFSET": 1
+  },
+  "src/circularthing/CircularThing.cpp": {
+   "OFFSET": 75
+  },
+  "src/clouds/Clouds.cpp": {
+   "OFFSET": 10
+  },
+  "src/collision/BoundingBox.cpp": {
+   "OFFSET": 1
+  },
+  "src/collision/CollisionSFXHolder.cpp": {
+   "OFFSET": 6
+  },
+  "src/collision/ScAABBtree.cpp": {
+   "OFFSET": 11
+  },
+  "src/collision/ScHierarchy.cpp": {
+   "OFFSET": 42
+  },
+  "src/collision/ScInterfaceImplementation.cpp": {
+   "OFFSET": 1
+  },
+  "src/collision/ScMesh.cpp": {
+   "OFFSET": 9
+  },
+  "src/collision/ScOBBox.cpp": {
+   "OFFSET": 1
+  },
+  "src/collision/ScPhysics.cpp": {
+   "OFFSET": 1
+  },
+  "src/collision/ScShape.cpp": {
+   "OFFSET": 7
+  },
+  "src/collision/ScShell.cpp": {
+   "OFFSET": 9
+  },
+  "src/control/ControlGeneric.cpp": {
+   "OFFSET": 10
+  },
+  "src/control/SecondaryControls.cpp": {
+   "OFFSET": 11
+  },
+  "src/controllerconfig/ControllerConfig.cpp": {
+   "OFFSET": 9
+  },
+  "src/demo/DemoMode.cpp": {
+   "OFFSET": 1
+  },
+  "src/dinput/DInput.cpp": {
+   "ADDR": 2,
+   "ASM": 3
+  },
+  "src/dinput/DInputController.cpp": {
+   "ADDR": 2,
+   "ASM": 1,
+   "OFFSET": 1
+  },
+  "src/dinput/DInputFormat.cpp": {
+   "ASM": 14,
+   "OFFSET": 77
+  },
+  "src/effects/DustPuffs.cpp": {
+   "OFFSET": 3
+  },
+  "src/effects/EffectsManager.cpp": {
+   "OFFSET": 1
+  },
+  "src/effects/FlameTrail.cpp": {
+   "ASM": 1,
+   "OFFSET": 8
+  },
+  "src/effects/FlareFX.cpp": {
+   "OFFSET": 13
+  },
+  "src/effects/Skidmark.cpp": {
+   "OFFSET": 24
+  },
+  "src/effects/Sparkles.cpp": {
+   "OFFSET": 10
+  },
+  "src/events/ScriptActor.cpp": {
+   "OFFSET": 34
+  },
+  "src/events/ScriptedEventList.cpp": {
+   "OFFSET": 10
+  },
+  "src/events2/ScriptedEvents.cpp": {
+   "OFFSET": 1
+  },
+  "src/explosion/ExplosionEffects.cpp": {
+   "ASM": 6,
+   "OFFSET": 107
+  },
+  "src/explosion/ExplosionManager.cpp": {
+   "OFFSET": 7
+  },
+  "src/file/FileSupport.cpp": {
+   "ASM": 1
+  },
+  "src/file/FileSupportGeneric.cpp": {
+   "OFFSET": 2
+  },
+  "src/file/IDXFileSystem.cpp": {
+   "OFFSET": 1
+  },
+  "src/firework/FireWorks.cpp": {
+   "OFFSET": 18
+  },
+  "src/flare/cFlare.cpp": {
+   "OFFSET": 27
+  },
+  "src/font/Font.cpp": {
+   "OFFSET": 4
+  },
+  "src/fonts/Fonts.cpp": {
+   "OFFSET": 6
+  },
+  "src/force/BaseForceObjects.cpp": {
+   "OFFSET": 15
+  },
+  "src/force/ForceObjects.cpp": {
+   "OFFSET": 2
+  },
+  "src/force/MaterialPoint.cpp": {
+   "OFFSET": 6
+  },
+  "src/gamecontrol/GameControl.cpp": {
+   "OFFSET": 90
+  },
+  "src/gamedata/CarLockData.cpp": {
+   "OFFSET": 4
+  },
+  "src/genmobile/GenMobile.cpp": {
+   "OFFSET": 11
+  },
+  "src/genstatic/GenStatic.cpp": {
+   "OFFSET": 13
+  },
+  "src/geyser/Geyser.cpp": {
+   "OFFSET": 23
+  },
+  "src/hud/Hud.cpp": {
+   "ASM": 2,
+   "OFFSET": 19
+  },
+  "src/hud/HudMap.cpp": {
+   "OFFSET": 3
+  },
+  "src/hud/HudPositions.cpp": {
+   "OFFSET": 1
+  },
+  "src/laptimer/LapTimer.cpp": {
+   "ASM": 2,
+   "OFFSET": 26
+  },
+  "src/leaguetracks/LeagueTracks.cpp": {
+   "OFFSET": 19
+  },
+  "src/legobergracer/LegoBergRacer.cpp": {
+   "OFFSET": 16
+  },
+  "src/legocheats/LegoCheats.cpp": {
+   "OFFSET": 8
+  },
+  "src/legomechracer/LegoMechRacer.cpp": {
+   "OFFSET": 1
+  },
+  "src/legospecialchars/LegoSpecialChars.cpp": {
+   "OFFSET": 3
+  },
+  "src/legoterrain/LegoTerrain.cpp": {
+   "OFFSET": 1
+  },
+  "src/lighting/PS2Lighting.cpp": {
+   "ASM": 13
+  },
+  "src/lightning/Lightning.cpp": {
+   "OFFSET": 25
+  },
+  "src/loadworld/Layers.cpp": {
+   "OFFSET": 2
+  },
+  "src/loadworld/LoadWorld.cpp": {
+   "OFFSET": 21
+  },
+  "src/mech/StomperMech.cpp": {
+   "ASM": 1,
+   "OFFSET": 21
+  },
+  "src/memory/Memory.cpp": {
+   "OFFSET": 4
+  },
+  "src/menu/Menu.cpp": {
+   "ADDR": 1,
+   "OFFSET": 69
+  },
+  "src/menu_box/MenuBox.cpp": {
+   "OFFSET": 69
+  },
+  "src/menu_items/MenuItems.cpp": {
+   "OFFSET": 6
+  },
+  "src/messagebox/MessageBox.cpp": {
+   "OFFSET": 1
+  },
+  "src/minifigs/Minifigs.cpp": {
+   "OFFSET": 21
+  },
+  "src/models/Models.cpp": {
+   "OFFSET": 73
+  },
+  "src/mousecontrol/MouseControl.cpp": {
+   "OFFSET": 3
+  },
+  "src/nameentry/NameEntry.cpp": {
+   "OFFSET": 11
+  },
+  "src/network/Network.cpp": {
+   "ADDR": 1
+  },
+  "src/npctext/NPCText.cpp": {
+   "OFFSET": 1
+  },
+  "src/object/ObjectControl.cpp": {
+   "OFFSET": 2
+  },
+  "src/object/ObjectRendering.cpp": {
+   "OFFSET": 3
+  },
+  "src/overlaytextures/OverlayTextures.cpp": {
+   "OFFSET": 10
+  },
+  "src/parser/ScriptParsing.cpp": {
+   "OFFSET": 9
+  },
+  "src/particles/Particles.cpp": {
+   "OFFSET": 8
+  },
+  "src/partitioner/Unimplemented.cpp": {
+   "ASM": 1
+  },
+  "src/partitioner/scPartitioner.cpp": {
+   "OFFSET": 1
+  },
+  "src/partitioner/scPartitionerMobile.cpp": {
+   "OFFSET": 10
+  },
+  "src/partitioner/scPartitionerStatic.cpp": {
+   "ASM": 8,
+   "OFFSET": 24
+  },
+  "src/pause/Pause.cpp": {
+   "OFFSET": 4
+  },
+  "src/race/RaceControl.cpp": {
+   "OFFSET": 7
+  },
+  "src/race/RaceStart.cpp": {
+   "OFFSET": 6
+  },
+  "src/racer/LegoRacer.cpp": {
+   "OFFSET": 51
+  },
+  "src/rain/Rain.cpp": {
+   "ASM": 1,
+   "OFFSET": 12
+  },
+  "src/random/Random.cpp": {
+   "OFFSET": 2
+  },
+  "src/render/Renderer.cpp": {
+   "ADDR": 2,
+   "ASM": 4,
+   "OFFSET": 20
+  },
+  "src/render/Rendering.cpp": {
+   "ASM": 4,
+   "OFFSET": 39
+  },
+  "src/renderobject/RenderObject.cpp": {
+   "OFFSET": 3
+  },
+  "src/scfileread/scFileRead.cpp": {
+   "OFFSET": 24
+  },
+  "src/scfilewrite/scFileWrite.cpp": {
+   "OFFSET": 18
+  },
+  "src/screenprint/ScreenPrint.cpp": {
+   "OFFSET": 5
+  },
+  "src/sea/Sea.cpp": {
+   "OFFSET": 30
+  },
+  "src/secondaryfx/SecondaryEffectsManager.cpp": {
+   "OFFSET": 7
+  },
+  "src/shadows/Shadows.cpp": {
+   "OFFSET": 39
+  },
+  "src/skeleton/WalkerSkeleton.cpp": {
+   "OFFSET": 1
+  },
+  "src/skinprocess/SkinProcess.cpp": {
+   "OFFSET": 5
+  },
+  "src/skybox/Skybox.cpp": {
+   "OFFSET": 2
+  },
+  "src/snow/Snow.cpp": {
+   "ASM": 1,
+   "OFFSET": 6
+  },
+  "src/specialchars/SpecialChars.cpp": {
+   "OFFSET": 4
+  },
+  "src/spinner/cSpinner.cpp": {
+   "OFFSET": 4
+  },
+  "src/splines/Splines.cpp": {
+   "OFFSET": 29
+  },
+  "src/splineskeleton/SplineSkeleton.cpp": {
+   "OFFSET": 17
+  },
+  "src/sunshine/Sunshine.cpp": {
+   "OFFSET": 24
+  },
+  "src/surface/SurfaceManager.cpp": {
+   "OFFSET": 1
+  },
+  "src/terrain/TerrainCollision.cpp": {
+   "OFFSET": 9
+  },
+  "src/terrain/TerrainEditor.cpp": {
+   "OFFSET": 3
+  },
+  "src/terrain/TerrainGeneric.cpp": {
+   "OFFSET": 17
+  },
+  "src/terrainocclusion/TerrainOclusion.cpp": {
+   "OFFSET": 8
+  },
+  "src/textbox/TextBox.cpp": {
+   "OFFSET": 2
+  },
+  "src/textures/Textures.cpp": {
+   "ASM": 1,
+   "OFFSET": 6
+  },
+  "src/thruster/ThrusterMobile.cpp": {
+   "OFFSET": 6
+  },
+  "src/timing/Timing.cpp": {
+   "ASM": 3,
+   "OFFSET": 4
+  },
+  "src/trigger/ScriptTrigger.cpp": {
+   "OFFSET": 23
+  },
+  "src/trigger/ScriptTriggerManager.cpp": {
+   "OFFSET": 17
+  },
+  "src/uniqueblocks/UniqueModifier.cpp": {
+   "OFFSET": 14
+  },
+  "src/unknown/tu_004653b0.cpp": {
+   "OFFSET": 1
+  },
+  "src/viz/VisualizationObjects.cpp": {
+   "ASM": 21,
+   "OFFSET": 6
+  },
+  "src/water/Water.cpp": {
+   "OFFSET": 11
+  },
+  "src/watercourse/WaterCourses.cpp": {
+   "OFFSET": 9
+  },
+  "src/waterfalls/Waterfalls.cpp": {
+   "OFFSET": 16
+  },
+  "src/waveforms/Waveforms.cpp": {
+   "OFFSET": 1
+  },
+  "src/weapons/LegoWeapons.cpp": {
+   "OFFSET": 1
+  },
+  "src/weapons/WeaponBloodhound.cpp": {
+   "OFFSET": 29
+  },
+  "src/weapons/WeaponCorkScrew.cpp": {
+   "OFFSET": 7
+  },
+  "src/weapons/WeaponIcespikes.cpp": {
+   "OFFSET": 7
+  },
+  "src/weapons/WeaponNemesis.cpp": {
+   "ASM": 1,
+   "OFFSET": 32
+  },
+  "src/weapons/WeaponOilslick.cpp": {
+   "ASM": 1,
+   "OFFSET": 20
+  },
+  "src/weapons/WeaponPickups.cpp": {
+   "OFFSET": 23
+  },
+  "src/weapons/WeaponShockwave.cpp": {
+   "OFFSET": 35
+  },
+  "src/weapons/WeaponSlizer.cpp": {
+   "OFFSET": 35
+  },
+  "src/weapons/WeaponStealth.cpp": {
+   "OFFSET": 24
+  },
+  "src/weapons/WeaponThunderBall.cpp": {
+   "OFFSET": 38
+  }
+ },
+ "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"
+}

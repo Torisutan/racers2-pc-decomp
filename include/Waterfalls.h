@@ -1,0 +1,203 @@
+#ifndef LR2_WATERFALLS_H
+#define LR2_WATERFALLS_H
+
+#include <stddef.h>   // offsetof (layout guards)
+#include "String24.h"
+#include "Maths.h"     // Vector
+#include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
+
+// Waterfalls.cpp — cWaterFall / cSteamPoint object-registry factories (PS2 twin Waterfalls.cpp). Each
+// cRegisterX::MakeGameObj correlated to the PS2 factory by unique object size. Backend base.
+// cWaterFall — a waterfall game object (cObject subclass, size 0x4dc). Field evidence from
+// ShutDownObject (PS2 0x325c70): two texture handles @+0x4a0/+0x4a4 (freed via cRenderer::UnloadTexture)
+// and three state slots @+0x4bc/+0x4c0/+0x4c4 zeroed on teardown.
+#include "Renderer.h"      // cRenderer::LoadTexture (0x4c0b70)
+#include "Application.h"   // GetApp (0x49a760)
+extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
+// 0x004a37f0 = PS2 cObject::GetcObject(const String24&, int, cLayerMask*) — a STATIC (cdecl, 3 stacked
+// args, `add esp,0xc`) registry lookup that resolves a named object. Kept under the original local name
+// so the existing InitialiseObject golden and the link spine are undisturbed.
+extern int EnsureGetcObject(void *nameField, int a, int b);   // 0x004a37f0
+
+// cApplication sub-object view: GetApp()->slot5 (+0x14) returns the value stored at cWaterFall+0x4d8.
+struct cAppSlot5 { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
+                   virtual int GetV(); };   // slot 5
+
+struct sInitWaterFall;
+struct cParticle;
+struct cWaterFall : cObject {
+    // LAYOUT APPLIED 2026-10-17 from docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md.
+    // sizeof == 0x4dc CONFIRMED: cRegisterWaterFall::MakeGameObj `push 0x4dc` at PC 0x004cfe30 (NOTE the
+    // inherited citation "0x004cfe35" is off by 5 -- that is the CALL, not the PUSH), and the highest
+    // dword touched anywhere in the class is +0x4d8, so 0x4d8+4 = 0x4dc. Single inheritance: the ctor
+    // writes exactly ONE vptr (+0x00) and calls exactly one base ctor (cObject 0x004a2e20), and cObject is
+    // 0x58 -> this class's OWN field region begins at +0x58 and tiles +0x58..+0x4db with ZERO gaps.
+    //
+    // The base is modelled as explicit BYTE FILLER, not `: cObject`. That is deliberate: cObject declares
+    // virtuals, so deriving would make MSVC emit a vptr + vtable for cWaterFall and change codegen in
+    // src/waterfalls/Waterfalls.cpp, whose existing goldens are byte-DONE. Filler pins the layout with zero
+    // codegen risk. Likewise String24/Vector are spelled as byte/float ARRAYS here rather than as the spine
+    // types, so this header pulls in no new includes and cannot create an include cycle. Sizes are identical.
+    //
+    // Nothing holds a cWaterFall by value and nothing news one (measured across src/ + include/).
+    // 03.12.2026: NOW DERIVED from the real polymorphic cObject (vtable 0x005368fc written at PC
+    // 0x004ce45b by the declared-only ctor). None of the members below share a cObject virtual's name,
+    // so they stay non-virtual views and their manglings are unchanged.
+
+    // +0x58..+0xd3 is a VERBATIM 0x7c-byte inline copy of the sInitWaterFall ctor argument: the ctor does
+    // `MOV ECX,0x1F` + `REP MOVSD` into [EBX+0x58] (0x004ce454/0x004ce463), and PS2 agrees object =
+    // descriptor + 0x58 on every sampled field. The named rows below are READS OUT OF THAT COPY.
+    int   ctl;                       // +0x058 sInitCObject head [CONFIRMED 0x004ce428]
+    char  nameA[0x18];               // +0x05c String24 (6-dword copy, 0x004ce42b/30) [CONFIRMED]
+    char  nameB[0x18];               // +0x074 String24 [CONFIRMED 0x004ce436/3e]
+    char  attachNameA[0x18];         // +0x08c String24, default-ctored 0x004a2170 [CONFIRMED]
+    int   edgeCount;                 // +0x0a4 passed to FindWaterfallEdges [CONFIRMED]
+    unsigned char flags[4];          // +0x0a8 byte ops 0x004ce47d/48d/499/4a5 [CONFIRMED]
+    float f_ac;                      // +0x0ac float CONFIRMED (0x004ceec9 clamp ladder), ROLE TODO
+    float f_b0;                      // +0x0b0 [CONFIRMED 0x004cefca]
+    float f_b4;                      // +0x0b4 [CONFIRMED 0x004cefd0]
+    char  attachNameB[0x18];         // +0x0b8 String24 -- ends at +0x0d0 exactly [CONFIRMED]
+    float scale;                     // +0x0d0 [CONFIRMED FMUL 0x004cf49b]
+    cObject *attachA;                // +0x0d4 from EnsureGetcObject 0x004a37f0 [CONFIRMED]; Render reads its +0x48 m_renderObject
+    struct cWaterSheet *attachB;     // +0x0d8 [CONFIRMED 0x004ce5ba]; Render calls cWaterSheet::GetZOrder 0x004f81b0 on it
+    cParticle *particlesA[32];       // +0x0dc REP STOSD ECX=0x20; freed via 0x004bd590 [CONFIRMED] (edge bank, count +0x4bc)
+    cParticle *particlesB[32];       // +0x15c [CONFIRMED] (splash bank, count +0x4c0)
+    cParticle *particlesC[64];       // +0x1dc REP STOSD ECX=0x40 [CONFIRMED] (drop bank, count +0x4c4)
+    // 16 edge records, stride 0x1c, base +0x2dc: 16 * 0x1c = 0x1c0 = 0x49c - 0x2dc EXACTLY.
+    // ALL SEVEN dwords are addressed record-relative -- the interior is ZERO BYTES. Measured
+    // 2026-10-20: 92 resolved record accesses, every dword touched, and no odd (byte-granular)
+    // displacement anywhere in the band [0x2dc,0x49c). Census + witnesses:
+    // docs/evidence/Waterfalls.cpp/adjudicate-waterfalls-h-record-plus08-2026-10-20.md sections 1-2.
+    //   +0x00/+0x04/+0x08  position, passed IN PLACE as a Vector* to Vector::operator*=(const Matrix&)
+    //                      0x004a4e00 (0x004cec95/0x004cec9c: lea of the triple, then `mov ecx,edi`)
+    //   +0x0c/+0x10/+0x14  unit normal, the second such call (0x004ceca6/0x004cecaa `lea ecx,[esi+8]`),
+    //                      written as a triple at 0x004cea9e/0x004ceaa3/0x004ceaa9
+    //   +0x18              dist: zeroed 0x004ceccb, set from the fsqrt chain 0x004ced0c, summed into
+    //                      totalEdgeLength +0x4ac
+    // stride MUST be 0x1c and is proven twice: the 6 whole-record swaps are `mov ecx,7` + `rep movsd`
+    // (= 7 dwords), and PS2 cWaterFall::GetEdgePosition builds this + 28*k explicitly as sll 3 /
+    // subu / sll 2 (SLES_504.43 0x00326c48..0x00326c54), then reads 0x2f4(that) = record[k]+0x18.
+    // THESE FIELD NAMES ARE OURS, NOT ORACLE NAMES. LR2.MAP is a linker map and carries no field
+    // records, and the retail exe carries no debug info, so x/y/z/nx/ny/nz/dist are [inferred] role
+    // names. What the oracles DO pin is the TYPE and the ROLE: each triple is passed in place to a
+    // routine the tree identifies as Vector::operator*=(const Matrix&) (LR2.MAP:17504) and Vector is
+    // {float x,y,z} (include/Maths.h); +0x18 is a float by the fsqrt/totalEdgeLength chain.
+    // CLOSING CHECK for the inference: PS2 cWaterFall::FindWaterfallEdges (LR2.MAP:18378,
+    // 0x00325E90, size 0xA34 INCLUSIVE-end) must show the same 3+3+1 dword grouping at 28-byte
+    // stride -- NOT disassembled yet, so the NAMES stay TODO; the offsets/sizes/stride are the fact.
+    // ROOT CAUSE of the old claim (it said only +0x00/+0x04/+0x18 were ever addressed and modelled a
+    // 16-byte interior): docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md lines
+    // 151-153 book LEA [EBX+0x2e0] as record+0x00 and LEA [EBX+0x2e4] as record+0x04 -- against the
+    // +0x2dc base that SAME table fixes on its line 145 and uses on line 149 those are record+0x04
+    // and record+0x08. The slot table was ONE DWORD off, so +0x08 looked never-addressed. See the
+    // appended correction at the end of that packet (append-only; lines 151-155 were NOT edited).
+    struct sWaterfallEdge {
+        float x, y, z;      // +0x00 position    [inferred: Vector, rotated in place by the holder]
+        float nx, ny, nz;   // +0x0c unit normal [inferred: Vector, rotated in place]
+        float dist;         // +0x18 gap to the previous record; 0.0f for record 0 [inferred]
+    };                      // 7 dwords = 0x1c, no padding -- POD ON PURPOSE (rep movsd swaps)
+    sWaterfallEdge edges[16];                  // +0x2dc, stride 0x1c, 16 * 0x1c = 0x1c0
+    int   recordCount;               // +0x49c capped at 0x10 [CONFIRMED]
+    int   textureHandleA;            // +0x4a0 LoadTexture 0x004c0b70 / UnloadTexture 0x004c0ee0
+    int   textureHandleB;            // +0x4a4 [CONFIRMED]
+    float minYAccumulator;           // +0x4a8 seed is 2147483648.0f (0x4f000000), NOT FLT_MAX (5.2)
+    float totalEdgeLength;           // +0x4ac [CONFIRMED]
+    float accumB0;                   // +0x4b0 angle/phase accumulator, ROLE TODO
+    float accumB4;                   // +0x4b4 [CONFIRMED]
+    float radius;                    // +0x4b8 from an FSQRT chain [CONFIRMED]
+    int   spawnCountA;               // +0x4bc [CONFIRMED]
+    int   spawnCountB;               // +0x4c0 (s*32) and (s*32)&~1 [CONFIRMED]
+    int   spawnCountC;               // +0x4c4 (s*64) [CONFIRMED]
+    unsigned char flagsWorking[4];   // +0x4c8 copy of +0xa8, +0x4cb forced 0xff [CONFIRMED]
+    float vecCC[3];                  // +0x4cc Vector [CONFIRMED]
+    int   appSlot5;                  // +0x4d8 cached GetApp()->slot5 (registry-moved flag); highest dword -> ends 0x4dc [CONFIRMED]
+    cWaterFall(sInitWaterFall &init);   // 0x004ce3c0 [declared-only ctor; masked reloc]
+    void InitialiseObject();            // 0x004ce500 (PS2 InitialiseObject__10cWaterFallFv, slot 4)
+    void FreeParticles();               // 0x004ce640 [DONE base; PS2 FreeParticles__10cWaterFallFv]
+    void ShutDownObject();              // 0x004ce5f0 (PS2 0x325c70)
+    int  UpdateObject(float dt);        // 0x004ce6c0 (PS2 UpdateObject__10cWaterFallFf 0x00325d90)
+    void Render();                      // 0x004cfc00 (slot 12) LOD + cull gates, then key and submit
+    void RenderDirectly(void *ctx);     // 0x004cfcf0 (PS2 RenderDirectly__10cWaterFallFPv 0x00327d20)
+
+    // The five per-frame workers UpdateObject drives, plus the edge scan. All declared-only (masked
+    // relocs); every one is name-confirmed by the PS2 twin of UpdateObject, which calls them in exactly
+    // this order. FindWaterfallEdges was previously the placeholder `Helper4ce7a0`.
+    void FindWaterfallEdges(int edge);  // 0x004ce7a0 (PS2 FindWaterfallEdges__10cWaterFallFi)
+    void UpdateModel();                 // 0x004cef80 (PS2 UpdateModel__10cWaterFallFv)
+    void UpdateWaterSplashes();         // 0x004cf740 (PS2 UpdateWaterSplashes__10cWaterFallFv)
+    void CreateWaterSplashes();         // 0x004cf2b0 (PS2 CreateWaterSplashes__10cWaterFallFv)
+    void UpdateWaterDrops();            // 0x004cfb80 (PS2 UpdateWaterDrops__10cWaterFallFv)
+    void CreateWaterDrops();            // 0x004cf900 (PS2 CreateWaterDrops__10cWaterFallFv)
+};
+typedef char _chk_cWaterFall_attach[(offsetof(cWaterFall, attachA) == 0xd4) ? 1 : -1];
+typedef char _chk_cWaterFall_edges[(offsetof(cWaterFall, edges) == 0x2dc) ? 1 : -1];
+typedef char _chk_cWaterFall_size[(sizeof(cWaterFall) == 0x4dc) ? 1 : -1];
+// **THE cClassRegistration BASE IS REQUIRED, NOT COSMETIC (36y, as 36u-36x):** the dynamic initializer
+// at 0x004cfe10 runs the base ctor 0x004bd200 with the name "cWaterFall" (@0x0054aaf8) and then
+// overwrites the installed vtable with this class's own (0x00536958) at the global 0x0067b6d8. Without
+// the base there is no `m_vt` to overwrite and no ctor to call. cRegisterWaterFall has NO data members
+// of its own, so this adds the base's 0x1c bytes and nothing else. **Waterfalls.h has exactly ONE
+// includer (src/waterfalls/Waterfalls.cpp) -- counted before editing.**
+//
+// **THIS TU HAS TWO REGISTRIES** (LR2.MAP 7985 gRegisterWaterFall, 8010 gRegisterSteamPoint, both in
+// `Waterfalls.cpp`). cRegisterSteamPoint below still needs the same treatment; its initializer has NOT
+// been located yet.
+#include "ClassRegistration.h"   // cClassRegistration + its ctor 0x004bd200 (declared-only)
+
+struct cRegisterWaterFall : cClassRegistration {
+    cRegisterWaterFall();                             // 0x004cfe10  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004cfe30  new(0x4dc) + cWaterFall ctor
+};
+
+// cSteamPoint — a steam-jet game object (cObject subclass, size 0x150). Field evidence from
+// ShutDownObject (PS2 0x328a00): a heap-allocated cParticle* array @+0xf8 with its live count @+0xfc
+// (each particle returned to gParticleManager, then the array freed through cMemorySystem), and one
+// texture handle @+0x100.
+struct sInitSteamPoint;
+
+// The renderer batch-vtable view moved to the shared spine header: a binary-wide scan found the
+// same three slots vcalled from at least 10 TUs, so it is no longer private to this one.
+#include "RenderBatchVT.h"
+
+struct cSteamPoint : cObject {
+    // LAYOUT 03.12.2026 (Waterfalls.cpp raw cleanup); sizeof 0x150 = cRegisterSteamPoint::MakeGameObj
+    // `push 0x150`. Names [inferred] unless noted; the unknown spans are never read by the bodies here.
+    char      _unk58[0x8c - 0x58];
+    Vector    m_keyPos;          // +0x8c  Render: gpRenderer->GetZOrder(&m_keyPos) depth key
+    char      _unk98[0xd0 - 0x98];
+    String24  m_attachName;      // +0xd0  compared against the engine default name (InitialiseObject)
+    char      _unke8[0xf4 - 0xe8];
+    int       m_enabled;         // +0xf4  drives control bits 3/2 of m_objControl (InitialiseObject)
+    cParticle **m_particles;     // +0xf8  heap array "Steam point particles"
+    int       m_numParticles;    // +0xfc
+    int       m_texture;         // +0x100 smoke1.tga
+    char      _unk104[0x124 - 0x104];
+    Vector    m_pos;             // +0x124 cull centre (Render)
+    float     m_radius;          // +0x130 cull radius (Render)
+    char      _unk134[0x14c - 0x134];
+    cAtomPhysics *m_attachPhysics; // +0x14c the attach target's m_physics (cObject +0x54)
+    cSteamPoint(sInitSteamPoint &init);   // 0x004cfe60 [declared-only ctor; masked reloc]
+    // 0x004d02e0 (PS2 InitialiseObject__11cSteamPointFv 0x328860, slot 4) -- base init, load the smoke
+    // texture (+0x100), allocate and zero the particle array (+0xf8, count @+0xfc), resolve the optional
+    // attach-target object (+0x14c) when the name @+0xd0 is not the engine default, then two bitfield
+    // syncs on the flags word @+8 driven by whether +0xf4 is set.
+    void InitialiseObject();              // 0x004d02e0
+    void ShutDownObject();                // 0x004d0400 (PS2 0x328a00)
+    void Render();                        // 0x004d0890 (vtable slot 12; PS2 Render__11cSteamPointFv)
+    void RenderDirectly(void *ctx);       // 0x004d0940 (PS2 0x00329230)
+};
+typedef char _chk_cSteamPoint_name[(offsetof(cSteamPoint, m_attachName) == 0xd0) ? 1 : -1];
+typedef char _chk_cSteamPoint_tex[(offsetof(cSteamPoint, m_texture) == 0x100) ? 1 : -1];
+typedef char _chk_cSteamPoint_pos[(offsetof(cSteamPoint, m_pos) == 0x124) ? 1 : -1];
+typedef char _chk_cSteamPoint_size[(sizeof(cSteamPoint) == 0x150) ? 1 : -1];
+// The SECOND registry in this TU (36z). Its initializer is 0x004d0af0: base ctor 0x004bd200 with the
+// name "cSteamPoint" (@0x0054ab1c), then this class's own vtable (0x005369bc) into the global
+// 0x0067b6b8 -- which sits 0x20 BELOW cRegisterWaterFall's 0x0067b6d8, i.e. the two registries of one
+// TU are adjacent even though registries of DIFFERENT TUs are scattered.
+// ClassRegistration.h is already included above for cRegisterWaterFall.
+struct cRegisterSteamPoint : cClassRegistration {
+    cRegisterSteamPoint();                            // 0x004d0af0  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004d0b10  new(0x150) + cSteamPoint ctor
+};
+
+#endif // LR2_WATERFALLS_H

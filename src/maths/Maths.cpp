@@ -1,0 +1,183 @@
+// maths.cpp — LEGO Racers 2 math helpers (Vector / Matrix / Quaternion).
+// PS2 oracle owner "maths.cpp" (SLES_504.43). Audit BY ADDRESS. PC obj TBD.
+//
+// Layouts (confirmed from PS2 bodies): Vector = 3 floats; Matrix = 3x3 = 9 floats
+// (row-major); Quaternion = 4 floats.
+
+#include <math.h>    // sqrt -- VC6 /O2 emits the `fsqrt` intrinsic, matching the OG's bare fsqrt
+#include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
+
+
+// ---------------------------------------------------------------------------
+// Power2(int) — PS2 0x2e4fa0, mangled Power2__Fi. Smallest power-of-two >= n,
+// returned as its exponent (bit count). 56B on PS2.
+int Power2(int n)
+{
+    int c = 0;
+    do {
+        if (n <= (1 << c))
+            return 1 << c;
+        c++;
+    } while (c < 0x20);
+    return 0;
+}
+
+// Power2Shift(int) — PS2 0x2e4fe0, mangled Power2Shift__Fi. Count trailing zeros. 56B.
+//
+// THE PARAMETER IS `int`, NOT `unsigned`. Three independent things say so and they agree:
+//   * the oracle mangling `Power2Shift__Fi` -- `Fi` is "function taking int" (the comment above has
+//     recorded that mangling all along, next to a declaration that contradicted it);
+//   * LR2.MAP's demangled string is `Power2Shift(int)`;
+//   * the OG body shifts with `d1 f9` = `sar ecx,1`, an ARITHMETIC shift. VC6 emits `sar` for a
+//     signed >> and `shr` for an unsigned one, so the bytes fix the signedness directly.
+// It was previously declared `unsigned` and the body carried `n = (unsigned)((int)n >> 1)` -- a cast
+// round-trip whose only purpose was to force the `sar` that the correct parameter type gives for free.
+// With `int` the plain shift is right, and the cast dance is gone.
+int Power2Shift(int n)
+{
+    int c = 0;
+    if (n != 0) {
+        while ((n & 1) == 0) {
+            c++;
+            n >>= 1;
+        }
+    }
+    return c;
+}
+
+// Vector::Normalise() — PC 0x004a4c80, PS2 0x002e3900. Normalise in place, RETURN the length.
+// The zero guard returns 0.0f (0x0052f2f0) and leaves the vector untouched; 1.0f is 0x0052f2d0.
+// Note the OG scales with the reciprocal loaded FIRST (`fld inv / fmul [ecx] / fstp [ecx]`), i.e.
+// `inv * x`, not `x * inv` -- the operand order is a source-level choice, so spell it that way.
+float Vector::Normalise()
+{
+    float len = (float)sqrt(x * x + y * y + z * z);
+    if (len == 0.0f)
+        return 0.0f;
+    float inv = 1.0f / len;
+    x = inv * x;
+    y = inv * y;
+    z = inv * z;
+    return len;
+}
+
+// Vector::operator*=(const Matrix&) — PC 0x004a4e00, 0x4f bytes, PS2 0x002e3ab0
+// (__amu__6VectorFRC6Matrix). In-place row-major 3x3 transform: each component becomes
+// the dot of one matrix ROW with the ORIGINAL vector, so all three dots must be computed
+// before any component is written.
+//
+// The OG keeps all three results live on the x87 stack and pops them z, y, x — that pop
+// order is stack discipline (row 0 was pushed deepest), NOT a source-level choice. What IS
+// a source-level choice is the term order within each dot: the OG emits
+// `fld m[2]; fmul z; fld m[1]; fmul y; faddp; fld m[0]; fmul x; faddp`, i.e. the z term
+// FIRST. Written x-term-first this compiles to the same arithmetic in the wrong order.
+void Vector::operator*=(const Matrix &mat)
+{
+    float nx = mat.m[2] * z + mat.m[1] * y + mat.m[0] * x;
+    float ny = mat.m[5] * z + mat.m[4] * y + mat.m[3] * x;
+    float nz = mat.m[8] * z + mat.m[7] * y + mat.m[6] * x;
+    z = nz;
+    y = ny;
+    x = nx;
+}
+
+// Matrix::Transpose(const Matrix&) — PS2 0x2e3dc0, PC FUN_004a5040 (0x4a5040, 0x32B).
+// Pure copy 3x3 transpose: dst[i][j] = src[j][i]. Returns dst (this).
+// REIMPL FLOOR: behaviorally exact & 100% control-flow, but a register-alloc tiebreak
+// swaps the dst-walker/src-inner regs (OG dst=edx/src=esi; ours dst=esi/src=edx) — a
+// 6-byte residual invariant across all 5 backends, decl-order, and *d++ forms.
+Matrix* Matrix::Transpose(const Matrix& src)
+{
+    float* d = m;                  // dst walker (continuous)
+    const float* scol = src.m;     // src column base
+    int i = 3;
+    do {
+        const float* s = scol;
+        int j = 3;
+        do {
+            *d++ = *s;
+            s += 3;
+        } while (--j);
+        scol++;
+    } while (--i);
+    return this;
+}
+
+
+// ---------------------------------------------------------------------------
+// Quaternion::Normalise()  (OG 0x004a5310, 0x66; PS2 Normalise__10QuaternionFv 0x002E4100, 0x8c)
+// -- scale to unit length in place and RETURN THE OLD LENGTH.
+//
+// FOUND VIA tick 200: cSpinner::CalculateRotationQuat calls this on its freshly built quaternion, and
+// include/Maths.h ALREADY declared the address with a float return -- the row simply never existed.
+// 14 call sites reach it, so it is a genuinely shared helper rather than a one-caller leaf.
+//
+// THE NAME IS THE ORACLE'S AND THE BODY AGREES INDEPENDENTLY: LR2.MAP carries
+// Normalise__10QuaternionFv in maths.cpp, unassigned, and this body loads FOUR floats from `this`,
+// sums their squares, takes fsqrt and scales all four. (A stray prose note elsewhere in the ledger
+// calls 0x004a5310 Matrix::Transpose -- that is wrong twice over: the real Transpose row is
+// 0x004a5040, and a transpose has no square root.)
+//
+// Both pooled constants decode and settle the guard: 0x0052f2f0 is 0.0f and 0x0052f2d0 is 1.0f. The
+// test is `fcom` + `test ah,0x40`, i.e. the C3 EQUAL bit -- so the degenerate check is an exact
+// `len == 0.0f`, not a tolerance, and it returns 0.0f rather than leaving the value untouched.
+//
+// REIMPLEMENTED, NOT BLESSED: 85.4 percent skeleton, CONTROL FLOW 100 percent, OG 41 insns vs ours 41,
+// first pass. THE RESIDUAL IS SIX INSTRUCTIONS OF x87 STACK SCHEDULING and nothing else -- both sides
+// compute the same four squares and the same sum, but the OG forms each square by duplicating a DEEPER
+// stack slot (fld st(1) / fmul st,st(2)) while ours duplicates the top (fld st(0) / fmul st,st(1)).
+// The loads, the fsqrt, the guard, the reciprocal, all four scalings and both returns line up exactly.
+//
+// TEN SOURCE SHAPES WERE COMPARED and the ceiling is 85.4: four orderings of the sum, an explicit
+// pairing, a temp for the sum, per-square temps, local copies of the members, explicit this-> access,
+// and an accumulate form. VC6 normalises the ORDER of the four squares away entirely -- six spellings
+// returned an identical 85.4 -- but the pairing scored 80.5 and local copies 82.9, so THE AXIS IS LIVE.
+// This is UNSOLVED, not floored; the shape exists and has not been hit yet.
+float Quaternion::Normalise()
+{
+    float len = (float)sqrt(x * x + y * y + z * z + w * w);
+    if (len == 0.0f)
+        return 0.0f;
+
+    float inv = 1.0f / len;
+    x = x * inv;
+    y = y * inv;
+    z = z * inv;
+    w = w * inv;
+    return len;
+}
+
+
+// ---------------------------------------------------------------------------
+// Matrix::RotAnglesToMatrix(const Vector&)  OG 0x004a4f60 size 0xd3; PS2 0x002E3CB0 size 0x108.
+// Build a rotation matrix from Euler angles and return this. Oracle name
+// RotAnglesToMatrix__6MatrixFRC6Vector, maths.cpp. 14 call sites. Self contained: no calls.
+// Off the header-declared-but-unrowed worklist (tick 202); Maths.h had carried the address.
+//
+// THE ELEMENT FORMULAS WERE RESOLVED BY SIMULATION, NOT BY EYE. Hand tracing an x87 stack across
+// 69 instructions got the first element wrong because one mis-parsed operand byte shifts every
+// later stack reference. A symbolic FPU stack simulator over the decoded stream prints the nine
+// expressions directly. The hand traced attempt scored 37.3 percent; these are the simulated ones.
+//
+// The OG takes sin and cos of each component once, keeps sinX and sinY live on the FPU stack,
+// spills cosX, cosY, cosZ and the two shared products sy.sx and sy.cx to the 20 byte frame, and
+// puts sinZ in the INCOMING ARGUMENT slot: angles is dead after the six sin and cos calls, so VC6
+// reuses that slot instead of growing the frame.
+Matrix *Matrix::RotAnglesToMatrix(const Vector &angles)
+{
+    float sx = (float)sin(angles.x), cx = (float)cos(angles.x);
+    float sy = (float)sin(angles.y), cy = (float)cos(angles.y);
+    float sz = (float)sin(angles.z), cz = (float)cos(angles.z);
+    float sysx = sy * sx;
+    float sycx = sy * cx;
+    m[0] = cz * cy;
+    m[1] = -(sz * cy);
+    m[2] = sy;
+    m[3] = sysx * cz + sz * cx;
+    m[4] = -(sysx * sz) + cz * cx;
+    m[5] = -(cy * sx);
+    m[6] = -(sycx * cz) + sz * sx;
+    m[7] = sycx * sz + cz * sx;
+    m[8] = cy * cx;
+    return this;
+}

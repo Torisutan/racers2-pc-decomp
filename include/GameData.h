@@ -1,0 +1,95 @@
+#ifndef LR2_GAMEDATA_H
+#define LR2_GAMEDATA_H
+
+// Game Data.cpp — the top-level game-data singleton (PS2 sGameData). Holds the live player-name list
+// mirrored on adventure start. Home per LR2.MAP owner: SetPlayerName__9sGameDataFRC11sPlayerNamei lives
+// in Game Data.cpp (src/gamedata/GameData.cpp when reconstructed). Relocated here from StoryControl.h on
+// 2026-07-21 (hygiene audit) so the canonical home matches the oracle owner .cpp; Story Control.cpp and
+// Game Control.cpp include this header (StoryControl.h re-exports it for existing includers).
+
+struct sPlayerName;   // PlayerName.h — only referenced by const-ref (incomplete type suffices)
+
+// A 20-byte player-name buffer as stored in the sGameData table (POD view; the real sPlayerName has ctors).
+struct sGDName { unsigned short w[10]; };
+// The object @0x679b74 notified on each SetPlayerName. It was modelled here as a local `sGDNameSink` view
+// with a method called "SetName"; BOTH names were wrong. It is the cLegoSpecialCharManager singleton and the
+// method is cLegoSpecialCharManager::SetPlayerName -- registering a player name IS registering a special-char
+// replacement string. Corrected 2026-07-31 against LR2.MAP; canonical declaration lives in SpecialChars.h.
+#include "LegoSpecialChars.h"   // cLegoSpecialCharManager + g_legoSpecialCharMgr @0x00679b74
+
+#include "CarLockData.h"   // cTrackLockData + cCarLockData (Game Data.cpp; no includes of its own)
+
+// cBestTimes (PS2 Game Data.cpp) — the best-lap/best-bonus record table, embedded at gpGameData+0x244
+// (reached there by cHUD::SetRecordText). Two flat arrays of 24-byte sBestTime records: lap[world*5+track-1]
+// @+0 (50 slots) then bonus[world*2+bonus] @+0x4b0. The method bodies live in src/gamedata/CarLockData.cpp
+// (Game Data.cpp @0x40b000 cluster); this is the shared spine so cHUD::SetRecordText and CarLockData.cpp use
+// one type (promoted here 2026-08-04, collapsing the two former TU-local copies).
+//
+// sBestTime layout: a best-time record holds WHO set it (widechar name) then the time. The name/time split
+// is evidence from cHUD::SetRecordText -- it feeds &rec to the WIDECHAR SetText (the holder name) and
+// rec.time (@+0x14) to cTimerText. cBestTimes uses sBestTime only opaquely (fixed 0x18 stride), so the
+// field split is byte-neutral for its methods.
+struct sBestTime {
+    unsigned short holderName[10];   // +0x00  who set the record (widechar)
+    float          time;             // +0x14  the recorded time
+};                                   // 0x18 bytes
+
+struct cBestTimes {
+    sBestTime lap[50];        // +0x000
+    sBestTime bonus[20];      // +0x4b0
+
+    void       SetBestLapTime(int world, int track, const sBestTime &t);   // 0x0040af60  PS2 0x325050
+    void       SetBestBonusTime(int world, int bonus, const sBestTime &t); // 0x0040af90  PS2 0x3250b0
+    sBestTime *GetBestLapTime(int world, int track);                       // 0x0040afc0  PS2 0x325110
+    sBestTime *GetBestBonusTime(int world, int bonus);                     // 0x0040afe0  PS2 0x325140
+};
+
+struct sGameData {
+    void*   pad0;          // +0x00
+    sGDName m_names[8];    // +0x04  player-name buffers (stride 0x14)
+    // ADDITIVE 27.11.2026 (Story Control.cpp raw cleanup): the run-time (merged / unlocked-worlds) lock
+    // data. cStoryManager merges its save-slot copies into these (BonusVortexActivated / ActivateCheat
+    // cTrackLockData::Merge on +0x220, InformRaceResult cCarLockData::Merge on +0x240). The gap below is
+    // not touched by Story Control.cpp; cBestTimes follows at +0x244 (still reached by offset elsewhere).
+    char           _padA4[0x220 - 0xa4];   // +0xa4
+    cTrackLockData m_runtimeTrackLock;     // +0x220 (0x20 bytes)
+    cCarLockData   m_runtimeCarLock;       // +0x240 (4 bytes)
+    cBestTimes     m_bestTimes;            // +0x244 (0x690 bytes; cHUD::SetRecordText)
+    void SetPlayerName(const sPlayerName& name, int i);   // 0x0040ad30  store name[i] + notify the sink
+};
+// NAME IS ORACLE-ATTESTED (resolved 2026-07-30, closing a documented dead end -- the kickoff had this
+// address flagged "do not guess a canonical name here"). LR2.MAP .sdata carries
+//     003A16E4  4 bytes  gpGameData  (Game Control.cpp)
+//     003A16E8  4 bytes  gpRaceData  (Game Control.cpp)
+// -- two adjacent 4-byte pointers from one owner TU. On PC, src/menu/Menu.cpp reaches 0x0053e3bc and calls
+// sGameData::SetPlayerName (0x0040ad30) on the object it points at, which pins 0x0053e3bc = gpGameData;
+// 0x0053e3c0 is then the adjacent slot, i.e. gpRaceData, exactly as on PS2. Corroborated by
+// cSecondaryManager::SetRaceData() existing in both LR2.MAP and our Secondaries.cpp -- the same TU that
+// reads 0x0053e3c0. Formerly `g_gameData`, plus per-TU aliases `g_lockDataOwner` (StoryControl.h) and
+// `g_serverNamePrefix` (NetworkControl.h), both collapsed onto this one symbol.
+extern sGameData* gpGameData;   // 0x0053e3bc  [name attested: LR2.MAP .sdata, Game Control.cpp]
+
+// --- cGameManager::InitialiseInitRaceData (0x0040ac30) support ---------------------------------
+// The per-player session/race table. Same global every other TU sees; per the established practice
+// (documented in DemoMode.h) each TU declares its own `char*` view of it rather than one header
+// owning it -- the LR2.MAP data listing for Game Data.cpp does NOT contain it, so there is no oracle
+// evidence for a canonical home. 8 records of stride 0x344; the race-data sub-record is at +0x4c.
+#include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
+
+struct sFileName;               // FileName.h -- only passed by const-ref here, so incomplete suffices
+struct sBrickCreationWrapper;   // opaque -- the LoadInCarCreationData sink embedded at record +0x20
+
+// cBrickManager::LoadInCarCreationData(const sFileName&, sBrickCreationWrapper*) per LR2.MAP
+// (PS2 0x002c0d30, Brick Builder.cpp). PC DIVERGENCE: the PC build emits it as a plain 2-arg
+// __cdecl call (`push`/`push`/`call`/`add esp,8`, no `this` in ECX), NOT a __thiscall method, so it
+// is declared here as a free function to reproduce the OG call sequence.
+void LoadInCarCreationData(const sFileName &name, sBrickCreationWrapper *out);   // 0x00403380
+
+// Per-player default car-creation file paths, indexed by player slot ("Game Data\\Car Builder\\...").
+extern const char *g_defaultCarNames[];   // 0x0053ed7c
+// The shared default wheel-data record every player's race data points at.
+extern int g_defaultWheelData;            // 0x00570e08
+
+
+
+#endif // LR2_GAMEDATA_H

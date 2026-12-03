@@ -1,0 +1,319 @@
+// Anim Master.cpp - cAnimMaster. PS2 twin Anim Master.cpp / cAnimMaster. Backend base.
+
+#include "AnimMaster.h"
+#include "Skeleton.h"     // cSkeleton -- the owner's m_skelFlags / m_animBufSize (skeleton spine 27.11.2026)
+
+extern void *operator new(unsigned int size);                  // 0x004a4190
+
+// cAnimMaster::InitialiseObject()  (OG 0x004c5230, 0xa5; PS2 InitialiseObject__11cAnimMasterFv, slot 4) --
+// base-init, read the anim count from the owner (@+0x5c ->+0x190), reserve the QSpace buffer (count<<4), build
+// the 4 per-slot anim buffers (@+0x90), grab the anim handler (@+0xa0), run the two setup helpers, then seed
+// the state fields (+0x84=2, +0x88=0, +0x8c=1.0f).
+void cAnimMaster::InitialiseObject()
+{
+    cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10 (real base init)
+    m_animBufSize = m_owner->m_animBufSize;
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    m_qspace = ms->GetMemoryHigh(m_animBufSize << 4, "QSpace for anim master");
+    cAnimElem **slot = m_elems;
+    int i = 4;
+    do {
+        *slot = new cAnimElem(m_animBufSize);
+        slot++;
+        i--;
+    } while (i != 0);
+    m_handler = cAnimHandler::GetHandler();
+    Helper4c53a0();
+    Helper4c54f0();
+    m_mode = 2;
+    m_runState = 0;
+    m_speed = 0x3f800000;                           // 1.0f, stored as the raw dword (see m_speed)
+}
+
+// cAnimMaster::UpdateObject(float)  (OG 0x004c5340, 0x5e; PS2 0x002d0c70, vtable slot 6) -- the per-frame
+// tick. Runs only in states 1 and 2; every other state returns 0 without touching anything.
+//
+// SHAPES PINNED FROM THE OG (--dump-og), ALL LOAD-BEARING:
+//  (1) A `switch` WITH TWO CASES SHARING ONE BODY. The OG dispatches on the state @+0x84 with
+//      `mov eax,[esi+132] / dec eax / jz L / dec eax / jz L`, MSVC's dense-switch lowering (the 27u
+//      lever). An `if (s != 1 && s != 2)` comparand chain emits `cmp`/`je` instead and does not match.
+//  (2) THE 0x4000 FLAG IS A BYTE-GRANULAR READ-MODIFY-WRITE. The OG reads the whole dword
+//      (`mov ecx,[eax+396]`) but tests and clears through CH: `test ch,64` / `and ch,191`. Keep the
+//      field a 32-bit int and mask with 0x4000 -- MSVC picks the CH form itself.
+//  (3) `dt` IS FORWARDED, NOT USED. It is loaded once into a CALLEE-SAVED register (`mov ebx,[esp+8]`)
+//      because it is passed on to two different callees across an intervening call.
+//
+// The state is read ONCE, before the calls, and `reset` is seeded to 0 before the flag test so the
+// not-set path still has a value to pass on -- both callees receive it.
+int cAnimMaster::UpdateObject(float dt)
+{
+    int state = m_mode;
+    if (state == 1 || state == 2) {
+        cSkeleton *owner;
+        int  reset;
+        Helper4c5b50(dt);
+        owner = m_owner;
+        reset = 0;
+        if (owner->m_skelFlags & 0x4000) {
+            owner->m_skelFlags &= ~0x4000;
+            reset = 1;
+        }
+        Helper4c5750(dt, reset);
+        Helper4c57d0(reset);
+        return 1;
+    }
+    return 0;
+}
+
+// cAnimMaster::Helper4c5750(float, int)  (OG 0x004c5750, 0x32) -- the first of the two per-frame slot walks
+// UpdateObject drives: advance every non-idle anim slot (@+0x90) by dt, forwarding the reset flag. Same
+// strength-reduced do-while cursor over the 4-element array as ResetAnimations directly below, which is why
+// it is written as that sibling's shape. UNATTRIBUTED -- keeps the file's Helper<addr> convention.
+void cAnimMaster::Helper4c5750(float dt, int reset)
+{
+    cAnimElem **slot = m_elems;
+    int i = 4;
+    do {
+        if ((*slot)->m_field0 != 0)
+            (*slot)->UpdateAnim(dt, reset);
+        slot++;
+        i--;
+    } while (i != 0);
+}
+
+// cAnimMaster::Helper4c5b50(float)  (OG 0x004c5b50, 0x36 bytes, `ret 4` at 0x004c5b83 then TEN `90`) --
+// latch the master into the RUN state, ONCE: if the state word @+0x88 is not already 1, bind "RUN_LOOP"
+// into slot 0, push the stored speed @+0x8c into slot 0's manual speed, and set @+0x88 to 1.
+// UNATTRIBUTED -- keeps the file's Helper<addr> convention, same as Helper4c5750 above.
+//
+// **THE FLOAT PARAMETER IS DEAD.** Nothing in the body reads `[esp+K]`; the `ret 4` is its only trace.
+// AnimMaster.h already declares it as `float dt`, and a dead argument still costs the callee cleanup, so
+// the declaration is kept as-is rather than "corrected" to nullary.
+//
+// **"RUN_LOOP" WAS READ FROM THE BYTES at 0x00542330** -- and its pool neighbour at 0x0054233c is
+// "IDLE_LOOP", the string 34x used for ModeInitStanding. The two sit adjacent, which is a nice
+// cross-check that the pool offset is right.
+//
+// **THE GUARD IS A SWITCH, NOT AN `if`.** The OG loads the state word into EAX, `dec`s it and branches on
+// ZF -- `mov reg,mem` / `sub reg,K` / `jz` is VC6's dispatch shape for a small switch on the selector, with
+// K the lowest case label (here 1, so the subtract degenerates to `dec`). An `if (state != 1)` folds the
+// whole test into `cmp dword ptr [esi+0x88],1` and never materialises the register, which is exactly the
+// one-instruction residual 35b parked at 90.3 (and a named local for the field folded straight back).
+void cAnimMaster::Helper4c5b50(float dt)
+{
+    switch (m_runState) {
+    case 1:
+        break;
+    default:
+        InitAnimIntoSlot("RUN_LOOP", 0);
+        SetManualSpeed(0, m_speed);
+        m_runState = 1;
+        break;
+    }
+}
+
+// cAnimMaster::ResetAnimations()  (OG 0x004c5790, 0x39; PS2 ResetAnimations__11cAnimMasterFv) -- reset each of
+// the 4 active anim slots (@+0x90) whose element is non-idle, then clear the manual-blend field (+0x88) if the
+// mode (+0x84) is 2.
+void cAnimMaster::ResetAnimations()
+{
+    cAnimElem **slot = m_elems;
+    int i = 4;
+    do {
+        if ((*slot)->m_field0 != 0)
+            (*slot)->Reset();
+        slot++;
+        i--;
+    } while (i != 0);
+    if (m_mode == 2)
+        m_runState = 0;
+}
+
+// cAnimMaster::GetObjectSize()  (OG 0x004c51f0; PS2 cAnimMaster::GetObjectSize) -- the object size.
+int cAnimMaster::GetObjectSize()
+{
+    return 0x1ac;
+}
+
+// cAnimMaster::Helper4c54f0()  (OG 0x004c54f0, 0x37) -- the mirror image of FreeAllAnims directly below:
+// walk the SAME index list @+0xa8 with the SAME count @+0xa4, but FORWARD, and ACTIVATE each animation
+// through the handler @+0xa0 instead of releasing it. Run once from InitialiseObject.
+// The count @+0xa4 is RE-READ every iteration (the OG reloads it into eax inside the loop), and the handler
+// @+0xa0 is likewise reloaded per iteration, exactly as FreeAllAnims does. UNATTRIBUTED -- Helper<addr>.
+void cAnimMaster::Helper4c54f0()
+{
+    for (int i = 0; i < m_numAnims; i++)
+        m_handler->ActivateAnim(m_animIds[i]);
+}
+
+// cAnimMaster::FreeAllAnims()  (OG 0x004c5530, 0x30 bytes) — drop a reference on every active animation the
+// master holds: walk the index list @+0xa8 (count @+0xa4) back-to-front and call the anim handler (@+0xa0,
+// reloaded each iteration) to release entry [idx]. The handler frees the entry's data once its refcount hits 0.
+void cAnimMaster::FreeAllAnims()
+{
+    int i = m_numAnims - 1;
+    if (i >= 0) {
+        int *p = &m_animIds[i];
+        int cnt = i + 1;
+        do {
+            m_handler->FreeAnim(*p);
+            p--;
+        } while (--cnt != 0);
+    }
+}
+
+// cAnimMaster::ShutDownObject()  (OG 0x004c52e0, 0x53 bytes; PS2 0x002d0bf0, vtable slot 7) — free every
+// animation + the anim handler, delete the 4 anim-player slots (@+0x90..+0x9c, walked BACKWARD from +0x9c,
+// each null-checked before dtor+delete), hand the @+0x7c buffer back to the memory system, then run the
+// cObject base teardown.
+void cAnimMaster::ShutDownObject()
+{
+    FreeAllAnims();
+    AnimMaster_FreeHandler();
+    cAnimElem **p = &m_elems[3];
+    int i = 4;
+    do {
+        delete *p;
+        p--;
+        i--;
+    } while (i != 0);
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    ms->FreeMemory(m_qspace);
+    cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+}
+
+// cAnimMaster::~cAnimMaster()  (OG 0x004c5220, 0x0b bytes) — restore the vtable (0x00536604) @+0 then
+// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so the
+// ??_G thunk emits a real masked-reloc CALL.
+extern int cAnimMaster_vt;           // 0x00536604
+#pragma auto_inline(off)
+void cAnimMaster::RealDtor()
+{
+    *(int **)this = &cAnimMaster_vt;
+    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
+}
+#pragma auto_inline(on)
+
+// cAnimMaster::~cAnimMaster() [scalar deleting destructor]  (OG 0x004c5200, 0x1e bytes) — MSVC ??_G thunk
+// (vtable slot 0): run ~cAnimMaster() (RealDtor 0x004c5220), then operator delete(this) iff the deleting
+// flag (hidden arg bit0) is set.
+void *cAnimMaster::ScalarDeletingDtor(char flags)
+{
+    RealDtor();
+    if (flags & 1) operator delete(this);
+    return this;
+}
+
+// --- manual-animation slot accessors (Anim Master.cpp). Slot array @+0x90 (see cAnimElem). ---
+
+// cAnimMaster::StopAnim(int)  (OG 0x004c5680, 0x14 bytes; oracle `StopAnim__11cAnimMasterFi`) — reset slot i's first field.
+void cAnimMaster::StopAnim(int i)
+{
+    Elem(i)->m_field0 = 0;
+}
+
+// cAnimMaster::SetManualParameters(int, int, int, int)  (OG 0x004c56a0, 0x1c bytes) — store the manual
+// X/Y params into slot i's +0xc/+0x10. `ret 0x10` = 4 stack args; the 4th is passed but never read.
+void cAnimMaster::SetManualParameters(int i, int x, int y, int /*unused*/)
+{
+    cAnimElem *e = Elem(i);
+    e->m_paramC = x;
+    e->m_param10 = y;
+}
+
+// cAnimMaster::SetManualSpeed(int, int)  (OG 0x004c56c0, 0x15 bytes) — store the manual speed @+0xc.
+void cAnimMaster::SetManualSpeed(int i, int v)
+{
+    Elem(i)->m_paramC = v;
+}
+
+// cAnimMaster::SetAnimBlend(int, int)  (OG 0x004c56e0, 0x15 bytes) — store the blend @+0x10. Note the
+// VALUE-FIRST arg order (blend at [esp+4], index at [esp+8]).
+void cAnimMaster::SetAnimBlend(int blend, int i)
+{
+    Elem(i)->m_param10 = blend;
+}
+
+// cAnimMaster::GetAnimBlend(int)  (OG 0x004c5700, 0x11 bytes) — read slot i's blend @+0x10 as a float.
+float cAnimMaster::GetAnimBlend(int i)
+{
+    return *(float *)&Elem(i)->m_param10;
+}
+
+// cAnimMaster::SetManualBlend(float)  (OG 0x004c5720, 0x23 bytes; PS2 SetManualBlend__11cAnimMasterFf
+// 0x002D1230) -- prime the two manual channels for a freshly loaded animation: slot 0 gets `blend`,
+// slot 1 gets its complement 1.0f - blend.  THE TWO STORES ARE DELIBERATELY NOT SYMMETRIC and the
+// shape is load-bearing:
+//  (1) slot 0 is a RAW DWORD COPY of the argument -- `mov edx,[esp+4]` / `mov [eax+10],edx`, no type
+//      conversion at all, which is why the store goes through an int lvalue and not a float one.
+//  (2) slot 1 is an X87 subtraction against the SHARED pool constant at 0x0052f2d0 --
+//      `fld dword ptr [0x0052f2d0]` / `fsub dword ptr [esp+4]`. It MUST name g_one52f2d0: a literal
+//      1.0f mints a TU-private .rdata slot, and 0x0052f2d0 is the one object the OG has there.
+//  (3) The FPU result is NOT spilled: it lives on the x87 stack across the intervening store and
+//      is popped straight into the destination by `fstp dword ptr [eax+10]`.
+// Frameless leaf: this in ECX, arg at [esp+4], `ret 4`, no calls, no SEH, zero reloads.
+//
+// BYTE STATUS: 75.0 / 75.0 / 100.0 (8 OG insns vs 8 ours, IDENTICAL multiset). The single residual
+// is an ORDER transposition: the OG hoists the `fld`/`fsub` pair ABOVE the slot-0 store, while this
+// toolchain always emits the store first, so ours reads addr,val,STORE,fld,fsub,addr,fstp vs the
+// OG's addr,val,fld,fsub,STORE,addr,fstp. NOT a pool or masking artifact -- measured IDENTICAL
+// under all 5 backends (rtm/sp5/base/pack/pack5), 16 flag sets (/O1 /O2 /Ox /O2s /O2i /O2g /Ob0-2)
+// and 15 source shapes (reversed order, comma operator, pointer locals, raw-dword local, float
+// local, int&/float& reinterpret casts, array-cast lvalues, write-param-in-place). FLOOR CLASS:
+// x87 store scheduling. NO GOLDEN BLESSED -- never bless below 100 pct.
+#include "PoolConstants.h"   // g_one52f2d0 (0x0052f2d0 = 1.0f) -- the fld operand
+void cAnimMaster::SetManualBlend(float blend)
+{
+    *(int *)&Elem(0)->m_param10 = *(int *)&blend;
+    *(float *)&Elem(1)->m_param10 = g_one52f2d0 - blend;
+}
+
+// cAnimMaster::InitAnimIntoSlot(char*, int)  (OG 0x004c55f0, 0x44 bytes; PS2 InitAnimIntoSlotFPci) —
+// resolve an animation NAME to its id and bind it into one of the player slots. The slot's player comes
+// from the pointer array at +0x90 (Elem), and the loader entry it is handed lives in the table at +0xa0
+// with a 0x148 stride, offset +4 into the entry. Both blend and speed are the LITERAL 1.0f -- they arrive
+// as `push 0x3f800000` twice, i.e. immediates, not pooled constants.
+// The slot player is READ BEFORE the call that produces the id, which is why Elem(slot) is a local
+// evaluated first rather than inlined into the Activate call.
+void cAnimMaster::InitAnimIntoSlot(char *name, int slot)
+{
+    cAnimElem *player = Elem(slot);
+    int animId = FindAnimationID(name, 1);
+    player->Activate(&m_handler->m_slots[animId], 1.0f, 1.0f);
+}
+
+// cAnimMaster::InitAnimIDIntoSlot(int, int)  (OG 0x004c5640, 0x32 bytes; PS2 InitAnimIDIntoSlot__11cAnimMasterFii)
+// — the id-taking counterpart of InitAnimIntoSlot above: no name lookup, just bind an already-resolved
+// animation id into a slot. Same 0x148-stride table at +0xa0, same +4 into the entry, same literal 1.0f
+// blend and speed.
+// WRITTEN INLINE WITH NO LOCAL, unlike InitAnimIntoSlot: here the OG computes the entry pointer FIRST and
+// loads Elem(slot) LAST, immediately before the call, which is exactly what a plain
+// `Elem(slot)->Activate(entry, 1.0f, 1.0f)` emits. InitAnimIntoSlot needs the local only because its
+// second argument comes from a CALL that would otherwise clobber the receiver's evaluation order.
+void cAnimMaster::InitAnimIDIntoSlot(int animId, int slot)
+{
+    Elem(slot)->Activate(&m_handler->m_slots[animId], 1.0f, 1.0f);
+}
+
+#include "String24.h"   // String24(const char*) 0x004a2130 + the INLINE operator== this search uses
+
+// cAnimMaster::FindAnimationID(char*, int)  (OG 0x004c5560, 0x85 bytes; PS2 FindAnimationID__11cAnimMasterFPci)
+// — the name->id lookup InitAnimIntoSlot above calls. Copy the name into a 24-byte String24 on the stack,
+// then walk the loaded-animation id list at +0xa8 (count at +0xa4), and for each one compare the entry's
+// name -- which lives at +0x104 inside the same 0x148-stride table at +0xa0 that the two Init* functions
+// index -- against the copy. Return the id on a hit, -1 on exhaustion.
+// THE SECOND PARAMETER IS DEAD: the OG never reads [esp+0x24], but `ret 8` proves it is declared. Kept.
+// The comparison is String24::operator==, DEFINED INLINE in include/String24.h precisely because every PC
+// use site inlines it; that body's `o.d[i] != d[i]` operand order is what puts the copy's char in dl and
+// the table entry's in memory, so the entry must be the LEFT operand here.
+int cAnimMaster::FindAnimationID(char *name, int flag)
+{
+    String24 want(name);
+    int count = m_numAnims;
+    for (int i = 0; i < count; i++) {
+        int idx = m_animIds[i];
+        if (want == m_handler->m_slots[idx].File())
+            return m_animIds[i];
+    }
+    return -1;
+}

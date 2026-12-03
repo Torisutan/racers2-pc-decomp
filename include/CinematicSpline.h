@@ -1,0 +1,30 @@
+#ifndef LR2_CINEMATICSPLINE_H
+#define LR2_CINEMATICSPLINE_H
+
+// CinematicSpline.cpp — cCinematicSpline (PS2 oracle owner "CinematicSpline.cpp"). Thin wrapper around a
+// cSpline used by cCinematicOperator path shots and owned by cCinematicCamera (@camera+0x7c).
+// PROMOTED to a header 2026-07-29: cCinematicCamera::SetSpline 0x0045b580 allocates and constructs one, so
+// a second consumer needs the complete type. Layout is the owner's (src/camera/CinematicSpline.cpp).
+//
+// Struct: the underlying cSpline* @+0x0 (which caches its total arc length @+0x68); the only field the
+// constructor touches is @+0x10; the OG allocates 0x30 bytes.
+
+struct cSpline;   // opaque; only ever passed through
+
+struct cCinematicSpline {
+    char *spline;        // +0x00
+    char  pad_4[0xc];
+    int   m_flag;        // +0x10 -- zeroed by the ctor
+    char  pad_14[0x1c];  // pad to the OG's 0x30 allocation size
+
+    cCinematicSpline() { m_flag = 0; }
+
+    float GetLength();            // 0x0045dc60 (PS2 0x0027bbf0)
+    void  SetSpline(cSpline *s);  // 0x0045dc40 (PS2 SetSpline__16cCinematicSplineFP7cSpline) declared-only
+    // Both ORACLE-ATTESTED (LR2.MAP CinematicSpline.cpp); declared-only. The PC returns the point's address
+    // in eax (callers dereference it), so the return is spelled as a pointer.
+    struct Vector *GetPoint(float t);                                     // 0x0045db10 (PS2 0x0027ba40)
+    struct Vector *GetPointAtDistance(struct Vector &out, float d, int &seg);  // 0x0045dc70 (PS2 0x0027bc00)
+};
+
+#endif // LR2_CINEMATICSPLINE_H

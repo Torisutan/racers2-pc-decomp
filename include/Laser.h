@@ -1,0 +1,90 @@
+#ifndef LR2_LASER_H
+#define LR2_LASER_H
+
+#include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+
+// Laser.cpp — cQuadRing (a ring of 8 textured quads used by the laser effect). PS2 oracle: Laser.cpp /
+// cQuadRing (LR2.MAP). PC SetAlpha @0x004787b0. Found via tools/worklist.py, body-confirmed vs PS2 0x35c7c0.
+// Layout: 8 quads @stride 0x70; each quad's 4 vertex-colour alpha bytes at +0x1f/+0x37/+0x4f/+0x67; a
+// global alpha byte @+0x380. this-offset casts (no full layout).
+
+// 03.12.2026: REAL LAYOUT, from the PS2 cQuadRing::cQuadRing() (8 records at 0x1c words, a 0x10-byte header
+// then a 4-iteration inner loop at 6 words) and the PC cQuadRing::Build 0x00478890 (writes each vertex's
+// pos +0, colour +0xc with alpha byte +0xf forced 0xff, u/v +0x10/+0x14). Type NAMES are ours [inferred];
+// the colour type cBGRA is PS2-attested (Build(const cVectorRing&,const cVectorRing&,const cBGRA&)).
+#include "Maths.h"
+#include "BGRA.h"
+struct sQuadVertex {
+    Vector pos;               // +0x00
+    cBGRA  colour;            // +0x0c  (alpha = +0x0f)
+    float  u, v;              // +0x10 / +0x14
+};
+struct sLaserQuad {
+    char        _hdr[0x10];   // +0x00  batch header (PS2 ctor: +0 = 2, +8 short = 0; PC Build: +4 = 1, +0xc = a
+                              //        shared float) -- roles unread by the reconstructed bodies
+    sQuadVertex v[4];         // +0x10
+};
+typedef char _chk_quadvtx[(sizeof(sQuadVertex) == 0x18) ? 1 : -1];
+typedef char _chk_laserquad[(sizeof(sLaserQuad) == 0x70) ? 1 : -1];
+
+struct cQuadRing {
+    sLaserQuad    m_quads[8];         // +0x000
+    unsigned char m_alpha;            // +0x380
+    void SetAlpha(unsigned char a);   // 0x004787b0
+    // 0x004787e0 cQuadRing::Render() -- PS2 0x0035c7f0, body-matched t1078. The per-ring draw, called once per
+    // ring by cLaserEffect::Render. Declared-only (reloc-masked at its only use). Its position immediately
+    // after SetAlpha in the same cluster is what places it on cQuadRing.
+    void Render();                    // 0x004787e0 (PS2 0x0035c7f0; ORACLE-NAMED t1078)
+};
+typedef char _chk_quadring[(sizeof(cQuadRing) == 0x384) ? 1 : -1];   // cLaserEffect::Render stride
+
+void operator delete(void *p);        // 0x004a41b0 (engine op delete, __cdecl)
+
+#include "Waveforms.h"   // cWaveForm (the alpha curve @+0xa8) + sInitWaveForm (@+0x94)
+
+// cLaserEffect — the laser beam effect object (Laser.cpp). 03.12.2026: REAL LAYOUT on the cObject spine,
+// read off PS2 cLaserEffect::InitialiseObject 0x0035c020 (beam start/end/axis, colour, the waveform init
+// block it hands cWaveForm::Factory, `new cQuadRing[+0xb0]` into +0xc0, +0xc4 = 0) and the PC bodies below.
+// Size 0xc8 = cRegisterLaser::MakeGameObj's allocation.
+struct sInitLaser;
+
+struct cLaserEffect : cObject {
+    // 0x00478110 (PS2 __ct__12cLaserEffectFP10sInitLaser @0x35bd40) -- eObjType(9) base ctor, then copy the
+    // beam endpoints/colour/timing out of the init block, derive the direction (end - start) and Normalise
+    // it, and precompute the fade step as 255.0 / (duration * +0xb0). [declared-only: eObjType-byval floor]
+    cLaserEffect(sInitLaser *init);
+    void ShutDownObject();       // 0x00478620 (slot 7): base teardown + scalar-delete sub @+0xa8 + delete +0xc0
+    int  UpdateObject(float dt);  // 0x00478650 (PS2 0x35c5b0, vtable slot 6)
+    void Render();                // 0x00478770 -- draw each of the +0xb0 rings in the +0xc0 array
+    ~cLaserEffect();             // 0x00478290  11B: vptr = 0x00532fa8, tail-jmp ~cObject (virtual via cObject)
+    void *ScalarDeletingDtor(char flags); // 0x00478270  ??_G scalar deleting dtor (vtable slot 0)
+
+    char          _pad58[0x68 - 0x58];   // +0x58  (ctor-copied init fields no reconstructed body reads)
+    Vector        m_start;               // +0x68  beam start
+    Vector        m_end;                 // +0x74  beam end
+    Vector        m_axis;                // +0x80  normalised (end - start), the ring axis
+    char          _pad8c[4];             // +0x8c
+    cBGRA         m_colour;              // +0x90  handed to cQuadRing::Build
+    sInitWaveForm m_waveInit;            // +0x94  -> cWaveForm::Factory
+    cWaveForm    *m_waveForm;            // +0xa8  alpha curve sampled by UpdateObject
+    int           m_decay;               // +0xac  per-ring alpha decay (0 = uniform alpha)
+    int           m_numRings;            // +0xb0
+    int           m_ringSegments;        // +0xb4  cVectorRing::Build arg [inferred]
+    float         m_radius;              // +0xb8
+    float         m_twist;               // +0xbc  total twist over the beam (x 2*PI / rings) [inferred]
+    cQuadRing    *m_rings;               // +0xc0  new cQuadRing[m_numRings]
+    float         m_time;                // +0xc4  effect clock
+};
+typedef char _chk_laser_size[(sizeof(cLaserEffect) == 0xc8) ? 1 : -1];
+
+// cRegisterLaser -- the object-registry factory for cLaserEffect. **MOVED HERE 2026-08-01 FROM
+// include/Lighting.h, WHERE IT WAS MIS-ATTRIBUTED AS `cRegisterLightSpot`.** LR2.MAP settles it three ways:
+// `MakeGameObj__14cRegisterLaserFiPv (func,global) found in Laser.cpp` sits directly above
+// `__ct__12cLaserEffectFP10sInitLaser` in the call tree (it is the caller); the PS2 sizes are decisive
+// (cRegisterLaser::MakeGameObj 0x38 bytes vs cRegisterLightSpot::MakeGameObj 0x1E4 -- our PC function is
+// 0x25); and the ctor at 0x00478110 body-confirms FIELD FOR FIELD against the cLaserEffect twin.
+struct cRegisterLaser {
+    void *MakeGameObj(int version, void *initData);   // 0x00478b60  new(0xc8) + cLaserEffect ctor
+};
+
+#endif // LR2_LASER_H

@@ -1,0 +1,499 @@
+// Menu Box.cpp — cMenuBoxManager (fixed bank of 6 cMenuBox widgets). PS2 oracle: Menu Box.cpp.
+// See include/MenuBox.h for layout/anchors. Backend base.
+
+#include "MenuBox.h"
+#include "Overlay.h"         // sOverlayProps + cOverlay + cBGRA + cOverlayManager::GetOverlay (0x4b33b0)
+#include "ArrayConstruct.h"  // ArrayConstruct (0x401020) + TrivialElementCtor (0x409190)
+
+extern cOverlayManager gOverlayMgr;   // 0x00655228 (per-TU extern, as in BuilderCommon/DemoMode/MenuItems)
+
+// cOverlay view: only Free() is reached from here (masked reloc to cOverlay::Free 0x004b2e00).
+struct cMBOverlay { void Free(); };
+
+// cMenuBox::GrabOverlays(int a, int b)  (OG 0x00417fd0, 0x1e4 bytes; PS2 GrabOverlays__8cMenuBoxFii @0x00318be0)
+// -- if either bank is requested, build a common sOverlayProps (all-zero geometry, unit scale @p18, colour
+// 0xc8ffffff, layer field 7) and lazily fill each empty slot of the two 9-slot overlay banks: bank A (@this+0x4,
+// requested by a) and its shadow B (@this+0x28); then bank A (@this+0x98, requested by b) and shadow B (@+0xbc).
+// A-slots get SetLayer(*this) [bank1] / SetLayer(7) [bank2]; every shadow B-slot gets SetLayer(5) + a black
+// half-alpha SetColour({0,0,0,0x80}). All overlays come from gOverlayMgr.GetOverlay(props).
+//
+// REIMPLEMENTED (not blessed): behaviourally exact, 96.1% skel / 98% CF (base). Every branch, loop, call and
+// field value matches; the residual is MSVC's exact scheduling of the sOverlayProps value-init "dance" -- the
+// documented props-builder floor. LEVER captured: the sPoint pairs must be WHOLE-pair assignments from ONE
+// reused, rebuilt `pt` temp (p10 as a whole pair, not component, jumped 77->94.7%); the tail colour f[10] is
+// stored LAST. What remains is a zero-store encoding split (`mov [f],imm` vs `mov [f],ebx`) and the second
+// pair batch's sub-instruction interleave, neither steerable from C. See DemoMode.cpp for the same idiom.
+void cMenuBox::GrabOverlays(int a, int b)
+{
+    if (a != 0 || b != 0) {
+        sOverlayProps op;
+        *(int *)&op.f[10] = -1;
+        *(int *)&op.f[11] = 0;
+        ArrayConstruct((char *)&op + 0x30, 8, 2, TrivialElementCtor);
+        sPoint pt;
+        pt.x = 0.0f; pt.y = 0.0f;
+        op.p08 = pt;
+        op.p00 = pt;
+        pt.x = 1.0f; pt.y = 1.0f;
+        op.p18 = pt;
+        pt.x = 0.0f; pt.y = 0.0f;
+        op.p10 = pt;
+        cBGRA propCol; propCol.b = 0xff; propCol.g = 0xff; propCol.r = 0xff; propCol.a = 0xc8;
+        *(int *)&op.f[16] = 0;
+        *(int *)&op.f[18] = 0;
+        *(int *)&op.f[19] = 0;
+        op.layer = 0;
+        *(int *)&op.f[17] = 7;
+        *(cBGRA *)&op.f[10] = propCol;
+
+        if (a != 0) {
+            cOverlay **pB = (cOverlay **)((char *)this + 0x28);
+            int i = 9;
+            do {
+                if (pB[-9] == 0) {
+                    pB[-9] = gOverlayMgr.GetOverlay(op);
+                    pB[-9]->SetVisibility(0);
+                    pB[-9]->SetLayer(*(int *)this);
+                }
+                if (pB[0] == 0) {
+                    pB[0] = gOverlayMgr.GetOverlay(op);
+                    pB[0]->SetVisibility(0);
+                    pB[0]->SetLayer(5);
+                    cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;
+                    pB[0]->SetColour(c);
+                }
+                pB++;
+                i--;
+            } while (i != 0);
+        }
+        if (b != 0) {
+            cOverlay **pB = (cOverlay **)((char *)this + 0xbc);
+            int i = 9;
+            do {
+                if (pB[-9] == 0) {
+                    pB[-9] = gOverlayMgr.GetOverlay(op);
+                    pB[-9]->SetVisibility(0);
+                    pB[-9]->SetLayer(7);
+                }
+                if (pB[0] == 0) {
+                    pB[0] = gOverlayMgr.GetOverlay(op);
+                    pB[0]->SetVisibility(0);
+                    pB[0]->SetLayer(5);
+                    cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;
+                    pB[0]->SetColour(c);
+                }
+                pB++;
+                i--;
+            } while (i != 0);
+        }
+    }
+}
+
+// cMenuBox::Initialise()  (OG 0x00417d40, 0xe1; PS2 Initialise__8cMenuBoxFv 0x3189b0) -- body-confirmed.
+// Reset the box: the four handle fields (+0x4c, +0x64, +0x68, +0x6c) to -1 and both state blocks
+// (+0x50..+0x94 and +0xe0..+0x104) to 0. Written in the TWIN'S SEQUENTIAL FIELD ORDER -- the PC's
+// interleaved store schedule is /O2 reordering of exactly this, not a different source shape.
+void cMenuBox::Initialise()
+{
+#define B(o)  (*(int *)((char *)this + (o)))
+    B(0x4c) = -1;
+    B(0x50) = 0;
+    B(0x54) = 0;
+    B(0x58) = 0;
+    B(0x5c) = 0;
+    B(0x60) = 0;
+    B(0x64) = -1;
+    B(0x68) = -1;
+    B(0x6c) = -1;
+    B(0x70) = 0;
+    B(0x74) = 0;
+    B(0x78) = 0;
+    B(0x7c) = 0;
+    B(0x80) = 0;
+    B(0x84) = 0;
+    B(0x88) = 0;
+    B(0x8c) = 0;
+    B(0x90) = 0;
+    B(0x94) = 0;
+    B(0xe0) = 0;
+    B(0xe4) = 0;
+    B(0xe8) = 0;
+    B(0xec) = 0;
+    B(0xf0) = 0;
+    B(0xf4) = 0;
+    B(0xf8) = 0;
+    B(0xfc) = 0;
+    B(0x100) = 0;
+    B(0x104) = 0;
+#undef B
+}
+
+// cMenuBox::ReturnOverlays()  (OG 0x004181c0, 0x4f bytes) -- free both 9-slot overlay banks (@+0xb8 and @+0x24). Each
+// slot holds two overlay pointers (@slot+0x24 and @slot+0), walked back-to-front; Free each non-null one and null it.
+void cMenuBox::ReturnOverlays()
+{
+    cMBOverlay **p = (cMBOverlay **)((char *)this + 0xb8);
+    int i = 9;
+    do {
+        if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
+        if (*p != 0) { (*p)->Free(); *p = 0; }
+        p--;
+    } while (--i != 0);
+    p = (cMBOverlay **)((char *)this + 0x24);
+    i = 9;
+    do {
+        if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
+        if (*p != 0) { (*p)->Free(); *p = 0; }
+        p--;
+    } while (--i != 0);
+}
+
+// cMenuBox::ShutDown()  (OG 0x00417e30, 0x5 bytes) -- tail-call (jmp) to ReturnOverlays: free the overlay banks.
+void cMenuBox::ShutDown()
+{
+    ReturnOverlays();
+}
+
+// cMenuBox::Fn418260()  (OG 0x00418260, 0x13 bytes) -- reset the selection id (@+0x4c = -1) and a flag (@+0x54 = 0),
+// then clear the box (tail-call ClearMenuBox).
+void cMenuBox::Fn418260()
+{
+    *(int *)((char *)this + 0x4c) = -1;
+    *(int *)((char *)this + 0x54) = 0;
+    ClearMenuBox();
+}
+
+// cMenuBox::ClearMenuBox()  (OG 0x004189a0, 0x6b; PS2 ClearMenuBox__8cMenuBoxFv) -- free the box's overlay
+// banks (ReturnOverlays), then reset its scalar state: the two id fields (+0x64/+0x68) to -1 and the rest to 0.
+void cMenuBox::ClearMenuBox()
+{
+    ReturnOverlays();
+    *(int *)((char *)this + 0x64) = -1;
+    *(int *)((char *)this + 0x68) = -1;
+    *(int *)((char *)this + 0x80) = 0;
+    *(int *)((char *)this + 0xf8) = 0;
+    *(int *)((char *)this + 0x84) = 0;
+    *(int *)((char *)this + 0xe0) = 0;
+    *(int *)((char *)this + 0xfc) = 0;
+}
+
+extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
+inline void *operator new(unsigned int, void *p) { return p; } // placement new
+// NOTE: cMenuBox::Initialise 0x417d40 is NOT a flat field-init — the OG builds a {0,0} stack point and
+// passes it to sub-setters (call-heavy; the Ghidra decompile inlined those into apparent field stores).
+// cMenuBox itself is the FP/call-heavy half of this TU; the clean surface is cMenuBoxManager. Deferred.
+// RE-TESTED 2026-07-25 (PRIME LESSON re-test): the Ghidra decompile LOOKS like 30 flat dword stores, but
+// --dump-og confirms the note: `sub esp,8` + repeated `mov [esp]/[esp+4]/[esp+8],eax` stack-point builds
+// interleaved with the field stores (or edx,-1 / xor eax,eax feeding both). Still deferred — genuinely call-heavy.
+
+// cMenuBoxManager::Initialise()  (OG 0x00419410, 0x59 bytes) — reset the manager's scalar state, then lazily
+// create + initialise the 6 cMenuBox slots (allocate 0x108, construct, initialise); finally seed box[1]'s
+// field0 to 10.
+void cMenuBoxManager::Initialise()
+{
+    m_field20 = -1;
+    m_field24 = -1;
+    m_field1c = 0;
+    cMenuBox **p = m_boxes;
+    int i = 6;
+    do {
+        if (*p == 0) {
+            cMenuBox *mem = (cMenuBox *)::operator new(0x108);
+            cMenuBox *b = new (mem) cMenuBox();
+            *p = b;
+            b->Initialise();
+        }
+        p++;
+    } while (--i);
+    *(int *)m_boxes[1] = 10;
+}
+
+// cMenuBoxManager::ShutDown()  (OG 0x00419470, 0x47 bytes) — release the +0x1c handle through the global
+// release target, then shut down + delete the 6 boxes (walked from box[5] backward), nulling each slot.
+void cMenuBoxManager::ShutDown()
+{
+    int h = m_field1c;
+    if (h != 0)
+        g_overlayTexMgr->RemoveMenuBoxTextures(h);
+    cMenuBox **p = &m_boxes[5];
+    int i = 6;
+    do {
+        if (*p != 0) {
+            (*p)->ShutDown();
+            if (*p != 0)
+                operator delete(*p);
+            *p = 0;
+        }
+        p--;
+        i--;
+    } while (i != 0);
+}
+
+// cMenuBoxManager::Begin(int)  (OG 0x004194c0, 0x2e bytes) — open the manager in `mode` (once): record the
+// mode @+0x1c, acquire the handle through the global target, and switch the boxes on.
+void cMenuBoxManager::Begin(int mode)
+{
+    if (m_field1c == 0 && mode != 0) {
+        m_field1c = mode;
+        g_overlayTexMgr->LoadMenuBoxTextures(mode);   // 0x004360d0 -- was called here under the stale
+                                                      // name "Acquire" (renamed in OverlayTextures.h but
+                                                      // never updated at this call site), which broke the
+                                                      // whole TU's compile and left 8 goldens NOLABEL.
+        SwitchOnOff(1);
+    }
+}
+
+// cMenuBoxManager::End()  (OG 0x004194f0, 0x28 bytes) — close the manager: release the handle, switch the
+// boxes off, clear the mode.
+void cMenuBoxManager::End()
+{
+    if (m_field1c != 0) {
+        g_overlayTexMgr->RemoveMenuBoxTextures(m_field1c);
+        SwitchOnOff(0);
+        m_field1c = 0;
+    }
+}
+
+// cMenuBoxManager::SwitchBoxesOff(int)  (OG 0x004196a8, 0x18 bytes) [inferred] — call each box's 0x418260
+// handler across all 6 slots. This is the PC-outlined off-path of SwitchOnOff (tail-jumped into when on==0);
+// no distinct PS2 symbol, so [inferred] + anchored by OG address. The int arg is unused (ret 4).
+// auto_inline(off) so SwitchOnOff below tail-JMPs here instead of inlining this loop.
+#pragma auto_inline(off)
+void cMenuBoxManager::SwitchBoxesOff(int)
+{
+    cMenuBox **p = m_boxes;
+    int i = 6;
+    do {
+        (*p)->Fn418260();
+        p++;
+        i--;
+    } while (i != 0);
+}
+#pragma auto_inline(on)
+
+// cMenuBoxManager::SwitchOnOff(int)  (OG 0x00419680, 0x25 bytes) — toggle the boxes. If the manager is open
+// or turning on: record the on-flag @+0x18; turning ON hands box[0] the secondary-manager (0x417e40),
+// turning OFF tail-calls the per-box switch-off loop.
+void cMenuBoxManager::SwitchOnOff(int on)
+{
+    if (m_field1c != 0 || on != 0) {
+        m_field18 = on;
+        if (on != 0)
+            m_boxes[0]->Begin(0, g_menuManager);
+        else
+            SwitchBoxesOff(0);
+    }
+}
+
+// cMenuBoxManager::Update(float)  (OG 0x00419520, 0x15c bytes; PS2 Update__15cMenuBoxManagerFf
+// 0x0031a4e0) -- the per-frame menu-box dispatcher. While the manager is active (+0x18) and ready (+0x1c):
+// when the menu type changes, re-open a box for each eligible menu item and clear the boxes left over;
+// when the sub-type changes, shrink/grow boxes 3..5; then reconcile box 2 against the popup state and
+// box 1 against the secondary manager; finally tick all six boxes.
+// The box index in the first loop starts at 3 (boxes 0..2 are reserved) and advances only on a MATCH,
+// while the item pointer walks all 18 entries -- two inductions at different rates, as the OG has it.
+void cMenuBoxManager::Update(float dt)
+{
+    // TWO SEPARATE EARLY RETURNS, not one combined `&&` guard: that is the twin's shape and it changes
+    // the whole branch layout (a combined guard cost 24 CONTROL_FLOW diffs / CF 71%).
+    cMBMMenuMgr *mm = ((cMBMMenuMgr *)g_menuManager);
+    if (m_field18 == 0)
+        return;
+    if (m_field1c == 0)
+        return;
+    {
+        if (mm->menuType != m_field20) {
+            m_field20 = mm->menuType;
+            int idx = 3;
+            int **item = (int **)((char *)mm + 0x26c);
+            int n = 0x12;
+            do {
+                int *it = *item;
+                if (it != 0 && *(int *)((char *)it + 0xc) != 0 && *(int *)((char *)it + 0x1c) != 0) {
+                    m_boxes[idx]->Begin(1, it);
+                    idx++;
+                }
+                item++;
+                n--;
+            } while (n != 0);
+            if (idx < 6) {
+                do {
+                    m_boxes[idx]->Fn418260();
+                    idx++;
+                } while (idx < 6);
+            }
+        }
+        if (*(int *)((char *)mm + 0x1a0) != m_field24) {
+            m_field24 = *(int *)((char *)mm + 0x1a0);
+            int i = 3;
+            do {
+                m_boxes[i]->Fn418230();
+                i++;
+            } while (i < 6);
+        }
+        if (*(int *)((char *)mm + 0x208) == 0) {
+            if (*(int *)((char *)m_boxes[2] + 0x4c) != -1)
+                m_boxes[2]->Fn418260();
+        } else if (*(int *)((char *)m_boxes[2] + 0x4c) == -1) {
+            m_boxes[2]->Begin(2, *(void **)((char *)mm + 0x20c));
+        }
+        void *sec = *(void **)(*(char **)((char *)g_secondaryManager + 0x8c));
+        if (sec == 0) {
+            int sel = *(int *)((char *)m_boxes[1] + 0x4c);
+            int st  = *(int *)((char *)m_boxes[1] + 0x54);
+            if (sel != -1 && st != 1 && st != 2)
+                m_boxes[1]->Fn418230();
+        } else if (*(int *)((char *)m_boxes[1] + 0x4c) == -1) {
+            m_boxes[1]->Begin(3, *(void **)((char *)g_secondaryManager + 0x8c));
+        }
+        int k = 6;
+        cMenuBox **b = m_boxes;
+        do {
+            (*b)->Update(dt);
+            b++;
+            k--;
+        } while (k != 0);
+    }
+}
+
+// cMenuBox::cMenuBox()  (OG 0x00417d10, 0x2b bytes) -- seed the mode word at +0x00 to 6, then clear the
+// four parallel 9-slot arrays at +0x04, +0x28, +0x98 and +0xbc.
+//
+// NOT an eObjType-byval ctor: there is no `push K / mov ecx,esp / call 0x00401410` here and no vtable
+// store -- cMenuBox is a plain 0x108-byte value type, and +0x00 is a mode int rather than a vptr.
+//
+// The OG walks ONE pointer (base +0x28) and reaches the other three arrays by constant displacement
+// (-0x24, +0x70, +0x94), which is what four same-index arrays compile to.
+cMenuBox::cMenuBox()
+{
+    *(int *)this = 6;
+    int *p = (int *)((char *)this + 0x28);
+    int n = 9;
+    do {
+        p[-9] = 0;
+        p[0]  = 0;
+        p[28] = 0;
+        p[37] = 0;
+        p++;
+    } while (--n != 0);
+}
+
+// 0x005611d0 -- zero-initialised .bss dword copied straight into cMenuBox+0x60. Moved as an INTEGER
+// (mov eax,[..] / mov [ecx+0x60],eax), not fld/fstp, so it is an int or handle rather than a float.
+// Address-named: nothing in the tree or the oracle attests it. TODO name it when a writer turns up.
+extern int g_int5611d0;   // 0x005611d0
+
+// cMenuBox::Fn418230()  (OG 0x00418230, 0x26 bytes) -- PC-ONLY: the PS2 twin inlines this whole body,
+// so there is no oracle name and the header's placeholder stands. Guard on the mode at +0x4c:
+// -1 means "no box", so do nothing; otherwise mark +0x54 active, and for a non-zero mode also latch
+// +0x60 from the global and kick off the shrink/grow animation.
+void cMenuBox::Fn418230()
+{
+    int mode = *(int *)((char *)this + 0x4c);
+    if (mode == -1)
+        return;
+    *(int *)((char *)this + 0x54) = 1;
+    if (mode != 0) {
+        *(int *)((char *)this + 0x54) = 1;
+        *(int *)((char *)this + 0x60) = g_int5611d0;
+        SetUpShrinkGrow(1);
+    }
+}
+
+// 0x005611a0 -- the SIBLING of g_int5611d0 above: same +0x60 destination field, same integer mov/mov
+// (`mov edx,[0x5611a0]` / `mov [esi+0x60],edx`), so it is modelled as an int for the same reason. The
+// PS2 twin stores the immediate 0x3e800000 (== 0.25f) here, so this dword almost certainly holds 0.25f
+// on PC too -- but the PC build reads it from memory, and a mov/mov is what the source must produce.
+// TODO name it once a writer turns up; nothing in the tree or the oracle attests it.
+extern int g_int5611a0;   // 0x005611a0
+
+// cMenuBox::Begin(eMenuBoxMode mode, void *arg)  (OG 0x00417e40, 0x188 bytes; PS2 0x00318a30, 420B)
+// -- open the box in one of three modes, then hand the resulting (grab, param) pair to GrabOverlays and
+// clip. Body-confirmed 1:1 against the twin, which names both previously-unrowed callees outright:
+// 0x00419090 = GetMenuBoxPosAndSize (6 args, exact type pattern) and 0x004187f0 = SetClipWindow.
+//
+// ARM ORDER IS 3, 2, 1 -- the twin's source order, and it is also the PC's BODY LAYOUT order (case 3 is
+// the dispatch fall-through, then 2, then 1). The PC dispatch is a `dec edx / jz` chain testing 1, 2, 3
+// in ASCENDING order purely because `dec` is one byte; that test order is NOT the source order. Reading
+// the chain as a switch(1,2,3) would have inverted the arms.
+//
+// `grab` and `param` are the two locals zeroed in the prologue (`xor eax,eax` / `xor ecx,ecx` before any
+// call) and consumed by the single shared tail -- a mode outside 1..3 falls straight through with (0,0).
+// Each arm sets `grab = 1` at its END (after SetUpShrinkGrow), which is why it materialises as a scratch
+// `mov eax,1` per arm rather than one callee-saved register; the twin hoists it, MSVC duplicates it.
+void cMenuBox::Begin(int mode, void *arg)
+{
+    // The two field stores come FIRST: the OG's `mov [esi+0x4c],edx` precedes its three zeroing xors,
+    // and only then does it store +0x50. Declaring the locals ahead of the stores instead makes MSVC
+    // read arg2 before arg1 and collapse the two zeros onto one register.
+    *(int *)((char *)this + 0x4c) = mode;
+    *(void **)((char *)this + 0x50) = arg;
+    int param = 0;
+    int grab = 0;
+    // The twin re-reads the field it just stored rather than using the parameter; MSVC CSEs it back to
+    // the incoming register, so both forms produce the same `dec edx` chain.
+    switch (*(int *)((char *)this + 0x4c)) {
+    case 3: {
+        *(int *)((char *)this + 0x6c) = 0;
+        *(int *)((char *)this + 0xe4) = 0;
+        GetMenuBoxPosAndSize(*(int *)((char *)this + 0x6c),
+                             *(sPoint *)((char *)this + 0x78),
+                             *(sPoint *)((char *)this + 0x88),
+                             *(sPoint *)((char *)this + 0xf0),
+                             *(sPoint *)((char *)this + 0x100),
+                             *(int *)((char *)this + 0x94));
+        *(int *)((char *)this + 0x60) = g_int5611a0;
+        *(int *)((char *)this + 0x54) = 3;
+        SetUpShrinkGrow(3);
+        grab = 1;
+        param = 0;
+        break;
+    }
+    case 2: {
+        *(int *)((char *)this + 0x6c) = 0;
+        *(int *)((char *)this + 0xe4) = 0;
+        *(int *)this = 10;
+        GetMenuBoxPosAndSize(*(int *)((char *)this + 0x6c),
+                             *(sPoint *)((char *)this + 0x78),
+                             *(sPoint *)((char *)this + 0x88),
+                             *(sPoint *)((char *)this + 0xf0),
+                             *(sPoint *)((char *)this + 0x100),
+                             *(int *)((char *)this + 0x94));
+        *(int *)((char *)this + 0x60) = g_int5611a0;
+        *(int *)((char *)this + 0x54) = 3;
+        SetUpShrinkGrow(3);
+        grab = 1;
+        param = 0;
+        break;
+    }
+    case 1: {
+        int a = *(int *)((char *)arg + 0x24);
+        if (a == 0)
+            *(int *)((char *)this + 0x6c) = 3;
+        // The OG loads the WHOLE dword, complements it, then tests bit 0 (`mov ecx,[ecx+0x218]` /
+        // `not ecx` / `test cl,1`). Writing the equivalent `(x & 1) == 0` folds to a single
+        // `test byte ptr [ecx+0x218],1` and loses three instructions -- the `~` is really in the source.
+        // Fall-through arm is the 0 store, so `== 0` (not `!= 0`) is the tested form.
+        else if ((~*(unsigned int *)(g_menuManager + 0x218) & 1) == 0)
+            *(int *)((char *)this + 0x6c) = 0;
+        else
+            *(int *)((char *)this + 0x6c) = 1;
+        *(int *)((char *)this + 0xe4) = *(int *)((char *)arg + 0x20);
+        *(int *)this = (a == 0) ? 7 : 6;
+        GetMenuBoxPosAndSize(*(int *)((char *)this + 0x6c),
+                             *(sPoint *)((char *)this + 0x78),
+                             *(sPoint *)((char *)this + 0x88),
+                             *(sPoint *)((char *)this + 0xf0),
+                             *(sPoint *)((char *)this + 0x100),
+                             *(int *)((char *)this + 0x94));
+        *(int *)((char *)this + 0x60) = g_int5611a0;
+        *(int *)((char *)this + 0x54) = 3;
+        SetUpShrinkGrow(3);
+        param = *(int *)((char *)this + 0xe4);
+        grab = 1;
+        break;
+    }
+    }
+    GrabOverlays(grab, param);
+    SetClipWindow();
+}

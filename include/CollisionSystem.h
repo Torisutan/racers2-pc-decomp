@@ -1,0 +1,361 @@
+#ifndef LR2_COLLISIONSYSTEM_H
+#define LR2_COLLISIONSYSTEM_H
+
+// scInterface Implementation.cpp — the collision-system facade (ciCollisionSystem). PS2 oracle:
+// scInterface Implementation.cpp (ciCollisionSystem @ PS2 0x00228200..0x00228900). PC cluster
+// ~0x004f4cc0-0x004f4e80. Anchored via the cMemorySystem::GetMemory tag string
+// "Creating a new terrain." (PC 0x0054b790, referenced only inside AddTerrainInternal @ 0x004f4d30).
+//
+// The *Internal methods are a thin registry/pointer-management facade over cCollisionObject /
+// cCollisionShell (scShell.cpp) and the scPartitioner spatial index. `this` (the singleton) is
+// unused by every method here — the objects are passed as explicit args.
+
+#include "Maths.h"        // Vector -- cCollisionInfo embeds TWO of them BY VALUE since 2026-10-18. Vector
+                          //         was already reachable transitively through Partitioner.h; spelled
+                          //         explicitly because a by-value member must not depend on that.
+#include "Partitioner.h"    // scPartitioner + g_pPartitioner — the spatial index the facade queries
+#include "PartitionerInfo.h" // scPartitionerInfo, embedded BY VALUE at cCollisionObject+0x3c
+
+struct cCollisionObject;   // scShell.cpp — Disable/Enable/~/ctor declared-only below
+struct cCollisionShell;    // scShell.cpp — Read declared-only below
+// cCollisionInfo — one contact record produced by the collision system (stride 0x4c; consumers walk an
+// array of them). DEFINED here 2026-07-31 (was forward-declared in this header, Partitioner.h and
+// PartitionerMobile.h, and defined nowhere): cContactForceController::AddContacts 0x004fbe60 needs the
+// layout. Field names [inferred] from use; the offsets are evidence.
+// Field names [inferred] from use; the offsets are evidence.
+//
+// PAD SPELLING 2026-10-18 (queue spine-sccoll-sctriangle-layout-scmesh). Two INDEPENDENT T2 evidence runs
+// inventoried every touch of this record:
+//   docs/evidence/collision/evidence-0050bfd0-scTriangle-RayIntersect-cCollisionInfo-2026-10-18-tri3.md
+//     section 8.1 -- the complete write set of a parameter the ORACLE types `cCollisionInfo&`
+//     (LR2.MAP:461 mangles it as R14cCollisionInfo, not R6scColl), inside 0x0050bfd0;
+//   docs/evidence/collision/evidence-0050b4a0-scTriangle-Intersect-sphere-2026-10-18-tri2.md
+//     section 7.3 -- the same surface on the scColl side, filled by helpers 0x0050b910 / 0x0050ba00 /
+//     0x0050bc70.
+// Two of this struct's three pads are NOT padding: +0x00 and +0x18 are each written as three dwords.
+// Re-spelling them is PURELY ADDITIVE -- pad00 was 0x0c and pad18 was 0x0c, and a Vector is 0x0c, so no
+// offset and no size moves: sizeof(cCollisionInfo) is 0x4c before and 0x4c after, proven with the VC6
+// toolchain (negative-array-size typedef assert, non-vacuity controls assert 0x48 and 0x50 FAIL). The
+// largest non-frame displacement in the 304-instruction body is 0x4a, which is what fixes the tail.
+//
+// This is a RECORD, and it is NOT scColl (see include/ScMesh.h: that class is 0x1a9c+ and is proven
+// distinct four ways in tri3 section 8.2). Conversely, that scColl's 0x4c-stride arrays hold objects of
+// THIS type is [inferred], not proven.
+struct cCollisionInfo {
+    Vector         hitPoint;     // +0x00  THE HIT POINT, written as three dwords at 0x0050c332 / 0x0050c338 /
+                                 //        0x0050c342 (it is P + t*D); the PS2 twin writes the same three at
+                                 //        param_4[0..2]. The sphere overload instead copies a scVertex
+                                 //        position here (0x0050b711-0x0050b722), so "hit point" is the shared
+                                 //        role. The WRITE is PROVEN; the NAME is [inferred] (no consumer has
+                                 //        yet been read that names both this field and the next one).
+    float          cx, cy, cz;   // +0x0c  THIS IS THE CONTACT NORMAL, three floats. Deliberately left as
+                                 //        three floats: ForceObjects.cpp:55 already re-casts it
+                                 //        (`*(Vector *)&rec->cx = *(Vector *)&info[i].cx;`), and renaming
+                                 //        would churn a live consumer for no new evidence. Both rows write a
+                                 //        NORMAL here -- the ray row writes the triangle PLANE NORMAL,
+                                 //        NOT NEGATED (0x0050c316 / 0x0050c31b / 0x0050c327, source
+                                 //        `esi = &this->normal` at 0x0050bfe5), and the sphere row writes
+                                 //        the NEGATED vertex normal (scale by -1.0f pushed at 0x0050b832 to
+                                 //        0x0043d1d0). The PC ray path does NOT negate -- do not read a PS2
+                                 //        sign convention into this field.
+    Vector         normalCopy;   // +0x18  A SECOND COPY OF THE SAME NORMAL: `add edi,0x18` at 0x0050c36a,
+                                 //        written at 0x0050c36d / 0x0050c372 / 0x0050c378 from the same ESI;
+                                 //        PS2 agrees at param_4[6..8]. The duplicate is load-bearing -- on
+                                 //        the sphere path this field is the SECOND argument of
+                                 //        scSphere::FindCollisionDepth(rec+0x00, rec+0x18) at 0x0050b863.
+                                 //        NAME [inferred]; the write and the role as an argument are proven.
+    // +0x24 -- the hit distance along the sensor ray. NAMED 2026-08-01 from
+    // cWeaponSlizer::PreparePhysics, which reads it as `info.dist - 1.2f`. Split out of the existing
+    // padding, so the struct size and every other field offset are unchanged.
+    float          dist;
+    // +0x28 / +0x2c -- the two colliding PHYSICS BODIES. RETYPED 30.11.2026 from the `cContactBody` view:
+    // every consumer uses them as cAtomPhysics -- slot 0 IsMobile, slot 5 GetPosition, slot 14
+    // StoreSpecialContact (the old view's `OnContact`), the non-virtual GetSurfaceProps, and the owner at +0x04.
+    struct cAtomPhysics *bodyA;  // +0x28
+    struct cAtomPhysics *bodyB;  // +0x2c
+    // +0x28..+0x49 -- 34 BYTES, AN UNPROVEN GAP, and it stays one. Neither evidence run touches it: the
+    // ray row's displacement inventory skips from +0x24 straight to +0x4a, and on the scColl side the
+    // exhaustive scan over all 11 rowed scColl:: rows found ZERO accesses anywhere in +0x28..+0x49.
+    // Two of the 34 bytes are named by a DIFFERENT consumer (bodyA/bodyB, from
+    // cContactForceController::AddContacts 0x004fbe60) and the adjacent row 0x004f9cb0 tests bits at
+    // +0x3a / +0x3e -- but that is two bytes in a different place, and it does not name the rest. Closing
+    // this needs a consumer, not a plausible field. The padding is left exactly as it was.
+    // +0x30 -- A VECTOR (named 30.11.2026): cLegoCar::CollisionCallBack 0x00444a00 takes its length
+    // (dot with itself, fsqrt) as the impact magnitude, and CollisionEffectCallBack multiplies +0x30 by the
+    // normal. NOTE the old remark above about row 0x004f9cb0 testing bits at +0x3a: that is inside this Vector,
+    // so that row must be reading a different record type -- left as a TODO, not reconciled here.
+    Vector         impulse;      // +0x30 [name inferred]
+    char           pad3c[0x48 - 0x3c];
+    unsigned short flags;        // +0x48  bit 0x40 = skip, bit 0x20 = notify both bodies, bit 0x02 = contact
+    // +0x4a -- a WORD, not a byte. The write is `mov word ptr [edi+0x4a],dx` (0x0050c364; 0x0050b829 on
+    // the scColl side), so +0x4b is its HIGH BYTE and is not a separate field -- that is what fixes the
+    // record's proven tail at 0x4c, which is also the stride of scColl's three record arrays. The formula
+    // is PROVEN and identical on both rows:
+    //     [X+0x4a] = (4 * triangleIndex) | (old & 3)
+    // with triangleIndex = (this - [0x006ff018]) / 0x1c, a pointer delta over the runtime triangle-array
+    // base (the 0x92492493 signed-divide magic; [0x006ff018] is RUNTIME-ONLY -- past the .data file
+    // backing at 0x00554000 -- so it may never be lifted as a literal). Bit 1 is set by
+    // `or byte ptr [X+0x4a],2` (0x0050c323, and 0x0050b7f8 on the sphere row) and PC DOES NOT CLEAR BIT 1;
+    // the PS2 spelling is `& 0xfd | 2`. Two agents measured that asymmetry independently on two different
+    // rows, so it is SYSTEMATIC -- do not copy the PS2 form into this reconstruction. UNPROVEN: what the
+    // low 2 bits MEAN to a consumer (both packets hand it on unresolved).
+    unsigned short f4a;          // +0x4a
+};                               // 0x4c
+
+// (cContactBody -- the old slot-14 view of a collision body -- was replaced by cAtomPhysics 30.11.2026.)
+struct cAtomPhysics;
+struct cTerrain2;
+
+// cPhysicsCollInfo -- ORACLE-NAMED (CollisionCallBack__...R16cPhysicsCollInfo). Only the six floats that
+// cLegoCar::CollisionCallBack scales are known; size NOT attested (no sizeof use anywhere).
+struct cPhysicsCollInfo {
+    char   _gap00[0x14];
+    Vector v14;            // +0x14 scaled by the impact-softening factor [meaning TODO]
+    Vector v20;            // +0x20 scaled likewise
+};
+
+// Facade globals (scInterface Implementation.cpp file scope). g_pPartitioner (0x00679e38) is declared
+// by Partitioner.h: this header used to carry its own one-method `struct scPartitioner` plus a second
+// extern for the same address, which contradicted the real definition and could not coexist with it
+// in one TU. Neither global's name is attested (both are gp-relative and unnamed on PS2); they are
+// kept as a matched g_p* pair because they are adjacent file-scope siblings.
+extern cCollisionInfo *g_pCollisionInfo;              // OG 0x00679e30
+
+// --- engine allocator (Memory.cpp) ---
+extern void *operator new(unsigned int size);        // OG 0x004a4190
+extern void operator delete(void *p);                // OG 0x004a41b0
+inline void *operator new(unsigned int, void *p) { return p; }   // placement new
+
+#include "MemorySystem.h"   // cMemorySystem spine (GetMemorySys/GetMemoryHigh@0x4a4050/FreeMemory@0x4a4150)
+
+// --- collision primitives (scShell.cpp) modelled declared-only for reloc-clean calls ---
+struct Matrix;             // math 3x3 (9 floats) — spine type in Maths.h
+struct scOBox;
+struct scSphere;
+
+// ---- collision spine data (03.12.2026; layouts from the PS2 scShell.cpp ctors, which the PC ctors
+// 0x004d7eb0 / 0x004d78b0 reproduce store for store) -------------------------------------------------
+
+// scPhysics -- NAME PS2-attested (__ct__9scPhysicsFv, constructed at cCollisionObject+0x04). 0x30 bytes:
+// the scChilds::GetPhysics stride is id*0x30, and Update(const scPhysics&,...) reads pos then the matrix.
+struct scPhysics {
+    Vector pos;               // +0x00
+    Matrix mat;               // +0x0c (3x3)
+    scPhysics();              // 0x004f50e0 [declared-only]
+};
+
+// scBoundingVolume -- NAME PS2-attested (scBoundingVolume::scBoundingVolume(const Vector&,const Vector&),
+// scInterface Implementation.cpp; the PC build inlines it). 7 dwords at cCollisionShell+0x1c. Field
+// names are ours: SetupAsRay stores the radius LAST into +0x00 and the min/max pair into +0x04/+0x10.
+// The default ctor is INLINE and zeroes in exactly this scrambled order -- both the PS2 and the PC shell
+// ctors emit these seven stores in this order between scShape() and scChilds().
+struct scBoundingVolume {
+    float  radius;            // +0x00
+    Vector min;               // +0x04
+    Vector max;               // +0x10
+    scBoundingVolume() {
+        radius = 0; max.z = 0; min.z = 0; max.y = 0; min.y = 0; max.x = 0; min.x = 0;
+    }
+};
+
+struct scAABBtree;
+struct scTerrain;
+
+// scShape -- embedded at cCollisionShell+0x04, 0x18 bytes (PS2 Allocate/Delete/Read agree).
+struct scShape {
+    scAABBtree *m_tree;       // +0x00  0x100-byte tree (Allocate arg 3; Read reserves 0x100)
+    scTerrain  *m_terrain;    // +0x04  0x14-byte terrain (Allocate arg 4)
+    void       *m_spheres;    // +0x08  scSphere[m_numSpheres], STRIDE 0x14 (PS2 Allocate). ⚠ include/ScSphere.h
+                              //        models scSphere as 0x10 -- typed `void*` until that is reconciled
+    scOBox     *m_boxes;      // +0x0c  scOBox[m_numBoxes] (stride 0x3c)
+    int         m_numSpheres; // +0x10
+    int         m_numBoxes;   // +0x14
+
+    scShape();                // 0x004f9100 (PS2 scShape::scShape() = Reset; rowed in BoundingBox.cpp as
+                              //             cBoundingBox::cBoundingBox -- same body, see that file)
+    scShape(cTerrain2 *terrain);   // 0x004f9110
+    // PS2 ~cCollisionShell inlines `if (&m_shape) Delete()` for this member: an inline dtor calling Delete.
+    ~scShape() { Delete(); }
+    void Reset();             // 0x004f9150
+    void Allocate(int spheres, int boxes, int tree, int terrain);  // 0x004f9490 (PS2 scShape::Allocate(int,int,int,int))
+    void Delete();            // 0x004f9640
+    int  Read(int cursor);    // 0x004fa930
+    struct Vector GetPmin() const;   // 0x004f91f0 (PS2 GetPmin__7scShapeCFv 0x261860)
+    struct Vector GetPmax() const;   // 0x004f9340 (PS2 GetPmax__7scShapeCFv 0x261aa0)
+    int  Write(char *buf, int &total, int mode);   // 0x004fab80
+};
+
+// scChilds -- the child-shell hierarchy embedded at cCollisionShell+0x38 (scHierarchy.cpp). 0x14 bytes;
+// roles from the six byte-matched/reimplemented bodies in src/collision/ScHierarchy.cpp.
+struct scChilds {
+    scPhysics        *m_physics;     // +0x00  per-child physics records (stride 0x30)
+    int              *m_index;       // +0x04  child ordinal -> shell index
+    int               m_numPhysics;  // +0x08
+    cCollisionShell **m_shells;      // +0x0c
+    int               m_numShells;   // +0x10
+
+    scChilds();    // 0x004fa5e0
+    ~scChilds();   // 0x004fa600
+    void **AddCollisionObjects(struct cCollisionObject *parent, int &outCount);  // 0x004fa7f0 (PS2 0x003362e0)
+    const scPhysics *GetPhysics(int id) const;   // 0x004fa8b0 (PS2 GetPhysics__8scChildsCFi 0x00336400)
+    int Read(int base);                          // 0x004fa790 (PS2 Read__8scChildsFPc 0x00336220; kept int, see ScHierarchy.cpp)
+    char *Write(char *buf, int &total, int mode);  // 0x004fa670 (PS2 Write__8scChildsFPcRii 0x00335DE0)
+};
+
+struct cCollisionObject {
+    cCollisionShell   *m_shell;        // +0x00
+    scPhysics          m_physics;      // +0x04  world transform (Update stores pos + matrix here)
+    cAtomPhysics      *m_atom;         // +0x34  (ctor arg 2; children are Added against it)
+    int                m_unk38;        // +0x38  ctor 0
+    scPartitionerInfo  m_partInfo;     // +0x3c  (0x34)
+    int                m_unk70[5];     // +0x70  ctor 0 (roles unread by reconstructed code)
+    cCollisionObject  *m_parent;       // +0x84  back-link set by scChilds::AddCollisionObjects
+    unsigned int       m_childIndex : 31;  // +0x88  ordinal into the parent shell's scChilds (bitfield xor idiom)
+    unsigned int       m_isRay : 1;        //        bit 31: SetupAsRay sets it; the ctor score is 0 when set [inferred]
+    cCollisionObject **m_children;     // +0x8c
+    int                m_numChildren;  // +0x90
+    int                m_score;        // +0x94  100000000*(terrain) + 100000*(tree) + spheres + 8*boxes [name inferred]
+
+    cCollisionObject(cCollisionShell *shell, cAtomPhysics *atom); // OG 0x004d7eb0
+    ~cCollisionObject();                              // OG 0x004d7fa0 [non-virtual]
+    void Disable();                                   // OG 0x004d8110
+    void Enable();                                    // OG 0x004d8150
+    // 0x004d8460. **NAME AND SIGNATURE ORACLE-ATTESTED 2026-08-13**: the PS2 twin of
+    // cWeaponSensor::InitialiseObject calls it as SetupAsRay__16cCollisionObjectFRC6VectorRC6Vectorf, and
+    // that mangling fixes the parameters outright -- (const Vector&, const Vector&, float). The address had
+    // NO row and NO view anywhere in the tree. Declared-only and non-virtual, so it is inert for consumers.
+    void SetupAsRay(const Vector &origin, const Vector &dir, float length);     // OG 0x004d8460
+    // Two LR2.MAP-attested Update overloads, adjacent in scShell.cpp. The Vector/Matrix one stores the new
+    // transform then recurses into the children; the scPhysics one is what it recurses THROUGH.
+    void Update(const Vector &pos, const Matrix &mat, const int &group);        // OG 0x004d7ff0
+    void Update(const scPhysics &a, const scPhysics &b, const int &group);      // OG 0x004d8090 [declared-only]
+    // OG 0x004d8300 (PS2 0x00229E80; LR2.MAP:7458 UpdateBox__16cCollisionObjectFiRC6VectorRC10Quaternion).
+    // Writes slot `index` of the shell's packed OBB array (shell @this+0x00, array @shell+0x0c, count
+    // @shell+0x14, stride 0x14) with the three floats of `v`. The Quaternion is IGNORED on BOTH
+    // platforms. The upper bound is `index <= count` -- an OFF-BY-ONE IN THE ORIGINAL, reproduced.
+    void UpdateBox(int index, const Vector &v, const Quaternion &q);           // OG 0x004d8300
+};
+
+struct Vector;    // forward-declared here too (the declaration below sits after cCollisionShell)
+struct scSphere;  // {Vector centre @+0x00; float radius @+0x0c} -- defined in src/collision/ScOBBox.cpp
+
+// scOBox — the 0x3c-byte oriented bounding box: {Vector centre @+0x00; float rot[9] @+0x0c;
+// Vector halfExtent @+0x30} = 15 floats.
+// CORRECTED 2026-08-08g: this first read as {min, m[9], max} because BuildBoundingBox accumulates a
+// min/max pair -- but only in LOCALS. It converts on the way out (centre = (min + max) * 0.5,
+// halfExtent = (max - min) * 0.5), and GetBoundingSphere 0x005069e0 copies +0x00 as the sphere centre
+// and stores |+0x30| as its radius. Comment-only fix: no member names were in use, so no codegen moves.
+// Layout read off scOBox::BuildBoundingBox's own stores (it writes [0..2], the 3x3 identity at [3..11]
+// and [0xc..0xe]) and corroborated by the 0x3c stack frame every caller reserves for one.
+// NAME ATTESTED: LR2.MAP carries scOBox::BuildBoundingBox and scOBox::GetBoundingSphere(scSphere&).
+// PROMOTED here 2026-08-08d from a .cpp-LOCAL definition in src/collision/ScShape.cpp (which carried
+// only GetPmin/GetPmax). Defining a second copy in this header was a `C2011 type redefinition` that
+// silently turned ScShape.cpp into a NOLABEL gate failure -- promote, never re-define.
+// The 0x3c size is corroborated three ways: BuildBoundingBox's own stores, the 0x3c stack frame every
+// caller reserves, and ScShape.cpp's oriented-box array walk (count +0x14, STRIDE 0x3c).
+struct scOBox {
+    float raw[15];                                    // +0x00..+0x3b
+    scOBox();                                         // OG 0x00505300 [inferred: zeroes both Vectors]
+    void BuildBoundingBox(cCollisionObject **objs, int count, const Vector *mn,
+                          const Vector *mx);          // OG 0x00506e60 (PS2 0x00350750) [declared-only]
+    // PS2 renders these as GetPmin__6scOBoxCFv / GetPmax__6scOBoxCFv; both are called from inside
+    // BuildBoundingBox and from scShape::GetPmin/GetPmax.
+    Vector GetPmin() const;                           // OG 0x00506a30
+    Vector GetPmax() const;                           // OG 0x00506b90 [inferred sibling]
+    // ATTESTED: LR2.MAP carries scOBox::GetBoundingSphere(scSphere&) const (PS2 0x00350450).
+    // scSphere is DEFINED in src/collision/ScOBBox.cpp (its only consumer so far) and only
+    // forward-declared here -- a reference parameter needs no complete type, and defining it here would
+    // force Maths.h into all nine CollisionSystem.h dependents for one field. PROMOTE it when a second
+    // consumer appears (scShape::Intersect(scSphere&) is the likely one).
+    void GetBoundingSphere(scSphere &out) const;      // OG 0x005069e0
+    // Added together in ONE header touch (2026-08-08k) -- every scOBox method needs a declaration here,
+    // and each edit to this header costs a re-gate of all NINE dependents, so they are batched.
+    // FindMax = the SUPPORT POINT in a direction (PS2 0x0034e490); FindCollisionDepth returns a float
+    // penetration depth clamped at >= 0 (PS2 0x00350600, attested by a single-slot order bracket).
+    void  FindMax(const Vector &dir, Vector *out) const;                   // OG 0x00505370
+    float FindCollisionDepth(const Vector &a, const Vector &b) const;      // OG 0x00506cf0
+};
+
+struct cCollisionShell {
+    int              m_type;        // +0x00  0x82 (cCollisionShell::Read refuses anything else)
+    scShape          m_shape;       // +0x04
+    scBoundingVolume m_bound;       // +0x1c
+    scChilds         m_childs;      // +0x38
+    int              m_unk4c;       // +0x4c  ctor 0; cleared again on Read [role unknown]
+
+    cCollisionShell(cTerrain2 *terrain);              // OG 0x004d7be0
+    cCollisionShell(const scOBox &box);               // OG 0x004d78b0 [inferred: the scOBox overload,
+                                                      // reached only from GenerateBoundingBoxInternal]
+    void ResetBoundingBox(const scOBox &box);         // OG 0x004d7910 (PS2 0x00229410) -- ATTESTED
+    ~cCollisionShell();                               // OG 0x004d7bc0 [non-virtual]
+    void Write(char *dst, int &err, int size);        // OG 0x004fab00
+    int Read(char *buf);                              // OG 0x004fa8f0
+    int LinkChildren(int base);                       // OG 0x004fa790 [inferred; recursively calls Read]
+};
+
+// Layout guards (negative array size = VC6 static assert; emit no code).
+typedef char _chk_scPhysics[(sizeof(scPhysics) == 0x30) ? 1 : -1];
+typedef char _chk_scBV[(sizeof(scBoundingVolume) == 0x1c) ? 1 : -1];
+typedef char _chk_scShape[(sizeof(scShape) == 0x18) ? 1 : -1];
+typedef char _chk_scChilds[(sizeof(scChilds) == 0x14) ? 1 : -1];
+typedef char _chk_cCollisionShell[(sizeof(cCollisionShell) == 0x50) ? 1 : -1];
+typedef char _chk_cCollisionObject[(sizeof(cCollisionObject) == 0x98) ? 1 : -1];
+
+struct Vector;             // math vector (3 floats) — declared-only, only its address is passed
+
+struct ciCollisionSystem {
+    void  *AddInternal(cCollisionShell *shell, cAtomPhysics *atom);   // 0x004f4cf0
+    void  *AddTerrainInternal(cTerrain2 *terrain);                  // 0x004f4d30
+    void  *FixUpPointersInternal(cCollisionShell *shell);            // 0x004f4cc0
+    int    DeleteInternal(cCollisionObject *&obj);                   // 0x004f4dc0
+    void   DisableObjectInternal(cCollisionObject *obj);            // 0x004f4df0
+    void   EnableObjectInternal(cCollisionObject *obj);            // 0x004f4e00
+    int    FreeMemoryInternal(cCollisionShell *&shell);            // 0x004f4e10
+    int    FindCollision(cCollisionInfo *&out);                     // 0x004f4e40
+    void   GenerateBoundingBoxInternal(cCollisionShell *&shell, cCollisionObject **objs,
+                                       int count, const Vector *mn, const Vector *mx); // 0x004f4ff0 [declared-only]
+    // Leaf rows banked 2026-10-17 (batch impl-tier1-collision-7rows-251b). All five ignore `this`.
+    void    ClearAll();                                    // 0x004f4c50 (PS2 0x00228200) master-list walk -> Disable
+    void    UpdateBox(cCollisionObject *obj, int index, const Vector &v,
+                      const Quaternion &q);                // 0x004f4c80 (PS2 0x00228250) null-guarded forward
+    void    UpdatePosition(cCollisionObject *obj, const Vector &v, const Matrix &m,
+                           int group);                     // 0x004f4ca0 (PS2 0x00228280) null-guarded forward
+    void   *GetClosestMobiles(const Vector &v, float radius, void *out);  // 0x004f4e70 (PS2 0x00228530) forward
+    unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci); // 0x004f4e90 (PS2 0x00228540) forward
+};
+
+// --- scInterface.cpp: public cCollisionSystem facade ------------------------------------------
+// The public collision API (PS2 owner: scInterface.cpp, a DISTINCT .obj from the ciCollisionSystem
+// *Internal impl above which lives in scInterface Implementation.cpp /
+// src/collision/ScInterfaceImplementation.cpp). Each
+// public method lazily ensures the singleton (CollisionSystem_EnsureInstance, OG 0x004b95e0) then
+// forwards to the corresponding ciCollisionSystem::*Internal on the global instance pCollisionSystem.
+// NAME IS ORACLE-ATTESTED: LR2.MAP carries `pCollisionSystem (object,global) found in scInterface.cpp`
+// and `003A2920 00000004 .sbss pCollisionSystem` -- the 4-byte size corroborates a POINTER, matching the
+// model here. RENAMED 2026-07-30 from the repo-local `g_pCollisionSys` (6 files / 27 sites), on the
+// user's call; metric-neutral, since the type and linkage are unchanged.
+extern ciCollisionSystem *pCollisionSystem;            // OG 0x00679e34 (lazily-built singleton)
+void CollisionSystem_EnsureInstance();                // OG 0x004b95e0 [DONE base — ScInterface.cpp]
+
+struct cCollisionSystem {
+    static void *FixUpPointers(cCollisionShell *shell);                        // 0x004b97f0
+    static void *Add(cCollisionShell *shell, cAtomPhysics *atom);              // 0x004b9810
+    static void  DisableCollisions(cCollisionObject *obj);                     // 0x004b9830
+    static void  EnableCollisions(cCollisionObject *obj);                      // 0x004b9850
+    static int   Delete(cCollisionObject *&obj);                              // 0x004b9870
+    static int   FreeMemory(cCollisionShell *&shell);                         // 0x004b9890
+    static void *AddTerrain(cTerrain2 *terrain);                              // 0x004b98b0
+    static void  GenerateBoundingBox(cCollisionShell *&shell, cCollisionObject **objs,
+                                     int count, const Vector *mn, const Vector *mx); // 0x004b98d0
+    // NOT a static: a __THISCALL MEMBER with a DEAD `this`, invoked on the singleton. Both PC call
+    // sites (0x004453c9, 0x00445427 in cCarShellManager) load `mov ecx,[0x00679e34]` = pCollisionSystem
+    // right before calling. The CALLEE cannot discriminate -- a dead-`this` thiscall with two stack args
+    // and a 2-arg __stdcall are byte-identical (both `ret 8`, args at [esp+4]/[esp+8]) -- so this was
+    // modelled `static __stdcall` and byte-matched anyway. Only a cross-TU caller pins it.
+    // Also RETURNS the object (eax = obj on both exits), matching the PS2 oracle
+    // `ChangeShell__16cCollisionSystemF...` (0x002292c0, `F` = non-static; param_1/this unused).
+    // CORRECTED 2026-07-21 from evidence; the 0x004b9900 golden still byte-matches.
+    cCollisionObject *ChangeShell(cCollisionObject *obj, cCollisionShell *shell); // 0x004b9900
+};
+
+#endif // LR2_COLLISIONSYSTEM_H

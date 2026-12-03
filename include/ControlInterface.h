@@ -1,0 +1,61 @@
+#ifndef LR2_CONTROLINTERFACE_H
+#define LR2_CONTROLINTERFACE_H
+
+// Control Generic.cpp — cControlInterface, the polymorphic input/controller manager singleton
+// (@0x0054a330). PS2 oracle: cControlInterface (Control Interface.cpp ctor + Control Generic.cpp
+// methods). PC method cluster 0x004b7c50-0x004b9280.
+//
+// SPINE HEADER: previously defined 4x — the full owner model (ControlGeneric.h, layout + vtable +
+// methods, defined out-of-line in ControlGeneric.cpp) and three thin views (GameControl.h
+// ReassignController, InitEngine.cpp Initialise, TimeController.cpp Restart). Unified here. Field
+// layout + the 4 leading vtable slots are the owner's (a golden-backed reconstruction); attested
+// pointer params are modelled `void*` exactly as the owner's GetController golden does.
+struct cController;
+
+struct cControlInterface {
+    // vtable pointer occupies +0x00
+    // The +0x08/+0x0c/+0x64/+0x74..+0x94 fields carry this object's WALL-CLOCK TIMING state. Learned from
+    // src/random/Random.cpp, which reached 0x0054a330 under its own name and modelled these offsets as a
+    // timer (roles below); collapsing that alias in 2026-07-30 confirmed the two are one object -- its
+    // three timing methods 0x4b8460/0x4b8520/0x4b8570 sit inside this class's 0x4b7c50-0x4b9280 cluster.
+    // Those methods are still DEFINED there, against a local cRandSeedView, not here.
+    int             field4;      // +0x04
+    unsigned        field8;      // +0x08  timing: tick scale (ticks per second)
+    unsigned        fieldC;      // +0x0c  timing: seed divisor (Seed() = ticks / this / +1)
+    int             count;       // +0x10
+    int             field14;     // +0x14
+    int             field18;     // +0x18
+    int             field1c;     // +0x1c
+    int             field20_28[3]; // +0x20..0x2b
+    cController    *controllers[14]; // +0x2c..0x63
+    int             field64;     // +0x64  timing: 1 = report the frozen snapshot instead of live elapsed
+    int             field68_80[7]; // +0x68..0x83  (+0x74/+0x78/+0x80 = the frozen sec/usec/ticks snapshot)
+    int             field84;     // +0x84  timing: recorded start, seconds
+    int             field88;     // +0x88  timing: recorded start, microseconds
+    int             field8c_90[2]; // +0x8c..0x93
+    int             field94;     // +0x94  timing: recorded start, ticks
+
+    virtual void Reset();        // vtable slot 0
+    virtual void Slot1();        // vtable slot 1 (called before freeing controllers)
+    virtual int  Slot2();        // vtable slot 2 (Restart poll)
+    virtual void Slot3(int);     // vtable slot 3 (Restart finish)
+
+    void Initialise(unsigned a, unsigned b);  // FUN_004b7c50 (PS2 0x21c980)
+    int  Restart(int arg);                     // FUN_004b7c70 (PS2 0x21c9a0)
+    cController *GetController(void *owner, void *mode, int createFlag, int deviceId); // FUN_004b7f60
+    // ReassignController — reroute a racer's controller object. PS2-attested (cObject*,cObject*,int,int);
+    // modelled void* like GetController. Declared-only (Assign/Unassign in GameControl.cpp call it).
+    void ReassignController(void *a, void *b, int c, int d);   // FUN_004b8010 (PS2 0x21ce00)
+    // cControlInterface::PollInputDevice(cController*,unsigned int) -- PS2-attested (LR2.MAP L14002
+    // + the mangled name at L1679). NOT variadic. Decodes one controller's mapping table into
+    // f10/f11/f12.  PC 0x004b86f0 (0x80d), PS2 0x0021dc00.
+    int  PollInputDevice(cController *ctl, unsigned int frame);
+    int  ReplayAllowed();                      // FUN_004b9280 (PS2 0x21f210)
+    // ATTESTED and UNIQUE in LR2.MAP: cControlInterface::ReadController(cObject*,cControlData&,int,int)
+    // (Control Generic.cpp). Two TUs invented cBGCtrlRead / cCtrlIfaceRead views for it, each CASTING
+    // g_controlInterface -- so both were views of this very class (alias collapse 2026-07-30).
+    void ReadController(void *obj, void *data, int a, int b);   // 0x004b8250  [PS2-attested]
+    void Shutdown();                           // FUN_004b7d40 [inferred name]
+};
+
+#endif // LR2_CONTROLINTERFACE_H

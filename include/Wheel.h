@@ -1,0 +1,101 @@
+// Wheel.cpp — cWheel. PS2 twin Wheel.cpp / cWheel. Anchored by GetObjectSize = `mov eax,0x294; ret` (unique @0x004cc930,
+// single vtable ref -> no ICF fold). GetObjectSize sweep. See [[legoweapons-subsystem]].
+
+#ifndef WHEEL_H
+#define WHEEL_H
+
+#include "GenMobile.h"   // cGeneralMobile spine -- the real base InitialiseObject (0x004bced0)
+#include "BaseForceObjects.h"   // cPassiveForceObject -- the second base at +0x18c (embedded, see below)
+
+struct sInitWheel;
+
+// **BASE CHAIN ATTESTED 2026-08-06 by decoding the ctor 0x004cc820:**
+//   `cWheel : cGeneralMobileFadable, cPassiveForceObject`
+// Its call at 0x004cc836 targets 0x0043f8d0 = cGeneralMobileFadable::cGeneralMobileFadable (primary chain),
+// then `lea ecx,[esi+0x18c]; call 0x004cd7c0` constructs a SECOND base -- cPassiveForceObject -- at +0x18c.
+// 0x18c = 396 decimal, which is exactly the oracle's `@396@` prefix (@396@__dt__6cWheelFv).
+//
+// ⚠ ONLY THE PRIMARY CHAIN IS MODELLED HERE. cPassiveForceObject is deliberately NOT yet a base: it still
+// models its vptr as an explicit `void *vtable` member (include/BaseForceObjects.h), so making it a base
+// needs the same polymorphic conversion cAtomPhysics had, which is a separate spine change with its own
+// consumers to re-gate. Consequence: the `@396@` thunks cannot be emitted yet, and anything past +0x18c in
+// the layout is unmodelled. The `@88@` thunks only need the +0x58 chain, which IS complete.
+// REFUTED 2026-10-17 (spine-apply-cwaterfall-cwheel): the claim that cWheel carries no explicit
+// fields is FALSE. Per docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md the class is
+// 0x294 (three-way attested) and has an OWN region +0x1f4..+0x293 = 0xa0 bytes, with one real
+// 12-byte gap at +0x24c..+0x257; +0x268 is the sentinel -99999.0f (0xc7c34f80) NOT -FLT_MAX, and
+// the record at +0x18 is a FLOAT. Those fields are NOT applied here because this model stops at
+// +0x18c (see above).
+// MEASURED BLOCKER (VC6 C2440 reveal, 2026-10-17): sizeof(cGeneralMobileFadable) == 92 == 0x5C, so
+// own fields appended to this struct land at +0x5C, NOT +0x1f4, and sizeof(cWheel) becomes 0xFC
+// instead of 0x294. That shifts EVERY cLegoWheel offset by 0xA0 and silently invalidates the
+// byte-DONE goldens in src/car/Wheel.cpp and src/car/LegoWheel.cpp. Applying the lay1 own layout
+// first needs the cPassiveForceObject / cMobilePhysics chain sized to +0x1f4 -- TODO, separate
+// spine item. Two attempts spent here; the layout is banked in the lay1 doc, not in this header.
+//
+// NOTE the oracle spells the ctor arg as a POINTER (`__ct__6cWheelFP10sInitWheel`) while this declaration
+// uses a reference. ABI-identical; left as a reference so the byte-matched cRegisterWheel::MakeGameObj is
+// undisturbed. Flagged, not silently reconciled.
+struct cWheel : cGeneralMobileFadable {
+    // Slots 11/12 of the SECONDARY (cMobilePhysics) vtable 0x00536814 -> the `@88@` thunks
+    // 0x004cd780 / 0x004cd790, attested by LR2.MAP as @88@UpdatePhysics__6cWheelFv /
+    // @88@PreparePhysics__6cWheelFv. Declared-only: the real bodies (0x004ccc40, PS2 size 0x7b8, and
+    // 0x004ccb10) are not reconstructed, and each thunk's jmp operand is a masked reloc. Being virtual on
+    // BOTH chains (cObject primary slots 8/9 + cMobilePhysics secondary slots 11/12) is what makes MSVC
+    // emit the adjustor thunks at all.
+    virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x004cd780
+    virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x004cd790
+    cWheel(sInitWheel &init);   // 0x004cc820 -- DEFINED in the .cpp to emit the vtable (see there)
+    int GetObjectSize();   // 0x004cc930 (PS2 cWheel::GetObjectSize) -- return 0x294
+    void InitialiseObject();    // 0x004cc940 (the base init cLegoWheel::InitialiseObject calls)
+    // 0x004cca60 (PS2 PreventCollisionImpulse__6cWheelFP14cCollisionInfo). Slot 13 of the SECONDARY
+    // vtable 0x00536814 -- an override of the cMobilePhysics virtual (`this` = +0x58 subobject).
+    int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x004cca60
+    // 0x004cd6a0 (PS2 ZeroKineticEnergy__6cWheelFv 0x00222a90, 92 bytes, oracle owner Wheel.cpp).
+    // Slot 19 of the SECONDARY vtable -- an override of the cMobilePhysics virtual (named 30.11.2026),
+    // so the body receives `this` = the +0x58 subobject.
+    void ZeroKineticEnergy();   // 0x004cd6a0
+
+    // ===== DATA MEMBERS (cLegoCar raw-cleanup run 30.11.2026) =====
+    // Source: docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md sections 2.4/2.5. Unblocked by
+    // the skeleton spine run (27.11.2026): cGeneralMobileFadable now models its storage, so own fields land
+    // at their real offsets instead of +0x5c (the blocker measured above). Extent 0x294 is asserted below.
+    // Only the members a reconstructed function reads are NAMED; the rest of the confirmed table stays as
+    // gaps until a body needs it (names are repo-local -- no PS2 member names exist).
+    char  gap_180[0x18c - 0x180];      // +0x180..+0x18b inherited cGeneralMobileFadable tail, unmodelled there
+    // +0x18c THE SECOND BASE, cPassiveForceObject (`@396@` thunks; ctor 0x004cd7c0 on `lea [esi+18ch]`).
+    // Modelled as an EMBEDDED MEMBER, not a base, because cPassiveForceObject still carries its vptr as an
+    // explicit `void *vtable` field (see the note at the top of this struct). Same offset, same size (0x68),
+    // and retail constructs it right there, so the member ctor call is the retail call, not an addition.
+    cPassiveForceObject m_passiveForce;   // +0x18c..+0x1f3
+    char  gap_1f4[0x238 - 0x1f4];      // +0x1f4..+0x237 own fields per lay1 2.5, not yet read by any body
+    int   m_i238;                      // +0x238 state word: cLegoWheel::CollisionEffectCallBack 0x0044c630 only
+                                       //        spawns its effect when it is 0x40 or 0x80 (`[esi+0x1e0]` off
+                                       //        the +0x58 subobject). Meaning TODO.
+    char  gap_23c[0x260 - 0x23c];      // +0x23c..+0x25f
+    float m_f260;                      // +0x260 float CONFIRMED (lay1 2.5). cLegoCar::SndCalcBestWheelSpeed
+                                       //        0x00444280 takes |m_f260| over the four wheels as the
+                                       //        engine-sound wheel speed. Meaning beyond that: TODO.
+    char  gap_264[0x284 - 0x264];      // +0x264..+0x283 own fields per lay1 2.5, not yet read here
+    float m_f284;                      // +0x284 float, slot CONFIRMED / type INFERRED (lay1 2.5: "torque");
+                                       //        cLegoCar::SndCalcBestWheelSlip 0x00444310 takes its max over
+                                       //        the two back wheels as the sound's wheel-slip level.
+    char  gap_288[0x294 - 0x288];      // +0x288..+0x293 Vector per lay1 2.5 (INFERRED), not read here
+};
+
+// cWheel extent: GetObjectSize 0x004cc930 is `mov eax,0x294; ret` and MakeGameObj pushes 0x294.
+typedef char cWheel_size_is_0x294[(sizeof(cWheel) == 0x294) ? 1 : -1];
+typedef char cWheel_passive_at_0x18c[((unsigned)&((cWheel *)0)->m_passiveForce == 0x18c) ? 1 : -1];
+
+#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+
+// cRegisterWheel — object-registry factory for cWheel (PS2 cRegisterWheel, Wheel.cpp).
+// It derives from cClassRegistration: the file-scope initializer 0x004cd730 runs the base ctor with the
+// name "cWheel" (@0x0054aa98) and then overwrites the base vtable with its own (0x005368bc -- the
+// REGISTRY's vtable, not any cWheel vtable). The registry object itself is gRegisterWheel @0x0067b690.
+struct cRegisterWheel : cClassRegistration {
+    cRegisterWheel();                                 // 0x004cd730  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004cd750  new(0x294) + cWheel ctor
+};
+
+#endif // WHEEL_H

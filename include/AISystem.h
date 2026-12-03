@@ -1,0 +1,307 @@
+// AI System.cpp — cAISupervisor / cAIQuad / cAISection / cKillBox (race-line AI navigation objects). PS2 twin
+// AI System.cpp. Each anchored by its unique GetObjectSize = `mov eax,<size>; ret` (single vtable ref -> no ICF
+// fold). GetObjectSize sweep. See [[legoweapons-subsystem]].
+
+#ifndef AISYSTEM_H
+#define AISYSTEM_H
+
+#include <stddef.h>     // offsetof (layout guards)
+#include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
+
+#include "RenderObject.h"   // cRenderObject spine (ShutDown 0x004a9b40 / Initialise 0x004a9880)
+
+#include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+
+void operator delete(void *p);                   // 0x004a41b0
+
+#include "String24.h"   // String24 value type + its const char* ctor (0x004a2130)
+#include "ClassRegistration.h"   // cClassRegistration -- the attested base of every cRegisterX factory
+struct cGeneralMobile;
+// The global object registry. The OG sets the receiver with `mov ecx,0x0067a1cc` -- the immediate
+// ITSELF -- so this is an OBJECT AT that address, not a pointer to one. Uniquely named: the canonical
+// cClassRegister lives in LoadWorld.h and redefining that name here would trip the dup-type ratchet.
+// The object-registry singleton @0x0067a1cc is cClassRegister (include/LoadWorld.h); LR2.MAP attests
+// cClassRegister::ObjectFactory (ClassRegister.cpp) as the ONLY class with that method name. This header's
+// cAIClassRegister view duplicated BOTH the object and the method (alias collapse 2026-07-30).
+#include "LoadWorld.h"   // cClassRegister + g_classRegister @0x0067a1cc (no cycle: LoadWorld.h pulls only LayerMask/String24/Object) // 0x004bd1b0
+
+// The AI-object type name the init record carries (a global name buffer @0x00553888).
+#include "ScratchName.h"   // the shared staging name buffer @0x00553888
+
+// cObject engine base — only the qualified (non-virtual, direct-reloc) base teardown/init calls are needed.
+struct cObjectB {
+    // DeleteRenderObject (0x004aa530) moved to the cObject spine -- it is attested as
+    // cObject::DeleteRenderObject, not a member of this per-TU view.
+};
+
+// cAIQuad::ShutDownObject callees — uniquely-named declared-only views (stay clear of the dup-type ratchet;
+// cRenderer/cRenderObject/cApplication are owned by their own headers). All reloc-masked.
+extern cRenderer *gpRenderer;   // 0x00549dfc  gpRenderer
+struct cAIQuadApp {   // cApplication vtable-view; only slot 5 (IsEditor, +0x14) is pinned
+    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
+    virtual int  IsEditor();   // slot 5 (+0x14)
+};
+#include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
+extern short g_AIQuadMaterial;   // 0x00679bc4 (PS2 uGpffff9908) shared quad material handle (16-bit, movsx)
+extern short g_AIQuadTexture;    // 0x00679c44 (PS2 uGpffff990c) shared quad texture handle (16-bit, movsx)
+
+struct sInitAISupervisor;
+struct cGeneralMobile;
+struct cAISection;
+struct Vector;   // Maths.h — only referenced (incomplete type suffices for the reference parameter below)
+// cAIObject -- the AI base that cCarAIObject and cBonusAIObject both derive from. PROMOTED here
+// 2026-08-01 from a .cpp-LOCAL definition in src/bonusgame/BonusgameAI.cpp; a second copy was
+// briefly added to CarAI.h before the dup ratchet caught it. The class and this method's placement
+// on it are ATTESTED, not inferred: the twins of BOTH consumers mangle the call as
+// FindQuadrant__9cAIObjectFRC6VectorRC6VectorRC6Vector while passing the DERIVED object's `this`.
+// LAYOUT ADDED 30.11.2026 (AI System.cpp raw cleanup) from cAISupervisor::GetAIObject (owner @+0x58) and
+// ChangeRegisteredObject (re-point the owner, clear 32 three-dword entries @+0x74..+0x1f3 and the count
+// @+0x1f4). The cObject base is attested by the chain cBonusAIObject : cLegoAIObject : cAIObject : cObject
+// (BonusAIObject.h). Member names [inferred].
+// `c` RETYPED 02.12.2026 (Car AI.cpp raw cleanup): cCarAIObject::UseStealth reads c->+4->+8, i.e.
+// cAtomPhysics::m_owner then cObject::m_objControl, and UpdateLockedState compares c against the
+// tracked percept body @+0x284 (itself dispatched through cAtomPhysics-style slot 5 GetPos). a/b untouched.
+struct sAITargetSlot {
+    int a, b;                                   // 12 bytes, cleared as three dwords
+    cAtomPhysics *c;                            // +0x08  the perceived physics body [inferred]
+};
+// +0x5c..+0x73 ADDED 02.12.2026 (Car AI.cpp raw cleanup). +0x60 is the supervisor that registered the
+// object (cAISupervisor::RegisterObject stores `this` there); +0x68/+0x6c are the (section, node) pair
+// handed to cAISupervisor::FindWhereIAm / FindNextPoint / IsPointInFront. Names [inferred].
+struct cAISupervisor;
+struct cAIObject : cObject {
+    cGeneralMobile *m_mobile;                   // +0x58  the mobile this AI drives (GetAIObject's key)
+    unsigned char   m_flags5c;                  // +0x5c  cleared with 5d..5f by Reset/StartSequence
+    unsigned char   m_weaponFlags;              // +0x5d  bit 3 (8) = weapon in use, bit 4 (0x10)
+    unsigned char   m_flags5e;                  // +0x5e
+    unsigned char   m_flags5f;                  // +0x5f
+    cAISupervisor  *m_supervisor;               // +0x60
+    int             _unk64;                     // +0x64  not touched by any reconstructed body yet
+    cAISection     *m_section;                  // +0x68  current racing-line section
+    int             m_sectionNode;              // +0x6c  node index within m_section
+    int             _unk70;                     // +0x70  not touched by any reconstructed body yet
+    sAITargetSlot   m_targets[32];              // +0x74..+0x1f3
+    int             m_numTargets;               // +0x1f4
+    // 0x004b73d0 -- classify `to` into one of four quadrants of the (axes, up) frame.
+    int FindQuadrant(const Vector &axes, const Vector &to, const Vector &up);
+    // 0x004b7250 (PS2 ApproxCollisionPredict__9cAIObjectFR6Vectorf) -- NAMED 2026-08-01 from the
+    // cCarAIObject::DoCheckpointInteraction twin. Cheap time-to-impact estimate against a target at
+    // `at` with the given radius; the caller clamps the result to 1.0 and treats <0.8 as 'will miss'.
+    float ApproxCollisionPredict(Vector &at, float radius);
+    // 0x004b6fa0 (PS2 PerceiveEnvironment__9cAIObjectFv, 0x2ac bytes) [declared-only]. Full percept
+    // sweep; cCarAIObject::UpdateObject drives it once every 250 frames.
+    void PerceiveEnvironment();
+};
+
+// LAYOUT ADDED 30.11.2026 (AI System.cpp raw cleanup), sizeof 0x90c (GetObjectSize). Offsets from
+// InitialiseObject 0x004b6060 / RegisterAISection / RecurseDistToSection / GetAIObject. Section ids are
+// 1-BASED: section `id` lives at m_sections[id - 1] (the PC spells it both `+0x58 + id*4` and
+// `+0x5c + (id-1)*4`). Names [inferred].
+struct cAISupervisor : cObject {
+    int         m_i58;                           // +0x58  init+0x40
+    cAISection *m_sections[0x100];               // +0x5c..+0x45b
+    int         m_i45c;                          // +0x45c init+0x3c
+    int         m_i460;                          // +0x460 init+0x38
+    char        _pad464[0x864 - 0x464];          // +0x464
+    int         m_i864;                          // +0x864 init+0x34
+    char        _pad868[0x888 - 0x868];          // +0x868
+    int         m_i888;                          // +0x888 cleared by InitialiseObject
+    cAIObject  *m_objects[0x20];                 // +0x88c registered AI objects (RegisterObject)
+
+    cAISupervisor(sInitAISupervisor &init);      // 0x004b5ff0 [declared-only ctor; masked reloc]
+    int  GetObjectSize();                        // 0x004b6050 (PS2 cAISupervisor::GetObjectSize) -- return 0x90c
+    void InitialiseObject();                     // 0x004b6060  copy init fields + zero the two arrays
+    void RegisterAISection(void *sec);           // 0x004b60c0  sections[sec->f5c] = sec
+    void *GetAIObject(cGeneralMobile *mobile);   // 0x004b61f0  objects[]@+0x88c (32) whose +0x58 == mobile
+    void SetAIObjectSleeping(cGeneralMobile *mobile, int sleeping);        // 0x00489970 [DONE base — empty stub]
+    void ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile *to); // 0x004b61b0 [DONE base]
+    void FindWhereIAm(cAISection **sec, int *idx, const Vector &pos);      // 0x004b6930 [declared-only; PS2 sig FindWhereIAm(cAISection**,int*,const Vector&)]
+    // 0x004b6a60 (PS2 IsPointInFront__13cAISupervisorFP10cAISectioniP10cAISectioniii) -- NAMED
+    // 2026-08-01 from the cCarAIObject::CheckpointTest twin. Is the (sec,idx) point ahead of
+    // (fromSec,fromIdx) along the racing line, searching in the given direction?
+    int  IsPointInFront(cAISection *fromSec, int fromIdx, cAISection *sec, int idx,
+                        int backwards, int flag);
+    // Depth-limited walk from `cur` to `target` over the section link graph; returns the hop count, or
+    // 10000 when unreachable/too deep. PS2 RecurseDistToSection(cAISection*,cAISection*,int,int) 0x2c4510.
+    int  RecurseDistToSection(cAISection *cur, cAISection *target, int dist, int depth);  // 0x004b66f0
+    // 0x004b6450 (PS2 AdvanceSection__13cAISupervisorFRP10cAISectionRC6VectorR6VectoriiP14cGeneralMobile
+    // @0x2c4160). Pick the next section to advance into: score each live link of *sec and write the
+    // winner back through it. `ret 0x18` = six stack args, which pins the signature.
+    void AdvanceSection(cAISection *&sec, const Vector &a, Vector &dir, int mode, int flag,
+                        cGeneralMobile *mobile);   // 0x004b6450
+    // 0x004b60d0 (PS2 RegisterObject__14cAISupervisorFP14cGeneralMobile8String24i 0x002c3c80).
+    // `ret 0x20` = 4 + 24 + 4, which confirms the String24 is passed BY VALUE.
+    void *RegisterObject(cGeneralMobile *mobile, String24 name, int flag);
+    // 0x004b6230 (PS2 FindNextPoint__13cAISupervisorFRP10cAISectionRiRK6VectorR6VectoriiP14cGeneralMobile
+    // @0x2c3f10) [declared-only]. CALLED BY-ADDRESS ATTESTATION: exactly five call sites on each side,
+    // one of them 0x0045642e inside cCarAIObject::UpdateObject. The callee ends `ret 0x1C` = SEVEN dwords,
+    // which pins this arity (its sibling GetAverageCurve ends ret 0x24 for nine).
+    void FindNextPoint(cAISection **sec, int *idx, const Vector &pos, Vector &dir,
+                       int reverse, int rage, cGeneralMobile *mobile);
+};
+typedef char _chk_cAISupervisor_objects[(offsetof(cAISupervisor, m_objects) == 0x88c) ? 1 : -1];
+typedef char _chk_cAISupervisor_size[(sizeof(cAISupervisor) == 0x90c) ? 1 : -1];
+typedef char _chk_cAIObject_count[(offsetof(cAIObject, m_numTargets) == 0x1f4) ? 1 : -1];
+typedef char _chk_cAIObject_section[(offsetof(cAIObject, m_section) == 0x68) ? 1 : -1];
+typedef char _chk_cAIObject_targets[(offsetof(cAIObject, m_targets) == 0x74) ? 1 : -1];
+// cRegisterAISupervisor — object-registry factory for cAISupervisor (PS2 cRegisterAISupervisor, AI System.cpp).
+// The cClassRegistration BASE is proved by the file-scope initialiser at 0x004b6c60, which sets ecx to the
+// global 0x00679c28, calls cClassRegistration::cClassRegistration 0x004bd200 with the string "cAISupervisor",
+// then stores the registry vtable 0x00535e68 at +0. Adding the base did NOT disturb MakeGameObj (re-matched
+// byte-identical afterwards) -- it reads no member and so never touches the layout.
+struct cRegisterAISupervisor : cClassRegistration {
+    cRegisterAISupervisor();                          // 0x004b6c60  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004b6c80  new(0x90c) + cAISupervisor ctor
+};
+// Placeholder-virtual view of a kill volume (cKillSphere/cKillBox) to reach vtable slot 7 (ShutDownObject)
+// for the supervisor's teardown vcall, without laying out the interface.
+struct cKillEntry {
+    virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
+    virtual void s4() {} virtual void s5() {} virtual void s6() {}
+    virtual void ShutDownObject();   // slot 7
+};
+
+// cKillSphereSupervisor — AI System.cpp game object (size 0x258); ctor 0x004b5460, factory 0x004b6f70.
+// Holds two fixed 0x40-slot pointer arrays: spheres[]@+0x58, boxes[]@+0x158.
+struct sInitKillSphereSupervisor;
+struct cKillSphere;
+struct cKillBox;
+struct cKillSphereSupervisor : cObject {
+    // 30.11.2026: real members (were reached as this+0x58 / this+0x158).
+    cKillSphere *m_spheres[0x40];     // +0x58
+    cKillBox    *m_boxes[0x40];       // +0x158
+
+    cKillSphereSupervisor(sInitKillSphereSupervisor &init);  // 0x004b5460 [declared-only ctor; masked reloc]
+    void InitialiseObject();          // 0x004b5490  zero both slot arrays + base init
+    void ShutDownObject();            // 0x004b54c0  shut down every live entry (slot 7) + base teardown
+    void AddSphere(void *s);          // 0x004b5510  store into first empty spheres[] slot
+    void AddBox(void *b);             // 0x004b5540  store into first empty boxes[] slot
+    void RemoveSphere(void *s);       // 0x004b5570  clear matching spheres[] slot
+    void RemoveBox(void *b);          // 0x004b5590  clear matching boxes[] slot
+    int  TestPosition(const Vector &pos);  // 0x004b55c0  is pos inside any live sphere or box?
+};
+// The cClassRegistration BASE is proved by the file-scope initialiser at 0x004b6f50: it pushes the string
+// at 0x0054a288 ("cKillSphereSupervisor"), sets ecx to the global 0x00679be8, calls 0x004bd200, and stores
+// the registry vtable 0x00535f60 at +0. Oracle attests __vt__29cRegisterKillSphereSupervisor.
+struct cRegisterKillSphereSupervisor : cClassRegistration {
+    cRegisterKillSphereSupervisor();                  // 0x004b6f50  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004b6f70  new(0x258) + cKillSphereSupervisor ctor
+};
+
+// cRegisterKillSphere / cRegisterKillBox -- object-registry factories for cKillSphere / cKillBox (PS2
+// cRegisterKillSphere / cRegisterKillBox, AI System.cpp). NEW STRUCTS: the oracle attests both classes
+// (__vt__19cRegisterKillSphere, __vt__16cRegisterKillBox, and both MakeGameObj symbols), but neither was
+// declared here before. Only the ctor is declared -- MakeGameObj 0x004b6df0 / 0x004b6ea0 are rowed
+// IDENTIFIED with no src, i.e. not yet reconstructed, so declaring them would overstate what exists.
+struct cRegisterKillSphere : cClassRegistration {
+    cRegisterKillSphere();                            // 0x004b6dd0  "cKillSphere" / 0x00679bc8 / vt 0x00535e98
+    void *MakeGameObj(int version, void *initData);   // 0x004b6df0  vtable slot 1 [declared-only]
+};
+struct cRegisterKillBox : cClassRegistration {
+    cRegisterKillBox();                               // 0x004b6e80  "cKillBox" / 0x00679b88 / vt 0x00535efc
+    void *MakeGameObj(int version, void *initData);   // 0x004b6ea0  vtable slot 1 [declared-only]
+};
+
+// cKillSphere — a kill-volume game object. On ShutDownObject (outside the editor) it finds the supervisor by
+// name and unregisters itself. cObject::GetcObject(name, layer, mask) resolves a named object (0x004a37f0).
+#include "String24.h"   // 24-byte name buffer + its const-char* ctor (the supervisor's lookup name)
+extern void *KS_GetcObject(const String24 &name, int layer, void *mask);   // 0x004a37f0 cObject::GetcObject
+#include "Maths.h"   // Vector -- cKillSphere / cKillBox embed their centre
+// 30.11.2026: cObject base + the fields TestPosition / UpdateObject / PointInBox read (centre @+0x58 on
+// both; sphere radius @+0x64 (drawn) and radius^2 @+0x68 (tested); box half-extents @+0x70..+0x78 and
+// the editor-only corner buffer @+0x80, sizeof 0x84 per GetObjectSize). Names [inferred].
+struct cKillSphere : cObject {
+    Vector m_centre;                 // +0x58
+    float  m_radius;                 // +0x64  drawn by UpdateObject
+    float  m_radiusSq;               // +0x68  tested by cKillSphereSupervisor::TestPosition
+
+    // 0x004b5020 (slot 4; PS2 InitialiseObject__11cKillSphereFv 0x002c2820). The MIRROR of ShutDownObject:
+    // outside the editor it REGISTERS with the supervisor (AddSphere) and sets the active bit; inside the
+    // editor it clears that bit instead. Both paths then run the cObject base init.
+    void InitialiseObject();
+    void ShutDownObject();       // 0x004b50a0 (slot 7) base + (non-editor) unregister from the kill-sphere supervisor
+    // 0x004b50f0 (slot 6; PS2 UpdateObject__11cKillSphereFf 0x002c2990). EDITOR-ONLY: draws the kill volume
+    // as a translucent sphere. Does nothing at all in a retail run -- returns 0 either way.
+    int  UpdateObject(float dt);
+};
+
+#include "MemorySystem.h"   // cMemorySystem::GetMemorySys / FreeMemory — cKillBox::ShutDownObject (editor buffer free)
+// cRegisterAIQuad — object-registry factory for cAIQuad (PS2 cRegisterAIQuad, AI System.cpp).
+// Base proved by the initialiser at 0x004b6d70: string 0x00549890 ("cAIQuad"), global 0x00679ba8,
+// call 0x004bd200, registry vtable 0x00535e88 stored at +0.
+struct cRegisterAIQuad : cClassRegistration {
+    cRegisterAIQuad();                                // 0x004b6d70  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004b6d90  new(0xc0) + cAIQuad ctor
+};
+// cAIQuad — AI nav quad (cObject-derived, vtable 0x00535dc0, registered "cAIQuad"@0x549890, ctor 0x004b57f0).
+struct sInitAIQuad;
+// 30.11.2026: real cObject base, so ~cAIQuad() is the compiler's (vptr restore + tail-jump to ~cObject),
+// replacing the hand-written RealDtor. The 0x58..0xc0 span is not modelled yet.
+struct cAIQuad : cObject {
+    cAIQuad(sInitAIQuad &init);          // 0x004b57f0 [declared-only ctor; masked reloc]
+    int   GetObjectSize();               // 0x004b5850 (PS2 cAIQuad::GetObjectSize) -- return 0xc0
+    ~cAIQuad();                          // 0x004b5a50  (virtual via cObject: vtable 0x535dc0 restore + jmp 0x4a2ed0)
+    void *ScalarDeletingDtor(char flags); // 0x004b5860  ??_G scalar deleting dtor (vtable slot 0)
+    void  ShutDownObject();              // 0x004b59f0 (slot 7) editor-gated render-object teardown + base shutdown
+    void  MakeModel();                   // 0x004b5a60 (PS2 MakeModel__7cAIQuadFv 0x002C3620) build the editor debug quad model
+};
+struct sInitAISection;
+// 30.11.2026: cObject base + the section header (id @+0x5c, used 1-based by cAISupervisor::m_sections;
+// up to 8 forward link ids @+0x60 (0 terminates), 8 more @+0x80 -- RecurseDistToSection / AdvanceSection).
+// sizeof 0x1c8 per GetObjectSize; the rest is not modelled yet. Names [inferred].
+struct cAISection : cObject {
+    void *m_obj58;                   // +0x58  InitialiseObject: GetcObject(init name)
+    int   m_id;                      // +0x5c  1-based section id
+    int   m_links[8];                // +0x60
+    int   m_links2[8];               // +0x80
+    // +0xa0.. ADDED 02.12.2026 (Car AI.cpp raw cleanup): cCarAIObject::IAmStuckHelpMe / UpdateObject index
+    // a node record at +0xa8 + idx*0x24 (position @+0, direction @+0xc); 8 records fill the class exactly
+    // to its 0x1c8 GetObjectSize. Node count 8 is the fit, not an attested constant. Names [inferred].
+    int     _unkA0;                  // +0xa0
+    float   m_fA4;                   // +0xa4  read as a float by cCarAIObject::UpdateObject [meaning TODO]
+    struct sAINode {
+        Vector pos;                  // +0x00
+        Vector dir;                  // +0x0c
+        char   _unk18[0xc];          // +0x18
+    } m_nodes[8];                    // +0xa8..+0x1c7
+    cAISection(sInitAISection &init);            // 0x004b5680 [declared-only ctor; masked reloc]
+    int GetObjectSize();                         // 0x004b56d0 (PS2 cAISection::GetObjectSize) -- return 0x1c8
+    // 0x004b56e0, 0x10c bytes. Size RE-DERIVED 16u: the recorded 0x16b ran 0x5f bytes into the NEXT
+    // function; the true terminator is a bare `c3` (zero args, matching the name) at 0x004b57eb, reached
+    // by an internal `jmp` over eleven bytes of INTERIOR alignment padding.
+    void InitialiseObject();                     // 0x004b56e0
+};
+typedef char _chk_cAISection_nodes[(offsetof(cAISection, m_nodes) == 0xa8) ? 1 : -1];
+typedef char _chk_cAISection_size[(sizeof(cAISection) == 0x1c8) ? 1 : -1];
+// cRegisterAISection -- object-registry factory for cAISection (PS2 cRegisterAISection, AI System.cpp).
+// Anchored 2026-08-05 by the Tier B sweep: PC 0x004b6d20, PS2 0x002c59a0.
+// Base proved by the initialiser at 0x004b6d00: string 0x0054a264 ("cAISection"), global 0x00679c08,
+// call 0x004bd200, registry vtable 0x00535e78 stored at +0.
+struct cRegisterAISection : cClassRegistration {
+    cRegisterAISection();                             // 0x004b6d00  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004b6d20
+};
+struct cKillBox : cObject {
+    Vector  m_centre;                // +0x58
+    char    _pad64[0x70 - 0x64];     // +0x64
+    Vector  m_halfExtent;            // +0x70  |d| must be below each component (PointInBox)
+    char    _pad7c[0x80 - 0x7c];     // +0x7c
+    Vector *m_corners;               // +0x80  editor-only corner buffer (UpdateObject draws, ShutDownObject frees)
+    int GetObjectSize();       // 0x004b6f30 (PS2 cKillBox::GetObjectSize)      -- return 0x84
+    void ShutDownObject();       // 0x004b52b0 (slot 7) base + (non-editor) RemoveBox + (editor) free the @+0x80 buffer
+    // 0x004b5330 (slot 6; PS2 UpdateObject__8cKillBoxFf 0x002c2d00). EDITOR-ONLY, the exact twin of
+    // cKillSphere::UpdateObject: same guards, same colour, but draws the @+0x80 corner buffer as a mesh.
+    // That +0x80 buffer is the same one ShutDownObject frees in the editor -- it exists only in editor runs.
+    int  UpdateObject(float dt);
+    // The per-box AABB test the supervisor delegates to. Declared-only (masked reloc call): the PC build
+    // keeps it out of line, while the PS2 build INLINES it into TestPosition__21cKillSphereSupervisor.
+    // NAME ATTESTED (t235): inlining removes the ADDRESS, not the NAME -- the oracle's ADDRESS-LESS
+    // symbol list carries `PointInBox__8cKillBoxFRC6Vector`. The old `TestPosition` was borrowed from
+    // the SIBLING class cKillSphereSupervisor (0x004b55c0), which keeps it.
+    int  PointInBox(const Vector &pos);     // 0x004b53a0  |dx|<+0x70 && |dy|<+0x74 && |dz|<+0x78
+};
+typedef char _chk_cKillBox_size[(sizeof(cKillBox) == 0x84) ? 1 : -1];
+typedef char _chk_cKillSphere_rsq[(offsetof(cKillSphere, m_radiusSq) == 0x68) ? 1 : -1];
+typedef char _chk_cKillSphereSupervisor_size[(sizeof(cKillSphereSupervisor) == 0x258) ? 1 : -1];
+
+#endif // AISYSTEM_H

@@ -1,0 +1,204 @@
+// cMenuManager, OBJECT SIDE (Menu.cpp) — PC reconstruction. Byte-match target.
+// PC primary vtable 0x005302fc. Object size 0x2b4.
+//
+// WHY THIS HEADER EXISTS, AND WHY IT IS NOT include/Menu.h (t1233)
+// ----------------------------------------------------------------
+// These five bodies were reconstructed as cBonusAIObject in include/BonusAIObject.h +
+// src/bonusgame/BonusgameAI.cpp, and four of them were byte-DONE with green goldens. They are
+// cMenuManager's. THREE INDEPENDENT ANCHORS, any one of which would settle it:
+//
+//   1. THE OTHER CLASS'S VTABLE DOES NOT POINT HERE. cBonusAIObject's vtable is 0x00531fd4 and its
+//      slot 0 is 0x00454d40, slot 4 is 0x00455d60, slot 7 is 0x004a2fe0 (cObject::ShutDownObject —
+//      it does not override it at all). Only 0x005302fc holds 0x0041c400 / 0x0041c430 / 0x0041c4d0
+//      at those slots. The ONE body the two classes really share is GetObjectSize 0x0041c3f0, an
+//      ICF fold: both objects are 0x2b4, so `mov eax,0x2b4; ret` folded — and it sits at SLOT 20 in
+//      cMenuManager's layout and SLOT 21 in cBonusAIObject's.
+//
+//   2. AN EIGHT-LONG ORDER-PRESERVING RUN against LR2.MAP's Menu.cpp .text order:
+//        PC  0x0041c310 ct / 0x0041c420 dt / 0x0041c430 Init / 0x0041c4d0 ShutDown /
+//            0x0041c500 ModeInitialise / 0x0041c680 ModeShutDown / 0x0041c6d0 FixUpFonts /
+//            0x0041c710 CreateMenuItems
+//        PS2 0x296580     / 0x2966B0     / 0x296710      / 0x2967E0            /
+//            0x296840                    / 0x296A40                / 0x296AB0            / 0x296B50
+//      The last four are independently rowed and implemented in src/menu/Menu.cpp.
+//
+//   3. THE FIELD LAYOUT AGREES WITH THE MENU VIEW. src/menu/Menu.cpp's own TU-local view names
+//      fields at +0x254 (five text lines), +0x268 (overlay), +0x278/+0x288/+0x28c (menu items) and
+//      +0x2b0 — every one inside 0x2b4 — and objSlot4 below fills FOURTEEN cTextString handles at
+//      +0x230. A bonus-game AI chaser owning fourteen text strings never made sense.
+//
+// ⛔ HOW IT WENT WRONG: the class was located from "the unique GetObjectSize leaf `mov eax,0x2b4;
+// ret` @0x0041c3f0". That leaf is not unique to a class — it is the ICF fold of two classes that
+// happen to share an object size, and BonusAIObject.h's own header note said so ("a second
+// size-0x2b4 sibling vtable 0x00531fd8 ICF-shares the slot-20 leaf") without drawing the
+// conclusion. A FOLDED LEAF IS THE ONE ADDRESS THAT CANNOT NAME A CLASS.
+//
+// TWO TUs, ONE CLASS (raw cleanup 27.11.2026): src/menu/Menu.cpp used to carry its own flat,
+// non-polymorphic TU-local `struct cMenuManager` addressed through an F(offset) macro. It now includes
+// this header; the full layout below (cObject base + named members) is the only definition, and every
+// Menu.cpp golden passed unchanged against it. The five object-side bodies stay in MenuCtor.cpp — the
+// same split convention as FoyerCtor.cpp, NPCTextCtor.cpp, RaceControlCtor.cpp, WeaponsManagerCtor.cpp
+// and LayerManagerCtor.cpp, and they are the HEAD of Menu.cpp's .obj.
+
+#ifndef MENUCTOR_H
+#define MENUCTOR_H
+
+// A per-object owned handle; objSlot7 releases each via Free (thiscall).
+//
+// **These are cTextString* (include/Overlay.h).** objSlot4 fills handles[] from
+// `gOverlayMgr.GetTextString(props, -1)` (0x004b3470), whose return type settles it — the
+// [inferred] cAIHandle view was built off ShutDownObject alone, which only ever calls Free.
+// **DELIBERATELY NOT RENAMED:** ShutDownObject 0x0041c4d0 is byte-DONE against cAIHandle::Free, and
+// the standing rule is to resolve an inferred view IN PLACE rather than rename byte-DONE source.
+// The objSlot4 call site casts. Fold this into cTextString only alongside a re-verify of 0x0041c4d0.
+struct cAIHandle {
+    void Free();                             // FUN_004b3920 (= cTextString's release)
+};
+
+#include "Object.h"                          // cObject spine base (0x58, polymorphic)
+#include "Point.h"                           // sPoint (value type in member signatures + m_menuPos)
+
+struct cTextString;        // Overlay.h
+struct cOverlay;           // Overlay.h
+struct cMenuItem;          // menu widget base (Menu Items.cpp); src/menu/Menu.cpp completes its own view
+struct sEdgeControlData;   // EdgeControlData.h
+struct CCWrap756;          // sBrickCreationWrapper as Menu.cpp's GetCCData copies it (0x2f4 opaque bytes)
+
+// One menu-stack record (0x14 bytes). LAYOUT FROM THE BYTES: PushMenu 0x0041dbf0 writes the five dwords
+// at this+0x58+depth*0x14 (+0 type, +4 controller, +8 root flag, +0xc = 0, +0x10 active players), and
+// every other reader indexes the same records relative to depth: GetParentMenuType 0x004231d0 compares
+// [depth-1].controller with [depth-2].controller, GetRootMenuType 0x00423230 walks down to the first
+// record whose +8 is set, SelectMenuItem 0x00420d30 switches on [depth-1].type and [depth-1].item.
+// Field NAMES are role-descriptive (the PS2 build carries no member names).
+struct sMenuStackEntry {
+    int type;            // +0x00 eMenuType
+    int controller;      // +0x04 eMenuControllers (ctrl -1 on push inherits the parent's)
+    int isRoot;          // +0x08 StartMenu pushes 1; ClearMenuStack pops until a root record
+    int item;            // +0x0c the highlighted item of that menu (cleared on push)
+    int activePlayers;   // +0x10 SetActivePlayers / PushMenu carry the player mask here
+};
+
+// cMenuManager. Size 0x2b4 (GetObjectSize 0x0041c3f0 `mov eax,2b4h`). ONE class definition for both
+// TUs of the Menu.cpp compiland: src/menu/MenuCtor.cpp (ctor/dtor/InitialiseObject/ShutDownObject) and
+// src/menu/Menu.cpp (the menu logic). Every member below is touched by at least one byte-matched body of
+// those two TUs; the offset is the one the bytes use. The only fillers (pad210, pad220) are dwords no
+// function of either TU reads or writes.
+struct cMenuManager : cObject {
+    sMenuStackEntry m_stack[16];             // +0x058..0x197  menu stack (16 * 0x14 ends exactly at depth)
+    int        m_depth;                      // +0x198  number of live stack records
+    int        m_currentMenu;                // +0x19c  menu type the page was built for (UpdateMenuFade)
+    int        m_nextMenu;                   // +0x1a0  menu type to build next (-1 = none)
+    int        m_selection;                  // +0x1a4  reset to 0 by StartMenu / RestartMenu
+    int        m_fadePhase;                  // +0x1a8  0 idle, 1 fading out, 2 fading in
+    float      m_fadeTime;                   // +0x1ac  fade accumulator (seconds)
+    sPoint     m_menuPos;                    // +0x1b0  menu anchor (CreateMenu)
+    int        m_menuMin[2];                 // +0x1b8  menu bounds (sPoint images, copied as dwords by
+    int        m_menuMax[2];                 // +0x1c0   GetMenuBounds 0x00423090)
+    int        m_tabMin[2];                  // +0x1c8  tab bounds (copied as dwords by
+    int        m_tabMax[2];                  // +0x1d0   GetMenuTabBounds 0x004230d0)
+    int        m_pendingAction;              // +0x1d8  returned once by UpdateMenuFade, then cleared
+    int        m_unk1dc;                     // +0x1dc  CreateMenu flag (role not attested)
+    unsigned   m_controlFlags;               // +0x1e0  bit0 controls inactive, bit1 wait for key press
+    int        m_yesNoDirty;                 // +0x1e4  latched by StartYesNoSubMenu
+    int        m_canCancel;                  // +0x1e8  CanCancelMenu gate
+    int        m_unk1ec;                     // +0x1ec  CreateMenu flag (role not attested)
+    int        m_optionDisabled[5];          // +0x1f0  per-option disable (IsOptionValid, options 0..4)
+    int        m_saveLoadState;              // +0x204  NotifyLoadSaveHasFinished dispatch
+    int        m_yesNoActive;                // +0x208  a yes/no sub-menu is up
+    cMenuItem *m_yesNo;                      // +0x20c  the owned cYesNo sub-menu widget
+    char       pad210[0x214 - 0x210];        // +0x210  untouched by both TUs
+    int        m_unk214;                     // +0x214  SelectMenuItem state (0/1/2; role not attested)
+    int        m_activePlayers;              // +0x218
+    int        m_nextActivePlayers;          // +0x21c  one-shot override for the next PushMenu
+    char       pad220[0x228 - 0x220];        // +0x220  untouched by both TUs
+    int        m_highlight;                  // +0x228  CreateMenu resets to -1
+    int        m_numMenuOptions;             // +0x22c  FindNumMenuOptions
+    union {
+        cAIHandle   *handles[14];            // +0x230..0x267  MenuCtor.cpp's [inferred] handle view
+        cTextString *m_text[14];             //  the same 14 owned cTextString* (InitialiseObject fills
+                                             //  them from GetTextString); [9..13] are the five text lines
+    };
+    cOverlay  *m_overlay;                    // +0x268  scrolling menu overlay
+    // Base +0x26c / stride 4 / 18 slots: GetMenuItem 0x00420c80 `lea edx,[ecx+eax*4+26Ch]`, jump table of
+    // 18 entries; +0x26c + 18*4 = +0x2b4 closes the object. Slot 17 (+0x2b0) is the last widget.
+    cMenuItem *m_items[18];                  // +0x26c..0x2b3
+
+    cMenuManager(void *pInit);               // 0x0041c310 (PS2 __ct__12cMenuManagerFP16sInitMenuManager,
+                                             //  0x296580; installs the vtable chain — documented floor)
+    // --- virtual table, exact PC slot order (cObject supplies slots 0..3) ---
+    virtual ~cMenuManager();                 // slot 0  (dtor 0x0041c420 = PS2 0x2966b0, ??_G 0x0041c400)
+    // SLOT METHODS USE cObject's PLACEHOLDER NAMES: cObject owns slots 0..19, so these must OVERRIDE
+    // objSlot4/objSlot7 rather than declare new virtuals — otherwise they land at slot 20+ and every
+    // vcall through the class shifts. The attested names are kept in the comments.
+    virtual void objSlot4();                 // slot 4  = InitialiseObject 0x0041c430 (PS2 0x296710)
+    virtual void objSlot7();                 // slot 7  = ShutDownObject   0x0041c4d0 (PS2 0x2967e0)
+    virtual int  GetObjectSize();            // slot 20 (0x0041c3f0; ret 0x2b4) — ICF-FOLDED with
+                                             //  cBonusAIObject's, which reaches it at ITS slot 21.
+
+    // --- menu logic (src/menu/Menu.cpp; non-virtual) ---
+    void HighlightItem(int index, int selected);   // 0x004235a0 (PS2 0x002a0750)
+    void FindMenuBounds();                   // 0x00423260
+    void UpdateMenuTab(int which);           // 0x0041d1e0
+    void SetMenuClipWindow(const sPoint &mn, const sPoint &mx);  // 0x004236a0 (PS2 0x002a0900)
+    int  GetMenuItem(int e);                 // 0x00420c80 (switch-table-form FLOOR)
+    void SetActivePlayers(int v);            // 0x00422fd0
+    void SetNextActivePlayers(int v);        // 0x00422ff0
+    void FindNumMenuOptions();               // 0x00423060
+    int  GetParentMenuType();                // 0x004231d0
+    int  GetMenuBounds(int *a, int *b);      // 0x00423090  (PS2 GetMenuBounds(sPoint&,sPoint&))
+    void GetMenuTabBounds(int *a, int *b);   // 0x004230d0  (PS2 GetMenuTabBounds(sPoint&,sPoint&))
+    int  IsOptionValid(int i);               // 0x00423020
+    int  GetGrannyMenuType();                // 0x00423200
+    int  GetRootMenuType();                  // 0x00423230
+    void ClearMenuStack();                   // 0x0041dd30 (PS2 0x298a80)
+    float GetDialValue(int key);             // 0x00423770
+    float GetSliderValue(int key);           // 0x004237a0
+    int  CanCancelMenu();                    // 0x0041de40
+    int  GetOnOffValue(int key);             // 0x004237e0 (PS2 0x2a0ae0)
+    int  GetYesNoValue(int key);             // 0x00423810 (PS2 0x2a0b20)
+    int  GetNumberValue(int key);            // 0x00423840 (PS2 0x2a0b60)
+    int  GetStringValue(int key);            // 0x00423870 (PS2 0x2a0ba0)
+    float FindMenuMaxStringWidth(float a, float b);  // 0x00423540
+    // DEAD-THIS member: the caller at 0x00416c48 loads ecx = g_menuManager, which proves __thiscall.
+    float GetMaxTrackNameWidth(int which, cTextString *text);   // 0x00423100 (PS2 0x2a0200)
+    void SetClipWindow(const sPoint &mn, const sPoint &mx);     // 0x00423710
+    void Update235a0(int idx, int flag);     // 0x004235a0 (declared-only)
+    void Method420be0(int p2);               // 0x00420be0 RemoveMenu
+    void CreateMenu(int type, int arg);      // 0x0041dec0
+    int  UpdateMenuFade(float dt);           // 0x0041d100 (PS2 0x002979d0)
+    void SetControlsActive(int p2);          // 0x00422f50
+    void SetUpNetworkSessionsMenu();         // 0x00422d60
+    void UpdateDynamicMenuOptions(const sEdgeControlData &edge);  // 0x00422c60 (PS2 0x0029fb40)
+    int  UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &flagOut, int &valueOut);  // 0x00422b30
+    void SetWaitForKeyPress(int p2);         // 0x00422fa0 (PS2 0x002A0000)
+    void FinishMenu(int a);                  // 0x0041de70 (PS2 0x298bc0)
+    void FixUpFonts();                       // 0x0041c6d0 (PS2 0x00296ab0)
+    void ModeInitialise(int mode);           // 0x0041c500 (PS2 0x00296840)
+    void ModeShutDown(int mode);             // 0x0041c680 (PS2 0x00296a40)
+    int  SelectMenuItem();                   // 0x00420d30 (PS2 0x0029be40)
+    void PushMenu(int type, int ctrl, int a);              // 0x0041dbf0
+    void PlayMenuSound(int s);                             // 0x00423000
+    void StartYesNoSubMenu(void *pt, int, int, int, int, int); // 0x00423640
+    void PopMenu(int a, int b);                            // 0x0041dcc0
+    void FinishMenuMode(int a);                            // 0x0041dd80
+    void StartMenu(int type, int ctrl);                    // 0x0041dd50 (PS2 0x298ac0)
+    void RestartMenu(int ctrl, int type);                  // 0x0041ddb0
+    int  GetNameEntryString(int a, unsigned short **out);  // 0x00423940
+    int  GetControllerConfigMapping(int a, void *out);     // 0x00423980
+    int  GetMiniFigInfo(int key, void *info);              // 0x004238a0
+    int  GetCCData(int key, CCWrap756 &out);               // 0x004238e0
+    void SaveMenuData();                                   // 0x00422710
+    void NotifyLoadSaveHasFinished(int result);            // 0x00422620
+    void CreateMenuItems(int mode);          // 0x0041c710 (PS2 0x00296b50)
+    void DestroyMenuItems(int mode);         // 0x0041c730 (PS2 0x00296b90)
+    void CreateUbiquitousMenuItems();        // 0x0041c750 (PS2 0x00296bd0)
+    void CreateSecondaryOnlyMenuItems();     // 0x0041c890 (PS2 0x00296df0)
+    void DestroyUbiquitousMenuItems();       // 0x0041c810 (PS2 0x00296d40)
+    void DestroySecondaryOnlyMenuItems();    // 0x0041cab0 (PS2 0x00297160)
+};
+
+// Compile-time layout pins (no code emitted).
+typedef char cMenuManager_size_is_0x2b4[sizeof(cMenuManager) == 0x2b4 ? 1 : -1];
+typedef char sMenuStackEntry_size_is_0x14[sizeof(sMenuStackEntry) == 0x14 ? 1 : -1];
+
+#endif // MENUCTOR_H

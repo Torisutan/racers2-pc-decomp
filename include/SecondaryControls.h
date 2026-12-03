@@ -1,0 +1,28 @@
+#ifndef LR2_SECONDARYCONTROLS_H
+#define LR2_SECONDARYCONTROLS_H
+
+// Secondary Controls.cpp -- cSecondaryControls, the multi-controller (secondary/co-op) input aggregator.
+// PS2 twin: Secondary Controls.cpp. Layout: an active-mask bitset @+0x00, then a per-controller
+// sEdgeControlData array (each 0x10 bytes) starting at +0x04. Canonical home for the type (was defined
+// locally in src/control/SecondaryControls.cpp; relocated here 2026-07-21 so cSecondaryManager can call it
+// cross-TU). Method bodies live in SecondaryControls.cpp.
+struct cSecondaryControls {
+    unsigned int m_activeMask;   // +0x00  (bit n set => controller n active)
+
+    void  Initialise();                      // FUN_0042af70 (PS2 0x32b0d0) -- detect + seed default mappings
+    int   IsControllerActive(int n) const;   // FUN_0042b200 (PS2 0x32b4e0) -- int return: callers test eax
+    void  SetControllerActive(int n);        // FUN_0042b1e0 (PS2 0x32b4c0)
+    void *GetEdgeControlData(int n);         // FUN_0042b2b0 (PS2 0x32b6d0)
+    int   AnyControllerActivity();           // FUN_0042b2c0 (PS2 0x32b6e0)
+    unsigned int GetPauseButton(int deviceType) const;  // FUN_0042b370 (PS2 0x32b890)
+    void  ReadSecondaryControllerData(unsigned int mask);  // FUN_0042b220 (PS2 0x32b5b0)
+    unsigned int ReadButtons();              // FUN_0042b330 (PS2 0x32b750)
+    // 0x0042b300, 0x25 bytes. NAME ATTESTED: LR2.MAP line 12362 gives
+    // KeyboardPauseButtonPressed__18cSecondaryControlsFv in Secondary Controls.cpp -- it appears
+    // ONLY in the mangled section, which is why a scan of the demangled listing missed it. Zero
+    // args matches the plain `c3` terminator, and the body matches the name: bail unless keyboard
+    // device 2 is active, read it, then return the +0x28 bit 6.
+    int   KeyboardPauseButtonPressed();      // 0x0042b300 (mangled-section attested)
+};
+
+#endif // LR2_SECONDARYCONTROLS_H

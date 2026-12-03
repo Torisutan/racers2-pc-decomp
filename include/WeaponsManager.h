@@ -1,0 +1,136 @@
+#ifndef LR2_WEAPONSMANAGER_H
+#define LR2_WEAPONSMANAGER_H
+
+#include <stddef.h>   // offsetof (layout guards)
+#include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+
+// Weapons Manager.cpp — cWeaponsManager: holds the active-weapon pair list and the pickup array.
+// PS2 oracle: Weapons Manager.cpp. PC cluster 0x0048fdd0-0x00490820 (vtable 0x00534150). Anchored via
+// "Weapons Manager" name @0x53e7a8 -> factory 0x408cxx -> ctor 0x48fdd0.
+//
+// Fields: +0x19c numActive; +0x1a0 sActiveWeapon m_active[] (stride 8: weapon@+0, racer@+4);
+//         +0x394 numPickups; +0x398 cWeaponPickup* m_pickups[0x40].
+
+struct cLegoWeapon;   // opaque; state field at +0x184 (==4 means dead/expired)
+struct cLegoRacer;
+struct cWeaponPickup;
+struct sActiveWeapon { cLegoWeapon* weapon; cLegoRacer* racer; };  // 8 bytes
+
+// ShutDownObject callees. The child-object array @+0x5c (count @+0x58) is shut down via vtable slot 7;
+// the two EMBEDDED sub-objects @+0x220 and @+0x2f8 are torn down via their vtable slot 4. Placeholder-virtual
+// views so the vcalls emit `call [vtbl+off]`.
+struct cWMChild { virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
+                  virtual void s4() {} virtual void s5() {} virtual void s6() {}
+                  virtual void ShutDownObject(); };   // slot 7 (+0x1c)
+struct cWMEmbed { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
+                  virtual void Shutdown(); };          // slot 4 (+0x10)
+
+// The cWeaponsManager singleton pointer (@0x005544a4; the same slot LegoWeapon.h views as
+// g_weaponsManager -- one god-object, two consumer views).
+struct cWeaponsManager;
+extern cWeaponsManager* g_weaponsManager;   // 0x005544a4
+
+struct cWeaponPickup;
+
+// The two EMBEDDED renderers (LAYOUT 02.12.2026, WeaponsManager.cpp raw cleanup). Both classes are
+// ORACLE-ATTESTED by their vtables: the cWeaponsManager ctor stores 0x005341b8 (= PS2
+// __vt__25cWeaponPickupBandRenderer, slot 0 0x00490830 = its Initialise) at +0x220 and 0x005341a4
+// (slot 0 0x00491220 = cBonusPickupRenderer::Initialise) at +0x2f8. The ctor's -1/0 stores land
+// exactly on the band renderer's material/texture pairs (+0x08/+0x0c, +0x70/+0x74) and render groups
+// (+0x54, +0xbc). PC slots exercised: 0 Initialise (InitialiseObject), 1 Update (UpdateObject),
+// 4 Shutdown (ShutDownObject); slots 2/3 are the PS2's RenderDirectly/Render in an unattested order.
+struct cWeaponPickupBandRenderer {
+    virtual void Initialise();    // slot 0  0x00490830
+    virtual void Update();        // slot 1  0x00490e50
+    virtual void vslot2();        // slot 2  RenderDirectly / Render [order TODO]
+    virtual void vslot3();        // slot 3
+    virtual void Shutdown();      // slot 4  0x00490dc0
+    int   _unk04;                 // +0x04
+    int   mat8;                   // +0x08  material (ctor -1)
+    int   texC;                   // +0x0c  texture  (ctor -1)
+    char  _unk10[0x54 - 0x10];
+    void *rg54;                   // +0x54  render group 2 (ctor 0)
+    char  _unk58[0x70 - 0x58];
+    int   mat70;                  // +0x70  material (ctor -1)
+    int   tex74;                  // +0x74  texture  (ctor -1)
+    char  _unk78[0xbc - 0x78];
+    void *rgBC;                   // +0xbc  render group 1 (ctor 0)
+    char  _unkC0[0xd8 - 0xc0];    // +0xc0  (0xd8 = the +0x220..+0x2f8 slot)
+};
+struct cBonusPickupRenderer {
+    virtual void Initialise();    // slot 0  0x00491220
+    virtual void Update();        // slot 1
+    virtual void vslot2();
+    virtual void vslot3();
+    virtual void Shutdown();      // slot 4
+    char  _unk04[0x9c - 0x04];    // +0x04  no body of this class is reconstructed yet (ctor: +4/+8 = -1, +0x74 = 0)
+};
+
+struct cWeaponsManager : cObject {
+    // LAYOUT 02.12.2026 (WeaponsManager.cpp raw cleanup); sizeof 0x498 = GetObjectSize. Names [inferred].
+    int            m_numWeapons;          // +0x058  every weapon created for this game
+    cLegoWeapon   *m_weapons[0x50];       // +0x05c..+0x19b (80 = the fit up to +0x19c)
+    int            m_numActive;           // +0x19c
+    sActiveWeapon  m_active[16];          // +0x1a0  (InitialiseObject blanks 16)
+    cWeaponPickupBandRenderer m_bandRenderer;   // +0x220
+    cBonusPickupRenderer      m_bonusRenderer;  // +0x2f8
+    int            m_numPickups;          // +0x394
+    cWeaponPickup *m_pickups[0x40];       // +0x398
+
+    virtual ~cWeaponsManager();           // 0x0048fe90 (??_G 0x0048fe70 is compiler-emitted)
+    // 0x004911e0. ORACLE-ATTESTED by the PS2 twin of cWeaponPickup::Render, which calls it as
+    // RenderPickupBand__15cWeaponsManagerFP13cWeaponPickup -- the mangling also fixes the parameter type.
+    // Draws the rotating band/halo around a weapon pickup. Declared-only (masked reloc at its call site).
+    void         RenderPickupBand(cWeaponPickup *p);
+    void         InitialiseObject();                                 // 0x0048fea0 (slot 4; PS2 0x2e1410) re-init the 2 embedded renderers, base init, init children, blank the active table
+    int          UpdateObject(float dt);                             // 0x0048ff80 (slot 6; PS2 0x2e1590) tick the 2 embedded renderers (slot 1), return 1; ignores dt
+    void         ShutDownObject();                                   // 0x0048ff30 (slot 7) shut down child array + base + destroy weapons + 2 embedded sub-objs
+    void         DestroyAllWeaponsForThisGame();                     // 0x00490570 [DONE base]
+    int          GetObjectSize();                                    // 0x0048fe60 (vtable 0x534150 slot 20) return 0x498
+    void         RegisterPickup(cWeaponPickup* pickup);               // 0x004900a0
+    void         WeaponIsActive(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490170
+    cLegoWeapon* DoesRacerHaveAWeapon(cLegoRacer* racer);             // 0x00490130
+    void         WeaponIsStolen(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490210
+    void         GiveRacerStolenWeapon(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490250
+    void         WeaponIsInactive(cLegoWeapon* weapon, cLegoRacer* racer); // 0x004901b0
+    int          GiveRacerAWeapon(cLegoRacer* racer);                // 0x004900d0
+    int          RacerDemandsAWeapon(cLegoRacer* racer, int type);   // 0x00490100
+    // 0x0048ffb0 (slot 5; PS2 ProcessMessage__15cWeaponsManagerFR8String24Pv 0x2e17e0). ORACLE-ATTESTED
+    // name AND signature, and the PC position is bracketed by two rowed cWeaponsManager rows in this
+    // same TU (UpdateObject 0x0048ff80, RegisterPickup 0x004900a0), matching the roster order exactly.
+    // Dispatches three messages: "PLAYER WANTS WEAPON", "PLAYER DEMANDS WEAPON", "PLAYER FIRES WEAPON".
+    void         ProcessMessage(struct String24& msg, void* param);  // 0x0048ffb0
+
+    // helpers (declared-only; float/RNG-heavy, not reconstructed here)
+    void DeActivateAllWeapons();  // 0x004907f0 (PS2 0x002e21f0) -- was `cBattleWeaponsMgr` in
+                                  // BattleManager.h and `cWeaponsMgrDeact` in RaceControl.cpp.
+
+    // 0x004905a0 (PS2 WeaponBlackBoxAllocator__15cWeaponsManagerFP10cLegoRacer 0x002e1e40, 0x188).
+    //   [2026-09-02 tick 216 CORRECTION] This was declared as `GiveRacerRandomWeapon`, an INVENTED name
+    //   that does not occur in LR2.MAP at all. The oracle CALL TREE settles it outright, three levels
+    //   deep, and the PC bytes reproduce that chain exactly:
+    //       12] GiveRacerAWeapon        <- PC 0x004900d0 (rowed), calls 0x004905a0 at 0x004900ec
+    //        13] WeaponBlackBoxAllocator   <- PC 0x004905a0, calls 0x004906f0 at +0x15
+    //         14] FindProbabilitySpread     <- PC 0x004906f0
+    //   Position agrees independently: the PS2 roster runs DestroyAllWeaponsForThisGame,
+    //   WeaponBlackBoxAllocator, WeaponInstantAllocator, FindProbabilitySpread, DeActivateAllWeapons,
+    //   and the PC addresses 0x00490570 / 0x004905a0 / 0x004906a0 / 0x004906f0 / 0x004907f0 sit in that
+    //   exact order with the two unrowed holes in the two unassigned slots.
+    int  WeaponBlackBoxAllocator(cLegoRacer* racer);                 // 0x004905a0
+    // 0x004906f0 (PS2 FindProbabilitySpread__15cWeaponsManagerFR21sLegoWeaponProbSpreadP10cLegoRacer
+    // 0x002e2040, 0x1a8). Never declared before tick 216. The out-param is a 7-float bucket table: its
+    // caller allocates 0x24 of frame, hands &spread at [esp+0x18], then indexes [esp+ecx*4+0x18] with
+    // ecx wrapping at 7.
+    void FindProbabilitySpread(struct sLegoWeaponProbSpread& spread, cLegoRacer* racer); // 0x004906f0
+    void WeaponInstantAllocator(cLegoRacer* racer, int type);        // 0x004906a0
+
+};
+typedef char _chk_cWeaponsManager_active[(offsetof(cWeaponsManager, m_active) == 0x1a0) ? 1 : -1];
+typedef char _chk_cWeaponsManager_band[(offsetof(cWeaponsManager, m_bandRenderer) == 0x220) ? 1 : -1];
+typedef char _chk_cWeaponsManager_bonus[(offsetof(cWeaponsManager, m_bonusRenderer) == 0x2f8) ? 1 : -1];
+typedef char _chk_cWeaponsManager_pick[(offsetof(cWeaponsManager, m_numPickups) == 0x394) ? 1 : -1];
+typedef char _chk_cWeaponsManager_size[(sizeof(cWeaponsManager) == 0x498) ? 1 : -1];
+
+void operator delete(void *p);           // 0x004a41b0
+
+#endif // LR2_WEAPONSMANAGER_H

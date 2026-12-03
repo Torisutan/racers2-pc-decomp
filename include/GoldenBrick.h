@@ -1,0 +1,62 @@
+// Golden Brick.cpp - cGoldenBrick. PS2 twin Golden Brick.cpp / cGoldenBrick. Anchored by GetObjectSize = `mov eax,0x128; ret`
+// (unique @0x0043b540, single vtable ref -> no ICF fold). GetObjectSize sweep. See [[legoweapons-subsystem]].
+
+#ifndef GOLDENBRICK_H
+#define GOLDENBRICK_H
+
+#include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303170)
+
+#include "Renderer.h"        // cRenderer::UnloadTexture (0x4c0ee0)
+#include "Particles.h"       // gParticleManager + FreeParticle (0x4bd590)
+#include "MemorySystem.h"    // cMemorySystem::GetMemorySys (0x4a3ed0) / FreeMemory (0x4a4150)
+#include "AwardDisplay.h"    // sModelTracker gModelTracker (0x579168) + DeleteModel (0x4a7a70)
+extern cRenderer *gpRenderer;   // 0x00549dfc
+
+struct sInitGoldenBrick;
+
+// A shutdown-able sub-object (@+0xc4): only vtable slot 0 (the scalar-deleting dtor) is vcalled with flag 1.
+struct cGBSubObject { virtual void *ScalarDtor(int flags); };   // vtable[0] = ??_G scalar deleting dtor
+
+// cGoldenBrick — a collectable golden-brick game object (cObject subclass in retail; modelled flat here
+// since the factory/size goldens never touch the base). m_name (+0x10) ends in a digit '1'-'3' giving the
+// hidden-slot index; cStoryManager reads it + calls GoldenBrickCollected. Extended 2026-07-18 to absorb
+// the StoryControl.h consumer copy (was a thin dup). Size/ctor goldens use literals, so fields are inert.
+// **REAL BASE 2026-08-14 (tick 20s):** retail is `cGoldenBrick : cGeneralStatic`, and the layout proves it --
+// sizeof(cGeneralStatic) is 0xb4 and the ctor's first own-field store is at exactly +0xb4, the last at +0x124
+// (+4 = 0x128 = GetObjectSize). Was modelled flat (`char _pad[0x10]; char m_name[1];`), which forced the base
+// ctor to be spelled as an explicit `Construct(...)` call in the ctor BODY. The brick name at +0x10 lives
+// inside the cObject subobject; its one consumer (StoryControl.cpp) now reaches it by offset.
+struct cGoldenBrick : cGeneralStatic {
+    int  m_state;                           // +0xb4  fade state (StartFade)
+    int  m_alpha;                           // +0xb8  fade alpha
+    void *m_model0;                         // +0xbc  cached model (deleted backward in ShutDownObject)
+    void *m_model1;                         // +0xc0  cached model
+    int  m_subObject;                       // +0xc4  cGBSubObject * (vcall slot 0, flag 1)
+    char _pad_c8[0x108 - 0xc8];             // +0xc8  (particle pool @+0x118/0x11c, texture @+0x120)
+    int  m_108;                             // +0x108
+    char _pad_10c[0x124 - 0x10c];           // +0x10c
+    int  m_124;                             // +0x124
+
+    cGoldenBrick(sInitGoldenBrick &init);   // 0x0043b4e0 [declared-only ctor; masked reloc]
+    int  GetObjectSize();                   // 0x0043b540 (PS2 cGoldenBrick::GetObjectSize) -- return 0x128
+    void GoldenBrickCollected();            // 0x0043c190  forward to StartFade(0) (fade the brick out)
+    void StartFade(int fade);               // 0x0043c140  fade in (fade!=0) or out (fade==0): sets state @+0xb4 + alpha @+0xb8
+    // ORACLE-ATTESTED t322 (was the invented `FadeVisHelper`): LR2.MAP has
+    // `SwitchVisOnOff__12cGoldenBrickFi (func,global) found in Golden Brick.cpp`, PS2 0x00352400 size 0xD0.
+    // **THIS ADDRESS IS AN ICF FOLD**: the oracle ALSO has SwitchVisOnOff__12cBonusVortexFi (Bonus Vortex.cpp,
+    // PS2 0x00362690) at the SAME SIZE 0xD0, and only one PC body survives. Both classes' method is named
+    // SwitchVisOnOff, which is exactly why they folded. The row lives on the cBonusVortex side
+    // (src/bonusgame/BonusVortex.cpp, inside that contiguous /Gy- cluster); this stays declared-only.
+    void SwitchVisOnOff(int on);            // 0x00439b50 [declared-only; ICF fold, see BonusVortex.cpp]
+    void ShutDownObject();                  // 0x0043b8c0 (slot 7 teardown)
+};
+
+// Layout assertion: the real base plus the own-field span must reproduce GetObjectSize's 0x128 exactly.
+typedef char _chk_cGoldenBrick_size[(sizeof(cGoldenBrick) == 0x128) ? 1 : -1];
+
+// cRegisterGoldenBrick — the object-registry factory for cGoldenBrick (PS2 cRegisterGoldenBrick, Golden Brick.cpp).
+struct cRegisterGoldenBrick {
+    void *MakeGameObj(int version, void *initData);   // 0x0043b4b0  new(0x128) + cGoldenBrick ctor
+};
+
+#endif // GOLDENBRICK_H

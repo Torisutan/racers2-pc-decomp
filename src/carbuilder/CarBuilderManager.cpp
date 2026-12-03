@@ -1,0 +1,855 @@
+// Car Builder Manager.cpp — cCarBuilderManager::GetStoredWheelModel (PC reconstruction).
+// PS2 oracle: Car Builder Manager.cpp. See include/CarBuilderManager.h. Backend: base.
+
+#include "CarBuilderManager.h"
+// ----------------------------------------------------------------------------------------------
+// DATA OWNED BY THE `Car Builder.cpp` COMPILAND (LR2.MAP names all eight below in that TU). No src file
+// exists for Car Builder.cpp yet -- cCarBuilderManager methods from BOTH Car Builder.cpp and
+// Car Builder Manager.cpp already live in this file (see the SaveCarToGarage note below), so the data
+// goes here too. TODO: move with those methods if a Car Builder.cpp TU is ever opened.
+//
+// CarDisplayInfo is a genuine constant: .rdata on PC (0x005327d0) as well as .rodata on PS2 (304 bytes
+// = 76 floats), no WRITE xref. The values below are read straight out of the image, 8 per line; the
+// consumer indexes pairs (CarDisplayInfo[k*2], the leading float is the display scale) with k <= 0x25,
+// so 76 entries is exactly the extent the map attests.
+float CarDisplayInfo[76] = {
+    1.2f, 0.0f, 1.0f, 0.5f, 1.0f, 0.7f, 1.4f, 0.2f,
+    0.9f, 0.0f, 1.0f, 0.0f, 0.9f, 1.2f, 1.3f, 0.5f,
+    1.3f, 0.2f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.6f,
+    1.0f, 0.6f, 0.9f, 0.0f, 0.9f, 1.8f, 1.3f, 0.2f,
+    1.3f, 0.3f, 1.3f, 0.4f, 1.0f, 0.4f, 1.0f, 0.0f,
+    1.1f, 0.5f, 1.1f, 1.0f, 1.0f, 0.0f, 1.4f, 0.2f,
+    1.5f, 0.5f, 1.2f, 0.2f, 1.2f, 0.0f, 1.1f, -0.3f,
+    1.5f, 0.0f, 1.2f, 0.3f, 1.2f, 0.4f, 1.3f, 0.8f,
+    1.2f, 0.5f, 1.1f, -0.1f, 1.1f, 0.2f, 1.1f, 0.1f,
+    1.0f, 0.3f, 0.8f, -0.4f
+};   // 0x005327d0  (LR2.MAP .rodata 0x38a170, 304 bytes)
+
+// The seven camera/car placement Vectors are ORACLE-NAMED in the same TU and PS2 keeps them in .rodata,
+// but on PC they sit in .data (0x00571470..0x005715e8) and every one reads 0x00000000 in the image:
+// they are written by MSVC static-initialiser stubs in the run at 0x004674e0..0x0046779f -- one stub per
+// object, e.g. 0x004674f0 stores {0.0, -10.0, 10.0} into CarBuilderCarPosition and 0x00467760 stores
+// {0.0, 1000.0, -2000.0} (0xc4fa0000) into CarDisplayCarPosition. Zero is therefore the load-time value and a
+// literal initialiser would be a fabrication; the stubs are an un-reconstructed function tranche.
+// TODO: implement the stub run. Full evidence: docs/evidence/carbuilder/evidence-sinit-stubs.md --
+// 16 stubs, one _initterm group, array 0x0053d740..0x0053d77c, each stub a 0x20-aligned jmp thunk with
+// the body at +0x10. Runtime values: TopDownCameraLookOffsetDisplay {0,0,0}, TopDownCameraOffset
+// {0,34,0}, CarBuilderCarPosition {0,-10,10}, ThreeDCameraTargetOffset {0,2,0}, ThreeDCameraCircleCentre
+// {0,5,0}, TopDownCameraLookOffsetBuild {-0.2,0,0.4}, CarDisplayCarPosition {0,1000,-2000}.
+// The same run also fills 0x005714b8 {-1,0,0} and 0x005715d0 {0,1,0}, which stay undefined. LR2.MAP DOES
+// name two 12-byte .rodata objects TopDownCameraUpDir @0x38a310 and ThreeDCameraUpDir @0x38a340, and the
+// PS2 order [...UpDir 0x38a340][CarDisplayCarPosition 0x38a350] matches the PC order
+// [...0x005715d0][CarDisplayCarPosition 0x005715e8], and both are unit vectors used as the `up` argument
+// of PointAtThereFromHere in UpdateCameras 0x00469c50 -- so those two PC slots are almost certainly the
+// UpDir twins. Binding is still [inferred] (no PC names exist), so no rename here: see queue
+// rename-updir-candidates.
+Vector TopDownCameraLookOffsetDisplay;   // 0x00571470
+Vector TopDownCameraOffset;              // 0x00571488
+Vector CarBuilderCarPosition;            // 0x00571498  <- stub 0x004674f0
+Vector ThreeDCameraTargetOffset;         // 0x005714c8  <- stub 0x00467670
+Vector ThreeDCameraCircleCentre;         // 0x005714d8  <- stub 0x00467640
+Vector TopDownCameraLookOffsetBuild;     // 0x005715c0  <- stub 0x004675b0
+Vector CarDisplayCarPosition;            // 0x005715e8  <- stub 0x00467760
+
+#include "UniqueBlocks.h"   // cLegoUniqueBlocks::GetBrickScale/GetBrickOriIndex/GetBrickOffset
+#include "BuilderCommon.h"  // cScrollingMenu (the menu @+0x490) + sScrollingMenuItem
+#include "BrickBuilder.h"   // cBrickManager::DeselectCurrentBrick (the held brick @+0x20)
+#include "NPCText.h"        // cNPCTextManager::StartNPCText (0x0045faf0)
+#include "GameData.h"       // gpGameData @0x0053e3bc — LoadPreBuiltCars reads the saved-car records
+                            // + gpRaceData @0x0053e3c0 — SetUpMiniFig reads the saved appearance record
+#include "Minifigs.h"       // cLegoMiniFig part setters + gBodypartMgr @0x00554494
+#include "Secondaries.h"    // cSecondaryManager::GetMiniFig (0x00429180)
+#include "CharacterInfo.h" // sCharacterInfo — the 4-int appearance record SetUpMiniFig copies
+// placement new comes from include/CollisionSystem.h (included below); do not redefine it here.
+// 0x00554490: was `g_npcTextMgr` here, a second symbol on NPCText.h's g_npcTextMgr (included above).
+
+// cCarBuilderManager::LoadWheelModels()  (OG 0x00467de0, 0x66; PS2 LoadWheelModels__18cCarBuilderManagerFv
+// @0x26d7c0) -- allocate the 0x38-byte stored-wheel-model table (@+0x27e0) from the high heap, then walk the
+// 14 fixed-width name slots: load a cModel for each non-empty name (null handle for empty ones).
+void cCarBuilderManager::LoadWheelModels()
+{
+    void *buf = cMemorySystem::GetMemorySys()->GetMemoryHigh(0x38, "Stored wheel models for car builder");
+    m_wheelModels = (cModel **)buf;
+    for (int i = 0; i < 14; i++) {
+        if (g_wheelModelNames[i][0] != '\0')
+            m_wheelModels[i] = cModel::Read(g_wheelModelNames[i], 0, 0, 0);
+        else
+            m_wheelModels[i] = 0;
+    }
+}
+
+// cCarBuilderManager::FreeWheelModels()  (OG 0x00467e50, 0x4d) -- the exact teardown complement of
+// LoadWheelModels above: walk the 14 stored wheel models BACKWARD, hand each non-null one to
+// cModelTracker::DeleteModel and null the slot if the tracker actually released it, then free the table.
+//
+// **THE NAME IS OURS, AND THE SEARCH THAT FAILED IS RECORDED.** LR2.MAP's Car Builder.cpp (31 rows) has NO
+// row between LoadWheelModels and GetStoredWheelModel, which is exactly where this address sits -- the PC
+// order matches the oracle order on both sides of it. All 29 cCarBuilderManager entries in
+// tools/ps2_symbols.json carry addresses, so the address-less-symbol route (which names functions the PS2
+// inlined) offers nothing either. Its ONLY caller is 0x00468ee0, the function immediately after
+// cCarBuilderManager::End() -- i.e. Destroy() by oracle order -- so the PS2 build inlined this teardown
+// into Destroy() (PS2 0xf0) and the PC outlined it. FreeWheelModels is a repo name chosen to mirror
+// LoadWheelModels.
+//
+// THE SLOT COUNT IS PINNED THREE WAYS, none of them this body alone: LoadWheelModels allocates 0x38 bytes
+// (= 14 pointers) and fills slots 0,4,..,0x34 going UP; this loop runs 0x34 down to 0 (`sub esi,4` / `jns`);
+// and CarBuilderManager.h already documents "14 fixed-width (0x80) name slots".
+//
+// SIZE 0x4d RE-DERIVED: `c3` at 0x00467e9c, then three 0x90 up to GetStoredWheelModel at 0x00467ea0.
+//
+// The table pointer @+0x27e0 is RE-READ every time -- twice inside the loop and once for the free -- so the
+// expression is written out each time rather than cached in a local.
+//
+// *** NOT BYTE-MATCHED: 88.0% skeleton, 25 vs 25 instructions, control flow 100%. NOT BANKED AS A GOLDEN. ***
+// The entire residual is the SIB operand ROLES in two instructions: the OG encodes `mov eax,[eax+esi]` and
+// `mov [ecx+esi],0` (base = the freshly loaded table pointer, index = the slot), while VC6 emits the same
+// two addresses as `[esi+eax]` / `[esi+ecx]` (base = slot). Same effective address, different SIB byte.
+// TRIED AND DID NOT MOVE IT: `tbl + slot`, `slot + tbl`, and a named `char *tbl` local inside the loop.
+// A BACKEND SWEEP IS NOT A FLOOR VERDICT HERE -- base/sp5/pack/pack5/rtm all return the IDENTICAL 88.0%,
+// which by the standing rule means the SOURCE SHAPE is still wrong rather than the toolchain being at fault.
+// Worth noting the already-banked LoadWheelModels above addresses the SAME table with the OPPOSITE roles
+// (`mov [edi+ecx],eax`, base = slot) from the same source spelling, so the choice is not driven by operand
+// order in the source. The receiver hoist below WAS a real fix (it removed the tail divergence).
+void cCarBuilderManager::FreeWheelModels()
+{
+    int slot = 0x34;
+    do {
+        char *tbl = (char *)*(void **)((char *)this + 0x27e0);
+        cModel *m = *(cModel **)(tbl + slot);
+        if (m != 0 && gModelTracker.DeleteModel(m))
+            *(cModel **)((char *)*(void **)((char *)this + 0x27e0) + slot) = 0;
+        slot -= 4;
+    } while (slot >= 0);
+
+    // The RECEIVER is hoisted: the OG calls GetMemorySys FIRST and only then loads the table pointer for
+    // the argument. Written as one expression, VC6 evaluates the argument first and the two swap.
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    ms->FreeMemory(*(void **)((char *)this + 0x27e0));
+}
+
+// cCarBuilderManager::MakeTickMenuItem(int, sInitScrollingMenuItem&)  (OG 0x00469450, 0x58; `this` dead) --
+// populate the "tick" scrolling-menu-item descriptor: value + fixed layout constants + the tick.tga icon path,
+// with the unused slots zeroed and the disabled/handle slots set to -1.
+void cCarBuilderManager::MakeTickMenuItem(int a, sInitScrollingMenuItem &out)
+{
+    int *p = out.f;
+    p[0] = a;
+    p[1] = 9;
+    p[2] = 999;
+    p[3] = (int)"Game Data\\Frontend\\Ch Builder Bits\\tick.tga";
+    p[4] = 0;
+    p[5] = 0;
+    p[6] = 0;
+    p[7] = 0x57;
+    p[8] = -1;
+    p[9] = 0;
+    p[10] = 0;
+    p[0xb] = 0;
+    int *q = p + 0xc;
+    for (int i = 5; i != 0; i--) *q++ = -1;
+}
+
+// cCarBuilderManager::MakePreBuiltCarMenuItem(int, int, sBrickCreationWrapper*, sInitScrollingMenuItem&)
+// (OG 0x004694b0, 0x76; `this` dead) -- populate a pre-built-car scrolling-menu item: value + wrapper +
+// fixed layout constants + the clamped table's name/subtitle handles, with the disabled slots set to -1.
+void cCarBuilderManager::MakePreBuiltCarMenuItem(int a, int b, sBrickCreationWrapper *wrap, sInitScrollingMenuItem &out)
+{
+    if (b > 0x25)
+        b = 0x25;
+    int *p = out.f;
+    p[2] = a;
+    p[3] = 0;
+    p[4] = 0;
+    p[0] = 1;
+    p[1] = 9;
+    p[7] = -1;
+    p[5] = (int)wrap;
+    p[6] = 2;
+    int u = (&g_preBuiltCarName)[b * 2];
+    p[10] = 0xe1;
+    p[9] = u;
+    p[0xb] = (&g_preBuiltCarSub)[b * 2];
+    p[8] = -1;
+    int *q = p + 0xc;
+    for (int i = 5; i != 0; i--)
+        *q++ = -1;
+}
+
+// cCarBuilderManager::MakeGarageCarMenuItem(int, sBrickCreationWrapper*, sInitScrollingMenuItem&)
+// (OG 0x00469530, 0x60; `this` dead) -- populate the "garage car" scrolling-menu item with fixed layout
+// constants + the (non-indexed) garage-car name/subtitle handles; disabled slots set to -1.
+void cCarBuilderManager::MakeGarageCarMenuItem(int a, sBrickCreationWrapper *wrap, sInitScrollingMenuItem &out)
+{
+    int *p = out.f;
+    p[2] = a;
+    p[3] = 0;
+    p[4] = 0;
+    p[0] = 0xb;
+    p[1] = -1;
+    p[7] = -1;
+    p[5] = (int)wrap;
+    p[6] = 2;
+    int u = g_garageCarName;
+    p[10] = 0xe1;
+    p[9] = u;
+    p[0xb] = g_garageCarSub;
+    p[8] = -1;
+    int *q = p + 0xc;
+    for (int i = 5; i != 0; i--)
+        *q++ = -1;
+}
+
+// cCarBuilderManager::MakeBrickMenuItem(cLegoUniqueBlocks*, char*, tBrickType, int, sInitScrollingMenuItem&)
+// (OG 0x00469590, 0xa0; `this` dead) -- populate a brick scrolling-menu item with the block's scale/ori/offset
+// (from the unique-blocks table) + name + type; the chassis-index slot resolves the name only for type 0.
+void cCarBuilderManager::MakeBrickMenuItem(cLegoUniqueBlocks *blocks, char *name, int type, int idx, sInitScrollingMenuItem &out)
+{
+    int *p = out.f;
+    p[0] = type + 3;
+    p[4] = (int)name;
+    p[1] = 9;
+    p[2] = idx;
+    p[7] = -1;
+    p[3] = 0;
+    p[5] = 0;
+    p[6] = 1;
+    *(float *)&p[9] = blocks->GetBrickScale(idx);
+    p[10] = blocks->GetBrickOriIndex(idx);
+    *(float *)&p[0xb] = blocks->GetBrickOffset(idx);
+    if (type == 0)
+        p[8] = GetChassisIndexFromChassisName(name);
+    else
+        p[8] = -1;
+    int *q = p + 0xc;
+    for (int i = 5; i != 0; i--)
+        *q++ = -1;
+}
+
+// cCarBuilderManager::SetUpMiniFig()  (OG 0x004697a0, 0x132 bytes; PS2 0x0026fc00, 344B) — check out a
+// minifig if we do not hold one (@+0x27dc == -1), then dress it from this player's saved appearance record
+// (gpRaceData + this->f0c*0x344 + 0x370, four ints: head/face/torso/legs). Each index is CLAMPED to the
+// last valid slot: gBodypartMgr (@0x554494) holds a count per category at +0x458/+0x470/+0x460/+0x468, and
+// anything outside [count-8, count) is forced to count-8. Body-confirmed 1:1 against the twin, which names
+// every callee. The head/face setters are now correctly named (RESOLVED 2026-08-01 in include/Minifigs.h
+// via the PS2 map: 0x0044f570 == PickHead, 0x0044f690 == PickFace); the twin's argument order — head
+// index to PickHead, face index to PickFace — is exactly what this code passes.
+void cCarBuilderManager::SetUpMiniFig()
+{
+    if (*(int *)((char *)this + 0x27dc) == -1)
+        *(int *)((char *)this + 0x27dc) =
+            g_secondaryManager->GetMiniFig(*(cLegoMiniFig **)((char *)this + 0x27d8));
+
+    // The appearance record is COPIED into a local sCharacterInfo, not read field-by-field through a
+    // pointer: the OG stores all four values into stack slots (and `legs` into TWO, the tell of a struct
+    // copy plus a named variable). CharacterInfo.h documents this exact 4-int record as the one feeding
+    // PickHead/PickFace/PickTorso/PickLegs.
+    sCharacterInfo info = gpRaceData->m_players[*(int *)((char *)this + 0xc)].m_character;
+    int head = info.head;
+    int face = info.face;
+    int torso = info.torso;
+    int legs = info.legs;
+
+    // All four counts are read UP FRONT, not inline at each clamp: the OG loads +0x470/+0x458/+0x460/+0x468
+    // in one block and spills them, which together with the four record values is what makes its frame 40
+    // bytes. Reading them at the point of use keeps everything in registers and loses the whole shape.
+    int nHead = *(int *)((char *)gBodypartMgr + 0x458);
+    int nFace = *(int *)((char *)gBodypartMgr + 0x470);
+    int nTorso = *(int *)((char *)gBodypartMgr + 0x460);
+    int nLegs = *(int *)((char *)gBodypartMgr + 0x468);
+
+    if (head < nHead - 8 || nHead <= head)
+        head = nHead - 8;
+    if (face < nFace - 8 || nFace <= face)
+        face = nFace - 8;
+    if (torso < nTorso - 8 || nTorso <= torso)
+        torso = nTorso - 8;
+    if (legs < nLegs - 8 || nLegs <= legs)
+        legs = nLegs - 8;
+
+    cLegoMiniFig *mf = *(cLegoMiniFig **)((char *)this + 0x27d8);
+    mf->PickHead(head);
+    mf->PickFace(face);
+    mf->PickExpression(0);
+    mf->PickTorso(torso, 0);
+    mf->PickLegs(legs);
+    mf->ChangeMiniFigMode(4);
+}
+
+// cCarBuilderManager::End()  (OG 0x00468e30, 0xaa bytes; PS2 0x0026ed10, 296B) — tear the car builder down.
+// Body-confirmed 1:1 against the twin, which names every callee. Mark the state dead (+8 = -1); drop the
+// NPC text unless the manager is busy (@+0x5c); clear the brick manager (@+0x20) and destroy the displayed
+// car (@+0x24); hide the embedded static-overlay (@+0x8c) and scrolling menu (@+0x490); free the two
+// text-string banks BACKWARD (2 slots ending at +0x88, then 4 ending at +0x80), nulling each as it goes;
+// return the minifig, lights and cameras; finally clear the pre-built car list. That last step is INLINED
+// on PS2 but OUTLINED on PC into 0x00467f50, so it is a call here.
+void cCarBuilderManager::End()
+{
+    m_state = -1;
+    if (g_npcTextMgr->npcType == 0)
+        g_npcTextMgr->RemoveNPCText(0);
+    m_brickMgr->ClearBrickManager();
+    m_carDisplay->DestroyCar();
+    m_overlays.Hide();
+    m_menu.Hide();
+    cTextString **p = &m_texts[5];
+    int n = 2;
+    do {
+        if (*p != 0) {
+            (*p)->Free();
+            *p = 0;
+        }
+        p--;
+        n--;
+    } while (n != 0);
+    p = &m_texts[3];
+    n = 4;
+    do {
+        if (*p != 0) {
+            (*p)->Free();
+            *p = 0;
+        }
+        p--;
+        n--;
+    } while (n != 0);
+    ReturnMiniFig();
+    ReturnLights();
+    ReturnCameras();
+    ClearPreBuiltCars();
+}
+
+// cCarBuilderManager::LoadPreBuiltCars()  (OG 0x00467eb0, 0x99 bytes; PS2 0x0026d890, 256B) — build this
+// world's pre-built-car pointer list at this+0x34. Two sources, two counts: first copy the world's slice of
+// the secondary manager's global car list (@+0x180, slice given by FirstCarsPerWorld/NumCarsPerWorld indexed
+// by the world @+0x04), counting into +0x28; then append any of the 8 SAVED car records that are non-empty
+// (game-data block, stride 0x2f4 = 0xbd dwords, base +0x94c within the world's 0x17a0-byte region), counting
+// into +0x2c. Body-confirmed 1:1 against the twin, which names both index tables.
+void cCarBuilderManager::LoadPreBuiltCars()
+{
+    *(int *)((char *)this + 0x28) = 0;
+    *(int *)((char *)this + 0x2c) = 0;
+    // `world` is NOT cached across the two sections: the OG re-reads [ecx+4] for the second one. The two
+    // reads here are adjacent so MSVC CSEs them into the single `shl eax,2` the OG shares between tables.
+    int first = FirstCarsPerWorld[*(int *)((char *)this + 4)];
+    int last = first + NumCarsPerWorld[*(int *)((char *)this + 4)] - 1;
+    int n = 0;
+    if (first <= last) {
+        // DOWN-counting trip counter (the OG's `dec eax; jnz`), with the total kept for the second section.
+        int cnt = last - first + 1;
+        n = cnt;
+        int *src = (int *)((char *)g_secondaryManager + 0x180 + first * 4);
+        int *dst = (int *)((char *)this + 0x34);
+        do {
+            *dst++ = *src++;
+            *(int *)((char *)this + 0x28) = *(int *)((char *)this + 0x28) + 1;
+            cnt--;
+        } while (cnt != 0);
+    }
+    int *rec = (int *)((char *)gpGameData + *(int *)((char *)this + 4) * 0x17a0 + 0x94c);
+    int *out = (int *)((char *)this + 0x34 + n * 4);
+    int i = 8;
+    do {
+        if (*rec != 0) {
+            *out++ = (int)rec;
+            *(int *)((char *)this + 0x2c) = *(int *)((char *)this + 0x2c) + 1;
+        }
+        rec += 0xbd;
+        i--;
+    } while (i != 0);
+}
+
+// cCarBuilderManager::ClearPreBuiltCars()  (OG 0x00467f50, 0x23 bytes, `ret` at 0x00467f72 then THIRTEEN
+// `90`) -- tear down the list LoadPreBuiltCars built: zero the (+0x28 + +0x2c) used slots, then zero both
+// counts. Nullary __thiscall (bare `ret`, ecx = this, nothing pushed).
+//
+// **THE ARRAY IS AT +0x34, NOT +0x30.** The OG does `lea edx,[ecx+eax*4+0x34]` then `sub edx,4`, and the
+// header comment reads that post-subtraction value as the base. It is not: with the array at +0x34,
+// `this + n*4 + 0x30` is exactly `&arr[n-1]`, which is where a backward walk starts. **LoadPreBuiltCars
+// (right above) writes the same list at +0x34, so the two agree once the `lea` is read correctly.**
+//
+// SHAPES PINNED FROM THE BYTES:
+//  (1) THE LOOP RUNS BACKWARD and the pointer and counter step together -- `sub edx,4` / `dec eax` /
+//      `mov [edx],esi` / `jnz`. It is a do-while over a hoisted guard (`cmp eax,esi` / `jle`), not a
+//      forward `for`.
+//  (2) **ZERO IS CSE'd INTO A REGISTER (34b/34c).** `xor esi,esi` happens BEFORE the guard, and that esi
+//      is then the compare operand, the stored value, and both final count stores -- four uses, so MSVC
+//      parks it. Writing the literal 0 at each site is what produces that.
+void cCarBuilderManager::ClearPreBuiltCars()
+{
+    int n = m_numPreBuiltCars + m_numGarageCars;
+    int *arr = m_cars;
+    while (n > 0) {
+        --n;
+        arr[n] = 0;
+    }
+    m_numPreBuiltCars = 0;
+    m_numGarageCars = 0;
+}
+
+// One saved-car record in the game-data garage bank. SIZE-ONLY (33b): 0x2f4 is forced by the OG's
+// `mov ecx,0xbd` + `rep movsd` (0xbd dwords), and NO fields are claimed. LoadPreBuiltCars walks the same
+// records with the same 0x2f4 stride.
+struct sSavedCarRecord { char raw[0x2f4]; };
+
+// cCarBuilderManager::StoreBuildToSavedSlot(int)  (OG 0x00467f80, 0x66 bytes, `ret 4` at 0x00467fe3 then
+// TEN `90`) -- copy the current build into the world's 8-slot saved-car bank. `slot == -1` means "first
+// free slot"; any other value indexes directly.
+//
+// **THE ORACLE NAMES THIS: `SaveCarToGarage__18cCarBuilderManagerFi (Car Builder.cpp)`** -- an
+// address-less LR2.MAP symbol row, the same class that names DestroyPreBuiltCars, and `Fi` = one int,
+// which matches `ret 4`. The header's "the PS2 twin INLINES this ... so the oracle has no name for it"
+// is therefore wrong, exactly as it was for 0x00467f50. **The rename is batched, not taken here.**
+//
+// SHAPES PINNED FROM THE BYTES:
+//  (1) The world-region arithmetic is the SAME strength-reduced `* 0x17a0` LoadPreBuiltCars uses
+//      (`shl 6` / `sub` / `lea *3` / `shl 5`), and the `slot * 0x2f4` index reduces the same way with
+//      the final `* 4` folded into `lea [edi+eax*4]`. Both come from writing the plain multiply.
+//  (2) **THE FREE-SLOT SEARCH TESTS `i >= 8` TWICE IN SOURCE AND MSVC FOLDS ONE OF THEM.** The loop's
+//      own exhaust jumps straight to the return, while the break path falls into a second `cmp eax,8`
+//      that is provably false there. Writing the redundant post-loop check is what produces both.
+//  (3) The copy is a STRUCT ASSIGNMENT, not a memcpy call: `rep movsd` with a literal count and no
+//      call, which is the size-forced codegen of a 0x2f4-byte type (33b).
+void cCarBuilderManager::StoreBuildToSavedSlot(int slot)
+{
+    char *rec = (char *)gpGameData + *(int *)((char *)this + 4) * 0x17a0 + 0x94c;
+    if (slot == -1) {
+        // **THE LOOP ROTATION IS NOT SOURCE-CONTROLLED -- MEASURED, DO NOT RE-TRY.** Ours peels the first
+        // test (`mov edx,[edi]` / `test edx,edx`) and repeats it at the bottom; the OG is TOP-tested with
+        // an unconditional `jmp` back. Rewriting this `while` as the `for(;;)` + leading `if/break` below
+        // changed NOTHING (88.9 both ways, identical diff), and a full backend sweep -- sp5, pack, pack5,
+        // rtm -- was also invariant at 88.9. So the rotation is the optimiser's, not a spelling choice.
+        int i = 0;
+        for (;;) {
+            if (*(int *)rec == 0)
+                break;
+            ++i;
+            rec += 0x2f4;
+            if (i >= 8)
+                break;
+        }
+        if (i >= 8)
+            return;
+    } else {
+        rec += slot * 0x2f4;
+    }
+    *(sSavedCarRecord *)rec =
+        *(const sSavedCarRecord *)(*(char **)((char *)this + 0x20) + 0x1a8);
+}
+
+// cCarBuilderManager::GetStoredWheelModel(int)  (OG 0x00467ea0, 0x10 bytes)
+cModel* cCarBuilderManager::GetStoredWheelModel(int idx)
+{
+    return m_wheelModels[idx];
+}
+
+// cCarBuilderManager::GetState(int&)  (OG 0x0046a000, 0x40 bytes) — write the sub-state (@+0x10) into `out`,
+// then map the main state (@+8) to an external code: 1 -> GetChooseBrickState(), 3 -> 10, 2 -> 6, 0 -> 0,
+// anything else -> -1.
+int cCarBuilderManager::GetState(int &out)
+{
+    out = m_subState;
+    int s = m_state;
+    if (s == 1)
+        return GetChooseBrickState();
+    int r = -1;
+    switch (s) {
+    case 0: r = 0; break;
+    case 2: r = 6; break;
+    case 3: r = 10; break;
+    }
+    return r;
+}
+
+#include "Lighting.h"   // cLight::SwitchLight 0x004bed30 plus cAmbientLight/cDirectionalLight::SetLightInfo (all PS2-attested)
+
+// A 16-byte light parameter block (the OG copies three of them per light as whole-struct dword pairs).
+struct sLightBlock16 { int d[4]; };
+
+// The builder's light preset TABLE: 3 records of 0x3c bytes at 0x005714e8..0x0057159c. Each record is three
+// 16-byte blocks that land on the light's +0x58/+0x68/+0x78, plus a 12-byte DIRECTION vector that lands on
+// +0x94. NOTE the OG's loop induction variable is `&rec.dir` (it walks 0x00571518 -> 0x005715cc, i.e. the
+// dir field of each record), so the three blocks are read at -0x30/-0x20/-0x10 from it -- strength
+// reduction, not a different layout.
+struct sBuilderLightDesc {
+    sLightBlock16 b58;    // +0x00 -> light+0x58
+    sLightBlock16 b68;    // +0x10 -> light+0x68
+    sLightBlock16 b78;    // +0x20 -> light+0x78
+    Vector        dir;    // +0x30 -> light+0x94 (normalised IN PLACE, returned length discarded)
+};
+extern sBuilderLightDesc g_builderLightTable[3];   // 0x005714e8
+extern int g_builderLightColour5714b0;             // 0x005714b0  packed ambient colour
+
+// The borrowed light object as this function fills it. cAmbientLight/cDirectionalLight are only
+// forward-declared in Secondaries.h, so the copy targets are reached through a local view.
+struct sBuilderLightObj {
+    char          pad00[0x58];
+    sLightBlock16 b58;     // +0x58
+    sLightBlock16 b68;     // +0x68
+    sLightBlock16 b78;     // +0x78
+    char          pad88[0x8c - 0x88];
+    int           colour;  // +0x8c  packed ARGB consumed by cAmbientLight::SetLightInfo
+    char          pad90[0x94 - 0x90];
+    Vector        dir;     // +0x94
+};
+
+// cCarBuilderManager::SetUpLights()  (OG 0x00469920, 0x107 bytes) -- the MIRROR of ReturnLights below:
+// borrow one ambient light (out-ptr @+0x27b8, slot @+0x27bc) and three directional lights (out-ptrs
+// @+0x27c0.., slots @+0x27cc..) from the secondary manager, and load each with its preset.
+//
+// The two parallel arrays are exactly the layout ReturnLights already documents from the other side: it
+// walks the SLOT array down from +0x27d4 and reaches the light pointer at `slot-3`; this function walks the
+// POINTER array up from +0x27c0 and reaches the slot at `+0xc`. Same 3 pairs, opposite direction.
+//
+// `this->ambient` (+0x27b8) is RE-READ for the SetLightInfo call -- the OG reloads it rather than keeping it.
+void cCarBuilderManager::SetUpLights()
+{
+    char *base = (char *)this;
+
+    int a = *(int *)(base + 0x27bc);
+    if (a == -1)
+        *(int *)(base + 0x27bc) =
+            g_secondaryManager->GetAmbientLight(*(cAmbientLight **)(base + 0x27b8));
+
+    ((sBuilderLightObj *)*(void **)(base + 0x27b8))->colour = g_builderLightColour5714b0;
+    ((cAmbientLight *)*(void **)(base + 0x27b8))->SetLightInfo();
+
+    sBuilderLightDesc *d = g_builderLightTable;
+    cDirectionalLight **lp = (cDirectionalLight **)(base + 0x27c0);
+    do {
+        if (((int *)lp)[3] == -1) {
+            ((int *)lp)[3] = g_secondaryManager->GetDirectionalLight(*lp);
+            d->dir.Normalise();                       // return value (the length) deliberately discarded
+            sBuilderLightObj *L = (sBuilderLightObj *)*lp;
+            L->b58 = d->b58;
+            L->b68 = d->b68;
+            L->b78 = d->b78;
+            L->dir = d->dir;
+            ((cLight *)L)->SwitchLight(1);
+            ((cDirectionalLight *)L)->SetLightInfo();
+        }
+        lp++;
+        d++;
+    } while (d < g_builderLightTable + 3);
+}
+
+// cCarBuilderManager::ReturnLights()  (OG 0x00469a30, 0x6d bytes) — hand back to the secondary manager the 3
+// checked-out directional lights (slots @+0x27d4 walked down, out-ptrs @+0x27c8 down) and the ambient light
+// (slot @+0x27bc, out-ptr @+0x27b8), clearing each slot/pointer.
+// REIMPLEMENTED STRENGTH-REDUCTION FLOOR: 94.3% (pack) / 88.2% (base), behaviorally exact. Sole residual =
+// the directional-loop out-pointer: OG recomputes `lea edi,[esi-0xc]` inside the if each iteration, but MSVC
+// strength-reduces our `slot-3` into a parallel walking pointer (`sub edi,4`) regardless of source shape
+// (tried out-local scoped in the if, int-indexing, char* arithmetic — invariant across all 5 backends). No golden.
+void cCarBuilderManager::ReturnLights()
+{
+    char *base = (char *)this;
+    int *slot = (int *)(base + 0x27d4);
+    int n = 3;
+    do {
+        if (*slot != -1) {
+            g_secondaryManager->ReturnDirectionalLight(*(cDirectionalLight **)(slot - 3), *slot);
+            *slot = -1;
+            slot[-3] = 0;
+        }
+        slot--;
+        n--;
+    } while (n != 0);
+    int a = *(int *)(base + 0x27bc);
+    if (a != -1) {
+        g_secondaryManager->ReturnAmbientLight(*(cAmbientLight **)(base + 0x27b8), a);
+        *(int *)(base + 0x27bc) = -1;
+        *(int *)(base + 0x27b8) = 0;
+    }
+}
+
+// cCarBuilderManager::GetChassisIndexFromChassisName(char*)  (OG 0x0046a200, 0x3b bytes; `this` dead) — return
+// the index of the chassis whose name matches `name` (FindStringInString over the 41-entry g_chassisNames
+// table), or -1 if none.
+int cCarBuilderManager::GetChassisIndexFromChassisName(char *name)
+{
+    int i = 0;
+    const char **p = g_chassisNames;
+    const char **end = g_chassisNames + 41;
+    do {
+        if (FindStringInString(*p, name))
+            return i;
+        p++;
+        i++;
+    } while ((int)p < (int)end);   // signed compare (`jl`), as the OG
+    return -1;
+}
+
+// cCarBuilderManager::ReturnCameras()  (OG 0x00469c10, 0x3b bytes) — hand back the 2 checked-out 3D cameras
+// (slots @+0x27a4 walked down, out-ptrs @+0x27ac), clearing each slot/pointer.
+// REIMPLEMENTED STRENGTH-REDUCTION FLOOR (81% base), same class as ReturnLights: the OG recomputes
+// `lea edi,[esi+8]` inside the if each iteration, but MSVC strength-reduces our `slot+2` into a parallel
+// walking pointer. Behaviorally exact; no golden.
+void cCarBuilderManager::ReturnCameras()
+{
+    int i = 1;
+    do {
+        if (m_cameraSlot[i] != -1) {
+            g_secondaryManager->ReturnCamera3D(m_cameras[i], m_cameraSlot[i]);
+            m_cameraSlot[i] = -1;
+            m_cameras[i] = 0;
+        }
+        i--;
+    } while (i >= 0);
+}
+
+// cCarBuilderManager::ReturnMiniFig()  (OG 0x004698e0, 0x34 bytes) — if a minifig is checked out (its index
+// @+0x27dc != -1), hand it back to the secondary manager (out-ptr @+0x27d8, index @+0x27dc), then clear both.
+void cCarBuilderManager::ReturnMiniFig()
+{
+    int i = m_minifigSlot;
+    if (i != -1) {
+        g_secondaryManager->ReturnMiniFig(m_minifig, i);
+        m_minifig = 0;
+        m_minifigSlot = -1;
+    }
+}
+
+// The scrolling menu lives @cCarBuilderManager+0x490. This file used to carry its OWN view of the
+// selection record and of GetCurrentSelection 0x00461b10 (sScrollMenuSel / cScrollMenuSelView) -- a second
+// mangled name for a method include/BuilderCommon.h already owns. That view existed only because
+// sScrollingMenuItem was forward-declared and could not be instantiated as a local. It is now DEFINED
+// there, so the local view is gone. Collapsed 2026-08-01.
+
+// cCarBuilderManager::GetChooseBrickState()  (OG 0x0046a040, 0x87 bytes) — read the current scrolling-menu
+// selection (@+0x490) and map its type to the external "choose brick" state via a jump table: 0..3 -> 1..4,
+// 4..8 -> 5, 9 -> 7, 10 -> 8, 11 -> 9, otherwise -1. Body-confirmed == PS2 GetChooseBrickState.
+int cCarBuilderManager::GetChooseBrickState()
+{
+    sScrollingMenuItem sel;
+    int result = -1;
+    ((cScrollingMenu *)((char *)this + 0x490))->GetCurrentSelection(sel);
+    switch (sel.type) {
+    case 0:  result = 1; break;
+    case 1:  result = 2; break;
+    case 2:  result = 3; break;
+    case 3:  result = 4; break;
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:  result = 5; break;
+    case 9:  result = 7; break;
+    case 10: result = 8; break;
+    case 11: result = 9; break;
+    }
+    return result;
+}
+
+extern "C" int BuilderSprintf(char *dst, const char *fmt, ...);   // 0x00519f9f (sprintf-style formatter)
+extern const char g_bricksLeftFmt[];                              // 0x00546f80 (brick-count format string)
+struct cBricksLeftText { void SetText(const char *s, int a, int b); };   // cTextString::SetText (@this+0x88)
+
+// cCarBuilderManager::SetBricksLeftText()  (OG 0x00469fc0, 0x3f bytes) — format the remaining brick count
+// (20 - the brick manager's active-brick count @brickMgr+0x68) into a scratch buffer and push it into the
+// bricks-left counter text string (@+0x88). Body-confirmed == PS2.
+void cCarBuilderManager::SetBricksLeftText()
+{
+    char buf[12];
+    BuilderSprintf(buf, g_bricksLeftFmt, 0x14 - m_brickMgr->numActiveBricks);
+    m_texts[5]->SetText((unsigned char *)buf, 8, 0.0f);
+}
+
+// cCarBuilderManager::cCarBuilderManager()  (OG 0x00467af0, 0x85 bytes; PS2 0x0026d220) — build the two
+// embedded sub-objects in place (the static-overlay manager @+0x8c and the scrolling brick menu @+0x490,
+// 800 items), then reset the borrowed-resource id slots to -1 (@+0x27bc/+0x27dc/+0x27a0/+0x27a4 and the
+// three light/camera ids @+0x27cc/+0x27d0/+0x27d4) and clear the six scroll-state words @+0x74..+0x88.
+// Head: mode@+0 = 0, two handles @+4/+8 = -1, @+0x14 = 0. Twin of cCharacterBuilderManager's ctor
+// (0x00463ec0), same shape at different offsets. Body-confirmed vs PS2 0x26d220.
+// The two embedded members are constructed by the member-initialiser list (m_overlays default, m_menu(800)).
+// NOTE the OG stores the four head words BEFORE constructing them; a C++ ctor constructs members first, so
+// this REIMPL body differs in store order only (not a byte-match candidate).
+cCarBuilderManager::cCarBuilderManager()
+    : m_menu(800)
+{
+    m_mode = 0;
+    m_world = -1;
+    m_state = -1;
+    m_i14 = 0;
+    m_ambientSlot = -1;
+    m_minifigSlot = -1;
+    m_cameraSlot[0] = -1;
+    m_cameraSlot[1] = -1;
+    m_lightSlots[0] = -1;
+    m_lightSlots[1] = -1;
+    m_lightSlots[2] = -1;
+    m_texts[0] = 0;
+    m_texts[1] = 0;
+    m_texts[2] = 0;
+    m_texts[3] = 0;
+    m_texts[4] = 0;
+    m_texts[5] = 0;
+}
+
+// cCarBuilderManager::GoBackToScrollingMenu()  (OG 0x00469630, 0xa1 bytes; PS2 0x0026f9c0) — leave the
+// brick-placement mode and hand control back to the scrolling menu (@+0x490). Read the current selection,
+// disable the menu items that are no longer valid, then reposition the cursor based on the selected item
+// type and how many bricks are already placed (@+0x20 -> +0x68): step up when a chassis-type item is
+// selected with bricks placed (or a brick-type item with none), show the descriptive text when the car is
+// still small or the item is not a brick type, otherwise step down one. Re-enable the landing item,
+// deselect whatever brick was held, flag the mode change (@+8 = 1) and prompt the NPC text.
+// Body-confirmed vs PS2 0x26f9c0.
+void cCarBuilderManager::GoBackToScrollingMenu()
+{
+    char *b = (char *)this;
+    cScrollingMenu *menu = (cScrollingMenu *)(b + 0x490);
+
+    int item[7];
+    menu->GetCurrentSelection(*(sScrollingMenuItem *)item);
+    DisableMenuItems();
+
+    int placed = *(int *)(*(int *)(b + 0x20) + 0x68);
+    if ((item[0] == 3 && placed > 0) || (item[0] > 1 && item[0] < 9 && placed == 0)) {
+        menu->MoveUp();
+    } else if (placed < 0x14 || item[0] < 3 || item[0] > 8) {
+        menu->ShowText();
+    } else {
+        menu->MoveDown(-1);
+    }
+
+    menu->MakeSureCurrentItemIsEnabled();
+    ((cBrickManager *)*(void **)(b + 0x20))->DeselectCurrentBrick();
+    *(int *)(b + 8) = 1;
+    g_npcTextMgr->StartNPCText(0, 3, -1.0f, *(int *)(b + 0xc));
+}
+
+// cCarBuilderManager::DisableMenuItems()  (OG 0x004696e0, 0xb5 bytes; PS2
+// DisableMenuItems__18cCarBuilderManagerFv 0x0026fac0) -- enable/disable the car-builder menu rows from
+// the held-brick count (the brick manager @+0x20, its count @+0x68). Row 0 of tier 2 is enabled only when
+// the count is ZERO; rows 1..5 only when the count is in 1..0x13. The default selection follows
+// "count != 0". Then tiers 2 and 4..8 (tier 3 skipped) get their catch-all item 999 enabled when the
+// count exceeds 1, with a column that is the +0x04 field only when +0x00 is -1, and always 0 for tier 2.
+// The cScrollingMenu is EMBEDDED at this+0x490 and its pointer is computed AFTER the flag block, as the
+// OG does (`lea edi,[ecx+0x490]` sits below the compares).
+void cCarBuilderManager::DisableMenuItems()
+{
+    int count = *(int *)(*(char **)((char *)this + 0x20) + 0x68);
+    int i = 0;
+    int firstEnable = 0;
+    int restEnable = 0;
+    if (count == 0)
+        firstEnable = 1;
+    else if (count > 0 && count < 0x14)
+        restEnable = 1;
+
+    cScrollingMenu *menu = (cScrollingMenu *)((char *)this + 0x490);
+    do {
+        int en = firstEnable;
+        if (i != 0)
+            en = restEnable;
+        menu->SetItemEnabled(2, i, en, 0);
+        i++;
+    } while (i < 6);
+
+    menu->SetDefaultSelection(2, count != 0, 0);
+
+    // HOISTED out of the loop and written as an if: the OG computes this once
+    // (`xor ebx,ebx; cmp ebp,2; jl; mov ebx,1`) before the tier walk.
+    int enable999 = 0;
+    if (count >= 2)
+        enable999 = 1;
+
+    int tier = 2;
+    do {
+        if (tier != 3) {
+            int col = 0;
+            if (*(int *)this == -1)
+                col = *(int *)((char *)this + 4);
+            if (tier == 2)
+                col = 0;
+            menu->SetItemEnabled(tier, 999, enable999, col);
+        }
+        tier++;
+    } while (tier < 9);
+}
+#include "PoolConstants.h"
+#include <math.h>
+
+// cCarBuilderManager::UpdateCameras(float)  (OG 0x00469c50, 0x36c; PS2
+// UpdateCameras__18cCarBuilderManagerFf 0x270450) -- body-confirmed. Reposition both builder cameras.
+//
+// Mode is the bit 4 flag at +0x10: BUILD mode uses a fixed car position and look-offset with a 1.2 pull-back;
+// DISPLAY mode reads the car's bounding box (from the display object at +0x24 -> +0x0c) and derives TWO
+// independent pull-back scales -- one from the wider of its X extents against 2.2, one from its Z depth
+// against 6.0 -- each further scaled by the reciprocal of the car's display scale (CarDisplayInfo, stride 8,
+// indexed via FirstCarsPerWorld). Both scales are then clamped up to a minimum of 1.0. The look-at also
+// rises to the box's Z midpoint plus 0.2.
+//
+// NOTE the OG multiplies by the RECIPROCAL bounds (1/2.2, 1/6.0) rather than dividing, so both the bound and
+// its reciprocal are real pooled objects and both are declared.
+//
+// The top-down camera is then aimed from (car + look-offset + TopDownCameraOffset * scale) at
+// (car + look-offset); the orbit camera walks a 30-unit circle around ThreeDCameraCircleCentre using the
+// angle at +0x27b0, aimed at car + ThreeDCameraTargetOffset. Finally the orbit angle advances by
+// +0x27b4 * dt.
+void cCarBuilderManager::UpdateCameras(float dt)
+{
+    char *t = (char *)this;
+    float wide = g_one52f2d0;
+    float lift = g_zero52f2f0;
+    float deep = g_one52f2d0;
+
+    Vector look;
+    Vector car;
+    if ((*(unsigned char *)(t + 0x10) & 4) == 0) {
+        look = TopDownCameraLookOffsetDisplay;
+        car  = CarDisplayCarPosition;
+        char *disp = *(char **)(*(char **)(t + 0x24) + 0xc);
+        if (disp != 0) {
+            wide = g_one52f2d0;
+            if (-1 < *(int *)(t + 0x30)) {
+                int k;
+                if (*(int *)(t + 0x30) < *(int *)(t + 0x28))
+                    k = FirstCarsPerWorld[*(int *)(t + 4)] + *(int *)(t + 0x30);
+                else
+                    k = 0x25;
+                if (g_thousandth530658 < CarDisplayInfo[k * 2])
+                    wide = g_one52f2d0 / CarDisplayInfo[k * 2];
+            }
+            float x = -*(float *)(disp + 0xc);
+            if (x < *(float *)(disp + 0x18))
+                x = *(float *)(disp + 0x18);
+            deep = wide;
+            if (g_2p2_53298c < x)
+                deep = x * g_recip2p2_532988 * wide;
+            float z = *(float *)(disp + 0x20) - *(float *)(disp + 0x14);
+            if (g_6_532984 < z)
+                wide = z * g_recip6_530f94 * wide;
+            lift = (*(float *)(disp + 0x14) + *(float *)(disp + 0x20)) * g_half52f408 + g_fifth52f6e4;
+            if (deep < g_one52f2d0)
+                deep = g_one52f2d0;
+            if (wide < g_one52f2d0)
+                wide = 1.0f;
+        }
+    } else {
+        car  = CarBuilderCarPosition;
+        look = TopDownCameraLookOffsetBuild;
+        wide = 1.2f;
+    }
+
+    Vector at;
+    at.x = car.x + look.x;
+    at.y = car.y + look.y;
+    at.z = car.z + look.z + lift;
+    Vector eye;
+    eye.x = look.x + car.x + TopDownCameraOffset.x * deep;
+    eye.y = car.y + TopDownCameraOffset.y * deep + look.y;
+    eye.z = deep * TopDownCameraOffset.z + car.z + at.z;
+    (*(cCamera **)(t + 0x27a8))->PointAtThereFromHere(eye, at, TopDownCameraUp);
+
+    float c = (float)cos(*(float *)(t + 0x27b0));
+    float s = (float)sin(*(float *)(t + 0x27b0));
+    Vector orbit;
+    orbit.x = car.x + (c * g_30_532924 + ThreeDCameraCircleCentre.x) * wide;
+    orbit.y = car.y + (ThreeDCameraCircleCentre.y + g_zero52f2f0) * wide;
+    orbit.z = car.z + (s * g_30_532924 + ThreeDCameraCircleCentre.z) * wide;
+    Vector target;
+    target.x = car.x + ThreeDCameraTargetOffset.x;
+    target.y = car.y + ThreeDCameraTargetOffset.y;
+    target.z = car.z + ThreeDCameraTargetOffset.z;
+    (*(cCamera **)(t + 0x27ac))->PointAtThereFromHere(orbit, target, ThreeDCameraUp);
+
+    *(float *)(t + 0x27b0) = dt * *(float *)(t + 0x27b4) + *(float *)(t + 0x27b0);
+}

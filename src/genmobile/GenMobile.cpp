@@ -1,0 +1,143 @@
+// GenMobile.cpp — cGeneralMobile (PC reconstruction). PS2 oracle: GenMobile.cpp.
+// See include/GenMobile.h for layout/anchors. Backend: base.
+
+#include "GenMobile.h"
+
+// cGeneralMobile::~cGeneralMobile()  (OG 0x004bcea0, 0x30 bytes) — MI base dtor. Install cGeneralMobile's
+// own vtables (primary 0x005362b4 @+0, secondary derived 0x00536264 @+0x58), run the fade-out helper
+// (0x004aa530, this in ecx), then RESTORE the base secondary interface vtable (0x00531c3c @+0x58, shared by
+// cCamera/cTerrain2 too) via the branchless `this ? this+0x58 : 0` null-guard, then CALL the cObject base
+// dtor 0x004a2ed0 (not a tail-jmp — esi/edi are restored after). auto_inline(off) keeps it out-of-line.
+// **FULLY COMPILER-GENERATED as of 2026-08-06.** The vtables (primary 0x005362b4 @+0, secondary 0x00536264
+// @+0x58) and the branchless `this ? this+0x58 : 0` cFadableBase_vt58 restore used to be written by hand
+// here; cGeneralMobile is a real `: cObject, cMobilePhysics`, so MSVC emits all of it from the class shape.
+// The body is just the fade-out helper. Defined under the VIRTUAL name (this IS ~cGeneralMobile, PC
+// 0x004bcea0) so that MSVC also emits ??_G 0x00473b10 and the adjustor{88} thunk 0x0048da40. The HEADER's
+// `virtual ~cGeneralMobile();` stays declared-only -- that is what keeps every subclass dtor tail-jmping.
+#pragma auto_inline(off)
+cGeneralMobile::~cGeneralMobile()
+{
+    ((cObject *)this)->DeleteRenderObject();   // 0x004aa530 -- attested cObject::DeleteRenderObject
+}
+#pragma auto_inline(on)
+
+// cGeneralMobile::~cGeneralMobile() [scalar deleting destructor]  (OG 0x00473b10, 0x1e bytes) — the
+// cGeneralMobile base's own MSVC ??_G thunk: run ~cGeneralMobile() (RealDtor 0x004bcea0), then operator
+// delete(this) iff the deleting flag (hidden arg bit0) is set. ICF-folded: this single thunk sits in
+// slot 0 of the cGeneralMobile vtable 0x005362b4 AND ~8 thin-subclass vtables whose destructor is trivial.
+// (No hand-written body: MSVC auto-emits ??_GcGeneralMobile@@UAEPAXI@Z from the virtual destructor above.)
+
+// cGeneralMobile::InitialiseObject()  (OG 0x004bced0, 0x1d bytes; PS2 0x00303720, vtable slot 4) — initialise
+// the owned render object (@+0x48), then the embedded mobile-physics sub-object (@+0x58, passed `this`), then
+// run the cObject base init.
+void cGeneralMobile::InitialiseObject()
+{
+    ((cRenderObject *)((void *)this->cObject::m_renderObject))->Initialise();
+    InitMobilePhysics((cObject *)this);   // implicit this-adjust to the @+0x58 base: no null check
+    ((cObject *)this)->InitialiseObject();
+}
+
+// cGeneralMobile::ShutDownObject()  (OG 0x004bcef0, 0x12 bytes; PS2 0x00303760, 44B, vtable slot 7) — run the
+// cObject base shutdown, then shut down the owned render object (@+0x48).
+// ICF FOLD, DELIBERATE: the PC address 0x004bcef0 is shared with cGeneralStatic::ShutDownObject
+// (src/genstatic/GenStatic.cpp, PS2 0x00303170). LR2.MAP attests BOTH as separate 44-byte functions in
+// their own TUs (GenMobile.cpp / GenStatic.cpp); they are identical in shape, so MSVC's COMDAT folding
+// collapsed them into one PC function. Two source definitions is the CORRECT model -- do not delete either
+// and do not repoint one class's callers at the other.
+void cGeneralMobile::ShutDownObject()
+{
+    ((cObject *)this)->ShutDownObject();
+    ((cRenderObject *)((void *)this->cObject::m_renderObject))->ShutDown();
+}
+
+#include "TerrainOcclusion.h"   // cOcclusionDeterminer -- the arg type and the 0x004d40a0 callee
+
+// cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer*)  (OG 0x004bcf30, 0x21 bytes; PS2
+// RelinkToOcclusion__14cGeneralMobileFP20cOcclusionDeterminer 0x003037B0) -- hand this mobile's render
+// info, radius and position to the occlusion determiner so it can re-bucket the object.
+// DISCOVERED 2026-08-07 by the vtable walk (slot 19 of every Fadable-derived vtable, no status.json row);
+// see include/GenMobile.h for the three-strand attestation of the name.
+// The three arguments are pushed right-to-left, so they read (renderInfo, radius, pos) in source order.
+void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer *det)
+{
+    char *t = (char *)this;
+    // The radius is read into a NAMED LOCAL first: the OG evaluates it BEFORE the other two arguments
+    // (`fld [ecx+50h]` is the very first instruction) and passes it through the x87 stack via
+    // `fstp [esp]`. Passing the dereference inline instead makes MSVC copy it as an integer dword
+    // (`mov edx,[ecx+50h]` / `push edx`), which is a 7-instruction LOGIC divergence.
+    float radius = *(float *)(t + 0x50);
+    det->RelinkMobile(*(char **)(t + 0x48) + 0x9c, radius, t + 0x4c);
+}
+
+// cGeneralMobile::UpdatePhysics()  (OG 0x004bcf10, 0x08 bytes; PS2 0x00303790, vtable slot) — tail-call the
+// embedded mobile-physics sub-object (@+0x58) to integrate this frame's motion.
+int cGeneralMobile::UpdatePhysics()
+{
+    return StandardUpdatePhysics();
+}
+
+// cGeneralMobile::PreparePhysics()  (OG 0x004bcf20, 0x08 bytes; PS2 0x003037a0, vtable slot) — tail-call the
+// embedded mobile-physics sub-object (@+0x58) to set up this frame's forces before integration.
+int cGeneralMobile::PreparePhysics()
+{
+    return StandardPreparePhysics();
+}
+
+// cGeneralMobileFadable::~cGeneralMobileFadable()  (OG 0x00440980) -- restore this class's own two vptrs
+// (primary 0x005308d0 @+0, secondary 0x00530880 @+0x58) then tail-jmp ~cGeneralMobile 0x004bcea0. The body
+// is EMPTY on purpose: MSVC generates all of it from the class shape, and derives ??_G 0x0042f3a0 and the
+// adjustor{88} thunk 0x00493440 from this one definition.
+// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
+#pragma auto_inline(off)
+cGeneralMobileFadable::~cGeneralMobileFadable()
+{
+}
+#pragma auto_inline(on)
+
+#include "RenderObject.h"     // cRenderObject::RenderShadow (0x004a9cb0, name attested this tick)
+#include "PoolConstants.h"    // g_zero52f2f0 (0.0f) / g_one52f2d0 (1.0f) -- both are MEMORY operands here
+extern void *gCurrentCamera;  // 0x00679ef0 (declared cCamera* in src/camera/Camera.cpp; only compared here)
+
+// The render object's own vtable, reached for slot 1 (+0x04). cRenderObject in include/RenderObject.h is a
+// NON-polymorphic method view, and adding virtuals there would change its layout for eleven includers --
+// so this is a TU-local placeholder view instead. [INFERRED slot name]
+struct cFadableRenderVT { virtual void s0() {} virtual void Slot1(); };
+
+// cGeneralMobileFadable::Render()  (OG 0x004bcf60, 0xa3 bytes; PS2 Render__21cGeneralMobileFadableFv
+// 0x3037d0, primary vtable slot 12) -- fade-aware draw. Defined under the name `objSlot12` because slot 12
+// is what cObject declares (see the class note in include/GenMobile.h); the OG symbol is Render.
+//
+// SIZE 0xa3 RE-DERIVED AND CONFIRMED CORRECT: `ret` at 0x004bd002, thirteen `90` bytes, next function at
+// the 16-byte-aligned 0x004bd010.
+//
+// FP PRESENT BUT ACCEPTED, per the corrected filter: about ten x87 ops, all plain fld/fcomp/fstp against
+// the two pooled constants, with NO FXCH, no FLD STn, no FSTP ST0 cleanup, no trig and no loop. Stack
+// discipline is the discriminator, not the presence of floating point.
+//
+// THE RENDER OBJECT IS RE-READ AT EVERY USE. The OG loads [esi+0x48] separately for the null test, for each
+// fade store and for each call -- five times in all -- so it is deliberately NOT hoisted into a local. Same
+// for the fade value at +0x180, which is `fld`-ed fresh four times.
+//
+// BOTH ARMS ARE WRITTEN OUT IN FULL. The visible and non-visible paths differ only in the final call (the
+// render object's slot 1 versus cRenderObject::RenderShadow), and the twin has them as two complete blocks
+// -- the OG does not tail-merge them, so neither does the source.
+void cGeneralMobileFadable::objSlot12()
+{
+    if (this->cObject::m_renderObject != 0 &&
+        (*(int *)((char *)this + 0x184) != 0 ||
+         gCurrentCamera == *(void **)((char *)this + 0x188))) {
+        if (((cObject *)this)->IsVisible() == 1) {
+            if (*(float *)((char *)this + 0x180) > g_zero52f2f0)
+                *(float *)((char *)this->cObject::m_renderObject + 0xc0) =
+                    *(float *)((char *)this + 0x180);
+            if (*(float *)((char *)this + 0x180) < g_one52f2d0)
+                ((cFadableRenderVT *)this->cObject::m_renderObject)->Slot1();
+        } else {
+            if (*(float *)((char *)this + 0x180) > g_zero52f2f0)
+                *(float *)((char *)this->cObject::m_renderObject + 0xc0) =
+                    *(float *)((char *)this + 0x180);
+            if (*(float *)((char *)this + 0x180) < g_one52f2d0)
+                (this->cObject::m_renderObject)->RenderShadow();
+        }
+    }
+}

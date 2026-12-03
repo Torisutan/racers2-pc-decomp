@@ -1,0 +1,126 @@
+#ifndef LR2_MODELS_H
+#define LR2_MODELS_H
+
+// cModel — a loaded model resource. PS2 oracle / LR2.MAP owner: Models.cpp. Registered spine home:
+// include/Models.h (this file). The object is large and its fields are reached by byte offset by the
+// owner TU (Models.cpp): detailLevels ptr @+0xc (records stride 0x14: groupCount@+8, groupRecs@+0x10),
+// detailCount @+0x20; each group record (stride 0x3c) has texstageCount@+0x18 (signed short) and 8-byte texstage entries from +0x1c,
+// indexed 0..texstageCount-1: mov edx,[esi+ecx*8+1ch] at 0x004a7458 and
+// lea eax,[esi+edx*8+1ch] at 0x004a746c. An entry is {void *tex @+0x00, short stageId @+0x04},
+// so rec+0x20 is ENTRY 0's stageId halfword, which is where a previous reader got a stale
+// +0x20 (ReplaceTexture folds entry+4 into its disp8: lea eax,[esi+edx*8+20h] at 0x004a95e4).
+// Measured 2026-10-21 from retail bytes: docs/evidence/models/
+// note-texstage-base-0x1c-vs-0x20-2026-10-21.md Method-only view — consumers cast (char*)this + off, no field layout is pinned.
+struct cFile;   // File.h (declared-only cross-TU view for the chunk readers)
+
+struct cModel {
+    // DATA (27.11.2026, cObject spine run): only the collision-shell pair is named, because
+    // cObject::InitialiseObject 0x004a2f10 reads it through obj->m_renderObject->m_model->+0x40. Offsets are
+    // attested by ResetCollData 0x004a7d00 (frees the shell @+0x40, stores shell/size @+0x40/+0x44). The
+    // head is a gap THIS header does not model (Models.cpp still reaches it by offset); nothing in the tree
+    // embeds, copies by value or takes sizeof(cModel), so the partial size is never observed.
+    char  _pad00[4];            // +0x00  (not modelled here; see Models.cpp)
+    int   m_solidShadow;        // +0x04  set to 1 by SetShadowable on a flag==1 (solid) shadow build [name inferred]
+    char  _pad08[0x38];         // +0x08..+0x3f  (not modelled here; see Models.cpp)
+    void *m_collShell;          // +0x40  cCollisionShell* (ResetCollData)
+    int   m_collSize;           // +0x44  shell size (ResetCollData)
+
+    // cModel::Read(const char*, int, int, int)  — the model-load factory. STATIC (cdecl, no this): loads a
+    // model file by name and returns the constructed cModel* (PS2 cModel::Read 0x20a860).
+    static cModel *Read(const char *name, int a, int b, int c);   // 0x004a7d40
+
+    void ReplaceTexture(int oldId, int newId);                    // 0x004a95b0
+    void FinaliseRenderGroups();                                  // 0x004a9020
+    void SetShadowable(int enable, const char *name, int flag);   // 0x004a9630
+    void ProduceShadowInfo(int flag, const char *name);           // 0x004c5bb0 [declared-only]
+    void DeleteShadowInfo();                                      // 0x004c6c90 [DONE base] shadow-info teardown;
+                                                                  // tail-calls ((cResMgr *)gpRenderer)->Fn4be860() (0x4be860)
+    // The .MDL chunk readers Read() dispatches to (all declared-only cross-TU here; owners in Models.cpp/Shadows.cpp).
+    void ReadModel(const char *name, cFile &f, int b, int c);     // 0x004a8140
+    int  ReadCollisionData(cFile &f, unsigned tag, int size);     // 0x004a80c0
+    void ReadShadowInfo(cFile &f, unsigned tag, int size);        // 0x004c6e80 [declared-only; DEFERRED Tier-2:
+    // 350B loader, tag 'SHA0', GetMemSys/Alloc reload pattern (same floor risk as DeleteShadowInfo) + shared
+    // helper 0x004be650 = cRenderer::InitialiseProjectedShadows (518B; NAMED 2026-08-01 from the twin of
+    // ProduceShadowInfo, which calls it as InitialiseProjectedShadows__9cRendererFv -- see Renderer.h).
+    // Not clean/easy: local-aggregate build + fn-ptr callback 0x0043b860 + LoadTexture + vcalls.]
+    // ORACLE-ATTESTED (t239): `ResetCollData__6cModelFP15cCollisionShellUi`. PC-outlined while
+    // the PS2 inlines it into ReadCollisionData -- which removes the ADDRESS, not the NAME: the
+    // address-less symbol list still carries it. Frees any existing collision shell (@+0x40), then
+    // stores the given shell + size (@+0x40 / +0x44). The row signature is
+    // (cCollisionShell*, unsigned int); the declared (void*, int) spelling is a separate
+    // param-type question, deliberately left alone here.
+    void ResetCollData(void *shell, int size);                 // 0x004a7d00 [REIMPL base — per-branch reg-coloring]
+
+    // 0x004a7ba0 (PS2 __dt__6cModelFv 0x0020a5c0). NON-VIRTUAL — the body stores no vtable.
+    // NOTE: declaring this makes cModel non-trivially destructible; every TU that includes this
+    // header was re-verified when it was added (all use cModel by POINTER only).
+    // 0x004a9070 (PS2 __as__6cModelFRC6cModel) -- deep copy assignment.
+    cModel &operator=(const cModel &o);
+    ~cModel();
+};
+
+// cModelTracker (Models.cpp) — the global model-reference table (gModelTracker @0x579168). A count @+0
+// followed by fixed 0x88-byte entries {model ptr @+0, refcount @+0x84}. DeleteModel drops one reference
+// and, when the last one goes, compacts the array down and frees the model.
+struct sModelDelDtor { ~sModelDelDtor(); };   // ~cModel 0x004a7ba0 (declared-only, non-virtual)
+
+// --- cModel::~cModel callees (declared-only; every name from the PS2 twin __dt__6cModelFv 0x0020a5c0) ---
+// NOTE: cModelResources and cDetailLevel are ALREADY defined in src/models/Models.cpp (the owner TU);
+// they are deliberately NOT redefined here — that would trip the dup-type ratchet.
+// cCollisionSystem::FreeMemory(cCollisionShell*&) — STATIC (the twin passes no `this`).
+extern void ModelCollisionFreeMemory(void **shell);                    // 0x004b9890
+// The render skin at cModel+0x18. The OG calls its REAL dtor (thiscall, no flag) and then a SEPARATE
+// cdecl operator delete -- NOT a scalar-deleting dtor with a flag, which is what the twin's
+// `__dt__11cRenderSkinFv(skin, 1)` rendering suggests.
+struct cModelRenderSkin { void Dtor(); };                              // 0x004e8030 ~cRenderSkin
+// Placeholder-virtual view of the renderer's primary vtable: only slot 88 (+0x160) is vcalled here.
+// PS2 reaches it at +0x168 — the documented PS2 = PC + 8. Uniquely named to avoid colliding with the
+// other per-TU renderer views. GENERATED, not hand-typed.
+struct cModelRendererVT {
+    virtual void p00();     virtual void p01();     virtual void p02();     virtual void p03();
+    virtual void p04();     virtual void p05();     virtual void p06();     virtual void p07();
+    virtual void p08();     virtual void p09();     virtual void p10();     virtual void p11();
+    virtual void p12();     virtual void p13();     virtual void p14();     virtual void p15();
+    virtual void p16();     virtual void p17();     virtual void p18();     virtual void p19();
+    virtual void p20();     virtual void p21();     virtual void p22();     virtual void p23();
+    virtual void p24();     virtual void p25();     virtual void p26();     virtual void p27();
+    virtual void p28();     virtual void p29();     virtual void p30();     virtual void p31();
+    virtual void p32();     virtual void p33();     virtual void p34();     virtual void p35();
+    virtual void p36();     virtual void p37();     virtual void p38();     virtual void p39();
+    virtual void p40();     virtual void p41();     virtual void p42();     virtual void p43();
+    virtual void p44();     virtual void p45();     virtual void p46();     virtual void p47();
+    virtual void p48();     virtual void p49();     virtual void p50();     virtual void p51();
+    virtual void p52();     virtual void p53();     virtual void p54();     virtual void p55();
+    virtual void p56();     virtual void p57();     virtual void p58();     virtual void p59();
+    virtual void p60();     virtual void p61();     virtual void p62();     virtual void p63();
+    virtual void p64();     virtual void p65();     virtual void p66();     virtual void p67();
+    virtual void p68();     virtual void p69();     virtual void p70();     virtual void p71();
+    virtual void p72();     virtual void p73();     virtual void p74();     virtual void p75();
+    virtual void p76();     virtual void p77();     virtual void p78();     virtual void p79();
+    virtual void p80();     virtual void p81();     virtual void p82();     virtual void p83();
+    virtual void p84();     virtual void p85();     virtual void p86();     virtual void p87();
+    virtual void ReleaseModel(void *model);   // slot 88 -> +0x160
+};
+// The global is gpRenderer (ORACLE-ATTESTED; include/Renderer.h). This header used to declare its
+// own `g_modelRenderer` for 0x00549dfc -- a second symbol on the render god-object. The VIEW TYPE
+// above stays and is reached by cast (alias collapse 2026-07-30); Models.cpp has gpRenderer.
+void operator delete(void *p);                // 0x004a41b0
+
+struct sModelEntry { cModel *model; int _pad[0x20]; int refcount; };   // 0x88 bytes (0x22 dwords)
+struct cModelTracker {
+    int         count;          // +0x00
+    sModelEntry entries[1];     // +0x04 (variable count; indexed past [0])
+    int DeleteModel(cModel *model);   // 0x004a7a70
+};
+
+// The global model-reference table (an OBJECT, not a pointer). ATTESTED: LR2.MAP carries
+// `ModelTracker (object,global) found in Models.cpp`, so this header is its home.
+// Declared here 2026-07-30 (alias closure). Award Display.cpp reached the same object through an
+// invented `struct sModelTracker { void DeleteModel(void *); }` whose own comment admitted it was
+// cModelTracker::DeleteModel; because C++ mangles the TYPE into a data symbol, that spelling made
+// 0x00579168 into TWO symbols under ONE name -- ?gModelTracker@@3UcModelTracker@@A and
+// ?gModelTracker@@3UsModelTracker@@A. A by-name alias scan cannot see that pair; it took counting
+// DECORATED symbols (tools/alias_value.py) to surface it.
+extern cModelTracker gModelTracker;   // 0x00579168
+
+#endif // LR2_MODELS_H

@@ -1,0 +1,29 @@
+#ifndef LR2_SPLINES_H
+#define LR2_SPLINES_H
+
+// Splines.cpp — spline geometry helpers. PS2 oracle: Splines.cpp (LR2.MAP).
+//
+// cSourceVertexBuffer — a vertex-layout descriptor: Setup() lays out the component offsets for one
+// vertex format and leaves the total stride in +0x10. Flag bits select which components are present
+// (bit 0 = position, bit 1 = normal, bits 2|4 = colour, bit 3 = the UV set), and every component is
+// aligned up to the caller-supplied alignment.
+//
+// OWNERSHIP NOTE: LR2.MAP places cSourceVertexBuffer::Setup in Splines.cpp, but on PC its address
+// (0x004b5f10) falls INSIDE the AISystem.cpp .obj cluster (0x4b50a0..0x4b6f70, AISystem on both sides),
+// so it is defined in src/ai/AISystem.cpp -- audited BY ADDRESS, per the project rule. That is consistent
+// with a small header-defined class being emitted as a COMDAT into whichever .obj first needs it;
+// cAIQuad::MakeModel (0x004b5a60) is the plausible consumer there.
+struct cSourceVertexBuffer {
+    int            offset00;   // +0x00  position component offset      [inferred from flag bit 0]
+    int            offset04;   // +0x04  normal component offset        [inferred from flag bit 1]
+    int            offset08;   // +0x08  colour component offset        [inferred from flag bits 2|4]
+    int            offset0c;   // +0x0c  UV-set offset                  [inferred from flag bit 3]
+    int            size10;     // +0x10  running offset / total stride
+    int            count14;    // +0x14  UV-set count (caller argument)
+    unsigned short flags18;    // +0x18  the component flags
+    unsigned short field1a;    // +0x1a
+
+    void Setup(unsigned int flags, int a, int uvCount, int align);   // 0x004b5f10 (PS2 0x21be60)
+};
+
+#endif // LR2_SPLINES_H

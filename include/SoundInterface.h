@@ -1,0 +1,34 @@
+#ifndef LR2_SOUNDINTERFACE_H
+#define LR2_SOUNDINTERFACE_H
+
+// Sound Engine.cpp — cSoundInterface, the game's sound-system singleton (a polymorphic interface).
+// PS2 oracle: cSoundInterface (Sound Engine.cpp / Secondaries.cpp / Sound Engine External.cpp), with
+// GetSoundSystem(int) the lazy singleton getter (PS2 0x002cdf70 / PC FUN_004af2f0). The live instance
+// is g_soundSystem @0x0065312c.
+//
+// SPINE HEADER: previously defined 4x as cSoundInterface — GameControl.h (placeholder view calling
+// Stop @ slot 24), AppMainLoop.cpp (placeholder view calling UpdateSound @ slot 7), RaceControl.h and
+// SoundEngine.cpp (the static getter). Unified here as ONE placeholder-virtual view whose ONLY pinned
+// slots are the ones consumers actually vcall — the rest are masked-reloc padding so the slot INDEX of
+// each real call stays exact. Slot indices verified from the consumer call sites:
+//   slot  7  (vtable +0x1c) = UpdateSound(unsigned int)   — AppMainLoop per-frame tick
+//   slot 24  (vtable +0x60) = Stop()                       — GameControl teardown
+// (Other views of the SAME singleton — cSoundSystem::FadeOut/Restart, cObjSoundSys::StopObjectSound —
+// are separately-named per-TU structs, NOT part of this type; the getter is cast to them where needed.)
+struct cSoundInterface {
+    virtual void vp00(); virtual void vp01(); virtual void vp02(); virtual void vp03();
+    virtual void vp04(); virtual void vp05(); virtual void vp06();
+    virtual void UpdateSound(unsigned int frames);   // slot 7  (vtable +0x1c)
+    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
+    virtual void vp12(); virtual void vp13(); virtual void vp14();
+    virtual void StopSound(int handle);              // slot 15 (vtable +0x3c) [inferred] — stop one sound handle
+    virtual void StopObjectSounds(void *obj);        // slot 16 (vtable +0x40) [inferred] — free every sound owned by obj (TODO: confirm PS2 name)
+    virtual void vp17(); virtual void vp18(); virtual void vp19();
+    virtual void vp20(); virtual void vp21(); virtual void vp22(); virtual void vp23();
+    virtual void Stop();                             // slot 24 (vtable +0x60)
+
+    static cSoundInterface *GetSoundSystem(int quality);   // FUN_004af2f0 (PS2 0x002cdf70) — singleton getter
+    static int GetReverbType();                            // 0x0043dcd0 (PS2 0x356fb0) — impl in cReverbArea.cpp
+};
+
+#endif // LR2_SOUNDINTERFACE_H

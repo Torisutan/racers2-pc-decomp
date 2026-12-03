@@ -1,0 +1,45 @@
+#ifndef LR2_SCFILEREAD_H
+#define LR2_SCFILEREAD_H
+// scFile Read.cpp — cCollisionShell / scShape binary readers. cCollisionShell canonical in CollisionSystem.h.
+#include "CollisionSystem.h"
+
+// scShape MOVED to include/CollisionSystem.h (03.12.2026) with its data members: cCollisionShell embeds
+// it by value. scShape::Write 0x004fab80 is the mirror of scShape::Read (0x100 block at +0, 0x14 block at
+// +4, count @+0x10 stride 0x14, count @+0x14 stride 0x3c).
+// [2026-09-02 tick 217 CORRECTION] These two were declared here as
+//     extern int __stdcall scShapeChildA(int cursor);   // 0x004fa9a0
+//     extern int __stdcall scShapeChildB(int cursor);   // 0x004fad30
+// INVENTED names -- neither string occurs in LR2.MAP -- and the calling convention was wrong too: both
+// are __thiscall methods, and scShape::Read loads ecx from a member before each call. The free-function
+// spelling still compiled byte-identically because that same `mov ecx,[esi]` is the null test the source
+// already performs, so ecx happened to hold the right object. A masked call reloc hid the rest.
+//
+// The oracle CALL TREE names both, and the PC bytes reproduce it edge-for-edge:
+//     14] Read__7scShapeFPc            PC 0x004fa930 (rowed DONE), calls exactly these two
+//      15] Read__10scAABBtreeFPc        PC 0x004fa9a0, calls exactly TWO things:
+//       16] Read__6scMeshFPc             PC 0x004faa90  (this+8 -- an scAABBtree node owns a mesh at +8)
+//       16] GetSubdivisionInfo__10scAABBtreeFv  PC 0x00508ee0 (x87, no stack args, sole caller is the above)
+//      15] Read__9scTerrainFPc          PC 0x004fad30, forwards to scMesh::Read with this+4
+// ScMesh.h independently recorded the +8 / +4 ownership before any of this was known, which is what
+// makes the two `this` adjustments corroboration rather than assumption.
+//
+// MINIMAL reader-side declarations: neither class has a spine home yet, and nothing else in the tree
+// declares either, so these cannot collide (C2011). Promote when the classes get real homes.
+// The WRITE side, named 2026-09-02 tick 220 from the same call tree (see include/ScMesh.h for the full
+// chain). Both take the family signature (char*, int&, int) -- ret 0xc on both -- and both end by
+// forwarding to scMesh::Write on their owned mesh, at the same +8 / +4 offsets the Read side uses.
+struct scAABBtree {
+    int  Read(int cursor);          // 0x004fa9a0  (PS2 0x00268d60, 0x64)
+    void GetSubdivisionInfo();      // 0x00508ee0  (PS2 0x002698d0, 0x4f4) [declared-only]
+    // 0x004facd0 (PS2 Write__10scAABBtreeFPcRii 0x00269400, 0x120). Copies the node array (count @+4,
+    // pointer @+0) at STRIDE 2 -- `shl eax,1` -- which is the same stride scAABBtree::Read advances the
+    // cursor by (`lea eax,[ecx+eax*2]`), then hands the advanced cursor to the mesh at +8.
+    int  Write(char *buf, int &total, int mode);   // 0x004facd0
+};
+struct scTerrain {
+    int  Read(int cursor);          // 0x004fad30  (PS2 0x00269520)
+    // 0x004fade0 (PS2 Write__9scTerrainFPcRii 0x00269780, 0xa8). A pure forwarder to scMesh::Write on
+    // the mesh at +4 -- the exact analogue of scTerrain::Read, which is also a bare forward.
+    int  Write(char *buf, int &total, int mode);   // 0x004fade0
+};
+#endif

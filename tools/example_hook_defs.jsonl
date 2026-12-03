@@ -1,0 +1,11 @@
+# Hook definitions — one JSON object per line. Lines starting with # are comments.
+# Fields: fn, addr, ret, sig, pattern, category, subsystem, compare_fn (optional), notes (optional)
+#
+# pattern: A (mutator), B (output buffer), C (scalar return), D (multi-output),
+#          E (ptr output param), F (struct output), G (stateful), H (allocator)
+#          RA-RF (replace variants)
+# category: pure_helper | stateful | core_state
+#
+{"fn":"MTH_fn_xDotProduct","addr":"0x0041B000","ret":"float","sig":"const MTH_tdstVector *pA, const MTH_tdstVector *pB","pattern":"C","category":"pure_helper","subsystem":"MTH","compare_fn":"log_compare_scalar"}
+{"fn":"MTH_fn_vCrossProduct","addr":"0x0041B040","ret":"void","sig":"MTH_tdstVector *pDest, const MTH_tdstVector *pA, const MTH_tdstVector *pB","pattern":"B","category":"pure_helper","subsystem":"MTH","compare_fn":"log_compare_vec"}
+{"fn":"MTH_fn_vNormalizeVector","addr":"0x0041B080","ret":"void","sig":"MTH_tdstVector *pVec","pattern":"A","category":"pure_helper","subsystem":"MTH","compare_fn":"log_compare_obj"}

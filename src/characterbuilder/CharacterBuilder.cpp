@@ -1,0 +1,545 @@
+// Character Builder.cpp — cCharacterBuilderManager (front-end minifig-customisation manager). PS2 twin
+// Character Builder.cpp / cCharacterBuilderManager. Backend base. See include/CharacterBuilder.h.
+
+#include "CharacterBuilder.h"
+#include "Camera.h"          // cCamera (SetDimensions/SetCameraActive/PointAtThereFromHere) + cRect + g_screenSize
+#include "PoolConstants.h"   // viewport ratio constants
+#include "Maths.h"           // Vector
+#include "Minifigs.h"       // cLegoMiniFig (Pick*/ChangeMiniFigMode)
+#include "Bodyparts.h"      // gBodypartMgr (unlocked-part counts)
+#include "GameData.h"       // gpGameData (saved per-world part choices)
+#include "NPCText.h"        // g_npcTextMgr + StartNPCText
+#include "Point.h"          // sPoint
+// placement new: provided by include/CollisionSystem.h (reached via Minifigs.h). Defining it here too
+// is a redefinition (C2084), so this TU relies on that one.
+
+// The cSecondaryManager singleton the builder borrows its minifig/camera/lights from (same slot 0x554470
+// as Select Racer/Select Car). Loaded as `mov ecx,[0x554470]`.
+extern cSecondaryManager *g_secondaryManager;   // 0x00554470
+extern float g_tenth532724;                // 0x00532724  (0.1f, from the float const pool)
+
+// cCharacterBuilderManager::ReturnMiniFig()  (OG 0x00464a60, 0x35 bytes; PS2 0x00271b30) — hand the borrowed
+// 3D minifig (@+0x271c, id @+0x2720) back to the secondary manager (guarded !=-1), clear the ptr, mark free.
+// Body-confirmed vs PS2 0x271b30 (twin of cMiniFigSelect::ShutDown's minifig return).
+void cCharacterBuilderManager::ReturnMiniFig()
+{
+    char *b = (char *)this;
+    if (*(int *)(b + 0x2720) != -1) {
+        g_secondaryManager->ReturnMiniFig(*(cLegoMiniFig **)(b + 0x271c), *(int *)(b + 0x2720));
+        *(int *)(b + 0x271c) = 0;
+        *(int *)(b + 0x2720) = -1;
+    }
+}
+
+// cCharacterBuilderManager::ReturnCamera()  (OG 0x00464d30, 0x35 bytes; PS2 0x00271ff0) — return the borrowed
+// 3D camera (@+0x2724, id @+0x2728). Body-confirmed vs PS2 0x271ff0.
+void cCharacterBuilderManager::ReturnCamera()
+{
+    char *b = (char *)this;
+    if (*(int *)(b + 0x2728) != -1) {
+        g_secondaryManager->ReturnCamera3D(*(cCamera **)(b + 0x2724), *(int *)(b + 0x2728));
+        *(int *)(b + 0x2724) = 0;
+        *(int *)(b + 0x2728) = -1;
+    }
+}
+
+// cCharacterBuilderManager::ReturnLights()  (OG 0x00464bb0, 0x6d bytes; PS2 0x00271cf0) — return the 2 borrowed
+// directional lights (ids walked DOWN from @+0x2740, out ptrs at p[-2] @+0x2738/+0x2734) then the ambient light
+// (@+0x272c, id @+0x2730). Body-confirmed vs PS2 0x271cf0.
+// REIMPLEMENTED strength-reduction FLOOR (no golden), behaviorally exact. ~82% ALL backends. The OG keeps
+// esi as the sole induction var (the id ptr) and recomputes `lea edi,[esi-8]` (the out ptr) FRESH INSIDE the
+// guard; VC6 strength-reduces the out ptr (`p-2`, used twice/iter: arg + clear) into a PARALLEL walker
+// (persistent edi with `sub edi,4`) on every source shape (p[-2]; explicit in-guard local). Unlike cCarSelect
+// RemoveLights (where the out is used once and pack keeps the single walker), the 2-use out here defeats all
+// backends. No golden.
+void cCharacterBuilderManager::ReturnLights()
+{
+    char *b = (char *)this;
+    int *p = (int *)(b + 0x2740);
+    int i = 2;
+    do {
+        if (*p != -1) {
+            cDirectionalLight **out = (cDirectionalLight **)(p - 2);   // transient (esi-8), computed in-guard
+            g_secondaryManager->ReturnDirectionalLight(*out, *p);
+            *p = -1;
+            *out = 0;
+        }
+        p = p - 1;
+        i = i - 1;
+    } while (i != 0);
+    if (*(int *)(b + 0x2730) != -1) {
+        cAmbientLight **amb = (cAmbientLight **)(b + 0x272c);
+        g_secondaryManager->ReturnAmbientLight(*amb, *(int *)(b + 0x2730));
+        *(int *)(b + 0x2730) = -1;
+        *amb = 0;
+    }
+}
+
+// cCharacterBuilderManager::InitScrollingState(int, float)  (OG 0x00465210, 0x2c bytes; PS2 0x002725a0) —
+// seed the body-part scroll-animation state: @+0x2758 = 0.1f (from the float pool @0x532724), @+0x2748 = a,
+// @+0x2750 = b, @+0x27ac = 1. Body-confirmed vs PS2 0x2725a0 (field roles per the oracle sig; the raw dword
+// moves are what the byte-match pins).
+void cCharacterBuilderManager::InitScrollingState(int a, float b)
+{
+    char *base = (char *)this;
+    *(float *)(base + 0x2758) = g_tenth532724;
+    *(int *)(base + 0x2748) = a;
+    *(float *)(base + 0x2750) = b;
+    *(int *)(base + 0x27ac) = 1;
+}
+
+// cCharacterBuilderManager::cCharacterBuilderManager()  (OG 0x00463ec0, 0x5b bytes; PS2 0x00270c60) — build the
+// embedded static-overlay manager (@+0xc) and the scrolling body-part menu (@+0x410, 0x28 items), then reset the
+// borrowed-resource id slots to -1 (minifig/camera/ambient @+0x2720/+0x2728/+0x2730, 2 light ids @+0x273c/+0x2740)
+// and clear the 4 scroll-state words (@+0x2798..+0x27a4). First word (@+0) = -1 (no active mode).
+cCharacterBuilderManager::cCharacterBuilderManager()
+{
+    char *base = (char *)this;
+    *(int *)base = -1;
+    new ((void *)(base + 0xc)) cStaticOverlayManager();
+    new ((void *)(base + 0x410)) cScrollingMenu(0x28);
+    *(int *)(base + 0x2720) = -1;
+    *(int *)(base + 0x2728) = -1;
+    *(int *)(base + 0x2730) = -1;
+    *(int *)(base + 0x2798) = 0;
+    *(int *)(base + 0x279c) = 0;
+    *(int *)(base + 0x27a0) = 0;
+    *(int *)(base + 0x27a4) = 0;
+    *(int *)(base + 0x273c) = -1;
+    *(int *)(base + 0x2740) = -1;
+}
+
+// cCharacterBuilderManager::~cCharacterBuilderManager()  (OG 0x00463f20, 0x18 bytes; PS2
+// `~cCharacterBuilderManager` 0x270cf0, 100B) — tear down the two embedded members the ctor above built,
+// in REVERSE construction order: the cScrollingMenu @+0x410 first, then the cStaticOverlayManager @+0xc.
+//
+// ANCHOR: PS2 Character Builder.cpp runs cCharacterBuilderManager() 0x270c60 -> **~cCharacterBuilderManager
+// 0x270cf0** -> Initialise(cFont*) 0x270d60, and the PC runs 0x00463ec0 -> THIS -> 0x00463f40. Both rowed
+// neighbours are this file and nothing is rowed between them; no existing row claims the name.
+//
+// **THE MEMBER TYPES WERE NOT GUESSED — THE CTOR ABOVE ALREADY DOCUMENTS BOTH** (`new (base + 0xc)
+// cStaticOverlayManager()` and `new (base + 0x410) cScrollingMenu(0x28)`).
+//
+// The two calls resolve to 0x00460a50 (~cScrollingMenu, byte-matched in tick 40d) and 0x00479030
+// (cStaticOverlayManager::ShutDown). **0x00479030 IS AN ICF-FOLDED EMPTY STUB — one `c3` — SHARED WITH
+// cMenuItem::ShutDown**, which is why the same address is reached here and from ~cScrollingMenu's tail
+// jump on a different class's instance. Two classes, one folded no-op; not a mis-attribution.
+//
+// EXTENT: 5 bytes of 0x90 leading filler (the ctor ends 0x00463f1b); ends `c3` at +0x17.
+cCharacterBuilderManager::~cCharacterBuilderManager()
+{
+    char *base = (char *)this;
+    ((cScrollingMenu *)(base + 0x410))->~cScrollingMenu();
+    ((cStaticOverlayManager *)(base + 0xc))->ShutDown();
+}
+
+// cCharacterBuilderManager::End()  (OG 0x00464700, 0xbc bytes; PS2 0x00271710) — leave the character
+// builder. Clear the active-mode word @+0x0, drop any NPC prompt still showing (only when the NPC text
+// manager @0x00554490 is idle, +0x5c == 0), hide the embedded static-overlay manager (@+0xc) and
+// scrolling menu (@+0x410), return every borrowed resource (minifig, lights, camera), hide the two
+// borrowed overlays (@+0x275c/+0x2760) and blank the five text strings (@+0x2774..+0x2784), then clear
+// the mode word again — the OG really does write it twice. Body-confirmed vs PS2 0x271710.
+void cCharacterBuilderManager::End()
+{
+    char *b = (char *)this;
+    *(int *)b = -1;
+
+    if (((cCBNpcTextMgr *)g_npcTextMgr)->busy == 0)
+        RemoveNPCText_460050(0);
+
+    ((cCBStaticOverlayHide *)(b + 0xc))->Hide();
+    ((cCBScrollingMenuHide *)(b + 0x410))->Hide();
+
+    ReturnMiniFig();
+    ReturnLights();
+    ReturnCamera();
+
+    (*(cOverlay **)(b + 0x275c))->SetVisibility(0);
+    (*(cOverlay **)(b + 0x2760))->SetVisibility(0);
+
+    (*(cTextString **)(b + 0x2774))->SetText(-1, 0, 0.0f);
+    (*(cTextString **)(b + 0x2778))->SetText(-1, 0, 0.0f);
+    (*(cTextString **)(b + 0x277c))->SetText(-1, 0, 0.0f);
+    (*(cTextString **)(b + 0x2780))->SetText(-1, 0, 0.0f);
+    (*(cTextString **)(b + 0x2784))->SetText(-1, 0, 0.0f);
+
+    *(int *)b = -1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// cCharacterBuilderManager::SetUpCamera()  (OG 0x00464c20, 0x107 bytes; PS2
+// SetUpCamera__24cCharacterBuilderManagerFv @0x271d90) -- body-confirmed against the twin.
+//
+// Borrow the 3D camera from the secondary manager, give it a viewport sized as fractions of the
+// screen, set a 47.5-degree FOV, make it active, and aim it at the minifig.
+//
+// FLOAT->INT: the OG rounds with a bare 32-bit `fistp` and no __ftol call, via one SHARED float
+// temp that is stored and reloaded four times (fstp [ebp-12] / fld [ebp-12] / fistp). That
+// store-reload pair is what a named intermediate looks like, and the established lever in this tree
+// for a 32-bit fistp is inline fld/fistp (cTimerText::ConvertTimeToText, cEffectFlameTrails).
+//
+// The screen w/h are INTS in the OG (`fild [eax]` / `fild [eax+4]`), converted once each into two
+// named float locals -- the height is kept live on the FPU stack (`fst`, not `fstp`) because it is
+// consumed immediately by the first multiply.
+void cCharacterBuilderManager::SetUpCamera()
+{
+    char *t = (char *)this;
+    cCamera **cam = (cCamera **)(t + 0x2724);
+    *(int *)(t + 0x2728) = g_secondaryManager->GetCamera3D(*cam);
+
+    float fw = (float)g_screenSize->w;
+    float fh = (float)g_screenSize->h;
+    int rh, rw, ry, rx;
+
+    { float f = fh * 0.584f; __asm { fld   f
+                                     fistp rh } }
+    { float f = fw * 0.34f;  __asm { fld   f
+                                     fistp rw } }
+    { float f = fh * 0.338f; __asm { fld   f
+                                     fistp ry } }
+    { float f = fw * 0.055f; __asm { fld   f
+                                     fistp rx } }
+
+    // Built straight into the outgoing argument area (sub esp,16 + four stores), which is what a
+    // temporary constructed in the call expression looks like -- not a named local copied in.
+    (*cam)->SetDimensions(cRect(rx, ry, rw, rh));
+    *(float *)((char *)*cam + 0x1a4) = 47.5f;
+    (*cam)->SetCameraActive();
+
+    Vector up;
+    up.x = 0.0f;  up.y = 1.0f;  up.z = 0.0f;
+    Vector at;
+    at.x = 0.0f;  at.y = 0.5f;  at.z = 0.0f;
+    Vector eye;
+    eye.x = -0.8f;  eye.y = 1.3f;  eye.z = 2.4f;
+    (*cam)->PointAtThereFromHere(eye, at, up);
+}
+
+// ---------------------------------------------------------------------------------------------
+// cCharacterBuilderManager::SetUpMiniFig()  (OG 0x004648c0, 0x193 bytes; PS2
+// SetUpMiniFig__24cCharacterBuilderManagerFv @0x271950) -- body-confirmed against the twin.
+//
+// Borrow a minifig if we do not already hold one, cache the four "first unlocked part" indices from the
+// bodypart manager (each is a count minus 8), then turn the player's SAVED part choices into menu
+// selections by subtracting those bases. Anything outside 0..7 falls back to 0. Finally push the parts
+// onto the borrowed minifig, seed the four menu tiers, and switch the figure into builder mode (3).
+//
+// NB the +0x2794 base is reused as the face SELECTION after the subtraction -- one named local doing both
+// jobs, which is why it is the only one of the four read back from a register rather than the object.
+void cCharacterBuilderManager::SetUpMiniFig()
+{
+    char *t = (char *)this;
+    if (*(int *)(t + 0x2720) == -1)
+        *(int *)(t + 0x2720) = g_secondaryManager->GetMiniFig(*(cLegoMiniFig **)(t + 0x271c));
+
+    char *bp = (char *)gBodypartMgr;
+    *(int *)(t + 0x2788) = *(int *)(bp + 0x460) - 8;
+    *(int *)(t + 0x278c) = *(int *)(bp + 0x468) - 8;
+    *(int *)(t + 0x2790) = *(int *)(bp + 0x458) - 8;
+    int face = *(int *)(bp + 0x470) - 8;
+    *(int *)(t + 0x2794) = face;
+
+    int *saved = (int *)((char *)gpGameData + *(int *)(t + 4) * 0x10 + 0x7f6c);
+    int head  = saved[0] - *(int *)(t + 0x2790);
+    face      = saved[1] - face;
+    int torso = saved[2] - *(int *)(t + 0x2788);
+    int legs  = saved[3] - *(int *)(t + 0x278c);
+    if (head < 0 || head >= 8)   head = 0;
+    if (face < 0 || face >= 8)   face = 0;
+    if (torso < 0 || torso >= 8) torso = 0;
+    if (legs < 0 || legs >= 8)   legs = 0;
+
+    cLegoMiniFig *fig = *(cLegoMiniFig **)(t + 0x271c);
+    fig->PickHead(*(int *)(t + 0x2790) - 1);
+    fig->PickFace(*(int *)(t + 0x2794) + face);
+    fig->PickExpression(0);
+    fig->PickTorso(*(int *)(t + 0x2788) - 1, 0);
+    fig->PickLegs(*(int *)(t + 0x278c) - 1);
+
+    cScrollingMenu *menu = (cScrollingMenu *)(t + 0x410);
+    menu->SetDefaultSelection(0, face, 0);
+    menu->SetDefaultSelection(1, head, 0);
+    menu->SetDefaultSelection(2, torso, 0);
+    menu->SetDefaultSelection(3, legs, 0);
+    fig->ChangeMiniFigMode(3);
+}
+
+// ---------------------------------------------------------------------------------------------
+// cCharacterBuilderManager::Begin(int world)  (OG 0x004644d0, 0x22d bytes; PS2
+// Begin__24cCharacterBuilderManagerFi @0x2714b0) -- body-confirmed against the twin.
+//
+// Enter the character builder: reset the state machine, kick off the NPC intro line, show the static
+// overlays and the scrolling menu, set up camera/lights/minifig, then lay out the four part labels.
+//
+// The label X is derived, not fixed: it starts from half the first label's width plus the slack left by the
+// third, is capped at 0.85, and is then floored at the first label's width plus 0.5 -- so the pair stays
+// on-screen and never overlaps. The second and fourth labels are drop shadows, offset by a constant 0.005.
+void cCharacterBuilderManager::Begin(int world)
+{
+    char *t = (char *)this;
+    *(int *)t = 0;
+    *(int *)(t + 4) = world;
+    g_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, *(int *)(t + 4));
+    ((cStaticOverlayManager *)(t + 0xc))->Show();
+    SetUpCamera();
+    SetUpLights();
+    SetUpMiniFig();
+    ((cScrollingMenu *)(t + 0x410))->Show(*(int *)(t + 0x276c), 0);
+    ((cOverlay *)*(void **)(t + 0x275c))->SetVisibility(1);
+    *(int *)(t + 0x274c) = 0;
+
+    sScrollingMenuItem sel;
+    ((cScrollingMenu *)(t + 0x410))->GetCurrentSelection(sel);
+    *(int *)(t + 0x2764) = sel.texPage;
+    *(int *)(t + 0x2768) = -1;
+    ((cOverlay *)*(void **)(t + 0x275c))->SetTexturePage(sel.texPage);
+    DrawPartOverlays(0.0f);
+
+    ((cTextString *)*(void **)(t + 0x2774))->SetText(0x396, 10, 0.0f);
+    ((cTextString *)*(void **)(t + 0x2778))->SetText(0x396, 10, 0.0f);
+    ((cTextString *)*(void **)(t + 0x277c))->SetText(0x397, 10, 0.0f);
+    ((cTextString *)*(void **)(t + 0x2780))->SetText(0x397, 10, 0.0f);
+
+    // Both widths are NAMED LOCALS: the OG keeps the first one live on the FPU stack across the whole
+    // computation (fld st(1)) and reuses it for the floor below, which is what a local looks like -- a
+    // re-read from the object would reload it.
+    float w0 = *(float *)(*(int *)(t + 0x2774) + 0x250);
+    float w2 = *(float *)(*(int *)(t + 0x277c) + 0x250);
+    float x = (g_pt9_532730 - w2) + w0 * 0.5f;
+    if (x > g_pt85_570d80)
+        x = g_pt85_570d80;
+    if (x < w0 + g_half532734)
+        x = w0 + g_half532734;
+
+    sPoint p;
+    p.y = g_pt009_532728;
+    p.x = x;
+    ((cTextString *)*(void **)(t + 0x2774))->SetPosition(p, -1);
+    p.x = g_pt005_532738 + x;
+    p.y = g_pt005_532738 + g_pt009_532728;
+    ((cTextString *)*(void **)(t + 0x2778))->SetPosition(p, -1);
+    p.x = g_pt9_532730;
+    p.y = g_pt055_53272c;
+    ((cTextString *)*(void **)(t + 0x277c))->SetPosition(p, -1);
+    p.x = g_pt005_532738 + g_pt9_532730;
+    p.y = g_pt055_53272c + g_pt005_532738;
+    ((cTextString *)*(void **)(t + 0x2780))->SetPosition(p, -1);
+
+    ((cTextString *)*(void **)(t + 0x2784))->SetText(
+        (unsigned short *)((char *)gpGameData + *(int *)(t + 4) * 0x14 + 4), 9, 0.0f);
+    *(int *)(t + 0x27ac) = 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// cCharacterBuilderManager::DrawPartOverlays(float dt)  (OG 0x00464d70, 0x265 bytes; PS2
+// DrawPartOverlays__24cCharacterBuilderManagerFf @0x272040) -- body-confirmed against the twin.
+//
+// Position the two part-preview overlays and run the slide animation between them. While the slide timer
+// at +0x274c is still ahead of dt, the direction code at +0x2744 picks one of four slides -- 1/2 slide
+// HORIZONTALLY by 0.245, 3/4 slide VERTICALLY by a gap derived from the menu's aspect ratio -- with the
+// outgoing overlay moving out as the incoming one moves in. Once the timer expires the second overlay
+// parks at 0.825. Then a separate timer at +0x2758 latches the next selection.
+//
+// ALL the numeric constants here are LITERALS, not externs: none is ever folded with another (every
+// expression mixes them with a variable), and 0.58f shows both materialisations -- an integer immediate
+// for the plain store and a pool constant when it is an FP operand. cScrollingMenu::ASPECT_RATIO is the
+// one real global (LR2.MAP: ASPECT_RATIO__14cScrollingMenu, .rodata, Builder Common.cpp).
+void cCharacterBuilderManager::DrawPartOverlays(float dt)
+{
+    char *t = (char *)this;
+    sPoint a, b;
+    sScrollingMenuItem sel;
+    a.x = 0.58f;
+    // The OG emits TWO multiplies here (fmul 0.25 / fmul 0.5); written as one expression MSVC
+    // reassociates and folds 0.25f*0.5f into 0.125f. A block-scoped intermediate keeps both.
+    { float q = cScrollingMenu::ASPECT_RATIO * 0.25f;
+      a.y = 0.53f - q * 0.5f; }
+    b = a;
+
+    if (*(float *)(t + 0x274c) > dt) {
+        float f = *(float *)(t + 0x274c) - dt;
+        *(float *)(t + 0x274c) = f;
+        f = f * *(float *)(t + 0x2754);
+        switch (*(int *)(t + 0x2744)) {
+        case 1:
+            a.x = 0.58f - f * 0.245f;
+            b.x = (1.0f - f) * 0.245f + b.x;
+            break;
+        case 2:
+            a.x = f * 0.245f + 0.58f;
+            b.x = b.x - (1.0f - f) * 0.245f;
+            break;
+        case 4: {
+            float s = cScrollingMenu::ASPECT_RATIO * 0.25f;
+            s = ((0.722f - s) - (0.53f - s * 0.5f)) + s;
+            a.y = f * s + b.y;
+            b.y = b.y - (1.0f - f) * s;
+            break;
+        }
+        case 3: {
+            float s = cScrollingMenu::ASPECT_RATIO * 0.25f;
+            s = ((0.722f - s) - (0.53f - s * 0.5f)) + s;
+            a.y = b.y - f * s;
+            b.y = (1.0f - f) * s + b.y;
+            break;
+        }
+        }
+    } else {
+        b.x = 0.825f;
+    }
+
+    ((cOverlay *)*(void **)(t + 0x275c))->SetPosition(a);
+    ((cOverlay *)*(void **)(t + 0x2760))->SetPosition(b);
+    ((cOverlay *)*(void **)(t + 0x275c))->SetTexturePage(*(int *)(t + 0x2764));
+    ((cOverlay *)*(void **)(t + 0x2760))->SetTexturePage(*(int *)(t + 0x2768));
+    ClipOverlayToViewport(*(cOverlay **)(t + 0x275c));
+    ClipOverlayToViewport(*(cOverlay **)(t + 0x2760));
+
+    if (*(float *)(t + 0x2758) > dt) {
+        float g = *(float *)(t + 0x2758) - dt;
+        *(float *)(t + 0x2758) = g;
+        if (g < dt) {
+            *(int *)(t + 0x2744) = *(int *)(t + 0x2748);
+            *(float *)(t + 0x2754) = 1.0f / *(float *)(t + 0x2750);
+            *(int *)(t + 0x274c) = *(int *)(t + 0x2750);
+            *(int *)(t + 0x2768) = *(int *)(t + 0x2764);
+            ((cScrollingMenu *)(t + 0x410))->GetCurrentSelection(sel);
+            *(int *)(t + 0x2764) = sel.texPage;
+        }
+    }
+}
+
+// Initialise() collaborators: the shared array-construct helper 0x00401020 (ArrayConstruct) and its trivial
+// element ctor 0x00409190 (TrivialElementCtor), used here to build the two 8-byte UV-pair members inside a
+// local sOverlayProps.
+#include "ArrayConstruct.h"
+// The static-overlay descriptor table this manager hands to cStaticOverlayManager::Build, and its count.
+// 0x00543f50 is the TABLE ITSELF, not a pointer to it: the OG's Build call site emits
+// `push 543f50h` (an immediate address), which only an array/object declarable at link time gives.
+// Declaring it as a pointer made us emit `mov edx,[543f50h]; push edx` (one extra instruction).
+extern struct sInitOverlayProps g_cbInitOverlayProps[];   // 0x00543f50
+extern int g_cbInitOverlayCount;                          // 0x005445f4
+
+// ---------------------------------------------------------------------------------------------
+// Frame tiling (measured from the retail disassembly of 0x00463f40): the OG's 144-byte frame is
+// ONE 8-byte scratch (B+00) + sTextStringProps (B+08, 52) + sOverlayProps (B+3c, 84) = 144 exactly.
+// The pair-temp, the drop-shadow cBGRA and the name sPoint are the SAME 8 bytes, reused in turn --
+// declaring them as three separate locals costs 20 bytes and shifts every [esp+disp] above them
+// (LOCAL-SLOT-TILING; the idiom proven on 0x0047c090). Uses are disjoint in time.
+union sCBInitScratch { sPoint pt; cBGRA shadow; };
+
+// cCharacterBuilderManager::Initialise(cFont *font)  (OG 0x00463f40, 0x2f8 bytes; PS2
+// Initialise__24cCharacterBuilderManagerFP5cFont @0x270d60) -- body-confirmed against the twin.
+//
+// Build the static overlays and the scrolling menu, then create the five text strings (a label and its
+// drop shadow for each of the two counters, plus the name string) and the two part-preview overlays,
+// load the builder's background texture, and finish by tearing straight back down through End().
+//
+// The two drop shadows get colour 0,0,0,0x80 (black at half alpha) and sit one layer BELOW their label
+// (5 vs 6), which is what makes them read as shadows.
+void cCharacterBuilderManager::Initialise(cFont *font)
+{
+    char *t = (char *)this;
+    *(cFont **)(t + 8) = font;
+    ((cStaticOverlayManager *)(t + 0xc))->Build(g_cbInitOverlayProps, g_cbInitOverlayCount);
+    BuildScrollingMenu();
+
+    sTextStringProps tsp;
+    sCBInitScratch sc;
+    tsp.f00 = *(int *)(t + 8);
+    *(int *)(t + 0x2770) = tsp.f00;
+    tsp.f04 = -1;
+    tsp.p10.x = 0.0f; tsp.p10.y = 0.0f;
+    sc.pt.x = 1.0f; sc.pt.y = 1.0f;
+    tsp.p18 = sc.pt;
+    tsp.f20 = 0;
+    tsp.f24 = 0;
+    tsp.f28 = 0.71428573f;
+    tsp.f2c = 0;
+    tsp.f30 = 0;
+
+    *(cTextString **)(t + 0x2774) = gOverlayMgr.GetTextString(tsp, -1);
+    ((cTextString *)*(void **)(t + 0x2774))->SetLayer(6);
+    *(cTextString **)(t + 0x2778) = gOverlayMgr.GetTextString(tsp, -1);
+    ((cTextString *)*(void **)(t + 0x2778))->SetLayer(5);
+    sc.shadow.b = 0; sc.shadow.g = 0; sc.shadow.r = 0; sc.shadow.a = 0x80;
+    ((cTextString *)*(void **)(t + 0x2778))->SetColour(sc.shadow);
+
+    *(cTextString **)(t + 0x277c) = gOverlayMgr.GetTextString(tsp, -1);
+    ((cTextString *)*(void **)(t + 0x277c))->SetLayer(6);
+    *(cTextString **)(t + 0x2780) = gOverlayMgr.GetTextString(tsp, -1);
+    ((cTextString *)*(void **)(t + 0x2780))->SetLayer(5);
+    sc.shadow.b = 0; sc.shadow.g = 0; sc.shadow.r = 0; sc.shadow.a = 0x80;
+    ((cTextString *)*(void **)(t + 0x2780))->SetColour(sc.shadow);
+
+    tsp.f28 = 0.685f;
+    *(cTextString **)(t + 0x2784) = gOverlayMgr.GetTextString(tsp, -1);
+    sc.pt.x = 0.225f;
+    sc.pt.y = 0.9f;
+    ((cTextString *)*(void **)(t + 0x2784))->SetPosition(sc.pt, -1);
+    ((cTextString *)*(void **)(t + 0x2784))->SetLayer(6);
+    ((cTextString *)*(void **)(t + 0x2784))->SetScale(0.685f);
+
+    sOverlayProps op;
+    op.f[0] = 0.0f;
+    op.f[1] = 0.0f;
+    op.f[2] = 0.25f;
+    op.f[3] = cScrollingMenu::ASPECT_RATIO * 0.25f;
+    op.f[4] = 0.0f;
+    op.f[5] = 0.0f;
+    op.f[6] = 1.0f;
+    op.f[7] = 1.0f;
+    *(int *)&op.f[10] = -1;
+    *(int *)&op.f[11] = -1;
+    ArrayConstruct((char *)&op + 0x30, 8, 2, TrivialElementCtor);
+    op.f[16] = 0.0f;
+    op.f[17] = 0.0f;
+    op.f[18] = 0.0f;
+    op.f[19] = 0.0f;
+    op.layer = 0;
+
+    *(cOverlay **)(t + 0x275c) = gOverlayMgr.GetOverlay(op);
+    *(cOverlay **)(t + 0x2760) = gOverlayMgr.GetOverlay(op);
+    ((cOverlay *)*(void **)(t + 0x275c))->SetLayer(6);
+    ((cOverlay *)*(void **)(t + 0x2760))->SetLayer(6);
+
+    *(int *)(t + 0x276c) = gpRenderer->LoadTexture(
+        "Game Data\\Frontend\\Ch Builder Bits\\red_peg_tile.tga", 0, -1, 1, 1);
+    End();
+}
+
+// The two static descriptor tables BuildScrollingMenu feeds to the cScrollingMenu @+0x410, each with its
+// own count. **THE STRIDES ARE READ OFF THE OG'S OWN POINTER WALKS** -- `add ebx,0x10` for the tiers and
+// `add ebx,0x44` for the items -- NOT guessed from the shared descriptor types, which BuilderCommon.h
+// deliberately leaves OPAQUE (forward-declared only). Size-only placeholders: they claim no fields, and
+// the reference handed to AddTier/AddItem is cast to the real opaque type at the call.
+struct sCBTierInit { char raw[0x10]; };
+struct sCBItemInit { char raw[0x44]; };
+extern sCBTierInit g_cbMenuTiers[];     // 0x00544b98
+extern int         g_cbMenuTierCount;   // 0x00544be8
+extern sCBItemInit g_cbMenuItems[];     // 0x00544bf0
+extern int         g_cbMenuItemCount;   // 0x005454f8
+
+// cCharacterBuilderManager::BuildScrollingMenu()  (OG 0x00464840, 0x76 bytes, `ret` at 0x004648b5 then TEN
+// `90`) -- populate the embedded cScrollingMenu @+0x410 from the two static tables: open the build, add
+// every tier, add every item in column 1, hand it the manager's font (@+8), close the build.
+// ORACLE-ATTESTED: `BuildScrollingMenu__24cCharacterBuilderManagerFv`. Called by Initialise above.
+//
+// **BOTH COUNTS ARE RE-READ FROM THE GLOBAL EVERY ITERATION** -- the OG reloads [0x544be8] / [0x5454f8] at
+// the bottom of each loop rather than hoisting into a register, which is exactly what a bare
+// `i < g_cbMenuTierCount` condition emits. Hoisting either into a local would DIVERGE.
+//
+// `AddItem`'s two pushes are `push 1` then `push ebx`: right-to-left, so the descriptor is arg1 and the
+// column is arg2.
+void cCharacterBuilderManager::BuildScrollingMenu()
+{
+    char *t = (char *)this;
+    cScrollingMenu *menu = (cScrollingMenu *)(t + 0x410);
+    menu->BeginBuild();
+    for (int i = 0; i < g_cbMenuTierCount; i++)
+        menu->AddTier(*(sInitScrollingMenuTier *)&g_cbMenuTiers[i]);
+    for (int j = 0; j < g_cbMenuItemCount; j++)
+        menu->AddItem(*(sInitScrollingMenuItem *)&g_cbMenuItems[j], 1);
+    menu->SetFont(*(cFont **)(t + 8));
+    menu->EndBuild();
+}

@@ -1,0 +1,199 @@
+#ifndef LR2_UNIQUEBLOCKS_H
+#define LR2_UNIQUEBLOCKS_H
+
+#include "Object.h"     // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+#include "FileName.h"   // sFileName -- the 0x80-byte base of sUniqueBlockDataFromUBFile (see below)
+#include "Maths.h"      // Vector (record seat offset)
+#include <stddef.h>     // offsetof (layout guards)
+
+// Unique Blocks.cpp — cLegoUniqueBlocks: a lookup table of "unique block" records (special buildable
+// pieces). Fixed-stride record array (stride 0x13c) starting at this+0x1fc, count at this+0x1f8. Each
+// indexed getter bounds-checks then reads a record field. PS2 oracle: Unique Blocks.cpp (0x2c1dd0-...).
+// PC getter cluster 0x00404830-0x00404a10, anchored via the assert string
+// "invalid name ID in uniqueblocknames" @0x0053e320 (FatalError = FUN_004ab2a0).
+//
+// record fields (this + 0x??? + idx*0x13c): +0x1fc active, +0x328 brickScale(float), +0x32c oriIndex,
+// +0x330 brickOffset(float), +0x334 worldMask.
+
+extern void FatalError(const char* msg);   // 0x004ab2a0
+void operator delete(void *p);              // 0x004a41b0 (engine op delete, __cdecl)
+
+// cBrickCollisionData (Brick Collision.cpp) — the per-world collision database owned by cLegoUniqueBlocks
+// (@this+0x27a04). Ctor stores the owner @+0 and allocates a 140000-byte voxel-flag grid @+4; the teardown
+// calls the non-virtual dtor directly then explicitly frees the object (the OG's ~ + op-delete pair, not a
+// ??_G thunk). owner is a raw ptr view (the grid alloc lives in BrickCollision.cpp, which adds MemorySystem.h).
+class cLegoUniqueBlocks;   // owner (defined below)
+
+// sBCDGridVector (Brick Collision.cpp) — a voxel-grid coordinate: 3 signed-byte axes (x,y,z) + 1 pad byte, so
+// a whole vector copies as one dword. RotateGridCoords maps input coords through a 90-degree orientation.
+struct sBCDGridVector { char x, y, z, w; };   // 4 bytes
+
+struct cBrickCollisionData {
+    cLegoUniqueBlocks *owner;   // +0x00  owning cLegoUniqueBlocks
+    void              *grid;    // +0x04  140000-byte voxel-flag buffer (high heap)
+    cBrickCollisionData(cLegoUniqueBlocks *owner);   // 0x004034e0 (PS2 cBrickCollisionData 0x002d3670)
+    ~cBrickCollisionData();     // 0x00403510
+    static void RotateGridCoords(const sBCDGridVector &dims, sBCDGridVector &out,
+                                 const sBCDGridVector &in, int ori);   // 0x00403530 (PS2 0x002d3720; static, __cdecl)
+    int GetVoxelFlags(int block, int rot, const sBCDGridVector &pos);   // 0x004036d0 (PS2 0x002d3930)
+    // 0x00403770 -- the 25-byte thiscall FORWARDER over GetVoxelFlags that the voxel-grid walkers call:
+    // `e8 e50d0000` @0x00402986 and `e8 850c0000` @0x00402ae6, each preceded by `8b 4c 24 1c`
+    // mov ecx,[esp+0x1c] (the collisionData spill) so the RECEIVER IS THIS CLASS -- the body hands ECX
+    // straight on to a cBrickCollisionData thiscall. Its whole body is `8b 44 24 0c` `8b 54 24 08` `50`
+    // `8b 44 24 08` `52` `50` `e8 4cffffff` (call 0x004036d0) -- the same triple in the same order --
+    // then `8a 00` mov al,[eax] and `c2 0c 00` RET 0xc @0x00403786. THREE stack args, proven by its OWN
+    // ret and not the callee's; this in ECX; and it hands back the flag BYTE at the cell rather than
+    // the address GetVoxelFlags returns, which is how both callers use it (`0a c8` or cl,al
+    // @0x0040298d; `84 c0` test al,al @0x00402aeb).
+    // NAME: repo-local, deliberately NOT the oracle's. LR2.MAP:10893 carries the same-arity sibling
+    // `FindVoxelFlags__19cBrickCollisionDataFiiRC14sBCDGridVector` (Brick Collision.cpp) in .mwcats only
+    // (LR2.MAP:10880) with NO .text row -- inlined away on PS2 -- so it is the strongest CANDIDATE for
+    // this PC body but is NOT attested for 0x00403770. TODO: revisit only with evidence for the address.
+    unsigned char GetVoxelFlagsByte(int block, int rot, const sBCDGridVector &pos);   // 0x00403770
+};
+
+// sUniqueBlockData -- a 0x80-byte name followed by the type + three brick attributes.
+//
+// NOTE: THIS IS **Unique Modifier.cpp**'s TYPE, NOT THIS TU'S. The oracle uses the two names in disjoint
+// places and never mixes them:
+//     sUniqueBlockData*             -> cLegoUniqueBlocks::RotateUniqueModel / GridAlignUniqueModel /
+//                                      CentreUniqueModel      (owner: Unique Modifier.cpp)
+//     sUniqueBlockDataFromUBFile*&  -> cLegoUniqueBlocks::ParseUniqueBricksLine / AddName
+//                                                             (owner: Unique Blocks.cpp)
+// So the runtime model record and the parsed-file record are genuinely DISTINCT types that happen to
+// share a 0x90 shape. AddName used to be declared with THIS type, which forced its caller to write
+// `AddName(*(const sUniqueBlockData *)&nm)` -- a cast whose only job was to bridge the wrong signature.
+// AddName now takes the FromUBFile type the oracle gives it, and that cast is gone.
+//
+// Kept (unused here) because it is a real oracle type: whoever reconstructs Unique Modifier.cpp needs it,
+// and deleting it would lose the record of why two near-identical structs exist.
+struct sUniqueBlockData {
+    int   name[0x20];   // +0x00  0x80-byte name (copied to record+0x200)
+    int   type;         // +0x80  -> record+0x284
+    int   brickScale;   // +0x84  -> record+0x328
+    int   oriIndex;     // +0x88  -> record+0x32c
+    int   brickOffset;  // +0x8c  -> record+0x330
+};
+
+
+// sUniqueBlockDataFromUBFile -- the record ParseUniqueBricksLine fills in from one line of the .ub text
+// file. A DISTINCT type from sUniqueBlockData above, per the twin's mangling
+// (...P26sUniqueBlockDataFromUBFilei): same 0x90 layout, but the trailing fields are typed here as the
+// parser actually writes them (float scale / int ori / float offset) rather than as the bit-copies AddName
+// takes them for.
+//
+// IT DERIVES FROM sFileName, and that is EVIDENCE, not styling (established 2026-08-14 by
+// InitialiseObject). The OG constructs its stack instance with `lea ecx,<slot>; call 0x004a2360` -- the
+// sFileName default ctor -- which only happens if the 0x80-byte name buffer is an sFileName SUBOBJECT at
+// offset 0; the twin confirms it, calling `__ct__9sFileNameFv` on the same address it then hands to
+// ParseUniqueBricksLine. Inheriting keeps `out->name[i]` resolving to the inherited buffer, so the parser
+// needs no change, and sizeof stays 0x80 + 0x10 = 0x90 -- which is exactly the frame arithmetic of
+// InitialiseObject (4 + 24 + 0x90 = 0xac).
+struct sUniqueBlockDataFromUBFile : sFileName {
+                        // +0x00  name[128], inherited: the model path as read from the line
+    int   dirIndex;     // +0x80  index into gBrickDirNames, or -1
+    float scale;        // +0x84  SCA value
+    int   ori;          // +0x88  ORI value
+    float offset;       // +0x8c  OFF value (sign applied)
+};
+
+// The six brick-directory names the parser matches the line's directory component against (stride 0x18;
+// entry 0 is "CHASSIS"). PS2 attests the symbol as gBrickDirNames.
+extern char gBrickDirNames[6][0x18];   // 0x0053e24c
+// Scratch buffer the directory component is copied into and upper-cased in place before the lookup.
+// PS2 calls it DirName; kept at file scope because the OG uses one static buffer, not a stack local.
+extern char gUBDirName[];              // 0x00553948
+
+// LAYOUT 03.12.2026 (UniqueBlocks.cpp raw cleanup). One unique-block record, stride 0x13c (record array
+// base this+0x1fc). Field roles from AddName / the indexed getters (this TU) and the record-relative
+// reads in Unique Modifier.cpp (GetUniqueModel: +0x288 + block*0x13c + rotation*0x28; FindSeatPosition:
+// +0x2a4 seat delta at the same strides). Names [inferred].
+struct sUniqueBlockRotation {        // 0x28, four per record (one per 90-degree orientation)
+    struct cModel *model;           // +0x00  GetUniqueModel
+    char   _unk04[0x1c - 0x04];
+    Vector seatOffset;              // +0x1c  FindSeatPosition seat delta [inferred]
+};
+struct sUniqueBlockRecord {
+    int    active;                  // +0x000 (AddName: 0) -> IsBlockActive
+    char   name[0x80];              // +0x004 model path (AddName memcpy 0x80) -> GetName
+    int    _unk84;                  // +0x084 never written by AddName
+    int    type;                    // +0x088 brick-dir index -> GetName's outType
+    sUniqueBlockRotation rot[4];    // +0x08c
+    float  scale;                   // +0x12c GetBrickScale
+    int    ori;                     // +0x130 GetBrickOriIndex
+    float  offset;                  // +0x134 GetBrickOffset
+    int    worldMask;               // +0x138 GetWorldMask (AddName: 0)
+};
+typedef char _chk_sUniqueBlockRecord_size[(sizeof(sUniqueBlockRecord) == 0x13c) ? 1 : -1];
+typedef char _chk_sUniqueBlockRecord_scale[(offsetof(sUniqueBlockRecord, scale) == 0x12c) ? 1 : -1];
+
+class cLegoUniqueBlocks : public cObject {
+public:
+    // LAYOUT 03.12.2026; sizeof 0x27a10 = GetObjectSize. Names [inferred].
+    char   _unk58[0x60 - 0x58];
+    sFileName m_ubFileName;         // +0x060 the unique-bricks text file InitialiseObject opens [inferred type]
+    char   _unkE0[0x1f0 - 0xe0];
+    int    m_modelMode;             // +0x1f0 passed to InitialiseUniqueModelBlocks
+    int    m_useCollision;          // +0x1f4 non-zero -> build the cBrickCollisionData
+    int    m_numBlocks;             // +0x1f8
+    sUniqueBlockRecord m_blocks[0x200];   // +0x1fc (0x200 records end at +0x279fc)
+    int    _unk279fc[2];
+    cBrickCollisionData *m_collision;     // +0x27a04
+    int    _unk27a08[2];
+
+    // 0x00404450 (PS2 ParseUniqueBricksLine__17cLegoUniqueBlocksFRPcPcP26sUniqueBlockDataFromUBFilei)
+    // Parse one line of the unique-bricks text file; returns non-zero once the cursor has reached `end`.
+    //
+    // **STATIC (dead-this -> __cdecl on PC), CORRECTED 2026-08-14 -- two independent proofs.** The OG body
+    // ends in a BARE `ret` at 0x00404796 (no `ret 0x10`), and its only caller, InitialiseObject, pushes
+    // four arguments, sets no ECX, and cleans up with `add esp,0x10`. Both are __cdecl, not __thiscall.
+    // Same dead-this shape as FindStringInString in this TU.
+    static int ParseUniqueBricksLine(char *&p, char *end, sUniqueBlockDataFromUBFile *out, int skip);
+    // 0x004047b0 (PS2 AddName__17cLegoUniqueBlocksFRC26sUniqueBlockDataFromUBFile) append + bump count
+    void  AddName(const sUniqueBlockDataFromUBFile& data);
+    // Resolve a (chassis, seat) pair to its seat position. Named off the PS2 twin of
+    // cBrickManager::GetCurrentChassisSeatPos, which renders this call as
+    // FindSeatPosition__17cLegoUniqueBlocksFiiR6Vectori. [declared-only; masked reloc]
+    int   FindSeatPosition(int chassis, int seat, Vector &out, int flag);   // 0x00405cf0
+    int   GetObjectSize();              // 0x00409180
+    int   IsBlockActive(int idx);       // 0x004048e0
+    // 0x00404fd0 (PS2 GetUniqueModel__17cLegoUniqueBlocksFii) -- NAMED 2026-08-01 from the
+    // ChangeBrickToNewUniqueBlock twin. Hands back the model for one (block, rotation) pair.
+    struct cModel *GetUniqueModel(int block, int rotation);
+    float GetBrickScale(int idx);       // 0x00404920
+    int   GetBrickOriIndex(int idx);    // 0x00404960
+    float GetBrickOffset(int idx);      // 0x004049a0
+    int   GetWorldMask(int idx);        // 0x004049e0
+    char* GetName(int idx, int& outType); // 0x00404830  writes type, returns name ptr (record+0x200)
+    int   GetUniqueIDFromName(const char* name); // 0x00404870  linear strcmp -> index or -1
+    // 0x00404300 (vtable slot 4; PS2 InitialiseObject__17cLegoUniqueBlocksFv 0x2c1dd0) -- read the
+    // unique-bricks text file whole, parse it line by line into the record table, then build the collision
+    // database and the unique models.
+    void  InitialiseObject();             // 0x00404300
+    void  ShutDownObject();               // 0x00404420 (slot 7 teardown)
+    // 0x004047a0 (vtable slot 6; PS2 UpdateObject__17cLegoUniqueBlocksFf 0x002c2480, size 0x8) -- a
+    // DO-NOTHING per-frame tick. OG body is the whole function: `33 c0 c2 04 00` = xor eax,eax; ret 4.
+    // The PS2 twin is `jr ra` + a delay slot zeroing $v0, i.e. the same `return 0`.
+    // NOTE it does NOT fold onto the shared return-0 stub 0x00403910 the way ReInitialisable does: that
+    // hub ends in a BARE `ret` and this one owes `ret 4` for the float. ARITY PARTITIONS THE FOLD CLASS.
+    int   UpdateObject(float dt);         // 0x004047a0
+    // 0x00404a40 (PS2 InitialiseUniqueModelBlocks__17cLegoUniqueBlocksFi) -- load the unique-block models
+    // for the given world/mode. [declared-only; masked reloc]
+    // SIZE 0x3b3 (947 bytes) DERIVED 2026-08-14: `ret 4` at 0x00404df0, thirteen `90`s, next function at
+    // 0x00404e00. `sub esp,0x24`. That is a dedicated-run target, not a loop pick -- noted so the size does
+    // not have to be re-derived, and so it is not mistaken for a cheap one.
+    void  InitialiseUniqueModelBlocks(int mode);   // 0x00404a40
+    void  ShutDownUniqueModelBlocks();    // 0x00404e00 (release the loaded unique-block models) [DONE base]
+    // Dead-this member (never touches `this`, but still thiscall — the OG emits `ret 4` for the one arg).
+    int   UniquePinTypeTextureExists(struct cRenderGroup *rg);   // 0x00405a00 (PS2 0x002bd260)
+    // 0x00405ed0 (PS2 0x002bda10). NOTE THE RETURN IS A VERTEX COUNT, NOT A BOOLEAN, despite the name:
+    // FindSeatPosition uses it as the lock size, the vertex-loop counter AND the averaging divisor. The
+    // name is the ORACLE's and is kept; only the semantics are recorded here.
+    int   UniqueSeatPosTextureExists(struct cRenderGroup *rg);
+};
+
+typedef char _chk_cLegoUniqueBlocks_blocks[(offsetof(cLegoUniqueBlocks, m_blocks) == 0x1fc) ? 1 : -1];
+typedef char _chk_cLegoUniqueBlocks_coll[(offsetof(cLegoUniqueBlocks, m_collision) == 0x27a04) ? 1 : -1];
+typedef char _chk_cLegoUniqueBlocks_size[(sizeof(cLegoUniqueBlocks) == 0x27a10) ? 1 : -1];
+
+#endif // LR2_UNIQUEBLOCKS_H

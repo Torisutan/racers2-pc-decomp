@@ -1,0 +1,321 @@
+// cReverbArea.cpp — cReverbArea game object (ctor) + object-registry factory. PS2 twin cReverbArea.cpp.
+// Backend base.
+
+#include "ReverbArea.h"
+#include "LayerMask.h"
+#include "Maths.h"      // Vector -- GetReverbArea's oracle parameter type, and its two out-Vectors
+
+extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
+inline void *operator new(unsigned int, void *p) { return p; } // placement new
+
+// t1295 DEPARTURE NOTE [renamed-from]: cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker*)
+// (0x00501b40) and cRegisterSpotLightLinker::MakeGameObj(int,void*) (0x00501d80) USED TO BE DEFINED
+// HERE and now live in src/spotlightlinker/SpotLightLinker.cpp. t540 proved by vtable that they are
+// cSpotLightLinker, not cReverbArea, and corrected the names — but left them in this file, so the
+// ledger's `owner` read SpotLightLinker.cpp while its `src` read ReverbArea.cpp [renamed-from]
+// for 755 ticks (this file was renamed to cReverbArea.cpp at t1296).
+// They never belonged here: every other body in this TU sits at 0x0043d***, ~0xc4000 away.
+// This note is a HISTORICAL reference, not a claim on those addresses.
+
+// cLayerMask::cLayerMask(unsigned char)  (OG FUN_0043d260, 0x2f; PS2 __ct__10cLayerMaskFUc 0x3576c0) —
+// the "all layers" sentinel 0xfc fills the whole 256-bit set with 1s and skips FlipLayer; any other value
+// starts from an empty set (all 0s) and flips that one layer on.
+cLayerMask::cLayerMask(unsigned char n)
+{
+    unsigned int fill = 0;
+    if ((char)n == -4)
+        fill = 0xffffffff;
+    unsigned int *p = bits;
+    int i = 8;
+    do {
+        *p = fill;
+        p++;
+    } while (--i != 0);
+    if ((char)n != -4)
+        FlipLayer(n);
+}
+
+// (the cRegisterSpotLightLinker factory that used to sit here left with the ctor above — see the
+// t1295 departure note. The real cRegisterReverbArea::MakeGameObj (PS2 0x00357800) is the PC body
+// at 0x0043ced0, which allocates 0x8c and calls the cReverbArea ctor at 0x0043ce00 instead; it is
+// IDENTIFIED and unnamed, and is this TU's real open question.)
+#include "ClassRegistration.h"   // cClassRegistration -- the shared base of every cRegisterX factory
+
+// cRegisterReverbInit -- the object-registry factory for cReverbInit. ORACLE-ATTESTED: LR2.MAP lists
+// `gRegisterReverbInit` as a file-scope object in cReverbArea.cpp alongside __vt__19cRegisterReverbInit and
+// MakeGameObj__19cRegisterReverbInitFiPv. Declared TU-LOCAL so include/ReverbArea.h -- which reaches
+// src/camera and include/ScratchName.h as well -- is not disturbed for one TU's factory.
+struct cRegisterReverbInit : cClassRegistration {
+    cRegisterReverbInit();   // file-scope global's ctor, inlined into this .cpp's $E init
+    void *MakeGameObj(int version, void *initData);   // 0x0043dd20 (PS2 MakeGameObj__19cRegisterReverbInitFiPv)
+};
+
+extern int cRegisterReverbInit_vt;      // 0x00531298
+
+// The file-scope object `gRegisterReverbInit` @0x0056cd98 and its DYNAMIC INITIALIZER (OG 0x0043dd00,
+// 0x1a bytes, ends 0x0043dd19 then SIX `90`), reached through the 5-byte jump thunk at 0x0043dcf0 (with
+// ELEVEN `90` between them). Identical shape to SplineSkeleton.cpp's RegisterSplineSkeleton pair and
+// WeaponPickups.cpp's RegisterWeaponPickup pair, both already byte-matched.
+//
+// The initializer runs the cClassRegistration base ctor (0x004bd200) with the registry name -- the literal
+// the OG pushes lives at 0x00542288 and reads "cReverbInit" -- then overwrites the base vtable with this
+// class's own, 0x00531298. `push <name>` comes BEFORE `mov ecx,<global>`: argument first, receiver second.
+inline cRegisterReverbInit::cRegisterReverbInit()
+    : cClassRegistration((char *)"cReverbInit")
+{
+}
+
+cRegisterReverbInit gRegisterReverbInit;   // 0x0056cd98
+
+// cRegisterReverbInit::MakeGameObj(int, void*)  (OG 0x0043dd20, 0x3b bytes, ends 0x0043dd5b then FOUR `90`;
+// PS2 MakeGameObj__19cRegisterReverbInitFiPv) -- allocate a cReverbInit (0x58 = the cObject base size, this
+// class adds no fields of its own) and construct it from the init data; null on alloc fail. Same shape as
+// cRegisterReverbArea::MakeGameObj above, EXCEPT that cReverbInit's own ctor is INLINED here rather than
+// called: the cObject base ctor runs and the derived vtable store follows it in the same body.
+//
+// **THE eObjType TEMPORARY IS BUILT DIRECTLY IN THE OUTGOING ARGUMENT SLOT** -- `push 0` (arg3) / `push eax`
+// (arg2) / `push ecx` (a bare slot RESERVATION for arg1, the pushed value is garbage) / `mov ecx,esp` /
+// `push 0xa` / `call 0x00401410`. That is the shape Object.h's declared-only eObjType copy ctor exists to
+// produce, and cObject's ctor then cleans all twelve bytes on return (`ret 0xc`), which is why the epilogue
+// is a bare `pop esi`.
+//
+// The type tag is eObjType(0xa) = 0xa00, and the derived vtable 0x005312a8 is stored AFTER the base ctor.
+// `ret 8` = two arguments; the `version` one is DEAD, exactly as in the cRegisterReverbArea twin.
+void *cRegisterReverbInit::MakeGameObj(int version, void *initData)
+{
+    void *mem = ::operator new(0x58);
+    if (mem != 0)
+        return new (mem) cReverbInit((sInitCObject *)initData);
+    return 0;
+}
+
+// cReverbInit::ShutDownObject()  (OG 0x0043dda0, 0x30 bytes; PS2 0x00357220, vtable slot 7) — run the cObject
+// base teardown (using the entry `this`, so no frame is set up), restore the saved reverb value into the
+// reverb-state object (@+0x88) if it exists, then reset the sound-system reverb (vtable slot 10, args 0,0).
+void cReverbInit::ShutDownObject()
+{
+    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    if (g_reverbState != 0)
+        g_reverbState->m_curType = g_reverbValue;
+    cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+    ((cReverbSoundView *)ss)->ResetReverb(0, 0);
+}
+
+// cReverbInit::InitialiseObject()  (OG 0x0043dd60, 0x33 bytes; PS2 0x003571a0, vtable slot 4) — run the cObject
+// base init, then push the three reverb params from the init object (@+0x44, fields +0x4c/+0x50/+0x54) into the
+// reverb-area manager and un-pause it.
+void cReverbInit::InitialiseObject()
+{
+    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10 (real base init)
+    sReverbParams *a = (sReverbParams *)m_objInit;   // the spawn descriptor is the reverb-init record
+    g_reverbState->SetDefaultsAndInitialise(a->f4c, a->f50, a->f54);
+    g_reverbState->LeaveArea(0, 1);   // 0x0043db30 attested LeaveArea (PS2 0x356b80)
+}
+
+// cReverbAreaManager::ListenerHasCutToNewPosition()  (OG 0x0043dc30, 0x0b bytes; PS2 0x356e10) -- flag that the
+// audio listener cut to a new position (+0xb4=1) so the next update re-picks the reverb area without interpolating.
+void cReverbAreaManager::ListenerHasCutToNewPosition()
+{
+    m_listenerCut = 1;
+}
+
+// cReverbAreaManager::Reset()  (OG 0x0043d750, 0x52 bytes; PS2 0x3565b0) -- reset the manager to no-area/default
+// reverb: clear the active flag(+0x58) and blend accumulators(+0x7c/+0x80), seed the target reverb(+0x84) from the
+// default value, clear both camera slots(+0xac) and their area records(+0x8c), then re-arm (+0x88=default, +0xb4=1
+// listener-cut, +0xb8=8 default gateway count). == PS2.
+void cReverbAreaManager::Reset()
+{
+    m_numAreas = 0;
+    m_defaultParamA = 0;
+    m_defaultParamB = 0;
+    m_defaultType = g_reverbValue;
+    for (int i = 0; i < 2; i++) {
+        m_listenerArea[i] = 0;
+        m_listeners[i] = 0;
+    }
+    m_curType = g_reverbValue;
+    m_listenerCut = 1;
+    m_gatewayCount = 8;
+}
+
+// cReverbAreaManager::IsOutsideAllAreas(cCamera*)  (OG 0x0043d830, 0x3d bytes; PS2 0x3566c0) -- find the given
+// camera among the (up to 2) active listener slots(+0xac); if it isn't registered, or its matched area record
+// (+0x8c[slot]) is 0, the listener is outside every reverb area. Returns true when outside.
+int cReverbAreaManager::IsOutsideAllAreas(void *cam)
+{
+    int i = 0;
+    cCamera **p = m_listeners;
+    while (true) {
+        if (*p == 0)
+            return false;
+        if (*p == (cCamera *)cam)
+            break;
+        i++;
+        p++;
+        if (i >= 2)
+            return false;
+    }
+    return m_listenerArea[i] == 0;
+}
+
+// cReverbAreaManager::EnterPauseMode()  (OG 0x0043dba0, 0x20 bytes; PS2 0x356c10) -- entering pause: mark the
+// reverb as at its target (+0x88=1) and mute/reset the sound-system reverb (vtable slot 10, args 0,0). == PS2.
+void cReverbAreaManager::EnterPauseMode()
+{
+    m_curType = 1;
+    cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+    ((cReverbSoundView *)ss)->ResetReverb(0, 0);
+}
+
+// The race-data block @0x0053e3c0 -- canonical gpRaceData (ORACLE-ATTESTED: LR2.MAP .sdata 003A16E8, Game
+// Control.cpp; derivation in include/GameData.h). Both functions below used to reach it through a raw
+// `*(int *)(*(char **)0x0053e3c0)`, which in the standalone build reads an UNMAPPED address (fixed iter 17).
+#include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
+
+// cReverbAreaManager::EnterArea(int, cReverbArea*)  (OG 0x0043dad0, 0x53 bytes; PS2 0x356af0) -- register that
+// listener `slot` entered reverb `area`. If it is a change, store it; then only for the primary listener (slot 0)
+// and when not paused (raceContext mode != 1) adopt the area's reverb: cache its blend key (+0x88 = area->0x60)
+// and push its params (area->0x58/0x5c) to the sound system (ResetReverb, vtable slot 10). == PS2.
+void cReverbAreaManager::EnterArea(int slot, void *area)
+{
+    cReverbArea *a = (cReverbArea *)area;
+    if (m_listenerArea[slot] != a) {
+        m_listenerArea[slot] = a;
+        if (slot == 0 && gpRaceData->m_mode != 1) {
+            m_curType = a->m_reverbType;
+            cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+            cReverbArea *a0 = m_listenerArea[0];
+            ((cReverbSoundView *)ss)->ResetReverb(a0->m_reverbParamA, a0->m_reverbParamB);
+        }
+    }
+}
+
+// cReverbAreaManager::LeaveArea(int, int)  (OG 0x0043db30, 0x60 bytes; PS2 0x356b80) -- listener `slot` left its
+// reverb area (or `force` clears it). If there was an area (or forced), clear the slot record(+0x8c[slot]); then
+// (forced, or the primary listener when not paused) revert to the default reverb: +0x88=+0x84 and push the neutral
+// params (+0x7c/+0x80) to the sound system (ResetReverb, vtable slot 10). Twin of EnterArea. == PS2.
+void cReverbAreaManager::LeaveArea(int slot, int force)
+{
+    if (force != 0 || m_listenerArea[slot] != 0) {
+        m_listenerArea[slot] = 0;
+        if (force != 0 || (slot == 0 && gpRaceData->m_mode != 1)) {
+            m_curType = m_defaultType;
+            cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+            ((cReverbSoundView *)ss)->ResetReverb(m_defaultParamA, m_defaultParamB);
+        }
+    }
+}
+
+// cReverbAreaManager::ExitPauseMode()  (OG 0x0043dbc0, 0x27 bytes; PS2 0x356c50) -- leaving pause: if the primary
+// listener is in an area, clear the stale record and re-enter it (re-applying its reverb); otherwise revert to the
+// default reverb by force-leaving. On PS2 both paths are inlined; the PC build calls EnterArea/LeaveArea. == PS2.
+void cReverbAreaManager::ExitPauseMode()
+{
+    cReverbArea *area = m_listenerArea[0];
+    if (area != 0) {
+        m_listenerArea[0] = 0;
+        EnterArea(0, area);
+    } else {
+        LeaveArea(0, 1);
+    }
+}
+
+// cReverbAreaManager::SetReverbArea(int, const Vector&)  (OG 0x0043dbf0, 0x40 bytes; PS2 0x356d10) -- resolve the
+// reverb area containing `pos`; if none, leave the listener's current area, otherwise enter the resolved area. On
+// PS2 EnterArea/LeaveArea are inlined; the PC build calls them. == PS2.
+void cReverbAreaManager::SetReverbArea(int slot, void *pos)
+{
+    // GetReverbArea takes the oracle's `const Vector&`; `pos` is still the untyped parameter this
+    // function was banked with, so the cast bridges them. Codegen-neutral -- both push the same address.
+    void *area = GetReverbArea(*(const Vector *)pos);
+    if (area == 0)
+        LeaveArea(slot, 0);
+    else
+        EnterArea(slot, area);
+}
+
+// cSoundInterface::GetReverbType()  (OG 0x0043dcd0, 0x16 bytes; PS2 0x356fb0) -- the current reverb type: the live
+// reverb-state object's value(+0x88) if it exists, otherwise the default. Lives in cReverbArea.cpp. == PS2.
+int cSoundInterface::GetReverbType()
+{
+    if (g_reverbState != 0)
+        return g_reverbState->m_curType;
+    return g_reverbValue;
+}
+
+// The global object list (cObjectList singleton) — local view for SetReverbParams's snapshot loop.
+#include "ObjectList.h"   // cObjectList: GetpObjList 0x004a2dd0 + the filtered GetNumWorldCameras
+                         // 0x004ab1c0 / GetWorldCamera 0x004ab220 (see the note there -- they
+                         // ignore `this` by design)
+
+// cReverbAreaManager::SetDefaultsAndInitialise(int,float,float)  (OG 0x0043d7b0, 0x7b; PS2 0x00356610, 0xa4) —
+// RENAMED AND RE-CLASSED t545 from the invented `cReverbHost::SetReverbParams(int,int,int)`; see the
+// block comment on the declaration in include/ReverbArea.h for the five strands. —
+// store the three params (@+0x84/+0x7c/+0x80), snapshot every object in the global list into the array @+0xac,
+// then seed the reverb state (@+0x8c/+0x90 = 0, @+0xb8 = 8, @+0xb4 = 1).
+void cReverbAreaManager::SetDefaultsAndInitialise(int a, float b, float c)
+{
+    // THE STORES STAY INTEGER MOVES ON PURPOSE. The OG copies all three parameters with plain `mov`
+    // (8b 44 24 04 / 8b 4c 24 14 / 8b 54 24 0c then 89 87 84.. / 89 4f 7c / 89 97 80..) -- there is no
+    // x87 anywhere in the parameter prologue. Writing `*(float *)(this+0x7c) = b` would ask MSVC for an
+    // fld/fstp pair and break that. Copying the bits keeps the dword moves while the SIGNATURE still
+    // matches the oracle's `Fiff`, which is what the mangled symbol depends on.
+    m_defaultType = a;
+    m_defaultParamA = *(int *)&b;
+    m_defaultParamB = *(int *)&c;
+    int count = cObjectList::GetpObjList()->GetNumWorldCameras();
+    for (int i = 0; i < count; i++)
+        m_listeners[i] = (cCamera *)cObjectList::GetpObjList()->GetWorldCamera(i);
+    m_listenerArea[0] = 0;
+    m_listenerArea[1] = 0;
+    m_gatewayCount = 8;
+    m_listenerCut = 1;
+}
+
+// A CAST-ONLY view for GetReverbArea's undeclared race-data callee (the area test is cReverbArea::Fn43d660).
+// 0x004c4200 -- a __thiscall on the object behind gpRaceData+0x48 (the pointer the body has just
+// null-checked), taking the query point and TWO out-Vectors. Positional: the oracle names nothing at this
+// address, and only the SECOND out-parameter is read here (its .y), so even its role is half-observed.
+struct sRaceDataObjFn { void Fn4c4200(const Vector &pos, Vector &out1, Vector &out2); };
+
+// cReverbAreaManager::GetReverbArea(const Vector&)  (OG 0x0043dc40, 0x84 bytes; PS2
+// GetReverbArea__18cReverbAreaManagerFRC6Vector 0x356e20) -- find the reverb area containing `pos`.
+// A flag is computed first: when the race-data object at gpRaceData+0x48 exists, it is asked for two
+// bounding points and the flag records whether the query point sits BELOW the first one's y. Each area in
+// the list @+0x5c is then asked, with that flag, whether it claims the point; the first that says yes is
+// returned, otherwise 0.
+//
+// **THE LOOP LIMIT @+0x58 IS RE-READ AT THE BOTTOM OF EVERY ITERATION** (`mov eax,[ebx+0x58]` after the
+// call), so it must NOT be hoisted into a local. The walk keeps BOTH a pointer and an index -- the
+// pointer advances by 4 each turn, but the successful return re-indexes (`[ebx+esi*4+0x5c]`).
+// The frame is `sub esp,0x18` = exactly the two out-Vectors.
+void *cReverbAreaManager::GetReverbArea(const Vector &pos)
+{
+    Vector lo, hi;
+    int    below;
+
+    // BOTH false paths converge on ONE `xor ebp,ebp` in the OG, with the true path setting 1 and
+    // jumping over it -- the if/ELSE shape. Pre-initialising `below = 0` and overwriting it conditionally
+    // emits the zero early instead and loses the merge.
+    void *rd = (void *)gpRaceData->m_terrain;
+    if (rd != 0) {
+        ((sRaceDataObjFn *)rd)->Fn4c4200(pos, lo, hi);
+        if (pos.y < lo.y)
+            below = 1;
+        else
+            below = 0;
+    } else {
+        below = 0;
+    }
+
+    // The `for` form is the right one and was MEASURED against the alternative: rewriting it as an
+    // explicit `if (count > 0) do { … } while (…)` -- which looks closer to the OG's `jle` guard plus
+    // bottom `jl` -- scores 67.9 / CF 70.0 against this form's 93.8 / CF 100.0. The limit is re-read
+    // inline on purpose; hoisting it into a local loses the OG's bottom-of-loop reload.
+    cReverbArea **p = m_areas;
+    for (int i = 0; i < m_numAreas; i++, p++) {
+        if ((*p)->Fn43d660(pos, below) != 0)
+            return m_areas[i];
+    }
+    return 0;
+}

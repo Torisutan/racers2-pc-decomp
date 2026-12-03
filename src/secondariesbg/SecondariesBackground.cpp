@@ -1,0 +1,82 @@
+// Secondaries Background.cpp — cSecondaryBackGroundManager. PS2 twin Secondaries Background.cpp. Backend base.
+// Found via tools/worklist.py; body-confirmed vs PS2 0x3114e0.
+
+#include "SecondariesBackground.h"
+
+// cSecondaryBackGroundManager::Initialise()  (OG 0x004267e0, 0x18 bytes; PS2 0x003114e0) — reset the
+// manager's fields: @+0x2c/+0x30/+0x38 = 0, @+0x20/+0x24/+0x28 = -1 (three free handle slots). Body-confirmed.
+void cSecondaryBackGroundManager::Initialise()
+{
+    m_mode = 0;
+    m_state30 = 0;
+    m_current = -1;
+    m_handle24 = -1;
+    m_handle28 = -1;
+    m_texturesLoaded = 0;
+}
+
+// cSecondaryBackGroundManager::SetMode(int mode)  (OG 0x00426bb0, 0x1e bytes; PS2 0x00311b10) — record the
+// requested background mode @+0x2c; selecting mode 0 (off) also tears down the current background and clears +0x30.
+void cSecondaryBackGroundManager::SetMode(int mode)
+{
+    m_mode = mode;
+    if (mode == 0) {
+        ClearBackGround();
+        m_state30 = 0;
+    }
+}
+
+// cSecondaryBackGroundManager::ClearBackGround()  (OG 0x00426bd0, 0x2a bytes; PS2 0x00311b50) — free the 8 owned
+// background overlay slots (@+0x00..+0x1c, each HIDDEN via cOverlay::SetVisibility(0) -- 0x004b2e20 is
+// SetVisibility(int), not a Free overload; corrected 2026-07-30) then reset the primary handle (+0x20) to -1.
+void cSecondaryBackGroundManager::ClearBackGround()
+{
+    cOverlay **slot = m_overlays;
+    int i = 8;
+    do {
+        if (*slot)
+            (*slot)->SetVisibility(0);
+        slot++;
+        i--;
+    } while (i != 0);
+    m_current = -1;
+}
+
+// cSecondaryBackGroundManager::ShutDown()  (OG 0x00426800, 0x1e bytes; PS2 0x00311500) — if background textures are
+// currently loaded (flag @+0x38), release them through the overlay-texture manager and clear the loaded flag.
+void cSecondaryBackGroundManager::ShutDown()
+{
+    if (m_texturesLoaded != 0) {
+        g_overlayTexMgr->RemoveSecondaryBackGroundTextures();
+        m_texturesLoaded = 0;
+    }
+}
+
+// cSecondaryBackGroundManager::End()  (OG 0x00426b60, 0x41 bytes; PS2 0x00311a90) — if a background is active
+// (flag @+0x38): free the 8 overlay slots (@+0x1c..+0x00, walked backward, via cOverlay::Free), clear the flag,
+// then unload the background textures through the overlay-texture manager.
+void cSecondaryBackGroundManager::End()
+{
+    if (m_texturesLoaded != 0) {
+        cOverlay **slot = &m_overlays[7];
+        int i = 8;
+        do {
+            if (*slot) {
+                (*slot)->Free();
+                *slot = 0;
+            }
+            slot--;
+            i--;
+        } while (i != 0);
+        m_texturesLoaded = 0;
+        g_overlayTexMgr->RemoveSecondaryBackGroundTextures();
+    }
+}
+
+// cSecondaryBackGroundManager::cSecondaryBackGroundManager()  (OG 0x004267c0, 0x12 bytes; PS2 0x003114b0) — zero
+// the 8 overlay-slot pointers (@+0x00..+0x1c). MSVC lowers the 8-dword clear to a rep stosd.
+cSecondaryBackGroundManager::cSecondaryBackGroundManager()
+{
+    for (int i = 0; i < 8; i++)
+        m_overlays[i] = 0;
+}

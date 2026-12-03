@@ -1,0 +1,8 @@
+["key", "value"]
+["calls_derived", "{'ps2_edges': 16170, 'pc_edges': 15760}"]
+["db_dirty", "0"]
+["ghidra_pc_import", "{'pc_func': 4274, 'pc_global': 5054, 'call_edge': 8228, 'xref_str': 861}"]
+["ghidra_ps2_import", "{'call_edge': 2180, 'xref_str': 67}"]
+["map_sha", "97a0d58c136e99fe09f69ee727ad22f1da2d07cafbe707338c60df66c2c2a9cd"]
+["schema_version", "1"]
+["status_sha", "aa26dafdb17226af0312965fa16cb77cb59d86641ee0cb1322d49129ba16171a"]

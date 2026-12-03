@@ -1,0 +1,447 @@
+"""reloc_target_check.py - WHAT a byte-identical function's relocated operands point AT.
+
+Ported 2026-11-30 from the Rayman 2 toolset (D:\\tools\\vc5match\\rdata_value_check.py + the identity map of
+D:\\tools\\reloc_verify.py), adapted to LR2's VC6 pipeline (match_function_2's compiler, COFF parser and
+retail reader; the SQLite index for rows).
+
+THE GAP IT CLOSES. match_function_2's reloc verifier proves a DIR32 field by ARITHMETIC CONSISTENCY: the
+same symbol at two offsets of one function must yield the OG's two imm32s (peer-in-function), or a callee
+identity proves it. Neither says what the target CONTAINS. Measured on cKillBox::PointInBox (0x004b53a0):
+3 `g_zero52f2f0` fields "VERIFIED-RELOC-ADDEND" by peer arithmetic and 6 more "length-verified only" -- so
+`fcomp [__real@3f800000]` where the OG reads 0.0f, or every use of g_zero52f2f0 swapped for another float
+global, still reports BYTE-OK. This tool checks the target itself:
+
+  VALUE    target symbol DEFINED in our obj with initialized bytes (float/double literals `__real@...`,
+           string literals `??_C@...`, static const tables, initialized .data): our bytes at
+           symbol+addend must equal the OG bytes at the OG's imm32. Relocated dwords inside the referenced
+           object (pointer tables) are masked. Result: VALUE-OK / VALUE-MISMATCH.
+  IDENTITY target symbol EXTERNAL (or defined uninitialized): its address is claimed by the codebase --
+           a declaration/definition line in include/ or src/ carrying a `0x00[45]xxxxx` comment, or an
+           exact pc_global name in the index. OG imm32 - addend must equal the claim. Result:
+           ID-CONFIRMED / ID-CONFLICT / UNKNOWN (no claim, or ambiguous claims).
+
+Scope: rows in state DONE (byte-identical modulo relocations), resolved ADDRESS-FIRST: the TU is compiled
+under each pinned (backend, flags) variant (verify_tu.variants_for), and the obj function whose bytes equal
+the OG at [pc, pc+size) with relocation dwords masked IS the row's function -- no label mapping needed.
+REL32 (calls) is not re-checked here: match_function_2's callee identity covers it.
+
+Positive control (every run, house rule "a check that cannot fail is masking with extra steps"): the first
+VALUE-OK field is re-checked with one OG byte flipped and the first ID-CONFIRMED with the claim moved +4;
+both must FAIL, else the run prints WEAK and exits 2.
+
+  python tools/reloc_target_check.py --all [-j 6]              every DONE row (whole-tree: claim build first)
+  python tools/reloc_target_check.py --src src/ai/AISystem.cpp  DONE rows of one TU
+  python tools/reloc_target_check.py --pc 0x4b53a0 [--any-state] one row (IDENTIFIED rows need --any-state)
+  --verbose prints every field; --json PATH writes the full report.
+Exit: 0 clean, 1 VALUE-MISMATCH / ID-CONFLICT found, 2 WEAK control / usage error.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import os
+import re
+import sqlite3
+import struct
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import match_function_2 as M  # noqa: E402
+
+ROOT = M.ROOT
+DB = os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite")
+DIR32, REL32 = 0x6, 0x14
+SCN_CODE, SCN_UNINIT = 0x20, 0x80
+# OG image 0x401000..0x703fff, written `0x00......` or Ghidra-style `DAT_00......`
+ADDR_RE = re.compile(r"(?:0x|DAT_)00([4-6][0-9a-fA-F]{5}|70[0-3][0-9a-fA-F]{3})\b")
+IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+VTBL_SYM_RE = re.compile(r"^\?\?_7(\w+)@@6B@$")   # single-inheritance compiler vtable of class \1
+VTBL_DECL_RES = [re.compile(p) for p in (r"^vt_(\w+)$", r"^(\w+?)_vt$", r"^(\w+?)_vtable$", r"^(\w+?)_vtbl$",
+                                          r"^g_vtbl(\w+)$")]
+
+
+# ---------------------------------------------------------------- rows / claims
+
+def db_rows(where: str, args=()) -> list[dict]:
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    rows = [dict(r) for r in con.execute(
+        "select key, pc, size, state, src, backend, flags, ps2_name from fn where " + where, args)]
+    con.close()
+    return rows
+
+
+def ident_of(sym: str) -> str | None:
+    """Plain C++ identifier of a data symbol: `?name@@3MA` -> name, `?m@Cls@@2HA` -> m, `_name` -> name.
+    A compiler vtable `??_7Cls@@6B@` maps to the synthetic key `??vt:Cls` (see build_claims)."""
+    m = VTBL_SYM_RE.match(sym)
+    if m:
+        return "??vt:" + m.group(1)
+    if sym.startswith("?") and not sym.startswith("??"):
+        return sym[1:].split("@", 1)[0] or None
+    if sym.startswith("_") and "@" not in sym:
+        return sym[1:]
+    return None
+
+
+def build_claims() -> dict[str, set[int]]:
+    """identifier -> addresses claimed for it by a declaration/definition line with an address comment.
+
+    Only the identifier DECLARED on the line counts (the last identifier before `;`, `[` or `=` in the
+    code part), and only the FIRST address in the comment (later ones are usually xrefs / 'see' notes)."""
+    claims: dict[str, set[int]] = collections.defaultdict(set)
+    decl = re.compile(r"^\s*(?:extern\s+|static\s+|const\s+|volatile\s+|unsigned\s+|signed\s+|struct\s+|"
+                      r"class\s+)*[A-Za-z_][\w:<>]*[\s*&]+(?:[A-Za-z_][\w:]*::)?([A-Za-z_]\w*)\s*"
+                      r"(?:\[[^\]]*\]\s*)*(?:=[^;]*)?;")
+    for base in ("include", "src"):
+        for dp, _dn, fns in os.walk(os.path.join(ROOT, base)):
+            for fn in fns:
+                if not fn.endswith((".h", ".hpp", ".cpp", ".c")):
+                    continue
+                try:
+                    text = open(os.path.join(dp, fn), encoding="latin-1").read()
+                except OSError:
+                    continue
+                for line in text.splitlines():
+                    if "//" not in line:
+                        continue
+                    code, _sep, comment = line.partition("//")
+                    m = decl.match(code)
+                    a = ADDR_RE.search(comment)
+                    if m and a and "(" not in code:
+                        claims[m.group(1)].add(int(a.group(1), 16))
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    for addr, name in con.execute("select addr, name from pc_global where name is not null and name != ''"):
+        claims[name].add(addr)   # exact-name only; a name on two addresses becomes 'ambiguous' (UNKNOWN)
+    con.close()
+    # 30.11.2026: compiler-emitted vtables (`??_7Cls@@6B@`, from real virtual classes) carry no address
+    # comment of their own; the class's address-commented vtable DECLARATION does (`vt_Cls`, `Cls_vt`,
+    # `Cls_vtable`, `Cls_vtbl`, `g_vtblCls`). Different spellings claiming different addresses merge into one
+    # multi-address set -> 'ambiguous' -> UNKNOWN, never a false confirm.
+    for name, addrs in list(claims.items()):
+        for rx in VTBL_DECL_RES:
+            m = rx.match(name)
+            if m:
+                claims["??vt:" + m.group(1)] |= addrs
+    return claims
+
+
+# ---------------------------------------------------------------- obj helpers
+
+def func_extents(coff: dict) -> list[tuple[int, int, int, str]]:
+    """[(secnum, start, end, name)] for every function symbol (end = next function / section end)."""
+    out = []
+    for secnum, fl in coff["funcs_by_sec"].items():
+        sec = coff["sections"][secnum - 1]
+        size = sec["rawsize"]
+        starts = sorted(set(v for v, _n in fl))
+        for v, n in fl:
+            nxt = next((s for s in starts if s > v), size)
+            out.append((secnum, v, nxt, n))
+    return out
+
+
+def sec_chars(coff: dict, secnum: int) -> int:
+    """Characteristics read from the section header itself. NOT coff["sections"][i]["chars"]: as of
+    2026-11-30 match_function_2.coff_obj unpacks the header as '<9I', but NumberOfRelocations /
+    NumberOfLinenumbers are two WORDs, so its 'chars' is the NEXT header's name bytes."""
+    d = coff["data"]
+    szopt = struct.unpack_from("<H", d, 16)[0]
+    return struct.unpack_from("<I", d, 20 + szopt + 40 * (secnum - 1) + 36)[0]
+
+
+def sec_bytes(coff: dict, secnum: int) -> bytes:
+    s = coff["sections"][secnum - 1]
+    if s["ptrraw"] == 0 or sec_chars(coff, secnum) & SCN_UNINIT:
+        return b""
+    return coff["data"][s["ptrraw"]:s["ptrraw"] + s["rawsize"]]
+
+
+def masked_equal(ours: bytes, og: bytes, reloc_offs) -> bool:
+    if len(ours) != len(og):
+        return False
+    a, b = bytearray(ours), bytearray(og)
+    for o in reloc_offs:
+        a[o:o + 4] = b[o:o + 4] = b"\0\0\0\0"
+    return a == b
+
+
+def resolve(coff: dict, pc: int, size: int):
+    """Obj functions whose bytes == OG[pc, pc+size) with relocation dwords masked (trailing 0x90/0xCC
+    of the OG span tolerated). Returns [(secnum, start, end, name)]."""
+    og = M.retail_read(pc, size)
+    if og is None:
+        return []
+    hits = []
+    for secnum, st, en, name in func_extents(coff):
+        body = sec_bytes(coff, secnum)[st:en]
+        if len(body) > size:                      # the obj carries the same 0x90 alignment pad
+            if any(b not in (0x90, 0xCC) for b in body[size:]):
+                continue
+            body, en = body[:size], st + size
+        n = en - st
+        if n == 0 or any(b not in (0x90, 0xCC) for b in og[n:]):
+            continue
+        sec = coff["sections"][secnum - 1]
+        offs = [r - st for r, _si, t in sec["relocs"] if st <= r < en and t in (DIR32, REL32, 0x7)]
+        if masked_equal(body, og[:n], offs):
+            hits.append((secnum, st, en, name))
+    return hits
+
+
+def object_extent(coff: dict, secnum: int, value: int) -> int:
+    """End offset of the data object starting at `value` in section `secnum` (next symbol / section end)."""
+    sec = coff["sections"][secnum - 1]
+    nxt = [s["value"] for s in coff["symbols"]
+           if s["secnum"] == secnum and s["value"] > value and s["sclass"] in (2, 3)]
+    return min(nxt) if nxt else sec["rawsize"]
+
+
+# ---------------------------------------------------------------- the check
+
+def check_fields(coff: dict, hit, pc: int, claims: dict, flip_og: bool = False, move_claim: int = 0):
+    """Per DIR32 field of one resolved function: dict(kind, status, ...)."""
+    secnum, st, en, _name = hit
+    sec = coff["sections"][secnum - 1]
+    code = sec_bytes(coff, secnum)
+    out = []
+
+    def id_check(f, name, addend, og_imm):
+        """Identity: the OG operand (minus addend) must be the ONE address claimed for this symbol."""
+        ident = ident_of(name)
+        cl = claims.get(ident or "", set())
+        base = (og_imm - addend) & 0xFFFFFFFF
+        f["og_base"] = base
+        if not cl:
+            f.update(status="UNKNOWN", why="no address claim for " + (ident or name))
+        elif len(cl) > 1:
+            f.update(status="UNKNOWN", why="ambiguous claims " + ",".join(f"0x{c:x}" for c in sorted(cl)))
+        else:
+            c = next(iter(cl)) + move_claim
+            f["claim"] = c
+            f.pop("why", None)
+            f["status"] = "ID-CONFIRMED" if c == base else "ID-CONFLICT"
+            if f["status"] == "ID-CONFLICT":
+                f["why"] = f"{ident} claimed 0x{c:08x}, OG operand points at 0x{base:08x}"
+
+    for rva, symidx, rtype in sec["relocs"]:
+        if not (st <= rva < en) or rtype != DIR32:
+            continue
+        sym = coff["symbols"][symidx]
+        name, off = sym["name"], rva - st
+        addend = struct.unpack_from("<I", code, rva)[0]
+        og = M.retail_read(pc + off, 4)
+        if og is None:
+            out.append(dict(off=off, sym=name, status="UNKNOWN", why="OG dword unreadable"))
+            continue
+        og_imm = struct.unpack("<I", og)[0]
+        f = dict(off=off, sym=name, addend=addend, og_imm=og_imm)
+        tsec = coff["sections"][sym["secnum"] - 1] if 0 < sym["secnum"] <= len(coff["sections"]) else None
+        tch = sec_chars(coff, sym["secnum"]) if tsec is not None else 0
+        if tsec is not None and tch & SCN_CODE:
+            f.update(status="SKIP", why="code target (jump table / fn pointer): match_function_2 covers")
+        elif tsec is not None and not (tch & SCN_UNINIT) and tsec["ptrraw"]:
+            data = sec_bytes(coff, sym["secnum"])
+            start = sym["value"] + addend
+            if name.startswith("__real@"):
+                # VC6: `__real@4@<80-bit extended hex>` / `__real@8@...` (size = the digit);
+                # Processor Pack: `__real@3e4ccccd` / `__real@3fe0000000000000` (size = hex length / 2)
+                mr = re.match(r"__real@([48])@", name)
+                n = int(mr.group(1)) if mr else len(name[7:]) // 2
+            elif name.startswith("??_C@"):
+                z = data.find(b"\0", start)
+                n = (z - start + 1) if z >= 0 else 0
+            else:
+                n = min(object_extent(coff, sym["secnum"], sym["value"]) - start, 256)
+            ours = data[start:start + n] if n > 0 else b""
+            theirs = M.retail_read(og_imm, n) if n > 0 else None
+            if not ours or theirs is None or len(theirs) != n:
+                f.update(status="UNKNOWN", why=f"value unreadable (n={n})")
+            else:
+                rel_in = [r - start for r, _s, _t in tsec["relocs"] if start <= r < start + n]
+                rel_in = [o for o in rel_in if o + 4 <= n]
+                masked = {o + k for o in rel_in for k in range(4)}
+                free = [k for k in range(n) if k not in masked]
+                f["n"] = n
+                if flip_og and free:
+                    k = free[0]
+                    theirs = theirs[:k] + bytes([theirs[k] ^ 0xFF]) + theirs[k + 1:]
+                if not free:
+                    # every byte of the referenced object is a relocated pointer (vtable / pointer table):
+                    # nothing literal to compare, and a VALUE-OK here would be masking with extra steps
+                    f.update(status="UNKNOWN", why="pointer-only data object (all bytes relocated)")
+                    # a compiler vtable we DEFINE (COMDAT ??_7Cls@@6B@) has no literal bytes, but its class's
+                    # address-commented vtable declaration says WHERE it must be: check the identity instead
+                    if (ident_of(name) or "").startswith("??vt:") and claims.get(ident_of(name)):
+                        id_check(f, name, addend, og_imm)
+                elif masked_equal(ours, theirs, rel_in):
+                    f["status"] = "VALUE-OK"
+                else:
+                    f.update(status="VALUE-MISMATCH", ours=ours[:32].hex(), og=theirs[:32].hex())
+                    if n in (4, 8) and name.startswith("__real@"):
+                        fmt = "<f" if n == 4 else "<d"
+                        f["why"] = f"ours {struct.unpack(fmt, ours)[0]!r} vs OG {struct.unpack(fmt, theirs)[0]!r}"
+        else:
+            id_check(f, name, addend, og_imm)
+        out.append(f)
+    return out
+
+
+def check_src(job):
+    """Worker: compile one TU under its variants, resolve its rows, check them. Returns (src, results)."""
+    src, rows, claims = job
+    import verify_tu as VT
+    objs = []
+    for be, fl in VT.variants_for(os.path.join(ROOT, src)):
+        try:
+            p = M.compile_obj(os.path.join(ROOT, src), be, fl, [])
+            objs.append(((be, fl), M.coff_obj(open(p, "rb").read())))
+        except SystemExit as e:
+            objs.append(((be, fl), None))
+    res = []
+    for r in rows:
+        hits, variant = [], None
+        for v, coff in objs:
+            if coff is None:
+                continue
+            hits = resolve(coff, r["pc"], r["size"] or 0)
+            if hits:
+                variant = (v, coff)
+                break
+        if not hits:
+            res.append(dict(pc=r["pc"], key=r["key"], status="UNRESOLVED", fields=[]))
+            continue
+        coff = variant[1]
+        runs = [(h, check_fields(coff, h, r["pc"], claims)) for h in hits]
+        # byte-identical twins (registrar thunks, ICF-able accessors) differ only in WHAT they point
+        # at: the candidate whose targets agree with the OG best is the row's function.
+        # A candidate equal to the OG WITHOUT masking outranks every masked one: `mov eax, 30; ret`
+        # (GetPhysicsFPS) explains the OG imm32 literally, while `mov eax, offset "NextGen Game"; ret`
+        # only matches because its reloc dword is masked (2026-11-30: 11 `return <const>` getters in
+        # LoadWorld.cpp were resolved to GetAppName and reported "value unreadable").
+        og_cache = {}
+        def exact(h):
+            secnum, st, en, _n = h
+            og = og_cache.setdefault(en - st, M.retail_read(r["pc"], en - st))
+            return og is not None and bytes(sec_bytes(coff, secnum)[st:en]) == bytes(og)
+        def rank(h, fs):
+            c = collections.Counter(f["status"] for f in fs)
+            unread = sum(1 for f in fs if f["status"] == "UNKNOWN" and "unreadable" in f.get("why", ""))
+            return (not exact(h), c["VALUE-MISMATCH"], c["ID-CONFLICT"], unread,
+                    -(c["VALUE-OK"] + c["ID-CONFIRMED"]))
+        h, fs = min(runs, key=lambda x: rank(*x))
+        res.append(dict(pc=r["pc"], key=r["key"], label=h[3], variant=list(variant[0]),
+                        ambiguous=len(hits) > 1, status="CHECKED", fields=fs))
+    return src, res
+
+
+def controls(src: str, results: list, claims: dict):
+    """Sabotage the first VALUE-OK and the first ID-CONFIRMED field; both must FAIL."""
+    import verify_tu as VT
+    need = {"VALUE-OK": None, "ID-CONFIRMED": None}
+    for r in results:
+        for f in r.get("fields", []):
+            if f["status"] in need and need[f["status"]] is None:
+                need[f["status"]] = (r, f)
+    out = {}
+    for kind, hit in need.items():
+        if hit is None:
+            out[kind] = "n/a"
+            continue
+        r, f = hit
+        be, fl = r["variant"]
+        coff = M.coff_obj(open(M.compile_obj(os.path.join(ROOT, src), be, fl, []), "rb").read())
+        h = next(x for x in resolve(coff, r["pc"], db_rows("pc=?", (r["pc"],))[0]["size"]) if x[3] == r["label"])
+        fs = check_fields(coff, h, r["pc"], claims, flip_og=(kind == "VALUE-OK"),
+                          move_claim=4 if kind == "ID-CONFIRMED" else 0)
+        g = next(x for x in fs if x["off"] == f["off"])
+        out[kind] = "FAILS-AS-EXPECTED" if g["status"] in ("VALUE-MISMATCH", "ID-CONFLICT") else "WEAK"
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--all", action="store_true")
+    g.add_argument("--src")
+    g.add_argument("--pc")
+    ap.add_argument("--any-state", action="store_true", help="--pc/--src: also non-DONE rows (must still byte-resolve)")
+    ap.add_argument("-j", type=int, default=max(1, (os.cpu_count() or 2) - 1), help="processes (default: cores-1)")
+    ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--json")
+    a = ap.parse_args()
+
+    state = "1=1" if a.any_state else "state='DONE'"
+    if a.all:
+        rows = db_rows("state='DONE' and src is not null and src != ''")
+    elif a.src:
+        rows = db_rows(f"{state} and replace(src,'\\','/')=?", (a.src.replace("\\", "/"),))
+    else:
+        rows = db_rows(f"{state} and pc=?", (int(a.pc, 16),))
+    rows = [r for r in rows if r["src"] and r["size"]]
+    if not rows:
+        print("no rows selected")
+        return 2
+    claims = build_claims()
+    by_src = collections.defaultdict(list)
+    for r in rows:
+        by_src[r["src"].replace("\\", "/")].append(r)
+    jobs = [(s, rs, claims) for s, rs in sorted(by_src.items())]
+    results = {}
+    if a.j > 1:
+        with ProcessPoolExecutor(a.j) as ex:
+            for s, res in ex.map(check_src, jobs):
+                results[s] = res
+    else:
+        for job in jobs:
+            s, res = check_src(job)
+            results[s] = res
+
+    cnt = collections.Counter()
+    findings = []
+    for s, res in sorted(results.items()):
+        for r in res:
+            cnt["rows-" + r["status"]] += 1
+            cnt["rows-ambiguous"] += bool(r.get("ambiguous"))
+            for f in r["fields"]:
+                cnt[f["status"]] += 1
+                line = (f"  {f['status']:<15} 0x{r['pc']:08x}+0x{f['off']:x} {f['sym'][:48]}"
+                        + (f"  {f['why']}" if f.get("why") else "")
+                        + (f"  ours={f['ours']} og={f['og']}" if f.get("ours") and not f.get("why") else ""))
+                if f["status"] in ("VALUE-MISMATCH", "ID-CONFLICT"):
+                    findings.append(f"{s}: {r['key']}\n{line}")
+                elif a.verbose:
+                    print(f"{s}: {r['key']}\n{line}")
+            if r["status"] == "UNRESOLVED" and a.verbose:
+                print(f"{s}: UNRESOLVED 0x{r['pc']:08x} {r['key']} (no obj function byte-equal modulo relocs)")
+    # positive controls on the first TU offering each kind
+    ctl = {"VALUE-OK": "n/a", "ID-CONFIRMED": "n/a"}
+    for s, res in sorted(results.items()):
+        if all(v != "n/a" for v in ctl.values()):
+            break
+        c = controls(s, res, claims)
+        for k, v in c.items():
+            if ctl[k] == "n/a" and v != "n/a":
+                ctl[k] = v
+    for line in findings:
+        print(line)
+    print("FIELDS :", " ".join(f"{k}={cnt[k]}" for k in
+                              ("VALUE-OK", "VALUE-MISMATCH", "ID-CONFIRMED", "ID-CONFLICT", "UNKNOWN", "SKIP")))
+    print("ROWS   :", " ".join(f"{k[5:]}={v}" for k, v in sorted(cnt.items()) if k.startswith("rows-")))
+    print("CONTROL:", " ".join(f"{k}->{v}" for k, v in ctl.items()))
+    if a.json:
+        with open(a.json, "w", encoding="utf-8") as fh:
+            json.dump(dict(counts=cnt, controls=ctl, results=results), fh, indent=1, default=str)
+    if "WEAK" in ctl.values():
+        print("RESULT: WEAK - a sabotaged field was not detected; the check proves nothing")
+        return 2
+    bad = cnt["VALUE-MISMATCH"] + cnt["ID-CONFLICT"]
+    print("RESULT:", "FINDINGS" if bad else "CLEAN", f"({bad})")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

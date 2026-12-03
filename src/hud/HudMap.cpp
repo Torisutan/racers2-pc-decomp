@@ -1,0 +1,100 @@
+// HUD Map.cpp — cMapMarker (in-race HUD mini-map marker). PS2 twin HUD Map.cpp. Backend base.
+// See include/HudMap.h for the anchor + ICF-fold attribution note.
+
+#include "HudMap.h"
+
+// cMapMarker::GetObjectSize()  (OG 0x0042d260, 6B) — sizeof cMapMarker (vtable slot). PS2 twin
+// cMapMarker::GetObjectSize @0x3378b0. `mov eax,imm; ret` is opt/backend-invariant.
+// ICF/COMDAT-folded body: cFoyerHotSpot (Hotspots.cpp) folds onto this PC address (identical bytes);
+// the linker kept THIS (HUD Map.cpp) copy — the fold body is adjacent to 0x0042d270, which loads the
+// "cMapMarker" string @0x0053fb94. CORRECTED 2026-07-31: that neighbour is NOT "the cMapMarker
+// positioning method" — it is cHUDManager::CalcMapParameters (body-confirmed against PS2
+// CalcMapParameters__11cHUDManagerFv @0x336fd0), which sprintf-formats marker names to look the four
+// map-corner objects up by name. The string reference is real; the label was not. cFoyerHotSpot recorded as alias.
+int cMapMarker::GetObjectSize() { return 0x6c; }
+
+#include "Hud.h"          // cHUD + cHUDManager + the cHUDMapRacer / cHUDMapEntity vtable views
+#include "Point.h"        // sPoint
+#include "Maths.h"        // Vector
+#include "QuitState.h"    // sQuitState g_quitState @0x00554450 -- .a is the game mode
+#include "RaceControl.h"  // cRaceManager *g_raceMgr @0x00554474
+#include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
+
+// cHUD::UpdateMap()  (OG 0x0042d6e0, 0x260; PS2 UpdateMap__4cHUDFv @0x337430) -- reposition and recolour
+// this HUD's mini-map blips, one per session racer.
+//
+// Two entirely separate passes depending on the game mode (@g_quitState.a). In mode 5 the blips track the
+// RACERS themselves: each racer's world position (vtable slot 21) is mapped to screen space by
+// cHUDManager::CalcMapPosition, offset by HUD-position record 0x3a, and coloured red for this HUD's own
+// racer or white otherwise. In every other mode the blips track the race manager's ENTITY table instead
+// (@g_raceMgr->+0x64, count +0x138, records +0x140 stride 0x44): a blip is hidden when its racer's +0x11c
+// block reports state 2 with a zero head word, otherwise it is shown and -- if the index is within the
+// entity table -- positioned from the entity's +0x58 transform sub-object (vtable slot 5), offset by HUD
+// record 0x0e, and coloured blue for the tracked entity or white otherwise.
+void cHUD::UpdateMap()
+{
+    // The OG's mode compare FALLS THROUGH into the entity path, so `!= 5` is the source's `if` -- both
+    // decompilers print it the other way round.
+    if (g_quitState.a != 5) {
+        int i = 0;
+        char *rm = *(char **)((char *)g_raceMgr + 0x64);
+        if (gpRaceData->m_numRacers > 0) {
+            char *slot = rm + 0x140;
+            do {
+                int *st = *(int **)((int)gpRaceData->m_racers[i] + 0x11c);
+                cOverlay *ov = m_overlays[0x12 + i];
+                if (st == 0 || *(int *)((char *)st + 0x46530) != 2 || *st != 0) {
+                    ov->SetVisibility(1);
+                    char *ent = (i >= 0 && i < *(int *)(rm + 0x138)) ? slot : 0;
+                    if (ent != 0) {
+                        char *obj = *(char **)ent;
+                        Vector v = *((cHUDMapEntity *)(obj + 0x58))->GetWorldPos();
+                        sPoint pt;
+                        manager->CalcMapPosition(v, pt);
+                        float *hp = (float *)manager->hudPositions.GetHUDPosition(0xe);
+                        pt.x = pt.x + hp[0];
+                        pt.y = pt.y + hp[1];
+                        ov->SetPosition(pt);
+                        if (ent == (char *)trackedEntity) {
+                            cBGRA c;
+                            c.b = 0xff; c.g = 0; c.r = 0; c.a = 0xff;
+                            ov->SetColour(c);
+                        } else {
+                            cBGRA c;
+                            c.b = 0xff; c.g = 0xff; c.r = 0xff; c.a = 0xff;
+                            ov->SetColour(c);
+                        }
+                    }
+                } else {
+                    ov->SetVisibility(0);
+                }
+                i++;
+                slot = slot + 0x44;
+            } while (i < gpRaceData->m_numRacers);
+        }
+    } else {
+        int i = 0;
+        if (gpRaceData->m_numRacers > 0) {
+            do {
+                cHUDMapRacer *r = (cHUDMapRacer *)gpRaceData->m_racers[i];
+                Vector v = *r->GetWorldPos();
+                sPoint pt;
+                manager->CalcMapPosition(v, pt);
+                float *hp = (float *)manager->hudPositions.GetHUDPosition(0x3a);
+                pt.x = pt.x + hp[0];
+                pt.y = pt.y + hp[1];
+                m_overlays[0x12 + i]->SetPosition(pt);
+                if (ownerRacer == (void *)gpRaceData->m_racers[i]) {
+                    cBGRA c;
+                    c.b = 0; c.g = 0; c.r = 0xff; c.a = 0xff;
+                    m_overlays[0x12 + i]->SetColour(c);
+                } else {
+                    cBGRA c;
+                    c.b = 0xff; c.g = 0xff; c.r = 0xff; c.a = 0xff;
+                    m_overlays[0x12 + i]->SetColour(c);
+                }
+                i++;
+            } while (i < gpRaceData->m_numRacers);
+        }
+    }
+}

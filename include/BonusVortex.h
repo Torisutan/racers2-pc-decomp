@@ -1,0 +1,87 @@
+// cBonusVortex (Bonus Vortex.cpp) — PC reconstruction. Byte-match target.
+// PS2 oracle: __vt__12cBonusVortex @0x003a0cd0 (Bonus Vortex.cpp); PC vtable 0x00530c00 (primary),
+// 0x00530bb0 (cGeneralStatic secondary base, installed at this+0x58).
+//
+// HOW LOCATED (PC): the register type-name string "cBonusVortex" @0x00541b7c drives cRegisterBonusVortex's
+// static init (0x00439560); GetObjectSize returns the unique object size 0x3170 (0x00439670 = the only
+// `mov eax,0x3170; ret` in the image). The PC cluster is 0x00439560..0x004399d0 + dtor chain at 0x004a3db0.
+//
+// cBonusVortex : cGeneralStatic : cObject. cGeneralStatic is multiply-inherited (a second vtable ptr lives at
+// this+0x58). The structural leaves reconstructed here (GetObjectSize / ShutDownObject / ??_G / MakeGameObj)
+// never touch the +0x58 base, so it is modelled as single inheritance with the exact field/size layout; the
+// ctor (which installs the +0x58 vtable) is a documented floor.
+
+#ifndef BONUSVORTEX_H
+#define BONUSVORTEX_H
+
+// cRenderer — ShutDownObject releases the vortex's textures. Singleton pointer at 0x00549dfc.
+#include "Renderer.h"   // cRenderer spine (UnloadTexture)
+extern cRenderer *gpRenderer;                // *(cRenderer**)0x00549dfc
+
+// sInitBonusVortex — the spawn descriptor handed to the ctor (only +0xdc is read: a lifetime/param field).
+struct sInitBonusVortex {
+    char pad[0xdc];
+    int  fdc;                                // +0xdc
+};
+
+#include "LegoBricks.h"                      // cGeneralStatic spine (cObject @+0 0x58 + cAtomPhysics @+0x58; sizeof 0xb4)
+
+// **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat `: cObject` view with a `char pad58[0xb4-0x58]`
+// placeholder standing in for the secondary base). Deriving for real is what makes MSVC emit the adjustor
+// thunk at 0x004bcd80 -- `83 e9 58` SUB ECX,0x58 + `e9` JMP 0x004391c0 -- attested by LR2.MAP as
+// @88@__dt__12cBonusVortexFv and impossible to write by hand.
+//
+// cBonusVortex — a spiralling particle effect object. Size 0x3170. Two texture-handle arrays populated by
+// InitialiseObject: texB[16] @+0x23f8 and texA[6] @+0x3158 (both released by ShutDownObject, high index first).
+struct cBonusVortex : cGeneralStatic {
+    int  m_bonusId;                          // +0xb4  bonus id (read by cStoryManager::IsBonusVortexActive/Activated)
+    int  m_slotFlag;                         // +0xb8  ==1 selects bonus slot 1
+    int  m_fbc;                              // +0xbc  PreventCollisionImpulse 0x00439b10 only reacts while it is
+                                             //        1 (`cmp [ecx+0x64],1` off the +0x58 subobject); meaning TODO
+    char pad_c0[0x23f8 - 0xc0];              // +0xc0..0x23f7
+    int  texB[16];                           // +0x23f8..0x2437  (16 texture handles)
+    char pad2438[0x3158 - 0x2438];           // +0x2438..0x3157
+    int  texA[6];                            // +0x3158..0x316f  (6 texture handles)
+
+    cBonusVortex(sInitBonusVortex *pInit);   // 0x004395b0 [declared-only ctor; masked reloc] (documented floor)
+    // --- virtual table, exact PC slot order (cObject supplies slots 0..3) ---
+    // ??_G 0x004391c0 + adjustor{88} thunk 0x004bcd80, both from this one declaration. Restores both
+    // vtables (0x00530c00 @+0, 0x00530bb0 @+0x58) then tail-jmps ~cGeneralStatic 0x004a3db0.
+    virtual ~cBonusVortex();                 // slot 0  (??_G at 0x004391c0)
+    // SLOT METHODS RENAMED TO cObject's PLACEHOLDERS 2026-08-06 (Phase B): cObject now owns slots
+    // 0..19, so these must OVERRIDE objSlot4/6/7 rather than declare new virtuals -- otherwise they
+    // land at slot 20+ and every vcall through the class shifts. The attested names are kept in the
+    // comments and on cObject's non-virtual views. See docs/ai/phaseb-loop-prompt.md (Path B).
+    virtual void objSlot4();                 // slot 4  = InitialiseObject 0x00439680 (FP floor)
+    virtual int  objSlot6(float dt);         // slot 6  = UpdateObject      0x00439a20 (FP floor)
+    virtual void objSlot7();                 // slot 7  = ShutDownObject    0x004399d0
+    // 0x00439b50 -- called by InitialiseObject with ECX = this (a cBonusVortex) and one stack arg.
+    // *** CONFLICT, NOT RESOLVED HERE: include/GoldenBrick.h:32 declares this SAME address as
+    // `cGoldenBrick::FadeVisHelper(int)`. *** RESOLVED t322 -- THE FOLD HYPOTHESIS WAS RIGHT AND THE ORACLE
+    // NAMES BOTH SIDES THE SAME THING. LR2.MAP carries TWO functions called SwitchVisOnOff(int), at the SAME
+    // SIZE 0xD0: SwitchVisOnOff__12cBonusVortexFi (Bonus Vortex.cpp, PS2 0x00362690) and
+    // SwitchVisOnOff__12cGoldenBrickFi (Golden Brick.cpp, PS2 0x00352400). Only ONE PC body survives, at
+    // 0x00439b50 -- identical name, identical size, two classes, so of course they folded. Both invented
+    // names (`FadeHelper` here, `FadeVisHelper` in GoldenBrick.h) are now the one attested name. The row
+    // lives on THIS side because the address sits inside the contiguous /Gy- cBonusVortex cluster.
+    // (The old note "status.json has NO ROW for it" was ALSO stale -- the row was created at tick 32r.) ***
+    void SwitchVisOnOff(int on);             // 0x00439b50
+    // 0x00439b10 -- lives in the SECONDARY vtable (0x00530bb0 + 0x34 = slot 13). An OVERRIDE of the
+    // cAtomPhysics slot-13 virtual (full cAtomPhysics vtable modelled 30.11.2026), so `this` is the +0x58
+    // subobject. Overriding an inherited slot adds none -- the _chk_ size guards below still hold.
+    int  PreventCollisionImpulse(struct cCollisionInfo *info); // 0x00439b10
+    virtual int  GetObjectSize();            // slot 20 (0x00439670; ret 0x3170)
+};
+
+// Build-time guard for the layout note above: the base subobject must end exactly at +0xb4 so m_bonusId
+// keeps its attested offset. A negative array size is the VC6-era static assert.
+typedef char _chk_cBonusVortex_base[(sizeof(cGeneralStatic) == 0xb4) ? 1 : -1];
+typedef char _chk_cBonusVortex_size[(sizeof(cBonusVortex) == 0x3170) ? 1 : -1];
+
+// cRegisterBonusVortex — the factory-registry stub (global instance @0x0056c318, vtable 0x00530ba0). Its
+// MakeGameObj virtual constructs a cBonusVortex from the spawn descriptor and returns it.
+struct cRegisterBonusVortex {
+    virtual cBonusVortex *MakeGameObj(int type, void *pInit);   // 0x00439580
+};
+
+#endif // BONUSVORTEX_H

@@ -1,0 +1,123 @@
+#ifndef LR2_REVERBAREA_H
+#define LR2_REVERBAREA_H
+
+// cReverbArea.cpp — cReverbArea game object (PS2 twin cReverbArea.cpp / cRegisterReverbArea).
+// cObject-derived (grand-base cObject, size 0x58); object size 0x8c. Registered into the engine object
+// system; the ctor names the object via a String24 default-name copy. Backend base.
+//
+// ⚠ t540: the ctor FUN_00501b40 / MakeGameObj FUN_00501d80 pair that used to be described here as a
+// "PC cluster (factory tail)" of cReverbArea is NOT cReverbArea. Those classes were split out to
+// include/SpotLightLinker.h at t1295 [renamed-from] — this header no longer declares them.
+// The real cReverbArea trio is ctor 0x0043ce00, scalar-deleting dtor 0x0043ce60 and factory
+// 0x0043ced0 (PS2 0x00357800), all on vtable 0x00531188 — and all three are still UNNAMED.
+
+#include "Object.h"     // cObject spine base (0x58, polymorphic; ctor FUN_004a2e20, eObjType FUN_00401410)
+#include "String24.h"   // String24 name buffer (ctor-from-const-char* = FUN_004a2130)
+
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem — cReverbInit::ShutDownObject resets the reverb
+
+// FORWARD ONLY -- GetReverbArea takes `const Vector&` (oracle-attested, see below) and a reference
+// parameter needs no definition. Deliberately NOT `#include "Maths.h"` here: this header reaches
+// src/camera as well, and the declaration does not require the layout. The .cpp that dereferences a
+// Vector includes Maths.h itself.
+struct Vector;
+
+// cReverbInit — a small reverb-init game object in cReverbArea.cpp (PC vtable 0x005312a8, object size 0x58).
+// ShutDownObject restores the reverb-state field and resets the sound-system reverb (vtable slot 10).
+struct cReverbSoundView {   // cSoundInterface vtable view: slot 10 (+0x28) resets the reverb
+    virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {} virtual void s4() {}
+    virtual void s5() {} virtual void s6() {} virtual void s7() {} virtual void s8() {} virtual void s9() {}
+    virtual void ResetReverb(int a, int b);   // slot 10 (+0x28)
+};
+// cReverbArea -- one reverb zone (cObject subclass, size 0x8c; ctor 0x0043ce00, vtable 0x00531188). Only the
+// fields this TU reads are modelled. [names inferred]
+struct cReverbArea : cObject {
+    int  m_reverbParamA;    // +0x58  pushed to the sound system (ResetReverb arg 1) on entry
+    int  m_reverbParamB;    // +0x5c  ResetReverb arg 2
+    int  m_reverbType;      // +0x60  becomes the manager's current reverb type on entry
+    // 0x0043d660 -- does this area claim `pos` (flag = below the race-data bound)? Positional name: the
+    // oracle carries no cReverbArea method of this shape. [declared-only]
+    int  Fn43d660(const Vector &pos, int flag);
+};
+typedef char _chk_cReverbArea_type[((unsigned)&((cReverbArea *)0)->m_reverbType == 0x60) ? 1 : -1];
+
+struct cCamera;
+
+// cReverbAreaManager -- the reverb-area manager game object. PS2 ctor cReverbAreaManager(sInitCObject*)
+// 0x00356500 + its own vtable (0x003a04d0) => a real cObject subclass; the PC singleton is g_reverbState
+// @0x005544bc (formerly typed through a narrower `cReverbHost` view, retired 03.12.2026). Field layout from
+// the PC bodies in src/reverb/cReverbArea.cpp. ListenerHasCutToNewPosition flags that the audio listener
+// teleported (+0xb4) so the next update re-picks the reverb area without interpolating. [names inferred]
+struct cReverbAreaManager : cObject {
+    int          m_numAreas;          // +0x58  GetReverbArea loop bound (re-read every iteration)
+    cReverbArea *m_areas[8];          // +0x5c
+    int          m_defaultParamA;     // +0x7c  float bits (SetDefaultsAndInitialise b); LeaveArea pushes it
+    int          m_defaultParamB;     // +0x80  float bits (SetDefaultsAndInitialise c)
+    int          m_defaultType;       // +0x84  SetDefaultsAndInitialise a / g_reverbValue
+    int          m_curType;           // +0x88  current reverb type (GetReverbType; cReverbInit restores it)
+    cReverbArea *m_listenerArea[2];   // +0x8c  area each listener is in (0 = none)
+    int          _unk94[6];           // +0x94
+    cCamera     *m_listeners[2];      // +0xac  world cameras (SetDefaultsAndInitialise snapshots them)
+    int          m_listenerCut;       // +0xb4
+    int          m_gatewayCount;      // +0xb8  reset to 8
+    // ORACLE-ATTESTED, RE-HOMED HERE AT t545 from the invented `cReverbHost::SetReverbParams(int,int,int)`.
+    // LR2.MAP: `cReverbAreaManager::SetDefaultsAndInitialise(int,float,float)` @ PS2 0x00356610, 0xa4, and
+    // the mangled form `SetDefaultsAndInitialise__18cReverbAreaManagerFiff` fixes the parameter types
+    // directly -- `Fiff` is (int, float, float). FIVE STRANDS, the strongest being a ONE-TO-ONE CALL
+    // PAIRING: the LR2.MAP call tree has exactly one edge into it, from `InitialiseObject__11cReverbInitFv`,
+    // and on PC cReverbInit::InitialiseObject (0x0043dd60) calls 0x0043d7b0 with ecx = g_reverbState, i.e.
+    // the receiver is MEASURABLY the manager global @0x005544bc. Also: ret 0xc = 3 stack args; ratio
+    // 0x7b/0xa4 = 0.75; and the body sets the three defaults AND THEN initialises (camera snapshot + four
+    // flags), which is what the oracle name says and what `SetReverbParams` did not.
+    void SetDefaultsAndInitialise(int a, float b, float c);   // 0x0043d7b0 (PS2 0x00356610)
+    void ListenerHasCutToNewPosition();   // 0x0043dc30 (PS2 0x356e10)
+    void Reset();                         // 0x0043d750 (PS2 0x3565b0)
+    int  IsOutsideAllAreas(void *cam);    // 0x0043d830 (PS2 0x3566c0)
+    void EnterPauseMode();                // 0x0043dba0 (PS2 0x356c10)
+    void EnterArea(int slot, void *area); // 0x0043dad0 (PS2 0x356af0)
+    void LeaveArea(int slot, int force);  // 0x0043db30 (PS2 0x356b80)
+    void ExitPauseMode();                 // 0x0043dbc0 (PS2 0x356c50)
+    void SetReverbArea(int slot, void *pos);   // 0x0043dbf0 (PS2 0x356d10)
+    // PARAMETER TYPE IS THE ORACLE'S: LR2.MAP demangles
+    // GetReverbArea__18cReverbAreaManagerFRC6Vector = (const Vector&). It was written `void *pos` until
+    // 2026-09-03 -- and a wrong parameter type is a DIFFERENT MANGLED SYMBOL. A reference emits the same
+    // address push as the pointer did, so the one call site (SetReverbArea) only needed a cast. The
+    // RETURN type stays unattested (the map demangles parameters only) and is evidenced by the body:
+    // the matching area, or 0.
+    // ⚠ SetReverbArea below still takes `void *pos` while its own oracle line reads (int, const Vector&).
+    // NOT changed here: it is a byte-DONE row, so retyping it would change its mangled label and force a
+    // re-bless. Recorded as a separate task.
+    void *GetReverbArea(const Vector &pos);    // 0x0043dc40 (PS2 0x356e20)
+};
+typedef char _chk_cRAM_areas[((unsigned)&((cReverbAreaManager *)0)->m_areas == 0x5c) ? 1 : -1];
+typedef char _chk_cRAM_cur[((unsigned)&((cReverbAreaManager *)0)->m_curType == 0x88) ? 1 : -1];
+typedef char _chk_cRAM_lst[((unsigned)&((cReverbAreaManager *)0)->m_listeners == 0xac) ? 1 : -1];
+typedef char _chk_cRAM_cut[((unsigned)&((cReverbAreaManager *)0)->m_listenerCut == 0xb4) ? 1 : -1];
+extern cReverbAreaManager *g_reverbState;   // 0x005544bc
+extern int g_reverbValue;            // 0x0054225c (value restored into g_reverbState->m_curType)
+// The init params object @cReverbInit+0x44 (fields +0x4c/+0x50/+0x54 fed to SetReverbParams).
+// t545: f50/f54 retyped int -> float to match the oracle's `Fiff`. This is REQUIRED for byte-neutrality,
+// not cosmetic: if the callee takes floats while these stay int, the call site gains an int-to-float
+// CONVERSION that the OG does not have.
+struct sReverbParams { char _pad[0x4c]; int f4c; float f50; float f54; };
+// A real cObject subclass with no own fields (MakeGameObj allocates 0x58). Its inline ctor, inlined into
+// cRegisterReverbInit::MakeGameObj, makes the compiler emit the vtable store (vtable 0x005312a8).
+struct cReverbInit : cObject {
+    cReverbInit(sInitCObject *init) : cObject(eObjType(0xa), init, 0) {}
+    void ShutDownObject();       // 0x0043dda0 (slot 7) base + restore reverb state + reset the sound reverb
+    void InitialiseObject();     // 0x0043dd60 (slot 4) base + push this->0x44 params into the reverb-area manager
+};
+
+// t1295: the cSpotLightLinker / sInitSpotLightLinker / cRegisterSpotLightLinker block that
+// used to sit here MOVED TO include/SpotLightLinker.h [renamed-from]. t540 proved by vtable
+// that those classes belong to the SpotLightLinker.cpp compiland; it corrected their NAMES
+// but left them declared in this header and defined in src/reverb/ReverbArea.cpp [renamed-from]
+// (that file is cReverbArea.cpp from t1296).
+// Nothing in this header refers to them any more.
+//
+// The `extern String24 g_reverbDefaultName;` that went with them did NOT move: it was a
+// FIFTH per-TU view of 0x00553888, declared here and DEFINED NOWHERE IN THE TREE, and
+// include/ScratchName.h already owns that address as `char DAT_553888[]`. The moved ctor
+// now uses ScratchName.h. See the note there.
+
+#endif // LR2_REVERBAREA_H

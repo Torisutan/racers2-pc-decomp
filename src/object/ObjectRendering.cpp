@@ -1,0 +1,149 @@
+#include "ObjectList.h"   // cObjectList spine; GetNumWorldCameras() @0x004ab1c0 / GetWorldCamera(int) @0x004ab220
+
+// ObjectRendering.cpp -- the cObjectList world-camera accessors.
+//
+// PS2 twin: Object Rendering.cpp (LR2.MAP), a DIFFERENT compiland from Object Control.cpp. That is
+// why these live in their own file rather than being folded into ObjectControl.cpp, which owns the
+// cObject/cLayerMask cluster: one OG .obj is one src/ file, and the oracle attributes
+//   GetNumWorldCameras__11cObjectListFv   (PS2 0x00219A50, 0x80)  ->  PC 0x004ab1c0
+//   GetWorldCamera__11cObjectListFi       (PS2 0x00219AD0, 0x8C)  ->  PC 0x004ab220
+// to Object Rendering.cpp explicitly.
+//
+// The two file-scope globals are the same ones ObjectControl.cpp views; both functions IGNORE `this`
+// entirely and read only these, which is what ObjectList.h already records.
+extern cObject   **gObjectList;    // PTR_DAT_005499b0  contiguous cObject* array (MainpObjectList)
+extern unsigned int gObjectCount;  // DAT_00578bf8      live count
+
+// cObjectList::GetNumWorldCameras()  (OG 0x004ab1c0, 0x58; PS2 GetNumWorldCameras__11cObjectListFv 0x00219A50)
+// -- count the live world cameras. RENAMED from the repo-local Count() at t231: the oracle attests
+// GetNumWorldCameras__11cObjectListFv for this exact address, and the two cross-TU call sites
+// (src/rain, src/reverb) that the earlier note cited as the reason to defer moved with it.
+//
+// SHAPES PINNED FROM THE BYTES:
+//  (1) `ret` with NO stack cleanup and ecx never touched -- a thiscall method that ignores `this`.
+//  (2) THE MASKED FIELD IS READ TWICE, NOT CACHED. Instructions at +25 and +42 are byte-identical
+//      (`mov ebp,[ecx+4]` / `and ebp,0xffffff00`), so the source writes the expression out at BOTH
+//      uses rather than hoisting it into a local.
+//  (3) THE TWO COMPARISONS DIFFER IN SIGNEDNESS AND THAT IS LOAD-BEARING: the range test is `jl`
+//      (SIGNED, so the masked value is an int) while the loop bound is `jbe`/`jb` (UNSIGNED, so the
+//      counter and gObjectCount are unsigned).
+//  (4) gObjectCount is read into a register as the VERY FIRST instruction, before the guard.
+//  (5) The list base is loaded ONCE and walked with `add edx,4` against a separate counter -- MSVC's
+//      own two-induction-variable form, which it builds from a plain indexed `for` (31b). No cursor
+//      is written by hand.
+//  (6) The early `return` sits INSIDE the loop: a type above the band aborts the whole scan.
+// cObjectList::GetWorldCamera(int)  (OG 0x004ab220, 0x60; PS2 GetWorldCamera__11cObjectListFi 0x00219AD0)
+// -- return the index-th live world camera, or 0. Same scan as GetNumWorldCameras() above, same globals, same
+// early-abort; it just carries a match counter and returns the element instead of the tally.
+//
+// THE MASK IS ENCODED DIFFERENTLY HERE AND IT IS NOT A SOURCE DIFFERENCE: this body emits
+// `and bl,0` (three bytes, byte-wise) where GetNumWorldCameras() emits `and ebp,0xffffff00` (six).
+// Both are
+// `x & 0xffffff00`; MSVC picks the short form only when the value lives in a register that HAS a
+// byte half. GetNumWorldCameras()'s temp landed in ebp, which has none in 32-bit x86, so it got
+// the long form.
+// The C expression is identical in both -- do not try to spell the difference.
+//
+// `index` is read ONCE, after the zero-trip guard and before the loop body.
+void *cObjectList::GetWorldCamera(int index)
+{
+    int n = 0;
+    for (unsigned int i = 0; i < gObjectCount; i++) {
+        char *o = (char *)gObjectList[i];
+        if ((int)(*(unsigned int *)(o + 4) & 0xffffff00) >= 0x300) {
+            if ((*(unsigned int *)(o + 4) & 0xffffff00) != 0x300)
+                return 0;
+            if ((*(unsigned char *)(o + 8) & 1) == 0 && *(int *)(o + 0x1cc) != 0) {
+                if (n == index)
+                    return o;
+                n++;
+            }
+        }
+    }
+    return 0;
+}
+
+int cObjectList::GetNumWorldCameras()
+{
+    int n = 0;
+    for (unsigned int i = 0; i < gObjectCount; i++) {
+        if ((int)(*(unsigned int *)((char *)gObjectList[i] + 4) & 0xffffff00) >= 0x300) {
+            if ((*(unsigned int *)((char *)gObjectList[i] + 4) & 0xffffff00) != 0x300)
+                return n;
+            if ((*(unsigned char *)((char *)gObjectList[i] + 8) & 1) == 0
+                && *(int *)((char *)gObjectList[i] + 0x1cc) != 0)
+                n++;
+        }
+    }
+    return n;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// MOVED HERE FROM src/camera/Camera.cpp AT t1246, closing the OUT-OF-LINE stray class this file
+// helped open at t1237. LR2.MAP puts cObject::Render in Object Rendering.cpp at PS2 .text
+// 0x00218BE0, between cCullingPlanes::IsPointInside (0x00218B20) and
+// cObjectList::MoveRenderObjectsToSubFrame (0x00218C30) -- and the PC holds this compiland's
+// rows in the same order, with cObject::IsVisible 0x004aa540 below and
+// MoveRenderObjectsToSubFrame 0x004aa7b0 above.
+//
+// ⚠ THE SOURCE NAME STAYS `objSlot12`, and the reason travels with the body (below): cObject
+// owns vtable slots 0..19 under placeholder names, so renaming slot 12 to Render would force
+// the same rename on cGeneralMobileFadable's override. The FILE was wrong; the NAME is a
+// deliberate convention. Only the file changed here.
+
+#include "Object.h"   // cObject + IsVisible() 0x004aa540 -- ObjectList.h only forward-declares it
+struct cCamRenderObjVT { virtual void Slot0(); virtual void Slot1(); };
+
+// cObject::objSlot12()  (OG 0x004aa790, 0x1d = 13 insns, no padding -- pc_size CONFIRMED by byte
+// accounting; vtable slot 12 = Render).
+//
+// **OWNED BY Camera.cpp PER THE ROW'S `owner` FIELD, NOT by a cObject TU.** A god-object method landing
+// in another .obj, which is why CLAUDE.md says audit BY ADDRESS: screening by class name had pointed at
+// src/motion/ObjectMotion.cpp, which would have been the wrong file.
+//
+// The BASE-CLASS ANCESTOR of cLegoBrickObject::Render (28l): same render object at +0x48, same
+// cObject::IsVisible gate, same slot-1 dispatch -- just without the wireframe-fade work.
+//
+// SHAPES PINNED FROM --dump-og:
+//  (1) +0x48 IS READ TWICE. The IsVisible call clobbers eax, so the OG reloads the pointer into ecx
+//      (`mov eax,[esi+72]` then later `mov ecx,[esi+72]`). Never cached in a local.
+//  (2) BOTH guards jump to the SAME `pop esi / ret`, so this is ONE short-circuit `&&` expression,
+//      not two separate early returns with their own epilogues (contrast 28k/28l).
+//
+// The declaration stays named `objSlot12` on purpose: renaming cObject's slot 12 to `Render` would
+// force the same rename on cGeneralMobileFadable's override (GenMobile.h:90), changing THAT function's
+// mangled label and invalidating its golden.
+void cObject::objSlot12()
+{
+    if (m_renderObject != 0 && IsVisible())
+        ((cCamRenderObjVT *)m_renderObject)->Slot1();
+}
+
+// ---------------------------------------------------------------------------------------------------
+// MOVED HERE FROM src/ai/AISystem.cpp AT t1248. LR2.MAP attests
+//   DeleteRenderObject__7cObjectFv (func,global) found in Object Rendering.cpp
+// and a (func,global) symbol is out-of-line, so it exists in exactly ONE compiland. AISystem.cpp only
+// CALLS it (cAIQuad::ShutDownObject 0x004b59f0); the definition never belonged there.
+//
+// WHY NO SWEEP CAUGHT THIS FOR ELEVEN TICKS: the row's `owner` read `cObject (AI System.cpp view)`,
+// so the owner-keyed `audit_obj_split.py --by-owner` bucketed it to AI System.cpp -- the file it was
+// already (wrongly) in -- and saw no stray at all. TWO FIELDS WERE WRONG AT ONCE, which is exactly
+// what a single-field audit cannot see. `--by-name` (t1247) keys on LR2.MAP at both ends and found it.
+//
+// The `cObjectB` view in AISystem.h had ALREADY recorded the verdict in a comment ("DeleteRenderObject
+// (0x004aa530) moved to the cObject spine -- it is attested as cObject::DeleteRenderObject") -- the
+// name was fixed there and the FILE was not. A fact written where nothing joins on it is only stored.
+
+// Slot-0 (??_G scalar-deleting dtor) view of the owned render object, for the `delete`-style vcall.
+// Kept SEPARATE from cCamRenderObjVT above: that view pins slot 1, this one pins slot 0 with a
+// different signature, and collapsing them would put a placeholder name on a slot neither needs.
+struct cRenderObjDel { virtual void ScalarDtor(int flag); };   // vtable[0] (+0)
+
+// cObject::DeleteRenderObject()  (OG 0x004aa530, 0xe bytes) -- delete the owned render object @+0x48
+// (if any) through its scalar-deleting dtor (vtable slot 0, flag 1).
+void cObject::DeleteRenderObject()
+{
+    cRenderObjDel *r = (cRenderObjDel *)m_renderObject;
+    if (r != 0)
+        r->ScalarDtor(1);
+}

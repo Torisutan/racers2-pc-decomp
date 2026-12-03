@@ -1,0 +1,165 @@
+#ifndef LR2_SECONDARIES_H
+#define LR2_SECONDARIES_H
+
+#include "Object.h"   // cObject::RealDtor 0x004a2ed0 (the real base destructor body)
+
+// cSecondaryManager — the cObject-derived "secondary objects" manager singleton (g_menuManager
+// @0x00554470, size 0x4f8). PS2 oracle: Secondaries.cpp (ctor/dtor/InitialiseObject/ShutDownObject/
+// LoadSounds + the accessors below). Modelled FLAT (named members at the OG offsets; RealDtor hand-
+// manages the vtable store, like the cEventList owner) — NOT `: cObject`.
+//
+// SPINE HEADER: previously defined 3x — the owner method view (Secondaries.cpp), a partial view with
+// m_state@+0x58 (events/ScriptedEventList.cpp), and a thin StartMenu view (BonusGames.h). Unified as
+// the union. Names/addresses LR2.MAP-attested.
+struct cAmbientLight;
+struct cLegoMiniFig;
+struct cDirectionalLight;
+struct cCamera;
+class  cCarBuilderManager;          // CarBuilderManager.h (declared `class` there)
+struct cCharacterBuilderManager;
+struct cSecondaryControls;
+struct cSecondaryBackGroundManager;
+struct cMenuBoxManager;
+struct cCircularThing;
+struct cMessageBox;
+struct cLegoCheatDetector;
+struct sBrickCreationWrapper;
+
+struct cSecondaryManager {
+    // 0x00427910 (0x51) and 0x00427970 (0x36), both zero-arg, both attested only in LR2.MAP's
+    // MANGLED section (SetSoundSettings__17cSecondaryManagerFv line 4542,
+    // SetSoundQuality__17cSecondaryManagerFv line 5988). Their identity is pinned by a both-ends
+    // anchored order correspondence: PS2 runs RemoveSounds -> SetSoundSettings -> SetSoundQuality
+    // -> Begin, and on PC the already-rowed RemoveSounds 0x004278d0 and Begin 0x004279b0 bracket
+    // exactly these two.
+    void SetSoundSettings();   // 0x00427910
+    void SetSoundQuality();    // 0x00427970
+    // ---- LAYOUT (raw-cleanup 27.11.2026). Every offset below is one the PC bodies in
+    // src/secondaries/Secondaries.cpp read or write (byte-verified by their goldens); PS2 twins agree on
+    // the same offsets minus the ABI delta. FIELD NAMES ARE REPO-LOCAL (the PS2 ELF carries no member
+    // names) -- they describe the observed use. `_padNN` = a gap NO function of this TU touches.
+    int  *m_vtbl;                // +0x00 vptr (flat model: RealDtor restores 0x005304e0 by hand)
+    char _pad04[0x58 - 0x04];    // +0x04 cObject base body (only reached through cObject methods)
+    int  m_state;                // +0x58 manager state (0 idle,1 CD check,2 menu,3 load,4 save,5 memcard,6 charbld,7 carbld,9 race)
+    int  m_stateStarted;         // +0x5c =1 on entering load/save/memcard state
+    int  m_pendingMenu;          // +0x60 Begin() clears it when it is -1
+    int  m_frontEndLoaded;       // +0x64 !=0: front end up (StartTheRace -> FinishFrontEnd), 0: SetNewLanguage always reloads
+    char _pad68[0x6c - 0x68];    // +0x68
+    cCarBuilderManager       *m_carBuilder;       // +0x6c new(0x27e4)
+    cCharacterBuilderManager *m_charBuilder;      // +0x70 new(0x27b4)
+    void *m_unk74;               // +0x74  handed to every cCarDisplay ctor (its +0x04); type/role TODO
+    cSecondaryControls       *m_controls;         // +0x78 new(0x48)
+    void                     *m_unk7c;            // +0x7c new(0x10), 4 zeroed dwords (type unnamed, TODO)
+    cSecondaryBackGroundManager *m_background;    // +0x80 new(0x3c)
+    cMenuBoxManager          *m_menuBox;          // +0x84 new(0x28)
+    cCircularThing           *m_circularThing;    // +0x88 new(0xac)
+    cMessageBox              *m_messageBox;       // +0x8c new(0x8)
+    char  m_videoToPlay[0x80];   // +0x90 SetVideoToPlay sprintf target (PS2 twin block-copies 0x80 bytes)
+    cCamera           *m_camera;            // +0x110 the front-end camera, new(0x350)
+    cCamera           *m_cameras3D[3];      // +0x114 3D-camera pool objects
+    int                m_camera3DIds[3];    // +0x120 3D-camera pool handles (-1 = free)
+    cLegoMiniFig      *m_miniFig;           // +0x12c
+    int                m_miniFigId;         // +0x130 (-1 = free)
+    cAmbientLight     *m_ambientLight;      // +0x134
+    int                m_ambientLightId;    // +0x138 (-1 = free)
+    cDirectionalLight *m_dirLights[3];      // +0x13c directional-light pool objects
+    int                m_dirLightIds[3];    // +0x148 directional-light pool handles (-1 = free)
+    int                m_sounds[10];        // +0x154 sound handles (RemoveSounds walks +0x178 down)
+    cLegoCheatDetector *m_cheatDetector;    // +0x17c new(0x17c)
+    sBrickCreationWrapper *m_carCreationData[46];  // +0x180 one 756-byte CCD block per default car
+    char _pad238[0x240 - 0x238]; // +0x238
+    int  m_memoryCardSlot;       // +0x240
+    char _pad244[0x250 - 0x244]; // +0x244
+    int  m_memCardResult;        // +0x250 cleared by CheckMemCardSpace
+    char _pad254[0x4d0 - 0x254]; // +0x254
+    void *m_languageBlock;       // +0x4d0 allocated localisation block
+    int   m_languageStrings[9];  // +0x4d4 per-language string handles (end = 0x4f8 = GetObjectSize)
+
+    void StartMenu(int menuType);                              // 0x00427d90
+    void StartCharacterBuilder(int a);                         // 0x00429730 (state 6)
+    void StartCarBuilder(int a, int b);                        // 0x00429750 (state 7)
+    int  GetButtonPressed(unsigned int mask);                  // 0x00429060 (any of 3 controllers hits mask?)
+    int  GetObjectSize();                                      // 0x00427060 (ret 0x4f8, vtable slot 16)
+    int  CalculateCheckSum(const void *data, int len);         // 0x00428620 (dead-this)
+    int  GetAmbientLight(cAmbientLight *&out);                 // 0x00429220
+    int  GetDirectionalLight(cDirectionalLight *&out);         // 0x004292a0 (PS2 0x2a5680)
+    int  GetCamera3D(cCamera *&out);                           // 0x004290b0 (PS2
+                                                               // GetCamera3D__17cSecondaryManagerFRP7cCamera)
+    void ReturnMiniFig(cLegoMiniFig *&out, int i);             // 0x004291e0
+    int  GetMiniFig(cLegoMiniFig *&out);                       // 0x00429180 (RNG-pick a minifig id @+0x130)
+    void SetNewLanguage(int lang);                             // 0x0042a6b0 (load loc file + default names)
+    void DestroyLanguageStrings();                             // 0x0042a660 (clear the +0x4d4 table, free +0x4d0)
+    void LoadStuffNeededForCDCheck();                          // 0x0042a6f0 (PS2 0x2a7430)
+    void Begin();                                              // 0x004279b0 (PS2 0x2a1ef0)
+    int  DoCDCheck(int a);                                     // 0x0042ac90 [declared-only]
+    // 0x0042af30 -- the oracle name is verbatim, not a joke of ours. PS2 stubs it at 8 bytes; the PC
+    // build carries the real check (GetDriveTypeA == DRIVE_CDROM -> RequestExitGame). Static: the body
+    // never touches `this` and ends in a bare `ret`.
+    static int CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego();
+    void RestartMenu();                                         // 0x00427df0 (PS2 0x2a2520)
+    void StartTheRace(int a);                                  // 0x0042a770 (PS2 0x2a74f0)
+    // NB: SaveGame / LoadGame / SetMemoryCardSlot are already declared below -- Menu.cpp's former
+    // `cSecMgrV` view was redundant with this spine, not additive.
+    void SetRaceData();                                        // 0x00428650 [declared-only]
+    void FinishFrontEnd(int a);                                // 0x0042a380 [declared-only]
+    void DestroyStuffNeededForCDCheck();                       // 0x0042a740 (PS2 0x2a74b0)
+    void ReturnCamera3D(cCamera *&out, int slot);             // 0x00429130
+    void ReturnDirectionalLight(cDirectionalLight *&out, int slot);  // 0x00429320
+    void ReturnAmbientLight(cAmbientLight *&out, int flag);    // 0x00429280
+    void SetMemoryCardSlot(int slot);                          // 0x004293f0
+    void SaveGame();                                           // 0x00429370 (PS2 0x2a57c0)
+    void LoadGame();                                           // 0x004293b0 (PS2 0x2a5ac0)
+    void CheckMemCardSpace();                                  // 0x004293d0 (PS2 0x2a5b20)
+    void ResetCameraViewport();                                // 0x0042aac0
+    int  InformRaceHasFinished();                              // 0x0042a7e0
+    // thiscall (dead-this): ScriptedEventList's ProcessStateYesNo golden passes the singleton in ecx to
+    // both (the OG caches it in a callee-saved reg across the pair). Secondaries.cpp mislabelled these
+    // `static` — the byte-match evidence says non-static. NOTE: both read the object behind the global
+    // @0x005544a8, which is the cMENU manager (proved 2026-07-21: cSecondaryManager::StartMenu 0x427d90
+    // loads it into ecx for cMenuManager::StartMenu 0x41dd50, whose +0x19c/+0x1a4 stores are the PS2
+    // StartMenu__12cMenuManager... twin @0x298ac0) — i.e. these two are forwarders to the menu manager's
+    // yes/no-submenu state (+0x208/+0x210), matching the PS2 twins reading the same global.
+    void StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e);  // 0x00427e40 (PS2 0x2a2580)
+    int  IsYesNoSubMenuActive();                               // 0x00427e90
+    int  GetLastYesNoSubMenuResult();                          // 0x00427ea0
+    static void RequestExitGame();                             // 0x0042a860 [MEDIUM]
+    // ---- 0x004270a0 + the three methods it calls (added for impl-004270a0, 2026-10-20) ----
+    // LR2.MAP:16621 gives BOTH the name and the compiland: `002A1160 0000056C .text
+    // cSecondaryManager::InitialiseObject() (Secondaries.cpp)`. THE PS2 SIZE 0x56C IS NOT THE PC SIZE --
+    // the PC body measures 0x3cf (prologue 0x004270a0 .. the `ret` at 0x0042746e). Vtable slot 4 of
+    // 0x005304e0; ZERO direct callers (it is reached only through the table).
+    void InitialiseObject();                         // 0x004270a0 (PS2 0x2a1160; vtable slot 4)
+    // The three callees above, all LR2.MAP-attested to THIS compiland:
+    //   MAP:6835  FindKeyboardLayoutType__17cSecondaryManagerFv ("found in"), .text MAP:16682 PS2 0x2a7a50
+    //   MAP:6836  FindAndStoreAvailableScreenReses__17cSecondaryManagerFv, .text MAP:16680 PS2 0x2a7670
+    //   MAP:10381 BeginLoadGame__17cSecondaryManagerFv  (PC 0x00429400; no PC ledger row yet --
+    //             queue hk-missing-row-00429400, which is why Secondaries.cpp calls it "the caller
+    //             0x00429400 has no ledger row")
+    // Declared-only: no body of the three is reconstructed, so InitialiseObject can name them without
+    // inventing one. Non-virtual members -- cannot change layout or any other TU's codegen.
+    void FindKeyboardLayoutType();                   // 0x0042ab00 [declared-only]
+    void FindAndStoreAvailableScreenReses();         // 0x0042a870 [declared-only]
+    void BeginLoadGame();                            // 0x00429400 [declared-only]
+    void RealDtor();                                           // 0x00427090 (~cSecondaryManager; vtable 0x5304e0)
+    void *ScalarDeletingDtor(char flags);                      // 0x00427070 (??_G)
+};
+
+// The secondary-manager pointer @0x00554470. THE STORAGE IS A MEMBER, NOT A STANDALONE GLOBAL:
+// 0x00554470 == (&gTheGameManager) + 0x78 -- the static cGameManager's own PC base is 0x005543F8
+// (status.json row 0x00406f50). PS2: 0x00432668 is covered by exactly one LR2.MAP row, MAP:23894
+// `.bss 0x004325F0 size 0x9BC8 gTheGameManager (Game Control.cpp)`, and MAP:16846
+// cGameManager::GetObjectSize() returns 0x9bc8. So the oracle DOES identify the STORAGE (a
+// cGameManager member, resolved 2026-10-17) -- what it carries no symbol for is the MEMBER NAME,
+// so `g_secondaryManager` is still a REPO-LOCAL name (TODO: attest). POINTee TYPE ATTESTED:
+// MAP:16619 ctor + MAP:16686 GetObjectSize == 0x4f8 == the new(0x4F8) whose result MAP:16808 stores
+// with `sw v0,0x78(s8)` @0x002B6884; PC twin `mov [ebx+0x78],eax` @0x00407766 (row 0x00407250).
+// NEVER ASSIGN TO g_secondaryManager: the OG writes it ONLY inside cGameManager::InitialiseObject,
+// through this+0x78 (measured: 144 absolute .text references to 0x00554470, ZERO absolute stores).
+// An assignment here both diverges from the OG bytes and risks stomping the live manager object.
+// It replaced ~16 declarations spread
+// over ~10 different per-TU names. THOSE OLD NAMES ARE DELIBERATELY NOT LISTED HERE: a global rename pass
+// rewrites them inside this very comment and destroys the explanation (it has happened twice -- see the
+// same note in include/QuitState.h).
+extern cSecondaryManager *g_secondaryManager;      // 0x00554470 == cGameManager+0x78  [name repo-local, type attested]
+
+#endif // LR2_SECONDARIES_H

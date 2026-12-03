@@ -1,0 +1,326 @@
+#ifndef LR2_MENUITEMS_H
+#define LR2_MENUITEMS_H
+
+// Menu Items.cpp — the cMenuItem menu-widget base + subclasses (cDial/cSlider/cOnOff/cYesNo/
+// cNumberSelect/cStringSelect). PS2 oracle: Menu Items.cpp. PC cluster ~0x004196f0-0x0041c400
+// (interleaved with cMenuManager). cMenuItem vtable @0x00530200. Anchored via cMenuManager
+// (Menu.cpp): the shared Begin prologue cMenuItem::Begin @0x00419740 was the keystone.
+//
+// sPoint is {float x, float y}; the coordinate-arithmetic methods (Begin/FindMenuItemBounds/
+// SetUpArrowOverlays) are x87 floors. The clean vein is the field-init + ref-forwarding methods
+// modelled here, which touch no float math.
+
+#define F(o) (*(int *)((char *)this + (o)))
+#define VPTR_BASE(sym)  (*(int volatile *)((char *)this) = (int)&(sym))
+#define VPTR(sym)       (F(0) = (int)&(sym))
+
+#include "Point.h"   // sPoint (spine value type)
+
+// widget vtables (addresses are relocs -> matcher-masked)
+extern int vt_cMenuItem;   // 0x00530200
+extern int vt_cSlider;     // 0x00530240  -- NOT cDial. Measured in the retail image 2026-10-16: this VA is
+                           // stored EXACTLY ONCE in .text, at 0x0041a318, inside ctor 0x0041a2f0, whose
+                           // ledger ps2_name is cSlider::cSlider(). cDial's vtable is 0x00530220 (sole
+                           // store 0x00419c8e, inside ctor 0x00419c80) -- see RESERVED cDial below.
+extern int vt_cYesNo;      // 0x0053025c
+extern int vt_cOnOff;      // 0x00530368
+extern int vt_cNumberSelect;// 0x00530350
+// Moved here 2026-07-30 (alias closure) from a .cpp-local declaration in ControllerConfig.cpp. All three
+// of these vtables are ORACLE-ATTESTED objects owned by this header's TU: LR2.MAP has __vt__6cOnOff,
+// __vt__13cNumberSelect and __vt__13cStringSelect, all "found in Menu Items.cpp".
+extern int vt_cStringSelect;// 0x0052fafc
+
+// cOverlay is the spine definition in Overlay.h (included below). The old local `Destroy()` was an
+// invented alias for the attested Free() (both 0x004b2e00); the .cpp call site uses Free() now.
+
+// cTextString spine owner (Overlay.cpp). The old local `Destroy()` was an invented alias for the
+// attested Free() (both 0x004b3920); the .cpp call sites use Free() now. (cOverlay above keeps its own
+// Destroy = cOverlay::Free 0x004b2e00 — a different function, untouched.)
+#include "Overlay.h"
+
+struct sEdgeControlData;   // EdgeControlData.h — one decoded control frame (UpdateArrows reads it)
+struct cFont;              // Fonts.h — the menu font (stored by Initialise; opaque pointer here)
+struct cOverlay;
+struct cMenuItem {
+    // BASE LAYOUT (2026-11-30), from the base bodies in src/menu_items/MenuItems.cpp. Before this the base
+    // was EMPTY (sizeof 0 via EBO) and every subclass carried `char pad00[0x48]`; the fields below occupy
+    // exactly those 0x48 bytes, so NO derived offset moves. The vptr is an EXPLICIT member (the class
+    // declares no virtuals -- same idiom as cTextString), written by the ctors.
+    void     *vptr;              // +0x00  vt_cMenuItem / the subclass table
+    cOverlay *arrows[2];         // +0x04  up/down arrow overlays (SetClipWindow, UpdateArrows, RemoveArrowOverlays)
+    int       enabled;           // +0x0c  Begin sets 1, End clears
+    int       selection;         // +0x10  ctor arg; End sets -1
+    int       f14;               // +0x14  non-zero = toggle/wrap on any arrow (cOnOff/cNumberSelect::Update). Name unattested.
+    cFont    *font;              // +0x18  Initialise
+    int       f1c, f20, f24;     // +0x1c  transient; ctor/Begin/End clear all three. Roles unattested.
+    sPoint    boundsMin;         // +0x28  item bounding box, grown by FindMenuItemBounds
+    sPoint    boundsMax;         // +0x30
+    sPoint    bounds2Min;        // +0x38  a SECOND bbox, reset to the same inverted {1,1}/{0,0} pair by
+    sPoint    bounds2Max;        // +0x40  cMenuItem::FindMenuItemBounds 0x00419a30. Role [inferred]/TODO.
+    cMenuItem(int a);
+    ~cMenuItem();                                         // 0x00419730  restore vt_cMenuItem @+0                                      // 0x004196f0  (single vtable)
+    void Initialise(cFont *font);                          // 0x00416b80 (PS2 0x296d30) — store the font @+0x18
+    void ShutDown();                                       // 0x00479030 (PS2 0x296de0) — empty (shared no-op)
+    void Begin();                                           // 0x00419740
+    void End();                                             // 0x00419760
+    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x00419a00
+    void RemoveArrowOverlays();                             // 0x00419910 [declared-only]
+    int  UpdateArrows(const sEdgeControlData &ec, int flag);// 0x00419940 (PS2 0x2a7e20)
+    // 0x00419780 (PS2 SetUpArrowOverlays__9cMenuItemFRC6sPointfif) -- place the up/down arrows.
+    void SetUpArrowOverlays(const sPoint &p, float halfWidth, int layer, float scale);
+    // 0x00419a30. Sits immediately after cMenuItem::SetClipWindow 0x00419a00 and is called with NO args
+    // by cOnOff::FindMenuItemBounds. Of cMenuItem's unrowed oracle methods -- FindMenuItemBounds() [0],
+    // SetUpArrowOverlays [4] and Update [2] -- only FindMenuItemBounds takes none, so arity pins it.
+    void FindMenuItemBounds();
+};
+
+// Placeholder-virtual VIEW for the slot-0 vcall cStringSelect::Begin makes on itself (twice). Named v0
+// rather than guessed: the PS2 makes the same call through its +0x44 vtable at slot 2, i.e. PC slot 0
+// (the usual PS2 = PC + 8 bytes), but neither build names it.
+struct cMenuItemV { virtual void v0(); };
+
+// The overlay/text-string manager singleton (spine owner Overlay.cpp; same object BuilderCommon.h
+// declares) -- cStringSelect::Begin builds its cTextString through it.
+extern cOverlayManager gOverlayMgr;   // 0x00655228
+
+// cSlider : cMenuItem -- the notch-slider widget. 3 text strings @+0x6c..+0x74, 4 overlays
+// @+0x78..+0x84, notch value/step @+0x54/+0x58, anchor @+0x48/+0x4c, text-element array (0x18 stride)
+// @+0x68, message cTextString @+0x74.
+//
+// IDENTITY (measured from the retail image 2026-10-16; this class was misnamed cDial here until then):
+// ctor 0x0041a2f0, vtable 0x00530240, size 0x88. Proof: 0x00530240 has exactly ONE .text reference
+// (0x0041a318, inside the ctor), that ctor has exactly ONE caller (0x0041c8bc), and the call is preceded
+// by `push 0x88; call operator new 0x004a4190` at 0x0041c8aa in
+// cMenuManager::CreateSecondaryOnlyMenuItems.
+//
+// ONE CLASS, PREVIOUSLY SPLIT ACROSS TWO STRUCTS: the virtuals sat on the cDial-named struct here and the
+// non-virtual extras (FindNearestNotchValue / SetMessageText) on a bare non-derived `struct cSlider`
+// further down, whose pad00[0x48] is the raw-offset map over cMenuItem's unmodeled fields (that base
+// class itself is EMPTY in our model). Collapsed here -- the declared fields land on the same raw
+// offsets the bodies already use, so NO OFFSET CHANGED in this rename.
+struct cSlider : cMenuItem {
+    // (pad00[0x48] removed 2026-11-30: cMenuItem now carries those 0x48 bytes as real fields.)
+    float f48;                  // +0x48  anchor x
+    float f4c;                    // +0x4c  anchor y base
+    float f50;                    // +0x50  SPAN: the width the knob travels. Read ONCE by SetSliderPosition
+                            // 0x0041a7c0 and ONCE by FindMouseSliderVal 0x0041ab60; zeroed by ctor 0x0041a2f0.
+    float f54;                    // +0x54  current value (nearest-notch target)
+    float f58;                    // +0x58  notch step (read inside FindNearestNotchValue)
+    float f5c;                    // +0x5c  the knob position along the span. Read ONCE by SetSliderPosition
+                            // 0x0041a7c0; zeroed by ctor 0x0041a2f0.
+    int   f60;                    // +0x60  zeroed by the ctor; TYPE/ROLE UNATTESTED (int by its zero store)
+    int   f64;                    // +0x64  zeroed by the ctor; TYPE/ROLE UNATTESTED
+    void *f68;                    // +0x68  text-element array (0x18 stride)
+    // +0x6c..+0x87: three text strings then four overlays. FindMenuItemBounds 0x0041aab0 walks all SEVEN
+    // as one pointer run from +0x6c, so the block is a UNION with a 7-slot view (2026-11-30). texts[2]
+    // (+0x74) is the message string SetMessageText drives (was the lone `f74` member).
+    union {
+        struct {
+            cTextString *texts[3];        // +0x6c..+0x77  [2] = the message text string
+            cOverlay *overlay[4];         // +0x78..+0x87  the four overlays. Attested: ctor 0x0041a2f0 zeroes
+                            // +0x78/+0x7c/+0x80/+0x84; sibling 0x0041a810 walks FOUR pointers from +0x78;
+                            // SetSliderPosition 0x0041a7c0 calls overlay[3] (+0x84)->SetPosition.
+                            // With this member the struct measures 0x88 == the attested size (the
+                            // `push 0x88; call operator new 0x004a4190` operand at 0x0041c8aa).
+        };
+        void *subObjects[7];      // +0x6c  the same seven slots as one run
+    };
+    cSlider();                                           // 0x0041a2f0 [REIMPL base -- 2-zero-reg floor]
+    void End();                                             // 0x0041a760
+    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041aa50
+    // 0x0041aab0, 0xaa bytes. Bare `ret` = no args, and its FIRST call resolves to 0x00419a30 =
+    // cMenuItem::FindMenuItemBounds -- the base-then-extend tell shared by the whole family. Walks all
+    // SEVEN sub-objects from +0x6c stepping 4: the 3 text strings then the 4 overlays, which is exactly
+    // the layout recorded above.
+    void FindMenuItemBounds();                              // 0x0041aab0
+    void SetMessageText();                                  // 0x0041ac50
+    // 0x0041abf0 (PS2 FindNearestNotchValue__7cSliderFfRf 0x002a91d0). Returns the notch INDEX in eax and
+    // writes the notch VALUE through the reference. The reference is proved by the bytes: the OG stores it
+    // with `fstp dword ptr [edi]`, a FLOAT store, and `ret 8` fixes the arity at two.
+    int  FindNearestNotchValue(float target, float &out);
+    // 0x0041a7c0, 0x41 bytes, 18 insns, ZERO branches, bare `ret` = NO args. Reposition the knob overlay:
+    // x = (@+0x50 - SliderSize.x) * (@+0x5c - 0.5) + @+0x48, y = @+0x4c verbatim, then hand the point to
+    // overlay[3]->SetPosition (0x004b2e40). NAME: LR2.MAP:10396 `SetSliderPosition__7cSliderFv (Menu
+    // Items.cpp)` is ADDRESSLESS in the oracle (the cSlider block LR2.MAP:16705-16714 lists 10 methods,
+    // not this one), so ps2_addr stays empty BY DESIGN. Callers measured: 4 sites -- 0x0041a5d3
+    // (cSlider::Begin) and 0x0041a9d1/0x0041aa01/0x0041aa31 (cSlider::Update). NOT a vtable slot.
+    void SetSliderPosition();
+    // 0x0041ab60, 0x82 bytes, 41 insns, THREE exits (each with its own `add esp,10h; ret`), bare `ret`
+    // = NO args, returns a FLOAT. Read the cursor, then span = @+0x50 - SliderSize.x,
+    // lo = @+0x48 - span*0.5, hi = lo + span; x <= lo -> 0.0f, x >= hi -> 1.0f, else
+    // (x - lo) / (hi - lo) -- the RECOMPUTED denominator, not span. PC has NO null guard on the mouse
+    // pointer here (unlike 0x0041a810); PC retail wins, so the reconstruction must NOT add one.
+    // PS2 FindMouseSliderVal__7cSliderFv 0x002A9130 (LR2.MAP:16712) agrees field for field.
+    // Callers measured: 2 sites, 0x0041a8b5 and 0x0041a8f5, both inside cSlider::Update.
+    float FindMouseSliderVal();
+};
+
+// cDial is RESERVED for the real cDial, which this tree does NOT implement yet. ATTESTED from the retail
+// image (measured 2026-10-16): ctor 0x00419c80, vtable 0x00530220 (its sole .text store is 0x00419c8e,
+// inside that ctor), size 0x70 -- the single allocation site 0x0041c76c in
+// cMenuManager::CreateUbiquitousMenuItems is preceded by `push 0x70; call operator new 0x004a4190`.
+// ctor 0x00419c80 zeroes +0x48, +0x4c, +0x54, +0x60, +0x64, +0x68, +0x6c. Its vtable slots are
+// 0x0041a170 / 0x00416b80 / 0x00479030 / 0x00419fa0 / 0x00419ff0 / 0x0041a120 = cDial::FindMenuItemBounds
+// / cMenuItem::Initialise / cMenuItem::ShutDown / cDial::End / cDial::Update / cDial::SetClipWindow.
+// Every row of that cluster is IDENTIFIED with empty src. TODO: the field names/types are UNATTESTED --
+// derive them from those bodies, and declare `extern int vt_cDial;  // 0x00530220` when it is built.
+// [2026-11-27 matcher-5] Fields now modelled from the bodies: Update (PS2 0x002a8620) steps +0x48 by
+// +0x4c * delta and clamps it to [0,1], tests bits 0/1 of +0x50 for the two sound-volume pushes; End
+// frees +0x54 (cTextString) and the 4 overlays @+0x60; SetDotPosition places overlay[1] (+0x64) around
+// the centre point @+0x58/+0x5c. Member NAMES are role-descriptive (PS2 has no field names). The ctor
+// and vptr are NOT modelled: cMenuItem is non-polymorphic in this tree, so the vptr store can only be
+// written raw (VPTR), which the no-raw rule forbids -- ctor 0x00419c80 is recorded FLOOR-RAW.
+struct cDial : cMenuItem {
+    float     m_value;           // +0x48  dial value in [0,1] (zeroed by the ctor)
+    float     m_step;             // +0x4c  per-arrow step (zeroed by the ctor)
+    unsigned  m_soundFlags;       // +0x50  bit0/bit1 select which sound volume Update pushes
+    cTextString *m_text;          // +0x54  caption string (zeroed by the ctor)
+    sPoint    m_centre;           // +0x58  dial centre (dot orbits it)
+    cOverlay *m_overlay[4];       // +0x60..+0x6f  four overlays; [1] (+0x64) is the dot. sizeof == 0x70 (attested)
+    void End();                                             // 0x00419fa0 (PS2 0x002a8560)
+    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041a120 (PS2 0x002a8820)
+    void SetDotPosition();                                  // 0x0041a0c0 (PS2 0x002a8760)
+};
+
+// cYesNo : cMenuItem — 5 text strings @+0x4c, no overlays. vtable @0x0053025c.
+struct cMouseControl;   // MouseControl.h — cursor hit-test helper (full view in the .cpp)
+struct cYesNo : cMenuItem {
+    // FIELDS (2026-11-30) from ctor 0x0041b080 / Begin 0x0041b0d0 / GetMouseActiveOption / End.
+    int          m_mode;          // +0x48  Begin's a3: picks which of yes/no gets the wobble+red colour
+    cTextString *texts[5];        // +0x4c  yes, "/", no, option label 1, option label 2
+    sPoint       m_cursor;        // +0x60  last cursor position (ctor: -1.0f, -1.0f)
+    int          m_activeOption;  // +0x68  GetMouseActiveOption's out (ctor: -1)
+    void FindMenuItemBounds();                             // 0x0041b780
+    cYesNo();                                              // 0x0041b080 [REIMPL base — const-in-reg floor]
+    // 0x0041b0d0, 0x440 bytes; PS2 Begin__6cYesNoFiRC6sPointiiiiifii @0x2a9ae0. __thiscall, this in ECX,
+    // TEN stack dwords, callee-cleaned RET 0x28 (proven from the retail epilogue). The POSITIONS are
+    // proven from callee+offset; the ROLE of a3..a7/a10 is [inferred] and kept neutral on purpose.
+    void Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, int t7,
+               float maxWidth, int layerSelect, int t10);   // 0x0041b0d0
+    void End();                                             // 0x0041b510
+    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041b740
+    // return (via out) which button the cursor is over: yes (@+0x4c) -> 1, no (@+0x54) -> 0, else -1.
+    void GetMouseActiveOption(int &out, const cMouseControl *mouse);   // 0x0041b6f0 (PS2 0x2aa3a0)
+};
+
+// cOnOff : cMenuItem — 1 text string @+0x4c, no overlays. vtable @0x00530368.
+struct cOnOff : cMenuItem {
+    // Member view added 2026-11-27 (matcher-5) for Update; the older methods below still use raw offsets
+    // and are unaffected (no offset moved: sizeof(cMenuItem)==0, see the cSlider note).
+    // (+0x00..+0x47 incl. f14 are cMenuItem's fields since 2026-11-30.)
+    int   m_state;               // +0x48  0 = caption 1, 1 = caption 0 (SetText id is m_state == 0)
+    cTextString *m_text;          // +0x4c  the single caption string
+    // 0x0041ae70, 0x64 bytes (PS2 Update__6cOnOffFRiRC16sEdgeControlData 0x002a9680). `ret 8`, eax = 0.
+    int  Update(int &result, const sEdgeControlData &ec);
+    void End();                                             // 0x0041ae40
+    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041afd0
+    // 0x0041aee0. Of cOnOff's unrowed oracle methods -- Begin [5 args], FindMaxOnOffStringBounds [2],
+    // FindMenuItemBounds [0], Initialise [1], ShutDown [0], Update [2] -- this is the one the caller
+    // passes two lea'd 8-byte stack locals to, so arity plus position (inside the cOnOff block, between
+    // End and SetClipWindow) pins it. [declared-only; masked reloc]
+    void FindMaxOnOffStringBounds(sPoint &mn, sPoint &mx);  // 0x0041aee0
+    // 0x0041b000, 0x75 bytes. Extend the item's bounding box by the on/off strings' extent.
+    void FindMenuItemBounds();                              // 0x0041b000
+};
+
+// cNumberSelect : cMenuItem — 1 text string @+0x58, no overlays. vtable @0x00530350.
+struct cNumberSelect : cMenuItem {
+    // FIELDS (2026-11-30) from Update 0x0041ba30 (clamp/wrap value against [lo, hi]), the sprintf helper
+    // that formats the value into the inline buffer, and End/SetClipWindow (the text string).
+    int          m_lo;            // +0x48
+    int          m_hi;            // +0x4c
+    int          m_value;         // +0x50
+    char         m_buf[4];        // +0x54  the formatted value, handed to SetText(unsigned char*)
+    cTextString *m_text;          // +0x58
+    void End();                                            // 0x0041ba00
+    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041bab0
+    // 0x0041bae0, 0xd5 bytes. Size RE-DERIVED from the bytes 16h: bare `c3` (zero args, matching the
+    // 0-arity name) at 0x0041bbb4, 11 `90` to the next function at 0x0041bbc0, so 0xd5 is correct.
+    void FindMenuItemBounds();                              // 0x0041bae0
+    // 0x0041ba30, 0x7f bytes. NAME PINNED BY ARITY: LR2.MAP gives cNumberSelect exactly seven methods;
+    // End and SetClipWindow are rowed, leaving Begin(6 args), FindMenuItemBounds(), Initialise(cFont*),
+    // ShutDown() and Update(int&, const sEdgeControlData&). The terminator `c2 08 00` = TWO pushed args,
+    // and Update is the only two-arg candidate. Corroborated by position (inside the cNumberSelect
+    // block, between End and SetClipWindow) and by the body, which clamps or wraps the value at +0x50
+    // against the bounds at +0x48 and +0x4c.
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x0041ba30
+    // 0x0041b840, called by Update with no args once the value has actually changed, just before the
+    // text string is refreshed. It sits in the still-unmapped 649-byte hole 0x0041b777..0x0041ba00 and
+    // has NO row and NO oracle line yet.
+    // [NAME UNATTESTED -- deliberately address-based. Do not invent a plausible one: the call is a
+    //  masked reloc, so codegen cannot distinguish a wrong name and a green golden would NOT catch it.]
+    void Helper_41b840();
+};
+
+// cStringSelect : cMenuItem — 1 text string @+0xa0, no overlays. vtable @0x0052fafc (attested by the
+// inlined ~cStringSelect in Controller Config.cpp). Same widget template as cOnOff/cNumberSelect; the
+// +0xa0 field needs a disp32, which is exactly why both methods are 3 bytes longer per access than the
+// cNumberSelect (+0x58, disp8) twins: End 0x24->0x2a (two accesses), SetClipWindow 0x28->0x2b (one).
+// Offset 0xa0 body-confirmed against the PS2 oracle (End 0x002aaf00, SetClipWindow 0x002ab0c0 -> [0x28]).
+struct cStringSelect : cMenuItem {
+    // FIELDS (2026-11-30) from Begin 0x0041bc20 / Update / SetSelectedText: text ids @+0x48, per-entry
+    // values @+0x70 (-1 = none) -- TEN each (0x70 - 0x48 = 0x98 - 0x70 = 0x28) -- count @+0x98, selected
+    // index @+0x9c, the text string @+0xa0, then Begin's two float args c/d.
+    int          m_textIds[10];   // +0x48
+    int          m_values[10];    // +0x70
+    int          m_count;         // +0x98
+    int          m_selected;      // +0x9c
+    cTextString *m_text;          // +0xa0
+    float        m_scale;         // +0xa4  Begin's c (text scale)
+    float        m_refWidth;      // +0xa8  Begin's d (reference width for FindMenuItemBounds)
+    void FindMenuItemBounds();                             // 0x0041bef0
+    void End();                                             // 0x0041be00
+    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041bec0
+    // 0x0041be30, 0x8f bytes. Terminator `c2 08 00` = TWO pushed args, and Update is the only two-arg
+    // method left unrowed on cStringSelect (Begin has ten, Initialise one, FindMenuItemBounds and
+    // ShutDown none). Steps the selected index at +0x9c within [0, +0x98) and, when it actually moved,
+    // hands the new index to the helper below and reports 3.
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x0041be30
+    // 0x0041bbc0, one arg (the new index). It lies in the still-unmapped hole 0x0041bad8..0x0041bc20 and
+    // has NO row and NO oracle line. [NAME UNATTESTED -- deliberately address-based; the call is a
+    //  masked reloc, so a wrong-but-plausible name would be invisible to the matcher.]
+    void Helper_41bbc0(int index);
+    // 0x0041bc20 (PS2 Begin__13cStringSelectFiRC6sPointPiiiPiiffi). Text ids @+0x48, per-entry numeric
+    // values @+0x70 (-1 = none), entry count @+0x98, selected index @+0x9c, the cTextString @+0xa0.
+    void Begin(int a, const sPoint &pos, int *texts, int count, int b, int *values,
+               int centred, float c, float d, int e);
+    // 0x0041bbc0 [inferred name; PC-ONLY]. The PS2 twin INLINES this: set the text string from the
+    // selected entry and, when that entry carries a value >= 0, sprintf it on as a suffix. The PC outlines
+    // the whole block, which is why Begin itself contains no sprintf.
+    void SetSelectedText(int index);
+};
+
+// cSlider — FOUND ON PC after all (CORRECTS the 2026-07-21 "not found" note below). The prior search was
+// register-specific ("a well-supported negative, not a proof"); it missed cSlider. cSlider::SetMessageText
+// at PC 0x0041ac50 body-matches PS2 SetMessageText__7cSliderFv (0x002a92b0): notch value/step @+0x54/+0x58,
+// anchor @+0x48/+0x4c, text-element array (0x18 stride) @+0x68, message cTextString @+0x74. The PS2 notch-
+// search loop (fabs nearest) is a SEPARATE FUNCTION on both platforms: PC 0x0041abf0 == PS2
+// FindNearestNotchValue__7cSliderFfRf 0x002a91d0.
+//   [2026-09-02 tick 215 CORRECTION] This comment used to call 0x0041abf0 "cSlider::FindClosestNotch",
+//   an INVENTED name, and to claim the PS2 inlined the loop. Both were false: the oracle carries an
+//   ADDRESSED, UNASSIGNED cSlider::FindNearestNotchValue(float,float&) @0x002a91d0, and tick-91's own
+//   cSlider method enumeration had already listed it. The invented name survived because a call reloc is
+//   masked, so the byte-DONE SetMessageText golden could never see it.
+//   (Original 2026-07-21 negative kept for context: PS2 sig 3textstr@+0x6c + 4ovl@+0x78, structurally like
+//    cDial; the vtable-slot-pair (0x00416b80/0x00479030) + `lea esi,[edi+0x6c]; mov ebx,3` searches found
+//    only cDial 0x00530240 — but a register-specific search, not a proof, and it was wrong.)
+//   [2026-10-16 NAME-SWAP FIX] That "cDial 0x00530240" WAS THIS CLASS; the two names were swapped. The
+//   struct above is cSlider (ctor 0x0041a2f0 / vtab 0x00530240 / size 0x88) and the real cDial is
+//   0x00419c80 / 0x00530220 / 0x70, still unimplemented. The non-derived struct that used to sit here was
+//   a SECOND view of the same object (the two non-virtual extras plus the raw-offset field map) and is now
+//   collapsed into cSlider above. The base is EMPTY -- cMenuItem declares no `virtual` and no data, so
+//   sizeof(cMenuItem) == 0 and the derived fields start at 0x00 -- which is why pad00[0x48] is kept
+//   verbatim there.
+//   sizeof(cMenuItem) == 0 (it declares no `virtual` and no data; the vptr comes from the VPTR() macro,
+//   NOT from a compiler-written member -- adding a pad "for the vptr" would shift every field 4 bytes
+//   low and break goldens), so every field keeps its byte offset and the method bodies in
+//   src/menu_items/MenuItems.cpp needed no edit at all.
+struct cTextString;   // Overlay.h:29 has the full def -- redundant forward decl kept for the reader
+
+// Layout guards (2026-11-30): the base must be exactly the 0x48 bytes the subclasses used to pad over, and
+// the attested allocation sizes must hold (cSlider 0x88 @0x0041c8aa, cDial 0x70 @0x0041c76c).
+typedef char _chk_menuitem_base[(sizeof(cMenuItem) == 0x48) ? 1 : -1];
+typedef char _chk_menuitem_slider[(sizeof(cSlider) == 0x88) ? 1 : -1];
+typedef char _chk_menuitem_dial[(sizeof(cDial) == 0x70) ? 1 : -1];
+
+#endif // LR2_MENUITEMS_H

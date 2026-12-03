@@ -1,0 +1,968 @@
+// Overlay.cpp — cTextString (on-screen text-string widget). PS2 twin: Overlay.cpp / cTextString (LR2.MAP).
+// PC cluster 0x4b3920-0x4b3fd0, anchored BEHAVIORALLY: FUN_004b3980 = cTextString::SetText(ushort*,int,float)
+// (inline wchar string @+4, dirty flags @+0x204, font* @+0x208, colour @+0x20c/alpha @+0x20f, style flags
+// @+0x228, scale @+0x230, special-char count @+0x244). This method fingerprint (SetText/SetColour/SetAlpha/
+// SetFont/GetScale/GetStringHeight/GetNumChars) matches cTextString's LR2.MAP inventory. Names derived from
+// LR2.MAP + behavior; class anchor is behavioral (no PC string), so [MEDIUM] on the class, HIGH per-method.
+
+#include "Fonts.h"   // cFont -- CANONICAL (oracle name, Fonts.cpp). Was duplicated here as a local
+                    // `struct cFont { char pad[0x24]; }`; only +0x18/+0x20 are read, and always by raw
+                    // offset, so including the real declaration is codegen-neutral.
+#include "Overlay.h"   // cTextString + sPoint (via Point.h) + cBGRA spine defs (attested; owner defs are below)
+#include "Renderer.h"    // gpRenderer @0x00549dfc (oracle-attested singleton; Render uses its vtable)
+#include "SpecialChars.h"// cSpecialCharManager::SetSpecialCharOverlayInfo 0x004c4fc0 (declared, DONE)
+extern "C" double sin(double);
+#pragma intrinsic(sin)   // /Oi: a bare `fsin` with no CRT call -- the OG body has zero libc calls
+
+// cOverlay — sibling sprite widget in Overlay.cpp. Fields: clip min @+0x14/+0x18, clip max @+0x1c/+0x20,
+// colour @+0x2c (alpha @+0x2f), texture page @+0x30, angle @+0x44, layer @+0x54. Correlated by PS2 order
+// (SetTexturePage < SetColour < SetAlpha < SetAngle < SetLayer) + behavior.
+// (cTextureUV moved to include/Overlay.h 2026-11-30 -- cOverlay embeds two.)
+
+// cOverlay is the spine definition in Overlay.h (included above); its method bodies are below.
+
+// cOverlayManager singleton (object at 0x655228); its UpdateOverlayLists re-buckets an overlay by layer.
+// cOverlayManager is the spine definition in Overlay.h (included above); its method bodies are below.
+
+// cOverlayManager::GetObjectSize()  (OG 0x004b3320, 6B) — sizeof cOverlayManager (vtable slot; the class
+// embeds the 128-slot overlay banks, hence the large size). PS2 twin cOverlayManager::GetObjectSize
+// @0x22fc00. `mov eax,imm; ret` is opt/backend-invariant.
+int cOverlayManager::GetObjectSize() { return 0x24950; }
+extern cOverlayManager gOverlayMgr;                              // 0x00655228
+extern float g_half52f408;                                      // _DAT_0052f408 (0.5)
+
+extern float g_one52f2d0;              // _DAT_0052f2d0 (GetScale fallback)
+extern double gScaleEpsilon;                 // _DAT_0052f3c0 (double; scale-changed tolerance)
+
+extern "C" double fabs(double);
+#pragma intrinsic(fabs)
+
+// vtable-view for cTextString's slot-0 virtual, which recomputes the cached string width (@+0x250).
+// Slot 1 (+0x4) added 2026-08-13 for cOverlayManager::UpdateObject, which ticks every live text string.
+// EXTENDING this view is byte-neutral for the existing users: appending a second virtual leaves slot 0 at
+// offset 0, so every RecalcWidth() call site emits exactly as before (re-gated to confirm).
+struct cTextStringVT { virtual float RecalcWidth(); virtual void Update(float dt); };
+
+// The raw-offset macros F/FB/FF (cTextString), O/OB/OF (cOverlay) and M (cOverlayManager) were REMOVED
+// 2026-11-30: every field they addressed is now a named member in include/Overlay.h.
+
+// ---- cOverlay (sprite widget) ----
+
+void cOverlay::SetVisibility(int v)                                        // FUN_004b2e20
+{
+    if (v == 1) { state |= 2; return; }
+    state &= ~2;
+}
+// cOverlay::Free() — OG FUN_004b2e00. Mark unused (flags@+0=0) + unregister from the manager (layer -1).
+// cOverlay::CopyProps(const sOverlayProps&)  (OG 0x004b2de0, 0x1d bytes, `ret 4` at 0x004b2dfa then THREE
+// `90`, with Free starting at 0x004b2e00) -- seat a caller's draw props into the overlay's own props block
+// at +0x04 and mark the overlay ACTIVE by setting the state word @+0 to 3.
+//
+// **THE COPY IS A STRUCT ASSIGNMENT OF sOverlayProps, NOT A memcpy CALL: `rep movsd` with the LITERAL
+// count 0x15 and no call (33b/34s).** 0x15 dwords = 0x54 bytes, which is exactly sizeof(sOverlayProps)
+// as Overlay.h models it -- float f[20] (0x50) plus the `layer` int at +0x50. That size agreement is what
+// confirms the props block really does start at +0x04.
+//
+// The state store comes AFTER the copy (the OG puts it between `pop edi` and `pop esi`), so keep it last.
+void cOverlay::CopyProps(const sOverlayProps &props)
+{
+    this->props = props;
+    state = 3;
+}
+
+void cOverlay::Free()
+{
+    state = 0;
+    gOverlayMgr.UpdateOverlayLists(this, layer, -1);
+}
+
+// cOverlay::SetPosition(const sPoint&) — OG FUN_004b2e40. Move to p, preserving size; flag@+0x4c bit0
+// => centre on p, else top-left anchored. g_half52f408 = _DAT_0052f408 (0.5).
+void cOverlay::SetPosition(const sPoint &p)
+{
+    float w = farCorner.x - pos.x;
+    float h = farCorner.y - pos.y;
+    pos = p;
+    farCorner = p;
+    if ((unsigned char)flags4c & 1) {
+        w = w * g_half52f408;
+        h = h * g_half52f408;
+        pos.x = pos.x - w;
+        pos.y = pos.y - h;
+        farCorner.x = w + farCorner.x;
+        farCorner.y = h + farCorner.y;
+        return;
+    }
+    farCorner.x = w + farCorner.x;
+    farCorner.y = h + farCorner.y;
+}
+
+void cOverlay::MovePosition(const sPoint &d)                              // FUN_004b2f00
+{
+    pos.x       = pos.x + d.x;
+    pos.y       = d.y + pos.y;
+    farCorner.x = farCorner.x + d.x;
+    farCorner.y = d.y + farCorner.y;
+}
+// cOverlay::SetSize(const sPoint&) — OG FUN_004b2f30. Resize each axis whose requested extent is >= 0:
+// top-left anchored (flag@+0x4c bit0 clear) just moves the far edge; centred (bit0 set) grows both edges
+// by half the delta. g_half52f408 = _DAT_0052f408 (0.5).
+void cOverlay::SetSize(const sPoint &s)
+{
+    if (s.x >= 0.0f) {
+        float d;
+        if ((unsigned char)flags4c & 1) {
+            d = (s.x - (farCorner.x - pos.x)) * g_half52f408;
+            pos.x = pos.x - d;
+            d = d + farCorner.x;
+        } else {
+            d = pos.x + s.x;
+        }
+        farCorner.x = d;
+    }
+    if (s.y >= 0.0f) {
+        float d;
+        if ((unsigned char)flags4c & 1) {
+            d = (s.y - (farCorner.y - pos.y)) * g_half52f408;
+            pos.y = pos.y - d;
+            d = d + farCorner.y;
+        } else {
+            d = pos.y + s.y;
+        }
+        farCorner.y = d;
+    }
+}
+
+// REIMPL FLOOR (87.5%, CF-100%, all backends): the single `out` (&sPoint arg) load is the only diff — the OG
+// loads it mid-computation (FLD;FSUB;MOV EAX,[esp+4];FSTP), VC6 hoists that arg load to the function top. A pure
+// instruction-scheduling floor (the 8 instructions are otherwise identical). Not source-steerable.
+void cOverlay::GetSize(sPoint &out) const                                 // FUN_004b2fb0
+{
+    out.x = farCorner.x - pos.x;
+    out.y = farCorner.y - pos.y;
+}
+void cOverlay::GetOverlayBounds(sPoint &mn, sPoint &mx) const             // FUN_004b2fd0
+{
+    mn = pos;
+    mx = farCorner;
+}
+void cOverlay::SetTexture(const cTextureUV &a, const cTextureUV &b, int page) // FUN_004b3000
+{
+    if (page != -1) texPage = page;
+    uvMin = a;
+    uvMax = b;
+}
+void cOverlay::SetTexturePage(int page)  { texPage = page; }               // FUN_004b3030
+void cOverlay::SetColour(const cBGRA &c) { colour = c; }                   // FUN_004b3040
+void cOverlay::SetAlpha(unsigned char a) { colour.a = a; }                 // FUN_004b3050
+void cOverlay::SetAngle(float angle)     { this->angle = angle; }          // FUN_004b3060
+void cOverlay::SetLayer(int layer)       { gOverlayMgr.UpdateOverlayLists(this, this->layer, layer); this->layer = layer; } // FUN_004b3070
+void cOverlay::SetClipWindow(const sPoint &mn, const sPoint &mx)           // FUN_004b3090
+{
+    clipMin = mn;
+    clipMax = mx;
+}
+
+// ---- cOverlayManager small accessors (PS2-confirmed by exact mangled symbols; same field offsets on both
+// platforms) ----
+
+// cOverlayManager::SetNumLayersOnTop(int) — OG FUN_004b3530. Store the "layers rendered on top" count @+0x24940.
+void cOverlayManager::SetNumLayersOnTop(int n) { numLayersOnTop = n; }
+
+// cOverlayManager::RegisterLocalisationManager(cLocalisationStringsManager*) — OG FUN_004b3880. Store the
+// localisation-strings manager pointer @+0x24948.
+void cOverlayManager::RegisterLocalisationManager(cLocalisationStringsManager *m) { locMgr = m; }
+
+// cOverlayManager::UnregisterLocalisationManager(cLocalisationStringsManager*) — OG FUN_004b3890. Clear the
+// localisation-strings manager pointer @+0x24948 only if it currently equals m.
+void cOverlayManager::UnregisterLocalisationManager(cLocalisationStringsManager *m)
+{
+    if (locMgr == m)
+        locMgr = 0;
+}
+
+// cOverlayManager::RegisterSpecialCharManager(cSpecialCharManager*) — OG FUN_004b38b0. Store the special-char
+// manager pointer @+0x2494c.
+void cOverlayManager::RegisterSpecialCharManager(cSpecialCharManager *m) { specialMgr = m; }
+
+// cTextString::SetVisibility(int) — OG FUN_004b3950. Visibility = bit 2 of the flags @+0x204.
+void cTextString::SetVisibility(int v)
+{
+    if (v == 1) { stateFlags |= 2; return; }
+    stateFlags &= ~2;
+}
+
+// A shared widechar scratch buffer the string-conversion overloads assemble into (0x00654e20).
+extern unsigned short gTextScratchW[];       // 0x00654e20
+
+// The global localized-string table cTextString::SetText(int) resolves ids through.
+#include "StringTable.h"   // cStringTable [inferred] view + gStringTable (shared with BuilderCommon.h)
+
+// cTextString::SetText(int,int,float) — OG FUN_004b3b10; PS2 cTextString::SetText @0x22ebd0. Resolve a string
+// id to widechar text via the global string table, then set it; id -1 sets an empty string.
+void cTextString::SetText(int id, int flags, float f)
+{
+    if (id == -1) {
+        id = 0;
+        SetText((unsigned short *)&id, flags, f);
+        return;
+    }
+    unsigned short *str;
+    if (gStringTable->GetString(id, str))
+        SetText(str, flags, f);
+}
+
+// A second shared widechar scratch buffer the CatText overloads assemble into (0x00654c20).
+extern unsigned short gCatScratchW[];        // 0x00654c20
+
+// The special-char manager whose icon codes CatText substitutes. The singleton POINTER at 0x00679b74 is a
+// cLegoSpecialCharManager; its base cSpecialCharManager methods sit at offset 0, so they are reached by
+// cast -- the idiom src/fonts/Fonts.cpp:46 uses for the same object.
+#include "LegoSpecialChars.h"   // g_legoSpecialCharMgr @0x00679b74 + (via SpecialChars.h) cSpecialCharManager
+
+// TODO-1: the third shared widechar staging buffer, 0x00655020 -- the widechar CatText assembles the
+// concatenated result here. LR2.MAP exports no data symbol for it, so the name below is REPO-LOCAL
+// (address-derived), NOT an oracle name. Its size is not derivable from any observed body: TODO.
+extern unsigned short g_scratchW655020[];    // 0x00655020
+
+// cTextString::CatText(unsigned short*,int) -- OG 0x004b3bb0, size 0x10a (87 instructions); PS2 twin
+// 0x0022EC80 (LR2.MAP:14334, compiland Overlay.cpp). Re-expands the special-char tokens ALREADY present in
+// the widget's own string (this+0x04 -- NOT the text argument) into the staging buffer: the byte array
+// @+0x23c (count @+0x244) lists the string positions that are special, and each of those is replaced by the
+// wide-char icon code the manager returns for index (char - 0xD903). Then an optional space (written only
+// when arg2 != 0) and text are appended, and the buffer is committed through SetText.
+//
+// CODEGEN NOTE -- the statement ORDER below is load-bearing, not style. The OG assigns
+// EDI=this, EBX=p, ESI=out, EBP=limit, EDX=k, and parks i in the REUSED arg-1 home with the wide-text
+// cursor relocated to [esp+0x10]; MSVC 6 only reproduces that (and its instruction schedule) for exactly
+// this order: p, out, t, k, i, limit-test, mgr, w. Measured across permutations of the same statements:
+// 100.0 here, 98.9 with p/out moved later, 95.4/93.1/90.8 when k precedes t, 82-88 when i precedes p/out,
+// 69.8 with no t copy at all (t is what forces MSVC to relocate arg-1's home, which frees it for i).
+// Two further levers, each worth real instructions: the count test is written != 0 and MSVC folds it into
+// cmp eax,edx only once k is live in EDX there; and the SetText scale arg uses a typed float view -- a
+// char*+offset float lvalue costs fld/fstp, the typed lvalue costs a plain mov ecx,[edi+234h] as the OG has.
+void cTextString::CatText(unsigned short *text, int flags)
+{
+    unsigned short *p = this->text;
+    unsigned short *out = g_scratchW655020;
+    unsigned short *t = text;
+    int k = 0;
+    int i = 0;
+    int limit = -1;
+    if (specialCount != 0)
+        limit = (int)specialIdx[0];
+    cSpecialCharManager *mgr = (cSpecialCharManager *)g_legoSpecialCharMgr;
+    unsigned short w = *p;
+    while (w != 0) {
+        if (i == limit) {
+            if (++k < specialCount)
+                limit = (int)specialIdx[k];
+            else
+                limit = -1;
+            unsigned short *rep = mgr->GetSpecialCharIconCode((w & 0xffff) - 0xd903);
+            while (*rep != 0) {
+                *out = *rep;
+                out++;
+                rep++;
+            }
+        } else {
+            *out++ = w;
+        }
+        p++;
+        i++;
+        w = *p;
+    }
+    if (flags != 0) {
+        *out = 0x20;
+        out++;
+    }
+    do {
+        *out = *t;
+        out++;
+    } while (*t++ != 0);
+    SetText(g_scratchW655020, styleFlags, charPeriod);
+}
+
+// cTextString::CatText(unsigned char*,int) — OG FUN_004b3d00; PS2 0x22ee50. Widen ASCII into the CatText
+// scratch, then append via the widechar CatText.
+void cTextString::CatText(unsigned char *s, int flags)
+{
+    unsigned short *w = gCatScratchW;
+    do {
+        *w = *s;
+        w++;
+    } while (*s++ != 0);
+    CatText(gCatScratchW, flags);
+}
+
+// cTextString::CatText(int,int) — OG FUN_004b3cc0; PS2 0x22edf0. Resolve a string id and append it; ignore -1.
+void cTextString::CatText(int id, int flags)
+{
+    if (id == -1)
+        return;
+    unsigned short *str;
+    if (gStringTable->GetString(id, str))
+        CatText(str, flags);
+}
+
+// cTextString::SetText(unsigned char*,int,float) — OG FUN_004b3b70; PS2 cTextString::SetText @0x22ec50. Widen
+// the ASCII string (including its terminator) into the shared scratch, then hand it to the widechar SetText.
+void cTextString::SetText(unsigned char *s, int flags, float f)
+{
+    unsigned short *w = gTextScratchW;
+    do {
+        *w = *s;
+        w++;
+    } while (*s++ != 0);
+    SetText(gTextScratchW, flags, f);
+}
+
+// cTextString::SetPosition(const sPoint&, int) — OG FUN_004b3d40. Store the anchor position @+0x210, set
+// the alignment (low 2 bits of the style flags @+0x228) unless align==-1, then recompute the cached width
+// (slot-0 virtual) and shift the anchor: centred (bit0) left by half the width, right-aligned (bit1) by
+// the full width.
+void cTextString::SetPosition(const sPoint &pos, int align)
+{
+    position.x = pos.x;
+    position.y = pos.y;
+    if (align != -1)
+        styleFlags = (styleFlags & ~3) | align;
+    // FLOOR (~85% skeleton, CF 91%, behaviorally exact): the OG keeps the vtable's float return live on
+    // x87 st0 across the `FST +0x250` (store-without-pop) and consumes it per branch; the vendored VC6
+    // spills it to a temp and reloads. An FP-stack-allocation difference, not source-controllable.
+    float w = ((cTextStringVT *)this)->RecalcWidth();
+    cachedWidth = w;
+    int flags = styleFlags;
+    if (flags & 1)
+        position.x -= w * g_half52f408;
+    else if (flags & 2)
+        position.x = position.x - w;
+}
+
+// cTextString::MovePosition(const sPoint&) — OG FUN_004b3dc0. Add a delta to the position @+0x210/+0x214.
+void cTextString::MovePosition(const sPoint &d)
+{
+    // FLOOR (62.5%, invariant across 5 backends): OG hoists `mov eax,&d` above the first fld;
+    // MSVC schedules the field load first. 1-instruction transposition, behaviorally exact.
+    position.x = position.x + d.x;
+    position.y = d.y + position.y;
+}
+
+// cTextString::Free() — OG FUN_004b3920. Clear the flags@+0x204 and truncate the inline string (@+4 = 0), then
+// unregister from the overlay manager (layer -1). Mirrors cOverlay::Free.
+void cTextString::Free()
+{
+    stateFlags = 0;
+    text[0] = 0;
+    gOverlayMgr.UpdateTextStringLists(this, layer, -1);
+}
+
+// cTextString::SetClipWindow(const sPoint&, const sPoint&) — OG FUN_004b3ee0. Copy the clip min/max points
+// to +0x218 / +0x220.
+void cTextString::SetClipWindow(const sPoint &mn, const sPoint &mx)
+{
+    clipMin = mn;
+    clipMax = mx;
+}
+
+// cTextString::SetLayer(int) — OG FUN_004b3e10. Re-bucket the text-string in the overlay manager (old→new layer),
+// then store the new layer @+0x22c. Same shape as cOverlay::SetLayer, same gOverlayMgr singleton.
+void cTextString::SetLayer(int layer)
+{
+    gOverlayMgr.UpdateTextStringLists(this, this->layer, layer);
+    this->layer = layer;
+}
+
+// cTextString::SetColour(const cBGRA&) — OG FUN_004b3df0. Copy the 4-byte colour to +0x20c.
+void cTextString::SetColour(const cBGRA &c) { colour = c; }
+
+// cTextString::SetAlpha(unsigned char) — OG FUN_004b3e00. Alpha = the 4th byte of the colour (+0x20f).
+void cTextString::SetAlpha(unsigned char a) { colour.a = a; }
+
+// cTextString::SetFont(cFont&) — OG FUN_004b3e40. Store the font pointer at +0x208.
+void cTextString::SetFont(cFont &f) { font = &f; }
+
+// cTextString::SetScale(float) — OG FUN_004b3e50. Store the scale @+0x230, then flag it as an explicit
+// (non-default) scale (style bit 8 @+0x228) when it differs from the default by more than gScaleEpsilon,
+// and finally recompute the cached string width via the slot-0 virtual.
+void cTextString::SetScale(float scale)
+{
+    // FLOOR (~86% skeleton, CF 100%, behaviorally exact): the base backend interleaves the scale store
+    // (+0x230) into the middle of the FP compare sequence (delaying the `this` load into ESI); MSVC emits
+    // it up front. A 2-instruction scheduling transposition, not source-controllable.
+    this->scale = scale;
+    if (fabs(g_one52f2d0 - scale) < gScaleEpsilon)
+        styleFlags &= ~8;
+    else
+        styleFlags |= 8;
+    cachedWidth = ((cTextStringVT *)this)->RecalcWidth();
+}
+
+// cTextString::GetScale() const — OG FUN_004b3ea0. Style flag 8 => explicit scale @+0x230, else default.
+float cTextString::GetScale() const
+{
+    if ((unsigned char)styleFlags & 8) return scale;
+    return g_one52f2d0;
+}
+
+// cTextString::GetStringHeight() const — OG FUN_004b3ec0. font.charHeight * font.scaleY * scale.
+float cTextString::GetStringHeight() const
+{
+    return GetScale() * (font->charHeight * font->scaleY);
+}
+
+// cTextString::GetNumChars() const — OG FUN_004b3f10. Length of the inline wchar string @+4 (cap 0x100).
+// 100% byte-match (pack; golden blessed). Was a 55.6% REIMPL floor on base (jge+re-check loop rotation); CRACKED via
+// (1) pack backend -> the OG's single `jl` back-edge (88.9%), and (2) declaring `int n=0` BEFORE `const short *p` so
+// XOR EAX,EAX (n=0) emits before ADD ECX,4 (p=this+4), fixing the last transposed pointer-init insn (-> 100%).
+int cTextString::GetNumChars() const
+{
+    int n = 0;
+    const unsigned short *p = text;
+    do {
+        if (*p == 0)
+            break;
+        n++;
+        p++;
+    } while (n < 0x100);
+    return n;
+}
+
+// cTextString::GetStringBounds(sPoint&, sPoint&) const — OG FUN_004b3f30. Empty string -> the inverted
+// {1,1}..{0,0} sentinel; otherwise min = position (+0x210), max = position + (cached width +0x250,
+// string height).
+void cTextString::GetStringBounds(sPoint &mn, sPoint &mx) const
+{
+    if (text[0] == 0) {
+        sPoint tmp;
+        tmp.x = 1.0f;
+        tmp.y = 1.0f;
+        mn = tmp;
+        tmp.x = 0.0f;
+        tmp.y = 0.0f;
+        mx = tmp;
+        return;
+    }
+    mn = position;
+    mx = position;
+    mx.x = cachedWidth + mx.x;
+    mx.y = GetStringHeight() + mx.y;
+}
+
+// cOverlayManager::UpdateObject(float)  (OG 0x004b3370, 0x34 bytes; PS2 0x0022df00, vtable slot 6) -- tick
+// every ACTIVE entry in the 200-slot cTextString bank at +0x711c, dispatching each one's slot-1 virtual.
+//
+// SIZE CONFIRMED: `ret 4` at 0x004b33a1 ends at 0x004b33a3, 0x004b33a4..0x004b33af is `90` padding, next
+// function 0x004b33b0 (GetOverlay) -- exactly 0x34.
+//
+// THE STRIDE IDENTIFIES THE ELEMENT TYPE, nothing had to be guessed: 0x254 is sizeof(cTextString), because
+// GetStringHeight/GetStringBounds in this same file already reach a float at +0x250. The bank also lands
+// exactly where the layout predicts -- straight after the overlay free-list head @+0x70d8 and the 16
+// per-layer list heads @+0x70dc..+0x711b.
+//
+// THE COUNTER DIRECTION IS THE COMPILER'S, NOT THE SOURCE'S. The OG counts DOWN (`mov edi,0xc8` / `dec edi`
+// / `jnz`), but the PS2 twin counts UP to 200 with a walking pointer. VC6 flips a constant-bound loop to a
+// down-counter when the index is dead in the body, which it is here -- the pointer does the addressing. So
+// the source keeps the honest up-count.
+//
+// The `dt` parameter is forwarded as a raw dword (`mov ebp,[esp+8]` once, then `push ebp` per iteration):
+// a float parameter passed straight through to another float parameter needs no x87 at all.
+int cOverlayManager::UpdateObject(float dt)
+{
+    cTextString *e = textBank;
+    int i = 0;
+    do {
+        if ((unsigned int)e->stateFlags & 1)
+            ((cTextStringVT *)e)->Update(dt);
+        e++;
+        i++;
+    } while (i < 200);
+    return 0;
+}
+
+// cOverlayManager::GetOverlay(const sOverlayProps&)  (OG 0x004b33b0, 0x35 bytes; PS2 0x0022df80) — pull the
+// next free overlay from the pool slot (@this+0x70d8, null if exhausted), re-layer it (UpdateOverlayLists with the
+// requested layer @props+0x50), copy the creation props into it and mark it active, and return it.
+cOverlay *cOverlayManager::GetOverlay(const sOverlayProps &props)
+{
+    sOverlayNode *slot = overlayFree;
+    if (slot == 0)
+        return 0;
+    UpdateOverlayLists(slot->item, -1, props.layer);
+    cOverlay *overlay = slot->item;
+    overlay->CopyProps(props);
+    return overlay;
+}
+
+// cOverlayManager::GetTextString(const sTextStringProps&, int)  (OG 0x004b3470, 0x3a; PS2 size 0x74)
+// -- the cTextString twin of GetOverlay directly above, and structurally the same function: pull the next
+// free text string from the pool slot (@this+0x248fc, null if exhausted), re-layer it via
+// UpdateTextStringLists with the requested layer (@props+0x24), re-initialise it from the creation props
+// for the requested slot, and return it.
+//
+// NAME AND SIGNATURE ARE BOTH ORACLE-ATTESTED, not inferred: LR2.MAP's Overlay.cpp carries
+// `cOverlayManager::GetTextString(const sTextStringProps&,int)`, and the declaration already existed at
+// include/Overlay.h:131. `ret 8` = two stack arguments, which matches the attested signature.
+//
+// SIZE 0x3a RE-DERIVED: `c2 08 00` at 0x004b34a7, then six 0x90 up to UpdateTextStringLists at 0x004b34b0.
+//
+// **THE POOL SLOT IS DELIBERATELY RE-READ AFTER THE CALL.** The OG loads `[esi]` into edx to pass as the
+// argument, then reloads `mov esi,[esi]` once UpdateTextStringLists returns -- that call relinks the node
+// between lists, so the pointer that is returned must come from the SECOND read. Caching it in a single
+// local would collapse the two reads into one and change what the function returns.
+//
+// THE CALLEE IS ORACLE-NAMED TOO: 0x004b38c0 is `cTextString::ReInitialise(int,const sTextStringProps&)`
+// (LR2.MAP, Overlay.cpp, PS2 0xc4), and its argument order -- slot THEN props -- is exactly what the OG
+// pushes. It is spelled here as a TU-LOCAL VIEW rather than added to cTextString itself: include/Overlay.h
+// has THIRTY direct includers, and this file already uses that convention (cTextStringVT, above).
+// Promoting ReInitialise onto cTextString is a separate change that would have to gate all thirty.
+struct cTextStringReInit {
+    void ReInitialise(int slot, const sTextStringProps &props);   // 0x004b38c0
+};
+
+cTextString *cOverlayManager::GetTextString(const sTextStringProps &props, int slot)
+{
+    sTextStringNode *pool = textFree;
+    if (pool == 0)
+        return 0;
+    UpdateTextStringLists(pool->item, -1, props.f24);
+    cTextString *ts = pool->item;
+    ((cTextStringReInit *)ts)->ReInitialise(slot, props);
+    return ts;
+}
+
+// cTextString::ReInitialise(int, const sTextStringProps&)  (OG 0x004b38c0, 0x55; PS2 size 0xc4)
+// -- store the creation props into the widget's own copy at this+0x208, mark it active (+0x204 = 3), then
+// push the text and the position through the widget's normal setters. Called by GetTextString above.
+//
+// NAME AND SIGNATURE ORACLE-ATTESTED: LR2.MAP's Overlay.cpp carries
+// `cTextString::ReInitialise(int,const sTextStringProps&)`, and the argument order -- slot THEN props -- is
+// what GetTextString's decoded push order requires. `ret 8` = two stack args, matching.
+//
+// SIZE 0x55 RE-DERIVED: `c2 08 00` at 0x004b3912, then ELEVEN 0x90 (0x004b3915..0x004b391f) up to
+// cTextString::Free at 0x004b3920. (Counted from the PE, not eyeballed -- "ten" was wrong.)
+//
+// **THE COPY SIZE PINS THE STRUCT.** The OG does `lea edi,[ebx+0x208]` / `mov ecx,13` / `rep movsd` --
+// 13 dwords = 0x34 bytes = exactly sizeof(sTextStringProps). That is a whole-struct assignment, and it
+// independently confirms the header's layout out to f30.
+//
+// **EVERY FIELD IS READ BACK FROM THE COPY, NOT FROM THE PARAMETER.** After the rep movsd the OG loads
+// `[ebx+0x234]` and `[ebx+0x228]` -- the widget's own members -- rather than re-reading `props`. The two
+// are equal here, but the OG's spelling is the member, and writing `props.f2c` instead costs the reload.
+// 0x208+0x2c = 0x234 and 0x208+0x20 = 0x228, which is how those two offsets were resolved to f2c and f20.
+//
+// The third SetText argument is a FLOAT parameter fed from a field the header declares `int`; the OG just
+// pushes the raw dword, so it is reinterpreted rather than converted -- an int-to-float conversion would
+// emit x87 here and there is none.
+void cTextStringReInit::ReInitialise(int slot, const sTextStringProps &props)
+{
+    cTextString *self = (cTextString *)this;
+
+    // NOT a named `sTextStringProps *p`. Naming the copy makes VC6 materialise a second base pointer and
+    // address the fields off it (`lea ebx,[ebp+520]` then `[ebx+44]`/`[ebx+32]`, plus an `add ebx,8`);
+    // the OG keeps ONE base -- `this` -- and uses absolute displacements throughout.
+    self->props = props;
+    self->stateFlags = 3;
+    self->SetText(slot, self->styleFlags, self->charPeriod);
+    self->SetPosition(self->position, self->styleFlags);
+}
+
+// cOverlayManager::UpdateOverlayLists(const cOverlay*, int oldLayer, int newLayer)  (OG 0x004b33f0, 0x7f bytes; PS2
+// name ORACLE-ATTESTED: UpdateOverlayLists__15cOverlayManagerFPC8cOverlayii @0x0022E0C0. Was the invented
+// `ReLayoutItem`; corrected 2026-07-31 along with its cTextString sibling. Note the CONST parameter.
+// 0x0022e0c0 UpdateOverlayLists) — move the list node whose overlay is `ov` from its current list (the free
+// list @+0x70d8 when oldLayer==-1, else the per-layer list @+0x70dc+oldLayer*4) to the destination list
+// (free list when newLayer==-1, else per-layer). Each node is {overlay @0, next @4}; the search is capped at
+// 300 nodes and tracks the predecessor for the unlink.
+void cOverlayManager::UpdateOverlayLists(const cOverlay *ov, int oldLayer, int newLayer)
+{
+    sOverlayNode **head = &overlayFree;
+    if (oldLayer != -1)
+        head = &overlayLayers[oldLayer];
+    int i = 0;
+    sOverlayNode *node = *head;
+    sOverlayNode *prev = 0;
+    do {
+        if (node == 0)
+            return;
+        if (node->item == ov)
+            break;
+        i++;
+        prev = node;
+        node = node->next;
+    } while (i < 300);
+    if (node != 0) {
+        if (prev == 0)
+            *head = node->next;
+        else
+            prev->next = node->next;
+        if (newLayer == -1) {
+            node->next = overlayFree;
+            overlayFree = node;
+        } else {
+            sOverlayNode **dst = &overlayLayers[newLayer];
+            node->next = *dst;
+            *dst = node;
+        }
+    }
+}
+
+// cOverlayManager::UpdateTextStringLists(const cTextString*, int, int)  (OG 0x004b34b0, 0x7f; PS2
+// UpdateTextStringLists__15cOverlayManagerFPC11cTextStringii @0x22e1f0) -- move one text string between the
+// manager's per-layer bucket lists.
+//
+// The buckets are singly-linked {item, next} nodes: layer -1 uses the unlayered head @+0x248fc, any other
+// layer uses the array @+0x24900. The old layer's list is scanned (capped at 200 nodes) for the node owning
+// `ts`; if found it is unlinked and pushed onto the head of the new layer's list. A string that is not in
+// the list it claims to be in is simply left alone.
+void cOverlayManager::UpdateTextStringLists(const cTextString *ts, int oldLayer, int newLayer)
+{
+    sTextStringNode **head = &textFree;
+    if (oldLayer != -1)
+        head = &textLayers[oldLayer];
+
+    // No extra local for the found node: the OG walks with ONE pointer, null-testing at the TOP of the
+    // loop and applying the 200-node cap as a bottom break.
+    int   i    = 0;
+    sTextStringNode *prev = 0;
+    sTextStringNode *n    = *head;
+    while (n != 0) {
+        if (n->item == ts)
+            break;
+        i++;
+        prev = n;
+        n = n->next;
+        if (i >= 200)
+            break;
+    }
+
+    if (n != 0) {
+        // **THE `!= 0` ARM MUST COME FIRST -- DO NOT FLIP BACK TO `if (prev == 0) ... else ...`.**
+        // The OG branches `jz`, i.e. its FALL-THROUGH is the `prev != 0` unlink; testing `== 0` first
+        // emits `jnz` and swaps the blocks. Measured 25k, base: 56.0 -> 62.0 skeleton, 48.0 -> 52.0
+        // reg-norm, control-flow 66.7 -> 76.2, CONTROL_FLOW diff bucket 22 -> 16. Both arms are unique
+        // and non-empty and the `test prev,prev` matches on both sides, so this is a true polarity
+        // difference (24i/24o do not exclude it; 25h's loop-rotation case does not apply).
+        if (prev != 0)
+            prev->next = n->next;
+        else
+            *head = n->next;
+
+        if (newLayer == -1) {
+            n->next = textFree;
+            textFree = n;
+            return;
+        }
+        sTextStringNode **dst = &textLayers[newLayer];
+        n->next = *dst;
+        *dst = n;
+    }
+}
+
+
+// ---- pooled constants + cross-TU views needed by cTextString::Render (0x004b3fd0) ----
+// Pooling is a BYTE issue: an inline `95.0f` immediate and a based-global load of the SAME value differ in
+// the strict skeleton, so every pool slot this body reads is referenced by its retail address, exactly as
+// g_half52f408 above already is. g_pt01_52f3bc / g_three52f440 / g_half52f408 / g_legoSpecialCharMgr are
+// EXISTING in-tree names (reused, not re-declared); the three below are UNNAMED pools -- the address-based
+// spelling is deliberate (LR2.MAP does not name a float pool slot), per the packet s5.
+extern float g_pt01_52f3bc;      // 0x0052f3bc = 0.01f   (one definition: src/data/PoolConstants.cpp)
+extern float g_three52f440;      // 0x0052f440 = 3.0f    (existing name, e.g. src/weapons/WeaponBloodhound.cpp:165)
+extern float g_pi535c94;         // 0x00535c94 = 3.14159274f   [UNNAMED pool -- address-based name]
+extern float g_95_0f535d04;      // 0x00535d04 = 95.0f          [UNNAMED pool -- address-based name]
+extern float g_160_0f535d00;     // 0x00535d00 = 160.0f         [UNNAMED pool -- address-based name]
+extern int   g_00679b6c;         // 0x00679b6c -- NULL-test that picks WHICH scale gets doubled. UNNAMED:
+                                 // no declaration anywhere in the tree (packet s5). Name TODO.
+
+// The sub-object at sOverlayProps+0x2c. The OG runs 0x0040b840 on it with `lea ecx,[props+0x2c]`, exactly
+// as src/builder/BuilderCommon.cpp:1111 (cOverlayTexRef) and src/menu/Menu.cpp:112 (sMenuOvSub) model it.
+// Both of those are TU-LOCAL, so this TU has to carry its own view too; reusing BuilderCommon's NAME is
+// deliberate -- minting a third spelling would be a fourth invented name for one 0x0040b840 call.
+// PROMOTION of this view into include/Overlay.h is the real fix and is NOT done here (spine change ->
+// dependent re-verification), TODO.
+struct cOverlayTexRef { void Init(); };    // 0x0040b840 (row: "ICF fold hub -- nullary ctor zeroing one dword")
+
+// Renderer vtable view for the SINGLE vcall this body makes, at slot +0xF4 (index 61), reached as
+// `mov ecx,[gpRenderer]; mov edx,[ecx]; push &props; call dword ptr [edx+0F4h]`.
+// THE SLOT IS READ FROM THE BYTES (0x004b4366..0x004b4370), not inferred. THE PC NAME IS NOT ATTESTED:
+// LR2.MAP:15829 attests only the PS2 twin, cPS2Renderer::RenderOverlay(sOverlayProps&,cTextureBlends&)
+// (decorated LR2.MAP:7644), so this slot keeps an address-form name per the tree's masked-reloc precedent
+// (Init_40b840, Slot4). The 61 leading virtuals exist only to put it at index 61; none is defined, so no
+// vftable is emitted for this view. Precedent: cRendererSkidVT.
+struct cRendererOvVT {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
+    virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
+    virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
+    virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64();
+    virtual void RenderOverlay_4b4f4(sOverlayProps &props);   // +0xF4 / index 61
+};
+
+// cTextString::Render(cTextureBlends&)  (OG 0x004b3fd0, 0x3f1 bytes; PS2 0x22F210 (0x654); vtable slot +2)
+//
+// ORACLE: LR2.MAP:14349 (plain) and :648 (decorated, `FR14cTextureBlends` = one non-const reference).
+// EVIDENCE: docs/evidence/_audit/evidence-004b3fd0-Render-pkt3-2026-10-17.md (pkt3) -- extent PROVEN by
+// summed instruction lengths (286 insns, exactly 0x3f1, zero gaps), single `ret 4` at +0x3ee, TERM-CLASS OK,
+// 46/46 branch targets recomputed clean, 3/3 direct callees rowed. Do NOT trust the row's census mass 1728:
+// that is the entry-delta to 0x004b4690 and skips three sibling rows (0x004b43d0, 0x004b44e0, 0x004b4680).
+//
+// WHAT IT DOES: walk the inline widechar string at this+4 one code at a time, refresh a stack sOverlayProps
+// per character, ask the font (or the special-char manager) to fill the glyph + its advance, cull against the
+// clip rect, and hand the props to the renderer's slot +0xF4 -- writing the glyph code into the CALLER's
+// cTextureBlends at +0x0C. CR/LF/space move the two cursors instead of drawing.
+//
+// FIELD SEMANTICS: +0x208 font, +0x20c colour, +0x210/+0x214 the x/y origin, +0x218..+0x224 the four clip
+// floats, +0x230 the scale, +0x244 the special-char count and +0x23c its byte array are ATTESTED by this
+// TU's header comment. +0x234, +0x238, +0x248 and the four style bits consumed here (2, 3, 5, 6) are [inferred]
+// from WHAT EACH ONE GATES -- they are semantics TODO, not layout risk (every access is a raw offset).
+void cTextString::Render(cTextureBlends &blends)
+{
+    // DECLARATION ORDER IS LOAD-BEARING. The OG allocates TWO locals BELOW the props block (an int at
+    // [ebp-0x90] and a float at [ebp-0x94]), which is what lands props itself at [ebp-0x8C]. Declaring
+    // props first raises it one dword and renumbers EVERY props-relative displacement, which is a
+    // cascade across the whole body. Measured: frame 0x94 (OG) vs 0x90 (props-first), skel 22.8 -> 31.2.
+    int mgr;                                   // [ebp-0x90] the special-char manager, kept in a slot
+    float wobbleF;                             // [ebp-0x94] the sine term, materialised as a FLOAT
+    sOverlayProps props;                       // [ebp-0x8c] ONE block: every callee receives &props
+    cFont *font;
+    float xcur, ycur;                          // the two text cursors
+    float scaleA, scaleB;                      // scale factors; both replaced by this+0x230 under style bit 3
+    float lineH, spaceW, digitW;               // the three font products
+    float advance;                             // the float& out-param SHARED by both callees
+    int colour;
+    int curSpecial, scCursor, nextSpecial;     // the special-char cursor, its array index, the next index
+    unsigned short *p;
+    int idx;
+    unsigned short ch;
+    int code;
+    // THE SHARED SLOT. The OG addresses [ebp-0x28] from TWO unrelated paths -- `fistp` in the bit-6 tail
+    // and `fiadd` in the bit-5 loop path -- so it is ONE storage location, which in C means ONE variable.
+    // Two separately-named locals get two slots and can never re-number back to the OG displacements.
+    // Measured hazard from evidence-004b3fd0-Render-pkt3.
+    int wobble;                                // [ebp-0x28] fistp target AND the bit-5 fiadd operand
+    unsigned char wobbleB;                     // [ebp-0x29] the low-byte copy (write-only in the OG)
+
+    // props+0x28 = -1 BEFORE the sub-object ctor at props+0x2c -- order is measurable, do not swap.
+    *(int *)&props.rest[2] = -1;
+    ((cOverlayTexRef *)&props.rest[3])->Init();               // 0x0040b840 on props+0x2c
+
+    xcur = 1.0f;  ycur = 1.0f;                 // both start at 1.0f and are then re-anchored below
+    scaleA = 1.0f; scaleB = 1.0f;
+    props.p00.x = 0.0f; props.p00.y = 0.0f;
+    props.p08.x = 0.0f; props.p08.y = 0.0f;
+    props.p10.x = 0.0f; props.p10.y = 0.0f;
+    props.p18.x = 1.0f; props.p18.y = 1.0f;    // the pair MSVC leaves at 1.0 until the per-char refresh
+    props.rest[8] = 0.0f; props.rest[10] = 0.0f; props.rest[11] = 0.0f;   // +0x40/+0x48/+0x4c
+    props.layer = 0;
+
+    font     = this->font;
+    colour   = *(int *)&this->colour;          // the 4-byte cBGRA moved as one dword
+    mgr      = (int)g_legoSpecialCharMgr;
+    xcur     = position.x;                     // x origin
+    ycur     = position.y;                     // y origin
+    p        = text;                           // the inline widechar string
+    idx      = 0;
+    scCursor = 0;
+    nextSpecial = -1;
+
+    // Three font products: line height, space advance, and the (ascent+descent)*cell term the digit path uses.
+    lineH   = font->charHeight * font->scaleY;
+    spaceW  = font->spaceWidth * font->scaleX;
+    digitW  = (font->baseline + font->f24) * font->scaleX;
+
+    // Style bit 3: BOTH scale locals become this+0x230. [inferred: the bit gates the substitution]
+    if ((styleFlags >> 3) & 1) {
+        scaleA = scale;
+        scaleB = scale;
+    }
+    // The unnamed global 0x00679b6c picks WHICH scale is doubled. scaling_active drives the rest of the body.
+    int scaling = 0;
+    if (scalingEnabled != 0) {
+        // Measured at 0x004b40d5: `cmp [00679b6c],0 / jz` sends the ZERO case to the scaleB doubling and
+        // the NON-ZERO case to the scaleA doubling. Which scale is picked is the global's only observed role.
+        if (g_00679b6c == 0) scaleB = scaleB + scaleB;
+        else                 scaleA = scaleA + scaleA;
+        scaling = 1;
+    }
+    if (scaling) {
+        lineH  *= scaleA;
+        spaceW *= scaleB;
+        digitW *= scaleB;
+    }
+    // Special-char priming: the first pending index, or -1 when there are none.
+    curSpecial = 0;
+    if (specialCount != 0) curSpecial = specialIdx[0];
+
+    // Clip rect staged ONCE, straight into props+0x10..+0x1c.
+    props.p10.x = clipMin.x; props.p10.y = clipMin.y;
+    props.p18.x = clipMax.x; props.p18.y = clipMax.y;
+
+    // Style bit 6: a sine wobble, quantised to an int and then TRUNCATED TO A BYTE through two slots.
+    // [inferred] phase at +0x248. sin(PI * phase * 3.0) * 95.0 + 160.0.
+    if (styleFlags & 0x40) {
+        // The float goes through a NAMED local, not a temporary: the OG stores it to its own slot
+        // ([ebp-0x94], `fstp` then a fresh `fld`) before quantising. An expression temporary would be
+        // consumed on the FP stack and the two-instruction round trip would disappear.
+        wobbleF = g_pi535c94 * animTime * g_three52f440;
+        wobbleF = (float)sin(wobbleF) * g_95_0f535d04 + g_160_0f535d00;
+        wobble = (int)wobbleF;                 // fistp dword ptr [ebp-28h]
+        wobbleB = (unsigned char)wobble;       // the low-byte copy, never read back
+    }
+    *(int *)&props.rest[9] = 7;                 // props+0x44 = 7 -- stored as an INTEGER (mov dword,7);
+                                               // the "layer field 7" that src/menu_box/MenuBox.cpp documents
+
+    for (;; p++, idx++) {
+        ch = *p;
+        if (ch == 0) break;
+        code = (int)ch & 0xFFFF;
+        if (code == 0x0A) { ycur += lineH;  continue; }   // line feed advances Y
+        if (code == 0x0D) { xcur = position.x; continue; } // carriage return resets X
+        if (code == 0x20) { xcur += spaceW; continue; }   // space advances X
+
+        *(int *)&props.rest[2] = colour;        // props+0x28 = colour -- a RAW DWORD move, not a conversion
+        props.p00.x   = xcur;                  // props+0x00 = x
+        props.p00.y   = ycur;                  // props+0x04 = y
+
+        // Style bit 5: a second trig path that jitters Y by a QUARTER-CELL INDEX -- note the addend is an
+        // INTEGER (the OG emits `fiadd dword ptr [ebp-28h]` against an `index*4`), which is why `wob` is int.
+        if ((unsigned char)styleFlags & 0x20) {
+            wobble = idx * 4;                  // the SAME [ebp-0x28] the bit-6 tail uses
+            float a = animTime * charPeriod + (float)wobble;
+            a = (float)sin(a) * g_pt01_52f3bc;
+            if (scaling) a *= scaleA;
+            props.p00.y = a + ycur;
+        }
+
+        // Special character? `idx` is compared against the pending index, then the cursor advances.
+        if (idx == curSpecial) {
+            nextSpecial = scCursor + 1;
+            scCursor = nextSpecial;
+            if (nextSpecial >= specialCount) curSpecial = -1;
+            else { curSpecial = specialIdx[nextSpecial]; }
+        }
+
+        if (mgr != 0) {
+            // The manager path bias-adjusts the code by -0xD903 (0x004b4254: add eax,0FFFF26FDh).
+            ((cSpecialCharManager *)mgr)->SetSpecialCharOverlayInfo(code - 0xD903, this, props, advance);
+        } else {
+            if (this->font->GetCharacter(ch, props, advance) != 1) continue;
+        }
+
+        if (scaling) {
+            // Re-anchor the props size pair against the scaled advance. The OG leaves the FP stack
+            // deliberately unbalanced here (a value is computed, stored, and then discarded).
+            advance *= scaleB;
+            // Store order read straight off 0x004b42a0..0x004b42cb: dy is written UNSCALED first, then
+            // re-read and multiplied by scaleA, while dx (multiplied by scaleB) is held on the FP stack
+            // across both -- the OG even discards a value with a second fstp st(0).
+            float dx = props.p08.x - props.p00.x;
+            props.p08.y = props.p08.y - props.p00.y;
+            dx = dx * scaleB;
+            props.p08.y = props.p08.y * scaleA;
+            props.p08.x = props.p00.x + dx;
+            props.p08.y = props.p08.y + props.p00.y;
+        }
+
+        // Style bit 2 plus a digit code: advance the line and halve the run-on.
+        if (((unsigned char)styleFlags & 4) && ch >= 0x30 && ch <= 0x39) {
+            xcur += digitW;
+            float d = (digitW - advance) * g_half52f408;
+            props.p00.x = props.p00.x + props.p00.x;
+            props.p08.x = props.p08.x + d;
+        } else {
+            xcur = advance + xcur;
+        }
+
+        // Four-way clip cull: any miss skips the draw for this character.
+        if (props.p08.x < props.p10.x) continue;
+        if (props.p08.y < props.p10.y) continue;
+        if (props.p00.x > props.p18.x) continue;
+        if (props.p00.y > props.p18.y) continue;
+
+        // THE DRAW. The glyph code the callee filled into props+0x2c goes into the CALLER's blend block.
+        *(unsigned short *)((char *)&blends + 0x0C) = *(unsigned short *)&props.rest[3];
+        ((cRendererOvVT *)*(int **)gpRenderer)->RenderOverlay_4b4f4(props);
+    }
+}
+
+// cTextString::Update(float)  (OG 0x004b43d0, 0x103 bytes / 66 instructions; PS2 0x0022f870 (0x120);
+// cTextString vtable slot +1 of 0x00535CA0) -- the TYPEWRITER tick. Adds the frame time to the widget's
+// own clock and, while that clock has passed one more character period, shifts the inline widechar string
+// one code to the left (revealing the next character), keeps the special-char index array @+0x23c in step
+// with the shift, and re-terminates.
+//
+// EVIDENCE: docs/evidence/overlay/evidence-004b43d0-Update-2026-10-20-goodall-ix.md. The extent is PROVEN
+// there (`ret 4` = c2 04 00 at 0x004b44d0, 13 bytes of 0x90 pad, next 16-aligned entry 0x004b44e0), the
+// zero-call / zero-IAT / zero-absolute-operand census is measured with positive controls (sections 4, 6, 7)
+// and every this-relative field is attested by an instruction in the extent (section 8).
+//
+// FIVE SOURCE-SHAPE TRAPS, all load-bearing for the strict skeleton (packet sections 3.2, 3.3, 9, 12):
+//  1. REAL STRUCT MEMBERS, NOT THE RAW-OFFSET CAST MACROS. A cast lvalue such as *(float *)(this+0x248) is
+//     opaque to MSVC 6.0 x87 folding: the compare then comes out fld / fxch / fcompp instead of the OG's
+//     fld [esp+10h] / fadd mem / fst mem plus fcomp mem. Every field below is therefore a DECLARED member
+//     of cTextString (include/Overlay.h), which is why this body uses no FF()/FB() spelling at all.
+//  2. THE FLOAT TEMP IS REAL BUT UNNAMED. The OG reads the argument EXACTLY ONCE (fld [esp+10h]), folds it
+//     into the clock with `fst` -- NOT `fstp` -- and leaves the result in ST(0) for the compare at
+//     0x004b4418. Writing `animTime = animTime + dt;` immediately before the `animTime > charPeriod`
+//     compare lets MSVC keep ST(0); spelling the increment separately and re-loading the member in the
+//     predicate materialises a second fld and fails at 0x004b4418. The two early returns that happen while
+//     the temp is still live (style bit 4, and the empty-string test) are what force MSVC's shared exit to
+//     begin with `fstp st(0)` at 0x004b44cb; paths where the temp is already dead jump past it to
+//     0x004b44cd.
+//  3. ONE LOAD OF +0x228, TWO TESTS OF AL (0x004b43d9 test al,70h / 0x004b43f8 test al,10h, no reload in
+//     between), so the style flags are read into a local once. +0x204 by contrast is a plain masked read:
+//     MSVC narrows it to `test byte ptr [ecx+204h],2` itself, so that one stays a direct member test.
+//  4. BOTH COMPARES ARE x87 PAIRS -- fcomp mem / fnstsw ax / test ah,41h, NEVER fcomi -- the predicate is
+//     `animTime > charPeriod` at both sites, and the clock must be the LEFT operand: test ah,41h isolates
+//     C3|C0, whose ZF is set IFF ST(0) > operand, so `charPeriod < animTime` flips which value MSVC flds
+//     first at 0x004b44ae. The predicate must also be the LOOP CONDITION with the text[charCursor+1] test
+//     as a return INSIDE the body -- that is what puts one compare at the loop head (jne exit) and the
+//     other on the back edge (je). Folding the emptiness test into the condition, or using do{}while,
+//     bottom-rotates the head test and stalls the matcher at 83-85 percent control-flow.
+//  5. THE SPECIAL-CHAR WALK IS AN ARRAY INDEX, NOT A POINTER. MSVC keeps the &specialIdx[k] pointer as the
+//     induction variable (lea eax,[ecx+23Ch] / inc eax) and RE-DERIVES k from it with a strength-reduced
+//     negative base -- mov esi,0FFFFFDC4h / sub esi,ecx / lea edx,[esi+eax], where 0xFFFFFDC4 == -(0x23C).
+//     That 0xFFFFFDC4 sits at ZERO dword-aligned slots image-wide (packet section 7), so it is an inline
+//     immediate and this shape is forced, not chosen: a hand-rolled counter or a memcpy never produces it.
+//     The count @+0x244 is likewise RE-READ inside the loop (0x004b4493) because the loop writes memory, so
+//     the bound stays a field read rather than a hoisted local, and it must be spelled `0 < specialCount`
+//     (`specialCount > 0` loses the EDX allocation used for the cursor increment). The element must be an
+//     expression (`specialIdx[k] == charCursor`), not a local -- an `unsigned char at` local gets spilled.
+// NAMES: +0x234 (charPeriod) and +0x238 are semantic TODOs (packet T1) and specialIdx's declared LENGTH 8
+// is INFERRED (T2); every access below is by the offset this body attests, so neither is a layout risk.
+void cTextString::Update(float dt)
+{
+    int style = styleFlags;
+    int k;
+    if ((style & 0x70) == 0)
+        return;
+    if ((stateFlags & 2) == 0)
+        return;
+    animTime = animTime + dt;
+    if ((style & 0x10) == 0)
+        return;
+    if (text[charCursor + 1] == 0)
+        return;
+    while (animTime > charPeriod) {
+        if (text[charCursor + 1] == 0)
+            return;
+        animTime = animTime - charPeriod;
+        text[charCursor] = text[charCursor + 1];
+        charCursor = charCursor + 1;
+        if (0 < specialCount) {
+            for (k = 0; k < specialCount; k++) {
+                if (specialIdx[k] == charCursor)
+                    specialIdx[k] = specialIdx[k] - 1;
+            }
+        }
+        text[charCursor] = 0;
+    }
+}

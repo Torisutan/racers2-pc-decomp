@@ -1,0 +1,127 @@
+#ifndef LR2_FOYER_H
+#define LR2_FOYER_H
+
+#include "FileName.h"   // sFileName (128B) — the jump-point script name buffer
+
+// foyer.cpp — cFoyerManager: the front-end "foyer" hub controller (world/race/bonus jump points,
+// hotspots, start positions, screen fades). PS2 oracle: foyer.cpp (0x294a70-0x296078). PC cluster
+// ~0x0043aa60-0x0043b8e0, anchored via the "Game Data\scripts\%s" jump-point path string
+// (GetJumpPointScriptFileName @0x43aec0) + "Foyer Manager" object name.
+//
+// cFoyerManager fields (PC == PS2 offsets, no +4 shift):
+//   +0x58 int   m_state
+//   +0x5c int   m_stateParam
+//   +0x68 cFoyerHotSpot* m_hotSpots[]    (indexed by hotspot type)
+//   +0x9c cFoyerStartPos* m_startPos[13]
+//   +0xd0 Vector m_targetPos ; +0xdc int m_hasTarget ; +0xe0 int m_targetWorld
+//
+// The container-style Register/Unregister methods ARE present as standalone PC functions at
+// 0x0043a410-0x0043a460 (the earlier "inlined away" note was wrong — they live just below the
+// hub methods, keyed off the child object's own slot index @ hotSpot+0x68 / startPos+0x74).
+
+#include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
+#include "Object.h"  // cObject spine base (0x58 bytes, polymorphic) -- the base of everything below
+struct cLegoRacer;   // LegoRacer.h -- the foyer's driven racer (only held by pointer here)
+struct cEventList;   // EventList.h -- the jump-point script slots (only held by pointer here)
+
+// cPositionalObj — a positional cObject in foyer.cpp. GetObjectSize == 0x64 == cObject (0x58) + one
+// Vector, and every positional object this TU reads (trigger objects, hotspots, challenge markers)
+// carries its world position at +0x58 (SetFoyerTargetTrigger/SetFoyerTargetHotSpot copy it out whole).
+struct cPositionalObj : cObject {
+    Vector m_position;     // +0x58
+    int GetObjectSize();   // 0x0040ed40 (PS2 cPositionalObj::GetObjectSize) -- return 0x64
+};
+
+// cDirectionalObj — a directional cObject in foyer.cpp (derives from the positional base). Its
+// GetObjectSize @0x0040ed50 sits directly below cPositionalObj's in the foyer.cpp .obj cluster.
+// 0x74 == 0x64 + a second Vector (+0x64, the orientation SetChallengePositions hands to SetOrientation)
+// + one dword (+0x70) no function in foyer.cpp touches.
+struct cDirectionalObj : cPositionalObj {
+    // 03.12.2026: a QUATERNION, not Vector + pad. Foyer.cpp hands &+0x64 to the node's SetOrientation
+    // (cMobilePhysics slot 9, SetOrientation(const Quaternion&)), and PS2 cActorPositionEvent::Execute
+    // passes the same +0x64 of its marker to SetOrientation__12cScriptActorFRC10Quaternion.
+    Quaternion m_orientation;   // +0x64..+0x73
+    int GetObjectSize();   // 0x0040ed50 (PS2 cDirectionalObj::GetObjectSize) -- return 0x74
+};
+
+// cFoyerHotSpot — a foyer hotspot trigger (owner TU src/foyer/Hotspots.cpp: position +0x58, squared
+// radius +0x64). Its hotspot type -- the manager's m_hotSpots[] slot -- is @+0x68 (Register/Unregister).
+// Base inferred from the layout (position @+0x58 == cPositionalObj). TODO: PS2 RTTI/vtable confirmation.
+struct cFoyerHotSpot : cPositionalObj {
+    float m_radiusSq;      // +0x64
+    int   m_type;          // +0x68  slot in cFoyerManager::m_hotSpots[]
+};
+
+// cFoyerStartPos — a foyer start-position marker. GetObjectSize == 0x78 (src/foyer/FoyerCtor.cpp)
+// == cDirectionalObj (0x74) + its slot index @+0x74 (Register/UnregisterStartPos bounds it to [0,13)).
+// Base inferred from the sizes. TODO: PS2 RTTI/vtable confirmation.
+struct cFoyerStartPos : cDirectionalObj {
+    int   m_slot;          // +0x74  slot in cFoyerManager::m_startPos[]
+};
+
+// Fade subsystem: g_fadeHost (ptr @0x5544a0) holds a fader at +0x58; DoFade @0x478dd0.
+struct cFader { void DoFade(int mode, float time); };
+struct cFadeHost { char _pad[0x58]; cFader* fader; };  // fader at +0x58
+extern cFadeHost* g_fadeHost; // 0x005544a0
+extern float  gFadeTime;     // 0x00530c78
+// Foyer session / jump-point globals (both pointers).
+#include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
+// 0x00554484 is ONE object; the `((char *)g_storyMgr)` view is kept as a CAST (a cast-only view adds no symbol).
+#include "RaceControl.h"   // g_storyMgr @0x00554484
+
+// struct, not class: src/foyer/FoyerCtor.cpp defines this same type as a struct, and MSVC mangles
+// the class-key (struct=U, class=V), so a mismatch splits every member and global into TWO symbols.
+//
+// Layout (PC == PS2 offsets; same model as the ctor TU src/foyer/FoyerCtor.cpp). Every field below is
+// read or written by a method of this TU; names are behavioural (no oracle field names exist).
+struct cFoyerManager : cObject {
+    int         m_state;              // +0x58  eFoyerStateType (2 script, 3 fading, 4 race, 5 world, 9 exit)
+    int         m_stateParam;         // +0x5c  state to enter once the fade completes
+    int         m_exitPoint;          // +0x60  jump-point exit code (world + 8), set by ActivateJumpPointScript
+    cLegoRacer *m_racer;              // +0x64  the foyer's driven racer
+    const cFoyerHotSpot  *m_hotSpots[13];   // +0x68  indexed by hotspot type (registered by the child)
+    const cFoyerStartPos *m_startPos[13];   // +0x9c  indexed by start-pos slot (registered by the child)
+    Vector      m_targetPos;          // +0xd0
+    int         m_hasTarget;          // +0xdc
+    int         m_targetWorld;        // +0xe0
+    int         m_committed;          // +0xe4  non-zero: a foyer target is committed (blocks SetTargetPos)
+    int         m_pending;            // +0xe8  rolled into m_committed by Begin()
+    cEventList *m_jumpScripts[5][5];  // +0xec  [world][jump type] script handles
+    cEventList *m_activeScript;       // +0x150
+    int         m_activeScriptId;     // +0x154
+
+public:
+    void GoToWorld(int world);                 // 0x0043aac0
+    void GoToRace(int race);                   // 0x0043aaf0
+    void GoToBonus(int world, int bonus);      // 0x0043ab40
+    void DoScreenFade(int state);              // 0x0043ab70
+    void FreezePlayers(int freeze);            // 0x0043aba0 (PS2 0x295600)
+    void QuitFoyer();                          // 0x0043aab0
+    void EndFoyer();                           // 0x0043aa60 (PS2 0x295470)
+    int  GetTargetPos(Vector& out);            // 0x0043abf0
+    void SetTargetPos(int mode);               // 0x0043ac30 (dispatcher; def elsewhere in .obj)
+    void SetFoyerTargetTrigger(int idx);       // 0x0043acb0
+    void SetFoyerTargetHotSpot(int type);      // 0x0043ad10
+    void NotifyScriptHasStarted(int idx);        // 0x0043afb0 (TODO PS2 name)
+    void ActivateJumpPointScript(int world);     // 0x0043b000 (PS2 0x295b00)
+    void DestroyJumpPointScripts(int world);     // 0x0043ae20 (PS2 0x00295940)
+    void LoadJumpPointScripts(int world);        // 0x0043ad60 (PS2 0x00295830)
+    // 0x0043aec0 [declared-only] — builds the script file name for grid cell (world,row,col).
+    void GetJumpPointScriptFileName(sFileName &out, int world, int row, int col);
+
+    // 0x0043b070 (PS2 0x00295bc0). Oracle-attested name; identity settled by THREE independent
+    // signals (PS2->PC order across 16 consecutive rowed methods, the bare `ret` = no arguments, and
+    // the "boss_barrier"/"boss_barrier2" strings it looks up). Additive non-virtual.
+    void SetBossGate();
+    // 0x0043b1f0 (PS2 0x00295e40, 0x22c) [declared-only] -- the SetBossGate neighbour; `ret 4` = one
+    // argument, matching the oracle's SetChallengePositions(int). Not yet reconstructed.
+    void SetChallengePositions(int mode);
+
+    void Begin();                                     // 0x0043a3d0  PS2 cFoyerManager::Begin 0x294ca0
+    void RegisterHotSpot(const cFoyerHotSpot* hs);    // 0x0043a410
+    void UnregisterHotSpot(const cFoyerHotSpot* hs);  // 0x0043a420
+    void RegisterStartPos(const cFoyerStartPos* sp);  // 0x0043a440
+    void UnregisterStartPos(const cFoyerStartPos* sp);// 0x0043a460
+};
+
+#endif // LR2_FOYER_H

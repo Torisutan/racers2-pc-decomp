@@ -1,0 +1,161 @@
+#ifndef LR2_MATHS_H
+#define LR2_MATHS_H
+
+// maths.cpp — the engine's math value types + constants. PS2 oracle: maths.cpp (28 functions, 3 data),
+// which owns Vector, Matrix, Quaternion, MatDiag and cCompressedQuat. PC obj 0x004a4c80-0x004a6070.
+//
+// SPINE HEADER. `Vector` previously had NINE definitions across the tree (Foyer.h, Partitioner.h's
+// old Vector.h, Camera.cpp, CinematicOperator.cpp, BoundingBox.cpp, FoyerCtor.cpp, Maths.cpp,
+// TerrainCollision.cpp, TerrainGeneric.cpp) and EIGHT of them were wrong — a bare POD
+// `struct Vector { float x, y, z; };`. The oracle proves Vector is a value class with constructors:
+//
+//   Vector::Vector()                        PS2 0x0020be60  (8 bytes = empty body)
+//   Vector::Vector(float,float,float)       PS2 0x00209a50  (20 bytes)
+//   Vector::Vector(const Vector&)           PS2 0x00209a30
+//   Vector::operator =(const Vector&)       PS2 0x00261f30
+//   Vector::operator +=(const Vector&)      PS2 0x00262240
+//   Vector::GetLengthSquared() const        PS2 0x0028abe0
+//   Vector::GetLength() const               PS2 0x00291fc0
+//   Vector::Normalise()                     PS2 0x002e3900  (out-of-line, maths.cpp)
+//   Vector::LinearInterpolation(const Vector&,const Vector&,float)  PS2 0x002e3980
+//   Vector::operator *=(const Matrix&)      PS2 0x002e3ab0
+//   Vector::TransposedMatMul(const Matrix&) PS2 0x002e3b30
+//
+// Note WHERE those live: Normalise/LinearInterpolation/operator*=/TransposedMatMul are out-of-line in
+// maths.cpp, but the ctors, GetLength(Squared) and the operators are emitted into Camera.cpp /
+// Models.cpp / Minifigs.cpp / Lego Racer.cpp / scShape.cpp — i.e. into TUs that merely USE them. That
+// is the signature of INLINE members declared in this header, emitted per-TU where the compiler
+// declined to inline, with the linker keeping one copy. Hence: header, not maths.cpp.
+
+// PI as a namespace-scope const float DEFINED in this header (0x40490fdb). In C++ that has INTERNAL
+// linkage, so every TU that uses it gets its OWN .rdata copy -- exactly the OG, which has a private pi slot
+// per compiland (pi1, docs/evidence/_audit/pi-symbol-provenance-pi1-2026-10-17.md: 277 slots, each slot's
+// referrers confined to one compiland; scPartitioner's is 0x0053708c, Car's 0x00536664, Wheel's 0x00536804,
+// SplineSkeleton's 0x00536ab4, TerrainGeneric's 0x00536728). VC6 does not fold a float const, so file-scope
+// users like `float gTwoPi = PI + PI;` still run a dynamic initializer (`fld [pi]; fadd st,st`).
+// Was one shared `extern const float PI` until 2026-11-30: byte-identical (masked reloc) but every
+// referrer outside scPartitioner pointed at the wrong slot (tools/reloc_target_check.py ID-CONFLICT).
+const float PI = 3.14159274f;
+
+struct Matrix;
+struct Quaternion;
+
+struct Vector {
+    float x, y, z;
+
+    // The default ctor is EMPTY, not zeroing: PS2 Vector::Vector() is 8 bytes, which on EE is the
+    // bare return. Do not "helpfully" zero the fields.
+    Vector() {}
+    Vector(float X, float Y, float Z) : x(X), y(Y), z(Z) {}
+
+    // DELIBERATELY NOT DECLARED — the copy ctor and copy-assign. LR2.MAP lists
+    // Vector::Vector(const Vector&) and Vector::operator=(const Vector&), but a compiler emits its
+    // IMPLICIT copy ctor / copy-assign as weak symbols too, so their presence does not prove they
+    // were user-declared. Declaring them would change VC6's codegen at every copy site for no
+    // evidence. Left implicit until something distinguishes the two cases.
+
+    // In-place transform by a matrix. PC ADDRESS LOCATED 2026-07-31 from
+    // cReactiveForceObject::GetWorldForceToProduceAccelerationInDirection (0x004cdc60), whose PS2 twin
+    // renders this exact call as `__amu__6VectorFRC6Matrix` — i.e. Vector::operator*=(const Matrix&).
+    // Declared `void` DELIBERATELY: LR2.MAP demangles parameters only, so the return type is unattested,
+    // and every call site found so far discards it — a discarding caller is identical either way, so
+    // `void` commits to nothing that is not evidenced. [declared-only; masked reloc]
+    void operator*=(const Matrix &m);
+    // NOTE the sibling on Matrix: 0x004a5150 is `Invert__6MatrixFR6Matrix (func,global) found in
+    // maths.cpp` -- Matrix::Invert(Matrix &out), declared on Matrix below. NAMED 2026-08-01.                                                    // 0x004a4e00
+
+    // GetLength -- ADDED 2026-08-13 from PC 0x004403a0, which is the path this comment block prescribes
+    // ("add each one as it is reconstructed, with its PC address"). Unlike the rest of the list below,
+    // its signature is NOT invented: LR2.MAP line 5151 gives `GetLength__6VectorCFv (func,multidef)
+    // found in Minifigs.cpp`, and the `C` before the `F` IS the const qualifier -- so `() const` is
+    // attested, not chosen. The RETURN TYPE is still unattested (LR2.MAP demangles parameters only) but
+    // is evidenced by the body at 0x004403a0: sqrt(x*x + y*y + z*z) left as the single value on the x87
+    // stack, exactly as for Normalise above. `multidef` is why the PC emits a copy into Lego Car
+    // Bricks.cpp as well as wherever else it is used.
+    float GetLength() const;                                                             // 0x004403a0
+
+    // In-place transform by the TRANSPOSE of a matrix. ADDED 2026-11-27: the PS2 twin of
+    // vzPhysics::InverseTransform (0x002d4d30) renders the call at PC 0x00502c16 as
+    // TransposedMatMul__6VectorFRC6Matrix. Return type unattested; the caller discards it, so `void`
+    // (same reasoning as operator*=). [declared-only; masked reloc]
+    void TransposedMatMul(const Matrix &m);                                              // 0x004a4e50
+
+    // ALSO NOT DECLARED — operator+=, GetLengthSquared, LinearInterpolation,
+    // TransposedMatMul. All are real (a compiler synthesises none of them), but LR2.MAP demangles
+    // PARAMETERS only, so it attests no return types. Declaring them now would mean inventing
+    // signatures. Add each one as it is reconstructed, with its PC address.
+    // (Normalise was in this list until its return type was settled 2026-08-01; it IS declared below.
+    //  Corrected 2026-08-13 -- the stale wording made a status.json row reject a target on the false
+    //  ground that attempting it would mint an unresolved external.)
+    // Normalise in place and RETURN THE LENGTH. The return type was left open here until 2026-08-01;
+    // it is now evidenced by the body at 0x004a4c80 itself, which computes sqrt(x*x+y*y+z*z), returns it
+    // unchanged when it is zero, and otherwise scales the components by its reciprocal and returns it --
+    // i.e. the length is the value left on the x87 stack on every path. Callers that discard it (such as
+    // cWeaponSlizer::PreparePhysics) simply pop it.
+    float Normalise();                                                                   // 0x004a4c80
+
+    // NOTE Normalise's PC address IS already known — 0x004a4c80, named in Lighting.h and corroborated
+    // 2026-07-31 against the PS2 twin of cAISupervisor::AdvanceSection. STALE SENTENCE REMOVED
+    // 2026-08-13: it said Normalise "stays undeclared because its RETURN TYPE is unsettled", but the
+    // declaration sits directly above and the return type was settled the same day by the body at
+    // 0x004a4c80 (cf. Quaternion::Normalise, proven float by a caller's bare `fstp st0`).
+};
+
+struct Quaternion {
+    float x, y, z, w;
+    // Convert a rotation matrix to a quaternion. PC address recovered 2026-07-31 from the twin of
+    // cCamera::FlyCamera (__as__10QuaternionFRC6Matrix); the PS2 address 0x002e45d0 was already noted
+    // in the comment block below.
+    void operator=(const Matrix &m);   // 0x004a55f0
+    // Build an orientation looking along `dir` with `up` (mid arg is a secondary reference); PS2
+    // 0x002e4930 CreateLineOfSightOri(Vector const&, Vector const&, Vector const&, int). [declared-only]
+    void CreateLineOfSightOri(const Vector &a, const Vector &b, const Vector &c, int d);  // 0x004a5850
+    // PC address RESOLVED 2026-07-29: cCinematicEvent::MakePhysics calls it on the quaternion it has just
+    // set to identity, and the PS2 twin renders that call as Normalise__10QuaternionFv. RETURNS FLOAT --
+    // proven, not assumed: that caller discards the result with a bare `fstp st0`, which only appears if
+    // the callee left a value on the x87 stack. (LR2.MAP demangles parameters only, so it cannot attest
+    // this; the call site can.) [declared-only]
+    float Normalise();                                                                   // 0x004a5310
+    // PC ADDRESS FOUND 2026-08-07 as the callee of cCamera::LookFromObjectCentre 0x004baa90 (the call at
+    // 0x004baae0 resolves here). Name AND parameters are attested -- LR2.MAP line 1516 mangles it
+    // LinearInterpolatation__10QuaternionFRC10QuaternionRC10Quaternionf and line 17521 demangles it at
+    // PS2 0x002E4810 -- so KEEP the OG's misspelling "Interpolatation". The call site corroborates the
+    // shape: thiscall with three pushed args, the float arrived via `push ecx` + `fstp [esp]`. Return
+    // type is UNATTESTED (LR2.MAP demangles parameters only) and the one known caller discards it, so
+    // `void` commits to nothing -- same reasoning as Vector::operator*= above. [declared-only]
+    void LinearInterpolatation(const Quaternion &from, const Quaternion &to, float t);   // 0x004a5780
+    // 0x004a5500 (PS2 __amu__10QuaternionFRC10Quaternion 0x002e44f0, status.json row). Return type
+    // unattested; every known caller (cLegoNormalRacer/cLegoBergRacer::SetOrientation) discards it.
+    void operator*=(const Quaternion &q);                                                // 0x004a5500
+    // Attested in maths.cpp and NOT declared here until reconstructed (no PC addresses, no attested
+    // return types): operator=(const cCompressedQuat&) (0x002e4370),
+    // operator=(const Matrix&) (0x002e45d0),
+    // CreateDirectionOri (0x002e4a30), CreateReorientationQuat (0x002e4cb0).
+};
+
+// Row-major 3x3. The size is PROVEN, not assumed: operator=(const Quaternion&) at PC 0x004a4d30
+// writes param_1[0]..param_1[8] CONTIGUOUSLY. A 3x4 (m[12]) would scatter its rotation part across
+// indices 0,1,2, 4,5,6, 8,9,10 instead. An earlier reconstruction called this `Matrix34 { float m[12]; }`
+// in Camera.cpp -- fabricated on both counts: `Matrix34` has ZERO methods in the PS2 oracle, and the
+// real name `Matrix` has 12 attested methods, all in maths.cpp.
+struct Matrix {
+    float m[9];
+
+    // 0x004a4d30. The attested name is operator=(const Quaternion&) (PS2 0x002e39f0); an earlier
+    // reconstruction invented `FromQuaternion` for it. Returns void, not Matrix& -- the OG sets no
+    // return value.
+    void operator=(const Quaternion &q);
+
+    Matrix *Transpose(const Matrix &src);   // 0x004a5040 [PS2 0x002e3dc0]
+    // Build a rotation matrix from Euler angles held in a Vector. Named by the PS2 twin of
+    // cCamera::FlyCamera, which renders the call as RotAnglesToMatrix__6MatrixFRC6Vector.
+    Matrix *RotAnglesToMatrix(const Vector &angles);   // 0x004a4f60
+
+    // Attested in maths.cpp, not yet reconstructed: operator=(const Quaternion&) (0x002e39f0),
+    // GetMatMul (0x002e3bb0), GetMatMulTransposedFirst (0x002e3c30), RotAnglesToMatrix (0x002e3cb0),
+    // CreateSkewSymTransSquared (0x002e3e10), operator+= (0x002e3e80), Invert (0x002e3ee0),
+    // Determinant (0x002e4010), CreateReorientationMatrix (0x002e4070), TransposedDiagMatMul
+    // (0x002e40b0).
+};
+
+#endif // LR2_MATHS_H

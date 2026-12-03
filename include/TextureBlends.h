@@ -1,0 +1,46 @@
+#ifndef LR2_TEXTUREBLENDS_H
+#define LR2_TEXTUREBLENDS_H
+
+// cTextureBlend / cTextureBlends -- the per-render-group texture-blend block. TYPE NAMES ARE ORACLE-ATTESTED:
+// LR2.MAP carries cTextureBlends::cTextureBlends() (PS2 0x2c80d0, Water.cpp, `multidef` = header-inline, also
+// emitted by Weapons Manager / Weapon Shockwave / Rain / Renderer / Skidmark / ... ), cTextString::Render(
+// cTextureBlends&), cPS2Renderer::RenderOverlay(sOverlayProps&,cTextureBlends&) and
+// cRenderObject::SetForcedTexture(cTextureBlend&). FIELD NAMES ARE [inferred]; the layout is from the ctor
+// (PC 0x00479490 / PS2 0x2c80d0) and from the PC readers cPS2Renderer::CreateRenderSetup (0x004e24f0) and
+// cTextureBlends::RemoveMapType (0x004e2750).
+//
+// A cRenderGroup carries one of these at +0x14 (the PS2 twin of cShootingStars::InitialiseObject runs
+// __ct__14cTextureBlendsFv on rg+0x14). Making it a real member of cRenderGroup is the open spine step
+// `renderblends-member` (the ctor's inline/out-of-line split has to be reproduced first).
+
+// The second dword of a stage. A sub-struct because the OG moves it as ONE dword wherever a stage is copied
+// (cTextureBlend::operator= 0x004e2730, cTextureBlends::RemoveMapType 0x004e2750): a 4-byte struct
+// assignment is exactly that single `mov`, member-wise stores would be three.
+struct sTextureBlendState {
+    unsigned short m_texture;   // +0x00 texture handle, 0xffff = none (cTextString::Render reads stage 0's)
+    unsigned char  m_b6;        // +0x02 ctor 0xf  [role unknown]
+    unsigned char  m_b7;        // +0x03 ctor 3    [role unknown]
+};
+
+// One texture stage (8 bytes).
+struct cTextureBlend {
+    int                m_mapType;   // +0x00 eMapType of this stage, -1 = unused; bit (1 << m_mapType) in the mask
+    sTextureBlendState m_state;     // +0x04
+
+    // 0x004e2730 -- out-of-line member-wise copy (COMDAT in the render-setup TU; caller 0x004e2667 shifts
+    // m_blends[i+1] down onto m_blends[i] with it). Declared, so it is a CALL wherever a blend is assigned.
+    cTextureBlend &operator=(const cTextureBlend &o);
+};
+
+struct cTextureBlends {
+    unsigned int   m_mapTypes;  // +0x00 bit mask of the stages' eMapTypes (the render-setup cache key)
+    short          m_count;     // +0x04 used stages (read with movsx -> signed short)
+    unsigned char  m_b6;        // +0x06 ctor 0    [role unknown]
+    unsigned char  m_b7;        // +0x07 ctor 1    [role unknown]
+    cTextureBlend  m_blends[4]; // +0x08
+
+    cTextureBlends();                          // 0x00479490 (PS2 0x2c80d0) -- defined in src/water/Water.cpp
+    void RemoveMapType(unsigned int mapType);  // 0x004e2750 [name inferred; inline-header method, no oracle line]
+};
+
+#endif // LR2_TEXTUREBLENDS_H

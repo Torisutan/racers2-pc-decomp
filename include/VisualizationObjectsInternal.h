@@ -1,0 +1,68 @@
+#ifndef LR2_VISUALIZATIONOBJECTSINTERNAL_H
+#define LR2_VISUALIZATIONOBJECTSINTERNAL_H
+
+// Visualization Objects Internal.cpp -- the vertex/triangle "packs" and the vzPhysics transform the debug
+// visualiser (Visualization Objects.cpp) builds its meshes with. PS2 oracle: LR2.MAP lists every class and
+// method used here in "Visualization Objects Internal.cpp"; PC obj 0x00501de0..0x00502ce9.
+//
+// Layouts are measured from the PC bodies and agree with the PS2 twins field-for-field (PC has the vptr of
+// the render buffers at +0 where the PS2 build has it at the end -- ABI, not layout).
+
+#include "Maths.h"
+
+// The vertex buffer a vzVertexPack writes into (LR2.MAP: SetBuffer__12vzVertexPackFP13cVertexBuffer).
+// Only slot 12 (byte offset 0x30) is used in this compiland; the PS2 twin calls the same slot (0x38 with the
+// 8-byte GCC vtable header). Slot NAME unattested -- placeholder, the only claims are index and arity.
+// NOTE: WeaponShockwave.cpp / Lightning.cpp / UniqueModifier.cpp still carry TU-local views of this same
+// interface (pending decision #8); none of them includes this header.
+struct cVertexBuffer {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual int  GetCapacity_v12();     // +0x30  vertex capacity (vzVertexPack::Overflow compares against it)
+};
+
+// The index buffer a vzTrianglePack writes into (LR2.MAP: SetBuffer__14vzTrianglePackFP16cPrimitiveBuffer).
+// Slots 1/2 match Models.cpp's cPrimBufView (+0x4 lock/reserve returning 1, +0x8 finalise(1,1)).
+struct cPrimitiveBuffer {
+    virtual void v00();
+    virtual int  Lock_v01(int a, int count, int c);   // +0x4  returns 1 on success
+    virtual void Unlock_v02(int a, int b);            // +0x8
+    int numIndices;                                   // +0x4  (PS2 +0x0) -- Overflow/Build use numIndices/3
+
+    // 0x00502a90 -- StackTriangles__16cPrimitiveBufferFPUsiiii, defined in this compiland (not yet rebuilt).
+    void StackTriangles(unsigned short *tris, int start, int baseVertex, int numTris, int c);
+};
+
+struct vzPhysics {
+    Vector pos;     // +0x00
+    Matrix ori;     // +0x0c
+    Vector scale;   // +0x30
+
+    vzPhysics(const Vector &p, const Matrix &o, const Vector &s);   // 0x00502b30
+    void InverseTransform(Vector &v);                                // 0x00502bf0
+    void Transform(Vector *v);                                       // 0x00502c40
+};
+
+struct vzVertexPack {
+    Vector        *verts;    // +0x0
+    int            count;    // +0x4
+    cVertexBuffer *buffer;   // +0x8
+    int            start;    // +0xc
+
+    vzVertexPack();                                      // 0x005029f0 (vzTrianglePack() folded here)
+    void Reset(int start, Vector *verts, int count);     // 0x005028d0 (vzTrianglePack::Reset folded here)
+    int  Overflow(int n);                                // 0x00502c90
+};
+
+struct vzTrianglePack {
+    unsigned short   *tris;     // +0x0
+    int               count;    // +0x4
+    cPrimitiveBuffer *buffer;   // +0x8
+    int               start;    // +0xc
+
+    int  Overflow(int n);                    // 0x00502cc0
+    void Build(int baseVertex, int n, int c);   // 0x00502a20
+};
+
+#endif // LR2_VISUALIZATIONOBJECTSINTERNAL_H

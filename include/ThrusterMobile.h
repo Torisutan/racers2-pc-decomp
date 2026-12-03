@@ -1,0 +1,39 @@
+#ifndef LR2_THRUSTERMOBILE_H
+#define LR2_THRUSTERMOBILE_H
+
+#include "GenMobile.h"   // cGeneralMobile spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303760)
+
+// Thruster Mobile.cpp — cThrusterMobile object-registry factory (PS2 twin Thruster Mobile.cpp / cRegisterThrusterMobile). cRegisterThrusterMobile::MakeGameObj
+// correlated to the PS2 factory by unique object size 0x19c. Backend base.
+struct sInitThrusterMobile;
+
+// A thruster effect sub-object (@+0x184 / +0x188): slot 0 = scalar-deleting dtor (flag 1), slot 7 (+0x1c) = stop.
+struct sThrusterSub {
+    virtual void Dtor(int flags);   // slot 0
+    virtual void v1() {} virtual void v2() {} virtual void v3() {}
+    virtual void v4() {} virtual void v5() {} virtual void v6() {}
+    virtual void Stop();            // slot 7 (+0x1c)
+};
+
+// **REAL MULTIPLE INHERITANCE 2026-08-06.** Found by the `83 e9 58 e9` enumeration: cThrusterMobile is the
+// ONLY unrowed DESTRUCTOR thunk in the image (the other 22 unrowed thunks are non-dtor / Phase B).
+//   ??1cThrusterMobile@@UAE@XZ     0x00451d60  real dtor -- vtable 0x00531db0 @+0 + 0x00531d60 @+0x58,
+//                                              then tail-jmp ~cGeneralMobile 0x004bcea0
+//   ??_GcThrusterMobile@@UAEPAXI@Z 0x00451d40  scalar deleting dtor (UNTRACKED before this conversion)
+//   [adjustor{88}] thunk           0x00452350  `83 e9 58` + `e9` JMP 0x00451d40 = @88@__dt__15cThrusterMobileFv
+struct cThrusterMobile : cGeneralMobile {
+    cThrusterMobile(sInitThrusterMobile &init);   // 0x451cd0 [declared-only ctor; masked reloc]
+    void ShutDownObject();       // 0x004520d0 (PS2 ShutDownObject__15cThrusterMobileFv, slot 7)
+    void InitialiseObject();     // 0x00451d80 (slot 4) [declared-only; see status.json]
+    virtual ~cThrusterMobile();  // 0x00451d60 (+ ??_G 0x00451d40 + adjustor thunk 0x00452350)
+};
+// The cClassRegistration BASE is proved by the file-scope initialiser at 0x00452330: it pushes the string
+// at 0x00543548 ("cThrusterMobile"), sets ecx to the global 0x0056f6e0, calls the shared base ctor
+// 0x004bd200, and stores the registry vtable 0x00531e00 at +0.
+#include "ClassRegistration.h"
+struct cRegisterThrusterMobile : cClassRegistration {
+    cRegisterThrusterMobile();                        // 0x00452330  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x4522f0  new(0x19c) + cThrusterMobile ctor
+};
+
+#endif // LR2_THRUSTERMOBILE_H

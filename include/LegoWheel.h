@@ -1,0 +1,44 @@
+// Lego Wheel.cpp - cLegoWheel. PS2 twin Lego Wheel.cpp / cLegoWheel. Anchored by GetObjectSize = `mov eax,0x2c8; ret`
+// (unique @0x0044b350, single vtable ref -> no ICF fold). GetObjectSize sweep. See [[legoweapons-subsystem]].
+
+#ifndef LEGOWHEEL_H
+#define LEGOWHEEL_H
+
+#include "Wheel.h"   // cWheel -- the ATTESTED base (its ctor 0x004cc820 is cLegoWheel's base-ctor call)
+
+// **`cLegoWheel : cWheel`, attested 2026-08-06**: its ctor 0x0044b2f0 calls 0x004cc820 = cWheel::cWheel.
+// It installs three vtables -- primary 0x00531a88 @+0, secondary 0x00531a38 @+0x58, third 0x00531a34
+// @+0x18c (the cPassiveForceObject subobject inherited via cWheel; see Wheel.h for why +0x18c is unmodelled).
+// LR2.MAP attests __ct__10cLegoWheelFP10sInitWheel in Lego Wheel.cpp.
+struct cLegoWheel : cWheel {
+    // slots 11/12 -> `@88@` thunks 0x0044ca10 / 0x0044ca20, attested by LR2.MAP as
+    // @88@UpdatePhysics__10cLegoWheelFv / @88@PreparePhysics__10cLegoWheelFv. Declared-only: the real
+    // bodies are not reconstructed and each thunk's jmp operand is a masked reloc.
+    virtual int UpdatePhysics();        // slot 11 -> @88@ thunk 0x0044ca10
+    virtual int PreparePhysics();       // slot 12 -> @88@ thunk 0x0044ca20
+    // LR2.MAP attests BOTH `@88@__dt__10cLegoWheelFv` and `@396@__dt__10cLegoWheelFv`. Declaring the
+    // destructor makes MSVC emit ??1 + ??_G + the 8-byte `@88@` thunk ??_E (0x0044ca30, `sub ecx,0x58;
+    // jmp ??_G`) -- that thunk is the bankable part. The `@396@` twin needs cPassiveForceObject at +0x18c
+    // to be a real base, which Wheel.h deliberately does not model, so it is not emitted (harmless: its
+    // vtable is not emitted either). OG ??_G 0x0044b360 is a documented FLOOR -- retail INLINES the real
+    // dtor into it and null-guards the +0x18c third-base vptr store (`lea eax,[esi+18ch]` / `xor eax,eax`),
+    // neither of which is reproducible without that base.
+    // 0x0044c040 (PS2 PreventCollisionImpulse__10cLegoWheelFP14cCollisionInfo). Slot 13 of the
+    // SECONDARY (cMobilePhysics) vtable 0x00531a38 (+0x34 = 0x0044c040, read 30.11.2026): an OVERRIDE of
+    // the cMobilePhysics virtual, so `this` is the +0x58 subobject (the body never reads it).
+    int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x0044c040
+    virtual ~cLegoWheel();                 // ??_E `@88@` thunk 0x0044ca30 -> ??_G 0x0044b360
+    cLegoWheel(struct sInitWheel &init);   // 0x0044b2f0 -- defined in the .cpp to emit the vtable
+    int GetObjectSize();   // 0x0044b350 (PS2 cLegoWheel::GetObjectSize) -- return 0x2c8
+    void InitialiseObject();   // 0x0044bdc0  base cWheel::InitialiseObject + zero @+0x2ac
+    // 0x0044c630 (PS2 CollisionEffectCallBack__10cLegoWheelFP14cCollisionInfo 0x00353110). CORRECTED
+    // 30.11.2026: it IS in a vtable -- secondary 0x00531a38 slot 4 -- and overrides cMobilePhysics slot 4,
+    // which is why its `this` is the +0x58 subobject (the "negative offsets").
+    void CollisionEffectCallBack(struct cCollisionInfo *info);
+    // 0x0044c100 (PS2 ProcessMessage__10cLegoWheelFR8String24Pv, 928 bytes). CORRECTED 30.11.2026: the old
+    // note said no vtable holds it -- the primary vtable 0x00531a88 has it at slot 15 (+0x3c = 0x0044c100),
+    // so it overrides cObject::ProcessMessage. Forwards eight named messages to `*(this+0x40) + 0x1bc`.
+    void ProcessMessage(struct String24 &msg, void *param);   // 0x0044c100
+};
+
+#endif // LEGOWHEEL_H

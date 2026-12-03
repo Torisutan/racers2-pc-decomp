@@ -1,0 +1,73 @@
+#ifndef LR2_PARTICLES_H
+#define LR2_PARTICLES_H
+
+// Particles.cpp — cParticleManager (a cObject subclass) owning a particle pool as two intrusive
+// doubly-linked lists (active + free) plus a small registered-renderer array. PS2 oracle:
+// Particles.cpp (LR2.MAP). PC cluster ~0x004bd480-0x004bd7c0. The global instance is
+// gParticleManager @0x0067a318 (FreeParticle already referenced from the Explosion effects).
+//
+// cParticle links: prev @+0x60, next @+0x64.
+// cParticleManager: rendererCount @+0x58, renderers[] @+0x5c, activeHead @+0xa0, freeHead @+0xa4.
+
+struct cEffectRenderer;   // opaque; only pointers are stored
+
+#include "Maths.h"   // Vector (cParticle velocity / position)
+
+// LAYOUT 03.12.2026 (Waterfalls.cpp raw cleanup). Pool stride 0x68 (cParticleManager::InitialiseObject).
+// Names [inferred]: cWaterFall::UpdateWaterDrops (PS2 0x327b40) integrates +0x10..+0x18 += +0x00..+0x08
+// and bleeds +0x04, and GetParticle zeroes +0x00..+0x08 -- a velocity/position pair. +0x58 is a
+// per-effect word (the waterfall stores the drop's floor Y there; Geyser zeroes it).
+struct cParticle {
+    Vector     m_vel;          // +0x00  [inferred] (GetParticle: 0)
+    int        m_colour;       // +0x0c  [inferred] (GetParticle: -1; Geyser stores its tint)
+    Vector     m_pos;          // +0x10  [inferred]
+    char       _unk1c[0x58 - 0x1c];
+    float      m_user58;       // +0x58  [inferred] per-effect user word
+    int        _unk5c;
+    cParticle *prev;   // +0x60
+    cParticle *next;   // +0x64
+};
+typedef char _chk_cParticle_user58[(sizeof(Vector) == 0xc && (unsigned)&((cParticle *)0)->m_user58 == 0x58) ? 1 : -1];
+typedef char _chk_cParticle_size[(sizeof(cParticle) == 0x68) ? 1 : -1];
+
+struct cParticleManager {
+    void            *vtable;         // +0x00
+    int             *lookupTable;    // +0x04  render-group cache lookup table
+    int             *orderTable;     // +0x08  render-group cache order table
+    void            *pool;           // +0x0c  particle pool
+    int              field10;        // +0x10
+    int              field14;        // +0x14
+    int              particleCount;  // +0x18
+    int              cacheSize;      // +0x1c  (low 30 bits = element count)
+    int              cacheActive;    // +0x20
+    int              field24;        // +0x24
+    char             _pad[0x58 - 0x28];
+    int              rendererCount;  // +0x58
+    cEffectRenderer *renderers[16];  // +0x5c .. +0x9c
+    void            *poolBase;       // +0x9c  particle pool allocation
+    cParticle       *activeHead;     // +0xa0
+    cParticle       *freeHead;       // +0xa4
+
+    void       RegisterRenderer(cEffectRenderer *r);    // 0x004bd480
+    void       UnregisterRenderer(cEffectRenderer *r);  // 0x004bd4a0
+    cParticle *GetParticle();                           // 0x004bd4f0
+    void       FreeParticle(cParticle *p);              // 0x004bd590
+    void       InitialiseRenderCache(int a, int b, int c, int d);  // 0x004bd5f0  [inferred]
+    void       ClearRenderCache();                      // 0x004bd710  [inferred]
+    void       FreeRenderCache();                       // 0x004bd6d0  free the 3 render-cache tables [inferred, no PS2 twin]
+    void       ShutDownObject();                        // 0x004bd380  (slot 7; PS2 0x2c5ca0) free poolBase@+0x9c + base ShutDownObject
+    void       InitialiseObject();                // 0x004bd2e0  alloc + thread the 4000-particle pool [inferred]
+    int        GetObjectSize();                    // 0x004bd3b0  return 0xac (PS2 cParticleManager::GetObjectSize)
+    int        UpdateObject(float dt);             // 0x004bd3c0  (slot 6; PS2 0x2c5d00) tick every registered renderer
+    void       Render();                           // 0x004bd3f0  (slot 2) open the batch, draw every renderer, close
+};
+
+// The single global particle manager (the effects register as renderers + return particles through it).
+extern cParticleManager gParticleManager;   // 0x0067a318
+
+// Pool-build helpers: pre-init glue (0x004a2f10), plus the shared generic array-element construct helper
+// (0x00401020) and trivial element ctor (0x00409190).
+extern void ParticlePoolPreInit();                                        // 0x004a2f10 [inferred]
+#include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
+
+#endif // LR2_PARTICLES_H
