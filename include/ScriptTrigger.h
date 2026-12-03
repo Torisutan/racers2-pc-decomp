@@ -2,6 +2,10 @@
 #define LR2_SCRIPTTRIGGER_H
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+#include "Maths.h"    // Vector
+#include "FileName.h" // sFileName
+
+struct cEventList;
 
 // Script Trigger.cpp — cScriptTrigger object-registry factory (PS2 twin Script Trigger.cpp / cRegisterScriptTrigger). cRegisterScriptTrigger::MakeGameObj
 // correlated to the PS2 factory by unique object size 0x188. Backend base.
@@ -12,7 +16,20 @@ struct sInitScriptTrigger;
 // Destroy__10cEventListFR9sFileName; PC 0x0047f910.)
 extern void cEventList_Destroy(void *fileName);   // 0x0047f910
 
-struct cScriptTrigger {
+// Real cObject derivation (03.12.2026). Own data read off the ctor 0x0047e8d0 (copies from sInitScriptTrigger
+// +0x34..+0x144) and the bodies below; names [inferred]. sizeof 0x188 = MakeGameObj's new(0x188).
+struct cScriptTrigger : cObject {
+    Vector      m_pos;             // +0x58  init+0x34
+    float       m_radiusSq;        // +0x64  init+0x40 squared (ctor clears m_enabled when < 0.1)
+    sFileName   m_onEnterName;     // +0x68  init+0x44
+    cEventList *m_onEnter;         // +0xe8  EventListCreate(m_onEnterName) in InitialiseObject
+    sFileName   m_fallbackName;    // +0xec  init+0xc4
+    cEventList *m_fallback;        // +0x16c EventListCreate(m_fallbackName)
+    cEventList *m_activeList;      // +0x170 the list Activate fired (ctor 0)
+    int         m_fired;           // +0x174 Activate sets 1 (ctor 0)
+    int         m_enabled;         // +0x178 init+0x144; 0 when the on-enter list has no valid trigger object
+    int         m_showMarker;      // +0x17c Render draws the debug marker only when non-zero (ctor 0)
+    int         m_f180, m_f184;    // +0x180 not touched by ctor/bodies; roles unattested
     cScriptTrigger(sInitScriptTrigger &init);   // 0x47e8d0 [declared-only ctor; masked reloc]
     // 0x0047e9d0 (slot 4; PS2 InitialiseObject__14cScriptTriggerFv 0x2d6070) -- unless flagged out
     // (+0x8 bit 23), create the on-enter (+0x68 -> +0xe8) and fallback (+0xec -> +0x16c) event lists; then
@@ -26,6 +43,7 @@ struct cScriptTrigger {
     // object to the renderer's draw list with the depth key from cRenderer::GetZOrder.
     void Render();               // 0x0047ed20
 };
+typedef char _chk_cScriptTrigger_size[(sizeof(cScriptTrigger) == 0x188) ? 1 : -1];
 struct cRegisterScriptTrigger {
     void *MakeGameObj(int version, void *initData);   // 0x47ee00  new(0x188) + cScriptTrigger ctor
 };

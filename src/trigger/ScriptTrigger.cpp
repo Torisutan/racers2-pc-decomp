@@ -19,7 +19,7 @@ struct cTriggerStoryMgr { int PlayStoryContinuationScript(int script); };   // 0
 struct sFileName;
 extern int EventListCreate(sFileName &name);     // 0x0047f820
 
-#define TF (*(unsigned int *)((char *)this + 8))   // the cObject flags word this function rewrites
+#define TF m_objControl   // the cObject flags word this function rewrites
 
 // cScriptTrigger::InitialiseObject()  (OG 0x0047e9d0, 0xa1 bytes; PS2 0x2d6070, vtable slot 4) -- unless the
 // object is flagged out (+0x8 bit 23), create the on-enter event list from the name at +0x68 (handle to
@@ -44,11 +44,11 @@ extern int EventListCreate(sFileName &name);     // 0x0047f820
 void cScriptTrigger::InitialiseObject()
 {
     if ((TF & 0x800000) == 0) {
-        cEventList *lst = (cEventList *)EventListCreate(*(sFileName *)((char *)this + 0x68));
-        *(cEventList **)((char *)this + 0xe8) = lst;
+        cEventList *lst = (cEventList *)EventListCreate(m_onEnterName);
+        m_onEnter = lst;
         if (lst->HasValidTriggerObject() == 0)
-            *(int *)((char *)this + 0x178) = 0;
-        *(int *)((char *)this + 0x16c) = EventListCreate(*(sFileName *)((char *)this + 0xec));
+            m_enabled = 0;
+        m_fallback = (cEventList *)EventListCreate(m_fallbackName);
     }
     ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
     if ((TF & 2) != 2)
@@ -59,7 +59,7 @@ void cScriptTrigger::InitialiseObject()
             TF = TF | 0x2000000;
     }
     {
-        int b = (*(int *)((char *)this + 0x178) == 0);
+        int b = (m_enabled == 0);
         if ((int)((TF >> 2) & 1) != b)
             TF = (TF & 0xfffffffb) | ((b & 1) << 2);
     }
@@ -72,25 +72,25 @@ void cScriptTrigger::InitialiseObject()
 void cScriptTrigger::Activate()
 {
     cTriggerStoryMgr *sm = ((cTriggerStoryMgr *)g_storyMgr);
-    int cond = *(int *)(*(char **)((char *)this + 0xe8) + 0xad8);
+    int cond = m_onEnter->m_continuationScript;
     cLegoRacer *racer = cTriggerManager::Instance()->m_racer;
     if (cond != 0) {
         if (sm->PlayStoryContinuationScript(cond) != 0) {
-            (*(cEventList **)((char *)this + 0xe8))->Activate(racer, 1);
-            *(int *)((char *)this + 0x174) = 1;
-            *(void **)((char *)this + 0x170) = *(void **)((char *)this + 0xe8);
+            m_onEnter->Activate(racer, 1);
+            m_fired = 1;
+            m_activeList = m_onEnter;
             return;
         }
-        if (*(cEventList **)((char *)this + 0x16c) != 0) {
-            (*(cEventList **)((char *)this + 0x16c))->Activate(racer, 1);
-            *(int *)((char *)this + 0x174) = 1;
-            *(void **)((char *)this + 0x170) = *(void **)((char *)this + 0x16c);
+        if (m_fallback != 0) {
+            m_fallback->Activate(racer, 1);
+            m_fired = 1;
+            m_activeList = m_fallback;
             return;
         }
     } else {
-        (*(cEventList **)((char *)this + 0xe8))->Activate(racer, 1);
-        *(int *)((char *)this + 0x174) = 1;
-        *(void **)((char *)this + 0x170) = *(void **)((char *)this + 0xe8);
+        m_onEnter->Activate(racer, 1);
+        m_fired = 1;
+        m_activeList = m_onEnter;
     }
 }
 
@@ -109,8 +109,8 @@ void *cRegisterScriptTrigger::MakeGameObj(int version, void *initData)
 void cScriptTrigger::ShutDownObject()
 {
     ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    cEventList_Destroy((char *)this + 0xec);
-    cEventList_Destroy((char *)this + 0x68);
+    cEventList_Destroy(&m_fallbackName);
+    cEventList_Destroy(&m_onEnterName);
 }
 
 #include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc) + GetZOrder(const Vector*) 0x004bdf00
@@ -150,7 +150,7 @@ struct cRenderListV {
 // RE-FETCHED via Instance() rather than cached across the vcall -- neither is hoisted.
 void cScriptTrigger::Render()
 {
-    if (*(int *)((char *)this + 0x17c) == 0)
+    if (m_showMarker == 0)
         return;
 
     // The OG MATERIALISES the +8 flag address (`add eax,8; mov eax,[eax]`) rather than folding it.
@@ -159,7 +159,7 @@ void cScriptTrigger::Render()
     if (((f & 8) | ((f >> 1) & 8)) != 0)
         return;
 
-    unsigned int trig = ((cEventList *)*(void **)((char *)this + 0xe8))->GetTriggerObject();
+    unsigned int trig = m_onEnter->GetTriggerObject();
     Vector *src = ((cTrigObjPosV *)*(void **)(trig + 0x54))->GetWorldPos();
 
     Vector v;

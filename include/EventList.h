@@ -67,7 +67,7 @@ struct cEventList : cObject {
     int   m_finish;                 // +0xa3c  how the list ended: 1 skipped, 2 yes, 3 no
     char  scriptName[0x80];         // +0xa40  script file name (sFileName copy, ctor rep movsd)
     char  m_name[0x18];             // +0xac0  String24 list name (ctor "noname"; GetEventList key)
-    int   _unkad8;                  // +0xad8  (ctor 0)
+    int   m_continuationScript;     // +0xad8  (ctor 0) story continuation-script id; cScriptTrigger::Activate asks the story manager to play it [name inferred]
     int   m_jumpPoint;              // +0xadc  pending jump-point world (Activate diverts to the foyer)
 
     // --- class statics: NAMES ATTESTED by LR2.MAP (Scripted Event List.cpp); PC addresses by use ---
