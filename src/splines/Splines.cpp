@@ -24,27 +24,12 @@ extern float g_three52f440;                       // 0x0052f440 (= 3.0f)
 
 // --- TU-local layout views (see LAYOUT NOTE) ---------------------------------------------------
 
-struct cSpline {
-    void  RealDtor();                             // 0x004d0ee0 [declared-only; masked reloc] the base
-                                                  //   dtor half (0x75 B, out of band, PS2-inlined so it
-                                                  //   carries no PS2 twin symbol)
-    void *ScalarDeletingDtor(char flags);         // 0x004d0e70  the MSVC ??_G shape (vtable slot 0 of
-                                                  //   0x005369d8 -- the factory destroy path)
-    float ReCalculateSplineLength();              // 0x004d1a70
-
-    // --- added 2026-10-20 for row 0x004d2670 -------------------------------------------------
-    // MakeModel: LR2.MAP 13983 cSpline::MakeModel(cModel*) (Splines.cpp). The parameter MUST be a
-    // pointer to a CLASS-tagged cModel: the retail mangled label is
-    // ?MakeModel@cSpline@@QAEXPAVcModel@@@Z and PAV (not PAU) is what the OG carries.
-    void  MakeModel(class cModel *pModel);        // 0x004d2670 (PS2 0x0021BFB0)
-    void  MakeSectionVertices(int &idx, int seg) const;
-                                                  // 0x004d1980, LR2.MAP 13976 (the C before the F is
-                                                  //   the const qualifier); PC __thiscall, ret 8
-    void  Fn4d1f70(int *pIdx);                    // 0x004d1f70 -- PC-only and UNNAMED: [inferred]
-                                                  //   address-derived placeholder, no MAP symbol
-    static short MaterialIndex;                   // 0x0067b798 (LR2.MAP 23190, .sbss size 2)
-    static short BitMapNum;                       // 0x0067b7c4 (LR2.MAP 23191, .sbss size 2)
-};
+// cSpline (and its cSplSection record) moved to include/Spline.h on 03.12.2026: a real cObject subclass
+// with named members, shared with cSplineSkeleton / cCinematicSpline. RealDtor 0x004d0ee0 is the base dtor
+// half (0x75 B, out of band, PS2-inlined so it carries no PS2 twin symbol); MakeModel's parameter MUST be a
+// class-tagged cModel (retail ?MakeModel@cSpline@@QAEXPAVcModel@@@Z); MakeSectionVertices is const
+// (LR2.MAP 13976), PC __thiscall ret 8.
+#include "Spline.h"
 
 struct cCubicSpline {
     cCubicSpline(int count, float tension);       // 0x004d15e0 (PS2 __ct__11cCubicSplineFiFf 0x0021AD20)
@@ -154,21 +139,20 @@ void cCubicSpline::CreateFirstDerivative()
 // ST0, so the function RETURNS the length. Declaring it void makes MSVC emit FSTP at 0x004d1a93.
 float cSpline::ReCalculateSplineLength()
 {
-    char *b = (char *)this;
-    int mode = *(int *)(b + 0x5c);
-    int segs = *(int *)(b + 0x60);
+    int mode = m_closed;
+    int segs = m_numSections;
     float total = g_zero52f2f0;
     if (mode == 0)
         segs--;
     if (segs > 0) {
-        char *p = (char *)*(int *)(b + 0x58) + 0x18;
+        cSplSection *p = m_sections;
         do {
-            total += *(float *)p;
-            p += 0x20;
+            total += p->m_length;
+            p++;
             segs--;
         } while (segs != 0);
     }
-    *(float *)(b + 0x68) = total;
+    m_length = total;
     return total;
 }
 // ================================================================================================
@@ -297,11 +281,7 @@ struct cSplModel {                                 // the part of cModel this me
     int                 detailCount;               // +0x20   1
 };
 
-struct cSplSection {                               // 0x20 bytes; only the six floats this body reads are
-    Vector a;                                      //   attested (cSpline+0x58 array, stride 0x20)
-    Vector b;                                      // +0x0c
-    char   pad18[8];
-};
+// cSplSection (0x20-byte section record, cSpline::m_sections) lives in include/Spline.h.
 
 // --- renderer / resource vtable views -------------------------------------------------------------
 // Index buffer handed back by renderer slot +0x100. Same shape as AISystem's cAIIndexBuffer: Lock

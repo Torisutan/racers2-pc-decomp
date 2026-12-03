@@ -63,7 +63,12 @@ struct cAnimMaster : cObject {
     int           m_animBufSize;    // +0x080  copied from owner+0x190, handed to every player ctor
     int           m_mode;           // +0x084  state: UpdateObject runs only in 1/2 (ScriptActor sets 1)
     int           m_runState;       // +0x088  1 once Helper4c5b50 has bound RUN_LOOP
-    int           m_speed;          // +0x08c  1.0f stored/forwarded as a RAW DWORD (SetManualSpeed takes int)
+    // +0x08c  1.0f stored/forwarded as a RAW DWORD (SetManualSpeed takes int); cSplineSkeleton::ResetAnimParams
+    // stores a real float into it (fld/fstp) -> float view in a layout-neutral anonymous union (03.12.2026).
+    union {
+        int       m_speed;
+        float     m_speedF;
+    };
     cAnimElem    *m_elems[4];       // +0x090  the 4 anim players
     cAnimHandler *m_handler;        // +0x0a0  cAnimHandler::GetHandler()
     int           m_numAnims;       // +0x0a4  valid entries of m_animIds

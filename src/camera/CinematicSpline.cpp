@@ -6,12 +6,11 @@
 // Struct: spline (cSpline*) @+0x0; the spline caches its total arc length @+0x68.
 
 #include "CinematicSpline.h"   // canonical layout (this TU is its LR2.MAP owner)
+#include "Spline.h"            // cSpline : cObject (m_length @+0x68), shared since 03.12.2026
 
-// cSpline is Splines.cpp's type and is deliberately OPAQUE in CinematicSpline.h (GetLength reaches
-// through it by documented offset rather than defining it). SetSpline has to CALL one of its methods,
-// which needs a complete type, so it is completed HERE, .cpp-LOCAL and METHOD-ONLY: no data members,
-// no layout, nothing another TU could collide with. Do NOT add fields to this — read through `spline`
-// by offset the way GetLength does.
+// cSpline is the shared include/Spline.h type (03.12.2026; GetLength reads its m_length). The length
+// recompute SetSpline calls is not named by the oracle, so it stays on this .cpp-local METHOD-ONLY view
+// (no data members) instead of inventing a cSpline method name -- TODO once 0x004d1a20 is attested.
 struct cSplineLengthView {
     // 0x004d1a20. Sums each segment's length via cSpline::CalculateCurveLength(i, 1.0f, 0, 1) and
     // caches the total at +0x68. Returns the total as a float; SetSpline DISCARDS it.
@@ -24,7 +23,7 @@ struct cSplineLengthView {
 // PS2 0x27bbf0 / PC 0x45dc60 (6B). Cached total arc length of the underlying spline.
 float cCinematicSpline::GetLength()
 {
-    return *(float*)(spline + 0x68);
+    return spline->m_length;
 }
 
 // PS2 SetSpline__16cCinematicSplineFP7cSpline / PC 0x45dc40 (0x12, 6 insns).
@@ -35,6 +34,6 @@ float cCinematicSpline::GetLength()
 // writing it as a discarded expression is what reproduces that, no trick required.
 void cCinematicSpline::SetSpline(cSpline *s)
 {
-    spline = (char *)s;
+    spline = s;
     ((cSplineLengthView *)s)->CalculateSplineLength();
 }

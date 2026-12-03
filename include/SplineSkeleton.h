@@ -5,41 +5,51 @@
 // InitialiseObject/UpdateObject/ResetAnimParams/SetSplineAndSkeleton/StartMotion/StopMotion) plus its
 // cRegisterSplineSkeleton factory. A cObject-derived game object that drives a cSkeleton along a cSpline.
 //
-// Fields (only what an implemented method touches; offsets are PC, confirmed equal to the PS2 twin):
-//   +0x88  cSpline*    - the spline (null-checked by StartMotion together with +0x8c)
-//   +0x8c  cSkeleton*  - the driven skeleton. Its +0x1e4 is the skeleton's cAnimMaster back-pointer,
-//                        independently attested by cAnimMaster's ctor (AnimMaster.h: "sets owner+0x1e4
-//                        = this") and by cSkeleton::ShutDownObject freeing the @+0x1e4 sub-object.
-//   +0xb8  float       - the anim parameter seeded into cAnimMaster+0x8c by ResetAnimParams (x87 fld/fstp)
-//   +0xbc  int         - cleared by ResetAnimParams [inferred type: the OG store is `mov dword ptr,0`,
-//                        which is the same encoding for an int 0 and a float 0.0f]
+// Fields: see the DATA MEMBERS block of cSplineSkeleton below (03.12.2026: real cObject subclass).
 
 #ifndef SPLINESKELETON_H
 #define SPLINESKELETON_H
 
 #include "AnimMaster.h"   // cAnimMaster::ResetAnimations (the skeleton's @+0x1e4 sub-object)
 
-// The cSkeleton sub-object at skeleton+0x54 that StartMotion pokes. Its CLASS NAME IS UNKNOWN -- neither
-// LR2.MAP nor the PS2 twin names it (the PS2 code reaches the same object at skeleton+0x50 and its flag byte
-// at +0x8, PC at +0xc). Modelled as a placeholder-virtual view: only vtable slot 0 and the bit-0 flag are
-// used. [inferred] the flag is a 1-bit BITFIELD: the OG's `(x ^ b) & 1 ^ x` store is MSVC's canonical
-// single-bit bitfield assignment, and the PS2 twin writes the same bit as `x & 0xfe | b`.
-struct cSkeletonMotionSub {
-    virtual int Slot0(int arg);   // vtable slot 0 (PS2 calls the same method via its slot 2 = PC slot 0 + 8)
-    int _pad4;                    // +0x04
-    int _pad8;                    // +0x08
-    unsigned int m_bit0 : 1;      // +0x0c bit 0
-    unsigned int _rest : 31;
+// The skeleton sub-object at skeleton+0x54 that StartMotion pokes (formerly the placeholder view
+// `cSkeletonMotionSub`) IS cObject::m_physics -- cSkeleton is a cObject, and +0x54 is cObject's physics body
+// (PS2 +0x50: cObject's PS2 layout is the PC one shifted -4). Its slot-0 virtual is cAtomPhysics::IsMobile(int)
+// and the +0x0c bit 0 is cAtomPhysics::m_immobile (MobilePhysics.h), so the idiom reads: freeze the
+// skeleton's own physics while the spline drives it (immobile = IsMobile(0)).
+#include "Spline.h"     // cSpline : cObject (m_length @+0x68)
+#include "Skeleton.h"   // cSkeleton (m_physics @+0x54, m_animMaster @+0x1e4)
+#include "InitCObject.h"
+
+// sInitSplineSkeleton -- the spawn descriptor (PS2 __ct__15cSplineSkeletonFP19sInitSplineSkeleton takes it BY
+// POINTER). 0x74 bytes: ConvertInitDataToNewFormat upgrades older blobs to exactly that size. The base is the
+// 0x34-byte sInitCObject (InitCObject.h); the ctor 0x004d62b0 copies +0x64..+0x70 into the object's
+// +0xac..+0xb8. Names are repo-local. MERGED 03.12.2026 with the TU-local flat copy in
+// src/events/ScriptActor.cpp (same 0x74 layout: ctl / two String24 / two String24 / four dwords).
+struct sInitSplineSkeleton : sInitCObject {
+    String24 splineName;     // +0x34  copied to cSplineSkeleton::m_splineName (InitialiseObject)
+    String24 skeletonName;   // +0x4c  copied to cSplineSkeleton::m_skeletonName
+    int      f64;            // +0x64  -> m_ac (version 2 blobs default it to 0) [meaning TODO]
+    int      f68;            // +0x68  -> m_b0 (version 2 default 0) [meaning TODO]
+    float    speedPercent;   // +0x6c  -> m_speedPercent (version 2 default 0)
+    float    animSpeed;      // +0x70  -> m_animSpeed (versions 2 and 3 default it to 1.0f). cScriptActor::
+                             //        Initialise 0x0047c090 does NOT write it (the OG passes stack residue;
+                             //        both platforms zero exactly three dwords, PS2 0x002ea468/6c/78).
+
+    // cScriptActor::Initialise's in-place build (OG 0x0047c090): the two name copies run BEFORE the two
+    // String24("") ctor calls, which run BEFORE the three dword stores -- so the names are mem-initialised
+    // and the dwords are assigned in the BODY.
+    sInitSplineSkeleton(int ctl, const String24 &name, const String24 &owner)
+        : sInitCObject(ctl, name, owner), splineName(""), skeletonName("")
+    {
+        f64 = 0;
+        f68 = 0;
+        speedPercent = 0.0f;
+    }
 };
+typedef char _chk_sInitSplineSkeleton_size[(sizeof(sInitSplineSkeleton) == 0x74) ? 1 : -1];
 
-// Both attested by LR2.MAP (__vt__7cSpline / cSkeleton in skeleton.cpp); declared here only so
-// SetSplineAndSkeleton carries its PS2-attested parameter TYPES (a byte-matching body can still have a
-// wrong signature -- the mangled name is what pins it for cross-TU linking).
-struct cSpline;
-struct cSkeleton;
-struct sInitSplineSkeleton;   // the factory's init blob (PS2 __ct__15cSplineSkeletonFP19sInitSplineSkeleton takes it BY POINTER)
-
-struct cSplineSkeleton {
+struct cSplineSkeleton : cObject {
     // CTOR ADDRESS CORRECTED 2026-10-15: the header used to pin this at 0x004d6b00, which is a
     // DIFFERENT, still-unidentified sibling class (eObjType 9, vtable 0x00536ac0, lives in
     // src/unknown/tu_004d62b0.cpp -- see SplineSkeleton.cpp:112-118). Ours is 0x004d62b0: exact body match
@@ -53,11 +63,28 @@ struct cSplineSkeleton {
     void StopMotion();        // 0x004d65a0 (PS2 StopMotion__15cSplineSkeletonFv      @0x002c6540)
     void SetSplineAndSkeleton(cSpline *spline, cSkeleton *skel);   // 0x004d64d0
                               // (PS2 SetSplineAndSkeleton__15cSplineSkeletonFP7cSplineP9cSkeleton @0x002c63f0)
-};
 
-// this->skeleton(+0x8c)->animMaster(+0x1e4). The OG re-derives this chain per use (it reloads +0x8c after
-// the call rather than caching the pointer), so the source spells it out at each use site.
-#define SPLINESKEL_ANIM(o) (*(cAnimMaster **)(*(char **)((char *)(o) + 0x8c) + 0x1e4))
+    // ===== DATA MEMBERS (03.12.2026; was raw `(char *)this + N`) =====
+    // Offsets from the PC ctor 0x004d62b0 (= PS2 0x2c60a0, same offsets) and every body in
+    // src/splineskeleton/SplineSkeleton.cpp. Size 0xc0 = MakeGameObj's allocation. Names repo-local.
+    String24     m_splineName;     // +0x58  from init->splineName; GetcObject key for m_spline
+    String24     m_skeletonName;   // +0x70  from init->skeletonName; GetcObject key for m_skeleton
+    cSpline     *m_spline;         // +0x88  the path (ctor 0)
+    cSkeleton   *m_skeleton;       // +0x8c  the driven skeleton (ctor 0)
+    float        m_splineLength;   // +0x90  copy of m_spline->m_length
+    int          _unk94;           // +0x94  ctor 0; not read by any reconstructed body (TODO)
+    float        m_speed;          // +0x98  m_splineLength * m_speedPercent * 0.01f (ctor 0)
+    unsigned int m_flags;          // +0x9c  bit 0x20 = motion stopped / unresolved; ctor 2
+    Vector       m_a0;             // +0xa0  zeroed by ctor and InitialiseObject [meaning TODO]
+    int          m_ac;             // +0xac  from init->f64 [meaning TODO]
+    int          m_b0;             // +0xb0  from init->f68 [meaning TODO]
+    float        m_speedPercent;   // +0xb4  from init->speedPercent (percent of the spline length per second)
+    float        m_animSpeed;      // +0xb8  from init->animSpeed; ResetAnimParams seeds the anim master with it
+    int          m_animReset;      // +0xbc  InitialiseObject 1, ResetAnimParams 0 [name inferred]
+};
+typedef char _chk_cSplineSkeleton_size[(sizeof(cSplineSkeleton) == 0xc0) ? 1 : -1];
+typedef char _chk_cSplineSkeleton_spline[(offsetof(cSplineSkeleton, m_spline) == 0x88) ? 1 : -1];
+typedef char _chk_cSplineSkeleton_anim[(offsetof(cSplineSkeleton, m_animSpeed) == 0xb8) ? 1 : -1];
 
 // cClassRegistration lives in its own header now -- it is the common base of EVERY cRegisterX object, and
 // gained a second consumer (cRegisterWeaponPickup) in tick 32d. Definition unchanged.

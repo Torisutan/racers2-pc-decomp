@@ -128,7 +128,13 @@ struct cAtomPhysics {
     // cMobilePhysics::m_owner, ready for the `cMobilePhysics : cAtomPhysics` rebase.
     cObject    *m_owner;   // +0x04   the cObject this body is attached to (its +0x50 is the bounding radius)
     int         f8;        // +0x08
-    int         flags;     // +0x0c   low two bits cleared on construction
+    // +0x0c   low two bits cleared on construction. Bit 0 = immobile (same bit as cMobilePhysics::m_immobile);
+    // the BITFIELD view is what reproduces the OG's `(x ^ b) & 1 ^ x` single-bit stores (cSplineSkeleton's
+    // freeze-physics idiom). Anonymous union, layout-neutral (03.12.2026).
+    union {
+        int          flags;
+        struct { unsigned int m_immobile : 1; };
+    };
     Quaternion  quat;      // +0x10   built as identity, then normalised
     Vector      pos;       // +0x20   copied from owner+0x58
     Matrix      mat;       // +0x2c   derived from quat

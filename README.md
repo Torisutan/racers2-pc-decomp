@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **11.1 %** of game code bytes `###...........................`  
-Byte-identical: **26.9 %** of game functions `########......................`
+Byte-identical: **27.0 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,942 (26.9 %) | 117,170 (11.1 %) |
+| Byte-identical with the original | 1,947 (27.0 %) | 117,559 (11.1 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,086 | 341,431 |
+| Written, not yet byte-identical | 1,081 | 341,042 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,664
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,642
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -243,8 +243,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/specialchars/SpecialChars.cpp` | 9/14 | 48.4 % |
 | `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |
 | `src/splinelinker/SplineLinker.cpp` | 1/2 | 5.1 % |
-| `src/splines/Splines.cpp` | 2/6 | 3.2 % |
-| `src/splineskeleton/SplineSkeleton.cpp` | 5/11 | 10.3 % |
+| `src/splines/Splines.cpp` | 3/6 | 5.5 % |
+| `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 2/2 | 100.0 % |
 | `src/story/StoryControl.cpp` | 44/54 | 62.1 % |
 | `src/sunshine/Sunshine.cpp` | 2/5 | 4.4 % |

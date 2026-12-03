@@ -37,39 +37,9 @@ struct cObjectControl {
                    int p6, unsigned char p7, int p8, int p9, int p10);   // 0x00404150 (`ret 0x28`)
 };
 
-// sInitSplineSkeleton -- the init blob cSplineSkeleton ctor 0x004d62b0 consumes BY POINTER (PS2
-// __ct__15cSplineSkeletonFP19sInitSplineSkeleton). Size 0x74: it is the esp+4 slot of OG 0x0047c090 and
-// the frame (4 + 0x74 + 0x18 + 0x18) resolves to exactly the 0xa8 the prologue reserves. The four 24-byte
-// fields ARE String24 members, NOT raw buffers -- the OG writes them two different ways and both are
-// visible in 0x0047c090: +0x04/+0x1C are 6-dword copies (rep movsd at 0x0047c0f8 / 0x0047c108 = the
-// implicit copy-ctor of String24) while +0x34/+0x4C get a String24(const char*) CTOR CALL on the member
-// (0x0047c106 / 0x0047c114, ECX = blob+0x34 / blob+0x4C). The OG also emits no default-ctor call for the
-// blob at all, so the whole thing is one mem-initialiser list; and because the OG runs the two copies
-// BEFORE those two ctor calls, which in turn run BEFORE the three int stores, the members must be
-// declared in exactly this order and the ints must be assigned in the ctor BODY.
-// TODO: LR2.MAP attests the type name and nothing else; every field name here is descriptive.
-struct sInitSplineSkeleton {
-    unsigned int ctl;         // +0x00 packed cObjectControl dword (cSplineSkeleton ctor never reads it)
-    String24     name04;      // +0x04
-    String24     name1C;      // +0x1C
-    String24     name34;      // +0x34
-    String24     name4C;      // +0x4C
-    int          unk64;       // +0x64 -> object+0xAC (ctor reads it at 0x004d6302)
-    int          unk68;       // +0x68 -> object+0xB0
-    int          unk6C;       // +0x6C -> object+0xB4
-    int          unk70;       // +0x70 -> object+0xB8. NOT written here: the OG reads stack residue, and
-                              //       both platforms zero exactly three dwords (PS2 0x002ea468/6c/78)
-
-    // The initialiser order below IS the OG instruction order (declared order wins over the written
-    // order); the three int assignments belong to the body because the OG emits them after the ctor calls.
-    sInitSplineSkeleton(const cObjectControl &c, const String24 &nameA, const String24 &nameB)
-        : ctl(c.word), name04(nameA), name1C(nameB), name34(""), name4C("")
-    {
-        unk64 = 0;
-        unk68 = 0;
-        unk6C = 0;
-    }
-};
+// sInitSplineSkeleton (the 0x74-byte blob the cSplineSkeleton ctor 0x004d62b0 takes BY POINTER) is the shared
+// definition in include/SplineSkeleton.h since 03.12.2026 (this TU's flat copy was merged into it; its ctor
+// reproduces this function's build order).
 
 // [inferred] TU-local view -- no oracle symbol. The OG frame of 0x0047c090 tiles its locals
 // [cObjectControl @L+0x00][sInitSplineSkeleton @L+0x04][String24 @L+0x78][String24 @L+0x90], and MSVC
@@ -84,7 +54,7 @@ struct sScriptActorInitBlock {
     // "NoName" second at L+0x90 -- the OG order. Member-init order then gives the OG body order:
     // control ctor, ctl store, name04 copy, name1C copy, name34/name4C ctor calls, three int stores.
     sScriptActorInitBlock(const String24 &nameA, const String24 &nameB)
-        : control(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), init(control, nameA, nameB) {}
+        : control(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), init(control.word, nameA, nameB) {}
 };
 
 // Sized + placeholder-virtual view of cSplineSkeleton, needed so the new-expression below emits the OG

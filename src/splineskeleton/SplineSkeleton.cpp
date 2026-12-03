@@ -35,10 +35,10 @@ float gSplineSkeletonTwoPi = PI + PI;   // 0x0067bb3c (written once at init, nev
 // store instead of caching it across the call, so the source re-spells it (SPLINESKEL_ANIM twice).
 void cSplineSkeleton::ResetAnimParams()
 {
-    SPLINESKEL_ANIM(this)->ResetAnimations();
-    float v = *(float *)((char *)this + 0xb8);
-    *(float *)((char *)SPLINESKEL_ANIM(this) + 0x8c) = v;
-    *(int *)((char *)this + 0xbc) = 0;
+    m_skeleton->m_animMaster->ResetAnimations();
+    float v = m_animSpeed;
+    m_skeleton->m_animMaster->m_speedF = v;
+    m_animReset = 0;
 }
 
 // cSplineSkeleton::StartMotion()  (OG 0x004d6530, 0x65 bytes; PS2 0x002c6480) - begin the spline motion:
@@ -50,15 +50,14 @@ void cSplineSkeleton::ResetAnimParams()
 // vtable slot differs by the PS2's 2-slot prefix -- PC wins for the PC deliverable.
 void cSplineSkeleton::StartMotion()
 {
-    char *b = (char *)this;
-    if (*(void **)(b + 0x8c) != 0 && *(void **)(b + 0x88) != 0) {
-        *(float *)(b + 0x98) = *(float *)(b + 0xb4) * *(float *)(b + 0x90) * 0.01f;
-        *(unsigned int *)(b + 0x9c) &= 0xffffffdf;
-        cSkeletonMotionSub *s = *(cSkeletonMotionSub **)(*(char **)(b + 0x8c) + 0x54);
+    if (m_skeleton != 0 && m_spline != 0) {
+        m_speed = m_speedPercent * m_splineLength * 0.01f;
+        m_flags &= 0xffffffdf;
+        cAtomPhysics *s = m_skeleton->m_physics;
         int on = 1;
-        if (s->Slot0(0) == 0)
+        if (s->IsMobile(0) == 0)
             on = 0;
-        s->m_bit0 = on;
+        s->m_immobile = on;
     }
 }
 
@@ -75,11 +74,10 @@ void cSplineSkeleton::StartMotion()
 // Same floor class as the CalculateCheckSum accumulator/counter swap. Not blessed.
 void cSplineSkeleton::StopMotion()
 {
-    char *b = (char *)this;
-    if (*(void **)(b + 0x8c) != 0 && *(void **)(b + 0x88) != 0) {
-        cSkeletonMotionSub *s = *(cSkeletonMotionSub **)(*(char **)(b + 0x8c) + 0x54);
-        s->m_bit0 = 0;
-        *(unsigned int *)(b + 0x9c) |= 0x20;
+    if (m_skeleton != 0 && m_spline != 0) {
+        cAtomPhysics *s = m_skeleton->m_physics;
+        s->m_immobile = 0;
+        m_flags |= 0x20;
     }
 }
 
@@ -90,16 +88,15 @@ void cSplineSkeleton::StopMotion()
 // OG RE-LOADS this+0x88 for the last copy rather than reusing the argument register.
 void cSplineSkeleton::SetSplineAndSkeleton(cSpline *spline, cSkeleton *skel)
 {
-    char *b = (char *)this;
-    *(void **)(b + 0x88) = spline;
-    *(void **)(b + 0x8c) = skel;
-    cSkeletonMotionSub *s = *(cSkeletonMotionSub **)((char *)skel + 0x54);
+    m_spline = spline;
+    m_skeleton = skel;
+    cAtomPhysics *s = skel->m_physics;
     int on = 1;
-    if (s->Slot0(0) == 0)
+    if (s->IsMobile(0) == 0)
         on = 0;
-    s->m_bit0 = on;
-    float v = *(float *)(*(char **)(b + 0x88) + 0x68);
-    *(float *)(b + 0x90) = v;
+    s->m_immobile = on;
+    float v = m_spline->m_length;
+    m_splineLength = v;
 }
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -133,21 +130,22 @@ void *cRegisterSplineSkeleton::MakeGameObj(int version, void *initData)
 int cRegisterSplineSkeleton::ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
                                                         unsigned int avail)
 {
+    sInitSplineSkeleton *init = (sInitSplineSkeleton *)data;
     switch (version) {
     case 3:
         if (avail < 0x74)
             return 0;
         size = 0x74;
-        *(float *)((char *)data + 0x70) = 1.0f;
+        init->animSpeed = 1.0f;
         return 1;
     case 2:
         if (avail < 0x74)
             return 0;
         size = 0x74;
-        *(int *)((char *)data + 0x64) = 0;
-        *(int *)((char *)data + 0x68) = 0;
-        *(int *)((char *)data + 0x6c) = 0;
-        *(float *)((char *)data + 0x70) = 1.0f;
+        init->f64 = 0;
+        init->f68 = 0;
+        init->speedPercent = 0.0f;
+        init->animSpeed = 1.0f;
         return 1;
     }
     return 0;
@@ -194,41 +192,40 @@ cRegisterSplineSkeleton RegisterSplineSkeleton;   // 0x0067bb00
 void cSplineSkeleton::InitialiseObject()
 {
     ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10 (real base init)
-    char *b = (char *)this;
-    char *init = *(char **)(b + 0x44);
-    *(String24 *)(b + 0x58) = *(String24 *)(init + 0x34);
-    *(String24 *)(b + 0x70) = *(String24 *)(init + 0x4c);
-    *(void **)(b + 0x8c) = 0;
-    *(void **)(b + 0x88) = 0;
+    sInitSplineSkeleton *init = (sInitSplineSkeleton *)m_objInit;
+    m_splineName = init->splineName;
+    m_skeletonName = init->skeletonName;
+    m_skeleton = 0;
+    m_spline = 0;
     {
         String24 t(DAT_553888);
-        if (!(*(String24 *)(b + 0x58) == t))
+        if (!(m_splineName == t))
             goto haveSpline;
     }
-    *(unsigned int *)(b + 0x9c) |= 0x20;
+    m_flags |= 0x20;
     return;
 haveSpline:
-    *(void **)(b + 0x88) = GetcObject_004a37f0(*(String24 *)(b + 0x58), 1, 0);
+    m_spline = (cSpline *)GetcObject_004a37f0(m_splineName, 1, 0);
     {
         String24 t(DAT_553888);
-        if (!(*(String24 *)(b + 0x70) == t))
+        if (!(m_skeletonName == t))
             goto haveSkeleton;
     }
-    *(unsigned int *)(b + 0x9c) |= 0x20;
+    m_flags |= 0x20;
     return;
 haveSkeleton:
-    *(void **)(b + 0x8c) = GetcObject_004a37f0(*(String24 *)(b + 0x70), 1, 0);
+    m_skeleton = (cSkeleton *)GetcObject_004a37f0(m_skeletonName, 1, 0);
     {
-        cSkeletonMotionSub *sub = *(cSkeletonMotionSub **)(*(char **)(b + 0x8c) + 0x54);
+        cAtomPhysics *sub = m_skeleton->m_physics;
         int on = 1;
-        if (sub->Slot0(0) == 0)
+        if (sub->IsMobile(0) == 0)
             on = 0;
-        sub->m_bit0 = on;
-        *(float *)(b + 0x90) = *(float *)(*(char **)(b + 0x88) + 0x68);
-        *(float *)(b + 0x98) = *(float *)(b + 0x90) * *(float *)(b + 0xb4) * 0.01f;
-        *(int *)(b + 0xbc) = 1;
-        if (*(void **)(*(char **)(b + 0x8c) + 0x1e4) != 0)
+        sub->m_immobile = on;
+        m_splineLength = m_spline->m_length;
+        m_speed = m_splineLength * m_speedPercent * 0.01f;
+        m_animReset = 1;
+        if (m_skeleton->m_animMaster != 0)
             ResetAnimParams();
-        *(Vector *)(b + 0xa0) = Vector(0.0f, 0.0f, 0.0f);
+        m_a0 = Vector(0.0f, 0.0f, 0.0f);
     }
 }

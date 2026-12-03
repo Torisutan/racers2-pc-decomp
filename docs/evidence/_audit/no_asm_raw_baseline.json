@@ -12,9 +12,6 @@
   "include/ScriptedEvents.h": {
    "OFFSET": 2
   },
-  "include/SplineSkeleton.h": {
-   "OFFSET": 1
-  },
   "include/WeaponSlizer.h": {
    "OFFSET": 1
   },
@@ -474,10 +471,7 @@
   },
   "src/splines/Splines.cpp": {
    "CHARARITH": 4,
-   "OFFSET": 29
-  },
-  "src/splineskeleton/SplineSkeleton.cpp": {
-   "OFFSET": 17
+   "OFFSET": 25
   },
   "src/sunshine/Sunshine.cpp": {
    "OFFSET": 24

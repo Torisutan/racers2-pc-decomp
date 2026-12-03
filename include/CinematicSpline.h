@@ -12,7 +12,7 @@
 struct cSpline;   // opaque; only ever passed through
 
 struct cCinematicSpline {
-    char *spline;        // +0x00
+    cSpline *spline;     // +0x00  (complete type: include/Spline.h; m_length @+0x68)
     char  pad_4[0xc];
     int   m_flag;        // +0x10 -- zeroed by the ctor
     char  pad_14[0x1c];  // pad to the OG's 0x30 allocation size
