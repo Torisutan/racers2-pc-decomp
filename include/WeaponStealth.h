@@ -39,7 +39,17 @@ struct cStealthTarget {
 // tail-jmp goes to ~cGeneralMobile, so any intervening cLegoWeapon has no destructor of its own. The class
 // holds no explicit fields (every member access is a `(char *)this + off` cast), so gaining a vptr at +0
 // shifts nothing.
-struct cWeaponStealth : cGeneralMobile {
+struct cWeaponStealth : cLegoWeapon {
+    // OWN DATA (03.12.2026, raw cleanup). Object size 0x1b0 (GetObjectSize). Offsets identical on PS2
+    // (UseWeapon/ProcessMessage twins). Names [inferred].
+    int             m_stealPhase;     // +0x194  zeroed by UseWeapon and on a successful steal
+    int             m_i198;           // +0x198  zeroed by UseWeapon. TODO role
+    float           m_stealTime;      // +0x19c  owner racer's m_f70 snapshot at steal time
+    int             m_i1a0;           // +0x1a0  zeroed by UseWeapon / steal. TODO role
+    cLegoWeapon    *m_stolen;         // +0x1a4  the weapon latched by ProcessMessage (0 = none yet)
+    cStealthTarget *m_fxA;            // +0x1a8  sound/effect handle: slot 13 on arm, 14 on steal; StopSound'd
+    cStealthTarget *m_fxB;            // +0x1ac  sound/effect handle: slot 13 on steal; StopSound'd
+
     virtual ~cWeaponStealth();   // 0x0048dbd0 (+ ??_G 0x0048dbb0 + adjustor thunk 0x0048e460)
     int   GetObjectSize();              // 0x0048db80 (PS2 cWeaponStealth::GetObjectSize) -- return 0x1b0
     float GetTotalWeaponEffectTime();   // 0x0048db90 (PS2 cWeaponStealth::GetTotalWeaponEffectTime) sum of 3 static float(s)
@@ -53,5 +63,6 @@ struct cWeaponStealth : cGeneralMobile {
     // `this` never reaches ecx use; the three floats are read straight off the stack and it ends `ret 0xc`.
     float CalcFadeValue(float a, float b, float t);
 };
+typedef char _chk_cWeaponStealth_size[(sizeof(cWeaponStealth) == 0x1b0) ? 1 : -1];
 
 #endif // WEAPONSTEALTH_H

@@ -102,7 +102,11 @@ struct cLegoRacer {
     float m_f70;                                   // +0x70  ResetGhostCar sets 1.0f for a playback ghost. TODO
     char _pad74[0x78 - 0x74];                      // +0x74
     float m_f78;                                   // +0x78  >0 lets the racer carry a shield (CanHaveShield). TODO
-    char _pad7c[0x88 - 0x7c];                      // +0x7c
+    char _pad7c[0x80 - 0x7c];                      // +0x7c
+    // +0x80 set to 1 by cWeaponStealth::ProcessMessage 0x0048e3a0 on the racer bound to the stealth weapon
+    // when it steals one (PS2 twin same offset). [role inferred] TODO
+    int  m_i80;                                    // +0x80
+    char _pad84[0x88 - 0x84];                      // +0x84
     cAISupervisor *m_aiSupervisor;                 // +0x88  PS2 InitialiseObject: GetcObject(...) per game mode
     char _pad8c[0xa8 - 0x8c];                      // +0x8c  (+0x8c AI object, +0x90 String24 name)
     // +0xa8 the racer's chase camera. ATTESTED by use: cLegoNormalRacer::SetModeOnFoot/SetModeDriving

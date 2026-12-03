@@ -2,6 +2,7 @@
 
 #include <math.h>   // sin -- VC6 /O2 implies /Oi, so this inlines to the OG's bare `fsin`
 #include "WeaponStealth.h"
+#include "LegoRacer.h"    // cLegoRacer::m_f70 / m_i80 / m_flags (the bound racer @+0x190)
 
 // cWeaponStealth::CalcFadeValue(a, b, t)  (OG 0x0048e360, 0x35 bytes; PS2 same name, 112B)
 // A sinusoidal ease from `a` to `b` as `t` runs 0 -> 1:
@@ -52,10 +53,10 @@ float cWeaponStealth::GetTotalWeaponEffectTime()
 // sound system.
 void cWeaponStealth::ShutDownObject()
 {
-    ((cLegoWeapon *)this)->ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
+    cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound(*(int *)((char *)this + 0x1ac));
-    ss->StopSound(*(int *)((char *)this + 0x1a8));
+    ss->StopSound((int)m_fxB);
+    ss->StopSound((int)m_fxA);
 }
 
 // cWeaponStealth::ActivateWeapon(cLegoRacer*)  (OG 0x0048e020, 0xd bytes, ends 0x0048e02d then THREE `90`;
@@ -68,7 +69,7 @@ void cWeaponStealth::ShutDownObject()
 // explicit fields, so the cLegoWeapon view sits at offset 0).
 void cWeaponStealth::ActivateWeapon(cLegoRacer *racer)
 {
-    ((cLegoWeapon *)this)->ActivateWeapon(racer);   // cLegoWeapon::ActivateWeapon 0x004814b0
+    cLegoWeapon::ActivateWeapon(racer);   // cLegoWeapon::ActivateWeapon 0x004814b0
 }
 
 // cWeaponStealth::UseWeapon()  (OG 0x0048e030, 0x5f bytes; PS2 0x00354ea0) — arm the stealth weapon: set the
@@ -77,16 +78,16 @@ void cWeaponStealth::ActivateWeapon(cLegoRacer *racer)
 // Body-confirmed == PS2 UseWeapon (identical stores + order; PC offsets == PS2, no ABI shift for this class).
 void cWeaponStealth::UseWeapon()
 {
-    *(int *)((char *)this + 0x184) = 5;
-    *(int *)((char *)this + 0x188) = 0;
-    *(int *)(*(char **)((char *)this + 0x190) + 0x70) = 0;
-    *(unsigned int *)(*(char **)((char *)this + 0x190) + 0xd8) |= 0x80;
-    *(int *)((char *)this + 0x194) = 0;
-    *(int *)((char *)this + 0x198) = 0;
-    *(int *)((char *)this + 0x19c) = 0;
-    *(int *)((char *)this + 0x1a0) = 0;
-    *(int *)((char *)this + 0x1a4) = 0;
-    ((cStealthTarget *)*(void **)((char *)this + 0x1a8))->Slot13();
+    state = 5;
+    f188 = 0;
+    m_target->m_f70 = 0.0f;
+    m_target->m_flags |= 0x80;
+    m_stealPhase = 0;
+    m_i198 = 0;
+    m_stealTime = 0.0f;
+    m_i1a0 = 0;
+    m_stolen = 0;
+    m_fxA->Slot13();
 }
 
 // cWeaponStealth::ProcessMessage(String24&, void*)  (OG 0x0048e3a0, 0xc0 bytes; PS2 0x00355320) — while
@@ -96,15 +97,15 @@ void cWeaponStealth::UseWeapon()
 // effect object (@+0x80 = 1) and notify the two linked objects. Body-confirmed vs the PS2 twin.
 void cWeaponStealth::ProcessMessage(String24 &msg, void *racer)
 {
-    if (*(int *)((char *)this + 0x184) != 5)
+    if (state != 5)
         return;
     // String24::operator== inlines to the OG's delta-pointer compare (the constant is the `o` operand,
     // so `msg == LRMSG_HitRacer` puts msg in `this` and its char in CL, matching `cmp [edi+eax],cl`).
     if (!(msg == LRMSG_HitRacer))
         return;
-    if (*(int *)((char *)this + 0x188) != 1)
+    if (f188 != 1)
         return;
-    if (*(int *)((char *)this + 0x1a4) != 0)
+    if (m_stolen != 0)
         return;
 
     cLegoWeapon *stolen = g_weaponsManager->DoesRacerHaveAWeapon((cLegoRacer *)racer);
@@ -113,14 +114,14 @@ void cWeaponStealth::ProcessMessage(String24 &msg, void *racer)
     if (stolen->StealWeapon() == 0)
         return;
 
-    char *effect = *(char **)((char *)this + 0x190);
-    *(int *)((char *)this + 0x1a4) = (int)stolen;
-    *(int *)((char *)this + 0x188) = 2;
-    *(int *)((char *)this + 0x194) = 0;
-    float snapshot = *(float *)(effect + 0x70);
-    *(float *)((char *)this + 0x19c) = snapshot;
-    *(int *)((char *)this + 0x1a0) = 0;
-    *(int *)(effect + 0x80) = 1;
-    ((cStealthTarget *)*(void **)((char *)this + 0x1a8))->Slot14();
-    ((cStealthTarget *)*(void **)((char *)this + 0x1ac))->Slot13();
+    cLegoRacer *owner = m_target;
+    m_stolen = stolen;
+    f188 = 2;
+    m_stealPhase = 0;
+    float snapshot = owner->m_f70;   // a float local: the OG copies through the FPU (fld/fstp)
+    m_stealTime = snapshot;
+    m_i1a0 = 0;
+    owner->m_i80 = 1;
+    m_fxA->Slot14();
+    m_fxB->Slot13();
 }

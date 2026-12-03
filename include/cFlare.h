@@ -21,7 +21,7 @@
 #include "FlareFX.h"
 
 struct cFlareMgr    { char _pad[0x84]; cEffectFlares *flares; };      // cEffectsManager: cEffectFlares* @+0x84
-extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
+#include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 
 #include "InitCObject.h"   // sInitCObject -- the spawn descriptors below extend it
 

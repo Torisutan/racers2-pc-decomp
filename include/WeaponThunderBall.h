@@ -53,7 +53,42 @@ struct cTBAimSource {
 // shifts nothing. NOTE: the `cTBAimSource` view above is the SAME +0x58 subobject this MI now names
 // (cMobilePhysics); it is retained as a placeholder-virtual view because only its slot 5 is vcalled and
 // cMobilePhysics's virtual slot order is unattested (see the vein memory's Phase B note).
-struct cWeaponThunderBall : cGeneralMobile {
+// The 4-byte beam colour (+0x210/+0x214). Same four fields as Overlay.h's cBGRA and Explosion.h's
+// cExplBGRA, but with the component ctor ActivateWeapon builds its by-value temporaries with.
+struct cTBColour {
+    unsigned char b, g, r, a;
+    cTBColour(unsigned char b_, unsigned char g_, unsigned char r_, unsigned char a_)
+    { b = b_; g = g_; r = r_; a = a_; }
+};
+
+// 03.12.2026 (raw cleanup): now on its REAL cLegoWeapon base (cLegoWeapon : cGeneralMobileFadable has no
+// dtor of its own, so the dtor still tail-jmps ~cGeneralMobile). Own data +0x194..+0x257, object size
+// 0x258 (GetObjectSize). Offsets read off the PC bodies (== PS2 twins); names [inferred].
+struct cWeaponThunderBall : cLegoWeapon {
+    char          _pad194[0x19c - 0x194];   // +0x194
+    int           m_i19c;          // +0x19c  zeroed by UseWeapon. TODO
+    float         m_radius;        // +0x1a0  blast radius (2.0f on activate; cull + hit sphere)
+    char          _pad1a4[0x1a8 - 0x1a4];   // +0x1a4
+    float         m_buildTimer;    // +0x1a8  1.2f on fire
+    int           m_i1ac;          // +0x1ac  zeroed on fire. TODO
+    int           m_stage;         // +0x1b0  0 idle, 2 on fire
+    int           m_i1b4;          // +0x1b4  2 on fire. TODO
+    int           m_i1b8;          // +0x1b8  zeroed on activate. TODO
+    int           m_hit[8];        // +0x1bc  per-racer "already shocked this discharge" (gpRaceData order)
+    cRenderGroup *m_renderGroup;   // +0x1dc  effect render group (ShutDownObject deletes it)
+    char          _pad1e0[0x1e4 - 0x1e0];   // +0x1e0
+    int           m_material;      // +0x1e4
+    int           m_texture2;      // +0x1e8
+    int           m_texture1;      // +0x1ec
+    char          _pad1f0[0x210 - 0x1f0];   // +0x1f0
+    cTBColour     m_colourA;       // +0x210
+    cTBColour     m_colourB;       // +0x214
+    Vector        m_centre;        // +0x218  ball centre (snapshotted from the owner's mobile on fire)
+    char          _pad224[0x24c - 0x224];   // +0x224
+    int           m_soundA;        // +0x24c  sound handle
+    int           m_soundB;        // +0x250  sound handle
+    cTBFireSink  *m_fireSink;      // +0x254  looping fire sound/effect: slot 13 on fire, StopSound'd on shutdown
+
     virtual ~cWeaponThunderBall();      // 0x0048e550 (+ ??_G 0x0048e530 + adjustor thunk 0x0048fd20)
     void  ShutDownObject();             // 0x0048efc0 (slot 7 teardown)
     void  UseWeapon();                  // 0x0048f0d0 (PS2 cWeaponThunderBall::UseWeapon)
@@ -70,5 +105,6 @@ struct cWeaponThunderBall : cGeneralMobile {
     int   RadiusCollisionCheck(int stage, int damage);   // 0x0048f710 (PS2 0x302050)
     void  Render();                     // 0x0048fbf0 (PS2 Render__18cWeaponThunderBallFv 0x302670)
 };
+typedef char _chk_cWeaponThunderBall_size[(sizeof(cWeaponThunderBall) == 0x258) ? 1 : -1];
 
 #endif // WEAPONTHUNDERBALL_H

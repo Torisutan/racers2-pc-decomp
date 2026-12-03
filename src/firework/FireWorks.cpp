@@ -559,7 +559,7 @@ struct cFireWorkMgrView {
     void Fn475b40(void *initBlock, int handle);   // 0x00475b40 [OUR PLACEHOLDER; declared-only]
 };
 
-extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
+#include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 #include "EffectsManager.h"   // cEffectsManager::firework @+0x80 (the Geyser.cpp spelling: cast the global, read the member)
 #include "InitCObject.h"      // sInitCObject (0x34-byte spawn descriptor head)
 

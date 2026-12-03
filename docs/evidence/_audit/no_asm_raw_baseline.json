@@ -531,7 +531,7 @@
    "OFFSET": 1
   },
   "src/weapons/WeaponBloodhound.cpp": {
-   "OFFSET": 29
+   "OFFSET": 8
   },
   "src/weapons/WeaponCorkScrew.cpp": {
    "OFFSET": 7
@@ -555,12 +555,6 @@
   },
   "src/weapons/WeaponSlizer.cpp": {
    "OFFSET": 35
-  },
-  "src/weapons/WeaponStealth.cpp": {
-   "OFFSET": 24
-  },
-  "src/weapons/WeaponThunderBall.cpp": {
-   "OFFSET": 38
   }
  },
  "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"

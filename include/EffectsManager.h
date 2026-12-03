@@ -59,4 +59,7 @@ struct cEffectsManager : cObjectG {
     virtual ~cEffectsManager();               // slot 0 dtor (0x00470cd0), ??_G (0x00470cb0)
 };
 
+// The in-race effects-manager singleton (one definition; was six per-TU `char *` spellings until 03.12.2026).
+extern cEffectsManager *g_effectsManager;   // 0x0055449c
+
 #endif // EFFECTSMANAGER_H

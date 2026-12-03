@@ -123,7 +123,7 @@ extern void RenderSleepFree(void *p);   // OG 0x004b9830 (__cdecl)
 // 0x00554490: was `void *g_npcTextMgr` here, a second symbol on it -- the "jibber sink" IS the NPC-text
 // manager, and the jibber flag lands at its +0x6c. Collapsed 2026-07-30.
 #include "NPCText.h"   // cNPCTextManager + g_npcTextMgr @0x00554490
-extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
+#include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 #include "Foyer.h"   // cFadeHost / cFader + g_fadeHost @0x005544a0 (fader @+0x58)
 
 // ---- REAL VIRTUAL HIERARCHY since 30.11.2026 (user ruling: hand-written vtable stores are RAW) -----------

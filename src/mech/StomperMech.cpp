@@ -53,9 +53,8 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 #include "Maths.h"          // Vector -- the shake origin is copied by value out of a vcall
 #include "CameraShaker.h"   // cEffectCameraShaker::MakeAShake 0x00470000
 
-// The effects-manager singleton; its camera-shaker sub-object hangs at +0x68. Declared the same way
-// ScriptedEvents.h and cFlare.h declare it (`char *`), so this is the same symbol, not a second one.
-extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
+// The effects-manager singleton; its camera-shaker sub-object hangs at +0x68 (cEffectsManager::camShaker).
+#include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 
 // The reference animation rate, 30 fps. Same object src/skeleton/WalkerSkeleton.cpp names -- identical
 // spelling and type, so it is one symbol shared, not a duplicate.
@@ -139,7 +138,7 @@ int cLegoStomperMech::UpdateObject(float dt)
                 em->Emit();
             dt = step[0];
             if (dt != 0.0f)
-                ((cEffectCameraShaker *)*(void **)(g_effectsManager + 0x68))
+                ((cEffectCameraShaker *)g_effectsManager->camShaker)
                     ->MakeAShake(3, pos, 0.15f, 45.0f, dt, 0);
         }
         r = 1;

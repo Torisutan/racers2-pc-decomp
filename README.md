@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.3 %** of game code bytes `###...........................`  
-Byte-identical: **27.3 %** of game functions `########......................`
+Byte-identical: **11.4 %** of game code bytes `###...........................`  
+Byte-identical: **27.4 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,969 (27.3 %) | 119,474 (11.3 %) |
+| Byte-identical with the original | 1,978 (27.4 %) | 120,430 (11.4 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,059 | 339,127 |
+| Written, not yet byte-identical | 1,050 | 338,171 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,565
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,482
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -275,7 +275,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waterfalls/Waterfalls.cpp` | 13/16 | 41.3 % |
 | `src/waveforms/Waveforms.cpp` | 6/13 | 21.4 % |
 | `src/weapons/LegoWeapons.cpp` | 10/10 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 5/10 | 13.4 % |
+| `src/weapons/WeaponBloodhound.cpp` | 8/10 | 46.0 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 9/12 | 34.2 % |
 | `src/weapons/WeaponIcespikes.cpp` | 4/8 | 4.9 % |
 | `src/weapons/WeaponNemesis.cpp` | 3/6 | 1.2 % |
@@ -283,8 +283,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponPickups.cpp` | 9/15 | 11.5 % |
 | `src/weapons/WeaponShockwave.cpp` | 8/14 | 23.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 18/24 | 27.6 % |
-| `src/weapons/WeaponStealth.cpp` | 7/10 | 30.2 % |
-| `src/weapons/WeaponThunderBall.cpp` | 5/11 | 7.4 % |
+| `src/weapons/WeaponStealth.cpp` | 10/10 | 100.0 % |
+| `src/weapons/WeaponThunderBall.cpp` | 8/11 | 38.0 % |
 | `src/weapons/WeaponsManager.cpp` | 15/19 | 78.6 % |
 | `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
 

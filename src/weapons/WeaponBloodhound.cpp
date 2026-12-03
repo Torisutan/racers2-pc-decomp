@@ -4,7 +4,7 @@
 #include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData (0x44a520) + IsStealthy (0x44b0a0)
 #include "GameData.h"    // gpRaceData @0x0053e3c0 (player list: count @+0x18, racer* array @+0x28, stride 4)
 
-extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
+#include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 
 // cWeaponBloodhound::CheckForTargettingChange(int)  (OG 0x004827c0, 295B; PS2 0x003235b0) -- retarget the
 // bloodhound at the racer in the next occupied lane. Determine a scan direction (`a`): forced to -1 when there
@@ -93,11 +93,12 @@ void cWeaponBloodhound::CheckForTargettingChange(int a)
 void cWeaponBloodhound::ActivateWeapon(cLegoRacer *racer)
 {
     cLegoWeapon::ActivateWeapon(racer);
-    *(int *)((char *)this + 0xf4) = *(int *)(*(char **)((char *)this + 0x190) + 0x60);
-    *(int *)((char *)this + 0x4cc) = 0;
-    *(int *)((char *)this + 0x188) = 1;
+    // Adopt the launcher's physics group (cMobilePhysics::m_physGroup @+0x58+0x9c) so it never hits it.
+    m_physGroup = m_target->m_i60;
+    m_huntTarget = 0;
+    f188 = 1;
     CheckForTargettingChange(1);
-    *(int *)((char *)this + 0x1e8) = -1;
+    m_flareSlot = -1;
 }
 
 // cWeaponBloodhound::DeactivateWeapon()  (OG 0x00482380, 0x78; PS2 DeactivateWeapon__17cWeaponBloodhoundFv) --
@@ -112,7 +113,7 @@ void cWeaponBloodhound::DeactivateWeapon()
     // cached `unsigned int f` reproduces the OG's `or al,8; test al,8; mov [esi+8],eax; jnz` exactly.
     // Same correction as ticks 13v/13w/13x -- fourth instance of this floor class, fourth byte match.
     // Note the SECOND block carries NO re-test (`or al,2; mov [esi+8],eax`, fall through): per-block, always.
-    unsigned int *pf = (unsigned int *)((char *)this + 8);
+    unsigned int *pf = &m_objControl;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -125,12 +126,12 @@ void cWeaponBloodhound::DeactivateWeapon()
         f |= 2;
         *pf = f;
     }
-    ((cBHEffect *)*(void **)((char *)this + 0x4e8))->Stop();
-    if (*(int *)((char *)this + 0x1e8) != -1) {
-        ((cBHParticleMgr *)*(void **)(g_effectsManager + 0x84))->FreeParticleSlot(*(int *)((char *)this + 0x1e8));
-        *(int *)((char *)this + 0x1e8) = -1;
+    m_trail->Stop();
+    if (m_flareSlot != -1) {
+        ((cEffectFlares *)g_effectsManager->flares)->StopFlare(m_flareSlot);
+        m_flareSlot = -1;
     }
-    *(int *)((char *)this + 0x4cc) = 0;
+    m_huntTarget = 0;
     cLegoWeapon::DeactivateWeapon();
 }
 
@@ -153,12 +154,12 @@ float cWeaponBloodhound::GetTotalWeaponEffectTime()
 void cWeaponBloodhound::ShutDownObject()
 {
     ((cRenderObject *)((void *)this->cObject::m_renderObject))->SetShadowable(0, 0, 1);
-    ((cLegoWeapon *)this)->ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
+    cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound(*(int *)((char *)this + 0x4ec));
-    ss->StopSound(*(int *)((char *)this + 0x4e8));
-    ss->StopSound(*(int *)((char *)this + 0x4e4));
-    int *p = (int *)((char *)this + 0x4c0);
+    ss->StopSound(m_soundB);
+    ss->StopSound((int)m_trail);
+    ss->StopSound(m_soundA);
+    int *p = &m_textures[2];
     int i = 3;
     do {
         gpRenderer->UnloadTexture(*p, 1);
@@ -172,17 +173,6 @@ void cWeaponBloodhound::ShutDownObject()
 extern float g_1pt5_52fa70;    // 0x0052fa70 (= 1.5f) -- how far ABOVE the target to aim
 extern float g_three52f440;   // 0x0052f440 (= 3.0f) -- squared hit radius
 extern int   DAT_00576fe0;    // 0x00576fe0 -- passed to the target on impact
-
-// [inferred] the targeted racer's position source: an MI secondary base embedded at +0x58 of the
-// object at target+0x1e8 (its own vptr lives there); slot 5 (vtable +0x14) returns the position.
-struct cBhPosSource {
-    virtual void v0() {}
-    virtual void v1() {}
-    virtual void v2() {}
-    virtual void v3() {}
-    virtual void v4() {}
-    virtual float *GetPosition();   // slot 5 (vtable +0x14)
-};
 
 // [inferred] the target itself (+0x4cc): slot 15 (vtable +0x3c) takes the hit.
 struct cBhTarget {
@@ -216,20 +206,18 @@ struct cBhTarget {
 // distance of 3.0 of that aim point, switch to state 5 and deliver the hit. Returns 0 while flying.
 int cWeaponBloodhound::AttackTarget()
 {
-    if (*(int *)((char *)this + 0x4cc) == 0)
+    if (m_huntTarget == 0)
         return 1;
-    int    obj = *(int *)(*(int *)((char *)this + 0x4cc) + 0x1e8);
-    float *tp  = ((cBhPosSource *)(obj + 0x58))->GetPosition();
-    Vector aim = *(const Vector *)tp;
+    Vector aim = *m_huntTarget->m_mobile->GetPosition();
     aim.y = aim.y + g_1pt5_52fa70;
     FlyTowardsPoint(aim, 1);
     Vector d = aim;
-    d.x -= *(float *)((char *)this + 0x78);
-    d.y -= *(float *)((char *)this + 0x7c);
-    d.z -= *(float *)((char *)this + 0x80);
+    d.x -= m_pos.x;
+    d.y -= m_pos.y;
+    d.z -= m_pos.z;
     if (d.x * d.x + d.y * d.y + d.z * d.z < g_three52f440) {
-        *(int *)((char *)this + 0x188) = 5;
-        (*(cBhTarget **)((char *)this + 0x4cc))->TakeHit(&DAT_00576fe0, this);
+        f188 = 5;
+        ((cBhTarget *)m_huntTarget)->TakeHit(&DAT_00576fe0, this);
     }
     return 0;
 }

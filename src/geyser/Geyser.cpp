@@ -406,7 +406,7 @@ struct cRegisterGeyser {
     void *MakeGameObj(int version, void *initData);   // 0x00477520
 };
 
-extern char *g_effectsManager;   // 0x0055449c  [class cEffectsManager attested, Effects Manager.cpp]
+#include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 
 // The geyser spawn descriptor: the shared sInitCObject header (0x34) + the three MakeGeyser arguments,
 // laid out exactly as the factory unpacks them (Vector @+0x34, float @+0x40, cBGRA @+0x44). Name ours.

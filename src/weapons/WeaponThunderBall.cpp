@@ -1,6 +1,7 @@
 // Weapon ThunderBall.cpp — cWeaponThunderBall. PS2 twin Weapon ThunderBall.cpp / cWeaponThunderBall. Backend base.
 
 #include "WeaponThunderBall.h"
+#include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
 
 // cWeaponThunderBall::~cWeaponThunderBall()  (OG 0x0048e550, 0x12 bytes) — restore both vtables (primary
 // 0x00533ed8 @+0, secondary 0x00533e88 @+0x58) then tail-call (jmp) the cGeneralMobile base dtor 0x004bcea0.
@@ -12,15 +13,6 @@ cWeaponThunderBall::~cWeaponThunderBall()
 {
 }
 #pragma auto_inline(on)
-
-// The 4-byte beam colour this TU builds as a temporary. Same four fields as Overlay.h's cBGRA and
-// Explosion.h's cExplBGRA, but with the component ctor neither of those carries. TU-LOCAL and
-// ADDRESS-FREE: it is a value type, not a layout claim about any object.
-struct cTBColour {
-    unsigned char b, g, r, a;
-    cTBColour(unsigned char b_, unsigned char g_, unsigned char r_, unsigned char a_)
-    { b = b_; g = g_; r = r_; a = a_; }
-};
 
 // cWeaponThunderBall::ActivateWeapon(cLegoRacer*)  (OG 0x0048f060, 0x63 bytes, ends 0x0048f0c3 then
 // THIRTEEN `90`; PS2 ActivateWeapon__18cWeaponThunderBallFP10cLegoRacer 0x003016c0) -- run the cLegoWeapon
@@ -47,7 +39,7 @@ struct cTBColour {
 // The base call leaves ecx alone (`mov ecx,esi` / `call 0x00481500`), the same shape ActivateWeapon uses.
 void cWeaponThunderBall::DeactivateWeapon()
 {
-    unsigned int *pf = (unsigned int *)((char *)this + 8);
+    unsigned int *pf = &m_objControl;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -55,18 +47,18 @@ void cWeaponThunderBall::DeactivateWeapon()
         if ((f & 8) == 0)
             *pf = f | 0x2000000;
     }
-    ((cLegoWeapon *)this)->DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
-    *(int *)((char *)this + 0x1b0) = 0;
+    cLegoWeapon::DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
+    m_stage = 0;
 }
 
 void cWeaponThunderBall::ActivateWeapon(cLegoRacer *racer)
 {
-    ((cLegoWeapon *)this)->ActivateWeapon(racer);   // cLegoWeapon::ActivateWeapon 0x004814b0
-    *(float *)((char *)this + 0x1a0) = 2.0f;
-    *(cTBColour *)((char *)this + 0x210) = cTBColour(0xff, 0x80, 0x80, 0x80);
-    *(cTBColour *)((char *)this + 0x214) = cTBColour(0xff, 0x10, 0x10, 0x80);
-    *(int *)((char *)this + 0x1b8) = 0;
-    *(int *)((char *)this + 0x1b0) = 0;
+    cLegoWeapon::ActivateWeapon(racer);   // cLegoWeapon::ActivateWeapon 0x004814b0
+    m_radius = 2.0f;
+    m_colourA = cTBColour(0xff, 0x80, 0x80, 0x80);
+    m_colourB = cTBColour(0xff, 0x10, 0x10, 0x80);
+    m_i1b8 = 0;
+    m_stage = 0;
 }
 
 // cWeaponThunderBall::GetObjectSize()  (OG 0x0048e510; PS2 cWeaponThunderBall::GetObjectSize) -- the object size.
@@ -88,20 +80,19 @@ float cWeaponThunderBall::GetTotalWeaponEffectTime()
 // and free the effect render group (@+0x1dc).
 void cWeaponThunderBall::ShutDownObject()
 {
-    char *base = (char *)this;
-    ((cLegoWeapon *)this)->ShutDownObject();
+    cLegoWeapon::ShutDownObject();
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound(*(int *)(base + 0x24c));
-    ss->StopSound(*(int *)(base + 0x250));
-    ss->StopSound(*(int *)(base + 0x254));
-    gpRenderer->UnloadMaterial(*(int *)(base + 0x1e4));
-    gpRenderer->UnloadTexture(*(int *)(base + 0x1ec), 1);
-    gpRenderer->UnloadTexture(*(int *)(base + 0x1e8), 1);
-    void *rg = *(void **)(base + 0x1dc);
+    ss->StopSound(m_soundA);
+    ss->StopSound(m_soundB);
+    ss->StopSound((int)m_fireSink);
+    gpRenderer->UnloadMaterial(m_material);
+    gpRenderer->UnloadTexture(m_texture1, 1);
+    gpRenderer->UnloadTexture(m_texture2, 1);
+    cRenderGroup *rg = m_renderGroup;
     if (rg != 0) {
-        ((cRenderGroup *)rg)->~cRenderGroup();
+        rg->~cRenderGroup();
         operator delete(rg);
-        *(int *)(base + 0x1dc) = 0;
+        m_renderGroup = 0;
     }
 }
 
@@ -113,18 +104,17 @@ void cWeaponThunderBall::ShutDownObject()
 // and set the build timer +0x1a8 = 1.2f, +0x1ac = 0.
 void cWeaponThunderBall::UseWeapon()
 {
-    char *base = (char *)this;
-    *(int *)(base + 0x184) = 5;
+    state = 5;
 
     // Read the flags AT the test, not into a local beforehand — otherwise MSVC hoists the load above
     // the state store at +0x184.
-    if ((*(unsigned int *)(base + 8) & 8) != 0) {
-        unsigned int flags = *(unsigned int *)(base + 8) & ~8u;
-        *(unsigned int *)(base + 8) = flags;
+    if ((m_objControl & 8) != 0) {
+        unsigned int flags = m_objControl & ~8u;
+        m_objControl = flags;
         // The OG re-tests bit 3 after clearing it (always false) — a source-level clear-then-verify.
         if ((flags & 8) == 0) {
             flags |= 0x2000000;
-            *(unsigned int *)(base + 8) = flags;
+            m_objControl = flags;
         }
     }
 
@@ -132,7 +122,7 @@ void cWeaponThunderBall::UseWeapon()
     // the pointer must not be live across the guard (otherwise it costs a callee-saved register).
     int i = 0;
     if (gpRaceData->m_numRacers > 0) {
-        int *slot = (int *)(base + 0x1bc);
+        int *slot = m_hit;
         do {
             *slot = 0;
             i++;
@@ -140,71 +130,22 @@ void cWeaponThunderBall::UseWeapon()
         } while (i < gpRaceData->m_numRacers);
     }
 
-    *(int *)(base + 0x19c) = 0;
-    *(int *)(base + 0x1b0) = 2;
-    *(int *)(base + 0x1b4) = 2;
-    ((cTBFireSink *)*(void **)(base + 0x254))->Slot13();
+    m_i19c = 0;
+    m_stage = 2;
+    m_i1b4 = 2;
+    m_fireSink->Slot13();
 
-    char *owner = *(char **)(*(char **)(base + 0x190) + 0x1e8);
-    Vector *aim = ((cTBAimSource *)(owner + 0x58))->GetAimPos();
-    *(Vector *)(base + 0x218) = *aim;
-    *(float *)(base + 0x1a8) = 1.2f;
-    *(int *)(base + 0x1ac) = 0;
+    // The owner racer's vehicle mobile; its cMobilePhysics base (+0x58) slot 5 = GetPosition.
+    Vector *aim = m_target->m_mobile->GetPosition();
+    m_centre = *aim;
+    m_buildTimer = 1.2f;
+    m_i1ac = 0;
 }
 
 #include "GameData.h"   // gpRaceData @0x0053e3c0 -- racer count at +0x18, racer array at +0x28
 
 extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
-
-// [inferred] the racer position source: an MI secondary base embedded at +0x58 of the object at
-// racer+0x1e8 (its own vptr lives there); slot 5 (vtable +0x14) returns the position. Same shape as
-// the Bloodhound target reader.
-struct cTbPosSource {
-    virtual void v0() {}
-    virtual void v1() {}
-    virtual void v2() {}
-    virtual void v3() {}
-    virtual void v4() {}
-    virtual float *GetPosition();   // slot 5 (vtable +0x14)
-};
-
-// [inferred] the racer itself: slot 32 (vtable +0x80) applies a weapon effect.
-struct cTbRacer {
-    virtual void v00() {}
-    virtual void v01() {}
-    virtual void v02() {}
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual void v05() {}
-    virtual void v06() {}
-    virtual void v07() {}
-    virtual void v08() {}
-    virtual void v09() {}
-    virtual void v10() {}
-    virtual void v11() {}
-    virtual void v12() {}
-    virtual void v13() {}
-    virtual void v14() {}
-    virtual void v15() {}
-    virtual void v16() {}
-    virtual void v17() {}
-    virtual void v18() {}
-    virtual void v19() {}
-    virtual void v20() {}
-    virtual void v21() {}
-    virtual void v22() {}
-    virtual void v23() {}
-    virtual void v24() {}
-    virtual void v25() {}
-    virtual void v26() {}
-    virtual void v27() {}
-    virtual void v28() {}
-    virtual void v29() {}
-    virtual void v30() {}
-    virtual void v31() {}
-    virtual void ApplyEffect(int kind, float amount, int flag);   // slot 32 (vtable +0x80)
-};
 
 // cWeaponThunderBall::RadiusCollisionCheck(int, int)  (OG 0x0048f710, 0x134; PS2
 // RadiusCollisionCheck__18cWeaponThunderBallFii 0x302050) -- body-confirmed.
@@ -218,25 +159,25 @@ int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
     int  n   = gpRaceData->m_numRacers;
     int  hit = 0;
     if (n > 0) {
-        int *flag = (int *)((char *)this + 0x1bc);
+        int *flag = m_hit;
         do {
-            cTbRacer *racer = (cTbRacer *)gpRaceData->m_racers[flag - (int *)((char *)this + 0x1bc)];
-            if (racer != 0 && racer != *(cTbRacer **)((char *)this + 400)) {
-                float cx = *(float *)((char *)this + 0x218);
-                float cy = *(float *)((char *)this + 0x21c);
-                float cz = *(float *)((char *)this + 0x220);
-                float *rp = ((cTbPosSource *)(*(int *)((char *)racer + 0x1e8) + 0x58))->GetPosition();
-                cx = cx - rp[0];
-                cy = cy - rp[1];
-                cz = cz - rp[2];
-                if ((float)sqrt(cx * cx + cy * cy + cz * cz) <= *(float *)((char *)this + 0x1a0)
+            cLegoRacer *racer = gpRaceData->m_racers[flag - m_hit];
+            if (racer != 0 && racer != m_target) {
+                float cx = m_centre.x;
+                float cy = m_centre.y;
+                float cz = m_centre.z;
+                Vector *rp = racer->m_mobile->GetPosition();
+                cx = cx - rp->x;
+                cy = cy - rp->y;
+                cz = cz - rp->z;
+                if ((float)sqrt(cx * cx + cy * cy + cz * cz) <= m_radius
                  && *flag == 0) {
                     float amount = (float)damage;
                     *flag = 1;
                     if (stage < 3)
-                        racer->ApplyEffect(6, amount + amount, 0);
+                        ((cLegoRacerVT *)racer)->Slot32(6, amount + amount, 0);
                     else
-                        racer->ApplyEffect(6, amount, 0);
+                        ((cLegoRacerVT *)racer)->Slot32(6, amount, 0);
                     hit = 1;
                 }
             }
@@ -255,8 +196,6 @@ int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
 #include "CullingPlanes.h"
 extern void *gCurrentCamera;   // 0x00679ef0 (declared cCamera* in src/camera/Camera.cpp; only walked here)
 
-// The renderer's draw list @gpRenderer+0x7c; slot 0 submits a batch. Declared-only view.
-struct cTBRenderListV { virtual void Submit(int mode, int a, void *obj, int z); };
 
 // cWeaponThunderBall::Render()  (OG 0x0048fbf0, 0x8a; PS2 Render__18cWeaponThunderBallFv 0x302670) --
 // cull the ball against the current camera's planes using its radius @+0x1a0 and position @+0x218; if it
@@ -267,13 +206,12 @@ void cWeaponThunderBall::Render()
     // loaded BEFORE `this` is parked in edi. Reading the radius off `this` first costs eax (and with it
     // the 1-byte `a1` short encoding that only exists for eax).
     char *cam = (char *)gCurrentCamera;
-    if (IsSphereInside(*(float *)((char *)this + 0x1a0), cam,
-                       (const Vector *)((char *)this + 0x218))) {
-        int z = gpRenderer->GetZOrder((const Vector *)((char *)this + 0x218));
+    if (IsSphereInside(m_radius, cam, &m_centre)) {
+        int z = gpRenderer->GetZOrder(&m_centre);
         z = z - 10;
         if (z < 0)
             z = 0;
         // gpRenderer is RE-READ here -- the OG loads 0x00549dfc a SECOND time (Rule 6).
-        ((cTBRenderListV *)*(void **)((char *)gpRenderer + 0x7c))->Submit(5, 0, this, z);
+        gpRenderer->device->DrawBatch(5, 0, this, z);
     }
 }
