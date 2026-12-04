@@ -62,9 +62,6 @@
   "src/bonusgame/SandyBonusGame.cpp": {
    "OFFSET": 26
   },
-  "src/boulder/BoulderSpitter.cpp": {
-   "OFFSET": 7
-  },
   "src/brick/BrickBuilder.cpp": {
    "CHARARITH": 2,
    "OFFSET": 8

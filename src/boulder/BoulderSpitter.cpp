@@ -38,26 +38,24 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 // memory operand and PoolConstants.h already owns that address.
 void cBoulderSpitter::InitialiseObject()
 {
-    if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
-        *(cModel **)((char *)this + 0xc0) =
-            cModel::Read("game data\\common\\effects\\explosions\\models\\rock2.md2", 1, 0, 0);
+    if ((m_objControl & 0x800000) == 0) {
+        m_model = cModel::Read("game data\\common\\effects\\explosions\\models\\rock2.md2", 1, 0, 0);
         int n = gpRenderer->m_detailLevel;
         if (n < 5)
-            *(float *)((char *)this + 0xb4) =
-                *(float *)((char *)this + 0xb4) * (g_five530930 / (float)n);
+            m_spawnInterval = m_spawnInterval * (g_five530930 / (float)n);
     }
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
-    *(int *)((char *)this + 0xb8) = 0;
-    *(int *)((char *)this + 0xbc) = 0;
+    cObject::InitialiseObject();   // 0x004a2f10
+    m_timer = 0;
+    m_nextSpawn = 0;
 }
 
 // cBoulderSpitter::ShutDownObject()  (OG 0x0046fa20, 0x25 bytes; slot 7; PS2 0x0036c950) — run the cObject
 // base teardown, then delete the spitter's cached model (@+0xc0) via the model tracker and null the slot.
 void cBoulderSpitter::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    gModelTracker.DeleteModel(*(cModel **)((char *)this + 0xc0));
-    *(int *)((char *)this + 0xc0) = 0;
+    cObject::ShutDownObject();   // 0x004a2fe0 (real base teardown)
+    gModelTracker.DeleteModel(m_model);
+    m_model = 0;
 }
 
 // cRegisterBoulderSpitter::cRegisterBoulderSpitter()  (OG 0x0046fa60, 0x1a bytes; `ret` at 0x0046fa79,

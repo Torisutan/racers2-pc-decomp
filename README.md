@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **12.7 %** of game code bytes `####..........................`  
-Byte-identical: **29.2 %** of game functions `#########.....................`
+Byte-identical: **12.8 %** of game code bytes `####..........................`  
+Byte-identical: **29.3 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,110 (29.2 %) | 134,699 (12.7 %) |
+| Byte-identical with the original | 2,112 (29.3 %) | 134,846 (12.8 %) |
 | Reimplemented, accepted near-match | 57 | 23,755 |
-| Written, not yet byte-identical | 930 | 326,585 |
+| Written, not yet byte-identical | 928 | 326,438 |
 | Not yet written | 4,118 | 571,587 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,016
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,009
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -64,7 +64,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/CCBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 15/21 | 67.9 % |
-| `src/boulder/BoulderSpitter.cpp` | 2/4 | 30.0 % |
+| `src/boulder/BoulderSpitter.cpp` | 4/4 | 100.0 % |
 | `src/brick/BrickBuilder.cpp` | 16/30 | 28.8 % |
 | `src/brick/BrickCollision.cpp` | 4/4 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 0/1 | 0.0 % |
