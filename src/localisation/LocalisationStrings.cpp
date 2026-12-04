@@ -16,19 +16,6 @@ extern "C" char *strcat(char *dst, const char *src);
 #pragma intrinsic(strcpy, strcat)
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 
-// Local view of the engine file used by Initialise. Same 24-byte layout as cFile, but with the
-// destructor (FUN_004a22d0) that Initialise's scoped locals invoke — kept isolated here so File.h's
-// dtor-less cFile (relied on by the Script Parsing.cpp Build match) is untouched. Members are extern
-// (declared, not defined); the match harness normalizes call targets.
-struct sLocFile {
-    char pad[24];
-    sLocFile(const char *name, FileAccessType type, int *result);  // FUN_004a21b0
-    int  Size();                                                   // FUN_004a22c0
-    void Read(void *buf, int size, int count);                     // FUN_004a2290
-    void CloseFile();                                              // FUN_004a22b0
-    ~sLocFile();                                                   // FUN_004a22d0
-};
-
 // cLocalisationStringsManager()  (OG FUN_004b7550, 0x004b7550; PS2 0x2e7f50)
 // Zero every pointer/count field, default-construct the base filename (sDirectoryName sub-object at
 // +0x08, ctor FUN_004a2360), and prime the "Not A String" fallback: build a 24-byte String24 from the
@@ -124,24 +111,24 @@ void cLocalisationStringsManager::Initialise(const sDirectoryName &fname, const 
     maxStringSize = 0;
     for (int j = 0; j < count; ++j) {
         SetFileExtension(j);
-        sLocFile f((char *)&name, kFileRead, 0);
+        cFile f((char *)&name, kFileRead, 0);
         int sz = f.Size();
         if (sz > maxStringSize)
             maxStringSize = sz;
     }
     // Split ms out so GetMemorySys() is called before maxStringSize (a field) is loaded/pushed.
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    stringsBuffer = ms->GetMemoryHigh(maxStringSize, "Localisation strings buffer");
+    stringsBuffer = (char *)ms->GetMemoryHigh(maxStringSize, "Localisation strings buffer");
 
     // Load file 0's table into the buffer, then allocate the order table from its record count.
     SetFileExtension(0);
-    sLocFile f((char *)&name, kFileRead, 0);
+    cFile f((char *)&name, kFileRead, 0);
     int iStack;
     f.Read(&iStack, 4, 1);
     iStack = iStack * 4 + 8;
     f.Read(stringsBuffer, iStack + 4, 1);
     f.CloseFile();
-    int m = *(int *)((char *)stringsBuffer + iStack);
+    int m = *(int *)(stringsBuffer + iStack);
     orderTable = cMemorySystem::GetMemorySys()->GetMemoryHigh(m * 8, "Localisation strings order lookup");
 }
 
@@ -165,7 +152,7 @@ void cLocalisationStringsManager::LoadLocalisationFile(int idx, void *data, int 
         }
     } else {
         SetFileExtension(idx);
-        sLocFile f((char *)&name, kFileRead, 0);
+        cFile f((char *)&name, kFileRead, 0);
         int sz = f.Size();
         f.Read(stringsBuffer, sz, 1);
         f.CloseFile();
@@ -173,16 +160,18 @@ void cLocalisationStringsManager::LoadLocalisationFile(int idx, void *data, int 
 
     int *buf = (int *)stringsBuffer;
     int n = buf[0];
-    int *p = buf + n + 3;
-    stringCount = *p;
-    ++p;
-    loadedData = (char *)p;
+    int *hdr = buf + n + 3;
+    stringCount = *hdr;
+    ++hdr;
+    char *p = (char *)hdr;              // records: `stride` bytes each, offset dword last
+    loadedData = p;
     for (int i = 0; i < stringCount; ++i) {
-        p = (int *)((char *)p + stride - 4);
-        *p = *p - (stringCount - i) * stride;
-        *p = *p + stride - 4;
-        *p = *p >> 1;
-        ++p;
+        p += stride - 4;
+        int *off = (int *)p;
+        *off = *off - (stringCount - i) * stride;
+        *off = *off + stride - 4;
+        *off = *off >> 1;
+        p += 4;
     }
     stringsBase = (unsigned short *)p;
     SetUpOrderLookupTable();

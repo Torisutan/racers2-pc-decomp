@@ -295,9 +295,6 @@
   "src/loadworld/LoadWorld.cpp": {
    "OFFSET": 1
   },
-  "src/localisation/LocalisationStrings.cpp": {
-   "CHARARITH": 2
-  },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
    "OFFSET": 13

@@ -41,7 +41,7 @@ struct cLocalisationStringsManager {
     int             count;           // +0x04  number of language files / extensions
     sDirectoryName  name;            // +0x08  base filename (128 bytes) SetFileExtension appends to
     int             maxStringSize;   // +0x88  largest loaded file size
-    void           *stringsBuffer;   // +0x8c  loaded string-file buffer
+    char           *stringsBuffer;   // +0x8c  loaded string-file buffer
     int             stringCount;     // +0x90  number of strings in the loaded table
     char           *loadedData;      // +0x94  loaded table base (offset entries, `stride`-strided)
     int             stride;          // +0x98  per-entry stride in the loaded table (bytes)
