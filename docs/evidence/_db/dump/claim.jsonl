@@ -1,8 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:EventList.h", "kevin-start4-events", "Declare the cEventList virtual destructor and its name member for its retail destructor and registry lookup", "2026-12-04T20:16:29", "2026-12-04T22:46:29"]
 ["hdr:LapTimer.h", "kevin-start4-time", "Restore cLapTimer construction and both timer virtual initializers", "2026-12-04T20:20:56", "2026-12-04T22:50:56"]
-["hdr:QuitState.h", "kevin-start4-events", "Propagate verified upstream header retirement cfbcaa4 after automatic fetch retained the old copy", "2026-12-04T20:45:40", "2026-12-04T23:15:40"]
 ["hdr:RaceStart.h", "kevin-start4-lights", null, "2026-12-04T20:16:11", "2026-12-04T22:46:11"]
-["src/events/ScriptedEventList.cpp", "kevin-start4-events", "Restore ScriptedEventList raw rows from the PC and PAL event class definitions", "2026-12-04T20:15:52", "2026-12-04T22:45:52"]
 ["src/laptimer/LapTimer.cpp", "kevin-start4-time", null, "2026-12-04T20:16:32", "2026-12-04T22:46:32"]
 ["src/race/RaceStart.cpp", "kevin-start4-lights", null, "2026-12-04T20:15:55", "2026-12-04T22:45:55"]
