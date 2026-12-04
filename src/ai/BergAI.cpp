@@ -25,13 +25,14 @@ void *cRegisterBergAIObject::MakeGameObj(int version, void *initData)
 // sequence timers: the wind-up time (@+0x2a8 = 0.8f) and the release time (@+0x2e4 = 2.0f), both pooled float consts.
 void cBergAIObject::StartSequenceInitiated()
 {
-    *(int *)((char *)this + 0x2a8) = DAT_00531edc;
-    *(int *)((char *)this + 0x2e4) = DAT_00531f00;
+    m_windUpTimer = DAT_00531edc;
+    m_smashCooldown = DAT_00531f00;
 }
 
 #include "RaceControl.h"      // g_raceMgr @0x00554474 -- its +0x64 is the race context
 #include "WeaponsManager.h"   // g_weaponsManager @0x005544a4
 #include "PoolConstants.h"    // g_pt05_52fae0 (= 0.05f), g_one52f2d0
+#include "LegoBergRacer.h"   // cBergSkeleton::m_racer (+0x39c)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The two script-event name blocks BergSMASH fires. Content-independent for the match (masked relocs).
@@ -54,41 +55,36 @@ struct cBergEventSink {
 // the smash is SUPPRESSED and the call returns. Otherwise it fires two scripted events through the
 // weapons manager (slot 15) -- the first carrying a two-dword payload of the racer's +0x39c handle and
 // the literal 9 -- then clears +0x2e0 and winds the cooldown at +0x2e4 down by 0.05, clamped at 1.0.
-// **BYTE MATCH (24x). TWO STATEMENT PLACEMENTS ARE LOAD-BEARING - DO NOT TIDY EITHER:**
-//  1. The two loop bumps must BOTH sit in the `for` increment as `i++, e += 0x44`. Putting `e += 0x44`
-//     at the body end emits the e-bump BEFORE the i-bump and costs 1.5 (97.0 vs 98.5).
-//  2. The `+0x2e0` clear must sit BETWEEN the cooldown subtraction and the store-back - the OG emits
-//     `fld [esi+740]` / `fsub [#]` / `mov [esi+736],0` / `fst [esi+740]`. Clearing before the whole
-//     cooldown computation costs the last 1.5 (98.5 vs 100.0 byte-identical).
-// A do-while with both bumps at the end was tried earlier and is markedly WORSE (81.5%) - do not retry.
+// 2026-12-04: rewritten on real members (cCheckPointSupervisor::m_objects, cBergSkeleton::m_racer); the plain
+// indexed lookup loop (PS2 shape) is what matches -- the old char* walk was the raw form. Keep the +0x2e0 clear
+// BETWEEN the cooldown subtraction and its store-back (the OG's order).
 void cBergAIObject::BergSMASH()
 {
-    char *t = (char *)this;
     if (gTheGameManager.m_gameMode == 4) {
-        int ctx = *(int *)((char *)gTheGameManager.m_raceMgr + 100);
-        if (ctx != 0) {
-            int   found = 0;
-            int   i     = 0;
-            char *e     = (char *)ctx;
-            for (; i < *(int *)(ctx + 0x138); i++, e += 0x44) {
-                if (*(int *)(e + 0x140) == *(int *)(t + 0x58)) {
-                    found = ctx + i * 0x44 + 0x140;
+        cCheckPointSupervisor *cps = gTheGameManager.m_raceMgr->m_checkPoints;
+        if (cps != 0) {
+            cCheckPointObjectInfo *found = 0;
+            int i = 0;
+            for (; i < cps->m_numObjects; i++) {
+                if (cps->m_objects[i].m_mobile == m_mobile) {
+                    found = &cps->m_objects[i];
                     break;
                 }
             }
-            if (found != 0 && *(int *)(found + 0x2c) > *(int *)(found + 0x30))
+            if (found != 0 && found->m_lap > found->m_numLaps)
                 return;
         }
     }
+    cBergSkeleton *skel = (cBergSkeleton *)m_mobile;
     int payload[2];
-    payload[0] = *(int *)(*(int *)(t + 0x58) + 0x39c);
+    payload[0] = (int)skel->m_racer;
     payload[1] = 9;
     ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&DAT_00576ff8, payload);
     ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&DAT_00577010,
-        *(void **)(*(int *)(t + 0x58) + 0x39c));
-    float c = *(float *)(t + 0x2e4) - g_pt05_52fae0;
-    *(int *)(t + 0x2e0) = 0;
-    *(float *)(t + 0x2e4) = c;
+        ((cBergSkeleton *)m_mobile)->m_racer);
+    float c = m_smashCooldown - g_pt05_52fae0;
+    m_smashing = 0;
+    m_smashCooldown = c;
     if (c < g_one52f2d0)
-        *(float *)(t + 0x2e4) = 1.0f;
+        m_smashCooldown = 1.0f;
 }
