@@ -46,9 +46,9 @@ extern float g_zero52f2f0;         // 0x0052f2f0 (= 0.0f; shared pool constant)
 int cCinematicCamera::CanFilmPosition(const Vector &pos)
 {
     Vector d = pos;
-    d.x -= *(float *)((char *)this + 0x58);
-    float dy = d.y - *(float *)((char *)this + 0x5c);
-    d.z -= *(float *)((char *)this + 0x60);
+    d.x -= m_position.x;
+    float dy = d.y - m_position.y;
+    d.z -= m_position.z;
 
     float dist2 = d.z * d.z + d.x * d.x + dy * dy;
     if (dist2 > g_12000_5322e8)
@@ -59,9 +59,9 @@ int cCinematicCamera::CanFilmPosition(const Vector &pos)
     d.y = 0.0f;
     d.Normalise();
 
-    if (d.z * *(float *)((char *)this + 0x6c)
-      + d.y * *(float *)((char *)this + 0x68)
-      + d.x * *(float *)((char *)this + 0x64) < g_zero52f2f0)
+    if (d.z * m_direction.z
+      + d.y * m_direction.y
+      + d.x * m_direction.x < g_zero52f2f0)
         return 0;
     return 1;
 }
@@ -71,7 +71,7 @@ int cCinematicCamera::CanFilmPosition(const Vector &pos)
 void cCinematicCamera::ShutDownObject()
 {
     ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    void *p = *(void **)((char *)this + 0x7c);
+    void *p = m_spline;
     if (p != 0)
         operator delete(p);
 }
@@ -84,7 +84,7 @@ void cCinematicCamera::ShutDownObject()
 void cCinematicCamera::SetSpline(cSpline *s)
 {
     cCinematicSpline *p = new cCinematicSpline;
-    *(cCinematicSpline **)((char *)this + 0x7c) = p;
+    m_spline = p;
     p->SetSpline(s);
 }
 
@@ -97,7 +97,7 @@ void cCinematicCamera::SetSpline(cSpline *s)
 // KEPT -- CinematicDirector.cpp still calls through it, which is the project's declared-only-view idiom.
 int cCinematicCamera::GetSpline()
 {
-    return *(int *)((char *)this + 0x7c);
+    return (int)m_spline;
 }
 
 // cCinematicCamera::GetTrackPosition(const Vector&)  (OG 0x0045b660, 0x8f bytes) -- project a world point
@@ -114,12 +114,12 @@ float cCinematicCamera::GetTrackPosition(const Vector &pos)
     // endpoint -- so the local is the vector itself. (The 2026-08-15 experiment named the
     // DIFFERENCES, which the x87 stack keeps in registers -- that is why it was inert.)
     Vector d = pos;
-    float dx = d.x - *(float *)((char *)this + 0x84);
-    float dy = d.y - *(float *)((char *)this + 0x88);
-    float dz = d.z - *(float *)((char *)this + 0x8c);
-    float t = (dx * *(float *)((char *)this + 0x90) +
-               dy * *(float *)((char *)this + 0x94) +
-               dz * *(float *)((char *)this + 0x98)) * *(float *)((char *)this + 0x9c);
+    float dx = d.x - m_trackStart.x;
+    float dy = d.y - m_trackStart.y;
+    float dz = d.z - m_trackStart.z;
+    float t = (dx * m_trackDelta.x +
+               dy * m_trackDelta.y +
+               dz * m_trackDelta.z) * m_trackInvLenSq;
 
     if (t < g_zero52f2f0)
         return g_zero52f2f0;
@@ -145,27 +145,27 @@ void cCinematicCamera::SetTrackSpline(const void *track)
     // `lea edx,[ecx+132] ; mov [ecx+128],esi` order -- changed NOTHING (54.5% either way, identical first
     // divergence). MSVC schedules the lea itself; the source order does not reach it. Reverted rather than
     // left in as an unevidenced "consistency" edit.
-    *(const void **)((char *)this + 0x80) = track;
+    m_trackSpline = track;
 
     // LOAD-BEARING: both endpoints are captured as WHOLE-VECTOR ASSIGNMENTS, not field by field. The OG
     // copies each with a lea'd destination base plus three interleaved load/store pairs
     //   lea edx,[ecx+132] ; mov ebx,[eax] ; mov [edi],ebx ; mov ebx,[eax+4] ; mov [edi+4],ebx ; ...
     // which is the struct-copy shape, and it keeps those two lea'd bases (edx and eax) live all the way
     // into the subtraction below -- that is what costs it the extra callee-saved registers.
-    Vector *dstA = (Vector *)((char *)this + 0x84);
-    Vector *dstB = (Vector *)((char *)this + 0x90);
+    Vector *dstA = &m_trackStart;
+    Vector *dstB = &m_trackDelta;
 
     *dstA = *(const Vector *)*(const char **)((const char *)track + 0x58);
     *dstB = *(const Vector *)(*(const char **)((const char *)track + 0x58) + 0x20);
 
-    *(float *)((char *)this + 0x90) -= *(float *)((char *)this + 0x84);
-    *(float *)((char *)this + 0x94) -= *(float *)((char *)this + 0x88);
-    *(float *)((char *)this + 0x98) -= *(float *)((char *)this + 0x8c);
+    m_trackDelta.x -= m_trackStart.x;
+    m_trackDelta.y -= m_trackStart.y;
+    m_trackDelta.z -= m_trackStart.z;
 
-    *(float *)((char *)this + 0x9c) =
-        g_one52f2d0 / (*(float *)((char *)this + 0x98) * *(float *)((char *)this + 0x98) +
-                       *(float *)((char *)this + 0x94) * *(float *)((char *)this + 0x94) +
-                       *(float *)((char *)this + 0x90) * *(float *)((char *)this + 0x90));
+    m_trackInvLenSq =
+        g_one52f2d0 / (m_trackDelta.z * m_trackDelta.z +
+                       m_trackDelta.y * m_trackDelta.y +
+                       m_trackDelta.x * m_trackDelta.x);
 }
 
 // cRegisterCinematicTarget::cRegisterCinematicTarget()  (OG 0x0045b260, 0x1a bytes; `ret` at 0x0045b279,

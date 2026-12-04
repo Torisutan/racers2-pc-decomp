@@ -5,6 +5,7 @@
 #include "LegoBergRacer.h"
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem (footstep-sound stop)
 #include "Maths.h"            // Quaternion (SetDefaultMode's 0x10-byte orientation temp)
+#include "AnimMaster.h"       // cAnimMaster (m_animMaster: SetManualParameters / FindAnimationID / InitAnimIDIntoSlot)
 
 extern float g_one52f2d0;     // 0x0052f2d0 (= 1.0f; shared pool constant, see PoolConstants.h)
                               // g_zero52f2f0 (0x0052f2f0) comes in via LegoRacer.h
@@ -19,19 +20,8 @@ extern char g_miniShadow542348[]; // 0x00542348  "game data\common\effects\shado
 // g_three52f440 (0x0052f440) and 0.2f to g_fifth52f6e4 (0x0052f6e4). Writing them as the externs made VC6
 // commute both products and TAIL-MERGE the shared `fmul` -- see the note on ModeRunning below.
 
-// The cAnimMaster hanging off this+0x1f8, as the mode ticks drive it. include/AnimMaster.h models
-// SetManualParameters as (int,int,int,int) because every EXISTING byte-matched caller passes raw float
-// BITS (0x3f800000) as ints; the oracle's real signature is (int,float,float,float) and this TU passes a
-// COMPUTED float, which needs the float-typed declaration to get the `push ecx / fstp [esp]` shape rather
-// than an int round-trip. Per-TU view with a unique name, per this file's cBergSoundView pattern.
-struct cBergAnimView {
-    // Both ROWED (Anim Master.cpp): 0x004c5560 cAnimMaster::FindAnimationID(char*, int) and
-    // 0x004c5640 cAnimMaster::InitAnimIDIntoSlot(int, int). Declared on this per-TU view rather than
-    // pulled from include/AnimMaster.h, which has 9 TU includers and is therefore not editable here.
-    int  FindAnimationID(char *name, int load);                        // 0x004c5560
-    void InitAnimIDIntoSlot(int animId, int slot);                     // 0x004c5640
-    void SetManualParameters(int i, float x, float y, float unused);   // 0x004c56a0, ret 0x10
-};
+// (04.12.2026: the per-TU cBergAnimView view is retired -- include/AnimMaster.h now declares the oracle's float
+// SetManualParameters(int,float,float,float), so m_animMaster is called directly.)
 
 // cControlData is only forward-declared in LegoRacer.h, so reaching the button word through the shared
 // accessor needs a value CAST -- and that extra cast node costs the load its register (VC6 stops reusing
@@ -171,8 +161,8 @@ void cLegoBergRacer::ModeStanding(float dt)
             m_runBlend = 0.0f;
     }
 
-    ((cBergAnimView *)m_animMaster)->SetManualParameters(0, 1.0f, g_one52f2d0 - m_runBlend, 0.0f);
-    ((cBergAnimView *)m_animMaster)->SetManualParameters(1, m_runScale, m_runBlend, 0.0f);
+    m_animMaster->SetManualParameters(0, 1.0f, g_one52f2d0 - m_runBlend, 0.0f);
+    m_animMaster->SetManualParameters(1, m_runScale, m_runBlend, 0.0f);
 }
 
 // cLegoBergRacer::InitModeRunning()  (OG 0x0043e5b0, 0xb bytes; PS2 0x003608d0) — set the anim/mode state
@@ -224,7 +214,6 @@ void cLegoBergRacer::ShutdownFootsteps()
 // cRenderObject::SetShadowable as this teardown uses it. Per-TU view with a unique name, matching the
 // established pattern for 0x004aa260 (cf. cMiniFigShadowObj, cStomperRenderObj, cBHRenderObj).
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)   // 0x004aa260
-#include "AnimMaster.h"     // cAnimMaster::FindAnimationID 0x004c5560 / InitAnimIDIntoSlot 0x004c5640 (plan rows 59/60)
 #include "WalkerSkeleton.h" // cWalkerSkeleton::ProcessFootsteps 0x00453210 (plan row 19)
 
 // cLegoBergRacer's OWN primary vtable as SetDefaultMode uses it: slot 22 (+0x58) is the virtual
@@ -368,15 +357,15 @@ void cLegoBergRacer::InitialiseObject()
         *(sBergName24 *)(b + 0x90) = aiName;
     }
 
-    cBergAnimView *am = *(cBergAnimView **)(*(char **)(b + 0x1f4) + 0x1e4);
-    *(cBergAnimView **)(b + 0x1f8) = am;
+    cAnimMaster *am = *(cAnimMaster **)(*(char **)(b + 0x1f4) + 0x1e4);
+    *(cAnimMaster **)(b + 0x1f8) = am;
     *(int *)((char *)am + 0x84) = 1;
     *(int *)(b + 0x1fc) = (*(cAnimMaster **)(b + 0x1f8))->FindAnimationID("IDLE_LOOP", 1);
     *(int *)(b + 0x204) = (*(cAnimMaster **)(b + 0x1f8))->FindAnimationID("RUN_LOOP", 1);
     (*(cAnimMaster **)(b + 0x1f8))->InitAnimIDIntoSlot(*(int *)(b + 0x1fc), 0);
     (*(cAnimMaster **)(b + 0x1f8))->InitAnimIDIntoSlot(*(int *)(b + 0x204), 1);
-    (*(cBergAnimView **)(b + 0x1f8))->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
-    (*(cBergAnimView **)(b + 0x1f8))->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
+    (*(cAnimMaster **)(b + 0x1f8))->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
+    (*(cAnimMaster **)(b + 0x1f8))->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
 
     *(float *)(b + 0x220) = cLegoBergRacer::m_MinRunScale;
     // A local Vector(0,0,0) ASSIGNED to the member -- not three separate stores. That is what produces
@@ -470,7 +459,7 @@ void cLegoBergRacer::ModeRunning(float dt)
         m_runBlend = w;
         if (w > g_one52f2d0)
             m_runBlend = 1.0f;
-        ((cBergAnimView *)m_animMaster)->SetManualParameters(0, 1.0f, g_one52f2d0 - m_runBlend, 0.0f);
+        m_animMaster->SetManualParameters(0, 1.0f, g_one52f2d0 - m_runBlend, 0.0f);
     }
 
     int buttons = ((cBergRacerCtrl *)this)->GetControlData(0)->m_buttons;
@@ -492,7 +481,7 @@ void cLegoBergRacer::ModeRunning(float dt)
         ChangeBergMode(9);
     }
 
-    ((cBergAnimView *)m_animMaster)->SetManualParameters(1, m_runScale,
+    m_animMaster->SetManualParameters(1, m_runScale,
                               m_runBlend, 0.0f);
 
     if (m_runScale > g_tenth52f3c8)

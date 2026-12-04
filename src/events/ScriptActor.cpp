@@ -178,21 +178,21 @@ void cScriptActor::StartScript()
     am->m_mode = 1;
 
     am->InitAnimIntoSlot(m_animName, 0);
-    float d0 = *(float *)&am->Elem(0)->m_paramC;
+    float d0 = am->Elem(0)->m_speed;
     m_manualSpeed0 = d0;
     m_animSpeed0 = 1.0f;
     am->InitAnimIntoSlot(m_animName, 1);
-    float d1 = *(float *)&am->Elem(1)->m_paramC;
+    float d1 = am->Elem(1)->m_speed;
     m_manualSpeed1 = d1;
     m_animSpeed1 = 1.0f;
     float d2 = am->Elem(0)->m_entry->length;
     m_anim50 = d2;
 
-    am->SetManualParameters(0, 0x3f800000, 0, 0);
-    am->SetManualParameters(1, 0x3f800000, 0x3f800000, 0);
+    am->SetManualParameters(0, 1.0f, 0.0f, 0.0f);
+    am->SetManualParameters(1, 1.0f, 1.0f, 0.0f);
     am->SetManualBlend(0.0f);
-    am->SetAnimBlend(0, 2);
-    am->SetAnimBlend(0, 3);
+    am->SetAnimBlend(0.0f, 2);
+    am->SetAnimBlend(0.0f, 3);
     m_skeleton->HeadOverride(0);
 
     m_linked = 0;
@@ -330,8 +330,8 @@ void cScriptActor::EndScript()
     cAnimMaster *am = m_skeleton->m_animMaster;
     am->InitAnimIntoSlot(m_animName, 0);
     am->InitAnimIntoSlot(m_animName, 1);
-    am->SetManualSpeed(0, *(int *)&m_manualSpeed0);   // raw-dword setter (see SetNextAnim note)
-    am->SetManualSpeed(1, *(int *)&m_manualSpeed1);
+    am->SetManualSpeed(0, m_manualSpeed0);   // raw-dword setter (see SetNextAnim note)
+    am->SetManualSpeed(1, m_manualSpeed1);
 
     unsigned int *pflags = &((cSplineSkeletonState *)m_splineSkeleton)->word08;
     if ((*pflags & 4) != 4)
@@ -472,7 +472,7 @@ void cScriptActor::SetNextAnim(String24 &name, float speed, float duration)
     else
         *(int *)(t + 0x50) = *(int *)&duration;
     *(int *)(t + 0x4c) = 0;
-    am->SetManualSpeed(*(int *)(t + 0x54), *(int *)&speed);
+    am->SetManualSpeed(*(int *)(t + 0x54), speed);
     *(float *)(t + 0x58 + *(int *)(t + 0x54) * 4) = speed;
     *(int *)(t + 0x54) = (*(int *)(t + 0x54) == 0);
 }

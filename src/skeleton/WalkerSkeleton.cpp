@@ -71,13 +71,12 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
     if (m_footsteps.enabled == 0)
         return;
     {
-        // The anim player's +0x04 (clip) / +0x14 (time) are not modelled on cAnimElem yet -> still raw.
-        char *entry = (char *)m_animMaster->m_elems[leg];
-        int   anim  = *(int *)(entry + 4);
+        cAnimPlayer *player = m_animMaster->m_elems[leg];
+        sAnimSlot   *anim   = player->m_entry;
         float rate  = g_30_53156c;
         if (anim != 0)
-            rate = *(float *)(anim + 0x138);
-        float now = (g_30_53156c / rate) * *(float *)(entry + 0x14);
+            rate = anim->frameRate;
+        float now = (g_30_53156c / rate) * player->m_time;
         if (m_stepLatch != 0 && now < m_stepEndTime)
             m_stepLatch = 0;
         sWalkerStep *step = &m_steps[m_stepIndex];

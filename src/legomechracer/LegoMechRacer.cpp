@@ -3,6 +3,7 @@
 
 #include "LegoMechRacer.h"
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem (footstep-sound stop)
+#include "AnimMaster.h"  // cAnimMaster::SetManualParameters 0x004c56a0 (ModeStanding)
 #include "LegoRacer.h"   // cLegoRacer::CanHaveShield 0x0044b060 (base method, was aliased onto the subclass)
 
 // The cLegoRacer base constructor as a DIRECT thiscall. 0x004484b0 is ROWED as
@@ -106,13 +107,6 @@ extern float g_zero52f2f0;             // 0x0052f2f0 (= 0.0f, shared pool consta
 extern float g_one52f2d0;              // 0x0052f2d0 (= 1.0f, shared pool constant)
 extern float g_1pt20000005_5316b4;   // 0x005316b4 (the stand-blend decay rate; name is ours)
 
-// cAnimMaster::SetManualParameters (0x004c56a0) seen with FLOAT x/y. include/AnimMaster.h declares the same
-// slot with int x/y (it has 9 includers and is not editable here), so this TU takes its own view -- the
-// matcher masks the call reloc, and the argument TYPES are what decide the push form.
-struct cMechAnimView {
-    void SetManualParameters(int i, float x, float y, int unused);   // 0x004c56a0
-};
-
 // cLegoMechRacer::ModeStanding(float)  (OG 0x00446420, 0x9f bytes, ends 0x004464be; PS2 0x00330340, 0xd4)
 // -- the per-frame standing state. If the control edge asks (bit 8 of the first dword of GetControlData(0)),
 // request mode 7 (running). Then decay the stand-blend @+0x224 by rate*dt, clamped at zero. Finally push two
@@ -142,8 +136,8 @@ void cLegoMechRacer::ModeStanding(float dt)
             *blend = 0.0f;
     }
 
-    ((cMechAnimView *)m_animMaster)->SetManualParameters(0, 1.0f, g_one52f2d0 - *blend, 0);
-    ((cMechAnimView *)m_animMaster)->SetManualParameters(1, m_runScale, *blend, 0);
+    m_animMaster->SetManualParameters(0, 1.0f, g_one52f2d0 - *blend, 0.0f);
+    m_animMaster->SetManualParameters(1, m_runScale, *blend, 0.0f);
 }
 
 // cLegoMechRacer::ShutdownFootsteps()  (OG 0x00447120, 0x61 bytes; PS2 0x00331670) -- stop the mech's 6 looping

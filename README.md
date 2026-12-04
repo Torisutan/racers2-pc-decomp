@@ -19,23 +19,23 @@ matcher compares against.
 
 ## Progress
 
-*Generated 2026-12-03 from the project ledger by `tools/publish_mirror.py`.*
+*Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.5 %** of game code bytes `###...........................`  
-Byte-identical: **27.6 %** of game functions `########......................`
+Byte-identical: **11.6 %** of game code bytes `###...........................`  
+Byte-identical: **27.7 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,993 (27.6 %) | 121,799 (11.5 %) |
+| Byte-identical with the original | 2,002 (27.7 %) | 122,133 (11.6 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,035 | 336,802 |
+| Written, not yet byte-identical | 1,026 | 336,468 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-03)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,385
+- Last full byte-accuracy gate: PASS (2026-12-04)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,344
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -48,8 +48,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/ai/CarAI.cpp` | 12/38 | 5.6 % |
 | `src/ai/MechAI.cpp` | 2/5 | 8.7 % |
 | `src/anim/AnimMaster.cpp` | 17/21 | 65.6 % |
-| `src/anim/AnimPlayer.cpp` | 0/5 | 0.0 % |
-| `src/animhandler/AnimHandler.cpp` | 2/6 | 19.1 % |
+| `src/anim/AnimPlayer.cpp` | 3/5 | 4.8 % |
+| `src/animhandler/AnimHandler.cpp` | 5/6 | 47.9 % |
 | `src/award/AwardDisplay.cpp` | 1/5 | 1.6 % |
 | `src/award/GoldenBrick.cpp` | 3/8 | 4.1 % |
 | `src/battle/BattleControl.cpp` | 3/10 | 9.4 % |
@@ -73,7 +73,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/builder/BuilderCommon.cpp` | 27/46 | 20.9 % |
 | `src/builder/CarDisplay.cpp` | 0/3 | 0.0 % |
 | `src/camera/Camera.cpp` | 27/35 | 31.2 % |
-| `src/camera/CinematicCamera.cpp` | 2/8 | 10.0 % |
+| `src/camera/CinematicCamera.cpp` | 5/8 | 25.0 % |
 | `src/camera/CinematicOperator.cpp` | 20/28 | 41.3 % |
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 1/2 | 76.7 % |

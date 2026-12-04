@@ -17,7 +17,11 @@ struct sAnimSlot {
     char     file[0x18];    // +0x100  (a String24 by value)
     int      used;          // +0x118
     int      refs;          // +0x11c
-    char     pad120[0x144 - 0x120];
+    void    *data;          // +0x120  the loaded anim block; cAnimHandler::FreeAnim releases it at 0 refs
+    char     pad124[0x138 - 0x124];
+    float    frameRate;     // +0x138  [inferred: cWalkerSkeleton::ProcessFootsteps scales the 30.0f reference
+                            //         rate by it to turn cAnimPlayer::m_time into footstep time]
+    char     pad13c[0x144 - 0x13c];
     float    length;        // +0x144  anim length in seconds [inferred: cScriptActor StartScript/SetNextAnim
                             //         read it via cAnimPlayer::m_entry and divide it by the play speed]
     // `file` is stored as raw chars so sAnimSlot stays POD (a String24 member would give the slot table a
@@ -33,7 +37,8 @@ struct cAnimHandler {
     // still emits operator new(0xa404). cAnimMaster indexes m_slots[id] (the old `handler + id*0x148 + 4`).
     int       m_head;            // +0x0000  TODO: meaning not attested
     sAnimSlot m_slots[0x80];     // +0x0004  the anim table (0x80 entries, stride 0x148)
-    cAnimHandler();                        // 0x004f6440 [declared-only ctor; masked reloc]
+    cAnimHandler();                        // 0x004f6440
+    ~cAnimHandler();                       // 0x004f6490 (PS2 ~cAnimHandler, non-virtual) FreeAnim every live slot
     static cAnimHandler *GetHandler();     // 0x004f63c0  lazy singleton accessor
     void FreeAnim(int idx);                // 0x004f67e0 [DONE base; ORACLE-ATTESTED t237:
                                            //  FreeAnim__12cAnimHandlerFi] drop one ref on entry

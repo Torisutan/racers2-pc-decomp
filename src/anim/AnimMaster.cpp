@@ -15,10 +15,10 @@ void cAnimMaster::InitialiseObject()
     m_animBufSize = m_owner->m_animBufSize;
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
     m_qspace = ms->GetMemoryHigh(m_animBufSize << 4, "QSpace for anim master");
-    cAnimElem **slot = m_elems;
+    cAnimPlayer **slot = m_elems;
     int i = 4;
     do {
-        *slot = new cAnimElem(m_animBufSize);
+        *slot = new cAnimPlayer(m_animBufSize);
         slot++;
         i--;
     } while (i != 0);
@@ -71,10 +71,10 @@ int cAnimMaster::UpdateObject(float dt)
 // it is written as that sibling's shape. UNATTRIBUTED -- keeps the file's Helper<addr> convention.
 void cAnimMaster::Helper4c5750(float dt, int reset)
 {
-    cAnimElem **slot = m_elems;
+    cAnimPlayer **slot = m_elems;
     int i = 4;
     do {
-        if ((*slot)->m_field0 != 0)
+        if ((*slot)->m_active != 0)
             (*slot)->UpdateAnim(dt, reset);
         slot++;
         i--;
@@ -106,7 +106,7 @@ void cAnimMaster::Helper4c5b50(float dt)
         break;
     default:
         InitAnimIntoSlot("RUN_LOOP", 0);
-        SetManualSpeed(0, m_speed);
+        SetManualSpeed(0, m_speedF);
         m_runState = 1;
         break;
     }
@@ -117,11 +117,11 @@ void cAnimMaster::Helper4c5b50(float dt)
 // mode (+0x84) is 2.
 void cAnimMaster::ResetAnimations()
 {
-    cAnimElem **slot = m_elems;
+    cAnimPlayer **slot = m_elems;
     int i = 4;
     do {
-        if ((*slot)->m_field0 != 0)
-            (*slot)->Reset();
+        if ((*slot)->m_active != 0)
+            (*slot)->ResetAnim();
         slot++;
         i--;
     } while (i != 0);
@@ -170,7 +170,7 @@ void cAnimMaster::ShutDownObject()
 {
     FreeAllAnims();
     AnimMaster_FreeHandler();
-    cAnimElem **p = &m_elems[3];
+    cAnimPlayer **p = &m_elems[3];
     int i = 4;
     do {
         delete *p;
@@ -204,40 +204,40 @@ void *cAnimMaster::ScalarDeletingDtor(char flags)
     return this;
 }
 
-// --- manual-animation slot accessors (Anim Master.cpp). Slot array @+0x90 (see cAnimElem). ---
+// --- manual-animation slot accessors (Anim Master.cpp). Slot array @+0x90 (see cAnimPlayer). ---
 
 // cAnimMaster::StopAnim(int)  (OG 0x004c5680, 0x14 bytes; oracle `StopAnim__11cAnimMasterFi`) — reset slot i's first field.
 void cAnimMaster::StopAnim(int i)
 {
-    Elem(i)->m_field0 = 0;
+    Elem(i)->m_active = 0;
 }
 
-// cAnimMaster::SetManualParameters(int, int, int, int)  (OG 0x004c56a0, 0x1c bytes) — store the manual
+// cAnimMaster::SetManualParameters(int, float, float, float)  (OG 0x004c56a0, 0x1c bytes) — store the manual
 // X/Y params into slot i's +0xc/+0x10. `ret 0x10` = 4 stack args; the 4th is passed but never read.
-void cAnimMaster::SetManualParameters(int i, int x, int y, int /*unused*/)
+void cAnimMaster::SetManualParameters(int i, float speed, float blend, float /*unused*/)
 {
-    cAnimElem *e = Elem(i);
-    e->m_paramC = x;
-    e->m_param10 = y;
+    cAnimPlayer *e = Elem(i);
+    e->m_speed = speed;
+    e->m_blend = blend;
 }
 
-// cAnimMaster::SetManualSpeed(int, int)  (OG 0x004c56c0, 0x15 bytes) — store the manual speed @+0xc.
-void cAnimMaster::SetManualSpeed(int i, int v)
+// cAnimMaster::SetManualSpeed(int, float)  (OG 0x004c56c0, 0x15 bytes) — store the manual speed @+0xc.
+void cAnimMaster::SetManualSpeed(int i, float v)
 {
-    Elem(i)->m_paramC = v;
+    Elem(i)->m_speed = v;
 }
 
-// cAnimMaster::SetAnimBlend(int, int)  (OG 0x004c56e0, 0x15 bytes) — store the blend @+0x10. Note the
+// cAnimMaster::SetAnimBlend(float, int)  (OG 0x004c56e0, 0x15 bytes) — store the blend @+0x10. Note the
 // VALUE-FIRST arg order (blend at [esp+4], index at [esp+8]).
-void cAnimMaster::SetAnimBlend(int blend, int i)
+void cAnimMaster::SetAnimBlend(float blend, int i)
 {
-    Elem(i)->m_param10 = blend;
+    Elem(i)->m_blend = blend;
 }
 
 // cAnimMaster::GetAnimBlend(int)  (OG 0x004c5700, 0x11 bytes) — read slot i's blend @+0x10 as a float.
 float cAnimMaster::GetAnimBlend(int i)
 {
-    return *(float *)&Elem(i)->m_param10;
+    return Elem(i)->m_blend;
 }
 
 // cAnimMaster::SetManualBlend(float)  (OG 0x004c5720, 0x23 bytes; PS2 SetManualBlend__11cAnimMasterFf
@@ -264,8 +264,8 @@ float cAnimMaster::GetAnimBlend(int i)
 #include "PoolConstants.h"   // g_one52f2d0 (0x0052f2d0 = 1.0f) -- the fld operand
 void cAnimMaster::SetManualBlend(float blend)
 {
-    *(int *)&Elem(0)->m_param10 = *(int *)&blend;
-    *(float *)&Elem(1)->m_param10 = g_one52f2d0 - blend;
+    Elem(0)->m_blend = blend;
+    Elem(1)->m_blend = g_one52f2d0 - blend;
 }
 
 // cAnimMaster::InitAnimIntoSlot(char*, int)  (OG 0x004c55f0, 0x44 bytes; PS2 InitAnimIntoSlotFPci) —
@@ -277,7 +277,7 @@ void cAnimMaster::SetManualBlend(float blend)
 // evaluated first rather than inlined into the Activate call.
 void cAnimMaster::InitAnimIntoSlot(char *name, int slot)
 {
-    cAnimElem *player = Elem(slot);
+    cAnimPlayer *player = Elem(slot);
     int animId = FindAnimationID(name, 1);
     player->Activate(&m_handler->m_slots[animId], 1.0f, 1.0f);
 }

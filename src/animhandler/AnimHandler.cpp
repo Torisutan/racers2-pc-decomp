@@ -28,12 +28,12 @@ cAnimHandler *cAnimHandler::GetHandler()
 // (entries @+0x4, stride 0x148); when its refcount (@entry+0x11c) reaches 0, free the entry's data (@entry+0x120).
 void cAnimHandler::FreeAnim(int idx)
 {
-    char *entry = (char *)this + 4 + idx * 0x148;
-    int rc = *(int *)(entry + 0x11c) - 1;
-    *(int *)(entry + 0x11c) = rc;
+    sAnimSlot *entry = &m_slots[idx];
+    int rc = entry->refs - 1;
+    entry->refs = rc;
     if (rc == 0) {
         cMemorySystem *sys = cMemorySystem::GetMemorySys();
-        sys->FreeMemory(*(void **)(entry + 0x120));
+        sys->FreeMemory(entry->data);
     }
 }
 
@@ -50,7 +50,7 @@ void cAnimHandler::FreeAnim(int idx)
 // reference, optionally activate, bump the handler count and return the index. -1 if the table is full.
 int cAnimHandler::SetupAnimation(char *name, String24 *file, int activate)
 {
-    sAnimSlot *e = (sAnimSlot *)((char *)this + 4);
+    sAnimSlot *e = m_slots;
     int        i = 0;
     do {
         if (e->used != 0 && strcmp(name, e->name) == 0) {
@@ -67,7 +67,7 @@ int cAnimHandler::SetupAnimation(char *name, String24 *file, int activate)
         e++;
     } while (i < 0x80);
 
-    e = (sAnimSlot *)((char *)this + 4);
+    e = m_slots;
     i = 0;
     while (e->used != 0) {
         i++;
@@ -80,11 +80,11 @@ int cAnimHandler::SetupAnimation(char *name, String24 *file, int activate)
     e->used = 1;
     e->refs = 0;
     if (activate == 0) {
-        *(int *)this = *(int *)this + 1;
+        m_head = m_head + 1;
         return i;
     }
     ActivateAnim(i);
-    *(int *)this = *(int *)this + 1;
+    m_head = m_head + 1;
     return i;
 }
 
@@ -106,19 +106,16 @@ int cAnimHandler::SetupAnimation(char *name, String24 *file, int activate)
 // only tests two fields and delegates, so the PS2 side plausibly inlines FreeAnim's body; that is an
 // explanation, not a proof. The standing guard only rejects a PC body LARGER than 3x its oracle entry.
 //
-// THE VIEW NAME IS REUSED, NOT MINTED: src/anim/AnimMaster.cpp already carries
-// `struct cAnimHandlerObj { void Teardown(); };  // 0x004f6490` for this exact address and calls it. The
-// same spelling is used here rather than a second one. It is NOT declared as `~cAnimHandler()` because
-// include/AnimHandler.h has THREE includers (not a leaf), and adding a destructor would additionally make
-// cAnimHandler non-trivially-destructible for AnimMaster.cpp, whose teardown path is already byte-matched.
-struct cAnimHandlerObj { void Teardown(); };   // 0x004f6490
+// 04.12.2026: now the REAL ~cAnimHandler() (the former cAnimHandlerObj::Teardown view is retired), and
+// FreeHandler below is a plain `delete h` -- both stay byte-identical (the non-virtual dtor inlines no
+// further; `delete` emits the dtor call + operator delete under the existing null test).
 
 // MOVED HERE AT t250 from src/anim/AnimMaster.cpp: LR2.MAP attributes this function to the
 // *Anim Handler.cpp* compiland, which is THIS TU (it already owns the other 5 rows of that
 // compiland). It is a FREE function (the call site sets no ecx) declared in include/AnimMaster.h,
 // so its caller in AnimMaster.cpp still resolves through that header. It sits BEFORE
-// cAnimHandlerObj::Teardown below on purpose: only the DECLARATION is visible here, so VC6 cannot
-// inline Teardown into this body and change its codegen.
+// ~cAnimHandler below on purpose: only the DECLARATION is visible here, so VC6 cannot
+// inline the dtor into this body and change its codegen.
 // AnimMaster_FreeHandler()  (OG 0x004f6410, 0x2a bytes) — drop one reference to the shared anim handler; only on the
 // last reference (count reaches 0) AND if the handler still exists, tear it down and delete it. Free function (the
 // call site sets no ecx). The handler is loaded inside the count guard (nested ifs, not &&).
@@ -126,32 +123,26 @@ void AnimMaster_FreeHandler()
 {
     g_animHandlerCount--;
     if (g_animHandlerCount == 0) {
-        cAnimHandlerObj *h = (cAnimHandlerObj *)g_animHandler;
-        if (h != 0) {
-            h->Teardown();
-            operator delete(h);
-        }
+        cAnimHandler *h = g_animHandler;
+        if (h != 0)
+            delete h;
     }
 }
 
-void cAnimHandlerObj::Teardown()
+cAnimHandler::~cAnimHandler()
 {
-    char *b = (char *)this;
+    sAnimSlot *e = &m_slots[0x7f];
     int i = 0x80;
-    int *refs = (int *)(b + 0xa3d8);          // &slot[127].refs; slot[i].used is refs[-1]
     do {
-        if (refs[-1] != 0 && *refs != 0)
-            ((cAnimHandler *)b)->FreeAnim(i - 1);
+        if (e->used != 0 && e->refs != 0)
+            FreeAnim(i - 1);
         i--;
-        refs = (int *)((char *)refs - 0x148);
+        e--;
     } while (i > 0);
 }
 
-// String24::String24() (0x004a2170, DONE, src/file/FileSupportGeneric.cpp) reached as a plain thiscall on the slot's
-// name field. A TU-LOCAL view rather than the real String24: the OG's loop body is a bare
-// `mov ecx,esi / call`, which is what a direct method call emits; placement-new on the real type would
-// have to go through include/String24.h and buys nothing here.
-struct sAnimSlotName { void Ctor(); };   // 0x004a2170
+// The slot loop constructs each slot's String24 file name in place: String24::String24() 0x004a2170 (DONE,
+// src/file/FileSupportGeneric.cpp) as a bare `mov ecx,esi / call` -- an explicit ctor call on the typed File() view.
 
 // cAnimHandler::cAnimHandler()  (OG 0x004f6440, 0x42 = 66 bytes, terminator `c3` at 0x004f6481 then
 // fourteen 0x90 -- SIZE VERIFIED AT THE TERMINATOR). Build the 0x80-entry anim table.
@@ -167,24 +158,22 @@ struct sAnimSlotName { void Ctor(); };   // 0x004a2170
 // written as DOWN-counters because the OG uses `dec ebx / jnz` and `dec ecx / jnz` rather than a compare
 // against a limit.
 //
-// NO HEADER EDIT: include/AnimHandler.h has THREE includers, and the class is deliberately modelled
-// sized-only there (`char _pad[0xa404]`) so that `new cAnimHandler()` emits operator new(0xa404). Turning
-// _pad into real members would be a NON-additive edit to a non-leaf header, so the two loops are written
-// out by hand here instead of being left to an implicit member-array construction.
+// The two loops stay hand-written over m_slots (sAnimSlot is POD, see include/AnimHandler.h), so no implicit
+// member-array construction is emitted.
 cAnimHandler::cAnimHandler()
 {
-    char *slotName = (char *)this + 0x104;
+    sAnimSlot *s = m_slots;
     for (int i = 0x80; i != 0; i--) {
-        ((sAnimSlotName *)slotName)->Ctor();
-        slotName += 0x148;
+        s->File().String24::String24();
+        s++;
     }
 
-    int *refs = (int *)((char *)this + 0x120);
-    *(int *)this = 0;
+    sAnimSlot *e = m_slots;
+    m_head = 0;
     for (int j = 0x80; j != 0; j--) {
-        refs[-1] = 0;
-        refs[0] = 0;
-        refs = (int *)((char *)refs + 0x148);
+        e->used = 0;
+        e->refs = 0;
+        e++;
     }
 }
 

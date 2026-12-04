@@ -33,13 +33,6 @@
   "src/anim/AnimMaster.cpp": {
    "OFFSET": 1
   },
-  "src/anim/AnimPlayer.cpp": {
-   "OFFSET": 2
-  },
-  "src/animhandler/AnimHandler.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 13
-  },
   "src/award/AwardDisplay.cpp": {
    "OFFSET": 16
   },
@@ -95,8 +88,7 @@
    "OFFSET": 6
   },
   "src/camera/CinematicCamera.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 25
+   "CHARARITH": 2
   },
   "src/camera/CinematicOperator.cpp": {
    "OFFSET": 2
@@ -437,9 +429,6 @@
   },
   "src/shadows/Shadows.cpp": {
    "OFFSET": 39
-  },
-  "src/skeleton/WalkerSkeleton.cpp": {
-   "OFFSET": 1
   },
   "src/skinprocess/SkinProcess.cpp": {
    "OFFSET": 5

@@ -14,24 +14,30 @@
 // 2026-11-27 (raw cleanup): this is THE header type of the anim player (PS2 cAnimPlayer, size 0x34 -- the
 // `operator new(0x34)` in cAnimMaster::InitialiseObject). It absorbed the two former per-use views
 // cAnimBuffer (ctor) and cAnimPlayerSlot (dtor + Activate), so the slot array has ONE element type.
-// Still named cAnimElem because src/anim/AnimPlayer.cpp (which includes this header) defines its own
-// .cpp-local `cAnimPlayer` -- that alias is pre-existing debt, the mangled names below differ from it.
+// 04.12.2026: renamed cAnimElem -> cAnimPlayer (the PS2 name) and src/anim/AnimPlayer.cpp now defines its
+// members against THIS struct (its former .cpp-local duplicate is gone). +0x0c/+0x10 are real floats:
+// LR2.MAP attests SetManualParameters(int,float,float,float), SetManualSpeed(int,float),
+// SetAnimBlend(float,int) and Activate(sAnimLoaderEntry*,float,float).
 struct sAnimSlot;   // AnimHandler.h -- PS2 sAnimLoaderEntry, the handler table entry Activate is handed
-struct cAnimElem {
-    cAnimElem(int count);                                   // 0x004f6840  cAnimPlayer::cAnimPlayer(int)
-    ~cAnimElem();                                           // 0x004f68a0  ~cAnimPlayer() (non-virtual)
-    void Activate(sAnimSlot *entry, float blend, float speed); // 0x004f68c0 [byte-DONE as cAnimPlayer::Activate]
-    void Reset();   // 0x004f6dc0  (ResetAnimations calls this on each non-idle slot)
-    void UpdateAnim(float dt, int reset);  // 0x004f68f0  (Helper4c5750 calls this on each non-idle slot;
-                                           //  rowed as cAnimPlayer::UpdateAnim(float,int) in AnimPlayer.cpp)
-    int m_field0;   // +0x00  cleared by StopAnim
-    sAnimSlot *m_entry;   // +0x04  the active loader entry (cAnimPlayer::Activate 0x004f68c0 stores arg 1 here)
-    int _pad8;      // +0x08  (frame count, set by the ctor; unused here)
-    int m_paramC;   // +0x0c  SetManualParameters x / SetManualSpeed value
-    int m_param10;  // +0x10  SetManualParameters y / SetAnimBlend value / GetAnimBlend (read as float)
-    char _pad14[0x34 - 0x14];   // +0x14..+0x33  player state not touched by cAnimMaster
+struct cAnimPlayer {
+    cAnimPlayer(int count);                                 // 0x004f6840  (PS2 0x2D1860)
+    ~cAnimPlayer();                                         // 0x004f68a0  (PS2 0x2D18D0, non-virtual)
+    void Activate(sAnimSlot *entry, float speed, float blend); // 0x004f68c0  (PS2 0x2D1930)
+    void ResetAnim();   // 0x004f6dc0  (PS2 0x2D1EA0; ResetAnimations calls this on each non-idle slot)
+    void UpdateAnim(float dt, int reset);  // 0x004f68f0  (PS2 0x2D1950; Helper4c5750 calls it per non-idle slot)
+    int        m_active;      // +0x00  Activate sets 1; StopAnim clears it
+    sAnimSlot *m_entry;       // +0x04  the active loader entry (Activate arg 1)
+    int        m_frameCount;  // +0x08  ctor arg (sizes the +0x30 block: count << 4)
+    float      m_speed;       // +0x0c  Activate arg 2 / SetManualParameters x / SetManualSpeed
+    float      m_blend;       // +0x10  Activate arg 3 / SetManualParameters y / SetAnimBlend / GetAnimBlend
+    float      m_time;        // +0x14  play position; Activate/ResetAnim zero it, WalkerSkeleton reads it
+    int        _unk18[3];     // +0x18..+0x23  not touched by any reconstructed body (TODO)
+    int        m_24;          // +0x24  ctor zeroes [meaning unattested]
+    int        m_28;          // +0x28  ctor zeroes [meaning unattested]
+    int        m_2c;          // +0x2c  ctor zeroes [meaning unattested]
+    void      *m_frameQuats;  // +0x30  "Frame Quat space for animplayer" (GetMemoryHigh(count << 4))
 };
-typedef char _chk_cAnimElem_size[(sizeof(cAnimElem) == 0x34) ? 1 : -1];
+typedef char _chk_cAnimPlayer_size[(sizeof(cAnimPlayer) == 0x34) ? 1 : -1];
 
 // cAnimMaster — per-skeleton animation controller (cObject-derived, vtable 0x00536604, size 0x1ac).
 // Made by cAnimMaster(cSkeleton* owner, unsigned char* animData) 0x004c51b0: stores owner@+0x5c and sets
@@ -41,7 +47,7 @@ void operator delete(void *p);          // 0x004a41b0
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys / GetMemoryHigh
 #include "AnimHandler.h"    // cAnimHandler::GetHandler (0x4f63c0) + its sAnimSlot table (m_slots)
 
-// ShutDownObject deletes the 4 anim players @+0x90..+0x9c; cAnimElem (cAnimPlayer) has a non-virtual real
+// ShutDownObject deletes the 4 anim players @+0x90..+0x9c; cAnimPlayer has a non-virtual real
 // dtor, so `delete` inlines the null-check + dtor + operator delete.
 
 // (The former `sAnimMasterOwnerView` raw view of the owner's +0x18c / +0x190 is gone since the skeleton
@@ -69,7 +75,7 @@ struct cAnimMaster : cObject {
         int       m_speed;
         float     m_speedF;
     };
-    cAnimElem    *m_elems[4];       // +0x090  the 4 anim players
+    cAnimPlayer  *m_elems[4];       // +0x090  the 4 anim players
     cAnimHandler *m_handler;        // +0x0a0  cAnimHandler::GetHandler()
     int           m_numAnims;       // +0x0a4  valid entries of m_animIds
     int           m_animIds[0x40];  // +0x0a8  handler slot index per loaded anim
@@ -86,7 +92,7 @@ struct cAnimMaster : cObject {
     void *ScalarDeletingDtor(char flags); // 0x004c5200  ??_G scalar deleting dtor (vtable slot 0)
 
     // The slot pointer array lives at this+0x90; Elem(i) is the i-th element pointer.
-    cAnimElem *Elem(int i) { return m_elems[i]; }
+    cAnimPlayer *Elem(int i) { return m_elems[i]; }
 
     void  InitAnimIntoSlot(char *name, int slot);        // 0x004c55f0 (PS2 InitAnimIntoSlotFPci) load anim into slot
     // Resolve an animation NAME to its id (PS2 FindAnimationID__11cAnimMasterFPci), then bind an already
@@ -95,13 +101,13 @@ struct cAnimMaster : cObject {
     int   FindAnimationID(char *name, int flag);         // 0x004c5560 [declared-only]
     void  InitAnimIDIntoSlot(int animId, int slot);      // 0x004c5640 [declared-only]
     // 0x004c5680 -- ORACLE-ATTESTED (t236): `StopAnim__11cAnimMasterFi`. The old `StopAnim` was a
-    // structural description of the body (it zeroes Elem(i)->m_field0), not a name; zeroing that field
+    // structural description of the body (it zeroes Elem(i)->m_active), not a name; zeroing that field
     // is how the class STOPS an animation.
-    void  StopAnim(int i);                               // 0x004c5680  Elem(i)->m_field0 = 0
-    void  SetManualParameters(int i, int x, int y, int unused); // 0x004c56a0  ret 0x10 (4 args, last unused)
-    void  SetManualSpeed(int i, int v);                  // 0x004c56c0  Elem(i)->m_paramC = v
-    void  SetAnimBlend(int blend, int i);                // 0x004c56e0  value-FIRST; Elem(i)->m_param10 = blend
-    float GetAnimBlend(int i);                           // 0x004c5700  return Elem(i)->m_param10 (as float)
+    void  StopAnim(int i);                               // 0x004c5680  Elem(i)->m_active = 0
+    void  SetManualParameters(int i, float speed, float blend, float unused); // 0x004c56a0  ret 0x10 (PS2 Fifff)
+    void  SetManualSpeed(int i, float v);                // 0x004c56c0  Elem(i)->m_speed = v (PS2 Fif)
+    void  SetAnimBlend(float blend, int i);              // 0x004c56e0  value-FIRST (PS2 Ffi); Elem(i)->m_blend
+    float GetAnimBlend(int i);                           // 0x004c5700  return Elem(i)->m_blend
     void  SetManualBlend(float blend);                   // 0x004c5720 (PS2 SetManualBlend(float), SetManualBlend__11cAnimMasterFf) -- PARAM IS A REAL FLOAT: LR2.MAP attests Ff and the PC body does fld/fsub on the arg dword. The old `int` was a raw-dword convenience (like SetAnimBlend), NOT an attestation of the type; callers pass real floats.
     int   UpdateObject(float dt);                        // 0x004c5340 (slot 6; PS2 0x2d0c70) per-frame tick
     // The three thiscall callees UpdateObject drives, resolved from its own call displacements

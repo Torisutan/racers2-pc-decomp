@@ -5,7 +5,7 @@
 #include "Minifigs.h"
 #include "Maths.h"     // Vector (hit->z)
 #include "Skeleton.h"  // cSkeleton::HeadOverride (0x4c26e0) — head look-override
-#include "AnimMaster.h" // cAnimMaster::InitAnimIntoSlot/SetManualBlend/SetManualSpeed + cAnimElem (SetNextBuilderAnim)
+#include "AnimMaster.h" // cAnimMaster::InitAnimIntoSlot/SetManualBlend/SetManualSpeed + cAnimPlayer (SetNextBuilderAnim)
 #include "Bodyparts.h"   // cBodypartManager::CacheFace 0x0044e190 (attested)
 #include "Foyer.h"   // cFoyerManager @0x0055447c (full type for the calls below)
 #include "Textures.h"   // cMaterialProps / cMatPropBlock -- InitialiseShield builds one
@@ -280,8 +280,8 @@ void cLegoMiniFig::ModeInitStanding()
     am->InitAnimIntoSlot("IDLE_LOOP", 0);
     am->InitAnimIntoSlot("IDLE_LOOP", 1);
     am->InitAnimIntoSlot("IDLE_LOOP", 2);
-    am->SetManualParameters(0, 0x3f800000, 0, 0);
-    am->SetManualParameters(1, 0x3f800000, 0x3f800000, 0);
+    am->SetManualParameters(0, 1.0f, 0.0f, 0.0f);
+    am->SetManualParameters(1, 1.0f, 1.0f, 0.0f);
     am->SetManualBlend(1.0f);
 
     cCollisionSystem::EnableCollisions(skeleton->m_collObj);
@@ -360,10 +360,10 @@ void cLegoMiniFig::SetNextBuilderAnim(char *anim, float speed, int head)
         blend = 0.0f;
     am->SetManualBlend(blend);
     builderFade = 0.0f;
-    cAnimElem *elem = am->Elem(builderSlot);
+    cAnimPlayer *elem = am->Elem(builderSlot);
     builderFadeRate =
         elem->m_entry->length / speed - 0.25f;
-    am->SetManualSpeed(builderSlot, *(int *)&speed);
+    am->SetManualSpeed(builderSlot, speed);
     builderSlot = (builderSlot == 0);
     if (head != headLook) {
         this->skeleton->HeadOverride(head);
@@ -766,10 +766,10 @@ void cLegoMiniFig::ModeInitDriving()
     am->InitAnimIntoSlot("DRIVE_CENTRE", 0);
     am->InitAnimIDIntoSlot(animDriveRight, 1);
     am->InitAnimIDIntoSlot(animCrashFront, 2);
-    am->SetManualParameters(0, 0x3f800000, 0x3f800000, 0);
-    am->SetManualParameters(1, 0x3f800000, 0, 0);
-    am->SetManualParameters(2, 0x3f800000, 0, 0);
-    am->SetManualParameters(3, 0x3f800000, 0, 0);
+    am->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
+    am->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
+    am->SetManualParameters(2, 1.0f, 0.0f, 0.0f);
+    am->SetManualParameters(3, 1.0f, 0.0f, 0.0f);
 
     _unkf4 = 1;
     _unkf0 = 1;
@@ -791,10 +791,10 @@ void cLegoMiniFig::ModeInitCarBuilder()
     am->m_mode = 1;
 
     am->InitAnimIntoSlot("DRIVE_CENTRE", 0);
-    am->SetManualParameters(0, 0x3f800000, 0x3f800000, 0);
-    am->SetManualParameters(1, 0x3f800000, 0, 0);
-    am->SetManualParameters(2, 0x3f800000, 0, 0);
-    am->SetManualParameters(3, 0x3f800000, 0, 0);
+    am->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
+    am->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
+    am->SetManualParameters(2, 1.0f, 0.0f, 0.0f);
+    am->SetManualParameters(3, 1.0f, 0.0f, 0.0f);
 
     // The OG zero-fills this Vector with three `mov [esp+N],0` IMMEDIATES, not from a hoisted zero
     // register — so the documented const-0 hoisting floor does not apply and the plain ctor is correct.
