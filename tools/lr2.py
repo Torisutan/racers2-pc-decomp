@@ -17,7 +17,8 @@ READ
   stats                          one-screen progress summary
   sql "<SELECT ...>"             read-only SQL, capped
 WRITE (agents)
-  claim <target> --agent A [--ttl MIN] [--purpose P]   target = 0xADDR | cpp:<Name.cpp> | build
+  claim <target> --agent A [--ttl MIN] [--purpose P]   target = 0xADDR | cpp:<Name.cpp> | hdr:<H.h> | build
+                                 (all but build/status are SHARED across collaborators: tools/coord.py)
   release <target> --agent A
   ledger-set <addr> [--state S --src P --backend B --flags F --golden G --match TEXT]  (DONE needs BYTE-OK)
   cpp-status <Name.cpp> open|complete|platform|vendored|inlined --note "..."
@@ -243,6 +244,15 @@ def cmd_claims(a):
     con = ro()
     out([f'{t} {ag} until {ex} {p or ""}' for t, ag, ex, p in
          con.execute('SELECT target,agent,expires,purpose FROM claim WHERE expires>? ORDER BY ts', (now(),))], a.n)
+    # SHARED claims of every collaborator (tools/coord.py, private repo coord/claims/)
+    import coord
+    if os.environ.get('LR2_COORD', 'on').lower() != 'off':
+        try:
+            sh = coord.list_claims()
+            print(f'-- shared ({len(sh)}) --')
+            out([f"{r['target']} {r['person']}/{r['agent']} until {r['expires']} {r.get('purpose', '')}" for r in sh], a.n)
+        except RuntimeError as e:
+            print(f'-- shared: OFFLINE/ERROR {e}')
 
 
 def cmd_stats(a):
@@ -278,6 +288,18 @@ def cmd_claim(a):
             print(f'BUSY {a.target} held by {r[0]} until {r[1]}'); return 3
         con.execute('INSERT OR REPLACE INTO claim(target,agent,purpose,expires) VALUES(?,?,?,?)',
                     (a.target, a.agent, a.purpose, now(a.ttl)))
+    # SHARED targets (everything but build/status) must also win the cross-collaborator claim (tools/coord.py).
+    # Fail CLOSED: BUSY or OFFLINE drops the local claim too, so no agent works on an unregistered target.
+    import coord
+    if coord.shared(a.target):
+        try:
+            rc, msg = coord.claim(a.target, a.agent, a.purpose or '', a.ttl)
+        except RuntimeError as e:
+            rc, msg = 4, f'OFFLINE/ERROR {e} (LR2_COORD=off to work unshared)'
+        if rc:
+            with con:
+                con.execute('DELETE FROM claim WHERE target=? AND agent=?', (a.target, a.agent))
+            print(msg); return rc
     print(f'CLAIMED {a.target} by {a.agent} for {a.ttl} min')
 
 
@@ -285,6 +307,12 @@ def cmd_release(a):
     con = rw()
     with con:
         n = con.execute('DELETE FROM claim WHERE target=? AND agent=?', (a.target, a.agent)).rowcount
+    import coord
+    if coord.shared(a.target):
+        try:
+            coord.release(a.target, a.agent)
+        except RuntimeError as e:
+            print(f'WARNING shared release failed ({e}); it expires on its own')
     print('RELEASED' if n else 'NOT HELD')
 
 

@@ -18,16 +18,23 @@ Applied changes journal themselves (journal.py) and are followed by `lr2db sync`
   python tools/fetch_repos.py            fetch + apply
   python tools/fetch_repos.py --dry      fetch + show what would be applied (clones not moved)
 """
-import argparse, os, subprocess, sys
+import argparse, os, subprocess, sys  # noqa
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CONFLICTS = os.path.join(ROOT, "scratch", "fetch_conflicts")
 REPOS = [
-    ("mirror", os.environ.get("LR2_MIRROR", r"C:\Games\racers2-pc-decomp"), ("src/", "include/", "tools/")),
+    ("mirror", os.environ.get("LR2_MIRROR", r"C:\Games\racers2-pc-decomp"),
+     ("src/", "include/", "tools/", "docs/evidence/_db/dump/", "docs/evidence/_audit/strict_exempt.json")),
     ("ai", os.environ.get("LR2_AI_REPO", r"C:\Games\racers2-pc-decomp-ai"), ("docs/ai/", "AGENTS.md", ".claude/agents/")),
 ]
-SKIP = ("tools/mirror_templates/",)   # mirror-only / generated
+SKIP = ("tools/mirror_templates/",)   # mirror-only
+# Collaboration (user 04.12.2026): files several people write are MERGED or REGENERATED, never conflicted.
+JOURNAL = "docs/ai/journal.jsonl"                     # append-only -> union of lines, ordered by ts
+GENERATED = ("docs/ai/STATE.md",                      # rendered by lr2db sync / state_doc
+             "docs/evidence/_audit/no_asm_raw_baseline.json")   # rewritten by the ratchet
+DUMP = "docs/evidence/_db/dump/"                      # ledger -> row-level three-way merge (ledger_merge.py)
+sys.path.insert(0, HERE)
 
 
 def git(repo, *args, check=True, binary=False):
@@ -46,8 +53,23 @@ def norm(b):
     return None if b is None else b.replace(b"\r\n", b"\n")
 
 
+def union_journal(cur, newb):
+    """Both sides only APPEND: keep every distinct line, stable-sorted by its ts."""
+    import json
+    lines = (norm(cur) or b"").decode("utf-8").splitlines()
+    have = set(lines)
+    lines += [l for l in norm(newb).decode("utf-8").splitlines() if l and l not in have]
+    def ts(l):
+        try:
+            return json.loads(l).get("ts", "")
+        except ValueError:
+            return ""
+    return ("\n".join(sorted((l for l in lines if l), key=ts)) + "\n").encode("utf-8")
+
+
 def sync_repo(tag, repo, prefixes, dry):
-    rep = {"applied": [], "conflict": [], "deleted": [], "same": 0, "note": ""}
+    rep = {"applied": [], "conflict": [], "deleted": [], "same": 0, "merged": [], "regen": [], "note": "",
+           "dump": {}}
     if not os.path.isdir(os.path.join(repo, ".git")):
         rep["note"] = "no clone (skipped)"
         return rep, 0
@@ -57,22 +79,29 @@ def sync_repo(tag, repo, prefixes, dry):
         rep["note"] = "branch has no upstream - not pulled (git branch -u origin/<branch>)"
         return rep, 2
     if git(repo, "status", "--porcelain").strip():
-        rep["note"] = "clone has uncommitted changes - not pulled (commit/stash them first)"
+        rep["note"] = "clone has uncommitted changes - not pulled (a publish may be running; retry)"
         return rep, 2
     behind = int(git(repo, "rev-list", "--count", f"HEAD..{up}").strip() or 0)
     ahead = int(git(repo, "rev-list", "--count", f"{up}..HEAD").strip() or 0)
     if behind == 0:
-        rep["note"] = "up to date" + (f" ({ahead} local commit(s) not pushed)" if ahead else "")
+        rep["note"] = "up to date" + (f" ({ahead} local commit(s) not pushed yet)" if ahead else "")
         return rep, 0
-    if ahead:
-        rep["note"] = f"DIVERGED ({ahead} ahead, {behind} behind) - not touched"
-        return rep, 2
-    old = git(repo, "rev-parse", "HEAD").strip()
+    # A clone's own unpushed commits are DERIVED from this working tree (a publish whose push lost a race), so the
+    # merge base is the true "old" state; the clone is then reset to upstream and the next publish re-adds ours.
+    old = git(repo, "merge-base", "HEAD", up).strip() if ahead else git(repo, "rev-parse", "HEAD").strip()
     new = git(repo, "rev-parse", up).strip()
     rc = 0
     for line in git(repo, "diff", "--name-status", "--no-renames", old, new).splitlines():
         st, path = line.split("\t", 1)
         if not path.startswith(prefixes) or path.startswith(SKIP):
+            continue
+        if path in GENERATED:
+            rep["regen"].append(path)
+            continue
+        if path.startswith(DUMP):
+            t = os.path.splitext(os.path.basename(path))[0]
+            if st != "D":
+                rep["dump"][t] = (blob(repo, old, path), blob(repo, new, path))
             continue
         dst = os.path.join(ROOT, path)
         cur = open(dst, "rb").read() if os.path.exists(dst) else None
@@ -82,6 +111,10 @@ def sync_repo(tag, repo, prefixes, dry):
         base, newb = blob(repo, old, path), blob(repo, new, path)
         if norm(cur) == norm(newb):
             rep["same"] += 1
+        elif path == JOURNAL:
+            rep["merged"].append(path)
+            if not dry:
+                open(dst, "wb").write(union_journal(cur, newb))
         elif norm(cur) == norm(base):            # untouched locally (or new file absent locally) -> safe
             rep["applied"].append(path)
             if not dry:
@@ -95,37 +128,93 @@ def sync_repo(tag, repo, prefixes, dry):
                 os.makedirs(os.path.dirname(c), exist_ok=True)
                 open(c, "wb").write(newb)
     if not dry:
-        git(repo, "merge", "--ff-only", "--quiet", up)
-    rep["note"] = f"{behind} new commit(s) {old[:7]}..{new[:7]}" + (" [dry: clone not moved]" if dry else "")
+        git(repo, "reset", "--quiet", "--hard", up) if ahead else git(repo, "merge", "--ff-only", "--quiet", up)
+    rep["note"] = (f"{behind} new commit(s) {old[:7]}..{new[:7]}" + (f" (dropped {ahead} derived local)" if ahead else "")
+                   + (" [dry: clone not moved]" if dry else ""))
     return rep, rc
+
+
+def py(*args):
+    r = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def regen_goldens(missing):
+    """Rebuild goldens of collaborator-DONE rows from THIS machine's exe (a v2 golden is the OG slice)."""
+    import sqlite3, json
+    import rematch_rows as RR
+    out = []
+    con = sqlite3.connect(os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite"))
+    for pc, size, state, src, golden in missing:
+        lab = con.execute("SELECT json FROM fn_field WHERE key=(SELECT key FROM fn WHERE pc=?) AND field='obj_label'",
+                          (pc,)).fetchone()
+        label = json.loads(lab[0]) if lab else None
+        if not label:
+            cands = RR.candidate_labels(src, pc)
+            label = cands[0] if len(cands) == 1 else None
+        if not label:
+            out.append(f"0x{pc:08x} golden NOT rebuilt (label ambiguous) -> {golden}")
+            continue
+        rc, o = py(os.path.join(HERE, "match_function_2.py"), "--src", src, "--func", label, "--og-va", f"0x{pc:x}",
+                   "--og-size", f"0x{size:x}", "--match-file", golden, "--bless", "--brief")
+        out.append(f"0x{pc:08x} golden {'rebuilt' if rc == 0 and os.path.exists(os.path.join(ROOT, golden)) else 'FAILED'}"
+                   f" -> {golden}")
+    con.close()
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
-    worst, applied = 0, []
+    import coord
+    worst, applied, notes, need_sync = 0, [], [], False
     for tag, repo, prefixes in REPOS:
         try:
-            rep, rc = sync_repo(tag, repo, prefixes, a.dry)
+            if tag == "ai":
+                with coord.clone_lock():
+                    rep, rc = sync_repo(tag, repo, prefixes, a.dry)
+            else:
+                rep, rc = sync_repo(tag, repo, prefixes, a.dry)
         except (RuntimeError, OSError) as e:
             print(f"[{tag}] ERROR {e}")
             worst = max(worst, 2)
             continue
         worst = max(worst, rc)
-        print(f"[{tag}] {rep['note']} | applied {len(rep['applied'])} | unchanged {rep['same']} | "
-              f"conflicts {len(rep['conflict'])} | upstream deletions {len(rep['deleted'])}")
+        print(f"[{tag}] {rep['note']} | applied {len(rep['applied'])} | merged {len(rep['merged'])} | "
+              f"unchanged {rep['same']} | conflicts {len(rep['conflict'])} | upstream deletions {len(rep['deleted'])}")
         for p in rep["applied"]:
             print(f"    applied   {p}")
+        for p in rep["merged"]:
+            print(f"    merged    {p}  (union of both sides' lines)")
+        for p in rep["regen"]:
+            print(f"    regen     {p}  (generated locally, upstream copy ignored)")
         for p in rep["conflict"]:
             print(f"    CONFLICT  {p}  (upstream copy: scratch/fetch_conflicts/{tag}/{p})")
         for p in rep["deleted"]:
             print(f"    deleted upstream (NOT applied, review): {p}")
-        applied += [f"{tag}:{p}" for p in rep["applied"]]
+        applied += [f"{tag}:{p}" for p in rep["applied"] + rep["merged"]]
+        need_sync |= bool(rep["applied"] or rep["merged"] or rep["regen"])
+        if rep["dump"] and not a.dry:
+            import ledger_merge
+            py(os.path.join(HERE, "lr2db.py"), "sync")            # flush status.json edits into the DB first
+            res, missing = ledger_merge.merge(rep["dump"])
+            for t, r in res.items():
+                line = f"    ledger    {t}: applied {r['applied']} row(s), conflicts {len(r['conflicts'])}"
+                print(line + (f" {r['conflicts'][:5]}" if r["conflicts"] else ""))
+                if r["conflicts"]:
+                    worst = max(worst, 2)
+                applied += [f"ledger:{t}+{r['applied']}"] if r["applied"] else []
+            for m in regen_goldens(missing):
+                print("    " + m)
+                notes.append(m)
+            need_sync = True
+    if need_sync and not a.dry:
+        py(os.path.join(HERE, "lr2db.py"), "sync")                # export status.json + re-render STATE.md
     if applied and not a.dry:
-        sys.path.insert(0, HERE)
         import journal
-        journal.add("log", f"fetch_repos: applied {len(applied)} upstream file(s): " + ", ".join(applied[:12])
+        journal.add("log", f"fetch_repos: applied {len(applied)} upstream change(s): " + ", ".join(applied[:12])
                     + (" ..." if len(applied) > 12 else ""), by="fetch_repos")
     print("FETCH: " + ("CONFLICT/BLOCKED - resolve before working" if worst else "OK"))
     return worst
