@@ -31,15 +31,26 @@
 // forwarding to scMesh::Write on their owned mesh, at the same +8 / +4 offsets the Read side uses.
 // DATA MEMBERS (03.12.2026, raw cleanup of scFile Read.cpp): node array @+0 published over the cursor with
 // STRIDE 2 (Read: `lea eax,[ecx+eax*2]`, Write: `shl eax,1`), its count @+4, and the owned scMesh BY VALUE
-// @+8 (ScAABBtree.cpp's ~scAABBtree / Reset delete it at this+8). Names [inferred]; the rest of the
-// 0x100-byte record (subdivision state @+0x94..+0xb0, see ScAABBtree.cpp) is not modelled here -- no TU
-// takes sizeof(scAABBtree) or embeds it by value.
+// @+8 (ScAABBtree.cpp's ~scAABBtree / Reset delete it at this+8). Names [inferred]. The subdivision state
+// up to +0xb4 is modelled below; the tail of the 0x100-byte record (+0xb4.. 2D corner pairs written by
+// GetSubdivisionInfo cases 3/5/6) is not yet -- no TU takes sizeof(scAABBtree) or embeds it by value.
 struct scAABBtree {
     unsigned short *m_nodes;        // +0x00  [inferred element type: 2-byte stride]
     int             m_numNodes;     // +0x04
     scMesh          m_mesh;         // +0x08
+    // Subdivision state (2026-12-04, from PS2 GetSubdivisionInfo__10scAABBtreeFv 0x2698d0, which reads the
+    // centre/half-size and writes the rest; PC Reset zeroes +0x94..+0xb0). Names [inferred].
+    Vector          m_centre;       // +0x18
+    Vector          m_halfSize;     // +0x24
+    Vector          m_corners[8];   // +0x30  subdivision child offsets (8 or 4 used)
+    int             m_numCorners;   // +0x90  8 or 4
+    unsigned int    m_axisFlags;    // +0x94  bit 4/2/1 = x/y/z axis worth splitting
+    int             m_numAxes;      // +0x98  popcount of m_axisFlags
+    Vector          m_min;          // +0x9c  centre - halfSize
+    Vector          m_max;          // +0xa8  centre + halfSize
 
-    ~scAABBtree();                  // 0x00508ec0  (PS2 __dt__10scAABBtreeFv; non-virtual)
+    ~scAABBtree();                 // 0x00508ec0  (PS2 __dt__10scAABBtreeFv; non-virtual)
+    void Reset();                  // 0x00508e50  (PS2 Reset__10scAABBtreeFv)
     int  Read(int cursor);          // 0x004fa9a0  (PS2 0x00268d60, 0x64)
     void GetSubdivisionInfo();      // 0x00508ee0  (PS2 0x002698d0, 0x4f4) [declared-only]
     // 0x004facd0 (PS2 Write__10scAABBtreeFPcRii 0x00269400, 0x120). Copies the node array (count @+4,

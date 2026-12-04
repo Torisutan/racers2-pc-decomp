@@ -132,9 +132,6 @@
   "src/collision/CollisionSFXHolder.cpp": {
    "OFFSET": 6
   },
-  "src/collision/ScAABBtree.cpp": {
-   "OFFSET": 11
-  },
   "src/collision/ScHierarchy.cpp": {
    "OFFSET": 42
   },

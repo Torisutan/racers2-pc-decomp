@@ -7,11 +7,7 @@ extern void operator delete(void *p);   // 0x004a41b0 (unused here, kept for par
 
 #include "ScMesh.h"   // scMesh spine (Delete 0x004fb050 / Reset 0x004fb040)   // scMesh::Delete 0x004fb050 / Reset 0x004fb040 (scMesh @+8)
 
-struct scAABBtree {
-    void *buf;         // +0x00  owned index/vertex heap buffer (freed via the memory system)
-    void Reset();      // 0x00508e50 — free the tri/vertex heap data + clear the record
-    ~scAABBtree();     // 0x00508ec0
-};
+#include "scFileRead.h"   // scAABBtree (shared definition: members @+0/+4/+8 and the subdivision state)
 
 // scAABBtree::~scAABBtree()  (OG 0x00508ec0, 0x12 bytes; PS2 0x269830, non-virtual RealDtor) — Reset this tree
 // (frees its owned heap buffers + clears state) then Delete the embedded scMesh (@+8). this-null-guard +
@@ -20,7 +16,7 @@ struct scAABBtree {
 scAABBtree::~scAABBtree()
 {
     Reset();
-    ((scMesh *)((char *)this + 8))->Delete();
+    m_mesh.Delete();
 }
 
 // scAABBtree::Reset()  (OG 0x00508e50, 0x64 bytes; PS2 0x269970) — free the owned index/vertex buffer (@+0)
@@ -28,21 +24,20 @@ scAABBtree::~scAABBtree()
 // the eight subdivision-state fields (@+0x94..+0xb0). Body-confirmed == PS2 scAABBtree::Reset.
 void scAABBtree::Reset()
 {
-    if (this->buf != 0) {
+    if (m_nodes != 0) {
         cMemorySystem *ms = cMemorySystem::GetMemorySys();
-        ms->FreeMemory(this->buf);
+        ms->FreeMemory(m_nodes);
     }
-    scMesh *mesh = (scMesh *)((char *)this + 8);
-    mesh->Delete();
-    this->buf = 0;
-    *(int *)((char *)this + 4) = 0;
-    mesh->Reset();
-    *(int *)((char *)this + 0x94) = 0;
-    *(int *)((char *)this + 0x98) = 0;
-    *(int *)((char *)this + 0x9c) = 0;
-    *(int *)((char *)this + 0xa0) = 0;
-    *(int *)((char *)this + 0xa4) = 0;
-    *(int *)((char *)this + 0xa8) = 0;
-    *(int *)((char *)this + 0xac) = 0;
-    *(int *)((char *)this + 0xb0) = 0;
+    m_mesh.Delete();
+    m_nodes = 0;
+    m_numNodes = 0;
+    m_mesh.Reset();
+    m_axisFlags = 0;
+    m_numAxes = 0;
+    m_min.x = 0;
+    m_min.y = 0;
+    m_min.z = 0;
+    m_max.x = 0;
+    m_max.y = 0;
+    m_max.z = 0;
 }

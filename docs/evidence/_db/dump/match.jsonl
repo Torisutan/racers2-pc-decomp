@@ -2791,5 +2791,7 @@
 [5277872, "src/partitioner/scPartitionerStatic.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/partitioner/scPartitionerStatic.cpp:147 scPartitionerStatic::Intersect", "2026-11-27T09:05:49", null]
 [5277872, "src/partitioner/scPartitionerStatic.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:42:05", null]
 [5279312, "src/collision/ScAABBtree.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScAABBtree.cpp:35 scAABBtree::Reset", "2026-11-27T09:05:49", null]
+[5279312, "src/collision/ScAABBtree.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:12:19", null]
 [5279424, "src/collision/ScAABBtree.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScAABBtree.cpp:23 scAABBtree", "2026-11-27T09:48:06", null]
+[5279424, "src/collision/ScAABBtree.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:12:20", null]
 [5298272, "src/maths/Bezier.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T17:50:22", "14/14 instructions, 39 bytes. Verified the relocated 1.0f constant against the PC executable."]

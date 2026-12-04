@@ -26,16 +26,16 @@ Byte-identical: **29.2 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,107 (29.2 %) | 134,570 (12.7 %) |
+| Byte-identical with the original | 2,109 (29.2 %) | 134,688 (12.7 %) |
 | Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 934 | 326,907 |
+| Written, not yet byte-identical | 932 | 326,789 |
 | Not yet written | 4,118 | 571,587 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,036
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,025
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -92,7 +92,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/clouds/Clouds.cpp` | 4/8 | 12.7 % |
 | `src/collision/BoundingBox.cpp` | 4/5 | 93.4 % |
 | `src/collision/CollisionSFXHolder.cpp` | 2/4 | 24.7 % |
-| `src/collision/ScAABBtree.cpp` | 0/2 | 0.0 % |
+| `src/collision/ScAABBtree.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 1/6 | 2.5 % |
 | `src/collision/ScInterface.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 13/14 | 94.8 % |
