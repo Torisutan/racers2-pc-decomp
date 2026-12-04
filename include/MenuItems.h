@@ -10,24 +10,14 @@
 // SetUpArrowOverlays) are x87 floors. The clean vein is the field-init + ref-forwarding methods
 // modelled here, which touch no float math.
 
-#define F(o) (*(int *)((char *)this + (o)))
-#define VPTR_BASE(sym)  (*(int volatile *)((char *)this) = (int)&(sym))
-#define VPTR(sym)       (F(0) = (int)&(sym))
-
 #include "Point.h"   // sPoint (spine value type)
 
-// widget vtables (addresses are relocs -> matcher-masked)
-extern int vt_cMenuItem;   // 0x00530200
-extern int vt_cSlider;     // 0x00530240  -- NOT cDial. Measured in the retail image 2026-10-16: this VA is
-                           // stored EXACTLY ONCE in .text, at 0x0041a318, inside ctor 0x0041a2f0, whose
-                           // ledger ps2_name is cSlider::cSlider(). cDial's vtable is 0x00530220 (sole
-                           // store 0x00419c8e, inside ctor 0x00419c80) -- see RESERVED cDial below.
-extern int vt_cYesNo;      // 0x0053025c
-extern int vt_cOnOff;      // 0x00530368
-extern int vt_cNumberSelect;// 0x00530350
-// Moved here 2026-07-30 (alias closure) from a .cpp-local declaration in ControllerConfig.cpp. All three
-// of these vtables are ORACLE-ATTESTED objects owned by this header's TU: LR2.MAP has __vt__6cOnOff,
-// __vt__13cNumberSelect and __vt__13cStringSelect, all "found in Menu Items.cpp".
+// Widget vtables (2026-12-04): cMenuItem is polymorphic, so every ctor/dtor of the family gets its vtable
+// store from the compiler; the hand-declared `vt_c*` symbols and the F()/VPTR() raw macros are gone.
+// Retail addresses, for reference: cMenuItem 0x00530200, cDial 0x00530220, cSlider 0x00530240 (sole .text
+// store 0x0041a318, in ctor 0x0041a2f0), cYesNo 0x0053025c, cNumberSelect 0x00530350, cOnOff 0x00530368.
+// ONE remains: cStringSelect's, still stored by hand in ControllerConfig.cpp's inlined ~cStringSelect
+// (raw; LR2.MAP __vt__13cStringSelect "found in Menu Items.cpp").
 extern int vt_cStringSelect;// 0x0052fafc
 
 // cOverlay is the spine definition in Overlay.h (included below). The old local `Destroy()` was an
@@ -51,11 +41,14 @@ struct cMenuItem {
     // arg; ret 4` -- an unrowed copy of 0x00416b80's body), 2 0x004038d0 ShutDown (shared bare-ret ICF stub),
     // 3 0x00419760 End, 4 0x004038f0 Update (shared `xor eax,eax; ret 8` stub), 5 0x00419a00 SetClipWindow.
     // cDial's 0x00530220 lists the same six. NO destructor slot -> ~cMenuItem is NOT virtual.
+    // Slots 1, 2 and 4 are HEADER INLINES: LR2.MAP attributes cMenuItem::Initialise (0x296d30), ::ShutDown
+    // (0x296de0) and ::Update (0x29f270) to Menu.cpp -- the first TU that needed an out-of-line copy --
+    // while every other cMenuItem method is "found in Menu Items.cpp".
     virtual void FindMenuItemBounds();                              // slot 0  0x00419a30
-    virtual void Initialise(cFont *font);                           // slot 1  0x00416b80 (PS2 0x296d30) store font @+0x18
-    virtual void ShutDown();                                        // slot 2  0x00479030 (PS2 0x296de0) empty
+    virtual void Initialise(cFont *f) { font = f; }                 // slot 1  0x00416b80 store font @+0x18
+    virtual void ShutDown() {}                                      // slot 2  0x00479030 empty
     virtual void End();                                             // slot 3  0x00419760
-    virtual int  Update(int &result, const sEdgeControlData &ec);   // slot 4  base = return-0 stub 0x004038f0 [declared-only]
+    virtual int  Update(int &, const sEdgeControlData &) { return 0; }  // slot 4  retail 0x004038f0 (shared stub)
     virtual void SetClipWindow(const sPoint &a, const sPoint &b);   // slot 5  0x00419a00
     cOverlay *arrows[2];         // +0x04  up/down arrow overlays (SetClipWindow, UpdateArrows, RemoveArrowOverlays)
     int       enabled;           // +0x0c  Begin sets 1, End clears
@@ -173,8 +166,8 @@ struct cSlider : cMenuItem {
 // +0x4c * delta and clamps it to [0,1], tests bits 0/1 of +0x50 for the two sound-volume pushes; End
 // frees +0x54 (cTextString) and the 4 overlays @+0x60; SetDotPosition places overlay[1] (+0x64) around
 // the centre point @+0x58/+0x5c. Member NAMES are role-descriptive (PS2 has no field names). The ctor
-// and vptr are NOT modelled: cMenuItem is non-polymorphic in this tree, so the vptr store can only be
-// written raw (VPTR), which the no-raw rule forbids -- ctor 0x00419c80 is recorded FLOOR-RAW.
+// 0x00419c80 is not reconstructed yet; cMenuItem is polymorphic since 2026-12-04, so it can now be written
+// without a hand vptr store (then declare its overrides so the vtable is the retail 0x00530220).
 struct cDial : cMenuItem {
     float     m_value;           // +0x48  dial value in [0,1] (zeroed by the ctor)
     float     m_step;             // +0x4c  per-arrow step (zeroed by the ctor)
@@ -210,9 +203,7 @@ struct cYesNo : cMenuItem {
 
 // cOnOff : cMenuItem — 1 text string @+0x4c, no overlays. vtable @0x00530368.
 struct cOnOff : cMenuItem {
-    // Member view added 2026-11-27 (matcher-5) for Update; the older methods below still use raw offsets
-    // and are unaffected (no offset moved: sizeof(cMenuItem)==0, see the cSlider note).
-    // (+0x00..+0x47 incl. f14 are cMenuItem's fields since 2026-11-30.)
+    // (+0x00..+0x47 incl. f14 are cMenuItem's: vfptr + fields.)
     int   m_state;               // +0x48  0 = caption 1, 1 = caption 0 (SetText id is m_state == 0)
     cTextString *m_text;          // +0x4c  the single caption string
     // 0x0041ae70, 0x64 bytes (PS2 Update__6cOnOffFRiRC16sEdgeControlData 0x002a9680). `ret 8`, eax = 0.
@@ -313,13 +304,9 @@ struct cStringSelect : cMenuItem {
 //   struct above is cSlider (ctor 0x0041a2f0 / vtab 0x00530240 / size 0x88) and the real cDial is
 //   0x00419c80 / 0x00530220 / 0x70, still unimplemented. The non-derived struct that used to sit here was
 //   a SECOND view of the same object (the two non-virtual extras plus the raw-offset field map) and is now
-//   collapsed into cSlider above. The base is EMPTY -- cMenuItem declares no `virtual` and no data, so
-//   sizeof(cMenuItem) == 0 and the derived fields start at 0x00 -- which is why pad00[0x48] is kept
-//   verbatim there.
-//   sizeof(cMenuItem) == 0 (it declares no `virtual` and no data; the vptr comes from the VPTR() macro,
-//   NOT from a compiler-written member -- adding a pad "for the vptr" would shift every field 4 bytes
-//   low and break goldens), so every field keeps its byte offset and the method bodies in
-//   src/menu_items/MenuItems.cpp needed no edit at all.
+//   collapsed into cSlider above. (Historical: the base was then empty with a pad00[0x48] per subclass;
+//   since 2026-11-30 cMenuItem carries those 0x48 bytes as fields, and since 2026-12-04 its vfptr is the
+//   compiler's -- sizeof stays 0x48, see the guards below.)
 struct cTextString;   // Overlay.h:29 has the full def -- redundant forward decl kept for the reader
 
 // Layout guards (2026-11-30): the base must be exactly the 0x48 bytes the subclasses used to pad over, and

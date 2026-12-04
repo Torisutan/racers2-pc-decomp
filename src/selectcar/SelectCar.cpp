@@ -48,14 +48,10 @@ cCarSelect::cCarSelect()
     : cMenuItem(-1), m_isSubItem(0), m_numCars(0), m_curr(0), m_camera(0), m_cameraSlot(-1),
       m_display(0), m_ambientLight(0), m_ambientSlot(-1), m_f1b8(0), m_f1bc(0), m_f1c0(0), m_f1c4(0)
 {
-    int *p = m_dirLightSlots;
-    int i = 2;
-    do {
-        p[-2] = 0;    // +0x1a8 m_dirLights[k], reached off the slot walker as the OG does
-        *p = -1;
-        p = p + 1;
-        i = i - 1;
-    } while (i != 0);
+    for (int i = 0; i < 2; i++) {
+        m_dirLights[i] = 0;
+        m_dirLightSlots[i] = -1;
+    }
 }
 
 // cCarSelect::AddCar(sBrickCreationWrapper*)  (OG 0x0042b900, 0x1d bytes; PS2 0x0031e030) — append the

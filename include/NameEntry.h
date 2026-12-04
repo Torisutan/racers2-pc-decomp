@@ -3,9 +3,8 @@
 
 // Name Entry.cpp — cNameEntry: the on-screen name-entry widget (a cMenuItem subclass with a character
 // grid + cursor/selection state). PS2 oracle: Name Entry.cpp. PC cluster ~0x004243b0-0x00425560.
-#include "MenuItems.h"   // canonical cMenuItem base (ctor 0x004196f0) + F()/VPTR() helpers
-
-extern int vt_cNameEntry;   // 0x00530400  cNameEntry vtable (masked reloc)
+#include "MenuItems.h"   // canonical cMenuItem base (ctor 0x004196f0; polymorphic since 2026-12-04)
+// (vtable retail 0x00530400 -- compiler-stored by the ctor)
 
 struct cTextString;     // Overlay.h
 struct cOverlay;        // Overlay.h

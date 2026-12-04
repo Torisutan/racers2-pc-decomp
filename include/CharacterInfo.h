@@ -19,9 +19,12 @@ struct sCharacterInfo {
     int face;    // +0x04  face part index  (head-copy / -1 / -2 sentinel)
     int torso;   // +0x08  torso part index (GetTorsoID)
     int legs;    // +0x0c  legs part index  (name-search)
-    // Inline zeroing default ctor (2026-12-04). PROOF: cMiniFigSelect's ctor 0x0042c410 zeroes its
-    // m_miniFigs[10] with a 10-count head/face/torso/legs loop BEFORE its own vptr store, i.e. in the
-    // member-construction phase -- what this ctor produces byte-identically (match PASS 38/38). Containers
+    // Inline zeroing default ctor (2026-12-04). EVIDENCE, both builds: PC cMiniFigSelect ctor 0x0042c410
+    // zeroes m_miniFigs[10] BEFORE its own vptr store (= member-construction phase; this ctor reproduces it
+    // byte-identically, 38/38). PS2 __ct__14cMiniFigSelectFv 0x0031ea70 shows the source shape: the array is
+    // zeroed by an END-POINTER loop placed between m_isSubItem and the next members in declaration order (a
+    // compiler-generated member-array construction), while the dirLight loop in the body is INDEX-counted
+    // (`i < 2`, a hand-written for). LR2.MAP has no out-of-line ctor symbol -> it was inline. Containers
     // checked: sRaceData::m_players[].m_character (RaceData.h notes it zeroed) and sStoryData; their owners'
     // ctors (cGameManager 0x00406fa0, cStoryManager) are declared-only, so no reconstructed body changed.
     // No `= {...}` aggregate inits of this type exist (it is no longer an aggregate).

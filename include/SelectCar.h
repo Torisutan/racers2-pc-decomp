@@ -17,13 +17,9 @@ struct sBrickCreationWrapper;   // opaque; the array stores pointers to these ca
 // The borrowed 3D-car display (@+0x19c) is cCarDisplay — its canonical cross-TU view lives in
 // BuilderCommon.h (SelectCar.cpp includes it). Not referenced by any cCarSelect signature here.
 
-// cMenuItem (the base, from MenuItems.h) is NON-polymorphic in our model, and its ctor (0x004196f0) sets
-// the BASE vtable (0x530200) internally — so cCarSelect's ctor emits only the base-ctor call, and writes
-// its OWN vtable MANUALLY at the OG's position (after the scalar inits, before the light loop). The C++
-// auto-vptr store would land right after the base ctor (early); the manual store reproduces the OG's late
-// placement (the "manual-vtable-store" lever, as in ScriptedEvents.cpp). vt_cCarSelect @0x530640 is a
-// masked reloc — the matcher length-verifies the store.
-extern int vt_cCarSelect;           // 0x00530640  cCarSelect vtable
+// cMenuItem (MenuItems.h) is polymorphic since 2026-12-04: cCarSelect's ctor gets its vtable store (retail
+// 0x00530640) from the compiler. MSVC emits it AFTER the member initializers and BEFORE the ctor body, which
+// is the OG's "late" placement (scalars, vptr, light loop) -- no manual store, no `vt_cCarSelect` symbol.
 
 struct cCamera;
 struct cAmbientLight;

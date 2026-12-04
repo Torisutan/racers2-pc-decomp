@@ -133,20 +133,17 @@ void cMiniFigSelect::SetCurrMiniFig(int index)
 // +0x11c..+0x128; store this class's vtable (@0x530670) over the base's; finally clear the two paired
 // 2-entry directional-light arrays (objects @+0x10c = 0, ids @+0x114 = -1). 2026-12-04: no hand vptr store --
 // the m_miniFigs loop is sCharacterInfo's inline ctor and the scalars are member initializers, both of which
-// MSVC emits BEFORE the compiler's vptr store, exactly the OG order.
+// MSVC emits BEFORE the compiler's vptr store, exactly the OG order. The dirLight loop is the plain indexed
+// `for` the PS2 twin 0x0031ea70 shows (MSVC strength-reduces it to the OG's slot walker; still 38/38).
 cMiniFigSelect::cMiniFigSelect()
     : cMenuItem(-1), m_isSubItem(0), m_numMiniFigs(0), m_curr(0), m_camera(0), m_cameraSlot(-1),
       m_miniFig(0), m_miniFigSlot(-1), m_ambientLight(0), m_ambientSlot(-1),
       m_f11c(0), m_f120(0), m_f124(0), m_f128(0)
 {
-    int *q = m_dirLightSlots;
-    int j = 2;
-    do {
-        q[-2] = 0;    // +0x10c m_dirLights[k] -- the OG reaches it off the slot walker
-        *q = -1;      // +0x114 m_dirLightSlots[k]
-        q = q + 1;
-        j = j - 1;
-    } while (j != 0);
+    for (int i = 0; i < 2; i++) {
+        m_dirLights[i] = 0;
+        m_dirLightSlots[i] = -1;
+    }
 }
 
 // cMiniFigSelect::Update(int&, const sEdgeControlData&)  (OG 0x0042c6d0, 0xc8 bytes; PS2 0x0031ee00) —

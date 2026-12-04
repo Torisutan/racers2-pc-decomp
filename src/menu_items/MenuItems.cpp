@@ -123,18 +123,10 @@ int cMenuItem::UpdateArrows(const sEdgeControlData &ec, int flag)
     return result;
 }
 
-// cMenuItem::Initialise(cFont*)  (OG 0x00416b80, 0xa bytes; PS2 0x296d30) — store the menu font @+0x18. This is
-// the shared slot-1 Initialise; every cMenuItem subclass's Initialise(cFont*) ICF-folds to this identical body.
-void cMenuItem::Initialise(cFont *font)
-{
-    this->font = font;
-}
-
-// cMenuItem::ShutDown()  (OG 0x00479030, 0x1 byte; PS2 0x296de0) — empty. Shared slot-2 no-op ShutDown; every
-// cMenuItem subclass's ShutDown() ICF-folds to this single `ret`.
-void cMenuItem::ShutDown()
-{
-}
+// cMenuItem::Initialise(cFont*) (OG 0x00416b80; PS2 0x296d30) and cMenuItem::ShutDown() (OG 0x00479030; PS2
+// 0x296de0) are defined INLINE in include/MenuItems.h (2026-12-04): LR2.MAP places both, and Update, in
+// Menu.cpp rather than Menu Items.cpp, i.e. out-of-line copies of header inlines. This TU still emits them
+// (the cMenuItem vtable is instantiated here), so the rows keep their labels.
 
 // cMenuItem::RemoveArrowOverlays()  (OG 0x00419910, 0x24 bytes) — free the item's two arrow overlays
 // (@+0x8, @+0x4 walked backward), nulling each slot. Keystone called by every subclass End(). Kept

@@ -6,9 +6,6 @@
   "include/LightTable.h": {
    "ASM": 2
   },
-  "include/MenuItems.h": {
-   "OFFSET": 2
-  },
   "include/ScriptedEvents.h": {
    "OFFSET": 2
   },

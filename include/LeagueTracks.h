@@ -21,7 +21,7 @@ extern cBGRA g_niceRedColour;   // 0x00561714
 
 #include "MouseControl.h"   // canonical cMouseControl (was defined locally here before 2026-07-25)
 
-extern int vt_cLeagueTracks;   // 0x0052fb44  cLeagueTracks vtable
+// (vtable retail 0x0052fb44 -- compiler-stored by the ctor since cMenuItem became polymorphic, 2026-12-04)
 
 // Members past the 0x48-byte cMenuItem base; offsets PS2-confirmed (see above), names [inferred].
 struct cLeagueTracks : cMenuItem {

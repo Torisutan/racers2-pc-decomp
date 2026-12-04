@@ -11,7 +11,7 @@
 #include "CharacterInfo.h"   // sCharacterInfo spine (canonical home; the 16-byte part-selection record)
 #include "MenuItems.h"       // canonical cMenuItem base (ctor 0x004196f0)
 
-extern int vt_cMiniFigSelect;   // 0x00530670  cMiniFigSelect vtable
+// (vtable retail 0x00530670 -- compiler-stored by the ctor since cMenuItem became polymorphic, 2026-12-04)
 
 struct cCamera;
 struct cLegoMiniFig;

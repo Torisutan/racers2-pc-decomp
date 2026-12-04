@@ -7,8 +7,8 @@
 // cLeagueTracks::cLeagueTracks()  (OG 0x00416b20, 0x57 bytes; PS2 0x00334ec0) — base cMenuItem(-1), then
 // zero/-1 the selector's own fields (+0x48=0, +0x4c=-1, +0xac=0, +0xb8/+0xbc=-1.0f, +0xc0=-1), store this
 // class's vtable (@0x52fb44) over the base's, and zero the two 10-entry cTextString* arrays (@+0x5c/+0x84).
-// Twin of cCarSelect::cCarSelect — same manual-vtable-store lever (the OG defers the vptr store to after
-// the scalar inits; C++ auto-vptr lands early). Body-confirmed vs PS2 0x334ec0.
+// Twin of cCarSelect::cCarSelect (the OG's vptr store follows the scalar inits = member initializers).
+// Body-confirmed vs PS2 0x334ec0.
 // REIMPLEMENTED near-match FLOOR (no golden), behaviorally exact. 87% under base (best; pack 82.6%). SOLE
 // residual = the OG HOISTS the shared `mov eax,0xbf800000` (-1.0f) constant load to the top (next to the
 // zero reg), before the field stores; VC6 emits it just before the two float stores for every source shape
