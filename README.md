@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.1 %** of game code bytes `####..........................`  
-Byte-identical: **29.9 %** of game functions `#########.....................`
+Byte-identical: **13.2 %** of game code bytes `####..........................`  
+Byte-identical: **30.0 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,158 (29.9 %) | 138,877 (13.1 %) |
+| Byte-identical with the original | 2,161 (30.0 %) | 139,597 (13.2 %) |
 | Reimplemented, accepted near-match | 58 | 23,910 |
-| Written, not yet byte-identical | 901 | 324,078 |
+| Written, not yet byte-identical | 898 | 323,358 |
 | Not yet written | 4,098 | 569,761 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,903
+- Last full byte-accuracy gate: PASS (2026-12-05)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,900
 - PS2 functions paired with their PC counterpart: 3,384 of 5,646 (59.9 %)
 
 <details><summary>Per source file</summary>
@@ -252,8 +252,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/sunshine/Sunshine.cpp` | 2/5 | 4.4 % |
 | `src/surface/SurfaceManager.cpp` | 6/6 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 3/4 | 26.3 % |
-| `src/terrain/TerrainEditor.cpp` | 0/2 | 0.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 13/35 | 4.2 % |
+| `src/terrain/TerrainEditor.cpp` | 2/2 | 100.0 % |
+| `src/terrain/TerrainGeneric.cpp` | 14/35 | 6.8 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 17/21 | 19.7 % |

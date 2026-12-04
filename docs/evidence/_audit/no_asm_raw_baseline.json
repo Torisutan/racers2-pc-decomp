@@ -385,9 +385,6 @@
   "src/terrain/TerrainCollision.cpp": {
    "OFFSET": 7
   },
-  "src/terrain/TerrainEditor.cpp": {
-   "OFFSET": 3
-  },
   "src/terrain/TerrainGeneric.cpp": {
    "OFFSET": 5
   },

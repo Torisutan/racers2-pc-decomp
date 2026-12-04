@@ -16,16 +16,12 @@
 // File-subsystem value types (sFileName / sDirectoryName, both 128-byte; ctors ICF-folded at
 // FUN_004a2360, GetFileName FUN_004a2480) from the spine header — was a local mis-sized copy before the
 // 2026-07-18 keystone fix. The ctor calls stay reloc-masked (declared-only in the header).
-#include "FileName.h"
+#include "File.h"
+#include "Application.h"
+#include "StringConstants.h"
 int FileExists(const char *name);                                        // FUN_004a2300 (free fn, File.cpp)
 
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
-
-// The shutdown TerrFatal() text is a pooled literal, homed in src/data/StringConstants.cpp. Ours
-// was a DIFFERENT SENTENCE: "Terrain should have a collision system in the shutdown\n" occurs 0
-// times in the whole image; the image holds "Terrain should have a collision shell." once, at
-// 0x0054a858 (pushed at 0x004c9032) -- "shell", not "system", and no trailing newline.
-extern char g_terrNoCollShell54a858[];   // 0x0054a858
 
 // sMapGrid was promoted to include/Terrain2.h on 2026-07-31 (it is needed by TerrainCollision.cpp too;
 // defining it in both .cpp files tripped the spine duplicate ratchet). sGridInfo below embeds it, so
@@ -150,30 +146,30 @@ cTerrain2::~cTerrain2()
 // the real dtor stores cTerrain2's vtable 0x536794 @+0 (also installed by the cTerrain2 ctor FUN_004c81e0).
 // (No hand-written body: MSVC auto-emits ??_GcTerrain2@@UAEPAXI@Z from the virtual destructor above.)
 
-// [inferred] file-scope helper — OG FUN_004cae70 (62B, __cdecl). Weighted average of heightmap
-// samples (mip downsample). No PS2 map symbol (inlined on PS2).
-extern "C" void TerrainWeightedAvg(short *out, unsigned short *vals, int *weights, int count)
+// InterpolateHMapHeights (OG 0x004cae70). Both calls in CreateMipEdgeData pass five arguments.
+// The PAL build inlines the weighted average and lists the signature in Terrain Generic.cpp.
+void InterpolateHMapHeights(unsigned short *out, unsigned short *heights, int *weights, int count, int)
 {
-    int sum = 0, wsum = 0;
-    if (count > 0) {
-        do {
-            wsum += *weights;
-            sum  += (int)(unsigned)*vals * *weights;
-            ++vals; ++weights;
-            --count;
-        } while (count != 0);
+    int sum = 0;
+    int totalWeight = 0;
+    for (int i = 0; i < count; ++i) {
+        totalWeight += *weights;
+        sum += *heights * *weights;
+        ++heights;
+        ++weights;
     }
-    *out = (short)(sum / wsum);
+    *out = (unsigned short)(sum / totalWeight);
 }
 
-// [inferred] file-scope helper — OG FUN_004cbb50 (34B, __cdecl). No PS2 map symbol
-// (inlined on PS2). Adds a signed delta to an unsigned-16 heightmap value and clamps to [0,0xffff].
-extern "C" int TerrainClampHeight(unsigned short *p, short delta)
+// AddHeightAndOffset (OG 0x004cbb50). PAL ApplyOffsetHeights inlines the same saturation.
+int AddHeightAndOffset(const unsigned short &height, short offset)
 {
-    int r = (int)*p + (int)delta;
-    if (r < 0) return 0;
-    if (r > 0xffff) r = 0xffff;
-    return r;
+    int result = height + offset;
+    if (result < 0)
+        return 0;
+    if (result > 0xffff)
+        result = 0xffff;
+    return result;
 }
 
 // cTerrain2::GetGridInfo(int,int)  — OG FUN_004ca850 (34B).
@@ -398,17 +394,17 @@ void cTerrain2::ShutDownObject()
             } while (ne != 0);
         }
         gpRenderer->UnloadTexture(m_debrisTexture, 1);
-        if (m_editData != 0) {
+        if (m_preOffsetHeights != 0) {
             if (m_editDirty != 0)
                 eWriteDataToDisk(0);
             cMemorySystem *ms = cMemorySystem::GetMemorySys();
-            ms->FreeMemory(m_editData);
-            m_editData = 0;
+            ms->FreeMemory(m_preOffsetHeights);
+            m_preOffsetHeights = 0;
         }
-        if (m_sideBuf != 0) {
+        if (m_heightOffsets != 0) {
             cMemorySystem *ms = cMemorySystem::GetMemorySys();
-            ms->FreeMemory(m_sideBuf);
-            m_sideBuf = 0;
+            ms->FreeMemory(m_heightOffsets);
+            m_heightOffsets = 0;
         }
         cRenderGroup *rg = m_renderGroup;
         if (rg != 0) {
@@ -467,3 +463,37 @@ void cTerrain2::SetupMipDists()
     SetupDynamicMipDists();
 }
 
+// cTerrain2::ApplyOffsetHeights (OG 0x004cbb80, PAL 0x0030b150).
+void cTerrain2::ApplyOffsetHeights()
+{
+    sFileName name;
+    dataDir.GetFileName(name, s_ModData_hmd);
+    if (m_useTemporaryName)
+        name.MakeNameTemporary();
+    int size = m_dimX * m_dimZ * sizeof(*m_heightOffsets);
+    m_heightOffsets = static_cast<short *>(
+        cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "Terrain Mod Data"));
+    int opened = 1;
+    cFile file(name.name, kFileRead, &opened);
+    if (opened) {
+        file.Read(m_heightOffsets, size, 1);
+        for (int x = 0; x < m_dimX; ++x) {
+            for (int z = 0; z < m_dimZ; ++z) {
+                sHMapPoint &point = m_heightMap[z * m_dimX + x];
+                short offset = m_heightOffsets[z * m_dimX + x];
+                point.height = (unsigned short)AddHeightAndOffset(point.height, offset);
+            }
+        }
+    } else if (cApplication::GetApp()->IsEditor()) {
+        short *offset = m_heightOffsets;
+        for (int x = 0; x < m_dimX; ++x) {
+            for (int z = 0; z < m_dimZ; ++z)
+                *offset++ = 0;
+        }
+    }
+    if (!cApplication::GetApp()->IsEditor()) {
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        memory->FreeMemory(m_heightOffsets);
+        m_heightOffsets = 0;
+    }
+}

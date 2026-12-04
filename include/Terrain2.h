@@ -4,16 +4,22 @@
 #include "Object.h"   // cObject::RealDtor 0x004a2ed0 (the real base destructor body)
 #include "MobilePhysics.h"   // cMobilePhysics -- the ATTESTED secondary MI base @+0x58 (the `88` in @88@)
 
-// cTerrain2 — the terrain god-object (Terrain Generic.cpp / Terrain Collision.cpp; real size 0x4af0).
-// Reconstructed as a split across two .objs (audited BY ADDRESS): TerrainGeneric.cpp owns the ctor/dtor +
-// grid accessors, TerrainCollision.cpp owns the AABB corner queries. Both slices read fields by raw offset
-// (F/FF macros), so this shared type only pins the size to the highest raw offset touched (0x174) plus the
-// one NAMED member DataFileExists uses (dataDir @0xb4). Unified 2026-07-18 (was defined 2x). MakeGameObj
-// allocates the real 0x4af0 via a literal, so the under-modelled size here is inert.
+// cTerrain2 spans Terrain Generic.cpp, Terrain Collision.cpp and Terrain Editor.cpp.
+// The PC factory allocates 0x4af0 bytes for the object.
 #include "FileName.h"   // sDirectoryName dataDir @+0xb4
 #include "Maths.h"      // Vector (GetVertexPos out param; GetPmin/GetPmax return by value)
 
 struct sInitTerrain2;
+
+// InterpolateHMapPoints names this type in LR2.MAP. Field names are [inferred].
+// InitialiseObject scales each surface normal component by 127 before storing it.
+struct sHMapPoint {
+    unsigned short height;
+    signed char normal[3];
+    unsigned char flags;
+    unsigned short layerWeights;   // four 4-bit weights
+};
+typedef char sHMapPoint_size_is_8[(sizeof(sHMapPoint) == 8) ? 1 : -1];
 
 // A heightmap grid element (0x120 bytes; returned by GetHeightMapGrid/GetGridInfo). The mip sub-block
 // (PS2 sMapGrid, embedded @elem+0x90) is fully named for SetMipEdges: dst vertex grid @+0, dims @+4/+6,
@@ -100,23 +106,26 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     int            m_textures[0x10];              // +0x4a18 .. +0x4a57 (m_numTextures used)
     int            m_debrisTexture;               // +0x4a58 texture id the explosion manager re-skins its default
                                                   //         debris model with (-1 = none); ShutDownObject unloads it [inferred]
-    char           _unk4a5c[0x4a7c - 0x4a5c];
+    char           _unk4a5c[0x4a78 - 0x4a5c];
+    sHMapPoint    *m_heightMap;                   // +0x4a78  one point per heightmap sample
     void          *m_buf4a7c;                     // +0x4a7c heap block (FreeMemory) [meaning TODO]
     void          *m_collShell;                   // +0x4a80 collision shell (must exist at shutdown; cCollisionSystem frees it by ref)
     struct cOcclusionDeterminer *m_occlusion;     // +0x4a84 owned occlusion determiner
-    void          *m_sideBuf;                     // +0x4a88 heap block (FreeMemory) [meaning TODO]
-    void          *m_editData;                    // +0x4a8c editor data (written to disk when m_editDirty)
+    short         *m_heightOffsets;               // +0x4a88  signed ModData.hmd samples
+    unsigned short *m_preOffsetHeights;           // +0x4a8c  heights before applying ModData.hmd
     char           _unk4a90[0x4ad8 - 0x4a90];
     int            m_editDirty;                   // +0x4ad8
-    char           _unk4adc[0x4ae4 - 0x4adc];
+    int            m_useTemporaryName;            // +0x4adc  use the temporary ModData.hmd filename
+    char           _unk4ae0[0x4ae4 - 0x4ae0];
     void          *m_buf4ae4;                     // +0x4ae4 heap block (FreeMemory) [meaning TODO]
     int            m_numGridBufsA;                // +0x4ae8 per-grid heap buffers @grid+0x98 (stride 0x20 walk)
     int            m_numGridBufsB;                // +0x4aec per-grid heap buffers @grid+0x90
 
     cTerrain2(sInitTerrain2 &init);               // 0x004c81e0 [declared-only ctor; masked reloc]
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
+    void  ApplyOffsetHeights();                   // 0x004cbb80 (PAL 0x0030b150)
     void  eInitEditorData();                      // 0x004f6df0 (PS2 0x306460) [TerrainEditor.cpp slice]
-    void  eWriteDataToDisk(int mode);             // 0x004f6eb0 [declared-only; called from ShutDownObject]
+    void  eWriteDataToDisk(int mode);             // 0x004f6eb0 (PS2 0x306590) [TerrainEditor.cpp slice]
     // ??1 0x004c9210 + ??_G 0x0044b190 + adjustor{88} thunk 0x004cc7f0, all three from this declaration.
     virtual ~cTerrain2();
     int   GetGridInfo(int a, int b);              // FUN_004ca850  (PS2 0x309610)
@@ -146,6 +155,10 @@ typedef char _chk_cTerrain2_dataDir[(sizeof(cTerrain2) >= 0x174) ? 1 : -1];
 typedef char _chk_cTerrain2_size[(sizeof(cTerrain2) == 0x4af0) ? 1 : -1];
 typedef char _chk_cTerrain2_grids[((unsigned)&((cTerrain2 *)0)->m_grids == 0x1d0) ? 1 : -1];
 typedef char _chk_cTerrain2_mips[((unsigned)&((cTerrain2 *)0)->m_mips == 0x200) ? 1 : -1];
+typedef char _chk_cTerrain2_heightMap[((unsigned)&((cTerrain2 *)0)->m_heightMap == 0x4a78) ? 1 : -1];
+typedef char _chk_cTerrain2_offsets[((unsigned)&((cTerrain2 *)0)->m_heightOffsets == 0x4a88) ? 1 : -1];
+typedef char _chk_cTerrain2_preOffset[((unsigned)&((cTerrain2 *)0)->m_preOffsetHeights == 0x4a8c) ? 1 : -1];
+typedef char _chk_cTerrain2_tempName[((unsigned)&((cTerrain2 *)0)->m_useTemporaryName == 0x4adc) ? 1 : -1];
 typedef char _chk_cTerrain2_debrisTex[((unsigned)&((cTerrain2 *)0)->m_debrisTexture == 0x4a58) ? 1 : -1];
 
 #endif // LR2_TERRAIN2_H
