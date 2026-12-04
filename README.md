@@ -26,16 +26,16 @@ Byte-identical: **29.0 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,090 (29.0 %) | 133,277 (12.6 %) |
+| Byte-identical with the original | 2,092 (29.0 %) | 133,345 (12.6 %) |
 | Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 943 | 325,602 |
+| Written, not yet byte-identical | 941 | 325,534 |
 | Not yet written | 4,126 | 574,185 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,103
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,101
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -136,7 +136,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
 | `src/force/BaseForceObjects.cpp` | 1/5 | 1.9 % |
-| `src/force/ForceObjects.cpp` | 1/4 | 1.9 % |
+| `src/force/ForceObjects.cpp` | 1/2 | 4.5 % |
 | `src/force/MaterialPoint.cpp` | 2/4 | 29.0 % |
 | `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
@@ -182,7 +182,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
 | `src/models/Models.cpp` | 16/29 | 10.9 % |
-| `src/motion/ObjectMotion.cpp` | 2/3 | 41.6 % |
+| `src/motion/ObjectMotion.cpp` | 4/5 | 56.1 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 3/5 | 65.0 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |

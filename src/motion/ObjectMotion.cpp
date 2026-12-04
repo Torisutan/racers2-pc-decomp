@@ -15,6 +15,15 @@
 // really MoveAllObjects(float) -- kept under its old name for now (562B REIMPL; reattribution TODO).
 #include "ObjectList.h"
 
+#include "ForceObjects.h"   // cContactForceController
+
+// THE contact-force controller (PS2 .bss `ContactController` 0x3d0670, 0x665c, Object Motion.cpp). Defining it
+// here is what emits, in THIS .obj, its dynamic initializer (PC 0x004e66a0/0x004e66c0), the atexit
+// registration (0x004e6780) + teardown thunk (0x004e6790), and the vtable's COMDATs
+// cContactForceController::GetObjectSize (0x004e6730) and its ??_G scalar-deleting dtor (0x004e6740) --
+// which is why those sit just before MoveAllObjects 0x004e67c0 on PC.
+cContactForceController ContactController;   // 0x0067dd40
+
 // Derived per-frame ACTIVE list (built by cObjectList::ValidatePhysicalAndCollidables in Object Control.cpp).
 extern unsigned int g_activeCount;    // 0x578c00
 extern void       **g_activeList;     // 0x578c04

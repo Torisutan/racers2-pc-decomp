@@ -235,10 +235,6 @@
    "CHARARITH": 1,
    "OFFSET": 15
   },
-  "src/force/ForceObjects.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 2
-  },
   "src/gamecontrol/GameControl.cpp": {
    "OFFSET": 85
   },

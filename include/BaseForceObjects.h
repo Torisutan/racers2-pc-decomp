@@ -41,8 +41,12 @@ struct cMaterialPoint {
 
 extern int vt_cPassiveForceObject;   // 0x00531adc
 
+// POLYMORPHIC since 04.12.2026 (Force Objects.cpp raw cleanup): the +0x00 word is the compiler's vptr
+// (vtable 0x00531adc), no longer a hand-written `void *vtable` field. LR2.MAP lists __vt__19cPassiveForceObject
+// and __dt__19cPassiveForceObjectFv as multidef (inline) in Base Force Objects.cpp, and the OG array teardown
+// in cContactForceController's ??_G 0x004e6740 is exactly this inline dtor's vptr reset per element.
 struct cPassiveForceObject {
-    void          *vtable;           // +0x00
+    virtual ~cPassiveForceObject() {}   // slot 0 (??_G PC 0x0044b3b0)
     cMaterialPoint pts[2];           // +0x04..+0x5b  (2 contact records, stride 0x2c)
     int            f5c, f60, f64;    // +0x5c..+0x67  (zeroed)
     cPassiveForceObject();           // 0x004cd7c0

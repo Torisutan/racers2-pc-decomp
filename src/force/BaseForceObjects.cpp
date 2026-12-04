@@ -110,7 +110,8 @@ void cPassiveForceObject::ApplyForce(int flip)
 
 // cPassiveForceObject::cPassiveForceObject()  (OG 0x004cd7c0, 0x52; PS2 __ct__19cPassiveForceObjectFv 0x212390)
 // -- zero-init the two contact records (@+4, stride 0x2c: clear the first 4 dwords, set the +0x28 active flag),
-// clear the three tail dwords (+0x5c/+0x60/+0x64), install the vtable, then Initialise both material points.
+// clear the three tail dwords (+0x5c/+0x60/+0x64), then Initialise both material points. The vptr store is
+// the compiler's (cPassiveForceObject is polymorphic since 04.12.2026).
 cPassiveForceObject::cPassiveForceObject()
 {
     int  i  = 2;
@@ -129,7 +130,6 @@ cPassiveForceObject::cPassiveForceObject()
     f5c = 0;
     f60 = 0;
     f64 = 0;
-    vtable = &vt_cPassiveForceObject;
     pts[0].Initialise(0);
     pts[1].Initialise(0);
 }
