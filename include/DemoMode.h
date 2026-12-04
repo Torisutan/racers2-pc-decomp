@@ -47,8 +47,7 @@ struct cDemoFontTable { int _pad0; int f04; };
 // 0x005544c4 is ONE object; the `((cDemoFontTable *)g_legoFontMgr)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "Font.h"   // g_legoFontMgr @0x005544c4
 
-// cDemoManager's own vtable @0x0052f4c0 (single inheritance: cDemoManager : cObject, base dtor 0x004a2ed0).
-extern int cDemoManager_vt;   // 0x0052f4c0
+// cDemoManager's own vtable @0x0052f4c0 is compiler-generated from the class (single inheritance: cDemoManager : cObject).
 
 struct cDemoManager : cObject {
     // --- data (cObject base 0x58). Names [inferred] from the Demo Mode.cpp bodies. ---
@@ -71,8 +70,7 @@ struct cDemoManager : cObject {
     int  UpdateObject(float dt);           // 0x00406b30 (PS2 0x00350f50)
     int  StateCountdown(float dt);         // 0x00406b80 (FP timer; declared-only here)
     int  StateActive(float dt);            // 0x00406bb0 (declared-only here)
-    void RealDtor();                       // 0x00406b20  ~cDemoManager()
-    void *ScalarDeletingDtor(char flags);  // 0x00406b00  ??_G scalar deleting dtor
+    virtual ~cDemoManager();               // 0x00406b20 (+ compiler-generated ??_G 0x00406b00)
 };
 
 typedef char cDemoManager_state_at_0x58[((unsigned)&((cDemoManager *)0)->m_state == 0x58) ? 1 : -1];

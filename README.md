@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **12.7 %** of game code bytes `####..........................`  
-Byte-identical: **29.1 %** of game functions `#########.....................`
+Byte-identical: **29.2 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,103 (29.1 %) | 134,348 (12.7 %) |
+| Byte-identical with the original | 2,105 (29.2 %) | 134,418 (12.7 %) |
 | Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 938 | 327,129 |
+| Written, not yet byte-identical | 936 | 327,059 |
 | Not yet written | 4,118 | 571,587 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,044
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,043
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/controllerconfig/ControllerConfig.cpp` | 2/6 | 9.3 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 6/6 | 100.0 % |
-| `src/demo/DemoMode.cpp` | 7/10 | 44.8 % |
+| `src/demo/DemoMode.cpp` | 9/10 | 55.9 % |
 | `src/dinput/DInput.cpp` | 15/19 | 61.1 % |
 | `src/dinput/DInputController.cpp` | 2/4 | 9.0 % |
 | `src/dinput/DInputFormat.cpp` | 1/7 | 0.1 % |

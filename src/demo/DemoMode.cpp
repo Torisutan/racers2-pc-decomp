@@ -137,24 +137,12 @@ int cDemoManager::UpdateObject(float dt)
     }
 }
 
-#define F(o) (*(int **)((char *)this + (o)))
-
 // cDemoManager::~cDemoManager()  (OG 0x00406b20, 0xb bytes; PS2 0x00350ed0) -- restore the vtable and
-// tail-chain the cObject base dtor (single inheritance, one vtable). PS2 merges RealDtor+??_G; PC splits.
-// auto_inline(off) keeps the body out-of-line so the ??_G thunk emits a real masked-reloc CALL.
+// tail-chain the cObject base dtor (single inheritance, one vtable). The body is EMPTY: all 0xb bytes are
+// compiler-generated from the class shape, and MSVC derives ??_G (0x00406b00) from this one definition.
+// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 #pragma auto_inline(off)
-void cDemoManager::RealDtor()
+cDemoManager::~cDemoManager()
 {
-    F(0x00) = &cDemoManager_vt;
-    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
 }
 #pragma auto_inline(on)
-
-// cDemoManager::~cDemoManager() [scalar deleting destructor]  (OG 0x00406b00, 0x1e bytes) -- MSVC ??_G
-// thunk: run ~cDemoManager(), then operator delete(this) iff the deleting flag is set.
-void *cDemoManager::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1) operator delete(this);
-    return this;
-}

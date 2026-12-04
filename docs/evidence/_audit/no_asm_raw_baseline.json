@@ -167,9 +167,6 @@
   "src/controllerconfig/ControllerConfig.cpp": {
    "OFFSET": 1
   },
-  "src/demo/DemoMode.cpp": {
-   "OFFSET": 1
-  },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,
    "ASM": 3
