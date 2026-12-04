@@ -32,19 +32,18 @@ extern cRenderer *gpRenderer; // *(cRenderer**)0x00549dfc
 // 0x00549dfc both times, so neither read is hoisted.
 void cWeaponCorkScrew::Render()
 {
-    char *seg = (char *)this + 0x22c;
-    ((cObject *)this)->Render();                    // cObject::Render 0x004aa790
-    if (*(int *)((char *)this + 0x1a0) == 3) {
+    sRenderQuad *seg = m_quads;
+    cObject::Render();                    // cObject::Render 0x004aa790
+    if (m_phase == 3) {
         int i = 0;
         do {
-            int z = gpRenderer->GetZOrder((const Vector *)(seg + 0x10));
+            int z = gpRenderer->GetZOrder(&seg->v[0].pos);
             gpRenderer->device->DrawBatch(3, 0, seg, z);
             i++;
-            seg += 0x70;
+            seg++;
         } while (i < 8);
     }
 }
-
 // cWeaponCorkScrew::~cWeaponCorkScrew()  (OG 0x00483b00, 0x12 bytes) — restore both vtables (primary
 // 0x005336b4 @+0, secondary 0x00533664 @+0x58) then tail-call (jmp) the cGeneralMobile base dtor 0x004bcea0.
 // The body is EMPTY on purpose: all 0x12 bytes are compiler-generated from the class shape, and MSVC

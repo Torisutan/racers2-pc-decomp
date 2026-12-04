@@ -26,16 +26,16 @@ Byte-identical: **29.6 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,134 (29.6 %) | 137,071 (13.0 %) |
+| Byte-identical with the original | 2,135 (29.6 %) | 137,148 (13.0 %) |
 | Reimplemented, accepted near-match | 57 | 23,755 |
-| Written, not yet byte-identical | 911 | 324,563 |
+| Written, not yet byte-identical | 910 | 324,486 |
 | Not yet written | 4,113 | 571,237 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,947
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,945
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -278,7 +278,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waveforms/Waveforms.cpp` | 8/13 | 60.7 % |
 | `src/weapons/LegoWeapons.cpp` | 10/10 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 8/10 | 46.0 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 9/12 | 34.2 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 10/12 | 41.2 % |
 | `src/weapons/WeaponIcespikes.cpp` | 4/8 | 4.9 % |
 | `src/weapons/WeaponNemesis.cpp` | 5/6 | 9.4 % |
 | `src/weapons/WeaponOilslick.cpp` | 3/4 | 24.0 % |

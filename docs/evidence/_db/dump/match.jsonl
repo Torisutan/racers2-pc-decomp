@@ -1785,6 +1785,7 @@
 [4732000, "src/weapons/WeaponBloodhound.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponBloodhound.cpp:285 cBloodhoundCollisionIface::CollisionCallBack", "2026-11-27T09:05:49", null]
 [4732000, "src/weapons/WeaponBloodhound.cpp", "base", null, null, 1.0, 1.0, "BYTE-OK", "match_function_2 (golden)", "2026-11-30T09:35:42", "U-1 secondary-virtual override rewrite 30.11.2026 (members, this=+0x58 subobject)"]
 [4739344, "src/weapons/WeaponCorkScrew.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponCorkScrew.cpp:35 cWeaponCorkScrew::Render", "2026-11-27T09:05:49", null]
+[4739344, "src/weapons/WeaponCorkScrew.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:53:26", null]
 [4739808, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponCorkScrew.cpp:134 char *t = (char *)this;"]
 [4741504, "src/weapons/WeaponCorkScrew.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponCorkScrew.cpp:197 cWeaponCorkScrew::CollisionCallBack", "2026-11-27T09:05:49", null]
 [4741504, "src/weapons/WeaponCorkScrew.cpp", "base", null, null, 1.0, 1.0, "BYTE-OK", "match_function_2 (golden)", "2026-11-30T09:35:38", "U-1 secondary-virtual override rewrite 30.11.2026 (members, this=+0x58 subobject)"]

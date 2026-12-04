@@ -44,6 +44,8 @@ struct sCorkSub {
 // LAYOUT: the base subobject now occupies +0x00..0x5b, so the old `pad00[0x60]` placeholder shrinks to the
 // 4 bytes that remain before coll60 at +0x60. The static asserts below fail the BUILD if that ever stops
 // being true, rather than silently sliding every field down.
+#include "RenderQuad.h"   // sRenderQuad -- the 0x70 mode-3 quad record
+
 struct cWeaponCorkScrew : cGeneralMobile {
     // Secondary (cMobilePhysics) vtable 0x00533664 (slot 0 = 0x0042f210 IsMobile), slots 11/12 -> the
     // `@88@` thunks 0x004859e0 / 0x004859f0. A REAL pair: LR2.MAP attests BOTH
@@ -61,7 +63,8 @@ struct cWeaponCorkScrew : cGeneralMobile {
     // each depth-sorted by cRenderer::GetZOrder on the position at segment+0x10.
     void Render();
     // (+0x60 coll60 is cMobilePhysics::m_collObj since the skeleton spine run 27.11.2026.)
-    char              pad180[0x1a4 - 0x180];
+    char              pad180[0x1a0 - 0x180];
+    int               m_phase;      // +0x1a0  3 = the corkscrew is drawn (Render); [name inferred]
     int               m_collided;   // +0x1a4 set to 1 by CollisionCallBack 0x00485980 (`[ecx+0x14c]` off the
                                     //        +0x58 subobject); meaning beyond "a collision happened": TODO
     char              pad1a8[0x1f4 - 0x1a8];
@@ -74,7 +77,8 @@ struct cWeaponCorkScrew : cGeneralMobile {
     int               tex21c;    // +0x21c
     int               tex220;    // +0x220
     int               tex224;    // +0x224
-    char              pad228[0x5ac - 0x228];
+    int               m_engineFrame; // +0x228  0..7, UpdateEngineEffect steps it; texture = tex218[frame >> 1]
+    sRenderQuad       m_quads[8];    // +0x22c..+0x5ab  the corkscrew segments (DrawBatch mode 3); ends at snd5ac
     int               snd5ac;    // +0x5ac  sound handle
     int               snd5b0;    // +0x5b0
     int               snd5b4;    // +0x5b4
