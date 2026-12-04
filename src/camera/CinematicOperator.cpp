@@ -8,6 +8,7 @@
                                   // CinematicCamera, CinematicSpline)
 #include "ReverbArea.h"           // g_reverbState @0x005544bc + ListenerHasCutToNewPosition
 #include "CinematicDirector.h"    // SPINE: cCinematicDirector::Instance() 0x0045ba20 + GetViewportState 0x0045c210
+#include <math.h>
 
 // The default cinematic camera every object-bound shot falls back to (a cCinematicCamera pointer: the
 // InitShot* bodies load the dword and store it into the shot's camera slot).
@@ -26,7 +27,7 @@ sCinematicShot::sCinematicShot()
     objPos.x = 0; objPos.y = 0; objPos.z = 0;
     objDir.x = 0; objDir.y = 0; objDir.z = 0; target = 0;
     f38 = 16.0f;
-    _unk3c[0] = 0; _unk3c[1] = 0; _unk3c[2] = 0; cameraSpline = 0; targetSpline = 0; camera = 0;
+    targetOffset.x = 0; targetOffset.y = 0; targetOffset.z = 0; cameraSpline = 0; targetSpline = 0; camera = 0;
 }
 
 // PS2 0x27b2e0 / PC 0x45d460 (0x1a B). Bounding radius of a physics object, or the
@@ -359,7 +360,7 @@ int cCinematicOperator::UpdateShotPathPath(float dt)
 int cCinematicOperator::UpdateShotFixedObject(float dt)
 {
     Vector *cam = &m_shot.camera->m_position;
-    Helper_45d480(dt);
+    UpdateCamTargetPosition(dt);
     Vector up(0.0f, 1.0f, 0.0f);
     m_camera->PointAtThereFromHere(*cam, m_aimPoint, up);
 
@@ -376,7 +377,7 @@ int cCinematicOperator::UpdateShotFixedObject(float dt)
 //   SetZoom tail. (Backend-swept 16g: base/sp5/rtm 99.2%, residual `fst` is source-shape/scheduling.)
 int cCinematicOperator::UpdateShotObjectObject(float dt)
 {
-    Helper_45d480(dt);
+    UpdateCamTargetPosition(dt);
     Vector camPos;
     GetObjectBoundCameraPosition(camPos, dt);
     Vector up(0.0f, 1.0f, 0.0f);
@@ -424,7 +425,7 @@ int cCinematicOperator::UpdateShotObjectPath(float dt)
 //   `lea`d 4 apart, into these locals.
 int cCinematicOperator::UpdateShotPathObject(float dt)
 {
-    Helper_45d480(dt);
+    UpdateCamTargetPosition(dt);
     Vector *sp;
     Vector cam;
     int spare;
@@ -464,7 +465,7 @@ int cCinematicOperator::UpdateShotObjectStatic(float dt)
         return TimeCondition(dt);
     }
 
-    Helper_45d480(dt);
+    UpdateCamTargetPosition(dt);
     Vector cam;
     GetObjectBoundCameraPosition(cam, dt);
 
@@ -537,4 +538,59 @@ void cCinematicOperator::DoFirstPersonView()
 
     float fov = m_fov;
     m_camera->m_fov = fov;
+}
+
+// 0x0045d480 (PAL 0x0027b300). Follow the target, then apply the shot's offset in its local axes.
+void cCinematicOperator::UpdateCamTargetPosition(float dt)
+{
+    cAtomPhysics *target = m_shot.target;
+    const Vector &position = *target->GetPosition();
+    m_targetPos = position;
+
+    Vector &smoothed = m_smoothedTargetPos;
+    {
+        Vector delta = position;
+        delta.x -= smoothed.x;
+        delta.y -= smoothed.y;
+        delta.z -= smoothed.z;
+        const float rate = m_targetFollowRate;
+        delta.x *= rate;
+        delta.y *= rate;
+        delta.z *= rate;
+        smoothed.x += delta.x * dt;
+        smoothed.y += delta.y * dt;
+        smoothed.z += delta.z * dt;
+    }
+
+    if (m_hasTargetOffset) {
+        Vector offset = m_shot.targetOffset;
+        offset *= *target->GetRotationMat();
+        Vector &aim = m_aimPoint;
+        aim = smoothed;
+        aim.x += offset.x;
+        aim.y += offset.y;
+        aim.z += offset.z;
+    } else {
+        m_aimPoint = m_smoothedTargetPos;
+    }
+}
+
+// [inferred] ProcessNormalRacerCamera compares two vectors with this same tolerance.
+static inline bool ComponentsDiffer(float first, float second)
+{
+    return fabsf(first - second) > 0.0001f;
+}
+
+// 0x0045d5c0 (PAL 0x0027b480). Start the target history at its current position.
+void cCinematicOperator::InitializeCamTargetPosition()
+{
+    if (m_shot.target) {
+        m_smoothedTargetPos = *m_shot.target->GetPosition();
+        m_targetFollowRate = m_shot.f38;
+
+        const Vector &offset = m_shot.targetOffset;
+        m_hasTargetOffset = ComponentsDiffer(0.0f, offset.x) ||
+                            ComponentsDiffer(0.0f, offset.y) ||
+                            ComponentsDiffer(0.0f, offset.z);
+    }
 }

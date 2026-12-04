@@ -27,7 +27,7 @@ struct sCinematicShot {
     Vector objDir;             // +0x28
     cAtomPhysics *target;      // +0x34  the subject being filmed
     float  f38;                // +0x38  ctor 16.0f
-    int    _unk3c[3];          // +0x3c
+    Vector targetOffset;       // +0x3c  local to the target, rotated into the aim point
     cCinematicSpline *cameraSpline;   // +0x48  path the camera rides (PathObject / PathPath)
     cCinematicSpline *targetSpline;   // +0x4c  path the look-at point rides (FixedPath / ObjectPath / PathPath)
     cCinematicCamera *camera;         // +0x50  the placed cinematic camera
@@ -58,9 +58,10 @@ struct cCinematicOperator {
     float    m_timeScale;      // +0x8c  UpdateShot scales dt by it (PS2 ctor 1.0f)
     int      m_cut;            // +0x90  first frame after a cut (InitializeShot 1; TimeCondition clears)
     Vector   m_targetPos;      // +0x94  point CanFilmPosition tests and GetTrackPosition projects
-    int      _unka0[3];        // +0xa0
+    Vector   m_smoothedTargetPos;  // +0xa0  starts at the target position when the shot is initialized
     Vector   m_aimPoint;       // +0xac  the point every updater aims the camera at
-    int      _unkb8[2];        // +0xb8
+    float    m_targetFollowRate;   // +0xb8  smoothing rate copied from the shot
+    int      m_hasTargetOffset;    // +0xbc  set when the shot has a local target offset
     Vector   shotPos;          // +0xc0
     Vector   shotDir;          // +0xcc
     float    field_d8;         // +0xd8
@@ -75,7 +76,7 @@ struct cCinematicOperator {
     ~cCinematicOperator();                      // 0x00479030
     int   TimeCondition(float dt);              // 0x0045cad0
     void  InitializeShot();                     // 0x0045ca30
-    void  Helper_45d480(float dt);              // 0x0045d480 [NO oracle name; address-named]
+    void  UpdateCamTargetPosition(float dt);    // 0x0045d480 (PS2 0x0027b300)
     void  GetObjectBoundCameraPosition(Vector &out, float dt);   // 0x0045d690 (PS2 0x0027b550, attested)
     void  DoFirstPersonView();                  // 0x0045d920 (PS2 0x0027b7f0, attested)
     int   ObjectStaticRayCast(Vector &camPos);  // 0x0045da90 (PS2 0x0027b9b0, attested)

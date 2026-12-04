@@ -33,7 +33,7 @@ struct cCinematicCamera : cObject {
 
     cCinematicCamera(sInitCinematicCamera &init);   // 0x45b2b0 [declared-only ctor; masked reloc]
     virtual int CanFilmPosition(const Vector &pos);   // slot 20  0x0045b4c0 (body below in the .cpp)
-    virtual int HasTrackSpline();                     // slot 21  0x0045b3c0 (PS2 0x0027a340) declared-only
+    virtual int HasTrackSpline();                     // slot 21  0x0045b3c0 (PS2 0x0027a340)
     void SetSpline(cSpline *s);     // 0x0045b580 (PS2 0x0027c0d0) new(0x30) wrapper then forward
     int  GetSpline();               // 0x0045b5c0 the owned wrapper @+0x7c
     // 0x0045b4c0 (PS2 0x0027bfa0, 0x128). ORACLE-ATTESTED. Can this camera film that world point?

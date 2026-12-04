@@ -295,11 +295,10 @@ sInitCinematicEvent::sInitCinematicEvent()
     f14 = 0;
     f18 = 0;
     f1c = 0;
-    // The three sBlk3 records are cleared element-by-element: nine separate dword stores, NOT a struct
-    // assignment from a zero temporary (which would emit a copy, not `mov [eax+disp],ecx` fourteen times).
+    // Zero the three vectors one component at a time.
     f24.a[0] = 0; f24.a[1] = 0; f24.a[2] = 0;
     f30.a[0] = 0; f30.a[1] = 0; f30.a[2] = 0;
-    f3c.a[0] = 0; f3c.a[1] = 0; f3c.a[2] = 0;
+    targetOffset.x = 0.0f; targetOffset.y = 0.0f; targetOffset.z = 0.0f;
     // 0x41800000 = 16.0f. Declared int in the header, but the stored bit pattern is a float constant, and
     // a compile-time float store emits `mov dword ptr [eax+0x48],41800000h` -- not an FPU store.
     *(float *)&f48 = 16.0f;
@@ -325,7 +324,7 @@ cCinematicEvent::cCinematicEvent(sInitCinematicEvent &init)
     *(int *)&m_shot.endTime = init.f1c;
     *(sBlk3 *)&m_shot.objPos = init.f24;
     *(sBlk3 *)&m_shot.objDir = init.f30;
-    *(sBlk3 *)m_shot._unk3c = init.f3c;
+    m_shot.targetOffset = init.targetOffset;
     m_shot.mode = init.f20;
     *(int *)&m_shot.f38 = init.f48;
 }

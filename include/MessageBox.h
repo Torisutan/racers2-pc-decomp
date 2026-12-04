@@ -65,17 +65,9 @@ struct cMessageBox {
     cMessageBox();   // 0x004239f0  null both slots
     // 0x00423a00 -- Free() both slots back-to-front and null them.
     //
-    // THE PC ADDRESS IS AN ICF FOLD HUB AND THE LEDGER ROW SAYS SO RATHER THAN PICKING ONE NAME. The
-    // oracle gives this class THREE distinct teardown symbols -- ShutDown__11cMessageBoxFv (PS2 0x50),
-    // End__11cMessageBoxFv (PS2 0x50, byte-for-byte the same size) and __dt__11cMessageBoxFv (0x44) --
-    // but the whole PC image contains exactly ONE function with this body, called from eight sites in
-    // six functions. Two independent reads name two different members of that trio: the oracle call
-    // tree lists ShutDown AND the dtor as children of ShutDownObject__17cSecondaryManagerFv (whose PC
-    // twin calls here exactly once, where the tree expects two callees), while the cBattleManager
-    // ::EndBattle row's PS2 1:1 callee correlation gives cMessageBox::End at this address. Both can be
-    // true only if the linker folded them. `ShutDown` is used as the C++ spelling because it is the one
-    // name verified from the call tree in this session -- it is a label the source needs in order to
-    // compile, NOT a claim that the other two are excluded.
+    // EndBattle calls this body as End (PAL 0x00336900). The secondary manager calls it
+    // as ShutDown (PAL 0x00336490). To destroy the box, the PC then calls
+    // the empty destructor body at 0x00479030 and operator delete at 0x004a41b0.
     void ShutDown();
     // 0x00423d00 (PS2 SetClipWindow__11cMessageBoxFRC6sPointRC6sPoint 0x00336950, 0x6c) -- push the
     // clip rectangle down to both owned text strings. Named from the oracle's addressed table, and the

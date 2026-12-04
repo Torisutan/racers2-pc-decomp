@@ -54,13 +54,23 @@ def merge_table(con, table, base_text, theirs_text):
     vcols = [c for c in cols if c not in skip]
     ours = keyed(vcols, [list(r) for r in con.execute(f"SELECT {','.join(vcols)} FROM {table}")], keys, ())
     rep = {"applied": 0, "conflicts": [], "deleted": sum(1 for k in base if k not in theirs), "applied_keys": []}
-    norm = lambda v: None if v is None else json.loads(json.dumps(v))
+    legacy_clock = table == "sibling" and "method" in vcols and "ts" in vcols
+    if legacy_clock:
+        method, ts = vcols.index("method"), vcols.index("ts")
+
+    def comparable(row):
+        # A legacy row is regenerated from fn on each machine's own clock.
+        # A researcher's timestamp, evidence and verdict are part of their finding.
+        if legacy_clock and row is not None and row[method] == "legacy":
+            return row[:ts] + (None,) + row[ts + 1:]
+        return row
+
     for k, t in theirs.items():
         b, o = base.get(k), ours.get(k)
-        t, b, o = norm(t), norm(b), norm(o)
-        if t == b or o == t:
+        before, incoming, local = comparable(b), comparable(t), comparable(o)
+        if incoming == before or local == incoming:
             continue
-        if o != b:
+        if local != before:
             rep["conflicts"].append(k)
             continue
         row = dict(zip(vcols, t))
@@ -86,6 +96,9 @@ def merge(blobs, db=DB):
         for t in TABLES:
             if t in blobs:
                 out[t] = merge_table(con, t, *blobs[t])
+        if any(out[t]["applied"] for t in ("fn", "fn_field") if t in out):
+            # fetch_repos syncs after the merge; export the merged ledger and its legacy siblings.
+            con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
         for (key,) in out.get("fn", {}).get("applied_keys", []):
             r = con.execute("SELECT pc,size,state,src,golden FROM fn WHERE key=?", (key,)).fetchone()
             if r and r[2] == "DONE" and r[4] and not os.path.exists(os.path.join(ROOT, r[4])):
@@ -99,12 +112,17 @@ def selftest():
     d = tempfile.mkdtemp()
     db = os.path.join(d, "t.sqlite")
     con = sqlite3.connect(db)
+    con.execute("CREATE TABLE db_info(key TEXT PRIMARY KEY, value TEXT)")
     con.execute("CREATE TABLE fn(key TEXT PRIMARY KEY, ord INT, pc INT, size INT, state TEXT, src TEXT, golden TEXT)")
-    con.execute("CREATE TABLE sibling(id INTEGER PRIMARY KEY, kind TEXT, pc INT, ps2 INT, confidence TEXT)")
+    con.execute("CREATE TABLE sibling(id INTEGER PRIMARY KEY, kind TEXT, pc INT, ps2 INT, confidence TEXT, "
+                "method TEXT, ts TEXT)")
     con.executemany("INSERT INTO fn VALUES(?,?,?,?,?,?,?)", [("a", 1, 1, 4, "IDENTIFIED", "s", ""),
                                                             ("b", 2, 2, 4, "IDENTIFIED", "s", ""),
                                                             ("c", 3, 3, 4, "IDENTIFIED", "s", "")])
-    con.execute("INSERT INTO sibling VALUES(7,'func',1,10,'candidate')")
+    con.execute("INSERT INTO sibling VALUES(7,'func',1,10,'candidate','shape','base')")
+    con.executemany("INSERT INTO sibling(kind,pc,ps2,confidence,method,ts) VALUES('func',?,?,?,?,?)",
+                    [(3, 30, "legacy", "legacy", "here"), (4, 40, "legacy", "legacy", "here"),
+                     (5, 50, "confirmed", "shape", "here")])
     con.commit()
     con.close()
     H = '["key","ord","pc","size","state","src","golden"]\n'
@@ -116,18 +134,25 @@ def selftest():
     con.execute("UPDATE fn SET state='REIMPLEMENTED' WHERE key='b'")
     con.commit()
     con.close()
-    SH = '["id","kind","pc","ps2","confidence"]\n'
-    sb = SH + '[3,"func",1,10,"candidate"]\n'
-    st = SH + '[3,"func",1,10,"confirmed"]\n[4,"func",2,20,"candidate"]\n'
+    SH = '["id","kind","pc","ps2","confidence","method","ts"]\n'
+    sb = (SH + '[3,"func",1,10,"candidate","shape","base"]\n[5,"func",3,30,"legacy","legacy","base"]\n'
+          '[6,"func",4,40,"legacy","legacy","base"]\n[7,"func",5,50,"confirmed","shape","base"]\n')
+    st = (SH + '[3,"func",1,10,"confirmed","shape","there"]\n[4,"func",2,20,"candidate","shape","there"]\n'
+          '[5,"func",3,30,"legacy","legacy","there"]\n[6,"func",4,40,"confirmed","shape","there"]\n'
+          '[7,"func",5,50,"confirmed","shape","there"]\n')
     rep, miss = merge({"fn": (base.encode(), theirs.encode()), "sibling": (sb.encode(), st.encode())}, db)
     con = sqlite3.connect(db)
     got = dict(con.execute("SELECT key,state FROM fn"))
     ordd = con.execute("SELECT ord FROM fn WHERE key='d'").fetchone()[0]
     sib = con.execute("SELECT id,pc,confidence FROM sibling ORDER BY pc").fetchall()
+    clocks = dict(con.execute("SELECT pc,ts FROM sibling"))
+    dirty = con.execute("SELECT value FROM db_info WHERE key='db_dirty'").fetchone()
     con.close()
     ok = (got == {"a": "DONE", "b": "REIMPLEMENTED", "c": "IDENTIFIED", "d": "IDENTIFIED"} and ordd == 4
           and rep["fn"]["conflicts"] == [("b",)] and [m[0] for m in miss] == [1]
-          and sib[0] == (7, 1, "confirmed") and sib[1][1:] == (2, "candidate"))
+          and sib[0] == (7, 1, "confirmed") and sib[1][1:] == (2, "candidate")
+          and clocks[3] == "here" and sib[3][2] == "confirmed" and clocks[4] == "there"
+          and rep["sibling"]["conflicts"] == [("func", 5, 50)] and dirty == ("1",))
     print("SELFTEST", "PASS" if ok else "FAIL", got, ordd, rep["fn"]["conflicts"], sib, [m[0] for m in miss])
     return 0 if ok else 1
 

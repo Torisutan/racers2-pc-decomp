@@ -34,7 +34,7 @@ struct cWaveForm {
     float f14;    // +0x14  phase accumulator (Evaluate) / addend (PhaseEvaluate); not set by the ctor
 
     cWaveForm(const sInitWaveForm &init) : f04(init.f04), f08(init.f08), f0c(init.f0c), f10(init.f10) {}
-    virtual ~cWaveForm() {}                         // slot 0  (??_G 0x0047aed0; ICF-shared by all six shapes)
+    virtual ~cWaveForm() {}                         // slot 0  (??_G 0x0047aed0; shared by all six shapes)
     virtual float Evaluate(float t) = 0;            // slot 1
     virtual float PhaseEvaluate(float phase) = 0;   // slot 2
 

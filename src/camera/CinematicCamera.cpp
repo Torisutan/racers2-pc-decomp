@@ -17,6 +17,12 @@ void *cRegisterCinematicCamera::MakeGameObj(int version, void *initData)
     return 0;
 }
 
+// cCinematicCamera::HasTrackSpline() (OG 0x0045b3c0, PS2 0x0027a340).
+int cCinematicCamera::HasTrackSpline()
+{
+    return m_trackSpline != 0;
+}
+
 // The two squared-distance thresholds CanFilmPosition brackets against, and the shared zero it compares the
 // dot product to. All three are compared with `fcom`/`fcomp` against MEMORY, not against an immediate,
 // which is what says the source names extern const floats rather than literals (same reasoning as

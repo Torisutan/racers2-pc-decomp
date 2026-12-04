@@ -45,6 +45,7 @@ struct cSkeleton : cGeneralMobileFadable {
     cSkeleton(sInitSkeleton &init);   // 0x004c1ee0 [declared-only ctor; masked reloc]
     int GetObjectSize();   // 0x004c1f40 (PS2 cSkeleton::GetObjectSize) -- return 0x2a4
     void HeadOverride(int i);   // 0x004c26e0 (thiscall)
+    void SetHeadMaxViewAngle(float degrees);   // 0x004c2770
     void SetExternalForce(Vector &f);   // 0x004c24b0  store f @+0x288 + set flag bit 0x20000 @+0x18c
     void ShutDownObject();              // 0x004c2280  base teardown + shut down/free the @+0x1e4 sub-object + delete @+0x194
     void SetSkeletonDisplayOff(int on); // 0x004c1e10 (PS2 cSkeleton::SetSkeletonDisplayOff(int) 0x0021F6D0,
@@ -74,7 +75,7 @@ struct cSkeleton : cGeneralMobileFadable {
     Vector         m_headTarget;    // +0x19c  head look-at target (cLegoMiniFig ModeInit* write it)
     char           _unk1a8[0x1b4 - 0x1a8];  // +0x1a8
     int            m_headMode;      // +0x1b4  1 = head override active (HeadOverride / UpdateObject)
-    int            _unk1b8;         // +0x1b8
+    float          m_headMaxViewCos; // +0x1b8  [inferred] dot-product cutoff in CalculateHeadPoint
     Quaternion     m_headLook;      // +0x1bc  head look rotation (HeadOverride resets it to identity)
     float          m_headBlend;     // +0x1cc  head override blend weight (1.0f when enabled)
     char           _unk1d0[0x1e4 - 0x1d0];  // +0x1d0

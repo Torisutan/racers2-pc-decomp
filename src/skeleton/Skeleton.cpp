@@ -3,6 +3,7 @@
 #include "Skeleton.h"
 #include "Maths.h"       // Vector (SetExternalForce)
 #include "GenMobile.h"   // cGeneralMobile::ShutDownObject base teardown (0x4bcef0) + operator delete (0x4a41b0)
+#include <math.h>
 
 // Placeholder-virtual view of the render/sub-object cached @cSkeleton+0x1e4: ShutDownObject calls its
 // vtable slot 7 (ShutDown, offset 0x1c) then slot 0 (the ??_G scalar-deleting dtor, arg 1). Only the slot
@@ -108,6 +109,12 @@ void cSkeleton::HeadOverride(int on)
         }
         m_headMode = 0;
     }
+}
+
+// cSkeleton::SetHeadMaxViewAngle(float) (OG 0x004c2770, PAL 0x002202d0).
+void cSkeleton::SetHeadMaxViewAngle(float degrees)
+{
+    m_headMaxViewCos = cosf(PI * degrees / 180.0f);
 }
 
 // cSkeleton::SetSkeletonDisplayOff(int)  (OG 0x004c1e10, 0x5d bytes, 28 instructions; PS2

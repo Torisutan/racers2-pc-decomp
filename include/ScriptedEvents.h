@@ -1,6 +1,8 @@
 #ifndef LR2_SCRIPTEDEVENTS_H
 #define LR2_SCRIPTEDEVENTS_H
 
+#include "Maths.h"   // Vector in sInitCinematicEvent
+
 // Scripted Events.cpp — the cScriptedEvent Command-pattern hierarchy (~24 event subclasses each with a
 // small ctor(sInit&) + tiny virtual Execute()/Stretch). PS2 oracle: Scripted Events.cpp. PC cluster
 // ~0x00480400-0x00481200. Base vtable 0x0053335c. Anchored via the cEventList::Keyword* parse handlers
@@ -47,7 +49,8 @@ struct sBlk3 { int a[3]; };   // 12-byte struct-copy -> three inline mov pairs (
 // and it is genuinely larger (out to +0x48). The first three fields line up with every other event's.
 struct sInitCinematicEvent {
     int f0, f4, f8, fc, f10, f14, f18, f1c, f20;
-    sBlk3 f24, f30, f3c;
+    sBlk3 f24, f30;
+    Vector targetOffset;              // +0x3c  copied into sCinematicShot
     int f48;
     // 0x00480440 -- LR2.MAP attests `sInitCinematicEvent::sInitCinematicEvent()` in Scripted Events.cpp,
     // bracketed one-to-one between cSoundEvent::Execute and cCinematicEvent::cCinematicEvent. It leaves

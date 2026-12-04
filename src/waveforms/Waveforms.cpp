@@ -101,11 +101,9 @@ extern float g_neg1_52f2d4;   // 0x0052f2d4 (= -1.0f), TU-local per the non-shar
 
 
 // cWaveForm::~cWaveForm() [scalar deleting destructor]  (OG 0x0047aed0, 0x20; PS2 twin 0x0035C560)
-// The base dtor body is empty: restore the cWaveForm base vtable (0x00533174) and free on bit0 of the
-// hidden flag. Modelled on a TU-local view (cWaveForm itself is the shared spine type and stays
-// non-polymorphic in include/Waveforms.h).
-// Body: `virtual ~cWaveForm() {}` in include/Waveforms.h; MSVC emits ??_GcWaveForm (and the five
-// shape ??_G twins the OG linker folded onto it) from the real declarations.
+// The virtual destructor is defined in Waveforms.h. Slot 0 of the PC base table and all six shape
+// tables points here. The wrapper restores the base table (0x00533174) and deletes on flag bit 0.
+// Each PAL shape has its own slot-0 destructor, followed by its Evaluate and PhaseEvaluate slots.
 
 // cWaveFormSin::Evaluate(float)  (OG 0x0047aef0, 0x3c; PS2 0x0035CEB0)
 float cWaveFormSin::Evaluate(float t)

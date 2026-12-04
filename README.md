@@ -26,17 +26,17 @@ Byte-identical: **28.9 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,082 (28.9 %) | 131,783 (12.5 %) |
-| Reimplemented, accepted near-match | 55 | 23,249 |
-| Written, not yet byte-identical | 947 | 326,817 |
-| Not yet written | 4,131 | 574,777 |
+| Byte-identical with the original | 2,085 (28.9 %) | 131,863 (12.5 %) |
+| Reimplemented, accepted near-match | 56 | 23,562 |
+| Written, not yet byte-identical | 948 | 327,016 |
+| Not yet written | 4,126 | 574,185 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,125
-- PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
+- PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -73,8 +73,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/builder/BuilderCommon.cpp` | 27/46 | 20.9 % |
 | `src/builder/CarDisplay.cpp` | 0/3 | 0.0 % |
 | `src/camera/Camera.cpp` | 27/35 | 31.2 % |
-| `src/camera/CinematicCamera.cpp` | 5/8 | 25.0 % |
-| `src/camera/CinematicOperator.cpp` | 20/28 | 41.3 % |
+| `src/camera/CinematicCamera.cpp` | 6/9 | 26.6 % |
+| `src/camera/CinematicOperator.cpp` | 20/30 | 35.5 % |
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 1/2 | 76.7 % |
 | `src/car/Car.cpp` | 9/11 | 60.3 % |
@@ -169,6 +169,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/localisation/LocalisationStrings.cpp` | 5/8 | 40.3 % |
 | `src/magnatrack/MagnaTrack.cpp` | 3/3 | 100.0 % |
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
+| `src/maths/Bezier.cpp` | 1/1 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 3/27 | 3.4 % |
 | `src/mech/StomperMech.cpp` | 5/6 | 32.0 % |
@@ -234,7 +235,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/selectracer/SelectRacer.cpp` | 7/9 | 65.6 % |
 | `src/shadows/Shadows.cpp` | 2/9 | 7.7 % |
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
-| `src/skeleton/Skeleton.cpp` | 11/13 | 72.4 % |
+| `src/skeleton/Skeleton.cpp` | 12/14 | 73.5 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
 | `src/skinprocess/SkinProcess.cpp` | 0/3 | 0.0 % |
 | `src/skybox/Skybox.cpp` | 5/6 | 86.7 % |
