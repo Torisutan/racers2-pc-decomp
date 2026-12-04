@@ -38,7 +38,17 @@ struct cBonusVortex : cGeneralStatic {
     int  m_slotFlag;                         // +0xb8  ==1 selects bonus slot 1
     int  m_fbc;                              // +0xbc  PreventCollisionImpulse 0x00439b10 only reacts while it is
                                              //        1 (`cmp [ecx+0x64],1` off the +0x58 subobject); meaning TODO
-    char pad_c0[0x23f8 - 0xc0];              // +0xc0..0x23f7
+    // +0xc0..+0xf7 (2026-12-04, from PS2 UpdateObject__12cBonusVortexFf 0x362510 and InitialiseObject):
+    // names [inferred]. UpdateObject animates +0xd0..+0xf4; InitialiseObject seeds them all.
+    Vector m_centre;                         // +0xc0  spawn position (y lowered by 3.5)
+    float  m_scale;                          // +0xcc
+    float  m_frameTimer;                     // +0xd0  += 60*dt; each whole unit steps m_frame
+    int    m_frame;                          // +0xd4  0..15 texture-animation frame (texB index)
+    float  m_spinA;                          // +0xd8  += 0.5*dt
+    float  m_spinB;                          // +0xdc  += 2*dt
+    float  m_spinC;                          // +0xe0  += 2.6*dt
+    float  m_bladeAngle[5];                  // +0xe4  blade i turns at (i+3)*dt, alternating direction
+    char pad_f8[0x23f8 - 0xf8];              // +0xf8..0x23f7 (two 0x70-stride particle record arrays)
     int  texB[16];                           // +0x23f8..0x2437  (16 texture handles)
     char pad2438[0x3158 - 0x2438];           // +0x2438..0x3157
     int  texA[6];                            // +0x3158..0x316f  (6 texture handles)

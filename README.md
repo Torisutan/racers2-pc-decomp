@@ -26,16 +26,16 @@ Byte-identical: **29.3 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,112 (29.3 %) | 134,846 (12.8 %) |
+| Byte-identical with the original | 2,114 (29.3 %) | 135,191 (12.8 %) |
 | Reimplemented, accepted near-match | 57 | 23,755 |
-| Written, not yet byte-identical | 928 | 326,438 |
+| Written, not yet byte-identical | 926 | 326,093 |
 | Not yet written | 4,118 | 571,587 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,009
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,004
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -59,7 +59,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamePickups.cpp` | 17/19 | 66.4 % |
 | `src/bonusgame/BonusGamesCommon.cpp` | 23/34 | 44.8 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
-| `src/bonusgame/BonusVortex.cpp` | 6/10 | 13.7 % |
+| `src/bonusgame/BonusVortex.cpp` | 8/10 | 35.6 % |
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
 | `src/bonusgame/CCBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |

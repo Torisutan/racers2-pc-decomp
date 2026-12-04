@@ -110,28 +110,27 @@ cBonusVortex *cRegisterBonusVortex::MakeGameObj(int type, void *pInit)
 // "process arm is `>`" idiom. The store to +0xd0 happens BEFORE the branch via a NON-POPPING `fst`.
 int cBonusVortex::objSlot6(float dt)
 {
-    char *b = (char *)this;
-    if (*(int *)(b + 0xbc) == 0)
+    if (m_fbc == 0)
         return 0;
 
-    *(float *)(b + 0xdc) = (dt + dt) + *(float *)(b + 0xdc);   // `fadd st0,st0` = a DOUBLING, not *2.0f
-    *(float *)(b + 0xd8) = dt * 0.5f + *(float *)(b + 0xd8);
-    *(float *)(b + 0xe0) = dt * 2.6f + *(float *)(b + 0xe0);
+    m_spinB = (dt + dt) + m_spinB;   // `fadd st0,st0` = a DOUBLING, not *2.0f
+    m_spinA = dt * 0.5f + m_spinA;
+    m_spinC = dt * 2.6f + m_spinC;
 
-    float t = dt * 60.0f + *(float *)(b + 0xd0);
-    *(float *)(b + 0xd0) = t;
+    float t = dt * 60.0f + m_frameTimer;
+    m_frameTimer = t;
     if (t > 1.0f) {
         // MEASURED INERT: spelling this as a RE-READ (`*(int*)(b+0xd4) = *(int*)(b+0xd4) + 1;` and
         // re-reading again in the test) produced BYTE-IDENTICAL codegen -- VC6 CSEs the reload against
         // the value it just stored, so the named local and the re-read are the same program. The OG's
         // extra `mov eax,edx` is NOT a re-read signature here.
-        *(float *)(b + 0xd0) = t - 1.0f;
-        if (++*(int *)(b + 0xd4) >= 0x10)
-            *(int *)(b + 0xd4) = 0;
+        m_frameTimer = t - 1.0f;
+        if (++m_frame >= 0x10)
+            m_frame = 0;
     }
 
     int i = 4;
-    float *p = (float *)(b + 0xf4);
+    float *p = &m_bladeAngle[4];
     do {
         float s = (i & 1) != 0 ? 1.0f : -1.0f;
         int k = i + 3;
@@ -345,7 +344,7 @@ void cBonusVortex::objSlot4()   // = InitialiseObject (cObject vtable slot 4)
 // preceding block may have stored to it; keep the reads separate rather than caching the word.
 void cBonusVortex::SwitchVisOnOff(int on)
 {
-    unsigned int *f = (unsigned int *)((char *)this + 8);
+    unsigned int *f = &m_objControl;
     unsigned int v = (on == 0);
 
     if (((*f >> 1) & 1) != v)
