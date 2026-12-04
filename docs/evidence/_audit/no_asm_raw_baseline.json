@@ -151,9 +151,6 @@
   "src/collision/ScPhysics.cpp": {
    "OFFSET": 1
   },
-  "src/collision/ScShape.cpp": {
-   "OFFSET": 7
-  },
   "src/collision/ScShell.cpp": {
    "CHARARITH": 1,
    "OFFSET": 9

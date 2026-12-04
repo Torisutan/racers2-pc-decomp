@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:scFileRead.h", "claude-loop", null, "2026-12-04T21:06:48", "2026-12-04T23:36:48"]
+["src/collision/ScShape.cpp", "claude-loop", null, "2026-12-04T21:06:09", "2026-12-04T23:36:09"]

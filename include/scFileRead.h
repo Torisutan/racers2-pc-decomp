@@ -39,6 +39,7 @@ struct scAABBtree {
     int             m_numNodes;     // +0x04
     scMesh          m_mesh;         // +0x08
 
+    ~scAABBtree();                  // 0x00508ec0  (PS2 __dt__10scAABBtreeFv; non-virtual)
     int  Read(int cursor);          // 0x004fa9a0  (PS2 0x00268d60, 0x64)
     void GetSubdivisionInfo();      // 0x00508ee0  (PS2 0x002698d0, 0x4f4) [declared-only]
     // 0x004facd0 (PS2 Write__10scAABBtreeFPcRii 0x00269400, 0x120). Copies the node array (count @+4,
@@ -52,7 +53,9 @@ struct cTerrain2;
 struct scTerrain {
     cTerrain2 *m_terrain;           // +0x00
     scMesh     m_mesh;              // +0x04
-    int  Read(int cursor);         // 0x004fad30  (PS2 0x00269520)
+    ~scTerrain();                  // 0x004fae20  (PS2 __dt__9scTerrainFv; non-virtual)
+    void Build(cTerrain2 *t);      // 0x004faef0  (PS2 Build__9scTerrainFP9cTerrain2)
+    int  Read(int cursor);       // 0x004fad30  (PS2 0x00269520)
     // 0x004fade0 (PS2 Write__9scTerrainFPcRii 0x00269780, 0xa8). A pure forwarder to scMesh::Write on
     // the mesh at +4 -- the exact analogue of scTerrain::Read, which is also a bare forward.
     int  Write(char *buf, int &total, int mode);   // 0x004fade0

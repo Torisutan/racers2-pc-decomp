@@ -5,16 +5,9 @@
 #include "scFileRead.h"    // scShape
 extern void operator delete(void *p);   // 0x004a41b0 engine op-delete
 
-// scShape's owned sub-objects, torn down by Delete (declared-only RealDtor views; op-delete is separate = the
-// PC scalar-delete split). Reset (@+0x4f9150) clears the six fields; it ICF-folds with cBoundingBox::Reset.
-struct scTerrainDtorView  { void Dtor(); };   // scTerrain::~scTerrain   0x004fae20
-struct scAABBtreeDtorView { void Dtor(); };   // scAABBtree::~scAABBtree 0x00508ec0
-struct scShapeResetView   { void Reset(); };  // scShape::Reset (folded)  0x004f9150
-
-// Views used only by the ctor below. Same declared-only convention as the three above.
-struct scShapeAllocView   { void Allocate(int a, int b, int c, int d); };  // scShape::Allocate 0x004f9490
-struct scMeshResetView    { void Reset(); };                              // scMesh::Reset     0x004fb040
-struct scTerrainBuildView { void Build(cTerrain2 *t); };                   // scTerrain::Build  0x004faef0
+// Delete's `delete m_terrain` / `delete m_tree` use the real non-virtual dtors declared in scFileRead.h
+// (~scTerrain 0x004fae20, ~scAABBtree 0x00508ec0): MSVC inlines the scalar delete into dtor call + op-delete.
+// Reset (0x004f9150) ICF-folds with cBoundingBox::Reset.
 
 // scShape::scShape(cTerrain2*)  (OG 0x004f9110, 0x3d; PS2 0x70) -- construct a collision shape over a
 // terrain: reset the six fields, allocate the shape with a single terrain slot, reset the owned scTerrain's
@@ -33,13 +26,13 @@ struct scTerrainBuildView { void Build(cTerrain2 *t); };                   // sc
 // would collapse to a single load, so the second read is spelled out as the member expression again.
 scShape::scShape(cTerrain2 *terrain)
 {
-    ((scShapeResetView *)this)->Reset();
-    ((scShapeAllocView *)this)->Allocate(0, 0, 0, 1);
+    Reset();
+    Allocate(0, 0, 0, 1);
 
-    char *t = *(char **)((char *)this + 4);
-    ((scMeshResetView *)(t + 4))->Reset();
-    *(int *)t = 0;
-    ((scTerrainBuildView *)*(char **)((char *)this + 4))->Build(terrain);
+    scTerrain *t = m_terrain;
+    t->m_mesh.Reset();
+    t->m_terrain = 0;
+    m_terrain->Build(terrain);
 }
 
 // scShape::Delete()  (OG 0x004f9640, 0x5b bytes; PS2 0x261f60) — release the shape's owned resources: destroy
@@ -47,23 +40,17 @@ scShape::scShape(cTerrain2 *terrain)
 // present, then Reset the six fields. The scalar-delete of each sub-object is split on PC into RealDtor +
 // op-delete. Body-confirmed == PS2 scShape::Delete (PS2 renders the buffer frees as delete[] with the alloc-
 // header offset + inlines Reset; PC calls plain operator delete + the out-of-line Reset — PC is canonical).
+// Statement shape from the PS2 twin (Delete__7scShapeFv 0x261f60): the two owned objects are plain
+// delete (the compiler's own null test), the two arrays carry an explicit source null test as well.
 void scShape::Delete()
 {
-    void *terrain = *(void **)((char *)this + 4);
-    if (terrain != 0) {
-        ((scTerrainDtorView *)terrain)->Dtor();
-        operator delete(terrain);
-    }
-    void *tree = *(void **)this;
-    if (tree != 0) {
-        ((scAABBtreeDtorView *)tree)->Dtor();
-        operator delete(tree);
-    }
-    if (*(void **)((char *)this + 8) != 0)
-        operator delete(*(void **)((char *)this + 8));
-    if (*(void **)((char *)this + 0xc) != 0)
-        operator delete(*(void **)((char *)this + 0xc));
-    ((scShapeResetView *)this)->Reset();
+    delete m_terrain;
+    delete m_tree;
+    if (m_spheres)
+        delete[] m_spheres;
+    if (m_boxes)
+        delete[] m_boxes;
+    Reset();
 }
 
 #include "Maths.h"   // Vector
