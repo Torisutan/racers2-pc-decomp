@@ -385,7 +385,7 @@
   },
   "src/render/Rendering.cpp": {
    "ASM": 4,
-   "OFFSET": 39
+   "OFFSET": 32
   },
   "src/renderobject/RenderObject.cpp": {
    "OFFSET": 3

@@ -24,51 +24,7 @@ struct cMatPropBlock {
     };
 };
 
-// cBaseTexture — texture base class. vtable @+0x00; slot1 = delayed-load flush hook, slot4 =
-// OnRegister (a nonzero result means the texture must be tracked for device release/reset). Packed
-// flags @+0x06 (bit0 in-use, bits 6..13 = name hash), name @+0x08, type @+0x8c (i16), sky-box flag
-// @+0x90. `byte6` bit1 = a pending delayed load. ComputeHash is a static (no `this`). Placeholder
-// virtuals put slot1/OnRegister at the right vtable slots (vtable-view lever).
-struct cBaseTexture {
-    virtual void slot0() {}
-    virtual void slot1() {}                              // slot 1 (vtbl+0x04) — delayed-load flush
-    virtual void slot2() {}
-    virtual void slot3() {}
-    virtual int  OnRegister();                         // slot 4 (vtbl+0x10)
-    short         field4;                              // +0x04  the renderer texture handle
-    // +0x06 packed flags: bit0 in-use, bit1 pending delayed load, bits 6..13 name hash. Read as a byte
-    // (GetTextureBind's `test byte`) and as a word (IsTextureTheSame / Initialise's hash pack).
-    union {
-        unsigned char  byte6;
-        unsigned short flags6;
-    };
-
-    static int ComputeHash(const char *name);          // 0x004bffb0  sum of name bytes & 0xff
-    int UsesDefaultSkyBox();                            // 0x004abe80  bit1 of the flag byte @+0x90
-};
-
-// cTexture — a single loaded texture. Packed flags @+0x06 (bit0 = in-use, bits 6..13 = name hash),
-// name string @+0x08, map type @+0x8c (i16), sky-box flag @+0x90 (byte). Accessed by explicit offset.
-// 02.12.2026 (Textures.cpp raw cleanup): real cBaseTexture subclasses (the PS2 class tree; both share the
-// handle @+4 and flags @+6). Members past +8 are per-class: the PC cMultiFrameTexture frame tables start at
-// +0x88, inside where cTexture keeps its type/flags. Names [inferred] unless noted.
-struct cTexture : cBaseTexture {
-    char           m_name[0x80];                       // +0x08  texture file name (inline strcpy)
-    int            m_i88;                              // +0x88  [not read by any modelled body]
-    short          m_type;                             // +0x8c  map type (eMapType)
-    short          m_i8e;                              // +0x8e  cleared by Initialise
-    union {                                            // +0x90  bit0 = in-use guard, bit1 = default sky box
-        unsigned short m_texFlags;                     //        (word view: Initialise)
-        unsigned char  m_texFlagsLo;                   //        (byte view: IsTextureTheSame / UsesDefaultSkyBox)
-    };
-    // True when `name`/`hash`/`type` all match this in-use texture. __thiscall.
-    int IsTextureTheSame(const char *name, unsigned int hash, int type);   // 0x004bffd0
-    int IsAnimated();                                  // 0x00403910  base: return 0 (vtable slot 4)
-    // Populate this texture record: set in-use bit0 @+0x90 from `flag`, copy `name` @+8, clear the
-    // pending-load bit1, store map `type` @+0x8c, then pack the name hash into flags @+6 (bits 6..13).
-    void Initialise(char *name, short type, unsigned char flag);           // 0x004bfce0
-    void Remove();                                                         // 0x004c0050
-};
+#include "Texture.h"   // cBaseTexture / cTexture / cPS2Texture (split out 04.12.2026 so Rendering.cpp can see them)
 
 // The texture-manager singleton: a global pointer @0x00549dfc to an object whose slot 71 (vtbl+0x11c)
 // takes (textureId, frameEntry). Placeholder-virtual view; only slot 71 carries a real signature.

@@ -52,6 +52,7 @@
 
 #include <windows.h>
 #include <d3d8.h>
+#include "Texture.h"   // cPS2Texture -- the element type of the renderer's 800-entry texture array
 
 typedef unsigned long DWord;
 
@@ -98,9 +99,61 @@ struct cSub245e8 {
     void Call(int a);                             // FUN_004dd240 (__thiscall; body not in this TU)
 };
 
-// One record of the 0xa0-stride render-resource pool at cRenderer+0x38d8 (slot 69 returns &pool[idx]).
-// Contents not read in this TU.
-struct sRenderResourceRec { char _opaque[0xa0]; };
+// The 0xa0-stride pool at cRenderer+0x38d8 (slot 69 returns &pool[idx]) is the TEXTURE array: the renderer
+// ctor 0x004ab9e0 constructs it by calling cPS2Texture::cPS2Texture (0x004abe50) 800 times, stride 0xa0
+// (include/Texture.h).
+
+// The renderer's index-buffer class pair (PC/D3D8-only; PS2 has no index buffers, so NO oracle name --
+// both names [inferred]). The ctor 0x004ab9e0 builds 5000 of the derived class @+0x8b3e8 (stride 0x30,
+// `call 0x004abe30` per element); the static atexit dtor 0x004ab470 tears each down (derived body, then the
+// base revert to vtable 0x0053551c and its own body).
+//   cIndexBuffer     vtable 0x0053551c: slot 0 dtor 0x004ab560 (frees +0x10 when +0x08 == 1), slots 1..6
+//                    PURE (`_purecall` 0x0051a08f).
+//   cDX8IndexBuffer  vtable 0x00535538: overrides slots 0..4 and 6 (0x004ab860 / 0x004ab890 / 0x004ab900 /
+//                    0x004ab9c0 / 0x004e9fa0 / 0x004ab850) and leaves slot 5 = `_purecall` -- the class is
+//                    still abstract, which MSVC6 accepts for a member array (measured: it compiles, and the
+//                    OG table carries the purecall). Slot signatures below are placeholders by arg COUNT.
+// Field roles from those bodies (all [inferred]): +0x10/+0x14 the system-memory index range (u16), +0x18
+// the IDirect3DIndexBuffer8 (slots 11/12 = Lock/Unlock called through it), +0x24/+0x28 the locked
+// first/count, +0x2c a flag word (bit 0 cleared by the dtor, bit 2 = dynamic, bit 4 set by slot 3,
+// bits 1..2 by slot 4).
+struct IDirect3DIndexBuffer8;
+struct cIndexBuffer {
+    virtual ~cIndexBuffer();                      // slot 0  0x004ab560
+    virtual int   Lock(int first, int count) = 0; // slot 1
+    virtual void  Unlock(int dirty) = 0;          // slot 2
+    virtual void  SetFlag4(int on) = 0;           // slot 3
+    virtual void  SetFlags12(int on) = 0;         // slot 4
+    virtual void  Slot5() = 0;                    // slot 5  (never overridden on PC)
+    virtual void *GetD3DBuffer() = 0;             // slot 6
+    int             m_i04;                        // +0x04
+    int             m_ownsData;                   // +0x08  1 = m_data is heap memory the dtor frees
+    int             m_i0c;                        // +0x0c
+    unsigned short *m_data;                       // +0x10
+    unsigned short *m_dataEnd;                    // +0x14
+    cIndexBuffer() { m_ownsData = 0; }
+};
+struct cDX8IndexBuffer : cIndexBuffer {
+    IDirect3DIndexBuffer8 *m_d3dBuffer;           // +0x18
+    unsigned short        *m_lockPtr;             // +0x1c
+    void                  *m_i20;                 // +0x20  released through 0x004ea3e0 by the dtor
+    int                    m_lockFirst;           // +0x24
+    int                    m_lockCount;           // +0x28
+    unsigned int           m_bit0 : 1;            // +0x2c bit 0
+    unsigned int           m_bit1 : 1;            //        bit 1
+    unsigned int           m_bit2 : 1;            //        bit 2  dynamic
+    unsigned int           m_bit3 : 1;            //        bit 3
+    unsigned int           m_bit4 : 1;            //        bit 4
+    unsigned int           m_bit5 : 1;            //        bit 5
+    unsigned int           m_bit6 : 1;            //        bit 6
+    cDX8IndexBuffer();                            // 0x004abe30 (out of line)
+    ~cDX8IndexBuffer();                           // 0x004ab860
+    int   Lock(int first, int count);             // 0x004ab890
+    void  Unlock(int dirty);                      // 0x004ab900
+    void  SetFlag4(int on);                       // 0x004ab9c0
+    void  SetFlags12(int on);                     // 0x004e9fa0
+    void *GetD3DBuffer();                         // 0x004ab850
+};
 
 // One 4x4 transform slot of the array at cRenderer+0xc70a4 (stride 0x44 = 17 dwords): BuildTransformSlot
 // (slot 90) writes m[0..16]; m[0], m[4], m[8], m[12] are stored as INTEGER bit patterns (1 / 0 / 0 / 0) and
@@ -139,7 +192,7 @@ struct cRenderer {
     char              _pad1c[0x38d8 - 0x824];     // +0x824
     // +0x38d8 -- 0xa0-stride resource pool. COUNT [inferred]: 800 records end at 0x22cd8, 4 bytes short of
     // the next attested field; only the base and stride are attested (slot 69).
-    sRenderResourceRec resourcePool[800];          // +0x38d8 .. 0x22cd8
+    cPS2Texture       resourcePool[800];          // +0x38d8 .. 0x22cd8  the texture array (see above)
     char              _pad1d[0x22cdc - 0x22cd8];  // +0x22cd8
     // +0x22cdc -- per-stage texture pool written by slot 71 (stride 4). COUNT [inferred] = 8 D3D stages.
     int               stageTexPool[8];             // +0x22cdc
@@ -153,7 +206,9 @@ struct cRenderer {
     DWord             field_24598;                 // +0x24598  value written to D3DRS 0x8b in Flush
     char              _pad2b[0x245e8 - 0x2459c];  // +0x2459c
     cSub245e8         sub245e8;                    // +0x245e8  (slot 76 forwards to it)
-    char              _pad2b2[0xc6268 - 0x245e9]; // +0x245e9
+    char              _pad2b2[0x8b3e8 - 0x245e9]; // +0x245e9
+    cDX8IndexBuffer   indexBuffers[5000];         // +0x8b3e8 .. 0xc5d68 (ctor loop: 0x1388 x `call 0x004abe30`)
+    char              _pad2b3[0xc6268 - 0xc5d68]; // +0xc5d68
     int               counterC6268;                // +0xc6268  slot 41 inc/dec, slot 42 tests > 0 (unsigned)
     DWord             field_c626c;                 // +0xc626c  value written to D3DRS 8 in Flush
     char              _pad2c[0xc6274 - 0xc6270];  // +0xc6270
@@ -235,7 +290,8 @@ struct cRenderer {
 };
 
 // Layout guards for the fields split out of padding 2026-11-30 (negative array size = VC6 static assert).
-typedef char _chk_rnd_pool[(sizeof(sRenderResourceRec) == 0xa0) ? 1 : -1];
+typedef char _chk_rnd_pool[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];
+typedef char _chk_rnd_ib[(sizeof(cDX8IndexBuffer) == 0x30) ? 1 : -1];
 typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
 #define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cRenderer, m) == (off)) ? 1 : -1]
@@ -244,7 +300,7 @@ RND_AT(pD3D, 0x7ac);          RND_AT(field_7ec, 0x7ec);     RND_AT(field_7f0, 0x
 RND_AT(field_810, 0x810);     RND_AT(pCurObject, 0x820);    RND_AT(resourcePool, 0x38d8);
 RND_AT(stageTexPool, 0x22cdc); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
 RND_AT(field_24598, 0x24598); RND_AT(sub245e8, 0x245e8);   RND_AT(counterC6268, 0xc6268);
-RND_AT(field_c626c, 0xc626c); RND_AT(colorOverrideOn, 0xc6274); RND_AT(blendOverrideMode, 0xc628c);
+RND_AT(indexBuffers, 0x8b3e8); RND_AT(field_c626c, 0xc626c); RND_AT(colorOverrideOn, 0xc6274); RND_AT(blendOverrideMode, 0xc628c);
 RND_AT(field_c7094, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsShadow, 0xc734c);
 RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 0xc7eec);
 #undef RND_AT
@@ -1074,9 +1130,12 @@ void *__fastcall InitElemC4(void *elem)
     return elem;
 }
 
-// --- sub-object reset/base-revert helpers (FUN_004abde0 / abe30 / abe50) ---
-// Each clears state + flag bits and stores a base vtable pointer, returning the object (the
-// base-class-revert shape of a dtor). __fastcall: object in ecx, returned in eax.
+// --- FUN_004abde0: NOT a reset helper -- the out-of-line ctor of the renderer's vertex-buffer class
+// (vtable 0x00535488, sizeof 0x50), called 5000x by the renderer ctor 0x004ab9e0 for the array @+0x28768
+// (stride 0x50). Its siblings 0x004abe30 / 0x004abe50 are now real ctors above (cDX8IndexBuffer,
+// cPS2Texture). Still raw: the class has a second, non-polymorphic base at +0x08 (the atexit dtor
+// 0x004ab470 converts with a null check `esi ? esi+8 : 0`), a vertex-format record (+0x08..+0x27:
+// 0, 0xc, -, 0x18, 0x20, 1, w 0xb, w 0, w 0) -- model it before de-rawing this one.
 
 void *__fastcall SubReset488(void *p)
 {
@@ -1097,28 +1156,30 @@ void *__fastcall SubReset488(void *p)
     return p;
 }
 
-void *__fastcall SubReset538(void *p)
+// 0x004abe30 -- cDX8IndexBuffer's ctor, out of line (called per element by the renderer ctor). The base
+// part (m_ownsData = 0) is cIndexBuffer's inline ctor; its vtable store is dead and dropped.
+cDX8IndexBuffer::cDX8IndexBuffer()
 {
-    char *b = (char *)p;
-    *(int *)(b + 0x08) = 0;
-    *(int *)(b + 0x18) = 0;
-    *(int *)(b + 0x20) = 0;
-    *(int *)(b + 0x2c) &= 0xffffff98;
-    *(int *)b = 0x535538;
-    return p;
+    m_d3dBuffer = 0;
+    m_i20 = 0;
+    m_bit0 = 0;
+    m_bit1 = 0;
+    m_bit2 = 0;
+    m_bit5 = 0;
+    m_bit6 = 0;
 }
 
-void *__fastcall SubReset8e4(void *p)
+// 0x004abe50 -- cPS2Texture's ctor, out of line like PS2 __ct__11cPS2TextureFv. The flag-halfword clear is
+// cBaseTexture's inline ctor (four bitfields, one `and word ptr [eax+6],0C000h`); the two dead base
+// vtable stores are dropped, as PS2 keeps them.
+cPS2Texture::cPS2Texture()
 {
-    char *b = (char *)p;
-    *(unsigned short *)(b + 0x06) &= 0xc000;
-    *(int *)(b + 0x9c) &= 0xfffffff1;
-    *(int *)b = 0x5358e4;
-    *(int *)(b + 0x94) = 0;
-    *(int *)(b + 0x98) = 0;
-    return p;
+    m_bit1 = 0;
+    m_bit2 = 0;
+    m_bit3 = 0;
+    m_d3dTexture = 0;
+    m_i98 = 0;
 }
-
 
 // The render/resource-manager singleton pointer @0x00549dfc. NAME IS ORACLE-ATTESTED: LR2.MAP
 // carries `gpRenderer` in .sdata owned by PS2 Rendering.cpp -- this TU is its PC twin, so the ONE
