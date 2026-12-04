@@ -59,15 +59,11 @@ void cBrickCollisionData::RotateGridCoords(const sBCDGridVector &dims, sBCDGridV
 // voxel-flag byte: base[block] + ((dims.z*out.y + out.z)*dims.x + out.x). All axis reads are unsigned bytes.
 int cBrickCollisionData::GetVoxelFlags(int block, int rot, const sBCDGridVector &pos)
 {
-    char *base = (char *)this;
-    void *rec = *(void **)(base + 0xc + block * 4);
-    sBCDGridVector dims = *(sBCDGridVector *)((char *)rec + 8);
+    sBCDGridVector dims;
+    dims = m_headers[block]->dims;
     sBCDGridVector out;
-    out.x = 0;
-    out.y = 0;
-    out.z = 0;
     RotateGridCoords(dims, out, pos, 4 - rot);
-    return ((unsigned char)dims.z * (unsigned char)out.y + (unsigned char)out.z) * (unsigned char)dims.x
-         + *(int *)(base + 0x80c + block * 4)
+    return ((unsigned char)out.y * (unsigned char)dims.z + (unsigned char)out.z) * (unsigned char)dims.x
+         + (int)m_voxels[block]
          + (unsigned char)out.x;
 }

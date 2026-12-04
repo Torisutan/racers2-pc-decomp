@@ -60,7 +60,8 @@ struct cAIHandle {
 
 struct cTextString;        // Overlay.h
 struct cOverlay;           // Overlay.h
-struct cMenuItem;          // menu widget base (Menu Items.cpp); src/menu/Menu.cpp completes its own view
+struct cMenuItem;          // menu widget base (Menu Items.cpp) -- MenuItems.h
+struct cYesNo;             // the yes/no sub-menu widget (Menu Items.cpp) -- MenuItems.h
 struct sEdgeControlData;   // EdgeControlData.h
 struct CCWrap756;          // sBrickCreationWrapper as Menu.cpp's GetCCData copies it (0x2f4 opaque bytes)
 
@@ -105,7 +106,7 @@ struct cMenuManager : cObject {
     int        m_optionDisabled[5];          // +0x1f0  per-option disable (IsOptionValid, options 0..4)
     int        m_saveLoadState;              // +0x204  NotifyLoadSaveHasFinished dispatch
     int        m_yesNoActive;                // +0x208  a yes/no sub-menu is up
-    cMenuItem *m_yesNo;                      // +0x20c  the owned cYesNo sub-menu widget
+    cYesNo    *m_yesNo;                      // +0x20c  the owned cYesNo sub-menu widget
     char       pad210[0x214 - 0x210];        // +0x210  untouched by both TUs
     int        m_unk214;                     // +0x214  SelectMenuItem state (0/1/2; role not attested)
     int        m_activePlayers;              // +0x218
@@ -140,7 +141,7 @@ struct cMenuManager : cObject {
     void FindMenuBounds();                   // 0x00423260
     void UpdateMenuTab(int which);           // 0x0041d1e0
     void SetMenuClipWindow(const sPoint &mn, const sPoint &mx);  // 0x004236a0 (PS2 0x002a0900)
-    int  GetMenuItem(int e);                 // 0x00420c80 (switch-table-form FLOOR)
+    int  GetMenuItem(int e);                 // 0x00420c80 (PS2 0x0029bd40; returns cMenuItem* there -- TODO)
     void SetActivePlayers(int v);            // 0x00422fd0
     void SetNextActivePlayers(int v);        // 0x00422ff0
     void FindNumMenuOptions();               // 0x00423060
@@ -162,7 +163,6 @@ struct cMenuManager : cObject {
     // DEAD-THIS member: the caller at 0x00416c48 loads ecx = g_menuManager, which proves __thiscall.
     float GetMaxTrackNameWidth(int which, cTextString *text);   // 0x00423100 (PS2 0x2a0200)
     void SetClipWindow(const sPoint &mn, const sPoint &mx);     // 0x00423710
-    void Update235a0(int idx, int flag);     // 0x004235a0 (declared-only)
     void Method420be0(int p2);               // 0x00420be0 RemoveMenu
     void CreateMenu(int type, int arg);      // 0x0041dec0
     int  UpdateMenuFade(float dt);           // 0x0041d100 (PS2 0x002979d0)
@@ -184,8 +184,8 @@ struct cMenuManager : cObject {
     void StartMenu(int type, int ctrl);                    // 0x0041dd50 (PS2 0x298ac0)
     void RestartMenu(int ctrl, int type);                  // 0x0041ddb0
     int  GetNameEntryString(int a, unsigned short **out);  // 0x00423940
-    int  GetControllerConfigMapping(int a, void *out);     // 0x00423980
-    int  GetMiniFigInfo(int key, void *info);              // 0x004238a0
+    int  GetControllerConfigMapping(int a, struct sLegoControllerMappings &out);  // 0x00423980 (PS2 ...FiR23sLegoControllerMappings)
+    int  GetMiniFigInfo(int key, struct sCharacterInfo &info);  // 0x004238a0 (PS2 ...FiR14sCharacterInfo)
     int  GetCCData(int key, CCWrap756 &out);               // 0x004238e0
     void SaveMenuData();                                   // 0x00422710
     void NotifyLoadSaveHasFinished(int result);            // 0x00422620

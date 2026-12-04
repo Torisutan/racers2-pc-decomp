@@ -135,7 +135,7 @@ void cLegoSpecialCharManager::Initialise()
     }
 
     for (int k = 0; k < 2; k++)
-        SetPlayerName(*(const sPlayerName *)&gpGameData->m_names[k], k);
+        SetPlayerName(gpGameData->m_names[k], k);
 
     gOverlayMgr.RegisterSpecialCharManager((cSpecialCharManager *)this);
 }

@@ -25,8 +25,21 @@
 // RIGHT-TO-LEFT, so `owner`'s String24 temporary is built first and `name`'s second, then the member
 // initialisers run in DECLARATION order (head, name, owner) -- matching the OG's
 // two ctor calls, then the head store, then the two `rep movsd` copies in that order.
+// The head's FIELD view. The real type is cObjectControl (LR2.MAP, Object Control.cpp), but four TUs
+// (ObjectControl.cpp, LegoCar.cpp, LegoBrickUtils.cpp, ScriptActor.cpp) still keep TU-local cObjectControl
+// definitions, so the bitfields live here as an unnamed nested struct until those are unified (journal
+// item cobjectcontrol-unify). Only the LAYER field is attested: PS2 cLegoWorld::LoadLayerMask 0x26a9f0 reads
+// `(ushort & 0x1fff) >> 5`, and the PC twin 0x0049b190 reads it as an UNSIGNED bitfield (`shr ecx,5`, then
+// the byte truncation through a stack slot that an 8-bit bitfield -> unsigned char conversion produces).
 struct sInitCObject {
-    int      ctl;    // +0x00  packed cObjectControl value (see above)
+    union {
+        int ctl;                          // +0x00  packed cObjectControl value (see above) -- as the ctor builds it
+        struct {
+            unsigned int m_bits0_4 : 5;   // bits 0..4  (bit 0 active; rest unattested)
+            unsigned int m_layer   : 8;   // bits 5..12 collision/visibility layer (cLayerMask index)
+            unsigned int m_bits13  : 19;  // bits 13..31 (unattested)
+        } control;                        // +0x00  the same word, field view
+    };
     String24 name;   // +0x04  the spawned object's name
     String24 owner;  // +0x1c  the owning/parent name
     sInitCObject(int c, const String24 &n, const String24 &o) : ctl(c), name(n), owner(o) {}

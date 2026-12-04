@@ -184,6 +184,12 @@ cYesNo::cYesNo()
     texts[0] = 0; texts[1] = 0; texts[2] = 0; texts[3] = 0; texts[4] = 0;
 }
 
+// cYesNo::~cYesNo()  (OG 0x0041b0c0, 0xb bytes; PS2 __dt__6cYesNoFv 0x002a9a60, out-of-line in Menu Items.cpp)
+// -- empty body: the compiler restores vtable 0x0053025c and chains the non-virtual ~cMenuItem 0x00419730.
+cYesNo::~cYesNo()
+{
+}
+
 // cSlider::End()  (OG 0x0041a760, 0x56 bytes) — retire the slider: drop the base arrow overlays, free
 // its 3 text strings (from @+0x74 backward) and 4 overlays (from @+0x84 backward), then the base.
 void cSlider::End()
@@ -305,7 +311,7 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     selection = id;
     int layer = 9 + ((layerSelect != 0) ? 2 : 0);
     f14 = t10;
-    m_mode = t3;
+    m_value = t3;
 
     sPoint scaleVec = {0.0f, 0.0f};   // declared FIRST: the OG zeroes this temp before any props field
     sTextStringProps props;

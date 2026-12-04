@@ -25,103 +25,24 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228 -- a STATIC OBJECT (`mov ecx
 #include "EdgeControlData.h"   // sEdgeControlData spine (16 bytes: 4 dword masks) -- needed COMPLETE
                                   // here: UpdateLeftRightMenuItems copies / zeroes a local one by value.
 
-// cMenuItem — the menu-widget base held in cMenuManager::m_items[] (and m_yesNo). TU-local view of the
-// Menu Items.cpp class (include/MenuItems.h models it non-polymorphically for that TU).
-// VTABLE (vt_cMenuItem 0x00530200; cDial's 0x00530220 lists the six slots): 0 FindMenuItemBounds,
-// 1 Initialise(cFont*), 2 ShutDown, 3 End, 4 Update(int&, const sEdgeControlData&), 5 SetClipWindow.
-// FIELDS from the base ctor 0x004196f0 (zeroes +0xc/+0x14/+0x1c/+0x20/+0x24, id -> +0x10, +4/+8 = 0),
-// Begin 0x00419740 (+0xc = 1) and End 0x00419760 (+0x10 = -1), SetClipWindow 0x00419a00 (two overlays
-// at +4/+8), Initialise 0x00416b80 (font -> +0x18).
-// ~cMenuItem (0x00419730, non-virtual, restores the base vtable) runs before delete.
-struct cMenuItem {
-    virtual void FindMenuItemBounds();                                // slot 0
-    virtual void Initialise(void *font);                              // slot 1 (+0x04)
-    virtual void ShutDown();                                          // slot 2 (+0x08) -- teardown vcall
-    virtual void End();                                               // slot 3 (+0x0c) -- RemoveMenu vcall
-    virtual int  Update(int *soundOut, const sEdgeControlData &edge); // slot 4 (+0x10) -- per-frame update
-    virtual void SetClipWindow(const sPoint &mn, const sPoint &mx);   // slot 5 (+0x14)
-    ~cMenuItem();                       // 0x00419730 (declared-only, non-virtual dtor)
-
-    cOverlay *m_arrow[2];               // +0x04/+0x08  up/down arrow overlays
-    int       m_active;                 // +0x0c  1 between Begin and End (0 = free slot)
-    int       m_id;                     // +0x10  the item's key (-1 after End)
-    int       m_wrap;                   // +0x14  ctor-zeroed; toggle/wrap selector
-    void     *m_font;                   // +0x18  cFont* stored by Initialise
-    int       m_flag1c;                 // +0x1c  transient flags, cleared by ctor/Begin/End
-    int       m_flag20;                 // +0x20
-    int       m_flag24;                 // +0x24
-};
-
-// Local view of cYesNo (the sub-menu owned @cMenuManager+0x20c; Begin forward call + its +0x48 answer).
-// Named uniquely to avoid a spine dup with MenuItems.h's cYesNo (this TU doesn't include it).
-struct sYesNoView : cMenuItem {
-    char pad28[0x48 - 0x28];            // cYesNo fields this TU never touches
-    int  m_value;                       // +0x48  the yes/no answer (GetYesNoValue)
-    void Begin(int id, const sPoint &pos, int a, int b, int c, int d, int e, float f, int g, int h);  // 0x0041b0d0
-};
-
-// text-line widget cleared by RemoveMenu (cTextString::SetText(int,int,float) @0x4b3b10)
-// Was a cTextString view of cTextString::SetText(int,int,float) 0x004b3b10 (Overlay.h, included above).  // 0x004b3b10
-// (0x00427910, once viewed here as sSecMgr427910::RemoveSecondaryMenu, is cSecondaryManager::SetSoundSettings --
-//  include/Secondaries.h -- and is now called on g_secondaryManager directly.)
-
-// cMenuItemSub — the ubiquitous item @+0x20c uses a distinct dtor (FUN_0041b0c0 restores vtable @0x53025c
-// then chains the cMenuItem base dtor).
-struct cMenuItemSub : cMenuItem {
-    ~cMenuItemSub();                    // FUN_0041b0c0 (declared-only, non-virtual dtor)
-};
+// The menu widgets: the REAL classes (2026-12-04; was a TU-local cMenuItem view + per-use pad views and the
+// cInlA/B/C hand-vtable-store stand-ins). cMenuManager::m_items[] holds them as cMenuItem*; which class sits
+// in which slot is fixed by the PS2 cMenuManager::CreateUbiquitousMenuItems 0x00296bd0 /
+// CreateSecondaryOnlyMenuItems 0x00296df0 constructor calls:
+//   [0] cDial  [1] cYesNo  [2] cPostRaceInfo  [3..6] cSlider  [7] cOnOff  [8] cNumberSelect
+//   [9] cStringSelect  [10] cMiniFigSelect  [11] cCarSelect  [12] cNameEntry  [13] cControllerConfig
+//   [14..16] cLobbyDetailsDisplay  [17] cLeagueTracks;  m_yesNo (+0x20c) is a second cYesNo.
+#include "MenuItems.h"         // cMenuItem (vt 0x00530200) + cDial/cSlider/cYesNo/cOnOff/cNumberSelect/cStringSelect
+#include "PostRace.h"          // cPostRaceInfo (ctor 0x00426430)
+#include "SelectRacer.h"       // cMiniFigSelect (ctor 0x0042c410)
+#include "SelectCar.h"         // cCarSelect (ctor 0x0042b690)
+#include "NameEntry.h"         // cNameEntry (ctor 0x004243b0)
+#include "ControllerConfig.h"  // cControllerConfig (ctor 0x00415760)
+#include "NetworkMenu.h"       // cLobbyDetailsDisplay (ctor 0x004258d0)
+#include "LeagueTracks.h"      // cLeagueTracks (ctor 0x00416b20)
 
 void operator delete(void *p);          // FUN_004a41b0
 void *operator new(unsigned int n);     // FUN_004a4190
-
-// Ubiquitous menu-item subclasses (local [inferred] names; distinguished by size + ctor). Each has an
-// Initialise(cFont*) at vtable slot 1 (+4). cUbiqItemB is used for two slots (+0x270 and +0x20c).
-// cUbiqItemA = cDial (ctor 0x00419c80, size 0x70; value float @+0x48 per include/MenuItems.h cDial).
-struct cUbiqItemA : cMenuItem { cUbiqItemA(); char pad28[0x48 - 0x28]; float m_value; char pad4c[0x70 - 0x4c]; }; // ctor 0x419c80
-struct cUbiqItemB : cMenuItem { cUbiqItemB(); char pad28[0x6c - 0x28]; };   // ctor 0x41b080 (= cYesNo::cYesNo)
-struct cUbiqItemC : cMenuItem { cUbiqItemC(); char pad28[0x60 - 0x28]; };   // ctor 0x426430
-
-// Secondary-only menu items. Most are the plain `new T(); Initialise(font)` form (one generic model here —
-// per-slot size/ctor differ). cInlA/B/C model the 3 items whose ctor is
-// INLINED (base-init 0x4196f0(-1) + field-zero + manual vtable store, in that order).
-struct cSecItem : cMenuItem { cSecItem();  char pad28[0x88 - 0x28]; };
-
-// Value views of the item classes the Get*Value family reads (offsets from include/MenuItems.h, each
-// re-measured by the byte-matched getter that reads it):
-struct cSliderView : cMenuItem {        // cSlider (items[3..6]); GetSliderValue 0x004237a0 reads +0x54
-    char pad28[0x54 - 0x28]; float m_value;
-};
-struct cOnOffView : cMenuItem {         // cOnOff (items[7]); GetOnOffValue 0x004237e0 reads +0x48
-    char pad28[0x48 - 0x28]; int m_state;
-};
-struct cNumberSelectView : cMenuItem {  // cNumberSelect (items[8]); GetNumberValue 0x00423840 reads +0x50
-    char pad28[0x50 - 0x28]; int m_value;
-};
-struct cStringSelectView : cMenuItem {  // cStringSelect (items[9]); GetStringValue 0x00423870 reads +0x9c
-    char pad28[0x9c - 0x28]; int m_selected;
-};
-struct cLeagueItemView : cMenuItem {    // items[17] (ctor 0x00416b20); UpdateDynamicMenuOptions reads +0x48
-    char pad28[0x48 - 0x28]; int m_busy; // non-zero while the widget is still running
-};
-// The three inline-item "function tables" are the cOnOff / cNumberSelect / cStringSelect VTABLES --
-// ORACLE-ATTESTED objects (__vt__6cOnOff, __vt__13cNumberSelect, __vt__13cStringSelect, all "found in
-// Menu Items.cpp"), and MenuItems.h declares all three under exactly these names. They used to be spelled
-// gSecVt1/2/3 here, which made 0x0052fafc two symbols (gSecVt3 + ControllerConfig.cpp's vt_cStringSelect).
-// Renamed 2026-07-30 (alias closure). Kept as a local extern rather than #include "MenuItems.h": a
-// same-name/same-type declaration is already ONE symbol, so the include buys no burn-down, and this TU has
-// 31 goldens -- not worth the header-collision risk for zero gain.
-extern int vt_cOnOff, vt_cNumberSelect, vt_cStringSelect;   // 0x530368 / 0x530350 / 0x52fafc
-
-// The 3 inline-constructed items: plain structs (function table @+0), inline ctor emits base-init(-1) +
-// field-zero + table store (last). Initialise is dispatched indirectly through the table (slot 1).
-struct cInlItemBase { void BaseInit(int x); };   // base-init calls FUN_004196f0 (thiscall, declared-only; owned by MenuItems.cpp)
-struct cInlA : cInlItemBase { void *tbl; char pad04[0x4c - 4]; cTextString *m_text; cInlA(); };   // cOnOff, 0x50
-struct cInlB : cInlItemBase { void *tbl; char pad04[0x58 - 4]; cTextString *m_text; cInlB(); };   // cNumberSelect, 0x5c
-struct cInlC : cInlItemBase { void *tbl; char pad04[0x98 - 4]; int m_count; int m_selected; cTextString *m_text;
-                              char padA4[0xac - 0xa4]; cInlC(); };   // cStringSelect, 0xac
-inline cInlA::cInlA() { BaseInit(-1); m_text = 0; tbl = &vt_cOnOff; }
-inline cInlB::cInlB() { BaseInit(-1); m_text = 0; tbl = &vt_cNumberSelect; }
-inline cInlC::cInlC() { BaseInit(-1); m_count = 0; m_selected = 0; m_text = 0; tbl = &vt_cStringSelect; }
 
 // (The old sMenuSecSub view of g_secondaryManager->m_menuBox is gone: 0x004194f0 is cMenuBoxManager::End and
 //  0x004194c0 cMenuBoxManager::Begin -- include/MenuBox.h -- both called on the typed member now.)
@@ -226,83 +147,40 @@ struct sSecCtl2V  { int IsControllerActive(int); };  // cSecondaryControls 0x004
 // IS THE ONE ADDRESS THAT CANNOT NAME A CLASS; locating a class from one is how this went wrong.
 
 // cMenuManager::CreateSecondaryOnlyMenuItems()  (OG FUN_0041c890, 0x214; PS2 @0x00296df0, 880B) -- build the
-// secondary-player-only menu items with the primary font (+8). Two counted loops of identical items plus a
-// run of singly-constructed items; three of them have an INLINED ctor (base-init + field-zero + table store).
-// REIMPLEMENTED floor 84.4% (base/pack/pack5/rtm all identical): STRUCTURALLY EXACT -- 186/186 insns,
-// control-flow 100%. The only residual is a `this` register-role swap (OG holds `this` in ebp + the
-// loop-counter/zero-const in ebx; VC6 does the reverse), the documented cMenuManager reg-alloc floor class.
+// secondary-player-only menu items with the primary font (font manager slot 2).
+// DEV-SOURCE SHAPE (2026-12-04, from PS2 0x00296df0): ONE counted loop PER ITEM CLASS over its m_items[]
+// index range -- `m_items[i] = new T; m_items[i]->Initialise(font);` -- the PS2 keeps even the one-iteration
+// loops (index ranges [7,8), [8,9), ...); VC6 unrolls those, leaving only the cSlider and
+// cLobbyDetailsDisplay loops visible on PC. cOnOff/cNumberSelect/cStringSelect have INLINE ctors.
+// Previous reconstruction (hand-unrolled, TU-local cSecItem/cInlA-C stand-ins): FLOOR 84.4% `this` reg swap.
 void cMenuManager::CreateSecondaryOnlyMenuItems()
 {
-    void *font = (void *)((int *)g_legoFontMgr)[2];
-    // loop A: 4 items @+0x278 (new 0x88, ctor 0x41a2f0)
-    cMenuItem **p = &m_items[3];
-    int i = 4;
-    do {
-        cSecItem *t = new cSecItem();
-        *p = t;
-        t->Initialise(font);
-        p++;
-        i--;
-    } while (i != 0);
-    // inlined item @+0x288 (new 0x50; field[0x13]=0; table 0x530368)
-    cInlA *q1 = new cInlA();
-    m_items[7] = (cMenuItem *)q1;
-    ((cSecItem *)q1)->Initialise(font);
-    // inlined item @+0x28c (new 0x5c; field[0x16]=0; table 0x530350)
-    cInlB *q2 = new cInlB();
-    m_items[8] = (cMenuItem *)q2;
-    ((cSecItem *)q2)->Initialise(font);
-    // inlined item @+0x290 (new 0xac; field[0x26/0x27/0x28]=0; table 0x52fafc)
-    cInlC *q3 = new cInlC();
-    m_items[9] = (cMenuItem *)q3;
-    ((cSecItem *)q3)->Initialise(font);
-    // out-of-line items @+0x294/+0x298/+0x29c/+0x2a0
-    cSecItem *e4 = new cSecItem();
-    m_items[10] = e4;
-    e4->Initialise(font);
-    cSecItem *e5 = new cSecItem();
-    m_items[11] = e5;
-    e5->Initialise(font);
-    cSecItem *e6 = new cSecItem();
-    m_items[12] = e6;
-    e6->Initialise(font);
-    cSecItem *e7 = new cSecItem();
-    m_items[13] = e7;
-    e7->Initialise(font);
-    // loop B: 3 items @+0x2a4 (new 0x88, ctor 0x4258d0)
-    cMenuItem **p2 = &m_items[14];
-    int j = 3;
-    do {
-        cSecItem *t = new cSecItem();
-        *p2 = t;
-        t->Initialise(font);
-        p2++;
-        j--;
-    } while (j != 0);
-    // final item @+0x2b0 (new 0xc4, ctor 0x416b20)
-    cSecItem *f = new cSecItem();
-    m_items[17] = f;
-    f->Initialise(font);
+    cFont *font = (cFont *)g_legoFontMgr->m_fonts[2];   // cLFMFont is Font.h's view of the same cFont
+    int i;
+    for (i = 3; i < 7; i++)   { m_items[i] = new cSlider;              m_items[i]->Initialise(font); }
+    for (i = 7; i < 8; i++)   { m_items[i] = new cOnOff;               m_items[i]->Initialise(font); }
+    for (i = 8; i < 9; i++)   { m_items[i] = new cNumberSelect;        m_items[i]->Initialise(font); }
+    for (i = 9; i < 10; i++)  { m_items[i] = new cStringSelect;        m_items[i]->Initialise(font); }
+    for (i = 10; i < 11; i++) { m_items[i] = new cMiniFigSelect;       m_items[i]->Initialise(font); }
+    for (i = 11; i < 12; i++) { m_items[i] = new cCarSelect;           m_items[i]->Initialise(font); }
+    for (i = 12; i < 13; i++) { m_items[i] = new cNameEntry;           m_items[i]->Initialise(font); }
+    for (i = 13; i < 14; i++) { m_items[i] = new cControllerConfig;    m_items[i]->Initialise(font); }
+    for (i = 14; i < 17; i++) { m_items[i] = new cLobbyDetailsDisplay; m_items[i]->Initialise(font); }
+    for (i = 17; i < 18; i++) { m_items[i] = new cLeagueTracks;        m_items[i]->Initialise(font); }
 }
 
 // cMenuManager::CreateUbiquitousMenuItems()  (OG FUN_0041c750, 0xba; PS2 @0x00296bd0, 340B) -- allocate and
-// initialise the four always-present menu items (@+0x26c/+0x270/+0x274/+0x20c) with the primary font (+8).
-// Each: `p = new T(); this->slot = p; p->Initialise(font)` (vtable slot 1).
+// initialise the always-present menu items (m_items[0..2] + the m_yesNo sub-menu) with the primary font.
+// Same per-class loop shape as CreateSecondaryOnlyMenuItems (PS2 0x00296bd0), then m_yesNo outright.
 void cMenuManager::CreateUbiquitousMenuItems()
 {
-    void *font = (void *)((int *)g_legoFontMgr)[2];
-    cUbiqItemA *a = new cUbiqItemA();
-    m_items[0] = a;
-    a->Initialise(font);
-    cUbiqItemB *b = new cUbiqItemB();
-    m_items[1] = b;
-    b->Initialise(font);
-    cUbiqItemC *c = new cUbiqItemC();
-    m_items[2] = c;
-    c->Initialise(font);
-    cUbiqItemB *d = new cUbiqItemB();
-    m_yesNo = d;
-    d->Initialise(font);
+    cFont *font = (cFont *)g_legoFontMgr->m_fonts[2];
+    int i;
+    for (i = 0; i < 1; i++) { m_items[i] = new cDial;         m_items[i]->Initialise(font); }
+    for (i = 1; i < 2; i++) { m_items[i] = new cYesNo;        m_items[i]->Initialise(font); }
+    for (i = 2; i < 3; i++) { m_items[i] = new cPostRaceInfo; m_items[i]->Initialise(font); }
+    m_yesNo = new cYesNo;
+    m_yesNo->Initialise(font);
 }
 
 // cMenuManager::DestroyUbiquitousMenuItems()  (OG FUN_0041c810, 0x74; PS2 @0x00296d40, 152B) -- tear down
@@ -312,7 +190,7 @@ void cMenuManager::DestroyUbiquitousMenuItems()
 {
     if (m_yesNo != 0) {
         m_yesNo->ShutDown();
-        delete (cMenuItemSub *)m_yesNo;
+        delete m_yesNo;
         m_yesNo = 0;
     }
     cMenuItem **p = &m_items[2];
@@ -385,24 +263,38 @@ float cMenuManager::GetMaxTrackNameWidth(int which, cTextString *text)
 }
 
 // cMenuManager::GetMenuItem(eMenuItems)  (OG FUN_00420c80, 95B; [inferred])
-// FLOOR: switch-table-form (OG direct jmp-table vs MSVC compressed two-level; invariant 5 backends).
+// BYTE-IDENTICAL 2026-12-04 (pack). The old 'switch-table-form floor' (OG direct jump table vs our compressed
+// two-level one) was SOURCE SHAPE: one `case X: span = N; break;` PER item kind gives VC6 distinct case labels at
+// switch-lowering time (direct table; the identical bodies are merged afterwards), where stacked
+// `case 0: case 1: ...` labels collapse into 4 targets and get the byte-index table. PS2 0x0029bd40 is likewise a
+// full 18-entry table. Also `e > end` (not `end < e`) fixes the cmp operand order.
+// TODO: PS2 returns the item pointer (cMenuItem*); the int return stays until CreateMenu's ~30 int-typed
+// call sites are de-rawed.
 int cMenuManager::GetMenuItem(int e)
 {
     int span;
     switch (e) {
-    case 0: case 1: case 2: case 7: case 8: case 9:
-    case 10: case 11: case 12: case 13: case 17:
-        span = 1; break;
+    case 0:  span = 1; break;
+    case 1:  span = 1; break;
+    case 2:  span = 1; break;
     case 3:  span = 4; break;
+    case 7:  span = 1; break;
+    case 8:  span = 1; break;
+    case 9:  span = 1; break;
+    case 10: span = 1; break;
+    case 11: span = 1; break;
+    case 12: span = 1; break;
+    case 13: span = 1; break;
     case 14: span = 3; break;
+    case 17: span = 1; break;
     default: return 0;
     }
     int end = span - 1 + e;
     if (e <= end) {
         cMenuItem **p = &m_items[e];
         do {
-            if ((*p)->m_active == 0) {
-                if (end < e) return 0;
+            if ((*p)->enabled == 0) {
+                if (e > end) return 0;
                 return (int)m_items[e];
             }
             e++; p++;
@@ -674,8 +566,10 @@ void cMenuManager::RestartMenu(int ctrl, int type)
 // (hence the 0x238 ratio, below this compiland band) and its 0x2a/else leg ends in an inlined SaveMenuData
 // where PC factors a PopMenu(1,1) call -- PC's factoring into the byte-DONE FinishMenu/FinishMenuMode/
 // PopMenu is what the bytes show, so PC wins (TODO in the packet).
-// BYTE-CRITICAL: (a) the OUTER compare chain is emitted from the if/else-if ORDER 0x2a, 0x2b, 0x2e
-// (`sub eax,2ah/jz`, `dec/jz`, `sub eax,3/jnz default`, `jmp 0x2e-arm`); (b) the INNER arm must be a real
+// BYTE-IDENTICAL 2026-12-04 (base) as TWO switches, as on PS2 0x0029f280 (which also carries a no-op case 6):
+// (a) the OUTER chain `sub eax,2ah/jz`, `dec/jz`, `sub eax,3/jnz` is VC6's lowering of a 3-case SWITCH on the
+// menu type with the 0x2a body FIRST in source (the old if/else-if chain floored at 86.8%), and the one shared
+// `m_saveLoadState = 0` after it is what the tail-shared default labels below are; (b) the INNER arm must be a real
 // `switch` over cases 1..4 with 1/3/4 SHARING one body, so c2 builds the dense 4-entry jump table at
 // 0x004226f8 (relocated operands) with the `dec/cmp 3/ja` guard pair, not a compare chain; (c) the
 // argument is loaded TWICE -- once into EDI in the 1/3/4 arm (after the GetGrannyMenuType call) and once
@@ -686,8 +580,8 @@ void cMenuManager::RestartMenu(int ctrl, int type)
 // RestartMenu.  Do not "clarify" that with extra temporaries -- it is the measured layout.
 void cMenuManager::NotifyLoadSaveHasFinished(int result)
 {
-    int t = m_stack[m_depth - 1].type;
-    if (t == 0x2a) {
+    switch (m_stack[m_depth - 1].type) {
+    case 0x2a:
         switch (m_saveLoadState) {
         case 1:
         case 3:
@@ -700,7 +594,6 @@ void cMenuManager::NotifyLoadSaveHasFinished(int result)
             } else {
                 PopMenu(1, 1);
             }
-            m_saveLoadState = 0;
             break;
         case 2:
             if (result != 0) {
@@ -709,32 +602,26 @@ void cMenuManager::NotifyLoadSaveHasFinished(int result)
             } else {
                 RestartMenu(0, 0x19);
             }
-            m_saveLoadState = 0;
-            break;
-        default:
-            m_saveLoadState = 0;
             break;
         }
-    } else if (t == 0x2b) {
+        break;
+    case 0x2b:
         FinishMenuMode(1);
-        m_saveLoadState = 0;
-    } else if (t == 0x2e) {
+        break;
+    case 0x2e:
         FinishMenu(1);
         m_pendingAction = 4;
-        m_saveLoadState = 0;
-    } else {
-        m_saveLoadState = 0;
+        break;
     }
-}
-
-// Scan items[0..0] for one whose field@0x10 == key; return its field@0x48 (float), else default.
+    m_saveLoadState = 0;
+}// Scan items[0..0] for one whose field@0x10 == key; return its field@0x48 (float), else default.
 float cMenuManager::GetDialValue(int key)
 {
     int i = 0;
     cMenuItem **p = &m_items[0];
     do {
-        cUbiqItemA *item = (cUbiqItemA *)*p;
-        if (item->m_id == key)
+        cDial *item = (cDial *)*p;
+        if (item->selection == key)
             return item->m_value;
         i++;
         p++;
@@ -749,9 +636,9 @@ float cMenuManager::GetSliderValue(int key)
     int i = 3;
     cMenuItem **p = &m_items[3];
     do {
-        cSliderView *item = (cSliderView *)*p;
-        if (item->m_id == key)
-            return item->m_value;
+        cSlider *item = (cSlider *)*p;
+        if (item->selection == key)
+            return item->f54;
         i++;
         p++;
     } while (i < 7);
@@ -776,8 +663,8 @@ int cMenuManager::GetOnOffValue(int key)   // FUN_004237e0 (PS2 GetOnOffValue @0
     int i = 7;
     cMenuItem **p = &m_items[7];
     do {
-        cOnOffView *item = (cOnOffView *)*p;
-        if (item->m_id == key) return item->m_state;      // id +0x10, value +0x48
+        cOnOff *item = (cOnOff *)*p;
+        if (item->selection == key) return item->m_state;      // id +0x10, value +0x48
         i++; p++;
     } while (i < 8);
     return 0;
@@ -787,8 +674,8 @@ int cMenuManager::GetYesNoValue(int key)   // FUN_00423810 (PS2 GetYesNoValue @0
     int i = 1;
     cMenuItem **p = &m_items[1];
     do {
-        sYesNoView *item = (sYesNoView *)*p;
-        if (item->m_id == key) return item->m_value;      // id +0x10, value +0x48
+        cYesNo *item = (cYesNo *)*p;
+        if (item->selection == key) return item->m_value;      // id +0x10, value +0x48
         i++; p++;
     } while (i < 2);
     return 0;
@@ -798,8 +685,8 @@ int cMenuManager::GetNumberValue(int key)  // FUN_00423840 (PS2 GetNumberValue @
     int i = 8;
     cMenuItem **p = &m_items[8];
     do {
-        cNumberSelectView *item = (cNumberSelectView *)*p;
-        if (item->m_id == key) return item->m_value;      // id +0x10, value +0x50
+        cNumberSelect *item = (cNumberSelect *)*p;
+        if (item->selection == key) return item->m_value;      // id +0x10, value +0x50
         i++; p++;
     } while (i < 9);
     return 0;
@@ -809,20 +696,12 @@ int cMenuManager::GetStringValue(int key)  // FUN_00423870 (PS2 GetStringValue @
     int i = 9;
     cMenuItem **p = &m_items[9];
     do {
-        cStringSelectView *item = (cStringSelectView *)*p;
-        if (item->m_id == key) return item->m_selected;   // id +0x10, value +0x9c
+        cStringSelect *item = (cStringSelect *)*p;
+        if (item->selection == key) return item->m_selected;   // id +0x10, value +0x9c
         i++; p++;
     } while (i < 10);
     return 0;
 }
-
-// cMiniFigSelect's GetMiniFigInfo(sCharacterInfo&) -- 0x0042ca10, ANOTHER compiland (LR2.MAP L18258,
-// "Select Racer.cpp"; byte-DONE as cMiniFigSelect::GetMiniFigInfo at src/selectracer/SelectRacer.cpp:26).
-// __thiscall, ONE stack arg, RET 4 measured at 0x0042ca3f (the callee cleans), which is what lets this
-// body's found-path epilogue pop EDI/ESI correctly after the call.  Local declared-only view avoids a
-// SelectRacer.h edge into Menu.cpp, the same way cCarSelectView, sCtrlCfgMenuItem and cNameEntryView
-// below avoid theirs.
-struct cMiniFigSelectView { int GetMiniFigInfo(void *info); };   // 0x0042ca10
 
 // cMenuManager::GetMiniFigInfo(int,sCharacterInfo&)  (OG 0x004238a0, 0x38, 22 insns; PS2
 // GetMiniFigInfo__12cMenuManagerFiR14sCharacterInfo 0x2a0be0 size 0x4c [LR2.MAP L16613]) -- the
@@ -845,15 +724,15 @@ struct cMiniFigSelectView { int GetMiniFigInfo(void *info); };   // 0x0042ca10
 // above keeps them, and the pops only land right because the callee cleans its single argument (RET 4).
 // BYTE-CRITICAL 3 -- the -1 is LOAD-BEARING: the only caller, cMenuManager::SaveMenuData at 0x00422a07,
 // stores the returned int (including -1) into gpGameData[EDI*4 + 0x7f8c], so it must not be simplified.
-int cMenuManager::GetMiniFigInfo(int key, void *info)
+int cMenuManager::GetMiniFigInfo(int key, sCharacterInfo &info)
 {
     int result = -1;
     int i = 0xa;
     cMenuItem **p = &m_items[10];
     do {
         cMenuItem *item = *p;
-        if (item->m_id == key) {
-            result = ((cMiniFigSelectView *)item)->GetMiniFigInfo(info);
+        if (item->selection == key) {
+            result = ((cMiniFigSelect *)item)->GetMiniFigInfo(info);
             break;
         }
         i++; p++;
@@ -863,8 +742,8 @@ int cMenuManager::GetMiniFigInfo(int key, void *info)
 
 // cCarSelect's GetCCData(sBrickCreationWrapper*&) -- 0x0042bc90, ANOTHER compiland (LR2.MAP L18243,
 // Select Car.cpp; byte-DONE as src/selectcar/goldens/cCarSelect.GetCCData.match).  __thiscall, ONE stack
-// arg, RET 4 (the callee cleans).  Local declared-only view avoids a SelectCar.h edge into Menu.cpp, the
-// same way sCtrlCfgMenuItem and cNameEntryView below avoid theirs.
+// arg, RET 4 (the callee cleans).  Still a local view: SelectCar.h is included now, but the real method takes
+// sBrickCreationWrapper*& and that struct has no complete definition yet (CCWrap756 stands in for it).
 struct cCarSelectView { int GetCCData(void *out); };   // 0x0042bc90
 
 // sBrickCreationWrapper as this body needs it: an OPAQUE 756-byte value so the fill is a STRUCT
@@ -889,7 +768,7 @@ int cMenuManager::GetCCData(int key, CCWrap756 &out)
     cMenuItem **p = &m_items[11];
     do {
         cMenuItem *item = *p;
-        if (item->m_id == key) {
+        if (item->selection == key) {
             CCWrap756 *w = 0;
             int r = ((cCarSelectView *)item)->GetCCData(&w);
             if (w != 0)
@@ -901,30 +780,19 @@ int cMenuManager::GetCCData(int key, CCWrap756 &out)
     return 0;
 }
 
-// The controller-config menu items (the +0x2a0 array) expose GetMapping (cControllerConfig::GetMapping
-// 0x00416a80, thiscall). Local view avoids coupling ControllerConfig.h into Menu.cpp.
-struct sCtrlCfgMenuItem : cMenuItem {
-    char pad28[0x148 - 0x28];
-    int  m_type;                        // +0x148  0xe = a controller-config item (GetControllerConfigMapping)
-    void GetMapping(void *out);         // 0x00416a80
-};
-
-// cNameEntry's GetName() (0x00425460, PS2 0x320cc0) is a declared-only leaf for this caller; a TU-local
-// element view avoids coupling NameEntry.h into Menu.cpp (same precedent as sCtrlCfgMenuItem above).
-struct cNameEntryView { unsigned short *GetName(); };   // 0x00425460 cNameEntry::GetName (PS2 0x320cc0)
 
 // cMenuManager::GetControllerConfigMapping(int, sLegoControllerMappings&)  (OG FUN_00423980, 0x4b; PS2
 // GetControllerConfigMapping__12cMenuManagerFiR23sLegoControllerMappings 0x2a0d90) -- find the +0x2a0 item
 // whose id (+0x10) matches `key`; if it is a controller-config item (type +0x148 == 0xe) fill the mapping
 // out-struct via GetMapping and return 1, else 0. Returns 1 when nothing matched.
-int cMenuManager::GetControllerConfigMapping(int key, void *out)
+int cMenuManager::GetControllerConfigMapping(int key, sLegoControllerMappings &out)
 {
     int i = 0xd;
     cMenuItem **p = &m_items[13];
     do {
-        sCtrlCfgMenuItem *item = (sCtrlCfgMenuItem *)*p;
-        if (item->m_id == key) {
-            if (item->m_type == 0xe) {
+        cControllerConfig *item = (cControllerConfig *)*p;
+        if (item->selection == key) {
+            if (item->m_f148 == 0xe) {
                 item->GetMapping(out);
                 return 1;
             }
@@ -949,8 +817,8 @@ int cMenuManager::GetNameEntryString(int key, unsigned short **out)
     cMenuItem **p = &m_items[12];
     do {
         cMenuItem *item = *p;
-        if (item->m_id == key) {
-            unsigned short *s = ((cNameEntryView *)item)->GetName();
+        if (item->selection == key) {
+            unsigned short *s = ((cNameEntry *)item)->GetName();
             *out = s;
             return s != 0;
         }
@@ -966,7 +834,7 @@ int cMenuManager::GetNameEntryString(int key, unsigned short **out)
 void cMenuManager::StartYesNoSubMenu(void *pt, int a, int b, int c, int d, int e)
 {
     if (m_yesNoActive == 0) {
-        ((sYesNoView *)m_yesNo)->Begin(-1, *(const sPoint *)pt, a, b, c, d, e, 0.8f, 1, 1);
+        m_yesNo->Begin(-1, *(const sPoint *)pt, a, b, c, d, e, 0.8f, 1, 1);
         m_yesNoActive = 1;
         m_yesNoDirty = 1;
     }
@@ -974,6 +842,8 @@ void cMenuManager::StartYesNoSubMenu(void *pt, int a, int b, int c, int d, int e
 
 // cMenuManager::FindMenuMaxStringWidth(float,float)  (OG FUN_00423540, 84B; [inferred, LR2.MAP])
 // Max over the 8 tabs of the (active) tab's width@0x250, tab 6 scaled by a, tab 7 by b.
+// BYTE-IDENTICAL 2026-12-04 (sp5): `w > mx` (OG `fcom [mx]` + `test ah,41h`) and the `i <= 7` bound (OG `jle`).
+// No PS2 body exists for this function.
 float cMenuManager::FindMenuMaxStringWidth(float a, float b)
 {
     float mx = 0.0f;
@@ -986,35 +856,27 @@ float cMenuManager::FindMenuMaxStringWidth(float a, float b)
                 w = w * a;
             else if (i == 7)
                 w = w * b;
-            if (mx < w)
+            if (w > mx)
                 mx = w;
         }
         i++;
-    } while (i < 8);
+    } while (i <= 7);
     return mx;
 }
 
 // cMenuManager::SetControlsActive(int)  (OG 0x00422f50, 68B) -- NAME ATTESTED 2026-07-29: was the
 // invented placeholder `SetFlag1e0_0`. The PS2 twin of cMenuManager::UpdateDynamicMenuOptions
 // (0x0029fb40) calls SetControlsActive__12cMenuManagerFi at exactly this call site.
-// **ARM ORDER IS LOAD-BEARING — DO NOT NORMALISE TO `if (p2 == 0)` FIRST.** The OG branches `jz` and keeps
-// the SET arm out-of-line, so the `!= 0` arm must be written first; the `== 0`-first form scores
-// 61.9/CF 85.7 against 76.2/CF 100.0 for this one (measured 24h, sp5). Same shape as SetWaitForKeyPress 0x00422fa0.
-// Residual: the OG materialises the -1 argument as `or eax,-1` + `push eax` where VC6 emits the 2-byte
-// `push -1`; that is a constant-materialisation difference, not an arm-order one.
+// BYTE-IDENTICAL 2026-12-04 in the PS2 0x0029ffa0 shape: ONE HighlightItem call whose index argument is the
+// ternary `depth == 0 ? -1 : top item` -- that is what yields the OG's `or eax,-1` + `push eax` (two calls
+// gave the 2-byte `push -1` residual). Keep the `!= 0` arm first (the OG branches `jz` to the SET arm).
 void cMenuManager::SetControlsActive(int p2)
 {
-    unsigned u;
     if (p2 != 0)
-        u = m_controlFlags & 0xfffffffe;
+        m_controlFlags &= ~1;
     else
-        u = m_controlFlags | 1;
-    m_controlFlags = u;
-    if (m_depth == 0) {
-        Update235a0(-1, 1);
-        return;
-    }
-    Update235a0(m_stack[m_depth - 1].item, 1);
+        m_controlFlags |= 1;
+    HighlightItem(m_depth == 0 ? -1 : m_stack[m_depth - 1].item, 1);
 }
 
 // cMenuManager::SetWaitForKeyPress(int)  (OG FUN_00422fa0, 44B; PS2 0x002A0000, 128B)
@@ -1028,16 +890,14 @@ void cMenuManager::SetControlsActive(int p2)
 // **ARM ORDER IS LOAD-BEARING — DO NOT NORMALISE TO `if (p2 == 0)` FIRST.** The OG falls through to the
 // SET arm (`test eax,eax` / `jz` / `or edx,2`), so the `!= 0` arm must be written first; the `== 0`-first
 // form scores 21.4/CF 75.0 against 28.6/CF 100.0 for this one (measured 24g, sp5).
-// Residual is the eax/edx role swap: the OG parks the param in eax and the flag in edx, we do the reverse,
-// which also flips who gets the 2-byte `or al,2` / `and al,253` accumulator forms. Not source-steerable.
+// BYTE-IDENTICAL 2026-12-04 (sp5) with plain `|=` / `&=` on the member: the old `u = ...; m = u;` temp form
+// produced the eax/edx role swap that was recorded here as a non-steerable floor. (pack tail-jumps instead.)
 void cMenuManager::SetWaitForKeyPress(int p2)
 {
-    unsigned u;
     if (p2 != 0)
-        u = m_controlFlags | 2;
+        m_controlFlags |= 2;
     else
-        u = m_controlFlags & 0xfffffffd;
-    m_controlFlags = u;
+        m_controlFlags &= ~2;
     SetControlsActive(p2 == 0);
 }
 
@@ -1106,7 +966,7 @@ void cMenuManager::Method420be0(int p2)
     }
     int i;
     for (i = 0; i < 0xe; i++)
-        Update235a0(i, 0);
+        HighlightItem(i, 0);
     cTextString **t = &m_text[0];
     for (i = 0xe; i != 0; i--) {
         (*t)->SetText(-1, 0, 0.0f);
@@ -1251,7 +1111,7 @@ void cMenuManager::SetClipWindow(const sPoint &mn, const sPoint &mx)
     m_overlay->SetClipWindow(mn, mx);
 
     cMenuItem *w = m_items[17];
-    if (w != 0 && w->m_active != 0)
+    if (w != 0 && w->enabled != 0)
         w->SetClipWindow(mn, mx);
 }
 
@@ -1441,7 +1301,7 @@ LAB_004211ad:
         goto LAB_004211f8;
     case 0x11:
         if ((item == 0) &&
-            (iVar4 = GetControllerConfigMapping(0, GDp + (~(unsigned)F(0x218) & 1) * 0xac + 0xb4),
+            (iVar4 = GetControllerConfigMapping(0, *(sLegoControllerMappings *)(GDp + (~(unsigned)F(0x218) & 1) * 0xac + 0xb4)),
              iVar4 != 0)) {
             PopMenu(1, 1);
             return ret;
@@ -1609,8 +1469,8 @@ LAB_004211ff:
                 return ret;
             }
             ((int *)this)[(F(0x198) + 4) * 5] = 1;
-            Update235a0(2, 0);
-            Update235a0(1, 1);
+            HighlightItem(2, 0);
+            HighlightItem(1, 1);
             F(0x1f0) = 1;
             gColourText->SetColour(&DAT_00561700);
             F(0x1f8) = 1;
@@ -1681,8 +1541,8 @@ LAB_004211ff:
                 }
             }
             ((int *)this)[(F(0x198) + 4) * 5] = 0;
-            Update235a0(4, 0);
-            Update235a0(0, 1);
+            HighlightItem(4, 0);
+            HighlightItem(0, 1);
             F(0x200) = 1;
             F(0x1f4) = 1;
             gColourText->SetColour(&DAT_00561700);
@@ -2023,31 +1883,32 @@ switchD_00420d7d_default:
 // NiceBlueColour otherwise, and additionally get the highlight bit when the menu has more than one option
 // (@+0x22c) and the no-highlight flag @+0x1e0 bit 0 is clear. Body-confirmed vs PS2 0x2a0750 (flag word
 // PS2 +0x224 / PC +0x228 — the same shift as cLeagueTracks::HighlightString, whose shape this mirrors).
+// BYTE-IDENTICAL 2026-12-04 (base) in the PS2 shape: a `highlight` flag set inside the selected arm and ONE
+// set/clear at the end; selected arm FIRST (OG `jz` to the white path); and the colour test spelled with the
+// complement `(~flags & 1) == 0` -- the OG executes a literal `not ecx` before `test cl,1`, and only that
+// spelling reproduces it (`& 1` if/else and both ternaries: 71-74%).
 void cMenuManager::HighlightItem(int index, int selected)
 {
     cTextString *item = m_text[index];
-
+    int highlight = 0;
     cBGRA colour;
-    if (selected == 0) {
-        *(int *)&colour = -1;          // opaque white as one dword, matching the OG store
-        item->SetColour(colour);
-    } else {
-        if (((unsigned)m_activePlayers & 1) != 0)
+    if (selected != 0) {
+        if ((~m_activePlayers & 1) == 0)
             colour = g_niceRedColour;
         else
             colour = g_niceBlueColour;
         item->SetColour(colour);
-
-        if (m_numMenuOptions > 1 && (m_controlFlags & 1) == 0) {
-            item->styleFlags |= 0x40;
-            return;
-        }
+        if (m_numMenuOptions > 1 && (m_controlFlags & 1) == 0)
+            highlight = 1;
+    } else {
+        *(int *)&colour = -1;          // opaque white as one dword, matching the OG store
+        item->SetColour(colour);
     }
-
-    item->styleFlags &= ~0x40;
-}
-
-// cMenuManager::SetMenuClipWindow(const sPoint&, const sPoint&)  (OG 0x004236a0, 109B; PS2 0x002a0900) --
+    if (highlight)
+        item->styleFlags |= 0x40;
+    else
+        item->styleFlags &= ~0x40;
+}// cMenuManager::SetMenuClipWindow(const sPoint&, const sPoint&)  (OG 0x004236a0, 109B; PS2 0x002a0900) --
 // clip the whole menu to [mn,mx]: apply cTextString::SetClipWindow to the first 8 tab-text widgets (@+0x230),
 // then to every eligible item widget (@+0x26c array, 18 slots) via its virtual slot 5. An item is eligible
 // when it exists, its +0xc field is set, and its +0x24/+0x1c/+0x20 fields are all clear.
@@ -2066,10 +1927,10 @@ void cMenuManager::SetMenuClipWindow(const sPoint &mn, const sPoint &mx)
     do {
         cMenuItem *it = *p;
         if (it != 0 &&
-            it->m_active != 0 &&
-            it->m_flag24 == 0 &&
-            it->m_flag1c == 0 &&
-            it->m_flag20 == 0)
+            it->enabled != 0 &&
+            it->f24 == 0 &&
+            it->f1c == 0 &&
+            it->f20 == 0)
             it->SetClipWindow(mn, mx);
         p++;
         i--;
@@ -2078,44 +1939,39 @@ void cMenuManager::SetMenuClipWindow(const sPoint &mn, const sPoint &mx)
 
 // cMenuManager::UpdateMenuFade(float)  (OG 0x0041d100, 211B; PS2 0x002979d0) -- advance the between-menu fade
 // timer (accumulator @+0x1ac, phase @+0x1a8). Each call adds dt to the accumulator; once a half-period
-// (g_pt5_530284*g_half52f408) elapses in phase 1, tear the old menu down (Method420be0(0)) and, if a
+// (g_half52f408*g_pt5_530284 -- that operand ORDER is pinned by reloc_target_check: OG loads 0x530284 first)
+// elapses in phase 1, tear the old menu down (Method420be0(0)) and, if a
 // menu is stacked (+0x198>0) with a real type (+0x1a0!=-1), create the next one, then enter phase 2. When a
 // second half-period elapses in phase 2, reset the fade and return the pending action (+0x1d8); else return 0.
 //
-// REIMPLEMENTED (not blessed): behaviourally exact, 84.1% skel (base=sp5; pack 78%). The x87 fade math (the
-// FST-keep-alive `accum >= dur*half` compare via FXCH/FCOMPP, the phase-2 `dur*half <= accum` FCOMP) all
-// matches; the residual is purely that the OG materialises 0 once in a callee-saved reg (EDI) and reuses it
-// for the Method420be0(0) arg, the `+0x198 > 0` compare, the three phase-2 resets and `return 0`, where our
-// VC6 emits immediates (`push 0`, `mov [f],0`, `test eax,eax`). A register-zero-materialisation floor.
+// BYTE-IDENTICAL 2026-12-04 (base) in the PS2 0x002979d0 shape: one `int ret = 0` local returned at the end and
+// both phase tests as `phase == N && time-compare` conditions. That local IS the zero the OG keeps in EDI (it
+// also feeds the Method420be0(0) arg, the depth test and the resets); the old early-`return ret` form had no
+// such value and floored at 84.1% as a 'register-zero-materialisation floor'.
 int cMenuManager::UpdateMenuFade(float dt)
 {
+    int ret = 0;
     float accum = dt + m_fadeTime;
     m_fadeTime = accum;
-    if (m_fadePhase == 1) {
-        if (accum >= g_pt5_530284 * g_half52f408) {
-            Method420be0(0);
-            if (m_depth > 0) {
-                int mt = m_nextMenu;
-                m_currentMenu = mt;
-                if (mt != -1)
-                    CreateMenu(mt, m_stack[m_depth - 1].item);
-            }
-            m_fadePhase = 2;
-            m_fadeTime = m_fadeTime - g_pt5_530284 * g_half52f408;
+    if (m_fadePhase == 1 && accum >= g_half52f408 * g_pt5_530284) {
+        Method420be0(0);
+        if (m_depth > 0) {
+            int mt = m_nextMenu;
+            m_currentMenu = mt;
+            if (mt != -1)
+                CreateMenu(mt, m_stack[m_depth - 1].item);
         }
+        m_fadePhase = 2;
+        m_fadeTime = m_fadeTime - g_half52f408 * g_pt5_530284;
     }
-    if (m_fadePhase == 2) {
-        if (g_pt5_530284 * g_half52f408 <= m_fadeTime) {
-            int ret = m_pendingAction;
-            m_fadePhase = 0;
-            m_fadeTime = 0;
-            m_pendingAction = 0;
-            return ret;
-        }
+    if (m_fadePhase == 2 && g_half52f408 * g_pt5_530284 <= m_fadeTime) {
+        m_fadePhase = 0;
+        m_fadeTime = 0;
+        ret = m_pendingAction;
+        m_pendingAction = 0;
     }
-    return 0;
+    return ret;
 }
-
 // cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &, int &, int &)
 // (OG 0x00422b30, 0x129 bytes; PS2 UpdateLeftRightMenuItems__12cMenuManagerFRK16sEdgeControlDataRiS3_
 //  0x0029f8f0, 0x244 -- the PS2 inlines both callees, PC wins) -- body-confirmed.
@@ -2160,11 +2016,11 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
 
     do {
         cMenuItem *item = *p;
-        if (item != 0 && item->m_active != 0) {
+        if (item != 0 && item->enabled != 0) {
             // The OG skips a missing/disabled widget to the loop-tail increment (p++/i--), i.e. it SKIPS the item and
             // keeps walking: both guards are a continue, NOT a break/return (measured 2026-10-18 -- the old reak
             // spelled the jump to the epilogue, +18 on both displacements, i.e. it stopped the whole walk early).
-            if (item->m_id == id)
+            if (item->selection == id)
                 data = edge;
             else {
                 data.analogEdge = 0;
@@ -2173,7 +2029,7 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
                 data.buttons = 0;
             }
             result = -1;
-            int r = item->Update(&result, data);
+            int r = item->Update(result, data);
             // A REAL `switch`, not if/else-if: the OG lowers codes 1 and 2 as the DEC/JZ -- DEC/JNZ chain
             // (`dec eax; jz; dec eax; jnz`), MSVC's switch form for a small case set (same tell as
             // UpdateDynamicMenuOptions' subtract chain). An if/else-if emits `cmp eax,1` and diverges.
@@ -2242,8 +2098,8 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData &edge)
             cMenuItem **p = &m_items[14];
             int n = 3;
             do {
-                if ((*p)->m_active != 0)
-                    (*p)->Update(&sound, edge);
+                if ((*p)->enabled != 0)
+                    (*p)->Update(sound, edge);
                 p++;
                 n--;
             } while (n != 0);
@@ -2257,13 +2113,13 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData &edge)
         }
         case 0x1a: {
             int sound;
-            cLeagueItemView *w = (cLeagueItemView *)m_items[17];
-            if (w->Update(&sound, edge) == 2)
+            cLeagueTracks *w = (cLeagueTracks *)m_items[17];
+            if (w->Update(sound, edge) == 2)
                 SelectMenuItem();
             if (sound != -1)
                 PlayMenuSound(sound);
             if ((m_controlFlags & 1) != 0 &&
-                w->m_busy == 0) {
+                w->active == 0) {
                 SetControlsActive(1);
             }
             break;

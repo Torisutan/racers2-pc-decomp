@@ -25,53 +25,30 @@ extern char g_lapsCountFmt5491d0[];   // 0x005491d0
 // per-entry arrays out of the race data. Finally the record is stamped ready (+0xe70 = 7).
 void cNetworkControl::GetMyDataFromGameManager()
 {
-    int   myId = g_netManager->GetLocalPlayerId();
-    sRaceData *rd = gpRaceData;
+    // Our own record; -1 (the record before the table) when this station is not in it.
+    int idx = FindPlayer(g_netManager->GetLocalPlayerId());
 
-    // Linear search of the 8 player records; -1 when this station is not in the table.
-    int  idx = 0;
-    sNetPlayer *rec = m_players;
-    do {
-        if (rec->m_id == myId)
-            goto found;
-        idx++;
-        rec++;
-    } while (idx < 8);
-    idx = -1;
-found:;
-    sNetPlayer *me = &m_players[idx];
-
-    me->m_raceInfo[0] = rd->m_players[0].m_character.head;
-    me->m_raceInfo[1] = rd->m_players[0].m_character.face;
-    me->m_raceInfo[2] = rd->m_players[0].m_character.torso;
-    me->m_raceInfo[3] = rd->m_players[0].m_character.legs;
-    memcpy(me->m_appearance, &rd->m_players[0].m_carData, 0x2f4);
-
-    int *dst = (int *)&me->m_name;
-    int *src = (int *)gpGameData;
-    for (int n = 5; n != 0; n--) {
-        src++;
-        *dst++ = *src;
-    }
+    m_players[idx].m_character = gpRaceData->m_players[0].m_character;
+    memcpy(m_players[idx].m_appearance, &gpRaceData->m_players[0].m_carData, 0x2f4);
+    m_players[idx].m_name = gpGameData->m_names[0];
 
     if (m_netMode == 1) {
-        m_gameMode = rd->m_gameMode;
-        m_raceSetting27f8 = rd->m_track;
-        m_raceSetting27f4 = rd->m_world;
-        int laps = ((int *)gpGameData)[(rd->m_world + 2) * 5 + rd->m_track];
-        m_laps = laps;
-        MyPrintf(g_lapsCountFmt5491d0, laps);
+        m_gameMode = gpRaceData->m_gameMode;
+        m_raceSetting27f8 = gpRaceData->m_track;
+        m_raceSetting27f4 = gpRaceData->m_world;
+        m_laps = gpGameData->m_laps[gpRaceData->m_world][gpRaceData->m_track - 1];
+        MyPrintf(g_lapsCountFmt5491d0, m_laps);
         if (m_gameMode == 2) {
-            m_numEntries = rd->m_numLeagueRaces;
+            m_numEntries = gpRaceData->m_numLeagueRaces;
             for (int i = 0; i < m_numEntries; i++) {
-                m_entryC[i] = rd->m_leagueLaps[i];
-                m_entryA[i] = rd->m_leagueKind[i];
-                m_entryB[i] = rd->m_leagueTrack[i];
+                m_entryC[i] = gpRaceData->m_leagueLaps[i];
+                m_entryA[i] = gpRaceData->m_leagueKind[i];
+                m_entryB[i] = gpRaceData->m_leagueTrack[i];
             }
-            m_laps = rd->m_leagueLaps[0];
+            m_laps = gpRaceData->m_leagueLaps[0];
         }
     }
-    me->m_dataFlags = 7;
+    m_players[idx].m_dataFlags = 7;
 }
 
 // cNetworkControl::GetPlayerName(int)  (OG 0x00494cd0, 0x34 bytes)
@@ -235,9 +212,7 @@ void cNetworkControl::BroadcastSyncPulse()
     int msg[2];
     msg[0] = 0x17;
     msg[1] = 0;
-    cNetManager* m = g_netManager;
-    int dest = m_tracker.GetTracker();
-    m->Send(&msg, 8, 0x4b, 0, dest);
+    g_netManager->Send(msg, 8, 0x4b, 0, m_tracker.GetTracker());
 }
 
 // cNetworkControl::ThatsItManGameOverManGameOver()  (OG 0x00494de0, 0x40 bytes)
@@ -246,9 +221,7 @@ void cNetworkControl::ThatsItManGameOverManGameOver()
     int msg[2];
     msg[0] = 0x1b;
     msg[1] = 0;
-    cNetManager* m = g_netManager;
-    int dest = m_tracker.GetTracker();
-    m->Send(&msg, 8, 0xb, 0, dest);
+    g_netManager->Send(msg, 8, 0xb, 0, m_tracker.GetTracker());
 }
 
 // cNetworkControl::LetsGoNextRaceDriverTypePeople()  (OG 0x00494e20, 0x40 bytes)
@@ -256,10 +229,8 @@ void cNetworkControl::LetsGoNextRaceDriverTypePeople()
 {
     int msg[2];
     msg[0] = 0x1c;
-    msg[1] = 0;
-    cNetManager* m = g_netManager;
-    int dest = m_tracker.GetTracker();
-    m->Send(&msg, 8, 0xb, 1, dest);
+    msg[1] = 1;
+    g_netManager->Send(msg, 8, 0xb, 0, m_tracker.GetTracker());
 }
 
 // cNetworkControl::IQuiteEnjoyedThatSoLetsDoItAgain()  (OG 0x00494e60, 0x40 bytes)
@@ -267,10 +238,8 @@ void cNetworkControl::IQuiteEnjoyedThatSoLetsDoItAgain()
 {
     int msg[2];
     msg[0] = 0x1e;
-    msg[1] = 0;
-    cNetManager* m = g_netManager;
-    int dest = m_tracker.GetTracker();
-    m->Send(&msg, 8, 0xb, 1, dest);
+    msg[1] = 1;
+    g_netManager->Send(msg, 8, 0xb, 0, m_tracker.GetTracker());
 }
 
 // cNetworkControl::LoadingComplete()  (OG 0x00494a50, 0x83 bytes; PS2 0x00305890) — announce loading-done to
@@ -450,29 +419,20 @@ void DeadPlayerCallbackPassthrough(int player, unsigned int time)
 // (PS2 net-manager slot +0x50 == PC +0x48, the documented PS2 = PC + 8).
 void cNetworkControl::DeadPlayerCallback(int player, unsigned int time)
 {
-    sNetPlayer *slot = m_players;
-    int idx = 0;
-    do {
-        if (slot->m_id == player)
-            goto found;
-        idx++;
-        slot++;
-    } while (idx < 8);
-    idx = -1;
-found:
+    int idx = FindPlayer(player);
     m_players[idx].m_deathTime = ((cNCTickSource *)g_controlInterface)->tick + time;
 
     int msg[3];
     msg[0] = 0x19;
-    msg[1] = player;
     msg[2] = ((cNCTickSource *)g_controlInterface)->tick + time;
-    int dest = m_tracker.GetTracker();
-    g_netManager->Send(&msg, 0xc, 0x4b, 0, dest);
+    msg[1] = player;
+    g_netManager->Send(msg, 0xc, 0x4b, 0, m_tracker.GetTracker());
 }
 
 // The broadcast message layout: a type tag, the payload, and a "was a specific destination given" flag.
 // Send() is called with &msg and a literal 0x1c, which is exactly 4 + sizeof(sPlayerName) + 4.
 struct sBroadcastNameMsg {
+    sBroadcastNameMsg(int t) : type(t) {}
     int         type;
     sPlayerName name;
     int         direct;
@@ -488,24 +448,11 @@ struct sBroadcastNameMsg {
 // vtable +0x60, cPacketTracker::GetTracker on this+0x2804, and Send at vtable +0x48).
 void cNetworkControl::BroadcastMyName(int dest)
 {
-    sBroadcastNameMsg msg;
-    msg.type = 4;
-    int id = g_netManager->GetLocalPlayerId();
-    // A `for` (test at the top), NOT a do-while: the do-while form lets MSVC ROTATE the loop and peel the
-    // first `*p` load out above it, where the OG tests in place and uses a bottom `jl` back-edge.
-    int i;
-    sNetPlayer *p = m_players;
-    for (i = 0; i < 8; i++) {
-        if (p->m_id == id)
-            goto found;
-        p++;
-    }
-    i = -1;
-found:
+    sBroadcastNameMsg msg(4);
+    int i = FindPlayer(g_netManager->GetLocalPlayerId());
     msg.name = m_players[i].m_name;
     msg.direct = (dest != -1);
-    int localDest = m_tracker.GetTracker();
-    g_netManager->Send(&msg, 0x1c, dest != -1 ? 3 : 0x4b, dest, localDest);
+    g_netManager->Send(&msg, 0x1c, dest != -1 ? 3 : 0x4b, dest, m_tracker.GetTracker());
 }
 
 // cNetworkControl::~cNetworkControl() [scalar deleting destructor]  (OG 0x00493690, 0x31 bytes) -- MSVC

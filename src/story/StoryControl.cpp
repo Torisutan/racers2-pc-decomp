@@ -245,7 +245,7 @@ void sStoryData::SetDefaultValues()
     m_numCharacters = (RaceData()->m_mode == 1) ? 2 : 1;
     int i;
     for (i = 0; i < m_numCharacters; i++)
-        SetPlayerName((const sPlayerName&)gpGameData->m_names[i], i);
+        SetPlayerName(gpGameData->m_names[i], i);
     // FLOOR (reg-alloc, ~88% skeleton): the OG borrows its persistent zero-register (EBP) as the store
     // base here (mov ebp,eax; add eax,0x10; store [ebp+n]) and materialises 3 more zeroed registers for
     // the 16-byte clear; the vendored VC6 keeps one zero reg and stores indexed off the walking pointer.
@@ -477,7 +477,7 @@ void cStoryManager::NotifySecondariesHaveFinished()
     case 1:
         for (i = 0; i < m_current.m_numCharacters; i++) {
             if (RaceData()->m_world == 0) {
-                m_current.SetPlayerName((const sPlayerName&)gpGameData->m_names[i], i);
+                m_current.SetPlayerName(gpGameData->m_names[i], i);
                 m_current.SetCharacter(RaceData()->m_players[i].m_character,
                                        RaceData()->m_players[i].m_characterId, i);
             }

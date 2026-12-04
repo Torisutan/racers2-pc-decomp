@@ -79,6 +79,7 @@ struct cMessageBox {
 #include "Secondaries.h"   // cSecondaryManager + g_secondaryManager @0x00554470
 
 #include "PlayerName.h"    // sPlayerName (20-byte name buffer, record +0x04)
+#include "CharacterInfo.h" // sCharacterInfo (record +0x30)
 #include "Object.h"        // cObject grand-base (vptr @+0, size 0x58) -- consumed, NOT edited
 
 // One LAN player record (0x334 bytes; 8 of them @cNetworkControl+0xe50). Offsets from the PC bodies, layout
@@ -94,7 +95,8 @@ struct sNetPlayer {
     float       m_timer;          // +0x24  (cNetworkControl+0xe74) per-record timer (aged by ProcessServer)
     int         m_timerArmed;     // +0x28  (cNetworkControl+0xe78)
     int         m_deathTime;      // +0x2c  (cNetworkControl+0xe7c) network tick of death (-1 = alive)
-    int         m_raceInfo[4];    // +0x30  (cNetworkControl+0xe80) four scalars lifted from the race data
+    sCharacterInfo m_character;   // +0x30  (cNetworkControl+0xe80) the player's minifig; the PS2 ctor 0x303a40
+                                  //        zeroes +0x30..+0x3c = sCharacterInfo's inline zeroing ctor
     char        m_appearance[0x2f4]; // +0x40 (cNetworkControl+0xe90) car/minifig block, memcpy'd wholesale
                                      //        (TODO: interior sub-objects, PS2 ctor loops 0x14-byte entries)
 };
@@ -137,6 +139,16 @@ public:
     virtual ~cNetworkControl() {}
 
     int  GetObjectSize();              // 0x00493680
+    int  FindPlayer(int id)
+    {
+        int i;
+        sNetPlayer *p;
+        for (i = 0, p = m_players; i < 8; i++, p++) {
+            if (p->m_id == id)
+                return i;
+        }
+        return -1;
+    }
     int  GetPlayerName(int idx);       // 0x00494cd0
     void GetMyDataFromGameManager();   // 0x00494b20 (PS2 0x305980)
     void NeitherServerNorClient();     // 0x00493970

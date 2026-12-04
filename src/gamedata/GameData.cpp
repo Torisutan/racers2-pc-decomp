@@ -12,7 +12,7 @@
 // (@0x679b74), forward the name to it.
 void sGameData::SetPlayerName(const sPlayerName &name, int i)
 {
-    m_names[i] = *(const sGDName *)&name;
+    m_names[i] = name;
     if (g_legoSpecialCharMgr != 0)
         g_legoSpecialCharMgr->SetPlayerName(name, i);
 }

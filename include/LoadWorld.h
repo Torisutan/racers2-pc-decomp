@@ -11,7 +11,11 @@ struct sFileName;  // 128-byte source-file name buffer (FileName.h); the cLegoWo
 // declared-only here so calls emit relocs. IsLayerOn tests bit n; layer bits of a descriptor = field>>5.
 #include "LayerMask.h"   // cLayerMask spine (0x20-byte collision-layer bitset; IsLayerOn/FlipLayer)
 
-struct cLayerManager {
+// cObject-derived: PS2 ctor passes eObjType 9 (see src/loadworld/Layers.cpp, which keeps the data layout
+// TU-locally for now). The base gives the real vptr, so the cLegoWorld teardown is a genuine slot-7 vcall
+// + `delete`.
+#include "Object.h"
+struct cLayerManager : cObject {
     cLayerManager(sInitLayerManager &init);   // 0x004e6540 [declared-only ctor; masked reloc]
     int GetObjectSize();   // 0x004e6600
     int  GetLayerMask(const String24 &name, cLayerMask &out);   // 0x004e6610 (returns 1 if found)
@@ -58,28 +62,32 @@ struct cRegisterLayerManager {
 // (char*)this+off casts rather than a full field layout.
 #include "String24.h"   // 24-byte fixed name buffer (spine value type; see LoadLayerMask rep-movsd)
 
-// A layer-mask stack entry (stride 0x24): the layer name + bookkeeping. count@+0x1c = #objects the
-// layer added to the world object array (used by RemoveLayerMask to unwind).
-struct sLayerInfo { String24 name; int f18; int count; int f20; };   // 0x24
+// A layer-mask stack entry (stride 0x24): the layer name + bookkeeping. PS2 cLegoWorld ctor 0x26a340
+// default-constructs the 10 names (+0x32f4, stride 0x24, end +0x345c) and nothing else of the entry.
+struct sLayerInfo {
+    String24 name;        // +0x00
+    int      firstObject; // +0x18  m_numObjects when the layer was pushed (LoadLayerMask)
+    int      count;       // +0x1c  #objects the layer appended (RemoveLayerMask unwinds this many)
+    int      on;          // +0x20  requested state of layer bit 0xfd
+};                        // 0x24
 
-// Placeholder-virtual view of cObject to reach vtable slot 0 (the ??_G scalar-deleting dtor) for the
-// teardown vcall, without laying out the interface (VC6 rejects a __thiscall fn-ptr typedef).
-struct cObjectPV { virtual void ScalarDtor(int flag); };   // slot 0 @ vtable+0
-
-// Placeholder-virtual view of cLayerManager for the ShutDownObject teardown vcalls: slot 7 = its
-// ShutDownObject, slot 0 = the scalar-deleting dtor (the `delete m_layerManager` idiom).
-struct cLayerManagerV {
-    virtual void ScalarDtor(int flag);   // slot 0
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    // slot 4 = InitialiseObject (cLegoWorld::InitialiseGameObjects vcalls it per object).
-    virtual void InitialiseObject() {}
-    virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();       // slot 7
+// One object record of a loaded world file (cLegoWorld::InitialiseObject, PS2 0x26a450): a fixed 0x24-byte
+// header, then m_dataSize bytes of class init data starting at +0x24 (records are packed back to back at
+// stride 0x24 + m_dataSize). The init data begins with the object's cObjectControl word, whose bits 5..12
+// are its layer (the `>> 5` every layer walk does). Field names [inferred] from the PS2 body.
+#include "InitCObject.h"   // sInitCObject
+struct sWorldObjectRecord {
+    int          m_00;          // +0x00  (not read by any reconstructed body)
+    String24     m_className;   // +0x04  cClassRegister key (ObjectFactory arg 1)
+    int          m_1c;          // +0x1c  (not read by any reconstructed body)
+    int          m_dataSize;    // +0x20  size of the init data (ObjectFactory arg 2)
+    sInitCObject m_init;        // +0x24  the class init data (spawn descriptor); its head .ctl is the packed
+                                //        cObjectControl word (layer = bits 5..12). Never constructed here.
 };
 
-// cObject engine grand-base: the non-virtual base teardown is reached through the cObject spine
-// (Object.h) — the former local `cObjectBase` view + empty base class was per-TU link-wiring.
-#include "Object.h"   // cObject spine (ShutDownObject 0x004a2fe0)
+// cObject engine grand-base (Object.h) and cWorld (World.h, World.cpp).
+#include "Object.h"
+#include "World.h"
 #include "LoadingScreens.h"   // cLoadingScreensManager -- InitialiseGameObjects reports progress through it
 
 // The loading-screens singleton. TYPE is attested; the POINTER's address is NOT pinned here -- the call is a
@@ -89,14 +97,29 @@ struct cLayerManagerV {
 // address is very likely an ICF FOLD of two identical bodies. The attribution is right for THIS call site.
 extern cLoadingScreensManager *g_loadingScreens;   // [address TODO]
 
-struct cLegoWorld {
-    cLegoWorld(sFileName &name);                        // 0x0049ae10  world ctor (base + name copy + layer arrays)
+// cLegoWorld : cWorld : cObject (LR2.MAP, Load World.cpp). PC vtable 0x00534ac8 (confirmed sibling #4152).
+// Members from the PS2 ctor 0x26a340 (zeroes +0xdc/+0x32e0/+0x32e4/+0x32f0, constructs the 10 layer names,
+// end +0x345c), InitialiseObject 0x26a450 (+0xd8 record buffer, +0xdc count, +0xe0 record-pointer table,
+// +0x32e0 = ObjectFactory'd layer manager, +0x32e8/+0x32ec = two GetMemory'd object arrays) and the
+// layer methods. The record table runs +0xe0..+0x32e0 = 0xc80 pointers.
+// Virtual overrides (slots 4/5/7 + dtor per the PC vtable) are NOT declared yet: the bodies below are still
+// reached under their own non-virtual names. TODO with the cObject slot-naming pass.
+struct cLegoWorld : cWorld {
+    cLegoWorld(sFileName &name);                        // 0x0049ae10
     void LoadLayerMask(const String24 &name, int on);   // 0x0049b190  push a layer, spawn its objects
     void InitialiseGameObjects(float from, float to);   // 0x0049b340 (PS2 InitialiseGameObjects__10cLegoWorldFff)
-                                                        // -- runs object init while reporting progress from..to
-    void RemoveLayerMask(const String24 &name);   // 0x0049b2e0  pop top layer, delete its objects
-    void ShutDownObject();                         // 0x0049b120  teardown (vtable slot 7)
-    void ShutdownGameObjects();                    // 0x0049b4d0  per-layer: shut down each object on the layer
-};
+    void RemoveLayerMask(const String24 &name);         // 0x0049b2e0  pop top layer, delete its objects
+    void ShutDownObject();                              // 0x0049b120  teardown (vtable slot 7)
+    void ShutdownGameObjects();                         // 0x0049b4d0  per-layer: shut down each object on the layer
 
+    sWorldObjectRecord *m_recordBuffer;         // +0xd8   the packed records (GetMemory; freed in ShutDownObject)
+    int                 m_numRecords;           // +0xdc
+    sWorldObjectRecord *m_records[0xc80];       // +0xe0   pointers into m_recordBuffer
+    cLayerManager      *m_layerManager;         // +0x32e0
+    int                 m_numObjects;           // +0x32e4
+    cObject           **m_objects;              // +0x32e8 spawn order
+    cObject           **m_initOrder;            // +0x32ec m_objects sorted by m_objType>>8 (InitialiseGameObjects)
+    int                 m_numLayers;            // +0x32f0 layer-mask stack depth
+    sLayerInfo          m_layers[10];           // +0x32f4 .. +0x345c
+};
 #endif

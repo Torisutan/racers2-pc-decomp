@@ -187,12 +187,16 @@ struct cDial : cMenuItem {
 struct cMouseControl;   // MouseControl.h — cursor hit-test helper (full view in the .cpp)
 struct cYesNo : cMenuItem {
     // FIELDS (2026-11-30) from ctor 0x0041b080 / Begin 0x0041b0d0 / GetMouseActiveOption / End.
-    int          m_mode;          // +0x48  Begin's a3: picks which of yes/no gets the wobble+red colour
+    int          m_value;         // +0x48  the current answer: Begin's a3 seeds it (picks which of yes/no gets
+                                  //        the wobble+red colour); cMenuManager::GetYesNoValue 0x00423810 returns it
     cTextString *texts[5];        // +0x4c  yes, "/", no, option label 1, option label 2
     sPoint       m_cursor;        // +0x60  last cursor position (ctor: -1.0f, -1.0f)
     int          m_activeOption;  // +0x68  GetMouseActiveOption's out (ctor: -1)
     void FindMenuItemBounds();                             // 0x0041b780
     cYesNo();                                              // 0x0041b080 [REIMPL base — const-in-reg floor]
+    // 0x0041b0c0 (PS2 __dt__6cYesNoFv 0x002a9a60, an OUT-OF-LINE dtor in Menu Items.cpp): restore vtable
+    // 0x0053025c, chain ~cMenuItem. cMenuManager::DestroyUbiquitousMenuItems calls it for `delete m_yesNo`.
+    ~cYesNo();
     // 0x0041b0d0, 0x440 bytes; PS2 Begin__6cYesNoFiRC6sPointiiiiifii @0x2a9ae0. __thiscall, this in ECX,
     // TEN stack dwords, callee-cleaned RET 0x28 (proven from the retail epilogue). The POSITIONS are
     // proven from callee+offset; the ROLE of a3..a7/a10 is [inferred] and kept neutral on purpose.
@@ -209,6 +213,10 @@ struct cOnOff : cMenuItem {
     // (+0x00..+0x47 incl. f14 are cMenuItem's: vfptr + fields.)
     int   m_state;               // +0x48  0 = caption 1, 1 = caption 0 (SetText id is m_state == 0)
     cTextString *m_text;          // +0x4c  the single caption string
+    // INLINE ctor (no out-of-line __ct__6cOnOff in LR2.MAP): PS2 cMenuManager::CreateSecondaryOnlyMenuItems
+    // 0x00296df0 expands it as __ct__9cMenuItemFi(-1) + vtable + `+0x4c = 0`; the PC copy (0x0041c890) stores
+    // +0x4c BEFORE the vtable, which is where MSVC6 puts member-initializer stores.
+    cOnOff() : cMenuItem(-1), m_text(0) {}
     // 0x0041ae70, 0x64 bytes (PS2 Update__6cOnOffFRiRC16sEdgeControlData 0x002a9680). `ret 8`, eax = 0.
     int  Update(int &result, const sEdgeControlData &ec);
     void End();                                             // 0x0041ae40
@@ -231,6 +239,8 @@ struct cNumberSelect : cMenuItem {
     int          m_value;         // +0x50
     char         m_buf[4];        // +0x54  the formatted value, handed to SetText(unsigned char*)
     cTextString *m_text;          // +0x58
+    // INLINE ctor (no __ct__13cNumberSelect in LR2.MAP); PS2 0x00296df0 expands it: base(-1), vtable, +0x58 = 0.
+    cNumberSelect() : cMenuItem(-1), m_text(0) {}
     void End();                                            // 0x0041ba00
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041bab0
     // 0x0041bae0, 0xd5 bytes. Size RE-DERIVED from the bytes 16h: bare `c3` (zero args, matching the
@@ -272,6 +282,9 @@ struct cStringSelect : cMenuItem {
     // for a user-declared dtor (an implicit one skips it -- measured, 2 stores short), and LR2.MAP has no
     // out-of-line __dt__13cStringSelect, so the dev's was an empty inline body.
     ~cStringSelect() {}
+    // INLINE ctor (no __ct__13cStringSelect in LR2.MAP); PS2 0x00296df0 expands it: base(-1), vtable,
+    // +0x98/+0x9c/+0xa0 = 0.
+    cStringSelect() : cMenuItem(-1), m_count(0), m_selected(0), m_text(0) {}
     void FindMenuItemBounds();                             // 0x0041bef0
     void End();                                             // 0x0041be00
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041bec0

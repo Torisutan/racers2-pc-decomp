@@ -1033,50 +1033,31 @@ void *sBrickMgrScalarDtor::ScalarDeletingDtor(char flags)
 // docs/evidence/brickbuilder/evidence-00402680-GetBrickBounds.md. PS2 twin 0x002bfa90 (0xdc).
 void cBrickManager::GetBrickBounds(int id, int rot, const sBCDGridVector &gv, sBrickBounds &out)
 {
-    char *rec = (char *)*(int *)(*(int *)(*(int *)((char *)this + 0x1a0) + 0x27a04) + 0xc + id * 4);
-
-    // The OG frame is 16 bytes (`sub esp,0x10`) holding TWO independent 4-byte scratch slots at [esp+0]
-    // (the extent triple, rec+4/5/6) and [esp+8] (the dims triple, rec+8/9/a). Both are written byte-wise
-    // on the odd-quarter-turn path -- MIRRORED, so x and z swap -- and dword-wise otherwise, and BOTH
-    // branches really store to the buffer: 0x004026bb/0x004026be are `mov edx,[eax+4] / mov [esp],edx`, a
-    // store whose value also stays live in a register. The slots must therefore stay ADDRESS-TAKEN (a plain
-    // `unsigned int extent, dims` pair is fully register-allocated and the whole `sub esp` disappears).
-    // Every byte read below is a fresh unaligned 4-byte load plus `and ..,0xff`, exactly as retail does
-    // (`mov edi,[esp+9]` / `and edi,0xff` ...), and each triple is read TWICE -- once per pass -- because
-    // the `and` destroys the rest of the register, so nothing can be kept in regs.
-    unsigned char scratch[16];
+    sBlockCollisionHeader *rec = uniqueBlocks->m_collision->m_headers[id];
+    sBCDGridVector extent;
+    sBCDGridVector dims;
 
     if (rot & 1) {
-        scratch[0] = rec[6];
-        scratch[1] = rec[5];
-        scratch[2] = rec[4];
+        extent.x = rec->extent.z;
+        extent.y = rec->extent.y;
+        extent.z = rec->extent.x;
     } else {
-        *(unsigned int *)&scratch[0] = *(unsigned int *)(rec + 4);
+        extent = rec->extent;
     }
     if (rot & 1) {
-        scratch[8] = rec[10];
-        scratch[9] = rec[9];
-        scratch[10] = rec[8];
+        dims.x = rec->dims.z;
+        dims.y = rec->dims.y;
+        dims.z = rec->dims.x;
     } else {
-        *(unsigned int *)&scratch[8] = *(unsigned int *)(rec + 8);
+        dims = rec->dims;
     }
 
-    // out.min = gridPos - extent, out.max = out.min + dims - 1, per axis. **THE TWO TRIPLES ARE NOT
-    // INTERCHANGEABLE.** The draft that shipped here read scratch[9]/[10] (the DIMS) for minY/minZ as well
-    // as for maxY/maxZ, which is a real behaviour bug (a brick's Y/Z extent became its grid size) AND four
-    // instructions short of retail. Retail separates them: the min pass reads the frame slots +1/+2
-    // (0x00402704 `mov edi,[esp+9]` and 0x00402721 `mov esi,[esp+0xa]`, both with push esi/push edi still
-    // live, so [esp+9] == frame+1) and the max pass re-reads frame slots +9/+a AFTER the pops (0x00402738
-    // `mov edx,[esp+9]`, 0x0040274c `mov ecx,[esp+0xa]`). maxX uses dims.x, masked early at 0x00402713
-    // `and ecx,0xff`; the -1 correction is `lea reg,[reg+reg*1-1]` three times (0x00402734/48/5c), and each
-    // min is RELOADED from `out` (0x00402732 `mov edx,[eax]` ...) rather than kept in a register, which is
-    // why the max expressions below are written in terms of out.min* and not in terms of locals.
-    out.minX = (unsigned char)gv.x - (*(unsigned int *)&scratch[0] & 0xff);
-    out.minY = (unsigned char)gv.y - (*(unsigned int *)&scratch[1] & 0xff);
-    out.minZ = (unsigned char)gv.z - (*(unsigned int *)&scratch[2] & 0xff);
-    out.maxX = out.minX + (*(unsigned int *)&scratch[8] & 0xff) - 1;
-    out.maxY = out.minY + (*(unsigned int *)&scratch[9] & 0xff) - 1;
-    out.maxZ = out.minZ + (*(unsigned int *)&scratch[10] & 0xff) - 1;
+    out.minX = (unsigned char)gv.x - (unsigned char)extent.x;
+    out.minY = (unsigned char)gv.y - (unsigned char)extent.y;
+    out.minZ = (unsigned char)gv.z - (unsigned char)extent.z;
+    out.maxX = out.minX + (unsigned char)dims.x - 1;
+    out.maxY = out.minY + (unsigned char)dims.y - 1;
+    out.maxZ = out.minZ + (unsigned char)dims.z - 1;
 }
 
 
@@ -1172,7 +1153,7 @@ void cBrickManager::AddBrickToGrid(int col, int flags, const sBCDGridVector &gv)
     size.b[1] = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
     size.b[2] = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
 
-    cBrickCollisionData *cd = *(cBrickCollisionData **)(*(int *)((char *)this + 0x1a0) + 0x27a04);
+    cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
     unsigned char *p = grid + dimX * (bounds.minZ + dimZ * bounds.minY) + bounds.minX;
     cur.b[0] = 0;
@@ -1201,7 +1182,7 @@ void cBrickManager::RemoveBrickFromGrid(int id, int rot, const sBCDGridVector &g
     size.b[1] = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
     size.b[2] = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
 
-    cBrickCollisionData *cd = *(cBrickCollisionData **)(*(int *)((char *)this + 0x1a0) + 0x27a04);
+    cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
     unsigned char *p = grid + dimX * (bounds.minZ + dimZ * bounds.minY) + bounds.minX;
     cur.b[0] = 0;

@@ -20,19 +20,8 @@ void operator delete(void *p);
 // the text is defined once instead of minting a TU-private copy here.
 extern char g_backslash53f9d0[];   // 0x0053f9d0                                 // 0x004a41b0 (engine op-delete)
 
-// cWorld / cLegoWorld vtables (masked-reloc externs). cLegoWorld : cWorld : cObject — the ctor installs
-// the cWorld vtable mid-way, then the final cLegoWorld vtable.
-extern void *cWorld_vtable;      // 0x00534b18  (cWorld intermediate)
-extern void *cLegoWorld_vtable;  // 0x00534ac8  (cLegoWorld final)
-
-// Construct-view of the cObject grand-base ctor (FUN_004a2e20, PS2 cObject::cObject 0x215d50; the
-// eObjType is passed BY VALUE). cWorld is a thin intermediate (vtable only, no ctor body), so the ctor
-// chains straight to cObject. The view avoids laying out cObject's fields under the offset model.
-struct cObjectCtorView { void Construct(eObjType type, sInitCObject *init, cAtomPhysics *phys); };  // 0x004a2e20
-
-// Direct-call view of String24's default ctor (FUN_004a2170) — the OG's layer-name loop calls it
-// UNCONDITIONALLY; `new (p) String24()` would add a placement-new null-guard the OG lacks.
-struct String24CtorView { void Construct(); };   // 0x004a2170 = String24::String24()
+// cWorld / cLegoWorld are real classes now (include/World.h, include/LoadWorld.h): the ctor's two vptr
+// stores, the cObject base ctor and the String24 layer-name construction are all compiler-emitted.
 
 // cLayerManager::GetObjectSize()  (OG 0x004e6600, 6B) — sizeof cLayerManager (vtable slot). PS2 twin
 // cLayerManager::GetObjectSize @0x26b200. `mov eax,imm; ret` is opt/backend-invariant.
@@ -51,9 +40,6 @@ void *cRegisterLayerManager::MakeGameObj(int version, void *initData)
 extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)
 
-// int/pointer field access on the huge cLegoWorld object via byte offset (Menu.cpp offset-macro style).
-#define WI(o) (*(int *)((char *)this + (o)))
-
 // cLegoWorld::LoadLayerMask(const String24&, int)  (OG 0x0049b190, 0x147 bytes) — push a new layer onto the
 // mask stack: record the layer name + the current objCount (f18) + the requested on/off (f20) into the top
 // stack entry, resolve the named layer mask (cLayerManager::GetLayerMask), force bit 0xfd to the requested
@@ -68,37 +54,30 @@ extern "C" void *memset(void *, int, unsigned int);
 // shape steers it. Same floor class as the twin cObject::GetcObject (ObjectControl.cpp, documented 88.9%).
 void cLegoWorld::LoadLayerMask(const String24 &name, int on)
 {
-    ((sLayerInfo *)((char *)this + 0x32f4))[WI(0x32f0)].name = name;
-    ((sLayerInfo *)((char *)this + 0x32f4))[WI(0x32f0)].f18 = WI(0x32e4);
-    ((sLayerInfo *)((char *)this + 0x32f4))[WI(0x32f0)].f20 = on;
+    m_layers[m_numLayers].name = name;
+    m_layers[m_numLayers].firstObject = m_numObjects;
+    m_layers[m_numLayers].on = on;
 
     cLayerMask mask;
     memset(&mask, 0, sizeof(mask));
-    ((cLayerManager *)WI(0x32e0))->GetLayerMask(name, mask);
+    m_layerManager->GetLayerMask(name, mask);
     if (mask.IsLayerOn(0xfd) != on)
         mask.FlipLayer(0xfd);
 
-    char **walker = (char **)((char *)this + 0xe0);
-    for (int i = 0; i < WI(0xdc); i++) {
-        char *field24 = *walker + 0x24;
-        unsigned char bit = (unsigned char)(*(unsigned int *)field24 >> 5);
-        if (mask.IsLayerOn(bit)) {
-            char *desc = *walker;
-            // The descriptor's name field at +4 IS a String24 -- ObjectFactory's first parameter is the
-            // oracle's `const String24&`, so the cast makes the existing pointer arithmetic explicit.
-            // Same address push, so codegen is unchanged.
-            void *o = g_classRegister.ObjectFactory(*(const String24 *)(desc + 4),
-                                                    *(int *)(desc + 0x20), field24, 1);
-            ((void **)WI(0x32e8))[WI(0x32e4)] = o;
-            if (((void **)WI(0x32e8))[WI(0x32e4)] != (void *)1)
-                WI(0x32e4)++;
+    for (int i = 0; i < m_numRecords; i++) {
+        sInitCObject *init = &m_records[i]->m_init;
+        unsigned char layer = init->control.m_layer;
+        if (mask.IsLayerOn(layer)) {
+            const String24 &cls = m_records[i]->m_className;
+            m_objects[m_numObjects] = (cObject *)g_classRegister.ObjectFactory(
+                cls, m_records[i]->m_dataSize, init, 1);
+            if (m_objects[m_numObjects] != (cObject *)1)
+                m_numObjects++;
         }
-        walker++;
     }
 
-    ((sLayerInfo *)((char *)this + 0x32f4))[WI(0x32f0)].count =
-        WI(0x32e4) - ((sLayerInfo *)((char *)this + 0x32f4))[WI(0x32f0)].f18;
-    WI(0x32f0)++;
+    m_layers[m_numLayers].count = m_numObjects - m_layers[m_numLayers].firstObject;
+    m_numLayers++;
 }
 
 // cLegoWorld::RemoveLayerMask(const String24&)  (OG 0x0049b2e0, 0x60 bytes) — pop the top layer-mask
@@ -108,14 +87,11 @@ void cLegoWorld::LoadLayerMask(const String24 &name, int on)
 // ignores it) but keeps the __thiscall RET 4. Correlated to PS2 RemoveLayerMask__10cLegoWorld @0x26abd0.
 void cLegoWorld::RemoveLayerMask(const String24 &name)
 {
-    int idx = --WI(0x32f0);
-    int n = ((sLayerInfo *)((char *)this + 0x32f4))[idx].count;
+    int idx = --m_numLayers;
+    int n = m_layers[idx].count;
     for (int i = 0; i < n; i++) {
-        int oi = --WI(0x32e4);
-        cObjectPV *o = ((cObjectPV **)WI(0x32e8))[oi];
-        if (o != 0)
-            o->ScalarDtor(1);
-        ((cObjectPV **)WI(0x32e8))[WI(0x32e4)] = 0;
+        delete m_objects[--m_numObjects];
+        m_objects[m_numObjects] = 0;
     }
 }
 
@@ -126,26 +102,24 @@ void cLegoWorld::RemoveLayerMask(const String24 &name)
 // Correlated to PS2 ShutdownGameObjects__10cLegoWorld @0x26aeb0 (PC iterates the +0x32ec array / obj-layer @+8).
 void cLegoWorld::ShutdownGameObjects()
 {
-    int count = WI(0x32f0);
-    sLayerInfo *layer = (sLayerInfo *)((char *)this + 0x32d0 + count * 0x24);
-    while (count > 0) {
+    int l = m_numLayers;
+    sLayerInfo *layer = &m_layers[l - 1];
+    for (; l > 0; l--) {
         cLayerMask mask;
         memset(&mask, 0, sizeof(mask));
-        ((cLayerManager *)WI(0x32e0))->GetLayerMask(layer->name, mask);
-        if ((int)mask.IsLayerOn(0xfd) != layer->f20)
+        m_layerManager->GetLayerMask(layer->name, mask);
+        if (mask.IsLayerOn(0xfd) != layer->on)
             mask.FlipLayer(0xfd);
 
-        int oc = WI(0x32e4);
-        cLayerManagerV **p = (cLayerManagerV **)WI(0x32ec) + oc - 1;
-        while (oc > 0) {
-            cLayerManagerV *obj = *p;
-            if (mask.IsLayerOn((unsigned char)((unsigned int)*(int *)((char *)obj + 8) >> 5)))
-                obj->ShutDownObject();          // vtable slot 7
+        int n = m_numObjects;
+        cObject **p = &m_initOrder[n - 1];
+        for (; n > 0; n--) {
+            cObject *obj = *p;
+            if (mask.IsLayerOn((unsigned char)(obj->m_objControl >> 5)))
+                obj->objSlot7();          // ShutDownObject (vtable slot 7)
             p--;
-            oc--;
         }
-        layer = (sLayerInfo *)((char *)layer - 0x24);
-        count--;
+        layer--;
     }
 }
 
@@ -155,20 +129,17 @@ void cLegoWorld::ShutdownGameObjects()
 // arrays @+0x32ec and @+0x32e8. Correlated to PS2 ShutDownObject__10cLegoWorld @0x26a8f0 (identical body).
 void cLegoWorld::ShutDownObject()
 {
-    cLayerManagerV *lm = (cLayerManagerV *)WI(0x32e0);
-    if (lm != 0) {
-        lm->ShutDownObject();               // slot 7
-        lm = (cLayerManagerV *)WI(0x32e0);  // OG reloads +0x32e0 before the delete
-        if (lm != 0)
-            lm->ScalarDtor(1);              // slot 0 (delete m_layerManager)
+    if (m_layerManager != 0) {
+        m_layerManager->objSlot7();          // its ShutDownObject (vtable slot 7)
+        delete m_layerManager;
     }
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    ms->FreeMemory(*(void **)((char *)this + 0xd8));
-    ((cObject *)this)->ShutDownObject();
+    ms->FreeMemory(m_recordBuffer);
+    cObject::ShutDownObject();
     ms = cMemorySystem::GetMemorySys();
-    ms->FreeMemory(*(void **)((char *)this + 0x32ec));
+    ms->FreeMemory(m_initOrder);
     ms = cMemorySystem::GetMemorySys();
-    ms->FreeMemory(*(void **)((char *)this + 0x32e8));
+    ms->FreeMemory(m_objects);
 }
 
 // cLegoWorld::cLegoWorld(sFileName&)  (OG 0x0049ae10, 0x6e bytes; PS2 __ct__10cLegoWorldFR9sFileName
@@ -187,21 +158,8 @@ void cLegoWorld::ShutDownObject()
 // changed; only the golden was blessed. A spine change nine ticks earlier had silently closed this and
 // nobody re-measured.
 cLegoWorld::cLegoWorld(sFileName &name)
+    : cWorld(name), m_numRecords(0), m_layerManager(0), m_numObjects(0), m_numLayers(0)
 {
-    ((cObjectCtorView *)this)->Construct(eObjType(1), 0, 0);   // cObject base ctor; eObjType(1) => 0x100
-    *(sFileName *)((char *)this + 0x58) = name;                // copy the source-file name (0x80 bytes)
-    *(void **)this = &cWorld_vtable;                           // cWorld vtable (intermediate)
-    WI(0xdc)   = 0;
-    WI(0x32e0) = 0;
-    WI(0x32e4) = 0;
-    WI(0x32f0) = 0;
-    char *p = (char *)this + 0x32f4;                           // the 10-entry layer-name array (stride 0x24)
-    int i = 10;
-    do {
-        ((String24CtorView *)p)->Construct();
-        p += 0x24;
-    } while (--i != 0);
-    *(void **)this = &cLegoWorld_vtable;                       // final cLegoWorld vtable
 }
 
 // ==================================================================================================
@@ -627,73 +585,52 @@ void cLegoRacer2Application::SaveConfigFile()
 // one step per object actually initialised.
 void cLegoWorld::InitialiseGameObjects(float from, float to)
 {
-    int n = WI(0x32e4);
-    int *dst = (int *)WI(0x32ec);
-    int *src = (int *)WI(0x32e8);
-    if (n > 0) {
-        do {
-            int v = *src;
-            src++;
-            *dst = v;
-            dst++;
-            n--;
-        } while (n != 0);
+    cObject **dst = m_initOrder;
+    cObject **src = m_objects;
+    int n;
+    for (n = m_numObjects; n > 0; n--)
+        *dst++ = *src++;
+
+    for (int i = 0; i < m_numObjects; i++) {
+        cObject **p = &m_initOrder[i];
+        cObject *obj = *p;
+        int key = obj->m_objType >> 8;
+        int j = i;
+        while (j > 0 && key < ((*(p - 1))->m_objType >> 8)) {
+            j--;
+            *p = *(p - 1);
+            p--;
+        }
+        *p = obj;
     }
 
-    int i = 0;
-    if (WI(0x32e4) > 0) {
-        do {
-            int obj = *(int *)(WI(0x32ec) + i * 4);
-            int *p = (int *)(WI(0x32ec) + i * 4);
-            // Shift ONCE, into the local: the OG computes `sar edx,8` for this object's key and keeps it,
-            // re-shifting only the neighbour each iteration. Written as `(a>>8) < (b>>8)` inside the
-            // condition, MSVC rewrites BOTH sides into a masked compare (`and reg,0xffffff00`), which is
-            // order-equivalent but not the OG's instruction stream.
-            int key = *(int *)(obj + 4) >> 8;
-            int j = i;
-            while (j > 0 && key < (*(int *)(p[-1] + 4) >> 8)) {
-                j--;
-                *p = p[-1];
-                p--;
-            }
-            *p = obj;
-            i++;
-        } while (i < WI(0x32e4));
-    }
-
-    // The step is written back into the `to` parameter -- the OG reuses the by-value argument as scratch.
+    // The step is written back into the `to` parameter (the OG reuses that slot as scratch).
     to = to - from;
-    if (WI(0x32e4) != 0)
-        to = to / (float)WI(0x32e4);
+    if (m_numObjects != 0)
+        to = to / (float)m_numObjects;
 
-    int lc = WI(0x32f0);
-    sLayerInfo *layer = (sLayerInfo *)((char *)this + 0x32f4);
-    if (lc > 0) {
-        do {
-            cLayerMask mask;
-            memset(&mask, 0, sizeof(mask));
-            ((cLayerManager *)WI(0x32e0))->GetLayerMask(layer->name, mask);
-            if ((int)mask.IsLayerOn(0xfd) != layer->f20)
-                mask.FlipLayer(0xfd);
+    float progress = from;
+    cLoadingScreensManager *loading = g_loadingScreens;
+    sLayerInfo *layer = m_layers;
+    for (int l = m_numLayers; l > 0; l--) {
+        cLayerMask mask;
+        memset(&mask, 0, sizeof(mask));
+        m_layerManager->GetLayerMask(layer->name, mask);
+        if (mask.IsLayerOn(0xfd) != layer->on)
+            mask.FlipLayer(0xfd);
 
-            int oc = WI(0x32e4);
-            cLayerManagerV **q = (cLayerManagerV **)WI(0x32ec);
-            if (oc > 0) {
-                do {
-                    cLayerManagerV *obj = *q;
-                    if (mask.IsLayerOn((unsigned char)((unsigned int)*(int *)((char *)obj + 8) >> 5))) {
-                        obj->InitialiseObject();          // vtable slot 4
-                        from = from + to;
-                        g_loadingScreens->SetLoadingProgress(from);
-                        g_loadingScreens->Update(0);
-                    }
-                    q++;
-                    oc--;
-                } while (oc != 0);
+        cObject **q = m_initOrder;
+        for (int k = m_numObjects; k > 0; k--) {
+            cObject *obj = *q;
+            if (mask.IsLayerOn((unsigned char)(obj->m_objControl >> 5))) {
+                obj->objSlot4();                  // InitialiseObject (vtable slot 4)
+                progress = progress + to;
+                loading->SetLoadingProgress(progress);
+                loading->Update(0);
             }
-            layer = (sLayerInfo *)((char *)layer + 0x24);
-            lc--;
-        } while (lc != 0);
+            q++;
+        }
+        layer++;
     }
 }
 

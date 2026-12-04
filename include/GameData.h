@@ -7,7 +7,7 @@
 // 2026-07-21 (hygiene audit) so the canonical home matches the oracle owner .cpp; Story Control.cpp and
 // Game Control.cpp include this header (StoryControl.h re-exports it for existing includers).
 
-struct sPlayerName;   // PlayerName.h — only referenced by const-ref (incomplete type suffices)
+#include "PlayerName.h"   // sPlayerName -- m_names[] is a by-value member array now
 
 // A 20-byte player-name buffer as stored in the sGameData table (POD view; the real sPlayerName has ctors).
 struct sGDName { unsigned short w[10]; };
@@ -46,7 +46,16 @@ struct cBestTimes {
 
 struct sGameData {
     void*   pad0;          // +0x00
-    sGDName m_names[8];    // +0x04  player-name buffers (stride 0x14)
+    sPlayerName m_names[2];   // +0x04  player-name buffers (stride 0x14). TWO, not 8: every user loops
+                           //        i < 2 (LegoSpecialChars) / m_numCharacters <= 2 (Story Control.cpp),
+                           //        and the laps table below starts right after them.
+    // +0x2c  per-track lap counts, [world][track-1] (track is 1-based, as in cBestTimes::lap). Reached by
+    // cNetworkControl::GetMyDataFromGameManager (PC 0x494b20 `((world+2)*5 + track)*4` == 0x2c +
+    // world*0x14 + (track-1)*4; PS2 0x305980 the same +0x28 + world*0x14 + track*4). World count 5 is
+    // TODO: bounded by the sound settings at +0x98; PS2 DefaultNumberOfLapsPerTrack (0x37d690, 16 ints,
+    // Secondaries.cpp) is the likely default source but its copy into here is not yet located.
+    int     m_laps[5][5];  // +0x2c
+    char    _pad90[0xa4 - 0x90];   // +0x90  (+0x98/+0x9c sound settings, +0xa0 sound quality: Secondaries.cpp views)
     // ADDITIVE 27.11.2026 (Story Control.cpp raw cleanup): the run-time (merged / unlocked-worlds) lock
     // data. cStoryManager merges its save-slot copies into these (BonusVortexActivated / ActivateCheat
     // cTrackLockData::Merge on +0x220, InformRaceResult cCarLockData::Merge on +0x240). The gap below is

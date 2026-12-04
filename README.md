@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **12.0 %** of game code bytes `####..........................`  
-Byte-identical: **28.3 %** of game functions `#########.....................`
+Byte-identical: **12.4 %** of game code bytes `####..........................`  
+Byte-identical: **28.7 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,045 (28.3 %) | 126,354 (12.0 %) |
+| Byte-identical with the original | 2,071 (28.7 %) | 131,049 (12.4 %) |
 | Reimplemented, accepted near-match | 55 | 23,249 |
-| Written, not yet byte-identical | 983 | 332,235 |
-| Not yet written | 4,132 | 574,788 |
+| Written, not yet byte-identical | 958 | 327,551 |
+| Not yet written | 4,131 | 574,777 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,162
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,134
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -65,8 +65,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 15/21 | 67.9 % |
 | `src/boulder/BoulderSpitter.cpp` | 2/4 | 30.0 % |
-| `src/brick/BrickBuilder.cpp` | 13/30 | 14.2 % |
-| `src/brick/BrickCollision.cpp` | 3/4 | 56.6 % |
+| `src/brick/BrickBuilder.cpp` | 16/30 | 28.8 % |
+| `src/brick/BrickCollision.cpp` | 4/4 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 0/1 | 0.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
 | `src/brick/LegoBricks.cpp` | 13/14 | 64.2 % |
@@ -165,7 +165,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 6/7 | 80.8 % |
 | `src/loadworld/Layers.cpp` | 1/2 | 60.1 % |
-| `src/loadworld/LoadWorld.cpp` | 31/39 | 34.6 % |
+| `src/loadworld/LoadWorld.cpp` | 37/39 | 80.8 % |
 | `src/localisation/LocalisationStrings.cpp` | 5/8 | 40.3 % |
 | `src/magnatrack/MagnaTrack.cpp` | 3/3 | 100.0 % |
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
@@ -173,10 +173,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/Maths.cpp` | 3/27 | 3.4 % |
 | `src/mech/StomperMech.cpp` | 5/6 | 32.0 % |
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
-| `src/menu/Menu.cpp` | 41/59 | 11.3 % |
+| `src/menu/Menu.cpp` | 49/59 | 16.2 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 11/16 | 25.0 % |
-| `src/menu_items/MenuItems.cpp` | 30/45 | 32.3 % |
+| `src/menu_items/MenuItems.cpp` | 31/46 | 32.4 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 33/46 | 58.2 % |
@@ -185,7 +185,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 3/5 | 65.0 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
-| `src/network/NetworkControl.cpp` | 15/25 | 40.0 % |
+| `src/network/NetworkControl.cpp` | 22/25 | 75.8 % |
 | `src/network/NetworkHelper.cpp` | 12/12 | 100.0 % |
 | `src/network/Networking.cpp` | 1/1 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 11/13 | 55.7 % |

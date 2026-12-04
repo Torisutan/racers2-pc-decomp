@@ -18,6 +18,8 @@ struct cNameEntry : cMenuItem {
     void HighlightUnderString(int on);                                        // 0x00424d10 (PS2 0x320520)
     // Tint the char-grid cell (or special button) at the current cursor row/col @+0x1dc/+0x1e0.
     void HighlightActiveChars(int active);                                    // 0x00424c80 (PS2 0x320400)
+    // the entered name string (wide). cMenuManager::GetNameEntryString 0x00423940 calls it. [declared-only]
+    unsigned short *GetName();                                                // 0x00425460 (PS2 __..GetName 0x320cc0)
 
     // Own data (04.12.2026) from the ctor 0x004243b0 and the bodies in Name Entry.cpp; names [inferred].
     char         _unk48[0x5c - 0x48];   // +0x48

@@ -59,10 +59,7 @@
   },
   "src/brick/BrickBuilder.cpp": {
    "CHARARITH": 2,
-   "OFFSET": 13
-  },
-  "src/brick/BrickCollision.cpp": {
-   "OFFSET": 3
+   "OFFSET": 8
   },
   "src/brick/BrickModifier.cpp": {
    "OFFSET": 1
@@ -296,8 +293,7 @@
    "OFFSET": 2
   },
   "src/loadworld/LoadWorld.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 21
+   "OFFSET": 1
   },
   "src/localisation/LocalisationStrings.cpp": {
    "CHARARITH": 2

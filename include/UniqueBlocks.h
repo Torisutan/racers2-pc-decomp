@@ -26,11 +26,33 @@ class cLegoUniqueBlocks;   // owner (defined below)
 
 // sBCDGridVector (Brick Collision.cpp) — a voxel-grid coordinate: 3 signed-byte axes (x,y,z) + 1 pad byte, so
 // a whole vector copies as one dword. RotateGridCoords maps input coords through a 90-degree orientation.
-struct sBCDGridVector { char x, y, z, w; };   // 4 bytes
+// INLINE DEFAULT CTOR zeroing x,y,z (not w) -- evidence 04.12.2026: OG GetVoxelFlags 0x004036d0 byte-zeroes
+// BOTH of its sBCDGridVector locals (dims too, right before the dword copy overwrites it), and the inlined
+// cBrickManager ctor in cCarBuilderManager::Initialise runs a 36 x 3-byte zero loop over brickGrid[36].
+struct sBCDGridVector {
+    char x, y, z, w;
+    sBCDGridVector() { x = 0; y = 0; z = 0; }
+};   // 4 bytes
+
+// sBlockCollisionHeader [inferred name] -- the head of one block's collision file as
+// ReadBrickCollisionData (PS2 0x002d37f0) reads it whole into the grid buffer; the voxel bytes follow at +0xc
+// (ReadBrickCollisionData stores header+0xc as the block's voxel pointer). Field roles from GetBrickBounds
+// (PS2 0x002bfa90: min = gridPos - extent, max = min + dims - 1) and GetVoxelFlags (dims @+8).
+struct sBlockCollisionHeader {
+    int            _unk00;      // +0x00  never read by the bodies seen so far
+    sBCDGridVector extent;      // +0x04  [inferred] anchor offset of the block inside its own grid
+    sBCDGridVector dims;        // +0x08  grid dimensions (x,y,z)
+};
 
 struct cBrickCollisionData {
     cLegoUniqueBlocks *owner;   // +0x00  owning cLegoUniqueBlocks
     void              *grid;    // +0x04  140000-byte voxel-flag buffer (high heap)
+    // LAYOUT 04.12.2026 from PS2 ReadBrickCollisionData: +8 = owner's block count (owner+0x1f8), then
+    // per block a header pointer (+0xc) and a voxel pointer (+0x80c = header+0xc); 0 for inactive blocks.
+    // sizeof 0x100c = the OG's operator new size (UniqueBlocks.cpp InitialiseObject).
+    int                    m_numBlocks;          // +0x008
+    sBlockCollisionHeader *m_headers[0x200];     // +0x00c
+    unsigned char         *m_voxels[0x200];      // +0x80c
     cBrickCollisionData(cLegoUniqueBlocks *owner);   // 0x004034e0 (PS2 cBrickCollisionData 0x002d3670)
     ~cBrickCollisionData();     // 0x00403510
     static void RotateGridCoords(const sBCDGridVector &dims, sBCDGridVector &out,
@@ -51,6 +73,7 @@ struct cBrickCollisionData {
     // this PC body but is NOT attested for 0x00403770. TODO: revisit only with evidence for the address.
     unsigned char GetVoxelFlagsByte(int block, int rot, const sBCDGridVector &pos);   // 0x00403770
 };
+typedef char _chk_cBrickCollisionData_size[(sizeof(cBrickCollisionData) == 0x100c) ? 1 : -1];
 
 // sUniqueBlockData -- a 0x80-byte name followed by the type + three brick attributes.
 //
