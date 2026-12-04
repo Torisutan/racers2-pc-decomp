@@ -21,14 +21,14 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.9 %** of game code bytes `####..........................`  
-Byte-identical: **28.3 %** of game functions `########......................`
+Byte-identical: **12.0 %** of game code bytes `####..........................`  
+Byte-identical: **28.3 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,044 (28.3 %) | 126,233 (11.9 %) |
+| Byte-identical with the original | 2,045 (28.3 %) | 126,354 (12.0 %) |
 | Reimplemented, accepted near-match | 55 | 23,249 |
-| Written, not yet byte-identical | 984 | 332,356 |
+| Written, not yet byte-identical | 983 | 332,235 |
 | Not yet written | 4,132 | 574,788 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -104,7 +104,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
 | `src/control/ControlGeneric.cpp` | 15/22 | 23.3 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 1/6 | 6.2 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 2/6 | 9.3 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 6/6 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 7/10 | 44.8 % |

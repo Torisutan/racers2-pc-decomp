@@ -270,6 +270,7 @@
 [4279040, "src/controllerconfig/ControllerConfig.cpp", null, null, null, null, null, "CONFLICT", "main", "2026-11-27T11:43:12", "match_function_2 PASS + raw_golden_check RAW-EXACT, but verify_tu FAIL (no byte-identical candidate among 7 in the TU) - investigate _$E1 attribution before DONE"]
 [4281552, null, "base", null, null, 0.0, 0.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T5 skeleton>=90"]
 [4282544, "src/controllerconfig/ControllerConfig.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/controllerconfig/ControllerConfig.cpp:52 cControllerConfig::ShutDown", "2026-11-27T09:05:49", null]
+[4282544, "src/controllerconfig/ControllerConfig.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T11:19:54", null]
 [4287136, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/controllerconfig/ControllerConfig.cpp:25 int *base = (int *)(*(int *)((char *)this + 0x104) + 0xc);"]
 [4287264, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/leaguetracks/LeagueTracks.cpp:18 char *b = (char *)this;"]
 [4287360, "src/menu_items/MenuItems.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_items/MenuItems.cpp:134 cMenuItem::Initialise", "2026-11-27T09:05:49", null]

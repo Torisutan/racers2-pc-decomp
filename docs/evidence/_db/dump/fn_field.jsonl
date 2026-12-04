@@ -6936,7 +6936,7 @@
 ["0x004157f0", "pc_addr", "\"0x004157f0\""]
 ["0x004157f0", "pc_size", "\"0xb3\""]
 ["0x004157f0", "ps2_addr", "\"0x00329920\""]
-["0x004158b0", "match", "\"100 pct skeleton+byte-match (base, 36/36 insns, first try). Tear down the two cStringSelect option widgets (@+0x180 then @+0x17c): fire each widget's slot-2 (byte 8) cleanup virtual, then inline ~cStringSelect (restore vtable 0x52fafc, chain to ~cMenuItem 0x419730, operator delete) and null the slot. Two identical mirror blocks. PS2 body confirmed. Placeholder-virtual view for the slot-2 vcall + manual vtable-restore-then-basedtor-then-delete inlined-scalar-dtor pattern.\""]
+["0x004158b0", "match", "\"BYTE-OK via rematch_rows 2026-12-04 (raw-free rewrite)\""]
 ["0x004158b0", "notes", "\"Tier 2. NEW TU Controller Config.cpp (src/controllerconfig/ControllerConfig.cpp, include/ControllerConfig.h). Worklist-driven session.\""]
 ["0x004158b0", "obj_label", "\"?ShutDown@cControllerConfig@@UAEXXZ\""]
 ["0x004158b0", "pc_addr", "\"0x004158b0\""]
