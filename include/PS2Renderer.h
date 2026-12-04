@@ -15,8 +15,7 @@
 // transferred from the PS2 cPS2Renderer overrides (see Renderer.h).
 //
 // The 90 overrides of cRenderer's pure slots are declared so the class is not abstract (MSVC6 C2259 refuses
-// even an `extern` object of an abstract class). Signatures are Renderer.h's placeholders: only slot order,
-// names and PC argument COUNTS are attested.
+// even an `extern` object of an abstract class). Renderer.h records the evidence for each slot.
 #include "Renderer.h"
 
 #include <windows.h>
@@ -106,7 +105,7 @@ struct cPS2Renderer : cRenderer {
     virtual int CreateAVIVideoFile(int, int);   // slot  70  -> PC 0x004ea460
     virtual int SetupTextureRedirection(int, int);   // slot  71  -> PC 0x004db900
     virtual int SetTextureCoordModifier(int, int);   // slot  72  -> PC 0x004dfd10
-    virtual int SetRenderPipeline(int);   // slot  73  -> PC 0x004e0560
+    virtual void SetRenderPipeline(eRenderPipeline);   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha();   // slot  74  -> PC 0x004ac060
     virtual int SetCustomAlpha(int);   // slot  75  -> PC 0x004ac070
     virtual int GetPerformanceStats(int);   // slot  76  -> PC 0x004ac080
@@ -114,8 +113,8 @@ struct cPS2Renderer : cRenderer {
     virtual int RenderLineList(int, int);   // slot  78  -> PC 0x004e02d0
     virtual int RenderTriangleList(int, int);   // slot  79  -> PC 0x004e03d0
     virtual int RenderPolygon(int);   // slot  80  -> PC 0x004e0db0
-    virtual int SetupParticleRendering(int, int, int, int);   // slot  81  -> PC 0x004df6b0
-    virtual int RenderParticle(int);   // slot  82  -> PC 0x004df7d0
+    virtual void SetupParticleRendering(int, eTransparencyType, float, float); // slot 81, PC 0x004df6b0
+    virtual void RenderParticle(cParticle &);   // slot 82, PC 0x004df7d0
     virtual int RenderParticleSetup(int);   // slot  83  -> PC 0x004df6e0
     virtual int RenderShadowVolume(int);   // slot  84  -> PC 0x004dffb0
     virtual int RenderShadow();   // slot  85  -> PC 0x004e00d0

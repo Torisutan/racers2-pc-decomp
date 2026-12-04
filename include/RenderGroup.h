@@ -39,8 +39,11 @@ struct sRenderGroupRec {          // 8-byte record
 //      expansion. Giving it an inline body would change codegen for every consuming TU at once, so it is
 //      a spine task in its own right and must be gated across all of them.
 struct cRenderGroup {
-    unsigned short  f0, f2, f4, f6;   // +0x00..+0x07
-    int             f8, fc, f10, f14; // +0x08..+0x17
+    unsigned short  f0, f2, f4, f6;   // +0 triangle count, +2 vertex count, +6 draw flags
+    int             f8;              // +0x08
+    struct cVertexBuffer *fc;       // +0x0c, vertex buffer
+    struct cPrimitiveBuffer *f10;    // +0x10, index buffer, consumed by vizReset and vizAddMesh
+    int             f14;             // +0x14
     unsigned short  f18;              // +0x18
     unsigned char   f1a;              // +0x1a
     unsigned char   f1b;              // +0x1b

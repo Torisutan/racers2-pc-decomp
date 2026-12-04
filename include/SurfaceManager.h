@@ -1,31 +1,57 @@
 #ifndef LR2_SURFACEMANAGER_H
 #define LR2_SURFACEMANAGER_H
 
-// Physical Surface Properties.cpp — cSurfaceManager: fixed-stride surface-record table (stride 0x14,
-// records at this+0x58). PS2 oracle: cSurfaceManager (0x32efb0). PC GetpSurface 0x004e7de0 (pattern-
-// anchored: `this + idx*0x14 + 0x58`). Name string "cSurfaceManager" @0x54af44 -- an earlier note here
-// called it "SurfaceManager" @0x54af45 and "unreferenced"; both are wrong. The string starts one byte
-// earlier (the leading 'c' is part of it) and IS referenced: the file-scope initialiser at 0x004e7e00
-// pushes 0x0054af44 into cClassRegistration::cClassRegistration.
-
 #include "ClassRegistration.h"
+#include "MobilePhysics.h"
+#include "Object.h"
 
-struct cSurface;
+// PAL 0x0032f1f0 copies 64 property records and 64 strings. The field copies match
+// cAtomPhysics::GetSurfacePropsAtPos at 0x00214830, and each string uses the twelve
+// byte-pair copies seen for cObject's two String24 names at 0x00215d50. Member names are inferred.
+struct sSurfaceManagerData {
+    enum { SurfaceCount = 64 };
+    sPhysicalSurfaceProps surfaces[SurfaceCount];
+    String24 names[SurfaceCount];                 // +0x500
+};
 
-class cSurfaceManager {
+// Both factories copy the surface data immediately following the sInitCObject.
+struct sInitSurfaceManager : sInitCObject {       // [inferred type name]
+    sSurfaceManagerData data;                     // +0x34
+};
+
+// The PC base vtable at 0x00536d64 ends with two pure virtuals. The derived table
+// at 0x00536d08 implements both and appends GetObjectSize.
+class cSurfaceManagerBase : public cObject {
 public:
-    int GetObjectSize();              // 0x004e7e80
-    cSurface* GetpSurface(int idx);   // 0x004e7de0  return (cSurface*)(this + idx*0x14 + 0x58)
+    cSurfaceManagerBase(sInitCObject *init) : cObject(eObjType(9), init, 0)
+    {
+        pSurfaceManager = this;
+    }
+
+    virtual ~cSurfaceManagerBase() { pSurfaceManager = 0; }
+    virtual sPhysicalSurfaceProps *GetpSurface(int index) = 0; // PC slot 20
+    virtual void CheatMode_RallySurfaces() = 0;                // PC slot 21
+    static cSurfaceManagerBase *pSurfaceManager;               // 0x006843dc
 };
 
-// cRegisterSurfaceManager -- object-registry factory for cSurfaceManager (PS2 cRegisterSurfaceManager,
-// Physical Surface Properties.cpp). NEW STRUCT. Base proved by the initialiser at 0x004e7e00: string
-// 0x0054af44 ("cSurfaceManager"), global 0x006843c0, call 0x004bd200, registry vtable 0x00536cf8 at +0.
-// Only the ctor is declared: MakeGameObj 0x004e7e20 is rowed IDENTIFIED with no src, i.e. not yet
-// reconstructed, so declaring it would overstate what exists.
+class cSurfaceManager : public cSurfaceManagerBase {
+public:
+    cSurfaceManager(sInitSurfaceManager *init)
+        : cSurfaceManagerBase(init), m_data(init->data) {}
+    virtual sPhysicalSurfaceProps *GetpSurface(int index);     // 0x004e7de0
+    virtual void CheatMode_RallySurfaces();                    // 0x004e7ec0
+    virtual int GetObjectSize();                               // 0x004e7e80, slot 22
+
+private:
+    sSurfaceManagerData m_data;                   // +0x58
+};
+
+typedef char sSurfaceManagerData_size[(sizeof(sSurfaceManagerData) == 0xb00) ? 1 : -1];
+typedef char cSurfaceManager_size[(sizeof(cSurfaceManager) == 0xb58) ? 1 : -1];
+
 struct cRegisterSurfaceManager : cClassRegistration {
-    cRegisterSurfaceManager();        // 0x004e7e00  the file-scope initializer
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    cRegisterSurfaceManager() : cClassRegistration("cSurfaceManager") {}
+    virtual void *MakeGameObj(int version, void *initData);
 };
 
-#endif // LR2_SURFACEMANAGER_H
+#endif

@@ -11,6 +11,11 @@
 
 struct Vector;
 
+void vizSetVertexPack(Vector *vertices, int count, int strideBytes);
+void vizSetTrianglePack(unsigned short *indices, int count, int strideBytes);
+void vizReset();                         // PC 0x004e8830, PAL 0x00211a90
+void vizSetToDefault(int restoreCamera);  // PC 0x004e8b80, PAL 0x00211f60
+
 // cRGBA -- the 4-byte colour value type these take. TYPE NAME attested by the mangling (`5cRGBA`); it is a
 // DIFFERENT type from Overlay.h's cBGRA, which has the opposite component order. Field order here follows
 // the name: cCheckPointSupervisor::VisualiseCPLinks fills it 255,255,0,255 (yellow) as bytes +0,+1,+2,+3.

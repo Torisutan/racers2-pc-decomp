@@ -11,6 +11,7 @@ extern int gPhysicsResetFrames;   // DAT_00549bb0
 
 // cMobilePhysics — mobile rigid-body physics. Only the static frame-reset hook is modelled here so far.
 #include "MobilePhysics.h"   // cMobilePhysics spine (ResetPhysicsValues = FUN_004a6190)
+#include "SurfaceManager.h"
 
 // cMobilePhysics::ResetPhysicsValues()  (OG FUN_004a6190, 0x1b bytes; PS2 0x214550) -- outside the editor,
 // arm the physics reset countdown. Static (no `this`); GetApp()->IsEditor() gates it.
@@ -20,39 +21,12 @@ void cMobilePhysics::ResetPhysicsValues()
         gPhysicsResetFrames = 100;
 }
 
-// The surface-property provider singleton @0x006843dc. THIS ADDRESS IS REFERENCED NOWHERE ELSE IN THE TREE
-// -- a new global, and a POINTER: the body loads its contents and then reads a vptr from that. Only slot 20
-// (+0x50) is exercised, taking one dword and returning the 0x14 property block.
-//
-// **DELIBERATELY NOT TYPED AS cTerrain2.** LR2.MAP's `cTerrain2::GetSurfacePropsAtPos(sPhysicalSurfaceProps&,
-// const Vector&, float)` makes the terrain the obvious candidate, but include/Terrain2.h models NO vtable at
-// all (it declares only `virtual ~cTerrain2()`), and the arities disagree -- the oracle's
-// `cTerrain2::GetSurfaceProps` takes three arguments where this call passes one. An address-named TU-local
-// view claims nothing (the 32n rule); promoting it would be a guess.
-struct cSurfacePropsProvider6843dc {
-    virtual void s0() {}  virtual void s1() {}  virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {}  virtual void s5() {}  virtual void s6() {}  virtual void s7() {}
-    virtual void s8() {}  virtual void s9() {}  virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual sPhysicalSurfaceProps *GetPropsForId(int id);   // slot 20 (+0x50)
-};
-extern cSurfacePropsProvider6843dc *gSurfacePropsProvider;   // 0x006843dc
-
-// cAtomPhysics::GetSurfaceProps()  (OG 0x004a6440, 0x11 bytes, ends 0x004a6451 then FIFTEEN `90`)
-// Eight instructions: hand this body's surface id (@+0x58) to the provider singleton and return its block.
-// `ret` with NO stack cleanup = a nullary thiscall, matching the oracle's `GetSurfaceProps()`.
-//
-// **THE RETURN TYPE CAME FROM THE CALLER, NOT FROM THIS BODY.** Nothing here reveals what
-// `call [edx+0x50]` yields -- the value is simply returned. Its caller 0x004a6460 does `mov esi,eax` then
-// `rep movsd` with ECX=5, so EAX is a pointer to a 0x14 struct. That, plus the oracle's Metrowerks length
-// prefix `R21sPhysicalSurfaceProps`, fixes both the type and its size without a guess.
-//
-// `f58` was already modelled in the cAtomPhysics spine, so no layout claim is added here.
+// cAtomPhysics::GetSurfaceProps()  (PC 0x004a6440, PAL 0x00214810).
+// PC slot 20 is cSurfaceManager::GetpSurface. PAL calls it through the named pSurfaceManager.
 sPhysicalSurfaceProps *cAtomPhysics::GetSurfaceProps()
 {
-    cSurfacePropsProvider6843dc *p = gSurfacePropsProvider;
-    return p->GetPropsForId(f58);
+    cSurfaceManagerBase *manager = cSurfaceManagerBase::pSurfaceManager;
+    return manager->GetpSurface(f58);
 }
 
 // cAtomPhysics::GetSurfacePropsAtPos(sPhysicalSurfaceProps &, const Vector &, float)

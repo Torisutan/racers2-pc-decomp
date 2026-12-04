@@ -377,13 +377,10 @@
   },
   "src/splines/Splines.cpp": {
    "CHARARITH": 4,
-   "OFFSET": 25
+   "OFFSET": 20
   },
   "src/sunshine/Sunshine.cpp": {
    "OFFSET": 24
-  },
-  "src/surface/SurfaceManager.cpp": {
-   "OFFSET": 1
   },
   "src/terrain/TerrainCollision.cpp": {
    "OFFSET": 7
@@ -422,8 +419,7 @@
    "CHARARITH": 2
   },
   "src/viz/VisualizationObjects.cpp": {
-   "ASM": 21,
-   "OFFSET": 6
+   "ASM": 21
   },
   "src/water/Water.cpp": {
    "OFFSET": 11

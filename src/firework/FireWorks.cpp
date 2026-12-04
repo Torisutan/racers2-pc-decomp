@@ -210,7 +210,7 @@ void cFireWork::GetParticles(const Vector &pos)
                 p->m_f54 = 0.0f;
                 p->m_user58 = 0.0f;
                 p->_unk5c = 0;
-                p->m_mode = 4;
+                p->m_mode = TRANSPARENCY_ADDITIVE;
                 p->m_size = 1.0f;
                 p->m_tex = m_trailTex;
             }

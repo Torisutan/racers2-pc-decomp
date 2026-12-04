@@ -40,9 +40,8 @@ struct cParticle;
 struct cStartLights {
     virtual void v0() {} virtual void v1() {}
     virtual void Render();               // slot 2 (+0x08)  0x0040ef50 -- frustum-cull then submit slot 0
-    virtual void v3() {}
-    // slot 4 (vtable +0x10) -- reached by cStartLightsManager::End(). Slot number only; no oracle name.
-    virtual void Slot10();
+    virtual void RenderDirectly(void *); // slot 3, PC 0x0040f010, PAL 0x002b3830
+    virtual void Shutdown();             // slot 4, PC 0x0040f0a0, PAL 0x002b3900
     cParticle *m_particles[6];           // +0x04..+0x18  light particles from gParticleManager
     int        m_numParticles;           // +0x1c  how many slots Initialise filled
     char       pad20[0x24 - 0x20];

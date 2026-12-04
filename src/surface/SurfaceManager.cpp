@@ -1,30 +1,34 @@
-// Physical Surface Properties.cpp — cSurfaceManager::GetpSurface (PC reconstruction).
-// PS2 oracle: Physical Surface Properties.cpp. See include/SurfaceManager.h. Backend: base.
-
+// Physical Surface Properties.cpp
 #include "SurfaceManager.h"
 
-// cSurfaceManager::GetObjectSize()  (OG 0x004e7e80, 6B) — sizeof cSurfaceManager (vtable slot). PS2 twin
-// cSurfaceManager::GetObjectSize @0x32f0a0. `mov eax,imm; ret` is opt/backend-invariant.
-int cSurfaceManager::GetObjectSize() { return 0xb58; }
+cSurfaceManagerBase *cSurfaceManagerBase::pSurfaceManager; // 0x006843dc
 
-// cSurfaceManager::GetpSurface(int)  (OG 0x004e7de0, 0x0e bytes)
-cSurface* cSurfaceManager::GetpSurface(int idx)
+// 0x004e7de0, PAL 0x0032efb0
+sPhysicalSurfaceProps *cSurfaceManager::GetpSurface(int index)
 {
-    return (cSurface*)((char*)this + idx * 0x14 + 0x58);
+    return &m_data.surfaces[index];
 }
 
-// cRegisterSurfaceManager::cRegisterSurfaceManager()  (OG 0x004e7e00, 0x1a bytes) -- the 0x1a registration
-// idiom. Identity is from the DECODED OPERANDS, not the score: 4 of the 5 instructions carry a masked
-// reloc, so every member of this idiom byte-matches every other. The pushed string at 0x0054af44 reads
-// "cSurfaceManager"; the receiver 0x006843c0 is also the store destination; the call is the shared base
-// ctor 0x004bd200; the stored value 0x00536cf8 is the registry's own vtable.
-// ATTRIBUTION: sandwiched between rowed src/surface functions, AND corroborated by the oracle -- the PS2
-// owner of every cSurfaceManager symbol is "Physical Surface Properties.cpp", which is this TU.
-extern int cRegisterSurfaceManager_vt;            // 0x00536cf8 -- slots NOT read
-
-inline cRegisterSurfaceManager::cRegisterSurfaceManager()
-    : cClassRegistration((char *)"cSurfaceManager")
+// 0x004e7e80, PAL 0x0032f0a0
+int cSurfaceManager::GetObjectSize()
 {
+    return sizeof(*this);
 }
 
-cRegisterSurfaceManager gRegisterSurfaceManager;  // 0x006843c0
+// 0x004e7ec0, PAL 0x0032efd0. Both builds retain the same two single-precision coefficients.
+void cSurfaceManager::CheatMode_RallySurfaces()
+{
+    for (int i = 0; i < sSurfaceManagerData::SurfaceCount; ++i) {
+        float grip = m_data.surfaces[i].m_f00;
+        m_data.surfaces[i].m_f00 = grip * (3.1250002f * grip - 2.1250002f);
+    }
+}
+
+// The registry initializer at 0x004e7e00 calls cClassRegistration with this object.
+cRegisterSurfaceManager RegisterSurfaceManager;   // 0x006843c0
+
+// 0x004e7e20, PAL 0x0032f120
+void *cRegisterSurfaceManager::MakeGameObj(int, void *initData)
+{
+    return new cSurfaceManager((sInitSurfaceManager *)initData);
+}

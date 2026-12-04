@@ -42,18 +42,6 @@ struct cModelResources {
 #include "ShadowInfo.h"     // sShadowInfo (0x38; hoisted 2026-12-04 from the local views here + Shadows.cpp)
 extern void *operator new(unsigned int size);      // engine op-new wrapper (OG 0x004a4190)
 
-// cDetailLevel (PS2 Models.cpp) — a level-of-detail record. The ctor zeros three dword fields @+8/+0xc/+0x10.
-// PS2 twin __ct__12cDetailLevelFv 0x20be70 (identical: sw $zero to +8/+0xc/+0x10, jr $ra).
-struct cDetailLevel {
-    int f0, f4;        // +0x00, +0x04 (untouched by ctor)
-    int f8, fc, f10;   // +0x08, +0x0c, +0x10 = zeroed
-
-    cDetailLevel();    // 0x4a8ec0
-    // 0x004a7c60 [declared-only] — named by the PS2 twin of ~cModel
-    // (Delete__12cDetailLevelFv). Was on the models-subsystem wanted list.
-    void Delete();
-};
-
 // cModel (PS2 Models.cpp) — a loaded model. detailLevels ptr @+0xc (records stride 0x14: groupCount@+8,
 // groupRecs@+0x10), detailCount @+0x20. Each group record (stride 0x3c) has texstageCount@+0x18 and an
 // array of 8-byte texstage entries from +0x20 (the texture id is the leading short of each entry).
@@ -489,9 +477,9 @@ cRenderGroup::~cRenderGroup()
 // cDetailLevel::cDetailLevel() — OG 0x4a8ec0. Zero the three dword fields @+8/+0xc/+0x10.
 cDetailLevel::cDetailLevel()
 {
-    f8 = 0;
-    fc = 0;
-    f10 = 0;
+    groupCount = 0;
+    groupData = 0;
+    groups = 0;
 }
 
 // cDetailLevel::Delete()  (OG 0x004a7c60, 0x5a bytes; PS2 Delete__12cDetailLevelFv) — release the two
@@ -503,15 +491,15 @@ cDetailLevel::cDetailLevel()
 // operator delete 0x004a41b0. Sole caller: cModel::~cModel's LOD walk (Models.cpp ~1096).
 void cDetailLevel::Delete()
 {
-    if (f10 != 0) {
-        delete[] (cRenderGroup *)f10;
-        f10 = 0;
+    if (groups != 0) {
+        delete[] groups;
+        groups = 0;
     }
-    if (fc != 0) {
-        ::operator delete((void *)fc);
-        fc = 0;
+    if (groupData != 0) {
+        ::operator delete(groupData);
+        groupData = 0;
     }
-    f8 = 0;
+    groupCount = 0;
 }
 
 

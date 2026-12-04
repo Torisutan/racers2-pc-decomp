@@ -96,7 +96,7 @@ void cStartLightsManager::End()
     SetLightColour(1, 0);
     SetLightColour(2, 0);
     cStartLights *lights = &m_lights;
-    lights->Slot10();
+    lights->Shutdown();
     m_sounds[0]->Slot38();
     m_sounds[1]->Slot38();
 }
@@ -303,6 +303,36 @@ void cStartLights::Initialise()
     for (int k = i; k < 6; k++)
         m_particles[k] = 0;
     m_state = 0;
+}
+
+// cStartLights::RenderDirectly(void*)  (PC 0x0040f010, PAL 0x002b3830)
+void cStartLights::RenderDirectly(void *)
+{
+    cParticle **slot = m_particles;
+    if (*slot != 0) {
+        gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
+        cParticle *lead = *slot;
+        float size = lead->m_size;
+        float scale = lead->m_f38;
+        gpRenderer->SetupParticleRendering(lead->m_tex.handle, lead->m_mode,
+                                           scale, size);
+        for (int i = 0; i < m_numParticles; ++i, ++slot) {
+            if (*slot != 0)
+                gpRenderer->RenderParticle(**slot);
+        }
+        gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
+    }
+}
+
+// cStartLights::Shutdown()  (PC 0x0040f0a0, PAL 0x002b3900)
+void cStartLights::Shutdown()
+{
+    cParticle **slot = m_particles;
+    for (int i = 0; i < m_numParticles; ++i, ++slot) {
+        gParticleManager.FreeParticle(*slot);
+        *slot = 0;
+    }
+    m_numParticles = 0;
 }
 
 #include "CullingPlanes.h"   // IsSphereInside -- INLINED at every PC call site (proven byte-exact 15u)

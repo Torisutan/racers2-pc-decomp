@@ -1,42 +1,11 @@
-// Splines.cpp - cSpline / cCubicSpline / cRegisterSpline (the spline compiland). PS2 oracle:
-// Splines.cpp (LR2.MAP). Fresh TU opened 2026-10-18 (ops id impl-tier1-splines-5rows-178b) from
-// docs/evidence/_audit/next-leaf-batch-scout4-2026-10-17.md; every body read from the retail image.
-//
-// LAYOUT NOTE: cSpline, cCubicSpline and cRegisterSpline are only ever FORWARD-DECLARED across the tree
-// (include/SplineSkeleton.h:38, include/SplineLinker.h:18, include/ScriptActor.h:9,
-// include/Cache/CinematicSpline.h:12), and this batch measures only the offsets its five bodies touch
-// (+0x58/+0x5c/+0x60/+0x68 on cSpline; +0x80/+0x84 and the 0x10-stride array at +0x4 on cCubicSpline).
-// LR2.MAP puts cSpline::__vt at 0x58 bytes (MAP 21999), i.e. the class has far more virtuals than this
-// batch needs, so the views below are deliberately TU-LOCAL and PARTIAL -- no shared struct is added to
-// include/. include/Splines.h declares only cSourceVertexBuffer and is NOT this compiland's header
-// (see include/Splines.h:10-15 for the ownership trap); this file must not define cSourceVertexBuffer.
+// Splines.cpp - cSpline, cCubicSpline and cRegisterSpline (PS2 oracle Splines.cpp, LR2.MAP).
 
 #include "ClassRegistration.h"   // cClassRegistration + m_vt (0x004bd200, DONE)
 #include "PoolConstants.h"       // g_zero52f2f0 @0x0052f2f0 (= 0.0f)
 
 void operator delete(void *p);                    // 0x004a41b0 (DONE in src/memory/Memory.cpp)
 
-// The shared 3.0f pool scalar. NOT declared in PoolConstants.h; the tree declares it TU-locally in
-// every consumer (src/weapons/WeaponBloodhound.cpp:165, documented again at src/car/LegoCar.cpp:1782
-// and src/weapons/WeaponPickups.cpp:361), so this file follows that established convention rather than
-// editing the shared header for a five-row batch.
-extern float g_three52f440;                       // 0x0052f440 (= 3.0f)
-
-// --- TU-local layout views (see LAYOUT NOTE) ---------------------------------------------------
-
-// cSpline (and its cSplSection record) moved to include/Spline.h on 03.12.2026: a real cObject subclass
-// with named members, shared with cSplineSkeleton / cCinematicSpline. RealDtor 0x004d0ee0 is the base dtor
-// half (0x75 B, out of band, PS2-inlined so it carries no PS2 twin symbol); MakeModel's parameter MUST be a
-// class-tagged cModel (retail ?MakeModel@cSpline@@QAEXPAVcModel@@@Z); MakeSectionVertices is const
-// (LR2.MAP 13976), PC __thiscall ret 8.
 #include "Spline.h"
-
-struct cCubicSpline {
-    cCubicSpline(int count, float tension);       // 0x004d15e0 (PS2 __ct__11cCubicSplineFiFf 0x0021AD20)
-    void CreateBasisMatrix();                     // 0x004d1610 [declared-only; masked reloc] (0x1b5 B,
-                                                  //   out of band; PS2 0x0021AD50)
-    void CreateFirstDerivative();                 // 0x004d17d0 (PS2 0x0021AF30)
-};
 
 // cRegisterSpline - the object-registry factory for cSpline. Its identity is measured, not guessed: the
 // name literal its ctor pushes (0x0054ab2c) reads "cSpline", and the vtable it stores (0x005369d8) has
@@ -77,64 +46,44 @@ void *cSpline::ScalarDeletingDtor(char flags)
     return this;
 }
 
-// cCubicSpline::cCubicSpline(int,float)  (OG 0x004d15e0, 0x24 bytes; PS2 0x0021AD20) - seed the two
-// construction parameters, then build the basis matrix. PC arg map: `this` in ECX, [esp+4] -> +0x80,
-// [esp+8] -> +0x84.
-// PLATFORM CONFLICT, PC WINS: the PS2 twin stores +0x80 BEFORE +0x84; the retail PC body stores +0x84
-// first. The PS2 also passes `this` explicitly, which shuffles its param numbering (its param_1 is the
-// +0x84 value), so neither its store order nor its param numbering was copied.
-// EMITTED ORDER != SOURCE ORDER -- read this before "fixing" the two stores below. The OG stores +0x84
-// first, but writing the source in THAT order measures 63.6% (FIRST DIVERGENCE at the pre-push arg load):
-// MSVC 6 /O2 sinks the first-stated independent store into the slot after the second one, so the source
-// says +0x80 first and the codegen comes out +0x84-then-+0x80, with the value that lands in the LAST store
-// pre-loaded into EAX before `push esi` -- byte-identical. Measured: +0x80-first 100%, named-pointer
-// variant 90.9%, +0x84-first 63.6%. 0x004d1610 (CreateBasisMatrix) is another same-compiland callee,
-// declared-only (masked reloc; it is IDENTIFIED, so this row is not a strict leaf).
-cCubicSpline::cCubicSpline(int count, float tension)
+// PC 0x004d15e0, PAL 0x0021ad20.
+cCubicSpline::cCubicSpline(int type, float tension)
+    : m_type(type), m_tension(tension)
 {
-    *(int *)((char *)this + 0x80) = count;
-    *(float *)((char *)this + 0x84) = tension;
     CreateBasisMatrix();
 }
 
-// cCubicSpline::CreateFirstDerivative()  (OG 0x004d17d0, 0x2f bytes; PS2 0x0021AF30) - for each of the
-// four 0x10-stride basis entries at this+0x4: clear the derivative word at entry+0x3c, copy entry+0x00
-// into entry+0x40, store 2x the entry+0x04 float at entry+0x44, and store 3x the entry+0x08 float at
-// entry+0x48. No calls. Body-confirmed vs PS2 0x21AF30 field-for-field.
-// REIMPLEMENTED FLOOR 83.3% (15 of 18 instructions, 100% control flow) -- NOT blessed. The instruction
-// MULTISET is identical; the residual is pure x87 SCHEDULING: MSVC hoists `fld [eax+4]` to the top of the
-// body and sinks the two independent integer ops into the FPU shadow, while the OG runs the zero store and
-// the ESI copy first. 8 source shapes and all 5 back-ends agree (base/sp5/rtm 83.3, pack/pack5 77.8 and
-// those two also drop `push esi`), so it is not steerable -- same family as
-// cSplineSkeleton::InitialiseObject's FPU-schedule floor (0x004d6350). Full measurement set: status.json.
-// THREE SOURCE-SHAPE TRAPS that ARE beaten, all measured off the retail bytes: (1) PC halves with
-// `FADD ST0,ST0` while the PS2 source multiplies by 2.0f -- writing `* 2.0f` emits FMUL and diverges at
-// 0x004d17e6, so the source says d + d. (2) PC counts DOWN (mov ecx,4 / dec ecx / jnz) while PS2 counts up;
-// the bottom-testing loop below lands the down-count. (3) the 3x needs the field in a NAMED LOCAL to emit
-// `fld [eax-8]; fmul [#]`; the inline expression emits the reversed `fld [#]; fmul [eax-8]` (the documented
-// src/camera/CinematicOperator.cpp:307 trick -- source operand ORDER is irrelevant, MSVC canonicalises).
+// PC 0x004d17d0, PAL 0x0021af30. Each row is a cubic in ascending powers of t.
 void cCubicSpline::CreateFirstDerivative()
 {
-    char *e = (char *)this + 4;
-    int i = 4;
-    do {
-        *(int *)(e + 0x3c) = 0;
-        *(int *)(e + 0x40) = *(int *)e;
-        float d = *(float *)(e + 4);
-        *(float *)(e + 0x44) = d + d;
-        float t = *(float *)(e + 8);
-        *(float *)(e + 0x48) = t * g_three52f440;
-        e += 0x10;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; ++i) {
+        m_firstDerivative[i][0] = 0.0f;
+        m_firstDerivative[i][1] = m_basis[i][1];
+        m_firstDerivative[i][2] = 2.0f * m_basis[i][2];
+        m_firstDerivative[i][3] = 3.0f * m_basis[i][3];
+    }
+}
+
+// 0x004d1a20 (PS2 0x0021b0f0). A closed spline includes the section joining its last point to its first.
+float cSpline::CalculateSplineLength()
+{
+    int sections = m_numSections;
+    float length = 0.0f;
+    if (!m_closed)
+        --sections;
+
+    for (int section = 0; section < sections; ++section)
+        length += CalculateCurveLength(section, 1.0f, 0.0f, 1);
+
+    m_length = length;
+    return length;
 }
 
 // cSpline::ReCalculateSplineLength()  (OG 0x004d1a70, 0x27 bytes; PS2 0x0021B180) - re-sum the cached
 // per-segment floats: start from 0.0f, drop the last segment when the mode word (+0x5c) is zero, then add
 // +0x20-stride floats from (+0x58 -> base)+0x18 for the remaining segment count (+0x60) and publish the
 // total at +0x68. PS2 agrees on EVERY offset (+0x5c/+0x60/+0x58/+0x18/+0x20/+0x68) -- no ABI shift, so the
-// PS2 body is a trustworthy shape guide here. src/camera/CinematicSpline.cpp:19 independently describes
-// this address as the variant that "merely re-sums cached per-segment floats"; the body confirms it.
+// PS2 body is a trustworthy shape guide here.
 // LAST-INSTRUCTION TRAP: the OG terminator is `FST [ecx+68h]`, not FSTP -- the accumulator must stay in
 // ST0, so the function RETURNS the length. Declaring it void makes MSVC emit FSTP at 0x004d1a93.
 float cSpline::ReCalculateSplineLength()

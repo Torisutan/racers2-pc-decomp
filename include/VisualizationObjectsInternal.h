@@ -10,6 +10,8 @@
 
 #include "Maths.h"
 
+struct cRGBA;
+
 // The vertex buffer a vzVertexPack writes into (LR2.MAP: SetBuffer__12vzVertexPackFP13cVertexBuffer).
 // Only slot 12 (byte offset 0x30) is used in this compiland; the PS2 twin calls the same slot (0x38 with the
 // 8-byte GCC vtable header). Slot NAME unattested -- placeholder, the only claims are index and arity.
@@ -30,8 +32,11 @@ struct cPrimitiveBuffer {
     virtual void Unlock_v02(int a, int b);            // +0x8
     int numIndices;                                   // +0x4  (PS2 +0x0) -- Overflow/Build use numIndices/3
 
-    // 0x00502a90 -- StackTriangles__16cPrimitiveBufferFPUsiiii, defined in this compiland (not yet rebuilt).
-    void StackTriangles(unsigned short *tris, int start, int baseVertex, int numTris, int c);
+    char unmodelled08[8];                  // +0x08..0x0f, not accessed here
+    unsigned short *indexBase;             // +0x10, PAL +0x0c
+    unsigned short *nextIndex;             // +0x14, PAL +0x10
+
+    void StackTriangles(unsigned short *tris, int numTris, int baseVertex, int strideBytes, int reverseWinding); // 0x00502a90
 };
 
 struct vzPhysics {
@@ -46,21 +51,25 @@ struct vzPhysics {
 
 struct vzVertexPack {
     Vector        *verts;    // +0x0
-    int            count;    // +0x4
+    int            strideBytes; // +0x4
     cVertexBuffer *buffer;   // +0x8
-    int            start;    // +0xc
+    int            elementCount; // +0xc
 
     vzVertexPack();                                      // 0x005029f0 (vzTrianglePack() folded here)
-    void Reset(int start, Vector *verts, int count);     // 0x005028d0 (vzTrianglePack::Reset folded here)
+    void Reset(int elementCount, Vector *verts, int strideBytes);     // 0x005028d0 (vzTrianglePack::Reset folded here)
+    void SetBuffer(cVertexBuffer *vertexBuffer);         // 0x00502a10, folded
+    void Build(int firstVertex, cRGBA colour, vzPhysics *world, vzPhysics *local); // 0x005028f0
     int  Overflow(int n);                                // 0x00502c90
 };
 
 struct vzTrianglePack {
     unsigned short   *tris;     // +0x0
-    int               count;    // +0x4
+    int               strideBytes; // +0x4
     cPrimitiveBuffer *buffer;   // +0x8
-    int               start;    // +0xc
+    int               elementCount; // +0xc
 
+    void Reset(int elementCount, unsigned short *tris, int strideBytes); // folded with the vertex Reset
+    void SetBuffer(cPrimitiveBuffer *primitiveBuffer); // folded with the vertex SetBuffer
     int  Overflow(int n);                    // 0x00502cc0
     void Build(int baseVertex, int n, int c);   // 0x00502a20
 };

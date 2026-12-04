@@ -21,22 +21,22 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.0 %** of game code bytes `####..........................`  
-Byte-identical: **29.7 %** of game functions `#########.....................`
+Byte-identical: **13.1 %** of game code bytes `####..........................`  
+Byte-identical: **29.9 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,146 (29.7 %) | 137,862 (13.0 %) |
+| Byte-identical with the original | 2,158 (29.9 %) | 138,877 (13.1 %) |
 | Reimplemented, accepted near-match | 58 | 23,910 |
-| Written, not yet byte-identical | 906 | 324,489 |
-| Not yet written | 4,105 | 570,365 |
+| Written, not yet byte-identical | 901 | 324,078 |
+| Not yet written | 4,098 | 569,761 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,915
-- PS2 functions paired with their PC counterpart: 3,380 of 5,646 (59.9 %)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,903
+- PS2 functions paired with their PC counterpart: 3,384 of 5,646 (59.9 %)
 
 <details><summary>Per source file</summary>
 
@@ -215,7 +215,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/race/RaceControl.cpp` | 18/22 | 62.1 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
-| `src/race/RaceStart.cpp` | 19/22 | 54.2 % |
+| `src/race/RaceStart.cpp` | 21/24 | 58.5 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
 | `src/rain/Rain.cpp` | 5/8 | 26.7 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
@@ -245,12 +245,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/specialchars/SpecialChars.cpp` | 9/14 | 48.4 % |
 | `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |
 | `src/splinelinker/SplineLinker.cpp` | 1/2 | 5.1 % |
-| `src/splines/Splines.cpp` | 3/6 | 5.5 % |
+| `src/splines/Splines.cpp` | 6/7 | 14.1 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 2/2 | 100.0 % |
 | `src/story/StoryControl.cpp` | 44/54 | 62.1 % |
 | `src/sunshine/Sunshine.cpp` | 2/5 | 4.4 % |
-| `src/surface/SurfaceManager.cpp` | 2/3 | 69.6 % |
+| `src/surface/SurfaceManager.cpp` | 6/6 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 3/4 | 26.3 % |
 | `src/terrain/TerrainEditor.cpp` | 0/2 | 0.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 13/35 | 4.2 % |
@@ -270,8 +270,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/unknown/tu_004d62b0.cpp` | 1/1 | 100.0 % |
 | `src/unknown/tu_004e2850.cpp` | 8/16 | 2.3 % |
 | `src/video/PlayMovie.cpp` | 2/8 | 14.1 % |
-| `src/viz/VisualizationObjects.cpp` | 9/15 | 30.0 % |
-| `src/viz/VisualizationObjectsInternal.cpp` | 7/8 | 76.3 % |
+| `src/viz/VisualizationObjects.cpp` | 12/15 | 62.1 % |
+| `src/viz/VisualizationObjectsInternal.cpp` | 7/9 | 55.7 % |
 | `src/water/Water.cpp` | 8/10 | 59.6 % |
 | `src/watercourse/WaterCourses.cpp` | 3/7 | 3.5 % |
 | `src/waterfalls/Waterfalls.cpp` | 13/16 | 41.3 % |

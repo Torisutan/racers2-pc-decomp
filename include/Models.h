@@ -13,15 +13,26 @@
 // note-texstage-base-0x1c-vs-0x20-2026-10-21.md Method-only view — consumers cast (char*)this + off, no field layout is pinned.
 struct cFile;   // File.h (declared-only cross-TU view for the chunk readers)
 
+struct cRenderGroup;
+
+// Models.cpp, cDetailLevel::Delete and vizReset on PC and PAL (stride 0x14).
+struct cDetailLevel {
+    int f0, f4;
+    int groupCount;       // +0x08
+    void *groupData;      // +0x0c, separately released in Delete
+    cRenderGroup *groups; // +0x10
+
+    cDetailLevel();
+    void Delete();
+};
+
 struct cModel {
-    // DATA (27.11.2026, cObject spine run): only the collision-shell pair is named, because
-    // cObject::InitialiseObject 0x004a2f10 reads it through obj->m_renderObject->m_model->+0x40. Offsets are
-    // attested by ResetCollData 0x004a7d00 (frees the shell @+0x40, stores shell/size @+0x40/+0x44). The
-    // head is a gap THIS header does not model (Models.cpp still reaches it by offset); nothing in the tree
-    // embeds, copies by value or takes sizeof(cModel), so the partial size is never observed.
+    // Only the fields used by reconstructed consumers are modeled here.
     char  _pad00[4];            // +0x00  (not modelled here; see Models.cpp)
     int   m_solidShadow;        // +0x04  set to 1 by SetShadowable on a flag==1 (solid) shadow build [name inferred]
-    char  _pad08[0x0c];         // +0x08..+0x13  (not modelled here; see Models.cpp)
+    char  _pad08[4];
+    cDetailLevel *m_detailLevels; // +0x0c
+    char  _pad10[4];
     // ADDITIVE 04.12.2026 (Lego Berg Racer.cpp raw cleanup): the model's bounding box. cLegoBergRacer::
     // InitialiseObject 0x0043e100 hands *m_boundingBox to sShadowInfo::SetDimensions(cBoundingBox&,float,float);
     // the PS2 twin 0x00360210 reads the same +0x14 for that cBoundingBox& argument. [name inferred]

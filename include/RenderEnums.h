@@ -1,0 +1,20 @@
+#ifndef LR2_RENDERENUMS_H
+#define LR2_RENDERENUMS_H
+
+// LR2.MAP names both enum types. Enumerator spellings are [inferred].
+// The PC and PAL race-light draw select 5 before particle setup and 6 after the last submission.
+enum eRenderPipeline {
+    RENDER_PIPELINE_BEGIN_PARTICLES = 5,
+    RENDER_PIPELINE_END_PARTICLES = 6,
+    // PAL SetRenderPipeline maps 14 to the closing phase for the currently open pipeline.
+    RENDER_PIPELINE_END_CURRENT = 14
+};
+
+// cPS2Renderer::SetTransparency on PC disables blending for 0 and
+// selects D3DBLEND_ONE for both source and destination for 4.
+enum eTransparencyType {
+    TRANSPARENCY_OPAQUE = 0,
+    TRANSPARENCY_ADDITIVE = 4
+};
+
+#endif

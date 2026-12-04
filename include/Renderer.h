@@ -19,7 +19,9 @@
 // All field OFFSETS are exact (each owner's method bodies depend on them). Helper types are
 // FORWARD-DECLARED (only ever used as pointers here).
 #include "RenderContext.h"   // sRenderContext (device @+0x7c)
+#include "RenderEnums.h"
 
+struct cParticle;
 struct cMaterial;
 // A registered material-animator entry (0xc bytes): the callback plus the material NAME it drives.
 struct cMaterial;
@@ -65,12 +67,9 @@ struct cRenderer {
     // SLOT ORDER and COUNT are load-bearing and attested. The names of the 90 pure slots are TRANSFERRED
     // from the cPS2Renderer overrides (LR2.MAP via crenderer-vtable-full-table-vtb1-2026-10-17.md); the
     // 13 non-pure names are attested as cRenderer:: directly (MAP:13632..13644).
-    // [SIGNATURE TODO] Return types are NOT attested anywhere and the PC parameter TYPES are not either --
-    // only the measured PC argument COUNT (from the ret-N census in the vtb1 table) is cited. Nothing in
-    // the tree calls these 103 (verified: zero name intersection with the non-virtual members declared
-    // below, and the only `struct cPS2Renderer : cRenderer` at src/render/Rendering.cpp:1338 derives from
-    // that TU's OWN local cRenderer at :95, not from this header), so the placeholders are inert. Do NOT
-    // call through one until its signature is attested.
+    // Entries marked "PC arg types TODO" retain the argument count from the vtb1 ret-N census.
+    // For slots 73, 81 and 82, the PC race-light draw and the PAL override signatures establish
+    // the pipeline type, the particle setup arguments and the particle reference.
     virtual int Initialise() = 0;   // slot   0  -> PC 0x004ac130
     virtual int Shutdown() = 0;   // slot   1  -> PC 0x004ad060
     virtual int SetLoadingState(int) = 0;   // slot   2  -> PC 0x004dbab0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
@@ -144,7 +143,7 @@ struct cRenderer {
     virtual int CreateAVIVideoFile(int, int) = 0;   // slot  70  -> PC 0x004ea460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int SetupTextureRedirection(int, int) = 0;   // slot  71  -> PC 0x004db900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int SetTextureCoordModifier(int, int) = 0;   // slot  72  -> PC 0x004dfd10 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int SetRenderPipeline(int) = 0;   // slot  73  -> PC 0x004e0560 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void SetRenderPipeline(eRenderPipeline) = 0;   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha() = 0;   // slot  74  -> PC 0x004ac060
     virtual int SetCustomAlpha(int) = 0;   // slot  75  -> PC 0x004ac070 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int GetPerformanceStats(int) = 0;   // slot  76  -> PC 0x004ac080 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
@@ -152,8 +151,8 @@ struct cRenderer {
     virtual int RenderLineList(int, int) = 0;   // slot  78  -> PC 0x004e02d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int RenderTriangleList(int, int) = 0;   // slot  79  -> PC 0x004e03d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int RenderPolygon(int) = 0;   // slot  80  -> PC 0x004e0db0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int SetupParticleRendering(int, int, int, int) = 0;   // slot  81  -> PC 0x004df6b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
-    virtual int RenderParticle(int) = 0;   // slot  82  -> PC 0x004df7d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void SetupParticleRendering(int, eTransparencyType, float, float) = 0; // slot 81, PC 0x004df6b0
+    virtual void RenderParticle(cParticle &) = 0;   // slot 82, PC 0x004df7d0
     virtual int RenderParticleSetup(int) = 0;   // slot  83  -> PC 0x004df6e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int RenderShadowVolume(int) = 0;   // slot  84  -> PC 0x004dffb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int RenderShadow() = 0;   // slot  85  -> PC 0x004e00d0

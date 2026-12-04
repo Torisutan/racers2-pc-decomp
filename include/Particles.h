@@ -12,6 +12,7 @@
 struct cEffectRenderer;   // opaque; only pointers are stored
 
 #include "Maths.h"   // Vector (cParticle velocity / position)
+#include "RenderEnums.h"
 
 // LAYOUT 03.12.2026 (Waterfalls.cpp raw cleanup). Pool stride 0x68 (cParticleManager::InitialiseObject).
 // Names [inferred]: cWaterFall::UpdateWaterDrops (PS2 0x327b40) integrates +0x10..+0x18 += +0x00..+0x08
@@ -37,7 +38,7 @@ struct cParticle {
     float      m_size;         // +0x34  [inferred] (Geyser GetParticles: 5.0f)
     float      m_f38;          // +0x38  [inferred] 2nd batch-bind float (cFireWork::RenderDirectly hands m_f38, m_size to BeginBatch)
     char       _unk3c[0x48 - 0x3c];
-    int        m_mode;         // +0x48  [inferred] (Geyser GetParticles: 2)
+    eTransparencyType m_mode;  // +0x48  SetupParticleRendering's transparency argument
     float      m_f4c;          // +0x4c  [inferred] (Geyser zeroes +0x4c..+0x5c)
     // +0x50 draw gate. Geyser tests it as a FLOAT (> 0.0f); cFireWork stores int 1 and tests it as an INT (`cmp dword,0`).
     // Layout-neutral anonymous union (03.12.2026) so each effect reads it the way its OG code does.
