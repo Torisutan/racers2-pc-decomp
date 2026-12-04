@@ -13,14 +13,23 @@
 
 #include "Object.h"     // cObject spine base (0x58, polymorphic; ctor FUN_004a2e20, eObjType FUN_00401410)
 #include "String24.h"   // String24 name buffer (ctor-from-const-char* = FUN_004a2130)
+#include "Maths.h"
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem — cReverbInit::ShutDownObject resets the reverb
 
-// FORWARD ONLY -- GetReverbArea takes `const Vector&` (oracle-attested, see below) and a reference
-// parameter needs no definition. Deliberately NOT `#include "Maths.h"` here: this header reaches
-// src/camera as well, and the declaration does not require the layout. The .cpp that dereferences a
-// Vector includes Maths.h itself.
-struct Vector;
+// Both gateway factories lay out the rectangle in this order. Field names are [inferred].
+struct cReverbGateway : cObject {
+    virtual ~cReverbGateway();
+    int Contains(const Vector &pos);
+    int IsCrossed(const Vector &from, const Vector &delta, const Vector &to, float &side); // 0x0043d2d0
+
+    Vector m_position;          // +0x58
+    Vector m_corners[4];        // +0x64
+    Vector m_normal;            // +0x94
+    int m_mode;                 // +0xa0
+    float m_maxDistanceSquared; // +0xa4
+};
+typedef char cReverbGateway_size_is_0xa8[(sizeof(cReverbGateway) == 0xa8) ? 1 : -1];
 
 // cReverbInit — a small reverb-init game object in cReverbArea.cpp (PC vtable 0x005312a8, object size 0x58).
 // ShutDownObject restores the reverb-state field and resets the sound-system reverb (vtable slot 10).
@@ -35,10 +44,14 @@ struct cReverbArea : cObject {
     int  m_reverbParamA;    // +0x58  pushed to the sound system (ResetReverb arg 1) on entry
     int  m_reverbParamB;    // +0x5c  ResetReverb arg 2
     int  m_reverbType;      // +0x60  becomes the manager's current reverb type on entry
-    // 0x0043d660 -- does this area claim `pos` (flag = below the race-data bound)? Positional name: the
-    // oracle carries no cReverbArea method of this shape. [declared-only]
-    int  Fn43d660(const Vector &pos, int flag);
+    int m_belowTerrain;          // +0x64  compared with the support-point test in GetReverbArea
+    int m_numGateways;           // +0x68
+    cReverbGateway *m_gateways[8]; // +0x6c  filled by cRegisterReverbGateway::MakeGameObj
+
+    int Contains(const Vector &pos, int belowTerrain);
+    int IsCrossed(const Vector &from, const Vector &delta, const Vector &to, float &side);
 };
+typedef char cReverbArea_size_is_0x8c[(sizeof(cReverbArea) == 0x8c) ? 1 : -1];
 typedef char _chk_cReverbArea_type[((unsigned)&((cReverbArea *)0)->m_reverbType == 0x60) ? 1 : -1];
 
 struct cCamera;

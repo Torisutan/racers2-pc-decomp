@@ -273,7 +273,7 @@ void cReverbAreaManager::SetDefaultsAndInitialise(int a, float b, float c)
     m_listenerCut = 1;
 }
 
-// A CAST-ONLY view for GetReverbArea's undeclared race-data callee (the area test is cReverbArea::Fn43d660).
+// A CAST-ONLY view for GetReverbArea's undeclared race-data callee.
 // 0x004c4200 -- a __thiscall on the object behind gpRaceData+0x48 (the pointer the body has just
 // null-checked), taking the query point and TWO out-Vectors. Positional: the oracle names nothing at this
 // address, and only the SECOND out-parameter is read here (its .y), so even its role is half-observed.
@@ -315,8 +315,44 @@ void *cReverbAreaManager::GetReverbArea(const Vector &pos)
     // inline on purpose; hoisting it into a local loses the OG's bottom-of-loop reload.
     cReverbArea **p = m_areas;
     for (int i = 0; i < m_numAreas; i++, p++) {
-        if ((*p)->Fn43d660(pos, below) != 0)
+        if ((*p)->Contains(pos, below) != 0)
             return m_areas[i];
+    }
+    return 0;
+}
+
+// cReverbGateway::Contains (OG 0x0043d5d0). PAL GetReverbArea (0x00356e20) inlines both Contains methods.
+int cReverbGateway::Contains(const Vector &pos)
+{
+    if (m_mode == 2)
+        return 1;
+    Vector delta = m_position;
+    delta -= pos;
+    if (delta.x * m_normal.x + delta.y * m_normal.y + delta.z * m_normal.z < 0.0f)
+        return 1;
+    return 0;
+}
+
+// cReverbArea::Contains (OG 0x0043d660). The point must be on the area's side of the terrain.
+int cReverbArea::Contains(const Vector &pos, int belowTerrain)
+{
+    if (m_belowTerrain != belowTerrain)
+        return 0;
+    if (m_numGateways == 0)
+        return 0;
+    for (int i = 0; i < m_numGateways; ++i) {
+        if (!m_gateways[i]->Contains(pos))
+            return 0;
+    }
+    return 1;
+}
+
+// cReverbArea::IsCrossed (OG 0x0043d6c0). PAL cReverbAreaManager::UpdateObject (0x00356710) inlines this walk.
+int cReverbArea::IsCrossed(const Vector &from, const Vector &delta, const Vector &to, float &side)
+{
+    for (int i = 0; i < m_numGateways; ++i) {
+        if (m_gateways[i]->IsCrossed(from, delta, to, side))
+            return 1;
     }
     return 0;
 }

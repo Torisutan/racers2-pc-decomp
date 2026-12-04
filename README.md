@@ -26,10 +26,10 @@ Byte-identical: **29.7 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,143 (29.7 %) | 137,560 (13.0 %) |
+| Byte-identical with the original | 2,146 (29.7 %) | 137,862 (13.0 %) |
 | Reimplemented, accepted near-match | 58 | 23,910 |
-| Written, not yet byte-identical | 907 | 324,620 |
-| Not yet written | 4,107 | 570,536 |
+| Written, not yet byte-identical | 906 | 324,489 |
+| Not yet written | 4,105 | 570,365 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/Renderer.cpp` | 4/26 | 4.8 % |
 | `src/render/Rendering.cpp` | 50/74 | 26.9 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
-| `src/reverb/cReverbArea.cpp` | 15/18 | 65.1 % |
+| `src/reverb/cReverbArea.cpp` | 18/20 | 80.0 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
 | `src/scfilewrite/scFileWrite.cpp` | 2/6 | 5.7 % |
 | `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |

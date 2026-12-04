@@ -48,6 +48,16 @@ struct Vector {
     Vector() {}
     Vector(float X, float Y, float Z) : x(X), y(Y), z(Z) {}
 
+    // PC 0x0043d230 subtracts three components in place and leaves this in EAX.
+    // The operator spelling is [inferred] from its add counterpart and the gateway corner calculations.
+    Vector &operator-=(const Vector &v)
+    {
+        x -= v.x;
+        y -= v.y;
+        z -= v.z;
+        return *this;
+    }
+
     // DELIBERATELY NOT DECLARED — the copy ctor and copy-assign. LR2.MAP lists
     // Vector::Vector(const Vector&) and Vector::operator=(const Vector&), but a compiler emits its
     // IMPLICIT copy ctor / copy-assign as weak symbols too, so their presence does not prove they
