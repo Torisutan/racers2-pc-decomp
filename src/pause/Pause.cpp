@@ -25,7 +25,7 @@ extern float g_zero52f2f0;   // 0x0052f2f0  (= 0.0f)
 // FUN_004bb740 -- store the pause interface pointer @+0x74.
 void cPauseMode::SetInterface(void *p)
 {
-    f74 = p;
+    f74 = (cPauseInterface *)p;
 }
 
 // FUN_004bb750 -- clear the pause interface pointer (ignores its stack arg; OG RET 4).
@@ -66,19 +66,9 @@ extern unsigned int g_frameCounter;
 
 // 0x004bb7a0 / 0x004bb7f0 -- the two one-shot callback dispatchers. Both are NULLARY THISCALLS on
 // cPauseMode (the OG leaves the entry `this` in ecx and calls straight through), and both are reached
-// ONLY from UpdatePauseMode. Declared-only through a .cpp-local view so include/Pause.h does not move
-// (34x/34z). ADDRESS-NAMED on purpose: neither is attested.
-struct cPauseModeDispatch {
-    void Fn4bb7a0();
-    void Fn4bb7f0();
-};
-
-// The object at +0x74. Only vtable slot 4 (+0x10) is reached from here, and it takes the elapsed delta.
-// Placeholder-virtual view, declared-only so the vcall is guaranteed to be emitted (34z).
-struct cPauseTickListener {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void OnTick(float delta);   // slot 4 (+0x10)
-};
+// ONLY from UpdatePauseMode. ADDRESS-NAMED on purpose: neither is attested. Declared on cPauseMode in
+// include/Pause.h since 2026-12-04 (was a .cpp-local cPauseModeDispatch view); the +0x74 object is the
+// header's cPauseInterface (merged the old cPauseTickListener / cPauseBeginListener views).
 
 // cPauseMode::UpdatePauseMode()  (OG 0x004bb850, 0x9d bytes, BARE `ret` at 0x004bb8ec -- nullary
 // thiscall -- then THREE `90`, with SetTimeBlock at 0x004bb8f0) -- the per-frame pause tick. Fire the
@@ -105,11 +95,11 @@ void cPauseMode::UpdatePauseMode()
 {
     if (f5c == 1) {
         f5c = 0;
-        ((cPauseModeDispatch *)this)->Fn4bb7a0();
+        Fn4bb7a0();
     }
     if (f60 == 1) {
         f60 = 0;
-        ((cPauseModeDispatch *)this)->Fn4bb7f0();
+        Fn4bb7f0();
     }
     if (f58 == 0)
         return;
@@ -120,7 +110,7 @@ void cPauseMode::UpdatePauseMode()
     f6c = now;
 
     if (f74 != 0)
-        ((cPauseTickListener *)f74)->OnTick(delta);
+        f74->OnTick(delta);
 
     static cGameLoopTimeController s_timer(0);
 
@@ -173,9 +163,9 @@ void cPauseModeController::BeginPauseMode(void *obj)
     m_pausedObj = obj;
 }
 
-// cPauseModeDispatch::Fn4bb7a0()  (OG 0x004bb7a0, 0x50 bytes) -- THE PAUSE-APPLY DISPATCHER, the first of
+// cPauseMode::Fn4bb7a0()  (OG 0x004bb7a0, 0x50 bytes) -- THE PAUSE-APPLY DISPATCHER, the first of
 // the two one-shot callbacks UpdatePauseMode fires. **THE NAME AND THE DECLARATION WERE ALREADY IN THIS
-// FILE** (the cPauseModeDispatch view above, added in 34x/34z): address-named on purpose, because nothing
+// FILE** (a cPauseModeDispatch view in 34x/34z; on cPauseMode since 2026-12-04): address-named on purpose, because nothing
 // attests it -- the PS2 inlines this body into UpdatePauseMode, exactly like SetInterface/ClearInterface.
 //
 // FIFTEEN bytes of 0x90 leading filler (UnpauseGame ends 0x004bb791); ends `c3` at +0x4f, so the CODE
@@ -194,11 +184,6 @@ void cPauseModeController::BeginPauseMode(void *obj)
 // (21 dirs of closure) and 0x00549e80 is `g_inputManager` in InputManager.h, and this file's own
 // 2026-07-30 note warns that a same-address/different-type extern mints a SECOND symbol. These names say
 // the address out loud instead of pretending to be the canonical ones.
-struct cPauseBeginListener {          // the object at +0x74
-    virtual void v0(); virtual void v1();
-    virtual void OnPauseBegin(void *obj);   // slot 2 (vtable +0x08) -- takes the +0x64 object
-    virtual void OnPauseEnd();              // slot 3 (vtable +0x0c) -- NULLARY, used by Fn4bb7f0
-};
 struct cPauseCtrlIface {              // the control interface @0x0054a330
     void Fn4b8f40(int enable);              // 0x004b8f40 [address-anchored; NOT attested]
 };
@@ -214,24 +199,21 @@ struct cPauseInputVT {                // the input manager @0x00549e80
 extern cPauseCtrlIface *gp_iface54a330;   // 0x0054a330 (canonically g_controlInterface)
 extern cPauseInputVT   *gp_input549e80;   // 0x00549e80 (canonically g_inputManager)
 
-void cPauseModeDispatch::Fn4bb7a0()
+void cPauseMode::Fn4bb7a0()
 {
-    char *b = (char *)this;
+    f6c = GetGameTime_00434150(this);
 
-    *(float *)(b + 0x6c) = GetGameTime_00434150(this);
-
-    cPauseBeginListener *iface = *(cPauseBeginListener **)(b + 0x74);
-    if (iface != 0)
-        iface->OnPauseBegin(*(void **)(b + 0x64));
+    if (f74 != 0)
+        f74->OnPauseBegin(f64);
 
     gp_iface54a330->Fn4b8f40(1);
     ((cPauseSoundVT *)cSoundInterface::GetSoundSystem(1))->SetPaused(1);
     gp_input549e80->SetEnabled(0);
 
-    *(int *)(b + 0x58) = 1;
+    f58 = 1;
 }
 
-// cPauseModeDispatch::Fn4bb7f0()  (OG 0x004bb7f0, 0x53 bytes) -- THE PAUSE-RELEASE DISPATCHER, second
+// cPauseMode::Fn4bb7f0()  (OG 0x004bb7f0, 0x53 bytes) -- THE PAUSE-RELEASE DISPATCHER, second
 // occupant of the same 0xa3 hole and the mirror of Fn4bb7a0 above. Entry is at 0x004bb7f0 with NO leading
 // filler (Fn4bb7a0 ends exactly there); ends `c3` at +0x52, so the CODE EXTENT is 0x53, followed by 13
 // bytes of 0x90 before UpdatePauseMode at 0x004bb850.
@@ -244,23 +226,20 @@ void cPauseModeDispatch::Fn4bb7a0()
 //     that the apply half does not have -- so a release with no registered unpause object still clears
 //     the active flag and re-enables control, but leaves sound and input alone.
 // The clock snapshot into +0x6c and the trailing `[esi+0x58] = 0` are the only parts that mirror exactly.
-void cPauseModeDispatch::Fn4bb7f0()
+void cPauseMode::Fn4bb7f0()
 {
-    char *b = (char *)this;
+    f6c = GetGameTime_00434150(this);
 
-    *(float *)(b + 0x6c) = GetGameTime_00434150(this);
-
-    cPauseBeginListener *iface = *(cPauseBeginListener **)(b + 0x74);
-    if (iface != 0)
-        iface->OnPauseEnd();
+    if (f74 != 0)
+        f74->OnPauseEnd();
 
     gp_iface54a330->Fn4b8f40(0);
 
-    if (*(void **)(b + 0x68) != 0) {
+    if (f68 != 0) {
         ((cPauseSoundVT *)cSoundInterface::GetSoundSystem(1))->SetPaused(0);
         gp_input549e80->SetEnabled(1);
     }
 
-    *(int *)(b + 0x58) = 0;
+    f58 = 0;
 }
 

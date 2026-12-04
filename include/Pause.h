@@ -7,6 +7,18 @@
 //
 // SPINE HEADER: was defined 2x — the full owner model (Pause.cpp) and a thin UpdatePauseMode view
 // (AppMainLoop.cpp). Unified here.
+// The pause interface object registered at +0x74 (SetInterface). Only slots 2..4 are reached, all from
+// Pause.cpp: OnPauseBegin(+0x64 object) by the apply dispatcher 0x004bb7a0, nullary OnPauseEnd by the
+// release dispatcher 0x004bb7f0, OnTick(delta) by UpdatePauseMode. Slot names [inferred]; slots 0/1 unknown.
+// (2026-12-04: merges the two Pause.cpp-local views cPauseBeginListener / cPauseTickListener.)
+struct cPauseInterface {
+    virtual void v0();
+    virtual void v1();
+    virtual void OnPauseBegin(void *obj);   // slot 2 (+0x08)
+    virtual void OnPauseEnd();              // slot 3 (+0x0c)
+    virtual void OnTick(float delta);       // slot 4 (+0x10)
+};
+
 struct cPauseMode {
     char  base[0x58];   // +0x00  base game-mode object (vtable ptr @+0x00)
     int   f58;          // +0x58  active flag
@@ -16,7 +28,7 @@ struct cPauseMode {
     void *f68;          // +0x68  unpause-callback object
     float f6c;          // +0x6c  snapshot time
     float f70;          // +0x70  time-block expiry (-1.0 = off)
-    void *f74;          // +0x74  interface pointer
+    cPauseInterface *f74; // +0x74  interface pointer (SetInterface)
 
     void SetInterface(void *p);         // 0x004bb740
     void ClearInterface(void *unused);  // 0x004bb750
@@ -26,6 +38,10 @@ struct cPauseMode {
     void SetTimeBlock(float dt);        // 0x004bb8f0
     int  IsPauseTimeBlockOn();          // 0x004bb910
     void UpdatePauseMode();             // 0x004bb850
+    // The two one-shot dispatchers UpdatePauseMode fires (PS2 inlines both, so no name is attested;
+    // ADDRESS-NAMED on purpose). Nullary thiscalls on this object.
+    void Fn4bb7a0();                    // 0x004bb7a0  pause-apply
+    void Fn4bb7f0();                    // 0x004bb7f0  pause-release
 };
 
 extern cPauseMode g_pauseMode;   // 0x00679f88

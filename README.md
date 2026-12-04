@@ -26,16 +26,16 @@ Byte-identical: **28.2 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,033 (28.2 %) | 125,499 (11.9 %) |
+| Byte-identical with the original | 2,035 (28.2 %) | 125,662 (11.9 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 995 | 333,102 |
+| Written, not yet byte-identical | 993 | 332,939 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,184
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,180
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -206,7 +206,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitionerMobile.cpp` | 23/23 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 7/8 | 47.7 % |
 | `src/patches/Patches.cpp` | 2/2 | 100.0 % |
-| `src/pause/Pause.cpp` | 11/13 | 68.4 % |
+| `src/pause/Pause.cpp` | 13/13 | 100.0 % |
 | `src/physics/RigidPhysics.cpp` | 7/23 | 11.4 % |
 | `src/pits/ThePits.cpp` | 8/8 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
