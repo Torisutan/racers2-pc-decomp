@@ -22,13 +22,13 @@ matcher compares against.
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **11.9 %** of game code bytes `####..........................`  
-Byte-identical: **28.2 %** of game functions `########......................`
+Byte-identical: **28.3 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,038 (28.2 %) | 125,846 (11.9 %) |
-| Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 990 | 332,755 |
+| Byte-identical with the original | 2,043 (28.3 %) | 126,190 (11.9 %) |
+| Reimplemented, accepted near-match | 55 | 23,249 |
+| Written, not yet byte-identical | 984 | 332,356 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -176,7 +176,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu/Menu.cpp` | 41/59 | 11.3 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 11/16 | 25.0 % |
-| `src/menu_items/MenuItems.cpp` | 27/44 | 30.8 % |
+| `src/menu_items/MenuItems.cpp` | 29/44 | 31.7 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 33/46 | 58.2 % |
@@ -227,11 +227,11 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
 | `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
 | `src/sea/Sea.cpp` | 3/9 | 3.7 % |
-| `src/secondaries/Secondaries.cpp` | 35/54 | 15.7 % |
+| `src/secondaries/Secondaries.cpp` | 36/54 | 15.8 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 3/5 | 52.4 % |
-| `src/selectcar/SelectCar.cpp` | 6/9 | 44.6 % |
-| `src/selectracer/SelectRacer.cpp` | 6/9 | 47.6 % |
+| `src/selectcar/SelectCar.cpp` | 7/9 | 58.9 % |
+| `src/selectracer/SelectRacer.cpp` | 7/9 | 65.6 % |
 | `src/shadows/Shadows.cpp` | 2/9 | 7.7 % |
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
 | `src/skeleton/Skeleton.cpp` | 11/13 | 72.4 % |

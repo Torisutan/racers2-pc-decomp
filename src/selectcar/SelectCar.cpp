@@ -43,21 +43,11 @@ void cCarSelect::Initialise(cFont *font)
 // borrowed-camera slot @+0x194/+0x198, the borrowed-ambient slot @+0x1a0/+0x1a4, misc @+0x48/+0x1b8..+0x1c4)
 // and free-mark the 2 directional-light slots (out ptrs @+0x1a8, slot ids @+0x1b0 = -1) via a walking ptr.
 // The compiler stores this class's vtable (@0x530640) over the base's.
-cCarSelect::cCarSelect() : cMenuItem(-1)
+// 2026-12-04: scalars are MEMBER INITIALIZERS (before the compiler's vptr store, as in the OG).
+cCarSelect::cCarSelect()
+    : cMenuItem(-1), m_isSubItem(0), m_numCars(0), m_curr(0), m_camera(0), m_cameraSlot(-1),
+      m_display(0), m_ambientLight(0), m_ambientSlot(-1), m_f1b8(0), m_f1bc(0), m_f1c0(0), m_f1c4(0)
 {
-    m_cameraSlot = -1;
-    m_isSubItem = 0;
-    m_numCars = 0;
-    m_curr = 0;
-    m_camera = 0;
-    m_display = 0;
-    m_ambientLight = 0;
-    m_ambientSlot = -1;
-    m_f1b8 = 0;
-    m_f1bc = 0;
-    m_f1c0 = 0;
-    m_f1c4 = 0;
-    vptr = &vt_cCarSelect;   // RAW (explicit vptr store): open item vptr-cMenuItem
     int *p = m_dirLightSlots;
     int i = 2;
     do {

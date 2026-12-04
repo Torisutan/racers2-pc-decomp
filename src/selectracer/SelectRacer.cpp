@@ -131,35 +131,14 @@ void cMiniFigSelect::SetCurrMiniFig(int index)
 // zero the 10-entry sCharacterInfo array @+0x4c (stride 0x10) and the selector's own fields: count@+0xec,
 // curr@+0xf0, camera@+0xf4, +0xf8=-1, live minifig@+0xfc, +0x100=-1, ambient light@+0x104, +0x108=-1, and
 // +0x11c..+0x128; store this class's vtable (@0x530670) over the base's; finally clear the two paired
-// 2-entry directional-light arrays (objects @+0x10c = 0, ids @+0x114 = -1). Same manual-vtable-store lever
-// as cLeagueTracks::cLeagueTracks — the OG defers the vptr store until after the scalar inits, where the
-// C++ automatic vptr store would land immediately after the base ctor.
-cMiniFigSelect::cMiniFigSelect() : cMenuItem(-1)
+// 2-entry directional-light arrays (objects @+0x10c = 0, ids @+0x114 = -1). 2026-12-04: no hand vptr store --
+// the m_miniFigs loop is sCharacterInfo's inline ctor and the scalars are member initializers, both of which
+// MSVC emits BEFORE the compiler's vptr store, exactly the OG order.
+cMiniFigSelect::cMiniFigSelect()
+    : cMenuItem(-1), m_isSubItem(0), m_numMiniFigs(0), m_curr(0), m_camera(0), m_cameraSlot(-1),
+      m_miniFig(0), m_miniFigSlot(-1), m_ambientLight(0), m_ambientSlot(-1),
+      m_f11c(0), m_f120(0), m_f124(0), m_f128(0)
 {
-    m_isSubItem = 0;
-    sCharacterInfo *p = m_miniFigs;
-    int i = 10;
-    do {
-        p->head = 0;
-        p->face = 0;
-        p->torso = 0;
-        p->legs = 0;
-        p = p + 1;
-        i = i - 1;
-    } while (i != 0);
-    m_numMiniFigs = 0;
-    m_curr = 0;
-    m_camera = 0;
-    m_cameraSlot = -1;
-    m_miniFig = 0;
-    m_miniFigSlot = -1;
-    m_ambientLight = 0;
-    m_ambientSlot = -1;
-    m_f11c = 0;
-    m_f120 = 0;
-    m_f124 = 0;
-    m_f128 = 0;
-    vptr = &vt_cMiniFigSelect;   // RAW (explicit vptr store): open item vptr-cMenuItem -- needs a polymorphic cMenuItem
     int *q = m_dirLightSlots;
     int j = 2;
     do {

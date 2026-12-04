@@ -104,29 +104,18 @@ extern char *g_menuManager;   // 0x005544a8  [name repo-local; class cMenuManage
 extern int gExitGameRequested;                  // DAT_0067a500 (set by app/main-loop too)
 void operator delete(void *p);                  // 0x004a41b0
 
-// cSecondaryManager::~cSecondaryManager()  (OG 0x00427090, 0x0b bytes) — restore the vtable (0x005304e0) @+0
-// then tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G
-// thunk emits a real masked-reloc CALL.
-extern int cSecondaryManager_vt;                // 0x005304e0
+// cSecondaryManager::~cSecondaryManager() [scalar deleting destructor]  (??_G, OG 0x00427070, 0x1e bytes)
+// Compiler-emitted from the virtual dtor below since 2026-12-04 (label ??_GcSecondaryManager@@UAEPAXI@Z):
+// run ~cSecondaryManager (0x00427090), then operator delete iff the deleting flag (bit0) is set.
+
+// cSecondaryManager::~cSecondaryManager()  (OG 0x00427090, 0x0b bytes) — the compiler restores the vtable
+// (0x005304e0) @+0 then tail-jumps the cObject base dtor 0x004a2ed0. Out of line behind auto_inline(off) so
+// ??_G makes a real CALL to it.
 #pragma auto_inline(off)
-void cSecondaryManager::RealDtor()
+cSecondaryManager::~cSecondaryManager()
 {
-    m_vtbl = &cSecondaryManager_vt;
-    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
 }
 #pragma auto_inline(on)
-
-// cSecondaryManager::~cSecondaryManager() [scalar deleting destructor]  (??_G, OG 0x00427070, 0x1e bytes)
-// MSVC compiler thunk for the heap-`delete`d polymorphic cSecondaryManager (vtable 0x005304e0, ctor 0x00426f20,
-// size 0x4f8): run the real dtor (0x00427090, declared-only RealDtor -> masked reloc), then free via operator
-// delete when the deleting flag (bit0) is set. /O2. See docs/ai/kickoff-scalar-deleting-dtor-mining.md.
-void* cSecondaryManager::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
 
 // ============================================================================
 // cSecondaryManager::InitialiseObject()   (OG 0x004270a0, 0x3cf = 975 bytes, 270 instructions)

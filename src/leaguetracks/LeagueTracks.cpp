@@ -13,15 +13,11 @@
 // residual = the OG HOISTS the shared `mov eax,0xbf800000` (-1.0f) constant load to the top (next to the
 // zero reg), before the field stores; VC6 emits it just before the two float stores for every source shape
 // tried (named local, int-store, float-first order). A 1-load scheduling floor, invariant across backends.
-cLeagueTracks::cLeagueTracks() : cMenuItem(-1)
+// 2026-12-04: cMenuItem is polymorphic -- the scalars are MEMBER INITIALIZERS (they run before the
+// compiler's vptr store, which is the OG's "late" placement); no hand vptr store.
+cLeagueTracks::cLeagueTracks()
+    : cMenuItem(-1), active(0), selected(-1), fAC(0), fB8(-1.0f), fBC(-1.0f), fC0(-1)
 {
-    active = 0;
-    selected = -1;
-    fAC = 0;
-    fB8 = -1.0f;
-    fBC = -1.0f;
-    fC0 = -1;
-    vptr = &vt_cLeagueTracks;   // manual vtable store (OG's late placement, after scalars) -- RAW, see vptr-cMenuItem
     for (int i = 0; i < 10; i++) {
         trackName[i] = 0;
         lapText[i] = 0;

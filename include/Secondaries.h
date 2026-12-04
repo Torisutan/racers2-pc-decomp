@@ -5,8 +5,10 @@
 
 // cSecondaryManager — the cObject-derived "secondary objects" manager singleton (g_menuManager
 // @0x00554470, size 0x4f8). PS2 oracle: Secondaries.cpp (ctor/dtor/InitialiseObject/ShutDownObject/
-// LoadSounds + the accessors below). Modelled FLAT (named members at the OG offsets; RealDtor hand-
-// manages the vtable store, like the cEventList owner) — NOT `: cObject`.
+// LoadSounds + the accessors below). `: cObject` since 2026-12-04 (was FLAT with a hand vtable store in a
+// RealDtor stand-in): the OG dtor 0x00427090 is exactly `mov [ecx],0x5304e0; jmp ~cObject 0x004a2ed0`, the
+// compiler's output for an empty ~cSecondaryManager() on a real cObject base, and ??_G 0x00427070 is the
+// compiler-emitted scalar deleting dtor (vtable slot 0).
 //
 // SPINE HEADER: previously defined 3x — the owner method view (Secondaries.cpp), a partial view with
 // m_state@+0x58 (events/ScriptedEventList.cpp), and a thin StartMenu view (BonusGames.h). Unified as
@@ -26,7 +28,8 @@ struct cMessageBox;
 struct cLegoCheatDetector;
 struct sBrickCreationWrapper;
 
-struct cSecondaryManager {
+struct cSecondaryManager : cObject {
+    ~cSecondaryManager();      // 0x00427090 (virtual via ~cObject; ??_G 0x00427070 compiler-emitted)
     // 0x00427910 (0x51) and 0x00427970 (0x36), both zero-arg, both attested only in LR2.MAP's
     // MANGLED section (SetSoundSettings__17cSecondaryManagerFv line 4542,
     // SetSoundQuality__17cSecondaryManagerFv line 5988). Their identity is pinned by a both-ends
@@ -39,9 +42,8 @@ struct cSecondaryManager {
     // src/secondaries/Secondaries.cpp read or write (byte-verified by their goldens); PS2 twins agree on
     // the same offsets minus the ABI delta. FIELD NAMES ARE REPO-LOCAL (the PS2 ELF carries no member
     // names) -- they describe the observed use. `_padNN` = a gap NO function of this TU touches.
-    int  *m_vtbl;                // +0x00 vptr (flat model: RealDtor restores 0x005304e0 by hand)
-    char _pad04[0x58 - 0x04];    // +0x04 cObject base body (only reached through cObject methods)
-    int  m_state;                // +0x58 manager state (0 idle,1 CD check,2 menu,3 load,4 save,5 memcard,6 charbld,7 carbld,9 race)
+    // +0x00..+0x57 = the cObject base (vptr 0x005304e0 @+0)
+    int  m_state;               // +0x58 manager state (0 idle,1 CD check,2 menu,3 load,4 save,5 memcard,6 charbld,7 carbld,9 race)
     int  m_stateStarted;         // +0x5c =1 on entering load/save/memcard state
     int  m_pendingMenu;          // +0x60 Begin() clears it when it is -1
     int  m_frontEndLoaded;       // +0x64 !=0: front end up (StartTheRace -> FinishFrontEnd), 0: SetNewLanguage always reloads
@@ -141,8 +143,6 @@ struct cSecondaryManager {
     void FindKeyboardLayoutType();                   // 0x0042ab00 [declared-only]
     void FindAndStoreAvailableScreenReses();         // 0x0042a870 [declared-only]
     void BeginLoadGame();                            // 0x00429400 [declared-only]
-    void RealDtor();                                           // 0x00427090 (~cSecondaryManager; vtable 0x5304e0)
-    void *ScalarDeletingDtor(char flags);                      // 0x00427070 (??_G)
 };
 
 // The secondary-manager pointer @0x00554470. THE STORAGE IS A MEMBER, NOT A STANDALONE GLOBAL:

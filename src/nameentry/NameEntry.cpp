@@ -61,14 +61,11 @@ extern "C" void *memset(void *, int, unsigned);
 // the -1 scalar stores; MSVC materializes it at the loop. (2) the OG reuses the rep-stosd fill eax=0 for the
 // +0x1cc/+0x1d0/+0x1d4 stores then repurposes eax as the loop-2 pointer (forcing edx for the loop-2 fill);
 // MSVC colors the +0x1cc stores with a fresh edx. Ctor field-init banked-store floor class (cf. cRenderGroup).
-cNameEntry::cNameEntry() : cMenuItem(-1)
+// 2026-12-04: the scalars are MEMBER INITIALIZERS (before the compiler's vptr store -- the OG's late
+// position); no hand vptr store now that cMenuItem is polymorphic.
+cNameEntry::cNameEntry()
+    : cMenuItem(-1), m_1e8(-1.0f), m_1ec(-1.0f), m_1f0(-1), m_1f4(-1), m_1f8(-1)
 {
-    m_1e8 = -1.0f;
-    m_1ec = -1.0f;
-    m_1f0 = -1;
-    m_1f4 = -1;
-    m_1f8 = -1;
-    VPTR(vt_cNameEntry);     // manual vtable store at the OG's late position (after the scalar inits)
 
     cTextString **p = m_grid[0];   // MSVC folds this counted zero-fill to rep stosd (eax=0 stays live)
     for (int i = 0x32; i != 0; i--)

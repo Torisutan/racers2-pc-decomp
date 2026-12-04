@@ -44,9 +44,19 @@ struct cOverlay;
 struct cMenuItem {
     // BASE LAYOUT (2026-11-30), from the base bodies in src/menu_items/MenuItems.cpp. Before this the base
     // was EMPTY (sizeof 0 via EBO) and every subclass carried `char pad00[0x48]`; the fields below occupy
-    // exactly those 0x48 bytes, so NO derived offset moves. The vptr is an EXPLICIT member (the class
-    // declares no virtuals -- same idiom as cTextString), written by the ctors.
-    void     *vptr;              // +0x00  vt_cMenuItem / the subclass table
+    // exactly those 0x48 bytes, so NO derived offset moves.
+    // POLYMORPHIC since 2026-12-04 (was an explicit `void *vptr` member written by hand = raw): the compiler's
+    // vfptr sits at +0x00. The six virtuals below are the slots of vt_cMenuItem 0x00530200, IN SLOT ORDER, as
+    // read from the retail image: 0 0x00419a30 FindMenuItemBounds, 1 0x00419720 Initialise (`mov [ecx+0x18],
+    // arg; ret 4` -- an unrowed copy of 0x00416b80's body), 2 0x004038d0 ShutDown (shared bare-ret ICF stub),
+    // 3 0x00419760 End, 4 0x004038f0 Update (shared `xor eax,eax; ret 8` stub), 5 0x00419a00 SetClipWindow.
+    // cDial's 0x00530220 lists the same six. NO destructor slot -> ~cMenuItem is NOT virtual.
+    virtual void FindMenuItemBounds();                              // slot 0  0x00419a30
+    virtual void Initialise(cFont *font);                           // slot 1  0x00416b80 (PS2 0x296d30) store font @+0x18
+    virtual void ShutDown();                                        // slot 2  0x00479030 (PS2 0x296de0) empty
+    virtual void End();                                             // slot 3  0x00419760
+    virtual int  Update(int &result, const sEdgeControlData &ec);   // slot 4  base = return-0 stub 0x004038f0 [declared-only]
+    virtual void SetClipWindow(const sPoint &a, const sPoint &b);   // slot 5  0x00419a00
     cOverlay *arrows[2];         // +0x04  up/down arrow overlays (SetClipWindow, UpdateArrows, RemoveArrowOverlays)
     int       enabled;           // +0x0c  Begin sets 1, End clears
     int       selection;         // +0x10  ctor arg; End sets -1
@@ -57,21 +67,16 @@ struct cMenuItem {
     sPoint    boundsMax;         // +0x30
     sPoint    bounds2Min;        // +0x38  a SECOND bbox, reset to the same inverted {1,1}/{0,0} pair by
     sPoint    bounds2Max;        // +0x40  cMenuItem::FindMenuItemBounds 0x00419a30. Role [inferred]/TODO.
-    cMenuItem(int a);
-    ~cMenuItem();                                         // 0x00419730  restore vt_cMenuItem @+0                                      // 0x004196f0  (single vtable)
-    void Initialise(cFont *font);                          // 0x00416b80 (PS2 0x296d30) — store the font @+0x18
-    void ShutDown();                                       // 0x00479030 (PS2 0x296de0) — empty (shared no-op)
+    cMenuItem(int a);                                       // 0x004196f0
+    ~cMenuItem();                                           // 0x00419730  non-virtual; compiler restores vt_cMenuItem @+0
     void Begin();                                           // 0x00419740
-    void End();                                             // 0x00419760
-    void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x00419a00
     void RemoveArrowOverlays();                             // 0x00419910 [declared-only]
     int  UpdateArrows(const sEdgeControlData &ec, int flag);// 0x00419940 (PS2 0x2a7e20)
     // 0x00419780 (PS2 SetUpArrowOverlays__9cMenuItemFRC6sPointfif) -- place the up/down arrows.
     void SetUpArrowOverlays(const sPoint &p, float halfWidth, int layer, float scale);
-    // 0x00419a30. Sits immediately after cMenuItem::SetClipWindow 0x00419a00 and is called with NO args
-    // by cOnOff::FindMenuItemBounds. Of cMenuItem's unrowed oracle methods -- FindMenuItemBounds() [0],
-    // SetUpArrowOverlays [4] and Update [2] -- only FindMenuItemBounds takes none, so arity pins it.
-    void FindMenuItemBounds();
+    // FindMenuItemBounds 0x00419a30 (slot 0, above): sits immediately after SetClipWindow 0x00419a00 and is
+    // called with NO args by cOnOff::FindMenuItemBounds; of cMenuItem's unrowed oracle methods only it takes
+    // none, so arity pins it.
 };
 
 // Placeholder-virtual VIEW for the slot-0 vcall cStringSelect::Begin makes on itself (twice). Named v0

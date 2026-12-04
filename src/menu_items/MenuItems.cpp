@@ -33,15 +33,11 @@ extern cBGRA g_niceBlueColour;   // 0x00561238
 
 // cMenuItem::cMenuItem(int)  (OG 0x004196f0, 0x27 bytes) — zero the item's fields, store the id @+0x10,
 // install the vtable @0 (mid-body, after the +0x24 clear, before +0x4/+0x8). Base class -> single vtable.
+// The OG store order IS the C++ construction order: MEMBER INITIALIZERS (+0xc..+0x24, declaration order)
+// run before the compiler's vptr store, BODY statements (+0x4/+0x8) after it. No hand vptr store.
 cMenuItem::cMenuItem(int a)
+    : enabled(0), selection(a), f14(0), f1c(0), f20(0), f24(0)
 {
-    enabled = 0;
-    selection = a;
-    f14 = 0;
-    f1c = 0;
-    f20 = 0;
-    f24 = 0;
-    vptr = &vt_cMenuItem;
     arrows[0] = 0;
     arrows[1] = 0;
 }
@@ -169,11 +165,9 @@ void cMenuItem::RemoveArrowOverlays()
 // at 0x0041c8aa -- so the class is cSlider (size 0x88). The real cDial is ctor 0x00419c80 / vtable
 // 0x00530220 / size 0x70 (its single allocation pushes 0x70) and is still unimplemented. This is a NAME
 // fix only: every offset below was already correct for cSlider, and none of them moved.
-cSlider::cSlider() : cMenuItem(-1)
+cSlider::cSlider()
+    : cMenuItem(-1), f48(0), f4c(0), f50(0), f54(0), f58(0), f5c(0), f64(0), f68(0)
 {
-    f48 = 0; f4c = 0; f50 = 0; f54 = 0;
-    f58 = 0; f5c = 0; f64 = 0; f68 = 0;
-    vptr = &vt_cSlider;
     texts[0] = 0; texts[1] = 0; texts[2] = 0; overlay[0] = 0;
     overlay[1] = 0; overlay[2] = 0; overlay[3] = 0;
 }
@@ -189,13 +183,12 @@ cSlider::cSlider() : cMenuItem(-1)
 // diff both ways** (in 20v the same kind of reorder made the score WORSE, so the behaviour is not even
 // consistently source-sensitive). Reverted to OG source order. The init-list lever cannot apply here: cYesNo
 // has NO declared members, only `F(offset)` raw casts. (base cMenuItem(-1) + vtable 0x53025c mid-body.)
-cYesNo::cYesNo() : cMenuItem(-1)
+cYesNo::cYesNo()
+    : cMenuItem(-1), m_activeOption(-1)
 {
     float nf = -1.0f;            // materialised once and stored twice (as OG)
     m_cursor.x = nf;
     m_cursor.y = nf;
-    m_activeOption = -1;
-    vptr = &vt_cYesNo;
     texts[0] = 0; texts[1] = 0; texts[2] = 0; texts[3] = 0; texts[4] = 0;
 }
 
@@ -1048,7 +1041,6 @@ float cSlider::FindMouseSliderVal()
 #pragma auto_inline(off)
 cMenuItem::~cMenuItem()
 {
-    vptr = &vt_cMenuItem;
 }
 #pragma auto_inline(on)
 // cStringSelect::Begin(...)  (OG 0x0041bc20, 0x1d4; PS2 Begin__13cStringSelectFiRC6sPointPiiiPiiffi
