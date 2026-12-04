@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:RaceStart.h", "kevin-shapes5-race", "Recover start of race constructor against PAL and retail PC", "2026-12-04T21:10:43", "2026-12-04T23:40:43"]
-["src/race/RaceControl.cpp", "kevin-shapes5-race", "Use the attested sInitStartOfRace type at the race manager construction site", "2026-12-04T21:11:25", "2026-12-04T23:41:25"]
-["src/race/RaceStart.cpp", "kevin-shapes5-race", "Recover start of race constructor against PAL and retail PC", "2026-12-04T21:10:35", "2026-12-04T23:40:35"]
