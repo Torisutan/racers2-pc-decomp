@@ -118,7 +118,7 @@ def main() -> int:
                     help="after promotion re-run the WHOLE gate (default: only the promoted TUs, ~1 min)")
     ap.add_argument("--regate-from", help="only: scoped re-gate + sync/dump for the promotions in this variant_batch JSON")
     ap.add_argument("--skip-siblings", action="store_true", help="skip stage 6 (sibling index refresh)")
-    ap.add_argument("--no-publish", action="store_true", help="skip stage 7 (publish_mirror to GitHub)")
+    ap.add_argument("--no-publish", action="store_true", help="skip stage 7 (publish_all: private AI repo + public mirror)")
     ap.add_argument("--siblings-only", action="store_true", help="only: sync + stage 6 + dump")
     a = ap.parse_args()
     if a.regate_from:
@@ -215,8 +215,9 @@ def main() -> int:
     # Stage 7 (03.12.2026, user decision): publish the public subset to the GitHub mirror -- only on a green
     # re-gate; publish_mirror itself refuses unless the journal's last gate is PASS. --no-publish to skip.
     if not a.no_publish and gate_rc == 0:
-        prc, ptail = stage("publish", [tools("publish_mirror.py")], os.path.join(BASE, f"auto_publish_{day}.log"))
-        report += ["", "## publish (racers2-pc-decomp)", "```"] + [l for l in ptail if l.strip()][-4:] + ["```"]
+        # 04.12.2026 user rule: BOTH repos auto-publish when changed -> publish_all (AI repo + gated mirror)
+        prc, ptail = stage("publish", [tools("publish_all.py")], os.path.join(BASE, f"auto_publish_{day}.log"))
+        report += ["", "## publish (racers2-pc-decomp-ai + racers2-pc-decomp)", "```"] + [l for l in ptail if l.strip()][-4:] + ["```"]
     path = os.path.join(BASE, f"auto_pipeline_{day}.md")
     open(path, "w", encoding="utf-8").write("\n".join(report) + "\n")
     print("\n".join(report))
