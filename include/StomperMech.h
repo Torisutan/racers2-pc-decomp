@@ -6,18 +6,47 @@
 
 #include "Skeleton.h"   // cSkeleton spine -- the real base ShutDownObject (0x004c2280)
 
-struct sInitLegoStomperMech;
+// sInitLegoStomperMech -- the spawn descriptor (oracle: __ct__16cLegoStomperMechFR20sInitLegoStomperMech).
+// The ctor hands it on BY ADDRESS, unchanged, to cSkeleton(sInitSkeleton&) 0x004c1ee0, so it begins with an
+// sInitSkeleton [inferred: base, not member]. No PC body reads a field of its own; total size unknown.
+struct sInitLegoStomperMech : sInitSkeleton {
+};
 
 // ShutDownObject callees (declared-only, reloc-masked): un-shadow the mech's render object (@+0x48) and the
 // cSkeleton base teardown (cLegoStomperMech is cSkeleton-derived).
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)   // 0x004aa260 cRenderObject::SetShadowable
 
-struct cLegoStomperMech {
-    cLegoStomperMech(sInitLegoStomperMech &init); // 0x00491a60 [declared-only ctor; masked reloc]
+// One stomp-step record (+0x2b4, stride 0xc, 8 entries; UpdateObject indexes it by m_stepIndex).
+// Same role as cWalkerSkeleton's sWalkerStep, but the fields differ, so it is its own type.
+struct cStomperStepEmitter;   // defined in src/mech/StomperMech.cpp (placeholder-virtual view, slot 13 Emit)
+struct sStomperStep {
+    float shake;                        // +0x0  camera-shake amount; 0 = no shake
+    cStomperStepEmitter *emitter;       // +0x4  fired (slot 13) when the step triggers; may be null
+    float trigger;                      // +0x8  anim time (at 30 fps) at which this step fires
+};
+
+// **`cLegoStomperMech : cSkeleton`, from the OG ctor 0x00491a60**: its base call targets 0x004c1ee0 =
+// cSkeleton::cSkeleton(sInitSkeleton&), then it stores primary 0x0053423c @+0 and secondary 0x005341ec @+0x58
+// (compiler-emitted from this declaration), zeroing +0x2a8/+0x2ac/+0x2b0/+0x314/+0x318 in between.
+// Extent PROVEN: cSkeleton ends at +0x2a4 and GetObjectSize 0x00491aa0 returns 0x31c; the 8 x 0xc step table
+// tiles +0x2b4..+0x314 exactly. Member names are repo-local [inferred] from UpdateObject 0x00493260.
+struct cLegoStomperMech : cSkeleton {
+    cLegoStomperMech(sInitLegoStomperMech &init); // 0x00491a60
     int  GetObjectSize();   // 0x00491aa0 (PS2 cLegoStomperMech::GetObjectSize) -- return 0x31c
     void ShutDownObject();       // 0x00493240 (slot 7) un-shadow render obj @+0x48 + cSkeleton base teardown
     int  UpdateObject(float dt);  // 0x00493260 (slot 6) advance the stomp cycle + camera shake
+
+    int          m_stompEnabled;    // +0x2a4  non-zero: UpdateObject runs the stomp cycle (not set by the ctor)
+    int          m_stepCount;       // +0x2a8  ctor 0; step index wraps here
+    int          m_stepIndex;       // +0x2ac  ctor 0; current step
+    int          _unk2b0;           // +0x2b0  ctor 0; no reconstructed reader (TODO)
+    sStomperStep m_steps[8];        // +0x2b4
+    int          m_cycleDone;       // +0x314  ctor 0; latch set when the step index wraps
+    float        m_cycleEnd;        // +0x318  ctor 0; anim time recorded at the wrap
 };
+
+typedef char cLegoStomperMech_size_is_0x31c[(sizeof(cLegoStomperMech) == 0x31c) ? 1 : -1];
+typedef char cLegoStomperMech_steps_at_0x2b4[((unsigned)&((cLegoStomperMech *)0)->m_steps == 0x2b4) ? 1 : -1];
 
 // cRegisterLegoStomperMech — object-registry factory for cLegoStomperMech (PS2 cRegisterLegoStomperMech, Stomper Mech.cpp).
 // The cClassRegistration BASE is proved by the file-scope initialiser at 0x004933d0: it pushes the string

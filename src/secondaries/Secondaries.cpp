@@ -1187,8 +1187,7 @@ struct sGameDataBlobView { char _d[0x7fbc]; };
 void cSecondaryManagerSaveView::CopyDataToSaveToBuffer()
 {
     *(sGameDataBlobView *)g_LoadSaveDataBuffer = *(const sGameDataBlobView *)gpGameData;
-    *(sStoryData *)(g_LoadSaveDataBuffer + 0x1fef) =
-        *(const sStoryData *)((const char *)g_storyMgr + 0x1e34);
+    *(sStoryData *)(g_LoadSaveDataBuffer + 0x1fef) = g_storyMgr->m_loaded;
     g_LoadSaveDataBuffer[0x1fee] =                    // buffer + 0x7fb8
         ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer, 0x7fb8);
     g_LoadSaveDataBuffer[0x277b] =                    // buffer + 0x9dec

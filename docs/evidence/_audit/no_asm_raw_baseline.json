@@ -307,7 +307,7 @@
   },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
-   "OFFSET": 21
+   "OFFSET": 13
   },
   "src/memory/Memory.cpp": {
    "CHARARITH": 6,
@@ -402,9 +402,6 @@
   },
   "src/sea/Sea.cpp": {
    "OFFSET": 30
-  },
-  "src/secondaries/Secondaries.cpp": {
-   "CHARARITH": 1
   },
   "src/secondaryfx/SecondaryEffectsManager.cpp": {
    "OFFSET": 1

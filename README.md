@@ -26,16 +26,16 @@ Byte-identical: **28.2 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,035 (28.2 %) | 125,662 (11.9 %) |
+| Byte-identical with the original | 2,038 (28.2 %) | 125,846 (11.9 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 993 | 332,939 |
+| Written, not yet byte-identical | 990 | 332,755 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,180
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,172
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -171,7 +171,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 3/27 | 3.4 % |
-| `src/mech/StomperMech.cpp` | 3/6 | 13.9 % |
+| `src/mech/StomperMech.cpp` | 5/6 | 32.0 % |
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 41/59 | 11.3 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
@@ -227,7 +227,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
 | `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
 | `src/sea/Sea.cpp` | 3/9 | 3.7 % |
-| `src/secondaries/Secondaries.cpp` | 34/54 | 14.9 % |
+| `src/secondaries/Secondaries.cpp` | 35/54 | 15.7 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 3/5 | 52.4 % |
 | `src/selectcar/SelectCar.cpp` | 6/9 | 44.6 % |

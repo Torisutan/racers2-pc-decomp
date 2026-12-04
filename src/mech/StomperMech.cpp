@@ -5,25 +5,20 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
-// cLegoStomperMech base ctor (0x004c1ee0). Declared __stdcall (arg pushed) so MSVC does NOT emit a redundant
-// `mov ecx,this` -- the ctor's `this` is already live in ecx, and the base is really thiscall.
-extern "C" void __stdcall StomperBaseCtor(void *init);   // 0x004c1ee0
-extern int cLegoStomperMech_vt, cLegoStomperMech_vt58;   // 0x0053423c primary, 0x005341ec secondary (@+0x58)
 
 // cLegoStomperMech::cLegoStomperMech(sInitLegoStomperMech&)  (OG 0x00491a60, 0x40; byte-PASS; was the
 // unattested placeholder "cUnk53423c" tagged only by vtable 0x0053423c -- reconciled to the LR2.MAP-attested
 // cLegoStomperMech class of this TU). Base-construct, install the primary vtable, zero five state fields, then
 // install the secondary (MI) vtable @+0x58.
+// Now a real cSkeleton subclass (include/StomperMech.h): the base call and both vptr stores are compiler-emitted.
 cLegoStomperMech::cLegoStomperMech(sInitLegoStomperMech &init)
+    : cSkeleton(init)
 {
-    StomperBaseCtor(&init);
-    *(int **)this = &cLegoStomperMech_vt;
-    *(int *)((char *)this + 0x2a8) = 0;
-    *(int *)((char *)this + 0x2ac) = 0;
-    *(int *)((char *)this + 0x2b0) = 0;
-    *(int *)((char *)this + 0x314) = 0;
-    *(int *)((char *)this + 0x318) = 0;
-    *(int **)((char *)this + 0x58) = &cLegoStomperMech_vt58;
+    m_stepCount = 0;
+    m_stepIndex = 0;
+    _unk2b0 = 0;
+    m_cycleDone = 0;
+    m_cycleEnd = 0;
 }
 
 // cLegoStomperMech::GetObjectSize()  (OG 0x00491aa0; PS2 cLegoStomperMech::GetObjectSize) -- the object size.
@@ -36,8 +31,8 @@ int cLegoStomperMech::GetObjectSize()
 // mech's render object (@+0x48) then run the cSkeleton base teardown.
 void cLegoStomperMech::ShutDownObject()
 {
-    ((cRenderObject *)*(void **)((char *)this + 0x48))->SetShadowable(0, 0, 1);
-    ((cSkeleton *)this)->ShutDownObject();   // cSkeleton::ShutDownObject 0x004c2280 (real base)
+    m_renderObject->SetShadowable(0, 0, 1);
+    cSkeleton::ShutDownObject();   // cSkeleton::ShutDownObject 0x004c2280 (real base)
 }
 
 // cRegisterLegoStomperMech::MakeGameObj(int, void*)  (OG 0x004933f0, 0x25 bytes) — allocate a cLegoStomperMech
