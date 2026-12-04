@@ -26,16 +26,16 @@ Byte-identical: **28.1 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,024 (28.1 %) | 124,671 (11.8 %) |
+| Byte-identical with the original | 2,029 (28.1 %) | 124,862 (11.8 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,004 | 333,930 |
+| Written, not yet byte-identical | 999 | 333,739 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,235
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,230
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -216,14 +216,14 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceStart.cpp` | 15/17 | 50.9 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
 | `src/rain/Rain.cpp` | 5/8 | 26.7 % |
-| `src/random/Random.cpp` | 1/3 | 49.7 % |
+| `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 4/26 | 4.8 % |
 | `src/render/Rendering.cpp` | 48/74 | 26.3 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 15/18 | 65.1 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
-| `src/scfilewrite/scFileWrite.cpp` | 0/6 | 0.0 % |
+| `src/scfilewrite/scFileWrite.cpp` | 2/6 | 5.7 % |
 | `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
 | `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
 | `src/sea/Sea.cpp` | 3/9 | 3.7 % |
@@ -237,7 +237,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/Skeleton.cpp` | 11/13 | 72.4 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
 | `src/skinprocess/SkinProcess.cpp` | 0/3 | 0.0 % |
-| `src/skybox/Skybox.cpp` | 4/6 | 59.7 % |
+| `src/skybox/Skybox.cpp` | 5/6 | 86.7 % |
 | `src/snow/Snow.cpp` | 6/9 | 47.4 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
 | `src/specialchars/SpecialChars.cpp` | 9/14 | 48.4 % |

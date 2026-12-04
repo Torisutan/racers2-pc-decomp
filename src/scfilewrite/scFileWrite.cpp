@@ -53,7 +53,7 @@ int scMesh::Write(char *buf, int &total, int mode)
 // offset. The OG is six instructions: reload the three arguments, add 4 to this, tail into scMesh::Write.
 int scTerrain::Write(char *buf, int &total, int mode)
 {
-    return ((scMesh *)((char *)this + 4))->Write(buf, total, mode);
+    return m_mesh.Write(buf, total, mode);
 }
 
 // scAABBtree::Write(char*, int&, int)  (OG 0x004facd0, 0x5e; PS2 0x00269400) -- copy the node array
@@ -112,7 +112,7 @@ int scShape::Write(char *buf, int &total, int mode)
 // stub that cannot contain a call. The PC build really does read the terrain mesh here.
 int scTerrain::Read(int cursor)
 {
-    return ((scMesh *)((char *)this + 4))->Read(cursor);
+    return m_mesh.Read(cursor);
 }
 
 // ---------------------------------------------------------------------------------------------------

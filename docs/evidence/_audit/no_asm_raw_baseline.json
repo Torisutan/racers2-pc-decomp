@@ -391,9 +391,6 @@
    "ASM": 1,
    "OFFSET": 11
   },
-  "src/random/Random.cpp": {
-   "OFFSET": 2
-  },
   "src/render/Renderer.cpp": {
    "ADDR": 2,
    "ASM": 4,
@@ -408,7 +405,7 @@
    "OFFSET": 3
   },
   "src/scfilewrite/scFileWrite.cpp": {
-   "OFFSET": 18
+   "OFFSET": 16
   },
   "src/sea/Sea.cpp": {
    "OFFSET": 30
@@ -424,9 +421,6 @@
   },
   "src/skinprocess/SkinProcess.cpp": {
    "OFFSET": 5
-  },
-  "src/skybox/Skybox.cpp": {
-   "OFFSET": 1
   },
   "src/snow/Snow.cpp": {
    "ASM": 1,

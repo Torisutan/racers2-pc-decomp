@@ -38,23 +38,16 @@ void cSkyBox::ShutDownObject()
 // cSkyBox::~cSkyBox() [scalar deleting destructor]  (OG 0x004e8f60, 0x1e bytes; PS2 0x003027f0 merged) — MSVC ??_G
 // thunk (vtable slot 0): run ~cSkyBox() (RealDtor 0x004e8f80), then operator delete(this) iff the deleting flag
 // (hidden arg bit0) is set.
-void *cSkyBox::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1) operator delete(this);
-    return this;
-}
+// (compiler-emitted from the virtual ~cSkyBox below since 2026-12-04; label ??_GcSkyBox@@UAEPAXI@Z)
 
 // cSkyBox::~cSkyBox()  (OG 0x004e8f80, PS2 0x003027f0) — restore the vtable (0x00536dd8), and unless the editor
 // has everything asleep, issue the render vcall (gpRenderer slot 41); then delete the render object and chain the
 // cObject base dtor.
-void cSkyBox::RealDtor()
+cSkyBox::~cSkyBox()
 {
-    *(int **)this = &cSkyBox_vt;
-    if (((cSkyEditorQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0)
+    if (((cSkyEditorQuery *)&m_objControl)->GetEditorSleepAll() == 0)
         ((cSkyRendererV *)gpRenderer)->RenderSlot41(0);
-    ((cObject *)this)->DeleteRenderObject();   // 0x004aa530 attested
-    ((cSkyObjBase *)this)->Dtor();
+    DeleteRenderObject();   // 0x004aa530 attested; ~cObject chained by the compiler
 }
 
 // cRegisterSkyBox::cRegisterSkyBox()  (OG 0x004e93b0, 0x1a bytes; `ret` at 0x004e93c9, then SIX `90`

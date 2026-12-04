@@ -17,7 +17,6 @@ void operator delete(void *p);   // 0x004a41b0
 
 // cSkyBox::~cSkyBox() (RealDtor) callees: the editor-sleep query on the cObject editor field (@this+8), a render
 // vcall on gpRenderer (slot 41 / +0xa4), the cObject render-object delete, and the cObject base dtor.
-extern int cSkyBox_vt;   // 0x00536dd8 (cSkyBox vtable)
 struct cSkyEditorQuery { int GetEditorSleepAll(); };   // 0x004a3140 (thiscall on this+8)
 struct cSkyRendererV {   // gpRenderer vtable view; only slot 41 (+0xa4) is pinned
     virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}  virtual void v4() {}
@@ -32,8 +31,6 @@ struct cSkyRendererV {   // gpRenderer vtable view; only slot 41 (+0xa4) is pinn
 };
 // The global is gpRenderer, already declared above in this header. `gSkyRendererV` was a second
 // symbol on 0x00549dfc; the VIEW TYPE stays, reached by cast (alias collapse 2026-07-30).
-struct cSkyObjBase { void DeleteRenderObject();   // 0x004aa530
-                     void Dtor(); };               // 0x004a2ed0 cObject::~cObject
 
 struct sInitSkyBox;
 
@@ -42,8 +39,9 @@ struct cSkyBox : cObject {
     void ShutDownObject();       // 0x004e9360 (slot 7) unload the sky texture + base + shut down the render object
     // Added 39z. Forwards straight to cRenderObject::SetPosition on the owned render object @+0x48.
     void SetPosition(const Vector &pos);  // 0x004e9390 (PS2 cSkyBox::SetPosition(const Vector&) 0x302de0)
-    void  RealDtor();                    // 0x004e8f80 ~cSkyBox (vtable 0x536dd8 + editor-gated render call + base)
-    void *ScalarDeletingDtor(char flags); // 0x004e8f60 ??_G scalar deleting dtor (vtable slot 0)
+    // Real virtual dtor (2026-12-04): the compiler emits the vtable store (0x536dd8), the ~cObject chain and the
+    // scalar-deleting ??_G (OG 0x004e8f60, slot 0) -- no hand-written stand-ins.
+    ~cSkyBox();                          // 0x004e8f80
 
     int   m_texture;   // +0x58  sky texture handle (ShutDownObject unloads it); object size 0x5c (03.12.2026)
 };

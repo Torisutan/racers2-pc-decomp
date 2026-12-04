@@ -46,8 +46,13 @@ struct scAABBtree {
     // cursor by (`lea eax,[ecx+eax*2]`), then hands the advanced cursor to the mesh at +8.
     int  Write(char *buf, int &total, int mode);   // 0x004facd0
 };
+// Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --
+// source cTerrain2* @+0, the owned scMesh BY VALUE @+4 (Read/Write forward to it).
+struct cTerrain2;
 struct scTerrain {
-    int  Read(int cursor);          // 0x004fad30  (PS2 0x00269520)
+    cTerrain2 *m_terrain;           // +0x00
+    scMesh     m_mesh;              // +0x04
+    int  Read(int cursor);         // 0x004fad30  (PS2 0x00269520)
     // 0x004fade0 (PS2 Write__9scTerrainFPcRii 0x00269780, 0xa8). A pure forwarder to scMesh::Write on
     // the mesh at +4 -- the exact analogue of scTerrain::Read, which is also a bare forward.
     int  Write(char *buf, int &total, int mode);   // 0x004fade0

@@ -15,9 +15,22 @@
 // golden is ALLOWLISTED in docs/evidence/_audit/strict_exempt.json (a hand-verified reloc-addend rendering
 // artifact, NOT a defect -- audit_bytematch reports EXEMPT + GATE: PASS). Nothing about this struct causes
 // it; do not "fix" it by editing here. See random_cpp_golden_note in status.json.
-struct sRStreamFull  { char _pad[0x14]; sRStreamFull();  ~sRStreamFull();  };  // ctor 0x004b9940 (== sRandomStream)
+// Fields modelled 2026-12-04 (raw cleanup): names [inferred] from the LCG role; size unchanged.
+struct sRStreamFull {                // ctor 0x004b9940 (== sRandomStream)
+    unsigned int m_mult;             // +0x00  1664525
+    unsigned int m_inc;              // +0x04  0x3c6ef35f
+    float        m_bias;             // +0x08  1.0f (exponent OR'd onto the mantissa)
+    unsigned int m_mask;             // +0x0c  0x7fffff
+    unsigned int m_state;            // +0x10
+    sRStreamFull();  ~sRStreamFull();
+};
 
-struct sRStreamShort { char _pad[0x0c]; sRStreamShort(); ~sRStreamShort(); };  // ctor 0x004b9980
+struct sRStreamShort {               // ctor 0x004b9980
+    unsigned int m_mult;             // +0x00
+    unsigned int m_inc;              // +0x04
+    unsigned int m_state;            // +0x08
+    sRStreamShort(); ~sRStreamShort();
+};
 
 struct cRandomWrapper {
     sRStreamFull  a0, a1;   // +0x00, +0x14

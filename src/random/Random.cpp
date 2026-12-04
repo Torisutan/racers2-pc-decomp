@@ -43,7 +43,13 @@ extern cControlInterface *g_controlInterface;   // 0x0054a330  (same name+type a
 // and all three addresses sit inside that file's rowed span 0x004b7b80..0x004b9370. This TU keeps the
 // VIEW DECLARATION above, because its two stream constructors still call Seed() through it.
 
+// Same 0x14-byte layout as Random.h's sRStreamFull (the OG symbol here is ??0sRandomStream).
 struct sRandomStream {
+    unsigned int m_mult;    // +0x00
+    unsigned int m_inc;     // +0x04
+    float        m_bias;    // +0x08
+    unsigned int m_mask;    // +0x0c
+    unsigned int m_state;   // +0x10
     sRandomStream();   // 0x004b9940
 };
 
@@ -52,13 +58,12 @@ struct sRandomStream {
 // current value (@+0x10) from the global timing object. == the inlined per-stream init in PS2 GetRandomWrapper.
 sRandomStream::sRandomStream()
 {
-    int *p = (int *)this;
-    p[0] = 0x19660d;
-    p[1] = 0x3c6ef35f;
-    p[2] = 0x3f800000;
-    p[3] = 0x7fffff;
-    p[4] = 0;
-    p[4] = ((cRandSeedView *)g_controlInterface)->Seed();
+    m_mult  = 0x19660d;
+    m_inc   = 0x3c6ef35f;
+    m_bias  = 1.0f;
+    m_mask  = 0x7fffff;
+    m_state = 0;
+    m_state = ((cRandSeedView *)g_controlInterface)->Seed();
 }
 
 // The four LCG streams owned by the singleton: 2 full (0x14 bytes, ctor 0x4b9940) then 2 short (0xc bytes, ctor
@@ -72,11 +77,10 @@ sRandomStream::sRandomStream()
 // PS2 GetRandomWrapper (streams 2 & 3). No standalone PS2 symbol (inlined twin), like sRandomStream.
 sRStreamShort::sRStreamShort()
 {
-    int *p = (int *)this;
-    p[0] = 0x19660d;
-    p[1] = 0x3c6ef35f;
-    p[2] = 0;
-    p[2] = ((cRandSeedView *)g_controlInterface)->Seed();
+    m_mult  = 0x19660d;
+    m_inc   = 0x3c6ef35f;
+    m_state = 0;
+    m_state = ((cRandSeedView *)g_controlInterface)->Seed();
 }
 
 // cRandomWrapper::GetRandomWrapper()  (OG 0x004b99b0, 0x5f bytes; PS2 0x219d90) — the RNG singleton accessor
