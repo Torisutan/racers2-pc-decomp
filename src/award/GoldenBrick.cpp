@@ -6,7 +6,6 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
-#define GB(o) (*(int *)((char *)this + (o)))
 
 // cGoldenBrick base-ctor scaffolding. On PS2 the base is one call cGeneralStatic::cGeneralStatic(eObjType,
 // sInitGeneralStatic*); the PC build constructs the eObjType value-class temp inline (its ctor 0x00401410 does
@@ -37,8 +36,8 @@ cGoldenBrick::cGoldenBrick(sInitGoldenBrick &init)
     , m_108(0)
     , m_124(0)
 {
-    m_model0 = 0;
-    m_model1 = 0;
+    m_models[0] = 0;
+    m_models[1] = 0;
 }
 
 // cGoldenBrick::ShutDownObject()  (OG 0x0043b8c0, 0xc0 bytes; slot 7) — full teardown: base teardown, free
@@ -48,33 +47,27 @@ cGoldenBrick::cGoldenBrick(sInitGoldenBrick &init)
 // unregister this brick from it. Body-confirmed vs PS2 0x351770.
 void cGoldenBrick::ShutDownObject()
 {
-    ((cGeneralStatic *)this)->ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
-    gpRenderer->UnloadTexture(GB(0x120), 1);
-    for (int i = 0; i < GB(0x118); ) {
-        gParticleManager.FreeParticle((cParticle *)((int *)GB(0x11c))[i]);
-        i++;
-        ((int *)GB(0x11c))[i - 1] = 0;
+    cGeneralStatic::ShutDownObject();   // PC 0x004bcef0 / PS2 0x00303170
+    gpRenderer->UnloadTexture(m_texture, 1);
+    for (int i = 0; i < m_numParticles; i++) {
+        gParticleManager.FreeParticle(m_particles[i]);
+        m_particles[i] = 0;
     }
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    ms->FreeMemory((void *)GB(0x11c));
-    int *m = (int *)((char *)this + 0xc0);
-    int j = 2;
-    do {
-        if (*m != 0) {
-            gModelTracker.DeleteModel((cModel *)*m);
-            *m = 0;
+    ms->FreeMemory(m_particles);
+    for (int j = 1; j >= 0; j--) {
+        if (m_models[j] != 0) {
+            gModelTracker.DeleteModel(m_models[j]);
+            m_models[j] = 0;
         }
-        m--;
-        j--;
-    } while (j != 0);
-    if (GB(0xc4) != 0) {
-        ((cGBSubObject *)GB(0xc4))->ScalarDtor(1);
-        GB(0xc4) = 0;
+    }
+    if (m_subObject != 0) {
+        delete m_subObject;
+        m_subObject = 0;
     }
     if (gTheGameManager.m_storyMgr != 0)
         gTheGameManager.m_storyMgr->UnregisterGoldenBrick(this);
 }
-
 // cGoldenBrick::GetObjectSize()  (OG 0x0043b540; PS2 cGoldenBrick::GetObjectSize) -- the object size.
 int cGoldenBrick::GetObjectSize()
 {
@@ -146,10 +139,10 @@ void cGoldenBrick::StartFade(int fade)
 {
     if (fade != 0) {
         SwitchVisOnOff(1);
-        *(int *)((char *)this + 0xb4) = 2;
-        *(unsigned int *)((char *)this + 0xb8) = 0x3f800000;
+        m_state = 2;
+        m_alpha = 1.0f;
     } else {
-        *(int *)((char *)this + 0xb4) = 3;
-        *(int *)((char *)this + 0xb8) = 0;
+        m_state = 3;
+        m_alpha = 0;
     }
 }

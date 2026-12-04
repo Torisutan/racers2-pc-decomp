@@ -26,16 +26,16 @@ Byte-identical: **29.5 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,130 (29.5 %) | 136,570 (12.9 %) |
+| Byte-identical with the original | 2,132 (29.5 %) | 136,828 (12.9 %) |
 | Reimplemented, accepted near-match | 57 | 23,755 |
-| Written, not yet byte-identical | 915 | 325,064 |
+| Written, not yet byte-identical | 913 | 324,806 |
 | Not yet written | 4,113 | 571,237 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,962
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,956
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -51,7 +51,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/anim/AnimPlayer.cpp` | 3/5 | 4.8 % |
 | `src/animhandler/AnimHandler.cpp` | 5/6 | 47.9 % |
 | `src/award/AwardDisplay.cpp` | 4/5 | 61.6 % |
-| `src/award/GoldenBrick.cpp` | 3/8 | 4.1 % |
+| `src/award/GoldenBrick.cpp` | 5/8 | 24.8 % |
 | `src/battle/BattleControl.cpp` | 6/10 | 40.9 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 9/9 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 6/6 | 100.0 % |

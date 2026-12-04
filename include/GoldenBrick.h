@@ -15,7 +15,8 @@ extern cRenderer *gpRenderer;   // 0x00549dfc
 struct sInitGoldenBrick;
 
 // A shutdown-able sub-object (@+0xc4): only vtable slot 0 (the scalar-deleting dtor) is vcalled with flag 1.
-struct cGBSubObject { virtual void *ScalarDtor(int flags); };   // vtable[0] = ??_G scalar deleting dtor
+struct cModel;
+struct cGBSubObject { virtual ~cGBSubObject(); };   // [name inferred] polymorphic; deleted via its vtable[0] ??_G
 
 // cGoldenBrick — a collectable golden-brick game object (cObject subclass in retail; modelled flat here
 // since the factory/size goldens never touch the base). m_name (+0x10) ends in a digit '1'-'3' giving the
@@ -28,13 +29,15 @@ struct cGBSubObject { virtual void *ScalarDtor(int flags); };   // vtable[0] = ?
 // inside the cObject subobject; its one consumer (StoryControl.cpp) now reaches it by offset.
 struct cGoldenBrick : cGeneralStatic {
     int  m_state;                           // +0xb4  fade state (StartFade)
-    int  m_alpha;                           // +0xb8  fade alpha
-    void *m_model0;                         // +0xbc  cached model (deleted backward in ShutDownObject)
-    void *m_model1;                         // +0xc0  cached model
-    int  m_subObject;                       // +0xc4  cGBSubObject * (vcall slot 0, flag 1)
+    float m_alpha;                          // +0xb8  fade alpha (StartFade: 1.0 in, 0 out)
+    cModel *m_models[2];                    // +0xbc  cached models (ShutDownObject deletes [1] then [0], PS2 shape)
+    cGBSubObject *m_subObject;              // +0xc4  owned; deleted in ShutDownObject
     char _pad_c8[0x108 - 0xc8];             // +0xc8  (particle pool @+0x118/0x11c, texture @+0x120)
     int  m_108;                             // +0x108
-    char _pad_10c[0x124 - 0x10c];           // +0x10c
+    char _pad_10c[0x118 - 0x10c];           // +0x10c
+    int  m_numParticles;                    // +0x118  (PS2 ShutDownObject loop bound)
+    struct cParticle **m_particles;         // +0x11c  memory-system block of particle pointers
+    int  m_texture;                         // +0x120  texture handle (UnloadTexture)
     int  m_124;                             // +0x124
 
     cGoldenBrick(sInitGoldenBrick &init);   // 0x0043b4e0 [declared-only ctor; masked reloc]
