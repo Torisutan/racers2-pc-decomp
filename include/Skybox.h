@@ -1,49 +1,29 @@
 #ifndef LR2_SKYBOX_H
 #define LR2_SKYBOX_H
 
-#include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
+#include "FileName.h"
+#include "Object.h"
 
-#include "RenderObject.h"   // cRenderObject spine (ShutDown 0x004a9b40 / Initialise 0x004a9880)
+struct Vector;
 
-#include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
-
-// Skybox.cpp — cSkyBox (sky game object, cObject-derived; created by cRegisterSkyBox, object size 0x5c;
-// texture handle @+0x58, owned render object @+0x48). PS2 twin Skybox.cpp. Backend base.
-
-// ShutDownObject callees (declared-only, reloc-masked).
-extern cRenderer *gpRenderer;                                 // 0x00549dfc gpRenderer
-
-void operator delete(void *p);   // 0x004a41b0
-
-// cSkyBox::~cSkyBox() (RealDtor) callees: the editor-sleep query on the cObject editor field (@this+8), a render
-// vcall on gpRenderer (slot 41 / +0xa4), the cObject render-object delete, and the cObject base dtor.
-struct cSkyEditorQuery { int GetEditorSleepAll(); };   // 0x004a3140 (thiscall on this+8)
-struct cSkyRendererV {   // gpRenderer vtable view; only slot 41 (+0xa4) is pinned
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}  virtual void v4() {}
-    virtual void v5() {}  virtual void v6() {}  virtual void v7() {}  virtual void v8() {}  virtual void v9() {}
-    virtual void v10() {} virtual void v11() {} virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void v15() {} virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
-    virtual void v20() {} virtual void v21() {} virtual void v22() {} virtual void v23() {} virtual void v24() {}
-    virtual void v25() {} virtual void v26() {} virtual void v27() {} virtual void v28() {} virtual void v29() {}
-    virtual void v30() {} virtual void v31() {} virtual void v32() {} virtual void v33() {} virtual void v34() {}
-    virtual void v35() {} virtual void v36() {} virtual void v37() {} virtual void v38() {} virtual void v39() {}
-    virtual void v40() {} virtual void RenderSlot41(int a);   // slot 41 (+0xa4)
+// Skybox.cpp. The PAL factory at 0x00302e00 passes the descriptor to cObject
+// and its file name to cObject::CreateRenderObject.
+struct sInitSkyBox : sInitCObject {
+    sFileName modelFile;     // +0x34 [inferred]
 };
-// The global is gpRenderer, already declared above in this header. `gSkyRendererV` was a second
-// symbol on 0x00549dfc; the VIEW TYPE stays, reached by cast (alias collapse 2026-07-30).
 
-struct sInitSkyBox;
+// The packed cObjectControl word is still exposed as unsigned int in Object.h.
+struct cSkyEditorQuery { int GetEditorSleepAll(); };   // 0x004a3140
 
 struct cSkyBox : cObject {
-    cSkyBox(sInitSkyBox &init);  // 0x004e8ea0 [declared-only; masked reloc] called by cRegisterSkyBox::MakeGameObj
-    void ShutDownObject();       // 0x004e9360 (slot 7) unload the sky texture + base + shut down the render object
-    // Added 39z. Forwards straight to cRenderObject::SetPosition on the owned render object @+0x48.
-    void SetPosition(const Vector &pos);  // 0x004e9390 (PS2 cSkyBox::SetPosition(const Vector&) 0x302de0)
-    // Real virtual dtor (2026-12-04): the compiler emits the vtable store (0x536dd8), the ~cObject chain and the
-    // scalar-deleting ??_G (OG 0x004e8f60, slot 0) -- no hand-written stand-ins.
-    ~cSkyBox();                          // 0x004e8f80
+    cSkyBox(sInitSkyBox *init);        // 0x004e8ea0, PAL __ct__7cSkyBoxFP11sInitSkyBox
+    virtual ~cSkyBox();               // 0x004e8f80, deleting destructor 0x004e8f60
+    virtual void objSlot4();          // InitialiseObject, 0x004e8fc0, PAL 0x00302890
+    virtual int objSlot5() { return 0; }   // ReInitialisable, PAL 0x00302df0
+    virtual void objSlot7();          // ShutDownObject, 0x004e9360
+    void SetPosition(const Vector &pos);   // 0x004e9390
 
-    int   m_texture;   // +0x58  sky texture handle (ShutDownObject unloads it); object size 0x5c (03.12.2026)
+    int m_texture;                    // +0x58, default environment map texture handle
 };
 typedef char _chk_cSkyBox_size[(sizeof(cSkyBox) == 0x5c) ? 1 : -1];
 

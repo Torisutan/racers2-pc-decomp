@@ -4,10 +4,25 @@
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
 // Sea.cpp — cSea object-registry factory (PS2 twin Sea.cpp / cRegisterSea). cRegisterSea::MakeGameObj
-// correlated to the PS2 factory by unique object size 0x260. Backend base.
+// correlated to the PS2 factory by its 0x260-byte allocation.
 #include "Renderer.h"   // cRenderer::UnloadTexture (0x4c0ee0) + UnloadMaterial (0x4c1050)
 
-struct sInitSea;
+#include "FileName.h"
+#include "VisualizationObjects.h"    // cRGBA
+
+// PAL cRegisterSea::MakeGameObj (0x0036c2b0) constructs each name, then copies the
+// descriptor into cSea+0x58. The PC cSea constructor (0x004fdd30) copies 0x57 dwords.
+// Field names are [inferred] from CreateRequiredGrids, InitialiseObject and UpdateObject.
+struct sInitSea : sInitCObject {
+    String24  terrainName;        // +0x34  GetcObject terrain lookup
+    sFileName textureName;        // +0x4c  LoadTexture
+    sFileName secondaryTexture;   // +0xcc  optional secondary map
+    float     seaHeight;          // +0x14c
+    float     waveAmplitude;      // +0x150
+    float     outerGridWidth;     // +0x154  extent of the border cells
+    cRGBA     colour;             // +0x158  converted to vertex colour during initialisation
+};
+typedef char sInitSea_size_is_0x15c[(sizeof(sInitSea) == 0x15c) ? 1 : -1];
 
 // cSeaGrid -- the sea's per-cell grid record, the array owned at cSea+0x1b4 with cSea+0x1c8 live entries.
 // ORACLE: LR2.MAP lists cSeaGrid::cSeaGrid() in this TU, so the CLASS NAME is attested; the FIELDS below
@@ -35,8 +50,10 @@ struct cSeaGrid {
     unsigned char c1f;       // +31  (mov al,byte ptr [ebx+31])
 };
 
-struct cSea {
-    char  pad00[0x1b4];            // +0x00..+0x1b3 (vtable + sea state)
+struct cTerrain2;
+
+struct cSea : cObject {
+    sInitSea initData;            // +0x58
     void *buffer;                 // +0x1b4  owned buffer (freed)
     char  pad1b8[0x1bc - 0x1b8];  // +0x1b8..+0x1bb
     void *renderGroup;            // +0x1bc  render group (torn down + freed)
@@ -86,39 +103,40 @@ struct cSea {
     float sinPhase1p015; // +0x23c sin(wavePhase+1.0f)*0.15 (0x004fe415)
     unsigned int packedColor;     // +0x240 packed colour: InitialiseObject flips RGB->BGR and forces alpha 0xFF (0x004fde47..0x004fde76)
     unsigned short *idxWriteCursor; // +0x244 index write cursor, BYTE address, steps += 2 (0x004fec20..0x004fec3a)
-    void *worldObject;   // +0x248 from EnsureGetcObject 0x004a37f0 (0x004fedf4). Class UNCONFIRMED: dereferenced
-                         // up to +0x4a84, so it is a larger named world object -- TODO, do not name it.
+    cTerrain2 *terrain;  // +0x248  CreateRequiredGrids calls cTerrain2::GetGridInfo on this object
     int   isHighDetail;  // +0x24c bool: 1 in the high-detail path, 0 in the N=3 path (0x004fde7d / 0x004fdeaf)
     int   colorOffsetInVertex;    // +0x250 byte offset of colour within a vertex, computed at runtime from vcalls on +0x1c0
     int   texcoordOffsetInVertex; // +0x254 byte offset of texcoord within a vertex, same source
     int   vertexStride;  // +0x258 vertex stride, from call [2Ch] on the +0x1c0 object (0x004fe2bb)
     char *vertexWriteCursor;      // +0x25c vertex write cursor into the locked vertex buffer; re-armed by RenderDirectly
                          // 0x004fe509 and FlushVertexBatch 0x004fe6e6. Vertex FORMAT is NOT pinned (U-6).
-    cSea(sInitSea &init);         // 0x4fdd30 [declared-only ctor; masked reloc]
-    void ShutDownObject();        // 0x004fe320
+    cSea(sInitSea *init);         // 0x004fdd30, PAL __ct__4cSeaFP8sInitSea
+    virtual void objSlot4();       // InitialiseObject, PC 0x004fde10 / PAL 0x0036a1b0
+    virtual int objSlot5() { return 0; }   // ReInitialisable, PC 0x00403910 (folded) / PAL 0x0036c2a0
+    virtual int objSlot6(float dt);  // cSea::UpdateObject, slot 6, PC 0x004fe3b0 / PAL 0x0036a770
+    virtual void objSlot7();       // ShutDownObject, PC 0x004fe320 / PAL 0x0036a6e0
     // 0x004fe440 (vtable slot 12; PS2 Render__4cSeaFv 0x36a840) -- submit the sea's vertex batch, but only
     // once the resource block @+0x248 exists (the same block FlushVertexBatch reads +0x54/+0x58 through).
-    void Render();
+    virtual void objSlot12();      // Render
     void FlushVertexBatch();      // 0x004fe600 (PS2 FlushVertexBatch__4cSeaFv 0x36aac0)
     // 0x004fe480 (vtable slot 13; PS2 RenderDirectly__4cSeaFPv 0x36A890) -- open both buffers, walk the
     // grid array and submit every cell the occlusion determiner does not reject, then close the buffers.
-    void RenderDirectly(void *ctx);
+    void RenderDirectly(void *ctx);  // cObject currently declares slot 13 with an int argument
     // 0x004fe700 (PS2 RenderGrid__4cSeaFP8cSeaGrid 0x36AC20) -- emit one grid cell into the open batch.
     // [declared-only: called DIRECTLY (`e8 rel32`) from RenderDirectly, so it is non-virtual.]
     void RenderGrid(cSeaGrid *g);
-    int  UpdateObject(float dt);  // 0x004fe3b0 (vtable slot 6; PS2 UpdateObject__4cSeaFf 0x36a770)
 };
-// **THE cClassRegistration BASE IS REQUIRED, NOT COSMETIC (36w, same as 36u/36v):** the dynamic
-// initializer at 0x004ff860 runs the base ctor 0x004bd200 with the name "cSea" (@0x0054b9c4) and then
-// overwrites the installed vtable with this class's own (0x00537304) at the global 0x006f9ac0. Without
-// the base there is no `m_vt` to overwrite and no ctor to call. cRegisterSea has NO data members of its
-// own, so this adds the base's 0x1c bytes and nothing else. **Sea.h has exactly ONE includer
-// (src/sea/Sea.cpp), so the blast radius is a single dir -- counted before editing.**
+typedef char cSea_size_is_0x260[(sizeof(cSea) == 0x260) ? 1 : -1];
+
+// PC cRegisterSea vtable 0x00537304, PAL cRegisterSea::__vt 0x003a0f60.
 #include "ClassRegistration.h"   // cClassRegistration + its ctor 0x004bd200 (declared-only)
 
 struct cRegisterSea : cClassRegistration {
     cRegisterSea();                                   // 0x004ff860  the file-scope initializer
-    void *MakeGameObj(int version, void *initData);   // 0x4ff880  new(0x260) + cSea ctor
+    void *MakeGameObj(int version, void *initData);   // 0x004ff880
+    int GetVersionNum() { return 2; }                 // PC 0x0049a730 (folded), PAL 0x0036c5a0
+    int ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
+                                   unsigned int avail);   // 0x004ff8b0
 };
 
 #endif // LR2_SEA_H

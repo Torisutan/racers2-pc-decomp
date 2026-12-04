@@ -1,9 +1,10 @@
-// Sea.cpp — cSea object-registry factory. PS2 twin Sea.cpp. Backend base.
+// Sea.cpp - cSea and its object-registry factory.
 
+#include <math.h>
 #include "Sea.h"
+#include "MobilePhysics.h"   // cAtomPhysics::Physics30FPSRatio and Maths.h PI
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);                         // 0x004a41b0
 extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 
@@ -13,7 +14,7 @@ extern cRenderer *gpRenderer;                                  // *(cRenderer**)
 // cSea::ShutDownObject()  (OG 0x004fe320, 0x89; PS2 ShutDownObject__4cSeaFv 0x36a6e0, vtable slot 7) -- tear
 // down + free the render group (+0x1bc), unload the two sea textures (+0x1e0 then +0x1dc) and the material
 // (+0x1d8), free the owned buffer (+0x1b4), then run the cObject base teardown.
-void cSea::ShutDownObject()
+void cSea::objSlot7()
 {
     void *rg = renderGroup;
     if (rg != 0) {
@@ -29,58 +30,41 @@ void cSea::ShutDownObject()
         operator delete(buf);
         buffer = 0;
     }
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();
 }
 
-// ---- Sea wave-phase constants ---------------------------------------------------------------
-// TU-LOCAL, INVENTED NAMES (like LeagueTracks' g_leagueRowScale): the oracle attests no symbol for either.
-float g_seaWaveSpeed = 0.0f;   // 0x00579128 (.data, MUTABLE -- not an .rdata literal)
-extern float g_3pt14159274_5372a4;          // 0x005372a4 = 3.14159274f (a TU-LOCAL copy; the shared PI is 0x00530b84)
 
-extern "C" double sin(double);
-#pragma intrinsic(sin)
-
-// cSea::UpdateObject(float)  (OG 0x004fe3b0, 0x82; PS2 UpdateObject__4cSeaFf 0x36a770, vtable slot 6) --
-// advance the sea's wave phase (+0x22c) by a FIXED 0.02f step, wrap it into [0, 2*PI), then drive three
-// derived wave amplitudes from its sine: +0x230 scaled by the per-object gain @+0x1a8, +0x238 by 0.075f,
-// and +0x23c from sin(phase + 1.0f) by 0.15f (a quarter-ish phase offset for the cross-wave).
-//
-// **The `float dt` argument is NEVER READ** -- the step is the hard-coded 0.02f at 0x0052f418. The
-// signature is still (float) because the terminator is `ret 4` and this is vtable slot 6 (UpdateObject).
-//
-// The `fadd st(0),st` doubling of PI is the documented 15g lever: a named constant doubled at runtime
-// means the source doubles an `extern float`, so `g_3pt14159274_5372a4 + g_3pt14159274_5372a4` is written out literally.
-// RETURNS int, NOT void: the lone residual against a 98.4% body was a stray `xor eax,eax` scheduled into
-// an FPU gap -- VC6 materialising `return 0`. Every other UpdateObject in the spine is `int` too.
-int cSea::UpdateObject(float dt)
+// cSea::UpdateObject(float), PC 0x004fe3b0 / PAL 0x0036a770.
+int cSea::objSlot6(float)
 {
-    (void)dt;   // present in the vtable signature (`ret 4`); the PC body never reads it
+    wavePhase += 0.02f * cAtomPhysics::Physics30FPSRatio;
+    if (wavePhase > 2.0f * PI)
+        wavePhase -= 2.0f * PI;
 
-    // Non-popping `fst` at 0x004fe3c8: store the phase, THEN branch on the value still in ST0 (15e/15f).
-    *(float *)((char *)this + 0x22c) =
-        g_seaWaveSpeed * 0.02f + *(float *)((char *)this + 0x22c);
-    if (*(float *)((char *)this + 0x22c) > g_3pt14159274_5372a4 + g_3pt14159274_5372a4)
-        *(float *)((char *)this + 0x22c) =
-            *(float *)((char *)this + 0x22c) - (g_3pt14159274_5372a4 + g_3pt14159274_5372a4);
-
-    *(float *)((char *)this + 0x230) =
-        (float)sin(*(float *)((char *)this + 0x22c)) * *(float *)((char *)this + 0x1a8);
-    *(float *)((char *)this + 0x238) =
-        (float)sin(*(float *)((char *)this + 0x22c)) * 0.075f;
-    *(float *)((char *)this + 0x23c) =
-        (float)sin(*(float *)((char *)this + 0x22c) + 1.0f) * 0.15f;
+    sinAmp = initData.waveAmplitude * sinf(wavePhase);
+    sinPhase075 = 0.075f * sinf(wavePhase);
+    sinPhase1p015 = 0.15f * sinf(wavePhase + 1.0f);
     return 0;
 }
 
-// cRegisterSea::MakeGameObj(int, void*)  (OG 0x4ff880, 0x25 bytes) — allocate a cSea (0x260) and construct it from
-// the init data; null on allocation failure. Correlated to PS2 cRegisterSea::MakeGameObj by unique object size 0x260.
-void *cRegisterSea::MakeGameObj(int version, void *initData)
+// cRegisterSea::MakeGameObj(int, void*), PC 0x004ff880 / PAL 0x0036c2b0.
+void *cRegisterSea::MakeGameObj(int, void *initData)
 {
-    cSea *obj = (cSea *)::operator new(0x260);
-    if (obj != 0)
-        return new (obj) cSea(*(sInitSea *)initData);
+    return new cSea((sInitSea *)initData);
+}
+
+// PC 0x004ff8b0 / PAL 0x0036c5b0. Older sea records use the terrain as their parent.
+int cRegisterSea::ConvertInitDataToNewFormat(void *data, unsigned int &, int version,
+                                              unsigned int)
+{
+    if (version < 2) {
+        sInitSea *init = (sInitSea *)data;
+        init->owner = init->terrainName;
+        return 1;
+    }
     return 0;
 }
+
 // ---- declared-only interface views for cSea::FlushVertexBatch -------------------------------
 // The vertex buffer @+0x1c0: slot 1 (vtable +0x04) locks, slot 2 (+0x08) unlocks, slots 14/15
 // (+0x38/+0x3c) return the base and offset whose SUM is cached at +0x25c.
@@ -209,9 +193,9 @@ struct cSeaRendererView {
 //
 // `dev` is a LOCAL because the OG loads gpRenderer->device ONCE and then uses it four times (field1c,
 // field14, the vtable and the receiver) -- the documented condition for a local to change codegen.
-void cSea::Render()
+void cSea::objSlot12()
 {
-    if (*(int *)((char *)this + 0x248) != 0) {
+    if (terrain) {
         sRenderContext *dev = gpRenderer->device;
         dev->DrawBatch(5, 0, this, (dev->field1c - 3) << dev->field14);
     }
@@ -245,7 +229,7 @@ void cSea::FlushVertexBatch()
     *(int *)(t + 0x244) = *(int *)(*(int *)(t + 0x1c4) + 0x10);
 }
 
-// cSea::RenderDirectly(void*)  (OG 0x004fe480, 0x17b; PS2 RenderDirectly__4cSeaFPv 0x36a750) -- vtable
+// cSea::RenderDirectly(void*)  (OG 0x004fe480, 0x17b; PS2 RenderDirectly__4cSeaFPv 0x36a890) -- vtable
 // slot 13. Open both buffers, walk the grid array at +0x1b4, submit every cell the occlusion determiner
 // does not reject, flush, then close both buffers.
 //
@@ -337,7 +321,7 @@ void cSea::RenderDirectly(void *)
 //
 // Corroboration that this is the right class, independent of the codegen: MakeGameObj immediately after
 // pushes 0x260, the cSea object size this header already records.
-extern int cRegisterSea_vt;      // 0x00537304 -- slots NOT read
+extern int cRegisterSea_vt;      // 0x00537304, registration vtable identity for the relocation checker
 
 inline cRegisterSea::cRegisterSea()
     : cClassRegistration((char *)"cSea")

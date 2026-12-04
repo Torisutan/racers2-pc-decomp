@@ -357,10 +357,7 @@
    "OFFSET": 16
   },
   "src/sea/Sea.cpp": {
-   "OFFSET": 30
-  },
-  "src/secondaryfx/SecondaryEffectsManager.cpp": {
-   "OFFSET": 1
+   "OFFSET": 18
   },
   "src/skinprocess/SkinProcess.cpp": {
    "OFFSET": 5
@@ -378,9 +375,6 @@
   "src/splines/Splines.cpp": {
    "CHARARITH": 4,
    "OFFSET": 20
-  },
-  "src/sunshine/Sunshine.cpp": {
-   "OFFSET": 24
   },
   "src/terrain/TerrainCollision.cpp": {
    "OFFSET": 7

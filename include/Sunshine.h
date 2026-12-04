@@ -1,32 +1,42 @@
 #ifndef LR2_SUNSHINE_H
 #define LR2_SUNSHINE_H
 
-#include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
+#include "ClassRegistration.h"
+#include "Maths.h"
+#include "Object.h"
+#include "Overlay.h"
 
-#include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
-
-// Sunshine.cpp — cSunFlare object-registry factory (PS2 twin Sunshine.cpp / cRegisterSunFlare). cRegisterSunFlare::MakeGameObj
-// correlated to the PS2 factory by unique object size 0x1dc. Backend base.
-// ShutDownObject callees: free the overlay array + unload the flare textures. The overlay was modelled here
-// as cSFOverlay, a duplicate mangled name for cOverlay::Free (alias collapse 2026-07-30).
-#include "Overlay.h"   // cOverlay (Free 0x004b2e00) -- spine owner
-extern cRenderer *gpRenderer;                               // 0x00549dfc gpRenderer
-
-struct sInitSunFlare;
-struct cSunFlare {
-    cSunFlare(sInitSunFlare &init);   // 0x46ebc0 [declared-only ctor; masked reloc]
-    void InitialiseObject();   // 0x0046ec10 (slot 4) build 22 overlays + 21 flare records + the lazily-built colour table
-    void ShutDownObject();       // 0x0046f670 (slot 7) free 22 overlays (@+0x80) + unload 4 textures (@+0x70..+0x7c) + base
-    int  UpdateObject(float dt); // 0x0046f0a0 (slot 6; PS2 0x2f4740) fade the flare alpha toward/away from its max
+struct sInitSun : sInitCObject {
+    Quaternion m_orientation;
 };
-#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
-// cRegisterSunFlare derives from cClassRegistration: its file-scope initializer 0x0046f6d0 runs the base
-// ctor with the name "cSunFlare" (@0x0054734c) and then overwrites the base vtable with its own
-// (0x00532bb0). The registry object itself is gRegisterSunFlare @0x00571c20.
+struct cSunFlare : cObject {
+    enum { TextureCount = 4, FlareCount = 21, OverlayCount = FlareCount + 1 };
+
+    cSunFlare(sInitSun *init);        // 0x0046ebc0
+    virtual void objSlot4();         // InitialiseObject, 0x0046ec10
+    virtual int objSlot5() { return 0; } // ReInitialisable, folded at 0x00403910
+    virtual int objSlot6(float dt);  // UpdateObject, 0x0046f0a0
+    virtual void objSlot7();         // ShutDownObject, 0x0046f670
+    virtual void objSlot12();        // Render, 0x0046f130
+
+    Quaternion m_orientation;              // +0x058
+    float m_maxAlpha;                      // +0x068
+    float m_alpha;                         // +0x06c
+    int m_textures[TextureCount];          // +0x070
+    cOverlay *m_overlays[OverlayCount];    // +0x080
+    sPoint m_sizes[FlareCount];            // +0x0d8
+    cBGRA m_colours[FlareCount];           // +0x180
+    int m_visible;                         // +0x1d4
+    int m_numWorldCameras;                 // +0x1d8
+};
+
+typedef char sInitSun_size[(sizeof(sInitSun) == 0x44) ? 1 : -1];
+typedef char cSunFlare_size[(sizeof(cSunFlare) == 0x1dc) ? 1 : -1];
+
 struct cRegisterSunFlare : cClassRegistration {
-    cRegisterSunFlare();                              // 0x0046f6d0  the file-scope initializer
-    void *MakeGameObj(int version, void *initData);   // 0x46f6f0  new(0x1dc) + cSunFlare ctor
+    cRegisterSunFlare();
+    virtual void *MakeGameObj(int version, void *initData);
 };
 
 #endif // LR2_SUNSHINE_H

@@ -10,6 +10,18 @@
 // (`mov eax,[0x00533014] / mov [esi+0xc],eax`), which is VC6's float-to-float copy idiom, not an int.
 extern float g_pt75_533014;   // 0x00533014
 
+// PAL 0x00344a00. The PC shares this state reset at 0x0040b340.
+void cEffectScreenFades::Initialise()
+{
+    m_state = 0;
+}
+
+// 0x00478be0, PAL 0x00344a10
+void cEffectScreenFades::Shutdown()
+{
+    ReturnOverlay();
+}
+
 // cEffectScreenFades::ScreenFade(int, float)  (OG 0x00478dd0, 0x124 bytes; PS2 0x00344b80, 736B)
 // -- drive the full-screen fade.
 //
@@ -43,7 +55,7 @@ void cEffectScreenFades::ScreenFade(int mode, float time)
         m_overlay->SetVisibility(1);
         m_overlay->SetAlpha(0xff);
         m_state = 2;
-        m_f08 = 0;
+        m_elapsed = 0.0f;
         if (time == g_zero52f2f0)
             m_time = g_pt75_533014;
         else
@@ -56,7 +68,7 @@ void cEffectScreenFades::ScreenFade(int mode, float time)
         m_overlay->SetVisibility(1);
         m_overlay->SetAlpha(0);
         m_state = 3;
-        m_f08 = 0;
+        m_elapsed = 0.0f;
         if (time == g_zero52f2f0)
             m_time = g_pt75_533014;
         else
@@ -139,5 +151,32 @@ void cEffectScreenFades::ReturnOverlay()
     if (m_overlay != 0) {
         m_overlay->Free();
         m_overlay = 0;
+    }
+}
+
+// 0x00478d20, PAL 0x00344a60
+void cEffectScreenFades::Update(float dt)
+{
+    dt *= m_speed;
+    switch (m_state) {
+    case 2:
+        m_elapsed += dt;
+        if (m_elapsed > m_time) {
+            m_state = 0;
+            m_overlay->SetVisibility(0);
+        } else {
+            m_overlay->SetAlpha(255 - (unsigned char)(m_elapsed * m_rate * 255.0f));
+        }
+        break;
+
+    case 3:
+        m_elapsed += dt;
+        if (m_elapsed > m_time) {
+            m_state = 0;
+            m_overlay->SetAlpha(255);
+        } else {
+            m_overlay->SetAlpha((unsigned char)(m_elapsed * m_rate * 255.0f));
+        }
+        break;
     }
 }

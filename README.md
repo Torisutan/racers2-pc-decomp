@@ -21,22 +21,22 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.2 %** of game code bytes `####..........................`  
-Byte-identical: **30.0 %** of game functions `#########.....................`
+Byte-identical: **13.3 %** of game code bytes `####..........................`  
+Byte-identical: **30.1 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,161 (30.0 %) | 139,597 (13.2 %) |
+| Byte-identical with the original | 2,172 (30.1 %) | 140,360 (13.3 %) |
 | Reimplemented, accepted near-match | 58 | 23,910 |
-| Written, not yet byte-identical | 898 | 323,358 |
-| Not yet written | 4,098 | 569,761 |
+| Written, not yet byte-identical | 892 | 322,917 |
+| Not yet written | 4,093 | 569,439 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,900
-- PS2 functions paired with their PC counterpart: 3,384 of 5,646 (59.9 %)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,863
+- PS2 functions paired with their PC counterpart: 3,394 of 5,646 (60.1 %)
 
 <details><summary>Per source file</summary>
 
@@ -226,12 +226,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/reverb/cReverbArea.cpp` | 18/20 | 80.0 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
 | `src/scfilewrite/scFileWrite.cpp` | 2/6 | 5.7 % |
-| `src/screenfades/ScreenFades.cpp` | 1/3 | 4.1 % |
+| `src/screenfades/ScreenFades.cpp` | 3/5 | 26.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
-| `src/sea/Sea.cpp` | 3/9 | 3.7 % |
+| `src/sea/Sea.cpp` | 5/10 | 6.8 % |
 | `src/secondaries/Secondaries.cpp` | 37/55 | 15.9 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
-| `src/secondaryfx/SecondaryEffectsManager.cpp` | 3/5 | 52.4 % |
+| `src/secondaryfx/SecondaryEffectsManager.cpp` | 6/6 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 7/9 | 58.9 % |
 | `src/selectracer/SelectRacer.cpp` | 7/9 | 65.6 % |
 | `src/shadows/Shadows.cpp` | 2/9 | 7.7 % |
@@ -239,7 +239,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/Skeleton.cpp` | 12/14 | 73.5 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
 | `src/skinprocess/SkinProcess.cpp` | 0/3 | 0.0 % |
-| `src/skybox/Skybox.cpp` | 5/6 | 86.7 % |
+| `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
 | `src/snow/Snow.cpp` | 6/9 | 47.4 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
 | `src/specialchars/SpecialChars.cpp` | 9/14 | 48.4 % |
@@ -249,7 +249,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 2/2 | 100.0 % |
 | `src/story/StoryControl.cpp` | 44/54 | 62.1 % |
-| `src/sunshine/Sunshine.cpp` | 2/5 | 4.4 % |
+| `src/sunshine/Sunshine.cpp` | 5/6 | 22.8 % |
 | `src/surface/SurfaceManager.cpp` | 6/6 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 3/4 | 26.3 % |
 | `src/terrain/TerrainEditor.cpp` | 2/2 | 100.0 % |

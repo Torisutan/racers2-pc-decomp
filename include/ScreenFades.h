@@ -33,10 +33,15 @@ struct cOverlay;
 struct cEffectScreenFades {
     int       m_state;    // +0x00  0 = parked, 2 = fading FROM black, 3 = fading TO black
     cOverlay *m_overlay;  // +0x04  the full-screen quad; SetVisibility/SetAlpha are driven through it
-    int       m_f08;      // +0x08  zeroed whenever a timed fade starts [inferred: elapsed accumulator]
+    float     m_elapsed;  // +0x08  scaled time elapsed since the fade started [inferred]
     float     m_time;     // +0x0c  fade duration in seconds
     float     m_rate;     // +0x10  1.0f / m_time, precomputed at fade start
     float     m_speed;    // +0x14  replay-speed scale (cEventList::SetSpeed 0x0047ff90 stores it) [inferred]
+
+    // Inlined by cSecondaryEffectsManager::InitialiseObject on both platforms.
+    cEffectScreenFades() : m_state(0), m_overlay(0), m_speed(1.0f) {}
+    void Initialise();          // PAL 0x00344a00, PC reset shared at 0x0040b340
+    void Update(float dt);      // PC 0x00478d20, PAL 0x00344a60
 
     // 0x00478bf0 -- ensure m_overlay exists (create on first use). NAME IS ORACLE-BACKED:
     // GetOverlay__18cEffectScreenFadesFv is listed in Screen Fades.cpp; it is address-less there because
@@ -48,10 +53,7 @@ struct cEffectScreenFades {
     // The body calls cOverlay::Free (0x004b2e00) and nulls m_overlay: it RETURNS the overlay.
     // ScreenFade(0) calls THIS directly (0x00478dd0 -> 0x00478d00 in the bytes).
     void ReturnOverlay();
-    // 0x00478be0 -- Shutdown__18cEffectScreenFadesFv (PS2 0x00344A10, 8B, an empty stub there).
-    // On the PC it is a FIVE-BYTE `jmp` into ReturnOverlay (`e9 1b 01 00 00`), so the PC build
-    // really does tear down through it -- a genuine PC/PS2 divergence. Declared-only; its one
-    // caller is cSecondaryEffectsManager::ShutDownObject 0x00478fe0.
+    // 0x00478be0, PAL 0x00344a10. Both tail-call ReturnOverlay.
     void Shutdown();
     // 0x00478dd0 (PS2 0x00344b80) -- drive the fade. mode 0 tears down; 1 = instant opaque blackout;
     // 2 = opaque then fade FROM black; 3 = transparent then fade TO black. A zero `time` selects the
