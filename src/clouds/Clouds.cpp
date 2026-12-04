@@ -46,35 +46,25 @@ cCloud::cCloud()
 // cObject base teardown.
 void cClouds::ShutDownObject()
 {
-    if (buf1d8 != 0)
-        operator delete(buf1d8);
-    buf1d8 = 0;
+    if (m_clouds != 0)
+        operator delete(m_clouds);
+    m_clouds = 0;
     gpRenderer->UnloadTexture(tex1e4, 1);
     gpRenderer->UnloadTexture(tex1e0, 1);
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();   // 0x004a2fe0 (real base teardown)
 }
 
 // cClouds::~cClouds()  (OG 0x0046aaa0, 0xb bytes; PS2 0x2f6010) — restore the vtable and tail-chain the cObject
 // base destructor. Single inheritance, one vtable, so the whole body is `mov [ecx],&vt` + `jmp cObject::~cObject`.
 // The OG bytes are `c7 01 ac 29 53 00 / e9 25 84 03 00`, and that rel32 decodes to 0x004a2ed0 = cObject::~cObject.
 // auto_inline(off) keeps the body out-of-line so the ??_G thunk at 0x0046aa80 emits a real masked-reloc CALL.
-extern int cClouds_vt;   // 0x005329ac
+// The body is EMPTY: the vtable restore and the tail-jump to cObject::~cObject are compiler-generated from
+// the class shape, and MSVC derives the ??_G scalar deleting dtor (0x0046aa80) from this one definition.
 #pragma auto_inline(off)
-void cClouds::RealDtor()
+cClouds::~cClouds()
 {
-    *(int **)this = &cClouds_vt;
-    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
 }
 #pragma auto_inline(on)
-
-// cClouds::~cClouds() [scalar deleting destructor]  (OG 0x0046aa80, 0x1e bytes) — MSVC ??_G thunk (vtable
-// slot 0): run ~cClouds(), then operator delete(this) iff the deleting flag (hidden arg bit0) is set.
-void *cClouds::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1) operator delete(this);
-    return this;
-}
 
 // cRegisterClouds::MakeGameObj(int, void*)  (OG 0x46b2c0, 0x25 bytes) — allocate a cClouds (0x1e8) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterClouds::MakeGameObj by unique object size 0x1e8.
@@ -110,36 +100,29 @@ void *cRegisterClouds::MakeGameObj(int version, void *initData)
 // the loop bound at +0x1dc is RE-READ at the bottom -- neither is cached.
 int cClouds::UpdateObject(float dt)
 {
-    float span = *(float *)((char *)this + 0xb8) + *(float *)((char *)this + 0xb8);
-    // The record base is read BEFORE the count guard (the OG loads [ecx+0x1d8] ahead of `test edx,edx`)
-    // while the +0xc position bias is applied AFTER it (`lea edx,[eax+0xc]` sits past the `jle`).
-    char *base = (char *)buf1d8;
+    float span = m_halfWidth + m_halfWidth;
+    cCloud *c = m_clouds;
 
-    if (*(int *)((char *)this + 0x1dc) > 0) {
-        float *p = (float *)(base + 0xc);
-        int i = 0;
-        do {
-            p[0] += p[3];
-            p[1] += p[4];
-            p[2] += p[5];
+    for (int i = 0; i < m_numClouds; i++) {
+        c->m_pos.x += c->m_vel.x;
+        c->m_pos.y += c->m_vel.y;
+        c->m_pos.z += c->m_vel.z;
 
-            if (-*(float *)((char *)this + 0xb8) > p[0])
-                p[0] += span;
-            else if (p[0] > *(float *)((char *)this + 0xb8))
-                p[0] = p[0] - span;
+        if (-m_halfWidth > c->m_pos.x)
+            c->m_pos.x += span;
+        else if (c->m_pos.x > m_halfWidth)
+            c->m_pos.x = c->m_pos.x - span;
 
-            if (-*(float *)((char *)this + 0xb8) > p[2])
-                p[2] += span;
-            else if (p[2] > *(float *)((char *)this + 0xb8))
-                p[2] = p[2] - span;
+        if (-m_halfWidth > c->m_pos.z)
+            c->m_pos.z += span;
+        else if (c->m_pos.z > m_halfWidth)
+            c->m_pos.z = c->m_pos.z - span;
 
-            i++;
-            p = (float *)((char *)p + 0x94);
-        } while (i < *(int *)((char *)this + 0x1dc));
+        c++;
     }
+
     return 0;
 }
-
 // cRegisterClouds::cRegisterClouds()  (OG 0x0046b2a0, 0x1a bytes; `ret` at 0x0046b2b9, then SIX `90`
 // before cRegisterClouds::MakeGameObj at 0x0046b2c0 -- the +0x20 spacing this vein always shows).
 // ORACLE: LR2.MAP 8426/8429 place gRegisterClouds and pRegisterClouds in `Clouds.cpp`, this TU.

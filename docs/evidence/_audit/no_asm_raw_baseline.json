@@ -124,7 +124,7 @@
    "OFFSET": 75
   },
   "src/clouds/Clouds.cpp": {
-   "OFFSET": 10
+   "OFFSET": 1
   },
   "src/collision/BoundingBox.cpp": {
    "OFFSET": 1

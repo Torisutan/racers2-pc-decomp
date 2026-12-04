@@ -26,16 +26,16 @@ Byte-identical: **29.2 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,109 (29.2 %) | 134,688 (12.7 %) |
-| Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 932 | 326,789 |
+| Byte-identical with the original | 2,110 (29.2 %) | 134,699 (12.7 %) |
+| Reimplemented, accepted near-match | 57 | 23,755 |
+| Written, not yet byte-identical | 930 | 326,585 |
 | Not yet written | 4,118 | 571,587 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,025
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,016
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -89,7 +89,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 2/3 | 48.4 % |
 | `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
-| `src/clouds/Clouds.cpp` | 4/8 | 12.7 % |
+| `src/clouds/Clouds.cpp` | 5/8 | 13.5 % |
 | `src/collision/BoundingBox.cpp` | 4/5 | 93.4 % |
 | `src/collision/CollisionSFXHolder.cpp` | 2/4 | 24.7 % |
 | `src/collision/ScAABBtree.cpp` | 2/2 | 100.0 % |
