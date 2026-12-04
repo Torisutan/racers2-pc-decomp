@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **12.5 %** of game code bytes `####..........................`  
+Byte-identical: **12.6 %** of game code bytes `####..........................`  
 Byte-identical: **28.9 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,087 (28.9 %) | 132,514 (12.5 %) |
+| Byte-identical with the original | 2,088 (28.9 %) | 133,060 (12.6 %) |
 | Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 946 | 326,365 |
+| Written, not yet byte-identical | 945 | 325,819 |
 | Not yet written | 4,126 | 574,185 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,125
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,109
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -153,7 +153,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/laptimer/LapTimer.cpp` | 11/15 | 46.9 % |
 | `src/laser/Laser.cpp` | 7/9 | 29.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
-| `src/legobergracer/LegoBergRacer.cpp` | 13/17 | 44.1 % |
+| `src/legobergracer/LegoBergRacer.cpp` | 14/17 | 68.8 % |
 | `src/legocheats/LegoCheats.cpp` | 3/7 | 36.9 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 17/19 | 80.2 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |

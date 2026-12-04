@@ -55,6 +55,8 @@ struct cWalkerSkeleton : cSkeleton {
     virtual int PreparePhysics();           // secondary slot 12 -> @88@ thunk 0x0043e9e0
     cWalkerSkeleton(sInitSkeleton &init);   // 0x00452460 (PS2 __ct__15cWalkerSkeletonFR13sInitSkeleton)
     int GetObjectSize();   // 0x004524b0 (PS2 cWalkerSkeleton::GetObjectSize) -- return 0x39c
+    // 0x004524c0 (PS2 InitialiseWalkingValues__15cWalkerSkeletonFP10cLegoRaceri 0x0034afd0) [declared-only]
+    void InitialiseWalkingValues(struct cLegoRacer *racer, int flag);
     void ProcessFootsteps(int leg);   // 0x00453210 (PS2 0x34bbd0)
     // 0x00452a40 (0x39; PS2 0x0034b4a0, Walker Skeleton.cpp) -- build a rotation Matrix from the
     // quaternion and store its THIRD COLUMN (m[2], m[5], m[8]) as the forward direction at +0x2b8.

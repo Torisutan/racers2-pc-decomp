@@ -83,7 +83,12 @@ typedef char _chk_sRacerForcedTexture_size[(sizeof(sRacerForcedTexture) == 8) ? 
 
 struct cLegoRacer {
     // ADDITIVE 27.11.2026 (Story Control.cpp raw cleanup). Flat view (no base modelled).
-    char _pad00[0x58];                             // +0x00
+    char _pad00[0x08];                             // +0x00  (cObject head: vptr, m_objType)
+    // ADDITIVE 04.12.2026 (Lego Berg Racer.cpp raw cleanup): cObject::m_objControl, the packed flag word
+    // (bit23 = initialised). cLegoBergRacer::InitialiseObject 0x0043e100 tests 0x800000 to create its
+    // skeleton once (PS2 twin 0x00360210 tests the same bit). Same name as the cObject member it mirrors.
+    unsigned m_objControl;                         // +0x08
+    char _pad0c[0x58 - 0x0c];                      // +0x0c  (rest of the cObject base)
     // ADDITIVE 27.11.2026 (Game Control.cpp raw cleanup): the racer's player slot, the index into
     // cGameManager::m_controllers[8] (Set/Assign/UnassignController guard it < 8). [name inferred]
     int  m_playerSlot;                             // +0x58
@@ -108,7 +113,10 @@ struct cLegoRacer {
     int  m_i80;                                    // +0x80
     char _pad84[0x88 - 0x84];                      // +0x84
     cAISupervisor *m_aiSupervisor;                 // +0x88  PS2 InitialiseObject: GetcObject(...) per game mode
-    char _pad8c[0xa8 - 0x8c];                      // +0x8c  (+0x8c AI object, +0x90 String24 name)
+    char _pad8c[0x90 - 0x8c];                      // +0x8c  AI object (not modelled)
+    // ADDITIVE 04.12.2026: the racer's AI-object NAME. cLegoBergRacer::InitialiseObject 0x0043e100 (PS2
+    // 0x00360210) assigns String24("cBergAIObject") into it (24-byte copy). [name inferred]
+    String24 m_aiName;                             // +0x90..+0xa7
     // +0xa8 the racer's chase camera. ATTESTED by use: cLegoNormalRacer::SetModeOnFoot/SetModeDriving
     // (0x00447930/0x00447990, PS2 twins identical) store the minifig/car into [+0xa8]+0x180, which is
     // cCamera::m_target (GetTargetCameraMode 0x004ba120 vcalls through it). Name [inferred].
@@ -202,6 +210,7 @@ struct cLegoRacer {
     static cLegoRacer *CreateARacer(int idx);      // 0x004487b0
     void RemoveSounds();                           // 0x44ab90 -- stop + clear this racer's 6 sound handles (@+0x1d0..+0x1e4)
     void ShutDownObject();                         // 0x448f40 (cObject vtable slot 7; PS2 0x00289520)
+    void InitialiseObject();                       // 0x448980 (cObject vtable slot 4; PS2 0x00288e80) [declared-only]
     // 0x0044a280 (PS2 ProcessMessage__10cLegoRacerFR8String24Pv 0x28ad20, 1204 bytes). NINE arms, each
     // an independent `if`; only the "HIT A RACER" arm returns. Declared NON-VIRTUAL like the rest of
     // this flat view -- the OG's `ret 8` __thiscall shape is what a plain member emits.

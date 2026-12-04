@@ -256,129 +256,78 @@ struct cBergRacerVT {
 // inline), not four hand-written stores; the OG interleaves the last store and the two ECX loads into
 // that sequence, which is scheduling, not source.
 // ---------------------------------------------------------------------------------------------------
-// cLegoBergRacer::InitialiseObject() support views.
+// cLegoBergRacer::InitialiseObject() support.
 extern void *operator new(unsigned int size);   // 0x004a4190 (engine op-new wrapper), per this repo's
                                                 // standing convention -- see include/CollisionSystem.h
+#include "Models.h"           // cModel (m_boundingBox +0x14, m_shadowInfo +0x28)
+#include "ShadowInfo.h"       // sShadowInfo::SetDimensions 0x004c75d0 / SetNoOffset 0x004c7700 (PS2-attested)
+#include "CollisionSystem.h"  // cCollisionSystem::EnableCollisions 0x004b9850 (static)
 
-// The berg SKELETON, created here. `new cBergSkeletonObj(&g_bergSkeletonInit)` -- operator new(0x3a0)
-// then the null-guarded ctor at 0x0043e0c0 (UNROWED; the ctor's name is OURS, its ARITY is read off the
-// call). 0x3a0 = 928 bytes is read straight off the `push 3a0h`.
-//
-// WHAT IT IS, PROVEN RATHER THAN ASSUMED: this function stores `this` into the new object's +0x39c, and
-// cBergSkeleton::SpecialCameraControl (0x0043e450, BYTE-MATCHED in this file) reads its own +0x39c to
-// reach the racer. The two agree on the field, so the object at racer+0x1f4 IS the cBergSkeleton.
-struct cBergSkeletonObj {
-    cBergSkeletonObj(void *init);   // 0x0043e0c0
-    char pad[0x3a0];
-};
-extern char g_bergSkeletonInit;     // 0x0056cdb8, the static init descriptor handed to that ctor
+// The berg skeleton's static init descriptor. PS2 .bss `BergInitSkel` (0x1f0) in Lego Berg Racer.cpp;
+// the PS2 twin passes it to the skeleton ctor exactly as PC does.
+extern sInitSkeleton BergInitSkel;   // 0x0056cdb8
 
-// The skeleton's own vtable, slot 4 (+0x10) -- called once with no arguments right after creation.
-struct cBergSkelVT {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void Prepare();         // slot 4, vtable +0x10
-};
-
-// The render object hanging off skeleton+0x48, and the effect pair reached through its +0x08.
-// 0x004aa260 is ROWED as cRenderObject::SetShadowable(int, char*, int). 0x004c75d0 / 0x004c7700 are
-// UNROWED and their names are OURS; arities are read off the call sites.
-struct cBergEffectView {
-    void Fn4c75d0(int a, float b, float c);   // 0x004c75d0
-    void Fn4c7700();                          // 0x004c7700
-};
-struct cBergRenderView {
-    void SetShadowable(int on, char *path, int flag);   // 0x004aa260
-    void Fn4aa360(int a);                               // 0x004aa360 (ROWED, unnamed)
-};
-
-// The 24-byte name buffer at racer+0x90. Declared as a per-TU view rather than using String24 because
-// FileName.h (which defines it) is included much further down this file; the ctor is the SAME address,
-// 0x004a2130 String24::String24(const char*), and the whole-struct assignment gives the OG's `rep movsd`
-// of six dwords.
-struct sBergName24 { sBergName24(const char *s); char d[0x18]; };   // ctor 0x004a2130
-
-// 0x004b9850 is ROWED as cCollisionSystem::EnableCollisions(cCollisionObject*) and is called here as a
-// __cdecl FREE function (`push arg / call / add esp,4`), not a thiscall -- so it is declared that way.
-extern void BergEnableCollisions(void *collisionObject);   // 0x004b9850
-
-// Two more skeleton methods: 0x004524c0 (UNROWED, name OURS, two int arguments) and the base
-// cLegoRacer::InitialiseObject 0x00448980 (ROWED, src/racer/LegoRacer.cpp).
-struct cBergSkelInitView { void Fn4524c0(int a, int b); };   // 0x004524c0
-struct cBergBaseInit     { void InitialiseObject(); };       // 0x00448980
-
-// cLegoBergRacer::InitialiseObject()  (OG 0x0043e100, 0x222 bytes, terminator `c3` at 0x0043e321 then
-// fourteen 0x90 to 0x0043e330 -- size VERIFIED against the terminator before use, per the sibling row's
-// 0x187 which was impossible). Bring the racer up: on the first call (flag bit 0x800000 clear) create the
-// berg skeleton, flag it, back-link the racer into its +0x39c and set the footstep sound up; then prepare
-// it, adopt it as the current mobile, and -- only when it was just created -- make it shadowable and poke
-// the two effect objects. Then copy the collision flags across, name the AI object "cBergAIObject",
-// resolve IDLE_LOOP and RUN_LOOP into anim slots 0 and 1, zero the run-scale vector, and finally run the
-// base cLegoRacer::InitialiseObject and the class's own virtual slot 28.
+// cLegoBergRacer::InitialiseObject()  (OG 0x0043e100, 0x222 bytes; PS2 0x00360210) -- statement shape
+// from the PS2 twin. On the first call (m_objControl bit 0x800000 clear) create the berg skeleton, flag it
+// persistent, back-link the racer and set the footstep sound up; then initialise it (cObject slot 4),
+// adopt it as the current mobile and -- only when just created -- make it shadowable and size its shadow.
+// Copy the physics group and collision flags across, name the AI object, resolve IDLE_LOOP / RUN_LOOP into
+// anim slots 0/1, reset the run state, then the walker values, the base racer init and virtual slot 28.
 void cLegoBergRacer::InitialiseObject()
 {
-    char *b = (char *)this;
     int created = 0;
 
-    if ((*(int *)(b + 8) & 0x800000) == 0) {
+    if ((m_objControl & 0x800000) == 0) {
         created = 1;
-        cBergSkeletonObj *sk = new cBergSkeletonObj(&g_bergSkeletonInit);
-        *(cBergSkeletonObj **)(b + 0x1f4) = sk;
-        *(int *)((char *)sk + 8) |= 0x400000;
-        *(void **)(*(char **)(b + 0x1f4) + 0x39c) = this;
+        m_skeleton = new cBergSkeleton(BergInitSkel);
+        m_skeleton->m_objControl |= 0x400000;
+        m_skeleton->m_racer = this;
         SetupFootsteps();
     }
 
-    ((cBergSkelVT *)*(void **)(b + 0x1f4))->Prepare();
-    *(void **)(b + 0x1e8) = *(void **)(b + 0x1f4);
+    m_skeleton->objSlot4();          // cObject slot 4 = InitialiseObject
+    m_mobile = m_skeleton;
 
     if (created == 1) {
-        cRenderObject *ro = *(cRenderObject **)(*(char **)(b + 0x1f4) + 0x48);
-        char *fx = *(char **)((char *)ro + 8);
+        cRenderObject *ro = m_mobile->m_renderObject;
+        cModel *model = ro->m_model;
         ro->SetShadowable(1, g_miniShadow542348, 0);
-        ((cBergEffectView *)*(void **)(fx + 0x28))->Fn4c75d0(*(int *)(fx + 0x14), 0.8f, 1.25f);
-        ((cBergEffectView *)*(void **)(fx + 0x28))->Fn4c7700();
+        model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 0.8f, 1.25f);
+        model->m_shadowInfo->SetNoOffset();
     }
 
-    *(int *)(*(char **)(b + 0x1f4) + 0xf4) = *(int *)(b + 0x60);
+    m_skeleton->m_physGroup = m_i60;
+    // The OG forms &m_objControl first (`add eax,8`) and edits through it -- the codegen of an inline
+    // cObjectControl member (LR2.MAP: Object Control.cpp) on the word; m_objControl is still a plain
+    // unsigned spine-wide, so a reference stands in. PS2 mask = the 8-bit field at bits 13..20 := 6.
+    unsigned &ctl = m_skeleton->m_objControl;
+    ctl = (ctl & 0xffe01fff) | 0xc000;
+    cCollisionSystem::EnableCollisions(m_skeleton->m_collObj);
 
-    int *fl = (int *)(*(char **)(b + 0x1f4) + 8);
-    *fl = (*fl & 0xffe0dfff) | 0xc000;
-
-    BergEnableCollisions(*(void **)(*(char **)(b + 0x1f4) + 0x60));
-
-    // A NAMED local, not an assignment from a temporary: the OG re-takes the local's address for the
-    // copy source (`lea esi,[esp+0Ch]`), whereas assigning from a temporary lets VC6 reuse the ctor's
-    // return value in EAX. The name is what forces the second `lea`.
-    // SCOPED: the OG frame is exactly 0x18 = 24 bytes, i.e. the name buffer ALONE. The Vector temp below
-    // reuses those same slots, which it can only do if the name is dead by then -- so the name lives in
-    // its own block. Without the braces the frame grows to 36 and every slot offset shifts.
+    // A NAMED local in its own block: the OG re-takes the local's address for the copy source
+    // (`lea esi,[esp+0Ch]`) and its 0x18-byte frame is the name buffer alone (reused below).
     {
-        sBergName24 aiName("cBergAIObject");
-        *(sBergName24 *)(b + 0x90) = aiName;
+        String24 aiName("cBergAIObject");
+        m_aiName = aiName;
     }
 
-    cAnimMaster *am = *(cAnimMaster **)(*(char **)(b + 0x1f4) + 0x1e4);
-    *(cAnimMaster **)(b + 0x1f8) = am;
-    *(int *)((char *)am + 0x84) = 1;
-    *(int *)(b + 0x1fc) = (*(cAnimMaster **)(b + 0x1f8))->FindAnimationID("IDLE_LOOP", 1);
-    *(int *)(b + 0x204) = (*(cAnimMaster **)(b + 0x1f8))->FindAnimationID("RUN_LOOP", 1);
-    (*(cAnimMaster **)(b + 0x1f8))->InitAnimIDIntoSlot(*(int *)(b + 0x1fc), 0);
-    (*(cAnimMaster **)(b + 0x1f8))->InitAnimIDIntoSlot(*(int *)(b + 0x204), 1);
-    (*(cAnimMaster **)(b + 0x1f8))->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
-    (*(cAnimMaster **)(b + 0x1f8))->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
+    m_animMaster = m_skeleton->m_animMaster;
+    m_animMaster->m_mode = 1;
+    m_idleAnimId = m_animMaster->FindAnimationID("IDLE_LOOP", 1);
+    m_runAnimId = m_animMaster->FindAnimationID("RUN_LOOP", 1);
+    m_animMaster->InitAnimIDIntoSlot(m_idleAnimId, 0);
+    m_animMaster->InitAnimIDIntoSlot(m_runAnimId, 1);
+    m_animMaster->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
+    m_animMaster->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
 
-    *(float *)(b + 0x220) = cLegoBergRacer::m_MinRunScale;
-    // A local Vector(0,0,0) ASSIGNED to the member -- not three separate stores. That is what produces
-    // the OG's shape: the ctor writes 0 to three stack slots, then the whole-struct assignment
-    // materializes the destination once (`lea edx,[ebx+214h]`) and copies field by field through it,
-    // reloading each slot. VC6 interleaves the ctor stores with the copy loads.
-    *(int *)(b + 0x224) = 0;
-    *(Vector *)(b + 0x214) = Vector(0.0f, 0.0f, 0.0f);
+    m_runScale = m_MinRunScale;
+    m_runBlend = 0.0f;
+    m_v214 = Vector(0.0f, 0.0f, 0.0f);
 
-    ((cBergSkelInitView *)*(void **)(b + 0x1f4))->Fn4524c0(0, 0);
-    ((cBergBaseInit *)this)->InitialiseObject();
+    m_skeleton->InitialiseWalkingValues(0, 0);
+    cLegoRacer::InitialiseObject();
     ((cBergRacerVT *)this)->Fn70();
-    ((cRenderObject *)*(void **)(*(char **)(b + 0x1f4) + 0x48))->SetFading(0);
+    m_skeleton->m_renderObject->SetFading(0);
 }
 
 // cLegoBergRacer::UpdateObject(float) -- body; see the header comment block earlier in this file for the
@@ -675,18 +624,18 @@ struct sBergFootstepState {
 void cLegoBergRacer::SetupFootsteps()
 {
     sBergFootstepState *fs =
-        (sBergFootstepState *)((char *)*(void **)((char *)this + 0x1f4) + 0x304);
+        (sBergFootstepState *)&m_skeleton->m_footsteps;
     fs->m_active = 1;
 
     cBergSfxSys *sfx = (cBergSfxSys *)cSoundInterface::GetSoundSystem(1);
 
-    static sInitSoundEffect init(*(String24 *)((char *)*(void **)((char *)this + 0x1f4) + 0x10),
+    static sInitSoundEffect init(m_skeleton->m_objName,
                                  "Thud",
                                  "game data\\sounds\\footstep\\grass07.vag");
 
-    sfx->SfxAddSound(&init, *(void **)((char *)this + 0x1f4), 0);
+    sfx->SfxAddSound(&init, m_skeleton, 0);
 
-    fs->m_sound = sfx->SfxGetSound(*(void **)((char *)this + 0x1f4), "Thud");
+    fs->m_sound = sfx->SfxGetSound(m_skeleton, "Thud");
     fs->m_valid = 1;
 
     fs->m_sound->SetVol(0.5f, 0.5f);

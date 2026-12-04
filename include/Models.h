@@ -21,7 +21,12 @@ struct cModel {
     // embeds, copies by value or takes sizeof(cModel), so the partial size is never observed.
     char  _pad00[4];            // +0x00  (not modelled here; see Models.cpp)
     int   m_solidShadow;        // +0x04  set to 1 by SetShadowable on a flag==1 (solid) shadow build [name inferred]
-    char  _pad08[0x20];         // +0x08..+0x27  (not modelled here; see Models.cpp)
+    char  _pad08[0x0c];         // +0x08..+0x13  (not modelled here; see Models.cpp)
+    // ADDITIVE 04.12.2026 (Lego Berg Racer.cpp raw cleanup): the model's bounding box. cLegoBergRacer::
+    // InitialiseObject 0x0043e100 hands *m_boundingBox to sShadowInfo::SetDimensions(cBoundingBox&,float,float);
+    // the PS2 twin 0x00360210 reads the same +0x14 for that cBoundingBox& argument. [name inferred]
+    struct cBoundingBox *m_boundingBox; // +0x14
+    char  _pad18[0x10];         // +0x18..+0x27  (not modelled here; see Models.cpp)
     struct sShadowInfo *m_shadowInfo; // +0x28  ShadowInfo.h; ReadShadowInfo/DeleteShadowInfo/operator=
     char  _pad2c[0x14];         // +0x2c..+0x3f  (not modelled here; see Models.cpp)
     void *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)
