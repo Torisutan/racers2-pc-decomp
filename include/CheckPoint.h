@@ -2,6 +2,7 @@
 #define LR2_CHECKPOINT_H
 
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base InitialiseObject (0x004a3de0)
+#include "Maths.h"
 
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 
@@ -57,19 +58,17 @@ struct cModel;
 // (03.12.2026). [names inferred unless noted]
 struct cCheckPointObjectInfo {
     cGeneralMobile *m_mobile;      // +0x00  the tracked racer
-    float  m_lastPos[3];           // +0x04  position at the last checkpoint (copied as three dwords)
-    int    m_idx;                  // +0x10  ctor idx; ResetInfo / RegisterObject clear it
-    int    _unk14;                 // +0x14
-    int    _unk18;                 // +0x18
-    float  m_delta[3];             // +0x1c  cleared as one Vector by ResetInfo
+    Vector m_lastPos;              // +0x04  stored racer position used by the crossing test
+    int    m_lastCheckPoint;       // +0x10  ID of the most recently crossed checkpoint
+    int    m_nextCheckPoint;       // +0x14  selected outgoing checkpoint ID
+    float  m_nextDistance;         // +0x18  distance to that checkpoint (zero on crossing)
+    Vector m_toCheckPoint;         // +0x1c  displacement from racer to checkpoint centre
     int    _unk28;                 // +0x28
     int    m_lap;                  // +0x2c  lap count (IncrementLap)
     int    m_numLaps;              // +0x30  RegisterObject copies the supervisor's +0x60
-    int    _unk34;                 // +0x34
+    float  m_lapPosition;          // +0x34  fractional position along the lap
     unsigned int m_flags;          // +0x38  2 = first line, 4 = crossed, 8 = lap counted
-    // +0x3c cleared by the ctor and ResetInfo; cLegoRacer::GetCinematicInterestRating 0x0044a870 (PS2
-    // 0x28b7d0, same offset) rates the racer 7 when it is 1, else 4. Meaning TODO. [30.11.2026]
-    int    m_i3c;                  // +0x3c
+    int    m_i3c;                  // +0x3c  race position, one-based; zero before the first ranking pass
     cLapTimer *m_timer;            // +0x40  owning lap timer (RegisterObject: cLapTimerManager::GetLapTimer)
     cCheckPointObjectInfo(cGeneralMobile *mobile, int idx);   // 0x004bca20 (PS2 0x2648f0)
     ~cCheckPointObjectInfo();      // 0x00479030 (ICF-folded empty stub) [declared-only]
@@ -85,7 +84,7 @@ struct cCheckPointSupervisor : cObject {
     cLapTimerManager *m_lapTimers;              // +0x58  built by InitialiseObject outside the editor
     int   m_systemReset;                        // +0x5c  ResetCheckPointSystem raises it
     int   m_numLaps;                            // +0x60  copied into each record's +0x30; GetLapTimer arg
-    int   _unk64;                               // +0x64
+    int   m_wrapLaps;                           // +0x64  passed to IncrementLap
     // +0x68: count of registered checkpoints, immediately followed by the checkpoint pointers -- ids are
     // 1-BASED and RegisterCheckPoint writes [this + 0x68 + id*4], i.e. m_checkPoints[id - 1].
     int   m_numCheckPoints;                     // +0x68
@@ -94,7 +93,7 @@ struct cCheckPointSupervisor : cObject {
     int   m_numObjects;                         // +0x138 registered records
     int   m_numRacers;                          // +0x13c RegisterObject(flag != 0) count
     cCheckPointObjectInfo m_objects[8];         // +0x140 (stride 0x44)
-    int   m_curIndex;                           // +0x360 ResetCheckPointSystem clears it
+    int   m_numFinished;                        // +0x360 records past their lap limit
     int   _unk364;                              // +0x364
     cCheckPointSupervisor(sInitCheckPointSupervisor &init);   // 0x004bbf60 [declared-only ctor]
     ~cCheckPointSupervisor();                   // 0x004bc020 (vtable 0x005361d0)
@@ -107,6 +106,8 @@ struct cCheckPointSupervisor : cObject {
     void RegisterCheckPoint(cCheckPoint *cp);   // 0x004bc580  checkpoints[cp->id] = cp
     cCheckPointObjectInfo *RegisterObject(cGeneralMobile *obj, int flag);  // 0x004bc5a0  find-or-append the object's info record
     void ResetCheckPointSystem();               // 0x004bc160 (PS2 0x264c50) reset every object-info record + flags
+    static int VisualisationOn;                 // PAL map names this class static
+    virtual int objSlot6(float dt);             // 0x004bc1c0  UpdateObject(float), cObject virtual slot 6
     void ResetTimers();                         // 0x004bc700  clear each registered object's timer fields
     // 0x004bc860 (PS2 VisualiseCPLinks__21cCheckPointSupervisorFv @0x2655b0) -- editor-only debug
     // draw: a yellow cylinder from each checkpoint to each of its (up to 4) linked checkpoints.
@@ -128,16 +129,24 @@ struct cCheckPoint : cGeneralStatic {
     int    m_links[4];                          // +0xbc  linked checkpoint ids (0 = none)
     float  m_linkWeights[4];                    // +0xcc  per-link decay (CalculateLapLinePos)
     float  m_linePos;                           // +0xdc  position along the lap line
-    char   _gape0[0x178 - 0xe0];
+    int    m_vertexCount;                       // +0xe0  polygon geometry (names inferred)
+    Vector m_vertices[10];                      // +0xe4  constructor copies ten vertices from the init data
+    Vector m_normal;                            // +0x15c  checkpoint plane normal
+    Vector m_centre;                            // +0x168  point on the plane and centre of the radius test
+    float  m_radius;                            // +0x174
     cModel *m_savedModel;                       // +0x178 render model saved at init, restored at shutdown
     cModel *m_savedModel2;                      // +0x17c
     cCheckPoint(sInitCheckPoint &init);         // 0x004bb9f0 [declared-only ctor]
     int  GetObjectSize();                       // 0x004bbb00  return 0x180
     void InitialiseObject();                    // 0x004bbb10  (vtable slot 4): base init + flags + helper
     void ShutDownObject();                      // 0x004bbb50  restore the saved render model, tail-call teardown
+    int DoObjectToCPCheck(const cCheckPointObjectInfo *info, float dt, float &distanceSquared); // 0x004bbb70
 };
 typedef char _chk_cCheckPoint_id[((unsigned)&((cCheckPoint *)0)->m_id == 0xb8) ? 1 : -1];
 typedef char _chk_cCheckPoint_line[((unsigned)&((cCheckPoint *)0)->m_linePos == 0xdc) ? 1 : -1];
+typedef char _chk_cCheckPoint_vertices[((unsigned)&((cCheckPoint *)0)->m_vertices == 0xe4) ? 1 : -1];
+typedef char _chk_cCheckPoint_normal[((unsigned)&((cCheckPoint *)0)->m_normal == 0x15c) ? 1 : -1];
+typedef char _chk_cCheckPoint_radius[((unsigned)&((cCheckPoint *)0)->m_radius == 0x174) ? 1 : -1];
 typedef char _chk_cCheckPoint_size[(sizeof(cCheckPoint) == 0x180) ? 1 : -1];
 
 // FUN_004b9850 [inferred] — a __cdecl(ptr) helper the checkpoint init passes its +0x60 object to.

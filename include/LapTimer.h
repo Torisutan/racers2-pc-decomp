@@ -37,14 +37,26 @@ struct sInitLapTimer : sInitCObject {
     // copy-then-zero order is the OG's.
     sInitLapTimer(const sInitCObject &base) : sInitCObject(base), f34(0), f38(0) {}
 };
-// A real cObject subclass (size 0x8c = GetObjectSize). The fields below are the ones CheckPoint.cpp
-// resets (03.12.2026); LapTimer.cpp's own bodies keep their cast form (see the UpdateObject note).
+// [inferred] UpdateObject carries whole seconds out of the fractional part.
+// NewLap copies a zero time into the current lap, preserving the race time.
+struct sElapsedTime {
+    float whole;
+    float fraction;
+
+    void AddTime(float dt)
+    {
+        fraction = dt + fraction;
+        while (fraction > 1.0f) {
+            fraction -= 1.0f;
+            whole += 1.0f;
+        }
+    }
+};
+
 struct cLapTimer : cObject {
-    int   m_held;                                // +0x58  nonzero = timer paused/finished
-    float m_lapWhole;                            // +0x5c
-    float m_lapFrac;                             // +0x60
-    float m_totalWhole;                          // +0x64
-    float m_totalFrac;                           // +0x68
+    int          m_held;                         // +0x58  nonzero = timer paused/finished
+    sElapsedTime m_raceTime;                     // +0x5c  elapsed since the race started
+    sElapsedTime m_lapTime;                      // +0x64  elapsed on the current lap
     // +0x6c..+0x88 (03.12.2026) read off NewLap 0x004c1930 + RequestLapTimesMemStore 0x004c1c50 +
     // InitialiseObject 0x004c18e0: the closed lap time, then two (capacity, count, array) lists carved
     // out of the manager's LapTimesMemStore -- every lap in order, and the sorted best times.
@@ -59,18 +71,13 @@ struct cLapTimer : cObject {
     // ADDED 2026-08-13 (tick 13s). Declared-only; the call site is a masked reloc. **SIGNATURE ATTESTED**:
     // LR2.MAP `__ct__9cLapTimerFP13sInitLapTimer`.
     cLapTimer(sInitLapTimer *init);              // 0x004c17b0
-    // FIELD LAYOUT DELIBERATELY NOT MODELLED (tested 2026-08-13, tick 13j). UpdateObject touches
-    // +0x58 (int hold flag), +0x5c/+0x60 (lap whole/fractional) and +0x64/+0x68 (total whole/fractional).
-    // Declaring those as real typed members was tried -- on the theory that two `*(float*)((char*)this+K)`
-    // casts may alias and force VC6 to reload -- and it made the match WORSE (91.6% -> 81.9%): the member
-    // form flipped the operand order of the accumulator adds back the wrong way. The cast form stays.
     int  GetObjectSize();                        // 0x004c1820  return 0x8c
-    int  NewLap();                               // 0x004c1930 (PS2 NewLap__9cLapTimerFv) -- returns nonzero on a real lap
+    int  NewLap();                               // 0x004c1930 (PS2 NewLap__9cLapTimerFv) -- nonzero if the best table is empty or this lap beats its fastest entry
     void InitialiseObject();                     // 0x004c18e0
     // 0x004c1830 (vtable slot 6; PS2 UpdateObject__9cLapTimerFf 0x2641d0) -- advance the two running
-    // fractional accumulators (+0x60 lap, +0x68 total) by dt and carry whole units into their integer
-    // partners (+0x5c, +0x64). Returns 0 while the timer is held (+0x58 non-zero), 1 otherwise.
-    int  UpdateObject(float dt);
+    // fractional accumulators (+0x60 race, +0x68 lap) by dt and carry whole seconds into the
+    // other float of each pair (+0x5c, +0x64). Returns 0 while the timer is held (+0x58 non-zero), 1 otherwise.
+    virtual int objSlot6(float dt);              // UpdateObject(float)
     ~cLapTimer();                                // 0x004c1920  vptr = 0x5363d8 + tail-jmp ~cObject 0x4a2ed0
     void *ScalarDeletingDtor(char flags);        // 0x004c18c0  ??_G scalar deleting dtor (vtable slot 0)
 };

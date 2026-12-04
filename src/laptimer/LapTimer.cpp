@@ -1,5 +1,5 @@
 // LapTimer.cpp — race lap timing (PC reconstruction). PS2 oracle: LapTimer.cpp.
-// See include/LapTimer.h for layout/anchors. Backend: base.
+// See include/LapTimer.h for the shared layout.
 
 #include "LapTimer.h"
 
@@ -86,44 +86,13 @@ void cLapTimerManager::ShutDownObject()
     ms->FreeMemory(m_memStore);
 }
 
-#define F(o)  (*(int *)((char *)this + (o)))
-
-#include "PoolConstants.h"   // g_one52f2d0 (1.0f) -- the OG's fadd/fsub/fcomp all take it as a MEMORY operand
-
-#define FF(o) (*(float *)((char *)this + (o)))
-
-// cLapTimer::UpdateObject(float)  (OG 0x004c1830, 0x8c bytes; PS2 0x2641d0, vtable slot 6) -- advance the
-// two fractional accumulators (+0x60 lap, +0x68 total) by dt and carry whole units into their integer
-// partners (+0x5c, +0x64). Returns 0 while the timer is held (+0x58 non-zero), 1 otherwise.
-//
-// SIZE 0x8c RE-DERIVED AND CONFIRMED CORRECT: `ret 4` at 0x004c18b9 ends at 0x004c18bb, four `90` bytes,
-// next function ScalarDeletingDtor at the 16-byte-aligned 0x004c18c0.
-//
-// FP-IN-A-LOOP BUT NO STACK JUGGLING, which is why this was attempted rather than rejected. Every sequence
-// is a plain fld/fadd/fst or fld/fsub/fst with an fcomp against the pooled 1.0f -- no FXCH, no FLD STn, no
-// FSTP ST0 cleanup, no trig. Contrast cSea::UpdateObject 0x004fe3b0 (rejected 13i: FSIN x3 plus FXCH and
-// two FSTP ST0 pops across a branch) and cKillBox::InitialiseObject (rejected 13b: 9 FMULs scaling through
-// temporaries). The distinction that matters is stack discipline, not "is there a loop".
-//
-// EARLY-RETURN POLARITY IS THE PC'S, NOT THE TWIN'S: the twin wraps everything in `if (+0x58 == 0) {...}`
-// and returns a flag variable. The OG emits `test eax,eax / jz body` -- i.e. the FALL-THROUGH is the
-// return-0 path -- which is the early-return shape written here.
-//
-// 1.0f IS THE POOLED g_one52f2d0 @0x0052f2d0: every fadd/fsub/fcomp takes it as a memory operand.
-int cLapTimer::UpdateObject(float dt)
+// cLapTimer::UpdateObject(float) (OG 0x004c1830, 0x8c bytes; PAL 0x002641d0)
+int cLapTimer::objSlot6(float dt)
 {
-    if (F(0x58) != 0)
+    if (m_held)
         return 0;
-    FF(0x60) += dt;
-    while (FF(0x60) > g_one52f2d0) {
-        FF(0x60) -= g_one52f2d0;
-        FF(0x5c) = FF(0x5c) + g_one52f2d0;
-    }
-    FF(0x68) += dt;
-    while (FF(0x68) > g_one52f2d0) {
-        FF(0x68) -= g_one52f2d0;
-        FF(0x64) = FF(0x64) + g_one52f2d0;
-    }
+    m_raceTime.AddTime(dt);
+    m_lapTime.AddTime(dt);
     return 1;
 }
 
@@ -323,59 +292,35 @@ extern float g_twopi67a3dc;
 
 void InitConst67a3dc() { g_twopi67a3dc = g_pi5363d4 + g_pi5363d4; }
 
-// cLapTimer::NewLap()  OG 0x004c1930 size 0xdb; PS2 NewLap__9cLapTimerFv. Close the running lap:
-// total it up, record it, keep the sorted best-times table, then reset the accumulator.
-//
-// From the header-declared-but-unrowed worklist, chosen by GATE COST rather than caller count: it is
-// declared in LapTimer.h (closure 3 dirs), it makes NO calls at all, and every reference is a plain
-// load or store -- so there is no callee to name and no vtable to model.
-//
-// The field layout stays offset-addressed, as that header records: modelling these members as typed
-// fields was tried on UpdateObject in an earlier tick and made the match WORSE.
-//   +0x64 / +0x68  running total, whole and fractional -- BOTH read as FLOAT here (fadd m32fp)
-//   +0x6c          the lap time just closed
-//   +0x74 / +0x78  capacity and count of the raw per-lap list at +0x7c
-//   +0x80 / +0x84  capacity and count of the SORTED best-times table at +0x88
+// cLapTimer::NewLap() (OG 0x004c1930, 0xdb bytes; PAL 0x00263aa0)
 int cLapTimer::NewLap()
 {
-    float lapTime = *(float *)((char *)this + 0x68) + *(float *)((char *)this + 0x64);
     int best = 0;
-    if (*(int *)((char *)this + 0x84) == 0 || lapTime < **(float **)((char *)this + 0x88))
+    float lapTime = m_lapTime.fraction + m_lapTime.whole;
+    if (m_numBest == 0 || lapTime < m_bestTimes[0])
         best = 1;
 
-    int lapNo = *(int *)((char *)this + 0x78);
-    if (lapNo < *(int *)((char *)this + 0x74)) {
-        (*(float **)((char *)this + 0x7c))[lapNo] = lapTime;
-        ++*(int *)((char *)this + 0x78);
+    if (m_numLaps < m_maxLaps)
+        m_lapTimes[m_numLaps++] = lapTime;
+
+    if (m_numBest < m_maxBest ||
+        (m_numBest > 0 && lapTime < m_bestTimes[m_numBest - 1])) {
+        float *dest = m_bestTimes + m_numBest;
+        if (m_numBest == m_maxBest)
+            --dest;
+        float *prev = dest - 1;
+        while (prev >= m_bestTimes) {
+            if (*prev <= lapTime)
+                break;
+            *dest-- = *prev--;
+        }
+        *dest = lapTime;
+        if (m_numBest < m_maxBest)
+            ++m_numBest;
     }
 
-    int n = *(int *)((char *)this + 0x84);
-    int cap = *(int *)((char *)this + 0x80);
-    if (n >= cap && (n <= 0 || !(lapTime < (*(float **)((char *)this + 0x88))[n - 1])))
-        goto done;
-    {
-        float *base = *(float **)((char *)this + 0x88);
-        float *dst = base + n;
-        if (n == cap)
-            dst--;
-        float *src = dst - 1;
-        while (src >= base && lapTime < *src) {
-            *dst = *src;
-            src--;
-            dst--;
-        }
-        *dst = lapTime;
-        if (n < cap)
-            *(int *)((char *)this + 0x84) = n + 1;
-    }
-done:
-    *(float *)((char *)this + 0x6c) = lapTime;
-    // THE RESET IS TWO STACK TEMPS, NOT TWO IMMEDIATE STORES. The OG writes 0 into two separate slots,
-    // reads each straight back as an integer and stores those through `this` -- the signature of a
-    // plain float-to-float copy from a local, which VC6 performs in the integer unit.
-    float z0 = 0.0f;
-    float z1 = 0.0f;
-    *(float *)((char *)this + 0x64) = z0;
-    *(float *)((char *)this + 0x68) = z1;
+    m_lastLap = lapTime;
+    sElapsedTime zeroTime = {0.0f, 0.0f};
+    m_lapTime = zeroTime;
     return best;
 }

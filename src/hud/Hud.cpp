@@ -606,7 +606,7 @@ void cHUD::SetUpCarUpgrades()
 }
 
 // cHUD::UpdateRaceTimes()  (OG 0x00430ad0, 0xad bytes; PS2 UpdateRaceTimes__4cHUDFv 0x33b040)
-// -- refresh the three race-time readouts (current lap, best lap, and the record time) from the lap timer
+// -- refresh the three race-time readouts (race time, current lap, and best lap) from the lap timer
 // reached through this->+0x68 -> +0x40.
 //
 // NAME CORROBORATED BY CALLEES, all independently byte-matched: cTimerText::cTimerText 0x004c1650,
@@ -635,7 +635,7 @@ void cHUD::UpdateRaceTimes()
         int slot;
         switch (i) {
         case 1:
-            v = lap->m_totalFrac + lap->m_totalWhole;
+            v = lap->m_lapTime.fraction + lap->m_lapTime.whole;
             slot = 7;
             break;
         case 2:
@@ -650,7 +650,7 @@ void cHUD::UpdateRaceTimes()
             }
             break;
         default:
-            v = lap->m_lapFrac + lap->m_lapWhole;
+            v = lap->m_raceTime.fraction + lap->m_raceTime.whole;
             slot = 5;
             break;
         }

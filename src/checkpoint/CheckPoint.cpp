@@ -79,15 +79,12 @@ cCheckPointObjectInfo *cCheckPointSupervisor::RegisterObject(cGeneralMobile *obj
 common:
     rec->m_mobile = obj;
     if (obj != 0) {
-        float *pos = (float *)((cMobilePhysics *)obj)->GetPosition();
-        rec->m_lastPos[0] = pos[0];
-        rec->m_lastPos[1] = pos[1];
-        rec->m_lastPos[2] = pos[2];
+        rec->m_lastPos = *static_cast<cMobilePhysics *>(obj)->GetPosition();
     }
-    rec->m_idx = 0;
+    rec->m_lastCheckPoint = 0;
     rec->m_lap = 0;
     rec->m_numLaps = m_numLaps;
-    rec->_unk34 = 0;
+    rec->m_lapPosition = 0;
     if (!found) {
         rec->m_i3c = 0;
         int nx = m_numLaps;
@@ -146,7 +143,7 @@ void cCheckPointSupervisor::ResetCheckPointSystem()
 {
     for (int i = 0; i < m_numObjects; i++)
         m_objects[i].ResetInfo();
-    m_curIndex = 0;
+    m_numFinished = 0;
     m_systemReset = 1;
 }
 
@@ -161,10 +158,10 @@ void cCheckPointSupervisor::ResetTimers()
         do {
             cLapTimer *info = r->m_timer;
             if (info != 0) {
-                info->m_lapFrac = 0;
-                info->m_lapWhole = 0;
-                info->m_totalFrac = 0;
-                info->m_totalWhole = 0;
+                info->m_raceTime.fraction = 0;
+                info->m_raceTime.whole = 0;
+                info->m_lapTime.fraction = 0;
+                info->m_lapTime.whole = 0;
                 info->m_numBest = 0;
                 info->m_numLaps = 0;
                 if (info->m_held == 0)
@@ -219,7 +216,7 @@ found:
     if (e != 0) {
         e->m_mobile = to;
         if (to != 0)
-            *(Vector *)e->m_lastPos = *((cMobilePhysics *)to)->GetPosition();
+            e->m_lastPos = *static_cast<cMobilePhysics *>(to)->GetPosition();
     }
 }
 
@@ -255,6 +252,205 @@ void cCheckPoint::ShutDownObject()
 {
     m_renderObject->m_model = m_savedModel;
     ((cGeneralStatic *)this)->ShutDownObject();   // 0x004bcef0 base teardown
+}
+
+// The PAL twin inlines the vector arithmetic. These names are local.
+static inline void SubtractInPlace(Vector &a, const Vector &b)
+{
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+}
+
+static inline Vector Difference(const Vector &a, const Vector &b)
+{
+    Vector result = a;
+    SubtractInPlace(result, b);
+    return result;
+}
+
+static inline float Dot(const Vector &a, const Vector &b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+static inline Vector Cross(const Vector &a, const Vector &b)
+{
+    return Vector(a.y * b.z - a.z * b.y,
+                  a.z * b.x - a.x * b.z,
+                  a.x * b.y - a.y * b.x);
+}
+
+// 0x004bbb70 (PAL 0x00264510). Also reports distance when the radius test misses.
+int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, float &distanceSquared)
+{
+    cGeneralMobile *mobile = info->m_mobile;
+    Vector offset = *mobile->m_physics->GetPosition();
+    SubtractInPlace(offset, m_centre);
+    const float distance = Dot(offset, offset);
+    distanceSquared = distance;
+    if (distance > m_radius * m_radius)
+        return 0;
+
+    const Vector previousPosition = info->m_lastPos;
+    const Vector current = *mobile->m_physics->GetPosition();
+    const float from = Dot(Difference(m_centre, previousPosition), m_normal);
+    const float to = Dot(Difference(m_centre, current), m_normal);
+
+    Vector point;
+    if (from == 0.0f) {
+        if (to == 0.0f) {
+            point.x = (previousPosition.x + current.x) * 0.5f;
+            point.y = (previousPosition.y + current.y) * 0.5f;
+            point.z = (previousPosition.z + current.z) * 0.5f;
+        } else {
+            point = previousPosition;
+        }
+    } else if (to == 0.0f) {
+        point = current;
+    } else {
+        if (!((from < 0.0f && to > 0.0f) || (from > 0.0f && to < 0.0f)))
+            return 0;
+        const Vector travel = Difference(current, previousPosition);
+        const float fraction = from / Dot(travel, m_normal);
+        point.x = previousPosition.x + travel.x * fraction;
+        point.y = previousPosition.y + travel.y * fraction;
+        point.z = previousPosition.z + travel.z * fraction;
+    }
+
+    if (m_vertexCount > 0) {
+        const Vector *previous = &m_vertices[m_vertexCount - 1];
+        const Vector *vertex = m_vertices;
+        for (int i = 0; i < m_vertexCount; ++i, ++vertex) {
+            const Vector a = Difference(*previous, point);
+            const Vector b = Difference(*vertex, point);
+            if (Dot(Cross(a, b), m_normal) < 0.0f)
+                return 0;
+            previous = vertex;
+        }
+    }
+    return 1;
+}
+
+int cCheckPointSupervisor::VisualisationOn;   // 0x0067a068
+
+// 0x004bc1c0 (PAL 0x00264cc0) cCheckPointSupervisor::UpdateObject(float).
+// Use the base class's current slot-6 declaration so the engine dispatches here.
+int cCheckPointSupervisor::objSlot6(float dt)
+{
+    static int RacePositions[8];              // 0x0067a048  PAL RacePositions$1040
+    if (m_numCheckPoints == 0)
+        return 0;
+    if (VisualisationOn)
+        VisualiseCPLinks();
+
+    if (!m_systemReset) {
+        int firstActive = 0;
+        m_numFinished = 0;
+        cCheckPointObjectInfo *record = m_objects;
+        for (int i = 0; i < m_numObjects; ++i, ++record) {
+            cCheckPointObjectInfo &info = *record;
+            info.m_flags = 0;
+            if (info.m_lap > info.m_numLaps) {
+                ++m_numFinished;
+                if (firstActive < info.m_i3c)
+                    firstActive = info.m_i3c;
+                continue;
+            }
+
+            const int rank = info.m_i3c ? info.m_i3c : i + 1;
+            RacePositions[rank - 1] = i;
+            const int from = info.m_lastCheckPoint;
+            const int *links = &m_lapCheckPoint;
+            int linkCount = 1;
+            if (from != 0) {
+                links = m_checkPoints[from - 1]->m_links;
+                linkCount = 4;
+            }
+
+            int next = 0;
+            int crossed = 0;
+            float nearestSquared = 1.0e12f;
+            for (int link = 0; link < linkCount; ++link, ++links) {
+                const int id = *links;
+                if (id == 0)
+                    continue;
+                float distanceSquared;
+                if (m_checkPoints[id - 1]->DoObjectToCPCheck(&info, dt, distanceSquared)) {
+                    nearestSquared = 0.0f;
+                    crossed = 1;
+                    info.m_lastCheckPoint = id;
+                    info.m_flags |= 1;
+                    next = id;
+                    break;
+                }
+                if (distanceSquared >= 1.0e12f)
+                    distanceSquared = 1.0e12f;
+                if (distanceSquared < nearestSquared) {
+                    nearestSquared = distanceSquared;
+                    next = id;
+                }
+            }
+
+            info.m_nextCheckPoint = next;
+            info.m_nextDistance = sqrtf(nearestSquared);
+            info.m_toCheckPoint = m_checkPoints[next - 1]->m_centre;
+            const Vector &position = *static_cast<cMobilePhysics *>(info.m_mobile)->GetPosition();
+            SubtractInPlace(info.m_toCheckPoint, position);
+            info._unk28 = 0;
+            info.m_lapPosition = CalculateLapLinePos(from, next, info.m_nextDistance, crossed);
+            if (crossed && next == m_lapCheckPoint)
+                info.IncrementLap(m_numLaps, m_wrapLaps);
+        }
+
+        if (m_numRacers > 0) {
+            int *positions = RacePositions + firstActive;
+            for (int place = firstActive; place < m_numRacers; ++place, ++positions) {
+                if (place == m_numRacers - 1) {
+                    m_objects[*positions].m_i3c = m_numRacers;
+                    break;
+                }
+                const int a = positions[0];
+                const int b = positions[1];
+                if (m_objects[a].m_lap + m_objects[a].m_lapPosition <
+                    m_objects[b].m_lap + m_objects[b].m_lapPosition) {
+                    positions[0] = b;
+                    positions[1] = a;
+                }
+                m_objects[positions[0]].m_i3c = place + 1;
+            }
+        }
+
+        if (m_numRacers != 0) {
+            for (int id = 0; id < m_numCheckPoints; ++id) {
+                cCheckPoint *cp = m_checkPoints[id];
+                cp->m_renderObject->m_model = cp->m_savedModel;
+            }
+            if (m_objects[0].m_lap <= m_numLaps) {
+                const int last = m_objects[0].m_lastCheckPoint;
+                const int *links = &m_lapCheckPoint;
+                int linkCount = 1;
+                if (last != 0) {
+                    links = m_checkPoints[last - 1]->m_links;
+                    linkCount = 4;
+                }
+                for (int link = 0; link < linkCount; ++link, ++links) {
+                    if (*links != 0) {
+                        cCheckPoint *cp = m_checkPoints[*links - 1];
+                        cp->m_renderObject->m_model = cp->m_savedModel2;
+                    }
+                }
+            }
+        }
+    }
+
+    cCheckPointObjectInfo *snapshot = m_objects;
+    for (int obj = 0; obj < m_numObjects; ++obj, ++snapshot) {
+        if (snapshot->m_mobile)
+            snapshot->m_lastPos = *static_cast<cMobilePhysics *>(snapshot->m_mobile)->GetPosition();
+    }
+    m_systemReset = 0;
+    return 1;
 }
 
 // cRegisterCheckPointSupervisor::GetVersionNum()  (OG 0x004ba110, 6B) — the init-data format version.
@@ -294,24 +490,21 @@ void cCheckPointObjectInfo::IncrementLap(int lapLimit, int wrap)
 // exists) seed the last-checkpoint position(+0x4..+0xc) from its current position (cMobilePosSource@+0x58->GetPos).
 cCheckPointObjectInfo::cCheckPointObjectInfo(cGeneralMobile *mobile, int idx)
 {
-    m_idx = idx;
+    m_lastCheckPoint = idx;
     m_mobile = mobile;
-    _unk14 = 0;
-    _unk18 = 0;
-    m_delta[0] = 0;
-    m_delta[1] = 0;
-    m_delta[2] = 0;
+    m_nextCheckPoint = 0;
+    m_nextDistance = 0;
+    m_toCheckPoint.x = 0;
+    m_toCheckPoint.y = 0;
+    m_toCheckPoint.z = 0;
     _unk28 = 0;
     m_lap = 0;
-    _unk34 = 0;
+    m_lapPosition = 0;
     m_flags = 0;
     m_i3c = 0;
     m_timer = 0;
     if (mobile != 0 && m_mobile != 0) {
-        float *vec = (float *)((cMobilePhysics *)mobile)->GetPosition();
-        m_lastPos[0] = vec[0];
-        m_lastPos[1] = vec[1];
-        m_lastPos[2] = vec[2];
+        m_lastPos = *static_cast<cMobilePhysics *>(mobile)->GetPosition();
     }
 }
 
@@ -324,9 +517,9 @@ void cCheckPointObjectInfo::ResetInfo()
 {
     cGeneralMobile *mobile = m_mobile;
     if (mobile != 0)
-        *(Vector *)m_lastPos = *((cMobilePhysics *)mobile)->GetPosition();
+        m_lastPos = *static_cast<cMobilePhysics *>(mobile)->GetPosition();
 
-    m_idx = 0;
+    m_lastCheckPoint = 0;
 
     // The +0x1c delta is cleared as a whole Vector built on the stack, not three scalar stores: the OG
     // writes three zero slots then copies them through a register (the separate-temp assign lever).
@@ -334,19 +527,19 @@ void cCheckPointObjectInfo::ResetInfo()
     zero.x = 0.0f;
     zero.y = 0.0f;
     zero.z = 0.0f;
-    *(Vector *)m_delta = zero;
+    m_toCheckPoint = zero;
 
-    _unk18 = 0;
+    m_nextDistance = 0;
     m_lap = 0;
-    _unk34 = 0;
+    m_lapPosition = 0;
     m_i3c = 0;
 
     cLapTimer *timer = m_timer;
     if (timer != 0) {
-        timer->m_lapFrac = 0;
-        timer->m_lapWhole = 0;
-        timer->m_totalFrac = 0;
-        timer->m_totalWhole = 0;
+        timer->m_raceTime.fraction = 0;
+        timer->m_raceTime.whole = 0;
+        timer->m_lapTime.fraction = 0;
+        timer->m_lapTime.whole = 0;
         timer->m_numBest = 0;
         timer->m_numLaps = 0;
     }

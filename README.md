@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **12.6 %** of game code bytes `####..........................`  
-Byte-identical: **29.0 %** of game functions `#########.....................`
+Byte-identical: **12.7 %** of game code bytes `####..........................`  
+Byte-identical: **29.1 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,094 (29.0 %) | 133,486 (12.6 %) |
+| Byte-identical with the original | 2,096 (29.1 %) | 133,845 (12.7 %) |
 | Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 939 | 325,393 |
-| Not yet written | 4,126 | 574,185 |
+| Written, not yet byte-identical | 939 | 326,982 |
+| Not yet written | 4,124 | 572,237 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,099
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,083
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -84,7 +84,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Wheel.cpp` | 8/10 | 34.8 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 11/25 | 13.1 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 6/14 | 10.8 % |
-| `src/checkpoint/CheckPoint.cpp` | 15/24 | 37.5 % |
+| `src/checkpoint/CheckPoint.cpp` | 15/26 | 19.9 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 2/3 | 48.4 % |
 | `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
@@ -150,7 +150,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/Hud.cpp` | 23/31 | 66.9 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
 | `src/hud/HudPositions.cpp` | 1/2 | 83.3 % |
-| `src/laptimer/LapTimer.cpp` | 11/15 | 46.9 % |
+| `src/laptimer/LapTimer.cpp` | 13/15 | 73.0 % |
 | `src/laser/Laser.cpp` | 7/9 | 29.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 14/17 | 68.8 % |
