@@ -43,7 +43,7 @@ scNodePtr *scNodeBuffer::NewAfter(void *item, scNodePtr *prev)
     } else {
         if (count >= capacity)
             return 0;
-        n = (scNodePtr *)((char *)pool + count * 0xc);
+        n = &pool[count];
     }
     count = count + 1;
     n->SetAfter(item, prev);
@@ -191,7 +191,7 @@ scNodePtr *scNodeBuffer::New(void *item, scNodePtr *next)
     } else {
         if (count >= capacity)
             return 0;
-        n = (scNodePtr *)((char *)pool + count * 0xc);
+        n = &pool[count];
     }
     count = count + 1;
     n->Set(item, next);

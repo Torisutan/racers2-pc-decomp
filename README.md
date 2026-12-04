@@ -22,13 +22,13 @@ matcher compares against.
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **12.5 %** of game code bytes `####..........................`  
-Byte-identical: **28.8 %** of game functions `#########.....................`
+Byte-identical: **28.9 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,080 (28.8 %) | 131,643 (12.5 %) |
+| Byte-identical with the original | 2,082 (28.9 %) | 131,783 (12.5 %) |
 | Reimplemented, accepted near-match | 55 | 23,249 |
-| Written, not yet byte-identical | 949 | 326,957 |
+| Written, not yet byte-identical | 947 | 326,817 |
 | Not yet written | 4,131 | 574,777 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -202,7 +202,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/particles/Particles.cpp` | 5/9 | 25.8 % |
 | `src/partitioner/scPartitioner.cpp` | 15/16 | 95.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
-| `src/partitioner/scPartitionerList.cpp` | 15/22 | 46.6 % |
+| `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 23/23 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 7/8 | 47.7 % |
 | `src/patches/Patches.cpp` | 2/2 | 100.0 % |

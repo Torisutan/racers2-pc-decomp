@@ -358,9 +358,6 @@
   "src/partitioner/scPartitioner.cpp": {
    "OFFSET": 1
   },
-  "src/partitioner/scPartitionerList.cpp": {
-   "CHARARITH": 2
-  },
   "src/partitioner/scPartitionerStatic.cpp": {
    "ASM": 8
   },
