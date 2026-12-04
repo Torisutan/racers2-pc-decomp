@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:ThrusterMobile.h", "claude-loop", null, "2026-12-04T21:56:58", "2026-12-05T00:26:58"]
-["src/thruster/ThrusterMobile.cpp", "claude-loop", null, "2026-12-04T21:56:32", "2026-12-05T00:26:32"]
