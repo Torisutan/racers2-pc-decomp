@@ -526,6 +526,7 @@ extern "C" char *strcpy(char *dst, const char *src);
 // Observed roles, each cited elsewhere in-tree: +0xc is the world/track slot (src/award/AwardDisplay.cpp:62),
 // +8 the mode and +0x10 the stage (src/ai/CarAI.cpp:95). These names are OFFSET-derived, deliberately not semantic.
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 // (sRaceDataHudView retired 03.12.2026: gpRaceData is the typed sRaceData, include/RaceData.h.)
 
 void cOverlayTextureManager::LoadHUDTextures(int mode)
@@ -902,9 +903,9 @@ int cOverlayTextureManager::GetPlayerFaceIndex(const sCharacterInfo *info)
     // store, which a `= { ... }` initializer followed by the computations does.
     int remap[8];
     remap[0] = 7;
-    int head = (*(const int *)info - ((cOTBodypartBases *)gBodypartMgr)->headBase) + 8;
+    int head = (*(const int *)info - ((cOTBodypartBases *)gTheGameManager.m_bodypartMgr)->headBase) + 8;
     remap[1] = 6;
-    int face = (((const int *)info)[1] - ((cOTBodypartBases *)gBodypartMgr)->faceBase) + 8;
+    int face = (((const int *)info)[1] - ((cOTBodypartBases *)gTheGameManager.m_bodypartMgr)->faceBase) + 8;
     remap[2] = 4;
     remap[3] = 3;
     remap[4] = 2;

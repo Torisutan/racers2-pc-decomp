@@ -6,6 +6,7 @@
 #include <math.h>
 #include "PoolConstants.h"  // g_pi52fa20
 #include "Overlay.h"   // cOverlay::Free (0x4b2e00) — the elements of the four overlay arrays
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The overlay/text-string manager singleton (gOverlayMgr @0x00655228; see Overlay.h). Declared locally
 // so this TU does not force a spine edit to Overlay.h. GrabOverlays claims its icon overlays through it.
@@ -14,7 +15,7 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228
 // The cMENU manager singleton POINTER at 0x005544a8 (NOT the secondary manager @0x00554470). Update reads
 // the currently-selected menu (+0x1a0) and the selection index (+0x198) from it. Same name/type as
 // DemoMode.h / MenuBox.h / NameEntry.cpp use. Declared TU-locally to avoid a spine edit.
-extern char *g_menuManager;   // 0x005544a8
+// g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // File-scope FP pool constants Update loads by name (declared TU-locally; the OG folds none of these, so
 // each must be its own memory operand rather than a compile-time literal). Addresses in the comment.
@@ -158,7 +159,7 @@ void cCircularThing::ShutDown()
 {
     ReturnOverlays(1, 1, 1);
     if (m_texturesLoaded != 0) {
-        g_overlayTexMgr->RemoveSecondaryCircularThingTextures();
+        gTheGameManager.m_overlayTextureMgr->RemoveSecondaryCircularThingTextures();
         m_texturesLoaded = 0;
     }
 }
@@ -169,7 +170,7 @@ void cCircularThing::Begin()
 {
     if (m_texturesLoaded == 0) {
         m_texturesLoaded = 1;
-        g_overlayTexMgr->LoadSecondaryCircularThingTextures();
+        gTheGameManager.m_overlayTextureMgr->LoadSecondaryCircularThingTextures();
     }
 }
 
@@ -181,7 +182,7 @@ void cCircularThing::End()
     ReturnOverlays(1, 1, 1);
     if (m_texturesLoaded != 0) {
         m_texturesLoaded = 0;
-        g_overlayTexMgr->RemoveSecondaryCircularThingTextures();
+        gTheGameManager.m_overlayTextureMgr->RemoveSecondaryCircularThingTextures();
     }
 }
 
@@ -260,7 +261,7 @@ int cCircularThing::SetUpIconsForMenu(int menu)
     ReturnOverlays(0, 1, 0);
     GrabOverlays(0);
 
-    char *tbl = (char *)g_overlayTexMgr;
+    char *tbl = (char *)gTheGameManager.m_overlayTextureMgr;
     int *slot = (int *)t;
     int *cur = ids;
     for (int j = 6; j != 0; j--) {
@@ -419,7 +420,7 @@ void cCircularThing::SetUpFadeIcons(int menu)
 // d[i]=p[0], down-counting from 6.
 void cCircularThing::GrabOverlays(int which)
 {
-    char *texmgr = (char *)g_overlayTexMgr;   // holds the +0x1378 centre-icon texture rectangle
+    char *texmgr = (char *)gTheGameManager.m_overlayTextureMgr;   // holds the +0x1378 centre-icon texture rectangle
 
     sOverlayProps props;
     props.f[0] = 0.0f;
@@ -527,7 +528,7 @@ void cCircularThing::GrabOverlays(int which)
 void cCircularThing::Update(float dt)
 {
     if (*(int *)((char *)this + 0x84) != 0 && *(int *)((char *)this + 0x80) != 0) {
-        char *mm = g_menuManager;
+        char *mm = ((char *)gTheGameManager.m_menuMgr);
         int newMenu = *(int *)(mm + 0x1a0);
         int sel;
         if (*(int *)(mm + 0x198) == 0)

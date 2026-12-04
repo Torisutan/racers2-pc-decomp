@@ -12,6 +12,7 @@ struct sInitFoyerManager;           // opaque init descriptor passed to the mana
 extern "C" void *memset(void *dst, int c, unsigned int n);
 
 #include "Object.h"                  // cObject spine base (0x58 bytes, polymorphic; ctor FUN_004a2e20)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cFoyerManager — front-end hub, cObject-derived. Own fields begin at 0x58.
 struct cFoyerManager : cObject {
@@ -43,7 +44,7 @@ struct cFoyerManager : cObject {
 };
 
 // The global foyer manager singleton (child objects self-register through it on Init/ShutDown).
-extern cFoyerManager *g_foyerManager;   // 0x0055447c
+// g_foyerManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cFoyerStartPos — a foyer start-position marker object; registers itself with the manager.
 struct cFoyerStartPos : cObject {
@@ -107,8 +108,8 @@ int cFoyerStartPos::GetObjectSize()
 // Register this start-pos with the manager (if any), then chain the base Init.
 void cFoyerStartPos::InitialiseObject()
 {
-    if (g_foyerManager)
-        g_foyerManager->RegisterStartPos(this);
+    if (gTheGameManager.m_foyerMgr)
+        gTheGameManager.m_foyerMgr->RegisterStartPos(this);
     cObject::InitialiseObject();
 }
 
@@ -116,8 +117,8 @@ void cFoyerStartPos::InitialiseObject()
 // Unregister from the manager (if any), then chain the base ShutDown.
 void cFoyerStartPos::ShutDownObject()
 {
-    if (g_foyerManager)
-        g_foyerManager->UnregisterStartPos(this);
+    if (gTheGameManager.m_foyerMgr)
+        gTheGameManager.m_foyerMgr->UnregisterStartPos(this);
     cObject::ShutDownObject();
 }
 

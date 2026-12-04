@@ -4,6 +4,7 @@
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "BonusGames.h"
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cBonusGameManager::cBonusGameManager()  (OG FUN_00496700, 0x2f) -- construct the cObject grand-base with
 // type tag eObjType(9)==0x900, the sInitCObject blob @0x578218 and a null cAtomPhysics*, then clear field128
@@ -37,7 +38,7 @@ void cBonusGameManager::NotifyBonusHasBeenAwarded()
 {
     statePhase = 6;
     stateTimer = 0.0f;
-    g_hudManager->NotifyBonusHasBeenAwarded();
+    gTheGameManager.m_hudMgr->NotifyBonusHasBeenAwarded();
 }
 
 // cBonusGameManager::FreeTextures()  (OG FUN_00498070, 0x87) -- release the six HUD textures back to the
@@ -62,9 +63,9 @@ void cBonusGameManager::FreeTextures()
 // texture (texA). Helper setters keep FUN_ local names (no PS2 symbols recovered for them).
 void cBonusGameManager::InitScoreHUDItems()
 {
-    cHUDPositions *items = &g_hudManager->hudPositions;
+    cHUDPositions *items = &gTheGameManager.m_hudMgr->hudPositions;
     ((cTextString *)hud11c)->SetPosition(*(const sPoint *)items->GetHUDPosition(0x45), -1);
-    ((cTextString *)hud11c)->SetFont(*(cFont *)g_legoFontMgr->m_fonts[3]);
+    ((cTextString *)hud11c)->SetFont(*(cFont *)gTheGameManager.m_fontMgr->m_fonts[3]);
     ((cTextString *)hud11c)->SetLayer(4);
     field120 = *(int *)items->GetHUDPosition(0x46);
     ((cOverlay *)hud118)->SetPosition(*(const sPoint *)items->GetHUDPosition(0x43));
@@ -136,7 +137,7 @@ int cBonusGameManager::StateIntro(float dt)
         statePhase = 1;
         field158 = 0;
         racer->FreezePlayer(1);
-        g_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)4, -1.0f, 0);   // public entry FUN_0045faf0
+        gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)4, -1.0f, 0);   // public entry FUN_0045faf0
         return 1;
     }
     return 0;
@@ -178,7 +179,7 @@ int cBonusGameManager::StatePressWhenReady(float dt)
         ((cRenderDevice *)g_inputManager)->Reset(1);
         statePhase = 2;
         racer->FreezePlayer(0);
-        g_npcTextMgr->RemoveNPCText();
+        gTheGameManager.m_npcTextMgr->RemoveNPCText();
         return 1;
     }
     return 0;
@@ -195,10 +196,10 @@ int cBonusGameManager::StateOutro(float dt)
         ((cLegoRacerVT *)racer)->FreezeC(1);   // control-lock: primary vtable slot 29 (+0x74)
         if (field5c != 0 && field60 != 0) {
             statePhase = 5;
-            g_secondaryManager->StartMenu(0x30);
+            gTheGameManager.m_secondaryMgr->StartMenu(0x30);
             return 1;
         }
-        g_secondaryManager->StartMenu(0x29);
+        gTheGameManager.m_secondaryMgr->StartMenu(0x29);
         statePhase = 7;
         return 1;
     }
@@ -212,7 +213,7 @@ int cBonusGameManager::StatePostAwardMenu(float dt)
 {
     stateTimer = dt + stateTimer;
     if (stateTimer > 3.0f) {
-        g_secondaryManager->StartMenu(0x29);
+        gTheGameManager.m_secondaryMgr->StartMenu(0x29);
         statePhase = 7;
     }
     return 1;
@@ -300,7 +301,7 @@ void cBonusGameManager::LoadTextures()
 }
 
 #include "StoryControl.h"   // cStoryManager spine (NotifyBonusGameWon 0x004114a0)
-extern cStoryManager *g_storyMgr;   // *(cStoryManager**)0x00554484 (same declaration as RaceControl.h)
+// g_storyMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cBonusGameManager::StateEndPause(dt)  (OG 0x004978b0, 0x120 bytes; PS2 0x00314d00) -- state phase 3: hold for
 // five seconds while the status text blinks at 3 Hz, then decide how the bonus game ends. During an adventure
@@ -322,7 +323,7 @@ int cBonusGameManager::StateEndPause(float dt)
     eventList = 0;
     if (gpRaceData->m_storyActive != 0) {
         if (field5c != 0) {
-            field60 = g_storyMgr->NotifyBonusGameWon();
+            field60 = gTheGameManager.m_storyMgr->NotifyBonusGameWon();
             if (field60 != 0)
                 eventList = cEventList::GetEventList("bonus_win");
         } else {
@@ -334,11 +335,11 @@ int cBonusGameManager::StateEndPause(float dt)
         statePhase = 4;
     } else if (field5c != 0 && field60 != 0) {
         statePhase = 5;
-        g_secondaryManager->StartMenu(0x30);
+        gTheGameManager.m_secondaryMgr->StartMenu(0x30);
         racer->SetIgnoreControllerInputs(1);
         ((cLegoRacerVT *)racer)->FreezeC(1);
     } else {
-        g_secondaryManager->StartMenu(0x29);
+        gTheGameManager.m_secondaryMgr->StartMenu(0x29);
         statePhase = 7;
     }
     textString->SetVisibility(0);
@@ -411,7 +412,7 @@ extern "C" void GetLevelNameOverride(char *opt, char *dst, int n);    // 0x004b4
 void cBonusGameManager::Begin(int arg)
 {
     double fadeTime = g_1_534558;
-    g_fadeHost->fader->DoFade(2, (float)fadeTime);
+    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(2, (float)fadeTime);
     ((cBGSoundSys *)cSoundInterface::GetSoundSystem(1))->Slot11(0);
     stateTimer = 0.0f;
     *(int *)((char *)this + 0x6c) = 0;
@@ -421,7 +422,7 @@ void cBonusGameManager::Begin(int arg)
     field60 = 0;
     *(int *)((char *)this + 0xf0) = 0;
     racer = gpRaceData->m_racers[0];
-    ((cBGHudScan *)g_hudManager)->Fn433050(racer);
+    ((cBGHudScan *)gTheGameManager.m_hudMgr)->Fn433050(racer);
     ((cCamera *)*(void **)((char *)racer + 0xa8))->SetCameraActive();
     racer->FreezePlayer(1);
 
@@ -444,7 +445,7 @@ void cBonusGameManager::Begin(int arg)
         eventList->Activate(racer, 1);
         statePhase = 0;
     } else {
-        g_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)4, -1.0f, 0);
+        gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)4, -1.0f, 0);
         statePhase = 1;
         racer->FreezePlayer(1);
         field158 = 0;
@@ -468,12 +469,12 @@ void cBonusGameManager::Begin(int arg)
 void cBonusGameManager::Restart()
 {
     gTheGameManager.StopMusic();
-    g_hudManager->ClearAllHUDs();
+    gTheGameManager.m_hudMgr->ClearAllHUDs();
     // The fade time reaches DoFade as a DOUBLE-typed expression narrowed on the push: the OG does
     // `fld dword [0x534558]` / `push ecx` / `fstp dword [esp]`. Passing the float global directly lets
     // MSVC take its one-instruction bitwise shortcut (`mov eax,[m]` / `push eax`) and skip the FPU.
     double fadeTime = g_1_534558;
-    g_fadeHost->fader->DoFade(2, (float)fadeTime);
+    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(2, (float)fadeTime);
     ((cBGSoundSys *)cSoundInterface::GetSoundSystem(1))->Slot20(2);
     stateTimer = 0.0f;
     *(int *)((char *)this + 0x6c) = 0;
@@ -482,7 +483,7 @@ void cBonusGameManager::Restart()
     field60 = 0;
     *(int *)((char *)this + 0xf0) = 0;
     racer = gpRaceData->m_racers[0];
-    ((cBGHudScan *)g_hudManager)->Fn433050(racer);
+    ((cBGHudScan *)gTheGameManager.m_hudMgr)->Fn433050(racer);
     ((cCamera *)*(void **)((char *)racer + 0xa8))->SetCameraActive();
     racer->FreezePlayer(1);
     // VC6 function-local static: the guard byte at 0x006ff500 bit 0 gates the ctor + atexit(0x004038d0)
@@ -496,7 +497,7 @@ void cBonusGameManager::Restart()
     InitMapHUDItems();
     InitScoreHUDItems();
     InitCarriedHUDItems();   // was `vslot32()`; slot 32 NAMED t308 from the vtable at 0x00534574
-    g_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)4, -1.0f, 0);
+    gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)4, -1.0f, 0);
     statePhase = 1;
     field158 = 0;
     racer->FreezePlayer(1);
@@ -576,17 +577,17 @@ void cBonusGameManager::QuitBonus(int keepPhase)
     gTheGameManager.StopMusic();
     // OG 0x004971dd `mov ecx,[0x00554480]` / call 0x00433090 -- the ONE cHUDManager. This used to call
     // ClearAllHUDs on 0x00554478 (the cBattleManager singleton): a WRONG RECEIVER, fixed 2026-10-16.
-    g_hudManager->ClearAllHUDs();
+    gTheGameManager.m_hudMgr->ClearAllHUDs();
     gTheGameManager.DestroyTrack();
 
     if (gpRaceData->m_storyActive != 0 && (keepPhase == 0 || statePhase != 7)) {
         gpRaceData->m_gameMode = 7;
-        g_secondaryManager->SetRaceData();
-        g_quitState.c = gpRaceData->m_world;
+        gTheGameManager.m_secondaryMgr->SetRaceData();
+        gTheGameManager.m_pendingWorld = gpRaceData->m_world;
     }
 
-    g_quitState.a = 2;
-    g_quitState.b = 0;
+    gTheGameManager.m_gameMode = 2;
+    gTheGameManager.m_stateStarted = 0;
     statePhase = 8;
 }
 
@@ -608,7 +609,7 @@ void cBonusGameManager::QuitBonus(int keepPhase)
 // The header called this an "FP floor"; the floating point here is two reciprocals and nothing more.
 void cBonusGameManager::InitMapHUDItems()
 {
-    cHUDPositions *items = &g_hudManager->hudPositions;
+    cHUDPositions *items = &gTheGameManager.m_hudMgr->hudPositions;
 
     m_mapOrigin = *(const sPoint *)items->GetHUDPosition(0x41);
     m_mapSize = *(const sPoint *)items->GetHUDPosition(0x42);
@@ -1195,7 +1196,7 @@ float cBonusGameManager::BonusGameGravity()
 
 void cBonusGameManager::InitCarriedHUDItems()
 {
-    cHUDPositions *items = &g_hudManager->hudPositions;
+    cHUDPositions *items = &gTheGameManager.m_hudMgr->hudPositions;
     sPoint pos = *(const sPoint *)items->GetHUDPosition(0x47);
     sPoint size = *(const sPoint *)items->GetHUDPosition(0x48);
     int i;

@@ -127,6 +127,7 @@ float cArcticBonusGame::BonusGameGravity()
 #include "PoolConstants.h"  // g_zero52f2f0 (0x0052f2f0 = 0.0f), g_one52f2d0 (0x0052f2d0 = 1.0f)
 #include "Maths.h"          // Vector -- the marker position is COPIED as a struct
 #include "NPCText.h"        // cNPCTextManager + g_npcTextMgr @0x554490; String24 comes with it
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The racer's world position, slot 21. SAME TU-LOCAL VIEW BonusGamesCommon.cpp declares for exactly this
 // reason: include/LegoRacer.h spells slot 21 `virtual void v21() {}`, and widening it there costs an
@@ -217,7 +218,7 @@ int cArcticBonusGame::StateActive(float dt)
                 // evaluates the argument first and loads the pointer straight into ecx afterwards,
                 // saving the `mov` -- one instruction shorter and wrong.
                 f164 = 1;
-                cNPCTextManager *mgr = g_npcTextMgr;
+                cNPCTextManager *mgr = gTheGameManager.m_npcTextMgr;
                 mgr->StartNPCText(0, String24("BONUS_ARC1"), 7.5f, 0);
             }
             break;
@@ -225,7 +226,7 @@ int cArcticBonusGame::StateActive(float dt)
             if (t > 8.5f) {
                 vslot27();       // slot 27 = DropAllPickups 0x004975b0
                 SetGravity4a6020(f15c);
-                g_npcTextMgr->RemoveNPCText(0);
+                gTheGameManager.m_npcTextMgr->RemoveNPCText(0);
                 f164 = 2;
             }
             break;

@@ -10,6 +10,7 @@
 int cNetworkControl::GetObjectSize() { return sizeof(cNetworkControl); }   // 0x2b0c
 #include <string.h>
 #include "GameData.h"   // gpGameData @0x0053e3bc + gpRaceData @0x0053e3c0 (both oracle-attested)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 extern "C" void MyPrintf(const char *fmt, ...);   // 0x004ab3b0 (DebugHandling.cpp)
 // The lap-count trace is a pooled literal, homed in src/data/StringConstants.cpp. Ours carried a
 // TRAILING NEWLINE the image does not have: "Server thinks there are %d laps\n" occurs 0 times,
@@ -64,7 +65,7 @@ int cNetworkControl::GetPlayerName(int idx)
 void cNetworkControl::NeitherServerNorClient()
 {
     m_netMode = 3;
-    g_secondaryManager->m_messageBox->ShutDown();
+    gTheGameManager.m_secondaryMgr->m_messageBox->ShutDown();
 }
 
 // This TU used to declare a uniquely-named view (`struct cTextStringFree { void Free(); };`) to reach
@@ -160,7 +161,7 @@ int cNetworkControl::ConnectToServer(int idx)
     sPoint pt;
     pt.x = 0.5f;
     pt.y = 0.5f;
-    g_secondaryManager->m_messageBox->Begin(0x10e, pt, 0.8f);
+    gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x10e, pt, 0.8f);
     m_connectTimeout = 10000.0f;
     return 1;
 }
@@ -398,7 +399,7 @@ int cNetworkControl::StartServer()
 // `char *g_menuStateObj` ("menu session/state object"); that name looks like a mis-inference, and the
 // server flag both files read at +0x5c is the same field cNetworkControl::GetMyDataFromGameManager uses.
 // Flagged, not silently reconciled -- renaming a global across three TUs is a spine change.
-extern cNetworkControl *g_networkControl;   // 0x005544b0
+// g_networkControl: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // DeadPlayerCallbackPassthrough(int, unsigned int)  (OG 0x00493740, 0x1a bytes, ends 0x00493759 then six
 // `90`; PS2 DeadPlayerCallbackPassthrough__FiUi 0x00303c90, 0x34) — the __cdecl C-callback shim the
@@ -407,8 +408,8 @@ extern cNetworkControl *g_networkControl;   // 0x005544b0
 // PS2 mangling `__FiUi`), so it ends in a bare `ret` and needs no header declaration.
 void DeadPlayerCallbackPassthrough(int player, unsigned int time)
 {
-    if (g_networkControl != 0)
-        g_networkControl->DeadPlayerCallback(player, time);
+    if (gTheGameManager.m_networkControl != 0)
+        gTheGameManager.m_networkControl->DeadPlayerCallback(player, time);
 }
 
 // cNetworkControl::DeadPlayerCallback(int, unsigned int)  (OG 0x00493760, 0x8f bytes; PS2 0x00303cd0) —

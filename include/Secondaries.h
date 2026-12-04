@@ -161,6 +161,6 @@ struct cSecondaryManager : cObject {
 // over ~10 different per-TU names. THOSE OLD NAMES ARE DELIBERATELY NOT LISTED HERE: a global rename pass
 // rewrites them inside this very comment and destroys the explanation (it has happened twice -- see the
 // same note in include/QuitState.h).
-extern cSecondaryManager *g_secondaryManager;      // 0x00554470 == cGameManager+0x78  [name repo-local, type attested]
+// g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_SECONDARIES_H

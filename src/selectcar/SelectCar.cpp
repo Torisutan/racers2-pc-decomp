@@ -5,13 +5,14 @@
 #include "Maths.h"         // Vector / Quaternion value types
 #include "BuilderCommon.h" // cCarDisplay cross-TU view (ShutDown/SetNewCar/DestroyCar)
 #include "Secondaries.h"   // cSecondaryManager spine (the Return*/light-return teardown callees)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The default car-display position SetCurrCar hands to cCarDisplay::SetNewCar (a file-scope const Vector).
 extern Vector DAT_0056b9d0;   // 0x0056b9d0
 
 // The cSecondaryManager singleton this TU borrows the camera + lights from. Loaded as `mov ecx,[0x554470]`
 // (same distinct global slot as Select Racer.cpp — NOT g_menuManager@0x5544a8; the Return* callees pin it).
-extern cSecondaryManager *g_secondaryManager;   // 0x00554470
+// g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 void operator delete(void *p);            // 0x004a41b0  (the raw deallocator; display is deleted in ShutDown)
 
@@ -116,7 +117,7 @@ int cCarSelect::GetCCData(sBrickCreationWrapper *&out)
 void cCarSelect::ShutDown()
 {
     if (m_cameraSlot != -1) {
-        g_secondaryManager->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     RemoveLights();
@@ -134,7 +135,7 @@ void cCarSelect::End()
         RemoveArrowOverlays();
     cMenuItem::End();
     if (m_cameraSlot != -1) {
-        g_secondaryManager->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     RemoveLights();
@@ -148,12 +149,12 @@ void cCarSelect::End()
 void cCarSelect::RemoveLights()
 {
     if (m_ambientSlot != -1) {
-        g_secondaryManager->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
+        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
         m_ambientSlot = -1;
     }
     for (int i = 0; i < 2; i++) {
         if (m_dirLightSlots[i] != -1) {
-            g_secondaryManager->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
+            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
             m_dirLightSlots[i] = -1;
         }
     }

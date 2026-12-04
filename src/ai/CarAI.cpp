@@ -70,7 +70,6 @@ extern float g_pt05_52fae0;   // rage-decay step (== 0.05 at runtime)  [inferred
 #include "BuilderCommon.h"   // g_one52f2d0 @0x0052f2d0 (same float; DAT_ was a dup)
 extern int   DAT_005320b4;   // stealth power value (float bits 0.1f; copied as a 4-byte int store)  [inferred]
 extern float g_two52f8a4;   // stuck-recovery height offset (== 2.0 at runtime)  [inferred]
-#include "QuitState.h"   // g_quitState @0x00554450 -- the int here was its FIRST FIELD (.a)
 #include "RaceControl.h"   // cRaceManager @0x00554474 -- CarAI called it a "session object
                           // pointer (state @+0x58)", which is cRaceManager's own +0x58 state.
 
@@ -89,6 +88,7 @@ struct cWeaponsMgrMsgView {
 };
 #include "String24.h"   // the attested first parameter type
 #include "WeaponsManager.h"   // cWeaponsManager + g_weaponsManager @0x005544a4
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 extern String24 DAT_00576ff8;   // runtime-constructed message name [name unattested]
 extern String24 DAT_00577010;   // runtime-constructed message name [name unattested]
 
@@ -175,8 +175,8 @@ void cCarAIObject::MrHatesHatesYouAll()
         void *packet[2];
         packet[0] = mobile->racer;
         packet[1] = (void *)8;
-        ((cWeaponsMgrMsgView *)g_weaponsManager)->ProcessMessage(&DAT_00576ff8, (void *)packet);
-        ((cWeaponsMgrMsgView *)g_weaponsManager)->ProcessMessage(&DAT_00577010,
+        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&DAT_00576ff8, (void *)packet);
+        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&DAT_00577010,
                             ((cLegoCar *)m_mobile)->racer);
     }
     float x = m_rageLimit - g_pt05_52fae0;
@@ -246,8 +246,8 @@ void cCarAIObject::UpdateLockedState()
 // Body-confirmed == PS2.
 void cCarAIObject::IAmStuckHelpMe()
 {
-    int a = g_raceMgr->m_state;
-    if (g_quitState.a == 4 && 0 < m_supervisor->m_i58 &&
+    int a = gTheGameManager.m_raceMgr->m_state;
+    if (gTheGameManager.m_gameMode == 4 && 0 < m_supervisor->m_i58 &&
         m_section != 0 && a >= 2 && a <= 6) {
         cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
         m_spawnPos = node->pos;
@@ -371,7 +371,7 @@ void cCarAIObject::DoRageUsage()
     char *t = (char *)this;
     // NOT hoisted into a local: the OG reloads the racer pointer at each use (mov eax,[eax+444] / push eax).
     // Caching it costs a callee-saved push.
-    cLegoWeapon *w = g_weaponsManager->DoesRacerHaveAWeapon(
+    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
         *(cLegoRacer **)(*(char **)(t + 0x58) + 0x1bc));
     if (w != 0 && *(int *)((char *)w + 0x180) == 4 && (*(unsigned char *)(t + 0x5d) & 8) != 0) {
         unsigned int *r = (unsigned int *)cRandomWrapper::GetRandomWrapper();
@@ -463,7 +463,7 @@ void cCarAIObject::UseThunderball(int allowRandomDelay)
 }
 
 struct cRaceManager;                // full def: RaceControl.h
-extern cRaceManager *g_raceMgr;     // 0x00554474 -- same name AND type as the canonical
+// g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
                                     // declaration, so this mangles identically and adds no symbol.
 
 // Placeholder-virtual view of the checkpoint object's +0x58 sub-object; only slot 5 is vcalled, handing
@@ -499,7 +499,7 @@ void cCarAIObject::CheckpointTest(float dt)
     cAISection *sec = *(cAISection **)(t + 0x68);
     if (sec == 0)
         return;
-    char *cps = *(char **)((char *)g_raceMgr + 0x64);
+    char *cps = *(char **)((char *)gTheGameManager.m_raceMgr + 0x64);
     if (cps == 0)
         return;
     int n = *(int *)(cps + 0x138);
@@ -779,7 +779,7 @@ int cCarAIObject::DoCheckpointInteraction()
 int cCarAIObject::DoPowerupCollect()
 {
     char *t = (char *)this;
-    if (g_weaponsManager->DoesRacerHaveAWeapon(
+    if (gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
             *(cLegoRacer **)(*(char **)(t + 0x58) + 0x1bc)) != 0)
         return 0;
 
@@ -951,7 +951,7 @@ int cCarAIObject::UpdateObject(float dt)
         int racerState = *(int *)(m + 0x1d8);
         int locked = *(int *)(*(int *)(m + 0x1bc) + 0xd8) & 4;
         if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) == 3 && racerState == 4 && locked == 0) {
-            if (g_quitState.a == racerState) {
+            if (gTheGameManager.m_gameMode == racerState) {
                 // C2 -- aim at the CURRENT section node, flipping the direction when running the track
                 // backwards, and build the line-of-sight orientation into the quaternion at +0x208.
                 char *node = *(char **)((char *)this + 0x68)
@@ -1054,7 +1054,7 @@ int cCarAIObject::UpdateObject(float dt)
 
     // H2 -- every 2250 frames (frame 9) re-decide the direction of travel, then restart the accumulator.
     if (*(int *)((char *)this + 0x1f8) == 9) {
-        if (g_quitState.a == 4)
+        if (gTheGameManager.m_gameMode == 4)
             CheckpointTest(*(float *)((char *)this + 0x2d4));
         *(int *)((char *)this + 0x2d4) = 0;
     }
@@ -1064,7 +1064,7 @@ int cCarAIObject::UpdateObject(float dt)
         char *m = *(char **)((char *)this + 0x58);
         if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) == 3 &&
             *(int *)((char *)this + 0x26c) == 0) {
-            cLegoWeapon *w = g_weaponsManager->DoesRacerHaveAWeapon(*(cLegoRacer **)(m + 0x1bc));
+            cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(*(cLegoRacer **)(m + 0x1bc));
             if (w != 0)
                 DoWeaponUsage(w);
         }
@@ -1182,7 +1182,7 @@ atM:
     }
 
     // N -- the weapon idle timer: hold the trigger down for 10 s with nothing to shoot and it fires.
-    cLegoWeapon *w = g_weaponsManager->DoesRacerHaveAWeapon(
+    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
         *(cLegoRacer **)(*(char **)((char *)this + 0x58) + 0x1bc));
     if (w != 0 && *(float *)((char *)this + 0x2e4) > g_zero52f2f0)
         *(float *)((char *)this + 0x2e8) += dt;
@@ -1199,8 +1199,8 @@ atM:
         *(unsigned char *)((char *)this + 0x5d) &= ~8;
 
     // O -- in story mode, a racer that has lapped the field loses its "locked" flag.
-    if (g_quitState.a == 4) {
-        char *mgr = *(char **)((char *)g_raceMgr + 0x64);
+    if (gTheGameManager.m_gameMode == 4) {
+        char *mgr = *(char **)((char *)gTheGameManager.m_raceMgr + 0x64);
         if (mgr != 0) {
             int n = *(int *)(mgr + 0x138);
             int i = 0;

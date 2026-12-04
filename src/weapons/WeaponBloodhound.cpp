@@ -5,6 +5,7 @@
 #include "GameData.h"    // gpRaceData @0x0053e3c0 (player list: count @+0x18, racer* array @+0x28, stride 4)
 
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cWeaponBloodhound::CheckForTargettingChange(int)  (OG 0x004827c0, 295B; PS2 0x003235b0) -- retarget the
 // bloodhound at the racer in the next occupied lane. Determine a scan direction (`a`): forced to -1 when there
@@ -128,7 +129,7 @@ void cWeaponBloodhound::DeactivateWeapon()
     }
     m_trail->Stop();
     if (m_flareSlot != -1) {
-        ((cEffectFlares *)g_effectsManager->flares)->StopFlare(m_flareSlot);
+        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StopFlare(m_flareSlot);
         m_flareSlot = -1;
     }
     m_huntTarget = 0;

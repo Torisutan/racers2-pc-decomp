@@ -412,6 +412,7 @@ struct cRegisterGeyser {
 // laid out exactly as the factory unpacks them (Vector @+0x34, float @+0x40, cBGRA @+0x44). Name ours.
 #include "InitCObject.h"
 #include "EffectsManager.h"   // cEffectsManager::geyser @+0x7c
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 struct sInitGeyser : sInitCObject {
     Vector pos;      // +0x34
     float  life;     // +0x40
@@ -421,7 +422,7 @@ typedef char _chk_sInitGeyser[((unsigned)&((sInitGeyser *)0)->colour == 0x44) ? 
 
 void *cRegisterGeyser::MakeGameObj(int version, void *initData)
 {
-    cEffectGeyser *mgr = (cEffectGeyser *)((cEffectsManager *)g_effectsManager)->geyser;   // +0x7c (cGeyserE view = cEffectGeyser)
+    cEffectGeyser *mgr = (cEffectGeyser *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->geyser;   // +0x7c (cGeyserE view = cEffectGeyser)
     sInitGeyser *init = (sInitGeyser *)initData;
     mgr->MakeGeyser(init->pos, init->colour, init->life);
     return (void *)1;

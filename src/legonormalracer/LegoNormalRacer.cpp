@@ -6,11 +6,12 @@
 #include "LegoCar.h"   // cLegoCar::RepairChassis 0x00444580 / NotifyPitFix 0x004445e0 (attested)
 #include "Camera.h"    // cCamera::m_target (+0x180) -- the racer camera @+0xa8
 #include "LegoWeapon.h"   // cLegoWeapon::m_kind (+0x180)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // 0x005544a4 is ONE object; this TU's `cWeaponsManager` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
 struct cWeaponsManager;
-extern cWeaponsManager *g_weaponsManager;   // 0x005544a4
+// g_weaponsManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cLegoNormalRacer::SetModeStanding()  (OG 0x00447a00, 0x34 bytes; PS2 0x0032c2b0)
 // Put the racer into "standing" mode: set the minifig to mode 6, store mode-enum 4 @+0xdc, and hand the
@@ -79,7 +80,7 @@ void cLegoNormalRacer::SetModeDriving()
 // Type enum runs 2..7; the compiler subtracts 2 and jump-tables it, so cases 3/4 fall to the default.
 void cLegoNormalRacer::SetWeaponFiredTimer()
 {
-    cLegoWeapon *w = g_weaponsManager->DoesRacerHaveAWeapon((cLegoRacer *)this);
+    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
     if (w == 0) {
         m_rating1a0 = 0;
         return;

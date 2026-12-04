@@ -83,7 +83,7 @@ struct cMenuBox {
                               int &out);   // 0x00419090 [declared-only]
 };
 
-extern char *g_menuManager;   // 0x005544a8  [name repo-local; class cMenuManager attested, Menu.cpp]
+// g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // The global singleton (*0x00554488) that acquires/releases the manager's +0x1c handle (adjacent methods).
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr @0x00554488

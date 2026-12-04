@@ -78,7 +78,7 @@ extern float g_gravityMag5790cc;  // 0x005790cc  gravity magnitude (float; see L
 // cSecondaryManager — the secondary (overlay) menu manager singleton (*(cSecondaryManager**)0x00554470).
 // State handlers open award/quit overlays through StartMenu(eMenuType) (FUN_00427d90).
 #include "Secondaries.h"   // cSecondaryManager spine (StartMenu)
-extern cSecondaryManager *g_secondaryManager;   // *(cSecondaryManager**)0x00554470
+// g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cEventList — a scripted-event list (cBonusGameManager caches one at +0xf4). IsRunning gates the intro/outro.
 #include "EventList.h"   // cEventList spine (this TU uses IsRunning as the intro/outro run-gate)
@@ -111,7 +111,6 @@ extern cSecondaryManager *g_secondaryManager;   // *(cSecondaryManager**)0x00554
 // `extern cGameManager gTheGameManager;` now lives in GameControl.h (included above).
 #include "Hud.h"   // cHUDManager (ClearAllHUDs 0x00433090, PS2-attested) + g_hudManager @0x00554480
 #include "Secondaries.h"   // cSecondaryManager + g_secondaryManager @0x00554470
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
 struct sBonusGameHUDItems {

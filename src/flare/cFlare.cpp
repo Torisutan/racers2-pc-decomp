@@ -1,6 +1,7 @@
 // cFlare.cpp — cFlare (lens-flare game object). PS2 twin cFlare.cpp / cFlare. Backend base.
 
 #include "cFlare.h"
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190, DONE)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -34,7 +35,7 @@ void cFlare::InitialiseObject()
         init.col[0] = src->col[2];
         init.col[3] = src->col[3];
         init.type = src->type;
-        cEffectFlares *fx = ((cFlareMgr *)g_effectsManager)->flares;
+        cEffectFlares *fx = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares;
         m_handle = fx->StartFlare(init);
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
@@ -47,7 +48,7 @@ void cFlare::ShutDownObject()
 {
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     if (m_handle != -1) {
-        cFlareMgr *mgr = (cFlareMgr *)g_effectsManager;
+        cFlareMgr *mgr = (cFlareMgr *)gTheGameManager.m_effectsMgr;
         if (mgr != 0) {
             cEffectFlares *fx = mgr->flares;
             if (fx != 0)
@@ -64,10 +65,10 @@ void cFlareCircle::ShutDownObject()
 {
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     int *p = m_handles;
-    if (*p != -1 && g_effectsManager != 0 && ((cFlareMgr *)g_effectsManager)->flares != 0) {
+    if (*p != -1 && gTheGameManager.m_effectsMgr != 0 && ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares != 0) {
         int i = 0;
         while (i < m_count) {
-            ((cFlareMgr *)g_effectsManager)->flares->StopFlare(*p);
+            ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares->StopFlare(*p);
             *p = -1;
             i++;
             p++;
@@ -165,7 +166,7 @@ void cFlareCircle::InitialiseObject()
                 init.pos.x = c * cfg->radius + cfg->centre.x;
                 float s = (float)sin(a);
                 init.pos.z = s * cfg->radius + cfg->centre.z;
-                int h = ((cFlareMgr *)g_effectsManager)->flares->StartFlare(init);
+                int h = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares->StartFlare(init);
                 a = a + step;
                 *slot = h;
                 i++;

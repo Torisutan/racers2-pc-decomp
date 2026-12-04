@@ -1,6 +1,7 @@
 // Demo Mode.cpp - cDemoManager (PC reconstruction). See include/DemoMode.h. Backend base.
 
 #include "DemoMode.h"
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The attract-mode demo playlist. ORACLE-NAMED: LR2.MAP `Demos (object,global) found in Demo Mode.cpp`,
 // `.data` 0x28 = 40 bytes = 5 records of 2 dwords -- which is what StartDemoRace's rolling counter @+0x5c
@@ -24,10 +25,10 @@ int cDemoManager::StateMenu(float dt)
 // field for field on the 13-dword props block.
 int cDemoManager::StateActive(float dt)
 {
-    if (g_quitState.a != 4)
+    if (gTheGameManager.m_gameMode != 4)
         return 0;
 
-    int racing = (((cDemoRaceMgr *)g_raceMgr)->state == 3);
+    int racing = (((cDemoRaceMgr *)gTheGameManager.m_raceMgr)->state == 3);
     cTextString *caption = m_caption;
 
     if (caption == 0 && racing) {
@@ -46,7 +47,7 @@ int cDemoManager::StateActive(float dt)
         props.f04 = -1;
         props.f24 = 9;
         props.f28 = 0.5f;
-        props.f00 = ((cDemoFontTable *)g_legoFontMgr)->f04;
+        props.f00 = ((cDemoFontTable *)gTheGameManager.m_fontMgr)->f04;
 
         caption = gOverlayMgr.GetTextString(props, -1);
         m_caption = caption;
@@ -103,8 +104,8 @@ void cDemoManager::StartDemoRace()
     gpRaceData->m_track = e->b;
     gpRaceData->m_gameMode = 8;
     gpRaceData->m_mode = 0;
-    g_secondaryManager->StartTheRace(1);
-    ((cMenuManager_view *)g_menuManager)->FinishMenu(1);
+    gTheGameManager.m_secondaryMgr->StartTheRace(1);
+    ((cMenuManager_view *)gTheGameManager.m_menuMgr)->FinishMenu(1);
     m_demoIndex = (m_demoIndex + 1) % 5;
     m_state = 2;
     m_timer = 0.0f;

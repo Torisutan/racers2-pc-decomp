@@ -26,8 +26,7 @@
 // cFoyerManager::FreezePlayers loop over (WeaponShockwave.h: "count @+0x18, car array @+0x28").
 // (cRaceContext retired 03.12.2026: gpRaceData is the typed sRaceData -- include/RaceData.h.)
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
-extern sQuitState g_quitState;                      // 0x00554450
+// g_quitState: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Sound + story cross-class externs (declared-only; addresses masked as relocs).
 #include "SoundSystem.h"   // cSoundSystem [inferred] placeholder-virtual view (shared with BonusGames.h); FadeOut = slot 20

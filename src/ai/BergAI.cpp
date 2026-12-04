@@ -29,10 +29,10 @@ void cBergAIObject::StartSequenceInitiated()
     *(int *)((char *)this + 0x2e4) = DAT_00531f00;
 }
 
-#include "QuitState.h"        // sQuitState g_quitState @0x00554450 (mode 4 == in a race)
 #include "RaceControl.h"      // g_raceMgr @0x00554474 -- its +0x64 is the race context
 #include "WeaponsManager.h"   // g_weaponsManager @0x005544a4
 #include "PoolConstants.h"    // g_pt05_52fae0 (= 0.05f), g_one52f2d0
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The two script-event name blocks BergSMASH fires. Content-independent for the match (masked relocs).
 extern int DAT_00576ff8;   // 0x00576ff8
@@ -64,8 +64,8 @@ struct cBergEventSink {
 void cBergAIObject::BergSMASH()
 {
     char *t = (char *)this;
-    if (g_quitState.a == 4) {
-        int ctx = *(int *)((char *)g_raceMgr + 100);
+    if (gTheGameManager.m_gameMode == 4) {
+        int ctx = *(int *)((char *)gTheGameManager.m_raceMgr + 100);
         if (ctx != 0) {
             int   found = 0;
             int   i     = 0;
@@ -83,8 +83,8 @@ void cBergAIObject::BergSMASH()
     int payload[2];
     payload[0] = *(int *)(*(int *)(t + 0x58) + 0x39c);
     payload[1] = 9;
-    ((cBergEventSink *)g_weaponsManager)->PostEvent(&DAT_00576ff8, payload);
-    ((cBergEventSink *)g_weaponsManager)->PostEvent(&DAT_00577010,
+    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&DAT_00576ff8, payload);
+    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&DAT_00577010,
         *(void **)(*(int *)(t + 0x58) + 0x39c));
     float c = *(float *)(t + 0x2e4) - g_pt05_52fae0;
     *(int *)(t + 0x2e0) = 0;

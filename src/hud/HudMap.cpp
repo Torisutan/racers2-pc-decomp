@@ -16,9 +16,9 @@ int cMapMarker::GetObjectSize() { return 0x6c; }
 #include "Hud.h"          // cHUD + cHUDManager + the cHUDMapRacer / cHUDMapEntity vtable views
 #include "Point.h"        // sPoint
 #include "Maths.h"        // Vector
-#include "QuitState.h"    // sQuitState g_quitState @0x00554450 -- .a is the game mode
 #include "RaceControl.h"  // cRaceManager *g_raceMgr @0x00554474
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cHUD::UpdateMap()  (OG 0x0042d6e0, 0x260; PS2 UpdateMap__4cHUDFv @0x337430) -- reposition and recolour
 // this HUD's mini-map blips, one per session racer.
@@ -35,9 +35,9 @@ void cHUD::UpdateMap()
 {
     // The OG's mode compare FALLS THROUGH into the entity path, so `!= 5` is the source's `if` -- both
     // decompilers print it the other way round.
-    if (g_quitState.a != 5) {
+    if (gTheGameManager.m_gameMode != 5) {
         int i = 0;
-        char *rm = *(char **)((char *)g_raceMgr + 0x64);
+        char *rm = *(char **)((char *)gTheGameManager.m_raceMgr + 0x64);
         if (gpRaceData->m_numRacers > 0) {
             char *slot = rm + 0x140;
             do {

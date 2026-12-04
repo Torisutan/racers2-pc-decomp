@@ -2,6 +2,7 @@
 // Found via tools/worklist.py; body-confirmed vs PS2 0x3114e0.
 
 #include "SecondariesBackground.h"
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cSecondaryBackGroundManager::Initialise()  (OG 0x004267e0, 0x18 bytes; PS2 0x003114e0) — reset the
 // manager's fields: @+0x2c/+0x30/+0x38 = 0, @+0x20/+0x24/+0x28 = -1 (three free handle slots). Body-confirmed.
@@ -47,7 +48,7 @@ void cSecondaryBackGroundManager::ClearBackGround()
 void cSecondaryBackGroundManager::ShutDown()
 {
     if (m_texturesLoaded != 0) {
-        g_overlayTexMgr->RemoveSecondaryBackGroundTextures();
+        gTheGameManager.m_overlayTextureMgr->RemoveSecondaryBackGroundTextures();
         m_texturesLoaded = 0;
     }
 }
@@ -69,7 +70,7 @@ void cSecondaryBackGroundManager::End()
             i--;
         } while (i != 0);
         m_texturesLoaded = 0;
-        g_overlayTexMgr->RemoveSecondaryBackGroundTextures();
+        gTheGameManager.m_overlayTextureMgr->RemoveSecondaryBackGroundTextures();
     }
 }
 

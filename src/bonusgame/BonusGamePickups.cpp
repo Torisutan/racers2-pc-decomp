@@ -3,6 +3,7 @@
 
 #include "BonusGamePickups.h"
 #include "WeaponsManager.h"   // g_weaponsManager @0x005544a4 -- Render's draw receiver
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // **NAME NOW ATTESTED 2026-08-13 -- this view is cObject::IsVisible().** The PS2 twin of
 // cWeaponPickup::Render (Weapon Pickups.cpp) calls 0x004aa540 as `IsVisible__7cObjectFv`, so the guess
@@ -34,7 +35,7 @@ struct cBPWeaponsDraw { void DrawPickup(cBonusPickup *p); };   // 0x004917c0 [IN
 void cBonusPickup::Render()
 {
     if (((cBPVisGate *)this)->ShouldRender())
-        ((cBPWeaponsDraw *)g_weaponsManager)->DrawPickup(this);
+        ((cBPWeaponsDraw *)gTheGameManager.m_weaponsMgr)->DrawPickup(this);
 }
 
 // cBonusPickup::UpdatePhysics()  (OG 0x004961b0, 0x95; vtable slot 11 via the @88@ thunk 0x004964b0)
@@ -202,7 +203,7 @@ struct sPickupSpawn {
     virtual void Slot4();                                  // vtbl+0x10
 };
 
-extern void *g_bonusOwner5544b4;                 // 0x005544b4 (+0xdc = the directory name source)
+// g_bonusOwner5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // *** myGenMobInit -- ORACLE-NAMED, and it replaces two WRONG declarations (t293 evidence, t294 fix). ***
 // This file used to declare `extern char g_bonusPickupName[]; // 0x005780e0` and
@@ -258,7 +259,7 @@ extern void *g_terrainOwner53e3c0;               // 0x0053e3c0 (+0x48 = the cTer
 void cBonusPickup::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        sDirectoryName dir(*(const char **)((char *)g_bonusOwner5544b4 + 0xdc));
+        sDirectoryName dir(*(const char **)((char *)gTheGameManager.m_bonusGameMgr + 0xdc));
         myGenMobInit_dirName = dir;      // == myGenMobInit + 0x6c; see the declaration for why
 
         // The standard MSVC `new` shape: call operator new, null-test, construct, and store the

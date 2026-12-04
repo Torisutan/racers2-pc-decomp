@@ -15,6 +15,7 @@
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "LegoWeapon.h"
 #include "GenMobile.h"   // cGeneralMobile base (ShutDownObject 0x004bcef0)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The object flags word @+0x08 (bit 2 = collision asleep) is cObject::m_objControl (03.12.2026; was a raw
 // F(0x08) accessor macro).
@@ -60,7 +61,7 @@ void cLegoWeapon::WakeWeaponCollision()
 void cLegoWeapon::DeactivateWeapon()
 {
     state = 0;
-    g_weaponsManager->WeaponIsInactive(this, m_target);
+    gTheGameManager.m_weaponsMgr->WeaponIsInactive(this, m_target);
     if ((m_objControl & 4) != 4)
         m_objControl |= 4;
     SleepWeaponCollision();
@@ -98,7 +99,7 @@ void cLegoWeapon::ActivateWeapon(cLegoRacer *racer)
     state = 2;
     *(int *)&timer = DAT_00533498;
     m_target = racer;
-    g_weaponsManager->WeaponIsActive(this, racer);
+    gTheGameManager.m_weaponsMgr->WeaponIsActive(this, racer);
     if ((m_objControl & 4) != 0)
         m_objControl &= ~4u;
 }
@@ -111,7 +112,7 @@ int cLegoWeapon::StealWeapon()
         return 0;
     cLegoRacer *r = m_target;
     state = 1;
-    g_weaponsManager->WeaponIsStolen(this, r);
+    gTheGameManager.m_weaponsMgr->WeaponIsStolen(this, r);
     return 1;
 }
 
@@ -122,7 +123,7 @@ void cLegoWeapon::StealWeaponFinish(cLegoRacer *racer)
     if (state == 1) {
         state = 3;
         m_target = racer;
-        g_weaponsManager->GiveRacerStolenWeapon(this, racer);
+        gTheGameManager.m_weaponsMgr->GiveRacerStolenWeapon(this, racer);
     }
 }
 

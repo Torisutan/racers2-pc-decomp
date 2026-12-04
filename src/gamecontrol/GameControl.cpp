@@ -233,7 +233,7 @@ void cGameManager::DestroyInGameManagers()
         m_bonusGameMgr = 0;
     }
     // +0x370 of the race block = the first player record's character (record base +0x4c, +0x324).
-    g_overlayTexMgr->RemovePlayerFaceTextures(
+    gTheGameManager.m_overlayTextureMgr->RemovePlayerFaceTextures(
         (const sCharacterInfo *)&RaceData()->m_players[0].m_character);
     m_npcTextMgr->DestroyNPCs(m_worldIndex);
     if (m_uniqueBlocks != 0) {
@@ -630,7 +630,7 @@ void cGameManager::UnassignController(cLegoRacer *racer)
 void cGameManager::DestroyEverPresentThings(int keep)
 {
     m_menuMgr->ModeShutDown(keep == 0);
-    g_overlayTexMgr->RemoveTextBoxTextures();
+    gTheGameManager.m_overlayTextureMgr->RemoveTextBoxTextures();
     ((cSecondaryManagerView *)m_secondaryMgr)->RemoveSounds();   // view: defined under that name in Secondaries.cpp
     m_specialCharMgr->UnloadTextures();
     m_fontMgr->DestroyFonts(keep != 0);
@@ -652,7 +652,7 @@ void cGameManager::LoadEverPresentThings(int keep)
     FixUpFonts();
     m_specialCharMgr->LoadTextures();
     ((cSecondaryManagerView *)m_secondaryMgr)->LoadSounds(keep);   // view: see DestroyEverPresentThings
-    g_overlayTexMgr->LoadTextBoxTextures();
+    gTheGameManager.m_overlayTextureMgr->LoadTextBoxTextures();
     m_menuMgr->ModeInitialise(keep == 0);
 }
 
@@ -857,7 +857,7 @@ void cGameManager::DestroyCameras()
 // The loading-screen singleton End() is called on. NOTE it is a DIFFERENT object from the one this
 // manager drives for progress: SetLoadingProgress/Update take `this->+0xd4`, but End takes this global.
 // Not declared anywhere else in the tree; address-named.
-extern cLoadingScreensManager *g_loadingScreens5544cc;   // 0x005544cc
+// g_loadingScreens5544cc: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 extern char s_foyerLayer[];       // 0x0053e7d4 "Foyer"
 extern char s_exploreLayer[];     // 0x0053e7dc "Explore"
@@ -991,7 +991,7 @@ void cGameManager::LoadFoyer()
 
     ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(1.0f);
     ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
-    g_loadingScreens5544cc->End();
+    gTheGameManager.m_loadingScreensMgr->End();
 
     if (((cGCRendererView *)gpRenderer)->Slot2(2) == 0)
         cSecondaryManager::RequestExitGame();
@@ -1161,7 +1161,7 @@ void cGameManager::LoadTrack()
         *(int *)((char *)cp + 0x64) = (gpRaceData->m_gameMode == 5);
 
         if (gpRaceData->m_gameMode == 6) {
-            g_storyMgr->SetStoryRaceDifficulty();
+            gTheGameManager.m_storyMgr->SetStoryRaceDifficulty();
         } else {
             // Three SEPARATE assignments, not one ternary chain: a `?:` over float literals makes
             // MSVC6 materialise the values in the constant pool and store them with fld/fstp, while
@@ -1216,7 +1216,7 @@ void cGameManager::LoadTrack()
 
     ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(1.0f);
     ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
-    g_loadingScreens5544cc->End();
+    gTheGameManager.m_loadingScreensMgr->End();
 
     if (((cGCRendererView *)gpRenderer)->Slot2(2) == 0)
         cSecondaryManager::RequestExitGame();

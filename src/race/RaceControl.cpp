@@ -3,6 +3,7 @@
 #include "RaceControl.h"
 #include "Overlay.h"     // cTextString::Free (0x004b3920)
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer 0x004496a0 (behind the cRaceStopRacerView vtable view)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 void operator delete(void* p);                  // 0x004a41b0
 
@@ -81,7 +82,7 @@ void cRaceManager::RestartRace(int arg)
     EndRace(0);
     cSoundSystem* ss = (cSoundSystem*)cSoundInterface::GetSoundSystem(1);   // same singleton, FadeOut view
     ss->FadeOut(2);
-    int credits = g_storyMgr->DoINeedToPlayTheCredits();
+    int credits = gTheGameManager.m_storyMgr->DoINeedToPlayTheCredits();
     m_state = credits ? 0xc : 0;
 }
 
@@ -95,17 +96,17 @@ void cRaceManager::QuitRace(int arg)
         if (!is8 || arg == 0) {
             gpRaceData->m_gameMode = 7;
             int cval = gpRaceData->m_world;
-            g_quitState.a = 2;
-            g_quitState.b = 0;
-            g_quitState.c = cval;
+            gTheGameManager.m_gameMode = 2;
+            gTheGameManager.m_stateStarted = 0;
+            gTheGameManager.m_pendingWorld = cval;
             return;
         }
-        g_quitState.a = 2;
-        g_quitState.b = 0;
+        gTheGameManager.m_gameMode = 2;
+        gTheGameManager.m_stateStarted = 0;
         return;
     }
-    g_quitState.a = 2;
-    g_quitState.b = 0;
+    gTheGameManager.m_gameMode = 2;
+    gTheGameManager.m_stateStarted = 0;
 }
 
 // cRaceManager::QuitRaceToBonus(int)  (OG 0x0040e970, 0x46 bytes; PS2 0x2b2e60) -- end the race and
@@ -116,9 +117,9 @@ void cRaceManager::QuitRaceToBonus(int arg)
     gpRaceData->m_track = arg + 1;
     gpRaceData->m_gameMode = 4;
     int cval = gpRaceData->m_world;
-    g_quitState.a = 2;
-    g_quitState.b = 0;
-    g_quitState.c = cval;
+    gTheGameManager.m_gameMode = 2;
+    gTheGameManager.m_stateStarted = 0;
+    gTheGameManager.m_pendingWorld = cval;
 }
 
 // cRaceManager::NextRace(int,int,int)  (OG 0x0040e870, 0x70 bytes; PS2 0x2b2ca0) -- advance to the
@@ -135,9 +136,9 @@ void cRaceManager::NextRace(int p1, int p2, int p3)
     EndRace(1);
     gpRaceData->m_world = p1;
     gpRaceData->m_track = p2;
-    g_quitState.c = p1;
-    g_quitState.a = 2;
-    g_quitState.b = 0;
+    gTheGameManager.m_pendingWorld = p1;
+    gTheGameManager.m_gameMode = 2;
+    gTheGameManager.m_stateStarted = 0;
 }
 
 // cRaceManager::GetEndOfRaceScript(int won)  (OG 0x0040e9c0, 0x5a bytes; PS2 0x2b2f90) -- pick the
@@ -160,7 +161,7 @@ void* cRaceManager::GetEndOfRaceScript(int won)
 int cRaceManager::PriorToUpdatingCarUpgradeStatusDecideWhetherOrNotToPlayEndOfRaceScripts()
 {
     sRaceData* rc = gpRaceData;
-    cStoryManager* sm = g_storyMgr;
+    cStoryManager* sm = gTheGameManager.m_storyMgr;
     if (rc->m_storyActive == 0)
         return 1;
     if (rc->m_world == 0) {
@@ -217,7 +218,7 @@ struct cRaceStopRacerView {
 // player, and zero its velocity via the set-velocity vcall (vtable +0x5c, zero vector, flag 1). == PS2.
 void cRaceManager::StopRacersAndWeapons()
 {
-    g_weaponsManager->DeActivateAllWeapons();
+    gTheGameManager.m_weaponsMgr->DeActivateAllWeapons();
     for (int i = 0; i < RaceData()->m_numRacers; i++) {
         cRaceStopRacerView *racer = (cRaceStopRacerView *)RaceData()->m_racers[i];
         racer->Stop();
@@ -314,8 +315,8 @@ void cRaceManager::AdjustDynamicDifficulty()
                     if (sumMax / (float)aiCount < sum / (float)n)
                         step = -g_pt03_52f734;
                 }
-                *(float *)((char *)g_storyMgr + 0x1e28) =
-                    step + *(float *)((char *)g_storyMgr + 0x1e28);
+                *(float *)((char *)gTheGameManager.m_storyMgr + 0x1e28) =
+                    step + *(float *)((char *)gTheGameManager.m_storyMgr + 0x1e28);
             }
         }
     }
@@ -561,13 +562,13 @@ void cRaceManager::AdjustDynamicCatchup()
 // after the restores, which is why the argument is read into a local before the final two calls.
 // 0x005544d0 holds a cCredits* (above): EndRace's guarded free-loop over count(+0)/lines(+4)/activeFlag(+0x2ec)
 // is cCredits::Stop's exact layout, inlined with an extra null test. [type inferred from that layout]
-extern cCredits *gRaceTextPool554d0;   // 0x005544d0
+// gRaceTextPool554d0: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 struct sRandomWrapperView { int pad[0x12]; int f48; };            // +0x48 cleared
 extern sRandomWrapperView *GetRandomWrapper();                    // 0x004b99b0
 
 struct sHudMgrView   { void ClearAllHUDs(); };                    // 0x00433090
-extern sHudMgrView   *gHudMgr554480;                              // 0x00554480
+// gHudMgr554480: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 struct sBattleView   { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                        virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
                        virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
@@ -580,7 +581,7 @@ struct sBattleView   { virtual void v0(); virtual void v1(); virtual void v2(); 
 extern sBattleView   *gBattleView549fbc;                          // 0x00549fbc
 struct sEffectsMgrView { virtual void e0(); virtual void e1(); virtual void e2(); virtual void e3();
                          virtual void ShutDown(); };              // slot 4 = +0x10
-extern sEffectsMgrView *gEffectsMgr55449c;                        // 0x0055449c
+// gEffectsMgr55449c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 struct sRacerStopView  { virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3();
                          virtual void r4(); virtual void r5(); virtual void r6(); virtual void r7();
                          virtual void r8(); virtual void r9(); virtual void r10(); virtual void r11();
@@ -598,7 +599,7 @@ void cRaceManager::EndRace(int destroyTrack)
     // CACHED, unlike gpRaceData below: the OG loads this ONCE into a callee-saved register
     // (`mov esi,[0x005544d0]`) and reaches +0x2ec / +0 / +4 through it. Per-global choice, read off the
     // listing rather than generalised from the re-read lever.
-    cCredits *pool = gRaceTextPool554d0;
+    cCredits *pool = ((cCredits *)gTheGameManager.m_table);
     if (pool != 0 && pool->activeFlag != 0) {
         int i = 0;
         cTextString **p = pool->lines;
@@ -611,7 +612,7 @@ void cRaceManager::EndRace(int destroyTrack)
         pool->count = 0;
     }
     GetRandomWrapper()->f48 = 0;
-    gHudMgr554480->ClearAllHUDs();
+    ((sHudMgrView *)gTheGameManager.m_hudMgr)->ClearAllHUDs();
     m_checkPoints->ResetCheckPointSystem();
     m_startOfRace->End();
     if (RaceData()->m_mode == 2)
@@ -623,8 +624,8 @@ void cRaceManager::EndRace(int destroyTrack)
         n++;
     }
     m_state = 10;
-    g_weaponsManager->DeActivateAllWeapons();
-    gEffectsMgr55449c->ShutDown();
+    gTheGameManager.m_weaponsMgr->DeActivateAllWeapons();
+    ((sEffectsMgrView *)gTheGameManager.m_effectsMgr)->ShutDown();
     if (destroyTrack)
         gTheGameManagerObj.DestroyTrack();
     gTheGameManagerObj.StopMusic();

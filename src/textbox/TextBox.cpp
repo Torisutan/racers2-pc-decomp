@@ -3,6 +3,7 @@
 
 #include "TextBox.h"
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cTextBoxManager::GetObjectSize()  (OG 0x00438e80, 6B) — sizeof cTextBoxManager (vtable slot). PS2 twin @0x340ce0.
 int cTextBoxManager::GetObjectSize() { return 0x5c; }
@@ -175,7 +176,7 @@ int cTextBox::CheckForButtonString(const unsigned short *text, unsigned short *&
             if ((int)c != (int)w)
                 goto next;
         }
-        out = ((cTBSecondaryMgr *)g_secondaryManager)->GetButtonString(
+        out = ((cTBSecondaryMgr *)gTheGameManager.m_secondaryMgr)->GetButtonString(
                   *(const sLegoControllerMappings *)((char *)gpGameData +
                       m_character * 0xac + 0xb4),
                   idx);
@@ -214,7 +215,7 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
     if (text == 0)
         return 0.0f;
 
-    cFont *font  = (cFont *)g_legoFontMgr->m_fonts[0];
+    cFont *font  = (cFont *)gTheGameManager.m_fontMgr->m_fonts[0];
     float  avail = ((size.x - (g_tbTextOffset[0] + g_tbTextOffset[0])) - g_tbHeadOffset) - g_tbHeadSize;
     float  lineH = *(float *)((char *)font + 0x20) * *(float *)((char *)font + 0x18) + g_tbLineGap;
     float  spaceW = *(float *)((char *)font + 0x28) * *(float *)((char *)font + 0x14);
@@ -505,6 +506,6 @@ cTBJibber *cTextBox::GetRandomJibber(int idx, int &io)
 
     String24 name;
     sprintf(name.d, gJibberFmt, gJibberInfo[jib].fmtName, io + 1);
-    void *owner = g_npcTextMgr;
+    void *owner = gTheGameManager.m_npcTextMgr;
     return snd->FindSound(owner, name.d);
 }

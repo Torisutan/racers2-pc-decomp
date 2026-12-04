@@ -13,6 +13,7 @@
 // byte-DONE rows of src/overlay/Overlay.cpp, and both declared (sPoint &mn, sPoint &mx) const, which is
 // exactly the two-out-param shape the two hit tests below push.
 #include "Overlay.h"
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cMouseControl::Initialise()  (PS2 0x003338b0, 8 bytes = bare return). No PC address of its own: ICF
 // folds it into the shared `c3` at 0x00479030 (owned by the cMenuItem::ShutDown row), which is where
@@ -26,7 +27,7 @@ void cMouseControl::Initialise()
 void cMouseControl::SetCursorActive(int active)
 {
     if (m_active != 0)
-        m_cursor->texture = g_overlayTexMgr->m_tex[active ? 0x10c : 0x10d];
+        m_cursor->texture = gTheGameManager.m_overlayTextureMgr->m_tex[active ? 0x10c : 0x10d];
 }
 
 // The two cursor hit tests. THE OG BODIES ARE BYTE-FOR-BYTE THE SAME EXCEPT FOR ONE CALL TARGET

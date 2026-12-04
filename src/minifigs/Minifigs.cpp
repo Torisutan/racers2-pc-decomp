@@ -68,7 +68,7 @@ int cLegoMiniFig::GetObjectSize()
 // cLegoMiniFig::PickTorso(int category, int index)  (OG 0x0044f5d0, 0x3c bytes) — torso part @+0x98.
 void cLegoMiniFig::PickTorso(int category, int index)
 {
-    int part = gBodypartMgr->GetTorsoTextureID(category, index);
+    int part = gTheGameManager.m_bodypartMgr->GetTorsoTextureID(category, index);
     ((cObject *)skeleton)->m_renderObject->m_model->ReplaceTexture(torsoTex, part);
     torsoTex = part;
 }
@@ -76,7 +76,7 @@ void cLegoMiniFig::PickTorso(int category, int index)
 // cLegoMiniFig::PickLegs(int index)  (OG 0x0044f610, 0x37 bytes) — legs part @+0x9c.
 void cLegoMiniFig::PickLegs(int index)
 {
-    int part = gBodypartMgr->GetLegTextureID(index);
+    int part = gTheGameManager.m_bodypartMgr->GetLegTextureID(index);
     ((cObject *)skeleton)->m_renderObject->m_model->ReplaceTexture(legsTex, part);
     legsTex = part;
 }
@@ -86,7 +86,7 @@ void cLegoMiniFig::PickLegs(int index)
 // GetFaceTextureID + ReplaceTexture; Minifigs.h formerly had this SWAPPED with PickHead (0x0044f570).
 void cLegoMiniFig::PickFace(int index)
 {
-    int part = gBodypartMgr->GetFaceTextureID(index, 0);
+    int part = gTheGameManager.m_bodypartMgr->GetFaceTextureID(index, 0);
     ((cObject *)head)->m_renderObject->m_model->ReplaceTexture(faceTex, part);
     faceTex = part;
     curFace = index;
@@ -96,7 +96,7 @@ void cLegoMiniFig::PickFace(int index)
 // current head index @+0x90.
 void cLegoMiniFig::PickExpression(int index)
 {
-    int part = gBodypartMgr->GetFaceTextureID(curFace, index);
+    int part = gTheGameManager.m_bodypartMgr->GetFaceTextureID(curFace, index);
     ((cObject *)head)->m_renderObject->m_model->ReplaceTexture(faceTex, part);
     faceTex = part;
 }
@@ -169,7 +169,7 @@ void cLegoMiniFig::ChangeMiniFigMode(int mode)
 // into the model slot ([0x68]->[0x48]->[8], the cModel * that ReplaceTexture is called on); +0xa0 = +0xdc.
 void cLegoMiniFig::PickHead(int index)
 {
-    cBodypartManager *mgr = gBodypartMgr;   // OG hoists the global into edi at entry
+    cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;   // OG hoists the global into edi at entry
     if (origHeadModel == 0)
         origHeadModel = ((cObject *)head)->m_renderObject->m_model;
     ((cObject *)head)->m_renderObject->m_model->ReplaceTexture(faceTex, defTex[1]);
@@ -229,7 +229,7 @@ void cLegoMiniFig::ModeStanding(float dt)
 {
     PositionFigHead();
 
-    if (g_quitState.a != 6)
+    if (gTheGameManager.m_gameMode != 6)
         return;
     // BOTH globals are read up front, before any of the three remaining tests: the OG loads gpRaceData and
     // the bonus-game manager back-to-back and only then starts branching. Reading `mode` at its point of use
@@ -611,7 +611,7 @@ void cLegoMiniFig::ShutDownObject()
         gpRenderer->UnloadTexture(defTex[1], 1);
     }
     gpRenderer->UnloadTexture(defTex[0], 1);
-    cBodypartManager *bpm = (cBodypartManager *)gBodypartMgr;   // attested class for CacheFace 0x0044e190   // OG caches the manager once (ebp) and reuses it per call
+    cBodypartManager *bpm = (cBodypartManager *)gTheGameManager.m_bodypartMgr;   // attested class for CacheFace 0x0044e190   // OG caches the manager once (ebp) and reuses it per call
     if (bpm != 0) {
         if (racer != 0) {
             int i = racer->m_playerSlot;
@@ -701,9 +701,9 @@ int cLegoMiniFig::SpecialCameraControl(cCamera *cam, int &mode)
 void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
 {
     skeleton->HeadOverride(0);
-    if (g_quitState.a == 3) {
+    if (gTheGameManager.m_gameMode == 3) {
         Vector v;
-        if (g_foyerManager->GetTargetPos(v)) {
+        if (gTheGameManager.m_foyerMgr->GetTargetPos(v)) {
             cSkeleton *sk = skeleton;
             *(int *)&sk->m_headTarget.x = *(int *)&v.x;
             *(int *)&sk->m_headTarget.y = *(int *)&v.y;
@@ -711,13 +711,13 @@ void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
             *(int *)&sk->m_headTarget.z = *(int *)&v.z;
             skeleton->HeadOverride(1);
         }
-    } else if (g_quitState.a == 4) {
+    } else if (gTheGameManager.m_gameMode == 4) {
         int racer = *(int *)(F(0x5c) + 0x120);
         if (racer != 0) {
             int idx = *(int *)(racer + 0x14);
             if (idx == 0)
-                idx = *(int *)(*(int *)((char *)g_raceMgr + 0x64) + 0x134);
-            int obj = *(int *)(*(int *)((char *)g_raceMgr + 0x64) + 0x68 + idx * 4);
+                idx = *(int *)(*(int *)((char *)gTheGameManager.m_raceMgr + 0x64) + 0x134);
+            int obj = *(int *)(*(int *)((char *)gTheGameManager.m_raceMgr + 0x64) + 0x68 + idx * 4);
             int x = *(int *)(obj + 0x168);
             int y = *(int *)(obj + 0x16c);
             int z = *(int *)(obj + 0x170);

@@ -12,6 +12,7 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "GenMobile.h"        // cGeneralMobile: the m_spawn object (cObject slots, m_objControl, m_collObj, Set*)
 #include "RaceData.h"         // gpRaceData->m_gameMode (the InitialiseObject tail test)
 #include "WeaponsManager.h"   // cWeaponsManager::RenderPickupBand + g_weaponsManager @0x005544a4
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cWeaponPickup::Render()  (OG 0x00489980, 0x1a bytes; PS2 0x2e11c0, vtable slot 12) -- draw the pickup's
 // band, but only when the shared cObject visibility/LOD gate says it is on screen.
@@ -32,7 +33,7 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 void cWeaponPickup::Render()
 {
     if (((cObject *)this)->IsVisible())
-        g_weaponsManager->RenderPickupBand(this);
+        gTheGameManager.m_weaponsMgr->RenderPickupBand(this);
 }
 
 // cWeaponPickup::ShutDownObject()  (OG 0x004895b0, 0x4b; slot 7) -- disable the pickup's collision object,
@@ -241,7 +242,7 @@ void cWeaponPickup::InitialiseObject()
 
     ((cGeneralStatic *)this)->InitialiseObject();
     m_occlRadius = 1.0f;
-    g_weaponsManager->RegisterPickup(this);
+    gTheGameManager.m_weaponsMgr->RegisterPickup(this);
     m_objControl = (m_objControl & 0xffe05fff) | 0x4000;
 
     m_spawn->objSlot4();   // cObject slot 4 = InitialiseObject

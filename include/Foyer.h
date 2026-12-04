@@ -62,6 +62,8 @@ struct cFoyerStartPos : cDirectionalObj {
 // Fade subsystem: g_fadeHost (ptr @0x5544a0) holds a fader at +0x58; DoFade @0x478dd0.
 struct cFader { void DoFade(int mode, float time); };
 struct cFadeHost { char _pad[0x58]; cFader* fader; };  // fader at +0x58
+// TRANSITIONAL (split-variable 2026-12-04): storage is a cGameManager member; this extern stays only
+// for TUs still under another collaborator's claim. New code: gTheGameManager.<member>.
 extern cFadeHost* g_fadeHost; // 0x005544a0
 extern float  gFadeTime;     // 0x00530c78
 // Foyer session / jump-point globals (both pointers).

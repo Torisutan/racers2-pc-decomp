@@ -57,6 +57,8 @@ public:
 // Singletons AtJumpPointNotTeleporting drives (each a global pointer; calls emit masked relocs).
 struct cFoyerManager;   // fwd -- the real class @0x0055447c (include/Foyer.h owns it; forward-
                        // declared to avoid an include cycle, per the iter-33 rule)
+// TRANSITIONAL (split-variable 2026-12-04): storage is a cGameManager member; this extern stays only
+// for TUs still under another collaborator's claim. New code: gTheGameManager.<member>.
 extern cFoyerManager *g_foyerManager;   // 0x0055447c
 struct cMenuMgr   { void StartMenu(int id); void SetVideoToPlay(const char* video); }; // StartMenu 0x00427d90 / SetVideoToPlay 0x00429790 @ ptr 0x00554470
 #include "NPCText.h"   // cNPCTextManager -- the real class (StartNPCText 0x0045ffb0 /
@@ -70,14 +72,13 @@ struct cMenuMgr   { void StartMenu(int id); void SetVideoToPlay(const char* vide
 // +0x10 (current bonus/world index). Declared `char *` tree-wide (one shared spelling in ~15 headers);
 // this TU reads it through the typed sRaceData view below (RaceData()), never by raw offset.
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
 // 0x00554454 / 0x00554458 are the SECOND AND THIRD FIELDS of that same block -- this TU used to declare
 // them as separate ints `g_menuField1` / `g_menuField2`, i.e. two more symbols overlapping g_quitState
 // (link-closure alias collapse, 2026-07-30). The proof is in StoryControl.cpp's own teleport reset, which
 // stores g_quitState.a, then 0x554454, then 0x554458 in three consecutive lines. Use .b / .c.
 struct cRaceManager;   // fwd -- the real class @0x00554474 (RaceControl.h owns it;
                        // forward-declared here to avoid an include cycle)
-extern cRaceManager *g_raceMgr;   // 0x00554474
+// g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Per-world teleport intro-video filename table (const char*[]) indexed by world.
 extern const char* g_teleportVideoNames[];  // 0x0053eb08
@@ -108,7 +109,7 @@ struct cLegoRacer;
 // call). This breaks the StoryControl.h <-> RaceControl.h cycle in the one direction RaceControl.h ->
 // StoryControl.h (which needs the full cStoryManager/cGoldenBrickAwards).
 struct cRaceManager;                                                 // full def: RaceControl.h (0x0040e970 QuitRaceToBonus)
-extern cRaceManager* g_raceMgr;   // 0x00554474
+// g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // The persistent story/save data sub-object embedded at cStoryManager+0. (PS2 sStoryData.)
 // Two of these live back-to-back in cStoryManager (m_current @+0, m_loaded @+0x1e34); each is
@@ -219,6 +220,6 @@ public:
 // `NotifyDataChanged` @FUN_00411520; that address is cStoryManager::SetNewUnlockedTracks()
 // (status.json by address; LR2.MAP SetNewUnlockedTracks__13cStoryManagerFv). The award
 // setters do not "notify that data changed" -- they RECOMPUTE THE UNLOCKED TRACKS.
-extern cStoryManager *g_storyMgr;                 // 0x00554484
+// g_storyMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_STORYCONTROL_H

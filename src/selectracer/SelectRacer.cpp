@@ -7,7 +7,7 @@
 // The cSecondaryManager singleton pointer this TU borrows lights/camera/minifig from. Loaded as
 // `mov ecx,[0x554470]` in ShutDown/RemoveLights. (A distinct global slot from g_menuManager@0x5544a8;
 // the Return* callees confirm it is a cSecondaryManager. TODO reconcile the two slots.)
-extern cSecondaryManager *g_secondaryManager;   // 0x00554470
+// g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cMiniFigSelect::AddMiniFig(const sCharacterInfo&)  (OG 0x0042c670, 0x39 bytes; PS2 0x0031edb0) — append
 // the character-info record to the selection array (element = this + count*0x10 + 0x4c), copying the four
@@ -32,6 +32,7 @@ int cMiniFigSelect::GetMiniFigInfo(sCharacterInfo &out)
 // direct reloc. Named per the PS2 map's PickMiniFigParts (head->PickHead, face->PickFace, ...). The PC
 // head/face setters are 0x0044f570 (PickHead) / 0x0044f690 (PickFace), matching this call order.
 #include "Minifigs.h"   // cLegoMiniFig spine -- the real part-setters. The head/face naming conflict is
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
                         // RESOLVED there (0x0044f570 == PickHead, 0x0044f690 == PickFace); this TU no
                         // longer keeps a private, swapped view.
 
@@ -61,11 +62,11 @@ void cMiniFigSelect::PickMiniFigParts(int index)
 void cMiniFigSelect::ShutDown()
 {
     if (m_cameraSlot != -1) {
-        g_secondaryManager->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     if (m_miniFigSlot != -1) {
-        g_secondaryManager->ReturnMiniFig(m_miniFig, m_miniFigSlot);
+        gTheGameManager.m_secondaryMgr->ReturnMiniFig(m_miniFig, m_miniFigSlot);
         m_miniFigSlot = -1;
     }
     RemoveLights();
@@ -86,11 +87,11 @@ void cMiniFigSelect::End()
         RemoveArrowOverlays();
     cMenuItem::End();
     if (m_cameraSlot != -1) {
-        g_secondaryManager->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     if (m_miniFigSlot != -1) {
-        g_secondaryManager->ReturnMiniFig(m_miniFig, m_miniFigSlot);
+        gTheGameManager.m_secondaryMgr->ReturnMiniFig(m_miniFig, m_miniFigSlot);
         m_miniFigSlot = -1;
     }
     RemoveLights();
@@ -107,12 +108,12 @@ void cMiniFigSelect::End()
 void cMiniFigSelect::RemoveLights()
 {
     if (m_ambientSlot != -1) {
-        g_secondaryManager->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
+        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
         m_ambientSlot = -1;
     }
     for (int i = 0; i < 2; i++) {
         if (m_dirLightSlots[i] != -1) {
-            g_secondaryManager->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
+            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
             m_dirLightSlots[i] = -1;
         }
     }

@@ -312,13 +312,14 @@ struct cCarDisplay {
     // 0x0046a8e0 — swap in a new car build at a position/orientation (Select Car.cpp passes identity rot).
     void SetNewCar(sBrickCreationWrapper *car, const Vector &pos, const Quaternion &rot, int flag);
 };
-#include "Secondaries.h"   // g_secondaryManager @0x00554470
+#include "Secondaries.h"   // cSecondaryManager (m_unk74)
+#include "GameControl.h"   // gTheGameManager.m_secondaryMgr @0x00554470
 void *operator new(unsigned int n);          // 0x004a4190
 typedef char _chk_cCarDisplay_size[(sizeof(cCarDisplay) == 0xa0) ? 1 : -1];
 // The value-producing store is written FIRST: VC6 sinks it below the two zero stores, which is the OG's
 // emitted order (`load / +8=0 / +0xc=0 / +4=v`) -- the lever cCarSelect::Initialise recorded.
 inline cCarDisplay::cCarDisplay()
-    : m_secondary74(g_secondaryManager->m_unk74), m_numBricks(0), m_fc(0)
+    : m_secondary74(gTheGameManager.m_secondaryMgr->m_unk74), m_numBricks(0), m_fc(0)
 {
 }
 

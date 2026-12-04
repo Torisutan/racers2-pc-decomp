@@ -60,6 +60,7 @@ int cAwardDisplay::UpdateObject(float dt)
 // ---------------------------------------------------------------------------------------------------
 #include "StoryControl.h"   // g_storyMgr @0x00554484; cGoldenBrickAwards @+0x1df4, cCarUpgradeAwards @+0x1dfc
 #include "GameData.h"       // gpRaceData @0x0053e3c0 -- the world/track slot lives at +0xc
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cAwardDisplay::IsAwardOn()  (OG 0x004392d0, 0x8f; PS2 IsAwardOn__13cAwardDisplayFv @0x00294770, 0xc4)
 // -- is the award this display stands for already earned? The display's kind lives at +0x1bc and selects
@@ -85,7 +86,7 @@ int cAwardDisplay::UpdateObject(float dt)
 int cAwardDisplay::IsAwardOn()
 {
     int sel = m_awardKind;
-    cStoryManager *mgr = g_storyMgr;
+    cStoryManager *mgr = gTheGameManager.m_storyMgr;
     cGoldenBrickAwards awards = mgr->m_current.m_goldenBricks;
 
     switch (sel) {

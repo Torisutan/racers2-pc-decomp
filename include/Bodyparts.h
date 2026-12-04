@@ -85,6 +85,6 @@ public:
 // Pick* callers use the value as an opaque part handle.
 typedef char _chk_cBodypartManager_faces[((unsigned)&((cBodypartManager *)0)->m_faces == 0x478) ? 1 : -1];
 typedef char _chk_cBodypartManager_size[(sizeof(cBodypartManager) == 0x49c) ? 1 : -1];
-extern cBodypartManager *gBodypartMgr;   // 0x00554494
+// gBodypartMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_BODYPARTS_H

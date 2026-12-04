@@ -70,7 +70,7 @@ struct cLocStringsManager {
     int GetString(const String24 &s, unsigned short *&out);   // FUN_004b7910 (String24 key)
     int GetString(int index, unsigned short *&out);           // FUN_004b78c0 (int index)
 };
-extern cLocStringsManager *gLocStringsMgr;    // 0x55446c
+// gLocStringsMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Lead-in slack subtracted from the requested duration when pacing the per-character time (0x52f408).
 extern float g_half52f408;              // _DAT_0052f408
@@ -167,6 +167,7 @@ struct sHdr6 { int v[6]; };   // 24-byte header block at cNPCTextManager+0x10
 // cNPCTextManager — cObject-derived NPC subtitle/jibber manager (sizeof == 0x70, per GetObjectSize).
 // Base cObject body occupies [0..0x57]; own fields follow.
 #include "NPCText.h"   // cNPCTextManager : cObject spine definition (flat __vftable/base == cObject base)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cNPCTextManager::GetNPCList(int type, int& count)  (OG FUN_004600a0, 0x004600a0, 0x90 bytes)
 // Return the NPC id list for a category and its entry count. `this` is unused (the body reads only
@@ -265,12 +266,12 @@ void cNPCTextManager::RemoveNPCText(int type)
 // per-character reveal so the whole string is shown within (dur - leadIn).
 void cNPCTextManager::StartNPCText(int type, const String24 &str, float dur, int arg5)
 {
-    cHUDPositions *tags = &g_hudManager->hudPositions;
+    cHUDPositions *tags = &gTheGameManager.m_hudMgr->hudPositions;
     sColourPair c0 = *(sColourPair *)tags->GetHUDPosition(10);
     sColourPair c1 = *(sColourPair *)tags->GetHUDPosition(11);
     RemoveNPCText();
     unsigned short *wstr = 0;
-    gLocStringsMgr->GetString(str, wstr);
+    ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(str, wstr);
     timer = dur;
     npcType = type;
     text = renderer->CreateText(wstr, &c0, &c1, type, field6c, 2, arg5);
@@ -289,12 +290,12 @@ void cNPCTextManager::StartNPCText(int type, const String24 &str, float dur, int
 // resolve the wide string, stash timer/type, build the on-screen text object.
 void cNPCTextManager::StartNPCText(int type, int strId, float dur, int arg5)
 {
-    cHUDPositions *tags = &g_hudManager->hudPositions;
+    cHUDPositions *tags = &gTheGameManager.m_hudMgr->hudPositions;
     sColourPair c0 = *(sColourPair *)tags->GetHUDPosition(10);
     sColourPair c1 = *(sColourPair *)tags->GetHUDPosition(11);
     RemoveNPCText();
     unsigned short *wstr = 0;
-    gLocStringsMgr->GetString(strId, wstr);
+    ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(strId, wstr);
     timer = dur;
     npcType = type;
     text = renderer->CreateText(wstr, &c0, &c1, type, field6c, 2, arg5);
@@ -329,7 +330,7 @@ void cNPCTextManager::DestroyNPCs(int ctx)
         p -= 3;
         bitIdx--;
     } while ((int)p >= (int)&gNPCJibberTableRaw[1]);   // &gNPCJibberTable[0].fmtName (0x5436e4)
-    ((sNPCLoadHelper *)g_overlayTexMgr)->Finish(ctx);
+    ((sNPCLoadHelper *)gTheGameManager.m_overlayTextureMgr)->Finish(ctx);
 }
 
 // cNPCTextManager::LoadNPCs(int ctx)  (OG FUN_00460190, 0x00460190, 0x242/578 bytes)
@@ -338,7 +339,7 @@ void cNPCTextManager::DestroyNPCs(int ctx)
 // "Empty" placeholder, parameter block), and hand it to the sound manager.
 void cNPCTextManager::LoadNPCs(int ctx)
 {
-    ((sNPCLoadHelper *)g_overlayTexMgr)->Prep(ctx);
+    ((sNPCLoadHelper *)gTheGameManager.m_overlayTextureMgr)->Prep(ctx);
     unsigned int mask = GetJibberMask(ctx);
     ISoundManager *snd = FUN_004af2f0(1);
     String24 nameBuf;

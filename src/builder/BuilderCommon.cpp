@@ -6,6 +6,7 @@
 #include <string.h>       // strcmp -> inlined by /O2 /Oi to the 2-byte-at-a-time compare (FindOverlayByName)
 #include "Secondaries.h"   // cSecondaryManager::ReturnCamera3D (called by ReturnCamera); canonical spine home
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys/GetMemoryHigh (BeginBuild's pool alloc); canonical spine home
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // ---- cStaticOverlayManager (a fixed 128-slot bank of static cOverlay sprites) ----
 
@@ -272,7 +273,7 @@ void cScrollingMenu::InitIconCarDisplays()
         do {
             int d = (int)operator new(0xa0);
             if (d != 0) {
-                int v = *(int *)(((char *)g_secondaryManager) + 0x74);
+                int v = *(int *)(((char *)gTheGameManager.m_secondaryMgr) + 0x74);
                 *(int *)(d + 8) = 0;
                 *(int *)(d + 4) = v;
                 *(int *)(d + 0xc) = 0;
@@ -405,7 +406,7 @@ void cScrollingMenu::DoMoveRight()
 void cScrollingMenu::ReturnCamera()
 {
     if (m_f1ec4 != -1) {
-        g_secondaryManager->ReturnCamera3D(m_camera, m_f1ec4);
+        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_f1ec4);
         m_camera = 0;
         m_f1ec4 = -1;
     }
@@ -1068,7 +1069,7 @@ void cScrollingMenu::SetUpCamera()
     // it hoists the `lea` out of the `if` and forces the handle through a register before the compare
     // (the OG compares memory directly). Rule 6 / the 14v lever.
     if (*(int *)(t + 0x1ec4) == -1)
-        *(int *)(t + 0x1ec4) = g_secondaryManager->GetCamera3D(*(cCamera **)(t + 0x1ec0));
+        *(int *)(t + 0x1ec4) = gTheGameManager.m_secondaryMgr->GetCamera3D(*(cCamera **)(t + 0x1ec0));
 
     float fw = (float)g_screenSize->w;
     float fh = (float)g_screenSize->h;
@@ -1431,7 +1432,7 @@ void cScrollingMenu::MoveDown(int step)
         int next = (step == -1) ? *(int *)(*(int *)(t + 0x1ec8) + 0x40) : step;
         if (next == -1)
             break;
-        if (*(int *)((char *)g_secondaryManager + 0x58) != 6) {
+        if (*(int *)((char *)gTheGameManager.m_secondaryMgr + 0x58) != 6) {
             if (step == -1)
                 *(int *)(t + next * 29 * 4) = *(int *)(t + 0x1ecc);
         }

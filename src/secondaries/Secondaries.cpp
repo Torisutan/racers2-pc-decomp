@@ -100,7 +100,7 @@ struct cMenuMgrView {
     char _pad20c[0x210 - 0x20c];
     int  m_lastYesNoResult;      // +0x210
     void StartMenu(int menuType, int controllers); void RestartMenu(int controllers, int menuType); void StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e); };   // 0x0041dd50 / RestartMenu 0x0041ddb0 / StartYesNoSubMenu 0x00423640
-extern char *g_menuManager;   // 0x005544a8  [name repo-local; class cMenuManager attested, Menu.cpp]
+// g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 extern int gExitGameRequested;                  // DAT_0067a500 (set by app/main-loop too)
 void operator delete(void *p);                  // 0x004a41b0
 
@@ -503,10 +503,10 @@ int cSecondaryManager::GetDirectionalLight(cDirectionalLight *&out)
 int cSecondaryManager::GetObjectSize() { return 0x4f8; }
 
 // cSecondaryManager::IsYesNoSubMenuActive() — OG FUN_00427e90.
-int cSecondaryManager::IsYesNoSubMenuActive() { return ((cMenuMgrView *)g_menuManager)->m_yesNoSubMenuActive; }
+int cSecondaryManager::IsYesNoSubMenuActive() { return ((cMenuMgrView *)gTheGameManager.m_menuMgr)->m_yesNoSubMenuActive; }
 
 // cSecondaryManager::GetLastYesNoSubMenuResult() — OG FUN_00427ea0.
-int cSecondaryManager::GetLastYesNoSubMenuResult() { return ((cMenuMgrView *)g_menuManager)->m_lastYesNoResult; }
+int cSecondaryManager::GetLastYesNoSubMenuResult() { return ((cMenuMgrView *)gTheGameManager.m_menuMgr)->m_lastYesNoResult; }
 
 // cSecondaryManager::RequestExitGame() — OG FUN_0042a860 [MEDIUM: bare exit-flag setter, read by
 // the app/main-loop; map's only matching method].
@@ -691,7 +691,7 @@ void cSecondaryManager::ReturnMiniFig(cLegoMiniFig *&out, int i)
 void cSecondaryManager::StartMenu(int menuType)
 {
     m_state = 2;
-    ((cMenuMgrView *)g_menuManager)->StartMenu(menuType, 0);
+    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->StartMenu(menuType, 0);
     m_background->SetMode(2);
     m_menuBox->SwitchOnOff(1);
     m_circularThing->SwitchOnOff(1);
@@ -704,7 +704,7 @@ void cSecondaryManager::StartMenu(int menuType)
 void cSecondaryManager::StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e)
 {
     m_state = 2;
-    ((cMenuMgrView *)g_menuManager)->StartYesNoSubMenu(pt, a, b, c, d, e);
+    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->StartYesNoSubMenu(pt, a, b, c, d, e);
     m_menuBox->SwitchOnOff(1);
 }
 
@@ -808,7 +808,7 @@ void cSecondaryManager::SaveGame()
 // 0x5544xx manager-singleton block (uniquely named here to keep this TU self-contained).
 struct cCDCharMgr { void UnloadTextures(); void LoadTextures(); };  // 0x00433700 / LoadTextures 0x00433680
 #include "Font.h"   // cLegoFontManager -- the real class behind the cCDFontMgr view
-extern cCDCharMgr *g_cdCharMgr;   // 0x005544ac
+// g_cdCharMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 
 // cSecondaryManager::DestroyStuffNeededForCDCheck()  (OG 0x0042a740, 0x29 bytes; PS2 0x2a74b0) — tear down the
@@ -817,8 +817,8 @@ extern cCDCharMgr *g_cdCharMgr;   // 0x005544ac
 void cSecondaryManager::DestroyStuffNeededForCDCheck()
 {
     m_camera->m_active = 0;
-    g_cdCharMgr->UnloadTextures();
-    g_legoFontMgr->DestroyFonts(2);
+    ((cCDCharMgr *)gTheGameManager.m_specialCharMgr)->UnloadTextures();
+    gTheGameManager.m_fontMgr->DestroyFonts(2);
 }
 
 // LoadStuffNeededForCDCheck helpers: the renderer singleton's display-mode vcall (vtable slot 2), and a
@@ -837,14 +837,13 @@ extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this objec
 void cSecondaryManager::LoadStuffNeededForCDCheck()
 {
     ((cRendererMode *)gpRenderer)->SetDisplayMode(0);
-    g_legoFontMgr->LoadFonts(2);
-    g_cdCharMgr->LoadTextures();
+    gTheGameManager.m_fontMgr->LoadFonts(2);
+    ((cCDCharMgr *)gTheGameManager.m_specialCharMgr)->LoadTextures();
     m_camera->SetCameraActive();
     if (((cRendererMode *)gpRenderer)->SetDisplayMode(2) == 0)
         RequestExitGame();
 }
 
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
 // This TU used to carry `extern int g_raceStartFlag2;  // 0x00554454` -- a DEAD declaration (never
 // referenced, because StartTheRace below reached the block through raw address literals instead) that was
 // still an alias of g_quitState's second field. Removed in the alias collapse, 2026-07-30.
@@ -863,8 +862,8 @@ void cSecondaryManager::StartTheRace(int a)
     // problem: in the standalone build nothing is mapped there, so those two stores would corrupt memory.
     // Same instruction encoding either way (`mov dword ptr [addr],imm`) -- the symbol form just adds a
     // relocation for the operand the literal hard-coded.
-    g_quitState.a = 1;
-    g_quitState.b = 0;
+    gTheGameManager.m_gameMode = 1;
+    gTheGameManager.m_stateStarted = 0;
     m_state = 9;
     if (a != 0) {
         m_background->SetMode(0);
@@ -880,7 +879,7 @@ void cSecondaryManager::StartTheRace(int a)
 void cSecondaryManager::RestartMenu()
 {
     m_state = 2;
-    ((cMenuMgrView *)g_menuManager)->RestartMenu(0, -1);
+    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->RestartMenu(0, -1);
     m_background->SetMode(2);
     m_menuBox->SwitchOnOff(1);
     m_circularThing->SwitchOnOff(1);
@@ -894,7 +893,7 @@ void cSecondaryManager::RestartMenu()
 // pending-menu field (@+0x60) if it was -1. Body-confirmed == PS2 Begin.
 void cSecondaryManager::Begin()
 {
-    if (g_cdCheckDone == 0) {
+    if (gTheGameManager.m_bootVideosPlayed == 0) {
         if (DoCDCheck(0) != 0)
             (&gTheGameManager)->PlayBootVideos();
         else {
@@ -911,7 +910,7 @@ void cSecondaryManager::Begin()
 
 // The cSecondaryManager singleton pointer @0x00554470. This TU is LR2.MAP's owner of the class
 // (Secondaries.cpp), so the ONE definition belongs here. NAME is repo-local (see Secondaries.h).
-cSecondaryManager *g_secondaryManager;         // 0x00554470
+// g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // A per-TU view of the sound-system singleton exposing only the three slots these two setters vcall.
 // SoundInterface.h explicitly sanctions this pattern -- "other views of the SAME singleton are
@@ -1176,7 +1175,7 @@ struct sGameDataBlobView { char _d[0x7fbc]; };
 void cSecondaryManagerSaveView::CopyDataToSaveToBuffer()
 {
     *(sGameDataBlobView *)g_LoadSaveDataBuffer = *(const sGameDataBlobView *)gpGameData;
-    *(sStoryData *)(g_LoadSaveDataBuffer + 0x1fef) = g_storyMgr->m_loaded;
+    *(sStoryData *)(g_LoadSaveDataBuffer + 0x1fef) = gTheGameManager.m_storyMgr->m_loaded;
     g_LoadSaveDataBuffer[0x1fee] =                    // buffer + 0x7fb8
         ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer, 0x7fb8);
     g_LoadSaveDataBuffer[0x277b] =                    // buffer + 0x9dec
@@ -1222,5 +1221,5 @@ int cSecondaryManagerSaveView::CopyLoadedDataFromBuffer()
     if (g_LoadSaveDataBuffer[0x277b] != sum2)             // buffer + 0x9dec -- GATE 3 (checksum 2)
         return 0;
 
-    return g_storyMgr->SetLoadedStoryData((sStoryData *)(g_LoadSaveDataBuffer + 0x1fef));
+    return gTheGameManager.m_storyMgr->SetLoadedStoryData((sStoryData *)(g_LoadSaveDataBuffer + 0x1fef));
 }

@@ -40,6 +40,7 @@ cLayerMask::cLayerMask(unsigned char n)
 // at 0x0043ced0, which allocates 0x8c and calls the cReverbArea ctor at 0x0043ce00 instead; it is
 // IDENTIFIED and unnamed, and is this TU's real open question.)
 #include "ClassRegistration.h"   // cClassRegistration -- the shared base of every cRegisterX factory
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cRegisterReverbInit -- the object-registry factory for cReverbInit. ORACLE-ATTESTED: LR2.MAP lists
 // `gRegisterReverbInit` as a file-scope object in cReverbArea.cpp alongside __vt__19cRegisterReverbInit and
@@ -95,8 +96,8 @@ void *cRegisterReverbInit::MakeGameObj(int version, void *initData)
 void cReverbInit::ShutDownObject()
 {
     ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    if (g_reverbState != 0)
-        g_reverbState->m_curType = g_reverbValue;
+    if (gTheGameManager.m_reverbAreaMgr != 0)
+        gTheGameManager.m_reverbAreaMgr->m_curType = g_reverbValue;
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     ((cReverbSoundView *)ss)->ResetReverb(0, 0);
 }
@@ -108,8 +109,8 @@ void cReverbInit::InitialiseObject()
 {
     ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10 (real base init)
     sReverbParams *a = (sReverbParams *)m_objInit;   // the spawn descriptor is the reverb-init record
-    g_reverbState->SetDefaultsAndInitialise(a->f4c, a->f50, a->f54);
-    g_reverbState->LeaveArea(0, 1);   // 0x0043db30 attested LeaveArea (PS2 0x356b80)
+    gTheGameManager.m_reverbAreaMgr->SetDefaultsAndInitialise(a->f4c, a->f50, a->f54);
+    gTheGameManager.m_reverbAreaMgr->LeaveArea(0, 1);   // 0x0043db30 attested LeaveArea (PS2 0x356b80)
 }
 
 // cReverbAreaManager::ListenerHasCutToNewPosition()  (OG 0x0043dc30, 0x0b bytes; PS2 0x356e10) -- flag that the
@@ -238,8 +239,8 @@ void cReverbAreaManager::SetReverbArea(int slot, void *pos)
 // reverb-state object's value(+0x88) if it exists, otherwise the default. Lives in cReverbArea.cpp. == PS2.
 int cSoundInterface::GetReverbType()
 {
-    if (g_reverbState != 0)
-        return g_reverbState->m_curType;
+    if (gTheGameManager.m_reverbAreaMgr != 0)
+        return gTheGameManager.m_reverbAreaMgr->m_curType;
     return g_reverbValue;
 }
 

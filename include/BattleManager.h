@@ -29,7 +29,6 @@ struct cSoundSys {
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
 // 0x00554454 is that block's SECOND FIELD; this TU used to declare it as a separate int
 // `g_battleQuitFlag2`, one more symbol overlapping g_quitState (alias collapse, 2026-07-30). Use .b.
 
@@ -103,6 +102,6 @@ public:
 // (battle mode 5) are THIS field. The sibling slot 0x00554474 (g_raceMgr) has its OWN numeric +0x58
 // (race mode 4) -- two classes, two same-named fields, NOT one object under two names. HUD.h used to
 // spell this slot a second cHUDManager (`g_bgHudManager`); renamed 2026-10-16.
-extern cBattleManager *g_battleMgr;   // 0x00554478
+// g_battleMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_BATTLEMANAGER_H

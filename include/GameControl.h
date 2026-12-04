@@ -154,9 +154,14 @@ struct sGameManagerPlayerRecord;
 // +0xa0/+0xa4/+0xac/+0xbc/+0xd0. These offsets carry NO PC/PS2 shift (the +0x18 shift starts above
 // +0xd8: PS2 +0xf8 -> PC +0x110, PS2 +0x9bc4 -> PC +0x9bdc).
 struct cGameManager : cObject {
-    int  m_gameMode;                                   // +0x58  4 = track, 5 = battle, 6 = bonus [name inferred]
-    int  _unk5c;                                       // +0x5c  unattested
-    int  _unk60;                                       // +0x60  unattested
+    // +0x58..+0x63: the game-state machine PS2 cGameManager::UpdateObject switches on -- state (0 front
+    // end, 1 load, 2 quit-to, 3 foyer, 4 track, 5 battle, 6 bonus), a "state entered" latch the state's
+    // first frame sets to 1, and the world to go to after a quit (-1 = none). Other TUs used to reach this
+    // block through a standalone `sQuitState` global at 0x00554450 (split-variable fix 2026-12-04).
+    // Member names [inferred] -- LR2.MAP carries no member names.
+    int  m_gameMode;                                   // +0x58  game state (see above) [name inferred]
+    int  m_stateStarted;                               // +0x5c  1 once the current state's entry ran [name inferred]
+    int  m_pendingWorld;                               // +0x60  world to load after a quit, -1 = none [name inferred]
     int  m_notRunningOffCD;                            // +0x64  PS2: CheckGameIsNotRunningStraightOffCD...() result
     int  m_bootVideosPlayed;                           // +0x68  set by PlayBootVideos [name inferred]
     cLegoPauseDetector          *m_pauseDetector;      // +0x6c

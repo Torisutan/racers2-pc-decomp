@@ -3,6 +3,7 @@
 #include "ActorFactory.h"
 #include "Bodyparts.h"   // cBodypartManager + gBodypartMgr (0x00554494)
 #include "Maths.h"      // Vector -- the value type NewRocketRacer stages
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -176,7 +177,7 @@ cSkeleton *cActorFactory::NewRocketRacer()
     if (m_rocketRacer == 0) {
         // The manager is loaded ONCE into a callee-saved register and reused as `this` for all three
         // calls (mov edi,[0x00554494] at 0x0047baf4), so the source must hold it in a local pointer.
-        cBodypartManager *mgr = gBodypartMgr;
+        cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
         int partId;
         RINIT(0x3c) = mgr->GetHeadID((char *)"rocket racer", partId);
         RINIT(0x40) = RINIT(0x3c);
@@ -240,7 +241,7 @@ extern sInitLegoMiniFig g_sparkyInit;      // 0x00572780  [name: LR2.MAP `InitSp
 cSkeleton *cActorFactory::NewSparky()
 {
     if (SPARKY == 0) {
-        cBodypartManager *mgr = gBodypartMgr;
+        cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
         int partId;
         int headId = mgr->GetHeadID((char *)"sparky", partId);
         SINIT(0x3c) = headId;

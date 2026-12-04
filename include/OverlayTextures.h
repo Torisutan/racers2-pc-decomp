@@ -19,7 +19,7 @@ struct cOTBodypartBases { char _pad[0x458]; int headBase; char _pad2[0x470 - 0x4
 // 0x00554494 is ONE object; this TU's `cOTBodypartBases` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
 struct cBodypartManager;
-extern cBodypartManager *gBodypartMgr;   // 0x00554494
+// gBodypartMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // NOTE on GetPlayerFaceIndex (0x004359a0): its `this` is UNUSED, but the OG still ends in `ret 4`,
 // i.e. the callee cleans one stacked arg — it is a real __thiscall MEMBER with a dead this, NOT a
@@ -86,6 +86,6 @@ typedef char cOverlayTextureManager_size_check[sizeof(cOverlayTextureManager) ==
 // cOverlayTextureManager, Overlay Textures.cpp); the NAME is NOT -- LR2.MAP has no data symbol for it,
 // so `g_overlayTexMgr` is REPO-LOCAL (TODO: attest). It replaced the per-TU views cOverlayTextureManager
 // (GameControl.h) and cOverlayTextureManager (CircularThing.h), which aliased the same slot.
-extern cOverlayTextureManager *g_overlayTexMgr;   // 0x00554488  [name repo-local, type attested]
+// g_overlayTexMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_OVERLAYTEXTURES_H

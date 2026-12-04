@@ -11,6 +11,7 @@
 // Global bodypart-manager singleton pointer (PS2 twin caches iRam0043268c into the CacheFace `this`; PC reads
 // it directly as the guard + the CacheFace receiver). Typed from the confirmed CacheFace call.
 #include "Bodyparts.h"   // cBodypartManager + gBodypartMgr @0x00554494
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // Placeholder-virtual view of the actor's skeleton/model sub-object torn down at (this + 0x7c): slot 0 =
 // scalar-deleting dtor, slot 7 (+0x1c) = ShutDownObject. [inferred shape] (same idiom as cFoyerSubObj).
@@ -117,7 +118,7 @@ void cScriptActor::Initialise()
     if (*(int *)((char *)this + 0x24) != 0) {
         int face = *(int *)(*(char **)this + 0x39c);
         *(int *)((char *)this + 8) = face;
-        cBodypartManager *mgr = gBodypartMgr;
+        cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
         int rec = *(int *)(face + 0x84);
         for (int i = 0; i < 8; i++)
             mgr->CacheFace(rec, i, 1);
@@ -136,7 +137,7 @@ void cScriptActor::Initialise()
 void cScriptActor::Shutdown()
 {
     if (*(int *)((char *)this + 0x24) != 0) {
-        cBodypartManager *mgr = gBodypartMgr;
+        cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
         int face = *(int *)(*(int *)((char *)this + 8) + 0x84);
         if (mgr != 0) {
             int i = 7;

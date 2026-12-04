@@ -30,7 +30,7 @@ extern sDemoEntry Demos[];   // 0x0053e390
 // cMENU manager @0x005544a8 tears the menu down. Declared-only views -> masked-reloc thiscalls.
 #include "Secondaries.h"   // cSecondaryManager spine + g_secondaryManager (0x00554470)
 struct cMenuManager_view { void FinishMenu(int go); };          // 0x0041de70 (PS2 cMenuManager::FinishMenu)
-extern char *g_menuManager;   // 0x005544a8  [name repo-local; class cMenuManager attested, Menu.cpp]
+// g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // --- cDemoManager::StateActive globals (declared-only views; each TU declares its own) ---
 #include "Overlay.h"   // cTextString + cOverlayManager + sTextStringProps (spine owner: Overlay.cpp)
@@ -38,7 +38,6 @@ extern char *g_menuManager;   // 0x005544a8  [name repo-local; class cMenuManage
 // `mov ecx,0x655228` (the immediate itself). Declaring it as a pointer would emit `mov ecx,[imm]` — one
 // dereference too many. See the global-singleton lever.
 extern cOverlayManager gOverlayMgr;   // 0x00655228
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
 // Race manager pointer; its +0x58 is the race state (3 = the phase the demo caption is shown in).
 struct cDemoRaceMgr { char _pad[0x58]; int state; };
 // 0x00554474 is ONE object; the `((cDemoRaceMgr *)g_raceMgr)` view is kept as a CAST (a cast-only view adds no symbol).

@@ -70,9 +70,10 @@ void cMechAIObject::StartSequenceInitiated()
 
 #include "AISystem.h"   // cAISupervisor::FindWhereIAm / IsPointInFront (cross-TU call targets)
 #include "Maths.h"      // Vector
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 struct cRaceManager;                // full def: RaceControl.h
-extern cRaceManager *g_raceMgr;     // 0x00554474 -- same name AND type as the canonical declaration,
+// g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
                                     // so this mangles identically and adds no symbol.
 
 extern float g_1pt5_532234;   // 0x00532234 -- the hysteresis threshold (== 1.5 at runtime)
@@ -116,7 +117,7 @@ void cMechAIObject::CheckpointTest(float dt)
     cAISection *sec = *(cAISection **)(t + 0x68);
     if (sec == 0)
         return;
-    char *cps = *(char **)((char *)g_raceMgr + 0x64);
+    char *cps = *(char **)((char *)gTheGameManager.m_raceMgr + 0x64);
     if (cps == 0)
         return;
     int n = *(int *)(cps + 0x138);

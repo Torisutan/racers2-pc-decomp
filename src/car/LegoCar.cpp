@@ -940,7 +940,7 @@ float g_physScale579118 = 0.0f;   // 0x00579118  (= gravityMag / 331.0f)
 // float->float copy into cArcticBonusGame::f15c stays a GP-register `mov`, byte-identical to the old
 // int-view copy).
 float g_gravityMag5790cc = 0.0f;   // 0x005790cc
-extern int   g_gameState554450;   // 0x00554450  front-end/game state; 6 == the bonus-game mode
+// g_gameState554450: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // The manager at 0x005544b4 whose vtable slot 0x74 (slot 29) returns the current gravity scale.
 //
 // SLOTS CORRECTED 2026-08-13 (tick 18l). This view used to declare GetGravityScale as its ONLY virtual,
@@ -966,7 +966,7 @@ struct cGravitySource {
     virtual void  NotifyImpact_70(float impact);   // slot 28 (+0x70)
     virtual float GetGravityScale();               // slot 29 (+0x74)
 };
-extern cGravitySource *g_gravitySource5544b4;   // 0x005544b4
+// g_gravitySource5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cLegoCar::PreparePhysics()  (OG 0x00442f20, 0x274 bytes; PS2 PreparePhysics__8cLegoCarFv @0x284aa0)
 // -- body-confirmed against the twin.
@@ -1039,14 +1039,14 @@ int cLegoCar::PreparePhysics()
         return 0;
     }
 
-    if (g_gameState554450 == 6 && *(int *)(racer + 0x58) == 0) {
+    if (gTheGameManager.m_gameMode == 6 && *(int *)(racer + 0x58) == 0) {
         *(float *)(t + 0x160) = g_physScale579118 * *(float *)(t + 0x10c);
         *(float *)(t + 0x164) = g_physScale579118 * *(float *)(t + 0x110);
         *(float *)(t + 0x168) = g_physScale579118 * *(float *)(t + 0x114);
         *(float *)(t + 0x154) = g_physScale579118 * *(float *)(t + 0x100);
         *(float *)(t + 0x158) = g_physScale579118 * *(float *)(t + 0x104);
         *(float *)(t + 0x15c) = g_physScale579118 * *(float *)(t + 0x108);
-        *(float *)(t + 0x158) = g_gravitySource5544b4->GetGravityScale() * *(float *)(t + 0x178)
+        *(float *)(t + 0x158) = ((cGravitySource *)gTheGameManager.m_bonusGameMgr)->GetGravityScale() * *(float *)(t + 0x178)
                               + *(float *)(t + 0x158);
         return 0;
     }
@@ -1191,9 +1191,9 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
     info->bodyA->GetPosition();     // slot 5; result unused -- retail makes the call anyway
     other->GetSurfaceProps();
 
-    if (g_gameState554450 != 6 && impact < 20.0f)
+    if (gTheGameManager.m_gameMode != 6 && impact < 20.0f)
         return;
-    if (g_gameState554450 == 3)
+    if (gTheGameManager.m_gameMode == 3)
         return;
     if (f_22c != 0.0f)
         return;
@@ -1232,17 +1232,17 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
             return;
         impact = r;
     } else {
-        if (g_gameState554450 != 6 && impact < 30.0f)
+        if (gTheGameManager.m_gameMode != 6 && impact < 30.0f)
             return;
         flagged = 1;
     }
 
-    if (g_gameState554450 == 6 && ((cLegoRacer *)racer)->m_racerControl == 1) {
+    if (gTheGameManager.m_gameMode == 6 && ((cLegoRacer *)racer)->m_racerControl == 1) {
         if (flagged)
             other->m_owner->ProcessMessage(LRMSG_HitRacer, 0);
         else
-            g_gravitySource5544b4->NotifyImpact_70(impact);
-    } else if (g_gameState554450 != 6) {
+            ((cGravitySource *)gTheGameManager.m_bonusGameMgr)->NotifyImpact_70(impact);
+    } else if (gTheGameManager.m_gameMode != 6) {
         // The `else if` is not cosmetic: it is what produces the redundant `cmp ecx,6; jz <return>` at
         // 0x00444cbf that the mode==6 / +0x68!=1 path falls into, while the mode!=6 entry jumps straight
         // past it. A plain `else` would drop that test.
@@ -1486,7 +1486,7 @@ void cLegoCar::SetFeedback(float amount)
                 // past it. Written as a local that the guarded branch overwrites.
                 int last = *(int *)(b + 0x290);
                 if (g_tick549bb8 - last > 3) {
-                    g_collisionSFX5544c8->StartCollSFX(*(int *)(b + 0x2cc),
+                    gTheGameManager.m_collisionSfxMgr->StartCollSFX(*(int *)(b + 0x2cc),
                                                        (Vector *)(b + 0x78),
                                                        *(float *)(b + 0x2c8));
                     last = g_tick549bb8;

@@ -41,7 +41,7 @@ int g_specialCharIconCount = 10;   // 0x0053fe08  0x0000000a
 // stores nothing there and the loader zero-fills it -- which is exactly what cSecondaryManager::Begin
 // expects when it tests `== 0` for "the CD check has not run yet". (Before the iter-36 fix to
 // read_data_consts.py this address reported a bogus 0xbff0f0f0 scraped from the next section.)
-int g_cdCheckDone = 0;   // 0x00554460  UNINIT -> 0
+// g_cdCheckDone: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // Also zero at load (0x00561700 is likewise past 0x00554000). Menu.cpp passes its ADDRESS to
 // cTextString::SetColour, whose other call sites in the same switch pass `&local` after storing -1 --
 // so this is the colour value that is 0 where the siblings use -1. Name deliberately left as the

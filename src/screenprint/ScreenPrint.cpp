@@ -2,6 +2,7 @@
 // Backend base.
 
 #include "ScreenPrint.h"
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cScreenPrint::ShutDownObject()  (OG 0x0045f870, 0x2f bytes; PS2 0x00278410, vtable slot 7) — free the 4 debug
 // text strings (@+0x58..+0x64, walked BACKWARD from +0x64, null-checked, nulled) then run the cObject base teardown.
@@ -40,7 +41,7 @@ void cScreenPrint::ClearString(int idx)
 //      (0.0f's bit pattern is a zero dword), so the two `6a 00` are the flags and the float.
 void cScreenPrint::SetStringText(unsigned char *text, int idx)
 {
-    if (g_legoFontMgr->m_fonts[0] != 0)
+    if (gTheGameManager.m_fontMgr->m_fonts[0] != 0)
         m_strings[idx]->SetText(text, 0, 0.0f);
 }
 
@@ -48,7 +49,7 @@ void cScreenPrint::SetStringText(unsigned char *text, int idx)
 // 4 debug strings: fetch (void *)g_legoFontMgr->m_fonts[0] once, then for each present string @+0x58..+0x64 call SetFont(font).
 void cScreenPrint::FixUpFonts()
 {
-    void *font = (void *)g_legoFontMgr->m_fonts[0];
+    void *font = (void *)gTheGameManager.m_fontMgr->m_fonts[0];
     cTextString **ts = m_strings;
     int i = 0;
     do {
@@ -63,7 +64,7 @@ void cScreenPrint::FixUpFonts()
 // font is loaded ((void *)g_legoFontMgr->m_fonts[0] == 0) blank all 4 lines and report active (1); once a font exists, do nothing (0).
 int cScreenPrint::UpdateObject(float dt)
 {
-    if ((void *)g_legoFontMgr->m_fonts[0] == 0) {
+    if ((void *)gTheGameManager.m_fontMgr->m_fonts[0] == 0) {
         int i = 0;
         do {
             ClearString(i);

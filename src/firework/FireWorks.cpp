@@ -562,6 +562,7 @@ struct cFireWorkMgrView {
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 #include "EffectsManager.h"   // cEffectsManager::firework @+0x80 (the Geyser.cpp spelling: cast the global, read the member)
 #include "InitCObject.h"      // sInitCObject (0x34-byte spawn descriptor head)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The firework spawn descriptor [type name inferred: the PS2 MakeGameObj inlines MakeFireWork and the oracle
 // names no sInit type for it]. The factory reads exactly two fields past the sInitCObject head.
@@ -576,7 +577,7 @@ struct cRegisterFireWork {
 
 void *cRegisterFireWork::MakeGameObj(int version, void *initData)
 {
-    cFireWorkManager *mgr = (cFireWorkManager *)((cEffectsManager *)g_effectsManager)->firework;
+    cFireWorkManager *mgr = (cFireWorkManager *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->firework;
     sInitFireWork *init = (sInitFireWork *)initData;
     mgr->MakeFireWork(init->pos, init->scale);
     return (void *)1;

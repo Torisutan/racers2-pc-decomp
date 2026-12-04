@@ -28,7 +28,7 @@ struct cWMEmbed { virtual void v0() {} virtual void v1() {} virtual void v2() {}
 // The cWeaponsManager singleton pointer (@0x005544a4; the same slot LegoWeapon.h views as
 // g_weaponsManager -- one god-object, two consumer views).
 struct cWeaponsManager;
-extern cWeaponsManager* g_weaponsManager;   // 0x005544a4
+// g_weaponsManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 struct cWeaponPickup;
 

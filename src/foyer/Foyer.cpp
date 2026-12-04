@@ -7,6 +7,7 @@
 #include "EventList.h"      // cEventList (IsRunning 0x004801c0 / Activate 0x0047fa00 / GetEventList 0x0047f990)
 #include "String24.h"       // String24 value type + its const char* ctor (0x004a2130)
 #include "LayerMask.h"      // cLayerMask -- EnsureGetcObject's third parameter, per ObjectControl.cpp
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 
 // The public GetcObject entry -- declared with the OWNER's spelling from src/object/ObjectControl.cpp so
@@ -29,7 +30,7 @@ void cFoyerManager::DoScreenFade(int state)
 {
     m_state = 3;
     m_stateParam = state;
-    g_fadeHost->fader->DoFade(3, gFadeTime);
+    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(3, gFadeTime);
 }
 
 // cFoyerManager::QuitFoyer()  (OG 0x0043aab0, 0x07 bytes) — tail-call a fade-to-quit.
@@ -43,7 +44,7 @@ void cFoyerManager::GoToWorld(int world)
 {
     m_state = 5;
     m_targetWorld = world;
-    g_storyMgr->m_current.m_foyerExitPoint = gpRaceData->m_world + 8;
+    gTheGameManager.m_storyMgr->m_current.m_foyerExitPoint = gpRaceData->m_world + 8;
 }
 
 // cFoyerManager::GoToRace(int)  (OG 0x0043aaf0, 0x48 bytes)
@@ -52,10 +53,10 @@ void cFoyerManager::GoToRace(int race)
     gpRaceData->m_track = race;
     if (gpRaceData->m_world != 0) {
         DoScreenFade(4);
-        g_storyMgr->m_current.m_foyerExitPoint = race - 1;
+        gTheGameManager.m_storyMgr->m_current.m_foyerExitPoint = race - 1;
     } else {
         m_state = 4;
-        g_storyMgr->m_current.m_foyerExitPoint = race - 1;
+        gTheGameManager.m_storyMgr->m_current.m_foyerExitPoint = race - 1;
     }
 }
 
@@ -64,7 +65,7 @@ void cFoyerManager::GoToBonus(int world, int bonus)
 {
     gpRaceData->m_track = world + 1;
     DoScreenFade(6);
-    g_storyMgr->m_current.m_foyerExitPoint = bonus + 5;
+    gTheGameManager.m_storyMgr->m_current.m_foyerExitPoint = bonus + 5;
 }
 
 // cFoyerManager::GetTargetPos(Vector&)  (OG 0x0043abf0, 0x30 bytes) — copy out the target if valid.
@@ -98,7 +99,7 @@ void cFoyerManager::NotifyScriptHasStarted(int idx)
 // (+0x154 script id, +0x150 script, +0x58 state 2, +0x60 = world+8), and aim the target. Body-confirmed == PS2.
 void cFoyerManager::ActivateJumpPointScript(int world)
 {
-    int jps = g_storyMgr->GetJumpPointScript(world);
+    int jps = gTheGameManager.m_storyMgr->GetJumpPointScript(world);
     cEventList* script = m_jumpScripts[world][jps - 7];   // jump-point script ids start at 7
     if (script != 0 && script->IsRunning() == 0) {
         script->Activate(m_racer, 1);
@@ -132,7 +133,7 @@ void cFoyerManager::SetTargetPos(int script)
         if (script != 0) {
             int hotspot;
             m_hasTarget = 1;
-            g_storyMgr->GetFoyerTarget(script, hotspot);
+            gTheGameManager.m_storyMgr->GetFoyerTarget(script, hotspot);
             if (script != -1) {
                 SetFoyerTargetTrigger(script);
                 return;
@@ -225,7 +226,7 @@ void cFoyerManager::Begin()
     // `mov ecx,[eax+58h]`, where we chain both loads through ECX -- is INERT. 72.0%, 12 vs 13, same
     // FIRST DIVERGENCE. VC6 folds the local away (the 43s corollary: naming a value it can prove
     // changes nothing). Do not retry.
-    g_fadeHost->fader->DoFade(2, gFadeTime);
+    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(2, gFadeTime);
 }
 
 // cPositionalObj::GetObjectSize()  (OG 0x0040ed40; PS2 cPositionalObj::GetObjectSize) -- the object size.
@@ -258,7 +259,7 @@ void cFoyerManager::EndFoyer()
     gTheGameManager.StopMusic();
     ((cRenderDevice *)g_inputManager)->Reset(0);
     m_racer->FreezePlayer(1);
-    g_hudManager->ClearAllHUDs();
+    gTheGameManager.m_hudMgr->ClearAllHUDs();
     gTheGameManager.DestroyFoyer();
     m_state = 9;
 }
@@ -445,7 +446,7 @@ void cFoyerManager::SetBossGate()
     if (m_committed != 0)
         return;
 
-    cStoryManager *mgr = g_storyMgr;
+    cStoryManager *mgr = gTheGameManager.m_storyMgr;
     cObject *barrier = EnsureGetcObject(String24("boss_barrier"), 0, 0);
     cObject *barrier2 = EnsureGetcObject(String24("boss_barrier2"), 0, 0);
 
@@ -594,7 +595,7 @@ void cFoyerManager::SetChallengePositions(int mode)
     }
 
     if (mode == 1
-        && g_storyMgr->m_current.m_trackLock.HasWorldBeenVisited(0)) {
+        && gTheGameManager.m_storyMgr->m_current.m_trackLock.HasWorldBeenVisited(0)) {
         cFoyerChallengeChar *sparky =
             (cFoyerChallengeChar *)cEventList::GetEventList("intro")->GetActorSkeleton(1);
         cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(String24("intro2_sparkypos"), 1, 0);

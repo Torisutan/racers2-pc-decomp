@@ -63,6 +63,7 @@ struct sMenuOvStage { int a, b, c, d, e; };
                           // the first use -- header guard makes the earlier include a no-op there)
 #include "Font.h"   // g_legoFontMgr @0x005544c4
 #include "OverlayTextures.h"   // g_overlayTexMgr @0x00554488
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // Menu title/highlight colours (cBGRA dwords). Per-TU externs of the same globals LeagueTracks.h
 // views -- PS2 symbols NiceRedColour / NiceBlueColour.
@@ -155,7 +156,7 @@ struct sSecCtl2V  { int IsControllerActive(int); };  // cSecondaryControls 0x004
 // Previous reconstruction (hand-unrolled, TU-local cSecItem/cInlA-C stand-ins): FLOOR 84.4% `this` reg swap.
 void cMenuManager::CreateSecondaryOnlyMenuItems()
 {
-    cFont *font = (cFont *)g_legoFontMgr->m_fonts[2];   // cLFMFont is Font.h's view of the same cFont
+    cFont *font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[2];   // cLFMFont is Font.h's view of the same cFont
     int i;
     for (i = 3; i < 7; i++)   { m_items[i] = new cSlider;              m_items[i]->Initialise(font); }
     for (i = 7; i < 8; i++)   { m_items[i] = new cOnOff;               m_items[i]->Initialise(font); }
@@ -174,7 +175,7 @@ void cMenuManager::CreateSecondaryOnlyMenuItems()
 // Same per-class loop shape as CreateSecondaryOnlyMenuItems (PS2 0x00296bd0), then m_yesNo outright.
 void cMenuManager::CreateUbiquitousMenuItems()
 {
-    cFont *font = (cFont *)g_legoFontMgr->m_fonts[2];
+    cFont *font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[2];
     int i;
     for (i = 0; i < 1; i++) { m_items[i] = new cDial;         m_items[i]->Initialise(font); }
     for (i = 1; i < 2; i++) { m_items[i] = new cYesNo;        m_items[i]->Initialise(font); }
@@ -386,7 +387,7 @@ struct sSndSlot154 {
 // why the row once looked ownerless.  PS2 slot +0x3c = PC +0x34 plus the gcc two-word vtable header.
 void cMenuManager::PlayMenuSound(int s)
 {
-    ((sSndSlot154 *)g_secondaryManager->m_sounds[s])->Slot34();
+    ((sSndSlot154 *)gTheGameManager.m_secondaryMgr->m_sounds[s])->Slot34();
 }
 
 // cMenuManager::IsOptionValid(int)  (OG FUN_00423020, 56B; [inferred])
@@ -906,8 +907,8 @@ void cMenuManager::SetWaitForKeyPress(int p2)
 // manager's secondary font (+4), every other tab gets the primary font (+8). Skip empty tab slots.
 void cMenuManager::FixUpFonts()
 {
-    void *fontA = (void *)((int *)g_legoFontMgr)[2];   // +8 (primary)
-    void *fontB = (void *)((int *)g_legoFontMgr)[1];   // +4 (tab 6)
+    void *fontA = (void *)((int *)gTheGameManager.m_fontMgr)[2];   // +8 (primary)
+    void *fontB = (void *)((int *)gTheGameManager.m_fontMgr)[1];   // +4 (tab 6)
     int i = 0;
     do {
         void *font = (i == 6) ? fontB : fontA;
@@ -929,9 +930,9 @@ void cMenuManager::ModeShutDown(int mode)
         ov->Free();
         m_overlay = 0;
     }
-    g_secondaryManager->m_menuBox->End();
+    gTheGameManager.m_secondaryMgr->m_menuBox->End();
     DestroyMenuItems(mode);
-    g_overlayTexMgr->RemoveMenuTextures(mode);
+    gTheGameManager.m_overlayTextureMgr->RemoveMenuTextures(mode);
 }
 
 // cMenuManager::CreateMenuItems(eMenuMode)  (OG FUN_0041c710, 0x1b + pad; PS2 @0x00296b50, 64B) -- build
@@ -962,7 +963,7 @@ void cMenuManager::Method420be0(int p2)
     } else {
         int st = m_currentMenu;
         if (st == 0xd || st == 0xe || st == 0x27 || st == 0x26)
-            g_secondaryManager->SetSoundSettings();   // 0x00427910 (was the [inferred] view sSecMgr427910::RemoveSecondaryMenu)
+            gTheGameManager.m_secondaryMgr->SetSoundSettings();   // 0x00427910 (was the [inferred] view sSecMgr427910::RemoveSecondaryMenu)
     }
     int i;
     for (i = 0; i < 0xe; i++)
@@ -1026,11 +1027,11 @@ void cMenuManager::FinishMenu(int p2)
 struct sGameData;
 extern sGameData *gpGameData;     // 0x0053e3bc  ORACLE-ATTESTED (LR2.MAP .sdata, Game Control.cpp); GameData.h
 struct cRaceManager;
-extern cRaceManager *g_raceMgr;   // 0x00554474  canonical RaceControl.h -- the race manager, not a "secondary" mgr
-extern char *g_menuStateObj;      // 0x005544b0  already declared further down in THIS file (~line 1640)
+// g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_menuStateObj: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 #define GDp     (*(char **)&gpGameData)                   // gGameData object pointer
-#define GM5544b0 (*(char **)&g_menuStateObj)              // menu session/state object pointer
-#define GM554474 (*(char **)&g_raceMgr)                   // cRaceManager singleton pointer
+#define GM5544b0 ((char *)gTheGameManager.m_networkControl)              // menu session/state object pointer
+#define GM554474 ((char *)gTheGameManager.m_raceMgr)                   // cRaceManager singleton pointer
 
 // CALLEE ATTRIBUTION (2026-07-19, FINAL -- by PS2 BODY-CORRELATION, the correct method). Names/homes come from
 // the PS2 function whose BODY matches each PC callee (NOT caller-case-position, which mismapped several; and NOT
@@ -1159,7 +1160,7 @@ int cMenuManager::SelectMenuItem()
     int uVar7 = 1;
     int iVar4;
     bool bVar11;
-    cSecCtrlV *sc = *(cSecCtrlV **)(((char *)g_secondaryManager) + 0x78);
+    cSecCtrlV *sc = *(cSecCtrlV **)(((char *)gTheGameManager.m_secondaryMgr) + 0x78);
     ret = uVar7;                                   // the single mov [esp+0x10],1 (OG 0x00420d73)
     int local_80[26];
     // THE OG FRAME IS 136 B (sub esp,88h) AND IT IS LOAD-BEARING: ret(4) + local_80[26](104)
@@ -1650,7 +1651,7 @@ LAB_00421d26:
     case 0x20:
         if (item == 0) {
             if ((gpRaceData->m_gameMode == 4) && (gpRaceData->m_world == 0)) {
-                int *puVar8 = *(int **)(((char *)g_secondaryManager) + 0x234);
+                int *puVar8 = *(int **)(((char *)gTheGameManager.m_secondaryMgr) + 0x234);
                 int *puVar10 = (int *)&gpRaceData->m_players[~(unsigned)F(0x218) & 1].m_carData;
                 for (iVar4 = 0xbd; iVar4 != 0; iVar4 = iVar4 + -1) {
                     *puVar10 = *puVar8;
@@ -2059,7 +2060,7 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
 
 // The object the 0x1a arm drives (@this+0x2b0): same slot-4 update, plus two fields read by offset.
 // 0x005544b0 is the session/state object the 0x17 arm consults before re-enabling the controls.
-extern char *g_menuStateObj;   // 0x005544b0
+// g_menuStateObj: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // TU-local view of that object (cNetworkControl -- SelectMenuItem calls its StartClient /
 // NeitherServerNorClient on the same pointer), reduced to the three words the 0x17 arm reads. The
 // pointer stays declared `char *` because LoadWorld.cpp shares the symbol; the view is reached by cast.
@@ -2104,9 +2105,9 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData &edge)
                 n--;
             } while (n != 0);
             if ((m_controlFlags & 1) != 0 &&
-                ((((sNetStateView *)g_menuStateObj)->m_60 != 2 &&
-                  ((sNetStateView *)g_menuStateObj)->m_64 != 4) ||
-                 ((sNetStateView *)g_menuStateObj)->m_2a84 == 0)) {
+                ((((sNetStateView *)gTheGameManager.m_networkControl)->m_60 != 2 &&
+                  ((sNetStateView *)gTheGameManager.m_networkControl)->m_64 != 4) ||
+                 ((sNetStateView *)gTheGameManager.m_networkControl)->m_2a84 == 0)) {
                 SetControlsActive(1);
             }
             break;
@@ -2142,9 +2143,9 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData &edge)
 // rest[] starts at +0x20, so rest[2] is props+0x28 and rest[3..7] is the 5-dword `rep movsd` destination.
 void cMenuManager::ModeInitialise(int mode)
 {
-    g_overlayTexMgr->LoadMenuTextures(mode);
+    gTheGameManager.m_overlayTextureMgr->LoadMenuTextures(mode);
     CreateMenuItems(mode);
-    g_secondaryManager->m_menuBox->Begin((mode != 0) + 1);
+    gTheGameManager.m_secondaryMgr->m_menuBox->Begin((mode != 0) + 1);
 
     sOverlayProps props;
     *(int *)&props.rest[2] = -1;
@@ -2191,13 +2192,13 @@ void cMenuManager::ModeInitialise(int mode)
 // (sp.(0.5f) = ...) -- MSVC6 reported C2143/C2106 at every POS_ST site. Params must not be member names.
 // [inferred] unnamed .data layout floats read by the prologue (pool rule: local extern here):
 extern float g_f530294, g_f530298, g_f53029c, g_f5302a0, g_f5302a4, g_f5302a8; // 0.06/.06/.1/.5/.7/.7
-extern void *g_p5544c0;   // 0x005544c0 -> cDemoManager    [inferred] (case 0x01 StartTimer receiver)
-extern void *g_p554484;   // 0x00554484 obj, gate field +0x1e34 (case 0x19) [TODO writer/name]
-extern void *g_p5544b0;   // 0x005544b0 -> cNetworkControl-ish obj (cases 0x03 gate +0x58, 14, 16)
-extern int  *g_p554450;   // 0x00554450 flag that picks SetText target +0x24c vs +0x250 (case 0x2a) [inferred]
-extern void *g_p554470;   // 0x00554470 car-name table base, entries at +0x180 (case 0x21) [inferred]
-extern void *g_p55447c;   // 0x0055447c obj, gate field +0xe4 (cases 0x24/0x28) [TODO writer/name]
-extern int  *g_p554494;   // 0x00554494 mini-fig source object, bound ptrs at +0x458..+0x470 (case 0x20) [inferred]
+// g_p5544c0: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_p554484: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_p5544b0: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_p554450: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_p554470: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_p55447c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_p554494: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 extern void *g_p54a330;   // 0x0054a330 cControlInterface (ReplayAllowed, case 0x29) [inferred]
 extern int   g_679fe0;    // 0x00679fe0 gate read as the FIRST thing case 0x28 does [inferred name; role unknown]
 // 0x0053ee34..0x0053ee64: twelve consecutive dwords the car-select arm (case 0x21) reads as five
@@ -2258,7 +2259,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x240, 0x66); ST(0x244, 0x34b); ST(0x250, 0xa8);
         g_p53e3c0[1] = 0; g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
-        ((sDemoTimer *)g_p5544c0)->StartTimer();
+        ((sDemoTimer *)gTheGameManager.m_demoMgr)->StartTimer();
         goto TAIL;
     case 0x02:
         F(0x1ec) = 1;
@@ -2272,7 +2273,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         ST(0x248, 0x65); fA = 0.0f;
         ST(0x230, 0x75); ST(0x234, 0x77);
-        if (*(int *)((char *)g_p5544b0 + 0x58) != 7) F(0x1f4) = 0;
+        if (*(int *)((char *)gTheGameManager.m_networkControl + 0x58) != 7) F(0x1f4) = 0;
         ST(0x244, 6); ST(0x250, 0xa8);
         g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
@@ -2303,7 +2304,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x244, 6);
         id = (GetParentMenuType() == 6 || GetParentMenuType() == 0x19) ? 8 : 7;
         ST(0x230 + 4 * id, 0xa8);
-        dead = (*(int *)((char *)g_secondaryManager + 0x240) == 2);  // dead: see the `dead` note
+        dead = (*(int *)((char *)gTheGameManager.m_secondaryMgr + 0x240) == 2);  // dead: see the `dead` note
         goto TAIL;
     case 0x08:
         POS_ST(0.5f, 0.5f);
@@ -2348,7 +2349,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                                          // MSVC6 hoist the guard test to entry (insn #0, ahead of
                                          // `sub esp,0F4h`), and the atexit registration 0x00519f5e
                                          // belongs to this arm.
-                int np = *(int *)((char *)g_secondaryManager + 0x4bc);
+                int np = *(int *)((char *)gTheGameManager.m_secondaryMgr + 0x4bc);
                 if (np <= 1) { ST(0x23c, -1); goto TAIL; }
                 int k = 0;   // [TODO 0a-scan] e7fe..e876 scan predicate untranscribed
                 float inv = 1.0f / (float)(np - 1);
@@ -2454,7 +2455,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 0xb4); ST(0x234, 0xb3); ST(0x244, 6); ST(0x250, 0xa8);
         g_p53e3c0[0] = 2; g_p53e3c0[2] = -1;
         SetActivePlayers(1);
-        ((sNetCtlV *)g_p5544b0)->NeitherServerNorClient();
+        ((sNetCtlV *)gTheGameManager.m_networkControl)->NeitherServerNorClient();
         goto TAIL;
     case 0x15:
         F(0x1ec) = 1;
@@ -2468,13 +2469,13 @@ void cMenuManager::CreateMenu(int type, int a1)
         STC(0x230, 0x53ed28); STC(0x234, 0x53ed1c); STC(0x238, 0x53ed10);
         STC(0x23c, 0x53ed04); STC(0x240, 0x53ecf8); ST(0x244, 6); ST(0x250, 0xa8);
         SetUpNetworkSessionsMenu();
-        ((sNetCtlV *)g_p5544b0)->StartClient();
+        ((sNetCtlV *)gTheGameManager.m_networkControl)->StartClient();
         goto TAIL;
     case 0x17:
         sp.x = 0.8f; sp.y = 0.78f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
         F(0x1e8) = 0;
         ST(0x248, 0xf1); fA = 0.0f;
-        if (*(int *)((char *)g_p5544b0 + 0x5c) == 1) { ST(0x230, 0xf2); ST(0x234, 0xf3); }
+        if (*(int *)((char *)gTheGameManager.m_networkControl + 0x5c) == 1) { ST(0x230, 0xf2); ST(0x234, 0xf3); }
         ST(0x238, 0xf4); ST(0x244, 6); ST(0x250, 0xa8);
         { int item = GetMenuItem(0xe);
           if (item) {
@@ -2508,7 +2509,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         ST(0x248, 0x67); fA = 0.0f;
         ST(0x230, 0xac); ST(0x234, 0x340); ST(0x244, 6); ST(0x250, 0xa8);
-        if (*(int *)((char *)g_p554484 + 0x1e34) != 1) F(0x1f4) = 1;
+        if (*(int *)((char *)gTheGameManager.m_storyMgr + 0x1e34) != 1) F(0x1f4) = 1;
         goto TAIL;
     case 0x1a: {
         int v, item;
@@ -2620,7 +2621,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         // with a 4-dword record and advances the base ONE BYTE per iteration; then 2 more calls off
         // *(0x0053e3bc)+0x7f6c at stride 0x10. Transcribed literally -- the source-level shape is NOT
         // established, so this arm is the weakest in the function.
-        {   int  *mp = g_p554494;
+        {   int  *mp = ((int *)gTheGameManager.m_bodypartMgr);
             char *q    = reinterpret_cast<char *>((unsigned long)mp[0x470 / 4]) - 8;
             long  d458 = (long)(reinterpret_cast<char *>((unsigned long)mp[0x458 / 4])
                                - reinterpret_cast<char *>((unsigned long)mp[0x470 / 4]));
@@ -2662,14 +2663,14 @@ void cMenuManager::CreateMenu(int type, int a1)
         ((sCarSelV *)item)->Begin(0, sp, 1.0f, eax, 1, 1);
         *(int *)((char *)item + 0x1c) = 1;
         for (i = 0; i < 5; i++) {
-            char **src = (char **)((char *)g_p554470 + counts[i] * 4 + 0x180);
+            char **src = (char **)((char *)gTheGameManager.m_secondaryMgr + counts[i] * 4 + 0x180);
             total += sets[i];
             for (j = 0; j < sets[i]; j++) ((sCarSelV *)item)->AddCar(src[j]);
         }
         if (flag) {
             sCarLockV *lock = (sCarLockV *)((char *)g_p53e3bc + 0x240);
             char      *cc   = (char *)g_p53e3bc + 0x94c;
-            char      **names = (char **)((char *)g_p554470 + 0x180);
+            char      **names = (char **)((char *)gTheGameManager.m_secondaryMgr + 0x180);
             int        n     = g_carInfo[11];
             for (i = 0; i < 0x28; i++) { ((sCarSelV *)item)->AddCar(cc); cc += 0x2f4; }
             for (i = 0; i < n; i++) {
@@ -2687,7 +2688,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         char *rec;
         int   acc;
         POS_ST(0.4f, 0.36f);
-        if (!(g_p53e3c0[0] == 2 && *(int *)((char *)g_p5544b0 + 0x5c) == 2)) F(0x1dc) = 1;
+        if (!(g_p53e3c0[0] == 2 && *(int *)((char *)gTheGameManager.m_networkControl + 0x5c) == 2)) F(0x1dc) = 1;
         edi = (~F(0x218)) & 1;
         TX(0x230)->SetText((unsigned short *)((char *)g_p53e3bc + 20 * edi + 4), 0, 0.0f);
         ST(0x250, 0xb7);
@@ -2732,7 +2733,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x24:
         ST(0x248, 0x16); fA = 1.0f;
         ST(0x230, 0x17); ST(0x234, 8); ST(0x238, 9); ST(0x23c, 0x19);
-        ST(0x244, (*(int *)((char *)g_p55447c + 0xe4) != 0) ? 0x23a : 0x247);
+        ST(0x244, (*(int *)((char *)gTheGameManager.m_foyerMgr + 0xe4) != 0) ? 0x23a : 0x247);
         goto TAIL;
     case 0x25: {
         int item;
@@ -2797,7 +2798,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         { int t = F(0x204);
           id = (t == 2) ? 0x340 : (t == 1) ? 0x83 : 0x119; }
         ST(0x230, id);
-        slot = (*g_p554450 != 0) ? 0x24c : 0x250;
+        slot = (*((int *)gTheGameManager.m_gameMode) != 0) ? 0x24c : 0x250;
         ST(slot, 0x1c);
         item = GetMenuItem(1);
         if (!item) goto TAIL;

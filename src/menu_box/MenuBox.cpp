@@ -4,6 +4,7 @@
 #include "MenuBox.h"
 #include "Overlay.h"         // sOverlayProps + cOverlay + cBGRA + cOverlayManager::GetOverlay (0x4b33b0)
 #include "ArrayConstruct.h"  // ArrayConstruct (0x401020) + TrivialElementCtor (0x409190)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 extern cOverlayManager gOverlayMgr;   // 0x00655228 (per-TU extern, as in BuilderCommon/DemoMode/MenuItems)
 
@@ -214,7 +215,7 @@ void cMenuBoxManager::ShutDown()
 {
     int h = m_field1c;
     if (h != 0)
-        g_overlayTexMgr->RemoveMenuBoxTextures(h);
+        gTheGameManager.m_overlayTextureMgr->RemoveMenuBoxTextures(h);
     cMenuBox **p = &m_boxes[5];
     int i = 6;
     do {
@@ -235,7 +236,7 @@ void cMenuBoxManager::Begin(int mode)
 {
     if (m_field1c == 0 && mode != 0) {
         m_field1c = mode;
-        g_overlayTexMgr->LoadMenuBoxTextures(mode);   // 0x004360d0 -- was called here under the stale
+        gTheGameManager.m_overlayTextureMgr->LoadMenuBoxTextures(mode);   // 0x004360d0 -- was called here under the stale
                                                       // name "Acquire" (renamed in OverlayTextures.h but
                                                       // never updated at this call site), which broke the
                                                       // whole TU's compile and left 8 goldens NOLABEL.
@@ -248,7 +249,7 @@ void cMenuBoxManager::Begin(int mode)
 void cMenuBoxManager::End()
 {
     if (m_field1c != 0) {
-        g_overlayTexMgr->RemoveMenuBoxTextures(m_field1c);
+        gTheGameManager.m_overlayTextureMgr->RemoveMenuBoxTextures(m_field1c);
         SwitchOnOff(0);
         m_field1c = 0;
     }
@@ -279,7 +280,7 @@ void cMenuBoxManager::SwitchOnOff(int on)
     if (m_field1c != 0 || on != 0) {
         m_field18 = on;
         if (on != 0)
-            m_boxes[0]->Begin(0, g_menuManager);
+            m_boxes[0]->Begin(0, ((char *)gTheGameManager.m_menuMgr));
         else
             SwitchBoxesOff(0);
     }
@@ -296,7 +297,7 @@ void cMenuBoxManager::Update(float dt)
 {
     // TWO SEPARATE EARLY RETURNS, not one combined `&&` guard: that is the twin's shape and it changes
     // the whole branch layout (a combined guard cost 24 CONTROL_FLOW diffs / CF 71%).
-    cMBMMenuMgr *mm = ((cMBMMenuMgr *)g_menuManager);
+    cMBMMenuMgr *mm = ((cMBMMenuMgr *)gTheGameManager.m_menuMgr);
     if (m_field18 == 0)
         return;
     if (m_field1c == 0)
@@ -337,14 +338,14 @@ void cMenuBoxManager::Update(float dt)
         } else if (*(int *)((char *)m_boxes[2] + 0x4c) == -1) {
             m_boxes[2]->Begin(2, *(void **)((char *)mm + 0x20c));
         }
-        void *sec = *(void **)(*(char **)((char *)g_secondaryManager + 0x8c));
+        void *sec = *(void **)(*(char **)((char *)gTheGameManager.m_secondaryMgr + 0x8c));
         if (sec == 0) {
             int sel = *(int *)((char *)m_boxes[1] + 0x4c);
             int st  = *(int *)((char *)m_boxes[1] + 0x54);
             if (sel != -1 && st != 1 && st != 2)
                 m_boxes[1]->Fn418230();
         } else if (*(int *)((char *)m_boxes[1] + 0x4c) == -1) {
-            m_boxes[1]->Begin(3, *(void **)((char *)g_secondaryManager + 0x8c));
+            m_boxes[1]->Begin(3, *(void **)((char *)gTheGameManager.m_secondaryMgr + 0x8c));
         }
         int k = 6;
         cMenuBox **b = m_boxes;
@@ -473,7 +474,7 @@ void cMenuBox::Begin(int mode, void *arg)
         // `not ecx` / `test cl,1`). Writing the equivalent `(x & 1) == 0` folds to a single
         // `test byte ptr [ecx+0x218],1` and loses three instructions -- the `~` is really in the source.
         // Fall-through arm is the 0 store, so `== 0` (not `!= 0`) is the tested form.
-        else if ((~*(unsigned int *)(g_menuManager + 0x218) & 1) == 0)
+        else if ((~*(unsigned int *)(((char *)gTheGameManager.m_menuMgr) + 0x218) & 1) == 0)
             *(int *)((char *)this + 0x6c) = 0;
         else
             *(int *)((char *)this + 0x6c) = 1;

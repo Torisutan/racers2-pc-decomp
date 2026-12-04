@@ -9,6 +9,7 @@
 #include "ReverbArea.h"           // g_reverbState @0x005544bc + ListenerHasCutToNewPosition
 #include "CinematicDirector.h"    // SPINE: cCinematicDirector::Instance() 0x0045ba20 + GetViewportState 0x0045c210
 #include <math.h>
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The default cinematic camera every object-bound shot falls back to (a cCinematicCamera pointer: the
 // InitShot* bodies load the dword and store it into the shot's camera slot).
@@ -99,7 +100,7 @@ int cCinematicOperator::TimeCondition(float dt)
         cam->m_velSuppress = 2;
         // g_reverbState is typed as the narrower cReverbHost view; ListenerHasCutToNewPosition is
         // declared on cReverbAreaManager, which ReverbArea.h documents as the SAME class.
-        ((cReverbAreaManager *)g_reverbState)->ListenerHasCutToNewPosition();
+        ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->ListenerHasCutToNewPosition();
     }
     m_camera->StoreCamVel();
 

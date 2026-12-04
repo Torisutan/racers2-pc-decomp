@@ -16,6 +16,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // `struct cGeneralStaticCtorView { void CtorBase(eObjType, sInitGeneralStatic *); }` for it -- one function
 // under two class names, so a duplicate mangled symbol. Collapsed 2026-07-30 (alias closure).
 #include "LegoBricks.h"   // cGeneralStatic::Construct 0x004a3cd0 (+ the sInitGeneralStatic fwd decl)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 extern int cGoldenBrick_vt;     // 0x00530f3c  primary vtable (scalar-deleting dtor)
 extern int cGoldenBrick_vt58;   // 0x00530eec  secondary interface vtable @+0x58
 
@@ -70,8 +71,8 @@ void cGoldenBrick::ShutDownObject()
         ((cGBSubObject *)GB(0xc4))->ScalarDtor(1);
         GB(0xc4) = 0;
     }
-    if (g_storyMgr != 0)
-        g_storyMgr->UnregisterGoldenBrick(this);
+    if (gTheGameManager.m_storyMgr != 0)
+        gTheGameManager.m_storyMgr->UnregisterGoldenBrick(this);
 }
 
 // cGoldenBrick::GetObjectSize()  (OG 0x0043b540; PS2 cGoldenBrick::GetObjectSize) -- the object size.

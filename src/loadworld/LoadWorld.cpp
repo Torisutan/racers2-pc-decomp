@@ -10,6 +10,7 @@
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->FreeMemory (teardown)
 #include "Object.h"         // eObjType (spine) + cObject base ctor (0x4a2e20) for the cLegoWorld ctor
 #include "FileName.h"       // sFileName value type (128B name buffer) — the ctor's source-name copy
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -282,12 +283,12 @@ public:
 };
 
 // The menu/session state object the WM_CHAR path consults, already named in src/menu/Menu.cpp.
-extern char *g_menuStateObj;   // 0x005544b0
+// g_menuStateObj: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cKeyboardBuffer as slot 14 uses it: a DIRECT (non-virtual) thiscall on the buffer embedded at
 // g_menuStateObj+0xdc0. Reconstructed and byte-matched elsewhere as cKeyboardBuffer::WriteChar(unsigned
 // short) in src/network/NetworkHelper.cpp (0x00494f40, DONE) -- per-TU view here, declared-only.
-struct cAppKeyboardBuffer { void WriteChar(unsigned short ch); };   // 0x00494f40
+#include "NetworkControl.h"   // cNetworkControl (m_serverState/m_clientState/m_unk2a84, m_chat.m_keyboard = cKeyboardBuffer @+0xdc0; WriteChar 0x00494f40)
 
 // ===== cApplication (base) =========================================================================
 
@@ -438,10 +439,10 @@ int cLegoRacer2Application::WindowProcessor(unsigned int hWnd, unsigned int uMsg
     if (uMsg != 0x102)
         return 1;
 
-    if (g_menuStateObj != 0 &&
-        (*(int *)(g_menuStateObj + 0x60) == 2 || *(int *)(g_menuStateObj + 0x64) == 4) &&
-        *(void **)(g_menuStateObj + 0x2a84) != 0) {
-        ((cAppKeyboardBuffer *)(g_menuStateObj + 0xdc0))->WriteChar((unsigned short)wParam);
+    if (gTheGameManager.m_networkControl != 0 &&
+        (gTheGameManager.m_networkControl->m_serverState == 2 || gTheGameManager.m_networkControl->m_clientState == 4) &&
+        gTheGameManager.m_networkControl->m_unk2a84 != 0) {
+        gTheGameManager.m_networkControl->m_chat.m_keyboard.WriteChar((unsigned short)wParam);
         return 0;
     }
     return 1;

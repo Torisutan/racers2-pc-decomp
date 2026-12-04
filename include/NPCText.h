@@ -63,6 +63,8 @@ struct cNPCTextManager : cObject {
 //   g_jibberSink       void *             ScriptedEvents.h     (writes the jibber flag to +0x6c)
 // The cCBNpcTextMgr view is retained as a cast: it NAMES +0x5c, which CarBuilderManager.cpp otherwise reads
 // as a raw `*(int *)((char *)ptr + 0x5c)` -- the same field, so the view is the only place it has a name.
+// TRANSITIONAL (split-variable 2026-12-04): storage is a cGameManager member; this extern stays only
+// for TUs still under another collaborator's claim. New code: gTheGameManager.<member>.
 extern cNPCTextManager *g_npcTextMgr;   // 0x00554490  [name repo-local; class attested]
 
 #endif // LR2_NPCTEXT_H

@@ -21,7 +21,6 @@
 struct cCPHolder { char pad[0x64]; cCheckPointSupervisor *cp; };  // its +0x64 = the checkpoint supervisor
 // 0x00554474 is ONE object; the `((cCPHolder *)g_raceMgr)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "RaceControl.h"   // g_raceMgr @0x00554474
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
 #include "PoolConstants.h"   // g_one52f2d0, g_two52f8a4 (2.0f), g_fifth52f6e4 (0.2f), g_five530930 (5.0f)
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0 (the physics tick length)
 
@@ -116,10 +115,10 @@ void cLegoRacer::FreezePlayer(int freeze)
 // their stack slots and saves only EDI. A whole-function register-coloring divergence not controllable from C.
 void cLegoRacer::ChangeCurrentMobile(cGeneralMobile *from, cGeneralMobile *to)
 {
-    if (g_quitState.a != 3) {
+    if (gTheGameManager.m_gameMode != 3) {
         m_aiSupervisor->ChangeRegisteredObject(from, to);
-        if (g_quitState.a == 4)
-            ((cCPHolder *)g_raceMgr)->cp->ChangeRegisteredObject(from, to);
+        if (gTheGameManager.m_gameMode == 4)
+            ((cCPHolder *)gTheGameManager.m_raceMgr)->cp->ChangeRegisteredObject(from, to);
         m_mobile = to;
         return;
     }
@@ -131,7 +130,7 @@ void cLegoRacer::ChangeCurrentMobile(cGeneralMobile *from, cGeneralMobile *to)
 void cLegoRacer::SetIgnoreControllerInputs(int ignore)
 {
     if (ignore) m_flags |= 1; else m_flags &= ~1;
-    if (g_quitState.a != 3) {
+    if (gTheGameManager.m_gameMode != 3) {
         cAISupervisor *ai = m_aiSupervisor;
         ai->SetAIObjectSleeping(m_mobile, ignore);
     }
@@ -160,7 +159,7 @@ void cLegoRacer::SetRacerControl(int mode)
         obj->StartControl();
     }
     m_racerControl = mode;
-    if (g_quitState.a != 3) {
+    if (gTheGameManager.m_gameMode != 3) {
         cAISupervisor *ai = m_aiSupervisor;
         ai->SetAIObjectSleeping(m_mobile, 0);
     }
@@ -278,7 +277,7 @@ void cRacerGhostCar::GhostLapChecker(int store)
 // current mobile's flag (@+0x3c off +0x120) is 1, else 4.
 int cLegoRacer::GetCinematicInterestRating()
 {
-    cLegoWeapon *w = g_weaponsManager->DoesRacerHaveAWeapon((cLegoRacer *)this);
+    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
     if (w != 0 && w->m_kind == 7)
         return 0;
     if (m_rating19c > g_zero52f2f0) return 10;
@@ -358,7 +357,7 @@ int cLegoRacer::CanHaveShield()
 // which is what forces the eax form there). this-in-ecx scheduling floor; functionally exact. Not blessed.
 int cLegoRacer::IsStealthy()
 {
-    cLegoWeapon *w = g_weaponsManager->DoesRacerHaveAWeapon((cLegoRacer *)this);
+    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
     if (w == 0)
         return 0;
     if (w->m_kind != 7)
@@ -406,8 +405,8 @@ extern const char g_racerNameFmt[];                                // 0x00542d98
 // 0x005544dc is the array include/CinematicGameInterface.h owns; this TU spelled it
 // `g_racerViewportCameras`, minting a second symbol (link-closure alias collapse, 2026-07-30). Same name
 // AND type there, so repeating the extern here costs no symbol and avoids adding a header dependency.
-extern int   g_viewportCameras[];                                  // 0x005544dc  per-viewport camera ids
-extern char *g_racerInitBlocks[];                                  // 0x00554508  per-type sInitLegoRacer*
+// g_viewportCameras: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
+// g_racerInitBlocks: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // The three racer subclasses' constructors and the ghost-car ctor, all named by the PS2 twin. They are
 // THISCALL member constructors -- the OG sets the receiver with `mov ecx,<allocation>` and pushes only the
 // init argument. Declaring them as cdecl free functions instead pushes the allocation as a first argument
@@ -436,9 +435,9 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 
     idx = 0;                                    // parameter slot reused on purpose — see the note above
     if (*(int *)(rec + 0x10) != -1)
-        idx = g_viewportCameras[*(int *)(rec + 0x10)];
+        idx = ((int *)gTheGameManager.m_cameras)[*(int *)(rec + 0x10)];
 
-    char *init = g_racerInitBlocks[*(int *)rec];
+    char *init = ((char **)gTheGameManager.m_playerRecords)[*(int *)rec];
 
     String24 name(buf);
     *(String24 *)(init + 4) = name;             // 24-byte struct assign -> rep movsd
@@ -657,10 +656,10 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
     if (cCinematicDirector::Instance()->GetViewportState(F(0x58)) == 1)
         return 0;
 
-    if (*(int *)(*(char **)((char *)g_secondaryManager + 0x17c) + 0x178) & 0x400) {
+    if (*(int *)(*(char **)((char *)gTheGameManager.m_secondaryMgr + 0x17c) + 0x178) & 0x400) {
         // ---- CUT camera body ----
         V = *((cMobilePhysics *)((char *)*(char **)(b + 0x1e8) + 0x58))->GetPosition();
-        void *area = ((cReverbAreaManager *)g_reverbState)->GetReverbArea(V);
+        void *area = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->GetReverbArea(V);
         int n;
         if (area == 0 && (F(0xd8) & 4) == 0)
             n = 1;
@@ -737,8 +736,8 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
         // ---- normal chase-camera body ----
         if (gpRaceData->m_mode == 1)
             speed = g_pt69999999_52f6e0 * speed;
-        if ((g_quitState.a == 5 && *(int *)((char *)g_battleMgr + 0x58) < 3) ||
-            (g_quitState.a == 4 && *(int *)((char *)g_raceMgr + 0x58) < 2)) {
+        if ((gTheGameManager.m_gameMode == 5 && *(int *)((char *)gTheGameManager.m_battleMgr + 0x58) < 3) ||
+            (gTheGameManager.m_gameMode == 4 && *(int *)((char *)gTheGameManager.m_raceMgr + 0x58) < 2)) {
             pitch = g_1pt5_52fa70 * pitch;
             speed = 0.0f;
         }
@@ -838,7 +837,7 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
             cam->PointAtThereFromHere(Q, P, S);
         }
 
-        int fl = *(int *)(*(char **)((char *)g_secondaryManager + 0x17c) + 0x178);
+        int fl = *(int *)(*(char **)((char *)gTheGameManager.m_secondaryMgr + 0x17c) + 0x178);
         if ((fl & 0x1000) && !(fl & 0x400)) {
             float fq = (float)sqrt(CAMVEC->x * CAMVEC->x + CAMVEC->y * CAMVEC->y + CAMVEC->z * CAMVEC->z)
                      * g_2pt2374146_53189c * g_1over130_53193c;
@@ -983,7 +982,7 @@ void cLegoRacer::TriggerShield(float duration)
     if (session == 0)
         return;
     if (m_i64 != 2) {
-        if (g_storyMgr->m_current.m_carUpgrades.HasCarUpgrade(1) == 0)
+        if (gTheGameManager.m_storyMgr->m_current.m_carUpgrades.HasCarUpgrade(1) == 0)
             return;
     }
     if (m_shieldTimeLeft > g_zero52f2f0)
@@ -1035,7 +1034,7 @@ struct cRacerSndV { void PlaySound(int snd); };
 // [inferred] the object at 0x005544b4. **DELIBERATELY NOT NAMED**: three TUs already spell this global
 // three different ways (g_gravitySource5544b4 in LegoCar.cpp, g_bonusOwner5544b4, g_bonusTimerObj5544b4),
 // so it has no settled typed home and this TU does not invent a fourth. Address-named, cast at use.
-extern void *g_obj5544b4;   // 0x005544b4
+// g_obj5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 extern String24 LRMSG_PlayerWantsWeapon;   // 0x00576f80 "PLAYER WANTS WEAPON"
 extern String24 LRMSG_HitAPickup;          // 0x00577078 "HIT A PICKUP"
@@ -1066,17 +1065,17 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
             sRacerWantsWeapon s;
             s.racer = this;
             s.extra = param;
-            ((sRacerMsgTarget *)g_weaponsManager)->ProcessMessage(LRMSG_PlayerWantsWeapon, &s);
+            ((sRacerMsgTarget *)gTheGameManager.m_weaponsMgr)->ProcessMessage(LRMSG_PlayerWantsWeapon, &s);
         }
     }
 
     // THE ONLY ARM THAT RETURNS, on both paths.
     if (msg == LRMSG_HitRacer) {
-        if (g_quitState.a == 6) {
-            ((sRacerMsgTarget *)g_obj5544b4)->Slot27();
+        if (gTheGameManager.m_gameMode == 6) {
+            ((sRacerMsgTarget *)gTheGameManager.m_bonusGameMgr)->Slot27();
             return;
         }
-        cLegoWeapon *w = g_weaponsManager->DoesRacerHaveAWeapon((cLegoRacer *)this);
+        cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
         if (w != 0)
             ((sRacerMsgTarget *)w)->ProcessMessage(LRMSG_HitRacer, param);
         return;
@@ -1085,13 +1084,13 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
     if (msg == LRMSG_HitAGoldenBrick) {
         if (m_racerControl == 1) {
             ((cRacerSndV *)this)->PlaySound(4);
-            g_storyMgr->GoldenBrickCollected((cGoldenBrick *)param);
+            gTheGameManager.m_storyMgr->GoldenBrickCollected((cGoldenBrick *)param);
         }
     }
 
     if (msg == LRMSG_HitABonusVortex) {
         if (m_racerControl == 1)
-            g_storyMgr->BonusVortexActivated((const cBonusVortex *)param);
+            gTheGameManager.m_storyMgr->BonusVortexActivated((const cBonusVortex *)param);
     }
 
     if (msg == LRMSG_HitByCorkScrew)
@@ -1110,6 +1109,6 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
 
     if (msg == LRMSG_HitABonusPickup) {
         if (m_racerControl == 1)
-            ((sRacerMsgTarget *)g_obj5544b4)->Slot26(param);
+            ((sRacerMsgTarget *)gTheGameManager.m_bonusGameMgr)->Slot26(param);
     }
 }

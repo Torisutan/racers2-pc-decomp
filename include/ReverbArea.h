@@ -93,7 +93,7 @@ typedef char _chk_cRAM_areas[((unsigned)&((cReverbAreaManager *)0)->m_areas == 0
 typedef char _chk_cRAM_cur[((unsigned)&((cReverbAreaManager *)0)->m_curType == 0x88) ? 1 : -1];
 typedef char _chk_cRAM_lst[((unsigned)&((cReverbAreaManager *)0)->m_listeners == 0xac) ? 1 : -1];
 typedef char _chk_cRAM_cut[((unsigned)&((cReverbAreaManager *)0)->m_listenerCut == 0xb4) ? 1 : -1];
-extern cReverbAreaManager *g_reverbState;   // 0x005544bc
+// g_reverbState: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 extern int g_reverbValue;            // 0x0054225c (value restored into g_reverbState->m_curType)
 // The init params object @cReverbInit+0x44 (fields +0x4c/+0x50/+0x54 fed to SetReverbParams).
 // t545: f50/f54 retyped int -> float to match the oracle's `Fiff`. This is REQUIRED for byte-neutrality,

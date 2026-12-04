@@ -50,6 +50,7 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 
 // The effects-manager singleton; its camera-shaker sub-object hangs at +0x68 (cEffectsManager::camShaker).
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The reference animation rate, 30 fps. Same object src/skeleton/WalkerSkeleton.cpp names -- identical
 // spelling and type, so it is one symbol shared, not a duplicate.
@@ -133,7 +134,7 @@ int cLegoStomperMech::UpdateObject(float dt)
                 em->Emit();
             dt = step[0];
             if (dt != 0.0f)
-                ((cEffectCameraShaker *)g_effectsManager->camShaker)
+                ((cEffectCameraShaker *)gTheGameManager.m_effectsMgr->camShaker)
                     ->MakeAShake(3, pos, 0.15f, 45.0f, dt, 0);
         }
         r = 1;

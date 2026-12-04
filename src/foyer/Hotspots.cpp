@@ -8,6 +8,7 @@
 struct sInitFoyerManager;           // opaque init descriptor passed to the manager ctor
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 #include "Object.h"                  // cObject spine base (0x58 bytes, polymorphic; ctor FUN_004a2e20)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cFoyerManager — front-end hub, cObject-derived. Own fields begin at 0x58.
 struct cFoyerManager : cObject {
@@ -38,7 +39,7 @@ struct cFoyerManager : cObject {
 };
 
 // The global foyer manager singleton (child objects self-register through it on Init/ShutDown).
-extern cFoyerManager *g_foyerManager;   // 0x0055447c
+// g_foyerManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cFoyerHotSpot — a foyer hotspot trigger object; registers itself with the manager.
 struct cFoyerHotSpot : cObject {
@@ -57,15 +58,15 @@ struct cFoyerHotSpot : cObject {
 void cFoyerHotSpot::InitialiseObject()
 {
     cObject::InitialiseObject();
-    g_foyerManager->RegisterHotSpot(this);
+    gTheGameManager.m_foyerMgr->RegisterHotSpot(this);
 }
 
 // cFoyerHotSpot::ShutDownObject()  (OG FUN_0043c310, 0x0043c310, 0x1c bytes)
 // Unregister from the manager (if any), then chain the base ShutDown.
 void cFoyerHotSpot::ShutDownObject()
 {
-    if (g_foyerManager)
-        g_foyerManager->UnregisterHotSpot(this);
+    if (gTheGameManager.m_foyerMgr)
+        gTheGameManager.m_foyerMgr->UnregisterHotSpot(this);
     cObject::ShutDownObject();
 }
 

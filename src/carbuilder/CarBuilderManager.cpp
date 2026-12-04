@@ -60,6 +60,7 @@ Vector CarDisplayCarPosition;            // 0x005715e8  <- stub 0x00467760
 #include "Minifigs.h"       // cLegoMiniFig part setters + gBodypartMgr @0x00554494
 #include "Secondaries.h"    // cSecondaryManager::GetMiniFig (0x00429180)
 #include "CharacterInfo.h" // sCharacterInfo — the 4-int appearance record SetUpMiniFig copies
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 // placement new comes from include/CollisionSystem.h (included below); do not redefine it here.
 // 0x00554490: was `g_npcTextMgr` here, a second symbol on NPCText.h's g_npcTextMgr (included above).
 
@@ -237,7 +238,7 @@ void cCarBuilderManager::SetUpMiniFig()
 {
     if (*(int *)((char *)this + 0x27dc) == -1)
         *(int *)((char *)this + 0x27dc) =
-            g_secondaryManager->GetMiniFig(*(cLegoMiniFig **)((char *)this + 0x27d8));
+            gTheGameManager.m_secondaryMgr->GetMiniFig(*(cLegoMiniFig **)((char *)this + 0x27d8));
 
     // The appearance record is COPIED into a local sCharacterInfo, not read field-by-field through a
     // pointer: the OG stores all four values into stack slots (and `legs` into TWO, the tell of a struct
@@ -252,10 +253,10 @@ void cCarBuilderManager::SetUpMiniFig()
     // All four counts are read UP FRONT, not inline at each clamp: the OG loads +0x470/+0x458/+0x460/+0x468
     // in one block and spills them, which together with the four record values is what makes its frame 40
     // bytes. Reading them at the point of use keeps everything in registers and loses the whole shape.
-    int nHead = *(int *)((char *)gBodypartMgr + 0x458);
-    int nFace = *(int *)((char *)gBodypartMgr + 0x470);
-    int nTorso = *(int *)((char *)gBodypartMgr + 0x460);
-    int nLegs = *(int *)((char *)gBodypartMgr + 0x468);
+    int nHead = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x458);
+    int nFace = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x470);
+    int nTorso = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x460);
+    int nLegs = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x468);
 
     if (head < nHead - 8 || nHead <= head)
         head = nHead - 8;
@@ -285,8 +286,8 @@ void cCarBuilderManager::SetUpMiniFig()
 void cCarBuilderManager::End()
 {
     m_state = -1;
-    if (g_npcTextMgr->npcType == 0)
-        g_npcTextMgr->RemoveNPCText(0);
+    if (gTheGameManager.m_npcTextMgr->npcType == 0)
+        gTheGameManager.m_npcTextMgr->RemoveNPCText(0);
     m_brickMgr->ClearBrickManager();
     m_carDisplay->DestroyCar();
     m_overlays.Hide();
@@ -336,7 +337,7 @@ void cCarBuilderManager::LoadPreBuiltCars()
         // DOWN-counting trip counter (the OG's `dec eax; jnz`), with the total kept for the second section.
         int cnt = last - first + 1;
         n = cnt;
-        int *src = (int *)((char *)g_secondaryManager + 0x180 + first * 4);
+        int *src = (int *)((char *)gTheGameManager.m_secondaryMgr + 0x180 + first * 4);
         int *dst = (int *)((char *)this + 0x34);
         do {
             *dst++ = *src++;
@@ -507,7 +508,7 @@ void cCarBuilderManager::SetUpLights()
     int a = *(int *)(base + 0x27bc);
     if (a == -1)
         *(int *)(base + 0x27bc) =
-            g_secondaryManager->GetAmbientLight(*(cAmbientLight **)(base + 0x27b8));
+            gTheGameManager.m_secondaryMgr->GetAmbientLight(*(cAmbientLight **)(base + 0x27b8));
 
     ((sBuilderLightObj *)*(void **)(base + 0x27b8))->colour = g_builderLightColour5714b0;
     ((cAmbientLight *)*(void **)(base + 0x27b8))->SetLightInfo();
@@ -516,7 +517,7 @@ void cCarBuilderManager::SetUpLights()
     cDirectionalLight **lp = (cDirectionalLight **)(base + 0x27c0);
     do {
         if (((int *)lp)[3] == -1) {
-            ((int *)lp)[3] = g_secondaryManager->GetDirectionalLight(*lp);
+            ((int *)lp)[3] = gTheGameManager.m_secondaryMgr->GetDirectionalLight(*lp);
             d->dir.Normalise();                       // return value (the length) deliberately discarded
             sBuilderLightObj *L = (sBuilderLightObj *)*lp;
             L->b58 = d->b58;
@@ -545,7 +546,7 @@ void cCarBuilderManager::ReturnLights()
     int n = 3;
     do {
         if (*slot != -1) {
-            g_secondaryManager->ReturnDirectionalLight(*(cDirectionalLight **)(slot - 3), *slot);
+            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(*(cDirectionalLight **)(slot - 3), *slot);
             *slot = -1;
             slot[-3] = 0;
         }
@@ -554,7 +555,7 @@ void cCarBuilderManager::ReturnLights()
     } while (n != 0);
     int a = *(int *)(base + 0x27bc);
     if (a != -1) {
-        g_secondaryManager->ReturnAmbientLight(*(cAmbientLight **)(base + 0x27b8), a);
+        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(*(cAmbientLight **)(base + 0x27b8), a);
         *(int *)(base + 0x27bc) = -1;
         *(int *)(base + 0x27b8) = 0;
     }
@@ -587,7 +588,7 @@ void cCarBuilderManager::ReturnCameras()
     int i = 1;
     do {
         if (m_cameraSlot[i] != -1) {
-            g_secondaryManager->ReturnCamera3D(m_cameras[i], m_cameraSlot[i]);
+            gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_cameras[i], m_cameraSlot[i]);
             m_cameraSlot[i] = -1;
             m_cameras[i] = 0;
         }
@@ -601,7 +602,7 @@ void cCarBuilderManager::ReturnMiniFig()
 {
     int i = m_minifigSlot;
     if (i != -1) {
-        g_secondaryManager->ReturnMiniFig(m_minifig, i);
+        gTheGameManager.m_secondaryMgr->ReturnMiniFig(m_minifig, i);
         m_minifig = 0;
         m_minifigSlot = -1;
     }
@@ -712,7 +713,7 @@ void cCarBuilderManager::GoBackToScrollingMenu()
     menu->MakeSureCurrentItemIsEnabled();
     ((cBrickManager *)*(void **)(b + 0x20))->DeselectCurrentBrick();
     *(int *)(b + 8) = 1;
-    g_npcTextMgr->StartNPCText(0, 3, -1.0f, *(int *)(b + 0xc));
+    gTheGameManager.m_npcTextMgr->StartNPCText(0, 3, -1.0f, *(int *)(b + 0xc));
 }
 
 // cCarBuilderManager::DisableMenuItems()  (OG 0x004696e0, 0xb5 bytes; PS2

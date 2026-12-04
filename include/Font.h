@@ -48,6 +48,6 @@ struct cLegoFontManager {
 // all fit this class: one called DestroyFonts/LoadFonts (this class's attested methods), the others
 // read m_fonts[0], m_fonts[1] and m_fonts[1..2]. TYPE is attested (cLegoFontManager, Font.cpp); the
 // NAME is REPO-LOCAL -- LR2.MAP has no data symbol for it. TODO attest.
-extern cLegoFontManager *g_legoFontMgr;   // 0x005544c4  [name repo-local, type attested]
+// g_legoFontMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_FONT_H

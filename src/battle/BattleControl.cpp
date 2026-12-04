@@ -14,6 +14,7 @@
 #include "BattleManager.h"
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer 0x004496a0 (the real class behind the cBattleRacer view)
 #include "NetworkControl.h"   // g_netManager @0x00549fbc -- the survivor for the former g_battleView
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 
 void operator delete(void* p);                  // 0x004a41b0
@@ -80,8 +81,8 @@ void cBattleManager::RestartBattle()
 void cBattleManager::QuitBattle()
 {
     EndBattle(1);
-    g_quitState.a = 2;
-    g_quitState.b = 0;
+    gTheGameManager.m_gameMode = 2;
+    gTheGameManager.m_stateStarted = 0;
 }
 
 // cBattleManager::GetFightPosition(cLegoRacer*)  (OG 0x00406980, 0x36 bytes)
@@ -129,7 +130,7 @@ int cBattleManager::CheckHumanRacersForButtonPress(int button)
             i++;
         } while (i < gpRaceData->m_numRacers);
     }
-    return g_secondaryManager->GetButtonPressed(1);
+    return gTheGameManager.m_secondaryMgr->GetButtonPressed(1);
 }
 
 // cBattleManager::EndBattle(int)  (OG 0x00406880, 0xa7 bytes; PS2 EndBattle__14cBattleManagerFi
@@ -140,8 +141,8 @@ int cBattleManager::CheckHumanRacersForButtonPress(int button)
 // and the session pointer is RELOADED from 0x0053e3c0 on every use -- both as the OG has them.
 void cBattleManager::EndBattle(int destroyTrack)
 {
-    (*(cBattleMsgBox **)((char *)g_secondaryManager + 0x8c))->End();
-    g_hudManager->ClearAllHUDs();
+    (*(cBattleMsgBox **)((char *)gTheGameManager.m_secondaryMgr + 0x8c))->End();
+    gTheGameManager.m_hudMgr->ClearAllHUDs();
     if (gpRaceData->m_mode == 2)
         ((cBattleView *)g_netManager)->SetBattleView(0);
 
@@ -159,7 +160,7 @@ void cBattleManager::EndBattle(int destroyTrack)
     }
 
     *(int *)((char *)this + 0x58) = 8;
-    g_weaponsManager->DeActivateAllWeapons();
+    gTheGameManager.m_weaponsMgr->DeActivateAllWeapons();
     if (destroyTrack != 0)
         gTheGameManager.DestroyTrack();
     gTheGameManager.StopMusic();

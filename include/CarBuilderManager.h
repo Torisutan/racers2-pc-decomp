@@ -10,7 +10,7 @@
 #include "Models.h"                      // cModel::Read (0x004a7d40)
 struct cLegoMiniFig;
 class cLegoUniqueBlocks;
-extern cSecondaryManager *g_secondaryManager;   // *(cSecondaryManager**)0x00554470
+// g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Wheel-model filename table walked by LoadWheelModels: 14 fixed-width (0x80) name slots; an empty first byte
 // means "no model" (a null handle is stored). Table end = &g_wheelModelNames[14] (0x0056e098).

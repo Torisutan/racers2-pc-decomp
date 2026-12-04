@@ -27,6 +27,6 @@ struct cCollisionSFXManager {
 
 // The singleton. A POINTER, not an object -- SetFeedback reaches it with `mov ecx,[0x005544c8]`, unlike
 // gTheGameManager which is loaded as an immediate address. [ADDRESS-NAMED; PENDING USER DECISION]
-extern cCollisionSFXManager *g_collisionSFX5544c8;   // 0x005544c8
+// g_collisionSFX5544c8: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // COLLISIONSFXHOLDER_H

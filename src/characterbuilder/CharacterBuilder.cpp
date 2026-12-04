@@ -10,12 +10,13 @@
 #include "GameData.h"       // gpGameData (saved per-world part choices)
 #include "NPCText.h"        // g_npcTextMgr + StartNPCText
 #include "Point.h"          // sPoint
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 // placement new: provided by include/CollisionSystem.h (reached via Minifigs.h). Defining it here too
 // is a redefinition (C2084), so this TU relies on that one.
 
 // The cSecondaryManager singleton the builder borrows its minifig/camera/lights from (same slot 0x554470
 // as Select Racer/Select Car). Loaded as `mov ecx,[0x554470]`.
-extern cSecondaryManager *g_secondaryManager;   // 0x00554470
+// g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 extern float g_tenth532724;                // 0x00532724  (0.1f, from the float const pool)
 
 // cCharacterBuilderManager::ReturnMiniFig()  (OG 0x00464a60, 0x35 bytes; PS2 0x00271b30) — hand the borrowed
@@ -24,7 +25,7 @@ extern float g_tenth532724;                // 0x00532724  (0.1f, from the float 
 void cCharacterBuilderManager::ReturnMiniFig()
 {
     if (m_miniFigId != -1) {
-        g_secondaryManager->ReturnMiniFig(m_miniFig, m_miniFigId);
+        gTheGameManager.m_secondaryMgr->ReturnMiniFig(m_miniFig, m_miniFigId);
         m_miniFig = 0;
         m_miniFigId = -1;
     }
@@ -35,7 +36,7 @@ void cCharacterBuilderManager::ReturnMiniFig()
 void cCharacterBuilderManager::ReturnCamera()
 {
     if (m_cameraId != -1) {
-        g_secondaryManager->ReturnCamera3D(m_camera, m_cameraId);
+        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraId);
         m_camera = 0;
         m_cameraId = -1;
     }
@@ -57,7 +58,7 @@ void cCharacterBuilderManager::ReturnLights()
     do {
         if (*p != -1) {
             cDirectionalLight **out = (cDirectionalLight **)(p - 2);   // transient (esi-8), computed in-guard
-            g_secondaryManager->ReturnDirectionalLight(*out, *p);
+            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(*out, *p);
             *p = -1;
             *out = 0;
         }
@@ -66,7 +67,7 @@ void cCharacterBuilderManager::ReturnLights()
     } while (i != 0);
     if (m_ambientId != -1) {
         cAmbientLight **amb = &m_ambient;
-        g_secondaryManager->ReturnAmbientLight(*amb, m_ambientId);
+        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(*amb, m_ambientId);
         m_ambientId = -1;
         *amb = 0;
     }
@@ -134,7 +135,7 @@ void cCharacterBuilderManager::End()
 {
     m_mode = -1;
 
-    if (((cCBNpcTextMgr *)g_npcTextMgr)->busy == 0)
+    if (((cCBNpcTextMgr *)gTheGameManager.m_npcTextMgr)->busy == 0)
         RemoveNPCText_460050(0);
 
     m_overlays.Hide();
@@ -174,7 +175,7 @@ void cCharacterBuilderManager::End()
 void cCharacterBuilderManager::SetUpCamera()
 {
     cCamera **cam = &m_camera;
-    m_cameraId = g_secondaryManager->GetCamera3D(*cam);
+    m_cameraId = gTheGameManager.m_secondaryMgr->GetCamera3D(*cam);
 
     float fw = (float)g_screenSize->w;
     float fh = (float)g_screenSize->h;
@@ -218,9 +219,9 @@ void cCharacterBuilderManager::SetUpCamera()
 void cCharacterBuilderManager::SetUpMiniFig()
 {
     if (m_miniFigId == -1)
-        m_miniFigId = g_secondaryManager->GetMiniFig(m_miniFig);
+        m_miniFigId = gTheGameManager.m_secondaryMgr->GetMiniFig(m_miniFig);
 
-    char *bp = (char *)gBodypartMgr;
+    char *bp = (char *)gTheGameManager.m_bodypartMgr;
     m_torsoBase = *(int *)(bp + 0x460) - 8;
     m_legsBase = *(int *)(bp + 0x468) - 8;
     m_headBase = *(int *)(bp + 0x458) - 8;
@@ -266,7 +267,7 @@ void cCharacterBuilderManager::Begin(int world)
 {
     m_mode = 0;
     m_world = world;
-    g_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, m_world);
+    gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, m_world);
     m_overlays.Show();
     SetUpCamera();
     SetUpLights();

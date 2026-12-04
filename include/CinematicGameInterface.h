@@ -11,7 +11,7 @@ struct sCinematicShot;
 // a second symbol on the address; the int-array reading is kept as a CAST at the use sites.
 // [0] == 1 -> split-screen -> 2 viewports; that is the same +0 "mode" word cRaceContext::mode names.
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
-extern int  g_viewportCameras[];   // 0x005544dc (per-viewport camera-id array)
+// g_viewportCameras: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 extern int vt_cCinematicGameInterfaceLR2;   // 0x005324a0  vtable
 void operator delete(void *p);              // 0x004a41b0

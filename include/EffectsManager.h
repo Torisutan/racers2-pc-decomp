@@ -60,6 +60,6 @@ struct cEffectsManager : cObjectG {
 };
 
 // The in-race effects-manager singleton (one definition; was six per-TU `char *` spellings until 03.12.2026).
-extern cEffectsManager *g_effectsManager;   // 0x0055449c
+// g_effectsManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // EFFECTSMANAGER_H

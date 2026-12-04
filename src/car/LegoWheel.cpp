@@ -55,6 +55,8 @@ cLegoWheel::~cLegoWheel()
 #include "Skidmark.h"   // cEffectSkidmarks::StartSkidmark / AddSkidmark
 #include "Overlay.h"    // cBGRA { unsigned char b, g, r, a }
 #include "Maths.h"      // Vector
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "EffectsManager.h"   // cEffectsManager::skidmarks (+0x6c) / iceCracks (+0x74)
 
 // cLegoTyreMarks -- one wheel's skid trail. NOT MODELLED ANYWHERE IN THE TREE, so it is reconstructed
 // TU-LOCALLY here (Lego Wheel.cpp is its oracle owner). Only the fields AddSkidding touches are known:
@@ -76,7 +78,7 @@ struct cLegoTyreMarks {
     float FadeRatio(float t);                                                               // 0x0044c300
 };
 
-extern char *g_skidOwner55449c;   // 0x0055449c (see the note before AddSkidding below)
+// g_skidOwner55449c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cLegoTyreMarks::cLegoTyreMarks(float,float,float,float)  (OG 0x0044c2d0, 0x2e, ret 0x10;
 // PS2 __ct__14cLegoTyreMarksFffff 0x00353ba0) -- both trail handles start closed (-1); arg1 -> +0x0c,
@@ -96,7 +98,7 @@ cLegoTyreMarks::cLegoTyreMarks(float w, float b, float lo, float hi)
 void cLegoTyreMarks::StopSkidding()
 {
     if (handle != -1)
-        (*(cEffectSkidmarks **)(g_skidOwner55449c + 0x6c))->CloseSkidmark(handle);
+        ((cEffectSkidmarks *)gTheGameManager.m_effectsMgr->skidmarks)->CloseSkidmark(handle);
 }
 
 // cLegoTyreMarks::StopIceCracks()  (OG 0x0044c4d0, 0x1a; PS2 0x00353e40) -- same, for the ice-crack
@@ -104,12 +106,12 @@ void cLegoTyreMarks::StopSkidding()
 void cLegoTyreMarks::StopIceCracks()
 {
     if (iceHandle != -1)
-        (*(cEffectSkidmarks **)(g_skidOwner55449c + 0x74))->CloseSkidmark(iceHandle);
+        ((cEffectSkidmarks *)gTheGameManager.m_effectsMgr->iceCracks)->CloseSkidmark(iceHandle);
 }
 
 // 0x0055449c -- the object whose +0x6c holds the cEffectSkidmarks the trail is appended to.
 // [ADDRESS-NAMED: no row and no oracle line for the global itself.]
-extern char *g_skidOwner55449c;
+// g_skidOwner55449c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cLegoTyreMarks::AddSkidding(const Vector&, const Vector&, const cBGRA&, float)  (OG 0x0044c340, 0x16c)
 // Extend this wheel's skid trail. The fade ratio comes from the OUTLINED helper at 0x0044c300 (the PS2
@@ -141,7 +143,7 @@ void cLegoTyreMarks::AddSkidding(const Vector &pos, const Vector &vel, const cBG
     p.y = pos.y;
     p.z = pos.z;
 
-    cEffectSkidmarks *fx = *(cEffectSkidmarks **)(g_skidOwner55449c + 0x6c);
+    cEffectSkidmarks *fx = (cEffectSkidmarks *)gTheGameManager.m_effectsMgr->skidmarks;
 
     p.x = vel.x * 0.1f + p.x;
     p.y = vel.y * 0.1f + p.y;

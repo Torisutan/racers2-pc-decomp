@@ -3,6 +3,7 @@
 #include <math.h>   // sin -- VC6 /O2 implies /Oi, so this inlines to the OG's bare `fsin`
 #include "WeaponStealth.h"
 #include "LegoRacer.h"    // cLegoRacer::m_f70 / m_i80 / m_flags (the bound racer @+0x190)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cWeaponStealth::CalcFadeValue(a, b, t)  (OG 0x0048e360, 0x35 bytes; PS2 same name, 112B)
 // A sinusoidal ease from `a` to `b` as `t` runs 0 -> 1:
@@ -108,7 +109,7 @@ void cWeaponStealth::ProcessMessage(String24 &msg, void *racer)
     if (m_stolen != 0)
         return;
 
-    cLegoWeapon *stolen = g_weaponsManager->DoesRacerHaveAWeapon((cLegoRacer *)racer);
+    cLegoWeapon *stolen = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)racer);
     if (stolen == 0)
         return;
     if (stolen->StealWeapon() == 0)

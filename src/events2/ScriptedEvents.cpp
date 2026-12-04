@@ -28,6 +28,7 @@ extern void *operator new(unsigned int size);   // 0x004a4190 engine op-new wrap
 // same method address, the same 0x30 allocation size, and the same +0x10 field zeroed right after the
 // alloc (cCinematicSpline::m_flag, which that class's ctor zeroes). Collapsed 2026-07-30.
 #include "CinematicSpline.h"   // cCinematicSpline::SetSpline 0x0045dc40 (0x30-byte object, m_flag @+0x10)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // --- ctors: real cScriptedEvent hierarchy (30.11.2026). The compiler emits the base vptr store (kept when
 // own fields follow, dead-store-eliminated when there are none) and the final vptr store; the field/vptr
@@ -191,7 +192,7 @@ void cTextBoxEvent::Execute()
 {
     if (m_npcType == -1)
         m_npcType = 0x3d;
-    g_npcTextMgr->StartNPCText(m_npcType, *(String24 *)&m_text, m_duration, 0);
+    gTheGameManager.m_npcTextMgr->StartNPCText(m_npcType, *(String24 *)&m_text, m_duration, 0);
 }
 
 // cAnimationEvent::Execute()  (OG 0x00480a30, 0x15 bytes; PS2 0x002d8ee0, 24 bytes) — target @+0x10,
@@ -233,13 +234,13 @@ void cMobilePositionEvent::Execute()
 // cScreenFadeEvent::Execute()  (OG 0x00480c80, 0x15 bytes) — dialogue mgr (@0x5544a0)->+0x58; args @+0x10, 0.
 void cScreenFadeEvent::Execute()
 {
-    ((cEffectScreenFades *)g_fadeHost->fader)->ScreenFade(m_fade, 0);
+    ((cEffectScreenFades *)((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader)->ScreenFade(m_fade, 0);
 }
 
 // cSmokeEvent::Execute()  (OG 0x00480f70, 0x15 bytes) — dialogue mgr (@0x55449c)->+0x58; arg = field@+0x10 + 0x58.
 void cSmokeEvent::Execute()
 {
-    ((cEventTarget *)((cEffectsManager *)g_effectsManager)->carSmoke)->FireSmoke(&m_target->m_position);
+    ((cEventTarget *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->carSmoke)->FireSmoke(&m_target->m_position);
 }
 
 // cCameraShakeEvent::Execute()  (OG 0x00480cd0, 0x1a bytes) -- effects mgr (@0x55449c)->+0x68, which is
@@ -249,7 +250,7 @@ void cSmokeEvent::Execute()
 // cEventList::SetSpeed(float). Byte-neutral re-point (call displacement is a relocation).
 void cCameraShakeEvent::Execute()
 {
-    ((cEffectCameraShaker *)((cEffectsManager *)g_effectsManager)->camShaker)
+    ((cEffectCameraShaker *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->camShaker)
         ->StartGlobalShake(1.0f, 10.0f, (cLegoRacer *)0);
 }
 
@@ -268,7 +269,7 @@ void cSparkyMenuEvent::Execute() { m_list->EnterSparkyMenuState(); }
 
 // cJibberEvent::Execute()  (OG 0x00480e80, 0xc bytes) — push the jibber flag (@+0x10) into the sink
 // object's field @+0x6c.
-void cJibberEvent::Execute() { g_npcTextMgr->field6c = m_jibber; }
+void cJibberEvent::Execute() { gTheGameManager.m_npcTextMgr->field6c = m_jibber; }
 
 void operator delete(void *p);   // 0x004a41b0
 

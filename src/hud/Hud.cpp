@@ -15,6 +15,7 @@
 #include "GameData.h"   // gpGameData @0x0053e3bc + gpRaceData @0x0053e3c0
 #include "BattleManager.h"   // cBattleManager::GetFightPosition (0x00406980) -- race position in battle mode
 #include "StoryControl.h"   // RaceData() typed gpRaceData view; cStoryManager award members
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // A 20-byte position-icon record: cHUD::UpdateRacePosition copies one (indexed by finishing place) out of
 // the overlay-texture manager's table @g_overlayTexMgr+0x25c into the position-icon overlay's +0x30.
@@ -30,7 +31,7 @@
 void cHUD::SetRecordText()
 {
     if (RaceData()->m_gameMode == 5) {
-        cFont *font = (cFont *)g_legoFontMgr->m_fonts[3];
+        cFont *font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[3];
         m_texts[12]->SetFont(*font);
         m_texts[13]->SetFont(*font);
         m_texts[12]->SetLayer(4);
@@ -82,10 +83,10 @@ void cHUD::UpdateRacePosition()
     if (mode != 5) {
         int place;
         if (mode == 3)
-            place = g_battleMgr->GetFightPosition((cLegoRacer *)this->ownerRacer);
+            place = gTheGameManager.m_battleMgr->GetFightPosition((cLegoRacer *)this->ownerRacer);
         else
             place = *(int *)((char *)this->trackedEntity + 0x3c);
-        m_overlays[13]->texture = g_overlayTexMgr->m_tex[30 + place];   // +0x25c = record 30
+        m_overlays[13]->texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + place];   // +0x25c = record 30
         m_overlays[13]->SetVisibility(1);
         int id = this->GetSTNDTHTextID(place);
         m_texts[11]->SetText(id, 8, 0.0f);
@@ -257,7 +258,7 @@ void cHUDManager::ShutDownObject()
             n--;
         } while (n != 0);
     }
-    g_overlayTexMgr->RemoveHUDTextures(m_mapMode);
+    gTheGameManager.m_overlayTextureMgr->RemoveHUDTextures(m_mapMode);
     ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
@@ -511,7 +512,7 @@ void cHUD::UpdateGoldenBrick()
     if (RaceData()->m_storyActive == 0)
         return;
 
-    cGoldenBrickAwards awards = g_storyMgr->m_current.m_goldenBricks;
+    cGoldenBrickAwards awards = gTheGameManager.m_storyMgr->m_current.m_goldenBricks;
     int n = awards.GetNumGoldenBricks();
 
     String24 buf;
@@ -536,8 +537,8 @@ void cHUD::UpdateGoldenBrick()
 void cHUD::SetUpCarUpgrades()
 {
     if (RaceData()->m_storyActive != 0) {
-        cCarUpgradeAwards awards = g_storyMgr->m_current.m_carUpgrades;
-        cFont *font = (cFont *)g_legoFontMgr->m_fonts[3];
+        cCarUpgradeAwards awards = gTheGameManager.m_storyMgr->m_current.m_carUpgrades;
+        cFont *font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[3];
 
         m_texts[1]->SetFont(*font);
         m_texts[2]->SetFont(*font);
@@ -598,7 +599,7 @@ void cHUD::SetUpCarUpgrades()
             }
             if (awards.HasCarUpgrade(type) == 0)
                 tex++;
-            m_overlays[idx]->texture = g_overlayTexMgr->m_tex[tex];
+            m_overlays[idx]->texture = gTheGameManager.m_overlayTextureMgr->m_tex[tex];
             m_overlays[idx]->SetVisibility(1);
             j++;
         } while (j < 3);
@@ -666,7 +667,7 @@ void cHUD::UpdateRaceTimes()
 // inferences and LR2.MAP carries no data symbol for the address, so nothing here commits to either -- it is
 // declared as a neutral byte pointer, which is all the offset this function uses actually needs.
 struct sHudBonusTimerSrc { char pad00[0x64]; float m_time; };   // only +0x64 is used here
-extern sHudBonusTimerSrc *g_bonusTimerObj5544b4;   // 0x005544b4
+// g_bonusTimerObj5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cHUD::UpdateBonusTimer()  (OG 0x00430b80, 0x62 bytes; PS2 UpdateBonusTimer__4cHUDFv 0x33b150)
 // -- refresh the bonus-game countdown: format the timer held at (0x005544b4)->+0x64 through a cTimerText,
@@ -686,7 +687,7 @@ extern sHudBonusTimerSrc *g_bonusTimerObj5544b4;   // 0x005544b4
 void cHUD::UpdateBonusTimer()
 {
     cTimerText tt(0.0f, 0x3a);   // ':' separator
-    float t = g_bonusTimerObj5544b4->m_time;
+    float t = ((sHudBonusTimerSrc *)gTheGameManager.m_bonusGameMgr)->m_time;
     tt.ConvertTimeToText(t);
     m_texts[5]->SetText((unsigned char *)&tt, 4, 0.0f);
     cHUDManager *m = this->manager;
@@ -797,7 +798,7 @@ void cHUD::UpdateRecordLapDisplay(float dt)
 
                     // The banner widget is cached in a register across all five calls in the OG.
                     cTextString *ts = m_texts[14];
-                    ts->SetFont(*(cFont *)g_legoFontMgr->m_fonts[3]);
+                    ts->SetFont(*(cFont *)gTheGameManager.m_fontMgr->m_fonts[3]);
                     ts->SetLayer(4);
                     // Manager through a NAMED LOCAL, as SetRecordText does: the OG loads it into a
                     // register and `lea`s the +0x64 table offset (`mov eax,[esi+96]; lea ecx,[eax+100]`),
@@ -880,7 +881,7 @@ void cHUD::UpdateSpeedo()
     int c = 2;
     cOverlay **p = &m_overlays[12];
     do {
-        (*p)->texture = g_overlayTexMgr->m_tex[30 + digit % 10];   // +0x25c = record 30
+        (*p)->texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + digit % 10];   // +0x25c = record 30
         (*p)->SetVisibility(1);
         if (c <= 0)
             break;
@@ -937,7 +938,7 @@ void cHUDManager::InitialiseObject()
 {
     ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
     hudPositions.InitialiseHUDPositions();          // 0x0042d9c0 on the embedded table at +0x64
-    g_overlayTexMgr->LoadHUDTextures(m_mapMode);
+    gTheGameManager.m_overlayTextureMgr->LoadHUDTextures(m_mapMode);
     if (m_mapMode == 0)
         CalcMapParameters();                        // 0x0042d270
 
@@ -1034,7 +1035,7 @@ void cHUD::UpdateTarget()
     char buf[8];
     int visible = 0;
 
-    cLegoWeapon *weapon = g_weaponsManager->DoesRacerHaveAWeapon((cLegoRacer *)this->ownerRacer);
+    cLegoWeapon *weapon = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this->ownerRacer);
     m_texts[15]->SetText(-1, 0, 0.0f);
     if (weapon != 0) {
         if (weapon->GetWeaponTarget(target) != 0) {
@@ -1054,7 +1055,7 @@ void cHUD::UpdateTarget()
                 sprintf(buf, ": %d", place);
                 int id = GetSTNDTHTextID(place);
                 cTextString *txt = m_texts[15];
-                cFont *font = (cFont *)g_legoFontMgr->m_fonts[3];
+                cFont *font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[3];
                 txt->SetFont(*font);
                 txt->SetLayer(4);
                 cHUDManager *manager = this->manager;

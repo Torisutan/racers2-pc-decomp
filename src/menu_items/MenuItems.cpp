@@ -9,6 +9,7 @@
 // 0x00554470 is ONE object; the `((char *)g_secondaryManager)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "Secondaries.h"   // g_secondaryManager @0x00554470
 #include "String24.h"      // 24-byte name buffer + ctor 0x004a2170 -- the sprintf scratch in
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
                            // cStringSelect::Helper_41bbc0 (`sub esp,0x18` IS one String24)
 
 // The CRT sprintf, declared-only (its call is a masked reloc) -- the src/gamecontrol/GameControl.cpp
@@ -27,7 +28,7 @@ extern "C" double cos(double);
 // Globals cYesNo::Begin needs that this TU does not already reach. The TU-local `extern cBGRA` spelling is
 // the established precedent (src/menu/Menu.cpp:124-125, src/nameentry/NameEntry.cpp:90-96) -- 0x00561714 and
 // 0x00561238 are ONE object each, named in the PS2 map as NiceRedColour / NiceBlueColour.
-extern char *g_menuManager;      // 0x005544a8  [name repo-local; class cMenuManager attested, Menu.cpp]
+// g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 extern cBGRA g_niceRedColour;    // 0x00561714
 extern cBGRA g_niceBlueColour;   // 0x00561238
 
@@ -103,7 +104,7 @@ int cMenuItem::UpdateArrows(const sEdgeControlData &ec, int flag)
     if ((edge & 3) != 0)
         return (edge & 1) ? -1 : 1;
 
-    cMouseControl *mouse = g_secondaryManager->m_mouse;
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
     if (mouse != 0 && mouse->m_active != 0) {
         int idx = -1;
         p = arrows;
@@ -360,7 +361,7 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     // The OG genuinely computes the COMPLEMENT (`not ecx; test cl,1`) -- see the same spelling at
     // src/nameentry/NameEntry.cpp HighlightUnderString. Bit 0 SET selects RED.
     cBGRA col;
-    if ((~*(unsigned int *)(g_menuManager + 0x218) & 1) == 0)
+    if ((~*(unsigned int *)(((char *)gTheGameManager.m_menuMgr) + 0x218) & 1) == 0)
         col = g_niceRedColour;
     else
         col = g_niceBlueColour;
@@ -432,7 +433,7 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     // arrow.x (fld [esp+0x3c]; fsub [esp+0x94]; fstp [esp]) and emits NO second `fmul [0.5]`.
     SetUpArrowOverlays(arrow, arrow.x - left, layer, 1.0f);
 
-    cMouseControl *mouse = g_secondaryManager->m_mouse;
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
     if (mouse != 0 && mouse->m_active != 0) {
         mouse->GetCursorPosition(m_cursor);
         GetMouseActiveOption(m_activeOption, mouse);
@@ -1028,7 +1029,7 @@ void cSlider::SetSliderPosition()
 //   * three `return` statements (three epilogues), not one result local with a single exit.
 float cSlider::FindMouseSliderVal()
 {
-    cMouseControl *mouse = g_secondaryManager->m_mouse;
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
     sPoint cursor;
     mouse->GetCursorPosition(cursor);
     float span = f50 - SliderSize.x;

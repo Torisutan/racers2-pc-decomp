@@ -12,6 +12,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 struct cTriggerStoryMgr { int PlayStoryContinuationScript(int script); };   // 0x004119b0
 // 0x00554484 is ONE object; the `((cTriggerStoryMgr *)g_storyMgr)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "RaceControl.h"   // g_storyMgr @0x00554484
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cEventList::Create(sFileName&)  (OG 0x0047f820) -- STATIC on PS2 (the twin passes no `this`), so declared
 // as a free function here exactly as src/foyer/Foyer.cpp does; that is what emits the OG's bare `call` with
@@ -71,7 +72,7 @@ void cScriptTrigger::InitialiseObject()
 // when present. Record the activated list @+0x170 and set the fired flag @+0x174. Body-confirmed == PS2.
 void cScriptTrigger::Activate()
 {
-    cTriggerStoryMgr *sm = ((cTriggerStoryMgr *)g_storyMgr);
+    cTriggerStoryMgr *sm = ((cTriggerStoryMgr *)gTheGameManager.m_storyMgr);
     int cond = m_onEnter->m_continuationScript;
     cLegoRacer *racer = cTriggerManager::Instance()->m_racer;
     if (cond != 0) {

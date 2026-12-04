@@ -9,6 +9,7 @@
 #include "BonusVortex.h"
 #include "StoryControl.h"   // g_storyMgr @0x00554484 -- IsBonusVortexActive 0x004112b0
 #include "Random.h"         // cRandomWrapper::GetRandomWrapper 0x004b99b0 (stream a1 @+0x14)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // --- TU-local .rdata/.data views used only by InitialiseObject -------------------------------------
 // 0x00530b84 = 3.14159265f. It MUST be an extern float, not a literal: the OG does `FLD [0x00530b84]`
@@ -192,7 +193,7 @@ void cBonusVortex::objSlot4()   // = InitialiseObject (cObject vtable slot 4)
 
     ((cGeneralStatic *)this)->InitialiseObject();   // 0x004a3de0
 
-    int r = g_storyMgr->IsBonusVortexActive(this);  // 0x004112b0
+    int r = gTheGameManager.m_storyMgr->IsBonusVortexActive(this);  // 0x004112b0
     int flag = (r != -2);
     m_slotFlag = r;
 

@@ -8,6 +8,7 @@
 // The cOverlayTextureManager singleton End releases its loading-screen textures through. Loaded as
 // `mov ecx,[0x554488]`. (Aliased at other TUs as g_overlayTexMgr / g_overlayTexMgr — same slot.)
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr @0x00554488
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cLoadingScreensManager::cLoadingScreensManager()  (OG 0x004338c0, 0x22 bytes; PS2 0x0036db90) — zero the
 // header (@+0=0, @+8/@+0xc=0), set the mode/handle @+4 = -1, and clear the 18-entry cOverlay* array @+0x50
@@ -38,7 +39,7 @@ void cLoadingScreensManager::End()
         p = p - 1;
         i = i - 1;
     } while (i != 0);
-    g_overlayTexMgr->RemoveLoadingScreenTextures(m_screen);
+    gTheGameManager.m_overlayTextureMgr->RemoveLoadingScreenTextures(m_screen);
 }
 
 // cLoadingScreensManager::SetLoadingProgress(float)  (OG 0x00502a10, 0xa bytes, `ret 4` at 0x00502a17 then
@@ -96,7 +97,7 @@ void cLoadingScreensManager::Begin(int mode)
     else
         m_screen = gpRaceData->m_world;
 
-    g_fadeHost->fader->DoFade(0, 0.0f);
+    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(0, 0.0f);
 
     m_progress = 0.0f;
     m_elapsed = 0.0f;
@@ -117,7 +118,7 @@ void cLoadingScreensManager::Begin(int mode)
         m_brick3c[i] = 0;
     }
 
-    g_overlayTexMgr->LoadLoadingScreenTextures(m_screen);
+    gTheGameManager.m_overlayTextureMgr->LoadLoadingScreenTextures(m_screen);
     Fn433c50();
 }
 
@@ -184,7 +185,7 @@ void cLoadingScreensManager::Update(int noElapsed)
     SetOverlayPositions();
 
     if (((cRendererLS *)gpRenderer)->s3() == 1) {
-        g_secondaryManager->m_camera->Use();
+        gTheGameManager.m_secondaryMgr->m_camera->Use();
         ((cOvMgrExtra *)&gOverlayMgr)->Fn4b3540(0);
         ((cRendererLS *)gpRenderer)->s4();
         ((cRendererLS *)gpRenderer)->s9();

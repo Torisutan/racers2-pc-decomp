@@ -73,6 +73,7 @@ void cLegoCheatDetector::Clear()
 #include "StoryControl.h"   // cStoryManager *g_storyMgr @0x00554484 -- first refusal on every cheat
 #include "Secondaries.h"    // cSecondaryManager *g_secondaryManager @0x00554470
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // 0x004b4a60 (__cdecl) -- "is this string present on the process command line?". REUSING the tree's
 // existing spelling rather than minting a second name for one address. NOTE the existing name is
@@ -102,7 +103,7 @@ void cLegoCheatDetector::ActivateCheat(int cheat)
     // `lea ecx,[edx+544]`), so lifting it above the switch adds work on the story path.
     #define TRACKS ((cTrackLockData *)((char *)gpGameData + 0x220))
 
-    if (gpRaceData->m_storyActive != 0 && g_storyMgr->ActivateCheat(cheat) != 0)
+    if (gpRaceData->m_storyActive != 0 && gTheGameManager.m_storyMgr->ActivateCheat(cheat) != 0)
         goto notify;
 
     switch (cheat) {
@@ -151,7 +152,7 @@ setbit:
 
 notify:
     {
-        cCheatNotifyTarget *t = *(cCheatNotifyTarget **)((char *)g_secondaryManager + 0x164);
+        cCheatNotifyTarget *t = *(cCheatNotifyTarget **)((char *)gTheGameManager.m_secondaryMgr + 0x164);
         t->Rebuild();
         t->Refresh();
     }

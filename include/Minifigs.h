@@ -139,13 +139,12 @@ struct cMiniFigPart {
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
 // --- MakeTheMiniFigLookSomewhereInteresting callees/globals (declared-only views; reloc-masked) ---
-#include "QuitState.h"   // sQuitState g_quitState @0x00554450 (one 3-int block, 7 former names)
 struct cFoyerManager;   // fwd -- the real class @0x0055447c (include/Foyer.h owns it; forward-
                        // declared to avoid an include cycle, per the iter-33 rule)
-extern cFoyerManager *g_foyerManager;   // 0x0055447c
+// g_foyerManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 struct cRaceManager;   // fwd -- the real class @0x00554474 (RaceControl.h owns it;
                        // forward-declared here to avoid an include cycle)
-extern cRaceManager *g_raceMgr;   // 0x00554474
+// g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // --- ModeInitDriving callees (declared-only cross-TU views; reloc-masked) ---
 #include "AnimMaster.h"    // cAnimMaster — the skeleton's animation controller, reached via skeleton+0x1e4

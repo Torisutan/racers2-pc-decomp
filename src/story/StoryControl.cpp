@@ -14,6 +14,7 @@
 #include "Hud.h"     // cHUDManager + g_hudManager @0x00554480 (ActivateCheat re-scans upgrade icons)
 #include "GoldenBrick.h"  // cGoldenBrick : cGeneralStatic : cObject -- RegisterGoldenBrick reads cObject::m_objName
 #include "LegoRacer.h"   // cLegoRacer::m_raceResult (+0x6c; InformRaceResult / DoINeedToPlayTheCredits)
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 extern "C" void *memset(void *, int, unsigned);
 #pragma intrinsic(memset)
@@ -45,14 +46,14 @@ int cGoldenBrickAwards::HasGoldenBrickHidden(int track, int slot) const
 void cGoldenBrickAwards::AwardGoldenBrickRace(int track, int slot)
 {
     m_race |= 1 << (slot - 1 + track * 4);
-    g_storyMgr->SetNewUnlockedTracks();
+    gTheGameManager.m_storyMgr->SetNewUnlockedTracks();
 }
 
 // cGoldenBrickAwards::AwardGoldenBrickHidden(int,int)  (OG FUN_00410d90, 44B)
 void cGoldenBrickAwards::AwardGoldenBrickHidden(int track, int slot)
 {
     m_hidden |= 1 << (slot + track * 3);
-    g_storyMgr->SetNewUnlockedTracks();
+    gTheGameManager.m_storyMgr->SetNewUnlockedTracks();
 }
 
 // cGoldenBrickAwards::GetNumGoldenBricksRace()  (OG FUN_00410cd0, 49B)  PS2 0x34bf90
@@ -190,7 +191,7 @@ void cCarUpgradeAwards::AwardCarBonus(int type)
 void cCarUpgradeAwards::AwardCarUpgrade(int type)
 {
     m_bits |= 1 << (type * 5 + 4);
-    g_storyMgr->SetNewUnlockedTracks();
+    gTheGameManager.m_storyMgr->SetNewUnlockedTracks();
 }
 
 // cCarUpgradeAwards::AwardAll()  (OG FUN_00410e10, 41B)  (cheat helper)
@@ -328,10 +329,10 @@ int cStoryManager::HasBossBeenDefeated(int world)
 // cStoryManager::AtJumpPointNotTeleporting()  (OG 0x00411e50, 0x3e bytes)
 void cStoryManager::AtJumpPointNotTeleporting()
 {
-    g_foyerManager->FreezePlayers(1);
+    gTheGameManager.m_foyerMgr->FreezePlayers(1);
     m_current.m_scriptState = 3;
-    ((cMenuMgr *)g_secondaryManager)->StartMenu(0x2e);
-    g_npcTextMgr->StartNPCText(0, 0x35, -1.0f, 0);
+    ((cMenuMgr *)gTheGameManager.m_secondaryMgr)->StartMenu(0x2e);
+    gTheGameManager.m_npcTextMgr->StartNPCText(0, 0x35, -1.0f, 0);
 }
 
 // cStoryManager::GetFoyerTarget(eStoryScript&, int&)  (OG 0x00411d40, 0x60 bytes)
@@ -389,11 +390,11 @@ int cStoryManager::DoINeedToPlayTheCredits()
         return 0;
     if (RaceData()->m_track != 5)
         return 0;
-    if (g_quitState.a != 4)
+    if (gTheGameManager.m_gameMode != 4)
         return 0;
-    if (g_raceMgr->m_racer == 0)
+    if (gTheGameManager.m_raceMgr->m_racer == 0)
         return 0;
-    return g_raceMgr->m_racer->m_raceResult == 1;
+    return gTheGameManager.m_raceMgr->m_racer->m_raceResult == 1;
 }
 
 // cStoryManager::AwardCarBonus(int)  (OG 0x004114f0, 0x25 bytes) — bump the bonus count (capped at 10).
@@ -471,8 +472,8 @@ void cStoryManager::NotifySecondariesHaveFinished()
     case 0:
         m_current.m_scriptState = -1;
         RaceData()->m_gameMode = 7;
-        g_quitState.a = 1;
-        g_quitState.b = 0;
+        gTheGameManager.m_gameMode = 1;
+        gTheGameManager.m_stateStarted = 0;
         break;
     case 1:
         for (i = 0; i < m_current.m_numCharacters; i++) {
@@ -485,29 +486,29 @@ void cStoryManager::NotifySecondariesHaveFinished()
         }
         m_current.m_scriptState = -1;
         RaceData()->m_gameMode = 7;
-        g_quitState.a = 1;
-        g_quitState.b = 0;
+        gTheGameManager.m_gameMode = 1;
+        gTheGameManager.m_stateStarted = 0;
         break;
     case 2:
         m_current.m_scriptState = -1;
         RaceData()->m_gameMode = 7;
-        g_quitState.a = 1;
-        g_quitState.b = 0;
+        gTheGameManager.m_gameMode = 1;
+        gTheGameManager.m_stateStarted = 0;
         break;
     case 3:
         if (m_current.m_scriptSel > 6 && RaceData()->m_world == 0) {
             m_current.m_scriptState = 4;
-            ((cMenuMgr *)g_secondaryManager)->StartMenu(0x2f);
-            g_npcTextMgr->StartNPCText(0, 0x14f, -1.0f, 0);
+            ((cMenuMgr *)gTheGameManager.m_secondaryMgr)->StartMenu(0x2f);
+            gTheGameManager.m_npcTextMgr->StartNPCText(0, 0x14f, -1.0f, 0);
             return;
         }
-        g_npcTextMgr->RemoveNPCText(0);
-        g_foyerManager->FreezePlayers(0);
+        gTheGameManager.m_npcTextMgr->RemoveNPCText(0);
+        gTheGameManager.m_foyerMgr->FreezePlayers(0);
         m_current.m_scriptState = -1;
         break;
     case 4:
-        g_npcTextMgr->StartNPCText(0, 0x150, 8.0f, 0);
-        g_foyerManager->FreezePlayers(0);
+        gTheGameManager.m_npcTextMgr->StartNPCText(0, 0x150, 8.0f, 0);
+        gTheGameManager.m_foyerMgr->FreezePlayers(0);
         m_current.m_scriptState = -1;
         break;
     }
@@ -563,7 +564,7 @@ int cStoryManager::PlayStoryContinuationScript(int script)
         if (script == m_current.m_scriptSel) {
             m_current.m_scriptSel = script + 1;
             result = 1;
-            g_foyerManager->NotifyScriptHasStarted(script);
+            gTheGameManager.m_foyerMgr->NotifyScriptHasStarted(script);
         }
         break;
     case 3:
@@ -572,7 +573,7 @@ int cStoryManager::PlayStoryContinuationScript(int script)
     case 6:
         if (script <= m_current.m_scriptSel) {
             result = 1;
-            g_foyerManager->NotifyScriptHasStarted(script);
+            gTheGameManager.m_foyerMgr->NotifyScriptHasStarted(script);
         }
         break;
     }
@@ -588,7 +589,7 @@ int cStoryManager::GetStartOfFoyerScript(int world)
 {
     if (RaceData()->m_storyActive == 0)
         return -1;
-    if (g_foyerManager->m_committed != 0)
+    if (gTheGameManager.m_foyerMgr->m_committed != 0)
         return -1;
     int result = -1;
     if (HasBossBeenDefeated(world) != 0) {
@@ -636,9 +637,9 @@ void cStoryManager::TeleportToWorld(int world)
     RaceData()->m_world = world;
     m_current.m_currentWorld = world;
     if (world != 0) {
-        g_quitState.a = 2;
-        g_quitState.b = 0;
-        ((cMenuMgr *)g_secondaryManager)->SetVideoToPlay(g_teleportVideoNames[world]);
+        gTheGameManager.m_gameMode = 2;
+        gTheGameManager.m_stateStarted = 0;
+        ((cMenuMgr *)gTheGameManager.m_secondaryMgr)->SetVideoToPlay(g_teleportVideoNames[world]);
         if (m_current.m_trackLock.HasWorldBeenVisited(world) != 0)
             m_current.m_scriptState = 2;
         else
@@ -647,9 +648,9 @@ void cStoryManager::TeleportToWorld(int world)
     }
     m_current.m_scriptState = -1;
     RaceData()->m_gameMode = 7;
-    g_quitState.a = 2;
-    g_quitState.b = 0;
-    g_quitState.c = 0;
+    gTheGameManager.m_gameMode = 2;
+    gTheGameManager.m_stateStarted = 0;
+    gTheGameManager.m_pendingWorld = 0;
 }
 
 // cStoryManager::StartAdventure()  (OG 0x004110e0, 0x24 bytes)  PS2 0x34ce00
@@ -720,9 +721,9 @@ int cStoryManager::IsBonusVortexActive(const cBonusVortex* v)
         int track = RaceData()->m_world;
         if (track == 0)
             active = 1;
-        int fld = (g_foyerManager->m_state == 9)
-                    ? g_foyerManager->m_pending
-                    : g_foyerManager->m_committed;
+        int fld = (gTheGameManager.m_foyerMgr->m_state == 9)
+                    ? gTheGameManager.m_foyerMgr->m_pending
+                    : gTheGameManager.m_foyerMgr->m_committed;
         if (fld != 0) {
             active = 1;
         } else if (active == 0) {
@@ -754,10 +755,10 @@ void cStoryManager::BonusVortexActivated(const cBonusVortex* v)
         gpGameData->m_runtimeTrackLock.UnlockAllTracksForUnlockedWorlds(1, 0);
     }
     if (RaceData()->m_gameMode == 7) {
-        if (g_foyerManager->m_state == 1)
-            g_foyerManager->GoToBonus(bonus, v->m_bonusId);
+        if (gTheGameManager.m_foyerMgr->m_state == 1)
+            gTheGameManager.m_foyerMgr->GoToBonus(bonus, v->m_bonusId);
     } else if (RaceData()->m_gameMode == 6) {
-        g_raceMgr->QuitRaceToBonus(bonus);
+        gTheGameManager.m_raceMgr->QuitRaceToBonus(bonus);
     }
 }
 
@@ -890,8 +891,8 @@ int cStoryManager::ActivateCheat(int cheat)
     }
     if (upgrades) {
         m_current.m_carUpgrades.AwardAll();
-        if (g_hudManager != 0)
-            g_hudManager->NotifyBonusHasBeenAwarded();
+        if (gTheGameManager.m_hudMgr != 0)
+            gTheGameManager.m_hudMgr->NotifyBonusHasBeenAwarded();
     }
     if (adventure)
         m_current.m_bossDefeated = 1;

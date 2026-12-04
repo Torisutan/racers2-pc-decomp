@@ -10,6 +10,7 @@
 // map's `found in` column — `__sinit_CinematicGameInterfaceLR2.cpp` (tools/oracle_sinit_check.py).
 
 #include "CinematicGameInterface.h"
+#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cCinematicGameInterfaceLR2::GetNumViewports()  (OG 0x0045c360, 0x10 bytes; PS2 0x279dc0) — 2 viewports in
 // split-screen (race state table flag @*((int *)gpRaceData) == 1), otherwise 1. The OG compiles the ternary to
@@ -23,7 +24,7 @@ int cCinematicGameInterfaceLR2::GetNumViewports()
 // bound to viewport `viewport`, read from the global per-viewport array.
 int cCinematicGameInterfaceLR2::GetViewportCamera(int viewport)
 {
-    return g_viewportCameras[viewport];
+    return ((int *)gTheGameManager.m_cameras)[viewport];
 }
 
 // cCinematicGameInterfaceLR2::ScalarDeletingDtor(char)  (OG 0x0045c340, 0x1d bytes) — the ??_G scalar-deleting dtor
