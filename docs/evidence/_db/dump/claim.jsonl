@@ -1,6 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["build", "codex-ps2-peer-51b7", "Recheck the header dependents and gate after restoring LF", "2026-12-04T22:30:03", "2026-12-05T01:00:03"]
-["hdr:Maths.h", "codex-ps2-peer-51b7", "Restore the public header LF convention after the reverb publication", "2026-12-04T22:29:58", "2026-12-05T00:59:58"]
 ["hdr:Models.h", "kevin-wave7-lead", "Recover typed visualization reset and triangle stacking from both compiland siblings", "2026-12-04T22:21:18", "2026-12-05T00:51:18"]
 ["hdr:PS2Renderer.h", "kevin-wave7-lights", "Align the concrete particle renderer virtual overrides with the PAL map", "2026-12-04T22:21:50", "2026-12-05T00:51:50"]
 ["hdr:Particles.h", "kevin-wave7-lights", "Restore the particle transparency field required by the race-light renderer", "2026-12-04T22:24:52", "2026-12-05T00:54:52"]
