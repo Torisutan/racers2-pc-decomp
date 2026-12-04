@@ -19,7 +19,7 @@ matcher compares against.
 
 ## Progress
 
-*Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
+*Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **13.1 %** of game code bytes `####..........................`  
 Byte-identical: **29.9 %** of game functions `#########.....................`
