@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **12.4 %** of game code bytes `####..........................`  
-Byte-identical: **28.7 %** of game functions `#########.....................`
+Byte-identical: **28.8 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,071 (28.7 %) | 131,049 (12.4 %) |
+| Byte-identical with the original | 2,075 (28.8 %) | 131,206 (12.4 %) |
 | Reimplemented, accepted near-match | 55 | 23,249 |
-| Written, not yet byte-identical | 958 | 327,551 |
+| Written, not yet byte-identical | 954 | 327,394 |
 | Not yet written | 4,131 | 574,777 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,134
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,133
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -179,7 +179,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 31/46 | 32.4 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 33/46 | 58.2 % |
+| `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
 | `src/models/Models.cpp` | 16/29 | 10.9 % |
 | `src/motion/ObjectMotion.cpp` | 2/3 | 41.6 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |

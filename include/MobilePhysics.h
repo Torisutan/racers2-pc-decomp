@@ -112,7 +112,21 @@ struct cAtomPhysics {
                                           struct cPhysicsCollInfo &coll);       // slot 15
     virtual void        StoreOldPQ();                          // slot 16
     virtual int         GetOldPQ(Vector &pos, Quaternion &q) const;   // slot 17
-    virtual ~cAtomPhysics();                                   // slot 18  0x00451600
+    // slot 18: 0x00451600 is the ??_GcAtomPhysics COMDAT (the vtable entry), with this body inlined into it.
+    // INLINE `{}` (04.12.2026): retail never calls an out-of-line ~cAtomPhysics -- ??_G 0x00451600, the
+    // gLegoCollisionEffects atexit teardown 0x00451630 and ~cGeneralStatic 0x004a3db0 all inline the bare
+    // vptr re-stamp. (PS2 has __dt__12cAtomPhysicsFv out-of-line in Rigid Physics.cpp; CodeWarrior's choice.)
+    virtual ~cAtomPhysics() {}
+    // Default ctor, PS2-ATTESTED by __sinit_Minifigs.cpp constructing `cAtomPhysics gLegoCollisionEffects`
+    // (0x004280b0, 0x5c B): vptr, owner = 0, collision object = 0, flag bits 0 and 1 cleared -- and nothing
+    // else. PC: the dyninit 0x004515d0 for the same global at 0x0056f638.
+    cAtomPhysics()
+    {
+        m_owner = 0;
+        m_collObj = 0;
+        m_immobile = 0;
+        m_flag1 = 0;
+    }
     virtual void        ZeroKineticEnergy();                   // slot 19
     // Static data member @0x005790d0, NAME ATTESTED (PS2 PhysicsDeltaTime__12cAtomPhysics). It is a
     // FLOAT: cLegoRacer::UpdateShield subtracts it from the shield timer. src/object/AppMainLoop.cpp
@@ -133,7 +147,10 @@ struct cAtomPhysics {
     // freeze-physics idiom). Anonymous union, layout-neutral (03.12.2026).
     union {
         int          flags;
-        struct { unsigned int m_immobile : 1; };
+        struct {
+            unsigned int m_immobile : 1;
+            unsigned int m_flag1    : 1;   // [inferred name] bit 1, cleared by the default ctor
+        };
     };
     Quaternion  quat;      // +0x10   built as identity, then normalised
     Vector      pos;       // +0x20   copied from owner+0x58

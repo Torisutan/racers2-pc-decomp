@@ -135,6 +135,12 @@ def main() -> int:
     os.makedirs(BASE, exist_ok=True)
     report = [f"# auto_pipeline {day}", ""]
     tools = lambda n: os.path.join(HERE, n)
+    # stage 0 (user rule 04.12.2026: always fetch the newest repo before doing anything)
+    rc0, tail0 = stage("fetch repos", [tools("fetch_repos.py")], os.path.join(BASE, f"auto_fetch_{day}.log"))
+    print("\n".join("   " + l for l in tail0 if l.startswith(("[", "    ", "FETCH"))))
+    if rc0:
+        print("STOP: fetch_repos reported a conflict / blocked clone -- resolve it first")
+        return 2
     if a.siblings_only:
         stage("sync", [tools("lr2db.py"), "sync"], os.path.join(BASE, f"auto_sync_{day}.log"))
         lines = sibling_stage(day, tools)

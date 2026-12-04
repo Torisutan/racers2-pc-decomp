@@ -13,6 +13,8 @@
 #include "ControlGeneric.h"     // cController::GetRealDevice 0x004b7dd0 (plan row 55)
 #include "LegoRacer.h"          // cLegoRacer fields (ShutDownObject, ModeInitDriving, UpdatePhysics)
 #include "StoryControl.h"       // RaceData() -- the typed gpRaceData view (player records)
+#include "GameControl.h"        // gTheGameManager @0x005543f8 (m_bonusGameMgr @+0xbc)
+#include "BonusGames.h"         // cBonusGameManager::statePhase @+0xf8 (ModeStanding)
 extern cControlInterface *g_controlInterface;   // 0x0054a330 (same spelling as include/GameControl.h:29)
 
 #define F(o)  (*(int *)((char *)this + (o)))
@@ -220,11 +222,9 @@ void cLegoMiniFig::PositionFigHead()
 // SIZE 0x4d RE-DERIVED: `c2 04 00` at 0x00450d5a, then three 0x90 up to
 // MakeTheMiniFigLookSomewhereInteresting at 0x00450d60.
 //
-// The global at 0x005544b4 is DELIBERATELY LEFT UNNAMED, following src/racer/LegoRacer.cpp:798 -- three TUs
-// already spell it three different ways, so this file adds a fourth address-suffixed view rather than
-// inventing a fifth name. Its +0xf8 field is a play-mode selector here (1 or 2 both allow the tick).
+// 0x005544b4 IS gTheGameManager.m_bonusGameMgr (0x005543f8 + 0xbc): PS2 ModeStanding reads
+// gTheGameManager+0xbc -> +0xf8 at the same offsets. +0xf8 = cBonusGameManager::statePhase (1 or 2 allow the tick).
 struct sWalkerMove5b0 { void MoveWalkerSkeleton(float t, int flag); };   // 0x004525b0 [declared-only]
-extern void *g_obj5544b4;   // 0x005544b4 -- unnamed by convention; see LegoRacer.cpp
 void cLegoMiniFig::ModeStanding(float dt)
 {
     PositionFigHead();
@@ -232,10 +232,10 @@ void cLegoMiniFig::ModeStanding(float dt)
     if (g_quitState.a != 6)
         return;
     // BOTH globals are read up front, before any of the three remaining tests: the OG loads gpRaceData and
-    // g_obj5544b4 back-to-back and only then starts branching. Reading `mode` at its point of use instead
-    // sinks the load past two branches and costs the match.
+    // the bonus-game manager back-to-back and only then starts branching. Reading `mode` at its point of use
+    // instead sinks the load past two branches and costs the match.
     int pending = gpRaceData->m_world;
-    int mode = *(int *)((char *)g_obj5544b4 + 0xf8);
+    int mode = gTheGameManager.m_bonusGameMgr->statePhase;
 
     if (pending != 0)
         return;
@@ -1040,76 +1040,17 @@ void cLegoMiniFig::InitialiseShield()
 }
 
 // ---------------------------------------------------------------------------------------------------
-// File-scope static-initialiser scaffolding for the object at 0x0056f638, whose vptr is 0x00531c3c.
-// 19z read the whole cluster (init thunk 0x004515c0, ctor 0x004515d0, ??_G 0x00451600, atexit
-// registration 0x00451620, dtor body 0x00451630) and recorded that THE CLASS IS NOT IDENTIFIED -- only
-// one vptr address and four fields are readable. It stays unidentified here: the layout below is a
-// .cpp-LOCAL view with a POSITIONAL name, asserting nothing the tree cannot support.
-//
-// `ScalarDeletingDtor` is a ROLE name, not a class-specific invention: the MSVC ??_G ABI is what the
-// bytes prove (hidden deleting flag, bit-0 test, operator delete, returns `this`), exactly as for
-// cLegoMiniFig::ScalarDeletingDtor above.
-extern int vt_531c3c;   // 0x00531c3c
-
-struct sStatic56f638 {
-    int     *vtable;    // +0x00
-    int      f04, f08;  // +0x04, +0x08  zeroed by the initialiser at 0x004515d0
-    unsigned f0c;       // +0x0c  a DWORD flags field -- the OG loads it whole into eax, masks AL twice
-                        // and stores the dword back, which is the 32-bit-field form, not a byte field
-    void *ScalarDeletingDtor(char flags);
-};
-
-// (OG 0x00451600, 0x20 bytes) -- the real destructor 0x00451630 does nothing but re-stamp the vptr, so
-// MSVC INLINED it here rather than emitting a call, the same collapse as cContactForceController 29f.
-void *sStatic56f638::ScalarDeletingDtor(char flags)
-{
-    vtable = &vt_531c3c;
-    if (flags & 1) operator delete(this);
-    return this;
-}
-
-// The static object itself, at 0x0056f638.
-extern sStatic56f638 g_static56f638;
-
-// (OG 0x004515d0, 0x25 bytes) -- the DYNAMIC INITIALISER for that static, NOT a __thiscall constructor:
-// every access is an ABSOLUTE address and the function ends in a bare `ret` with ecx never read, which is
-// what MSVC emits when an inline constructor is expanded into the file-scope initialiser it generates.
-// Written out by hand for the same reason as 29f: the compiler-generated symbol (`??__E...`) cannot be
-// targeted, and the codegen is what is being reproduced.
-void InitStatic56f638()
-{
-    g_static56f638.vtable = &vt_531c3c;
-    g_static56f638.f04 = 0;
-    g_static56f638.f08 = 0;
-    g_static56f638.f0c &= 0xfffffffe;   // TWO SEPARATE STATEMENTS on a dword field: VC6 narrows each to
-    g_static56f638.f0c &= 0xfffffffd;   // AL and does NOT fold them, which is what the OG shows
-}
-
-// (OG 0x00451630, 0xb bytes) -- the matching TEARDOWN, and like the initialiser above it is NOT a
-// method: `mov dword ptr [0x0056f638], 0x00531c3c` uses ABSOLUTE addressing, ecx is never read, and it
-// ends in a bare `ret`. It is the `void __cdecl(void)` callback that 0x00451620 hands to atexit, with
-// the inline destructor -- which does nothing but re-stamp the vptr -- expanded into it.
-void DestroyStatic56f638()
-{
-    g_static56f638.vtable = &vt_531c3c;
-}
-
-// (OG 0x00451620, 0xc bytes) -- the atexit registration: `push 0x00451630; call 0x00519f5e; pop ecx;
-// ret`. The pushed address is DestroyStatic56f638 above, which is what pins that function's role.
-extern "C" int __cdecl atexit(void (__cdecl *f)(void));
-
-void RegisterStatic56f638Dtor()
-{
-    atexit(DestroyStatic56f638);
-}
-
-// (OG 0x004515c0, 0xa bytes) -- the CRT static-init thunk: `call 0x004515d0` then `jmp 0x00451620`,
-// both displacements resolved by hand. Run the initialiser, then TAIL-CALL the atexit registration.
-void InitThunk56f638()
-{
-    InitStatic56f638();
-    RegisterStatic56f638Dtor();
-}
+// File-scope global at 0x0056f638 -- PS2-ATTESTED as `cAtomPhysics gLegoCollisionEffects` (Minifigs.cpp .bss
+// 0x004280b0, 0x5c B; __sinit_Minifigs.cpp builds it with the inline default ctor and registers its dtor).
+// 0x00531c3c is cAtomPhysics's own vtable. MSVC emits the whole dynamic-init cluster from this one line
+// (obj labels as VC6 numbers them in this TU):
+//   _$E17 (OG 0x004515c0, 0xa)   init thunk: call _$E14, jmp _$E16
+//   _$E14 (OG 0x004515d0, 0x25)  inline cAtomPhysics() expanded on the global (absolute addressing, bare ret)
+//   ??_GcAtomPhysics@@UAEPAXI@Z (OG 0x00451600, 0x20)  scalar deleting dtor COMDAT (vtable slot 18)
+//   _$E16 (OG 0x00451620, 0xc)   atexit(_$E15)
+//   _$E15 (OG 0x00451630, 0xb)   inline ~cAtomPhysics() on the global (vptr re-stamp only)
+// Replaces the hand-written sStatic56f638 view (vptr stores = raw) of 19z..29k.
+cAtomPhysics gLegoCollisionEffects;   // 0x0056f638
 
 #include "String24.h"   // String24 + its INLINED operator== -- the whole of ProcessMessage below
 

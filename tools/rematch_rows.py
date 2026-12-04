@@ -91,7 +91,9 @@ def measure(row, label_override, agent):
 
 import audit_no_asm_raw as _A
 CHAR_ARITH = _A.PATTERNS["CHARARITH"]   # single source: the ratchet's own pattern (raw-audit-charcast)
-COMPILER_GENERATED = re.compile(r"\?\?_[EG]\w+@@|\?[\w]+@\w+@@W[0-9A-P]+@")
+# `_$E<n>` (04.12.2026): VC6's dynamic-initializer / atexit-teardown functions for a file-scope object with a
+# ctor/dtor. Like ??_G they cannot be spelled in C++ -- the dev wrote only the global definition.
+COMPILER_GENERATED = re.compile(r"\?\?_[EG]\w+@@|\?[\w]+@\w+@@W[0-9A-P]+@|_\$E\d+$")
 THUNK_METHOD = re.compile(r"::(?:@\d+@)?(~?\w+)\(\)")
 
 
