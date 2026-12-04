@@ -155,6 +155,15 @@ def journal_since(ts):
     return out
 
 
+def publication_entries(last_ts):
+    entries = journal_since(last_ts)
+    checkpoint = entries[-1]["ts"] if entries else last_ts
+    if not last_ts:
+        # A fresh clone's journal includes promotions that other people already published.
+        entries = [e for e in entries if e["kind"] == "gate"][-1:]
+    return entries, checkpoint
+
+
 def message(entries):
     n = sum(int(e["text"].split()[1]) for e in entries
             if e["kind"] == "promote" and e["text"].split()[1:2] and e["text"].split()[1].isdigit())
@@ -306,13 +315,13 @@ def main():
         print("publish_mirror: nothing to commit")
     else:
         st = json.load(open(STATE)) if os.path.exists(STATE) else {}
-        entries = journal_since(st.get("last_ts", ""))
+        entries, checkpoint = publication_entries(st.get("last_ts", ""))
         r = subprocess.run(["git", "-C", MIRROR, "commit", "-q", "-F", "-"], input=message(entries),
                            capture_output=True, text=True, encoding="utf-8")
         if r.returncode != 0 and "nothing to commit" not in r.stdout + r.stderr:
             sys.exit("publish_mirror: commit failed: " + r.stderr.strip())
         os.makedirs(os.path.dirname(STATE), exist_ok=True)
-        json.dump({"last_ts": entries[-1]["ts"] if entries else st.get("last_ts", ""),
+        json.dump({"last_ts": checkpoint,
                    "published": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}, open(STATE, "w"))
         print("publish_mirror: committed " + git("log", "-1", "--format=%h %s").stdout.strip())
 
