@@ -37,22 +37,30 @@ struct cLegoAIObject : cAIObject {
     float      m_recoverTimer;      // +0x23c
     float      m_f240;              // +0x240
     float      m_targetDist;        // +0x244  scaled against the corkscrew lead
-    int        _unk248;             // +0x248
+    float      m_f248;              // +0x248  Mech and Berg InitialiseObject set this tuning value to 1.0
     float      m_skill;             // +0x24c  1 - skill = nemesis random range
     float      m_f250;              // +0x250
-    char       _unk254[0x260 - 0x254];
+    float      m_speedThreshold;    // +0x254  Mech DecideWhereToGo compares the mobile's speed against it
+    char       _unk258[0x260 - 0x258];
     int        m_cutSceneDone;      // +0x260  EndCutScene = 1
     char       _unk264[0x26c - 0x264];
     int        m_cutSceneState;     // +0x26c  EndCutScene / SwitchingToAIControl = 0
     cAISection *m_prevSection;      // +0x270  snapshot of m_section before re-localising
     int        m_prevSectionNode;   // +0x274  snapshot of m_sectionNode
-    char       _unk278[0x284 - 0x278];
+    Vector     m_steeringDirection; // +0x278  Mech Recovering normalises this vector towards the racing line
     cAtomPhysics *m_tracked;        // +0x284  tracked percept (checkpoint / pickup / locked target)
     char       _unk288[0x2a4 - 0x288];
     int        m_reachedTarget;     // +0x2a4  HasAIReachedTarget
 
-    void EndCutScene();          // 0x004534b0 (PS2 0x281490)  end the AI cut-scene: +0x260=1, +0x26c=0
-    int  HasAIReachedTarget();   // 0x00455d10 (PS2 0x2814a0)  return the reached-target flag @+0x2a4
+    virtual void ResetObject();                          // slot 20
+    virtual int GetObjectSize();                         // slot 21
+    // PAL cLegoAIObject, cCarAIObject and cMechAIObject share this extension to cAIObject.
+    virtual void SwitchingToAIControl();                 // slot 22
+    virtual void StartSequenceInitiated();               // slot 23
+    virtual void PinkMe();                               // slot 24
+    virtual void BeginCutScene(Vector &from, Vector &to); // slot 25
+    virtual void EndCutScene();                          // slot 26
+    virtual int HasAIReachedTarget();                    // slot 27
 };
 typedef char _chk_cLegoAIObject_reached[(offsetof(cLegoAIObject, m_reachedTarget) == 0x2a4) ? 1 : -1];
 typedef char _chk_cLegoAIObject_tracked[(offsetof(cLegoAIObject, m_tracked) == 0x284) ? 1 : -1];
@@ -93,7 +101,9 @@ struct cCarAIObject : cLegoAIObject {
 
     cCarAIObject(sInitCarAIObject &init);   // 0x00455ca0 [declared-only ctor; masked reloc]
     int GetObjectSize();   // 0x00455ce0 (PS2 cCarAIObject::GetObjectSize) -- return 0x32c
-    void InitialiseObject();   // 0x00455d60 (cObject vtable slot 4) -- base init then own slot 20
+    virtual void objSlot4();   // 0x00455d60  InitialiseObject
+    virtual void ResetObject();
+    virtual void PinkMe();
     // NOT static: the OG call site inside UpdateObject emits `mov ecx,esi` before the call, i.e. a
     // __thiscall with `this` in ECX (a static member would be __cdecl and set up no ECX). The BODY never
     // reads `this`, so the compiled bytes of 0x00458680 are unchanged by the declaration.

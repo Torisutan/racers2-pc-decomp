@@ -1472,7 +1472,7 @@ extern void FPUSetLowPrecisionMode();                      // FUN_004e7b10. The 
 extern void FUN_004e7b30();                                // 0x004e7b30 [inferred] its sibling
 extern void FUN_004b46c0(unsigned int a);                  // 0x004b46c0 [inferred] fed DAT_0067a4ec
 
-bool CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
+int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
 int  CmdLine_GetArgInt(char *arg);                         // 0x004b4b30 (src/platform/CmdLine.cpp)
 
 extern HWND         DAT_0067a4a4;   // the focus window handle        [unnamed]

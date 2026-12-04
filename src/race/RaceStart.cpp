@@ -6,6 +6,9 @@
 
 void operator delete(void* p);                  // 0x004a41b0
 
+int CmdLine_HasArg(char *arg);                   // 0x004b4a60 [inferred PC name]
+int CmdLine_GetArgValue(char *arg, char *out, int outsize); // 0x004b4a80 [inferred PC name]
+
 // Start-light timing and power constants [names inferred].
 static const float kStartLightInterval = 0.8f;       // 0x0052f7c0
 static const float kStartLinePowerWindow = 0.25f;    // 0x0052f7d0
@@ -235,6 +238,30 @@ void cStartOfRace::RestartTimersAndObjects()
     int seed = g_raceMgr->m_restartArg;                     // (*0x00554474) field @+0x60
     static cGameLoopTimeController s_timer(0);   // magic static: guard @.bss, ctor(0)=ResetTimer(0), atexit dtor
     s_timer.ResetTimer(seed);
+}
+
+// cStartOfRace::GetStartOfRaceScript() (PC 0x00410810, PAL 0x002b57f0).
+cEventList *cStartOfRace::GetStartOfRaceScript()
+{
+    if (CmdLine_HasArg("/script")) {
+        char script[16];
+        CmdLine_GetArgValue("/script", script, sizeof(script) - 1);
+        return cEventList::GetEventList(script);
+    }
+
+    switch (gpRaceData->m_gameMode) {
+    case 6:
+        if (gpRaceData->m_track == 5) {
+            if (!gTheGameManager.m_storyMgr->HasBossBeenDefeated(gpRaceData->m_world))
+                return cEventList::GetEventList("boss_intro");
+        } else {
+            return cEventList::GetEventList("standard_intro");
+        }
+        break;
+    case 8:
+        return cEventList::GetEventList("demo_intro");
+    }
+    return 0;
 }
 
 // cStartLightsManager::GetObjectSize()  (OG 0x0040f390; PS2 cStartLightsManager::GetObjectSize) -- object size.

@@ -10,7 +10,7 @@
 // placeholder-virtual VIEW cLegoRacerVT (the OG primary vtable @*this). Unified 2026-07-19 (was a flat
 // owner model in LegoRacer.cpp + a separate polymorphic consumer view in BonusGames.h — both now use
 // the flat class + the shared view; BonusGames' "SetControlLock" is FreezeC, slot 29 / +0x74).
-struct cControlData;
+#include "ControlData.h"
 struct cGeneralMobile;
 struct Vector;
 struct Quaternion;
@@ -44,18 +44,6 @@ extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; interest-rating float compar
 struct cAISupervisor;
 struct cCheckPointObjectInfo;
 struct cRacerGhostCar;
-
-// cControlData -- one raw controller frame, 4 bytes. LAYOUT FROM THE PS2 ORACLE: cControlData::ClearData
-// (PS2 0x21ccb0) zeroes bytes [2],[3] in a 2-step loop, then [0] and [1]; SetAxis (0x00448750) stores the
-// scaled axis at [axis + 2]. cLegoRacer's ctor 0x004484b0 clears exactly 4 bytes (+0xb0/+0xb1 + the two
-// SetAxis(i,0) calls) before the next field. Moved here from src/racer/LegoRacer.cpp 30.11.2026.
-// Member names [inferred].
-struct cControlData {
-    unsigned char m_buttons[2];   // +0x00  digital button bytes
-    signed char   m_axis[2];      // +0x02  analog axes, [-127, 127]
-    void SetAxis(int axis, float v);   // 0x00448750
-};
-typedef char _chk_cControlData_size[(sizeof(cControlData) == 4) ? 1 : -1];
 
 // One racer control bank, 0x14: the raw frame + its decoded edge masks. PS2 InitialiseObject clears the
 // frame via ClearData and the edge block as four dwords (+0xb4..+0xc0), twice (+0xb0 / +0xc4).

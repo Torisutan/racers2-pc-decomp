@@ -1,6 +1,7 @@
 // Effects Manager.cpp — cEffectsManager. PS2 twin Effects Manager.cpp / cEffectsManager. Backend base.
 
 #include "EffectsManager.h"
+#include "CameraShaker.h"
 #include "CarSmoke.h"     // cEffectCarSmoke   (+0x58, new 0x40c)
 #include "Sparkles.h"     // cEffectSparkles   (+0x60, new 0x7dc)
 #include "Skidmark.h"     // cEffectSkidmarks + cEffectCorkFurrow + cEffectIceCracks (+0x6c/+0x70/+0x74)
@@ -22,9 +23,7 @@ cEffectsManager::~cEffectsManager() {}
 // cObject init, the explosion manager's Initialise, a Reset of the three skid-trail flavours (note the
 // order -- skidmarks, ICE CRACKS, then cork furrow, which is NOT the creation order) and a dust-puff purge.
 //
-// Each sub-effect is `new`ed with an explicit size and then constructed; the three cEffectRenderer-family
-// members whose ctors are trivial (car smoke, sparkles, flares) have those ctors inlined here as a single
-// field clear plus a vptr store, which is why their headers now carry inline ctors.
+// The compiler inlines the car smoke, sparkles and flares constructors as a field clear and a vptr store.
 void cEffectsManager::InitialiseObject()
 {
     if ((*(unsigned int *)((char *)this + 8) & 0x800000) == 0) {
@@ -42,8 +41,7 @@ void cEffectsManager::InitialiseObject()
         sparkles = (cEffectChild *)(sp != 0 ? new (sp) cEffectSparkles() : 0);
         sparkles->ev0();
 
-        cCamShaker *cshk = (cCamShaker *)::operator new(0x684);
-        camShaker = cshk != 0 ? new (cshk) cCamShaker() : 0;
+        camShaker = new cEffectCameraShaker;
         camShaker->Initialise();
 
         cEffectSkidmarks *sk = (cEffectSkidmarks *)::operator new(0x34);
@@ -134,8 +132,8 @@ void cEffectsManager::ShutDownObject()
     ::operator delete(corkFurrow);
     skidmarks->Shutdown();
     ::operator delete(skidmarks);
-    camShaker->ShutDown();
-    ::operator delete(camShaker);
+    camShaker->Shutdown();
+    delete camShaker;
     sparkles->Shutdown();
     ::operator delete(sparkles);
     carSmoke->Shutdown();

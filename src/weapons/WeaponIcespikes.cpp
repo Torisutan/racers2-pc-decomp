@@ -15,18 +15,23 @@ float cWeaponIcespikes::GetTotalWeaponEffectTime()
     return 1.0f;
 }
 
-// cWeaponIcespikes::ActivateWeapon(cLegoRacer* racer)  (OG 0x00488b00, 0x1b bytes; PS2 0x003632c0) — run the
-// cLegoWeapon base activation, then put the ice-spikes weapon into its firing state (@+0x184 = 3).
-//
-// **38l looked at this address again because `tools/ps2_order_audit.py` flags it as sitting inside
-// WeaponOilslick.cpp's contiguous .text run. It is almost certainly ANOTHER ICF FOLD, exactly like
-// 0x00485f90 below: PS2 has cWeaponIcespikes::ActivateWeapon AND cWeaponOilslick::ActivateWeapon at the
-// SAME 0x2c size, and both do "base activate, then state = 3", so the PC linker had two identical bodies
-// to fold. NOT re-attributed -- an ICF fold has two correct owners, and this row already names one.**
+// PC 0x00488b00, shared with Oilslick. Both PAL overrides activate the base weapon and select it.
 void cWeaponIcespikes::ActivateWeapon(cLegoRacer *racer)
 {
     cLegoWeapon::ActivateWeapon(racer);
-    *(int *)((char *)this + 0x184) = 3;
+    state = 3;
+}
+
+// PC 0x00486030, PAL 0x00363410. Deactivation puts the object to sleep in all three subsystems.
+void cWeaponIcespikes::DeactivateWeapon()
+{
+    cLegoWeapon::DeactivateWeapon();
+    if ((m_objControl & 4) != 4)
+        m_objControl |= 4;
+    if ((m_objControl & 8) != 8)
+        m_objControl |= 8;
+    if ((m_objControl & 2) != 2)
+        m_objControl |= 2;
 }
 
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper 0x004b99b0

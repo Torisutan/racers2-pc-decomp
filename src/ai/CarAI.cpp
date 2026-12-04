@@ -10,26 +10,11 @@
 extern int   DAT_005320b4;   // 0x005320b4 = 0.1f as a bit pattern (IntConstants.cpp)
 extern float m_GrowTime;     // 0x00533838  cWeaponNemesis::m_GrowTime (PoolConstants.cpp)
 
-// Placeholder-virtual view of cCarAIObject's own vtable to reach slot 24 (byte 0x60) for the "start following"
-// virtual issued by IAmStuckHelpMe, without laying out the full interface.
-struct cCarAISelfView {
-    virtual void s0() {}  virtual void s1() {}  virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {}  virtual void s5() {}  virtual void s6() {}  virtual void s7() {}
-    virtual void s8() {}  virtual void s9() {}  virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual void s20() {} virtual void s21() {} virtual void s22() {} virtual void s23() {}
-    virtual void slot24() {}   // byte offset 0x60
-};
-
-// cCarAIObject::InitialiseObject()  (OG 0x00455d60, 0x11 bytes) -- cObject vtable slot 4. Chain the real
-// cObject base initialise (0x004a2f10, the attested base method) and then dispatch this object's OWN
-// virtual slot 20 (`mov eax,[esi] / mov ecx,esi / call [eax+0x50]`), which the existing cCarAISelfView
-// already models -- no new view needed.
-void cCarAIObject::InitialiseObject()
+// cCarAIObject::InitialiseObject (OG 0x00455d60): initialise the engine object, then reset this AI.
+void cCarAIObject::objSlot4()
 {
-    ((cObject *)this)->InitialiseObject();
-    ((cCarAISelfView *)this)->s20();
+    cObject::InitialiseObject();
+    ResetObject();
 }
 
 // One entry of the heading triple-array the sub-object's slot 6 returns. Layout INFERRED from the two
@@ -263,7 +248,7 @@ void cCarAIObject::IAmStuckHelpMe()
         Vector zero(0.0f, 0.0f, 0.0f);
         m_spawnOri.CreateLineOfSightOri(dir, zero, up, 0);
         m_snapped = 1;
-        ((cCarAISelfView *)this)->slot24();
+        PinkMe();
         m_state = 1;
         m_stuckTimerBits = 0;
     }
@@ -310,7 +295,7 @@ int cLegoAIObject::HasAIReachedTarget()
 // as in-use (state bit @+0x5d |= 8) and arm its 0.1s usage timer (@+0x2e4). The `use` arg is unused.
 void cCarAIObject::UseBloodhound(int use)
 {
-    m_weaponFlags |= 8;
+    m_control.m_buttons[1] |= 8;
     m_weaponTimerBits = DAT_005320b4;
 }
 
@@ -1038,7 +1023,7 @@ int cCarAIObject::UpdateObject(float dt)
         }
         nodeY = *(float *)(*(int *)((char *)this + 0x68) + 0xa4);
         if (nodeY - g_100_52f4a0 > mob->GetPosition().y)
-            ((cCarAISelfView *)this)->slot24();   // cCarAIObject::PinkMe (vtable slot 24, 0x004586b0)
+            PinkMe();   // cCarAIObject::PinkMe (vtable slot 24, 0x004586b0)
     }
 
     // G -- the two early exits. `notSession2` is still the value latched in A: nothing writes EBX again

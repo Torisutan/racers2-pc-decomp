@@ -10,6 +10,7 @@
 
 // The non-cEffectRenderer sub-effects, ticked/rendered/torn down via direct (non-virtual) calls.
 #include "Wind.h"   // cEffectWind spine (Update @0x0047b260)
+struct cEffectCameraShaker;
 // TODO(collapse): cExplosionMgrE is a DUPLICATE VIEW of the canonical cExplosionManager in Explosion.h --
 // same addresses (Update 0x00473bf0, Render 0x00473c60) and that header already declares the ctor 0x004731f0.
 // Folding this view into the canonical type is metric-POSITIVE (drops duplicate externals) and codegen-neutral
@@ -17,16 +18,6 @@
 // belongs in its own pass rather than inside a TU tick.
 struct cExplosionMgrE { void Update(); void Render(); void ShutDown();     // 73bf0 / 73c60 / 73c80
                         cExplosionMgrE(); void Initialise(); };            // 4731f0 / 473250
-struct cCamShaker     { void Update(float dt); void ShutDown();            // 46fb50 / 79030
-                        // The shake-record count @+0x680; the ctor (inlined at the single construction site
-                        // in InitialiseObject) only clears it. cEffectCameraShaker::Initialise compiled to an
-                        // EMPTY body on PC and was ICF-FOLDED onto the shared empty stub at 0x00479030 --
-                        // which is why CheckPoint.h and ControlGeneric.h both point other names at that same
-                        // address. It is called for its (absent) effect; the call itself is what must match.
-                        char pad0[0x680];   // 0x20 shake records @stride 0x34 (see CameraShaker.h)
-                        int  count680;      // +0x680 live shake count
-                        inline cCamShaker() { count680 = 0; }
-                        void Initialise(); };                              // 479030 (ICF-folded empty stub)
 // TODO(promote): cEffectGeyser and cFireWorkManager are the CANONICAL types but are declared .cpp-LOCAL in
 // src/geyser/Geyser.cpp and src/firework/FireWorks.cpp, so these E-views exist only because this TU cannot
 // reach them. Promoting both to headers would let the ctor/Initialise externals below carry their real
@@ -42,7 +33,7 @@ struct cEffectsManager : cObjectG {
     cEffectWind   *wind;                // +0x5c
     cEffectChild  *sparkles;            // +0x60
     cExplosionMgrE *explosion;          // +0x64
-    cCamShaker    *camShaker;           // +0x68
+    cEffectCameraShaker *camShaker;     // +0x68
     cEffectChild  *skidmarks;           // +0x6c
     cEffectChild  *corkFurrow;          // +0x70
     cEffectChild  *iceCracks;           // +0x74

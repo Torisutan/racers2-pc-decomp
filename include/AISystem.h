@@ -5,6 +5,7 @@
 #ifndef AISYSTEM_H
 #define AISYSTEM_H
 
+#include "ControlData.h"
 #include <stddef.h>     // offsetof (layout guards)
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
@@ -71,17 +72,17 @@ struct sAITargetSlot {
 struct cAISupervisor;
 struct cAIObject : cObject {
     cGeneralMobile *m_mobile;                   // +0x58  the mobile this AI drives (GetAIObject's key)
-    unsigned char   m_flags5c;                  // +0x5c  cleared with 5d..5f by Reset/StartSequence
-    unsigned char   m_weaponFlags;              // +0x5d  bit 3 (8) = weapon in use, bit 4 (0x10)
-    unsigned char   m_flags5e;                  // +0x5e
-    unsigned char   m_flags5f;                  // +0x5f
+    cControlData    m_control;                  // +0x5c  PAL Mech factory calls ClearData here
     cAISupervisor  *m_supervisor;               // +0x60
     int             _unk64;                     // +0x64  not touched by any reconstructed body yet
     cAISection     *m_section;                  // +0x68  current racing-line section
     int             m_sectionNode;              // +0x6c  node index within m_section
-    int             _unk70;                     // +0x70  not touched by any reconstructed body yet
+    float           m_perceptionRange;          // +0x70  Mech ResetObject sets 1400; ExaminePerception compares half this range
     sAITargetSlot   m_targets[32];              // +0x74..+0x1f3
     int             m_numTargets;               // +0x1f4
+    // Both virtuals appear immediately after the cObject slots in the PAL cAIObject table.
+    virtual void ResetObject();                 // slot 20
+    virtual int GetObjectSize();                // slot 21
     // 0x004b73d0 -- classify `to` into one of four quadrants of the (axes, up) frame.
     int FindQuadrant(const Vector &axes, const Vector &to, const Vector &up);
     // 0x004b7250 (PS2 ApproxCollisionPredict__9cAIObjectFR6Vectorf) -- NAMED 2026-08-01 from the

@@ -7,6 +7,7 @@
 
 struct cAmbientLight;
 struct cDirectionalLight;
+#include "ControlData.h"
 #include "Lighting.h"   // cLight spine (SwitchLight 0x004bed30, PS2-attested)
 #include "Skeleton.h"   // cSkeleton spine (HeadOverride)
 // cRandStreamView — the Get* pool allocators pick a slot id by stepping its LCG (seed = mul*seed + add).
@@ -198,23 +199,19 @@ struct cSerialQueryView {
 };
 extern cSerialQueryView *Fn4c1d30();    // 0x004c1d30 -- the guard getter for the 0x0067a3e0 static
 
-// The 4-byte sub-object at cSecondaryControls+0x44, built by 0x00427470 (0xe B, no oracle symbol; the
-// other three callers are 0x0045349e, 0x00455cbe, 0x0045992e). TODO T2: its type is unnamed.
-struct cCtlSub44 { void Fn427470(); };  // 0x00427470
-
 // cSecondaryControls is the 0x48 object at this+0x78. SecondaryControls.h models only the methods
 // (sizeof there = 4), so this sized view carries the OG layout: 0x44 POD bytes then the +0x44
-// sub-object (sizeof = 0x44 + 1 rounded to 4 = 0x48). The IN-CLASS ctor is what MSVC /Ob1 inlines into
+// four-byte control frame (sizeof = 0x48). The IN-CLASS ctor is what MSVC /Ob1 inlines into
 // the new-expression: zero 17 dwords (one, then four groups of four in DESCENDING order), then build
 // +0x44. The descending store order inside each group is MSVC's own, and the OG shows it literally.
 struct cSecCtrlNew {
     int        pod[17];   // +0x00 .. +0x43, all zeroed
-    cCtlSub44  sub;       // +0x44
+    cControlData controls;      // +0x44
     cSecCtrlNew() {
         pod[0] = 0;
         int *q = &pod[1];
         for (int i = 0; i < 4; i++) { q[3] = 0; q[2] = 0; q[1] = 0; q[0] = 0; q += 4; }
-        sub.Fn427470();   // 0x00427470 on the +0x44 sub-object -- OG 0x00427169 lea ecx,[edi+44h]
+        controls.ClearData();
     }
 };
 
@@ -1222,4 +1219,14 @@ int cSecondaryManagerSaveView::CopyLoadedDataFromBuffer()
         return 0;
 
     return gTheGameManager.m_storyMgr->SetLoadedStoryData((sStoryData *)(g_LoadSaveDataBuffer + 0x1fef));
+}
+
+// cControlData::ClearData (OG 0x00427470; PAL 0x0021ccb0, Control Generic.cpp).
+// The PC copy sits in Secondaries.cpp and is shared by the vehicle AI constructors.
+void cControlData::ClearData()
+{
+    for (int i = 0; i < 2; ++i)
+        m_axis[i] = 0;
+    m_buttons[0] = 0;
+    m_buttons[1] = 0;
 }

@@ -27,7 +27,7 @@ char *CmdLine_FindArg(char *haystack, char *needle)
 }
 
 // FUN_004b4a60 -- is `arg` present on the process command line?
-bool CmdLine_HasArg(char *arg)
+int CmdLine_HasArg(char *arg)
 {
     return CmdLine_FindArg(g_cmdLine, arg) != 0;
 }

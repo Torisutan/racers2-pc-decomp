@@ -4,32 +4,38 @@
 #ifndef MECHAI_H
 #define MECHAI_H
 
-#include "Object.h"   // cObject spine -- the real base method (InitialiseObject 0x004a2f10)
+#include "CarAI.h"  // cLegoAIObject
 
 struct sInitMechAIObject;
 
-// Two float constants multiplied (x87, not folded) to seed the start-sequence timer (product = 3.2f).
-extern float g_pt8_53221c;   // base value
-extern float g_four5303a4;   // scale
+// The PAL factory at 0x003337f0 constructs cObject, cAIObject, cLegoAIObject and
+// cMechAIObject in order. Member names below describe their measured uses.
+struct cMechAIObject : cLegoAIObject {
+    float m_stateTime;              // +0x2a8  counted down by UpdateObject
+    unsigned int m_reset2ac;        // +0x2ac  ResetObject clears this word; its use is unknown
+    int m_state;                    // +0x2b0  selects the movement or recovery state
+    float m_speed;                  // +0x2b4  length of the mobile velocity
+    float m_directionTime;          // +0x2b8  accumulated disagreement in CheckpointTest
+    float m_checkpointElapsed;      // +0x2bc  time between CheckpointTest calls
+    float m_stuckTime;              // +0x2c0  time spent at the same section and node
+    unsigned int m_reset2c4;        // +0x2c4  ResetObject clears this word; its use is unknown
+    Vector m_velocityDirection;     // +0x2c8  normalised mobile velocity
+    int m_lineDirection;                  // +0x2d4  direction passed to IsPointInFront
+    float m_weaponTime;             // +0x2d8  UpdateObject expires the weapon flag
+    char _unk2dc[4];
 
-struct cMechAIObject {
-    cMechAIObject(sInitMechAIObject &init);   // 0x00459910 [declared-only ctor; masked reloc]
-    int  GetObjectSize();          // 0x00459940 (PS2 cMechAIObject::GetObjectSize) -- return 0x2e0
-    // 0x00459950 (cObject vtable slot 4; PS2 InitialiseObject__13cMechAIObjectFv 0x00331800).
-    // ICF FOLD: this one PC address is BOTH cMechAIObject slot 4 (vtable 0x0053227c) and
-    // cBergAIObject slot 4 (vtable 0x00531f40) -- the two bodies are byte-identical, so the linker
-    // folded them. It is defined here because the ORACLE names this address's PS2 twin
-    // cMechAIObject::InitialiseObject and puts it in Mech AI.cpp; cBergAIObject shares the code, not
-    // the ownership. Do NOT also define it in BergAI.cpp (that would be a real duplicate address).
-    void InitialiseObject();
-    void StartSequenceInitiated(); // 0x00459ab0 (PS2 0x331980)  timer @+0x2a8 = base*scale (3.2f)
-    // 0x0045b060 (PS2 CheckpointTest__13cMechAIObjectFf @0x0033dbc0) -- ORACLE-ATTESTED. Decide, with
-    // hysteresis, whether this AI thinks it is heading the wrong way round. Structurally identical to
-    // cCarAIObject::CheckpointTest(float) 0x00458a70 (the parallel AI class); only two member offsets
-    // differ -- the wrong-way flag is at +0x2d4 here (cCarAIObject: +0x2b0) and the hysteresis timer at
-    // +0x2b8 (cCarAIObject: +0x2d0).
-    void CheckpointTest(float dt);
+    cMechAIObject(sInitMechAIObject &init);  // 0x00459910
+    virtual void objSlot4();                // 0x00459950 InitialiseObject, folded with Berg
+    virtual int objSlot6(float dt);         // 0x00459ad0 UpdateObject
+    virtual void ResetObject();             // 0x004599a0
+    virtual int GetObjectSize();            // 0x00459940
+    virtual void StartSequenceInitiated();  // 0x00459ab0
+    virtual void PinkMe();                  // 0x0045ae60
+    void CheckpointTest(float dt);          // 0x0045b060, PAL 0x00333580
 };
+typedef char _chk_cMechAIObject_stateTime[(offsetof(cMechAIObject, m_stateTime) == 0x2a8) ? 1 : -1];
+typedef char _chk_cMechAIObject_direction[(offsetof(cMechAIObject, m_lineDirection) == 0x2d4) ? 1 : -1];
+typedef char _chk_cMechAIObject_size[(sizeof(cMechAIObject) == 0x2e0) ? 1 : -1];
 
 // cRegisterMechAIObject — object-registry factory for cMechAIObject (PS2 cRegisterMechAIObject, Mech AI.cpp).
 struct cRegisterMechAIObject {

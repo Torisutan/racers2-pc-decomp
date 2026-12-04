@@ -22,10 +22,6 @@
    "CHARARITH": 2,
    "OFFSET": 196
   },
-  "src/ai/MechAI.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 20
-  },
   "src/anim/AnimMaster.cpp": {
    "OFFSET": 1
   },
@@ -76,9 +72,6 @@
   },
   "src/camera/CinematicOperator.cpp": {
    "OFFSET": 2
-  },
-  "src/camerashaker/CameraShaker.cpp": {
-   "OFFSET": 3
   },
   "src/car/Car.cpp": {
    "OFFSET": 12
@@ -448,7 +441,7 @@
    "OFFSET": 5
   },
   "src/weapons/WeaponIcespikes.cpp": {
-   "OFFSET": 7
+   "OFFSET": 6
   },
   "src/weapons/WeaponNemesis.cpp": {
    "ASM": 1,

@@ -118,6 +118,7 @@ struct cStartOfRace : cObject {
     virtual int  GetObjectSize();           // slot 20, 0x00410380
     void End();                             // 0x004107b0 — mark ended (state@+0x58=6) + reset the lights mgr @+0x60
     void RestartTimersAndObjects();         // 0x004107c0 — reinit all objects/managers + reset the frame timer
+    cEventList *GetStartOfRaceScript();     // 0x00410810 (PAL 0x002b57f0)
 };
 
 typedef char cStartLights_size_is_0x30[(sizeof(cStartLights) == 0x30) ? 1 : -1];
