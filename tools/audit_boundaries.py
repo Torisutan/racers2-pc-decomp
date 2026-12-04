@@ -27,6 +27,12 @@ data range >= 0x0052f000, vendored dirs skipped; class qualifiers dropped, so `c
   glob_multiaddr    one name declared at 2+ different addresses (a merge, or a copy-paste address)
   glob_inside_item  a claimed address strictly INSIDE a sized Ghidra data item (pc_global):
                     a member declared as its own global, or a wrong Ghidra type -- read before acting
+  glob_inside_var   SPLIT VARIABLE: a claimed address strictly INSIDE one dev variable -- LR2.MAP size placed
+                    at its CONFIRMED PC<->PS2 global sibling (e.g. g_raceMgr declared alone inside
+                    gTheGameManager). The dev wrote one object; ours declares its members separately.
+  glob_decl_overlap a declaration whose own type size (primitive / pointer / array of those) runs into
+                    the next claimed global: a merge, a wrong array length, or the same split seen from
+                    the other side
 
   python tools/audit_boundaries.py                  check vs baseline; exit 1 on any NEW finding
   python tools/audit_boundaries.py --list [CHECK]   print every current finding (optionally one check)
@@ -55,7 +61,7 @@ PE = os.path.join(REPO, 'docs', 'reference', 'LR2', 'LEGO Racers 2.exe')
 DB = os.path.join(REPO, 'docs', 'evidence', '_db', 'lr2.sqlite')
 
 CHECKS = ('fn_overlap', 'fn_no_terminator', 'fn_interior_call', 'fn_uncovered', 'fn_data_only',
-          'glob_multiname', 'glob_multiaddr', 'glob_inside_item')
+          'glob_multiname', 'glob_multiaddr', 'glob_inside_item', 'glob_inside_var', 'glob_decl_overlap')
 
 # ---------------------------------------------------------------- global-side source scan
 DATA_LO = 0x0052f000          # first byte past .text (0x00401000 + 0x12DA08, rounded up)
@@ -69,8 +75,42 @@ DECL = re.compile(r'^\s*(?:extern\s+|static\s+)?(?:(?:const|volatile|unsigned|si
                   r'(?:\[[^\]]*\]\s*)*(?:=[^;]*)?;')
 
 
-def scan_global_claims(files):
-    """files: iterable of (relpath, text). -> {addr: {name: [relpath:line, ...]}}"""
+# Byte size of a declaration whose type is a primitive, a pointer, or an array of those. None = unknown
+# (a struct by value): such a declaration is simply not used by glob_decl_overlap, never guessed.
+PRIM = {'char': 1, 'bool': 1, 'BYTE': 1, 'u8': 1, 'short': 2, 'WORD': 2, 'u16': 2, 'wchar_t': 2,
+        'int': 4, 'long': 4, 'float': 4, 'DWORD': 4, 'u32': 4, 'BOOL': 4, 'unsigned': 4, 'signed': 4,
+        'double': 8, '__int64': 8}
+SIZED = re.compile(r'^\s*(?:extern\s+|static\s+)?((?:(?:const|volatile|unsigned|signed|struct|class|enum)\s+)*'
+                   r'[A-Za-z_][\w:<>,]*)\s*(\**)\s*&?\s*[A-Za-z_][\w:]*\s*((?:\[[^\]]*\]\s*)*)(?:=[^;]*)?;')
+
+
+def decl_size(code):
+    m = SIZED.match(code)
+    if not m:
+        return None
+    words = m.group(1).split()
+    base = 4 if m.group(2) else None
+    if base is None:
+        core = [w for w in words if w not in ('const', 'volatile', 'struct', 'class', 'enum')]
+        if not core:
+            return None
+        if core[-1] in ('unsigned', 'signed'):
+            base = 4
+        else:
+            base = PRIM.get(core[-1])
+            if base is None:
+                return None
+    for d in re.findall(r'\[([^\]]*)\]', m.group(3)):
+        d = d.strip()
+        if not re.match(r'^(0x[0-9A-Fa-f]+|\d+)$', d):
+            return None
+        base *= int(d, 0)
+    return base
+
+
+def scan_global_claims(files, sizes=None):
+    """files: iterable of (relpath, text). -> {addr: {name: [relpath:line, ...]}}
+    sizes, if a dict is passed, is filled with {addr: {name: declared byte size or None}}."""
     claims = collections.defaultdict(lambda: collections.defaultdict(list))
     for rel, text in files:
         for i, line in enumerate(text.split('\n'), 1):
@@ -85,7 +125,13 @@ def scan_global_claims(files):
                 continue
             d = DECL.match(code)
             if d:
-                claims[a][d.group(1).split('::')[-1]].append('%s:%d' % (rel, i))
+                n = d.group(1).split('::')[-1]
+                claims[a][n].append('%s:%d' % (rel, i))
+                if sizes is not None:
+                    z = decl_size(code)
+                    sizes.setdefault(a, {})
+                    if z is not None or n not in sizes[a]:
+                        sizes[a][n] = z
     return claims
 
 
@@ -106,9 +152,12 @@ def tree_files():
                     pass
 
 
-def global_findings(claims, items):
-    """claims from scan_global_claims; items: sorted [(addr, size, type, name)] of sized data."""
-    out = {'glob_multiname': {}, 'glob_multiaddr': {}, 'glob_inside_item': {}}
+def global_findings(claims, items, variables=(), sizes=None):
+    """claims from scan_global_claims; items: sorted [(addr, size, type, name)] of sized data (Ghidra);
+    variables: [(pc_start, pc_extent, ps2_name)] from confirmed PC<->PS2 global siblings;
+    sizes: {addr: {name: declared size}} from scan_global_claims(sizes=...)."""
+    out = {'glob_multiname': {}, 'glob_multiaddr': {}, 'glob_inside_item': {},
+           'glob_inside_var': {}, 'glob_decl_overlap': {}}
     by_name = collections.defaultdict(set)
     for a, names in claims.items():
         for n in names:
@@ -127,7 +176,42 @@ def global_findings(claims, items):
             it = items[i]
             out['glob_inside_item']['0x%08x' % a] = '%s inside 0x%08x+0x%x %s %s' % (
                 '/'.join(sorted(names)), it[0], it[1], it[2], it[3])
+    # SPLIT VARIABLE: a separately declared global whose address lies inside ONE dev variable (LR2.MAP size,
+    # placed at its confirmed PC sibling address) -- a member/element of it declared as its own global.
+    for va, ext, vn in variables:
+        for a, names in claims.items():
+            if va < a < va + ext:
+                out['glob_inside_var']['0x%08x' % a] = '%s is +0x%x inside %s (0x%08x, %#x B)' % (
+                    '/'.join(sorted(names)), a - va, vn, va, ext)
+    # OVERLAPPING DECLARATIONS: a declaration whose own type size runs over the next claimed global.
+    if sizes:
+        srt = sorted(claims)
+        for i, a in enumerate(srt[:-1]):
+            z = max((v for v in sizes.get(a, {}).values() if v), default=None)
+            b = srt[i + 1]
+            if z and a + z > b:
+                n = max(sizes[a], key=lambda k: sizes[a][k] or 0)
+                out['glob_decl_overlap']['0x%08x' % a] = '%s (%d B, %s) runs 0x%x into %s at 0x%08x' % (
+                    n, z, claims[a][n][0], a + z - b, '/'.join(sorted(claims[b])), b)
     return out
+
+
+def sibling_variables():
+    """[(pc_start, pc_extent, ps2_name)] for every CONFIRMED data-global sibling with a PS2 size. vtables are
+    excluded on purpose: a PS2 (MWCC) vtable has a different header and slot layout, so its size says nothing
+    about the PC extent. The extent is capped at the next sibling's PC start (ABI size drift)."""
+    if not os.path.exists(DB):
+        return []
+    con = sqlite3.connect(DB)
+    rows = con.execute("SELECT s.pc, p.name, p.size FROM sibling s JOIN ps2_symbol p ON p.addr = s.ps2 "
+                       "WHERE s.kind = 'global' AND s.confidence = 'confirmed' AND p.size > 0").fetchall()
+    starts = sorted({r[0] for r in rows})
+    out = []
+    for pc, name, size in rows:
+        i = bisect.bisect_right(starts, pc)
+        cap = (starts[i] - pc) if i < len(starts) else size
+        out.append((pc, min(size, cap), name))
+    return sorted(out)
 
 
 # ---------------------------------------------------------------- function side
@@ -243,7 +327,9 @@ def measure():
     st = json.loads(open(LEDGER, 'rb').read().decode('latin-1'))['functions']
     pe = open(PE, 'rb').read()
     res = function_findings(st, pe)
-    res.update(global_findings(scan_global_claims(tree_files()), sized_data_items()))
+    sizes = {}
+    claims = scan_global_claims(tree_files(), sizes)
+    res.update(global_findings(claims, sized_data_items(), sibling_variables(), sizes))
     return res
 
 
@@ -267,6 +353,25 @@ def selftest():
     assert set(f['glob_inside_item']) == {'0x0052fa14', '0x0052fa18'}, f['glob_inside_item']
     assert not global_findings(c, [(0x0052fa14, 4, 'float', 'k')])['glob_inside_item'], \
         'an item that STARTS at the claim is not "inside"'
+    # split variable: a member declared alone inside a sibling-sized variable fires; the variable's own
+    # start and the first byte past it do not
+    f = global_findings(c, [], [(0x00560000, 0x10, 'gMgr'), (0x00579130, 0x20, 'gPhys')])
+    assert set(f['glob_inside_var']) == {'0x00579140'}, f['glob_inside_var']
+    f = global_findings(c, [], [(0x0055fff8, 0x10, 'gMgr')])
+    assert set(f['glob_inside_var']) == {'0x00560000'}, f['glob_inside_var']
+    assert not global_findings(c, [], [(0x00560000, 0x10, 'gMgr')])['glob_inside_var'], 'start is not inside'
+    assert not global_findings(c, [], [(0x0055fff0, 0x10, 'gMgr')])['glob_inside_var'], 'end is exclusive'
+    # declared sizes and their overlap
+    assert decl_size('extern float g_x[4];') == 16 and decl_size('extern cFoo *gp;') == 4
+    assert decl_size('extern cFoo gObj;') is None, 'a by-value struct size must never be guessed'
+    assert decl_size('static unsigned char t[2][0x3];') == 6
+    sz = {}
+    c2 = scan_global_claims([('c.h', 'extern float g_v[4];  // 0x00570000\nextern int g_n;  // 0x0057000c\n'
+                                     'extern int g_m;  // 0x00570010\n')], sz)
+    f = global_findings(c2, [], (), sz)
+    assert list(f['glob_decl_overlap']) == ['0x00570000'], f['glob_decl_overlap']
+    sz[0x00570000]['g_v'] = 12
+    assert not global_findings(c2, [], (), sz)['glob_decl_overlap'], 'touching declarations do not overlap'
     # terminator model: a ret-ending body passes, a body cut mid-instruction fails
     TVA, TRO = TX.TVA, TX.TRO
     pe = bytearray(TRO + 0x40)
