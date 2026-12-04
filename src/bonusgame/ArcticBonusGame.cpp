@@ -188,7 +188,7 @@ int cArcticBonusGame::StateActive(float dt)
     }
 
     if (f78 != 0) {
-        Vector v = *(const Vector *)(tp + 0x88);
+        Vector v = m_markerPos;
         Vector *p = ((cArcticRacerView *)racer)->Slot21();
         float dx = v.x - p->x;
         float dy = v.y - p->y;

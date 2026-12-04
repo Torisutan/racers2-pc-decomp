@@ -23,23 +23,23 @@ int cAwardDisplay::GetObjectSize()
 // calls at once; that is VC6 coalescing two 4-argument cleanups, not one 8-argument call.
 void cAwardDisplay::InitialiseObject()
 {
-    if ((*(unsigned int *)((char *)this + 8) & 0x800000) == 0) {
-        *(cModel **)((char *)this + 0x1b4) = cModel::Read((const char *)this + 0xb4, 1, 0, 0);
-        *(cModel **)((char *)this + 0x1b8) = cModel::Read((const char *)this + 0x134, 1, 0, 0);
+    if ((m_objControl & 0x800000) == 0) {
+        m_model = cModel::Read(m_modelName, 1, 0, 0);
+        m_awardModel = cModel::Read(m_awardModelName, 1, 0, 0);
     }
-    ((cGeneralStatic *)this)->InitialiseObject();   // cGeneralStatic::InitialiseObject 0x004a3de0
+    cGeneralStatic::InitialiseObject();   // cGeneralStatic::InitialiseObject 0x004a3de0
     if (IsAwardOn()) {
-        *(int *)((char *)this + 0x1c0) = 1;
-        *(int *)(*(int *)((char *)this + 0x48) + 8) = *(int *)((char *)this + 0x1b8);
+        m_shown = 1;
+        m_renderObject->m_model = m_awardModel;
     }
 }
 
 void cAwardDisplay::ShutDownObject()
 {
-    *(int *)(*(int *)((char *)this + 0x48) + 8) = *(int *)((char *)this + 0x1b4);
-    ((cGeneralStatic *)this)->ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
-    gModelTracker.DeleteModel(*(cModel **)((char *)this + 0x1b8));
-    gModelTracker.DeleteModel(*(cModel **)((char *)this + 0x1b4));
+    m_renderObject->m_model = m_model;
+    cGeneralStatic::ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
+    gModelTracker.DeleteModel(m_awardModel);
+    gModelTracker.DeleteModel(m_model);
 }
 
 // cAwardDisplay::UpdateObject(float dt)  (OG 0x00439290, 0x3c bytes; PS2 0x00294710) — the first frame the award
@@ -48,11 +48,11 @@ void cAwardDisplay::ShutDownObject()
 int cAwardDisplay::UpdateObject(float dt)
 {
     int result = 0;
-    if (*(int *)((char *)this + 0x1c0) == 0 && IsAwardOn()) {
-        void *host = *(void **)((char *)this + 0x48);
+    if (m_shown == 0 && IsAwardOn()) {
+        cRenderObject *host = m_renderObject;
         result = 1;
-        *(int *)((char *)this + 0x1c0) = 1;
-        *(void **)((char *)host + 8) = *(void **)((char *)this + 0x1b8);
+        m_shown = 1;
+        host->m_model = m_awardModel;
     }
     return result;
 }
@@ -84,9 +84,9 @@ int cAwardDisplay::UpdateObject(float dt)
 // in the frame and makes the calls `lea ecx,[esp+N]`.
 int cAwardDisplay::IsAwardOn()
 {
-    int sel = *(int *)((char *)this + 0x1bc);
+    int sel = m_awardKind;
     cStoryManager *mgr = g_storyMgr;
-    cGoldenBrickAwards awards = *(cGoldenBrickAwards *)((char *)mgr + 0x1df4);
+    cGoldenBrickAwards awards = mgr->m_current.m_goldenBricks;
 
     switch (sel) {
     case 0:
@@ -102,8 +102,8 @@ int cAwardDisplay::IsAwardOn()
         {
             int world = gpRaceData->m_world;
             if (world == 4)
-                return *(int *)((char *)mgr + 0x1e00);
-            return ((cCarUpgradeAwards *)((char *)mgr + 0x1dfc))->HasCarUpgradeForWorld(world);
+                return mgr->m_current.m_bossDefeated;
+            return mgr->m_current.m_carUpgrades.HasCarUpgradeForWorld(world);
         }
     }
     return 0;

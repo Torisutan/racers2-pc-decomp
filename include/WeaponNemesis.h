@@ -19,15 +19,19 @@ extern float m_ReleaseTime;   // 0x533834
 // by slot 20 = 0x00486c30 = cWeaponNemesis::GetObjectSize (byte-matched); slot 4 = 0x00486c60, slot 6 =
 // 0x004878b0, slot 7 = 0x00487690, slot 12 = 0x004882e0 all already rowed to this class. Secondary vtable
 // 0x00533848, slot 0 = 0x0042f210 IsMobile. It had NO fields, so deriving shifts nothing.
-// The sub-object at cWeaponNemesis+0x459c, seen through its vtable: DeactivateWeapon vcalls slot 14
-// (PC +0x38; the PS2 twin calls +0x40 -- the documented 2-slot PS2->PC vtable shift). Placeholder-virtual
-// view so the call emits `call [vtbl+0x38]` without needing the real interface layout.
-struct cNemesisSub459c {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {}
-    virtual void Stop();                 // slot 14 (+0x38)
+// The per-sound handle objects stored at cWeaponNemesis+0x4598 .. +0x45a4 (moved here 04.12.2026 from the
+// .cpp, superseding the single-object cNemesisSub459c placeholder). Arity from the PUSH COUNT at each site
+// (evidence s8/s10). DeactivateWeapon vcalls slot 14 (PC +0x38; the PS2 twin calls +0x40 -- the documented
+// 2-slot PS2->PC vtable shift). Slot names TODO [inferred shapes only].
+struct cNemesisSound {
+    virtual void vp00(); virtual void vp01();
+    virtual void fn08(int ms);            // +0x08  0x1c0 / 0x5c0   [meaning TODO, evidence T7]
+    virtual void vp03(); virtual void vp04(); virtual void vp05();
+    virtual void fn18(float a, float b);  // +0x18
+    virtual void fn1c(float a);           // +0x1c
+    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
+    virtual void vp12(); virtual void vp13();
+    virtual void fn38();                  // +0x38  stop (DeactivateWeapon on the +0x459c handle)
 };
 
 struct cWeaponNemesis : cLegoWeapon {
@@ -51,6 +55,16 @@ struct cWeaponNemesis : cLegoWeapon {
     void  DeactivateWeapon();          // 0x00487860
     int   GetObjectSize();              // 0x00486c30 (PS2 cWeaponNemesis::GetObjectSize) -- return 0x45a8
     float GetTotalWeaponEffectTime();   // 0x00486c40 (PS2 cWeaponNemesis::GetTotalWeaponEffectTime) sum of 3 static float(s)
+
+    // Own data (04.12.2026), from ShutDownObject's two unload loops and the four StopSound calls. The region
+    // +0x194..+0x32db holds the records InitialiseObject fills through its TU-local views (TODO model).
+    char           _unk194[0x32dc - 0x194];
+    int            m_textures[16];        // +0x32dc  texture bank (ShutDownObject unloads high index first)
+    char           _unk331c[0x457c - 0x331c];
+    int            m_whispTextures[6];    // +0x457c  second texture bank (unloaded high index first)
+    int            _unk4594;              // +0x4594
+    cNemesisSound *m_sounds[4];           // +0x4598  tracking sound handles (StopSound on each at ShutDown)
 };
+typedef char _chk_cWeaponNemesis_size[(sizeof(cWeaponNemesis) == 0x45a8) ? 1 : -1];
 
 #endif // WEAPONNEMESIS_H

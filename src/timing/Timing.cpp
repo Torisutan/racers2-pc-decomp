@@ -18,9 +18,17 @@ struct cMDTimer {
     __int64 GetVFrame();               // FUN_004b2b50  vtable slot 6
     int     GetCPURating();            // FUN_004b2b60  vtable slot 7
 
-    char pad[0x70];      // TODO: real layout (+0x04 stack depth, +0x08 rdtsc stack, +0x60.. baseline)
+    // 04.12.2026: layout from StartTiming/StopTiming (+0x04 depth, +0x08 8-byte stack), ResetTimers and
+    // GetRelativeTimeInMicroSeconds (+0x58 / +0x60 / +0x68). Names [inferred].
+    void            *m_vtable;       // +0x00  vptr 0x00535c74 (the 8 slots above; TODO real virtuals)
+    int              m_depth;        // +0x04  nesting-timer stack depth
+    unsigned __int64 m_stack[10];    // +0x08  pushed rdtsc start values
+    __int64          m_frequency;    // +0x58  TSC ticks per second (GetRelativeTimeInMicroSeconds divisor)
+    unsigned __int64 m_resetTsc;     // +0x60  baseline latched by ResetTimers
+    unsigned __int64 m_lastTsc;      // +0x68  re-baselined by GetRelativeTimeInMicroSeconds
     int  cpuRating;      // +0x70  written by the ctor (`mov [esi+0x70],eax`), read by GetCPURating
 };
+typedef char _chk_cMDTimer_rating[((unsigned)&((cMDTimer *)0)->cpuRating == 0x70) ? 1 : -1];
 
 // THE cMDTimer VTABLE IS 0x00535c74, PROVEN FROM THE CTOR, NOT INFERRED: cMDTimer::cMDTimer opens
 // `c7 06 74 5c 53 00` = `mov dword ptr [esi],0x00535c74`, i.e. it stores that address as the vptr at
@@ -101,8 +109,8 @@ void cMDTimer::StartTiming()
 void cMDTimer::ResetTimers()
 {
     unsigned __int64 t = ReadTSC();
-    *(unsigned __int64 *)((char *)this + 0x68) = t;
-    *(unsigned __int64 *)((char *)this + 0x60) = *(unsigned __int64 *)((char *)this + 0x68);
+    m_lastTsc = t;
+    m_resetTsc = m_lastTsc;
 }
 
 // cMDTimer::GetRelativeTimeInMicroSeconds  (OG FUN_004b2cc0, 0x004b2cc0, 0x41 bytes)  [name inferred]
@@ -111,8 +119,8 @@ void cMDTimer::ResetTimers()
 __int64 cMDTimer::GetRelativeTimeInMicroSeconds()
 {
     __int64 now = ReadTSC();
-    __int64 us = ((now - *(__int64 *)((char *)this + 0x68)) * 1000000) / *(__int64 *)((char *)this + 0x58);
-    *(__int64 *)((char *)this + 0x68) = now;
+    __int64 us = ((now - (__int64)m_lastTsc) * 1000000) / m_frequency;
+    m_lastTsc = now;
     return us;
 }
 

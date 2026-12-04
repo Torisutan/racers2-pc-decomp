@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.6 %** of game code bytes `###...........................`  
-Byte-identical: **27.7 %** of game functions `########......................`
+Byte-identical: **11.8 %** of game code bytes `####..........................`  
+Byte-identical: **28.1 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,002 (27.7 %) | 122,133 (11.6 %) |
+| Byte-identical with the original | 2,024 (28.1 %) | 124,671 (11.8 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 1,026 | 336,468 |
+| Written, not yet byte-identical | 1,004 | 333,930 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,344
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,235
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -50,14 +50,14 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/anim/AnimMaster.cpp` | 17/21 | 65.6 % |
 | `src/anim/AnimPlayer.cpp` | 3/5 | 4.8 % |
 | `src/animhandler/AnimHandler.cpp` | 5/6 | 47.9 % |
-| `src/award/AwardDisplay.cpp` | 1/5 | 1.6 % |
+| `src/award/AwardDisplay.cpp` | 4/5 | 61.6 % |
 | `src/award/GoldenBrick.cpp` | 3/8 | 4.1 % |
 | `src/battle/BattleControl.cpp` | 3/10 | 9.4 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 9/9 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 8/9 | 48.2 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 17/19 | 66.4 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 19/34 | 29.2 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 23/34 | 44.8 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 6/10 | 13.7 % |
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
@@ -116,7 +116,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/DustPuffs.cpp` | 7/9 | 60.9 % |
 | `src/effects/EffectsManager.cpp` | 5/6 | 47.9 % |
 | `src/effects/FlameTrail.cpp` | 2/9 | 5.9 % |
-| `src/effects/FlareFX.cpp` | 3/8 | 13.8 % |
+| `src/effects/FlareFX.cpp` | 6/8 | 43.6 % |
 | `src/effects/Skidmark.cpp` | 7/10 | 72.5 % |
 | `src/effects/Sparkles.cpp` | 3/5 | 27.1 % |
 | `src/effects/Wind.cpp` | 1/1 | 100.0 % |
@@ -176,14 +176,14 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu/Menu.cpp` | 41/59 | 11.3 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 11/16 | 25.0 % |
-| `src/menu_items/MenuItems.cpp` | 26/44 | 28.5 % |
+| `src/menu_items/MenuItems.cpp` | 27/44 | 30.8 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 33/46 | 58.2 % |
 | `src/models/Models.cpp` | 16/29 | 10.9 % |
 | `src/motion/ObjectMotion.cpp` | 2/3 | 41.6 % |
 | `src/mousecontrol/MouseControl.cpp` | 2/4 | 71.3 % |
-| `src/nameentry/NameEntry.cpp` | 0/5 | 0.0 % |
+| `src/nameentry/NameEntry.cpp` | 3/5 | 65.0 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 15/25 | 40.0 % |
 | `src/network/NetworkHelper.cpp` | 12/12 | 100.0 % |
@@ -249,7 +249,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/story/StoryControl.cpp` | 44/54 | 62.1 % |
 | `src/sunshine/Sunshine.cpp` | 2/5 | 4.4 % |
 | `src/surface/SurfaceManager.cpp` | 2/3 | 69.6 % |
-| `src/terrain/TerrainCollision.cpp` | 1/4 | 2.2 % |
+| `src/terrain/TerrainCollision.cpp` | 3/4 | 26.3 % |
 | `src/terrain/TerrainEditor.cpp` | 0/2 | 0.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 13/35 | 4.2 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
@@ -258,7 +258,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/textures/Textures.cpp` | 21/30 | 33.8 % |
 | `src/tgareader/TGAReader.cpp` | 0/1 | 0.0 % |
 | `src/thruster/ThrusterMobile.cpp` | 5/8 | 10.6 % |
-| `src/timing/Timing.cpp` | 3/8 | 21.5 % |
+| `src/timing/Timing.cpp` | 5/8 | 54.5 % |
 | `src/trigger/ScriptTrigger.cpp` | 4/7 | 66.5 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 7/8 | 88.2 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 12/14 | 48.8 % |
@@ -278,8 +278,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponBloodhound.cpp` | 8/10 | 46.0 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 9/12 | 34.2 % |
 | `src/weapons/WeaponIcespikes.cpp` | 4/8 | 4.9 % |
-| `src/weapons/WeaponNemesis.cpp` | 3/6 | 1.2 % |
-| `src/weapons/WeaponOilslick.cpp` | 1/4 | 1.8 % |
+| `src/weapons/WeaponNemesis.cpp` | 5/6 | 9.4 % |
+| `src/weapons/WeaponOilslick.cpp` | 3/4 | 24.0 % |
 | `src/weapons/WeaponPickups.cpp` | 12/15 | 36.1 % |
 | `src/weapons/WeaponShockwave.cpp` | 8/14 | 23.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 18/24 | 27.6 % |

@@ -12,15 +12,15 @@ void cNameEntry::GetMouseActiveChar(int &row, int &col, const cMouseControl *mou
 {
     row = -1;
     col = -1;
-    if (*(int *)((char *)this + 0x9c) < 8) {
+    if (m_player < 8) {
         int r = 0;
-        cTextString **rowBase = (cTextString **)((char *)this + 0x104);
+        cTextString **rowBase = m_grid[0];
         for (; r < 5; ) {
             int c = 0;
             cTextString **p = rowBase;
             for (; c < 10; ) {
                 cTextString *cell = *p;
-                if (*(short *)((char *)cell + 4) != 0 && mouse->IsCursorWithinStringBounds(cell) != 0) {
+                if (cell->text[0] != 0 && mouse->IsCursorWithinStringBounds(cell) != 0) {
                     row = r;
                     col = c;
                     break;
@@ -37,9 +37,9 @@ void cNameEntry::GetMouseActiveChar(int &row, int &col, const cMouseControl *mou
     if (row != -1)
         return;
     for (int i = 0; i < 3; i++) {
-        cOverlay *btn = *(cOverlay **)((char *)this + 0x1cc + i * 4);
-        if (btn != 0 && (i != 0 || *(int *)((char *)this + 0x9c) < 8)
-                     && (i != 2 || *(int *)((char *)this + 0x9c) != 0)
+        cOverlay *btn = m_buttons[i];
+        if (btn != 0 && (i != 0 || m_player < 8)
+                     && (i != 2 || m_player != 0)
                      && mouse->IsCursorWithinOverlayBounds(btn) != 0) {
             row = 5;
             col = i;
@@ -63,26 +63,24 @@ extern "C" void *memset(void *, int, unsigned);
 // MSVC colors the +0x1cc stores with a fresh edx. Ctor field-init banked-store floor class (cf. cRenderGroup).
 cNameEntry::cNameEntry() : cMenuItem(-1)
 {
-    F(0x1e8) = 0xbf800000;   // -1.0f
-    F(0x1ec) = 0xbf800000;   // -1.0f
-    F(0x1f0) = -1;
-    F(0x1f4) = -1;
-    F(0x1f8) = -1;
+    m_1e8 = -1.0f;
+    m_1ec = -1.0f;
+    m_1f0 = -1;
+    m_1f4 = -1;
+    m_1f8 = -1;
     VPTR(vt_cNameEntry);     // manual vtable store at the OG's late position (after the scalar inits)
 
-    int *p = (int *)((char *)this + 0x104);   // MSVC folds this counted zero-fill to rep stosd (eax=0 stays live)
+    cTextString **p = m_grid[0];   // MSVC folds this counted zero-fill to rep stosd (eax=0 stays live)
     for (int i = 0x32; i != 0; i--)
         *p++ = 0;
 
-    F(0x1cc) = 0;
-    F(0x1d0) = 0;
-    F(0x1d4) = 0;
+    m_buttons[0] = 0;
+    m_buttons[1] = 0;
+    m_buttons[2] = 0;
 
-    int *q = (int *)((char *)this + 0x7c);
-    for (int j = 8; j != 0; j--) {
-        q[-8] = 0;
-        *q = 0;
-        q++;
+    for (int j = 0; j < 8; j++) {
+        m_slots5c[j] = 0;
+        m_nameStrings[j] = 0;
     }
 }
 
@@ -119,8 +117,8 @@ void cNameEntry::HighlightUnderString(int on)
         else
             col = g_niceBlueColour;
     }
-    if (F(0x9c) < 8)
-        (*(cTextString **)((char *)this + 0x7c + F(0x9c) * 4))->SetColour(col);
+    if (m_player < 8)
+        m_nameStrings[m_player]->SetColour(col);
 }
 
 // cNameEntry::HighlightActiveChars(int)  (OG 0x00424c80, 0x90; PS2 0x320400) -- body-confirmed.
@@ -140,13 +138,13 @@ void cNameEntry::HighlightActiveChars(int active)
         else
             col = g_niceBlueColour;
     }
-    if (F(0x1dc) == 5) {
-        cOverlay *ov = *(cOverlay **)((char *)this + 0x1cc + F(0x1e0) * 4);
-        if (F(0x1e0) == 2)
+    if (m_cursorRow == 5) {
+        cOverlay *ov = m_buttons[m_cursorCol];
+        if (m_cursorCol == 2)
             ov->SetAlpha((unsigned char)(active != 0 ? 0xff : 0x7f));
         else
             ov->SetColour(col);
     } else {
-        (*(cTextString **)((char *)this + 0x104 + F(0x1dc) * 0x28 + F(0x1e0) * 4))->SetColour(col);
+        m_grid[m_cursorRow][m_cursorCol]->SetColour(col);
     }
 }

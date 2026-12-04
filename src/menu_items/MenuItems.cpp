@@ -928,7 +928,7 @@ void cSlider::SetMessageText()
     if (f68 != 0) {
         float out;
         int idx = FindNearestNotchValue(f54, out);
-        texts[2]->SetText((unsigned char *)((char *)f68 + idx * 0x18), 1, 0);
+        texts[2]->SetText((unsigned char *)f68[idx].d, 1, 0);
         texts[2]->SetScale(g_scale301f4);
         sPoint p;
         p.x = f48;

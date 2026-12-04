@@ -276,8 +276,8 @@ extern const sPoint g_size5784a8;    // 0x005784a8  shared icon size
 // hidden. Finally mark the textures loaded (+0x128 = 1, the flag FreeTextures gates on).
 // Body-confirmed vs PS2 0x315560: same three texture paths in the same order into +0x14c/+0x150/+0x154, same
 // per-widget calls, same 16-iteration array loop, same trailing flag. The PS2 twin counts the loop with a
-// separate index; the PC OG walks a BYTE offset (0,4,..,0x3c) and re-reads the array base each iteration, so
-// the loop is written that way here.
+// separate index; the PC OG walks a BYTE offset (0,4,..,0x3c) and re-reads the array base each iteration --
+// which a plain indexed loop over the icon array emits (an explicit `off / 4` index does NOT, 89.7%).
 void cBonusGameManager::LoadTextures()
 {
     tex14c = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\arrow.tga", 0, -1, 1, 1);
@@ -289,8 +289,8 @@ void cBonusGameManager::LoadTextures()
     ((cOverlay *)hud114)->SetColour(g_bgra57849c);
     ((cOverlay *)hud114)->SetSize(g_size5784a8);
     ((cOverlay *)hud114)->SetTexturePage(tex154);
-    for (int off = 0; off < 0x40; off += 4) {
-        cOverlay *o = *(cOverlay **)((char *)hud10c + off);
+    for (int i = 0; i < 16; i++) {
+        cOverlay *o = ((cOverlay **)hud10c)[i];
         o->SetColour(g_bgra578498);
         o->SetSize(g_size5784a8);
         o->SetTexturePage(tex150);
@@ -519,13 +519,13 @@ int cBonusGameManager::CheckForNewRecordTime()
     int result = 0;
     // The world index is RE-READ from gpRaceData at BOTH call sites (`mov edx,[gpRaceData] / mov ecx,[edx+0xc]`
     // appears a second time inside the record block) -- do NOT hoist it into a local.
-    sBestTime *best = ((cBestTimes *)((char *)gpGameData + 0x244))
-                          ->GetBestBonusTime(gpRaceData->m_world, f7c);
+    sBestTime *best = gpGameData->m_bestTimes
+                          .GetBestBonusTime(gpRaceData->m_world, f7c);
     // best->time is COPIED into a stack slot through an integer register (`mov ecx,[eax+0x14] /
     // mov [esp+8],ecx`) and both the fld and the fcom read THAT SLOT -- i.e. a local float, not two
     // direct memory reads. (MSVC copies a 4-byte float local via an int register.)
     float bestTime = best->time;
-    float elapsed = *(float *)((char *)this + 0x68) - *(float *)((char *)this + 0x64);
+    float elapsed = f68 - f64;
     // The OG tests "no record yet" FIRST and jumps FORWARD into the record path on it, then falls
     // through to the beaten-the-record test -- i.e. the positive form below, not a combined early return.
     if (bestTime < g_zero52f2f0 || elapsed < bestTime) {
@@ -537,12 +537,10 @@ int cBonusGameManager::CheckForNewRecordTime()
         // register across the SetBestBonusTime call (push ebp ... mov eax,ebp / pop ebp). Assigning it
         // at the bottom instead collapses to a plain `mov eax,1` in the tail.
         result = 1;
-        struct sHolderName { unsigned short w[10]; };
         sBestTime t;
-        *(sHolderName *)t.holderName = *(const sHolderName *)((char *)gpGameData + 4);
+        *(sGDName *)t.holderName = gpGameData->m_names[0];   // the 20-byte player-1 name (GameData.h)
         t.time = elapsed;
-        ((cBestTimes *)((char *)gpGameData + 0x244))
-            ->SetBestBonusTime(gpRaceData->m_world, f7c, t);
+        gpGameData->m_bestTimes.SetBestBonusTime(gpRaceData->m_world, f7c, t);
     }
     return result;
 }
@@ -612,14 +610,14 @@ void cBonusGameManager::InitMapHUDItems()
 {
     cHUDPositions *items = &g_hudManager->hudPositions;
 
-    *(sPoint *)((char *)this + 0x12c) = *(const sPoint *)items->GetHUDPosition(0x41);
-    *(sPoint *)((char *)this + 0x134) = *(const sPoint *)items->GetHUDPosition(0x42);
+    m_mapOrigin = *(const sPoint *)items->GetHUDPosition(0x41);
+    m_mapSize = *(const sPoint *)items->GetHUDPosition(0x42);
 
     cTerrain2 *t = (cTerrain2 *)gpRaceData->m_terrain;
-    *(float *)((char *)this + 0x13c) = t->GetPmin().x;
-    *(float *)((char *)this + 0x140) = t->GetPmin().z;
-    *(float *)((char *)this + 0x144) = 1.0f / (t->GetPmax().x - *(float *)((char *)this + 0x13c));
-    *(float *)((char *)this + 0x148) = 1.0f / (t->GetPmax().z - *(float *)((char *)this + 0x140));
+    m_mapMinX = t->GetPmin().x;
+    m_mapMinZ = t->GetPmin().z;
+    m_mapInvWidth = 1.0f / (t->GetPmax().x - m_mapMinX);
+    m_mapInvDepth = 1.0f / (t->GetPmax().z - m_mapMinZ);
 
     LoadPickups();   // was `vslot35()`; slot 35 NAMED t308 from the vtable at 0x00534574
 }
@@ -703,7 +701,7 @@ int cBonusGameManager::StateActive(float dt)
     }
 
     if (f78 != 0) {
-        Vector v = *(const Vector *)(tp + 0x88);
+        Vector v = m_markerPos;
         Vector *p = ((cBGRacerPos *)racer)->Slot21();
         // ASYMMETRIC ON PURPOSE, AND THE BYTES SAY SO: the OG stores ONLY the z difference back
         // (`fst [esp+0xc]`, a NON-POPPING store it keeps) while x and y stay on the FPU stack.
@@ -782,9 +780,8 @@ int cBonusGameManager::StateActive(float dt)
 
 void cBonusGameManager::DropPickup()
 {
-    char *tp = (char *)this;
-    int n = *(int *)(tp + 0xd8);
-    sBonusPickup **pp = (sBonusPickup **)(tp + 0x98);
+    int n = m_numPickups;
+    sBonusPickup **pp = (sBonusPickup **)m_pickups;
     int i = 0;
 
     while (i < n) {
@@ -798,7 +795,7 @@ void cBonusGameManager::DropPickup()
             // build with the addition folded into the initialiser (that emits `fld const; fadd mem`).
             Vector origin = *((cBGRacerPos *)racer)->Slot21();
             origin.y = origin.y + 2.0f;
-            Vector target = *(const Vector *)(tp + 0x88);
+            Vector target = m_markerPos;
             target.y = target.y + 6.0f;
 
             p->SetState(3, &origin, &target);
@@ -899,8 +896,8 @@ void cBonusGameManager::DropAllPickups()
 
     ((cPickupOwner *)soundRefE8)->Notify();
 
-    pp = (sBonusPickup **)(tp + 0x98);
-    for (i = 0; i < *(int *)(tp + 0xd8); ++i, ++pp) {
+    pp = (sBonusPickup **)m_pickups;
+    for (i = 0; i < m_numPickups; ++i, ++pp) {
         sBonusPickup *p = *pp;
         if (p->f180 == 2) {
             pos = *((cBGRacerPos *)racer)->Slot21();
@@ -978,8 +975,8 @@ void cBonusGameManager::UpdateMapHUDItems()
     sPoint pt;
     Matrix m;
 
-    sBonusPickup **pp = (sBonusPickup **)(tp + 0x98);
-    for (i = 0; i < *(int *)(tp + 0xd8); ++i, ++pp) {
+    sBonusPickup **pp = (sBonusPickup **)m_pickups;
+    for (i = 0; i < m_numPickups; ++i, ++pp) {
         sBonusPickup *p = *pp;
         cOverlay *dot = ((cOverlay **)hud10c)[i];
         if (p->f180 == 1) {
@@ -997,8 +994,8 @@ void cBonusGameManager::UpdateMapHUDItems()
     ((cOverlay *)hud110)->SetPosition(pt);
     ((cOverlay *)hud110)->SetVisibility(1);
 
-    if (*(int *)(tp + 0x94) != 0) {
-        GetMapDotPosition(pt, *(const Vector *)(tp + 0x88));
+    if (f94 != 0) {
+        GetMapDotPosition(pt, m_markerPos);
         ((cOverlay *)hud114)->SetPosition(pt);
         ((cOverlay *)hud114)->SetVisibility(1);
     } else {
@@ -1059,17 +1056,15 @@ void cBonusGameManager::UpdateHUD()
 // of what are really floats -- and each axis is then accumulated onto it.
 void cBonusGameManager::GetMapDotPosition(sPoint &out, const Vector &pos)
 {
-    char *tp = (char *)this;
-
-    float fz = (pos.z - *(float *)(tp + 0x140)) * *(float *)(tp + 0x148);
+    float fz = (pos.z - m_mapMinZ) * m_mapInvDepth;
     float u = ((-((g_one52f2d0 - fz) - g_half52f408) + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0)
-              * *(float *)(tp + 0x134);
+              * m_mapSize.x;
 
-    float fx = (pos.x - *(float *)(tp + 0x13c)) * *(float *)(tp + 0x144);
+    float fx = (pos.x - m_mapMinX) * m_mapInvWidth;
     float v = (((fx - g_half52f408) + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0)
-              * *(float *)(tp + 0x138);
+              * m_mapSize.y;
 
-    out = *(const sPoint *)(tp + 0x12c);
+    out = m_mapOrigin;
     out.x = u + out.x;
     out.y = v + out.y;
 }
@@ -1140,19 +1135,19 @@ void cBonusGameManager::LoadPickups()
     char *tp = (char *)this;
     char name[16];
 
-    *(int *)(tp + 0xd8) = 0;
+    m_numPickups = 0;
     for (;;) {
-        sprintf(name, "pickup%i", *(int *)(tp + 0xd8));
+        sprintf(name, "pickup%i", m_numPickups);
         cObject *obj = EnsureGetcObject(String24(name), 0, 0);
         if (obj == 0)
             break;
-        *(cObject **)(tp + 0x98 + *(int *)(tp + 0xd8) * 4) = obj;
+        m_pickups[m_numPickups] = obj;
         ((sBonusPickup *)obj)->SetState(1, 0, 0);
-        ++*(int *)(tp + 0xd8);
+        ++m_numPickups;
     }
 
     cObject *marker = EnsureGetcObject(String24("target"), 1, 0);
-    *(Vector *)(tp + 0x88) = *(const Vector *)((cBGMapNode *)((char *)marker + 0x58))->GetPosition();
+    m_markerPos = *(const Vector *)((cBGMapNode *)((char *)marker + 0x58))->GetPosition();
 }
 
 // ---------------------------------------------------------------------------------------------------

@@ -136,7 +136,7 @@ struct cBonusGameManager : cObject {
     int           f7c;                   // +0x7c  world/difficulty flag (Restart branches on)
     int           texB;                  // +0x80  HUD texture handle (LoadTextures)
     int           texA;                  // +0x84  HUD texture handle (LoadTextures)
-    char          pad88[0x94 - 0x88];    // +0x88..0x93
+    Vector        m_markerPos;           // +0x88  drop-marker world position (marker spawn sets it; DropPickup aims at it)
     int           f94;                   // +0x94
     // +0x98 the per-world pickup objects and +0xd8 their count, filled by LoadPickups (base 0x00498120 and
     // cSandyBonusGame 0x00498db0) from EnsureGetcObject("pickup<n>") -- hence cObject*. 16 slots: the count
@@ -164,7 +164,13 @@ struct cBonusGameManager : cObject {
     int           field120;              // +0x120 (InitScoreHUDItems stores *Get(0x46))
     int           tex124;                // +0x124 HUD item / texture handle (SetUpHUD + FreeTextures)
     int           field128;              // +0x128 (base ctor clears to 0; gates FreeTextures)
-    char          pad12C[0x14c - 0x12c]; // +0x12c..0x14b
+    // +0x12c..+0x14b the mini-map cache InitMapHUDItems fills and GetMapDotPosition reads (04.12.2026).
+    sPoint        m_mapOrigin;           // +0x12c  HUD position 0x41
+    sPoint        m_mapSize;             // +0x134  HUD position 0x42
+    float         m_mapMinX;             // +0x13c  terrain GetPmin().x
+    float         m_mapMinZ;             // +0x140  terrain GetPmin().z
+    float         m_mapInvWidth;         // +0x144  1 / (Pmax.x - Pmin.x)
+    float         m_mapInvDepth;         // +0x148  1 / (Pmax.z - Pmin.z)
     int           tex14c;                // +0x14c HUD texture handle (FreeTextures unloads)
     int           tex150;                // +0x150 HUD texture handle (FreeTextures unloads)
     int           tex154;                // +0x154 HUD texture handle (FreeTextures unloads)

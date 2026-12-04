@@ -12,9 +12,15 @@
 // `jmp cGeneralMobile::ShutDownObject` at 0x451be0) and the renderer (unloads the oilslick texture @+0x194).
 extern cRenderer *gpRenderer;                                 // 0x00549dfc
 
-#include "VisualizationObjects.h"   // cRGBA -- the four 4-byte colour fields at +0x1b4/+0x1cc/+0x1e4/+0x1fc
+#include "RenderQuad.h"   // sRenderQuad -- the slick decal handed to DrawBatch(3) (4 x sQuadVertex, stride 0x18)
 
-struct cWeaponOilslick {
+// 04.12.2026: a real cLegoWeapon subclass (base 0x194, as cWeaponStealth). Own data from InitialiseObject /
+// Render / ShutDownObject; names [inferred]. Size 0x220 = GetObjectSize.
+struct cWeaponOilslick : cLegoWeapon {
+    int         m_texture;      // +0x194  oilslick.tga handle (loaded once; unloaded by ShutDownObject)
+    sRenderQuad m_decal;        // +0x198  the slick quad: m_mode 5, m_material = m_texture, UVs (0,0)(1,0)(0,1)(1,1)
+    int         _unk208[6];     // +0x208..+0x21f  not touched by any reconstructed body (TODO)
+
     int GetObjectSize();   // 0x004889e0 (PS2 cWeaponOilslick::GetObjectSize) -- return 0x220
     // 0x004889f0 (slot 4; PS2 InitialiseObject__15cWeaponOilslickFv 0x3610e0) -- load the slick texture the
     // first time through, chain cLegoWeapon::InitialiseObject, then fill the four decal-corner records
@@ -26,5 +32,6 @@ struct cWeaponOilslick {
     void ShutDownObject();          // 0x00485f90
     void Render();                  // 0x00488d60 -- enqueue the slick decal when it is in the live state
 };
+typedef char _chk_cWeaponOilslick_size[(sizeof(cWeaponOilslick) == 0x220) ? 1 : -1];
 
 #endif // WEAPONOILSLICK_H

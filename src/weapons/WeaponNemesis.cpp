@@ -22,16 +22,16 @@ float cWeaponNemesis::GetTotalWeaponEffectTime()
 // 6 @+0x4590 and 16 @+0x3318, both high index first.
 void cWeaponNemesis::ShutDownObject()
 {
-    ((cLegoWeapon *)this)->ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
+    cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound(*(int *)((char *)this + 0x4598));
-    ss->StopSound(*(int *)((char *)this + 0x459c));
-    ss->StopSound(*(int *)((char *)this + 0x45a0));
-    ss->StopSound(*(int *)((char *)this + 0x45a4));
-    int *p = (int *)((char *)this + 0x4590);
+    ss->StopSound((int)m_sounds[0]);
+    ss->StopSound((int)m_sounds[1]);
+    ss->StopSound((int)m_sounds[2]);
+    ss->StopSound((int)m_sounds[3]);
+    int *p = &m_whispTextures[5];
     int i = 6;
     do { gpRenderer->UnloadTexture(*p, 1); --p; --i; } while (i != 0);
-    int *q = (int *)((char *)this + 0x3318);
+    int *q = &m_textures[15];
     int j = 16;
     do { gpRenderer->UnloadTexture(*q, 1); --q; --j; } while (j != 0);
 }
@@ -69,7 +69,7 @@ cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon *init)
 // FOLDED into the addressing mode because the base is `this`.
 void cWeaponNemesis::DeactivateWeapon()
 {
-    unsigned int *pf = (unsigned int *)((char *)this + 8);
+    unsigned int *pf = &m_objControl;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -82,8 +82,8 @@ void cWeaponNemesis::DeactivateWeapon()
         f |= 2;
         *pf = f;
     }
-    ((cLegoWeapon *)this)->DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
-    (*(cNemesisSub459c **)((char *)this + 0x459c))->Stop();   // vtable slot 14 (+0x38)
+    cLegoWeapon::DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
+    m_sounds[1]->fn38();               // vtable slot 14 (+0x38)
 }
 // ---------------------------------------------------------------------------
 // TU-local views for cWeaponNemesis::InitialiseObject (OG 0x00486c60).  These stay in the .cpp
@@ -146,19 +146,7 @@ struct cNemesisSoundSystem {
     virtual int  fn44(String24 *name, cWeaponNemesis *w);                      // +0x44, returns the handle
 };
 
-// The per-sound handle objects stored at +0x4598 .. +0x45a4. Arity is from the PUSH COUNT at each
-// site (evidence s8/s10). This SUPERSEDES the cNemesisSub459c placeholder view in the header, which
-// modelled ONE sub-object with all-no-arg virtuals; the image shows FOUR handles with these shapes.
-struct cNemesisSound {
-    virtual void vp00(); virtual void vp01();
-    virtual void fn08(int ms);            // +0x08  0x1c0 / 0x5c0   [meaning TODO, evidence T7]
-    virtual void vp03(); virtual void vp04(); virtual void vp05();
-    virtual void fn18(float a, float b);  // +0x18
-    virtual void fn1c(float a);           // +0x1c
-    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
-    virtual void vp12(); virtual void vp13();
-    virtual void fn38();                  // +0x38  (the slot cNemesisSub459c::Stop models)
-};
+// (cNemesisSound -- the four sound handles @+0x4598..+0x45a4 -- now lives in include/WeaponNemesis.h.)
 
 #define NEMESIS_FIELD(type, off) (*(type *)((char *)this + (off)))
 
@@ -197,7 +185,7 @@ void cWeaponNemesis::InitialiseObject()
         // 1. Two fixed-size texture-name templates, copied whole into the frame and patched IN PLACE.
         char texName[60] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
         char whispName[61] = "game data\\common\\effects\\common\\textures\\tornado\\whisp01.tga";
-        int *tex = (int *)((char *)this + 0x32dc);
+        int *tex = m_textures;
         int i;
         for (i = 0; i < 16; i++) {
             int n = i + 1;
@@ -205,7 +193,7 @@ void cWeaponNemesis::InitialiseObject()
             texName[54] = (char)('0' + n % 10);
             *tex++ = gpRenderer->LoadTexture(texName, 0, -1, 1, 1);
         }
-        int *whisp = (int *)((char *)this + 0x457c);
+        int *whisp = m_whispTextures;
         for (i = 0; i < 6; i++) {
             int n = i + 1;
             whispName[54] = (char)('0' + n / 10);
@@ -243,22 +231,22 @@ void cWeaponNemesis::InitialiseObject()
         NEMESIS_FIELD(int, 0x45a4) = sound->fn44(&SFXName4, this);
 
         // 5. Per-handle quartet; every call RE-LOADS the handle (the image reloads before each vcall).
-        (*(cNemesisSound **)((char *)this + 0x4598))->fn18(1.0f, 1.0f);
-        (*(cNemesisSound **)((char *)this + 0x4598))->fn1c(1.0f);
-        (*(cNemesisSound **)((char *)this + 0x4598))->fn08(0x1c0);
-        (*(cNemesisSound **)((char *)this + 0x4598))->fn38();
-        (*(cNemesisSound **)((char *)this + 0x459c))->fn18(1.0f, 1.0f);
-        (*(cNemesisSound **)((char *)this + 0x459c))->fn1c(1.0f);
-        (*(cNemesisSound **)((char *)this + 0x459c))->fn08(0x5c0);
-        (*(cNemesisSound **)((char *)this + 0x459c))->fn38();
-        (*(cNemesisSound **)((char *)this + 0x45a0))->fn18(1.0f, 1.0f);
-        (*(cNemesisSound **)((char *)this + 0x45a0))->fn1c(1.0f);
-        (*(cNemesisSound **)((char *)this + 0x45a0))->fn08(0x1c0);
-        (*(cNemesisSound **)((char *)this + 0x45a0))->fn38();
-        (*(cNemesisSound **)((char *)this + 0x45a4))->fn18(1.0f, 1.0f);
-        (*(cNemesisSound **)((char *)this + 0x45a4))->fn1c(1.0f);
-        (*(cNemesisSound **)((char *)this + 0x45a4))->fn08(0x1c0);
-        (*(cNemesisSound **)((char *)this + 0x45a4))->fn38();
+        m_sounds[0]->fn18(1.0f, 1.0f);
+        m_sounds[0]->fn1c(1.0f);
+        m_sounds[0]->fn08(0x1c0);
+        m_sounds[0]->fn38();
+        m_sounds[1]->fn18(1.0f, 1.0f);
+        m_sounds[1]->fn1c(1.0f);
+        m_sounds[1]->fn08(0x5c0);
+        m_sounds[1]->fn38();
+        m_sounds[2]->fn18(1.0f, 1.0f);
+        m_sounds[2]->fn1c(1.0f);
+        m_sounds[2]->fn08(0x1c0);
+        m_sounds[2]->fn38();
+        m_sounds[3]->fn18(1.0f, 1.0f);
+        m_sounds[3]->fn1c(1.0f);
+        m_sounds[3]->fn08(0x1c0);
+        m_sounds[3]->fn38();
     }
 
     // 6. The base-class initialiser runs on BOTH paths.
@@ -308,7 +296,7 @@ void cWeaponNemesis::InitialiseObject()
     int row = 7;
     while (row != 0) {
         for (int col = 16; col != 0; col--) {
-            int handle = NEMESIS_FIELD(int, 0x32dc);
+            int handle = m_textures[0];
             rec[6] = 1.0f;
             ((int *)rec)[-5] = handle;
             rec[0] = 0.0f;
@@ -349,7 +337,7 @@ void cWeaponNemesis::InitialiseObject()
     while (row2 != 0) {
         float *cur = rec2;
         for (int col2 = 0; col2 < 6; col2++) {
-            int handle2 = ((int *)((char *)this + 0x457c))[col2];
+            int handle2 = m_whispTextures[col2];
             cur[6] = 1.0f;
             ((int *)cur)[-5] = handle2;
             cur[0] = 0.0f;

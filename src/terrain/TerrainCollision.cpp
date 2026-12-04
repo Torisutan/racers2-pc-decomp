@@ -9,8 +9,6 @@
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split; this TU owns GetPmin/GetPmax)
 
-#define F(o)  (*(int *)((char *)this + (o)))
-#define FF(o) (*(float *)((char *)this + (o)))
 
 // [inferred] free helper — OG FUN_004c4f30 (60B, __stdcall). Compare a 0-terminated short key
 // against a candidate; on full match write the match length and return 1. No PS2 map symbol
@@ -34,17 +32,17 @@ extern "C" int __stdcall TerrainMatchKey(short *key, short *cand, int *outLen)
 // cTerrain2::GetPmin() const — OG FUN_004c4140 (85B). Min corner of the terrain AABB.
 Vector cTerrain2::GetPmin() const
 {
-    return Vector((float)(-((F(0x15c) + 1) / 2)) * FF(0x138),
-                  (float)F(0x16c) * FF(0x13c),
-                  (float)(-((F(0x160) + 1) / 2)) * FF(0x140));
+    return Vector((float)(-((m_dimX + 1) / 2)) * m_scale.x,
+                  (float)m_minHeight * m_scale.y,
+                  (float)(-((m_dimZ + 1) / 2)) * m_scale.z);
 }
 
 // cTerrain2::GetPmax() const — OG FUN_004c41a0 (81B). Max corner of the terrain AABB.
 Vector cTerrain2::GetPmax() const
 {
-    return Vector((float)((F(0x15c) + 1) / 2) * FF(0x138),
-                  (float)F(0x170) * FF(0x13c),
-                  (float)((F(0x160) + 1) / 2) * FF(0x140));
+    return Vector((float)((m_dimX + 1) / 2) * m_scale.x,
+                  (float)m_maxHeight * m_scale.y,
+                  (float)((m_dimZ + 1) / 2) * m_scale.z);
 }
 
 #include "Maths.h"   // Vector

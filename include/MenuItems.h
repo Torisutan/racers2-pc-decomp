@@ -110,7 +110,7 @@ struct cSlider : cMenuItem {
                             // 0x0041a7c0; zeroed by ctor 0x0041a2f0.
     int   f60;                    // +0x60  zeroed by the ctor; TYPE/ROLE UNATTESTED (int by its zero store)
     int   f64;                    // +0x64  zeroed by the ctor; TYPE/ROLE UNATTESTED
-    void *f68;                    // +0x68  text-element array (0x18 stride)
+    struct String24 *f68;         // +0x68  per-notch message texts (String24 array; SetMessageText indexes it by notch)
     // +0x6c..+0x87: three text strings then four overlays. FindMenuItemBounds 0x0041aab0 walks all SEVEN
     // as one pointer run from +0x6c, so the block is a UNION with a 7-slot view (2026-11-30). texts[2]
     // (+0x74) is the message string SetMessageText drives (was the lone `f74` member).

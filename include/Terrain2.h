@@ -77,7 +77,10 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     char           _unk144[0x15c - 0x144];
     int            m_dimX;                        // +0x15c heightmap dims (GetVertexPos centres on >>1; GetHeightMapGrid
     int            m_dimZ;                        // +0x160   divides by them)
-    char           _unk164[0x1bc - 0x164];
+    char           _unk164[0x16c - 0x164];
+    int            m_minHeight;                   // +0x16c lowest height sample (GetPmin: * m_scale.y)
+    int            m_maxHeight;                   // +0x170 highest height sample (GetPmax: * m_scale.y)
+    char           _unk174[0x1bc - 0x174];
     int            m_gridRows;                    // +0x1bc grid cells along the first axis (GetHeightMapGrid scale)
     int            m_gridCols;                    // +0x1c0 grid row stride (GetGridInfo / GetHeightMapGrid)
     int            m_numGrids;                    // +0x1c4 grid-info element count (SetupMipDists)

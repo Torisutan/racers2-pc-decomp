@@ -28,8 +28,8 @@ int cWeaponOilslick::GetObjectSize()
 // POSITIVE for that tool, not a mis-attribution.**
 void cWeaponOilslick::ShutDownObject()
 {
-    ((cLegoWeapon *)this)->ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
-    gpRenderer->UnloadTexture(*(int *)((char *)this + 0x194), 1);
+    cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
+    gpRenderer->UnloadTexture(m_texture, 1);
 }
 
 #include "Renderer.h"   // sRenderContext (device @+0x7c) + DrawBatch slot 0
@@ -50,8 +50,8 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc  (same local-extern 
 // through on !=1, so the guard is the natural `if (state == 4 && flag != 1)`.
 void cWeaponOilslick::Render()
 {
-    if (*(int *)((char *)this + 0x184) == 4 && *(int *)((char *)this + 0x188) != 1)
-        gpRenderer->device->DrawBatch(3, 0, (char *)this + 0x198, 0x64);
+    if (state == 4 && f188 != 1)
+        gpRenderer->device->DrawBatch(3, 0, &m_decal, 0x64);
 }
 
 // cWeaponOilslick::InitialiseObject()  (OG 0x004889f0, 0x103 bytes; PS2 0x3610e0, vtable slot 4) -- first
@@ -80,11 +80,11 @@ void cWeaponOilslick::Render()
 // 0x2000000 follow-up; bits 2 and 1 do not. Same per-block asymmetry as 13w/13x/13y.
 void cWeaponOilslick::InitialiseObject()
 {
-    if ((*(unsigned int *)((char *)this + 8) & 0x800000) == 0)
-        *(int *)((char *)this + 0x194) = gpRenderer->LoadTexture(
+    if ((m_objControl & 0x800000) == 0)
+        m_texture = gpRenderer->LoadTexture(
             "game data\\common\\effects\\common\\textures\\oilslick.tga", 0, -1, 1, 1);
 
-    ((cLegoWeapon *)this)->InitialiseObject();   // cLegoWeapon::InitialiseObject 0x00481410
+    cLegoWeapon::InitialiseObject();   // cLegoWeapon::InitialiseObject 0x00481410
 
     float f = 255.0f;
     int   i;
@@ -92,33 +92,33 @@ void cWeaponOilslick::InitialiseObject()
             fistp i }
     unsigned char v = (unsigned char)i;
 
-    cRGBA c;
-    c.a = v;
-    c.r = v;
-    c.g = v;
+    cBGRA c;
+    c.a = v;   // byte 3, then bytes 0, 1, 2 -- the OG store order (cBGRA is b,g,r,a)
     c.b = v;
+    c.g = v;
+    c.r = v;
 
     // The four records at +0x1b4/+0x1cc/+0x1e4/+0x1fc are a textured quad -- stride 0x18, each
     // `{ cRGBA colour; float u; float v; }`, UVs (0,0) (1,0) (0,1) (1,1). WRITING THEM IN THAT NATURAL
     // PER-VERTEX ORDER SCORES 82.4%: it defeats the zero register and the shared 1.0f constant, costing
     // seven extra instructions. VC6 only groups by value when the source already groups by value, so the
     // stores have to be written grouped -- zeros together, 1.0f together. Measured both ways.
-    *(int *)((char *)this + 0x1a4) = *(int *)((char *)this + 0x194);
-    *(int *)((char *)this + 0x1b8) = 0;
-    *(float *)((char *)this + 0x1d0) = 1.0f;
-    *(float *)((char *)this + 0x200) = 1.0f;
-    *(float *)((char *)this + 0x1ec) = 1.0f;
-    *(float *)((char *)this + 0x204) = 1.0f;
-    *(int *)((char *)this + 0x1e8) = 0;
-    *(int *)((char *)this + 0x1bc) = 0;
-    *(int *)((char *)this + 0x1d4) = 0;
-    *(int *)((char *)this + 0x19c) = 5;
-    *(cRGBA *)((char *)this + 0x1b4) = c;
-    *(cRGBA *)((char *)this + 0x1cc) = c;
-    *(cRGBA *)((char *)this + 0x1e4) = c;
-    *(cRGBA *)((char *)this + 0x1fc) = c;
+    m_decal.m_material = m_texture;
+    m_decal.v[0].u = 0;
+    m_decal.v[1].u = 1.0f;
+    m_decal.v[3].u = 1.0f;
+    m_decal.v[2].v = 1.0f;
+    m_decal.v[3].v = 1.0f;
+    m_decal.v[2].u = 0;
+    m_decal.v[0].v = 0;
+    m_decal.v[1].v = 0;
+    m_decal.m_mode = 5;
+    m_decal.v[0].colour = c;
+    m_decal.v[1].colour = c;
+    m_decal.v[2].colour = c;
+    m_decal.v[3].colour = c;
 
-    unsigned int *pf = (unsigned int *)((char *)this + 8);
+    unsigned int *pf = &m_objControl;
     unsigned int fl = *pf;
     if ((fl & 8) != 8) {
         fl |= 8;

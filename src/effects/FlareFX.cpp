@@ -3,6 +3,8 @@
 #include "FlareFX.h"
 #include "Sparkles.h"   // sSparkleQuad + sSparkleUVs -- the particle tex/UV block, first modelled there
 #include "Maths.h"      // Vector -- position and the zero velocity move as whole Vectors, not scalars
+#include "Object.h"       // cObject::m_renderObject (+0x48) -- a flare's parent object
+#include "RenderObject.h" // cRenderObject::m_orientation (+0x8c) / m_position (+0x9c)
 #include "Random.h"     // cRandomWrapper -- the flare rotation seed draws from full stream a1 (@+0x14)
 
 // The three flare textures, homed in src/data/StringConstants.cpp. The case -> texture mapping was READ
@@ -88,17 +90,17 @@ void cEffectFlares::LoadFlareTexture(int type, int load)
     if (load != 0) {
         switch (type) {
         case 0:
-            *(int *)((char *)this + 0x1808) = gpRenderer->LoadTexture(g_bhFlare547734, 0, -1, 1, 1);
+            textures[0] = gpRenderer->LoadTexture(g_bhFlare547734, 0, -1, 1, 1);
             break;
         case 1:
-            *(int *)((char *)this + 0x180c) = gpRenderer->LoadTexture(g_lightFlare54775c, 0, -1, 1, 1);
+            textures[1] = gpRenderer->LoadTexture(g_lightFlare54775c, 0, -1, 1, 1);
             break;
         case 2:
-            *(int *)((char *)this + 0x1810) = gpRenderer->LoadTexture(g_floatyFlare54779c, 0, -1, 1, 1);
+            textures[2] = gpRenderer->LoadTexture(g_floatyFlare54779c, 0, -1, 1, 1);
             break;
         }
     } else {
-        gpRenderer->UnloadTexture(*(int *)((char *)this + type * 4 + 0x1808), 1);
+        gpRenderer->UnloadTexture(textures[type], 1);
     }
 }
 
@@ -276,14 +278,14 @@ void cEffectFlares::PositionFlareAtParent(sFlareContainer *c)
     Vector v = *(const Vector *)&c->px;
     Matrix m;
 
-    m = *(const Quaternion *)(*(char **)((char *)c->parent + 0x48) + 0x8c);
+    m = ((cObject *)c->parent)->m_renderObject->m_orientation;
     v *= m;
 
-    const Vector *pos = (const Vector *)(*(char **)((char *)c->parent + 0x48) + 0x9c);
+    const Vector *pos = &((cObject *)c->parent)->m_renderObject->m_position;
     v.x = v.x + pos->x;
     v.y = v.y + pos->y;
     v.z = v.z + pos->z;
-    *(Vector *)((char *)c->particle + 0x10) = v;
+    ((cParticle *)c->particle)->m_pos = v;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -293,19 +295,17 @@ void cEffectFlares::PositionFlareAtParent(sFlareContainer *c)
 // (0x0032FA30) -- and the PC holds the same three in the same order at 0x00477170 / 0x00477350 /
 // 0x004773a0. The golden was already named cEffectFlares.StopFlare.match.
 //
-// THE BODY KEEPS ITS RAW-OFFSET ARITHMETIC VERBATIM. Rewriting `this + handle*0x18 + 4` as
-// flares[handle] would be the same address by this header's layout, but re-typing a byte-DONE
-// body is a codegen risk taken for cosmetics; the equivalence is recorded instead.
-struct cFlareReleaser { void Release(void *flare); };   // 0x004bd590 (= cParticleManager::FreeParticle)
+// 04.12.2026: on the header members (flares[handle], field1804) and the real
+// cParticleManager::FreeParticle 0x004bd590 -- the former cFlareReleaser view is retired.
 // cEffectFlares::StopFlare(int)  (OG 0x00477350, 0x41 bytes) — release the flare in slot `handle` (records @+4,
 // stride 0x18): if the handle is in [0,0x100), release the slot's flare via the global helper, clear the slot,
 // and drop the active-flare count (@+0x1804).
 void cEffectFlares::StopFlare(int handle)
 {
     if (handle >= 0 && handle < 0x100) {
-        void **slot = (void **)((char *)this + handle * 0x18 + 4);
-        ((cFlareReleaser *)&gParticleManager)->Release(*slot);
-        *slot = 0;
-        *(int *)((char *)this + 0x1804) -= 1;
+        sFlareContainer *slot = &flares[handle];
+        gParticleManager.FreeParticle((cParticle *)slot->particle);
+        slot->particle = 0;
+        field1804 -= 1;
     }
 }

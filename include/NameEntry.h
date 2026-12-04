@@ -7,6 +7,8 @@
 
 extern int vt_cNameEntry;   // 0x00530400  cNameEntry vtable (masked reloc)
 
+struct cTextString;     // Overlay.h
+struct cOverlay;        // Overlay.h
 struct cMouseControl;   // Mouse Control.cpp — the cursor hit-test helper (full view in NameEntry.cpp)
 
 struct cNameEntry : cMenuItem {
@@ -17,6 +19,25 @@ struct cNameEntry : cMenuItem {
     void HighlightUnderString(int on);                                        // 0x00424d10 (PS2 0x320520)
     // Tint the char-grid cell (or special button) at the current cursor row/col @+0x1dc/+0x1e0.
     void HighlightActiveChars(int active);                                    // 0x00424c80 (PS2 0x320400)
+
+    // Own data (04.12.2026) from the ctor 0x004243b0 and the bodies in Name Entry.cpp; names [inferred].
+    char         _unk48[0x5c - 0x48];   // +0x48
+    void        *m_slots5c[8];          // +0x5c  zeroed by the ctor alongside m_nameStrings (TODO)
+    cTextString *m_nameStrings[8];      // +0x7c  per-player name text (HighlightUnderString)
+    int          m_player;              // +0x9c  current player slot; the grid is live while < 8
+    char         _unkA0[0x104 - 0xa0];  // +0xa0
+    cTextString *m_grid[5][10];         // +0x104 character grid (a cell is live when its text is non-empty)
+    cOverlay    *m_buttons[3];          // +0x1cc special-button row (row 5); [2] = OK (alpha-highlighted)
+    int          _unk1d8;               // +0x1d8
+    int          m_cursorRow;           // +0x1dc cursor row (5 = button row)
+    int          m_cursorCol;           // +0x1e0 cursor column
+    int          _unk1e4;               // +0x1e4
+    float        m_1e8;                 // +0x1e8 ctor -1.0f [role TODO]
+    float        m_1ec;                 // +0x1ec ctor -1.0f [role TODO]
+    int          m_1f0;                 // +0x1f0 ctor -1
+    int          m_1f4;                 // +0x1f4 ctor -1
+    int          m_1f8;                 // +0x1f8 ctor -1
 };
+typedef char _chk_cNameEntry_grid[((unsigned)&((cNameEntry *)0)->m_grid == 0x104 && (unsigned)&((cNameEntry *)0)->m_1f8 == 0x1f8) ? 1 : -1];
 
 #endif // LR2_NAMEENTRY_H
