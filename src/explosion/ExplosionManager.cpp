@@ -578,28 +578,16 @@ int cExplosionManager::Update()
 // the active list, and return it. Returns 0 if the active list is full or the pool is exhausted.
 void *cExplosionManager::AddToList(cExplosionList *list)
 {
-    // Whole body guarded so VC6 shrink-wraps the ebx/esi/edi saves past this early-out.
-    if (activeCount != activeCap) {
-        int cap = list->capacity;
-        char *p = (char *)list->base;
-        if (list->activeCount != cap && cap > 0) {
-            int i = 0;
-            do {
-                if (*(int *)(p + 4) == 0) {
-                    *(int *)(p + 4) = 1;
-                    if (p != 0) {
-                        active[activeCount].pool = list;
-                        active[activeCount].elem = (cEffectObj *)p;
-                        activeCount++;
-                    }
-                    return p;
-                }
-                p += list->stride;
-                i++;
-            } while (i < cap);
-        }
+    // PS2 twin (inlined into InitiateFireball 0x002f0430): full -> 0, else GetElement() and record it.
+    if (activeCount == activeCap)
+        return 0;
+    cEffectObj *e = list->GetElement();
+    if (e != 0) {
+        active[activeCount].pool = list;
+        active[activeCount].elem = e;
+        activeCount++;
     }
-    return 0;
+    return e;
 }
 
 // cExplosionSmokingDebris::cExplosionSmokingDebris()  (OG 0x00473be0, 0x10 bytes) — empty body: the

@@ -30,6 +30,8 @@ struct cExplosionList {
 
     void *GetElementByIndex(int idx);   // 0x00473b30  base+stride*idx, or 0 if idx>=capacity  [inferred]
     void  Destroy();                    // 0x00473ec0  Shutdown() every element, free the pool   [inferred]
+    inline struct cEffectObj *GetElement();  // PS2 GetElement__14cExplosionListFv 0x002f04e0 (multidef =
+                                             // header inline); claim the first free element. Defined below.
 };
 
 // 0x00473210 is NOT a free helper -- it is cExplosionManager::ReinitialiseElements, declared as a
@@ -55,6 +57,24 @@ struct cEffectObj {
     virtual void Reinitialise();   // slot 5  (+0x14)
     int active_flag;               // +0x04  set to 0 when returned to its pool
 };
+
+// cExplosionList::GetElement()  (PS2 0x002f04e0, LR2.MAP "multidef" -> header inline; PC inlines it into
+// cExplosionManager::AddToList 0x00473f00). Statement shape copied from the PS2 twin: early-out when the
+// pool is full, then walk the elements by the runtime stride and claim the first inactive one.
+inline cEffectObj *cExplosionList::GetElement()
+{
+    cEffectObj *e = (cEffectObj *)base;
+    if (activeCount == capacity)
+        return 0;
+    for (int i = 0; i < capacity; i++) {
+        if (e->active_flag == 0) {
+            e->active_flag = 1;
+            return e;
+        }
+        e = (cEffectObj *)((char *)e + stride);
+    }
+    return 0;
+}
 
 // One entry of the manager's active list: {owning pool, live effect instance} (8 bytes).
 struct sActiveEntry {

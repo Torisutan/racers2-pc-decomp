@@ -26,16 +26,16 @@ Byte-identical: **29.0 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,092 (29.0 %) | 133,345 (12.6 %) |
+| Byte-identical with the original | 2,094 (29.0 %) | 133,486 (12.6 %) |
 | Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 941 | 325,534 |
+| Written, not yet byte-identical | 939 | 325,393 |
 | Not yet written | 4,126 | 574,185 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,101
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,099
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -127,7 +127,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptedEventList.cpp` | 16/28 | 39.4 % |
 | `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
 | `src/explosion/ExplosionEffects.cpp` | 14/32 | 9.9 % |
-| `src/explosion/ExplosionManager.cpp` | 13/19 | 26.0 % |
+| `src/explosion/ExplosionManager.cpp` | 15/19 | 30.1 % |
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
