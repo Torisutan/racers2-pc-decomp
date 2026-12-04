@@ -68,6 +68,7 @@ extern cControlInterface *g_controlInterface;   // 0x0054a330
 struct cMessageBox {
     void Begin(int mode, const sPoint& centre, float scale);   // 0x00423a30 [UNROWED]
     void ShutDown();   // 0x00423a00  Free() both owned text strings
+    void End();        // 0x00423a00  PS2 cMessageBox::End (PAL 0x336900); same body as ShutDown on PC (ICF fold)
 };
 // WAS `struct cStringThing { void FreeStrings(); };` ON 0x00423a00 UNTIL 2026-09-02 (tick 197), AND THAT
 // NAME WAS INVENTED -- `cStringThing` appears nowhere in LR2.MAP. It sat one line below a cMessageBox

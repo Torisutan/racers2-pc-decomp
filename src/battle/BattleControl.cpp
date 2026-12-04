@@ -14,34 +14,21 @@
 #include "BattleManager.h"
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer 0x004496a0 (the real class behind the cBattleRacer view)
 #include "NetworkControl.h"   // g_netManager @0x00549fbc -- the survivor for the former g_battleView
+#include "LegoCar.h"   // cLegoCar::chassisHp / f_2b0 (UpdateBattleInfo's score ratio)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 
 void operator delete(void* p);                  // 0x004a41b0
 
-// cBattleManager::~cBattleManager()  (OG 0x004060a0, 0x0b bytes) — restore the vtable (0x0052f444) @+0 then
-// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G thunk
-// emits a real masked-reloc CALL.
-extern int cBattleManager_vt;                   // 0x0052f444
+// cBattleManager::~cBattleManager()  (OG 0x004060a0, 0x0b bytes) -- the body is EMPTY: the vtable restore
+// (0x0052f444) and the tail-jump to cObject::~cObject 0x004a2ed0 are compiler-generated from the class shape,
+// and MSVC derives the ??_G scalar deleting dtor (0x00406080) from this one definition.
+// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 #pragma auto_inline(off)
-void cBattleManager::RealDtor()
+cBattleManager::~cBattleManager()
 {
-    *(int**)this = &cBattleManager_vt;
-    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
 }
 #pragma auto_inline(on)
-
-// cBattleManager::~cBattleManager() [scalar deleting destructor]  (??_G, OG 0x00406080, 0x1e bytes)
-// MSVC compiler thunk emitted for the heap-`delete`d polymorphic class. Runs the real dtor (0x004060a0,
-// declared-only RealDtor -> masked reloc, ecx=this not reloaded), then frees via operator delete when the
-// hidden deleting flag (bit0) is set. /O2. See docs/ai/kickoff-scalar-deleting-dtor-mining.md.
-void* cBattleManager::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
 
 // cBattleManager::GetObjectSize()  (OG 0x00406070, 6 bytes) — sizeof cBattleManager (vtable slot). PS2 twin
 // cBattleManager::GetObjectSize @0x2db4f0. `mov eax,imm; ret` is opt/backend-invariant.
@@ -73,7 +60,7 @@ int cBattleManager::GetOpponent(cLegoRacer* racer)
 void cBattleManager::RestartBattle()
 {
     EndBattle(0);
-    *(int*)((char*)this + 0x58) = 0;
+    m_state = 0;
     ((cSoundSys *)cSoundInterface::GetSoundSystem(1))->Restart(2);
 }
 
@@ -98,7 +85,7 @@ int cBattleManager::GetFightPosition(cLegoRacer* racer)
         int* p = (int*)s->m_racers;
         do {
             if (*p == (int)racer)
-                return *(int*)((char*)this + 0x68 + i * 0xc);
+                return m_records[i].m_place;
             i++;
             p++;
         } while (i < n);
@@ -141,7 +128,7 @@ int cBattleManager::CheckHumanRacersForButtonPress(int button)
 // and the session pointer is RELOADED from 0x0053e3c0 on every use -- both as the OG has them.
 void cBattleManager::EndBattle(int destroyTrack)
 {
-    (*(cBattleMsgBox **)((char *)gTheGameManager.m_secondaryMgr + 0x8c))->End();
+    gTheGameManager.m_secondaryMgr->m_messageBox->End();
     gTheGameManager.m_hudMgr->ClearAllHUDs();
     if (gpRaceData->m_mode == 2)
         ((cBattleView *)g_netManager)->SetBattleView(0);
@@ -159,7 +146,7 @@ void cBattleManager::EndBattle(int destroyTrack)
         } while (i < gpRaceData->m_numRacers);
     }
 
-    *(int *)((char *)this + 0x58) = 8;
+    m_state = 8;
     gTheGameManager.m_weaponsMgr->DeActivateAllWeapons();
     if (destroyTrack != 0)
         gTheGameManager.DestroyTrack();
@@ -178,17 +165,17 @@ extern float g_neg1100_52f4a4;   // 0x0052f4a4 (= -1100.0f)
 // next place (1, 2, 3, ...), and repeat until none is left unplaced.
 void cBattleManager::UpdateBattleInfo()
 {
-    char *rec = (char *)this + 0x60;
-    int   i   = 0;
+    sBattleRecord *rec = m_records;
+    int i = 0;
     if (gpRaceData->m_numRacers > 0) {
         do {
-            *(int *)(rec + 8) = -1;
-            if (*(int *)(rec + 4) == 0) {
-                int sub = *(int *)((int)gpRaceData->m_racers[i] + 0x1e8);
-                *(float *)rec = *(float *)(sub + 700) / *(float *)(sub + 0x2b0);
+            rec->m_place = -1;
+            if (rec->m_frozen == 0) {
+                cLegoCar *car = (cLegoCar *)gpRaceData->m_racers[i]->m_mobile;
+                rec->m_score = car->chassisHp / car->f_2b0;
             }
             i++;
-            rec += 0xc;
+            rec++;
         } while (i < gpRaceData->m_numRacers);
     }
     int place = 1;
@@ -198,20 +185,20 @@ void cBattleManager::UpdateBattleInfo()
         int k     = 0;
         if (gpRaceData->m_numRacers < 1)
             return;
-        float *p  = (float *)((char *)this + 0x60);
-        float  hi = g_neg1100_52f4a4;
+        sBattleRecord *p = m_records;
+        float hi = g_neg1100_52f4a4;
         do {
-            if ((int)p[2] < 0 && hi < *p) {
-                hi    = *p;
+            if (p->m_place < 0 && hi < p->m_score) {
+                hi    = p->m_score;
                 found = 1;
                 best  = k;
             }
             k++;
-            p += 3;
+            p++;
         } while (k < gpRaceData->m_numRacers);
         if (found == 0)
             break;
-        *(int *)((char *)this + 0x68 + best * 0xc) = place;
+        m_records[best].m_place = place;
         place++;
     }
 }

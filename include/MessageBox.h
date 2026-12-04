@@ -69,6 +69,7 @@ struct cMessageBox {
     // as ShutDown (PAL 0x00336490). To destroy the box, the PC then calls
     // the empty destructor body at 0x00479030 and operator delete at 0x004a41b0.
     void ShutDown();
+    void End();      // 0x00423a00 -- PS2 cMessageBox::End (PAL 0x336900); identical body, ICF-folded with ShutDown
     // 0x00423d00 (PS2 SetClipWindow__11cMessageBoxFRC6sPointRC6sPoint 0x00336950, 0x6c) -- push the
     // clip rectangle down to both owned text strings. Named from the oracle's addressed table, and the
     // callee confirms it: the body calls cTextString::SetClipWindow (0x004b3ee0, already rowed), whose

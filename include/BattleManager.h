@@ -34,7 +34,6 @@ struct cSoundSys {
 
 // --- cBattleManager::EndBattle callees. Every name is from the PS2 twin (0x002db300); every receiver
 // --- address is read off the OG listing, not guessed.
-struct cBattleMsgBox     { void End(); };                    // 0x00423a00  cMessageBox::End
 #include "Secondaries.h"   // cSecondaryManager + g_secondaryManager @0x00554470
 #include "Hud.h"   // cHUDManager (ClearAllHUDs 0x00433090, PS2-attested) + g_hudManager @0x00554480
 #include "WeaponsManager.h"   // cWeaponsManager + g_weaponsManager @0x005544a4
@@ -78,19 +77,33 @@ struct cBattleRacer {   // each session racer; slot 28 (+0x70)
 };
 
 
-class cBattleManager {
+// One racer's battle scoreboard entry (cBattleManager +0x60, stride 0xc, one per session racer slot).
+// Fields from UpdateBattleInfo (PS2 0x2db0e0). Names [inferred].
+struct sBattleRecord {
+    float m_score;     // +0x00  ratio of the racer's +0x1e8 sub-object fields +0x2bc / +0x2b0
+    int   m_frozen;    // +0x04  non-zero = score no longer recomputed
+    int   m_place;     // +0x08  awarded place 1..n, -1 = not yet placed (also the "fight position")
+};
+
+class cBattleManager : public cObject {
 public:
-    void UpdateBattleInfo();                    // 0x00406710 (PS2 0x2db0e0)
+    int           m_state;        // +0x58  battle phase: 0 after RestartBattle, 8 after EndBattle (HUD/pause read it)
+    int           m_5c;           // +0x5c  not yet identified
+    sBattleRecord m_records[8];   // +0x60  indexed like gpRaceData->m_racers[8]
+    int           m_c0;           // +0xc0  not yet identified (GetObjectSize = 0xc4)
+
+    void UpdateBattleInfo();                   // 0x00406710 (PS2 0x2db0e0)
     int  GetOpponent(cLegoRacer* racer);        // 0x004067e0
     void QuitBattle();                          // 0x00406960
     int  GetFightPosition(cLegoRacer* racer);   // 0x00406980
     int  CheckHumanRacersForButtonPress(int button);  // 0x00406810 (PS2 0x2db240)
     void RestartBattle();                       // 0x00406930
     void EndBattle(int destroyTrack);            // 0x00406880 (PS2 0x002db300)
-    void RealDtor();                            // 0x004060a0  ~cBattleManager (declared-only; masked reloc)
-    void* ScalarDeletingDtor(char flags);       // 0x00406080  ??_G scalar deleting destructor
-    int  GetObjectSize();                       // 0x00406070
+    virtual ~cBattleManager();                  // 0x004060a0 (+ compiler-generated ??_G 0x00406080; vtable 0x0052f444)
+    virtual int GetObjectSize();                // 0x00406070 (slot 20, after cObject's 0..19)
 };
+typedef char cBattleManager_state_at_0x58[((unsigned)&((cBattleManager *)0)->m_state == 0x58) ? 1 : -1];
+typedef char cBattleManager_size_0xc4[(sizeof(cBattleManager) == 0xc4) ? 1 : -1];
 
 // The cBattleManager SINGLETON POINTER at 0x00554478. [name repo-local -- LR2.MAP has no .bss row for
 // Battle Control.cpp; the PS2 keeps the manager inside gTheGameManager, the PC hoisted it to a global.]
