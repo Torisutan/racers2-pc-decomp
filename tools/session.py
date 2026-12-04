@@ -124,6 +124,9 @@ def cmd_start(a):
     if rc == 2 or "CONFLICT" in out or "BLOCKED" in out:
         print("\nSESSION START STOPPED: fetch conflict - resolve scratch/fetch_conflicts/ before any other work.")
         return 2
+    # Pull the shared claims FIRST (coord.py list syncs the private clone): state_doc.py reads that clone offline,
+    # so without this STATE.md can show "(0)" while a collaborator holds claims pushed since the last pull.
+    rc, live_claims = run("coord.py", "list", show=False)
     run("lr2db.py", "sync")
     who = person()
     if not who:
@@ -135,7 +138,11 @@ def cmd_start(a):
               open(sess_path(who, a.agent), "w", encoding="utf-8"))
     print(f"\n== session start: {who}/{a.agent} ==\n")
     print(HARD_RULES)
-    for sec in ("Next action", "Raw-cleanup queue", "Collaborators: shared claims"):
+    print("\n## Active claims of ALL collaborators (live, just pulled) — never work on these")
+    print(live_claims if (rc == 0 and live_claims.strip()) else ("- none" if rc == 0 else
+          f"- COULD NOT READ shared claims (coord.py exit {rc}) - treat every queued TU as possibly taken; "
+          "`lr2 claim` will still refuse a BUSY target"))
+    for sec in ("Next action", "Raw-cleanup queue"):
         s = state_section(sec)
         if s:
             lines = s.splitlines()

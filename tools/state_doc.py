@@ -129,7 +129,9 @@ def render() -> str:
          "| rows | bytes | ≤0x40 | TU |", "|---:|---:|---:|---|"]
     L += [f"| {n} | {b} | {s} | `{src}`" + (f" — **claimed by {held(src)}**" if held(src) else "") + " |"
           for src, n, b, s in raw]
-    L += ["", f"## Collaborators: shared claims ({len(shared)}) — `lr2 claims` / `tools/coord.py list`"]
+    L += ["", f"## Collaborators: shared claims ({len(shared)}) — `lr2 claims` / `tools/coord.py list`",
+          "_As of the last pull of the private repo (this file is rendered offline). Live list: `python tools/coord.py list`"
+          " -- `session.py start` prints it._"]
     L += [f"- `{r['target']}` — {r['person']}/{r['agent']} until {r['expires'][:16]} {r.get('purpose', '')}"
           for r in shared] or ["- none"]
     drift = _doc_drift()
