@@ -4,11 +4,35 @@
 // Controller Config.cpp — cControllerConfig: the per-player controller button-mapping configuration state.
 // PS2 oracle: Controller Config.cpp. PC cluster ~0x004158b0-0x00416c00. The live mapping table hangs off
 // this+0x104 (each record 8 bytes: {code@+0, button@+4 / dev-face fields}); two player banks (2 + 9 rows).
-struct cControllerConfig {
+//
+// **`cControllerConfig : cMenuItem` (2026-12-04).** LR2.MAP gives it exactly the cMenuItem widget method set
+// (Initialise(cFont*), ShutDown, Begin, End, Update(int&,const sEdgeControlData&), SetClipWindow,
+// FindMenuItemBounds) plus its own __vt__17cControllerConfig; the PS2 ctor 0x003297c0 starts with
+// __ct__9cMenuItemFi(-1). The PS2 base is the same 0x48 bytes (vptr at +0x44 there, +0 on PC), so every
+// derived offset is identical on both builds -- +0x104/+0x17c/+0x180 below are read at the same offsets.
+#include "MenuItems.h"   // cMenuItem base + cStringSelect (the two option widgets)
+
+struct cControllerConfig : cMenuItem {
     // The 3rd argument is the oracle eDeviceType enum; modelled as int here (its enumerators are not yet
     // known — only the sentinel value 3 is exercised). [inferred param type]
     int HasOtherPlayerAlreadyMappedThisButton(int button, int code, int deviceType) const;  // 0x00416aa0 (PS2 0x32aff0)
-    void ShutDown();  // 0x004158b0 (PS2 0x3299f0) — tear down the two cStringSelect widgets @+0x180/+0x17c
+    // 0x004158b0 (PS2 0x3299f0) — slot 2 override: shut down and delete the two option widgets.
+    void ShutDown();
+
+    // ---- DATA (only what this TU's reconstructed bodies read; `_unk` = not yet read by any body). ----
+    // The PS2 ctor also zeroes 8-byte element arrays at +0x64 (2), +0x74 (9), +0xbc (9), +0x108, and int
+    // arrays at +0x10c (15) / +0x14c (11); their types/roles are TODO.
+    char           _unk48[0x104 - 0x48];   // +0x48
+    void          *m_mapping;              // +0x104  live mapping table (HasOtherPlayerAlreadyMappedThisButton)
+    char           _unk108[0x17c - 0x108]; // +0x108
+    // The two cStringSelect option widgets. PS2 Initialise 0x00329920 builds both identically (new(0xac),
+    // cStringSelect ctor inlined, then their Initialise(font) vcall) -- +0x17c first, +0x180 second; nothing
+    // distinguishes their roles yet, so the names are positional. [inferred]
+    cStringSelect *m_option0;              // +0x17c
+    cStringSelect *m_option1;              // +0x180
 };
+
+typedef char _chk_ccc_mapping[((unsigned)&((cControllerConfig *)0)->m_mapping == 0x104) ? 1 : -1];
+typedef char _chk_ccc_option0[((unsigned)&((cControllerConfig *)0)->m_option0 == 0x17c) ? 1 : -1];
 
 #endif // LR2_CONTROLLERCONFIG_H

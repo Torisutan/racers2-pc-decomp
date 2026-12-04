@@ -609,6 +609,19 @@ static const float kDialAngleEnd   = -0.7854f;   // 0x005301ec (bits 0xbf490ff9)
 // the dot's orbit radius (PS2 DialOverlayPositions+12). TODO: define it here with its initialiser.
 extern sPoint DialOverlayPositions[4];
 
+// cDial::cDial()  (OG 0x00419c80, 0x2b bytes; PS2 __ct__5cDialFv 0x002a80f0) -- base cMenuItem(-1), then zero
+// the value, step and caption and the four overlays. Shape from the PS2 twin: three plain stores, then an
+// INDEX-counted loop over m_overlay (body statements: on PC they follow the compiler's vtable store
+// 0x00530220, which is where the OG has them; MSVC unrolls the 4-trip loop into four stores).
+cDial::cDial() : cMenuItem(-1)
+{
+    m_value = 0;
+    m_step = 0;
+    m_text = 0;
+    for (int i = 0; i < 4; i++)
+        m_overlay[i] = 0;
+}
+
 // cDial::End()  (OG 0x00419fa0, 0x47 bytes; PS2 0x002a8560) -- drop the base arrows, free the caption and
 // the four overlays, then the base.
 void cDial::End()

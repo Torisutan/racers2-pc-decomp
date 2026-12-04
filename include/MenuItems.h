@@ -15,10 +15,8 @@
 // Widget vtables (2026-12-04): cMenuItem is polymorphic, so every ctor/dtor of the family gets its vtable
 // store from the compiler; the hand-declared `vt_c*` symbols and the F()/VPTR() raw macros are gone.
 // Retail addresses, for reference: cMenuItem 0x00530200, cDial 0x00530220, cSlider 0x00530240 (sole .text
-// store 0x0041a318, in ctor 0x0041a2f0), cYesNo 0x0053025c, cNumberSelect 0x00530350, cOnOff 0x00530368.
-// ONE remains: cStringSelect's, still stored by hand in ControllerConfig.cpp's inlined ~cStringSelect
-// (raw; LR2.MAP __vt__13cStringSelect "found in Menu Items.cpp").
-extern int vt_cStringSelect;// 0x0052fafc
+// store 0x0041a318, in ctor 0x0041a2f0), cYesNo 0x0053025c, cNumberSelect 0x00530350, cOnOff 0x00530368,
+// cStringSelect 0x0052fafc (LR2.MAP __vt__13cStringSelect "found in Menu Items.cpp").
 
 // cOverlay is the spine definition in Overlay.h (included below). The old local `Destroy()` was an
 // invented alias for the attested Free() (both 0x004b2e00); the .cpp call site uses Free() now.
@@ -175,6 +173,11 @@ struct cDial : cMenuItem {
     cTextString *m_text;          // +0x54  caption string (zeroed by the ctor)
     sPoint    m_centre;           // +0x58  dial centre (dot orbits it)
     cOverlay *m_overlay[4];       // +0x60..+0x6f  four overlays; [1] (+0x64) is the dot. sizeof == 0x70 (attested)
+    cDial();                                                // 0x00419c80 (PS2 __ct__5cDialFv 0x002a80f0)
+    // Overrides, in retail vtable 0x00530220 slot order: 0 FindMenuItemBounds 0x0041a170, 1/2 inherited
+    // (Initialise/ShutDown), 3 End, 4 Update 0x00419ff0, 5 SetClipWindow.
+    void FindMenuItemBounds();                              // 0x0041a170 [declared-only]
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x00419ff0 (PS2 0x002a8620) [declared-only]
     void End();                                             // 0x00419fa0 (PS2 0x002a8560)
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041a120 (PS2 0x002a8820)
     void SetDotPosition();                                  // 0x0041a0c0 (PS2 0x002a8760)
@@ -264,6 +267,11 @@ struct cStringSelect : cMenuItem {
     cTextString *m_text;          // +0xa0
     float        m_scale;         // +0xa4  Begin's c (text scale)
     float        m_refWidth;      // +0xa8  Begin's d (reference width for FindMenuItemBounds)
+    // User-declared INLINE dtor (2026-12-04). cControllerConfig::ShutDown 0x004158b0 inlines it at each
+    // `delete`: store vtable 0x0052fafc, then call ~cMenuItem 0x00419730. MSVC6 emits that vtable restore only
+    // for a user-declared dtor (an implicit one skips it -- measured, 2 stores short), and LR2.MAP has no
+    // out-of-line __dt__13cStringSelect, so the dev's was an empty inline body.
+    ~cStringSelect() {}
     void FindMenuItemBounds();                             // 0x0041bef0
     void End();                                             // 0x0041be00
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041bec0

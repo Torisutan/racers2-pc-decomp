@@ -1,18 +1,8 @@
 // Controller Config.cpp — cControllerConfig. PS2 twin Controller Config.cpp / cControllerConfig. Backend base.
 
-#include "ControllerConfig.h"
-#include "MenuItems.h"   // cMenuItem + its ~cMenuItem @0x00419730 (replaces the MenuItemDtor view)
+#include "ControllerConfig.h"   // cControllerConfig : cMenuItem; pulls in MenuItems.h (cStringSelect)
 
 void operator delete(void *p);   // 0x004a41b0
-// vt_cStringSelect (0x0052fafc) now comes from MenuItems.h, included above.  cStringSelect vtable (restored by the inlined ~cStringSelect)
-
-// The two configured cStringSelect option widgets (@cControllerConfig+0x180 / +0x17c). ShutDown fires a slot-2
-// (byte 8) cleanup virtual on each, then inlines ~cStringSelect: restore the vtable, chain to ~cMenuItem
-// (0x419730), operator delete. Placeholder-virtual view -- only slot 2 is exercised. [inferred slot name]
-struct cStringSelectWidget {
-    virtual void v0() {} virtual void v1() {}
-    virtual void Cleanup();       // slot 2 (byte 0x08)
-};
 
 // cControllerConfig::HasOtherPlayerAlreadyMappedThisButton(int, int, eDeviceType) const  (OG 0x00416aa0,
 // 0x5c bytes; PS2 0x32aff0) — unless the device is the sentinel type 3, scan the two player banks of the live
@@ -43,31 +33,22 @@ int cControllerConfig::HasOtherPlayerAlreadyMappedThisButton(int button, int cod
     return 0;
 }
 
-// cControllerConfig::ShutDown()  (OG 0x004158b0, 0x79 bytes; PS2 0x3299f0) — tear down the two configured
-// cStringSelect option widgets (@+0x180 then @+0x17c): fire each widget's slot-2 cleanup virtual, then inline
-// ~cStringSelect (restore its vtable, chain to ~cMenuItem, operator delete) and null the slot. The two blocks
-// are identical mirrors. Body-confirmed == PS2 ShutDown.
+// cControllerConfig::ShutDown()  (OG 0x004158b0, 0x79 bytes; PS2 0x3299f0) — shut down and delete the two
+// option widgets (+0x180 first, then +0x17c), nulling each. Written as the dev did: ShutDown() is the
+// cMenuItem slot-2 vcall; `delete` of a cStringSelect* inlines its implicit ~cStringSelect (the compiler
+// restores vtable 0x0052fafc, then calls the non-virtual ~cMenuItem 0x00419730) and a direct operator delete,
+// behind delete's own null test -- exactly the OG's inner `test edi,edi`.
 void cControllerConfig::ShutDown()
 {
-    if (*(cStringSelectWidget **)((char *)this + 0x180) != 0) {
-        (*(cStringSelectWidget **)((char *)this + 0x180))->Cleanup();
-        cStringSelectWidget *p = *(cStringSelectWidget **)((char *)this + 0x180);
-        if (p != 0) {
-            *(int *)p = (int)&vt_cStringSelect;
-            ((cMenuItem *)p)->~cMenuItem();   // 0x00419730
-            operator delete(p);
-        }
-        *(void **)((char *)this + 0x180) = 0;
+    if (m_option1) {
+        m_option1->ShutDown();
+        delete m_option1;
+        m_option1 = 0;
     }
-    if (*(cStringSelectWidget **)((char *)this + 0x17c) != 0) {
-        (*(cStringSelectWidget **)((char *)this + 0x17c))->Cleanup();
-        cStringSelectWidget *p = *(cStringSelectWidget **)((char *)this + 0x17c);
-        if (p != 0) {
-            *(int *)p = (int)&vt_cStringSelect;
-            ((cMenuItem *)p)->~cMenuItem();   // 0x00419730
-            operator delete(p);
-        }
-        *(void **)((char *)this + 0x17c) = 0;
+    if (m_option0) {
+        m_option0->ShutDown();
+        delete m_option0;
+        m_option0 = 0;
     }
 }
 
