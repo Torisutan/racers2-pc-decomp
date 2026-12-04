@@ -1103,7 +1103,7 @@ _SYM_ROW = re.compile(r"^([0-9A-F]{3,8}) ([0-9A-F]{8}) (\S+)\s+(.*?)\s*\|\s+(.*)
 def _dumpbin(obj_path: str, backend: str, switch: str) -> str:
     binp = M.toolchain_bin(backend)
     env = dict(os.environ, PATH=binp + os.pathsep + os.environ.get("PATH", ""))
-    r = M.run([os.path.join(binp, "DUMPBIN.EXE"), switch, os.path.abspath(obj_path)], env=env)
+    r = M.run([os.path.join(binp, "DUMPBIN.EXE"), switch, M.WX.wp(os.path.abspath(obj_path))], env=env)
     if r.returncode != 0:
         M.fail(f"dumpbin {switch} failed:\n" + (r.stdout + r.stderr).strip())
     return r.stdout

@@ -19,7 +19,7 @@ import argparse, contextlib, datetime, json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-REPO = os.environ.get("LR2_AI_REPO", r"C:\Games\racers2-pc-decomp-ai")
+REPO = os.environ.get("LR2_AI_REPO", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp-ai"))
 DIR = "coord/claims"
 LOCK = os.path.join(ROOT, "scratch", "ai_clone.lock")
 PERSON_FILE = os.path.join(ROOT, "scratch", "lr2_person.txt")

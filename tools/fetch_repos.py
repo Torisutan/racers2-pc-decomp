@@ -24,9 +24,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CONFLICTS = os.path.join(ROOT, "scratch", "fetch_conflicts")
 REPOS = [
-    ("mirror", os.environ.get("LR2_MIRROR", r"C:\Games\racers2-pc-decomp"),
+    ("mirror", os.environ.get("LR2_MIRROR", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp")),
      ("src/", "include/", "tools/", "docs/evidence/_db/dump/", "docs/evidence/_audit/strict_exempt.json")),
-    ("ai", os.environ.get("LR2_AI_REPO", r"C:\Games\racers2-pc-decomp-ai"), ("docs/ai/", "AGENTS.md", ".claude/agents/")),
+    ("ai", os.environ.get("LR2_AI_REPO", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp-ai")), ("docs/ai/", "AGENTS.md", ".claude/agents/")),
 ]
 SKIP = ("tools/mirror_templates/",)   # mirror-only
 # Collaboration (user 04.12.2026): files several people write are MERGED or REGENERATED, never conflicted.

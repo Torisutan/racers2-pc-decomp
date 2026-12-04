@@ -58,6 +58,11 @@ except ImportError:               # imported by a tool that did not put tools/ o
     import ledger_vendor as LV
 
 try:
+    import winexec as WX          # Wine launcher for macOS/Linux (identity on Windows)
+except ImportError:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import winexec as WX
+try:
     import safe_write as SW       # atomic, verified, NON-EMPTY writes (see its module docstring)
 except ImportError:               # imported by a tool that did not put tools/ on sys.path
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -370,6 +375,10 @@ def norm_insn_legacy(text: str) -> str:
 
 
 def run(cmd: list[str], cwd: str | None = None, env: dict | None = None) -> subprocess.CompletedProcess:
+    # macOS/Linux: .exe commands go through Wine (tools/winexec.py); identity on Windows.
+    cmd, env = WX.wrap(cmd, env)
+    if WX.POSIX:
+        return subprocess.run(cmd, cwd=cwd, env=env, text=True, capture_output=True, errors="replace")
     return subprocess.run(cmd, cwd=cwd, env=env, text=True, capture_output=True)
 
 
@@ -551,7 +560,7 @@ def compile_obj(src: str, backend: str, flags: str, extra_inc: list[str]) -> str
     inc = _include_path(extra_inc)
     env = dict(os.environ, PATH=binp + os.pathsep + os.environ.get("PATH", ""),
                INCLUDE=inc, LIB=os.pathsep.join([SP6_LIB, os.path.join(DX8, "lib")]))
-    cmd = [os.path.join(binp, "CL.EXE")] + flags.split() + [f"/Fo{obj}", os.path.abspath(src)]
+    cmd = [os.path.join(binp, "CL.EXE")] + flags.split() + [f"/Fo{WX.wp(obj)}", WX.wp(os.path.abspath(src))]
     r = run(cmd, cwd=work, env=env)
     if r.returncode != 0 or not os.path.exists(obj):
         _compile_failure(src, backend, flags, inc, (r.stdout + r.stderr).strip())
@@ -561,7 +570,7 @@ def compile_obj(src: str, backend: str, flags: str, extra_inc: list[str]) -> str
 def disasm(path: str, backend: str = "base") -> list[str]:
     binp = toolchain_bin(backend)
     env = dict(os.environ, PATH=binp + os.pathsep + os.environ.get("PATH", ""))
-    r = run([os.path.join(binp, "DUMPBIN.EXE"), "/disasm", os.path.abspath(path)], env=env)
+    r = run([os.path.join(binp, "DUMPBIN.EXE"), "/disasm", WX.wp(os.path.abspath(path))], env=env)
     if r.returncode != 0:
         fail("dumpbin failed:\n" + (r.stdout + r.stderr).strip())
     return r.stdout.splitlines()

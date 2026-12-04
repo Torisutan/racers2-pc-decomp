@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MIRROR = os.environ.get("LR2_MIRROR", r"C:\Games\racers2-pc-decomp")
+MIRROR = os.environ.get("LR2_MIRROR", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp"))
 STATE = os.path.join(ROOT, "scratch", "publish_mirror_state.json")   # local only (scratch is never exported)
 JOURNAL = os.path.join(ROOT, "docs", "ai", "journal.jsonl")
 TEMPLATES = os.path.join(ROOT, "tools", "mirror_templates")          # README / .gitignore / LICENSE for the repo

@@ -161,7 +161,7 @@ def packet(c, role, tu=None, cpp=None):
            (f"%{name}%", f"%{os.path.basename(tu or '')}%"))
     L.append("- claims: " + ("; ".join(f"{t} by {a} ({p}) until {e}" for t, a, p, e in cl) if cl else "none"))
     disc = [os.path.relpath(os.path.join(dp, f), ROOT).replace("\\", "/")
-            for dp, _, fs in os.walk(os.path.join(ROOT, "docs", "evidence")) for f in fs if f == f"discovery-{name}.md"]
+            for dp, _, fs in os.walk(os.path.join(ROOT, "docs", "ai", "discovery")) for f in fs if f == f"{name}.md"]
     L.append("- discovery packet: " + (", ".join(f"`{d}`" for d in disc) if disc else "none yet"))
     oi = open_items([name] + [os.path.splitext(x)[0] for x in cpps])
     L += ["", f"## Open journal items mentioning it ({len(oi)})"] + [f"- **{i}** ({ts}): {t}" for i, ts, t in oi[:12]]
@@ -216,7 +216,7 @@ def packet(c, role, tu=None, cpp=None):
                 L += ["", "## Refuted pairs (never re-propose)"] + [f"- {a} / {b} {n}: {e}" for a, b, n, e in ref]
     L += ["", "## Next step for the agent",
           {"discover": "Identify each raw line / address above (methods: .claude/agents/discoverer.md §3); write "
-                       f"docs/evidence/<dir>/discovery-{name}.md.",
+                       f"docs/ai/discovery/{name}.md.",
            "raw": f"De-raw the `*` lines, then `python tools/rematch_rows.py --src {tu} -j 4 --promote` "
                   "(procedure: .claude/agents/raw-cleaner.md).",
            "sibling": "Pair the unpaired PS2 functions with >=1 strong or >=2 medium signals (`lr2 sib-add`); "
