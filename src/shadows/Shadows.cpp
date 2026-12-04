@@ -34,6 +34,7 @@ typedef unsigned long DWord;
 
 // ---- cModel::ReadShadowInfo scaffolding (this TU is its LR2.MAP owner) ----
 #include "Models.h"        // cModel (ReadShadowInfo is a cModel method)
+#include "ShadowInfo.h"    // sShadowInfo (cModel::m_shadowInfo @+0x28)
 #include "File.h"          // cFile::Read / SeekCurrent
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->GetMemoryHigh (shadow face/edge tables)
 #include <string.h>      // memcpy -- the two variable-length shadow-table copies the OG inlines
@@ -77,46 +78,25 @@ struct cRendererShadow {
 // mark the model shadowable (@this+4). Otherwise skip the chunk. `rec` is re-read from this+0x28 per access.
 void cModel::ReadShadowInfo(cFile &f, unsigned tag, int size)
 {
-#define REC (*(char **)((char *)this + 0x28))
     if (tag == 0x30414853) {           // 'SHA0'
         if (((cRendererShadow *)gpRenderer)->ShadowVolumesAvailable() == 1) {
             ((cRendererShadow *)gpRenderer)->PrepareShadow();
-            char *rec = (char *)::operator new(0x38);
-            if (rec != 0) {
-                *(int *)(rec + 0x00) = 0;
-                *(int *)(rec + 0x04) = 0;
-                *(int *)(rec + 0x08) = 0;
-                *(int *)(rec + 0x0c) = 0;
-                *(int *)(rec + 0x10) = 1;
-                *(float *)(rec + 0x14) = 1.0f;
-                *(float *)(rec + 0x18) = 1.0f;
-                *(int *)(rec + 0x1c) = 0;
-                *(int *)(rec + 0x20) = 0;
-                *(int *)(rec + 0x24) = 0;
-                *(int *)(rec + 0x28) = -1;
-                *(int *)(rec + 0x2c) = 0;
-                *(int *)(rec + 0x30) = 0;
-                *(int *)(rec + 0x34) = 0;
-            } else {
-                rec = 0;
-            }
-            *(char **)((char *)this + 0x28) = rec;
-            f.Read(REC + 0xc, 4, 1);
+            m_shadowInfo = new sShadowInfo;
+            f.Read(&m_shadowInfo->m_numFaces, 4, 1);
             cMemorySystem *ms = cMemorySystem::GetMemorySys();
-            *(void **)(REC + 4) = ms->GetMemoryHigh(*(int *)(REC + 0xc) * 0xc, "Shadow face info");
-            f.Read(*(void **)(REC + 4), *(int *)(REC + 0xc) * 0xc, 1);
-            f.Read(REC + 8, 4, 1);
+            m_shadowInfo->m_faces = ms->GetMemoryHigh(m_shadowInfo->m_numFaces * 0xc, "Shadow face info");
+            f.Read(m_shadowInfo->m_faces, m_shadowInfo->m_numFaces * 0xc, 1);
+            f.Read(&m_shadowInfo->m_numEdges, 4, 1);
             ms = cMemorySystem::GetMemorySys();
-            *(void **)REC = ms->GetMemoryHigh(*(int *)(REC + 8) * 0x24, "Shadow edge info");
-            f.Read(*(void **)REC, *(int *)(REC + 8) * 0x24, 1);
-            *(unsigned int *)(REC + 0x30) |= 1 << *(int *)(REC + 0x34);
-            *(int *)(REC + 0x34) += 1;
-            *(int *)((char *)this + 4) = 1;
+            m_shadowInfo->m_edges = ms->GetMemoryHigh(m_shadowInfo->m_numEdges * 0x24, "Shadow edge info");
+            f.Read(m_shadowInfo->m_edges, m_shadowInfo->m_numEdges * 0x24, 1);
+            m_shadowInfo->m_allocMask |= 1 << m_shadowInfo->m_refCount;
+            m_shadowInfo->m_refCount += 1;
+            m_solidShadow = 1;
         } else {
             f.SeekCurrent(size);
         }
     }
-#undef REC
 }
 
 
@@ -151,31 +131,28 @@ struct cResMgr {
 // as fresh reloads (the intervening FreeMemory/GetMemorySys calls clobber the cached pointer) — matches the OG.
 void cModel::DeleteShadowInfo()
 {
-    int si = *(int *)((char *)this + 0x28);
-    if (si != 0) {
-        *(int *)(si + 0x34) = *(int *)(si + 0x34) - 1;
-        si = *(int *)((char *)this + 0x28);
-        if (*(int *)(si + 0x34) <= 0x1f) {
-            unsigned u = 1u << *(int *)(si + 0x34);
-            if ((u & *(unsigned *)(si + 0x30)) != 0) {
-                *(unsigned *)(si + 0x30) = ~u & *(unsigned *)(si + 0x30);
-                if (*(int *)(*(int *)((char *)this + 0x28) + 0x30) == 0) {
-                    if (*(int *)(*(int *)((char *)this + 0x28)) != 0) {
+    if (m_shadowInfo != 0) {
+        m_shadowInfo->m_refCount = m_shadowInfo->m_refCount - 1;
+        if (m_shadowInfo->m_refCount <= 0x1f) {
+            unsigned u = 1u << m_shadowInfo->m_refCount;
+            if ((u & m_shadowInfo->m_allocMask) != 0) {
+                m_shadowInfo->m_allocMask = ~u & m_shadowInfo->m_allocMask;
+                if (m_shadowInfo->m_allocMask == 0) {
+                    if (m_shadowInfo->m_edges != 0) {
                         cMemorySystem *m = cMemorySystem::GetMemorySys();
-                        m->FreeMemory(*(void **)(*(int *)((char *)this + 0x28)));
+                        m->FreeMemory(m_shadowInfo->m_edges);
                     }
-                    if (*(int *)(*(int *)((char *)this + 0x28) + 4) != 0) {
+                    if (m_shadowInfo->m_faces != 0) {
                         cMemorySystem *m = cMemorySystem::GetMemorySys();
-                        m->FreeMemory(*(void **)(*(int *)((char *)this + 0x28) + 4));
+                        m->FreeMemory(m_shadowInfo->m_faces);
                     }
                 }
             }
-            si = *(int *)((char *)this + 0x28);
-            if ((*(unsigned *)(si + 0x2c) & (1u << *(int *)(si + 0x34))) != 0)
-                gpRenderer->UnloadTexture(*(int *)(si + 0x28), 1);
-            if (*(int *)(*(int *)((char *)this + 0x28) + 0x34) == 0) {
-                operator delete(*(void **)((char *)this + 0x28));
-                *(int *)((char *)this + 0x28) = 0;
+            if ((m_shadowInfo->m_texMask & (1u << m_shadowInfo->m_refCount)) != 0)
+                gpRenderer->UnloadTexture(m_shadowInfo->m_texture, 1);
+            if (m_shadowInfo->m_refCount == 0) {
+                operator delete(m_shadowInfo);
+                m_shadowInfo = 0;
             }
         }
         ((cResMgr *)gpRenderer)->Fn4be860();
@@ -204,15 +181,7 @@ void cModel::DeleteShadowInfo()
 // cast call at src/models/Models.cpp:1135 -- still line up. sizeof 0x38 is attested independently by the
 // `push 0x38 / call operator new` inside the byte-PASS ReadShadowInfo above.
 
-struct sShadowInfo {
-    int   f00, f04, f08, f0c;
-    int   f10;              // seeded to 1 by ReadShadowInfo
-    float f14, f18;         // seeded to 1.0f
-    int   f1c, f20, f24;
-    int   f28;              // the shadow texture handle, seeded to -1
-    int   f2c, f30, f34;
-    sShadowInfo &operator=(const sShadowInfo &o);   // 0x004c6d60
-};
+// (sShadowInfo now lives in include/ShadowInfo.h -- hoisted 2026-12-04, both local views retired.)
 
 // 0x004c0ec0 is the ONE-ARGUMENT overload cRenderer::LoadTexture(int) (banked DONE in
 // src/textures/Textures.cpp). include/Renderer.h declares only the five-argument overload, so this TU
@@ -222,26 +191,26 @@ struct cShadowTexLoader { int LoadTexture(int idx); };   // 0x004c0ec0, via ((cS
 
 sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
 {
-    f08 = o.f08;
-    f0c = o.f0c;
-    f10 = o.f10;
-    f28 = o.f28;
-    f2c = 0;
-    f30 = 0;
-    f34 = 0;
-    if (o.f28 != -1) {
-        ((cShadowTexLoader *)gpRenderer)->LoadTexture(f28);
-        f2c = f2c | (1 << f34);
+    m_numEdges = o.m_numEdges;
+    m_numFaces = o.m_numFaces;
+    m_enabled = o.m_enabled;
+    m_texture = o.m_texture;
+    m_texMask = 0;
+    m_allocMask = 0;
+    m_refCount = 0;
+    if (o.m_texture != -1) {
+        ((cShadowTexLoader *)gpRenderer)->LoadTexture(m_texture);
+        m_texMask = m_texMask | (1 << m_refCount);
     }
-    if (o.f04 != 0) {
+    if (o.m_faces != 0) {
         cMemorySystem *m = cMemorySystem::GetMemorySys();
-        f04 = (int)m->GetMemoryHigh(f0c * 0xc, "Shadow face info");
+        m_faces = m->GetMemoryHigh(m_numFaces * 0xc, "Shadow face info");
         m = cMemorySystem::GetMemorySys();
-        f00 = (int)m->GetMemoryHigh(f08 * 0x24, "Shadow edge info");
-        memcpy((void *)f00, (const void *)o.f00, f08 * 0x24);
-        memcpy((void *)f04, (const void *)o.f04, f0c * 0xc);
-        f30 = f30 | (1 << f34);
+        m_edges = m->GetMemoryHigh(m_numEdges * 0x24, "Shadow edge info");
+        memcpy(m_edges, o.m_edges, m_numEdges * 0x24);
+        memcpy(m_faces, o.m_faces, m_numFaces * 0xc);
+        m_allocMask = m_allocMask | (1 << m_refCount);
     }
-    f34 = f34 + 1;
+    m_refCount = m_refCount + 1;
     return *this;
 }

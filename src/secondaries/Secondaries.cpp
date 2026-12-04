@@ -37,6 +37,7 @@ struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0
 int NumCarsPerWorld[5]   = { 7, 8, 7, 8, 6 };      // 0x0053ee34
 int FirstCarsPerWorld[5] = { 0, 7, 16, 23, 31 };   // 0x0053ee48
 #include "SecondaryControls.h"   // cSecondaryControls sub-object @this+0x78 (cross-TU input aggregator)
+#include "MouseControl.h"        // cMouseControl @this+0x7c (inline ctor + Initialise in B7)
 #include "EdgeControlData.h"     // sEdgeControlData -- what GetEdgeControlData(n) points at (16 B, 4 masks)
 #include "SecondariesBackground.h"  // cSecondaryBackGroundManager sub-object @this+0x80 (SetMode)
 #include "MenuBox.h"               // cMenuBoxManager     sub-object @this+0x84 (SwitchOnOff)
@@ -228,11 +229,8 @@ struct cSecCtrlNew {
     }
 };
 
-// TODO T11: the 0x10 object at this+0x7c is unnamed; the bytes prove 4 zeroed dwords and nothing else.
-struct cObj16New {
-    int d[4];
-    cObj16New() { d[0] = 0; d[1] = 0; d[2] = 0; d[3] = 0; }
-};
+// The 0x10 object at this+0x7c is the cMouseControl (include/MouseControl.h, 2026-12-04): its inline ctor
+// zeroes the four dwords; MenuItems.cpp reads it as g_secondaryManager->m_mouse.
 
 // The cCamera init block. PC layout proven by the copy length + the write map (packet section 3b):
 // 13 dwords (= sizeof sInitCObject) copied into +0x00, then the writes at SP1+0x70..0xa0 fill
@@ -296,13 +294,12 @@ void cSecondaryManager::InitialiseObject()
     m_controls = (cSecondaryControls *)ctrl;
     ((cSecondaryControls *)ctrl)->Initialise();
 
-    // B7 -- new(0x10) at this+0x7c, then the empty ICF-folded stub 0x00479030 (the ledger names that
-    // address cMenuItem::ShutDown; include/Object.h names the same address cObject::DontUnlinkMe -- it is
-    // a lone `C3`, so both readings are the same bytes. Prefer the cObject view: it is a thiscall whose
-    // ECX is already live, which is why the OG has no `mov ecx` before the call).
-    cObj16New *obj16 = new cObj16New;
-    m_unk7c = obj16;
-    ((cObject *)obj16)->DontUnlinkMe();
+    // B7 -- new cMouseControl at this+0x7c, then cMouseControl::Initialise (PS2: empty), which ICF folds
+    // into the lone `C3` at 0x00479030 (the ledger row there is cMenuItem::ShutDown -- same bytes). It is a
+    // thiscall whose ECX is already live, which is why the OG has no `mov ecx` before the call.
+    cMouseControl *mouse = new cMouseControl;
+    m_mouse = mouse;
+    mouse->Initialise();
 
     // B8..B10 -- the 0x68-byte init block. Storage is a raw buffer because sInitCObject has a
     // user-declared 3-arg ctor and therefore NO default ctor; the block is deliberately left otherwise

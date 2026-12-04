@@ -9,7 +9,24 @@
 struct cTextString;   // Overlay.cpp value type — opaque pointer here
 struct cOverlay;      // Overlay.cpp value type — opaque pointer here
 
+// DATA (2026-12-04, measured from PC Begin 0x00423ec0 / Update 0x00423ff0; names [inferred]):
+//  +0x00 Begin stores (cSecondaryControls::IsControllerActive(3) != 0); Update/SetCursorActive gate on it.
+//  +0x04 Begin stores the cursor overlay returned by the overlay manager; GetCursorPosition reads its pos,
+//        SetCursorActive copies a sOverlayTexture record into its +0x30 texture.
+//  +0x08 Update stores the 16-bit button word (bytes 0/1 of cControlData), +0x0c = ~old & new (pressed edges).
+// Nothing embeds a cMouseControl or takes its sizeof, so size 0x10 is unobserved.
 struct cMouseControl {
+    int       m_active;           // +0x00
+    cOverlay *m_cursor;           // +0x04
+    unsigned  m_buttons;          // +0x08
+    unsigned  m_buttonsPressed;   // +0x0c
+
+    // Inline ctor: cSecondaryManager's init does `new(0x10)` then zeroes these four dwords in order.
+    cMouseControl() { m_active = 0; m_cursor = 0; m_buttons = 0; m_buttonsPressed = 0; }
+    // PS2 Initialise__13cMouseControlFv (0x003338b0, 8 bytes = empty). PC has no own address: ICF folds
+    // it into the lone `c3` at 0x00479030 that cSecondaryManager calls right after the new.
+    void Initialise();
+
     int  IsCursorWithinStringBounds(const cTextString *s) const;   // 0x004241a0
     int  IsCursorWithinOverlayBounds(const cOverlay *o) const;     // 0x00424220
     void SetCursorActive(int active);                              // 0x00424160

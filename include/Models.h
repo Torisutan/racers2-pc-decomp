@@ -21,8 +21,10 @@ struct cModel {
     // embeds, copies by value or takes sizeof(cModel), so the partial size is never observed.
     char  _pad00[4];            // +0x00  (not modelled here; see Models.cpp)
     int   m_solidShadow;        // +0x04  set to 1 by SetShadowable on a flag==1 (solid) shadow build [name inferred]
-    char  _pad08[0x38];         // +0x08..+0x3f  (not modelled here; see Models.cpp)
-    void *m_collShell;          // +0x40  cCollisionShell* (ResetCollData)
+    char  _pad08[0x20];         // +0x08..+0x27  (not modelled here; see Models.cpp)
+    struct sShadowInfo *m_shadowInfo; // +0x28  ShadowInfo.h; ReadShadowInfo/DeleteShadowInfo/operator=
+    char  _pad2c[0x14];         // +0x2c..+0x3f  (not modelled here; see Models.cpp)
+    void *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)
     int   m_collSize;           // +0x44  shell size (ResetCollData)
 
     // cModel::Read(const char*, int, int, int)  — the model-load factory. STATIC (cdecl, no this): loads a

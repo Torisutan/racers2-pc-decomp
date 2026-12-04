@@ -39,18 +39,7 @@ struct cModelResources {
 
 #include "RenderGroup.h"   // cRenderGroup spine (this TU is its PS2 home; def moved to the shared header)
 
-// sShadowInfo — the model's shadow descriptor (0x38). Kept .cpp-LOCAL like cModelResources/cDetailLevel
-// above: this TU is its owner and hoisting it would trip the dup-type ratchet. Only the fields
-// cModel::operator= seeds are named; the rest is the copy-assign's business.
-struct sShadowInfo {
-    int   f00, f04, f08, f0c;
-    int   f10;              // seeded to 1
-    float f14, f18;         // seeded to 1.0f
-    int   f1c, f20, f24;
-    int   f28;              // seeded to -1
-    int   f2c, f30, f34;
-    sShadowInfo &operator=(const sShadowInfo &o);   // 0x004c6d60 [declared-only]
-};
+#include "ShadowInfo.h"     // sShadowInfo (0x38; hoisted 2026-12-04 from the local views here + Shadows.cpp)
 extern void *operator new(unsigned int size);      // engine op-new wrapper (OG 0x004a4190)
 
 // cDetailLevel (PS2 Models.cpp) — a level-of-detail record. The ctor zeros three dword fields @+8/+0xc/+0x10.

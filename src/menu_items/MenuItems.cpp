@@ -107,8 +107,8 @@ int cMenuItem::UpdateArrows(const sEdgeControlData &ec, int flag)
     if ((edge & 3) != 0)
         return (edge & 1) ? -1 : 1;
 
-    cMouseControl *mouse = *(cMouseControl **)(((char *)g_secondaryManager) + 0x7c);
-    if (mouse != 0 && *(int *)mouse != 0) {
+    cMouseControl *mouse = g_secondaryManager->m_mouse;
+    if (mouse != 0 && mouse->m_active != 0) {
         int idx = -1;
         p = arrows;
         do {
@@ -119,7 +119,7 @@ int cMenuItem::UpdateArrows(const sEdgeControlData &ec, int flag)
         } while (idx < 3);
         if (found != 0) {
             mouse->SetCursorActive(1);
-            unsigned claim = (flag == 0) ? *(unsigned *)((char *)mouse + 8) : *(unsigned *)((char *)mouse + 0xc);
+            unsigned claim = (flag == 0) ? mouse->m_buttons : mouse->m_buttonsPressed;
             if (claim & 1)
                 result = found;
         }
@@ -441,8 +441,8 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     // arrow.x (fld [esp+0x3c]; fsub [esp+0x94]; fstp [esp]) and emits NO second `fmul [0.5]`.
     SetUpArrowOverlays(arrow, arrow.x - left, layer, 1.0f);
 
-    cMouseControl *mouse = *(cMouseControl **)(((char *)g_secondaryManager) + 0x7c);
-    if (mouse != 0 && *(int *)mouse != 0) {
+    cMouseControl *mouse = g_secondaryManager->m_mouse;
+    if (mouse != 0 && mouse->m_active != 0) {
         mouse->GetCursorPosition(m_cursor);
         GetMouseActiveOption(m_activeOption, mouse);
     }
@@ -1024,7 +1024,7 @@ void cSlider::SetSliderPosition()
 //   * three `return` statements (three epilogues), not one result local with a single exit.
 float cSlider::FindMouseSliderVal()
 {
-    cMouseControl *mouse = *(cMouseControl **)(((char *)g_secondaryManager) + 0x7c);
+    cMouseControl *mouse = g_secondaryManager->m_mouse;
     sPoint cursor;
     mouse->GetCursorPosition(cursor);
     float span = f50 - SliderSize.x;

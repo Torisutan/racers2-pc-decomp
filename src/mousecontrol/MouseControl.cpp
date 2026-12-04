@@ -14,16 +14,19 @@
 // exactly the two-out-param shape the two hit tests below push.
 #include "Overlay.h"
 
-// cMouseControl::SetCursorActive(int)  (OG 0x00424160, 0x33 bytes) — if the cursor is live (@+0 != 0), copy the
-// binding row for state `active` (row 0x10c when active, else 0x10d) into the cursor sub-object (@this[1]+0x30).
+// cMouseControl::Initialise()  (PS2 0x003338b0, 8 bytes = bare return). No PC address of its own: ICF
+// folds it into the shared `c3` at 0x00479030 (owned by the cMenuItem::ShutDown row), which is where
+// cSecondaryManager's init calls it. Defined here so a standalone link resolves the call.
+void cMouseControl::Initialise()
+{
+}
+
+// cMouseControl::SetCursorActive(int)  (OG 0x00424160, 0x33 bytes) — if the mouse is live (m_active), copy the
+// overlay-texture record for state `active` (0x10c when active, else 0x10d) into the cursor overlay's texture.
 void cMouseControl::SetCursorActive(int active)
 {
-    if (*(int *)this != 0) {
-        int idx = active ? 0x10c : 0x10d;
-        char *src = ((char *)g_overlayTexMgr) + idx * 0x14 + 4;
-        char *dst = *(char **)((char *)this + 4) + 0x30;
-        memcpy(dst, src, 0x14);
-    }
+    if (m_active != 0)
+        m_cursor->texture = g_overlayTexMgr->m_tex[active ? 0x10c : 0x10d];
 }
 
 // The two cursor hit tests. THE OG BODIES ARE BYTE-FOR-BYTE THE SAME EXCEPT FOR ONE CALL TARGET
@@ -91,17 +94,14 @@ static sPoint CursorActivePointOffset = { 0.005859375f, 0.00520833349f };
 // STATEMENT ORDER MATTERS TOO: the OG loads the cursor-state pointer at this+0x4 BEFORE the argument
 // slot (`mov ecx,[ecx+0x4]` then `mov eax,[esp+0x4]`), and the y term re-reads THROUGH that same
 // pointer (`mov ecx,[ecx+0x8]`) without reloading it -- hence one `cur` variable, two reads.
-// `this+0x4` stays a CAST view: include/MouseControl.h declares cMouseControl with NO data members,
-// and the cursor-state object it points at has no attested type on either platform (SetCursorActive
-// @0x00424160 copies a 0x14-byte binding row into pointee+0x30). The pointee's two floats at +0x4 and
-// +0x8 are floats attested twice: the PC body FP-adds out of them, and the PS2 twin types them
-// `*(float *)(iVar1 + 4)` / `*(float *)(iVar1 + 8)`.
+// this+0x4 is m_cursor, the cOverlay Begin 0x00423ec0 creates (2026-12-04; was a cast view); its
+// pos (+0x4/+0x8) is what the PC body FP-adds out of and the PS2 twin reads as floats.
 void cMouseControl::GetCursorPosition(sPoint &out) const
 {
-    const float *cur = *(const float **)((char *)this + 4);
+    const cOverlay *cur = m_cursor;
 
-    out.x = cur[1];
-    out.y = cur[2];
+    out.x = cur->pos.x;
+    out.y = cur->pos.y;
     out.x += CursorActivePointOffset.x;
     out.y += CursorActivePointOffset.y;
 }

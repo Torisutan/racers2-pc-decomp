@@ -323,7 +323,7 @@
    "OFFSET": 52
   },
   "src/menu_items/MenuItems.cpp": {
-   "OFFSET": 6
+   "OFFSET": 2
   },
   "src/messagebox/MessageBox.cpp": {
    "OFFSET": 1
@@ -334,10 +334,6 @@
   "src/models/Models.cpp": {
    "CHARARITH": 3,
    "OFFSET": 73
-  },
-  "src/mousecontrol/MouseControl.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 3
   },
   "src/network/Network.cpp": {
    "ADDR": 1
@@ -415,9 +411,6 @@
   },
   "src/secondaryfx/SecondaryEffectsManager.cpp": {
    "OFFSET": 1
-  },
-  "src/shadows/Shadows.cpp": {
-   "OFFSET": 39
   },
   "src/skinprocess/SkinProcess.cpp": {
    "OFFSET": 5

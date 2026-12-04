@@ -18,6 +18,7 @@ struct cCamera;
 class  cCarBuilderManager;          // CarBuilderManager.h (declared `class` there)
 struct cCharacterBuilderManager;
 struct cSecondaryControls;
+struct cMouseControl;      // MouseControl.h (@+0x7c)
 struct cSecondaryBackGroundManager;
 struct cMenuBoxManager;
 struct cCircularThing;
@@ -49,7 +50,7 @@ struct cSecondaryManager {
     cCharacterBuilderManager *m_charBuilder;      // +0x70 new(0x27b4)
     void *m_unk74;               // +0x74  handed to every cCarDisplay ctor (its +0x04); type/role TODO
     cSecondaryControls       *m_controls;         // +0x78 new(0x48)
-    void                     *m_unk7c;            // +0x7c new(0x10), 4 zeroed dwords (type unnamed, TODO)
+    cMouseControl            *m_mouse;            // +0x7c new(0x10) cMouseControl (MouseControl.h) [name inferred]
     cSecondaryBackGroundManager *m_background;    // +0x80 new(0x3c)
     cMenuBoxManager          *m_menuBox;          // +0x84 new(0x28)
     cCircularThing           *m_circularThing;    // +0x88 new(0xac)

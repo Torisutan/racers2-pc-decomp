@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **11.8 %** of game code bytes `####..........................`  
-Byte-identical: **28.1 %** of game functions `########......................`
+Byte-identical: **11.9 %** of game code bytes `####..........................`  
+Byte-identical: **28.2 %** of game functions `########......................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,029 (28.1 %) | 124,862 (11.8 %) |
+| Byte-identical with the original | 2,033 (28.2 %) | 125,499 (11.9 %) |
 | Reimplemented, accepted near-match | 54 | 23,194 |
-| Written, not yet byte-identical | 999 | 333,739 |
+| Written, not yet byte-identical | 995 | 333,102 |
 | Not yet written | 4,133 | 574,831 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,230
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,184
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -182,7 +182,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/minifigs/Minifigs.cpp` | 33/46 | 58.2 % |
 | `src/models/Models.cpp` | 16/29 | 10.9 % |
 | `src/motion/ObjectMotion.cpp` | 2/3 | 41.6 % |
-| `src/mousecontrol/MouseControl.cpp` | 2/4 | 71.3 % |
+| `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 3/5 | 65.0 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 15/25 | 40.0 % |
@@ -232,7 +232,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 3/5 | 52.4 % |
 | `src/selectcar/SelectCar.cpp` | 6/9 | 44.6 % |
 | `src/selectracer/SelectRacer.cpp` | 6/9 | 47.6 % |
-| `src/shadows/Shadows.cpp` | 0/9 | 0.0 % |
+| `src/shadows/Shadows.cpp` | 2/9 | 7.7 % |
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
 | `src/skeleton/Skeleton.cpp` | 11/13 | 72.4 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
