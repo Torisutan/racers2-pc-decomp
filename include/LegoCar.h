@@ -19,51 +19,24 @@ struct sInitLegoCar;
 // REFUTED 2026-10-17 (spine-apply-legocar-csea-lay3): this header used to claim cLegoCar declares NO
 // data members of its own. It has 46 distinct this-relative offsets in 0x1b8..0x2d0, 21 of them stored
 // by the ctor alone. The own table is now applied below; raw-offset access still works unchanged.
-// t1170 -- cLegoCar's SEVENTEEN pre-vptr stores, written from the MEMBER-INITIALIZER slot.
-//
-// The OG ctor 0x004408a0 is INTERLEAVED: SEVENTEEN stores run BEFORE the first vptr store and four
-// more run AFTER them. MEASURED 2026-10-17 (lay3 contradiction #5): the sentence after this one used
-// to say eighteen. The seventeen are 0x004408b6(+1BC), 08be(+1D4), 08c4(+1F4), 08ca(+204), 08d0(+214),
-// 08d6(+218), 08dc(+21C), 08e2(+25C), 08e8(+260), 08ee(+264), 08f4(+268), 08fa(+290), 0906(+294),
-// 090c(+29C), 0912(+2C4), 0918(+2C8), 091e(+2CC); the first vptr store is at 0x00440924, and the late
-// four are +1C0/+1C4/+1C8/+1CC at 0x00440931/37/3f/46. Lines :20 and :23 already agreed with this.
-// more run AFTER them. MSVC6 emits vptr stores immediately after the base-ctor call and the
-// constructor BODY after them, so no body-only shape can straddle them -- which is why this ctor's
-// byte-match was deliberately traded away in 2026-08-07 to buy the two `@88@` thunks.
-// **t1168 MEASURED that MSVC6 emits MEMBER INITIALIZERS *BEFORE* the vptr stores.** So the early
-// group goes in a member-init slot and the late group stays in the body, and the pair straddles the
-// vptr stores exactly as retail does. The trade does not have to be paid at all.
-//
-// Raw offsets on purpose: cCar is a declared-only view modelling no storage, so plain data members
-// could not land at these offsets. The slot asserts NO layout -- it performs the same stores, at
-// the same offsets from `this`, that the constructor body performed before.
-struct cLegoCarInitSlot {
-    cLegoCarInitSlot(void *self, struct sInitLegoCar *init)
-    {
-        int *p = (int *)self;
-        int zero = 0;
-        p[0x6f] = *(int *)((char *)init + 0x104);
-        p[0x75] = zero;
-        p[0x7d] = zero;
-        p[0x81] = zero;
-        p[0x85] = zero;
-        p[0x86] = zero;
-        p[0x87] = zero;
-        p[0x97] = zero;
-        p[0x98] = zero;
-        p[0x99] = zero;
-        p[0x9a] = zero;
-        p[0xa4] = zero;
-        p[0xa5] = *(int *)((char *)init + 0x108);
-        p[0xa7] = zero;
-        p[0xb1] = zero;
-        p[0xb2] = zero;
-        p[0xb3] = zero;
-    }
-};
+// The ctor's seventeen early stores (racer @+0x1bc ... i_2cc @+0x2cc) are the MEMBER-INITIALIZER list of
+// cLegoCar::cLegoCar: t1168 measured that MSVC6 emits member initializers BEFORE the vptr stores, which is
+// exactly how retail 0x004408a0 interleaves them (17 stores, vptr stores at 0x00440924, then the wheel loop).
+// The former cLegoCarInitSlot member that performed them by raw offset was retired 2026-12-04.
 
+// sInitLegoCar -- the cLegoCar init descriptor (PS2 __ct__8cLegoCarFP12sInitLegoCar). Only the fields this
+// TU touches are modelled; the sInitCar base part (+0x00..) is still unmodelled, so the descriptor is FLAT for
+// now and the ctor passes it to cCar by cast (open item legocar-initdesc). Names [inferred].
+struct sInitLegoCar {
+    char   pad00[0x60];                // +0x00..+0x5f  not yet modelled (sInitCar part)
+    Vector m_60;                       // +0x60  set by cRegisterLegoCar::MakeGameObj (0.44, 0.35, 1.07)
+    char   pad6c[0xf8 - 0x6c];         // +0x6c..+0xf7  not yet modelled
+    float  m_f8;                       // +0xf8  set to 0.5 by MakeGameObj
+    char   padfc[0x104 - 0xfc];        // +0xfc..+0x103 not yet modelled
+    void  *m_racer;                    // +0x104 -> cLegoCar::racer
+    void  *m_brickSource;              // +0x108 -> cLegoCar::brickSource
+};
 struct cLegoCar : cCar {
-    cLegoCarInitSlot m_initSlot;   // t1170: the seventeen pre-vptr stores, in the member-init slot
     // TABLE A APPLIED 2026-10-17 (spine-apply-legocar-csea-lay3) from
     // docs/evidence/_audit/layout-legocar-csea-lay3-2026-10-17.md. Extent is PROVEN, not assumed:
     // GetObjectSize 0x00440950 is `mov eax,0x2d0; ret` (row DONE, pc_size 0x6), so sizeof(cLegoCar) must
@@ -91,9 +64,9 @@ struct cLegoCar : cCar {
     // 0x004449a0 walks [this+0x168] = +0x1c0 wheels (which is why the PS2 twin "walks +0x1c0") and zeroes
     // [this+0x19c] = +0x1f4. DONE 30.11.2026: cMobilePhysics slots 13/14/15/19 are named virtuals and
     // ZeroKineticEnergy / PreventCollisionImpulse below are byte-identical overrides written against members.
-    // m_initSlot (1 byte, storage-less) sits at +0x1b8 now that cCar models its own 0x180..0x1b7 fields
+    // cCar models its own 0x180..0x1b7 fields; cLegoCar's own data starts at +0x1b8.
     // (30.11.2026); the old `_ownGap` filler that stood in for them is gone.
-    char  gap_1b9[3];             // +0x1b9..+0x1bb; +0x1b8 has no this-relative access in this compiland (U-4)
+    char  gap_1b8[4];             // +0x1b8..+0x1bb; +0x1b8 has no this-relative access in this compiland (U-4)
     void *racer;                  // +0x1bc cLegoRacer* from init+0x104 (0x004408b6); HIGH, and this header
                                   // already relies on "the racer is at +0x1bc"
     struct cLegoWheel *wheels[4]; // +0x1c0..+0x1cc wheel[0..3]; 4-step walks 0x004443c3 / 0x00444481 / 0x004425b1

@@ -3,9 +3,6 @@
   "include/Explosion.h": {
    "CHARARITH": 1
   },
-  "include/LegoCar.h": {
-   "OFFSET": 3
-  },
   "include/LightTable.h": {
    "ASM": 2
   },
@@ -93,7 +90,7 @@
   "src/car/LegoCar.cpp": {
    "ADDR": 61,
    "CHARARITH": 2,
-   "OFFSET": 81
+   "OFFSET": 78
   },
   "src/car/LegoCarBricks.cpp": {
    "OFFSET": 3

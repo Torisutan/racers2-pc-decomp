@@ -35,12 +35,13 @@ extern int cLegoCar_vt2;   // 0x005315b4 secondary vtable (@+0x58)
 // **THE 2026-08-07 TRADE IS REFUNDED: the two `@88@` thunks 0x00445ba0 / 0x00445bb0 keep their
 // byte matches AND this ctor gets its own back.**
 cLegoCar::cLegoCar(sInitLegoCar *init)
-    : cCar((sInitCar *)init), m_initSlot(this, init)
+    : cCar((sInitCar *)init),
+      racer(init->m_racer), gripScalar(0), f_1f4(0), i_204(0), flags_214(0), f_218(0), f_21c(0),
+      bestSpeed(0), bestSlip(0), i_264(0), f_268(0), i_290(0), brickSource(init->m_brickSource),
+      shellManager(0), f_2c4(0), f_2c8(0), i_2cc(0)
 {
-    int *q = (int *)this + 0x70;
-    int zero = 0;
-    for (int i = 4; i != 0; i--)
-        *q++ = zero;
+    for (int i = 0; i < 4; i++)
+        wheels[i] = 0;
 }
 
 // Was `extern const float gFloat_52f2f0;`. The `const` made this a SEPARATE symbol (@@3MB, not @@3MA)
@@ -1797,8 +1798,8 @@ struct cRegisterLegoCar { void *MakeGameObj(int version, void *initData); };
 
 void *cRegisterLegoCar::MakeGameObj(int version, void *initData)
 {
-    *(Vector *)((char *)initData + 0x60) = Vector(0.440366954f, 0.352941155f, 1.066666603f);
-    *(float *)((char *)initData + 0xf8) = 0.5f;
+    ((sInitLegoCar *)initData)->m_60 = Vector(0.440366954f, 0.352941155f, 1.066666603f);
+    ((sInitLegoCar *)initData)->m_f8 = 0.5f;
     cLegoCar *obj = (cLegoCar *)::operator new(0x2d0);
     if (obj != 0)
         return new (obj) cLegoCar((sInitLegoCar *)initData);
