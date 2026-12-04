@@ -39,10 +39,6 @@
   "src/award/GoldenBrick.cpp": {
    "OFFSET": 7
   },
-  "src/battle/BattleControl.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 9
-  },
   "src/bonusgame/ArcticBonusGame.cpp": {
    "OFFSET": 1
   },
