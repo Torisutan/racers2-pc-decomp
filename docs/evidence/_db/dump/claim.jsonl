@@ -1,5 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["hdr:ReverbArea.h", "codex-ps2-peer-51b7", "Declare measured reverb gateway and factory types", "2026-12-04T22:09:13", "2026-12-05T00:39:13"]
-["hdr:WeaponIcespikes.h", "kevin-wave6-ice", "Model the measured Ice Spikes state and virtual overrides", "2026-12-04T21:47:43", "2026-12-05T00:17:43"]
 ["src/reverb/cReverbArea.cpp", "codex-ps2-peer-51b7", "Recover the gateway factory tracked by the checkpoint journal item", "2026-12-04T22:09:08", "2026-12-05T00:39:08"]
-["src/weapons/WeaponIcespikes.cpp", "kevin-wave6-ice", "Recover Ice Spikes activation and deactivation from PC and PAL", "2026-12-04T21:47:35", "2026-12-05T00:17:35"]
