@@ -31,10 +31,14 @@ sys.path.insert(0, HERE)
 
 HARD_RULES = """\
 HARD RULES (full text: AGENTS.md, routed docs under docs/ai/):
+  0. GOAL: write the source the 2001 devs wrote, 1:1 -- bytes are the proof, not the target. Real classes,
+     virtuals, header inlines; compiler-generated output (vtables, ??_G, thunks) is fine, hand-written
+     stand-ins for it are not. Statement shape from the PS2 twin; PS2-decompile before calling anything a
+     floor; every lever needs dev-source evidence (docs/ai/claude-core.md "Dev-source fidelity").
   1. Bare "continue" = RAW CLEANUP: the top TU of STATE.md's raw-cleanup queue, de-rawed to byte-identical.
   2. NO asm, NO raw: no __asm/_emit/naked, no hard-coded addresses, no (char*)this+N, no hand vptr stores,
      no padNN blobs for members you touch. Model real classes/members in include/. Asm/raw-only = FLOOR, not DONE.
-  3. Byte-identical is the goal; NEAR-OK only via tools/accept_near.py. Compiler: VC6 SP5 (`--backend sp5`)
+  3. Byte-identical is the proof of done; NEAR-OK only via tools/accept_near.py. Compiler: VC6 SP5 (`--backend sp5`)
      is the OG's dominant back-end; `base` = SP6 is NOT an OG compiler (docs/ai/collaboration.md).
   4. CLAIM before work: `python tools/lr2.py claim --agent ID <src/x.cpp | 0xADDR | hdr:Header.h>`.
      BUSY = someone else has it: pick other work, never work around it. Shared headers need an hdr: claim.
