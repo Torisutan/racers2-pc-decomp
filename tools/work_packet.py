@@ -238,8 +238,15 @@ def main():
     if not any(t or p for t, p in targets):
         ap.error("give --tu, --cpp or --queue")
     for tu, cpp in targets:
+        # A src/ path given to --cpp is a TU, not a PS2 compiland name ("Explosion Manager.cpp"): treat it as
+        # --tu instead of resolving nothing and writing an empty packet (04.12.2026).
+        if cpp and not tu and ("/" in cpp.replace("\\", "/") or os.path.exists(os.path.join(ROOT, cpp))):
+            tu, cpp = cpp.replace("\\", "/"), None
         if tu and not os.path.exists(os.path.join(ROOT, tu)):
             print(f"no such TU: {tu}")
+            return 1
+        if cpp and not tu and not tu_for_cpp(c, cpp):
+            print(f"unknown compiland: {cpp!r} (PS2 name, e.g. \"Explosion Manager.cpp\"; for a src/ path use --tu)")
             return 1
         name, text = packet(c, a.role, tu, cpp)
         if a.stdout:

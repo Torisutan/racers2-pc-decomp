@@ -21,8 +21,6 @@
 // cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
 // needs to exist so MSVC emits the reloc'd vtable store.
 extern int vt_cExplosionRenderer;
-// cExplosionSmokingDebris vtable (PC 0x00532eb0).
-extern int vt_cExplosionSmokingDebris;
 // cExplosionBlastRing vtable (PC 0x00532e98).
 extern int vt_cExplosionBlastRing;
 
@@ -90,29 +88,25 @@ cExplosionManager::cExplosionManager()
 // attested by a DONE row. Pools 3 and 6 are the MEASURED-IMPOSSIBLE pair -- their two vtables are
 // byte-identical in all six slots because every slot is an ICF fold hub, so NO class name may be
 // attached to either (evidence-00473250 section 9, TODO T1).
-extern int vt_cExplFireball;        // 0x00532de0  pool 0  cExplosionFireball      (slot0 0x00471180 DONE)
-extern int vt_cExplHotFragments;    // 0x00532dc8  pool 1  cExplosionHotFragments  (slot0 0x00471450 DONE)
 extern int vt_cExplPool3;           // 0x00532d98  pool 3  Sparks|CampFire, UNRESOLVED [TODO T1]
-extern int vt_cExplScreenFlash;     // 0x00532d80  pool 5  cExplosionScreenFlash   (slot0 0x00472e30)
-extern int vt_cExplPool6;           // 0x00532d68  pool 6  the other half of that pair [TODO T1]
 
 // Pools 0/1/5/6: the shared base ctor is called OUT OF LINE and the element's own vptr is stored
 // after it -- precisely what a derived ctor with a class-body body emits, and what the bytes show
 // (`call 0x00473aa0` at 0x00473417/0x00473484/0x0047360c/0x00473662, then `mov [e],vptr`).
 struct cExplEltFireball : cExplosionRenderer {              // stride 0x30, capacity 0x20
     char _rest[0x30 - sizeof(cExplosionRenderer)];
-    cExplEltFireball() { vtable = (void *)&vt_cExplFireball; }
+    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532de0 (vt_cExplFireball)
 };
 struct cExplEltHotFragments : cExplosionRenderer {          // stride 0xfcc, capacity 8
     char _rest[0xFCC - sizeof(cExplosionRenderer)];
-    cExplEltHotFragments() { vtable = (void *)&vt_cExplHotFragments; }
+    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532dc8 (vt_cExplHotFragments)
 };
 struct cExplEltScreenFlash : cExplosionRenderer {           // stride 0x28, capacity 1
     char _rest[0x28 - sizeof(cExplosionRenderer)];
-    cExplEltScreenFlash() { vtable = (void *)&vt_cExplScreenFlash; }
+    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532d80 (vt_cExplScreenFlash)
 };
 struct cExplEltPool6 : cExplosionRenderer {                 // stride 0x8, capacity 8
-    cExplEltPool6() { vtable = (void *)&vt_cExplPool6; }
+    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532d68 (vt_cExplPool6)
 };
 // Pool 3's construct is FULLY INLINE and stores the BASE vptr and then the own vptr (two
 // consecutive stores to [e]). Keep the redundant store: MSVC emits it and the byte layer flags its
@@ -608,12 +602,11 @@ void *cExplosionManager::AddToList(cExplosionList *list)
     return 0;
 }
 
-// cExplosionSmokingDebris::cExplosionSmokingDebris()  (OG 0x00473be0, 0x10 bytes) — trivial ctor:
-// zero the base field, install the vtable.
+// cExplosionSmokingDebris::cExplosionSmokingDebris()  (OG 0x00473be0, 0x10 bytes) — empty body: the
+// inlined cEffectRenderer/cExplosionRenderer chain clears +0x04 and the compiler stores the own vptr
+// (0x00532eb0); the base vptr stores are dead and eliminated.
 cExplosionSmokingDebris::cExplosionSmokingDebris()
 {
-    field4 = 0;
-    vtable = (void *)&vt_cExplosionSmokingDebris;
 }
 
 // cExplosionBlastRing::cExplosionBlastRing()  (OG 0x00473b80, 0x51 bytes) — double-vtable ctor:
@@ -636,13 +629,9 @@ cExplosionBlastRing::cExplosionBlastRing()
 }
 
 // cExplosionRenderer::cExplosionRenderer()  (OG 0x00473aa0, 0x10 bytes) — the shared explosion
-// base ctor MSVC emits from the folded cEffectRenderer/cExplosionRenderer layers: zero the own
-// field, then install the vtable (that store order matches OG).
-cExplosionRenderer::cExplosionRenderer()
-{
-    field4 = 0;
-    vtable = (void *)&vt_cExplosionRenderer;
-}
+// base ctor MSVC emits from the folded cEffectRenderer/cExplosionRenderer layers: the INLINE ctor of the
+// real class (include/Explosion.h), emitted out of line in the OG where the pool build (Initialise) does
+// not inline it. Our Initialise inlines it everywhere, so no out-of-line copy exists yet (row stays open).
 
 // THE TWO POOLED FLOAT CONSTANTS OF THE Initiate* FAMILY, read off the existing tree rather than
 // re-derived: 0x0052fa14 = 0.15f (named in car/hud/rain/snow) and 0x00530fa0 = 50.0f (named in

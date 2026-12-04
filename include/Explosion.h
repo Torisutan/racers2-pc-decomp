@@ -163,6 +163,33 @@ typedef char _chk_cExplosionManager_latch[((unsigned)&((cExplosionManager *)0)->
 #include "Particles.h"   // cParticleManager + gParticleManager (spine owner: Particles.cpp)
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 
+// cEffectRenderer -> cExplosionRenderer: the REAL abstract bases of the effect family (04.12.2026).
+// PC vtable 0x00532db0 (cExplosionRenderer): slots 0/1/2/4 = _purecall 0x0051a08f, slot 3 = the empty
+// RenderDirectly stub 0x00403930 (PS2 cEffectRenderer::RenderDirectly, 8 B), slot 5 = the empty
+// Reinitialise stub 0x004038d0 (PS2 cExplosionRenderer::Reinitialise, 8 B). PS2 twin of the SmokingDebris
+// ctor (0x002efce0) stores vt cEffectRenderer, vt cExplosionRenderer, `sw zero,4(a0)`, own vt: so the +0x04
+// clear is cExplosionRenderer's ctor body and cEffectRenderer's ctor is implicit. On PC MSVC emits
+// `[+4]=0; [0]=vt` with the dead base vptr stores eliminated -- the OG 0x00473aa0 / 0x00473be0 shape
+// (measured 04.12.2026). Explosion-family only: Rain.h/Snow.h/FlameTrail.h carry their own flattened
+// TU-local cEffectRenderer views and are never included together with this header.
+struct cEffectRenderer {
+    virtual void Initialise() = 0;              // slot 0 (+0x00)
+    virtual int  Update() = 0;                  // slot 1 (+0x04)
+    virtual void Render() = 0;                  // slot 2 (+0x08)
+    virtual void RenderDirectly(void *) {}      // slot 3 (+0x0c)
+    virtual void Shutdown() = 0;                // slot 4 (+0x10)
+    virtual void Reinitialise() = 0;            // slot 5 (+0x14)
+};
+
+// Shared intermediate base of the explosion-effect hierarchy (PS2 cExplosionRenderer). Its inline ctor is
+// the out-of-line 0x00473aa0 the manager's pool build calls (OG; not yet reproduced, see vptr-explosion).
+struct cExplosionRenderer : cEffectRenderer {
+    int field4;   // +0x04  cleared by the ctor; the manager zeroes it when an element returns to its pool
+
+    cExplosionRenderer() { field4 = 0; }
+    virtual void Reinitialise() {}              // slot 5: PS2 cExplosionRenderer::Reinitialise (empty)
+};
+
 // cExplosionFireball — one explosion-effect subclass. Modelled non-polymorphic (fields only);
 // the one virtual dispatch (Shutdown's tail-call) goes through the cEffectObj vtable cast.
 struct cExplosionFireball {
@@ -273,9 +300,9 @@ typedef char _chk_cExplosionBlastRing[(sizeof(cExplosionBlastRing) == 0xac8) ? 1
 #include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
 
 // cExplosionSmokingDebris — effect subclass with a fixed 110-slot particle array.
-struct cExplosionSmokingDebris {
-    void *vtable;          // +0x00
-    int   field4;          // +0x04
+// Real subclass of cExplosionRenderer (vtable 0x00532eb0: Initialise 0x472110, Update 0x4721b0, Render
+// 0x472490, RenderDirectly 0x4724d0, Shutdown 0x4725a0, Reinitialise 0x472120).
+struct cExplosionSmokingDebris : cExplosionRenderer {
     void *particles[110];  // +0x08 .. +0x1c0
     // Burst state, names [inferred] from Initiate (0x004725d0) / RenderDirectly / SetupParticleTexture.
     int    m_1c0;          // +0x1c0  Initiate: 0
@@ -292,13 +319,14 @@ struct cExplosionSmokingDebris {
     struct cGeneralMobileFadable *m_debris;   // +0x1f4  the boulder (cExplBoulder, 0x188) this effect arms
     void  *m_sound;        // +0x1f8  sound object handed back by the sound system  [TODO T8]
 
-    cExplosionSmokingDebris();  // 0x00473be0  field4 = 0; vtable = &vt (0x532eb0)
-    void Initialise();          // 0x00472110  zero all 110 particle slots (rep stosd)
-    void Reinitialise();        // 0x00472120  free all 110 particles, then restart the debris render object @+0x1f4
-    void Shutdown();            // 0x004725a0  FreeParticle every one of the 110 slots (fixed do-while)
+    cExplosionSmokingDebris();  // 0x00473be0  empty body: the compiler emits [+4]=0; [0]=vt (0x532eb0)
+    virtual void Initialise();          // 0x00472110  zero all 110 particle slots (rep stosd)
+    virtual int  Update();              // 0x004721b0  (slot 1) [declared-only, IDENTIFIED]
+    virtual void Reinitialise();        // 0x00472120  free all 110 particles, then restart the debris render object @+0x1f4
+    virtual void Shutdown();            // 0x004725a0  FreeParticle every one of the 110 slots (fixed do-while)
     void ToggleDebrisObject(int on);   // 0x00472c80 (thiscall) [inferred]
-    void Render();                     // 0x00472490 (vtable slot 2) -- submit the debris render object
-    void RenderDirectly(void *ctx);    // 0x004724d0 (PS2 RenderDirectly__23cExplosionSmokingDebrisFPv 0x002ed870)
+    virtual void Render();                     // 0x00472490 (vtable slot 2) -- submit the debris render object
+    virtual void RenderDirectly(void *ctx);    // 0x004724d0 (PS2 RenderDirectly__23cExplosionSmokingDebrisFPv 0x002ed870)
     void SetupParticleTexture(void *p);// 0x00472b70 [declared-only] (PS2 SetupParticleTexture__23cExplosionSmokingDebrisFP9cParticle)
     // 0x004725d0 [declared-only] — arm this element: position, model and the fixed burst parameters.
     // Signature is the PS2 oracle's: Initiate__23cExplosionSmokingDebrisFRC6VectorP6cModelfiiff.
@@ -339,14 +367,6 @@ struct cExplosionScreenFlash {
     // InitiateScreenFlash supplies a literal 1.0f for the second argument and a per-physics-step fade
     // fraction for the third; the last two are its own `at` and `out` forwarded untouched.
     void Init4730e0(unsigned colour, float a, float fadeStep, const Vector *at, float out);
-};
-
-// Shared intermediate base of the explosion-effect hierarchy (PS2 cExplosionRenderer).
-struct cExplosionRenderer {
-    void *vtable;   // +0x00
-    int   field4;   // +0x04
-
-    cExplosionRenderer();   // 0x00473aa0  field4=0; vtable=&vt_cExplosionRenderer  [inferred ctor]
 };
 
 #endif // LR2_EXPLOSION_H
