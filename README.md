@@ -26,16 +26,16 @@ Byte-identical: **29.1 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,096 (29.1 %) | 133,845 (12.7 %) |
+| Byte-identical with the original | 2,103 (29.1 %) | 134,348 (12.7 %) |
 | Reimplemented, accepted near-match | 56 | 23,562 |
-| Written, not yet byte-identical | 939 | 326,982 |
-| Not yet written | 4,124 | 572,237 |
+| Written, not yet byte-identical | 938 | 327,129 |
+| Not yet written | 4,118 | 571,587 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,045
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,082
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -84,7 +84,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Wheel.cpp` | 8/10 | 34.8 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 11/25 | 13.1 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 6/14 | 10.8 % |
-| `src/checkpoint/CheckPoint.cpp` | 15/26 | 19.9 % |
+| `src/checkpoint/CheckPoint.cpp` | 15/27 | 18.7 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 2/3 | 48.4 % |
 | `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
@@ -124,7 +124,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EnsureObjectsLinked.cpp` | 1/1 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 1/1 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 9/14 | 38.7 % |
-| `src/events/ScriptedEventList.cpp` | 16/28 | 39.4 % |
+| `src/events/ScriptedEventList.cpp` | 18/28 | 42.8 % |
 | `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
 | `src/explosion/ExplosionEffects.cpp` | 14/32 | 9.9 % |
 | `src/explosion/ExplosionManager.cpp` | 15/19 | 30.1 % |
@@ -150,7 +150,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/Hud.cpp` | 23/31 | 66.9 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
 | `src/hud/HudPositions.cpp` | 1/2 | 83.3 % |
-| `src/laptimer/LapTimer.cpp` | 13/15 | 73.0 % |
+| `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |
 | `src/laser/Laser.cpp` | 7/9 | 29.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 14/17 | 68.8 % |
@@ -214,7 +214,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/race/RaceControl.cpp` | 18/22 | 62.1 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
-| `src/race/RaceStart.cpp` | 15/17 | 50.9 % |
+| `src/race/RaceStart.cpp` | 18/20 | 57.7 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
 | `src/rain/Rain.cpp` | 5/8 | 26.7 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |

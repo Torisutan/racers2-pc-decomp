@@ -11,11 +11,27 @@ extern float gRepeatWidthThreshold;   // 0x0052fb5c = 0.0001f   // cApplication:
 #include <math.h>          // sqrt
 #include "LapTimer.h"   // cLapTimer::NewLap (called on the object's owning timer @+0x40)
 #include "GenMobile.h"  // cGeneralMobile : cObject, cMobilePhysics (GetPosition = secondary slot 5)
+#include "CollisionSystem.h"
+#include "LayerMask.h"
 #include "RenderObject.h"   // cRenderObject::m_model (+0x08)
 
-extern void *operator new(unsigned int size);                 // engine op-new wrapper (OG FUN_004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
-void operator delete(void *p);                                // 0x004a41b0
+
+cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);  // 0x004a37f0
+
+// 0x004bb9f0 (PAL 0x00264280). Course IDs are one-based; RegisterCheckPoint uses the supplied ID.
+cCheckPoint::cCheckPoint(sInitCheckPoint &init)
+    : cGeneralStatic(eObjType(9), &init), m_id(init.id), m_linePos(init.linePos),
+      m_polygon(init.polygon), m_radius(init.radius), m_savedModel(0), m_savedModel2(0)
+{
+    for (int i = 3; i >= 0; --i)
+        m_links[i] = init.links[i];
+    for (int j = 3; j >= 0; --j)
+        m_linkWeights[j] = init.linkWeights[j];
+
+    cLayerMask layer((unsigned char)init.control.m_layer);
+    m_supervisor = static_cast<cCheckPointSupervisor *>(EnsureGetcObject(init.owner, 1, &layer));
+    m_supervisor->RegisterCheckPoint(this);
+}
 
 // cRegisterCheckPoint::MakeGameObj(int, void*)  (OG 0x004bcce0, 0x25 bytes) — allocate a cCheckPoint and
 // construct it from the init data; null on allocation failure.
@@ -220,38 +236,27 @@ found:
     }
 }
 
-// cCheckPoint::GetObjectSize()  (OG 0x004bbb00, 6B) — the checkpoint object size.
+// 0x004bbb00. PC vtable slot 20.
 int cCheckPoint::GetObjectSize()
 {
-    return 0x180;
+    return sizeof(cCheckPoint);
 }
 
-// cCheckPoint::InitialiseObject()  (OG 0x004bbb10, 0x36 bytes) — chain the base init, set the checkpoint's
-// state-flag bits (@+8: clear a field, OR in 0xa000), copy the +0x48 object's +8 handle into +0x178/+0x17c,
-// then hand its +0x60 object to the init helper. Vtable slot 4.
-// REIMPLEMENTED NEAR-MATCH (88.2% skel / 100% CF, INVARIANT base/sp5/pack/pack5/rtm): behaviorally exact,
-// off by a 2-insn schedule — our VC6 hoists the `mov edx,[esi+0x60]; push edx` (helper arg) up to fill the
-// load-use stall between `mov ecx,[esi+0x48]` and `mov eax,[ecx+8]`; the OG keeps the arg push strictly last.
-// Not source-steerable (tried named-local + inline forms). No golden.
-void cCheckPoint::InitialiseObject()
+// 0x004bbb10 (PAL 0x002644a0). InitialiseObject, engine slot 4.
+void cCheckPoint::objSlot4()
 {
-    ((cGeneralStatic *)this)->InitialiseObject();   // cGeneralStatic::InitialiseObject 0x004a3de0 (real base)
-    unsigned int *f = &m_objControl;
-    *f = (*f & 0xffe0bfff) | 0xa000;
-    cRenderObject *obj = m_renderObject;
-    cModel *v = obj->m_model;
-    m_savedModel = v;
-    m_savedModel2 = v;
-    void *arg = cAtomPhysics::m_collObj;   // +0x60 = the cAtomPhysics base's +0x08
-    CheckPointInitHelper(arg);
+    cGeneralStatic::InitialiseObject();
+    m_objControl = (m_objControl & ~(0xffu << 13)) | (5u << 13);
+    m_savedModel = m_renderObject->m_model;
+    m_savedModel2 = m_savedModel;
+    cCollisionSystem::EnableCollisions(cAtomPhysics::m_collObj);
 }
 
-// cCheckPoint::ShutDownObject()  (OG 0x004bbb50, 0x11 bytes) — write this->field178 into the object at
-// +0x48 (offset +8), then tail-call the base teardown.
-void cCheckPoint::ShutDownObject()
+// 0x004bbb50 (PAL 0x00264500). ShutDownObject, engine slot 7.
+void cCheckPoint::objSlot7()
 {
     m_renderObject->m_model = m_savedModel;
-    ((cGeneralStatic *)this)->ShutDownObject();   // 0x004bcef0 base teardown
+    cGeneralStatic::ShutDownObject();
 }
 
 // The PAL twin inlines the vector arithmetic. These names are local.
@@ -286,7 +291,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
 {
     cGeneralMobile *mobile = info->m_mobile;
     Vector offset = *mobile->m_physics->GetPosition();
-    SubtractInPlace(offset, m_centre);
+    SubtractInPlace(offset, m_polygon.centre);
     const float distance = Dot(offset, offset);
     distanceSquared = distance;
     if (distance > m_radius * m_radius)
@@ -294,8 +299,8 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
 
     const Vector previousPosition = info->m_lastPos;
     const Vector current = *mobile->m_physics->GetPosition();
-    const float from = Dot(Difference(m_centre, previousPosition), m_normal);
-    const float to = Dot(Difference(m_centre, current), m_normal);
+    const float from = Dot(Difference(m_polygon.centre, previousPosition), m_polygon.normal);
+    const float to = Dot(Difference(m_polygon.centre, current), m_polygon.normal);
 
     Vector point;
     if (from == 0.0f) {
@@ -312,19 +317,19 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
         if (!((from < 0.0f && to > 0.0f) || (from > 0.0f && to < 0.0f)))
             return 0;
         const Vector travel = Difference(current, previousPosition);
-        const float fraction = from / Dot(travel, m_normal);
+        const float fraction = from / Dot(travel, m_polygon.normal);
         point.x = previousPosition.x + travel.x * fraction;
         point.y = previousPosition.y + travel.y * fraction;
         point.z = previousPosition.z + travel.z * fraction;
     }
 
-    if (m_vertexCount > 0) {
-        const Vector *previous = &m_vertices[m_vertexCount - 1];
-        const Vector *vertex = m_vertices;
-        for (int i = 0; i < m_vertexCount; ++i, ++vertex) {
+    if (m_polygon.vertexCount > 0) {
+        const Vector *previous = &m_polygon.vertices[m_polygon.vertexCount - 1];
+        const Vector *vertex = m_polygon.vertices;
+        for (int i = 0; i < m_polygon.vertexCount; ++i, ++vertex) {
             const Vector a = Difference(*previous, point);
             const Vector b = Difference(*vertex, point);
-            if (Dot(Cross(a, b), m_normal) < 0.0f)
+            if (Dot(Cross(a, b), m_polygon.normal) < 0.0f)
                 return 0;
             previous = vertex;
         }
@@ -394,7 +399,7 @@ int cCheckPointSupervisor::objSlot6(float dt)
 
             info.m_nextCheckPoint = next;
             info.m_nextDistance = sqrtf(nearestSquared);
-            info.m_toCheckPoint = m_checkPoints[next - 1]->m_centre;
+            info.m_toCheckPoint = m_checkPoints[next - 1]->m_polygon.centre;
             const Vector &position = *static_cast<cMobilePhysics *>(info.m_mobile)->GetPosition();
             SubtractInPlace(info.m_toCheckPoint, position);
             info._unk28 = 0;

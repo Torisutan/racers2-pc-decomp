@@ -3,6 +3,7 @@
 
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base InitialiseObject (0x004a3de0)
 #include "Maths.h"
+#include "InitGeneralStatic.h"
 
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 
@@ -12,7 +13,6 @@
 // Checkpoint id lives at cCheckPoint+0xb8; the supervisor keeps a checkpoint pointer array @+0x68.
 
 struct cCheckPoint;
-struct sInitCheckPoint;
 struct sInitCheckPointSupervisor;
 struct cGeneralMobile;
 
@@ -123,34 +123,49 @@ typedef char _chk_cCPS_objs[((unsigned)&((cCheckPointSupervisor *)0)->m_objects 
 typedef char _chk_cCPS_size[(sizeof(cCheckPointSupervisor) == 0x368) ? 1 : -1];
 
 // cCheckPoint -- a cGeneralStatic (0xb4) subclass, size 0x180 (GetObjectSize). [names inferred]
+// Course descriptor and runtime object copy this polygon as one value (PC 0x004bb9f0).
+// The PAL constructor copies ten vertices between the vertex count and the plane normal.
+struct sCheckPointPolygon {             // [inferred]
+    int vertexCount;
+    Vector vertices[10];
+    Vector normal;
+    Vector centre;
+};
+typedef char _chk_sCheckPointPolygon_size[(sizeof(sCheckPointPolygon) == 0x94) ? 1 : -1];
+
+struct sInitCheckPoint : sInitGeneralStatic {
+    int id;                             // +0xdc
+    int links[4];                       // +0xe0
+    float linkWeights[4];               // +0xf0
+    float linePos;                      // +0x100
+    sCheckPointPolygon polygon;         // +0x104
+    float radius;                       // +0x198
+};
+typedef char _chk_sInitCheckPoint_polygon[((unsigned)&((sInitCheckPoint *)0)->polygon == 0x104) ? 1 : -1];
+typedef char _chk_sInitCheckPoint_size[(sizeof(sInitCheckPoint) == 0x19c) ? 1 : -1];
+
 struct cCheckPoint : cGeneralStatic {
-    int    _unkb4;                              // +0xb4
+    cCheckPointSupervisor *m_supervisor;         // +0xb4  owning supervisor, resolved from the course descriptor
     int    m_id;                                // +0xb8  1-based id (RegisterCheckPoint)
     int    m_links[4];                          // +0xbc  linked checkpoint ids (0 = none)
     float  m_linkWeights[4];                    // +0xcc  per-link decay (CalculateLapLinePos)
     float  m_linePos;                           // +0xdc  position along the lap line
-    int    m_vertexCount;                       // +0xe0  polygon geometry (names inferred)
-    Vector m_vertices[10];                      // +0xe4  constructor copies ten vertices from the init data
-    Vector m_normal;                            // +0x15c  checkpoint plane normal
-    Vector m_centre;                            // +0x168  point on the plane and centre of the radius test
+    sCheckPointPolygon m_polygon;               // +0xe0
     float  m_radius;                            // +0x174
     cModel *m_savedModel;                       // +0x178 render model saved at init, restored at shutdown
     cModel *m_savedModel2;                      // +0x17c
-    cCheckPoint(sInitCheckPoint &init);         // 0x004bb9f0 [declared-only ctor]
-    int  GetObjectSize();                       // 0x004bbb00  return 0x180
-    void InitialiseObject();                    // 0x004bbb10  (vtable slot 4): base init + flags + helper
-    void ShutDownObject();                      // 0x004bbb50  restore the saved render model, tail-call teardown
+    cCheckPoint(sInitCheckPoint &init);         // 0x004bb9f0
+    virtual int GetObjectSize();                       // 0x004bbb00  return 0x180
+    virtual void objSlot4();                    // 0x004bbb10  (vtable slot 4): base init + flags + helper
+    virtual void objSlot7();                      // 0x004bbb50  restore the saved render model, tail-call teardown
     int DoObjectToCPCheck(const cCheckPointObjectInfo *info, float dt, float &distanceSquared); // 0x004bbb70
 };
 typedef char _chk_cCheckPoint_id[((unsigned)&((cCheckPoint *)0)->m_id == 0xb8) ? 1 : -1];
 typedef char _chk_cCheckPoint_line[((unsigned)&((cCheckPoint *)0)->m_linePos == 0xdc) ? 1 : -1];
-typedef char _chk_cCheckPoint_vertices[((unsigned)&((cCheckPoint *)0)->m_vertices == 0xe4) ? 1 : -1];
-typedef char _chk_cCheckPoint_normal[((unsigned)&((cCheckPoint *)0)->m_normal == 0x15c) ? 1 : -1];
+typedef char _chk_cCheckPoint_vertices[((unsigned)&((cCheckPoint *)0)->m_polygon.vertices == 0xe4) ? 1 : -1];
+typedef char _chk_cCheckPoint_normal[((unsigned)&((cCheckPoint *)0)->m_polygon.normal == 0x15c) ? 1 : -1];
 typedef char _chk_cCheckPoint_radius[((unsigned)&((cCheckPoint *)0)->m_radius == 0x174) ? 1 : -1];
 typedef char _chk_cCheckPoint_size[(sizeof(cCheckPoint) == 0x180) ? 1 : -1];
-
-// FUN_004b9850 [inferred] — a __cdecl(ptr) helper the checkpoint init passes its +0x60 object to.
-extern "C" void CheckPointInitHelper(void *p);   // 0x004b9850
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 

@@ -3,10 +3,12 @@
 
 #include "LapTimer.h"
 
-// cLapTimer::GetObjectSize()  (OG 0x004c1820, 6B) — the lap-timer object size.
-int cLapTimer::GetObjectSize()
+// cLapTimer::cLapTimer(sInitLapTimer*) (PC 0x004c17b0, inlined in PAL 0x00263c70)
+cLapTimer::cLapTimer(sInitLapTimer *init)
+    : cObject(eObjType(9), init, 0), m_held(1), m_lastLap(0.0f), m_unk70(0),
+      m_maxLaps(init->maxLaps), m_numLaps(0), m_lapTimes(0),
+      m_maxBest(init->maxBest), m_numBest(0), m_bestTimes(0)
 {
-    return 0x8c;
 }
 
 // cTimerText::cTimerText(float, unsigned char)  (OG 0x004c1650, 0x21 bytes) — seed two channels of each
@@ -33,38 +35,24 @@ void cTimerText::SetColour(unsigned char c)
     m_text[6] = c;
 }
 
-// cLapTimer::~cLapTimer()  (OG 0x004c1920, 0x0b bytes) — restore the vtable (0x005363d8) @+0 then tail-call
-// (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so the ??_G thunk
-// emits a real masked-reloc CALL.
-// 03.12.2026: a REAL destructor on the cObject base -- the compiler emits the vptr store (??_7cLapTimer)
-// and the tail jump to virtual ~cObject itself.
-#pragma auto_inline(off)
+// cLapTimer::~cLapTimer() (PC 0x004c1920). VC6 emits the slot-0 deleting destructor at 0x004c18c0.
 cLapTimer::~cLapTimer()
 {
 }
-#pragma auto_inline(on)
 
-// cLapTimer::~cLapTimer() [scalar deleting destructor]  (OG 0x004c18c0, 0x1e bytes) — MSVC ??_G thunk
-// (vtable slot 0): run ~cLapTimer() (RealDtor 0x004c1920), then operator delete(this) iff the deleting
-// flag (hidden arg bit0) is set.
-void *cLapTimer::ScalarDeletingDtor(char flags)
+// cLapTimerManager::cLapTimerManager(sInitCObject*) (PC 0x004c1a10, PAL 0x00263bc0)
+cLapTimerManager::cLapTimerManager(sInitCObject *init)
+    : cObject(eObjType(9), init, 0), m_memStore(0), m_memUsed(0)
 {
-    this->cLapTimer::~cLapTimer();
-    if (flags & 1) operator delete(this);
-    return this;
-}
-
-// cLapTimerManager::GetObjectSize()  (OG 0x004c1a50, 6B) — the lap-timer-manager object size.
-int cLapTimerManager::GetObjectSize()
-{
-    return 0x80;
+    for (int i = 0; i < 8; ++i)
+        m_timers[i] = 0;
 }
 
 // cLapTimerManager::ShutDownObject()  (OG 0x004c1b80, 0x52 bytes; PS2 0x00263f60, vtable slot 7) — walk the
 // 8 lap-timer slots (@+0x58..+0x74) BACKWARD twice: first shut each timer down (vtable slot 7, all 8 assumed
 // live), then run the cObject base teardown, then delete each surviving timer (vtable slot 0 scalar-dtor,
 // null-checked). Finally hand the LapTimesMemStore buffer (@+0x78) back to the memory system.
-void cLapTimerManager::ShutDownObject()
+void cLapTimerManager::objSlot7()
 {
     // Each timer through its cObject vtable: slot 7 (ShutDownObject), then `delete` = null test + slot 0.
     cLapTimer **p = &m_timers[7];
@@ -74,7 +62,7 @@ void cLapTimerManager::ShutDownObject()
         p--;
         i--;
     } while (i != 0);
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();
     p = &m_timers[7];
     i = 8;
     do {
@@ -96,11 +84,10 @@ int cLapTimer::objSlot6(float dt)
     return 1;
 }
 
-// cLapTimer::InitialiseObject()  (OG 0x004c18e0, 0x3d bytes) — run the base init, mark active (@+0x58),
-// clear the lap/best bookkeeping, and copy the owner's (@+0x44) max-laps (+0x34) and best-cap (+0x38).
-void cLapTimer::InitialiseObject()
+// cLapTimer::InitialiseObject() (PC 0x004c18e0, PAL 0x002639e0)
+void cLapTimer::objSlot4()
 {
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10 (real base init)
+    cObject::InitialiseObject();
     m_held = 1;
     m_lastLap = 0;
     m_unk70 = 0;
@@ -108,8 +95,8 @@ void cLapTimer::InitialiseObject()
     m_numBest = 0;
     m_lapTimes = 0;
     m_bestTimes = 0;
-    m_maxBest = ((sInitLapTimer *)m_objInit)->f38;
-    m_maxLaps = ((sInitLapTimer *)m_objInit)->f34;
+    m_maxBest = static_cast<sInitLapTimer *>(m_objInit)->maxBest;
+    m_maxLaps = static_cast<sInitLapTimer *>(m_objInit)->maxLaps;
 }
 
 // cLapTimerManager::GetLapTimer(int, int)  (OG 0x004c1be0, 0x6d bytes) — scan the 8-timer array @+0x58
@@ -215,7 +202,6 @@ void cTimerText::ConvertTimeToText(float time)
 
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 extern void *operator new(unsigned int size);                      // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; }     // placement new
 
 // The runtime-filled .data name buffer at 0x00553888 — NOT a string literal. Shared with
 // cCheckPointSupervisor::InitialiseObject 0x004bc050 and the two Race*.cpp InitialiseObjects; note it lands
@@ -223,36 +209,10 @@ inline void *operator new(unsigned int, void *p) { return p; }     // placement 
 // an "owner" per se.
 extern char g_ownerName553888[];   // 0x00553888
 
-// cLapTimerManager::InitialiseObject()  (OG 0x004c1a60, 0x119 bytes; PS2 0x263c70, vtable slot 4) — first
-// time through: reserve the 0x1e0-byte "LapTimesMemStore" from the memory system into +0x78, then build all
-// eight pooled cLapTimers (+0x58..+0x74) from an sInitLapTimer whose name is "Lap Timer <i>", flagging each
-// with 0x400000. Then the cObject base init, then each timer's own InitialiseObject (its vtable slot 4).
-//
-// SIZE 0x119 RE-DERIVED AND CONFIRMED CORRECT: `ret` at 0x004c1b78, seven `90` bytes, next function
-// cLapTimerManager::GetLapTimer at the 16-byte-aligned 0x004c1b80.
-//
-// FIFTH INSTANCE OF THE sInitCObject SHAPE, AND THE ONE THAT NAMES THE FAMILY. The descriptor handed to
-// cLapTimer's ctor is NOT an sInitCObject: LR2.MAP carries `__ct__9cLapTimerFP13sInitLapTimer`, and
-// sInitLapTimer is 0x3c = sInitCObject + two ints. THE FRAME ARITHMETIC SAYS SO INDEPENDENTLY:
-// `sub esp,0x9c` = 156 = 4 (spilled `this`) + 16 (sprintf buffer) + 24 (String24 temp) + 0x3c (arg)
-// + 0x34 (init), with no slack — the copy moves only 0xd dwords into `arg`, and the two dwords past that
-// are zeroed separately. That is a base-copy followed by two member inits, i.e. derivation.
-//
-// The two extra ints are dead on PC (the out-of-line ctor at 0x004c17b0 initialises those fields itself);
-// only the PS2 build, where that ctor is inlined, shows them reaching cLapTimer+0x74 and +0x80.
-//
-// THE OWNER IS THE MANAGER'S OWN NAME, read straight out of `this` at +0x10 — an existing lvalue, which is
-// why only ONE String24 constructor call precedes the descriptor stores instead of the usual two.
-//
-// **`buf` MUST BE DECLARED OUTSIDE THE LOOP** — that alone was the difference between 84.2% and byte-exact.
-// With one dead String24 temporary to recycle and two things wanting it (the 16-byte sprintf buffer and the
-// loop's String24 temporary), VC6 packs whichever is a LOOP-BODY local and gives the other a fresh slot.
-// Declared inside, `buf` takes the 24-byte temp slot and the String24 gets a new 24 (frame 164); hoisted out,
-// the String24 takes it and `buf` gets a fresh 16 (frame 156, the OG's). Only 8 bytes, but every stack
-// displacement in the function moves with it.
-void cLapTimerManager::InitialiseObject()
+// cLapTimerManager::InitialiseObject() (PC 0x004c1a60, PAL 0x00263c70)
+void cLapTimerManager::objSlot4()
 {
-    if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
+    if ((m_objControl & 0x800000) == 0) {
         m_memStore = (float *)
             cMemorySystem::GetMemorySys()->GetMemoryHigh(0x1e0, (char *)"LapTimesMemStore");
         sInitCObject init(0xe, String24(g_ownerName553888),
@@ -262,13 +222,12 @@ void cLapTimerManager::InitialiseObject()
         for (int i = 0; i < 8; i++) {
             sprintf(buf, "Lap Timer %d", i);
             arg.name = String24(buf);
-            void *mem = ::operator new(0x8c);
-            cLapTimer *t = mem ? new (mem) cLapTimer(&arg) : 0;
+            cLapTimer *t = new cLapTimer(&arg);
             m_timers[i] = t;
-            t->m_objControl = (t->m_objControl & 0xffbfffff) | 0x400000;
+            t->m_objControl |= 0x400000;
         }
     }
-    ((cObject *)this)->InitialiseObject();            // cObject::InitialiseObject 0x004a2f10
+    cObject::InitialiseObject();
     for (int k = 0; k < 8; k++)
         m_timers[k]->objSlot4();
 }
@@ -320,7 +279,7 @@ int cLapTimer::NewLap()
     }
 
     m_lastLap = lapTime;
-    sElapsedTime zeroTime = {0.0f, 0.0f};
+    sElapsedTime zeroTime;
     m_lapTime = zeroTime;
     return best;
 }

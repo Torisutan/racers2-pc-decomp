@@ -3,7 +3,6 @@
 // cluster PC ~0x0047f080-0x004803ff (the cScriptedEvent event hierarchy at 0x480400+ is a DIFFERENT .obj,
 // src/events2/ScriptedEvents.cpp). cEventList vtable 0x005332e8. State field @+0x58 (0=idle, 1..4=active
 // phases). Actor array base @+0x6c, element stride 0x94, [0]=skeleton ptr; trigger-object index @+0x68.
-// Backend: base.
 //
 // FIELD LAYOUT (from PS2 oracle + PC bytes):
 //   +0x58  int   m_state          (0 idle / 1..4 active phases)
@@ -64,10 +63,9 @@ extern cSecondaryManager *g_secondaryManager;                        // 0x005544
 #include "Minifigs.h"        // cLegoMiniFig::skeleton
 #include "LegoNormalRacer.h" // cLegoNormalRacer::m_miniFig @+0x1f4
 
-// The registry of loaded event lists (searched by name) is cEventList::m_pListsLoaded + m_numLoaded (class statics,
-// EventList.h). Each entry's name lives at +0xac0.
-// The parser-state statics are DEFINED here, in their LR2.MAP owner TU (they were file-scope globals of
-// Script Parsing.cpp before 02.12.2026); m_pListsLoaded / m_numLoaded / m_bAnyScriptActive stay declared-only.
+// The PAL link map places the loaded-list registry and parser state in Scripted Event List.cpp.
+cEventList *cEventList::m_pListsLoaded[64];
+int   cEventList::m_numLoaded;
 char *cEventList::m_pBuffer;
 char *cEventList::m_pCurrent;
 char *cEventList::m_pEnd;
@@ -371,23 +369,18 @@ void cEventList::EnterSparkyMenuState()
 }
 
 // cEventList::GetEventList(const char*)  (OG 0x0047f990, 0x6e bytes; PS2 0x2d76c0) -- static: scan the global
-// registry of loaded event lists for the one whose name (@+0xac0) matches `name`, returning it or 0. The name
-// compare is MSVC's inline strcmp. Search loop -> pack backend.
+// registry of loaded event lists for the first matching name.
 cEventList *cEventList::GetEventList(const char *name)
 {
-    int i = 0;
-    while (i < m_numLoaded) {
-        if (strcmp((const char *)m_pListsLoaded[i] + 0xac0, name) == 0)
+    for (int i = 0; i < m_numLoaded; ++i) {
+        if (strcmp(m_pListsLoaded[i]->m_name.d, name) == 0)
             return m_pListsLoaded[i];
-        i++;
     }
     return 0;
 }
 
-// cEventList as the teardown path SEES it: a .cpp-local PLACEHOLDER-VIRTUAL VIEW, no data members, so
-// the two teardown calls dispatch through the vtable (`call [reg+slot]`) exactly as the OG does.
-// include/EventList.h's cEventList is a NON-VIRTUAL layout view (22 byte-matched rows depend on it), so
-// the virtuals live here -- the same trick as cSoundEmitter above.
+// Create and Destroy use the cEventList overrides in retail slots 4 and 7. The shared cObject header
+// currently declares these slots as objSlot4 and objSlot7.
 struct cEventListVt {
     virtual void *ScalarDeletingDtor(char flags);   // slot 0 (byte 0x00)
     virtual void v1(); virtual void v2(); virtual void v3();
@@ -502,26 +495,9 @@ void cEventList::Destroy(sFileName &name)
     m_numLoaded--;
 }
 
-// cEventList::~cEventList()  (OG 0x0047f0a0, 0x0b bytes) — restore the vtable (0x005332e8) @+0 then
-// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so the
-// ??_G thunk emits a real masked-reloc CALL.
-extern int cEventList_vt;            // 0x005332e8
-#pragma auto_inline(off)
-void cEventList::RealDtor()
+// 0x0047f0a0 (PAL 0x002d6830). MSVC emits the scalar deleting destructor at 0x0047f080.
+cEventList::~cEventList()
 {
-    *(int **)this = &cEventList_vt;
-    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
-}
-#pragma auto_inline(on)
-
-// cEventList::~cEventList() [scalar deleting destructor]  (OG 0x0047f080, 0x1e bytes) — MSVC ??_G thunk
-// (vtable slot 0): run ~cEventList() (RealDtor 0x0047f0a0), then operator delete(this) iff the deleting
-// flag (hidden arg bit0) is set.
-void *cEventList::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1) operator delete(this);
-    return this;
 }
 
 // A pending scripted event as ExecutePendingEvents sees it: a polymorphic object (vtable @+0) whose action is

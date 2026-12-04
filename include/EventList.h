@@ -6,8 +6,7 @@
 // Scripted Event List.cpp — cEventList, the cObject-derived scripted-cinematic event runtime + parser.
 // PS2 oracle: Scripted Event List.cpp (LR2.MAP). This is a GOD-OBJECT split across several PC .objs
 // (runtime 0x0047f0xx-0x004802xx, parser 0x0047c-0x0047exxx, keyvalue 0x0047cbxx); its methods live in
-// different TUs but on ONE class. Real `: cObject` subclass with a named layout since 02.12.2026 (was a
-// flat pad view); RealDtor still carries its hand vtable store (open item: real ~cEventList).
+// different TUs but on ONE class.
 //
 // SPINE HEADER: previously defined 4x — ScriptedEventList.cpp (runtime methods, raw-offset field access),
 // ScriptParsing.cpp (full 0xac0 layout + parser/Keyword methods), and two thin views (BonusGames.h
@@ -66,12 +65,12 @@ struct cEventList : cObject {
     int   m_yesNo[4];               // +0xa2c  yes/no scratch (ctor / EnterYesNoState 0)
     int   m_finish;                 // +0xa3c  how the list ended: 1 skipped, 2 yes, 3 no
     char  scriptName[0x80];         // +0xa40  script file name (sFileName copy, ctor rep movsd)
-    char  m_name[0x18];             // +0xac0  String24 list name (ctor "noname"; GetEventList key)
+    String24 m_name;                // +0xac0  list name (ctor "noname"; GetEventList key)
     int   m_continuationScript;     // +0xad8  (ctor 0) story continuation-script id; cScriptTrigger::Activate asks the story manager to play it [name inferred]
     int   m_jumpPoint;              // +0xadc  pending jump-point world (Activate diverts to the foyer)
 
     // --- class statics: NAMES ATTESTED by LR2.MAP (Scripted Event List.cpp); PC addresses by use ---
-    static cEventList *m_pListsLoaded[];   // 0x00572e1c  loaded-list stack (PS2 0x004835c0, 256 B)
+    static cEventList *m_pListsLoaded[64]; // 0x00572e1c  loaded-list stack (PS2 0x004835c0, 256 B)
     static int   m_numLoaded;              // 0x00572f80  live entries in m_pListsLoaded (PS2 0x003a2b48)
     static int   m_bAnyScriptActive;       // 0x00572f94  Activate 1 / DeActivate 0 (PS2 0x003a2b5c = gp-0x6614,
                                            //             written at the same point of PS2 DeActivate 0x2d79a0)
@@ -114,8 +113,7 @@ struct cEventList : cObject {
     static void Destroy(struct sFileName &name);        // 0x0047f910 (Destroy__10cEventListFR9sFileName)
     static cEventList *Create(struct sFileName &name);  // 0x0047f820 (Create__10cEventListFR9sFileName)
     void  ShutDownObject();                  // 0x0047f330 (PS2 0x2d6d10) teardown: base + actor/event/sound/linker frees
-    void  RealDtor();                        // 0x0047f0a0  ~cEventList() (vtable 0x5332e8 + base 0x4a2ed0)
-    void *ScalarDeletingDtor(char flags);    // 0x0047f080  ??_G (vtable slot 0)
+    virtual ~cEventList();                   // 0x0047f0a0, scalar deleting destructor 0x0047f080
 
     // --- parser (Script Parsing.cpp / Script Key Value Pairs.cpp) ---
     int  ValueForKey(int category);          // 0x0047cb60 (PS2 0x2dde30; def in ScriptKeyValuePairs.cpp)

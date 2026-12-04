@@ -22,16 +22,13 @@
    "OFFSET": 40
   },
   "src/ai/BergAI.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 9
+   "OFFSET": 10
   },
   "src/ai/CarAI.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 196
+   "OFFSET": 198
   },
   "src/ai/MechAI.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 20
+   "OFFSET": 21
   },
   "src/anim/AnimMaster.cpp": {
    "OFFSET": 1
@@ -40,15 +37,13 @@
    "OFFSET": 7
   },
   "src/battle/BattleControl.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 9
+   "OFFSET": 10
   },
   "src/bonusgame/ArcticBonusGame.cpp": {
    "OFFSET": 1
   },
   "src/bonusgame/BonusGamePickups.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 1
+   "OFFSET": 2
   },
   "src/bonusgame/BonusGamesCommon.cpp": {
    "OFFSET": 19
@@ -78,8 +73,8 @@
   },
   "src/builder/BuilderCommon.cpp": {
    "ASM": 5,
-   "CHARARITH": 3,
-   "OFFSET": 180
+   "CHARARITH": 1,
+   "OFFSET": 182
   },
   "src/builder/CarDisplay.cpp": {
    "CHARARITH": 1,
@@ -109,8 +104,7 @@
    "OFFSET": 3
   },
   "src/carbuilder/CarBuilderManager.cpp": {
-   "CHARARITH": 5,
-   "OFFSET": 41
+   "OFFSET": 46
   },
   "src/characterbuilder/CharacterBuilder.cpp": {
    "ASM": 4,
@@ -203,8 +197,8 @@
    "OFFSET": 34
   },
   "src/events/ScriptedEventList.cpp": {
-   "CHARARITH": 3,
-   "OFFSET": 10
+   "CHARARITH": 2,
+   "OFFSET": 9
   },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
@@ -261,8 +255,7 @@
    "OFFSET": 19
   },
   "src/hud/HudMap.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 2
+   "OFFSET": 3
   },
   "src/hud/HudPositions.cpp": {
    "OFFSET": 1
@@ -272,8 +265,7 @@
    "OFFSET": 10
   },
   "src/legocheats/LegoCheats.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 7
+   "OFFSET": 8
   },
   "src/legomechracer/LegoMechRacer.cpp": {
    "OFFSET": 1
@@ -293,6 +285,9 @@
   "src/loadworld/Layers.cpp": {
    "OFFSET": 2
   },
+  "src/loadworld/LoadWorld.cpp": {
+   "OFFSET": 1
+  },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
    "OFFSET": 13
@@ -303,23 +298,21 @@
   },
   "src/menu/Menu.cpp": {
    "ADDR": 1,
-   "CHARARITH": 14,
-   "OFFSET": 59
+   "CHARARITH": 4,
+   "OFFSET": 69
   },
   "src/menu_box/MenuBox.cpp": {
-   "CHARARITH": 8,
-   "OFFSET": 49
+   "CHARARITH": 5,
+   "OFFSET": 52
   },
   "src/menu_items/MenuItems.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 1
+   "OFFSET": 2
   },
   "src/messagebox/MessageBox.cpp": {
    "OFFSET": 1
   },
   "src/minifigs/Minifigs.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 18
+   "OFFSET": 20
   },
   "src/models/Models.cpp": {
    "CHARARITH": 3,
@@ -359,15 +352,13 @@
    "ASM": 8
   },
   "src/race/RaceControl.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 5
+   "OFFSET": 7
   },
   "src/race/RaceStart.cpp": {
    "OFFSET": 6
   },
   "src/racer/LegoRacer.cpp": {
-   "CHARARITH": 4,
-   "OFFSET": 47
+   "OFFSET": 51
   },
   "src/rain/Rain.cpp": {
    "ASM": 1,

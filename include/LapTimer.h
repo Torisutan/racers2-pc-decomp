@@ -17,31 +17,20 @@ void operator delete(void *p);                   // 0x004a41b0
 // (cLapTimerSub, the placeholder-virtual view of the pooled timers, retired 03.12.2026: the manager now
 // reaches them as real cLapTimer* through the cObject vtable -- objSlot4/objSlot7 and delete.)
 
-// sInitLapTimer -- the spawn descriptor cLapTimer's constructor takes. **NAME AND SIGNATURE BOTH
-// ORACLE-ATTESTED**: LR2.MAP carries `__ct__9cLapTimerFP13sInitLapTimer` (LapTimer.cpp). It is an
-// sInitCObject (0x34) plus two more ints, total 0x3c -- which is exactly why
-// cLapTimerManager::InitialiseObject copies only 0x34 bytes into it (`rep movsd` of 0xd dwords) and then
-// zeroes the last two dwords separately. The PS2 twin passes it straight to
-// __ct__7cObjectF8eObjTypeP12sInitCObjectP12cAtomPhysics, i.e. where an sInitCObject* is expected, which is
-// what makes derivation the right spelling; the two trailing ints are read only by the (PS2-inlined)
-// cLapTimer constructor, into the object's +0x74 and +0x80.
-//
-// LR2.MAP HAS THE WHOLE FAMILY -- sInitCObject, sInitLapTimer, sInitTextBox, sInitRaceManager,
-// sInitHUDManager, sInitGoldenBrick, sInitSteamPoint, sInitLegoCar, sInitCamera, ... -- so every class in
-// this vein has an ATTESTED descriptor name, and 13r's "unattested relationship" caveat on sInitTextBox can
-// be closed the same way (read its extra members off the frame arithmetic).
+// LR2.MAP names the constructor descriptor sInitLapTimer. Both builds copy its
+// sInitCObject base (0x34 bytes) and initialize the two capacity fields separately.
 struct sInitLapTimer : sInitCObject {
-    int f34;   // +0x34  -> cLapTimer+0x74
-    int f38;   // +0x38  -> cLapTimer+0x80
-    // The manager builds a plain sInitCObject first and copies it in, then zeroes the two extra ints; that
-    // copy-then-zero order is the OG's.
-    sInitLapTimer(const sInitCObject &base) : sInitCObject(base), f34(0), f38(0) {}
+    int maxLaps;   // +0x34  capacity of the lap history [inferred]
+    int maxBest;   // +0x38  capacity of the fastest-lap list [inferred]
+    sInitLapTimer(const sInitCObject &base) : sInitCObject(base), maxLaps(0), maxBest(0) {}
 };
 // [inferred] UpdateObject carries whole seconds out of the fractional part.
 // NewLap copies a zero time into the current lap, preserving the race time.
 struct sElapsedTime {
     float whole;
     float fraction;
+
+    sElapsedTime() : whole(0.0f), fraction(0.0f) {}
 
     void AddTime(float dt)
     {
@@ -68,18 +57,17 @@ struct cLapTimer : cObject {
     int    m_maxBest;                            // +0x80  capacity of m_bestTimes
     int    m_numBest;                            // +0x84
     float *m_bestTimes;                          // +0x88  sorted ascending
-    // ADDED 2026-08-13 (tick 13s). Declared-only; the call site is a masked reloc. **SIGNATURE ATTESTED**:
-    // LR2.MAP `__ct__9cLapTimerFP13sInitLapTimer`.
+    // LR2.MAP __ct__9cLapTimerFP13sInitLapTimer, inlined by the PAL manager.
     cLapTimer(sInitLapTimer *init);              // 0x004c17b0
-    int  GetObjectSize();                        // 0x004c1820  return 0x8c
+    virtual int GetObjectSize() { return sizeof(*this); }  // slot 20, 0x004c1820
     int  NewLap();                               // 0x004c1930 (PS2 NewLap__9cLapTimerFv) -- nonzero if the best table is empty or this lap beats its fastest entry
-    void InitialiseObject();                     // 0x004c18e0
+    virtual void objSlot4();                     // InitialiseObject, 0x004c18e0
+    virtual int objSlot5() { return 0; }         // ReInitialisable, PAL 0x002641b0
     // 0x004c1830 (vtable slot 6; PS2 UpdateObject__9cLapTimerFf 0x2641d0) -- advance the two running
     // fractional accumulators (+0x60 race, +0x68 lap) by dt and carry whole seconds into the
     // other float of each pair (+0x5c, +0x64). Returns 0 while the timer is held (+0x58 non-zero), 1 otherwise.
     virtual int objSlot6(float dt);              // UpdateObject(float)
-    ~cLapTimer();                                // 0x004c1920  vptr = 0x5363d8 + tail-jmp ~cObject 0x4a2ed0
-    void *ScalarDeletingDtor(char flags);        // 0x004c18c0  ??_G scalar deleting dtor (vtable slot 0)
+    virtual ~cLapTimer();                        // 0x004c1920, deleting destructor 0x004c18c0 (slot 0)
 };
 
 struct cLapTimerManager : cObject {   // size 0x80 (GetObjectSize)
@@ -88,15 +76,16 @@ struct cLapTimerManager : cObject {   // size 0x80 (GetObjectSize)
     int        m_memUsed;                        // +0x7c  floats handed out so far
     // 0x004c1a10. **NAME ORACLE-ATTESTED 2026-08-13**: the PS2 twin of
     // cCheckPointSupervisor::InitialiseObject calls it as __ct__16cLapTimerManagerFP12sInitCObject,
-    // which also fixes the parameter type. Declared-only; the call site is a masked reloc.
+    // which also fixes the parameter type.
     cLapTimerManager(sInitCObject *init);        // 0x004c1a10
-    int GetObjectSize();                         // 0x004c1a50  return 0x80
+    virtual int GetObjectSize() { return sizeof(*this); }  // slot 20, 0x004c1a50
     // 0x004c1a60 (vtable slot 4) -- grab the LapTimesMemStore, build all eight pooled cLapTimers from an
     // sInitLapTimer named "Lap Timer %d", then base-init and run each timer's own InitialiseObject.
-    void InitialiseObject();
+    virtual void objSlot4();                     // InitialiseObject
+    virtual int objSlot5() { return 0; }         // ReInitialisable, PAL 0x002641a0
     void RequestLapTimesMemStore(cLapTimer *timer, int a, int b);  // 0x004c1c50
     cLapTimer *GetLapTimer(int a, int b);        // 0x004c1be0  find a free timer, configure + return it
-    void ShutDownObject();                       // 0x004c1b80 (slot 7) shut down + delete the 8 timers + free the mem store
+    virtual void objSlot7();                     // ShutDownObject, 0x004c1b80
 };
 
 // cTimerText — a small value class holding the rendered race time as TEXT: eight characters "MM:SS.CC"

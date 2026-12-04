@@ -2,8 +2,17 @@
 
 #include "RaceStart.h"
 #include "RaceControl.h"   // cRaceManager (g_raceMgr->m_restartArg)
+#include <math.h>
 
 void operator delete(void* p);                  // 0x004a41b0
+
+// Start-light timing and power constants [names inferred].
+static const float kStartLightInterval = 0.8f;       // 0x0052f7c0
+static const float kStartLinePowerWindow = 0.25f;    // 0x0052f7d0
+static const float kMaxStartLinePower = 1.0f;        // 0x0052f7d4
+static const float kMinStartLinePower = 0.25f;       // 0x0052f7d8
+static const float kIdealStartTime = 3.0f * kStartLightInterval - kStartLightInterval;  // 0x0055e240
+static const float kInvStartLinePowerWindow = 1.0f / kStartLinePowerWindow;             // 0x0055e1b8
 
 // cStartLightsManager::~cStartLightsManager()  (OG 0x0040f3c0, 0x0b bytes) — vtable 0x0052f8ac store + jmp
 // ~cObject (0x004a2ed0), compiler-emitted from the empty body on the real cObject subclass. cStartLights (the
@@ -169,6 +178,28 @@ void cStartLightsManager::SetLightColour(int index, int colour)
         col.c *= s;  dst->c = col.c;
         col.d *= s;  dst->d = col.d;
     }
+}
+
+// cStartLightsManager::CalcCurrPossStartLinePower()  (OG 0x00410280, PAL 0x002b4db0)
+float cStartLightsManager::CalcCurrPossStartLinePower()
+{
+    if (m_sequence == -1)
+        return -1.0f;
+    if (m_sequence >= 4)
+        return 0.0f;
+    if (m_sequence == 0)
+        return -1.0f;
+
+    float offset = (m_sequence - 1) * kStartLightInterval
+                 + (kStartLightInterval - m_sequenceTimeRemaining) - kIdealStartTime;
+    if (offset < -kStartLinePowerWindow)
+        return -1.0f;
+    if (offset > kStartLinePowerWindow)
+        return 0.0f;
+
+    return (kMaxStartLinePower - kMinStartLinePower)
+         * (kStartLinePowerWindow - (float)fabs(offset)) * kInvStartLinePowerWindow
+         + kMinStartLinePower;
 }
 
 // cStartOfRace::ShutDownObject()  (OG 0x00410470, 0x21 bytes; vtable slot 7) — shut down the child object

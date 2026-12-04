@@ -70,7 +70,7 @@ struct cStartLightsManager : cObject {
     cStartLights   m_lights;             // +0x5c..+0x8b embedded light bank
     void          *m_lightSlots[3];      // +0x8c  per-light records (SetLightColour writes a colour at +0x30)
     int            m_sequence;           // +0x98  (End resets to -1)
-    char           pad9c[0xa0 - 0x9c];
+    float          m_sequenceTimeRemaining; // +0x9c  seconds until the next light [inferred]
     cStartSlot38V *m_sounds[2];          // +0xa0/+0xa4 start-sound objects (RemoveStartSounds / End)
     char           pada8[0xac - 0xa8];
     cObject       *m_lightObject;        // +0xac  child game object (cLight embedded at +0x58, colour at +0x68)
@@ -96,6 +96,7 @@ struct cStartLightsManager : cObject {
     // here [[placeholder-enum-cast-convention]]; only the misleading spelling is fixed.
     void SetLightColour(int index, int colour);
     void End();                             // 0x00410040 cStartLightsManager::End() (ORACLE-NAMED t1080)
+    float CalcCurrPossStartLinePower();     // 0x00410280
 };
 
 // cStartOfRace — the start-of-race sequence object (name "Start of Race Manager" @0x53e95c, ctor 0x00410340
