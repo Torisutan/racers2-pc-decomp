@@ -45,7 +45,7 @@ def measure(row, label_override, agent):
         rec["cands"] = []
         return rec
     label = label_of(row, label_override)
-    if label and not label_override and VS.label_contradicted(cfg, label):
+    if label and not label_override and not pin_has_no_body(cfg, label) and VS.label_contradicted(cfg, label):
         label = None   # stored label's definition is annotated with ANOTHER row's address: re-resolve
     try:
         rec["cands"] = cands = [label] if label else candidate_labels(src, pc)
@@ -128,6 +128,24 @@ def rows_for(pcs, src, all_rows=False):
         out = [r for pc in pcs for r in con.execute(q + "f.pc = ?", (pc,)).fetchall()]
     con.close()
     return out
+
+
+def pin_has_no_body(cfg, label):
+    """A pinned label with no written definition (compiler-generated ??_G/??_E/adjustor thunk, or an implicit /
+    in-class ctor) cannot be 'contradicted' by an annotation -- label_contradicted would report it as such and
+    the address resolver would then pick a byte TWIN owned by another row (0x473aa0 -> ??0cExplosionSmokingDebris,
+    04.12.2026). Honour such a pin: if it is stale the label is simply absent from the obj and the match fails."""
+    if COMPILER_GENERATED.match(label or ""):
+        return True
+    import variant_search as VS
+    try:
+        text = open(cfg["src"], encoding="latin-1", newline="").read()
+        VS.find_definition(text, label, None, int(cfg["og_va"], 16))
+    except SystemExit:
+        return True
+    except Exception:
+        return False
+    return False
 
 
 def label_of(row, override):

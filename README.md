@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-04 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **12.4 %** of game code bytes `####..........................`  
+Byte-identical: **12.5 %** of game code bytes `####..........................`  
 Byte-identical: **28.8 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,076 (28.8 %) | 131,222 (12.4 %) |
+| Byte-identical with the original | 2,078 (28.8 %) | 131,570 (12.5 %) |
 | Reimplemented, accepted near-match | 55 | 23,249 |
-| Written, not yet byte-identical | 953 | 327,378 |
+| Written, not yet byte-identical | 951 | 327,030 |
 | Not yet written | 4,131 | 574,777 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,133
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 2,132
 - PS2 functions paired with their PC counterpart: 3,369 of 5,646 (59.7 %)
 
 <details><summary>Per source file</summary>
@@ -273,7 +273,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/water/Water.cpp` | 8/10 | 59.6 % |
 | `src/watercourse/WaterCourses.cpp` | 3/7 | 3.5 % |
 | `src/waterfalls/Waterfalls.cpp` | 13/16 | 41.3 % |
-| `src/waveforms/Waveforms.cpp` | 6/13 | 21.4 % |
+| `src/waveforms/Waveforms.cpp` | 8/13 | 60.7 % |
 | `src/weapons/LegoWeapons.cpp` | 10/10 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 8/10 | 46.0 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 9/12 | 34.2 % |

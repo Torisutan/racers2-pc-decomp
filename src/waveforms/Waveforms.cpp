@@ -11,99 +11,24 @@ extern void *operator new(unsigned int size);   // engine op-new wrapper (OG 0x0
 // Factory__9cWaveFormFRC13sInitWaveForm 0x35cc60) -- body-confirmed. Allocate the waveform subclass the
 // init record selects and hand it back; null when the allocation fails.
 //
-// Every arm is the same shape -- allocate 0x18, copy the four parameter dwords across, install the shape's
-// vtable -- differing only in which vtable goes in. The construction is INLINE on PC: the twin stores the
-// cWaveForm base vtable and then overwrites it with the derived one (two stores, a base ctor followed by a
-// derived ctor), while the PC build collapses that to the single derived store, so there is no ctor call
-// to reproduce here.
-//
-// Note the ORDER within each arm: the four fields are copied BEFORE the vtable goes in, and the pointer is
-// returned from inside the null check rather than falling out at the bottom.
+// PS2 twin shape: one `new <Shape>(init)` per arm. The inline cWaveForm ctor copies init +4..+0x10 by
+// mem-initializers and the empty shape ctor installs the vtable; MSVC drops the dead base vptr store, which
+// leaves the OG's "copy four dwords, then one vtable store" arm and the in-arm return of the new-expression.
 cWaveForm *cWaveForm::Factory(const sInitWaveForm &init)
 {
-    int *w;
     switch (init.type) {
-    case 1:
-        w = (int *)::operator new(0x18);
-        if (w != 0) {
-            w[1] = init.f04;
-            w[2] = init.f08;
-            w[3] = init.f0c;
-            w[4] = init.f10;
-            *w = (int)&cWaveFormTriangle_vt;
-            return (cWaveForm *)w;
-        }
-        break;
-    case 2:
-        w = (int *)::operator new(0x18);
-        if (w != 0) {
-            w[1] = init.f04;
-            w[2] = init.f08;
-            w[3] = init.f0c;
-            w[4] = init.f10;
-            *w = (int)&cWaveFormSquare_vt;
-            return (cWaveForm *)w;
-        }
-        break;
-    case 3:
-        w = (int *)::operator new(0x18);
-        if (w != 0) {
-            w[1] = init.f04;
-            w[2] = init.f08;
-            w[3] = init.f0c;
-            w[4] = init.f10;
-            *w = (int)&cWaveFormSaw_vt;
-            return (cWaveForm *)w;
-        }
-        break;
-    case 4:
-        w = (int *)::operator new(0x18);
-        if (w != 0) {
-            w[1] = init.f04;
-            w[2] = init.f08;
-            w[3] = init.f0c;
-            w[4] = init.f10;
-            *w = (int)&cWaveFormInvSaw_vt;
-            return (cWaveForm *)w;
-        }
-        break;
-    case 5:
-        w = (int *)::operator new(0x18);
-        if (w != 0) {
-            w[1] = init.f04;
-            w[2] = init.f08;
-            w[3] = init.f0c;
-            w[4] = init.f10;
-            *w = (int)&cWaveFormNoise_vt;
-            return (cWaveForm *)w;
-        }
-        break;
-    default:
-        w = (int *)::operator new(0x18);
-        if (w != 0) {
-            w[1] = init.f04;
-            w[2] = init.f08;
-            w[3] = init.f0c;
-            w[4] = init.f10;
-            *w = (int)&cWaveFormSin_vt;
-            return (cWaveForm *)w;
-        }
+    case 1:  return new cWaveFormTriangle(init);
+    case 2:  return new cWaveFormSquare(init);
+    case 3:  return new cWaveFormSaw(init);
+    case 4:  return new cWaveFormInvSaw(init);
+    case 5:  return new cWaveFormNoise(init);
+    default: return new cWaveFormSin(init);
     }
-    return 0;
 }
 
-// --- shape views + PhaseEvaluate (impl-tier1-waveforms-4rows-87b, 2026-10-18) ----------------------
-// The three shape view structs below and their PhaseEvaluate members: every body read from the retail
-// image this run (Ghidra disassemble_bytes on the four OG addresses; bytes in the per-row comments).
-//
-// LAYOUT: LISTING-DERIVED ONLY -- no PS2 struct dump exists; do NOT promote these views to include/ on
-// this evidence. +0x04/+0x08/+0x0c/+0x10 are copied verbatim by Factory (0x0047ad80, DONE, in this
-// file) from sInitWaveForm; +0x14 is read as the phase argument addend by all three PhaseEvaluate
-// bodies. cWaveForm is a SHARED spine type -- a second declaration of it here would be a dup-type
-// collision (docs/ai/autonomous-ops.md, 2026-10-18), so each view carries its own plain-data members
-// and NON-virtual member functions: MSVC emits no vtable from this file, and the DONE Factory golden,
-// which installs vtables through the extern *_vt symbols, cannot move. The TU-local-view idiom is
-// cLegoTyreMarks in src/car/LegoWheel.cpp:63 and the cSpline views in src/splines/Splines.cpp:26-45.
+// --- PhaseEvaluate bodies (impl-tier1-waveforms-4rows-87b, 2026-10-18) ---------------------------------
+// Every body read from the retail image (bytes in the per-row comments). The shape classes are the real
+// cWaveForm subclasses in include/Waveforms.h (04.12.2026; were TU-local non-virtual views).
 
 extern float g_pi533120;   // 0x00533120 (= 3.14159274f, bits 0x40490fdb read from the PE this run).
                            // Waveforms own pooled PI, NOT in include/PoolConstants.h -- declared
@@ -118,41 +43,8 @@ extern float g_pi533120;   // 0x00533120 (= 3.14159274f, bits 0x40490fdb read fr
 // object. Destination 0x00572734; the object is READ back by cWaveFormSin::PhaseEvaluate below.
 float gWaveTwoPi = g_pi533120 + g_pi533120;   // 0x00572734
 
-struct cWaveFormSin {
-    float PhaseEvaluate(float phase);   // 0x0047af30 (PS2 PhaseEvaluate__12cWaveFormSinFf 0x0035CF80)
-    float Evaluate(float t);            // 0x0047aef0 (PS2 Evaluate__ twin 0x0035CEB0)
 
-    int   vt;      // +0x00  shape vtable (0x0053312c), installed by Factory
-    float f04;     // +0x04  verbatim from sInitWaveForm.f04; added last -> output offset [inferred]
-    float f08;     // +0x08  verbatim from sInitWaveForm.f08; multiplied before f04 -> amplitude [inferred]
-    float f0c;     // +0x0c  verbatim from sInitWaveForm.f0c; added after the f10 scale in Evaluate -> phase offset [inferred]
-    float f10;     // +0x10  verbatim from sInitWaveForm.f10; scales Evaluate's time argument -> frequency [inferred]
-    float f14;     // +0x14  added to the phase argument before shaping (role read off all three bodies)
-};
 
-struct cWaveFormSaw {
-    float PhaseEvaluate(float phase);   // 0x0047b0d0 (PS2 PhaseEvaluate__12cWaveFormSawFf 0x0035D380)
-    float Evaluate(float t);            // 0x0047b090 (PS2 Evaluate__ twin 0x0035D2C0)
-
-    int   vt;      // +0x00  shape vtable (0x00533150), installed by Factory
-    float f04;     // +0x04  output offset [inferred]
-    float f08;     // +0x08  amplitude [inferred]
-    float f0c;     // +0x0c  phase offset [inferred]
-    float f10;     // +0x10  frequency [inferred]
-    float f14;     // +0x14  phase addend
-};
-
-struct cWaveFormInvSaw {
-    float PhaseEvaluate(float phase);   // 0x0047b130 (PS2 PhaseEvaluate__15cWaveFormInvSawFf 0x0035D480)
-    float Evaluate(float t);            // 0x0047b0f0 (PS2 Evaluate__ twin 0x0035D3C0)
-
-    int   vt;      // +0x00  shape vtable (0x00533144), installed by Factory
-    float f04;     // +0x04  output offset [inferred]
-    float f08;     // +0x08  amplitude [inferred]
-    float f0c;     // +0x0c  phase offset [inferred]
-    float f10;     // +0x10  frequency [inferred]
-    float f14;     // +0x14  phase addend
-};
 
 // cWaveFormSin::PhaseEvaluate(float)  (OG 0x0047af30, 0x18 bytes; PS2 0x0035CF80, size 0x4C) --
 //   return sin((phase + f14) * 2*PI) * f08 + f04;
@@ -205,55 +97,15 @@ float cWaveFormInvSaw::PhaseEvaluate(float phase)
 extern float g_neg1_52f2d4;   // 0x0052f2d4 (= -1.0f), TU-local per the non-shared pool convention
                               // (src/circularthing/CircularThing.cpp:23)
 
-struct cWaveFormTriangle {
-    float PhaseEvaluate(float phase);   // 0x0047afb0 (PS2 PhaseEvaluate__17cWaveFormTriangleFf 0x0035D0F0)
 
-    int   vt;      // +0x00  shape vtable (0x00533168)
-    float f04;     // +0x04  output offset [inferred]
-    float f08;     // +0x08  amplitude [inferred]
-    float f0c;     // +0x0c  phase offset [inferred]
-    float f10;     // +0x10  frequency [inferred]
-    float f14;     // +0x14  phase accumulator / addend
-};
 
-struct cWaveFormSquare {
-    float Evaluate(float t);            // 0x0047aff0 (PS2 Evaluate__15cWaveFormSquareFf 0x0035D1A0)
-    float PhaseEvaluate(float phase);   // 0x0047b050 (PS2 PhaseEvaluate__15cWaveFormSquareFf 0x0035D270)
-
-    int   vt;      // +0x00  shape vtable (0x0053315c)
-    float f04;
-    float f08;
-    float f0c;
-    float f10;
-    float f14;
-};
-
-struct cWaveFormNoise {
-    float PhaseEvaluate(float phase);   // 0x0047b1c0 (PS2 PhaseEvaluate__14cWaveFormNoiseFf 0x0035D5E0)
-
-    int   vt;      // +0x00  shape vtable (0x00533138)
-    float f04;
-    float f08;
-    float f0c;
-    float f10;
-    float f14;
-};
 
 // cWaveForm::~cWaveForm() [scalar deleting destructor]  (OG 0x0047aed0, 0x20; PS2 twin 0x0035C560)
 // The base dtor body is empty: restore the cWaveForm base vtable (0x00533174) and free on bit0 of the
 // hidden flag. Modelled on a TU-local view (cWaveForm itself is the shared spine type and stays
 // non-polymorphic in include/Waveforms.h).
-extern int cWaveForm_vt;   // 0x00533174
-extern void operator delete(void *p);
-struct cWaveFormBaseView {
-    void *ScalarDeletingDtor(char flags);
-};
-void *cWaveFormBaseView::ScalarDeletingDtor(char flags)
-{
-    *(int **)this = &cWaveForm_vt;
-    if (flags & 1) operator delete(this);
-    return this;
-}
+// Body: `virtual ~cWaveForm() {}` in include/Waveforms.h; MSVC emits ??_GcWaveForm (and the five
+// shape ??_G twins the OG linker folded onto it) from the real declarations.
 
 // cWaveFormSin::Evaluate(float)  (OG 0x0047aef0, 0x3c; PS2 0x0035CEB0)
 float cWaveFormSin::Evaluate(float t)

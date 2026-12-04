@@ -474,9 +474,6 @@
   "src/waterfalls/Waterfalls.cpp": {
    "OFFSET": 16
   },
-  "src/waveforms/Waveforms.cpp": {
-   "OFFSET": 1
-  },
   "src/weapons/WeaponBloodhound.cpp": {
    "OFFSET": 8
   },
