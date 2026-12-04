@@ -437,7 +437,7 @@ int cWeaponSlizer::PreventCollisionImpulse(cCollisionInfo *)
 // Override of cMobilePhysics slot 15 (`this` = +0x58 subobject; every `-0x58` is `this` as the weapon
 // object). While bouncing (state 4): tell the other party it was HIT BY SLIZER, then count the bounce --
 // on the 50th the weapon deactivates (primary slot 24 = DeactivateWeapon 0x00481500), otherwise the
-// bounce sound plays (cSoundEffect slot 13 = Play).
+// bounce sound plays (cSoundEffect slot 13 = StartSound).
 //
 // THE COMPARE OPERAND ORDER IS THE OPPOSITE OF THE BLOODHOUND'S: here retail is `cmp ecx,edx` with the
 // PARTICIPANT on the left. Read it per function.
@@ -458,7 +458,7 @@ void cWeaponSlizer::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &)
         lwSlot24();   // DeactivateWeapon (primary slot 24; see LegoWeapon.h for why it is unnamed)
         return;
     }
-    m_sndBounce->Play();
+    m_sndBounce->StartSound();
 }
 
 // The 20-byte block InitTrailParticles copies into every trail particle at +0x20 (the OG moves it with

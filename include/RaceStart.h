@@ -79,11 +79,7 @@ struct cStartLightsManager : cObject {
 
     virtual ~cStartLightsManager();      // 0x0040f3c0
     void LoadStartSounds();              // 0x0040f7e0 (PS2 0x2b4290) -- declared-only
-    // (cStartLights is declared below -- the light bank this manager owns.)
-    // ADDED 2026-08-13 (tick 13q). Declared-only; the call site is a masked reloc. The descriptor type is
-    // sInitCObject (Object.h), NOT a distinct "sInitStartOfRace" -- the PS2 twin of cStartOfRace::InitialiseObject
-    // inlines the whole chain down to __ct__7cObjectF8eObjTypeP12sInitCObjectP12cAtomPhysics(obj, 0x900, &desc),
-    // which names it. eObjType 0x900 is folded into the PC ctor.
+    // The PAL map names sInitStartLightsManager for this constructor. The current declaration uses its base.
     cStartLightsManager(sInitCObject *init);   // 0x0040f320
     int GetObjectSize();   // 0x0040f390 (PS2 cStartLightsManager::GetObjectSize) -- return 0xb8
     void ShutDownObject();                  // 0x0040f790 (vtable slot 7)
@@ -99,30 +95,34 @@ struct cStartLightsManager : cObject {
     float CalcCurrPossStartLinePower();     // 0x00410280
 };
 
-// cStartOfRace — the start-of-race sequence object (name "Start of Race Manager" @0x53e95c, ctor 0x00410340
-// = cStartOfRace(sInitCObject*) [was written "sInitStartOfRace" -- an invented name, corrected 13q], vtable
-// 0x0052f964, size 0x68; made inside cRaceManager setup, stored at
-// cRaceManager+0x6c). ??_G scalar-deleting-dtor 0x00410390; real ~cStartOfRace 0x004103b0. PS2 Race Start.cpp.
+// The PAL constructor at 0x002b4f00 names the descriptor. cRaceManager::InitialiseObject
+// copies the complete sInitCObject (0x34 bytes) into it on both platforms.
+struct sInitStartOfRace : sInitCObject {
+    sInitStartOfRace(const sInitCObject &base) : sInitCObject(base) {}
+};
+
+struct cEventList;
+
+// cRaceManager stores its "Start of Race Manager" pointer at +0x6c. The start object's PC vtable is 0x0052f964.
 struct cStartOfRace : cObject {
     int                  m_state;           // +0x58  start sequence state (End sets 6 = ended) [inferred]
-    char                 pad5c[0x60 - 0x5c];
+    float                m_elapsedTime;     // +0x5c  time accumulated in the current state [inferred]
     cStartLightsManager *m_lightsMgr;       // +0x60  built by InitialiseObject
-    char                 pad64[0x68 - 0x64];
+    cEventList          *m_script;          // +0x64  UpdateObject saves the result of GetStartOfRaceScript [inferred]
 
-    // ADDED 2026-08-13 (tick 13q). Declared-only. Its descriptor is sInitCObject, NOT the "sInitStartOfRace"
-    // this header used to name in a comment -- see cStartOfRace::InitialiseObject in the .cpp for the proof.
-    cStartOfRace(sInitCObject *init);       // 0x00410340 (called by cRaceManager::InitialiseObject 0x0040ba40)
+    cStartOfRace(sInitStartOfRace *init);   // 0x00410340
     virtual ~cStartOfRace();                // 0x004103b0 (??_G 0x00410390 is compiler-emitted)
-    int  GetObjectSize();                   // 0x00410380 (PS2 cStartOfRace::GetObjectSize) -- return 0x68
-    void InitialiseObject();                // 0x004103c0 (vtable slot 4) — build the lights manager into +0x60
-
-    void ShutDownObject();                  // 0x00410470 (vtable slot 7) — child @+0x60 teardown + base
+    virtual void objSlot4();                // InitialiseObject, 0x004103c0
+    virtual int  objSlot6(float dt);        // UpdateObject, 0x004104a0
+    virtual void objSlot7();                // ShutDownObject, 0x00410470
+    virtual int  GetObjectSize();           // slot 20, 0x00410380
     void End();                             // 0x004107b0 — mark ended (state@+0x58=6) + reset the lights mgr @+0x60
     void RestartTimersAndObjects();         // 0x004107c0 — reinit all objects/managers + reset the frame timer
 };
 
 typedef char cStartLights_size_is_0x30[(sizeof(cStartLights) == 0x30) ? 1 : -1];
 typedef char cStartLightsManager_size_is_0xb8[(sizeof(cStartLightsManager) == 0xb8) ? 1 : -1];
+typedef char sInitStartOfRace_size_is_0x34[(sizeof(sInitStartOfRace) == 0x34) ? 1 : -1];
 typedef char cStartOfRace_size_is_0x68[(sizeof(cStartOfRace) == 0x68) ? 1 : -1];
 
 #endif // RACESTART_H

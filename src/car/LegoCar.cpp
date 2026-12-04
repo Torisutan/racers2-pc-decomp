@@ -254,7 +254,7 @@ void cLegoCar::EnableCar()
 // object at +0x28c. Declared once, up here, so the earlier of the two functions can see it -- minting a
 // second identical view would have created a duplicate symbol for one slot.
 // (sPitFixView -> UNIFIED 30.11.2026: both receivers are cLegoCar::soundObjects[] entries, [5] pit hum and
-// [8] chassis broken, and slot 13 is cSoundEffect::Play.)
+// [8] chassis broken, and slot 13 is cSoundEffect::StartSound.)
 
 // cLegoCar::ApplyChassisDamage(float)  (OG 0x00444530, 0x49)  [name inferred -- see below]
 // -- take `dmg` off the chassis health, and if that empties it, zero the field, blow every brick off the
@@ -288,7 +288,7 @@ void cLegoCar::ApplyChassisDamage(float dmg)
     if (health <= g_zero52f2f0) {
         chassisHp = 0.0f;
         brickManager->DetatchAllBricks(5.0f);
-        soundObjects[8]->Play();   // chassis-broken sound
+        soundObjects[8]->StartSound();   // chassis-broken sound
     }
 }
 
@@ -333,7 +333,7 @@ void cLegoCar::RepairTheCarTotally()
 void cLegoCar::NotifyPitFix(float t)
 {
     if (f_2ac == g_zero52f2f0)
-        soundObjects[5]->Play();   // pit-hum sound
+        soundObjects[5]->StartSound();   // pit-hum sound
     f_2ac = gPitFixTimer;
     if (f_2a8 == g_zero52f2f0) {
         f_2a8 = 0.1f;
@@ -1911,15 +1911,15 @@ Quaternion *cLegoRacer::GetOrientation() { return &m_orientation; }
 // (cCarMotionSub view RETIRED 2026-12-02: its slot-19 "KillMotion" is cMobilePhysics::ZeroKineticEnergy,
 // reached through cLegoCar's real +0x58 secondary base -- see RequestKillMotion.)
 
-// (cBrickSoundObj -> UNIFIED 30.11.2026 into cSoundEffect: soundObjects[6]/[7], slot 13 = Play.)
+// (cBrickSoundObj -> UNIFIED 30.11.2026 into cSoundEffect: soundObjects[6]/[7], slot 13 = StartSound.)
 
 // cLegoCar — base class of cLegoRacer (Lego Car.cpp TU).
 #include "LegoCar.h"   // cLegoCar spine (RepairChassis/RequestKillMotion/PlayAttatch/DetatchBrickSound)
 
 // cLegoCar::PlayAttatchBrickSound() / PlayDetatchBrickSound() — OG 0x4447d0 / 0x4447e0. Tail-forward to the
-// attach/detach brick-sound object (ptr @+0x284 / +0x288) via its virtual Play() (vtable +0x34).
-void cLegoCar::PlayAttatchBrickSound() { soundObjects[6]->Play(); }
-void cLegoCar::PlayDetatchBrickSound() { soundObjects[7]->Play(); }
+// attach/detach brick-sound object (ptr @+0x284 / +0x288) via its virtual StartSound() (vtable +0x34).
+void cLegoCar::PlayAttatchBrickSound() { soundObjects[6]->StartSound(); }
+void cLegoCar::PlayDetatchBrickSound() { soundObjects[7]->StartSound(); }
 
 // cLegoCar::RequestKillMotion(float) — OG 0x4449e0. Store the kill-motion time (cCar::m_killMotionTime @+0x1b0),
 // then zero the body's kinetic energy: cMobilePhysics slot 19 (vtable +0x4c), reached through the +0x58
@@ -2858,37 +2858,37 @@ void cLegoCar::InitialiseObject()
         // 0x00441D6F..0x00441F7B -- per-object configuration, in retail order. Every call RELOADS the
         // handle from this+0x26C..+0x28C (`mov ecx,[ebp+...]` immediately before each `mov edx,[ecx]`),
         // so each line spells the field access again rather than caching a pointer.
-        this->soundObjects[0]->slot6(0.0f, 0.0f);   // 0x00441D7B
+        this->soundObjects[0]->SetVol(0.0f, 0.0f);   // 0x00441D7B
         this->soundObjects[0]->slot7(0.0f);         // 0x00441D88
         this->soundObjects[0]->slot2(0x5C0);        // 0x00441D98
-        this->soundObjects[1]->slot6(0.0f, 0.0f);   // 0x00441DA7
+        this->soundObjects[1]->SetVol(0.0f, 0.0f);   // 0x00441DA7
         this->soundObjects[1]->slot7(0.0f);         // 0x00441DB4
         this->soundObjects[1]->slot2(0x5C0);        // 0x00441DC4
-        this->soundObjects[2]->slot6(0.0f, 0.0f);   // 0x00441DD3
+        this->soundObjects[2]->SetVol(0.0f, 0.0f);   // 0x00441DD3
         this->soundObjects[2]->slot7(0.0f);         // 0x00441DE0
         this->soundObjects[2]->slot2(0x580);        // 0x00441DF0
         this->soundObjects[2]->Stop();              // 0x00441DFB
-        this->soundObjects[3]->slot6(0.7f, 0.7f);   // 0x00441E10  3F333333h x2
+        this->soundObjects[3]->SetVol(0.7f, 0.7f);   // 0x00441E10  3F333333h x2
         this->soundObjects[3]->slot7(1.0f);         // 0x00441E20  3F800000h
         this->soundObjects[3]->slot2(0x5C0);        // 0x00441E30
         this->soundObjects[3]->Stop();              // 0x00441E3B
-        this->soundObjects[4]->slot6(0.7f, 0.7f);   // 0x00441E50
+        this->soundObjects[4]->SetVol(0.7f, 0.7f);   // 0x00441E50
         this->soundObjects[4]->slot7(1.0f);         // 0x00441E60
         this->soundObjects[4]->slot2(0x1C0);        // 0x00441E70
         this->soundObjects[4]->Stop();              // 0x00441E7B
-        this->soundObjects[5]->slot6(0.7f, 0.7f);   // 0x00441E90
+        this->soundObjects[5]->SetVol(0.7f, 0.7f);   // 0x00441E90
         this->soundObjects[5]->slot7(1.0f);         // 0x00441EA0
         this->soundObjects[5]->slot2(0x580);        // 0x00441EB0
         this->soundObjects[5]->Stop();              // 0x00441EBB
-        this->soundObjects[6]->slot6(0.9f, 0.9f);   // 0x00441ED0  3F666666h x2
+        this->soundObjects[6]->SetVol(0.9f, 0.9f);   // 0x00441ED0  3F666666h x2
         this->soundObjects[6]->slot7(1.0f);         // 0x00441EE0
         this->soundObjects[6]->slot2(0x180);        // 0x00441EF0
         this->soundObjects[6]->Stop();              // 0x00441EFB
-        this->soundObjects[7]->slot6(0.9f, 0.9f);   // 0x00441F10
+        this->soundObjects[7]->SetVol(0.9f, 0.9f);   // 0x00441F10
         this->soundObjects[7]->slot7(1.0f);         // 0x00441F20
         this->soundObjects[7]->slot2(0x180);        // 0x00441F30
         this->soundObjects[7]->Stop();              // 0x00441F3B
-        this->soundObjects[8]->slot6(0.9f, 0.9f);   // 0x00441F50
+        this->soundObjects[8]->SetVol(0.9f, 0.9f);   // 0x00441F50
         this->soundObjects[8]->slot7(1.0f);         // 0x00441F60
         this->soundObjects[8]->slot2(0x180);        // 0x00441F70
         this->soundObjects[8]->Stop();              // 0x00441F7B

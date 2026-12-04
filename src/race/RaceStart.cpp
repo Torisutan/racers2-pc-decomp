@@ -21,6 +21,12 @@ cStartLightsManager::~cStartLightsManager()
 {
 }
 
+// cStartOfRace::cStartOfRace(sInitStartOfRace*) (PC 0x00410340, PAL 0x002b4f00)
+cStartOfRace::cStartOfRace(sInitStartOfRace *init)
+    : cObject(eObjType(9), init, 0), m_state(6), m_elapsedTime(0.0f), m_lightsMgr(0)
+{
+}
+
 // cStartOfRace::~cStartOfRace()  (OG 0x004103b0, 0x0b bytes) — vtable 0x0052f964 store + jmp ~cObject, from the
 // empty body. ??_G 0x00410390 is compiler-generated.
 cStartOfRace::~cStartOfRace()
@@ -204,7 +210,7 @@ float cStartLightsManager::CalcCurrPossStartLinePower()
 
 // cStartOfRace::ShutDownObject()  (OG 0x00410470, 0x21 bytes; vtable slot 7) — shut down the child object
 // @+0x60 (slot 7), then delete it if non-null (slot 0), then run the cObject base teardown.
-void cStartOfRace::ShutDownObject()
+void cStartOfRace::objSlot7()
 {
     m_lightsMgr->objSlot7();                  // virtual ShutDownObject (slot 7, unconditional)
     delete m_lightsMgr;                       // null test + slot 0 (scalar deleting dtor)
@@ -243,7 +249,7 @@ int cStartLightsManager::GetObjectSize()
 // cStartOfRace scalar-deleting/real dtors at 0x00410390/0x004103b0. cScreenPrint recorded as an alias.
 int cStartOfRace::GetObjectSize()
 {
-    return 0x68;
+    return sizeof(*this);
 }
 
 #include "Particles.h"   // gParticleManager @0x0067a318 (VALUE global) + cParticleManager::GetParticle
@@ -325,27 +331,18 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern char g_ownerName553888[];   // 0x00553888
 
 // cStartOfRace::InitialiseObject()  (OG 0x004103c0, 0xae bytes; PS2 0x2b4ff0, vtable slot 4) — first time
-// through, build the start-lights manager into +0x60 from an sInitCObject descriptor and mark it with flag
-// 0x400000; then the cObject base init; then run the manager's own InitialiseObject (its vtable slot 4).
+// through, build the start-lights manager into +0x60. Initialise the base, dispatch the lights manager's
+// InitialiseObject (slot 4), then set its persistent flag (0x400000).
 //
 // SIZE 0xae RE-DERIVED AND CONFIRMED CORRECT: `ret` at 0x0041046d, two `90` bytes, next function
 // ShutDownObject at the 16-byte-aligned 0x00410470.
 //
-// **THERE IS NO `sInitStartOfRace`.** The 13m deferral on cRaceManager::InitialiseObject 0x0040ba40 assumed
-// the 0x34-byte descriptor built here was a distinct type, because include/RaceStart.h named one in a
-// comment. The PS2 twin settles it: it inlines the whole construction chain down to
-// __ct__7cObjectF8eObjTypeP12sInitCObjectP12cAtomPhysics(obj, 0x900, &desc) — the descriptor is the same
-// **sInitCObject** that 13p defined in Object.h. The invented name was the only thing blocking this pair.
-//
-// THE EXTRA COPY IS A SECOND NAMED OBJECT, not a different type. Unlike cCheckPointSupervisor (13p, two
-// `rep movsd`), the OG here emits a THIRD `rep movsd` of 0xd dwords = the whole 0x34 descriptor, into a
-// second frame slot whose address is what the ctor actually receives. That is a plain copy-construction:
-// sInitCObject has no user copy ctor, so VC6 renders the memberwise copy as one block move. The PS2 twin
-// carries the same doubling (two {head, String24, String24} groups), so it is source, not a PC artifact.
+// The lights manager receives a separate 0x34-byte descriptor. Both builds copy the packed control
+// word and two String24 objects before passing the copy to the child constructor.
 //
 // The head is 2 here — the twin's cObjectControl args are (1,0,0,0,0,0,0), constant-folded by VC6 to a
 // single immediate store, exactly as in 13p (where (0,0,0,0,0,0,0) folded to 0).
-void cStartOfRace::InitialiseObject()
+void cStartOfRace::objSlot4()
 {
     if ((m_objControl & 0x800000) == 0) {
         sInitCObject init(2, String24("Start Lights Manager"), String24(g_ownerName553888));

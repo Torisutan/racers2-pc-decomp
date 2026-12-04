@@ -331,17 +331,14 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern char g_ownerName553888[];   // 0x00553888
 
 // cRaceManager::InitialiseObject()  (OG 0x0040ba40, 0xa2 bytes; PS2 0x2ab400, vtable slot 4) -- run the cObject
-// base init, then build the cStartOfRace into +0x6c from an sInitCObject descriptor, run its own
+// base init, then build the cStartOfRace into +0x6c from an sInitStartOfRace descriptor, run its own
 // InitialiseObject (vtable slot 4) and mark it with flag 0x400000.
 //
 // SIZE 0xa2 RE-DERIVED AND CONFIRMED CORRECT: `ret` at 0x0040bae1, fourteen `90` bytes, next function
 // cRaceManager::ShutDownObject at the 16-byte-aligned 0x0040baf0.
 //
-// **DEFERRED AT TICK 13m, UNBLOCKED AT 13q.** The deferral said this needed a type called `sInitStartOfRace`.
-// No such type exists: it was a name invented in an include/RaceStart.h comment. The descriptor is the
-// sInitCObject that 13p defined, proven by the PS2 twin of cStartOfRace::InitialiseObject (0x2b4ff0), which
-// inlines the chain down to __ct__7cObjectF8eObjTypeP12sInitCObjectP12cAtomPhysics(obj, 0x900, &desc).
-// The two functions are near-identical twins; see src/race/RaceStart.cpp for the shared construction shape.
+// PAL passes a separate copy of the object descriptor to __ct__12cStartOfRaceFP16sInitStartOfRace.
+// PC copies the same thirteen dwords.
 //
 // THE TWO PLACES THIS DIFFERS FROM ITS SIBLING, both read straight off the listing:
 //   * the base init runs FIRST and UNCONDITIONALLY -- there is no `& 0x800000` first-time guard here;
@@ -352,7 +349,7 @@ void cRaceManager::InitialiseObject()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
     sInitCObject init(2, String24("Start of Race Manager"), String24(g_ownerName553888));
-    sInitCObject arg = init;
+    sInitStartOfRace arg(init);
     void *mem = ::operator new(0x68);
     cStartOfRace *sor = mem ? new (mem) cStartOfRace(&arg) : 0;
     m_startOfRace = sor;

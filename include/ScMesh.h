@@ -1,37 +1,23 @@
 #ifndef LR2_SCMESH_H
 #define LR2_SCMESH_H
 
-// scMesh — the collision-geometry record owned by scTerrain (@scTerrain+4) and by an scAABBtree node
-// (@node+8). PS2 oracle: scMesh.cpp (LR2.MAP attests scMesh::Delete / scMesh::Reset there); PC cluster
-// ~0x004fb0xx, audited BY ADDRESS. An scMesh owns two heap buffers (@+0 vertices, @+4 indices).
-//
-// SPINE HOME, created 2026-07-30 (alias closure). The definition previously lived .cpp-LOCAL in
-// src/collision/ScMesh.cpp, so the two consuming TUs could not reach it and each invented its own view --
-// `scMeshDelView` (ScAABBtree.cpp: Delete + Reset) and `scTerrainMeshView` (ScTerrain.cpp: Delete +
-// Allocate). Between them that minted FOUR duplicate mangled names for three real functions. Promoting the
-// canonical here is what makes the collapse possible at all; a .cpp-local canonical is not reachable, so
-// "there is no home" is itself the blocker, not a reason to leave the aliases.
-//
-// Allocate is declared here from the ScTerrain.cpp view's own attribution (`scMesh::Allocate 0x004fb080`);
-// it has no reconstructed body yet, so it stays declared-only.
-// scVertex is oracle-attested as a TYPE (__defctor__8scVertexFv in scMesh.cpp) and is 0x18 bytes, two
-// Vector triples -- see the canonical definition in src/collision/ScMesh.cpp. Only a POINTER to it is
-// needed here, so a forward declaration is enough and no layout is asserted.
-#include "Maths.h"    // Vector -- scVertex holds two of them
+// scMesh owns the triangle and vertex arrays used by scTerrain and scAABBtree.
+#include "Maths.h"
 
-// scVertex -- oracle-attested as a TYPE (LR2.MAP: __defctor__8scVertexFv in scMesh.cpp,
-// Interpolate__8scVertexFRC8scVertexRC8scVertexf in scTriangle.cpp). 0x18 bytes, two Vector triples.
-//
-// PROMOTED here 2026-09-02 tick 219 from its TU-local home in src/collision/ScMesh.cpp. It had to move:
-// scTriangle::ResetIndices does real POINTER ARITHMETIC over this type -- the OG divides a pointer delta
-// by 0x18 with the 0x2aaaaaab reciprocal -- so a second consumer needs the COMPLETE type, not a forward
-// declaration. Writing that arithmetic on ints instead would let the compiler cancel the divide against
-// the re-multiply and emit something else entirely. This header is the documented spine home, so the
-// canonical moves here rather than a second TU-local view being minted (see the note at the top).
+// PAL's array-construction thunk (0x00261220) clears both vectors. The PC caller
+// prepares the two zero vectors in reverse argument order, then copies them
+// into the fields in declaration order. The reference parameters are inferred.
 struct scVertex {
     Vector m_a;
     Vector m_b;
+
+    scVertex(const Vector &a = Vector(0.0f, 0.0f, 0.0f),
+             const Vector &b = Vector(0.0f, 0.0f, 0.0f)) : m_a(a), m_b(b) {}
 };
+
+struct scOBox;
+struct scColl;
+struct cCollisionInfo;
 
 // scTriangle -- oracle-attested as a TYPE (scTriangle.cpp owns RayIntersect/Intersect overloads and a
 // pTrianglesArray global). STRIDE 0x1c, proved from the bytes four times over: scMesh::Read scales its
@@ -73,7 +59,11 @@ struct scTriangle {
     // sizeof(scVertex) = 0x18 via the 0x2aaaaaab reciprocal. Arg order is proved by the caller: it pushes
     // the old base first and the new base second, so the NEW base is argument one. [declared-only]
     void ResetIndices(scVertex *newBase, scVertex *oldBase);
+    int Intersect(const scOBox &box, scColl &coll) const;   // 0x0050c410
+    int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info) const;   // 0x0050bfd0
 };
+
+extern scTriangle *pTrianglesArray;   // 0x006ff018
 
 // scCollEdgeSlot -- one slot of scColl's EDGE array. Stride 0x10 is PROVEN (`shl ecx,4` at 0x0050bcb6
 // sizes the index, and scColl::FindEdgeWithPoint 0x0050bbd7-0x0050bbeb scans from base +0x00 stepping
@@ -140,6 +130,9 @@ struct scColl {
     int            edgeCount;   // +0x1a94  cap 32 (0x0050bc9d read, 0x0050bca3 cmp, 0x0050bcc4 write)
     int            pointCount;  // +0x1a98  cap 32 (0x0050b916 read, 0x0050b9a1 cmp, 0x0050b9dd write,
                                 //         0x0050ba4f `dec` on the plane holder's recycle path)
+
+    int FindEdgeWithPoint(const scVertex *vertex) const;   // 0x0050bbd0
+    int FindPoint(const scVertex *vertex) const;           // 0x0050bc00
 };                              // 0x1a9c IS A PROVEN FLOOR, NOT A PROVEN sizeof: the highest proven
                                 //         member is +0x1a98 + 4 and NOTHING bounds what the OG may place
                                 //         after it. No type embeds scColl by value anywhere yet -- every
@@ -148,15 +141,9 @@ struct scColl {
                                 //         ever added, this floor must be re-measured first.
 
 struct scSphere;   // include/ScSphere.h
-struct scOBox;     // include/CollisionSystem.h
 
 struct scMesh {
-    // DATA MEMBERS spelled 2026-11-27 (matcher-4, scTerrain batch). ADDITIVE: no TU embeds scMesh by value
-    // or takes sizeof it (all consumers reach it through a pointer), and every existing member body keeps its
-    // own access form, so no codegen moves. Offsets/roles are the ones this header already attests:
-    // triangle pointer @+0 / vertex pointer @+4 (scMesh::Delete frees both), vertex count @+8 and triangle
-    // count @+0xc (scMesh::Write, scMesh::Read strides 0x18 / 0x1c; scTerrain::Build stores 0x5a / 0x90 to
-    // them right after Allocate(nVerts = 0x5a, nTris = 0x90)).
+    // Read/Write use strides of 0x1c for triangles and 0x18 for vertices.
     scTriangle *m_triangles;     // +0x00
     scVertex   *m_vertices;      // +0x04
     int         m_numVertices;   // +0x08
@@ -165,12 +152,13 @@ struct scMesh {
     // 0x004fb2c0 (PS2 Intersect__6scMeshFR8scSphereR6scColl 0x00261410) [declared-only]. Return value is
     // passed straight through by scTerrain::Intersect(scSphere&,scColl&), so it is a value (int).
     int  Intersect(scSphere &s, scColl &c);
-    // 0x004fb380 (PS2 Intersect__6scMeshFR6scOBoxR6scColl 0x00261510) [declared-only]
+    // 0x004fb380 (PAL 0x00261510)
     int  Intersect(scOBox &b, scColl &c);
+    int  RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info);   // 0x004fb460
 
     void Reset();                 // 0x004fb040  clear the four record fields (@+0/+4/+8/+0xc)
     void Delete();                 // 0x004fb050  op-delete the two owned buffers, then Reset
-    void Allocate(int a, int b);   // 0x004fb080  [declared-only; masked reloc]
+    void Allocate(int nVerts, int nTris);   // 0x004fb080
     // 0x004faa90 (PS2 Read__6scMeshFPc 0x00268dd0, scFile Read.cpp). Named 2026-09-02 tick 217 from the
     // oracle CALL TREE, which gives scAABBtree::Read exactly two children -- scMesh::Read and
     // GetSubdivisionInfo -- and PC scAABBtree::Read 0x004fa9a0 makes exactly two calls, to this and to

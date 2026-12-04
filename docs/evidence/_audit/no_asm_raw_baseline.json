@@ -39,6 +39,10 @@
   "src/award/GoldenBrick.cpp": {
    "OFFSET": 7
   },
+  "src/battle/BattleControl.cpp": {
+   "CHARARITH": 1,
+   "OFFSET": 9
+  },
   "src/bonusgame/ArcticBonusGame.cpp": {
    "OFFSET": 1
   },
@@ -123,16 +127,13 @@
    "OFFSET": 1
   },
   "src/collision/CollisionSFXHolder.cpp": {
-   "OFFSET": 6
+   "OFFSET": 1
   },
   "src/collision/ScHierarchy.cpp": {
-   "OFFSET": 42
+   "OFFSET": 29
   },
   "src/collision/ScInterfaceImplementation.cpp": {
    "OFFSET": 1
-  },
-  "src/collision/ScMesh.cpp": {
-   "OFFSET": 9
   },
   "src/collision/ScOBBox.cpp": {
    "CHARARITH": 1,

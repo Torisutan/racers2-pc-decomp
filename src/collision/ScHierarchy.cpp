@@ -1,27 +1,17 @@
-// ScHierarchy.cpp — scChilds, the collision-shell hierarchy node (PS2 oracle: scHierarchy.cpp, per LR2.MAP:
-// scChilds::AddCollisionObjects / Read / ctor all found in scHierarchy.cpp). PC cluster ~0x004fa6xx, audited
-// BY ADDRESS. scChilds owns a heap array of child cCollisionShells (@+0xc, count @+0x10) plus two scratch
-// buffers (@+0, @+4). Backend: base.
+// ScHierarchy.cpp — scChilds owns the child transforms, their shell indices and the child shells.
+// LR2.MAP places these methods in scHierarchy.cpp.
 
 #include "CollisionSystem.h"    // cCollisionSystem::FreeMemory (0x4b9890, static), cCollisionShell
 #include <string.h>            // memcpy -- the three variable-length copies Write inlines
-extern void operator delete(void *p);   // 0x004a41b0 engine op-delete
 
-// scChilds — minimal view; fields accessed by raw offset.
-// Offsets used by AddCollisionObjects, read off the OG: physics base @+0x00 (stride 0x30 per child),
-// index array @+0x04, CHILD COUNT @+0x08, shell array @+0x0c.
-// scChilds is defined (with its data members) in include/CollisionSystem.h since 03.12.2026.
-extern void *operator new(unsigned int n);   // 0x004a4190
-
-// scChilds::scChilds()  (OG 0x004fa5e0, 0x13 bytes; PS2 0x335ce0) — zero the five record fields
-// (@+0/+4/+8/+0xc/+0x10) and return this. Body-confirmed == PS2 scChilds default ctor.
+// scChilds::scChilds() (OG 0x004fa5e0, PS2 0x00335ce0)
 scChilds::scChilds()
 {
-    *(int *)this = 0;
-    *(int *)((char *)this + 4) = 0;
-    *(int *)((char *)this + 8) = 0;
-    *(int *)((char *)this + 0xc) = 0;
-    *(int *)((char *)this + 0x10) = 0;
+    m_physics = 0;
+    m_index = 0;
+    m_numPhysics = 0;
+    m_shells = 0;
+    m_numShells = 0;
 }
 
 // scChilds::GetPhysics(int) const  (OG 0x004fa8b0, 0x11 bytes; PS2 GetPhysics__8scChildsCFi 0x00336400)
@@ -36,25 +26,20 @@ const scPhysics *scChilds::GetPhysics(int id) const
     return (const scPhysics *)(*(char *const *)this + id * 0x30);
 }
 
-// scChilds::~scChilds()  (OG 0x004fa600, 0x61 bytes; PS2 0x335d00, non-virtual RealDtor) — release the child-
-// shell array (@+0xc, count @+0x10): FreeMemory every child through the collision system (reloading the base +
-// count each iteration), op-delete the array, then op-delete the two scratch buffers (@+0, @+4) if present and
-// clear the size fields (@+8, @+0x10). this-null-guard + op-delete of scChilds itself live in the scalar-
-// deleting wrapper. == PS2 (PS2 renders the buffer frees as delete[] with the alloc-header offset; the PC build
-// calls plain operator delete — PC behaviour is canonical).
+// scChilds::~scChilds() (OG 0x004fa600, PS2 0x00335d00)
 scChilds::~scChilds()
 {
-    if (*(cCollisionShell ***)((char *)this + 0xc) != 0) {
-        for (int i = 0; i < *(int *)((char *)this + 0x10); i++)
-            cCollisionSystem::FreeMemory((*(cCollisionShell ***)((char *)this + 0xc))[i]);
-        operator delete(*(void **)((char *)this + 0xc));
+    if (m_shells) {
+        for (int i = 0; i < m_numShells; i++)
+            cCollisionSystem::FreeMemory(m_shells[i]);
+        delete[] m_shells;
     }
-    if (*(void **)this != 0)
-        operator delete(*(void **)this);
-    if (*(void **)((char *)this + 4) != 0)
-        operator delete(*(void **)((char *)this + 4));
-    *(int *)((char *)this + 8) = 0;
-    *(int *)((char *)this + 0x10) = 0;
+    if (m_physics)
+        delete[] m_physics;
+    if (m_index)
+        delete[] m_index;
+    m_numPhysics = 0;
+    m_numShells = 0;
 }
 
 // scChilds::AddCollisionObjects(cCollisionObject*, int&)  (OG 0x004fa7f0, 0xbd bytes; PS2 0x003362e0, 288B)
