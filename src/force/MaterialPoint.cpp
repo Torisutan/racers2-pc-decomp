@@ -6,39 +6,10 @@
 #include "BaseForceObjects.h"
 #include "Maths.h"   // Vector
 
-// A CAST-ONLY view of the contacted body (cMaterialPoint::f00) for the vtable slots this TU dispatches
-// through (slot 0 from InitialiseWR, slots 5 and 6 from Initialise). The canonical cAtomPhysics lives in
-// MobilePhysics.h and spells only slot 0 there; slots 1..6 are unmodelled, and that header reaches 85 TUs
-// across 49 directories -- so the slots are reached HERE by cast instead. Deliberately NOT named
-// cAtomPhysics: a same-named second definition would shadow the canonical one.
-//
-// SLOTS 5 AND 6 ARE ORACLE-NAMED, and the RETURN TYPE picks which is which -- not the slot order.
-// LR2.MAP lists exactly two nullary const cAtomPhysics accessors, GetPosition__12cAtomPhysicsCFv and
-// GetRotationMat__12cAtomPhysicsCFv (both inlined on PS2 -- they appear in the address-less .mwcats_
-// section under Material Point.cpp among others, which is why they are virtual calls here and none
-// there). Slot 6's result is handed to Vector::operator*=(const Matrix&), so it is the MATRIX one;
-// slot 5's result is a 3-float vector added componentwise to a position, so it is the POSITION one.
-// Return types themselves are unattested (LR2.MAP demangles parameters only); a reference is what the
-// single returned address supports, and every use here dereferences it.
-struct cAtomPhysicsBodyV {
-    // SLOT 0 (+0x00). InitialiseWR below dispatches it as `push 0` / `call [edx]` and turns the result
-    // into a boolean with neg/sbb/inc. FOUR SIGNALS SAY cAtomPhysics::IsMobile(int) const:
-    //   (1) LR2.MAP's IsMobile__12cAtomPhysicsCFi is the class's only one-int const method;
-    //   (2) the result is used as a truth value, which is what IsMobile returns;
-    //   (3) it feeds +0x28, and the sibling GetWorldVel documents +0x28 != 0 as "detached, reports zero
-    //       velocity" -- i.e. the point is inert exactly when the body is NOT mobile;
-    //   (4) the oracle lists IsMobile in the ADDRESS-LESS .mwcats_ section under **Material Point.cpp**,
-    //       this very TU -- so the PS2 inlined here what the PC dispatches.
-    // ⚠ THIS CONTRADICTS THE CANONICAL MODEL and the contradiction is RECORDED, NOT RESOLVED:
-    // include/MobilePhysics.h spells cAtomPhysics slot 0 as `virtual ~cAtomPhysics()`. That spelling was
-    // chosen (2026-08-06) to make cAtomPhysics work as a secondary base for the @88@ adjustor thunks, not
-    // read off a vtable. One of the two is wrong; deciding it needs the vtable itself, which is its own
-    // task. Nothing here depends on the answer -- this is a cast-only view and the call is a masked reloc.
-    virtual int IsMobile(int a) const;   // slot 0 (+0x00) [name evidenced, slot CONTESTED -- see above]
-    virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual const Vector &GetPosition() const;      // slot 5 (+0x14)
-    virtual const Matrix &GetRotationMat() const;   // slot 6 (+0x18)
-};
+#include "Object.h"          // cObject::m_objControl (the body owner's flag word)
+#include "MobilePhysics.h"   // cAtomPhysics -- the contacted body: IsMobile (slot 0), GetPosition (slot 5),
+                             // GetRotationMat (slot 6). The PS2 twins call the same three slots (+8/+0x1c/+0x20
+                             // with its two-entry vtable header); the TU-local cAtomPhysicsBodyV view is retired.
 
 // cMaterialPoint::GetWorldVel(Vector&) const  (OG 0x004cdf10, 0xd5; PS2
 // GetWorldVel__14cMaterialPointFR6Vector 0x213ec0) -- body-confirmed.
@@ -55,8 +26,7 @@ struct cAtomPhysicsBodyV {
 // the linear velocity in X, Y, Z order -- and the Z add has its operands the other way round from X and Y.
 void cMaterialPoint::GetWorldVel(Vector &out) const
 {
-    const char *t = (const char *)this;
-    if (*(const int *)(t + 0x28) != 0) {
+    if (f28 != 0) {
         Vector zero;
         zero.x = 0.0f;
         zero.y = 0.0f;
@@ -64,16 +34,18 @@ void cMaterialPoint::GetWorldVel(Vector &out) const
         out = zero;
         return;
     }
-    const char *o = *(const char *const *)t;
-    float rx = *(const float *)(t + 0x1c);
-    float ry = *(const float *)(t + 0x20);
-    float rz = *(const float *)(t + 0x24);
-    out.z = ry * *(const float *)(o + 0xcc) - rx * *(const float *)(o + 0xd0);
-    out.x = rz * *(const float *)(o + 0xd0) - ry * *(const float *)(o + 0xd4);
-    out.y = rx * *(const float *)(o + 0xd4) - rz * *(const float *)(o + 0xcc);
-    out.x = out.x + *(const float *)(o + 0xc0);
-    out.y = out.y + *(const float *)(o + 0xc4);
-    out.z = *(const float *)(o + 0xc8) + out.z;
+    // The body is a cMobilePhysics (cAtomPhysics-derived per the oracle; that inheritance is not modelled
+    // in MobilePhysics.h yet, hence the cast).
+    const cMobilePhysics *o = (const cMobilePhysics *)m_body;
+    float rx = m_relPos.x;
+    float ry = m_relPos.y;
+    float rz = m_relPos.z;
+    out.z = ry * o->m_angVel.x - rx * o->m_angVel.y;
+    out.x = rz * o->m_angVel.y - ry * o->m_angVel.z;
+    out.y = rx * o->m_angVel.z - rz * o->m_angVel.x;
+    out.x = out.x + o->m_vel.x;
+    out.y = out.y + o->m_vel.y;
+    out.z = o->m_vel.z + out.z;
 }
 
 // cMaterialPoint::GetWorldAcceleration(Vector&)  (OG 0x004ce1c0, 0x13f bytes; PS2
@@ -100,27 +72,26 @@ void cMaterialPoint::GetWorldVel(Vector &out) const
 // the sibling GetWorldVel this one is NOT const.
 void cMaterialPoint::GetWorldAcceleration(Vector &out)
 {
-    char *t = (char *)this;
-    char *body = *(char **)t;
-    if (*(int *)(t + 0x28) == 0) {
-        unsigned int flags = *(unsigned int *)(*(int *)(body + 4) + 8);
+    cMobilePhysics *body = (cMobilePhysics *)m_body;   // see GetWorldVel
+    if (f28 == 0) {
+        unsigned int flags = body->m_owner->m_objControl;
         if ((flags >> 3 & 2) == 0 && (flags & 2) == 0) {
-            float k = *(float *)(body + 0x124);
-            out.x = k * *(float *)(body + 0xfc);
-            out.y = k * *(float *)(body + 0x100);
-            out.z = k * *(float *)(body + 0x104);
+            float k = body->m_invMass;
+            out.x = k * body->m_accumFC.x;
+            out.y = k * body->m_accumFC.y;
+            out.z = k * body->m_accumFC.z;
 
-            float rx = *(float *)(t + 0x1c);
-            float ry = *(float *)(t + 0x20);
-            float rz = *(float *)(t + 0x24);
-            out.x = *(float *)(t + 0x10) + out.x;
-            out.y = *(float *)(t + 0x14) + out.y;
-            out.z = *(float *)(t + 0x18) + out.z;
+            float rx = m_relPos.x;
+            float ry = m_relPos.y;
+            float rz = m_relPos.z;
+            out.x = m_accel.x + out.x;
+            out.y = m_accel.y + out.y;
+            out.z = m_accel.z + out.z;
 
             // STRUCT COPY: the OG moves all three components with INTEGER movs into the temp before
             // calling operator*=, which is what a Vector assignment looks like -- not three float stores.
-            Vector w = *(const Vector *)(body + 0x108);
-            w *= *(const Matrix *)(body + 0xd8);
+            Vector w = body->m_accum108;
+            w *= body->m_matD8;
 
             out.x = (rz * w.y - ry * w.z) + out.x;
             out.y = (w.z * rx - rz * w.x) + out.y;
@@ -151,9 +122,9 @@ void cMaterialPoint::Initialise(sInitMaterialPoint *init)
     if (init != 0) {
         InitialiseWR(init, 0);
         if (f28 != 0) {
-            Vector *v = (Vector *)((char *)this + 4);
-            *v *= (*(cAtomPhysicsBodyV **)this)->GetRotationMat();
-            const Vector &p = (*(cAtomPhysicsBodyV **)this)->GetPosition();
+            Vector *v = &m_pos;
+            *v *= *m_body->GetRotationMat();
+            const Vector &p = *m_body->GetPosition();
             v->x = p.x + v->x;
             v->y = p.y + v->y;
             v->z = p.z + v->z;
@@ -176,20 +147,20 @@ void cMaterialPoint::InitialiseWR(sInitMaterialPoint *init, int flag)
     if (init == 0) {
         Vector zero;
 
-        f00 = 0;
+        m_body = 0;
         zero.x = 0.0f;
         zero.y = 0.0f;
         zero.z = 0.0f;
-        *(Vector *)((char *)this + 4) = zero;
+        m_pos = zero;
         f28 = 1;
         return;
     }
 
-    f00 = *(const int *)init;
-    *(Vector *)((char *)this + 4) = *(const Vector *)((const char *)init + 4);
+    m_body = init->m_body;
+    m_pos = init->m_pos;
     if (flag != 0) {
         f28 = 1;
         return;
     }
-    f28 = ((*(cAtomPhysicsBodyV **)this)->IsMobile(0) == 0);
+    f28 = (m_body->IsMobile(0) == 0);
 }

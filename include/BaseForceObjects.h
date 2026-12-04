@@ -5,19 +5,27 @@
 // (each holds up to 2 contact records @this+4, stride 0x2c). PS2 oracle: Base Force Objects.cpp. PC cluster
 // ~0x004cd7c0-0x004cdf00.
 // cMaterialPoint — a contact record (0x2c bytes). The ctor zero-inits the first four dwords and sets the
-// +0x28 "active" flag; Initialise finishes setup. Only the ctor-touched fields are modeled.
-// The init descriptor both Initialise and InitialiseWR take. PARAMETER TYPE IS ORACLE-ATTESTED --
-// LR2.MAP demangles Initialise__14cMaterialPointFP18sInitMaterialPoint and
-// InitialiseWR__14cMaterialPointFP18sInitMaterialPointi -- but nothing in this tree reads a field of
-// it yet, so it stays OPAQUE. (Initialise took `void *` here until 2026-09-03; the oracle names the
-// type, and a wrong parameter type is a different mangled symbol.)
-struct sInitMaterialPoint;
+// +0x28 inert flag; Initialise finishes setup.
+#include "Maths.h"   // Vector -- the point's offset / acceleration triples are real Vectors
+
+struct cAtomPhysics;  // MobilePhysics.h -- the contacted body (IsMobile slot 0, GetPosition 5, GetRotationMat 6)
+
+// The init descriptor both Initialise and InitialiseWR take. TYPE NAME ORACLE-ATTESTED (LR2.MAP
+// Initialise__14cMaterialPointFP18sInitMaterialPoint / InitialiseWR__...FP18sInitMaterialPointi).
+// LAYOUT 04.12.2026 from InitialiseWR 0x004cdd70 (PS2 0x00213c10): the body pointer at +0x00 and a
+// Vector at +0x04, copied 1:1 into the point's own +0x00 / +0x04. Member names [inferred].
+struct sInitMaterialPoint {
+    cAtomPhysics *m_body;      // +0x00
+    Vector        m_pos;       // +0x04  body-relative contact position
+};
 
 struct cMaterialPoint {
-    int  f00, f04, f08, f0c;         // +0x00..+0x0f  (zeroed); f00 is the cAtomPhysics body pointer
-                                     // and f04..f0c are a Vector -- see MaterialPoint.cpp.
-    char pad10[0x28 - 0x10];         // +0x10..+0x27
-    int  f28;                        // +0x28  (set to 1); record ends at 0x2c
+    // LAYOUT 04.12.2026 (Material Point.cpp raw cleanup). Names [inferred]; roles from the PC bodies + PS2.
+    cAtomPhysics *m_body;      // +0x00  the contacted body (0 = none)
+    Vector        m_pos;       // +0x04  contact position: body-relative, lifted to world by Initialise
+    Vector        m_accel;     // +0x10  the point's own acceleration (GetWorldAcceleration adds it)
+    Vector        m_relPos;    // +0x1c  offset from the body centre (the w x r lever arm)
+    int           f28;         // +0x28  1 = inert/detached (not mobile); record ends at 0x2c
     void Initialise(sInitMaterialPoint *init);     // 0x004cde00 (PS2 cMaterialPoint::Initialise)
     // 0x004cdd70 -- ADDITIVE, non-virtual, layout-inert. NAME AND SIGNATURE ORACLE-ATTESTED:
     // InitialiseWR__14cMaterialPointFP18sInitMaterialPointi (Material Point.cpp), which sits
