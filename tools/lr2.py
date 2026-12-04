@@ -304,10 +304,20 @@ def cmd_claim(a):
 
 
 def cmd_release(a):
+    # Never release a shared claim over edits that are not in the public mirror yet (2026-12-04): the next
+    # claimant would start from the stale mirror copy and the work stays stranded on this machine.
+    import coord
+    if coord.shared(a.target) and not getattr(a, 'force', False):
+        import session
+        stuck = sorted(f for f in session.claim_files(a.target) if f in session.unpublished_paths())
+        if stuck:
+            print(f'REFUSED: {a.target} covers file(s) not yet in the public mirror: {", ".join(stuck[:4])}. '
+                  f'Publish first (`python tools/session.py end --agent {a.agent} --log ...` runs gate + publish), '
+                  f'or --force if the edits are deliberately abandoned.')
+            return 5
     con = rw()
     with con:
         n = con.execute('DELETE FROM claim WHERE target=? AND agent=?', (a.target, a.agent)).rowcount
-    import coord
     if coord.shared(a.target):
         try:
             coord.release(a.target, a.agent)
@@ -444,7 +454,8 @@ def main():
     p = sp.add_parser('sql'); p.add_argument('query'); p.set_defaults(f=cmd_sql)
     p = sp.add_parser('claim'); p.add_argument('target'); p.add_argument('--agent', required=True)
     p.add_argument('--ttl', type=int, default=90); p.add_argument('--purpose'); p.set_defaults(f=cmd_claim)
-    p = sp.add_parser('release'); p.add_argument('target'); p.add_argument('--agent', required=True); p.set_defaults(f=cmd_release)
+    p = sp.add_parser('release'); p.add_argument('target'); p.add_argument('--agent', required=True)
+    p.add_argument('--force', action='store_true', help='release even if the claimed files are unpublished'); p.set_defaults(f=cmd_release)
     p = sp.add_parser('sib-add'); p.add_argument('--pc', required=True); p.add_argument('--ps2')
     p.add_argument('--kind', default='func', choices=['func', 'global', 'vtable']); p.add_argument('--name')
     p.add_argument('--method', required=True); p.add_argument('--evidence', required=True)

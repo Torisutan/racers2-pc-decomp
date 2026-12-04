@@ -65,6 +65,9 @@ def main():
     ap.add_argument('--no-targets', action='store_true',
                     help='skip the reloc TARGET stage (tools/reloc_target_check.py --all): what relocated operands '
                          'of byte-DONE rows point AT (literal values, address-claimed globals)')
+    ap.add_argument('--no-boundaries', action='store_true',
+                    help='skip the boundary stage (tools/audit_boundaries.py): split/merged/overlapping/unowned '
+                         'functions and split/merged globals, ratcheted against boundaries_baseline.json')
     a = ap.parse_args()
     if not a.no_claim:
         ok, msg = claim(a.agent)
@@ -72,6 +75,7 @@ def main():
             print('BUSY:', msg); return 3
     t0 = time.time()
     targets = None
+    bounds = None
     try:
         dirs = sorted(golden_dirs(), key=weight, reverse=True)
         shards = [[] for _ in range(a.j)]
@@ -113,6 +117,17 @@ def main():
                                        or 'VALUE-MISMATCH' in l or 'ID-CONFLICT' in l])
             print(f'  targets: rc={tr.returncode} ' + next((l for l in targets[1] if l.startswith('RESULT')), '?'),
                   flush=True)
+        # Stage 3 (2026-12-04): BOUNDARIES. Compile-free (~2 s). A byte-identical tree can still carry a row whose
+        # extent is split/merged/overlapping, a function body no row owns, or one global under two names; the
+        # gate fails on any finding NEW vs docs/evidence/_audit/boundaries_baseline.json. Its lines start with
+        # BOUNDARIES / NEW and never match COUNT_RE/FIND_RE (no --compare effect).
+        if not a.no_boundaries:
+            br = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'audit_boundaries.py')],
+                                capture_output=True, text=True, cwd=ROOT, errors='replace')
+            bout = (br.stdout or '') + (br.stderr or '')
+            bounds = (br.returncode, [l.strip() for l in bout.splitlines()
+                                      if l.startswith(('BOUNDARIES', '  NEW', '  fixed', 'audit_boundaries'))])
+            print(f'  boundaries: rc={br.returncode} ' + (bounds[1][-1] if bounds[1] else '?'), flush=True)
     finally:
         if not a.no_claim:
             subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'lr2.py'), 'release', 'build', '--agent', a.agent],
@@ -125,6 +140,9 @@ def main():
     if targets is not None:
         lines += ['', 'RELOC TARGETS (tools/reloc_target_check.py --all):'] + ['  ' + l for l in targets[1]]
         passed = passed and targets[0] == 0
+    if bounds is not None:
+        lines += ['', 'BOUNDARIES (tools/audit_boundaries.py):'] + ['  ' + l for l in bounds[1]]
+        passed = passed and bounds[0] == 0
     out = '\n'.join(lines + ['', summary, 'GATE: PASS (parallel)' if passed else 'GATE: FAIL (parallel)',
                              f'wall time {time.time() - t0:.0f} s, {len(procs)} shards'])
     print(out)
@@ -134,6 +152,7 @@ def main():
     try:
         import journal
         tgt = (' | targets ' + ('CLEAN' if targets[0] == 0 else f'{targets[0]} finding(s)')) if targets is not None else ''
+        tgt += (' | boundaries ' + ('CLEAN' if bounds[0] == 0 else 'NEW finding(s)')) if bounds is not None else ''
         journal.add('gate', f"full gate {'PASS' if passed else 'FAIL'}: BYTE-OK {total.get('BYTE-OK', 0)}, "
                     f"findings {len(finds)}{tgt} -> {os.path.relpath(path, ROOT).replace(os.sep, '/')}")
     except Exception as e:

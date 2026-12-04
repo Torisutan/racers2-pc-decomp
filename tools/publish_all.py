@@ -49,13 +49,24 @@ def gate_ok():
     if not gates or "PASS" not in gates[-1].get("text", ""):
         return False, "last gate is not PASS"
     ts = datetime.datetime.strptime(gates[-1]["ts"][:16], "%Y-%m-%d %H:%M").timestamp() + 60
+    import publish_mirror
     for top in ("src", "include"):
         for d, dn, fs in os.walk(os.path.join(ROOT, top)):
             dn[:] = [x for x in dn if x not in ("goldens", "__pycache__")]
             for f in fs:
-                if os.path.getmtime(os.path.join(d, f)) > ts:
-                    rel = os.path.relpath(os.path.join(d, f), ROOT).replace("\\", "/")
+                p = os.path.join(d, f)
+                if os.path.getmtime(p) > ts:
+                    rel = os.path.relpath(p, ROOT).replace("\\", "/")
+                    # A file byte-identical to the mirror clone is PUBLISHED state (gated by whoever pushed it):
+                    # fetch_repos rewrites fetched files, so their mtime alone used to block every publish
+                    # after a fetch (2026-12-04: a collaborator's CheckPoint.cpp held back this tree's tools).
+                    mp = os.path.join(publish_mirror.MIRROR, rel)
+                    if os.path.exists(mp) and open(mp, "rb").read() == open(p, "rb").read():
+                        continue
                     return False, f"{rel} changed after the last gate ({gates[-1]['ts']}) - run the gate first"
+    rc, out = run("audit_boundaries.py")
+    if rc != 0:
+        return False, "audit_boundaries: new split/merge/overlap finding(s) - " + (out.strip().splitlines() or ["?"])[-1][:120]
     return True, ""
 
 

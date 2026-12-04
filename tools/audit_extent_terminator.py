@@ -51,8 +51,12 @@ NOP_TAILS = (b'\x8b\xff', b'\x8d\x49\x00', b'\x8d\x64\x24\x00', b'\x66\x90',
              b'\x8d\xa4\x24\x00\x00\x00\x00', b'\x0f\x1f\x00')
 
 
-def _strip_tail(d, j):
-    """Walk j back over trailing padding, multi-byte NOP filler, and a jump table."""
+def _strip_tail(d, j, lo=TVA, hi=TVA + TLEN):
+    """Walk j back over trailing padding, multi-byte NOP filler, and a jump table.
+
+    lo/hi bound what counts as a jump-table entry. classify() passes the function's OWN extent:
+    switch targets lie inside the function, and the bytes before a table (`ret` + filler, e.g.
+    `c3 8d 49 00` = 0x00498dc3) can otherwise read as one more .text pointer (KeywordActor 0x0047d100)."""
     moved = True
     while moved and j >= 0:
         moved = False
@@ -70,7 +74,7 @@ def _strip_tail(d, j):
         cnt = 0
         while j >= 3:
             w = int.from_bytes(bytes(d[j - 3:j + 1]), 'little')
-            if TVA <= w < TVA + TLEN:
+            if lo <= w < hi:
                 j -= 4
                 cnt += 1
             else:
@@ -79,7 +83,27 @@ def _strip_tail(d, j):
             moved = True
         elif cnt:
             j += 4 * cnt                  # not a table -- put it back
+        # A SWITCH BYTE INDEX TABLE after the dword table (MSVC's two-level switch:
+        # `mov cl,[eax+idx]; jmp [ecx*4+tbl]`, e.g. cEventList::KeywordActor 0x0047d100: dword
+        # table 0x0047d3ec, 19-byte index table 0x0047d404). Strip k trailing bytes only when a
+        # dword run of >= 2 .text pointers ends right before them AND every byte indexes into it.
+        if not moved:
+            for k in range(1, min(256, j + 1) + 1):
+                b = d[j - k + 1:j + 1]
+                e, n = j - k, 0
+                while e >= 3 and lo <= int.from_bytes(bytes(d[e - 3:e + 1]), 'little') < hi:
+                    e -= 4
+                    n += 1
+                if n >= 2 and max(b) < n:
+                    j, moved = e, True
+                    break
     return j
+
+
+# Calls that never return end a function exactly like `ret`. Measured, not assumed:
+# 0x0051b1a2 = CRT exit(code) -- its whole body is `doexit(code, 0, 0)` (0x0051b1c4), and
+# FUN_004f2740 (libvorbis decoder_example shape) ends on `push 1; call 0x0051b1a2`.
+NORETURN = {0x0051B1A2: 'exit'}
 
 
 def classify(pe, a, n):
@@ -89,7 +113,7 @@ def classify(pe, a, n):
     d = pe[TRO + (a - TVA):TRO + (a - TVA) + n]
     if not d:
         return None
-    j = _strip_tail(d, len(d) - 1)
+    j = _strip_tail(d, len(d) - 1, a, a + n)
     if j < 0:
         return None                       # all padding
     if d[j] == 0xC3:
@@ -109,6 +133,10 @@ def classify(pe, a, n):
         i = j - back
         if i >= 0 and d[i] == 0xFF and ((d[i + 1] >> 3) & 7) == 4:
             return 'jmp r/m32'
+    if j >= 4 and d[j - 4] == 0xE8:
+        t = a + j + 1 + int.from_bytes(bytes(d[j - 3:j + 1]), 'little', signed=True)
+        if t in NORETURN:
+            return 'call ' + NORETURN[t]
     return None
 
 

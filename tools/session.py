@@ -13,9 +13,11 @@ start/end rituals now live in a plain tool any agent can run).
       1. src/ or include/ changed since the last PASS gate -> runs the gate (audit_parallel -j N); RED -> exit 1,
          nothing is published, claims are kept (fix first)
       2. raw ratchet (audit_no_asm_raw): any count ABOVE the baseline -> exit 1; below -> baseline lowered
+         boundary ratchet (audit_boundaries): any NEW split/merge/overlap finding -> exit 1; fixed -> baseline lowered
       3. journal.py log "<--log>"  (REQUIRED when src/ include/ tools/ changed this session)
-      4. releases every claim this person/agent still holds
-      5. lr2db sync + dump, then publish_all.py (private AI repo; public mirror only when the gate allows)
+      4. lr2db sync + dump, then publish_all.py (private AI repo; public mirror only when the gate allows)
+      5. releases each claim whose files reached the mirror; a claim whose file is still unpublished is KEPT and
+         reported (exit 1) -- a blocked publish must never strand edits behind a released claim
 
   python tools/session.py status [--agent ID]   read-only: person, claims, gate freshness, pending publish
 
@@ -95,6 +97,16 @@ def my_claims(who, agent):
             p, a = parts[1].split("/", 1)
             if p == who and (agent is None or a == agent):
                 res.append((parts[0], a))
+    # Machine-local claims (`build`, `status`) never reach coord.py, so they used to outlive the session and
+    # block the next gate until they expired (2026-12-04). They live only in this machine's DB claim table.
+    try:
+        import sqlite3
+        con = sqlite3.connect(os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite"))
+        for t, ag in con.execute("SELECT target, agent FROM claim WHERE target IN ('build', 'status')"):
+            if agent is None or ag == agent:
+                res.append((t, ag))
+    except Exception:
+        pass
     return res
 
 
@@ -213,22 +225,81 @@ def cmd_end(a):
     if ratchet_lowered(out) or a.lower_ratchet:
         run("audit_no_asm_raw.py", "--write-baseline")
 
+    # 2b. boundary ratchet (split / merged / overlapping functions, split / merged globals) - compile-free, <2 s
+    rc, out = run("audit_boundaries.py", show=False)
+    print("\n".join(l for l in out.splitlines() if l.startswith(("BOUNDARIES", "  NEW"))) or "boundaries: no output")
+    if rc != 0:
+        print("\nSESSION END STOPPED: new boundary finding(s) (audit_boundaries.py --list). Fix the extent / global "
+              "identity, or accept with a journal line + audit_boundaries.py --write-baseline.")
+        return 1
+    if "  fixed " in out:
+        run("audit_boundaries.py", "--write-baseline", show=False)
+
     # 3. journal
     if a.log:
         run("journal.py", "log", a.log)
 
-    # 4. release claims
-    for target, ag in my_claims(who, None if a.all_agents else a.agent):
-        run("lr2.py", "release", "--agent", ag, target)
-
-    # 5. sync, dump, publish
+    # 4. sync, dump, publish -- BEFORE any claim is released
     run("lr2db.py", "sync")
     run("lr2db.py", "dump", show=False)
     rc, out = run("publish_all.py")
-    if os.path.exists(sp):
+
+    # 5. release only what reached the mirror. Releasing first (the pre-2026-12-04 order) let a blocked publish
+    #    strand a person's edits on their machine while the claim was already gone, so the next claimant
+    #    started from the stale mirror copy. A claim whose file is still pending stays held and is reported.
+    kept = release_published(my_claims(who, None if a.all_agents else a.agent), unpublished_paths())
+    if kept:
+        print("\nCLAIMS KEPT - their files are NOT in the public mirror yet (publish blocked: see above):")
+        for target, ag, stuck in kept:
+            print(f"  {target} ({ag}): {', '.join(stuck[:4])}")
+        print("Fix the publish block (usually: gate not PASS or not run), then `session.py end` again.")
+    run("lr2db.py", "sync")
+    run("lr2db.py", "dump", show=False)
+    run("publish_all.py")                  # carries the released claims' dump; a no-op when nothing changed
+    if os.path.exists(sp) and not kept:
         os.remove(sp)
     print(f"\n== session end: {who}/{a.agent} ==")
-    return 0
+    return 1 if kept else 0
+
+
+def release_published(claims, pending):
+    """Release every (target, agent) claim whose files are all published; return [(target, agent, stuck)] kept."""
+    kept = []
+    for target, ag in claims:
+        stuck = sorted(f for f in claim_files(target) if f in pending)
+        if stuck:
+            kept.append((target, ag, stuck))
+        else:
+            run("lr2.py", "release", "--agent", ag, target)
+    return kept
+
+
+def unpublished_paths():
+    """Allow-listed paths whose working-tree copy still differs from the public mirror (publish_mirror --dry-run)."""
+    rc, out = run("publish_mirror.py", "--dry-run", show=False)
+    return {m.group(1) for m in re.finditer(r"^\s+[+~-]\s+(\S+)\s*$", out or "", re.M)}
+
+
+def claim_files(target):
+    """Files a claim target covers: src/x.cpp | cpp:Name.cpp | hdr:X.h | 0xADDR (-> its ledger row's src)."""
+    t = target.strip()
+    if t.startswith(("src/", "include/")):
+        return {t}
+    if t.startswith("hdr:"):
+        return {"include/" + t[4:]}
+    if t.startswith("cpp:"):
+        name = t[4:].lower()
+        hits = set()
+        for d, dn, fs in os.walk(os.path.join(ROOT, "src")):
+            for f in fs:
+                if f.lower() == name:
+                    hits.add(os.path.relpath(os.path.join(d, f), ROOT).replace("\\", "/"))
+        return hits
+    if re.match(r"^(0x)?[0-9a-fA-F]{6,8}$", t):
+        rc, out = run("lr2.py", "fn", t, show=False)
+        m = re.search(r"\|\s*(src/\S+)\s*\|", out or "")
+        return {m.group(1)} if m else set()
+    return set()
 
 
 def main():

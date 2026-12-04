@@ -47,6 +47,17 @@ def size_of(v):
     except Exception: return 0
 
 def read_lock():
+    # The build lock moved to the SQLite claim table (`lr2.py claim build`); the ops_build.lock file is
+    # the pre-DB form and no longer exists. Accept a live DB claim first, the legacy file second.
+    try:
+        import sqlite3, datetime
+        db=os.path.join(os.path.dirname(AUD),"_db","lr2.sqlite")
+        if os.path.exists(db):
+            r=sqlite3.connect(db).execute("SELECT agent,expires FROM claim WHERE target='build'").fetchone()
+            if r and (not r[1] or r[1]>datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")):
+                return {"who":r[0]}
+    except Exception:
+        pass
     if not os.path.exists(LOCKF): return None
     try:
         with open(LOCKF,encoding="utf-8-sig") as fh: return json.load(fh)
