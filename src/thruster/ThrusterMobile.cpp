@@ -6,15 +6,12 @@
 // and scalar-delete (slot 0) the two thruster effect sub-objects (@+0x188 then @+0x184).
 void cThrusterMobile::ShutDownObject()
 {
-    ((cGeneralMobile *)this)->ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
-    ((sThrusterSub *)*(void **)((char *)this + 0x188))->Stop();
-    if (*(void **)((char *)this + 0x188) != 0)
-        ((sThrusterSub *)*(void **)((char *)this + 0x188))->Dtor(1);
-    ((sThrusterSub *)*(void **)((char *)this + 0x184))->Stop();
-    if (*(void **)((char *)this + 0x184) != 0)
-        ((sThrusterSub *)*(void **)((char *)this + 0x184))->Dtor(1);
+    cGeneralMobile::ShutDownObject();   // PC 0x004bcef0 / PS2 0x00303760
+    m_thrusterB->objSlot7();            // ShutDownObject (cObject vtable slot 7)
+    delete m_thrusterB;
+    m_thrusterA->objSlot7();
+    delete m_thrusterA;
 }
-
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 

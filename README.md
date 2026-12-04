@@ -26,16 +26,16 @@ Byte-identical: **29.6 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,135 (29.6 %) | 137,148 (13.0 %) |
+| Byte-identical with the original | 2,136 (29.6 %) | 137,212 (13.0 %) |
 | Reimplemented, accepted near-match | 57 | 23,755 |
-| Written, not yet byte-identical | 910 | 324,486 |
+| Written, not yet byte-identical | 909 | 324,422 |
 | Not yet written | 4,113 | 571,237 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-04)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,945
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,939
 - PS2 functions paired with their PC counterpart: 3,378 of 5,646 (59.8 %)
 
 <details><summary>Per source file</summary>
@@ -259,7 +259,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/textbox/TextBox.cpp` | 17/21 | 19.7 % |
 | `src/textures/Textures.cpp` | 21/30 | 33.8 % |
 | `src/tgareader/TGAReader.cpp` | 0/1 | 0.0 % |
-| `src/thruster/ThrusterMobile.cpp` | 5/8 | 10.6 % |
+| `src/thruster/ThrusterMobile.cpp` | 6/8 | 16.3 % |
 | `src/timing/Timing.cpp` | 5/8 | 54.5 % |
 | `src/trigger/ScriptTrigger.cpp` | 4/7 | 66.5 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 7/8 | 88.2 % |

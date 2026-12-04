@@ -413,9 +413,6 @@
    "CHARARITH": 2,
    "OFFSET": 6
   },
-  "src/thruster/ThrusterMobile.cpp": {
-   "OFFSET": 6
-  },
   "src/timing/Timing.cpp": {
    "ASM": 3
   },

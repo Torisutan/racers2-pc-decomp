@@ -1193,6 +1193,7 @@
 [4529072, "src/pits/ThePits.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/pits/ThePits.cpp:40 cThePits::InitialiseObject", "2026-11-27T09:05:49", null]
 [4529072, "src/pits/ThePits.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T11:10:44", "cObject spine 27.11.2026"]
 [4530384, "src/thruster/ThrusterMobile.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/thruster/ThrusterMobile.cpp:10 cThrusterMobile::ShutDownObject", "2026-11-27T09:05:49", null]
+[4530384, "src/thruster/ThrusterMobile.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:57:16", null]
 [4532800, "src/skeleton/WalkerSkeleton.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/skeleton/WalkerSkeleton.cpp:125 cWalkerSkeleton::SetForwardDirFromQuat", "2026-11-27T09:05:49", null]
 [4532800, "src/skeleton/WalkerSkeleton.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T12:54:07", "skeleton spine 27.11.2026"]
 [4534800, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/skeleton/WalkerSkeleton.cpp:70 char *t = (char *)this;"]
