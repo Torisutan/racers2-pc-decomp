@@ -167,7 +167,20 @@ def regen_goldens(missing):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--regen-goldens", action="store_true",
+                    help="only: rebuild every DONE row's missing golden from this machine's exe (collaborator setup)")
     a = ap.parse_args()
+    if a.regen_goldens:
+        import sqlite3
+        con = sqlite3.connect(os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite"))
+        miss = [r for r in con.execute("SELECT pc,size,state,src,golden FROM fn WHERE state='DONE' AND golden!=''")
+                if r[4] and not os.path.exists(os.path.join(ROOT, r[4]))]
+        con.close()
+        print(f"{len(miss)} DONE row(s) without a local golden")
+        res = regen_goldens(miss)
+        for r in res:
+            print(r)
+        return 1 if any("FAILED" in r or "NOT rebuilt" in r for r in res) else 0
     import coord
     worst, applied, notes, need_sync = 0, [], [], False
     for tag, repo, prefixes in REPOS:

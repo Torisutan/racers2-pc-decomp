@@ -84,6 +84,9 @@ def main():
             return 0
         if na:
             rc, out = run("push_ai_repo.py")
+            if rc != 0:                       # a collaborator pushed first: pull their work in, retry once
+                run("fetch_repos.py")
+                rc, out = run("push_ai_repo.py")
             msgs.append(("AI repo: " + out.splitlines()[-1]) if rc == 0 else f"AI repo push FAILED: {out[-200:]}")
             blocked |= rc != 0
         if nm:
@@ -92,6 +95,9 @@ def main():
                 msgs.append(f"mirror: {nm} change(s) waiting - {why}")
             else:
                 rc, out = run("publish_mirror.py")
+                if rc != 0 and "push" in out.lower():   # lost a push race: fetch (merges theirs), retry once
+                    run("fetch_repos.py")
+                    rc, out = run("publish_mirror.py")
                 last = [l for l in out.splitlines() if l.startswith("publish_mirror:")][-2:]
                 msgs.append(("mirror: " + " / ".join(last)) if rc == 0 else f"mirror publish FAILED: {out[-200:]}")
                 blocked |= rc != 0

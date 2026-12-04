@@ -38,6 +38,13 @@ def files_under(base, rel):
 
 
 def main():
+    sys.path.insert(0, HERE)
+    import coord
+    with coord.clone_lock():          # claims (coord.py) commit to the same clone
+        return _main()
+
+
+def _main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
