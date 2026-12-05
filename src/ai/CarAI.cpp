@@ -829,7 +829,6 @@ void cCarAIObject::DecideWhereToGo(float dt)
         node = &m_section->m_nodes[m_sectionNode];
 
     Vector direction;
-    Vector axis;
     if (m_state == 1) {
         Vector heading;
         if (m_velocity.x == 0.0f && m_velocity.z == 0.0f) {
@@ -849,9 +848,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
     }
 
     const Matrix *matrix = m_mobile->GetRotationMat();
-    axis.x = matrix->m[2];
-    axis.y = matrix->m[5];
-    axis.z = matrix->m[8];
+    Vector axis(matrix->m[2], matrix->m[5], matrix->m[8]);
     if (direction.x * direction.x + direction.y * direction.y + direction.z * direction.z < 0.001f)
         direction = Vector(0.0f, 0.0f, 1.0f);
     if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f)
@@ -867,9 +864,8 @@ void cCarAIObject::DecideWhereToGo(float dt)
     float steer = (float)sqrt(1.0f - alignment);
 
     matrix = m_mobile->GetRotationMat();
-    axis.x = matrix->m[0];
-    axis.y = matrix->m[3];
-    axis.z = matrix->m[6];
+    Vector right(matrix->m[0], matrix->m[3], matrix->m[6]);
+    axis = right;
     if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f)
         axis = Vector(1.0f, 0.0f, 0.0f);
     axis.Normalise();
@@ -932,17 +928,17 @@ void cCarAIObject::DecideWhereToGo(float dt)
         if (offset < 0.0f)
             offset = -offset;
         if (distanceFromLine < 10.0f && offset > 0.9f && m_speed > 20.0f) {
-            m_control.m_buttons[1] |= 2;
+            m_control.m_driving.brake = 1;
             steer *= 1.0f + m_targetDist;
             m_stateTimer += dt;
         } else if (offset > 1.0f) {
-            m_control.m_buttons[1] &= ~1;
+            m_control.m_driving.accelerate = 0;
             steer *= 1.0f + m_targetDist;
             m_stateTimer += dt;
         } else {
-            m_control.m_buttons[1] &= ~2;
-            m_control.m_buttons[1] |= 1;
-            m_control.m_buttons[1] &= ~4;
+            m_control.m_driving.brake = 0;
+            m_control.m_driving.accelerate = 1;
+            m_control.m_driving.reverse = 0;
             m_stateTimer = 0.0f;
         }
         if (offset > 0.5f)
@@ -962,19 +958,19 @@ void cCarAIObject::DecideWhereToGo(float dt)
             coastSpeed = (60.0f - 20.0f) * corner + 20.0f;
             brakeSpeed = (60.0f - 35.0f) * corner + 35.0f;
         }
-        if (slowdown) {
+        if (slowdown > 0) {
             if (slowdown > 50)
                 m_aheadDist = 0.0f;
             if (brakeSpeed < m_speed)
-                m_control.m_buttons[1] |= 2;
+                m_control.m_driving.brake = 1;
             else if (coastSpeed < m_speed)
-                m_control.m_buttons[1] &= ~1;
+                m_control.m_driving.accelerate = 0;
         }
         if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && coastSpeed < m_speed &&
             static_cast<cLegoCar *>(m_mobile)->bestSlip > 4.0f)
-            m_control.m_buttons[1] &= ~1;
-        if (!(m_control.m_buttons[1] & 16) && m_speed > m_speedThreshold)
-            m_control.m_buttons[1] &= ~1;
+            m_control.m_driving.accelerate = 0;
+        if (!m_control.m_driving.flag4 && m_speed > m_speedThreshold)
+            m_control.m_driving.accelerate = 0;
 
         if (m_stateTimer > 1.5f) {
             m_prevSection = m_section;
@@ -989,16 +985,17 @@ void cCarAIObject::DecideWhereToGo(float dt)
             steer = 1.0f;
         else if (steer < -0.1f)
             steer = -1.0f;
-        m_control.m_buttons[1] &= ~2;
-        m_control.m_buttons[1] |= 1;
+        m_control.m_driving.brake = 0;
+        m_control.m_driving.accelerate = 1;
         m_desiredPathOffset = 0.0f;
     }
 
+    float axisValue = steer;
     if (steer < -1.0f)
-        steer = -1.0f;
+        axisValue = -1.0f;
     else if (steer > 1.0f)
-        steer = 1.0f;
-    m_control.m_axis[0] = (signed char)(steer * 127.0f);
+        axisValue = 1.0f;
+    m_control.m_axis[0] = (signed char)(axisValue * 127.0f);
 }
 
 // cCarAIObject::~cCarAIObject() [scalar deleting destructor]  (OG 0x00455d20, 0x33 bytes) -- MSVC ??_G.

@@ -7,7 +7,18 @@
 // SetAxis(i,0) calls) before the next field.
 // Member names [inferred].
 struct cControlData {
-    unsigned char m_buttons[2];   // +0x00  digital button bytes
+    union {
+        unsigned char m_buttons[2];   // +0x00  digital button bytes
+        struct {
+            unsigned char otherButtons;
+            unsigned char accelerate : 1;
+            unsigned char brake : 1;
+            unsigned char reverse : 1;
+            unsigned char useWeapon : 1;
+            unsigned char flag4 : 1;
+            unsigned char otherDrivingButtons : 3;
+        } m_driving;
+    };
     signed char   m_axis[2];      // +0x02  analog axes, [-127, 127]
     void ClearData();                  // 0x00427470, PAL 0x0021ccb0
     void SetAxis(int axis, float v);   // 0x00448750
