@@ -239,7 +239,14 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
                 int layer = grid->terrainLayers[i];
                 if (layer == -1)
                     break;
-                float weight = (float)((point->layerWeights >> (i * 4)) & 15);
+                int weight4;
+                switch (i) {
+                case 0: weight4 = point->layerWeights & 15; break;
+                case 1: weight4 = (point->layerWeights >> 4) & 15; break;
+                case 2: weight4 = (point->layerWeights >> 8) & 15; break;
+                default: weight4 = point->layerWeights >> 12; break;
+                }
+                float weight = (float)weight4;
                 sPhysicalSurfaceProps *material = cSurfaceManagerBase::pSurfaceManager->GetpSurface(m_surfaceIds[layer]);
                 weightSum += weight;
                 grip += material->m_f00 * weight;
@@ -264,20 +271,20 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
         }
     }
 
-    if (weightSum >= 0.0001f) {
-        float inverse = 1.0f / weightSum;
-        out.m_f00 = inverse * grip;
-        out.m_f04 = inverse * slow;
-        out.m_magnitude = inverse * magnitude;
-        out.m_colour.b = TerrainColour(inverse * blue);
-        out.m_colour.g = TerrainColour(inverse * green);
-        out.m_colour.r = TerrainColour(inverse * red);
-        out.m_surfaceId = surfaceId;
-        out.m_bit0 = noIce < ice;
-        out.m_bit1 = noSkid < skid;
-    } else {
+    if (weightSum < 0.0001f) {
         out = sPhysicalSurfaceProps();
+        return;
     }
+    float inverse = 1.0f / weightSum;
+    out.m_f00 = inverse * grip;
+    out.m_f04 = inverse * slow;
+    out.m_magnitude = inverse * magnitude;
+    out.m_colour.b = TerrainColour(inverse * blue);
+    out.m_colour.g = TerrainColour(inverse * green);
+    out.m_colour.r = TerrainColour(inverse * red);
+    out.m_surfaceId = surfaceId;
+    out.m_bit0 = noIce < ice;
+    out.m_bit1 = noSkid < skid;
 }
 
 // sMapGrid::SetMipEdges(signed char *edges)  (OG 0x004cb340, 0x121 bytes; PS2 0x30a470) — re-stitch the four

@@ -98,6 +98,8 @@ struct cGeneralMobileFadable : cGeneralMobile {
     virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)
     // [inferred] The PC 0x0043f8d0 ctor initializes this tail. The PC and PAL car updates
     // propagate its values from the racer to the chassis and each wheel.
+    // [inferred] Fade scalar propagated to the chassis and all four wheels.
+    void SetFadeAmount(float amount) { m_fadeAmount = amount; }
     float m_fadeAmount;      // +0x180
     int   m_stealth;         // +0x184
     float m_fadeParameter;   // +0x188

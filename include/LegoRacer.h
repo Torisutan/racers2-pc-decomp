@@ -101,6 +101,9 @@ struct cLegoRacer : cObject {
     int  m_racerControl;                           // +0x68
     int  m_raceResult;                             // +0x6c  1 = won the race (cStoryManager InformRaceResult /
                                                    //   DoINeedToPlayTheCredits test ==1) [name inferred]
+    // [inferred] Fade accessors: PC car UpdateObject transfers these through x87.
+    float GetFadeAmount() const { return m_f70; }
+    float GetShieldStrength() const { return m_shieldStrength; }
     float m_f70;                                   // +0x70  ResetGhostCar sets 1.0f for a playback ghost. TODO
     char _pad74[0x78 - 0x74];                      // +0x74
     float m_f78;                                   // +0x78  >0 lets the racer carry a shield (CanHaveShield). TODO
