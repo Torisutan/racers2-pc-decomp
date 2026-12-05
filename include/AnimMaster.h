@@ -88,8 +88,7 @@ struct cAnimMaster : cObject {
     void  Helper4c53a0();                // 0x004c53a0 (declared-only, thiscall)
     void  Helper4c54f0();                // 0x004c54f0 (declared-only, thiscall)
     int   GetObjectSize();   // 0x004c51f0 (PS2 cAnimMaster::GetObjectSize) -- return 0x1ac
-    void  RealDtor();                    // 0x004c5220  ~cAnimMaster() (vtable 0x536604 + cObject base 0x4a2ed0)
-    void *ScalarDeletingDtor(char flags); // 0x004c5200  ??_G scalar deleting dtor (vtable slot 0)
+    virtual ~cAnimMaster();              // 0x004c5220 (vtable 0x536604 + tail-jmp to ~cObject 0x4a2ed0); its compiler-generated ??_G is 0x004c5200 (slot 0)
 
     // The slot pointer array lives at this+0x90; Elem(i) is the i-th element pointer.
     cAnimPlayer *Elem(int i) { return m_elems[i]; }

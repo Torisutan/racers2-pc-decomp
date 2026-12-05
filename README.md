@@ -26,16 +26,16 @@ Byte-identical: **30.7 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,215 (30.7 %) | 144,746 (13.7 %) |
+| Byte-identical with the original | 2,216 (30.7 %) | 144,757 (13.7 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 858 | 319,535 |
+| Written, not yet byte-identical | 857 | 319,524 |
 | Not yet written | 4,083 | 568,371 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,777
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,776
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -47,7 +47,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/ai/BergAI.cpp` | 4/4 | 100.0 % |
 | `src/ai/CarAI.cpp` | 12/38 | 5.6 % |
 | `src/ai/MechAI.cpp` | 4/6 | 17.6 % |
-| `src/anim/AnimMaster.cpp` | 17/21 | 65.6 % |
+| `src/anim/AnimMaster.cpp` | 18/21 | 66.4 % |
 | `src/anim/AnimPlayer.cpp` | 3/5 | 4.8 % |
 | `src/animhandler/AnimHandler.cpp` | 5/6 | 47.9 % |
 | `src/award/AwardDisplay.cpp` | 4/5 | 61.6 % |

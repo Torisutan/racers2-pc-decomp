@@ -2544,6 +2544,7 @@
 [5001360, "src/specialchars/SpecialChars.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T23:46:38", null]
 [5001392, null, "base", null, null, 91.9, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 4/37 comp {'REGISTER_ALLOC': 2, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [5001760, "src/anim/AnimMaster.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/anim/AnimMaster.cpp:191 auto_inline", "2026-11-27T09:48:06", null]
+[5001760, "src/anim/AnimMaster.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T10:06:00", null]
 [5001776, "src/anim/AnimMaster.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/anim/AnimMaster.cpp:15 cAnimMaster::InitialiseObject", "2026-11-27T09:05:49", null]
 [5001776, "src/anim/AnimMaster.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:45:47", "raw cleanup 27.11.2026"]
 [5001952, "src/anim/AnimMaster.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/anim/AnimMaster.cpp:175 cAnimMaster::ShutDownObject", "2026-11-27T09:05:49", null]

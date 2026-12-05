@@ -22,9 +22,6 @@
    "CHARARITH": 2,
    "OFFSET": 196
   },
-  "src/anim/AnimMaster.cpp": {
-   "OFFSET": 1
-  },
   "src/award/GoldenBrick.cpp": {
    "OFFSET": 1
   },

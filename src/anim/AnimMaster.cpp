@@ -182,26 +182,11 @@ void cAnimMaster::ShutDownObject()
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
-// cAnimMaster::~cAnimMaster()  (OG 0x004c5220, 0x0b bytes) — restore the vtable (0x00536604) @+0 then
-// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so the
-// ??_G thunk emits a real masked-reloc CALL.
-extern int cAnimMaster_vt;           // 0x00536604
-#pragma auto_inline(off)
-void cAnimMaster::RealDtor()
+// cAnimMaster::~cAnimMaster()  (OG 0x004c5220, 0x0b bytes; PS2 0x2d0ac0) -- nothing of its own to tear down: the
+// compiler restores the vtable (0x00536604) and tail-jumps to ~cObject 0x004a2ed0. The ??_G scalar deleting
+// destructor 0x004c5200 (vtable slot 0) is the compiler's own, emitted with the vtable in this TU.
+cAnimMaster::~cAnimMaster()
 {
-    *(int **)this = &cAnimMaster_vt;
-    ((cObject *)this)->RealDtor();   // cObject::~ 0x004a2ed0 (real base destructor)
-}
-#pragma auto_inline(on)
-
-// cAnimMaster::~cAnimMaster() [scalar deleting destructor]  (OG 0x004c5200, 0x1e bytes) — MSVC ??_G thunk
-// (vtable slot 0): run ~cAnimMaster() (RealDtor 0x004c5220), then operator delete(this) iff the deleting
-// flag (hidden arg bit0) is set.
-void *cAnimMaster::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1) operator delete(this);
-    return this;
 }
 
 // --- manual-animation slot accessors (Anim Master.cpp). Slot array @+0x90 (see cAnimPlayer). ---
