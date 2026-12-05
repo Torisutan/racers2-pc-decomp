@@ -1,4 +1,54 @@
 #include "ObjectList.h"   // cObjectList spine; GetNumWorldCameras() @0x004ab1c0 / GetWorldCamera(int) @0x004ab220
+#include "Camera.h"
+#include "RenderObject.h"
+#include "TerrainOcclusion.h"
+
+extern cCamera *gCurrentCamera; // 0x00679ef0
+
+// PC 0x004aa540 / PAL 0x00218910: depth range, sphere/box clipping and
+// cached world visibility, then the instance's distance-fade fraction.
+int cObject::IsVisible()
+{
+    float depth = gCurrentCamera->GetZOrder(&m_renderObject->m_position);
+    m_renderObject->m_depth = depth;
+    if (!(m_occlRadius + depth > 0.1f))
+        return 0;
+    depth -= m_occlRadius;
+    if (cRenderObject::DistanceScalar * m_renderObject->m_fadeFar <= depth)
+        return 0;
+    if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(
+            &m_renderObject->m_position, m_occlRadius))
+        return 0;
+    cOcclusionDeterminer *occlusion = pOcclusionDeter;
+    if (occlusion) {
+        RelinkToOcclusion(occlusion);
+        int table = (signed char)m_occlState;
+        if (table >= 0 &&
+            ((occlusion->m_resultTables[table].states[(short)m_occl4e]
+               >> m_occl4d) & 3) == 2)
+            return 0;
+    }
+    cBoundingBox *box = m_renderObject->m_bbox;
+    if (box) {
+        if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(&box->m_centre, box->m_unk70))
+            return 0;
+        if (!box->m_unk60) {
+            int outside = -1;
+            for (Vector *corner = box->m_corners; corner != box->m_corners + 8; ++corner) {
+                int planeMask;
+                gCurrentCamera->m_cullingPlanes.IsPointInside(corner, planeMask);
+                outside &= planeMask;
+            }
+            if (outside)
+                return 0;
+        }
+    }
+    if (depth <= cRenderObject::DistanceScalar * m_renderObject->m_fadeNear)
+        m_renderObject->m_fadeAmount = 0.0f;
+    else
+        m_renderObject->m_fadeAmount = (depth - m_renderObject->m_fadeNear) * m_renderObject->m_fadeScale;
+    return 1;
+}
 
 // ObjectRendering.cpp -- the cObjectList world-camera accessors.
 //
@@ -147,3 +197,23 @@ void cObject::DeleteRenderObject()
     if (r != 0)
         r->ScalarDtor(1);
 }
+
+// PC 0x004aa730; outlined culling body in the IsVisible compiland.
+int cCullingPlanes::IsSphereInside(const Vector *pos, float radius)
+{
+    const float *nrm = &m_normal[0].x;
+    const float *pnt = &m_point[0].x;
+    char *end = (char *)m_normalEnd;
+    float negR = -radius;
+    while ((char *)nrm < end) {
+        float d = (pos->x - pnt[0]) * nrm[0];
+        d = d + (pos->y - pnt[1]) * nrm[1];
+        d = d + (pos->z - pnt[2]) * nrm[2];
+        if (d <= negR)          // `test ah,0x41` + `jnz` TAKEN => bail on `<=`
+            return 0;
+        nrm += 3;
+        pnt += 3;
+    }
+    return 1;
+}
+

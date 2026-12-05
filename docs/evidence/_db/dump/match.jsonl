@@ -2581,6 +2581,7 @@
 [4970432, "src/render/Renderer.cpp", "sp5", null, null, null, null, "BYTE-OK", null, "2026-12-05T16:42:11", "PAL group insertion shape; lookup contains order-head addresses, typed union captures both cache uses;42/42."]
 [4970544, "src/render/Renderer.cpp", "sp5", null, null, null, null, "BYTE-OK", null, "2026-12-05T16:40:51", "PC/PAL prepend same four-field link into shadow cache; real indexed allocation/count increment,21/21."]
 [4970608, "src/render/Renderer.cpp", "sp5", null, null, null, null, "BYTE-OK", null, "2026-12-05T16:42:53", "PAL descending bucket loop and link traversal; same global renderer call,29/29."]
+[4970688, "src/render/Renderer.cpp", "sp5", null, null, null, null, "BYTE-OK", null, "2026-12-05T16:56:52", "PAL group traversal and final Clear; typed cache links preserve27/27."]
 [4972704, "src/render/Renderer.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/render/Renderer.cpp:196 cRenderer::InitialiseGeneric", "2026-11-27T09:05:49", null]
 [4973664, null, "pack", null, null, 82.8, 92.9, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=14, T4 insert+delete<=3, T5 skeleton>=90"]
 [4974000, null, "base", null, null, 8.7, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=3, T5 skeleton>=90"]

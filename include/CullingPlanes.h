@@ -68,6 +68,26 @@ struct cCullingPlanes {
     int     m_numPlanes;       // +0x94, PAL IsPointInside / PC cObject::IsVisible
     int IsSphereInside(const Vector *pos, float radius);   // 0x004aa730
     int IsSphereClipped(const Vector *pos, float radius);  // PC 0x004a74b0, PAL 0x00209df0
+    // PAL 0x00218b20, multidef. PC IsVisible inlines the IEEE sign-bit test,
+    // including negative zero; the returned mask names the first rejecting plane.
+    int IsPointInside(const Vector *pos, int &planeMask) {
+        const Vector *normal = m_normal;
+        const Vector *point = m_point;
+        for (int i = 0; i < m_numPlanes; ++i) {
+            union { float value; unsigned int bits; } distance;
+            distance.value = (pos->x - point->x) * normal->x;
+            distance.value += (pos->y - point->y) * normal->y;
+            distance.value += (pos->z - point->z) * normal->z;
+            if (distance.bits & 0x80000000u) {
+                planeMask = 1 << i;
+                return 0;
+            }
+            ++normal;
+            ++point;
+        }
+        planeMask = 0;
+        return 1;
+    }
 };
 
 #endif // LR2_CULLINGPLANES_H

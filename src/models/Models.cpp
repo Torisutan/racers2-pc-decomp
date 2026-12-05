@@ -1091,24 +1091,6 @@ int cCullingPlanes::IsSphereClipped(const Vector *pos, float radius)
     return 0;
 }
 
-int cCullingPlanes::IsSphereInside(const Vector *pos, float radius)
-{
-    const float *nrm = &m_normal[0].x;
-    const float *pnt = &m_point[0].x;
-    char *end = (char *)m_normalEnd;
-    float negR = -radius;
-    while ((char *)nrm < end) {
-        float d = (pos->x - pnt[0]) * nrm[0];
-        d = d + (pos->y - pnt[1]) * nrm[1];
-        d = d + (pos->z - pnt[2]) * nrm[2];
-        if (d <= negR)          // `test ah,0x41` + `jnz` TAKEN => bail on `<=`
-            return 0;
-        nrm += 3;
-        pnt += 3;
-    }
-    return 1;
-}
-
 // cModel::RenderShadowVolume(cRenderObject&) const -- PC 0x004a9680,
 // PAL 0x0020cc80. The cCullingPlanes member is header-inline (MAP multidef).
 extern cCamera *gCurrentCamera; // 0x00679ef0

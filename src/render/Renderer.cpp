@@ -673,3 +673,54 @@ void cGroupedRenderCache::Render()
         Clear();
     }
 }
+
+#include "Models.h"
+#include "RenderObject.h"
+#include "ShadowInfo.h"
+
+// 0x004bd900; PAL 0x2f64c0. Texture shadows precede the volume pass.
+void cShadowRenderCache::Render()
+{
+    cRenderLink **head = orderTable;
+    if (gpRenderer->m_detailLevel >= 3 && count > 0) {
+        if (gpRenderer->UsesShadowVolumes() == 1) {
+            cRenderLink *item = *head;
+            while (item != 0) {
+                do {
+                    cRenderObject *object = (cRenderObject *)item->object;
+                    sShadowInfo *shadow = object->m_model->m_shadowInfo;
+                    int hasVolume;
+                    if (shadow == 0)
+                        hasVolume = 0;
+                    else
+                        hasVolume = shadow->m_faces != 0;
+                    if (hasVolume == 0)
+                        gpRenderer->RenderShadowTexture(*object);
+                    item = item->next;
+                } while (item != 0);
+                ++head;
+                item = *head;
+            }
+            gpRenderer->SetRenderPipeline((eRenderPipeline)3);
+            for (head = orderTable; (item = *head) != 0; ++head) {
+                do {
+                    cRenderObject *object = (cRenderObject *)item->object;
+                    sShadowInfo *shadow = object->m_model->m_shadowInfo;
+                    int hasVolume = 0;
+                    if (shadow != 0)
+                        hasVolume = shadow->m_faces != 0;
+                    if (hasVolume == 1)
+                        object->m_model->BuildShadowVolume(*object);
+                    item = item->next;
+                } while (item != 0);
+            }
+            gpRenderer->RenderShadow();
+            gpRenderer->SetRenderPipeline((eRenderPipeline)4);
+        } else {
+            for (; *head != 0; ++head) {
+                for (cRenderLink *item = *head; item != 0; item = item->next)
+                    gpRenderer->RenderShadowTexture(*(cRenderObject *)item->object);
+            }
+        }
+    }
+}

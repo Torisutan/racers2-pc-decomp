@@ -172,6 +172,7 @@ struct cRenderer {
     // are noted there. Returns the depth-sort key the effect batch is drawn with.
     int         GetZOrder(const Vector *pos);
     void        RenderLink(cRenderLink &);          // PC 0x4bda20, PAL 0x2f6650
+    void        RenderShadowTexture(struct cRenderObject &); // PC 0x4c6fe0, PAL 0x267c40
     cSortedRenderCache sortedRenderCache;   // +0x04, PC vtable 0x5358d4
     cGroupedRenderCache groupedRenderCache; // +0x2c, PC vtable 0x5358cc
     cShadowRenderCache shadowRenderCache;   // +0x54, PC vtable 0x5358c4

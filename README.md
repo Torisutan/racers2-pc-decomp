@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
-| `src/models/Models.cpp` | 23/30 | 25.3 % |
+| `src/models/Models.cpp` | 22/29 | 24.4 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 6/8 | 76.3 % |
@@ -196,7 +196,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
 | `src/object/ObjectControl.cpp` | 20/26 | 63.8 % |
-| `src/object/ObjectRendering.cpp` | 2/4 | 18.9 % |
+| `src/object/ObjectRendering.cpp` | 3/5 | 42.5 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 36/47 | 65.4 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 14/28 | 12.5 % |
