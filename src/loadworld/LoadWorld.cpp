@@ -6,6 +6,7 @@
 // Unified 2026-07-19 from the former src/app/Application.cpp (a prior-session split of the same TU; the
 // cApplication local definition is the registered spine deferred_owner). Backend base. See include/LoadWorld.h.
 
+#include <windows.h>        // WM_* (WindowProcessor), CreateDirectory (SaveConfigFile), DialogBoxParam
 #include "LoadWorld.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->FreeMemory (teardown)
 #include "Object.h"         // eObjType (spine) + cObject base ctor (0x4a2e20) for the cLegoWorld ctor
@@ -425,25 +426,26 @@ int cLegoRacer2Application::GetMainIconHandle() const { return 0x65; }
 // fold; and (2) the OG ends `ret 0x10` = four stack args, matching the oracle signature
 // WindowProcessor(unsigned int,unsigned int,unsigned int,unsigned int) const argument-for-argument.
 //
-// The two dead-looking range tests (`< 7` and `<= 8`) are NOT dead source: they are what a SWITCH lowers to
-// when the low cases share the default's body. WM_SETFOCUS(7)/WM_KILLFOCUS(8) are real case labels whose
-// bodies just `break` to the same `return 1`, so MSVC merged their target and kept the range test.
+// The two dead-looking range tests (`< 7` and `<= 8`) are VC6's binary-search lowering of a SWITCH over
+// {WM_SETFOCUS, WM_KILLFOCUS, WM_CHAR}; both branch to the shared `mov eax,1` tail. Measured 2026-12-05:
+// the focus cases must carry their own `return 1;` -- with a bare `break` VC6 folds them into the default
+// and drops both range tests (20 insns vs OG 25). Written as the switch, byte-identical on sp5 and base.
 // `this` is never touched -- correct for a const method that only reads a global.
 int cLegoRacer2Application::WindowProcessor(unsigned int hWnd, unsigned int uMsg,
                                             unsigned int wParam, unsigned int lParam) const
 {
-    if (uMsg < 7)
+    switch (uMsg) {
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
         return 1;
-    if (uMsg <= 8)
-        return 1;
-    if (uMsg != 0x102)
-        return 1;
-
-    if (gTheGameManager.m_networkControl != 0 &&
-        (gTheGameManager.m_networkControl->m_serverState == 2 || gTheGameManager.m_networkControl->m_clientState == 4) &&
-        gTheGameManager.m_networkControl->m_unk2a84 != 0) {
-        gTheGameManager.m_networkControl->m_chat.m_keyboard.WriteChar((unsigned short)wParam);
-        return 0;
+    case WM_CHAR:
+        if (gTheGameManager.m_networkControl != 0 &&
+            (gTheGameManager.m_networkControl->m_serverState == 2 || gTheGameManager.m_networkControl->m_clientState == 4) &&
+            gTheGameManager.m_networkControl->m_unk2a84 != 0) {
+            gTheGameManager.m_networkControl->m_chat.m_keyboard.WriteChar((unsigned short)wParam);
+            return 0;
+        }
+        break;
     }
     return 1;
 }
@@ -525,10 +527,8 @@ void cLegoRacer2Application::LoadConfigFile()
 
 // ===== cLegoRacer2Application::SaveConfigFile =======================================================
 
-// CreateDirectoryA via the import table (CALL dword ptr [__imp__CreateDirectoryA] @0x0052f134) -- the
+// CreateDirectory (<windows.h>, dllimport -> CALL dword ptr [__imp__CreateDirectoryA] @0x0052f134) -- the
 // save path must exist before the file is opened for writing (unlike LoadConfigFile, which only reads).
-extern "C" __declspec(dllimport) int __stdcall
-CreateDirectoryA(const char *path, void *securityAttributes);
 
 // The on-disk config header magic: a file-scope int laid out immediately before the display triple so a
 // single 16-byte Write emits {magic, width, height, bpp}. 0x00578760.
@@ -546,7 +546,7 @@ void cLegoRacer2Application::SaveConfigFile()
     gTheGameManager.BuildPath(dir.path, 0);
     strcat(dir.path, g_backslash53f9d0);
     strcat(dir.path, g_savedGamesDir);
-    CreateDirectoryA(dir.path, 0);
+    CreateDirectory(dir.path, NULL);
     strcat(dir.path, g_backslash53f9d0);
     strcat(dir.path, g_configFileName);
 
@@ -682,18 +682,14 @@ void *cApplication::ScalarDeletingDtor(char flags)
 // 0x0049a820, but nothing in the tree or the oracle attests what the dialog IS. TODO: name it once
 // the resource or the DLGPROC body identifies it.
 
-extern "C" void *ghInstance;   // DAT_0067a4a8 (module instance; same global DInput.cpp declares)
+extern "C" HINSTANCE ghInstance;   // DAT_0067a4a8 (module instance; same global DInput.cpp declares)
 
 // The dialog procedure at 0x0049a820 -- `ret 0x10` (4-arg __stdcall DLGPROC) and it dispatches on
 // uMsg-0x110 (WM_INITDIALOG) then WM_COMMAND. Declared-only; not reconstructed here.
-extern "C" int __stdcall DlgProc_0049a820(void *hwnd, unsigned int msg, unsigned int wp, long lp);
+extern "C" BOOL CALLBACK DlgProc_0049a820(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
-// dllimport is REQUIRED, not cosmetic: it emits `call dword ptr [__imp__DialogBoxParamA]` (ff 15),
-// which is what the OG does. Without it VC6 routes through a jump thunk and emits `e8` instead.
-extern "C" __declspec(dllimport) int __stdcall
-DialogBoxParamA(void *hInst, const char *tmpl, void *parent, void *proc, long initParam);
-
+// DialogBoxParam from <windows.h> (dllimport -> `call dword ptr [__imp__DialogBoxParamA]`, ff 15, as the OG).
 int RunDialog_0049a800(void)
 {
-    return DialogBoxParamA(ghInstance, (const char *)0x66, 0, (void *)DlgProc_0049a820, 0);
+    return DialogBoxParam(ghInstance, MAKEINTRESOURCE(0x66), NULL, DlgProc_0049a820, 0);
 }

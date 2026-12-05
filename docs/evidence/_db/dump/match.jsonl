@@ -1941,6 +1941,7 @@
 [4797488, "src/skeleton/Skeleton.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/skeleton/Skeleton.cpp:217 cSkeleton::PreparePhysics", "2026-11-27T09:05:49", null]
 [4797488, "src/skeleton/Skeleton.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T12:54:06", "skeleton spine 27.11.2026"]
 [4797776, "src/loadworld/LoadWorld.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/loadworld/LoadWorld.cpp:484 cLegoRacer2Application::WindowProcessor", "2026-11-27T09:05:49", null]
+[4797776, "src/loadworld/LoadWorld.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T07:53:19", null]
 [4798096, "src/network/NetworkControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/network/NetworkControl.cpp:563 cNetworkControl::ScalarDeletingDtor", "2026-11-27T09:05:49", null]
 [4798096, "src/network/NetworkControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:48:46", "raw cleanup 27.11.2026"]
 [4798160, null, "base", null, null, 24.6, 66.7, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=5, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
