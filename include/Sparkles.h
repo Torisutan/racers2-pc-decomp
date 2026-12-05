@@ -29,7 +29,7 @@ struct sSparkleQuad { int tex; sSparkleUVs uv; };          // 5 dwords -> partic
 // cEffectSparkles — flat layout (the cEffectRenderer base is abstract, vtable-only). 500 live-sparkle slots.
 struct cEffectSparkles {
     void *vtable;          // +0x00
-    void *particles[500];  // +0x04 .. +0x7d3
+    cParticle *particles[500];  // +0x04 .. +0x7d3  (StartSparkle stores GetParticle()'s cParticle*)
     int   count;           // +0x7d4  live sparkle count
     int   tex;             // +0x7d8  sparkle texture handle
     // size 0x7dc

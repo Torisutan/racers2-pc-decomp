@@ -45,14 +45,13 @@ void cEffectSparkles::Render()
 // Declaration order is load-bearing: `b` (+0x34) is read BEFORE `a` (+0x38), matching the OG's fld order.
 void cEffectSparkles::RenderDirectly(void *ctx)
 {
-    void **slot = particles;
+    cParticle **slot = particles;
     ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
 
-    void *p = slot[0];
-    float b = *(float *)((char *)p + 0x34);
-    float a = *(float *)((char *)p + 0x38);
-    ((cRenderBatchVT *)gpRenderer)->BeginBatch(
-        *(int *)((char *)p + 0x20), *(int *)((char *)p + 0x48), a, b);
+    cParticle *p = slot[0];
+    float b = p->m_size;
+    float a = p->m_f38;
+    ((cRenderBatchVT *)gpRenderer)->BeginBatch(p->m_tex.handle, p->m_mode, a, b);
 
     int n = count;
     if (n > 0) {
@@ -70,11 +69,11 @@ void cEffectSparkles::RenderDirectly(void *ctx)
 // sparkle texture.
 void cEffectSparkles::Shutdown()
 {
-    void **p = particles;
+    cParticle **p = particles;
     if (count > 0) {
         int n = count;
         do {
-            gParticleManager.FreeParticle((cParticle *)*p);
+            gParticleManager.FreeParticle(*p);
             p++;
         } while (--n);
     }
