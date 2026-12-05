@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:InputManager.h", "claude-main", null, "2026-12-05T09:12:22", "2026-12-05T11:42:22"]
-["src/dinput/DInput.cpp", "claude-main", null, "2026-12-05T09:12:25", "2026-12-05T11:42:25"]
-["src/dinput/DInputController.cpp", "claude-main", null, "2026-12-05T09:11:08", "2026-12-05T11:41:08"]
