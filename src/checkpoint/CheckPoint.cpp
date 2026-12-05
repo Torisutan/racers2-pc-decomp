@@ -306,10 +306,16 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
 
     const Vector previousPosition = info->m_lastPos;
     current = *mobile->m_physics->GetPosition();
-    const float from = Dot(Difference(m_polygon.centre, previousPosition), m_polygon.normal);
-    const float to = Dot(Difference(m_polygon.centre, current), m_polygon.normal);
-
-    Vector point;
+    Vector point = m_polygon.centre;
+    point.x -= previousPosition.x;
+    point.y -= previousPosition.y;
+    point.z -= previousPosition.z;
+    const float from = Dot(point, m_polygon.normal);
+    point = m_polygon.centre;
+    point.x -= current.x;
+    point.y -= current.y;
+    point.z -= current.z;
+    const float to = Dot(point, m_polygon.normal);
     if (from == 0.0f) {
         if (to == 0.0f) {
             point = previousPosition;

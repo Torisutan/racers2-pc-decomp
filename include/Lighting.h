@@ -120,14 +120,8 @@ struct sInitPointLight : sInitCObject {
     sColour ambient, diffuse, specular;
     Vector position;
     sLightRange range;
-    sInitPointLight(const sInitCObject &base)
-        : sInitCObject(base) {
-        ambient = sColour(0,0,0,0);
-        diffuse = sColour(0,0,0,0);
-        specular = sColour(0,0,0,0);
-        position = Vector(0,0,0);
-        range = sLightRange(30,0,1,0);
-    }
+    sInitPointLight(const sInitCObject &base) : sInitCObject(base) {}
+
 };
 
 struct cPointLight : cObject, cLight {

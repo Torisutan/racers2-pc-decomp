@@ -149,6 +149,8 @@ cController *cControlInterface::GetController(void *owner, void *mode, int creat
 // Spin until the device layer is ready (slot2 != 0), reset the frame/timer accumulators, then re-arm
 // every controller (device 0/1 by pause state), and on a full restart (arg==0) invalidate the
 // last-used indices. Finish via slot3 with the poll result.
+// PAL 0x21c9a0 and PC 0x4b7c70 re-read the controller array after Stub.
+// Do not retain a controller pointer across that call: it can invalidate the slot.
 int cControlInterface::Restart(int arg)
 {
     int r = Slot2();
@@ -161,14 +163,13 @@ int cControlInterface::Restart(int arg)
     field88 = 0;
     field18 = 0;
     for (int i = 0; i < count; ++i) {
-        cController *c = controllers[i];
-        if (arg == 1 || c->isNull == 1) {
-            c->deviceId = 0;
+        if (arg == 1 || controllers[i]->isNull == 1) {
+            controllers[i]->deviceId = 0;
         } else {
-            c->deviceId = 1;
+            controllers[i]->deviceId = 1;
         }
-        c->Stub();
-        c->state = 1;
+        controllers[i]->Stub();
+        controllers[i]->state = 1;
     }
     if (arg == 0) {
         field4 = -1;

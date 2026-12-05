@@ -695,6 +695,11 @@ void cStartLightsManager::objSlot4()
     if ((m_objControl & 0x800000) == 0) {
         m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flare01.tga", 0, -1, 1, 1);
         sInitPointLight init(sInitCObject(0, String24("Start Light Source"), String24(g_ownerName553888)));
+        init.ambient = sColour(0,0,0,0);
+        init.diffuse = sColour(0,0,0,0);
+        init.specular = sColour(0,0,0,0);
+        init.position = Vector(0,0,0);
+        init.range = sLightRange(30,0,1,0);
         m_lightObject = new cPointLight(&init);
         m_lightObject->objSlot4();
     }
