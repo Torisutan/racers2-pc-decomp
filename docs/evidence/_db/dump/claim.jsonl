@@ -1,2 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["tools/audit_parallel.py", "codex-audit-owner", null, "2026-12-05T12:49:08", "2026-12-05T15:19:08"]
+["0x0040bb20", "codex-updateobject", null, "2026-12-05T12:50:35", "2026-12-05T15:20:35"]
+["0x004bc1c0", "lap-crossing-sp5", null, "2026-12-05T12:51:29", "2026-12-05T15:21:29"]
+["hdr:RaceControl.h", "codex-updateobject", null, "2026-12-05T12:50:43", "2026-12-05T15:20:43"]
+["src/checkpoint/CheckPoint.cpp", "lap-crossing-sp5", null, "2026-12-05T12:51:23", "2026-12-05T15:21:23"]
+["src/race/RaceControl.cpp", "codex-updateobject", null, "2026-12-05T12:50:39", "2026-12-05T15:20:39"]

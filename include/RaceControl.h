@@ -58,6 +58,7 @@ struct cRaceManager : cObject {
     virtual ~cRaceManager();                // 0x0040ba30 (??_G 0x0040ba10 is compiler-emitted)
     int GetObjectSize();   // 0x0040ba00 (PS2 cRaceManager::GetObjectSize) -- return 0x7c
     void InitialiseObject();                // 0x0040ba40 (vtable slot 4) — build the cStartOfRace into +0x6c
+    virtual int objSlot6(float dt);         // 0x0040bb20 UpdateObject(float), race phase dispatch
     void ShutDownObject();                  // 0x0040baf0 (PS2 0x2ab590)
     void StopRacersAndWeapons();            // 0x0040ea80 (PS2 0x2b30f0)
     void SetCinematicsEnabled(int en);      // 0x0040eb00 (PS2 0x2b31a0)
