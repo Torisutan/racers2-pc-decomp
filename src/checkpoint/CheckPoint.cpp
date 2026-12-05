@@ -369,29 +369,26 @@ int cCheckPointSupervisor::objSlot6(float dt)
             int next = 0;
             int crossed = 0;
             float nearestSquared = 1.0e12f;
-            int link = 0;
-            if (linkCount != 0) do {
+            for (int link = 0; link < linkCount; ++link, ++links) {
                 const int id = *links;
-                if (id != 0) {
-                    float distanceSquared;
-                    if (m_checkPoints[id - 1]->DoObjectToCPCheck(&info, dt, distanceSquared)) {
-                        nearestSquared = 0.0f;
-                        crossed = 1;
-                        info.m_lastCheckPoint = id;
-                        info.m_flags |= 1;
-                        next = id;
-                        break;
-                    }
-                    if (distanceSquared >= 1.0e12f)
-                        distanceSquared = 1.0e12f;
-                    if (distanceSquared < nearestSquared) {
-                        nearestSquared = distanceSquared;
-                        next = id;
-                    }
+                if (id == 0)
+                    continue;
+                float distanceSquared;
+                if (m_checkPoints[id - 1]->DoObjectToCPCheck(&info, dt, distanceSquared)) {
+                    nearestSquared = 0.0f;
+                    crossed = 1;
+                    info.m_lastCheckPoint = id;
+                    info.m_flags |= 1;
+                    next = id;
+                    break;
                 }
-                ++link;
-                ++links;
-            } while (link < linkCount);
+                if (distanceSquared >= 1.0e12f)
+                    distanceSquared = 1.0e12f;
+                if (distanceSquared < nearestSquared) {
+                    nearestSquared = distanceSquared;
+                    next = id;
+                }
+            }
 
             info.m_nextCheckPoint = next;
             info.m_nextDistance = sqrtf(nearestSquared);
@@ -406,7 +403,8 @@ int cCheckPointSupervisor::objSlot6(float dt)
 
         if (m_numRacers > 0) {
             int *positions = RacePositions + firstActive;
-            for (int place = firstActive; place < m_numRacers; ++place, ++positions) {
+            int place = firstActive;
+            while (place < m_numRacers) {
                 if (place == m_numRacers - 1) {
                     m_objects[*positions].m_i3c = m_numRacers;
                     break;
@@ -419,6 +417,8 @@ int cCheckPointSupervisor::objSlot6(float dt)
                     positions[1] = a;
                 }
                 m_objects[positions[0]].m_i3c = place + 1;
+                ++place;
+                ++positions;
             }
         }
 
