@@ -210,6 +210,46 @@ def retire_replaced_goldens(before, after):
     return out
 
 
+def missing_goldens():
+    """DONE rows whose named golden does not exist on this machine."""
+    import sqlite3
+    con = sqlite3.connect(os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite"))
+    try:
+        return [r for r in con.execute("SELECT pc,size,state,src,golden FROM fn WHERE state='DONE' AND golden!=''")
+                if r[4] and not os.path.exists(os.path.join(ROOT, r[4]))]
+    finally:
+        con.close()
+
+
+def retire_orphan_goldens():
+    """Every-fetch sweep (05.12.2026): retire_replaced_goldens only sees rows re-pointed in THIS fetch, so an orphan
+    whose replacement did not exist yet, or that was re-pointed in an earlier fetch, stayed (gate NOINFO:
+    _IsSphereInside_cCullingPlanes, _Helper43ff70_sBrickIdFlagsView). Delete a golden ONLY if no row owns its path
+    AND it is identical to a golden some row does own AND it is not a registered exemption: intentional ICF
+    fold-ALIAS goldens are unowned and identical to their fold target BY DESIGN (strict_exempt.json; deleting them
+    was caught on first run and reverted). What remains is exactly what the gate fails as NOINFO."""
+    import glob
+    import json
+    owned = {g.replace("\\", "/") for g in golden_paths().values()}
+    ex = os.path.join(ROOT, "docs", "evidence", "_audit", "strict_exempt.json")
+    exempt = {k.lower() for k in json.load(open(ex, encoding="utf-8"))} if os.path.exists(ex) else set()
+    by_content = {}
+    for g in owned:
+        p = os.path.join(ROOT, g)
+        if os.path.exists(p):
+            by_content.setdefault(norm(open(p, "rb").read()), g)
+    out = []
+    for p in sorted(glob.glob(os.path.join(ROOT, "src", "**", "goldens", "*.match"), recursive=True)):
+        rel = os.path.relpath(p, ROOT).replace("\\", "/")
+        if rel in owned or rel.lower() in exempt:
+            continue
+        twin = by_content.get(norm(open(p, "rb").read()))
+        if twin:
+            os.remove(p)
+            out.append(f"retired orphan golden {rel} (no row owns it; identical to {twin})")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true")
@@ -276,6 +316,10 @@ def main():
                 print("    " + m)
                 notes.append(m)
             need_sync = True
+    if not a.dry:                                                  # every fetch: heal local goldens on evidence
+        for m in regen_goldens(missing_goldens()) + retire_orphan_goldens():
+            print("    " + m)
+            notes.append(m)
     if need_sync and not a.dry:
         py(os.path.join(HERE, "lr2db.py"), "sync")                # export status.json + re-render STATE.md
     if applied and not a.dry:

@@ -3,7 +3,6 @@
 #include "RenderObject.h"
 #include "TerrainOcclusion.h"
 
-extern cCamera *gCurrentCamera; // 0x00679ef0
 
 // PC 0x004aa540 / PAL 0x00218910: depth range, sphere/box clipping and
 // cached world visibility, then the instance's distance-fade fraction.
@@ -14,7 +13,7 @@ int cObject::IsVisible()
     if (!(m_occlRadius + depth > 0.1f))
         return 0;
     depth -= m_occlRadius;
-    if (depth >= cRenderObject::DistanceScalar * m_renderObject->m_fadeFar)
+    if (cRenderObject::DistanceScalar * m_renderObject->m_fadeFar <= depth)
         return 0;
     if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(
             &m_renderObject->m_position, m_occlRadius))

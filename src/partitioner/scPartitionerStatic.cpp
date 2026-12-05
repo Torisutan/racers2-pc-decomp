@@ -7,12 +7,8 @@
 #include "PartitionerInfo.h"
 #include "PartitionerMobile.h"
 #include "CollisionSystem.h"
+#include "scDebugOutput.h"   // pDebug* pair globals (scDebug Output.cpp)
 
-// scDebug Output.cpp globals, named by LR2.MAP and the PAL pair-query twin.
-extern scPhysics *pDebugStaticPhysics;        // 0x006ff034
-extern scPhysics *pDebugMobilePhysics;        // 0x006ff038
-extern cCollisionObject *pDebugStaticObject;  // 0x006ff03c
-extern cCollisionObject *pDebugMobileObject;  // 0x006ff040
 
 // PC 0x00508a10, PAL 0x002cd2c0. Append contacts for one object pair.
 int scCollisionManager::Intersect(cCollisionObject *a, cCollisionObject *b)

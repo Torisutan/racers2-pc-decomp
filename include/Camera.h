@@ -145,4 +145,6 @@ typedef char _chk_cCamera_fwd[((unsigned)&((cCamera *)0)->m_forward == 0x308) ? 
 typedef char _chk_cCamera_vel[((unsigned)&((cCamera *)0)->m_velSuppress == 0x348) ? 1 : -1];
 typedef char _chk_cCamera_size[(sizeof(cCamera) == 0x350) ? 1 : -1];   // GetObjectSize 0x004ba100 = 0x350
 
+extern cCamera *gCurrentCamera;   // 0x00679ef0 (defined src/data/SingletonPointers.cpp; set by cCamera::Use 0x004ba280)
+
 #endif // LR2_CAMERA_H

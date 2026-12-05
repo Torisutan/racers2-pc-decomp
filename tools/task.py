@@ -6,8 +6,9 @@ freely, filled its context and "did weird stuff" (self-accepted baselines, stand
 Here the TOOLS do the research and the checking, the agent only writes code, and nothing lands unless submit's
 validators accept it. Works for any harness (Claude, Codex, ...): enforcement is in submit, not in hooks.
 
-  python tools/task.py next   --role match|raw --agent A [--tu src/x/X.cpp]   lease ONE task, print its card
+  python tools/task.py next   --role match|raw|discover|sibling|verify --agent A [--tu src/x/X.cpp | "X.cpp"]
   python tools/task.py check  <id> [--label 0xPC=?Mangled@@...]              one line per row: PASS / divergence
+  python tools/task.py check  <id> result.json                                discover/sibling/verify: submit's rules, dry
   python tools/task.py more   <id> asm|ps2|header <Class>|owner <0xADDR>|callers <0xPC>|doc <topic>|ghidra <0xPC>
   python tools/task.py submit <id> <result.json>                             validate + record + release
   python tools/task.py abandon <id>                                          give the task back (no record)
@@ -21,6 +22,10 @@ WHAT SUBMIT ENFORCES: only the task's write-set changed (hashes snapshotted at l
 ratchet; done rows re-proven byte-identical HERE (match: vs the OG, then golden blessed; raw: rematch_rows
 --promote vs the existing golden); verify_tu on the TU; then ledger, match verdicts, journal and claim release.
 Agents never write the ledger, goldens, baselines or the journal themselves. Over-budget tasks become floors.
+
+EVIDENCE ROLES (discover / sibling / verify) live in tools/task_roles.py: same lease/card/submit contract, the
+result is evidence (sibling candidates, verdicts, a discovery packet), checked against objective signals computed
+from both binaries (order sandwich, shared strings, callees/globals through known pairs).
 
 Limits (env): LR2_TASK_CAP leases per person (default 4) · LR2_TASK_BUDGET checks per task (default 12) ·
 LR2_TASK_TTL lease minutes (default 120).
@@ -360,6 +365,8 @@ def cmd_next(a):
             for r in held:
                 say('  %s  %s' % (r['target'], r['purpose']))
             return 3
+    if a.role in EVIDENCE_ROLES:
+        return next_evidence(a)
     for tu, rows in candidates(a.role, a.tu):
         tid = '%s-%s-%s-%s' % (a.role, os.path.splitext(os.path.basename(tu))[0], now().strftime('%m%d%H%M%S'),
                                re.sub(r'\W', '', a.agent))
@@ -518,8 +525,68 @@ def check_rows(t, overrides):
     return out
 
 
+EVIDENCE_ROLES = ('sibling', 'verify', 'discover')
+
+
+def next_evidence(a):
+    """discover / sibling / verify: the work is evidence, not code (tools/task_roles.py)."""
+    import task_roles as R
+    T = sys.modules[__name__]
+    for target, data in R.candidates(a.role, a.agent, a.tu):
+        tid = '%s-%s-%s-%s' % (a.role, re.sub(r'\W', '', os.path.splitext(os.path.basename(
+            data.get('cpp') or data.get('tu') or 'batch'))[0]), now().strftime('%m%d%H%M%S'), re.sub(r'\W', '', a.agent))
+        claims = []
+        if a.role == 'verify':                   # claim each pair's PC side; drop the busy ones
+            items = []
+            for it in data['items']:
+                rc, _ = py(os.path.join(HERE, 'lr2.py'), 'claim', '0x%08x' % it['pc'], '--agent', a.agent, '--ttl',
+                           str(TTL), '--purpose', 'task:%s' % tid)
+                if rc == 0:
+                    items.append(it)
+                    claims.append('0x%08x' % it['pc'])
+            if not items:
+                continue
+            data['items'] = items
+        else:
+            tg = target if a.role == 'sibling' else 'cpp:%s#discover' % os.path.basename(data['tu'])
+            rc, _ = py(os.path.join(HERE, 'lr2.py'), 'claim', tg, '--agent', a.agent, '--ttl', str(TTL),
+                       '--purpose', 'task:%s' % tid)
+            if rc != 0:
+                continue
+            claims.append(tg)
+        t = dict(data, id=tid, role=a.role, agent=a.agent, claims=claims, leased=now().isoformat(), checks=0, more=[],
+                 rows=[], write=[data['packet']] if a.role == 'discover' else [], snapshot=snapshot(),
+                 tu=data.get('tu') or data.get('cpp') or '%d candidate(s)' % len(data.get('items', [])))
+        card = R.card(t, T)                      # also stores computed evidence / span in t
+        save(t)
+        open(os.path.join(tdir(tid), 'card.md'), 'w', encoding='utf-8').write('\n'.join(card) + '\n')
+        say('\n'.join(card))
+        return 0
+    say('NO TASK: nothing unclaimed for role %s%s' % (a.role, (' in ' + a.tu) if a.tu else ''))
+    return 1
+
+
+def load_result(path):
+    try:
+        return json.load(open(path, encoding='utf-8')), None
+    except (OSError, ValueError, TypeError) as e:
+        return None, 'result.json unreadable: %s' % e
+
+
 def cmd_check(a):
     t = load(a.id)
+    if t['role'] in EVIDENCE_ROLES:
+        import task_roles as R
+        t['checks'] += 1
+        res, err = load_result(a.result)
+        if err:
+            say(err + ' (check <id> result.json)')
+            return 1
+        bad, rep = R.validate(t, res)
+        save(t)
+        say('\n'.join(rep) or '(nothing to check)')
+        say(('WOULD BE REJECTED:\n- ' + '\n- '.join(bad)) if bad else 'OK -> submit')
+        return 0
     t['checks'] += 1
     over = {}
     for spec in a.label or []:
@@ -544,7 +611,16 @@ def cmd_check(a):
 def cmd_more(a):
     t = load(a.id)
     what, arg = a.what, (a.arg or '')
-    if what == 'asm':
+    if t['role'] in EVIDENCE_ROLES and what in ('asm', 'ps2'):
+        import task_roles as R
+        if not re.match(r'^0x[0-9a-fA-F]+$', arg):
+            say('more %s needs an address: more %s %s 0x...' % (what, t['id'], what))
+            return 1
+        c = con()
+        x = int(arg, 16)
+        L = og_listing(x, R.fsize_pc(c, x)) if what == 'asm' else ps2_listing(x, R.fsize_ps2(c, x))
+        c.close()
+    elif what == 'asm':
         L = []
         for r in t['rows']:
             L += ['### 0x%08x' % r['pc']] + og_listing(r['pc'], r['size'])
@@ -653,6 +729,8 @@ def cmd_submit(a):
     except (OSError, ValueError) as e:
         say('REJECTED: result.json unreadable: %s' % e)
         return 1
+    if t['role'] in EVIDENCE_ROLES:
+        return submit_evidence(t, res)
     rows = {int(k, 16): v for k, v in (res.get('rows') or {}).items()}
     want = {r['pc'] for r in t['rows']}
     if res.get('task') != t['id'] or set(rows) - want:
@@ -739,6 +817,33 @@ def cmd_submit(a):
     return 0
 
 
+def submit_evidence(t, res):
+    import task_roles as R
+    after = snapshot()
+    changed = sorted(p for p in set(after) | set(t['snapshot']) if after.get(p) != t['snapshot'].get(p))
+    foreign = [p for p in changed if p not in t['write'] and p not in other_write_sets(t['id'])]
+    foreign = [p for p in foreign if p not in not_ours(foreign, t)]
+    if foreign:
+        say('REJECTED: changed outside WRITE-SET: %s -- revert them, then submit again' % ', '.join(foreign[:8]))
+        return 1
+    bad, rep = R.validate(t, res)            # everything is validated before the first write
+    if bad:
+        say('REJECTED:\n- ' + '\n- '.join(bad))
+        return 1
+    summary = R.record(t, res, sys.modules[__name__]) or ['nothing proposed']
+    py(os.path.join(HERE, 'lr2db.py'), 'sync')
+    note = ' '.join(str(res.get('note', '')).split())[:300]
+    py(os.path.join(HERE, 'journal.py'), 'log', 'task %s: %s | checks %d, more %d call(s) | %s' % (
+        t['id'], '; '.join(summary)[:600], t['checks'], len(t['more']), note))
+    left = release(t)
+    json.dump({'closed': now().isoformat(), 'summary': summary}, open(os.path.join(tdir(t['id']), 'closed.json'), 'w'))
+    say('ACCEPTED: ' + '; '.join(summary))
+    if left:
+        say('WARNING: claim(s) still held, release by hand: ' + ', '.join(
+            'python tools/lr2.py release %s --agent %s' % (c, t['agent']) for c in left))
+    return 0
+
+
 def cmd_abandon(a):
     t = load(a.id)
     left = release(t)
@@ -770,11 +875,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
     p = sp.add_parser('next')
-    p.add_argument('--role', choices=('match', 'raw'), required=True)
+    p.add_argument('--role', choices=('match', 'raw') + EVIDENCE_ROLES, required=True)
     p.add_argument('--agent', required=True)
     p.add_argument('--tu')
     p = sp.add_parser('check')
     p.add_argument('id')
+    p.add_argument('result', nargs='?', help='result.json (discover/sibling/verify)')
     p.add_argument('--label', action='append')
     p = sp.add_parser('more')
     p.add_argument('id')
