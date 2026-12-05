@@ -121,7 +121,8 @@ struct cLegoRacer {
     cRacerGhostCar *m_ghostCar;                    // +0x11c  CreateARacer attaches it (0 = none)
     // +0x120 PS2 InitialiseObject (game mode 4): cCheckPointSupervisor::RegisterObject(mobile) result.
     cCheckPointObjectInfo *m_checkPointInfo;       // +0x120
-    char _pad124[0x130 - 0x124];                   // +0x124
+    float m_startLinePower;                       // +0x124, PC StartOfRace countdown/light power
+    char _pad128[0x130 - 0x128];                   // +0x128
     // ADDITIVE 02.12.2026 (Lego Normal Racer.cpp raw cleanup). cLegoNormalRacer::SetPosition 0x00447a40
     // biases m_position by this Vector; SetOrientation 0x00447ac0 post-multiplies m_orientation by the
     // Quaternion via Quaternion::operator*= 0x004a5500 (PS2 0x002e44f0). Names [inferred].
