@@ -87,7 +87,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
     virtual int SetViewMatrix(int, int);   // slot  14  -> PC 0x004de160
     virtual void SetupLights(const Vector *, float, int, cActiveLights &); // slot 15 -> PC 0x004bf150; PAL 0x223560
-    virtual int GetGlobalLightDirection();   // slot  16  -> PC 0x004abef0
+    virtual Vector *GetGlobalLightDirection();   // slot 16 -> PC 0x004abef0; PAL 0x002274a0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int); // slot 17 -> PC 0x004e94b0
     virtual void FinaliseRenderGroup(cRenderGroup &); // slot 18 -> PC 0x004e9db0
     virtual void ProcessAndRenderGeometry(cRenderGroup &); // slot 19 -> PC 0x004dd460; PAL 0x2040b0
@@ -260,7 +260,7 @@ struct cPS2Renderer : cRenderer {
     int               blendOverrideMode;           // +0xc628c  forced mode SetBlendMode uses when on
     sPCLight          lights[32];                  // +0xc6290
     int               lightPoolTail;               // +0xc7090 [inferred, role unknown]
-    int               field_c7094[3];              // +0xc7094  sub-structure slot 16 returns the address of
+    Vector            globalLightDirection;         // +0xc7094  slot 16 returns this three-float vector
     int               xformDirty;                  // +0xc70a0  slot 90 sets 1
     sXformSlot        xformSlots[10];              // +0xc70a4  stride 0x44; 10 fill exactly to 0xc734c
     DWord             rsShadow[172];              // +0xc734c  renderStateShadow[]  (ends 0xc75fc)
@@ -327,7 +327,6 @@ struct cPS2Renderer : cRenderer {
     void *GetResourceSlot(int idx);               // slot 69 (0xa0-stride pool @+0x38d8)
     float GetC7a2c();                             // slot 74
     void  SetC7a2c(DWord v);                      // slot 75
-    void *GetC7094Ptr();                          // slot 16 (&this->field_c7094)
     int   SunIsVisibleAt(int a, int b, int c);    // slot 43 (stub -> 0)
     HRESULT EndScene();                           // slot 4  (pDevice->EndScene forwarder)
     int  PresentAndInvalidate();                  // slot 9  (Present + invalidate sampler cache)

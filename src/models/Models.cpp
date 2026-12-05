@@ -250,10 +250,9 @@ cModel *cModel::Read(const char *name, int a, int b, int c)
 // shell and its size (@+0x44).
 void cModel::ResetCollData(void *shell, int size)
 {
-    cCollisionShell **slot = &m_collShell;
-    if (*slot != 0)
-        cCollisionSystem::FreeMemory(*slot);
-    *slot = (cCollisionShell *)shell;
+    if (m_collShell != 0)
+        cCollisionSystem::FreeMemory(m_collShell);
+    m_collShell = (cCollisionShell *)shell;
     m_collSize = size;
 }
 
@@ -1014,12 +1013,14 @@ int cCullingPlanes::IsSphereClipped(const Vector *pos, float radius)
 // cModel::RenderShadowVolume(cRenderObject&) const -- PC 0x004a9680,
 // PAL 0x0020cc80. The cCullingPlanes member is header-inline (MAP multidef).
 extern cCamera *gCurrentCamera; // 0x00679ef0
-extern float g_fifty530fa0;     // 0x00530fa0
 void cModel::RenderShadowVolume(cRenderObject &object) const
 {
-    if (m_shadowInfo && IsSphereInside(m_radius + g_fifty530fa0,
-                                       (char *)gCurrentCamera, &object.m_position))
-        gpRenderer->shadowCache->Add((eRenderType)1, &object, 0, 0);
+    if (m_shadowInfo) {
+        float radius = m_radius;
+        radius += 50.0f;
+        if (IsSphereInside(radius, (char *)gCurrentCamera, &object.m_position))
+            gpRenderer->shadowCache->Add((eRenderType)1, &object, 0, 0);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------

@@ -73,7 +73,7 @@ RND_AT(field_810, 0x810);     RND_AT(pCurObject, 0x820);    RND_AT(resourcePool,
 RND_AT(stageTexPool, 0x22cd8); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
 RND_AT(field_24598, 0x24598); RND_AT(performance, 0x245e8); RND_AT(counterC6268, 0xc6268);
 RND_AT(indexBuffers, 0x8b3e8); RND_AT(field_c626c, 0xc626c); RND_AT(colorOverrideOn, 0xc6274); RND_AT(blendOverrideMode, 0xc628c);
-RND_AT(field_c7094, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsShadow, 0xc734c);
+RND_AT(globalLightDirection, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsShadow, 0xc734c);
 RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 0xc7eec);
 #undef RND_AT
 
@@ -646,10 +646,10 @@ void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
     stats = g_graphicsPerformance;
 }
 
-// FUN_004abef0 (slot 16) -- pointer to the sub-structure at this+0xc7094.
-void *cPS2Renderer::GetC7094Ptr()
+// cPS2Renderer::GetGlobalLightDirection() (slot 16) -- return the renderer's three-float direction.
+Vector *cPS2Renderer::GetGlobalLightDirection()
 {
-    return field_c7094;
+    return &globalLightDirection;
 }
 
 // FUN_004abdd0 (slot 43) -- default virtual, always 0 (3 args cleaned).

@@ -1,6 +1,8 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004a7d00", "duo-b", "cModel::ResetCollData source review", "2026-12-05T19:38:35", "2026-12-05T22:08:35"]
 ["0x004a9680", "duo-b", "cModel::RenderShadowVolume investigation", "2026-12-05T19:29:30", "2026-12-05T21:59:30"]
 ["0x004ab9e0", "duo-a", null, "2026-12-05T19:05:47", "2026-12-05T21:35:47"]
+["0x004abf00", "duo-a", null, "2026-12-05T19:35:18", "2026-12-05T22:05:18"]
 ["0x004bee30", "duo-a", null, "2026-12-05T19:18:27", "2026-12-05T21:48:27"]
 ["docs/evidence/render/TextureCapabilities.md", "duo-b", "cModel::RenderShadowVolume investigation", "2026-12-05T19:29:35", "2026-12-05T21:59:35"]
 ["hdr:LightTable.h", "duo-a", null, "2026-12-05T19:04:49", "2026-12-05T21:34:49"]

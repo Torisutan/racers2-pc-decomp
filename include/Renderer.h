@@ -81,7 +81,7 @@ struct cRenderer {
     virtual int SetNoWorldMatrix() = 0;   // slot  13  -> PC 0x004de110
     virtual int SetViewMatrix(int, int) = 0;   // slot  14  -> PC 0x004de160 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual void SetupLights(const Vector *, float, int, cActiveLights &) = 0; // slot 15 -> PC 0x004bf150; PAL 0x223560
-    virtual int GetGlobalLightDirection() = 0;   // slot  16  -> PC 0x004abef0
+    virtual Vector *GetGlobalLightDirection() = 0;   // slot  16  -> PC 0x004abef0; PAL 0x002274a0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int) = 0; // slot 17; PAL 0x223bf0
     virtual void FinaliseRenderGroup(cRenderGroup &) = 0; // slot 18 -> PC 0x004e9db0
     virtual void ProcessAndRenderGeometry(cRenderGroup &) = 0; // slot 19 -> PC 0x004dd460; PAL 0x2040b0

@@ -22,13 +22,13 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **15.3 %** of game code bytes `#####.........................`  
-Byte-identical: **32.6 %** of game functions `##########....................`
+Byte-identical: **32.7 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,355 (32.6 %) | 161,623 (15.3 %) |
+| Byte-identical with the original | 2,356 (32.7 %) | 161,682 (15.3 %) |
 | Reimplemented, accepted near-match | 59 | 16,637 |
-| Written, not yet byte-identical | 845 | 346,777 |
+| Written, not yet byte-identical | 844 | 346,718 |
 | Not yet written | 3,956 | 531,589 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
-| `src/models/Models.cpp` | 27/33 | 34.1 % |
+| `src/models/Models.cpp` | 28/33 | 34.8 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 6/8 | 76.3 % |
