@@ -91,11 +91,11 @@ struct Vector {
 
     // In-place transform by the TRANSPOSE of a matrix. ADDED 2026-11-27: the PS2 twin of
     // vzPhysics::InverseTransform (0x002d4d30) renders the call at PC 0x00502c16 as
-    // TransposedMatMul__6VectorFRC6Matrix. Return type unattested; the caller discards it, so `void`
-    // (same reasoning as operator*=). [declared-only; masked reloc]
-    void TransposedMatMul(const Matrix &m);                                              // 0x004a4e50
+    // TransposedMatMul__6VectorFRC6Matrix. Both implementations return the updated vector.
+    Vector &TransposedMatMul(const Matrix &m);                                           // 0x004a4e50
+    void LinearInterpolation(const Vector &from, const Vector &to, float t);            // 0x004a4ce0
 
-    // ALSO NOT DECLARED — GetLengthSquared and LinearInterpolation. All are real (a compiler synthesises none of them), but LR2.MAP demangles
+    // ALSO NOT DECLARED — GetLengthSquared. LR2.MAP demangles
     // PARAMETERS only, so it attests no return types. Declaring them now would mean inventing
     // signatures. Add each one as it is reconstructed, with its PC address.
     // (Normalise was in this list until its return type was settled 2026-08-01; it IS declared below.
@@ -121,9 +121,9 @@ struct Quaternion {
     // cCamera::FlyCamera (__as__10QuaternionFRC6Matrix); the PS2 address 0x002e45d0 was already noted
     // in the comment block below.
     Quaternion &operator=(const Matrix &m);   // 0x004a55f0
-    // Build an orientation looking along `dir` with `up` (mid arg is a secondary reference); PS2
-    // 0x002e4930 CreateLineOfSightOri(Vector const&, Vector const&, Vector const&, int). [declared-only]
-    void CreateLineOfSightOri(const Vector &a, const Vector &b, const Vector &c, int d);  // 0x004a5850
+    // Build an orientation from the line of sight between two points.
+    void CreateLineOfSightOri(const Vector &look, const Vector &eye, const Vector &up, int axis); // 0x004a5850
+    void CreateDirectionOri(const Vector &direction, Vector &up, int axis);              // 0x004a5910
     // PC address RESOLVED 2026-07-29: cCinematicEvent::MakePhysics calls it on the quaternion it has just
     // set to identity, and the PS2 twin renders that call as Normalise__10QuaternionFv. RETURNS FLOAT --
     // proven, not assumed: that caller discards the result with a bare `fstp st0`, which only appears if
@@ -135,16 +135,13 @@ struct Quaternion {
     // LinearInterpolatation__10QuaternionFRC10QuaternionRC10Quaternionf and line 17521 demangles it at
     // PS2 0x002E4810 -- so KEEP the OG's misspelling "Interpolatation". The call site corroborates the
     // shape: thiscall with three pushed args, the float arrived via `push ecx` + `fstp [esp]`. Return
-    // type is UNATTESTED (LR2.MAP demangles parameters only) and the one known caller discards it, so
-    // `void` commits to nothing -- same reasoning as Vector::operator*= above. [declared-only]
+    // type is void in the PC body.
     void LinearInterpolatation(const Quaternion &from, const Quaternion &to, float t);   // 0x004a5780
-    // 0x004a5500 (PS2 __amu__10QuaternionFRC10Quaternion 0x002e44f0, status.json row). Return type
-    // unattested; every known caller (cLegoNormalRacer/cLegoBergRacer::SetOrientation) discards it.
+    // Both PC 0x004a5500 and PAL 0x002e44f0 return the updated quaternion.
     Quaternion &operator*=(const Quaternion &q);                                        // 0x004a5500
     // Attested in maths.cpp and NOT declared here until reconstructed (no PC addresses, no attested
     // return types): operator=(const cCompressedQuat&) (0x002e4370),
-    // operator=(const Matrix&) (0x002e45d0),
-    // CreateDirectionOri (0x002e4a30), CreateReorientationQuat (0x002e4cb0).
+    // CreateReorientationQuat (0x002e4cb0).
 };
 
 // Row-major 3x3. The size is PROVEN, not assumed: operator=(const Quaternion&) at PC 0x004a4d30

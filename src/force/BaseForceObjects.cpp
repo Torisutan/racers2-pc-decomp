@@ -3,6 +3,33 @@
 #include "BaseForceObjects.h"
 #include "Maths.h"   // Vector + Matrix; operator*=(const Matrix&) @0x004a4e00 is the transform below
 #include "MobilePhysics.h"
+#include "CollisionSystem.h"
+
+// PC 0x004cdb00, PAL 0x002127e0. Lift each contact through its attachment chain.
+void cPassiveForceObject::SetupContactPoints(cCollisionInfo *info)
+{
+    for (int i = 0; i < 2; ++i) {
+        cAtomPhysics *body = i == 0 ? info->bodyA : info->bodyB;
+        Vector pos = i == 0 ? info->hitPoint : info->secondHitPoint;
+        cAtomPhysics *parent = (cAtomPhysics *)body->GetpParentPhysics();
+        while (parent) {
+            Vector offset;
+            ((cMobilePhysics *)body)->GetRelativeAttachedPos(offset);
+            pos += offset;
+            body = parent;
+            parent = (cAtomPhysics *)body->GetpParentPhysics();
+        }
+        if (body->IsMobile(0) == 0)
+            pos += *body->GetPosition();
+        else
+            pos.TransposedMatMul(*body->GetRotationMat());
+
+        sInitMaterialPoint init;
+        init.m_body = body;
+        init.m_pos = pos;
+        pts[i].InitialiseWR(&init, 0);
+    }
+}
 
 // PC 0x004cd8c0, PAL 0x00212530.
 void cPassiveForceObject::GetWorldVelocityDiff(Vector &out)

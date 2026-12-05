@@ -7,6 +7,30 @@
 #include <math.h>    // sqrt -- VC6 /O2 emits the `fsqrt` intrinsic, matching the OG's bare fsqrt
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 
+// PC 0x004a4ce0, PAL 0x002e3980.
+void Vector::LinearInterpolation(const Vector &from, const Vector &to, float t)
+{
+    x = from.x * t;
+    y = from.y * t;
+    z = from.z * t;
+    t = 1.0f - t;
+    x += to.x * t;
+    y += to.y * t;
+    z += to.z * t;
+}
+
+// PC 0x004a4e50, PAL 0x002e3b30.
+Vector &Vector::TransposedMatMul(const Matrix &rotation)
+{
+    const float *m = rotation.m;
+    float oldZ = z;
+    z = m[2] * x + m[5] * y + m[8] * oldZ;
+    float oldY = y;
+    y = m[1] * x + m[4] * oldY + m[7] * oldZ;
+    x = m[0] * x + m[3] * oldY + m[6] * oldZ;
+    return *this;
+}
+
 // PC 0x004a4ea0. Multiply the rows of left by the columns of right.
 Matrix &Matrix::GetMatMul(const Matrix &left, const Matrix &right)
 {
@@ -116,6 +140,88 @@ Quaternion &Quaternion::operator=(const Matrix &matrix)
         }
     }
     return *this;
+}
+
+// PC 0x004a5780, PAL 0x002e4810. Blend the representation on the same hemisphere.
+void Quaternion::LinearInterpolatation(const Quaternion &from, const Quaternion &to, float t)
+{
+    Quaternion end = to;
+    if (end.w * from.w + end.x * from.x + end.y * from.y + end.z * from.z < 0.0f) {
+        end.x *= -1.0f;
+        end.y *= -1.0f;
+        end.z *= -1.0f;
+        end.w *= -1.0f;
+    }
+
+    Vector axis;
+    axis.LinearInterpolation(Vector(from.x, from.y, from.z), Vector(end.x, end.y, end.z), t);
+    x = axis.x;
+    y = axis.y;
+    z = axis.z;
+    w = t * from.w + (1.0f - t) * end.w;
+    Normalise();
+}
+
+// PC 0x004a5850, PAL 0x002e4930.
+void Quaternion::CreateLineOfSightOri(const Vector &look, const Vector &eye, const Vector &up, int axis)
+{
+    Vector direction(look.x - eye.x, look.y - eye.y, look.z - eye.z);
+    float length = (float)sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    if (length != 0.0f) {
+        float factor = 1.0f / length;
+        direction.x *= factor;
+        direction.y *= factor;
+        direction.z *= factor;
+        Vector vertical = up;
+        CreateDirectionOri(direction, vertical, axis);
+    }
+}
+
+static inline Vector DirectionCross(const Vector &left, const Vector &right)
+{
+    return Vector(left.y * right.z - left.z * right.y, left.z * right.x - left.x * right.z,
+                  left.x * right.y - left.y * right.x);
+}
+
+static inline bool NormaliseDirection(Vector &vector)
+{
+    float length = (float)sqrt(vector.Dot(vector));
+    if (length == 0.0f)
+        return false;
+    float scale = 1.0f / length;
+    vector.x *= scale;
+    vector.y *= scale;
+    vector.z *= scale;
+    return true;
+}
+
+// PC 0x004a5910, PAL 0x002e4a30.
+void Quaternion::CreateDirectionOri(const Vector &direction, Vector &up, int axis)
+{
+    Vector right;
+    if (axis == 0) {
+        right = DirectionCross(up, direction);
+        if (!NormaliseDirection(right))
+            return;
+        up = DirectionCross(direction, right);
+        if (!NormaliseDirection(up))
+            return;
+    } else {
+        right = up;
+        up = DirectionCross(direction, right);
+        if (!NormaliseDirection(up))
+            return;
+        right = DirectionCross(up, direction);
+        if (!NormaliseDirection(right))
+            return;
+    }
+
+    Matrix rotation = {{
+        right.x, up.x, direction.x,
+        right.y, up.y, direction.y,
+        right.z, up.z, direction.z
+    }};
+    *this = rotation;
 }
 
 

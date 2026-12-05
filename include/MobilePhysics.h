@@ -94,7 +94,7 @@ struct cAtomPhysics {
     // static type is cAtomPhysics -- cObject::m_physics) now dispatch through a real member.
     virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x00403900 (static body: 0)
     virtual int         GetPhysicsGroup();                     // slot  1
-    virtual int         vslot2();                              // slot  2
+    virtual int         CanBePutToSleep();                     // slot  2 (PAL 0x00209610)
     virtual void        GetSurfacePropsAtPos(sPhysicalSurfaceProps &out,
                                              const Vector &pos, float r);   // slot 3  0x004a6460
     virtual void        CollisionEffectCallBack(struct cCollisionInfo *info);   // slot 4 (stub `ret 4`)
@@ -202,7 +202,7 @@ struct cMobilePhysics {
     // 0x00403910 `xor eax,eax; ret` · 0x00403920 `mov eax,1; ret` · 0x00403930 `ret 4`.
     virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x0042f210
     virtual int         GetPhysicsGroup();                     // slot  1  0x0042f230
-    virtual int         vslot2();                              // slot  2  0x00403920 stub `mov eax,1; ret`
+    virtual int         CanBePutToSleep();                     // slot  2 (default 0x00403920)
     // slot 3 = 0x004a6460 = cAtomPhysics::GetSurfacePropsAtPos (inherited unchanged; named 30.11.2026)
     virtual void        GetSurfacePropsAtPos(sPhysicalSurfaceProps &out,
                                              const Vector &pos, float r);   // slot  3  0x004a6460
@@ -291,7 +291,7 @@ struct cMobilePhysics {
     int  StandardPreparePhysics();                          // 0x004a6620 (int: tail-jmp target of slot 11/12)
     int  StandardUpdatePhysics();                           // 0x004a67b0
     void StoreCurrentInvI();                               // 0x004a6480, PAL 0x002148b0
-    void CheckForSleeping();                               // 0x004a6710 [inferred], inlined in PAL update
+    void CheckIfObjectCanSleepNow();                        // 0x004a6710, inlined in PAL update
     void TryToSleep();                                     // 0x004a6a60, PAL 0x00215130
     // (GetPhysicsGroup / GetpParentPhysics / IsMobile / GetPosition / GetRotationMat / GetQuaternion /
     //  GetOldPQ / SetPosition / SetOrientation / StoreOldPQ were declared here as NON-virtual duplicates;

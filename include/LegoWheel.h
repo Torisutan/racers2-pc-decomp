@@ -55,6 +55,7 @@ struct cLegoWheel : cWheel {
     // note said no vtable holds it -- the primary vtable 0x00531a88 has it at slot 15 (+0x3c = 0x0044c100),
     // so it overrides cObject::ProcessMessage. Forwards eight named messages to `*(this+0x40) + 0x1bc`.
     void ProcessMessage(struct String24 &msg, void *param);   // 0x0044c100
+    void StoreSpecialContact(struct cCollisionInfo *info);  // 0x0044bf50, PAL 0x003535f0
     void MoveTheWheel(float length, float roadTorque);        // 0x0044c750, PAL 0x00354400
 
     // ===== OWN DATA (raw cleanup 03.12.2026) =====

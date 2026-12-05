@@ -26,10 +26,10 @@ Byte-identical: **30.8 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,220 (30.8 %) | 145,575 (13.8 %) |
-| Reimplemented, accepted near-match | 60 | 24,205 |
+| Byte-identical with the original | 2,223 (30.8 %) | 145,916 (13.8 %) |
+| Reimplemented, accepted near-match | 61 | 24,805 |
 | Written, not yet byte-identical | 864 | 328,529 |
-| Not yet written | 4,071 | 558,317 |
+| Not yet written | 4,067 | 557,376 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -80,7 +80,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Car.cpp` | 9/11 | 60.3 % |
 | `src/car/LegoCar.cpp` | 36/60 | 17.9 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
-| `src/car/LegoWheel.cpp` | 11/14 | 20.0 % |
+| `src/car/LegoWheel.cpp` | 12/15 | 23.0 % |
 | `src/car/Wheel.cpp` | 9/13 | 15.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 6/14 | 10.8 % |
@@ -138,7 +138,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
 | `src/force/BaseForceObjects.cpp` | 1/5 | 1.9 % |
 | `src/force/ForceObjects.cpp` | 1/2 | 4.5 % |
-| `src/force/MaterialPoint.cpp` | 2/4 | 29.0 % |
+| `src/force/MaterialPoint.cpp` | 4/6 | 42.1 % |
 | `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 2/3 | 32.3 % |
@@ -215,7 +215,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/race/RaceControl.cpp` | 18/23 | 30.7 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
-| `src/race/RaceStart.cpp` | 22/25 | 69.9 % |
+| `src/race/RaceStart.cpp` | 22/26 | 57.4 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |

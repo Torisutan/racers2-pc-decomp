@@ -38,6 +38,7 @@ struct cCar;
 // uses a reference. ABI-identical; left as a reference so the byte-matched cRegisterWheel::MakeGameObj is
 // undisturbed. Flagged, not silently reconciled.
 struct cWheel : cGeneralMobileFadable {
+    virtual int CanBePutToSleep() { return 0; } // secondary slot 2, PC 0x00403910, PAL 0x00222db0
     // Slots 11/12 of the SECONDARY (cMobilePhysics) vtable 0x00536814 -> the `@88@` thunks
     // 0x004cd780 / 0x004cd790, attested by LR2.MAP as @88@UpdatePhysics__6cWheelFv /
     // @88@PreparePhysics__6cWheelFv. Declared-only: the real bodies (0x004ccc40, PS2 size 0x7b8, and
@@ -87,9 +88,10 @@ struct cWheel : cGeneralMobileFadable {
     int   m_i238;                      // +0x238 state word: cLegoWheel::CollisionEffectCallBack 0x0044c630 only
                                        //        spawns its effect when it is 0x40 or 0x80 (`[esi+0x1e0]` off
                                        //        the +0x58 subobject). Meaning TODO.
-    char  gap_23c[4];
+    int m_lastContactFrame;             // +0x23c cAtomPhysics::UniqueFrameID at latest contact
     Vector m_contactNormal;             // +0x240, used by wheel traction and car chassis correction
-    char  gap_24c[0x25c - 0x24c];
+    char  gap_24c[0x258 - 0x24c];
+    float m_contactDistance;             // +0x258 collision ray distance latched by StoreSpecialContact
     float m_wheelAngle;                  // +0x25c wheel rotation (radians), wraps at 2 pi
     float m_f260;                      // +0x260 float CONFIRMED (lay1 2.5). cLegoCar::SndCalcBestWheelSpeed
                                        //        0x00444280 takes |m_f260| over the four wheels as the
@@ -97,7 +99,8 @@ struct cWheel : cGeneralMobileFadable {
     float m_suspensionLength;            // +0x264 filtered spring travel
     Vector m_wheelOffset;                // +0x268 wheel mount position relative to car
     int m_grounded;                      // +0x274 set to 1 while the wheel's contact is current
-    char  gap_278[0x280 - 0x278];
+    int m_contactAge;                    // +0x278 frames since contact state changed
+    char  gap_27c[4];
     cObject *m_contactOwner;            // +0x280 cWheel::UpdatePhysics takes it from the contacted body's owner
     float m_f284;                      // +0x284 float, slot CONFIRMED / type INFERRED (lay1 2.5: "torque");
                                        //        cLegoCar::SndCalcBestWheelSlip 0x00444310 takes its max over

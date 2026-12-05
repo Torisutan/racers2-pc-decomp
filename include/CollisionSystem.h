@@ -85,7 +85,7 @@ struct cCollisionInfo {
     // normal. NOTE the old remark above about row 0x004f9cb0 testing bits at +0x3a: that is inside this Vector,
     // so that row must be reading a different record type -- left as a TODO, not reconciled here.
     Vector         impulse;      // +0x30 [name inferred]
-    char           pad3c[0x48 - 0x3c];
+    Vector         secondHitPoint; // +0x3c point in the second body's frame, used by SetupContactPoints
     unsigned short flags;        // +0x48  bit 0x40 = skip, bit 0x20 = notify both bodies, bit 0x02 = contact
     // +0x4a -- a WORD, not a byte. The write is `mov word ptr [edi+0x4a],dx` (0x0050c364; 0x0050b829 on
     // the scColl side), so +0x4b is its HIGH BYTE and is not a separate field -- that is what fixes the

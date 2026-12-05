@@ -7,6 +7,7 @@
 #include "Particles.h"     // cParticle fields written by cStartLights::SetupLights
 #include "CheckPoint.h"    // selected checkpoint polygon centre
 #include "RaceData.h"      // game mode / track offsets
+#include "PoolConstants.h"
 #include <math.h>
 
 void operator delete(void* p);                  // 0x004a41b0
@@ -18,10 +19,13 @@ int CmdLine_GetArgValue(char *arg, char *out, int outsize); // 0x004b4a80 [infer
 static const float kStartScriptDelay = 0.0f;          // 0x0052f7b8
 static const float kStartCountdownDelay = 5.0f;       // 0x0052f7bc, 2 seconds in PAL
 static const float kStartLightInterval = 0.8f;       // 0x0052f7c0
+static float kStartGreenDuration = 4.0f;             // 0x0052f7c4
+static float kStartFadeDuration = 2.0f;              // 0x0052f7c8
 static const float kStartReleaseDuration = 2.0f;      // 0x0052f7cc
 static const float kStartLinePowerWindow = 0.25f;    // 0x0052f7d0
 static const float kMaxStartLinePower = 1.0f;        // 0x0052f7d4
 static const float kMinStartLinePower = 0.25f;       // 0x0052f7d8
+static float kStartLightIntensity = 5.0f;              // 0x0052f7e0
 static const float kIdealStartTime = 3.0f * kStartLightInterval - kStartLightInterval;  // 0x0055e240
 static const float kInvStartLinePowerWindow = 1.0f / kStartLinePowerWindow;             // 0x0055e1b8
 
@@ -226,6 +230,83 @@ void cStartOfRace::objSlot7()
     m_lightsMgr->objSlot7();                  // virtual ShutDownObject (slot 7, unconditional)
     delete m_lightsMgr;                       // null test + slot 0 (scalar deleting dtor)
     cObject::ShutDownObject();
+}
+
+// cStartLightsManager::UpdateObject(float), PC 0x0040fdd0, PAL 0x002b4980.
+int cStartLightsManager::objSlot6(float dt)
+{
+    m_brightness = 1.0f;
+    if (m_coloursInitialised == 0) {
+        cCheckPointSupervisor *checkPoints = g_raceMgr->m_checkPoints;
+        if (checkPoints == 0)
+            return 0;
+        m_checkPoint = checkPoints->m_checkPoints[checkPoints->m_lapCheckPoint - 1];
+        SetLightColour(0, 0);
+        SetLightColour(1, 0);
+        SetLightColour(2, 0);
+        m_coloursInitialised = 1;
+    }
+
+    if (m_sequence == -1 || m_sequence == 6) {
+        m_brightness = 0.0f;
+        m_lights.m_brightness = 0.0f;
+        m_lights.Update();
+        return 0;
+    }
+
+    dt = m_sequenceTimeRemaining - dt;
+    m_sequenceTimeRemaining = dt;
+    if (!(dt > 0.0f)) {
+        m_sequence++;
+        m_sequenceTimeRemaining = kStartLightInterval;
+        cStartSlot38V *sound = 0;
+        switch (m_sequence) {
+        case 1:
+            sound = m_sounds[0];
+            SetLightColour(0, 1);
+            break;
+        case 2:
+            sound = m_sounds[0];
+            SetLightColour(1, 1);
+            break;
+        case 3:
+            sound = m_sounds[0];
+            SetLightColour(2, 1);
+            break;
+        case 4:
+            sound = m_sounds[1];
+            SetLightColour(0, 2);
+            SetLightColour(1, 2);
+            SetLightColour(2, 2);
+            m_sequenceTimeRemaining = kStartGreenDuration;
+            break;
+        case 5:
+            m_sequenceTimeRemaining = kStartFadeDuration;
+            break;
+        case 6:
+            m_brightness = 0.0f;
+            static_cast<cPointLight *>(m_lightObject)->SwitchLight(0);
+            break;
+        }
+        if (sound != 0)
+            sound->Play();
+    } else if (m_sequence == 5) {
+        sColour colour;
+        colour.r = 0.0f;
+        colour.b = 0.0f;
+        colour.a = 0.0f;
+        m_brightness = g_one52f2d0 / kStartFadeDuration * dt * kStartLightIntensity;
+        colour.g = m_brightness;
+        static_cast<cPointLight *>(m_lightObject)->m_diffuse = colour;
+        static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
+        m_brightness /= kStartLightIntensity;
+        SetLightColour(0, 2);
+        SetLightColour(1, 2);
+        SetLightColour(2, 2);
+    }
+    m_lights.m_brightness = m_brightness;
+    m_lights.Update();
+    return 1;
 }
 
 // cStartOfRace::UpdateObject(float) (PC 0x004104a0, PAL 0x002b52e0).

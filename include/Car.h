@@ -20,6 +20,7 @@ struct sInitCar;   // oracle: __ct__4cCarFP8sInitCar (Car.cpp)
 // not the direct Fadable base the vtable alone suggested. cCar's own fields start at +0x18c.
 struct cCar : cGeneralMobileFadable {
     cCar(sInitCar *init);                     // 0x004c7c60 -- defined in the .cpp to emit the vtable
+    virtual int CanBePutToSleep() { return 0; } // secondary slot 2, PC 0x00403910, PAL 0x00221370
     // VIRTUAL since 02.12.2026: primary slot 20 (cObject declares 0..19, cGeneralMobile/Fadable add none).
     // Declared so that RequestKillMotion lands at slot 21, where cLegoNormalRacer::KillPlayerMotion
     // 0x00447b70 vcalls it (`call [eax+0x54]`). cLegoCar's same-signature members become the overrides.

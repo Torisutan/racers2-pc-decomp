@@ -6,6 +6,7 @@
 #include <math.h>
 
 extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
+extern int g_tick549bb8;         // 0x00549bb8 PAL cAtomPhysics::UniqueFrameID
 
 static inline float LegoWheelAbs(float value)
 {
@@ -128,6 +129,55 @@ cLegoWheel::~cLegoWheel()
 #include "LegoRacer.h"
 #include "FlameTrail.h"
 #include "RenderObject.h"
+#include "CollisionSystem.h"
+
+// PC 0x0044bf50, PAL 0x003535f0. A wheel accepts one suitable static contact per physics frame.
+void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
+{
+    cAtomPhysics *other = info->bodyB;
+    cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
+    if ((!info->bodyA->IsMobile(1) || !other->IsMobile(1)) && m_lastContactFrame != g_tick549bb8) {
+        m_passiveForce.SetupContactPoints(info);
+        if (m_i2ac == 0) {
+            if (info->cy < 0.25f)
+                return;
+        } else {
+            const Vector &up = car->racer->m_magnaTrack.m_up;
+            if (up.x * info->cx + up.z * info->cz + up.y * info->cy < 0.7f)
+                return;
+        }
+        m_contactNormal = Vector(info->cx, info->cy, info->cz);
+        m_contactDistance = info->dist;
+        m_lastContactFrame = g_tick549bb8;
+    }
+}
+
+// PC 0x0044c050, PAL 0x00353740. Keep the two contact offsets in world space for this step.
+int cLegoWheel::PreparePhysics()
+{
+    cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
+    if (m_lastContactFrame != g_tick549bb8) {
+        if (m_grounded == 0) {
+            ++m_contactAge;
+            return 0;
+        }
+        m_grounded = 0;
+        m_contactAge = 0;
+        car->m_i1b4 &= ~m_i238;
+        return 0;
+    }
+
+    if (m_grounded != 0) {
+        ++m_contactAge;
+    } else {
+        m_grounded = 1;
+        m_contactAge = 0;
+        car->m_i1b4 |= m_i238;
+    }
+    m_passiveForce.pts[0].CacheWorldRelPos();
+    m_passiveForce.pts[1].CacheWorldRelPos();
+    return 0;
+}
 
 // PC 0x0044b3d0, PAL 0x003528f0. Resolve the suspension load and tyre slip at the wheel's contact.
 int cLegoWheel::UpdatePhysics()

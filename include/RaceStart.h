@@ -39,8 +39,8 @@ struct cParticle;
 struct cStartLightsManager;
 struct cCheckPoint;
 struct cStartLights {
+    virtual void Initialise();           // slot 0, PC 0x0040ed60
     virtual int Update();                  // slot 1 (+0x04), PC 0x0040edb0, PAL 0x002b32e0
-    virtual void v1() {}
     virtual void Render();               // slot 2 (+0x08)  0x0040ef50 -- frustum-cull then submit slot 0
     virtual void RenderDirectly(void *); // slot 3, PC 0x0040f010, PAL 0x002b3830
     virtual void Shutdown();             // slot 4, PC 0x0040f0a0, PAL 0x002b3900
@@ -50,7 +50,6 @@ struct cStartLights {
     int        m_state;                  // +0x24  sequence state (Render draws only when 1)
     float      m_brightness;               // +0x28, read by Update
     cStartLightsManager *m_manager;         // +0x2c, ctor stores the containing manager
-    void Initialise();                   // 0x0040ed60 (PS2 Initialise__12cStartLightsFv 0x2b3240)
     void SetupLights();                  // 0x0040f0e0 (PS2 SetupLights__12cStartLightsFv 0x2b3970)
 };
 
@@ -61,7 +60,8 @@ struct cStartSlot38V {
     virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
     virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
     virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {}
+    virtual void s12() {}
+    virtual void Play();     // slot 13 (vtable +0x34) [inferred]
     virtual void Slot38();   // slot 14 (vtable +0x38)
 };
 
@@ -75,7 +75,7 @@ struct cStartLightsManager : cObject {
     int            m_sequence;           // +0x98  (End resets to -1)
     float          m_sequenceTimeRemaining; // +0x9c  seconds until the next light [inferred]
     cStartSlot38V *m_sounds[2];          // +0xa0/+0xa4 start-sound objects (RemoveStartSounds / End)
-    char           pada8[0xac - 0xa8];
+    int            m_coloursInitialised; // +0xa8, first update binds the lap line and clears light colours
     cObject       *m_lightObject;        // +0xac  child game object (cLight embedded at +0x58, colour at +0x68)
     int            m_texture;            // +0xb0  texture handle (ShutDownObject unloads it)
     float          m_brightness;         // +0xb4  colour scale (SetLightColour)
@@ -87,6 +87,7 @@ struct cStartLightsManager : cObject {
     int GetObjectSize();   // 0x0040f390 (PS2 cStartLightsManager::GetObjectSize) -- return 0xb8
     void ShutDownObject();                  // 0x0040f790 (vtable slot 7)
     void RemoveStartSounds();               // 0x0040fb70 — stop the two start sounds @+0xa4/+0xa0
+    virtual int objSlot6(float dt);       // 0x0040fdd0 (PAL 0x002b4980)
     void Render();                          // 0x00410330 (vtable slot 12) — forward to sub-object @+0x5c
     // 0x00410090 -- ORACLE-ATTESTED (t233): `SetLightColour__19cStartLightsManagerFi18eStartLightsColour`
     // in Race Start.cpp. The old positional name `SetLightColour` and its `int on` second parameter were

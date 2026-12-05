@@ -39,7 +39,7 @@ int cMobilePhysics::StandardPreparePhysics()
 }
 
 // PC 0x004a6710. Inlined at the start of PAL StandardUpdatePhysics.
-void cMobilePhysics::CheckForSleeping()
+void cMobilePhysics::CheckIfObjectCanSleepNow()
 {
     if ((m_physFlags & 2) != 0
         && m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x < 0.01f
@@ -94,7 +94,7 @@ int cMobilePhysics::StandardUpdatePhysics()
 {
     if (m_parentPhysics)
         return 0;
-    CheckForSleeping();
+    CheckIfObjectCanSleepNow();
     if ((m_owner->m_objControl & 0x12) || (m_physFlags & 1))
         return 0;
 
@@ -143,7 +143,7 @@ int cMobilePhysics::StandardUpdatePhysics()
 // PC 0x004a6a60, PAL 0x00215130.
 void cMobilePhysics::TryToSleep()
 {
-    if (vslot2() != 0 && m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x <= 0.2f) {
+    if (CanBePutToSleep() != 0 && m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x <= 0.2f) {
         float speed = m_angVel.z * m_angVel.z + m_angVel.y * m_angVel.y + m_angVel.x * m_angVel.x;
         if (speed < 5.0f) {
             m_physFlags |= 2;
