@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:scDebugOutput.h", "claude-impl", "new header", "2026-12-05T18:49:29", "2026-12-05T20:49:29"]
-["src/partitioner/scPartitionerStatic.cpp", "claude-impl", "debug externs -> scDebugOutput.h", "2026-12-05T18:49:25", "2026-12-05T20:49:25"]
