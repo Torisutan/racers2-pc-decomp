@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:ControlInterface.h", "claude-main", null, "2026-12-05T08:35:58", "2026-12-05T11:05:58"]
-["src/control/ControlGeneric.cpp", "claude-main", null, "2026-12-05T08:35:24", "2026-12-05T11:05:24"]
-["src/random/Random.cpp", "claude-main", null, "2026-12-05T08:35:54", "2026-12-05T11:05:54"]
