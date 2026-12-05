@@ -39,12 +39,11 @@ struct cCollisionInfo;
 // non-vacuity controls asserting 0x18 and 0x20 FAIL), not by hand arithmetic. MEMBER NAMES are
 // [inferred] from role; only the offsets, the types and the read/write directions are attested.
 struct scTriangle {
-    scVertex *v0;       // +0x00  dereferenced at [v+0x00/04/08] as a position Vector (0x0050c0c7, 0x0050c0cb)
-    scVertex *v1;       // +0x04  (0x0050c088)
-    scVertex *v2;       // +0x08  (0x0050c17c, 0x0050c254). That the trio is three POINTERS and not three
-                         //        embedded Vectors is proven by indexing them as [this+idx*4] at
-                         //        0x0050b8b7 / 0x0050b8cb, and by the plane-slot scan that derefs each
-                         //        element and compares its three dwords at 0x0050b989-0x0050b994.
+    // Both binaries walk these three pointers in the sphere overload.
+    union {
+        struct { scVertex *v0, *v1, *v2; };
+        scVertex *vertices[3]; // +0x00/+0x04/+0x08, indexed at PC 0x0050b8b7 and 0x0050b8cb
+    };
     Vector    normal;   // +0x0c..+0x14  the PLANE NORMAL N: `lea esi,[ebx+0xc]` at 0x0050bfe5, kept live to
                          //        the tail and used as N in the cross/dot chain 0x0050b54f-0x0050b577 and as
                          //        the source of both contact-record normal writes (0x0050c314, 0x0050c368).
@@ -60,7 +59,7 @@ struct scTriangle {
     // sizeof(scVertex) = 0x18 via the 0x2aaaaaab reciprocal. Arg order is proved by the caller: it pushes
     // the old base first and the new base second, so the NEW base is argument one. [declared-only]
     void ResetIndices(scVertex *newBase, scVertex *oldBase);
-    int Intersect(const scSphere &sphere, float distance, scColl &coll) const; // PC 0x0050b4a0, PAL 0x0022a8e0 [declared-only]
+    int Intersect(const scSphere &sphere, float distance, scColl &coll) const; // PC 0x0050b4a0, PAL 0x0022a8e0
     int Intersect(const scOBox &box, scColl &coll) const;   // 0x0050c410
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info) const;   // 0x0050bfd0
 };
@@ -135,6 +134,7 @@ struct scColl {
 
     int FindEdgeWithPoint(const scVertex *vertex) const;   // 0x0050bbd0
     int FindPoint(const scVertex *vertex) const;           // 0x0050bc00
+    cCollisionInfo *AddPointCollision(const scVertex *vertex); // PC 0x0050b910, PAL 0x0022b6a0
 };                              // 0x1a9c IS A PROVEN FLOOR, NOT A PROVEN sizeof: the highest proven
                                 //         member is +0x1a98 + 4 and NOTHING bounds what the OG may place
                                 //         after it. No type embeds scColl by value anywhere yet -- every

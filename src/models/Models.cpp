@@ -19,43 +19,11 @@
 // Note GetMemorySys is a STATIC MEMBER, not a free function, and Alloc's real name/signature is
 // GetMemoryHigh(unsigned, char *). Collapsed 2026-07-30 (alias closure).
 
-// 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
-// this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
-
 #include "RenderGroup.h"   // cRenderGroup spine (this TU is its PS2 home; def moved to the shared header)
+#include "RenderObject.h"  // canonical cBoundingBox
 
 #include "ShadowInfo.h"     // sShadowInfo (0x38; hoisted 2026-12-04 from the local views here + Shadows.cpp)
 extern void *operator new(unsigned int size);      // engine op-new wrapper (OG 0x004a4190)
-
-// cModel (PS2 Models.cpp) — a loaded model. detailLevels ptr @+0xc (records stride 0x14: groupCount@+8,
-// groupRecs@+0x10), detailCount @+0x20. Each group record (stride 0x3c) has texstageCount@+0x18 and an
-// array of 8-byte texstage entries from +0x20 (the texture id is the leading short of each entry).
-// The global resource/render manager @0x549dfc viewed through its vtable: slot 100 (byte +0x190) is a
-// no-arg int query the model shadow path consults (returns 0 when shadow volumes are unavailable).
-// Placeholder-virtual view; only slot 100 carries a real signature (semantics unconfirmed -> vq name).
-struct cShadowQuery {
-    virtual int v00(); virtual int v01(); virtual int v02(); virtual int v03(); virtual int v04();
-    virtual int v05(); virtual int v06(); virtual int v07(); virtual int v08(); virtual int v09();
-    virtual int v10(); virtual int v11(); virtual int v12(); virtual int v13(); virtual int v14();
-    virtual int v15(); virtual int v16(); virtual int v17(); virtual void v18(int rec); virtual int v19();
-    virtual int v20(); virtual int v21(); virtual int v22(); virtual int v23(); virtual int v24();
-    virtual int v25(); virtual int v26(); virtual int v27(); virtual int v28(); virtual int v29();
-    virtual int v30(); virtual int v31(); virtual int v32(); virtual int v33(); virtual int v34();
-    virtual int v35(); virtual int v36(); virtual int v37(); virtual int v38(); virtual int v39();
-    virtual int v40(); virtual int v41(); virtual int v42(); virtual int v43(); virtual int v44();
-    virtual int v45(); virtual int v46(); virtual int v47(); virtual int v48(); virtual int v49();
-    virtual int v50(); virtual int v51(); virtual int v52(); virtual int v53(); virtual int v54();
-    virtual int v55(); virtual int v56(); virtual int v57(); virtual int v58(); virtual int v59();
-    virtual int v60(); virtual int v61(); virtual int v62(); virtual int v63(); virtual int v64();
-    virtual int v65(); virtual int v66(); virtual int v67(); virtual int v68(); virtual int v69();
-    virtual int v70(); virtual int v71(); virtual int v72(); virtual int v73(); virtual int v74();
-    virtual int v75(); virtual int v76(); virtual int v77(); virtual int v78(); virtual int v79();
-    virtual int v80(); virtual int v81(); virtual int v82(); virtual int v83(); virtual int v84();
-    virtual int v85(); virtual int v86(); virtual int v87(); virtual int v88(); virtual int v89();
-    virtual int v90(); virtual int v91(); virtual int v92(); virtual int v93(); virtual int v94();
-    virtual int v95(); virtual int v96(); virtual int v97(); virtual int v98(); virtual int v99();
-    virtual int vq100();                             // slot 100 (+0x190)
-};
 
 // cApplication viewed via its vtable: GetApp()@0x4a760 returns the singleton; slot 5 (byte +0x14) is a
 // no-arg int mode query the model-name compare consults (0 => case-insensitive exact match; else prefix +
@@ -301,7 +269,7 @@ int cModel::ReadCollisionData(cFile &f, unsigned tag, int size)
 void cModel::SetShadowable(int enable, const char *name, int flag)
 {
     if (enable != 0) {
-        if (((cShadowQuery *)gpRenderer)->vq100() == 0)
+        if (gpRenderer->UsesShadowVolumes() == 0)
             flag = 0;
         ProduceShadowInfo(flag, name);
         if (flag == 1)
@@ -450,7 +418,7 @@ extern "C" double sqrt(double);                    // bbox circular-radius (x87 
 
 // The render/resource god-object viewed through ITS vtable (the same singleton @0x549dfc as gpRenderer /
 // gpRenderer / gpRenderer). ReadModel threads ~9 slots through it; only those carry real signatures
-// (placeholder-virtual VIEW, like cShadowQuery). Slot index = vtable byte offset / 4. PS2 threads the
+// (placeholder virtual view). Slot index = vtable byte offset / 4. PS2 threads the
 // identical calls through a +0x4f8 sub-object at slot = PC-slot + 8; on PC they are direct gpRenderer vcalls.
 //   0x44 s17  build the vertex/render buffer      0x48 s18  finalise a render group
 //   0x70 s28  texture-state query (detail pass)   0x74 s29  texture-valid query (colour pass)
@@ -509,12 +477,38 @@ struct cShadeProps  { char data[0x1c]; };
 struct cMatPropsConvert { void Convert(cShadeProps s); };                        // cMaterialProps::Convert 0x004c11e0
 struct cRendererMat { int LoadMaterial(const cMaterialProps &p, int flag); };    // 0x004c0770
 
+// PC 0x004a8ed0, PAL 0x0020be90: classify the horizontal proportions of all
+// eight corners. Both versions retain all six bounds, although only X/Z enter
+// the final ratio test. The integer-limit constants round identically to float.
+void cBoundingBox::CalculateCircular()
+{
+    m_unk60 = 1;
+    Vector low(2147483647.0f, 2147483647.0f, 2147483647.0f);
+    Vector high(-2147483647.0f, -2147483647.0f, -2147483647.0f);
+    for (int i = 0; i < 8; ++i) {
+        if (low.x > m_corners[i].x) low.x = m_corners[i].x;
+        if (low.y > m_corners[i].y) low.y = m_corners[i].y;
+        if (low.z > m_corners[i].z) low.z = m_corners[i].z;
+        if (high.x < m_corners[i].x) high.x = m_corners[i].x;
+        if (high.y < m_corners[i].y) high.y = m_corners[i].y;
+        if (high.z < m_corners[i].z) high.z = m_corners[i].z;
+    }
+    float width = high.x - low.x;
+    float depth = high.z - low.z;
+    if (width < depth) {
+        if (depth > 0.0f && width / depth > 0.5f)
+            m_unk60 = 0;
+    } else {
+        if (width > 0.0f && depth / width > 0.5f)
+            m_unk60 = 0;
+    }
+}
+
 // .MDL bounding-box math (declared-only; behavioural — reconstructed as an x87-FP floor). RotAnglesToMatrix
 // builds the box orientation from a single yaw angle; each of the 8 corners is transformed by it; the
 // circular (bounding-sphere) radius is the half-diagonal length; CalculateCircular finalises the box.
 void RotAnglesToMatrix(float *mat, const float *ang);   // Matrix::RotAnglesToMatrix 0x004a4f60
 void MulVectorMatrix(float *v, const float *mat);        // Vector::operator*=(const Matrix&)
-void CalculateCircular(float *bbox);                     // cBoundingBox::CalculateCircular 0x004a8ed0
 
 // cModel::ReadModel(name, f, b, c)  (OG 0x004a8140; PS2 cModel::ReadModel 0x0020ae70). Streams the body of a
 // .MDL file into `this`: header + version-gated bounding box, the texture table (loading each bitmap through
@@ -595,7 +589,7 @@ void cModel::ReadModel(const char *name, cFile &f, int b, int c)
             bbox[0x19] += bbox[3];               // recentre
             bbox[0x1a] += bbox[4];
             bbox[0x1b] += bbox[5];
-            CalculateCircular(bbox);
+            m_boundingBox->CalculateCircular();
         }
         char scratch40[0x40];
         f.Read(scratch40, 0x40, 1);

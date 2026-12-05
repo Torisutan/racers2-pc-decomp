@@ -12,14 +12,15 @@
 
 // SIZE 0x14, not 0x10 (open item scsphere-size, resolved 2026-12-05): PS2 scShape::Allocate 0x261ce0 builds
 // scSphere[] with __construct_new_array(..., scSphere::scSphere() 0x261f50, 0, 0x14, n) and the PC Allocate
-// 0x004f9490 allocates n*0x14; PC cCollisionObject::UpdateBox 0x004d8300 indexes the array at 0x14. No
-// reconstructed body reads +0x10 (PS2 Intersect/Transform/GetBoundingSphere use +0x00..+0x0c only).
+// 0x004f9490 allocates n*0x14; PC cCollisionObject::UpdateBox 0x004d8300 indexes the array at 0x14.
+// The triangle sphere overload and FindCollisionDepth use +0x10 as squared radius on both platforms.
 struct scSphere {
     Vector centre;   // +0x00
     float  radius;   // +0x0c
-    int    _unk10;   // +0x10  role unattested (TODO)
+    float  radiusSquared; // +0x10 [inferred]
 
     int Intersect(scSphere &other);  // PC 0x00509600, PAL 0x0022a350
+    float FindCollisionDepth(const Vector &point, const Vector &normal) const; // PC 0x00509920, PAL 0x0022a750
 };
 typedef char _chk_scSphere_size[(sizeof(scSphere) == 0x14) ? 1 : -1];
 

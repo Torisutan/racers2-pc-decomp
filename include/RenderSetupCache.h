@@ -2,9 +2,18 @@
 #define LR2_RENDERSETUPCACHE_H
 
 #include <d3d8.h>
+#include <string.h>
 
 // PC-only DX8 cache. Names inferred; layouts from 0x4e24c0/4e27c0/4e5eb0.
 struct cRenderGroup;
+
+// [inferred] Special command kinds initialise only type/state; values are
+// supplied while submitting the map combination (PC 0x4e2850).
+enum eStateCommandType {
+    STATE_COMMAND_TYPE4 = 4,
+    STATE_COMMAND_TYPE5 = 5,
+    STATE_COMMAND_TYPE6 = 6
+};
 
 // One DX8 state command as stored in the static tables (0x10 bytes). [names inferred]
 struct sStateCmd {
@@ -12,14 +21,30 @@ struct sStateCmd {
     int state;   // +0x04 D3DRS_* / D3DTSS_*
     int value;   // +0x08
     int stage;   // +0x0c texture stage (type 1 only)
-    void SetStageState(int state, int value, int stage);   // 0x004e4e80
-    void SetRenderState(int state, int value);              // 0x004e4e60
+    // PC 0x4abea0 inlines the default constructor into sStateNode.
+    sStateCmd() : type(7) {}
+    // PC 0x4e4e60/80 return this in EAX. Their use in guarded local static
+    // arrays, with compiler cleanup callbacks, establishes constructor roles.
+    sStateCmd(int s, int v) : type(0), state(s), value(v) {}
+    sStateCmd(int s, int v, int st) : type(1), state(s), value(v), stage(st) {}
+    sStateCmd(eStateCommandType t, int s) : type(t), state(s) {}
+    // PC 0x4e5eb0 inlines four ordered field copies (default assignment
+    // instead emits a separate source-pointer move with this nontrivial type).
+    sStateCmd &operator=(const sStateCmd &other) {
+        type = other.type;
+        state = other.state;
+        value = other.value;
+        stage = other.stage;
+        return *this;
+    }
+    ~sStateCmd() {} // Local-static array callbacks (e.g. 0x4e4fc0) are empty.
 };
 
 // A command copied into the cache's node pool and linked into a stage's list (0x14 bytes).
 struct sStateNode {
     sStateCmd   cmd;     // +0x00
     sStateNode *next;    // +0x10
+    sStateNode();        // PC 0x004abea0 [inferred type name]
 };
 
 // One stage of a setup (0x30 bytes): a declaration slot row, the command list and bookkeeping.
@@ -29,9 +54,20 @@ struct sRenderSetupStage {
     int         m_24;        // +0x24 [role unknown]
     int         m_maxDecl;   // +0x28 highest m_decl index in use
     int         m_2c;        // +0x2c Alloc sets 1; some setups clear it on stage 1/2 [role unknown]
+    sRenderSetupStage() {
+        m_cmds = 0;
+        m_2c = 1;
+        m_maxDecl = 0;
+        memset(m_decl, 0xff, sizeof(m_decl));
+    }
     void Push(sStateNode *node);                                         // 0x004e5ea0
     void AddStageState(sStateNode *node, int stage, int state, int value); // 0x004e5e70
-    void SetDecl(int val, int idx);                                      // 0x004e4ea0
+    // PC 0x4e2850 has both inline copies and calls to 0x4e4ea0.
+    void SetDecl(int val, int idx) {
+        m_decl[idx] = val;
+        if (m_maxDecl < idx)
+            m_maxDecl = idx;
+    }
 };
 
 // One cached setup (0xc4 bytes): four stages and how many of them are used.
@@ -78,6 +114,7 @@ struct cRenderSetupCache {
     void AttachTable(sRenderSetup *s, int stage, sStateCmd *tbl, int n);      // 0x004e5eb0
     int  Submit(sRenderSetup *s, cRenderGroup *rg, int flag);                 // 0x004e5f30
     int  BuildRenderSetup(cRenderGroup *rg, int param_3);                     // 0x004e2850
+    int  BuildFallbackRenderSetup(cRenderGroup *rg, int unused);             // 0x004e4fd0 [inferred]
 };
 
 // Known extent from the map-stage array. Further cache fields remain unmodelled.

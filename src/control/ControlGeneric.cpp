@@ -833,6 +833,43 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
     }
 }
 
+// PC 0x004b90b0 [inferred name]. The PAL Control Generic.cpp cluster goes
+// from SetPaused straight to ReplayAllowed, and its race finish has no save call.
+void cControlInterface::SaveControlData(int, const sFileName &name)
+{
+    struct {
+        unsigned int signature;
+        int version;
+        int controllerCount;
+        int frameCount;
+    } header;
+    int opened;
+    cFile file(name.name, kFileWrite, &opened);
+    if (opened != 0) {
+        header.signature = 0x12344321;
+        header.version = 1;
+        if (field4 == -1) {
+            header.controllerCount = 0;
+            header.frameCount = 0;
+        } else {
+            header.controllerCount = count;
+            header.frameCount = field4 + 1;
+        }
+        file.Write(&header, sizeof(header));
+        for (int i = 0; i < count; ++i) {
+            int recorded;
+            if (controllers[i]->state == 1 && controllers[i]->dataBuffer != 0) {
+                recorded = 1;
+                file.Write(&recorded, sizeof(recorded));
+                file.Write(controllers[i]->dataBuffer, 0x10000);
+            } else {
+                recorded = 0;
+                file.Write(&recorded, sizeof(recorded));
+            }
+        }
+    }
+}
+
 // PC 0x004b9190. PAL's race phase 0 goes directly from replay-checker setup
 // to the story/restart logic. Only the PC race manager reads ControlData.dat.
 void cControlInterface::LoadControlData(int, const sFileName &name)

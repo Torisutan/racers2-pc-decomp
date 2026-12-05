@@ -75,7 +75,7 @@ struct cCarAIObject : cLegoAIObject {
     char       _unk2b4[0x2bc - 0x2b4];
     int        m_i2bc;              // +0x2bc
     union { float m_stateTimer; int m_stateTimerBits; };   // +0x2c0
-    int        _unk2c4;             // +0x2c4
+    float      m_lastFollowDistance; // +0x2c4  [inferred] previous distance to the tracked target
     int        m_state;             // +0x2c8  1 = following, 3 = locked on m_tracked
     float      m_speed;             // +0x2cc  [inferred] UpdateObject caches the length of the mobile velocity
     union { float m_f2d0; int m_i2d0; };                   // +0x2d0
@@ -87,7 +87,7 @@ struct cCarAIObject : cLegoAIObject {
     union { float m_f2e8; int m_i2e8; };                   // +0x2e8
     Vector     m_velocity;          // +0x2ec
     Vector     m_pathOffsetStart;   // +0x2f8  [inferred] position at which DecideWhereToGo seeds m_pathOffset
-    char       _unk304[0x308 - 0x304];
+    int        m_fireAfterFollowing; // +0x304  [inferred] fire the queued Bloodhound on leaving state 3
     int        m_heldWeapon;        // +0x308
     float      m_trackOffset;       // +0x30c  [inferred] measured lateral offset as a fraction of node width
     float      m_pathOffset;        // +0x310  steering offset eased toward m_desiredPathOffset

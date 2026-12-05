@@ -32,6 +32,7 @@ struct sPCLight {
 #include "Texture.h"
 #include "VertexBuffer.h"
 #include "RenderSetupCache.h"
+#include "RenderPerformance.h"
 
 typedef unsigned long DWord;
 
@@ -59,15 +60,6 @@ struct sPCAdapterInfo {
 };
 typedef char _chk_adapter_stride[(sizeof(sPCAdapterInfo) == 1240) ? 1 : -1];
 typedef char _chk_adapter_caps[(offsetof(sPCAdapterInfo, caps) == 0x404) ? 1 : -1];
-
-// A vtable-LAYOUT view of cRenderer padded to the exact field offsets. Only the members touched
-// by this TU are named; the rest is padding so the struct places pDevice/viewports/shadow arrays at
-// their real byte offsets (a `pDevice->Method(args)` forwards as `mov reg,[this+0x7b0]; call [reg+slot]`).
-// The sub-object embedded at cRenderer+0x245e8 (slot 76 forwards to its method). Size unknown -> only
-// its address is used; it is declared before cRenderer so it can be a real member.
-struct cSub245e8 {
-    void Call(int a);                             // FUN_004dd240 (__thiscall; body not in this TU)
-};
 
 // The 0xa0-stride pool at cRenderer+0x38d8 (slot 69 returns &pool[idx]) is the TEXTURE array: the renderer
 // ctor 0x004ab9e0 constructs it by calling cPS2Texture::cPS2Texture (0x004abe50) 800 times, stride 0xa0
@@ -203,7 +195,7 @@ struct cPS2Renderer : cRenderer {
     virtual void SetRenderPipeline(eRenderPipeline);   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha();   // slot  74  -> PC 0x004ac060
     virtual int SetCustomAlpha(int);   // slot  75  -> PC 0x004ac070
-    virtual int GetPerformanceStats(int);   // slot  76  -> PC 0x004ac080
+    virtual void GetPerformanceStats(sGraphicsPerformance &); // slot 76, PC 0x004ac080
     virtual int GetMaxTextureSize();   // slot  77  -> PC 0x004ac0a0
     virtual int RenderLineList(int, int);   // slot  78  -> PC 0x004e02d0
     virtual int RenderTriangleList(int, int);   // slot  79  -> PC 0x004e03d0
@@ -276,10 +268,11 @@ struct cPS2Renderer : cRenderer {
     // the next attested field; only the base and stride are attested (slot 69).
     cPS2Texture       resourcePool[800];          // +0x38d8 .. 0x22cd8  the texture array (see above)
 
-    // +0x22cd8 -- default texture plus eight stage handles. 0x4e1fa0 reads entry 0;
-    // 0x4e1e60 indexes stage+1 (movie mode -1 selects default). Slot 71 writes stage+1.
-    int               stageTexPool[9];             // +0x22cd8; entry 0 is the default, stage n is n+1
-    char              _pad1e[0x24360 - 0x22cfc];  // +0x22cfc
+    // +0x22cd8 -- default texture followed by 800 texture redirections.
+    // Constructor 0x4ab9e0 initializes entries 1..800 to their texture indices;
+    // 0x4e1fa0 reads entry 0 and slot 71 writes texture+1.
+    int               stageTexPool[801];           // +0x22cd8 .. 0x2395c
+    char              _pad1e[0x24360 - 0x2395c];  // +0x2395c
     sViewportRec      viewports[16];              // +0x24360  (stride 0x1c, ends 0x24520)
     char              _padv[0x24524 - 0x24520];   // +0x24520
     int               curViewportIdx;             // +0x24524
@@ -293,8 +286,7 @@ struct cPS2Renderer : cRenderer {
         struct { unsigned char b, g, r, a; } ambientBGRA;
     };
     char              _pad2b[0x245e8 - 0x2459c];  // +0x2459c
-    cSub245e8         sub245e8;                    // +0x245e8  (slot 76 forwards to it)
-    char              _pad245e9[0x25148 - 0x245e9];
+    cPCPerformanceCounters performance;            // +0x245e8 .. 0x25148
     cRenderSetupCache renderSetupCache;              // +0x25148
     char              _cacheToIndexPool[0x8b3e8 - 0x25148 - sizeof(cRenderSetupCache)];
     cDX8IndexBuffer   indexBuffers[5000];         // +0x8b3e8 .. 0xc5d68 (ctor loop: 0x1388 x `call 0x004abe30`)
@@ -371,7 +363,6 @@ struct cPS2Renderer : cRenderer {
     void *GetResourceSlot(int idx);               // slot 69 (0xa0-stride pool @+0x38d8)
     float GetC7a2c();                             // slot 74
     void  SetC7a2c(DWord v);                      // slot 75
-    void  Fwd245e8(int a);                        // slot 76 (sub-object @+0x245e8 forwarder)
     void *GetC7094Ptr();                          // slot 16 (&this->field_c7094)
     int   SunIsVisibleAt(int a, int b, int c);    // slot 43 (stub -> 0)
     HRESULT EndScene();                           // slot 4  (pDevice->EndScene forwarder)

@@ -21,21 +21,8 @@
 // cScrollingMenu::cScrollingMenu(int) 0x004609e0 -- same story, same fix (was cCBMScrollingMenuCtor /
 // cCBScrollingMenuCtor::Ctor). // cScrollingMenu::cScrollingMenu(int) 0x004609e0 (@+0x410)
 
-// End()'s collaborators. The two embedded sub-objects are hidden through their own Hide(); the borrowed
-// overlays/text strings are cleared through the Overlay.cpp value types.
-struct cCBStaticOverlayHide { void Hide(); };   // 0x004608d0  cStaticOverlayManager::Hide (@this+0xc)
-struct cCBScrollingMenuHide { void Hide(); };   // 0x00460f10  cScrollingMenu::Hide       (@this+0x410)
-// cOverlay::SetVisibility(int) 0x004b2e20 is Overlay.h's own method; a cCBOverlay view duplicated it.            // 0x004b2e20 cOverlay::SetVisibility
-// cTextString::SetText(int,int,float) 0x004b3b10 is include/Overlay.h's own method (status.json owner
-// cTextString/Overlay.cpp); a local cTextString view here was a duplicate mangled name for it
-// (alias collapse 2026-07-30).
-#include "Overlay.h"   // cTextString (SetText id-overload 0x004b3b10)  // 0x004b3b10 cTextString::SetText
-// The NPC-text manager singleton @0x00554490; End() only tests its +0x5c and calls RemoveNPCText.
-struct cCBNpcTextMgr { char _pad[0x5c]; int busy; };
-// 0x00554490: was `((cCBNpcTextMgr *)g_npcTextMgr)` here, a second symbol on it. The cCBNpcTextMgr VIEW above stays (it is
-// the only place +0x5c is named `busy`) and is reached by cast.
-#include "NPCText.h"   // cNPCTextManager + g_npcTextMgr @0x00554490
-extern "C" void RemoveNPCText_460050(int type);       // 0x00460050 cNPCTextManager::RemoveNPCText(eNPCType)
+#include "Overlay.h"   // cTextString and cOverlay
+#include "NPCText.h"   // cNPCTextManager::RemoveNPCText
 
 struct cDirectionalLight;
 struct cAmbientLight;

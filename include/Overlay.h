@@ -22,6 +22,7 @@
 // keeping a private copy): cOverlay::SetColour takes it BY CONST REFERENCE (PS2 SetColour__8cOverlayFRC5cBGRA),
 // so any TU that calls SetColour needs the complete type. Layout is the owner's (src/overlay/Overlay.cpp).
 #include "BGRA.h"   // cBGRA (moved to its own header 30.11.2026; layout unchanged)
+#include "TextureUV.h"
 struct cFont;    // font metrics block (0x24 bytes)
 // cTextureBlends is FORWARD-DECLARED only, never defined here: the canonical 0x28-byte definition is
 // .cpp-local in src/water/Water.cpp:9 and include/RenderGroup.h:33 rules that it must be PROMOTED, not
@@ -53,12 +54,6 @@ struct sTextStringProps {
     int   f20; int   f24;
     float f28; int   f2c; int   f30;
 };
-
-// cTextureUV — 8-byte UV pair, copied as two dwords. PROMOTED here 2026-11-30 from src/overlay/Overlay.cpp
-// (it was the only definition) because cOverlay now embeds two of them.
-// PS2 cPolygonVertex ctor 0x00362f10 constructs an array of one empty
-// eight-byte UV value; PC 0x0046ae60 uses the shared empty constructor.
-struct cTextureUV { int u, v; cTextureUV() {} };
 
 // One overlay-quad UV corner. The cOverlayTextureManager ctor builds each record's 2-element corner pool with
 // ArrayConstruct(rec+8, 8, 2, TrivialElementCtor), so the corner is an 8-byte element. Names [inferred].

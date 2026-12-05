@@ -131,7 +131,7 @@
   },
   "src/explosion/ExplosionEffects.cpp": {
    "ASM": 6,
-   "OFFSET": 69
+   "OFFSET": 60
   },
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2,
@@ -325,9 +325,6 @@
   },
   "src/unknown/tu_004653b0.cpp": {
    "OFFSET": 1
-  },
-  "src/unknown/tu_004e2850.cpp": {
-   "CHARARITH": 2
   },
   "src/viz/VisualizationObjects.cpp": {
    "ASM": 21

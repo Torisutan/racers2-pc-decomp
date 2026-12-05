@@ -70,7 +70,7 @@ RND_AT(activeWorld, 0x57c);   RND_AT(storedWorld, 0x73c);   RND_AT(worldPending,
 RND_AT(pD3D, 0x7ac);          RND_AT(field_7ec, 0x7ec);     RND_AT(field_7f0, 0x7f0);
 RND_AT(field_810, 0x810);     RND_AT(pCurObject, 0x820);    RND_AT(resourcePool, 0x38d8);
 RND_AT(stageTexPool, 0x22cd8); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
-RND_AT(field_24598, 0x24598); RND_AT(sub245e8, 0x245e8);   RND_AT(counterC6268, 0xc6268);
+RND_AT(field_24598, 0x24598); RND_AT(performance, 0x245e8); RND_AT(counterC6268, 0xc6268);
 RND_AT(indexBuffers, 0x8b3e8); RND_AT(field_c626c, 0xc626c); RND_AT(colorOverrideOn, 0xc6274); RND_AT(blendOverrideMode, 0xc628c);
 RND_AT(field_c7094, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsShadow, 0xc734c);
 RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 0xc7eec);
@@ -603,9 +603,46 @@ void cPS2Renderer::SetC7a2c(DWord v)
 }
 
 // FUN_004ac080 (slot 76) -- forward to the sub-object embedded at this+0x245e8.
-void cPS2Renderer::Fwd245e8(int a)
+void cPS2Renderer::GetPerformanceStats(sGraphicsPerformance &stats)
 {
-    sub245e8.Call(a);
+    performance.Read(stats);
+}
+
+// PC-only statistics implementation (0x004dd240); PAL slot76 is a zeroing stub.
+// Names of the report and sampling timestamp are [inferred].
+static sGraphicsPerformance g_graphicsPerformance; // 0x0067bc78
+static unsigned long g_performanceSampleTime;     // 0x0067bd5c
+
+void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
+{
+    unsigned long now = timeGetTime();
+    if (g_performanceSampleTime == 0)
+        memset(&g_graphicsPerformance, 0, sizeof(g_graphicsPerformance));
+
+    if (now - g_performanceSampleTime > 1000) {
+        if (g_performanceSampleTime != 0) {
+            g_graphicsPerformance.values[0] = (float)(current.frameCount - previous.frameCount);
+            g_graphicsPerformance.values[1] = (float)(current.primitiveCount - previous.primitiveCount);
+            g_graphicsPerformance.values[2] = g_graphicsPerformance.values[0] > 0.0f
+                ? g_graphicsPerformance.values[1] / g_graphicsPerformance.values[0]
+                : g_graphicsPerformance.values[1];
+            unsigned int textureChanges = 0;
+            for (int i = 0; i < 8; ++i)
+                textureChanges += current.textureChanges[i].first - previous.textureChanges[i].first;
+            g_graphicsPerformance.values[3] = g_graphicsPerformance.values[0] > 0.0f
+                ? (float)textureChanges / g_graphicsPerformance.values[0] : (float)textureChanges;
+            g_graphicsPerformance.values[5] = g_graphicsPerformance.values[0] > 0.0f
+                ? (float)(current.finalCounter.first - previous.finalCounter.first) / g_graphicsPerformance.values[0]
+                : (float)(current.finalCounter.first - previous.finalCounter.first);
+        }
+        previous.primitiveCount = current.primitiveCount;
+        previous.frameCount = current.frameCount;
+        memcpy(previous.stateChanges, current.stateChanges, sizeof(current.stateChanges));
+        memcpy(previous.textureChanges, current.textureChanges, sizeof(current.textureChanges));
+        memcpy(&previous.finalCounter, &current.finalCounter, sizeof(current.finalCounter));
+        g_performanceSampleTime = now;
+    }
+    stats = g_graphicsPerformance;
 }
 
 // FUN_004abef0 (slot 16) -- pointer to the sub-structure at this+0xc7094.
@@ -779,34 +816,22 @@ int cPS2Renderer::GetBit7f0()
     return (~field_7f0 >> 5) & 1;
 }
 
-// FUN_004abe90 / FUN_004abea0 -- array-element constructors handed to the growable-array
-// helper (FUN_00401020) in the cRenderer ctor. __fastcall: element ptr in ecx, returns it.
-void *__fastcall InitElem2(void *elem)
+// 0x004abe90. Counter arrays use the compiler's ordinary array construction.
+sRenderCounter::sRenderCounter()
 {
-    ((int *)elem)[0] = 0;
-    ((int *)elem)[1] = 0;
-    return elem;
+    first = 0;
+    second = 0;
 }
 
-void *__fastcall InitElem7(void *elem)
+// 0x004abea0. Node construction initializes the command type to7.
+sStateNode::sStateNode()
 {
-    ((int *)elem)[0] = 7;
-    return elem;
 }
 
 // 0x004abeb0. PC-only setup constructor, called for32 elements at renderer+0x25148.
 // Each stage has8 unused declarations and an empty command list; m_24 is untouched.
 sRenderSetup::sRenderSetup()
 {
-    sRenderSetupStage *stage = m_stages;
-    int n = 4;
-    do {
-        stage->m_cmds = 0;
-        stage->m_2c = 1;
-        stage->m_maxDecl = 0;
-        memset(stage->m_decl, 0xff, sizeof(stage->m_decl));
-        stage++;
-    } while (--n);
     m_numStages = 0;
 }
 

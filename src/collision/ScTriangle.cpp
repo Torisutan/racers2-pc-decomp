@@ -1,4 +1,9 @@
 #include "ScMesh.h"
+#include "ScSphere.h"
+#include "CollisionSystem.h"
+#include <math.h>
+
+#pragma intrinsic(sqrt)
 
 scTriangle *pTrianglesArray;   // 0x006ff018, PAL 0x003a292c (scTriangle.cpp)
 
@@ -22,4 +27,94 @@ int scColl::FindPoint(const scVertex *vertex) const
             return pointCount - remaining;
     }
     return -1;
+}
+
+// PC 0x0050b4a0, PAL 0x0022a8e0.
+// PC keeps the plane and edge contact builders out of line. PAL inlines their
+// fill logic into this overload and calls the scColl allocators from there.
+int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &normal,
+                                  float radius, const Vector &centre, float distance,
+                                  scColl &coll); // 0x0050ba00 [inferred]
+int __cdecl AddSphereEdgeContact(const scTriangle *triangle, const scSphere &sphere,
+                                 const scVertex *from, const scVertex *to,
+                                 const Vector &edgeOffset, const scVertex *start,
+                                 float fraction, scColl &coll); // 0x0050bc70 [inferred]
+
+int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) const
+{
+    const float planeRadiusSquared = sphere.radiusSquared - distance * distance;
+    int from = 2;
+    int to = 0;
+    Vector relative = sphere.centre;
+    relative.x -= vertices[from]->m_a.x;
+    relative.y -= vertices[from]->m_a.y;
+    relative.z -= vertices[from]->m_a.z;
+    Vector edge;
+    float side;
+    do {
+        edge = vertices[to]->m_a;
+        const Vector &start = vertices[from]->m_a;
+        edge.x -= start.x;
+        edge.y -= start.y;
+        edge.z -= start.z;
+        side = (edge.x * normal.y - edge.y * normal.x) * relative.z
+             + (edge.z * normal.x - edge.x * normal.z) * relative.y
+             + (edge.y * normal.z - edge.z * normal.y) * relative.x;
+        if (side > 0.0f)
+            break;
+        relative.x -= edge.x;
+        relative.y -= edge.y;
+        relative.z -= edge.z;
+        from = to;
+        ++to;
+        if (to == 3)
+            return AddSpherePlaneContact(this, normal, sphere.radius, sphere.centre, distance, coll);
+    } while (true);
+
+    float edgeLengthSquared = edge.z * edge.z + edge.y * edge.y + edge.x * edge.x;
+    float inverseEdgeLengthSquared = 1.0f / edgeLengthSquared;
+    if (planeRadiusSquared < inverseEdgeLengthSquared * side * side)
+        return 0;
+
+    float projection = relative.z * edge.z + relative.y * edge.y + relative.x * edge.x;
+    const scVertex *vertex;
+    if (projection < 0.0f) {
+        float squared = relative.z * relative.z + relative.y * relative.y + relative.x * relative.x;
+        if (sphere.radiusSquared < squared || static_cast<float>(sqrt(squared)) < 0.0001f)
+            return 0;
+        vertex = vertices[from];
+    } else {
+        float projectedSquared = projection * projection * inverseEdgeLengthSquared;
+        if (edgeLengthSquared < projectedSquared) {
+            relative.x -= edge.x;
+            relative.y -= edge.y;
+            relative.z -= edge.z;
+            float squared = relative.Dot(relative);
+            if (sphere.radiusSquared < squared || static_cast<float>(sqrt(squared)) < 0.0001f)
+                return 0;
+            vertex = vertices[to];
+        } else {
+            if (sphere.radiusSquared < relative.Dot(relative) - projectedSquared)
+                return 0;
+            float fraction = projection * inverseEdgeLengthSquared;
+            edge.x *= fraction;
+            edge.y *= fraction;
+            edge.z *= fraction;
+            return AddSphereEdgeContact(this, sphere, vertices[from], vertices[to],
+                                        edge, vertices[from], fraction, coll);
+        }
+    }
+
+    cCollisionInfo *contact = coll.AddPointCollision(vertex);
+    if (!contact)
+        return 0;
+    contact->hitPoint = vertex->m_a;
+    contact->f4a |= 2;
+    contact->f4a = (contact->f4a & 3) | ((this - pTrianglesArray) << 2);
+    contact->cx = vertex->m_b.x * -1.0f;
+    contact->cy = vertex->m_b.y * -1.0f;
+    contact->cz = vertex->m_b.z * -1.0f;
+    contact->normalCopy = Vector(contact->cx, contact->cy, contact->cz);
+    contact->dist = sphere.FindCollisionDepth(contact->hitPoint, contact->normalCopy);
+    return 1;
 }

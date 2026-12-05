@@ -13,6 +13,74 @@
 #include <limits.h>
 #include <math.h>
 
+static int TerrainCollisionHollowedPoints[90]; // 0x0067a51c
+
+// PC 0x004c46e0, PAL 0x00310b00.
+int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, int maxX, int maxZ,
+                                      float minHeight)
+{
+    static signed char NullMip[4] = {0, 0, 0, 0}; // 0x0067a68c
+    float highest = (float)INT_MIN;
+    int *hollow = TerrainCollisionHollowedPoints;
+    terrain.m_mesh.m_numVertices = (maxZ - minZ + 1) * (maxX - minX + 1);
+    scVertex *vertex = terrain.m_mesh.m_vertices;
+    float scaleX = m_scale.x;
+    float scaleY = m_scale.y;
+    float scaleZ = m_scale.z;
+    int solidCount = 0;
+    sGridInfo *grid = 0;
+    sGridInfo *previousGrid = 0;
+    sMapGrid *mip = 0;
+    sMapGrid *previousMip = 0;
+    for (int x = minX; x <= maxX; ++x) {
+        float column = (float)x;
+        for (int z = minZ; z <= maxZ; ++z) {
+            if (grid && (x < grid->originX || x >= grid->originX + m_gridSpanX ||
+                         z < grid->originZ || z >= grid->originZ + m_gridSpanZ)) {
+                // Both builds use the X span for the last bound of the secondary grid.
+                if (previousGrid && x >= previousGrid->originX && x < previousGrid->originX + m_gridSpanX &&
+                    z >= previousGrid->originZ && z < previousGrid->originZ + m_gridSpanX) {
+                    sGridInfo *savedGrid = previousGrid;
+                    previousGrid = grid;
+                    grid = savedGrid;
+                    sMapGrid *savedMip = previousMip;
+                    previousMip = mip;
+                    mip = savedMip;
+                } else {
+                    previousGrid = grid;
+                    previousMip = mip;
+                    grid = 0;
+                }
+            }
+            if (grid == 0) {
+                grid = (sGridInfo *)GetHeightMapGrid(x, z);
+                mip = &grid->mip;
+                mip->SetMipEdges(NullMip);
+            }
+            const sHMapPoint &point = ((const sHMapPoint *)mip->points)
+                                     [(z - grid->originZ) * mip->width + x - grid->originX];
+            *hollow = point.flags & 1;
+            if (*hollow == 0)
+                ++solidCount;
+            Vector &position = vertex->m_a;
+            Vector &normal = vertex->m_b;
+            position.x = (column - m_centerX) * scaleX;
+            position.y = (float)point.height * scaleY;
+            position.z = ((float)z - m_centerZ) * scaleZ;
+            normal.x = (float)point.normal[0] * (1.0f / 127.0f);
+            normal.y = (float)point.normal[1] * (1.0f / 127.0f);
+            normal.z = (float)point.normal[2] * (1.0f / 127.0f);
+            if (position.y > highest)
+                highest = position.y;
+            ++vertex;
+            ++hollow;
+        }
+    }
+    if (minHeight > highest)
+        return 0;
+    return solidCount >= 3;
+}
+
 // PC 0x004c4bf0, PAL 0x00311070.
 void cTerrain2::BuildCollisionMesh(scTerrain &terrain, int minX, int minZ, int maxX, int maxZ,
                                     float minHeight)

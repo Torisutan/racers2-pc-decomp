@@ -84,6 +84,7 @@ struct cBoundingBox {
     int    m_unk60;        // +0x60  (= 1)
     Vector m_centre;       // +0x64
     float  m_unk70;        // +0x70
+    void CalculateCircular(); // PC 0x004a8ed0, PAL Models.cpp 0x0020be90
 };
 typedef char _chk_bbox_size[(sizeof(cBoundingBox) == 0x74) ? 1 : -1];
 

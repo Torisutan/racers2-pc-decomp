@@ -69,7 +69,7 @@ struct cWheel : cGeneralMobileFadable {
     // explicit `void *vtable` field (see the note at the top of this struct). Same offset, same size (0x68),
     // and retail constructs it right there, so the member ctor call is the retail call, not an addition.
     cPassiveForceObject m_passiveForce;   // +0x18c..+0x1f3
-    char  gap_1f4[4];
+    cObject *m_requestedParent;        // +0x1f4 parent applied by PreparePhysics [inferred]
     float m_steerScale;                  // +0x1f8 input to cCar::GetSteerAngle
     float m_brakeTorqueScale;            // +0x1fc input to cCar::GetBrakeTorqueMagnitude
     float m_engineTorqueScale;           // +0x200 input to cCar::GetEngineTorque

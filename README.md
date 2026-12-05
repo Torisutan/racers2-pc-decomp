@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **14.7 %** of game code bytes `####..........................`  
-Byte-identical: **31.7 %** of game functions `##########....................`
+Byte-identical: **14.8 %** of game code bytes `####..........................`  
+Byte-identical: **32.0 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,287 (31.7 %) | 155,035 (14.7 %) |
-| Reimplemented, accepted near-match | 62 | 27,009 |
-| Written, not yet byte-identical | 842 | 330,063 |
-| Not yet written | 4,024 | 544,519 |
+| Byte-identical with the original | 2,312 (32.0 %) | 156,482 (14.8 %) |
+| Reimplemented, accepted near-match | 61 | 17,370 |
+| Written, not yet byte-identical | 840 | 340,769 |
+| Not yet written | 4,002 | 542,005 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,675
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,666
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -81,9 +81,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCar.cpp` | 37/60 | 18.2 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
-| `src/car/Wheel.cpp` | 9/14 | 7.5 % |
+| `src/car/Wheel.cpp` | 10/15 | 14.9 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 7/14 | 28.1 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 8/14 | 33.5 % |
 | `src/checkpoint/CheckPoint.cpp` | 16/27 | 21.9 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |
@@ -104,8 +104,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 7/10 | 24.2 % |
 | `src/collision/ScSphere.cpp` | 0/1 | 0.0 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 2/2 | 100.0 % |
-| `src/control/ControlGeneric.cpp` | 16/24 | 20.5 % |
+| `src/collision/ScTriangle.cpp` | 2/3 | 7.8 % |
+| `src/control/ControlGeneric.cpp` | 16/25 | 19.5 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 2/6 | 9.3 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
-| `src/models/Models.cpp` | 21/29 | 20.2 % |
+| `src/models/Models.cpp` | 22/29 | 24.5 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 6/8 | 76.3 % |
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 5/26 | 8.0 % |
-| `src/render/Rendering.cpp` | 58/80 | 29.7 % |
+| `src/render/Rendering.cpp` | 76/99 | 30.3 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
@@ -271,7 +271,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/unknown/tu_004132c0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004653b0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004d62b0.cpp` | 1/1 | 100.0 % |
-| `src/unknown/tu_004e2850.cpp` | 17/26 | 8.6 % |
+| `src/unknown/tu_004e2850.cpp` | 21/26 | 10.3 % |
 | `src/video/PlayMovie.cpp` | 2/8 | 14.1 % |
 | `src/viz/VisualizationObjects.cpp` | 12/15 | 62.1 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 7/9 | 55.7 % |

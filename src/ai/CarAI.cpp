@@ -1006,6 +1006,36 @@ void cCarAIObject::DecideWhereToGo(float dt)
     m_control.m_axis[0] = (signed char)(axisValue * 127.0f);
 }
 
+// cCarAIObject::Following(float) (OG 0x00457670, 0x140 bytes; PAL 0x0027e630).
+void cCarAIObject::Following(float dt)
+{
+    Vector &direction = m_steeringDirection;
+    direction = *m_tracked->GetPosition();
+    const Vector &position = *m_mobile->GetPosition();
+    direction.x -= position.x;
+    direction.y -= position.y;
+    direction.z -= position.z;
+    if (direction.GetLengthSquared() < 0.001f)
+        direction = Vector(0.0f, 0.0f, 1.0f);
+
+    float distance = direction.Normalise();
+    if (distance > m_lastFollowDistance || m_fireAfterFollowing)
+        m_stateTimer -= dt;
+    m_lastFollowDistance = distance;
+    if (m_stateTimer < 0.0f) {
+        m_state = 1;
+        m_cutSceneState = 0;
+        if (m_fireAfterFollowing) {
+            m_control.m_driving.useWeapon = 1;
+            m_weaponTimerBits = DAT_005320b4;
+            m_fireAfterFollowing = 0;
+        }
+    }
+    m_control.m_buttons[1] |= 1;
+    m_control.m_buttons[1] &= ~2;
+    m_control.m_buttons[1] &= ~4;
+}
+
 // cCarAIObject::~cCarAIObject() [scalar deleting destructor]  (OG 0x00455d20, 0x33 bytes) -- MSVC ??_G.
 // ANCHORED BY THE .rdata VTABLE: it is slot 0 of 0x00532180, and that vtable is provably cCarAIObject's
 // (slot 4 = InitialiseObject 0x00455d60, slot 21 = GetObjectSize 0x00455ce0, slot 22 =

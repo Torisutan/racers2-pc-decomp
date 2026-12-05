@@ -3,6 +3,8 @@
 
 #include "Maths.h"
 #include "MemorySystem.h"
+#include "BGRA.h"
+#include "TextureUV.h"
 
 struct cBGRA;
 struct cTextureUV;
@@ -113,24 +115,24 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual int GetNormalOffset() { return offset04; }
     virtual int GetColourOffset();
     virtual int GetTextureCoordsOffset() { return offset0c; }
-    virtual void SetVertex(int);
+    virtual void SetVertex(int i) { m_currentVertex = m_data + i * size10; }
     virtual void SetNextVertex() { m_currentVertex += size10; }
-    virtual Vector *GetVector();
-    virtual Vector *GetVector(int);
-    virtual Vector *GetNormal();
-    virtual Vector *GetNormal(int);
-    virtual cBGRA *GetColour();
-    virtual cBGRA *GetColour(int);
-    virtual cTextureUV *GetTextureCoord(int);
-    virtual cTextureUV *GetTextureCoord(int, int);
-    virtual void SetVector(const Vector &);
-    virtual void SetVector(int, const Vector &);
-    virtual void SetNormal(const Vector &);
-    virtual void SetNormal(int, const Vector &);
-    virtual void SetColour(const cBGRA &);
-    virtual void SetColour(int, const cBGRA &);
-    virtual void SetTextureCoord(int, const cTextureUV &);
-    virtual void SetTextureCoord(int, int, const cTextureUV &);
+    virtual Vector *GetVector() { return (Vector *)(m_currentVertex + offset00); }
+    virtual Vector *GetVector(int i) { return (Vector *)(m_data + i * size10 + offset00); }
+    virtual Vector *GetNormal() { return (Vector *)(m_currentVertex + offset04); }
+    virtual Vector *GetNormal(int i) { return (Vector *)(m_data + i * size10 + offset04); }
+    virtual cBGRA *GetColour() { return (cBGRA *)(m_currentVertex + offset08); }
+    virtual cBGRA *GetColour(int i) { return (cBGRA *)(m_data + i * size10 + offset08); }
+    virtual cTextureUV *GetTextureCoord(int t) { char *vertex = m_currentVertex + offset0c; return &((cTextureUV *)vertex)[t]; }
+    virtual cTextureUV *GetTextureCoord(int i, int t) { char *vertex = m_data + i * size10 + offset0c; return &((cTextureUV *)vertex)[t]; }
+    virtual void SetVector(const Vector &v) { *(Vector *)(m_currentVertex + offset00) = v; }
+    virtual void SetVector(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset00) = v; }
+    virtual void SetNormal(const Vector &v) { *(Vector *)(m_currentVertex + offset04) = v; }
+    virtual void SetNormal(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset04) = v; }
+    virtual void SetColour(const cBGRA &v) { *(cBGRA *)(m_currentVertex + offset08) = v; }
+    virtual void SetColour(int i, const cBGRA &v) { *(cBGRA *)(m_data + i * size10 + offset08) = v; }
+    virtual void SetTextureCoord(int t, const cTextureUV &v) { cTextureUV *uv = (cTextureUV *)(m_currentVertex + offset0c); uv[t].u = v.u; uv[t].v = v.v; }
+    virtual void SetTextureCoord(int i, int t, const cTextureUV &v) { cTextureUV *uv = (cTextureUV *)(m_data + i * size10 + offset0c); uv[t].u = v.u; uv[t].v = v.v; }
 
     sPCVertexStorage *m_storage;  // +0x30, GetHardwareBuffer / Delete
     int m_unknown34;

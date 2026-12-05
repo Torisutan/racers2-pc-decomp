@@ -135,8 +135,8 @@ void cCharacterBuilderManager::End()
 {
     m_mode = -1;
 
-    if (((cCBNpcTextMgr *)gTheGameManager.m_npcTextMgr)->busy == 0)
-        RemoveNPCText_460050(0);
+    if (gTheGameManager.m_npcTextMgr->npcType == 0)
+        gTheGameManager.m_npcTextMgr->RemoveNPCText(0);
 
     m_overlays.Hide();
     m_menu.Hide();
@@ -297,14 +297,19 @@ void cCharacterBuilderManager::Begin(int world)
     if (x < w0 + g_half532734)
         x = w0 + g_half532734;
 
-    sPoint p0 = { x, g_pt009_532728 };
-    m_texts[0]->SetPosition(p0, -1);
-    sPoint p1 = { g_pt005_532738 + x, g_pt005_532738 + g_pt009_532728 };
-    m_texts[1]->SetPosition(p1, -1);
-    sPoint p2 = { g_pt9_532730, g_pt055_53272c };
-    m_texts[2]->SetPosition(p2, -1);
-    sPoint p3 = { g_pt005_532738 + g_pt9_532730, g_pt055_53272c + g_pt005_532738 };
-    m_texts[3]->SetPosition(p3, -1);
+    sPoint p;
+    p.y = g_pt009_532728;
+    p.x = x;
+    m_texts[0]->SetPosition(p, -1);
+    p.x = g_pt005_532738 + x;
+    p.y = g_pt005_532738 + g_pt009_532728;
+    m_texts[1]->SetPosition(p, -1);
+    p.x = g_pt9_532730;
+    p.y = g_pt055_53272c;
+    m_texts[2]->SetPosition(p, -1);
+    p.x = g_pt005_532738 + g_pt9_532730;
+    p.y = g_pt055_53272c + g_pt005_532738;
+    m_texts[3]->SetPosition(p, -1);
 
     m_texts[4]->SetText(
         gpGameData->m_names[m_world].name, 9, 0.0f);

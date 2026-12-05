@@ -283,7 +283,8 @@ static inline Vector Difference(const Vector &a, const Vector &b)
 static inline float Dot(const Vector &a, const Vector &b)
 {
     float sum = b.x * a.x + b.y * a.y;
-    return sum + b.z * a.z;
+    sum += b.z * a.z;
+    return sum;
 }
 
 static inline Vector Cross(const Vector &a, const Vector &b)

@@ -22,6 +22,7 @@
 #include "RenderEnums.h"
 
 struct cParticle;
+struct sGraphicsPerformance;
 struct cMaterial;
 // A registered material-animator entry (0xc bytes): the callback plus the material NAME it drives.
 struct cMaterial;
@@ -134,7 +135,7 @@ struct cRenderer {
     virtual void SetRenderPipeline(eRenderPipeline) = 0;   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha() = 0;   // slot  74  -> PC 0x004ac060
     virtual int SetCustomAlpha(int) = 0;   // slot  75  -> PC 0x004ac070 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int GetPerformanceStats(int) = 0;   // slot  76  -> PC 0x004ac080 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void GetPerformanceStats(sGraphicsPerformance &) = 0; // slot 76, PC 0x004ac080; PAL 0x227710
     virtual int GetMaxTextureSize() = 0;   // slot  77  -> PC 0x004ac0a0
     virtual int RenderLineList(int, int) = 0;   // slot  78  -> PC 0x004e02d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int RenderTriangleList(int, int) = 0;   // slot  79  -> PC 0x004e03d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]

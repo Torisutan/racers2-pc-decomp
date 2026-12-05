@@ -19,6 +19,7 @@
 
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "Explosion.h"
+#include "Overlay.h"      // sOverlayUV: two floating-point texture coordinates
 #include "GenMobile.h"     // cGeneralMobileFadable -- the debris boulder @+0x1f4 (GetPosition = cMobilePhysics slot 5)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
 #include "PoolConstants.h"
@@ -910,7 +911,7 @@ void cExplosionSmokingDebris::RenderDirectly(void *ctx)
     } else {
         for (; i < 0x6e; i++, slot++) {
             if (*slot != 0) {
-                SetupParticleTexture(*slot);
+                SetupParticleTexture((cParticle *)*slot);
                 ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*slot);
             }
         }
@@ -1032,13 +1033,6 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // The five-dword block a particle carries at +0x20: its texture plus a UV rectangle. Written as one
 // unit -- the OG builds it in stack slots and copies it across with a five-dword rep movsd, which is a
 // whole-struct assignment, so it is modelled as a struct rather than five separate stores.
-struct sParticleTexUV {
-    void  *tex;
-    float  u0;
-    float  v0;
-    float  u1;
-    float  v1;
-};
 
 // cExplosionSmokingDebris::SetupParticleTexture(cParticle*)  OG 0x00472b70 size 0x104; oracle
 // SetupParticleTexture__23cExplosionSmokingDebrisFP9cParticle. Point one particle at the right cell of
@@ -1052,33 +1046,32 @@ struct sParticleTexUV {
 // 16..17 and a row above bit 18, addressing a FOUR-COLUMN atlas whose cells are a quarter wide and half
 // a unit tall, with V running from 1.0 downwards. Reading the constants first is what turned a block of
 // x87 into that sentence.
-void cExplosionSmokingDebris::SetupParticleTexture(void *p)
+void cExplosionSmokingDebris::SetupParticleTexture(cParticle *p)
 {
-    sParticleTexUV uv;
+    sParticleTex uv;
 
-    if (*(int *)((char *)this + 0x1dc) != 0) {
-        uv.tex = *(void **)((char *)this + 0x1e4);
+    if (m_animStep != 0) {
+        uv.handle = m_texHandle;
 
-        int frame = *(int *)((char *)p + 0x54);
+        int frame = p->m_frame;
         int col = (frame >> 16) & 3;
         int row = frame >> 18;
 
         uv.u0 = (float)col * 0.25f;
-        uv.v0 = (float)row * 0.5f - 1.0f;
+        uv.v0 = 1.0f - (float)row * 0.5f;
         uv.u1 = uv.u0 + 0.25f;
         uv.v1 = uv.v0 - 0.5f;
 
-        float age = (float)*(int *)((char *)p + 0x4c) * (1.0f / 60.0f) - 1.5f;
-        *(sParticleTexUV *)((char *)p + 0x20) = uv;
-        *(float *)((char *)p + 0x38) = age;
-        *(float *)((char *)p + 0x3c) = age;
+        p->m_tex = uv;
+        float age = 1.5f - (float)p->m_age * (1.0f / 60.0f);
+        p->m_f38 = age;
+        p->m_f3c = age;
     } else {
-        sParticleTexUV d;
-        d.tex = *(void **)((char *)this + 0x1e4);
-        d.u0 = 0.0f;
-        d.v0 = 1.0f;
-        d.u1 = 1.0f;
-        d.v1 = 0.0f;
-        *(sParticleTexUV *)((char *)p + 0x20) = d;
+        sParticleTex d;
+        sOverlayUV corners[2] = { {0.0f, 1.0f}, {1.0f, 0.0f} };
+        d.handle = m_texHandle;
+        d.m_uv[0] = corners[0];
+        d.m_uv[1] = corners[1];
+        p->m_tex = d;
     }
 }

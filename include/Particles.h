@@ -13,6 +13,7 @@ struct cEffectRenderer;   // opaque; only pointers are stored
 
 #include "Maths.h"   // Vector (cParticle velocity / position)
 #include "RenderEnums.h"
+#include "Overlay.h" // sOverlayUV: the texture rectangle's two coordinate pairs
 
 // LAYOUT 03.12.2026 (Waterfalls.cpp raw cleanup). Pool stride 0x68 (cParticleManager::InitialiseObject).
 // Names [inferred]: cWaterFall::UpdateWaterDrops (PS2 0x327b40) integrates +0x10..+0x18 += +0x00..+0x08
@@ -24,8 +25,15 @@ struct cEffectRenderer;   // opaque; only pointers are stored
 // argument); the rest is a UV rectangle. Names [inferred].
 struct sParticleTex {
     int   handle;   // +0x00  batch texture handle
-    float u0, v0;   // +0x04 / +0x08
-    float u1, v1;   // +0x0c / +0x10
+    union {
+        struct {
+            float u0, v0;   // +0x04 / +0x08
+            float u1, v1;   // +0x0c / +0x10
+        };
+        // PS2 SetupParticleTexture (0x2ee2e0) constructs two 8-byte values;
+        // PC 0x472c10 copies the two local coordinate pairs into this block.
+        sOverlayUV m_uv[2];
+    };
 };
 typedef char _chk_sParticleTex[(sizeof(sParticleTex) == 0x14) ? 1 : -1];
 
@@ -41,14 +49,20 @@ struct cParticle {
     char       _unk40[0x44 - 0x40];
     float      m_depthBias;    // +0x44  start-light depth value (SetupLights)
     eTransparencyType m_mode;  // +0x48  SetupParticleRendering's transparency argument
-    float      m_f4c;          // +0x4c  [inferred] (Geyser zeroes +0x4c..+0x5c)
+    union {
+        float  m_f4c;         // +0x4c  [inferred] Geyser view
+        int    m_age;         // +0x4c  [inferred] SmokingDebris integer age (PS2 0x2ee2e0)
+    };
     // +0x50 draw gate. Geyser tests it as a FLOAT (> 0.0f); cFireWork stores int 1 and tests it as an INT (`cmp dword,0`).
     // Layout-neutral anonymous union (03.12.2026) so each effect reads it the way its OG code does.
     union {
         float  m_fade;         // +0x50  [inferred] Geyser view
         int    m_live;         // +0x50  [inferred] FireWork view (1 = alive)
     };
-    float      m_f54;          // +0x54  [inferred]
+    union {
+        float  m_f54;         // +0x54  [inferred]
+        int    m_frame;       // +0x54  [inferred] SmokingDebris 16.16 atlas frame (PS2 0x2ee2e0)
+    };
     float      m_user58;       // +0x58  [inferred] per-effect user word
     int        _unk5c;
     cParticle *prev;   // +0x60

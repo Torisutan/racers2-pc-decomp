@@ -94,7 +94,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_gridRows;                    // +0x1bc grid cells along the first axis (GetHeightMapGrid scale)
     int            m_gridCols;                    // +0x1c0 grid row stride (GetGridInfo / GetHeightMapGrid)
     int            m_numGrids;                    // +0x1c4 grid-info element count (SetupMipDists)
-    char           _unk1c8[0x1d0 - 0x1c8];
+    int            m_gridSpanX, m_gridSpanZ;        // +0x1c8/+0x1cc sample extents [inferred]
     struct sGridInfo *m_grids;                    // +0x1d0 grid-info array (stride 0x120; ShutDownObject deletes it)
     char           _unk1d4[0x1ec - 0x1d4];
     float          m_mipNegHalfDiag;              // +0x1ec -(m_mipMaxDiag / 2)  (SetupMipDists)
@@ -156,7 +156,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     void  BuildCollisionMesh(struct scTerrain &t, int minX, int minZ, int maxX, int maxZ,
                              float minHeight); // PC 0x004c4bf0, PAL 0x00311070
     int   BuildCollisionVertices(struct scTerrain &t, int minX, int minZ, int maxX, int maxZ,
-                                 float minHeight); // PC 0x004c46e0, PAL 0x00310b00 [declared-only]
+                                 float minHeight); // PC 0x004c46e0, PAL 0x00310b00
     void  BuildCollisionTriangles(struct scTerrain &t, int width, int depth,
                                   float minHeight); // PC 0x004c4970, PAL 0x00310e80 [declared-only]
 };

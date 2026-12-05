@@ -1,6 +1,13 @@
 // Car.cpp — cCar. PS2 twin Car.cpp / cCar. Backend base.
 
 #include "Car.h"
+#include "ControlData.h"
+#include "ControlInterface.h"
+#include "SoundEffect.h"
+#include "SoundInterface.h"
+#include "String24.h"
+
+extern cControlInterface *g_controlInterface; // 0x0054a330
 
 // cCar::GetObjectSize()  (OG 0x004c7c90; PS2 cCar::GetObjectSize) -- the object size.
 int cCar::GetObjectSize()
@@ -59,6 +66,24 @@ float cCar::GetSteerAngle(float f)
 float cCar::GetBrakeTorqueMagnitude(float f)
 {
     return f * m_f194;
+}
+
+// PC 0x004c8030, PAL 0x00221140.
+int cCar::DetachWheels()
+{
+    cControlData controls;
+    for (int i = 0; i < 2; ++i)
+        controls.m_axis[i] = 0;
+    controls.m_buttons[0] = 0;
+    controls.m_buttons[1] = 0;
+    g_controlInterface->ReadController(this, &controls, 0, 0);
+
+    if (controls.m_buttons[1] & 8) {
+        cSoundInterface::GetSoundSystem(1)->SfxGetSound(this, &String24("Bill"))->Stop();
+        cSoundInterface::GetSoundSystem(1)->SfxGetSound(this, &String24("Frank"))->Stop();
+        return 1;
+    }
+    return 0;
 }
 
 // cCar::InitialiseObject()  (OG 0x004c7cb0, 0x6f bytes; PS2 InitialiseObject__4cCarFv 0x00220CC0, vtable

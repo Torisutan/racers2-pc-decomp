@@ -7,6 +7,7 @@ extern "C" double sin(double);
 extern "C" double cos(double);
 extern "C" double sqrt(double);
 
+extern int g_tick549bb8;         // 0x00549bb8 PAL cAtomPhysics::UniqueFrameID
 extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
 #include "Maths.h"   // Vector (the +0x240/+0x268 fields are Vector value-type assignments)
 #include "CollisionSystem.h"   // cCollisionInfo::flags (PreventCollisionImpulse) + the engine operator
@@ -31,6 +32,46 @@ float gWheelTwoPi = PI + PI;   // 0x0067b6ac
 cCar *cWheel::GetpCar()
 {
     return static_cast<cCar *>(m_objParent);
+}
+
+// PC 0x004ccb10, PAL 0x00221f70.
+int cWheel::PreparePhysics()
+{
+    if (m_objParent != m_requestedParent) {
+        Vector offset = m_wheelOffset;
+        if (m_objParent)
+            UnlinkFromParent(1);
+        LinkToParent(m_requestedParent, 1);
+        m_wheelOffset = offset;
+    }
+
+    cCar *car = GetpCar();
+    if (!m_objParent)
+        return MobilePhysics()->StandardPreparePhysics();
+
+    if (m_lastContactFrame != g_tick549bb8) {
+        if (!m_grounded) {
+            ++m_contactAge;
+            return 0;
+        }
+        m_grounded = 0;
+        m_contactAge = 0;
+        if (car)
+            car->m_i1b4 &= ~m_i238;
+        return 0;
+    }
+
+    if (m_grounded) {
+        ++m_contactAge;
+    } else {
+        m_grounded = 1;
+        m_contactAge = 0;
+        if (car)
+            car->m_i1b4 |= m_i238;
+    }
+    m_passiveForce.pts[0].CacheWorldRelPos();
+    m_passiveForce.pts[1].CacheWorldRelPos();
+    return 0;
 }
 
 // PC 0x004ccc40, PAL 0x002220b0.

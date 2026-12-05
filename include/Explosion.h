@@ -349,7 +349,7 @@ struct cExplosionSmokingDebris : cExplosionRenderer {
     void ToggleDebrisObject(int on);   // 0x00472c80 (thiscall) [inferred]
     virtual void Render();                     // 0x00472490 (vtable slot 2) -- submit the debris render object
     virtual void RenderDirectly(void *ctx);    // 0x004724d0 (PS2 RenderDirectly__23cExplosionSmokingDebrisFPv 0x002ed870)
-    void SetupParticleTexture(void *p);// 0x00472b70 [declared-only] (PS2 SetupParticleTexture__23cExplosionSmokingDebrisFP9cParticle)
+    void SetupParticleTexture(cParticle *p); // 0x00472b70 (PS2 SetupParticleTexture__23cExplosionSmokingDebrisFP9cParticle)
     // 0x004725d0 [declared-only] — arm this element: position, model and the fixed burst parameters.
     // Signature is the PS2 oracle's: Initiate__23cExplosionSmokingDebrisFRC6VectorP6cModelfiiff.
     void Initiate(const Vector &pos, cModel *model, float a, int b, int c, float d, float e);
