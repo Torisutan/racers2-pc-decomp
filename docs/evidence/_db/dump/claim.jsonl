@@ -1,3 +1,2 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["scratch/lap-native-input", "lap-native-input", null, "2026-12-05T11:35:28", "2026-12-05T14:05:28"]
-["src/legomechracer/LegoMechRacer.cpp", "lap-racer-control-abi", null, "2026-12-05T11:35:50", "2026-12-05T14:05:50"]
