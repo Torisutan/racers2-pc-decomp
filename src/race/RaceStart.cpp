@@ -461,29 +461,33 @@ void cStartLights::SetupLights()
 
     cCheckPoint *checkpoint = manager->m_checkPoint;
     Vector centre = checkpoint->m_polygon.centre;
-    Matrix *rotation = checkpoint->m_physics->GetRotationMat();
-    for (unsigned i = 0; i < (unsigned)m_numParticles; ++i) {
+    Matrix rotation = *checkpoint->m_physics->GetRotationMat();
+    if (0 < m_numParticles) {
+      for (int i = 0; i < m_numParticles; ++i) {
         float y = (i & 1) == 0 ? lateral + 0.6f : lateral - 0.6f;
         float x = 0.0f;
         if (i < 2) x = -2.0f;
         if (i > 3) x += 2.0f;
         Vector offset(x, y, depth);
-        offset *= *rotation;
+        offset *= rotation;
         cParticle *particle = m_particles[i];
         if (particle != 0) {
+            sParticleTex sprite;
+            sprite.handle = material;
+            sprite.u0 = 0.0f;
+            sprite.v0 = 1.0f;
+            sprite.u1 = 1.0f;
+            sprite.v1 = 0.0f;
             particle->m_tint = 0;
             particle->m_pos = centre;
             particle->m_pos += offset;
             particle->m_f38 = 1.2f;
             particle->m_f3c = 1.2f;
-            particle->m_tex.handle = material;
-            particle->m_tex.u0 = 0.0f;
-            particle->m_tex.v0 = 1.0f;
-            particle->m_tex.u1 = 1.0f;
-            particle->m_tex.v1 = 0.0f;
+            particle->m_tex = sprite;
             particle->m_mode = eTransparencyType(4);
             particle->m_depthBias = -0.001f;
         }
+      }
     }
     m_state = 1;
 }
