@@ -338,8 +338,7 @@ void cStartOfRace::RestartTimersAndObjects()
 {
     (&gTheGameManager)->ReinitialiseObjectsAndManagers();
     int seed = g_raceMgr->m_restartArg;                     // (*0x00554474) field @+0x60
-    static cGameLoopTimeController s_timer(0);   // magic static: guard @.bss, ctor(0)=ResetTimer(0), atexit dtor
-    s_timer.ResetTimer(seed);
+    GetLoopTimeController().ResetTimer(seed);
 }
 
 // cStartOfRace::GetStartOfRaceScript() (PC 0x00410810, PAL 0x002b57f0).

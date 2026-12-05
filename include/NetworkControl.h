@@ -29,6 +29,9 @@ struct cNetManager {
     virtual void SetPlayerName(const char* name); // slot 22, vtable +0x58  (set the local player/server name)
     virtual void n23();
     virtual int  GetLocalPlayerId();              // slot 24, vtable +0x60
+    virtual void n25(); virtual void n26(); virtual void n27(); virtual void n28();
+    virtual void n29(); virtual void n30(); virtual void n31(); virtual void n32();
+    virtual void SetBroadcastingControlData(int); // slot 33 (+0x84), PAL vtable entry 0x0039f4ac
 };
 extern cNetManager* g_netManager;   // 0x00549fbc
 

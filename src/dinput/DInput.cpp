@@ -95,19 +95,6 @@ struct cGameInput { const cGameInputVtbl *vtbl; };
 
 // cInputFormat (the per-input data-format descriptor holder) is defined in include/InputManager.h.
 
-struct cInputManager {
-    void          *vtbl;        // +0x00
-    IDirectInput8 *di;          // +0x04
-    int            count;       // +0x08
-    cInputDevice  *devices[32]; // +0x0c..0x8b
-    cInputDevice  *keyboard;    // +0x8c
-    cInputDevice  *mouse;       // +0x90
-
-    void AcquireAll();          // FUN_004af130
-    void AddDevice(cInputDevice *device);  // FUN_004af090
-    int  Initialise();          // FUN_004aed30
-};
-
 // THE OG'S INPUT-MANAGER SINGLETON, AND THE POINTER TO IT -- defined here because this TU owns the layout.
 // The OG image STORES 0x00653080 at 0x00549e80 (read straight out of the exe), i.e. the pointer is
 // statically initialised to the object, exactly as reproduced below; it is not filled in at runtime.

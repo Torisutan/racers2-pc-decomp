@@ -56,6 +56,15 @@ struct cRenderObject {
     // SetShadowable, cModel::SetShadowable, is 0x004a9630 (status.json). FIVE TUs each invented a
     // *RenderObj view for this one function -- five mangled names (alias collapse 2026-07-30).
     void  SetShadowable(int a, const char *b, int c);  // 0x004aa260  [PS2-attested cRenderObject]
+    // [inferred] Both calls in PAL cLegoCar::UpdateObject inline this material override.
+    void SetForcedMaterial(int material)
+    {
+        m_forcedMaterial = material;
+        if (m_forcedMaterial == -1 && m_forcedTextureType == -1)
+            m_flags &= ~0x10;
+        else
+            m_flags |= 0x10;
+    }
     void  SetForcedTexture(sRacerForcedTexture &texture); // 0x004aa2a0, PAL takes cTextureBlend&
     void  SetPosition(const Vector &pos);             // 0x004a9d90  (render-obj pos @+0x9c..+0xa4)
     void  SetOrientation(const Quaternion &rot);      // 0x004a9ff0  (render-obj quat @+0x8c..+0x98)

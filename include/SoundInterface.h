@@ -19,7 +19,8 @@ struct cSoundInterface {
     virtual void vp00(); virtual void vp01(); virtual void vp02(); virtual void vp03();
     virtual void vp04(); virtual void vp05(); virtual void vp06();
     virtual void UpdateSound(unsigned int frames);   // slot 7  (vtable +0x1c)
-    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
+    virtual void vp08(); virtual void vp09(); virtual void vp10();
+    virtual void MasterPauseSounds(int pause);      // slot 11 (+0x2c), PAL vtable entry 0x0039d304
     virtual void vp12(); virtual void vp13(); virtual void vp14();
     virtual void StopSound(int handle);              // slot 15 (vtable +0x3c) [inferred] — stop one sound handle
     virtual void StopObjectSounds(void *obj);        // slot 16 (vtable +0x40) [inferred] — free every sound owned by obj (TODO: confirm PS2 name)

@@ -126,16 +126,24 @@ struct cCamera;
 struct cController;
 struct sInitGameManager;          // ctor descriptor (LR2.MAP __ct__12cGameManagerFP16sInitGameManager)
 
-// The 0x2f0-byte table InitialiseObject allocates into +0xd8 (PS2 `__nw(0x2f0)`, zero-filled:
-// `rep stosd` over +0x04..+0x2d3 then explicit stores to +0x00 and +0x2ec). ShutDownObject clears the
-// head and tail words before freeing it. TYPE NAME IS REPO-LOCAL [inferred]: neither oracle names it;
-// only the two words the code touches by name are split out.
-struct sGameManagerTable {
-    int m_head;              // +0x000
-    int m_body[0xba];        // +0x004..+0x2eb (zero-filled by InitialiseObject, untouched here)
-    int m_tail;              // +0x2ec
+// The cCredits roll is allocated by cGameManager::InitialiseObject. InitText
+// uses the floats after the line array and Stop clears count and activeFlag.
+struct cTextString;
+struct cCredits {
+    int          count;             // +0x000
+    cTextString *lines[180];        // +0x004..+0x2d3, zeroed by cGameManager::InitialiseObject
+    float        firstLineY;        // +0x2d4, InitText's base Y [inferred]
+    float        field2d8;          // +0x2d8, initial 0.0f
+    float        field2dc;          // +0x2dc, initial 0.0f
+    float        field2e0;          // +0x2e0, initial 1.0f
+    float        field2e4;          // +0x2e4, initial 1.0f
+    float        scrollSpeed;      // +0x2e8, computed from the last line's height [inferred]
+    int          activeFlag;        // +0x2ec
+
+    void Stop();                    // 0x004086a0 (PS2 0x002b26f0)
+    void InitText();                // 0x0040c460 (PS2 0x002ac060)
 };
-typedef char _chk_sGameManagerTable_size[(sizeof(sGameManagerTable) == 0x2f0) ? 1 : -1];
+typedef char _chk_cCredits_size[(sizeof(cCredits) == 0x2f0) ? 1 : -1];
 
 // The per-player record InitialiseObject news into +0x110[8] (PS2 +0xf8, new(0x5c): an sInitCObject-like
 // head plus copies of the player's race record). Only ever freed with a raw operator delete here, so it
@@ -191,7 +199,7 @@ struct cGameManager : cObject {
     cLegoFontManager            *m_fontMgr;            // +0xcc
     cCollisionSFXManager        *m_collisionSfxMgr;    // +0xd0  (CreateInGameManagers)
     cLoadingScreensManager      *m_loadingScreensMgr;  // +0xd4
-    sGameManagerTable           *m_table;              // +0xd8  the 0x2f0-byte table
+    cCredits                    *m_credits;            // +0xd8  credits roll
     cLegoWorld                  *m_world;              // +0xdc  the loaded world object
     int                          m_worldIndex;         // +0xe0  -1 = no world [name inferred]
     cCamera                     *m_cameras[3];         // +0xe4  the viewport cameras
@@ -225,6 +233,7 @@ struct cGameManager : cObject {
     // src/gamecontrol/GameControl.cpp. Non-virtual here (hides cObject's non-virtual base view, which
     // the body chains to as cObject::ShutDownObject()).
     void ShutDownObject();                                        // 0x00407f40 (PS2 0x2b79d0)
+    void PlayMusic(int type, int phase);                           // 0x0040a290 (PS2 0x002bb630)
     void StopMusic();                                              // 0x0040a3b0
     void AssignController(cLegoRacer *racer);                      // 0x00409fc0
     void UnassignController(cLegoRacer *racer);                    // 0x00409fe0

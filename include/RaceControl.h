@@ -60,6 +60,7 @@ struct cRaceManager : cObject {
     void InitialiseObject();                // 0x0040ba40 (vtable slot 4) — build the cStartOfRace into +0x6c
     virtual int objSlot6(float dt);         // 0x0040bb20 UpdateObject(float), race phase dispatch
     void ShutDownObject();                  // 0x0040baf0 (PS2 0x2ab590)
+    int CheckHumanRacersForButtonPress(int button); // PC ICF with cBattleManager, PAL 0x002b2ed0
     void StopRacersAndWeapons();            // 0x0040ea80 (PS2 0x2b30f0)
     void SetCinematicsEnabled(int en);      // 0x0040eb00 (PS2 0x2b31a0)
     void AdjustDynamicDifficulty();         // 0x0040e490 (PS2 0x2b2760) -- dead-this; see the .cpp
@@ -71,7 +72,7 @@ struct cRaceManager : cObject {
     void QuitRace(int arg);                 // 0x0040e8e0 (PS2 0x2b2d90)
     void QuitRaceToBonus(int arg);          // 0x0040e970 (PS2 0x2b2e60)
     void NextRace(int p1, int p2, int p3);  // 0x0040e870 (PS2 0x2b2ca0)
-    void* GetEndOfRaceScript(int won);      // 0x0040e9c0 (PS2 0x2b2f90)
+    cEventList *GetEndOfRaceScript(int won);      // 0x0040e9c0 (PS2 0x2b2f90)
     int PriorToUpdatingCarUpgradeStatusDecideWhetherOrNotToPlayEndOfRaceScripts();  // 0x0040ea20 (PS2 0x2b3050)
 };
 typedef char cRaceManager_size_is_0x7c[(sizeof(cRaceManager) == 0x7c) ? 1 : -1];

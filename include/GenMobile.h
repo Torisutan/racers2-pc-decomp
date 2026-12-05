@@ -98,4 +98,11 @@ struct cGeneralMobileFadable : cGeneralMobile {
     virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)
 };
 
+// GenMobile.cpp. Replay checking is disabled in both retail builds, so the mode
+// setter folds to the empty one-argument routine on PC.
+struct cGeneralMobileReplayChecker {
+    void SetMobileReplayCheckerMode(int mode); // PC 0x004ef550, PAL 0x00303590
+};
+extern cGeneralMobileReplayChecker g_mobileReplayChecker; // 0x0067a090 [inferred name]
+
 #endif // LR2_GENMOBILE_H

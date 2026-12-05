@@ -69,9 +69,10 @@ int cLegoCar::objSlot6(float dt)
         flags_214 &= ~8;
     flags_214 &= ~3;
 
-    if (f_224 >= 4.0f || racer->m_racerControl != 2 || !g_raceMgr)
+    int changed = 0;
+    if (f_224 >= 4.0f || racer->m_racerControl != 2 || !gTheGameManager.m_raceMgr)
         f_224 = 5.0f;
-    else if (g_raceMgr->m_state > 1)
+    else if (gTheGameManager.m_raceMgr->m_state >= 2)
         f_224 += dt;
 
     if (racer) {
@@ -83,12 +84,7 @@ int cLegoCar::objSlot6(float dt)
             m_stealth = 1;
         }
         if (racer->CanHaveShield() == 1) {
-            cRenderObject *render = m_renderObject;
-            render->m_forcedMaterial = (short)racer->m_forcedMaterial;
-            if (render->m_forcedMaterial == -1 && render->m_forcedTextureType == -1)
-                render->m_flags &= ~0x10;
-            else
-                render->m_flags |= 0x10;
+            m_renderObject->SetForcedMaterial((short)racer->m_forcedMaterial);
             m_renderObject->SetForcedTexture(racer->m_forcedTexture);
             m_renderObject->m_flags |= 0x20;
             if (racer->m_shieldDuration > 0.0f)
@@ -105,12 +101,7 @@ int cLegoCar::objSlot6(float dt)
                 wheel->m_stealth = 1;
             }
             if (racer->CanHaveShield() == 1) {
-                cRenderObject *render = wheel->m_renderObject;
-                render->m_forcedMaterial = (short)racer->m_forcedMaterial;
-                if (render->m_forcedMaterial == -1 && render->m_forcedTextureType == -1)
-                    render->m_flags &= ~0x10;
-                else
-                    render->m_flags |= 0x10;
+                wheel->m_renderObject->SetForcedMaterial((short)racer->m_forcedMaterial);
                 wheel->m_renderObject->SetForcedTexture(racer->m_forcedTexture);
                 wheel->m_renderObject->m_flags |= 0x20;
                 if (racer->m_shieldDuration > 0.0f)
@@ -127,14 +118,14 @@ int cLegoCar::objSlot6(float dt)
     else
         m_killMotionTime = 0.0f;
 
-    bool changed;
     if (m_killMotionTime > 0.0f) {
-        changed = m_f190 != 0.0f || m_f18c != 0.0f || f_1f4 != 0.0f;
+        if (m_f190 != 0.0f || m_f18c != 0.0f || f_1f4 != 0.0f)
+            changed = 1;
         ZeroKineticEnergy();
     } else {
         cControlData controls = *racer->GetControlData(0);
         unsigned char buttons = controls.m_buttons[1];
-        float speed = (float)sqrt(m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z);
+        float speed = (float)sqrt(m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x);
         float lowSpeed = 0.0f;
         if (speed < 28.0f)
             lowSpeed = (28.0f - speed) * (1.0f / 28.0f);
@@ -145,19 +136,23 @@ int cLegoCar::objSlot6(float dt)
             m_f190 = 0.0f;
 
         float previousDrive = m_f18c;
-        if ((m_motionLock & 2) == 0) {
-            m_driveLimit = lowSpeed * 10000.0f + 10000.0f;
+        if ((m_motionLock & 2) == 2) {
+            m_f18c = 0.0f;
+        } else {
+            float limit = lowSpeed * 10000.0f + 10000.0f;
+            m_driveLimit = limit;
             float drive = (float)(buttons & 1) * -0.1f + (float)((buttons >> 2) & 1) * 0.1f;
             float rage = racer->m_rageStrength;
             float power = f_218 + 1.0f;
-            if (rage == 0.0f) {
-                flags_214 &= ~4;
-            } else {
+            float boost = f_1f4 + 1.0f;
+            if (rage != 0.0f) {
                 power += rage * 2.0f;
                 flags_214 |= 4;
+            } else {
+                flags_214 &= ~4;
             }
-            float limit = power * (f_1f4 + 1.0f) * m_driveLimit;
-            float change = power * m_driveScale * drive * limit;
+            limit *= power * boost;
+            float change = drive * m_driveScale * power * limit;
             if ((m_f18c > 0.0f && change < 0.0f) || (m_f18c < 0.0f && change > 0.0f))
                 m_f18c = 0.0f;
             m_f18c += change;
@@ -169,8 +164,6 @@ int cLegoCar::objSlot6(float dt)
                 m_f18c = -limit;
             if (rage > 0.0f && m_f18c != 0.0f)
                 static_cast<cLegoNormalRacer *>(racer)->DoWheelie(dt);
-        } else {
-            m_f18c = 0.0f;
         }
 
         float previousBoost = f_1f4;
@@ -182,17 +175,18 @@ int cLegoCar::objSlot6(float dt)
             speedFraction = speed * (1.0f / 28.0f);
         m_f18c = (2.0f - speedFraction * m_surfaceProps->m_f04) * m_f18c * 0.5f;
 
-        if ((m_motionLock & 4) == 0)
-            m_f194 = (float)((buttons >> 1) & 1) * m_brakeScale;
-        else
+        if ((m_motionLock & 4) == 4)
             m_f194 = m_brakeScale;
+        else
+            m_f194 = (float)((buttons >> 1) & 1) * m_brakeScale;
         if (m_f194 != 0.0f)
             m_f18c = 0.0f;
 
         float scale = racer->m_driveAndBrakeScale;
         m_f18c *= scale;
         m_f194 *= scale;
-        changed = m_f190 != previousSteer || m_f18c != previousDrive || f_1f4 != previousBoost;
+        if (m_f18c != previousDrive || m_f190 != previousSteer || f_1f4 != previousBoost)
+            changed = 1;
 
         SendThatCarToTheFudgeFactory();
         if (f_2a8 > 0.0f) {

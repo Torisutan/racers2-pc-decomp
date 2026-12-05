@@ -60,7 +60,7 @@ void AppMainLoop()
     list = BeginFrameObjects();
 afterEditor:;
 
-    static cGameLoopTimeController s_loopTimer(0);
+    cGameLoopTimeController &s_loopTimer = GetLoopTimeController();
     FPUSetLowPrecisionMode();
 
     unsigned int frameDelta;

@@ -386,11 +386,11 @@ void cGameManager::ShutDownObject()
     // 1. +0xd8 -- the 0x2f0-byte table. Clear its header word and its +0x2ec word (PS2 writes the
     //    same two as [t] and t[0xbb]; 0xbb * 4 = 0x2ec), free it, and -- DELIBERATELY -- do not null
     //    the +0xd8 slot.
-    sGameManagerTable *table = m_table;
-    if (table != 0) {
-        table->m_head = 0;
-        table->m_tail = 0;
-        operator delete(table);
+    cCredits *credits = m_credits;
+    if (credits != 0) {
+        credits->count = 0;
+        credits->activeFlag = 0;
+        operator delete(credits);
     }
 
     // 2. drop the eight material animators (0x0045f6c0, its own row; emitted into Material Animators.cpp)

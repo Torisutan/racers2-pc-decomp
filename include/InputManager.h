@@ -17,7 +17,26 @@
 // (each TU knows a different slot subset) and reached by cast; renaming them is follow-up work.
 // The views were: cRenderDevice (RenderDevice.h), sDeviceResolver (DeviceResolver.h),
 // cDeviceResolver (DInput.cpp, extern "C" -- which made it a THIRD symbol for one object).
-struct cInputManager;   // layout + methods owned by src/dinput/DInput.cpp (vtable @0x00535914)
+struct IDirectInput8A;
+struct cInputDevice;
+
+struct cInputManager {
+    virtual int Reset(int mode);                 // slot 0, 0x004af000
+    virtual int Initialise();                    // slot 1, 0x004aed30
+    virtual void ShutDown();                     // slot 2, 0x004af050 [inferred]
+    virtual void Poll();                         // slot 3, 0x004af170 [inferred]
+    virtual cInputDevice *GetDevice(int index, int kind); // slot 4, 0x004af1a0
+
+    IDirectInput8A *di;                          // +0x04
+    int count;                                   // +0x08
+    cInputDevice *devices[32];                   // +0x0c
+    cInputDevice *keyboard;                      // +0x8c
+    cInputDevice *mouse;                         // +0x90
+
+    void AcquireAll();                           // 0x004af130
+    void AddDevice(cInputDevice *device);        // 0x004af090
+};
+typedef char _chk_cInputManager_size[(sizeof(cInputManager) == 0x94) ? 1 : -1];
 
 extern cInputManager *g_inputManager;   // 0x00549e80  (holds 0x00653080 -- the singleton object)
 

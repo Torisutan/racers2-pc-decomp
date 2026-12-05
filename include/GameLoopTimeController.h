@@ -18,4 +18,12 @@ public:
     int  UpdateNewFrame(unsigned int &delta); // 0x004a3840 (nonzero while frames remain)
 };
 
+// The PC frame loop and race update use the same local static; PAL names the
+// guard init_localstatic4_GetLoopTimeController__23cGameLoopTimeControllerFv.
+inline cGameLoopTimeController &GetLoopTimeController()
+{
+    static cGameLoopTimeController timer(0);
+    return timer;
+}
+
 #endif // LR2_GAMELOOPTIMECONTROLLER_H
