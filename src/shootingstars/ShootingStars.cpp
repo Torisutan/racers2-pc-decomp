@@ -211,5 +211,5 @@ void cShootingStars::InitialiseObject()
     colour = starColour;
     direction = Vector(1, 0, 0);
     spawnThreshold = 1.0f - init.rate / ((float)cAtomPhysics::PhysicsFPS * 0.25f);
-    gpRenderer->FinaliseRenderGroup((int)renderGroup);
+    gpRenderer->FinaliseRenderGroup(*renderGroup);
 }

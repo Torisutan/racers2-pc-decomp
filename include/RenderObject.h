@@ -9,6 +9,7 @@
 
 void operator delete(void *p);                        // 0x004a41b0
 #include "Maths.h"   // Vector / Quaternion by value (position, orientation, bbox)
+#include "ActiveLights.h"
 
 struct cObject;
 struct cModel;
@@ -43,7 +44,7 @@ struct cRenderObject {
     float    m_fadeNear;           // +0xc8
     float    m_fadeFar;            // +0xcc
     struct cBoundingBox *m_bbox;   // +0xd0  world-space box; centre @ +0x64
-    char     _padD4[0xe4 - 0xd4];
+    cActiveLights m_activeLights;  // +0xd4, RenderDirectly / SetupLights
 
     // 0x004a9d20 (PS2 GetCentreOffset__13cRenderObjectCFv 0x0020d4e0, body-confirmed): the bbox centre,
     // or a function-local zeroed `Centre` when there is no box.

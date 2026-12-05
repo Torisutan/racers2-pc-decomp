@@ -133,14 +133,14 @@ struct cPS2Renderer : cRenderer {
     virtual int EraseBackSurface(int);   // slot   8  -> PC 0x004dc9b0
     virtual int DisplayBackSurface();   // slot   9  -> PC 0x004dfb20
     virtual int SetProjectionMatrix(int, int, int, int, int, int);   // slot  10  -> PC 0x004de2e0
-    virtual int SetWorldMatrix(const Matrix *, const Vector *);   // slot  11  -> PC 0x004ddf30
-    virtual int SetWorldMatrix(const Quaternion *, const Vector *);   // slot  12  -> PC 0x004de080
+    virtual int SetWorldMatrix(const Matrix *, const Vector *);   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
+    virtual int SetWorldMatrix(const Quaternion *, const Vector *);   // emitted slot 11 -> PC 0x004ddf30
     virtual int SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
     virtual int SetViewMatrix(int, int);   // slot  14  -> PC 0x004de160
-    virtual int SetupLights(int, int, int, int);   // slot  15  -> PC 0x004bf150
+    virtual void SetupLights(const Vector *, float, int, cActiveLights &); // slot 15 -> PC 0x004bf150; PAL 0x223560
     virtual int GetGlobalLightDirection();   // slot  16  -> PC 0x004abef0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int); // slot 17 -> PC 0x004e94b0
-    virtual int FinaliseRenderGroup(int);   // slot  18  -> PC 0x004e9db0
+    virtual void FinaliseRenderGroup(cRenderGroup &); // slot 18 -> PC 0x004e9db0
     virtual int ProcessAndRenderGeometry(int);   // slot  19  -> PC 0x004dd460
     virtual int ProcessAndRenderGeometryNoSetup(int);   // slot  20  -> PC 0x004dd900
     virtual int ProcessPoint(int, int);   // slot  21  -> PC 0x004dd9f0
@@ -153,8 +153,8 @@ struct cPS2Renderer : cRenderer {
     virtual int DoesMapTypeHaveCoordSet(int);   // slot  28  -> PC 0x004e1f50
     virtual int DoesMapTypeModifyVertices(int);   // slot  29  -> PC 0x004e1f80
     virtual int IsEffectAvailable(int);   // slot  30  -> PC 0x00406cd0
-    virtual int CreateRenderSetup(int);   // slot  32  -> PC 0x004e24f0
-    virtual int CreateBumpMapDirections(int);   // slot  33  -> PC 0x004de460
+    virtual void CreateRenderSetup(cRenderGroup &); // slot 32 -> PC 0x004e24f0
+    virtual void CreateBumpMapDirections(cRenderGroup &); // slot 33 -> PC 0x004de460
     virtual int SetStencilBuffer(int);   // slot  34  -> PC 0x004dee20
     virtual int SetStencilWrites(int);   // slot  35  -> PC 0x004dee90
     virtual int SetStencilTestOp(int);   // slot  36  -> PC 0x004deed0
@@ -192,7 +192,7 @@ struct cPS2Renderer : cRenderer {
     virtual int GetTexture(int);   // slot  69  -> PC 0x004ac040
     virtual int CreateAVIVideoFile(int, int);   // slot  70  -> PC 0x004ea460
     virtual int SetupTextureRedirection(int, int);   // slot  71  -> PC 0x004db900
-    virtual int SetTextureCoordModifier(int, int);   // slot  72  -> PC 0x004dfd10
+    virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier); // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline);   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha();   // slot  74  -> PC 0x004ac060
     virtual int SetCustomAlpha(int);   // slot  75  -> PC 0x004ac070
@@ -321,7 +321,9 @@ struct cPS2Renderer : cRenderer {
     DWord             tssShadow[8 * 32];          // +0xc7624  textureStageStateShadow[] (ends 0xc7a24)
     char              _pad3a[0xc7a2c - 0xc7a24];  // +0xc7a24
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
-    char              _pad3b[0xc7ed4 - 0xc7a30];  // +0xc7a30
+    char              _pad3b[0xc7ec4 - 0xc7a30];  // +0xc7a30
+    int               field_c7ec4;                // +0xc7ec4, render-setup cache mode
+    char              _unknownC7ec8[0xc7ed4 - 0xc7ec8];
     int               field_c7ed4;                // +0xc7ed4, gates immediate hardware-buffer creation
     char              _pad3c[0xc7eec - 0xc7ed8];
     int               field_c7eec;                 // +0xc7eec  slot 86 getter

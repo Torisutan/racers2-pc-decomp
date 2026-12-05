@@ -26,6 +26,13 @@
 
 #include "RenderSetupCache.h"
 
+// PC 0x004e6360. Cache hits for a reduced map set are reused by the original
+// requested mask; called by CreateRenderSetup after a successful fallback.
+void cRenderSetupCache::SetAlias(int original, int replacement)
+{
+    m_setupOf[original] = m_setupOf[replacement];
+}
+
 // FUN_004e2730 -- cTextureBlend::operator=: member-wise 8-byte copy (dst = this in ecx, src at [esp+4], RET 4).
 // Caller 0x004e2667 (cPS2Renderer::CreateRenderSetup, via cTextureBlends::RemoveMapType's inlined shift).
 cTextureBlend &cTextureBlend::operator=(const cTextureBlend &o)
@@ -146,6 +153,104 @@ void cTextureBlends::RemoveMapType(unsigned v)
         }
     }
     m_mapTypes &= ~(1u << v);
+}
+
+// cPS2Renderer::CreateRenderSetup -- PC 0x004e24f0, cRenderer slot 32.
+// The PS2 twin at 0x00227530 is an 8-byte stub. PC callers first clear each
+// blend modifier, then retry cache construction after removing unsupported
+// maps; successful reduced setups alias the originally requested mask.
+void cPS2Renderer::CreateRenderSetup(cRenderGroup &group)
+{
+    unsigned int originalMapTypes = group.m_textureBlends.m_mapTypes;
+    int blendIndex = 0;
+    if (0 < group.m_textureBlends.m_count) {
+        cTextureBlend *blend = &group.m_textureBlends.m_blends[0];
+        do {
+            SetTextureCoordModifier(blend, TEXTURE_MODIFIER_NONE);
+            ++blendIndex;
+            ++blend;
+        } while (blendIndex < group.m_textureBlends.m_count);
+    }
+
+    cTextureBlends *blends = &group.m_textureBlends;
+    cRenderGroup *renderGroup = &group;
+    cRenderSetupCache *cache = &renderSetupCache;
+    if (cache->Lookup(blends->m_mapTypes) != 0)
+        return;
+
+    if (m_detailLevel < 2) {
+        unsigned int mapTypes = blends->m_mapTypes & 0xfffffdffu;
+        short i = 0;
+        if (0 < blends->m_count) {
+            do {
+                unsigned int mapBit = 1u << blends->m_blends[i].m_mapType;
+                if ((mapTypes & mapBit) == 0)
+                    blends->RemoveMapType(blends->m_blends[i].m_mapType);
+                ++i;
+            } while (i < blends->m_count);
+        }
+        mapTypes = blends->m_mapTypes & mapTypes;
+        blends->m_mapTypes = mapTypes;
+        mapTypes &= 0xfffffffdu;
+        i = 0;
+        if (0 < blends->m_count) {
+            do {
+                unsigned int mapBit = 1u << blends->m_blends[i].m_mapType;
+                if ((mapTypes & mapBit) == 0)
+                    blends->RemoveMapType(blends->m_blends[i].m_mapType);
+                ++i;
+            } while (i < blends->m_count);
+        }
+        blends->m_mapTypes &= mapTypes;
+    }
+
+    int result = cache->BuildRenderSetup(renderGroup, field_c7ec4);
+    for (;;) {
+        if (result == 1) {
+            cache->SetAlias(originalMapTypes, blends->m_mapTypes);
+            return;
+        }
+        result = cache->BuildFallbackRenderSetup(renderGroup, field_c7ec4);
+        if (result == 1) {
+            cache->SetAlias(originalMapTypes, blends->m_mapTypes);
+            return;
+        }
+
+        unsigned int previousMapTypes = blends->m_mapTypes;
+        unsigned int availableMapTypes = cache->RemoveHighestPriorityMap(previousMapTypes);
+        short count = blends->m_count;
+        short i = 0;
+        if (0 < count) {
+            do {
+                int mapType = blends->m_blends[i].m_mapType;
+                if ((availableMapTypes & (1u << mapType)) == 0) {
+                    short j = 0;
+                    while (j < count && blends->m_blends[j].m_mapType != mapType)
+                        ++j;
+                    if (j < count) {
+                        if (j < count - 1) {
+                            do {
+                                blends->m_blends[j] = blends->m_blends[j + 1];
+                                ++j;
+                            } while (j < blends->m_count - 1);
+                        }
+                        --blends->m_count;
+                    }
+                    blends->m_mapTypes &= ~(1u << mapType);
+                }
+                count = blends->m_count;
+                ++i;
+            } while (i < count);
+        }
+        blends->m_mapTypes &= availableMapTypes;
+        if (cache->Lookup(blends->m_mapTypes) != 0) {
+            cache->SetAlias(originalMapTypes, blends->m_mapTypes);
+            return;
+        }
+        if (blends->m_mapTypes == previousMapTypes)
+            return;
+        result = cache->BuildRenderSetup(renderGroup, field_c7ec4);
+    }
 }
 
 // FUN_004e2850 -- see the file header.

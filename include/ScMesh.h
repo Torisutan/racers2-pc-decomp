@@ -88,10 +88,11 @@ extern scTriangle *pTrianglesArray;   // 0x006ff018
 // `add ecx,0x10`, comparing [ecx] against [ecx+4]). The pair is ORDERED, not a min/max pair:
 // scColl::FindEdge 0x0050bf06-0x0050bf10 compares v0 then v1 in that order.
 struct scEdge {
-    scVertex *v0;        // +0x00  while the slot is IN USE. When the slot is FREE this same dword holds
+    union { scVertex *v0; int nextFree0; }; // +0x00, pointer when active, free-list link otherwise.
+                        // while the slot is IN USE. When the slot is FREE this same dword holds
                          //        the next-free index (`mov edx,[ecx+esi]` 0x0050bcb9). The in-use/free
                          //        UNION spelling is UNPROVEN -- either renders the same instructions.
-    scVertex *v1;        // +0x04  (`mov [eax],ebx` + `mov [eax+4],edi` at 0x0050bcd4 / 0x0050bcd6)
+    union { scVertex *v1; int nextFree1; }; // +0x04, duplicate link when inactive.
     char      pad08[8];  // +0x08  UNPROVEN GAP: the stride is 0x10 but NOTHING in any rowed row reads or
                          //        writes +0x08 or +0x0c. Named padding, not a field. Do not invent one.
     int ComputeDepthAndNormal(scOBox *box, cCollisionInfo *contact); // PC 0x005071c0, PAL 0x00350c50
@@ -118,11 +119,14 @@ struct scEdge {
 // scColl::RemoveSpuriousCollisions(cCollisionInfo*,int&) (MAP:7422, PC row 0x004f9cb0).
 struct scColl {
     scEdge         edges[32];   // +0x000  PC/PAL slot stride 0x10, PS2-attested type name
-    scVertex      *points[32];  // +0x200  POINT slots, cap 32 (`cmp ebp,0x20` at 0x0050b9a1). Written as the
+    union {
+        scVertex *points[32];
+        int pointFreeLinks[32]; // Inactive slot: next free index, PC0x0050b9cc/PAL0x0022b7bc.
+    };                         // +0x200  POINT slots, cap 32 (`cmp ebp,0x20` at 0x0050b9a1). Written as the
                                 //         scVertex* while in use (0x0050b9e3); FindPoint 0x0050bc06-0x0050bc17
                                 //         compares pointer IDENTITY and returns -1 (`or eax,0xffffffff`) when
                                 //         absent. Same UNPROVEN in-use/free union note as scCollEdgeSlot::v0.
-    scTriangle    *planes[16];  // +0x280  PLANE slots, cap 16 (`cmp eax,0x10` + jge at 0x0050ba1a). Typed
+    union { scTriangle *planes[16]; int planeFreeLinks[16]; }; // +0x280, cap16, active pointer/free index.
                                 //         scTriangle* because 0x0050b989-0x0050b994 derefs each element and
                                 //         compares its three vertex pointers.
     int            edgeFreeHead;   // +0x2c0  signed, < 0 means empty (read 0x0050bca8, `jl` 0x0050bcb2, written 0x0050bcbc)
@@ -150,9 +154,59 @@ struct scColl {
     }
     void RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count); // 0x004f9cb0
 
-    int FindEdgeWithPoint(const scVertex *vertex) const;   // 0x0050bbd0
-    int FindPoint(const scVertex *vertex) const;           // 0x0050bc00
+    int FindEdgeWithPoint(const scVertex *vertex) const; // 0x0050bbd0, PAL0x0022b260
+    int FindPoint(const scVertex *vertex) const; // 0x0050bc00, PAL0x0022b2b0
+    int FindPlaneWithPoint(const scVertex *vertex) const { // 0x0050ca30, PAL0x0022c490
+        scTriangle *const *plane = planes;
+        for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+            const scTriangle &triangle = **plane;
+            if (triangle.v0 == vertex || triangle.v1 == vertex || triangle.v2 == vertex)
+                return planeCount - remaining;
+        }
+        return -1;
+    }
     cCollisionInfo *AddPointCollision(const scVertex *vertex); // PC 0x0050b910, PAL 0x0022b6a0
+    // [inferred] name; PC0x0050bc30, identical stores inline in PAL AddPlaneCollision.
+    void ReleaseEdge(int slot) {
+        edges[slot].nextFree0 = edgeFreeHead;
+        edges[slot].nextFree1 = edgeFreeHead;
+        edgeFreeHead = slot;
+        --edgeCount;
+    }
+    int FindCoplanarPlane(const Vector &normal) const { // PS2-attested, PAL0x0022c4f0
+        scTriangle *const *plane = planes;
+        for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+            if ((*plane)->normal.Dot(normal) > 0.99f)
+                return planeCount - remaining;
+        }
+        return -1;
+    }
+    cCollisionInfo *AddPlaneCollision(const scTriangle *triangle) { // PAL0x0022b0b0
+        if (planeCount >= 16)
+            return 0;
+        scVertex *const *vertex = triangle->vertices;
+        for (int remaining = 3; remaining > 0; --remaining, ++vertex) {
+            int slot = FindPoint(*vertex);
+            if (slot >= 0) {
+                pointFreeLinks[slot] = pointFreeHead;
+                pointFreeHead = slot;
+                --pointCount;
+            }
+            slot = FindEdgeWithPoint(*vertex);
+            if (slot >= 0)
+                ReleaseEdge(slot);
+        }
+        if (FindCoplanarPlane(triangle->normal) >= 0)
+            return 0;
+        int slot = planeCount;
+        if (planeFreeHead >= 0) {
+            slot = planeFreeHead;
+            planeFreeHead = planeFreeLinks[slot];
+        }
+        ++planeCount;
+        planes[slot] = const_cast<scTriangle *>(triangle);
+        return &planeRecords[slot];
+    }
 };                              // 0x1a9c IS A PROVEN FLOOR, NOT A PROVEN sizeof: the highest proven
                                 //         member is +0x1a98 + 4 and NOTHING bounds what the OG may place
                                 //         after it. No type embeds scColl by value anywhere yet -- every

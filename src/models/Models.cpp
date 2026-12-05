@@ -149,7 +149,7 @@ void cModel::FinaliseRenderGroups()
         cRenderGroup *group = m_detailLevels[i].groups;
         int count = m_detailLevels[i].groupCount;
         for (int j = 0; j < count; ++j, ++group)
-            gpRenderer->FinaliseRenderGroup((int)group);
+            gpRenderer->FinaliseRenderGroup(*group);
     }
 }
 

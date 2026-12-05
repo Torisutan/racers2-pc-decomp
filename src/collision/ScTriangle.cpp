@@ -72,7 +72,6 @@ int scTriangle::RayIntersect(const Vector &origin, const Vector &direction, cCol
     return 1;
 }
 
-// scColl::FindEdgeWithPoint(const scVertex*) const (PC 0x0050bbd0, PAL 0x0022b260)
 int scColl::FindEdgeWithPoint(const scVertex *vertex) const
 {
     const scEdge *edge = edges;
@@ -83,7 +82,6 @@ int scColl::FindEdgeWithPoint(const scVertex *vertex) const
     return -1;
 }
 
-// scColl::FindPoint(const scVertex*) const (PC 0x0050bc00, PAL 0x0022b2b0)
 int scColl::FindPoint(const scVertex *vertex) const
 {
     scVertex *const *point = points;
@@ -92,6 +90,27 @@ int scColl::FindPoint(const scVertex *vertex) const
             return pointCount - remaining;
     }
     return -1;
+}
+
+// PC0x0050b910, PAL0x0022b6a0.
+cCollisionInfo *scColl::AddPointCollision(const scVertex *vertex)
+{
+    if (FindPoint(vertex) >= 0)
+        return 0;
+    if (FindEdgeWithPoint(vertex) >= 0)
+        return 0;
+    if (FindPlaneWithPoint(vertex) >= 0)
+        return 0;
+    if (pointCount >= 32)
+        return 0;
+    int slot = pointCount;
+    if (pointFreeHead >= 0) {
+        slot = pointFreeHead;
+        pointFreeHead = pointFreeLinks[slot];
+    }
+    ++pointCount;
+    points[slot] = const_cast<scVertex *>(vertex);
+    return &pointRecords[slot];
 }
 
 // PC 0x0050b4a0, PAL 0x0022a8e0.
@@ -104,6 +123,31 @@ int __cdecl AddSphereEdgeContact(const scTriangle *triangle, const scSphere &sph
                                  const scVertex *from, const scVertex *to,
                                  const Vector &edgeOffset, const scVertex *start,
                                  float fraction, scColl &coll); // 0x0050bc70 [inferred]
+
+// PC0x0050ba00; PAL fills this record in scTriangle::Intersect after AddPlaneCollision.
+int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &normal,
+                                  float radius, const Vector &centre, float distance, scColl &coll)
+{
+    float depth = radius - distance;
+    cCollisionInfo *contact = coll.AddPlaneCollision(triangle);
+    if (!contact)
+        return 0;
+    Vector &contactNormal = contact->normal;
+    contactNormal = normal;
+    contactNormal.x *= -1.0f;
+    contactNormal.y *= -1.0f;
+    contactNormal.z *= -1.0f;
+    contact->normalCopy = contactNormal;
+    contact->dist = depth;
+    contact->hitPoint = centre;
+    distance = -distance;
+    contact->hitPoint.x += distance * normal.x;
+    contact->hitPoint.y += distance * normal.y;
+    contact->hitPoint.z += distance * normal.z;
+    contact->triangleFeature = 1;
+    contact->triangleIndex = triangle - pTrianglesArray;
+    return 1;
+}
 
 int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) const
 {

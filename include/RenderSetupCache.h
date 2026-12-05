@@ -109,6 +109,7 @@ struct cRenderSetupCache {
     void Initialise(); // PC 0x004e1960 [inferred]
     int AreMapOperationsAvailable(int mapType); // PC 0x004e1dd0 [inferred]
     unsigned int RemoveHighestPriorityMap(unsigned int mapTypes); // PC 0x004e1c30 [inferred]
+    void SetAlias(int original, int replacement); // PC 0x004e6360 [inferred], reuse accepted setup slot
     sRenderSetup *Lookup(int mapTypes);                                       // 0x004e24c0
     sRenderSetup *Alloc(int mapTypes);                                        // 0x004e27c0
     void AttachTable(sRenderSetup *s, int stage, sStateCmd *tbl, int n);      // 0x004e5eb0

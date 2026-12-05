@@ -23,6 +23,9 @@
 #include "RenderCache.h"
 
 struct cParticle;
+struct cRenderGroup;
+struct cTextureBlend;
+struct cActiveLights;
 struct cVertexBuffer;
 struct sGraphicsPerformance;
 struct cMaterial;
@@ -43,8 +46,8 @@ struct cMultiFrameTexture;
 struct cRenderBGRA;
 
 struct Vector;
-struct Matrix;      // slot 11 SetWorldMatrix overload (LR2.MAP:14135)
-struct Quaternion;  // slot 12 SetWorldMatrix overload (LR2.MAP:14136)
+struct Matrix;      // emitted slot 12 SetWorldMatrix overload (LR2.MAP:14135)
+struct Quaternion;  // emitted slot 11 SetWorldMatrix overload (LR2.MAP:14136)
 
 struct cRenderer {
     // ---- cRenderer VTABLE VIEW -- 103 slots, PC table 0x00535728 ------------------------------
@@ -72,14 +75,14 @@ struct cRenderer {
     virtual int EraseBackSurface(int) = 0;   // slot   8  -> PC 0x004dc9b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int DisplayBackSurface() = 0;   // slot   9  -> PC 0x004dfb20
     virtual int SetProjectionMatrix(int, int, int, int, int, int) = 0;   // slot  10  -> PC 0x004de2e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
-    virtual int SetWorldMatrix(const Matrix *, const Vector *) = 0;   // slot  11  -> PC 0x004ddf30 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int SetWorldMatrix(const Quaternion *, const Vector *) = 0;   // slot  12  -> PC 0x004de080 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int SetWorldMatrix(const Matrix *, const Vector *) = 0;   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
+    virtual int SetWorldMatrix(const Quaternion *, const Vector *) = 0;   // emitted slot 11 -> PC 0x004ddf30
     virtual int SetNoWorldMatrix() = 0;   // slot  13  -> PC 0x004de110
     virtual int SetViewMatrix(int, int) = 0;   // slot  14  -> PC 0x004de160 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int SetupLights(int, int, int, int) = 0;   // slot  15  -> PC 0x004bf150 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual void SetupLights(const Vector *, float, int, cActiveLights &) = 0; // slot 15 -> PC 0x004bf150; PAL 0x223560
     virtual int GetGlobalLightDirection() = 0;   // slot  16  -> PC 0x004abef0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int) = 0; // slot 17; PAL 0x223bf0
-    virtual int FinaliseRenderGroup(int) = 0;   // slot  18  -> PC 0x004e9db0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void FinaliseRenderGroup(cRenderGroup &) = 0; // slot 18 -> PC 0x004e9db0
     virtual int ProcessAndRenderGeometry(int) = 0;   // slot  19  -> PC 0x004dd460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int ProcessAndRenderGeometryNoSetup(int) = 0;   // slot  20  -> PC 0x004dd900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int ProcessPoint(int, int) = 0;   // slot  21  -> PC 0x004dd9f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
@@ -93,8 +96,8 @@ struct cRenderer {
     virtual int DoesMapTypeModifyVertices(int) = 0;   // slot  29  -> PC 0x004e1f80 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int IsEffectAvailable(int) = 0;   // slot  30  -> PC 0x00406cd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int IsStencilBufferPresent();   // slot  31  -> PC 0x004ac030
-    virtual int CreateRenderSetup(int) = 0;   // slot  32  -> PC 0x004e24f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int CreateBumpMapDirections(int) = 0;   // slot  33  -> PC 0x004de460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void CreateRenderSetup(cRenderGroup &) = 0; // slot 32 -> PC 0x004e24f0
+    virtual void CreateBumpMapDirections(cRenderGroup &) = 0; // slot 33 -> PC 0x004de460
     virtual int SetStencilBuffer(int) = 0;   // slot  34  -> PC 0x004dee20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetStencilWrites(int) = 0;   // slot  35  -> PC 0x004dee90 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetStencilTestOp(int) = 0;   // slot  36  -> PC 0x004deed0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
@@ -133,7 +136,7 @@ struct cRenderer {
     virtual int GetTexture(int) = 0;   // slot  69  -> PC 0x004ac040 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int CreateAVIVideoFile(int, int) = 0;   // slot  70  -> PC 0x004ea460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int SetupTextureRedirection(int, int) = 0;   // slot  71  -> PC 0x004db900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int SetTextureCoordModifier(int, int) = 0;   // slot  72  -> PC 0x004dfd10 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier) = 0; // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline) = 0;   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha() = 0;   // slot  74  -> PC 0x004ac060
     virtual int SetCustomAlpha(int) = 0;   // slot  75  -> PC 0x004ac070 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
@@ -201,7 +204,8 @@ struct cRenderer {
     int             m_shadowTexture;       // +0x4bc  texture handle
     int             m_shadowRefCount;      // +0x4c0
     sShadowGrowArray *terrainShadowList;   // +0x4c4  projected-shadow terrain growable array
-    int             _unk4c8[2];            // +0x4c8  not read by any shared-view consumer (TODO)
+    int             _unk4c8;               // +0x4c8
+    cRenderObject  *currentObject;          // +0x4cc, Model::RenderDirectly [inferred]
     // +0x4d0 effects DETAIL LEVEL (ctor 8, Renderer.cpp). [name inferred] from its consumers' thresholds:
     // Skidmark AddSkidmark > 5, Sparkles > 3, cFlare < 7 / (n + 3) scaling, BoulderSpitter rate scale,
     // Snow three-arm interpolation. Added 03.12.2026; members past here are not modelled (no sizeof use).

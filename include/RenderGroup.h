@@ -25,7 +25,10 @@ struct cRenderGroup {
             unsigned short m_flags0_4 : 5;
             unsigned short m_flag5 : 1;
             unsigned short m_flag6 : 1;
-            unsigned short m_flags7_15 : 9;
+            unsigned short m_flag7 : 1;
+            unsigned short m_flag8 : 1; // RenderDirectly: sphere does not need clipping
+            unsigned short m_flag9 : 1; // FinaliseRenderGroup: vertex-buffer flags include bit 2
+            unsigned short m_flags10_15 : 6;
         }; // PC 0x479334/33e and PAL 0x36cc50 assign bits 5/6 individually.
     };
     int             f8;              // +0x08
