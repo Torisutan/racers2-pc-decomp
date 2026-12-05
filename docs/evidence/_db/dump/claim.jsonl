@@ -26,4 +26,3 @@
 ["src/loadworld/Layers.cpp", "codex-luna-parallel-13", null, "2026-12-05T00:03:02", "2026-12-05T02:33:02"]
 ["src/object/ObjectControl.cpp", "codex-luna-parallel-4", null, "2026-12-04T23:58:48", "2026-12-05T02:28:48"]
 ["src/render/Renderer.cpp", "codex-luna-parallel-11", null, "2026-12-05T00:00:00", "2026-12-05T02:30:00"]
-["src/story/StoryControl.cpp", "codex-luna-parallel-2", null, "2026-12-05T00:03:52", "2026-12-05T02:33:52"]
