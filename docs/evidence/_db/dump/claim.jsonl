@@ -8,6 +8,5 @@
 ["scratch/lap-p4", "codex-p4-course", "Sandy Bay recovered contact and same-run prefix comparison", "2026-12-05T14:26:33", "2026-12-05T16:56:33"]
 ["scratch/lap-reference-retail-p3c", "lap-reference-retail-p3c", null, "2026-12-05T14:26:11", "2026-12-05T16:56:11"]
 ["scratch/retail-run", "lap-reference-retail-p3c", null, "2026-12-05T13:13:51", "2026-12-05T15:43:51"]
-["src/race/RaceControl.cpp", "solo-astra6", null, "2026-12-05T14:23:30", "2026-12-05T16:53:30"]
 ["src/terrain/TerrainCollision.cpp", "codex-p4-course", "Sandy Bay recovered contact and same-run prefix comparison", "2026-12-05T14:26:36", "2026-12-05T16:56:36"]
 ["src/terrain/TerrainGeneric.cpp", "codex-p4-course", "Sandy Bay recovered contact and same-run prefix comparison", "2026-12-05T14:26:40", "2026-12-05T16:56:40"]
