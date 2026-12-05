@@ -270,9 +270,14 @@ struct scSphere;  // {Vector centre @+0x00; float radius @+0x0c} -- defined in s
 // silently turned ScShape.cpp into a NOLABEL gate failure -- promote, never re-define.
 // The 0x3c size is corroborated three ways: BuildBoundingBox's own stores, the 0x3c stack frame every
 // caller reserves, and ScShape.cpp's oriented-box array walk (count +0x14, STRIDE 0x3c).
+// Layout from the PS2 ctor __ct__6scOBoxFv 0x0034e440 (Vector @+0, an empty 3-Vector ctor loop over
+// +0x0c..+0x2f = the rotation, Vector @+0x30) and GetBoundingSphere (centre = +0x00, radius = |+0x30|, so
+// +0x30 is the half-extent). Member names [inferred]. Was `float raw[15]` until 2026-12-05.
 struct scOBox {
-    float raw[15];                                    // +0x00..+0x3b
-    scOBox();                                         // OG 0x00505300 [inferred: zeroes both Vectors]
+    Vector m_centre;                                  // +0x00
+    Matrix m_rot;                                     // +0x0c  3x3 orientation (row-major float m[9])
+    Vector m_halfExtent;                              // +0x30
+    scOBox();                                         // OG 0x00505300 (PS2 0x0034e440): zero centre + half-extent
     void BuildBoundingBox(cCollisionObject **objs, int count, const Vector *mn,
                           const Vector *mx);          // OG 0x00506e60 (PS2 0x00350750) [declared-only]
     // PS2 renders these as GetPmin__6scOBoxCFv / GetPmax__6scOBoxCFv; both are called from inside

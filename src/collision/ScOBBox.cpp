@@ -184,24 +184,14 @@ Vector scOBox::GetPmax() const
 // scOBox::scOBox()  (OG 0x00505300, 0x65) -- zero the centre and the half-extent, leaving the 3x3
 // rotation block at +0x0c untouched (BuildBoundingBox writes the identity there itself).
 //
-// ONE REUSED, REBUILT TEMP: the OG reserves a single 12-byte slot (`sub esp,0xc`), fills it with zeros
-// and copies it to +0x00, then REFILLS THE SAME SLOT with zeros and copies it to +0x30. That is the
-// lever recovered from cMenuBox::GrabOverlays' sOverlayProps builder (77 -> 94.7 there). The two copies
-// are interleaved with the second fill in the OG -- that is MSVC scheduling, not source order.
-//
-// `Vector()` is an inline EMPTY default ctor (Maths.h) so `Vector v;` costs nothing, and copy-assign is
-// implicit -- both copies are plain 3-dword moves.
+// The OG reserves one 12-byte slot (`sub esp,0xc`), fills it with zeros, copies it to +0x00, refills
+// and copies it to +0x30: that is simply what VC6 emits for two `= Vector(0,0,0)` temporaries (measured
+// 2026-12-05 on the real members; the earlier hand-reused local `v` was a stand-in). PS2 0x34e440 zeroes
+// the same two Vectors and leaves the rotation (empty Vector ctors) alone.
 scOBox::scOBox()
 {
-    Vector v;
-    v.x = 0.0f;
-    v.y = 0.0f;
-    v.z = 0.0f;
-    *(Vector *)this = v;
-    v.x = 0.0f;
-    v.y = 0.0f;
-    v.z = 0.0f;
-    *(Vector *)((char *)this + 0x30) = v;
+    m_centre = Vector(0.0f, 0.0f, 0.0f);
+    m_halfExtent = Vector(0.0f, 0.0f, 0.0f);
 }
 
 // scOBox::GetBoundingSphere(scSphere&) const  (OG 0x005069e0, 0x43; PS2 0x00350450) -- the sphere that

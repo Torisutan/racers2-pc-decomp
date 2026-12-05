@@ -334,15 +334,15 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     // fld/fstp pair (see sMatrixView::sElem for why the reads go through a float-returning accessor).
     // Matrix::Transpose (0x004a5040) is a DIFFERENT address -- calling it would add a tenth callee and
     // change the frame.
-    box->raw[3]  = ((const sMatrixView *)&fr.mtx)->sElem(0);
-    box->raw[4]  = ((const sMatrixView *)&fr.mtx)->sElem(3);
-    box->raw[5]  = ((const sMatrixView *)&fr.mtx)->sElem(6);
-    box->raw[6]  = ((const sMatrixView *)&fr.mtx)->sElem(1);
-    box->raw[7]  = ((const sMatrixView *)&fr.mtx)->sElem(4);
-    box->raw[8]  = ((const sMatrixView *)&fr.mtx)->sElem(7);
-    box->raw[9]  = ((const sMatrixView *)&fr.mtx)->sElem(2);
-    box->raw[10] = ((const sMatrixView *)&fr.mtx)->sElem(5);
-    box->raw[11] = ((const sMatrixView *)&fr.mtx)->sElem(8);
+    box->m_rot.m[0] = ((const sMatrixView *)&fr.mtx)->sElem(0);
+    box->m_rot.m[1] = ((const sMatrixView *)&fr.mtx)->sElem(3);
+    box->m_rot.m[2] = ((const sMatrixView *)&fr.mtx)->sElem(6);
+    box->m_rot.m[3] = ((const sMatrixView *)&fr.mtx)->sElem(1);
+    box->m_rot.m[4] = ((const sMatrixView *)&fr.mtx)->sElem(4);
+    box->m_rot.m[5] = ((const sMatrixView *)&fr.mtx)->sElem(7);
+    box->m_rot.m[6] = ((const sMatrixView *)&fr.mtx)->sElem(2);
+    box->m_rot.m[7] = ((const sMatrixView *)&fr.mtx)->sElem(5);
+    box->m_rot.m[8] = ((const sMatrixView *)&fr.mtx)->sElem(8);
 
     // CODEGEN DEVICE (measured). VC6 DELETES both zero stores when the halfExtent is written as a
     // plain member-wise assignment into the union: re-assigning the same object lets it prove the
@@ -352,11 +352,11 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     // CreateReorientationMatrix. A volatile instead moves the two stores to the WRONG slots, and
     // three other statement orders measured worse (197 / 204 / 202); Y,Z,X here is the best at 206.
     sVec3Raw *he = &fr.u.halfExtent;
-    *(Vector *)&box->raw[0] = origin;
+    box->m_centre = origin;
     he->y = 0.0f;
     he->z = 0.0f;
     he->x = length;
-    *(Vector *)&box->raw[12] = *(const Vector *)he;
+    box->m_halfExtent = *(const Vector *)he;
 
     // The score ladder (this+0x94, an int). Offsets are evidence, NAMES are not: T2 stays open.
     // CODEGEN DEVICE (measured): the last two steps must accumulate IN PLACE on the memory lvalue

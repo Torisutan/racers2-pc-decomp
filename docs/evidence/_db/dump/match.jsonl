@@ -2874,6 +2874,7 @@
 [5254288, "src/viz/VisualizationObjectsInternal.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:04:19", null]
 [5254336, "src/viz/VisualizationObjectsInternal.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:04:19", null]
 [5264128, "src/collision/ScOBBox.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScOBBox.cpp:205 scOBox", "2026-11-27T09:05:49", null]
+[5264128, "src/collision/ScOBBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:08:11", null]
 [5264240, null, "base", null, null, 91.9, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=15, T4 insert+delete<=3"]
 [5269984, null, "base", null, null, 93.3, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 2/30 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [5270064, null, "base", null, null, 42.4, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=12, T4 insert+delete<=3, T5 skeleton>=90"]
