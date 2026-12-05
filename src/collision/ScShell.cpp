@@ -4,6 +4,7 @@
 // child cCollisionObjects @+0x8c (count @+0x90). Backend: base.
 
 #include <string.h>            // memcpy -> the /Oi generic inline expansion cCollisionShell::Write uses
+#include "ScSphere.h"          // scSphere (scShape::m_spheres elements, UpdateBox)
 #include "CollisionSystem.h"    // cCollisionObject; cCollisionSystem::Delete (0x4b9870, static)
 #include "PartitionerInfo.h"    // scPartitionerInfo::Disable (0x4fb690), embedded @cCollisionObject+0x3c
 #include "Maths.h"              // Vector / Matrix — the transform cCollisionObject::Update stores
@@ -175,10 +176,7 @@ void cCollisionObject::UpdateBox(int index, const Vector &v, const Quaternion &q
     cCollisionShell *shell = m_shell;
     if (index > shell->m_shape.m_numSpheres)
         return;
-    // ⚠ still raw: m_spheres is untyped until include/ScSphere.h's scSphere (0x10) is reconciled with the
-    // 0x14 stride PS2 scShape::Allocate constructs (open item `scsphere-size`).
-    Vector *dst = (Vector *)((char *)shell->m_shape.m_spheres + index * 0x14);
-    *dst = v;
+    shell->m_shape.m_spheres[index].centre = v;   // scSphere is 0x14 (include/ScSphere.h)
 }
 
 // =====================================================================================

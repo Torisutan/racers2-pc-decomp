@@ -5,6 +5,7 @@
 // scTerrain at +4). Included HERE rather than from scFileRead.h so the header's closure -- and
 // therefore the gate blast radius -- stays exactly as it was.
 #include "ScMesh.h"
+#include "ScSphere.h"   // scSphere (0x14) -- scShape::Read publishes the sphere array
 
 // scChilds -- the hierarchy node at cCollisionShell+0x38. TU-LOCAL VIEW, declaration only:
 // [declared-only] the definition of Read lives in src/collision/ScHierarchy.cpp, the compiland
@@ -30,8 +31,8 @@ int scShape::Read(int cursor)
 {
     if (m_tree != 0) { m_tree = (scAABBtree *)cursor; cursor += 0x100; }
     if (m_terrain != 0) { m_terrain = (scTerrain *)cursor; cursor += 0x14; }
-    m_spheres = m_numSpheres != 0 ? (void *)cursor : 0;
-    cursor = cursor + m_numSpheres * 0x14;
+    m_spheres = m_numSpheres != 0 ? (scSphere *)cursor : 0;
+    cursor = cursor + m_numSpheres * sizeof(scSphere);
     m_boxes = m_numBoxes != 0 ? (scOBox *)cursor : 0;
     cursor = cursor + m_numBoxes * sizeof(scOBox);
     if (m_tree != 0) cursor = m_tree->Read(cursor);

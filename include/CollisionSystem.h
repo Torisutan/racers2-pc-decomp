@@ -183,8 +183,7 @@ struct scTerrain;
 struct scShape {
     scAABBtree *m_tree;       // +0x00  0x100-byte tree (Allocate arg 3; Read reserves 0x100)
     scTerrain  *m_terrain;    // +0x04  0x14-byte terrain (Allocate arg 4)
-    void       *m_spheres;    // +0x08  scSphere[m_numSpheres], STRIDE 0x14 (PS2 Allocate). ⚠ include/ScSphere.h
-                              //        models scSphere as 0x10 -- typed `void*` until that is reconciled
+    scSphere   *m_spheres;    // +0x08  scSphere[m_numSpheres] (0x14 each; include/ScSphere.h)
     scOBox     *m_boxes;      // +0x0c  scOBox[m_numBoxes] (stride 0x3c)
     int         m_numSpheres; // +0x10
     int         m_numBoxes;   // +0x14

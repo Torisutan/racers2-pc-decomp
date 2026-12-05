@@ -44,10 +44,9 @@
 
 extern "C" double sqrt(double x);   // CRT; MSVC /O2 folds this to a bare FSQRT, as in cHUD::UpdateSpeedo
 
-// scSphere -- {Vector centre @+0x00; float radius @+0x0c}. Layout read off GetBoundingSphere itself:
-// a 3-dword centre copy, then the fsqrt result stored at +0x0c. This TU is its only consumer so far,
-// so it is defined here and merely forward-declared in CollisionSystem.h.
-struct scSphere { Vector centre; float radius; };
+// scSphere -- the spine type (include/ScSphere.h, 0x14). GetBoundingSphere writes the 3-dword centre and
+// the fsqrt radius @+0x0c. (Was a TU-local 0x10 copy until 2026-12-05.)
+#include "ScSphere.h"
 
 // 0x005321f8 -- the NEGATIVE companion of g_pt05_52fae0 (== -0.05 at runtime): FindMax brackets each
 // axis projection between the two, so the pair forms a symmetric dead-zone. Address-named; nothing in

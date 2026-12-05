@@ -119,7 +119,6 @@
    "OFFSET": 1
   },
   "src/collision/ScShell.cpp": {
-   "CHARARITH": 1,
    "OFFSET": 9
   },
   "src/control/SecondaryControls.cpp": {
