@@ -48,7 +48,9 @@ HARD RULES (full text: AGENTS.md, routed docs under docs/ai/):
   6. Never guess names: PS2 symbols (LR2.MAP) or [inferred]; every lever needs dev-source evidence.
   7. Never Read status.json; query with tools/lr2.py. Never hand-write handoffs: tools/journal.py.
   8. Finish with `python tools/session.py end --agent ID --log "..."` (gate, ratchet, journal, release, publish).
-  SUB-AGENTS / SWARMS: give them ONLY docs/ai/agent-api.md + `python tools/task.py next --role match|raw --agent ID`
+  9. A global is DECLARED ONCE, in its compiland's header, with `// 0xADDR` -- never `extern` in a .cpp. No such header:
+     create it, compiland-named (`scDebug Output.cpp` -> include/scDebugOutput.h). `task.py owner 0xADDR` spells it.
+  SUB-AGENTS / SWARMS: give them ONLY docs/ai/agent-api.md + `python tools/task.py next --role match|raw|discover|sibling|verify --agent ID`
      (one card in, one validated result out; submit proves and records). Caps: 4 agents/person, 12 claims/agent."""
 
 

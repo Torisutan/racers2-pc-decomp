@@ -247,6 +247,76 @@ def extern_findings(files):
     return {'glob_noaddr': noaddr, 'glob_cpp_extern': cppext}
 
 
+_HDR_INDEX = None
+
+
+def header_index():
+    """[(addr, name, header)] for every address-commented extern in include/ (the declarations that are right)."""
+    global _HDR_INDEX
+    if _HDR_INDEX is None:
+        _HDR_INDEX = []
+        for rel, text in tree_files():
+            if not rel.startswith('include/'):
+                continue
+            for line in text.split('\n'):
+                if not EXTERN.match(line):
+                    continue
+                code, _, com = line.partition('//')
+                d, m = DECL.match(code), ADDR_COMMENT.match('//' + com)
+                if d and m and '(' not in code:
+                    _HDR_INDEX.append((int(m.group(1), 16), d.group(1).split('::')[-1], rel))
+    return _HDR_INDEX
+
+
+def header_hint(ident, val):
+    """Where a .cpp extern belongs (rule 9): evidence order -- the header already declaring the name; the header
+    declaring a global within 0x80 of its address; the compiland-named header of its PS2 twin's compiland."""
+    rel, name = ident.split('|', 1)
+    addr = None
+    try:
+        n = int(re.match(r'line (\d+)', val).group(1))
+        line = open(os.path.join(REPO, rel), encoding='utf-8', errors='replace').read().split('\n')[n - 1]
+        m = ADDR_COMMENT.search(line)
+        addr = int(m.group(1), 16) if m else None
+    except (AttributeError, OSError, IndexError):
+        pass
+    idx = header_index()
+    same = sorted({h for a, nm, h in idx if nm == name})
+    if same:
+        return 'already declared in %s: #include it and delete this line' % ', '.join(same)
+    def hdr_of(cpp):
+        h = 'include/%s.h' % re.sub(r'[^A-Za-z0-9_]', '', os.path.splitext(cpp)[0])
+        return h + ('' if os.path.exists(os.path.join(REPO, h)) else ' (create it)')
+    if addr is not None:                    # 2. the PS2 twin of a placed variable names its compiland
+        try:
+            import bisect
+            import task_roles
+            vs = task_roles.placed_variables()
+            k = bisect.bisect_right([v[0] for v in vs], addr) - 1
+            if k >= 0 and vs[k][0] <= addr < vs[k][0] + vs[k][1]:
+                c = task_roles.con()
+                o = c.execute('SELECT owner FROM ps2_symbol WHERE addr=?', (vs[k][2],)).fetchone()
+                c.close()
+                if o and o[0]:
+                    return 'declare it in %s (PS2 twin in compiland %s)' % (hdr_of(o[0]), o[0])
+        except Exception:
+            pass
+    try:                                    # 3. the compiland that owns this file's rows
+        import sqlite3
+        c = sqlite3.connect('file:%s?mode=ro' % os.path.join(REPO, 'docs', 'evidence', '_db', 'lr2.sqlite'), uri=True)
+        o = c.execute("SELECT owner, COUNT(*) n FROM fn WHERE src=? AND owner LIKE '%.cpp' AND owner NOT LIKE '%(%' "
+                      "AND owner NOT LIKE '%[%' GROUP BY owner ORDER BY n DESC LIMIT 1", (rel,)).fetchone()
+        c.close()
+        if o:
+            near = [nm for a, nm, h in header_index() if addr is not None and abs(a - addr) <= 0x40]
+            return 'declare it in %s (this file\'s compiland %s; claim hdr: first)%s' % (
+                hdr_of(o[0]), o[0], (' -- address neighbours: ' + ', '.join(near[:3])) if near else '')
+    except Exception:
+        pass
+    return ('declare it once in the header of the compiland that defines it, with its // 0xADDR '
+            '(`python tools/task.py owner 0xADDR`); no such header -> create it, compiland-named')
+
+
 def split_use_findings(files, debt_names):
     """glob_split_use: per (debt name, file) the number of code references (comments stripped)."""
     out = {}
@@ -602,6 +672,8 @@ def main():
         new_total += len(new)
         for i, v in new:
             w('  NEW  %-17s %s  %s' % (k, i, v))
+            if k == 'glob_cpp_extern':
+                w('       fix: ' + header_hint(i, v))
         if gone:
             w('  fixed %-16s %d (lowered automatically at session end)' % (k, len(gone)))
         if a.list in ('all', k):

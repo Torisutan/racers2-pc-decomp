@@ -751,7 +751,7 @@ def cmd_submit(a):
         rc, out = py(os.path.join(HERE, tool))
         if rc != 0:
             say('REJECTED: %s failed:\n%s' % (tool, '\n'.join(l for l in out.splitlines()
-                                                             if 'NEW' in l or 'FAIL' in l or 'rose' in l.lower())[:1200]))
+                                                             if 'NEW' in l or 'FAIL' in l or 'fix:' in l or 'rose' in l.lower())[:1200]))
             return 1
     # 3. no EXISTING golden of the TU regressed -- checked BEFORE anything is written, so a rejection leaves no trace
     fails, out = verify_failures(t['tu'])
