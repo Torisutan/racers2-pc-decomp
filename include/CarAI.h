@@ -32,7 +32,8 @@ struct cLegoAIObject : cAIObject {
     Vector     m_spawnPos;          // +0x1fc  IAmStuckHelpMe: node position raised 2.0 in Y
     Quaternion m_spawnOri;          // +0x208  IAmStuckHelpMe: line-of-sight orientation
     int        m_i218;              // +0x218
-    char       _unk21c[0x238 - 0x21c];
+    Vector     m_racerPosition;     // +0x21c  copied by cLegoRacer::UpdateObject
+    Quaternion m_racerOrientation;  // +0x228  copied by cLegoRacer::UpdateObject
     int        m_i238;              // +0x238
     float      m_recoverTimer;      // +0x23c
     float      m_f240;              // +0x240

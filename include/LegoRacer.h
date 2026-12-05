@@ -181,6 +181,7 @@ struct cLegoRacer : cObject {
     // derived racers (cLegoBergRacer/...) chain it as a real mem-initializer: without it the implicit default
     // ctor is NON-trivial (sPhysicalSurfaceProps m_surfaceFX has a ctor) and gets inlined into theirs.
     cLegoRacer(struct sInitLegoRacer *init);
+    virtual int objSlot6(float dt);                // slot 6 = PS2 UpdateObject__10cLegoRacerFf, PC 0x00448fc0
     void UpdateRage(float dt);                     // 0x44a160
     void CheckRage(float dt);                      // 0x44a1b0 [declared-only so far]
     int  GetCinematicInterestRating();             // 0x44a870
@@ -247,13 +248,15 @@ struct cRacerGhostCar {
     unsigned     m_writeIndex;      // +0x0c
     int          m_lap;             // +0x10
     sGhostRecord m_records[18000];  // +0x14  (288000 bytes; copied whole by GhostLapChecker)
-    float        m_samplePos[3];    // +0x46514
-    float        m_sampleDir[4];    // +0x46520
+    Vector       m_samplePos;       // +0x46514
+    Quaternion   m_sampleDir;       // +0x46520
     int          m_mode;            // +0x46530  handle bits 3..4: 1 = recording, 2 = playback
     int          m_raceIndex;       // +0x46534  handle bits 0..1: gpRaceData racer slot
 
     cRacerGhostCar(unsigned handle);         // 0x44a590 (PS2 __ct__14cRacerGhostCarFUi 0x0028b2d0)
     void ResetGhostCar(cLegoRacer *racer);   // 0x44a5c0
+    void OverlayGhostDataForFrame(cLegoRacer *racer); // 0x44a5f0 (PS2-attested)
+    void GenerateGhostDataForFrame();         // 0x44a710 (PS2-attested)
     void GhostLapChecker(int store);         // 0x44a780
 };
 typedef char _chk_cRacerGhostCar_mode[(offsetof(cRacerGhostCar, m_mode) == 0x46530) ? 1 : -1];

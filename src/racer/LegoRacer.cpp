@@ -16,6 +16,9 @@
 
 // The AI supervisor (declared-only): reachable via cLegoRacer+0x88.
 #include "AISystem.h"   // cAISupervisor spine (SetAIObjectSleeping/ChangeRegisteredObject)
+#include "CarAI.h"      // cLegoAIObject fields copied by UpdateObject
+#include "GenMobile.h"  // cMobilePhysics secondary-base accessors
+#include "ControlInterface.h" // ReadController on the race input path
 // The checkpoint supervisor (declared-only) — held at +0x64 of g_raceMgr @0x00554474, NOT of the 0x00554478 slot (that is the cBattleManager singleton).
 #include "CheckPoint.h"   // cCheckPointSupervisor spine (ChangeRegisteredObject)
 struct cCPHolder { char pad[0x64]; cCheckPointSupervisor *cp; };  // its +0x64 = the checkpoint supervisor
@@ -554,6 +557,140 @@ void cLegoRacer::ShutDownObject()
     gTheGameManager.UnassignController(this);
     if (*(void **)((char *)this + 0x8c) != 0)
         ((cRacerMiniFigVT *)*(void **)((char *)this + 0x8c))->ScalarDtor(1);
+}
+
+// cLegoRacer::UpdateObject(float) (PC 0x00448fc0, 0x678 bytes; PS2
+// UpdateObject__10cLegoRacerFf at 0x00289610). The PS2 body establishes the source ordering: poll and
+// decode player controls (or clear them), clear the alternate bank, update ghost data or AI controls,
+// then advance shield/magna/rage/timers and update the checkpoint AI's pose. PC omits the PS2 sound
+// cues and uses a different checkpoint-facing branch, retained here from the PC body.
+int cLegoRacer::objSlot6(float dt)
+{
+    cControlData raw;
+    Vector look;
+    Vector up;
+    if (m_racerControl == 1 || m_racerControl == 3) {
+        for (int i = 0; i < 2; i++)
+            raw.SetAxis(i, 0.0f);
+        raw.m_buttons[0] = 0;
+        raw.m_buttons[1] = 0;
+        g_controlInterface->ReadController(this, &raw, 0, 0);
+        m_controls[0].m_edge.CalculateEdgeValues(raw);
+        m_controls[0].m_raw = raw;
+    } else if (m_raceResult == 1) {
+        for (int i = 0; i < 2; i++)
+            raw.SetAxis(i, 0.0f);
+        raw.m_buttons[0] = 0;
+        raw.m_buttons[1] = 0;
+        g_controlInterface->ReadController(this, &raw, 0, 1);
+        m_controls[0].m_edge.CalculateEdgeValues(raw);
+        m_controls[0].m_raw = raw;
+    } else {
+        m_controls[0].m_edge.buttons = 0;
+        m_controls[0].m_edge.buttonEdge = 0;
+        m_controls[0].m_edge.analog = 0;
+        m_controls[0].m_edge.analogEdge = 0;
+        raw.ClearData();
+        m_controls[0].m_raw = raw;
+    }
+
+    if (m_racerControl == 1 || m_racerControl == 3 || m_racerControl == 4) {
+        m_controls[1].m_edge.buttons = 0;
+        m_controls[1].m_edge.buttonEdge = 0;
+        m_controls[1].m_edge.analog = 0;
+        m_controls[1].m_edge.analogEdge = 0;
+        raw.ClearData();
+        m_controls[1].m_raw = raw;
+        if (m_ghostCar != 0) {
+            if (m_ghostCar->m_mode == 2) {
+                if (m_ghostCar->m_state == 1) {
+                    m_ghostCar->OverlayGhostDataForFrame(this);
+                    SetPosition(m_ghostCar->m_samplePos, 1);
+                    SetOrientation(m_ghostCar->m_sampleDir, 1);
+                }
+            } else {
+                m_ghostCar->m_samplePos = *GetPosition();
+                m_ghostCar->m_sampleDir = *GetOrientation();
+                m_ghostCar->GenerateGhostDataForFrame();
+                if ((m_checkPointInfo->m_flags & 4) != 0)
+                    m_ghostCar->GhostLapChecker((m_checkPointInfo->m_flags & 8) != 0);
+            }
+        }
+    } else {
+        for (int i = 0; i < 2; i++)
+            raw.SetAxis(i, 0.0f);
+        raw.m_buttons[0] = 0;
+        raw.m_buttons[1] = 0;
+        cAIObject *ai = (cAIObject *)m_aiSupervisor->GetAIObject(m_mobile);
+        raw = ai->m_control;
+        m_controls[1].m_edge.CalculateEdgeValues(raw);
+        m_controls[1].m_raw = raw;
+    }
+
+    UpdateShield();
+    m_magnaTrack.Update();
+    CheckRage(dt);
+
+    if (m_rating19c > 0.0f) {
+        m_rating19c -= dt;
+        if (m_rating19c < 0.0f) {
+            m_flags &= ~2;
+            m_rating19c = 0.0f;
+        }
+    }
+    if (m_rating1a0 > 0.0f) {
+        m_rating1a0 -= dt;
+        if (m_rating1a0 < 0.0f) m_rating1a0 = 0.0f;
+    }
+    if (m_rating1a4 > 0.0f) {
+        m_rating1a4 -= dt;
+        if (m_rating1a4 < 0.0f) m_rating1a4 = 0.0f;
+    }
+    if (m_gripLoss > 0.0f) {
+        m_gripLoss -= dt * 0.4f;
+        if (m_gripLoss < 0.0f) m_gripLoss = 0.0f;
+    }
+
+    if (m_racerControl == 1 && (GetControlData(0)->m_buttons[1] & 0x40) != 0)
+        m_flags |= 0x100;
+    else
+        m_flags &= ~0x100;
+
+    if (m_checkPointInfo != 0 && (m_checkPointInfo->m_flags & 1) != 0) {
+        unsigned flags = m_checkPointInfo->m_flags;
+        cLegoAIObject *ai = (cLegoAIObject *)m_aiSupervisor->GetAIObject(m_mobile);
+        ai->m_racerPosition = *GetPosition();
+        ai->m_racerOrientation = *GetOrientation();
+        if (ai->m_section != 0) {
+            ai->m_prevSection = ai->m_section;
+            ai->m_prevSectionNode = ai->m_sectionNode;
+            cMobilePhysics *physics = (cMobilePhysics *)m_mobile;
+            m_aiSupervisor->FindWhereIAm(&ai->m_section, &ai->m_sectionNode,
+                                         *physics->GetPosition());
+            if (ai->m_section != 0 && ai->m_sectionNode < 8) {
+                cAISection::sAINode *node = &ai->m_section->m_nodes[ai->m_sectionNode];
+                Matrix *rotation = physics->GetRotationMat();
+                if (rotation->m[2] * node->dir.x + rotation->m[5] * node->dir.y +
+                    rotation->m[8] * node->dir.z < 0.9f) {
+                    ai->m_racerPosition = node->pos;
+                    ai->m_racerPosition.y += 0.5f;
+                    look.x = 0.0f; look.y = 1.0f; look.z = 0.0f;
+                    up.x = 0.0f; up.y = 0.0f; up.z = 0.0f;
+                    ai->m_racerOrientation.CreateLineOfSightOri(node->dir, look, up, 0);
+                }
+            }
+        }
+        ai->m_i238 = 0;
+        ai->m_i218 = 1;
+        if (m_racerControl == 1) {
+            if ((flags & 4) != 0) {
+                if (m_checkPointInfo->m_lap == m_checkPointInfo->m_numLaps) return 1;
+                if (m_checkPointInfo->m_numLaps < m_checkPointInfo->m_lap)
+                    return 1;
+            }
+        }
+    }
+    return 1;
 }
 
 // ---------------------------------------------------------------------------------------------------

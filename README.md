@@ -28,8 +28,8 @@ Byte-identical: **32.6 %** of game functions `##########....................`
 |---|---:|---:|
 | Byte-identical with the original | 2,355 (32.6 %) | 161,623 (15.3 %) |
 | Reimplemented, accepted near-match | 59 | 16,637 |
-| Written, not yet byte-identical | 844 | 345,778 |
-| Not yet written | 3,957 | 532,588 |
+| Written, not yet byte-identical | 845 | 346,777 |
+| Not yet written | 3,956 | 531,589 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
-| `src/models/Models.cpp` | 27/32 | 38.5 % |
+| `src/models/Models.cpp` | 27/33 | 34.1 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 6/8 | 76.3 % |

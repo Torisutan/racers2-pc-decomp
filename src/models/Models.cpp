@@ -1121,61 +1121,64 @@ void cModel::RenderDirectly(cRenderObject &object) const
     if (fade.bits == 0) {
         cRenderGroup *group = detail->groups;
         cRenderGroup *end = group + detail->groupCount;
-        for (; group < end; ++group) {
-            group->m_flag8 = clipped == 0;
-            if ((object.m_flags & 0x10) == 0) {
-                gpRenderer->ProcessAndRenderGeometry(*group);
-            } else {
-                if ((object.m_flags & 0x20) != 0)
+        if (group < end) {
+            do {
+                group->m_flag8 = clipped == 0;
+                if ((object.m_flags & 0x10) == 0) {
+                    gpRenderer->ProcessAndRenderGeometry(*group);
+                } else {
+                    if ((object.m_flags & 0x20) != 0)
+                        gpRenderer->ProcessAndRenderGeometry(*group);
+
+                    cTextureBlends oldBlends;
+                    int forcedMaterial = object.m_forcedMaterial;
+                    short oldMaterial;
+                    if (forcedMaterial != -1) {
+                        oldMaterial = group->f4;
+                        group->f4 = (unsigned short)forcedMaterial;
+                    }
+
+                    if (object.m_forcedTextureType != -1) {
+                        cTextureBlends *blends = &group->m_textureBlends;
+                        oldBlends.m_mapTypes = blends->m_mapTypes;
+                        oldBlends.m_count = blends->m_count;
+                        oldBlends.m_b6 = blends->m_b6;
+                        oldBlends.m_b7 = blends->m_b7;
+                        for (int i = 0; i < 4; ++i) {
+                            oldBlends.m_blends[i].m_mapType = blends->m_blends[i].m_mapType;
+                            oldBlends.m_blends[i].m_state = blends->m_blends[i].m_state;
+                        }
+
+                        blends->m_mapTypes = 0;
+                        blends->m_count = 0;
+                        blends->m_b7 = 1;
+                        if (blends->m_count < 4) {
+                            short slot = blends->m_count++;
+                            blends->m_blends[slot].m_mapType = object.m_forcedTextureType;
+                            blends->m_blends[slot].m_state = object.m_forcedTextureState;
+                            blends->m_mapTypes |= 1U << (object.m_forcedTextureType & 0x1f);
+                        }
+                        gpRenderer->CreateRenderSetup(*group);
+                    }
+
                     gpRenderer->ProcessAndRenderGeometry(*group);
 
-                cTextureBlends oldBlends;
-                short oldMaterial;
-                if (object.m_forcedMaterial != -1) {
-                    oldMaterial = group->f4;
-                    group->f4 = (unsigned short)object.m_forcedMaterial;
-                }
-
-                int hasForcedTexture = object.m_forcedTextureType != -1;
-                if (hasForcedTexture) {
-                    cTextureBlends *blends = &group->m_textureBlends;
-                    oldBlends.m_mapTypes = blends->m_mapTypes;
-                    oldBlends.m_count = blends->m_count;
-                    oldBlends.m_b6 = blends->m_b6;
-                    oldBlends.m_b7 = blends->m_b7;
-                    for (int i = 0; i < 4; ++i) {
-                        oldBlends.m_blends[i].m_mapType = blends->m_blends[i].m_mapType;
-                        oldBlends.m_blends[i].m_state = blends->m_blends[i].m_state;
+                    if (object.m_forcedTextureType != -1) {
+                        cTextureBlends *blends = &group->m_textureBlends;
+                        blends->m_mapTypes = oldBlends.m_mapTypes;
+                        blends->m_count = oldBlends.m_count;
+                        blends->m_b6 = oldBlends.m_b6;
+                        blends->m_b7 = oldBlends.m_b7;
+                        for (int i = 0; i < 4; ++i) {
+                            blends->m_blends[i].m_mapType = oldBlends.m_blends[i].m_mapType;
+                            blends->m_blends[i].m_state = oldBlends.m_blends[i].m_state;
+                        }
                     }
-
-                    blends->m_mapTypes = 0;
-                    blends->m_count = 0;
-                    blends->m_b7 = 1;
-                    if (blends->m_count < 4) {
-                        short slot = blends->m_count++;
-                        blends->m_blends[slot].m_mapType = object.m_forcedTextureType;
-                        blends->m_blends[slot].m_state = object.m_forcedTextureState;
-                        blends->m_mapTypes |= 1U << (object.m_forcedTextureType & 0x1f);
-                    }
-                    gpRenderer->CreateRenderSetup(*group);
+                    if (forcedMaterial != -1)
+                        group->f4 = oldMaterial;
                 }
-
-                gpRenderer->ProcessAndRenderGeometry(*group);
-
-                if (hasForcedTexture) {
-                    cTextureBlends *blends = &group->m_textureBlends;
-                    blends->m_mapTypes = oldBlends.m_mapTypes;
-                    blends->m_count = oldBlends.m_count;
-                    blends->m_b6 = oldBlends.m_b6;
-                    blends->m_b7 = oldBlends.m_b7;
-                    for (int i = 0; i < 4; ++i) {
-                        blends->m_blends[i].m_mapType = oldBlends.m_blends[i].m_mapType;
-                        blends->m_blends[i].m_state = oldBlends.m_blends[i].m_state;
-                    }
-                }
-                if (object.m_forcedMaterial != -1)
-                    group->f4 = oldMaterial;
-            }
+                ++group;
+            } while (group < end);
         }
     } else {
         if (m_fadeGroups != 0)
