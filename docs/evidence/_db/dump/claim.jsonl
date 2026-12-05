@@ -1,6 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["scratch/lap-countdown-control", "lap-countdown-control", null, "2026-12-05T11:22:48", "2026-12-05T13:52:48"]
-["scratch/lap-eu-course-data", "lap-eu-course-data", null, "2026-12-05T11:19:24", "2026-12-05T13:49:24"]
 ["scratch/lap-eu-disc", "codex-lap-wiring", null, "2026-12-05T11:17:15", "2026-12-05T13:47:15"]
 ["scratch/lap-trace-compare/driver.cpp", "lap-trace-compare", null, "2026-12-05T11:15:04", "2026-12-05T13:45:04"]
 ["scratch/lap-trace-compare/replay-driver.cpp", "lap-trace-compare", null, "2026-12-05T11:14:56", "2026-12-05T13:44:56"]
