@@ -1,5 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["0x0040f0e0", "lap-countdown-control", null, "2026-12-05T12:21:03", "2026-12-05T14:51:03"]
 ["hdr:RaceStart.h", "lap-countdown-control", null, "2026-12-05T12:21:22", "2026-12-05T14:51:22"]
-["scratch/eu-readonly-observer", "lap-retail-capture", null, "2026-12-05T12:22:39", "2026-12-05T14:52:39"]
 ["src/race/RaceStart.cpp", "lap-countdown-control", null, "2026-12-05T12:21:08", "2026-12-05T14:51:08"]
