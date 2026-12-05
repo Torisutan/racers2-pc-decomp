@@ -141,27 +141,16 @@ extern char gRegenCollisionFmt[];   // 0x00549bdc
 // (or every slot, when oldId == -1) to newId. Walks the texstage entries back-to-front.
 void cModel::ReplaceTexture(int oldId, int newId)
 {
-    int i = 0;
-    if (*(int *)((char *)this + 0x20) > 0) {
-        int off = 0;
-        do {
-            int *dl = (int *)(off + *(int *)((char *)this + 0xc));
-            int n = dl[2];                        // groupCount @+8
-            int rec = dl[4];                      // groupRecs @+0x10
-            if (n > 0) {
-                do {
-                    for (int j = *(short *)(rec + 0x18) - 1; j >= 0; j--) {
-                        short *p = (short *)(rec + 0x20 + j * 8);
-                        if (oldId == -1 || *p == oldId)
-                            *p = (short)newId;
-                    }
-                    rec += 0x3c;
-                    n--;
-                } while (n != 0);
+    for (int i = 0; i < m_detailCount; ++i) {
+        cDetailLevel &detail = m_detailLevels[i];
+        cRenderGroup *group = detail.groups;
+        for (int n = detail.groupCount; n > 0; --n, ++group) {
+            for (int j = group->m_textureBlends.m_count - 1; j >= 0; --j) {
+                unsigned short &texture = group->m_textureBlends.m_blends[j].m_state.m_texture;
+                if (oldId == -1 || (short)texture == oldId)
+                    texture = (unsigned short)newId;
             }
-            i++;
-            off += 0x14;
-        } while (i < *(int *)((char *)this + 0x20));
+        }
     }
 }
 

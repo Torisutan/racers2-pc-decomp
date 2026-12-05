@@ -22,6 +22,7 @@
 ["src/car/LegoCar.cpp", "race-car-powered-frame", null, "2026-12-05T15:25:32", "2026-12-05T17:55:32"]
 ["src/car/LegoCarBricks.cpp", "race-car-powered-frame", null, "2026-12-05T15:27:02", "2026-12-05T17:57:02"]
 ["src/checkpoint/CheckPoint.cpp", "lap-crossing-sp5", null, "2026-12-05T15:20:28", "2026-12-05T17:50:28"]
+["src/gamecontrol/GameControl.cpp", "solo-astra6", null, "2026-12-05T15:30:37", "2026-12-05T18:00:37"]
 ["src/genstatic/GenStatic.cpp", "solo-astra6", null, "2026-12-05T15:29:34", "2026-12-05T17:59:34"]
 ["src/legobergracer/LegoBergRacer.cpp", "solo-astra6", null, "2026-12-05T15:28:59", "2026-12-05T17:58:59"]
 ["src/legomechracer/LegoMechRacer.cpp", "solo-astra6", null, "2026-12-05T15:28:10", "2026-12-05T17:58:10"]

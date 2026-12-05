@@ -2149,6 +2149,7 @@
 [4864672, null, "base", null, null, 87.2, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=18, T4 insert+delete<=3, T5 skeleton>=90"]
 [4865232, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/genstatic/GenStatic.cpp:80 char *b = (char *)this;"]
 [4865456, "src/genstatic/GenStatic.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/genstatic/GenStatic.cpp:44 auto_inline", "2026-11-27T09:51:12", null]
+[4865456, "src/genstatic/GenStatic.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T15:30:35", null]
 [4865504, "src/genstatic/GenStatic.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/genstatic/GenStatic.cpp:23 cGeneralStatic::InitialiseObject", "2026-11-27T09:05:49", null]
 [4865504, "src/genstatic/GenStatic.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T11:10:39", "cObject spine 27.11.2026"]
 [4865840, null, "pack5", null, null, 85.7, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T5 skeleton>=90"]

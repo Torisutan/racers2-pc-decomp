@@ -1709,23 +1709,23 @@ created:
     // destructor IS called (0x004accd0), which is what a real local would have done at the scope exit.
     rg->f0 = 0;   rg->f2 = 0;   rg->f4 = 0;   rg->f6 = 0;    // 0x004acc0e..0x004acc1d  four WORD stores
     rg->f8 = 0;   rg->fc = 0;   rg->f10 = 0;                 // 0x004acc20..0x004acc2a  three DWORDs
-    rg->f1a = 0;                                             // 0x004acc2d
-    sRenderGroupRec *rec;
-    rec = rg->recs;                         // 0x004acc31  the loop walks a POINTER and
+    rg->m_textureBlends.m_b6 = 0;                                             // 0x004acc2d
+    cTextureBlend *rec;
+    rec = rg->m_textureBlends.m_blends;                         // 0x004acc31  the loop walks a POINTER and
     for (i = 0; i < 4; i++) {                                //   counts down -- 0x004acc36..0x004acc4c
-        rec->handle = -1;                                    //   lea/mov ecx,4 + add eax,8 + dec/jnz,
-        rec->flags  = 0xffff;                                //   with the base register aimed at +6 so
-        rec->b6     = 0xf;                                   //   the two byte stores stay 3 bytes long.
-        rec->b7     = 3;
+        rec->m_mapType = -1;                                    //   lea/mov ecx,4 + add eax,8 + dec/jnz,
+        rec->m_state.m_texture  = 0xffff;                                //   with the base register aimed at +6 so
+        rec->m_state.m_b6     = 0xf;                                   //   the two byte stores stay 3 bytes long.
+        rec->m_state.m_b7     = 3;
         rec++;
     }
-    rg->f1b = 1;                                             // 0x004acc52
-    rg->f18 = 1;                                             // 0x004acc59
-    rg->recs[0].handle = 0;                                  // 0x004acc5c  slot 0 of the just-built
-    rg->recs[0].flags  = 0;                                  //   record set is then overwritten
-    rg->recs[0].b6     = 0;
-    rg->recs[0].b7     = 0;
-    rg->f14 = 1;                                             // 0x004acc70
+    rg->m_textureBlends.m_b7 = 1;                                             // 0x004acc52
+    rg->m_textureBlends.m_count = 1;                                             // 0x004acc59
+    rg->m_textureBlends.m_blends[0].m_mapType = 0;                                  // 0x004acc5c  slot 0 of the just-built
+    rg->m_textureBlends.m_blends[0].m_state.m_texture  = 0;                                  //   record set is then overwritten
+    rg->m_textureBlends.m_blends[0].m_state.m_b6     = 0;
+    rg->m_textureBlends.m_blends[0].m_state.m_b7     = 0;
+    rg->m_textureBlends.m_mapTypes = 1;                                             // 0x004acc70
     vt->v32_(rg);                                            // 0x004acc75  call [edx+128], ecx = this
     if (CF4(0xc7ed4) == 1) th->FUN_004acfb0();                // 0x004acc7b  [inferred] one-shot notify
     rg->~cRenderGroup();                                      // 0x004accd0  direct thiscall (non-virtual)

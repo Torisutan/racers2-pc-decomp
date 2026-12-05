@@ -38,7 +38,9 @@ struct cModel {
     // the PS2 twin 0x00360210 reads the same +0x14 for that cBoundingBox& argument. [name inferred]
     struct cBoundingBox *m_boundingBox; // +0x14
     struct cRenderSkin *m_skin; // +0x18, loaded from the SKN0 chunk
-    char  _pad1c[0x0c];         // +0x1c..+0x27
+    int m_unknown1c;           // +0x1c [inferred]
+    int m_detailCount;         // +0x20, PC/PAL ReplaceTexture/FinaliseRenderGroups
+    int m_referenceCount;      // +0x24 [inferred], Read initialises to 1
     struct sShadowInfo *m_shadowInfo; // +0x28  ShadowInfo.h; ReadShadowInfo/DeleteShadowInfo/operator=
     char  _pad2c[0x14];         // +0x2c..+0x3f  (not modelled here; see Models.cpp)
     void *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)

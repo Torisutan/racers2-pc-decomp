@@ -26,10 +26,10 @@ Byte-identical: **31.1 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,244 (31.1 %) | 149,876 (14.2 %) |
+| Byte-identical with the original | 2,246 (31.1 %) | 150,112 (14.2 %) |
 | Reimplemented, accepted near-match | 61 | 24,695 |
-| Written, not yet byte-identical | 862 | 332,997 |
-| Not yet written | 4,048 | 549,058 |
+| Written, not yet byte-identical | 861 | 332,949 |
+| Not yet written | 4,047 | 548,870 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamedata/CarLockData.cpp` | 25/28 | 86.0 % |
 | `src/gamedata/GameData.cpp` | 1/2 | 15.9 % |
 | `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |
-| `src/genstatic/GenStatic.cpp` | 2/4 | 12.5 % |
+| `src/genstatic/GenStatic.cpp` | 3/4 | 28.3 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
 | `src/hud/Hud.cpp` | 26/32 | 73.3 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 5/26 | 8.0 % |
-| `src/render/Rendering.cpp` | 50/74 | 26.9 % |
+| `src/render/Rendering.cpp` | 51/75 | 28.2 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
