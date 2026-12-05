@@ -1333,6 +1333,7 @@
 [4576384, "src/camera/CinematicOperator.cpp", "sp5", null, null, 96.1, 100.0, "NEAR-OK", "accept_near", "2026-12-04T18:46:41", "NEAR-OK policy 27.11.2026: skel 96.1 regnorm 96.1 cf 100.0 changed 4/102 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 4, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4576704, "src/camera/CinematicOperator.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 78.1, 100.0, "FLOOR-NEAR-REJECT", "accept_near", "2026-12-04T18:51:22", "All five backends miss the acceptance thresholds. Ordinary fabsf generates x87 fabs; retail clears three sign bits through memory. Same ordered float comparisons, flag, and tolerance."]
 [4577568, "src/camera/CinematicOperator.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/CinematicOperator.cpp:842 cCinematicOperator::DoFirstPersonView", "2026-11-27T09:05:49", null]
+[4577568, "src/camera/CinematicOperator.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:40:21", null]
 [4578848, null, "sp5", null, null, 63.6, 86.7, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=14, T4 insert+delete<=3, T5 skeleton>=90"]
 [4581728, null, "base", null, null, 72.4, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=4, T5 skeleton>=90"]
 [4582960, null, "base", null, null, 80.0, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=5, T5 skeleton>=90"]

@@ -1,14 +1,15 @@
 // CinematicOperator.cpp — cCinematicOperator (PS2 oracle owner "CinematicOperator.cpp", SLES_504.43).
 // Camera shot-setup state object. PC .obj cluster ~0x45c6xx-0x45dxxx. Correlated BY IDENTICAL BODY against
 // the PS2 oracle before naming (audit by address). Class layout: include/CinematicOperator.h (02.12.2026:
-// sCinematicShot is an embedded member at +0x1c; every field is a named member -- no offset casts left
-// except DoFirstPersonView's scale-table chain, gap G2).
+// sCinematicShot is an embedded member at +0x1c; every field is a named member -- no offset casts left;
+// DoFirstPersonView's gap G2 closed 2026-12-05).
 
 #include "CinematicOperator.h"   // cCinematicOperator / sCinematicShot (+ Maths, MobilePhysics, Camera,
                                   // CinematicCamera, CinematicSpline)
 #include "ReverbArea.h"           // g_reverbState @0x005544bc + ListenerHasCutToNewPosition
 #include "CinematicDirector.h"    // SPINE: cCinematicDirector::Instance() 0x0045ba20 + GetViewportState 0x0045c210
 #include <math.h>
+#include "CollisionSystem.h"   // cCollisionObject -> cCollisionShell -> scShape / scOBox (DoFirstPersonView)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The default cinematic camera every object-bound shot falls back to (a cCinematicCamera pointer: the
@@ -496,21 +497,19 @@ int cCinematicOperator::UpdateShotObjectStatic(float dt)
 //   1.25 * k * col3, aim the camera at a point 10.0 * col3 further on with a world up vector, and push the
 //   stored field of view into the camera.
 //
-// The scale `k` comes from a table row reached through the target body's +0x08 word: if the dword at
-// row+0x14 is zero it is the literal 2.0f, otherwise a float loaded from [[row+0x0c]+0x38]. The identity of
-// that table is a NAMED GAP (packet TODO 4 / gap G2) -- this chain is the one raw access left in the TU and
-// keeps the row FLOOR-RAW until the table owner is identified.
+// The scale `k` is the half-length (halfExtent.z) of the target's first collision box -- body->m_collObj->
+// m_shell->m_shape: m_numBoxes @+0x14 (zero -> literal 2.0f), m_boxes @+0x0c, scOBox::m_halfExtent.z @+0x38
+// (gap G2 closed 2026-12-05).
 //
 // The x87 SHAPE is load-bearing: col3.x is loaded FIRST and never spilled, so the component reads are
 // written in the order the OG loads them (col3 first, then col2).
 void cCinematicOperator::DoFirstPersonView()
 {
     cAtomPhysics *subj = m_shot.target;
-    char *tbl = *(char **)((char *)subj + 0x08);
-    char *row = *(char **)tbl + 0x04;
+    const scShape &shape = subj->m_collObj->m_shell->m_shape;
     float k;
-    if (*(int *)(row + 0x14) != 0)
-        k = *(float *)(*(char **)(row + 0x0c) + 0x38);
+    if (shape.m_numBoxes != 0)
+        k = shape.m_boxes->m_halfExtent.z;
     else
         k = 2.0f;
 
