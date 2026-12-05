@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:AGENTS.md", "claude-impl", "publish", "2026-12-05T19:28:03", "2026-12-05T20:58:03"]
-["hdr:agent-api.md", "claude-impl", "publish", "2026-12-05T19:28:15", "2026-12-05T20:58:15"]
-["tools/audit_boundaries.py", "claude-impl", "publish", "2026-12-05T19:27:49", "2026-12-05T20:57:49"]
-["tools/session.py", "claude-impl", "publish", "2026-12-05T19:28:11", "2026-12-05T20:58:11"]
-["tools/task.py", "claude-impl", "publish", "2026-12-05T19:28:07", "2026-12-05T20:58:07"]
