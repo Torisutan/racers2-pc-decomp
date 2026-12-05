@@ -1,3 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["0x0040fbc0", "lap-countdown-control", null, "2026-12-05T12:10:56", "2026-12-05T14:40:56"]
+["docs/evidence/checkpoint/EUCheckpointObservation.md", "lap-crossing-sp5", null, "2026-12-05T12:12:37", "2026-12-05T14:42:37"]
+["hdr:RaceStart.h", "lap-countdown-control", null, "2026-12-05T12:12:52", "2026-12-05T14:42:52"]
+["scratch/eu-readonly-observer", "lap-retail-capture", null, "2026-12-05T12:12:21", "2026-12-05T14:42:21"]
 ["src/race/RaceStart.cpp", "lap-countdown-control", null, "2026-12-05T12:11:29", "2026-12-05T14:41:29"]
