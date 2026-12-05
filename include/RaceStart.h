@@ -38,6 +38,7 @@ struct cChildObjV {
 // of cParticleManager::GetParticle (0x004bd4f0).
 struct cParticle;
 struct cStartLightsManager;
+struct cCheckPoint;
 struct cStartLights {
     virtual int Update();                  // slot 1 (+0x04), PC 0x0040edb0, PAL 0x002b32e0
     virtual void v1() {}
@@ -51,6 +52,7 @@ struct cStartLights {
     float      m_brightness;               // +0x28, read by Update
     cStartLightsManager *m_manager;         // +0x2c, ctor stores the containing manager
     void Initialise();                   // 0x0040ed60 (PS2 Initialise__12cStartLightsFv 0x2b3240)
+    void SetupLights();                  // 0x0040f0e0 (PS2 SetupLights__12cStartLightsFv 0x2b3970)
 };
 
 // Stop view of the two sound objects the manager holds at +0xa0/+0xa4: End() vcalls slot 14 (+0x38) on them
@@ -68,7 +70,7 @@ struct cStartSlot38V {
 // size 0xb8, embedded cStartLights w/ vtable 0x0052f900 @+0x5c). ??_G scalar-deleting-dtor 0x0040f3a0
 // (compiler-emitted); real ~cStartLightsManager 0x0040f3c0. Field names [inferred] from use.
 struct cStartLightsManager : cObject {
-    char           pad58[0x5c - 0x58];
+    cCheckPoint   *m_checkPoint;         // +0x58, selected lap checkpoint (Begin / SetupLights)
     cStartLights   m_lights;             // +0x5c..+0x8b embedded light bank
     void          *m_lightSlots[3];      // +0x8c  per-light records (SetLightColour writes a colour at +0x30)
     int            m_sequence;           // +0x98  (End resets to -1)

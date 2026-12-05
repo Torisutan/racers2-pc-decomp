@@ -36,8 +36,10 @@ struct cParticle {
     unsigned   m_tint;         // +0x1c  [inferred] (FlareFX/Sparkles store a packed colour)
     sParticleTex m_tex;        // +0x20  [inferred]
     float      m_size;         // +0x34  [inferred] (Geyser GetParticles: 5.0f)
-    float      m_f38;          // +0x38  [inferred] 2nd batch-bind float (cFireWork::RenderDirectly hands m_f38, m_size to BeginBatch)
-    char       _unk3c[0x48 - 0x3c];
+    float      m_f38;          // +0x38  SetupLights stores 1.2f; RenderDirectly batch argument
+    float      m_f3c;          // +0x3c  SetupLights stores 1.2f
+    char       _unk40[0x44 - 0x40];
+    float      m_depthBias;    // +0x44  start-light depth value (SetupLights)
     eTransparencyType m_mode;  // +0x48  SetupParticleRendering's transparency argument
     float      m_f4c;          // +0x4c  [inferred] (Geyser zeroes +0x4c..+0x5c)
     // +0x50 draw gate. Geyser tests it as a FLOAT (> 0.0f); cFireWork stores int 1 and tests it as an INT (`cmp dword,0`).
