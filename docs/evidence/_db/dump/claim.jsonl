@@ -4,7 +4,6 @@
 ["hdr:RaceControl.h", "codex-updateobject", null, "2026-12-05T11:55:39", "2026-12-05T14:25:39"]
 ["hdr:RaceStart.h", "codex-lap-tick", null, "2026-12-05T11:57:15", "2026-12-05T14:27:15"]
 ["scratch/lap-countdown-method", "codex-lap-tick", null, "2026-12-05T11:39:35", "2026-12-05T14:09:35"]
-["scratch/lap-countdown-timer", "lap-countdown-control", null, "2026-12-05T11:44:40", "2026-12-05T14:14:40"]
 ["scratch/lap-eu-disc", "codex-lap-tick", null, "2026-12-05T11:51:04", "2026-12-05T14:21:04"]
 ["scratch/lap-ghidra-service", "codex-lap-tick", null, "2026-12-05T11:49:56", "2026-12-05T14:19:56"]
 ["src/race/RaceStart.cpp", "codex-lap-tick", null, "2026-12-05T11:57:03", "2026-12-05T14:27:03"]

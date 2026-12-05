@@ -94,6 +94,7 @@ struct cStartLightsManager : cObject {
     // here [[placeholder-enum-cast-convention]]; only the misleading spelling is fixed.
     void SetLightColour(int index, int colour);
     void End();                             // 0x00410040 cStartLightsManager::End() (ORACLE-NAMED t1080)
+    void Begin(int mode);                   // 0x0040fbc0 (PAL 0x002b4780)
     float CalcCurrPossStartLinePower();     // 0x00410280
 };
 
