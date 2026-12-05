@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Renderer.h", "claude-main", null, "2026-12-05T07:25:25", "2026-12-05T09:55:25"]
-["src/render/Renderer.cpp", "claude-main", null, "2026-12-05T07:24:25", "2026-12-05T09:54:25"]
-["src/shadows/Shadows.cpp", "claude-main", null, "2026-12-05T07:25:29", "2026-12-05T09:55:29"]
