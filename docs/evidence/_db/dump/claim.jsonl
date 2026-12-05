@@ -20,7 +20,6 @@
 ["src/control/ControlGeneric.cpp", "codex-luna-parallel-8", null, "2026-12-05T00:03:11", "2026-12-05T02:33:11"]
 ["src/events/ScriptedEventList.cpp", "codex-luna-parallel-17", null, "2026-12-05T00:03:35", "2026-12-05T02:33:35"]
 ["src/explosion/ExplosionEffects.cpp", "codex-luna-parallel-15", null, "2026-12-05T00:20:01", "2026-12-05T02:50:01"]
-["src/legobergracer/LegoBergRacer.cpp", "codex-luna-parallel-3", null, "2026-12-05T00:57:14", "2026-12-05T03:27:14"]
 ["src/legocheats/LegoCheats.cpp", "codex-luna-parallel-10", null, "2026-12-05T00:18:10", "2026-12-05T02:48:10"]
 ["src/legomechracer/LegoMechRacer.cpp", "codex-ps2-peer-51b7", "Recover the first available raw racer function from its PC and PAL class behavior", "2026-12-05T00:17:01", "2026-12-05T03:17:01"]
 ["src/legoterrain/LegoTerrain.cpp", "codex-luna-parallel-18", null, "2026-12-05T00:17:11", "2026-12-05T02:47:11"]
