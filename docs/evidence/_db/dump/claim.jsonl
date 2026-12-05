@@ -13,6 +13,7 @@
 ["hdr:MechAI.h", "codex-luna-parallel-7", null, "2026-12-05T00:02:46", "2026-12-05T02:32:46"]
 ["hdr:RaceStart.h", "codex-luna-parallel-9", null, "2026-12-05T00:21:21", "2026-12-05T02:51:21"]
 ["hdr:Renderer.h", "codex-luna-parallel-11", null, "2026-12-05T00:17:22", "2026-12-05T02:47:22"]
+["hdr:WeaponNemesis.h", "codex-luna-parallel-5", "Model PC/PAL-attested Nemesis effect records for InitialiseObject raw cleanup", "2026-12-05T01:16:42", "2026-12-05T03:46:42"]
 ["src/Vram Handler.cpp", "codex-luna-parallel-14", null, "2026-12-05T00:01:46", "2026-12-05T02:31:46"]
 ["src/ai/AISystem.cpp", "codex-luna-parallel-16", null, "2026-12-05T00:19:24", "2026-12-05T02:49:24"]
 ["src/ai/MechAI.cpp", "codex-luna-parallel-7", null, "2026-12-05T00:02:13", "2026-12-05T02:32:13"]
