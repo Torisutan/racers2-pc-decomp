@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **14.8 %** of game code bytes `####..........................`  
-Byte-identical: **32.0 %** of game functions `##########....................`
+Byte-identical: **14.9 %** of game code bytes `####..........................`  
+Byte-identical: **32.1 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,312 (32.0 %) | 156,482 (14.8 %) |
-| Reimplemented, accepted near-match | 61 | 17,370 |
-| Written, not yet byte-identical | 844 | 340,891 |
-| Not yet written | 3,998 | 541,883 |
+| Byte-identical with the original | 2,319 (32.1 %) | 157,124 (14.9 %) |
+| Reimplemented, accepted near-match | 60 | 17,234 |
+| Written, not yet byte-identical | 843 | 340,707 |
+| Not yet written | 3,993 | 541,561 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,666
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,646
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -129,7 +129,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 9/14 | 38.7 % |
 | `src/events/ScriptedEventList.cpp` | 18/28 | 42.8 % |
 | `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
-| `src/explosion/ExplosionEffects.cpp` | 15/32 | 11.8 % |
+| `src/explosion/ExplosionEffects.cpp` | 17/32 | 16.5 % |
 | `src/explosion/ExplosionManager.cpp` | 16/20 | 30.2 % |
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
@@ -222,8 +222,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
-| `src/render/Renderer.cpp` | 5/26 | 8.0 % |
-| `src/render/Rendering.cpp` | 76/103 | 30.0 % |
+| `src/render/Renderer.cpp` | 9/30 | 15.8 % |
+| `src/render/Rendering.cpp` | 77/104 | 30.2 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |

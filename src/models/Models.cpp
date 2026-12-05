@@ -1073,66 +1073,33 @@ cModel &cModel::operator=(const cModel &o_)
 // unroll: the shape was the whole problem, and the shape is the array structure.
 
 // ---------------------------------------------------------------------------------------------------
-// cModel::RenderShadowVolume(cRenderObject&) const  (OG 0x004a9680)  -- still spelled
-// sROCullView::Helper4a9680 here.
-//
-// MOVED HERE FROM src/renderobject/RenderObject.cpp AT t1242. LR2.MAP puts
-// cModel::RenderShadowVolume(cRenderObject&) const in Models.cpp at PS2 .text 0x0020CC80,
-// between cModel::SetShadowable (0x0020CBF0) and cModelResources::Initialise (0x0020CD90) --
-// and the PC side holds the same three in the same order at 0x004a9630 / 0x004a9680 / 0x004a9710.
-//
-// THE OLD FILE CALLED IT AN "UNNAMED frustum cull" AND RULED OUT cRenderObject::RenderShadow
-// FOR IT. That rejection was CORRECT and is not disturbed: RenderShadow is 0x004a9cb0, it is
-// `ret 0`, and its receiver really is a cRenderObject. But the two objections it raised are
-// precisely what THIS name predicts:
-//   * ARITY. `ret 4` is one stack argument -- the `cRenderObject&` in the oracle signature.
-//   * TYPE OF +0x8. `fld [ecx+8]` reads a FLOAT, which is wrong for cRenderObject (whose +8 is
-//     the model pointer) and right for a cModel.
-//   * AND THE CALLER SAYS SO OUTRIGHT: cRenderObject::RenderShadow calls it as
-//     `((sROCullView *)m)->Helper4a9680((sROCullPos *)this)` where `m = *(this+8)` is THE MODEL.
-//     Receiver = model, argument = render object, exactly the oracle signature.
-// RULING OUT ONE NAME IS NOT LEAVING A BODY UNNAMED, and the ledger has carried the right one
-// all along.
-//
-// NOT RENAMED IN SOURCE: cModel::RenderShadowVolume would have to be declared on cModel in
-// include/Models.h, which CLAUDE.md re-gates every dependent TU for. The TU-local views travel
-// with the body instead (the t1239 shape) and the rename is recorded as owed.
-struct cCamera;
-extern cCamera *gCurrentCamera;    // 0x00679ef0 (canonical; see src/camera/Camera.cpp)
-struct cRenderer;
-extern cRenderer *gpRenderer;      // 0x00549dfc (canonical)
-extern float g_fifty530fa0;        // 0x00530fa0 (= 50.0f)
-
-// The renderer's draw object at gpRenderer+0x84, reached through slot 0. Declared-only so the vcall
-// emits `mov edx,[ecx]; call [edx]` rather than being inlined away.
-struct sRODrawSlot {
-    virtual void Draw(int a, void *obj, int c, int d);
-};
-
-// The argument: only its position at +0x9c/+0xa0/+0xa4 is touched here.
-struct sROCullPos {
-    char  pad00[0x9c];
-    float x, y, z;      // +0x9c / +0xa0 / +0xa4
-};
-
-// `this`: a float at +0x8 (radius) and a non-zero gate at +0x28. NOT cRenderObject -- see above.
-struct sROCullView {
-    char  pad00[0x08];
-    float radius8;                     // +0x08
-    char  pad0c[0x28 - 0x0c];
-    int   gate28;                      // +0x28
-    void  Helper4a9680(sROCullPos *p);
-};
-
-void sROCullView::Helper4a9680(sROCullPos *p)
+int cCullingPlanes::IsSphereInside(const Vector *pos, float radius)
 {
-    if (gate28 == 0)
-        return;
-    sROCullPos *q = p;
-    if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(
-            &((cRenderObject *)p)->m_position, radius8 + g_fifty530fa0))
-        return;
-    ((sRODrawSlot *)*(void **)((char *)gpRenderer + 0x84))->Draw(1, q, 0, 0);
+    const float *nrm = &m_normal[0].x;
+    const float *pnt = &m_point[0].x;
+    char *end = (char *)m_normalEnd;
+    float negR = -radius;
+    while ((char *)nrm < end) {
+        float d = (pos->x - pnt[0]) * nrm[0];
+        d = d + (pos->y - pnt[1]) * nrm[1];
+        d = d + (pos->z - pnt[2]) * nrm[2];
+        if (d <= negR)          // `test ah,0x41` + `jnz` TAKEN => bail on `<=`
+            return 0;
+        nrm += 3;
+        pnt += 3;
+    }
+    return 1;
+}
+
+// cModel::RenderShadowVolume(cRenderObject&) const -- PC 0x004a9680,
+// PAL 0x0020cc80. The cCullingPlanes member is header-inline (MAP multidef).
+extern cCamera *gCurrentCamera; // 0x00679ef0
+extern float g_fifty530fa0;     // 0x00530fa0
+void cModel::RenderShadowVolume(cRenderObject &object) const
+{
+    if (m_shadowInfo && gCurrentCamera->m_cullingPlanes.IsSphereInside(
+            &object.m_position, g_fifty530fa0 + m_radius))
+        gpRenderer->shadowCache->Add((eRenderType)1, &object, 0, 0);
 }
 
 // ---------------------------------------------------------------------------------------------------

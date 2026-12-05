@@ -256,7 +256,7 @@ void cExplosionSmokingDebris::Initialise()
 // particle slots (fixed-count down-counter do-while). PS2 twin 0x002ed9b0.
 void cExplosionSmokingDebris::Shutdown()
 {
-    void **p = particles;
+    cParticle **p = particles;
     int i = 110;
     do {
         gParticleManager.FreeParticle((cParticle *)*p);
@@ -459,20 +459,20 @@ void cExplosionBlastRing::Initialise()
 // the alpha float @+0xaa4 by @+0xaa8, advance the int cursor @+0xaac by @+0xab0 wrapping at @+0xab4, then
 // report still-alive = (phase @+0xa94 < limit @+0xa98). Operand order matches OG's fld/fadd (rate first);
 // the int-wrap compare is `aac >= ab4` (aac left) to match OG `cmp eax,edx; jl`.
-// REIMPLEMENTED x87-return FLOOR: 87.5% skeleton (INVARIANT base/sp5/pack/pack5/rtm), behaviorally exact.
-// SOLE residual = the float-compare return block layout: the OG makes `return 1` the branch target
-// (`test ah,1; jnz ret1; <ret0 fall-through>`) whereas VC6 emits the inverse block order for both
-// `return phase<a98` and the explicit `if(phase<a98)return 1;return 0;` forms. Not source/backend
-// steerable. No golden.
+// PAL 0x2ecab0 fixes the member-update order. PC 0x471bc0 tests the less-than flag,
+// returning zero on its fall-through path and one at the branch target. Keep the
+// explicit not-less-than exit (including the PC unordered comparison behavior).
+// SP5: all 24 instructions byte-identical after replacing the former synthetic phase local.
 int cExplosionBlastRing::Update()
 {
-    float phase = m_growth + m_radius;
+    m_radius = m_radius + m_growth;
+    m_aa4 = m_aa4 + m_aa8;
     m_cursor += m_cursorStep;
-    m_radius = phase;
-    m_aa4 = m_aa8 + m_aa4;
     if (m_cursor >= m_cursorWrap)
         m_cursor -= m_cursorWrap;
-    return phase < m_maxRadius;
+    if (!(m_radius < m_maxRadius))
+        return 0;
+    return 1;
 }
 
 // cExplosionBlastRing::Render()  (OG 0x00471c30, 0x308 = 776 bytes / 243 insns, no data in the tail --
@@ -817,7 +817,7 @@ void cExplosionHotFragments::Reinitialise()
 // re-init it (vtable slot 4), reset its timers (@+0x180/+0x184), mark it dirty (bit22 @+0x8), and re-toggle it on.
 void cExplosionSmokingDebris::Reinitialise()
 {
-    void **p = particles;
+    cParticle **p = particles;
     int i = 0x6e;
     do {
         gParticleManager.FreeParticle((cParticle *)*p);
@@ -843,44 +843,45 @@ void cExplosionSmokingDebris::Reinitialise()
 // (@+0x180/+0x184). else: set the 3 hide bits and disable collisions.
 void cExplosionSmokingDebris::ToggleDebrisObject(int on)
 {
-    char *obj = *(char **)((char *)this + 0x1f4);
-    void *collObj = *(void **)(obj + 0x60);
-    unsigned flag = *(unsigned *)(obj + 8);
+    cBoulderObject *obj = m_debris;
+    cCollisionObject *collObj = obj->m_collObj;
     if (on == 1) {
+        unsigned flag = obj->m_objControl;
         if (flag & 8) {
             unsigned v = flag & 0xfffffff7;
-            *(unsigned *)(obj + 8) = v;
+            obj->m_objControl = v;
             if ((v & 8) == 0)
-                *(unsigned *)(obj + 8) = v | 0x2000000;
+                obj->m_objControl = v | 0x2000000;
         }
-        unsigned *p = (unsigned *)(*(char **)((char *)this + 0x1f4) + 8);
+        unsigned *p = &m_debris->m_objControl;
         if (*p & 4)
             *p = *p & 0xfffffffb;
-        p = (unsigned *)(*(char **)((char *)this + 0x1f4) + 8);
+        p = &m_debris->m_objControl;
         if (*p & 2)
             *p = *p & 0xfffffffd;
-        cCollisionSystem::EnableCollisions((cCollisionObject *)collObj);
-        char *o = *(char **)((char *)this + 0x1f4);
-        *(int *)(o + 0x180) = 0;
-        *(int *)(o + 0x184) = 0;
+        cCollisionSystem::EnableCollisions(collObj);
+        cBoulderObject *o = m_debris;
+        o->m_fadeTimer = 0;
+        o->m_fadeAmount = 0;
         return;
     }
+    unsigned flag = obj->m_objControl;
     if ((flag & 8) != 8) {
         unsigned v = flag | 8;
-        *(unsigned *)(obj + 8) = v;
+        obj->m_objControl = v;
         if ((v & 8) == 0)
-            *(unsigned *)(obj + 8) = v | 0x2000000;
+            obj->m_objControl = v | 0x2000000;
     }
-    unsigned *p = (unsigned *)(*(char **)((char *)this + 0x1f4) + 8);
+    unsigned *p = &m_debris->m_objControl;
     if ((*p & 4) != 4)
         *p = *p | 4;
-    p = (unsigned *)(*(char **)((char *)this + 0x1f4) + 8);
+    p = &m_debris->m_objControl;
     if ((*p & 2) != 2)
         *p = *p | 2;
-    cCollisionSystem::DisableCollisions((cCollisionObject *)collObj);
+    cCollisionSystem::DisableCollisions(collObj);
 }
 
-// cExplosionSmokingDebris::RenderDirectly(void*)  (OG 0x004724d0, 0xd0 bytes; PS2
+// cExplosionSmokingDebris::RenderDirectly(void*)  (OG 0x004724d0, 0xcf bytes; PS2
 // RenderDirectly__23cExplosionSmokingDebrisFPv 0x002ed870) -- draw the 110-slot debris particle bank.
 // Open the batch (mode 5), SCAN for the first live particle and bind the batch from ITS parameters, then
 // draw the remaining live particles from that point on -- with a per-particle texture setup when the
@@ -890,34 +891,33 @@ void cExplosionSmokingDebris::ToggleDebrisObject(int on)
 // scan stopped at, and the OG derives its trip count as `0x6e - i` -- so they must be one `i`.
 void cExplosionSmokingDebris::RenderDirectly(void *ctx)
 {
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
     int i = 0;
-    int **slot = (int **)((char *)this + 8);
+    cParticle **slot = particles;
     for (; i < 0x6e; i++, slot++) {
-        int *p = *slot;
-        if (p != 0) {
-            ((cRenderBatchVT *)gpRenderer)->BeginBatch(*(int *)((char *)this + 0x1e4), p[0x12],
-                                       *(float *)((char *)p + 0x38), *(float *)((char *)p + 0x34));
+        if (*slot != 0) {
+            gpRenderer->SetupParticleRendering(m_texHandle, (*slot)->m_mode,
+                                       (*slot)->m_f38, (*slot)->m_size);
             break;
         }
     }
 
-    if (*(int *)((char *)this + 0x1dc) == 0) {
+    if (m_animStep == 0) {
         for (; i < 0x6e; i++, slot++) {
             if (*slot != 0)
-                ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*slot);
+                gpRenderer->RenderParticle(**slot);
         }
     } else {
         for (; i < 0x6e; i++, slot++) {
             if (*slot != 0) {
-                SetupParticleTexture((cParticle *)*slot);
-                ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*slot);
+                SetupParticleTexture(*slot);
+                gpRenderer->RenderParticle(**slot);
             }
         }
     }
 
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(6);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1038,8 +1038,8 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // SetupParticleTexture__23cExplosionSmokingDebrisFP9cParticle. Point one particle at the right cell of
 // the debris atlas.
 //
-// Off the worklist by GATE COST: declared in Explosion.h (closure 1 dir) and -- asserted from the bytes
-// -- the body contains NO e8 and no vtable call at all, so there is nothing to name or model.
+// PAL 0x2ee2e0 and PC 0x472b70 agree on both subtraction directions and the
+// two UV-pair copies; the old raw implementation reversed the V and age scales.
 //
 // THE POOLED CONSTANTS DECODE THE ATLAS. 0x0052f49c is 0.25, 0x0052f408 is 0.5, 0x0052f2d0 is 1.0,
 // 0x00532d54 is 1/60 and 0x0052fa70 is 1.5. So the frame word at particle+0x54 packs a column in bits

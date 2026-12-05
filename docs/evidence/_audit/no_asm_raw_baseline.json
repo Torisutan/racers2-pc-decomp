@@ -131,7 +131,7 @@
   },
   "src/explosion/ExplosionEffects.cpp": {
    "ASM": 6,
-   "OFFSET": 60
+   "OFFSET": 43
   },
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2,
@@ -227,7 +227,7 @@
   },
   "src/models/Models.cpp": {
    "CHARARITH": 3,
-   "OFFSET": 55
+   "OFFSET": 52
   },
   "src/network/Network.cpp": {
    "ADDR": 1

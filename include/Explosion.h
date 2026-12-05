@@ -325,7 +325,7 @@ typedef char _chk_cBoulderObject[(sizeof(cBoulderObject) == 0x188) ? 1 : -1];
 // Real subclass of cExplosionRenderer (vtable 0x00532eb0: Initialise 0x472110, Update 0x4721b0, Render
 // 0x472490, RenderDirectly 0x4724d0, Shutdown 0x4725a0, Reinitialise 0x472120).
 struct cExplosionSmokingDebris : cExplosionRenderer {
-    void *particles[110];  // +0x08 .. +0x1c0
+    cParticle *particles[110];  // +0x08 .. +0x1c0
     // Burst state, names [inferred] from Initiate (0x004725d0) / RenderDirectly / SetupParticleTexture.
     int    m_1c0;          // +0x1c0  Initiate: 0
     float  m_1c4;          // +0x1c4  Initiate: PhysicsFPS * 20 (or * 10)

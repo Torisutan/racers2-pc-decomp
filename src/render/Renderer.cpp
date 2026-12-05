@@ -599,3 +599,59 @@ void cParticleManager::ClearRenderCache()
         *orderTable = 0;
     }
 }
+
+// 0x004bd830; PAL 0x2f62e0. Shadow submissions form one reverse-order list.
+void cShadowRenderCache::Add(eRenderType type, void *object, void *context, int)
+{
+    cRenderLink *item = &pool[count++];
+    item->type = type;
+    item->next = *orderTable;
+    item->context = context;
+    item->object = object;
+    *orderTable = item;
+}
+
+// 0x004bd770; PAL 0x2f61b0. The shifted depth selects a reverse-order bucket.
+void cSortedRenderCache::Add(eRenderType type, void *object, void *context, int key)
+{
+    cRenderLink *item = &pool[count++];
+    cRenderLink **head = &lookupTable[key >> field14];
+    item->type = type;
+    item->next = *head;
+    item->context = context;
+    item->object = object;
+    *head = item;
+}
+
+// 0x004bd7c0; PAL 0x2f6200. Each new group appends a head to the order table.
+void cGroupedRenderCache::Add(eRenderType type, void *object, void *context, int key)
+{
+    if (count >= capacity)
+        Render();
+    cRenderLink *item = &pool[count++];
+    cRenderLink ***entry = &groupLookupTable[key + 1];
+    cRenderLink **head = *entry;
+    if (head == 0) {
+        head = &orderTable[groupCount++];
+        head[1] = 0;
+        *entry = head;
+    }
+    item->type = type;
+    item->next = *head;
+    item->context = context;
+    item->object = object;
+    *head = item;
+}
+
+// 0x004bd870; PAL 0x2f6320. Render highest depth bucket first.
+void cSortedRenderCache::Render()
+{
+    cRenderLink **head = lookupTable + tableSize - 1;
+    if (count > 0) {
+        while (head >= lookupTable) {
+            for (cRenderLink *item = *head; item != 0; item = item->next)
+                gpRenderer->RenderLink(*item);
+            --head;
+        }
+    }
+}

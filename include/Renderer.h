@@ -171,6 +171,7 @@ struct cRenderer {
     // its own address -- in TU-local views in src/firework/FireWorks.cpp and src/geyser/Geyser.cpp; both
     // are noted there. Returns the depth-sort key the effect batch is drawn with.
     int         GetZOrder(const Vector *pos);
+    void        RenderLink(cRenderLink &);          // PC 0x4bda20, PAL 0x2f6650
     cSortedRenderCache sortedRenderCache;   // +0x04, PC vtable 0x5358d4
     cGroupedRenderCache groupedRenderCache; // +0x2c, PC vtable 0x5358cc
     cShadowRenderCache shadowRenderCache;   // +0x54, PC vtable 0x5358c4

@@ -3,10 +3,10 @@
 
 #include "RenderEnums.h"
 
-// [inferred] Record layout from PC cache Add methods (0x4bd770..0x4bd830).
-struct sRenderCacheItem {
+// Name from PAL cRenderer::RenderLink(cRenderLink&); fields inferred from cache Add.
+struct cRenderLink {
     eRenderType type;
-    sRenderCacheItem *next;
+    cRenderLink *next;
     void *context;
     void *object;
 };
@@ -17,9 +17,13 @@ struct cRenderCache {
     virtual void Add(eRenderType, void *, void *, int) = 0;
     virtual void Render() = 0;
 
-    sRenderCacheItem **lookupTable; // +04
-    sRenderCacheItem **orderTable;  // +08
-    sRenderCacheItem *pool;         // +0c
+    // Sorted caches store list heads; grouped caches store addresses of order-table heads.
+    union {
+        cRenderLink **lookupTable;      // +04, cSortedRenderCache::Add
+        cRenderLink ***groupLookupTable;// +04, cGroupedRenderCache::Add
+    };
+    cRenderLink **orderTable;  // +08
+    cRenderLink *pool;         // +0c
     int field10;                   // +10, role not yet recovered
     int field14;                   // +14, sorting shift
     int capacity;                  // +18
@@ -49,6 +53,6 @@ struct cShadowRenderCache : cRenderCache {
 };
 
 typedef char RenderCacheSizeCheck[(sizeof(cRenderCache) == 0x28) ? 1 : -1];
-typedef char RenderCacheItemSizeCheck[(sizeof(sRenderCacheItem) == 0x10) ? 1 : -1];
+typedef char RenderCacheItemSizeCheck[(sizeof(cRenderLink) == 0x10) ? 1 : -1];
 
 #endif
