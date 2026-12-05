@@ -23,15 +23,16 @@ void Vector::LinearInterpolation(const Vector &from, const Vector &to, float t)
 Vector &Vector::TransposedMatMul(const Matrix &rotation)
 {
     const float *m = rotation.m;
-    float oldZ = z;
-    z = m[2] * x + m[5] * y + m[8] * oldZ;
-    float oldY = y;
-    y = m[1] * x + m[4] * oldY + m[7] * oldZ;
-    x = m[0] * x + m[3] * oldY + m[6] * oldZ;
+    float nx = m[6] * z + m[3] * y + m[0] * x;
+    float ny = m[7] * z + m[4] * y + m[1] * x;
+    float nz = m[8] * z + m[5] * y + m[2] * x;
+    z = nz;
+    y = ny;
+    x = nx;
     return *this;
 }
 
-// PC 0x004a4ea0. Multiply the rows of left by the columns of right.
+// PC 0x004a4ea0, PAL 0x002e3bb0. Multiply the rows of left by the columns of right.
 Matrix &Matrix::GetMatMul(const Matrix &left, const Matrix &right)
 {
     for (int row = 0; row < 3; ++row) {
@@ -84,7 +85,7 @@ Quaternion &Quaternion::operator*=(const Quaternion &q)
 // PC 0x004a4d30, PAL 0x002e39f0.
 Matrix &Matrix::operator=(const Quaternion &q)
 {
-    float xx = q.x * q.x * 2.0f;
+    float oneMinusXX = 1.0f - q.x * q.x * 2.0f;
     float yy = q.y * q.y * 2.0f;
     float zz = q.z * q.z * 2.0f;
     float w2 = q.w * 2.0f;
@@ -98,11 +99,11 @@ Matrix &Matrix::operator=(const Quaternion &q)
     m[1] = xy - wz;
     m[2] = xz + wy;
     m[3] = xy + wz;
-    m[4] = 1.0f - xx - zz;
+    m[4] = oneMinusXX - zz;
     m[5] = yz - wx;
     m[6] = xz - wy;
     m[7] = yz + wx;
-    m[8] = 1.0f - xx - yy;
+    m[8] = oneMinusXX - yy;
     return *this;
 }
 
@@ -119,32 +120,33 @@ Quaternion &Quaternion::operator=(const Matrix &matrix)
         x = (m[7] - m[5]) * s;
         y = (m[2] - m[6]) * s;
         z = (m[3] - m[1]) * s;
-    } else {
-        int axis = m[0] < m[4];
-        if (m[axis * 4] < m[8])
-            axis = 2;
-        if (axis == 0) {
-            float s = (float)sqrt(m[0] - (m[8] + m[4]) + 1.0f);
-            x = s * 0.5f;
-            s = 0.5f / s;
-            y = (m[3] + m[1]) * s;
-            z = (m[6] + m[2]) * s;
-            w = (m[7] - m[5]) * s;
-        } else if (axis == 1) {
-            float s = (float)sqrt(m[4] - (m[0] + m[8]) + 1.0f);
-            y = s * 0.5f;
-            s = 0.5f / s;
-            z = (m[7] + m[5]) * s;
-            x = (m[3] + m[1]) * s;
-            w = (m[2] - m[6]) * s;
-        } else if (axis == 2) {
-            float s = (float)sqrt(m[8] - (m[0] + m[4]) + 1.0f);
-            z = s * 0.5f;
-            s = 0.5f / s;
-            x = (m[6] + m[2]) * s;
-            y = (m[7] + m[5]) * s;
-            w = (m[3] - m[1]) * s;
-        }
+        return *this;
+    }
+
+    int axis = m[0] < m[4];
+    if (m[axis * 4] < m[8])
+        axis = 2;
+    if (axis == 0) {
+        float s = (float)sqrt(m[0] - (m[8] + m[4]) + 1.0f);
+        x = s * 0.5f;
+        s = 0.5f / s;
+        y = (m[3] + m[1]) * s;
+        z = (m[6] + m[2]) * s;
+        w = (m[7] - m[5]) * s;
+    } else if (axis == 1) {
+        float s = (float)sqrt(m[4] - (m[0] + m[8]) + 1.0f);
+        y = s * 0.5f;
+        s = 0.5f / s;
+        z = (m[7] + m[5]) * s;
+        x = (m[3] + m[1]) * s;
+        w = (m[2] - m[6]) * s;
+    } else if (axis == 2) {
+        float s = (float)sqrt(m[8] - (m[0] + m[4]) + 1.0f);
+        z = s * 0.5f;
+        s = 0.5f / s;
+        x = (m[6] + m[2]) * s;
+        y = (m[7] + m[5]) * s;
+        w = (m[3] - m[1]) * s;
     }
     return *this;
 }
@@ -172,7 +174,10 @@ void Quaternion::LinearInterpolatation(const Quaternion &from, const Quaternion 
 // PC 0x004a5850, PAL 0x002e4930.
 void Quaternion::CreateLineOfSightOri(const Vector &look, const Vector &eye, const Vector &up, int axis)
 {
-    Vector direction(look.x - eye.x, look.y - eye.y, look.z - eye.z);
+    Vector direction = look;
+    direction.x -= eye.x;
+    direction.y -= eye.y;
+    direction.z -= eye.z;
     float length = (float)sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
     if (length != 0.0f) {
         float factor = 1.0f / length;

@@ -290,9 +290,13 @@ struct cMobilePhysics {
     // void until the cObject prerequisite lands, because cGeneralMobile's callers are still void-typed.
     int  StandardPreparePhysics();                          // 0x004a6620 (int: tail-jmp target of slot 11/12)
     int  StandardUpdatePhysics();                           // 0x004a67b0
+    int  AttachedPreparePhysics();                         // PC shared 0x00473140, PAL 0x00215b60
+    int  AttachedUpdatePhysics();                          // PC shared 0x00473140, PAL 0x00215b50
     void StoreCurrentInvI();                               // 0x004a6480, PAL 0x002148b0
     void CheckIfObjectCanSleepNow();                        // 0x004a6710, inlined in PAL update
     void TryToSleep();                                     // 0x004a6a60, PAL 0x00215130
+    static const float MaxPhysicsSpeed;
+    static float MaxPhysicsAngSpeed, MaxPhysicsAngSpeedSq, MaxPhysicsSpeedSq;
     // (GetPhysicsGroup / GetpParentPhysics / IsMobile / GetPosition / GetRotationMat / GetQuaternion /
     //  GetOldPQ / SetPosition / SetOrientation / StoreOldPQ were declared here as NON-virtual duplicates;
     //  they are the real vtable slots 0..17 and now live in the virtual block above. 2026-08-06.)

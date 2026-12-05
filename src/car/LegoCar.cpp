@@ -1186,26 +1186,21 @@ void cCarShellManager::AttachBrick(int idx, cLegoCarBrick *brick)
 // this opening block is shared, so the twin guides the sleep test and nothing after it.
 int cLegoCar::UpdatePhysics()
 {
-    char *t = (char *)this;
-    *(unsigned int *)(t + 0x1ac) = *(unsigned int *)(t + 0x1ac) & 0xfffffff7;
-    // The OG loads all three velocity components onto the x87 stack BEFORE squaring any of them, then
-    // pops three dead values -- the signature of three NAMED locals, not an inline sum of three loads.
-    float vz = *(float *)(t + 0x120);
-    float vy = *(float *)(t + 0x11c);
-    float vx = *(float *)(t + 0x118);
-    if (*(float *)(t + 0x18c) == g_zero52f2f0
-        && ((unsigned char)*(int *)(t + 0x1b4) & 0xf0) == 0xf0
-        && vx * vx + vy * vy + vz * vz < g_pt15_52fa14) {
-        // SIX VECTOR ASSIGNMENTS, not eighteen zero stores. The OG builds a zero Vector on the stack
-        // (three constant stores) and COPIES it into each triple -- load/store per component -- which is
-        // why the block costs ~7 instructions per Vector instead of 3.
-        *(Vector *)(t + 0x118) = Vector(0.0f, 0.0f, 0.0f);
-        *(Vector *)(t + 0x100) = Vector(0.0f, 0.0f, 0.0f);
-        *(Vector *)(t + 0x154) = Vector(0.0f, 0.0f, 0.0f);
-        *(Vector *)(t + 0x160) = Vector(0.0f, 0.0f, 0.0f);
-        *(Vector *)(t + 0x10c) = Vector(0.0f, 0.0f, 0.0f);
-        *(Vector *)(t + 0x124) = Vector(0.0f, 0.0f, 0.0f);
-        *(unsigned int *)(t + 0x1ac) = *(unsigned int *)(t + 0x1ac) | 8;
+    float drive = m_f18c;
+    m_motionLock &= ~8;
+    if (drive == g_zero52f2f0 && (m_i1b4 & 0xf0) == 0xf0) {
+        float vz = m_vel.z;
+        float vy = m_vel.y;
+        float vx = m_vel.x;
+        if (vx * vx + vy * vy + vz * vz < g_pt15_52fa14) {
+            m_vel = Vector(0.0f, 0.0f, 0.0f);
+            m_linMomentum = Vector(0.0f, 0.0f, 0.0f);
+            m_accumFC = Vector(0.0f, 0.0f, 0.0f);
+            m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+            m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
+            m_angVel = Vector(0.0f, 0.0f, 0.0f);
+            m_motionLock |= 8;
+        }
     }
     return cGeneralMobile::UpdatePhysics();
 }

@@ -106,10 +106,21 @@ struct cHUD : cObject {
     cTextString *m_texts[17];                // +0x70
     cOverlay    *m_overlays[59];             // +0xb4
     cObject     *m_arrow;                    // +0x1a0 the green HUD arrow (cGreenHudArrowThing); ClearHUD hides it
-    char         _pad1a4[0x1c0 - 0x1a4];     // +0x1a4
+    // Individual ctor-initialized words in PC 0x42dfa0 / PAL 0x3378c0.
+    // [inferred] Roles and signedness remain to be established by their consumers.
+    int          m_unknown1a4;
+    int          m_unknown1a8;
+    char         _pad1ac[0x1b8 - 0x1ac];
+    int          m_unknown1b8;
+    int          m_unknown1bc;
     float        m_bestLap;                  // +0x1c0 best lap this race (<0 = none yet)  (UpdateRecordLapDisplay)
     float        m_recordTimer;              // +0x1c4 "new record" banner countdown (<0 = banner down)
-    char         _pad1c8[0x1f4 - 0x1c8];     // +0x1c8
+    int          m_unknown1c8;              // [inferred] ctor clears
+    int          m_unknown1cc;              // [inferred] ctor clears
+    int          m_unknown1d0;              // [inferred] ctor sets -1
+    char         _pad1d4[0x1e4 - 0x1d4];
+    int          m_unknown1e4;              // [inferred] ctor clears
+    char         _pad1e8[0x1f4 - 0x1e8];
     float        m_shownSpeed;               // +0x1f4 the speed the speedo displays (hysteresis)  (UpdateSpeedo)
     float        m_speedHold;                // +0x1f8 time the real speed has differed from m_shownSpeed
     int          m_sound;                    // +0x1fc the HUD's looping sound handle (ShutDownObject stops it)

@@ -71,8 +71,13 @@ struct cCollisionInfo {
     // +0x28 / +0x2c -- the two colliding PHYSICS BODIES. RETYPED 30.11.2026 from the `cContactBody` view:
     // every consumer uses them as cAtomPhysics -- slot 0 IsMobile, slot 5 GetPosition, slot 14
     // StoreSpecialContact (the old view's `OnContact`), the non-virtual GetSurfaceProps, and the owner at +0x04.
-    struct cAtomPhysics *bodyA;  // +0x28
-    struct cAtomPhysics *bodyB;  // +0x2c
+    union {
+        struct {
+            struct cAtomPhysics *bodyA;  // +0x28
+            struct cAtomPhysics *bodyB;  // +0x2c
+        };
+        struct cAtomPhysics *bodies[2]; // indexed by SetupContactPoints on PC and PAL
+    };
     // +0x28..+0x49 -- 34 BYTES, AN UNPROVEN GAP, and it stays one. Neither evidence run touches it: the
     // ray row's displacement inventory skips from +0x24 straight to +0x4a, and on the scColl side the
     // exhaustive scan over all 11 rowed scColl:: rows found ZERO accesses anywhere in +0x28..+0x49.

@@ -68,14 +68,29 @@ void cHUD::SetRecordText()
     }
 }
 
+// 0x0042dfa0, PAL 0x003378c0. Start with an ended HUD and empty widget slots.
+cHUD::cHUD(sInitHUD *init)
+    : cObject(eObjType(9), init, 0), m_mode(7), m_i5c(0), manager(init->manager),
+      ownerRacer(0), trackedEntity(0), m_i6c(0), m_arrow(0),
+      m_unknown1a4(0), m_unknown1a8(0), m_unknown1b8(0), m_unknown1bc(0),
+      m_unknown1c8(0), m_unknown1cc(0), m_unknown1d0(-1), m_unknown1e4(0), m_sound(0)
+{
+    for (int i = 0; i < 17; ++i)
+        m_texts[i] = 0;
+    for (int j = 0; j < 59; ++j)
+        m_overlays[j] = 0;
+}
+
 // 0x00430ee0. PAL 0x0033b570 selects the ranked racer or the battle-manager position.
 void cHUD::UpdateRacePosition()
 {
     int mode = RaceData()->m_gameMode;
     if (mode != 5) {
         int place;
-        if (mode == 3)
-            place = gTheGameManager.m_battleMgr->GetFightPosition(ownerRacer);
+        if (mode == 3) {
+            cBattleManager *battle = gTheGameManager.m_battleMgr;
+            place = battle->GetFightPosition(ownerRacer);
+        }
         else
             place = trackedEntity->m_i3c;
         m_overlays[13]->texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + place];   // +0x25c = record 30

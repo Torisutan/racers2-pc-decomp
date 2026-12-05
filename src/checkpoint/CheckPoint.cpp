@@ -43,6 +43,17 @@ void *cRegisterCheckPoint::MakeGameObj(int version, void *initData)
     return 0;
 }
 
+// 0x004bbf60 (PAL 0x00264850). The eight record constructors are compiler-generated.
+cCheckPointSupervisor::cCheckPointSupervisor(sInitCheckPointSupervisor &init)
+    : cObject(eObjType(9), &init, 0), m_lapTimers(0), m_systemReset(1),
+      m_numLaps(1), m_wrapLaps(0), m_numCheckPoints(init.numCheckPoints),
+      m_lapCheckPoint(init.lapCheckPoint), m_numObjects(0), m_numRacers(0),
+      m_numFinished(0), _unk364(0)
+{
+    for (int i = 0; i < 50; ++i)
+        m_checkPoints[i] = 0;
+}
+
 // cRegisterCheckPointSupervisor::MakeGameObj(int, void*)  (OG 0x004bcc40) — allocate + construct a
 // cCheckPointSupervisor.
 void *cRegisterCheckPointSupervisor::MakeGameObj(int version, void *initData)
@@ -301,9 +312,13 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
     Vector point;
     if (from == 0.0f) {
         if (to == 0.0f) {
-            point.x = (previousPosition.x + current.x) * 0.5f;
-            point.y = (previousPosition.y + current.y) * 0.5f;
-            point.z = (previousPosition.z + current.z) * 0.5f;
+            point = previousPosition;
+            point.x += current.x;
+            point.y += current.y;
+            point.z += current.z;
+            point.x *= 0.5f;
+            point.y *= 0.5f;
+            point.z *= 0.5f;
         } else {
             point = previousPosition;
         }

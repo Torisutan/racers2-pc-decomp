@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.8 %** of game code bytes `####..........................`  
+Byte-identical: **13.9 %** of game code bytes `####..........................`  
 Byte-identical: **30.9 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,226 (30.9 %) | 146,124 (13.8 %) |
+| Byte-identical with the original | 2,232 (30.9 %) | 147,017 (13.9 %) |
 | Reimplemented, accepted near-match | 61 | 24,805 |
-| Written, not yet byte-identical | 862 | 328,390 |
-| Not yet written | 4,066 | 557,307 |
+| Written, not yet byte-identical | 860 | 328,357 |
+| Not yet written | 4,062 | 556,447 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,749
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,745
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -80,11 +80,11 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Car.cpp` | 9/11 | 60.3 % |
 | `src/car/LegoCar.cpp` | 37/60 | 18.2 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
-| `src/car/LegoWheel.cpp` | 12/15 | 23.0 % |
+| `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 9/13 | 15.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 6/14 | 10.8 % |
-| `src/checkpoint/CheckPoint.cpp` | 15/27 | 18.7 % |
+| `src/checkpoint/CheckPoint.cpp` | 16/27 | 21.9 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
@@ -136,7 +136,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/flare/cFlare.cpp` | 7/9 | 53.0 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
-| `src/force/BaseForceObjects.cpp` | 2/6 | 9.7 % |
+| `src/force/BaseForceObjects.cpp` | 3/7 | 31.2 % |
 | `src/force/ForceObjects.cpp` | 1/2 | 4.5 % |
 | `src/force/MaterialPoint.cpp` | 4/6 | 42.1 % |
 | `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |
 | `src/genstatic/GenStatic.cpp` | 2/4 | 12.5 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
-| `src/hud/Hud.cpp` | 24/32 | 67.1 % |
+| `src/hud/Hud.cpp` | 26/32 | 73.3 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
 | `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |
@@ -172,7 +172,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
 | `src/maths/Bezier.cpp` | 1/1 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 4/27 | 5.2 % |
+| `src/maths/Maths.cpp` | 4/28 | 5.0 % |
 | `src/mech/StomperMech.cpp` | 5/6 | 32.0 % |
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |
@@ -209,7 +209,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitionerStatic.cpp` | 7/8 | 47.7 % |
 | `src/patches/Patches.cpp` | 2/2 | 100.0 % |
 | `src/pause/Pause.cpp` | 13/13 | 100.0 % |
-| `src/physics/RigidPhysics.cpp` | 7/23 | 11.4 % |
+| `src/physics/RigidPhysics.cpp` | 9/24 | 15.8 % |
 | `src/pits/ThePits.cpp` | 8/8 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |

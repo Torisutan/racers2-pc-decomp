@@ -9,8 +9,9 @@
 void cPassiveForceObject::SetupContactPoints(cCollisionInfo *info)
 {
     for (int i = 0; i < 2; ++i) {
-        cAtomPhysics *body = i == 0 ? info->bodyA : info->bodyB;
-        Vector pos = i == 0 ? info->hitPoint : info->secondHitPoint;
+        cAtomPhysics *body = info->bodies[i];
+        const Vector *hitPoint = i == 0 ? &info->hitPoint : &info->secondHitPoint;
+        Vector pos = *hitPoint;
         cAtomPhysics *parent = (cAtomPhysics *)body->GetpParentPhysics();
         while (parent) {
             Vector offset;
@@ -19,10 +20,10 @@ void cPassiveForceObject::SetupContactPoints(cCollisionInfo *info)
             body = parent;
             parent = (cAtomPhysics *)body->GetpParentPhysics();
         }
-        if (body->IsMobile(0) == 0)
-            pos += *body->GetPosition();
-        else
+        if (body->IsMobile(0) != 0)
             pos.TransposedMatMul(*body->GetRotationMat());
+        else
+            pos += *body->GetPosition();
 
         sInitMaterialPoint init;
         init.m_body = body;

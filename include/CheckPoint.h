@@ -13,7 +13,11 @@
 // Checkpoint id lives at cCheckPoint+0xb8; the supervisor keeps a checkpoint pointer array @+0x68.
 
 struct cCheckPoint;
-struct sInitCheckPointSupervisor;
+// PAL 0x264850 and PC 0x4bbf60 copy these descriptor fields.
+struct sInitCheckPointSupervisor : sInitCObject {
+    int lapCheckPoint;   // +0x34 [inferred] lap-line checkpoint id
+    int numCheckPoints; // +0x38 [inferred] course checkpoint count
+};
 struct cGeneralMobile;
 
 // The object hanging off cGeneralMobile+0x58 whose vtable slot 5 (+0x14) returns its {x,y,z} position
@@ -70,7 +74,7 @@ struct cCheckPointObjectInfo {
     unsigned int m_flags;          // +0x38  2 = first line, 4 = crossed, 8 = lap counted
     int    m_i3c;                  // +0x3c  race position, one-based; zero before the first ranking pass
     cLapTimer *m_timer;            // +0x40  owning lap timer (RegisterObject: cLapTimerManager::GetLapTimer)
-    cCheckPointObjectInfo(cGeneralMobile *mobile, int idx);   // 0x004bca20 (PS2 0x2648f0)
+    cCheckPointObjectInfo(cGeneralMobile *mobile = 0, int idx = 0);   // 0x004bca20 (PS2 0x2648f0)
     ~cCheckPointObjectInfo();      // 0x00479030 (ICF-folded empty stub) [declared-only]
     void IncrementLap(int lapLimit, int wrap);  // 0x004bcba0 (PS2 IncrementLap__21cCheckPointObjectInfoFii)
     void ResetInfo();                           // 0x004bcb10 (PS2 0x002659d0)
@@ -95,7 +99,7 @@ struct cCheckPointSupervisor : cObject {
     cCheckPointObjectInfo m_objects[8];         // +0x140 (stride 0x44)
     int   m_numFinished;                        // +0x360 records past their lap limit
     int   _unk364;                              // +0x364
-    cCheckPointSupervisor(sInitCheckPointSupervisor &init);   // 0x004bbf60 [declared-only ctor]
+    cCheckPointSupervisor(sInitCheckPointSupervisor &init);   // 0x004bbf60
     ~cCheckPointSupervisor();                   // 0x004bc020 (vtable 0x005361d0)
     // 0x004bc050 (slot 4; PS2 InitialiseObject__21cCheckPointSupervisorFv 0x264a20) -- outside the
     // editor, build the lap-timer manager into +0x58 from an sInitCObject descriptor; then the cObject
