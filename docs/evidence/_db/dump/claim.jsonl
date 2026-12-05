@@ -1,3 +1,2 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Pause.h", "swarm-test", "task:match-Pause-1205175423-swarmtest", "2026-12-05T16:54:27", "2026-12-05T19:54:27"]
-["src/pause/Pause.cpp", "swarm-test", "task:match-Pause-1205175423-swarmtest", "2026-12-05T16:54:23", "2026-12-05T19:54:23"]
+["tools/task.py", "claude-impl", "release retry fix", "2026-12-05T17:21:30", "2026-12-05T18:51:30"]

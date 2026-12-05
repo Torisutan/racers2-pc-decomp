@@ -588,8 +588,19 @@ def verify_failures(tu):
 
 
 def release(t):
+    """Release every claim of the task; retried (a shared release can lose a push race). Returns the ones that
+    are STILL held, so the caller never reports a release that did not happen."""
+    import time
+    left = []
     for c in t['claims']:
-        py(os.path.join(HERE, 'lr2.py'), 'release', c, '--agent', t['agent'])
+        for attempt in range(3):
+            rc, out = py(os.path.join(HERE, 'lr2.py'), 'release', c, '--agent', t['agent'])
+            if rc == 0 and 'ERROR' not in out:
+                break
+            time.sleep(2 + attempt * 3)
+        else:
+            left.append(c)
+    return left
 
 
 def not_ours(paths, t):
@@ -718,18 +729,22 @@ def cmd_submit(a):
     more = sum(m['lines'] for m in t['more'])
     py(os.path.join(HERE, 'journal.py'), 'log', 'task %s: %s | checks %d, more %d call(s)/%d lines | %s' % (
         t['id'], '; '.join(summary), t['checks'], len(t['more']), more, note))
-    release(t)
+    left = release(t)
     json.dump({'closed': now().isoformat(), 'summary': summary}, open(os.path.join(tdir(t['id']), 'closed.json'), 'w'))
     say('ACCEPTED: ' + '; '.join(summary))
+    if left:
+        say('WARNING: claim(s) still held, release by hand: ' + ', '.join(
+            'python tools/lr2.py release %s --agent %s' % (c, t['agent']) for c in left))
     say('(the gate runs at session end; publishing is automatic)')
     return 0
 
 
 def cmd_abandon(a):
     t = load(a.id)
-    release(t)
+    left = release(t)
     json.dump({'closed': now().isoformat(), 'summary': ['abandoned']}, open(os.path.join(tdir(t['id']), 'closed.json'), 'w'))
-    say('ABANDONED %s (claims released; edits in the write-set are NOT reverted)' % t['id'])
+    say('ABANDONED %s (edits in the write-set are NOT reverted)%s' % (
+        t['id'], ('; still held: ' + ', '.join(left)) if left else '; claims released'))
     return 0
 
 
