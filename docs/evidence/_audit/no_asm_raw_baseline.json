@@ -191,9 +191,6 @@
    "CHARARITH": 1,
    "OFFSET": 5
   },
-  "src/lighting/PS2Lighting.cpp": {
-   "ASM": 13
-  },
   "src/lightning/Lightning.cpp": {
    "OFFSET": 16
   },

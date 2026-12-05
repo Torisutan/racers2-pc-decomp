@@ -23,6 +23,7 @@
 
 #include "PS2Renderer.h"  // gMDRenderer (0x0058b140): pDevice @+0x7b0, the sPCLight pool @+0xc6290
 #include "Lighting.h"
+#include <string.h>
 
 // The renderer singleton, device and light records are shared through PS2Renderer.h.
 // Direct3D COM calls use stdcall, including the explicit receiver on the stack.
@@ -63,60 +64,14 @@ void cPS2Renderer::CommitLight(int id, const Vector *pos, const Vector *dir, flo
 }
 #pragma auto_inline(on)
 
-// LightBind4beef0(int*, void*)  (OG 0x004beef0, 0x61) -- clear the 0x68-byte record, then lift the 3x3
-// rotation out of the source transform (rows at +0x00 / +0x10 / +0x20) into the record's rows at +0x24 /
-// +0x04 / +0x14. A FREE __cdecl function (`ret` with no operand, no ecx set at the call site, 31h).
-//
-// SHAPES PINNED FROM THE BYTES:
-//  (1) The clear is MSVC's INLINE memset expansion for a constant size: `mov edx,0x68` / `mov eax,0` /
-//      `shr ecx,2` / `jecxz` / `rep stosd` / `and ecx,3` / `jz` / `rep stosb`. That whole shape comes from
-//      writing `memset(record, 0, 0x68)` -- the tail `rep stosb` is dead for a multiple of 4 but is still
-//      emitted, which is why Ghidra reported an unreachable block at 0x004bef11.
-//  (2) The nine copies are THREE 12-byte struct assignments, each shuttling through edx (31k's tell), NOT
-//      nine element assignments.
-//  (3) The destination rows are NOT in source order -- +0x24 takes row 0, +0x04 takes row 1, +0x14 takes
-//      row 2 -- so they are written out individually.
-// **SOLVED 2026-08-20 (34i). 31m's diagnosis was exactly right and its conclusion was exactly wrong.** It
-// recorded the unsolved part as "the OG's inline memset expansion, which keeps the size in edx and
-// re-derives ecx twice" -- correct -- and then parked it as a codegen floor. It is not a compiler
-// expansion at all: **it is INLINE ASSEMBLY**, the same finding that cracked src/viz (34g/34h).
-//
-// **THE PROLOGUE IS THE PROOF, AND IT WAS VISIBLE THE WHOLE TIME.** `push ebp` / `mov ebp,esp` in a VC6
-// /O2 function means a frame pointer was FORCED, and `__asm` is what forces it. Two corroborations here:
-//   - `mov eax, 0` is assembled as the 5-byte `b8 00000000`. Any compiler emits `xor eax,eax`; MASM
-//     emits literally what was written.
-//   - the size sits in edx as an immediate and `shr ecx,2` / `and ecx,3` are still computed at RUNTIME.
-//     A compiler that knew 0x68 was constant would have folded them to `mov ecx,0x1a`.
-//
-// **THIS IS A DIFFERENT MACRO FROM src/viz's `FMEMSET`, NOT THE SAME ONE.** There is no `and ecx,0ffh`
-// byte-splat chain and no fill parameter round-tripped through a frame slot: the fill is written straight
-// into eax as a literal and the destination is read straight from the function's own parameter slot. So
-// the original had (at least) two fill helpers -- a general one and a zero-only one. Kept TU-local; a
-// shared header would re-gate every dependent directory for no benefit.
-#define FZERO(P, N)                         \
-    __asm { mov  edx, N            }        \
-    __asm { mov  eax, 0            }        \
-    __asm { mov  ecx, edx          }        \
-    __asm { mov  edi, P            }        \
-    __asm { shr  ecx, 2            }        \
-    __asm { jecxz fz_tail          }        \
-    __asm { rep  stosd             }        \
-    __asm { fz_tail:               }        \
-    __asm { mov  ecx, edx          }        \
-    __asm { and  ecx, 3            }        \
-    __asm { jz   fz_done           }        \
-    __asm { rep  stosb             }        \
-    __asm { fz_done:               }
-
+// [inferred] PC-only D3D helper: clear a D3DLIGHT8 record, then map cLight's ambient, diffuse and
+// specular colors into the three D3D color fields. Ghidra's PC body clears 0x1a dwords and copies three
+// dwords to each destination color. No PS2 twin exists. On SP5, ordinary memset is the best of three
+// measured C++ clear forms (27/37 instructions, 15.6% skeleton, 50% control flow); aggregate assignment
+// emits 33/37 and value initialization emits 31/37. Keep the equivalent source raw-free at this floor.
 void LightBind4beef0(D3DLIGHT8 *light, const cLight *src)
 {
-    FZERO(light, 68h)
-    // **NINE ELEMENT ASSIGNMENTS, NOT THREE STRUCT ASSIGNMENTS -- 31m's note (2) had this backwards.**
-    // The OG folds every offset into the addressing mode (`mov edx,[eax+K]` / `mov [ecx+J],edx`) off ONE
-    // base pointer per side. Written as three 12-byte struct assignments through casts of computed
-    // addresses, VC6 materialises a fresh base with `lea`/`add` for each one and needs esi as a third
-    // scratch -- which is what the first measurement showed. Two named base pointers plus constant
-    // indices give the OG's shape and claim no layout.
+    memset(light, 0, sizeof(D3DLIGHT8));
     light->Ambient.r  = src->m_ambient.r;     // +0x24 <- +0x00
     light->Ambient.g  = src->m_ambient.g;
     light->Ambient.b  = src->m_ambient.b;
