@@ -228,7 +228,7 @@ void cCharacterBuilderManager::SetUpMiniFig()
     int face = bp->m_numFaceRows - 8;
     m_faceBase = face;
 
-    const sCharacterInfo &saved = gpGameData->m_characters[m_world];
+    sCharacterInfo saved = gpGameData->m_characters[m_world];
     int head  = saved.head - m_headBase;
     face      = saved.face - face;
     int torso = saved.torso - m_torsoBase;
@@ -238,19 +238,17 @@ void cCharacterBuilderManager::SetUpMiniFig()
     if (torso < 0 || torso >= 8) torso = 0;
     if (legs < 0 || legs >= 8)   legs = 0;
 
-    cLegoMiniFig *fig = m_miniFig;
-    fig->PickHead(m_headBase - 1);
-    fig->PickFace(m_faceBase + face);
-    fig->PickExpression(0);
-    fig->PickTorso(m_torsoBase - 1, 0);
-    fig->PickLegs(m_legsBase - 1);
+    m_miniFig->PickHead(m_headBase - 1);
+    m_miniFig->PickFace(m_faceBase + face);
+    m_miniFig->PickExpression(0);
+    m_miniFig->PickTorso(m_torsoBase - 1, 0);
+    m_miniFig->PickLegs(m_legsBase - 1);
 
-    cScrollingMenu *menu = &m_menu;
-    menu->SetDefaultSelection(0, face, 0);
-    menu->SetDefaultSelection(1, head, 0);
-    menu->SetDefaultSelection(2, torso, 0);
-    menu->SetDefaultSelection(3, legs, 0);
-    fig->ChangeMiniFigMode(3);
+    m_menu.SetDefaultSelection(0, face, 0);
+    m_menu.SetDefaultSelection(1, head, 0);
+    m_menu.SetDefaultSelection(2, torso, 0);
+    m_menu.SetDefaultSelection(3, legs, 0);
+    m_miniFig->ChangeMiniFigMode(3);
 }
 
 // ---------------------------------------------------------------------------------------------

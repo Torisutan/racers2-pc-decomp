@@ -104,17 +104,17 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual void SetDirectAccess(int);
     // Optimise remains pure in the PC table, matching the original MSVC6 class.
     virtual void *GetHardwareBuffer();
-    virtual int GetFlags();
+    virtual int GetFlags() { return flags18; }
     virtual int GetVertexSize();
-    virtual int GetNumVertices();
-    virtual int GetNumTextureCoords();
-    virtual char *GetVertexOffset(int);
-    virtual int GetVectorOffset();
-    virtual int GetNormalOffset();
+    virtual int GetNumVertices() { return field1a; }
+    virtual int GetNumTextureCoords() { return count14; }
+    virtual char *GetVertexOffset(int i) { return m_data + i * size10; }
+    virtual int GetVectorOffset() { return offset00; }
+    virtual int GetNormalOffset() { return offset04; }
     virtual int GetColourOffset();
-    virtual int GetTextureCoordsOffset();
+    virtual int GetTextureCoordsOffset() { return offset0c; }
     virtual void SetVertex(int);
-    virtual void SetNextVertex();
+    virtual void SetNextVertex() { m_currentVertex += size10; }
     virtual Vector *GetVector();
     virtual Vector *GetVector(int);
     virtual Vector *GetNormal();

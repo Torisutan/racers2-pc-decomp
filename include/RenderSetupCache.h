@@ -38,6 +38,7 @@ struct sRenderSetupStage {
 struct sRenderSetup {
     sRenderSetupStage m_stages[4];   // +0x00
     int               m_numStages;   // +0xc0 (ProcessAndRenderGeometry loops this many passes)
+    sRenderSetup();                  // PC 0x004abeb0 [inferred type name]
 };
 
 // PC-only map capabilities, filled by Initialise and read by map selection.
