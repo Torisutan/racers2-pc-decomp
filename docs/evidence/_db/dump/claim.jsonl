@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:CollisionSystem.h", "claude-main", null, "2026-12-05T09:06:43", "2026-12-05T11:36:43"]
-["src/collision/ScOBBox.cpp", "claude-main", null, "2026-12-05T09:06:07", "2026-12-05T11:36:07"]
-["src/collision/ScShell.cpp", "claude-main", null, "2026-12-05T09:06:47", "2026-12-05T11:36:47"]
