@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **14.5 %** of game code bytes `####..........................`  
-Byte-identical: **31.5 %** of game functions `#########.....................`
+Byte-identical: **14.6 %** of game code bytes `####..........................`  
+Byte-identical: **31.6 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,275 (31.5 %) | 153,551 (14.5 %) |
+| Byte-identical with the original | 2,278 (31.6 %) | 153,882 (14.6 %) |
 | Reimplemented, accepted near-match | 63 | 27,083 |
 | Written, not yet byte-identical | 843 | 328,376 |
-| Not yet written | 4,034 | 547,616 |
+| Not yet written | 4,031 | 547,285 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,690
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,739
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -187,7 +187,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/models/Models.cpp` | 21/29 | 20.2 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
-| `src/nameentry/NameEntry.cpp` | 3/5 | 65.0 % |
+| `src/nameentry/NameEntry.cpp` | 6/8 | 76.3 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 22/25 | 75.8 % |
 | `src/network/NetworkHelper.cpp` | 12/12 | 100.0 % |

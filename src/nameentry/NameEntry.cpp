@@ -146,3 +146,70 @@ void cNameEntry::HighlightActiveChars(int active)
         m_grid[m_cursorRow][m_cursorCol]->SetColour(col);
     }
 }
+
+// cNameEntry::End()  (OG 0x00424b10, 0x98; PS2 End__10cNameEntryFv 0x320300) -- body-confirmed vs the twin.
+// Free every owned widget, newest-first as the twin's count-down loops do: the 3 special-button overlays,
+// the 5x10 char grid, then per player slot the name string (+0x7c) and the +0x5c string; then the base End.
+void cNameEntry::End()
+{
+    int i;
+    for (i = 2; i >= 0; i--) {
+        if (m_buttons[i] != 0) {
+            m_buttons[i]->Free();
+            m_buttons[i] = 0;
+        }
+    }
+    for (int r = 4; r >= 0; r--) {
+        for (int c = 9; c >= 0; c--) {
+            if (m_grid[r][c] != 0) {
+                m_grid[r][c]->Free();
+                m_grid[r][c] = 0;
+            }
+        }
+    }
+    for (i = 7; i >= 0; i--) {
+        if (m_nameStrings[i] != 0) {
+            m_nameStrings[i]->Free();
+            m_nameStrings[i] = 0;
+        }
+        if (m_slots5c[i] != 0) {
+            m_slots5c[i]->Free();
+            m_slots5c[i] = 0;
+        }
+    }
+    cMenuItem::End();
+}
+
+// cNameEntry::GetName()  (OG 0x00425460, 0x11; PS2 0x320cc0) -- the entered name, or 0 while none is valid.
+// The twin's GCC output (ret=0; if(flag) ret=this+0x48) cannot tell a ret-local from an early return; under VC6 the
+// ret-local form compiles branchless (mov edx / neg / sbb) while the OG branches (test/jz/lea/ret) == early return.
+unsigned short *cNameEntry::GetName()
+{
+    if (m_nameValid != 0)
+        return m_name;
+    return 0;
+}
+
+// cNameEntry::SetClipWindow(const sPoint&, const sPoint&)  (OG 0x00425560, 0xa2; PS2 0x320e50) --
+// body-confirmed vs the twin: base clip first, then every live text string / button overlay, forward order.
+void cNameEntry::SetClipWindow(const sPoint &a, const sPoint &b)
+{
+    cMenuItem::SetClipWindow(a, b);
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (m_slots5c[i] != 0)
+            m_slots5c[i]->SetClipWindow(a, b);
+        if (m_nameStrings[i] != 0)
+            m_nameStrings[i]->SetClipWindow(a, b);
+    }
+    for (int r = 0; r < 5; r++) {
+        for (int c = 0; c < 10; c++) {
+            if (m_grid[r][c] != 0)
+                m_grid[r][c]->SetClipWindow(a, b);
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (m_buttons[i] != 0)
+            m_buttons[i]->SetClipWindow(a, b);
+    }
+}

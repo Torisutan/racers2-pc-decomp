@@ -20,10 +20,13 @@ struct cNameEntry : cMenuItem {
     void HighlightActiveChars(int active);                                    // 0x00424c80 (PS2 0x320400)
     // the entered name string (wide). cMenuManager::GetNameEntryString 0x00423940 calls it. [declared-only]
     unsigned short *GetName();                                                // 0x00425460 (PS2 __..GetName 0x320cc0)
+    // cMenuItem overrides (vtable slots 3 / 5): free / clip every owned text string and button overlay.
+    void End();                                                               // 0x00424b10 (PS2 End__10cNameEntryFv 0x320300)
+    void SetClipWindow(const sPoint &a, const sPoint &b);                     // 0x00425560 (PS2 0x320e50)
 
     // Own data (04.12.2026) from the ctor 0x004243b0 and the bodies in Name Entry.cpp; names [inferred].
-    char         _unk48[0x5c - 0x48];   // +0x48
-    void        *m_slots5c[8];          // +0x5c  zeroed by the ctor alongside m_nameStrings (TODO)
+    unsigned short m_name[10];          // +0x48  the entered (wide) name; GetName returns it while m_nameValid
+    cTextString *m_slots5c[8];          // +0x5c  per-player text strings (End frees / SetClipWindow clips them) [role TODO]
     cTextString *m_nameStrings[8];      // +0x7c  per-player name text (HighlightUnderString)
     int          m_player;              // +0x9c  current player slot; the grid is live while < 8
     char         _unkA0[0x104 - 0xa0];  // +0xa0
@@ -32,7 +35,7 @@ struct cNameEntry : cMenuItem {
     int          _unk1d8;               // +0x1d8
     int          m_cursorRow;           // +0x1dc cursor row (5 = button row)
     int          m_cursorCol;           // +0x1e0 cursor column
-    int          _unk1e4;               // +0x1e4
+    int          m_nameValid;           // +0x1e4 GetName yields m_name only while non-zero [inferred]
     float        m_1e8;                 // +0x1e8 ctor -1.0f [role TODO]
     float        m_1ec;                 // +0x1ec ctor -1.0f [role TODO]
     int          m_1f0;                 // +0x1f0 ctor -1
