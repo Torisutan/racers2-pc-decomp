@@ -69,14 +69,22 @@ struct sRacerForcedTexture {
 };
 typedef char _chk_sRacerForcedTexture_size[(sizeof(sRacerForcedTexture) == 8) ? 1 : -1];
 
-struct cLegoRacer {
-    // ADDITIVE 27.11.2026 (Story Control.cpp raw cleanup). Flat view (no base modelled).
-    char _pad00[0x08];                             // +0x00  (cObject head: vptr, m_objType)
-    // ADDITIVE 04.12.2026 (Lego Berg Racer.cpp raw cleanup): cObject::m_objControl, the packed flag word
-    // (bit23 = initialised). cLegoBergRacer::InitialiseObject 0x0043e100 tests 0x800000 to create its
-    // skeleton once (PS2 twin 0x00360210 tests the same bit). Same name as the cObject member it mirrors.
-    unsigned m_objControl;                         // +0x08
-    char _pad0c[0x58 - 0x0c];                      // +0x0c  (rest of the cObject base)
+struct cLegoRacer : cObject {
+    // PC vtable 0x005318b0; cObject supplies slots 0..19. These declarations recover the named racer
+    // slots directly from the reviewed hierarchy and race call-site evidence.
+    virtual int GetObjectSize();
+    virtual Vector *GetPosition();
+    virtual Quaternion *GetOrientation();
+    virtual void SetPosition(const Vector &pos, int update) = 0;
+    virtual void SetOrientation(const Quaternion &orientation, int update) = 0;
+    virtual void RepairRacer() = 0;
+    virtual void HitThePits(float dt) = 0;
+    virtual void TurboBoost(float amount) = 0;             // slot 27, PC 0x00410726
+    virtual void SetDefaultMode() = 0;
+    virtual void StopPlayerMoving(int stop) = 0;           // slot 29, PC 0x004104e8
+    virtual void KillPlayerMotion() = 0;
+    virtual void SetIgnorePlayerInputs(int ignore) = 0;    // slot 31, PC 0x004104df
+    virtual void HitRacerWithWeapon(int weapon, float strength, void *source) = 0;
     // ADDITIVE 27.11.2026 (Game Control.cpp raw cleanup): the racer's player slot, the index into
     // cGameManager::m_controllers[8] (Set/Assign/UnassignController guard it < 8). [name inferred]
     int  m_playerSlot;                             // +0x58
@@ -177,8 +185,6 @@ struct cLegoRacer {
     void SetRacerControl(int mode);                // 0x449640
     void ChangeCurrentMobile(cGeneralMobile *from, cGeneralMobile *to);  // 0x4496d0
     void FreezePlayer(int freeze);                 // 0x4496a0
-    Vector     *GetPosition();                     // 0x445f10 (Lego Car.cpp): &pos@+0x14c
-    Quaternion *GetOrientation();                  // 0x445f20 (Lego Car.cpp): &orient@+0x158
     void SetForcedTexture(const int *texPair);     // 0x44ace0 [inferred]
     void SetForcedMaterial(int material);          // 0x44ad00 [inferred]
     void ResetForcedTexture();                     // 0x44ad10
@@ -192,7 +198,6 @@ struct cLegoRacer {
     void TriggerShield(float duration);            // 0x44afb0
     int  IsStealthy();                             // 0x44b0a0 -- 1 if the racer holds an active stealth weapon (state 7, sub-state 5)
     void StartSequenceInitiated();                 // 0x449730 -- notify this racer's AI object a start sequence began (AI-obj vtable +0x5c)
-    int  GetObjectSize();                          // 0x4487a0 (vtable slot 20) -- return 0x1f4 (PS2 0x1f8)
     // 0x004487b0 (PS2 CreateARacer__10cLegoRacerFi 0x00288c20). STATIC — the PS2 twin takes no `this`
     // (its only parameter indexes the session table), so this is a static member, not a method.
     // Return type is not attested (LR2.MAP demangles parameters only); cLegoRacer* is our own spine type.

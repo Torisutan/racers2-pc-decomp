@@ -44,7 +44,7 @@
 struct cRaceManager : cObject {
     int             m_state;           // +0x58  race phase (EndRace 10; RestartRace 0/0xc credits; QuitRace
                                        //   tests 8; DemoMode tests 3 = racing; LegoRacer tests < 2)
-    char            pad5c[0x60 - 0x5c];
+    float           m_elapsedTime;      // +0x5c [inferred] race-manager phase timer (UpdateObject PC/PAL)
     int             m_restartArg;      // +0x60  RestartRace(arg); cStartOfRace::RestartTimersAndObjects
                                        //   resets the frame timer to it
     cCheckPointSupervisor *m_checkPoints;  // +0x64 (EndRace resets it; AI/HUD read its racer records)
@@ -52,7 +52,7 @@ struct cRaceManager : cObject {
     cStartOfRace   *m_startOfRace;     // +0x6c  built by InitialiseObject
     cLegoRacer     *m_racer;           // +0x70  the race's (human) racer whose result decides the credits
                                        //   (DoINeedToPlayTheCredits reads m_racer->m_raceResult) [inferred]
-    char            pad74[0x78 - 0x74];
+    cEventList     *m_eventList;        // +0x74 [inferred] event-list pointer (UpdateObject PC/PAL)
     int             m_bossRace;        // +0x78  non-zero: boss race (GetEndOfRaceScript picks boss_win/lose)
 
     virtual ~cRaceManager();                // 0x0040ba30 (??_G 0x0040ba10 is compiler-emitted)
