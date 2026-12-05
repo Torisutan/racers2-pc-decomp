@@ -41,7 +41,7 @@ struct cLegoMechRacer : cLegoRacer {
     // 7 (= the running mode InitModeRunning writes). It is NOT the oracle's neighbouring
     // cLegoMechRacer::SetDefaultMode(), which takes no arguments. Named Fn446380 by address, per the
     // cResMgr::Fn4be860 convention, until the oracle pins it.
-    void Fn446380(int mode);       // 0x00446380
+    void ChangeMechMode(int mode); // 0x00446380 (LR2.MAP)
     void InitModeJumping();     // 0x00446620  mode@+0xdc = 8
     void ShutdownFootsteps();   // 0x00447120  stop the 6 mech footstep sounds
     void ShutDownObject();      // 0x00446180 (PS2 0x0032ff20) cObject vtable slot 7

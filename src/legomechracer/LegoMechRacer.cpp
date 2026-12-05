@@ -76,17 +76,17 @@ void cLegoMechRacer::SetDefaultMode()
     InitModeStanding();
 }
 
-// cLegoMechRacer::Fn446380(int)  (OG 0x00446380, 0x27 bytes, ends 0x004463a6 then nine `90`) -- dispatch to
+// cLegoMechRacer::ChangeMechMode(int)  (OG 0x00446380, 0x27 bytes, ends 0x004463a6 then nine `90`) -- dispatch to
 // the matching InitMode leaf for a mech mode value. Classic VC6 dense-switch codegen: `mov eax,[esp+4]` /
 // `sub eax,6` / `jz` then `dec`/`jz`, `dec`/`jnz`, i.e. cases 6, 7, 8 with no default body. `this` is never
 // reloaded -- it simply flows through ecx into each thiscall leaf.
 //
-// >>> NO ORACLE NAME FITS, so Fn446380 is OURS (see the row). LR2.MAP's two unassigned entries in this PC
+// >>> NO ORACLE NAME FITS, so ChangeMechMode is OURS (see the row). LR2.MAP's two unassigned entries in this PC
 // gap are cMechSkeleton::SpecialCameraControl(cCamera*,int&) -- two args, a DIFFERENT class, and it is the
 // function ending at 0x00446376 with `ret 8` -- and cLegoMechRacer::SetDefaultMode(), which takes NO
 // arguments. This one takes exactly one. Most likely a PC-only outlined helper: the PS2 build would have
 // this switch inlined into its caller(s).
-void cLegoMechRacer::Fn446380(int mode)
+void cLegoMechRacer::ChangeMechMode(int mode)
 {
     switch (mode) {
     case 6:
@@ -127,7 +127,7 @@ void cLegoMechRacer::ModeStanding(float dt)
 {
     int edge = *(int *)GetControlData(0);
     if ((edge & 0x100) != 0)
-        Fn446380(7);
+        ChangeMechMode(7);
 
     float *blend = &m_standBlend;
     if (*blend > g_zero52f2f0) {
