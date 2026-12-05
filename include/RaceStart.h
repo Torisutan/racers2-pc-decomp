@@ -37,8 +37,10 @@ struct cChildObjV {
 // a 4-argument struct-copy helper, not this). The real address is 0x0040ed60, located via the callers
 // of cParticleManager::GetParticle (0x004bd4f0).
 struct cParticle;
+struct cStartLightsManager;
 struct cStartLights {
-    virtual void v0() {} virtual void v1() {}
+    virtual int Update();                  // slot 1 (+0x04), PC 0x0040edb0, PAL 0x002b32e0
+    virtual void v1() {}
     virtual void Render();               // slot 2 (+0x08)  0x0040ef50 -- frustum-cull then submit slot 0
     virtual void RenderDirectly(void *); // slot 3, PC 0x0040f010, PAL 0x002b3830
     virtual void Shutdown();             // slot 4, PC 0x0040f0a0, PAL 0x002b3900
@@ -46,7 +48,8 @@ struct cStartLights {
     int        m_numParticles;           // +0x1c  how many slots Initialise filled
     char       pad20[0x24 - 0x20];
     int        m_state;                  // +0x24  sequence state (Render draws only when 1)
-    char       pad28[0x30 - 0x28];
+    float      m_brightness;               // +0x28, read by Update
+    cStartLightsManager *m_manager;         // +0x2c, ctor stores the containing manager
     void Initialise();                   // 0x0040ed60 (PS2 Initialise__12cStartLightsFv 0x2b3240)
 };
 

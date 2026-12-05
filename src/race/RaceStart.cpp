@@ -305,6 +305,44 @@ void cStartLights::Initialise()
     m_state = 0;
 }
 
+// cStartLights::Update() (PC 0x0040edb0, PAL 0x002b32e0). The PAL twin gates on all six
+// particles, rounds and clamps the brightness byte, then lights the pair selected by the
+// containing manager's sequence; the final three sequence values light all six red.
+int cStartLights::Update()
+{
+    if (m_numParticles > 5) {
+        float blue = m_brightness * 255.0f;
+        if (blue > 0.0f) blue += 0.49999f; else blue -= 0.49999f;
+        unsigned blueByte = (unsigned)blue;
+        if ((blueByte & 0x80000000) != 0) blueByte = 0;
+        else if (blueByte > 255) blueByte = 255;
+        unsigned blueTint = ((blueByte * 0xff) >> 8) * 0x01010000;
+
+        float red = m_brightness * 255.0f;
+        if (red > 0.0f) red += 0.49999f; else red -= 0.49999f;
+        unsigned redByte = (unsigned)red;
+        if ((redByte & 0x80000000) != 0) redByte = 0;
+        else if (redByte > 255) redByte = 255;
+        unsigned redTint = (((redByte * 0xff) >> 8) << 8) |
+                           (((redByte * 0xff) >> 8) << 24);
+
+        switch (m_manager->m_sequence) {
+        case 0: break;
+        case 1: m_particles[0]->m_tint = blueTint; m_particles[1]->m_tint = blueTint; break;
+        case 2: m_particles[2]->m_tint = blueTint; m_particles[3]->m_tint = blueTint; break;
+        case 3: m_particles[4]->m_tint = blueTint; m_particles[5]->m_tint = blueTint; break;
+        case 4:
+        case 5:
+        case 6:
+            m_particles[0]->m_tint = redTint; m_particles[1]->m_tint = redTint;
+            m_particles[2]->m_tint = redTint; m_particles[3]->m_tint = redTint;
+            m_particles[4]->m_tint = redTint; m_particles[5]->m_tint = redTint;
+            break;
+        }
+    }
+    return 1;
+}
+
 // cStartLights::RenderDirectly(void*)  (PC 0x0040f010, PAL 0x002b3830)
 void cStartLights::RenderDirectly(void *)
 {
