@@ -270,7 +270,7 @@
    "ASM": 8
   },
   "src/race/RaceStart.cpp": {
-   "OFFSET": 6
+   "OFFSET": 5
   },
   "src/racer/LegoRacer.cpp": {
    "CHARARITH": 4,

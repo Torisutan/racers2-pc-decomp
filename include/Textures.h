@@ -1,6 +1,8 @@
 #ifndef LR2_TEXTURES_H
 #define LR2_TEXTURES_H
 
+#include "Lighting.h"
+
 // Textures.cpp — cTexture / cRenderer / cBaseTexture / cMultiFrameTexture / cMaterial /
 // cMaterialProps (PC reconstruction). PS2 oracle: Textures.cpp (LR2.MAP); query with
 //   python tools/ps2_query.py owner "Textures.cpp"
@@ -20,7 +22,14 @@
 struct cMatPropBlock {
     union {
         int w[19];
-        struct { int _w0[18]; int m_blendMode; };   // +0x48
+        struct {
+            // [inferred] Four RGBA groups. Begin/SetLightColour (PAL 2b4780/2b4c50)
+            // clear the first two and illuminate the fourth, at +0x30.
+            float m_colour0[4], m_colour10[4], m_colour20[4];
+            float m_lightR, m_lightG, m_lightB, m_lightA;
+            int m_unknown40, m_unknown44;
+            int m_blendMode;    // +0x48
+        };
     };
 };
 
@@ -130,6 +139,11 @@ struct cMaterial {
     unsigned char maptype;                             // +0x59
     short         refcount;                            // +0x5a  -> sizeof 0x5c
 
+    // [inferred] Begin/SetLightColour use the material's fourth RGBA group.
+    void SetLightColour(const sColour &colour) {
+        props.m_lightR = colour.r; props.m_lightG = colour.g;
+        props.m_lightB = colour.b; props.m_lightA = colour.a;
+    }
     void Allocate(cMaterialProps *src, unsigned char maptype);     // 0x004c0510  (FLOOR)
     int  IsMaterialTheSame(cMaterial *other);                      // 0x004c05e0  (FLOOR)
     int  SetUpdateCallback(int fn);                                // 0x004c0670

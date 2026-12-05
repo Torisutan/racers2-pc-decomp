@@ -15,19 +15,6 @@ extern cRenderer *gpRenderer;          // 0x00549dfc
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
 struct cRaceManager;   // fwd -- the real class @0x00554474 (RaceControl.h owns it;
                        // forward-declared here to avoid an include cycle)
-extern cRaceManager *g_raceMgr;   // 0x00554474
-
-// Placeholder-virtual view of an embedded child game object: slot 0 = ??_G scalar-deleting dtor (delete),
-// slot 7 = ShutDownObject. Keeps the call emitting `call [vtbl+slot*4]` without a full interface layout.
-// (slot 4 named InitialiseObject 2026-08-13, tick 13q -- cStartOfRace::InitialiseObject vcalls it on the
-// lights manager it has just built. Naming a placeholder virtual is layout-inert; the slot index is unchanged.)
-struct cChildObjV {
-    virtual void ScalarDtor(int flag);   // slot 0
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void InitialiseObject();     // slot 4
-    virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();       // slot 7
-};
 
 // cStartLights -- the six start-light particles, EMBEDDED in cStartLightsManager at +0x5c (vtable 0x0052f900:
 // cStartLights::Render 0x0040ef50 is its slot 2). PS2 Race Start.cpp / cStartLights. Polymorphic but with a
@@ -50,20 +37,12 @@ struct cStartLights {
     int        m_state;                  // +0x24  sequence state (Render draws only when 1)
     float      m_brightness;               // +0x28, read by Update
     cStartLightsManager *m_manager;         // +0x2c, ctor stores the containing manager
+    // [inferred] Scalar setter, inlined by the manager (PC 0x40ffe2).
+    void SetBrightness(float brightness) { m_brightness = brightness; }
     void SetupLights();                  // 0x0040f0e0 (PS2 SetupLights__12cStartLightsFv 0x2b3970)
 };
 
-// Stop view of the two sound objects the manager holds at +0xa0/+0xa4: End() vcalls slot 14 (+0x38) on them
-// -- the same slot cTextBox's jibber sound object is stopped through (TextBox.h cTBJibber::Stop).
-// [slot name inferred; RemoveStartSounds hands the same pointers to cSoundInterface::StopSound]
-struct cStartSlot38V {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {}
-    virtual void Play();     // slot 13 (vtable +0x34) [inferred]
-    virtual void Slot38();   // slot 14 (vtable +0x38)
-};
+#include "SoundEffect.h"   // real start/stop sound handle
 
 // cObject-derived game object (name "Start Lights Manager" @0x53eabc, ctor 0x0040f320, vtable 0x0052f8ac,
 // size 0xb8, embedded cStartLights w/ vtable 0x0052f900 @+0x5c). ??_G scalar-deleting-dtor 0x0040f3a0
@@ -71,10 +50,10 @@ struct cStartSlot38V {
 struct cStartLightsManager : cObject {
     cCheckPoint   *m_checkPoint;         // +0x58, selected lap checkpoint (Begin / SetupLights)
     cStartLights   m_lights;             // +0x5c..+0x8b embedded light bank
-    void          *m_lightSlots[3];      // +0x8c  per-light records (SetLightColour writes a colour at +0x30)
+    cMaterial     *m_lightSlots[3];      // +0x8c  per-light records (SetLightColour writes a colour at +0x30)
     int            m_sequence;           // +0x98  (End resets to -1)
     float          m_sequenceTimeRemaining; // +0x9c  seconds until the next light [inferred]
-    cStartSlot38V *m_sounds[2];          // +0xa0/+0xa4 start-sound objects (RemoveStartSounds / End)
+    cSoundEffect *m_sounds[2];          // +0xa0/+0xa4 start-sound objects (RemoveStartSounds / End)
     int            m_coloursInitialised; // +0xa8, first update binds the lap line and clears light colours
     cObject       *m_lightObject;        // +0xac  child game object (cLight embedded at +0x58, colour at +0x68)
     int            m_texture;            // +0xb0  texture handle (ShutDownObject unloads it)

@@ -3,7 +3,7 @@
 #include "GameLoopTimeController.h"
 #include "RaceStart.h"
 #include "LegoRacer.h"
-#include "RaceControl.h"   // cRaceManager (g_raceMgr->m_restartArg)
+#include "RaceControl.h"   // cRaceManager (gTheGameManager.m_raceMgr->m_restartArg)
 #include "Particles.h"     // cParticle fields written by cStartLights::SetupLights
 #include "CheckPoint.h"    // selected checkpoint polygon centre
 #include "RaceData.h"      // game mode / track offsets
@@ -67,7 +67,7 @@ void cStartLightsManager::ShutDownObject()
 void cStartLightsManager::RemoveStartSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    cStartSlot38V *h = m_sounds[1];
+    cSoundEffect *h = m_sounds[1];
     if (h != 0) {
         ss->StopSound((int)h);
         m_sounds[1] = 0;
@@ -109,95 +109,37 @@ void cStartLightsManager::End()
     SetLightColour(2, 0);
     cStartLights *lights = &m_lights;
     lights->Shutdown();
-    m_sounds[0]->Slot38();
-    m_sounds[1]->Slot38();
+    m_sounds[0]->Stop();
+    m_sounds[1]->Stop();
 }
 
 #include "Lighting.h"   // cLight::SwitchLight 0x004bed30 (oracle-attested, byte-DONE in src/lighting)
 
-// The 16-byte four-float colour this function builds. TU-LOCAL and SIZE-ONLY: the four floats are forced
-// by the four dword stores and the four `fmul`s in the tail, and nothing here claims what the fields are
-// called. **`cRGBA` is NOT this type -- it is four BYTES (33y/34n: do not bind to the nearest-looking
-// type). `Quaternion` in Maths.h is a float4 but it is a ROTATION, not a colour.**
-struct sStartColour { float a, b, c, d; };
+#include "Textures.h"
 
-// The OG copies the temporary out with FOUR PLAIN DWORD MOVES through eax/ecx/edx. Writing `col = tmp;`
-// makes VC6 emit a `rep movsd` and burn edi as the scratch (measured: an extra `push edi` the OG has not
-// got). Element copies off the two bases are the 34i shape and keep the integer moves.
-#define COPY16(D, S)                                    \
-    ((int *)&(D))[0] = ((const int *)&(S))[0];          \
-    ((int *)&(D))[1] = ((const int *)&(S))[1];          \
-    ((int *)&(D))[2] = ((const int *)&(S))[2];          \
-    ((int *)&(D))[3] = ((const int *)&(S))[3];
-
-// 0x004bee30 -- a __thiscall on the child game object, taking no arguments, called only on the two "lit"
-// paths. UNROWED and referenced nowhere else in the tree, so it is DECLARED-ONLY here by address (33c).
-void ChildApply_4bee30(cChildObjV *child);
-
-// cStartLightsManager::SetLightColour(int index, eStartLightsColour colour)  (OG 0x00410090, 0x1ea bytes;
-// `ret 8` at 0x00410277 then SIX `90`).
-// **ORACLE-ATTESTED**: LR2.MAP `SetLightColour__19cStartLightsManagerFi18eStartLightsColour` in Race
-// Start.cpp. RENAMED t233 -- the header's old positional name `SetLightColour` and its `int on` second
-// parameter are both gone. **The parameter is an ENUM, not a flag** (the body dispatches on it against 0
-// and 2); its TYPE remains `int` because no attested enum spelling is available to declare. The rename
-// was found by the t233 fix to audit_header_vs_ledger.py, which until then could not bind an address
-// written in the comment ABOVE a declaration to the name on it.
-//
-// SHAPES PINNED FROM THE BYTES:
-//  (1) THE COLOUR IS A LOCAL, NOT AN ARGUMENT. Following its address across the `push` shows the only
-//      callee (SwitchLight) takes one pushed int, and the shared tail READS the block back.
-//  (2) colour 0 = OFF: dim {0.1,0.1,0.1}, SwitchLight(0), and NO ChildApply call.
-//      colour 2 = green {0,1,0}; anything else = red {1,0,0}. Both lit arms also write the SAME colour at
-//      5.0f into the child at +0x68, then ChildApply + SwitchLight(1). 0x0052f7e0 was READ: 5.0f.
-//  (3) THE TAIL SCALES ALL FOUR COMPONENTS by the manager's float at +0xb4 and stores them through
-//      `[this + index*4 + 0x8c] + 0x30`, after a null guard on the array slot. The scale is held on the
-//      x87 stack across all four multiplies and popped with a bare `fstp st0`.
+// PC 0x00410090 / PAL 0x002b4c50. The material handles come from GetMaterial
+// in Begin (PAL 0x2b4780); its fourth RGBA group is the light-bank colour.
 void cStartLightsManager::SetLightColour(int index, int colour)
 {
-    // **DO NOT HOIST THE CHILD POINTER (32f).** The OG keeps `this` in esi and re-reads `[esi+0xac]`
-    // inside each arm. Hoisting it into a local costs a SECOND register for `this` -- measured as an
-    // extra `push edi` / `mov edi,ecx` / `mov esi,[edi+0xac]` at the top, and it shifted every later
-    // frame offset. 34e's caveat applies in reverse here: read WHERE the OG re-reads, and it does.
-    char *t = (char *)this;
-    sStartColour col;
-
-    // **THE COLOUR IS BUILT IN A TEMPORARY AND THEN COPIED (34l/34n).** The OG's frame is `sub esp,0x20` =
-    // TWO 16-byte slots, and every constant is stored into the temporary at [esp+0x14..0x20] and read
-    // straight back out into the real local at [esp+4..0x10]. Assigning `col`'s members directly gives one
-    // slot and half the instructions -- measured at 12.6% with `sub esp,16`.
-    sStartColour tmp;
+    sColour col;
     if (colour == 0) {
-        tmp.a = 0.1f;
-        tmp.b = 0.1f;
-        tmp.c = 0.1f;
-        *(int *)&tmp.d = colour;
-        COPY16(col, tmp)
-        ((cLight *)(*(char **)(t + 0xac) + 0x58))->SwitchLight(0);
+        col = sColour(0.1f, 0.1f, 0.1f, 0.0f);
+        static_cast<cPointLight *>(m_lightObject)->SwitchLight(0);
     } else {
-        sStartColour *lit = (sStartColour *)(*(char **)(t + 0xac) + 0x68);
         if (colour == 2) {
-            tmp.a = 0.0f;  tmp.b = 1.0f;  tmp.c = 0.0f;  *(int *)&tmp.d = 0;
-            COPY16(col, tmp)
-            tmp.a = 0.0f;  tmp.b = 5.0f;  tmp.c = 0.0f;  tmp.d = 0.0f;
-            COPY16(*lit, tmp)
+            col = sColour(0.0f, 1.0f, 0.0f, 0.0f);
+            static_cast<cPointLight *>(m_lightObject)->m_diffuse = sColour(0.0f, kStartLightIntensity, 0.0f, 0.0f);
         } else {
-            tmp.a = 1.0f;  tmp.b = 0.0f;  tmp.c = 0.0f;  *(int *)&tmp.d = 0;
-            COPY16(col, tmp)
-            tmp.a = 5.0f;  tmp.b = 0.0f;  tmp.c = 0.0f;  tmp.d = 0.0f;
-            COPY16(*lit, tmp)
+            col = sColour(1.0f, 0.0f, 0.0f, 0.0f);
+            static_cast<cPointLight *>(m_lightObject)->m_diffuse = sColour(kStartLightIntensity, 0.0f, 0.0f, 0.0f);
         }
-        ChildApply_4bee30(*(cChildObjV **)(t + 0xac));
-        ((cLight *)(*(char **)(t + 0xac) + 0x58))->SwitchLight(1);
+        static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
+        static_cast<cPointLight *>(m_lightObject)->SwitchLight(1);
     }
-
-    char *slot = *(char **)(t + index * 4 + 0x8c);
-    if (slot != 0) {
-        float s = *(float *)(t + 0xb4);
-        sStartColour *dst = (sStartColour *)(slot + 0x30);
-        col.a *= s;  dst->a = col.a;
-        col.b *= s;  dst->b = col.b;
-        col.c *= s;  dst->c = col.c;
-        col.d *= s;  dst->d = col.d;
+    cMaterial *material = m_lightSlots[index];
+    if (material != 0) {
+        col *= m_brightness;
+        material->SetLightColour(col);
     }
 }
 
@@ -237,7 +179,7 @@ int cStartLightsManager::objSlot6(float dt)
 {
     m_brightness = 1.0f;
     if (m_coloursInitialised == 0) {
-        cCheckPointSupervisor *checkPoints = g_raceMgr->m_checkPoints;
+        cCheckPointSupervisor *checkPoints = gTheGameManager.m_raceMgr->m_checkPoints;
         if (checkPoints == 0)
             return 0;
         m_checkPoint = checkPoints->m_checkPoints[checkPoints->m_lapCheckPoint - 1];
@@ -249,7 +191,7 @@ int cStartLightsManager::objSlot6(float dt)
 
     if (m_sequence == -1 || m_sequence == 6) {
         m_brightness = 0.0f;
-        m_lights.m_brightness = 0.0f;
+        m_lights.SetBrightness(0.0f);
         m_lights.Update();
         return 0;
     }
@@ -259,7 +201,7 @@ int cStartLightsManager::objSlot6(float dt)
     if (!(dt > 0.0f)) {
         m_sequence++;
         m_sequenceTimeRemaining = kStartLightInterval;
-        cStartSlot38V *sound = 0;
+        cSoundEffect *sound = 0;
         switch (m_sequence) {
         case 1:
             sound = m_sounds[0];
@@ -289,13 +231,13 @@ int cStartLightsManager::objSlot6(float dt)
             break;
         }
         if (sound != 0)
-            sound->Play();
+            sound->StartSound();
     } else if (m_sequence == 5) {
         sColour colour;
         colour.r = 0.0f;
         colour.b = 0.0f;
         colour.a = 0.0f;
-        m_brightness = g_one52f2d0 / kStartFadeDuration * dt * kStartLightIntensity;
+        m_brightness = (g_one52f2d0 / kStartFadeDuration * dt) * kStartLightIntensity;
         colour.g = m_brightness;
         static_cast<cPointLight *>(m_lightObject)->m_diffuse = colour;
         static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
@@ -304,7 +246,7 @@ int cStartLightsManager::objSlot6(float dt)
         SetLightColour(1, 2);
         SetLightColour(2, 2);
     }
-    m_lights.m_brightness = m_brightness;
+    m_lights.SetBrightness(m_brightness);
     m_lights.Update();
     return 1;
 }
@@ -331,7 +273,7 @@ int cStartOfRace::objSlot6(float dt)
         if (m_elapsedTime >= kStartScriptDelay) {
             gTheGameManager.SetCamerasActive();
             m_elapsedTime = 0.0f;
-            if (g_raceMgr->m_restartArg) {
+            if (gTheGameManager.m_raceMgr->m_restartArg) {
                 m_state = 3;
                 RestartTimersAndObjects();
             } else {
@@ -419,7 +361,7 @@ void cStartOfRace::End()
 void cStartOfRace::RestartTimersAndObjects()
 {
     (&gTheGameManager)->ReinitialiseObjectsAndManagers();
-    int seed = g_raceMgr->m_restartArg;                     // (*0x00554474) field @+0x60
+    int seed = gTheGameManager.m_raceMgr->m_restartArg;                     // (*0x00554474) field @+0x60
     GetLoopTimeController().ResetTimer(seed);
 }
 

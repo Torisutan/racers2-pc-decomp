@@ -89,7 +89,7 @@ struct cCollisionInfo {
     // (dot with itself, fsqrt) as the impact magnitude, and CollisionEffectCallBack multiplies +0x30 by the
     // normal. NOTE the old remark above about row 0x004f9cb0 testing bits at +0x3a: that is inside this Vector,
     // so that row must be reading a different record type -- left as a TODO, not reconciled here.
-    Vector         impulse;      // +0x30 [name inferred]
+    Vector         impulse;      // +0x30 relative contact-point velocity in RespondToCollisions and the solver
     Vector         secondHitPoint; // +0x3c point in the second body's frame, used by SetupContactPoints
     unsigned short flags;        // +0x48  bit 0x40 = skip, bit 0x20 = notify both bodies, bit 0x02 = contact
     // +0x4a -- a WORD, not a byte. The write is `mov word ptr [edi+0x4a],dx` (0x0050c364; 0x0050b829 on
@@ -111,14 +111,23 @@ struct cCollisionInfo {
 
 // (cContactBody -- the old slot-14 view of a collision body -- was replaced by cAtomPhysics 30.11.2026.)
 struct cAtomPhysics;
+struct cMobilePhysics;
 struct cTerrain2;
 
-// cPhysicsCollInfo -- ORACLE-NAMED (CollisionCallBack__...R16cPhysicsCollInfo). Only the six floats that
-// cLegoCar::CollisionCallBack scales are known; size NOT attested (no sizeof use anywhere).
+// Per-body input and output for the collision solver (PC 0x004fc1f0, PAL 0x00212df0).
 struct cPhysicsCollInfo {
-    char   _gap00[0x14];
-    Vector v14;            // +0x14 scaled by the impact-softening factor [meaning TODO]
-    Vector v20;            // +0x20 scaled likewise
+    Vector       *linearMomentum;  // +0x00 [inferred]
+    Vector       *angularMomentum; // +0x04 [inferred]
+    float         inverseMass;     // +0x08 [inferred]
+    const Matrix *inverseInertia;  // +0x0c [inferred]
+    float         restitution;     // +0x10 [inferred]
+    Vector        v14;             // +0x14 delta linear momentum
+    Vector        v20;             // +0x20 delta angular momentum
+};
+
+struct cCollisionPhysics {
+    static void ObjectCollisionImpulse(cPhysicsCollInfo &a, cPhysicsCollInfo &b, cCollisionInfo &contact);
+    static void MoveEmbeddedMobiles(cMobilePhysics *a, cMobilePhysics *b, cCollisionInfo &contact);
 };
 
 // --- engine allocator (Memory.cpp) ---

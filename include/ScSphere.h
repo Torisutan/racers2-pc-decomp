@@ -1,7 +1,7 @@
 #ifndef LR2_SCSPHERE_H
 #define LR2_SCSPHERE_H
 
-// scSphere -- {Vector centre @+0x00; float radius @+0x0c}, 0x10 bytes. Oracle-attested as a TYPE (LR2.MAP:
+// scSphere -- {Vector centre @+0x00; float radius @+0x0c}, 0x14 bytes. Oracle-attested as a TYPE (LR2.MAP:
 // scOBox::GetBoundingSphere(scSphere&) const, scTerrain::Intersect(const scSphere&), scMesh::Intersect(
 // scSphere&,scColl&)). Radius @+0x0c is read by scTerrain::Intersect(const scSphere&) 0x004fae47 and written
 // by scOBox::GetBoundingSphere 0x005069e0.
@@ -18,6 +18,8 @@ struct scSphere {
     Vector centre;   // +0x00
     float  radius;   // +0x0c
     int    _unk10;   // +0x10  role unattested (TODO)
+
+    int Intersect(scSphere &other);  // PC 0x00509600, PAL 0x0022a350
 };
 typedef char _chk_scSphere_size[(sizeof(scSphere) == 0x14) ? 1 : -1];
 

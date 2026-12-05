@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.9 %** of game code bytes `####..........................`  
+Byte-identical: **14.0 %** of game code bytes `####..........................`  
 Byte-identical: **31.0 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,235 (31.0 %) | 147,390 (13.9 %) |
-| Reimplemented, accepted near-match | 61 | 24,805 |
-| Written, not yet byte-identical | 859 | 329,568 |
-| Not yet written | 4,060 | 554,863 |
+| Byte-identical with the original | 2,238 (31.0 %) | 148,312 (14.0 %) |
+| Reimplemented, accepted near-match | 60 | 24,205 |
+| Written, not yet byte-identical | 861 | 330,655 |
+| Not yet written | 4,056 | 553,454 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,740
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,739
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -91,6 +91,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 5/8 | 13.5 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
+| `src/collision/CollisionPhysics.cpp` | 2/3 | 30.2 % |
 | `src/collision/CollisionSFXHolder.cpp` | 4/4 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 3/6 | 19.5 % |
@@ -101,6 +102,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScPhysics.cpp` | 0/1 | 0.0 % |
 | `src/collision/ScShape.cpp` | 2/3 | 31.5 % |
 | `src/collision/ScShell.cpp` | 7/10 | 24.2 % |
+| `src/collision/ScSphere.cpp` | 0/1 | 0.0 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 2/2 | 100.0 % |
 | `src/control/ControlGeneric.cpp` | 16/24 | 20.5 % |
@@ -215,7 +217,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/race/RaceControl.cpp` | 20/23 | 35.2 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
-| `src/race/RaceStart.cpp` | 22/26 | 57.4 % |
+| `src/race/RaceStart.cpp` | 23/26 | 75.3 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |

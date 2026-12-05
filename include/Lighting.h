@@ -36,9 +36,22 @@
 #include "Object.h"
 
 // sColour -- NAME PS2-attested (sColour::sColour(const sColour&), Lighting.cpp; sPS2SrcCol::Set(const
-// sColour&)). Four floats, 16 bytes (the PS2 cLight stride between the three colours). The copy ctor is
-// deliberately NOT declared (same reasoning as Vector's in Maths.h).
-struct sColour { float r, g, b, a; };
+// sColour&)). Four floats, 16 bytes (the PS2 cLight stride between the three colours).
+struct sColour {
+    float r, g, b, a;
+    sColour() {}
+    // [inferred] Component constructor; PC SetLightColour constructs then copies a float4.
+    sColour(float red, float green, float blue, float alpha)
+        : r(red), g(green), b(blue), a(alpha) {}
+    // [inferred] Per-component scale followed by a colour copy in PC 0x410229.
+    sColour &operator*=(float scale) {
+        r *= scale; g *= scale; b *= scale; a *= scale;
+        return *this;
+    }
+    // Copy constructor attested by PAL 0x003347a0.
+    sColour(const sColour &other) : r(other.r), g(other.g), b(other.b), a(other.a) {}
+
+};
 
 // sLightRange -- NAME PS2-attested (sPS2LightRange::Set(const sLightRange&), read from cPointLight +0xa0).
 // PC reads +0x00 (-> D3DLIGHT8::Range) and +0x08 (-> Attenuation1); +0x04 is never read on PC.
