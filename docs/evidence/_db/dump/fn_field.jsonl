@@ -6040,6 +6040,7 @@
 ["0x0040b9c0", "ps2_addr", "\"0x002ab310\""]
 ["0x0040ba00", "match", "\"100 pct skeleton byte-match. return 0x7c. GetObjectSize sweep: unique hex-search hit + single vtable ref (no ICF fold). PS2 body confirmed.\""]
 ["0x0040ba00", "notes", "\"Tier 1. Self-paced loop iteration 5 (GetObjectSize sweep, non-weapon).\""]
+["0x0040ba00", "obj_label", "\"?GetObjectSize@cRaceManager@@UAEHXZ\""]
 ["0x0040ba00", "pc_addr", "\"0x0040ba00\""]
 ["0x0040ba00", "pc_size", "\"0x6\""]
 ["0x0040ba00", "ps2_addr", "\"0x002b3230\""]
