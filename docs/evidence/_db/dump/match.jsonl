@@ -1548,6 +1548,7 @@
 [4655616, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/effects/DustPuffs.cpp:70 float b = *(float *)((char *)p + 0x34);"]
 [4655616, "src/effects/DustPuffs.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T16:01:47", null]
 [4656352, "src/effects/EffectsManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/EffectsManager.cpp:30 cEffectsManager::InitialiseObject", "2026-11-27T09:05:49", null]
+[4656352, "src/effects/EffectsManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T20:52:23", null]
 [4657584, "src/explosion/ExplosionEffects.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/explosion/ExplosionEffects.cpp:160 cExplosionFireball::Update", "2026-11-27T09:05:49", null]
 [4657584, "src/explosion/ExplosionEffects.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:22:12", null]
 [4657792, "src/explosion/ExplosionEffects.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/explosion/ExplosionEffects.cpp:72 cExplosionFireball::Render", "2026-11-27T09:05:49", null]
