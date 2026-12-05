@@ -131,9 +131,7 @@
    "ASM": 3
   },
   "src/dinput/DInputController.cpp": {
-   "ADDR": 2,
-   "ASM": 1,
-   "OFFSET": 1
+   "ASM": 1
   },
   "src/dinput/DInputFormat.cpp": {
    "ASM": 14,

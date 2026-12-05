@@ -26,16 +26,16 @@ Byte-identical: **30.5 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,203 (30.5 %) | 143,243 (13.6 %) |
+| Byte-identical with the original | 2,204 (30.5 %) | 143,361 (13.6 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 869 | 321,029 |
+| Written, not yet byte-identical | 868 | 320,911 |
 | Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,795
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,794
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -110,7 +110,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/debug/DebugHandling.cpp` | 6/6 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 9/10 | 55.9 % |
 | `src/dinput/DInput.cpp` | 15/19 | 61.1 % |
-| `src/dinput/DInputController.cpp` | 2/4 | 9.0 % |
+| `src/dinput/DInputController.cpp` | 3/4 | 28.7 % |
 | `src/dinput/DInputFormat.cpp` | 1/7 | 0.1 % |
 | `src/dinput/ForceEffect.cpp` | 7/8 | 89.1 % |
 | `src/effects/CarSmoke.cpp` | 3/3 | 100.0 % |

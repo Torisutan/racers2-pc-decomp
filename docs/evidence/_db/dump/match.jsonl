@@ -2747,6 +2747,7 @@
 [5163600, "src/dinput/DInputFormat.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/dinput/DInputFormat.cpp:139 BuildPovFormat", "2026-11-27T09:05:49", null]
 [5164000, "src/dinput/DInputFormat.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/dinput/DInputFormat.cpp:60 BuildButtonFormat", "2026-11-27T09:05:49", null]
 [5167296, "src/dinput/DInputController.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/dinput/DInputController.cpp:171 cGameController", "2026-11-27T09:48:06", null]
+[5167296, "src/dinput/DInputController.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:13:39", null]
 [5167520, "src/dinput/DInputController.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/dinput/DInputController.cpp:100 cGameController::Init", "2026-11-27T09:48:06", null]
 [5168416, "src/dinput/DInputController.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/dinput/DInputController.cpp:171 cGameController", "2026-11-27T09:05:49", null]
 [5168416, "src/dinput/DInputController.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:52", null]

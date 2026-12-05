@@ -93,17 +93,7 @@ struct cGameInputVtbl {
 };
 struct cGameInput { const cGameInputVtbl *vtbl; };
 
-// A per-input data-format descriptor holder, built by its constructor from a `kind` selector.
-struct cInputFormat {
-    cGameInput *gameObj;        // +0x00
-    void       *field4;         // +0x04 (register-format out slot)
-    int         field8;         // +0x08
-    int         type;           // +0x0c
-    char        pad10[0xd0];    // +0x10..0xdf
-    int         fieldE0;        // +0xe0
-    cInputFormat();                                           // FUN_004ec670
-    cInputFormat(cGameInput *obj, int kind, unsigned type);   // FUN_004ec680
-};
+// cInputFormat (the per-input data-format descriptor holder) is defined in include/InputManager.h.
 
 struct cInputManager {
     void          *vtbl;        // +0x00

@@ -15,33 +15,36 @@
 #include <dinput.h>
 #include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 
-// ---- Controller sub-object array elements (constructed by the ctor's two array loops) ----
-// arr[32] @0xbc, stride 0xe4, element ctor FUN_004ec670 (zeros a few fields).
-struct cControllerElement  { char pad[0xe4]; };
-// arr2[32] @0x1d3c, stride 0x1c, element ctor FUN_004edbf0 (zeros + one 1.0f field).
-struct cControllerElement2 { char pad[0x1c]; };
-
-// The element constructors, called this-in-ecx (external; reloc-masked).
-extern void __fastcall ConstructElement (cControllerElement  *e);  // FUN_004ec670
-extern void __fastcall ConstructElement2(cControllerElement2 *e);  // FUN_004edbf0
+// ---- Controller sub-object array elements (constructed by the derived ctor's two member arrays) ----
+// arr[32] @0xbc is cInputFormat[32] (include/InputManager.h): stride 0xe4 == sizeof(cInputFormat), and the
+// element ctor the loop calls is cInputFormat::cInputFormat() 0x004ec670.
+#include "InputManager.h"
+// arr2[32] @0x1d3c, stride 0x1c, element ctor FUN_004edbf0 (zeros + one 1.0f field). Class name [inferred].
+struct cControllerElement2 {
+    char pad[0x1c];
+    cControllerElement2();   // FUN_004edbf0 [declared-only]
+};
 
 // ---- cGameController (0x2124-byte joystick wrapper) ----
-// Same base layout as the cInputDevice wrappers: vtbl@0, diDevice@0x8c, caps(DIDEVCAPS)@0x90,
-// plus a 32-element cControllerElement array @+0xbc (stride 0xe4) and tail state fields.
-//
-// Modeled NON-polymorphically with a manual `vtbl` field: the ctor sets the vtable TWICE (the OG
-// is a base class [vtable 0x536ed4] + thin derived [vtable 0x536e70]). A compiler-generated vptr
-// would let MSVC collapse the redundant first store; a manual member store survives (general
-// dead-store elimination respects the intervening element-ctor call barrier). The one virtual
-// call (slot 8) is issued through a __fastcall function pointer (this-in-ecx, no unused stack arg).
-struct cGameController {
-    void *volatile       vtbl;          // +0x0000 (volatile so the redundant first store survives DSE)
+// A thin derived class over a polymorphic base (vtable 0x536ed4 base, 0x536e70 derived): the ctor stores
+// BOTH vptrs, which is plain MSVC order for real classes -- base mem-init (field4 = 0) + base vptr, then the
+// derived members (the two element arrays, the five zeroed fields in declaration order), then the derived
+// vptr, then the body (state = 3). The element-ctor calls keep the base vptr store alive.
+// Base class name and its virtual slots are [inferred]; Init vcalls slot 8 (+0x20).
+struct cGameControllerBase {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8();                 // +0x20  (Init calls it when re-initialising an acquired device)
     int                  field4;        // +0x0004
     int                  state;         // +0x0008  (=3)
     char                 pad0c[0x80];   // +0x000c..0x008b
     IDirectInputDevice8 *diDevice;      // +0x008c
     DIDEVCAPS            caps;          // +0x0090..0x00bb (0x2c)
-    cControllerElement   arr[32];       // +0x00bc..0x1d3b (stride 0xe4)
+    cGameControllerBase() : field4(0) {}
+};
+
+struct cGameController : cGameControllerBase {
+    cInputFormat         arr[32];       // +0x00bc..0x1d3b (stride 0xe4)
     cControllerElement2  arr2[32];      // +0x1d3c..0x20bb (stride 0x1c)
     int                  field20bc;     // +0x20bc
     int                  field20c0;     // +0x20c0
@@ -80,7 +83,7 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
 
     SetForegroundWindow((HWND)gHwnd);
     if (field2118 != 0)
-        (*(void (__fastcall **)(cGameController *))(*(int *)this + 0x20))(this);
+        Slot8();
     state = 3;
     field2118 = 1;
     field211c = 0;
@@ -163,19 +166,9 @@ int __stdcall ControllerObjectEnumCallback(const void *lpddoi, cGameController *
 // cGameController::cGameController()  (OG FUN_004ed8c0, 0x004ed8c0, 118B; [inferred])
 // field4=0, set the base vtable (0x536ed4), construct the two member arrays (arr[32]@0xbc +
 // arr2[32]@0x1d3c), zero the tail state fields, set the final vtable (0x536e70), state=3.
-// The two vtable stores are manual absolute stores (reloc-masked); a compiler vptr would collapse
-// the first (redundant) store.
+// Both vtable stores are the compiler's own for cGameController : cGameControllerBase (de-rawed 2026-12-05).
 cGameController::cGameController()
+    : field20bc(0), field20c0(0), field2114(0), field2118(0), field2120(0)
 {
-    field4 = 0;
-    vtbl = (void *)0x00536ed4;   // base vtable (first store; volatile keeps it alive past DSE)
-    { cControllerElement  *p = arr;  int n = 0x20; do { ConstructElement(p);  p++; } while (--n != 0); }
-    { cControllerElement2 *p = arr2; int n = 0x20; do { ConstructElement2(p); p++; } while (--n != 0); }
-    field20bc = 0;
-    field20c0 = 0;
-    field2114 = 0;
-    field2118 = 0;
-    field2120 = 0;
-    vtbl = (void *)0x00536e70;   // final vtable (second store)
     state = 3;
 }

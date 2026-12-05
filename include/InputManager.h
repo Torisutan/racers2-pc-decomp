@@ -21,4 +21,21 @@ struct cInputManager;   // layout + methods owned by src/dinput/DInput.cpp (vtab
 
 extern cInputManager *g_inputManager;   // 0x00549e80  (holds 0x00653080 -- the singleton object)
 
+// A per-input data-format descriptor holder, built by its constructor from a `kind` selector. Name
+// [inferred]. Moved here from src/dinput/DInput.cpp (2026-12-05) because cGameController
+// (src/dinput/DInputController.cpp) embeds 32 of them: its ctor's first array loop calls the default
+// ctor 0x004ec670 at stride 0xe4 == sizeof(cInputFormat).
+struct cGameInput;
+struct cInputFormat {
+    cGameInput *gameObj;        // +0x00
+    void       *field4;         // +0x04 (register-format out slot)
+    int         field8;         // +0x08
+    int         type;           // +0x0c
+    char        pad10[0xd0];    // +0x10..0xdf
+    int         fieldE0;        // +0xe0
+    cInputFormat();                                           // FUN_004ec670
+    cInputFormat(cGameInput *obj, int kind, unsigned type);   // FUN_004ec680
+};
+typedef char _chk_cInputFormat_size[(sizeof(cInputFormat) == 0xe4) ? 1 : -1];
+
 #endif // LR2_INPUTMANAGER_H
