@@ -394,7 +394,7 @@ int cSecondaryManager::GetButtonPressed(unsigned int mask)
 
 // cStoryManager::InformRaceResult(cLegoRacer*)  (0x00411b10) — declared-only cross-TU view (masked reloc);
 // the story-manager singleton is loaded into ecx from a global.
-struct cStoryRaceResult { void InformRaceResult(int racer); void SaveStoryData(); };  // SaveStoryData 0x411740
+struct cStoryRaceResult { void InformRaceResult(cLegoRacer *racer); void SaveStoryData(); };  // SaveStoryData 0x411740
 extern cStoryRaceResult *gStoryManager;         // story-manager singleton
 
 // cSecondaryManager::InformRaceHasFinished()  (OG 0x0042a7e0, 0x7c bytes; PS2 0x2a7580) — scan the race's
@@ -402,17 +402,20 @@ extern cStoryRaceResult *gStoryManager;         // story-manager singleton
 // (*(racer+0x120)+0x3c == 1); in normal-race mode (+8==2) bump the lap/finish counters (+0x1a74/+0x1a70,
 // only counting once for a non-host win), in adventure mode (+8==6) report the winner to the story manager.
 // Returns the finishing racer (0 if none). `this` unused; body-identical to the PS2 twin.
-int cSecondaryManager::InformRaceHasFinished()
+#include "LegoRacer.h"
+#include "CheckPoint.h"
+
+cLegoRacer *cSecondaryManager::InformRaceHasFinished()
 {
     sRaceData *base = gpRaceData;   // story session (cached in a reg, like the OG's edi)
-    int racer = 0;
+    cLegoRacer *racer = 0;
     int i = 0;
     int count = base->m_numRacers;   // cached once (OG edx); loop compares against it
     if (count > 0) {
-        int *p = (int *)base->m_racers;
+        cLegoRacer **p = base->m_racers;
         do {
-            int cur = *p;
-            if (((sRacerFinishView *)cur)->raceState->finished == 1) {
+            cLegoRacer *cur = *p;
+            if (cur->m_checkPointInfo->m_i3c == 1) {
                 racer = cur;
                 break;
             }
@@ -421,7 +424,7 @@ int cSecondaryManager::InformRaceHasFinished()
         } while (i < count);
     }
     if (base->m_gameMode == 2) {
-        if (base->m_mode != 2 && racer == (int)base->m_racers[0])
+        if (base->m_mode != 2 && racer == base->m_racers[0])
             base->m_hostWins = base->m_hostWins + 1;
         base->m_leagueRace = base->m_leagueRace + 1;
     }

@@ -27,6 +27,7 @@ struct cCircularThing;
 struct cMessageBox;
 struct cLegoCheatDetector;
 struct sBrickCreationWrapper;
+struct cLegoRacer;
 
 struct cSecondaryManager : cObject {
     ~cSecondaryManager();      // 0x00427090 (virtual via ~cObject; ??_G 0x00427070 compiler-emitted)
@@ -114,7 +115,7 @@ struct cSecondaryManager : cObject {
     void LoadGame();                                           // 0x004293b0 (PS2 0x2a5ac0)
     void CheckMemCardSpace();                                  // 0x004293d0 (PS2 0x2a5b20)
     void ResetCameraViewport();                                // 0x0042aac0
-    int  InformRaceHasFinished();                              // 0x0042a7e0
+    cLegoRacer *InformRaceHasFinished();                        // 0x0042a7e0
     // thiscall (dead-this): ScriptedEventList's ProcessStateYesNo golden passes the singleton in ecx to
     // both (the OG caches it in a callee-saved reg across the pair). Secondaries.cpp mislabelled these
     // `static` — the byte-match evidence says non-static. NOTE: both read the object behind the global

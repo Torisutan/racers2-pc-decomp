@@ -5,6 +5,7 @@
 #define LEGOCAR_H
 
 struct sInitLegoCar;
+struct cLegoRacer;
 
 #include "Car.h"   // cCar -- the ATTESTED DIRECT base
 
@@ -33,7 +34,7 @@ struct sInitLegoCar {
     char   pad6c[0xf8 - 0x6c];         // +0x6c..+0xf7  not yet modelled
     float  m_f8;                       // +0xf8  set to 0.5 by MakeGameObj
     char   padfc[0x104 - 0xfc];        // +0xfc..+0x103 not yet modelled
-    void  *m_racer;                    // +0x104 -> cLegoCar::racer
+    cLegoRacer *m_racer;               // +0x104 -> cLegoCar::racer
     void  *m_brickSource;              // +0x108 -> cLegoCar::brickSource
 };
 struct cLegoCar : cCar {
@@ -67,7 +68,7 @@ struct cLegoCar : cCar {
     // cCar models its own 0x180..0x1b7 fields; cLegoCar's own data starts at +0x1b8.
     // (30.11.2026); the old `_ownGap` filler that stood in for them is gone.
     char  gap_1b8[4];             // +0x1b8..+0x1bb; +0x1b8 has no this-relative access in this compiland (U-4)
-    void *racer;                  // +0x1bc cLegoRacer* from init+0x104 (0x004408b6); HIGH, and this header
+    cLegoRacer *racer;             // +0x1bc cLegoRacer* from init+0x104 (0x004408b6); HIGH, and this header
                                   // already relies on "the racer is at +0x1bc"
     struct cLegoWheel *wheels[4]; // +0x1c0..+0x1cc wheel[0..3]; 4-step walks 0x004443c3 / 0x00444481 / 0x004425b1
     void *kindDescriptor;         // +0x1d0 per-vehicle-kind descriptor whose dword[0] is a small enum;
