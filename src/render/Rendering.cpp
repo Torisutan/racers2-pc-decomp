@@ -823,6 +823,12 @@ sRenderCounter::sRenderCounter()
     second = 0;
 }
 
+// 0x004abdb0. PAL 0x207480 initializes the same five members.
+cRenderCache::cRenderCache()
+    : lookupTable(0), orderTable(0), pool(0), capacity(0), tableSize(0)
+{
+}
+
 // 0x004abea0. Node construction initializes the command type to7.
 sStateNode::sStateNode()
 {

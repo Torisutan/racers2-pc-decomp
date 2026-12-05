@@ -21,6 +21,7 @@
 
 #include "RenderGroup.h"   // cRenderGroup spine (this TU is its PS2 home; def moved to the shared header)
 #include "RenderObject.h"  // canonical cBoundingBox
+#include "Camera.h"
 
 #include "ShadowInfo.h"     // sShadowInfo (0x38; hoisted 2026-12-04 from the local views here + Shadows.cpp)
 extern void *operator new(unsigned int size);      // engine op-new wrapper (OG 0x004a4190)
@@ -1070,23 +1071,6 @@ cModel &cModel::operator=(const cModel &o_)
 //   * a `goto` tail to reorder the return blocks -- completely inert.
 // A five-backend sweep was also flat (base/sp5/rtm 79.4, pack/pack5 76.5), so no back-end avoids the
 // unroll: the shape was the whole problem, and the shape is the array structure.
-int cCullingPlanes::IsSphereInside(const Vector *pos, float radius)
-{
-    const float *nrm = &m_normal[0].x;
-    const float *pnt = &m_point[0].x;
-    char *end = (char *)m_normalEnd;
-    float negR = -radius;
-    while ((char *)nrm < end) {
-        float d = (pos->x - pnt[0]) * nrm[0];
-        d = d + (pos->y - pnt[1]) * nrm[1];
-        d = d + (pos->z - pnt[2]) * nrm[2];
-        if (d <= negR)          // `test ah,0x41` + `jnz` TAKEN => bail on `<=`
-            return 0;
-        nrm += 3;
-        pnt += 3;
-    }
-    return 1;
-}
 
 // ---------------------------------------------------------------------------------------------------
 // cModel::RenderShadowVolume(cRenderObject&) const  (OG 0x004a9680)  -- still spelled
@@ -1145,17 +1129,9 @@ void sROCullView::Helper4a9680(sROCullPos *p)
     if (gate28 == 0)
         return;
     sROCullPos *q = p;
-    float lim = -(radius8 + g_fifty530fa0);
-    const float *n   = (const float *)((char *)gCurrentCamera + 0x270);
-    const float *end = *(const float **)((char *)gCurrentCamera + 0x300);
-    while (n < end) {
-        float d = (q->x - n[18]) * n[0]
-                + (q->y - n[19]) * n[1]
-                + (q->z - n[20]) * n[2];
-        if (d <= lim)
-            return;
-        n += 3;
-    }
+    if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(
+            &((cRenderObject *)p)->m_position, radius8 + g_fifty530fa0))
+        return;
     ((sRODrawSlot *)*(void **)((char *)gpRenderer + 0x84))->Draw(1, q, 0, 0);
 }
 

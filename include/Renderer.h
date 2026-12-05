@@ -20,6 +20,7 @@
 // FORWARD-DECLARED (only ever used as pointers here).
 #include "RenderContext.h"   // sRenderContext (device @+0x7c)
 #include "RenderEnums.h"
+#include "RenderCache.h"
 
 struct cParticle;
 struct sGraphicsPerformance;
@@ -170,9 +171,12 @@ struct cRenderer {
     // its own address -- in TU-local views in src/firework/FireWorks.cpp and src/geyser/Geyser.cpp; both
     // are noted there. Returns the depth-sort key the effect batch is drawn with.
     int         GetZOrder(const Vector *pos);
-    char           _pad0[0x78];            // +0x04  (+0x00 is the vptr -- see the vtable view above)
+    cSortedRenderCache sortedRenderCache;   // +0x04, PC vtable 0x5358d4
+    cGroupedRenderCache groupedRenderCache; // +0x2c, PC vtable 0x5358cc
+    cShadowRenderCache shadowRenderCache;   // +0x54, PC vtable 0x5358c4
     sRenderContext *device;                // +0x7c   render-context/viewport (per-effect DrawBatch)
-    char           _pad80[0x88 - 0x80];    // +0x80
+    cRenderCache   *groupedCache;           // +0x80, InitialiseGeneric assigns &groupedRenderCache
+    cRenderCache   *shadowCache;            // +0x84, InitialiseGeneric assigns &shadowRenderCache
     cMaterial      *materials;             // +0x88   material heap array (stride 0x5c)
     sTextureBind   *binds;                 // +0x8c   texture-bind handle array (stride 8)
     int             bindCount;             // +0x90

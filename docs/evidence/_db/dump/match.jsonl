@@ -1561,6 +1561,7 @@
 [4662416, "src/explosion/ExplosionEffects.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:22:16", null]
 [4662480, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/explosion/ExplosionEffects.cpp:899 int **slot = (int **)((char *)this + 8);"]
 [4664176, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/explosion/ExplosionEffects.cpp:1063 if (*(int *)((char *)this + 0x1dc) != 0) {"]
+[4664176, "src/explosion/ExplosionEffects.cpp", "sp5", null, null, 96.9, 100.0, "FLOOR-NEAR-REJECT", null, "2026-12-05T16:39:37", "PAL2ee2e0+PC: real particle fields and two UV pair copies; corrected both reversed subtractions. Flat stores30/65; branch-local pair structures40/65; shared rectangle63/65; early return/chained scale unchanged. Five backends: SP5 best63/65, T4=4 rejected."]
 [4664448, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/explosion/ExplosionEffects.cpp:849 char *obj = *(char **)((char *)this + 0x1f4);"]
 [4665200, "src/explosion/ExplosionEffects.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/explosion/ExplosionEffects.cpp:650 cExplosionScreenFlash::Update", "2026-11-27T09:51:12", null]
 [4665200, "src/explosion/ExplosionEffects.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:25", null]

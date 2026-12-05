@@ -20,4 +20,7 @@ enum eTransparencyType {
 // LR2.MAP attests the type; numeric enumerator spelling is [inferred].
 enum eMapType { MAP_TYPE_0 = 0 };
 
+// Type attested by the render-cache Add methods. Enumerator spelling [inferred].
+enum eRenderType { RENDER_TYPE_0 = 0, RENDER_TYPE_1 = 1 };
+
 #endif
