@@ -108,26 +108,20 @@ void cModel::ReadShadowInfo(cFile &f, unsigned tag, int size)
 // it had been in Models.cpp because cModel is declared there, which is a CLASS argument and not a
 // COMPILAND one.
 //
-// Its tail call goes to 0x004be860, which moved the other way in the same tick (to
+// Its tail call goes to 0x004be860 (cRenderer::ShutdownProjectedShadows), which moved the other way in the same tick (to
 // src/render/Renderer.cpp, Renderer.cpp's own compiland). The view below is a DECLARATION only --
 // one definition, in that file, reached across the TU boundary exactly as before.
 
 void operator delete(void *p);   // 0x004a41b0
 
-// The global resource manager singleton (@0x549dfc) viewed for its render-buffer refcount.
-// [declared-only] here -- the definition of Fn4be860 lives in src/render/Renderer.cpp.
-// (The `[declared-only]` marker is load-bearing: check_dup_addr.py treats a standalone comment
-//  carrying an `(OG <addr>)` marker as a DEFINITION mark, and this file only calls the body.)
-struct cResMgr {
-    void Fn4be860();                           // 0x004be860
-};
 
 // cModel::DeleteShadowInfo()  (OG 0x004c6c90, 0xc1 bytes) — drop one reference on the model's shadow-info
 // block (@+0x28; refcount slot @si+0x34). When the slot's alloc-bit (bit si->f34 in the mask @si+0x30) is
 // still set, clear it and — if the whole mask is now empty — free the two shadow buffers @si+0 / @si+4 via
 // the model memory system. Then, if the texture-bit (mask @si+0x2c) is set, unload the shadow texture @si+0x28
 // through the global resource manager. When the refcount slot @si+0x34 hits 0 the block is deleted and the
-// pointer nulled. Finally release the model's render buffers (Fn4be860). All this->0x28 re-reads are kept
+// pointer nulled. Finally release the renderer's projected-shadow resources
+// (cRenderer::ShutdownProjectedShadows, 0x004be860). All this->0x28 re-reads are kept
 // as fresh reloads (the intervening FreeMemory/GetMemorySys calls clobber the cached pointer) — matches the OG.
 void cModel::DeleteShadowInfo()
 {
@@ -155,7 +149,7 @@ void cModel::DeleteShadowInfo()
                 m_shadowInfo = 0;
             }
         }
-        ((cResMgr *)gpRenderer)->Fn4be860();
+        gpRenderer->ShutdownProjectedShadows();
     }
 }
 

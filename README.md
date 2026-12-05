@@ -26,16 +26,16 @@ Byte-identical: **30.4 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,190 (30.4 %) | 142,413 (13.5 %) |
+| Byte-identical with the original | 2,191 (30.4 %) | 142,515 (13.5 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 882 | 321,859 |
+| Written, not yet byte-identical | 881 | 321,757 |
 | Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,825
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,818
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -220,7 +220,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
-| `src/render/Renderer.cpp` | 4/26 | 4.8 % |
+| `src/render/Renderer.cpp` | 5/26 | 8.0 % |
 | `src/render/Rendering.cpp` | 50/74 | 26.9 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 18/20 | 80.0 % |

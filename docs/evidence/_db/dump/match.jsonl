@@ -2427,6 +2427,7 @@
 [4974000, null, "base", null, null, 8.7, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=3, T5 skeleton>=90"]
 [4974048, null, "base", null, null, 46.3, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=6, T4 insert+delete<=3, T5 skeleton>=90"]
 [4974688, "src/render/Renderer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/render/Renderer.cpp:450 cResMgr::Fn4be860", "2026-11-27T09:05:49", null]
+[4974688, "src/render/Renderer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T07:26:49", null]
 [4975920, "src/lighting/PS2Lighting.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/lighting/PS2Lighting.cpp:337 cLight::SwitchLight", "2026-11-27T09:05:49", null]
 [4975920, "src/lighting/PS2Lighting.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:40:26", null]
 [4976048, "src/lighting/PS2Lighting.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/lighting/PS2Lighting.cpp:311 cAmbientLight::SetLightInfo", "2026-11-27T09:05:49", null]

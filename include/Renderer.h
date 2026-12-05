@@ -195,7 +195,14 @@ struct cRenderer {
     sMatAnimEntry  *animators;             // +0xa8   registered material animators (stride 0xc)
     int             animatorCount;         // +0xac
     int             delayedFlag;           // +0xb0   delayed-texture-loading enabled
-    char           _padb4[0x4c4 - 0xb4];   // +0xb4
+    char           _padb4[0x4b4 - 0xb4];   // +0xb4
+    // Projected-shadow resources (Initialise/ShutdownProjectedShadows, Renderer.cpp). Names [inferred]:
+    // PS2 twin uses the same four slots 4 bytes lower (+0x4b0 group, +0x4b4 LoadMaterial result,
+    // +0x4b8 LoadTexture result, +0x4bc refcount bumped on every Initialise, dropped by Shutdown).
+    struct cRenderGroup *m_shadowGroup;    // +0x4b4  new'd 0x3c render group
+    int             m_shadowMaterial;      // +0x4b8  material handle
+    int             m_shadowTexture;       // +0x4bc  texture handle
+    int             m_shadowRefCount;      // +0x4c0
     sShadowGrowArray *terrainShadowList;   // +0x4c4  projected-shadow terrain growable array
     int             _unk4c8[2];            // +0x4c8  not read by any shared-view consumer (TODO)
     // +0x4d0 effects DETAIL LEVEL (ctor 8, Renderer.cpp). [name inferred] from its consumers' thresholds:
@@ -239,6 +246,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     // but bumps the counter on EVERY call. Builds the projected-shadow render object (0x3c bytes, fn-ptr
     // callback 0x0043b860), loads "game data\common\effects\shadow*" via LoadTexture, and registers it.
     void  InitialiseProjectedShadows();                  // 0x004be650 (PS2 InitialiseProjectedShadows__9cRendererFv)
+    void  ShutdownProjectedShadows();                    // 0x004be860 (PS2 0x2f7930 ShutdownProjectedShadows__9cRendererFv)
     // PS2 attests both params as cTerrain2* (Renderer.cpp). Declared void* here so existing callers that
     // already hold a void* keep compiling; the attested type is recorded rather than guessed at.
     void  AddTerrainToShadowList(void *terrain);         // 0x004be5b0 (PS2 0x2f7620 cTerrain2*; FLOOR)

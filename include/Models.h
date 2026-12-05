@@ -53,7 +53,7 @@ struct cModel {
     void SetShadowable(int enable, const char *name, int flag);   // 0x004a9630
     void ProduceShadowInfo(int flag, const char *name);           // 0x004c5bb0 [declared-only]
     void DeleteShadowInfo();                                      // 0x004c6c90 [DONE base] shadow-info teardown;
-                                                                  // tail-calls ((cResMgr *)gpRenderer)->Fn4be860() (0x4be860)
+                                                                  // tail-calls gpRenderer->ShutdownProjectedShadows() (0x4be860)
     // The .MDL chunk readers Read() dispatches to (all declared-only cross-TU here; owners in Models.cpp/Shadows.cpp).
     void ReadModel(const char *name, cFile &f, int b, int c);     // 0x004a8140
     int  ReadCollisionData(cFile &f, unsigned tag, int size);     // 0x004a80c0

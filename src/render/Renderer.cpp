@@ -404,63 +404,27 @@ void cRenderer::RemoveTerrainFromShadowList(void *terrain)
 
 
 // ---------------------------------------------------------------------------------------------------
-// cRenderer::ShutdownProjectedShadows  (OG 0x004be860)  -- still spelled cResMgr::Fn4be860 here
+// cRenderer::ShutdownProjectedShadows()  (OG 0x004be860, 0x66 bytes; PS2 0x002f7930, Renderer.cpp)
 //
-// MOVED HERE FROM src/models/Models.cpp AT t1239. LR2.MAP records
-// ShutdownProjectedShadows__9cRendererFv as `(func,global) found in Renderer.cpp`, PS2 .text
-// 0x002F7930 size 0x70 against this body's 0x66 -- so it is NOT the PC-outlined helper with "no
-// distinct PS2 symbol" the old comment claimed; it is an ordinary out-of-line member of THIS
-// compiland, and the ledger has named it ShutdownProjectedShadows all along.
-//
-// THE NAME IS NOT CHANGED HERE. Renaming it to cRenderer::ShutdownProjectedShadows means declaring
-// it on the cRenderer SPINE in include/Renderer.h, and CLAUDE.md requires re-running verify_tu on
-// every dependent TU after a spine change. The TU-local view travels with the body instead, which
-// is how this codebase already carries consumer views, and the rename is recorded as owed.
-//
-// IT MOVED WITH cModel::DeleteShadowInfo (0x004c6c90 -> src/shadows/Shadows.cpp) because that body
-// tail-calls this one: a caller and its callee pin each other, so the two were ONE move.
+// LR2.MAP: ShutdownProjectedShadows__9cRendererFv (func,global) found in Renderer.cpp. Statement shape
+// is the PS2 twin's: decrement the refcount only when non-zero, and on the 1->0 edge delete the shadow
+// render group (non-virtual dtor -> dtor 0x4a7cc0 + operator delete 0x4a41b0), then release the texture
+// and material through gpRenderer (both bodies reload the global for those receivers, like the PS2).
+// Sole caller: cModel::DeleteShadowInfo 0x004c6c90 (src/shadows/Shadows.cpp, tail step).
 
-#include "RenderGroup.h"   // cRenderGroup (the render group this drops its last reference to)
+#include "RenderGroup.h"   // cRenderGroup (the projected-shadow render group deleted here)
 
 void operator delete(void *p);   // 0x004a41b0
 
-// The global resource manager singleton (@0x549dfc) that owns the shared texture/material pools.
-struct cResMgr {
-    // UnloadMaterial (0x4c1050) was declared here too; that is cRenderer::UnloadMaterial, so it was a
-    // duplicate mangled name for one function (alias collapse 2026-07-30). Call sites use gpRenderer.
-    // FreeTexture (0x4c0ee0) used to be declared here too; that is cRenderer::UnloadTexture, so it was a
-    // duplicate mangled name for one function (alias collapse 2026-07-30). Call sites now use
-    // gpRenderer->UnloadTexture directly -- Renderer.h documents it as "a.k.a. FreeTexture". The two members
-    // left here are NOT aliases of that address, which is why this view survives.
-    // Fn4be860 [inferred; PC-outlined, no distinct PS2 symbol] — refcount-drop this manager's current render
-    // buffers (@+0x4c0); at 0 refs delete the render group @+0x4b4 + free its texture @+0x4bc / material @+0x4b8.
-    // Called on gpRenderer (ecx=[0x549dfc]) by cModel::DeleteShadowInfo as its tail step (defn below RenderGroup.h).
-    void Fn4be860();                           // 0x004be860
-};
-
-// cResMgr::Fn4be860()  (OG 0x004be860, 0x66 bytes) [inferred; PC-outlined helper, no distinct PS2 symbol] —
-// drop one reference on the resource manager's current render buffers (refcount @+0x4c0); at 0 refs, delete
-// the render group @+0x4b4 (cRenderGroup dtor 0x4a7cc0 + operator delete 0x4a41b0; already guarded, so
-// explicit dtor+delete with no inner null-check), then free its texture @+0x4bc (FreeTexture) and material
-// @+0x4b8 through the manager itself (this==gpRenderer, but the nested calls reload the 0x549dfc global for the
-// receiver, so they stay ((cResMgr *)gpRenderer)->...). Sole caller: cModel::DeleteShadowInfo 0x004c6c90 (tail step).
-void cResMgr::Fn4be860()
+void cRenderer::ShutdownProjectedShadows()
 {
-    int rc;
-    if (*(int *)((char *)this + 0x4c0) != 0 &&
-        (rc = *(int *)((char *)this + 0x4c0) - 1,
-         *(int *)((char *)this + 0x4c0) = rc,
-         rc == 0)) {
-        {
-            cRenderGroup *rg = *(cRenderGroup **)((char *)this + 0x4b4);
-            if (rg != 0) {
-                rg->~cRenderGroup();
-                operator delete(rg);
-                *(int *)((char *)this + 0x4b4) = 0;
-            }
-            gpRenderer->UnloadTexture(*(int *)((char *)this + 0x4bc), 1);
-            gpRenderer->UnloadMaterial(*(int *)((char *)this + 0x4b8));
+    if (m_shadowRefCount != 0 && --m_shadowRefCount == 0) {
+        if (m_shadowGroup != 0) {
+            delete m_shadowGroup;
+            m_shadowGroup = 0;
         }
+        gpRenderer->UnloadTexture(m_shadowTexture, 1);
+        gpRenderer->UnloadMaterial(m_shadowMaterial);
     }
 }
 
