@@ -269,10 +269,7 @@
    "ASM": 1
   },
   "src/render/Renderer.cpp": {
-   "ADDR": 2,
-   "ASM": 4,
-   "CHARARITH": 1,
-   "OFFSET": 8
+   "ASM": 3
   },
   "src/render/Rendering.cpp": {
    "ASM": 4,

@@ -47,6 +47,11 @@ struct cMultiFrameTexture : cBaseTexture {
     int            m_numFrames;                        // +0x188
     unsigned int   m_time;                             // +0x18c  playback position (ms)
     unsigned int   m_period;                           // +0x190  loop period (ms)
+    cMultiFrameTexture() : cBaseTexture(1) {
+        m_numFrames = 0;
+        m_time = 0;
+        m_period = 0;
+    }
     int IsAnimated();                                  // 0x00403920  override: return 1 (slot 4)
     void SetAnimationFrame(int frame);                 // 0x004c04a0  override of cBaseTexture's (int) stub
     void Update();                                     // 0x004c03c0
@@ -99,6 +104,8 @@ struct cMaterial {
     unsigned char inUse;                               // +0x58
     unsigned char maptype;                             // +0x59
     short         refcount;                            // +0x5a  -> sizeof 0x5c
+
+    cMaterial();
 
     // [inferred] Begin/SetLightColour use the material's fourth RGBA group.
     void SetLightColour(const sColour &colour) {

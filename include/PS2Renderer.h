@@ -195,9 +195,7 @@ struct cPS2Renderer : cRenderer {
     void CommitLight(int id, const Vector *pos, const Vector *dir, float range);  // 0x004bf7c0
 
     // DX8 data from Rendering.cpp; field roles remain inferred where noted.
-    int               field_4d4;                   // +0x4d4  threshold operand (> 8) in slot 100 predicate
-    int               field_4d8;                   // +0x4d8  detail/scheme level (<= 3 gates hi-res)
-    char              _pad0b[0x57c - 0x4dc];      // +0x4dc
+    char              _pad0b[0x57c - 0x4e0];      // +0x4e0
     D3DMATRIX         activeWorld;                 // +0x57c  matrix handed to SetTransform(WORLD) (slot 13)
     char              _pad0c[0x73c - 0x5bc];      // +0x5bc
     D3DMATRIX         storedWorld;                 // +0x73c  the stored world matrix slot 13 commits

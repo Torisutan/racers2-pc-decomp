@@ -33,6 +33,7 @@ struct cBaseTexture {
     };
 
     cBaseTexture() { m_inUse = 0; m_delayedLoad = 0; m_bits2 = 0; m_hash = 0; }
+    cBaseTexture(unsigned char bits);                   // [inferred] cMultiFrameTexture's base initializer
 
     static int ComputeHash(const char *name);          // 0x004bffb0  sum of name bytes & 0xff
 };

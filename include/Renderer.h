@@ -10,7 +10,7 @@
 // (effect headers + BonusGames.h/BonusVortex.h/BuilderCommon.h/engine InitEngine.cpp), plus 4 owner
 // .obj slices. This header unifies the 8 thin views AND the three owner slices that use only
 // pointer/scalar fields or raw-offset bodies: Textures.h (texture-manager fields @0x88-0xb0),
-// render/Renderer.cpp (InitialiseGeneric, raw-offset R() body), shadows/Shadows.cpp (terrainShadowList
+// render/Renderer.cpp (InitialiseGeneric, renderer-cache/member setup), shadows/Shadows.cpp (terrainShadowList
 // @0x4c4). The FOURTH owner slice — render/Rendering.cpp — is DEFERRED (owner-kept, like the cObject
 // owner): it carries the DirectX 8 device fields (IDirect3DDevice8* @0x7b0, viewports @0x24360, the
 // ~816KB render-state shadow arrays) and embeds helper types BY VALUE (sViewportRec[16]) that this
@@ -18,9 +18,9 @@
 //
 // All field OFFSETS are exact (each owner's method bodies depend on them). Helper types are
 // FORWARD-DECLARED (only ever used as pointers here).
-#include "RenderContext.h"   // sRenderContext (device @+0x7c)
 #include "RenderEnums.h"
 #include "RenderCache.h"
+#include "RenderContext.h"   // legacy DrawBatch view of the +0x7c sorted-cache pointer
 
 struct cParticle;
 struct cRenderGroup;
@@ -38,7 +38,13 @@ struct sMatAnimEntry {
     unsigned char     name[8];       // +0x04  passed straight to GetMaterial(unsigned char*)
 };
 struct sTextureBind;
-struct sShadowGrowArray;
+struct cSimpleList {
+    char *data;             // +0x00
+    int   stride;          // +0x04
+    int   count;           // +0x08
+    int   capacity;        // +0x0c [inferred from allocation size]
+};
+typedef char _chk_cSimpleList_size[(sizeof(cSimpleList) == 0x10) ? 1 : -1];
 struct cBaseTexture;
 struct cMultiFrameTexture;
 
@@ -182,7 +188,7 @@ struct cRenderer {
     cSortedRenderCache sortedRenderCache;   // +0x04, PC vtable 0x5358d4
     cGroupedRenderCache groupedRenderCache; // +0x2c, PC vtable 0x5358cc
     cShadowRenderCache shadowRenderCache;   // +0x54, PC vtable 0x5358c4
-    sRenderContext *device;                // +0x7c   render-context/viewport (per-effect DrawBatch)
+    sRenderContext *device;                  // +0x7c legacy DrawBatch view; InitialiseGeneric stores &sortedRenderCache
     cRenderCache   *groupedCache;           // +0x80, InitialiseGeneric assigns &groupedRenderCache
     cRenderCache   *shadowCache;            // +0x84, InitialiseGeneric assigns &shadowRenderCache
     cMaterial      *materials;             // +0x88   material heap array (stride 0x5c)
@@ -196,7 +202,7 @@ struct cRenderer {
     sMatAnimEntry  *animators;             // +0xa8   registered material animators (stride 0xc)
     int             animatorCount;         // +0xac
     int             delayedFlag;           // +0xb0   delayed-texture-loading enabled
-    char           _padb4[0x4b4 - 0xb4];   // +0xb4
+    unsigned int    field_b4[0x100];       // +0xb4  256 dwords cleared by InitialiseGeneric
     // Projected-shadow resources (Initialise/ShutdownProjectedShadows, Renderer.cpp). Names [inferred]:
     // PS2 twin uses the same four slots 4 bytes lower (+0x4b0 group, +0x4b4 LoadMaterial result,
     // +0x4b8 LoadTexture result, +0x4bc refcount bumped on every Initialise, dropped by Shutdown).
@@ -204,13 +210,16 @@ struct cRenderer {
     int             m_shadowMaterial;      // +0x4b8  material handle
     int             m_shadowTexture;       // +0x4bc  texture handle
     int             m_shadowRefCount;      // +0x4c0
-    sShadowGrowArray *terrainShadowList;   // +0x4c4  projected-shadow terrain growable array
+    cSimpleList    *terrainShadowList;     // +0x4c4  projected-shadow terrain growable array
     int             _unk4c8;               // +0x4c8
     cRenderObject  *currentObject;          // +0x4cc, Model::RenderDirectly [inferred]
     // +0x4d0 effects DETAIL LEVEL (ctor 8, Renderer.cpp). [name inferred] from its consumers' thresholds:
     // Skidmark AddSkidmark > 5, Sparkles > 3, cFlare < 7 / (n + 3) scaling, BoulderSpitter rate scale,
-    // Snow three-arm interpolation. Added 03.12.2026; members past here are not modelled (no sizeof use).
+    // Snow three-arm interpolation. Fields +0x4d4..+0x4dc are initialized by InitialiseGeneric.
     int             m_detailLevel;         // +0x4d0
+    int             field_4d4;             // +0x4d4  initialized by InitialiseGeneric
+    int             field_4d8;             // +0x4d8  initialized by InitialiseGeneric
+    int             field_4dc;             // +0x4dc  initialized by InitialiseGeneric
 
     // --- Textures.cpp (texture/material manager) ---
     void UpdateResources();                              // 0x004c0910 (PS2 0x0020f0e0)
@@ -255,6 +264,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     void  RemoveTerrainFromShadowList(void *terrain);    // 0x004be5e0 (PS2 0x2f7650 cTerrain2*)
 };
 typedef char _chk_cRenderer_detail[((unsigned)&((cRenderer *)0)->m_detailLevel == 0x4d0) ? 1 : -1];
+typedef char _chk_cRenderer_generic_tail[((unsigned)&((cRenderer *)0)->field_4dc == 0x4dc) ? 1 : -1];
 
 // The singleton pointer itself. NAME IS ORACLE-ATTESTED: LR2.MAP carries `gpRenderer` in .sdata, owned
 // by "PS2 Rendering.cpp"; the definition lives in this TU's PC twin, src/render/Rendering.cpp. Every

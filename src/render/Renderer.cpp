@@ -3,16 +3,16 @@
 //   PS2 twin: cRenderer::InitialiseGeneric() @ SLES 0x002f6f80 (Renderer.cpp, own .obj).
 //   PC OG:    FUN_004be0a0 (0x24d bytes code). Called first from InitialiseEngine
 //             (FUN_004f6310 @0x4f6316); returns whatever the renderer's vtable[0]
-//             (InitialiseD3D8) returns.
+//             (Initialise) returns.
 //
 // The function brings up the renderer's per-frame bookkeeping before the D3D8 device:
-//   * three growable object arrays (materials / passes / shade elements),
+//   * the material, texture-bind and animated-texture arrays,
 //   * three animator lists allocated through the tagged engine heap,
 //   * three embedded render-group caches (cRenderCache::Initialise, factored out
 //     on PC = FUN_004bd5f0; inlined on PS2),
-//   * a 0x400-byte scratch table cleared with the game's inline-asm memset,
+//   * a 0x400-byte table cleared one dword at a time,
 //   * a cSimpleList header,
-// then tail-calls its own vtable[0] (InitialiseD3D8). Backend base.
+// then calls its virtual Initialise entry point.
 
 #include "MemorySystem.h"
 
@@ -20,26 +20,6 @@
 extern void *operator new(unsigned int size);
 
 // --- declared-only callees (call targets are masked in byte-matching) -------------
-
-// Array element sub-object ctor for the 0x5c-stride material array. OG FUN_004be320
-// (__fastcall: element base in ecx, zeros +0x48/+0x4c/+0x54).
-extern "C" void __fastcall RGMaterialElemInit(void *elem);
-
-// Shade-element sub-object ctor for the 0x194-stride array. OG FUN_004be2f0
-// (__thiscall(this, byte): installs base vtable @0x53570c + packs a nibble @+6).
-struct cShadeElem { void Construct(unsigned char kind); };   // FUN_004be2f0
-
-// A cSimpleList header (16 bytes). Its ctor zeroes data/f8/stride and sets count=4.
-struct cSimpleList {
-    void *data;     // +0x00
-    int   count;    // +0x04
-    int   f8;       // +0x08
-    int   stride;   // +0x0c
-    cSimpleList() { data = 0; count = 4; f8 = 0; stride = 0; }
-};
-
-// vtable view for the tail InitialiseD3D8 (own vtable slot 0).
-struct cRendererVtbl { virtual int Slot0_InitialiseD3D8(); };
 
 // --- 0x004be050 cRenderer::LoadMaterial(const cShadeProps&,int) ---------------------------------
 // TU-LOCAL VIEW of the 0x1c-byte shade-property record this overload takes by const reference. There is
@@ -71,10 +51,9 @@ struct cRendererShadeMaterial {
 
 // -----------------------------------------------------------------------------------
 
-#include "Renderer.h"   // cRenderer god-object spine (this TU owns InitialiseGeneric; raw-offset R() body)
+#include "Renderer.h"   // cRenderer god-object spine
 #include "Textures.h"   // cMaterialProps (the attested 0x58 record) for the 0x004be050 frame local
-
-#define R(o) (*(unsigned int *)((char *)this + (o)))
+#include <new>
 
 // cRenderer::LoadMaterial(const cShadeProps&,int)  (OG 0x004be050, 0x49 bytes code; PS2 0x002F6F30,
 // Renderer.cpp)  -- the cShadeProps overload.
@@ -106,73 +85,57 @@ int cRendererShadeMaterial::LoadMaterial(const cShadePropsView &props, int flag)
 
 int cRenderer::InitialiseGeneric()
 {
-    R(0x4d0) = 8;
-    R(0x4d4) = 8;
-    R(0x4d8) = 3;
+    m_detailLevel = 8;
+    field_4d4 = 8;
+    field_4d8 = 3;
 
-    // Material array: 0x7d elements of 0x5c bytes; per-element ctor + two tail zeros.
-    char *mat = (char *)operator new(0x2cec);
-    char *matBase;
+    // Material array: the material ctor initializes its props, name and animator;
+    // InitialiseGeneric clears the remaining state in each 0x5c-byte record.
+    cMaterial *mat = (cMaterial *)operator new(sizeof(cMaterial) * 0x7d);
+    cMaterial *matBase;
     if (mat) {
-        char *p = mat + 0x5a;
+        cMaterial *p = mat;
         int n = 0x7d;
         do {
-            RGMaterialElemInit(p - 0x5a);
-            *(unsigned char  *)(p - 2) = 0;
-            *(unsigned short *)p       = 0;
-            p += 0x5c;
+            new (p) cMaterial;
+            p->inUse = 0;
+            p->refcount = 0;
+            ++p;
         } while (--n);
         matBase = mat;
     } else {
         matBase = 0;
     }
-    R(0x88) = (unsigned int)matBase;
+    materials = matBase;
 
     // Pass array: 0x340 elements of 8 bytes, all zeroed.
-    char *pass = (char *)operator new(0x1a00);
-    char *passBase;
+    sTextureBind *pass = (sTextureBind *)operator new(sizeof(sTextureBind) * 0x340);
+    sTextureBind *passBase;
     if (pass) {
-        char *p = pass;
+        sTextureBind *p = pass;
         int n = 0x340;
         do {
-            *(unsigned int   *)p       = 0;
-            *(unsigned short *)(p + 4)  = 0;
-            p += 8;
+            p->tex = 0;
+            p->refcount = 0;
+            ++p;
         } while (--n);
         passBase = pass;
     } else {
         passBase = 0;
     }
-    R(0x8c) = (unsigned int)passBase;
+    binds = passBase;
 
-    // Shade-element array: 0x20 elements of 0x194 bytes; ctor + three zeros + derived vtable.
-    char *shade = (char *)operator new(0x3280);
-    char *shadeBase;
-    if (shade) {
-        char *p = shade + 0x18c;
-        int n = 0x20;
-        do {
-            ((cShadeElem *)(p - 0x18c))->Construct(1);
-            *(unsigned int *)(p - 4)     = 0;
-            *(unsigned int *)p           = 0;
-            *(unsigned int *)(p + 4)     = 0;
-            *(void **)(p - 0x18c)        = (void *)0x536394;
-            p += 0x194;
-        } while (--n);
-        shadeBase = shade;
-    } else {
-        shadeBase = 0;
-    }
-    R(0x94) = (unsigned int)shadeBase;
+    // Animated texture table: construct each record through its real class constructor.
+    multiFrameTextures = new cMultiFrameTexture[0x20];
 
     // Animator lists through the tagged engine heap.
-    R(0x98) = (unsigned int)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80,  (char *)"Animated textures");
-    R(0xa0) = (unsigned int)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80,  (char *)"Animated materials");
-    R(0xa8) = (unsigned int)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x180, (char *)"Material animators");
-    R(0xac) = 0;
-    R(0xa4) = 0;
-    R(0x9c) = 0;
-    R(0x90) = 0;
+    releaseList = (sTextureBind **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80,  (char *)"Animated textures");
+    resourceList = (cMaterial **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80, (char *)"Animated materials");
+    animators = (sMatAnimEntry *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x180, (char *)"Material animators");
+    animatorCount = 0;
+    resourceCount = 0;
+    releaseCount = 0;
+    bindCount = 0;
 
     // Three embedded render-group caches. c1 is kept live (reused for its &cache store);
     // c2/c3 are computed inline at both the call and the store so the this-lea schedules
@@ -181,80 +144,54 @@ int cRenderer::InitialiseGeneric()
     c1->Initialise(0x800, 3000, 2, 0);
     groupedRenderCache.Initialise(0x321, 0x200, 0, 1);
     shadowRenderCache.Initialise(2, 0x100, 0, 0);
-    R(0x7c) = (unsigned int)c1;
+    device = (sRenderContext *)c1;
     groupedCache = &groupedRenderCache;
     shadowCache = &shadowRenderCache;
 
-    // 0x400-byte scratch table cleared with the game's hand-written inline-asm memset.
-    R(0xb0)  = 0;
-    R(0x4dc) = 0;
-    void *clr = (char *)this + 0xb4;
-    __asm {
-        mov edx, 0x400
-        mov eax, 0
-        mov ecx, edx
-        mov edi, clr
-        shr ecx, 2
-        jecxz cd
-        rep stosd
-    cd:
-        mov ecx, edx
-        and ecx, 3
-        jz  cb
-        rep stosb
-    cb:
-    }
+    delayedFlag = 0;
+    field_4dc = 0;
+    unsigned int *clear = field_b4;
+    int count = 0x100;
+    do {
+        *clear = 0;
+        ++clear;
+    } while (--count);
 
     // cSimpleList header + its element storage.
-    cSimpleList *lst = new cSimpleList;
-    R(0x4c4) = (unsigned int)lst;
-    lst->stride = 0x10;
-    // Split GetMemorySys() so the count*stride product is evaluated AFTER the call, forcing
-    // both fields to be re-read from memory (imul-from-mem) rather than folding stride=0x10.
+    cSimpleList *lst = (cSimpleList *)operator new(sizeof(cSimpleList));
+    if (lst) {
+        lst->data = 0;
+        lst->stride = 4;
+        lst->count = 0;
+        lst->capacity = 0;
+    }
+    terrainShadowList = lst;
+    lst->capacity = 0x10;
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    lst->data = ms->GetMemoryHigh(lst->count * lst->stride, (char *)"Elements in a cSimpleList");
+    lst->data = (char *)ms->GetMemoryHigh(lst->stride * lst->capacity, (char *)"Elements in a cSimpleList");
 
-    R(0x4c0) = 0;
-    R(0x4b4) = 0;
-    return ((cRendererVtbl *)this)->Slot0_InitialiseD3D8();
+    m_shadowRefCount = 0;
+    m_shadowGroup = 0;
+    return Initialise();
 }
 
 
 // cMaterial::cMaterial()  (OG FUN_004be320, PS2 cMaterial::cMaterial() @0x2f7480, 14 bytes).
-// Zero the three "in use / animator / refcount" fields; the array-ctor loop in
-// InitialiseGeneric zeroes the remaining +0x58/+0x5a fields inline.
-class cMaterialCtorView {
-public:
-    cMaterialCtorView();
-};
-cMaterialCtorView::cMaterialCtorView()
+// Zero the blend mode, animator callback and first name byte; InitialiseGeneric
+// clears inUse and refcount after constructing each array element.
+cMaterial::cMaterial()
 {
-    *(unsigned int  *)((char *)this + 0x48) = 0;
-    *(unsigned int  *)((char *)this + 0x54) = 0;
-    *(unsigned char *)((char *)this + 0x4c) = 0;
+    props.m_blendMode = 0;
+    animator = 0;
+    name[0] = 0;
 }
 
-
-// cMultiFrameTexture::cMultiFrameTexture(unsigned char)  (OG FUN_004be2f0,
-// PS2 cMultiFrameTexture::cMultiFrameTexture() @0x2f73e0, 37 bytes, __thiscall + 1 stack arg).
-// Install the base vtable (@0x53570c) and pack the low nibble of `kind` into bits 2..5 of the
-// half-word @+6, preserving its top two bits (0xc000).
-//
-// REIMPLEMENTED (no golden): byte-identical under base/sp5/rtm, but this .obj (Renderer.cpp)
-// is pinned to `pack` by InitialiseGeneric, and under pack the compiler schedules the
-// independent 6-byte `mov [this],vtbl` store into a different slot (20 bytes reorder, invariant
-// across every source ordering tried). Behaviorally exact; a pack-only scheduling floor.
-// `kind` is modelled as unsigned int (masked so the OG's byte-load `mov cl,[esp+4]` + dword
-// `and ecx,0xf` are reproduced; an `unsigned char` param instead emits a byte-AND + zero-extend).
-class cMultiFrameTextureCtorView {
-public:
-    cMultiFrameTextureCtorView(unsigned int kind);
-};
-cMultiFrameTextureCtorView::cMultiFrameTextureCtorView(unsigned int kind)
+// Base subobject initializer used by cMultiFrameTexture's array constructor (PC 0x004be2f0).
+// The high two flag bits survive construction; the in-use, delayed-load, kind and hash bits reset.
+cBaseTexture::cBaseTexture(unsigned char bits)
 {
-    unsigned int w = *(unsigned short *)((char *)this + 6);
-    *(void **)this = (void *)0x53570c;
-    *(unsigned short *)((char *)this + 6) = (unsigned short)(((kind & 0xf) << 2) | (w & 0xc000));
+    unsigned short flags = flags6;
+    flags6 = (unsigned short)(((bits & 0xf) << 2) | (flags & 0xc000));
 }
 
 // The 4-byte BGRA cRenderer::ConvertHSVToBGR returns BY VALUE. It needs its own view rather than the
@@ -325,13 +262,6 @@ cRenderBGRA cRenderer::ConvertHSVToBGR(int h, int s, int v)
 // on src/shadows and src/render regardless, because moving a body between TUs changes what each TU
 // compiles.
 
-// Growable-array header for the projected-shadow terrain list (@cRenderer+0x4c4).
-struct sShadowGrowArray {
-    char *data;                                       // +0x00
-    int   stride;                                     // +0x04
-    int   count;                                      // +0x08
-};
-
 // cRenderer::AddTerrainToShadowList(cTerrain2*)  (OG 0x004be5b0) — append to the projected-shadow
 // terrain growable-array. Twin of PS2 @SLES 0x2f7620.
 // INSTRUCTION-SELECTION FLOOR (not blessed; base 26%, all backends 26%, control-flow 100% -> logic
@@ -340,7 +270,7 @@ struct sShadowGrowArray {
 // shape recovers the OG order.
 void cRenderer::AddTerrainToShadowList(void *terrain)
 {
-    sShadowGrowArray *l = terrainShadowList;
+    cSimpleList *l = terrainShadowList;
     int i = l->count;
     l->count = i + 1;
     *(void **)(l->data + l->stride * i) = terrain;
@@ -376,7 +306,7 @@ void cRenderer::AddTerrainToShadowList(void *terrain)
 // semantics and is not it.**
 void cRenderer::RemoveTerrainFromShadowList(void *terrain)
 {
-    sShadowGrowArray *l = terrainShadowList;
+    cSimpleList *l = terrainShadowList;
     int n = l->count;
     int i;
     for (i = 0; i < n; i++) {
