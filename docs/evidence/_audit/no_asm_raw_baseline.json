@@ -60,7 +60,7 @@
   },
   "src/builder/BuilderCommon.cpp": {
    "ASM": 5,
-   "CHARARITH": 3,
+   "CHARARITH": 2,
    "OFFSET": 180
   },
   "src/camera/CinematicCamera.cpp": {

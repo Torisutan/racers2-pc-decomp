@@ -310,7 +310,7 @@ void cStaticOverlayManager::Destroy()
     for (int i = 0; i < m_count; i++) {
         m_ids[i] = 0;
         m_overlays[i]->SetVisibility(0);
-        gpRenderer->UnloadTexture(*(int *)((char *)m_overlays[i] + 0x30), 1);   // cOverlay m_page @+0x30
+        gpRenderer->UnloadTexture(m_overlays[i]->texPage, 1);
         m_overlays[i]->Free();
         m_overlays[i] = 0;
     }

@@ -1353,6 +1353,7 @@
 [4589728, "src/builder/BuilderCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/builder/BuilderCommon.cpp:1141 cStaticOverlayManager::Build", "2026-11-27T09:51:12", null]
 [4589728, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:20", null]
 [4589824, null, null, null, null, null, null, "FLOOR-RAW", "rematch_rows", "2026-12-03T21:04:57", "CHARARITH (widened ratchet 03.12.2026): m_overlays[i] + 0x30"]
+[4589824, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:49:58", null]
 [4589936, "src/builder/BuilderCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/builder/BuilderCommon.cpp:823 cScrollingMenu::EndBuild", "2026-11-27T09:48:06", null]
 [4589936, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:21", null]
 [4590176, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:183 *(int*)((char*)this + 0x1d00) = (int)sys->GetMemoryHigh("]
