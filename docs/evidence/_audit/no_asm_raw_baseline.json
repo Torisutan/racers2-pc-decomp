@@ -20,7 +20,7 @@
   },
   "src/ai/CarAI.cpp": {
    "CHARARITH": 2,
-   "OFFSET": 196
+   "OFFSET": 195
   },
   "src/award/GoldenBrick.cpp": {
    "OFFSET": 1
@@ -55,9 +55,6 @@
   },
   "src/camera/CinematicCamera.cpp": {
    "CHARARITH": 2
-  },
-  "src/car/Car.cpp": {
-   "OFFSET": 12
   },
   "src/car/LegoCar.cpp": {
    "ADDR": 61,
@@ -105,6 +102,9 @@
   "src/dinput/DInputFormat.cpp": {
    "ASM": 14,
    "OFFSET": 77
+  },
+  "src/effects/EffectsManager.cpp": {
+   "OFFSET": 1
   },
   "src/effects/FlameTrail.cpp": {
    "ASM": 1,
@@ -187,9 +187,6 @@
   "src/legocheats/LegoCheats.cpp": {
    "CHARARITH": 1,
    "OFFSET": 5
-  },
-  "src/lighting/PS2Lighting.cpp": {
-   "ASM": 13
   },
   "src/lightning/Lightning.cpp": {
    "OFFSET": 16

@@ -80,6 +80,8 @@ struct cWeaponsMgrMsgView {
 extern String24 DAT_00576ff8;   // runtime-constructed message name [name unattested]
 extern String24 DAT_00577010;   // runtime-constructed message name [name unattested]
 
+int cCarAIObject::RefCount; // 0x0056f818; PS2 LR2.MAP names cCarAIObject::RefCount
+
 // cCarAIObject::GetObjectSize()  (OG 0x00455ce0; PS2 cCarAIObject::GetObjectSize) -- the object size.
 int cCarAIObject::GetObjectSize()
 {
@@ -92,8 +94,18 @@ void *cRegisterCarAIObject::MakeGameObj(int version, void *initData)
 {
     cCarAIObject *obj = (cCarAIObject *)::operator new(0x32c);
     if (obj != 0)
-        return new (obj) cCarAIObject(*(sInitCarAIObject *)initData);
+        return new (obj) cCarAIObject(*(sInitCObject *)initData);
     return 0;
+}
+
+// cCarAIObject::cCarAIObject(sInitCObject&) (PC 0x00455ca0, 0x40 bytes). The shared AI bases forward
+// the category and descriptor to cObject; the constructor then clears its controller state and records
+// the next per-class instance index.
+cCarAIObject::cCarAIObject(sInitCObject &init)
+    : cLegoAIObject(eObjType(9), &init)
+{
+    ++RefCount;
+    m_instanceIndex = RefCount;
 }
 
 // cCarAIObject::IsTrackAIIsCrapAt()  (OG 0x00458680, 0x2b bytes; PS2 0x27fc30) -- static; true only when the
@@ -1034,32 +1046,6 @@ void cCarAIObject::Following(float dt)
     m_control.m_buttons[1] |= 1;
     m_control.m_buttons[1] &= ~2;
     m_control.m_buttons[1] &= ~4;
-}
-
-// cCarAIObject::~cCarAIObject() [scalar deleting destructor]  (OG 0x00455d20, 0x33 bytes) -- MSVC ??_G.
-// ANCHORED BY THE .rdata VTABLE: it is slot 0 of 0x00532180, and that vtable is provably cCarAIObject's
-// (slot 4 = InitialiseObject 0x00455d60, slot 21 = GetObjectSize 0x00455ce0, slot 22 =
-// SwitchingToAIControl, slot 26 = EndCutScene -- all attested cCarAIObject rows; the table ends at slot 27
-// and slot 28 is already a float). That vtable entry is the ONLY dword in the entire image pointing at
-// 0x00455d20, so nothing else reaches it.
-//
-// **THE CLASS'S OWN ~cCarAIObject IS INLINED INTO THE ??_G** -- there is no call to a separate real dtor,
-// only the base one. So the three teardown steps are written out here, in OG order: restore the vptr,
-// decrement the live-instance counter, then chain the cObject base dtor 0x004a2ed0 (resolved by
-// arithmetic; already a byte-DONE row). The counter is the SAME global the ctor 0x00455ca0 increments
-// (`a1 18 f8 56 00 / 40 / a3 18 f8 56 00`, then stores the new value into +0x2a8 as the instance index),
-// which is what ties it to this class rather than to a base.
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-extern int cCarAIObject_vt;   // 0x00532180  the class vtable
-extern int DAT_0056f818;      // 0x0056f818  live-instance counter (ctor increments, dtor decrements)
-
-void *cCarAIObject::ScalarDeletingDtor(char flags)
-{
-    *(int **)this = &cCarAIObject_vt;
-    --DAT_0056f818;
-    ((cObject *)this)->RealDtor();   // cObject::~cObject 0x004a2ed0 (real base destructor)
-    if (flags & 1) operator delete(this);
-    return this;
 }
 
 // cCarAIObject::UpdateObject(float)  (OG 0x004560f0, 0x8e2 bytes; PS2 UpdateObject__12cCarAIObjectFf

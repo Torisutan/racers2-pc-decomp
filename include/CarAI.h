@@ -4,8 +4,6 @@
 #ifndef CARAI_H
 #define CARAI_H
 
-struct sInitCarAIObject;
-
 // The percept-type dispatch order ExaminePerception walks: six int entries, each a percept type,
 // tried in table order so earlier entries win. PS2 attests the symbol as PerceptPriority.
 extern int PerceptPriority[6];   // 0x005320b8
@@ -28,6 +26,7 @@ struct cLegoWeapon;   // opaque here; DoWeaponUsage takes the weapon handle
 // Berg AI.cpp cluster, 0x00455d10 in the Car AI.cpp one (PS2 order matches cCarAIObject::HasAIReachedTarget
 // there) -- labels kept as recorded; TODO re-attribute by address.
 struct cLegoAIObject : cAIObject {
+    cLegoAIObject(eObjType type, sInitCObject *init) : cAIObject(type, init) { m_control.ClearData(); }
     int        m_i1f8;              // +0x1f8
     Vector     m_spawnPos;          // +0x1fc  IAmStuckHelpMe: node position raised 2.0 in Y
     Quaternion m_spawnOri;          // +0x208  IAmStuckHelpMe: line-of-sight orientation
@@ -98,10 +97,12 @@ struct cCarAIObject : cLegoAIObject {
     union { float m_rageLimit; unsigned int m_rageLimitBits; };   // +0x320
     int        m_i324;              // +0x324
     cGeneralMobile *m_m328;         // +0x328
-    // (PS2 attests the 0x0056f818 instance counter as the static cCarAIObject::RefCount; CarAI.cpp still
-    //  spells it DAT_0056f818 until the ??_G 0x00455d20 is retired onto a real virtual dtor.)
+    // PS2 MAP: cCarAIObject::RefCount in Car AI.cpp; PC ctor/dtor use the global at 0x0056f818.
+    static int RefCount;
 
-    cCarAIObject(sInitCarAIObject &init);   // 0x00455ca0 [declared-only ctor; masked reloc]
+    cCarAIObject(sInitCObject &init);       // 0x00455ca0 [inferred from the PC base-ctor argument]
+    // The real virtual destructor decrements RefCount; VC6 supplies the deleting destructor in slot 0.
+    virtual ~cCarAIObject() { --RefCount; } // PS2 __dt__12cCarAIObjectFv; PC deleting body 0x00455d20
     int GetObjectSize();   // 0x00455ce0 (PS2 cCarAIObject::GetObjectSize) -- return 0x32c
     virtual void objSlot4();   // 0x00455d60  InitialiseObject
     virtual void ResetObject();
@@ -145,10 +146,6 @@ struct cCarAIObject : cLegoAIObject {
     // one sets +0x2c8 where the cLegoAIObject one sets +0x260; both clear +0x26c. Two separate PS2 symbols
     // at two separate addresses (0x281400 vs 0x281490), so these are genuinely two functions, not an alias.
     void EndCutScene();
-    // 0x00455d20 -- MSVC ??_G, VTABLE SLOT 0 of the class vtable 0x00532180 (the ONLY dword in the whole
-    // image pointing here). The class's own ~cCarAIObject is INLINED into it: restore the vptr, decrement
-    // the live-instance counter @0x0056f818, then chain the cObject base dtor 0x004a2ed0.
-    void *ScalarDeletingDtor(char flags);
     // 0x004560f0 (PS2 UpdateObject__12cCarAIObjectFf 0x0027cac0, MAP:16245) -- cCarAIObject vtable
     // SLOT 6 (0x00532198). THE per-frame driver. Returns 1 (the sole `mov eax,1` is scheduled between the
     // third and fourth POP, which is what a plain `return 1` tail of a non-void function costs).

@@ -71,6 +71,9 @@ struct sAITargetSlot {
 // handed to cAISupervisor::FindWhereIAm / FindNextPoint / IsPointInFront. Names [inferred].
 struct cAISupervisor;
 struct cAIObject : cObject {
+    // The AI-family bases pass their object category and spawn descriptor through to cObject.
+    // This inline constructor is used by cLegoAIObject's base chain; no separate PC body is present.
+    cAIObject(eObjType type, sInitCObject *init);
     cGeneralMobile *m_mobile;                   // +0x58  the mobile this AI drives (GetAIObject's key)
     cControlData    m_control;                  // +0x5c  PAL Mech factory calls ClearData here
     cAISupervisor  *m_supervisor;               // +0x60
@@ -93,6 +96,10 @@ struct cAIObject : cObject {
     // sweep; cCarAIObject::UpdateObject drives it once every 250 frames.
     void PerceiveEnvironment();
 };
+
+inline cAIObject::cAIObject(eObjType type, sInitCObject *init)
+    : cObject(type, init, 0)
+{}
 
 // LAYOUT ADDED 30.11.2026 (AI System.cpp raw cleanup), sizeof 0x90c (GetObjectSize). Offsets from
 // InitialiseObject 0x004b6060 / RegisterAISection / RecurseDistToSection / GetAIObject. Section ids are
