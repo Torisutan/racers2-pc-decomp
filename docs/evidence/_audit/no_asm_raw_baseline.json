@@ -51,9 +51,6 @@
    "CHARARITH": 2,
    "OFFSET": 8
   },
-  "src/brick/BrickModifier.cpp": {
-   "OFFSET": 1
-  },
   "src/brick/LegoBricks.cpp": {
    "CHARARITH": 2,
    "OFFSET": 7

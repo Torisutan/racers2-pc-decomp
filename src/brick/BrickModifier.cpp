@@ -14,10 +14,11 @@
 // with no source yet.
 
 #include "LegoBricks.h"   // cLegoBrickObject (this method is declared there)
+#include "RenderObject.h" // cRenderObject::m_model (+0x08)
 
 // cLegoBrickObject::GetModelPointer()  (OG 0x004037e0, 0x07 bytes) — the brick's model, reached through the
 // sub-object @+0x48 (model @that+8).
 void *cLegoBrickObject::GetModelPointer()
 {
-    return *(void **)(((char *)this->cObject::m_renderObject) + 8);
+    return cObject::m_renderObject->m_model;
 }

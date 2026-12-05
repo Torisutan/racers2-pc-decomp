@@ -26,16 +26,16 @@ Byte-identical: **30.7 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,213 (30.7 %) | 144,403 (13.7 %) |
+| Byte-identical with the original | 2,214 (30.7 %) | 144,410 (13.7 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 860 | 319,878 |
+| Written, not yet byte-identical | 859 | 319,871 |
 | Not yet written | 4,083 | 568,371 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,779
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,778
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -67,7 +67,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/boulder/BoulderSpitter.cpp` | 4/4 | 100.0 % |
 | `src/brick/BrickBuilder.cpp` | 16/30 | 28.8 % |
 | `src/brick/BrickCollision.cpp` | 4/4 | 100.0 % |
-| `src/brick/BrickModifier.cpp` | 0/1 | 0.0 % |
+| `src/brick/BrickModifier.cpp` | 1/1 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
 | `src/brick/LegoBricks.cpp` | 13/14 | 64.2 % |
 | `src/builder/BuilderCommon.cpp` | 28/46 | 22.1 % |
