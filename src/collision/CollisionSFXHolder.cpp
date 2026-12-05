@@ -17,16 +17,8 @@ void cCollisionSFXManager::ShutDownObject()
 {
     cObject::ShutDownObject();
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    int i = m_soundCount - 1;
-    if (i >= 0) {
-        int *p = (int *)((char *)this + 0x5c + i * 4);
-        int n = i + 1;                               // trip count = count (lea ebx,[eax+1])
-        do {
-            ss->StopSound(*p);
-            p--;
-            n--;
-        } while (n != 0);
-    }
+    for (int i = m_soundCount - 1; i >= 0; i--)
+        ss->StopSound((int)m_sounds[i]);   // TODO: slot 15 is SfxRemoveSound(cSoundEffect*) (PAL); int signature shared by ~50 callers
 }
 
 // cCollisionSFXManager::CalculateImpactVolume(float)  (OG 0x0043cd30, 0x30 bytes; PS2 0x00369b50;

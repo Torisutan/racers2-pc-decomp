@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **13.6 %** of game code bytes `####..........................`  
-Byte-identical: **30.5 %** of game functions `#########.....................`
+Byte-identical: **30.6 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,204 (30.5 %) | 143,361 (13.6 %) |
+| Byte-identical with the original | 2,206 (30.6 %) | 143,428 (13.6 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 868 | 320,911 |
+| Written, not yet byte-identical | 866 | 320,844 |
 | Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,794
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,792
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -90,8 +90,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 5/8 | 13.5 % |
-| `src/collision/BoundingBox.cpp` | 4/5 | 93.4 % |
-| `src/collision/CollisionSFXHolder.cpp` | 3/4 | 74.9 % |
+| `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
+| `src/collision/CollisionSFXHolder.cpp` | 4/4 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 3/6 | 19.5 % |
 | `src/collision/ScInterface.cpp` | 11/12 | 65.5 % |

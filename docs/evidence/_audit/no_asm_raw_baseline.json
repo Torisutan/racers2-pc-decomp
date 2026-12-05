@@ -105,12 +105,6 @@
   "src/clouds/Clouds.cpp": {
    "OFFSET": 1
   },
-  "src/collision/BoundingBox.cpp": {
-   "OFFSET": 1
-  },
-  "src/collision/CollisionSFXHolder.cpp": {
-   "OFFSET": 1
-  },
   "src/collision/ScHierarchy.cpp": {
    "OFFSET": 29
   },

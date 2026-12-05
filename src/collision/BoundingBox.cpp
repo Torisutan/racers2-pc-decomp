@@ -24,26 +24,25 @@ struct cBoundingBox {
     Vector mn;   // +0x00
     Vector mx;   // +0x0c
     cBoundingBox();   // FUN_004f9100
+    void Reset();     // FUN_004f9150
 };
-
-void __fastcall AABB_Reset(float *box);   // FUN_004f9150 (defined below)
 
 // FUN_004f9100 -- cBoundingBox default ctor: reset both corners to zero, return this.
 cBoundingBox::cBoundingBox()
 {
-    AABB_Reset((float *)this);
+    Reset();
 }
 
 // FUN_004f9150 -- zero the box's two corners (6 floats). = PS2 cBoundingBox::Reset() (inlined on PS2;
-// kept as a free __fastcall here to preserve the byte-match calling convention).
-void __fastcall AABB_Reset(float *box)
+// a real member since 2026-12-05; the old free __fastcall AABB_Reset(float*) was a stand-in).
+void cBoundingBox::Reset()
 {
-    box[0] = 0;
-    box[1] = 0;
-    box[2] = 0;
-    box[3] = 0;
-    box[5] = 0;
-    box[4] = 0;
+    mn.x = 0;
+    mn.y = 0;
+    mn.z = 0;
+    mx.x = 0;
+    mx.z = 0;
+    mx.y = 0;
 }
 
 // FUN_004f9170 -- pull a corner down to the component-wise minimum of dst and src.
