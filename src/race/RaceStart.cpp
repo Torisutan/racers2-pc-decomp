@@ -11,7 +11,10 @@ int CmdLine_HasArg(char *arg);                   // 0x004b4a60 [inferred PC name
 int CmdLine_GetArgValue(char *arg, char *out, int outsize); // 0x004b4a80 [inferred PC name]
 
 // Start-light timing and power constants [names inferred].
+static const float kStartScriptDelay = 0.0f;          // 0x0052f7b8
+static const float kStartCountdownDelay = 5.0f;       // 0x0052f7bc, 2 seconds in PAL
 static const float kStartLightInterval = 0.8f;       // 0x0052f7c0
+static const float kStartReleaseDuration = 2.0f;      // 0x0052f7cc
 static const float kStartLinePowerWindow = 0.25f;    // 0x0052f7d0
 static const float kMaxStartLinePower = 1.0f;        // 0x0052f7d4
 static const float kMinStartLinePower = 0.25f;       // 0x0052f7d8
@@ -240,21 +243,21 @@ int cStartOfRace::objSlot6(float dt)
 
     case 1:
         m_elapsedTime += dt;
-        if (m_elapsedTime >= 0.0f) {
+        if (m_elapsedTime >= kStartScriptDelay) {
             gTheGameManager.SetCamerasActive();
             m_elapsedTime = 0.0f;
-            if (g_raceMgr->m_restartArg == 0) {
-                m_script = GetStartOfRaceScript();
-                if (!m_script) {
-                    m_state = 3;
-                    RestartTimersAndObjects();
-                } else {
-                    m_script->Activate(gpRaceData->m_racers[0], 1);
-                    m_state = 2;
-                }
-            } else {
+            if (g_raceMgr->m_restartArg) {
                 m_state = 3;
                 RestartTimersAndObjects();
+            } else {
+                m_script = GetStartOfRaceScript();
+                if (m_script) {
+                    m_script->Activate(gpRaceData->m_racers[0], 1);
+                    m_state = 2;
+                } else {
+                    m_state = 3;
+                    RestartTimersAndObjects();
+                }
             }
         }
         break;
@@ -272,7 +275,7 @@ int cStartOfRace::objSlot6(float dt)
 
     case 3:
         m_elapsedTime += dt;
-        if (m_elapsedTime >= 5.0f) {
+        if (m_elapsedTime >= kStartCountdownDelay) {
             m_lightsMgr->Begin(1);
             m_state = 4;
             m_elapsedTime = 0.0f;
@@ -305,7 +308,7 @@ int cStartOfRace::objSlot6(float dt)
 
     case 5:
         m_elapsedTime += dt;
-        if (m_elapsedTime > 2.0f)
+        if (m_elapsedTime > kStartReleaseDuration)
             m_state = 6;
         break;
 

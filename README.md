@@ -21,15 +21,15 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.7 %** of game code bytes `####..........................`  
+Byte-identical: **13.8 %** of game code bytes `####..........................`  
 Byte-identical: **30.7 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,216 (30.7 %) | 144,757 (13.7 %) |
+| Byte-identical with the original | 2,217 (30.7 %) | 145,511 (13.8 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
 | Written, not yet byte-identical | 857 | 319,524 |
-| Not yet written | 4,083 | 568,371 |
+| Not yet written | 4,082 | 567,617 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -215,7 +215,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/race/RaceControl.cpp` | 18/22 | 62.1 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
-| `src/race/RaceStart.cpp` | 21/24 | 58.5 % |
+| `src/race/RaceStart.cpp` | 22/25 | 69.9 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |

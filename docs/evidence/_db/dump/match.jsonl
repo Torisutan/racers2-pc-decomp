@@ -210,6 +210,7 @@
 [4260800, "src/race/RaceStart.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T16:20:40", null]
 [4260976, "src/race/RaceStart.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/race/RaceStart.cpp:227 cStartOfRace::ShutDownObject", "2026-11-27T09:05:49", null]
 [4260976, "src/race/RaceStart.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T16:20:41", null]
+[4261024, "src/race/RaceStart.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T12:03:19", null]
 [4261808, "src/race/RaceStart.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/race/RaceStart.cpp:238 cStartOfRace::End", "2026-11-27T09:05:49", null]
 [4261808, "src/race/RaceStart.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2 --og-lst (slice-desync row)", "2026-12-02T16:22:58", null]
 [4261824, "src/race/RaceStart.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/race/RaceStart.cpp:249 cStartOfRace::RestartTimersAndObjects", "2026-11-27T09:05:49", null]
