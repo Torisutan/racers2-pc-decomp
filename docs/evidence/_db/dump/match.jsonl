@@ -2419,6 +2419,7 @@
 [4968224, "src/genmobile/GenMobile.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/genmobile/GenMobile.cpp:83 cGeneralMobile::PreparePhysics", "2026-11-27T09:05:49", null]
 [4968224, "src/genmobile/GenMobile.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:46", null]
 [4968240, "src/genmobile/GenMobile.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/genmobile/GenMobile.cpp:63 cGeneralMobile::RelinkToOcclusion", "2026-11-27T09:05:49", null]
+[4968240, "src/genmobile/GenMobile.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T08:23:00", null]
 [4968288, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/genmobile/GenMobile.cpp:127 (*(int *)((char *)this + 0x184) != 0 ||"]
 [4969184, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/particles/Particles.cpp:175 int *p = (int *)(pool + 0x20);"]
 [4969456, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/particles/Particles.cpp:66 *(int *)((char *)r + 1224) = 0;"]

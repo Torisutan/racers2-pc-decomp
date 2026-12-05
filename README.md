@@ -26,16 +26,16 @@ Byte-identical: **30.5 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,197 (30.5 %) | 142,836 (13.5 %) |
+| Byte-identical with the original | 2,198 (30.5 %) | 142,869 (13.5 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 875 | 321,436 |
+| Written, not yet byte-identical | 874 | 321,403 |
 | Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,810
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,809
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -145,7 +145,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamecontrol/GameControl.cpp` | 20/29 | 41.9 % |
 | `src/gamedata/CarLockData.cpp` | 25/28 | 86.0 % |
 | `src/gamedata/GameData.cpp` | 1/2 | 15.9 % |
-| `src/genmobile/GenMobile.cpp` | 10/12 | 46.9 % |
+| `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |
 | `src/genstatic/GenStatic.cpp` | 2/4 | 12.5 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
 | `src/hud/Hud.cpp` | 23/31 | 66.9 % |

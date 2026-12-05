@@ -60,13 +60,13 @@ void cGeneralMobile::ShutDownObject()
 // The three arguments are pushed right-to-left, so they read (renderInfo, radius, pos) in source order.
 void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer *det)
 {
-    char *t = (char *)this;
     // The radius is read into a NAMED LOCAL first: the OG evaluates it BEFORE the other two arguments
     // (`fld [ecx+50h]` is the very first instruction) and passes it through the x87 stack via
-    // `fstp [esp]`. Passing the dereference inline instead makes MSVC copy it as an integer dword
-    // (`mov edx,[ecx+50h]` / `push edx`), which is a 7-instruction LOGIC divergence.
-    float radius = *(float *)(t + 0x50);
-    det->RelinkMobile(*(char **)(t + 0x48) + 0x9c, radius, t + 0x4c);
+    // `fstp [esp]`. Passing the member inline instead makes MSVC copy it as an integer dword
+    // (`mov edx,[ecx+50h]` / `push edx`), which is a 7-instruction LOGIC divergence. Same shape as
+    // cObject::LinkToOcclusion (ObjectControl.cpp), which also stages the radius in a local.
+    float radius = m_occlRadius;
+    det->RelinkMobile(&cObject::m_renderObject->m_position, radius, &m_occlState);
 }
 
 // cGeneralMobile::UpdatePhysics()  (OG 0x004bcf10, 0x08 bytes; PS2 0x00303790, vtable slot) — tail-call the
