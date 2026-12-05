@@ -355,7 +355,7 @@ int cCinematicEvent::MakePhysics(void *obj)
         p->m_collObj = 0;
         p->quat = q;
         p->f50 = 0;
-        p->f54 = 0;
+        p->m_restitution = 0;
         p->f58 = 0;
         *(int **)p = &cFadableBase_vt58;   // the vptr @+0x00 (was `p->vt` before cAtomPhysics became polymorphic)
         p->pos = v;

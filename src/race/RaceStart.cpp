@@ -625,3 +625,55 @@ void cStartOfRace::objSlot4()
         *f = (*f & 0xffbfffff) | 0x400000;
     }
 }
+
+// PC 0x0040fbc0, PAL 0x002b4780. Bind the three authored materials, then
+// arm the countdown at the lap checkpoint when the start sequence advances.
+void cStartLightsManager::Begin(int mode)
+{
+    if (mode == 0) {
+        m_lightSlots[0] = gpRenderer->GetMaterial((unsigned char *)"LIGHT1");
+        m_lightSlots[1] = gpRenderer->GetMaterial((unsigned char *)"LIGHT2");
+        m_lightSlots[2] = gpRenderer->GetMaterial((unsigned char *)"LIGHT3");
+        for (int i = 0; i < 3; ++i) {
+            if (m_lightSlots[i]) {
+                m_lightSlots[i]->props.m_colour0 = sColour(0, 0, 0, 0);
+                m_lightSlots[i]->props.m_colour10 = sColour(0, 0, 0, 0);
+                m_lightSlots[i]->props.m_lightColour = sColour(0.1f, 0.1f, 0.1f, 0);
+            }
+        }
+    } else {
+        cCheckPointSupervisor *supervisor = gTheGameManager.m_raceMgr->m_checkPoints;
+        m_checkPoint = supervisor->m_checkPoints[supervisor->m_lapCheckPoint - 1];
+        Matrix rotation = *m_checkPoint->m_physics->GetRotationMat();
+        Vector position(0.0f, 0.1f, -2.0f);
+        position *= rotation;
+        position += m_checkPoint->m_polygon.centre;
+        static_cast<cPointLight *>(m_lightObject)->m_position = position;
+        static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
+        m_sequence = 0;
+        m_sequenceTimeRemaining = kStartLightInterval;
+        m_lights.Initialise();
+        m_lights.SetupLights();
+    }
+}
+
+#include "InitSoundEffect.h"
+
+// PC 0x0040f7e0, PAL 0x002b4290. Function-local resources and compiler-generated
+// guard/destructor registration, with the original sound descriptor constructor.
+void cStartLightsManager::LoadStartSounds()
+{
+    if (m_sounds[0] == 0 && m_sounds[1] == 0) {
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+        String24 name321("321");
+        String24 nameGo("Go");
+        static sFileName Filename321("Game Data\\sounds\\common\\321.vag");
+        static sFileName FilenameGo("Game Data\\sounds\\common\\Go.vag");
+        static sInitSoundEffect Effect321(name321, Filename321, m_objName);
+        static sInitSoundEffect EffectGo(nameGo, FilenameGo, m_objName);
+        sound->SfxAddSound(&Effect321, this, 0);
+        sound->SfxAddSound(&EffectGo, this, 0);
+        m_sounds[0] = sound->SfxGetSound(this, &name321);
+        m_sounds[1] = sound->SfxGetSound(this, &nameGo);
+    }
+}

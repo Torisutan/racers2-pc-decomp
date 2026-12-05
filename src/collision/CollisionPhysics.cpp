@@ -6,6 +6,36 @@ static inline Vector Cross(const Vector &a, const Vector &b)
     return Vector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
+// PC 0x004fc050, PAL 0x00212c20 (Collision Physics.cpp).
+void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollisionInfo &contact)
+{
+    Vector zero(0.0f, 0.0f, 0.0f);
+    body.v14 = zero;
+    body.v20 = zero;
+    float speed = contact.cz * contact.impulse.z + contact.cy * contact.impulse.y
+                + contact.impulse.x * contact.cx;
+    if (speed < 0.0f) {
+        float magnitude = -(body.restitution + 1.0f) * speed;
+        const Vector &r = contact.hitPoint;
+        Vector spin;
+        spin.z = r.x * contact.cy - r.y * contact.cx;
+        spin.x = r.y * contact.cz - r.z * contact.cy;
+        spin.y = r.z * contact.cx - r.x * contact.cz;
+        spin *= *body.inverseInertia;
+        float effectiveMass = (spin.y * r.z - spin.z * r.y) * contact.cx
+                            + (spin.z * r.x - spin.x * r.z) * contact.cy
+                            + (spin.x * r.y - spin.y * r.x) * contact.cz + body.inverseMass;
+        magnitude /= effectiveMass;
+        body.v14.x = contact.cx;
+        body.v14.y = contact.cy;
+        body.v14.z = contact.cz;
+        body.v14.x *= magnitude;
+        body.v14.y *= magnitude;
+        body.v14.z *= magnitude;
+        body.v20 = Cross(r, body.v14);
+    }
+}
+
 // PC 0x004fc1f0, PAL 0x00212df0 (Collision Physics.cpp).
 void cCollisionPhysics::ObjectCollisionImpulse(cPhysicsCollInfo &a, cPhysicsCollInfo &b,
                                                cCollisionInfo &contact)
@@ -83,5 +113,44 @@ void cCollisionPhysics::MoveEmbeddedMobiles(cMobilePhysics *a, cMobilePhysics *b
         posB.z += displacementB * contact.normalCopy.z;
         a->SetPosition(posA);
         b->SetPosition(posB);
+    }
+}
+
+// PC 0x004fc4e0. Inlined into PAL MoveEmbeddedObject, 0x002132b0.
+float ComputeDisplacementAmount(float speed)
+{
+    float clamped;
+    if (speed < 5.0f)
+        clamped = 5.0f;
+    else if (speed > 20.0f)
+        clamped = 20.0f;
+    else
+        clamped = speed;
+    float fraction = (clamped - 5.0f) / 15.0f;
+    return fraction * (0.7f - 0.3f) + 0.3f;
+}
+
+// PC 0x004fc680, PAL 0x002132b0 (Collision Physics.cpp).
+void cCollisionPhysics::MoveEmbeddedObject(cMobilePhysics *body, cCollisionInfo &contact)
+{
+    if (!(contact.flags & 2)) {
+        const Vector &normal = contact.normalCopy;
+        float alignment = contact.cz * normal.z;
+        alignment += contact.cy * normal.y;
+        alignment += contact.cx * normal.x;
+        if (alignment >= 0.0f) {
+            const Vector &velocity = contact.impulse;
+            float speed = velocity.z * normal.z;
+            speed += velocity.y * normal.y;
+            speed += velocity.x * normal.x;
+            speed = -speed;
+            float scale = ComputeDisplacementAmount(speed);
+            Vector position = *body->GetPosition();
+            float displacement = scale * contact.dist;
+            position.x += displacement * normal.x;
+            position.y += displacement * normal.y;
+            position.z += displacement * normal.z;
+            body->SetPosition(position);
+        }
     }
 }

@@ -49,6 +49,7 @@ public:
     // .obj (src/motion/ObjectMotion.cpp) -- a DISTINCT .obj from this class's Object Control.cpp home.
     void StoreOldPQ();                                  // FUN_004e6a00 (PS2 StoreOldPQ__11cObjectListFv 0x217d20) [ATTESTED]
     void PassPositionInfoToCollisionSystem();           // FUN_004e6aa0 (PS2 ...__11cObjectListFv 0x217e70) [ATTESTED]
+    int RespondToCollisions(struct cCollisionInfo *&contacts); // PC 0x004e6ad0, PAL 0x00217f90
     // FUN_004e67c0 is really MoveAllObjects(float) (PS2 0x217930); the arg is a float delta reinterpreted as
     // bits by the caller. Name/type reattribution to MoveAllObjects(float) is a TODO (562B REIMPL).
     void RenderSetup(unsigned int delta);               // FUN_004e67c0 [= MoveAllObjects(float), TODO rename]

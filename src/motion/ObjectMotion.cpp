@@ -6,7 +6,7 @@
 //   * StoreOldPQ__11cObjectListFv                 PS2 0x217d20  -> PC FUN_004e6a00 (this file)
 //   * MoveAllObjects__11cObjectListFf             PS2 0x217930  -> PC FUN_004e67c0 (float delta)
 //   * PassPositionInfoToCollisionSystem__11cObjectListFv  PS2 0x217e70
-//   * RespondToCollisions__11cObjectListFRP14cCollisionInfo PS2 0x217f90 (huge solver)
+//   * RespondToCollisions__11cObjectListFRP14cCollisionInfo PS2 0x217f90 -> PC 0x004e6ad0
 //   * UpdateCollObjectPosition__7cObjectFv        PS2 0x217d90  -> PC FUN_004e6a30 (declared in ObjectControl.cpp)
 //   * ContactController (cContactForceController)  global @bss PS2 0x3d0670 size 0x665c
 // The earlier PC-inferred names for this cluster (cObjectList::PostMove / RenderSetup) were fictions;
@@ -16,6 +16,9 @@
 #include "ObjectList.h"
 
 #include "ForceObjects.h"   // cContactForceController
+#include "CollisionSystem.h"
+#include "MobilePhysics.h"
+#include "Object.h"
 
 // THE contact-force controller (PS2 .bss `ContactController` 0x3d0670, 0x665c, Object Motion.cpp). Defining it
 // here is what emits, in THIS .obj, its dynamic initializer (PC 0x004e66a0/0x004e66c0), the atexit
@@ -140,4 +143,134 @@ void cUpdObj::UpdateCollObjectPosition()
     }
 haveState:
     phys->collObj->Update(*phys->GetPosition(), *phys->GetRotationMat(), state);
+}
+
+static inline void SetCollisionBody(cPhysicsCollInfo &info, cMobilePhysics &body)
+{
+    info.linearMomentum = &body.m_linMomentum;
+    info.angularMomentum = &body.m_angMomentum;
+    info.inverseMass = body.m_invMass;
+    info.inverseInertia = &body.m_matD8;
+    info.restitution = body.m_restitution;
+}
+
+// PC 0x004e6ad0, PAL 0x00217f90 (Object Motion.cpp).
+int cObjectList::RespondToCollisions(cCollisionInfo *&contacts)
+{
+    if (!pCollisionSystem)
+        return 0;
+
+    int count = pCollisionSystem->FindCollision(contacts);
+    cCollisionInfo *contact = contacts;
+    for (int remaining = count; remaining > 0; --remaining, ++contact) {
+        cAtomPhysics *a = contact->bodyA;
+        cAtomPhysics *b = contact->bodyB;
+        if (!a->IsMobile(1)) {
+            contact->SwapObjects(0, a, b);
+            b = a;
+            a = contact->bodyA;
+        }
+
+        contact->secondHitPoint = *a->GetPosition();
+        const Vector &positionB = *b->GetPosition();
+        contact->secondHitPoint.x -= positionB.x;
+        contact->secondHitPoint.y -= positionB.y;
+        contact->secondHitPoint.z -= positionB.z;
+        contact->secondHitPoint += contact->hitPoint;
+        float depth = contact->dist;
+        contact->secondHitPoint.x += depth * contact->cx;
+        contact->secondHitPoint.y += depth * contact->cy;
+        contact->secondHitPoint.z += depth * contact->cz;
+    }
+
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        contact = contacts;
+        int appliedImpulse = 0;
+        for (int remaining = count; remaining > 0; --remaining, ++contact) {
+            cAtomPhysics *a = contact->bodyA;
+            cAtomPhysics *b = contact->bodyB;
+            // The dispatcher put the responsive mobile first. The spine models
+            // cMobilePhysics and its cAtomPhysics prefix as separate types.
+            cMobilePhysics *mobileA = (cMobilePhysics *)a;
+            cMobilePhysics *mobileB = (cMobilePhysics *)b;
+            const Vector &rA = contact->hitPoint;
+            const Vector &wA = mobileA->m_angVel;
+            Vector &velocity = contact->impulse;
+            velocity.x = wA.y * rA.z - wA.z * rA.y;
+            velocity.y = wA.z * rA.x - wA.x * rA.z;
+            velocity.z = wA.x * rA.y - wA.y * rA.x;
+            velocity += mobileA->m_vel;
+            if (b->IsMobile(0)) {
+                const Vector &rB = contact->secondHitPoint;
+                const Vector &wB = mobileB->m_angVel;
+                Vector velocityB(wB.y * rB.z - wB.z * rB.y,
+                                 wB.z * rB.x - wB.x * rB.z,
+                                 wB.x * rB.y - wB.y * rB.x);
+                velocityB += mobileB->m_vel;
+                velocity.x -= velocityB.x;
+                velocity.y -= velocityB.y;
+                velocity.z -= velocityB.z;
+            }
+
+            float normalSpeed = contact->cz * velocity.z + contact->cy * velocity.y + contact->cx * velocity.x;
+            if (normalSpeed <= -0.15f) {
+                contact->flags = 1;
+                a->flags &= ~2;
+                b->flags &= ~2;
+            } else if (normalSpeed >= 0.3f) {
+                contact->flags = 0x10;
+            } else {
+                contact->flags = 2;
+            }
+
+            int preventA = 0;
+            if (a->PreventCollisionImpulse(contact))
+                preventA = 1;
+            int preventB = b->PreventCollisionImpulse(contact);
+            if (!preventB && !preventA) {
+                a->CollisionEffectCallBack(contact);
+                b->CollisionEffectCallBack(contact);
+                if (contact->flags == 1) {
+                    appliedImpulse = 1;
+                    cPhysicsCollInfo infoA;
+                    SetCollisionBody(infoA, *mobileA);
+                    if (!b->IsMobile(0)) {
+                        cCollisionPhysics::MoveEmbeddedObject(mobileA, *contact);
+                        infoA.restitution *= b->m_restitution;
+                        cCollisionPhysics::TrackCollisionImpulse(infoA, *contact);
+                        a->CollisionCallBack(contact, infoA);
+                    } else if (!b->IsMobile(1)) {
+                        cCollisionPhysics::MoveEmbeddedObject(mobileA, *contact);
+                        cPhysicsCollInfo infoB;
+                        SetCollisionBody(infoB, *mobileB);
+                        cCollisionPhysics::ObjectCollisionImpulse(infoA, infoB, *contact);
+                        a->CollisionCallBack(contact, infoA);
+                        b->CollisionCallBack(contact, infoB);
+                    } else {
+                        cCollisionPhysics::MoveEmbeddedMobiles(mobileA, mobileB, *contact);
+                        cPhysicsCollInfo infoB;
+                        SetCollisionBody(infoB, *mobileB);
+                        cCollisionPhysics::ObjectCollisionImpulse(infoA, infoB, *contact);
+                        a->CollisionCallBack(contact, infoA);
+                        b->CollisionCallBack(contact, infoB);
+                        mobileB->m_linMomentum += infoB.v14;
+                        mobileB->m_angMomentum += infoB.v20;
+                        mobileB->UpdateVelAndw();
+                    }
+                    mobileA->m_linMomentum += infoA.v14;
+                    mobileA->m_angMomentum += infoA.v20;
+                    mobileA->UpdateVelAndw();
+                    if (a->m_owner->m_objControl & 2)
+                        a->m_owner->m_objControl &= ~2;
+                    if (b->m_owner->m_objControl & 2)
+                        b->m_owner->m_objControl &= ~2;
+                }
+            } else {
+                contact->flags &= 0x40;
+            }
+        }
+        if (!appliedImpulse)
+            break;
+    }
+    return count;
 }

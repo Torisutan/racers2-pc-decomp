@@ -126,8 +126,10 @@ struct cPhysicsCollInfo {
 };
 
 struct cCollisionPhysics {
+    static void TrackCollisionImpulse(cPhysicsCollInfo &body, cCollisionInfo &contact);
     static void ObjectCollisionImpulse(cPhysicsCollInfo &a, cPhysicsCollInfo &b, cCollisionInfo &contact);
     static void MoveEmbeddedMobiles(cMobilePhysics *a, cMobilePhysics *b, cCollisionInfo &contact);
+    static void MoveEmbeddedObject(cMobilePhysics *body, cCollisionInfo &contact);
 };
 
 // --- engine allocator (Memory.cpp) ---

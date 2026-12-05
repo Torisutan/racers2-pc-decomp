@@ -155,7 +155,9 @@ struct cAtomPhysics {
     Quaternion  quat;      // +0x10   built as identity, then normalised
     Vector      pos;       // +0x20   copied from owner+0x58
     Matrix      mat;       // +0x2c   derived from quat
-    int         f50, f54, f58;
+    int         f50;
+    float       m_restitution;  // +0x54 multiplied into the impact response (PC 0x004e6ad0, PAL 0x00217f90)
+    int         f58;
     // Surface-property accessors, BOTH oracle-named (Rigid Physics.cpp). ADDED 2026-08-20 -- non-virtual
     // member DECLARATIONS only: they add no data member and no vtable slot, so no layout moves.
     // Return type of GetSurfaceProps is proved by its CALLER 0x004a6460 (`mov esi,eax` then `rep movsd`
@@ -348,7 +350,9 @@ struct cMobilePhysics {
     Quaternion             m_quat;         // +0x10  orientation (GetQuaternion when unparented)
     Vector                 m_pos;          // +0x20  position    (GetPosition when unparented)
     Matrix                 m_rotMat;       // +0x2c  rotation matrix derived from m_quat (SetOrientation)
-    Vector                 m_v50;          // +0x50  copied from init+0x1c..+0x24 by the ctor; meaning TODO
+    float                  m_f50;          // +0x50  copied from init+0x1c by the ctor
+    float                  m_restitution;  // +0x54  same cAtomPhysics field
+    float                  m_f58;          // +0x58  copied from init+0x24 by the ctor
     Vector                 m_oldPos;       // +0x5c  StoreOldPQ / GetOldPQ
     Quaternion             m_oldQuat;      // +0x68  StoreOldPQ / GetOldPQ
     void                  *m_initData;     // +0x78  the init descriptor (ctor arg 2; Init re-reads pos/quat)

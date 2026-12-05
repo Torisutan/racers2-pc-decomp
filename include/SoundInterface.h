@@ -15,16 +15,23 @@
 //   slot 24  (vtable +0x60) = Stop()                       — GameControl teardown
 // (Other views of the SAME singleton — cSoundSystem::FadeOut/Restart, cObjSoundSys::StopObjectSound —
 // are separately-named per-TU structs, NOT part of this type; the getter is cast to them where needed.)
+struct sInitSoundEffect;
+struct cSoundEffect;
+struct String24;
+
 struct cSoundInterface {
     virtual void vp00(); virtual void vp01(); virtual void vp02(); virtual void vp03();
     virtual void vp04(); virtual void vp05(); virtual void vp06();
     virtual void UpdateSound(unsigned int frames);   // slot 7  (vtable +0x1c)
     virtual void vp08(); virtual void vp09(); virtual void vp10();
     virtual void MasterPauseSounds(int pause);      // slot 11 (+0x2c), PAL vtable entry 0x0039d304
-    virtual void vp12(); virtual void vp13(); virtual void vp14();
+    virtual void vp12();
+    virtual void SfxAddSound(sInitSoundEffect *init, void *owner, unsigned int flags); // slot 13, PAL 0x2ce300
+    virtual void vp14();
     virtual void StopSound(int handle);              // slot 15 (vtable +0x3c) [inferred] — stop one sound handle
     virtual void StopObjectSounds(void *obj);        // slot 16 (vtable +0x40) [inferred] — free every sound owned by obj (TODO: confirm PS2 name)
-    virtual void vp17(); virtual void vp18(); virtual void vp19();
+    virtual cSoundEffect *SfxGetSound(void *owner, String24 *name); // slot 17, PAL 0x2ce730
+    virtual void vp18(); virtual void vp19();
     virtual void vp20(); virtual void vp21(); virtual void vp22(); virtual void vp23();
     virtual void Stop();                             // slot 24 (vtable +0x60)
 

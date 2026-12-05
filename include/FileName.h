@@ -24,6 +24,8 @@
 struct sFileName {
     char name[128];  // +0x00  backslash-separated path, NUL-terminated
 
+    // PC Race Start 0x40f7e0 registers empty destructors for both static paths.
+    ~sFileName() {}
     sFileName();                           // FUN_004a2360  zero the buffer (ICF twin of sDirectoryName())
     sFileName(const char *s);              // FUN_004a2320  zero, then copy s
 

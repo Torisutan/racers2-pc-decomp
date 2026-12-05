@@ -25,8 +25,7 @@ struct cMatPropBlock {
         struct {
             // [inferred] Four RGBA groups. Begin/SetLightColour (PAL 2b4780/2b4c50)
             // clear the first two and illuminate the fourth, at +0x30.
-            float m_colour0[4], m_colour10[4], m_colour20[4];
-            float m_lightR, m_lightG, m_lightB, m_lightA;
+            sColour m_colour0, m_colour10, m_colour20, m_lightColour;
             int m_unknown40, m_unknown44;
             int m_blendMode;    // +0x48
         };
@@ -141,8 +140,7 @@ struct cMaterial {
 
     // [inferred] Begin/SetLightColour use the material's fourth RGBA group.
     void SetLightColour(const sColour &colour) {
-        props.m_lightR = colour.r; props.m_lightG = colour.g;
-        props.m_lightB = colour.b; props.m_lightA = colour.a;
+        props.m_lightColour = colour;
     }
     void Allocate(cMaterialProps *src, unsigned char maptype);     // 0x004c0510  (FLOOR)
     int  IsMaterialTheSame(cMaterial *other);                      // 0x004c05e0  (FLOOR)

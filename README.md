@@ -21,15 +21,15 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **14.0 %** of game code bytes `####..........................`  
-Byte-identical: **31.0 %** of game functions `#########.....................`
+Byte-identical: **14.2 %** of game code bytes `####..........................`  
+Byte-identical: **31.1 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,238 (31.0 %) | 148,312 (14.0 %) |
-| Reimplemented, accepted near-match | 60 | 24,205 |
-| Written, not yet byte-identical | 861 | 330,655 |
-| Not yet written | 4,056 | 553,454 |
+| Byte-identical with the original | 2,241 (31.1 %) | 149,761 (14.2 %) |
+| Reimplemented, accepted near-match | 61 | 24,695 |
+| Written, not yet byte-identical | 860 | 330,165 |
+| Not yet written | 4,053 | 552,005 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -91,7 +91,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 5/8 | 13.5 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
-| `src/collision/CollisionPhysics.cpp` | 2/3 | 30.2 % |
+| `src/collision/CollisionPhysics.cpp` | 3/4 | 35.0 % |
 | `src/collision/CollisionSFXHolder.cpp` | 4/4 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 3/6 | 19.5 % |
@@ -217,7 +217,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/race/RaceControl.cpp` | 20/23 | 35.2 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
-| `src/race/RaceStart.cpp` | 23/26 | 75.3 % |
+| `src/race/RaceStart.cpp` | 25/28 | 82.5 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
