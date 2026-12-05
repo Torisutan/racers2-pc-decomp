@@ -176,6 +176,8 @@ int cBonusPickup::UpdateObject(float dt)
 #include "FileName.h"            // sDirectoryName (0x80 = the rep movsd count of 32 dwords)
 #include "CollisionSystem.h"      // cCollisionSystem::DisableCollisions 0x004b9830
 #include "GenMobile.h"            // cGeneralMobile::InitialiseObject 0x004bced0 (the base)
+#include "BonusGames.h"           // cBonusGameManager::modelPath (+0xdc)
+#include "RaceData.h"             // gpRaceData @0x0053e3c0 -> m_terrain (+0x48)
 #include "Terrain2.h"             // cTerrain2::GetPmin 0x004c4140 / GetPmax 0x004c41a0
 
 struct sMyGenMobInit;   // 0x005780e0 [ORACLE NAME]; defined below, next to the globals it lives among
@@ -243,7 +245,6 @@ extern sMyGenMobInit myGenMobInit;               // 0x005780e0  [ORACLE NAME]
 // ARITHMETIC CONFIRMED: 0x005780e0 + 0x6c == 0x0057814c.
 extern sDirectoryName myGenMobInit_dirName;      // 0x0057814c == myGenMobInit + 0x6c
 
-extern void *g_terrainOwner53e3c0;               // 0x0053e3c0 (+0x48 = the cTerrain2)
 
 // cBonusPickup::InitialiseObject()  (OG 0x00495d30, 0x150 bytes) -- when the 0x800000 object flag is
 // CLEAR, publish the pickup's directory name into a global, allocate and construct the spawn object,
@@ -259,7 +260,7 @@ extern void *g_terrainOwner53e3c0;               // 0x0053e3c0 (+0x48 = the cTer
 void cBonusPickup::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        sDirectoryName dir(*(const char **)((char *)gTheGameManager.m_bonusGameMgr + 0xdc));
+        sDirectoryName dir(gTheGameManager.m_bonusGameMgr->modelPath);
         myGenMobInit_dirName = dir;      // == myGenMobInit + 0x6c; see the declaration for why
 
         // The standard MSVC `new` shape: call operator new, null-test, construct, and store the
@@ -294,7 +295,7 @@ void cBonusPickup::InitialiseObject()
 
     ((cGeneralMobile *)this)->InitialiseObject();
 
-    cTerrain2 *ter = *(cTerrain2 **)((char *)g_terrainOwner53e3c0 + 0x48);
+    cTerrain2 *ter = (cTerrain2 *)gpRaceData->m_terrain;   // the cLegoTerrain registers itself there
     // Both returns go through ONE reused sret temp, as the OG does (`lea eax,[esp+0x10]; push eax`).
     m_terrainMin = ter->GetPmin();
     m_terrainMax = ter->GetPmax();

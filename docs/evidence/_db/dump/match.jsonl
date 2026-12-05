@@ -2008,6 +2008,7 @@
 [4807408, "src/bonusgame/BonusGamePickups.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamePickups.cpp:384 cBonusPickup::StateActive", "2026-11-27T09:48:06", null]
 [4807408, "src/bonusgame/BonusGamePickups.cpp", "base", null, null, null, null, "BYTE-OK", "match_function_2", "2026-12-03T10:24:55", "_$E9 dyninit g_bpInvAirTime: raw-free source, byte-identical vs golden, targets VALUE-OK (1.0 divisor); rematch AMBIGUOUS twin with _$E6"]
 [4807984, "src/bonusgame/BonusGamePickups.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamePickups.cpp:269 cBonusPickup::InitialiseObject", "2026-11-27T09:05:49", null]
+[4807984, "src/bonusgame/BonusGamePickups.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:59:22", null]
 [4808432, "src/bonusgame/BonusGamePickups.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamePickups.cpp:384 cBonusPickup::StateActive", "2026-11-27T09:05:49", null]
 [4808432, "src/bonusgame/BonusGamePickups.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:24:19", null]
 [4808688, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamePickups.cpp:485 char *tp = (char *)this;"]

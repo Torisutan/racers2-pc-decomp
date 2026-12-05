@@ -31,10 +31,6 @@
   "src/bonusgame/ArcticBonusGame.cpp": {
    "OFFSET": 1
   },
-  "src/bonusgame/BonusGamePickups.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 1
-  },
   "src/bonusgame/BonusGamesCommon.cpp": {
    "OFFSET": 19
   },
