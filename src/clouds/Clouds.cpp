@@ -7,38 +7,11 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);                         // 0x004a41b0
 extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 
-#include "ArrayConstruct.h"   // ArrayConstruct 0x00401020 + TrivialElementCtor 0x00409190 (both declared-only)
-
-// cCloud::cCloud()  (OG 0x0046ae60, 0x34 bytes; PS2 `cCloud::cCloud()` 0x2f5930, 80B) — seed ONE cloud
-// record: mode word @+0 = 2, the SHORT @+8 = 0, then run the trivial element ctor over the four 0x18-byte
-// sub-records starting at +0x20.
-//
-// **cCloud IS A DIFFERENT CLASS FROM cClouds (plural)**, which owns the rest of this TU. PS2 Clouds.cpp
-// defines cClouds::InitialiseObject 0x2f5470 -> **cCloud::cCloud 0x2f5930** -> cClouds::ShutDownObject
-// 0x2f5980, and the PC runs 0x0046aab0 -> THIS -> 0x0046aea0: the middle entry on both platforms. It is a
-// CTOR (it returns `this` in eax), takes no arguments, and no existing row claims the name.
-//
-// The four calls are the SHARED generic helper 0x00401020 with the SHARED trivial element ctor 0x00409190
-// -- `ArrayConstruct(p, 8, 1, TrivialElementCtor)` per sub-record, exactly the spelling five other TUs
-// already use. The OUTER 4-iteration loop with stride 0x18 is written out here; only the inner call is the
-// helper.
-//
-// EXTENT: 5 bytes of 0x90 leading filler (InitialiseObject ends 0x0046ae5a); ends `c3` at +0x33.
-//
-// **THE +8 STORE IS A WORD, NOT A DWORD** (`66 c7 43 08 00 00`) -- a short/unsigned short, and writing it
-// as an int would not match.
-cCloud::cCloud()
+// OG 0x0046ae60; the quad member constructor inlined into PAL cCloud
+// 0x002f5930. PC 0x0046aba2 passes cloud+0x24, not the cloud itself.
+// Real cPolygonVertex/UV members produce the nested construction loop.
+sCloudQuad::sCloudQuad() : m_kind(2), m_flags(0)
 {
-    char *b = (char *)this;
-    *(int *)b = 2;
-    *(short *)(b + 8) = 0;
-
-    char *p = b + 0x20;
-    int n = 4;
-    do {
-        ArrayConstruct(p, 8, 1, TrivialElementCtor);
-        p += 0x18;
-    } while (--n);
 }
 
 // cClouds::ShutDownObject()  (OG 0x0046aea0, 0x51; PS2 ShutDownObject__7cCloudsFv 0x2f5980, vtable slot 7) —

@@ -221,18 +221,18 @@ void cCharacterBuilderManager::SetUpMiniFig()
     if (m_miniFigId == -1)
         m_miniFigId = gTheGameManager.m_secondaryMgr->GetMiniFig(m_miniFig);
 
-    char *bp = (char *)gTheGameManager.m_bodypartMgr;
-    m_torsoBase = *(int *)(bp + 0x460) - 8;
-    m_legsBase = *(int *)(bp + 0x468) - 8;
-    m_headBase = *(int *)(bp + 0x458) - 8;
-    int face = *(int *)(bp + 0x470) - 8;
+    cBodypartManager *bp = gTheGameManager.m_bodypartMgr;
+    m_torsoBase = bp->m_numTorsos - 8;
+    m_legsBase = bp->m_numLegs - 8;
+    m_headBase = bp->m_numHeads - 8;
+    int face = bp->m_numFaceRows - 8;
     m_faceBase = face;
 
-    int *saved = (int *)((char *)gpGameData + m_world * 0x10 + 0x7f6c);
-    int head  = saved[0] - m_headBase;
-    face      = saved[1] - face;
-    int torso = saved[2] - m_torsoBase;
-    int legs  = saved[3] - m_legsBase;
+    const sCharacterInfo &saved = gpGameData->m_characters[m_world];
+    int head  = saved.head - m_headBase;
+    face      = saved.face - face;
+    int torso = saved.torso - m_torsoBase;
+    int legs  = saved.legs - m_legsBase;
     if (head < 0 || head >= 8)   head = 0;
     if (face < 0 || face >= 8)   face = 0;
     if (torso < 0 || torso >= 8) torso = 0;

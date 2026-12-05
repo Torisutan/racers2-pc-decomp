@@ -13,6 +13,36 @@
 #include <limits.h>
 #include <math.h>
 
+// PC 0x004c4bf0, PAL 0x00311070.
+void cTerrain2::BuildCollisionMesh(scTerrain &terrain, int minX, int minZ, int maxX, int maxZ,
+                                    float minHeight)
+{
+    terrain.m_mesh.m_numTriangles = 0;
+    terrain.m_mesh.m_numVertices = 0;
+
+    int width = maxX - minX;
+    int depth = maxZ - minZ;
+    if (width * depth > 72) {
+        if (width > 9) {
+            width = 9;
+            minX = (maxX + minX - 9) / 2;
+            maxX = minX + 9;
+        }
+        if (depth > 8) {
+            depth = 8;
+            minZ = (minZ + maxZ - 8) / 2;
+            maxZ = minZ + 8;
+        }
+    }
+
+    if (!BuildCollisionVertices(terrain, minX, minZ, maxX, maxZ, minHeight)) {
+        terrain.m_mesh.m_numVertices = 0;
+        terrain.m_mesh.m_numTriangles = 0;
+    } else {
+        BuildCollisionTriangles(terrain, width, depth, minHeight);
+    }
+}
+
 // PC 0x004c4cb0, PAL 0x00311170.
 void cTerrain2::BuildCollisionTerrain(scTerrain &terrain, const Vector &centre, float radius)
 {

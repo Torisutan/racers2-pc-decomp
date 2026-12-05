@@ -42,7 +42,7 @@
   },
   "src/brick/BrickBuilder.cpp": {
    "CHARARITH": 2,
-   "OFFSET": 8
+   "OFFSET": 7
   },
   "src/brick/LegoBricks.cpp": {
    "CHARARITH": 2,
@@ -76,14 +76,10 @@
   },
   "src/characterbuilder/CharacterBuilder.cpp": {
    "ASM": 4,
-   "CHARARITH": 2,
-   "OFFSET": 4
+   "CHARARITH": 1
   },
   "src/circularthing/CircularThing.cpp": {
    "OFFSET": 75
-  },
-  "src/clouds/Clouds.cpp": {
-   "OFFSET": 1
   },
   "src/collision/ScHierarchy.cpp": {
    "OFFSET": 29
@@ -281,7 +277,7 @@
   },
   "src/render/Rendering.cpp": {
    "ASM": 4,
-   "OFFSET": 22
+   "OFFSET": 13
   },
   "src/renderobject/RenderObject.cpp": {
    "OFFSET": 3

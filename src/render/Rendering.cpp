@@ -844,30 +844,15 @@ void *__fastcall InitElemC4(void *elem)
     return elem;
 }
 
-// --- FUN_004abde0: NOT a reset helper -- the out-of-line ctor of the renderer's vertex-buffer class
-// (vtable 0x00535488, sizeof 0x50), called 5000x by the renderer ctor 0x004ab9e0 for the array @+0x28768
-// (stride 0x50). Its siblings 0x004abe30 / 0x004abe50 are now real ctors above (cDX8IndexBuffer,
-// cPS2Texture). Still raw: the class has a second, non-polymorphic base at +0x08 (the atexit dtor
-// 0x004ab470 converts with a null check `esi ? esi+8 : 0`), a vertex-format record (+0x08..+0x27:
-// 0, 0xc, -, 0x18, 0x20, 1, w 0xb, w 0, w 0) -- model it before de-rawing this one.
-
-void *__fastcall SubReset488(void *p)
+// 0x004abde0. Real vertex-buffer constructor; its source-buffer base is inline.
+cPS2VertexBuffer::cPS2VertexBuffer()
 {
-    char *b = (char *)p;
-    *(unsigned short *)(b + 0x24) = 0;
-    *(unsigned short *)(b + 0x22) = 0;
-    *(int *)(b + 0x1c) = 1;
-    *(unsigned short *)(b + 0x20) = 0xb;
-    *(int *)(b + 0x08) = 0;
-    *(int *)(b + 0x0c) = 0xc;
-    *(int *)(b + 0x14) = 0x18;
-    *(int *)(b + 0x18) = 0x20;
-    *(int *)(b + 0x28) = 0;
-    *(int *)(b + 0x30) = 0;
-    *(int *)(b + 0x3c) = 0;
-    *(int *)(b + 0x4c) &= 0xffffffcc;
-    *(int *)b = 0x535488;
-    return p;
+    m_storage = 0;
+    m_auxData = 0;
+    m_bit0 = 0;
+    m_bit1 = 0;
+    m_bit4 = 0;
+    m_bit5 = 0;
 }
 
 // 0x004abe30 -- cDX8IndexBuffer's ctor, out of line (called per element by the renderer ctor). The base

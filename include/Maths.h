@@ -95,9 +95,12 @@ struct Vector {
     Vector &TransposedMatMul(const Matrix &m);                                           // 0x004a4e50
     void LinearInterpolation(const Vector &from, const Vector &to, float t);            // 0x004a4ce0
 
-    // ALSO NOT DECLARED — GetLengthSquared. LR2.MAP demangles
-    // PARAMETERS only, so it attests no return types. Declaring them now would mean inventing
-    // signatures. Add each one as it is reconstructed, with its PC address.
+    // PAL 0x0028abe0 returns the sum of the three squared components in the float return register.
+    float GetLengthSquared() const
+    {
+        return y * y + z * z + x * x;
+    }
+
     // (Normalise was in this list until its return type was settled 2026-08-01; it IS declared below.
     //  Corrected 2026-08-13 -- the stale wording made a status.json row reject a target on the false
     //  ground that attempting it would mint an unresolved external.)

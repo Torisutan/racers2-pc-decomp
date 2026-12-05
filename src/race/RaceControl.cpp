@@ -513,7 +513,9 @@ extern float g_99999997952_52f79c;    // 0x0052f79c (= 1e+11f) "no minimum seen 
 // human's own MEAN lap time is compared against those two AI means: faster than the AI minimum-mean
 // nudges the difficulty UP by 0.03, slower than the AI maximum-mean nudges it DOWN by 0.03, and in
 // between leaves it alone. The scalar is g_storyMgr+0x1e28.
-// DEAD-THIS: neither build passes anything -- `this` is never touched.
+// Neither build reads `this` or calls a helper. The PC initializes the AI extrema
+// before testing the lap count, then traverses the selected human's lap history
+// with a separate cursor after storing both AI means.
 // PC 0x40e490 stores the two AI means before summing the human lap history.
 // PAL 0x2b2760 confirms the three loops and the +/-0.03 difficulty adjustment.
 void cRaceManager::AdjustDynamicDifficulty()
@@ -527,19 +529,21 @@ void cRaceManager::AdjustDynamicDifficulty()
         cLapTimer *timer = gpRaceData->m_racers[i]->m_checkPointInfo->m_timer;
         if (gpRaceData->m_players[i].m_control == 1) {
             if (timer->m_raceTime.whole + timer->m_raceTime.fraction < bestHum) {
-                bestHum = timer->m_raceTime.whole + timer->m_raceTime.fraction;
                 humIdx = i;
+                bestHum = timer->m_raceTime.whole + timer->m_raceTime.fraction;
             }
-        } else if (timer->m_numLaps > 0) {
-            aiCount++;
+        } else {
             float mx = 0.0f;
-            float mn = 1e11f;
-            for (int j = 0; j < timer->m_numLaps; j++) {
-                if (timer->m_lapTimes[j] > mx) mx = timer->m_lapTimes[j];
-                if (timer->m_lapTimes[j] < mn) mn = timer->m_lapTimes[j];
+            float mn = g_99999997952_52f79c;
+            if (timer->m_numLaps > 0) {
+                aiCount++;
+                for (int j = 0; j < timer->m_numLaps; j++) {
+                    if (timer->m_lapTimes[j] > mx) mx = timer->m_lapTimes[j];
+                    if (timer->m_lapTimes[j] < mn) mn = timer->m_lapTimes[j];
+                }
+                sumMin += mn;
+                sumMax += mx;
             }
-            sumMin += mn;
-            sumMax += mx;
         }
     }
     if (aiCount != 0) {
@@ -548,8 +552,9 @@ void cRaceManager::AdjustDynamicDifficulty()
             sumMin /= (float)aiCount;
             sumMax /= (float)aiCount;
             float sum = 0.0f;
-            for (int j = 0; j < timer->m_numLaps; j++)
-                sum += timer->m_lapTimes[j];
+            const float *time = timer->m_lapTimes;
+            for (int j = 0; j < timer->m_numLaps; j++, time++)
+                sum += *time;
             sum /= (float)timer->m_numLaps;
             float step = 0.0f;
             if (sum < sumMin)

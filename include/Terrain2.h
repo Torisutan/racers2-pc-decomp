@@ -154,7 +154,11 @@ struct cTerrain2 : cObject, cAtomPhysics {
     // Both methods use terrain-local coordinates. The mesh builder takes grid bounds.
     void  BuildCollisionTerrain(struct scTerrain &t, const Vector &centre, float radius); // PC 0x004c4cb0, PAL 0x00311170
     void  BuildCollisionMesh(struct scTerrain &t, int minX, int minZ, int maxX, int maxZ,
-                             float minHeight); // PC 0x004c4bf0, PAL 0x00311070 [declared-only]
+                             float minHeight); // PC 0x004c4bf0, PAL 0x00311070
+    int   BuildCollisionVertices(struct scTerrain &t, int minX, int minZ, int maxX, int maxZ,
+                                 float minHeight); // PC 0x004c46e0, PAL 0x00310b00 [declared-only]
+    void  BuildCollisionTriangles(struct scTerrain &t, int width, int depth,
+                                  float minHeight); // PC 0x004c4970, PAL 0x00310e80 [declared-only]
 };
 
 // Build-time guard for the layout note above: the base subobject must be exactly 0x5c so dataDir keeps its

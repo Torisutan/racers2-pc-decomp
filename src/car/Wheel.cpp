@@ -51,14 +51,16 @@ int cWheel::UpdatePhysics()
             UnlinkFromParent(0);
     } else {
         cAtomPhysics *body = m_objParent->m_physics;
-        Vector springAxis = m_suspensionAxis;
+        const Vector &localSpringAxis = m_suspensionAxis;
+        Vector springAxis = localSpringAxis;
         springAxis *= *body->GetRotationMat();
 
-        int groundIndex = m_passiveForce.pts[0].m_body == body;
-        cMaterialPoint &ground = m_passiveForce.pts[groundIndex];
-        m_contactOwner = ground.m_body->m_owner;
+        int groundIndex = 0;
+        if (m_passiveForce.pts[0].m_body == body)
+            groundIndex = 1;
+        m_contactOwner = m_passiveForce.pts[groundIndex].m_body->m_owner;
         Vector contact;
-        ground.GetWorldPos(contact);
+        m_passiveForce.pts[groundIndex].GetWorldPos(contact);
 
         Vector mount = m_wheelOffset;
         mount *= *body->GetRotationMat();
@@ -74,7 +76,7 @@ int cWheel::UpdatePhysics()
             length = 0.0f;
 
         Vector groundVelocity;
-        ground.GetWorldVel(groundVelocity);
+        m_passiveForce.pts[groundIndex].GetWorldVel(groundVelocity);
         Vector mountVelocity;
         MobilePhysics()->GetOffsetFromParentVelWS(m_wheelOffset, mountVelocity);
         Vector velocity = mountVelocity;
@@ -109,9 +111,10 @@ int cWheel::UpdatePhysics()
         slip.x *= -1.0f;
         slip.y *= -1.0f;
         slip.z *= -1.0f;
-        Vector tread(m_axleAxis.y * m_suspensionAxis.z - m_axleAxis.z * m_suspensionAxis.y,
-                     m_axleAxis.z * m_suspensionAxis.x - m_axleAxis.x * m_suspensionAxis.z,
-                     m_axleAxis.x * m_suspensionAxis.y - m_axleAxis.y * m_suspensionAxis.x);
+        Vector tread;
+        tread.z = m_axleAxis.x * localSpringAxis.y - m_axleAxis.y * localSpringAxis.x;
+        tread.x = m_axleAxis.y * localSpringAxis.z - m_axleAxis.z * localSpringAxis.y;
+        tread.y = m_axleAxis.z * localSpringAxis.x - m_axleAxis.x * localSpringAxis.z;
         tread *= rotation;
         m_treadVelocity = tread;
         float treadSpeed = m_f260 * m_radius;
@@ -163,7 +166,9 @@ int cWheel::UpdatePhysics()
         }
 
         MoveTheWheel(length, roadTorque);
-        if (car && car->DetachWheels())
+        if (!car)
+            return 1;
+        if (car->DetachWheels())
             UnlinkFromParent(0);
     }
     return 1;

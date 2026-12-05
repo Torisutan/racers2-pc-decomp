@@ -89,7 +89,7 @@ void vzPhysics::Transform(Vector *v)
 // vzVertexPack::Overflow(int)  (OG 0x00502c90, 0x21 bytes; PS2 0x002d4e70)
 int vzVertexPack::Overflow(int n)
 {
-    return n + elementCount > buffer->GetCapacity_v12();
+    return n + elementCount > buffer->GetNumVertices();
 }
 
 // vzTrianglePack::Overflow(int)  (OG 0x00502cc0, 0x29 bytes; PS2 0x002d4ec0)

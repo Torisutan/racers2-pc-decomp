@@ -99,7 +99,7 @@ struct cAIObject : cObject {
 // 1-BASED: section `id` lives at m_sections[id - 1] (the PC spells it both `+0x58 + id*4` and
 // `+0x5c + (id-1)*4`). Names [inferred].
 struct cAISupervisor : cObject {
-    int         m_i58;                           // +0x58  init+0x40
+    int         m_i58;                           // +0x58  section count from init+0x40 (FindWhereIAm)
     cAISection *m_sections[0x100];               // +0x5c..+0x45b
     int         m_i45c;                          // +0x45c init+0x3c
     int         m_i460;                          // +0x460 init+0x38
@@ -259,8 +259,8 @@ struct cAISection : cObject {
     int   m_links[8];                // +0x60
     int   m_links2[8];               // +0x80
     // +0xa0.. ADDED 02.12.2026 (Car AI.cpp raw cleanup): cCarAIObject::IAmStuckHelpMe / UpdateObject index
-    // a node record at +0xa8 + idx*0x24 (position @+0, direction @+0xc); 8 records fill the class exactly
-    // to its 0x1c8 GetObjectSize. Node count 8 is the fit, not an attested constant. Names [inferred].
+    // a node record at +0xa8 + idx*0x24. PAL InitialiseObject 0x002c3200 copies eight 36-byte records,
+    // with two 16-bit fields at the end of each. Names [inferred].
     int     _unkA0;                  // +0xa0
     float   m_fA4;                   // +0xa4  read as a float by cCarAIObject::UpdateObject [meaning TODO]
     struct sAINode {

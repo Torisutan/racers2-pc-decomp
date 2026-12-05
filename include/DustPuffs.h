@@ -36,14 +36,14 @@ struct cEffectDustPuffs : cEffectRenderer {
     int   tex;             // +0x80c  dust texture handle (-1 when unloaded)
     // size 0x810
 
-    // 0x00470710 (PS2 __ct__17cEffectDustPuffsFv) -- declared-only; the owning TU defines it. Called from
+    // 0x00470710 (PS2 __ct__16cEffectDustPuffsFv) -- declared-only; the owning TU defines it. Called from
     // cEffectsManager::InitialiseObject, which is the only site that constructs one.
     cEffectDustPuffs();
 
     void Initialise();                    // 0x00470740 (vtable slot 0): zero all 512 slots, load the dust texture
     int Update();                        // 0x00470850, PS2 0x00300120
     void Render();                        // 0x004709e0 (PS2 cEffectDustPuffs::Render, vtable slot 2)
-    void RenderDirectly(void *ctx);       // 0x00470a00 (PS2 RenderDirectly__17cEffectDustPuffsFPv 0x00300400)
+    void RenderDirectly(void *ctx);       // 0x00470a00 (PS2 RenderDirectly__16cEffectDustPuffsFPv 0x00300400)
     int  IsInitialised();                 // 0x004707b0 (PS2 cEffectDustPuffs::IsInitialised const) -- tex != -1
     void Shutdown();                      // 0x00470810 (PS2 cEffectDustPuffs::Shutdown, vtable slot 4)
     void FreeAllParticles();              // 0x004707c0 (PS2 cEffectDustPuffs::FreeAllParticles)

@@ -12,28 +12,7 @@
 
 struct cRGBA;
 
-// PC vtable 0x00535488 and PAL cPS2VertexBuffer vtable 0x0039b3d0.
-// GetVector(int) occupies slot 21 on PC and slot 22 on PAL.
-struct cVertexBuffer {
-    virtual void v00();
-    virtual int Open(int first, int count, int write, int flags);
-    virtual void Close(int write);
-    virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
-    virtual void SetDirectAccess(int enable);
-    virtual void v08(); virtual void v09(); virtual void v10();
-    virtual int GetVertexSize();
-    virtual int GetCapacity_v12();     // GetNumVertices on the PAL vtable
-    virtual int GetNumTextureCoords();
-    virtual char *GetVertexOffset(int index);
-    virtual int GetVectorOffset();
-    virtual int GetNormalOffset();
-    virtual int GetColourOffset();
-    virtual int GetTextureCoordsOffset();
-    virtual void SetVertex(int index);
-    virtual void SetNextVertex();
-    virtual Vector *GetVector();
-    virtual Vector *GetVector(int index);
-};
+#include "VertexBuffer.h"
 
 // The index buffer a vzTrianglePack writes into (LR2.MAP: SetBuffer__14vzTrianglePackFP16cPrimitiveBuffer).
 // Slots 1/2 match Models.cpp's cPrimBufView (+0x4 lock/reserve returning 1, +0x8 finalise(1,1)).

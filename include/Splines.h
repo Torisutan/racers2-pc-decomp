@@ -13,17 +13,7 @@
 // so it is defined in src/ai/AISystem.cpp -- audited BY ADDRESS, per the project rule. That is consistent
 // with a small header-defined class being emitted as a COMDAT into whichever .obj first needs it;
 // cAIQuad::MakeModel (0x004b5a60) is the plausible consumer there.
-struct cSourceVertexBuffer {
-    int            offset00;   // +0x00  position component offset      [inferred from flag bit 0]
-    int            offset04;   // +0x04  normal component offset        [inferred from flag bit 1]
-    int            offset08;   // +0x08  colour component offset        [inferred from flag bits 2|4]
-    int            offset0c;   // +0x0c  UV-set offset                  [inferred from flag bit 3]
-    int            size10;     // +0x10  running offset / total stride
-    int            count14;    // +0x14  UV-set count (caller argument)
-    unsigned short flags18;    // +0x18  the component flags
-    unsigned short field1a;    // +0x1a
+#include "VertexBuffer.h"
 
-    void Setup(unsigned int flags, int a, int uvCount, int align);   // 0x004b5f10 (PS2 0x21be60)
-};
 
 #endif // LR2_SPLINES_H

@@ -50,7 +50,8 @@ struct cBrickPosSource {
 // GetBrickBounds__13cBrickManagerFiiRC14sBCDGridVectorRQ213cBrickManager12sBrickBounds, and `Q2` is the
 // GNU-v2 nesting qualifier. Only the X and Z members are read by FlagCoveredBricks (hence
 // "BricksCoincideInXZ"); the Y pair is named by position and is [inferred].
-struct cBrickManager {
+struct cBrickManager : cObject {
+    virtual ~cBrickManager();
     struct sBrickBounds {
         int minX;   // +0x00
         int minY;   // +0x04  [inferred -- unread by the callers seen so far]
@@ -60,7 +61,6 @@ struct cBrickManager {
         int maxZ;   // +0x14
     };
 
-    char           _pad0[0x58];
     // +0x58/+0x5c -- world size of ONE grid step. MoveSelectedBrick (0x00401e00) scales dx and dz by +0x58
     // and dy by +0x5c before MoveThisBrick, so X and Z share a step and Y has its own. Names [inferred].
     float          gridStepXZ;         // +0x58
@@ -104,10 +104,10 @@ struct cBrickManager {
                             int c, int d, const sBCDGridVector &h);
     // NOTE: FlagCoveredBricks itself is ALREADY declared further down as [declared-only]; it is now DEFINED
     // in src/brick/BrickBuilder.cpp. Do not add a second declaration here.
-    void ShutDownObject();             // 0x00401420 (slot 7) base + grid + shut down/delete 36 bricks + destroy + free
-    int  GetObjectSize();              // 0x00467da0
+    virtual void objSlot7();           // ShutDownObject, 0x00401420 (slot 7) base + grid + shut down/delete 36 bricks + destroy + free
+    virtual int GetObjectSize();              // 0x00467da0
     int  GetCurrentBrickUniqueID();    // 0x00402050
-    void InitialiseObject();           // 0x004011b0 (vtable slot 4; PS2 0x2bdad0)
+    virtual void objSlot4();           // InitialiseObject, 0x004011b0 (vtable slot 4; PS2 0x2bdad0)
     void InitialiseGrid();             // 0x00402070
     void ClearGrid();                  // 0x004020c0
     void ShutDownGrid();               // 0x004020f0

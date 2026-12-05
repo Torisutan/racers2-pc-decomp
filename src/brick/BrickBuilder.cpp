@@ -47,31 +47,6 @@
 // sInitGeneralStatic. The exact headers used for the file object are NOT in the
 // surviving evidence -- do not guess them. See notes, "includes the draft needs".
 
-// TODO(view): line 84 of the original file opened a file-local view struct:
-//     struct sBrickMgrScalarDtor {   // line 84 (fragment abs_off 2827943)
-// used by the scalar deleting destructor at 0x00467db0. Its members are not in
-// the surviving evidence. include/BrickBuilder.h already declares the sibling
-// view `cBrickSub` (slot 0 ScalarDtor / slot 4 InitialiseObject / slot 7
-// ShutDownObject) -- decide whether sBrickMgrScalarDtor is redundant or must be
-// re-created.
-// TODO(view): the TU used a `cBrickMgrGrid2770` placeholder-virtual view for the
-// 0x00402770 callee (mentioned at corpus abs_off 973826). RESOLVED 2026-10-17: it is a plain
-// cBrickManager member -- declared-only in include/BrickBuilder.h as
-//   void GetGridPosFromWorldPos(const Vector &pos, sBCDGridVector &out);
-// No placeholder-virtual view is needed for it.
-
-// Restored 2026-10-17 in the attested positions: the extern at original file line 82 and the view
-// struct at line 84 (both are surviving grep hits, corpus frag 889 / abs_off 3408832 and frag 738 /
-// abs_off 2827943). sBrickMgrScalarDtor is the file-local MSVC `??_G` view the scalar deleting
-// destructor at 0x00467db0 was homed under; it shares cBrickManager's vtable.
-extern char g_vtblBrickManager;                 // 0x00532930 -- cBrickManager's vtable
-void operator delete(void *p);                  // 0x004a41b0 = GetMemorySys()->FreeMemory(p)
-
-struct sBrickMgrScalarDtor {
-    void *ScalarDeletingDtor(char flags);       // 0x00467db0  (the compiler-emitted ??_G shape)
-};
-
-
 // ===========================================================================
 // ROW 0x004011b0  size 0x252  state REIMPLEMENTED
 //   ps2_name : cBrickManager::InitialiseObject()  [PS2 0x2bdad0]
@@ -92,7 +67,7 @@ struct sBrickMgrScalarDtor {
  * Frame: 4 pushes (ebx/ebp/esi/edi) balanced by 4 pops, then `add esp,0x1ec`, `c3`.
  */
 /* TODO(0x004011b0) -- no surviving body; golden target is NONE (no golden -- floored REIMPLEMENTED) */
-void cBrickManager::InitialiseObject()
+void cBrickManager::objSlot4()
 {
     /* TODO(0x004011b0) -- body lost. read 0x004011b0..0x00401401; the size is banked, the body is not */
 }
@@ -143,7 +118,7 @@ eObjType::eObjType(int category)
 //   cObject::ShutDownObject 0x004a2fe0, cBrickSub::ShutDownObject (slot 7), cBrickSub::ScalarDtor (slot 0),
 //   DestroyALegoBrick 0x004042a0, cMemorySystem::FreeMemory (the brick-list buffer @+0x6c).
 /* TODO(0x00401420) -- no surviving body; golden target is NONE (floored REIMPLEMENTED at 95.3/100 CF) */
-void cBrickManager::ShutDownObject()
+void cBrickManager::objSlot7()
 {
     /* TODO(0x00401420) -- body lost. re-derive 0x00401420..0x0040148b; expect the [eax+esi] SIB floor */
 }
@@ -968,42 +943,9 @@ void cBrickManager::CreateEscapeList()
 // cBrickManager::GetObjectSize @0x2c0e90. `mov eax,imm; ret` is opt/backend-invariant.
 int cBrickManager::GetObjectSize() { return 0x550; }
 
-// ===========================================================================
-// ROW 0x00467db0  size 0x24  state DONE
-//   ps2_name : cBrickManager::~cBrickManager() [scalar deleting destructor]  (PS2 dtor 0x0026EF30 lives in Car Builder.cpp)
-//   golden   : src/brick/goldens/_ScalarDeletingDtor_sBrickMgrScalarDtor__QAEPAXD_Z.match
-// ===========================================================================
-// Two anchors survive as grep hits (corpus frag 738 abs_off 2827943, dup 739 / 2829013):
-//     file line  64: // cBrickManager::~cBrickManager() [scalar deleting destructor]  (OG 0x00467db0, 0x24 = 36 bytes,
-//     file line  84: struct sBrickMgrScalarDtor {
-// So the definition was homed under an MSVC `??_G`-style view struct named
-// sBrickMgrScalarDtor (golden basename _ScalarDeletingDtor_sBrickMgrScalarDtor__QAEPAXD_Z),
-// declared near the TOP of the file (line 84) and used at line ~64's comment block. The struct
-// body is LOST. include/BrickBuilder.h already models the sibling view `cBrickSub` (slot 0 =
-// ScalarDtor(char), slot 4 = InitialiseObject, slot 7 = ShutDownObject) -- decide whether to reuse
-// it or re-create sBrickMgrScalarDtor.
-/* TODO(0x00467db0) -- no surviving body; golden target is src/brick/goldens/_ScalarDeletingDtor_sBrickMgrScalarDtor__QAEPAXD_Z.match */
-// [GOLDEN] #match-v2 (exact operands):
-//   push esi | mov esi,ecx | mov dword ptr [esi],0x00532930 | call # | test byte ptr [esp+8],1 |
-//   jz # | push esi | call # | add esp,4 | mov eax,esi | pop esi | ret 4
-//   0x00532930 is cBrickManager's vtable (attested: `extern char g_vtblBrickManager; // 0x00532930`
-//   survives as a grep hit at file line 82, corpus frag 889 / 3408832). The two masked calls are the
-//   real destructor and `operator delete` -- read the OG to name them, do not assume.
-// DERIVED-BY-BYTES 2026-10-17 by the lock holder from the OG slice at 0x00467db0 (0x24 B read out of
-// the retail image), NOT recovered source. Both masked calls now have measured targets, resolved by
-// rel32 against the image bytes: 0x00467dbe + 0x3b112 = 0x004a2ed0 = cObject::~cObject() (the RealDtor
-// view, DONE in src/object/ObjectControl.cpp) and 0x00467dcb + 0x3c3e5 = 0x004a41b0 =
-// operator delete(void*) (DONE in src/memory/Memory.cpp). `f6 44 24 08 01` + `ret 4` fixes `char flags`
-// as a STACK argument of a thiscall, and the vtable store precedes the base-dtor call, so the derived
-// destructor is inlined here rather than called (the project's BattleControl.cpp / AISystem.cpp idiom).
-void *sBrickMgrScalarDtor::ScalarDeletingDtor(char flags)
-{
-    *(int **)this = (int *)&g_vtblBrickManager;   // 0x00532930 (declared `char` per the attested line 82)
-    ((cObject *)this)->RealDtor();            // cObject::~cObject -- 0x004a2ed0
-    if (flags & 1)
-        operator delete(this);                // 0x004a41b0
-    return this;
-}
+// OG scalar deleting destructor 0x00467db0; PAL 0x0026ef30.
+// A real virtual destructor generates ??_G, including the conditional delete.
+cBrickManager::~cBrickManager() {}
 
 // ===========================================================================
 // APPENDIX A -- cBrickManager::GetBrickBounds @ 0x00402680, 0xe9  (LEDGER ROW 0x00402680, DONE)

@@ -821,7 +821,14 @@ int cCarAIObject::DoPowerupCollect()
     return 1;
 }
 
-// PC 0x00456a00, PAL 0x0027d600 (Car AI.cpp).
+// Corner speed limits from the Car AI.cpp read-only constant pool. Names [inferred].
+static const float DefaultCoastSpeed = 20.0f;   // 0x00532090
+static const float DefaultBrakeSpeed = 35.0f;   // 0x00532094
+static const float WorldOneCoastSpeed = 15.0f;  // 0x00532098
+static const float WorldOneBrakeSpeed = 25.0f;  // 0x0053209c
+static const float MaxCornerSpeed = 60.0f;      // 0x005320a0
+
+// cCarAIObject::DecideWhereToGo(float) (OG 0x00456a00, 0x852 bytes; PAL 0x0027d600).
 void cCarAIObject::DecideWhereToGo(float dt)
 {
     const cAISection::sAINode *node = 0;
@@ -849,9 +856,9 @@ void cCarAIObject::DecideWhereToGo(float dt)
 
     const Matrix *matrix = m_mobile->GetRotationMat();
     Vector axis(matrix->m[2], matrix->m[5], matrix->m[8]);
-    if (direction.y * direction.y + direction.z * direction.z + direction.x * direction.x < 0.001f)
+    if (direction.GetLengthSquared() < 0.001f)
         direction = Vector(0.0f, 0.0f, 1.0f);
-    if (axis.y * axis.y + axis.z * axis.z + axis.x * axis.x < 0.001f)
+    if (axis.GetLengthSquared() < 0.001f)
         axis = Vector(0.0f, 0.0f, 1.0f);
     axis.Normalise();
     direction.Normalise();
@@ -866,7 +873,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
     matrix = m_mobile->GetRotationMat();
     Vector right(matrix->m[0], matrix->m[3], matrix->m[6]);
     axis = right;
-    if (axis.y * axis.y + axis.z * axis.z + axis.x * axis.x < 0.001f)
+    if (axis.GetLengthSquared() < 0.001f)
         axis = Vector(1.0f, 0.0f, 0.0f);
     axis.Normalise();
     float side = axis.y * direction.y + axis.z * direction.z + axis.x * direction.x;
@@ -895,7 +902,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         lateral.z = up.x * tangent.y - up.y * tangent.x;
         lateral.x = up.y * tangent.z - up.z * tangent.y;
         lateral.y = up.z * tangent.x - up.x * tangent.z;
-        if (lateral.y * lateral.y + lateral.z * lateral.z + lateral.x * lateral.x < 0.001f)
+        if (lateral.GetLengthSquared() < 0.001f)
             lateral = Vector(0.0f, 1.0f, 0.0f);
         else
             lateral.Normalise();
@@ -927,7 +934,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         float offset = m_trackOffset;
         if (offset < 0.0f)
             offset = -offset;
-        if (distanceFromLine < 10.0f && offset > 0.9f && m_speed > 20.0f) {
+        if (distanceFromLine < 10.0f && offset > 0.9f && m_speed > DefaultCoastSpeed) {
             m_control.m_driving.brake = 1;
             steer *= 1.0f + m_targetDist;
             m_stateTimer += dt;
@@ -952,11 +959,11 @@ void cCarAIObject::DecideWhereToGo(float dt)
         float coastSpeed;
         float brakeSpeed;
         if (gpRaceData->m_world == 1) {
-            coastSpeed = (60.0f - 15.0f) * corner + 15.0f;
-            brakeSpeed = (60.0f - 25.0f) * corner + 25.0f;
+            coastSpeed = (MaxCornerSpeed - WorldOneCoastSpeed) * corner + WorldOneCoastSpeed;
+            brakeSpeed = (MaxCornerSpeed - WorldOneBrakeSpeed) * corner + WorldOneBrakeSpeed;
         } else {
-            coastSpeed = (60.0f - 20.0f) * corner + 20.0f;
-            brakeSpeed = (60.0f - 35.0f) * corner + 35.0f;
+            coastSpeed = (MaxCornerSpeed - DefaultCoastSpeed) * corner + DefaultCoastSpeed;
+            brakeSpeed = (MaxCornerSpeed - DefaultBrakeSpeed) * corner + DefaultBrakeSpeed;
         }
         if (slowdown > 0) {
             if (slowdown > 50)
@@ -990,6 +997,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         m_desiredPathOffset = 0.0f;
     }
 
+    // Both builds inline the clamp and scale used by cControlData::SetAxis.
     float axisValue = steer;
     if (steer < -1.0f)
         axisValue = -1.0f;

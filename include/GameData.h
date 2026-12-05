@@ -7,6 +7,7 @@
 // 2026-07-21 (hygiene audit) so the canonical home matches the oracle owner .cpp; Story Control.cpp and
 // Game Control.cpp include this header (StoryControl.h re-exports it for existing includers).
 
+#include "CharacterInfo.h"
 #include "PlayerName.h"   // sPlayerName -- m_names[] is a by-value member array now
 
 // A 20-byte player-name buffer as stored in the sGameData table (POD view; the real sPlayerName has ctors).
@@ -64,6 +65,10 @@ struct sGameData {
     cTrackLockData m_runtimeTrackLock;     // +0x220 (0x20 bytes)
     cCarLockData   m_runtimeCarLock;       // +0x240 (4 bytes)
     cBestTimes     m_bestTimes;            // +0x244 (0x690 bytes; cHUD::SetRecordText)
+    // [inferred] two saved builder characters, PAL SetUpMiniFig 0x271950.
+    // PC Menu Begin iterates exactly two records at +0x7f6c, stride 0x10.
+    char _unrecovered8d4[0x7f6c - 0x8d4];
+    sCharacterInfo m_characters[2];       // +0x7f6c
     void SetPlayerName(const sPlayerName& name, int i);   // 0x0040ad30  store name[i] + notify the sink
 };
 // NAME IS ORACLE-ATTESTED (resolved 2026-07-30, closing a documented dead end -- the kickoff had this

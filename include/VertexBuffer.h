@@ -1,0 +1,155 @@
+#ifndef LR2_VERTEXBUFFER_H
+#define LR2_VERTEXBUFFER_H
+
+#include "Maths.h"
+#include "MemorySystem.h"
+
+struct cBGRA;
+struct cTextureUV;
+struct sPCVertexStorage;
+
+// Header-defined source buffer, attested in Models.cpp / Splines.cpp / PS2 Renderer Setup.cpp.
+// PC cPS2VertexBuffer's second base starts at +8; PAL destructor 0x2277c0 and
+// PC static destructor 0x4ab470 prove ownsData +0x1c and data +0x20 in this base.
+struct cSourceVertexBuffer {
+    int offset00;                 // position offset
+    int offset04;                 // normal offset
+    int offset08;                 // colour offset (not initialized by the default constructor)
+    int offset0c;                 // texture-coordinate offset
+    int size10;                   // vertex stride
+    int count14;                  // texture-coordinate count
+    unsigned short flags18;
+    unsigned short field1a;       // vertex count
+    short m_ownsData;             // +0x1c [inferred name]
+    short m_unknown1e;
+    char *m_data;                 // +0x20 [inferred name]
+    char *m_currentVertex;        // +0x24, AddVertices source cursor
+
+    cSourceVertexBuffer()
+    {
+        m_ownsData = 0;
+        field1a = 0;
+        count14 = 1;
+        flags18 = 0xb;
+        offset00 = 0;
+        offset04 = 0xc;
+        offset0c = 0x18;
+        size10 = 0x20;
+        m_data = 0;
+    }
+    ~cSourceVertexBuffer()
+    {
+        if (m_ownsData != 0 && m_data != 0)
+            cMemorySystem::GetMemorySys()->FreeMemory(m_data);
+    }
+    void Setup(unsigned int flags, int vertices, int uvCount, int align); // PC 0x4b5f10
+};
+
+// Interface order from PC 0x535488 and PAL 0x39b3d0. MSVC reverses each overload
+// group; declaring the nullary overload first produces the PC indexed-first slots.
+struct cVertexBuffer {
+    virtual void Delete() = 0;
+    virtual int Open(int first, int count, int write, int flags) = 0;
+    virtual void Close(int write) = 0;
+    virtual void AddVertices(cSourceVertexBuffer &, int) = 0;
+    virtual void AddVertices(cVertexBuffer &, int) = 0;
+    virtual void Copy(cSourceVertexBuffer &) = 0;
+    virtual void SetModifiable(int) = 0;
+    virtual void SetDirectAccess(int) = 0;
+    virtual void Optimise() = 0;
+    virtual void *GetHardwareBuffer() = 0;
+    virtual int GetFlags() = 0;
+    virtual int GetVertexSize() = 0;
+    virtual int GetNumVertices() = 0;
+    virtual int GetNumTextureCoords() = 0;
+    virtual char *GetVertexOffset(int) = 0;
+    virtual int GetVectorOffset() = 0;
+    virtual int GetNormalOffset() = 0;
+    virtual int GetColourOffset() = 0;
+    virtual int GetTextureCoordsOffset() = 0;
+    virtual void SetVertex(int) = 0;
+    virtual void SetNextVertex() = 0;
+    virtual Vector *GetVector() = 0;
+    virtual Vector *GetVector(int) = 0;
+    virtual Vector *GetNormal() = 0;
+    virtual Vector *GetNormal(int) = 0;
+    virtual cBGRA *GetColour() = 0;
+    virtual cBGRA *GetColour(int) = 0;
+    virtual cTextureUV *GetTextureCoord(int) = 0;
+    virtual cTextureUV *GetTextureCoord(int, int) = 0;
+    virtual void SetVector(const Vector &) = 0;
+    virtual void SetVector(int, const Vector &) = 0;
+    virtual void SetNormal(const Vector &) = 0;
+    virtual void SetNormal(int, const Vector &) = 0;
+    virtual void SetColour(const cBGRA &) = 0;
+    virtual void SetColour(int, const cBGRA &) = 0;
+    virtual void SetTextureCoord(int, const cTextureUV &) = 0;
+    virtual void SetTextureCoord(int, int, const cTextureUV &) = 0;
+
+    int m_modifiable;             // +4, PC 0x4e9df0 [inferred member name]
+};
+
+// The PC implementation keeps the PS2-attested class/interface names. The storage
+// members are PC-only, inferred from its 0x50-byte array stride and constructor.
+struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
+    cPS2VertexBuffer();           // PC 0x4abde0
+    ~cPS2VertexBuffer() { Delete(); }
+    virtual void Delete();
+    virtual int Open(int, int, int, int);
+    virtual void Close(int);
+    virtual void AddVertices(cSourceVertexBuffer &, int);
+    virtual void AddVertices(cVertexBuffer &, int);
+    virtual void Copy(cSourceVertexBuffer &);
+    virtual void SetModifiable(int);
+    virtual void SetDirectAccess(int);
+    // Optimise remains pure in the PC table, matching the original MSVC6 class.
+    virtual void *GetHardwareBuffer();
+    virtual int GetFlags();
+    virtual int GetVertexSize();
+    virtual int GetNumVertices();
+    virtual int GetNumTextureCoords();
+    virtual char *GetVertexOffset(int);
+    virtual int GetVectorOffset();
+    virtual int GetNormalOffset();
+    virtual int GetColourOffset();
+    virtual int GetTextureCoordsOffset();
+    virtual void SetVertex(int);
+    virtual void SetNextVertex();
+    virtual Vector *GetVector();
+    virtual Vector *GetVector(int);
+    virtual Vector *GetNormal();
+    virtual Vector *GetNormal(int);
+    virtual cBGRA *GetColour();
+    virtual cBGRA *GetColour(int);
+    virtual cTextureUV *GetTextureCoord(int);
+    virtual cTextureUV *GetTextureCoord(int, int);
+    virtual void SetVector(const Vector &);
+    virtual void SetVector(int, const Vector &);
+    virtual void SetNormal(const Vector &);
+    virtual void SetNormal(int, const Vector &);
+    virtual void SetColour(const cBGRA &);
+    virtual void SetColour(int, const cBGRA &);
+    virtual void SetTextureCoord(int, const cTextureUV &);
+    virtual void SetTextureCoord(int, int, const cTextureUV &);
+
+    sPCVertexStorage *m_storage;  // +0x30, GetHardwareBuffer / Delete
+    int m_unknown34;
+    int m_unknown38;
+    void *m_auxData;              // +0x3c, default constructor clears
+    int m_unknown40;
+    int m_unknown44;
+    int m_unknown48;
+    unsigned m_bit0 : 1;          // +0x4c, SetDirectAccess writes bits 0/1
+    unsigned m_bit1 : 1;
+    unsigned m_bit2 : 1;
+    unsigned m_bit3 : 1;
+    unsigned m_bit4 : 1;
+    unsigned m_bit5 : 1;
+    unsigned m_remainingFlags : 26;
+};
+
+typedef char SourceVertexBufferSizeCheck[(sizeof(cSourceVertexBuffer) == 0x28) ? 1 : -1];
+typedef char VertexBufferSizeCheck[(sizeof(cVertexBuffer) == 8) ? 1 : -1];
+typedef char PS2VertexBufferSizeCheck[(sizeof(cPS2VertexBuffer) == 0x50) ? 1 : -1];
+
+#endif

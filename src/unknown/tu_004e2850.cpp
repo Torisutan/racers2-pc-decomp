@@ -1563,6 +1563,100 @@ int cPS2Renderer::DoesMapTypeModifyVertices(int mapType)
     }
 }
 
+// PC 0x004e1960. PC-only DX8 map setup; no PAL twin. Names inferred.
+void cRenderSetupCache::Initialise()
+{
+    memset(m_setupOf, -1, sizeof(m_setupOf));
+    for (int i = 0; i < 10; ++i) {
+        m_mapCapabilities[i].available = 0;
+        m_mapCapabilities[i].priority = 1;
+    }
+    m_mapCapabilities[0].priority = 1;
+    m_mapCapabilities[5].priority = 2;
+    m_mapCapabilities[7].priority = 3;
+    m_mapCapabilities[6].priority = 7;
+    m_mapCapabilities[4].priority = 5;
+    m_mapCapabilities[1].priority = 6;
+    m_mapCapabilities[9].priority = 4;
+    m_mapCapabilities[2].priority = 8;
+    m_mapCapabilities[3].priority = 9;
+    m_mapCapabilities[0].available = 1;
+    m_mapStages[0].colourOp = D3DTOP_MODULATE;
+    m_mapStages[0].colourArg1 = D3DTA_TEXTURE;
+    m_mapStages[0].colourArg2 = D3DTA_DIFFUSE;
+    m_mapStages[0].alphaOp = D3DTOP_MODULATE;
+    m_mapStages[0].alphaArg1 = D3DTA_TEXTURE;
+    m_mapStages[0].alphaArg2 = D3DTA_DIFFUSE;
+    m_mapStages[0].flags = 0;
+    if (!(gMDRenderer.pCurObject->caps.DevCaps & D3DDEVCAPS_SEPARATETEXTUREMEMORIES)) {
+        m_mapStages[4].alphaOp = D3DTOP_SELECTARG2;
+        m_mapStages[4].colourOp = D3DTOP_ADDSIGNED;
+        m_mapStages[4].colourArg1 = D3DTA_TEXTURE;
+        m_mapStages[4].colourArg2 = D3DTA_CURRENT;
+        m_mapStages[4].alphaArg1 = D3DTA_TEXTURE;
+        m_mapStages[4].alphaArg2 = D3DTA_CURRENT;
+        m_mapStages[4].flags = 0;
+        if (AreMapOperationsAvailable(4))
+            m_mapCapabilities[4].available = 1;
+        m_mapStages[8].colourOp = D3DTOP_SUBTRACT;
+        m_mapStages[8].colourArg1 = D3DTA_TEXTURE | D3DTA_COMPLEMENT;
+        m_mapStages[8].colourArg2 = D3DTA_CURRENT | D3DTA_COMPLEMENT;
+        m_mapStages[8].alphaOp = D3DTOP_SELECTARG2;
+        m_mapStages[8].alphaArg1 = D3DTA_TEXTURE;
+        m_mapStages[8].alphaArg2 = D3DTA_CURRENT;
+        m_mapStages[8].flags = 0;
+        if (AreMapOperationsAvailable(8))
+            m_mapCapabilities[8].available = 1;
+        m_mapStages[1].colourOp = D3DTOP_ADDSMOOTH;
+        m_mapStages[1].colourArg1 = D3DTA_TEXTURE;
+        m_mapStages[1].colourArg2 = D3DTA_CURRENT;
+        m_mapStages[1].alphaOp = D3DTOP_SELECTARG2;
+        m_mapStages[1].alphaArg1 = D3DTA_TEXTURE;
+        m_mapStages[1].alphaArg2 = D3DTA_CURRENT;
+        m_mapStages[1].flags = 2;
+        if (!AreMapOperationsAvailable(1))
+            m_mapStages[1].colourOp = D3DTOP_ADDSIGNED;
+        if (AreMapOperationsAvailable(1))
+            m_mapCapabilities[1].available = 1;
+        m_mapStages[2].colourOp = D3DTOP_MODULATEALPHA_ADDCOLOR;
+        m_mapStages[2].colourArg1 = D3DTA_TEXTURE;
+        m_mapStages[2].colourArg2 = D3DTA_CURRENT;
+        m_mapStages[2].alphaOp = D3DTOP_SELECTARG2;
+        m_mapStages[2].alphaArg1 = D3DTA_TEXTURE;
+        m_mapStages[2].alphaArg2 = D3DTA_CURRENT;
+        m_mapStages[2].flags = 0;
+        if (AreMapOperationsAvailable(2))
+            m_mapCapabilities[2].available = 1;
+        m_mapStages[5].colourOp = D3DTOP_MODULATE;
+        m_mapStages[5].colourArg1 = D3DTA_TEXTURE;
+        m_mapStages[5].colourArg2 = D3DTA_CURRENT;
+        m_mapStages[5].alphaOp = D3DTOP_SELECTARG2;
+        m_mapStages[5].alphaArg1 = D3DTA_TEXTURE;
+        m_mapStages[5].alphaArg2 = D3DTA_CURRENT;
+        m_mapStages[5].flags = 0;
+        if (AreMapOperationsAvailable(5))
+            m_mapCapabilities[5].available = 1;
+        m_mapStages[6].colourOp = D3DTOP_BLENDTEXTUREALPHA;
+        m_mapStages[6].colourArg1 = D3DTA_TEXTURE;
+        m_mapStages[6].colourArg2 = D3DTA_CURRENT;
+        m_mapStages[6].alphaOp = D3DTOP_SELECTARG1;
+        m_mapStages[6].alphaArg1 = D3DTA_TEXTURE;
+        m_mapStages[6].alphaArg2 = D3DTA_CURRENT;
+        m_mapStages[6].flags = 0;
+        if (AreMapOperationsAvailable(6))
+            m_mapCapabilities[6].available = 1;
+        m_mapStages[7].colourOp = D3DTOP_BLENDFACTORALPHA;
+        m_mapStages[7].colourArg1 = D3DTA_TEXTURE;
+        m_mapStages[7].colourArg2 = D3DTA_CURRENT;
+        m_mapStages[7].alphaOp = D3DTOP_SELECTARG2;
+        m_mapStages[7].alphaArg1 = D3DTA_TEXTURE;
+        m_mapStages[7].alphaArg2 = D3DTA_CURRENT;
+        m_mapStages[7].flags = 0;
+        if (AreMapOperationsAvailable(7))
+            m_mapCapabilities[7].available = 1;
+    }
+}
+
 // 0x004e1c80. [inferred] PC-only D3D texture-operation capability query.
 int cRenderSetupCache::IsTextureOperationAvailable(D3DTEXTUREOP op)
 {

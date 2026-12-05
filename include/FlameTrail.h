@@ -21,7 +21,7 @@ struct sFlameTrailPoint {
     float  rest[5];                     // +0x0c..+0x1f  not yet modelled
 };
 struct sFlameTrail {
-    sFlameTrailPoint m_points[16];      // +0x000 (16 * 0x20; buffer-inited by the ctor's ArrayConstruct)
+    sFlameTrailPoint m_points[16];      // +0x000 (16 * 0x20; implicit point-array construction)
     int              m_state;           // +0x200 1 = live, 2 = closed
     short            m_count;           // +0x204 points in use
     unsigned short   m_mode;            // +0x206

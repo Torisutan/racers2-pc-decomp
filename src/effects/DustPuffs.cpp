@@ -31,7 +31,7 @@ void cEffectDustPuffs::Render()
 }
 
 // cEffectDustPuffs::RenderDirectly(void*)  (OG 0x00470a00, 0xc9 bytes; PS2
-// RenderDirectly__17cEffectDustPuffsFPv 0x00300400, vtable slot 3) -- draw the dust RING BUFFER. The live
+// RenderDirectly__16cEffectDustPuffsFPv 0x00300400, vtable slot 3) -- draw the dust RING BUFFER. The live
 // span runs from field804 to field808, clamped to the 512-slot capacity; slots are indexed `n & 0x1ff`.
 // Open the batch (mode 5), SCAN forward for the first valid particle and bind the batch from ITS
 // parameters, then draw every valid particle in the span -- restarting from field804, NOT from where the

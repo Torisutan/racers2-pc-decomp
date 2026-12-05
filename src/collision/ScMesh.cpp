@@ -47,9 +47,9 @@ int scMesh::Intersect(scSphere &sphere, scColl &coll)
     scTriangle *end = triangle + m_numTriangles;
     int hit = 0;
     for (; triangle != end; ++triangle) {
-        float distance = sphere.centre.x * triangle->normal.x +
-                         sphere.centre.z * triangle->normal.z +
-                         sphere.centre.y * triangle->normal.y - triangle->planeK;
+        const Vector &normal = triangle->normal;
+        float distance = (normal.z * sphere.centre.z + normal.x * sphere.centre.x) +
+                         normal.y * sphere.centre.y - triangle->planeK;
         if (MeshFAbs(distance) < sphere.radius && triangle->Intersect(sphere, distance, coll))
             hit = 1;
     }

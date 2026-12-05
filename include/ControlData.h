@@ -9,6 +9,7 @@
 struct cControlData {
     union {
         unsigned char m_buttons[2];   // +0x00  digital button bytes
+        // CarAI sets individual bits of byte 1. LegoCar::UpdateObject reads the drive and brake bits.
         struct {
             unsigned char otherButtons;
             unsigned char accelerate : 1;

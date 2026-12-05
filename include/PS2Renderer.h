@@ -30,6 +30,7 @@ struct sPCLight {
 };
 
 #include "Texture.h"
+#include "VertexBuffer.h"
 #include "RenderSetupCache.h"
 
 typedef unsigned long DWord;

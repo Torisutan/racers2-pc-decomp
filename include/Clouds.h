@@ -8,18 +8,31 @@
 #include "Renderer.h"   // cRenderer::UnloadTexture (0x4c0ee0)
 #include "Maths.h"      // Vector
 
+#include "PolygonVertex.h"
+
 struct sInitClouds;
-// cCloud -- ONE cloud record, DISTINCT FROM cClouds (plural) below. 0x94 bytes: PS2 `cCloud::cCloud()`
-// 0x2f5930 walks its member sub-objects up to exactly this+0x94, and cClouds strides its record array by
-// 0x94. Position/velocity from PS2 UpdateObject__7cCloudsFf (+0xc / +0x18). Names [inferred].
-// The PC ctor row 0x0046ae60 stores at +0/+8/+0x20, which does NOT fit this layout (PS2 stores at
-// +0x24/+0x2c/+0x34..): its identity is still open (likely the ctor of a member sub-object), see that row.
+// [inferred] quad member of cCloud. PC InitialiseObject 0x0046aba2
+// calls its ctor on cloud+0x24, advancing each cloud by 0x94.
+// PAL cCloud ctor 0x002f5930 inlines this member's construction.
+struct sCloudQuad {
+    sCloudQuad();              // 0x0046ae60
+    int m_kind;               // +0x00, constructed as 2
+    int m_mode;               // +0x04
+    unsigned short m_flags;   // +0x08, constructed as 0
+    unsigned short m_unk0a;   // +0x0a
+    int m_texture;            // +0x0c
+    cPolygonVertex m_vertices[4]; // +0x10
+};
+typedef char _chk_cloud_quad[(sizeof(sCloudQuad) == 0x70) ? 1 : -1];
+
+// PAL cCloud; field names [inferred] from PC/PAL InitialiseObject/UpdateObject.
 struct cCloud {
-    char   pad00[0xc];            // +0x00..+0x0b  not yet modelled
-    Vector m_pos;                 // +0x0c  drifted by m_vel each frame, x/z wrapped into the field
-    Vector m_vel;                 // +0x18
-    char   pad24[0x94 - 0x24];    // +0x24..+0x93  not yet modelled (PS2 ctor: int +0x24, short +0x2c, ...)
-    cCloud();   // 0x0046ae60
+    float m_width;             // +0x00
+    float m_height;            // +0x04
+    float m_layer;             // +0x08
+    Vector m_pos;              // +0x0c
+    Vector m_vel;              // +0x18
+    sCloudQuad m_quad;         // +0x24
 };
 
 struct cClouds : cObject {

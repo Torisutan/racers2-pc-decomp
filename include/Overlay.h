@@ -56,7 +56,9 @@ struct sTextStringProps {
 
 // cTextureUV — 8-byte UV pair, copied as two dwords. PROMOTED here 2026-11-30 from src/overlay/Overlay.cpp
 // (it was the only definition) because cOverlay now embeds two of them.
-struct cTextureUV { int u, v; };
+// PS2 cPolygonVertex ctor 0x00362f10 constructs an array of one empty
+// eight-byte UV value; PC 0x0046ae60 uses the shared empty constructor.
+struct cTextureUV { int u, v; cTextureUV() {} };
 
 // One overlay-quad UV corner. The cOverlayTextureManager ctor builds each record's 2-element corner pool with
 // ArrayConstruct(rec+8, 8, 2, TrivialElementCtor), so the corner is an 8-byte element. Names [inferred].
