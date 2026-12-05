@@ -14,7 +14,7 @@ shard can leave a few more reloc operands as counted residuals. Verdicts must st
   python tools/audit_parallel.py [-j 7] [--out scratch/baseline/audit_parallel_<date>.txt] [--compare FILE]
 Takes and releases the `build` claim itself (agent auditor-par). Exit 0 = GATE PASS (and compare equal).
 """
-import argparse, collections, datetime, os, re, subprocess, sys, time
+import argparse, collections, datetime, os, re, subprocess, sys, time, uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -49,10 +49,17 @@ def parse(text):
     return counts, finds, gate
 
 
-def claim(agent, ttl=120):
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'lr2.py'), 'claim', 'build', '--agent', agent,
-                        '--ttl', str(ttl), '--purpose', 'audit_parallel'], capture_output=True, text=True, cwd=ROOT)
-    return 'CLAIMED' in r.stdout, r.stdout.strip()
+def claim(agent, ttl=120, timeout=300):
+    deadline = time.monotonic() + timeout
+    while True:
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'lr2.py'), 'claim', 'build', '--agent', agent,
+                            '--ttl', str(ttl), '--purpose', 'audit_parallel'], capture_output=True, text=True, cwd=ROOT)
+        msg = r.stdout.strip()
+        if 'CLAIMED' in msg:
+            return True, msg
+        if not msg.startswith('BUSY ') or time.monotonic() >= deadline:
+            return False, msg
+        time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
 
 
 def main():
@@ -60,7 +67,9 @@ def main():
     ap.add_argument('-j', type=int, default=max(1, (os.cpu_count() or 4) - 1))
     ap.add_argument('--out')
     ap.add_argument('--compare', help='single-threaded audit_bytematch --all --quiet log to compare against')
-    ap.add_argument('--agent', default='auditor-par')
+    ap.add_argument('--agent', help='build-claim owner (defaults to a unique invocation id)')
+    ap.add_argument('--claim-timeout', type=int, default=300,
+                    help='seconds to wait for another build owner before failing (default: 300)')
     ap.add_argument('--no-claim', action='store_true', help='caller already holds the build claim (e.g. a spine run)')
     ap.add_argument('--no-targets', action='store_true',
                     help='skip the reloc TARGET stage (tools/reloc_target_check.py --all): what relocated operands '
@@ -69,8 +78,10 @@ def main():
                     help='skip the boundary stage (tools/audit_boundaries.py): split/merged/overlapping/unowned '
                          'functions and split/merged globals, ratcheted against boundaries_baseline.json')
     a = ap.parse_args()
+    if not a.agent:
+        a.agent = f'auditor-par-{os.getpid()}-{uuid.uuid4().hex[:8]}'
     if not a.no_claim:
-        ok, msg = claim(a.agent)
+        ok, msg = claim(a.agent, timeout=a.claim_timeout)
         if not ok:
             print('BUSY:', msg); return 3
     t0 = time.time()
@@ -87,7 +98,7 @@ def main():
         for i, sh in enumerate(shards):
             if not sh:
                 continue
-            log = os.path.join(ROOT, 'scratch', 'baseline', f'audit_shard{i}.log')
+            log = os.path.join(ROOT, 'scratch', 'baseline', f'audit_{a.agent}_shard{i}.log')
             cmd = [sys.executable, os.path.join(ROOT, 'tools', 'audit_bytematch.py'), '--quiet']
             for d in sh:
                 cmd += ['--dir', d]
