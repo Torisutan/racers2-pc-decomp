@@ -50,13 +50,15 @@ Matrix &Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation
     float *out = m;
     const float *diagonal = diag.m;
     const float *column = rotation.m;
-    for (int i = 0; i < 3; ++i) {
+    int rows = 3;
+    do {
         float scale = *diagonal++;
-        *out++ = scale * column[0];
-        *out++ = scale * column[3];
-        *out++ = scale * column[6];
+        out[0] = scale * column[0];
+        out[1] = scale * column[3];
+        out[2] = scale * column[6];
         ++column;
-    }
+        out += 3;
+    } while (--rows);
     return *this;
 }
 
