@@ -27,13 +27,9 @@ int cCinematicGameInterfaceLR2::GetViewportCamera(int viewport)
     return ((int *)gTheGameManager.m_cameras)[viewport];
 }
 
-// cCinematicGameInterfaceLR2::ScalarDeletingDtor(char)  (OG 0x0045c340, 0x1d bytes) — the ??_G scalar-deleting dtor
-// (vtable slot 0). The class has a trivial destructor (just the vtable restore, no base/member teardown), so the
-// RealDtor is inlined here: reinstall the vtable, then operator delete this if bit 0 of `flags` is set; return this.
-void *cCinematicGameInterfaceLR2::ScalarDeletingDtor(char flags)
+// cCinematicGameInterfaceLR2::cCinematicGameInterfaceLR2()  (OG 0x0045c330, 9 bytes; PS2 0x279d80) -- install the LR2
+// vptr (the base ctor's store is dead). Defining it here also emits the vtable 0x00532488 and the compiler-generated
+// ??_G 0x0045c340 (inline virtual dtor -> base dtor -> conditional delete) in this TU.
+cCinematicGameInterfaceLR2::cCinematicGameInterfaceLR2()
 {
-    *(int *)this = (int)&vt_cCinematicGameInterfaceLR2;
-    if (flags & 1)
-        operator delete(this);
-    return this;
 }

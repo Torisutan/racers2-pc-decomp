@@ -96,9 +96,6 @@
    "CHARARITH": 2,
    "OFFSET": 4
   },
-  "src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp": {
-   "OFFSET": 1
-  },
   "src/circularthing/CircularThing.cpp": {
    "OFFSET": 75
   },
