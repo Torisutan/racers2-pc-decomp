@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.3 %** of game code bytes `####..........................`  
-Byte-identical: **30.1 %** of game functions `#########.....................`
+Byte-identical: **13.4 %** of game code bytes `####..........................`  
+Byte-identical: **30.2 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,172 (30.1 %) | 140,360 (13.3 %) |
+| Byte-identical with the original | 2,181 (30.2 %) | 141,166 (13.4 %) |
 | Reimplemented, accepted near-match | 58 | 23,910 |
-| Written, not yet byte-identical | 892 | 322,917 |
-| Not yet written | 4,093 | 569,439 |
+| Written, not yet byte-identical | 886 | 322,136 |
+| Not yet written | 4,090 | 569,414 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,863
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,856
 - PS2 functions paired with their PC counterpart: 3,394 of 5,646 (60.1 %)
 
 <details><summary>Per source file</summary>
@@ -158,7 +158,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legocheats/LegoCheats.cpp` | 3/7 | 36.9 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 17/19 | 80.2 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |
-| `src/legospecialchars/LegoSpecialChars.cpp` | 2/5 | 18.2 % |
+| `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 4/5 | 75.6 % |
 | `src/lighting/Lighting.cpp` | 7/7 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 6/8 | 66.1 % |
@@ -242,7 +242,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
 | `src/snow/Snow.cpp` | 6/9 | 47.4 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
-| `src/specialchars/SpecialChars.cpp` | 9/14 | 48.4 % |
+| `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |
 | `src/splinelinker/SplineLinker.cpp` | 1/2 | 5.1 % |
 | `src/splines/Splines.cpp` | 6/7 | 14.1 % |

@@ -104,6 +104,84 @@ def run_compare(ours_pairs, og_pairs, obj, func, triples, va):
     return ok, verdict, reloc, buf.getvalue()
 
 
+def control_distinct_array_fields(src="src/legospecialchars/LegoSpecialChars.cpp"):
+    """An independent table field and a unique declared base must agree before the addend can close."""
+    from unittest.mock import patch
+
+    pc, size = 0x00433680, 0x7b
+    name = "?LoadTextures@cLegoSpecialCharManager@@QAEXXZ"
+    row = ("icon-table", src, name, pc, size, "sp5", "")
+    obj, triples, _ours, retail = compare(row)
+    with open(obj, "rb") as source:
+        data = source.read()
+    coff = M.coff_obj(data)
+    target = "?InitSpecialCharIcons@@3PAUsSCIconDef@@A"
+    sites = {}
+    for section in coff["sections"]:
+        for rva, symbol, kind in section["relocs"]:
+            if kind == M.COFF_DIR32 and coff["symbols"][symbol]["name"] == target:
+                offset = section["ptrraw"] + rva
+                addend = int.from_bytes(data[offset:offset + 4], "little")
+                if addend in sites:
+                    raise AssertionError(f"duplicate test field at addend {addend}")
+                sites[addend] = offset
+
+    def verdict(blob):
+        result = M.reloc_verify(blob, name, triples, retail, pc)
+        field = next(f for f in result["fields"] if f["sym"] == target)
+        return field.get("status"), field.get("base_src")
+
+    def moved(addend):
+        changed = bytearray(data)
+        offset = sites[addend]
+        changed[offset:offset + 4] = (addend + 4).to_bytes(4, "little")
+        return bytes(changed)
+
+    if set(sites) != {0x10, 0x18}:
+        raise AssertionError(f"unexpected icon table fields {set(sites)}")
+    if verdict(data) != ("CLOSED", "declared-data-base"):
+        raise AssertionError("the two independently located table references did not prove the base")
+    if verdict(moved(0x10))[0] != "FAILED":
+        raise AssertionError("a wrong addend on the target instruction passed")
+    if verdict(moved(0x18))[0] != "UNRESOLVED":
+        raise AssertionError("the other function contradicted the declared table base")
+    with patch.object(M, "_reloc_data_claims", return_value={"InitSpecialCharIcons": {0x53fcf0, 0x53fcf4}}):
+        if verdict(data)[0] != "UNRESOLVED":
+            raise AssertionError("an ambiguous declaration established a table identity")
+    import reloc_target_check as targets
+    M._reloc_data_claims.cache_clear()
+    try:
+        with patch.object(targets, "DB", ""):
+            if verdict(data)[0] != "UNRESOLVED":
+                raise AssertionError("missing project data established a table identity")
+    finally:
+        M._reloc_data_claims.cache_clear()
+
+    # The TU sweep must reach the same answer using its own variant snapshot and ownership pin.
+    import verify_tu as V
+    gold = os.path.join(M.ROOT, "src", "legospecialchars", "goldens", "cLegoSpecialCharManager.LoadTextures.match")
+    variant = (src, "sp5", FLAGS)
+    key = (*variant, name)
+    index = {V.golden_rel_key(gold): dict(src=V.src_key(src), va=hex(pc), size=hex(size), label=name)}
+    def attributed(blob):
+        return V.resolve_hit(gold, True, retail, {key: (src, [])}, {key: triples}, {key: src},
+                             index, {variant: blob})[1]
+    if attributed(data) != "BYTE-OK" or attributed(moved(0x10)) != "LABELMISS":
+        raise AssertionError("the TU sweep did not distinguish the original table field from the wrong one")
+
+    # A correct array field cannot carry an independent call with a forged displacement.
+    proof = M.reloc_verify(data, name, triples, retail, pc)
+    calls = [f for f in proof["fields"] if f["base_src"] == "callee-independent-calls"]
+    if len(calls) != 1 or any(f["status"] != "CLOSED" for f in proof["fields"]):
+        raise AssertionError("the row did not prove every operand, including the external texture loader")
+    section = next(s for s in coff["symbols"] if s["name"] == name and s["secnum"] > 0)["secnum"]
+    offset = coff["sections"][section - 1]["ptrraw"] + calls[0]["rva"]
+    changed = bytearray(data)
+    changed[offset:offset + 4] = (4).to_bytes(4, "little")
+    if attributed(bytes(changed)) == "BYTE-OK":
+        raise AssertionError("a correct icon table field admitted a call with the wrong displacement")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -129,6 +207,26 @@ def main() -> int:
             for f in reloc["failed"]:
                 print(f"       {f['kind']} insn #{f['insn']} {f['sym'][:40]}: {f['why']}")
         nonzero = [f for f in reloc["fields"] if f["kind"] == "DIR32" and f["addend"]]
+        if rid == "str3":
+            # The two original table operands are the subject of this fixture. A later source
+            # recovery also exposed the game manager member. Verify that operand with the gate's
+            # data-identity check, including the control that moves its claimed base four bytes.
+            import reloc_target_check as targets
+            game = "?gTheGameManager@@3UcGameManager@@A"
+            table = [f for f in nonzero if f["sym"].startswith("?gNPCJibberTableRaw@@")]
+            if sorted(f["addend"] for f in table) != [4, 0x40]:
+                failures.append("str3: missing one of the two Jibber table fields")
+            objdata = M.coff_obj(obj)
+            locations = [hit for hit in targets.resolve(objdata, va, size) if hit[3] == func]
+            claims = targets.build_claims()
+            checks = []
+            if len(locations) == 1:
+                for shift in (0, 4):
+                    fields = targets.check_fields(objdata, locations[0], va, claims, move_claim=shift)
+                    checks.append([(f["addend"], f["status"]) for f in fields if f["sym"] == game])
+            if checks != [[(0x90, "ID-CONFIRMED")], [(0x90, "ID-CONFLICT")]]:
+                failures.append(f"str3: game manager member identity or negative control failed: {checks}")
+            nonzero = [f for f in nonzero if f["sym"] != game]
         bad = [f for f in nonzero if f["status"] != "CLOSED"]
         if bad:
             failures.append(f"{rid}: nonzero-addend field not closed: "
@@ -309,7 +407,7 @@ def main() -> int:
     print()
     print("== CONTROL 6: a verdict must not depend on which goldens were adjudicated before it")
     C6 = ("src/menu_items/MenuItems.cpp",
-          ("init", "_$E1", 0x0041a2d0, 0x15),                       # PROVES linked(?SliderSize)
+          ("init", None, 0x0041a2d0, 0x15),                       # PROVES linked(?SliderSize)
           ("msg", "?SetMessageText@cSlider@@QAEXXZ", 0x0041ac50, 0x7e),   # THE TARGET row
           ("pos", "?SetSliderPosition@cSlider@@QAEXXZ", 0x0041a7c0, 0x41))  # same obj, same symbol
     try:
@@ -320,6 +418,14 @@ def main() -> int:
 
         def c6_run(entry):
             _tag, fn, va, size = entry
+            if fn is None:
+                # The ordinal changes when VC6 sees other dynamic initializers in a header.
+                import reloc_target_check as targets
+                labels = [name for _, _, _, name in targets.resolve(M.coff_obj(c6_byts), va, size)
+                          if name.startswith("_$E")]
+                if len(labels) != 1:
+                    raise SystemExit(f"cannot identify the MenuItems initializer at {va:#x}: {labels}")
+                fn = labels[0]
             tr = M.extract_obj_func(M.disasm(c6_obj, "base"), fn, size)
             og = M.normalize_all(M.extract_va_range(c6_ogd, va, size))
             ok, verdict, ri, _t = run_compare(M.normalize_all(tr), og, c6_byts, fn, tr, va)
@@ -598,7 +704,7 @@ def main() -> int:
     try:
         import struct as _struct
         C9_OG, C9_SIZE = 0x00480cd0, 0x1a
-        C9_FUNC = "?Execute@cCameraShakeEvent@@QAEXXZ"
+        C9_FUNC = "?Execute@cCameraShakeEvent@@UAEXXZ"
         C9_RIGHT, C9_WRONG = 0x0046ff90, 0x0047ff90
         o9c = M.compile_obj(os.path.join(M.ROOT, "src", "events2", "ScriptedEvents.cpp"),
                             "base", FLAGS, INC)
@@ -680,6 +786,13 @@ def main() -> int:
                       % rel9(q9)[0]["status"])
     except SystemExit as e:
         failures.append(f"control 9 aborted: {e}")
+
+    print("\n== CONTROL 10: distinct icon table fields establish a declared DIR32 base")
+    try:
+        control_distinct_array_fields()
+        print("   Correct target confirmed, wrong addend rejected, unsupported identities unresolved.")
+    except (AssertionError, KeyError, StopIteration, SystemExit) as exc:
+        failures.append(f"control 10: {exc}")
 
     print()
     if failures:

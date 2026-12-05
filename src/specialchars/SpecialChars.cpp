@@ -1,7 +1,9 @@
 // Special Chars.cpp — cSpecialCharManager (PC reconstruction).
-// PS2 oracle: Special Chars.cpp. See include/SpecialChars.h for layout/anchors. Backend: base.
+// PS2 oracle: Special Chars.cpp. See include/SpecialChars.h for the class layout.
 
 #include "SpecialChars.h"
+#include "Maths.h"
+#include "Fonts.h"
 
 // cSpecialCharManager::AddSpecialCharIcon(sSpecialCharIcon*)  (OG 0x004c4eb0, 0x14 bytes)
 // Append an icon pointer to the icons array.
@@ -20,7 +22,7 @@ void cSpecialCharManager::SetNewSpecialCharIconTexture(int index, cTextureRect& 
 // cSpecialCharManager::GetSpecialCharIconTextureIndex(int)  (OG 0x004c4ef0, 0x0d bytes)
 int cSpecialCharManager::GetSpecialCharIconTextureIndex(int index)
 {
-    return m_icons[index]->rect.m[0];
+    return m_icons[index]->rect.m_handle;
 }
 
 // cSpecialCharManager::AddSpecialCharString(sSpecialCharString*)  (OG 0x004c4f00, 0x1d bytes)
@@ -39,7 +41,7 @@ void cSpecialCharManager::SetNewSpecialCharString(int index, sSpecialCharString*
 // Return the icon's code (its inline wide string == the icon pointer itself).
 unsigned short* cSpecialCharManager::GetSpecialCharIconCode(int index)
 {
-    return (unsigned short*)m_icons[index];
+    return m_icons[index]->code;
 }
 
 // cSpecialCharManager::CompareCodeWithString(unsigned short*, unsigned short*, int&)  (OG 0x004c4f30, 0x3b bytes)
@@ -109,67 +111,44 @@ int cSpecialCharManager::IsCharASpecialCharString(unsigned short* text, int& len
     return 0;
 }
 
-// cSpecialCharManager::GetSpecialCharIconWidth(int, cFont*)  (OG 0x004c5090, 0x1a bytes)
-// FUNCTIONAL FLOOR (62%, behaviorally exact): the OG x87 chain multiplies the two font terms first
-// (fld font+0x20; fmul font+0x18) then the two icon terms; our MSVC6 schedules the register-resident
-// icon operand first (icon is already in eax). Same product, x87 operand-order floor — unmoved by
-// expression shape or backend sweep.
+// cSpecialCharManager::GetSpecialCharIconWidth (OG 0x004c5090, PAL 0x002e5390).
 float cSpecialCharManager::GetSpecialCharIconWidth(int index, cFont* font)
 {
     sSpecialCharIcon* icon = m_icons[index];
-    return *(float*)((char*)font + 0x20) * *(float*)((char*)font + 0x18) * icon->ratio * icon->width;
+    float lineHeight = font->charHeight * font->scaleY;
+    float iconHeight = lineHeight * icon->heightScale;
+    return iconHeight * icon->aspectRatio;
 }
 
-// cSpecialCharManager::GetSpecialCharIconWidth(unsigned short*, int&, cFont*)  (OG 0x004c5030, 0x59 bytes)
-// Scan the icons for one whose code prefixes `text`; on a hit return its rendered width, else 0.
-// FUNCTIONAL FLOOR (90%, behaviorally exact, control-flow 100%): identical x87 operand-order floor as
-// the sibling GetSpecialCharIconWidth(int,cFont*) — the OG multiplies the two font terms first
-// (fld font+0x20; fmul font+0x18) then the icon terms, but MSVC6 schedules the register-resident icon
-// operand (edi) first. Invariant across all 5 backends (sp5/base/pack/pack5/rtm). Not source-steerable.
+// cSpecialCharManager::GetSpecialCharIconWidth (OG 0x004c5030, PAL 0x002e52e0).
 float cSpecialCharManager::GetSpecialCharIconWidth(unsigned short* text, int& len, cFont* font)
 {
-    for (int i = 0; i < m_numIcons; i++) {
+    for (int i = 0; i < m_numIcons; ++i) {
         sSpecialCharIcon* icon = m_icons[i];
-        if (CompareCodeWithString(icon->code, text, len))
-            return *(float*)((char*)font + 0x20) * *(float*)((char*)font + 0x18) * icon->ratio * icon->width;
+        if (CompareCodeWithString(icon->code, text, len)) {
+            float lineHeight = font->charHeight * font->scaleY;
+            float iconHeight = lineHeight * icon->heightScale;
+            return iconHeight * icon->aspectRatio;
+        }
     }
     return 0.0f;
 }
 
-// cSpecialCharManager::SetSpecialCharOverlayInfo(int, cTextString*, sOverlayProps&, float&)  (OG 0x004c4fc0)
-// Position/size an inline glyph icon within a text overlay: compute its width (out), advance the pen and
-// copy the icon's texture rect into the overlay props.
-void cSpecialCharManager::SetSpecialCharOverlayInfo(int index, cTextString* ts, sOverlayProps& props, float& outW)
+// cSpecialCharManager::SetSpecialCharOverlayInfo (OG 0x004c4fc0, PAL 0x002e5200).
+void cSpecialCharManager::SetSpecialCharOverlayInfo(int index, cTextString* text, sOverlayProps& props, float& width)
 {
     sSpecialCharIcon* icon = m_icons[index];
-    float scale = ts->GetScale();
-    cFont* font = *(cFont**)((char*)ts + 0x208);
-    float fw = *(float*)((char*)font + 0x20) * *(float*)((char*)font + 0x18);
-    float iw = fw * icon->ratio;
-    outW = iw * icon->width;
-    props.f[1] = props.f[1] + scale * (fw - iw) * 0.5f;
-    props.f[2] = props.f[0] + outW;
-    props.f[3] = props.f[1] + iw;
-    *(cTextureRect*)&props.f[0xb] = icon->rect;
+    float scale = text->GetScale();
+    cFont* font = text->font;
+    float lineHeight = font->charHeight * font->scaleY;
+    float iconHeight = lineHeight * icon->heightScale;
+    width = iconHeight * icon->aspectRatio;
+    props.pos.y += scale * (lineHeight - iconHeight) * 0.5f;
+    props.far_corner.x = props.pos.x + width;
+    props.far_corner.y = props.pos.y + iconHeight;
+    props.textureRect = icon->rect;
 }
 
-// File-scope constant initialiser (OG 0x004c4ea0, 0xf bytes) -- fld [0x005365ec] / fadd st(0),st(0) /
-// fstp [0x0067a690] / ret. 0x005365ec was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067a690. `fadd st(0),st(0)` is x + x, never x * 2.0f; VC6 cannot
-// fold it because pi is an extern const. Eleventh instance of the shape.
-//
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-//
-// TU ATTRIBUTION: this sits ON a TU boundary (the row before is src/terrain/TerrainCollision.cpp), so
-// containment settles nothing. Placed here by the AFTER-SIDE rule under its 0x10-proximity guard, checked
-// BOTH ways: the next rowed function is 0x004c4eb0, exactly 0x10 later (this 0xf body plus its single
-// 0x90 pad runs straight into it), AND no other unrowed member of the family resolves to that same
-// next-row. One 2*PI global per TU, and none is yet claimed for this src. An inference from consistent
-// cases, not an attested fact.
-//
-// Written as a NAMED function, not a file-scope global: the global form emits a `$E<n>` thunk whose
-// number shifts when the TU gains another global. A named function has a stable mangled label.
-extern float g_pi5365ec;
-extern float g_twopi67a690;
-
-void InitConst67a690() { g_twopi67a690 = g_pi5365ec + g_pi5365ec; }
+// The file-local PI is read at 0x005365ec. VC6 emits the initializer at 0x004c4ea0
+// and its jump thunk at 0x004c4e90. The constant name is [inferred].
+const float specialCharsTwoPi = PI + PI;  // 0x0067a690

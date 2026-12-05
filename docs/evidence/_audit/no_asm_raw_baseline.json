@@ -245,9 +245,6 @@
   "src/legomechracer/LegoMechRacer.cpp": {
    "OFFSET": 1
   },
-  "src/legospecialchars/LegoSpecialChars.cpp": {
-   "OFFSET": 3
-  },
   "src/legoterrain/LegoTerrain.cpp": {
    "OFFSET": 1
   },
@@ -365,9 +362,6 @@
   "src/snow/Snow.cpp": {
    "ASM": 1,
    "OFFSET": 5
-  },
-  "src/specialchars/SpecialChars.cpp": {
-   "OFFSET": 4
   },
   "src/spinner/cSpinner.cpp": {
    "OFFSET": 4

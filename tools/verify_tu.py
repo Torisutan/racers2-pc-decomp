@@ -189,7 +189,7 @@ def src_key(path: str) -> str:
 
 
 def resolve_hit(gpath: str, is_v2: bool, gpairs: list, pool: dict, triples_of: dict,
-                src_of: dict, gidx: dict):
+                src_of: dict, gidx: dict, obj_of: dict | None = None):
     """OWNERSHIP-PINNED golden resolution. Returns (key or None, verdict, why).
 
     The ledger row that names this golden carries `src` (the TU that owns the address), `va` and
@@ -237,8 +237,25 @@ def resolve_hit(gpath: str, is_v2: bool, gpairs: list, pool: dict, triples_of: d
             ok = pool[k][1] == [p[0] for p in gpairs]
         if ok:
             hits.append(k)
-    labels = {k[3] for k in hits}
     pinned = info.get("label")
+    if is_v2 and obj_of and not any(not pinned or k[3] == pinned for k in hits):
+        # A nonzero COFF addend can print as an immediate while the golden prints an address.
+        # Locate whole, byte-aligned candidates in the owning TU first. As in audit_bytematch,
+        # only a relocation proof covering the differing instruction bytes can make one a hit.
+        import reloc_target_check
+        eligible = {k for k in cands if not pinned or k[3] == pinned}
+        pc, length = int(va, 16), int(size, 16)
+        for variant in sorted({k[:3] for k in eligible}):
+            obj = obj_of[variant]
+            for _, _, _, label in reloc_target_check.resolve(M.coff_obj(obj), pc, length):
+                key = (*variant, label)
+                if key not in eligible:
+                    continue
+                triples = triples_of[key][:len(gpairs)]
+                proof = M.reloc_verify(obj, label, triples, gpairs, pc)
+                if M.reloc_upgrade(gpairs, M.normalize_all(triples), proof):
+                    hits.append(key)
+    labels = {k[3] for k in hits}
     if pinned:
         # The row says WHICH of its own functions these bytes are. That may only ever attribute an
         # answer the owner already gives -- it cannot add a candidate, so it cannot manufacture a
@@ -999,7 +1016,13 @@ def pinned_backends() -> dict:
 # cannot make a golden pass that was not passing.
 # ADD A PATH ONLY WITH A PACKET showing the TU emits data and owns no function -- a file at a listed
 # path that gets GUTTED still goes red, because condition (3) re-reads the obj bytes every sweep.
+# The two src/data files below also own no ledger functions. SP5 emits only .data/.bss:
+# IntConstants.cpp defines four-byte integers (.bss 8 B, .data 68 B before the special-character
+# count moved to its owning TU, 64 B after). SingletonPointers.cpp defines ten null pointers
+# (.bss 40 B). Neither has a .text section. The same ledger and object-data guards apply.
 DATA_ONLY_TUS = frozenset({
+    "src/data/IntConstants.cpp",
+    "src/data/SingletonPointers.cpp",
     "src/dinput/DInputFormats.cpp",
     "src/dinput/DInputGuids.cpp",
 })
@@ -1643,6 +1666,7 @@ def main() -> int:
     file_vars: dict[str, list] = {}                    # full src path -> variants it was compiled under
     objs_of = collections.defaultdict(list)            # full src path -> the objs it compiled to
     fx_of: dict[tuple, dict] = {}                      # (src,backend,flags) -> its obj's fixup records
+    obj_of: dict[tuple, bytes] = {}                    # retain the exact bytes for each build variant
     recompiled: dict[tuple, list[str]] = {}            # (src, backend, flags) -> obj disasm
     nfuncs = collections.Counter()                     # full src path -> functions it compiled
     for s in srcs:
@@ -1653,6 +1677,8 @@ def main() -> int:
             lines = M.disasm(obj, be)
             # EAGER on purpose: this obj is valid only until the NEXT compile of this basename (shared
             # cache path). Parse its fixup records here, beside the disasm taken from the same bytes.
+            with open(obj, "rb") as fp:
+                obj_of[(s, be, fl)] = fp.read()
             fx_of[(s, be, fl)] = obj_fixups(obj, be)
             fns = split_obj_funcs(lines)
             nfuncs[s] += len(fns)
@@ -1765,7 +1791,7 @@ def main() -> int:
                 nv2 += 1
 
             # OWNERSHIP-PINNED resolution: only the TU the ledger row names may answer this golden.
-            hit, verdict, why = resolve_hit(g, is_v2, gpairs, pool, triples_of, src_of, gidx)
+            hit, verdict, why = resolve_hit(g, is_v2, gpairs, pool, triples_of, src_of, gidx, obj_of)
             vcount[verdict] += 1
             if hit is not None:
                 # FIXUP-TARGET check on the V2 path only. A v2 golden IS the blessed OG bytes, so it

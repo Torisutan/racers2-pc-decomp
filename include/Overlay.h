@@ -66,11 +66,13 @@ struct sOverlayUV {
 };
 
 // One texture record (stride 0x14): the renderer texture handle plus the quad's two UV corners {u0,v0,u1,v1}.
-// The manager's table holds 0x118 of them; a cOverlay holds one at +0x30. Names [inferred].
-struct sOverlayTexture {
+// SetNewSpecialCharIconTexture names cTextureRect in LR2.MAP. The overlay holds one at +0x30.
+struct cTextureRect {
     int        m_handle;                          // +0x00  cRenderer texture handle
     sOverlayUV m_uv[2];                           // +0x04
 };
+
+typedef cTextureRect sOverlayTexture;
 
 // cTextString — on-screen text widget (Overlay.cpp). Slot-0 virtual recomputes the cached string width.
 // Every address is the PC callee; the PS2 twin is noted where it differs meaningfully.
@@ -198,9 +200,8 @@ struct sOverlayProps {
         // `mov ecx,0x15` 0x004df368 + `rep movsd` 0x004df371 = 21 dwords passed on as ONE pointer.
         // BYTE-RANGE CAVEAT: three "gaps" the packet lists -- +0x29/+0x2a, +0x3d..+0x3f, +0x45..+0x47 --
         // are the UPPER BYTES of the proven dwords at +0x28/+0x3c/+0x44. They are NOT free space and must
-        // not be modelled as sequential members (that would shift every later offset). The genuinely
-        // unread dword gaps are +0x20/+0x24, +0x2c, +0x48 and +0x4c..+0x4f; each is NAMED as padding
-        // below with its offsets in the name and no invented semantics.
+        // not be modelled as sequential members. SetSpecialCharOverlayInfo copies the icon texture
+        // rectangle into +0x2c..+0x3f on both PC and PAL.
         struct {                                  // +0x00..+0x4f, exactly 0x50 bytes
             sPoint         pos;            // +0x00 quad POSITION pair [PROVEN: fld [ESI] 0x004df2cb, fld [ESI+4] 0x004df341; GetCharacter READS +0x00/+0x04]
             sPoint         far_corner;     // +0x08 position + glyph size [PROVEN far corner] -- NOT the position (see include/Fonts.h correction)
@@ -208,11 +209,14 @@ struct sOverlayProps {
             sPoint         at18;           // +0x18 FCOMP partners of +0x08/+0x0c [floats PROVEN 0x004df351/0x004df35e; semantics UNPROVEN, so position-named]
             float          pad_20_24[2];   // +0x20 PADDING - UNPROVEN GAP: no row reads it. Sole claim is the sInitOverlayProps.uv0 arrow (BuilderCommon.h:59)
             unsigned int   colour28;       // +0x28 COLOUR dword, lands in vertex diffuse [PROVEN: mov [ESI+0x28] 0x004df5fa -> 0x004df645]. Channel ORDER UNPROVEN. Byte views INSIDE it: +0x29/+0x2a never read individually; +0x2b read as `cmp byte [ESI+0x2b],0xff` 0x004df393
-            unsigned int   d2c;            // +0x2c PADDING - UNPROVEN here: WRITTEN by cFont::GetCharacter 0x004c3dd6 as the glyph record's first dword; it is NOT part of the UV rect
-            float          u_min;          // +0x30 UV rect [PROVEN: vertex 0/2 tu via mov [ESI+0x30] 0x004df5ca]
-            float          v_min;          // +0x34 UV rect [PROVEN: vertex 0/1 tv via mov [ESI+0x34] 0x004df5cd]
-            float          u_max;          // +0x38 UV rect [PROVEN: vertex 1/3 tu via mov [ESI+0x38] 0x004df5d0]
-            float          v_max;          // +0x3c UV rect [PROVEN: vertex 2/3 tv via mov [ESI+0x3c] 0x004df5ed; +0x3d..+0x3f are this dword's own upper bytes]
+            union {
+                cTextureRect textureRect;  // +0x2c  handle and two UV corners
+                struct {
+                    unsigned int d2c;
+                    float u_min, v_min;
+                    float u_max, v_max;
+                };
+            };
             float          angle40;        // +0x40 rotation angle [PROVEN: fld [ESI+0x40] 0x004df3e4 + fchs + fsin 0x004df3eb / fcos 0x004df40c]; radians [inferred]
             int            i44;            // +0x44 selector int, 7 special-cased [PROVEN int: cmp 0x004df38e, forwarded to vtable slot 50]; NAME UNPROVEN, position-named (+0x45..+0x47 = upper bytes)
             unsigned int   d48;            // +0x48 PADDING - UNPROVEN: untouched by 0x004df260. Sole claim is the sInitOverlayProps.d3c arrow (BuilderCommon.h:71)
@@ -324,6 +328,7 @@ struct cOverlayManager {
 
 // Layout guards (2026-11-30). Negative array size = the VC6-era static assert; header-only, no code.
 #include <stddef.h>
+typedef char _chk_ovl_tex_rect[(sizeof(cTextureRect) == 0x14 && offsetof(sOverlayProps, textureRect) == 0x2c) ? 1 : -1];
 typedef char _chk_ovl_ts_size [(sizeof(cTextString) == 0x254) ? 1 : -1];
 typedef char _chk_ovl_ts_props[(offsetof(cTextString, props) == 0x208 && offsetof(cTextString, scalingEnabled) == 0x238) ? 1 : -1];
 typedef char _chk_ovl_ov_size [(sizeof(cOverlay) == 0x58) ? 1 : -1];

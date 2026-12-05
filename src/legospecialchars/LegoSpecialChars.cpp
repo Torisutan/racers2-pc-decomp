@@ -1,52 +1,78 @@
 // Lego Special Chars.cpp — cLegoSpecialCharManager (special-character builder). PS2 twin Lego Special Chars.cpp.
-// Backend base.
 
 #include "LegoSpecialChars.h"
+#include "Maths.h"
+#include "Localisation.h"
+#include "GameControl.h"
+#include "GameData.h"      // sGameData *gpGameData @0x0053e3bc -- m_names[i] feeds SetPlayerName
+#include "BuilderCommon.h" // cOverlayManager gOverlayMgr @0x00655228 (RegisterSpecialCharManager)
+
+sSCIconDef InitSpecialCharIcons[] = {
+    {"~~X", "Game Data\\Frontend\\Ch Builder Bits\\enter.tga", 1.0f, 1.4f},
+    {"~~T", "Game Data\\Frontend\\Ch Builder Bits\\escape.tga", 1.0f, 1.2f},
+    {"~~FRENCHT", "Game Data\\Frontend\\Ch Builder Bits\\echap.tga", 1.0f, 1.2f},
+    {"~~BACK", "Game Data\\Frontend\\Ch Builder Bits\\backspace.tga", 1.0f, 1.4f},
+    {"~~UPDOWN", "Game Data\\Frontend\\Ch Builder Bits\\up_down.tga", 1.0f, 1.4f},
+    {"~~LEFTRIGHT", "Game Data\\Frontend\\Ch Builder Bits\\left_right.tga", 1.0f, 1.4f},
+    {"~~UDLR", "Game Data\\Frontend\\Ch Builder Bits\\up_down_left_right.tga", 1.0f, 1.4f},
+    {"~~REG", "Game Data\\Frontend\\Frontend bits\\Misc\\registered.tga", 1.0f, 0.7f},
+    {"~~UPDIR", "Game Data\\Frontend\\Ch Builder Bits\\d pad up.tga", 1.0f, 1.0f},
+    {"~~DOWNDIR", "Game Data\\Frontend\\Ch Builder Bits\\d pad down.tga", 1.0f, 1.0f},
+};
+static int NumInitSpecialCharIcons = sizeof(InitSpecialCharIcons) / sizeof(InitSpecialCharIcons[0]); // 0x0053fe08
+
+sSCStringDef InitSpecialCharStrings[] = {
+    {"~~1UP", 0},
+    {"~~2UP", 0},
+    {"~~O", 0},
+    {"~~SQ", 0},
+    {"~~L1", 520},
+    {"~~R1", 521},
+    {"~~L2", 522},
+    {"~~R2", 523},
+    {"~~START", 0},
+    {"~~SELECT", 0},
+};
+static int NumInitSpecialCharStrings = sizeof(InitSpecialCharStrings) / sizeof(InitSpecialCharStrings[0]); // 0x0053fed8
 
 // cLegoSpecialCharManager::ShutDown()  (OG 0x00433640, 0x36 bytes; PS2 0x0033e960) — clear the two active-count
 // fields (@+0x54/+0x98) then return both owned heap buffers (@+0xa0, @+0x9c) to the engine memory system.
 void cLegoSpecialCharManager::ShutDown()
 {
-    m_f98 = 0;
-    m_f54 = 0;
+    m_numStrings = 0;
+    m_numIcons = 0;
     cMemorySystem *ms1 = cMemorySystem::GetMemorySys();
-    ms1->FreeMemory(m_bufB);
+    ms1->FreeMemory(m_stringData);
     cMemorySystem *ms2 = cMemorySystem::GetMemorySys();
-    ms2->FreeMemory(m_bufA);
+    ms2->FreeMemory(m_iconData);
 }
 
 // cLegoSpecialCharManager::UnloadTextures()  (OG 0x00433700, 0x47 bytes; PS2 0x0033ea80) — for every live special-
 // char icon (high index first), release its texture through the renderer and reset its slot to the empty (-1) rect.
 void cLegoSpecialCharManager::UnloadTextures()
 {
-    cLSCTextureRect rect;
-    rect.handle = -1;
-    for (int i = g_specialCharIconCount - 1; i >= 0; i--) {
-        gpRenderer->UnloadTexture(((cSpecialCharManager *)this)->GetSpecialCharIconTextureIndex(i), 1);
-        ((cSpecialCharManager *)this)->SetNewSpecialCharIconTexture(i, *(cTextureRect *)&rect);
+    cTextureRect rect;
+    rect.m_handle = -1;
+    for (int i = NumInitSpecialCharIcons - 1; i >= 0; i--) {
+        gpRenderer->UnloadTexture(GetSpecialCharIconTextureIndex(i), 1);
+        SetNewSpecialCharIconTexture(i, rect);
     }
 }
 
-// cLegoSpecialCharManager::LoadTextures()  (OG 0x00433680, 0x7a bytes; PS2 0x0033e9b0) — for every special-char
+// cLegoSpecialCharManager::LoadTextures()  (OG 0x00433680, 0x7b bytes; PS2 0x0033e9b0) — for every special-char
 // icon, load its source texture through the renderer and store the resulting handle (plus the fixed full-UV rect
 // {0,1,1,0}) into the icon's slot via SetNewSpecialCharIconTexture.
 void cLegoSpecialCharManager::LoadTextures()
 {
-    cLSCTextureRect rect;
-    rect.handle = 0;
-    rect.b = 0;
-    rect.u = 1.0f;
-    rect.v = 1.0f;
-    rect.flag = 0;
-    if (g_specialCharIconCount > 0) {
-        sSCIconDef *icon = g_specialCharIcons;
-        int i = 0;
-        do {
-            rect.handle = (int)gpRenderer->LoadTexture(icon->name, 0, -1, 1, 1);
-            ((cSpecialCharManager *)this)->SetNewSpecialCharIconTexture(i, *(cTextureRect *)&rect);
-            icon++;
-            i++;
-        } while (i < g_specialCharIconCount);
+    cTextureRect rect;
+    rect.m_handle = 0;
+    rect.m_uv[0].u = 0.0f;
+    rect.m_uv[0].v = 1.0f;
+    rect.m_uv[1].u = 1.0f;
+    rect.m_uv[1].v = 0.0f;
+    for (int i = 0; i < NumInitSpecialCharIcons; ++i) {
+        rect.m_handle = gpRenderer->LoadTexture(InitSpecialCharIcons[i].textureName, 0, -1, 1, 1);
+        SetNewSpecialCharIconTexture(i, rect);
     }
 }
 
@@ -55,87 +81,71 @@ void cLegoSpecialCharManager::LoadTextures()
 // then register it as the special-char string for that slot.
 void cLegoSpecialCharManager::SetPlayerName(const sPlayerName &name, int idx)
 {
-    char *rec = *(char **)((char *)this + 0xa0) + idx * 0x40;
-    const unsigned short *s = (const unsigned short *)&name;
-    unsigned short *d = (unsigned short *)(rec + 0x20);
+    sSpecialCharString *rec = &m_stringData[idx];
+    const unsigned short *s = name.name;
+    unsigned short *d = rec->replacement;
     do {
         *d = *s;
         d++;
     } while (*s++ != 0);
-    ((cSpecialCharManager *)this)->SetNewSpecialCharString(idx, (sSpecialCharString *)rec);
+    SetNewSpecialCharString(idx, rec);
 }
-
-#include "StringTable.h"   // cLocalisationStringsManager *gStringTable @0x00679b70
-#include "GameData.h"      // sGameData *gpGameData @0x0053e3bc -- m_names[i] feeds SetPlayerName
-#include "BuilderCommon.h" // cOverlayManager gOverlayMgr @0x00655228 (RegisterSpecialCharManager)
 
 // cLegoSpecialCharManager::Initialise()  (OG 0x004334c0, 0x179; PS2
 // Initialise__23cLegoSpecialCharManagerFv @0x33e770) -- build both special-char tables and publish them.
 //
-// Two high-memory blocks are taken up front, sized from the two definition-table counts: one
-// sSpecialCharIcon per icon (0x3c) and one sSpecialCharString per string (0x40). Each icon record gets its
-// texture name WIDENED from the ASCII definition, its texture rect invalidated (-1), its width scaled by
-// 0.75 and its ratio copied, then it is registered with the base manager. Each string record likewise gets
-// its code token widened, and its replacement text pulled from the localisation table by id -- a string
-// that fails to resolve is simply not registered. The first two player names are then installed as
-// special-char strings, and finally the whole manager is published to the overlay manager.
+// The icon and string definitions carry inline code tokens. Icon filenames are a separate
+// member read by LoadTextures. The replacement text comes from the game manager's
+// localisation manager. The two player names take the first two string slots.
 void cLegoSpecialCharManager::Initialise()
 {
-    m_bufA = cMemorySystem::GetMemorySys()->GetMemoryHigh(g_specialCharIconCount * 0x3c,
-                                                          "Special Char Icons");
-    m_bufB = cMemorySystem::GetMemorySys()->GetMemoryHigh(g_specialCharStringCount << 6,
-                                                          "Special Char Strings");
+    int i;
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    m_iconData = static_cast<sSpecialCharIcon *>(memory->GetMemoryHigh(
+        NumInitSpecialCharIcons * sizeof(*m_iconData), "Special Char Icons"));
+    memory = cMemorySystem::GetMemorySys();
+    m_stringData = static_cast<sSpecialCharString *>(memory->GetMemoryHigh(
+        NumInitSpecialCharStrings * sizeof(*m_stringData), "Special Char Strings"));
 
-    sSpecialCharIcon *icon = (sSpecialCharIcon *)m_bufA;
-    sSCIconDef *idef = g_specialCharIcons;
-    for (int i = 0; i < g_specialCharIconCount; i++) {
-        const char *src = idef->name;
+    sSpecialCharIcon *icon = m_iconData;
+    sSCIconDef *idef = InitSpecialCharIcons;
+    for (i = 0; i < NumInitSpecialCharIcons; i++, idef++, ++icon) {
+        const char *src = idef->code;
         unsigned short *d = icon->code;
-        char c;
         do {
-            *d = (unsigned char)*src;
-            c = *src;
-            d++;
-            src++;
-        } while (c != 0);
-        icon->rect.m[0] = -1;
-        icon->width = idef->width * 0.75f;
-        icon->ratio = *(float *)&idef->ratio;
-        ((cSpecialCharManager *)this)->AddSpecialCharIcon(icon);
-        idef++;
-        icon = (sSpecialCharIcon *)((char *)icon + 0x3c);
+            *d++ = (unsigned char)*src;
+        } while (*src++ != 0);
+        icon->rect.m_handle = -1;
+        icon->aspectRatio = idef->aspectRatio * 0.75f;
+        icon->heightScale = idef->heightScale;
+        AddSpecialCharIcon(icon);
     }
 
-    sSpecialCharString *str = (sSpecialCharString *)m_bufB;
-    sSCStringDef *sdef = g_specialCharStrings;
-    for (int j = 0; j < g_specialCharStringCount; j++) {
+    sSpecialCharString *str = m_stringData;
+    sSCStringDef *sdef = InitSpecialCharStrings;
+    for (i = 0; i < NumInitSpecialCharStrings; i++, sdef++, ++str) {
         const char *src = sdef->code;
         unsigned short *d = str->code;
-        char c;
         do {
-            *d = (unsigned char)*src;
-            c = *src;
-            d++;
-            src++;
-        } while (c != 0);
+            *d++ = (unsigned char)*src;
+        } while (*src++ != 0);
+        cLocalisationStringsManager *strings = gTheGameManager.m_localisationMgr;
+        unsigned short *r = str->replacement;
         unsigned short *text;
-        if (gStringTable->GetString(sdef->stringId, text) != 0) {
-            unsigned short *r = str->replacement;
-            unsigned short w;
+        if (strings->GetString(sdef->stringId, text) != 0) {
             do {
-                *r = *text;
-                w = *text;
-                r++;
-                text++;
-            } while (w != 0);
-            ((cSpecialCharManager *)this)->AddSpecialCharString(str);
+                *r++ = *text;
+            } while (*text++ != 0);
+            AddSpecialCharString(str);
         }
-        sdef++;
-        str = (sSpecialCharString *)((char *)str + 0x40);
     }
 
-    for (int k = 0; k < 2; k++)
-        SetPlayerName(gpGameData->m_names[k], k);
+    for (i = 0; i < 2; ++i)
+        SetPlayerName(gpGameData->m_names[i], i);
 
-    gOverlayMgr.RegisterSpecialCharManager((cSpecialCharManager *)this);
+    gOverlayMgr.RegisterSpecialCharManager(this);
 }
+
+// The file-local PI is read at 0x00530994. VC6 emits the initializer at 0x004334b0
+// and its jump thunk at 0x004334a0. The constant name is [inferred].
+const float legoSpecialCharsTwoPi = PI + PI;  // 0x0056be50

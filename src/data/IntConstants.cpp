@@ -36,7 +36,6 @@ int g_preBuiltCarSub = 0;   // 0x005327d4  0x00000000
 int g_reverbValue = 1;   // 0x0054225c  0x00000001
 int g_scrollIconPropsCount = 3;   // 0x005448c4  0x00000003
 int g_soundAtexitOnce = 1;   // 0x00549f50  0x00000001
-int g_specialCharIconCount = 10;   // 0x0053fe08  0x0000000a
 // ZERO AT LOAD, not read from the image: 0x00554460 is past .data's raw end (0x00554000), so the image
 // stores nothing there and the loader zero-fills it -- which is exactly what cSecondaryManager::Begin
 // expects when it tests `== 0` for "the CD check has not run yet". (Before the iter-36 fix to

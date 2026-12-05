@@ -49,7 +49,7 @@ Examples:
   python tools/match_function_2.py --og-va 0x004a41d0 --og-size 0x84 --dump-og
 """
 from __future__ import annotations
-import argparse, difflib, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
+import argparse, difflib, functools, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 try:
     import ledger_vendor as LV    # VENDORED-row predicate (stdlib-only; spec 2026-10-16)
@@ -546,10 +546,10 @@ def _compile_failure(src: str, backend: str, flags: str, inc: str, out: str) -> 
     fail("compile failed:\n" + out)
 
 
-def compile_obj(src: str, backend: str, flags: str, extra_inc: list[str]) -> str:
+def compile_obj(src: str, backend: str, flags: str, extra_inc: list[str], *, work_dir=None) -> str:
     require_live_source(src)   # ZERO-SOURCE GUARD: nothing is compiled, no toolchain is staged
     binp = toolchain_bin(backend)
-    work = BUILD_DIR
+    work = work_dir or BUILD_DIR
     os.makedirs(work, exist_ok=True)
     obj = os.path.join(work, os.path.splitext(os.path.basename(src))[0] + ".obj")
     if os.path.exists(obj):
@@ -1067,6 +1067,131 @@ def ledger_rows():
     return _retail_state["rows"]
 
 
+@functools.lru_cache(maxsize=1)
+def _reloc_data_claims():
+    """Use the same declaration and database identities as the gate's target check."""
+    from sqlite3 import OperationalError
+    import reloc_target_check
+    if not os.path.isfile(reloc_target_check.DB):
+        return {}
+    try:
+        return reloc_target_check.build_claims()
+    except OperationalError:
+        # The standalone matcher can run before the index is initialized.
+        return {}
+
+
+def _reloc_witness_object(src, backend, flags):
+    """Compile a ledger-owned witness in its own directory so the caller's object stays intact."""
+    import verify_tu
+    path = os.path.join(ROOT, src)
+    if not os.path.isfile(path):
+        return None
+    try:
+        witness = compile_obj(path, backend or "sp5", verify_tu.clean_flags(flags) or DEFAULT_FLAGS, [],
+                              work_dir=os.path.join(BUILD_DIR, "reloc-witness"))
+        with open(witness, "rb") as fp:
+            return coff_obj(fp.read())
+    except (OSError, SystemExit):
+        return None
+
+
+def _reloc_call_witness(symbol, target, caller, witness_object):
+    """Verify a zero-addend direct call from a separate matched definition or two independent TUs."""
+    import sqlite3
+    from contextlib import closing
+    import reloc_target_check as rt
+    if not os.path.isfile(rt.DB):
+        return None
+    with closing(sqlite3.connect("file:" + rt.DB.replace("\\", "/") + "?mode=ro", uri=True)) as db:
+        owner = db.execute("select src,backend,flags,size from fn where pc=? and state='DONE' and src is not null",
+                           (target,)).fetchall()
+        if len(owner) == 1:
+            src, be, flags, size = owner[0]
+            pin = (row_start_at(target) or {}).get("obj_label")
+            if pin and pin != symbol:
+                return None
+            obj = witness_object(src, be, flags)
+            if obj:
+                hits = rt.resolve(obj, target, size)
+                if symbol in {h[3] for h in hits} and (pin or len(hits) == 1):
+                    return "callee-matched-definition"
+        # An unwritten callee can still be identified at calls from independently matched source.
+        rows = db.execute("select distinct f.pc,f.size,f.src,f.backend,f.flags from call_edge e "
+                          "join fn f on f.pc=e.caller where e.side='pc' and e.callee=? and f.pc!=? "
+                          "and f.state='DONE' and f.src is not null and f.src not in "
+                          "(select src from fn where pc=? and src is not null) order by f.size,f.pc",
+                          (target, caller, caller)).fetchall()
+    witnesses = set()
+    for pc, size, src, be, flags in rows:
+        if src in witnesses:
+            continue
+        obj = witness_object(src, be, flags)
+        if not obj:
+            continue
+        hits = rt.resolve(obj, pc, size)
+        if len(hits) != 1:
+            continue
+        secnum, start, end, _ = hits[0]
+        sec = obj["sections"][secnum - 1]
+        data = rt.sec_bytes(obj, secnum)
+        for offset, index, kind in sec["relocs"]:
+            if (kind != COFF_REL32 or not start <= offset <= end - 4
+                    or obj["symbols"][index]["name"] != symbol or data[offset:offset + 4] != bytes(4)):
+                continue
+            field = pc + offset - start
+            disp = retail_read(field, 4)
+            if disp and field + 4 + int.from_bytes(disp, "little", signed=True) == target:
+                witnesses.add(src)
+                break
+        if len(witnesses) == 2:
+            return "callee-independent-calls"
+    return None
+
+
+def _complete_data_row(coff, func, pc, fields, counts, closed_by):
+    """For a proved based-array row, independently resolve its remaining operands before an upgrade."""
+    from sqlite3 import OperationalError
+    import reloc_target_check as rt
+    row = row_start_at(pc)
+    if not row:
+        return
+    matches = [hit for hit in rt.resolve(coff, pc, int(row["pc_size"], 16)) if hit[3] == func]
+    if len(matches) != 1:
+        return
+    claims = _reloc_data_claims()
+    checked = {f["off"]: f for f in rt.check_fields(coff, matches[0], pc, claims)}
+    # Scope compiled witnesses to this row and source revision.
+    witness_object = functools.lru_cache(maxsize=None)(_reloc_witness_object)
+    call_witness = functools.lru_cache(maxsize=None)(_reloc_call_witness)
+    for f in fields:
+        if f["status"] != "UNRESOLVED" or f.get("og_va") is None:
+            continue
+        if f["kind"] == "DIR32":
+            data = checked.get(f["og_va"] - pc, {})
+            if data.get("sym") != f["sym"] or data.get("status") not in ("ID-CONFIRMED", "VALUE-OK"):
+                continue
+            source, base = data["status"], (data["og_imm"] - f["addend"]) & 0xffffffff
+            literal = f["sym"].startswith(("??_C@", "__real@", "__xmm@"))
+            if not literal and claims.get(rt.ident_of(f["sym"])) != {base}:
+                continue
+        else:
+            if f["addend"] or not f.get("rowed"):
+                continue
+            try:
+                source = call_witness(f["sym"], f["target"], pc, witness_object)
+            except OperationalError:
+                continue
+            if not source:
+                continue
+            base = f["target"]
+        f.update(status="CLOSED", base=base, base_src=source, why="")
+        closed_by.setdefault(f["insn"], []).append((f["off"], 4))
+        key = f["kind"].lower()
+        counts[key + "_unresolved"] -= 1
+        counts[key + "_closed"] += 1
+
+
 def row_start_at(va: int, _starts={}):
     """The ledger row that STARTS at va, else None (a target mid-row is not a rowed callee)."""
     if not _starts:
@@ -1528,6 +1653,37 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
         _anchor_cache[name] = (out, ambiguous, conflicts, nonident)
         return _anchor_cache[name]
 
+    def declared_cross_base(name, addend):
+        """Corroborate a declared external data base using a different field in another function."""
+        others = [(s, rva, add, owner) for s, rva, add, owner in off_func.get(name, [])
+                  if owner is not None and add not in (0, addend)]
+        if not others:
+            return None
+        import reloc_target_check
+        bases = _reloc_data_claims().get(reloc_target_check.ident_of(name), ())
+        if len(bases) != 1:
+            return None
+        base = next(iter(bases))
+        corroborated = False
+        for s, rva, add, owner in others:
+            va, hits = locate_owner(s, owner[0])
+            if hits != 1 or va == og_va:
+                continue
+            row = row_start_at(va)
+            offset = rva - owner[0]
+            if (row is None or offset + 4 > int(row["pc_size"], 16)
+                    or rva + 4 > _func_end(coff, s, owner[0])):
+                continue
+            if identical(s, owner[0], va, upto=offset + 4) is not True:
+                continue
+            operand = retail_read(va + offset, 4)
+            if operand is None or len(operand) != 4:
+                continue
+            if operand != struct.pack("<I", (base + add) & 0xffffffff):
+                return None
+            corroborated = True
+        return base if corroborated else None
+
     fields, failed, closed_by, failed_by = [], [], {}, {}
     c = empty["counts"]
     coff_md5 = coff.get("_md5")
@@ -1584,6 +1740,14 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
                     c["base_conflict"] += conf
                     c["anchor_nonidentical"] += nonid
                     cands += [(b, "cross-function-anchor", False) for b in dict.fromkeys(x)]
+                symbol = coff["symbols"][symidx]
+                section = symbol["secnum"]
+                if (not cands and raw and symbol["sclass"] == IMAGE_SYM_CLASS_EXTERNAL
+                        and not (symbol["type"] & 0x20) and 0 < section <= len(coff["sections"])
+                        and coff["sections"][section - 1]["name"].split("$")[0] in (".data", ".rdata", ".bss")):
+                    base = declared_cross_base(name, raw)
+                    if base is not None:
+                        cands.append((base, "declared-data-base", True))
                 if (not cands and raw == 0 and callee_index is not None
                         and RELOC_ID_FAIL and RELOC_ID_DIR32):
                     # No anchor exists for this symbol anywhere in this obj, so today this field is
@@ -1637,12 +1801,11 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
                     c["dir32_closed"] += 1
                     if src == "cached-peer-proof":
                         c["base_cached"] += 1
-                    if proven_here:
-                        # A peer-derived base is sound by construction (same row, same byte alignment),
-                        # so it may be reused by this obj's other rows as a FAIL-capable base.
+                    if proven_here and src != "declared-data-base":
+                        # Cache peer proofs only. Data declarations are a separate input.
                         _proven_bases.setdefault((coff_md5, func, name), base)
                 elif proven_here:
-                    f["base_src"] = f["base_src"] or "peer-in-function"
+                    f["base_src"] = next(src for _base, src, proven in cands if proven)
                     f["base"] = proven_here[0]
                     f["status"] = "FAILED"
                     f["why"] = (f"linked({name})=0x{proven_here[0]:08x} + addend 0x{raw:x} = "
@@ -1746,6 +1909,8 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
                                 + ("rowed at 0x%08x" % target if row else "not a ledger row start"))
                     c["rel32_unresolved"] += 1
             fields.append(f)
+    if not failed and any(f["base_src"] == "declared-data-base" and f["status"] == "CLOSED" for f in fields):
+        _complete_data_row(coff, func, og_va, fields, c, closed_by)
     return dict(fields=fields, failed=failed, closed_by_insn=closed_by, failed_by_insn=failed_by,
                 counts=c, note="ok", obj=label, func=func, og_va=og_va)
 

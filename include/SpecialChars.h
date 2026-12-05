@@ -5,8 +5,8 @@
 // the text/overlay renderer to substitute inline glyph icons (e.g. "~~X", "~~O") and named-string
 // tokens inside wide-char strings. PS2 oracle: Special Chars.cpp (LR2.MAP, 0x2e50d0-0x2e5510).
 // PC cluster 0x004c4eb0-0x004c5160. Anchored via cLegoSpecialCharManager::Initialise (FUN_004334c0),
-// which reads the InitSpecialCharIcons/InitSpecialCharStrings tables (0x0053fcf0 / ...) and feeds
-// Add*/SetNew* per entry. PC layout is +4 vs PS2 (vptr at +0x00 on PC; PS2 had none).
+// which reads the InitSpecialCharIcons/InitSpecialCharStrings tables (0x0053fcf0 / 0x0053fe10) and feeds
+// Add*/SetNew* per entry. PC places the vptr before the arrays. PAL places it after the counters.
 //
 // cSpecialCharManager fields (PC):
 //   +0x00 vptr
@@ -16,15 +16,13 @@
 //   +0x98 int                 m_numStrings
 // size 0x9c.
 
-struct cTextureRect {          // 5 dwords copied wholesale by SetNewSpecialCharIconTexture
-    int m[5];                  // 0x14 bytes
-};
+#include "Overlay.h"
 
 struct sSpecialCharIcon {
     unsigned short code[16];   // +0x00  inline wide-char code (e.g. L"~~X")
-    cTextureRect   rect;       // +0x20  rect.m[0] == texture index (0xffffffff until set)
-    float          width;      // +0x34
-    float          ratio;      // +0x38
+    cTextureRect   rect;       // +0x20  m_handle is the texture index (0xffffffff until set)
+    float          aspectRatio; // +0x34  icon width divided by icon height [inferred]
+    float          heightScale; // +0x38  icon height relative to the line height [inferred]
 };                             // 0x3c
 
 struct sSpecialCharString {
@@ -32,19 +30,10 @@ struct sSpecialCharString {
     unsigned short replacement[16]; // +0x20  wide-char replacement string
 };
 
-struct cFont;                  // opaque; width query reads +0x18 and +0x20 (both float)
-
-// cTextString — text overlay string; GetScale() @0x004b3ea0, its font/glyph rect ptr sits at +0x208 (PC).
-#include "Overlay.h"   // cTextString (spine owner: Overlay.cpp); this TU uses GetScale() 0x004b3ea0
-
-// sOverlayProps — overlay geometry block written by SetSpecialCharOverlayInfo (floats at [1..3], [0xb..0xf]).
-// CANONICAL DEFINITION now lives in Overlay.h (included above): this copy declared it `float f[16]` = 0x40,
-// but GetOverlay reads +0x50. Removed 2026-08-01 rather than kept alongside -- two definitions of one type
-// is the defect, and the smaller one was the wrong one.
-
 struct cSpecialCharManager {
 public:
-    void*               __vftable;   // +0x00
+    virtual void Initialise() = 0;
+    virtual void ShutDown() = 0;
     sSpecialCharIcon*   m_icons[20]; // +0x04
     int                 m_numIcons;  // +0x54
     sSpecialCharString* m_strings[16]; // +0x58
@@ -67,6 +56,11 @@ public:
     float GetSpecialCharIconWidth(unsigned short* text, int& len, cFont* font); // 0x004c5030
     void  SetSpecialCharOverlayInfo(int index, cTextString* ts, sOverlayProps& props, float& outW); // 0x004c4fc0
 };
+
+typedef char _chk_sc_icon[(sizeof(sSpecialCharIcon) == 0x3c && offsetof(sSpecialCharIcon, rect) == 0x20 &&
+                          offsetof(sSpecialCharIcon, heightScale) == 0x38) ? 1 : -1];
+typedef char _chk_sc_string[(sizeof(sSpecialCharString) == 0x40 && offsetof(sSpecialCharString, replacement) == 0x20) ? 1 : -1];
+typedef char _chk_sc_manager[(sizeof(cSpecialCharManager) == 0x9c && offsetof(cSpecialCharManager, m_strings) == 0x58) ? 1 : -1];
 
 // NOTE (2026-07-31): the object at 0x00679b74 is the cLegoSpecialCharManager singleton -- declared in
 // LegoSpecialChars.h, NOT here. include/GameData.h used to carry a second, misnamed view of it
