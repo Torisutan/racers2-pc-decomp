@@ -50,8 +50,6 @@ extern char g_miniShadow542348[]; // 0x00542348  "game data\common\effects\shado
 // goldens is proof of which class it belongs to. It also confirms this file's cBergRacerVT slot reading:
 // +0x5c is cLegoRacer::SetPosition 0x00446640 and +0x60 is cLegoBergRacer::SetOrientation 0x0043e710.
 
-extern char g_vtblLegoBergRacer;    // 0x005313c4  cLegoBergRacer vtable
-
 // A REAL derived ctor (02.12.2026): the base-ctor call and both vptr stores (primary 0x00531370, MI
 // secondary 0x00531320 at +0x58) are emitted by the compiler -- no hand-written vtable stores.
 cBergSkeleton::cBergSkeleton(sInitSkeleton &init)
@@ -59,10 +57,10 @@ cBergSkeleton::cBergSkeleton(sInitSkeleton &init)
 {
 }
 
+// 0x0043e0e0. PS2 0x003601d0: base construction only; the compiler installs the derived vtable.
 cLegoBergRacer::cLegoBergRacer(sInitLegoRacer *init)
     : cLegoRacer(init)   // 0x004484b0
 {
-    *(void **)this = &g_vtblLegoBergRacer;
 }
 
 int cBergSkeleton::SpecialCameraControl(cCamera *cam, int &mode)

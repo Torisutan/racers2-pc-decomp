@@ -78,14 +78,18 @@ int cLegoCar::objSlot6(float dt)
 
     if (racer) {
         SetFadeAmount(racer->GetFadeAmount());
-        if (racer->m_i80 != 0) {
+        int stealth = racer->m_i80;
+        float fadeParameter = racer->m_fadeParameter;
+        if (stealth) {
             m_stealth = 1;
         } else {
-            m_fadeParameter = racer->m_fadeParameter;
+            m_fadeParameter = fadeParameter;
             m_stealth = 0;
         }
         if (racer->CanHaveShield() == 1) {
-            m_renderObject->SetForcedMaterial((short)racer->m_forcedMaterial);
+            cRenderObject *render = m_renderObject;
+            render->m_forcedMaterial = (short)racer->m_forcedMaterial;
+            render->UpdateForcedMaterialFlag();
             m_renderObject->SetForcedTexture(racer->m_forcedTexture);
             m_renderObject->m_flags |= 0x20;
             if (racer->m_shieldDuration > 0.0f)
@@ -95,10 +99,12 @@ int cLegoCar::objSlot6(float dt)
         for (int i = 0; i < 4; ++i) {
             cLegoWheel *wheel = wheels[i];
             wheel->SetFadeAmount(racer->GetFadeAmount());
-            if (racer->m_i80 != 0) {
+            int stealth = racer->m_i80;
+            float fadeParameter = racer->m_fadeParameter;
+            if (stealth) {
                 wheel->m_stealth = 1;
             } else {
-                wheel->m_fadeParameter = racer->m_fadeParameter;
+                wheel->m_fadeParameter = fadeParameter;
                 wheel->m_stealth = 0;
             }
             if (racer->CanHaveShield() == 1) {
@@ -143,7 +149,8 @@ int cLegoCar::objSlot6(float dt)
         } else {
             m_driveLimit = lowSpeed * 10000.0f + 10000.0f;
             float limit = m_driveLimit * (f_1f4 + 1.0f);
-            float drive = (float)(buttons & 1) * -0.1f + (float)((buttons >> 2) & 1) * 0.1f;
+            float drive = (float)(buttons & 1) * -0.1f;
+            drive += (float)((buttons >> 2) & 1) * 0.1f;
             float rage = racer->m_rageStrength;
             float power = f_218 + 1.0f;
             if (rage != 0.0f) {

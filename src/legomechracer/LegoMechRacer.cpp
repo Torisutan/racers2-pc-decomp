@@ -6,11 +6,6 @@
 #include "AnimMaster.h"  // cAnimMaster::SetManualParameters 0x004c56a0 (ModeStanding)
 #include "LegoRacer.h"   // cLegoRacer::CanHaveShield 0x0044b060 (base method, was aliased onto the subclass)
 
-// The cLegoRacer base constructor as a DIRECT thiscall. 0x004484b0 is ROWED as
-// cLegoRacer::cLegoRacer(sInitLegoRacer*) in src/racer/LegoRacer.cpp -- and that row is what identifies
-// this class's base. TU-local view rather than a member on the shared LegoRacer.h spine.
-extern char g_vtblLegoMechRacer;                   // 0x0053175c  cLegoMechRacer's own vtable
-
 // cLegoMechRacer::cLegoMechRacer(sInitLegoRacer*)  (OG 0x00445ef0, 0x19 = 25 bytes, terminator `c2 04 00`
 // at 0x00445f06 then seven 0x90 -- SIZE VERIFIED AT THE TERMINATOR FROM THE PE).
 //
@@ -28,12 +23,11 @@ extern char g_vtblLegoMechRacer;                   // 0x0053175c  cLegoMechRacer
 // BOTH CTOR PRE-CHECKS RUN BEFORE WRITING: no eObjType by-value tell in this range, and status.json holds
 // no `@88@` adjustor-thunk row for cLegoMechRacer, so the ctor-vptr-ordering floor does not apply.
 //
-// The vptr store is an EXPLICIT store, not declared inheritance -- cLegoMechRacer is a flat struct in the
-// header and this TU already carries byte-matched functions against that layout.
+// PS2 0x0032fc40 contains only the base constructor and the compiler's derived-vtable store.
+// cLegoRacer now inherits cObject, so the real constructor emits that store itself.
 cLegoMechRacer::cLegoMechRacer(sInitLegoRacer *init)
     : cLegoRacer(init)   // 0x004484b0
 {
-    *(char **)this = &g_vtblLegoMechRacer;
 }
 
 // The sound-system vtable slot 15 (+0x3c) stops a playing sound by handle. Local view (twin of cLegoBergRacer's).

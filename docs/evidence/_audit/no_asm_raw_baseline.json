@@ -179,7 +179,7 @@
    "OFFSET": 10
   },
   "src/genstatic/GenStatic.cpp": {
-   "OFFSET": 13
+   "OFFSET": 10
   },
   "src/geyser/Geyser.cpp": {
    "OFFSET": 11
@@ -198,9 +198,6 @@
   "src/legocheats/LegoCheats.cpp": {
    "CHARARITH": 1,
    "OFFSET": 5
-  },
-  "src/legomechracer/LegoMechRacer.cpp": {
-   "OFFSET": 1
   },
   "src/lighting/PS2Lighting.cpp": {
    "ASM": 13
@@ -287,7 +284,7 @@
   },
   "src/render/Rendering.cpp": {
    "ASM": 4,
-   "OFFSET": 32
+   "OFFSET": 23
   },
   "src/renderobject/RenderObject.cpp": {
    "OFFSET": 3

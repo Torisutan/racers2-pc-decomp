@@ -157,7 +157,7 @@ int cRenderSetupCache::Submit(sRenderSetup *s, cRenderGroup *rg, int flag)
     if (gMDRenderer.DrawCommitGeometry(s, rg, flag) == 0) {
         m_numSetups = m_savedSetups;
         m_numNodes = m_savedNodes;
-        m_setupOf[rg->f14] = -1;
+        m_setupOf[rg->m_textureBlends.m_mapTypes] = -1;
         return 0;
     }
     return 1;
@@ -244,7 +244,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
   sRenderSetup *puVar3;
   sRenderSetup *rec;
   sStateNode *node;
-  iVar1 = param_2->f14;
+  iVar1 = param_2->m_textureBlends.m_mapTypes;
   switch (iVar1) {
   case 0:
         rec = Alloc(0);
@@ -294,7 +294,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
           D(0x67cb04) = 1;
           Register(RB(0x4e4fc0));
         }
-        puVar3 = Alloc(param_2->f14);
+        puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
         puVar3->m_numStages = 1;
         AttachTable(puVar3,0,P(0x67ca78),9);
         puVar3->m_stages[0].m_decl[0] = 0;
@@ -356,7 +356,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
           D(0x67ca5c) = 0;
           Register(RB(0x4e4fa0));
         }
-        puVar3 = Alloc(param_2->f14);
+        puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
         puVar3->m_numStages = 2;
         AttachTable(puVar3,0,P(0x67cd10),10);
         AttachTable(puVar3,1,P(0x67ca50),1);
@@ -636,7 +636,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
             D(0x67ca74) = 1;
             Register(RB(0x4e4f50));
           }
-          puVar3 = Alloc(param_2->f14);
+          puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
           puVar3->m_numStages = 2;
           AttachTable(puVar3,0,P(0x67c610),0x40);
           AttachTable(puVar3,1,P(0x67ca68),1);
@@ -909,7 +909,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
           D(0x67c508) = 0xffffffff;
           Register(RB(0x4e4f70));
         }
-        puVar3 = Alloc(param_2->f14);
+        puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
         puVar3->m_numStages = 1;
         AttachTable(puVar3,0,P(0x67c120),0x3f);
         puVar3->m_stages[0].m_decl[0] = 0;
@@ -973,7 +973,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
       D(0x67cd0c) = 0;
       Register(RB(0x4e4f80));
     }
-    puVar3 = Alloc(param_2->f14);
+    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
     puVar3->m_numStages = 2;
     AttachTable(puVar3,0,P(0x67c040),9);
     AttachTable(puVar3,1,P(0x67cd00),1);
@@ -1264,7 +1264,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
       D(0x67c60c) = 1;
       Register(RB(0x4e4f30));
     }
-    puVar3 = Alloc(param_2->f14);
+    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
     puVar3->m_numStages = 2;
     AttachTable(puVar3,0,P(0x67d668),0x3f);
     AttachTable(puVar3,1,P(0x67c600),1);
@@ -1374,7 +1374,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
         D(0x67c58c) = 1;
         Register(RB(0x4e4f10));
       }
-      puVar3 = Alloc(param_2->f14);
+      puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
       puVar3->m_numStages = 2;
       AttachTable(puVar3,0,P(0x67bd78),0x12);
       AttachTable(puVar3,1,P(0x67c560),3);
@@ -1451,7 +1451,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
       ACC(0x67d248)->SetStageState(0x18,0,0);
       Register(RB(0x4e4ee0));
     }
-    puVar3 = Alloc(param_2->f14);
+    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
     puVar3->m_numStages = 3;
     AttachTable(puVar3,0,P(0x67da98),0xc);
     AttachTable(puVar3,1,P(0x67c0d0),5);
@@ -1532,7 +1532,7 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
       ACC(0x67db58)->SetStageState(0x18,0,1);
       Register(RB(0x4e4ec0));
     }
-    puVar3 = Alloc(param_2->f14);
+    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
     puVar3->m_numStages = 2;
     AttachTable(puVar3,0,P(0x67cf38),0x2f);
     AttachTable(puVar3,1,P(0x67db58),1);

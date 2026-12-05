@@ -9,9 +9,7 @@
 // (PC 0x00479490 / PS2 0x2c80d0) and from the PC readers cPS2Renderer::CreateRenderSetup (0x004e24f0) and
 // cTextureBlends::RemoveMapType (0x004e2750).
 //
-// A cRenderGroup carries one of these at +0x14 (the PS2 twin of cShootingStars::InitialiseObject runs
-// __ct__14cTextureBlendsFv on rg+0x14). Making it a real member of cRenderGroup is the open spine step
-// `renderblends-member` (the ctor's inline/out-of-line split has to be reproduced first).
+// cRenderGroup embeds this block at +0x14 (PC/PAL constructor and readers).
 
 // The second dword of a stage. A sub-struct because the OG moves it as ONE dword wherever a stage is copied
 // (cTextureBlend::operator= 0x004e2730, cTextureBlends::RemoveMapType 0x004e2750): a 4-byte struct
@@ -39,7 +37,23 @@ struct cTextureBlends {
     unsigned char  m_b7;        // +0x07 ctor 1    [role unknown]
     cTextureBlend  m_blends[4]; // +0x08
 
-    cTextureBlends();                          // 0x00479490 (PS2 0x2c80d0) -- defined in src/water/Water.cpp
+    // Header-inline per LR2.MAP multidef. PC 0x479490 / PAL 0x2c80d0:
+    // four contiguous stages; the PC uses a four-iteration down-counter.
+    cTextureBlends() {
+        m_mapTypes = 0;
+        m_count = 0;
+        m_b6 = 0;
+        m_b7 = 1;
+        cTextureBlend *p = m_blends;
+        int n = 4;
+        do {
+            p->m_mapType = -1;
+            p->m_state.m_texture = 0xffff;
+            p->m_state.m_b6 = 0xf;
+            p->m_state.m_b7 = 3;
+            ++p;
+        } while (--n);
+    }
     void RemoveMapType(unsigned int mapType);  // 0x004e2750 [name inferred; inline-header method, no oracle line]
 };
 

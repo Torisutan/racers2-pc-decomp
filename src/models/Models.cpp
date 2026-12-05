@@ -426,24 +426,6 @@ void cModelResources::Reset()
     m_numTextures = 0;
 }
 
-// cRenderGroup::cRenderGroup() — OG 0x4a8e70. Zero the header, set the +0x1b flag, and init the 4 material-slot
-// records @+0x1c (handle=-1, flags=0xffff, +6=0xf, +7=3). PS2 twin __ct__12cRenderGroup 0x20bdf0 (identical).
-cRenderGroup::cRenderGroup()
-{
-    f0 = 0; f2 = 0; f4 = 0; f6 = 0;
-    f8 = 0; fc = 0; f10 = 0; f14 = 0;
-    f18 = 0; f1a = 0; f1b = 1;
-    sRenderGroupRec *p = recs;
-    int n = 4;
-    do {
-        p->handle = -1;
-        p->flags = 0xffff;
-        p->b6 = 0xf;
-        p->b7 = 3;
-        p++;
-    } while (--n);
-}
-
 // cRenderGroup::operator=(const cRenderGroup&) — OG 0x4a9580. Assignment is a zero-offset copy: build a
 // Vector3(0,0,0) on the stack and forward to CopyWithOffset(other, zero), returning its result.
 // PS2 twin __as__12cRenderGroupFRC12cRenderGroup 0x20cb10 (identical: zero Vector then call CopyWithOffset).

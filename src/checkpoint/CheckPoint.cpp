@@ -375,8 +375,9 @@ int cCheckPointSupervisor::objSlot6(float dt)
             info.m_flags = 0;
             if (info.m_lap > info.m_numLaps) {
                 ++m_numFinished;
-                if (firstActive <= info.m_i3c)
-                    firstActive = info.m_i3c;
+                const int finishedRank = info.m_i3c;
+                if (finishedRank >= firstActive)
+                    firstActive = finishedRank;
                 continue;
             }
 
@@ -433,19 +434,20 @@ int cCheckPointSupervisor::objSlot6(float dt)
 
         if (m_numRacers > 0) {
             int *positions = RacePositions + firstActive;
-            for (; firstActive <= m_numRacers - 1; ++firstActive, ++positions) {
-                if (firstActive == m_numRacers - 1) {
+            for (int place = firstActive; place <= m_numRacers - 1; ++place, ++positions) {
+                if (place == m_numRacers - 1) {
                     m_objects[*positions].m_i3c = m_numRacers;
                     break;
                 }
                 const int a = positions[0];
                 const int b = positions[1];
-                if (m_objects[a].m_lap + m_objects[a].m_lapPosition <
-                    m_objects[b].m_lap + m_objects[b].m_lapPosition) {
+                const cCheckPointObjectInfo &leader = m_objects[a];
+                const cCheckPointObjectInfo &challenger = m_objects[b];
+                if (leader.m_lap + leader.m_lapPosition < challenger.m_lap + challenger.m_lapPosition) {
                     positions[0] = b;
                     positions[1] = a;
                 }
-                m_objects[positions[0]].m_i3c = firstActive + 1;
+                m_objects[positions[0]].m_i3c = place + 1;
             }
         }
 
@@ -457,13 +459,16 @@ int cCheckPointSupervisor::objSlot6(float dt)
             }
             if (m_objects[0].m_lap <= m_numLaps) {
                 const int last = m_objects[0].m_lastCheckPoint;
-                const int *links = &m_lapCheckPoint;
-                int linkCount = 1;
-                if (last != 0) {
+                const int *links;
+                int linkCount;
+                if (last == 0) {
+                    links = &m_lapCheckPoint;
+                    linkCount = 1;
+                } else {
                     links = m_checkPoints[last - 1]->m_links;
                     linkCount = 4;
                 }
-                for (int link = 0; link < linkCount; ++link, ++links) {
+                for (; linkCount != 0; --linkCount, ++links) {
                     if (*links != 0) {
                         cCheckPoint *cp = m_checkPoints[*links - 1];
                         cp->m_renderObject->m_model = cp->m_savedModel2;

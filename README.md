@@ -26,16 +26,16 @@ Byte-identical: **31.1 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,242 (31.1 %) | 149,826 (14.2 %) |
+| Byte-identical with the original | 2,244 (31.1 %) | 149,876 (14.2 %) |
 | Reimplemented, accepted near-match | 61 | 24,695 |
-| Written, not yet byte-identical | 864 | 333,047 |
+| Written, not yet byte-identical | 862 | 332,997 |
 | Not yet written | 4,048 | 549,058 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,739
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,726
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -156,9 +156,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |
 | `src/laser/Laser.cpp` | 7/9 | 29.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
-| `src/legobergracer/LegoBergRacer.cpp` | 14/17 | 68.8 % |
+| `src/legobergracer/LegoBergRacer.cpp` | 15/17 | 70.0 % |
 | `src/legocheats/LegoCheats.cpp` | 4/7 | 38.4 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 17/19 | 80.2 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 18/19 | 82.8 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 5/5 | 100.0 % |

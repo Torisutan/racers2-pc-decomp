@@ -66,15 +66,18 @@ void cRaceManager::objSlot7()
 // 0x0040bb20, PAL 0x002ab600. PC additionally loads and saves ControlData.dat.
 int cRaceManager::objSlot6(float dt)
 {
-    m_elapsedTime += dt;
-    cCredits *credits = gTheGameManager.m_credits;
+    float elapsed = dt + m_elapsedTime;
+    m_elapsedTime = elapsed;
 
     switch (m_state) {
     case 0: {
         gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 1.0f);
-        const int gameMode = gpRaceData->m_gameMode;
-        m_checkPoints->m_numLaps = gpRaceData->m_numLaps;
-        m_checkPoints->m_wrapLaps = gameMode == 5;
+        const sRaceData *race = gpRaceData;
+        cCheckPointSupervisor *checkPoints = m_checkPoints;
+        int laps = race->m_numLaps;
+        int wrapLaps = race->m_gameMode == 5;
+        checkPoints->m_numLaps = laps;
+        checkPoints->m_wrapLaps = wrapLaps;
         m_racer = 0;
         g_mobileReplayChecker.SetMobileReplayCheckerMode(m_restartArg == 0 ? 1 : 2);
         if (CmdLine_HasArg("/loadcontroldata")) {
@@ -84,7 +87,10 @@ int cRaceManager::objSlot6(float dt)
         if (m_restartArg == 0 && gpRaceData->m_gameMode == 6)
             gTheGameManager.m_storyMgr->SetStoryRaceDifficulty();
 
-        GetLoopTimeController().ResetTimer(m_restartArg);
+        {
+            int restart = m_restartArg;
+            GetLoopTimeController().ResetTimer(restart);
+        }
         gTheGameManager.ReinitialiseObjectsAndManagers();
         SetCinematicsEnabled(m_restartArg != 0 || gpRaceData->m_gameMode == 8);
         if (gpRaceData->m_mode == 2)
@@ -102,13 +108,17 @@ int cRaceManager::objSlot6(float dt)
 
         cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
         gTheGameManager.PlayMusic(1, gpRaceData->m_track == 5 ? 3 : 1);
-        m_startOfRace->m_state = 0;
-        m_startOfRace->m_elapsedTime = 0.0f;
+        cStartOfRace *start = m_startOfRace;
+        start->m_state = 0;
+        start->m_elapsedTime = 0.0f;
         m_state = 1;
         m_elapsedTime = 0.0f;
         m_checkPoints->ResetTimers();
-        GetLoopTimeController().ResetTimer(m_restartArg);
-        break;
+        {
+            int restart = m_restartArg;
+            GetLoopTimeController().ResetTimer(restart);
+        }
+        return 1;
     }
 
     case 1:
@@ -120,19 +130,24 @@ int cRaceManager::objSlot6(float dt)
             m_elapsedTime = 0.0f;
             m_state = gpRaceData->m_gameMode == 8 ? 3 : 2;
             gTheGameManager.PlayMusic(1, gpRaceData->m_track == 5 ? 4 : 2);
+            return 1;
         }
         break;
 
     case 2: {
         AdjustDynamicCatchup();
-        if (gpRaceData->m_gameMode == 5 && (gpRaceData->m_racers[0]->m_checkPointInfo->m_flags & 4)) {
-            float lastLap = gpRaceData->m_racers[0]->m_checkPointInfo->m_timer->m_lastLap;
-            sBestTime *best = gpGameData->m_bestTimes.GetBestLapTime(gpRaceData->m_world, gpRaceData->m_track);
-            if (best->time < 0.0f || lastLap < best->time) {
-                sBestTime record;
-                memcpy(record.holderName, &gpGameData->m_names[0], sizeof(record.holderName));
-                record.time = lastLap;
-                gpGameData->m_bestTimes.SetBestLapTime(gpRaceData->m_world, gpRaceData->m_track, record);
+        if (gpRaceData->m_gameMode == 5) {
+            cCheckPointObjectInfo *checkPoint = gpRaceData->m_racers[0]->m_checkPointInfo;
+            if (checkPoint->m_flags & 4) {
+                float lastLap = checkPoint->m_timer->m_lastLap;
+                float previous = gpGameData->m_bestTimes.GetBestLapTime(gpRaceData->m_world, gpRaceData->m_track)->time;
+                if (previous < 0.0f || lastLap < previous) {
+                    sGameData *game = gpGameData;
+                    sBestTime record;
+                    memcpy(record.holderName, &game->m_names[0], sizeof(record.holderName));
+                    record.time = lastLap;
+                    game->m_bestTimes.SetBestLapTime(gpRaceData->m_world, gpRaceData->m_track, record);
+                }
             }
         }
 
@@ -142,8 +157,8 @@ int cRaceManager::objSlot6(float dt)
             if (racer->m_racerControl == 1 || racer->m_racerControl == 3) {
                 if (racer->m_checkPointInfo->m_lap > racer->m_checkPointInfo->m_numLaps) {
                     cNetworkControl *network = gTheGameManager.m_networkControl;
-                    if ((network->m_serverState >= 7 && network->m_serverState <= 9) ||
-                        (network->m_clientState >= 9 && network->m_clientState <= 11)) {
+                    if ((network->m_serverState >= 7 && network->m_serverState < 10) ||
+                        (network->m_clientState >= 9 && network->m_clientState < 12)) {
                         network->NetworkRacerFinished(racer->m_networkPlayerId);
                     } else {
                         gTheGameManager.SetHumanInputRecorded(racer, 0);
@@ -157,84 +172,101 @@ int cRaceManager::objSlot6(float dt)
             }
         }
 
-        if (pending == 0 || (m_restartArg != 0 &&
-            gTheGameManager.m_secondaryMgr->GetButtonPressed(-1) &&
-            (gTheGameManager.m_credits == 0 || gTheGameManager.m_credits->activeFlag == 0))) {
-            m_state = 4;
-            SetCinematicsEnabled(1);
-            g_inputManager->Reset(0);
-            for (int i = 0; i < gpRaceData->m_numRacers; i++)
-                gTheGameManager.SetHumanInputRecorded(gpRaceData->m_racers[i], 0);
-            if (CmdLine_HasArg("/savecontroldata"))
-                g_controlInterface->SaveControlData(0, sFileName("ControlData.dat"));
+        if (pending != 0) {
+            if (m_restartArg == 0 || !gTheGameManager.m_secondaryMgr->GetButtonPressed(-1))
+                break;
+            cCredits *credits = gTheGameManager.m_credits;
+            if (credits != 0 && credits->activeFlag != 0)
+                break;
+        }
 
-            if (m_restartArg == 0) {
-                m_elapsedTime = 0.0f;
-                m_bossRace = PriorToUpdatingCarUpgradeStatusDecideWhetherOrNotToPlayEndOfRaceScripts();
-                m_racer = gTheGameManager.m_secondaryMgr->InformRaceHasFinished();
-            } else {
-                gTheGameManager.m_secondaryMgr->StartMenu(0x29);
-                m_state = 8;
-                m_elapsedTime = 5.0f;
-            }
+        m_state = 4;
+        SetCinematicsEnabled(1);
+        g_inputManager->Reset(0);
+        for (i = 0; i < gpRaceData->m_numRacers; i++)
+            gTheGameManager.SetHumanInputRecorded(gpRaceData->m_racers[i], 0);
+        if (CmdLine_HasArg("/savecontroldata"))
+            g_controlInterface->SaveControlData(0, sFileName("ControlData.dat"));
 
-            if (gpRaceData->m_mode == 2) {
-                for (int i = 0; i < gpRaceData->m_numRacers; i++) {
-                    gpRaceData->m_racers[i]->SetRacerControl(2);
-                    if (gTheGameManager.m_networkControl->m_netMode == 1)
-                        m_state = 5;
-                }
+        if (m_restartArg != 0) {
+            gTheGameManager.m_secondaryMgr->StartMenu(0x29);
+            m_state = 8;
+            m_elapsedTime = 5.0f;
+        } else {
+            m_elapsedTime = 0.0f;
+            m_bossRace = PriorToUpdatingCarUpgradeStatusDecideWhetherOrNotToPlayEndOfRaceScripts();
+            m_racer = gTheGameManager.m_secondaryMgr->InformRaceHasFinished();
+        }
+
+        if (gpRaceData->m_mode == 2) {
+            for (i = 0; i < gpRaceData->m_numRacers; i++) {
+                gpRaceData->m_racers[i]->SetRacerControl(2);
+                if (gTheGameManager.m_networkControl->m_netMode == 1)
+                    m_state = 5;
             }
+            return 1;
         }
         break;
     }
 
-    case 12:
-        if (gTheGameManager.m_credits != 0 && gTheGameManager.m_credits->activeFlag == 0) {
+    case 12: {
+        cCredits *credits = gTheGameManager.m_credits;
+        if (credits != 0 && credits->activeFlag == 0) {
             credits->InitText();
             credits->activeFlag = 1;
-            float firstLineY = credits->firstLineY;
-            float currentY = credits->lines[0]->position.y;
-            for (int i = 0; i < credits->count; i++) {
+            float dy = credits->firstLineY + 1.0f - credits->lines[0]->position.y;
+            cTextString **line = credits->lines;
+            for (int i = 0; i < credits->count; i++, line++) {
                 sPoint movement;
                 movement.x = 0.0f;
-                movement.y = firstLineY + 1.0f - currentY;
-                credits->lines[i]->MovePosition(movement);
-                credits->lines[i]->SetVisibility(0);
+                movement.y = dy;
+                (*line)->MovePosition(movement);
+                (*line)->SetVisibility(0);
             }
         }
         m_state = 0;
-        break;
+        return 1;
+    }
 
-    case 3:
+    case 3: {
         AdjustDynamicCatchup();
-        if (gTheGameManager.m_secondaryMgr->GetButtonPressed(-1) || m_elapsedTime > 60.0f ||
-            gpRaceData->m_racers[0]->m_checkPointInfo->m_lap >
-            gpRaceData->m_racers[0]->m_checkPointInfo->m_numLaps) {
+        int buttonPressed = gTheGameManager.m_secondaryMgr->GetButtonPressed(-1);
+        cCheckPointObjectInfo *checkPoint = gpRaceData->m_racers[0]->m_checkPointInfo;
+        int finished = checkPoint->m_lap > checkPoint->m_numLaps;
+        if (m_elapsedTime > 60.0f)
+            finished = 1;
+        if (buttonPressed || finished) {
             m_elapsedTime = 0.0f;
             m_state = 9;
             gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(3, 3.0f);
             gTheGameManager.m_demoMgr->Sleep();
+            return 1;
         }
         break;
+    }
 
     case 5:
         AdjustDynamicCatchup();
         if (gTheGameManager.m_networkControl->CanEndRace()) {
             m_elapsedTime = 0.0f;
             m_state = 4;
+            return 1;
         }
         break;
 
     case 4:
         AdjustDynamicCatchup();
         if (m_elapsedTime >= 5.0f) {
-            if (gpRaceData->m_mode == 2 && gTheGameManager.m_networkControl->m_netMode == 2)
+            if (gpRaceData->m_mode == 2 && gTheGameManager.m_networkControl->m_netMode == 2) {
                 m_state = 8;
-            else
-                m_state = 6;
+                m_restartArg = 0;
+                m_elapsedTime = 0.0f;
+                return 1;
+            }
+            m_state = 6;
             m_restartArg = 0;
             m_elapsedTime = 0.0f;
+            return 1;
         }
         break;
 
@@ -248,15 +280,16 @@ int cRaceManager::objSlot6(float dt)
                 m_eventList = GetEndOfRaceScript(m_racer->m_raceResult == 1);
 
             gTheGameManager.m_hudMgr->ClearAllHUDs();
-            if (m_eventList == 0) {
-                gTheGameManager.m_secondaryMgr->StartMenu(0x29);
-                SetCinematicsEnabled(0);
-                m_state = 8;
-            } else {
+            if (m_eventList != 0) {
                 StopRacersAndWeapons();
                 m_eventList->Activate(gpRaceData->m_racers[0], 1);
                 m_state = 7;
+                return 1;
             }
+            gTheGameManager.m_secondaryMgr->StartMenu(0x29);
+            SetCinematicsEnabled(0);
+            m_state = 8;
+            return 1;
         }
         break;
 
@@ -270,20 +303,22 @@ int cRaceManager::objSlot6(float dt)
             }
             if (gTheGameManager.m_storyMgr->DoINeedToPlayTheCredits()) {
                 RestartRace(1);
+                return 1;
             } else {
                 gTheGameManager.m_secondaryMgr->StartMenu(0x29);
                 SetCinematicsEnabled(0);
                 m_state = 8;
+                return 1;
             }
         }
         break;
 
     case 8:
         AdjustDynamicCatchup();
-        break;
+        return 1;
 
     case 9:
-        if (m_elapsedTime > 3.0f)
+        if (elapsed > 3.0f)
             QuitRace(1);
         break;
     }

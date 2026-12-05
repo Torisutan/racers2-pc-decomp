@@ -262,14 +262,14 @@ struct cUBRenderGroupOwner {
 int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup *rg)
 {
     int id;
-    short count = (short)rg->f18;
+    short count = (short)rg->m_textureBlends.m_count;
     short i = 0;
     while (i < count) {
-        if (rg->recs[i].handle == 0) {
+        if (rg->m_textureBlends.m_blends[i].m_mapType == 0) {
             // No `rec` variable: the OG holds nothing across the loop and RECOMPUTES the slot address
             // here, so this stays a separate join-point block the way the twin's goto does.
-            sRenderGroupRec *rec = &rg->recs[i];
-            id = rec != 0 ? (short)rec->flags : -1;
+            cTextureBlend *rec = &rg->m_textureBlends.m_blends[i];
+            id = rec != 0 ? (short)rec->m_state.m_texture : -1;
             goto have_id;
         }
         i++;
@@ -292,12 +292,12 @@ have_id:
 int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *rg)
 {
     int id;
-    short count = (short)rg->f18;
+    short count = (short)rg->m_textureBlends.m_count;
     short i = 0;
     while (i < count) {
-        if (rg->recs[i].handle == 0) {
-            sRenderGroupRec *rec = &rg->recs[i];
-            id = rec != 0 ? (short)rec->flags : -1;
+        if (rg->m_textureBlends.m_blends[i].m_mapType == 0) {
+            cTextureBlend *rec = &rg->m_textureBlends.m_blends[i];
+            id = rec != 0 ? (short)rec->m_state.m_texture : -1;
             goto have_id;
         }
         i++;

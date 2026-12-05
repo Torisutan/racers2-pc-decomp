@@ -86,31 +86,7 @@ cVideoInterface *cVideoInterface::GetVideoPlayer()
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys() 0x004a3ed0 + ReadAllMemory() 0x004a4530
 #include "Renderer.h"       // the cRenderer spine and the attested singleton gpRenderer @0x00549dfc
 
-// A .cpp-local vtable view of the renderer, named by vtable OFFSET -- the src/camera/Camera.cpp idiom
-// (`((cCamSysMgr *)gpRenderer)->SetViewTransform(...)`). Renderer.h models cRenderer by FIELDS and
-// declares no virtuals, so casting a local view onto gpRenderer is how this TU reaches slots 8 and 9
-// without touching a header that a dozen directories depend on (34q/34x/34z).
-// **BOTH SLOT NAMES ARE POSITIONAL, NOT SEMANTIC** -- nothing here attests what they do. The pairing
-// (one taking a mode, one nullary, run four times back to back) reads like a present/flip cycle
-// draining the swap chain, but that is a guess and is deliberately not baked into the names.
-struct cVidRenderV {
-    virtual int  v00(); virtual int v04(); virtual int v08(); virtual int v0c();
-    virtual int  v10(); virtual int v14(); virtual int v18(); virtual int v1c();
-    virtual void v20(int mode);   // vtable +0x20 (slot 8)
-    virtual void v24();           // vtable +0x24 (slot 9)
-};
-
-// 0x0058b140 -- an OBJECT, not a pointer (the OG reaches it with `mov ecx,0x0058b140`, the 32z tell).
-// src/lighting/PS2Lighting.cpp (named Lighting.cpp until t1258) already names it
-// `g_lightTable58b140` and already declares it `extern
-// sLightTable`. **THE TYPE NAME IS REPEATED VERBATIM ON PURPOSE** so the mangled symbol is the same one
-// Lighting.cpp refers to; only the single method reached from here is declared (34x/34z).
-// **CAVEAT, STATED RATHER THAN GLOSSED: 0x004e1e60 sits far from lighting's own 0x004bf7xx cluster, so
-// it may well belong to a BASE of this object rather than to sLightTable itself.** Nothing here can
-// tell the difference -- `mov ecx,<object>` plus one pushed argument is identical either way -- and the
-// address is UNATTESTED in LR2.MAP, so it keeps an address-based placeholder name (33y/34n).
-struct sLightTable { void Fn4e1e60(int mode); };
-extern sLightTable g_lightTable58b140;
+#include "PS2Renderer.h" // gMDRenderer and the concrete PC texture-stage setup
 
 // 0x00499500 -- the function that actually plays the movie. **UNROWED AND UNATTESTED**, so it keeps an
 // address-based name. It lives in the same 0x00499450..0x0049a490 gap as this .obj. It is __cdecl,
@@ -163,19 +139,19 @@ void cVideoInterface::PlayVideo(const sFileName &name, int notFirst)
     int i;
 
     for (i = 4; i != 0; i--) {
-        ((cVidRenderV *)gpRenderer)->v20(7);
-        ((cVidRenderV *)gpRenderer)->v24();
+        gpRenderer->EraseBackSurface(7);
+        gpRenderer->DisplayBackSurface();
     }
 
-    g_lightTable58b140.Fn4e1e60(-1);
+    gMDRenderer.PrepareMovieTexture(-1);
 
     cMemorySystem::GetMemorySys()->ReadAllMemory();
-    *(int *)((char *)cMemorySystem::GetMemorySys() + 0x20) = 1;
+    cMemorySystem::GetMemorySys()->engineShutdown = 1;
     Fn499500(name, notFirst);
-    *(int *)((char *)cMemorySystem::GetMemorySys() + 0x20) = 0;
+    cMemorySystem::GetMemorySys()->engineShutdown = 0;
 
     for (i = 4; i != 0; i--) {
-        ((cVidRenderV *)gpRenderer)->v20(7);
-        ((cVidRenderV *)gpRenderer)->v24();
+        gpRenderer->EraseBackSurface(7);
+        gpRenderer->DisplayBackSurface();
     }
 }

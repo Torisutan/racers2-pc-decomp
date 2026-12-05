@@ -20,10 +20,9 @@ struct sInitLegoBrickObject; // opaque brick spawn descriptor (attested ctor par
 // the oracle's `@88@` adjustor-thunk names. That makes sizeof 0x58 + 0x5c = 0xb4, and cLegoBrickObject
 // below independently corroborates it: its first OWN field (m_stateFlags) sits at exactly +0xb4.
 struct cGeneralStatic : cObject, cAtomPhysics {
-    // DECLARED-ONLY, and that is load-bearing: it keeps the base-dtor call an unresolved extern so a
-    // derived destructor ends in ONE `e9 rel32` to 0x004a3db0 instead of inlining the whole base chain.
-    // SAME ENTITY as RealDtor() below (both are PC 0x004a3db0).
-    virtual ~cGeneralStatic();   // ??1 body, declared-only (masked reloc). Slot 0 of this class's PRIMARY vtable 0x005352ec holds the ??_G 0x004391c0 (a deleting dtor that calls this body; see RealDtor below); the ??1 address is not a table entry (it occurs nowhere in backed .rdata/.data).
+    // Out-of-line destructor in GenStatic.cpp (PC 0x004a3db0, PS2 0x003030b0).
+    // Its primary vtable contains the compiler-generated deleting destructor at 0x004391c0.
+    virtual ~cGeneralStatic();
     // DECLARED-ONLY base constructor, same entity as Construct() below (both 0x004a3cd0). Added 2026-08-06
     // so a REAL derived class can name it in a mem-initializer: that is the only form that makes MSVC build
     // the by-value eObjType temp DIRECTLY in the outgoing argument slot, which is the documented
@@ -33,7 +32,6 @@ struct cGeneralStatic : cObject, cAtomPhysics {
     void Construct(eObjType type, sInitGeneralStatic *init);  // 0x004a3cd0 (real: cGeneralStatic::cGeneralStatic)
     void InitialiseObject();   // 0x004a3de0 (declared only; chains render-obj init + cObject::InitialiseObject)
     void ShutDownObject();     // 0x004bcef0 (declared only; cObject::ShutDownObject + cRenderObject::ShutDown)
-    void RealDtor();           // 0x004a3db0  ~cGeneralStatic (MI base dtor; see GenStatic.cpp)
 };
 
 // cLegoBrickObject state lives in a bit-flags word @+0xb4 (InitialiseObject sets it to 1). The select/

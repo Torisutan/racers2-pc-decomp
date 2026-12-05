@@ -1,3 +1,4 @@
+#include "RenderObject.h"
 // Lego Car Bricks.cpp - cLegoCarBrick. PS2 twin Lego Car Bricks.cpp / cLegoCarBrick. Backend base.
 
 #include "LegoCarBricks.h"
@@ -518,22 +519,6 @@ float Vector::GetLength() const
 }
 
 // ---------------------------------------------------------------------------------------------------
-// UNNAMED shared method, OG 0x0043ff70, 0x33 bytes. A no-argument __thiscall, called on the object held
-// at +0x48 of cLegoCarBrick / cLegoCar / cLegoMiniFig -- three call sites that share the MEMBER type,
-// not a base class (the caller at 0x0043fce5 loads ecx from [esi+0x48], so ecx is a loaded member and
-// not `this`). The oracle names nothing in this span and include/RenderObject.h models none of +0xa8,
-// +0xac or +0xb4, so nothing in the tree can type it: the layout is modelled LOCALLY and the method
-// keeps a POSITIONAL name rather than an invented one. Bit 0x10 of the flags word at +0xb4 tracks
-// whether EITHER id handle is set; -1 is the "none" sentinel for both.
-struct sBrickIdFlagsView {
-    char         pad_00[0xa8];
-    int          handle_a8;    // +0xa8  id handle, -1 = none
-    int          handle_ac;    // +0xac  id handle, -1 = none
-    char         pad_b0[4];
-    unsigned int flags_b4;     // +0xb4  bit flags
-    void Helper43ff70();
-};
-
 // ---------------------------------------------------------------------------------------------------
 // UNNAMED 4-byte colour reorder, OG 0x004403d0, 0x1f bytes. __thiscall taking one pointer and returning
 // `this` in eax. It reverses the first three bytes and copies the fourth -- a BGR <- RGB swap -- and
@@ -598,12 +583,13 @@ void cLegoCarBrick::CollisionEffectCallBack(cCollisionInfo *info)
                                              p.m_magnitude);
 }
 
-void sBrickIdFlagsView::Helper43ff70()
+// PC 0x0043ff70. The car body calls this after storing its material override.
+void cRenderObject::UpdateForcedMaterialFlag()
 {
-    if (handle_a8 == -1 && handle_ac == -1)
-        flags_b4 &= ~0x10;
+    if (m_forcedMaterial == -1 && m_forcedTextureType == -1)
+        m_flags &= ~0x10;
     else
-        flags_b4 |= 0x10;
+        m_flags |= 0x10;
 }
 
 

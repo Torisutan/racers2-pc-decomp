@@ -38,16 +38,10 @@ void cGeneralStatic::InitialiseObject()
 extern int cGeneralStatic_vt;           // 0x005352ec  primary
 extern int cGeneralStatic_vt58;         // 0x0053529c  derived secondary @+0x58
 extern int cFadableBase_vt58;           // 0x00531c3c  base secondary vtable restored before the base dtor
-#pragma auto_inline(off)
-void cGeneralStatic::RealDtor()
+cGeneralStatic::~cGeneralStatic()
 {
-    *(int **)this = &cGeneralStatic_vt;
-    *(int **)((char *)this + 0x58) = &cGeneralStatic_vt58;
-    ((cObject *)this)->DeleteRenderObject();   // FUN_004aa530 (ecx = this, preserved from entry)
-    *(int **)(this ? (char *)this + 0x58 : (char *)0) = &cFadableBase_vt58;
-    ((cObject *)this)->RealDtor();             // cObject::~ 0x004a2ed0 (real base destructor)
+    DeleteRenderObject();
 }
-#pragma auto_inline(on)
 
 // ---------------------------------------------------------------------------------------------------
 // cGeneralStatic::cGeneralStatic(eObjType, sInitGeneralStatic*)  (OG 0x004a3cd0, 0xda = 218 bytes,

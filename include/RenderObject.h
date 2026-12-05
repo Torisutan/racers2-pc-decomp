@@ -57,6 +57,7 @@ struct cRenderObject {
     // *RenderObj view for this one function -- five mangled names (alias collapse 2026-07-30).
     void  SetShadowable(int a, const char *b, int c);  // 0x004aa260  [PS2-attested cRenderObject]
     // [inferred] Both calls in PAL cLegoCar::UpdateObject inline this material override.
+    void UpdateForcedMaterialFlag();                 // 0x0043ff70 [inferred]
     void SetForcedMaterial(int material)
     {
         m_forcedMaterial = material;

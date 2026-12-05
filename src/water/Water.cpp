@@ -3,33 +3,6 @@
 #include "Water.h"
 #include "TextureBlends.h"   // cTextureBlends / cTextureBlend (promoted from a .cpp-local view 03.12.2026)
 
-// cTextureBlends' ctor is `multidef` in LR2.MAP (header-inline, ICF-folded across Water.cpp / Weapons Manager.cpp
-// / Weapon Shockwave.cpp / …); Water.cpp is the primary.
-
-// cTextureBlends::cTextureBlends()  (OG 0x00479490, 0x34 bytes; PS2 0x2c80d0) — zero the header (enable byte
-// @+7 = 1), then initialise the four texture-stage entries (@+8, stride 8) to {-1, 0xffff, 0xf, 3}.
-//
-// REIMPLEMENTED (16/16, 87.5%; base=pack=pack5=sp5=rtm). Behaviorally exact. FLOOR: the OG's MSVC6 performed
-// induction-variable elimination on the entry loop — replacing the `e != this+0x28` pointer-compare with an
-// ecx down-counter (`mov ecx,4; dec ecx; jnz`); the vendored toolchain keeps the pointer-compare
-// (`lea ecx,[this+0x28]; cmp edx,ecx`), and an explicit `int n=4` counter instead colours to esi (+push). The
-// IV-elimination + counter-in-ecx is not reproducible with any available backend/flag combo — a toolchain floor.
-cTextureBlends::cTextureBlends()
-{
-    m_mapTypes = 0;
-    m_count = 0;
-    m_b6 = 0;
-    m_b7 = 1;
-    cTextureBlend *e = m_blends;
-    do {
-        e->m_mapType = -1;
-        e->m_state.m_texture = 0xffff;
-        e->m_state.m_b6 = 0xf;
-        e->m_state.m_b7 = 3;
-        e++;
-    } while (e != m_blends + 4);
-}
-
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 

@@ -46,259 +46,29 @@
 //        +0x3c s15 CreateDevice.
 //
 // This TU: the two device render-state cache wrappers (both [inferred] -- pure DX8, no PS2 twin):
-//   cRenderer::SetRenderState        FUN_004adfe0 (OG 0x004adfe0, 0x2a)  device slot 50
-//   cRenderer::SetTextureStageState  FUN_004ae310 (OG 0x004ae310, 0x42)  device slot 63
+//   cPS2Renderer::SetRenderState        FUN_004adfe0 (OG 0x004adfe0, 0x2a)  device slot 50
+//   cPS2Renderer::SetTextureStageState  FUN_004ae310 (OG 0x004ae310, 0x42)  device slot 63
 // ============================================================================================
 
 #include <windows.h>
 #include <d3d8.h>
 #include "Texture.h"   // cPS2Texture -- the element type of the renderer's 800-entry texture array
 
-typedef unsigned long DWord;
+#include "PS2Renderer.h"
 
-int g_hr;                                         // last-HRESULT sink @0x00653078 (_DAT_00653078)
+int g_hr; // 0x00653078
 
-// A 4-byte color passed BY VALUE to SetFogColor -- its bytes sit at [esp+4..+7], read individually.
-struct sFogColor {
-    unsigned char b0, b1, b2, b3;
-};
-
-// One viewport slot in cRenderer::viewports[] (stride 0x1c): a 4-byte header then the
-// D3DVIEWPORT8 the device is handed.
-struct sViewportRec {
-    int          header;    // +0x00
-    D3DVIEWPORT8 vp;        // +0x04  (0x18 bytes)  -> sizeof 0x1c
-};
-
-// A view of the current render object (cRenderer::pCurObject @this+0x820). Only its D3D caps/flags
-// word at +0x444 is touched here (bits gate the per-stage texture-coordinate-transform states).
-struct cRenderObjectView {
-    int   adapter;                                // +0x000  (used as the CheckDeviceFormat adapter ordinal)
-    char  _pad[0x420 - 4];
-    DWord caps420;                                // +0x420  the D3D adapter caps word. ATTESTED by use:
-                                                  //   the adapter scan below reads it at +0xc84 =
-                                                  //   +0x864 + 0x420 (1240-byte stride), and the
-                                                  //   behaviour-flag block tests bits 0x10000/0x100000
-                                                  //   of the same offset. Bit meanings are DX8
-                                                  //   D3DCAPS8 flags -- the enum is not included here,
-                                                  //   so the two tested bits stay numeric in the code.
-    char  _pad1[0x440 - 0x424];
-    DWord field_440;                              // +0x440  a second flags word (bit 11 tested by slot 58)
-    DWord flags;                                  // +0x444
-    char  _pad2[0x45c - 0x448];                   // +0x448
-    DWord dim0;                                   // +0x45c  clamped-min operand (e.g. texture width)
-    DWord dim1;                                   // +0x460  clamped-min operand (e.g. texture height)
-};
-
-// A vtable-LAYOUT view of cRenderer padded to the exact field offsets. Only the members touched
-// by this TU are named; the rest is padding so the struct places pDevice/viewports/shadow arrays at
-// their real byte offsets (a `pDevice->Method(args)` forwards as `mov reg,[this+0x7b0]; call [reg+slot]`).
-// The sub-object embedded at cRenderer+0x245e8 (slot 76 forwards to its method). Size unknown -> only
-// its address is used; it is declared before cRenderer so it can be a real member.
-struct cSub245e8 {
-    void Call(int a);                             // FUN_004dd240 (__thiscall; body not in this TU)
-};
-
-// The 0xa0-stride pool at cRenderer+0x38d8 (slot 69 returns &pool[idx]) is the TEXTURE array: the renderer
-// ctor 0x004ab9e0 constructs it by calling cPS2Texture::cPS2Texture (0x004abe50) 800 times, stride 0xa0
-// (include/Texture.h).
-
-// The renderer's index-buffer class pair (PC/D3D8-only; PS2 has no index buffers, so NO oracle name --
-// both names [inferred]). The ctor 0x004ab9e0 builds 5000 of the derived class @+0x8b3e8 (stride 0x30,
-// `call 0x004abe30` per element); the static atexit dtor 0x004ab470 tears each down (derived body, then the
-// base revert to vtable 0x0053551c and its own body).
-//   cIndexBuffer     vtable 0x0053551c: slot 0 dtor 0x004ab560 (frees +0x10 when +0x08 == 1), slots 1..6
-//                    PURE (`_purecall` 0x0051a08f).
-//   cDX8IndexBuffer  vtable 0x00535538: overrides slots 0..4 and 6 (0x004ab860 / 0x004ab890 / 0x004ab900 /
-//                    0x004ab9c0 / 0x004e9fa0 / 0x004ab850) and leaves slot 5 = `_purecall` -- the class is
-//                    still abstract, which MSVC6 accepts for a member array (measured: it compiles, and the
-//                    OG table carries the purecall). Slot signatures below are placeholders by arg COUNT.
-// Field roles from those bodies (all [inferred]): +0x10/+0x14 the system-memory index range (u16), +0x18
-// the IDirect3DIndexBuffer8 (slots 11/12 = Lock/Unlock called through it), +0x24/+0x28 the locked
-// first/count, +0x2c a flag word (bit 0 cleared by the dtor, bit 2 = dynamic, bit 4 set by slot 3,
-// bits 1..2 by slot 4).
-struct IDirect3DIndexBuffer8;
-struct cIndexBuffer {
-    virtual ~cIndexBuffer();                      // slot 0  0x004ab560
-    virtual int   Lock(int first, int count) = 0; // slot 1
-    virtual void  Unlock(int dirty) = 0;          // slot 2
-    virtual void  SetFlag4(int on) = 0;           // slot 3
-    virtual void  SetFlags12(int on) = 0;         // slot 4
-    virtual void  Slot5() = 0;                    // slot 5  (never overridden on PC)
-    virtual void *GetD3DBuffer() = 0;             // slot 6
-    int             m_i04;                        // +0x04
-    int             m_ownsData;                   // +0x08  1 = m_data is heap memory the dtor frees
-    int             m_i0c;                        // +0x0c
-    unsigned short *m_data;                       // +0x10
-    unsigned short *m_dataEnd;                    // +0x14
-    cIndexBuffer() { m_ownsData = 0; }
-};
-struct cDX8IndexBuffer : cIndexBuffer {
-    IDirect3DIndexBuffer8 *m_d3dBuffer;           // +0x18
-    unsigned short        *m_lockPtr;             // +0x1c
-    void                  *m_i20;                 // +0x20  released through 0x004ea3e0 by the dtor
-    int                    m_lockFirst;           // +0x24
-    int                    m_lockCount;           // +0x28
-    unsigned int           m_bit0 : 1;            // +0x2c bit 0
-    unsigned int           m_bit1 : 1;            //        bit 1
-    unsigned int           m_bit2 : 1;            //        bit 2  dynamic
-    unsigned int           m_bit3 : 1;            //        bit 3
-    unsigned int           m_bit4 : 1;            //        bit 4
-    unsigned int           m_bit5 : 1;            //        bit 5
-    unsigned int           m_bit6 : 1;            //        bit 6
-    cDX8IndexBuffer();                            // 0x004abe30 (out of line)
-    ~cDX8IndexBuffer();                           // 0x004ab860
-    int   Lock(int first, int count);             // 0x004ab890
-    void  Unlock(int dirty);                      // 0x004ab900
-    void  SetFlag4(int on);                       // 0x004ab9c0
-    void  SetFlags12(int on);                     // 0x004e9fa0
-    void *GetD3DBuffer();                         // 0x004ab850
-};
-
-// One 4x4 transform slot of the array at cRenderer+0xc70a4 (stride 0x44 = 17 dwords): BuildTransformSlot
-// (slot 90) writes m[0..16]; m[0], m[4], m[8], m[12] are stored as INTEGER bit patterns (1 / 0 / 0 / 0) and
-// m[13..15] get the integer translation copy, so the element type is a 32-bit union of float and int.
-union uXformWord { float f; int i; };
-struct sXformSlot { uXformWord m[17]; };
-
-struct cRenderer {
-    char              _pad0[0x4d0];               // +0x000
-    int               field_4d0;                   // +0x4d0  threshold operand (> 9) in slot 100 predicate
-    int               field_4d4;                   // +0x4d4  threshold operand (> 8) in slot 100 predicate
-    int               field_4d8;                   // +0x4d8  detail/scheme level (<= 3 gates hi-res)
-    char              _pad0b[0x57c - 0x4dc];      // +0x4dc
-    D3DMATRIX         activeWorld;                 // +0x57c  matrix handed to SetTransform(WORLD) (slot 13)
-    char              _pad0c[0x73c - 0x5bc];      // +0x5bc
-    D3DMATRIX         storedWorld;                 // +0x73c  the stored world matrix slot 13 commits
-    char              _pad0d[0x788 - 0x77c];      // +0x77c
-    int               worldPending;                // +0x788  cleared by slot 13 after the commit
-    char              _pad0e[0x7ac - 0x78c];      // +0x78c
-    IDirect3D8       *pD3D;                        // +0x7ac  the IDirect3D8 factory (Direct3DCreate8)
-    IDirect3DDevice8 *pDevice;                    // +0x7b0
-    char              _pad1a1[0x7c8 - 0x7b4];     // +0x7b4
-    int               field_7c8;                   // +0x7c8  gates SetRenderState(0xa1,1) in FlushRenderStates
-    char              _pad1a2[0x7ec - 0x7cc];     // +0x7cc
-    int               field_7ec;                   // +0x7ec  capability query result (slot 97 getter)
-    DWord             field_7f0;                   // +0x7f0  caps word; slot 102 tests bit 5 (inverted)
-    char              _pad1a3[0x804 - 0x7f4];     // +0x7f4
-    DWord             displayFormat;               // +0x804  cached adapter display D3DFORMAT
-    int               field_808;                   // +0x808  compared < 0x11 (fog-table select) in Flush
-    DWord             field_80c;                   // +0x80c  != 0 -> depth-bias mode in Flush; slot 95 setter
-    DWord             field_810;                   // +0x810  slot 96 setter
-    int               field_814;                   // +0x814  compared >= 0x1000000 (16 M) for hi-res
-    char              _pad1b1[0x81c - 0x818];     // +0x818
-    int               field_81c;                   // +0x81c  video RAM bytes (>= 0x9600000 = 150 MB)
-    cRenderObjectView *pCurObject;                // +0x820  current render object (its +0x444 = flags)
-    char              _pad1c[0x38d8 - 0x824];     // +0x824
-    // +0x38d8 -- 0xa0-stride resource pool. COUNT [inferred]: 800 records end at 0x22cd8, 4 bytes short of
-    // the next attested field; only the base and stride are attested (slot 69).
-    cPS2Texture       resourcePool[800];          // +0x38d8 .. 0x22cd8  the texture array (see above)
-    char              _pad1d[0x22cdc - 0x22cd8];  // +0x22cd8
-    // +0x22cdc -- per-stage texture pool written by slot 71 (stride 4). COUNT [inferred] = 8 D3D stages.
-    int               stageTexPool[8];             // +0x22cdc
-    char              _pad1e[0x24360 - 0x22cfc];  // +0x22cfc
-    sViewportRec      viewports[16];              // +0x24360  (stride 0x1c, ends 0x24520)
-    char              _padv[0x24524 - 0x24520];   // +0x24520
-    int               curViewportIdx;             // +0x24524
-    char              _pad2a[0x24570 - 0x24528];  // +0x24528
-    int               field_24570;                 // +0x24570  stencil/feature mode (== 1 gates slots 34/35/37)
-    char              _pad2a2[0x24598 - 0x24574]; // +0x24574
-    DWord             field_24598;                 // +0x24598  value written to D3DRS 0x8b in Flush
-    char              _pad2b[0x245e8 - 0x2459c];  // +0x2459c
-    cSub245e8         sub245e8;                    // +0x245e8  (slot 76 forwards to it)
-    char              _pad2b2[0x8b3e8 - 0x245e9]; // +0x245e9
-    cDX8IndexBuffer   indexBuffers[5000];         // +0x8b3e8 .. 0xc5d68 (ctor loop: 0x1388 x `call 0x004abe30`)
-    char              _pad2b3[0xc6268 - 0xc5d68]; // +0xc5d68
-    int               counterC6268;                // +0xc6268  slot 41 inc/dec, slot 42 tests > 0 (unsigned)
-    DWord             field_c626c;                 // +0xc626c  value written to D3DRS 8 in Flush
-    char              _pad2c[0xc6274 - 0xc6270];  // +0xc6270
-    int               colorOverrideOn;             // +0xc6274  slot 48 sets 1, slot 49 clears
-    float             colorOverride[4];            // +0xc6278  slot 48: byte * g_colorScale per channel
-    int               blendOverrideOn;             // +0xc6288  slot 51 sets 1, slot 52 clears
-    int               blendOverrideMode;           // +0xc628c  forced mode SetBlendMode uses when on
-    char              _pad2d[0xc7094 - 0xc6290];  // +0xc6290
-    int               field_c7094[3];              // +0xc7094  sub-structure slot 16 returns the address of
-    int               xformDirty;                  // +0xc70a0  slot 90 sets 1
-    sXformSlot        xformSlots[10];              // +0xc70a4  stride 0x44; 10 fill exactly to 0xc734c
-    DWord             rsShadow[172];              // +0xc734c  renderStateShadow[]  (ends 0xc75fc)
-    DWord             samplerDirty[8];            // +0xc75fc  per-stage sampler dirty markers
-    DWord             cachedStreamVB;             // +0xc761c  cached SetStreamSource vertex buffer
-    DWord             cachedVShader;              // +0xc7620  cached SetVertexShader/FVF handle
-    DWord             tssShadow[8 * 32];          // +0xc7624  textureStageStateShadow[] (ends 0xc7a24)
-    char              _pad3a[0xc7a2c - 0xc7a24];  // +0xc7a24
-    uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
-    char              _pad3b[0xc7eec - 0xc7a30];  // +0xc7a30
-    int               field_c7eec;                 // +0xc7eec  slot 86 getter
-
-    void SetRenderState(DWord state, DWord value);
-    void SetTextureStageState(DWord stage, DWord type, DWord value);
-    void SetTexCoordTransformStages(int mode);
-    void ResetTextureStages();
-    void FlushRenderStates();
-    void SetFogRange(DWord start, DWord end);
-    void EnableDepthBuffer(int enable);
-    void SetDepthWriteAlways();
-    int  IsTextureFormatSupported(DWord fmt);
-    int  UsesHighResTextures();                   // slot 94 (hi-res eligibility predicate)
-    void SetViewportRect(int idx, DWord x, DWord y, DWord w, DWord h);  // slot 45 (define viewports[idx].vp)
-    void ClearViewportHeader(int idx);            // slot 47 (viewports[idx].header = 0)
-    void SetFogEnable(int enable);                // slot 65 (D3DRS_FOGENABLE via write-through cache)
-    void SetState34Guarded(int mode);             // slot 34 (D3DRS 0x34, gated by mode==1 && field_24570==1)
-    void ResetTexFilters(int unused);             // slot 35 (own slot 37 x3 for stages 0/1/2)
-    void SetStencilOp(int which, int mode, int ref);  // slot 37 (STENCILFAIL/ZFAIL/PASS op + REF)
-    void SetBlendMode(int mode);                  // slot 50 (SRCBLEND/DESTBLEND presets per mode)
-    void SetStateClamp2f(unsigned int v);         // slot 39 (D3DRS 0x2f, arg clamped to <= 0x10)
-    void AdjustCounterC6268(int enable);          // slot 41 (this+0xc6268 += enable ? 1 : -1)
-    int  CheckC626cCounter();                     // slot 42 (field_c626c==3 && this+0xc6268 != 0)
-    void ClearColorC6274();                       // slot 49 (this+0xc6274 = 0)
-    void SetBlendModeOverride(int mode);          // slot 51 (c6288=1; c628c=mode)
-    void ClearBlendModeOverride();                // slot 52 (this+0xc6288 = 0)
-    void SetStageTexPool(int idx, int value);     // slot 71 (this[idx*4+0x22cdc] = value)
-    void SetFogColor(sFogColor color);            // slot 66 (D3DRS_FOGCOLOR, low-3-byte swap)
-    void SetViewport(int idx);
-    void ApplyViewport(D3DVIEWPORT8 *vp);         // FUN_004ae480 (tail helper; body not in this TU)
-    // Spelled EXACTLY as include/Renderer.h:93 spells it (param 2 `int', NOT the PS2 eMapType -- the
-    // spine keeps int there to avoid a spine-wide type edit) so this TU mangles to the SAME symbol
-    // instead of minting a second LoadTexture. No effect on the layout of struct cRenderer.
-    int   LoadTexture(const char *name, int mapType, int c, int d, int e);  // 0x004c0b70
-
-    // tiny vtable accessors (0x4ac030..0x4ac090 cluster). Field meanings unconfirmed -> local names.
-    int   Get24570();                             // slot 31
-    void *GetResourceSlot(int idx);               // slot 69 (0xa0-stride pool @+0x38d8)
-    float GetC7a2c();                             // slot 74
-    void  SetC7a2c(DWord v);                      // slot 75
-    void  Fwd245e8(int a);                        // slot 76 (sub-object @+0x245e8 forwarder)
-    void *GetC7094Ptr();                          // slot 16 (&this->field_c7094)
-    int   SunIsVisibleAt(int a, int b, int c);    // slot 43 (stub -> 0)
-    HRESULT EndScene();                           // slot 4  (pDevice->EndScene forwarder)
-    int  PresentAndInvalidate();                  // slot 9  (Present + invalidate sampler cache)
-    void BuildTransformSlot(int idx, float *mat, int *trans);  // slot 90 (build matrix @+0xc70a4[idx])
-    int  Get814Shr20();                           // slot 101 (field_814 >> 0x14)
-    void CommitWorldMatrix();                     // slot 13 (copy stored matrix -> device SetTransform)
-    void SetColorC6274(sFogColor color);          // slot 48 (unpack RGBA -> 4 floats @+0xc6278)
-    DWord CheckArgBit3(int arg);                  // slot 68 (arg&8 + helper() -> 0x10 or 0)
-    int  Predicate100();                          // slot 100 (caps-bit + mode + 2 thresholds -> bool)
-    DWord GetObjFlagBit11();                      // slot 58 (bit 11 of pCurObject->field_440)
-    DWord GetAdapterModeCount();                  // slot 91 (pD3D->GetAdapterModeCount forwarder)
-    DWord GetClampedObjMin();                     // slot 77 (min of pCurObject dims, capped at 0x400)
-    int   GetC7eec();                             // slot 86 (int getter @+0xc7eec)
-    int   DefaultQuery6Arg(int, int, int, int, int, int);  // slot 87 (stub -> 0, 6 args)
-    DWord Set80c(DWord v);                        // slot 95 (store @+0x80c, returns v)
-    DWord Set810(DWord v);                        // slot 96 (store @+0x810, returns v)
-    int   Get7ec();                               // slot 97 (int getter @+0x7ec)
-    int   GetBit7f0();                            // slot 102 (bit 5 of @+0x7f0, inverted)
-};
 
 // Layout guards for the fields split out of padding 2026-11-30 (negative array size = VC6 static assert).
 typedef char _chk_rnd_pool[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];
 typedef char _chk_rnd_ib[(sizeof(cDX8IndexBuffer) == 0x30) ? 1 : -1];
 typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
-#define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cRenderer, m) == (off)) ? 1 : -1]
+#define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cPS2Renderer, m) == (off)) ? 1 : -1]
 RND_AT(activeWorld, 0x57c);   RND_AT(storedWorld, 0x73c);   RND_AT(worldPending, 0x788);
 RND_AT(pD3D, 0x7ac);          RND_AT(field_7ec, 0x7ec);     RND_AT(field_7f0, 0x7f0);
 RND_AT(field_810, 0x810);     RND_AT(pCurObject, 0x820);    RND_AT(resourcePool, 0x38d8);
-RND_AT(stageTexPool, 0x22cdc); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
+RND_AT(stageTexPool, 0x22cd8); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
 RND_AT(field_24598, 0x24598); RND_AT(sub245e8, 0x245e8);   RND_AT(counterC6268, 0xc6268);
 RND_AT(indexBuffers, 0x8b3e8); RND_AT(field_c626c, 0xc626c); RND_AT(colorOverrideOn, 0xc6274); RND_AT(blendOverrideMode, 0xc628c);
 RND_AT(field_c7094, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsShadow, 0xc734c);
@@ -349,7 +119,7 @@ struct cRendererVtblView {
 // ALSO emitted standalone (FUN_004adfe0) because non-inlined callers exist in other TUs; those are
 // out of scope here, so g_keepSetRenderState below takes its address to force the same standalone
 // emission and keep the FUN_004adfe0 golden regressible.
-inline void cRenderer::SetRenderState(DWord state, DWord value)
+inline void cPS2Renderer::SetRenderState(DWord state, DWord value)
 {
     if (rsShadow[state] != value) {
         rsShadow[state] = value;
@@ -357,12 +127,12 @@ inline void cRenderer::SetRenderState(DWord state, DWord value)
     }
 }
 
-void (cRenderer::* g_keepSetRenderState)(DWord, DWord) = &cRenderer::SetRenderState;
+void (cPS2Renderer::* g_keepSetRenderState)(DWord, DWord) = &cPS2Renderer::SetRenderState;
 
 // FUN_004ae310 -- write-through texture-stage-state cache, keyed by (stage<<5)|type. `inline` so the
 // compiler treats it the way the OG's class-body member was treated: repeated calls in
 // ResetTextureStages inline until the per-caller budget is spent, then emit as real calls.
-inline void cRenderer::SetTextureStageState(DWord stage, DWord type, DWord value)
+inline void cPS2Renderer::SetTextureStageState(DWord stage, DWord type, DWord value)
 {
     DWord *p = &tssShadow[(stage << 5) | type];
     if (*p != value) {
@@ -377,7 +147,7 @@ inline void cRenderer::SetTextureStageState(DWord stage, DWord type, DWord value
 // calls inlines under the /Ob2 budget; the tail emits as real calls to FUN_004adfe0. THIS is the OG's
 // non-inline caller of SetRenderState (why FUN_004adfe0 is emitted standalone). Slots 38/50/73 are
 // cRenderer's own virtuals (semantics unconfirmed).
-void cRenderer::FlushRenderStates()
+void cPS2Renderer::FlushRenderStates()
 {
     int i;
 
@@ -443,7 +213,7 @@ void cRenderer::FlushRenderStates()
 // FUN_004dc210 [inferred -- PC-only DX8 caps query, no PS2 twin] -- ask Direct3D whether `fmt` is a
 // usable texture format on the current adapter/display mode (IDirect3D8::CheckDeviceFormat, slot 10:
 // D3DRTYPE_TEXTURE, Usage 0). Returns the SUCCEEDED() idiom (neg;sbb;inc).
-int cRenderer::IsTextureFormatSupported(DWord fmt)
+int cPS2Renderer::IsTextureFormatSupported(DWord fmt)
 {
     return pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, (D3DFORMAT)displayFormat, 0,
                                    D3DRTYPE_TEXTURE, (D3DFORMAT)fmt) == 0;
@@ -454,7 +224,7 @@ int cRenderer::IsTextureFormatSupported(DWord fmt)
 // Reports whether high-resolution textures may be used: true only when video RAM (field_81c) is at
 // least 0x9600000 (150 MB), a detail/scheme level (field_4d8) is <= 3, a virtual capability query
 // (own vtable slot 97) reports <= 0, and field_814 is at least 0x1000000 (16 M).
-int cRenderer::UsesHighResTextures()
+int cPS2Renderer::UsesHighResTextures()
 {
     if (field_81c < 0x9600000)
         return 0;
@@ -467,7 +237,7 @@ int cRenderer::UsesHighResTextures()
 
 // FUN_004dc790 [inferred -- PC-only DX8 render-state cache, no PS2 twin] -- set the fog range
 // (D3DRS_FOGSTART=36 / D3DRS_FOGEND=37, DWord-encoded floats) through the write-through cache.
-void cRenderer::SetFogRange(DWord start, DWord end)
+void cPS2Renderer::SetFogRange(DWord start, DWord end)
 {
     SetRenderState(D3DRS_FOGSTART, start);
     SetRenderState(D3DRS_FOGEND, end);
@@ -476,7 +246,7 @@ void cRenderer::SetFogRange(DWord start, DWord end)
 // FUN_004dc7f0 [inferred -- PC-only DX8 render-state cache, no PS2 twin] -- enable/disable the depth
 // buffer through the write-through cache: enable -> ZENABLE=1, ZWRITEENABLE=1, ZFUNC=D3DCMP_LESSEQUAL(4);
 // disable -> ZENABLE=0, ZWRITEENABLE=0.
-void cRenderer::EnableDepthBuffer(int enable)
+void cPS2Renderer::EnableDepthBuffer(int enable)
 {
     if (enable == 1) {
         SetRenderState(D3DRS_ZENABLE, 1);
@@ -490,7 +260,7 @@ void cRenderer::EnableDepthBuffer(int enable)
 
 // FUN_004dc900 [inferred -- PC-only DX8 render-state cache, no PS2 twin] -- force the depth mode used
 // for depth-writing overlays: D3DRS_ZWRITEENABLE=1 and D3DRS_ZFUNC=D3DCMP_ALWAYS(8), through the cache.
-void cRenderer::SetDepthWriteAlways()
+void cPS2Renderer::SetDepthWriteAlways()
 {
     SetRenderState(D3DRS_ZWRITEENABLE, 1);
     SetRenderState(D3DRS_ZFUNC, 8);          // D3DCMP_ALWAYS
@@ -501,7 +271,7 @@ void cRenderer::SetDepthWriteAlways()
 // sampler cache dirty (samplerDirty[stage]=0x12345678), then push a fixed table of default
 // texture-stage-states through the write-through cache. The 17 in-loop + 2 post-loop calls are all
 // SetTextureStageState(); MSVC's inline budget inlines the leading run and leaves the tail as calls.
-void cRenderer::ResetTextureStages()
+void cPS2Renderer::ResetTextureStages()
 {
     int stage;
 
@@ -543,7 +313,7 @@ void cRenderer::ResetTextureStages()
 // otherwise: "restore" pass -- gate on bits 0x1000000 / 0x100, value 1. The flags word is re-read for
 // each test (the intervening device vcall may alias). Double-index shadow access lets the compiler
 // preserve the slot address in a register across the value re-load.
-void cRenderer::SetTexCoordTransformStages(int mode)
+void cPS2Renderer::SetTexCoordTransformStages(int mode)
 {
     unsigned int stage;
 
@@ -581,7 +351,7 @@ void cRenderer::SetTexCoordTransformStages(int mode)
 // define viewports[idx].vp: zero the whole D3DVIEWPORT8, then set the X/Y/Width/Height rectangle from
 // the args and a fixed depth range (MinZ 0.0, MaxZ 1.0). SetViewport (slot 46) later hands this to the
 // device. viewports[] @+0x24360 stride 0x1c, .vp @rec+4 (idx*0x1c materialised as idx*7*4).
-void cRenderer::SetViewportRect(int idx, DWord x, DWord y, DWord w, DWord h)
+void cPS2Renderer::SetViewportRect(int idx, DWord x, DWord y, DWord w, DWord h)
 {
     sViewportRec *rec = &viewports[idx];
     D3DVIEWPORT8 *vp = &rec->vp;
@@ -596,14 +366,14 @@ void cRenderer::SetViewportRect(int idx, DWord x, DWord y, DWord w, DWord h)
 
 // FUN_004ae5a0 (cRenderer vtable slot 47) [inferred -- PC-only, no PS2 twin] -- clear the 4-byte
 // header of viewport slot `idx` (viewports[idx] @+0x24360 stride 0x1c).
-void cRenderer::ClearViewportHeader(int idx)
+void cPS2Renderer::ClearViewportHeader(int idx)
 {
     viewports[idx].header = 0;
 }
 
 // FUN_004dc6e0 (cRenderer vtable slot 65) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
 // enable/disable fog (D3DRS_FOGENABLE=28) through the write-through render-state cache.
-void cRenderer::SetFogEnable(int enable)
+void cPS2Renderer::SetFogEnable(int enable)
 {
     if (enable == 1)
         SetRenderState(D3DRS_FOGENABLE, 1);
@@ -617,7 +387,7 @@ void cRenderer::SetFogEnable(int enable)
 // are translucency presets sharing the "alpha-blend on, alpha-test off, zwrite off" tail. Every write
 // goes through the write-through SetRenderState cache; MSVC's /Ob2 budget inlines the leading ones and
 // emits the tail (and case 5) as real calls -- the same inline-split behaviour as FlushRenderStates.
-void cRenderer::SetBlendMode(int mode)
+void cPS2Renderer::SetBlendMode(int mode)
 {
     if (blendOverrideOn == 1)
         mode = blendOverrideMode;
@@ -667,7 +437,7 @@ void cRenderer::SetBlendMode(int mode)
 // `which` selects the state: 0->STENCILFAIL(0x35), 1->STENCILZFAIL(0x36), 2->STENCILPASS(0x37). `mode`
 // selects the D3DSTENCILOP value (0->KEEP(1), 1->ZERO(2), 2->REPLACE(3) [+ STENCILREF(0x39)=ref],
 // 3->INCRSAT(4), 4->DECRSAT(5), 5->INVERT(6), 6->INCR(7), 7->DECR(8)). Gated on field_24570==1.
-void cRenderer::SetStencilOp(int which, int mode, int ref)
+void cPS2Renderer::SetStencilOp(int which, int mode, int ref)
 {
     int v;
 
@@ -736,7 +506,7 @@ void cRenderer::SetStencilOp(int which, int mode, int ref)
 
 // FUN_004dee90 (cRenderer vtable slot 35) [inferred -- PC-only DX8, no PS2 twin] -- when field_24570==1,
 // reset the per-stage texture-filter state (own vtable slot 37) for stages 0, 1 and 2. Ignores its arg.
-void cRenderer::ResetTexFilters(int)
+void cPS2Renderer::ResetTexFilters(int)
 {
     if (field_24570 == 1) {
         ((cRendererVtblView *)this)->v37_(0, 0, 0);
@@ -748,7 +518,7 @@ void cRenderer::ResetTexFilters(int)
 // FUN_004dee20 (cRenderer vtable slot 34) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
 // set D3DRS 0x34 (rsShadow[0x34]=0xc741c) through the write-through cache: 1 when mode==1 AND the
 // field at this+0x24570 is 1, else 0.
-void cRenderer::SetState34Guarded(int mode)
+void cPS2Renderer::SetState34Guarded(int mode)
 {
     if (mode == 1 && field_24570 == 1)
         SetRenderState(0x34, 1);
@@ -758,14 +528,14 @@ void cRenderer::SetState34Guarded(int mode)
 
 // FUN_004df220 (cRenderer vtable slot 49) [inferred -- PC-only, no PS2 twin] -- clear the color-override
 // enable flag at this+0xc6274 (inverse of SetColorC6274).
-void cRenderer::ClearColorC6274()
+void cPS2Renderer::ClearColorC6274()
 {
     colorOverrideOn = 0;
 }
 
 // FUN_004df230 (cRenderer vtable slot 51) [inferred -- PC-only, no PS2 twin] -- enable the blend-mode
 // override (this+0xc6288 = 1) and store the forced mode (this+0xc628c). SetBlendMode consults these.
-void cRenderer::SetBlendModeOverride(int mode)
+void cPS2Renderer::SetBlendModeOverride(int mode)
 {
     blendOverrideOn = 1;
     blendOverrideMode = mode;
@@ -773,21 +543,21 @@ void cRenderer::SetBlendModeOverride(int mode)
 
 // FUN_004df250 (cRenderer vtable slot 52) [inferred -- PC-only, no PS2 twin] -- clear the blend-mode
 // override flag at this+0xc6288.
-void cRenderer::ClearBlendModeOverride()
+void cPS2Renderer::ClearBlendModeOverride()
 {
     blendOverrideOn = 0;
 }
 
 // FUN_004db900 (cRenderer vtable slot 71) [inferred -- PC-only, no PS2 twin] -- store `value` into the
 // per-stage texture pool at this+0x22cdc (stride 4, indexed by `idx`).
-void cRenderer::SetStageTexPool(int idx, int value)
+void cPS2Renderer::SetStageTexPool(int idx, int value)
 {
-    stageTexPool[idx] = value;
+    stageTexPool[idx + 1] = value;
 }
 
 // FUN_004dc8c0 (cRenderer vtable slot 39) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
 // set D3DRS 0x2f (rsShadow[0x2f]=0xc7408) through the write-through cache, clamping the value to 0x10.
-void cRenderer::SetStateClamp2f(unsigned int v)
+void cPS2Renderer::SetStateClamp2f(unsigned int v)
 {
     if (v > 0x10)
         v = 0x10;
@@ -796,7 +566,7 @@ void cRenderer::SetStateClamp2f(unsigned int v)
 
 // FUN_004dc960 (cRenderer vtable slot 41) [inferred -- PC-only, no PS2 twin] -- increment the counter at
 // this+0xc6268 when `enable` is non-zero, decrement it otherwise.
-void cRenderer::AdjustCounterC6268(int enable)
+void cPS2Renderer::AdjustCounterC6268(int enable)
 {
     if (enable)
         counterC6268++;
@@ -806,7 +576,7 @@ void cRenderer::AdjustCounterC6268(int enable)
 
 // FUN_004dc990 (cRenderer vtable slot 42) [inferred -- PC-only, no PS2 twin] -- true only when
 // field_c626c == 3 and the counter at this+0xc6268 is non-zero.
-int cRenderer::CheckC626cCounter()
+int cPS2Renderer::CheckC626cCounter()
 {
     if (field_c626c != 3)
         return 0;
@@ -816,14 +586,14 @@ int cRenderer::CheckC626cCounter()
 // FUN_004dc740 (cRenderer vtable slot 66) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
 // set the fog color (D3DRS_FOGCOLOR=34) through the write-through cache, swapping the low three bytes
 // of `color` (b0<<16 | b1<<8 | b2) -- an RGB<->BGR reorder into D3DCOLOR order.
-void cRenderer::SetFogColor(sFogColor color)
+void cPS2Renderer::SetFogColor(sFogColor color)
 {
     SetRenderState(D3DRS_FOGCOLOR, (((color.b0 << 8) | color.b1) << 8) | color.b2);
 }
 
 // FUN_004ae430 (cRenderer vtable slot 46) -- select viewport `idx`: hand the device the cached
 // D3DVIEWPORT8, remember the index, and run the follow-up recompute helper.
-void cRenderer::SetViewport(int idx)
+void cPS2Renderer::SetViewport(int idx)
 {
     sViewportRec *rec = &viewports[idx];
     g_hr = pDevice->SetViewport(&rec->vp);
@@ -856,43 +626,43 @@ unsigned int __stdcall GetFormatBitDepth(unsigned int fmt)
 // --- tiny cRenderer vtable accessors (0x4ac030 cluster) ---
 
 // FUN_004ac030 (slot 31)
-int cRenderer::Get24570()
+int cPS2Renderer::Get24570()
 {
     return field_24570;
 }
 
 // FUN_004ac040 (slot 69) -- pointer to the idx-th 0xa0-stride render-resource record @+0x38d8.
-void *cRenderer::GetResourceSlot(int idx)
+void *cPS2Renderer::GetResourceSlot(int idx)
 {
     return &resourcePool[idx];
 }
 
 // FUN_004ac060 (slot 74)
-float cRenderer::GetC7a2c()
+float cPS2Renderer::GetC7a2c()
 {
     return field_c7a2c.f;   // the DWord slot 75 stores, read back as a float
 }
 
 // FUN_004ac070 (slot 75)
-void cRenderer::SetC7a2c(DWord v)
+void cPS2Renderer::SetC7a2c(DWord v)
 {
     field_c7a2c.i = (int)v;
 }
 
 // FUN_004ac080 (slot 76) -- forward to the sub-object embedded at this+0x245e8.
-void cRenderer::Fwd245e8(int a)
+void cPS2Renderer::Fwd245e8(int a)
 {
     sub245e8.Call(a);
 }
 
 // FUN_004abef0 (slot 16) -- pointer to the sub-structure at this+0xc7094.
-void *cRenderer::GetC7094Ptr()
+void *cPS2Renderer::GetC7094Ptr()
 {
     return field_c7094;
 }
 
 // FUN_004abdd0 (slot 43) -- default virtual, always 0 (3 args cleaned).
-int cRenderer::SunIsVisibleAt(int, int, int)
+int cPS2Renderer::SunIsVisibleAt(int, int, int)
 {
     return 0;
 }
@@ -900,7 +670,7 @@ int cRenderer::SunIsVisibleAt(int, int, int)
 // FUN_004de110 (cRenderer vtable slot 13) [inferred -- PC-only DX8, no PS2 twin] -- copy the stored
 // 4x4 world matrix (this+0x73c) into the active matrix slot (this+0x57c) and push it to the device
 // (IDirect3DDevice8::SetTransform, D3DTS_WORLD, device slot 37 / +0x94), then clear this+0x788.
-void cRenderer::CommitWorldMatrix()
+void cPS2Renderer::CommitWorldMatrix()
 {
     memcpy(&activeWorld, &storedWorld, 0x40);
     pDevice->SetTransform(D3DTS_WORLD, &activeWorld);
@@ -916,7 +686,7 @@ extern float g_colorScale;   // DAT_005325a0 -- byte->float scale (1/255-ish), s
 // FUN_004df190 (cRenderer vtable slot 48) [inferred -- PC-only, no PS2 twin] -- unpack a packed RGBA
 // color into four floats at this+0xc6278.. (each byte * g_colorScale) and set the enable flag at
 // this+0xc6274.
-void cRenderer::SetColorC6274(sFogColor color)
+void cPS2Renderer::SetColorC6274(sFogColor color)
 {
     colorOverride[0] = (float)color.b0 * g_colorScale;
     colorOverrideOn = 1;                                       // OG schedules this into the ch0 fild gap
@@ -927,7 +697,7 @@ void cRenderer::SetColorC6274(sFogColor color)
 
 // FUN_004aeb50 (cRenderer vtable slot 68) [inferred -- PC-only, no PS2 twin] -- returns 0x10 only when
 // bit 3 of the argument is set AND the helper reports 1; otherwise 0. Does not use `this`.
-DWord cRenderer::CheckArgBit3(int arg)
+DWord cPS2Renderer::CheckArgBit3(int arg)
 {
     DWord result = 0;
     if ((arg & 8) && RenderHelper4e6380() == 1)
@@ -937,12 +707,12 @@ DWord cRenderer::CheckArgBit3(int arg)
 
 // FUN_004aeb70 (cRenderer vtable slot 100) [inferred -- PC-only, no PS2 twin] -- eligibility predicate:
 // true only when the slot-102 caps bit (GetBit7f0) is set, the slot-31 mode (Get24570) == 1, and both
-// thresholds field_4d0 > 9 and field_4d4 > 8. Both queries are issued through this object's own vtable.
-int cRenderer::Predicate100()
+// thresholds m_detailLevel > 9 and field_4d4 > 8. Both queries are issued through this object's own vtable.
+int cPS2Renderer::Predicate100()
 {
     if (((cRendererVtblView *)this)->v102_() &&
         ((cRendererVtblView *)this)->v31_() == 1 &&
-        field_4d0 > 9 && field_4d4 > 8)
+        m_detailLevel > 9 && field_4d4 > 8)
         return 1;
     return 0;
 }
@@ -950,7 +720,7 @@ int cRenderer::Predicate100()
 // FUN_004e18a0 (cRenderer vtable slot 90) [inferred -- PC-only, no PS2 twin] -- build a 4x4 transform in
 // the matrix array at this+0xc70a4 (stride 0x44): transpose-copy the 3x3 `mat` (float FLD/FSTP), copy the
 // 3-word translation `trans` (integer), zero the fourth column, set the homogeneous 1s, mark dirty.
-void cRenderer::BuildTransformSlot(int idx, float *mat, int *trans)
+void cPS2Renderer::BuildTransformSlot(int idx, float *mat, int *trans)
 {
     uXformWord *dst = xformSlots[idx].m;
 
@@ -976,7 +746,7 @@ void cRenderer::BuildTransformSlot(int idx, float *mat, int *trans)
 
 // FUN_004dfb20 (cRenderer vtable slot 9) [inferred -- PC-only DX8, no PS2 twin] -- present the back
 // buffer (IDirect3DDevice8::Present, device slot 15 / +0x3c) and invalidate all 8 sampler-dirty markers.
-int cRenderer::PresentAndInvalidate()
+int cPS2Renderer::PresentAndInvalidate()
 {
     int i;
 
@@ -987,28 +757,28 @@ int cRenderer::PresentAndInvalidate()
 }
 
 // FUN_004aec60 (cRenderer vtable slot 101) [inferred -- PC-only, no PS2 twin] -- field_814 >> 20 (signed).
-int cRenderer::Get814Shr20()
+int cPS2Renderer::Get814Shr20()
 {
     return field_814 >> 0x14;
 }
 
 // FUN_004dd230 (cRenderer vtable slot 4) [inferred -- PC-only DX8, no PS2 twin] -- end the D3D scene
 // (IDirect3DDevice8::EndScene, device slot 35 / +0x8c).
-HRESULT cRenderer::EndScene()
+HRESULT cPS2Renderer::EndScene()
 {
     return pDevice->EndScene();
 }
 
 // FUN_004aeb30 (cRenderer vtable slot 58) [inferred -- PC-only, no PS2 twin] -- bit 11 of the current
 // render object's second flags word (pCurObject->field_440).
-DWord cRenderer::GetObjFlagBit11()
+DWord cPS2Renderer::GetObjFlagBit11()
 {
     return (pCurObject->field_440 >> 11) & 1;
 }
 
 // FUN_004ad5a0 (slot 91) [inferred -- PC-only DX8 caps forwarder, no PS2 twin] -- ask Direct3D how
 // many display modes the current adapter supports (IDirect3D8::GetAdapterModeCount, slot 6).
-DWord cRenderer::GetAdapterModeCount()
+DWord cPS2Renderer::GetAdapterModeCount()
 {
     return pD3D->GetAdapterModeCount(pCurObject->adapter);
 }
@@ -1016,7 +786,7 @@ DWord cRenderer::GetAdapterModeCount()
 // FUN_004ac0a0 (slot 77) -- forward to the current render object (this+0x820) and return the smaller
 // of its two dimension fields (+0x45c / +0x460), capped at 0x400. The unsigned min is materialised
 // twice (once to test against 0x400, once as the return value) -- the OG does not CSE it.
-DWord cRenderer::GetClampedObjMin()
+DWord cPS2Renderer::GetClampedObjMin()
 {
     DWord a = pCurObject->dim0;
     DWord b = pCurObject->dim1;
@@ -1026,26 +796,26 @@ DWord cRenderer::GetClampedObjMin()
 }
 
 // FUN_004ac0d0 (slot 86) -- int getter for the field at this+0xc7eec.
-int cRenderer::GetC7eec()
+int cPS2Renderer::GetC7eec()
 {
     return field_c7eec;
 }
 
 // FUN_004ac0e0 (slot 87) -- default virtual, always 0 (6 args / 0x18 cleaned).
-int cRenderer::DefaultQuery6Arg(int, int, int, int, int, int)
+int cPS2Renderer::DefaultQuery6Arg(int, int, int, int, int, int)
 {
     return 0;
 }
 
 // FUN_004ac0f0 (slot 95) -- store `v` at this+0x80c and return it.
-DWord cRenderer::Set80c(DWord v)
+DWord cPS2Renderer::Set80c(DWord v)
 {
     field_80c = v;
     return v;
 }
 
 // FUN_004ac100 (slot 96) -- store `v` at this+0x810 and return it.
-DWord cRenderer::Set810(DWord v)
+DWord cPS2Renderer::Set810(DWord v)
 {
     field_810 = v;
     return v;
@@ -1053,14 +823,14 @@ DWord cRenderer::Set810(DWord v)
 
 // FUN_004ac110 (slot 97) -- int getter for the field at this+0x7ec (the capability query that
 // UsesHighResTextures (slot 94) invokes through the vtable).
-int cRenderer::Get7ec()
+int cPS2Renderer::Get7ec()
 {
     return field_7ec;
 }
 
 // FUN_004ac120 (slot 102) -- predicate: bit 5 of the field at this+0x7f0, inverted
 // ((~word >> 5) & 1) -- i.e. "bit 5 is clear".
-int cRenderer::GetBit7f0()
+int cPS2Renderer::GetBit7f0()
 {
     return (~field_7f0 >> 5) & 1;
 }
@@ -1203,57 +973,22 @@ void InitConst67bc74() { g_twopi67bc74 = g_pi536ba8 + g_pi536ba8; }
 // ---------------------------------------------------------------------------------------------
 #include "LightTable.h"   // the sLightTable / sLightHost views + FTOI, shared with the PS2 Lighting TU
 
-// sLightTable::SetColour4dfec0(const float*)  (OG 0x004dfec0, 0xc5) -- MOVED HERE FROM
-// src/lighting/PS2Lighting.cpp AT t1290.  Store the float colour, pack it to four bytes, and push the
-// packed value to the host ONLY when it changed.  `ret 4` with ecx never reloaded = __thiscall, one
-// stack argument, `this` flowing through (32b).
-//
-// WHY IT IS IN THIS FILE AND NOT THE LIGHTING ONE.  34j put it there because it COMPILES there and
-// because its caller cAmbientLight::SetLightInfo (0x004bedb0) lives there -- but a caller does not
-// determine a TU.  t1287 measured this address INSIDE this file's marker wall: the nearest TU marker
-// below is 0x004dc580 (this file's own, an unnamed 0xf `fadd st,st` body) and the nearest above is
-// 0x004e63a0 (World.cpp), and within that wall 0x004dfec0 is immediately bracketed by
-// cRenderer::PresentAndInvalidate (0x004dfb20) and cRenderer::BuildTransformSlot (0x004e18a0), with
-// 22 of the 39 bodies in the wall belonging to this file in one contiguous run.
-// ⚠ THE ORACLE CANNOT CONFIRM ANY OF THAT AND NEVER WILL: this file is the DECLARED PC/DX8 twin of
-// PS2 Rendering.cpp, so nothing in the wall is oracle-attested and the row's `owner` is correctly
-// EMPTY -- there is no compiland to name (t1287).
-//
-// The five shapes 31l pinned from the bytes are all still correct and are kept:
-//  (1) THE PACK ORDER IS REVERSED -- rgba[0] -> +0x2459a, [1] -> +0x24599, [2] -> +0x24598, [3] -> +0x2459b
-//      -- so the dword read back at +0x24598 is [b,g,r,a], a BGRA pack. The byte offsets DESCEND with the
-//      index, so they are written out individually and never as an array.
-//  (2) each component goes through a named `float` temp: the product is STORED as a float, RELOADED, and
-//      only then converted. Multiplying straight into the conversion folds `fmul` into `fistp`.
-//  (3) the four float stores are ONE 16-byte struct assignment.
-//  (4) the guard reads the PACKED value first and the cached value second, comparing cached-vs-packed.
-//  (5) the dispatch is the same __stdcall function-pointer-table shape as 31f/31k, at slot 0xc8 with id
-//      0x8b, reached through the member at +0x7b0.
-// 0x0052f89c was read rather than assumed: `00 00 7f 43` = 255.0f.
-//
-// FTOI is a macro and not a function on purpose: only `__asm` DIRECTLY in the body works (the standing
-// __ftol lever), and it is what makes the four float->int conversions inline `fistp` rather than
-// `__ftol` calls -- 31l mistook that for a `/QIfist` requirement and excluded the body from a TU on
-// the strength of it.
-void sLightTable::SetColour4dfec0(const float *rgba)
+// 0x004dfec0. PC-only ambient-colour upload; the PS2 light writes gPS2AmbLight instead.
+// D3DCOLORVALUE is four floats; D3DCOLOR is packed BGRA in little-endian memory.
+// Names inferred from cAmbientLight's caller and the D3DRS_AMBIENT device operation.
+void cPS2Renderer::SetAmbientColour(const float *rgba)
 {
-    *(sLightVec4 *)((char *)this + 0x24578) = *(const sLightVec4 *)rgba;
-
+    ambientColour = *(const D3DCOLORVALUE *)rgba;
     float f;
-    int   i;
-    f = rgba[0] * 255.0f;  FTOI(i, f);  *((unsigned char *)this + 0x2459a) = (unsigned char)i;
-    f = rgba[1] * 255.0f;  FTOI(i, f);  *((unsigned char *)this + 0x24599) = (unsigned char)i;
-    f = rgba[2] * 255.0f;  FTOI(i, f);  *((unsigned char *)this + 0x24598) = (unsigned char)i;
-    f = rgba[3] * 255.0f;  FTOI(i, f);  *((unsigned char *)this + 0x2459b) = (unsigned char)i;
-
-    // BOTH SIDES OF THE GUARD ARE NAMED LOCALS so the load order is the source's, not the scheduler's:
-    // the OG reads the PACKED value first and the CACHED value second, then compares cached-vs-packed.
-    int packed = *(int *)((char *)this + 0x24598);
-    int cached = *(int *)((char *)this + 0xc7578);
+    f = rgba[0] * 255.0f; ambientBGRA.r = (unsigned char)(int)f;
+    f = rgba[1] * 255.0f; ambientBGRA.g = (unsigned char)(int)f;
+    f = rgba[2] * 255.0f; ambientBGRA.b = (unsigned char)(int)f;
+    f = rgba[3] * 255.0f; ambientBGRA.a = (unsigned char)(int)f;
+    DWord packed = field_24598;
+    DWord cached = rsShadow[D3DRS_AMBIENT];
     if (cached != packed) {
-        *(int *)((char *)this + 0xc7578) = packed;
-        sLightHost *host = *(sLightHost **)((char *)this + 0x7b0);
-        host->table->SetColour(host, 0x8b, packed);
+        rsShadow[D3DRS_AMBIENT] = packed;
+        pDevice->SetRenderState(D3DRS_AMBIENT, packed);
     }
 }
 
@@ -1266,12 +1001,12 @@ void sLightTable::SetColour4dfec0(const float *rgba)
 //     (compiland "PS2 Renderer Setup.cpp"), PS2 0x00224d00, 1,724 B. The PC body is 3,013 B; a
 //     PC/PS2 mass ratio of 1.75 is normal for this family and is NOT evidence against the pairing.
 //   * On PC this is cRenderer's OWN vtable slot 0 (vtable 0x00535554, slot 0 = 0x004ac130), and
-//     LR2.MAP contains NO `cRenderer::Initialise'. The coordinator refused that spelling on
+//     LR2.MAP contains NO `cPS2Renderer::Initialise'. The coordinator refused that spelling on
 //     2026-10-17 (it would mint a symbol the oracle does not contain), so the class prefix kept
 //     here is the PS2-only `cPS2Renderer'. `struct cPS2Renderer' below is an EMPTY derivation of
 //     this TU's cRenderer view -- identical layout, no new fields -- existing only so the method is
 //     spelled the way the oracle spells it. The PC class IS cRenderer; that fact belongs in notes.
-//   * The repo's descriptive PC alias for this slot is cRenderer::InitialiseD3D8
+//   * The repo's descriptive PC alias for this slot is cPS2Renderer::InitialiseD3D8
 //     (src/render/Renderer.cpp: cRendererVtbl::Slot0_InitialiseD3D8). Also not oracle-named.
 //   * The DX8 half of this body has NO PS2 twin (it is the PC/DX8 backend), so every DX-shaped
 //     constant below is read off the PC bytes and is marked [inferred]; the PS2 twin only
@@ -1480,9 +1215,6 @@ extern char         DAT_0067a4ac[]; // the render-device name buffer   [unnamed]
 extern unsigned int DAT_0067a4ec;   // operand handed to FUN_004b46c0 [unnamed]
 
 // The oracle-named holder. EMPTY base => the layout is exactly cRenderer's; see the NAMING block.
-struct cPS2Renderer : cRenderer {
-    int Initialise();                                      // 0x004ac130
-};
 
 int cPS2Renderer::Initialise()
 {
@@ -2035,3 +1767,13 @@ created:
 //     desc.w0e, and the immediates carried off the masked disassembly (this+0x7b4=-1, 0x7f0 = 0x20 /
 //     0x40 / 0x50, the 0x7c8 multisample probes 2/3/4, 0x7c4, 0x7f4, 0xc626c=2, 0xc7f0b=2, the caps
 //     mask 0x10000 and the queue-entry ids 0/4).
+
+// 0x004e1e60. [inferred] Movie setup; PC-only DX8 operation, no PAL twin.
+void cPS2Renderer::PrepareMovieTexture(int mode)
+{
+    PrepareDefaultTexture();
+    BindTextureHandle(0, stageTexPool[mode + 1]);
+    SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
+    SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+}

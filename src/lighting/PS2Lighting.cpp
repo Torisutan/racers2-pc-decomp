@@ -23,7 +23,6 @@
 
 #include "PS2Renderer.h"  // gMDRenderer (0x0058b140): pDevice @+0x7b0, the sPCLight pool @+0xc6290
 #include "Lighting.h"
-#include "LightTable.h"   // sLightTable::SetColour4dfec0 view (its body is in the Rendering.cpp TU)
 
 // 03.12.2026 RAW CLEANUP: the old notes below speak of `g_lightTable58b140` / `g_lightHost58b8f0` and of
 // sLightRecord / a __stdcall "host table". Those were views of ONE object: 0x0058b140 is gMDRenderer, the
@@ -57,7 +56,6 @@ extern void LightBind4beef0(D3DLIGHT8 *light, const cLight *src);
 
 extern float g_pt00392157_53590c;   // 0x0053590c (= 0x3b808081, 1.0f/255.0f), read from the image
 
-extern sLightTable  g_lightTable58b140;    // 0x0058b140 (= gMDRenderer; SetColour4dfec0 view only)
 
 // **sLightTable::SetColour4dfec0 (OG 0x004dfec0) [declared-only] IS NOT IN THIS TU -- MOVED TO
 // src/render/Rendering.cpp AT t1290.** It was written here at 34j because it COMPILES here at 95.0
@@ -307,7 +305,7 @@ void cAmbientLight::SetLightInfo()
     c[1] = m_colour[1] * g_pt00392157_53590c;
     c[2] = m_colour[2] * g_pt00392157_53590c;
     c[3] = m_colour[3] * g_pt00392157_53590c;
-    g_lightTable58b140.SetColour4dfec0(c);
+    gMDRenderer.SetAmbientColour(c);
 }
 
 // cLight::SwitchLight(unsigned int)  (OG 0x004bed30, 0x7f; PS2-attested cLight::SwitchLight(unsigned int))
