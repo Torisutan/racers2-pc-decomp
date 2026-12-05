@@ -269,10 +269,6 @@
   "src/partitioner/scPartitionerStatic.cpp": {
    "ASM": 8
   },
-  "src/race/RaceControl.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 5
-  },
   "src/race/RaceStart.cpp": {
    "OFFSET": 6
   },

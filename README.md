@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **13.9 %** of game code bytes `####..........................`  
-Byte-identical: **30.9 %** of game functions `#########.....................`
+Byte-identical: **31.0 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,232 (30.9 %) | 147,017 (13.9 %) |
+| Byte-identical with the original | 2,235 (31.0 %) | 147,390 (13.9 %) |
 | Reimplemented, accepted near-match | 61 | 24,805 |
-| Written, not yet byte-identical | 860 | 328,357 |
+| Written, not yet byte-identical | 857 | 327,984 |
 | Not yet written | 4,062 | 556,447 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,745
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,740
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -213,7 +213,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/pits/ThePits.cpp` | 8/8 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
-| `src/race/RaceControl.cpp` | 18/23 | 30.7 % |
+| `src/race/RaceControl.cpp` | 20/23 | 35.2 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 22/26 | 57.4 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
@@ -254,7 +254,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/surface/SurfaceManager.cpp` | 6/6 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 3/4 | 26.3 % |
 | `src/terrain/TerrainEditor.cpp` | 2/2 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 14/35 | 6.8 % |
+| `src/terrain/TerrainGeneric.cpp` | 15/35 | 8.0 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 17/21 | 19.7 % |

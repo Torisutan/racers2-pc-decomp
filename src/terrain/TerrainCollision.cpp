@@ -9,6 +9,111 @@
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split; this TU owns GetPmin/GetPmax)
 
+#include <limits.h>
+#include <math.h>
+
+// PC's FISTP rounds to nearest, with ties going to the even integer.
+static inline int RoundTerrainSample(float value)
+{
+    if (!(value >= (float)INT_MIN && value < 2147483648.0))
+        return INT_MIN;
+    int lo = (int)floor(value);
+    float fraction = value - lo;
+    if (fraction > 0.5f || (fraction == 0.5f && lo % 2 != 0))
+        ++lo;
+    return lo;
+}
+
+int cTerrain2::GetTerrainCoverage(const Vector &pos, float radius, int &minX, int &minZ,
+                                   int &maxX, int &maxZ)
+{
+    float x = pos.x * m_invScale.x + m_centerX;
+    float z = pos.z * m_invScale.z + m_centerZ;
+    float rx = radius * m_invScale.x;
+    float rz = radius * m_invScale.z;
+    minX = RoundTerrainSample(x - rx - 0.5f);
+    maxX = RoundTerrainSample(rx + x + 0.5f);
+    minZ = RoundTerrainSample(z - rz - 0.5f);
+    maxZ = RoundTerrainSample(rz + z + 0.5f);
+    bool outside = maxX < 1 || maxZ < 1;
+    if (minX < 0)
+        minX = 0;
+    if (minZ < 0)
+        minZ = 0;
+    if (maxX >= m_dimX)
+        maxX = m_dimX - 1;
+    if (maxZ >= m_dimZ)
+        maxZ = m_dimZ - 1;
+    return minX < m_dimX - 1 && minZ < m_dimZ - 1 && !outside;
+}
+
+// PC 0x004c4200, PAL 0x00310530.
+int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &normal)
+{
+    Vector local = pos;
+    const Vector &origin = *m_physics->GetPosition();
+    local.x -= origin.x;
+    local.y -= origin.y;
+    local.z -= origin.z;
+    local.TransposedMatMul(*m_physics->GetRotationMat());
+    int x, z, maxX, maxZ;
+    if (!GetTerrainCoverage(local, 0.0f, x, z, maxX, maxZ)) {
+        support = local;
+        normal = Vector(0.0f, 1.0f, 0.0f);
+        support *= *m_physics->GetRotationMat();
+        support += *m_physics->GetPosition();
+        normal *= *m_physics->GetRotationMat();
+        return 0;
+    }
+
+    Vector corner[2][2];
+    const sHMapPoint *points[2][2];
+    for (int i = 0; i < 2; ++i) {
+        for (int j = 0; j < 2; ++j) {
+            points[i][j] = (const sHMapPoint *)GetHeightmapPoint(x + i, z + j);
+            corner[i][j].x = ((float)(x + i) - m_centerX) * m_scale.x;
+            corner[i][j].y = (float)points[i][j]->height * m_scale.y;
+            corner[i][j].z = ((float)(z + j) - m_centerZ) * m_scale.z;
+        }
+    }
+    if (!(points[1][1]->flags & 1)) {
+        const Vector &base = corner[0][0];
+        Vector a = corner[0][1];
+        Vector b = corner[1][1];
+        if (local.x - base.x <= 0.0001f ||
+            (local.z - base.z) / (local.x - base.x) <= (b.z - base.z) / (b.x - base.x)) {
+            a = b;
+            b = corner[1][0];
+        }
+        b.x -= a.x;
+        b.y -= a.y;
+        b.z -= a.z;
+        a.x -= base.x;
+        a.y -= base.y;
+        a.z -= base.z;
+        Vector plane(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
+                     a.x * b.y - a.y * b.x);
+        if (fabs(plane.y) < 0.00001f)
+            return 0;
+        float distance = ((plane.x * base.x + plane.z * base.z + plane.y * base.y)
+                        - (plane.x * local.x + plane.z * local.z + plane.y * local.y)) / plane.y;
+        support = local;
+        support.y += distance;
+        plane.Normalise();
+        normal = plane;
+        support *= *m_physics->GetRotationMat();
+        support += *m_physics->GetPosition();
+        normal *= *m_physics->GetRotationMat();
+        return 1;
+    }
+    support = local;
+    normal = Vector(0.0f, 1.0f, 0.0f);
+    support *= *m_physics->GetRotationMat();
+    support += *m_physics->GetPosition();
+    normal *= *m_physics->GetRotationMat();
+    return 0;
+}
+
 
 // [inferred] free helper — OG FUN_004c4f30 (60B, __stdcall). Compare a 0-terminated short key
 // against a candidate; on full match write the match length and return 1. No PS2 map symbol

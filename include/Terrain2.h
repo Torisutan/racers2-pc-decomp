@@ -13,6 +13,7 @@
 // Its own fields are not modelled yet (TODO); it is only ever passed by reference here.
 #include "InitCObject.h"
 struct sInitTerrain2 : sInitCObject {
+    sInitTerrain2(int ctl, const String24 &name, const String24 &owner) : sInitCObject(ctl, name, owner) {}
 };
 
 // InterpolateHMapPoints names this type in LR2.MAP. Field names are [inferred].
@@ -53,30 +54,28 @@ struct sMapGrid {
 // and then installs its own secondary vtable 0x00536744 -- it never runs cMobilePhysics's ctor 0x004a6070 nor
 // installs 0x00535398. And dataDir sits at +0xb4 = 0x58 + 0x5c, i.e. right after a 0x5c-byte cAtomPhysics,
 // which a 0x128-byte cMobilePhysics would overlap. So the base region is cAtomPhysics-sized.
-// Modelled by this TERRAIN-LOCAL view rather than the `cAtomPhysics` struct itself because that one declares
-// its destructor DECLARED-ONLY (cGeneralStatic's dtors tail-jmp it), while ~cTerrain2 0x004c9210 INLINES the
-// base-dtor vptr restore (the guarded `this ? this+0x58 : 0` store of 0x00531c3c) -- the inline `{}` below.
-// The view's storage mirrors cAtomPhysics's 0x5c PC layout field for field. Only the destructor is declared
-// virtual (the vtable SHAPE is data the byte gate cannot see; declaring 19 more slots would mint 19 unresolved
-// fiction symbols). TODO: unify with cAtomPhysics once that class carries its real 20-slot vtable.
-struct cTerrainAtomPhysicsView {
-    virtual ~cTerrainAtomPhysicsView() {}   // inlined vptr restore in ~cTerrain2; @88@ thunk 0x004cc7f0
-    cObject    *atomOwner;     // +0x04  (ctor: this)
-    int         atomF8;      // +0x08  (ctor: 0)
-    int         atomFlags;    // +0x0c  (ctor: low two bits cleared)
-    Quaternion  atomQuat;     // +0x10  init+0x40
-    Vector      atomPos;     // +0x20  init+0x34
-    Matrix      atomMat;     // +0x2c  derived from quat
-    Vector      atomV50;     // +0x50  init+0x50
+// The cAtomPhysics base now models the inline destructor and the surface query in slot 3.
+
+struct sGridInfo {
+    char pad0[0xc];
+    short originX, originZ;
+    Vector bmin;
+    char pad1c[0x80 - 0x1c];
+    Vector bmax;
+    char pad8c[0x90 - 0x8c];
+    sMapGrid mip;
+    char padB0[0x118 - 0xb0];
+    signed char terrainLayers[4]; // +0x118 indices into cTerrain2's surface map, -1 terminates
+    char pad11c[4];
 };
-typedef char _chk_cTerrainAtomPhysicsView[(sizeof(cTerrainAtomPhysicsView) == 0x5c) ? 1 : -1];
+typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
 
 // Embedded terrain mip/accel record (0x48 bytes; cTerrain2::m_mips[256]). Moved here from TerrainGeneric.cpp
 // 03.12.2026. Its dtor is the thiscall sub-object cleanup 0x004a7cc0 -- an ICF-FOLD HUB it shares with
 // cRenderGroup (0x3c): DO NOT collapse it onto cRenderGroup, the 0x48 stride is load-bearing (~cTerrain2's
 // `sub edi,0x48`). ShutDownObject reaches +0x0c (an owned object, slot-0 vcall) and +0x10 of the records.
 struct sTerrMip4Accel { char _pad[0x48]; void Dtor(); };   // Dtor 0x004a7cc0 (declared-only)
-struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
+struct cTerrain2 : cObject, cAtomPhysics {
     sDirectoryName dataDir;                       // +0xb4  (source directory for terrain data)
     // ===== DATA +0x134..+0x4aef (03.12.2026; was `char pad134[0x4a58 - 0x134]`) =====
     // Offsets from the bodies in src/terrain/TerrainGeneric.cpp (grid accessors, GetVertexPos, SetupMipDists,
@@ -84,10 +83,11 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     // reconstructed body reads (TODO). Size 0x4af0 = cRegisterTerrain2::MakeGameObj's allocation.
     int            m_numTextures;                 // +0x134 count of m_textures (ShutDownObject unloads them back to front)
     Vector         m_scale;                       // +0x138 axis scales X/Y/Z (GetVertexPos)
-    char           _unk144[0x15c - 0x144];
+    Vector         m_invScale;                    // +0x144 reciprocals of the axis scales
+    Vector         m_unscaled;                    // +0x150 original scale before TDF height multiplier
     int            m_dimX;                        // +0x15c heightmap dims (GetVertexPos centres on >>1; GetHeightMapGrid
     int            m_dimZ;                        // +0x160   divides by them)
-    char           _unk164[0x16c - 0x164];
+    float          m_centerX, m_centerZ;           // +0x164/+0x168 heightmap origin in sample coordinates
     int            m_minHeight;                   // +0x16c lowest height sample (GetPmin: * m_scale.y)
     int            m_maxHeight;                   // +0x170 highest height sample (GetPmax: * m_scale.y)
     char           _unk174[0x1bc - 0x174];
@@ -117,7 +117,8 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     struct cOcclusionDeterminer *m_occlusion;     // +0x4a84 owned occlusion determiner
     short         *m_heightOffsets;               // +0x4a88  signed ModData.hmd samples
     unsigned short *m_preOffsetHeights;           // +0x4a8c  heights before applying ModData.hmd
-    char           _unk4a90[0x4ad8 - 0x4a90];
+    int            m_surfaceIds[16];              // +0x4a90 per-layer SurfaceManager indices
+    char           _unk4ad0[8];
     int            m_editDirty;                   // +0x4ad8
     int            m_useTemporaryName;            // +0x4adc  use the temporary ModData.hmd filename
     char           _unk4ae0[0x4ae4 - 0x4ae0];
@@ -145,7 +146,11 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     void  GetVertexPos(int gx, int gz, unsigned short h, Vector &out); // FUN_004ca630 (PS2 0x309300)
     Vector GetPmin() const;                       // FUN_004c4140  (PS2 0x310430)  [Terrain Collision.cpp]
     Vector GetPmax() const;                       // FUN_004c41a0  (PS2 0x3104B0)  [Terrain Collision.cpp]
+    int GetTerrainCoverage(const Vector &pos, float radius, int &minX, int &minZ,
+                            int &maxX, int &maxZ); // PC 0x004c4d30, PAL 0x00311220
     int GetSupportPoint(const Vector &pos, Vector &support, Vector &normal); // 0x004c4200, PAL 0x00310530
+    virtual void GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector &pos, float radius);
+    void GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, sPhysicalSurfaceProps &out);
     // FUN_004c4cb0 (PS2 0x311170) [Terrain Collision.cpp] [declared-only] -- fill the scTerrain's mesh with the
     // terrain triangles inside the sphere (centre, radius). Called by scTerrain::Intersect(const scSphere&).
     void  BuildCollisionTerrain(struct scTerrain &t, const Vector &centre, float radius);
@@ -155,7 +160,7 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
 // attested +0xb4. A negative array size is the VC6-era static assert. (No total-size assert: this view is
 // deliberately under-modelled -- it stops at the highest raw offset touched, 0x174, while the real object
 // is 0x4af0 and MakeGameObj allocates that via a literal.)
-typedef char _chk_cTerrain2_base[(sizeof(cObject) + sizeof(cTerrainAtomPhysicsView) == 0xb4) ? 1 : -1];
+typedef char _chk_cTerrain2_base[(sizeof(cObject) + sizeof(cAtomPhysics) == 0xb4) ? 1 : -1];
 typedef char _chk_cTerrain2_dataDirAt[((unsigned)&((cTerrain2 *)0)->dataDir == 0xb4) ? 1 : -1];
 typedef char _chk_cTerrain2_dataDir[(sizeof(cTerrain2) >= 0x174) ? 1 : -1];
 typedef char _chk_cTerrain2_size[(sizeof(cTerrain2) == 0x4af0) ? 1 : -1];

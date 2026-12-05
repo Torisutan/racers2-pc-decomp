@@ -2,7 +2,7 @@
 
 #include "RaceControl.h"
 #include "Overlay.h"     // cTextString::Free (0x004b3920)
-#include "LegoRacer.h"   // cLegoRacer::FreezePlayer 0x004496a0 (behind the cRaceStopRacerView vtable view)
+#include "LegoRacer.h"   // cLegoRacer::FreezePlayer and the primary racer virtuals
 #include "GameControl.h"
 #include "ControlData.h"
 #include "DemoMode.h"
@@ -410,12 +410,12 @@ int cRaceManager::PriorToUpdatingCarUpgradeStatusDecideWhetherOrNotToPlayEndOfRa
     if (rc->m_storyActive == 0)
         return 1;
     if (rc->m_world == 0) {
-        cGoldenBrickAwards* gb = (cGoldenBrickAwards*)((char*)sm + 0x1df4);
+        cGoldenBrickAwards* gb = &sm->m_current.m_goldenBricks;
         return gb->HasGoldenBrickRace(rc->m_world, rc->m_track) == 0;
     }
     if (rc->m_track == 5
         && sm->HasBossBeenDefeated(rc->m_world) != 0
-        && rc->m_world != 4)
+        && gpRaceData->m_world != 4)
         return 0;
     return 1;
 }
@@ -442,34 +442,16 @@ void cRaceManager::RemoveSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrr
 
 #include "WeaponsManager.h"   // cWeaponsManager + g_weaponsManager @0x005544a4
 
-// A racer as seen by StopRacersAndWeapons: two vtable slots (+0x5c SetVelocity, +0x64 Stop) plus the
-// non-virtual cLegoRacer::FreezePlayer (0x004496a0). The 26 declared-only virtuals reproduce the exact
-// call byte-offsets (0x5c/4 = slot 23, 0x64/4 = slot 25).
-struct cRaceStopRacerView {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void v15() {}
-    virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
-    virtual void v20() {} virtual void v21() {} virtual void v22() {}
-    virtual void SetVelocity(void *vec, int flag);   // slot 23  (+0x5c)
-    virtual void v24() {}                               // slot 24
-    virtual void Stop();                              // slot 25  (+0x64)
-    void FreezePlayer(int a);                         // cLegoRacer::FreezePlayer 0x004496a0
-};
-
-// cRaceManager::StopRacersAndWeapons()  (OG 0x0040ea80, 0x72 bytes; PS2 0x2b30f0) — deactivate all weapons,
-// then for every racer (@((cRaceContext *)gpRaceData)+0x28, count @+0x18) call its stop vcall (vtable +0x64), freeze the
-// player, and zero its velocity via the set-velocity vcall (vtable +0x5c, zero vector, flag 1). == PS2.
+// 0x0040ea80 / PAL 0x002b30f0: primary slots 25 (RepairRacer) and 23
+// (SetPosition) are now declared by the real cLegoRacer class.
 void cRaceManager::StopRacersAndWeapons()
 {
     gTheGameManager.m_weaponsMgr->DeActivateAllWeapons();
     for (int i = 0; i < RaceData()->m_numRacers; i++) {
-        cRaceStopRacerView *racer = (cRaceStopRacerView *)RaceData()->m_racers[i];
-        racer->Stop();
-        ((cLegoRacer *)racer)->FreezePlayer(1);   // 0x004496a0 attested
-        int v[3] = {0, 0, 0};
-        racer->SetVelocity(v, 1);
+        cLegoRacer *racer = RaceData()->m_racers[i];
+        racer->RepairRacer();
+        racer->FreezePlayer(1);
+        racer->SetPosition(Vector(0.0f, 0.0f, 0.0f), 1);
     }
 }
 
@@ -488,81 +470,49 @@ extern float g_99999997952_52f79c;    // 0x0052f79c (= 1e+11f) "no minimum seen 
 // nudges the difficulty UP by 0.03, slower than the AI maximum-mean nudges it DOWN by 0.03, and in
 // between leaves it alone. The scalar is g_storyMgr+0x1e28.
 // DEAD-THIS: neither build passes anything -- `this` is never touched.
+// PC 0x40e490 stores the two AI means before summing the human lap history.
+// PAL 0x2b2760 confirms the three loops and the +/-0.03 difficulty adjustment.
 void cRaceManager::AdjustDynamicDifficulty()
 {
-    // **`bestHum` MUST BE A SOURCE LITERAL, NOT THE POOLED GLOBAL g_99999997952_52f79c - DO NOT "TIDY" IT BACK.**
-    // The OG initialises this slot with an IMMEDIATE store (`mov dword ptr [esp+16],<1e11 bits>`, 8 bytes);
-    // reading the pooled global instead costs a `mov eax,[#]` load plus a register store. Measured 25b, base:
-    // 50.4 -> 52.1 skeleton and **27.5 -> 54.4 register-normalized (+26.9)** -- almost all of this row's
-    // long-recorded "substance still differs" gap was this ONE initialiser.
-    // NOTE the asymmetry, measured: the SECOND use of the same constant (`float mn` in the AI leg, below)
-    // is INERT as a literal -- VC6 pools a float literal anyway once the value has to reach an x87 register,
-    // so only a slot initialised by a direct memory store can tell the two apart. That one stays as the
-    // global because nothing in the OG distinguishes them there.
-    int   i       = 0;
+    float sumMin = 0.0f;
+    float sumMax = 0.0f;
     float bestHum = 1e11f;
-    int   aiCount = 0;
-    int   humIdx  = -1;
-    if (gpRaceData->m_numRacers > 0) {
-        sRacePlayerRecord *flag = gpRaceData->m_players;
-        int *racer = (int *)gpRaceData->m_racers;
-        float sumMin = g_zero52f2f0;
-        float sumMax = g_zero52f2f0;
-        do {
-            int rec = *(int *)(*(int *)(*racer + 0x120) + 0x40);
-            if (flag->m_control == 1) {
-                if (*(float *)(rec + 0x60) + *(float *)(rec + 0x5c) < bestHum) {
-                    bestHum = *(float *)(rec + 0x60) + *(float *)(rec + 0x5c);
-                    humIdx  = i;
-                }
-            } else {
-                int   n  = *(int *)(rec + 0x78);
-                float mx = 0.0f;
-                if (n > 0) {
-                    aiCount++;
-                    float mn = g_99999997952_52f79c;
-                    if (n > 0) {
-                        float *p = *(float **)(rec + 0x7c);
-                        do {
-                            if (mx < *p)
-                                mx = *p;
-                            if (*p < mn)
-                                mn = *p;
-                            p++;
-                            n--;
-                        } while (n != 0);
-                    }
-                    sumMin = mn + sumMin;
-                    sumMax = sumMax + mx;
-                }
+    int aiCount = 0;
+    int humIdx = -1;
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        cLapTimer *timer = gpRaceData->m_racers[i]->m_checkPointInfo->m_timer;
+        if (gpRaceData->m_players[i].m_control == 1) {
+            if (timer->m_raceTime.whole + timer->m_raceTime.fraction < bestHum) {
+                bestHum = timer->m_raceTime.whole + timer->m_raceTime.fraction;
+                humIdx = i;
             }
-            i++;
-            racer++;
-            flag++;
-        } while (i < gpRaceData->m_numRacers);
-        if (aiCount != 0) {
-            int rec = *(int *)(*(int *)((int)gpRaceData->m_racers[humIdx] + 0x120) + 0x40);
-            int n   = *(int *)(rec + 0x78);
-            if (n != 0) {
-                float sum = g_zero52f2f0;
-                if (n > 0) {
-                    float *p = *(float **)(rec + 0x7c);
-                    int    k = n;
-                    do {
-                        sum = sum + *p;
-                        p++;
-                        k--;
-                    } while (k != 0);
-                }
-                float step = g_pt03_52f734;
-                if (sumMin / (float)aiCount <= sum / (float)n) {
-                    step = g_zero52f2f0;
-                    if (sumMax / (float)aiCount < sum / (float)n)
-                        step = -g_pt03_52f734;
-                }
-                *(float *)((char *)gTheGameManager.m_storyMgr + 0x1e28) =
-                    step + *(float *)((char *)gTheGameManager.m_storyMgr + 0x1e28);
+        } else if (timer->m_numLaps > 0) {
+            aiCount++;
+            float mx = 0.0f;
+            float mn = 1e11f;
+            for (int j = 0; j < timer->m_numLaps; j++) {
+                if (timer->m_lapTimes[j] > mx) mx = timer->m_lapTimes[j];
+                if (timer->m_lapTimes[j] < mn) mn = timer->m_lapTimes[j];
             }
+            sumMin += mn;
+            sumMax += mx;
+        }
+    }
+    if (aiCount != 0) {
+        cLapTimer *timer = gpRaceData->m_racers[humIdx]->m_checkPointInfo->m_timer;
+        if (timer->m_numLaps != 0) {
+            sumMin /= (float)aiCount;
+            sumMax /= (float)aiCount;
+            float sum = 0.0f;
+            for (int j = 0; j < timer->m_numLaps; j++)
+                sum += timer->m_lapTimes[j];
+            sum /= (float)timer->m_numLaps;
+            float step = 0.0f;
+            if (sum < sumMin)
+                step = g_pt03_52f734;
+            else if (sum > sumMax)
+                step = -g_pt03_52f734;
+            gTheGameManager.m_storyMgr->m_current.m_difficultyBias += step;
         }
     }
 }
@@ -744,38 +694,31 @@ extern float g_1pt10000002_52f7a0;      // 0x0052f7a0 (= 1.1f)
 extern float g_negpt25_52f7a4;     // 0x0052f7a4 (= -0.25f)
 extern float g_99999pt8984375_52f7a8;  // 0x0052f7a8 (= 99999.9f)  "no minimum seen yet" sentinel
 
+// PAL 0x2b2970 confirms both progress scans and the clamped driving scale.
+// CheckPointObjectInfo supplies the lap and fractional progress; LegoRacer owns the scale.
 void cRaceManager::AdjustDynamicCatchup()
 {
     if (gpRaceData->m_catchUp == 0)
         return;
-    float lo = g_99999pt8984375_52f7a8;
+    float lo = 99999.9f;
     float hi = -1.0f;
-    int n = gpRaceData->m_numRacers;
     int i;
-    if (n > 0) {
-        char **p = (char **)gpRaceData->m_racers;
-        i = n;
-        do {
-            char *s = *(char **)(*p + 0x120);
-            float cur = (float)*(int *)(s + 0x2c) + *(float *)(s + 0x34);
-            if (cur > hi)
-                hi = cur;
-            if (cur < lo)
-                lo = cur;
-            p++;
-            i--;
-        } while (i != 0);
+    for (i = 0; i < gpRaceData->m_numRacers; ++i) {
+        cCheckPointObjectInfo *info = gpRaceData->m_racers[i]->m_checkPointInfo;
+        float cur = (float)info->m_lap + info->m_lapPosition;
+        if (cur > hi) hi = cur;
+        if (cur < lo) lo = cur;
     }
-    float mid = (lo + hi) * g_half52f408;
+    float mid = (lo + hi) * 0.5f;
     for (i = 0; i < gpRaceData->m_numRacers; i++) {
-        char *r = (char *)gpRaceData->m_racers[i];
-        char *s = *(char **)(r + 0x120);
-        float d = mid - ((float)*(int *)(s + 0x2c) + *(float *)(s + 0x34));
-        if (d < g_negpt25_52f7a4)
-            d = g_negpt25_52f7a4;
-        else if (d > g_quarter52f49c)
-            d = g_quarter52f49c;
-        *(float *)(r + 0x128) = d * g_pt8_52f3f8 + g_1pt10000002_52f7a0;
+        cLegoRacer *r = gpRaceData->m_racers[i];
+        cCheckPointObjectInfo *info = r->m_checkPointInfo;
+        float d = mid - ((float)info->m_lap + info->m_lapPosition);
+        if (d < -0.25f)
+            d = -0.25f;
+        else if (d > 0.25f)
+            d = 0.25f;
+        r->m_driveAndBrakeScale = d * 0.8f + 1.1f;
     }
 }
 

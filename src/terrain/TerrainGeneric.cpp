@@ -27,18 +27,7 @@ int FileExists(const char *name);                                        // FUN_
 // defining it in both .cpp files tripped the spine duplicate ratchet). sGridInfo below embeds it, so
 // the spine header has to come in HERE rather than at its old position further down.
 #include "Terrain2.h"   // sMapGrid + cTerrain2 spine
-struct sGridInfo {
-    char     pad0[0xc];
-    short    originX;                 // +0xc
-    short    originZ;                 // +0xe
-    Vector   bmin;                    // +0x10  cell bounds min (SetupMipDists diagonal) [inferred]
-    char     pad1c[0x80 - 0x1c];
-    Vector   bmax;                    // +0x80  cell bounds max [inferred]
-    char     pad8c[0x90 - 0x8c];
-    sMapGrid mip;                     // +0x90
-    char     pad2[0x120 - 0xb0];       // +0xb0  (element stride 0x120: GetGridInfo / GetHeightMapGrid)
-};
-typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
+#include "SurfaceManager.h"
 extern int gTerrainEdgeParam;         // DAT_0067b68c (EdgeSync argument)
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split across Terrain Generic.cpp / Terrain Collision.cpp)
@@ -208,6 +197,87 @@ unsigned short *cTerrain2::GetHeightmapPoint(int a, int b) const
     sMapGrid *m = &g->mip;
     m->SetMipEdges((signed char *)&gTerrainEdgeParam);
     return (unsigned short *)(m->points + (m->width * dz + dx) * 8);
+}
+
+// PC 0x004cb6d0, PAL 0x0030a990. The argument is in world coordinates.
+void cTerrain2::GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector &pos, float radius)
+{
+    Vector local = pos;
+    const Vector &origin = *m_physics->GetPosition();
+    local.x -= origin.x;
+    local.y -= origin.y;
+    local.z -= origin.z;
+    local.TransposedMatMul(*m_physics->GetRotationMat());
+    int minX, minZ, maxX, maxZ;
+    if (GetTerrainCoverage(local, radius, minX, minZ, maxX, maxZ))
+        GetSurfacePropsCoverage(minX, minZ, maxX, maxZ, out);
+}
+
+static inline unsigned char TerrainColour(float value)
+{
+    int whole = (int)value;
+    float fraction = value - whole;
+    if (fraction > 0.5f || (fraction == 0.5f && whole % 2 != 0))
+        ++whole;
+    return (unsigned char)whole;
+}
+
+// PC 0x004cb780, PAL 0x0030aaa0. Blend the physical surfaces by their packed layer weights.
+void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, sPhysicalSurfaceProps &out)
+{
+    float weightSum = 0.0f;
+    float grip = 0.0f, slow = 0.0f, magnitude = 0.0f;
+    float blue = 0.0f, green = 0.0f, red = 0.0f;
+    float ice = 0.0f, noIce = 0.0f, skid = 0.0f, noSkid = 0.0f;
+    float strongest = -1.0f;
+    short surfaceId = 0;
+    for (int x = minX; x <= maxX; ++x) {
+        for (int z = minZ; z <= maxZ; ++z) {
+            const sHMapPoint *point = (const sHMapPoint *)GetHeightmapPoint(x, z);
+            const sGridInfo *grid = (const sGridInfo *)GetHeightMapGrid(x, z);
+            for (int i = 0; i < 4; ++i) {
+                int layer = grid->terrainLayers[i];
+                if (layer == -1)
+                    break;
+                float weight = (float)((point->layerWeights >> (i * 4)) & 15);
+                sPhysicalSurfaceProps *material = cSurfaceManagerBase::pSurfaceManager->GetpSurface(m_surfaceIds[layer]);
+                weightSum += weight;
+                grip += material->m_f00 * weight;
+                slow += material->m_f04 * weight;
+                magnitude += material->m_magnitude * weight;
+                blue += material->m_colour.b * weight;
+                green += material->m_colour.g * weight;
+                red += material->m_colour.r * weight;
+                if (material->m_bit0)
+                    ice += weight;
+                else
+                    noIce += weight;
+                if (material->m_bit1)
+                    skid += weight;
+                else
+                    noSkid += weight;
+                if (strongest < weight) {
+                    strongest = weight;
+                    surfaceId = material->m_surfaceId;
+                }
+            }
+        }
+    }
+
+    if (weightSum >= 0.0001f) {
+        float inverse = 1.0f / weightSum;
+        out.m_f00 = inverse * grip;
+        out.m_f04 = inverse * slow;
+        out.m_magnitude = inverse * magnitude;
+        out.m_colour.b = TerrainColour(inverse * blue);
+        out.m_colour.g = TerrainColour(inverse * green);
+        out.m_colour.r = TerrainColour(inverse * red);
+        out.m_surfaceId = surfaceId;
+        out.m_bit0 = noIce < ice;
+        out.m_bit1 = noSkid < skid;
+    } else {
+        out = sPhysicalSurfaceProps();
+    }
 }
 
 // sMapGrid::SetMipEdges(signed char *edges)  (OG 0x004cb340, 0x121 bytes; PS2 0x30a470) — re-stitch the four
