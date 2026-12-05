@@ -48,8 +48,8 @@ struct sColour {
         r *= scale; g *= scale; b *= scale; a *= scale;
         return *this;
     }
-    // Copy constructor attested by PAL 0x003347a0.
-    sColour(const sColour &other) : r(other.r), g(other.g), b(other.b), a(other.a) {}
+    // PAL 0x003347a0 copies four words; PC light construction also copies words.
+    // Leave the copy constructor implicit, as for Vector.
 
 };
 
@@ -59,6 +59,11 @@ struct sLightRange {
     float range;            // +0x00
     float unk04;            // +0x04  [unread on PC]
     float attenuation;      // +0x08
+    float unk0c;            // +0x0c, copied by the point-light ctor (PC 0x40f3d0)
+
+    sLightRange() {}
+    sLightRange(float r, float a0, float a1, float a2)
+        : range(r), unk04(a0), attenuation(a1), unk0c(a2) {}
 };
 
 struct cLight {
@@ -69,6 +74,11 @@ struct cLight {
     unsigned char m_colour[4];    // +0x34 (obj +0x8c)  packed RGBA cAmbientLight::SetLightInfo unpacks [inferred]
     int          m_lightIndex;    // +0x38 (obj +0x90)  renderer light slot (PS2 CreateLight writes it)
 
+    cLight(const sColour &ambient, const sColour &diffuse, const sColour &specular)
+        : m_ambient(ambient), m_diffuse(diffuse), m_specular(specular),
+          m_on(0), m_lightIndex(-1) {}
+
+    void CreateLight();                  // PC 0x004bece0, PAL 0x00222e80
     void SwitchLight(unsigned int on);   // 0x004bed30  [PS2-attested cLight::SwitchLight(unsigned int)]
 };
 typedef char _chk_cLight_size[(sizeof(cLight) == 0x3c) ? 1 : -1];
@@ -104,7 +114,28 @@ struct cAmbientLight : cObject, cLight {
     void SetLightInfo();                 // 0x004bedb0 [PS2-attested cAmbientLight::SetLightInfo()]
 };
 
+// [inferred] Descriptor name; layout/defaults are the complete PC 0x40f3d0 /
+// PAL 0x2b3d30 temporary, a copied sInitCObject plus three colours, position, range.
+struct sInitPointLight : sInitCObject {
+    sColour ambient, diffuse, specular;
+    Vector position;
+    sLightRange range;
+    sInitPointLight(const sInitCObject &base)
+        : sInitCObject(base) {
+        ambient = sColour(0,0,0,0);
+        diffuse = sColour(0,0,0,0);
+        specular = sColour(0,0,0,0);
+        position = Vector(0,0,0);
+        range = sLightRange(30,0,1,0);
+    }
+};
+
 struct cPointLight : cObject, cLight {
+    virtual void objSlot4();             // InitialiseObject, PC 0x0040f740 / PAL 0x002b4130
+    // Inlined by both manager initializers; real base and member construction.
+    cPointLight(sInitPointLight *init)
+        : cObject(eObjType(9), init, 0), cLight(init->ambient, init->diffuse, init->specular),
+          m_position(init->position), m_range(init->range) {}
     Vector       m_position;      // +0x94  -> D3DLIGHT8::Position
     sLightRange  m_range;         // +0xa0
     // 0x004bee30: same handle at +0x90 and same null-guarded this+0x58 upcast as the directional and
@@ -134,6 +165,7 @@ struct cSpotLight {
 
 #include <stddef.h>   // offsetof (guards only; no code)
 typedef char _chk_light_base[(offsetof(cPointLight, m_lightIndex) == 0x90) ? 1 : -1];
+typedef char _chk_pointlight_size[(sizeof(cPointLight) == 0xb0) ? 1 : -1];
 typedef char _chk_light_pos[(offsetof(cPointLight, m_position) == 0x94) ? 1 : -1];
 typedef char _chk_light_rng[(offsetof(cPointLight, m_range) == 0xa0) ? 1 : -1];
 typedef char _chk_light_dir[(offsetof(cDirectionalLight, m_direction) == 0x94) ? 1 : -1];

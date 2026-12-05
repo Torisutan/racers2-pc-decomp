@@ -59,6 +59,7 @@ struct cStartLightsManager : cObject {
     int            m_texture;            // +0xb0  texture handle (ShutDownObject unloads it)
     float          m_brightness;         // +0xb4  colour scale (SetLightColour)
 
+    virtual void objSlot4();             // InitialiseObject, PC 0x0040f3d0
     virtual ~cStartLightsManager();      // 0x0040f3c0
     void LoadStartSounds();              // 0x0040f7e0 (PS2 0x2b4290) -- declared-only
     // The PAL map names sInitStartLightsManager for this constructor. The current declaration uses its base.

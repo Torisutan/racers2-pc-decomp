@@ -136,8 +136,21 @@ struct cObject {
     // no member names); they describe the attested use. The owner TU src/object/ObjectControl.cpp still
     // carries its own non-polymorphic model with the same offsets.
     int            m_objType;        // +0x04  eObjType id (category<<8 | order); `>>8` = object type
-    unsigned int   m_objControl;     // +0x08  packed cObjectControl flag word (bit0 active, bits5..12 layer,
-                                     //        bit22 persistent, bit23 initialised); copied from sInitCObject.ctl
+    // cObjectControl bitfields, read by PAL GetLapTimer 0x264010 and
+    // cPointLight::InitialiseObject 0x2b4130. Field names [inferred].
+    // The packed spelling remains for consumers awaiting the shared control type.
+    union {
+        unsigned int m_objControl;     // +0x08
+        struct {
+            unsigned int active : 1;
+            unsigned int flag1 : 1;
+            unsigned int sleepUpdate : 1;
+            unsigned int sleepRender : 1;
+            unsigned int editorSleepAll : 1;
+            unsigned int layer : 8;
+            unsigned int flags13_31 : 19;
+        } m_control;
+    };
     unsigned int   m_objSavedControl;// +0x0c  control word snapshot (InitialiseObject restores/saves it)
     String24       m_objName;        // +0x10  own name (GetcObject key)
     String24       m_objParentName;  // +0x28  parent name (InitialiseObject auto-links when non-empty)

@@ -677,3 +677,30 @@ void cStartLightsManager::LoadStartSounds()
         m_sounds[1] = sound->SfxGetSound(this, &nameGo);
     }
 }
+
+// PC 0x0040f740, PAL 0x002b4130. The emitted inline virtual belongs to Race Start.cpp.
+void cPointLight::objSlot4()
+{
+    if ((m_objControl & 0x800000) == 0)
+        CreateLight();
+    cObject::InitialiseObject();
+    SetLightInfo();
+    SwitchLight(!(m_control.sleepRender | m_control.editorSleepAll));
+}
+
+// PC 0x0040f3d0, PAL 0x002b3d30. The descriptor and point-light constructors
+// are inlined; C++ supplies their base calls, member copies, and vtable stores.
+void cStartLightsManager::objSlot4()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flare01.tga", 0, -1, 1, 1);
+        sInitPointLight init(sInitCObject(0, String24("Start Light Source"), String24(g_ownerName553888)));
+        m_lightObject = new cPointLight(&init);
+        m_lightObject->objSlot4();
+    }
+    cObject::InitialiseObject();
+    static_cast<cPointLight *>(m_lightObject)->SwitchLight(0);
+    for (int i = 0; i < 3; ++i)
+        m_lightSlots[i] = 0;
+    m_brightness = 1.0f;
+}

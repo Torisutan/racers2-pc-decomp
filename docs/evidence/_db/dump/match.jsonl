@@ -200,6 +200,7 @@
 [4255968, "src/race/RaceStart.cpp", "sp5", null, null, 15.0, 84.6, "FLOOR-NEAR-REJECT", "match_function_2.py", "2026-12-05T12:35:07", "SP5 candidate compiles; after signed loop bound, local Matrix copy and sParticleTex assignment: 119/147 instructions, strict skeleton 15.0%, control-flow 84.6%, first divergence is stack frame 0x60 vs OG 0x7c; not near-ok."]
 [4256704, "src/race/RaceStart.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/race/RaceStart.cpp:14 auto_inline", "2026-11-27T09:48:06", null]
 [4256704, "src/race/RaceStart.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T16:20:32", null]
+[4257600, "src/race/RaceStart.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T15:17:09", "PC/PAL real cObjectControl sleep-render/editor-sleep bitfields; mask, byte-local, bool-local and bitfield source shapes measured; final 24/24 SP5"]
 [4257680, "src/race/RaceStart.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/race/RaceStart.cpp:59 cStartLightsManager::ShutDownObject", "2026-11-27T09:05:49", null]
 [4257680, "src/race/RaceStart.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T16:20:33", null]
 [4257760, "src/race/RaceStart.cpp", "sp5", null, null, 95.5, 100.0, "BYTE-OK", null, "2026-12-05T15:07:04", "PC/PAL static filenames and full-signature sound descriptors; compiler-generated guards/atexit; 179/179 byte-identical with 8 relocation-addend differences proved"]
