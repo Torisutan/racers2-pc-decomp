@@ -63,10 +63,6 @@
    "CHARARITH": 3,
    "OFFSET": 180
   },
-  "src/builder/CarDisplay.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 6
-  },
   "src/camera/CinematicCamera.cpp": {
    "CHARARITH": 2
   },

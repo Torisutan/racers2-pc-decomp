@@ -1454,6 +1454,7 @@
 [4628992, "src/carbuilder/CarBuilderManager.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:58:26", null]
 [4629664, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/CarDisplay.cpp:36 cCarDisplayChildV **child = (cCarDisplayChildV **)((char *)this + 0x9c);"]
 [4630656, "src/builder/CarDisplay.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/builder/CarDisplay.cpp:84 cCarDisplay::DestroyCar", "2026-11-27T09:05:49", null]
+[4630656, "src/builder/CarDisplay.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:45:39", null]
 [4631168, "src/clouds/Clouds.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/clouds/Clouds.cpp:65 auto_inline", "2026-11-27T09:48:06", null]
 [4631168, "src/clouds/Clouds.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:22", null]
 [4631200, "src/clouds/Clouds.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/clouds/Clouds.cpp:65 auto_inline", "2026-11-27T09:48:06", null]

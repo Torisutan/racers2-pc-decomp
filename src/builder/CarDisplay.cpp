@@ -8,6 +8,7 @@
 // placeholder-virtual view and moved with its only user. Backend base /O2.
 
 #include "BuilderCommon.h"
+#include "LegoBricks.h"    // cGeneralStatic (m_wheels) + cLegoBrickObject::Deactivate (0x00403d50)
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->FreeMemory (ShutDown stage 3)
 
 // Per-TU placeholder-virtual view of the display's child objects: only slot 0 (the MSVC scalar
@@ -33,28 +34,18 @@ extern "C" void DestroyALegoBrick(void *brick);   // 0x004042a0 (cLegoBrickUtils
 // (3) The block itself goes back to the memory system.
 void cCarDisplay::ShutDown()
 {
-    cCarDisplayChildV **child = (cCarDisplayChildV **)((char *)this + 0x9c);
-    int outer = 9;
-    do {
-        int inner = 4;
-        do {
-            (*child)->ShutDownObject();
-            if (*child != 0)
-                (*child)->ScalarDtor(1);
-            child--;
-        } while (--inner != 0);
-    } while (--outer != 0);
+    for (int i = 8; i >= 0; i--)
+        for (int j = 3; j >= 0; j--) {
+            m_wheels[i][j]->objSlot7();          // ShutDownObject (slot 7)
+            if (m_wheels[i][j] != 0)
+                delete m_wheels[i][j];
+        }
 
-    int off = 0x8c;
-    do {
-        DestroyALegoBrick(*(void **)(*(char **)this + off));
-        off -= 4;
-    } while (off >= 0);
-
-    cMemorySystem::GetMemorySys()->FreeMemory(*(void **)this);
+    for (int k = 35; k >= 0; k--)
+        DestroyALegoBrick(m_bricks[k]);
+    cMemorySystem::GetMemorySys()->FreeMemory(m_bricks);
 }
 
-#include "LegoBricks.h"   // cLegoBrickObject::Deactivate (0x00403d50) -- the per-brick teardown call below
 
 // cCarDisplay::DestroyCar()  (OG 0x0046a880, 0x5d bytes; PS2 DestroyCar__11cCarDisplayFv 0x00321e00) --
 // hide all 36 child display objects (+0x10..+0x9c) by setting their "inactive" flag bit, then deactivate
@@ -81,24 +72,18 @@ void cCarDisplay::ShutDown()
 // cCarDisplay::ShutDown above, which walks the identical array backwards.
 void cCarDisplay::DestroyCar()
 {
-    unsigned int **child = (unsigned int **)((char *)this + 0x10);
-    int outer = 9;
-    do {
-        int inner = 4;
-        do {
-            unsigned int *f = (unsigned int *)((char *)*child + 8);
-            if ((*f & 8) != 8) {
-                *f = (*f & 0xfffffff7) | 8;
-                if ((*f & 8) == 0)
-                    *f = *f | 0x2000000;
+    for (int i = 0; i < 9; i++)
+        for (int j = 0; j < 4; j++) {
+            unsigned int &ctl = m_wheels[i][j]->m_objControl;   // the cObjectControl word (bitfields: journal objcontrol-bitfields)
+            if ((ctl & 8) != 8) {
+                ctl = (ctl & 0xfffffff7) | 8;
+                if ((ctl & 8) == 0)
+                    ctl = ctl | 0x2000000;
             }
-            child++;
-        } while (--inner != 0);
-    } while (--outer != 0);
+        }
 
-    // The block base at +0x00 is RE-READ every iteration -- Deactivate is a call, so it cannot be cached.
-    for (int i = *(int *)((char *)this + 8) - 1; i >= 0; i--)
-        ((cLegoBrickObject *)(*(void ***)this)[i])->Deactivate();
-    *(int *)((char *)this + 8) = 0;
-    *(int *)((char *)this + 0xc) = 0;
+    for (int k = m_numBricks - 1; k >= 0; k--)
+        m_bricks[k]->Deactivate();
+    m_numBricks = 0;
+    m_fc = 0;
 }
