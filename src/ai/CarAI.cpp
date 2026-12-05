@@ -849,14 +849,14 @@ void cCarAIObject::DecideWhereToGo(float dt)
 
     const Matrix *matrix = m_mobile->GetRotationMat();
     Vector axis(matrix->m[2], matrix->m[5], matrix->m[8]);
-    if (direction.x * direction.x + direction.y * direction.y + direction.z * direction.z < 0.001f)
+    if (direction.y * direction.y + direction.z * direction.z + direction.x * direction.x < 0.001f)
         direction = Vector(0.0f, 0.0f, 1.0f);
-    if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f)
+    if (axis.y * axis.y + axis.z * axis.z + axis.x * axis.x < 0.001f)
         axis = Vector(0.0f, 0.0f, 1.0f);
     axis.Normalise();
     direction.Normalise();
 
-    float alignment = direction.x * axis.x + direction.y * axis.y + direction.z * axis.z;
+    float alignment = axis.y * direction.y + axis.z * direction.z + axis.x * direction.x;
     if (alignment > 1.0f)
         alignment = 1.0f;
     else if (alignment < -1.0f)
@@ -866,10 +866,10 @@ void cCarAIObject::DecideWhereToGo(float dt)
     matrix = m_mobile->GetRotationMat();
     Vector right(matrix->m[0], matrix->m[3], matrix->m[6]);
     axis = right;
-    if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f)
+    if (axis.y * axis.y + axis.z * axis.z + axis.x * axis.x < 0.001f)
         axis = Vector(1.0f, 0.0f, 0.0f);
     axis.Normalise();
-    float side = direction.x * axis.x + direction.y * axis.y + direction.z * axis.z;
+    float side = axis.y * direction.y + axis.z * direction.z + axis.x * direction.x;
     if (steer < 0.2f)
         m_aheadDist += dt;
     else
@@ -895,12 +895,12 @@ void cCarAIObject::DecideWhereToGo(float dt)
         lateral.z = up.x * tangent.y - up.y * tangent.x;
         lateral.x = up.y * tangent.z - up.z * tangent.y;
         lateral.y = up.z * tangent.x - up.x * tangent.z;
-        if (lateral.x * lateral.x + lateral.y * lateral.y + lateral.z * lateral.z < 0.001f)
+        if (lateral.y * lateral.y + lateral.z * lateral.z + lateral.x * lateral.x < 0.001f)
             lateral = Vector(0.0f, 1.0f, 0.0f);
         else
             lateral.Normalise();
 
-        float distance = lateral.x * axis.x + lateral.y * axis.y + lateral.z * axis.z;
+        float distance = axis.y * lateral.y + axis.z * lateral.z + axis.x * lateral.x;
         float leftWidth = node->leftWidth;
         float rightWidth = node->rightWidth;
         float distanceFromLine;
