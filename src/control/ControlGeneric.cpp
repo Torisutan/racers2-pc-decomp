@@ -356,12 +356,8 @@ void cControlInterface::ReassignController(void *a, void *b, int c, int d)
 // against a local cRandSeedView, not here." The sixth tick in this run where the answer was already
 // written beside the field that contradicted it.
 //
-// ⚠ THE NAMES ARE STILL OURS AND THE RENAME IS STILL OWED. `cRandSeedView` is a TIMING-ROLE view of
-// cControlInterface reached by cast; the header keeps it deliberately because it names roles the owner
-// does not. Renaming these to the attested cControlInterface methods needs a `cPhysicsTimeInfo` type
-// and three signature changes (the oracle's GetTime takes `cPhysicsTimeInfo&`, ours takes `int*`), so
-// it is left on the standing rename debt rather than bundled into a file move. THIS TICK FIXES THE
-// FILE, WHICH IS THE AXIS THE ORACLE SETTLES, AND SAYS SO.
+// RENAMED 2026-12-05 onto the attested cControlInterface methods (was a cast-reached `cRandSeedView` with
+// int* / three int* signatures); cPhysicsTimeInfo now lives in include/ControlInterface.h.
 
 // The clock singleton (FUN_004b2960) whose vtable slot 3 fills two raw time words (sec, usec).
 struct cClockView {
@@ -370,65 +366,56 @@ struct cClockView {
 };
 extern cClockView *GetClock_4b2960();   // 0x004b2960
 
-// cRandSeedView -- the TIMING ROLE of cControlInterface @0x0054a330. Every offset it touches exists in
-// the owner's golden-backed layout: +0x08 (field8, tick scale), +0x0c (fieldC, seed divisor), +0x64
-// (field64, snapshot-mode flag), +0x74/+0x78/+0x80 (inside field68_80), +0x84, +0x88, +0x94.
-struct cRandSeedView {
-    int  Seed();                                   // 0x004b8570
-    void ReadTimer(int *a, int *b, unsigned *c);   // 0x004b8520 (thiscall; callee-cleans)
-    void ReadSysClock(int *buf);                   // 0x004b8460 (thiscall; this = the timer object)
-};
-
-// cRandSeedView::ReadSysClock(int*)  (OG 0x004b8460, 0xb3 bytes; thiscall, RET 4) — read the clock singleton's raw
-// sec/usec into buf[0]/buf[1], compute the total tick count buf[4] = usec*scale/1e6 + sec*scale (scale@this+8), then
-// EITHER (mode@this+0x64 == 1) copy the frozen snapshot from this+0x74/0x78/0x80, OR compute the elapsed delta since
-// the recorded start (this+0x88/0x84/0x94) normalising negative usec by borrowing whole seconds (+1e6).
-void cRandSeedView::ReadSysClock(int *buf)
+// cControlInterface::GetTime(cPhysicsTimeInfo&)  (OG 0x004b8460, 0xb3 bytes; thiscall, RET 4; PS2 0x0021d5f0) --
+// read the clock singleton's raw sec/usec, compute the total tick count = usec*scale/1e6 + sec*scale
+// (scale = field8), then EITHER (field64 == 1) report the frozen snapshot field74/78/80, OR compute the
+// elapsed delta since the recorded start (field84/88/94), normalising negative usec by borrowing whole
+// seconds (+1e6).
+void cControlInterface::GetTime(cPhysicsTimeInfo &info)
 {
-    char *t = (char *)this;
-    GetClock_4b2960()->GetRawTime(&buf[0], &buf[1]);
-    int scale = *(int *)(t + 8);
-    buf[4] = (unsigned)(buf[1] * scale) / 1000000 + buf[0] * scale;
-    if (*(int *)(t + 0x64) == 1) {
-        buf[2] = *(int *)(t + 0x74);
-        buf[3] = *(int *)(t + 0x78);
-        buf[5] = *(int *)(t + 0x80);
+    GetClock_4b2960()->GetRawTime(&info.m_sec, &info.m_usec);
+    int scale = field8;
+    info.m_ticks = (unsigned)(info.m_usec * scale) / 1000000 + info.m_sec * scale;
+    if (field64 == 1) {
+        info.m_elapsedSec = field74;
+        info.m_elapsedUsec = field78;
+        info.m_elapsedTicks = field80;
     } else {
-        buf[2] = buf[0];
-        buf[3] = buf[1];
-        unsigned d = buf[1] - *(int *)(t + 0x88);
-        buf[3] = d;
+        info.m_elapsedSec = info.m_sec;
+        info.m_elapsedUsec = info.m_usec;
+        unsigned d = info.m_usec - field88;
+        info.m_elapsedUsec = d;
         while (d & 0x80000000) {
             d += 1000000;
-            buf[3] = d;
-            buf[2]--;
+            info.m_elapsedUsec = d;
+            info.m_elapsedSec--;
         }
-        buf[2] -= *(int *)(t + 0x84);
-        buf[5] = buf[4];
-        buf[5] = buf[4] - *(int *)(t + 0x94);
+        info.m_elapsedSec -= field84;
+        info.m_elapsedTicks = info.m_ticks;
+        info.m_elapsedTicks = info.m_ticks - field94;
     }
 }
 
-// cRandSeedView::ReadTimer(int*,int*,unsigned*)  (OG 0x004b8520, 0x4b bytes; thiscall, RET 0xc) — read the system
-// clock into a scratch 6-word buffer, then hand back words [2], [3], [5] (this is ignored). Called by Seed.
-void cRandSeedView::ReadTimer(int *a, int *b, unsigned *c)
+// cControlInterface::GetRealTimePhysicsFrame(uint&,uint&,uint&)  (OG 0x004b8520, 0x4b bytes; thiscall, RET 0xc;
+// PS2 0x0021d720) -- read the clock into a fresh (zeroed) cPhysicsTimeInfo and hand back the elapsed
+// seconds, microseconds and ticks.
+void cControlInterface::GetRealTimePhysicsFrame(unsigned int &sec, unsigned int &usec, unsigned int &ticks)
 {
-    int buf[6];
-    buf[0] = 0; buf[1] = 0; buf[2] = 0; buf[3] = 0; buf[4] = 0; buf[5] = 0;
-    ReadSysClock(buf);
-    *a = buf[2];
-    *b = buf[3];
-    *c = buf[5];
+    cPhysicsTimeInfo info;
+    GetTime(info);
+    sec = info.m_elapsedSec;
+    usec = info.m_elapsedUsec;
+    ticks = info.m_elapsedTicks;
 }
 
-// cRandSeedView::Seed()  (OG 0x004b8570, 0x2b bytes) — derive a per-stream seed from the wall clock: read the timer
-// words and return (ticks / this->divisor@+0xc) + 1 (unsigned divide). Called by both stream ctors in Random.cpp.
-int cRandSeedView::Seed()
+// cControlInterface::GetRealTimeInputFrame()  (OG 0x004b8570, 0x2b bytes; PS2 0x0021d8d0) -- the current input
+// frame: elapsed ticks / the input-frame divisor (fieldC) + 1 (unsigned divide). Random.cpp seeds its streams
+// with it.
+int cControlInterface::GetRealTimeInputFrame()
 {
-    int a, b;
-    unsigned ticks;
-    ReadTimer(&a, &b, &ticks);
-    return ticks / *(unsigned *)((char *)this + 0xc) + 1;
+    unsigned int sec, usec, ticks;
+    GetRealTimePhysicsFrame(sec, usec, ticks);
+    return ticks / fieldC + 1;
 }
 
 // ---------------------------------------------------------------------------------------------------

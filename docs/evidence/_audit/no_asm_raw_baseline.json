@@ -122,9 +122,6 @@
    "CHARARITH": 1,
    "OFFSET": 9
   },
-  "src/control/ControlGeneric.cpp": {
-   "OFFSET": 10
-  },
   "src/control/SecondaryControls.cpp": {
    "OFFSET": 4
   },

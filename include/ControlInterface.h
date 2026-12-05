@@ -29,7 +29,11 @@ struct cControlInterface {
     int             field20_28[3]; // +0x20..0x2b
     cController    *controllers[14]; // +0x2c..0x63
     int             field64;     // +0x64  timing: 1 = report the frozen snapshot instead of live elapsed
-    int             field68_80[7]; // +0x68..0x83  (+0x74/+0x78/+0x80 = the frozen sec/usec/ticks snapshot)
+    int             field68_70[3]; // +0x68..0x73
+    int             field74;     // +0x74  timing: frozen snapshot, elapsed seconds   (GetTime, field64 == 1)
+    int             field78;     // +0x78  timing: frozen snapshot, elapsed microseconds
+    int             field7c;     // +0x7c
+    int             field80;     // +0x80  timing: frozen snapshot, elapsed ticks
     int             field84;     // +0x84  timing: recorded start, seconds
     int             field88;     // +0x88  timing: recorded start, microseconds
     int             field8c_90[2]; // +0x8c..0x93
@@ -56,6 +60,28 @@ struct cControlInterface {
     // g_controlInterface -- so both were views of this very class (alias collapse 2026-07-30).
     void ReadController(void *obj, void *data, int a, int b);   // 0x004b8250  [PS2-attested]
     void Shutdown();                           // FUN_004b7d40 [inferred name]
+
+    // The wall-clock timing trio, all PS2-attested (Control Generic.cpp; LR2.MAP):
+    //   GetTime__17cControlInterfaceFR16cPhysicsTimeInfo        -> 0x004b8460
+    //   GetRealTimePhysicsFrame__17cControlInterfaceFRUiRUiRUi  -> 0x004b8520
+    //   GetRealTimeInputFrame__17cControlInterfaceFv            -> 0x004b8570 (Random.cpp seeds its streams with it)
+    void GetTime(struct cPhysicsTimeInfo &info);
+    void GetRealTimePhysicsFrame(unsigned int &sec, unsigned int &usec, unsigned int &ticks);
+    int  GetRealTimeInputFrame();
+};
+
+// cPhysicsTimeInfo -- the 6-word record GetTime fills (PS2-attested type name). Field names [inferred] from
+// GetTime's stores: raw clock sec/usec, elapsed sec/usec since the recorded start, total ticks, elapsed ticks.
+// Both platforms zero all six words in order before every GetTime call (PC 0x004b8520, PS2 0x0021d8d0),
+// i.e. an inline zeroing default ctor.
+struct cPhysicsTimeInfo {
+    cPhysicsTimeInfo() : m_sec(0), m_usec(0), m_elapsedSec(0), m_elapsedUsec(0), m_ticks(0), m_elapsedTicks(0) {}
+    int m_sec;            // +0x00
+    int m_usec;           // +0x04
+    int m_elapsedSec;     // +0x08
+    int m_elapsedUsec;    // +0x0c
+    int m_ticks;          // +0x10
+    int m_elapsedTicks;   // +0x14
 };
 
 #endif // LR2_CONTROLINTERFACE_H

@@ -2344,6 +2344,7 @@
 [4947056, null, "sp5", null, null, 54.3, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=10, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4949088, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/control/ControlGeneric.cpp:388 char *t = (char *)this;"]
 [4949360, "src/control/ControlGeneric.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/control/ControlGeneric.cpp:431 cRandSeedView::Seed", "2026-11-27T09:05:49", null]
+[4949360, "src/control/ControlGeneric.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T08:49:06", null]
 [4949744, null, "sp5", null, null, 22.1, 82.1, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=72, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4952752, null, "sp5", null, null, 54.7, 61.5, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=7, T4 insert+delete<=3, T5 skeleton>=90"]
 [4953808, "src/collision/ScInterface.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T00:23:14", null]
