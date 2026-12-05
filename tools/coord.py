@@ -42,8 +42,17 @@ def clone_lock(timeout=300):
             os.close(fd)
             break
         except FileExistsError:
-            if time.time() - os.path.getmtime(LOCK) > 600:
-                os.remove(LOCK)          # stale (crashed holder)
+            try:
+                stale = time.time() - os.path.getmtime(LOCK) > 600
+            except FileNotFoundError:
+                # The holder released after O_EXCL failed; retry acquisition.
+                continue
+            if stale:
+                try:
+                    os.remove(LOCK)      # stale (crashed holder)
+                except FileNotFoundError:
+                    # Another waiter recovered it first.
+                    continue
                 continue
             if time.time() - t0 > timeout:
                 raise RuntimeError("AI clone lock busy (scratch/ai_clone.lock)")

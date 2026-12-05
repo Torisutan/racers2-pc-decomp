@@ -259,18 +259,11 @@ void cCheckPoint::objSlot7()
     cGeneralStatic::ShutDownObject();
 }
 
-// The PAL twin inlines the vector arithmetic. These names are local.
-static inline void SubtractInPlace(Vector &a, const Vector &b)
-{
-    a.x -= b.x;
-    a.y -= b.y;
-    a.z -= b.z;
-}
-
+// The PAL twin inlines the vector arithmetic. Difference and Dot have no attested source names here.
 static inline Vector Difference(const Vector &a, const Vector &b)
 {
     Vector result = a;
-    SubtractInPlace(result, b);
+    result -= b;
     return result;
 }
 
@@ -291,7 +284,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
 {
     cGeneralMobile *mobile = info->m_mobile;
     Vector offset = *mobile->m_physics->GetPosition();
-    SubtractInPlace(offset, m_polygon.centre);
+    offset -= m_polygon.centre;
     const float distance = Dot(offset, offset);
     distanceSquared = distance;
     if (distance > m_radius * m_radius)
@@ -401,7 +394,7 @@ int cCheckPointSupervisor::objSlot6(float dt)
             info.m_nextDistance = sqrtf(nearestSquared);
             info.m_toCheckPoint = m_checkPoints[next - 1]->m_polygon.centre;
             const Vector &position = *static_cast<cMobilePhysics *>(info.m_mobile)->GetPosition();
-            SubtractInPlace(info.m_toCheckPoint, position);
+            info.m_toCheckPoint -= position;
             info._unk28 = 0;
             info.m_lapPosition = CalculateLapLinePos(from, next, info.m_nextDistance, crossed);
             if (crossed && next == m_lapCheckPoint)
