@@ -1552,6 +1552,7 @@
 [4677696, "src/effects/FlameTrail.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/effects/FlameTrail.cpp:77 cEffectFlameTrails::Reset", "2026-11-27T09:05:49", null]
 [4678112, null, "base", null, null, 36.7, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=4, T5 skeleton>=90"]
 [4679360, "src/effects/FlameTrail.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/FlameTrail.cpp:131 cEffectFlameTrails::DropTrail", "2026-11-27T09:05:49", null]
+[4679360, "src/effects/FlameTrail.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:29:11", null]
 [4679616, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/effects/FlameTrail.cpp:171 char *t = (char *)this;"]
 [4681024, null, "base", null, null, 75.8, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=5, T5 skeleton>=90"]
 [4681168, null, "base", null, null, 56.5, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=12, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]

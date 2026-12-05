@@ -84,17 +84,6 @@ void cEffectFlameTrails::Reset()
 // Out-of-line so the vtable (and the ctor's vtable-pointer stores) are emitted; not a byte-match target.
 void cEffectFlameTrails::RenderDirectly(void *pView) { (void)pView; }
 
-// ---------------------------------------------------------------------------------------------
-// TU-LOCAL CAST-ONLY VIEW. 0x00476a90 is a fourth cEffectFlameTrails member that is UNROWED and
-// DECLARED NOWHERE -- adding it to FlameTrail.h would pay that header's (large) closure for one call,
-// so it is reached through a flat view instead. POSITIONAL NAME: nothing attests it. Its arity and
-// argument types come from the call site alone (`ret 0x10` on a __thiscall, arguments pushed
-// pos/dir/half/trail). It appends the new point to an existing trail record -- the arm DropTrail takes
-// when the emitter has NOT moved far enough to warrant a fresh trail.
-struct cFlameTrailAppend {
-    void Fn476a90(Vector &pos, Vector &dir, int half, sFlameTrail *tr);
-};
-
 // cEffectFlameTrails::DropTrail(Vector&, Vector&, cAtomPhysics*, int)  (OG 0x004766c0, 0xfc bytes;
 // PS2 DropTrail__18cEffectFlameTrailsFR6VectorR6VectorP12cAtomPhysicsi @0x35acf0) -- the per-frame
 // entry point: find this emitter's live trail and either extend it, cap it, or start a new one.
@@ -125,26 +114,26 @@ struct cFlameTrailAppend {
 void cEffectFlameTrails::DropTrail(Vector &pos, Vector &dir, cAtomPhysics *phys, int half)
 {
     field443c = 1;
-    char *tr = (char *)trails;
+    sFlameTrail *tr = trails;
     int n = field4;
-    for (int i = 0; i < n; i++, tr += 0x220) {
-        if (*(int *)(tr + 0x200) == 1 && *(cAtomPhysics **)(tr + 0x214) == phys) {
+    for (int i = 0; i < n; i++, tr++) {
+        if (tr->m_state == 1 && tr->m_phys == phys) {
             Vector p = pos;
-            short cnt = *(short *)(tr + 0x204);
-            float *last = (float *)(tr + cnt * 0x20 - 0x20);
-            float dx = p.x - last[0];
-            float dy = p.y - last[1];
-            float dz = p.z - last[2];
+            short cnt = tr->m_count;
+            sFlameTrailPoint *last = &tr->m_points[cnt - 1];
+            float dx = p.x - last->x;
+            float dy = p.y - last->y;
+            float dz = p.z - last->z;
             if (dz * dz + dy * dy + dx * dx > 25.0f) {
-                *(int *)(tr + 0x200) = 2;
+                tr->m_state = 2;
                 break;
             }
             if (cnt == 0x10) {
-                *(int *)(tr + 0x200) = 2;
-                StartANewTrail(pos, dir, phys, half, (sFlameTrail *)tr);
+                tr->m_state = 2;
+                StartANewTrail(pos, dir, phys, half, tr);
                 return;
             }
-            ((cFlameTrailAppend *)this)->Fn476a90(pos, dir, half, (sFlameTrail *)tr);
+            ExtendTrail(pos, dir, half, tr);
             return;
         }
     }

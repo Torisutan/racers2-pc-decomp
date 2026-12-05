@@ -136,7 +136,7 @@
   },
   "src/effects/FlameTrail.cpp": {
    "ASM": 1,
-   "OFFSET": 8
+   "OFFSET": 5
   },
   "src/effects/FlareFX.cpp": {
    "OFFSET": 4

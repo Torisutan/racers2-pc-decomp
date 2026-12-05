@@ -12,7 +12,28 @@
 #include "Maths.h"   // Vector -- IsFlameVertical takes one BY VALUE, so a fwd-decl will not do
 struct cAtomPhysics;   // pointer-only here (spine owner: MobilePhysics.h)
 
-struct sFlameTrail { char pad[0x220]; };
+// sFlameTrail -- one 0x220-byte flame-trail record (PS2 type name from the StartANewTrail/UpdateFlamePoint manglings).
+// Layout from DropTrail (PS2 0x35acf0: state +0x200 == 1, owner +0x214, WORD count +0x204, points at stride 0x20 from
+// the record base) and StartANewTrail (mode WORD +0x206, three floats +0x208.., prev +0x218, float +0x21c).
+// Member names [inferred].
+struct sFlameTrailPoint {
+    float  x, y, z;                     // +0x00 position (plain floats: a Vector member would give the element an
+                                        //       implicit ctor and change cEffectRenderer's ctor codegen -- measured)
+    float  rest[5];                     // +0x0c..+0x1f  not yet modelled
+};
+struct sFlameTrail {
+    sFlameTrailPoint m_points[16];      // +0x000 (16 * 0x20; buffer-inited by the ctor's ArrayConstruct)
+    int              m_state;           // +0x200 1 = live, 2 = closed
+    short            m_count;           // +0x204 points in use
+    unsigned short   m_mode;            // +0x206
+    float            f208;              // +0x208
+    float            f20c;              // +0x20c
+    float            f210;              // +0x210
+    cAtomPhysics    *m_phys;            // +0x214 owning emitter
+    sFlameTrail     *m_prev;            // +0x218
+    float            f21c;              // +0x21c
+};
+typedef char _chk_sFlameTrail_size[(sizeof(sFlameTrail) == 0x220) ? 1 : -1];
 
 // Each 0x20-byte trail record is buffer-inited via ArrayConstruct(rec, 0x20, 0x10, TrivialElementCtor):
 // 0x10 elements of 0x20 bytes, each "constructed" by the no-op POD ctor 0x00409190. (0x00409190 was
@@ -70,6 +91,8 @@ struct cEffectFlameTrails : cEffectRenderer {
     void UpdateFlamePoint(Vector &dir, sFlameTrail *tr);
     // 0x004766c0 (DropTrail__18cEffectFlameTrailsFR6VectorR6VectorP12cAtomPhysicsi)
     void DropTrail(Vector &pos, Vector &dir, cAtomPhysics *phys, int half);
+    // 0x00476a90 (ExtendTrail__18cEffectFlameTrailsFR6VectorR6VectoriP11sFlameTrail, named by the PS2 DropTrail call)
+    void ExtendTrail(Vector &pos, Vector &dir, int half, sFlameTrail *tr);
 };
 
 #endif // FLAMETRAIL_H
