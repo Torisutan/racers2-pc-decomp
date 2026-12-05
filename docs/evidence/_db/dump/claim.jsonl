@@ -2,4 +2,3 @@
 ["0x004104a0", "codex-lap-tick", null, "2026-12-05T11:37:46", "2026-12-05T14:07:46"]
 ["scratch/lap-native-input", "lap-native-input", null, "2026-12-05T11:35:28", "2026-12-05T14:05:28"]
 ["scratch/lap-native-stage", "lap-native-stage", null, "2026-12-05T11:38:04", "2026-12-05T14:08:04"]
-["src/legomechracer/LegoMechRacer.cpp", "lap-racer-control-abi", null, "2026-12-05T11:38:31", "2026-12-05T14:08:31"]
