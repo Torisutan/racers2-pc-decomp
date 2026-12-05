@@ -303,6 +303,7 @@
 [4289552, "src/leaguetracks/LeagueTracks.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:46:11", null]
 [4290000, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/legocheats/LegoCheats.cpp:243 int *slot = (int *)((char *)this + 0xfc);"]
 [4290096, "src/legocheats/LegoCheats.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/legocheats/LegoCheats.cpp:67 cLegoCheatDetector::Clear", "2026-11-27T09:05:49", null]
+[4290096, "src/legocheats/LegoCheats.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T08:10:29", null]
 [4290720, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/legocheats/LegoCheats.cpp:103 #define TRACKS ((cTrackLockData *)((char *)gpGameData + 0x220))"]
 [4291856, "src/menu_box/MenuBox.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_box/MenuBox.cpp:369 cMenuBox", "2026-11-27T09:05:49", null]
 [4291856, "src/menu_box/MenuBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:53:55", null]

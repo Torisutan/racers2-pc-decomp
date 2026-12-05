@@ -64,8 +64,8 @@ float cLegoCheatDetector::GetCurrentTimeInSeconds()
 // (@+0xf0/+0xf4) to the "none" sentinel (-1).
 void cLegoCheatDetector::Clear()
 {
-    *(int *)((char *)this + 0xf0) = -1;
-    *(int *)((char *)this + 0xf4) = -1;
+    head = -1;
+    tail = -1;
 }
 
 #include "CarLockData.h"    // cTrackLockData @gpGameData+0x220 / cCarLockData @gpGameData+0x240
