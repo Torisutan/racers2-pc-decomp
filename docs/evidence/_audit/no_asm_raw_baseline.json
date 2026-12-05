@@ -114,14 +114,8 @@
   "src/collision/ScHierarchy.cpp": {
    "OFFSET": 29
   },
-  "src/collision/ScInterfaceImplementation.cpp": {
-   "OFFSET": 1
-  },
   "src/collision/ScOBBox.cpp": {
    "CHARARITH": 1,
-   "OFFSET": 1
-  },
-  "src/collision/ScPhysics.cpp": {
    "OFFSET": 1
   },
   "src/collision/ScShell.cpp": {
@@ -252,7 +246,7 @@
    "ASM": 13
   },
   "src/lightning/Lightning.cpp": {
-   "OFFSET": 25
+   "OFFSET": 16
   },
   "src/loadworld/Layers.cpp": {
    "OFFSET": 2
@@ -287,7 +281,7 @@
   },
   "src/models/Models.cpp": {
    "CHARARITH": 3,
-   "OFFSET": 73
+   "OFFSET": 70
   },
   "src/network/Network.cpp": {
    "ADDR": 1
@@ -316,9 +310,6 @@
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   },
-  "src/partitioner/scPartitioner.cpp": {
-   "OFFSET": 1
-  },
   "src/partitioner/scPartitionerStatic.cpp": {
    "ASM": 8
   },
@@ -334,8 +325,7 @@
    "OFFSET": 47
   },
   "src/rain/Rain.cpp": {
-   "ASM": 1,
-   "OFFSET": 11
+   "ASM": 1
   },
   "src/render/Renderer.cpp": {
    "ADDR": 2,
@@ -355,9 +345,6 @@
   },
   "src/sea/Sea.cpp": {
    "OFFSET": 18
-  },
-  "src/skinprocess/SkinProcess.cpp": {
-   "OFFSET": 5
   },
   "src/snow/Snow.cpp": {
    "ASM": 1,

@@ -21,12 +21,8 @@ struct sInitSkeleton {
     sSkelInitBlock skelBlock;       // +0xf0  -> cSkeleton::m_initBlock
 };
 
-// The optional attachment hanging off cSkeleton+0x284. Only its +0x14 dirty flag is attested
-// (cSkeleton::UpdateObject stores 1 there); the rest is not read by any reconstructed body.
-struct sSkelAttachment {
-    char _unk00[0x14];
-    int  m_dirty;            // +0x14
-};
+struct cRenderSkin;
+struct cBone;
 
 // **BASE CHAIN ATTESTED 2026-08-06: `cSkeleton : cGeneralMobileFadable`.** Proven from the OG ctor
 // 0x004c1ee0, whose base-ctor call `e8 d5d9f7ff` targets 0x0043f8d0 = cGeneralMobileFadable's ctor, and
@@ -69,8 +65,8 @@ struct cSkeleton : cGeneralMobileFadable {
     unsigned int   m_skelFlags;     // +0x18c  bit0 enabled, bit1 updated this frame, bit2 display, bit 0x400
                                     //         skip physics prep, 0x2000 attachment dirty, 0x4000 reset anims
                                     //         (cAnimMaster::UpdateObject), 0x20000 external force active
-    int            m_animBufSize;   // +0x190  per-player anim buffer size (cAnimMaster::InitialiseObject)
-    void          *m_animBuf;       // +0x194  block freed by ShutDownObject
+    int            m_animBufSize;   // +0x190  bone count, also determines each animation player's buffer size
+    cBone         *m_animBuf;       // +0x194  bone array allocated by InitialiseObject
     int            m_headBone;      // +0x198  head bone index; < 0 = no head (HeadOverride)
     Vector         m_headTarget;    // +0x19c  head look-at target (cLegoMiniFig ModeInit* write it)
     char           _unk1a8[0x1b4 - 0x1a8];  // +0x1a8
@@ -83,7 +79,7 @@ struct cSkeleton : cGeneralMobileFadable {
                                         //         its own m_owner points back here)
     char           _unk1e8[0x204 - 0x1e8];  // +0x1e8
     sSkelInitBlock m_initBlock;     // +0x204  0x80 bytes copied from sInitSkeleton+0xf0 by the ctor
-    struct sSkelAttachment *m_attachment;   // +0x284  optional attachment (UpdateObject marks it dirty)
+    cRenderSkin    *m_attachment;   // +0x284  model skin updated before rendering
     Vector         m_externalForce; // +0x288  SetExternalForce
     char           _unk294[0x2a4 - 0x294];  // +0x294
 };

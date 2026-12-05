@@ -1,28 +1,10 @@
 #ifndef LR2_SKINPROCESS_H
 #define LR2_SKINPROCESS_H
 
-// Skin Process.cpp -- cRenderSkin, the CPU vertex-skinning pass. PS2 twin Skin Process.cpp / cRenderSkin
-// (ProcessBlendVertices__11cRenderSkinFv @0x227de0). Fields addressed by raw offset; only the members this
-// TU touches are named, the rest stays padding.
-//
-// NOTE ON THE NAME: src/models/Models.cpp reaches ~cRenderSkin (0x004e8030) through a deliberately uniquely
-// named local view, `cModelRenderSkin`, so there is no collision with the canonical struct defined here.
+// Render skin read from a model's SKN0 chunk. Member and record names are [inferred].
+#include "Maths.h"
 
-#include "Maths.h"    // Vector, Quaternion, Matrix (Matrix::operator=(const Quaternion&) 0x004a4d30)
-
-// One animated bone, as laid out in the skeleton's bone array (stride 0x48).
-struct sSkinBone {
-    char       pad00[0x2c];     // +0x00
-    Quaternion rot;             // +0x2c  orientation, converted to a Matrix per frame
-    Vector     pos;             // +0x3c  translation
-};                              // +0x48
-
-// The object hanging off cRenderSkin+0x00 that owns the bone array. Only the two fields read here are named.
-struct cSkinSkeleton {
-    char       pad000[0x190];   // +0x000
-    int        boneCount;       // +0x190
-    sSkinBone *bones;           // +0x194
-};
+struct cSkeleton;
 
 // One influence of a bone on a vertex: the bone-local position plus a 8.8 fixed-point weight.
 struct sBlendInfluence {
@@ -39,24 +21,34 @@ struct sBlendVertex {
     short           pad2e;      // +0x2e
 };                              // +0x30
 
+// One entry for each render group in the model's first detail level.
+struct sSkinLookup {
+    int vertexCount;
+    short *lookup;          // blended vertex indices in render-buffer order
+    Vector *positions;
+};
+
 struct cModel;
 struct cFile;
 
 struct cRenderSkin {
-    // PROMOTED here 2026-08-01 from a .cpp-LOCAL definition in src/models/Models.cpp. The spine ratchet
-    // caught the collision the moment this header was added, which is exactly what it is for: two
-    // definitions of one class is the defect, and the fix is to promote the canonical, never to keep both.
-    // Models.cpp needs only the ctor; this TU needs only the layout; both now come from one definition.
-    cRenderSkin(cModel *m, cFile &f);   // 0x004e7f10 (parses the SKN0 chunk against the model)
+    cRenderSkin(cModel *model, cFile &file);    // 0x004e7f10
+    ~cRenderSkin();                            // 0x004e8030
+    void ProcessBlendVertices();               // 0x004e8090
+    void UpdateModel();                        // 0x004e82b0
 
-    cSkinSkeleton *skel;        // +0x00
-    char           pad04[0x0c - 0x04];
-    int            vertexCount; // +0x0c
-    char           pad10[0x14 - 0x10];
-    int            dirty;       // +0x14  set when the pose changes; cleared by ProcessBlendVertices
-    sBlendVertex  *verts;       // +0x18
-
-    void ProcessBlendVertices();    // 0x004e8090
+    cSkeleton *skel;            // +0x00
+    cModel *model;              // +0x04
+    int field08;                // +0x08, initialized to 1 [purpose unknown]
+    int vertexCount;            // +0x0c
+    int groupCount;             // +0x10
+    int dirty;                  // +0x14
+    sBlendVertex *verts;        // +0x18
+    sSkinLookup *groups;        // +0x1c
 };
+
+typedef char cRenderSkin_size[(sizeof(cRenderSkin) == 0x20) ? 1 : -1];
+typedef char sSkinLookup_size[(sizeof(sSkinLookup) == 0x0c) ? 1 : -1];
+typedef char sBlendVertex_size[(sizeof(sBlendVertex) == 0x30) ? 1 : -1];
 
 #endif // LR2_SKINPROCESS_H

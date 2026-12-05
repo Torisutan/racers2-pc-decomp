@@ -48,6 +48,15 @@ struct Vector {
     Vector() {}
     Vector(float X, float Y, float Z) : x(X), y(Y), z(Z) {}
 
+    // PC 0x0043d200, PAL 0x00262240. Both return the vector they update.
+    Vector &operator+=(const Vector &v)
+    {
+        x += v.x;
+        y += v.y;
+        z += v.z;
+        return *this;
+    }
+
     // PC 0x0043d230 subtracts three components in place and leaves this in EAX.
     // The operator spelling is [inferred] from its add counterpart and the gateway corner calculations.
     Vector &operator-=(const Vector &v)
@@ -90,8 +99,7 @@ struct Vector {
     // (same reasoning as operator*=). [declared-only; masked reloc]
     void TransposedMatMul(const Matrix &m);                                              // 0x004a4e50
 
-    // ALSO NOT DECLARED — operator+=, GetLengthSquared, LinearInterpolation,
-    // TransposedMatMul. All are real (a compiler synthesises none of them), but LR2.MAP demangles
+    // ALSO NOT DECLARED — GetLengthSquared and LinearInterpolation. All are real (a compiler synthesises none of them), but LR2.MAP demangles
     // PARAMETERS only, so it attests no return types. Declaring them now would mean inventing
     // signatures. Add each one as it is reconstructed, with its PC address.
     // (Normalise was in this list until its return type was settled 2026-08-01; it IS declared below.

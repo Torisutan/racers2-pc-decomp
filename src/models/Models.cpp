@@ -237,7 +237,7 @@ cModel *cModel::Read(const char *name, int a, int b, int c)
         *(int *)(p + 0x0c) = 0;
         *(int *)(p + 0x10) = 0;
         *(int *)(p + 0x14) = 0;
-        *(int *)(p + 0x18) = 0;
+        m->m_skin = 0;
         *(int *)(p + 0x1c) = 0;
         *(int *)(p + 0x20) = 0;
         *(int *)(p + 0x24) = 1;
@@ -260,9 +260,7 @@ cModel *cModel::Read(const char *name, int a, int b, int c)
         if (tag == 0x30414853) {                            // 'SHA0'
             m->ReadShadowInfo(file, 0x30414853, size);
         } else if (tag == 0x304e4b53) {                     // 'SKN0'
-            void *mem = ::operator new(0x20);
-            cRenderSkin *skin = mem ? new (mem) cRenderSkin(m, file) : 0;
-            *(cRenderSkin **)((char *)m + 0x18) = skin;
+            m->m_skin = new cRenderSkin(m, file);
             float *verts = *(float **)((char *)m + 0x14);
             if (verts != 0) {
                 float minx = 2.1474836e+09f, miny = 2.1474836e+09f, minz = gModelBBoxInit;
@@ -1003,11 +1001,9 @@ cModel::~cModel()
         *(int *)(b + 0x40) = 0;
     }
     SetShadowable(0, 0, 1);
-    void *skin = *(void **)(b + 0x18);
-    if (skin != 0) {
-        ((cModelRenderSkin *)skin)->Dtor();
-        ::operator delete(skin);
-        *(int *)(b + 0x18) = 0;
+    if (m_skin != 0) {
+        delete m_skin;
+        m_skin = 0;
     }
     if (*(int *)(b + 0xc) != 0) {
         // Reverse walk from the LAST element: the OG derives the byte offset of element count-1 with

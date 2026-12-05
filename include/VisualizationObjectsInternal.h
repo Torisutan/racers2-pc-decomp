@@ -12,16 +12,27 @@
 
 struct cRGBA;
 
-// The vertex buffer a vzVertexPack writes into (LR2.MAP: SetBuffer__12vzVertexPackFP13cVertexBuffer).
-// Only slot 12 (byte offset 0x30) is used in this compiland; the PS2 twin calls the same slot (0x38 with the
-// 8-byte GCC vtable header). Slot NAME unattested -- placeholder, the only claims are index and arity.
-// NOTE: WeaponShockwave.cpp / Lightning.cpp / UniqueModifier.cpp still carry TU-local views of this same
-// interface (pending decision #8); none of them includes this header.
+// PC vtable 0x00535488 and PAL cPS2VertexBuffer vtable 0x0039b3d0.
+// GetVector(int) occupies slot 21 on PC and slot 22 on PAL.
 struct cVertexBuffer {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual int  GetCapacity_v12();     // +0x30  vertex capacity (vzVertexPack::Overflow compares against it)
+    virtual void v00();
+    virtual int Open(int first, int count, int write, int flags);
+    virtual void Close(int write);
+    virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void SetDirectAccess(int enable);
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual int GetVertexSize();
+    virtual int GetCapacity_v12();     // GetNumVertices on the PAL vtable
+    virtual int GetNumTextureCoords();
+    virtual char *GetVertexOffset(int index);
+    virtual int GetVectorOffset();
+    virtual int GetNormalOffset();
+    virtual int GetColourOffset();
+    virtual int GetTextureCoordsOffset();
+    virtual void SetVertex(int index);
+    virtual void SetNextVertex();
+    virtual Vector *GetVector();
+    virtual Vector *GetVector(int index);
 };
 
 // The index buffer a vzTrianglePack writes into (LR2.MAP: SetBuffer__14vzTrianglePackFP16cPrimitiveBuffer).

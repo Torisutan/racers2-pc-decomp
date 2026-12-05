@@ -37,7 +37,8 @@ struct cModel {
     // InitialiseObject 0x0043e100 hands *m_boundingBox to sShadowInfo::SetDimensions(cBoundingBox&,float,float);
     // the PS2 twin 0x00360210 reads the same +0x14 for that cBoundingBox& argument. [name inferred]
     struct cBoundingBox *m_boundingBox; // +0x14
-    char  _pad18[0x10];         // +0x18..+0x27  (not modelled here; see Models.cpp)
+    struct cRenderSkin *m_skin; // +0x18, loaded from the SKN0 chunk
+    char  _pad1c[0x0c];         // +0x1c..+0x27
     struct sShadowInfo *m_shadowInfo; // +0x28  ShadowInfo.h; ReadShadowInfo/DeleteShadowInfo/operator=
     char  _pad2c[0x14];         // +0x2c..+0x3f  (not modelled here; see Models.cpp)
     void *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)
@@ -87,10 +88,6 @@ struct sModelDelDtor { ~sModelDelDtor(); };   // ~cModel 0x004a7ba0 (declared-on
 // they are deliberately NOT redefined here — that would trip the dup-type ratchet.
 // cCollisionSystem::FreeMemory(cCollisionShell*&) — STATIC (the twin passes no `this`).
 extern void ModelCollisionFreeMemory(void **shell);                    // 0x004b9890
-// The render skin at cModel+0x18. The OG calls its REAL dtor (thiscall, no flag) and then a SEPARATE
-// cdecl operator delete -- NOT a scalar-deleting dtor with a flag, which is what the twin's
-// `__dt__11cRenderSkinFv(skin, 1)` rendering suggests.
-struct cModelRenderSkin { void Dtor(); };                              // 0x004e8030 ~cRenderSkin
 // Placeholder-virtual view of the renderer's primary vtable: only slot 88 (+0x160) is vcalled here.
 // PS2 reaches it at +0x168 — the documented PS2 = PC + 8. Uniquely named to avoid colliding with the
 // other per-TU renderer views. GENERATED, not hand-typed.

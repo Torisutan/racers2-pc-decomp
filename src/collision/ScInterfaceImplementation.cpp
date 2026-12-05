@@ -17,7 +17,7 @@
 
 #include "CollisionSystem.h"
 
-// g_pPartitioner (0x00679e38) and g_pCollisionInfo (0x00679e30) are DEFINED in
+// g_pPartitioner (0x00679e38) and pCollisionManager (0x00679e30) are DEFINED in
 // src/collision/ScInterface.cpp (dupdef1 adjudication, 2026-10-17): LR2.MAP puts pPartitioner in
 // scInterface.cpp, and this compiland -- scInterface Implementation.cpp -- owns no .sbss data at all.
 // This TU keeps using both through the externs in Partitioner.h:61 / CollisionSystem.h:54.
@@ -131,14 +131,12 @@ int ciCollisionSystem::FreeMemoryInternal(cCollisionShell *&shell)
     return (int)shell;
 }
 
-// ciCollisionSystem::FindCollision(cCollisionInfo*&)  (OG 0x004f4e40, 0x22 bytes)
-// Run a partitioner intersection query, publish the resulting collision-info record to the caller,
-// and return its status word (+0x4c00).
+// PC 0x004f4e40, PAL 0x002284f0. Publish the manager's contact array and return its count.
 int ciCollisionSystem::FindCollision(cCollisionInfo *&out)
 {
     g_pPartitioner->Intersect();
-    out = g_pCollisionInfo;
-    return *(int *)((char *)g_pCollisionInfo + 0x4c00);
+    out = pCollisionManager->contacts;
+    return pCollisionManager->numContacts;
 }
 
 // ciCollisionSystem::ClearAll()  (OG 0x004f4c50, 0x24 bytes; PS2 0x00228200)
@@ -187,4 +185,40 @@ void *ciCollisionSystem::GetClosestMobiles(const Vector &v, float radius, void *
 unsigned ciCollisionSystem::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
 {
     return g_pPartitioner->RayIntersect(a, b, ci);
+}
+
+// PC 0x004f4eb0. PAL 0x00228550 inlines the empty interference test.
+float ciCollisionSystem::RestObject(cCollisionObject *obj, const Vector &dir, float minimumStep)
+{
+    if (obj == 0)
+        return 0.0f;
+    if (minimumStep < 0.0001f)
+        minimumStep = 0.0001f;
+
+    Vector &pos = obj->m_physics.pos;
+    Vector original = pos;
+    float distance = 0.0f;
+    for (float step = 0.1f; step >= minimumStep; step *= 0.5f) {
+        while (!Interfer(obj)) {
+            const float displacement = -step;
+            distance += step;
+            pos.x += displacement * dir.x;
+            pos.y += displacement * dir.y;
+            pos.z += displacement * dir.z;
+        }
+        distance -= step;
+        const float displacement = -step;
+        pos.x += displacement * dir.x;
+        pos.y += displacement * dir.y;
+        pos.z += displacement * dir.z;
+    }
+    pos = original;
+    return distance;
+}
+
+// The probe shares the five-byte PC return-zero body at 0x004047a0. Its
+// name is inferred from LR2.MAP; PAL folds the test inside RestObject.
+int ciCollisionSystem::Interfer(cCollisionObject *obj)
+{
+    return 0;
 }

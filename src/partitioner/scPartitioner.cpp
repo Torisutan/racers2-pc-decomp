@@ -9,7 +9,7 @@
 
 #include "Partitioner.h"
 #include "PartitionerInfo.h"
-#include "CollisionSystem.h"   // g_pCollisionInfo @0x00679e30
+#include "CollisionSystem.h"   // pCollisionManager @0x00679e30
 #include "Maths.h"             // PI @0x0053708c
 
 // File-scope 2*PI global with a dynamic initializer (OG 0x004f5490): TwoPi = PI + PI. PI is an
@@ -133,11 +133,11 @@ void scPartitioner::UpdateMobile(scPartitionerInfo *info)
     z->Update(info->zNode);
 }
 
-// scPartitioner::Intersect()  (OG 0x004f5370) — reset the per-frame scratch counter, run the static
+// scPartitioner::Intersect()  (OG 0x004f5370) — reset the contact count, run the static
 // grid against the mobile set, then let the mobile set sweep itself.
 void scPartitioner::Intersect()
 {
-    *(int *)((char *)g_pCollisionInfo + 0x4c00) = 0;
+    pCollisionManager->numContacts = 0;
     grid->Intersect(mobile);
     mobile->Intersect();
 }
@@ -159,7 +159,7 @@ unsigned scPartitioner::RayIntersect(const Vector &a, const Vector &b, cCollisio
     dir.x -= a.x;
     dir.y -= a.y;
     dir.z -= a.z;
-    *(float *)((char *)&ci + 0x24) = 1.0f;
+    ci.dist = 1.0f;
     unsigned rMobile = mobile->RayIntersect(&info, a, dir, ci);
     unsigned rStatic = grid->RayIntersect(&info, a, dir, ci);
     return rStatic | rMobile;

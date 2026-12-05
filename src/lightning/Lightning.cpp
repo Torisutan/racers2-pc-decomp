@@ -1,37 +1,19 @@
-// Lightning.cpp — cLightning object-registry factory. PS2 twin Lightning.cpp. Backend base.
+// Lightning.cpp — the segmented lightning effect and its object factory.
 
 #include "Lightning.h"
 #include "Particles.h"     // gParticleManager.FreeParticle (0x4bd590)
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 
+// 0x004fc760. The following thread initializer also reads this TU's PI.
+const float lightningTwoPi = PI + PI;  // 0x006f9a50 [inferred name]
+
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);                         // 0x004a41b0
 extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
-// cLightning::Render()  (OG 0x004fdb20, 0xac = 54 insns, no padding -- the row's size was flagged
-// UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting; vtable slot 2).
-// Owner Lightning.cpp, read from the row.
-//
-// The PLAIN GetZOrder/DrawBatch template THREE TIMES OVER, under nested guards.
-//
-// SHAPES PINNED FROM --dump-og:
-//  (1) **gpRenderer IS RE-READ FOR EVERY USE -- SIX SEPARATE `mov ecx,[#]` LOADS. It is NOT cached in
-//      a register across the calls, so it must NOT be cached in a local here. This is the exact
-//      counterweight to 28q, where the OG loaded the same global ONCE and caching was worth +37.1:
-//      the lever runs both ways and the dump decides which.**
-//  (2) THE TWO particle20b8 TESTS ARE NESTED, NOT SEQUENTIAL: the outer `jz` skips BOTH draws (to
-//      offset 0x75), while the inner one re-tests after the first DrawBatch has run -- so the field
-//      is RE-READ between them. Branch targets computed by hand from the displacements.
-//  (3) ALL THREE GUARD FAILURES JUMP TO THE SAME `pop esi / ret` at 0xaa, and the single `push esi`
-//      precedes every branch -- one shared epilogue, no tail duplication here.
-//  (4) The first batch passes `this` as the effect; the second and third pass the PARTICLE VALUES.
-//      Modes differ too: 5 for the first, 2 for the other two.
-// gpRenderer vtable view; ONLY slot 13 (+0x34) is pinned -- the no-argument call cLightning::RenderDirectly
-// makes before drawing its bolts. **THE NAME IS OURS, A DESCRIPTIVE ROLE ONLY**: what is attested is the
-// slot index, the __thiscall receiver (gpRenderer) and that it takes no arguments. The other slots are
-// placeholders purely so slot 13 lands at +0x34.
+// The shared cRenderer slot 19 still takes an int. PAL declares its
+// cPS2Renderer override as ProcessAndRenderGeometry(cRenderGroup&).
 struct cLightningRendererV {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
     virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
@@ -51,131 +33,85 @@ struct cLightningRendererV {
 // at +0x090. Declared as a char* so the +0x270 is an explicit byte offset, per this file's style.
 extern char *g_frustumOwner;   // 0x00679ef0
 
-// A TU-LOCAL 3-float view rather than include/Maths.h's Vector: Vector is only FORWARD-declared in
-// this TU (via Renderer.h), and pulling Maths.h in here would add declarations underneath four
-// functions in this file that already byte-match. Identical layout, zero blast radius.
-struct sLightPlane { float x, y, z; };
-
-// sLightningBolt::Fn4fd580()  (OG 0x004fd580, 0x7f bytes, terminator `c3` at 0x004fd5fe then one 0x90 --
-// SIZE VERIFIED AT THE TERMINATOR before use). NAME IS OURS: no oracle symbol, no PS2 name; only the
-// address and the call site (cLightning::RenderDirectly runs it on every ACTIVE bolt) are attested.
-//
-// A FRUSTUM CULL followed by the bolt's own draw. For each plane, dot(boltPos - planePoint, planeNormal);
-// if any plane reports the bolt fully behind it (d <= -radius) the bolt is off-screen and nothing is
-// drawn. Otherwise refill the ribbon vertices and hand the render group to the renderer.
-//
-// x87 TRIAGE PASSED, not skipped: every FPU operand here is a MEMORY address (`fld [esi+7A8h]`,
-// `fsub [ecx-8]`, `fmul [ecx-50h]`, `fcomp [esp+4]`). There is no `fld st(n)`, `fxch` or `fmul st,st(n)`,
-// so no value lives on the x87 stack where no source spelling can name it -- the admit case.
-//
-// THE NEGATED RADIUS IS A NAMED LOCAL: the OG computes it ONCE before the loop and parks it in a stack
-// slot (`fld [esi+7B4h] / fchs / fstp [esp+4]`), and the single `push ecx` frame is exactly that one
-// 4-byte slot. An `fld`/`fstp` pair into a slot is the signal to name the float rather than inline it.
-void sLightningBolt::Fn4fd580()
+// 0x004fd580. PAL RenderDirectly inlines cLightningThread::Render.
+// The current camera owns the culling planes at +0x270.
+void cLightningThread::Render()
 {
-    char *b = (char *)this;
-    float negRadius = -*(float *)(b + 0x7b4);
+    float negRadius = -radius;
 
     // The plane-set base is its OWN named pointer and the end pointer is read THROUGH it: the OG does
     // `add eax,270h` and only then `mov edx,[eax+90h]`. Computing both from the global with literal
     // offsets lets VC6 fold them into a single [eax+300h] load instead.
-    sLightPlane *plane = (sLightPlane *)(g_frustumOwner + 0x270);
-    sLightPlane *end = *(sLightPlane **)((char *)plane + 0x90);
+    Vector *plane = (Vector *)(g_frustumOwner + 0x270);
+    Vector *end = *(Vector **)((char *)plane + 0x90);
     while (plane < end) {
-        float d = (*(float *)(b + 0x7a8) - plane[6].x) * plane->x
-                + (*(float *)(b + 0x7ac) - plane[6].y) * plane->y
-                + (*(float *)(b + 0x7b0) - plane[6].z) * plane->z;
+        float d = (centre.x - plane[6].x) * plane->x
+                + (centre.y - plane[6].y) * plane->y
+                + (centre.z - plane[6].z) * plane->z;
         if (d <= negRadius)
             return;
         plane++;
     }
 
-    ((cLightningThread *)this)->UpdateVertexBuffer();
-    ((cLightningRendererV *)gpRenderer)->SubmitBoltGroup(rg7c8);
+    UpdateVertexBuffer();
+    ((cLightningRendererV *)gpRenderer)->SubmitBoltGroup(renderGroup);
 }
 
-// cLightning::RenderDirectly(void *)  (OG 0x004fdbd0, 0x3d bytes; PS2 `RenderDirectly__10cLightningFPv`
-// 0x371cf0, 168B; vtable slot 3) -- open the bolt pass on the renderer, then run the per-bolt draw over
-// every ACTIVE bolt.
-//
-// ANCHOR: PS2 Lightning.cpp runs UpdateObject 0x371a90 -> Render 0x371c10 -> **RenderDirectly 0x371cf0** ->
-// ShutDownObject 0x371da0, and the PC runs 0x004fda30 -> 0x004fdb20 -> THIS -> 0x004fdc10: the same slot in
-// the same order on both platforms. Both rowed neighbours are src/lightning/Lightning.cpp and nothing is
-// rowed between them; no existing row claims cLightning::RenderDirectly.
-//
-// **THE `ctx` ARGUMENT IS ACCEPTED AND NEVER READ** -- the body contains no `[esp+N]` load at all, yet the
-// function ends `c2 04 00`. Same as cEffectSparkles::RenderDirectly (39t).
-//
-// **THE COUNT IS RE-READ EVERY ITERATION** (`mov eax,[ebx+0x2084]` INSIDE the loop), so `count` is a member
-// read in the loop condition and NOT hoisted -- the same shape as cWorldSnowManager::Render (39y). VC6
-// strength-reduces `bolts[i]` to a pointer stepping by the 0x7f8 record stride while `i` stays a plain int.
-//
-// EXTENT: 4 bytes of 0x90 leading filler (Render ends 0x004fdbcc); ends `c2 04 00` at +0x3a.
+// 0x004fdbd0, PAL 0x00371cf0. Render each active thread.
 void cLightning::RenderDirectly(void *ctx)
 {
-    ((cLightningRendererV *)gpRenderer)->BeginBoltPass();
+    gpRenderer->SetNoWorldMatrix();
 
-    for (int i = 0; i < count; i++)
-        bolts[i].Fn4fd580();
+    for (int i = 0; i < descriptor.threadCount; i++)
+        threads[i].Render();
 }
 
 void cLightning::Render()
 {
-    if (field20b4 == 0)
-        return;
-
-    if (particle20b8 != 0) {
-        int v = gpRenderer->GetZOrder((const Vector *)((char *)this + 0x206c));
-        gpRenderer->device->DrawBatch(5, 0, this, v);
-
-        if (particle20b8 != 0) {
-            int v2 = gpRenderer->GetZOrder((const Vector *)((char *)this + 0x206c));
-            gpRenderer->device->DrawBatch(2, 0, (void *)particle20b8, v2);
+    if (visible) {
+        if (particles[0] != 0) {
+            int z = gpRenderer->GetZOrder(&descriptor.start);
+            gpRenderer->device->DrawBatch(5, 0, this, z);
+        }
+        if (particles[0] != 0) {
+            int z = gpRenderer->GetZOrder(&descriptor.start);
+            gpRenderer->device->DrawBatch(2, 0, particles[0], z);
+        }
+        if (particles[1] != 0) {
+            int z = gpRenderer->GetZOrder(&descriptor.end);
+            gpRenderer->device->DrawBatch(2, 0, particles[1], z);
         }
     }
-
-    if (particle20bc != 0) {
-        int v3 = gpRenderer->GetZOrder((const Vector *)((char *)this + 0x2078));
-        gpRenderer->device->DrawBatch(2, 0, (void *)particle20bc, v3);
-    }
 }
 
-// cLightningBolt::Free()  (OG 0x004fd600, 0x2b) -- tear down + free this bolt's render group (+0x7c8).
-void sLightningBolt::Free()
+// 0x004fd600. PAL ShutDownObject inlines the thread's Shutdown.
+void cLightningThread::Shutdown()
 {
-    void *rg = rg7c8;
-    if (rg != 0) {
-        ((cRenderGroup *)rg)->~cRenderGroup();
-        operator delete(rg);
-        rg7c8 = 0;
+    if (renderGroup) {
+        delete renderGroup;
+        renderGroup = 0;
     }
 }
 
-// cLightning::ShutDownObject()  (OG 0x004fdc10, 0x9b; slot 7) -- free each active bolt's render group, return
-// the two effect particles (+0x20bc/+0x20b8) to the particle manager, unload the two bolt textures (+0x20b0/
-// +0x20ac) + material (+0x20a8), then run the cObject base teardown.
+// 0x004fdc10, PAL 0x00371da0.
 void cLightning::ShutDownObject()
 {
-    for (int i = count - 1; i >= 0; i--)
-        bolts[i].Free();
-    if (particle20bc != 0)
-        gParticleManager.FreeParticle((cParticle *)particle20bc);
-    if (particle20b8 != 0)
-        gParticleManager.FreeParticle((cParticle *)particle20b8);
-    gpRenderer->UnloadTexture(tex20b0, 1);
-    gpRenderer->UnloadTexture(tex20ac, 1);
-    gpRenderer->UnloadMaterial(mat20a8);
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    for (int i = descriptor.threadCount - 1; i >= 0; i--)
+        threads[i].Shutdown();
+    if (particles[1])
+        gParticleManager.FreeParticle(particles[1]);
+    if (particles[0])
+        gParticleManager.FreeParticle(particles[0]);
+    gpRenderer->UnloadTexture(particleTexture, 1);
+    gpRenderer->UnloadTexture(texture, 1);
+    gpRenderer->UnloadMaterial(material);
+    cObject::ShutDownObject();
 }
 
-// cRegisterLightning::MakeGameObj(int, void*)  (OG 0x4fdce0, 0x25 bytes) — allocate a cLightning (0x20c0) and construct it from
-// the init data; null on allocation failure. Correlated to PS2 cRegisterLightning::MakeGameObj by unique object size 0x20c0.
+// 0x004fdce0. PAL 0x00371ef0 allocates the same 0x20c0-byte object.
 void *cRegisterLightning::MakeGameObj(int version, void *initData)
 {
-    cLightning *obj = (cLightning *)::operator new(0x20c0);
-    if (obj != 0)
-        return new (obj) cLightning(*(sInitLightning *)initData);
-    return 0;
+    return new cLightning((sInitLightning *)initData);
 }
 #include "Maths.h"          // Vector
 #include "Random.h"         // cRandomWrapper -- the LCG is INLINED here
@@ -413,12 +349,11 @@ int cLightning::UpdateObject(float dt)
     unsigned int s = c[0] * c[4] + c[1];
     c[4] = s;
     b.u = (c[3] & s) | c[2];
-    float scaled = (b.f - g_one52f2d0) * *(float *)((char *)this + 0x20a4);
-    float flicker = scaled + *(float *)((char *)this + 0x20a4);
+    float scaled = (b.f - g_one52f2d0) * descriptor.particleSize;
+    float flicker = scaled + descriptor.particleSize;
 
-    char *bolt = (char *)bolts;
-    for (int i = 0; i < count; ++i, bolt += 0x7f8)
-        ((cLightningThread *)bolt)->Update();
+    for (int i = 0; i < descriptor.threadCount; ++i)
+        threads[i].Update();
 
     char **pp = (char **)((char *)this + 0x20b8);
     for (int n = 2; n != 0; --n, ++pp) {
@@ -429,34 +364,19 @@ int cLightning::UpdateObject(float dt)
         }
     }
 
-    if (*(float *)((char *)this + 0x20a0) != g_one52f2d0) {
+    if (descriptor.toggleChance != g_one52f2d0) {
         r = cRandomWrapper::GetRandomWrapper();
         c = (unsigned int *)&r->a1;
         s = c[0] * c[4] + c[1];
         c[4] = s;
         b.u = (c[3] & s) | c[2];
-        if (b.f - g_one52f2d0 < *(float *)((char *)this + 0x20a0))
-            *(int *)((char *)this + 0x20b4) ^= 1;
+        if (b.f - g_one52f2d0 < descriptor.toggleChance)
+            visible ^= 1;
     }
     return 0;
 }
 
-// cRegisterLightning::cRegisterLightning()  (OG 0x004fdcc0, 0x1a bytes; `ret` at 0x004fdcd9, then SIX
-// `90` before MakeGameObj at 0x004fdce0). ORACLE: LR2.MAP 8173/8176 list gRegisterLightning and
-// pRegisterLightning in `Lightning.cpp`, this TU.
-//
-// The sixth instance of the 0x1a registration idiom (cRegisterMiniFig 0x0043c590, cRegisterFlare
-// 0x0043c5e0, cRegisterFlareCircle 0x0043c730, cRegisterSkeleton 0x004c2d70, cRegisterSpinner
-// 0x004d7840, cRegisterSea 0x004ff860): run the cClassRegistration base ctor with the registry name,
-// then overwrite the base vtable with this class's own.
-//
-// The pushed literal is at 0x0054b9a0 and READS "cLightning".
-// **The match cannot confirm the string: the push operand is a masked reloc.**
-//
-// Corroboration independent of the codegen: MakeGameObj immediately after pushes 0x20c0, the cLightning
-// object size this header already records (and the size the PS2 factory was correlated by).
-extern int cRegisterLightning_vt;    // 0x00537294 -- slots NOT read
-
+// 0x004fdcc0. Register the name stored at 0x0054b9a0.
 inline cRegisterLightning::cRegisterLightning()
     : cClassRegistration((char *)"cLightning")
 {

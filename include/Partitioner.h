@@ -54,10 +54,8 @@ struct scPartitioner {
     unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci); // 0x004f53e0
 };
 
-// The global partitioner. scPartitionerInfo::Enable/Disable reach it directly, as does the collision
-// facade (CollisionSystem.h). The name is NOT attested -- on PS2 this is an unnamed gp-relative
-// global -- so it is spelled to pair with its file-scope sibling g_pCollisionInfo (0x00679e30).
-// Previously declared twice under two names (gPartitioner / g_pPartitioner) for the same address.
+// LR2.MAP names this scInterface.cpp global pPartitioner (PAL 0x003a2924).
+// Its neighbor pCollisionManager owns the contact array returned by FindCollision.
 extern scPartitioner *g_pPartitioner;   // 0x00679e38
 
 #endif // LR2_PARTITIONER_H

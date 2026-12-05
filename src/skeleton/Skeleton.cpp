@@ -1,6 +1,7 @@
 // skeleton.cpp — cSkeleton. PS2 twin skeleton.cpp / cSkeleton. Backend base.
 
 #include "Skeleton.h"
+#include "SkinProcess.h"
 #include "Maths.h"       // Vector (SetExternalForce)
 #include "GenMobile.h"   // cGeneralMobile::ShutDownObject base teardown (0x4bcef0) + operator delete (0x4a41b0)
 #include <math.h>
@@ -169,7 +170,7 @@ int cSkeleton::UpdateObject(float dt)
         CalculateHeadPoint(dt);
     m_skelFlags |= 2;
     if (m_attachment != 0) {
-        m_attachment->m_dirty = 1;
+        m_attachment->dirty = 1;
         m_skelFlags |= 0x2000;
     }
     return 1;

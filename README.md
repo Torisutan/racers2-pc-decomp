@@ -21,22 +21,22 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **13.4 %** of game code bytes `####..........................`  
-Byte-identical: **30.2 %** of game functions `#########.....................`
+Byte-identical: **13.5 %** of game code bytes `####..........................`  
+Byte-identical: **30.4 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,181 (30.2 %) | 141,166 (13.4 %) |
-| Reimplemented, accepted near-match | 58 | 23,910 |
-| Written, not yet byte-identical | 886 | 322,136 |
-| Not yet written | 4,090 | 569,414 |
+| Byte-identical with the original | 2,190 (30.4 %) | 142,413 (13.5 %) |
+| Reimplemented, accepted near-match | 59 | 23,974 |
+| Written, not yet byte-identical | 882 | 321,859 |
+| Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,856
-- PS2 functions paired with their PC counterpart: 3,394 of 5,646 (60.1 %)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,825
+- PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
 
@@ -94,8 +94,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/CollisionSFXHolder.cpp` | 3/4 | 74.9 % |
 | `src/collision/ScAABBtree.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 3/6 | 19.5 % |
-| `src/collision/ScInterface.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScInterfaceImplementation.cpp` | 13/14 | 94.8 % |
+| `src/collision/ScInterface.cpp` | 11/12 | 65.5 % |
+| `src/collision/ScInterfaceImplementation.cpp` | 15/15 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 5/5 | 100.0 % |
 | `src/collision/ScOBBox.cpp` | 2/7 | 9.9 % |
 | `src/collision/ScPhysics.cpp` | 0/1 | 0.0 % |
@@ -162,7 +162,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legoterrain/LegoTerrain.cpp` | 4/5 | 75.6 % |
 | `src/lighting/Lighting.cpp` | 7/7 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 6/8 | 66.1 % |
-| `src/lightning/Lightning.cpp` | 5/11 | 9.7 % |
+| `src/lightning/Lightning.cpp` | 6/12 | 10.1 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 6/7 | 80.8 % |
 | `src/loadworld/Layers.cpp` | 1/2 | 60.1 % |
@@ -202,7 +202,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/parser/ScriptKeyValuePairs.cpp` | 1/1 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 19/23 | 65.0 % |
 | `src/particles/Particles.cpp` | 5/9 | 25.8 % |
-| `src/partitioner/scPartitioner.cpp` | 15/16 | 95.0 % |
+| `src/partitioner/scPartitioner.cpp` | 16/16 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 23/23 | 100.0 % |
@@ -217,7 +217,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 21/24 | 58.5 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
-| `src/rain/Rain.cpp` | 5/8 | 26.7 % |
+| `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 4/26 | 4.8 % |
@@ -236,9 +236,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/selectracer/SelectRacer.cpp` | 7/9 | 65.6 % |
 | `src/shadows/Shadows.cpp` | 2/9 | 7.7 % |
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
+| `src/skeleton/Bone.cpp` | 0/1 | 0.0 % |
 | `src/skeleton/Skeleton.cpp` | 12/14 | 73.5 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
-| `src/skinprocess/SkinProcess.cpp` | 0/3 | 0.0 % |
+| `src/skinprocess/SkinProcess.cpp` | 2/4 | 32.2 % |
 | `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
 | `src/snow/Snow.cpp` | 6/9 | 47.4 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |

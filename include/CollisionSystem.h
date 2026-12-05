@@ -100,6 +100,8 @@ struct cCollisionInfo {
     // rows, so it is SYSTEMATIC -- do not copy the PS2 form into this reconstruction. UNPROVEN: what the
     // low 2 bits MEAN to a consumer (both packets hand it on unresolved).
     unsigned short f4a;          // +0x4a
+
+    void SwapObjects(Vector *offset, cAtomPhysics *a, cAtomPhysics *b); // 0x004b96f0
 };                               // 0x4c
 
 // (cContactBody -- the old slot-14 view of a collision body -- was replaced by cAtomPhysics 30.11.2026.)
@@ -113,13 +115,6 @@ struct cPhysicsCollInfo {
     Vector v14;            // +0x14 scaled by the impact-softening factor [meaning TODO]
     Vector v20;            // +0x20 scaled likewise
 };
-
-// Facade globals (scInterface Implementation.cpp file scope). g_pPartitioner (0x00679e38) is declared
-// by Partitioner.h: this header used to carry its own one-method `struct scPartitioner` plus a second
-// extern for the same address, which contradicted the real definition and could not coexist with it
-// in one TU. Neither global's name is attested (both are gp-relative and unnamed on PS2); they are
-// kept as a matched g_p* pair because they are adjacent file-scope siblings.
-extern cCollisionInfo *g_pCollisionInfo;              // OG 0x00679e30
 
 // --- engine allocator (Memory.cpp) ---
 extern void *operator new(unsigned int size);        // OG 0x004a4190
@@ -141,8 +136,31 @@ struct scSphere;
 struct scPhysics {
     Vector pos;               // +0x00
     Matrix mat;               // +0x0c (3x3)
-    scPhysics();              // 0x004f50e0 [declared-only]
+    scPhysics();              // 0x004f50e0
 };
+
+// scCollisionManager::Intersect fills contacts at numContacts * sizeof(cCollisionInfo).
+// The PAL constructor (0x00228cb0) walks the array, constructs both transforms, then
+// clears the count and object pair. PC InitCollisionSystem inlines it at 0x004b9689.
+struct scCollisionManager {
+    cCollisionInfo    contacts[256];
+    int               numContacts;      // +0x4c00
+    cCollisionObject *objectA;          // +0x4c04
+    cCollisionObject *objectB;          // +0x4c08
+    scPhysics         relativePhysics;  // +0x4c0c, B relative to A
+    scPhysics         physics4c3c;
+    int               state4c6c;        // reset at the start of Intersect
+
+    scCollisionManager() {
+        numContacts = 0;
+        objectA = 0;
+        objectB = 0;
+    }
+};
+
+extern scCollisionManager *pCollisionManager; // 0x00679e30, PAL pCollisionManager at 0x003a2928
+typedef char scCollisionInfo_size[(sizeof(cCollisionInfo) == 0x4c) ? 1 : -1];
+typedef char scCollisionManager_size[(sizeof(scCollisionManager) == 0x4c70) ? 1 : -1];
 
 // scBoundingVolume -- NAME PS2-attested (scBoundingVolume::scBoundingVolume(const Vector&,const Vector&),
 // scInterface Implementation.cpp; the PC build inlines it). 7 dwords at cCollisionShell+0x1c. Field
@@ -303,41 +321,16 @@ typedef char _chk_cCollisionObject[(sizeof(cCollisionObject) == 0x98) ? 1 : -1];
 
 struct Vector;             // math vector (3 floats) — declared-only, only its address is passed
 
-struct ciCollisionSystem {
-    void  *AddInternal(cCollisionShell *shell, cAtomPhysics *atom);   // 0x004f4cf0
-    void  *AddTerrainInternal(cTerrain2 *terrain);                  // 0x004f4d30
-    void  *FixUpPointersInternal(cCollisionShell *shell);            // 0x004f4cc0
-    int    DeleteInternal(cCollisionObject *&obj);                   // 0x004f4dc0
-    void   DisableObjectInternal(cCollisionObject *obj);            // 0x004f4df0
-    void   EnableObjectInternal(cCollisionObject *obj);            // 0x004f4e00
-    int    FreeMemoryInternal(cCollisionShell *&shell);            // 0x004f4e10
-    int    FindCollision(cCollisionInfo *&out);                     // 0x004f4e40
-    void   GenerateBoundingBoxInternal(cCollisionShell *&shell, cCollisionObject **objs,
-                                       int count, const Vector *mn, const Vector *mx); // 0x004f4ff0 [declared-only]
-    // Leaf rows banked 2026-10-17 (batch impl-tier1-collision-7rows-251b). All five ignore `this`.
-    void    ClearAll();                                    // 0x004f4c50 (PS2 0x00228200) master-list walk -> Disable
-    void    UpdateBox(cCollisionObject *obj, int index, const Vector &v,
-                      const Quaternion &q);                // 0x004f4c80 (PS2 0x00228250) null-guarded forward
-    void    UpdatePosition(cCollisionObject *obj, const Vector &v, const Matrix &m,
-                           int group);                     // 0x004f4ca0 (PS2 0x00228280) null-guarded forward
-    void   *GetClosestMobiles(const Vector &v, float radius, void *out);  // 0x004f4e70 (PS2 0x00228530) forward
-    unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci); // 0x004f4e90 (PS2 0x00228540) forward
-};
-
-// --- scInterface.cpp: public cCollisionSystem facade ------------------------------------------
-// The public collision API (PS2 owner: scInterface.cpp, a DISTINCT .obj from the ciCollisionSystem
-// *Internal impl above which lives in scInterface Implementation.cpp /
-// src/collision/ScInterfaceImplementation.cpp). Each
-// public method lazily ensures the singleton (CollisionSystem_EnsureInstance, OG 0x004b95e0) then
-// forwards to the corresponding ciCollisionSystem::*Internal on the global instance pCollisionSystem.
-// NAME IS ORACLE-ATTESTED: LR2.MAP carries `pCollisionSystem (object,global) found in scInterface.cpp`
-// and `003A2920 00000004 .sbss pCollisionSystem` -- the 4-byte size corroborates a POINTER, matching the
-// model here. RENAMED 2026-07-30 from the repo-local `g_pCollisionSys` (6 files / 27 sites), on the
-// user's call; metric-neutral, since the type and linkage are unchanged.
-extern ciCollisionSystem *pCollisionSystem;            // OG 0x00679e34 (lazily-built singleton)
-void CollisionSystem_EnsureInstance();                // OG 0x004b95e0 [DONE base — ScInterface.cpp]
-
 struct cCollisionSystem {
+    virtual ~cCollisionSystem() {}
+    virtual int FindCollision(cCollisionInfo *&out) = 0;
+    virtual void *GetClosestMobiles(const Vector &v, float radius, void *out) = 0;
+    virtual unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci) = 0;
+    virtual void UpdatePosition(cCollisionObject *obj, const Vector &v, const Matrix &m, int group) = 0;
+    virtual void UpdateBox(cCollisionObject *obj, int index, const Vector &v, const Quaternion &q) = 0;
+    virtual void ClearAll() = 0;
+    virtual float RestObject(cCollisionObject *obj, const Vector &dir, float minimumStep) = 0;
+
     static void *FixUpPointers(cCollisionShell *shell);                        // 0x004b97f0
     static void *Add(cCollisionShell *shell, cAtomPhysics *atom);              // 0x004b9810
     static void  DisableCollisions(cCollisionObject *obj);                     // 0x004b9830
@@ -357,5 +350,46 @@ struct cCollisionSystem {
     // CORRECTED 2026-07-21 from evidence; the 0x004b9900 golden still byte-matches.
     cCollisionObject *ChangeShell(cCollisionObject *obj, cCollisionShell *shell); // 0x004b9900
 };
+
+// The two allocators request eight bytes. The constructor writes only the virtual pointer.
+struct ciCollisionSystem : cCollisionSystem {
+    void  *AddInternal(cCollisionShell *shell, cAtomPhysics *atom);   // 0x004f4cf0
+    void  *AddTerrainInternal(cTerrain2 *terrain);                  // 0x004f4d30
+    void  *FixUpPointersInternal(cCollisionShell *shell);            // 0x004f4cc0
+    int    DeleteInternal(cCollisionObject *&obj);                   // 0x004f4dc0
+    void   DisableObjectInternal(cCollisionObject *obj);            // 0x004f4df0
+    void   EnableObjectInternal(cCollisionObject *obj);            // 0x004f4e00
+    int    FreeMemoryInternal(cCollisionShell *&shell);            // 0x004f4e10
+    int    FindCollision(cCollisionInfo *&out);                     // 0x004f4e40
+    void   GenerateBoundingBoxInternal(cCollisionShell *&shell, cCollisionObject **objs,
+                                       int count, const Vector *mn, const Vector *mx); // 0x004f4ff0 [declared-only]
+    // Leaf rows banked 2026-10-17 (batch impl-tier1-collision-7rows-251b). All five ignore `this`.
+    void    ClearAll();                                    // 0x004f4c50 (PS2 0x00228200) master-list walk -> Disable
+    void    UpdateBox(cCollisionObject *obj, int index, const Vector &v,
+                      const Quaternion &q);                // 0x004f4c80 (PS2 0x00228250) null-guarded forward
+    void    UpdatePosition(cCollisionObject *obj, const Vector &v, const Matrix &m,
+                           int group);                     // 0x004f4ca0 (PS2 0x00228280) null-guarded forward
+    void   *GetClosestMobiles(const Vector &v, float radius, void *out);  // 0x004f4e70 (PS2 0x00228530) forward
+    unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci); // 0x004f4e90 (PS2 0x00228540) forward
+    float RestObject(cCollisionObject *obj, const Vector &dir, float minimumStep); // 0x004f4eb0
+private:
+    int Interfer(cCollisionObject *obj); // name inferred from the MAP and the RestObject probe
+    unsigned char unknown04[4]; // extent observed on PC and PAL, purpose unknown
+};
+
+// --- scInterface.cpp: public cCollisionSystem facade ------------------------------------------
+// The public collision API (PS2 owner: scInterface.cpp, a DISTINCT .obj from the ciCollisionSystem
+// *Internal impl above which lives in scInterface Implementation.cpp /
+// src/collision/ScInterfaceImplementation.cpp). Each
+// public method lazily ensures the singleton (InitCollisionSystem, OG 0x004b95e0) then
+// forwards to the corresponding ciCollisionSystem::*Internal on the global instance pCollisionSystem.
+// NAME IS ORACLE-ATTESTED: LR2.MAP carries `pCollisionSystem (object,global) found in scInterface.cpp`
+// and `003A2920 00000004 .sbss pCollisionSystem` -- the 4-byte size corroborates a POINTER, matching the
+// model here. RENAMED 2026-07-30 from the repo-local `g_pCollisionSys` (6 files / 27 sites), on the
+// user's call; metric-neutral, since the type and linkage are unchanged.
+extern ciCollisionSystem *pCollisionSystem;            // OG 0x00679e34 (lazily-built singleton)
+void InitCollisionSystem();                // OG 0x004b95e0 (PAL 0x00228950)
+
+
 
 #endif // LR2_COLLISIONSYSTEM_H
