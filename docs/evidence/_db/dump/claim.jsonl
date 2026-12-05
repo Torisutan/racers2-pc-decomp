@@ -1,7 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["hdr:Pause.h", "swarm-test", "task:match-Pause-1205175423-swarmtest", "2026-12-05T16:54:27", "2026-12-05T19:54:27"]
 ["src/pause/Pause.cpp", "swarm-test", "task:match-Pause-1205175423-swarmtest", "2026-12-05T16:54:23", "2026-12-05T19:54:23"]
-["tools/audit_boundaries.py", "claude-impl", "split-variable Phase A", "2026-12-05T16:34:24", "2026-12-05T21:34:24"]
-["tools/derive_var_extents.py", "claude-impl", "split-variable Phase A", "2026-12-05T16:34:35", "2026-12-05T21:34:35"]
-["tools/fetch_repos.py", "claude-impl", "split-variable Phase A", "2026-12-05T16:34:27", "2026-12-05T21:34:27"]
-["tools/session.py", "claude-impl", "split-variable Phase A", "2026-12-05T16:34:31", "2026-12-05T21:34:31"]
