@@ -1,4 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["docs/evidence/checkpoint/EUCheckpointObservation.md", "lap-crossing-sp5", null, "2026-12-05T12:15:04", "2026-12-05T14:45:04"]
-["scratch/eu-readonly-observer", "lap-retail-capture", null, "2026-12-05T12:15:12", "2026-12-05T14:45:12"]
-["scratch/lap-racemanager-phase-trace", "lap-trace-compare", null, "2026-12-05T12:15:45", "2026-12-05T14:45:45"]
+["scratch/lap-native-input-to-racer", "lap-native-input", null, "2026-12-05T12:16:25", "2026-12-05T14:46:25"]
