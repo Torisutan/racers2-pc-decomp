@@ -621,7 +621,7 @@ int cCarBuilderManager::GetChooseBrickState()
 {
     sScrollingMenuItem sel;
     int result = -1;
-    ((cScrollingMenu *)((char *)this + 0x490))->GetCurrentSelection(sel);
+    m_menu.GetCurrentSelection(sel);
     switch (sel.type) {
     case 0:  result = 1; break;
     case 1:  result = 2; break;

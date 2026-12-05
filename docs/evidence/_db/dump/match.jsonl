@@ -1448,6 +1448,7 @@
 [4628480, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:453 cCarBuilderManager::GetState", "2026-11-27T09:05:49", null]
 [4628480, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:57:47", null]
 [4628544, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:629 cCarBuilderManager::GetChooseBrickState", "2026-11-27T09:05:49", null]
+[4628544, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:35:53", null]
 [4628992, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:573 cCarBuilderManager::GetChassisIndexFromChassisName", "2026-11-27T09:05:49", null]
 [4628992, "src/carbuilder/CarBuilderManager.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:58:26", null]
 [4629664, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/CarDisplay.cpp:36 cCarDisplayChildV **child = (cCarDisplayChildV **)((char *)this + 0x9c);"]
