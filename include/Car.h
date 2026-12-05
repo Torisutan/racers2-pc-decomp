@@ -17,8 +17,7 @@ struct sInitCar;   // oracle: __ct__4cCarFP8sInitCar (Car.cpp)
 // occur EXACTLY ONCE in .rdata). sizeof = 0x1b8, which is what that GetObjectSize returns.
 //
 // cCar is the MISSING LINK found in tick 24: the real chain is `cLegoCar : cCar : cGeneralMobileFadable`,
-// not the direct Fadable base the vtable alone suggested. Its own fields 0x180..0x1b7 are modelled below
-// (30.11.2026); cLegoCar's own payload starts at +0x1b8 accordingly.
+// not the direct Fadable base the vtable alone suggested. cCar's own fields start at +0x18c.
 struct cCar : cGeneralMobileFadable {
     cCar(sInitCar *init);                     // 0x004c7c60 -- defined in the .cpp to emit the vtable
     // VIRTUAL since 02.12.2026: primary slot 20 (cObject declares 0..19, cGeneralMobile/Fadable add none).
@@ -40,12 +39,7 @@ struct cCar : cGeneralMobileFadable {
     // (direct call, `this` passed through unchanged).
     void  ZeroKineticEnergy();
 
-    // ===== OWN DATA MEMBERS 0x180..0x1b7 (U-1 follow-up 30.11.2026) =====
-    // Extent PROVEN: GetObjectSize 0x004c7c90 returns 0x1b8 and cGeneralMobileFadable ends at 0x180.
-    // Names are repo-local (no PS2 member names); each states its attested use.
-    float m_fadeAmount;             // +0x180 [inferred], copied from racer+0x70 by UpdateObject
-    int   m_stealth;                // +0x184 [inferred], racer+0x80 selects the stealth override
-    float m_fadeParameter;          // +0x188 [inferred], copied from racer+0x84 outside stealth
+    // Own data at +0x18c..+0x1b7. GetObjectSize 0x004c7c90 returns 0x1b8.
     float m_f18c;                   // +0x18c GetEngineTorque multiplier; zeroed by InitialiseObject AND by
                                     //        ZeroKineticEnergy (0x004c80d0 `[ecx+0x134]` off the subobject),
                                     //        so it is per-frame STATE, not a tuning constant. Meaning TODO.

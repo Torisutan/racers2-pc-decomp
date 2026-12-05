@@ -7,7 +7,6 @@
 #include "Renderer.h"                 // cRenderer::UnloadTexture (0x004c0ee0)
 #include "SoundInterface.h"           // cSoundInterface::GetSoundSystem + StopSound (slot 15)
 #include "Object.h"                   // canonical cObject spine (non-virtual ShutDownObject 0x004a2fe0)
-#include "GameLoopTimeController.h"   // cGameLoopTimeController magic-static (ctor@0x4a3810 aliases ResetTimer)
 extern cRenderer *gpRenderer;          // 0x00549dfc
 
 // gTheGameManager singleton @0x005543f8 (multi-view hand-rolled singleton — different TUs cast it to a local view,

@@ -4,8 +4,10 @@
 #include "Overlay.h"     // cTextString::Free (0x004b3920)
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer 0x004496a0 (behind the cRaceStopRacerView vtable view)
 #include "GameControl.h"
+#include "ControlData.h"
 #include "DemoMode.h"
 #include "FileName.h"
+#include "GameLoopTimeController.h"
 #include "GenMobile.h"
 #include "Hud.h"
 #include "InputManager.h"
@@ -187,6 +189,23 @@ int cRaceManager::objSlot6(float dt)
         break;
     }
 
+    case 12:
+        if (gTheGameManager.m_credits != 0 && gTheGameManager.m_credits->activeFlag == 0) {
+            credits->InitText();
+            credits->activeFlag = 1;
+            float firstLineY = credits->firstLineY;
+            float currentY = credits->lines[0]->position.y;
+            for (int i = 0; i < credits->count; i++) {
+                sPoint movement;
+                movement.x = 0.0f;
+                movement.y = firstLineY + 1.0f - currentY;
+                credits->lines[i]->MovePosition(movement);
+                credits->lines[i]->SetVisibility(0);
+            }
+        }
+        m_state = 0;
+        break;
+
     case 3:
         AdjustDynamicCatchup();
         if (gTheGameManager.m_secondaryMgr->GetButtonPressed(-1) || m_elapsedTime > 60.0f ||
@@ -199,6 +218,14 @@ int cRaceManager::objSlot6(float dt)
         }
         break;
 
+    case 5:
+        AdjustDynamicCatchup();
+        if (gTheGameManager.m_networkControl->CanEndRace()) {
+            m_elapsedTime = 0.0f;
+            m_state = 4;
+        }
+        break;
+
     case 4:
         AdjustDynamicCatchup();
         if (m_elapsedTime >= 5.0f) {
@@ -208,14 +235,6 @@ int cRaceManager::objSlot6(float dt)
                 m_state = 6;
             m_restartArg = 0;
             m_elapsedTime = 0.0f;
-        }
-        break;
-
-    case 5:
-        AdjustDynamicCatchup();
-        if (gTheGameManager.m_networkControl->CanEndRace()) {
-            m_elapsedTime = 0.0f;
-            m_state = 4;
         }
         break;
 
@@ -267,23 +286,6 @@ int cRaceManager::objSlot6(float dt)
         if (m_elapsedTime > 3.0f)
             QuitRace(1);
         break;
-
-    case 12:
-        if (gTheGameManager.m_credits != 0 && gTheGameManager.m_credits->activeFlag == 0) {
-            credits->InitText();
-            credits->activeFlag = 1;
-            float firstLineY = credits->firstLineY;
-            float currentY = credits->lines[0]->position.y;
-            for (int i = 0; i < credits->count; i++) {
-                sPoint movement;
-                movement.x = 0.0f;
-                movement.y = firstLineY + 1.0f - currentY;
-                credits->lines[i]->MovePosition(movement);
-                credits->lines[i]->SetVisibility(0);
-            }
-        }
-        m_state = 0;
-        break;
     }
     return 1;
 }
@@ -295,8 +297,8 @@ int cRaceManager::CheckHumanRacersForButtonPress(int button)
     if (gpRaceData->m_numRacers > 0) {
         do {
             if (gpRaceData->m_players[i].m_control == 1) {
-                unsigned char *ctrl = (unsigned char *)gpRaceData->m_racers[i]->GetControlData(1);
-                if (button & ((ctrl[0] << 8) | ctrl[1]))
+                const cControlData *ctrl = gpRaceData->m_racers[i]->GetControlData(1);
+                if (button & ((ctrl->m_buttons[0] << 8) | ctrl->m_buttons[1]))
                     return 1;
             }
             i++;

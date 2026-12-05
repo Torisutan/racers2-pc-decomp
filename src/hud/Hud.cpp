@@ -16,6 +16,13 @@
 #include "BattleManager.h"   // cBattleManager::GetFightPosition (0x00406980) -- race position in battle mode
 #include "StoryControl.h"   // RaceData() typed gpRaceData view; cStoryManager award members
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "Maths.h"
+
+// 0x00431ef0 [inferred]. The surviving PC copy follows UpdateCPArrow, which calls it.
+float Vector::Dot(const Vector &v) const
+{
+    return v.z * z + v.y * y + v.x * x;
+}
 
 // A 20-byte position-icon record: cHUD::UpdateRacePosition copies one (indexed by finishing place) out of
 // the overlay-texture manager's table @g_overlayTexMgr+0x25c into the position-icon overlay's +0x30.

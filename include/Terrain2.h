@@ -145,6 +145,7 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     void  GetVertexPos(int gx, int gz, unsigned short h, Vector &out); // FUN_004ca630 (PS2 0x309300)
     Vector GetPmin() const;                       // FUN_004c4140  (PS2 0x310430)  [Terrain Collision.cpp]
     Vector GetPmax() const;                       // FUN_004c41a0  (PS2 0x3104B0)  [Terrain Collision.cpp]
+    int GetSupportPoint(const Vector &pos, Vector &support, Vector &normal); // 0x004c4200, PAL 0x00310530
     // FUN_004c4cb0 (PS2 0x311170) [Terrain Collision.cpp] [declared-only] -- fill the scTerrain's mesh with the
     // terrain triangles inside the sphere (centre, radius). Called by scTerrain::Intersect(const scSphere&).
     void  BuildCollisionTerrain(struct scTerrain &t, const Vector &centre, float radius);

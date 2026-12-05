@@ -57,6 +57,7 @@ extern const float gPitFixTimer;    // pit-fix cooldown value @0x00531598 (0.3f)
 #include "LegoNormalRacer.h"
 #include "RaceControl.h"
 #include "RenderObject.h"
+#include "Terrain2.h"
 
 extern "C" double sqrt(double x);
 
@@ -222,6 +223,118 @@ int cLegoCar::objSlot6(float dt)
 
 void cLegoCar::FXSmoke()
 {
+}
+
+// PC 0x00443cd0, PAL 0x00285eb0. Dampen and align the chassis when it has fewer than four contacts.
+void cLegoCar::SendThatCarToTheFudgeFactory()
+{
+    if (racer->m_flags & 4)
+        return;
+
+    Vector contactNormal(0.0f, 0.0f, 0.0f);
+    int grounded = 0;
+    for (int i = 0; i < 4; ++i) {
+        cLegoWheel *wheel = wheels[i];
+        if (wheel->m_contactOwner) {
+            ++grounded;
+            Vector normal = wheel->m_contactNormal;
+            contactNormal += normal;
+        }
+    }
+    m_groundedWheels = grounded;
+
+    Matrix *rotation = MobilePhysics()->GetRotationMat();
+    Vector forward(rotation->m[2], rotation->m[5], rotation->m[8]);
+    Quaternion target = {0.0f, 0.0f, 0.0f, 1.0f};
+    Quaternion orientation = *MobilePhysics()->GetQuaternion();
+    Vector direction = forward;
+    Vector velocity;
+    velocity = m_vel;
+    Vector up(0.0f, 1.0f, 0.0f);
+
+    if (grounded == 4) {
+        if (i_1dc == 1) {
+            ++i_1e0;
+        } else {
+            i_1dc = 1;
+            i_1e0 = 0;
+        }
+        return;
+    }
+
+    m_angMomentum.x *= 0.8f;
+    m_angMomentum.y *= 0.8f;
+    m_angMomentum.z *= 0.8f;
+    m_angVel.x *= 0.8f;
+    m_angVel.y *= 0.8f;
+    m_angVel.z *= 0.8f;
+    m_accum108.x *= 0.8f;
+    m_accum108.y *= 0.8f;
+    m_accum108.z *= 0.8f;
+
+    float blend;
+    if (grounded < 2) {
+        if (i_1dc == -1)
+            return;
+        if (i_1dc == 0) {
+            ++i_1e0;
+            direction = m_airborneForward;
+        } else {
+            i_1dc = 0;
+            i_1e0 = 0;
+            m_airborneOrientation = orientation;
+            direction.x = velocity.x;
+            direction.z = velocity.z;
+            if (direction.x == 0.0f && direction.z == 0.0f) {
+                direction.x = forward.x;
+                direction.z = forward.z;
+            }
+            direction.y = 0.0f;
+            if (forward.x * velocity.x + forward.y * velocity.y + forward.z * velocity.z < 0.0f) {
+                direction.x *= -1.0f;
+                direction.y *= -1.0f;
+                direction.z *= -1.0f;
+            }
+            m_airborneForward = direction;
+        }
+        if (racer->m_flags & 4) {
+            up = racer->m_magnaTrack.m_up;
+        } else if (gpRaceData->m_terrain) {
+            Vector point = *MobilePhysics()->GetPosition();
+            Vector support;
+            Vector normal;
+            if (static_cast<cTerrain2 *>(gpRaceData->m_terrain)->GetSupportPoint(point, support, normal))
+                up = normal;
+        }
+        target.CreateLineOfSightOri(direction, Vector(0.0f, 0.0f, 0.0f), up, 0);
+        float alignment = up.x * rotation->m[1] + up.y * rotation->m[4] + up.z * rotation->m[7];
+        if (alignment < 0.0f)
+            alignment = 0.0f;
+        blend = (1.0f - alignment) * 0.08f;
+    } else {
+        if (i_1dc == 1) {
+            ++i_1e0;
+        } else {
+            i_1dc = 1;
+            i_1e0 = 0;
+        }
+        float speed = forward.x * velocity.x + forward.y * velocity.y + forward.z * velocity.z;
+        if (!(speed >= 0.3f))
+            return;
+        float length = (float)sqrt(contactNormal.y * contactNormal.y + contactNormal.z * contactNormal.z
+                                 + contactNormal.x * contactNormal.x);
+        if (!(length >= 0.01f))
+            return;
+        float inverse = 1.0f / length;
+        contactNormal.x *= inverse;
+        contactNormal.y *= inverse;
+        contactNormal.z *= inverse;
+        target.CreateLineOfSightOri(forward, Vector(0.0f, 0.0f, 0.0f), contactNormal, 0);
+        blend = 0.08f;
+    }
+
+    orientation.LinearInterpolatation(target, orientation, blend);
+    MobilePhysics()->SetOrientation(orientation);
 }
 
 // cLegoCar::StopSounds()  (OG 0x00445160, 0x46; PS2 StopSounds__8cLegoCarFv 0x00287a10, 0x88)

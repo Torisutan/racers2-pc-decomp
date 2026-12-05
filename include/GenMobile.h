@@ -96,7 +96,13 @@ struct cGeneralMobileFadable : cGeneralMobile {
     cGeneralMobileFadable(eObjType type, void *init);   // 0x0043f8d0
     virtual void objSlot12();               // slot 12 = Render 0x004bcf60 (declared-only)
     virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)
+    // [inferred] The PC 0x0043f8d0 ctor initializes this tail. The PC and PAL car updates
+    // propagate its values from the racer to the chassis and each wheel.
+    float m_fadeAmount;      // +0x180
+    int   m_stealth;         // +0x184
+    float m_fadeParameter;   // +0x188
 };
+typedef char cGeneralMobileFadable_size_is_0x18c[(sizeof(cGeneralMobileFadable) == 0x18c) ? 1 : -1];
 
 // GenMobile.cpp. Replay checking is disabled in both retail builds, so the mode
 // setter folds to the empty one-argument routine on PC.

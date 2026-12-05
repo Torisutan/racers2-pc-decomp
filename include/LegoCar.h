@@ -77,14 +77,9 @@ struct cLegoCar : cCar {
     int   m_groundedWheels;       // +0x1d8 computed by SendThatCarToTheFudgeFactory
     int   i_1dc;                  // +0x1dc int counter (0x00443e68/85). U-3: may be a Vector if U-1 flips.
     int   i_1e0;                  // +0x1e0 int counter (0x00443e70..0x00443e78). U-3 as above.
-    char  gap_1e4[4];             // +0x1e4 address-of only (0x00443f8d) -- unmodelled
-    char  gap_1e8[4];             // +0x1e8 no this-relative access (U-4)
-    char  gap_1ec[8];             // +0x1ec,+0x1f0 are NOT cLegoCar members: SetFeedback reaches them through
-                                  // the RACER (mov ebx,[esi+1BCh] 0x00445651 / 0x004458de). ANTI-EVIDENCE.
+    Quaternion m_airborneOrientation; // +0x1e4, saved when FudgeFactory enters the airborne state
     float f_1f4;                  // +0x1f4 float (fld 0x00442a02) MED-HIGH
-    char *p_1f8;                  // +0x1f8 sub-record address or pointer (0x00443f63 / 0x0044404c); its
-                                  // FLOATNESS is UNCONFIRMED (U-5) -- modelled as a pointer, not a float.
-    char  gap_1fc[8];             // +0x1fc,+0x200 no this-relative access (U-4)
+    Vector m_airborneForward;     // +0x1f8, saved horizontal correction direction
     int   i_204;                  // +0x204 wheel index/count (BestWheelSpeed 0x00444280, Slip 0x00444311)
     char  rec_208[12];            // +0x208 embedded 12-byte sub-record; a dword is copied into its +8 (0x00442099)
     unsigned int flags_214;       // +0x214 byte-tested for bit 4 (0x00443c01 then test al,4 at 0x00443c0d)

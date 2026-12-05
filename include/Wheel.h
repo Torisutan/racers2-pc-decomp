@@ -62,9 +62,6 @@ struct cWheel : cGeneralMobileFadable {
     // at their real offsets instead of +0x5c (the blocker measured above). Extent 0x294 is asserted below.
     // Only the members a reconstructed function reads are NAMED; the rest of the confirmed table stays as
     // gaps until a body needs it (names are repo-local -- no PS2 member names exist).
-    float m_fadeAmount;               // +0x180..+0x188, same appearance fields as cCar
-    int   m_stealth;                  // cLegoCar::UpdateObject writes these from the racer
-    float m_fadeParameter;
     // +0x18c THE SECOND BASE, cPassiveForceObject (`@396@` thunks; ctor 0x004cd7c0 on `lea [esi+18ch]`).
     // Modelled as an EMBEDDED MEMBER, not a base, because cPassiveForceObject still carries its vptr as an
     // explicit `void *vtable` field (see the note at the top of this struct). Same offset, same size (0x68),
@@ -74,11 +71,14 @@ struct cWheel : cGeneralMobileFadable {
     int   m_i238;                      // +0x238 state word: cLegoWheel::CollisionEffectCallBack 0x0044c630 only
                                        //        spawns its effect when it is 0x40 or 0x80 (`[esi+0x1e0]` off
                                        //        the +0x58 subobject). Meaning TODO.
-    char  gap_23c[0x260 - 0x23c];      // +0x23c..+0x25f
+    char  gap_23c[4];
+    Vector m_contactNormal;             // +0x240, used by wheel traction and car chassis correction
+    char  gap_24c[0x260 - 0x24c];
     float m_f260;                      // +0x260 float CONFIRMED (lay1 2.5). cLegoCar::SndCalcBestWheelSpeed
                                        //        0x00444280 takes |m_f260| over the four wheels as the
                                        //        engine-sound wheel speed. Meaning beyond that: TODO.
-    char  gap_264[0x284 - 0x264];      // +0x264..+0x283 own fields per lay1 2.5, not yet read here
+    char  gap_264[0x280 - 0x264];
+    cObject *m_contactOwner;            // +0x280 cWheel::UpdatePhysics takes it from the contacted body's owner
     float m_f284;                      // +0x284 float, slot CONFIRMED / type INFERRED (lay1 2.5: "torque");
                                        //        cLegoCar::SndCalcBestWheelSlip 0x00444310 takes its max over
                                        //        the two back wheels as the sound's wheel-slip level.

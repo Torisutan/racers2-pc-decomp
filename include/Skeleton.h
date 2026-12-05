@@ -56,12 +56,10 @@ struct cSkeleton : cGeneralMobileFadable {
     void GetHeadPosAndOrient(Vector &pos, struct Quaternion &orient);
 
     // ===== DATA MEMBERS (skeleton spine run 27.11.2026; was a storage-less "declared-only view") =====
-    // Extent PROVEN: base cGeneralMobileFadable ends at +0x180 (cObject 0x58 + cMobilePhysics 0x128; the
-    // Fadable subclass adds no data), and GetObjectSize 0x004c1f40 returns 0x2a4. Offsets read from the PC
+    // The cGeneralMobileFadable base ends at +0x18c. GetObjectSize 0x004c1f40 returns 0x2a4. Offsets from the PC
     // ctor 0x004c1ee0 (+0x1e4 = 0, +0x18c = 0, 0x80-byte copy init+0xf0 -> +0x204) and from every PC body
     // that reads them (this TU, Walker Skeleton.cpp, Minifigs.cpp, AnimMaster.cpp, SplineSkeleton.cpp).
     // Names are repo-local; `_unkNNN` blocks are bytes no reconstructed body reads by this class (TODO).
-    char           _unk180[0x18c - 0x180];  // +0x180
     unsigned int   m_skelFlags;     // +0x18c  bit0 enabled, bit1 updated this frame, bit2 display, bit 0x400
                                     //         skip physics prep, 0x2000 attachment dirty, 0x4000 reset anims
                                     //         (cAnimMaster::UpdateObject), 0x20000 external force active

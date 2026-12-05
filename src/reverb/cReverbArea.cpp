@@ -8,6 +8,15 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
+// 0x0043d230 [inferred]. The PC gateway constructor calls this copy four times.
+Vector &Vector::operator-=(const Vector &v)
+{
+    x -= v.x;
+    y -= v.y;
+    z -= v.z;
+    return *this;
+}
+
 // t1295 DEPARTURE NOTE [renamed-from]: cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker*)
 // (0x00501b40) and cRegisterSpotLightLinker::MakeGameObj(int,void*) (0x00501d80) USED TO BE DEFINED
 // HERE and now live in src/spotlightlinker/SpotLightLinker.cpp. t540 proved by vtable that they are
@@ -326,8 +335,7 @@ int cReverbGateway::Contains(const Vector &pos)
 {
     if (m_mode == 2)
         return 1;
-    Vector delta = m_position;
-    delta -= pos;
+    const Vector delta(m_position.x - pos.x, m_position.y - pos.y, m_position.z - pos.z);
     if (delta.x * m_normal.x + delta.y * m_normal.y + delta.z * m_normal.z < 0.0f)
         return 1;
     return 0;

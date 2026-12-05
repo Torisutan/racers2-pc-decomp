@@ -1,5 +1,6 @@
 // Race Start.cpp — cStartLightsManager. PS2 twin Race Start.cpp. Backend base.
 
+#include "GameLoopTimeController.h"
 #include "RaceStart.h"
 #include "LegoRacer.h"
 #include "RaceControl.h"   // cRaceManager (g_raceMgr->m_restartArg)

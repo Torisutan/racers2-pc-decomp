@@ -3,6 +3,7 @@
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "GameControl.h"
+#include "GameLoopTimeController.h"
 #include "Localisation.h"   // cLocalisationStringsManager::GetString (loc mgr @ this+0x74)
 #include "GameData.h"       // sGameData::SetPlayerName (@+0x130) — canonical home (Game Data.cpp)
 #include "StoryControl.h"   // sPlayerName spine + story-session

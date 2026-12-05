@@ -28,8 +28,8 @@ Byte-identical: **30.7 %** of game functions `#########.....................`
 |---|---:|---:|
 | Byte-identical with the original | 2,217 (30.7 %) | 145,511 (13.8 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 857 | 319,524 |
-| Not yet written | 4,082 | 567,617 |
+| Written, not yet byte-identical | 858 | 321,831 |
+| Not yet written | 4,081 | 565,310 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -213,7 +213,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/pits/ThePits.cpp` | 8/8 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
-| `src/race/RaceControl.cpp` | 18/22 | 62.1 % |
+| `src/race/RaceControl.cpp` | 18/23 | 30.7 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 22/25 | 69.9 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |

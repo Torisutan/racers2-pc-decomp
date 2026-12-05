@@ -259,17 +259,15 @@ void cCheckPoint::objSlot7()
     cGeneralStatic::ShutDownObject();
 }
 
-// The PAL twin inlines the vector arithmetic. Difference and Dot have no attested source names here.
+// The PC plane and edge expressions are inline and add the x/y terms before z.
 static inline Vector Difference(const Vector &a, const Vector &b)
 {
-    Vector result = a;
-    result -= b;
-    return result;
+    return Vector(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 static inline float Dot(const Vector &a, const Vector &b)
 {
-    return a.z * b.z + a.x * b.x + a.y * b.y;
+    return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
 static inline Vector Cross(const Vector &a, const Vector &b)
@@ -285,7 +283,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
     cGeneralMobile *mobile = info->m_mobile;
     Vector offset = *mobile->m_physics->GetPosition();
     offset -= m_polygon.centre;
-    const float distance = offset.z * offset.z + offset.x * offset.x + offset.y * offset.y;
+    const float distance = offset.Dot(offset);
     distanceSquared = distance;
     if (distance > m_radius * m_radius)
         return 0;

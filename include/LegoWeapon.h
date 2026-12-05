@@ -41,7 +41,8 @@ struct sInitLegoWeapon;
 // ⚠ `flags` @+0x08 lived INSIDE what is now base territory, so it is no longer a named member. Its six uses
 // in LegoWeapons.cpp now go through the F(0x08) raw-offset macro (the same idiom Wheel.cpp uses). Same
 // address, same dword -- codegen-neutral, and the goldens confirm it.
-struct cLegoWeapon : cGeneralMobileFadable {
+// The PC ctor at 0x004813c0 calls cGeneralMobile directly. Weapon state occupies +0x180..+0x188.
+struct cLegoWeapon : cGeneralMobile {
     // (+0x60 collObj is cMobilePhysics::m_collObj since the skeleton spine run 27.11.2026.)
     // +0x180 the weapon kind: GetCinematicInterestRating 0x0044a870 and IsStealthy 0x0044b0a0 test == 7
     // (stealth; PS2 twins read the same offset). [name inferred 30.11.2026, was _pad1]
