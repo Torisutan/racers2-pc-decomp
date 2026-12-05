@@ -6,4 +6,3 @@
 ["scratch/lap-native-observation-host", "lap-native-observation-host", null, "2026-12-05T12:37:23", "2026-12-05T15:07:23"]
 ["src/checkpoint/CheckPoint.cpp", "lap-crossing-sp5", null, "2026-12-05T12:35:36", "2026-12-05T15:05:36"]
 ["src/race/RaceControl.cpp", "codex-updateobject", null, "2026-12-05T12:37:06", "2026-12-05T15:07:06"]
-["tools/coord.py", "codex-coord-race", null, "2026-12-05T12:36:19", "2026-12-05T15:06:19"]
