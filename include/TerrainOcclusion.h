@@ -10,12 +10,20 @@
 
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
+// [inferred] cObject::IsVisible indexes eight-byte records, then packed two-bit
+// visibility results by the object's byte/shift pair.
+struct sOcclusionResultTable {
+    unsigned char *states;
+    int unknown4;
+};
+
 // cOcclusionDeterminer — the terrain occlusion state. Only the fields the destructor frees are mapped.
 struct cOcclusionDeterminer {
     char   pad00[0x68];
     void  *grids[(0xac - 0x68) / 4];   // +0x68..+0xab  (inline grid-info buffer array; grids[0..count-1] freed)
     void  *bufac;                      // +0xac  buffer (unconditional free)
-    char   padb0[0xb8 - 0xb0];
+    sOcclusionResultTable *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910
+    int    unknownb4;                     // +0xb4, not read by this consumer
     void  *bufb8;                      // +0xb8  buffer (unconditional free)
     char   padbc[0xc0 - 0xbc];
     int    count;                      // +0xc0  live grid count

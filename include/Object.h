@@ -102,7 +102,8 @@ struct cObject {
     virtual int  objSlot16() { return 0; }         // slot 16  0x00403910
     virtual int  objSlot17(int, int) { return 0; } // slot 17  0x004038f0 `xor eax,eax; ret 8`
     virtual void objSlot18() {}                    // slot 18  0x004a30e0
-    virtual int  objSlot19() { return 1; }         // slot 19 of cObject's own vtable 0x00535240 = 0x00403930 (the `ret 4` entry). TODO body/prototype: retail holds a void(int) stub here, NOT the `mov eax,1; ret` a `{ return 1; }` body produces.
+    // PAL multidef and PC slot 19 (ret 4); cGeneralMobile overrides this.
+    virtual void RelinkToOcclusion(struct cOcclusionDeterminer *) {}
     // ========================== end of the 20-slot vtable ==========================
 
     // The ROOT engine-object destructor body, as a NON-VIRTUAL callee. Subclass destructors chain it

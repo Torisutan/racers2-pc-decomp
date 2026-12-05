@@ -38,7 +38,7 @@ struct cRenderObject {
     unsigned int m_flags;          // +0xb4
     float    m_depth;              // +0xb8  depth source without a bbox (cModel::Render) [inferred]
     float    m_shadowSignificance; // +0xbc  cached by RenderShadow
-    void    *m_unkC0;              // +0xc0
+    float    m_fadeAmount;         // +0xc0, cObject::IsVisible computes the fade fraction
     float    m_fadeScale;          // +0xc4  1 / (far - near), 0 = no fade
     float    m_fadeNear;           // +0xc8
     float    m_fadeFar;            // +0xcc
@@ -52,6 +52,7 @@ struct cRenderObject {
     void  ShutDown();                                // 0x004a9b40  free the owned model/instance data
     void  Initialise();                               // 0x004a9880  bring the render instance online
     void  SetFading(int fade);                        // 0x004aa360
+    static float DistanceScalar;                     // 0x00549c7c, LR2.MAP global
     // ATTESTED: LR2.MAP has cRenderObject::SetShadowable(int,char*,int) (Render Object.cpp); the OTHER
     // SetShadowable, cModel::SetShadowable, is 0x004a9630 (status.json). FIVE TUs each invented a
     // *RenderObj view for this one function -- five mangled names (alias collapse 2026-07-30).

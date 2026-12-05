@@ -65,7 +65,9 @@ struct cCullingPlanes {
     Vector  m_normal[6];        // +0x00
     Vector  m_point[6];         // +0x48
     Vector *m_normalEnd;        // +0x90  one past the last live plane normal
+    int     m_numPlanes;       // +0x94, PAL IsPointInside / PC cObject::IsVisible
     int IsSphereInside(const Vector *pos, float radius);   // 0x004aa730
+    int IsSphereClipped(const Vector *pos, float radius);  // PC 0x004a74b0, PAL 0x00209df0
 };
 
 #endif // LR2_CULLINGPLANES_H

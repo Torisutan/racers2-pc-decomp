@@ -655,3 +655,21 @@ void cSortedRenderCache::Render()
         }
     }
 }
+
+// 0x004bd8c0; PAL 0x2f63c0. Traverse each group, then clear the cache.
+void cGroupedRenderCache::Render()
+{
+    cRenderLink **head = orderTable;
+    if (count > 0) {
+        cRenderLink *item = *head;
+        while (item != 0) {
+            do {
+                gpRenderer->RenderLink(*item);
+                item = item->next;
+            } while (item != 0);
+            ++head;
+            item = *head;
+        }
+        Clear();
+    }
+}

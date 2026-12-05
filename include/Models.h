@@ -70,6 +70,7 @@ struct cModel {
     void FinaliseRenderGroups();                                  // 0x004a9020
     void SetShadowable(int enable, const char *name, int flag);   // 0x004a9630
     void RenderShadowVolume(struct cRenderObject &object) const; // PC 0x004a9680, PAL 0x0020cc80
+    void BuildShadowVolume(struct cRenderObject &object) const;  // PC 0x004c6980, PAL 0x00267230
     void ProduceShadowInfo(int flag, const char *name);           // 0x004c5bb0 [declared-only]
     void DeleteShadowInfo();                                      // 0x004c6c90 [DONE base] shadow-info teardown;
                                                                   // tail-calls gpRenderer->ShutdownProjectedShadows() (0x4be860)

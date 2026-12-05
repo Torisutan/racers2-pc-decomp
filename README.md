@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **14.9 %** of game code bytes `####..........................`  
-Byte-identical: **32.1 %** of game functions `##########....................`
+Byte-identical: **32.2 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,319 (32.1 %) | 157,124 (14.9 %) |
+| Byte-identical with the original | 2,322 (32.2 %) | 157,420 (14.9 %) |
 | Reimplemented, accepted near-match | 60 | 17,234 |
 | Written, not yet byte-identical | 843 | 340,707 |
-| Not yet written | 3,993 | 541,561 |
+| Not yet written | 3,990 | 541,265 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,646
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,645
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -77,7 +77,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicOperator.cpp` | 21/30 | 45.2 % |
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 4/4 | 100.0 % |
-| `src/car/Car.cpp` | 9/11 | 60.3 % |
+| `src/car/Car.cpp` | 10/12 | 70.6 % |
 | `src/car/LegoCar.cpp` | 37/60 | 18.2 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
-| `src/models/Models.cpp` | 22/29 | 24.5 % |
+| `src/models/Models.cpp` | 23/30 | 25.3 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 6/8 | 76.3 % |
@@ -222,7 +222,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
-| `src/render/Renderer.cpp` | 9/30 | 15.8 % |
+| `src/render/Renderer.cpp` | 10/31 | 17.3 % |
 | `src/render/Rendering.cpp` | 77/104 | 30.2 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |

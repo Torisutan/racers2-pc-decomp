@@ -1073,6 +1073,24 @@ cModel &cModel::operator=(const cModel &o_)
 // unroll: the shape was the whole problem, and the shape is the array structure.
 
 // ---------------------------------------------------------------------------------------------------
+// PC 0x004a74b0 / PAL 0x00209df0. Two parallel plane arrays; the clipped
+// test uses the positive radius and strict <, unlike IsSphereInside below.
+int cCullingPlanes::IsSphereClipped(const Vector *pos, float radius)
+{
+    const Vector *normal = m_normal;
+    const Vector *point = m_point;
+    while (normal < m_normalEnd) {
+        float distance = (pos->x - point->x) * normal->x;
+        distance += (pos->y - point->y) * normal->y;
+        distance += (pos->z - point->z) * normal->z;
+        if (distance < radius)
+            return 1;
+        ++normal;
+        ++point;
+    }
+    return 0;
+}
+
 int cCullingPlanes::IsSphereInside(const Vector *pos, float radius)
 {
     const float *nrm = &m_normal[0].x;
@@ -1218,11 +1236,6 @@ struct sModelRenderView {
 // 03.12.2026: it is cRenderObject::GetCentreOffset() const, PS2-attested.
 #include "RenderObject.h"
 
-// 0x004a74b0 cCullingPlanes::IsSphereClipped(const Vector*,float) (IDENTIFIED, 0x53, `ret 8`, thiscall,
-// end pointer at this+0x90). TODO it belongs on cCullingPlanes in include/CullingPlanes.h beside
-// IsSphereInside; adding a member there is an include/ edit this run deliberately does not make.
-struct cModelCullV { int IsSphereClipped(const Vector *pos, float radius); };
-
 // 0x004bdf30 = cRenderer::GetZOrder(float) (PS2 GetZOrder__9cRendererFf, LR2.MAP:17781). The canonical
 // cRenderer in include/Renderer.h declares only the Vector* overload at 0x004bdf00, so the float overload
 // is reached through a view. TODO move it onto cRenderer beside its overload.
@@ -1271,8 +1284,8 @@ void sModelRenderView::Render(sModelRenderObj &obj)
     //    what emits `lea ecx,[eax+270]`; mutating a parameter would emit `add` instead (the shape
     //    include/CullingPlanes.h records as load-bearing). `and ecx,0xfffffff7` is exactly (& ~8).
     float radius = radius8;
-    int clipped = ((cModelCullV *)((char *)gCurrentCamera + 0x270))
-                      ->IsSphereClipped((const Vector *)&obj.x, radius);
+    int clipped = gCurrentCamera->m_cullingPlanes.IsSphereClipped(
+                      &((cRenderObject &)obj).m_position, radius);
     obj.flagsB4 = (obj.flagsB4 & ~8) | ((clipped & 1) << 3);
 
     // 2. the depth key, one int either way. The renderer global is RE-READ inside each arm (two separate
