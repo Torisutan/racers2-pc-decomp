@@ -22,14 +22,14 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **14.7 %** of game code bytes `####..........................`  
-Byte-identical: **31.7 %** of game functions `#########.....................`
+Byte-identical: **31.7 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,284 (31.7 %) | 155,017 (14.7 %) |
+| Byte-identical with the original | 2,287 (31.7 %) | 155,035 (14.7 %) |
 | Reimplemented, accepted near-match | 62 | 27,009 |
 | Written, not yet byte-identical | 842 | 330,063 |
-| Not yet written | 4,027 | 544,537 |
+| Not yet written | 4,024 | 544,519 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 5/26 | 8.0 % |
-| `src/render/Rendering.cpp` | 55/77 | 29.6 % |
+| `src/render/Rendering.cpp` | 58/80 | 29.7 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |

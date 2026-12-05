@@ -2263,6 +2263,8 @@
 [4892560, "src/object/ObjectRendering.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T10:56:54", "cObject spine 27.11.2026"]
 [4895168, null, "base", null, null, 38.8, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=4, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4895264, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/object/ObjectRendering.cpp:53 if ((int)(*(unsigned int *)(o + 4) & 0xffffff00) >= 0x300) {"]
+[4896160, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T16:14:25", "Real header-inline virtual member, PC/PAL matching field and37-slot generated vtable"]
+[4896176, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T16:14:29", "Real header-inline virtual member, PC/PAL matching field and37-slot generated vtable"]
 [4898272, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T16:11:54", "18/18 SP5 real cPS2VertexBuffer ctor; cSourceVertexBuffer nonpolymorphic second base plus generated37-slot vtable; no raw"]
 [4898352, "src/render/Rendering.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/render/Rendering.cpp:1030 SubReset538", "2026-11-27T09:05:49", null]
 [4898352, "src/render/Rendering.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T17:37:10", null]

@@ -794,54 +794,20 @@ void *__fastcall InitElem7(void *elem)
     return elem;
 }
 
-// FUN_004abeb0 -- the element constructor for the 32-entry, 0xc4-stride array the cRenderer ctor builds
-// INLINE (not via the growable-array helper): `mov ecx,ebp / call 0x004abeb0 / add ebp,0xc4 / dec / jnz`
-// at 0x004abb19..0x004abb2f, 32 rounds. __fastcall: element in ecx, returned in eax, `c3` = no stack args.
-//
-// **THE LAYOUT IS PINNED BY THE CALL SITE, NOT GUESSED.** The caller's stride is 0xc4, and the body writes
-// four 0x30-byte sub-records (4 * 0x30 = 0xc0) plus one int at +0xc0 -- 0xc4 exactly. Per sub-record:
-// eight dwords of 0xffffffff at +0x00..+0x1f, then +0x20 = 0, +0x2c = 1, +0x28 = 0.
-// **+0x24 IS NEVER WRITTEN** and must stay unassigned.
-//
-// The 8-dword fill is a memset, not a hand loop: VC6 expands a constant-size constant-fill memset to
-// `mov ecx,8` / `mov eax,pattern` / `rep stosd`, and picks the 3-byte `or eax,-1` over a 5-byte `mov`.
-//
-// NAME IS OURS -- there is no oracle candidate. Every LR2.MAP compiland covering this area is either a
-// PS2-prefixed file (PS2 Rendering.cpp, PS2 Renderer Setup.cpp, ...) or carries no constructor of this
-// shape, and the two element-ctors directly above are already recorded as PC-only with no PS2 twin. The
-// suffix follows this file's existing size/offset naming habit (InitElem2, SubReset488) and is the
-// ELEMENT SIZE. The single direct call site is the only reference to the address in the whole image:
-// there is no push of it and no dword pointing at it anywhere, so it is not a callback like its siblings.
-// The element InitElemC4 initialises (layout pinned by the 0xc4 caller stride, see above). Field names
-// are positional [inferred]; +0x24 is never written by the ctor.
-struct sElemC4Sub {
-    int mask[8];   // +0x00  filled with 0xffffffff
-    int f20;       // +0x20  = 0
-    int f24;       // +0x24  (untouched)
-    int f28;       // +0x28  = 0
-    int f2c;       // +0x2c  = 1
-};
-struct sElemC4 {
-    sElemC4Sub sub[4];   // +0x00 .. +0xc0
-    int        fc0;      // +0xc0  = 0
-};
-typedef char _chk_elemc4[(sizeof(sElemC4) == 0xc4) ? 1 : -1];
-
-void *__fastcall InitElemC4(void *elem)
+// 0x004abeb0. PC-only setup constructor, called for32 elements at renderer+0x25148.
+// Each stage has8 unused declarations and an empty command list; m_24 is untouched.
+sRenderSetup::sRenderSetup()
 {
-    sElemC4Sub *s = ((sElemC4 *)elem)->sub;
+    sRenderSetupStage *stage = m_stages;
     int n = 4;
-
     do {
-        s->f20 = 0;
-        s->f2c = 1;
-        s->f28 = 0;
-        memset(s->mask, 0xff, 0x20);
-        s++;
+        stage->m_cmds = 0;
+        stage->m_2c = 1;
+        stage->m_maxDecl = 0;
+        memset(stage->m_decl, 0xff, sizeof(stage->m_decl));
+        stage++;
     } while (--n);
-
-    ((sElemC4 *)elem)->fc0 = 0;
-    return elem;
+    m_numStages = 0;
 }
 
 // 0x004abde0. Real vertex-buffer constructor; its source-buffer base is inline.

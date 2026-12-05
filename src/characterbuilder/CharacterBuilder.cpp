@@ -228,7 +228,7 @@ void cCharacterBuilderManager::SetUpMiniFig()
     int face = bp->m_numFaceRows - 8;
     m_faceBase = face;
 
-    sCharacterInfo saved = gpGameData->m_characters[m_world];
+    const sCharacterInfo &saved = gpGameData->m_characters[m_world];
     int head  = saved.head - m_headBase;
     face      = saved.face - face;
     int torso = saved.torso - m_torsoBase;
@@ -289,30 +289,25 @@ void cCharacterBuilderManager::Begin(int world)
     // Both widths are NAMED LOCALS: the OG keeps the first one live on the FPU stack across the whole
     // computation (fld st(1)) and reuses it for the floor below, which is what a local looks like -- a
     // re-read from the object would reload it.
-    float w0 = *(float *)(m_texts[0] + 0x250);
-    float w2 = *(float *)(m_texts[2] + 0x250);
+    float w0 = m_texts[0]->cachedWidth;
+    float w2 = m_texts[2]->cachedWidth;
     float x = (g_pt9_532730 - w2) + w0 * 0.5f;
     if (x > g_pt85_570d80)
         x = g_pt85_570d80;
     if (x < w0 + g_half532734)
         x = w0 + g_half532734;
 
-    sPoint p;
-    p.y = g_pt009_532728;
-    p.x = x;
-    m_texts[0]->SetPosition(p, -1);
-    p.x = g_pt005_532738 + x;
-    p.y = g_pt005_532738 + g_pt009_532728;
-    m_texts[1]->SetPosition(p, -1);
-    p.x = g_pt9_532730;
-    p.y = g_pt055_53272c;
-    m_texts[2]->SetPosition(p, -1);
-    p.x = g_pt005_532738 + g_pt9_532730;
-    p.y = g_pt055_53272c + g_pt005_532738;
-    m_texts[3]->SetPosition(p, -1);
+    sPoint p0 = { x, g_pt009_532728 };
+    m_texts[0]->SetPosition(p0, -1);
+    sPoint p1 = { g_pt005_532738 + x, g_pt005_532738 + g_pt009_532728 };
+    m_texts[1]->SetPosition(p1, -1);
+    sPoint p2 = { g_pt9_532730, g_pt055_53272c };
+    m_texts[2]->SetPosition(p2, -1);
+    sPoint p3 = { g_pt005_532738 + g_pt9_532730, g_pt055_53272c + g_pt005_532738 };
+    m_texts[3]->SetPosition(p3, -1);
 
     m_texts[4]->SetText(
-        (unsigned short *)((char *)gpGameData + m_world * 0x14 + 4), 9, 0.0f);
+        gpGameData->m_names[m_world].name, 9, 0.0f);
     m_dirty = 1;
 }
 

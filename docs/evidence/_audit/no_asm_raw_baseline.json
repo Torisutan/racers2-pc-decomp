@@ -75,8 +75,7 @@
    "OFFSET": 40
   },
   "src/characterbuilder/CharacterBuilder.cpp": {
-   "ASM": 4,
-   "CHARARITH": 1
+   "ASM": 4
   },
   "src/circularthing/CircularThing.cpp": {
    "OFFSET": 75
