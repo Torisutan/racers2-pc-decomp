@@ -269,7 +269,7 @@ static inline Vector Difference(const Vector &a, const Vector &b)
 
 static inline float Dot(const Vector &a, const Vector &b)
 {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    return a.z * b.z + a.x * b.x + a.y * b.y;
 }
 
 static inline Vector Cross(const Vector &a, const Vector &b)
@@ -285,7 +285,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
     cGeneralMobile *mobile = info->m_mobile;
     Vector offset = *mobile->m_physics->GetPosition();
     offset -= m_polygon.centre;
-    const float distance = Dot(offset, offset);
+    const float distance = offset.z * offset.z + offset.x * offset.x + offset.y * offset.y;
     distanceSquared = distance;
     if (distance > m_radius * m_radius)
         return 0;

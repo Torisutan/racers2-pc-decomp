@@ -12,6 +12,7 @@ void operator delete(void *p);                        // 0x004a41b0
 
 struct cObject;
 struct cModel;
+struct sRacerForcedTexture;
 
 struct cRenderObject {
     // DATA HEAD (named 27.11.2026, cObject spine run). PS2 ctor
@@ -31,7 +32,9 @@ struct cRenderObject {
     char     _pad0c[0x8c - 0x0c];   // +0x0c  (model file name etc.; not read by reconstructed bodies)
     Quaternion m_orientation;      // +0x8c
     Vector     m_position;         // +0x9c
-    char     _padA8[0xb4 - 0xa8];
+    int      m_forcedMaterial;     // +0xa8, -1 disables the material override
+    int      m_forcedTextureType;  // +0xac, -1 disables the texture override
+    char     _padB0[4];
     unsigned int m_flags;          // +0xb4
     float    m_depth;              // +0xb8  depth source without a bbox (cModel::Render) [inferred]
     float    m_shadowSignificance; // +0xbc  cached by RenderShadow
@@ -53,6 +56,7 @@ struct cRenderObject {
     // SetShadowable, cModel::SetShadowable, is 0x004a9630 (status.json). FIVE TUs each invented a
     // *RenderObj view for this one function -- five mangled names (alias collapse 2026-07-30).
     void  SetShadowable(int a, const char *b, int c);  // 0x004aa260  [PS2-attested cRenderObject]
+    void  SetForcedTexture(sRacerForcedTexture &texture); // 0x004aa2a0, PAL takes cTextureBlend&
     void  SetPosition(const Vector &pos);             // 0x004a9d90  (render-obj pos @+0x9c..+0xa4)
     void  SetOrientation(const Quaternion &rot);      // 0x004a9ff0  (render-obj quat @+0x8c..+0x98)
     // 0x004a9cb0. **NAME ORACLE-ATTESTED 2026-08-13**: the PS2 twin of cGeneralMobileFadable::Render calls

@@ -43,14 +43,19 @@ struct cCar : cGeneralMobileFadable {
     // ===== OWN DATA MEMBERS 0x180..0x1b7 (U-1 follow-up 30.11.2026) =====
     // Extent PROVEN: GetObjectSize 0x004c7c90 returns 0x1b8 and cGeneralMobileFadable ends at 0x180.
     // Names are repo-local (no PS2 member names); each states its attested use.
-    char  gap_180[0x18c - 0x180];   // +0x180..+0x18b no access in Car.cpp; TODO
+    float m_fadeAmount;             // +0x180 [inferred], copied from racer+0x70 by UpdateObject
+    int   m_stealth;                // +0x184 [inferred], racer+0x80 selects the stealth override
+    float m_fadeParameter;          // +0x188 [inferred], copied from racer+0x84 outside stealth
     float m_f18c;                   // +0x18c GetEngineTorque multiplier; zeroed by InitialiseObject AND by
                                     //        ZeroKineticEnergy (0x004c80d0 `[ecx+0x134]` off the subobject),
                                     //        so it is per-frame STATE, not a tuning constant. Meaning TODO.
     float m_f190;                   // +0x190 GetSteerAngle multiplier; zeroed by InitialiseObject
     float m_f194;                   // +0x194 GetBrakeTorqueMagnitude multiplier; zeroed by InitialiseObject
-    int   m_cfg198[5];              // +0x198..+0x1a8 copied from the init descriptor +0xf8,+0xfc,+0xf0,+0xf4,
-                                    //        +0x100 by InitialiseObject (dword copies; float-ness TODO)
+    float m_steeringScale;         // +0x198 scales signed steering input
+    int   m_cfg19c;                // +0x19c copied from init+0xfc
+    float m_driveLimit;            // +0x1a0 speed-dependent drive limit before boosts
+    float m_driveScale;            // +0x1a4 scales drive input
+    float m_brakeScale;            // +0x1a8 scales brake input
     int   m_motionLock;             // +0x1ac zeroed by InitialiseObject; bit1/bit2 set+cleared by
                                     //        cLegoNormalRacer::StopPlayerMoving 0x00447b20. Name [inferred]
     float m_killMotionTime;         // +0x1b0 RequestKillMotion stores its float argument here

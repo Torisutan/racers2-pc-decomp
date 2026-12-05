@@ -11,6 +11,7 @@
 // owner model in LegoRacer.cpp + a separate polymorphic consumer view in BonusGames.h — both now use
 // the flat class + the shared view; BonusGames' "SetControlLock" is FreezeC, slot 29 / +0x74).
 #include "ControlData.h"
+#include "MagnaTrack.h"
 struct cGeneralMobile;
 struct Vector;
 struct Quaternion;
@@ -88,7 +89,7 @@ struct cLegoRacer : cObject {
     // ADDITIVE 27.11.2026 (Game Control.cpp raw cleanup): the racer's player slot, the index into
     // cGameManager::m_controllers[8] (Set/Assign/UnassignController guard it < 8). [name inferred]
     int  m_playerSlot;                             // +0x58
-    char _pad5c[0x60 - 0x5c];                      // +0x5c
+    int  m_networkPlayerId;                        // +0x5c [inferred], passed to NetworkRacerFinished
     // ---- 30.11.2026 (Lego Racer.cpp raw cleanup). Offsets read off the PC bodies; roles from the PS2
     // twins (InitialiseObject 0x288e80, GetCinematicInterestRating 0x28b7d0), which use the SAME offsets
     // for this span. Names [inferred] unless noted.
@@ -107,7 +108,7 @@ struct cLegoRacer : cObject {
     // +0x80 set to 1 by cWeaponStealth::ProcessMessage 0x0048e3a0 on the racer bound to the stealth weapon
     // when it steals one (PS2 twin same offset). [role inferred] TODO
     int  m_i80;                                    // +0x80
-    char _pad84[0x88 - 0x84];                      // +0x84
+    float m_fadeParameter;                         // +0x84 [inferred], propagated to car and wheels
     cAISupervisor *m_aiSupervisor;                 // +0x88  PS2 InitialiseObject: GetcObject(...) per game mode
     char _pad8c[0x90 - 0x8c];                      // +0x8c  AI object (not modelled)
     // ADDITIVE 04.12.2026: the racer's AI-object NAME. cLegoBergRacer::InitialiseObject 0x0043e100 (PS2
@@ -125,12 +126,14 @@ struct cLegoRacer : cObject {
     // +0xe4 the racer's current surface properties (an sPhysicalSurfaceProps, 0x14): cLegoWheel::
     // CollisionEffectCallBack 0x0044c630 reads its m_magnitude (+0x08) and m_colour (+0x0c) off this record.
     sPhysicalSurfaceProps m_surfaceFX;             // +0xe4..+0xf7
-    char _padf8[0x11c - 0xf8];                     // +0xf8
+    cMagnaTrack m_magnaTrack;                      // +0xf8 UpdateObject calls Reset on it
+    char _pad110[0x11c - 0x110];                   // +0x110
     cRacerGhostCar *m_ghostCar;                    // +0x11c  CreateARacer attaches it (0 = none)
     // +0x120 PS2 InitialiseObject (game mode 4): cCheckPointSupervisor::RegisterObject(mobile) result.
     cCheckPointObjectInfo *m_checkPointInfo;       // +0x120
     float m_startLinePower;                       // +0x124, PC StartOfRace countdown/light power
-    char _pad128[0x130 - 0x128];                   // +0x128
+    float m_driveAndBrakeScale;                    // +0x128 [inferred], applied to both inputs
+    char _pad12c[0x130 - 0x12c];
     // ADDITIVE 02.12.2026 (Lego Normal Racer.cpp raw cleanup). cLegoNormalRacer::SetPosition 0x00447a40
     // biases m_position by this Vector; SetOrientation 0x00447ac0 post-multiplies m_orientation by the
     // Quaternion via Quaternion::operator*= 0x004a5500 (PS2 0x002e44f0). Names [inferred].

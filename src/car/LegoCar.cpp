@@ -36,7 +36,7 @@ extern int cLegoCar_vt2;   // 0x005315b4 secondary vtable (@+0x58)
 // byte matches AND this ctor gets its own back.**
 cLegoCar::cLegoCar(sInitLegoCar *init)
     : cCar((sInitCar *)init),
-      racer(init->m_racer), gripScalar(0), f_1f4(0), i_204(0), flags_214(0), f_218(0), f_21c(0),
+      racer(init->m_racer), m_surfaceProps(0), f_1f4(0), i_204(0), flags_214(0), f_218(0), f_21c(0),
       bestSpeed(0), bestSlip(0), i_264(0), f_268(0), i_290(0), brickSource(init->m_brickSource),
       shellManager(0), f_2c4(0), f_2c8(0), i_2cc(0)
 {
@@ -54,6 +54,181 @@ extern const float gPitFixTimer;    // pit-fix cooldown value @0x00531598 (0.3f)
 // there (30.11.2026). Wheels are cLegoWheel, the brick manager is cCarBrickManager.
 #include "SoundEffect.h"
 #include "LegoWheel.h"
+#include "LegoNormalRacer.h"
+#include "RaceControl.h"
+#include "RenderObject.h"
+
+extern "C" double sqrt(double x);
+
+// cLegoCar::UpdateObject(float), PC 0x00442730, PAL 0x00284040.
+int cLegoCar::objSlot6(float dt)
+{
+    if (flags_214 & 1)
+        flags_214 |= 8;
+    else
+        flags_214 &= ~8;
+    flags_214 &= ~3;
+
+    if (f_224 >= 4.0f || racer->m_racerControl != 2 || !g_raceMgr)
+        f_224 = 5.0f;
+    else if (g_raceMgr->m_state > 1)
+        f_224 += dt;
+
+    if (racer) {
+        m_fadeAmount = racer->m_f70;
+        if (racer->m_i80 == 0) {
+            m_fadeParameter = racer->m_fadeParameter;
+            m_stealth = 0;
+        } else {
+            m_stealth = 1;
+        }
+        if (racer->CanHaveShield() == 1) {
+            cRenderObject *render = m_renderObject;
+            render->m_forcedMaterial = (short)racer->m_forcedMaterial;
+            if (render->m_forcedMaterial == -1 && render->m_forcedTextureType == -1)
+                render->m_flags &= ~0x10;
+            else
+                render->m_flags |= 0x10;
+            m_renderObject->SetForcedTexture(racer->m_forcedTexture);
+            m_renderObject->m_flags |= 0x20;
+            if (racer->m_shieldDuration > 0.0f)
+                gTheGameManager.SetShieldAnimator(m_renderObject, racer->m_shieldStrength);
+        }
+
+        for (int i = 0; i < 4; ++i) {
+            cLegoWheel *wheel = wheels[i];
+            wheel->m_fadeAmount = racer->m_f70;
+            if (racer->m_i80 == 0) {
+                wheel->m_fadeParameter = racer->m_fadeParameter;
+                wheel->m_stealth = 0;
+            } else {
+                wheel->m_stealth = 1;
+            }
+            if (racer->CanHaveShield() == 1) {
+                cRenderObject *render = wheel->m_renderObject;
+                render->m_forcedMaterial = (short)racer->m_forcedMaterial;
+                if (render->m_forcedMaterial == -1 && render->m_forcedTextureType == -1)
+                    render->m_flags &= ~0x10;
+                else
+                    render->m_flags |= 0x10;
+                wheel->m_renderObject->SetForcedTexture(racer->m_forcedTexture);
+                wheel->m_renderObject->m_flags |= 0x20;
+                if (racer->m_shieldDuration > 0.0f)
+                    gTheGameManager.SetShieldAnimator(wheel->m_renderObject, racer->m_shieldStrength);
+            }
+        }
+    }
+
+    if (!racer->m_ghostCar || racer->m_ghostCar->m_mode == 1)
+        ProcessSounds();
+
+    if (m_killMotionTime > 0.0f)
+        m_killMotionTime -= dt;
+    else
+        m_killMotionTime = 0.0f;
+
+    bool changed;
+    if (m_killMotionTime > 0.0f) {
+        changed = m_f190 != 0.0f || m_f18c != 0.0f || f_1f4 != 0.0f;
+        ZeroKineticEnergy();
+    } else {
+        cControlData controls = *racer->GetControlData(0);
+        unsigned char buttons = controls.m_buttons[1];
+        float speed = (float)sqrt(m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z);
+        float lowSpeed = 0.0f;
+        if (speed < 28.0f)
+            lowSpeed = (28.0f - speed) * (1.0f / 28.0f);
+
+        float previousSteer = m_f190;
+        m_f190 = (lowSpeed * 0.3f + 0.5f) * m_steeringScale * (float)controls.m_axis[0] * (1.0f / 127.0f);
+        if ((racer->m_flags & 1) == 1)
+            m_f190 = 0.0f;
+
+        float previousDrive = m_f18c;
+        if ((m_motionLock & 2) == 0) {
+            m_driveLimit = lowSpeed * 10000.0f + 10000.0f;
+            float drive = (float)(buttons & 1) * -0.1f + (float)((buttons >> 2) & 1) * 0.1f;
+            float rage = racer->m_rageStrength;
+            float power = f_218 + 1.0f;
+            if (rage == 0.0f) {
+                flags_214 &= ~4;
+            } else {
+                power += rage * 2.0f;
+                flags_214 |= 4;
+            }
+            float limit = power * (f_1f4 + 1.0f) * m_driveLimit;
+            float change = power * m_driveScale * drive * limit;
+            if ((m_f18c > 0.0f && change < 0.0f) || (m_f18c < 0.0f && change > 0.0f))
+                m_f18c = 0.0f;
+            m_f18c += change;
+            if (drive == 0.0f)
+                m_f18c *= 0.75f;
+            if (m_f18c > limit)
+                m_f18c = limit;
+            if (m_f18c < -limit)
+                m_f18c = -limit;
+            if (rage > 0.0f && m_f18c != 0.0f)
+                static_cast<cLegoNormalRacer *>(racer)->DoWheelie(dt);
+        } else {
+            m_f18c = 0.0f;
+        }
+
+        float previousBoost = f_1f4;
+        f_1f4 -= dt * 0.1f;
+        if (f_1f4 < 0.0f)
+            f_1f4 = 0.0f;
+        float speedFraction = 1.0f;
+        if (speed < 28.0f)
+            speedFraction = speed * (1.0f / 28.0f);
+        m_f18c = (2.0f - speedFraction * m_surfaceProps->m_f04) * m_f18c * 0.5f;
+
+        if ((m_motionLock & 4) == 0)
+            m_f194 = (float)((buttons >> 1) & 1) * m_brakeScale;
+        else
+            m_f194 = m_brakeScale;
+        if (m_f194 != 0.0f)
+            m_f18c = 0.0f;
+
+        float scale = racer->m_driveAndBrakeScale;
+        m_f18c *= scale;
+        m_f194 *= scale;
+        changed = m_f190 != previousSteer || m_f18c != previousDrive || f_1f4 != previousBoost;
+
+        SendThatCarToTheFudgeFactory();
+        if (f_2a8 > 0.0f) {
+            f_2a8 -= dt;
+            if (f_2a8 < 0.0f)
+                f_2a8 = 0.0f;
+        }
+        if (f_2ac > 0.0f) {
+            f_2ac -= dt;
+            if (f_2ac <= 0.0f) {
+                f_2ac = 0.0f;
+                soundObjects[5]->Stop();
+            }
+            float volume = f_2ac * 2.3333333f;
+            soundObjects[5]->SetVol(volume, volume);
+        }
+        if (f_22c > 0.0f) {
+            f_22c -= dt;
+            if (f_22c < 0.0f)
+                f_22c = 0.0f;
+        }
+        SndCalcBestWheelSpeed();
+        SndCalcBestWheelSlip();
+        FXSmoke();
+        SetFeedback(speed);
+        if ((racer->m_flags & 4) && m_groundedWheels != 0 && racer->m_surfaceFX.m_surfaceId != 100) {
+            racer->m_magnaTrack.Reset();
+            racer->m_flags &= ~4;
+        }
+    }
+    return changed;
+}
+
+void cLegoCar::FXSmoke()
+{
+}
 
 // cLegoCar::StopSounds()  (OG 0x00445160, 0x46; PS2 StopSounds__8cLegoCarFv 0x00287a10, 0x88)
 // -- silence the car: call slot 14 on each of its five sound handles, then clear the sound-state word.
@@ -3092,7 +3267,7 @@ void cLegoCar::InitialiseObject()
     // `fadd st(0),st`, which is what VC6 emits for x + x (a `* 2.0f` spelling draws an fmul instead --
     // measured), so the addition spelling is the one that matches the bytes.
     this->i_1dc = -1;                                      // 0x004423B8
-    this->f_1d8 = 0.0f;                                    // 0x004423C2  (`mov [ebp+1D8h],edx`, edx = 0)
+    this->m_groundedWheels = 0;                            // 0x004423C2
     this->i_1e0 = 0;                                       // 0x004423C8
     float rr = *(float *) ((char *) this->racer + 0x7C);   // 0x004423CE  fld [eax+7Ch]
     this->f_218 = rr + rr;                                 // 0x004423D1 fadd st(0),st / 0x004423D8 fstp
@@ -3128,8 +3303,7 @@ void cLegoCar::InitialiseObject()
     float scale = 12.0f / (float) (nBricks != 0 ? nBricks : 0);  // 0x0044242B fild, 0x0044244C fdivr
                                                                 // [00530928h] = 12.0f
     this->f_2a4 = 0;                                       // 0x0044243A
-    *(int *) &this->gripScalar =                           // 0x00442435 `add eax,0E4h` /
-        (int) ((char *) this->racer + 0xE4);               // 0x00442440 `mov [ebp+1D4h],eax`.
+    this->m_surfaceProps = &this->racer->m_surfaceFX;       // 0x00442435..0x00442440
                                                            // +0x1D4 is typed float in
                                                            // include/LegoCar.h:93 but retail stores a
                                                            // POINTER here, hence the raw store. TODO

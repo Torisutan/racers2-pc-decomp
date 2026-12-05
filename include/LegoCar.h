@@ -73,8 +73,8 @@ struct cLegoCar : cCar {
     struct cLegoWheel *wheels[4]; // +0x1c0..+0x1cc wheel[0..3]; 4-step walks 0x004443c3 / 0x00444481 / 0x004425b1
     void *kindDescriptor;         // +0x1d0 per-vehicle-kind descriptor whose dword[0] is a small enum;
                                   // the descriptor CLASS is TODO (U-2). MED shape / LOW identity.
-    float gripScalar;             // +0x1d4 float (0.2f default 0x00444d05; GetSurfaceGrip 0x00444d76); NAME TODO
-    float f_1d8;                  // +0x1d8 float (fstp 0x00444cff -- inside a shifted-base body, see U-1)
+    sPhysicalSurfaceProps *m_surfaceProps; // +0x1d4 InitialiseObject points at racer->m_surfaceFX
+    int   m_groundedWheels;       // +0x1d8 computed by SendThatCarToTheFudgeFactory
     int   i_1dc;                  // +0x1dc int counter (0x00443e68/85). U-3: may be a Vector if U-1 flips.
     int   i_1e0;                  // +0x1e0 int counter (0x00443e70..0x00443e78). U-3 as above.
     char  gap_1e4[4];             // +0x1e4 address-of only (0x00443f8d) -- unmodelled
@@ -182,6 +182,7 @@ struct cLegoCar : cCar {
     // 0x00442f20 (PS2 PreparePhysics__8cLegoCarFv @0x284aa0) -- seed this frame's force/torque
     // accumulators; three paths (wheels-on-ground / bonus-game mode / base handoff).
     int  PreparePhysics();
+    int  objSlot6(float dt);             // 0x00442730 UpdateObject, PAL 0x00284040
     cLegoCar(sInitLegoCar *init);        // 0x004408a0 (PS2 __ct__8cLegoCarFP12sInitLegoCar)
     int  GetObjectSize();                // 0x00440950 (PS2 cLegoCar::GetObjectSize) -- return 0x2d0
     void RepairChassis(float hp);        // 0x00444580
@@ -192,6 +193,9 @@ struct cLegoCar : cCar {
     // followed by StopSounds 0x00287a10, and the PC has ProcessSounds 0x00444db0 (ending 0x0044515f)
     // immediately followed by this. `Fv` matches the no-arg thiscall DisableCar makes. Declared-only.
     void StopSounds();                   // 0x00445160 (PS2 StopSounds__8cLegoCarFv 0x00287a10)
+    void ProcessSounds();                // 0x00444db0 (PS2 0x002874d0)
+    void SendThatCarToTheFudgeFactory();  // 0x00443cd0 (PS2 0x00285eb0)
+    void FXSmoke();                      // PC shares the empty retail body at 0x00479030
     void RequestKillMotion(float when);  // 0x004449e0
     void PlayAttatchBrickSound();        // 0x004447d0
     void PlayDetatchBrickSound();        // 0x004447e0

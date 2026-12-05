@@ -62,7 +62,9 @@ struct cWheel : cGeneralMobileFadable {
     // at their real offsets instead of +0x5c (the blocker measured above). Extent 0x294 is asserted below.
     // Only the members a reconstructed function reads are NAMED; the rest of the confirmed table stays as
     // gaps until a body needs it (names are repo-local -- no PS2 member names exist).
-    char  gap_180[0x18c - 0x180];      // +0x180..+0x18b inherited cGeneralMobileFadable tail, unmodelled there
+    float m_fadeAmount;               // +0x180..+0x188, same appearance fields as cCar
+    int   m_stealth;                  // cLegoCar::UpdateObject writes these from the racer
+    float m_fadeParameter;
     // +0x18c THE SECOND BASE, cPassiveForceObject (`@396@` thunks; ctor 0x004cd7c0 on `lea [esi+18ch]`).
     // Modelled as an EMBEDDED MEMBER, not a base, because cPassiveForceObject still carries its vptr as an
     // explicit `void *vtable` field (see the note at the top of this struct). Same offset, same size (0x68),

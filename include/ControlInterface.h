@@ -54,6 +54,9 @@ struct cControlInterface {
     // + the mangled name at L1679). NOT variadic. Decodes one controller's mapping table into
     // f10/f11/f12.  PC 0x004b86f0 (0x80d), PS2 0x0021dc00.
     int  PollInputDevice(cController *ctl, unsigned int frame);
+    // PC-only replay files. The race manager passes mode 0 and a file name by reference.
+    void SaveControlData(int mode, const struct sFileName &name);  // 0x004b90b0 [inferred name]
+    void LoadControlData(int mode, const struct sFileName &name);  // 0x004b9190 [inferred name]
     int  ReplayAllowed();                      // FUN_004b9280 (PS2 0x21f210)
     // ATTESTED and UNIQUE in LR2.MAP: cControlInterface::ReadController(cObject*,cControlData&,int,int)
     // (Control Generic.cpp). Two TUs invented cBGCtrlRead / cCtrlIfaceRead views for it, each CASTING
