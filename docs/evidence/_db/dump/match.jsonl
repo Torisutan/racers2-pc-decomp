@@ -854,6 +854,7 @@
 [4438208, "src/award/GoldenBrick.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/award/GoldenBrick.cpp:51 cGoldenBrick::ShutDownObject", "2026-11-27T09:05:49", null]
 [4438208, "src/award/GoldenBrick.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:43:42", null]
 [4439216, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/award/GoldenBrick.cpp:134 int *s = (int *)this;"]
+[4439216, "src/award/GoldenBrick.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T22:33:36", null]
 [4440384, "src/award/GoldenBrick.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/award/GoldenBrick.cpp:148 cGoldenBrick::StartFade", "2026-11-27T09:05:49", null]
 [4440384, "src/award/GoldenBrick.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:43:43", null]
 [4440880, null, "base", null, null, 98.6, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 1/37 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]

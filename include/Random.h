@@ -48,7 +48,13 @@ struct cRandomWrapper {
 // is why every caller subtracts 1.0 before scaling. NAMED 2026-08-01 from the
 // cExplosionSmokingDebris::Initiate twin.
 struct cRandqfloat {
+    unsigned int m_mult;      // +0x00  LCG multiplier [inferred]
+    unsigned int m_inc;       // +0x04  LCG increment [inferred]
+    unsigned int m_biasBits;  // +0x08  float exponent bits (1.0f) [inferred]
+    unsigned int m_mask;      // +0x0c  mantissa mask [inferred]
+    unsigned int m_state;     // +0x10  current LCG state [inferred]
     float rand();     // 0x0043bcb0
 };
+typedef char _chk_cRandqfloat_size[(sizeof(cRandqfloat) == 0x14) ? 1 : -1];
 
 #endif // LR2_RANDOM_H

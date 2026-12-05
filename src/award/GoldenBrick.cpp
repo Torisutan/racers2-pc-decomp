@@ -114,21 +114,12 @@ void cGoldenBrick::GoldenBrickCollected()
 // The pooled 1.0f at 0x0052f2d0 is the ONLY constant in the expression, so the 31p lever applies and it is
 // written as a LITERAL: that is what produces `fld [esp]` / `fsub [pool]` rather than the reverse order.
 //
-// **RESIDUAL: 12 of 14 instructions are byte-identical; the two that differ are the imul's operand
-// PLACEMENT.** The OG loads the MULTIPLIER into the register and uses the SEED as the memory operand
-// (`mov eax,[ecx]` ... `imul eax,[ecx+0x10]`); we get the mirror image. Register-normalized equals skeleton
-// (85.7 both), so by the 32a rule this is operand pairing, not allocation. THREE source spellings were
-// tried and ALL emitted identically -- `s[0] * s[4]`, `s[4] * s[0]`, and hoisting both `s[0]` and `s[1]`
-// into named locals first. **MSVC canonicalises which side of an integer `imul` reaches the register, and
-// source order does not steer it.** The one lever left untried is giving cRandqfloat REAL NAMED FIELDS
-// instead of this int-array cast; that is a layout claim on a header included by a dozen directories, so
-// it is a deliberate decision rather than a probe.
 float cRandqfloat::rand()
 {
-    int *s = (int *)this;
-    s[4] = s[0] * s[4] + s[1];
-    int bits = (s[3] & s[4]) | s[2];
-    return *(float *)&bits - 1.0f;
+    m_state = m_mult * m_state + m_inc;
+    union { unsigned int bits; float value; } result;
+    result.bits = (m_mask & m_state) | m_biasBits;
+    return result.value - 1.0f;
 }
 
 // cGoldenBrick::StartFade(int fade)  (OG 0x0043c140, 0x42 bytes; PS2 0x003524d0) — begin a fade: fade in (fade!=0)
