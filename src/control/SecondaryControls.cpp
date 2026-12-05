@@ -267,9 +267,8 @@ int cSecondaryControls::KeyboardPauseButtonPressed()
     if (IsControllerActive(2) == 0)
         return 0;
     ReadSecondaryControllerData(4);
-    // NAMED INT LOCAL to force the promotion: the OG emits `movsx eax,byte ptr [esi+0x28]`, i.e. the
-    // byte is sign-extended to 32 bits BEFORE the mask. Masking the char expression directly lets
-    // MSVC do it in 8-bit (`mov al,...`) because 0x40 fits in a byte.
-    int b = *(signed char *)&m_edge[2].buttonEdge;   // +0x28: keyboard's button rising-edge, low byte
-    return (b & 0x40) >> 6;
+    // The PC body reads the signed first byte of the +0x28 button-edge mask, then applies the keyboard
+    // pause bit. The typed byte view is in sEdgeControlData; the unsigned mask mirrors the decompiled
+    // expression. SP5 still emits a low-byte load here, so this row remains an unaccepted source floor.
+    return ((int)m_edge[2].buttonEdgeByte0 & 0x40u) >> 6;
 }

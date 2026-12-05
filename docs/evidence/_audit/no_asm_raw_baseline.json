@@ -103,9 +103,6 @@
    "ASM": 14,
    "OFFSET": 77
   },
-  "src/effects/EffectsManager.cpp": {
-   "OFFSET": 1
-  },
   "src/effects/FlameTrail.cpp": {
    "ASM": 1,
    "OFFSET": 5

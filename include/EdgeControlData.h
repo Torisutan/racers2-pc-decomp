@@ -13,7 +13,10 @@ struct cControlData;   // forward (oracle CalculateEdgeValues param; full model 
 
 struct sEdgeControlData {
     unsigned buttons;      // [0] current button mask
-    unsigned buttonEdge;   // [1] button rising-edge mask
+    union {
+        unsigned buttonEdge;       // [1] button rising-edge mask
+        char buttonEdgeByte0; // [1].byte0  signed-by-default char read by PC keyboard pause query [inferred]
+    };
     unsigned analog;       // [2] analog-direction flag mask
     unsigned analogEdge;   // [3] analog rising-edge mask
 
