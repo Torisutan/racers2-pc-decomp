@@ -1017,8 +1017,8 @@ extern cCamera *gCurrentCamera; // 0x00679ef0
 extern float g_fifty530fa0;     // 0x00530fa0
 void cModel::RenderShadowVolume(cRenderObject &object) const
 {
-    if (m_shadowInfo && gCurrentCamera->m_cullingPlanes.IsSphereInside(
-            &object.m_position, g_fifty530fa0 + m_radius))
+    if (m_shadowInfo && IsSphereInside(m_radius + g_fifty530fa0,
+                                       (char *)gCurrentCamera, &object.m_position))
         gpRenderer->shadowCache->Add((eRenderType)1, &object, 0, 0);
 }
 
