@@ -1048,9 +1048,8 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // x87 into that sentence.
 void cExplosionSmokingDebris::SetupParticleTexture(cParticle *p)
 {
-    sParticleTex uv;
-
     if (m_animStep != 0) {
+        sParticleTex uv;
         uv.handle = m_texHandle;
 
         int frame = p->m_frame;
