@@ -17,4 +17,7 @@ enum eTransparencyType {
     TRANSPARENCY_ADDITIVE = 4
 };
 
+// LR2.MAP attests the type; numeric enumerator spelling is [inferred].
+enum eMapType { MAP_TYPE_0 = 0 };
+
 #endif

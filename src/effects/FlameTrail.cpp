@@ -5,20 +5,10 @@
 #include "FlameTrail.h"
 #include "PoolConstants.h"
 
-// cEffectRenderer base subobject init (inlined into the derived ctor): install the base vtable, clear field4,
-// buffer-init the 32 trail records, clear field4428. Forceinline places this member-init BETWEEN the two
-// vtable stores so the base store stays live (same lever as cWorldRain/cWorldSnow).
-cEffectRenderer::cEffectRenderer()
-{
-    field4 = 0;
-    for (int i = 0; i < 32; i++)
-        ArrayConstruct(&trails[i], 0x20, 0x10, TrivialElementCtor);
-    primitive = 0;
-}
-
-// cEffectFlameTrails::cEffectFlameTrails()  (OG 0x00475c90; PS2 __ct__18cEffectFlameTrails) -- base-construct
-// then install the cEffectFlameTrails vtable.
-cEffectFlameTrails::cEffectFlameTrails()
+// OG 0x00475c90; PS2 __ct__18cEffectFlameTrailsFv 0x00359f20.
+// Vector members give every point its implicit constructor; MSVC emits
+// the array construction loop instead of a hand-written helper call.
+cEffectFlameTrails::cEffectFlameTrails() : field4(0), primitive(0)
 {
 }
 
@@ -121,9 +111,9 @@ void cEffectFlameTrails::DropTrail(Vector &pos, Vector &dir, cAtomPhysics *phys,
             Vector p = pos;
             short cnt = tr->m_count;
             sFlameTrailPoint *last = &tr->m_points[cnt - 1];
-            float dx = p.x - last->x;
-            float dy = p.y - last->y;
-            float dz = p.z - last->z;
+            float dx = p.x - last->m_position.x;
+            float dy = p.y - last->m_position.y;
+            float dz = p.z - last->m_position.z;
             if (dz * dz + dy * dy + dx * dx > 25.0f) {
                 tr->m_state = 2;
                 break;

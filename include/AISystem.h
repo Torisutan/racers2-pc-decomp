@@ -139,6 +139,9 @@ struct cAISupervisor : cObject {
     // which pins this arity (its sibling GetAverageCurve ends ret 0x24 for nine).
     void FindNextPoint(cAISection **sec, int *idx, const Vector &pos, Vector &dir,
                        int reverse, int rage, cGeneralMobile *mobile);
+    // PC 0x004b67f0, PAL 0x002c46a0. The last Vector is passed by value.
+    void GetAverageCurve(cAISection **sec, int *idx, const Vector &pos, int forwards,
+                         Vector &dir, int advanceMode, Vector heading);
 };
 typedef char _chk_cAISupervisor_objects[(offsetof(cAISupervisor, m_objects) == 0x88c) ? 1 : -1];
 typedef char _chk_cAISupervisor_size[(sizeof(cAISupervisor) == 0x90c) ? 1 : -1];
@@ -263,7 +266,10 @@ struct cAISection : cObject {
     struct sAINode {
         Vector pos;                  // +0x00
         Vector dir;                  // +0x0c
-        char   _unk18[0xc];          // +0x18
+        float  leftWidth;            // +0x18  [inferred] DecideWhereToGo divides signed offset by side width
+        float  rightWidth;           // +0x1c  [inferred] when running forwards, negative offset uses this side
+        unsigned short slowdown;     // +0x20  [inferred] percent used to lower the corner speed limits
+        unsigned short _unk22;       // +0x22
     } m_nodes[8];                    // +0xa8..+0x1c7
     cAISection(sInitAISection &init);            // 0x004b5680 [declared-only ctor; masked reloc]
     int GetObjectSize();                         // 0x004b56d0 (PS2 cAISection::GetObjectSize) -- return 0x1c8
@@ -273,6 +279,7 @@ struct cAISection : cObject {
     void InitialiseObject();                     // 0x004b56e0
 };
 typedef char _chk_cAISection_nodes[(offsetof(cAISection, m_nodes) == 0xa8) ? 1 : -1];
+typedef char _chk_sAINode_size[(sizeof(cAISection::sAINode) == 0x24) ? 1 : -1];
 typedef char _chk_cAISection_size[(sizeof(cAISection) == 0x1c8) ? 1 : -1];
 // cRegisterAISection -- object-registry factory for cAISection (PS2 cRegisterAISection, AI System.cpp).
 // Anchored 2026-08-05 by the Tier B sweep: PC 0x004b6d20, PS2 0x002c59a0.

@@ -124,12 +124,10 @@ struct cDX8IndexBuffer : cIndexBuffer {
     void *GetD3DBuffer();                         // 0x004ab850
 };
 
-// One 4x4 transform slot of the array at cRenderer+0xc70a4 (stride 0x44 = 17 dwords): BuildTransformSlot
-// (slot 90) writes m[0..16]; m[0], m[4], m[8], m[12] are stored as INTEGER bit patterns (1 / 0 / 0 / 0) and
-// m[13..15] get the integer translation copy, so the element type is a 32-bit union of float and int.
-union uXformWord { float f; int i; };
-struct sXformSlot { uXformWord m[17]; };
-
+// One PC map-transform slot at +0xc70a4: active flag followed by the DX8 matrix.
+// PAL SetMapTypeTransform (0x207260) transposes a 3x3 into the same conceptual record.
+union uXformWord { float f; int i; }; // retained for the unrelated scalar field_c7a2c
+struct sXformSlot { int active; D3DMATRIX matrix; };
 
 struct cPS2Renderer : cRenderer {
     virtual int Initialise();   // slot   0  -> PC 0x004ac130
@@ -211,14 +209,14 @@ struct cPS2Renderer : cRenderer {
     virtual int RenderPolygon(int);   // slot  80  -> PC 0x004e0db0
     virtual void SetupParticleRendering(int, eTransparencyType, float, float); // slot 81, PC 0x004df6b0
     virtual void RenderParticle(cParticle &);   // slot 82, PC 0x004df7d0
-    virtual int RenderParticleSetup(int);   // slot  83  -> PC 0x004df6e0
+    virtual void RenderParticleSetup(cParticle &);   // slot  83  -> PC 0x004df6e0
     virtual int RenderShadowVolume(int);   // slot  84  -> PC 0x004dffb0
     virtual int RenderShadow();   // slot  85  -> PC 0x004e00d0
     virtual int GetShadowBuffer();   // slot  86  -> PC 0x004ac0d0
     virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int);   // slot  87  -> PC 0x004ac0e0
     virtual int DeletePlatformSpecificGeometry(int);   // slot  88  -> PC 0x00403930
     virtual int GetPlatformSpecificGeometry(int, int, int);   // slot  89  -> PC 0x004abdd0
-    virtual int SetMapTypeTransform(int, int, int);   // slot  90  -> PC 0x004e18a0
+    virtual void SetMapTypeTransform(eMapType, Matrix &, Vector &);   // slot  90  -> PC 0x004e18a0
     virtual int GetNumScreenResolutions();   // slot  91  -> PC 0x004ad5a0
     virtual int GetScreenResolution(int, int, int, int, int);   // slot  92  -> PC 0x004ad5c0
     virtual int SetScreenResolution(int, int, int, int);   // slot  93  -> PC 0x004ad640
@@ -297,7 +295,7 @@ struct cPS2Renderer : cRenderer {
     cSub245e8         sub245e8;                    // +0x245e8  (slot 76 forwards to it)
     char              _pad245e9[0x25148 - 0x245e9];
     cRenderSetupCache renderSetupCache;              // +0x25148
-    char              _pad285d8[0x8b3e8 - 0x285d8];
+    char              _cacheToIndexPool[0x8b3e8 - 0x25148 - sizeof(cRenderSetupCache)];
     cDX8IndexBuffer   indexBuffers[5000];         // +0x8b3e8 .. 0xc5d68 (ctor loop: 0x1388 x `call 0x004abe30`)
     char              _pad2b3[0xc6268 - 0xc5d68]; // +0xc5d68
     int               counterC6268;                // +0xc6268  slot 41 inc/dec, slot 42 tests > 0 (unsigned)
@@ -321,6 +319,12 @@ struct cPS2Renderer : cRenderer {
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
     char              _pad3b[0xc7eec - 0xc7a30];  // +0xc7a30
     int               field_c7eec;                 // +0xc7eec  slot 86 getter
+    int               _unknownC7ef0;
+    int               particleVertexCount;         // +0xc7ef4 [inferred]
+    IDirect3DVertexBuffer8 *particleVB;              // +0xc7ef8
+    int               _unknownC7efc;
+    BYTE             *particleData;                // +0xc7f00 Lock output
+
 
 
     // Existing PC helper names [inferred]; shared ownership replaces the local class.
@@ -333,6 +337,7 @@ struct cPS2Renderer : cRenderer {
         }
     }
 
+    void FlushParticles(); // 0x004df760 [inferred]
     void SetRenderState(DWord state, DWord value);
     void SetTextureStageState(DWord stage, DWord type, DWord value);
     void SetTexCoordTransformStages(int mode);
@@ -370,7 +375,6 @@ struct cPS2Renderer : cRenderer {
     int   SunIsVisibleAt(int a, int b, int c);    // slot 43 (stub -> 0)
     HRESULT EndScene();                           // slot 4  (pDevice->EndScene forwarder)
     int  PresentAndInvalidate();                  // slot 9  (Present + invalidate sampler cache)
-    void BuildTransformSlot(int idx, float *mat, int *trans);  // slot 90 (build matrix @+0xc70a4[idx])
     int  Get814Shr20();                           // slot 101 (field_814 >> 0x14)
     void CommitWorldMatrix();                     // slot 13 (copy stored matrix -> device SetTransform)
     void SetColorC6274(sFogColor color);          // slot 48 (unpack RGBA -> 4 floats @+0xc6278)
@@ -386,6 +390,18 @@ struct cPS2Renderer : cRenderer {
     int   Get7ec();                               // slot 97 (int getter @+0x7ec)
     int   GetBit7f0();                            // slot 102 (bit 5 of @+0x7f0, inverted)
 };
+// FUN_004ae310 -- write-through texture-stage-state cache, keyed by (stage<<5)|type. `inline` so the
+// compiler treats it the way the OG's class-body member was treated: repeated calls in
+// ResetTextureStages inline until the per-caller budget is spent, then emit as real calls.
+inline void cPS2Renderer::SetTextureStageState(DWord stage, DWord type, DWord value)
+{
+    DWord *p = &tssShadow[(stage << 5) | type];
+    if (*p != value) {
+        *p = value;
+        pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)type, value);
+    }
+}
+
 typedef char _chk_ps2r_cache[(offsetof(cPS2Renderer, renderSetupCache) == 0x25148) ? 1 : -1];
 typedef char _chk_ps2r_dev[(offsetof(cPS2Renderer, pDevice) == 0x7b0) ? 1 : -1];
 typedef char _chk_ps2r_lights[(offsetof(cPS2Renderer, lights) == 0xc6290) ? 1 : -1];

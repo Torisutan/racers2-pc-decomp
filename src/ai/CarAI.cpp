@@ -5,6 +5,9 @@
 #include "Maths.h"      // Vector, Quaternion::CreateLineOfSightOri
 #include "Random.h"     // cRandomWrapper::GetRandomWrapper (UseNemesis inlines its LCG)
 #include "LegoCar.h"    // cLegoCar -- the driven mobile (racer back-link @+0x1bc, MrHatesHatesYouAll)
+#include "LegoRacer.h"
+#include "RaceData.h"
+#include <math.h>
 // Local externs rather than IntConstants.h / WeaponNemesis.h: a same-name/same-type declaration
 // mangles identically, so it costs no symbol and avoids a header that redefines placement new here.
 extern int   DAT_005320b4;   // 0x005320b4 = 0.1f as a bit pattern (IntConstants.cpp)
@@ -816,6 +819,172 @@ int cCarAIObject::DoPowerupCollect()
     *(float *)(t + 0x314) = lateral;
     *(int *)(t + 0x26c) = 1;
     return 1;
+}
+
+// PC 0x00456a00, PAL 0x0027d600 (Car AI.cpp).
+void cCarAIObject::DecideWhereToGo(float dt)
+{
+    const cAISection::sAINode *node = 0;
+    if (m_supervisor->m_i58 > 0 && m_section)
+        node = &m_section->m_nodes[m_sectionNode];
+
+    Vector direction;
+    Vector axis;
+    if (m_state == 1) {
+        Vector heading;
+        if (m_velocity.x == 0.0f && m_velocity.z == 0.0f) {
+            const Matrix *matrix = m_mobile->GetRotationMat();
+            heading = Vector(matrix->m[2], matrix->m[5], matrix->m[8]);
+        } else {
+            heading = m_velocity;
+        }
+        if (m_supervisor->m_i58 > 0 && m_section) {
+            m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(),
+                                          m_forwards, direction, m_i2ac, heading);
+        } else {
+            direction = m_steeringDirection;
+        }
+    } else {
+        direction = m_steeringDirection;
+    }
+
+    const Matrix *matrix = m_mobile->GetRotationMat();
+    axis = Vector(matrix->m[2], matrix->m[5], matrix->m[8]);
+    if (direction.x * direction.x + direction.z * direction.z + direction.y * direction.y < 0.001f)
+        direction = Vector(0.0f, 0.0f, 1.0f);
+    if (axis.x * axis.x + axis.z * axis.z + axis.y * axis.y < 0.001f)
+        axis = Vector(0.0f, 0.0f, 1.0f);
+    axis.Normalise();
+    direction.Normalise();
+
+    float alignment = direction.x * axis.x + direction.z * axis.z + direction.y * axis.y;
+    if (alignment > 1.0f)
+        alignment = 1.0f;
+    else if (alignment < -1.0f)
+        alignment = -1.0f;
+    float steer = (float)sqrt(1.0f - alignment);
+
+    matrix = m_mobile->GetRotationMat();
+    axis = Vector(matrix->m[0], matrix->m[3], matrix->m[6]);
+    if (axis.x * axis.x + axis.z * axis.z + axis.y * axis.y < 0.001f)
+        axis = Vector(1.0f, 0.0f, 0.0f);
+    axis.Normalise();
+    float side = direction.x * axis.x + direction.z * axis.z + direction.y * axis.y;
+    if (steer < 0.2f)
+        m_aheadDist += dt;
+    else
+        m_aheadDist = 0.0f;
+    if (side < 0.0f)
+        steer = -steer;
+
+    if (m_state == 1 && node) {
+        axis = node->pos;
+        const Vector *position = m_mobile->GetPosition();
+        axis.x -= position->x;
+        axis.y -= position->y;
+        axis.z -= position->z;
+
+        matrix = m_mobile->GetRotationMat();
+        Vector up(matrix->m[1], matrix->m[4], matrix->m[7]);
+        Vector tangent = node->dir;
+        if (!m_forwards) {
+            tangent.x = -tangent.x;
+            tangent.z = -tangent.z;
+        }
+        Vector lateral(up.y * tangent.z - up.z * tangent.y,
+                       up.z * tangent.x - up.x * tangent.z,
+                       up.x * tangent.y - up.y * tangent.x);
+        if (lateral.x * lateral.x + lateral.z * lateral.z + lateral.y * lateral.y < 0.001f)
+            lateral = Vector(0.0f, 1.0f, 0.0f);
+        else
+            lateral.Normalise();
+
+        float distance = lateral.x * axis.x + lateral.z * axis.z + lateral.y * axis.y;
+        float leftWidth = node->leftWidth;
+        float rightWidth = node->rightWidth;
+        float distanceFromLine;
+        if (distance < 0.0f) {
+            distanceFromLine = -distance;
+            m_trackOffset = distance / (m_forwards ? rightWidth : leftWidth);
+        } else {
+            distanceFromLine = distance;
+            m_trackOffset = distance / (m_forwards ? leftWidth : rightWidth);
+        }
+        if (m_pathOffset > 5.0f) {
+            m_pathOffsetStart = *m_mobile->GetPosition();
+            m_pathOffset = m_trackOffset;
+        }
+        steer -= (m_pathOffset - m_trackOffset) * 0.6f;
+        UpdateDesiredPathOffset();
+
+        float offset = m_trackOffset;
+        if (offset < 0.0f)
+            offset = -offset;
+        if (distanceFromLine < 10.0f && offset > 0.9f && m_speed > 20.0f) {
+            m_control.m_buttons[1] |= 2;
+            steer *= 1.0f + m_targetDist;
+            m_stateTimer += dt;
+        } else if (offset > 1.0f) {
+            m_control.m_buttons[1] &= ~1;
+            steer *= 1.0f + m_targetDist;
+            m_stateTimer += dt;
+        } else {
+            m_control.m_buttons[1] &= ~2;
+            m_control.m_buttons[1] |= 1;
+            m_control.m_buttons[1] &= ~4;
+            m_stateTimer = 0.0f;
+        }
+        if (offset > 0.5f)
+            m_aheadDist = 0.0f;
+
+        unsigned short slowdown = node->slowdown;
+        float corner = slowdown * 0.01f;
+        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3)
+            corner *= 1.0f + static_cast<cLegoCar *>(m_mobile)->racer->m_cornerSpeedBias;
+        corner = 1.0f - corner;
+        float coastSpeed;
+        float brakeSpeed;
+        if (gpRaceData->m_world == 1) {
+            coastSpeed = (60.0f - 15.0f) * corner + 15.0f;
+            brakeSpeed = (60.0f - 25.0f) * corner + 25.0f;
+        } else {
+            coastSpeed = (60.0f - 20.0f) * corner + 20.0f;
+            brakeSpeed = (60.0f - 35.0f) * corner + 35.0f;
+        }
+        if (slowdown) {
+            if (slowdown > 50)
+                m_aheadDist = 0.0f;
+            if (brakeSpeed < m_speed)
+                m_control.m_buttons[1] |= 2;
+            else if (coastSpeed < m_speed)
+                m_control.m_buttons[1] &= ~1;
+        }
+        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && coastSpeed < m_speed &&
+            static_cast<cLegoCar *>(m_mobile)->bestSlip > 4.0f)
+            m_control.m_buttons[1] &= ~1;
+        if (!(m_control.m_buttons[1] & 16) && m_speed > m_speedThreshold)
+            m_control.m_buttons[1] &= ~1;
+
+        if (m_stateTimer > 1.5f) {
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+            m_state = 7;
+        }
+    }
+
+    if ((unsigned char)(m_mobile->m_objControl >> 13) != 3) {
+        if (steer > 0.1f)
+            steer = 1.0f;
+        else if (steer < -0.1f)
+            steer = -1.0f;
+        m_control.m_buttons[1] &= ~2;
+        m_control.m_buttons[1] |= 1;
+        m_desiredPathOffset = 0.0f;
+    }
+
+    float clamped = steer < -1.0f ? -1.0f : steer > 1.0f ? 1.0f : steer;
+    m_control.m_axis[0] = (signed char)(int)(clamped * 127.0f);
 }
 
 // cCarAIObject::~cCarAIObject() [scalar deleting destructor]  (OG 0x00455d20, 0x33 bytes) -- MSVC ??_G.

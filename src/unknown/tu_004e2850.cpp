@@ -1601,3 +1601,27 @@ int cPS2Renderer::IsDotProduct3Available()
 {
     return renderSetupCache.IsTextureOperationAvailable(D3DTOP_DOTPRODUCT3);
 }
+
+// PC 0x004e1dd0; PC-only DX8 map setup, names inferred.
+int cRenderSetupCache::AreMapOperationsAvailable(int mapType)
+{
+    if (IsTextureOperationAvailable(m_mapStages[mapType].colourOp) &&
+        IsTextureOperationAvailable(m_mapStages[mapType].alphaOp))
+        return 1;
+    return 0;
+}
+
+// PC 0x004e1c30; discard the enabled map with the highest priority value.
+// The PC compares unsigned priorities and chooses the later map on ties.
+unsigned int cRenderSetupCache::RemoveHighestPriorityMap(unsigned int mapTypes)
+{
+    unsigned int selected = 0;
+    unsigned int priority = 0;
+    for (unsigned int i = 0; i < 10; ++i) {
+        if (priority <= m_mapCapabilities[i].priority && (mapTypes & (1 << i))) {
+            priority = m_mapCapabilities[i].priority;
+            selected = i;
+        }
+    }
+    return mapTypes & ~(1 << selected);
+}

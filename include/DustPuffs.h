@@ -23,8 +23,9 @@ extern void Fatal(const char *fmt, ...);        // 0x004ab2a0 (assert/fatal-erro
 // cRenderer::LoadTexture view (loads a named texture -> handle); uniquely named to avoid touching the spine.
 
 // cEffectDustPuffs — flat layout (the cEffectRenderer base is abstract, vtable-only). 512 particle slots.
-struct cEffectDustPuffs {
-    void      *vtable;          // +0x00
+#include "EffectRenderer.h"
+
+struct cEffectDustPuffs : cEffectRenderer {
     // The slots hold cParticle*, not raw memory. THREE oracle signatures say so and they agree:
     // cEffectDustPuffs::ParticleIsValid(cParticle*) and ::UpdateParticle(cParticle*) (this class), and
     // cParticleManager::FreeParticle(cParticle*), which is handed particles[index] directly. Typing the
@@ -40,6 +41,7 @@ struct cEffectDustPuffs {
     cEffectDustPuffs();
 
     void Initialise();                    // 0x00470740 (vtable slot 0): zero all 512 slots, load the dust texture
+    int Update();                        // 0x00470850, PS2 0x00300120
     void Render();                        // 0x004709e0 (PS2 cEffectDustPuffs::Render, vtable slot 2)
     void RenderDirectly(void *ctx);       // 0x00470a00 (PS2 RenderDirectly__17cEffectDustPuffsFPv 0x00300400)
     int  IsInitialised();                 // 0x004707b0 (PS2 cEffectDustPuffs::IsInitialised const) -- tex != -1

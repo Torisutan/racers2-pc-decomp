@@ -30,22 +30,10 @@ struct sMatAnimEntry {
     cMaterialAnimator animator;      // +0x00
     unsigned char     name[8];       // +0x04  passed straight to GetMaterial(unsigned char*)
 };
-// cMaterial's animator-clear helper (0x004c06a0). The PS2 INLINES this test-and-clear at the end of
-// UnregisterMaterialAnimator; the PC extracted it, so it has no PS2 name of its own -- declared-only.
-struct cMaterialAnimSlot { void ClearAnimator(cMaterialAnimator fn); };   // 0x004c06a0
 struct sTextureBind;
 struct sShadowGrowArray;
 struct cBaseTexture;
-
-// A resource carrying an OPTIONAL reset hook at +0x54, called as a plain __cdecl fn(resource, mode).
-// UpdateResources drives every entry twice: mode 3 then mode 1.
-struct cTexResource;
-typedef void (*cTexResourceHook)(cTexResource *r, int mode);
-struct cTexResource { char _pad[0x54]; cTexResourceHook hook; };   // +0x54
-
-// The object each releaseList entry points AT (the entry is a pointer to a pointer). Only its vtable
-// slot 2 (+0x8) is reached from here.
-struct cTexResetable { virtual void v0() {} virtual void v1() {} virtual void Reset(); };
+struct cMultiFrameTexture;
 
 // Renderer.cpp-local 4-byte BGRA -- the sret return type of ConvertHSVToBGR (see the note in the .cpp:
 // the OG returns it through a hidden pointer, which a 4-byte POD would not do).
@@ -153,14 +141,14 @@ struct cRenderer {
     virtual int RenderPolygon(int) = 0;   // slot  80  -> PC 0x004e0db0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual void SetupParticleRendering(int, eTransparencyType, float, float) = 0; // slot 81, PC 0x004df6b0
     virtual void RenderParticle(cParticle &) = 0;   // slot 82, PC 0x004df7d0
-    virtual int RenderParticleSetup(int) = 0;   // slot  83  -> PC 0x004df6e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void RenderParticleSetup(cParticle &) = 0;   // slot 83, PC 0x004df6e0; PAL 0x002ca180
     virtual int RenderShadowVolume(int) = 0;   // slot  84  -> PC 0x004dffb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int RenderShadow() = 0;   // slot  85  -> PC 0x004e00d0
     virtual int GetShadowBuffer() = 0;   // slot  86  -> PC 0x004ac0d0
     virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int) = 0;   // slot  87  -> PC 0x004ac0e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
     virtual int DeletePlatformSpecificGeometry(int) = 0;   // slot  88  -> PC 0x00403930 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int GetPlatformSpecificGeometry(int, int, int) = 0;   // slot  89  -> PC 0x004abdd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
-    virtual int SetMapTypeTransform(int, int, int) = 0;   // slot  90  -> PC 0x004e18a0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
+    virtual void SetMapTypeTransform(eMapType, Matrix &, Vector &) = 0;   // slot 90, PC 0x004e18a0; PAL 0x00207260
     virtual int GetNumScreenResolutions() = 0;   // slot  91  -> PC 0x004ad5a0
     virtual int GetScreenResolution(int, int, int, int, int) = 0;   // slot  92  -> PC 0x004ad5c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (5) is measured]
     virtual int SetScreenResolution(int, int, int, int) = 0;   // slot  93  -> PC 0x004ad640 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
@@ -187,10 +175,10 @@ struct cRenderer {
     cMaterial      *materials;             // +0x88   material heap array (stride 0x5c)
     sTextureBind   *binds;                 // +0x8c   texture-bind handle array (stride 8)
     int             bindCount;             // +0x90
-    char           _pad94[0x98 - 0x94];    // +0x94
+    cMultiFrameTexture *multiFrameTextures; // +0x94, 32 animated texture records
     sTextureBind  **releaseList;           // +0x98   binds whose tex needs release/reset
     int             releaseCount;          // +0x9c
-    cTexResource  **resourceList;          // +0xa0   resources with an optional reset hook @+0x54
+    cMaterial     **resourceList;          // +0xa0   materials with animator callbacks @+0x54
     int             resourceCount;         // +0xa4
     sMatAnimEntry  *animators;             // +0xa8   registered material animators (stride 0xc)
     int             animatorCount;         // +0xac

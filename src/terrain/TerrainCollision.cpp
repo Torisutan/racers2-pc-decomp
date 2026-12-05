@@ -8,9 +8,23 @@
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split; this TU owns GetPmin/GetPmax)
+#include "scFileRead.h"  // scTerrain and its embedded scMesh
 
 #include <limits.h>
 #include <math.h>
+
+// PC 0x004c4cb0, PAL 0x00311170.
+void cTerrain2::BuildCollisionTerrain(scTerrain &terrain, const Vector &centre, float radius)
+{
+    int minX, minZ, maxX, maxZ;
+    GetTerrainCoverage(centre, radius, minX, minZ, maxX, maxZ);
+    if (maxX > minX && maxZ > minZ) {
+        BuildCollisionMesh(terrain, minX, minZ, maxX, maxZ, centre.y - radius);
+    } else {
+        terrain.m_mesh.m_numVertices = 0;
+        terrain.m_mesh.m_numTriangles = 0;
+    }
+}
 
 // PC's FISTP rounds to nearest, with ties going to the even integer.
 static inline int RoundTerrainSample(float value)

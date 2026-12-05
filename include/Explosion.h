@@ -186,20 +186,7 @@ typedef char _chk_cExplosionManager_latch[((unsigned)&((cExplosionManager *)0)->
 // cEffectRenderer -> cExplosionRenderer: the REAL abstract bases of the effect family (04.12.2026).
 // PC vtable 0x00532db0 (cExplosionRenderer): slots 0/1/2/4 = _purecall 0x0051a08f, slot 3 = the empty
 // RenderDirectly stub 0x00403930 (PS2 cEffectRenderer::RenderDirectly, 8 B), slot 5 = the empty
-// Reinitialise stub 0x004038d0 (PS2 cExplosionRenderer::Reinitialise, 8 B). PS2 twin of the SmokingDebris
-// ctor (0x002efce0) stores vt cEffectRenderer, vt cExplosionRenderer, `sw zero,4(a0)`, own vt: so the +0x04
-// clear is cExplosionRenderer's ctor body and cEffectRenderer's ctor is implicit. On PC MSVC emits
-// `[+4]=0; [0]=vt` with the dead base vptr stores eliminated -- the OG 0x00473aa0 / 0x00473be0 shape
-// (measured 04.12.2026). Explosion-family only: Rain.h/Snow.h/FlameTrail.h carry their own flattened
-// TU-local cEffectRenderer views and are never included together with this header.
-struct cEffectRenderer {
-    virtual void Initialise() = 0;              // slot 0 (+0x00)
-    virtual int  Update() = 0;                  // slot 1 (+0x04)
-    virtual void Render() = 0;                  // slot 2 (+0x08)
-    virtual void RenderDirectly(void *) {}      // slot 3 (+0x0c)
-    virtual void Shutdown() = 0;                // slot 4 (+0x10)
-    virtual void Reinitialise() = 0;            // slot 5 (+0x14)
-};
+#include "EffectRenderer.h"
 
 // Shared intermediate base (PS2 cExplosionRenderer). The out-of-line PC constructor is 0x00473aa0.
 // Its field initializer and derived-class inlining under SP5 /Ob2 reproduce the original constructor stores.

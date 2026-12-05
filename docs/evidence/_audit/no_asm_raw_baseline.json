@@ -111,9 +111,6 @@
    "ASM": 14,
    "OFFSET": 77
   },
-  "src/effects/DustPuffs.cpp": {
-   "OFFSET": 3
-  },
   "src/effects/EffectsManager.cpp": {
    "OFFSET": 1
   },
@@ -320,9 +317,7 @@
    "OFFSET": 2
   },
   "src/textures/Textures.cpp": {
-   "ASM": 1,
-   "CHARARITH": 1,
-   "OFFSET": 6
+   "ASM": 1
   },
   "src/timing/Timing.cpp": {
    "ASM": 3

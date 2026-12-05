@@ -151,9 +151,10 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int GetSupportPoint(const Vector &pos, Vector &support, Vector &normal); // 0x004c4200, PAL 0x00310530
     virtual void GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector &pos, float radius);
     void GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, sPhysicalSurfaceProps &out);
-    // FUN_004c4cb0 (PS2 0x311170) [Terrain Collision.cpp] [declared-only] -- fill the scTerrain's mesh with the
-    // terrain triangles inside the sphere (centre, radius). Called by scTerrain::Intersect(const scSphere&).
-    void  BuildCollisionTerrain(struct scTerrain &t, const Vector &centre, float radius);
+    // Both methods use terrain-local coordinates. The mesh builder takes grid bounds.
+    void  BuildCollisionTerrain(struct scTerrain &t, const Vector &centre, float radius); // PC 0x004c4cb0, PAL 0x00311170
+    void  BuildCollisionMesh(struct scTerrain &t, int minX, int minZ, int maxX, int maxZ,
+                             float minHeight); // PC 0x004c4bf0, PAL 0x00311070 [declared-only]
 };
 
 // Build-time guard for the layout note above: the base subobject must be exactly 0x5c so dataDir keeps its

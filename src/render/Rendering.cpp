@@ -55,6 +55,7 @@
 #include "Texture.h"   // cPS2Texture -- the element type of the renderer's 800-entry texture array
 
 #include "PS2Renderer.h"
+#include "Maths.h"
 
 int g_hr; // 0x00653078
 
@@ -92,18 +93,6 @@ inline void cPS2Renderer::SetRenderState(DWord state, DWord value)
 }
 
 void (cPS2Renderer::* g_keepSetRenderState)(DWord, DWord) = &cPS2Renderer::SetRenderState;
-
-// FUN_004ae310 -- write-through texture-stage-state cache, keyed by (stage<<5)|type. `inline` so the
-// compiler treats it the way the OG's class-body member was treated: repeated calls in
-// ResetTextureStages inline until the per-caller budget is spent, then emit as real calls.
-inline void cPS2Renderer::SetTextureStageState(DWord stage, DWord type, DWord value)
-{
-    DWord *p = &tssShadow[(stage << 5) | type];
-    if (*p != value) {
-        *p = value;
-        pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)type, value);
-    }
-}
 
 // FUN_004adba0 [inferred -- PC-only DX8 full render-state reset, no PS2 twin] -- invalidate the render-
 // state / texture-stage / sampler shadow caches (fill with the 0x12345678 sentinel), then re-program the
@@ -681,30 +670,21 @@ int cPS2Renderer::Predicate100()
     return 0;
 }
 
-// FUN_004e18a0 (cRenderer vtable slot 90) [inferred -- PC-only, no PS2 twin] -- build a 4x4 transform in
-// the matrix array at this+0xc70a4 (stride 0x44): transpose-copy the 3x3 `mat` (float FLD/FSTP), copy the
-// 3-word translation `trans` (integer), zero the fourth column, set the homogeneous 1s, mark dirty.
-void cPS2Renderer::BuildTransformSlot(int idx, float *mat, int *trans)
+// 0x004e18a0. PAL 0x00207260: transpose the 3x3 into the DX8 map transform.
+void cPS2Renderer::SetMapTypeTransform(eMapType idx, Matrix &mat, Vector &trans)
 {
-    uXformWord *dst = xformSlots[idx].m;
-
-    dst[1].f  = mat[0];
-    dst[2].f  = mat[3];
-    dst[3].f  = mat[6];
-    dst[5].f  = mat[1];
-    dst[6].f  = mat[4];
-    dst[7].f  = mat[7];
-    dst[9].f  = mat[2];
-    dst[10].f = mat[5];
-    dst[11].f = mat[8];
-    dst[13].i = trans[0];
-    dst[14].i = trans[1];
-    dst[15].i = trans[2];
-    dst[12].i = 0;
-    dst[8].i  = 0;
-    dst[4].i  = 0;
-    dst[16].f = 1.0f;
-    dst[0].i  = 1;
+    sXformSlot &slot = xformSlots[idx];
+    for (unsigned row = 0; row < 3; row++)
+        for (unsigned col = 0; col < 3; col++)
+            slot.matrix.m[row][col] = mat.m[col * 3 + row];
+    slot.matrix._41 = trans.x;
+    slot.matrix._42 = trans.y;
+    slot.matrix._43 = trans.z;
+    slot.matrix._34 = 0.0f;
+    slot.matrix._24 = 0.0f;
+    slot.matrix._14 = 0.0f;
+    slot.matrix._44 = 1.0f;
+    slot.active = 1;
     xformDirty = 1;
 }
 
@@ -1741,3 +1721,36 @@ int cPS2Renderer::IsMultiTextureAvailable()
     return 0;
 }
 
+
+#include "Particles.h"
+
+// 0x004df6b0. PAL 0x002c9950: PC binds state through DX8 and ignores the sizes.
+void cPS2Renderer::SetupParticleRendering(int texture, eTransparencyType mode, float, float)
+{
+    FlushParticles();
+    SetTransparency(mode);
+    PrepareMovieTexture(texture);
+}
+
+// 0x004df6e0. PAL 0x002ca180 uses the same calls after a platform-specific depth test.
+void cPS2Renderer::RenderParticleSetup(cParticle &particle)
+{
+    float width = particle.m_f38;
+    float height = particle.m_size;
+    SetupParticleRendering(particle.m_tex.handle, particle.m_mode, width, height);
+    RenderParticle(particle);
+}
+
+// 0x004df760. [inferred] Flush batched particle quads, then discard/relock their VB.
+// This is a PC DX8 operation; the PS2 setup uses its GS stream instead.
+HRESULT g_particleDrawResult; // 0x0067bd58
+void cPS2Renderer::FlushParticles()
+{
+    if (particleVertexCount != 0) {
+        particleVB->Unlock();
+        g_particleDrawResult = pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
+            particleVertexCount, 0, particleVertexCount >> 1);
+        particleVertexCount = 0;
+        particleVB->Lock(0, 0x10000, &particleData, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
+    }
+}

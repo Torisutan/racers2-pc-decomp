@@ -40,6 +40,22 @@ struct sRenderSetup {
     int               m_numStages;   // +0xc0 (ProcessAndRenderGeometry loops this many passes)
 };
 
+// PC-only map capabilities, filled by Initialise and read by map selection.
+// [inferred names] 0x4e1c30 walks priorities at stride 8; 0x4e1dd0 checks
+// colour/alpha operations at stride 0x1c.
+struct sMapCapability {
+    int available;
+    unsigned int priority;
+};
+
+struct sMapTextureStage {
+    D3DTEXTUREOP colourOp;
+    DWORD colourArg1, colourArg2;
+    D3DTEXTUREOP alphaOp;
+    DWORD alphaArg1, alphaArg2;
+    int flags;
+};
+
 // The cache, embedded in cPS2Renderer at +0x25148.
 struct cRenderSetupCache {
     sRenderSetup m_setups[32];      // +0x0000
@@ -49,9 +65,13 @@ struct cRenderSetupCache {
     int          m_numNodes;        // +0x3484
     int          m_savedSetups;     // +0x3488 snapshot taken by Alloc, restored by Submit on rejection
     int          m_savedNodes;      // +0x348c
+    sMapCapability m_mapCapabilities[10]; // +0x3490
+    sMapTextureStage m_mapStages[10];     // +0x34e0
 
     int IsTextureOperationAvailable(D3DTEXTUREOP op); // PC 0x004e1c80 [inferred]
     void Initialise(); // PC 0x004e1960 [inferred]
+    int AreMapOperationsAvailable(int mapType); // PC 0x004e1dd0 [inferred]
+    unsigned int RemoveHighestPriorityMap(unsigned int mapTypes); // PC 0x004e1c30 [inferred]
     sRenderSetup *Lookup(int mapTypes);                                       // 0x004e24c0
     sRenderSetup *Alloc(int mapTypes);                                        // 0x004e27c0
     void AttachTable(sRenderSetup *s, int stage, sStateCmd *tbl, int n);      // 0x004e5eb0
@@ -59,6 +79,7 @@ struct cRenderSetupCache {
     int  BuildRenderSetup(cRenderGroup *rg, int param_3);                     // 0x004e2850
 };
 
-typedef char RenderSetupCacheSizeCheck[(sizeof(cRenderSetupCache) == 0x3490) ? 1 : -1];
+// Known extent from the map-stage array. Further cache fields remain unmodelled.
+typedef char RenderSetupCacheSizeCheck[(sizeof(cRenderSetupCache) == 0x35f8) ? 1 : -1];
 
 #endif

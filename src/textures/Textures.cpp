@@ -27,13 +27,11 @@ void cMaterialProps::SetAnimName(char *name)
     strcpy(this->name, name);
 }
 
-// cBaseTexture::UsesDefaultSkyBox()  (OG 0x004abe80, 0x0c bytes)
+// cTexture::UsesDefaultSkyBox()  (OG 0x004abe80, 0x0c bytes)
 // Return bit 1 of the flag byte @+0x90.
-int cBaseTexture::UsesDefaultSkyBox()
+int cTexture::UsesDefaultSkyBox()
 {
-    // Only ever called on a cTexture (the flag byte is cTexture's @+0x90; cMultiFrameTexture keeps its frame
-    // table there), so the base method reads it through the derived class.
-    return (static_cast<cTexture *>(this)->m_texFlagsLo >> 1) & 1;
+    return (m_texFlagsLo >> 1) & 1;
 }
 
 // cTexture::Initialise(name, type, flag)  (OG 0x004bfce0, 0x8d bytes)
@@ -65,10 +63,6 @@ int cMultiFrameTexture::IsAnimated()
     return 1;
 }
 
-// The singleton pointer @0x00549dfc is `gpRenderer` (Textures.h declares it; src/render/Rendering.cpp
-// defines it). This TU used to DEFINE its own `g_texMgr` for the same address -- two objects for one OG
-// global (alias/duplicate-definition fix 2026-07-30). The cTextureManager view is reached by cast below.
-
 // cAtomPhysics::PhysicsDeltaMS — the per-frame physics delta in ms (PS2: Rigid Physics.cpp @0x387908).
 extern float PhysicsDeltaMS;                        // @0x00579114
 
@@ -85,15 +79,10 @@ extern float PhysicsDeltaMS;                        // @0x00579114
 // purpose was to drag the expression back to signed so the `sar` came out. With `int` the cast is
 // unnecessary and the bytes are unchanged.
 //
-// This matters more than a spelling: the function is reached ONLY through the vtable slot @0x005363a8
-// (no `e8` call site anywhere in .text). We model cMultiFrameTexture as a base-less struct, so nothing
-// depends on the override today -- but the moment cBaseTexture is modelled as its base, an `unsigned int`
-// parameter would NOT override `cBaseTexture::SetAnimationFrame(int)`; it would be a separate overload
-// and the slot would silently keep the base stub.
 void cMultiFrameTexture::SetAnimationFrame(int frame)
 {
     int idx = (m_numFrames * (frame & 0xffff)) >> 16;
-    ((cTextureManager *)gpRenderer)->SetFrame(field4, m_frames[idx]);
+    gpRenderer->SetupTextureRedirection(field4, m_frames[idx]);
 }
 
 // cMultiFrameTexture::Update()  (OG 0x004c03c0, 0x81 bytes)
@@ -112,7 +101,7 @@ void cMultiFrameTexture::Update()
         int count = m_numFrames;
         for (int i = 0; i < count; i++) {
             if (phase < m_frameEnd[i]) {
-                ((cTextureManager *)gpRenderer)->SetFrame(field4, m_frames[i]);
+                gpRenderer->SetupTextureRedirection(field4, m_frames[i]);
                 return;
             }
         }
@@ -124,13 +113,13 @@ void cMultiFrameTexture::Update()
 // cTexture::Remove@0x20e650 dispatches the same handle through the renderer's release path.
 void cTexture::Remove()
 {
-    ((cTextureManager *)gpRenderer)->v57(field4);
+    gpRenderer->RemoveTexture(field4);
 }
 
 // cMultiFrameTexture::Initialise(name)  (OG 0x004c0070, 0x50 bytes)
 // Copy the animation name into the @+8 buffer, then load the (currently-staged) texture named by the
 // shared scratch buffer and store its handle @+4. Returns 1. (PS2 cMultiFrameTexture::Initialise@0x20e670.)
-int cMultiFrameTexture::Initialise(char *name)
+int cMultiFrameTexture::Initialise(const char *name)
 {
     strcpy(m_name, name);
     field4 = gpRenderer->LoadTexture(DAT_553888, 0, 0, 0, 0);
@@ -268,7 +257,7 @@ sTextureBind *cRendererBindScan::GetTextureBind(int idx, int maptype)
 
 // cRenderer::AddTexture(cBaseTexture*, maptype)  (OG 0x004c0a60) — return -1 for a null texture;
 // otherwise reuse the existing bind handle or append a new one (tex, refcount 0, maptype), registering
-// the texture with the device and tracking it for release if OnRegister() reports so; then bump the
+// the texture with the device and tracking it for release if IsAnimated() reports so; then bump the
 // handle refcount and return the texture's short id. Twin of PS2 AddTexture (bind-record insert
 // inlined into the caller on PS2).
 int cRenderer::AddTexture(cBaseTexture *tex, unsigned short maptype)
@@ -282,7 +271,7 @@ int cRenderer::AddTexture(cBaseTexture *tex, unsigned short maptype)
         b->tex = tex;
         b->refcount = 0;
         b->maptype = maptype;
-        if (tex->OnRegister() != 0) {
+        if (tex->IsAnimated() != 0) {
             releaseList[releaseCount] = b;
             releaseCount++;
         }
@@ -302,7 +291,7 @@ void cRenderer::SetDelayedTextureLoading(int flag)
         for (int i = 0; i < bindCount; i++) {
             cBaseTexture *tex = binds[i].tex;
             if ((tex->byte6 & 2) == 2)
-                tex->slot1();
+                tex->Load();
         }
     }
 }
@@ -366,7 +355,7 @@ int cMaterial::IsMaterialTheSame(const cMaterialProps &other)
 }
 
 // cMaterial::SetUpdateCallback(int)  (OG 0x004c0670) — bind a callback if named and currently unbound.
-int cMaterial::SetUpdateCallback(int fn)
+int cMaterial::SetUpdateCallback(cMaterialAnimator fn)
 {
     if (name[0] == '\0') return 0;
     if (animator != 0) return 0;
@@ -375,7 +364,7 @@ int cMaterial::SetUpdateCallback(int fn)
 }
 
 // cMaterial::RemoveUpdateCallback(int)  (OG 0x004c06a0) — unbind iff named and the callback matches.
-int cMaterial::RemoveUpdateCallback(int fn)
+int cMaterial::RemoveUpdateCallback(cMaterialAnimator fn)
 {
     if (name[0] == '\0') return 0;
     if (animator != fn) return 0;
@@ -385,57 +374,26 @@ int cMaterial::RemoveUpdateCallback(int fn)
 
 
 
-// The two cBaseTexture vtable slots CreateMultiFrameTexture drives on a freshly-claimed record: slot 0
-// takes the name, slot 1 is the delayed-load flush. Uniquely named so it cannot collide with the
-// cBaseTexture spine view, which declares these as no-arg placeholders.
-struct cMFTexClaim {
-    virtual void SetName(const char *name);   // vtable +0x00
-    virtual void FlushLoad();                 // vtable +0x04
-};
-
-// cRenderer::CreateMultiFrameTexture(const char*, int)  (OG 0x004c09a0, 0xbc bytes; PS2 0x0020f1f0, 328B)
-// — find-or-claim an animated-texture slot. The table @+0x94 is 32 records of 0x194 bytes (a
-// cMultiFrameTexture each): flags byte @+0x06, name @+0x08, vtable @+0x00. First scan for a LIVE record
-// (flag bit 0) whose name matches — strcmp is the MSVC intrinsic here, which is what produces the OG's
-// unrolled two-bytes-per-iteration compare and the `sbb eax,eax; sbb eax,-1` result. On a miss, claim the
-// first record whose live bit is clear, set bits 0|1 in one `or`, hand it the name, and flush it when the
-// caller asked. Body-confirmed 1:1 against the twin. PC/PS2 layout differs by the usual +4 (PS2 table
-// @+0x90, flags @+2, name @+4) and PS2 keeps the vtable at record+0x84 where PC has it at record+0.
+// PC 0x004c09a0; PAL 0x0020f1f0. Find an existing animated texture,
+// otherwise claim a free record and optionally load it. PAL sets the two
+// individual flag fields; PC merges these assignments into one byte OR.
 cMultiFrameTexture *cRenderer::CreateMultiFrameTexture(const char *name, int flush)
 {
-    // CFG TAKEN FROM THE TWIN: the claim scan is NESTED INSIDE the search loop's body under a `for(;;)`,
-    // not sequential after it. Writing them as two sibling do-whiles makes MSVC lay the second loop out
-    // elsewhere and exit the first with a forward `jge` + `jmp`, where the OG falls straight through on a
-    // `jl` back-edge.
-    char *tbl = *(char **)((char *)this + 0x94);
-    int i = 0;
-    char *rec = tbl + 8;
-    for (;;) {
-        if ((rec[-2] & 1) != 0 && strcmp(name, rec) == 0)
-            return (cMultiFrameTexture *)(tbl + i * 0x194);
-        i++;
-        rec += 0x194;
-        if (i >= 0x20) {          // `>= 0x20`, not `> 0x1f`: the OG tests `cmp 32; jl`, not `cmp 31; jle`
-            int j = 0;
-            unsigned char *f = (unsigned char *)(tbl + 6);
-            do {
-                if ((*f & 1) == 0) {
-                    // Single read-modify-write on the INDEXED address (`or byte ptr [edx+eax*4+6],3`),
-                    // not a load/or/store through a cached slot pointer.
-                    // No `slot` local: caching the record address lets MSVC route the `or` through it as
-                    // load/or/store. Re-derive `tbl + j*0x194` at EVERY use, as the OG does.
-                    *(unsigned char *)(tbl + j * 0x194 + 6) |= 3;
-                    ((cMFTexClaim *)(tbl + j * 0x194))->SetName(name);
-                    if (flush != 0)
-                        ((cMFTexClaim *)(tbl + j * 0x194))->FlushLoad();
-                    return (cMultiFrameTexture *)(tbl + j * 0x194);
-                }
-                j++;
-                f += 0x194;
-            } while (j < 0x20);
-            return 0;
+    cMultiFrameTexture *table = multiFrameTextures;
+    for (int i = 0; i < 32; ++i)
+        if (table[i].m_inUse && strcmp(name, table[i].m_name) == 0)
+            return table + i;
+    for (int j = 0; j < 32; ++j) {
+        if (!table[j].m_inUse) {
+            table[j].m_inUse = 1;
+            table[j].m_delayedLoad = 1;
+            table[j].Initialise(name);
+            if (flush)
+                table[j].Load();
+            return table + j;
         }
     }
+    return 0;
 }
 
 // cRenderer::UpdateResources()  (OG 0x004c0910, 0x8c bytes; PS2 0x0020f0e0) — pump the renderer's two
@@ -449,78 +407,40 @@ void cRenderer::UpdateResources()
     int i;
 
     for (i = 0; i < releaseCount; i++)
-        (*(cTexResetable **)releaseList[i])->Reset();
+        releaseList[i]->tex->Update();
 
     for (i = 0; i < resourceCount; i++) {
-        cTexResource *r = resourceList[i];
-        if (r->hook != 0)
-            r->hook(r, 3);
+        cMaterial *r = resourceList[i];
+        if (r->animator != 0)
+            r->animator(r, 3);
     }
 
     for (i = 0; i < resourceCount; i++) {
-        cTexResource *r = resourceList[i];
-        if (r->hook != 0)
-            r->hook(r, 1);
+        cMaterial *r = resourceList[i];
+        if (r->animator != 0)
+            r->animator(r, 1);
     }
 }
 
-// cRenderer::UnloadMaterial(int)  (OG 0x004c1050, 0x78 bytes, `ret 4` at 0x004c10c5 then EIGHT `90`) --
-// release one reference to material slot `mat`; on the last reference, drop it from the resource list and
-// clear its in-use flag. Three early exits take no action at all: the sentinel index -1, a slot that is
-// already free (flag @+0x58), and a refcount @+0x5a that is still non-zero after the decrement.
-//
-// **THE 0x5c STRIDE IS THE OG'S OWN STRENGTH REDUCTION, NOT A GUESS: `lea edx,[eax+eax*2]` / `shl edx,3` /
-// `sub edx,eax` builds mat*23, and the `[base+edx*4]` addressing supplies the final *4 -- 23*4 = 0x5c,
-// which is exactly the stride Renderer.h documents for the material array @+0x88.** cMaterial is opaque
-// (forward-declared only), so the slot is reached by the same offset-cast idiom GetMaterial uses above.
-//
-// The resource-list removal is a SWAP-REMOVE: scan for the entry, and on a hit shrink the count and move
-// the last element down into the hole.
-//
-// **THE COUNT IS HOISTED BUT THE LIST BASE IS NOT RE-READ EITHER -- both are loaded ONCE before the loop
-// and the bottom test compares against the register, so both are locals here (contrast 35a, where the OG
-// re-read two of three fields every iteration).**
-//
-// **THE SEARCH MUST BE A PLAIN `for` WITH A COMPILER-GENERATED GUARD, NOT A HAND-WRITTEN
-// `if (count > 0) do {...} while (i < count);`.** The OG's own shape is a `test edx,edx`/`jle` guard in
-// front of a bottom-tested loop -- which is what /O2 makes of a `for` -- and spelling that guard by hand
-// gives base's optimiser a join it rotates around: it duplicates the found-compare to the loop bottom and
-// makes FOUND the fall-through, where the OG's fall-through is NOT-FOUND (`cmp`/`jz` forward, out of line).
-// The hand-written form scores 44.9 with control flow 77.8; the `for` scores 76.1 at control flow 100.0
-// and 46 instructions against 46. Diagnosed by the documented backend triage: under `pack`/`pack5` the
-// hand-written form already reached control flow 100.0, which is the signature of a loop-rotation
-// SOURCE-SHAPE floor rather than a register-allocation one (35e read this residual as EDI-vs-EDX
-// allocation and was wrong).
-//
-// **RESIDUAL (76.1): the OG holds the count in EDX and the index in EAX; ours has them the other way
-// round, and the OG duplicates the three-instruction exit tail that ours emits once. Swapping the local
-// DECLARATION ORDER changes nothing at all (identical diff composition), so that is not the lever.**
+// PC 0x004c1050; PAL 0x0020fe70. Release the material and swap-remove its
+// animator entry on the last reference. The PAL loop is an indexed for-loop.
 void cRenderer::UnloadMaterial(int mat)
 {
-    if (mat == -1)
-        return;
-
-    char *m = (char *)(*(int *)((char *)this + 0x88) + mat * 0x5c);
-    if (*(unsigned char *)(m + 0x58) == 0)
-        return;
-    if (--*(unsigned short *)(m + 0x5a) != 0)
-        return;
-
-    if (*(unsigned char *)(m + 0x4c) != 0) {
-        int count = resourceCount;
-        cTexResource **p = resourceList;
-        int i;
-        for (i = 0; i < count; i++) {
-            if ((char *)*p == m) {
-                count--;
-                resourceCount = count;
-                resourceList[i] = resourceList[count];
-                break;
+    if (mat != -1) {
+        cMaterial *m = materials + mat;
+        if (m->inUse != 0 && --m->refcount == 0) {
+            if (m->name[0] != 0) {
+                for (int i = 0; i < resourceCount; ++i) {
+                    if (resourceList[i] == m) {
+                        --resourceCount;
+                        resourceList[i] = resourceList[resourceCount];
+                        break;
+                    }
+                }
             }
-            p++;
+            m->inUse = 0;
         }
     }
-    *(unsigned char *)(m + 0x58) = 0;
 }
 
 // cRenderer::UnregisterMaterialAnimator(int (*)(cMaterial*, int))  (OG 0x004c1150, 0x86 bytes;
@@ -537,7 +457,7 @@ void cRenderer::UnregisterMaterialAnimator(cMaterialAnimator fn)
         if (animators[i].animator == fn) {
             cMaterial *m = GetMaterial(animators[i].name);
             if (m != 0)
-                m->RemoveUpdateCallback((int)fn);
+                m->RemoveUpdateCallback(fn);
             --animatorCount;
             if (i < animatorCount)
                 animators[i] = animators[animatorCount];

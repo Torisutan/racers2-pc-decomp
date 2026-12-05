@@ -17,8 +17,7 @@ struct cAtomPhysics;   // pointer-only here (spine owner: MobilePhysics.h)
 // the record base) and StartANewTrail (mode WORD +0x206, three floats +0x208.., prev +0x218, float +0x21c).
 // Member names [inferred].
 struct sFlameTrailPoint {
-    float  x, y, z;                     // +0x00 position (plain floats: a Vector member would give the element an
-                                        //       implicit ctor and change cEffectRenderer's ctor codegen -- measured)
+    Vector m_position;                  // +0x00 [inferred]; implicit point constructor
     float  rest[5];                     // +0x0c..+0x1f  not yet modelled
 };
 struct sFlameTrail {
@@ -35,11 +34,6 @@ struct sFlameTrail {
 };
 typedef char _chk_sFlameTrail_size[(sizeof(sFlameTrail) == 0x220) ? 1 : -1];
 
-// Each 0x20-byte trail record is buffer-inited via ArrayConstruct(rec, 0x20, 0x10, TrivialElementCtor):
-// 0x10 elements of 0x20 bytes, each "constructed" by the no-op POD ctor 0x00409190. (0x00409190 was
-// formerly mis-declared here as `extern int gVBDesc` -- a data view of a function; corrected 2026-08-01.)
-#include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
-
 // sRenderContext — the render context/viewport hanging off cRenderer+0x7c. Render dispatches the trail batch
 // through vtable slot 0; the last arg is a fold mask built from the context's +0x14/+0x1c fields.
 #include "RenderContext.h"   // sRenderContext (DrawBatch slot 0 + field14/field1c) — spine value
@@ -55,9 +49,11 @@ struct sRenderPrimitive {
     void Teardown();   // FUN_004a7cc0 (extern, owned elsewhere)
 };
 
-// cEffectRenderer — abstract render-effect base (shared vtbl 0x532a3c). Owns the flame state; its ctor installs
-// the base vtable, clears field4, buffer-inits the 32 trail records, and clears the primitive pointer.
-struct cEffectRenderer {
+#include "EffectRenderer.h"
+
+// State belongs to the derived effect. PS2 0x359f20 constructs 32 trail
+// arrays, each containing 16 points, before clearing the primitive.
+struct cEffectFlameTrails : cEffectRenderer {
     int               field4;           // +0x04
     sFlameTrail       trails[32];       // +0x08..0x4407  (32 * 0x220)
     int               textures[8];      // +0x4408..0x4427 (8 texture handles, freed high->low by Shutdown)
@@ -68,13 +64,9 @@ struct cEffectRenderer {
     int               field4438;        // +0x4438
     int               field443c;        // +0x443c
 
-    __forceinline cEffectRenderer();    // installs vtbl @this+0, clears field4, inits trails[], clears primitive
-    virtual void RenderDirectly(void *pView) = 0;   // pure
-};
-
-// cEffectFlameTrails — thin derived: installs its own vtable (all state init is in the base ctor).
-struct cEffectFlameTrails : cEffectRenderer {
     cEffectFlameTrails();               // 0x00475c90 (PS2 __ct__18cEffectFlameTrails)
+    void Initialise();                  // 0x00475ce0
+    int Update();                       // PS2 cEffectFlameTrails::Update
     void Render();                      // 0x004761e0 (PS2 cEffectFlameTrails::Render, vtable slot 2)
     void Shutdown();                    // 0x00475fe0 (PS2 cEffectFlameTrails::Shutdown, vtable slot 4)
     void Reset();                       // 0x00476040 (non-virtual; called by cGameManager reset, GameControl.h)

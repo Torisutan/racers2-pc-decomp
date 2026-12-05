@@ -70,26 +70,27 @@ struct cCarAIObject : cLegoAIObject {
     // both as int and as float by the OG (float bit patterns stored as integer moves), hence the unions.
     // Names [inferred].
     int        m_instanceIndex;     // +0x2a8  ctor: ++RefCount
-    int        m_i2ac;              // +0x2ac
+    int        m_i2ac;              // +0x2ac  branch-choice mode passed to FindNextPoint and GetAverageCurve
     int        m_forwards;          // +0x2b0  0 = running the racing line backwards (negate node dir)
     char       _unk2b4[0x2bc - 0x2b4];
     int        m_i2bc;              // +0x2bc
     union { float m_stateTimer; int m_stateTimerBits; };   // +0x2c0
     int        _unk2c4;             // +0x2c4
     int        m_state;             // +0x2c8  1 = following, 3 = locked on m_tracked
-    float      m_f2cc;              // +0x2cc
+    float      m_speed;             // +0x2cc  [inferred] UpdateObject caches the length of the mobile velocity
     union { float m_f2d0; int m_i2d0; };                   // +0x2d0
     union { float m_checkpointDt; int m_checkpointDtBits; };   // +0x2d4
     union { float m_stuckTimer; int m_stuckTimerBits; };   // +0x2d8
     int        _unk2dc;             // +0x2dc
-    float      m_aheadDist;         // +0x2e0
+    float      m_aheadDist;         // +0x2e0  accumulates time while aligned, used by DoRageUsage
     union { float m_weaponTimer; int m_weaponTimerBits; }; // +0x2e4  weapon release time
     union { float m_f2e8; int m_i2e8; };                   // +0x2e8
     Vector     m_velocity;          // +0x2ec
-    char       _unk2f8[0x308 - 0x2f8];
+    Vector     m_pathOffsetStart;   // +0x2f8  [inferred] position at which DecideWhereToGo seeds m_pathOffset
+    char       _unk304[0x308 - 0x304];
     int        m_heldWeapon;        // +0x308
-    int        _unk30c;             // +0x30c
-    float      m_pathOffset;        // +0x310  actual lateral path offset
+    float      m_trackOffset;       // +0x30c  [inferred] measured lateral offset as a fraction of node width
+    float      m_pathOffset;        // +0x310  steering offset eased toward m_desiredPathOffset
     union { float m_desiredPathOffset; int m_desiredPathOffsetBits; };   // +0x314
     int        m_snapped;           // +0x318  IAmStuckHelpMe teleport latch
     union { float m_rage; int m_rageBits; };               // +0x31c
@@ -162,6 +163,7 @@ struct cCarAIObject : cLegoAIObject {
 
 typedef char _chk_cCarAIObject_state[(offsetof(cCarAIObject, m_state) == 0x2c8) ? 1 : -1];
 typedef char _chk_cCarAIObject_weapon[(offsetof(cCarAIObject, m_weaponTimer) == 0x2e4) ? 1 : -1];
+typedef char _chk_cCarAIObject_track_offset[(offsetof(cCarAIObject, m_trackOffset) == 0x30c) ? 1 : -1];
 typedef char _chk_cCarAIObject_size[(sizeof(cCarAIObject) == 0x32c) ? 1 : -1];
 
 // cRegisterCarAIObject — object-registry factory for cCarAIObject (PS2 cRegisterCarAIObject, Car AI.cpp).

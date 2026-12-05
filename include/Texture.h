@@ -1,24 +1,19 @@
 #ifndef LR2_TEXTURE_H
 #define LR2_TEXTURE_H
 
-// cBaseTexture / cTexture / cPS2Texture -- the texture class tree on its own, split out of Textures.h
-// (04.12.2026). Textures.h pulls in Renderer.h, which src/render/Rendering.cpp cannot include (it keeps
-// its own TU-local cRenderer view, open item `gmdrenderer-views`), yet Rendering.cpp's renderer ctor
-// builds the 800-entry texture array. This header has NO dependency on the renderer.
-
 struct IDirect3DTexture8;
 
-// cBaseTexture — texture base class. vtable @+0x00; slot1 = delayed-load flush hook, slot4 =
-// OnRegister (a nonzero result means the texture must be tracked for device release/reset). Packed
-// flags @+0x06 (bit0 in-use, bits 6..13 = name hash), name @+0x08, type @+0x8c (i16), sky-box flag
-// @+0x90. `byte6` bit1 = a pending delayed load. ComputeHash is a static (no `this`). Placeholder
-// virtuals put slot1/OnRegister at the right vtable slots (vtable-view lever).
+// cBaseTexture: seven virtuals shared by ordinary and animated textures.
+// The PC vptr is at +0; the renderer handle and packed flags follow at +4/+6.
 struct cBaseTexture {
-    virtual void slot0() {}
-    virtual void slot1() {}                              // slot 1 (vtbl+0x04) — delayed-load flush
-    virtual void slot2() {}
-    virtual void slot3() {}
-    virtual int  OnRegister();                         // slot 4 (vtbl+0x10)
+    // PC cMultiFrameTexture table 0x536394; PAL table 0x39ab70 (two ABI prefix words).
+    virtual int Initialise(const char *name) = 0;      // slot 0
+    virtual int Load() = 0;                            // slot 1
+    virtual void Update() = 0;                        // slot 2
+    virtual void Remove() = 0;                        // slot 3
+    virtual int IsAnimated() = 0;                     // slot 4
+    virtual void SetAnimationFrame(int frame) {}      // slot 5
+    virtual int UsesDefaultSkyBox() { return 0; }      // slot 6
     short         field4;                              // +0x04  the renderer texture handle
     // +0x06 packed flags: bit0 in-use, bit1 pending delayed load, bits 6..13 name hash. Read as a byte
     // (GetTextureBind's `test byte`) and as a word (IsTextureTheSame / Initialise's hash pack).
@@ -40,7 +35,6 @@ struct cBaseTexture {
     cBaseTexture() { m_inUse = 0; m_delayedLoad = 0; m_bits2 = 0; m_hash = 0; }
 
     static int ComputeHash(const char *name);          // 0x004bffb0  sum of name bytes & 0xff
-    int UsesDefaultSkyBox();                            // 0x004abe80  bit1 of the flag byte @+0x90
 };
 
 // cTexture — a single loaded texture. Packed flags @+0x06 (bit0 = in-use, bits 6..13 = name hash),
@@ -60,6 +54,10 @@ struct cTexture : cBaseTexture {
     // True when `name`/`hash`/`type` all match this in-use texture. __thiscall.
     int IsTextureTheSame(const char *name, unsigned int hash, int type);   // 0x004bffd0
     int IsAnimated();                                  // 0x00403910  base: return 0 (vtable slot 4)
+    int Initialise(const char *name) { return 1; }      // PAL 0x00210b20
+    int Load();                                       // PC 0x004bfd70
+    void Update() {}                                  // PAL 0x00210b30
+    int UsesDefaultSkyBox();                          // PC 0x004abe80
     // Populate this texture record: set in-use bit0 @+0x90 from `flag`, copy `name` @+8, clear the
     // pending-load bit1, store map `type` @+0x8c, then pack the name hash into flags @+6 (bits 6..13).
     void Initialise(char *name, short type, unsigned char flag);           // 0x004bfce0

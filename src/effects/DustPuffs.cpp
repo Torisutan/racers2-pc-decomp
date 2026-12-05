@@ -2,11 +2,6 @@
 
 #include "DustPuffs.h"
 
-// The class vtable @0x00532c68 (identified 47d by slot-matching, re-confirmed 47e/47f by THIS ctor's store).
-// Declared file-locally rather than in DustPuffs.h: that header has THREE includers (DustPuffs.cpp,
-// EffectsManager.cpp, RenderContext.h), so it is not a leaf and an addition there would ripple.
-extern int vt_cEffectDustPuffs;
-
 // The dust smoke texture, homed in src/data/StringConstants.cpp. This file used to pass
 // "game_data/common/textures/Smoke", which occurs 0 times in the whole image; the OG pushes 0x005473dc at
 // 0x00470783 and so opens Smoke\smoke001.tga. Repo-local name, like every pooled literal here.
@@ -21,19 +16,10 @@ extern char g_fatalFmt54740c[];   // 0x0054740c  "Line : %d\nFile : \"%s\"\nERRO
 extern char g_dustPuffsPath547434[];   // 0x00547434  the __FILE__ literal of this TU
 extern char g_alreadyInitialised54746c[];   // 0x0054746c  the message arg
 
-// cEffectDustPuffs::cEffectDustPuffs()  (OG 0x00470710, 0x21; PS2 __ct__17cEffectDustPuffsFv @0x2ffe30)
-// -- zero the ring-buffer cursors, mark the texture unloaded, then install the vtable.
-//
-// The vtable store is LAST, after the three field stores -- that is the ordinary ctor layout, not a
-// scheduling trick, so no volatile is needed here. The two cursors are zeroed through a SHARED zero
-// register (`xor ecx,ecx` then two register stores) while the -1 and the vtable are immediates, so the
-// two zeros must be written together and the other two separately.
-cEffectDustPuffs::cEffectDustPuffs()
+// OG 0x00470710; PS2 __ct__16cEffectDustPuffsFv 0x002ffef0.
+// The two ring cursors and unloaded texture are member initializers.
+cEffectDustPuffs::cEffectDustPuffs() : field804(0), field808(0), tex(-1)
 {
-    field804 = 0;
-    field808 = 0;
-    tex = -1;
-    vtable = (void *)&vt_cEffectDustPuffs;
 }
 
 // cEffectDustPuffs::Render()  (OG 0x004709e0, vtable slot 2; PS2 cEffectDustPuffs::Render) -- unconditionally
@@ -56,10 +42,12 @@ void cEffectDustPuffs::RenderDirectly(void *ctx)
 {
     ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
 
-    unsigned int end = (unsigned int)field808;
+    unsigned int end;
     unsigned int i = (unsigned int)field804;
-    if (end - i >= 0x200)
-        end = i + 0x200;
+    if ((unsigned int)field808 - i < 512)
+        end = (unsigned int)field808;
+    else
+        end = i + 512;
 
     for (; i < end; i++) {
         cParticle *p = particles[i & 0x1ff];
@@ -67,10 +55,10 @@ void cEffectDustPuffs::RenderDirectly(void *ctx)
             // Named FLOAT locals, not inline `*(float*)` reads: a memory-to-memory float copy compiles to
             // an integer `mov`, where a named float local routes it through the FPU and emits the OG's
             // `fld`/`fstp` pair (the float-local lever).
-            float b = *(float *)((char *)p + 0x34);
-            float a = *(float *)((char *)p + 0x38);
+            float b = p->m_size;
+            float a = p->m_f38;
             ((cRenderBatchVT *)gpRenderer)->BeginBatch(
-                *(int *)((char *)p + 0x20), *(int *)((char *)p + 0x48), a, b);
+                p->m_tex.handle, p->m_mode, a, b);
             break;
         }
     }
