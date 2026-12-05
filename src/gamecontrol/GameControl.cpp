@@ -3,6 +3,7 @@
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "GameControl.h"
+#include "RaceControl.h"
 #include "GameLoopTimeController.h"
 #include "Localisation.h"   // cLocalisationStringsManager::GetString (loc mgr @ this+0x74)
 #include "GameData.h"       // sGameData::SetPlayerName (@+0x130) — canonical home (Game Data.cpp)
@@ -1015,34 +1016,6 @@ extern char s_cpSupervisorFmt[];     // 0x0053e7e4 "CP Supervisor Track %d"
 struct cLayerMask;   // pointer-only 3rd parameter of the named-object lookup below
 extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
-// The cRaceManager the loader builds into +0x7c. Two thiscall entries on one object: the ctor
-// (0x0040b9c0, ret 4) and the deferred-sound kick (0x0040eb40, a tail-jump into 0x0040f7e0). The kick
-// is NOT the 0x0040eb50 unload DestroyTrack calls -- two different entries, both on this object.
-// LR2.MAP attests both names: __ct__12cRaceManagerFP16sInitRaceManager (MAP 16747) and
-// LoadSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr__12cRaceManagerFv (MAP 16767).
-struct sInitRaceManager {
-    // Shape view, pinned ONLY by the widths this body moves. With the String24 ctor 0x004a2130
-    // correctly read as `ret 4` (callee pops its one argument), the esp displacements in this block
-    // normalise to ONE scratch descriptor at a single base: the 2 tag lands at base+0x00, the first
-    // 6-dword `rep movsd` at base+0x04, the second at base+0x1C, and the following
-    // `rep movsd ecx=0Dh` copies base->base -- 13 dwords = 0x34 -- with NO offset on either side.
-    // So the descriptor is 0x34 exactly, is copied WHOLE as a POD, and its three fields sit at
-    // +0x00 / +0x04 / +0x1C: byte-for-byte the same shape as sInitCObject above.
-    //
-    // The two string fields are declared as RAW 24-BYTE FIELDS, not String24 objects, on purpose:
-    // this body performs NO construction there (no call to the String24 default ctor 0x004a2170
-    // anywhere in the block -- it only copy-assigns 6 dwords in), and declaring class-typed members
-    // makes every `sInitRaceManager` local emit two default-ctor calls the OG does not make. The
-    // fields are written through a String24 cast, which reproduces the 6-dword `rep movsd` exactly.
-    int  ctl;          // +0x00  this body writes 2
-    char name[0x18];   // +0x04  24-byte String24 image
-    char owner[0x18];  // +0x1C  ditto; 0x00553888, the shared runtime-filled owner buffer
-};                                // 0x34 = the 13 dwords the body copies
-struct cGCRaceMgr {
-    cGCRaceMgr(sInitRaceManager *init);                       // 0x0040b9c0 (ret 4)
-    void LoadSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr();   // 0x0040eb40
-};
-
 // cHUDManager's descriptor AS THIS BODY BUILDS IT: it is sInitCObject plus one trailing int. The
 // 13-dword copy starts at the destination's +0x00 (a base subobject) and the int lands at +0x34, so
 // derivation -- not a flat struct -- is the spelling that reproduces the instruction stream. See
@@ -1090,22 +1063,12 @@ void cGameManager::LoadTrack()
     rw->f44 = rw->f30;
     rw->f48 = 0;
 
-    if (*(int *)((char *)this + 0x58) == 4) {
-        // Construction order is OWNER-then-NAME while the STORE order is NAME-then-OWNER; the OG keeps
-        // the first ctor's returned pointer live across the second call (it parks it in ebp, which is
-        // why the prologue saves four callee-saved registers). This spelling keeps the 0x34 descriptor
-        // copy at exactly 13 dwords. Residue TODO: MSVC6 does not re-derive the OG's ebp allocation
-        // from any source shape tried here, so ours pushes three callee-saved registers, not four.
-        sInitRaceManager rmInit;
-        rmInit.ctl = 2;
-        *(String24 *)&rmInit.name = String24(s_raceManagerName);
-        *(String24 *)&rmInit.owner = String24(s_hudManagerFile);
-        sInitRaceManager arg = rmInit;   // the 13-dword `rep movsd`
-        void *mem = operator_new_4a4190(0x7c);
-        cGCRaceMgr *race = mem ? new (mem) cGCRaceMgr(&arg) : 0;
-        *(void **)((char *)this + 0x7c) = race;
-        *(int *)((char *)race + 8) |= 0x400000;
-        ((cGCHudInit *)*(void **)((char *)this + 0x7c))->Slot4();   // cRaceManager vtable slot 4 (0x0040ba40)
+    if (m_gameMode == 4) {
+        sInitRaceManager init(sInitCObject(2, String24(s_raceManagerName), String24(s_hudManagerFile)));
+        void *mem = operator_new_4a4190(sizeof(cRaceManager));
+        m_raceMgr = mem ? new (mem) cRaceManager(&init) : 0;
+        m_raceMgr->m_objControl |= 0x400000;
+        m_raceMgr->objSlot4();
     }
 
     ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.23f);
@@ -1149,17 +1112,17 @@ void cGameManager::LoadTrack()
         if (*(int *)((char *)this + 0x58) == 4)
             sprintf((char *)&aiName, s_aiSupervisorFmt, gpRaceData->m_track);
         cObject *ai = EnsureGetcObject(aiName, 1, 0);
-        if (*(void **)((char *)this + 0x7c) != 0)
-            *(void **)(*(char **)((char *)this + 0x7c) + 0x68) = ai;
+        if (m_raceMgr != 0)
+            m_raceMgr->m_aiSupervisor = ai;
     }
 
     if (*(int *)((char *)this + 0x58) == 4) {
         String24 cpName;
         sprintf((char *)&cpName, s_cpSupervisorFmt, gpRaceData->m_track);
-        cObject *cp = EnsureGetcObject(cpName, 1, 0);
-        *(void **)(*(char **)((char *)this + 0x7c) + 0x64) = cp;
-        *(int *)((char *)cp + 0x60) = gpRaceData->m_numLaps;
-        *(int *)((char *)cp + 0x64) = (gpRaceData->m_gameMode == 5);
+        cCheckPointSupervisor *cp = (cCheckPointSupervisor *)EnsureGetcObject(cpName, 1, 0);
+        m_raceMgr->m_checkPoints = cp;
+        cp->m_numLaps = gpRaceData->m_numLaps;
+        cp->m_wrapLaps = gpRaceData->m_gameMode == 5;
 
         if (gpRaceData->m_gameMode == 6) {
             gTheGameManager.m_storyMgr->SetStoryRaceDifficulty();
@@ -1226,8 +1189,7 @@ void cGameManager::LoadTrack()
     *(int *)((char *)gpGameData + 0x218) = ((cGCRendererView *)gpRenderer)->Slot97();
 
     if (*(int *)((char *)this + 0x58) == 4)
-        ((cGCRaceMgr *)*(void **)((char *)this + 0x7c))
-            ->LoadSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr();
+        m_raceMgr->LoadSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr();
 
     // Slot 14 of the sound singleton: the table the getter's own ctor installs puts a CRT purecall
     // stub here, so the concrete table must be installed by a later path. Positional name, INFERRED;

@@ -76,11 +76,14 @@ struct cWheel : cGeneralMobileFadable {
     float m_brakeTorqueScale;            // +0x1fc input to cCar::GetBrakeTorqueMagnitude
     float m_engineTorqueScale;           // +0x200 input to cCar::GetEngineTorque
     Vector m_suspensionAxis;             // +0x204, wheel spring direction in car space
-    char  gap_210[0x21c - 0x210];
+    Vector m_axleAxis;                   // +0x210 crossed with suspension axis for tyre tread direction
     float m_radius;                      // +0x21c, scales angular speed to tread speed
-    char  gap_220[0x230 - 0x220];
+    float m_springRate;                  // +0x220 suspension displacement multiplier
+    float m_springDamping;               // +0x224 suspension compression speed multiplier
+    float m_restLength;                  // +0x228 uncompressed spring length
+    float m_tyreGrip;                    // +0x22c friction coefficient
     float m_invWheelInertia;              // +0x230, scales wheel torque to angular acceleration
-    char  gap_234[4];
+    float m_forceLeverScale;             // +0x234 scales the vertical component of the local force lever
     int   m_i238;                      // +0x238 state word: cLegoWheel::CollisionEffectCallBack 0x0044c630 only
                                        //        spawns its effect when it is 0x40 or 0x80 (`[esi+0x1e0]` off
                                        //        the +0x58 subobject). Meaning TODO.
@@ -99,7 +102,7 @@ struct cWheel : cGeneralMobileFadable {
     float m_f284;                      // +0x284 float, slot CONFIRMED / type INFERRED (lay1 2.5: "torque");
                                        //        cLegoCar::SndCalcBestWheelSlip 0x00444310 takes its max over
                                        //        the two back wheels as the sound's wheel-slip level.
-    char  gap_288[0x294 - 0x288];      // +0x288..+0x293 Vector per lay1 2.5 (INFERRED), not read here
+    Vector m_treadVelocity;              // +0x288 world-space rolling velocity before ground velocity
 };
 
 // cWheel extent: GetObjectSize 0x004cc930 is `mov eax,0x294; ret` and MakeGameObj pushes 0x294.

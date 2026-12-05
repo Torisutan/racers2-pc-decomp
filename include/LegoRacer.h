@@ -127,7 +127,8 @@ struct cLegoRacer : cObject {
     // CollisionEffectCallBack 0x0044c630 reads its m_magnitude (+0x08) and m_colour (+0x0c) off this record.
     sPhysicalSurfaceProps m_surfaceFX;             // +0xe4..+0xf7
     cMagnaTrack m_magnaTrack;                      // +0xf8 UpdateObject calls Reset on it
-    char _pad110[0x11c - 0x110];                   // +0x110
+    float m_gripLoss;                              // +0x110 [inferred], subtracted from 1 by GetSurfaceGrip
+    char _pad114[0x11c - 0x114];
     cRacerGhostCar *m_ghostCar;                    // +0x11c  CreateARacer attaches it (0 = none)
     // +0x120 PS2 InitialiseObject (game mode 4): cCheckPointSupervisor::RegisterObject(mobile) result.
     cCheckPointObjectInfo *m_checkPointInfo;       // +0x120

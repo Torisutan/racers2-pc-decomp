@@ -27,15 +27,15 @@ Byte-identical: **30.8 %** of game functions `#########.....................`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 2,220 (30.8 %) | 145,575 (13.8 %) |
-| Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 861 | 324,815 |
-| Not yet written | 4,075 | 562,262 |
+| Reimplemented, accepted near-match | 60 | 24,205 |
+| Written, not yet byte-identical | 864 | 328,529 |
+| Not yet written | 4,071 | 558,317 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,775
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,760
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -80,7 +80,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Car.cpp` | 9/11 | 60.3 % |
 | `src/car/LegoCar.cpp` | 36/60 | 17.9 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
-| `src/car/LegoWheel.cpp` | 11/12 | 71.1 % |
+| `src/car/LegoWheel.cpp` | 11/14 | 20.0 % |
 | `src/car/Wheel.cpp` | 9/13 | 15.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 6/14 | 10.8 % |
@@ -103,7 +103,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 7/10 | 24.2 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 2/2 | 100.0 % |
-| `src/control/ControlGeneric.cpp` | 16/22 | 24.4 % |
+| `src/control/ControlGeneric.cpp` | 16/24 | 20.5 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 2/6 | 9.3 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |

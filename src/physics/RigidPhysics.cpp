@@ -12,6 +12,155 @@ extern int gPhysicsResetFrames;   // DAT_00549bb0
 // cMobilePhysics — mobile rigid-body physics. Only the static frame-reset hook is modelled here so far.
 #include "MobilePhysics.h"   // cMobilePhysics spine (ResetPhysicsValues = FUN_004a6190)
 #include "SurfaceManager.h"
+#include "Object.h"
+#include <math.h>
+
+extern float g_timeStep5790d4;  // 0x005790d4 PAL cMobilePhysics::DeltaTime
+extern float g_physScale579118; // 0x00579118 PAL cMobilePhysics::PhysicsDampingConst
+extern float g_gravityMag5790cc; // 0x005790cc PAL cMobilePhysics::AccelDueToGravity
+
+// PC 0x004a6620, PAL 0x00214a80.
+int cMobilePhysics::StandardPreparePhysics()
+{
+    if (m_parentPhysics)
+        return 0;
+    m_accum108.x = g_physScale579118 * m_angMomentum.x;
+    m_accum108.y = g_physScale579118 * m_angMomentum.y;
+    m_accum108.z = g_physScale579118 * m_angMomentum.z;
+    m_accumFC.x = g_physScale579118 * m_linMomentum.x;
+    m_accumFC.y = g_physScale579118 * m_linMomentum.y;
+    m_accumFC.z = g_physScale579118 * m_linMomentum.z;
+    m_accumFC.y += g_gravityMag5790cc * m_mass;
+    if (m_physFlags & 1) {
+        m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+        m_accumFC = Vector(0.0f, 0.0f, 0.0f);
+    }
+    return 0;
+}
+
+// PC 0x004a6710. Inlined at the start of PAL StandardUpdatePhysics.
+void cMobilePhysics::CheckForSleeping()
+{
+    if ((m_physFlags & 2) != 0
+        && m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x < 0.01f
+        && m_angVel.z * m_angVel.z + m_angVel.y * m_angVel.y + m_angVel.x * m_angVel.x < 0.5f) {
+        if ((m_owner->m_objControl & 2) != 2)
+            m_owner->m_objControl |= 2;
+    }
+    m_physFlags &= ~2;
+}
+
+// PC 0x004a6480, PAL 0x002148b0.
+void cMobilePhysics::StoreCurrentInvI()
+{
+    Matrix inverse;
+    inverse.TransposedDiagMatMul(m_inertia, m_rotMat);
+    m_matD8.GetMatMul(m_rotMat, inverse);
+}
+
+// PC 0x004a64c0, PAL 0x002148f0.
+void cMobilePhysics::UpdateVelAndw()
+{
+    m_vel.x = m_invMass * m_linMomentum.x;
+    m_vel.y = m_invMass * m_linMomentum.y;
+    m_vel.z = m_invMass * m_linMomentum.z;
+    m_angVel = m_angMomentum;
+    m_angVel *= m_matD8;
+
+    float speedSquared = m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x;
+    if (speedSquared > 109561.0f) {
+        float factor = (float)sqrt(109561.0f / speedSquared);
+        m_linMomentum.x *= factor;
+        m_linMomentum.y *= factor;
+        m_linMomentum.z *= factor;
+        m_vel.x *= factor;
+        m_vel.y *= factor;
+        m_vel.z *= factor;
+    }
+    speedSquared = m_angVel.z * m_angVel.z + m_angVel.y * m_angVel.y + m_angVel.x * m_angVel.x;
+    if (speedSquared > 3947.842f) {
+        float factor = (float)sqrt(3947.842f / speedSquared);
+        m_angMomentum.x *= factor;
+        m_angMomentum.y *= factor;
+        m_angMomentum.z *= factor;
+        m_angVel.x *= factor;
+        m_angVel.y *= factor;
+        m_angVel.z *= factor;
+    }
+}
+
+// PC 0x004a67b0, PAL 0x00214b50.
+int cMobilePhysics::StandardUpdatePhysics()
+{
+    if (m_parentPhysics)
+        return 0;
+    CheckForSleeping();
+    if ((m_owner->m_objControl & 0x12) || (m_physFlags & 1))
+        return 0;
+
+    float dt = g_timeStep5790d4;
+    m_pos.x += dt * m_vel.x;
+    m_pos.y += dt * m_vel.y;
+    m_pos.z += dt * m_vel.z;
+    dt = g_timeStep5790d4;
+    m_linMomentum.x += dt * m_accumFC.x;
+    m_linMomentum.y += dt * m_accumFC.y;
+    m_linMomentum.z += dt * m_accumFC.z;
+    dt = g_timeStep5790d4;
+    m_angMomentum.x += dt * m_accum108.x;
+    m_angMomentum.y += dt * m_accum108.y;
+    m_angMomentum.z += dt * m_accum108.z;
+
+    Quaternion spin = {m_angVel.x, m_angVel.y, m_angVel.z, 0.0f};
+    spin *= m_quat;
+    float halfTime = g_timeStep5790d4 * 0.5f;
+    float halfTimeSquared = g_timeStep5790d4 * g_timeStep5790d4 * 0.5f;
+    float accelerationTime = m_invMass * halfTimeSquared;
+    m_pos.x += accelerationTime * m_accumFC.x;
+    m_pos.y += accelerationTime * m_accumFC.y;
+    m_pos.z += accelerationTime * m_accumFC.z;
+
+    Vector angular = m_accum108;
+    angular *= m_matD8;
+    Quaternion spinChange = {angular.x, angular.y, angular.z, 0.0f};
+    spinChange *= m_quat;
+    float spinTime = halfTimeSquared * 0.5f;
+    m_quat.x += spinChange.x * spinTime;
+    m_quat.y += spinChange.y * spinTime;
+    m_quat.z += spinChange.z * spinTime;
+    m_quat.w += spinChange.w * spinTime;
+    m_quat.x += spin.x * halfTime;
+    m_quat.y += spin.y * halfTime;
+    m_quat.z += spin.z * halfTime;
+    m_quat.w += spin.w * halfTime;
+    m_quat.Normalise();
+    m_rotMat = m_quat;
+    StoreCurrentInvI();
+    UpdateVelAndw();
+    return 1;
+}
+
+// PC 0x004a6a60, PAL 0x00215130.
+void cMobilePhysics::TryToSleep()
+{
+    if (vslot2() != 0 && m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x <= 0.2f) {
+        float speed = m_angVel.z * m_angVel.z + m_angVel.y * m_angVel.y + m_angVel.x * m_angVel.x;
+        if (speed < 5.0f) {
+            m_physFlags |= 2;
+            return;
+        }
+        if (speed < 50.0f) {
+            m_angMomentum.x *= 0.7f;
+            m_angMomentum.y *= 0.7f;
+            m_angMomentum.z *= 0.7f;
+            m_angVel.x *= 0.5f;
+            m_angVel.y *= 0.5f;
+            m_angVel.z *= 0.5f;
+            m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+        }
+    }
+    m_physFlags &= ~2;
+}
 
 // cMobilePhysics::ResetPhysicsValues()  (OG FUN_004a6190, 0x1b bytes; PS2 0x214550) -- outside the editor,
 // arm the physics reset countdown. Static (no `this`); GetApp()->IsEditor() gates it.

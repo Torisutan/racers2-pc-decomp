@@ -16,11 +16,13 @@ static inline float LegoWheelAbs(float value)
 // PC 0x0044c750, PAL 0x00354400. LEGO wheels take motor torque only with a live contact.
 void cLegoWheel::MoveTheWheel(float length, float roadTorque)
 {
-    float brake = 0.0f;
     float engine = 0.0f;
     cCar *car = GetpCar();
+    float brake;
     if (car)
         brake = car->GetBrakeTorqueMagnitude(m_brakeTorqueScale);
+    else
+        brake = 0.0f;
     brake = brake + LegoWheelAbs(m_f260) + 100.0f;
     float speed = m_f260;
     if (speed < 0.0f)
@@ -92,9 +94,8 @@ void cLegoWheel::InitialiseObject()
 // eObjType-by-value construct-in-arg-slot form. It is defined ONLY because defining it is what makes MSVC
 // emit cLegoWheel's vtable, which is what emits the byte-matched `@88@` thunks 0x0044ca10 / 0x0044ca20.
 cLegoWheel::cLegoWheel(sInitWheel &init)
-    : cWheel(init)
+    : cWheel(init), m_i2ac(0), m_tyreMarks(0.3f, 0.8f, 8.0f, 15.0f)
 {
-    m_i2ac = 0;
 }
 
 // cLegoWheel::~cLegoWheel()  -- EMPTY ON PURPOSE, and it models no OG body.
@@ -123,26 +124,182 @@ cLegoWheel::~cLegoWheel()
 #include "Maths.h"      // Vector
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "EffectsManager.h"   // cEffectsManager::skidmarks (+0x6c) / iceCracks (+0x74)
+#include "LegoCar.h"
+#include "LegoRacer.h"
+#include "FlameTrail.h"
+#include "RenderObject.h"
 
-// cLegoTyreMarks -- one wheel's skid trail. NOT MODELLED ANYWHERE IN THE TREE, so it is reconstructed
-// TU-LOCALLY here (Lego Wheel.cpp is its oracle owner). Only the fields AddSkidding touches are known:
-// the trail handle @+0x00, an effect/owner handle @+0x0c, and the two ratio bounds @+0x10/+0x14.
-// [LAYOUT LISTING-DERIVED -- no PS2 struct dump; do not promote to include/ on this evidence alone.]
-struct cLegoTyreMarks {
-    int   handle;        // +0x00  -1 = no trail yet
-    int   iceHandle;     // +0x04  -1 = no ice-crack trail (StopIceCracks closes it)
-    float f8;            // +0x08  ctor arg 2 (PS2 __ct__14cLegoTyreMarksFffff stores it here)
-    float width;         // +0x0c  CORRECTED 16n: a FLOAT -- it is passed as StartSkidmark's `t`,
-                         //        not an owner handle as the row's prose guessed.
-    float loBound;       // +0x10
-    float hiBound;       // +0x14
+// PC 0x0044b3d0, PAL 0x003528f0. Resolve the suspension load and tyre slip at the wheel's contact.
+int cLegoWheel::UpdatePhysics()
+{
+    cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
+    cLegoRacer *racer = car->racer;
+    sPhysicalSurfaceProps *surface = &racer->m_surfaceFX;
+    if (car->m_killMotionTime > 0.0f)
+        ZeroKineticEnergy();
+    if (m_i2ac > 0)
+        --m_i2ac;
 
-    void  AddSkidding(const Vector &pos, const Vector &vel, const cBGRA &colour, float t);  // 0x0044c340
-    cLegoTyreMarks(float w, float b, float lo, float hi);                                   // 0x0044c2d0
-    void  StopSkidding();                                                                   // 0x0044c4b0
-    void  StopIceCracks();                                                                  // 0x0044c4d0
-    float FadeRatio(float t);                                                               // 0x0044c300
-};
+    if ((car->m_i1b4 & m_i238) == 0) {
+        MoveTheWheel(m_restLength, 0.0f);
+        m_contactOwner = 0;
+        m_f284 = 0.0f;
+        m_tyreMarks.StopSkidding();
+        return 1;
+    }
+
+    Vector normalForce(0.0f, 0.0f, 0.0f);
+    cAtomPhysics *carBody = car->m_physics;
+    Matrix *bodyRotation = carBody->GetRotationMat();
+    Vector springAxis = m_suspensionAxis;
+    springAxis *= *bodyRotation;
+    Vector carPosition = *car->MobilePhysics()->GetPosition();
+
+    int groundIndex = m_passiveForce.pts[0].m_body == carBody;
+    cMaterialPoint &ground = m_passiveForce.pts[groundIndex];
+    cMaterialPoint &wheel = m_passiveForce.pts[1 - groundIndex];
+    m_contactOwner = ground.m_body->m_owner;
+
+    if (surface) {
+        cObject *terrain = gpRaceData->m_terrain;
+        sPhysicalSurfaceProps props;
+        if (terrain && m_contactOwner == terrain && (car->flags_214 & 1) == 0) {
+            car->flags_214 |= 1;
+            terrain->m_physics->GetSurfacePropsAtPos(props, carPosition, 1.0f);
+            if (racer->m_surfaceFX.m_surfaceId <= props.m_surfaceId)
+                *surface = props;
+        }
+        if ((car->flags_214 & 1) == 0) {
+            sPhysicalSurfaceProps *contactSurface = m_contactOwner->m_physics->GetSurfaceProps();
+            if (contactSurface) {
+                if (contactSurface->m_surfaceId == 100)
+                    m_i2ac = 5;
+                car->flags_214 |= 2;
+                if (racer->m_surfaceFX.m_surfaceId <= contactSurface->m_surfaceId)
+                    *surface = *contactSurface;
+            }
+        }
+    }
+
+    Vector contact;
+    ground.GetWorldPos(contact);
+    Vector mount = m_wheelOffset;
+    mount *= *bodyRotation;
+    float length = ((mount.y + carPosition.y) - contact.y) * springAxis.y
+                 + ((mount.z + carPosition.z) - contact.z) * springAxis.z
+                 + springAxis.x * ((mount.x + carPosition.x) - contact.x);
+    if (length < 0.0f)
+        length = 0.0f;
+    else if (length > m_restLength + m_restLength)
+        length = m_restLength + m_restLength;
+
+    Vector angular = car->m_angVel;
+    Vector mountVelocity = car->m_vel;
+    mountVelocity.x += angular.y * mount.z - angular.z * mount.y;
+    mountVelocity.y += angular.z * mount.x - angular.x * mount.z;
+    mountVelocity.z += angular.x * mount.y - angular.y * mount.x;
+    Vector groundVelocity;
+    ground.GetWorldVel(groundVelocity);
+    mountVelocity -= groundVelocity;
+    float alongSpring = mountVelocity.x * springAxis.x + mountVelocity.y * springAxis.y
+                      + mountVelocity.z * springAxis.z;
+    float load = (length - m_restLength) * m_springRate + alongSpring * m_springDamping;
+    if (load > 0.0f) {
+        if (load > 25000.0f)
+            load = 25000.0f;
+        normalForce.x = springAxis.x * load;
+        normalForce.y = springAxis.y * load;
+        normalForce.z = springAxis.z * load;
+    }
+    if (normalForce.x * m_contactNormal.x + normalForce.y * m_contactNormal.y
+        + normalForce.z * m_contactNormal.z <= 0.0f) {
+        normalForce = Vector(0.0f, 0.0f, 0.0f);
+        length = m_restLength;
+        load = 0.0f;
+    }
+
+    Quaternion wheelDirection;
+    GetWheelDirection(wheelDirection, 0);
+    Quaternion bodyDirection;
+    bodyDirection = *bodyRotation;
+    wheelDirection *= bodyDirection;
+    Matrix wheelRotation;
+    wheelRotation = wheelDirection;
+    Vector slip;
+    m_passiveForce.GetWorldVelocityDiff(slip);
+    slip.x = -slip.x;
+    slip.y = -slip.y;
+    slip.z = -slip.z;
+
+    Vector tread(m_axleAxis.y * m_suspensionAxis.z - m_axleAxis.z * m_suspensionAxis.y,
+                 m_axleAxis.z * m_suspensionAxis.x - m_axleAxis.x * m_suspensionAxis.z,
+                 m_axleAxis.x * m_suspensionAxis.y - m_axleAxis.y * m_suspensionAxis.x);
+    tread *= wheelRotation;
+    float treadSpeed = m_f260 * m_radius;
+    m_treadVelocity = tread;
+    m_treadVelocity.x *= treadSpeed;
+    m_treadVelocity.y *= treadSpeed;
+    m_treadVelocity.z *= treadSpeed;
+    slip += m_treadVelocity;
+    float normalSpeed = -(slip.x * m_contactNormal.x + slip.y * m_contactNormal.y + slip.z * m_contactNormal.z);
+    slip.x += normalSpeed * m_contactNormal.x;
+    slip.y += normalSpeed * m_contactNormal.y;
+    slip.z += normalSpeed * m_contactNormal.z;
+    float slipSpeed = (float)sqrt(slip.x * slip.x + slip.y * slip.y + slip.z * slip.z);
+    m_f284 = slipSpeed;
+
+    float roadTorque = 0.0f;
+    Vector friction(0.0f, 0.0f, 0.0f);
+    if (slipSpeed > 0.0001f) {
+        float grip = car->racer->m_driveAndBrakeScale;
+        grip = m_tyreGrip * load * grip * car->GetSurfaceGrip();
+        if (slipSpeed < 2.0f)
+            grip *= slipSpeed * 0.5f;
+        grip /= slipSpeed;
+        friction.x = slip.x * grip;
+        friction.y = slip.y * grip;
+        friction.z = slip.z * grip;
+        roadTorque = -(friction.x * tread.x + friction.y * tread.y + friction.z * tread.z) * m_radius;
+    }
+    wheel.m_pos.y *= m_forceLeverScale;
+    wheel.CacheWorldRelPos();
+
+    bool rear = m_i238 == 0x40 || m_i238 == 0x80;
+    m_passiveForce.m_force = normalForce;
+    if ((car->m_motionLock & 8) != 8)
+        m_passiveForce.m_force += friction;
+    m_passiveForce.ApplyForce(0);
+
+    if (car->m_surfaceProps->m_bit1) {
+        cBGRA colour = {200, 200, 200, 32};
+        m_tyreMarks.AddSkidding(contact, m_contactNormal, colour, m_f284);
+    } else {
+        m_tyreMarks.StopSkidding();
+    }
+    if (car->m_surfaceProps->m_bit0 && rear)
+        m_tyreMarks.AddIceCracks(contact, m_contactNormal);
+    else
+        m_tyreMarks.StopIceCracks();
+
+    if (rear && racer) {
+        int fast = 0;
+        if (car->f_218 != 0.0f) {
+            Vector v = racer->m_mobile->m_vel;
+            fast = (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z) * 2.2374146f > 50.0f;
+        }
+        if (fast || racer->m_rageStrength != 0.0f) {
+            Matrix renderRotation;
+            renderRotation = racer->m_mobile->m_renderObject->m_orientation;
+            Vector up(renderRotation.m[1], renderRotation.m[4], renderRotation.m[7]);
+            if (up.y > 0.25f)
+                ((cEffectFlameTrails *)gTheGameManager.m_effectsMgr->flameTrails)
+                    ->DropTrail(contact, up, (cAtomPhysics *)MobilePhysics(), fast);
+        }
+    }
+    MoveTheWheel(length, roadTorque);
+    return 1;
+}
+
 
 // g_skidOwner55449c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 

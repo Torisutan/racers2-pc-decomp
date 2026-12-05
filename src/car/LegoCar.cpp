@@ -924,10 +924,7 @@ void cLegoCar::SndCalcBestWheelSlip()
 // = (1.0 - surface->friction(*(+0x1bc)+0x110)) * traction(**(+0x1d4)) + wheelLoad(+0x21c)*0.5, capped at 1.2.
 float cLegoCar::GetSurfaceGrip()
 {
-    int    surfacePtr  = *(int *)((char *)this + 0x1bc);
-    float *tractionPtr = *(float **)((char *)this + 0x1d4);
-    float g = (1.0f - *(float *)(surfacePtr + 0x110)) * *tractionPtr
-            + *(float *)((char *)this + 0x21c) * 0.5f;
+    float g = (1.0f - racer->m_gripLoss) * m_surfaceProps->m_f00 + f_21c * 0.5f;
     if (g > 1.2f)
         g = 1.2f;
     return g;
@@ -1206,7 +1203,7 @@ int cLegoCar::UpdatePhysics()
         *(Vector *)(t + 0x124) = Vector(0.0f, 0.0f, 0.0f);
         *(unsigned int *)(t + 0x1ac) = *(unsigned int *)(t + 0x1ac) | 8;
     }
-    return ((cGeneralMobile *)this)->UpdatePhysics();
+    return cGeneralMobile::UpdatePhysics();
 }
 
 // cLegoCar::PreparePhysics() collaborators.

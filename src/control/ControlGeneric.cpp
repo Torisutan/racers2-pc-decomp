@@ -794,7 +794,7 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
     cControlData &out = *(cControlData *)data;
     out = neutral;
     if (controller != 0) {
-        if (controller->f178 != 0 && (unsigned int)field1c < frame &&
+        if (controller->f178 != 0 && frame > (unsigned int)field1c &&
             g_netManager->AreWeBroadcastingControlData() &&
             !g_netManager->IsFrameAvailable(controller, frame - field1c)) {
             g_netManager->StopForData(controller, frame - field1c);
@@ -815,7 +815,7 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
                     cControlData sample = *(const cControlData *)controller->GetData(frame);
                     g_netManager->BroadcastControlData(controller, sample, frame);
                 }
-                if ((unsigned int)field1c <= frame)
+                if (frame >= (unsigned int)field1c)
                     out = *(const cControlData *)controller->GetData(frame - field1c);
             } else {
                 out = *(const cControlData *)controller->GetData(frame);

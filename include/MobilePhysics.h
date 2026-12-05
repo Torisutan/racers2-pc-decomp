@@ -290,6 +290,9 @@ struct cMobilePhysics {
     // void until the cObject prerequisite lands, because cGeneralMobile's callers are still void-typed.
     int  StandardPreparePhysics();                          // 0x004a6620 (int: tail-jmp target of slot 11/12)
     int  StandardUpdatePhysics();                           // 0x004a67b0
+    void StoreCurrentInvI();                               // 0x004a6480, PAL 0x002148b0
+    void CheckForSleeping();                               // 0x004a6710 [inferred], inlined in PAL update
+    void TryToSleep();                                     // 0x004a6a60, PAL 0x00215130
     // (GetPhysicsGroup / GetpParentPhysics / IsMobile / GetPosition / GetRotationMat / GetQuaternion /
     //  GetOldPQ / SetPosition / SetOrientation / StoreOldPQ were declared here as NON-virtual duplicates;
     //  they are the real vtable slots 0..17 and now live in the virtual block above. 2026-08-06.)
@@ -361,7 +364,7 @@ struct cMobilePhysics {
     Matrix                 m_matD8;        // +0xd8  3x3 rebuilt by UpdateVelAndw (0x004a4e00); meaning TODO
     Vector                 m_accumFC;      // +0xfc  zeroed by Init; accumulator, meaning TODO
     Vector                 m_accum108;     // +0x108 zeroed by Init; accumulator, meaning TODO
-    Vector                 m_inertia;      // +0x114 init+0x2c..+0x34 scaled by m_invMass
+    MatDiag                m_inertia;      // +0x114 local inverse inertia diagonal
     float                  m_mass;         // +0x120 init+0x28
     float                  m_invMass;      // +0x124 1.0f / m_mass
 };

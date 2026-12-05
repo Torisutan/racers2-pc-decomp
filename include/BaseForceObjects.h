@@ -34,6 +34,8 @@ struct cMaterialPoint {
     // two-argument `(init, 0)` call Initialise makes. [declared-only]
     void InitialiseWR(sInitMaterialPoint *init, int flag);   // 0x004cdd70
     void GetWorldVel(struct Vector &out) const;   // 0x004cdf10 (PS2 0x213ec0)
+    void GetWorldPos(Vector &out);                // 0x004cde60 (PAL 0x00213da0)
+    void CacheWorldRelPos();                     // 0x004cdec0 (PAL 0x00213e40)
     // 0x004ce1c0 (PS2 GetWorldAcceleration__14cMaterialPointFR6Vector @0x2140b0). NOT const --
     // the mangling has no C before the F, unlike GetWorldVel above.
     void GetWorldAcceleration(struct Vector &out);
@@ -48,12 +50,13 @@ extern int vt_cPassiveForceObject;   // 0x00531adc
 struct cPassiveForceObject {
     virtual ~cPassiveForceObject() {}   // slot 0 (??_G PC 0x0044b3b0)
     cMaterialPoint pts[2];           // +0x04..+0x5b  (2 contact records, stride 0x2c)
-    int            f5c, f60, f64;    // +0x5c..+0x67  (zeroed)
+    Vector         m_force;         // +0x5c..+0x67  world-space force sent to the contact bodies
     cPassiveForceObject();           // 0x004cd7c0
     int ForceObjectIsSleeping();   // 0x004cd820 (PS2 0x212410) -- both contact bodies asleep?
     // Push this object's stored force (@+0x5c) into both contacted bodies as linear force + torque.
     // `flip` negates it, as does being the SECOND contact. PS2 ApplyForce__19cPassiveForceObjectFi.
     void ApplyForce(int flip);     // 0x004cd910
+    void GetWorldVelocityDiff(Vector &out); // 0x004cd8c0 (PAL 0x00212530)
     // 0x004cdb00 (PS2 SetupContactPoints__19cPassiveForceObjectFP14cCollisionInfo) -- declared-only.
     void SetupContactPoints(struct cCollisionInfo *info);
 };

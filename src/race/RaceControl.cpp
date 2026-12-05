@@ -53,7 +53,7 @@ int cRaceManager::GetObjectSize()
 // cRaceManager::ShutDownObject()  (OG 0x0040baf0, 0x2c bytes; PS2 0x2ab590) -- tear down the
 // sub-object @+0x6c (Cleanup() then the deleting-dtor with flag 1), null it, then chain to the
 // cObject base ShutDownObject.
-void cRaceManager::ShutDownObject()
+void cRaceManager::objSlot7()
 {
     if (m_startOfRace != 0) {
         m_startOfRace->objSlot7();                          // virtual ShutDownObject (vtbl +0x1c)
@@ -590,7 +590,7 @@ extern char g_ownerName553888[];   // 0x00553888
 //   * the slot-4 vcall goes through the value the ctor just returned (`mov edx,[eax]`, with the store to
 //     +0x6c already done), NOT a reload -- so the child is a NAMED LOCAL used directly, while the closing
 //     flag set re-reads +0x6c, exactly as the OG does.
-void cRaceManager::InitialiseObject()
+void cRaceManager::objSlot4()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
     sInitCObject init(2, String24("Start of Race Manager"), String24(g_ownerName553888));

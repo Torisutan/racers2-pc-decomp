@@ -6,6 +6,22 @@
 
 #include "Wheel.h"   // cWheel -- the ATTESTED base (its ctor 0x004cc820 is cLegoWheel's base-ctor call)
 
+struct cLegoTyreMarks {
+    int handle;
+    int iceHandle;
+    float f8;
+    float width;
+    float loBound;
+    float hiBound;
+
+    cLegoTyreMarks(float w, float b, float lo, float hi);  // 0x0044c2d0
+    float FadeRatio(float t);                            // 0x0044c300
+    void AddSkidding(const Vector &pos, const Vector &vel, const cBGRA &colour, float t); // 0x0044c340
+    void StopSkidding();                                 // 0x0044c4b0
+    void StopIceCracks();                                 // 0x0044c4d0
+    void AddIceCracks(const Vector &pos, const Vector &normal); // 0x0044c4f0
+};
+
 // **`cLegoWheel : cWheel`, attested 2026-08-06**: its ctor 0x0044b2f0 calls 0x004cc820 = cWheel::cWheel.
 // It installs three vtables -- primary 0x00531a88 @+0, secondary 0x00531a38 @+0x58, third 0x00531a34
 // @+0x18c (the cPassiveForceObject subobject inherited via cWheel; see Wheel.h for why +0x18c is unmodelled).
@@ -46,9 +62,7 @@ struct cLegoWheel : cWheel {
     char  gap_294[0x2ac - 0x294];   // +0x294..+0x2ab no reconstructed body reads it yet
     int   m_i2ac;                   // +0x2ac zeroed by the ctor 0x0044b2f0 and InitialiseObject 0x0044bdc0
                                     //        (PS2 0x00353420). Role unknown.
-    char  m_tyreMarks[0x2c8 - 0x2b0]; // +0x2b0 the cLegoTyreMarks trail (ctor ??0cLegoTyreMarks@@QAE@MMMM@Z
-                                    //        0x0044c2d0 runs on it); that class is still TU-local in
-                                    //        src/car/LegoWheel.cpp, so storage only -- promote with it.
+    cLegoTyreMarks m_tyreMarks;      // +0x2b0, constructed by the wheel ctor on both platforms
 };
 typedef char cLegoWheel_size_is_0x2c8[(sizeof(cLegoWheel) == 0x2c8) ? 1 : -1];
 typedef char cLegoWheel_i2ac_at_0x2ac[((unsigned)&((cLegoWheel *)0)->m_i2ac == 0x2ac) ? 1 : -1];

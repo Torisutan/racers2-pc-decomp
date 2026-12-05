@@ -24,6 +24,28 @@
 // is INERT - MSVC folds the pointer away and still emits `fld [ecx+28]` where the OG has `lea edx,[ecx+28]`.
 // NOTE the component ORDER: both builds compute and store Z FIRST, then X, then Y, and only afterwards add
 // the linear velocity in X, Y, Z order -- and the Z add has its operands the other way round from X and Y.
+// PC 0x004cde60, PAL 0x00213da0.
+void cMaterialPoint::GetWorldPos(Vector &out)
+{
+    if (f28 != 0) {
+        out = m_pos;
+    } else {
+        out = m_relPos;
+        out += *m_body->GetPosition();
+    }
+}
+
+// PC 0x004cdec0, PAL 0x00213e40.
+void cMaterialPoint::CacheWorldRelPos()
+{
+    if (f28 != 0) {
+        m_relPos = m_pos;
+    } else {
+        m_relPos = m_pos;
+        m_relPos *= *m_body->GetRotationMat();
+    }
+}
+
 void cMaterialPoint::GetWorldVel(Vector &out) const
 {
     if (f28 != 0) {

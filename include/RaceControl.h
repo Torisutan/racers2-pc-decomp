@@ -41,6 +41,10 @@
 #include "EventList.h"   // cEventList::GetEventList (0x0047f990) -- the canonical spelling
 
 // Real cObject subclass since 2026-12-02 (was a flat view). Field names [inferred] from use.
+struct sInitRaceManager : sInitCObject {
+    sInitRaceManager(const sInitCObject &base) : sInitCObject(base) {}
+};
+
 struct cRaceManager : cObject {
     int             m_state;           // +0x58  race phase (EndRace 10; RestartRace 0/0xc credits; QuitRace
                                        //   tests 8; DemoMode tests 3 = racing; LegoRacer tests < 2)
@@ -48,18 +52,19 @@ struct cRaceManager : cObject {
     int             m_restartArg;      // +0x60  RestartRace(arg); cStartOfRace::RestartTimersAndObjects
                                        //   resets the frame timer to it
     cCheckPointSupervisor *m_checkPoints;  // +0x64 (EndRace resets it; AI/HUD read its racer records)
-    char            pad68[0x6c - 0x68];
+    cObject        *m_aiSupervisor;    // +0x68 [inferred], selected in cGameManager::LoadTrack
     cStartOfRace   *m_startOfRace;     // +0x6c  built by InitialiseObject
     cLegoRacer     *m_racer;           // +0x70  the race's (human) racer whose result decides the credits
                                        //   (DoINeedToPlayTheCredits reads m_racer->m_raceResult) [inferred]
     cEventList     *m_eventList;        // +0x74 [inferred] event-list pointer (UpdateObject PC/PAL)
     int             m_bossRace;        // +0x78  non-zero: boss race (GetEndOfRaceScript picks boss_win/lose)
 
+    cRaceManager(sInitRaceManager *init);    // 0x0040b9c0 (PAL 0x002ab310)
     virtual ~cRaceManager();                // 0x0040ba30 (??_G 0x0040ba10 is compiler-emitted)
     int GetObjectSize();   // 0x0040ba00 (PS2 cRaceManager::GetObjectSize) -- return 0x7c
-    void InitialiseObject();                // 0x0040ba40 (vtable slot 4) — build the cStartOfRace into +0x6c
+    virtual void objSlot4();                // 0x0040ba40 (vtable slot 4) — build the cStartOfRace into +0x6c
     virtual int objSlot6(float dt);         // 0x0040bb20 UpdateObject(float), race phase dispatch
-    void ShutDownObject();                  // 0x0040baf0 (PS2 0x2ab590)
+    virtual void objSlot7();                  // 0x0040baf0 (PS2 0x2ab590)
     int CheckHumanRacersForButtonPress(int button); // PC ICF with cBattleManager, PAL 0x002b2ed0
     void StopRacersAndWeapons();            // 0x0040ea80 (PS2 0x2b30f0)
     void SetCinematicsEnabled(int en);      // 0x0040eb00 (PS2 0x2b31a0)

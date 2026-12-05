@@ -7,8 +7,32 @@
 #include <math.h>    // sqrt -- VC6 /O2 emits the `fsqrt` intrinsic, matching the OG's bare fsqrt
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 
+// PC 0x004a4ea0. Multiply the rows of left by the columns of right.
+Matrix &Matrix::GetMatMul(const Matrix &left, const Matrix &right)
+{
+    for (int row = 0; row < 3; ++row) {
+        float x = left.m[row * 3];
+        float y = left.m[row * 3 + 1];
+        float z = left.m[row * 3 + 2];
+        for (int col = 0; col < 3; ++col)
+            m[row * 3 + col] = z * right.m[col + 6] + y * right.m[col + 3] + x * right.m[col];
+    }
+    return *this;
+}
+
+// PC 0x004a52c0. Left-multiply the rotation transpose by a diagonal matrix.
+void Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation)
+{
+    for (int row = 0; row < 3; ++row) {
+        float scale = diag.m[row];
+        m[row * 3] = scale * rotation.m[row];
+        m[row * 3 + 1] = scale * rotation.m[row + 3];
+        m[row * 3 + 2] = scale * rotation.m[row + 6];
+    }
+}
+
 // PC 0x004a5500, PAL 0x002e44f0. Postmultiply by the local rotation.
-void Quaternion::operator*=(const Quaternion &q)
+Quaternion &Quaternion::operator*=(const Quaternion &q)
 {
     float oldW = w;
     float oldZ = z;
@@ -23,6 +47,75 @@ void Quaternion::operator*=(const Quaternion &q)
     x = crossX + x * rightW + rightX * oldW;
     y = y * rightW + crossY + rightY * oldW;
     z = z + oldZ * rightW + oldW * rightZ;
+    return *this;
+}
+
+// PC 0x004a4d30, PAL 0x002e39f0.
+Matrix &Matrix::operator=(const Quaternion &q)
+{
+    float xx = q.x * q.x * 2.0f;
+    float yy = q.y * q.y * 2.0f;
+    float zz = q.z * q.z * 2.0f;
+    float w2 = q.w * 2.0f;
+    float xy = q.x * q.y * 2.0f;
+    float xz = q.x * q.z * 2.0f;
+    float yz = q.y * q.z * 2.0f;
+    float wx = w2 * q.x;
+    float wy = w2 * q.y;
+    float wz = w2 * q.z;
+    m[0] = 1.0f - yy - zz;
+    m[1] = xy - wz;
+    m[2] = xz + wy;
+    m[3] = xy + wz;
+    m[4] = 1.0f - xx - zz;
+    m[5] = yz - wx;
+    m[6] = xz - wy;
+    m[7] = yz + wx;
+    m[8] = 1.0f - xx - yy;
+    return *this;
+}
+
+// PC 0x004a55f0, PAL 0x002e45d0.
+Quaternion &Quaternion::operator=(const Matrix &matrix)
+{
+    const float *m = matrix.m;
+    float trace = m[8] + m[4];
+    trace += m[0];
+    if (trace >= 0.0f) {
+        float s = (float)sqrt(trace + 1.0f);
+        w = s * 0.5f;
+        s = 0.5f / s;
+        x = (m[7] - m[5]) * s;
+        y = (m[2] - m[6]) * s;
+        z = (m[3] - m[1]) * s;
+    } else {
+        int axis = m[0] < m[4];
+        if (m[axis * 4] < m[8])
+            axis = 2;
+        if (axis == 0) {
+            float s = (float)sqrt(m[0] - (m[8] + m[4]) + 1.0f);
+            x = s * 0.5f;
+            s = 0.5f / s;
+            y = (m[3] + m[1]) * s;
+            z = (m[6] + m[2]) * s;
+            w = (m[7] - m[5]) * s;
+        } else if (axis == 1) {
+            float s = (float)sqrt(m[4] - (m[0] + m[8]) + 1.0f);
+            y = s * 0.5f;
+            s = 0.5f / s;
+            z = (m[7] + m[5]) * s;
+            x = (m[3] + m[1]) * s;
+            w = (m[2] - m[6]) * s;
+        } else if (axis == 2) {
+            float s = (float)sqrt(m[8] - (m[0] + m[4]) + 1.0f);
+            z = s * 0.5f;
+            s = 0.5f / s;
+            x = (m[6] + m[2]) * s;
+            y = (m[7] + m[5]) * s;
+            w = (m[3] - m[1]) * s;
+        }
+    }
+    return *this;
 }
 
 

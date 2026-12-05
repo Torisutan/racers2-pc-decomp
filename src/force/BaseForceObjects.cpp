@@ -2,6 +2,16 @@
 
 #include "BaseForceObjects.h"
 #include "Maths.h"   // Vector + Matrix; operator*=(const Matrix&) @0x004a4e00 is the transform below
+#include "MobilePhysics.h"
+
+// PC 0x004cd8c0, PAL 0x00212530.
+void cPassiveForceObject::GetWorldVelocityDiff(Vector &out)
+{
+    Vector other;
+    pts[0].GetWorldVel(out);
+    pts[1].GetWorldVel(other);
+    out -= other;
+}
 
 // A contacted physics body reached through a force-object's contact record. Slot 0 (vtable byte 0) returns
 // whether the body is active; its @+4 sub-object holds the sleep/awake flags @+8. Placeholder-virtual view --
@@ -102,9 +112,9 @@ void cPassiveForceObject::ApplyForce(int flip)
 
     if (*(int *)((char *)this + 0x2c) == 0) {
         if (*(int *)((char *)this + 0x58) != 0)
-            (*(cForceContactBody **)((char *)this + 4))->TryToSleep();
+            ((cMobilePhysics *)pts[0].m_body)->TryToSleep();
     } else if (*(int *)((char *)this + 0x58) == 0) {
-        (*(cForceContactBody **)((char *)this + 4 + 0x2c))->TryToSleep();
+        ((cMobilePhysics *)pts[1].m_body)->TryToSleep();
     }
 }
 
@@ -127,9 +137,9 @@ cPassiveForceObject::cPassiveForceObject()
         p1 += 0xb;
         i--;
     } while (i != 0);
-    f5c = 0;
-    f60 = 0;
-    f64 = 0;
+    m_force.x = 0.0f;
+    m_force.y = 0.0f;
+    m_force.z = 0.0f;
     pts[0].Initialise(0);
     pts[1].Initialise(0);
 }
