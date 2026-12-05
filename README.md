@@ -26,16 +26,16 @@ Byte-identical: **32.7 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,356 (32.7 %) | 161,682 (15.3 %) |
+| Byte-identical with the original | 2,357 (32.7 %) | 161,793 (15.3 %) |
 | Reimplemented, accepted near-match | 58 | 16,600 |
-| Written, not yet byte-identical | 845 | 346,755 |
+| Written, not yet byte-identical | 844 | 346,644 |
 | Not yet written | 3,956 | 531,589 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,614
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,602
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -77,7 +77,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicOperator.cpp` | 21/30 | 45.2 % |
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 4/4 | 100.0 % |
-| `src/car/Car.cpp` | 10/12 | 70.6 % |
+| `src/car/Car.cpp` | 11/12 | 89.5 % |
 | `src/car/LegoCar.cpp` | 37/60 | 18.2 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |

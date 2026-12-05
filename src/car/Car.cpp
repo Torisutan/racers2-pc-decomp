@@ -99,21 +99,20 @@ void cCar::InitialiseObject()
 {
     ((cGeneralMobile *)this)->InitialiseObject();   // 0x004bced0 (direct call: the base view is non-virtual)
 
-    char *t = (char *)this;
-    const char *cfg = *(const char **)(t + 0x44);
+    const sInitCar *cfg = (const sInitCar *)m_objInit;
 
-    *(int *)(t + 0x198) = *(const int *)(cfg + 0xf8);
-    *(int *)(t + 0x19c) = *(const int *)(cfg + 0xfc);
-    *(int *)(t + 0x1a0) = *(const int *)(cfg + 0xf0);
-    *(int *)(t + 0x1a4) = *(const int *)(cfg + 0xf4);
-    *(int *)(t + 0x1a8) = *(const int *)(cfg + 0x100);
+    m_steeringScale = cfg->m_f8;
+    m_cfg19c = cfg->m_fc;
+    m_driveLimit = cfg->m_f0;
+    m_driveScale = cfg->m_f4;
+    m_brakeScale = cfg->m_f100;
 
-    *(int *)(t + 0x18c) = 0;
-    *(int *)(t + 0x190) = 0;
-    *(int *)(t + 0x194) = 0;
-    *(int *)(t + 0x1b0) = 0;
-    *(int *)(t + 0x1ac) = 0;
-    *(int *)(t + 0x1b4) = 0;
+    m_f18c = 0.0f;
+    m_f190 = 0.0f;
+    m_f194 = 0.0f;
+    m_killMotionTime = 0.0f;
+    m_motionLock = 0;
+    m_i1b4 = 0;
 }
 
 // cCar::RequestKillMotion(float)  (OG 0x004c7ca0, 0xd bytes; PS2 RequestKillMotion__4cCarFf) -- record the
