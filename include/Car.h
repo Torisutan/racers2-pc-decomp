@@ -53,6 +53,8 @@ struct cCar : cGeneralMobileFadable {
     float m_brakeScale;            // +0x1a8 scales brake input
     int   m_motionLock;             // +0x1ac zeroed by InitialiseObject; bit1/bit2 set+cleared by
                                     //        cLegoNormalRacer::StopPlayerMoving 0x00447b20. Name [inferred]
+    int DetachWheels();              // PC 0x004c8030, PAL 0x00221140
+
     float m_killMotionTime;         // +0x1b0 RequestKillMotion stores its float argument here
     int   m_i1b4;                   // +0x1b4 zeroed by InitialiseObject; TODO
     // 0x004c8150 (PS2 GetCameraMode__4cCarFv 0x002212B0, size 8), primary vtable SLOT 16 -- whole body is

@@ -849,15 +849,17 @@ void cCarAIObject::DecideWhereToGo(float dt)
     }
 
     const Matrix *matrix = m_mobile->GetRotationMat();
-    axis = Vector(matrix->m[2], matrix->m[5], matrix->m[8]);
-    if (direction.x * direction.x + direction.z * direction.z + direction.y * direction.y < 0.001f)
+    axis.x = matrix->m[2];
+    axis.y = matrix->m[5];
+    axis.z = matrix->m[8];
+    if (direction.x * direction.x + direction.y * direction.y + direction.z * direction.z < 0.001f)
         direction = Vector(0.0f, 0.0f, 1.0f);
-    if (axis.x * axis.x + axis.z * axis.z + axis.y * axis.y < 0.001f)
+    if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f)
         axis = Vector(0.0f, 0.0f, 1.0f);
     axis.Normalise();
     direction.Normalise();
 
-    float alignment = direction.x * axis.x + direction.z * axis.z + direction.y * axis.y;
+    float alignment = direction.x * axis.x + direction.y * axis.y + direction.z * axis.z;
     if (alignment > 1.0f)
         alignment = 1.0f;
     else if (alignment < -1.0f)
@@ -865,11 +867,13 @@ void cCarAIObject::DecideWhereToGo(float dt)
     float steer = (float)sqrt(1.0f - alignment);
 
     matrix = m_mobile->GetRotationMat();
-    axis = Vector(matrix->m[0], matrix->m[3], matrix->m[6]);
-    if (axis.x * axis.x + axis.z * axis.z + axis.y * axis.y < 0.001f)
+    axis.x = matrix->m[0];
+    axis.y = matrix->m[3];
+    axis.z = matrix->m[6];
+    if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f)
         axis = Vector(1.0f, 0.0f, 0.0f);
     axis.Normalise();
-    float side = direction.x * axis.x + direction.z * axis.z + direction.y * axis.y;
+    float side = direction.x * axis.x + direction.y * axis.y + direction.z * axis.z;
     if (steer < 0.2f)
         m_aheadDist += dt;
     else
@@ -891,24 +895,31 @@ void cCarAIObject::DecideWhereToGo(float dt)
             tangent.x = -tangent.x;
             tangent.z = -tangent.z;
         }
-        Vector lateral(up.y * tangent.z - up.z * tangent.y,
-                       up.z * tangent.x - up.x * tangent.z,
-                       up.x * tangent.y - up.y * tangent.x);
-        if (lateral.x * lateral.x + lateral.z * lateral.z + lateral.y * lateral.y < 0.001f)
+        Vector lateral;
+        lateral.z = up.x * tangent.y - up.y * tangent.x;
+        lateral.x = up.y * tangent.z - up.z * tangent.y;
+        lateral.y = up.z * tangent.x - up.x * tangent.z;
+        if (lateral.x * lateral.x + lateral.y * lateral.y + lateral.z * lateral.z < 0.001f)
             lateral = Vector(0.0f, 1.0f, 0.0f);
         else
             lateral.Normalise();
 
-        float distance = lateral.x * axis.x + lateral.z * axis.z + lateral.y * axis.y;
+        float distance = lateral.x * axis.x + lateral.y * axis.y + lateral.z * axis.z;
         float leftWidth = node->leftWidth;
         float rightWidth = node->rightWidth;
         float distanceFromLine;
-        if (distance < 0.0f) {
-            distanceFromLine = -distance;
-            m_trackOffset = distance / (m_forwards ? rightWidth : leftWidth);
-        } else {
+        if (distance >= 0.0f) {
             distanceFromLine = distance;
-            m_trackOffset = distance / (m_forwards ? leftWidth : rightWidth);
+            if (m_forwards)
+                m_trackOffset = distance / leftWidth;
+            else
+                m_trackOffset = distance / rightWidth;
+        } else {
+            distanceFromLine = -distance;
+            if (m_forwards)
+                m_trackOffset = distance / rightWidth;
+            else
+                m_trackOffset = distance / leftWidth;
         }
         if (m_pathOffset > 5.0f) {
             m_pathOffsetStart = *m_mobile->GetPosition();
@@ -983,8 +994,11 @@ void cCarAIObject::DecideWhereToGo(float dt)
         m_desiredPathOffset = 0.0f;
     }
 
-    float clamped = steer < -1.0f ? -1.0f : steer > 1.0f ? 1.0f : steer;
-    m_control.m_axis[0] = (signed char)(int)(clamped * 127.0f);
+    if (steer < -1.0f)
+        steer = -1.0f;
+    else if (steer > 1.0f)
+        steer = 1.0f;
+    m_control.m_axis[0] = (signed char)(steer * 127.0f);
 }
 
 // cCarAIObject::~cCarAIObject() [scalar deleting destructor]  (OG 0x00455d20, 0x33 bytes) -- MSVC ??_G.

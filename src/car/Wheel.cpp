@@ -5,6 +5,7 @@
 
 extern "C" double sin(double);
 extern "C" double cos(double);
+extern "C" double sqrt(double);
 
 extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
 #include "Maths.h"   // Vector (the +0x240/+0x268 fields are Vector value-type assignments)
@@ -30,6 +31,142 @@ float gWheelTwoPi = PI + PI;   // 0x0067b6ac
 cCar *cWheel::GetpCar()
 {
     return static_cast<cCar *>(m_objParent);
+}
+
+// PC 0x004ccc40, PAL 0x002220b0.
+int cWheel::UpdatePhysics()
+{
+    if (!m_objParent)
+        return MobilePhysics()->StandardUpdatePhysics();
+
+    cCar *car = GetpCar();
+    if (car->m_killMotionTime > 0.0f)
+        ZeroKineticEnergy();
+
+    if (!(car->m_i1b4 & m_i238)) {
+        MoveTheWheel(m_restLength, 0.0f);
+        m_contactOwner = 0;
+        m_f284 = 0.0f;
+        if (car->DetachWheels())
+            UnlinkFromParent(0);
+    } else {
+        cAtomPhysics *body = m_objParent->m_physics;
+        Vector springAxis = m_suspensionAxis;
+        springAxis *= *body->GetRotationMat();
+
+        int groundIndex = m_passiveForce.pts[0].m_body == body;
+        cMaterialPoint &ground = m_passiveForce.pts[groundIndex];
+        m_contactOwner = ground.m_body->m_owner;
+        Vector contact;
+        ground.GetWorldPos(contact);
+
+        Vector mount = m_wheelOffset;
+        mount *= *body->GetRotationMat();
+        mount += *body->GetPosition();
+        mount.x -= contact.x;
+        mount.y -= contact.y;
+        mount.z -= contact.z;
+        float length = springAxis.x * mount.x + springAxis.y * mount.y + springAxis.z * mount.z;
+        float maxLength = m_restLength + m_restLength;
+        if (length > maxLength)
+            length = maxLength;
+        if (length < 0.0f)
+            length = 0.0f;
+
+        Vector groundVelocity;
+        ground.GetWorldVel(groundVelocity);
+        Vector mountVelocity;
+        MobilePhysics()->GetOffsetFromParentVelWS(m_wheelOffset, mountVelocity);
+        Vector velocity = mountVelocity;
+        velocity.x -= groundVelocity.x;
+        velocity.y -= groundVelocity.y;
+        velocity.z -= groundVelocity.z;
+        float springVelocity = velocity.x * springAxis.x + velocity.y * springAxis.y
+                             + velocity.z * springAxis.z;
+        float load = (length - m_restLength) * m_springRate + springVelocity * m_springDamping;
+        if (load < 0.0f)
+            load = 0.0f;
+        else if (load > 20000.0f)
+            load = 20000.0f;
+
+        Vector normalForce(springAxis.x * load, springAxis.y * load, springAxis.z * load);
+        if (!(normalForce.x * m_contactNormal.x + normalForce.y * m_contactNormal.y
+              + normalForce.z * m_contactNormal.z > 0.0f)) {
+            normalForce = Vector(0.0f, 0.0f, 0.0f);
+            load = 0.0f;
+            length = m_restLength;
+        }
+
+        float grip = m_tyreGrip;
+        Quaternion orientation;
+        GetWheelDirection(orientation, 0);
+        orientation *= *body->GetQuaternion();
+        Matrix rotation;
+        rotation = orientation;
+
+        Vector slip;
+        m_passiveForce.GetWorldVelocityDiff(slip);
+        slip.x *= -1.0f;
+        slip.y *= -1.0f;
+        slip.z *= -1.0f;
+        Vector tread(m_axleAxis.y * m_suspensionAxis.z - m_axleAxis.z * m_suspensionAxis.y,
+                     m_axleAxis.z * m_suspensionAxis.x - m_axleAxis.x * m_suspensionAxis.z,
+                     m_axleAxis.x * m_suspensionAxis.y - m_axleAxis.y * m_suspensionAxis.x);
+        tread *= rotation;
+        m_treadVelocity = tread;
+        float treadSpeed = m_f260 * m_radius;
+        m_treadVelocity.x *= treadSpeed;
+        m_treadVelocity.y *= treadSpeed;
+        m_treadVelocity.z *= treadSpeed;
+        slip += m_treadVelocity;
+
+        Vector friction(0.0f, 0.0f, 0.0f);
+        float roadTorque = 0.0f;
+        float normalSpeed = -(slip.x * m_contactNormal.x + slip.y * m_contactNormal.y
+                            + slip.z * m_contactNormal.z);
+        slip.x += normalSpeed * m_contactNormal.x;
+        slip.y += normalSpeed * m_contactNormal.y;
+        slip.z += normalSpeed * m_contactNormal.z;
+        float slipSpeed = (float)sqrt(slip.x * slip.x + slip.y * slip.y + slip.z * slip.z);
+        m_f284 = slipSpeed;
+        if (slipSpeed > 0.0001f) {
+            grip *= load;
+            if (slipSpeed < 0.25f)
+                grip *= slipSpeed * 4.0f;
+            grip /= slipSpeed;
+            friction.x = slip.x * grip;
+            friction.y = slip.y * grip;
+            friction.z = slip.z * grip;
+            roadTorque = -((friction.x * tread.x + friction.y * tread.y
+                          + friction.z * tread.z) * m_radius);
+        }
+
+        cMaterialPoint &wheel = m_passiveForce.pts[1 - groundIndex];
+        Vector lever = wheel.m_pos;
+        lever.y *= m_forceLeverScale;
+        wheel.m_pos = lever;
+        wheel.CacheWorldRelPos();
+
+        int contactAge = m_contactAge;
+        if (m_partnerWheel && m_partnerWheel->m_grounded)
+            contactAge = (contactAge + m_partnerWheel->m_contactAge) >> 1;
+        float frictionScale = contactAge * 0.1f;
+        if (frictionScale > 1.0f)
+            frictionScale = 1.0f;
+        friction.x *= frictionScale;
+        friction.y *= frictionScale;
+        friction.z *= frictionScale;
+        if (m_grounded) {
+            m_passiveForce.m_force = normalForce;
+            m_passiveForce.m_force += friction;
+            m_passiveForce.ApplyForce(0);
+        }
+
+        MoveTheWheel(length, roadTorque);
+        if (car && car->DetachWheels())
+            UnlinkFromParent(0);
+    }
+    return 1;
 }
 
 // PC 0x004cd2d0, PAL 0x00222870.

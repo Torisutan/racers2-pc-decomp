@@ -127,6 +127,7 @@ struct cObject {
     // visibility/LOD gate: returns non-zero when the object should be drawn. Declared-only, non-virtual.
     int  IsVisible();
     void DeleteRenderObject();      // FUN_004aa530 -- free this->m_renderObject (@+0x48); attested
+    void UnlinkFromParent(int flag);  // PC 0x004a3090, PAL 0x002164b0
     void DontUnlinkMe();             // FUN_00479030 (PS2 0x216530; ICF-folded empty stub)
 
     // ===== DATA MEMBERS (spine run 27.11.2026; was one `_pad04[0x54]` blob) =====

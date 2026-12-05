@@ -16,6 +16,7 @@ struct scVertex {
 };
 
 struct scOBox;
+struct scSphere;
 struct scColl;
 struct cCollisionInfo;
 
@@ -59,6 +60,7 @@ struct scTriangle {
     // sizeof(scVertex) = 0x18 via the 0x2aaaaaab reciprocal. Arg order is proved by the caller: it pushes
     // the old base first and the new base second, so the NEW base is argument one. [declared-only]
     void ResetIndices(scVertex *newBase, scVertex *oldBase);
+    int Intersect(const scSphere &sphere, float distance, scColl &coll) const; // PC 0x0050b4a0, PAL 0x0022a8e0 [declared-only]
     int Intersect(const scOBox &box, scColl &coll) const;   // 0x0050c410
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info) const;   // 0x0050bfd0
 };
@@ -140,8 +142,6 @@ struct scColl {
                                 //         understated tail cannot move any frame. If a by-value embed is
                                 //         ever added, this floor must be re-measured first.
 
-struct scSphere;   // include/ScSphere.h
-
 struct scMesh {
     // Read/Write use strides of 0x1c for triangles and 0x18 for vertices.
     scTriangle *m_triangles;     // +0x00
@@ -149,7 +149,7 @@ struct scMesh {
     int         m_numVertices;   // +0x08
     int         m_numTriangles;  // +0x0c
 
-    // 0x004fb2c0 (PS2 Intersect__6scMeshFR8scSphereR6scColl 0x00261410) [declared-only]. Return value is
+    // 0x004fb2c0 (PS2 Intersect__6scMeshFR8scSphereR6scColl 0x00261410). Return value is
     // passed straight through by scTerrain::Intersect(scSphere&,scColl&), so it is a value (int).
     int  Intersect(scSphere &s, scColl &c);
     // 0x004fb380 (PAL 0x00261510)

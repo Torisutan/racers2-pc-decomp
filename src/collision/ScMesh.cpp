@@ -1,4 +1,5 @@
 #include "ScMesh.h"
+#include "ScSphere.h"
 
 // scMesh::Delete() (PC 0x004fb050, PAL 0x00261100)
 void scMesh::Delete()
@@ -26,6 +27,33 @@ void scMesh::Allocate(int nVerts, int nTris)
     Delete();
     m_triangles = new scTriangle[nTris];
     m_vertices = new scVertex[nVerts];
+}
+
+// [inferred] The PC inlines a binary32 sign-bit clear for the plane test.
+static inline float MeshFAbs(float value)
+{
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
+}
+
+// PC 0x004fb2c0, PAL 0x00261410.
+int scMesh::Intersect(scSphere &sphere, scColl &coll)
+{
+    if (m_numTriangles == 0)
+        return 0;
+
+    pTrianglesArray = m_triangles;
+    scTriangle *triangle = m_triangles;
+    scTriangle *end = triangle + m_numTriangles;
+    int hit = 0;
+    for (; triangle != end; ++triangle) {
+        float distance = sphere.centre.x * triangle->normal.x +
+                         sphere.centre.z * triangle->normal.z +
+                         sphere.centre.y * triangle->normal.y - triangle->planeK;
+        if (MeshFAbs(distance) < sphere.radius && triangle->Intersect(sphere, distance, coll))
+            hit = 1;
+    }
+    return hit;
 }
 
 // scMesh::Intersect(scOBox&, scColl&) (PC 0x004fb380, PAL 0x00261510)

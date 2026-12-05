@@ -41,10 +41,7 @@ struct cWheel : cGeneralMobileFadable {
     virtual int vslot2() { return 0; }         // CanBePutToSleep, PC 0x00403910, PAL 0x00222db0
     // Slots 11/12 of the SECONDARY (cMobilePhysics) vtable 0x00536814 -> the `@88@` thunks
     // 0x004cd780 / 0x004cd790, attested by LR2.MAP as @88@UpdatePhysics__6cWheelFv /
-    // @88@PreparePhysics__6cWheelFv. Declared-only: the real bodies (0x004ccc40, PS2 size 0x7b8, and
-    // 0x004ccb10) are not reconstructed, and each thunk's jmp operand is a masked reloc. Being virtual on
-    // BOTH chains (cObject primary slots 8/9 + cMobilePhysics secondary slots 11/12) is what makes MSVC
-    // emit the adjustor thunks at all.
+    // @88@PreparePhysics__6cWheelFv. Both inherit the primary and secondary virtual slots.
     virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x004cd780
     virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x004cd790
     cWheel(sInitWheel &init);   // 0x004cc820 -- DEFINED in the .cpp to emit the vtable (see there)
@@ -100,7 +97,7 @@ struct cWheel : cGeneralMobileFadable {
     Vector m_wheelOffset;                // +0x268 wheel mount position relative to car
     int m_grounded;                      // +0x274 set to 1 while the wheel's contact is current
     int m_contactAge;                    // +0x278 frames since contact state changed
-    char  gap_27c[4];
+    cWheel *m_partnerWheel;             // +0x27c paired wheel for the contact-age average [inferred]
     cObject *m_contactOwner;            // +0x280 cWheel::UpdatePhysics takes it from the contacted body's owner
     float m_f284;                      // +0x284 float, slot CONFIRMED / type INFERRED (lay1 2.5: "torque");
                                        //        cLegoCar::SndCalcBestWheelSlip 0x00444310 takes its max over
