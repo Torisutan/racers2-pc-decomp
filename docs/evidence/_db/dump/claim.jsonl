@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x004beef0", "duo-a", null, "2026-12-05T20:55:22", "2026-12-05T23:25:22"]
-["docs/evidence/lighting/LightBind4beef0-original.match", "duo-a", null, "2026-12-05T21:16:00", "2026-12-05T23:46:00"]
-["docs/evidence/lighting/LightBind4beef0.md", "duo-a", null, "2026-12-05T21:17:17", "2026-12-05T23:47:17"]
-["scratch/duo/LOG-A.md", "duo-a", null, "2026-12-05T20:59:46", "2026-12-05T23:29:46"]
-["src/lighting/PS2Lighting.cpp", "duo-a", null, "2026-12-05T20:53:28", "2026-12-05T23:23:28"]
