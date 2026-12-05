@@ -19,14 +19,23 @@ struct sPCVertexStorage {
     unsigned lockState : 2;
     unsigned unknownFlags : 28;
     unsigned fvf;                 // +08
-    int unknown0c;
+    int usedVertices;            // +0c, AllocateVertices advances this cursor
     int totalBytes;               // +10
     int freeBytes;                // +14
     int vertexSize;               // +18
     char *localCopy;              // +1c
     int references;               // +20, Release decrements before freeing
 
+    // [inferred inline query] PC 0x4e9640 normalizes availability before its
+    // separate comparison with 1; the compatible-storage scan tests the bit directly.
+    int IsFree() const { return !allocated; }
+
     char *Lock(int first, int count, int write, int flags); // PC 0x4ea220
+    void Upload();                // PC 0x4ea180 [inferred]
+    void Unlock();                // PC 0x4ea2d0 [inferred]
+    int Allocate(unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4ea080
+    int CreateHardwareBuffer();   // PC 0x4ea130 [inferred]
+    void AllocateVertices(int count, int *first, char **data); // PC 0x4ea1e0
     void Release();               // PC 0x4ea2f0 [inferred]
     void ReleaseHardwareBuffer(); // PC 0x4ea340 [inferred]
 
@@ -119,6 +128,8 @@ struct cVertexBuffer {
 // members are PC-only, inferred from its 0x50-byte array stride and constructor.
 struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     cPS2VertexBuffer();           // PC 0x4abde0
+    int Setup(unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4e9560 [inferred overload]
+    int AttachStorage(sPCVertexStorage *, unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4e96a0 [inferred]
     ~cPS2VertexBuffer() { Delete(); }
     virtual void Delete();
     virtual int Open(int, int, int, int);
@@ -161,7 +172,7 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     sPCVertexStorage *m_storage;  // +0x30, GetHardwareBuffer / Delete
     char *m_savedData;            // +34, saved by direct Open
     int m_savedStride;           // +38
-    void *m_auxData;              // +0x3c, default constructor clears
+    int m_revision;              // +3c, Close increments after a non-direct write [inferred]
     int m_openFirst;             // +40
     int m_openCount;             // +44
     int m_storageFirst;          // +48, first vertex within storage

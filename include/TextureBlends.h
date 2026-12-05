@@ -55,6 +55,14 @@ struct cTextureBlends {
         } while (--n);
     }
     void RemoveMapType(unsigned int mapType);  // 0x004e2750 [name inferred; inline-header method, no oracle line]
+    // [inferred name] PC 0x4a7450..0x4a7472 returns an entry or null before
+    // the caller tests its texture handle; PAL 0x209a90 retains the same scan.
+    cTextureBlend *GetBlend(int mapType) {
+        for (short i = 0; i < m_count; ++i)
+            if (m_blends[i].m_mapType == mapType)
+                return &m_blends[i];
+        return 0;
+    }
 };
 
 #endif // LR2_TEXTUREBLENDS_H

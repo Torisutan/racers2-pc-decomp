@@ -845,7 +845,7 @@ sRenderSetup::sRenderSetup()
 cPS2VertexBuffer::cPS2VertexBuffer()
 {
     m_storage = 0;
-    m_auxData = 0;
+    m_revision = 0;
     m_bit0 = 0;
     m_bit1 = 0;
     m_openMode = 0;
@@ -1247,7 +1247,7 @@ int cPS2Renderer::Initialise()
 
     if (CmdLine_HasArg("/options")) APP()->v36_();           // 0x004ac350 the options dialog
 
-    CF4(0x2456c) = (SCR.f20 == 1) ? 8 : 0;                 // 0x004ac39b [inferred] an 8/0 selector
+    vertexBufferUsage = (SCR.f20 == 1) ? D3DUSAGE_WRITEONLY : 0; // 0x004ac39b
     FUN_004b46c0(DAT_0067a4ec);                             // 0x004ac3ab
     if (modeFlag == 0) ShowCursor(0);                       // 0x004ac3b8
     FUN_004e7b30();                                         // 0x004ac3bd
@@ -1651,7 +1651,7 @@ created:
     rg->m_textureBlends.m_blends[0].m_state.m_b7     = 0;
     rg->m_textureBlends.m_mapTypes = 1;                                             // 0x004acc70
     vt->v32_(rg);                                            // 0x004acc75  call [edx+128], ecx = this
-    if (CF4(0xc7ed4) == 1) th->FUN_004acfb0();                // 0x004acc7b  [inferred] one-shot notify
+    if (field_c7ed4 == 1) th->FUN_004acfb0();                // 0x004acc7b  [inferred] one-shot notify
     rg->~cRenderGroup();                                      // 0x004accd0  direct thiscall (non-virtual)
 
     return 1;

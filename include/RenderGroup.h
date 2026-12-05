@@ -18,7 +18,16 @@ struct Vector3 {
 // the texture-blend member. Header-inline: Models.cpp emits an addressable
 // constructor for its new[] expression; other callers can inline it.
 struct cRenderGroup {
-    unsigned short  f0, f2, f4, f6;   // +0 triangle count, +2 vertex count, +6 draw flags
+    unsigned short  f0, f2, f4;   // +0 triangle count, +2 vertex count
+    union {
+        unsigned short f6;      // +6 draw flags
+        struct {
+            unsigned short m_flags0_4 : 5;
+            unsigned short m_flag5 : 1;
+            unsigned short m_flag6 : 1;
+            unsigned short m_flags7_15 : 9;
+        }; // PC 0x479334/33e and PAL 0x36cc50 assign bits 5/6 individually.
+    };
     int             f8;              // +0x08
     struct cVertexBuffer *fc;       // +0x0c, vertex buffer
     struct cPrimitiveBuffer *f10;    // +0x10, index buffer, consumed by vizReset and vizAddMesh

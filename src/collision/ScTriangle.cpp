@@ -7,6 +7,71 @@
 
 scTriangle *pTrianglesArray;   // 0x006ff018, PAL 0x003a292c (scTriangle.cpp)
 
+// PC 0x0050bfd0, PAL 0x0022b810.
+int scTriangle::RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info) const
+{
+    float distance = planeK - normal.Dot(origin);
+    if (distance > 1.0e-7f)
+        return 0;
+    float denominator = normal.Dot(direction);
+    if (!(denominator <= -1.0e-7f))
+        return 0;
+    distance /= denominator;
+    if (!(distance <= info.dist && distance >= 0.0f))
+        return 0;
+    Vector hit = origin;
+    hit.x += distance * direction.x;
+    hit.y += distance * direction.y;
+    hit.z += distance * direction.z;
+    Vector edge = v1->m_a;
+    Vector relative = v0->m_a;
+    edge.x -= relative.x;
+    edge.y -= relative.y;
+    edge.z -= relative.z;
+    relative.x -= hit.x;
+    relative.y -= hit.y;
+    relative.z -= hit.z;
+    Vector cross;
+    cross.z = relative.x * edge.y - relative.y * edge.x;
+    cross.x = relative.y * edge.z - relative.z * edge.y;
+    cross.y = relative.z * edge.x - relative.x * edge.z;
+    if (normal.Dot(cross) < -1.0e-7f)
+        return 0;
+    edge = v2->m_a;
+    relative = v1->m_a;
+    edge.x -= relative.x;
+    edge.y -= relative.y;
+    edge.z -= relative.z;
+    relative.x -= hit.x;
+    relative.y -= hit.y;
+    relative.z -= hit.z;
+    cross.z = relative.x * edge.y - relative.y * edge.x;
+    cross.x = relative.y * edge.z - relative.z * edge.y;
+    cross.y = relative.z * edge.x - relative.x * edge.z;
+    if (normal.Dot(cross) < -1.0e-7f)
+        return 0;
+    edge = v0->m_a;
+    relative = v2->m_a;
+    edge.x -= relative.x;
+    edge.y -= relative.y;
+    edge.z -= relative.z;
+    relative.x -= hit.x;
+    relative.y -= hit.y;
+    relative.z -= hit.z;
+    cross.z = relative.x * edge.y - relative.y * edge.x;
+    cross.x = relative.y * edge.z - relative.z * edge.y;
+    cross.y = relative.z * edge.x - relative.x * edge.z;
+    if (normal.Dot(cross) < -1.0e-7f)
+        return 0;
+    info.dist = distance;
+    info.normal = normal;
+    info.hitPoint = hit;
+    info.triangleFeature = 1;
+    info.triangleIndex = this - pTrianglesArray;
+    info.normalCopy = normal;
+    return 1;
+}
+
 // scColl::FindEdgeWithPoint(const scVertex*) const (PC 0x0050bbd0, PAL 0x0022b260)
 int scColl::FindEdgeWithPoint(const scVertex *vertex) const
 {

@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **15.2 %** of game code bytes `#####.........................`  
-Byte-identical: **32.5 %** of game functions `##########....................`
+Byte-identical: **15.3 %** of game code bytes `#####.........................`  
+Byte-identical: **32.6 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,344 (32.5 %) | 160,630 (15.2 %) |
-| Reimplemented, accepted near-match | 60 | 17,234 |
-| Written, not yet byte-identical | 840 | 342,222 |
-| Not yet written | 3,971 | 536,540 |
+| Byte-identical with the original | 2,351 (32.6 %) | 161,462 (15.3 %) |
+| Reimplemented, accepted near-match | 59 | 16,637 |
+| Written, not yet byte-identical | 841 | 344,348 |
+| Not yet written | 3,964 | 534,179 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,623
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,622
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -102,9 +102,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScPhysics.cpp` | 0/1 | 0.0 % |
 | `src/collision/ScShape.cpp` | 3/7 | 10.5 % |
 | `src/collision/ScShell.cpp` | 7/10 | 24.2 % |
-| `src/collision/ScSphere.cpp` | 1/2 | 11.9 % |
+| `src/collision/ScSphere.cpp` | 2/4 | 29.7 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 2/3 | 7.8 % |
+| `src/collision/ScTriangle.cpp` | 2/4 | 4.4 % |
 | `src/control/ControlGeneric.cpp` | 16/25 | 19.5 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 2/6 | 9.3 % |
@@ -222,9 +222,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
-| `src/render/Renderer.cpp` | 11/28 | 25.0 % |
+| `src/render/Renderer.cpp` | 11/23 | 28.3 % |
 | `src/render/Rendering.cpp` | 78/105 | 30.2 % |
-| `src/render/VertexBuffers.cpp` | 8/8 | 100.0 % |
+| `src/render/VertexBuffers.cpp` | 14/17 | 65.3 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |

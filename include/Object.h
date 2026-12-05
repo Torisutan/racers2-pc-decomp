@@ -85,7 +85,7 @@ struct cObject {
     virtual int  UpdatePhysics() { return 0; }     // slot  8  0x00403910 `xor eax,eax; ret`
     virtual int  PreparePhysics() { return 0; }    // slot  9  0x00403910 `xor eax,eax; ret`
     virtual void objSlot10() {}                    // slot 10  0x004038d0 `ret`
-    virtual void objSlot11() {}                    // slot 11  0x004038d0 `ret`
+    virtual void PreRenderFunc() {}                // slot 11, PAL/MAP PreRenderFunc__7cObjectFv
     // slot 12 = Render 0x004aa790. DECLARED-ONLY since 28m so the real body can live in
     // src/motion/ObjectMotion.cpp. **The name stays `objSlot12` deliberately**: renaming it to
     // `Render` would force the same rename on cGeneralMobileFadable's override (GenMobile.h:90 /

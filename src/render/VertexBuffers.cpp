@@ -3,6 +3,7 @@
 // 0x4ea420 ends the band before AVI's initializer at 0x4ea430.
 #include "PS2Renderer.h"
 #include "Application.h"
+#include <string.h>
 
 extern int gDirectVertexAccess; // 0x00653010 [inferred], gates direct buffer access
 
@@ -101,4 +102,148 @@ int cPS2VertexBuffer::Open(int first, int count, int write, int flags)
         m_data -= size10 * first;
     }
     return 1;
+}
+
+// 0x004ea220 [inferred PC-only storage name]; retry without DISCARD on failure.
+char *sPCVertexStorage::Lock(int first, int count, int write, int discard)
+{
+    DWORD flags = 0;
+    if (lockState != 0)
+        return 0;
+    lockState = write == 1 ? 2 : 1;
+    if (discard == 1 && write == 1)
+        flags = D3DLOCK_DISCARD;
+    BYTE *data;
+    if (buffer->Lock(vertexSize * first, vertexSize * count, &data, flags) == D3D_OK)
+        return (char *)data;
+    flags &= ~D3DLOCK_DISCARD;
+    return buffer->Lock(vertexSize * first, vertexSize * count, &data, flags) == D3D_OK ? (char *)data : 0;
+}
+
+// 0x004ea2d0 [inferred PC-only storage name].
+void sPCVertexStorage::Unlock()
+{
+    if (lockState != 0) {
+        buffer->Unlock();
+        lockState = 0;
+    }
+}
+
+// 0x004ea130 [inferred PC-only storage name]; dynamic usage follows renderer settings.
+int sPCVertexStorage::CreateHardwareBuffer()
+{
+    DWORD usage;
+    if (dynamic == 1)
+        usage = gMDRenderer.vertexBufferUsage | D3DUSAGE_DYNAMIC;
+    else
+        usage = D3DUSAGE_WRITEONLY;
+    if (buffer != 0)
+        return 1;
+    return gMDRenderer.pDevice->CreateVertexBuffer(totalBytes, usage, fvf, D3DPOOL_DEFAULT, &buffer) == D3D_OK;
+}
+
+// 0x004ea1e0 [inferred PC-only storage name]; return the pre-allocation cursor.
+void sPCVertexStorage::AllocateVertices(int count, int *first, char **data)
+{
+    int start = usedVertices;
+    *first = start;
+    *data = localCopy + start * vertexSize;
+    usedVertices += count;
+    freeBytes -= count * vertexSize;
+    ++references;
+}
+
+// 0x004e94b0; PAL 0x223bf0 attests the interface; PC uses a fixed buffer pool.
+cVertexBuffer *cPS2Renderer::CreateVertexBuffer(unsigned flags, int vertices, int uvCount, int dynamic)
+{
+    if (cApplication::GetApp()->IsEditor())
+        dynamic = 1;
+    for (int i = 0; i < 5000; ++i) {
+        if (vertexBuffers[i].m_storage == 0) {
+            cPS2VertexBuffer *result = &vertexBuffers[i];
+            if (TryAllocateVertexBuffer(flags, vertices, uvCount, dynamic, result) == 0)
+                result->Setup(flags, vertices, uvCount, dynamic);
+            return result;
+        }
+    }
+    return 0;
+}
+
+// 0x004e9810; PAL 0x224190 is a platform stub. Ordinary memcpy retains
+// the operation but not PC's guarded word/byte-copy macro code generation.
+void cPS2VertexBuffer::Close(int write)
+{
+    if (m_openMode != 0) {
+        if (m_bit1 == 1) {
+            m_storage->Unlock();
+            m_data = m_savedData;
+            size10 = m_savedStride;
+            m_openMode = 0;
+            return;
+        }
+        if (write == 1 && m_storage->buffer != 0) {
+            char *destination = m_storage->Lock(m_storageFirst + m_openFirst, m_openCount, 1, 0);
+            if (destination != 0) {
+                int storageStride = m_storage->vertexSize;
+                if (GetVertexSize() == storageStride) {
+                    int bytes = GetVertexSize() * m_openCount;
+                    char *source = GetVertexOffset(m_openFirst);
+                    memcpy(destination, source, bytes);
+                } else {
+                    char *source = GetVertexOffset(m_openFirst);
+                    int sourceStride = GetVertexSize();
+                    int destinationStride = m_storage->vertexSize;
+                    for (int i = 0; i < m_openCount; ++i) {
+                        memcpy(destination, source, sourceStride);
+                        source += sourceStride;
+                        destination += destinationStride;
+                    }
+                }
+                m_storage->Unlock();
+            }
+            ++m_revision;
+        }
+        m_openMode = 0;
+    }
+}
+
+// 0x004ea180 [inferred PC-only storage name]; copy the allocated portion.
+void sPCVertexStorage::Upload()
+{
+    char *destination = Lock(0, usedVertices, 1, 0);
+    if (destination != 0) {
+        memcpy(destination, localCopy, vertexSize * usedVertices);
+        Unlock();
+    }
+}
+
+// 0x004e9420 [inferred PC-only helper]; find compatible space in an existing storage.
+int cPS2Renderer::TryAllocateVertexBuffer(unsigned flags, int vertices, int uvCount, int dynamic, cPS2VertexBuffer *buffer)
+{
+    unsigned fvf = gMDRenderer.GetVertexFVF(flags, uvCount);
+    int bytes = gMDRenderer.GetFVFVertexSize(fvf) * vertices;
+    sPCVertexStorage *storage = vertexStorage;
+    for (int i = 0; i < 128; ++i, ++storage) {
+        if (storage->allocated != 0 && storage->freeBytes >= bytes &&
+            dynamic == storage->dynamic && fvf == storage->fvf) {
+            buffer->AttachStorage(storage, flags, vertices, uvCount, dynamic);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// 0x004e9640 [inferred PC-only helper]. Availability is an integer boolean
+// query; PC preserves its normalization before testing the result.
+sPCVertexStorage *cPS2Renderer::AllocateVertexStorage(unsigned flags, int vertices, int uvCount, int dynamic)
+{
+    sPCVertexStorage *storage = vertexStorage;
+    for (int i = 0; i < 128; ++i, ++storage) {
+        if (storage->IsFree() == 1)
+            break;
+    }
+    storage->Allocate(flags, vertices, uvCount, dynamic);
+    if (field_c7ed4 == 1)
+        storage->CreateHardwareBuffer();
+    return storage;
 }

@@ -23,6 +23,7 @@
 #include "RenderCache.h"
 
 struct cParticle;
+struct cVertexBuffer;
 struct sGraphicsPerformance;
 struct cMaterial;
 // A registered material-animator entry (0xc bytes): the callback plus the material NAME it drives.
@@ -77,7 +78,7 @@ struct cRenderer {
     virtual int SetViewMatrix(int, int) = 0;   // slot  14  -> PC 0x004de160 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int SetupLights(int, int, int, int) = 0;   // slot  15  -> PC 0x004bf150 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int GetGlobalLightDirection() = 0;   // slot  16  -> PC 0x004abef0
-    virtual int CreateVertexBuffer(int, int, int, int) = 0;   // slot  17  -> PC 0x004e94b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int) = 0; // slot 17; PAL 0x223bf0
     virtual int FinaliseRenderGroup(int) = 0;   // slot  18  -> PC 0x004e9db0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int ProcessAndRenderGeometry(int) = 0;   // slot  19  -> PC 0x004dd460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int ProcessAndRenderGeometryNoSetup(int) = 0;   // slot  20  -> PC 0x004dd900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
@@ -171,6 +172,7 @@ struct cRenderer {
     // its own address -- in TU-local views in src/firework/FireWorks.cpp and src/geyser/Geyser.cpp; both
     // are noted there. Returns the depth-sort key the effect batch is drawn with.
     int         GetZOrder(const Vector *pos);
+    int         GetZOrder(float depth); // PC 0x004bdf30 / PAL 0x002f6cd0
     void        RenderLink(cRenderLink &);          // PC 0x4bda20, PAL 0x2f6650
     void        RenderShadowTexture(struct cRenderObject &); // PC 0x4c6fe0, PAL 0x267c40
     cSortedRenderCache sortedRenderCache;   // +0x04, PC vtable 0x5358d4

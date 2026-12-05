@@ -16,12 +16,13 @@
 struct cFile;   // File.h (declared-only cross-TU view for the chunk readers)
 
 struct cRenderGroup;
+struct Vector;
 
 // Models.cpp, cDetailLevel::Delete and vizReset on PC and PAL (stride 0x14).
 struct cDetailLevel {
     int f0, f4;
     int groupCount;       // +0x08
-    void *groupData;      // +0x0c, separately released in Delete
+    Vector *groupData;    // +0x0c, per-group position offsets (PC/PAL Render)
     cRenderGroup *groups; // +0x10
 
     cDetailLevel();
@@ -51,7 +52,7 @@ struct cModel {
     int   m_solidShadow;        // +0x04  set to 1 by SetShadowable on a flag==1 (solid) shadow build [name inferred]
     float m_radius;             // +0x08, PAL/PC RenderShadowVolume sphere radius
     cDetailLevel *m_detailLevels; // +0x0c
-    int m_unknown10;           // +0x10, cleared by the constructor and ReadModel [inferred]
+    cDetailLevel *m_fadeGroups; // +0x10, optional groups used while fading [inferred]
     // ADDITIVE 04.12.2026 (Lego Berg Racer.cpp raw cleanup): the model's bounding box. cLegoBergRacer::
     // InitialiseObject 0x0043e100 hands *m_boundingBox to sShadowInfo::SetDimensions(cBoundingBox&,float,float);
     // the PS2 twin 0x00360210 reads the same +0x14 for that cBoundingBox& argument. [name inferred]
@@ -68,13 +69,16 @@ struct cModel {
 
     // PC Read 0x4a7d40 and PAL 0x20a860 inline this constructor, including resources.
     cModel() : m_magic(0x324c444d), m_solidShadow(0), m_radius(0.0f),
-        m_detailLevels(0), m_unknown10(0), m_boundingBox(0), m_skin(0),
+        m_detailLevels(0), m_fadeGroups(0), m_boundingBox(0), m_skin(0),
         m_unknown1c(0), m_detailCount(0), m_referenceCount(1), m_shadowInfo(0),
         m_collShell(0), m_collSize(0) {}
 
     // cModel::Read(const char*, int, int, int)  — the model-load factory. STATIC (cdecl, no this): loads a
     // model file by name and returns the constructed cModel* (PS2 cModel::Read 0x20a860).
     static cModel *Read(const char *name, int a, int b, int c);   // 0x004a7d40
+    static float MipScreenSize; // PC 0x00549bd8, PAL/MAP name
+    static int NoMipping;      // PC 0x0058a170, PAL/MAP name
+    void Render(struct cRenderObject &object); // PC 0x004a7250, PAL 0x00209a90
 
     void ReplaceTexture(int oldId, int newId);                    // 0x004a95b0
     void FinaliseRenderGroups();                                  // 0x004a9020

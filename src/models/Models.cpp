@@ -1023,271 +1023,69 @@ void cModel::RenderShadowVolume(cRenderObject &object) const
 }
 
 // ---------------------------------------------------------------------------------------------------
-// cModel::Render(cRenderObject&)   --   OG 0x004a7250, pc_size 0x255 (597 B, 200 insns, THREE `ret 4`
-// exits at 0x004a73e5 / 0x004a7413 / 0x004a74a2, then 11 x `90` pad to 0x004a74b0: the extent is exact
-// and no jump leaves the body).
-//
-// NAMED BY THE ORACLE, not by me. LR2.MAP:13732 is an addressed line that carries address + size + name +
-// compiland in one go: "00209A90 00000360 .text cModel::Render(cRenderObject&) (Models.cpp)". The PS2
-// twin Render__6cModelFR13cRenderObject has a DEGENERATE size-1 Ghidra object, so the PS2 size is cited
-// from the MAP (0x360) and its listing was read over the MAP extent, never from the stub. PC 0x255 /
-// PS2 0x360 = 0.69, between this compiland's two banked neighbours (IsSphereClipped 0.63, RenderDirectly
-// 0.74). The mangling fixes the parameter type independently of any inference: `F R13cRenderObject`.
-//
-// Spelled here as the TU-local view method sModelRenderView::Render. Renaming it to cModel::Render needs
-// a declaration on cModel in include/Models.h, which re-gates every dependent TU, so the rename is
-// recorded as OWED -- exactly the shape sROCullView::Helper4a9680 above uses for the same reason.
-//
-// WHAT IT DOES. Every fact below is read out of the retail image (evidence packet
-// docs/evidence/models/evidence-004a7250-cModel-Render-2026-10-18-mdl1.md):
-//   1. asks the CURRENT CAMERA's culling-plane block (gCurrentCamera+0x270, include/CullingPlanes.h)
-//      whether the render object's position (+0x9c) is clipped by the model radius at this+0x08, and
-//      merges the answer into BIT 3 of the render object's flag dword at +0xb4.
-//   2. picks the depth key: with instance data (+0xd0 nonzero) the object's centre-offset Vector goes
-//      through cRenderer::GetZOrder(const Vector*) 0x004bdf00; otherwise the object's own float at +0xb8
-//      goes through cRenderer::GetZOrder(float) 0x004bdf30. Both arms land in ONE int.
-//   3. vcalls slot +0x2c of the object stored at renderObj+0x04.
-//   4. picks a detail level: 1 when renderObj+0xbc is below the 0.2f global at 0x00549bd8, forced back to
-//      0 when the runtime int at 0x0058a170 == 1 AND the model radius > 25.0f, then clamped to count-1.
-//      0.2f is a WRITABLE .data global, so it is an extern and NEVER a pool literal; 25.0f is a read-only
-//      pool constant (0x00530924), so it IS a literal. 0x0058a170 is not file-backed and is NOT the 2*PI
-//      dword at 0x0058a16c -- two different dwords, do not conflate them.
-//   5. walks render groups at stride 0x3c and submits each one to the renderer's batch objects at
-//      gpRenderer+0x7c / +0x80 through vtable SLOT 0, args pushed right-to-left as
-//      `push <z>; push <rec>; push <obj>; push 0`.
-//
-// ONE STALE CLAIM CORRECTED BY THE BYTES, not by the packet: the vcall at 0x004a72da is
-// `mov ecx,[ebx+4]` / `mov edx,[ecx]` / `call [edx+2ch]` -- the base really IS renderObj+0x04. The
-// dword at +0xb8 belongs to the OTHER arm (it is the float pushed to GetZOrder(float) at 0x004a72ce).
-//
-// PS2 CAVEAT, do not copy: the flag field is a BYTE on PS2 (lbu/sb at +0xb0) and a DWORD on PC (+0xb4).
-// A texstage entry of the group-record array at rec+0x1c, stride 8. The scan treats the first dword as a
-// pointer -- the first NULL entry is the one it wants -- and the WORD at entry+4 as the stage id, where -1
-// means "none" (`mov edx,[esi+ecx*8+1ch]` 0x004a7458, `lea eax,[esi+edx*8+1ch]` 0x004a746c,
-// `movsx eax,[eax+4]` 0x004a7474, `cmp eax,-1` 0x004a7478).
-// TODO: include/Models.h:7 words these entries as living "from +0x20"; the measured ARRAY BASE is +0x1c
-// and +0x20 is an entry's SECOND dword. That is a wording TODO in the header -- the bytes here are the
-// measured ones and this run does not edit include/.
-struct sModelTexStage {
-    void  *tex;      // +0x00  NULL = the entry the scan stops at
-    short  id;       // +0x04  -1 = no stage
-    short  pad06;
-};
+// PC 0x004a7250 / PAL 0x00209a90: choose the detail level and submit
+// material groups through the sorted or grouped render cache.
+#include "Object.h"
+#include "Textures.h"
+float cModel::MipScreenSize = 0.2f; // 0x00549bd8
+int cModel::NoMipping = 0;          // 0x0058a170
 
-// One render group record. The stride 0x3c is measured (`add esi,3ch` at 0x004a73d4 / 0x004a7405 /
-// 0x004a7494, and both array ends are computed as count * 3 * 5 * 4 = count * 60), so sizeof this view
-// is load-bearing. Only the three fields this body reads are named.
-struct sModelGroupRec {
-    char  pad00[0x04];
-    short materialId;               // +0x04  u16, movsx'd, straight to cRenderer::GetMaterial(int)
-    char  pad06[0x18 - 0x06];
-    short texStageCount;            // +0x18  signed short (both loop tests are WORD compares)
-    char  pad1a[0x1c - 0x1a];
-    sModelTexStage texStages[1];    // +0x1c  stride 8, indexed 0..texStageCount-1
-    char  pad24[0x3c - 0x24];
-};
-
-// The group-ARRAY header, read through the same three dwords on both paths (0x004a7343-0x004a7354 and
-// 0x004a7416-0x004a7422): count @+0x08, per-group position table @+0x0c (stride 0x0c), records @+0x10.
-// include/Models.h:6 already words the cDetailLevel record exactly that way ("groupCount@+8,
-// groupRecs@+0x10"), and the model's own array at cModel+0x10 turns out to share the shape.
-struct sModelGroupArray {
-    char  pad00[0x08];
-    int   groupCount;               // +0x08  records * 0x3c = the array end
-    void *offsets;                  // +0x0c  Vector table; 0 = the groups carry no per-group offset
-    void *groups;                   // +0x10  records, stride 0x3c
-};
-
-// cRenderObject, limited to what this body touches. +0xd0 is the SAME dword the render object's own
-// centre-offset accessor reads (src/renderobject/RenderObject.cpp: Helper4a9d20 returns ptr+0x64 when
-// this+0xd0 is set, else a shared zeroed default) -- which is why testing +0xd0 and calling that
-// accessor are the same question here.
-struct sModelRenderObj {
-    void *vptr;                     // +0x00  cRenderObject carries a vtable (0x00530f98, RenderObject.h)
-    void *f04;                      // +0x04  object whose vtable slot +0x2c is called [identity TODO]
-    char  pad08[0x9c - 0x08];
-    float x, y, z;                  // +0x9c/+0xa0/+0xa4  position (the same three sROCullPos names)
-    char  pad_a8[0xb4 - 0xa8];
-    int   flagsB4;                  // +0xb4  bit 3 = "sphere clipped"
-    float fB8;                      // +0xb8  depth source when there is no instance data
-    float threshBC;                 // +0xbc  compared against the 0.2f global at 0x00549bd8
-    void *fC0;                      // +0xc0  selects WHICH group array, and whether +0x0c is used
-    char  pad_c4[0xd0 - 0xc4];
-    void *instanceD0;               // +0xd0  instance data (Helper4a9d20 reads the identical dword)
-};
-
-// `this`, a cModel: the bounding radius at +0x08 -- the SAME float sROCullView::radius8 above reads --
-// the detail-level array @+0x0c (records are cDetailLevel, 0x14: the index is scaled by 5 then by 4),
-// the model's own group array @+0x10 and the level count @+0x20. Method-only apart from those four.
-struct sModelRenderView {
-    char  pad00[0x08];
-    float radius8;                  // +0x08
-    cDetailLevel *levels;           // +0x0c
-    sModelGroupArray *groups;       // +0x10
-    char  pad14[0x20 - 0x14];
-    int   levelCount;               // +0x20
-    void  Render(sModelRenderObj &obj);   // 0x004a7250 = cModel::Render(cRenderObject&)
-};
-
-// --- declared-only views for the callees. None of these edits include/; each reaches the canonical
-// --- function, so moving one to its spine header later is a pure rename with no codegen change.
-#include "Camera.h"   // cCamera::GetZOrder(const Vector*) 0x004ba370, which returns a FLOAT
-
-// 0x004a9d20 -- DEFINED in src/renderobject/RenderObject.cpp; declared-only here across the TU boundary,
-// same struct name and method name so the mangled symbol is ONE definition, not an alias.
-// 03.12.2026: it is cRenderObject::GetCentreOffset() const, PS2-attested.
-#include "RenderObject.h"
-
-// 0x004bdf30 = cRenderer::GetZOrder(float) (PS2 GetZOrder__9cRendererFf, LR2.MAP:17781). The canonical
-// cRenderer in include/Renderer.h declares only the Vector* overload at 0x004bdf00, so the float overload
-// is reached through a view. TODO move it onto cRenderer beside its overload.
-struct cModelRenderZV { int GetZOrder(float z); };
-
-// The renderer's two batch-submission sub-objects, [gpRenderer+0x7c] (dispatched at 0x004a73d2,
-// 0x004a7403, 0x004a7492) and [gpRenderer+0x80] (0x004a744b), BOTH at vtable SLOT 0 with four args. A
-// virtual call mints no symbol, so this view costs nothing in alias terms. include/Renderer.h pins
-// device at +0x7c as sRenderContext*, but its DrawBatch is (int,int,void*,int) while this call site's
-// SECOND argument is a pointer -- so the measured shape lives here rather than forcing RenderContext.h.
-struct sModelDrawSlot {
-    virtual void DrawBatch(int mode, void *obj, void *rec, int z);
-};
-
-// The object at renderObj+0x04, called with no arguments at vtable slot +0x2c
-// (`mov ecx,[ebx+4]` / `mov edx,[ecx]` / `call [edx+2ch]` at 0x004a72da-0x004a72df). Placeholder slots
-// only: the class and the method are attested nowhere, so nothing here invents either.
-struct sModelInstVT {
-    virtual void p0();  virtual void p1();  virtual void p2();  virtual void p3();
-    virtual void p4();  virtual void p5();  virtual void p6();  virtual void p7();
-    virtual void p8();  virtual void p9();  virtual void p10();
-    virtual void Slot2c();   // +0x2c -- the slot this body calls [name TODO]
-};
-
-extern float g_pt2_549bd8;   // 0x00549bd8 = 0.2f -- WRITABLE .data (the next dword is ASCII text), so an
-                             // extern and not a literal; identity TODO. TU precedent g_fifty530fa0 above.
-extern int   g_int58a170;    // 0x0058a170 -- runtime-only (NOT file-backed), compared against 1; identity
-                             // TODO, and it is NOT the 2*PI dword at 0x0058a16c.
-
-// MEASURED RESULT (2026-10-18, modelr1 / impl-004a7250-cmodel-render-t2). Shape history 44.7, 49.4,
-// 62.9, 67.5, 72.9, 77.0, 79.6 skeleton; FINAL 79.6 percent skeleton / 44.3 register-normalized / 97.4
-// control flow, ours 197 instructions against the OG 200, backend base with /O2 /Gd /Gy- /GF- /Zl.
-// BACKEND SWEEP base = sp5 = rtm = 79.6 and pack = pack5 = 68.4 (control flow 96.0), and /Oy- is WORSE
-// (62.9): pack NOT helping means this is not the loop-rotation source-shape floor but the deep
-// register-allocation floor. NOT BLESSED -- no golden, state REIMPLEMENTED. The residual LOGIC rows are
-// (a) VC6 hoisting the gCurrentCamera load above mov esi,ecx where the OG loads it after the radius
-// spill, and (b) the OG keeping zOrder in callee-saved EBP (mov ebp,eax plus the same spill we emit)
-// while ours assigns EBP to the loop end and reloads zOrder from the slot. No data, frame or
-// block-structure difference is left, only naming and scheduling. 0x00464d70 is byte-DONE at 0x265 with
-// 55.9 percent x87 and five LARGER rows are byte-DONE (max 0x31b), so neither size nor x87 is the
-// blocker here; allocator state is.
-//
-void sModelRenderView::Render(sModelRenderObj &obj)
+void cModel::Render(cRenderObject &obj)
 {
-    // 1. the culling question and the bit-3 merge it feeds. The fresh `(char*)cam + 0x270` pointer is
-    //    what emits `lea ecx,[eax+270]`; mutating a parameter would emit `add` instead (the shape
-    //    include/CullingPlanes.h records as load-bearing). `and ecx,0xfffffff7` is exactly (& ~8).
-    float radius = radius8;
-    int clipped = gCurrentCamera->m_cullingPlanes.IsSphereClipped(
-                      &((cRenderObject &)obj).m_position, radius);
-    obj.flagsB4 = (obj.flagsB4 & ~8) | ((clipped & 1) << 3);
-
-    // 2. the depth key, one int either way. The renderer global is RE-READ inside each arm (two separate
-    //    `mov ecx,[0x00549dfc]`), which the named-local spelling in src/laser/Laser.cpp is what pins.
+    int clipped = gCurrentCamera->m_cullingPlanes.IsSphereClipped(&obj.m_position, m_radius);
+    obj.m_flags = (obj.m_flags & ~8) | ((clipped & 1) << 3);
     int zOrder;
-    if (obj.instanceD0 != 0)
-        zOrder = gpRenderer->GetZOrder(
-            ((const cRenderObject *)&obj)->GetCentreOffset());
-    else {
-        float zSrc = obj.fB8;
-        zOrder = ((cModelRenderZV *)gpRenderer)->GetZOrder(zSrc);
-    }
-
-    // 3. the per-object hook.
-    ((sModelInstVT *)obj.f04)->Slot2c();
-
-    // 4. the detail level. `fld/fcomp/fnstsw` + `test ah,0x1` is a plain `<`; the second test is
-    //    `test ah,0x41` + `jnz`, so its FALL-THROUGH is `radius8 > 25.0f` (25.0f is a pool literal).
-    int level = (obj.threshBC < g_pt2_549bd8) ? 1 : 0;
-    if (g_int58a170 == 1 && radius8 > 25.0f)
-        level = 0;
-    if (level >= levelCount)
-        level = levelCount - 1;
-    sModelGroupArray *src = (sModelGroupArray *)(levels + level);
-
-    // THE BRANCH ORDER IS NOT COSMETIC. The OG tests [ebx+c0] and jumps FORWARD to the fC0 == 0 block,
-    // which it lays out LAST (0x004a7334 `jz 0x004a7416`), so the instance-array walk has to be written
-    // first for the blocks to land where the OG put them.
-    if (obj.fC0 != 0) {
-        // The model's own array when it has one, otherwise the detail level's. +0x10 is loaded into the
-        // cursor register here, which is why `this` is dead from this point on (0x004a733a).
-        if (groups != 0)
-            src = groups;
-        int n = src->groupCount;                     // +0x08 FIRST, then +0x10, then +0x0c (0x004a7343)
-        sModelGroupRec *rec = (sModelGroupRec *)src->groups;
-        const Vector *ofs = (const Vector *)src->offsets;
-        sModelGroupRec *end = rec + n;
-        if (ofs != 0) {
-            while (rec < end) {
-                // The three sums are transcribed with the OG's OPERAND ORDER -- x adds the offset to the
-                // object (`fld [ebx+9c]`/`fadd [edi]`), y and z add the object to the offset
-                // (`fld [edi+4]`/`fadd [ebx+a0]`, `fld [edi+8]`/`fadd [ebx+a4]`).
-                //
-                // THE DEFAULT CTOR PLUS A COPY-ASSIGN IS LOAD-BEARING, and it is the biggest single lever
-                // here. The OG stages a REAL 12-byte Vector temp at [esp+14] (three fstps) and moves it
-                // into the address-taken object at [esp+20] with INTEGER moves, which is why its frame is
-                // 0x1c. Constructing in place -- Vector v(a,b,c); or Vector v = Vector(a,b,c);, both
-                // spellings measured IDENTICAL -- lets VC6 copy-propagate the temp away, fold each fstp
-                // into a field and shrink the frame to 0x10 (72.9 vs 77.0 skeleton). A copy-assign is
-                // opaque to that propagation, so the temp survives. Same lesson
-                // src/weapons/WeaponPickups.cpp records for 0x004898a0.
-                Vector v;
-                v = Vector(obj.x + ofs->x, ofs->y + obj.y, ofs->z + obj.z);
-                int z = ((cModelRenderZV *)gpRenderer)
-                            ->GetZOrder(gCurrentCamera->GetZOrder(&v));
-                ((sModelDrawSlot *)gpRenderer->device)->DrawBatch(0, &obj, rec, z);
-                rec = rec + 1;
-                ofs = ofs + 1;
+    if (obj.m_bbox != 0)
+        zOrder = gpRenderer->GetZOrder(obj.GetCentreOffset());
+    else
+        zOrder = gpRenderer->GetZOrder(obj.m_depth);
+    obj.m_owner->PreRenderFunc();
+    int level = obj.m_shadowSignificance < MipScreenSize ? 1 : 0;
+    if (NoMipping == 1 && m_radius > 25.0f) level = 0;
+    if (level >= m_detailCount) level = m_detailCount - 1;
+    cDetailLevel *detail = m_detailLevels + level;
+    // PC and PAL test the stored float bits, including negative zero.
+    union { float value; unsigned bits; } fade;
+    fade.value = obj.m_fadeAmount;
+    if (fade.bits != 0) {
+        if (m_fadeGroups != 0) detail = m_fadeGroups;
+        int count = detail->groupCount;
+        cRenderGroup *group = detail->groups;
+        const Vector *offset = detail->groupData;
+        cRenderGroup *end = group + count;
+        if (offset != 0) {
+            for (; group < end; ++group, ++offset) {
+                Vector position;
+                position = Vector(obj.m_position.x + offset->x,
+                                  offset->y + obj.m_position.y,
+                                  offset->z + obj.m_position.z);
+                int z = gpRenderer->GetZOrder(gCurrentCamera->GetZOrder(&position));
+                ((cRenderCache *)gpRenderer->device)->Add((eRenderType)0, &obj, group, z);
             }
         } else {
-            while (rec < end) {
-                ((sModelDrawSlot *)gpRenderer->device)->DrawBatch(0, &obj, rec, zOrder);
-                rec = rec + 1;
-            }
+            for (; group < end; ++group)
+                ((cRenderCache *)gpRenderer->device)->Add((eRenderType)0, &obj, group, zOrder);
         }
     } else {
-        // The detail level's own array; no per-group offset. The OG loads +0x10 BEFORE +0x08 here
-        // (0x004a7416), so the order below is transcribed, not tidied.
-        sModelGroupRec *rec = (sModelGroupRec *)src->groups;
-        sModelGroupRec *end = rec + src->groupCount;
-        while (rec < end) {
-            cMaterial *mat = gpRenderer->GetMaterial(rec->materialId);
-            // SELECT THE TARGET AND THE KEY, THEN CALL ONCE. The OG's two arms converge on ONE shared tail
-            // at 0x004a748e (push esi; push ebx; push 0; call [edx]): the +0x7c arm pushes its key and
-            // JUMPS there (0x004a744b), the +0x80 arm falls in. Two separate call statements duplicate the
-            // tail and cost four instructions plus a control-flow block; one statement with arm-assigned
-            // slot/key merges it (measured 77.0 to 79.6 skeleton, control flow 92.1 to 97.4).
-            sModelDrawSlot *slot;
+        cRenderGroup *group = detail->groups;
+        cRenderGroup *end = group + detail->groupCount;
+        for (; group < end; ++group) {
+            cMaterial *material = gpRenderer->GetMaterial((short)group->f4);
+            cRenderCache *cache;
             int key;
-            if (mat->props.w[18] != 0) {        // material +0x48, nullable [meaning TODO]
-                slot = (sModelDrawSlot *)gpRenderer->device;
+            if (material->props.m_blendMode != 0) {
+                cache = (cRenderCache *)gpRenderer->device;
                 key = zOrder;
             } else {
-                int stage = 0;
-                for (short i = 0; i < rec->texStageCount; i = i + 1) {
-                    sModelTexStage *p = &rec->texStages[i];
-                    if (p->tex != 0)
-                        continue;
-                    if (p != 0) {
-                        int id = p->id;
-                        if (id != -1)
-                            stage = id;
-                    }
-                    break;
+                key = 0;
+                cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
+                if (blend != 0) {
+                    int id = (short)blend->m_state.m_texture;
+                    if (id != -1) key = id;
                 }
-                slot = (sModelDrawSlot *)*(void **)((char *)gpRenderer + 0x80);
-                key = stage;
+                cache = gpRenderer->groupedCache;
             }
-            slot->DrawBatch(0, &obj, rec, key);
-            rec = rec + 1;
+            cache->Add((eRenderType)0, &obj, group, key);
         }
     }
 }

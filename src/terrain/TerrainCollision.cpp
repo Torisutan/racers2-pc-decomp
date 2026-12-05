@@ -12,6 +12,7 @@
 
 #include <limits.h>
 #include <math.h>
+#pragma intrinsic(sqrt)
 
 static int TerrainCollisionHollowedPoints[90]; // 0x0067a51c
 
@@ -79,6 +80,78 @@ int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, in
     if (minHeight > highest)
         return 0;
     return solidCount >= 3;
+}
+
+// PC 0x004c4970, PAL 0x00310e80.
+void cTerrain2::BuildCollisionTriangles(scTerrain &terrain, int width, int depth, float)
+{
+    const int *hollow = TerrainCollisionHollowedPoints + depth + 2;
+    scTriangle *triangle = terrain.m_mesh.m_triangles;
+    scVertex *a = terrain.m_mesh.m_vertices;
+    terrain.m_mesh.m_numTriangles = width * depth * 2;
+    scVertex *b = a + 1;
+    scVertex *c = b + depth + 1;
+    scVertex *d = c - 1;
+    for (; width > 0; --width) {
+        for (int z = depth; z > 0; --z) {
+            if (*hollow == 0) {
+                const Vector &origin = a->m_a;
+                float dx = d->m_a.x - origin.x;
+                float dy = d->m_a.y - origin.y;
+                float dz = d->m_a.z - origin.z;
+                float bx = b->m_a.x - origin.x;
+                float by = b->m_a.y - origin.y;
+                float bz = b->m_a.z - origin.z;
+                float cx = c->m_a.x - origin.x;
+                float cy = c->m_a.y - origin.y;
+                float cz = c->m_a.z - origin.z;
+                triangle->v0 = a;
+                triangle->v1 = b;
+                triangle->v2 = c;
+
+                float nx = by * cz - bz * cy;
+                float ny = bz * cx - bx * cz;
+                float nz = bx * cy - by * cx;
+                float inverseLength = 1.0f / (float)sqrt(nz * nz + ny * ny + nx * nx);
+                nx *= inverseLength;
+                ny *= inverseLength;
+                nz *= inverseLength;
+                triangle->normal.y = ny;
+                triangle->normal.z = nz;
+                triangle->planeK = nz * origin.z + ny * origin.y + nx * origin.x;
+                triangle->normal.x = nx;
+                ++triangle;
+                triangle->v0 = a;
+                triangle->v1 = c;
+                triangle->v2 = d;
+
+                nx = cy * dz - cz * dy;
+                ny = cz * dx - cx * dz;
+                nz = cx * dy - cy * dx;
+                inverseLength = 1.0f / (float)sqrt(nz * nz + ny * ny + nx * nx);
+                nx *= inverseLength;
+                ny *= inverseLength;
+                nz *= inverseLength;
+                triangle->normal.y = ny;
+                triangle->normal.z = nz;
+                triangle->planeK = nz * origin.z + ny * origin.y + nx * origin.x;
+                triangle->normal.x = nx;
+                ++triangle;
+            } else {
+                terrain.m_mesh.m_numTriangles -= 2;
+            }
+            ++a;
+            ++b;
+            ++c;
+            ++d;
+            ++hollow;
+        }
+        ++a;
+        ++b;
+        ++c;
+        ++d;
+        ++hollow;
+    }
 }
 
 // PC 0x004c4bf0, PAL 0x00311070.

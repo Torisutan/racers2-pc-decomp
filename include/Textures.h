@@ -84,6 +84,8 @@ struct cMaterialProps {
                                                        //        copying src+0x54, so it is NOT proven
                                                        //        to be cMaterial::animator. Size is
                                                        //        attested; the meaning is NOT.
+    // PC 0x479100 / PAL 0x36cc50 inline this before the base InitialiseObject call.
+    cMaterialProps() { props.m_blendMode = 0; field_54 = 0; name[0] = 0; }
     void SetAnimName(char *name);                          // 0x004c04e0  strcpy name -> this+0x4c [inferred]
 };
 

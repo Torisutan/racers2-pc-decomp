@@ -6,23 +6,43 @@
 // Shooting Stars.cpp — cShootingStars, a cObject-derived sky effect. PS2 twin Shooting Stars.cpp /
 // cShootingStars. Only ShutDownObject reconstructed so far; fields addressed by raw offset.
 #include "Renderer.h"   // cRenderer::UnloadMaterial (0x4c1050)
+#include "RenderGroup.h"
+#include "Maths.h"
+#include "VisualizationObjects.h"
 
 // ORACLE-ATTESTED init-block type: LR2.MAP 13393 carries
 // `.mwcats___ct__14cShootingStarsFP18sInitShootingStars`, i.e. cShootingStars::cShootingStars takes a
 // **POINTER** to sInitShootingStars, not a reference. Forward-declared only; NO LAYOUT IS CLAIMED.
-struct sInitShootingStars;
+struct sInitShootingStars : sInitCObject {
+    int numStars; // +34, ctor copy and InitialiseObject allocation [inferred]
+    float rate;   // +38, InitialiseObject spawn threshold [inferred]
+};
 
-struct cShootingStars {
-    char  pad00[0x94];            // +0x00..+0x93 (vtable + star state)
-    void *renderGroup;           // +0x94  render primitive/group (torn down + freed)
-    void *buffer;                // +0x98  owned buffer (freed)
-    char  pad9c[0xa8 - 0x9c];    // +0x9c..+0xa7
+// PAL 0x36cfe0 constructor; UpdateObject at 0x36d060 supplies the field roles.
+struct cShootingStar {
+    Vector start;
+    float speed;
+    Vector end;
+    float age;
+    cShootingStar() : age(-1.0f) {}
+};
+
+struct cShootingStars : cObject {
+    sInitShootingStars init;     // +0x58, descriptor copied by PC/PAL constructor
+    cRenderGroup *renderGroup;   // +0x94
+    cShootingStar *buffer;       // +0x98, owned star array
+    Vector direction;           // +0x9c
     int   material;              // +0xa8  material handle (UnloadMaterial)
+    cRGBA colour;               // +0xac
+    float spawnThreshold;       // +0xb0 [inferred]
     // 0x00479060 [declared-only]. THE ADDRESS IS INFERRED from the factory's call displacement
     // (0x00479b8d - 0xb2d); the signature is the oracle's. Nothing else about the body is claimed.
     cShootingStars(sInitShootingStars *init);
+    void InitialiseObject();    // PC 0x00479100, PAL 0x0036cc50
     void ShutDownObject();       // 0x004794d0
     void Render();               // 0x00479a90 -- enqueue the star batch on the render context
 };
+typedef char ShootingStarSizeCheck[(sizeof(cShootingStar) == 0x20) ? 1 : -1];
+typedef char ShootingStarsSizeCheck[(sizeof(cShootingStars) == 0xb4) ? 1 : -1];
 
 #endif // LR2_SHOOTINGSTARS_H

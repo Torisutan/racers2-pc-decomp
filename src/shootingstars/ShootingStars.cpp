@@ -25,7 +25,7 @@ void cShootingStars::ShutDownObject()
         operator delete(buf);
         buffer = 0;
     }
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cShootingStars::Render()  (OG 0x00479a90, 0x29 bytes) -- hand the star batch to the render context.
@@ -39,8 +39,8 @@ void cShootingStars::ShutDownObject()
 // This one passes mode 5 (FlameTrail passes 4) and does NOT subtract the trailing 1 that FlameTrail does.
 void cShootingStars::Render()
 {
-    sRenderContext *dev = gpRenderer->device;
-    dev->DrawBatch(5, 0, this, (dev->field1c - 1) << dev->field14);
+    cRenderCache *cache = (cRenderCache *)gpRenderer->device;
+    cache->Add((eRenderType)5, 0, this, (cache->tableSize - 1) << cache->field14);
 }
 
 // gRegisterShootingStars' file-scope dynamic initializer  (OG 0x00479b50, 0x1a bytes; `ret` at 0x00479b69,
@@ -143,4 +143,73 @@ float g_twopi57272c = 0.0f;    // 0x0057272c (= pi + pi)
 void InitConst57272c()
 {
     g_twopi57272c = g_3pt14159274_5330f4 + g_3pt14159274_5330f4;
+}
+
+#include "Textures.h"
+#include "VisualizationObjectsInternal.h"
+#include "MobilePhysics.h"
+#include "MemorySystem.h"
+#include <string.h>
+
+// PC 0x00479100 / PAL 0x0036cc50. The star constructor and render-group
+// constructors are real C++ members; the compiler owns the array loop.
+void cShootingStars::InitialiseObject()
+{
+    cMaterialProps props;
+    cObject::InitialiseObject();
+    buffer = new cShootingStar[init.numStars];
+    props.props.m_colour0 = sColour(0, 0, 0, 0);
+    props.props.m_colour10 = sColour(0, 0, 0, 0);
+    props.props.m_colour20 = sColour(0, 0, 0, 0);
+    props.props.m_lightColour = sColour(0, 0, 0, 0);
+    props.props.m_unknown40 = 0;
+    props.props.m_blendMode = 1;
+    material = gpRenderer->LoadMaterial(&props, 1);
+    renderGroup = new cRenderGroup;
+    int count = init.numStars;
+    renderGroup->f4 = (unsigned short)material;
+    renderGroup->f0 = 0;
+    renderGroup->f2 = 0;
+    renderGroup->fc = (cVertexBuffer *)gpRenderer->CreateVertexBuffer(0xd, count * 4, 1, 1);
+    renderGroup->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer(0, count * 6);
+    cTextureBlends &blends = renderGroup->m_textureBlends;
+    blends.m_mapTypes = 0;
+    blends.m_count = 0;
+    blends.m_b7 = 1;
+    cTextureBlends &newBlends = renderGroup->m_textureBlends;
+    if (newBlends.m_count < 4) {
+        cTextureBlend &blend = newBlends.m_blends[newBlends.m_count++];
+        blend.m_mapType = 0;
+        blend.m_state.m_texture = 0xffff;
+        blend.m_state.m_b6 = 0;
+        blend.m_state.m_b7 = 0;
+        newBlends.m_mapTypes |= 1;
+    }
+    renderGroup->m_flag5 = 1;
+    renderGroup->m_flag6 = 1;
+    cPrimitiveBuffer *buffer = renderGroup->f10;
+    if (buffer->Lock_v01(0, count * 6, 1) == 1) {
+        unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(
+            count * 12, "Temp indices");
+        short base = 0;
+        unsigned short *p = indices;
+        for (int i = 0; i < init.numStars; ++i) {
+            *p++ = base;
+            *p++ = base+1;
+            *p++ = base+2;
+            *p++ = base+1;
+            *p++ = base+3;
+            *p++ = base+2;
+            base += 4;
+        }
+        memcpy(buffer->nextIndex, indices, count * 12);
+        buffer->nextIndex += count * 6;
+        cMemorySystem::GetMemorySys()->FreeMemory(indices);
+        buffer->Unlock_v02(1, 1);
+    }
+    cRGBA starColour = {0, 0xb0, 0xff, 0};
+    colour = starColour;
+    direction = Vector(1, 0, 0);
+    spawnThreshold = 1.0f - init.rate / ((float)cAtomPhysics::PhysicsFPS * 0.25f);
+    gpRenderer->FinaliseRenderGroup((int)renderGroup);
 }

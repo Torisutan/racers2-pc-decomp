@@ -139,7 +139,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetViewMatrix(int, int);   // slot  14  -> PC 0x004de160
     virtual int SetupLights(int, int, int, int);   // slot  15  -> PC 0x004bf150
     virtual int GetGlobalLightDirection();   // slot  16  -> PC 0x004abef0
-    virtual int CreateVertexBuffer(int, int, int, int);   // slot  17  -> PC 0x004e94b0
+    virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int); // slot 17 -> PC 0x004e94b0
     virtual int FinaliseRenderGroup(int);   // slot  18  -> PC 0x004e9db0
     virtual int ProcessAndRenderGeometry(int);   // slot  19  -> PC 0x004dd460
     virtual int ProcessAndRenderGeometryNoSetup(int);   // slot  20  -> PC 0x004dd900
@@ -235,6 +235,8 @@ struct cPS2Renderer : cRenderer {
     // PC-only format helpers [inferred names]. Allocation 0x4ea080 calls both
     // with gMDRenderer in ECX, proving non-static renderer members.
     unsigned GetVertexFVF(unsigned flags, int uvCount); // 0x4e9fd0
+    int TryAllocateVertexBuffer(unsigned flags, int vertices, int uvCount, int dynamic, cPS2VertexBuffer *); // PC 0x4e9420 [inferred]
+    sPCVertexStorage *AllocateVertexStorage(unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4e9640 [inferred]
     int GetFVFVertexSize(unsigned fvf);                 // 0x4ea000
 
     // ---- PC D3D8 light pool (the PS2 Lighting.cpp TU, src/lighting/PS2Lighting.cpp) ----
@@ -282,7 +284,8 @@ struct cPS2Renderer : cRenderer {
     sViewportRec      viewports[16];              // +0x24360  (stride 0x1c, ends 0x24520)
     char              _padv[0x24524 - 0x24520];   // +0x24520
     int               curViewportIdx;             // +0x24524
-    char              _pad2a[0x24570 - 0x24528];  // +0x24528
+    char              _pad2a[0x2456c - 0x24528];  // +0x24528
+    DWord             vertexBufferUsage;           // +0x2456c, D3DUSAGE_WRITEONLY selector [inferred]
     int               field_24570;                 // +0x24570  stencil/feature mode (== 1 gates slots 34/35/37)
     int               ambientUnknown;              // +0x24574 [inferred, role unknown]
     D3DCOLORVALUE      ambientColour;               // +0x24578
@@ -318,7 +321,9 @@ struct cPS2Renderer : cRenderer {
     DWord             tssShadow[8 * 32];          // +0xc7624  textureStageStateShadow[] (ends 0xc7a24)
     char              _pad3a[0xc7a2c - 0xc7a24];  // +0xc7a24
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
-    char              _pad3b[0xc7eec - 0xc7a30];  // +0xc7a30
+    char              _pad3b[0xc7ed4 - 0xc7a30];  // +0xc7a30
+    int               field_c7ed4;                // +0xc7ed4, gates immediate hardware-buffer creation
+    char              _pad3c[0xc7eec - 0xc7ed8];
     int               field_c7eec;                 // +0xc7eec  slot 86 getter
     int               _unknownC7ef0;
     int               particleVertexCount;         // +0xc7ef4 [inferred]
