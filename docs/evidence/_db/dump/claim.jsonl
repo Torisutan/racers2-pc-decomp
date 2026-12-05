@@ -1,7 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["0x004104a0", "codex-lap-tick", null, "2026-12-05T11:37:46", "2026-12-05T14:07:46"]
 ["docs/evidence/race/StartOfRaceUpdateObject.md", "codex-lap-tick", null, "2026-12-05T11:48:01", "2026-12-05T14:18:01"]
-["hdr:LegoRacer.h", "lap-racer-control-abi", null, "2026-12-05T11:50:11", "2026-12-05T14:20:11"]
 ["scratch/lap-countdown-method", "codex-lap-tick", null, "2026-12-05T11:39:35", "2026-12-05T14:09:35"]
 ["scratch/lap-countdown-timer", "lap-countdown-control", null, "2026-12-05T11:44:40", "2026-12-05T14:14:40"]
 ["scratch/lap-eu-disc", "codex-lap-tick", null, "2026-12-05T11:51:04", "2026-12-05T14:21:04"]
