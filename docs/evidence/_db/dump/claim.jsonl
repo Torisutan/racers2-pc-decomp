@@ -2,5 +2,3 @@
 ["docs/evidence/checkpoint/UpdateObject.md", "codex-lap-wiring", null, "2026-12-05T11:28:55", "2026-12-05T13:58:55"]
 ["scratch/lap-countdown-abi", "codex-lap-wiring", null, "2026-12-05T11:31:16", "2026-12-05T14:01:16"]
 ["scratch/lap-eu-disc", "codex-lap-wiring", null, "2026-12-05T11:17:15", "2026-12-05T13:47:15"]
-["scratch/lap-native-input", "lap-native-input", null, "2026-12-05T11:33:07", "2026-12-05T14:03:07"]
-["src/legomechracer/LegoMechRacer.cpp", "lap-racer-control-abi", null, "2026-12-05T11:33:05", "2026-12-05T14:03:05"]
