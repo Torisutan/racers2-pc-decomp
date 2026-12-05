@@ -45,7 +45,7 @@ struct cModel {
     // Only the fields used by reconstructed consumers are modeled here.
     char  _pad00[4];            // +0x00  (not modelled here; see Models.cpp)
     int   m_solidShadow;        // +0x04  set to 1 by SetShadowable on a flag==1 (solid) shadow build [name inferred]
-    char  _pad08[4];
+    float m_radius;             // +0x08, PAL/PC RenderShadowVolume sphere radius
     cDetailLevel *m_detailLevels; // +0x0c
     char  _pad10[4];
     // ADDITIVE 04.12.2026 (Lego Berg Racer.cpp raw cleanup): the model's bounding box. cLegoBergRacer::
@@ -69,6 +69,7 @@ struct cModel {
     void ReplaceTexture(int oldId, int newId);                    // 0x004a95b0
     void FinaliseRenderGroups();                                  // 0x004a9020
     void SetShadowable(int enable, const char *name, int flag);   // 0x004a9630
+    void RenderShadowVolume(struct cRenderObject &object) const; // PC 0x004a9680, PAL 0x0020cc80
     void ProduceShadowInfo(int flag, const char *name);           // 0x004c5bb0 [declared-only]
     void DeleteShadowInfo();                                      // 0x004c6c90 [DONE base] shadow-info teardown;
                                                                   // tail-calls gpRenderer->ShutdownProjectedShadows() (0x4be860)

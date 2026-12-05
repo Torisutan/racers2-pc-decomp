@@ -3,6 +3,7 @@
 
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 #include "MobilePhysics.h"   // cMobilePhysics -- the ATTESTED secondary MI base @+0x58 (the `88` in @88@)
+#include "CullingPlanes.h"
 
 // cCamera — the in-race camera object (Camera.cpp). PS2 oracle: Camera.cpp / cCamera (GetCameraMode,
 // SpecialCameraControl, UpdateObject, ... + the accessors below). Method-only view (owner addresses
@@ -122,7 +123,9 @@ struct cCamera : cObject, cMobilePhysics {
     int      m_affectsWorld;                   // +0x1cc  Use retargets the occlusion determiner when set
     int      m_proj1d0;                        // +0x1d0  Use: SetProjection args (a, b)
     int      m_proj1d4;                        // +0x1d4
-    char     _gap1d8[0x308 - 0x1d8];
+    char     _gap1d8[0x270 - 0x1d8];
+    cCullingPlanes m_cullingPlanes;            // +0x270, PAL/PC cModel::RenderShadowVolume
+    int      _unk304;                          // +0x304, not read by this consumer
     Vector   m_forward;                        // +0x308  view forward axis = rotation-matrix column 2 (StoreSubFrameState; GetZOrder)
     int      m_projMode;                       // +0x314  Use: SetProjection mode; nonzero picks m_fov, 1 = 90-degree distance scale
     int      _unk318;                          // +0x318

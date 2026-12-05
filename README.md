@@ -28,8 +28,8 @@ Byte-identical: **32.0 %** of game functions `##########....................`
 |---|---:|---:|
 | Byte-identical with the original | 2,312 (32.0 %) | 156,482 (14.8 %) |
 | Reimplemented, accepted near-match | 61 | 17,370 |
-| Written, not yet byte-identical | 840 | 340,769 |
-| Not yet written | 4,002 | 542,005 |
+| Written, not yet byte-identical | 844 | 340,891 |
+| Not yet written | 3,998 | 541,883 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 5/26 | 8.0 % |
-| `src/render/Rendering.cpp` | 76/99 | 30.3 % |
+| `src/render/Rendering.cpp` | 76/103 | 30.0 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |

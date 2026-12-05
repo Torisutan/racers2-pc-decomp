@@ -123,16 +123,16 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual Vector *GetNormal(int i) { return (Vector *)(m_data + i * size10 + offset04); }
     virtual cBGRA *GetColour() { return (cBGRA *)(m_currentVertex + offset08); }
     virtual cBGRA *GetColour(int i) { return (cBGRA *)(m_data + i * size10 + offset08); }
-    virtual cTextureUV *GetTextureCoord(int t) { char *vertex = m_currentVertex + offset0c; return &((cTextureUV *)vertex)[t]; }
-    virtual cTextureUV *GetTextureCoord(int i, int t) { char *vertex = m_data + i * size10 + offset0c; return &((cTextureUV *)vertex)[t]; }
+    virtual cTextureUV *GetTextureCoord(int t) { return (cTextureUV *)(m_currentVertex + offset0c) + t; }
+    virtual cTextureUV *GetTextureCoord(int i, int t) { return (cTextureUV *)(m_data + i * size10 + offset0c) + t; }
     virtual void SetVector(const Vector &v) { *(Vector *)(m_currentVertex + offset00) = v; }
     virtual void SetVector(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset00) = v; }
     virtual void SetNormal(const Vector &v) { *(Vector *)(m_currentVertex + offset04) = v; }
     virtual void SetNormal(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset04) = v; }
     virtual void SetColour(const cBGRA &v) { *(cBGRA *)(m_currentVertex + offset08) = v; }
     virtual void SetColour(int i, const cBGRA &v) { *(cBGRA *)(m_data + i * size10 + offset08) = v; }
-    virtual void SetTextureCoord(int t, const cTextureUV &v) { cTextureUV *uv = (cTextureUV *)(m_currentVertex + offset0c); uv[t].u = v.u; uv[t].v = v.v; }
-    virtual void SetTextureCoord(int i, int t, const cTextureUV &v) { cTextureUV *uv = (cTextureUV *)(m_data + i * size10 + offset0c); uv[t].u = v.u; uv[t].v = v.v; }
+    virtual void SetTextureCoord(int t, const cTextureUV &v) { ((cTextureUV *)(m_currentVertex + offset0c))[t] = v; }
+    virtual void SetTextureCoord(int i, int t, const cTextureUV &v) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = v; }
 
     sPCVertexStorage *m_storage;  // +0x30, GetHardwareBuffer / Delete
     int m_unknown34;

@@ -1048,8 +1048,8 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // x87 into that sentence.
 void cExplosionSmokingDebris::SetupParticleTexture(cParticle *p)
 {
+    sParticleTex uv;
     if (m_animStep != 0) {
-        sParticleTex uv;
         uv.handle = m_texHandle;
 
         int frame = p->m_frame;
@@ -1062,15 +1062,13 @@ void cExplosionSmokingDebris::SetupParticleTexture(cParticle *p)
         uv.v1 = uv.v0 - 0.5f;
 
         p->m_tex = uv;
-        float age = 1.5f - (float)p->m_age * (1.0f / 60.0f);
-        p->m_f38 = age;
-        p->m_f3c = age;
+        p->m_f3c = p->m_f38 = 1.5f - (float)p->m_age * (1.0f / 60.0f);
+        return;
     } else {
-        sParticleTex d;
         sOverlayUV corners[2] = { {0.0f, 1.0f}, {1.0f, 0.0f} };
-        d.handle = m_texHandle;
-        d.m_uv[0] = corners[0];
-        d.m_uv[1] = corners[1];
-        p->m_tex = d;
+        uv.handle = m_texHandle;
+        uv.m_uv[0] = corners[0];
+        uv.m_uv[1] = corners[1];
+        p->m_tex = uv;
     }
 }
