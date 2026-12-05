@@ -1,6 +1,7 @@
 // Race Start.cpp — cStartLightsManager. PS2 twin Race Start.cpp. Backend base.
 
 #include "RaceStart.h"
+#include "LegoRacer.h"
 #include "RaceControl.h"   // cRaceManager (g_raceMgr->m_restartArg)
 #include <math.h>
 
@@ -218,6 +219,101 @@ void cStartOfRace::objSlot7()
     m_lightsMgr->objSlot7();                  // virtual ShutDownObject (slot 7, unconditional)
     delete m_lightsMgr;                       // null test + slot 0 (scalar deleting dtor)
     cObject::ShutDownObject();
+}
+
+// cStartOfRace::UpdateObject(float) (PC 0x004104a0, PAL 0x002b52e0).
+int cStartOfRace::objSlot6(float dt)
+{
+    int result = 1;
+    int i;
+    switch (m_state) {
+    case 0:
+        for (i = 0; i < gpRaceData->m_numRacers; ++i) {
+            cLegoRacer *racer = gpRaceData->m_racers[i];
+            racer->SetIgnorePlayerInputs(0);
+            racer->StopPlayerMoving(1);
+        }
+        m_lightsMgr->Begin(0);
+        m_elapsedTime = 0.0f;
+        m_state = 1;
+        break;
+
+    case 1:
+        m_elapsedTime += dt;
+        if (m_elapsedTime >= 0.0f) {
+            gTheGameManager.SetCamerasActive();
+            m_elapsedTime = 0.0f;
+            if (g_raceMgr->m_restartArg == 0) {
+                m_script = GetStartOfRaceScript();
+                if (!m_script) {
+                    m_state = 3;
+                    RestartTimersAndObjects();
+                } else {
+                    m_script->Activate(gpRaceData->m_racers[0], 1);
+                    m_state = 2;
+                }
+            } else {
+                m_state = 3;
+                RestartTimersAndObjects();
+            }
+        }
+        break;
+
+    case 2:
+        if (!m_script->IsRunning()) {
+            for (i = 0; i < gpRaceData->m_numRacers; ++i) {
+                if (gpRaceData->m_racers[i]->m_camera)
+                    gpRaceData->m_racers[i]->m_camOneShot = 1;
+            }
+            m_state = 3;
+            RestartTimersAndObjects();
+        }
+        break;
+
+    case 3:
+        m_elapsedTime += dt;
+        if (m_elapsedTime >= 5.0f) {
+            m_lightsMgr->Begin(1);
+            m_state = 4;
+            m_elapsedTime = 0.0f;
+            for (i = 0; i < gpRaceData->m_numRacers; ++i)
+                gpRaceData->m_racers[i]->StartSequenceInitiated();
+        }
+        break;
+
+    case 4:
+        for (i = 0; i < gpRaceData->m_numRacers; ++i) {
+            cLegoRacer *racer = gpRaceData->m_racers[i];
+            if (racer->m_startLinePower == 0.0f) {
+                if (racer->GetControlData(0)->m_buttons[1] & 1)
+                    racer->m_startLinePower = m_lightsMgr->CalcCurrPossStartLinePower();
+            } else if (!(racer->GetControlData(0)->m_buttons[1] & 1)) {
+                racer->m_startLinePower = 0.0f;
+            }
+        }
+        if (m_lightsMgr->m_sequence >= 4) {
+            for (int j = 0; j < gpRaceData->m_numRacers; ++j) {
+                gpRaceData->m_racers[j]->FreezePlayer(0);
+                cLegoRacer *racer = gpRaceData->m_racers[j];
+                if (racer->m_startLinePower > 0.0f)
+                    racer->TurboBoost(racer->m_startLinePower);
+            }
+            m_elapsedTime = 0.0f;
+            m_state = 5;
+        }
+        break;
+
+    case 5:
+        m_elapsedTime += dt;
+        if (m_elapsedTime > 2.0f)
+            m_state = 6;
+        break;
+
+    case 6:
+        result = 0;
+        break;
+    }
+    return result;
 }
 
 // cStartOfRace::End()  (OG 0x004107b0, 0xf bytes) — mark the race ended (state @+0x58 = 6) then tail-call the
