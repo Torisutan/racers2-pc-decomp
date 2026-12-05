@@ -2,5 +2,3 @@
 ["0x004104a0", "codex-lap-tick", null, "2026-12-05T11:37:46", "2026-12-05T14:07:46"]
 ["scratch/lap-countdown-method", "codex-lap-tick", null, "2026-12-05T11:39:35", "2026-12-05T14:09:35"]
 ["scratch/lap-native-input", "lap-native-input", null, "2026-12-05T11:35:28", "2026-12-05T14:05:28"]
-["src/legobergracer/LegoBergRacer.cpp", "lap-racer-control-abi", null, "2026-12-05T11:40:56", "2026-12-05T14:10:56"]
-["src/racer/LegoRacer.cpp", "lap-racer-control-abi", null, "2026-12-05T11:41:00", "2026-12-05T14:11:00"]
