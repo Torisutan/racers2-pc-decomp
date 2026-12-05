@@ -225,9 +225,6 @@
    "CHARARITH": 1,
    "OFFSET": 2
   },
-  "src/hud/HudPositions.cpp": {
-   "OFFSET": 1
-  },
   "src/laptimer/LapTimer.cpp": {
    "ASM": 2,
    "OFFSET": 10

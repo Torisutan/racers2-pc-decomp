@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **13.5 %** of game code bytes `####..........................`  
-Byte-identical: **30.4 %** of game functions `#########.....................`
+Byte-identical: **30.5 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,196 (30.4 %) | 142,826 (13.5 %) |
+| Byte-identical with the original | 2,197 (30.5 %) | 142,836 (13.5 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 876 | 321,446 |
+| Written, not yet byte-identical | 875 | 321,436 |
 | Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,811
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,810
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -150,7 +150,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
 | `src/hud/Hud.cpp` | 23/31 | 66.9 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
-| `src/hud/HudPositions.cpp` | 1/2 | 83.3 % |
+| `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |
 | `src/laser/Laser.cpp` | 7/9 | 29.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |

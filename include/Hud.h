@@ -29,8 +29,19 @@ extern cRenderer *gpRenderer;  // 0x00549dfc
 // cHUD::UpdateBonusTimer (0x00430b80) renders this exact call as
 // `GetHUDPosition__13cHUDPositionsF16eHUDPositionType`. src/npctext/NPCText.cpp independently declared
 // the SAME function as `sTagTable::GetTag`; both invented names are collapsed into this one.
-struct sHUDPosition;                        // opaque record; consumers cast (see the field-meaning note below)
+// One table record, 8 bytes. The PS2 GetHUDPosition (0x336f30) reads it as two floats and scales BOTH by
+// the 0.925 safe-area factor -- a screen position. Names [inferred]. (Some PC consumers still cast it.)
+struct sHUDPosition {
+    float x;                                // +0x00
+    float y;                                // +0x04
+};
+// The table is 73 records + one flag per record: PS2 GetHUDPosition tests the flag at +0x248 + type*4
+// (0x248 = 73*8), and cHUDManager's embedded storage (+0x64..+0x3d0 = 0x36c = 73*8 + 73*4) closes exactly.
+#define NUM_HUD_POSITIONS 73   // [inferred] name; the eHUDPositionType enumerators are not attested
 struct cHUDPositions {
+    sHUDPosition m_positions[NUM_HUD_POSITIONS];   // +0x000
+    int          m_overscan[NUM_HUD_POSITIONS];    // +0x248  PS2: add PS2_SCREEN_OFFSET when set [inferred name]
+
     sHUDPosition *GetHUDPosition(int type); // 0x0042dd40 (thiscall) [PS2 param is eHUDPositionType]
     // ADDED 2026-08-13 (tick 13u). Declared-only; the call site is a masked reloc. NAME ATTESTED: LR2.MAP
     // lists InitialiseHUDPositions__13cHUDPositionsFv in HUD Positions.cpp, and the twin of
@@ -227,9 +238,8 @@ struct cHUDManager : cObject {
     // (one per screen) with the count @+0x60 (InitialiseObject / ShutDownObject / ClearAllHUDs).
     cHUD         *m_huds[2];                // +0x58
     int           m_numHUDs;                // +0x60
-    cHUDPositions hudPositions;             // +0x64  the HUD layout table (zero-storage method view)
-    char          _pad65[0x3d0 - 0x65];     // +0x65  the table's storage (cHUDPositions models methods only)
-    int           m_mapMode;                // +0x3d0 0 = race map (CalcMapParameters + HUD texture set index) [inferred]
+    cHUDPositions hudPositions;             // +0x64  the HUD layout table (0x36c bytes)
+    int           m_mapMode;               // +0x3d0 0 = race map (CalcMapParameters + HUD texture set index) [inferred]
     // 0x0042d5f0 (PS2 CalcMapPosition__11cHUDManagerFR6VectorR6sPoint) -- world position -> map point.
     void CalcMapPosition(Vector &world, struct sPoint &out);
 

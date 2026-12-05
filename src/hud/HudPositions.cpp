@@ -15,10 +15,10 @@
 
 // cHUDPositions::GetHUDPosition(eHUDPositionType)  (OG 0x0042dd40, 0x0a; PS2
 // GetHUDPosition__13cHUDPositionsF16eHUDPositionType 0x00336f30) -- body-confirmed.
-// The table is stored inline at `this`, 8 bytes per entry, so the lookup is pure address arithmetic.
+// The table is stored inline at `this` (m_positions, 8 bytes per entry); the PC returns the record itself.
 sHUDPosition *cHUDPositions::GetHUDPosition(int type)
 {
-    return (sHUDPosition *)((char *)this + type * 8);
+    return &m_positions[type];
 }
 
 #include "FileName.h"   // sDirectoryName -- the 0x80-byte buffer the OG builds on the stack
