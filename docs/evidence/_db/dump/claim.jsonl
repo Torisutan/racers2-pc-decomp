@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:LegoTerrain.h", "claude-main", null, "2026-12-05T08:02:59", "2026-12-05T10:32:59"]
-["hdr:Terrain2.h", "claude-main", null, "2026-12-05T08:03:02", "2026-12-05T10:33:02"]
-["src/legoterrain/LegoTerrain.cpp", "claude-main", null, "2026-12-05T08:02:09", "2026-12-05T10:32:09"]
