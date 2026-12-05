@@ -63,6 +63,10 @@ void cRaceManager::objSlot7()
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
+static float kRaceFinishDelay = 5.0f; // 0x0052f72c
+static float kRaceFadeInTime = 1.0f;   // 0x0052f73c
+static float kDemoFadeOutTime = 3.0f;  // 0x0052f738
+
 // 0x0040bb20, PAL 0x002ab600. PC additionally loads and saves ControlData.dat.
 int cRaceManager::objSlot6(float dt)
 {
@@ -71,9 +75,10 @@ int cRaceManager::objSlot6(float dt)
 
     switch (m_state) {
     case 0: {
-        gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 1.0f);
-        const sRaceData *race = gpRaceData;
+        float fadeTime = kRaceFadeInTime;
+        gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, fadeTime);
         cCheckPointSupervisor *checkPoints = m_checkPoints;
+        const sRaceData *race = gpRaceData;
         int laps = race->m_numLaps;
         int wrapLaps = race->m_gameMode == 5;
         checkPoints->m_numLaps = laps;
@@ -140,7 +145,9 @@ int cRaceManager::objSlot6(float dt)
             cCheckPointObjectInfo *checkPoint = gpRaceData->m_racers[0]->m_checkPointInfo;
             if (checkPoint->m_flags & 4) {
                 float lastLap = checkPoint->m_timer->m_lastLap;
-                float previous = gpGameData->m_bestTimes.GetBestLapTime(gpRaceData->m_world, gpRaceData->m_track)->time;
+                sGameData *game = gpGameData;
+                cBestTimes &times = game->m_bestTimes;
+                float previous = times.GetBestLapTime(gpRaceData->m_world, gpRaceData->m_track)->time;
                 if (previous < 0.0f || lastLap < previous) {
                     sGameData *game = gpGameData;
                     sBestTime record;
@@ -191,7 +198,7 @@ int cRaceManager::objSlot6(float dt)
         if (m_restartArg != 0) {
             gTheGameManager.m_secondaryMgr->StartMenu(0x29);
             m_state = 8;
-            m_elapsedTime = 5.0f;
+            m_elapsedTime = kRaceFinishDelay;
         } else {
             m_elapsedTime = 0.0f;
             m_bossRace = PriorToUpdatingCarUpgradeStatusDecideWhetherOrNotToPlayEndOfRaceScripts();
@@ -216,12 +223,13 @@ int cRaceManager::objSlot6(float dt)
             credits->activeFlag = 1;
             float dy = credits->firstLineY + 1.0f - credits->lines[0]->position.y;
             cTextString **line = credits->lines;
-            for (int i = 0; i < credits->count; i++, line++) {
+            for (int i = 0; i < credits->count; i++) {
                 sPoint movement;
                 movement.x = 0.0f;
                 movement.y = dy;
                 (*line)->MovePosition(movement);
                 (*line)->SetVisibility(0);
+                ++line;
             }
         }
         m_state = 0;
@@ -238,7 +246,8 @@ int cRaceManager::objSlot6(float dt)
         if (buttonPressed || finished) {
             m_elapsedTime = 0.0f;
             m_state = 9;
-            gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(3, 3.0f);
+            float fadeTime = kDemoFadeOutTime;
+            gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(3, fadeTime);
             gTheGameManager.m_demoMgr->Sleep();
             return 1;
         }
@@ -256,7 +265,7 @@ int cRaceManager::objSlot6(float dt)
 
     case 4:
         AdjustDynamicCatchup();
-        if (m_elapsedTime >= 5.0f) {
+        if (m_elapsedTime >= kRaceFinishDelay) {
             if (gpRaceData->m_mode == 2 && gTheGameManager.m_networkControl->m_netMode == 2) {
                 m_state = 8;
                 m_restartArg = 0;
@@ -318,7 +327,7 @@ int cRaceManager::objSlot6(float dt)
         return 1;
 
     case 9:
-        if (elapsed > 3.0f)
+        if (elapsed > kDemoFadeOutTime)
             QuitRace(1);
         break;
     }
