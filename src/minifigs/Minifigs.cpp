@@ -512,7 +512,7 @@ void cLegoSkeleton::CollisionEffectCallBack(cCollisionInfo *info)
         return;
 
     if (other->IsMobile(0)) {
-        float d = rel->z * info->cz + rel->y * info->cy + rel->x * info->cx;
+        float d = rel->z * info->normal.z + rel->y * info->normal.y + rel->x * info->normal.x;
         if (d < g_minusTen52f8a0)
             m_minifig->TriggerShield(5.0f);
     }

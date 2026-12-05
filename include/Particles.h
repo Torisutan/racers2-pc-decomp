@@ -94,9 +94,6 @@ struct cParticleManager {
     void       UnregisterRenderer(cEffectRenderer *r);  // 0x004bd4a0
     cParticle *GetParticle();                           // 0x004bd4f0
     void       FreeParticle(cParticle *p);              // 0x004bd590
-    void       InitialiseRenderCache(int a, int b, int c, int d);  // 0x004bd5f0  [inferred]
-    void       ClearRenderCache();                      // 0x004bd710  [inferred]
-    void       FreeRenderCache();                       // 0x004bd6d0  free the 3 render-cache tables [inferred, no PS2 twin]
     void       ShutDownObject();                        // 0x004bd380  (slot 7; PS2 0x2c5ca0) free poolBase@+0x9c + base ShutDownObject
     void       InitialiseObject();                // 0x004bd2e0  alloc + thread the 4000-particle pool [inferred]
     int        GetObjectSize();                    // 0x004bd3b0  return 0xac (PS2 cParticleManager::GetObjectSize)

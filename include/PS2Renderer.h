@@ -31,6 +31,7 @@ struct sPCLight {
 
 #include "Texture.h"
 #include "VertexBuffer.h"
+#include "TextureBlends.h"
 #include "RenderSetupCache.h"
 #include "RenderPerformance.h"
 
@@ -231,6 +232,11 @@ struct cPS2Renderer : cRenderer {
     // [inferred] 0x004dfec0, float RGBA input cached as D3DRS_AMBIENT.
     void SetAmbientColour(const float *rgba);
 
+    // PC-only format helpers [inferred names]. Allocation 0x4ea080 calls both
+    // with gMDRenderer in ECX, proving non-static renderer members.
+    unsigned GetVertexFVF(unsigned flags, int uvCount); // 0x4e9fd0
+    int GetFVFVertexSize(unsigned fvf);                 // 0x4ea000
+
     // ---- PC D3D8 light pool (the PS2 Lighting.cpp TU, src/lighting/PS2Lighting.cpp) ----
     // PC-only helpers with no PS2 twin (PS2 writes its own `PS2Lights` pool inline); names [inferred].
     sPCLight *LookupLight(int id);                                         // 0x004bf840
@@ -288,7 +294,9 @@ struct cPS2Renderer : cRenderer {
     char              _pad2b[0x245e8 - 0x2459c];  // +0x2459c
     cPCPerformanceCounters performance;            // +0x245e8 .. 0x25148
     cRenderSetupCache renderSetupCache;              // +0x25148
-    char              _cacheToIndexPool[0x8b3e8 - 0x25148 - sizeof(cRenderSetupCache)];
+    cTextureBlends    textureBlends;              // +0x28740 .. 0x28768
+    cPS2VertexBuffer  vertexBuffers[5000];         // +0x28768 .. 0x8a1e8
+    sPCVertexStorage  vertexStorage[128];          // +0x8a1e8 .. 0x8b3e8
     cDX8IndexBuffer   indexBuffers[5000];         // +0x8b3e8 .. 0xc5d68 (ctor loop: 0x1388 x `call 0x004abe30`)
     char              _pad2b3[0xc6268 - 0xc5d68]; // +0xc5d68
     int               counterC6268;                // +0xc6268  slot 41 inc/dec, slot 42 tests > 0 (unsigned)
@@ -395,6 +403,9 @@ inline void cPS2Renderer::SetTextureStageState(DWord stage, DWord type, DWord va
 }
 
 typedef char _chk_ps2r_cache[(offsetof(cPS2Renderer, renderSetupCache) == 0x25148) ? 1 : -1];
+typedef char _chk_ps2r_vertices[(offsetof(cPS2Renderer, vertexBuffers) == 0x28768) ? 1 : -1];
+typedef char _chk_ps2r_storage[(offsetof(cPS2Renderer, vertexStorage) == 0x8a1e8) ? 1 : -1];
+typedef char _chk_ps2r_indices[(offsetof(cPS2Renderer, indexBuffers) == 0x8b3e8) ? 1 : -1];
 typedef char _chk_ps2r_dev[(offsetof(cPS2Renderer, pDevice) == 0x7b0) ? 1 : -1];
 typedef char _chk_ps2r_lights[(offsetof(cPS2Renderer, lights) == 0xc6290) ? 1 : -1];
 typedef char _chk_pclight[(sizeof(sPCLight) == 0x70) ? 1 : -1];

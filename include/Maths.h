@@ -164,6 +164,7 @@ struct Matrix {
     // return value.
     Matrix &operator=(const Quaternion &q);
     Matrix &GetMatMul(const Matrix &left, const Matrix &right); // 0x004a4ea0
+    Matrix &GetMatMulTransposedFirst(const Matrix &left, const Matrix &right); // 0x004a4f00, PAL 0x002e3c30
     Matrix &TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation); // 0x004a52c0
 
     Matrix *Transpose(const Matrix &src);   // 0x004a5040 [PS2 0x002e3dc0]

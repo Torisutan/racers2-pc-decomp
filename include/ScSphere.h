@@ -9,6 +9,7 @@
 // TODO(spine): src/collision/ScOBBox.cpp still carries an identical TU-local definition (it does not include
 // this header). Collapse it onto this header when that TU is next touched; same layout, no codegen change.
 #include "Maths.h"   // Vector
+struct scPhysics;
 
 // SIZE 0x14, not 0x10 (open item scsphere-size, resolved 2026-12-05): PS2 scShape::Allocate 0x261ce0 builds
 // scSphere[] with __construct_new_array(..., scSphere::scSphere() 0x261f50, 0, 0x14, n) and the PC Allocate
@@ -20,6 +21,7 @@ struct scSphere {
     float  radiusSquared; // +0x10 [inferred]
 
     int Intersect(scSphere &other);  // PC 0x00509600, PAL 0x0022a350
+    void Transform(scPhysics *physics); // PC 0x00509a40, PAL 0x0022a870
     float FindCollisionDepth(const Vector &point, const Vector &normal) const; // PC 0x00509920, PAL 0x0022a750
 };
 typedef char _chk_scSphere_size[(sizeof(scSphere) == 0x14) ? 1 : -1];

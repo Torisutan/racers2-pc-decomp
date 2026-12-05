@@ -25,6 +25,9 @@ struct cApplication {
     virtual int  AllowListRealloc();            // slot 26 (byte 0x68)  [Object Control]
     virtual void v27() {} virtual void v28() {}
     virtual unsigned int GetInputPhysicsTicks();  // slot 29 (byte 0x74)  [InitEngine]
+    virtual void v30() {} virtual void v31() {} virtual void v32() {} virtual void v33() {} virtual void v34() {}
+    // PC Models Read calls slot 35; PAL 0x20ad80 / LR2.MAP names the empty base method.
+    virtual void RegenerateCollisionData(const char *, struct cModel *) {}
     // The singleton getter, as the STATIC MEMBER it really is (body: LoadWorld.cpp).
     static cApplication *GetApp();   // FUN_0049a760
 };

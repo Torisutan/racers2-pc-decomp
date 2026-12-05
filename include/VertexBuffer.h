@@ -8,7 +8,31 @@
 
 struct cBGRA;
 struct cTextureUV;
-struct sPCVertexStorage;
+struct IDirect3DVertexBuffer8;
+
+// PC-only storage record; name inferred. The renderer constructor walks 128
+// records at +0x8a1e8 with stride 0x24; Allocate at 0x4ea080 establishes fields.
+struct sPCVertexStorage {
+    IDirect3DVertexBuffer8 *buffer; // +00, GetHardwareBuffer and D3D Lock
+    unsigned allocated : 1;       // +04
+    unsigned dynamic : 1;
+    unsigned lockState : 2;
+    unsigned unknownFlags : 28;
+    unsigned fvf;                 // +08
+    int unknown0c;
+    int totalBytes;               // +10
+    int freeBytes;                // +14
+    int vertexSize;               // +18
+    char *localCopy;              // +1c
+    int references;               // +20, Release decrements before freeing
+
+    char *Lock(int first, int count, int write, int flags); // PC 0x4ea220
+    void Release();               // PC 0x4ea2f0 [inferred]
+    void ReleaseHardwareBuffer(); // PC 0x4ea340 [inferred]
+
+    sPCVertexStorage() { buffer = 0; localCopy = 0; allocated = 0; lockState = 0; }
+};
+typedef char PCVertexStorageSizeCheck[(sizeof(sPCVertexStorage) == 0x24) ? 1 : -1];
 
 // Header-defined source buffer, attested in Models.cpp / Splines.cpp / PS2 Renderer Setup.cpp.
 // PC cPS2VertexBuffer's second base starts at +8; PAL destructor 0x2277c0 and
@@ -105,15 +129,15 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual void SetModifiable(int);
     virtual void SetDirectAccess(int);
     // Optimise remains pure in the PC table, matching the original MSVC6 class.
-    virtual void *GetHardwareBuffer();
+    virtual void *GetHardwareBuffer() { return m_storage->buffer; }
     virtual int GetFlags() { return flags18; }
-    virtual int GetVertexSize();
+    virtual int GetVertexSize() { return size10; }
     virtual int GetNumVertices() { return field1a; }
     virtual int GetNumTextureCoords() { return count14; }
     virtual char *GetVertexOffset(int i) { return m_data + i * size10; }
     virtual int GetVectorOffset() { return offset00; }
     virtual int GetNormalOffset() { return offset04; }
-    virtual int GetColourOffset();
+    virtual int GetColourOffset() { return offset08; }
     virtual int GetTextureCoordsOffset() { return offset0c; }
     virtual void SetVertex(int i) { m_currentVertex = m_data + i * size10; }
     virtual void SetNextVertex() { m_currentVertex += size10; }
@@ -135,18 +159,17 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual void SetTextureCoord(int i, int t, const cTextureUV &v) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = v; }
 
     sPCVertexStorage *m_storage;  // +0x30, GetHardwareBuffer / Delete
-    int m_unknown34;
-    int m_unknown38;
+    char *m_savedData;            // +34, saved by direct Open
+    int m_savedStride;           // +38
     void *m_auxData;              // +0x3c, default constructor clears
-    int m_unknown40;
-    int m_unknown44;
-    int m_unknown48;
+    int m_openFirst;             // +40
+    int m_openCount;             // +44
+    int m_storageFirst;          // +48, first vertex within storage
     unsigned m_bit0 : 1;          // +0x4c, SetDirectAccess writes bits 0/1
     unsigned m_bit1 : 1;
     unsigned m_bit2 : 1;
     unsigned m_bit3 : 1;
-    unsigned m_bit4 : 1;
-    unsigned m_bit5 : 1;
+    unsigned m_openMode : 2;      // +4c bits4/5, Open/Close state
     unsigned m_remainingFlags : 26;
 };
 

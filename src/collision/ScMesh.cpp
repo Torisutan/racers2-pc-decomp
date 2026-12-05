@@ -1,6 +1,21 @@
 #include "ScMesh.h"
 #include "ScSphere.h"
 
+// PC 0x004fb3e0, PAL 0x002615c0.
+int scMesh::RayIntersect(const Vector &origin, const Vector &direction,
+                         cCollisionInfo &info, const scList16 &list)
+{
+    int hit = 0;
+    pTrianglesArray = m_triangles;
+    for (const scList16::Node *node = list.nodes + list.head.next;
+         node != list.sentinel; node = list.nodes + node->next) {
+        unsigned index = node->value;
+        if (m_triangles[index].RayIntersect(origin, direction, info))
+            hit = 1;
+    }
+    return hit;
+}
+
 // scMesh::Delete() (PC 0x004fb050, PAL 0x00261100)
 void scMesh::Delete()
 {

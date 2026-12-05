@@ -12,23 +12,23 @@ void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollision
     Vector zero(0.0f, 0.0f, 0.0f);
     body.v14 = zero;
     body.v20 = zero;
-    float speed = contact.cz * contact.impulse.z + contact.cy * contact.impulse.y
-                + contact.impulse.x * contact.cx;
+    float speed = contact.normal.z * contact.impulse.z + contact.normal.y * contact.impulse.y
+                + contact.impulse.x * contact.normal.x;
     if (speed < 0.0f) {
         float magnitude = -(body.restitution + 1.0f) * speed;
         const Vector &r = contact.hitPoint;
         Vector spin;
-        spin.z = r.x * contact.cy - r.y * contact.cx;
-        spin.x = r.y * contact.cz - r.z * contact.cy;
-        spin.y = r.z * contact.cx - r.x * contact.cz;
+        spin.z = r.x * contact.normal.y - r.y * contact.normal.x;
+        spin.x = r.y * contact.normal.z - r.z * contact.normal.y;
+        spin.y = r.z * contact.normal.x - r.x * contact.normal.z;
         spin *= *body.inverseInertia;
-        float effectiveMass = (spin.y * r.z - spin.z * r.y) * contact.cx
-                            + (spin.z * r.x - spin.x * r.z) * contact.cy
-                            + (spin.x * r.y - spin.y * r.x) * contact.cz + body.inverseMass;
+        float effectiveMass = (spin.y * r.z - spin.z * r.y) * contact.normal.x
+                            + (spin.z * r.x - spin.x * r.z) * contact.normal.y
+                            + (spin.x * r.y - spin.y * r.x) * contact.normal.z + body.inverseMass;
         magnitude /= effectiveMass;
-        body.v14.x = contact.cx;
-        body.v14.y = contact.cy;
-        body.v14.z = contact.cz;
+        body.v14.x = contact.normal.x;
+        body.v14.y = contact.normal.y;
+        body.v14.z = contact.normal.z;
         body.v14.x *= magnitude;
         body.v14.y *= magnitude;
         body.v14.z *= magnitude;
@@ -49,11 +49,11 @@ void cCollisionPhysics::ObjectCollisionImpulse(cPhysicsCollInfo &a, cPhysicsColl
     const Vector &rA = contact.hitPoint;
     const Vector &rB = contact.secondHitPoint;
     const Vector &relativeVelocity = contact.impulse;
-    float speed = contact.cz * relativeVelocity.z + contact.cy * relativeVelocity.y
-                + contact.cx * relativeVelocity.x;
+    float speed = contact.normal.z * relativeVelocity.z + contact.normal.y * relativeVelocity.y
+                + contact.normal.x * relativeVelocity.x;
     if (speed < 0.0f) {
         float magnitude = -(a.restitution * b.restitution + 1.0f) * speed;
-        const Vector n(contact.cx, contact.cy, contact.cz);
+        const Vector n(contact.normal.x, contact.normal.y, contact.normal.z);
         Vector spinA = Cross(rA, n);
         spinA *= *a.inverseInertia;
         Vector spinB = Cross(rB, n);
@@ -135,9 +135,9 @@ void cCollisionPhysics::MoveEmbeddedObject(cMobilePhysics *body, cCollisionInfo 
 {
     if (!(contact.flags & 2)) {
         const Vector &normal = contact.normalCopy;
-        float alignment = contact.cz * normal.z;
-        alignment += contact.cy * normal.y;
-        alignment += contact.cx * normal.x;
+        float alignment = contact.normal.z * normal.z;
+        alignment += contact.normal.y * normal.y;
+        alignment += contact.normal.x * normal.x;
         if (alignment >= 0.0f) {
             const Vector &velocity = contact.impulse;
             float speed = velocity.z * normal.z;

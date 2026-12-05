@@ -3,6 +3,13 @@
 #include <math.h>
 #pragma intrinsic(sqrt)
 
+// PC 0x00509a40, PAL 0x0022a870.
+void scSphere::Transform(scPhysics *physics)
+{
+    centre *= physics->mat;
+    centre += physics->pos;
+}
+
 // PC 0x00509600, PAL 0x0022a350 (scSphere.cpp).
 int scSphere::Intersect(scSphere &other)
 {
@@ -20,17 +27,17 @@ int scSphere::Intersect(scSphere &other)
     float distance = (float)sqrt(distanceSquared);
     cCollisionInfo &contact = pCollisionManager->contacts[pCollisionManager->numContacts];
     contact.f4a &= ~2;
-    contact.cx = centre.x;
-    contact.cy = centre.y;
-    contact.cz = centre.z;
-    contact.cx -= other.centre.x;
-    contact.cy -= other.centre.y;
-    contact.cz -= other.centre.z;
+    contact.normal.x = centre.x;
+    contact.normal.y = centre.y;
+    contact.normal.z = centre.z;
+    contact.normal.x -= other.centre.x;
+    contact.normal.y -= other.centre.y;
+    contact.normal.z -= other.centre.z;
     float inverseDistance = 1.0f / distance;
-    contact.cx *= inverseDistance;
-    contact.cy *= inverseDistance;
-    contact.cz *= inverseDistance;
-    contact.normalCopy = Vector(contact.cx, contact.cy, contact.cz);
+    contact.normal.x *= inverseDistance;
+    contact.normal.y *= inverseDistance;
+    contact.normal.z *= inverseDistance;
+    contact.normalCopy = Vector(contact.normal.x, contact.normal.y, contact.normal.z);
     contact.dist = sumOfRadii - distance;
     contact.hitPoint = centre;
     float towardsOther = -radius;

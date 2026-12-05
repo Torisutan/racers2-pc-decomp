@@ -47,38 +47,12 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc (same god-object as 
 
 extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
 
-// The model cache Read consults (PC-outlined helpers on a fixed tracker object @0x00579168; on PS2 the
-// ModelTracker scan is inlined into Read). Find returns a cached model or 0; AddRef bumps the hit's
-// refcount; Add inserts the freshly-loaded model. [inferred] names — PC-only outline, no PS2 twin.
-struct cModelCache {
-    cModel *Find(const char *name);            // 0x004a79e0
-    void    AddRef(cModel *m);                 // 0x004a7b20
-    void    Add(cModel *m, const char *name);  // 0x004a7a30
-};
-// cModelCache is this TU's VIEW of the object at 0x00579168 (its Find/AddRef/Add spellings); the canonical
-// is `cModelTracker gModelTracker` in Models.h, included above. Was a RAW VA dereference -- unmapped memory
-// in the standalone build -- now re-based onto the symbol. The view type stays; only the address is fixed.
-#define g_modelCache (*(cModelCache *)&gModelTracker)
-
 // cRenderSkin — canonical definition lives in SkinProcess.h (its own TU's home). This was a .cpp-LOCAL
 // duplicate until 2026-08-01; the spine ratchet flagged it as soon as the real header appeared.
 #include "SkinProcess.h"   // cRenderSkin (ctor 0x004e7f10 parses the SKN0 chunk against the model)
 
 // MyPrintf — global debug printf (declared-only, cdecl varargs).
 void MyPrintf(const char *fmt, ...);   // 0x004ab3b0
-
-// Placeholder-virtual view of the app for Read's regen-collision vcall (slot 35 @ vtable+0x8c), reached off
-// GetApp(); only that slot carries a real signature (VC6 rejects a __thiscall fn-ptr typedef).
-struct cAppRegenView {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {} virtual void s04() {}
-    virtual void s05() {} virtual void s06() {} virtual void s07() {} virtual void s08() {} virtual void s09() {}
-    virtual void s10() {} virtual void s11() {} virtual void s12() {} virtual void s13() {} virtual void s14() {}
-    virtual void s15() {} virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual void s20() {} virtual void s21() {} virtual void s22() {} virtual void s23() {} virtual void s24() {}
-    virtual void s25() {} virtual void s26() {} virtual void s27() {} virtual void s28() {} virtual void s29() {}
-    virtual void s30() {} virtual void s31() {} virtual void s32() {} virtual void s33() {} virtual void s34() {}
-    virtual void RegenCollisionForModel(const char *name, cModel *m);   // slot 35 (byte 0x8c)
-};
 
 // The float constant seeding the SKN0 recentre's z-min bound (0x0053545c == 0x4f000000 == 2.1474836e+09).
 extern float gModelBBoxInit;   // 0x0053545c
@@ -122,6 +96,50 @@ int cModelFileInfo::IsModelSame(const char *name)
     return 0;
 }
 
+// 0x004a79a0. LR2.MAP StoreNewRecord__14cModelFileInfoFP6cModelPCc;
+// PAL Read 0x20a860 inlines the model assignment, strcpy, and initial reference.
+void cModelFileInfo::StoreNewRecord(cModel *model, const char *name)
+{
+    this->model = model;
+    strcpy(this->name, name);
+    refcount = 1;
+}
+
+// 0x004a79e0. LR2.MAP GetLoadedModelPointer; inlined into PAL Read.
+cModel *cModelTracker::GetLoadedModelPointer(const char *name)
+{
+    for (unsigned int i = 0; i < (unsigned int)count; ++i) {
+        if (entries[i].model == 0)
+            return 0;
+        if (entries[i].IsModelSame(name))
+            return entries[i].model;
+    }
+    return 0;
+}
+
+// 0x004a7a30. LR2.MAP StoreNewModel; PAL Read scans the same 512 slots.
+void cModelTracker::StoreNewModel(cModel *model, const char *name)
+{
+    unsigned int i;
+    for (i = 0; i < 512; ++i) {
+        if (entries[i].model == 0)
+            break;
+    }
+    entries[i].StoreNewRecord(model, name);
+    ++count;
+}
+
+// 0x004a7b20. LR2.MAP AddNewReference; inlined into the PAL Read cache hit.
+void cModelTracker::AddNewReference(cModel *model)
+{
+    unsigned int i;
+    for (i = 0; i < (unsigned int)count; ++i) {
+        if (entries[i].model == model)
+            break;
+    }
+    ++entries[i].refcount;
+}
+
 // cModel::FinaliseRenderGroups()  (OG 0x004a9020, 0x50 bytes) — PS2 cModel::FinaliseRenderGroups 0x20c010.
 // For every render group of every detail level, hand the group record to the manager (slot 18) to finalise
 // its platform buffers. detailCount@+0x20 is re-read each outer pass (aliased across the manager vcall).
@@ -141,38 +159,19 @@ void cModel::FinaliseRenderGroups()
 // SHA0 -> ReadShadowInfo, SKN0 -> build a cRenderSkin @+0x18 and recentre the 8 shadow verts about their AABB
 // centre, COLD (only when a==1) -> ReadCollisionData (a 0 result flags a regen). Finalise the render groups,
 // optionally ask the app to regenerate collision, register the model in the cache (b==0), and return it.
-// NOTE: expected REIMPL floor — the SKN0 AABB recentre is x87 min/max (FCOMP/FNSTSW), which VC6 does not lower
-// bit-for-bit like the OG (see AddItem); the surrounding control flow / chunk dispatch is faithful.
+// The staged Vector midpoint and inferred reading-completion flag reproduce the PC's float stores
+// and shared read head. Source-shape evidence: docs/evidence/render/ModelLoading.md.
 cModel *cModel::Read(const char *name, int a, int b, int c)
 {
     cModel *m;
     if (b == 0) {
-        m = g_modelCache.Find(name);
+        m = gModelTracker.GetLoadedModelPointer(name);
         if (m != 0) {
-            g_modelCache.AddRef(m);
+            gModelTracker.AddNewReference(m);
             return m;
         }
     }
-    m = (cModel *)::operator new(0x48);
-    if (m != 0) {
-        char *p = (char *)m;
-        *(int *)(p + 0x00) = 0x324c444d;   // 'MDL2'
-        *(int *)(p + 0x04) = 0;
-        *(int *)(p + 0x08) = 0;
-        *(int *)(p + 0x0c) = 0;
-        *(int *)(p + 0x10) = 0;
-        *(int *)(p + 0x14) = 0;
-        m->m_skin = 0;
-        *(int *)(p + 0x1c) = 0;
-        *(int *)(p + 0x20) = 0;
-        *(int *)(p + 0x24) = 1;
-        *(int *)(p + 0x28) = 0;
-        *(int *)(p + 0x2c) = 0;
-        *(short *)(p + 0x30) = 0;
-        *(short *)(p + 0x32) = 0;
-        *(int *)(p + 0x40) = 0;
-        *(int *)(p + 0x44) = 0;
-    }
+    m = new cModel;
     int ok;
     cFile file(name, (FileAccessType)0, &ok);
     if (ok == 0)
@@ -181,42 +180,56 @@ cModel *cModel::Read(const char *name, int a, int b, int c)
     m->ReadModel(name, file, b, c);
     int colFail = 0;
     unsigned int tag, size;
-    while (file.Read(&tag, 4, 1) != 0 && tag != 0 && file.Read(&size, 4, 1) != 0) {
-        if (tag == 0x30414853) {                            // 'SHA0'
+    bool reading = true; // [inferred] ordinary chunk-reader completion state
+    while (reading) {
+        if (file.Read(&tag, 4, 1) == 0 || tag == 0 || file.Read(&size, 4, 1) == 0) {
+            reading = false;
+            continue;
+        }
+        switch (tag) {
+        case 0x30414853: {                            // 'SHA0'
             m->ReadShadowInfo(file, 0x30414853, size);
-        } else if (tag == 0x304e4b53) {                     // 'SKN0'
+            break;
+        }
+        case 0x304e4b53: {                     // 'SKN0'
             m->m_skin = new cRenderSkin(m, file);
-            float *verts = *(float **)((char *)m + 0x14);
+            Vector *verts = m->m_boundingBox ? m->m_boundingBox->m_corners : 0;
             if (verts != 0) {
-                float minx = 2.1474836e+09f, miny = 2.1474836e+09f, minz = gModelBBoxInit;
-                float maxx = -2.1474836e+09f, maxy = -2.1474836e+09f, maxz = -2.1474836e+09f;
-                float *pv = verts;
+                Vector low(2147483647.0f, 2147483647.0f, 2147483647.0f);
+                Vector high(-2147483647.0f, -2147483647.0f, -2147483647.0f);
                 int i;
-                for (i = 0; i < 8; i++) {
-                    if (pv[0] < minx) minx = pv[0];
-                    if (pv[1] < miny) miny = pv[1];
-                    if (pv[2] < minz) minz = pv[2];
-                    if (maxx < pv[0]) maxx = pv[0];
-                    if (maxy < pv[1]) maxy = pv[1];
-                    if (maxz < pv[2]) maxz = pv[2];
-                    pv += 3;
+                for (i = 0; i < 8; ++i) {
+                    const Vector &corner = verts[i];
+                    if (low.x > corner.x) low.x = corner.x;
+                    if (low.y > corner.y) low.y = corner.y;
+                    if (low.z > corner.z) low.z = corner.z;
+                    if (high.x < corner.x) high.x = corner.x;
+                    if (high.y < corner.y) high.y = corner.y;
+                    if (high.z < corner.z) high.z = corner.z;
                 }
-                float cx = (maxx - minx) * 0.5f + minx;
-                float cy = (maxy - miny) * 0.5f + miny;
-                float cz = (maxz - minz) * 0.5f + minz;
-                pv = verts;
-                for (i = 0; i < 8; i++) {
-                    pv[0] -= cx;
-                    pv[1] -= cy;
-                    pv[2] -= cz;
-                    pv += 3;
+                Vector centre = high;
+                centre.x -= low.x; centre.y -= low.y; centre.z -= low.z;
+                centre.x *= 0.5f; centre.y *= 0.5f; centre.z *= 0.5f;
+                centre += low;
+                for (i = 0; i < 8; ++i) {
+                    verts[i].x -= centre.x;
+                    verts[i].y -= centre.y;
+                    verts[i].z -= centre.z;
                 }
             }
-        } else if (tag == 0x444c4f43 && a == 1) {           // 'COLD' (collision, only when requested)
+            break;
+        }
+        case 0x444c4f43:
+          if (a == 1) {           // 'COLD' (collision, only when requested)
             if (m->ReadCollisionData(file, 0x444c4f43, size) == 0)
                 colFail = 1;
-        } else {
+          } else {
             file.SeekCurrent(size);
+          }
+          break;
+        default:
+            file.SeekCurrent(size);
+            break;
         }
     }
     file.CloseFile();
@@ -224,10 +237,10 @@ cModel *cModel::Read(const char *name, int a, int b, int c)
     m->FinaliseRenderGroups();
     if (colFail) {
         MyPrintf(gRegenCollisionFmt, name);
-        ((cAppRegenView *)cApplication::GetApp())->RegenCollisionForModel(name, m);
+        cApplication::GetApp()->RegenerateCollisionData(name, m);
     }
     if (b == 0)
-        g_modelCache.Add(m, name);
+        gModelTracker.StoreNewModel(m, name);
     return m;
 }
 
@@ -940,139 +953,46 @@ cModel::~cModel()
         ::operator delete(m_boundingBox);
 }
 
-#define M(o) (*(int *)((char *)this + (o)))
-#define O(o) (*(int *)((char *)&o_ + (o)))
-
-// cModel::operator=(const cModel&)  (OG 0x004a9070, 0x28a; PS2 __as__6cModelFRC6cModel @0x20c0d0) --
-// DEEP copy. The flat head (0x48 bytes) is copied wholesale first, which leaves every owned pointer
-// aliasing the source; the rest of the function replaces each one with a fresh allocation.
-//
-// The two arrays are ordinary C++ `new T[n]`, and the OG shows the difference between them: cDetailLevel
-// allocates exactly n*0x14 with NO array cookie, while cRenderGroup allocates n*0x3c + 4 and stores the
-// count in that leading dword. That is MSVC's rule -- the cookie exists only when the element type has a
-// destructor, and cRenderGroup has one where cDetailLevel does not.
-//
-// Where the twin differs: the PS2 build calls __construct_new_array for both arrays and expands several
-// memcpys inline with alignment-checked dual paths. The PC build has neither -- plain new[] and rep movsd.
-cModel &cModel::operator=(const cModel &o_)
+// PC 0x004a9070 / PAL 0x0020c0d0: copy the flat model header, then
+// replace its owned bounding box, detail groups, shadow descriptor and shell.
+cModel &cModel::operator=(const cModel &other)
 {
-    // The size goes through a VARIABLE deliberately. A constant-size memcpy compiles to the short
-    // `mov ecx,18` + `rep movsd` form; the OG uses MSVC's GENERIC expansion (`mov edx,72`, then
-    // shr/jecxz/rep movsd and and-3/rep movsb), which is what a non-folded size produces.
-    int headSize = 0x48;
-    memcpy(this, &o_, headSize);
-
-    if (M(0x14) != 0) {
-        int *p = (int *)::operator new(0x74);
-        if (p != 0) {
-            p[0x18] = 1;
-            p[0x1c] = 0;
-        }
-        M(0x14) = (int)p;
-        int blkSize = 0x74;
-        memcpy(p, (const void *)O(0x14), blkSize);
+    memcpy(this, &other, sizeof(cModel));
+    if (m_boundingBox) {
+        m_boundingBox = new cBoundingBox;
+        memcpy(m_boundingBox, other.m_boundingBox, sizeof(cBoundingBox));
     }
-
-    ((cModelResources *)((char *)this + 0x2c))->Reset();
-
-    int n = M(0x20);
-    M(0xc) = (int)new cDetailLevel[n];
-
-    int i = 0;
-    if (n > 0) {
-        int off = 0;
-        do {
-            i++;
-            *(int *)(M(0xc) + off) = i;
-            off = off + 0x14;
-        } while (i < n);
+    m_resources.Reset();
+    int count = m_detailCount;
+    m_detailLevels = new cDetailLevel[count];
+    for (int i = 0; i < count; ++i)
+        m_detailLevels[i].f0 = i + 1;
+    for (int level = 0; level < m_detailCount; ++level) {
+        m_detailLevels[level].groupCount = other.m_detailLevels[level].groupCount;
+        m_detailLevels[level].groups = new cRenderGroup[m_detailLevels[level].groupCount];
+        cRenderGroup *dst = m_detailLevels[level].groups;
+        cRenderGroup *src = other.m_detailLevels[level].groups;
+        for (int group = 0; group < m_detailLevels[level].groupCount; ++group)
+            *dst++ = *src++;
     }
-
-    int lo = 0;
-    if (M(0x20) > 0) {
-        int off = 0;
-        do {
-            *(int *)(M(0xc) + 8 + off) = *(int *)(off + 8 + O(0xc));
-            int gc = *(int *)(M(0xc) + 8 + off);
-            cRenderGroup *rg = new cRenderGroup[gc];
-            int j = 0;
-            *(int **)(M(0xc) + 0x10 + off) = (int *)rg;
-            cRenderGroup *src = *(cRenderGroup **)(off + 0x10 + O(0xc));
-            if (*(int *)(M(0xc) + off + 8) > 0) {
-                do {
-                    rg[j] = *src;
-                    j++;
-                    src++;
-                } while (j < *(int *)(M(0xc) + 8 + off));
-            }
-            lo++;
-            off = off + 0x14;
-        } while (lo < M(0x20));
+    if (m_shadowInfo) {
+        m_shadowInfo = new sShadowInfo;
+        *m_shadowInfo = *other.m_shadowInfo;
     }
-
-    if (M(0x28) != 0) {
-        int *p = (int *)::operator new(0x38);
-        if (p != 0) {
-            p[0] = 0;  p[1] = 0;  p[2] = 0;  p[3] = 0;
-            p[4] = 1;
-            p[5] = 0x3f800000;
-            p[6] = 0x3f800000;
-            p[7] = 0;  p[8] = 0;  p[9] = 0;
-            p[10] = -1;
-            p[11] = 0; p[12] = 0; p[13] = 0;
-        }
-        M(0x28) = (int)p;
-        *(sShadowInfo *)M(0x28) = *(const sShadowInfo *)O(0x28);
+    if (m_collShell && m_collSize) {
+        m_collShell = (cCollisionShell *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
+            m_collSize, "New Collision Data");
+        memcpy(m_collShell, other.m_collShell, m_collSize);
+        cCollisionSystem::FixUpPointers(m_collShell);
+    } else {
+        m_collShell = 0;
+        m_collSize = 0;
     }
-
-    if (M(0x40) != 0 && M(0x44) != 0) {
-        cMemorySystem::GetMemorySys();
-        M(0x40) = (int)cMemorySystem::GetMemorySys()->GetMemoryHigh(M(0x44), "New Collision Data");
-        memcpy((void *)M(0x40), (const void *)O(0x40), M(0x44));
-        cCollisionSystem::FixUpPointers((cCollisionShell *)M(0x40));
-        return *this;
-    }
-    M(0x40) = 0;
-    M(0x44) = 0;
     return *this;
 }
 
-// ---- cCullingPlanes::IsSphereInside(const Vector*, float) --------------------------------------
-// OG 0x004aa730 (0x5d, `ret 8`, thiscall); PS2 IsSphereInside__14cCullingPlanesFPC6Vectorf 0x20d000.
-//
-// THE OUT-OF-LINE COPY of the routine include/CullingPlanes.h reproduces inline at three call sites.
-// That header asserted "the PC INLINES it at every call site", which is why this address was never rowed;
-// tick 178 falsified it -- cWaterSheet::Render 0x004f8050 calls this one.
-//
-// NAMED FROM ITS OWN RETURN SEMANTICS, which is the only thing that separates the oracle's two
-// same-signature 132-byte candidates: it returns 0 the moment one plane gives
-// dot(pos - point, normal) <= -radius, and 1 only if EVERY plane passes. Returning 1 for NOT-clipped is
-// IsSphereInside; IsSphereClipped would have the opposite polarity.
-//
-// Source shape taken verbatim from the header's three load-bearing notes (each measured in tick 15u):
-// the cursor MUTATES rather than being copied; the dot product is THREE statements so VC6 evaluates
-// x,y,z in the OG's order; and the OG's `lea ecx,[eax+80]` / negative-displacement bias is left OUT
-// because writing it is measured inert -- VC6 canonicalises straight back to it.
 #include "CullingPlanes.h"
 
-// **TWO PARALLEL CURSORS ARE LOAD-BEARING.** The plane block is two parallel arrays -- normals at +0x00
-// and positions at +0x48, both stride 12 -- and writing it that way, with a cursor over EACH and both
-// advanced by 3 floats, is what makes this byte-identical. VC6 does the induction-variable elimination
-// itself and the survivor lands on exactly the OG cursor bias (`add ecx,80`, positions at
-// [ecx-8]/[ecx-4]/[ecx], normals at [ecx-80]/[ecx-76]/[ecx-72]).
-//
-// FOUR SHAPES WERE FALSIFIED FIRST, all measured; none is worth re-trying:
-//   * ONE cursor with offsets +0x00/+0x48 -- 76.5%, CF 100%, LOGIC 8. Structurally perfect, but VC6
-//     centres the bias on the NORMALS (`add ecx,4`) instead of the positions.
-//   * ONE cursor PRE-BIASED by 80 with negative displacements -- LOGIC 0 but CF 50%, because pre-biasing
-//     makes VC6 UNROLL THE LOOP BY 2, emitting a second copy of the body. A higher skeleton score bought
-//     by emitting a LONGER function is not progress.
-//   * the same, as `for (;;)` with the test at the bottom -- identical to the do-while, inert.
-//   * a `goto` tail to reorder the return blocks -- completely inert.
-// A five-backend sweep was also flat (base/sp5/rtm 79.4, pack/pack5 76.5), so no back-end avoids the
-// unroll: the shape was the whole problem, and the shape is the array structure.
-
-// ---------------------------------------------------------------------------------------------------
 // PC 0x004a74b0 / PAL 0x00209df0. Two parallel plane arrays; the clipped
 // test uses the positive radius and strict <, unlike IsSphereInside below.
 int cCullingPlanes::IsSphereClipped(const Vector *pos, float radius)

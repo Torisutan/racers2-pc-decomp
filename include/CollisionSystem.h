@@ -48,16 +48,9 @@ struct cCollisionInfo {
                                  //        position here (0x0050b711-0x0050b722), so "hit point" is the shared
                                  //        role. The WRITE is PROVEN; the NAME is [inferred] (no consumer has
                                  //        yet been read that names both this field and the next one).
-    float          cx, cy, cz;   // +0x0c  THIS IS THE CONTACT NORMAL, three floats. Deliberately left as
-                                 //        three floats: ForceObjects.cpp:55 already re-casts it
-                                 //        (`*(Vector *)&rec->cx = *(Vector *)&info[i].cx;`), and renaming
-                                 //        would churn a live consumer for no new evidence. Both rows write a
-                                 //        NORMAL here -- the ray row writes the triangle PLANE NORMAL,
-                                 //        NOT NEGATED (0x0050c316 / 0x0050c31b / 0x0050c327, source
-                                 //        `esi = &this->normal` at 0x0050bfe5), and the sphere row writes
-                                 //        the NEGATED vertex normal (scale by -1.0f pushed at 0x0050b832 to
-                                 //        0x0043d1d0). The PC ray path does NOT negate -- do not read a PS2
-                                 //        sign convention into this field.
+    Vector         normal;       // +0x0c contact normal; name [inferred]. PC 0x00508b8b /
+                                 // PAL pair Intersect passes this member to Vector::operator*=.
+                                 // Ray and sphere producers agree on all three component stores.
     Vector         normalCopy;   // +0x18  A SECOND COPY OF THE SAME NORMAL: `add edi,0x18` at 0x0050c36a,
                                  //        written at 0x0050c36d / 0x0050c372 / 0x0050c378 from the same ESI;
                                  //        PS2 agrees at param_4[6..8]. The duplicate is load-bearing -- on
@@ -104,7 +97,14 @@ struct cCollisionInfo {
     // the PS2 spelling is `& 0xfd | 2`. Two agents measured that asymmetry independently on two different
     // rows, so it is SYSTEMATIC -- do not copy the PS2 form into this reconstruction. UNPROVEN: what the
     // low 2 bits MEAN to a consumer (both packets hand it on unresolved).
-    unsigned short f4a;          // +0x4a
+    union {
+        unsigned short f4a;      // +0x4a
+        struct {
+            unsigned short normalSide : 1; // [inferred] set by the shape query's dot comparison
+            unsigned short triangleFeature : 1;
+            unsigned short triangleIndex : 14;
+        };
+    };
 
     void SwapObjects(Vector *offset, cAtomPhysics *a, cAtomPhysics *b); // 0x004b96f0
 };                               // 0x4c
@@ -143,6 +143,7 @@ inline void *operator new(unsigned int, void *p) { return p; }   // placement ne
 struct Matrix;             // math 3x3 (9 floats) — spine type in Maths.h
 struct scOBox;
 struct scSphere;
+struct scShape;
 
 // ---- collision spine data (03.12.2026; layouts from the PS2 scShell.cpp ctors, which the PC ctors
 // 0x004d7eb0 / 0x004d78b0 reproduce store for store) -------------------------------------------------
@@ -172,6 +173,8 @@ struct scCollisionManager {
         objectA = 0;
         objectB = 0;
     }
+    int Intersect(cCollisionObject *a, cCollisionObject *b); // 0x00508a10
+    int ShapeBoxRayIntersect(scShape *shape, scOBox *box);   // 0x00508ca0
 };
 
 extern scCollisionManager *pCollisionManager; // 0x00679e30, PAL pCollisionManager at 0x003a2928
@@ -216,6 +219,10 @@ struct scShape {
     struct Vector GetPmin() const;   // 0x004f91f0 (PS2 GetPmin__7scShapeCFv 0x261860)
     struct Vector GetPmax() const;   // 0x004f9340 (PS2 GetPmax__7scShapeCFv 0x261aa0)
     int  Write(char *buf, int &total, int mode);   // 0x004fab80
+    int Intersect(scShape *other);              // 0x004f96a0
+    int Intersect(scSphere &sphere);            // 0x004f97f0
+    int Intersect(scOBox &box);                 // 0x004f9d50
+    int ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact); // 0x004fa2b0
 };
 
 // scChilds -- the child-shell hierarchy embedded at cCollisionShell+0x38 (scHierarchy.cpp). 0x14 bytes;
@@ -291,7 +298,7 @@ struct scSphere;  // {Vector centre @+0x00; float radius @+0x0c} -- defined in s
 // +0x30 is the half-extent). Member names [inferred]. Was `float raw[15]` until 2026-12-05.
 struct scOBox {
     Vector m_centre;                                  // +0x00
-    Matrix m_rot;                                     // +0x0c  3x3 orientation (row-major float m[9])
+    Vector m_axis[3];                                 // +0x0c  PAL ctor walks three Vectors; name [inferred]
     Vector m_halfExtent;                              // +0x30
     scOBox();                                         // OG 0x00505300 (PS2 0x0034e440): zero centre + half-extent
     void BuildBoundingBox(cCollisionObject **objs, int count, const Vector *mn,
@@ -312,6 +319,7 @@ struct scOBox {
     // penetration depth clamped at >= 0 (PS2 0x00350600, attested by a single-slot order bracket).
     void  FindMax(const Vector &dir, Vector *out) const;                   // OG 0x00505370
     float FindCollisionDepth(const Vector &a, const Vector &b) const;      // OG 0x00506cf0
+    int Intersect(scSphere &sphere, int reversed); // PC 0x00505630, PAL scOBBox.cpp
 };
 
 struct cCollisionShell {

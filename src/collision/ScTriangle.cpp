@@ -10,7 +10,7 @@ scTriangle *pTrianglesArray;   // 0x006ff018, PAL 0x003a292c (scTriangle.cpp)
 // scColl::FindEdgeWithPoint(const scVertex*) const (PC 0x0050bbd0, PAL 0x0022b260)
 int scColl::FindEdgeWithPoint(const scVertex *vertex) const
 {
-    const scCollEdgeSlot *edge = edges;
+    const scEdge *edge = edges;
     for (int remaining = edgeCount; remaining > 0; --remaining, ++edge) {
         if (edge->v0 == vertex || edge->v1 == vertex)
             return edgeCount - remaining;
@@ -111,10 +111,10 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
     contact->hitPoint = vertex->m_a;
     contact->f4a |= 2;
     contact->f4a = (contact->f4a & 3) | ((this - pTrianglesArray) << 2);
-    contact->cx = vertex->m_b.x * -1.0f;
-    contact->cy = vertex->m_b.y * -1.0f;
-    contact->cz = vertex->m_b.z * -1.0f;
-    contact->normalCopy = Vector(contact->cx, contact->cy, contact->cz);
+    contact->normal.x = vertex->m_b.x * -1.0f;
+    contact->normal.y = vertex->m_b.y * -1.0f;
+    contact->normal.z = vertex->m_b.z * -1.0f;
+    contact->normalCopy = Vector(contact->normal.x, contact->normal.y, contact->normal.z);
     contact->dist = sphere.FindCollisionDepth(contact->hitPoint, contact->normalCopy);
     return 1;
 }

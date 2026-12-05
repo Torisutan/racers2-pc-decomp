@@ -139,14 +139,14 @@ void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
     if ((!info->bodyA->IsMobile(1) || !other->IsMobile(1)) && m_lastContactFrame != g_tick549bb8) {
         m_passiveForce.SetupContactPoints(info);
         if (m_i2ac == 0) {
-            if (info->cy < 0.25f)
+            if (info->normal.y < 0.25f)
                 return;
         } else {
             const Vector &up = car->racer->m_magnaTrack.m_up;
-            if (up.x * info->cx + up.z * info->cz + up.y * info->cy < 0.7f)
+            if (up.x * info->normal.x + up.z * info->normal.z + up.y * info->normal.y < 0.7f)
                 return;
         }
-        Vector normal(info->cx, info->cy, info->cz);
+        Vector normal(info->normal.x, info->normal.y, info->normal.z);
         m_contactNormal = normal;
         m_contactDistance = info->dist;
         m_lastContactFrame = g_tick549bb8;
@@ -499,9 +499,9 @@ void cLegoWheel::CollisionEffectCallBack(cCollisionInfo *info)
     if (info->bodyB == m_physics) {
         // Named local ON PURPOSE: the OG loads the distance ONCE and duplicates it on the x87 stack.
         float d = info->dist;
-        a.x = d * info->cx + a.x;
-        a.y = d * info->cy + a.y;
-        a.z = d * info->cz + a.z;
+        a.x = d * info->normal.x + a.x;
+        a.y = d * info->normal.y + a.y;
+        a.z = d * info->normal.z + a.z;
     }
 
     cLegoCar *car = (cLegoCar *)m_objParent;

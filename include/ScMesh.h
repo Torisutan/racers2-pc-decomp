@@ -3,6 +3,7 @@
 
 // scMesh owns the triangle and vertex arrays used by scTerrain and scAABBtree.
 #include "Maths.h"
+#include "CollisionSystem.h" // cCollisionInfo records in scColl
 
 // PAL's array-construction thunk (0x00261220) clears both vectors. The PC caller
 // prepares the two zero vectors in reverse argument order, then copies them
@@ -19,6 +20,22 @@ struct scOBox;
 struct scSphere;
 struct scColl;
 struct cCollisionInfo;
+
+// scList16, PAL InsertSortedArray 0x0036f5d0 and scAABBtree::TriList (0x18 bytes).
+// Member names [inferred]; the embedded head has the same next link as array nodes.
+struct scList16 {
+    struct Node {
+        unsigned short value;
+        unsigned short next;
+    };
+    Node head;                // +0x00
+    Node *nodes;              // +0x04
+    Node *sentinel;           // +0x08
+    int count;                // +0x0c
+    int capacity;             // +0x10
+    int unique;               // +0x14
+};
+typedef char scList16_size[(sizeof(scList16) == 0x18) ? 1 : -1];
 
 // scTriangle -- oracle-attested as a TYPE (scTriangle.cpp owns RayIntersect/Intersect overloads and a
 // pTrianglesArray global). STRIDE 0x1c, proved from the bytes four times over: scMesh::Read scales its
@@ -70,13 +87,14 @@ extern scTriangle *pTrianglesArray;   // 0x006ff018
 // sizes the index, and scColl::FindEdgeWithPoint 0x0050bbd7-0x0050bbeb scans from base +0x00 stepping
 // `add ecx,0x10`, comparing [ecx] against [ecx+4]). The pair is ORDERED, not a min/max pair:
 // scColl::FindEdge 0x0050bf06-0x0050bf10 compares v0 then v1 in that order.
-struct scCollEdgeSlot {
+struct scEdge {
     scVertex *v0;        // +0x00  while the slot is IN USE. When the slot is FREE this same dword holds
                          //        the next-free index (`mov edx,[ecx+esi]` 0x0050bcb9). The in-use/free
                          //        UNION spelling is UNPROVEN -- either renders the same instructions.
     scVertex *v1;        // +0x04  (`mov [eax],ebx` + `mov [eax+4],edi` at 0x0050bcd4 / 0x0050bcd6)
     char      pad08[8];  // +0x08  UNPROVEN GAP: the stride is 0x10 but NOTHING in any rowed row reads or
                          //        writes +0x08 or +0x0c. Named padding, not a field. Do not invent one.
+    int ComputeDepthAndNormal(scOBox *box, cCollisionInfo *contact); // PC 0x005071c0, PAL 0x00350c50
 };
 
 // scColl -- the BOUNDED CONTACT SET that the scMesh / scTriangle Intersect overloads accumulate into.
@@ -99,7 +117,7 @@ struct scCollEdgeSlot {
 // scColl is a capped and deduping contact set; (4) THE ORACLE MIXES BOTH CLASSES IN ONE SIGNATURE:
 // scColl::RemoveSpuriousCollisions(cCollisionInfo*,int&) (MAP:7422, PC row 0x004f9cb0).
 struct scColl {
-    scCollEdgeSlot edges[32];   // +0x000  EDGE slots, cap 32 (`cmp eax,0x20` + jge reject at 0x0050bca3)
+    scEdge         edges[32];   // +0x000  PC/PAL slot stride 0x10, PS2-attested type name
     scVertex      *points[32];  // +0x200  POINT slots, cap 32 (`cmp ebp,0x20` at 0x0050b9a1). Written as the
                                 //         scVertex* while in use (0x0050b9e3); FindPoint 0x0050bc06-0x0050bc17
                                 //         compares pointer IDENTITY and returns -1 (`or eax,0xffffffff`) when
@@ -111,26 +129,26 @@ struct scColl {
     int            pointFreeHead;  // +0x2c4  (read 0x0050b9be, `jl` 0x0050b9c8, written 0x0050b9d3; the plane
                                    //         holder recycles a freed index onto it at 0x0050ba3c-0x0050ba49)
     int            planeFreeHead;  // +0x2c8  (read 0x0050bab2, pop/write 0x0050bac0-0x0050bacd)
-    int            pad2cc;         // +0x2cc  UNPROVEN GAP. Searched exhaustively (all 11 rows whose ps2_name
-                                   //         contains "scColl::", both PC-local record holders, and both
-                                   //         callers): ZERO reads and ZERO writes of +0x2cc. The candidates
-                                   //         are a 4th free-list head no row touches, or alignment padding
-                                   //         before the 0x4c array at +0x2d0. It CANNOT be closed from PC
-                                   //         bytes, so it is named padding -- NOT a field.
-    char           edgeRecords[32 * 0x4c];   // +0x2d0   [inferred] These three arrays HOLD cCollisionInfo
-    char           planeRecords[16 * 0x4c];   // +0xc50  objects. The 0x4c record map measured on this side
-    char           pointRecords[32 * 0x4c];   // +0x1110 (+0x00 Vector, +0x0c Vector, +0x18 Vector, +0x24
-                                   //         float, +0x4a WORD, stride 0x4c) is byte-for-byte the map tri3
-                                   //         measured on a parameter the oracle TYPES `cCollisionInfo&`,
-                                   //         including the same two idioms at the same offsets. That the
-                                   //         arrays are TYPED cCollisionInfo in the source is NOT PROVEN
-                                   //         (tri3 8.2; FL-4 would close it), so they stay BYTE ARRAYS here
-                                   //         and record +0x28..+0x49 (34 bytes) stays an UNPROVEN GAP
-                                   //         instead of being filled with plausible fields.
+    scOBox        *box;              // +0x2cc, passed to scEdge::ComputeDepthAndNormal
+    cCollisionInfo edgeRecords[32]; // +0x2d0
+    cCollisionInfo planeRecords[16];// +0xc50
+    cCollisionInfo pointRecords[32];// +0x1110; full-record copies in PC/PAL scShape::Intersect
     int            planeCount;  // +0x1a90  cap 16 (0x0050ba10 read, 0x0050ba1a cmp, 0x0050bad4 write)
     int            edgeCount;   // +0x1a94  cap 32 (0x0050bc9d read, 0x0050bca3 cmp, 0x0050bcc4 write)
     int            pointCount;  // +0x1a98  cap 32 (0x0050b916 read, 0x0050b9a1 cmp, 0x0050b9dd write,
                                 //         0x0050ba4f `dec` on the plane holder's recycle path)
+
+    // Inlined by both scShape query overloads (PAL 0x262280 / PC 0x4f97f0).
+    scColl() {
+        box = 0;
+        planeCount = 0;
+        pointCount = 0;
+        edgeCount = 0;
+        edgeFreeHead = -1;
+        pointFreeHead = -1;
+        planeFreeHead = -1;
+    }
+    void RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count); // 0x004f9cb0
 
     int FindEdgeWithPoint(const scVertex *vertex) const;   // 0x0050bbd0
     int FindPoint(const scVertex *vertex) const;           // 0x0050bc00
@@ -155,6 +173,8 @@ struct scMesh {
     // 0x004fb380 (PAL 0x00261510)
     int  Intersect(scOBox &b, scColl &c);
     int  RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info);   // 0x004fb460
+    int RayIntersect(const Vector &origin, const Vector &direction,
+                     cCollisionInfo &info, const scList16 &list); // 0x004fb3e0
 
     void Reset();                 // 0x004fb040  clear the four record fields (@+0/+4/+8/+0xc)
     void Delete();                 // 0x004fb050  op-delete the two owned buffers, then Reset

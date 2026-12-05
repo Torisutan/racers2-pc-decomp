@@ -178,9 +178,9 @@ int cObjectList::RespondToCollisions(cCollisionInfo *&contacts)
         contact->secondHitPoint.z -= positionB.z;
         contact->secondHitPoint += contact->hitPoint;
         float depth = contact->dist;
-        contact->secondHitPoint.x += depth * contact->cx;
-        contact->secondHitPoint.y += depth * contact->cy;
-        contact->secondHitPoint.z += depth * contact->cz;
+        contact->secondHitPoint.x += depth * contact->normal.x;
+        contact->secondHitPoint.y += depth * contact->normal.y;
+        contact->secondHitPoint.z += depth * contact->normal.z;
     }
 
     for (unsigned pass = 0; pass < 2; ++pass) {
@@ -212,7 +212,7 @@ int cObjectList::RespondToCollisions(cCollisionInfo *&contacts)
                 velocity.z -= velocityB.z;
             }
 
-            float normalSpeed = contact->cz * velocity.z + contact->cy * velocity.y + contact->cx * velocity.x;
+            float normalSpeed = contact->normal.z * velocity.z + contact->normal.y * velocity.y + contact->normal.x * velocity.x;
             if (normalSpeed <= -0.15f) {
                 contact->flags = 1;
                 a->flags &= ~2;

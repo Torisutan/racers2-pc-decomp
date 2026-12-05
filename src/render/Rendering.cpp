@@ -848,8 +848,7 @@ cPS2VertexBuffer::cPS2VertexBuffer()
     m_auxData = 0;
     m_bit0 = 0;
     m_bit1 = 0;
-    m_bit4 = 0;
-    m_bit5 = 0;
+    m_openMode = 0;
 }
 
 // 0x004abe30 -- cDX8IndexBuffer's ctor, out of line (called per element by the renderer ctor). The base

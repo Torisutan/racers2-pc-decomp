@@ -58,7 +58,7 @@ inline int IsSphereInside(float radius, char *cam, const Vector *pos)
 
 // The real, out-of-line member (OG 0x004aa730; PS2 IsSphereInside__14cCullingPlanesFPC6Vectorf 0x20d000).
 // `this` is the plane block itself, i.e. `cam + 0x270`, so the end pointer the inline form reads at
-// cam+0x300 is at this+0x90 here. Defined in src/models/Models.cpp, the oracle owner TU.
+// cam+0x300 is at this+0x90 here. Defined in src/object/ObjectRendering.cpp, beside its PC caller IsVisible.
 // Layout from IsSphereInside: two parallel stride-12 arrays (plane normals @+0, a point on each plane @+0x48,
 // six of each), then the end cursor of the live normals @+0x90. Member names repo-local [inferred].
 struct cCullingPlanes {

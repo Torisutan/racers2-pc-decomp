@@ -14,7 +14,7 @@ int cObject::IsVisible()
     if (!(m_occlRadius + depth > 0.1f))
         return 0;
     depth -= m_occlRadius;
-    if (cRenderObject::DistanceScalar * m_renderObject->m_fadeFar <= depth)
+    if (depth >= cRenderObject::DistanceScalar * m_renderObject->m_fadeFar)
         return 0;
     if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(
             &m_renderObject->m_position, m_occlRadius))

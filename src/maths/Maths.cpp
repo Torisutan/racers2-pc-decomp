@@ -45,6 +45,32 @@ Matrix &Matrix::GetMatMul(const Matrix &left, const Matrix &right)
     return *this;
 }
 
+// PC 0x004a4f00, PAL 0x002e3c30. Columns of left against columns of right.
+Matrix &Matrix::GetMatMulTransposedFirst(const Matrix &left, const Matrix &right)
+{
+    const float *column = left.m;
+    float *out = m;
+    unsigned row = 0;
+    do {
+        float x = column[0];
+        float y = column[3];
+        float z = column[6];
+        const float *other = right.m;
+        unsigned col = 0;
+        float *dest = out;
+        do {
+            float sum = x * other[0];
+            sum += y * other[3];
+            sum += z * other[6];
+            *dest++ = sum;
+            ++other;
+        } while (++col < 3);
+        ++column;
+        out += 3;
+    } while (++row < 3);
+    return *this;
+}
+
 // PC 0x004a52c0, PAL 0x002e40b0. Left-multiply the rotation transpose by a diagonal matrix.
 Matrix &Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation)
 {

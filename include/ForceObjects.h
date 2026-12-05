@@ -21,7 +21,7 @@ struct cForceContact : cReactiveForceObject {
     cForceContact() { m_bc = 0; }
     char  pad68[0xbc - 0x68];   // +0x68  cReactiveForceObject's world transform etc. (not modelled)
     int   m_bc;                 // +0xbc  cleared by the ctor [meaning TODO]
-    float cx, cy, cz;           // +0xc0  the cCollisionInfo contact vector, copied verbatim
+    Vector normal;             // +0xc0 [inferred name], whole contact normal copied by AddContacts
 };                              // 0xcc
 
 // cContactForceController -- the contact-force bank. A cObject (0x58 head; ctor eObjType(14) per the PC

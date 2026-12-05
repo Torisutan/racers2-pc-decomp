@@ -195,7 +195,7 @@ int cWeaponSlizer::PreparePhysics()
         // 64.9 -> 68.4 skeleton, 39.0 -> 41.6 reg-norm, and **control-flow 71.4 -> 100.0** (CONTROL_FLOW diff
         // bucket 28 -> 4). Both arms are unique and non-empty, so the 24i/24o exclusions do not apply.
         if (sensor->GetSensorInfo(&info) != 0) {
-            m_sensorHit = *(Vector *)&info.cx;
+            m_sensorHit = info.normal;
             // cMobilePhysics slot 5 (the +0x58 secondary base): a member call adjusts `this` with no null test;
             // the OG re-reads m_sensor for it.
             Vector *p = m_sensor->GetPosition();

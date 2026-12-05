@@ -334,15 +334,15 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     // fld/fstp pair (see sMatrixView::sElem for why the reads go through a float-returning accessor).
     // Matrix::Transpose (0x004a5040) is a DIFFERENT address -- calling it would add a tenth callee and
     // change the frame.
-    box->m_rot.m[0] = ((const sMatrixView *)&fr.mtx)->sElem(0);
-    box->m_rot.m[1] = ((const sMatrixView *)&fr.mtx)->sElem(3);
-    box->m_rot.m[2] = ((const sMatrixView *)&fr.mtx)->sElem(6);
-    box->m_rot.m[3] = ((const sMatrixView *)&fr.mtx)->sElem(1);
-    box->m_rot.m[4] = ((const sMatrixView *)&fr.mtx)->sElem(4);
-    box->m_rot.m[5] = ((const sMatrixView *)&fr.mtx)->sElem(7);
-    box->m_rot.m[6] = ((const sMatrixView *)&fr.mtx)->sElem(2);
-    box->m_rot.m[7] = ((const sMatrixView *)&fr.mtx)->sElem(5);
-    box->m_rot.m[8] = ((const sMatrixView *)&fr.mtx)->sElem(8);
+    box->m_axis[0].x = ((const sMatrixView *)&fr.mtx)->sElem(0);
+    box->m_axis[0].y = ((const sMatrixView *)&fr.mtx)->sElem(3);
+    box->m_axis[0].z = ((const sMatrixView *)&fr.mtx)->sElem(6);
+    box->m_axis[1].x = ((const sMatrixView *)&fr.mtx)->sElem(1);
+    box->m_axis[1].y = ((const sMatrixView *)&fr.mtx)->sElem(4);
+    box->m_axis[1].z = ((const sMatrixView *)&fr.mtx)->sElem(7);
+    box->m_axis[2].x = ((const sMatrixView *)&fr.mtx)->sElem(2);
+    box->m_axis[2].y = ((const sMatrixView *)&fr.mtx)->sElem(5);
+    box->m_axis[2].z = ((const sMatrixView *)&fr.mtx)->sElem(8);
 
     // CODEGEN DEVICE (measured). VC6 DELETES both zero stores when the halfExtent is written as a
     // plain member-wise assignment into the union: re-assigning the same object lets it prove the
@@ -657,7 +657,7 @@ unsigned cCollisionObjectObbView::RayIntersect(const Vector &a, const Vector &b,
     ci.hitPoint.x = ci.hitPoint.x + pos->position.x;
     ci.hitPoint.y = ci.hitPoint.y + pos->position.y;
     ci.hitPoint.z = ci.hitPoint.z + pos->position.z;
-    (*(Vector *)&ci.cx) *= rotation;                           // 0x004d82c1 -- [ebx+10h], via `this`
+    ci.normal *= rotation;                           // 0x004d82c1 -- [ebx+10h], via `this`
     ci.bodyA = (cAtomPhysics *)pointer34;                      // the SAME member is LOADED TWICE
     ci.bodyB = (cAtomPhysics *)pointer34;                      //     (0x004d82e1, 0x004d82e8)
     return 1;                                                  // epilogue two, ret at 0x004d82f8

@@ -6,6 +6,93 @@
 #include "PartitionerStatic.h"
 #include "PartitionerInfo.h"
 #include "PartitionerMobile.h"
+#include "CollisionSystem.h"
+
+// scDebug Output.cpp globals, named by LR2.MAP and the PAL pair-query twin.
+extern scPhysics *pDebugStaticPhysics;        // 0x006ff034
+extern scPhysics *pDebugMobilePhysics;        // 0x006ff038
+extern cCollisionObject *pDebugStaticObject;  // 0x006ff03c
+extern cCollisionObject *pDebugMobileObject;  // 0x006ff040
+
+// PC 0x00508a10, PAL 0x002cd2c0. Append contacts for one object pair.
+int scCollisionManager::Intersect(cCollisionObject *a, cCollisionObject *b)
+{
+    objectA = a;
+    objectB = b;
+    state4c6c = 0;
+    if (a->m_partInfo.group == -3 || b->m_partInfo.group == -3) {
+        cCollisionInfo &contact = contacts[numContacts];
+        contact.normal = Vector(0, 1, 0);
+        contact.normalCopy = Vector(0, 1, 0);
+        contact.hitPoint = Vector(0, 0, 0);
+        contact.dist = 0;
+        contact.bodyA = a->m_atom;
+        contact.bodyB = b->m_atom;
+        if (numContacts < 255)
+            ++numContacts;
+    } else {
+        if (a->m_score < b->m_score) {
+            objectA = b;
+            objectB = a;
+        }
+        scPhysics *first = &objectA->m_physics;
+        scPhysics *second = &objectB->m_physics;
+        scPhysics *relative = &relativePhysics;
+        relative->pos.x = second->pos.x - first->pos.x;
+        relative->pos.y = second->pos.y - first->pos.y;
+        relative->pos.z = second->pos.z - first->pos.z;
+        relative->pos.TransposedMatMul(first->mat);
+        relative->mat.GetMatMulTransposedFirst(first->mat, second->mat);
+
+        int firstContact = numContacts;
+        scShape *firstShape = &objectA->m_shell->m_shape;
+        scShape *secondShape = &objectB->m_shell->m_shape;
+        if (objectB->m_isRay) {
+            if (!ShapeBoxRayIntersect(firstShape, secondShape->m_boxes))
+                return 0;
+        } else {
+            pDebugStaticObject = objectA;
+            pDebugMobileObject = objectB;
+            pDebugStaticPhysics = &objectA->m_physics;
+            pDebugMobilePhysics = &objectB->m_physics;
+            int hit = firstShape->Intersect(secondShape);
+            pDebugStaticObject = 0;
+            pDebugMobileObject = 0;
+            if (!hit)
+                return 0;
+        }
+
+        scPhysics physics; // Present in both twins, despite no later use.
+        for (int i = firstContact; i < numContacts; ++i) {
+            cCollisionInfo &contact = contacts[i];
+            contact.bodyA = objectA->m_atom;
+            contact.bodyB = objectB->m_atom;
+            contact.normal *= objectA->m_physics.mat;
+            contact.normalCopy *= objectA->m_physics.mat;
+            contact.hitPoint *= objectA->m_physics.mat;
+        }
+    }
+    return 1;
+}
+
+// PC 0x00508ca0, PAL 0x002cd520. Copy and transform the box before the ray query.
+int scCollisionManager::ShapeBoxRayIntersect(scShape *shape, scOBox *box)
+{
+    if (numContacts >= 255)
+        return 0;
+    cCollisionInfo &contact = contacts[numContacts];
+    scOBox transformed = *box;
+    scPhysics *physics = &pCollisionManager->relativePhysics;
+    transformed.m_centre *= physics->mat;
+    transformed.m_centre += physics->pos;
+    transformed.m_axis[0] *= physics->mat;
+    transformed.m_axis[1] *= physics->mat;
+    transformed.m_axis[2] *= physics->mat;
+    if (!shape->ShapeBoxRayIntersect(transformed, contact))
+        return 0;
+    ++numContacts;
+    return 1;
+}
 
 // scVoxel::scVoxel()  (OG 0x005084b0, 0x09 bytes) — empty the cell.
 scVoxel::scVoxel()

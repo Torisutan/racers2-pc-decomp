@@ -1,6 +1,8 @@
 #ifndef LR2_MODELS_H
 #define LR2_MODELS_H
 
+#include "ShadowInfo.h"
+
 // cModel — a loaded model resource. PS2 oracle / LR2.MAP owner: Models.cpp. Registered spine home:
 // include/Models.h (this file). The object is large and its fields are reached by byte offset by the
 // owner TU (Models.cpp): detailLevels ptr @+0xc (records stride 0x14: groupCount@+8, groupRecs@+0x10),
@@ -31,6 +33,8 @@ struct cModelResources {
     short  m_numTextures;                     // +4  (also the material base index)
     short  m_numMaterials;                    // +6
 
+    cModelResources() : m_ids(0), m_numTextures(0), m_numMaterials(0) {}
+
     void  Initialise(int numTextures, int numMaterials);  // 0x4a9710
     void  Shutdown();                         // 0x4a9750
     void  UnloadResources();                  // 0x4a9770
@@ -43,11 +47,11 @@ struct cModelResources {
 
 struct cModel {
     // Only the fields used by reconstructed consumers are modeled here.
-    char  _pad00[4];            // +0x00  (not modelled here; see Models.cpp)
+    unsigned m_magic;          // +0x00, MDL2 in the PC/PAL inline constructor [inferred]
     int   m_solidShadow;        // +0x04  set to 1 by SetShadowable on a flag==1 (solid) shadow build [name inferred]
     float m_radius;             // +0x08, PAL/PC RenderShadowVolume sphere radius
     cDetailLevel *m_detailLevels; // +0x0c
-    char  _pad10[4];
+    int m_unknown10;           // +0x10, cleared by the constructor and ReadModel [inferred]
     // ADDITIVE 04.12.2026 (Lego Berg Racer.cpp raw cleanup): the model's bounding box. cLegoBergRacer::
     // InitialiseObject 0x0043e100 hands *m_boundingBox to sShadowInfo::SetDimensions(cBoundingBox&,float,float);
     // the PS2 twin 0x00360210 reads the same +0x14 for that cBoundingBox& argument. [name inferred]
@@ -62,6 +66,12 @@ struct cModel {
     struct cCollisionShell *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)
     int   m_collSize;           // +0x44  shell size (ResetCollData)
 
+    // PC Read 0x4a7d40 and PAL 0x20a860 inline this constructor, including resources.
+    cModel() : m_magic(0x324c444d), m_solidShadow(0), m_radius(0.0f),
+        m_detailLevels(0), m_unknown10(0), m_boundingBox(0), m_skin(0),
+        m_unknown1c(0), m_detailCount(0), m_referenceCount(1), m_shadowInfo(0),
+        m_collShell(0), m_collSize(0) {}
+
     // cModel::Read(const char*, int, int, int)  — the model-load factory. STATIC (cdecl, no this): loads a
     // model file by name and returns the constructed cModel* (PS2 cModel::Read 0x20a860).
     static cModel *Read(const char *name, int a, int b, int c);   // 0x004a7d40
@@ -71,6 +81,13 @@ struct cModel {
     void SetShadowable(int enable, const char *name, int flag);   // 0x004a9630
     void RenderShadowVolume(struct cRenderObject &object) const; // PC 0x004a9680, PAL 0x0020cc80
     void BuildShadowVolume(struct cRenderObject &object) const;  // PC 0x004c6980, PAL 0x00267230
+    // [inferred name] Both passes of PC 0x4bd900 / PAL 0x2f64c0 retain this
+    // full-width null-or-faces query before testing its result.
+    int HasShadowVolume() const {
+        if (m_shadowInfo == 0)
+            return 0;
+        return m_shadowInfo->m_faces != 0;
+    }
     void ProduceShadowInfo(int flag, const char *name);           // 0x004c5bb0 [declared-only]
     void DeleteShadowInfo();                                      // 0x004c6c90 [DONE base] shadow-info teardown;
                                                                   // tail-calls gpRenderer->ShutdownProjectedShadows() (0x4be860)
@@ -148,10 +165,14 @@ struct cModelFileInfo {
     char name[128];
     int refcount;
     int IsModelSame(const char *name);  // PC 0x4a7900, PAL 0x20a3d0
+    void StoreNewRecord(cModel *model, const char *name); // PC 0x4a79a0, PAL Read inline
 };
 struct cModelTracker {
     int         count;          // +0x00
-    cModelFileInfo entries[1];     // +0x04 (variable count; indexed past [0])
+    cModelFileInfo entries[512];   // +0x04, PAL Read / PC StoreNewModel scan 0x200 slots
+    cModel *GetLoadedModelPointer(const char *name); // PC 0x4a79e0
+    void StoreNewModel(cModel *model, const char *name); // PC 0x4a7a30
+    void AddNewReference(cModel *model); // PC 0x4a7b20
     int DeleteModel(cModel *model);   // 0x004a7a70
 };
 

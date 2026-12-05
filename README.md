@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **14.9 %** of game code bytes `####..........................`  
-Byte-identical: **32.2 %** of game functions `##########....................`
+Byte-identical: **15.2 %** of game code bytes `#####.........................`  
+Byte-identical: **32.5 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,323 (32.2 %) | 157,438 (14.9 %) |
+| Byte-identical with the original | 2,343 (32.5 %) | 160,504 (15.2 %) |
 | Reimplemented, accepted near-match | 60 | 17,234 |
-| Written, not yet byte-identical | 843 | 340,707 |
-| Not yet written | 3,989 | 541,247 |
+| Written, not yet byte-identical | 839 | 341,442 |
+| Not yet written | 3,973 | 537,446 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,645
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,623
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -100,9 +100,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScMesh.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScOBBox.cpp` | 3/7 | 17.4 % |
 | `src/collision/ScPhysics.cpp` | 0/1 | 0.0 % |
-| `src/collision/ScShape.cpp` | 2/3 | 31.5 % |
+| `src/collision/ScShape.cpp` | 3/6 | 14.3 % |
 | `src/collision/ScShell.cpp` | 7/10 | 24.2 % |
-| `src/collision/ScSphere.cpp` | 0/1 | 0.0 % |
+| `src/collision/ScSphere.cpp` | 1/2 | 11.9 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 2/3 | 7.8 % |
 | `src/control/ControlGeneric.cpp` | 16/25 | 19.5 % |
@@ -174,7 +174,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
 | `src/maths/Bezier.cpp` | 1/1 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 4/28 | 5.0 % |
+| `src/maths/Maths.cpp` | 5/28 | 7.0 % |
 | `src/mech/StomperMech.cpp` | 5/6 | 32.0 % |
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |
@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
-| `src/models/Models.cpp` | 22/29 | 24.4 % |
+| `src/models/Models.cpp` | 27/32 | 38.5 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 6/8 | 76.3 % |
@@ -196,7 +196,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
 | `src/object/ObjectControl.cpp` | 20/26 | 63.8 % |
-| `src/object/ObjectRendering.cpp` | 3/5 | 42.5 % |
+| `src/object/ObjectRendering.cpp` | 3/6 | 16.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 36/47 | 65.4 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 14/28 | 12.5 % |
@@ -208,7 +208,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 23/23 | 100.0 % |
-| `src/partitioner/scPartitionerStatic.cpp` | 7/8 | 47.7 % |
+| `src/partitioner/scPartitionerStatic.cpp` | 9/10 | 80.9 % |
 | `src/patches/Patches.cpp` | 2/2 | 100.0 % |
 | `src/pause/Pause.cpp` | 14/14 | 100.0 % |
 | `src/physics/RigidPhysics.cpp` | 9/24 | 15.8 % |
@@ -222,8 +222,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 7/8 | 71.6 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
-| `src/render/Renderer.cpp` | 10/31 | 17.3 % |
-| `src/render/Rendering.cpp` | 77/104 | 30.2 % |
+| `src/render/Renderer.cpp` | 11/28 | 25.0 % |
+| `src/render/Rendering.cpp` | 78/105 | 30.2 % |
+| `src/render/VertexBuffers.cpp` | 8/8 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |

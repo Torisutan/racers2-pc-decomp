@@ -1495,7 +1495,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
 
     // ebx is advanced IN PLACE (`add ebx,0xc`), so the record base is dead from here on: everything
     // below uses only the vector at info+0x0c.
-    const Vector *n = (const Vector *)&info->cx;
+    const Vector *n = &info->normal;
     Vector nrm = m_vel;
     Vector dir = *n;
 
@@ -1587,7 +1587,7 @@ void cLegoCar::CollisionEffectCallBack(cCollisionInfo *info)
 
     // z, y, x -- the OG computes +0x14 * +0x38 first and folds the +0x0c term in last (the contact normal
     // at +0x0c dotted with the impulse at +0x30). The leading minus is a literal `fchs`.
-    float d = -CecDot(*(const Vector *)&info->cx, info->impulse);
+    float d = -CecDot(*&info->normal, info->impulse);
 
     f_2c8 = d + f_2c8;
 

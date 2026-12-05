@@ -3,7 +3,166 @@
 // @+0, an scTerrain @+4, and two heap buffers @+8/@+0xc. Backend: base.
 
 #include "scFileRead.h"    // scShape
+#include "ScSphere.h"
 extern void operator delete(void *p);   // 0x004a41b0 engine op-delete
+
+// PC 0x004f9cb0, PAL 0x002629b0.
+void scColl::RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count)
+{
+    int i = 0;
+    while (i < count) {
+        bool removed = false;
+        if (contacts[i].normalSide) {
+            bool opposite = false;
+            const Vector &normal = contacts[i].normal;
+            for (int j = 0; j < count; ++j) {
+                if (contacts[j].normalSide)
+                    continue;
+                const Vector &otherNormal = contacts[j].normal;
+                float dot = normal.z * otherNormal.z;
+                dot += otherNormal.x * normal.x;
+                dot += normal.y * otherNormal.y;
+                if (dot < 0.0f) {
+                    opposite = true;
+                    break;
+                }
+            }
+            if (opposite) {
+                for (int j = i; j < count - 1; ++j)
+                    contacts[j] = contacts[j + 1];
+                --count;
+                removed = true;
+            }
+        }
+        if (!removed)
+            ++i;
+    }
+}
+
+// PC 0x004f97f0, PAL 0x00262280. Append primitive and mesh contacts for one sphere.
+int scShape::Intersect(scSphere &sphere)
+{
+    int hit = 0;
+    if (m_numSpheres) {
+        scSphere *item = m_spheres;
+        scSphere *end = item + m_numSpheres;
+        for (; item != end; ++item)
+            if (item->Intersect(sphere))
+                hit = 1;
+    }
+    if (m_numBoxes) {
+        scOBox *item = m_boxes;
+        scOBox *end = item + m_numBoxes;
+        for (; item != end; ++item)
+            if (item->Intersect(sphere, 0))
+                hit = 1;
+    }
+    if (m_tree || m_terrain) {
+        scColl coll;
+        int intersects;
+        if (m_tree)
+            intersects = m_tree->Intersect(sphere, coll);
+        else
+            intersects = m_terrain->Intersect(sphere, coll);
+        if (intersects) {
+            hit = 1;
+            scCollisionManager *manager = pCollisionManager;
+            int &count = manager->numContacts;
+            int total = coll.pointCount + coll.planeCount + coll.edgeCount;
+            if (total && count + total <= 256) {
+                int firstContact = count;
+                if (coll.planeCount) {
+                    int visited = 0;
+                    scTriangle * *slot = coll.planes;
+                    cCollisionInfo *record = coll.planeRecords;
+                    for (int i = 0; visited < coll.planeCount && i < 16; ++i, ++slot, ++record) {
+                        if ((int)*slot > 16) {
+                            manager->contacts[count] = *record;
+                            cCollisionInfo &contact = manager->contacts[count];
+                            contact.normalSide =
+                                contact.hitPoint.z * contact.normal.z + contact.hitPoint.y * contact.normal.y + contact.hitPoint.x * contact.normal.x <
+                                sphere.centre.z * contact.normal.z + sphere.centre.y * contact.normal.y + sphere.centre.x * contact.normal.x;
+                            ++count;
+                            ++visited;
+                        }
+                    }
+                }
+                if (coll.pointCount) {
+                    int visited = 0;
+                    scVertex * *slot = coll.points;
+                    cCollisionInfo *record = coll.pointRecords;
+                    for (int i = 0; visited < coll.pointCount && i < 32; ++i, ++slot, ++record) {
+                        if ((int)*slot > 32) {
+                            manager->contacts[count] = *record;
+                            cCollisionInfo &contact = manager->contacts[count];
+                            contact.normalSide =
+                                contact.hitPoint.z * contact.normal.z + contact.hitPoint.y * contact.normal.y + contact.hitPoint.x * contact.normal.x <
+                                sphere.centre.z * contact.normal.z + sphere.centre.y * contact.normal.y + sphere.centre.x * contact.normal.x;
+                            ++count;
+                            ++visited;
+                        }
+                    }
+                }
+                if (coll.edgeCount) {
+                    int visited = 0;
+                    scEdge *slot = coll.edges;
+                    cCollisionInfo *record = coll.edgeRecords;
+                    for (int i = 0; visited < coll.edgeCount && i < 32; ++i, ++slot, ++record) {
+                        if ((int)slot->v0 > 32) {
+                            if (slot->ComputeDepthAndNormal(coll.box, record)) {
+                                manager->contacts[count] = *record;
+                                cCollisionInfo &contact = manager->contacts[count];
+                                contact.normalSide =
+                                    contact.hitPoint.z * contact.normal.z + contact.hitPoint.y * contact.normal.y + contact.hitPoint.x * contact.normal.x <
+                                    sphere.centre.z * contact.normal.z + sphere.centre.y * contact.normal.y + sphere.centre.x * contact.normal.x;
+                                ++count;
+                            }
+                            ++visited;
+                        }
+                    }
+                }
+                int appended = count - firstContact;
+                coll.RemoveSpuriousCollisions(&manager->contacts[firstContact], appended);
+                count = firstContact + appended;
+            }
+        }
+    }
+    return hit;
+}
+
+// PC 0x004f96a0, PAL 0x00262000. Query each primitive in the relative object frame.
+int scShape::Intersect(scShape *other)
+{
+    int hit = 0;
+    if (other->m_numSpheres) {
+        scSphere transformed;
+        scSphere *sphere = other->m_spheres;
+        scSphere *end = sphere + other->m_numSpheres;
+        for (; sphere != end; ++sphere) {
+            transformed = *sphere;
+            transformed.Transform(&pCollisionManager->relativePhysics);
+            if (Intersect(transformed))
+                hit = 1;
+        }
+    }
+    if (other->m_numBoxes) {
+        scOBox transformed;
+        scOBox *box = other->m_boxes;
+        scOBox *end = box + other->m_numBoxes;
+        for (; box != end; ++box) {
+            scPhysics *physics = &pCollisionManager->relativePhysics;
+            transformed = *box;
+            transformed.m_centre *= physics->mat;
+            transformed.m_centre += physics->pos;
+            transformed.m_axis[0] *= physics->mat;
+            transformed.m_axis[1] *= physics->mat;
+            transformed.m_axis[2] *= physics->mat;
+            if (Intersect(transformed))
+                hit = 1;
+        }
+    }
+    return hit;
+}
 
 // Delete's `delete m_terrain` / `delete m_tree` use the real non-virtual dtors declared in scFileRead.h
 // (~scTerrain 0x004fae20, ~scAABBtree 0x00508ec0): MSVC inlines the scalar delete into dtor call + op-delete.

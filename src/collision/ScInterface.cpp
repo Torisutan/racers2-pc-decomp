@@ -69,9 +69,9 @@ void cCollisionInfo::SwapObjects(Vector *offset, cAtomPhysics *a, cAtomPhysics *
     normalCopy.x *= -1.0f;
     normalCopy.y *= -1.0f;
     normalCopy.z *= -1.0f;
-    cx *= -1.0f;
-    cy *= -1.0f;
-    cz *= -1.0f;
+    normal.x *= -1.0f;
+    normal.y *= -1.0f;
+    normal.z *= -1.0f;
     cAtomPhysics *previous = bodyA;
     bodyA = bodyB;
     bodyB = previous;

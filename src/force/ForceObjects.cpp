@@ -44,7 +44,7 @@ void cContactForceController::AddContacts(cCollisionInfo *info, int count)
                     rec->SetupContactPoints(&info[i]);
                     // Whole-Vector moves: the OG builds the zero triple in a stack temp and copies it out,
                     // which is what the 16-byte frame is for (the spilled loop counter plus a Vector).
-                    *(Vector *)&rec->cx = *(Vector *)&info[i].cx;
+                    rec->normal = info[i].normal;
                     rec->m_force = Vector(0.0f, 0.0f, 0.0f);
                 }
             }

@@ -57,6 +57,7 @@ struct scAABBtree {
     // pointer @+0) at STRIDE 2 -- `shl eax,1` -- which is the same stride scAABBtree::Read advances the
     // cursor by (`lea eax,[ecx+eax*2]`), then hands the advanced cursor to the mesh at +8.
     int  Write(char *buf, int &total, int mode);   // 0x004facd0
+    int Intersect(scSphere &sphere, scColl &coll); // 0x00509c40
 };
 // Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --
 // source cTerrain2* @+0, the owned scMesh BY VALUE @+4 (Read/Write forward to it).
@@ -70,5 +71,8 @@ struct scTerrain {
     // 0x004fade0 (PS2 Write__9scTerrainFPcRii 0x00269780, 0xa8). A pure forwarder to scMesh::Write on
     // the mesh at +4 -- the exact analogue of scTerrain::Read, which is also a bare forward.
     int  Write(char *buf, int &total, int mode);   // 0x004fade0
+    int Intersect(const scSphere &sphere);       // 0x004fae40
+    int Intersect(scSphere &sphere, scColl &coll); // 0x004fae70
+    int Intersect(scOBox &box, scColl &coll);     // 0x004faea0
 };
 #endif

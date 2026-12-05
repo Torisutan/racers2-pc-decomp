@@ -8,7 +8,7 @@
 // The function brings up the renderer's per-frame bookkeeping before the D3D8 device:
 //   * three growable object arrays (materials / passes / shade elements),
 //   * three animator lists allocated through the tagged engine heap,
-//   * three embedded render-group caches (cRenderGroupCache::Initialise, factored out
+//   * three embedded render-group caches (cRenderCache::Initialise, factored out
 //     on PC = FUN_004bd5f0; inlined on PS2),
 //   * a 0x400-byte scratch table cleared with the game's inline-asm memset,
 //   * a cSimpleList header,
@@ -28,10 +28,6 @@ extern "C" void __fastcall RGMaterialElemInit(void *elem);
 // Shade-element sub-object ctor for the 0x194-stride array. OG FUN_004be2f0
 // (__thiscall(this, byte): installs base vtable @0x53570c + packs a nibble @+6).
 struct cShadeElem { void Construct(unsigned char kind); };   // FUN_004be2f0
-
-// Embedded render-group cache; its Initialise is a distinct .obj helper on PC
-// (inlined on PS2). OG FUN_004bd5f0(this, a, b, c, d).
-struct cRenderGroupCache { void Initialise(int a, int b, int c, int d); };
 
 // A cSimpleList header (16 bytes). Its ctor zeroes data/f8/stride and sets count=4.
 struct cSimpleList {
@@ -181,13 +177,13 @@ int cRenderer::InitialiseGeneric()
     // Three embedded render-group caches. c1 is kept live (reused for its &cache store);
     // c2/c3 are computed inline at both the call and the store so the this-lea schedules
     // into the arg-push sequence exactly as the OG does.
-    cRenderGroupCache *c1 = (cRenderGroupCache *)((char *)this + 0x04);
+    cRenderCache *c1 = &sortedRenderCache;
     c1->Initialise(0x800, 3000, 2, 0);
-    ((cRenderGroupCache *)((char *)this + 0x2c))->Initialise(0x321, 0x200, 0, 1);
-    ((cRenderGroupCache *)((char *)this + 0x54))->Initialise(2, 0x100, 0, 0);
+    groupedRenderCache.Initialise(0x321, 0x200, 0, 1);
+    shadowRenderCache.Initialise(2, 0x100, 0, 0);
     R(0x7c) = (unsigned int)c1;
-    R(0x80) = (unsigned int)((char *)this + 0x2c);
-    R(0x84) = (unsigned int)((char *)this + 0x54);
+    groupedCache = &groupedRenderCache;
+    shadowCache = &shadowRenderCache;
 
     // 0x400-byte scratch table cleared with the game's hand-written inline-asm memset.
     R(0xb0)  = 0;
@@ -469,53 +465,25 @@ extern float g_twopi67a3cc;
 
 void InitConst67a3cc() { g_twopi67a3cc = g_pi536380 + g_pi536380; }
 
-// cParticleManager::InitialiseRenderCache(a,b,c,d)  (OG 0x004bd5f0, 0xe0 bytes; no PS2 twin -- inlined
-// on PS2, [inferred] name). Allocate the render-group cache: a `b`-entry pool of 16-byte records
-// (+0x0c), plus order/lookup tables of `a`+1 ints each (+0x08/+0x04) zero-filled with the game's inline
-// __asm memset, then mark the cache active (+0x20) and ClearRenderCache(). This is a SHARED render-cache
-// setup: also invoked 3x by cRenderer::InitialiseGeneric (FUN_004be0a0) on its embedded caches.
-//
-// ⛔ THE CLAIM "the cache methods live in the Particles.cpp .obj" WAS REFUTED AT t1259 AND REMOVED.
-// LR2.MAP attests `Clear__12cRenderCacheFv (func,global) found in Renderer.cpp`, and the ADDRESSES
-// agree: every rowed body through 0x004bd590 attests Particles.cpp, every rowed body from 0x004bd770
-// up (cSortedRenderCache / cGroupedRenderCache / cShadowRenderCache / cRenderer) attests Renderer.cpp,
-// and 0x004bd710 sits among the latter.
-//
-// ⛔ t1259 SAID 0x004bd5f0 AND 0x004bd6d0 WERE UNDETERMINED AND THEIR NAMES OURS. THAT WAS WRONG,
-// CORRECTED AT t1260: `Initialise__12cRenderCacheFiiii` and `Shutdown__12cRenderCacheFv` ARE in
-// LR2.MAP -- in the ADDRESS-LESS section (PS2-inlined functions have no `.text`, so no `found in`
-// line), both attributed to Renderer.cpp and to nothing else. t1259 asserted their absence from a
-// join that reads only the addressed table. **ALL THREE BELONG TO Renderer.cpp.**
-//
-// ⚠ THAT SECTION IS A USE LIST, NOT AN OWNERSHIP LIST: it names an inlined function once per TU
-// that inlined it (cMobilePhysics::StoreOldPQ appears under 29 compilands). It settles ownership
-// only when the set is a SINGLETON, which it is for both of these. See audit_src_spelling.
-// inlined_owner(), which refuses to answer otherwise.
-//
-// ⚠ THE MOVE IS OWED AND BLOCKED ON A CLASS EXTRACTION, MEASURED AT t1259: these methods are modelled
-// as cParticleManager's because they use its fields, but the oracle's class is `cRenderCache`
-// (`__ct__12cRenderCacheFv`, `__vt__12cRenderCache`, both in PS2 Rendering.cpp). The cache occupies
-// cParticleManager +0x04..+0x27 -- NINE consecutive dwords, 0x24 bytes -- so extracting it means
-// embedding a cRenderCache at +0x04 and rewriting field access in every byte-DONE body in this file.
-// Tier 2. include/Renderer.h models no cache at all, so cRenderer's three embeddings are unlocated.
-// RET 0x10 (__thiscall, 4 stack args).
-void cParticleManager::InitialiseRenderCache(int a, int b, int c, int d)
+// 0x004bd5f0; MAP Initialise__12cRenderCacheFiiii, inlined into PAL
+// InitialiseGeneric. Existing ASM zeroing fixture remains unaccepted.
+void cRenderCache::Initialise(int a, int b, int c, int d)
 {
-    particleCount = b;                                 // +0x18
-    cacheSize = a;                                     // +0x1c
+    capacity = b;                                 // +0x18
+    tableSize = a;                                     // +0x1c
     field14 = c;                                       // +0x14
     field10 = d;                                       // +0x10
-    pool = ::operator new(b << 4);                     // +0x0c : b records of 16 bytes
+    pool = new cRenderLink[b];                     // +0x0c : b records of 16 bytes
 
     // Split GetMemorySys() into a local so the size arg is evaluated AFTER the call (re-reads
-    // cacheSize from the field), matching the OG's call-object-then-args order.
+    // tableSize from the field), matching the OG's call-object-then-args order.
     cMemorySystem *ms1 = cMemorySystem::GetMemorySys();
-    orderTable  = (int *)ms1->GetMemoryHigh(cacheSize * 4 + 4, (char *)"Render group cache order table");
+    orderTable  = (cRenderLink **)ms1->GetMemoryHigh(tableSize * 4 + 4, (char *)"Render group cache order table");
     cMemorySystem *ms2 = cMemorySystem::GetMemorySys();
-    lookupTable = (int *)ms2->GetMemoryHigh(cacheSize * 4 + 4, (char *)"Render group cache lookup table");
+    lookupTable = (cRenderLink **)ms2->GetMemoryHigh(tableSize * 4 + 4, (char *)"Render group cache lookup table");
 
     // Zero the order table (inline __asm memset, DIRECT eax=0 variant; forces the EBP frame).
-    int   sz1 = cacheSize * 4 + 4;
+    int   sz1 = tableSize * 4 + 4;
     void *o1  = orderTable;
     __asm {
         mov edx, sz1
@@ -534,7 +502,7 @@ void cParticleManager::InitialiseRenderCache(int a, int b, int c, int d)
     }
 
     // Zero the lookup table.
-    int   sz2 = cacheSize * 4 + 4;
+    int   sz2 = tableSize * 4 + 4;
     void *l1  = lookupTable;
     __asm {
         mov edx, sz2
@@ -552,17 +520,13 @@ void cParticleManager::InitialiseRenderCache(int a, int b, int c, int d)
     lb:
     }
 
-    cacheActive = 1;                                   // +0x20
-    ClearRenderCache();
+    count = 1;                                   // +0x20
+    Clear();
 }
 
-// cParticleManager::FreeRenderCache()  (OG 0x004bd6d0, 0x31 bytes) [inferred; DX8-only, NO PS2 twin] --
-// release the two render-group cache tables through the memory system, then delete the render-cache pool
-// (@+0xc). REATTRIBUTION 2026-08-05: this was mislabeled cParticleManager::ShutDownObject with a bogus
-// "PS2 twin 0x2c5ca0" claim -- but vtable slot 7 (the real ShutDownObject) is 0x004bd380, and PS2 0x2c5ca0
-// frees poolBase@+0x9c (which 0x4bd380 does), not these render-cache tables. This helper has no PS2 twin
-// (the render-group cache is a PC DX8 addition), so it keeps an [inferred] name.
-void cParticleManager::FreeRenderCache()
+// 0x004bd6d0; LR2.MAP names Shutdown__12cRenderCacheFv in Renderer.cpp.
+// Release the two tagged heap tables, then the link pool.
+void cRenderCache::Shutdown()
 {
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
     ms->FreeMemory(lookupTable);
@@ -571,13 +535,13 @@ void cParticleManager::FreeRenderCache()
     ::operator delete(pool);
 }
 
-// cParticleManager::ClearRenderCache()  (OG 0x004bd710, 0x5a bytes) — when the cache is active, zero
-// the lookup table, reset the counters, and null the order-table head. Name [inferred]; called from
-// InitialiseObject. `cacheSize & 0x3fffffff` masks off the two high flag bits.
-void cParticleManager::ClearRenderCache()
+// 0x004bd710; PAL 0x2f6120. Existing ASM fixture remains FLOOR-NEEDS-ASM.
+// Ordinary memset and both PAL pointer/index loops were measured; none reproduces
+// the guarded PC stos block. No byte-DONE claim is made for this body.
+void cRenderCache::Clear()
 {
-    if (cacheActive > 0) {
-        int byteCount = cacheSize << 2;   // top 2 flag bits shift out -> low 30 bits * 4
+    if (count > 0) {
+        int byteCount = tableSize << 2;   // top 2 flag bits shift out -> low 30 bits * 4
         void *p = lookupTable;            // homed at the clear block ([ebp-4])
         __asm {
             mov edx, byteCount
@@ -594,8 +558,8 @@ void cParticleManager::ClearRenderCache()
             rep stosb
         rs2:
         }
-        cacheActive = 0;
-        field24 = 0;
+        count = 0;
+        groupCount = 0;
         *orderTable = 0;
     }
 }
@@ -688,12 +652,7 @@ void cShadowRenderCache::Render()
             while (item != 0) {
                 do {
                     cRenderObject *object = (cRenderObject *)item->object;
-                    sShadowInfo *shadow = object->m_model->m_shadowInfo;
-                    int hasVolume;
-                    if (shadow == 0)
-                        hasVolume = 0;
-                    else
-                        hasVolume = shadow->m_faces != 0;
+                    int hasVolume = object->m_model->HasShadowVolume();
                     if (hasVolume == 0)
                         gpRenderer->RenderShadowTexture(*object);
                     item = item->next;
@@ -702,15 +661,14 @@ void cShadowRenderCache::Render()
                 item = *head;
             }
             gpRenderer->SetRenderPipeline((eRenderPipeline)3);
-            for (head = orderTable; (item = *head) != 0; ++head) {
+            for (head = orderTable; *head != 0; ++head) {
+                cRenderLink *item = *head;
                 do {
                     cRenderObject *object = (cRenderObject *)item->object;
-                    sShadowInfo *shadow = object->m_model->m_shadowInfo;
-                    int hasVolume = 0;
-                    if (shadow != 0)
-                        hasVolume = shadow->m_faces != 0;
+                    cModel *model = object->m_model;
+                    int hasVolume = model->HasShadowVolume();
                     if (hasVolume == 1)
-                        object->m_model->BuildShadowVolume(*object);
+                        model->BuildShadowVolume(*object);
                     item = item->next;
                 } while (item != 0);
             }

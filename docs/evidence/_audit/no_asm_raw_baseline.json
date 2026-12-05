@@ -227,7 +227,7 @@
   },
   "src/models/Models.cpp": {
    "CHARARITH": 3,
-   "OFFSET": 51
+   "OFFSET": 34
   },
   "src/network/Network.cpp": {
    "ADDR": 1
@@ -272,7 +272,7 @@
    "ADDR": 2,
    "ASM": 4,
    "CHARARITH": 1,
-   "OFFSET": 13
+   "OFFSET": 8
   },
   "src/render/Rendering.cpp": {
    "ASM": 4,
