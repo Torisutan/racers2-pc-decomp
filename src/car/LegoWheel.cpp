@@ -21,8 +21,8 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
     cCar *car = GetpCar();
     if (car)
         brake = car->GetBrakeTorqueMagnitude(m_brakeTorqueScale);
+    brake = brake + LegoWheelAbs(m_f260) + 100.0f;
     float speed = m_f260;
-    brake = brake + LegoWheelAbs(speed) + 100.0f;
     if (speed < 0.0f)
         brake = -brake;
 
@@ -30,8 +30,7 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
     if (car)
         engine = -car->GetEngineTorque(m_engineTorqueScale, speed);
     if (m_grounded == 1)
-        m_f260 += g_timeStep5790d4 * m_invWheelInertia * engine;
-
+        m_f260 = m_f260 + g_timeStep5790d4 * m_invWheelInertia * engine;
     speed = m_f260;
     float spin = speed + g_timeStep5790d4 * m_invWheelInertia * frictionTorque;
     if (speed >= 0.001f) {
@@ -52,17 +51,18 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
     if (m_i238 & 0x50)
         angle = PI + PI - angle;
 
+    Vector offset = m_suspensionAxis;
     m_suspensionLength += (length - m_suspensionLength) * 0.125f;
     float displacement = -(m_suspensionLength - m_radius);
-    Vector offset = m_suspensionAxis;
     offset.x *= displacement;
     offset.y *= displacement;
     offset.z *= displacement;
     offset += m_wheelOffset;
     m_relPos = offset;
 
-    float halfAngle = angle * 0.5f;
-    Quaternion roll = {(float)sin(halfAngle), 0.0f, 0.0f, (float)cos(halfAngle)};
+    angle *= 0.5f;
+    Vector wheelSpin((float)sin(angle), 0.0f, 0.0f);
+    Quaternion roll = {wheelSpin.x, wheelSpin.y, wheelSpin.z, (float)cos(angle)};
     Quaternion direction;
     GetWheelDirection(direction, 1);
     direction *= roll;

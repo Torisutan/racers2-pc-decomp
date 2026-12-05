@@ -264,9 +264,14 @@ void cControlInterface::Initialise(unsigned a, unsigned b)
 // hence non-trivial) dtor, so MSVC emits it as a function-local static with a one-time guard + atexit
 // registration (the folded dtor thunk is the bare `ret` at 0x4b7ea0).
 struct sNullControlData {
-    char  a;
-    char  b;
-    short c;
+    union {
+        cControlData data;
+        struct {
+            char a;
+            char b;
+            short c;
+        };
+    };
     sNullControlData() { c = 0; a = 0; b = 0; }
     ~sNullControlData() {}
 };
@@ -783,7 +788,7 @@ int cControlInterface::PollInputDevice(cController *ctl, unsigned int frame)
 void cControlInterface::ReadController(void *obj, void *data, int mode, int force)
 {
     static sNullControlData nullData;
-    const cControlData &neutral = (const cControlData &)nullData;
+    const cControlData &neutral = nullData.data;
     unsigned int frame = (unsigned int)field18 / fieldC;
     cController *controller = GetController(obj, (void *)mode, 0, 1);
     cControlData &out = *(cControlData *)data;
@@ -796,10 +801,7 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
         }
         if (field64 == 1 || controller->isNull == 1 || force == 1) {
             PollInputDevices(1);
-            out.m_buttons[0] = controller->f10;
-            out.m_buttons[1] = controller->f11;
-            out.m_axis[0] = (signed char)controller->f12;
-            out.m_axis[1] = (signed char)(controller->f12 >> 8);
+            out = controller->sample;
         } else {
             if (controller->f178 == 0) {
                 while ((unsigned int)field4 < frame || field4 == -1) {

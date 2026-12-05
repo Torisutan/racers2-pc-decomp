@@ -18,6 +18,7 @@
 #define CONTROLGENERIC_H
 
 // cControllerMapper — one input mapping slot (24 bytes / 6 ints). Ctor default = {3,0,1,0,6,0}.
+#include "ControlData.h"
 #include "ControllerMapper.h"   // cControllerMapper spine (0x18-byte input-mapping record)
 
 // cController — one input device's mapping table + captured data buffer.
@@ -26,9 +27,14 @@ struct cController {
     void           *p4;           // +0x04
     void           *p8;           // +0x08
     void           *dataBuffer;   // +0x0c
-    unsigned char   f10;          // +0x10
-    unsigned char   f11;          // +0x11
-    unsigned short  f12;          // +0x12
+    union {
+        cControlData sample;      // +0x10, four-byte inline controller sample
+        struct {
+            unsigned char f10;    // +0x10
+            unsigned char f11;    // +0x11
+            unsigned short f12;   // +0x12
+        };
+    };
     int             mapCount;     // +0x14
     cControllerMapper mappings[14]; // +0x18
     int             f168;         // +0x168
