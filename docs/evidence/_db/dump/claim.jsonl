@@ -1,3 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["docs/evidence/checkpoint/EUCheckpointObservation.md", "lap-crossing-sp5", null, "2026-12-05T12:15:04", "2026-12-05T14:45:04"]
-["scratch/lap-native-input-to-racer", "lap-native-input", null, "2026-12-05T12:16:25", "2026-12-05T14:46:25"]
+["0x0040f0e0", "lap-countdown-control", null, "2026-12-05T12:16:58", "2026-12-05T14:46:58"]
+["src/race/RaceStart.cpp", "lap-countdown-control", null, "2026-12-05T12:17:04", "2026-12-05T14:47:04"]
