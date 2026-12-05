@@ -34,10 +34,19 @@ data range >= 0x0052f000, vendored dirs skipped; class qualifiers dropped, so `c
                     the next claimed global: a merge, a wrong array length, or the same split seen from
                     the other side
 
+  glob_noaddr       an `extern` data declaration in game code with no `// 0x00XXXXXX` address comment: invisible
+                    to every check above. A real exception says why: `// [no-addr: <reason>]`
+  glob_cpp_extern   an `extern` data declaration inside a src/ .cpp: globals are declared ONCE, in the owning
+                    header (LR2.MAP compiland); per-TU externs are how one address got several names
+  glob_split_use    references (comments stripped) to a baselined split-variable / overlap name, per file: the
+                    debt may shrink, never spread (identity name|file; a higher count than the baseline fails)
+  glob_multiname / glob_inside_var also fail when an address already in the baseline gains a NEW name.
+
   python tools/audit_boundaries.py                  check vs baseline; exit 1 on any NEW finding
   python tools/audit_boundaries.py --list [CHECK]   print every current finding (optionally one check)
-  python tools/audit_boundaries.py --write-baseline (re)write the baseline -- after a FIX, or with
-                                                    a journal line when a new finding is accepted
+  python tools/audit_boundaries.py --write-baseline (re)write the baseline -- LOWERS only for glob_* checks
+  python tools/audit_boundaries.py --write-baseline --accept CHECK:ID [--accept ...] --approved-by WHO --why TEXT
+                                                    add a glob_* finding (user approval; journaled)
   python tools/audit_boundaries.py --selftest       detector controls only (no binary/ledger needed)
 """
 import argparse
@@ -61,7 +70,14 @@ PE = os.path.join(REPO, 'docs', 'reference', 'LR2', 'LEGO Racers 2.exe')
 DB = os.path.join(REPO, 'docs', 'evidence', '_db', 'lr2.sqlite')
 
 CHECKS = ('fn_overlap', 'fn_no_terminator', 'fn_interior_call', 'fn_uncovered', 'fn_data_only',
-          'glob_multiname', 'glob_multiaddr', 'glob_inside_item', 'glob_inside_var', 'glob_decl_overlap')
+          'glob_multiname', 'glob_multiaddr', 'glob_inside_item', 'glob_inside_var', 'glob_decl_overlap',
+          'glob_noaddr', 'glob_cpp_extern', 'glob_split_use')
+# glob_* findings may only be ADDED to the baseline with explicit user approval (--accept ID --approved-by WHO);
+# a check whose key is missing from the baseline is being introduced and is bootstrapped once.
+GUARDED = tuple(k for k in CHECKS if k.startswith('glob_'))
+# Checks whose identity also carries a VALUE that must not grow: names at one address, references per file.
+SET_VALUED = ('glob_multiname', 'glob_inside_var')
+COUNTED = ('glob_split_use',)
 
 # ---------------------------------------------------------------- global-side source scan
 DATA_LO = 0x0052f000          # first byte past .text (0x00401000 + 0x12DA08, rounded up)
@@ -196,15 +212,82 @@ def global_findings(claims, items, variables=(), sizes=None):
     return out
 
 
+VAR_EXTENTS = os.path.join(REPO, 'docs', 'evidence', '_audit', 'var_extents.json')
+
+
+EXTERN = re.compile(r'^\s*extern\s+(?!"C")')
+NO_ADDR_OK = re.compile(r'\[no-addr:\s*[^\]]+\]')
+
+
+def strip_comments(text):
+    text = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
+    return '\n'.join(l.split('//', 1)[0] for l in text.split('\n'))
+
+
+def extern_findings(files):
+    """glob_noaddr / glob_cpp_extern over (relpath, text): extern DATA declarations (function prototypes, which
+    carry `(`, are skipped). Identity `relpath|name` -- line numbers would churn on every edit."""
+    noaddr, cppext = {}, {}
+    for rel, text in files:
+        for i, line in enumerate(text.split('\n'), 1):
+            if not EXTERN.match(line):
+                continue
+            code, _, com = line.partition('//')
+            if '(' in code:
+                continue
+            d = DECL.match(code)
+            if not d:
+                continue
+            n = d.group(1).split('::')[-1]
+            key = '%s|%s' % (rel, n)
+            if not ADDR_COMMENT.match('//' + com) and not NO_ADDR_OK.search(com):
+                noaddr[key] = 'line %d: %s' % (i, code.strip()[:90])
+            if rel.startswith('src/') and rel.endswith(('.cpp', '.c')):
+                cppext[key] = 'line %d: %s' % (i, code.strip()[:90])
+    return {'glob_noaddr': noaddr, 'glob_cpp_extern': cppext}
+
+
+def split_use_findings(files, debt_names):
+    """glob_split_use: per (debt name, file) the number of code references (comments stripped)."""
+    out = {}
+    if not debt_names:
+        return {'glob_split_use': out}
+    pat = re.compile(r'\b(' + '|'.join(sorted(map(re.escape, debt_names), key=len, reverse=True)) + r')\b')
+    for rel, text in files:
+        cnt = collections.Counter(pat.findall(strip_comments(text)))
+        for n, k in cnt.items():
+            out['%s|%s' % (n, rel)] = '%d refs' % k
+    return {'glob_split_use': out}
+
+
+def debt_names(res):
+    """Names a split / overlap finding is about: the separately declared member (inside_var) and the
+    overrunning declaration (decl_overlap). Multiname aliases are NOT here: which alias is the debt is a
+    judgement, and the canonical one must stay freely usable."""
+    out = set()
+    for v in res.get('glob_inside_var', {}).values():
+        out.update(v.split(' is +', 1)[0].split('/'))
+    for v in res.get('glob_decl_overlap', {}).values():
+        out.add(v.split(' (', 1)[0])
+    return {n for n in out if re.match(r'^[A-Za-z_]\w*$', n)}
+
+
 def sibling_variables():
-    """[(pc_start, pc_extent, ps2_name)] for every CONFIRMED data-global sibling with a PS2 size. vtables are
-    excluded on purpose: a PS2 (MWCC) vtable has a different header and slot layout, so its size says nothing
-    about the PC extent. The extent is capped at the next sibling's PC start (ABI size drift)."""
+    """[(pc_start, pc_extent, ps2_name)] for every CONFIRMED data-global sibling with a PS2 size, plus the
+    variables tools/derive_var_extents.py placed by reloc voting (control-gated; tagged ` [derived]`; a confirmed
+    sibling wins on the same PC start). vtables are excluded on purpose: a PS2 (MWCC) vtable has a different
+    header and slot layout, so its size says nothing about the PC extent. The extent is capped at the next
+    variable's PC start (ABI size drift)."""
     if not os.path.exists(DB):
         return []
     con = sqlite3.connect(DB)
     rows = con.execute("SELECT s.pc, p.name, p.size FROM sibling s JOIN ps2_symbol p ON p.addr = s.ps2 "
                        "WHERE s.kind = 'global' AND s.confidence = 'confirmed' AND p.size > 0").fetchall()
+    have = {r[0] for r in rows}
+    if os.path.exists(VAR_EXTENTS):
+        for v in json.load(open(VAR_EXTENTS, encoding='utf-8')).get('variables', []):
+            if v['pc'] not in have:
+                rows.append((v['pc'], v['name'] + ' [derived]', v['extent']))
     starts = sorted({r[0] for r in rows})
     out = []
     for pc, name, size in rows:
@@ -328,9 +411,64 @@ def measure():
     pe = open(PE, 'rb').read()
     res = function_findings(st, pe)
     sizes = {}
-    claims = scan_global_claims(tree_files(), sizes)
+    files = list(tree_files())
+    claims = scan_global_claims(files, sizes)
     res.update(global_findings(claims, sized_data_items(), sibling_variables(), sizes))
+    res.update(extern_findings(files))
     return res
+
+
+def add_split_use(res, base):
+    """glob_split_use is measured for the debt names of the BASELINE plus the current findings, so a name keeps
+    being tracked while its split is still open."""
+    names = debt_names(res) | debt_names(base)
+    res.update(split_use_findings(tree_files(), names))
+    return res
+
+
+FILE_CHECKS = ('glob_noaddr', 'glob_cpp_extern', 'glob_split_use')
+
+
+def held_by_others():
+    """{path: 'person/agent'} for files under ANOTHER person's active shared claim (src path / hdr:X.h)."""
+    try:
+        import coord
+        me = coord.whoami()
+        return {('include/' + r['target'][4:] if r['target'].startswith('hdr:') else r['target']):
+                '%s/%s' % (r['person'], r['agent']) for r in coord.list_claims(sync=False) if r['person'] != me}
+    except Exception:
+        return {}
+
+
+def finding_path(k, ident):
+    if k == 'glob_split_use':
+        return ident.split('|', 1)[1]
+    return ident.split('|', 1)[0]
+
+
+def regressions(k, cur, old):
+    """Findings of check k that are NEW relative to the baseline dict old (identity, grown name set, grown count)."""
+    out = []
+    for i in sorted(cur):
+        if i not in old:
+            out.append((i, cur[i]))
+        elif k in SET_VALUED and names_of(k, cur[i]) - names_of(k, old[i]):
+            out.append((i, 'NEW NAME(S) %s -- %s' % (','.join(sorted(names_of(k, cur[i]) - names_of(k, old[i]))),
+                                                     cur[i])))
+        elif k in COUNTED and count_of(cur[i]) > count_of(old[i]):
+            out.append((i, 'grew %s -> %s' % (old[i], cur[i])))
+    return out
+
+
+def names_of(k, v):
+    if k == 'glob_multiname':
+        return {p.split(' (', 1)[0].strip() for p in re.split(r',\s*(?![^()]*\))', v)}
+    return set(v.split(' is +', 1)[0].split('/'))
+
+
+def count_of(v):
+    m = re.match(r'(\d+)', v or '')
+    return int(m.group(1)) if m else 0
 
 
 # ---------------------------------------------------------------- controls
@@ -372,6 +510,24 @@ def selftest():
     assert list(f['glob_decl_overlap']) == ['0x00570000'], f['glob_decl_overlap']
     sz[0x00570000]['g_v'] = 12
     assert not global_findings(c2, [], (), sz)['glob_decl_overlap'], 'touching declarations do not overlap'
+    # A2/A3: extern data without an address / inside a .cpp; prototypes, extern "C" and justified exceptions pass
+    ef = extern_findings([
+        ('src/x/A.cpp', 'extern int g_a;  // 0x00560000\nextern float g_b;\nextern void F(int);\n'
+                        'extern "C" int g_c;\nextern int g_d;  // [no-addr: PS2-only]\n'),
+        ('include/A.h', 'extern int g_e;\nextern cFoo *gpFoo;   // 0x00560010\n')])
+    assert set(ef['glob_noaddr']) == {'src/x/A.cpp|g_b', 'include/A.h|g_e'}, ef['glob_noaddr']
+    assert set(ef['glob_cpp_extern']) == {'src/x/A.cpp|g_a', 'src/x/A.cpp|g_b', 'src/x/A.cpp|g_d'}, ef['glob_cpp_extern']
+    # A4: split-use counts code only; a grown count / a new alias at a baselined address regress
+    su = split_use_findings([('src/y.cpp', 'g_hud->x = 1; // g_hud in a comment\n/* g_hud */ g_hud2 = g_hud;\n')],
+                            {'g_hud'})['glob_split_use']
+    assert su == {'g_hud|src/y.cpp': '2 refs'}, su
+    assert regressions('glob_split_use', {'g_hud|a': '3 refs'}, {'g_hud|a': '2 refs'})
+    assert not regressions('glob_split_use', {'g_hud|a': '1 refs'}, {'g_hud|a': '2 refs'})
+    assert regressions('glob_multiname', {'0x1': 'a (x.h:1), b (y.cpp:2)'}, {'0x1': 'a (x.h:1)'})
+    assert not regressions('glob_multiname', {'0x1': 'a (x.h:9)'}, {'0x1': 'a (x.h:1), b (y.cpp:2)'})
+    assert regressions('glob_inside_var', {'0x2': 'g_a/g_b is +0x4 inside V'}, {'0x2': 'g_a is +0x4 inside V'})
+    assert debt_names({'glob_inside_var': {'0x2': 'g_a/g_b is +0x4 inside V (0x1, 0x8 B)'},
+                       'glob_decl_overlap': {'0x3': 'g_c (48 B, m.cpp:1) runs 0x1c into X at 0x4'}}) == {'g_a', 'g_b', 'g_c'}
     # terminator model: a ret-ending body passes, a body cut mid-instruction fails
     TVA, TRO = TX.TVA, TX.TRO
     pe = bytearray(TRO + 0x40)
@@ -405,6 +561,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--list', nargs='?', const='all', metavar='CHECK')
     ap.add_argument('--write-baseline', action='store_true')
+    ap.add_argument('--accept', action='append', default=[], metavar='CHECK:ID',
+                    help='with --write-baseline: admit this NEW glob_* finding (needs --approved-by and --why)')
+    ap.add_argument('--approved-by', default='')
+    ap.add_argument('--why', default='')
     ap.add_argument('--selftest', action='store_true')
     a = ap.parse_args()
     if a.selftest:
@@ -414,40 +574,87 @@ def main():
         selftest()                        # controls first, every run: a blind detector passes everything
     res = measure()
     base = json.load(open(BASE)) if os.path.exists(BASE) else {}
+    add_split_use(res, base)
 
     def w(s):
         sys.stdout.buffer.write((s + '\n').encode('utf-8', 'replace'))
 
     new_total = 0
+    newmap = {}
+    others = held_by_others()
     w('BOUNDARIES: ' + '  '.join('%s %d' % (k, len(res[k])) for k in CHECKS))
     for k in CHECKS:
-        old = set(base.get(k, {}))
-        new = sorted(set(res[k]) - old)
-        gone = sorted(old - set(res[k]))
+        old = base.get(k, {})
+        new = regressions(k, res[k], old) if k in base else []
+        if k in FILE_CHECKS:
+            # a NEW finding in a file another PERSON holds under an active claim is theirs: reported, not counted
+            # here, and never baselined -- their own session end (same tool) fails on it until they fix it
+            theirs = [(i, v) for i, v in new if finding_path(k, i) in others]
+            for i, v in theirs:
+                w('  THEIRS %-15s %s  %s  (held by %s: fails THEIR session end, not this one)' % (
+                    k, i, v, others[finding_path(k, i)]))
+            new = [(i, v) for i, v in new if finding_path(k, i) not in others]
+        if k not in base:
+            w('  (check %s not in the baseline yet: %d finding(s) -- bootstrapped by the next --write-baseline)'
+              % (k, len(res[k])))
+        newmap[k] = new
+        gone = sorted(set(old) - set(res[k]))
         new_total += len(new)
-        for i in new:
-            w('  NEW  %-17s %s  %s' % (k, i, res[k][i]))
+        for i, v in new:
+            w('  NEW  %-17s %s  %s' % (k, i, v))
         if gone:
-            w('  fixed %-16s %d (run --write-baseline to lock in)' % (k, len(gone)))
+            w('  fixed %-16s %d (lowered automatically at session end)' % (k, len(gone)))
         if a.list in ('all', k):
             for i in sorted(res[k]):
                 w('  %-17s %s  %s' % (k, i, res[k][i]))
     if a.write_baseline:
+        accepted = {}
+        for spec in a.accept:
+            k, _, i = spec.partition(':')
+            accepted.setdefault(k, set()).add(i)
+        if a.accept and not (a.approved_by and a.why):
+            w('REFUSED: --accept needs --approved-by WHO and --why TEXT (user approval, journaled)')
+            return 1
+        out, held = {}, []
+        for k in CHECKS:
+            if k in GUARDED and k in base:
+                # guarded: (baseline ∩ current) + explicitly accepted. Nothing else ever enters -- not a regression,
+                # not another person's in-flight finding.
+                ok_new = accepted.get(k, set())
+                regressed = {i for i, _ in regressions(k, res[k], base[k])}
+                cur = {}
+                for i, v in res[k].items():
+                    if i in ok_new:
+                        cur[i] = v
+                    elif i in base[k]:
+                        cur[i] = base[k][i] if i in regressed else v   # keep the approved value if it grew
+                        if i in regressed:
+                            held.append('%s:%s' % (k, i))
+                    else:
+                        held.append('%s:%s' % (k, i))
+                out[k] = cur
+            else:
+                out[k] = res[k]                      # fn_* checks, and a glob_* check being introduced
         os.makedirs(os.path.dirname(BASE), exist_ok=True)
         with open(BASE, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump({k: res[k] for k in CHECKS}, f, indent=1, sort_keys=True)
+            json.dump(out, f, indent=1, sort_keys=True)
             f.write('\n')
         w('baseline written: ' + os.path.relpath(BASE, REPO))
+        for h in held:
+            w('  NOT admitted (glob_* baselines only go down without --accept + --approved-by): ' + h)
         try:
             import journal
+            intro = [k for k in CHECKS if k not in base]
             journal.add('ratchet', 'boundaries baseline written: ' +
-                        ' · '.join('%s %d' % (k, len(res[k])) for k in CHECKS))
+                        ' · '.join('%s %d' % (k, len(out[k])) for k in CHECKS) +
+                        (' | introduced: %s' % ', '.join(intro) if intro else '') +
+                        (' | ACCEPTED by %s (%s): %s' % (a.approved_by, a.why, ', '.join(a.accept)) if a.accept else ''))
         except Exception:
             pass
-        return 0
+        return 1 if held else 0
     if new_total:
-        w('BOUNDARIES FAIL: %d new finding(s) -- a row extent or a global identity regressed. '
-          'Fix it; accept only with a journal line + --write-baseline.' % new_total)
+        w('BOUNDARIES FAIL: %d new finding(s) -- a row extent or a global identity regressed. Fix it. Admitting a '
+          'glob_* finding needs the USER: --write-baseline --accept CHECK:ID --approved-by WHO --why TEXT.' % new_total)
         return 1
     w('BOUNDARIES PASS (no new split/merge/overlap findings)')
     return 0

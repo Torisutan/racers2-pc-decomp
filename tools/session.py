@@ -47,7 +47,9 @@ HARD RULES (full text: AGENTS.md, routed docs under docs/ai/):
   5. One OG .obj = one src/ file; audit BY ADDRESS (tools/check_dup_addr.py) before adding a function.
   6. Never guess names: PS2 symbols (LR2.MAP) or [inferred]; every lever needs dev-source evidence.
   7. Never Read status.json; query with tools/lr2.py. Never hand-write handoffs: tools/journal.py.
-  8. Finish with `python tools/session.py end --agent ID --log "..."` (gate, ratchet, journal, release, publish)."""
+  8. Finish with `python tools/session.py end --agent ID --log "..."` (gate, ratchet, journal, release, publish).
+  SUB-AGENTS / SWARMS: give them ONLY docs/ai/agent-api.md + `python tools/task.py next --role match|raw --agent ID`
+     (one card in, one validated result out; submit proves and records). Caps: 4 agents/person, 12 claims/agent."""
 
 
 def run(tool, *args, timeout=1800, show=True):
@@ -225,12 +227,18 @@ def cmd_end(a):
     if ratchet_lowered(out) or a.lower_ratchet:
         run("audit_no_asm_raw.py", "--write-baseline")
 
-    # 2b. boundary ratchet (split / merged / overlapping functions, split / merged globals) - compile-free, <2 s
+    # 2b. boundary ratchet (split / merged / overlapping functions, split / merged globals, extern hygiene,
+    # split-variable debt spread) - compile-free. The dev-variable extents are re-derived first (reloc vote over
+    # every PC<->PS2 function pair, control-gated; a refused run keeps the previous var_extents.json).
+    rc, out = run("derive_var_extents.py", show=False)
+    print(next((l for l in out.splitlines() if l.startswith(("written", "REFUSED"))), "var extents: no output"))
     rc, out = run("audit_boundaries.py", show=False)
     print("\n".join(l for l in out.splitlines() if l.startswith(("BOUNDARIES", "  NEW"))) or "boundaries: no output")
     if rc != 0:
         print("\nSESSION END STOPPED: new boundary finding(s) (audit_boundaries.py --list). Fix the extent / global "
-              "identity, or accept with a journal line + audit_boundaries.py --write-baseline.")
+              "identity (a split member -> reach it through its variable: `var.member`; an extern -> the owning "
+              "header, with its `// 0x00XXXXXX`). glob_* findings are admitted only by the USER "
+              "(--accept CHECK:ID --approved-by --why); do not accept them yourself.")
         return 1
     if "  fixed " in out:
         run("audit_boundaries.py", "--write-baseline", show=False)

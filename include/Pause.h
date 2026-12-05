@@ -51,6 +51,7 @@ struct cPauseModeController {
     void *vtable;        // +0x00
     void *m_pausedObj;   // +0x04
     void BeginPauseMode(void *obj);   // 0x004bb9a0 (PS2 0x2da7c0)
+    void UpdatePauseMode(float dt);   // 0x004bb9b0 (PS2 0x2da7e0)
 };
 
 #endif // LR2_PAUSE_H

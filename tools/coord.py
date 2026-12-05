@@ -24,6 +24,12 @@ DIR = "coord/claims"
 LOCK = os.path.join(ROOT, "scratch", "ai_clone.lock")
 PERSON_FILE = os.path.join(ROOT, "scratch", "lr2_person.txt")
 LOCAL_ONLY = ("build", "status")
+# Swarm brake (user 05.12.2026: collaborators' agent swarms flood the tree): one person may hold at most this many
+# active shared claims at once, whatever harness or tool takes them. task.py adds its own, lower lease cap.
+# A swarm is MANY agents, so the brake counts agents: at most AGENT_CAP distinct agents per person hold claims at
+# once (a new agent waits until one finishes), and one agent holds at most CLAIM_CAP claims.
+AGENT_CAP = int(os.environ.get("LR2_AGENT_CAP", "4"))
+CLAIM_CAP = int(os.environ.get("LR2_CLAIM_CAP", "12"))
 
 
 def shared(target):
@@ -135,6 +141,18 @@ def claim(target, agent, purpose="", ttl=90):
             cur = _read(path)
             if active(cur) and (cur["person"], cur["agent"]) != (me, agent):
                 return 3, f"BUSY {target} held by {cur['person']}/{cur['agent']} until {cur['expires']} ({cur.get('purpose', '')})"
+            if not active(cur):
+                d = os.path.join(REPO, DIR)
+                mine = [r for r in (_read(f"{DIR}/{f}") for f in (os.listdir(d) if os.path.isdir(d) else []))
+                        if active(r) and r["person"] == me]
+                agents = {r["agent"] for r in mine}
+                if agent not in agents and len(agents) >= AGENT_CAP:
+                    return 3, (f"CAP {me} already runs {len(agents)} agents with claims ({', '.join(sorted(agents))}; "
+                               f"LR2_AGENT_CAP={AGENT_CAP}): a new agent waits until one finishes")
+                held = sum(1 for r in mine if r["agent"] == agent)
+                if held >= CLAIM_CAP:
+                    return 3, (f"CAP {me}/{agent} already holds {held} claims (LR2_CLAIM_CAP={CLAIM_CAP}): "
+                               f"finish and release work before claiming {target}")
             rec = {"target": target, "person": me, "agent": agent, "purpose": purpose,
                    "ts": now().isoformat(), "expires": (now() + datetime.timedelta(minutes=ttl)).isoformat()}
             os.makedirs(os.path.join(REPO, DIR), exist_ok=True)

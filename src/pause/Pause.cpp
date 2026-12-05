@@ -60,6 +60,7 @@ void cPauseMode::CleanupPossiblePauseLock()
 // here is invented.
 #include "GameLoopTimeController.h"  // cGameLoopTimeController -- the function-local static's class
 #include "SoundInterface.h"          // cSoundInterface::GetSoundSystem(int) @0x004af2f0
+#include "BuilderCommon.h"           // gOverlayMgr (cOverlayManager @0x00655228) -- UpdatePauseMode
 
 // 0x006ff530. Named in src/object/AppMainLoop.cpp; the frame count handed to UpdateSound each tick.
 extern unsigned int g_frameCounter;
@@ -163,6 +164,12 @@ void cPauseModeController::BeginPauseMode(void *obj)
     m_pausedObj = obj;
 }
 
+// cPauseModeController::UpdatePauseMode(float)  (OG 0x004bb9b0, 0x12 bytes; PS2 0x2da7e0) -- while paused only the
+// overlay manager keeps running: the twin is a single tail call cOverlayManager::UpdateObject(&gOverlayManager, dt).
+void cPauseModeController::UpdatePauseMode(float dt)
+{
+    gOverlayMgr.UpdateObject(dt);
+}
 // cPauseMode::Fn4bb7a0()  (OG 0x004bb7a0, 0x50 bytes) -- THE PAUSE-APPLY DISPATCHER, the first of
 // the two one-shot callbacks UpdatePauseMode fires. **THE NAME AND THE DECLARATION WERE ALREADY IN THIS
 // FILE** (a cPauseModeDispatch view in 34x/34z; on cPauseMode since 2026-12-04): address-named on purpose, because nothing

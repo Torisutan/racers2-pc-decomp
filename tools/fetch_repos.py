@@ -13,7 +13,8 @@ Safety (three-way, nothing is ever silently overwritten):
     working file is left alone, exit code 2 (stop and resolve before working);
   - a local golden whose ledger row upstream re-pointed (rename) is deleted ONLY if no row owns it and its rebuilt
     replacement is byte-identical; otherwise reported (retire_replaced_goldens);
-  - upstream deletions are REPORTED, never applied; generated files (ledger dump, mirror README/LICENSE) are skipped;
+  - upstream deletions are applied three-way safe: removed when the local file is still the common base,
+    REPORTED (kept) when it was changed here; generated files (ledger dump, mirror README/LICENSE) are skipped;
   - a dirty or diverged clone is not touched (reported, exit 2).
 Applied changes journal themselves (journal.py) and are followed by `lr2db sync` when ledger-relevant.
 
@@ -70,7 +71,7 @@ def union_journal(cur, newb):
 
 
 def sync_repo(tag, repo, prefixes, dry):
-    rep = {"applied": [], "conflict": [], "deleted": [], "same": 0, "merged": [], "regen": [], "note": "",
+    rep = {"applied": [], "conflict": [], "deleted": [], "removed": [], "same": 0, "merged": [], "regen": [], "note": "",
            "dump": {}}
     if not os.path.isdir(os.path.join(repo, ".git")):
         rep["note"] = "no clone (skipped)"
@@ -108,7 +109,18 @@ def sync_repo(tag, repo, prefixes, dry):
         dst = os.path.join(ROOT, path)
         cur = open(dst, "rb").read() if os.path.exists(dst) else None
         if st == "D":
-            rep["deleted"].append(path)
+            # three-way safe, exactly like an edit: delete locally only when the local copy is still the common
+            # base (nobody here changed it); a locally changed file is reported, never removed (a re-added retired
+            # header -- QuitState.h, 04.12.2026 -- is what never applying deletions produced)
+            base = blob(repo, old, path)
+            if cur is None:
+                rep["same"] += 1
+            elif norm(cur) == norm(base):
+                rep["removed"].append(path)
+                if not dry:
+                    os.remove(dst)
+            else:
+                rep["deleted"].append(path)
             continue
         base, newb = blob(repo, old, path), blob(repo, new, path)
         if norm(cur) == norm(newb):
@@ -230,7 +242,8 @@ def main():
             continue
         worst = max(worst, rc)
         print(f"[{tag}] {rep['note']} | applied {len(rep['applied'])} | merged {len(rep['merged'])} | "
-              f"unchanged {rep['same']} | conflicts {len(rep['conflict'])} | upstream deletions {len(rep['deleted'])}")
+              f"unchanged {rep['same']} | conflicts {len(rep['conflict'])} | deleted {len(rep['removed'])} | "
+              f"deletions kept (changed here) {len(rep['deleted'])}")
         for p in rep["applied"]:
             print(f"    applied   {p}")
         for p in rep["merged"]:
@@ -239,10 +252,12 @@ def main():
             print(f"    regen     {p}  (generated locally, upstream copy ignored)")
         for p in rep["conflict"]:
             print(f"    CONFLICT  {p}  (upstream copy: scratch/fetch_conflicts/{tag}/{p})")
+        for p in rep["removed"]:
+            print(f"    deleted   {p}  (deleted upstream, unchanged here)")
         for p in rep["deleted"]:
-            print(f"    deleted upstream (NOT applied, review): {p}")
-        applied += [f"{tag}:{p}" for p in rep["applied"] + rep["merged"]]
-        need_sync |= bool(rep["applied"] or rep["merged"] or rep["regen"])
+            print(f"    deleted upstream but CHANGED here (kept, review): {p}")
+        applied += [f"{tag}:{p}" for p in rep["applied"] + rep["merged"]] + [f"{tag}:-{p}" for p in rep["removed"]]
+        need_sync |= bool(rep["applied"] or rep["merged"] or rep["regen"] or rep["removed"])
         if rep["dump"] and not a.dry:
             import ledger_merge
             py(os.path.join(HERE, "lr2db.py"), "sync")            # flush status.json edits into the DB first
