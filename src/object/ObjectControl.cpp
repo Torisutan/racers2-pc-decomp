@@ -49,7 +49,7 @@ struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24
 
 // cObject — engine object base. +0x04 packs order/type, parent @+0x40, render @+0x48, physics @+0x54.
 struct cObject {
-    void          *m_vtable;    // +0x00
+    // vptr @+0x00 (cObject is polymorphic: retail vtable 0x00535240, slot 0 = ??_G 0x004534e0).
     int            m_order;     // +0x04  (hierarchy order; >>8 = object type)
     int            m_field08;   // +0x08  (flags; include/Object.h: m_objControl)
     int            m_field0c;   // +0x0c  saved control word (include/Object.h: m_objSavedControl)
@@ -69,8 +69,7 @@ struct cObject {
     cObject(int objType, sInitCObject *init, void *physics);   // FUN_004a2e20 (PS2 0x215d50)
     void SetFading(int fade);   // FUN_004a3120  (PS2 0x216590)
     void StoreSubFrameState(const Vector &pos, const Quaternion &rot); // FUN_004a3010 (PS2 0x2163e0, vtable slot1)
-    void  RealDtor();           // 0x004a2ed0  ~cObject() (PS2 0x216170)
-    void *ScalarDeletingDtor(char flags); // 0x004534e0  ??_G scalar deleting dtor (ICF-shared)
+    virtual ~cObject();         // 0x004a2ed0 (PS2 0x216170); compiler-generated ??_G = 0x004534e0 (ICF-shared)
     void  LinkToParent(cObject *parent, int flag);   // FUN_004a3040 (PS2 0x216420)
     // 0x004a30e0, retail vtable SLOT 18. Declared on THIS LOCAL VIEW, not on include/Object.h's cObject:
     // the function lives in this TU and nothing else calls it, so keeping it local avoids touching the
@@ -267,32 +266,24 @@ struct cObjSoundSys {
     virtual void StopObjectSound(cObject *obj);     // slot 16 -> vtable +0x40
 };
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
-extern int cObject_vtable;                          // 0x00535240
 
-// cObject::~cObject() [scalar deleting destructor]  (OG 0x004534e0, 0x1e bytes) — the base cObject's own
-// MSVC ??_G thunk: run ~cObject() (RealDtor 0x004a2ed0), then operator delete(this) iff the deleting flag
-// (hidden arg bit0) is set. ICF-folded: this single thunk is shared by ~50 vtables — every thin
-// cObject-derived class whose own destructor is trivial (dtor == base ~cObject) points its slot 0 here.
-void *cObject::ScalarDeletingDtor(char flags)
-{
-    RealDtor();
-    if (flags & 1) operator delete(this);
-    return this;
-}
+// cObject's scalar deleting destructor ??_GcObject@@UAEPAXI@Z (OG 0x004534e0, 0x1e bytes) is COMPILER-GENERATED
+// from the virtual ~cObject() below: run ~cObject(), then operator delete(this) iff bit0 of the hidden flag is
+// set. ICF-folded: this single thunk is shared by ~50 vtables (every thin cObject-derived class whose own
+// destructor is trivial points its slot 0 here).
 
 // The master object list. The list header object is a Meyers function-static @0x578be8 (guard @0x578bf4)
 // with two zeroed dwords; the element array + count + the derived active/collidable lists live in the
 // separate file-scope globals below (the engine keeps the list metadata in globals).
 #include "ObjectList.h"   // cObjectList spine (master object list; method bodies owned by this TU)
 
-// cObject::~cObject()  (OG 0x004a2ed0, 0x40 bytes) — the ROOT engine-object destructor. Install cObject's
-// vtable (0x00535240 @+0); unless the engine is shutting down (gate +0xc), stop this object's 3D sound via
+// cObject::~cObject()  (OG 0x004a2ed0, 0x40 bytes) — the ROOT engine-object destructor. The compiler
+// re-installs cObject's vtable (0x00535240 @+0) on entry; unless the engine is shutting down (gate +0xc), stop this object's 3D sound via
 // the sound interface (slot +0x40); then unlink it from the master object list (GetpObjList() ensures the
 // list singleton, RemoveObjectFromList(this) compacts it out). No base call (cObject is the root).
 // Placed BEFORE GetpObjList's definition so that call stays out-of-line (matching the OG `call 0x4a2dd0`).
-void cObject::RealDtor()
+cObject::~cObject()
 {
-    *(int **)this = &cObject_vtable;
     if (GetEngineRunGate()->shuttingDown == 0) {
         cObjSoundSys *snd = (cObjSoundSys *)cSoundInterface::GetSoundSystem(0);
         if (snd != 0)
@@ -840,7 +831,6 @@ cObject::cObject(int objType, sInitCObject *init, void *physics)
     m_occl4e = 0;
     m_occlRadius = 2147483648.0f;   // 2^31 (OG: mov [ebp+50h],4F000000h)
     m_physics = (cPhysics *)physics;
-    *(int **)this = &cObject_vtable;
     if (init != 0) {
         m_init = init;
         ((cObjectControl *)init)->AdjustStateForGame();

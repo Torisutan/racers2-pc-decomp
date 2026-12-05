@@ -291,8 +291,7 @@
    "OFFSET": 1
   },
   "src/object/ObjectControl.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 2
+   "CHARARITH": 2
   },
   "src/object/ObjectRendering.cpp": {
    "CHARARITH": 4,
