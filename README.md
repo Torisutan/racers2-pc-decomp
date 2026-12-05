@@ -22,14 +22,14 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **13.8 %** of game code bytes `####..........................`  
-Byte-identical: **30.7 %** of game functions `#########.....................`
+Byte-identical: **30.8 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,217 (30.7 %) | 145,511 (13.8 %) |
+| Byte-identical with the original | 2,220 (30.8 %) | 145,575 (13.8 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 858 | 321,831 |
-| Not yet written | 4,081 | 565,310 |
+| Written, not yet byte-identical | 861 | 324,815 |
+| Not yet written | 4,075 | 562,262 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -78,10 +78,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 4/4 | 100.0 % |
 | `src/car/Car.cpp` | 9/11 | 60.3 % |
-| `src/car/LegoCar.cpp` | 36/59 | 19.9 % |
+| `src/car/LegoCar.cpp` | 36/60 | 17.9 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
 | `src/car/LegoWheel.cpp` | 11/12 | 71.1 % |
-| `src/car/Wheel.cpp` | 8/10 | 34.8 % |
+| `src/car/Wheel.cpp` | 9/13 | 15.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 6/14 | 10.8 % |
 | `src/checkpoint/CheckPoint.cpp` | 15/27 | 18.7 % |
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |
 | `src/genstatic/GenStatic.cpp` | 2/4 | 12.5 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
-| `src/hud/Hud.cpp` | 23/31 | 66.9 % |
+| `src/hud/Hud.cpp` | 24/32 | 67.1 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
 | `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/Renderer.cpp` | 5/26 | 8.0 % |
 | `src/render/Rendering.cpp` | 50/74 | 26.9 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
-| `src/reverb/cReverbArea.cpp` | 18/20 | 80.0 % |
+| `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
 | `src/scfilewrite/scFileWrite.cpp` | 2/6 | 5.7 % |
 | `src/screenfades/ScreenFades.cpp` | 3/5 | 26.0 % |

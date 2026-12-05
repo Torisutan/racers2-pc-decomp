@@ -7,6 +7,24 @@
 #include <math.h>    // sqrt -- VC6 /O2 emits the `fsqrt` intrinsic, matching the OG's bare fsqrt
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 
+// PC 0x004a5500, PAL 0x002e44f0. Postmultiply by the local rotation.
+void Quaternion::operator*=(const Quaternion &q)
+{
+    float oldW = w;
+    float oldZ = z;
+    float rightX = q.x;
+    float rightY = q.y;
+    float rightZ = q.z;
+    float rightW = q.w;
+    w = w * q.w - (x * q.x + y * q.y + z * q.z);
+    float crossX = y * q.z - z * q.y;
+    float crossY = z * q.x - x * q.z;
+    z = x * q.y - y * q.x;
+    x = crossX + x * rightW + rightX * oldW;
+    y = y * rightW + crossY + rightY * oldW;
+    z = z + oldZ * rightW + oldW * rightZ;
+}
+
 
 // ---------------------------------------------------------------------------
 // Power2(int) — PS2 0x2e4fa0, mangled Power2__Fi. Smallest power-of-two >= n,

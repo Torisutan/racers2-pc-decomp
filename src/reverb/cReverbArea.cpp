@@ -335,7 +335,10 @@ int cReverbGateway::Contains(const Vector &pos)
 {
     if (m_mode == 2)
         return 1;
-    const Vector delta(m_position.x - pos.x, m_position.y - pos.y, m_position.z - pos.z);
+    Vector delta = m_position;
+    delta.x -= pos.x;
+    delta.y -= pos.y;
+    delta.z -= pos.z;
     if (delta.x * m_normal.x + delta.y * m_normal.y + delta.z * m_normal.z < 0.0f)
         return 1;
     return 0;

@@ -4,6 +4,9 @@
 
 #include "ControlGeneric.h"
 #include "MemorySystem.h"
+#include "File.h"
+#include "ControlData.h"
+#include "NetworkControl.h"
 
 // cController(int deviceId)  (OG FUN_004b7b80, 0x004b7b80, 0x9c bytes; PS2 cController::cController(int))
 // Init state, seed 14 default mappings {3,0,1,0,6,0}, then (for a real device) alloc the 64KB
@@ -773,4 +776,90 @@ int cControlInterface::PollInputDevice(cController *ctl, unsigned int frame)
 
     if (ctl->deviceId != 0) ctl->mapMax = field4;
     return seen;
+}
+
+// 0x004b8250, PAL 0x0021d140. The local replay path reads a captured cell
+// directly. It does not poll a new device sample once the file has been loaded.
+void cControlInterface::ReadController(void *obj, void *data, int mode, int force)
+{
+    static sNullControlData nullData;
+    const cControlData &neutral = (const cControlData &)nullData;
+    unsigned int frame = (unsigned int)field18 / fieldC;
+    cController *controller = GetController(obj, (void *)mode, 0, 1);
+    cControlData &out = *(cControlData *)data;
+    out = neutral;
+    if (controller != 0) {
+        if (controller->f178 != 0 && (unsigned int)field1c < frame &&
+            g_netManager->AreWeBroadcastingControlData() &&
+            !g_netManager->IsFrameAvailable(controller, frame - field1c)) {
+            g_netManager->StopForData(controller, frame - field1c);
+        }
+        if (field64 == 1 || controller->isNull == 1 || force == 1) {
+            PollInputDevices(1);
+            out.m_buttons[0] = controller->f10;
+            out.m_buttons[1] = controller->f11;
+            out.m_axis[0] = (signed char)controller->f12;
+            out.m_axis[1] = (signed char)(controller->f12 >> 8);
+        } else {
+            if (controller->f178 == 0) {
+                while ((unsigned int)field4 < frame || field4 == -1) {
+                    if (controller->deviceId != 1)
+                        return;
+                    PollInputDevices(0);
+                }
+            }
+            if (controller->deviceId == 1) {
+                if (g_netManager->AreWeBroadcastingControlData() && controller->f178 == 0) {
+                    cControlData sample = *(const cControlData *)controller->GetData(frame);
+                    g_netManager->BroadcastControlData(controller, sample, frame);
+                }
+                if ((unsigned int)field1c <= frame)
+                    out = *(const cControlData *)controller->GetData(frame - field1c);
+            } else {
+                out = *(const cControlData *)controller->GetData(frame);
+            }
+        }
+    }
+    if (field68_70[0] == 1) {
+        float steer = (float)out.m_axis[0] * (1.0f / 127.0f) * -1.0f;
+        if (steer < -1.0f)
+            steer = -1.0f;
+        if (steer > 1.0f)
+            steer = 1.0f;
+        out.m_axis[0] = (signed char)(int)(steer * 127.0f);
+    }
+}
+
+// PC 0x004b9190. PAL's race phase 0 goes directly from replay-checker setup
+// to the story/restart logic. Only the PC race manager reads ControlData.dat.
+void cControlInterface::LoadControlData(int, const sFileName &name)
+{
+    struct {
+        unsigned int signature;
+        int version;
+        int controllerCount;
+        int frameCount;
+    } header;
+    int opened;
+    cFile file(name.name, kFileRead, &opened);
+    if (opened != 0) {
+        file.Read(&header, sizeof(header), 1);
+        if (header.signature == 0x12344321 && header.version == 1 &&
+            header.controllerCount == count) {
+            Restart(0);
+            for (int i = 0; i < count; ++i) {
+                int recorded;
+                file.Read(&recorded, sizeof(recorded), 1);
+                if (recorded == 1) {
+                    controllers[i]->deviceId = 0;
+                    file.Read(controllers[i]->dataBuffer, 0x10000, 1);
+                }
+            }
+        }
+        if (header.frameCount == 0) {
+            field4 = -1;
+            return;
+        }
+        field4 = header.frameCount - 1;
+    }
 }

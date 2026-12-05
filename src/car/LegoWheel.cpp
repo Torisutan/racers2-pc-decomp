@@ -2,6 +2,72 @@
 
 #include "LegoWheel.h"
 #include "Wheel.h"   // base cWheel::InitialiseObject (0x004cc940)
+#include "Car.h"
+#include <math.h>
+
+extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
+
+static inline float LegoWheelAbs(float value)
+{
+    *(int *)&value &= 0x7fffffff;
+    return value;
+}
+
+// PC 0x0044c750, PAL 0x00354400. LEGO wheels take motor torque only with a live contact.
+void cLegoWheel::MoveTheWheel(float length, float roadTorque)
+{
+    float brake = 0.0f;
+    float engine = 0.0f;
+    cCar *car = GetpCar();
+    if (car)
+        brake = car->GetBrakeTorqueMagnitude(m_brakeTorqueScale);
+    float speed = m_f260;
+    brake = brake + LegoWheelAbs(speed) + 100.0f;
+    if (speed < 0.0f)
+        brake = -brake;
+
+    float frictionTorque = roadTorque - brake;
+    if (car)
+        engine = -car->GetEngineTorque(m_engineTorqueScale, speed);
+    if (m_grounded == 1)
+        m_f260 += g_timeStep5790d4 * m_invWheelInertia * engine;
+
+    speed = m_f260;
+    float spin = speed + g_timeStep5790d4 * m_invWheelInertia * frictionTorque;
+    if (speed >= 0.001f) {
+        if (spin < 0.001f)
+            spin = -0.001f;
+    } else if (speed <= -0.001f && spin > -0.001f) {
+        spin = 0.001f;
+    }
+    m_f260 = spin;
+
+    float angle = m_wheelAngle + spin * g_timeStep5790d4;
+    m_wheelAngle = angle;
+    if (angle > PI + PI)
+        m_wheelAngle = angle - (PI + PI);
+    if (m_wheelAngle < 0.0f)
+        m_wheelAngle += PI + PI;
+    angle = m_wheelAngle;
+    if (m_i238 & 0x50)
+        angle = PI + PI - angle;
+
+    m_suspensionLength += (length - m_suspensionLength) * 0.125f;
+    float displacement = -(m_suspensionLength - m_radius);
+    Vector offset = m_suspensionAxis;
+    offset.x *= displacement;
+    offset.y *= displacement;
+    offset.z *= displacement;
+    offset += m_wheelOffset;
+    m_relPos = offset;
+
+    float halfAngle = angle * 0.5f;
+    Quaternion roll = {(float)sin(halfAngle), 0.0f, 0.0f, (float)cos(halfAngle)};
+    Quaternion direction;
+    GetWheelDirection(direction, 1);
+    direction *= roll;
+    m_relQuat = direction;
+}
 
 // cLegoWheel::GetObjectSize()  (OG 0x0044b350; PS2 cLegoWheel::GetObjectSize) -- the object size.
 int cLegoWheel::GetObjectSize()

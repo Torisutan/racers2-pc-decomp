@@ -1,6 +1,12 @@
 // Wheel.cpp — cWheel. PS2 twin Wheel.cpp / cWheel. Backend base.
 
 #include "Wheel.h"
+#include "Car.h"
+
+extern "C" double sin(double);
+extern "C" double cos(double);
+
+extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
 #include "Maths.h"   // Vector (the +0x240/+0x268 fields are Vector value-type assignments)
 #include "CollisionSystem.h"   // cCollisionInfo::flags (PreventCollisionImpulse) + the engine operator
                                // new (OG 0x004a4190) and placement new, formerly declared locally here
@@ -19,6 +25,104 @@
 // a masked reloc, so the spine PI is reused rather than inventing a second symbol. The name is
 // [inferred]: LR2.MAP does not name the object. Destination 0x0067b6ac.
 float gWheelTwoPi = PI + PI;   // 0x0067b6ac
+
+// PC 0x004cca50, PAL 0x00221e40.
+cCar *cWheel::GetpCar()
+{
+    return static_cast<cCar *>(m_objParent);
+}
+
+// PC 0x004cd2d0, PAL 0x00222870.
+void cWheel::GetWheelDirection(Quaternion &direction, int relative)
+{
+    float steer = 0.0f;
+    cCar *car = GetpCar();
+    if (car)
+        steer = car->GetSteerAngle(m_steerScale);
+
+    Quaternion q;
+    if (relative != 0) {
+        if (m_i238 & 0x50)
+            steer += PI;
+        steer *= 0.5f;
+        q.x = 0.0f;
+        q.z = 0.0f;
+        q.y = (float)sin(steer);
+        q.w = (float)cos(steer);
+        direction = q;
+        return;
+    }
+
+    steer *= 0.5f;
+    float s = (float)sin(steer);
+    Matrix *rotation = car->MobilePhysics()->GetRotationMat();
+    q.x = rotation->m[1];
+    q.y = rotation->m[4];
+    q.z = rotation->m[7];
+    q.x *= s;
+    q.y *= s;
+    q.z *= s;
+    q.w = (float)cos(steer);
+    direction = q;
+}
+
+// PC 0x004cd3e0, PAL 0x002229c0. Advance the spring travel, steer, and wheel spin.
+static inline float WheelAbs(float value)
+{
+    *(int *)&value &= 0x7fffffff;
+    return value;
+}
+
+void cWheel::MoveTheWheel(float length, float roadTorque)
+{
+    float brake = 0.0f;
+    float engine = 0.0f;
+    cCar *car = GetpCar();
+    if (car)
+        brake = car->GetBrakeTorqueMagnitude(m_brakeTorqueScale);
+    float speed = m_f260;
+    brake = brake + WheelAbs(speed) + 100.0f;
+    if (speed < 0.0f)
+        brake = -brake;
+
+    float frictionTorque = roadTorque - brake;
+    if (car)
+        engine = -car->GetEngineTorque(m_engineTorqueScale, speed);
+    speed = m_f260 + g_timeStep5790d4 * m_invWheelInertia * engine;
+    m_f260 = speed;
+    float spin = speed + g_timeStep5790d4 * m_invWheelInertia * frictionTorque;
+    if (speed >= 0.001f && spin < 0.001f)
+        spin = -0.001f;
+    if (speed <= -0.001f && spin > -0.001f)
+        spin = 0.001f;
+    m_f260 = spin;
+
+    float angle = m_wheelAngle + spin * g_timeStep5790d4;
+    m_wheelAngle = angle;
+    if (angle > PI + PI)
+        m_wheelAngle = angle - (PI + PI);
+    if (m_wheelAngle < 0.0f)
+        m_wheelAngle += PI + PI;
+    angle = m_wheelAngle;
+    if (m_i238 & 0x50)
+        angle = PI + PI - angle;
+
+    m_suspensionLength += (length - m_suspensionLength) * 0.125f;
+    float displacement = -(m_suspensionLength - m_radius);
+    Vector offset = m_suspensionAxis;
+    offset.x *= displacement;
+    offset.y *= displacement;
+    offset.z *= displacement;
+    offset += m_wheelOffset;
+    m_relPos = offset;
+
+    float halfAngle = angle * 0.5f;
+    Quaternion roll = {(float)sin(halfAngle), 0.0f, 0.0f, (float)cos(halfAngle)};
+    Quaternion direction;
+    GetWheelDirection(direction, 1);
+    direction *= roll;
+    m_relQuat = direction;
+}
 
 // cWheel::GetObjectSize()  (OG 0x004cc930; PS2 cWheel::GetObjectSize) -- the object size.
 int cWheel::GetObjectSize()

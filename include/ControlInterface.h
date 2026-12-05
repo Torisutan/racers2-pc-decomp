@@ -19,13 +19,13 @@ struct cControlInterface {
     // timer (roles below); collapsing that alias in 2026-07-30 confirmed the two are one object -- its
     // three timing methods 0x4b8460/0x4b8520/0x4b8570 sit inside this class's 0x4b7c50-0x4b9280 cluster.
     // Those methods are still DEFINED there, against a local cRandSeedView, not here.
-    int             field4;      // +0x04
+    int             field4;      // +0x04  last captured or loaded sample cell; -1 before the first poll
     unsigned        field8;      // +0x08  timing: tick scale (ticks per second)
     unsigned        fieldC;      // +0x0c  timing: seed divisor (Seed() = ticks / this / +1)
     int             count;       // +0x10
     int             field14;     // +0x14
-    int             field18;     // +0x18
-    int             field1c;     // +0x1c
+    int             field18;     // +0x18  current physics tick for the reader
+    int             field1c;     // +0x1c  input delay in cells for network reads
     int             field20_28[3]; // +0x20..0x2b
     cController    *controllers[14]; // +0x2c..0x63
     int             field64;     // +0x64  timing: 1 = report the frozen snapshot instead of live elapsed
@@ -54,6 +54,7 @@ struct cControlInterface {
     // + the mangled name at L1679). NOT variadic. Decodes one controller's mapping table into
     // f10/f11/f12.  PC 0x004b86f0 (0x80d), PS2 0x0021dc00.
     int  PollInputDevice(cController *ctl, unsigned int frame);
+    int  PollInputDevices(int force);                      // 0x004b85a0, PAL 0x0021d940
     // PC-only replay files. The race manager passes mode 0 and a file name by reference.
     void SaveControlData(int mode, const struct sFileName &name);  // 0x004b90b0 [inferred name]
     void LoadControlData(int mode, const struct sFileName &name);  // 0x004b9190 [inferred name]

@@ -201,7 +201,7 @@ int cLegoCar::objSlot6(float dt)
                 f_2ac = 0.0f;
                 soundObjects[5]->Stop();
             }
-            float volume = f_2ac * 2.3333333f;
+            float volume = (0.7f / gPitFixTimer) * f_2ac;
             soundObjects[5]->SetVol(volume, volume);
         }
         if (f_22c > 0.0f) {

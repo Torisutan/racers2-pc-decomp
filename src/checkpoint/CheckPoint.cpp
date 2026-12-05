@@ -262,12 +262,17 @@ void cCheckPoint::objSlot7()
 // The PC plane and edge expressions are inline and add the x/y terms before z.
 static inline Vector Difference(const Vector &a, const Vector &b)
 {
-    return Vector(a.x - b.x, a.y - b.y, a.z - b.z);
+    Vector result = a;
+    result.x -= b.x;
+    result.y -= b.y;
+    result.z -= b.z;
+    return result;
 }
 
 static inline float Dot(const Vector &a, const Vector &b)
 {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    float sum = b.x * a.x + b.y * a.y;
+    return sum + b.z * a.z;
 }
 
 static inline Vector Cross(const Vector &a, const Vector &b)
@@ -281,15 +286,15 @@ static inline Vector Cross(const Vector &a, const Vector &b)
 int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, float &distanceSquared)
 {
     cGeneralMobile *mobile = info->m_mobile;
-    Vector offset = *mobile->m_physics->GetPosition();
-    offset -= m_polygon.centre;
-    const float distance = offset.Dot(offset);
+    Vector current = *mobile->m_physics->GetPosition();
+    current -= m_polygon.centre;
+    const float distance = current.Dot(current);
     distanceSquared = distance;
     if (distance > m_radius * m_radius)
         return 0;
 
     const Vector previousPosition = info->m_lastPos;
-    const Vector current = *mobile->m_physics->GetPosition();
+    current = *mobile->m_physics->GetPosition();
     const float from = Dot(Difference(m_polygon.centre, previousPosition), m_polygon.normal);
     const float to = Dot(Difference(m_polygon.centre, current), m_polygon.normal);
 
@@ -341,15 +346,15 @@ int cCheckPointSupervisor::objSlot6(float dt)
         VisualiseCPLinks();
 
     if (!m_systemReset) {
-        int firstActive = 0;
         m_numFinished = 0;
+        int firstActive = 0;
         cCheckPointObjectInfo *record = m_objects;
         for (int i = 0; i < m_numObjects; ++i, ++record) {
             cCheckPointObjectInfo &info = *record;
             info.m_flags = 0;
             if (info.m_lap > info.m_numLaps) {
                 ++m_numFinished;
-                if (firstActive < info.m_i3c)
+                if (firstActive <= info.m_i3c)
                     firstActive = info.m_i3c;
                 continue;
             }
@@ -357,9 +362,12 @@ int cCheckPointSupervisor::objSlot6(float dt)
             const int rank = info.m_i3c ? info.m_i3c : i + 1;
             RacePositions[rank - 1] = i;
             const int from = info.m_lastCheckPoint;
-            const int *links = &m_lapCheckPoint;
-            int linkCount = 1;
-            if (from != 0) {
+            const int *links;
+            int linkCount;
+            if (from == 0) {
+                links = &m_lapCheckPoint;
+                linkCount = 1;
+            } else {
                 links = m_checkPoints[from - 1]->m_links;
                 linkCount = 4;
             }
@@ -368,31 +376,34 @@ int cCheckPointSupervisor::objSlot6(float dt)
             int crossed = 0;
             float nearestSquared = 1.0e12f;
             for (int link = 0; link < linkCount; ++link, ++links) {
-                const int id = *links;
-                if (id == 0)
-                    continue;
-                float distanceSquared;
-                if (m_checkPoints[id - 1]->DoObjectToCPCheck(&info, dt, distanceSquared)) {
-                    nearestSquared = 0.0f;
-                    crossed = 1;
-                    info.m_lastCheckPoint = id;
-                    info.m_flags |= 1;
-                    next = id;
-                    break;
-                }
-                if (distanceSquared >= 1.0e12f)
-                    distanceSquared = 1.0e12f;
-                if (distanceSquared < nearestSquared) {
-                    nearestSquared = distanceSquared;
-                    next = id;
+                if (*links != 0) {
+                    float distanceSquared;
+                    if (m_checkPoints[*links - 1]->DoObjectToCPCheck(&info, dt, distanceSquared) == 0) {
+                        if (distanceSquared >= 1.0e12f)
+                            distanceSquared = 1.0e12f;
+                        if (distanceSquared < nearestSquared) {
+                            nearestSquared = distanceSquared;
+                            next = *links;
+                        }
+                    } else {
+                        info.m_lastCheckPoint = *links;
+                        crossed = 1;
+                        info.m_flags |= 1;
+                        next = *links;
+                        nearestSquared = 0.0f;
+                        break;
+                    }
                 }
             }
 
             info.m_nextCheckPoint = next;
             info.m_nextDistance = sqrtf(nearestSquared);
-            info.m_toCheckPoint = m_checkPoints[next - 1]->m_polygon.centre;
+            Vector &direction = info.m_toCheckPoint;
+            direction = m_checkPoints[next - 1]->m_polygon.centre;
             const Vector &position = *static_cast<cMobilePhysics *>(info.m_mobile)->GetPosition();
-            info.m_toCheckPoint -= position;
+            direction.x -= position.x;
+            direction.y -= position.y;
+            direction.z -= position.z;
             info._unk28 = 0;
             info.m_lapPosition = CalculateLapLinePos(from, next, info.m_nextDistance, crossed);
             if (crossed && next == m_lapCheckPoint)
@@ -401,8 +412,8 @@ int cCheckPointSupervisor::objSlot6(float dt)
 
         if (m_numRacers > 0) {
             int *positions = RacePositions + firstActive;
-            for (int place = firstActive; place < m_numRacers; ++place, ++positions) {
-                if (place == m_numRacers - 1) {
+            for (; firstActive <= m_numRacers - 1; ++firstActive, ++positions) {
+                if (firstActive == m_numRacers - 1) {
                     m_objects[*positions].m_i3c = m_numRacers;
                     break;
                 }
@@ -413,13 +424,14 @@ int cCheckPointSupervisor::objSlot6(float dt)
                     positions[0] = b;
                     positions[1] = a;
                 }
-                m_objects[positions[0]].m_i3c = place + 1;
+                m_objects[positions[0]].m_i3c = firstActive + 1;
             }
         }
 
         if (m_numRacers != 0) {
-            for (int id = 0; id < m_numCheckPoints; ++id) {
-                cCheckPoint *cp = m_checkPoints[id];
+            cCheckPoint **checkPoint = m_checkPoints;
+            for (int id = 1; id <= m_numCheckPoints; ++id, ++checkPoint) {
+                cCheckPoint *cp = *checkPoint;
                 cp->m_renderObject->m_model = cp->m_savedModel;
             }
             if (m_objects[0].m_lap <= m_numLaps) {

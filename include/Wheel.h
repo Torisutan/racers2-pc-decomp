@@ -8,6 +8,7 @@
 #include "BaseForceObjects.h"   // cPassiveForceObject -- the second base at +0x18c (embedded, see below)
 
 struct sInitWheel;
+struct cCar;
 
 // **BASE CHAIN ATTESTED 2026-08-06 by decoding the ctor 0x004cc820:**
 //   `cWheel : cGeneralMobileFadable, cPassiveForceObject`
@@ -55,6 +56,9 @@ struct cWheel : cGeneralMobileFadable {
     // Slot 19 of the SECONDARY vtable -- an override of the cMobilePhysics virtual (named 30.11.2026),
     // so the body receives `this` = the +0x58 subobject.
     void ZeroKineticEnergy();   // 0x004cd6a0
+    cCar *GetpCar();            // 0x004cca50, PAL 0x00221e40
+    void GetWheelDirection(Quaternion &direction, int relative); // 0x004cd2d0, PAL 0x00222870
+    void MoveTheWheel(float length, float roadTorque); // 0x004cd3e0, PAL 0x002229c0
 
     // ===== DATA MEMBERS (cLegoCar raw-cleanup run 30.11.2026) =====
     // Source: docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md sections 2.4/2.5. Unblocked by
@@ -67,17 +71,30 @@ struct cWheel : cGeneralMobileFadable {
     // explicit `void *vtable` field (see the note at the top of this struct). Same offset, same size (0x68),
     // and retail constructs it right there, so the member ctor call is the retail call, not an addition.
     cPassiveForceObject m_passiveForce;   // +0x18c..+0x1f3
-    char  gap_1f4[0x238 - 0x1f4];      // +0x1f4..+0x237 own fields per lay1 2.5, not yet read by any body
+    char  gap_1f4[4];
+    float m_steerScale;                  // +0x1f8 input to cCar::GetSteerAngle
+    float m_brakeTorqueScale;            // +0x1fc input to cCar::GetBrakeTorqueMagnitude
+    float m_engineTorqueScale;           // +0x200 input to cCar::GetEngineTorque
+    Vector m_suspensionAxis;             // +0x204, wheel spring direction in car space
+    char  gap_210[0x21c - 0x210];
+    float m_radius;                      // +0x21c, scales angular speed to tread speed
+    char  gap_220[0x230 - 0x220];
+    float m_invWheelInertia;              // +0x230, scales wheel torque to angular acceleration
+    char  gap_234[4];
     int   m_i238;                      // +0x238 state word: cLegoWheel::CollisionEffectCallBack 0x0044c630 only
                                        //        spawns its effect when it is 0x40 or 0x80 (`[esi+0x1e0]` off
                                        //        the +0x58 subobject). Meaning TODO.
     char  gap_23c[4];
     Vector m_contactNormal;             // +0x240, used by wheel traction and car chassis correction
-    char  gap_24c[0x260 - 0x24c];
+    char  gap_24c[0x25c - 0x24c];
+    float m_wheelAngle;                  // +0x25c wheel rotation (radians), wraps at 2 pi
     float m_f260;                      // +0x260 float CONFIRMED (lay1 2.5). cLegoCar::SndCalcBestWheelSpeed
                                        //        0x00444280 takes |m_f260| over the four wheels as the
                                        //        engine-sound wheel speed. Meaning beyond that: TODO.
-    char  gap_264[0x280 - 0x264];
+    float m_suspensionLength;            // +0x264 filtered spring travel
+    Vector m_wheelOffset;                // +0x268 wheel mount position relative to car
+    int m_grounded;                      // +0x274 set to 1 while the wheel's contact is current
+    char  gap_278[0x280 - 0x278];
     cObject *m_contactOwner;            // +0x280 cWheel::UpdatePhysics takes it from the contacted body's owner
     float m_f284;                      // +0x284 float, slot CONFIRMED / type INFERRED (lay1 2.5: "torque");
                                        //        cLegoCar::SndCalcBestWheelSlip 0x00444310 takes its max over
