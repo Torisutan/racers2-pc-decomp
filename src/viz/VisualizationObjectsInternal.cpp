@@ -50,9 +50,9 @@ void vzTrianglePack::SetBuffer(cPrimitiveBuffer *primitiveBuffer)
 void vzTrianglePack::Build(int baseVertex, int n, int c)
 {
     int total = elementCount + n;
-    if (total <= buffer->numIndices / 3 && buffer->Lock_v01(0, total * 3, 1) == 1) {
+    if (total <= buffer->numIndices / 3 && buffer->Open(0, total * 3, 1) == 1) {
         buffer->StackTriangles(tris, elementCount, baseVertex, strideBytes, c);
-        buffer->Unlock_v02(1, 1);
+        buffer->Close(1, 1);
     }
 }
 

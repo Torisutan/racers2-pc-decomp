@@ -15,6 +15,7 @@
 #include <windows.h>
 #include <d3d8.h>      // IDirect3DDevice8 / D3DLIGHT8 (docs/reference/dx8)
 #include <stddef.h>    // offsetof (layout guards only)
+#include "PrimitiveBuffer.h"
 
 struct cRenderGroup;
 struct sRenderSetup;
@@ -66,58 +67,6 @@ typedef char _chk_adapter_caps[(offsetof(sPCAdapterInfo, caps) == 0x404) ? 1 : -
 // ctor 0x004ab9e0 constructs it by calling cPS2Texture::cPS2Texture (0x004abe50) 800 times, stride 0xa0
 // (include/Texture.h).
 
-// The renderer's index-buffer class pair (PC/D3D8-only; PS2 has no index buffers, so NO oracle name --
-// both names [inferred]). The ctor 0x004ab9e0 builds 5000 of the derived class @+0x8b3e8 (stride 0x30,
-// `call 0x004abe30` per element); the static atexit dtor 0x004ab470 tears each down (derived body, then the
-// base revert to vtable 0x0053551c and its own body).
-//   cIndexBuffer     vtable 0x0053551c: slot 0 dtor 0x004ab560 (frees +0x10 when +0x08 == 1), slots 1..6
-//                    PURE (`_purecall` 0x0051a08f).
-//   cDX8IndexBuffer  vtable 0x00535538: overrides slots 0..4 and 6 (0x004ab860 / 0x004ab890 / 0x004ab900 /
-//                    0x004ab9c0 / 0x004e9fa0 / 0x004ab850) and leaves slot 5 = `_purecall` -- the class is
-//                    still abstract, which MSVC6 accepts for a member array (measured: it compiles, and the
-//                    OG table carries the purecall). Slot signatures below are placeholders by arg COUNT.
-// Field roles from those bodies (all [inferred]): +0x10/+0x14 the system-memory index range (u16), +0x18
-// the IDirect3DIndexBuffer8 (slots 11/12 = Lock/Unlock called through it), +0x24/+0x28 the locked
-// first/count, +0x2c a flag word (bit 0 cleared by the dtor, bit 2 = dynamic, bit 4 set by slot 3,
-// bits 1..2 by slot 4).
-struct IDirect3DIndexBuffer8;
-struct cIndexBuffer {
-    virtual ~cIndexBuffer();                      // slot 0  0x004ab560
-    virtual int   Lock(int first, int count) = 0; // slot 1
-    virtual void  Unlock(int dirty) = 0;          // slot 2
-    virtual void  SetFlag4(int on) = 0;           // slot 3
-    virtual void  SetFlags12(int on) = 0;         // slot 4
-    virtual void  Slot5() = 0;                    // slot 5  (never overridden on PC)
-    virtual void *GetD3DBuffer() = 0;             // slot 6
-    int             m_i04;                        // +0x04
-    int             m_ownsData;                   // +0x08  1 = m_data is heap memory the dtor frees
-    int             m_i0c;                        // +0x0c
-    unsigned short *m_data;                       // +0x10
-    unsigned short *m_dataEnd;                    // +0x14
-    cIndexBuffer() { m_ownsData = 0; }
-};
-struct cDX8IndexBuffer : cIndexBuffer {
-    IDirect3DIndexBuffer8 *m_d3dBuffer;           // +0x18
-    unsigned short        *m_lockPtr;             // +0x1c
-    void                  *m_i20;                 // +0x20  released through 0x004ea3e0 by the dtor
-    int                    m_lockFirst;           // +0x24
-    int                    m_lockCount;           // +0x28
-    unsigned int           m_bit0 : 1;            // +0x2c bit 0
-    unsigned int           m_bit1 : 1;            //        bit 1
-    unsigned int           m_bit2 : 1;            //        bit 2  dynamic
-    unsigned int           m_bit3 : 1;            //        bit 3
-    unsigned int           m_bit4 : 1;            //        bit 4
-    unsigned int           m_bit5 : 1;            //        bit 5
-    unsigned int           m_bit6 : 1;            //        bit 6
-    cDX8IndexBuffer();                            // 0x004abe30 (out of line)
-    ~cDX8IndexBuffer();                           // 0x004ab860
-    int   Lock(int first, int count);             // 0x004ab890
-    void  Unlock(int dirty);                      // 0x004ab900
-    void  SetFlag4(int on);                       // 0x004ab9c0
-    void  SetFlags12(int on);                     // 0x004e9fa0
-    void *GetD3DBuffer();                         // 0x004ab850
-};
-
 // One PC map-transform slot at +0xc70a4: active flag followed by the DX8 matrix.
 // PAL SetMapTypeTransform (0x207260) transposes a 3x3 into the same conceptual record.
 union uXformWord { float f; int i; }; // retained for the unrelated scalar field_c7a2c
@@ -141,7 +90,7 @@ struct cPS2Renderer : cRenderer {
     virtual int GetGlobalLightDirection();   // slot  16  -> PC 0x004abef0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int); // slot 17 -> PC 0x004e94b0
     virtual void FinaliseRenderGroup(cRenderGroup &); // slot 18 -> PC 0x004e9db0
-    virtual int ProcessAndRenderGeometry(int);   // slot  19  -> PC 0x004dd460
+    virtual void ProcessAndRenderGeometry(cRenderGroup &); // slot 19 -> PC 0x004dd460; PAL 0x2040b0
     virtual int ProcessAndRenderGeometryNoSetup(int);   // slot  20  -> PC 0x004dd900
     virtual int ProcessPoint(int, int);   // slot  21  -> PC 0x004dd9f0
     virtual int GetProjectedSize(int, int);   // slot  22  -> PC 0x004ddb30
@@ -184,7 +133,7 @@ struct cPS2Renderer : cRenderer {
     virtual int RenderOverlay(int, int);   // slot  61  -> PC 0x004df260
     virtual int RenderTerrain(int);   // slot  62  -> PC 0x004ea690
     virtual int GetTerrainGeometry(int, int, int, int, int, int);   // slot  63  -> PC 0x004eb9d0
-    virtual int CreatePrimitiveBuffer(int, int);   // slot  64  -> PC 0x004e9e10
+    virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int); // slot 64 -> PC 0x004e9e10
     virtual int SetFog(int);   // slot  65  -> PC 0x004dc6e0
     virtual int SetFogColour(int);   // slot  66  -> PC 0x004dc740
     virtual int SetFogRange(int, int);   // slot  67  -> PC 0x004dc790
@@ -300,7 +249,7 @@ struct cPS2Renderer : cRenderer {
     cTextureBlends    textureBlends;              // +0x28740 .. 0x28768
     cPS2VertexBuffer  vertexBuffers[5000];         // +0x28768 .. 0x8a1e8
     sPCVertexStorage  vertexStorage[128];          // +0x8a1e8 .. 0x8b3e8
-    cDX8IndexBuffer   indexBuffers[5000];         // +0x8b3e8 .. 0xc5d68 (ctor loop: 0x1388 x `call 0x004abe30`)
+    cPS2PrimitiveBuffer indexBuffers[5000];       // +0x8b3e8 .. 0xc5d68 (stride 0x30; ctor 0x004abe30)
     char              _pad2b3[0xc6268 - 0xc5d68]; // +0xc5d68
     int               counterC6268;                // +0xc6268  slot 41 inc/dec, slot 42 tests > 0 (unsigned)
     DWord             field_c626c;                 // +0xc626c  value written to D3DRS 8 in Flush

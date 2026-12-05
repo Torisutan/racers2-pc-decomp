@@ -14,6 +14,17 @@ struct scVertex {
 
     scVertex(const Vector &a = Vector(0.0f, 0.0f, 0.0f),
              const Vector &b = Vector(0.0f, 0.0f, 0.0f)) : m_a(a), m_b(b) {}
+
+    int Interpolate(const scVertex &from, const scVertex &to, float fraction) { // PAL0x0022b2f0
+        const float remaining = 1.0f - fraction;
+        m_a.x = to.m_a.x * fraction + from.m_a.x * remaining;
+        m_a.y = to.m_a.y * fraction + from.m_a.y * remaining;
+        m_a.z = to.m_a.z * fraction + from.m_a.z * remaining;
+        m_b.x = to.m_b.x * fraction + from.m_b.x * remaining;
+        m_b.y = to.m_b.y * fraction + from.m_b.y * remaining;
+        m_b.z = to.m_b.z * fraction + from.m_b.z * remaining;
+        return 1;
+    }
 };
 
 struct scOBox;
@@ -93,8 +104,8 @@ struct scEdge {
                          //        the next-free index (`mov edx,[ecx+esi]` 0x0050bcb9). The in-use/free
                          //        UNION spelling is UNPROVEN -- either renders the same instructions.
     union { scVertex *v1; int nextFree1; }; // +0x04, duplicate link when inactive.
-    char      pad08[8];  // +0x08  UNPROVEN GAP: the stride is 0x10 but NOTHING in any rowed row reads or
-                         //        writes +0x08 or +0x0c. Named padding, not a field. Do not invent one.
+    scTriangle *triangle; // +0x08, AddEdgeCollision stores the optional owning triangle.
+    int       flags;       // +0x0c, AddEdgeCollision initializes newly allocated edges to zero.
     int ComputeDepthAndNormal(scOBox *box, cCollisionInfo *contact); // PC 0x005071c0, PAL 0x00350c50
 };
 
@@ -156,6 +167,9 @@ struct scColl {
 
     int FindEdgeWithPoint(const scVertex *vertex) const; // 0x0050bbd0, PAL0x0022b260
     int FindPoint(const scVertex *vertex) const; // 0x0050bc00, PAL0x0022b2b0
+    int FindEdge(const scVertex *v0, const scVertex *v1) const; // 0x0050bef0, PAL0x0022c440
+    int FindPlaneWithEdge(const scVertex *v0, const scVertex *v1) const; // 0x0050bea0, PAL0x0022c3d0
+    void ReleasePointContacts(const scVertex *v0, const scVertex *v1); // PC0x0050bf30 [inferred]
     int FindPlaneWithPoint(const scVertex *vertex) const { // 0x0050ca30, PAL0x0022c490
         scTriangle *const *plane = planes;
         for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
@@ -172,6 +186,33 @@ struct scColl {
         edges[slot].nextFree1 = edgeFreeHead;
         edgeFreeHead = slot;
         --edgeCount;
+    }
+    cCollisionInfo *AddEdgeCollision(const scVertex *v0, const scVertex *v1,
+                                     const scTriangle *triangle) { // PAL0x0022b380
+        int slot = FindEdge(v0, v1);
+        if (slot >= 0) {
+            if (triangle)
+                edges[slot].triangle = const_cast<scTriangle *>(triangle);
+            return 0;
+        }
+        if (FindPlaneWithEdge(v0, v1) >= 0)
+            return 0;
+        if (edgeCount >= 32)
+            return 0;
+        slot = edgeCount;
+        if (edgeFreeHead >= 0) {
+            slot = edgeFreeHead;
+            edgeFreeHead = edges[slot].nextFree0;
+        }
+        ++edgeCount;
+        edges[slot].v0 = const_cast<scVertex *>(v0);
+        edges[slot].v1 = const_cast<scVertex *>(v1);
+        if (triangle) {
+            edges[slot].triangle = const_cast<scTriangle *>(triangle);
+            edges[slot].flags = 0;
+        }
+        ReleasePointContacts(v0, v1);
+        return &edgeRecords[slot];
     }
     int FindCoplanarPlane(const Vector &normal) const { // PS2-attested, PAL0x0022c4f0
         scTriangle *const *plane = planes;

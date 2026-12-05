@@ -24,6 +24,7 @@
 
 struct cParticle;
 struct cRenderGroup;
+struct cPS2PrimitiveBuffer;
 struct cTextureBlend;
 struct cActiveLights;
 struct cVertexBuffer;
@@ -83,7 +84,7 @@ struct cRenderer {
     virtual int GetGlobalLightDirection() = 0;   // slot  16  -> PC 0x004abef0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int) = 0; // slot 17; PAL 0x223bf0
     virtual void FinaliseRenderGroup(cRenderGroup &) = 0; // slot 18 -> PC 0x004e9db0
-    virtual int ProcessAndRenderGeometry(int) = 0;   // slot  19  -> PC 0x004dd460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void ProcessAndRenderGeometry(cRenderGroup &) = 0; // slot 19 -> PC 0x004dd460; PAL 0x2040b0
     virtual int ProcessAndRenderGeometryNoSetup(int) = 0;   // slot  20  -> PC 0x004dd900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int ProcessPoint(int, int) = 0;   // slot  21  -> PC 0x004dd9f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int GetProjectedSize(int, int) = 0;   // slot  22  -> PC 0x004ddb30 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
@@ -128,7 +129,7 @@ struct cRenderer {
     virtual int RenderOverlay(int, int) = 0;   // slot  61  -> PC 0x004df260 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int RenderTerrain(int) = 0;   // slot  62  -> PC 0x004ea690 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int GetTerrainGeometry(int, int, int, int, int, int) = 0;   // slot  63  -> PC 0x004eb9d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
-    virtual int CreatePrimitiveBuffer(int, int) = 0;   // slot  64  -> PC 0x004e9e10 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int) = 0; // slot 64; PAL 0x226850
     virtual int SetFog(int) = 0;   // slot  65  -> PC 0x004dc6e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetFogColour(int) = 0;   // slot  66  -> PC 0x004dc740 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetFogRange(int, int) = 0;   // slot  67  -> PC 0x004dc790 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]

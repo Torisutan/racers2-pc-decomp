@@ -7,6 +7,27 @@
 
 extern int gDirectVertexAccess; // 0x00653010 [inferred], gates direct buffer access
 
+// 0x004e9f20. The index-buffer wrapper owns one IDirect3DIndexBuffer8 reference.
+void cPS2PrimitiveBuffer::ReleaseHardwareBuffer()
+{
+    if (m_d3dBuffer != 0) {
+        m_d3dBuffer->Release();
+        m_d3dBuffer = 0;
+    }
+}
+
+// 0x004ea3e0 [inferred]. Shared CPU index storage releases its allocation on
+// the last reference, after notifying the application resource tracker.
+void sPCBufferAllocation::Release()
+{
+    if (data != 0 && --references < 1) {
+        cApplication::GetApp()->v22();
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        memory->FreeMemory(data);
+        data = 0;
+    }
+}
+
 // 0x004e9df0; PAL 0x227860 is a platform stub.
 void cPS2VertexBuffer::SetModifiable(int value)
 {

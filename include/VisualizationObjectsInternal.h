@@ -13,21 +13,7 @@
 struct cRGBA;
 
 #include "VertexBuffer.h"
-
-// The index buffer a vzTrianglePack writes into (LR2.MAP: SetBuffer__14vzTrianglePackFP16cPrimitiveBuffer).
-// Slots 1/2 match Models.cpp's cPrimBufView (+0x4 lock/reserve returning 1, +0x8 finalise(1,1)).
-struct cPrimitiveBuffer {
-    virtual void v00();
-    virtual int  Lock_v01(int a, int count, int c);   // +0x4  returns 1 on success
-    virtual void Unlock_v02(int a, int b);            // +0x8
-    int numIndices;                                   // +0x4  (PS2 +0x0) -- Overflow/Build use numIndices/3
-
-    char unmodelled08[8];                  // +0x08..0x0f, not accessed here
-    unsigned short *indexBase;             // +0x10, PAL +0x0c
-    unsigned short *nextIndex;             // +0x14, PAL +0x10
-
-    void StackTriangles(unsigned short *tris, int numTris, int baseVertex, int strideBytes, int reverseWinding); // 0x00502a90
-};
+#include "PrimitiveBuffer.h"
 
 struct vzPhysics {
     Vector pos;     // +0x00

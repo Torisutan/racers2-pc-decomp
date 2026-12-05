@@ -27,4 +27,15 @@ enum eRenderType { RENDER_TYPE_0 = 0, RENDER_TYPE_1 = 1 };
 // Enumerator spelling is inferred.
 enum eTextureModifier { TEXTURE_MODIFIER_NONE = 0 };
 
+// LR2.MAP names the primitive-type enum; the PS2 GetNumIndices switch accepts
+// six values (0..5). The original enumerator spellings are not in the map.
+enum ePrimitiveType {
+    PRIMITIVE_TYPE_0 = 0,
+    PRIMITIVE_TYPE_1 = 1,
+    PRIMITIVE_TYPE_2 = 2,
+    PRIMITIVE_TYPE_3 = 3,
+    PRIMITIVE_TYPE_4 = 4,
+    PRIMITIVE_TYPE_5 = 5
+};
+
 #endif

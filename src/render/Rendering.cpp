@@ -52,6 +52,7 @@
 
 #include <windows.h>
 #include <d3d8.h>
+#include <string.h>
 #include "Texture.h"   // cPS2Texture -- the element type of the renderer's 800-entry texture array
 
 #include "PS2Renderer.h"
@@ -62,7 +63,7 @@ int g_hr; // 0x00653078
 
 // Layout guards for the fields split out of padding 2026-11-30 (negative array size = VC6 static assert).
 typedef char _chk_rnd_pool[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];
-typedef char _chk_rnd_ib[(sizeof(cDX8IndexBuffer) == 0x30) ? 1 : -1];
+typedef char _chk_rnd_ib[(sizeof(cPS2PrimitiveBuffer) == 0x30) ? 1 : -1];
 typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
 #define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cPS2Renderer, m) == (off)) ? 1 : -1]
@@ -851,17 +852,104 @@ cPS2VertexBuffer::cPS2VertexBuffer()
     m_openMode = 0;
 }
 
-// 0x004abe30 -- cDX8IndexBuffer's ctor, out of line (called per element by the renderer ctor). The base
-// part (m_ownsData = 0) is cIndexBuffer's inline ctor; its vtable store is dead and dropped.
-cDX8IndexBuffer::cDX8IndexBuffer()
+// 0x004abe30 -- cPS2PrimitiveBuffer's ctor, out of line (called per element by the renderer ctor).
+// The base part (m_ownsData = 0) is cPrimitiveBuffer's inline ctor; its vtable store is dead and dropped.
+cPS2PrimitiveBuffer::cPS2PrimitiveBuffer()
 {
     m_d3dBuffer = 0;
-    m_i20 = 0;
-    m_bit0 = 0;
-    m_bit1 = 0;
-    m_bit2 = 0;
-    m_bit5 = 0;
-    m_bit6 = 0;
+    m_allocation = 0;
+    m_allocated = 0;
+    m_directAccess = 0;
+    m_directAccessEnabled = 0;
+    m_unknown5 = 0;
+    m_unknown6 = 0;
+}
+
+// 0x004ab560; PS2 0x20a800. The common buffer owns the CPU index range only
+// when CreatePrimitiveBuffer allocated it for this object.
+void cPrimitiveBuffer::Delete()
+{
+    if (m_ownsData == 1 && indexBase != 0) {
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        memory->FreeMemory(indexBase);
+        indexBase = 0;
+    }
+}
+
+// 0x004ab850; PS2 0x227400 returns null for the platform stub.
+void *cPS2PrimitiveBuffer::GetHardwareBuffer()
+{
+    return m_d3dBuffer;
+}
+
+// 0x004ab860; PS2 0x226ca0 is platform-specific. Release the shared storage,
+// the D3D index buffer, then clear the allocation flag.
+void cPS2PrimitiveBuffer::Delete()
+{
+    if (m_allocation != 0) {
+        m_allocation->Release();
+        m_allocation = 0;
+    }
+    ReleaseHardwareBuffer();
+    m_allocated = 0;
+}
+
+// 0x004ab890; PS2 0x227410 is a stub returning 1.
+int cPS2PrimitiveBuffer::Open(int first, int count, int)
+{
+    if (count == 0)
+        count = numIndices - first;
+    m_openFirst = first;
+    m_openCount = count;
+    if (m_directAccessEnabled == 1) {
+        m_savedIndexBase = indexBase;
+        BYTE *data;
+        if (m_d3dBuffer->Lock(first, count * 2, &data, 0) != D3D_OK)
+            return 0;
+        indexBase = (unsigned short *)data - m_openFirst;
+    }
+    return 1;
+}
+
+// 0x004ab900; PS2 0x2269b0 reconstructs triangle adjacency instead of copying
+// the PC D3D index range.
+void cPS2PrimitiveBuffer::Close(int write, int)
+{
+    if (write == 1) {
+        int end = m_openCount + m_openFirst;
+        if (nextIndex - indexBase < end)
+            nextIndex = indexBase + end;
+    }
+    if (m_directAccessEnabled == 1) {
+        m_d3dBuffer->Unlock();
+        indexBase = m_savedIndexBase;
+        return;
+    }
+    if (write == 1 && m_d3dBuffer != 0) {
+        // The lock result is written into the first stack argument after its
+        // write flag has been consumed; the PC body passes &parameter_1.
+        BYTE **lockedData = (BYTE **)&write;
+        if (m_d3dBuffer->Lock(m_openFirst, m_openCount * 2, lockedData, 0) == D3D_OK) {
+            memcpy(*lockedData, indexBase + m_openFirst, m_openCount * 2);
+            m_d3dBuffer->Unlock();
+        }
+    }
+}
+
+// 0x004ab9c0; PS2 0x227420 stores this one-bit flag.
+void cPS2PrimitiveBuffer::SetModifiable(int value)
+{
+    m_modifiable = value;
+}
+
+// 0x004e9fa0; PS2 0x227430 is a platform stub.
+extern int gDirectVertexAccess; // 0x00653010
+void cPS2PrimitiveBuffer::SetDirectAccess(int value)
+{
+    m_directAccess = value;
+    m_directAccessEnabled = value;
+    if (gDirectVertexAccess == 0)
+        m_directAccessEnabled = 0;
 }
 
 // 0x004abe50 -- cPS2Texture's ctor, out of line like PS2 __ct__11cPS2TextureFv. The flag-halfword clear is
@@ -938,7 +1026,6 @@ void cPS2Renderer::SetAmbientColour(const float *rgba)
 //     cross-attests the platform-neutral parts (the screen-settings block, the /flag overrides).
 // ============================================================================================
 
-#include <string.h>      // memset / strcpy -- both are inlined by /O2, as they are in the OG
 #include "Application.h" // cApplication::GetApp() + IsEditor() (spine vtable view, slot 5)
 #include "RenderGroup.h" // cRenderGroup + sRenderGroupRec (canonical spine header)
 #include "ScratchName.h" // DAT_553888 -- the shared staging name buffer
@@ -1028,8 +1115,7 @@ struct cRendererInitSlots {
     virtual void v9_();                             // slot 9  (byte 0x24) [inferred] paired w/ slot 8
     virtual void v10() {} virtual void v11() {} virtual void v12() {} virtual void v13() {}
     virtual void v14() {} virtual void v15() {} virtual void v16() {}
-    virtual void *v17_(int a, int b, int c, int d); // slot 17 (byte 0x44) [inferred] (1,12000,0,1)
-                                                    //   -> a vertex-buffer-like object
+    virtual cVertexBuffer *v17_(unsigned flags, int vertices, int uvCount, int dynamic); // slot 17, PAL 0x223bf0
     virtual void v18() {} virtual void v19() {} virtual void v20() {} virtual void v21() {}
     virtual void v22() {} virtual void v23() {} virtual void v24() {} virtual void v25() {}
     virtual void v26() {} virtual void v27() {} virtual void v28() {} virtual void v29() {}
@@ -1051,28 +1137,10 @@ struct cRendererInitSlots {
     virtual void v54() {} virtual void v55() {} virtual void v56() {} virtual void v57() {}
     virtual void v58() {} virtual void v59() {} virtual void v60() {} virtual void v61() {}
     virtual void v62() {} virtual void v63() {}
-    virtual void *v64_(int a, int b);               // slot 64 (byte 0x100) [inferred] (0,size) ->
-                                                    //   an index-buffer-like object
+    virtual cPS2PrimitiveBuffer *v64_(ePrimitiveType type, int numIndices); // slot 64, PAL 0x226850
     virtual void v65() {} virtual void v66() {} virtual void v67() {} virtual void v68() {}
     virtual void *v69_(void *a);                    // slot 69 (byte 0x114) [inferred] fed
                                                     //   this+0x22cd8 (the texture just loaded)
-};
-
-// The object cRenderer slot 64 returns: three vtable slots and a WORD pointer at +0x10 that the
-// fill loops write quads through. Type is NOT attested -- `cInitBufView' is a placeholder.
-struct cInitBufView {
-    virtual void v0() {}
-    virtual int  v1_(int a, int b, int c);          // slot 1 (0,size,1) -> 1 when the lock succeeded
-    virtual int  v2_(int a, int b);                 // slot 2 (1,1) -> the unlock
-    char _pad[0x10 - 0x04];
-    unsigned short *data;                           // +0x10
-};
-
-// The object cRenderer slot 17 returns (only slot 7 is called on it). NOT attested.
-struct cInitVBView {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual int  v7_(int a);                        // slot 7, called with 1
 };
 
 // The object cRenderer slot 69 returns (only slot 9 is called on it). NOT attested.
@@ -1556,16 +1624,16 @@ created:
     texObj = (cInitTexObjView *)vt->v69_((void *)CF4(0x22cd8));  // 0x004aca85
     texObj->v9_(&desc);                                     // 0x004aca91
 
-    cInitVBView *vb;
-    vb = (cInitVBView *)vt->v17_(1, 12000, 0, 1);      // 0x004aca9c
+    cVertexBuffer *vb;
+    vb = vt->v17_(1, 12000, 0, 1);                     // 0x004aca9c
     CF4(0xc7eec) = (unsigned int)vb;
-    vb->v7_(1);                                             // 0x004acaa9
+    vb->SetDirectAccess(1);                                // 0x004acaa9
 
-    cInitBufView *ib;
-    ib = (cInitBufView *)vt->v64_(0, 18000);          // 0x004acab7
+    cPS2PrimitiveBuffer *ib;
+    ib = vt->v64_(PRIMITIVE_TYPE_0, 18000);           // 0x004acab7
     CF4(0xc7ef0) = (unsigned int)ib;
-    if (ib->v1_(0, 18000, 1) == 1) {                        // 0x004acac6  lock
-        unsigned short *w = ib->data;                       // +0x10
+    if (ib->Open(0, 18000, 1) == 1) {                       // 0x004acac6
+        unsigned short *w = ib->indexBase;                  // +0x10
         for (i = 0; i < 3000; i++) {                        // 3000 quads, 6 indices each
             *w++ = (unsigned short)(i * 4);
             *w++ = (unsigned short)(i * 4 + 1);
@@ -1574,14 +1642,14 @@ created:
             *w++ = (unsigned short)(i * 4 + 3);
             *w++ = (unsigned short)(i * 4 + 2);
         }
-        ib->v2_(1, 1);                                      // 0x004acb20  unlock
+        ib->Close(1, 1);                                    // 0x004acb20
     }
 
-    cInitBufView *ib2;
-    ib2 = (cInitBufView *)vt->v64_(0, 0xc00);         // 0x004acb2e
+    cPS2PrimitiveBuffer *ib2;
+    ib2 = vt->v64_(PRIMITIVE_TYPE_0, 0xc00);          // 0x004acb2e
     CF4(0xc7efc) = (unsigned int)ib2;
-    if (ib2->v1_(0, 0xc00, 1) == 1) {
-        unsigned short *w2 = ib2->data;
+    if (ib2->Open(0, 0xc00, 1) == 1) {
+        unsigned short *w2 = ib2->indexBase;
         for (i = 0; i < 512; i++) {                         // 512 quads, same pattern
             *w2++ = (unsigned short)(i * 4);
             *w2++ = (unsigned short)(i * 4 + 1);
@@ -1590,7 +1658,7 @@ created:
             *w2++ = (unsigned short)(i * 4 + 3);
             *w2++ = (unsigned short)(i * 4 + 2);
         }
-        ib2->v2_(1, 1);
+        ib2->Close(1, 1);
     }
     th->FUN_004ec2c0(1);                                    // 0x004acb9c
 

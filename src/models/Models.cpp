@@ -1089,3 +1089,118 @@ void cModel::Render(cRenderObject &obj)
         }
     }
 }
+
+// cModel::RenderDirectly(cRenderObject&) const -- PC 0x004a7510, PAL 0x00209e80.
+// Both twins cull before PreRenderFunc, choose the second detail level from shadow significance,
+// set the renderer's current object/world matrix, and prepare lights before walking the selected
+// groups. The group loop and fade-material save/restore follow the PS2 body; PC uses the same group
+// and material offsets with its +4 ABI shift.
+void cModel::RenderDirectly(cRenderObject &object) const
+{
+    int clipped = gCurrentCamera->m_cullingPlanes.IsSphereClipped(&object.m_position, m_radius);
+    object.m_owner->PreRenderFunc();
+
+    int level = object.m_shadowSignificance < MipScreenSize ? 1 : 0;
+    if (NoMipping == 1 && m_radius > 25.0f)
+        level = 0;
+    if (level >= m_detailCount)
+        level = m_detailCount - 1;
+
+    cDetailLevel *detail = m_detailLevels + level;
+    gpRenderer->currentObject = &object;
+    gpRenderer->SetWorldMatrix(&object.m_orientation, &object.m_position);
+    if (object.m_bbox == 0) {
+        gpRenderer->SetupLights(&object.m_position, m_radius, m_solidShadow, object.m_activeLights);
+    } else {
+        gpRenderer->SetupLights(object.GetCentreOffset(), m_boundingBox->m_unk70,
+                                m_solidShadow, object.m_activeLights);
+    }
+
+    union { float value; unsigned int bits; } fade;
+    fade.value = object.m_fadeAmount;
+    if (fade.bits == 0) {
+        cRenderGroup *group = detail->groups;
+        cRenderGroup *end = group + detail->groupCount;
+        for (; group < end; ++group) {
+            group->m_flag8 = clipped == 0;
+            if ((object.m_flags & 0x10) == 0) {
+                gpRenderer->ProcessAndRenderGeometry(*group);
+            } else {
+                if ((object.m_flags & 0x20) != 0)
+                    gpRenderer->ProcessAndRenderGeometry(*group);
+
+                cTextureBlends oldBlends;
+                short oldMaterial;
+                if (object.m_forcedMaterial != -1) {
+                    oldMaterial = group->f4;
+                    group->f4 = (unsigned short)object.m_forcedMaterial;
+                }
+
+                int hasForcedTexture = object.m_forcedTextureType != -1;
+                if (hasForcedTexture) {
+                    cTextureBlends *blends = &group->m_textureBlends;
+                    oldBlends.m_mapTypes = blends->m_mapTypes;
+                    oldBlends.m_count = blends->m_count;
+                    oldBlends.m_b6 = blends->m_b6;
+                    oldBlends.m_b7 = blends->m_b7;
+                    for (int i = 0; i < 4; ++i) {
+                        oldBlends.m_blends[i].m_mapType = blends->m_blends[i].m_mapType;
+                        oldBlends.m_blends[i].m_state = blends->m_blends[i].m_state;
+                    }
+
+                    blends->m_mapTypes = 0;
+                    blends->m_count = 0;
+                    blends->m_b7 = 1;
+                    if (blends->m_count < 4) {
+                        short slot = blends->m_count++;
+                        blends->m_blends[slot].m_mapType = object.m_forcedTextureType;
+                        blends->m_blends[slot].m_state = object.m_forcedTextureState;
+                        blends->m_mapTypes |= 1U << (object.m_forcedTextureType & 0x1f);
+                    }
+                    gpRenderer->CreateRenderSetup(*group);
+                }
+
+                gpRenderer->ProcessAndRenderGeometry(*group);
+
+                if (hasForcedTexture) {
+                    cTextureBlends *blends = &group->m_textureBlends;
+                    blends->m_mapTypes = oldBlends.m_mapTypes;
+                    blends->m_count = oldBlends.m_count;
+                    blends->m_b6 = oldBlends.m_b6;
+                    blends->m_b7 = oldBlends.m_b7;
+                    for (int i = 0; i < 4; ++i) {
+                        blends->m_blends[i].m_mapType = oldBlends.m_blends[i].m_mapType;
+                        blends->m_blends[i].m_state = oldBlends.m_blends[i].m_state;
+                    }
+                }
+                if (object.m_forcedMaterial != -1)
+                    group->f4 = oldMaterial;
+            }
+        }
+    } else {
+        if (m_fadeGroups != 0)
+            detail = m_fadeGroups;
+        cRenderGroup *group = detail->groups;
+        cRenderGroup *end = group + detail->groupCount;
+        for (; group < end; ++group) {
+            group->m_flag8 = clipped == 0;
+            cMaterial *material = gpRenderer->GetMaterial((short)group->f4);
+            int oldBlendMode = material->props.m_blendMode;
+            unsigned int oldAlphaBits = (unsigned int)material->props.w[17];
+            union { float value; unsigned int bits; } alpha;
+            alpha.bits = oldAlphaBits;
+
+            material->props.m_blendMode = 1;
+            if (oldBlendMode == 1)
+                alpha.value = 1.0f - (1.0f - alpha.value) * (1.0f - object.m_fadeAmount);
+            else
+                alpha.value = object.m_fadeAmount;
+            material->props.w[17] = (int)alpha.bits;
+
+            gpRenderer->ProcessAndRenderGeometry(*group);
+
+            material->props.w[17] = (int)oldAlphaBits;
+            material->props.m_blendMode = oldBlendMode;
+        }
+    }
+}

@@ -16,6 +16,7 @@
 struct cFile;   // File.h (declared-only cross-TU view for the chunk readers)
 
 struct cRenderGroup;
+struct cRenderObject;
 struct Vector;
 
 // Models.cpp, cDetailLevel::Delete and vizReset on PC and PAL (stride 0x14).
@@ -79,6 +80,7 @@ struct cModel {
     static float MipScreenSize; // PC 0x00549bd8, PAL/MAP name
     static int NoMipping;      // PC 0x0058a170, PAL/MAP name
     void Render(struct cRenderObject &object); // PC 0x004a7250, PAL 0x00209a90
+    void RenderDirectly(struct cRenderObject &object) const; // PC 0x004a7510, PAL 0x00209e80
 
     void ReplaceTexture(int oldId, int newId);                    // 0x004a95b0
     void FinaliseRenderGroups();                                  // 0x004a9020

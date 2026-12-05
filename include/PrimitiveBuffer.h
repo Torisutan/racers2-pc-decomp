@@ -1,0 +1,77 @@
+#ifndef LR2_PRIMITIVEBUFFER_H
+#define LR2_PRIMITIVEBUFFER_H
+
+#include "RenderEnums.h"
+
+struct cFile;
+struct IDirect3DIndexBuffer8;
+
+// PC-only shared index storage object. The name is inferred from its Release
+// use; the refcount/data members and offsets are read by 0x4ea3e0.
+struct sPCBufferAllocation {
+    int field00;
+    int field04;
+    int references;                     // +0x08
+    char *data;                         // +0x0c
+    char *next;                         // +0x10
+    void Release();                     // PC 0x004ea3e0
+};
+
+// LR2.MAP: cPrimitiveBuffer and cPS2PrimitiveBuffer. The PC vtables at
+// 0x0053551c / 0x00535538 keep this seven-slot interface order. The PC ABI
+// places the vptr first; the PS2 ABI places it after the common base fields.
+struct cPrimitiveBuffer {
+    virtual void Delete();
+    virtual int Open(int first, int count, int write) = 0;
+    virtual void Close(int write, int finalise) = 0;
+    virtual void SetModifiable(int) = 0;
+    virtual void SetDirectAccess(int) = 0;
+    virtual void Optimise() = 0;
+    virtual void *GetHardwareBuffer() = 0;
+
+    int numIndices;                       // +0x04
+    int m_ownsData;                       // +0x08; Delete frees indexBase when this is 1
+    ePrimitiveType m_type;                // +0x0c; PS2 CreatePrimitiveBuffer stores this at +0x08
+    unsigned short *indexBase;            // +0x10
+    unsigned short *nextIndex;            // +0x14
+
+    cPrimitiveBuffer() { m_ownsData = 0; }
+
+    void StackTriangles(unsigned short *tris, int numTris, int baseVertex,
+                        int strideBytes, int reverseWinding); // 0x00502a90
+    void AddIndicesFromFile(cFile &, int);                     // LR2.MAP: Renderer.cpp
+};
+
+// The PC implementation uses an IDirect3DIndexBuffer8 for the platform buffer.
+// Field roles are from PC Open/Close/Delete/SetDirectAccess bodies and the
+// renderer's 0x30-byte array stride.
+struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
+    virtual void Delete();
+    virtual int Open(int first, int count, int write);
+    virtual void Close(int write, int finalise);
+    virtual void SetModifiable(int);
+    virtual void SetDirectAccess(int);
+    // Optimise remains pure in the PC table, matching the original vtable.
+    virtual void *GetHardwareBuffer();
+
+    cPS2PrimitiveBuffer();
+    void ReleaseHardwareBuffer();       // PC 0x004e9f20 [inferred]
+
+    IDirect3DIndexBuffer8 *m_d3dBuffer;    // +0x18
+    unsigned short *m_savedIndexBase;      // +0x1c
+    sPCBufferAllocation *m_allocation;     // +0x20; reference-counted system-memory storage
+    int m_openFirst;                       // +0x24
+    int m_openCount;                       // +0x28
+    unsigned int m_allocated : 1;          // +0x2c bit 0
+    unsigned int m_directAccess : 1;       // bit 1
+    unsigned int m_directAccessEnabled : 1;// bit 2; Open tests this bit
+    unsigned int m_unknown3 : 1;
+    unsigned int m_modifiable : 1;         // bit 4
+    unsigned int m_unknown5 : 1;
+    unsigned int m_unknown6 : 1;
+};
+
+typedef char PrimitiveBufferSizeCheck[(sizeof(cPrimitiveBuffer) == 0x18) ? 1 : -1];
+typedef char PS2PrimitiveBufferSizeCheck[(sizeof(cPS2PrimitiveBuffer) == 0x30) ? 1 : -1];
+
+#endif

@@ -10,6 +10,7 @@
 void operator delete(void *p);                        // 0x004a41b0
 #include "Maths.h"   // Vector / Quaternion by value (position, orientation, bbox)
 #include "ActiveLights.h"
+#include "TextureBlends.h" // cTextureBlend forced override at +0xac
 
 struct cObject;
 struct cModel;
@@ -34,8 +35,8 @@ struct cRenderObject {
     Quaternion m_orientation;      // +0x8c
     Vector     m_position;         // +0x9c
     int      m_forcedMaterial;     // +0xa8, -1 disables the material override
-    int      m_forcedTextureType;  // +0xac, -1 disables the texture override
-    char     _padB0[4];
+    int      m_forcedTextureType;  // +0xac, map type copied from cTextureBlend
+    sTextureBlendState m_forcedTextureState; // +0xb0, remaining four bytes of that blend
     unsigned int m_flags;          // +0xb4
     float    m_depth;              // +0xb8  depth source without a bbox (cModel::Render) [inferred]
     float    m_shadowSignificance; // +0xbc  cached by RenderShadow

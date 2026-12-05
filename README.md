@@ -26,16 +26,16 @@ Byte-identical: **32.6 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,352 (32.6 %) | 161,487 (15.3 %) |
+| Byte-identical with the original | 2,355 (32.6 %) | 161,623 (15.3 %) |
 | Reimplemented, accepted near-match | 59 | 16,637 |
-| Written, not yet byte-identical | 843 | 345,211 |
-| Not yet written | 3,961 | 533,291 |
+| Written, not yet byte-identical | 844 | 345,778 |
+| Not yet written | 3,957 | 532,588 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,623
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,622
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -104,7 +104,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 7/10 | 24.2 % |
 | `src/collision/ScSphere.cpp` | 2/4 | 29.7 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 2/5 | 3.9 % |
+| `src/collision/ScTriangle.cpp` | 4/7 | 8.9 % |
 | `src/control/ControlGeneric.cpp` | 16/25 | 19.5 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 2/6 | 9.3 % |
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 11/23 | 28.3 % |
-| `src/render/Rendering.cpp` | 78/105 | 30.2 % |
+| `src/render/Rendering.cpp` | 79/106 | 30.2 % |
 | `src/render/VertexBuffers.cpp` | 14/17 | 65.3 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
@@ -272,7 +272,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/unknown/tu_004132c0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004653b0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004d62b0.cpp` | 1/1 | 100.0 % |
-| `src/unknown/tu_004e2850.cpp` | 22/27 | 10.5 % |
+| `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
 | `src/video/PlayMovie.cpp` | 2/8 | 14.1 % |
 | `src/viz/VisualizationObjects.cpp` | 12/15 | 62.1 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 7/9 | 55.7 % |

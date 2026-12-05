@@ -171,7 +171,7 @@ void cShootingStars::InitialiseObject()
     renderGroup->f0 = 0;
     renderGroup->f2 = 0;
     renderGroup->fc = (cVertexBuffer *)gpRenderer->CreateVertexBuffer(0xd, count * 4, 1, 1);
-    renderGroup->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer(0, count * 6);
+    renderGroup->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, count * 6);
     cTextureBlends &blends = renderGroup->m_textureBlends;
     blends.m_mapTypes = 0;
     blends.m_count = 0;
@@ -188,7 +188,7 @@ void cShootingStars::InitialiseObject()
     renderGroup->m_flag5 = 1;
     renderGroup->m_flag6 = 1;
     cPrimitiveBuffer *buffer = renderGroup->f10;
-    if (buffer->Lock_v01(0, count * 6, 1) == 1) {
+    if (buffer->Open(0, count * 6, 1) == 1) {
         unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(
             count * 12, "Temp indices");
         short base = 0;
@@ -205,7 +205,7 @@ void cShootingStars::InitialiseObject()
         memcpy(buffer->nextIndex, indices, count * 12);
         buffer->nextIndex += count * 6;
         cMemorySystem::GetMemorySys()->FreeMemory(indices);
-        buffer->Unlock_v02(1, 1);
+        buffer->Close(1, 1);
     }
     cRGBA starColour = {0, 0xb0, 0xff, 0};
     colour = starColour;

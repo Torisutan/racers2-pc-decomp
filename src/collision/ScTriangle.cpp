@@ -92,6 +92,64 @@ int scColl::FindPoint(const scVertex *vertex) const
     return -1;
 }
 
+int scColl::FindEdge(const scVertex *v0, const scVertex *v1) const
+{
+    int remaining = edgeCount;
+    const scEdge *edge = edges;
+    while (remaining > 0) {
+        if (edge->v0 == v0 && edge->v1 == v1)
+            return edgeCount - remaining;
+        --remaining;
+        ++edge;
+    }
+    return -1;
+}
+
+int scColl::FindPlaneWithEdge(const scVertex *v0, const scVertex *v1) const
+{
+    scTriangle *const *plane = planes;
+    for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+        const scVertex *const *vertex = (*plane)->vertices;
+        for (int i = 0; i < 3; ++i, ++vertex) {
+            if (*vertex == v0 || *vertex == v1)
+                return planeCount - remaining;
+        }
+    }
+    return -1;
+}
+
+void scColl::ReleasePointContacts(const scVertex *v0, const scVertex *v1)
+{
+    int remaining = pointCount;
+    scVertex *const *point = points;
+    while (remaining > 0) {
+        if (*point == v0) {
+            int slot = pointCount - remaining;
+            if (slot >= 0) {
+                pointFreeLinks[slot] = pointFreeHead;
+                pointFreeHead = slot;
+                --pointCount;
+            }
+            break;
+        }
+        --remaining;
+        ++point;
+    }
+
+    remaining = pointCount;
+    point = points;
+    while (remaining > 0 && *point != v1) {
+        --remaining;
+        ++point;
+    }
+    if (remaining > 0) {
+        int slot = pointCount - remaining;
+        pointFreeLinks[slot] = pointFreeHead;
+        pointFreeHead = slot;
+        --pointCount;
+    }
+}
+
 // PC0x0050b910, PAL0x0022b6a0.
 cCollisionInfo *scColl::AddPointCollision(const scVertex *vertex)
 {
@@ -122,7 +180,30 @@ int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &norm
 int __cdecl AddSphereEdgeContact(const scTriangle *triangle, const scSphere &sphere,
                                  const scVertex *from, const scVertex *to,
                                  const Vector &edgeOffset, const scVertex *start,
-                                 float fraction, scColl &coll); // 0x0050bc70 [inferred]
+                                 float fraction, scColl &coll) // 0x0050bc70 [inferred]
+{
+    cCollisionInfo *contact = coll.AddEdgeCollision(from, to, 0);
+    if (!contact)
+        return 0;
+    contact->f4a |= 2;
+    contact->f4a = (contact->f4a & 3) | ((triangle - pTrianglesArray) << 2);
+
+    scVertex interpolated;
+    interpolated.Interpolate(*from, *to, fraction);
+    contact->hitPoint = interpolated.m_a;
+    contact->normal = interpolated.m_b;
+
+    const float normalSquared = contact->normal.Dot(contact->normal);
+    if (normalSquared < 1.0e-5f)
+        return 0;
+    const float inverseLength = 1.0f / -static_cast<float>(sqrt(normalSquared));
+    contact->normal.x *= inverseLength;
+    contact->normal.y *= inverseLength;
+    contact->normal.z *= inverseLength;
+    contact->normalCopy = contact->normal;
+    contact->dist = sphere.FindCollisionDepth(contact->hitPoint, contact->normalCopy);
+    return 1;
+}
 
 // PC0x0050ba00; PAL fills this record in scTriangle::Intersect after AddPlaneCollision.
 int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &normal,

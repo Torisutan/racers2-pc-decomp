@@ -299,7 +299,8 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
 {
     cGeneralMobile *mobile = info->m_mobile;
     {
-        Vector offset = *mobile->m_physics->GetPosition();
+        Vector offset;
+        offset = *mobile->m_physics->GetPosition();
         offset -= m_polygon.centre;
         const float distance = offset.Dot(offset);
         distanceSquared = distance;
@@ -334,7 +335,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
     } else if (to == 0.0f) {
         point = current;
     } else {
-        if (!((from < 0.0f && to > 0.0f) || (from > 0.0f && to < 0.0f)))
+        if (((from >= 0.0f || to <= 0.0f) && (from <= 0.0f || to >= 0.0f)))
             return 0;
         const Vector travel = Difference(current, previousPosition);
         const float fraction = from / Dot(travel, m_polygon.normal);

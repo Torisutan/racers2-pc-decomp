@@ -224,17 +224,17 @@ void cPS2Renderer::CreateRenderSetup(cRenderGroup &group)
             do {
                 int mapType = blends->m_blends[i].m_mapType;
                 if ((availableMapTypes & (1u << mapType)) == 0) {
-                    short j = 0;
-                    while (j < count && blends->m_blends[j].m_mapType != mapType)
-                        ++j;
-                    if (j < count) {
-                        if (j < count - 1) {
-                            do {
-                                blends->m_blends[j] = blends->m_blends[j + 1];
-                                ++j;
-                            } while (j < blends->m_count - 1);
+                    for (short j = 0; j < count; ++j) {
+                        if (blends->m_blends[j].m_mapType == mapType) {
+                            if (j < count - 1) {
+                                do {
+                                    blends->m_blends[j] = blends->m_blends[j + 1];
+                                    ++j;
+                                } while (j < blends->m_count - 1);
                         }
-                        --blends->m_count;
+                            --blends->m_count;
+                            break;
+                        }
                     }
                     blends->m_mapTypes &= ~(1u << mapType);
                 }
