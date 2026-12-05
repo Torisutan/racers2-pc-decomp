@@ -246,18 +246,14 @@ cRegisterFlare gRegisterFlare;   // 0x0056ccf0
 //
 // **NOT CLAIMED: the calls to 0x00401410, 0x004a2e20 and the vtable address are masked relocs, so a byte
 // match is not evidence for any of those targets.**
-extern int cFlare_vt;                // 0x00531054 -- cFlare's own vtable; slots NOT read
+//
+// De-rawed 2026-12-05: written as the dev's `new cFlare(init)` with the inline cFlare ctor (cFlare.h). The
+// handle-then-vptr order is MSVC's own (mem-initializers run before the vptr store; the PS2 twin 0x35bb20
+// stores the vptr first because CodeWarrior orders it the other way). cFlare vtable = 0x00531054.
 
 void *cRegisterFlare::MakeGameObj(int version, void *initData)
 {
-    cFlare *obj = (cFlare *)::operator new(0x5c);
-    if (obj != 0) {
-        new ((cObject *)obj) cObject(eObjType(9), (sInitCObject *)initData, 0);
-        obj->m_handle = -1;
-        *(int *)obj = (int)&cFlare_vt;
-        return obj;
-    }
-    return 0;
+    return new cFlare((sInitCObject *)initData);
 }
 
 // ---------------------------------------------------------------------------------------------------

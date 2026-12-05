@@ -45,6 +45,10 @@ typedef char _chk_sInitFlareObj[(sizeof(sInitFlareObj) == 0x4c) ? 1 : -1];
 typedef char _chk_sInitFlareCircle[(sizeof(sInitFlareCircle) == 0x54) ? 1 : -1];
 
 struct cFlare : cObject {
+    // Inline (no PC/PS2 body of its own): both MakeGameObj twins inline it -- base cObject(eObjType 9),
+    // m_handle = -1, and the compiler's cFlare vptr store (PS2 0x35bb20; PC 0x0043c600).
+    cFlare(sInitCObject *init) : cObject(eObjType(9), init, 0), m_handle(-1) {}
+
     // 0x0043c650 (slot 4; PS2 InitialiseObject__6cFlareFv 0x35bc20) -- if no flare is active yet
     // (@+0x58 == -1), build an sInitFlare from the descriptor at @+0x44 and start one; then the base init.
     void InitialiseObject();
