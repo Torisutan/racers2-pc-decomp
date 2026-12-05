@@ -787,7 +787,7 @@ void cGameManager::ResetInGameManagers()
         m1->objSlot4();
     cEffectsManager *m2 = m_effectsMgr;
     if (m2 != 0)
-        m2->InitialiseObject();
+        m2->objSlot4();                    // InitialiseObject (slot 4)
     ((cEffectFlameTrails *)m_effectsMgr->flameTrails)->Reset();
 }
 

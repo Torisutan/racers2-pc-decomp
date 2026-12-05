@@ -27,8 +27,10 @@ struct cGeyserE       { void Update(); void Render(); void ShutDownA(); void Shu
 struct cFireworkE     { void Update(); void Render(); void ShutDownA(); void ShutDownB(); // 75af0/75b20/75ad0/75a90
                         cFireworkE(); void Initialise(); };                // 475a50 / 475ab0
 
-struct cEffectsManager : cObjectG {
-    char           pad04[0x58 - 0x04];  // +0x04..0x57
+// A real cObject subclass (PS2 InitialiseObject__15cEffectsManagerFv calls InitialiseObject__7cObjectFv on
+// `this` and tests the cObject control word): the four overrides fill the cObject slots 4/6/7/12, named
+// objSlotN after the spine convention (Object.h: the real names are the base's non-virtual views).
+struct cEffectsManager : cObject {
     cEffectChild  *carSmoke;            // +0x58
     cEffectWind   *wind;                // +0x5c
     cEffectChild  *sparkles;            // +0x60
@@ -43,10 +45,10 @@ struct cEffectsManager : cObjectG {
     cEffectChild  *flares;              // +0x84
     cEffectChild  *flameTrails;         // +0x88
 
-    virtual void InitialiseObject();          // slot 4 (0x00470ce0)
-    virtual int UpdateObject(float dt);       // slot 6 (0x00471080)
-    virtual void ShutDownObject();            // slot 7 (0x00470f50)
-    virtual void Render();                    // slot 12 (0x00471100)
+    virtual void objSlot4();                  // InitialiseObject, slot 4 (0x00470ce0)
+    virtual int  objSlot6(float dt);          // UpdateObject(float), slot 6 (0x00471080)
+    virtual void objSlot7();                  // ShutDownObject, slot 7 (0x00470f50)
+    virtual void objSlot12();                 // Render, slot 12 (0x00471100)
     virtual ~cEffectsManager();               // slot 0 dtor (0x00470cd0), ??_G (0x00470cb0)
 };
 

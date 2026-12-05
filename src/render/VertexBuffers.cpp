@@ -5,7 +5,7 @@
 #include "Application.h"
 #include <string.h>
 
-extern int gDirectVertexAccess; // 0x00653010 [inferred], gates direct buffer access
+#include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010
 
 // 0x004e9f20. The index-buffer wrapper owns one IDirect3DIndexBuffer8 reference.
 void cPS2PrimitiveBuffer::ReleaseHardwareBuffer()

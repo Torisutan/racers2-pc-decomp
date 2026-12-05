@@ -8,7 +8,7 @@
 #include "DustPuffs.h"    // cEffectDustPuffs  (+0x78, new 0x810)
 #include "FlareFX.h"      // cEffectFlares     (+0x84, new 0x1818)
 #include "FlameTrail.h"   // cEffectFlameTrails(+0x88, new 0x4440)
-#include "Particles.h"    // gParticleManager @0x0067a318 -- the lazy-init guard reads its +8
+#include "Particles.h"    // gParticleManager @0x0067a318 -- the lazy-init guard reads its cObject `active` bit
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -19,15 +19,15 @@ cEffectsManager::~cEffectsManager() {}
 
 // cEffectsManager::InitialiseObject()  (OG 0x00470ce0, slot 4; PS2 cEffectsManager::InitialiseObject
 // @0x2cf650) -- build all 13 sub-effects, once. The whole construction block is skipped when the cObject
-// "already built" flag (bit 0x800000 of the dword @+8) is set, so a re-init only runs the tail: the base
+// "already built" flag (m_objControl bit 0x800000) is set, so a re-init only runs the tail: the base
 // cObject init, the explosion manager's Initialise, a Reset of the three skid-trail flavours (note the
 // order -- skidmarks, ICE CRACKS, then cork furrow, which is NOT the creation order) and a dust-puff purge.
 //
 // The compiler inlines the car smoke, sparkles and flares constructors as a field clear and a vptr store.
-void cEffectsManager::InitialiseObject()
+void cEffectsManager::objSlot4()
 {
-    if ((*(unsigned int *)((char *)this + 8) & 0x800000) == 0) {
-        if (*(int *)((char *)&gParticleManager + 8) & 1)
+    if ((m_objControl & 0x800000) == 0) {
+        if (((cObject *)&gParticleManager)->m_control.active)   // cParticleManager is a cObject (EngineLinking.cpp spelling)
             gParticleManager.InitialiseObject();
 
         cEffectWind *wd = (cEffectWind *)::operator new(0x3c);
@@ -79,7 +79,7 @@ void cEffectsManager::InitialiseObject()
         cExplosionMgrE *ex = (cExplosionMgrE *)::operator new(0xd0);
         explosion = ex != 0 ? new (ex) cExplosionMgrE() : 0;
     }
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
     explosion->Initialise();
     ((cEffectSkidmarks *)skidmarks)->Reset();
     ((cEffectSkidmarks *)iceCracks)->Reset();
@@ -90,7 +90,7 @@ void cEffectsManager::InitialiseObject()
 // cEffectsManager::UpdateObject(float)  (OG 0x00471080, slot 6; PS2 cEffectsManager::UpdateObject @0x2cfb10)
 // -- tick every sub-effect in fixed order (cEffectRenderer subclasses via their virtual Update, the rest via a
 // direct Update); returns 1.
-int cEffectsManager::UpdateObject(float dt)
+int cEffectsManager::objSlot6(float dt)
 {
     wind->Update();
     carSmoke->Update();
@@ -110,7 +110,7 @@ int cEffectsManager::UpdateObject(float dt)
 // cEffectsManager::ShutDownObject()  (OG 0x00470f50, slot 7; PS2 @0x2cf9b0) -- shut down and free every
 // sub-effect (reverse-ish creation order), then run the cObject base teardown. The cEffectRenderer subclasses
 // use their virtual Shutdown (slot 4) + a raw ::operator delete; the others use direct teardown calls.
-void cEffectsManager::ShutDownObject()
+void cEffectsManager::objSlot7()
 {
     explosion->ShutDown();
     ::operator delete(explosion);
@@ -139,12 +139,12 @@ void cEffectsManager::ShutDownObject()
     carSmoke->Shutdown();
     ::operator delete(carSmoke);
     ::operator delete(wind);
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cEffectsManager::Render()  (OG 0x00471100, slot 12; PS2 cEffectsManager::Render @0x2cfc00) -- render each
 // sub-effect (cEffectRenderer subclasses via their virtual Render, slot 2; explosion/geyser/firework direct).
-void cEffectsManager::Render()
+void cEffectsManager::objSlot12()
 {
     carSmoke->Render();
     sparkles->Render();
