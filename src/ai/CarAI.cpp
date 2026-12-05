@@ -4,8 +4,11 @@
 #include "AISystem.h"   // cAISupervisor::FindWhereIAm (cross-TU call target)
 #include "Maths.h"      // Vector, Quaternion::CreateLineOfSightOri
 #include "Random.h"     // cRandomWrapper::GetRandomWrapper (UseNemesis inlines its LCG)
+#include "PoolConstants.h"   // PC Nemesis body uses the pooled 1.0f and 4.0f constants
+#include "MobilePhysics.h"   // cAtomPhysics::m_owner in the UseStealth target-state walk
 #include "LegoCar.h"    // cLegoCar -- the driven mobile (racer back-link @+0x1bc, MrHatesHatesYouAll)
 #include "LegoRacer.h"
+#include "LegoWeapon.h" // cLegoWeapon::m_kind (DoRageUsage)
 #include "RaceData.h"
 #include <math.h>
 // Local externs rather than IntConstants.h / WeaponNemesis.h: a same-name/same-type declaration
@@ -49,7 +52,6 @@ struct sCarAIMobileHead { virtual void h0(); char _pad[0x54]; };   // own vtable
 struct cCarAIMobile : sCarAIMobileHead, cCarAIPerceptionView {};    // perception secondary base @ +0x58
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // AI tuning globals (PC reads these; the PS2 build folds them into the literal `x + 0.75`). [inferred names]
 extern float g_one532084;   // scale factor (== 1.0 at runtime)  [inferred]
@@ -130,11 +132,10 @@ int cCarAIObject::IsTrackAIIsCrapAt()
 void cCarAIObject::UseCorkscrew(int use)
 {
     StandardProjectileUsage();
-    if (use != 0 && (*(unsigned char *)((char *)this + 0x5d) & 8) == 0 &&
-        g_one532084 * *(float *)((char *)this + 0x244) + g_one532084 * g_pt75_52f498 <
-            *(float *)((char *)this + 0x2e0)) {
-        *(unsigned char *)((char *)this + 0x5d) |= 8;
-        *(unsigned int *)((char *)this + 0x2e4) = 0x3f800000;
+    if (use != 0 && m_control.m_driving.useWeapon == 0 &&
+        g_one532084 * m_targetDist + g_one532084 * g_pt75_52f498 < m_aheadDist) {
+        m_control.m_driving.useWeapon = 1;
+        m_weaponTimerBits = 0x3f800000;
     }
 }
 
@@ -156,7 +157,7 @@ void cCarAIObject::SwitchingToAIControl()
     m_forwards = 1;
     m_cutSceneState = 0;
     for (sAITargetSlot *p = m_targets; p != &m_targets[32]; p++) {
-        p->a = 0;
+        p->m_distance = 0.0f;
         p->b = 0;
         p->c = 0;
     }
@@ -196,22 +197,21 @@ void cCarAIObject::MrHatesHatesYouAll()
 void cCarAIObject::UseStealth(int use)
 {
     if (use == 0) {
-        *(unsigned char *)((char *)this + 0x5d) |= 8;
-        *(int *)((char *)this + 0x2e4) = DAT_005320b4;
+        m_control.m_driving.useWeapon = 1;
+        m_weaponTimerBits = DAT_005320b4;
         return;
     }
     int i = 0;
-    if (0 < *(int *)((char *)this + 0x1f4)) {
+    if (0 < m_numTargets) {
         do {
-            unsigned int v = *(unsigned int *)(*(int *)(*(int *)((char *)this + 0x7c + i * 0xc) + 4) + 8)
-                             >> 0xd & 0xff;
+            unsigned int v = (m_targets[i].c->m_owner->m_objControl >> 0xd) & 0xff;
             if (v == 3 || v == 4) {
-                *(unsigned char *)((char *)this + 0x5d) |= 8;
-                *(int *)((char *)this + 0x2e4) = DAT_005320b4;
-                i = *(int *)((char *)this + 0x1f4);
+                m_control.m_driving.useWeapon = 1;
+                m_weaponTimerBits = DAT_005320b4;
+                i = m_numTargets;
             }
             i = i + 1;
-        } while (i < *(int *)((char *)this + 0x1f4));
+        } while (i < m_numTargets);
     }
 }
 
@@ -329,28 +329,27 @@ void cCarAIObject::UseBloodhound(int use)
 // encoding loads 0x53383c, 0x533838, 0x533834 in that order. So m_GrowTime it is; the twin differs.
 void cCarAIObject::UseNemesis(int fire)
 {
-    if (*(int *)((char *)this + 0x308) != 0) {
-        *(unsigned char *)((char *)this + 0x5d) |= 8;
+    if (m_heldWeapon != 0) {
+        m_control.m_driving.useWeapon = 1;
         if (fire == 0) {
-            *(int *)((char *)this + 0x2e4) = DAT_005320b4;   // 0.1f, stored as its bit pattern
+            m_weaponTimerBits = DAT_005320b4;   // 0.1f, stored as its bit pattern
             return;
         }
-        float hi = 1.0f - *(float *)((char *)this + 0x24c);
-        unsigned int *c = (unsigned int *)cRandomWrapper::GetRandomWrapper();
+        float hi = 1.0f - m_skill;
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
         float v = -hi;
-        if (c[0x12] != 0) {
-            unsigned int s = c[0] * c[4] + c[1];
-            c[4] = s;
+        if (random->m_randomEnabled != 0) {
+            sRStreamFull *stream = &random->a0;
+            unsigned int s = stream->m_mult * stream->m_state + stream->m_inc;
+            stream->m_state = s;
             union { unsigned int u; float f; } bits;
-            bits.u = (c[3] & s) | c[2];
+            bits.u = (stream->m_mask & s) | stream->m_biasBits;
             v = (bits.f - 1.0f) * (hi - v) + v;
         }
-        *(float *)((char *)this + 0x2e4) = v * 4.0f + (m_GrowTime - 1.0f);
+        m_weaponTimer = v * g_four5303a4 + (m_GrowTime - g_one52f2d0);
     }
 }
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon + g_weaponsManager @0x005544a4
-#include "PoolConstants.h"   // g_one532084 (rage threshold, 1.0f), g_half52f408, g_one52f2d0, g_fifth52f6e4
-
 // cCarAIObject::DoRageUsage()  (OG 0x00458be0, 0x108; PS2 DoRageUsage__12cCarAIObjectFv 0x280350)
 // -- body-confirmed. Two independent decisions per frame, both writing bits of the AI intent byte @+0x5d.
 //
@@ -359,46 +358,42 @@ void cCarAIObject::UseNemesis(int fire)
 // each frame of changing its mind about firing. The RNG's enable flag (+0x48) short-circuits to 0.0, which
 // is below the threshold, so a disabled RNG always clears.
 //
-// SECOND: a hysteresis latch at +0x2bc on whether to rage. It arms when the rage meter (+0x2e0) exceeds
-// half the threshold plus the accumulated value at +0x244 AND the racer's own speed (+0x190) beats half of
-// +0x24c; it disarms only once the meter falls below the full threshold. The latch then drives bit 0x10.
+// SECOND: a hysteresis latch at +0x2bc on whether to rage. It arms when the ahead-distance (+0x2e0) exceeds
+// half a unit plus the target distance (+0x244) AND half the AI skill (+0x24c) is below the racer's rage
+// value (+0x190); it disarms only once the ahead-distance falls below 1.0. The latch then drives bit 0x10.
 //
 // NOTE the threshold global g_one532084 is 1.0f, so PS2 folds it out entirely (its decompile shows a bare
 // `+ 0.5` and `< 1.0`). The PC build keeps both multiplications, which is what tells us the source names the
 // constant rather than writing literals.
 void cCarAIObject::DoRageUsage()
 {
-    char *t = (char *)this;
-    // NOT hoisted into a local: the OG reloads the racer pointer at each use (mov eax,[eax+444] / push eax).
-    // Caching it costs a callee-saved push.
     cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
-        *(cLegoRacer **)(*(char **)(t + 0x58) + 0x1bc));
-    if (w != 0 && *(int *)((char *)w + 0x180) == 4 && (*(unsigned char *)(t + 0x5d) & 8) != 0) {
-        unsigned int *r = (unsigned int *)cRandomWrapper::GetRandomWrapper();
-        if (r[0x12] != 0) {
-            // increment as the LEFT operand, so it is loaded before the multiply (the FireWorks lever)
-            unsigned int v = r[1] + r[4] * r[0];
-            r[4] = v;
-            unsigned int bits = (r[3] & v) | r[2];
-            if (g_fifth52f6e4 <= *(float *)&bits - g_one52f2d0)
-                goto done;
+        ((cLegoCar *)m_mobile)->racer);
+    if (w != 0 && w->m_kind == 4 && m_control.m_driving.useWeapon != 0) {
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        float value = g_zero52f2f0;
+        if (random->m_randomEnabled != 0) {
+            unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
+            random->a0.m_state = state;
+            union { unsigned int bits; float value; } result;
+            result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
+            value = result.value - g_one52f2d0;
         }
-        *(unsigned char *)(t + 0x5d) = *(unsigned char *)(t + 0x5d) & 0xf7;
+        if (value < 0.2f)
+            m_control.m_driving.useWeapon = 0;
     }
-done:
-    if (*(int *)(t + 0x2bc) == 0) {
-        if (g_one532084 * g_half52f408 + g_one532084 * *(float *)(t + 0x244) < *(float *)(t + 0x2e0)
-            && *(float *)(t + 0x24c) * g_half52f408 <
-               *(float *)(*(char **)(*(char **)(t + 0x58) + 0x1bc) + 0x190))
-            *(int *)(t + 0x2bc) = 1;
-    } else if (*(float *)(t + 0x2e0) < g_one532084) {
-        *(int *)(t + 0x2bc) = 0;
+    if (m_i2bc == 0) {
+        if (g_one532084 * g_half52f408 + g_one532084 * m_targetDist < m_aheadDist &&
+            m_skill * g_half52f408 < ((cLegoCar *)m_mobile)->racer->m_rage)
+            m_i2bc = 1;
+    } else if (m_aheadDist < g_one532084) {
+        m_i2bc = 0;
     }
-    if (*(int *)(t + 0x2bc) != 0) {
-        *(unsigned char *)(t + 0x5d) = *(unsigned char *)(t + 0x5d) | 0x10;
+    if (m_i2bc != 0) {
+        m_control.m_driving.flag4 = 1;
         return;
     }
-    *(unsigned char *)(t + 0x5d) = *(unsigned char *)(t + 0x5d) & 0xef;
+    m_control.m_driving.flag4 = 0;
 }
 
 // cCarAIObject::UseThunderball(int)  (OG 0x00458e70, 0x14d; PS2 UseThunderball__12cCarAIObjectFi 0x280710)
@@ -414,51 +409,46 @@ done:
 // instead -- TWO separate RNG draws, the first choosing whether to delay and the second sizing it.
 void cCarAIObject::UseThunderball(int allowRandomDelay)
 {
-    char *t = (char *)this;
     float nCount = g_zero52f2f0;
     float fCount = g_zero52f2f0;
-    // Count NOT hoisted into a local: the OG keeps it in a scratch register (eax) and copies it to the
-    // loop counter, where a named local burns a callee-saved register instead (we were pushing ebx+edi).
-    if (0 < *(int *)(t + 0x1f4)) {
-        float *e = (float *)(t + 0x74);
-        int n = *(int *)(t + 0x1f4);
-        do {
-            if ((char)(*(unsigned *)(*(int *)((int)e[2] + 4) + 8) >> 0xd) == 3) {
-                // constant on the LEFT, matching the OG's compare
-                if (g_4096_5320b0 <= *e)
-                    fCount = fCount + g_one52f2d0;
-                else
-                    nCount = nCount + g_one52f2d0;
-            }
-            e = e + 3;
-            n--;
-        } while (n != 0);
+    for (int i = 0; i < m_numTargets; i++) {
+        sAITargetSlot &target = m_targets[i];
+        if ((unsigned char)(target.c->m_owner->m_objControl >> 0xd) == 3) {
+            if (target.m_distance < g_4096_5320b0)
+                nCount = nCount + g_one52f2d0;
+            else
+                fCount = fCount + g_one52f2d0;
+        }
     }
 
-    if (*(float *)(t + 0x240) * g_quarter52f49c + *(float *)(t + 0x250) * g_quarter52f49c
-        < (nCount * g_ten52f3e4 + fCount * g_five530930) * g_seventieth532208) {
-        *(unsigned char *)(t + 0x5d) = *(unsigned char *)(t + 0x5d) | 8;
+    if (m_f240 / 4.0f + m_f250 / 4.0f
+        < (fCount * 5.0f + nCount * 10.0f) / 70.0f) {
+        m_control.m_driving.useWeapon = 1;
         if (allowRandomDelay != 0) {
-            unsigned int *r = (unsigned int *)cRandomWrapper::GetRandomWrapper();
-            if (r[0x12] != 0) {
-                unsigned int v = r[1] + r[4] * r[0];
-                r[4] = v;
-                unsigned int bits = (r[3] & v) | r[2];
-                if (g_pt3_52fa18 <= *(float *)&bits - g_one52f2d0) {
-                    r = (unsigned int *)cRandomWrapper::GetRandomWrapper();
-                    if (r[0x12] == 0) {
-                        *(float *)(t + 0x2e4) = g_zero52f2f0 + g_one52f2d0;
-                        return;
-                    }
-                    v = r[1] + r[4] * r[0];
-                    r[4] = v;
-                    unsigned int b2 = (r[3] & v) | r[2];
-                    *(float *)(t + 0x2e4) = (*(float *)&b2 - g_one52f2d0) + g_one52f2d0;
-                    return;
+            cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+            float value = g_zero52f2f0;
+            if (random->m_randomEnabled != 0) {
+                unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
+                random->a0.m_state = state;
+                union { unsigned int bits; float value; } result;
+                result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
+                value = result.value - g_one52f2d0;
+            }
+            if (g_pt3_52fa18 <= value) {
+                random = cRandomWrapper::GetRandomWrapper();
+                value = g_zero52f2f0;
+                if (random->m_randomEnabled != 0) {
+                    unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
+                    random->a0.m_state = state;
+                    union { unsigned int bits; float value; } result;
+                    result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
+                    value = result.value - g_one52f2d0;
                 }
+                m_weaponTimer = value + g_one52f2d0;
+                return;
             }
         }
-        *(int *)(t + 0x2e4) = DAT_005320b4;
+        m_weaponTimerBits = DAT_005320b4;
     }
 }
 
@@ -587,56 +577,54 @@ struct cPerceivedView {
 // quadrant 3 when moving left.
 void cCarAIObject::UpdateDesiredPathOffset()
 {
-    char *t = (char *)this;
-    int  i = 0;
-    int  blocked = 0;
+    bool blocked = false;
 
-    if (g_pt9_532068 < *(float *)(t + 0x314))
-        *(float *)(t + 0x314) = g_pt9_532068;
-    else if (*(float *)(t + 0x314) < -g_pt9_532068)
-        *(float *)(t + 0x314) = -g_pt9_532068;
+    if (g_pt9_532068 < m_desiredPathOffset)
+        m_desiredPathOffset = g_pt9_532068;
+    else if (m_desiredPathOffset < -g_pt9_532068)
+        m_desiredPathOffset = -g_pt9_532068;
 
-    float want = *(float *)(t + 0x314);
-    float have = *(float *)(t + 0x310);
+    float want = m_desiredPathOffset;
+    float have = m_pathOffset;
     if (g_pt05_52fae0 < want - have || want - have < g_negpt05_5321f8) {
-        cPathMobileView *mob = (cPathMobileView *)(*(char **)(t + 0x58) + 0x58);
-        float *m = mob->GetMatrix();
+        cMobilePhysics *mobile = (cMobilePhysics *)m_mobile;
+        Matrix *m = mobile->GetRotationMat();
         Vector right;
-        right.x = m[2];
-        right.y = m[5];
-        right.z = m[8];
-        m = mob->GetMatrix();
+        right.x = m->m[2];
+        right.y = m->m[5];
+        right.z = m->m[8];
+        m = mobile->GetRotationMat();
         Vector fwd;
-        fwd.x = m[1];
-        fwd.y = m[4];
-        fwd.z = m[7];
-        while (i < *(int *)(t + 0x1f4) && blocked == 0) {
-            char *e = t + 0x74 + i * 0xc;
-            if ((char)(*(unsigned *)(*(int *)(*(int *)(e + 8) + 4) + 8) >> 0xd) == 3
-                && *(float *)e < g_aiPerceptRangeSq56f7c8) {
-                Vector *op = ((cPerceivedView *)*(char **)(e + 8))->GetPos();
+        fwd.x = m->m[1];
+        fwd.y = m->m[4];
+        fwd.z = m->m[7];
+        int i = 0;
+        while (i < m_numTargets && !blocked) {
+            sAITargetSlot &target = m_targets[i];
+            if ((unsigned char)(target.c->m_owner->m_objControl >> 0xd) == 3 &&
+                target.m_distance < g_aiPerceptRangeSq56f7c8) {
+                Vector *op = target.c->GetPosition();
                 Vector at;
                 at.x = op->x;
                 at.y = op->y;
                 at.z = op->z;
-                Vector *mp = mob->GetPos();
+                Vector *mp = mobile->GetPosition();
                 at.x = at.x - mp->x;
                 at.y = at.y - mp->y;
                 at.z = at.z - mp->z;
-                int q = ((cAIObject *)this)->FindQuadrant(right, at, fwd);
+                int q = FindQuadrant(right, at, fwd);
                 if (have <= want) {
                     if (q == 1)
-                        blocked = 1;
+                        blocked = true;
                 } else if (q == 3) {
-                    blocked = 1;
+                    blocked = true;
                 }
             }
             i++;
         }
     }
-    if (blocked == 0)
-        *(float *)(t + 0x310) = *(float *)(t + 0x310)
-                              - (*(float *)(t + 0x310) - *(float *)(t + 0x314)) * g_pt05_53205c;
+    if (!blocked)
+        m_pathOffset = m_pathOffset - (m_pathOffset - m_desiredPathOffset) * g_pt05_53205c;
 }
 
 // cCarAIObject::DoCheckpointInteraction()  (OG 0x00458160, 0x1d9; PS2

@@ -360,7 +360,7 @@ void cAISupervisor::ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile 
     if (obj != 0) {
         obj->m_mobile = to;
         for (sAITargetSlot *p = obj->m_targets; p != &obj->m_targets[32]; p++) {
-            p->a = 0;
+            p->m_distance = 0.0f;
             p->b = 0;
             p->c = 0;
         }

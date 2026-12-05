@@ -70,7 +70,7 @@ void cMechAIObject::ResetObject()
     m_i1f8 = 1;
 
     for (sAITargetSlot *target = m_targets; target != m_targets + 32; ++target) {
-        target->a = 0;
+        target->m_distance = 0.0f;
         target->b = 0;
         target->c = 0;
     }

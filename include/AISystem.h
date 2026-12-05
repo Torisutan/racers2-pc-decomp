@@ -63,7 +63,8 @@ struct Vector;   // Maths.h — only referenced (incomplete type suffices for th
 // cAtomPhysics::m_owner then cObject::m_objControl, and UpdateLockedState compares c against the
 // tracked percept body @+0x284 (itself dispatched through cAtomPhysics-style slot 5 GetPos). a/b untouched.
 struct sAITargetSlot {
-    int a, b;                                   // 12 bytes, cleared as three dwords
+    float m_distance;                           // +0x00  UseThunderball compares it with 4096.0f [inferred]
+    int b;                                      // +0x04  cleared with the percept record [unknown]
     cAtomPhysics *c;                            // +0x08  the perceived physics body [inferred]
 };
 // +0x5c..+0x73 ADDED 02.12.2026 (Car AI.cpp raw cleanup). +0x60 is the supervisor that registered the

@@ -19,7 +19,7 @@ matcher compares against.
 
 ## Progress
 
-*Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
+*Generated 2026-12-06 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **15.4 %** of game code bytes `#####.........................`  
 Byte-identical: **32.7 %** of game functions `##########....................`
@@ -27,15 +27,15 @@ Byte-identical: **32.7 %** of game functions `##########....................`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 2,360 (32.7 %) | 162,492 (15.4 %) |
-| Reimplemented, accepted near-match | 58 | 16,600 |
-| Written, not yet byte-identical | 842 | 346,009 |
+| Reimplemented, accepted near-match | 59 | 16,712 |
+| Written, not yet byte-identical | 841 | 345,897 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,599
+- Last full byte-accuracy gate: PASS (2026-12-06)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,564
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>

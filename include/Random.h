@@ -19,7 +19,10 @@
 struct sRStreamFull {                // ctor 0x004b9940 (== sRandomStream)
     unsigned int m_mult;             // +0x00  1664525
     unsigned int m_inc;              // +0x04  0x3c6ef35f
-    float        m_bias;             // +0x08  1.0f (exponent OR'd onto the mantissa)
+    union {
+        float        m_bias;         // +0x08  1.0f (exponent OR'd onto the mantissa)
+        unsigned int m_biasBits;     // same word read as an integer by the LCG
+    };
     unsigned int m_mask;             // +0x0c  0x7fffff
     unsigned int m_state;            // +0x10
     sRStreamFull();  ~sRStreamFull();
@@ -39,8 +42,10 @@ struct cRandomWrapper {
     // at +0x4c). Not constructed by GetRandomWrapper; cNetworkControl::LoadingComplete 0x00494a50 (PS2
     // 0x305890) seeds BOTH with the network frame counter. Added 27.11.2026 (trailing, additive).
     unsigned int m_netSeed[2];   // +0x40, +0x44  [inferred name]
+    int m_randomEnabled;         // +0x48 [inferred]: UseNemesis tests this before drawing from a0
     static cRandomWrapper *GetRandomWrapper();   // 0x004b99b0
 };
+typedef char _chk_cRandomWrapper_size[(sizeof(cRandomWrapper) == 0x4c) ? 1 : -1];
 
 // cRandqfloat -- the float RNG. LR2.MAP: `rand__11cRandqfloatFv (func,multidef)`, listed under Snow.cpp and
 // Car AI.cpp with the ctor under Random.cpp; MULTIDEF because it is inlined/emitted into several TUs.

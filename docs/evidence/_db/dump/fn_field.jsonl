@@ -14237,7 +14237,7 @@
 ["0x00458fe0", "ps2_addr", "\"0x00280960\""]
 ["0x00459040", "floor_class", "\"dce\""]
 ["0x00459040", "floor_class_source", "\"tri1 triage docs/evidence/_audit/floor-triage-118kb-tri1-2026-10-17.md (coordinator-applied)\""]
-["0x00459040", "match", "\"98.6% skel / CF 100%, invariant. Irreducible: OG keeps a redundant mov esi,[this+0x1f4] reload MSVC always CSEs. RE-TESTED 2026-07-24: still floors.\""]
+["0x00459040", "match", "\"NEAR-OK policy 27.11.2026: skel 98.6 regnorm 98.6 cf 100.0 changed 1/37 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}\""]
 ["0x00459040", "notes", "\"Tier 2. Worklist session. Car AI.cpp TU.\""]
 ["0x00459040", "pc_addr", "\"0x00459040\""]
 ["0x00459040", "pc_size", "\"0x70\""]
