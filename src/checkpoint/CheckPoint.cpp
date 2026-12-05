@@ -369,26 +369,29 @@ int cCheckPointSupervisor::objSlot6(float dt)
             int next = 0;
             int crossed = 0;
             float nearestSquared = 1.0e12f;
-            for (int link = 0; link < linkCount; ++link, ++links) {
+            int link = 0;
+            if (linkCount != 0) do {
                 const int id = *links;
-                if (id == 0)
-                    continue;
-                float distanceSquared;
-                if (m_checkPoints[id - 1]->DoObjectToCPCheck(&info, dt, distanceSquared)) {
-                    nearestSquared = 0.0f;
-                    crossed = 1;
-                    info.m_lastCheckPoint = id;
-                    info.m_flags |= 1;
-                    next = id;
-                    break;
+                if (id != 0) {
+                    float distanceSquared;
+                    if (m_checkPoints[id - 1]->DoObjectToCPCheck(&info, dt, distanceSquared)) {
+                        nearestSquared = 0.0f;
+                        crossed = 1;
+                        info.m_lastCheckPoint = id;
+                        info.m_flags |= 1;
+                        next = id;
+                        break;
+                    }
+                    if (distanceSquared >= 1.0e12f)
+                        distanceSquared = 1.0e12f;
+                    if (distanceSquared < nearestSquared) {
+                        nearestSquared = distanceSquared;
+                        next = id;
+                    }
                 }
-                if (distanceSquared >= 1.0e12f)
-                    distanceSquared = 1.0e12f;
-                if (distanceSquared < nearestSquared) {
-                    nearestSquared = distanceSquared;
-                    next = id;
-                }
-            }
+                ++link;
+                ++links;
+            } while (link < linkCount);
 
             info.m_nextCheckPoint = next;
             info.m_nextDistance = sqrtf(nearestSquared);
