@@ -1,8 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:CollisionSystem.h", "claude-main", null, "2026-12-05T08:53:05", "2026-12-05T11:23:05"]
-["hdr:ScSphere.h", "claude-main", null, "2026-12-05T08:53:02", "2026-12-05T11:23:02"]
-["src/collision/ScOBBox.cpp", "claude-main", null, "2026-12-05T08:53:40", "2026-12-05T11:23:40"]
-["src/collision/ScShape.cpp", "claude-main", null, "2026-12-05T09:01:41", "2026-12-05T11:31:41"]
-["src/collision/ScShell.cpp", "claude-main", null, "2026-12-05T08:52:16", "2026-12-05T11:22:16"]
-["src/collision/ScTerrain.cpp", "claude-main", null, "2026-12-05T08:52:53", "2026-12-05T11:22:53"]
-["src/scfileread/scFileRead.cpp", "claude-main", null, "2026-12-05T09:01:14", "2026-12-05T11:31:14"]
