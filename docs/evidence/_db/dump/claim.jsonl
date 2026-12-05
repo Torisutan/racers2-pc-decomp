@@ -1,7 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x0040f0e0", "lap-countdown-control", null, "2026-12-05T12:25:37", "2026-12-05T14:55:37"]
 ["hdr:LegoBricks.h", "lap-countdown-control", null, "2026-12-05T12:25:56", "2026-12-05T14:55:56"]
 ["hdr:Particles.h", "lap-countdown-control", null, "2026-12-05T12:26:50", "2026-12-05T14:56:50"]
 ["hdr:RaceStart.h", "lap-countdown-control", null, "2026-12-05T12:26:45", "2026-12-05T14:56:45"]
-["scratch/eu-readonly-observer", "lap-retail-capture", null, "2026-12-05T12:27:10", "2026-12-05T14:57:10"]
+["scratch/lap-native-observation-host", "lap-native-observation-host", null, "2026-12-05T12:28:55", "2026-12-05T14:58:55"]
 ["src/race/RaceStart.cpp", "lap-countdown-control", null, "2026-12-05T12:25:42", "2026-12-05T14:55:42"]
