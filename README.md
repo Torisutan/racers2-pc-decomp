@@ -28,8 +28,8 @@ Byte-identical: **32.6 %** of game functions `##########....................`
 |---|---:|---:|
 | Byte-identical with the original | 2,351 (32.6 %) | 161,462 (15.3 %) |
 | Reimplemented, accepted near-match | 59 | 16,637 |
-| Written, not yet byte-identical | 841 | 344,348 |
-| Not yet written | 3,964 | 534,179 |
+| Written, not yet byte-identical | 842 | 344,976 |
+| Not yet written | 3,963 | 533,551 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -255,7 +255,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/story/StoryControl.cpp` | 44/54 | 62.1 % |
 | `src/sunshine/Sunshine.cpp` | 5/6 | 22.8 % |
 | `src/surface/SurfaceManager.cpp` | 6/6 | 100.0 % |
-| `src/terrain/TerrainCollision.cpp` | 5/8 | 19.0 % |
+| `src/terrain/TerrainCollision.cpp` | 5/9 | 15.3 % |
 | `src/terrain/TerrainEditor.cpp` | 2/2 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 15/35 | 8.0 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |

@@ -85,26 +85,31 @@ int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, in
 // PC 0x004c4970, PAL 0x00310e80.
 void cTerrain2::BuildCollisionTriangles(scTerrain &terrain, int width, int depth, float)
 {
-    const int *hollow = TerrainCollisionHollowedPoints + depth + 2;
+    int rowStride = depth + 2;
+    const int *hollow = TerrainCollisionHollowedPoints + rowStride;
     scTriangle *triangle = terrain.m_mesh.m_triangles;
     scVertex *a = terrain.m_mesh.m_vertices;
     terrain.m_mesh.m_numTriangles = width * depth * 2;
     scVertex *b = a + 1;
-    scVertex *c = b + depth + 1;
+    scVertex *c = b + rowStride - 1;
     scVertex *d = c - 1;
     for (; width > 0; --width) {
         for (int z = depth; z > 0; --z) {
-            if (*hollow == 0) {
-                const Vector &origin = a->m_a;
-                float dx = d->m_a.x - origin.x;
-                float dy = d->m_a.y - origin.y;
-                float dz = d->m_a.z - origin.z;
-                float bx = b->m_a.x - origin.x;
-                float by = b->m_a.y - origin.y;
-                float bz = b->m_a.z - origin.z;
-                float cx = c->m_a.x - origin.x;
-                float cy = c->m_a.y - origin.y;
-                float cz = c->m_a.z - origin.z;
+            if (*hollow != 0) {
+                terrain.m_mesh.m_numTriangles -= 2;
+            } else {
+                float originX = a->m_a.x;
+                float originY = a->m_a.y;
+                float originZ = a->m_a.z;
+                float dx = d->m_a.x - originX;
+                float dy = d->m_a.y - originY;
+                float dz = d->m_a.z - originZ;
+                float bx = b->m_a.x - originX;
+                float by = b->m_a.y - originY;
+                float bz = b->m_a.z - originZ;
+                float cx = c->m_a.x - originX;
+                float cy = c->m_a.y - originY;
+                float cz = c->m_a.z - originZ;
                 triangle->v0 = a;
                 triangle->v1 = b;
                 triangle->v2 = c;
@@ -118,7 +123,7 @@ void cTerrain2::BuildCollisionTriangles(scTerrain &terrain, int width, int depth
                 nz *= inverseLength;
                 triangle->normal.y = ny;
                 triangle->normal.z = nz;
-                triangle->planeK = nz * origin.z + ny * origin.y + nx * origin.x;
+                triangle->planeK = nz * originZ + ny * originY + nx * originX;
                 triangle->normal.x = nx;
                 ++triangle;
                 triangle->v0 = a;
@@ -134,11 +139,9 @@ void cTerrain2::BuildCollisionTriangles(scTerrain &terrain, int width, int depth
                 nz *= inverseLength;
                 triangle->normal.y = ny;
                 triangle->normal.z = nz;
-                triangle->planeK = nz * origin.z + ny * origin.y + nx * origin.x;
+                triangle->planeK = nz * originZ + ny * originY + nx * originX;
                 triangle->normal.x = nx;
                 ++triangle;
-            } else {
-                terrain.m_mesh.m_numTriangles -= 2;
             }
             ++a;
             ++b;
