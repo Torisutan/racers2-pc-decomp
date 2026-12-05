@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:LoadWorld.h", "claude-main", null, "2026-12-05T07:57:36", "2026-12-05T10:27:36"]
+["src/loadworld/Layers.cpp", "claude-main", null, "2026-12-05T07:57:10", "2026-12-05T10:27:10"]

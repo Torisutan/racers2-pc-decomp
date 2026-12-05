@@ -78,9 +78,9 @@ cLayerManagerCtorView::cLayerManagerCtorView(sInitLayerManagerView *init)
 //
 // WHY MERGING THESE TWO IS SAFE, WHICH THE OLD FILE HEADER'S WARNING MADE WORTH CHECKING: that
 // warning is about the DERIVED layout leaking into LoadWorld.cpp's flat view of cLayerManager.
-// GetLayerMask does not carry a layout at all -- every access is raw pointer arithmetic
-// (`(char *)this + 0x198 + i*0x18`, `(char *)this + i*0x20 + 0x58`), so it compiles identically
-// against either view and threatens no golden. The derived view stays TU-local exactly as before.
+// GetLayerMask now reads the real members cLayerManager::m_layerNames / m_layerMasks (LoadWorld.h,
+// 2026-12-05; PS2 twin 0x002ca410 shape: strcmp(names[i], name) then an 8-dword struct copy). The ctor
+// below still uses the TU-local cLayerManagerCtorView -- unifying it onto cLayerManager is open.
 #include "LoadWorld.h"   // cLayerManager (the flat spine view) + cLayerMask + String24
 #include <string.h>
 #pragma intrinsic(strcmp, memcpy)
@@ -91,8 +91,8 @@ cLayerManagerCtorView::cLayerManagerCtorView(sInitLayerManagerView *init)
 int cLayerManager::GetLayerMask(const String24 &name, cLayerMask &out)
 {
     for (int i = 0; i < 10; i++) {
-        if (strcmp((const char *)((char *)this + 0x198 + i * 0x18), (const char *)&name) == 0) {
-            memcpy(&out, (char *)this + i * 0x20 + 0x58, 0x20);
+        if (strcmp(m_layerNames[i].d, name.d) == 0) {
+            out = m_layerMasks[i];
             return 1;
         }
     }

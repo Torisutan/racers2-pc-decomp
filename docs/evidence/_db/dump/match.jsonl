@@ -2699,6 +2699,7 @@
 [5136176, "src/unknown/tu_004e2850.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/unknown/tu_004e2850.cpp:134 cUnk4e2850::Submit", "2026-11-27T09:05:49", null]
 [5136176, "src/unknown/tu_004e2850.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:10:23", null]
 [5137936, "src/loadworld/Layers.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/loadworld/Layers.cpp:94 intrinsic", "2026-11-27T09:48:06", null]
+[5137936, "src/loadworld/Layers.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T07:59:08", null]
 [5138240, "src/force/ForceObjects.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/force/ForceObjects.cpp:83 cContactForceController::ScalarDeletingDtor", "2026-11-27T09:05:49", null]
 [5138240, "src/motion/ObjectMotion.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-04T19:40:22", "compiler-generated ??_G from real decls: cContactForceController : cObject (implicit dtor) + cForceContact[0x80] (implicit dtors) over polymorphic cPassiveForceObject (inline virtual ~); global ContactController defined in Object Motion.cpp"]
 [5143472, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/file/IDXFileSystem.cpp:41 src += *(int *)(src + 0xc) + 0x10;"]

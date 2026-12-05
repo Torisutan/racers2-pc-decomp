@@ -15,10 +15,16 @@ struct sFileName;  // 128-byte source-file name buffer (FileName.h); the cLegoWo
 // TU-locally for now). The base gives the real vptr, so the cLegoWorld teardown is a genuine slot-7 vcall
 // + `delete`.
 #include "Object.h"
+#include "String24.h"   // 24-byte fixed name buffer (cLayerManager::m_layerNames; spine value type)
 struct cLayerManager : cObject {
     cLayerManager(sInitLayerManager &init);   // 0x004e6540 [declared-only ctor; masked reloc]
     int GetObjectSize();   // 0x004e6600
     int  GetLayerMask(const String24 &name, cLayerMask &out);   // 0x004e6610 (returns 1 if found)
+
+    // Own members after the 0x58-byte cObject base; sizeof 0x288 (GetObjectSize 0x004e6600). The ctor
+    // copies both arrays out of sInitLayerManager (+0x2f8 / +0x438). Names [inferred] (no PS2 member symbols).
+    cLayerMask m_layerMasks[10];   // +0x058 .. +0x197  (stride 0x20)
+    String24   m_layerNames[10];   // +0x198 .. +0x287  (stride 0x18)
 };
 
 // cClassRegister — global object registry (singleton this = 0x0067a1cc). ObjectFactory spawns a game

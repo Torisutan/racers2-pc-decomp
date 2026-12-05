@@ -26,16 +26,16 @@ Byte-identical: **30.4 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,193 (30.4 %) | 142,654 (13.5 %) |
+| Byte-identical with the original | 2,194 (30.4 %) | 142,778 (13.5 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 879 | 321,618 |
+| Written, not yet byte-identical | 878 | 321,494 |
 | Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,816
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,814
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -165,7 +165,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/lightning/Lightning.cpp` | 6/12 | 10.1 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 6/7 | 80.8 % |
-| `src/loadworld/Layers.cpp` | 1/2 | 60.1 % |
+| `src/loadworld/Layers.cpp` | 2/2 | 100.0 % |
 | `src/loadworld/LoadWorld.cpp` | 38/39 | 83.9 % |
 | `src/localisation/LocalisationStrings.cpp` | 7/8 | 83.8 % |
 | `src/magnatrack/MagnaTrack.cpp` | 3/3 | 100.0 % |
