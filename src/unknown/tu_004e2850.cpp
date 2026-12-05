@@ -44,56 +44,7 @@ extern int _lr2t[0x800];                 // config-table region, base = 0x67bd00
 
 void Register(const void* blob);          // FUN_00519f5e  (__cdecl commit/register)
 
-// One DX8 state command as stored in the static tables (0x10 bytes). [names inferred]
-struct sStateCmd {
-    int type;    // +0x00 0 = render state, 1 = texture-stage state
-    int state;   // +0x04 D3DRS_* / D3DTSS_*
-    int value;   // +0x08
-    int stage;   // +0x0c texture stage (type 1 only)
-    void SetStageState(int state, int value, int stage);   // 0x004e4e80
-    void SetRenderState(int state, int value);              // 0x004e4e60
-};
-
-// A command copied into the cache's node pool and linked into a stage's list (0x14 bytes).
-struct sStateNode {
-    sStateCmd   cmd;     // +0x00
-    sStateNode *next;    // +0x10
-};
-
-// One stage of a setup (0x30 bytes): a declaration slot row, the command list and bookkeeping.
-struct sRenderSetupStage {
-    int         m_decl[8];   // +0x00 slot values, 0xffffffff = unused (Alloc pre-fills)
-    sStateNode *m_cmds;      // +0x20 command list head (prepend order)
-    int         m_24;        // +0x24 [role unknown]
-    int         m_maxDecl;   // +0x28 highest m_decl index in use
-    int         m_2c;        // +0x2c Alloc sets 1; some setups clear it on stage 1/2 [role unknown]
-    void Push(sStateNode *node);                                         // 0x004e5ea0
-    void AddStageState(sStateNode *node, int stage, int state, int value); // 0x004e5e70
-    void SetDecl(int val, int idx);                                      // 0x004e4ea0
-};
-
-// One cached setup (0xc4 bytes): four stages and how many of them are used.
-struct sRenderSetup {
-    sRenderSetupStage m_stages[4];   // +0x00
-    int               m_numStages;   // +0xc0 (ProcessAndRenderGeometry loops this many passes)
-};
-
-// The cache, embedded in cPS2Renderer at +0x25148.
-struct cRenderSetupCache {
-    sRenderSetup m_setups[32];      // +0x0000
-    sStateNode   m_nodes[256];      // +0x1880
-    signed char  m_setupOf[0x800];  // +0x2c80 setup index per map-type mask, -1 = rejected
-    int          m_numSetups;       // +0x3480
-    int          m_numNodes;        // +0x3484
-    int          m_savedSetups;     // +0x3488 snapshot taken by Alloc, restored by Submit on rejection
-    int          m_savedNodes;      // +0x348c
-
-    sRenderSetup *Lookup(int mapTypes);                                       // 0x004e24c0
-    sRenderSetup *Alloc(int mapTypes);                                        // 0x004e27c0
-    void AttachTable(sRenderSetup *s, int stage, sStateCmd *tbl, int n);      // 0x004e5eb0
-    int  Submit(sRenderSetup *s, cRenderGroup *rg, int flag);                 // 0x004e5f30
-    int  BuildRenderSetup(cRenderGroup *rg, int param_3);                     // 0x004e2850
-};
+#include "RenderSetupCache.h"
 
 // FUN_004e2730 -- cTextureBlend::operator=: member-wise 8-byte copy (dst = this in ecx, src at [esp+4], RET 4).
 // Caller 0x004e2667 (cPS2Renderer::CreateRenderSetup, via cTextureBlends::RemoveMapType's inlined shift).
@@ -1554,4 +1505,99 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
   m_numNodes = iVar1 + 1;
   puVar3->m_stages[0].AddStageState(node,1,0x18,3);
   return 1;
+}
+
+// 0x004e1e60. [inferred] Movie setup; PC-only DX8 operation, no PAL twin.
+void cPS2Renderer::PrepareMovieTexture(int mode)
+{
+    PrepareDefaultTexture();
+    BindTextureHandle(0, stageTexPool[mode + 1]);
+    SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
+    SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+}
+
+// 0x004e1fa0. [inferred] DX8 default texture modulation, PC-only.
+void cPS2Renderer::PrepareDefaultTexture()
+{
+    BindTextureHandle(0, stageTexPool[0]);
+    SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_POINT);
+    SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+}
+
+// 0x004e1f20. PAL 0x002245e0; PC map 3 also depends on the device setup mode.
+int cPS2Renderer::DoesMapTypeUseAlphaChannel(int mapType)
+{
+    switch (mapType) {
+    case 2: return 1;
+    case 3: return IsDotProduct3Available() != 1;
+    default: return 0;
+    }
+}
+
+// 0x004e1f50. PAL 0x00227500 is constant; the PC backend excludes maps 1/9.
+int cPS2Renderer::DoesMapTypeHaveCoordSet(int mapType)
+{
+    switch (mapType) {
+    case 1: case 9: return 0;
+    case 3: return IsDotProduct3Available() != 1;
+    default: return 1;
+    }
+}
+
+// 0x004e1f80. PAL 0x00227510 is constant; only PC map 3 modifies vertices.
+int cPS2Renderer::DoesMapTypeModifyVertices(int mapType)
+{
+    switch (mapType) {
+    case 1: case 9: return 0;
+    case 3: return 1;
+    default: return 0;
+    }
+}
+
+// 0x004e1c80. [inferred] PC-only D3D texture-operation capability query.
+int cRenderSetupCache::IsTextureOperationAvailable(D3DTEXTUREOP op)
+{
+    DWORD mask = 0;
+    switch (op) {
+    case D3DTOP_DISABLE: mask = D3DTEXOPCAPS_DISABLE; break;
+    case D3DTOP_SELECTARG1: mask = D3DTEXOPCAPS_SELECTARG1; break;
+    case D3DTOP_SELECTARG2: mask = D3DTEXOPCAPS_SELECTARG2; break;
+    case D3DTOP_MODULATE: mask = D3DTEXOPCAPS_MODULATE; break;
+    case D3DTOP_MODULATE2X: mask = D3DTEXOPCAPS_MODULATE2X; break;
+    case D3DTOP_MODULATE4X: mask = D3DTEXOPCAPS_MODULATE4X; break;
+    case D3DTOP_ADD: mask = D3DTEXOPCAPS_ADD; break;
+    case D3DTOP_ADDSIGNED: mask = D3DTEXOPCAPS_ADDSIGNED; break;
+    case D3DTOP_ADDSIGNED2X: mask = D3DTEXOPCAPS_ADDSIGNED2X; break;
+    case D3DTOP_SUBTRACT: mask = D3DTEXOPCAPS_SUBTRACT; break;
+    case D3DTOP_ADDSMOOTH: mask = D3DTEXOPCAPS_ADDSMOOTH; break;
+    case D3DTOP_BLENDDIFFUSEALPHA: mask = D3DTEXOPCAPS_BLENDDIFFUSEALPHA; break;
+    case D3DTOP_BLENDTEXTUREALPHA: mask = D3DTEXOPCAPS_BLENDTEXTUREALPHA; break;
+    case D3DTOP_BLENDFACTORALPHA: mask = D3DTEXOPCAPS_BLENDFACTORALPHA; break;
+    case D3DTOP_BLENDTEXTUREALPHAPM: mask = D3DTEXOPCAPS_BLENDTEXTUREALPHAPM; break;
+    case D3DTOP_BLENDCURRENTALPHA: mask = D3DTEXOPCAPS_BLENDCURRENTALPHA; break;
+    case D3DTOP_PREMODULATE: mask = D3DTEXOPCAPS_PREMODULATE; break;
+    case D3DTOP_MODULATEALPHA_ADDCOLOR: mask = D3DTEXOPCAPS_MODULATEALPHA_ADDCOLOR; break;
+    case D3DTOP_MODULATECOLOR_ADDALPHA: mask = D3DTEXOPCAPS_MODULATECOLOR_ADDALPHA; break;
+    case D3DTOP_MODULATEINVALPHA_ADDCOLOR: mask = D3DTEXOPCAPS_MODULATEINVALPHA_ADDCOLOR; break;
+    case D3DTOP_MODULATEINVCOLOR_ADDALPHA: mask = D3DTEXOPCAPS_MODULATEINVCOLOR_ADDALPHA; break;
+    case D3DTOP_BUMPENVMAP: mask = D3DTEXOPCAPS_BUMPENVMAP; break;
+    case D3DTOP_BUMPENVMAPLUMINANCE: mask = D3DTEXOPCAPS_BUMPENVMAPLUMINANCE; break;
+    case D3DTOP_DOTPRODUCT3: mask = D3DTEXOPCAPS_DOTPRODUCT3; break;
+    }
+    return (gMDRenderer.pCurObject->caps.TextureOpCaps & mask) != 0;
+}
+
+// 0x004e6380. [inferred] Query DOTPRODUCT3 through the embedded setup cache.
+int cPS2Renderer::IsDotProduct3Available()
+{
+    return renderSetupCache.IsTextureOperationAvailable(D3DTOP_DOTPRODUCT3);
 }

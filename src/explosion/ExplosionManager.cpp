@@ -22,7 +22,7 @@
 // needs to exist so MSVC emits the reloc'd vtable store.
 extern int vt_cExplosionRenderer;
 // cExplosionBlastRing vtable (PC 0x00532e98).
-extern int vt_cExplosionBlastRing;
+
 
 // cExplosionList::GetElementByIndex(int)  (OG 0x00473b30, 0x1a bytes) — bounds-checked index
 // getter into the pool. Guard operand order matches OG (`idx >= capacity`). Name [inferred];
@@ -93,18 +93,6 @@ extern int vt_cExplPool3;           // 0x00532d98  pool 3  Sparks|CampFire, UNRE
 // Pools 0/1/5/6: the shared base ctor is called OUT OF LINE and the element's own vptr is stored
 // after it -- precisely what a derived ctor with a class-body body emits, and what the bytes show
 // (`call 0x00473aa0` at 0x00473417/0x00473484/0x0047360c/0x00473662, then `mov [e],vptr`).
-struct cExplEltFireball : cExplosionRenderer {              // stride 0x30, capacity 0x20
-    char _rest[0x30 - sizeof(cExplosionRenderer)];
-    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532de0 (vt_cExplFireball)
-};
-struct cExplEltHotFragments : cExplosionRenderer {          // stride 0xfcc, capacity 8
-    char _rest[0xFCC - sizeof(cExplosionRenderer)];
-    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532dc8 (vt_cExplHotFragments)
-};
-struct cExplEltScreenFlash : cExplosionRenderer {           // stride 0x28, capacity 1
-    char _rest[0x28 - sizeof(cExplosionRenderer)];
-    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532d80 (vt_cExplScreenFlash)
-};
 struct cExplEltPool6 : cExplosionRenderer {                 // stride 0x8, capacity 8
     virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532d68 (vt_cExplPool6)
 };
@@ -123,10 +111,6 @@ struct cExplEltPool3 {                                      // stride 0x8, capac
     }
 };
 // Pools 2 and 4 call their OWN out-of-line ctor (0x00473b80 / 0x00473be0) and store nothing after it.
-struct cExplEltBlastRing {                                  // = cExplosionBlastRing, stride 0xac8
-    void *vtable; int field4; char _rest[0xAC8 - 8];
-    cExplEltBlastRing();                                    // 0x00473b80
-};
 struct cExplEltSmokingDebris {                              // = cExplosionSmokingDebris, stride 0x1fc
     void *vtable; int field4; char _rest[0x1FC - 8 - 8];
     void *renderObj;       // +0x1f4  the boulder this function arms
@@ -139,18 +123,6 @@ struct cExplEltSmokingDebris {                              // = cExplosionSmoki
 // cGeneralMobile::cGeneralMobile 0x004bce10 and stores its vptr pair at +0x00/+0x58. The name is
 // [inferred]: content-attested by the two vtables it stores, but LR2.MAP has NO cBoulderObject ctor
 // line because PS2 inlined it into THIS very row (TODO T2).
-struct cExplBoulder {
-    char _obj[0x188];
-    cExplBoulder(eObjType type, void *init);                // 0x00473ab0 [inferred cBoulderObject ctor]
-};
-// Slot 4 of that vtable is cGeneralMobile::InitialiseObject 0x004bced0 and the OG reaches it as a
-// vcall (`mov edx,[eax]` / `call [edx+10h]` at 0x00473829), so it must stay virtual. The spine
-// cGeneralMobile declares InitialiseObject NON-virtual, hence this never-instantiated view.
-struct cExplBoulderV {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void InitialiseObject();                        // vtbl +0x10  = 0x004bced0
-};
-
 // cSoundInterface slots 13 (+0x34) and 17 (+0x44): the spine header carries both only as
 // placeholders, and renaming them there would oblige a re-verify of every dependent TU for one
 // function's benefit. Same convention as WeaponPickups.cpp's sWpSoundSys.
@@ -370,7 +342,7 @@ void cExplosionManager::Initialise()
 
         {   // ---- pool 0: cExplosionFireball ----
             cExplosionList *l = &m_fireballs;
-            l->base = new cExplEltFireball[0x20];
+            l->base = new cExplosionFireball[0x20];
             l->stride = 0x30;
             l->capacity = 0x20;
             l->activeCount = 0;
@@ -379,7 +351,7 @@ void cExplosionManager::Initialise()
         }
         {   // ---- pool 1: cExplosionHotFragments ----
             cExplosionList *l = &m_hotFragments;
-            l->base = new cExplEltHotFragments[8];
+            l->base = new cExplosionHotFragments[8];
             l->stride = 0xFCC;
             l->capacity = 8;
             l->activeCount = 0;
@@ -388,7 +360,7 @@ void cExplosionManager::Initialise()
         }
         {   // ---- pool 2: cExplosionBlastRing ----
             cExplosionList *l = &m_blastRings;
-            l->base = new cExplEltBlastRing[8];
+            l->base = new cExplosionBlastRing[8];
             l->stride = 0xAC8;
             l->capacity = 8;
             l->activeCount = 0;
@@ -415,7 +387,7 @@ void cExplosionManager::Initialise()
         }
         {   // ---- pool 5: cExplosionScreenFlash ----
             cExplosionList *l = &m_screenFlash;
-            l->base = new cExplEltScreenFlash[1];
+            l->base = new cExplosionScreenFlash[1];
             l->stride = 0x28;
             l->capacity = 1;
             l->activeCount = 0;
@@ -470,8 +442,8 @@ void cExplosionManager::Initialise()
             cExplEltSmokingDebris *d = (cExplEltSmokingDebris *)ExplosionElement(l, i);
 
             sprintf(GM.names.name, "Explosion Boulder %d", i);
-            d->renderObj = new cExplBoulder(eObjType(8), &GM);       // 8 << 8 = 0x800 stored by the ctor
-            ((cExplBoulderV *)d->renderObj)->InitialiseObject();     // vcall slot 4
+            d->renderObj = new cBoulderObject(eObjType(8), (sInitGeneralMobile *)&GM);       // 8 << 8 = 0x800 stored by the ctor
+            ((cBoulderObject *)d->renderObj)->objSlot4();     // vcall slot 4
             // TODO T5: the bit's name in cGeneralMobile/cObject is NOT established. It is a load/or/
             // store (0x00473835-0x00473840), not `or [mem],imm`, so write it that way.
             *(int *)((char *)d->renderObj + 8) = *(int *)((char *)d->renderObj + 8) | 0x400000;
@@ -590,6 +562,17 @@ void *cExplosionManager::AddToList(cExplosionList *list)
     return e;
 }
 
+// 0x00473aa0, shared constructor (field initialization precedes the derived-vtable store on PC).
+cExplosionRenderer::cExplosionRenderer() : field4(0)
+{
+}
+
+// cBoulderObject constructor, PC 0x00473ab0; the PS2 manager inlines this base/derived construction.
+cBoulderObject::cBoulderObject(eObjType type, sInitGeneralMobile *init)
+    : cGeneralMobile(type, init)
+{
+}
+
 // cExplosionSmokingDebris::cExplosionSmokingDebris()  (OG 0x00473be0, 0x10 bytes) — empty body: the
 // inlined cEffectRenderer/cExplosionRenderer chain clears +0x04 and the compiler stores the own vptr
 // (0x00532eb0); the base vptr stores are dead and eliminated.
@@ -597,29 +580,12 @@ cExplosionSmokingDebris::cExplosionSmokingDebris()
 {
 }
 
-// cExplosionBlastRing::cExplosionBlastRing()  (OG 0x00473b80, 0x51 bytes) — double-vtable ctor:
-// install the base vtable (volatile store so it survives the later derived store), construct the
-// inner element array of each of the 24 records, then install the derived vtable.
+// cExplosionBlastRing::cExplosionBlastRing() (PC 0x00473b80, PS2 0x002efd40).
+// The two nested construction loops come from the 24 quad records and their four vertices.
+// SP5 /Ob2 inlines the base constructor, as shown by the original stores before the quad loop.
 cExplosionBlastRing::cExplosionBlastRing()
 {
-    field4 = 0;
-    *(int volatile *)this = (int)&vt_cExplosionRenderer;
-    int i = 0x18;
-    char *rec = (char *)this + 8;
-    do {
-        *(int *)(rec) = 2;
-        *(unsigned short *)(rec + 0xe) = 0;
-        ArrayConstruct(rec + 0x10, 0x18, 4, TrivialElementCtor);
-        rec += 0x70;
-        i--;
-    } while (i != 0);
-    *(int *)this = (int)&vt_cExplosionBlastRing;
 }
-
-// cExplosionRenderer::cExplosionRenderer()  (OG 0x00473aa0, 0x10 bytes) — the shared explosion
-// base ctor MSVC emits from the folded cEffectRenderer/cExplosionRenderer layers: the INLINE ctor of the
-// real class (include/Explosion.h), emitted out of line in the OG where the pool build (Initialise) does
-// not inline it. Our Initialise inlines it everywhere, so no out-of-line copy exists yet (row stays open).
 
 // THE TWO POOLED FLOAT CONSTANTS OF THE Initiate* FAMILY, read off the existing tree rather than
 // re-derived: 0x0052fa14 = 0.15f (named in car/hud/rain/snow) and 0x00530fa0 = 50.0f (named in

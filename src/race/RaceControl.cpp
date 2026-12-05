@@ -705,15 +705,13 @@ void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float
 // receiver entirely and works off the gpRaceData block (28a, 29b, 29m). gpRaceData's NAME IS ATTESTED and
 // already declared in RaceControl.h:38.
 //
-// CONSTANTS -- three were already named in the tree, three are new and were read from the image:
+// PC constants used by the two scans:
 //     0x0052f408  g_half52f408      0.5f     [PoolConstants.h:36]
 //     0x0052f49c  g_quarter52f49c   0.25f    [PoolConstants.h:56]
 //     0x0052f3f8  g_pt8_52f3f8      0.8f     [PoolConstants.h:63]
-//     0x0052f7a0  1.1f      new
-//     0x0052f7a4  -0.25f    new
-//     0x0052f7a8  99999.9f  new -- the "no minimum yet" sentinel. NOT the same as this TU's existing
-//                 g_99999997952_52f79c (1e+11f @ 0x0052f79c): different address, different value, so a second
-//                 sentinel, declared separately rather than reused.
+//     0x0052f7a0  1.1f    (the compiler pools this literal)
+//     0x0052f7a4  -0.25f
+//     0x0052f7a8  99999.9f, the initial minimum
 // -1.0f is NOT pooled: the OG writes it as `mov dword ptr [esp+8],0xbf800000`, an integer immediate into
 // a float slot (28g), so the source seeds `hi` with a literal.
 //
@@ -722,21 +720,14 @@ void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float
 // LOOP 2 RE-READS gpRaceData EVERY ITERATION (`mov ecx,[0x0053e3c0]` at the bottom, then `cmp esi,
 // [ecx+0x18]`), so the global is written out at each use rather than cached -- the same re-read lever
 // that carried 30f.
-extern float g_half52f408;       // 0x0052f408 (= 0.5f)      canonical in PoolConstants.h:36
-extern float g_quarter52f49c;    // 0x0052f49c (= 0.25f)     canonical in PoolConstants.h:56
-extern float g_pt8_52f3f8;       // 0x0052f3f8 (= 0.8f)      canonical in PoolConstants.h:63
-extern float g_1pt10000002_52f7a0;      // 0x0052f7a0 (= 1.1f)
-extern float g_negpt25_52f7a4;     // 0x0052f7a4 (= -0.25f)
-extern float g_99999pt8984375_52f7a8;  // 0x0052f7a8 (= 99999.9f)  "no minimum seen yet" sentinel
-
 // PAL 0x2b2970 confirms both progress scans and the clamped driving scale.
 // CheckPointObjectInfo supplies the lap and fractional progress; LegoRacer owns the scale.
 void cRaceManager::AdjustDynamicCatchup()
 {
     if (gpRaceData->m_catchUp == 0)
         return;
-    float lo = 99999.9f;
     float hi = -1.0f;
+    float lo = 99999.9f;
     int i;
     for (i = 0; i < gpRaceData->m_numRacers; ++i) {
         cCheckPointObjectInfo *info = gpRaceData->m_racers[i]->m_checkPointInfo;

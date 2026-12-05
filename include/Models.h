@@ -26,6 +26,21 @@ struct cDetailLevel {
     void Delete();
 };
 
+struct cModelResources {
+    short *m_ids;                             // +0  u16 ID table: textures, then materials
+    short  m_numTextures;                     // +4  (also the material base index)
+    short  m_numMaterials;                    // +6
+
+    void  Initialise(int numTextures, int numMaterials);  // 0x4a9710
+    void  Shutdown();                         // 0x4a9750
+    void  UnloadResources();                  // 0x4a9770
+    int   GetTexture(int index) const;        // 0x4a97e0
+    int   GetMaterial(int index) const;       // 0x4a97f0
+    void  SetTexture(int index, int id);      // 0x4a9810
+    void  SetMaterial(int index, int id);     // 0x4a9830
+    void  Reset();                            // 0x4a97d0
+};
+
 struct cModel {
     // Only the fields used by reconstructed consumers are modeled here.
     char  _pad00[4];            // +0x00  (not modelled here; see Models.cpp)
@@ -42,8 +57,9 @@ struct cModel {
     int m_detailCount;         // +0x20, PC/PAL ReplaceTexture/FinaliseRenderGroups
     int m_referenceCount;      // +0x24 [inferred], Read initialises to 1
     struct sShadowInfo *m_shadowInfo; // +0x28  ShadowInfo.h; ReadShadowInfo/DeleteShadowInfo/operator=
-    char  _pad2c[0x14];         // +0x2c..+0x3f  (not modelled here; see Models.cpp)
-    void *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)
+    cModelResources m_resources; // +0x2c (PC/PAL constructor/destructor)
+    char _pad34[0x0c];          // +0x34..+0x3f
+    struct cCollisionShell *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)
     int   m_collSize;           // +0x44  shell size (ResetCollData)
 
     // cModel::Read(const char*, int, int, int)  — the model-load factory. STATIC (cdecl, no this): loads a
@@ -123,10 +139,17 @@ struct cModelRendererVT {
 // above stays and is reached by cast (alias collapse 2026-07-30); Models.cpp has gpRenderer.
 void operator delete(void *p);                // 0x004a41b0
 
-struct sModelEntry { cModel *model; int _pad[0x20]; int refcount; };   // 0x88 bytes (0x22 dwords)
+// cModelFileInfo: PC tracker strides 0x88 bytes; name occupies +4..+0x83.
+// PC returns a full-width truth value. Member names inferred from readers.
+struct cModelFileInfo {
+    cModel *model;
+    char name[128];
+    int refcount;
+    int IsModelSame(const char *name);  // PC 0x4a7900, PAL 0x20a3d0
+};
 struct cModelTracker {
     int         count;          // +0x00
-    sModelEntry entries[1];     // +0x04 (variable count; indexed past [0])
+    cModelFileInfo entries[1];     // +0x04 (variable count; indexed past [0])
     int DeleteModel(cModel *model);   // 0x004a7a70
 };
 

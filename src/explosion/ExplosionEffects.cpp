@@ -824,14 +824,14 @@ void cExplosionSmokingDebris::Reinitialise()
         p++;
         i--;
     } while (i != 0);
-    unsigned *flag = (unsigned *)(*(char **)((char *)this + 0x1f4) + 8);
+    unsigned *flag = &m_debris->m_objControl;
     if ((*flag & 1) != 1)
         *flag = *flag & 0xfffffffe ^ 1;
-    ((cDebrisRenderObj *)*(void **)((char *)this + 0x1f4))->Init();
-    char *obj = *(char **)((char *)this + 0x1f4);
-    *(int *)(obj + 0x180) = 0;
-    *(int *)(obj + 0x184) = 0;
-    unsigned *dirty = (unsigned *)(*(char **)((char *)this + 0x1f4) + 8);
+    m_debris->objSlot4();
+    cBoulderObject *obj = m_debris;
+    obj->m_fadeTimer = 0;
+    obj->m_fadeAmount = 0;
+    unsigned *dirty = &m_debris->m_objControl;
     *dirty = *dirty | 0x400000;
     ToggleDebrisObject(0);
 }

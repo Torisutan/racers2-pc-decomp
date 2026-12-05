@@ -325,47 +325,44 @@ void __stdcall LoadTexture_i(int idx)
 }
 } // extern "C"
 
-// cMaterial::Allocate(const cMaterialProps&, maptype)  (OG 0x004c0510; LR2.MAP
-// `Allocate__9cMaterialFRC14cMaterialPropsi`, t1194) — mark in-use, clear
-// refcount, copy the 0x4c-byte property block, strcpy the name (MSVC inline strcpy intrinsic clears
-// exactly), clear the animator, store the maptype — field writes in the OG order.
-// COPY-IDIOM FLOOR (not blessed): logic + control-flow 100%. The OG unrolls the 0x4c-byte prop copy
-// as inline dword movs with the compiler's register-alternation (edi/ecx) + LEA base-rebase every
-// 0x10 bytes. A struct/`memcpy` copy of 0x4c bytes `rep movsd`s on every available backend
-// (base/sp5/pack/rtm, 33 insns, 48%); an explicit per-dword copy DOES unroll (67/75 insns) but uses
-// indexed disp8 addressing instead of the OG's LEA-rebase, floor ~45%. A toolchain copy-threshold floor.
-void cMaterial::Allocate(cMaterialProps *src, unsigned char mt)
+// PC 0x4c0510; LR2.MAP Allocate(const cMaterialProps&,int).
+// PC and PAL LoadMaterial copy four RGBA groups, then the three scalar words.
+// Copying the artificial 19-word union as a whole hid these real colour members.
+void cMaterial::Allocate(const cMaterialProps &src, int mt)
 {
     inUse = 1;
     refcount = 0;
-    props = src->props;             // 0x4c-byte prop block (see floor note above)
-    strcpy(name, src->name);
+    props.m_colour0 = src.props.m_colour0;
+    props.m_colour10 = src.props.m_colour10;
+    props.m_colour20 = src.props.m_colour20;
+    props.m_lightColour = src.props.m_lightColour;
+    props.m_unknown40 = src.props.m_unknown40;
+    props.m_unknown44 = src.props.m_unknown44;
+    props.m_blendMode = src.props.m_blendMode;
+    strcpy(name, src.name);
     animator = 0;
     maptype = mt;
 }
 
-// cMaterial::IsMaterialTheSame(cMaterial*)  (OG 0x004c05e0) — true iff both materials are in-use + have a
-// maptype, their 0x4c-byte property blocks compare equal (dword lockstep), and their names match
-// (inline strcmp).
-// REGISTER-ALLOC FLOOR (not blessed): logic correct, control-flow 92%. The OG moves `this` into EAX
-// at the very top (`mov eax,ecx`) and uses one induction pointer (EAX) for the flag reads, the prop
-// loop, and the name — our source keeps `this` in ECX (`mov al,[ecx+0x58]`) so the whole prop-loop
-// register choreography shifts. Clean p/q loop = 79%; mirroring the OG single-pointer shape scored
-// worse (62%). No source form forces the eax move.
-int cMaterial::IsMaterialTheSame(cMaterial *other)
+// [inferred helper name] PAL LoadMaterial 0x20ed60 returns the first unequal
+// property-word pointer, or null after the complete walk. PC 0x4c05e0 retains
+// this pointer-result check before comparing the animation names.
+static inline const int *FindUnequalMaterialWord(const int *p, const int *q, const int *end)
+{
+    for (; p != end; ++p, ++q)
+        if (*p != *q)
+            return p;
+    return 0;
+}
+
+// PC 0x4c05e0; signature attested in LR2.MAP, body inlined in PAL LoadMaterial.
+int cMaterial::IsMaterialTheSame(const cMaterialProps &other)
 {
     if (inUse == 0 || maptype == 0)
         return 0;
-    const int *p = (const int *)props.w;
-    const int *pend = (const int *)((const char *)this + 0x4c);
-    const int *q = (const int *)other;
-    while (p != pend) {
-        if (*p != *q)
-            return 0;
-        p++;
-        q++;
-    }
-    return strcmp(name, other->name) == 0;
+    if (FindUnequalMaterialWord(props.w, other.props.w, props.w + 19) != 0)
+        return 0;
+    return strcmp(name, other.name) == 0;
 }
 
 // cMaterial::SetUpdateCallback(int)  (OG 0x004c0670) — bind a callback if named and currently unbound.
@@ -536,29 +533,15 @@ void cRenderer::UnloadMaterial(int mat)
 // GetMaterial 0x004c06f0 and 0x004c06a0; the PC's extracted helpers are why the bodies differ up top.
 void cRenderer::UnregisterMaterialAnimator(cMaterialAnimator fn)
 {
-    int count = animatorCount;
-    int i = 0;
-    if (count <= 0)
-        return;
-
-    // The NOT-FOUND path is the fall-through: the OG emits `jz found` then `cmp esi,ecx / jl loop`
-    // and drops straight into the return. A `while (...) { if (i >= count) return; }` inverts it to jge.
-    sMatAnimEntry *e = animators;
-    do {
-        if (e->animator == fn)
-            goto found;
-        i++;
-        e++;
-    } while (i < count);
-    return;
-
-found:
-    cMaterial *m = GetMaterial(animators[i].name);
-    if (m != 0)
-        ((cMaterialAnimSlot *)m)->ClearAnimator(fn);
-
-    int last = animatorCount - 1;
-    animatorCount = last;
-    if (i < last)
-        animators[i] = animators[last];
+    for (int i = 0; i < animatorCount; ++i) {
+        if (animators[i].animator == fn) {
+            cMaterial *m = GetMaterial(animators[i].name);
+            if (m != 0)
+                m->RemoveUpdateCallback((int)fn);
+            --animatorCount;
+            if (i < animatorCount)
+                animators[i] = animators[animatorCount];
+            return;
+        }
+    }
 }

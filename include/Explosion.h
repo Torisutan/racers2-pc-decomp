@@ -201,20 +201,19 @@ struct cEffectRenderer {
     virtual void Reinitialise() = 0;            // slot 5 (+0x14)
 };
 
-// Shared intermediate base of the explosion-effect hierarchy (PS2 cExplosionRenderer). Its inline ctor is
-// the out-of-line 0x00473aa0 the manager's pool build calls (OG; not yet reproduced, see vptr-explosion).
+// Shared intermediate base (PS2 cExplosionRenderer). The out-of-line PC constructor is 0x00473aa0.
+// Its field initializer and derived-class inlining under SP5 /Ob2 reproduce the original constructor stores.
 struct cExplosionRenderer : cEffectRenderer {
     int field4;   // +0x04  cleared by the ctor; the manager zeroes it when an element returns to its pool
 
-    cExplosionRenderer() { field4 = 0; }
+    cExplosionRenderer();
     virtual void Reinitialise() {}              // slot 5: PS2 cExplosionRenderer::Reinitialise (empty)
 };
 
 // cExplosionFireball — one explosion-effect subclass. Modelled non-polymorphic (fields only);
 // the one virtual dispatch (Shutdown's tail-call) goes through the cEffectObj vtable cast.
-struct cExplosionFireball {
-    void *vtable;    // +0x00
-    int   field4;    // +0x04
+struct cExplosionFireball : cExplosionRenderer {
+    cExplosionFireball() {}
     void *particle;  // +0x08  cParticle* owned while the effect is live
     Vector m_pos;    // +0x0c  [inferred] Render's GetZOrder key (attested Vector by GetZOrder's signature)
     // POSITIONAL NAMES -- nothing attests these six. Read only by Update (0x004711b0): +0x18/+0x1c are
@@ -241,9 +240,8 @@ struct cExplosionFireball {
 
 // cExplosionHotFragments — effect subclass holding a particle array + live count. Shutdown ICF-
 // folds to cExplosionFireball::Shutdown (0x4718c0), so it is not a distinct target.
-struct cExplosionHotFragments {
-    void *vtable;          // +0x00
-    int   field4;          // +0x04
+struct cExplosionHotFragments : cExplosionRenderer {
+    cExplosionHotFragments() {}
     void *particles[1000]; // +0x08 .. +0xfa8
     int   count;           // +0xfa8  live particle count
     // UNATTESTED NAMES, read only by Update (0x004714d0) -- the roles come from that body: +0xfb8 is
@@ -253,10 +251,14 @@ struct cExplosionHotFragments {
     float life;            // +0xfbc
     float fade;            // +0xfc0
     float fadeRate;        // +0xfc4
+    int fieldfc8;          // +0xfc8 [inferred], pool stride 0xfcc (PC Initialise 0x00473250)
 
     void Initialise();     // 0x00471450  zero the first `count` particle slots, count = 0
     void Reinitialise();   // 0x00471480  FreeParticle each of the first `count`, zero it, count = 0
     int  Update();         // 0x004714d0  (vtable slot 1) age, then free-all or integrate every particle
+    void Render();         // 0x004715d0, PS2 0x002ec1a0
+    void RenderDirectly(void *); // 0x004716e0, PS2 0x002ec270
+    void Shutdown();       // 0x004718c0 (ICF), PS2 0x002ec590
     // 0x004718d0 [declared-only, POSITIONAL name -- unattested]. Arms a freshly claimed slot. Seven
     // arguments; InitiateHotFragments supplies scale*0.15f and PhysicsFPS*speed for the two float slots.
     void Init4718d0(const Vector &pos, float scale, float speed, int host, int count,
@@ -267,9 +269,7 @@ struct cExplosionHotFragments {
 
 // cExplosionBlastRing — effect subclass with 24 ring-segment records (stride 0x70) at +0x0c.
 #include "RenderQuad.h"   // sRenderQuad -- the 0x70 mode-3 quad record (shared with cQuadRing)
-struct cExplosionBlastRing {
-    void *vtable;   // +0x00
-    int   field4;   // +0x04
+struct cExplosionBlastRing : cExplosionRenderer {
     // 24 ring-segment quads; Render submits each with DrawBatch(3). Ctor 0x00473b80 builds them.
     sRenderQuad m_quads[24];   // +0x008 .. +0xa88
     // Scalar state, names [inferred] from Update/Render/Initiate (roles in their comments).
@@ -290,6 +290,7 @@ struct cExplosionBlastRing {
 
     cExplosionBlastRing();  // 0x00473b80  double-vtable ctor; constructs an inner array per record
     void Initialise();   // 0x00471b80  fill each of the 24 records with the default segment pattern
+    void Shutdown() {}   // PC 0x00479030, PS2 0x002ed010: empty
     int  Update();       // 0x00471bc0  advance the ring timers/phase; return alive (a94 < a98)
     void Render();       // 0x00471c30  (vtable slot 2, 0x00532ea0) rebuild the 50-Vector ring, scatter
                        // 24 segment records and submit each one (GetZOrder + DrawBatch mode 3)
@@ -319,6 +320,20 @@ typedef char _chk_cExplosionBlastRing[(sizeof(cExplosionBlastRing) == 0xac8) ? 1
 // inner-element pool with them.
 #include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
 
+#include "GenMobile.h"
+struct sInitGeneralMobile;
+
+// PS2 Initialise (0x002eee00) constructs cGeneralMobile then installs cBoulderObject's two vtables.
+// PC 0x00473ab0 does the same; the allocation is 0x188. This is not cGeneralMobileFadable (0x18c).
+struct cBoulderObject : cGeneralMobile {
+    cBoulderObject(eObjType type, sInitGeneralMobile *init); // 0x00473ab0
+    virtual void objSlot12(); // Render, PC 0x00472d60 / PS2 0x002ee670
+    virtual void objSlot13(int); // RenderDirectly, PC 0x00472e20
+    float m_fadeTimer;        // +0x180 [inferred], reset by SmokingDebris::Reinitialise
+    float m_fadeAmount;       // +0x184 [inferred], Render passes it to the render object
+};
+typedef char _chk_cBoulderObject[(sizeof(cBoulderObject) == 0x188) ? 1 : -1];
+
 // cExplosionSmokingDebris — effect subclass with a fixed 110-slot particle array.
 // Real subclass of cExplosionRenderer (vtable 0x00532eb0: Initialise 0x472110, Update 0x4721b0, Render
 // 0x472490, RenderDirectly 0x4724d0, Shutdown 0x4725a0, Reinitialise 0x472120).
@@ -336,7 +351,7 @@ struct cExplosionSmokingDebris : cExplosionRenderer {
     int    m_animWrap;     // +0x1e0  (spin << 16) - 1
     int    m_texHandle;    // +0x1e4  Initiate's `count`; BeginBatch handle / particle texture handle
     Vector m_pos;          // +0x1e8
-    struct cGeneralMobileFadable *m_debris;   // +0x1f4  the boulder (cExplBoulder, 0x188) this effect arms
+    cBoulderObject *m_debris;   // +0x1f4, the owned 0x188-byte boulder
     void  *m_sound;        // +0x1f8  sound object handed back by the sound system  [TODO T8]
 
     cExplosionSmokingDebris();  // 0x00473be0  empty body: the compiler emits [+4]=0; [0]=vt (0x532eb0)
@@ -363,9 +378,8 @@ struct cDebrisRenderObj { virtual void v0() {} virtual void v1() {} virtual void
                       // names behind the former cOverlay::Shutdown / ::Reset.
 
 // cExplosionScreenFlash — thin effect whose lifecycle just drives an overlay sub-object @+8.
-struct cExplosionScreenFlash {
-    void               *vtable;   // +0x00
-    int                 field4;   // +0x04
+struct cExplosionScreenFlash : cExplosionRenderer {
+    cExplosionScreenFlash() {}
     cOverlay *overlay; // +0x08
     // Roles ATTESTED by Init4730e0 (which stores its parameters here); names [inferred].
     float     m_level;      // +0x0c  `a`: flash level, aged by Update
@@ -374,6 +388,7 @@ struct cExplosionScreenFlash {
     int       m_hasPos;     // +0x20
     float     m_range;      // +0x24  `out`: Render fades by distance / m_range
 
+    void Initialise();   // 0x00472e30, PS2 cExplosionScreenFlash::Initialise
     void Reinitialise();  // 0x00472f70  overlay->Reset(0)
     void Shutdown();      // 0x004730d0  tail-call overlay->Shutdown()
     void Render();        // 0x00472ff0 (slot 2) fade the flash overlay by camera distance

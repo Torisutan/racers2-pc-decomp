@@ -22,21 +22,6 @@
 // 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
 // this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
 
-struct cModelResources {
-    short *m_ids;                             // +0  u16 ID table: textures, then materials
-    short  m_numTextures;                     // +4  (also the material base index)
-    short  m_numMaterials;                    // +6
-
-    void  Initialise(int numTextures, int numMaterials);  // 0x4a9710
-    void  Shutdown();                         // 0x4a9750
-    void  UnloadResources();                  // 0x4a9770
-    int   GetTexture(int index) const;        // 0x4a97e0
-    int   GetMaterial(int index) const;       // 0x4a97f0
-    void  SetTexture(int index, int id);      // 0x4a9810
-    void  SetMaterial(int index, int id);     // 0x4a9830
-    void  Reset();                            // 0x4a97d0
-};
-
 #include "RenderGroup.h"   // cRenderGroup spine (this TU is its PS2 home; def moved to the shared header)
 
 #include "ShadowInfo.h"     // sShadowInfo (0x38; hoisted 2026-12-04 from the local views here + Shadows.cpp)
@@ -81,11 +66,6 @@ extern "C" int _stricmp(const char *a, const char *b);
 extern "C" int _strnicmp(const char *a, const char *b, unsigned int n);
 extern "C" unsigned int strlen(const char *s);
 #pragma intrinsic(strlen)
-
-// cModelFileInfo — a loaded-model registry record; the model name lives @+4.
-struct cModelFileInfo {
-    int IsModelSame(const char *name);           // 0x4a7900
-};
 
 #include "Models.h"   // cModel spine (this TU is its LR2.MAP home; def moved to the shared header 2026-07-20)
 
@@ -142,9 +122,9 @@ extern char gRegenCollisionFmt[];   // 0x00549bdc
 void cModel::ReplaceTexture(int oldId, int newId)
 {
     for (int i = 0; i < m_detailCount; ++i) {
-        cDetailLevel &detail = m_detailLevels[i];
-        cRenderGroup *group = detail.groups;
-        for (int n = detail.groupCount; n > 0; --n, ++group) {
+        int n = m_detailLevels[i].groupCount;
+        cRenderGroup *group = m_detailLevels[i].groups;
+        for (; n > 0; --n, ++group) {
             for (int j = group->m_textureBlends.m_count - 1; j >= 0; --j) {
                 unsigned short &texture = group->m_textureBlends.m_blends[j].m_state.m_texture;
                 if (oldId == -1 || (short)texture == oldId)
@@ -160,15 +140,14 @@ void cModel::ReplaceTexture(int oldId, int newId)
 // record name ends in '~' and is exactly one char longer (a truncation wildcard).
 int cModelFileInfo::IsModelSame(const char *name)
 {
-    const char *rec = (char *)this + 4;
     if (cApplication::GetApp()->IsEditor() == 0)
-        return _stricmp(name, rec) == 0;
+        return _stricmp(name, this->name) == 0;
     int nameLen = strlen(name);
-    int recLen = strlen(rec);
-    if (_strnicmp(name, rec, nameLen) == 0) {
+    int recLen = strlen(this->name);
+    if (_strnicmp(name, this->name, nameLen) == 0) {
         if (nameLen == recLen)
             return 1;
-        if (rec[recLen - 1] == '~' && nameLen == recLen - 1)
+        if (this->name[recLen - 1] == '~' && nameLen == recLen - 1)
             return 1;
     }
     return 0;
@@ -179,23 +158,11 @@ int cModelFileInfo::IsModelSame(const char *name)
 // its platform buffers. detailCount@+0x20 is re-read each outer pass (aliased across the manager vcall).
 void cModel::FinaliseRenderGroups()
 {
-    int off = 0;
-    int i = 0;
-    if (*(int *)((char *)this + 0x20) > 0) {
-        do {
-            int *dl = (int *)(*(int *)((char *)this + 0xc) + off);
-            int rec = dl[4];                      // groupRecs @+0x10
-            int n = dl[2];                        // groupCount @+8
-            if (n > 0) {
-                do {
-                    ((cShadowQuery *)gpRenderer)->v18(rec);
-                    rec += 0x3c;
-                    n--;
-                } while (n != 0);
-            }
-            i++;
-            off += 0x14;
-        } while (i < *(int *)((char *)this + 0x20));
+    for (int i = 0; i < m_detailCount; ++i) {
+        cRenderGroup *group = m_detailLevels[i].groups;
+        int count = m_detailLevels[i].groupCount;
+        for (int j = 0; j < count; ++j, ++group)
+            gpRenderer->FinaliseRenderGroup((int)group);
     }
 }
 
@@ -301,11 +268,11 @@ cModel *cModel::Read(const char *name, int a, int b, int c)
 // shell and its size (@+0x44).
 void cModel::ResetCollData(void *shell, int size)
 {
-    cCollisionShell **p = (cCollisionShell **)((char *)this + 0x40);
-    if (*p != 0)
-        cCollisionSystem::FreeMemory(*p);
-    *(int *)((char *)this + 0x44) = size;
-    *p = (cCollisionShell *)shell;
+    cCollisionShell **slot = &m_collShell;
+    if (*slot != 0)
+        cCollisionSystem::FreeMemory(*slot);
+    *slot = (cCollisionShell *)shell;
+    m_collSize = size;
 }
 
 // cModel::ReadCollisionData(cFile&, tag, size)  (OG 0x004a80c0, 0x71 bytes; PS2 cModel::ReadCollisionData 0x20ad90) —
@@ -323,7 +290,7 @@ int cModel::ReadCollisionData(cFile &f, unsigned tag, int size)
     }
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
     void *buf = ms->GetMemoryHigh(m_collSize, "New Collision Data");
-    m_collShell = buf;
+    m_collShell = (cCollisionShell *)buf;
     f.Read(buf, m_collSize, 1);
     return cCollisionSystem::FixUpPointers((cCollisionShell *)m_collShell) != 0;
 }
@@ -931,29 +898,21 @@ int cModelTracker::DeleteModel(cModel *model)
 {
     unsigned n = count;
     unsigned i = 0;
-    if (n != 0) {
-        sModelEntry *p = entries;
-        do {
-            if (p->model == model)
-                break;
-            i++;
-            p++;
-        } while (i < n);
+    for (; i < n; ++i) {
+        if (entries[i].model == model) break;
     }
-    if ((unsigned)entries[i].refcount <= 1) {
-        count = n - 1;
-        while (i < (unsigned)count) {
-            entries[i] = entries[i + 1];
-            i++;
-        }
-        entries[i].model = 0;
-        entries[i].refcount = 0;
-        if (model != 0)
-            delete (sModelDelDtor *)model;
-        return 1;
+    if ((unsigned)entries[i].refcount > 1) {
+        --entries[i].refcount;
+        return 0;
     }
-    entries[i].refcount = entries[i].refcount - 1;
-    return 0;
+    count = n - 1;
+    for (; i < (unsigned)count; ++i)
+        entries[i] = entries[i+1];
+    cModelFileInfo *entry = &entries[i];
+    entry->model = 0;
+    entry->refcount = 0;
+    delete model;
+    return 1;
 }
 
 // cModel::~cModel()  (OG 0x004a7ba0, 0xb1 bytes; PS2 __dt__6cModelFv 0x0020a5c0) -- release everything the
@@ -965,35 +924,25 @@ int cModelTracker::DeleteModel(cModel *model)
 // the PC build calls plain operator delete on the pointer itself -- follow the PC.
 cModel::~cModel()
 {
-    char *b = (char *)this;
-    ((cModelResources *)(b + 0x2c))->UnloadResources();
-    if (*(int *)(b + 0x40) != 0) {
-        ModelCollisionFreeMemory((void **)(b + 0x40));
-        *(int *)(b + 0x40) = 0;
+    m_resources.UnloadResources();
+    if (m_collShell != 0) {
+        cCollisionSystem::FreeMemory(m_collShell);
+        m_collShell = 0;
     }
     SetShadowable(0, 0, 1);
     if (m_skin != 0) {
         delete m_skin;
         m_skin = 0;
     }
-    if (*(int *)(b + 0xc) != 0) {
-        // Reverse walk from the LAST element: the OG derives the byte offset of element count-1 with
-        // `lea edi,[eax+eax*4]; shl edi,2` (i*20) and keeps a SEPARATE trip counter `lea ebx,[eax+1]`.
-        int i = *(int *)(b + 0x20) - 1;
-        if (i >= 0) {
-            char *p = *(char **)(b + 0xc) + i * 0x14;
-            do {
-                ((cDetailLevel *)p)->Delete();
-                p -= 0x14;
-                i--;
-            } while (i >= 0);
-        }
-        ::operator delete(*(void **)(b + 0xc));
+    if (m_detailLevels != 0) {
+        for (int i = m_detailCount - 1; i >= 0; --i)
+            m_detailLevels[i].Delete();
+        delete[] m_detailLevels;
     }
-    ((cModelRendererVT *)gpRenderer)->ReleaseModel(this);
-    ((cModelResources *)(b + 0x2c))->Shutdown();
-    if (*(int *)(b + 0x14) != 0)
-        ::operator delete(*(void **)(b + 0x14));
+    gpRenderer->DeletePlatformSpecificGeometry((int)this);
+    m_resources.Shutdown();
+    if (m_boundingBox != 0)
+        ::operator delete(m_boundingBox);
 }
 
 #define M(o) (*(int *)((char *)this + (o)))

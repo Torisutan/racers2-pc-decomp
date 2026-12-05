@@ -93,11 +93,11 @@ void cEffectSkidmarks::RenderDirectly(void *ctx)
         cMaterial *mat = gpRenderer->GetMaterial((int)(short)m_renderGroup->f4);
         mat->props.m_blendMode = 2;
         int on = m_texture2;
-        m_renderGroup->recs[0].flags = (short)on;
+        m_renderGroup->m_textureBlends.m_blends[0].m_state.m_texture = (short)on;
         ((cRendererSkidVT *)gpRenderer)->s19(m_renderGroup);
         mat->props.m_blendMode = 6;
         int off = m_texture;
-        m_renderGroup->recs[0].flags = (short)off;
+        m_renderGroup->m_textureBlends.m_blends[0].m_state.m_texture = (short)off;
     }
 }
 

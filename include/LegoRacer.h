@@ -111,7 +111,7 @@ struct cLegoRacer : cObject {
     // +0x80 set to 1 by cWeaponStealth::ProcessMessage 0x0048e3a0 on the racer bound to the stealth weapon
     // when it steals one (PS2 twin same offset). [role inferred] TODO
     int  m_i80;                                    // +0x80
-    float m_fadeParameter;                         // +0x84 [inferred], propagated to car and wheels
+    struct cCamera *m_fadeCamera;                  // +0x84 [inferred], propagated to car and wheels
     cAISupervisor *m_aiSupervisor;                 // +0x88  PS2 InitialiseObject: GetcObject(...) per game mode
     char _pad8c[0x90 - 0x8c];                      // +0x8c  AI object (not modelled)
     // ADDITIVE 04.12.2026: the racer's AI-object NAME. cLegoBergRacer::InitialiseObject 0x0043e100 (PS2

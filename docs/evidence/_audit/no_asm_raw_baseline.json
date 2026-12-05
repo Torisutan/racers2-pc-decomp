@@ -139,11 +139,11 @@
   },
   "src/explosion/ExplosionEffects.cpp": {
    "ASM": 6,
-   "OFFSET": 75
+   "OFFSET": 69
   },
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2,
-   "OFFSET": 5
+   "OFFSET": 3
   },
   "src/file/FileSupport.cpp": {
    "ASM": 1
@@ -173,7 +173,7 @@
    "OFFSET": 13
   },
   "src/gamecontrol/GameControl.cpp": {
-   "OFFSET": 75
+   "OFFSET": 74
   },
   "src/genmobile/GenMobile.cpp": {
    "OFFSET": 10
@@ -235,7 +235,7 @@
   },
   "src/models/Models.cpp": {
    "CHARARITH": 3,
-   "OFFSET": 70
+   "OFFSET": 55
   },
   "src/network/Network.cpp": {
    "ADDR": 1
@@ -284,7 +284,7 @@
   },
   "src/render/Rendering.cpp": {
    "ASM": 4,
-   "OFFSET": 23
+   "OFFSET": 22
   },
   "src/renderobject/RenderObject.cpp": {
    "OFFSET": 3
@@ -304,7 +304,7 @@
   },
   "src/splines/Splines.cpp": {
    "CHARARITH": 4,
-   "OFFSET": 20
+   "OFFSET": 18
   },
   "src/terrain/TerrainCollision.cpp": {
    "OFFSET": 7
@@ -321,7 +321,7 @@
   },
   "src/textures/Textures.cpp": {
    "ASM": 1,
-   "CHARARITH": 2,
+   "CHARARITH": 1,
    "OFFSET": 6
   },
   "src/timing/Timing.cpp": {

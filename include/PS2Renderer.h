@@ -1,18 +1,12 @@
 #ifndef LR2_PS2RENDERER_H
 #define LR2_PS2RENDERER_H
 
-// cPS2Renderer -- the CONCRETE renderer class (PC derived vtable 0x00535554, 103 slots, 0 pure) and its one
-// static instance. Kept out of Renderer.h on purpose: Renderer.h reaches ~70 TUs and this view is only
-// needed where the instance is addressed DIRECTLY (`mov ecx,0x0058b140; call <slot body>` = a devirtualised
-// call on a known-type object, which is what `gMDRenderer.X()` compiles to).
-//
-// IDENTITY (03.12.2026): the attested pointer gpRenderer (PC 0x00549dfc) is statically initialised to
-// 0x0058b140, and PS2 gpRenderer (0x003a1198) to 0x003a7740 = `gMDRenderer` (LR2.MAP, 36064 bytes). So PC
-// 0x0058b140 IS gMDRenderer (sibling #4413). The older views of this address -- `sLightTable
-// g_lightTable58b140` (PS2Lighting.cpp / LightTable.h), `cVidRenderV` (PlayMovie.cpp) -- and the refuted
-// global sibling #4405 (PS2Lights) were the same object seen through local views (open item
-// `gmdrenderer-views`). The PC class keeps the PS2 class name because every override name in the PC table is
-// transferred from the PS2 cPS2Renderer overrides (see Renderer.h).
+// cPS2Renderer: concrete PC DX8 renderer, derived vtable 0x00535554.
+// Shared by the Rendering.cpp owner, lighting, movie and render-setup consumers.
+// gpRenderer (0x00549dfc) points to the object at 0x0058b140. PAL gpRenderer points
+// to the LR2.MAP-named gMDRenderer at 0x003a7740; sibling #4413 records the identity.
+// The former sLightTable/cVidRenderV and local renderer layouts are retired.
+// Inferred PC member names retain their addressing evidence below.
 //
 // The 90 overrides of cRenderer's pure slots are declared so the class is not abstract (MSVC6 C2259 refuses
 // even an `extern` object of an abstract class). Renderer.h records the evidence for each slot.
@@ -36,6 +30,7 @@ struct sPCLight {
 };
 
 #include "Texture.h"
+#include "RenderSetupCache.h"
 
 typedef unsigned long DWord;
 
@@ -52,25 +47,17 @@ struct sViewportRec {
     D3DVIEWPORT8 vp;        // +0x04  (0x18 bytes)  -> sizeof 0x1c
 };
 
-// A view of the current render object (cRenderer::pCurObject @this+0x820). Only its D3D caps/flags
-// word at +0x444 is touched here (bits gate the per-stage texture-coordinate-transform states).
-struct cRenderObjectView {
-    int   adapter;                                // +0x000  (used as the CheckDeviceFormat adapter ordinal)
-    char  _pad[0x420 - 4];
-    DWord caps420;                                // +0x420  the D3D adapter caps word. ATTESTED by use:
-                                                  //   the adapter scan below reads it at +0xc84 =
-                                                  //   +0x864 + 0x420 (1240-byte stride), and the
-                                                  //   behaviour-flag block tests bits 0x10000/0x100000
-                                                  //   of the same offset. Bit meanings are DX8
-                                                  //   D3DCAPS8 flags -- the enum is not included here,
-                                                  //   so the two tested bits stay numeric in the code.
-    char  _pad1[0x440 - 0x424];
-    DWord field_440;                              // +0x440  a second flags word (bit 11 tested by slot 58)
-    DWord flags;                                  // +0x444
-    char  _pad2[0x45c - 0x448];                   // +0x448
-    DWord dim0;                                   // +0x45c  clamped-min operand (e.g. texture width)
-    DWord dim1;                                   // +0x460  clamped-min operand (e.g. texture height)
+// [inferred] One PC adapter record, stride 0x4d8 (1240) in Initialise.
+// D3DCAPS8 starts at +0x404: DevCaps +0x420, TextureCaps +0x440,
+// TextureFilterCaps +0x444, MaxTextureWidth/Height +0x45c/+0x460,
+// TextureOpCaps +0x494, blend-stage/texture counts +0x498/+0x49c.
+struct sPCAdapterInfo {
+    unsigned int adapter;
+    char _unrecovered04[0x400]; // untouched adapter description data
+    D3DCAPS8 caps;
 };
+typedef char _chk_adapter_stride[(sizeof(sPCAdapterInfo) == 1240) ? 1 : -1];
+typedef char _chk_adapter_caps[(offsetof(sPCAdapterInfo, caps) == 0x404) ? 1 : -1];
 
 // A vtable-LAYOUT view of cRenderer padded to the exact field offsets. Only the members touched
 // by this TU are named; the rest is padding so the struct places pDevice/viewports/shadow arrays at
@@ -241,6 +228,7 @@ struct cPS2Renderer : cRenderer {
     // (D3DDEVCAPS_SEPARATETEXTUREMEMORIES) and MaxTextureBlendStages / MaxSimultaneousTextures are both > 1.
     // [name inferred from the caps fields; no PS2 twin -- PC-only]
     int  IsMultiTextureAvailable();
+    int  IsDotProduct3Available(); // 0x004e6380 [inferred], forwards to the setup cache
     // 0x004e5f90 -- try a freshly built render setup on the D3D8 device (+0x7b0); 0 = rejected.
     // [name inferred; PC-only, the PS2 CreateRenderSetup is an 8-byte stub]
     int  DrawCommitGeometry(sRenderSetup *setup, cRenderGroup *rg, int flag);
@@ -283,13 +271,14 @@ struct cPS2Renderer : cRenderer {
     int               field_814;                   // +0x814  compared >= 0x1000000 (16 M) for hi-res
     char              _pad1b1[0x81c - 0x818];     // +0x818
     int               field_81c;                   // +0x81c  video RAM bytes (>= 0x9600000 = 150 MB)
-    cRenderObjectView *pCurObject;                // +0x820  current render object (its +0x444 = flags)
+    sPCAdapterInfo *pCurObject;                // +0x820  current render object (its +0x444 = flags)
     char              _pad1c[0x38d8 - 0x824];     // +0x824
     // +0x38d8 -- 0xa0-stride resource pool. COUNT [inferred]: 800 records end at 0x22cd8, 4 bytes short of
     // the next attested field; only the base and stride are attested (slot 69).
     cPS2Texture       resourcePool[800];          // +0x38d8 .. 0x22cd8  the texture array (see above)
 
-    // +0x22cdc -- per-stage texture pool written by slot 71 (stride 4). COUNT [inferred] = 8 D3D stages.
+    // +0x22cd8 -- default texture plus eight stage handles. 0x4e1fa0 reads entry 0;
+    // 0x4e1e60 indexes stage+1 (movie mode -1 selects default). Slot 71 writes stage+1.
     int               stageTexPool[9];             // +0x22cd8; entry 0 is the default, stage n is n+1
     char              _pad1e[0x24360 - 0x22cfc];  // +0x22cfc
     sViewportRec      viewports[16];              // +0x24360  (stride 0x1c, ends 0x24520)
@@ -306,7 +295,9 @@ struct cPS2Renderer : cRenderer {
     };
     char              _pad2b[0x245e8 - 0x2459c];  // +0x2459c
     cSub245e8         sub245e8;                    // +0x245e8  (slot 76 forwards to it)
-    char              _pad2b2[0x8b3e8 - 0x245e9]; // +0x245e9
+    char              _pad245e9[0x25148 - 0x245e9];
+    cRenderSetupCache renderSetupCache;              // +0x25148
+    char              _pad285d8[0x8b3e8 - 0x285d8];
     cDX8IndexBuffer   indexBuffers[5000];         // +0x8b3e8 .. 0xc5d68 (ctor loop: 0x1388 x `call 0x004abe30`)
     char              _pad2b3[0xc6268 - 0xc5d68]; // +0xc5d68
     int               counterC6268;                // +0xc6268  slot 41 inc/dec, slot 42 tests > 0 (unsigned)
@@ -395,6 +386,7 @@ struct cPS2Renderer : cRenderer {
     int   Get7ec();                               // slot 97 (int getter @+0x7ec)
     int   GetBit7f0();                            // slot 102 (bit 5 of @+0x7f0, inverted)
 };
+typedef char _chk_ps2r_cache[(offsetof(cPS2Renderer, renderSetupCache) == 0x25148) ? 1 : -1];
 typedef char _chk_ps2r_dev[(offsetof(cPS2Renderer, pDevice) == 0x7b0) ? 1 : -1];
 typedef char _chk_ps2r_lights[(offsetof(cPS2Renderer, lights) == 0xc6290) ? 1 : -1];
 typedef char _chk_pclight[(sizeof(sPCLight) == 0x70) ? 1 : -1];

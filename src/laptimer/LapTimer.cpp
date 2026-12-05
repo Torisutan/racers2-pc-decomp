@@ -95,21 +95,21 @@ void cLapTimer::objSlot4()
     m_maxLaps = static_cast<sInitLapTimer *>(m_objInit)->maxLaps;
 }
 
-// GetLapTimer (PC 0x004c1be0, PAL 0x00264010).
-cLapTimer *cLapTimerManager::GetLapTimer(int a, int b)
+// GetLapTimer (PC 0x004c1be0, PAL 0x00264010). Both scan from slot zero and
+// accept either sleep bit. Only the update sleep bit is cleared on checkout.
+cLapTimer *cLapTimerManager::GetLapTimer(int maxLaps, int maxBest)
 {
     cLapTimer **slot = m_timers;
     for (int i = 0; i < 8; ++i, ++slot) {
         cLapTimer *timer = *slot;
-        if (((timer->m_objControl >> 2) | timer->m_objControl) & 4) {
-            RequestLapTimesMemStore(timer, a, b);
+        if (timer->m_control.editorSleepAll | timer->m_control.sleepUpdate) {
+            RequestLapTimesMemStore(timer, maxLaps, maxBest);
             timer->m_raceTime.whole = timer->m_raceTime.fraction = 0.0f;
             timer->m_lapTime.whole = timer->m_lapTime.fraction = 0.0f;
             timer->m_numBest = 0;
             timer->m_numLaps = 0;
-            unsigned control = timer->m_objControl;
-            if (control & 4)
-                timer->m_objControl = control & ~4u;
+            if (timer->m_control.sleepUpdate)
+                timer->m_control.sleepUpdate = 0;
             return timer;
         }
     }

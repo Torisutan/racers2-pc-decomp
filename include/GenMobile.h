@@ -102,7 +102,7 @@ struct cGeneralMobileFadable : cGeneralMobile {
     void SetFadeAmount(float amount) { m_fadeAmount = amount; }
     float m_fadeAmount;      // +0x180
     int   m_stealth;         // +0x184
-    float m_fadeParameter;   // +0x188
+    struct cCamera *m_fadeCamera; // +0x188 [inferred], matched against the active camera by Render
 };
 typedef char cGeneralMobileFadable_size_is_0x18c[(sizeof(cGeneralMobileFadable) == 0x18c) ? 1 : -1];
 

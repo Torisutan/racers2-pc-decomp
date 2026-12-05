@@ -61,6 +61,8 @@ extern const float gPitFixTimer;    // pit-fix cooldown value @0x00531598 (0.3f)
 
 extern "C" double sqrt(double x);
 
+extern const float g_boostDecayRate; // 0x00531580
+
 // cLegoCar::UpdateObject(float), PC 0x00442730, PAL 0x00284040.
 int cLegoCar::objSlot6(float dt)
 {
@@ -79,11 +81,11 @@ int cLegoCar::objSlot6(float dt)
     if (racer) {
         SetFadeAmount(racer->GetFadeAmount());
         int stealth = racer->m_i80;
-        float fadeParameter = racer->m_fadeParameter;
+        cCamera *fadeCamera = racer->m_fadeCamera;
         if (stealth) {
             m_stealth = 1;
         } else {
-            m_fadeParameter = fadeParameter;
+            m_fadeCamera = fadeCamera;
             m_stealth = 0;
         }
         if (racer->CanHaveShield() == 1) {
@@ -100,11 +102,11 @@ int cLegoCar::objSlot6(float dt)
             cLegoWheel *wheel = wheels[i];
             wheel->SetFadeAmount(racer->GetFadeAmount());
             int stealth = racer->m_i80;
-            float fadeParameter = racer->m_fadeParameter;
+            cCamera *fadeCamera = racer->m_fadeCamera;
             if (stealth) {
                 wheel->m_stealth = 1;
             } else {
-                wheel->m_fadeParameter = fadeParameter;
+                wheel->m_fadeCamera = fadeCamera;
                 wheel->m_stealth = 0;
             }
             if (racer->CanHaveShield() == 1) {
@@ -133,7 +135,9 @@ int cLegoCar::objSlot6(float dt)
     } else {
         cControlData controls = *racer->GetControlData(0);
         unsigned char buttons = controls.m_buttons[1];
-        float speed = (float)sqrt(m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x);
+        double speedSquared = (double)(m_vel.z * m_vel.z) + (double)(m_vel.y * m_vel.y)
+                            + (double)(m_vel.x * m_vel.x);
+        float speed = (float)sqrt(speedSquared);
         float lowSpeed = 0.0f;
         if (speed < 28.0f)
             lowSpeed = (28.0f - speed) * (1.0f / 28.0f);
@@ -147,11 +151,13 @@ int cLegoCar::objSlot6(float dt)
         if ((m_motionLock & 2) == 2) {
             m_f18c = 0.0f;
         } else {
-            m_driveLimit = lowSpeed * 10000.0f + 10000.0f;
+            float speedLimit = lowSpeed * 10000.0f;
+            m_driveLimit = speedLimit + 10000.0f;
             float limit = m_driveLimit * (f_1f4 + 1.0f);
             float drive = (float)(buttons & 1) * -0.1f;
             drive += (float)((buttons >> 2) & 1) * 0.1f;
             float rage = racer->m_rageStrength;
+            float driveScale = m_driveScale;
             float power = f_218 + 1.0f;
             if (rage != 0.0f) {
                 power += rage * 2.0f;
@@ -160,7 +166,7 @@ int cLegoCar::objSlot6(float dt)
                 flags_214 &= ~4;
             }
             limit *= power;
-            float change = power * m_driveScale * drive * limit;
+            float change = power * driveScale * drive * limit;
             if ((m_f18c > 0.0f && change < 0.0f) || (m_f18c < 0.0f && change > 0.0f))
                 m_f18c = 0.0f;
             m_f18c += change;
@@ -175,7 +181,7 @@ int cLegoCar::objSlot6(float dt)
         }
 
         float previousBoost = f_1f4;
-        f_1f4 -= dt * 0.1f;
+        f_1f4 -= dt * g_boostDecayRate;
         if (f_1f4 < 0.0f)
             f_1f4 = 0.0f;
         float speedFraction = 1.0f;
@@ -228,6 +234,8 @@ int cLegoCar::objSlot6(float dt)
     }
     return changed;
 }
+
+extern const float g_boostDecayRate = 0.1f; // 0x00531580
 
 void cLegoCar::FXSmoke()
 {

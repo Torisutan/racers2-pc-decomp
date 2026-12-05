@@ -75,42 +75,6 @@ RND_AT(field_c7094, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsShadow, 0xc7
 RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 0xc7eec);
 #undef RND_AT
 
-// A placeholder-virtual VIEW of cRenderer's OWN vtable (vptr @this+0), so FlushRenderStates can issue
-// the three self virtual calls it makes -- slots 38, 50 and 73 -- as `mov edx,[this]; call [edx+slot*4]`.
-// Only those three carry a real signature; the rest are padding slots to place them at the right index.
-struct cRendererVtblView {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}  virtual void v4() {}
-    virtual void v5() {}  virtual void v6() {}  virtual void v7() {}  virtual void v8() {}  virtual void v9() {}
-    virtual void v10() {} virtual void v11() {} virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void v15() {} virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
-    virtual void v20() {} virtual void v21() {} virtual void v22() {} virtual void v23() {} virtual void v24() {}
-    virtual void v25() {} virtual void v26() {} virtual void v27() {} virtual void v28() {} virtual void v29() {}
-    virtual void v30() {}
-    virtual int  v31_();                          // slot 31 (Get24570; int result, used by slot 100)
-    virtual void v32() {} virtual void v33() {} virtual void v34() {}
-    virtual void v35() {} virtual void v36() {}
-    virtual void v37_(int a, int b, int c);       // slot 37 (per-stage texture-filter setter, 0x4deff0)
-    virtual void v38_(int a);                     // slot 38 (+0x98)  semantics unconfirmed
-    virtual void v39() {} virtual void v40() {} virtual void v41() {} virtual void v42() {} virtual void v43() {}
-    virtual void v44() {} virtual void v45() {} virtual void v46() {} virtual void v47() {} virtual void v48() {}
-    virtual void v49() {}
-    virtual void v50_(int a);                     // slot 50 (+0xc8)  semantics unconfirmed
-    virtual void v51() {} virtual void v52() {} virtual void v53() {} virtual void v54() {} virtual void v55() {}
-    virtual void v56() {} virtual void v57() {} virtual void v58() {} virtual void v59() {} virtual void v60() {}
-    virtual void v61() {} virtual void v62() {} virtual void v63() {} virtual void v64() {} virtual void v65() {}
-    virtual void v66() {} virtual void v67() {} virtual void v68() {} virtual void v69() {} virtual void v70() {}
-    virtual void v71() {} virtual void v72() {}
-    virtual void v73_(int a);                     // slot 73 (+0x124)  semantics unconfirmed
-    virtual void v74() {} virtual void v75() {} virtual void v76() {} virtual void v77() {} virtual void v78() {}
-    virtual void v79() {} virtual void v80() {} virtual void v81() {} virtual void v82() {} virtual void v83() {}
-    virtual void v84() {} virtual void v85() {} virtual void v86() {} virtual void v87() {} virtual void v88() {}
-    virtual void v89() {} virtual void v90() {} virtual void v91() {} virtual void v92() {} virtual void v93() {}
-    virtual void v94() {} virtual void v95() {} virtual void v96() {}
-    virtual int  v97();                           // slot 97 (+0x184)  int query, semantics unconfirmed
-    virtual void v98() {} virtual void v99() {} virtual void v100() {} virtual void v101() {}
-    virtual int  v102_();                         // slot 102 (+0x198) GetBit7f0; int result, used by slot 100
-};
-
 #include "Camera.h"   // g_screenSize @0x0065307c -- the display-settings block
 
 // FUN_004adfe0 -- write-through render-state cache: skip the device call when the shadow already
@@ -203,10 +167,10 @@ void cPS2Renderer::FlushRenderStates()
         if (field_7c8 != 0)
             SetRenderState(0xa1, 1);
         SetTexCoordTransformStages(1);
-        ((cRendererVtblView *)this)->v38_(1);
-        ((cRendererVtblView *)this)->v50_(0);
+        SetZBuffer(1);
+        SetTransparency(0);
         ResetTextureStages();
-        ((cRendererVtblView *)this)->v73_(0);
+        SetRenderPipeline(eRenderPipeline(0));
     }
 }
 
@@ -230,7 +194,7 @@ int cPS2Renderer::UsesHighResTextures()
         return 0;
     if (field_4d8 >= 4)
         return 0;
-    if (((cRendererVtblView *)this)->v97() > 0)
+    if (GetVideoRAMScheme() > 0)
         return 0;
     return field_814 >= 0x1000000;
 }
@@ -320,11 +284,11 @@ void cPS2Renderer::SetTexCoordTransformStages(int mode)
     if (mode == 1) {
         stage = 0;
         do {
-            if ((pCurObject->flags & 0x2000000) && tssShadow[(stage << 5) | 0x10] != 2) {
+            if ((pCurObject->caps.TextureFilterCaps & 0x2000000) && tssShadow[(stage << 5) | 0x10] != 2) {
                 tssShadow[(stage << 5) | 0x10] = 2;
                 pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)0x10, 2);
             }
-            if ((pCurObject->flags & 0x200) && tssShadow[(stage << 5) | 0x11] != 2) {
+            if ((pCurObject->caps.TextureFilterCaps & 0x200) && tssShadow[(stage << 5) | 0x11] != 2) {
                 tssShadow[(stage << 5) | 0x11] = 2;
                 pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)0x11, 2);
             }
@@ -335,11 +299,11 @@ void cPS2Renderer::SetTexCoordTransformStages(int mode)
 
     stage = 0;
     do {
-        if ((pCurObject->flags & 0x1000000) && tssShadow[(stage << 5) | 0x10] != 1) {
+        if ((pCurObject->caps.TextureFilterCaps & 0x1000000) && tssShadow[(stage << 5) | 0x10] != 1) {
             tssShadow[(stage << 5) | 0x10] = 1;
             pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)0x10, 1);
         }
-        if ((pCurObject->flags & 0x100) && tssShadow[(stage << 5) | 0x11] != 1) {
+        if ((pCurObject->caps.TextureFilterCaps & 0x100) && tssShadow[(stage << 5) | 0x11] != 1) {
             tssShadow[(stage << 5) | 0x11] = 1;
             pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)0x11, 1);
         }
@@ -509,9 +473,9 @@ void cPS2Renderer::SetStencilOp(int which, int mode, int ref)
 void cPS2Renderer::ResetTexFilters(int)
 {
     if (field_24570 == 1) {
-        ((cRendererVtblView *)this)->v37_(0, 0, 0);
-        ((cRendererVtblView *)this)->v37_(1, 0, 0);
-        ((cRendererVtblView *)this)->v37_(2, 0, 0);
+        SetStencilWriteOp(0, 0, 0);
+        SetStencilWriteOp(1, 0, 0);
+        SetStencilWriteOp(2, 0, 0);
     }
 }
 
@@ -679,7 +643,7 @@ void cPS2Renderer::CommitWorldMatrix()
 
 // A free helper (FUN_004e6380, a __cdecl thunk to FUN_004e1c80(0x18)); its identity is unconfirmed, so
 // the call is modeled as an extern for CheckArgBit3 (the matcher masks the call reloc).
-extern "C" int RenderHelper4e6380();
+
 
 extern float g_colorScale;   // DAT_005325a0 -- byte->float scale (1/255-ish), shared across the 4 channels
 
@@ -700,7 +664,7 @@ void cPS2Renderer::SetColorC6274(sFogColor color)
 DWord cPS2Renderer::CheckArgBit3(int arg)
 {
     DWord result = 0;
-    if ((arg & 8) && RenderHelper4e6380() == 1)
+    if ((arg & 8) && IsDotProduct3Available() == 1)
         result = 0x10;
     return result;
 }
@@ -710,8 +674,8 @@ DWord cPS2Renderer::CheckArgBit3(int arg)
 // thresholds m_detailLevel > 9 and field_4d4 > 8. Both queries are issued through this object's own vtable.
 int cPS2Renderer::Predicate100()
 {
-    if (((cRendererVtblView *)this)->v102_() &&
-        ((cRendererVtblView *)this)->v31_() == 1 &&
+    if (UsingHardwareTransformation() &&
+        IsStencilBufferPresent() == 1 &&
         m_detailLevel > 9 && field_4d4 > 8)
         return 1;
     return 0;
@@ -770,10 +734,10 @@ HRESULT cPS2Renderer::EndScene()
 }
 
 // FUN_004aeb30 (cRenderer vtable slot 58) [inferred -- PC-only, no PS2 twin] -- bit 11 of the current
-// render object's second flags word (pCurObject->field_440).
+// render object's second flags word (pCurObject->caps.TextureCaps).
 DWord cPS2Renderer::GetObjFlagBit11()
 {
-    return (pCurObject->field_440 >> 11) & 1;
+    return (pCurObject->caps.TextureCaps >> 11) & 1;
 }
 
 // FUN_004ad5a0 (slot 91) [inferred -- PC-only DX8 caps forwarder, no PS2 twin] -- ask Direct3D how
@@ -788,8 +752,8 @@ DWord cPS2Renderer::GetAdapterModeCount()
 // twice (once to test against 0x400, once as the return value) -- the OG does not CSE it.
 DWord cPS2Renderer::GetClampedObjMin()
 {
-    DWord a = pCurObject->dim0;
-    DWord b = pCurObject->dim1;
+    DWord a = pCurObject->caps.MaxTextureWidth;
+    DWord b = pCurObject->caps.MaxTextureHeight;
     if ((b < a ? b : a) < 0x400)
         return b < a ? b : a;
     return 0x400;
@@ -1198,7 +1162,6 @@ struct cRendererInitThunks {
     void FUN_004ec2c0(int a);                              // [inferred] called with 1
 };
 
-struct cSub25148 { void FUN_004e1960(); };                 // sub-object at this+0x25148 [inferred]
 
 extern void FPUSetLowPrecisionMode();                      // FUN_004e7b10. The name is
                                                            //   src/object/AppMainLoop.cpp's existing
@@ -1355,7 +1318,7 @@ int cPS2Renderer::Initialise()
     dev = (int)CF4(0x7b4);
     if (dev != -1 && dev < n) i = dev;
     CF4(0x7b4) = i;
-    pCurObject = (cRenderObjectView *)((char *)this + 0x864 + (unsigned)i * 1240);   // 0x004ac443
+    pCurObject = (sPCAdapterInfo *)((char *)this + 0x864 + (unsigned)i * 1240);   // 0x004ac443
 
     if (modeFlag == 1) {
         // ---- windowed: take the desktop mode, then the client rect of the focus window ----
@@ -1388,10 +1351,10 @@ int cPS2Renderer::Initialise()
 mode_chosen:
     // Behaviour flags: hardware+pure vertex processing when the object's caps word says so AND the
     // settings block allows it, software otherwise; +4 (multithreaded) for the editor. 0x004ac55e
-    if (pCurObject->caps420 & 0x10000) {
+    if (pCurObject->caps.DevCaps & 0x10000) {
         if (SCR.f28 == 1) {
             CF4(0x7f0) = 0x40;                              // D3DCREATE_HARDWARE_VERTEXPROCESSING
-            if (pCurObject->caps420 & 0x100000)
+            if (pCurObject->caps.DevCaps & 0x100000)
                 CF4(0x7f0) = 0x50;                          // | D3DCREATE_PUREDEVICE
         } else {
             CF4(0x7f0) = 0x20;                              // D3DCREATE_SOFTWARE_VERTEXPROCESSING
@@ -1554,7 +1517,7 @@ created:
         packed[-3] = (unsigned char)intScratch;
         vt->v7_(*(int *)(packed - 3));                      // 0x004ac954  the dword at [ebp-18h]
     }
-    ((cSub25148 *)((char *)this + 0x25148))->FUN_004e1960(); // 0x004ac95a
+    renderSetupCache.Initialise(); // 0x004ac95a
     FlushRenderStates();                                    // 0x004ac962
     // 0x1f has NO name in the DX8 D3DRENDERSTATETYPE enum (the enum skips 31) -- literal on purpose.
     pDevice->SetRenderState((D3DRENDERSTATETYPE)0x1f, 1);   // 0x004ac967  device slot 46
@@ -1768,12 +1731,13 @@ created:
 //     0x40 / 0x50, the 0x7c8 multisample probes 2/3/4, 0x7c4, 0x7f4, 0xc626c=2, 0xc7f0b=2, the caps
 //     mask 0x10000 and the queue-entry ids 0/4).
 
-// 0x004e1e60. [inferred] Movie setup; PC-only DX8 operation, no PAL twin.
-void cPS2Renderer::PrepareMovieTexture(int mode)
+// 0x004aec70. [inferred] PC device-capability query, no PAL twin.
+int cPS2Renderer::IsMultiTextureAvailable()
 {
-    PrepareDefaultTexture();
-    BindTextureHandle(0, stageTexPool[mode + 1]);
-    SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
-    SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-    SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    if (!(pCurObject->caps.DevCaps & D3DDEVCAPS_SEPARATETEXTUREMEMORIES) &&
+        pCurObject->caps.MaxTextureBlendStages >= 2 &&
+        pCurObject->caps.MaxSimultaneousTextures >= 2)
+        return 1;
+    return 0;
 }
+

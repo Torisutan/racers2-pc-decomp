@@ -17,10 +17,19 @@ struct sQuadVertex {
 typedef char _chk_quadvtx[(sizeof(sQuadVertex) == 0x18) ? 1 : -1];
 
 struct sRenderQuad {
+    // PC BlastRing ctor 0x00473b80: kind=2 and the word at +8=0, then four vertices.
+    // PS2 0x002efd40 has the corresponding nested record/vertex construction loops.
+    sRenderQuad() : m_kind(2), m_flags(0) {}
     int         m_kind;       // +0x00  ctor stores 2 (both owners)
     int         m_mode;       // +0x04  BlastRing::Initialise 4, cQuadRing::Build 1
-    int         _unk08;       // +0x08
-    int         m_material;   // +0x0c  BlastRing: material handle (-1 = none); the ctor clears its high half
+    union {
+        int _unk08;           // +0x08
+        struct {
+            unsigned short m_flags;   // +0x08 [inferred], cleared by construction
+            unsigned short m_unk0a;   // +0x0a [inferred]
+        };
+    };
+    int         m_material;   // +0x0c, material handle
     sQuadVertex v[4];         // +0x10
 };
 typedef char _chk_renderquad[(sizeof(sRenderQuad) == 0x70) ? 1 : -1];

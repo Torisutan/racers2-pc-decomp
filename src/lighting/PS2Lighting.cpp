@@ -24,31 +24,8 @@
 #include "PS2Renderer.h"  // gMDRenderer (0x0058b140): pDevice @+0x7b0, the sPCLight pool @+0xc6290
 #include "Lighting.h"
 
-// 03.12.2026 RAW CLEANUP: the old notes below speak of `g_lightTable58b140` / `g_lightHost58b8f0` and of
-// sLightRecord / a __stdcall "host table". Those were views of ONE object: 0x0058b140 is gMDRenderer, the
-// "host" pointer at 0x0058b8f0 is its member pDevice (+0x7b0), and the host table's +0xb0/+0xb8/+0xc8 slots
-// are IDirect3DDevice8::SetLight / LightEnable / SetRenderState (COM methods are __stdcall with `this`
-// pushed leftmost -- exactly the shape 30j pinned). The per-light record is sPCLight (flags/slot, range,
-// D3DLIGHT8). The byte-shape notes stay valid; only the spellings changed.
-
-// ---------------------------------------------------------------------------------------------------
-// The two globals SwitchLight reaches, both named POSITIONALLY -- neither is oracle-attested.
-//
-//   0x0058b140 is an OBJECT, not a pointer: the OG addresses it with `mov ecx,0x0058b140`, i.e. it IS the
-//   receiver (30i/30v/30w). Its method 0x004bf840 maps the light id at cLight+0x38 to a per-light record.
-//   0x0058b8f0 is a POINTER to an object whose FIRST member is a dispatch table: the OG does
-//   `mov eax,[0x0058b8f0]` then `mov ecx,[eax]` / `call [ecx+0xb8]` (30j).
-//
-// The dispatch at +0xb8 is NOT a thiscall -- the object is pushed as an explicit LEFTMOST argument while
-// ecx holds the TABLE, and there is no `add esp,N` after the call, so the callee cleans up: __stdcall
-// through a function-pointer table, not a C++ virtual.
-
-// sLightVec4, sLightHost, sLightHostTable and sLightTable MOVED TO include/LightTable.h AT t1289.
-// They are needed by TWO TUs, not one: 0x004dfec0 belongs to the Rendering.cpp TU (t1287) and its
-// definition is a METHOD of sLightTable, so the view has to be visible there too. Copying it into a
-// second .cpp would leave two TU-local views of one layout with nothing keeping them in step -- the
-// t1245/t1281 two-spellings defect, but on a STRUCT LAYOUT. One definition, one header, two includers.
-// ⚠ Deliberately NOT in include/Lighting.h, which seven files include: see LightTable.h for why.
+// The renderer singleton, device and light records are shared through PS2Renderer.h.
+// Direct3D COM calls use stdcall, including the explicit receiver on the stack.
 
 // 0x004beef0 is a FREE __cdecl function, not a method: the OG sets no ecx for it and the CALLER cleans up
 // (`add esp,8` after the call). Two arguments, leftmost is the resolved record.
@@ -57,22 +34,7 @@ extern void LightBind4beef0(D3DLIGHT8 *light, const cLight *src);
 extern float g_pt00392157_53590c;   // 0x0053590c (= 0x3b808081, 1.0f/255.0f), read from the image
 
 
-// **sLightTable::SetColour4dfec0 (OG 0x004dfec0) [declared-only] IS NOT IN THIS TU -- MOVED TO
-// src/render/Rendering.cpp AT t1290.** It was written here at 34j because it COMPILES here at 95.0
-// under this file's default flags and because its caller, cAmbientLight::SetLightInfo (0x004bedb0),
-// lives here. **A CALLER DOES NOT DETERMINE A TU.** The address says otherwise and says it plainly:
-// 0x004dfec0 sits 0x20000 above this file's own span (0x004bed30..0x004bf840), INSIDE the
-// Rendering.cpp marker wall (0x004dc580 .. 0x004e63a0, t1287), immediately bracketed by
-// cRenderer::PresentAndInvalidate (0x004dfb20) and cRenderer::BuildTransformSlot (0x004e18a0).
-//
-// ⚠ Its class stays here: the other THREE sLightTable methods (Lookup 0x004bf840, Resolve4bf7a0,
-// Apply4bf7c0) are byte-DONE in this file. A class whose methods span two TUs is the documented
-// god-object case (CLAUDE.md names cRenderer as exactly that), not a contradiction -- and
-// `audit BY ADDRESS, never by name` is what decides it.
-//
-// The shared view lives in include/LightTable.h (t1289) so BOTH TUs see ONE definition of the
-// layout; this file still calls the method below, through that same declaration.
-// sLightTable::Apply4bf7c0(int, const float*, const float*, float)  (OG 0x004bf7c0, 0x73) -- write the
+// cPS2Renderer::CommitLight (0x004bf7c0) writes the range,
 // weight, the position vector and the direction vector into the per-light record, then hand the record to
 // the host. cDirectionalLight::SetLightInfo (31h) is the caller.
 //
@@ -166,7 +128,7 @@ void LightBind4beef0(D3DLIGHT8 *light, const cLight *src)
     light->Specular.b = src->m_specular.b;
 }
 
-// sLightTable::Resolve4bf7a0(int, int**)  (OG 0x004bf7a0, 0x20) -- hand back a pointer 8 bytes into the
+// cPS2Renderer::GetD3DLight(int, D3DLIGHT8**)  (OG 0x004bf7a0, 0x20) -- hand back a pointer 8 bytes into the
 // same per-light record Lookup returns. cDirectionalLight::SetLightInfo (31h) calls it and then writes 3 through the result.
 //
 // 0xc6298 IS NOT AN ARBITRARY CONSTANT: it is 0x1c4f * 0x70 + 8, i.e. exactly Lookup's array base bias
@@ -186,7 +148,7 @@ void cPS2Renderer::GetD3DLight(int id, D3DLIGHT8 **out)
 }
 #pragma auto_inline(on)
 
-// sLightTable::Lookup(int)  (OG 0x004bf840, 0x1b) -- map a light id to its record: a plain indexer into an
+// cPS2Renderer::LookupLight(int)  (OG 0x004bf840, 0x1b) -- map a light id to its record: a plain indexer into an
 // array embedded in the manager, stride 0x70, biased by 0x1c4f elements. SwitchLight (31f) calls it.
 //
 // SHAPES PINNED FROM THE BYTES:
@@ -260,16 +222,10 @@ void cDirectionalLight::SetLightInfo()
 void cPointLight::SetLightInfo()
 {
     D3DLIGHT8 *rec;
-    Vector zero;
     gMDRenderer.GetD3DLight(m_lightIndex, &rec);
     LightBind4beef0(rec, this);
-    // THE ZERO VECTOR IS SPLIT AROUND THE RECORD TAG, and that split is source, not scheduling: putting
-    // all three stores AFTER `*rec = 1` costs the first two (95.9), and putting all three BEFORE costs
-    // six (87.8). The OG writes two, tags, then writes the third.
-    zero.x = 0.0f;
-    zero.y = 0.0f;
     rec->Type = D3DLIGHT_POINT;
-    zero.z = 0.0f;
+    Vector zero(0.0f, 0.0f, 0.0f);
     rec->Range = m_range.range;
     rec->Attenuation0 = 0.0f;
     rec->Attenuation1 = m_range.attenuation;

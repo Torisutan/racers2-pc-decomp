@@ -21,21 +21,21 @@ matcher compares against.
 
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **14.2 %** of game code bytes `####..........................`  
-Byte-identical: **31.1 %** of game functions `#########.....................`
+Byte-identical: **14.4 %** of game code bytes `####..........................`  
+Byte-identical: **31.4 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,246 (31.1 %) | 150,112 (14.2 %) |
-| Reimplemented, accepted near-match | 61 | 24,695 |
-| Written, not yet byte-identical | 861 | 332,949 |
-| Not yet written | 4,047 | 548,870 |
+| Byte-identical with the original | 2,265 (31.4 %) | 152,532 (14.4 %) |
+| Reimplemented, accepted near-match | 62 | 24,776 |
+| Written, not yet byte-identical | 849 | 331,333 |
+| Not yet written | 4,039 | 547,985 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,726
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,699
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -129,8 +129,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 9/14 | 38.7 % |
 | `src/events/ScriptedEventList.cpp` | 18/28 | 42.8 % |
 | `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
-| `src/explosion/ExplosionEffects.cpp` | 14/32 | 9.9 % |
-| `src/explosion/ExplosionManager.cpp` | 15/19 | 30.1 % |
+| `src/explosion/ExplosionEffects.cpp` | 15/32 | 11.8 % |
+| `src/explosion/ExplosionManager.cpp` | 16/20 | 30.2 % |
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
@@ -144,7 +144,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 2/3 | 32.3 % |
-| `src/gamecontrol/GameControl.cpp` | 20/29 | 41.9 % |
+| `src/gamecontrol/GameControl.cpp` | 21/29 | 42.1 % |
 | `src/gamedata/CarLockData.cpp` | 25/28 | 86.0 % |
 | `src/gamedata/GameData.cpp` | 1/2 | 15.9 % |
 | `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |
@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
-| `src/models/Models.cpp` | 16/29 | 10.9 % |
+| `src/models/Models.cpp` | 21/29 | 20.2 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 3/5 | 65.0 % |
@@ -215,7 +215,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/pits/ThePits.cpp` | 8/8 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
-| `src/race/RaceControl.cpp` | 20/23 | 35.2 % |
+| `src/race/RaceControl.cpp` | 21/23 | 40.2 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 26/30 | 70.0 % |
 | `src/racer/LegoRacer.cpp` | 23/34 | 18.5 % |
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 5/26 | 8.0 % |
-| `src/render/Rendering.cpp` | 51/75 | 28.2 % |
+| `src/render/Rendering.cpp` | 58/82 | 33.3 % |
 | `src/renderobject/RenderObject.cpp` | 6/7 | 79.8 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
@@ -260,7 +260,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 17/21 | 19.7 % |
-| `src/textures/Textures.cpp` | 21/30 | 33.8 % |
+| `src/textures/Textures.cpp` | 24/30 | 45.9 % |
 | `src/tgareader/TGAReader.cpp` | 0/1 | 0.0 % |
 | `src/thruster/ThrusterMobile.cpp` | 6/8 | 16.3 % |
 | `src/timing/Timing.cpp` | 5/8 | 54.5 % |

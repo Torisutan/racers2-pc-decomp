@@ -142,8 +142,8 @@ struct cMaterial {
     void SetLightColour(const sColour &colour) {
         props.m_lightColour = colour;
     }
-    void Allocate(cMaterialProps *src, unsigned char maptype);     // 0x004c0510  (FLOOR)
-    int  IsMaterialTheSame(cMaterial *other);                      // 0x004c05e0  (FLOOR)
+    void Allocate(const cMaterialProps &src, int maptype);     // 0x004c0510  (FLOOR)
+    int  IsMaterialTheSame(const cMaterialProps &other);                      // 0x004c05e0  (FLOOR)
     int  SetUpdateCallback(int fn);                                // 0x004c0670
     int  RemoveUpdateCallback(int fn);                             // 0x004c06a0
 };

@@ -159,54 +159,10 @@ void LoadSplineMaterial(short &materialIndex, short &bitMapNum);   // 0x004d18c0
                                                                    //   add esp,0Ch at 0x004d26b0
                                                                    //   also cleans the new[] push)
 
-// --- TU-LOCAL VIEWS of the cModel-side records. ---------------------------------------------------
-// cModel / cDetailLevel / cRenderGroup are owned by src/models/Models.cpp, which defines them
-// file-locally, so they cannot be included here; these are the same shapes restated under spline-local
-// names so the dup-type ratchet stays clean. Every offset below is READ OFF THIS BODY (the strict
-// skeleton keeps [reg+disp] displacements literal, so a wrong offset FAILS instead of hiding).
-struct cSplTexStage {                              // one 8-byte texture-stage record
-    void Fn4b5fd0(unsigned a, int b, int c, int d); // 0x004b5fd0 -- the SAME shared 8-byte record writer
-                                                   //   src/ai/AISystem.cpp:824 calls as
-                                                   //   sAIRecord4::Fn4b5fd0(unsigned,int,int,int);
-                                                   //   thiscall, ret 10h. [inferred] name placeholder
-                                                   //   derived from the address (no MAP symbol).
-    int           f00;                             // +0x00
-    short         f04;                             // +0x04   -1 in the group-1 record
-    unsigned char f06;                             // +0x06
-    unsigned char f07;                             // +0x07   3 in the group-1 record
-};
-
-// The stage sub-object at cSplRenderGroup + 0x14. The GROUP-0 site addresses it through a materialised
-// pointer (the OG emits add eax,14h / add ebx,14h and then uses +4 / +7 / +8+i*8); the GROUP-1 site
-// addresses the same fields folded from the group base (+0x14 / +0x18 / +0x1b / +0x1c+i*8). The two
-// spellings are both preserved below because the emitted addressing FORM is what the matcher compares.
-struct cSplStageBlock {
-    int           flags;                           // +0x00  (group +0x14)
-    short         count;                           // +0x04  (group +0x18)  max FOUR stages
-    unsigned char b06;                             // +0x06
-    unsigned char b07;                             // +0x07  (group +0x1b)
-    cSplTexStage  stages[4];                       // +0x08  (group +0x1c .. +0x3b)
-};                                                 // sizeof 0x28
-
-struct cSplRenderGroup {                           // sizeof 0x3c -- the OG strides it with add ebx,3Ch
-    cSplRenderGroup();                             // 0x004a8e70 (ledger: cRenderGroup::cRenderGroup,
-                                                   //   DONE, src/models/Models.cpp)
-    ~cSplRenderGroup();                            // REQUIRED: it is the destructor that makes new[]
-                                                   //   lay down the 4-byte element-count cookie the OG
-                                                   //   writes at block+0 (mov [eax],2 at 0x004d26ed).
-    short             v00;                         // +0x00
-    short             v02;                         // +0x02
-    short             material;                    // +0x04
-    short             f06;                         // +0x06
-    int               f08;                         // +0x08
-    void             *vertices;                    // +0x0c   renderer slot +0x44 result
-    void             *indices;                     // +0x10   renderer slot +0x100 result
-    int               stageFlags;                  // +0x14   |= 1 when a stage is added
-    short             stageCount;                  // +0x18
-    unsigned char     f1a;                         // +0x1a
-    unsigned char     f1b;                         // +0x1b
-    cSplTexStage      stages[4];                   // +0x1c
-};
+#include "RenderGroup.h"
+// Existing PC-outlined writer, 0x4b5fd0; identity remains shared with AISystem.cpp.
+// This declaration preserves the unresolved helper until its owner is migrated.
+struct cSplTexStage { void Fn4b5fd0(unsigned a, int b, int c, int d); };
 
 struct cSplDetailLevel {                           // sizeof 0x14 (include/Models.h documents
     cSplDetailLevel();                             //   groupCount@+8, groupRecs@+0x10, stride 0x14).
@@ -217,7 +173,7 @@ struct cSplDetailLevel {                           // sizeof 0x14 (include/Model
     char               pad04[4];
     int                groupCount;                 // +0x08   written 2 here (mov [eax+8],2 @004d26da)
     char               pad0c[4];                   // +0x0c
-    cSplRenderGroup   *groups;                     // +0x10   sizeof -> 0x14 (push 14h @004d26be)
+    cRenderGroup   *groups;                     // +0x10   sizeof -> 0x14 (push 14h @004d26be)
 };
 
 struct cSplModel {                                 // the part of cModel this method writes
@@ -348,32 +304,32 @@ void cSpline::MakeModel(cModel *pModel)
     m->detail = (cSplDetailLevel *)detBlock;
     m->detail->f00 = 1;                            // UNCONDITIONAL -- the OG does not re-check
     m->detail->groupCount = 2;
-    m->detail->groups = new cSplRenderGroup[2];    // 0x7c = 4-byte cookie + 2 * 0x3c
+    m->detail->groups = new cRenderGroup[2];    // 0x7c = 4-byte cookie + 2 * 0x3c
 
-    SPL_G0[0].material = MaterialIndex;
-    SPL_G0[0].stageFlags = 0;
-    cSplStageBlock *sb = (cSplStageBlock *)((char *)SPL_G0 + 0x14);
-    sb->count = 0;
-    sb->b07 = 1;
+    SPL_G0[0].f4 = MaterialIndex;
+    SPL_G0[0].m_textureBlends.m_mapTypes = 0;
+    cTextureBlends *sb = &SPL_G0[0].m_textureBlends;
+    sb->m_count = 0;
+    sb->m_b7 = 1;
 
-    int stage = SPL_G0[0].stageCount;
-    cSplStageBlock *sb2 = (cSplStageBlock *)((char *)SPL_G0 + 0x14);
+    int stage = SPL_G0[0].m_textureBlends.m_count;
+    cTextureBlends *sb2 = &SPL_G0[0].m_textureBlends;
     if (stage < 4) {                               // the max-FOUR texture-stage array
-        sb2->count = (short)(stage + 1);
-        sb2->stages[stage].Fn4b5fd0(0, BitMapNum, 0, 3);
-        sb2->flags |= 1;
+        sb2->m_count = (short)(stage + 1);
+        ((cSplTexStage *)&sb2->m_blends[stage])->Fn4b5fd0(0, BitMapNum, 0, 3);
+        sb2->m_mapTypes |= 1;
     }
 
     // Section count: a closed spline (+0x5c != 0) uses all +0x60 sections, an open one drops the last.
     int n = (*(int *)(self + 0x5c) != 0) ? *(int *)(self + 0x60) : *(int *)(self + 0x60) - 1;
     int t = n * 8;
-    SPL_G0[0].v00 = (short)(t * 4);
-    SPL_G0[0].v02 = (short)(t * 8);
+    SPL_G0[0].f0 = (short)(t * 4);
+    SPL_G0[0].f2 = (short)(t * 8);
     if (*(int *)(self + 0x5c) == 0)
-        SPL_G0[0].v02 = (short)(SPL_G0[0].v02 + 8);
+        SPL_G0[0].f2 = (short)(SPL_G0[0].f2 + 8);
 
-    SPL_G0[0].vertices = (void *)((cRendererSpl4 *)gpRenderer)->Fn44(
-        0xb, SPL_G0[0].v02, 1, 1);
+    SPL_G0[0].fc = (cVertexBuffer *)((cRendererSpl4 *)gpRenderer)->Fn44(
+        0xb, SPL_G0[0].f2, 1, 1);
 
     int idx = 0;
     if (*(int *)(self + 0x5c) == 0)
@@ -383,10 +339,10 @@ void cSpline::MakeModel(cModel *pModel)
     if (*(int *)(self + 0x5c) != 0)
         MakeSectionVertices(idx, *(int *)(self + 0x60) - 1);
 
-    SPL_G0[0].indices = (void *)((cRendererSpl4 *)gpRenderer)->Fn100(
-        0, (int)SPL_G0[0].v00 * 3);
+    SPL_G0[0].f10 = (cPrimitiveBuffer *)((cRendererSpl4 *)gpRenderer)->Fn100(
+        0, (int)SPL_G0[0].f0 * 3);
 
-    if (((cSplIndexBuffer *)SPL_G0[0].indices)->Lock(0, (int)SPL_G0[0].v00 * 3, 1) == 1) {
+    if (((cSplIndexBuffer *)SPL_G0[0].f10)->Lock(0, (int)SPL_G0[0].f0 * 3, 1) == 1) {
         int limit = n * 8;
         if (*(int *)(self + 0x5c) != 0)
             limit--;
@@ -407,9 +363,9 @@ void cSpline::MakeModel(cModel *pModel)
             tri[3]  = (unsigned short)v;
             tri[11] = (unsigned short)(v + 7);
             int   len = 0x18;
-            char *dst = *(char **)((char *)SPL_G0[0].indices + 0x14);
+            char *dst = *(char **)((char *)SPL_G0[0].f10 + 0x14);
             memcpy(dst, (char *)tri, len);
-            *(int *)((char *)SPL_G0[0].indices + 0x14) += 0x18;
+            *(int *)((char *)SPL_G0[0].f10 + 0x14) += 0x18;
             v += 8;
         }
 
@@ -428,79 +384,79 @@ void cSpline::MakeModel(cModel *pModel)
             cap[9]  = 1;
             cap[11] = 5;
             int   len = 0x18;
-            char *dst = *(char **)((char *)SPL_G0[0].indices + 0x14);
+            char *dst = *(char **)((char *)SPL_G0[0].f10 + 0x14);
             memcpy(dst, (char *)cap, len);
-            *(int *)((char *)SPL_G0[0].indices + 0x14) += len;
+            *(int *)((char *)SPL_G0[0].f10 + 0x14) += len;
         }
-        ((cSplIndexBuffer *)SPL_G0[0].indices)->Unlock(1, 1);
+        ((cSplIndexBuffer *)SPL_G0[0].f10)->Unlock(1, 1);
     }
 
     // ---- group 1 -------------------------------------------------------------------------
-    SPL_G0[1].material = MaterialIndex;            // folds to [g0 + 0x3c + 4] = mov word[ebx+40h],cx
-    cSplRenderGroup *g1 = SPL_G0 + 1;              // add ebx,3Ch -- live in EBX for the rest of the body
-    g1->stageFlags = 0;
-    g1->stageCount = 0;
-    g1->f1b = 1;
-    if (g1->stageCount < 4) {                      // the record is built INLINE here (group 0 calls the
-        int s = g1->stageCount;                    //   shared writer instead) -- a real source difference,
-        g1->stageCount = (short)(s + 1);           //   visible as folded +0x1c addressing vs group 0's
-        cSplTexStage *r = &g1->stages[s];          //   materialised +0x14 base
-        r->f00 = 0;
-        r->f04 = -1;
-        r->f06 = 0;
-        r->f07 = 3;
-        g1->stageFlags |= 1;
+    SPL_G0[1].f4 = MaterialIndex;            // folds to [g0 + 0x3c + 4] = mov word[ebx+40h],cx
+    cRenderGroup *g1 = SPL_G0 + 1;              // add ebx,3Ch -- live in EBX for the rest of the body
+    g1->m_textureBlends.m_mapTypes = 0;
+    g1->m_textureBlends.m_count = 0;
+    g1->m_textureBlends.m_b7 = 1;
+    if (g1->m_textureBlends.m_count < 4) {                      // the record is built INLINE here (group 0 calls the
+        int s = g1->m_textureBlends.m_count;                    //   shared writer instead) -- a real source difference,
+        g1->m_textureBlends.m_count = (short)(s + 1);           //   visible as folded +0x1c addressing vs group 0's
+        cTextureBlend *r = &g1->m_textureBlends.m_blends[s];          //   materialised +0x14 base
+        r->m_mapType = 0;
+        r->m_state.m_texture = -1;
+        r->m_state.m_b6 = 0;
+        r->m_state.m_b7 = 3;
+        g1->m_textureBlends.m_mapTypes |= 1;
     }
 
-    g1->v00 = (short)*(int *)(self + 0x60);
-    g1->v02 = (short)(*(int *)(self + 0x60) * 2);
+    g1->f0 = (short)*(int *)(self + 0x60);
+    g1->f2 = (short)(*(int *)(self + 0x60) * 2);
     cSplVertexTarget *vt = (cSplVertexTarget *)((cRendererSpl3 *)gpRenderer)->Fn44(
         0xb, (unsigned short)(*(int *)(self + 0x60) * 2), 1);
-    g1->vertices = vt;
+    g1->fc = (cVertexBuffer *)vt;
 
     if (vt->Lock(0, 0, 1, 0) == 1) {
-        ((cSplVertexTarget *)g1->vertices)->Fn4c(0);
+        ((cSplVertexTarget *)g1->fc)->Fn4c(0);
         for (unsigned short j = 0; j < (unsigned short)*(int *)(self + 0x60); j++) {
             cSplSection *sec =
                 (cSplSection *)((char *)*(int *)(self + 0x58) + (int)j * 0x20);
-            ((cSplVertexTarget *)g1->vertices)->Fn78(sec);
+            ((cSplVertexTarget *)g1->fc)->Fn78(sec);
             Vector up1(0.0f, 0.0f, 1.0f);
-            ((cSplVertexTarget *)g1->vertices)->Fn80(&up1);
+            ((cSplVertexTarget *)g1->fc)->Fn80(&up1);
             float uv1[2];
             uv1[0] = 0.0f;
             uv1[1] = 0.0f;
-            ((cSplVertexTarget *)g1->vertices)->Fn90(0, uv1);
-            ((cSplVertexTarget *)g1->vertices)->Fn50();
+            ((cSplVertexTarget *)g1->fc)->Fn90(0, uv1);
+            ((cSplVertexTarget *)g1->fc)->Fn50();
             // The OG evaluates the three components right-to-left onto the FPU stack (z, y, x) and then
             // stores x, y, z -- i.e. an explicit 3-arg Vector(...) temporary, NOT an operator+ (Maths.h
             // declares no operator+ for Vector).
             Vector sum(sec->a.x + sec->b.x, sec->a.y + sec->b.y, sec->a.z + sec->b.z);
-            ((cSplVertexTarget *)g1->vertices)->Fn78(&sum);
+            ((cSplVertexTarget *)g1->fc)->Fn78(&sum);
             Vector up2(0.0f, 0.0f, 1.0f);
-            ((cSplVertexTarget *)g1->vertices)->Fn80(&up2);
+            ((cSplVertexTarget *)g1->fc)->Fn80(&up2);
             float uv2[2];
             uv2[0] = 0.0f;
             uv2[1] = 0.0f;
-            ((cSplVertexTarget *)g1->vertices)->Fn90(0, uv2);
-            ((cSplVertexTarget *)g1->vertices)->Fn50();
+            ((cSplVertexTarget *)g1->fc)->Fn90(0, uv2);
+            ((cSplVertexTarget *)g1->fc)->Fn50();
         }
-        ((cSplVertexTarget *)g1->vertices)->Fn08(1);
+        ((cSplVertexTarget *)g1->fc)->Fn08(1);
     }
 
-    g1->indices = (void *)((cRendererSpl4 *)gpRenderer)->Fn100(3, (int)g1->v00 * 2);
-    if (((cSplIndexBuffer *)g1->indices)->Lock(0, 0, 1) == 1) {
+    g1->f10 = (cPrimitiveBuffer *)((cRendererSpl4 *)gpRenderer)->Fn100(3, (int)g1->f0 * 2);
+    if (((cSplIndexBuffer *)g1->f10)->Lock(0, 0, 1) == 1) {
         int pair0 = 0;
         for (unsigned short q = 0; q < (unsigned short)*(int *)(self + 0x60); q++) {
             unsigned short rec[2];
             rec[0] = (unsigned short)pair0;
             rec[1] = (unsigned short)(pair0 + 1);
             int   len = 4;
-            char *dst = *(char **)((char *)g1->indices + 0x14);
+            char *dst = *(char **)((char *)g1->f10 + 0x14);
             memcpy(dst, (char *)rec, len);
-            *(int *)((char *)g1->indices + 0x14) += 4;
+            *(int *)((char *)g1->f10 + 0x14) += 4;
             pair0 += 2;
         }
-        ((cSplIndexBuffer *)g1->indices)->Unlock(1, 1);
+        ((cSplIndexBuffer *)g1->f10)->Unlock(1, 1);
     }
 
     m->radius = g_10000_535458;                    // 10000.0f

@@ -1,7 +1,7 @@
-#include "RenderObject.h"
 // Lego Car Bricks.cpp - cLegoCarBrick. PS2 twin Lego Car Bricks.cpp / cLegoCarBrick. Backend base.
 
 #include "LegoCarBricks.h"
+#include "RenderObject.h"
 #include "Maths.h"   // Vector (override fields are Vectors)
 #include "LegoRacer.h" // cLegoRacer::m_i60 (the racer physics group the bricks follow)
 #include "LegoCar.h" // cLegoCar::racer (+0x1bc) -- the shield-check chain brick->m_manager->m_car->racer

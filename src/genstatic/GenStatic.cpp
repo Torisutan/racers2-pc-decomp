@@ -25,16 +25,9 @@ void cGeneralStatic::InitialiseObject()
 }
 
 
-// cGeneralStatic::~cGeneralStatic()  (OG 0x004a3db0, 0x30 bytes) -- MI base dtor, the STATIC twin of
-// cGeneralMobile::~cGeneralMobile (0x004bcea0): install cGeneralStatic's own vtables (primary 0x005352ec @+0,
-// secondary derived 0x0053529c @+0x58), free the owned render object (cObject::DeleteRenderObject 0x004aa530,
-// this in ecx), RESTORE the shared base secondary interface vtable (0x00531c3c @+0x58 -- the same
-// cFadableBase_vt58 cGeneralMobile/cCamera/cTerrain2 restore) via the branchless `this ? this+0x58 : 0`
-// null-guard, then CALL the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the three
-// subclass destructors that chain it emit a real masked-reloc CALL.
-//
-// This is what cLegoBrickObject/cThePits/cWeaponPickup each used to reach through a private `BaseDtor()`
-// forwarder: the body was simply never reconstructed, so the forwarder had nothing to resolve to.
+// cGeneralStatic::~cGeneralStatic() (PC 0x004a3db0, PS2 0x003030b0).
+// Delete the render object; real MI base destructors emit both vtable restores and the cObject call.
+// The vtable externs below are still needed by the unrecovered constructor.
 extern int cGeneralStatic_vt;           // 0x005352ec  primary
 extern int cGeneralStatic_vt58;         // 0x0053529c  derived secondary @+0x58
 extern int cFadableBase_vt58;           // 0x00531c3c  base secondary vtable restored before the base dtor

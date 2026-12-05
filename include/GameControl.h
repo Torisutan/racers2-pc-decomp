@@ -282,8 +282,7 @@ struct cGameManager : cObject {
     // 0x0045f6c0). Declared here because ShutDownObject calls it with `this` and the class spine
     // lives in this header.
     void UnregisterMaterialAnimators();                            // 0x0045f6c0 (PS2 0x00365bd0)
-    void RealDtor();                                               // 0x00407240 ~cGameManager (declared-only)
-    void* ScalarDeletingDtor(char flags);                          // 0x004071d0 ??_G scalar deleting dtor
+    virtual ~cGameManager();                                      // 0x00407240; compiler ??_G at 0x004071d0
 };
 typedef char _chk_cGameManager_size[(sizeof(cGameManager) == 0x9be0) ? 1 : -1];   // == GetObjectSize
 
