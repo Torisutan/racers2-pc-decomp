@@ -1,2 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["0x0040fbc0", "lap-countdown-control", null, "2026-12-05T12:10:56", "2026-12-05T14:40:56"]
+["scratch/lap-racemanager-update", "codex-updateobject", null, "2026-12-05T12:11:27", "2026-12-05T14:41:27"]
+["src/race/RaceStart.cpp", "lap-countdown-control", null, "2026-12-05T12:11:29", "2026-12-05T14:41:29"]
