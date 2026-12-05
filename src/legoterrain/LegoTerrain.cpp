@@ -5,36 +5,13 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
-// The cTerrain2 base constructor as a DIRECT thiscall taking the init block by POINTER. 0x004c81e0 is
-// ROWED as cTerrain2::cTerrain2(sInitTerrain2*) in src/terrain/TerrainGeneric.cpp -- and it is that row
-// which identifies this class: a ctor whose base is cTerrain2 constructed from an init block is exactly
-// what the header already describes cLegoTerrain as.
-struct cTerrainBaseCtor { void Ctor(void *init); };   // 0x004c81e0
-
-extern char g_vtblLegoTerrain;     // 0x005319c0  cLegoTerrain primary vtable
-extern char g_vtblLegoTerrain58;   // 0x00531970  secondary vptr installed at +0x58 (MI secondary base)
-
 // cLegoTerrain::cLegoTerrain(sInitLegoTerrain&)  (OG 0x0044b170, 0x1e = 30 bytes, terminator `c2 04 00`
-// at 0x0044b18d then two 0x90 -- SIZE VERIFIED AT THE TERMINATOR before use). Run the cTerrain2 base ctor,
-// then install this class's own two vptrs.
-//
-// THE DECLARATION ALREADY EXISTED in include/LegoTerrain.h, so this needed NO header edit.
-//
-// TAKEN BY REFERENCE, matching the header's own spelling; the base ctor takes a POINTER, so the reference
-// is passed as `&init`. That mixed pairing is normal here -- tick 46 saw the same class of split between
-// two sibling ctors in one compiland.
-//
-// BOTH VPTRS ARE EXPLICIT STORES, not a declared base class. cLegoTerrain is a flat struct in the header
-// and three functions in this file already byte-match against that layout; giving it real inheritance
-// would re-lay-it-out underneath them for no gain.
-//
-// NO @88@ THUNK IS BANKED FOR cLegoTerrain -- checked before writing this, because the ctor-vptr-ordering
-// floor says a class gets EITHER a byte-matched ctor OR its adjustor thunks, never both.
+// at 0x0044b18d). Runs the cTerrain2 base ctor (0x004c81e0, init passed straight through); the two vptr
+// stores that follow (0x005319c0 @+0, 0x00531970 @+0x58) are the compiler's own for cLegoTerrain : cTerrain2
+// (MI: cObject + the secondary base @+0x58). De-rawed 2026-12-05 from explicit vptr stores.
 cLegoTerrain::cLegoTerrain(sInitLegoTerrain &init)
+    : cTerrain2(init)
 {
-    ((cTerrainBaseCtor *)this)->Ctor(&init);
-    *(void **)this = &g_vtblLegoTerrain;
-    *(void **)((char *)this + 0x58) = &g_vtblLegoTerrain58;
 }
 
 // cRegisterLegoTerrain::MakeGameObj(int, void*)  (OG 0x0044b220, 0x25 bytes) — allocate a cLegoTerrain (0x4af0)
@@ -59,14 +36,10 @@ void *cRegisterLegoTerrain::MakeGameObj(int version, void *initData)
 //   PS2 0x2f5fb0  jal  0x00306b70 = cTerrain2::InitialiseObject, then `sw s0,72(v1)`        (stores this)
 // and the sibling below is the exact mirror. 72 decimal is 0x48: the same member on both sides.
 //
-// The base method is reached through a .cpp-LOCAL VIEW rather than a declaration added to Terrain2.h,
-// which is the same idiom cTerrainBaseCtor already uses above and keeps this fix off a wide header.
-struct cTerrainBaseInit { void InitialiseObject(); };   // 0x004c84c0 cTerrain2::InitialiseObject
-
 void cLegoTerrain::InitialiseObject()
 {
-    ((cTerrainBaseInit *)this)->InitialiseObject();   // cTerrain2::InitialiseObject 0x004c84c0
-    gpRaceData->m_terrain = (cObject *)this;   // cLegoTerrain is still a flat model (not yet on the cObject spine)
+    cTerrain2::InitialiseObject();   // 0x004c84c0
+    gpRaceData->m_terrain = this;
 }
 
 // cLegoTerrain::ShutDownObject()  (OG 0x0044b1d0, 0x12 bytes; PS2 0x002f5fe0, vtable slot 7) — the mirror:
@@ -77,7 +50,7 @@ void cLegoTerrain::InitialiseObject()
 // 5-byte e9 link stub). PC `mov dword ptr [eax+0x48],0` against PS2 `sw zero,72(v1)`.
 void cLegoTerrain::ShutDownObject()
 {
-    ((cTerrain2 *)this)->ShutDownObject();   // cTerrain2::ShutDownObject 0x004c8fe0 (real base)
+    cTerrain2::ShutDownObject();   // 0x004c8fe0
     gpRaceData->m_terrain = 0;
 }
 

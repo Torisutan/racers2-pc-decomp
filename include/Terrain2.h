@@ -9,7 +9,11 @@
 #include "FileName.h"   // sDirectoryName dataDir @+0xb4
 #include "Maths.h"      // Vector (GetVertexPos out param; GetPmin/GetPmax return by value)
 
-struct sInitTerrain2;
+// The cTerrain2 init block, on the tree's sInitX : sInitCObject chain (cf. sInitGeneralStatic, sInitHUD).
+// Its own fields are not modelled yet (TODO); it is only ever passed by reference here.
+#include "InitCObject.h"
+struct sInitTerrain2 : sInitCObject {
+};
 
 // InterpolateHMapPoints names this type in LR2.MAP. Field names are [inferred].
 // InitialiseObject scales each surface normal component by 127 before storing it.
@@ -122,6 +126,7 @@ struct cTerrain2 : cObject, cTerrainAtomPhysicsView {
     int            m_numGridBufsB;                // +0x4aec per-grid heap buffers @grid+0x90
 
     cTerrain2(sInitTerrain2 &init);               // 0x004c81e0 [declared-only ctor; masked reloc]
+    void  InitialiseObject();                     // 0x004c84c0 (PS2 0x306b70, vtable slot 4) [declared-only]
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
     void  ApplyOffsetHeights();                   // 0x004cbb80 (PAL 0x0030b150)
     void  eInitEditorData();                      // 0x004f6df0 (PS2 0x306460) [TerrainEditor.cpp slice]

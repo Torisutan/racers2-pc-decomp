@@ -239,9 +239,6 @@
   "src/legomechracer/LegoMechRacer.cpp": {
    "OFFSET": 1
   },
-  "src/legoterrain/LegoTerrain.cpp": {
-   "OFFSET": 1
-  },
   "src/lighting/PS2Lighting.cpp": {
    "ASM": 13
   },

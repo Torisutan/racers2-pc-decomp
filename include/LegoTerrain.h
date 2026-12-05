@@ -16,7 +16,9 @@
 // (cTerrainHost retired 03.12.2026: the slot is sRaceData::m_terrain -- include/RaceData.h.)
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
-struct sInitLegoTerrain;
+// The ctor hands its init block straight to the cTerrain2 base ctor: sInitLegoTerrain extends sInitTerrain2.
+struct sInitLegoTerrain : sInitTerrain2 {
+};
 // t560 -- THE PAIR BELOW WAS SWAPPED UNTIL NOW, AND A GREEN GOLDEN COULD NOT SEE IT. 0x0044b1b0 was
 // declared and implemented as ShutDownObject; it is InitialiseObject. Both bodies are the same 0x12-byte
 // shape -- call the cTerrain2 base method of the SAME NAME, then write the current-terrain reference at
@@ -26,8 +28,10 @@ struct sInitLegoTerrain;
 //   ShutDownObject    PC 0x0044b1d0 `mov [eax+0x48],0`            PS2 0x2f5fe0 `sw zero,72(v1)` (zero)
 // 72 decimal is 0x48, the same member on both sides. Declaration order follows the PS2 vtable, which puts
 // InitialiseObject at slot 4 and ShutDownObject at slot 7.
-struct cLegoTerrain {
-    cLegoTerrain(sInitLegoTerrain &init);   // 0x0044b170 [declared-only ctor; masked reloc]
+// cLegoTerrain : cTerrain2 (MI: cObject @+0, secondary base @+0x58) -- the ctor's two vptr stores
+// (0x005319c0 @+0, 0x00531970 @+0x58) are the compiler's own, after the cTerrain2 base ctor.
+struct cLegoTerrain : cTerrain2 {
+    cLegoTerrain(sInitLegoTerrain &init);   // 0x0044b170
     void InitialiseObject();     // 0x0044b1b0 (slot 4) cTerrain2 base init + SET the current-terrain ref @host+0x48
     void ShutDownObject();       // 0x0044b1d0 (slot 7) cTerrain2 base teardown + CLEAR that reference
 };

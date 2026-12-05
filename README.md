@@ -26,16 +26,16 @@ Byte-identical: **30.4 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,194 (30.4 %) | 142,778 (13.5 %) |
+| Byte-identical with the original | 2,195 (30.4 %) | 142,810 (13.5 %) |
 | Reimplemented, accepted near-match | 59 | 23,974 |
-| Written, not yet byte-identical | 878 | 321,494 |
+| Written, not yet byte-identical | 877 | 321,462 |
 | Not yet written | 4,084 | 568,380 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,814
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 69 / 1,813
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -159,7 +159,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legomechracer/LegoMechRacer.cpp` | 17/19 | 80.2 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
-| `src/legoterrain/LegoTerrain.cpp` | 4/5 | 75.6 % |
+| `src/legoterrain/LegoTerrain.cpp` | 5/5 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 7/7 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 6/8 | 66.1 % |
 | `src/lightning/Lightning.cpp` | 6/12 | 10.1 % |
