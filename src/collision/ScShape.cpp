@@ -6,6 +6,78 @@
 #include "ScSphere.h"
 extern void operator delete(void *p);   // 0x004a41b0 engine op-delete
 
+// [inferred] PC clears the binary32 sign bit; PAL uses the scalar ABS operation.
+static inline float ShapeAbs(float value)
+{
+    union { float value; unsigned int bits; } number;
+    number.value = value;
+    number.bits &= 0x7fffffff;
+    return number.value;
+}
+
+// PC 0x004fa2b0, PAL 0x00263420.
+int scShape::ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact)
+{
+    int hit = 0;
+    float scale = box.m_halfExtent.x;
+    Vector direction = box.m_axis[0];
+    direction.x *= scale;
+    direction.y *= scale;
+    direction.z *= scale;
+    contact.dist = 1.0f;
+    if (m_numSpheres) {
+        scSphere *sphere = m_spheres;
+        scSphere *end = sphere + m_numSpheres;
+        for (; sphere != end; ++sphere)
+            if (sphere->RayIntersect(box.m_centre, direction, contact))
+                hit = 1;
+    }
+    if (m_numBoxes) {
+        scOBox *item = m_boxes;
+        scOBox *end = item + m_numBoxes;
+        for (; item != end; ++item) {
+        }
+    }
+    if (m_tree || m_terrain) {
+        if (m_tree) {
+            float extentX, extentY, extentZ;
+            extentX = ShapeAbs(box.m_axis[0].x) * box.m_halfExtent.x +
+                       ShapeAbs(box.m_axis[2].x) * box.m_halfExtent.z +
+                       ShapeAbs(box.m_axis[1].x) * box.m_halfExtent.y;
+            extentY = ShapeAbs(box.m_axis[0].y) * box.m_halfExtent.x +
+                       ShapeAbs(box.m_axis[2].y) * box.m_halfExtent.z +
+                       ShapeAbs(box.m_axis[1].y) * box.m_halfExtent.y;
+            extentZ = ShapeAbs(box.m_axis[0].z) * box.m_halfExtent.x +
+                       ShapeAbs(box.m_axis[2].z) * box.m_halfExtent.z +
+                       ShapeAbs(box.m_axis[1].z) * box.m_halfExtent.y;
+            Vector max = box.m_centre;
+            Vector min = box.m_centre;
+            min.x -= extentX;
+            min.y -= extentY;
+            min.z -= extentZ;
+            max.x += extentX;
+            max.y += extentY;
+            max.z += extentZ;
+            if (m_tree->Intersect(min, max) &&
+                m_tree->m_mesh.RayIntersect(box.m_centre, direction, contact, scAABBtree::TriList))
+                hit = 1;
+        }
+        if (m_terrain) {
+            scSphere bounds;
+            bounds.radius = box.m_halfExtent.x * 0.5f;
+            bounds.centre = box.m_centre;
+            bounds.centre.x += bounds.radius * box.m_axis[0].x;
+            bounds.centre.y += bounds.radius * box.m_axis[0].y;
+            bounds.centre.z += bounds.radius * box.m_axis[0].z;
+            bounds.radiusSquared = box.m_halfExtent.x * box.m_halfExtent.x;
+            if (m_terrain->Intersect(bounds) &&
+                m_terrain->m_mesh.RayIntersect(box.m_centre, direction, contact))
+                hit = 1;
+        }
+    }
+    return hit;
+}
+
 // PC 0x004f9cb0, PAL 0x002629b0.
 void scColl::RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count)
 {

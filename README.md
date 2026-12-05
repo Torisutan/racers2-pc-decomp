@@ -26,10 +26,10 @@ Byte-identical: **32.5 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,343 (32.5 %) | 160,504 (15.2 %) |
+| Byte-identical with the original | 2,344 (32.5 %) | 160,630 (15.2 %) |
 | Reimplemented, accepted near-match | 60 | 17,234 |
-| Written, not yet byte-identical | 839 | 341,442 |
-| Not yet written | 3,973 | 537,446 |
+| Written, not yet byte-identical | 840 | 342,222 |
+| Not yet written | 3,971 | 536,540 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -97,10 +97,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScHierarchy.cpp` | 3/6 | 19.5 % |
 | `src/collision/ScInterface.cpp` | 11/12 | 65.5 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 15/15 | 100.0 % |
-| `src/collision/ScMesh.cpp` | 6/6 | 100.0 % |
+| `src/collision/ScMesh.cpp` | 7/7 | 100.0 % |
 | `src/collision/ScOBBox.cpp` | 3/7 | 17.4 % |
 | `src/collision/ScPhysics.cpp` | 0/1 | 0.0 % |
-| `src/collision/ScShape.cpp` | 3/6 | 14.3 % |
+| `src/collision/ScShape.cpp` | 3/7 | 10.5 % |
 | `src/collision/ScShell.cpp` | 7/10 | 24.2 % |
 | `src/collision/ScSphere.cpp` | 1/2 | 11.9 % |
 | `src/collision/ScTerrain.cpp` | 6/6 | 100.0 % |

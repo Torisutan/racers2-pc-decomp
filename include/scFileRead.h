@@ -58,6 +58,8 @@ struct scAABBtree {
     // cursor by (`lea eax,[ecx+eax*2]`), then hands the advanced cursor to the mesh at +8.
     int  Write(char *buf, int &total, int mode);   // 0x004facd0
     int Intersect(scSphere &sphere, scColl &coll); // 0x00509c40
+    int Intersect(const Vector &min, const Vector &max) const; // 0x00509d00
+    static scList16 TriList; // 0x006fdfd8, PAL 0x00425c60 (scAABBtree.cpp)
 };
 // Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --
 // source cTerrain2* @+0, the owned scMesh BY VALUE @+4 (Read/Write forward to it).

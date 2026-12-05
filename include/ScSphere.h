@@ -22,6 +22,7 @@ struct scSphere {
 
     int Intersect(scSphere &other);  // PC 0x00509600, PAL 0x0022a350
     void Transform(scPhysics *physics); // PC 0x00509a40, PAL 0x0022a870
+    int RayIntersect(const Vector &origin, const Vector &direction, struct cCollisionInfo &contact); // 0x00509760
     float FindCollisionDepth(const Vector &point, const Vector &normal) const; // PC 0x00509920, PAL 0x0022a750
 };
 typedef char _chk_scSphere_size[(sizeof(scSphere) == 0x14) ? 1 : -1];
