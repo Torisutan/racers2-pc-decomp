@@ -1,2 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x40edb0", "codex-luna-parallel-9", null, "2026-12-05T11:11:44", "2026-12-05T13:41:44"]
+["hdr:RaceStart.h", "codex-luna-parallel-9", null, "2026-12-05T11:11:55", "2026-12-05T13:41:55"]
 ["scratch/lap3/behaviour/driver.cpp", "lap-trace-compare", null, "2026-12-05T11:11:32", "2026-12-05T13:41:32"]
+["src/race/RaceStart.cpp", "codex-luna-parallel-9", null, "2026-12-05T11:11:51", "2026-12-05T13:41:51"]
