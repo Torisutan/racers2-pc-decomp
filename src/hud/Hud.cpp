@@ -68,31 +68,16 @@ void cHUD::SetRecordText()
     }
 }
 
-// cHUD::UpdateRacePosition()  (OG 0x00430ee0, 0x7c bytes; PS2 UpdateRacePosition__4cHUDFv @0x0033b570) —
-// unless the session is in the record-attack sub-state (gpRaceData+8==5), refresh the on-screen race/battle
-// position: the finishing place comes from cBattleManager::GetFightPosition(ownerRacer) in battle mode
-// (gpRaceData+8==3) else from the tracked entity's +0x3c. The 20-byte position-icon texture record for that
-// place (overlay-texture table @g_overlayTexMgr+0x25c, stride 0x14) is copied into the icon overlay (@this+0xe8)
-// at +0x30, the icon is made visible, and the ordinal-suffix string (GetSTNDTHTextID) is set on the position
-// text @this+0x9c.  The battle-mode receiver is g_battleMgr @0x00554478 (the cBattleManager singleton;
-// the OG loads [0x00554478] into ECX at 0x00430efb before `call 0x00406980`). It used to be spelled here
-// as a cast off a second cHUDManager -- HUD.h's invented `g_bgHudManager`; the cast is gone (renamed
-// 2026-10-16, packet docs/evidence/hud/evidence-00554478-singleton-2026-10-16.md).
-//
-// REIMPLEMENTED (not blessed): behaviourally exact, 83.3% skel / 100% CF (base=sp5=rtm). The whole residual
-// is register COLOURING the toolchain won't reproduce -- identical skeleton, ops, offsets and order, but the OG
-// colours {arg->edx, tracked-temp->eax, g_overlayTexMgr->edx, place*5->ecx} where our VC6 picks a different
-// permutation. Steering the arg / id through temps shifts the colouring without landing it (id-temp: 78.6->83.3;
-// arg-temp: worse). A deep reg-alloc floor.
+// 0x00430ee0. PAL 0x0033b570 selects the ranked racer or the battle-manager position.
 void cHUD::UpdateRacePosition()
 {
     int mode = RaceData()->m_gameMode;
     if (mode != 5) {
         int place;
         if (mode == 3)
-            place = gTheGameManager.m_battleMgr->GetFightPosition((cLegoRacer *)this->ownerRacer);
+            place = gTheGameManager.m_battleMgr->GetFightPosition(ownerRacer);
         else
-            place = *(int *)((char *)this->trackedEntity + 0x3c);
+            place = trackedEntity->m_i3c;
         m_overlays[13]->texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + place];   // +0x25c = record 30
         m_overlays[13]->SetVisibility(1);
         int id = this->GetSTNDTHTextID(place);

@@ -94,7 +94,7 @@ struct cAtomPhysics {
     // static type is cAtomPhysics -- cObject::m_physics) now dispatch through a real member.
     virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x00403900 (static body: 0)
     virtual int         GetPhysicsGroup();                     // slot  1
-    virtual int         CanBePutToSleep();                     // slot  2 (PAL 0x00209610)
+    virtual int         vslot2();                              // CanBePutToSleep, PAL 0x00209610
     virtual void        GetSurfacePropsAtPos(sPhysicalSurfaceProps &out,
                                              const Vector &pos, float r);   // slot 3  0x004a6460
     virtual void        CollisionEffectCallBack(struct cCollisionInfo *info);   // slot 4 (stub `ret 4`)
@@ -202,7 +202,7 @@ struct cMobilePhysics {
     // 0x00403910 `xor eax,eax; ret` · 0x00403920 `mov eax,1; ret` · 0x00403930 `ret 4`.
     virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x0042f210
     virtual int         GetPhysicsGroup();                     // slot  1  0x0042f230
-    virtual int         CanBePutToSleep();                     // slot  2 (default 0x00403920)
+    virtual int         vslot2();                              // CanBePutToSleep, default 0x00403920
     // slot 3 = 0x004a6460 = cAtomPhysics::GetSurfacePropsAtPos (inherited unchanged; named 30.11.2026)
     virtual void        GetSurfacePropsAtPos(sPhysicalSurfaceProps &out,
                                              const Vector &pos, float r);   // slot  3  0x004a6460

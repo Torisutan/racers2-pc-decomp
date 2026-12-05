@@ -146,7 +146,8 @@ void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
             if (up.x * info->cx + up.z * info->cz + up.y * info->cy < 0.7f)
                 return;
         }
-        m_contactNormal = Vector(info->cx, info->cy, info->cz);
+        Vector normal(info->cx, info->cy, info->cz);
+        m_contactNormal = normal;
         m_contactDistance = info->dist;
         m_lastContactFrame = g_tick549bb8;
     }
@@ -295,8 +296,8 @@ int cLegoWheel::UpdatePhysics()
     slip.x += normalSpeed * m_contactNormal.x;
     slip.y += normalSpeed * m_contactNormal.y;
     slip.z += normalSpeed * m_contactNormal.z;
-    float slipSpeed = (float)sqrt(slip.x * slip.x + slip.y * slip.y + slip.z * slip.z);
-    m_f284 = slipSpeed;
+    m_f284 = (float)sqrt(slip.Dot(slip));
+    float slipSpeed = (float)sqrt(slip.Dot(slip));
 
     float roadTorque = 0.0f;
     Vector friction(0.0f, 0.0f, 0.0f);

@@ -921,10 +921,14 @@ void cLegoCar::SndCalcBestWheelSlip()
 }
 
 // cLegoCar::GetSurfaceGrip()  (OG 0x00444d70, 0x3e; PS2 GetSurfaceGrip__8cLegoCarFv 0x287460) -- surface grip
-// = (1.0 - surface->friction(*(+0x1bc)+0x110)) * traction(**(+0x1d4)) + wheelLoad(+0x21c)*0.5, capped at 1.2.
+// Combine surface traction, racer grip loss, and wheel load, then cap the resulting grip.
 float cLegoCar::GetSurfaceGrip()
 {
-    float g = (1.0f - racer->m_gripLoss) * m_surfaceProps->m_f00 + f_21c * 0.5f;
+    float loss = racer->m_gripLoss;
+    float g = (1.0f - loss) * m_surfaceProps->m_f00;
+    float wheelLoad = f_21c;
+    wheelLoad *= 0.5f;
+    g += wheelLoad;
     if (g > 1.2f)
         g = 1.2f;
     return g;

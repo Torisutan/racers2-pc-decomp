@@ -143,7 +143,7 @@ int cMobilePhysics::StandardUpdatePhysics()
 // PC 0x004a6a60, PAL 0x00215130.
 void cMobilePhysics::TryToSleep()
 {
-    if (CanBePutToSleep() != 0 && m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x <= 0.2f) {
+    if (vslot2() != 0 && m_vel.z * m_vel.z + m_vel.y * m_vel.y + m_vel.x * m_vel.x <= 0.2f) {
         float speed = m_angVel.z * m_angVel.z + m_angVel.y * m_angVel.y + m_angVel.x * m_angVel.x;
         if (speed < 5.0f) {
             m_physFlags |= 2;

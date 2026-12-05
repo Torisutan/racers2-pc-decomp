@@ -102,10 +102,8 @@ struct cTimerText {
 
     cTimerText(float time, unsigned char separator);  // 0x004c1650
     void ConvertTimeToText(float time);               // 0x004c16a0
-    // 0x004c1680 [inferred name — no PS2 symbol; inlined on PS2]. **THE NAME IS WRONG**: it fills the six
-    // DIGIT slots with one character, and its only caller passes '-'. Left as SetColour for now only
-    // because renaming it would orphan its blessed golden; the rename + re-bless is a follow-up.
-    void SetColour(unsigned char c);
+    // 0x004c1680. Fill all six digit slots, preserving both separators.
+    void SetBlankTime(unsigned char c);
 };
 
 typedef char _chk_laptimer_size[(sizeof(cLapTimer) == 0x8c) ? 1 : -1];

@@ -44,15 +44,20 @@ Matrix &Matrix::GetMatMul(const Matrix &left, const Matrix &right)
     return *this;
 }
 
-// PC 0x004a52c0. Left-multiply the rotation transpose by a diagonal matrix.
-void Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation)
+// PC 0x004a52c0, PAL 0x002e40b0. Left-multiply the rotation transpose by a diagonal matrix.
+Matrix &Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation)
 {
-    for (int row = 0; row < 3; ++row) {
-        float scale = diag.m[row];
-        m[row * 3] = scale * rotation.m[row];
-        m[row * 3 + 1] = scale * rotation.m[row + 3];
-        m[row * 3 + 2] = scale * rotation.m[row + 6];
+    float *out = m;
+    const float *diagonal = diag.m;
+    const float *column = rotation.m;
+    for (int i = 0; i < 3; ++i) {
+        float scale = *diagonal++;
+        *out++ = scale * column[0];
+        *out++ = scale * column[3];
+        *out++ = scale * column[6];
+        ++column;
     }
+    return *this;
 }
 
 // PC 0x004a5500, PAL 0x002e44f0. Postmultiply by the local rotation.

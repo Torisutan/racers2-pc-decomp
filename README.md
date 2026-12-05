@@ -22,20 +22,20 @@ matcher compares against.
 *Generated 2026-12-05 from the project ledger by `tools/publish_mirror.py`.*
 
 Byte-identical: **13.8 %** of game code bytes `####..........................`  
-Byte-identical: **30.8 %** of game functions `#########.....................`
+Byte-identical: **30.9 %** of game functions `#########.....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,223 (30.8 %) | 145,916 (13.8 %) |
+| Byte-identical with the original | 2,226 (30.9 %) | 146,124 (13.8 %) |
 | Reimplemented, accepted near-match | 61 | 24,805 |
-| Written, not yet byte-identical | 864 | 328,529 |
-| Not yet written | 4,067 | 557,376 |
+| Written, not yet byte-identical | 862 | 328,390 |
+| Not yet written | 4,066 | 557,307 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-05)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,760
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 101 / 67 / 1,749
 - PS2 functions paired with their PC counterpart: 3,403 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -78,7 +78,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 4/4 | 100.0 % |
 | `src/car/Car.cpp` | 9/11 | 60.3 % |
-| `src/car/LegoCar.cpp` | 36/60 | 17.9 % |
+| `src/car/LegoCar.cpp` | 37/60 | 18.2 % |
 | `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
 | `src/car/LegoWheel.cpp` | 12/15 | 23.0 % |
 | `src/car/Wheel.cpp` | 9/13 | 15.0 % |
@@ -136,7 +136,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/flare/cFlare.cpp` | 7/9 | 53.0 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
-| `src/force/BaseForceObjects.cpp` | 1/5 | 1.9 % |
+| `src/force/BaseForceObjects.cpp` | 2/6 | 9.7 % |
 | `src/force/ForceObjects.cpp` | 1/2 | 4.5 % |
 | `src/force/MaterialPoint.cpp` | 4/6 | 42.1 % |
 | `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
@@ -172,7 +172,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
 | `src/maths/Bezier.cpp` | 1/1 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 3/27 | 3.4 % |
+| `src/maths/Maths.cpp` | 4/27 | 5.2 % |
 | `src/mech/StomperMech.cpp` | 5/6 | 32.0 % |
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |

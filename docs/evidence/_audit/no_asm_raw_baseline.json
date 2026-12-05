@@ -186,15 +186,14 @@
   },
   "src/hud/Hud.cpp": {
    "ASM": 2,
-   "OFFSET": 19
+   "OFFSET": 18
   },
   "src/hud/HudMap.cpp": {
    "CHARARITH": 1,
    "OFFSET": 2
   },
   "src/laptimer/LapTimer.cpp": {
-   "ASM": 2,
-   "OFFSET": 10
+   "ASM": 2
   },
   "src/legocheats/LegoCheats.cpp": {
    "CHARARITH": 1,

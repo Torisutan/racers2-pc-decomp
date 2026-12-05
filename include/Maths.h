@@ -161,7 +161,7 @@ struct Matrix {
     // return value.
     Matrix &operator=(const Quaternion &q);
     Matrix &GetMatMul(const Matrix &left, const Matrix &right); // 0x004a4ea0
-    void TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation); // 0x004a52c0
+    Matrix &TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation); // 0x004a52c0
 
     Matrix *Transpose(const Matrix &src);   // 0x004a5040 [PS2 0x002e3dc0]
     // Build a rotation matrix from Euler angles held in a Vector. Named by the PS2 twin of

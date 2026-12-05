@@ -11,9 +11,7 @@ cLapTimer::cLapTimer(sInitLapTimer *init)
 {
 }
 
-// cTimerText::cTimerText(float, unsigned char)  (OG 0x004c1650, 0x21 bytes) — seed two channels of each
-// colour triple (+2 and +5) from the passed byte, clear the flag @+8, then format the time. Plain value
-// class (no cObject base). ConvertTimeToText is declared-only so the trailing call stays a masked reloc.
+// 0x004c1650. Install the two separators and terminate the eight-character time.
 cTimerText::cTimerText(float time, unsigned char separator)
 {
     m_text[5] = separator;
@@ -22,10 +20,8 @@ cTimerText::cTimerText(float time, unsigned char separator)
     ConvertTimeToText(time);
 }
 
-// cTimerText::SetColour(unsigned char)  (OG 0x004c1680, 0x15 bytes) — [inferred name] set the two leading
-// channels (+0/+1, +3/+4, +6/+7) of each of the three colour triples to c; the third channel (+2/+5) is
-// seeded by the ctor. No PS2 symbol (inlined on PS2); sole caller is ConvertTimeToText @0x004c16b8.
-void cTimerText::SetColour(unsigned char c)
+// 0x004c1680. LR2.MAP names SetBlankTime__10cTimerTextFUc.
+void cTimerText::SetBlankTime(unsigned char c)
 {
     m_text[1] = c;
     m_text[0] = c;
@@ -99,42 +95,24 @@ void cLapTimer::objSlot4()
     m_maxLaps = static_cast<sInitLapTimer *>(m_objInit)->maxLaps;
 }
 
-// cLapTimerManager::GetLapTimer(int, int)  (OG 0x004c1be0, 0x6d bytes) — scan the 8-timer array @+0x58
-// for a flagged (bit2 or bit6 of +0x8) timer; request its mem-store slices (sizes a, b), clear its running
-// counters, clear the request bit, and return it. Null if all 8 are busy.
-// FUNCTIONAL FLOOR (behaviorally exact): the OG keeps `this` in ecx across the loop (only used for the
-// RequestLapTimesMemStore member call) and materialises a zero register for the 6 field clears; our build
-// spills `this` to a callee-saved reg (to survive the call) and uses immediates, cascading the whole
-// register coloring. Not source-controllable.
+// GetLapTimer (PC 0x004c1be0, PAL 0x00264010).
 cLapTimer *cLapTimerManager::GetLapTimer(int a, int b)
 {
-    cLapTimer **p = (cLapTimer **)((char *)this + 0x58);
-    int i = 0;
-    do {
-        cLapTimer *timer = *p;
-        unsigned flags = *(unsigned *)((char *)timer + 8);
-        // INVERTED ON PURPOSE. The OG emits `test bl,bl; jnz <processing>` and FALLS THROUGH to the
-        // increment, with the whole processing block placed AFTER the return-0 epilogue. Writing the
-        // natural `if (flagged) { ... }` puts processing on the fall-through arm instead (the 14r lever).
-        if (((flags >> 2 & 4) | (flags & 4)) == 0) {
-            i++;
-            p++;
-            continue;
+    cLapTimer **slot = m_timers;
+    for (int i = 0; i < 8; ++i, ++slot) {
+        cLapTimer *timer = *slot;
+        if (((timer->m_objControl >> 2) | timer->m_objControl) & 4) {
+            RequestLapTimesMemStore(timer, a, b);
+            timer->m_raceTime.whole = timer->m_raceTime.fraction = 0.0f;
+            timer->m_lapTime.whole = timer->m_lapTime.fraction = 0.0f;
+            timer->m_numBest = 0;
+            timer->m_numLaps = 0;
+            unsigned control = timer->m_objControl;
+            if (control & 4)
+                timer->m_objControl = control & ~4u;
+            return timer;
         }
-        RequestLapTimesMemStore(timer, a, b);
-        *(int *)((char *)timer + 0x60) = 0;
-        *(int *)((char *)timer + 0x5c) = 0;
-        *(int *)((char *)timer + 0x68) = 0;
-        *(int *)((char *)timer + 0x64) = 0;
-        *(int *)((char *)timer + 0x84) = 0;
-        *(int *)((char *)timer + 0x78) = 0;
-        // READ ONCE into a local: the OG does `mov eax,[esi+8]; test al,4; jz; and al,0xfb; mov [esi+8],eax`
-        // -- one load, then the AND on the register. Re-reading the field emits a second load.
-        unsigned f2 = *(unsigned *)((char *)timer + 8);
-        if ((f2 & 4) != 0)
-            *(unsigned *)((char *)timer + 8) = f2 & 0xfffffffb;
-        return timer;
-    } while (i < 8);
+    }
     return 0;
 }
 
@@ -169,7 +147,7 @@ void cLapTimerManager::RequestLapTimesMemStore(cLapTimer *timer, int a, int b)
 void cTimerText::ConvertTimeToText(float time)
 {
     if (time < 0.0f) {
-        SetColour('-');
+        SetBlankTime('-');
         return;
     }
     // `t` is a NAMED float local: the OG stores the biased time and reloads it before converting

@@ -37,7 +37,9 @@ void cPassiveForceObject::GetWorldVelocityDiff(Vector &out)
     Vector other;
     pts[0].GetWorldVel(out);
     pts[1].GetWorldVel(other);
-    out -= other;
+    out.x -= other.x;
+    out.y -= other.y;
+    out.z -= other.z;
 }
 
 // A contacted physics body reached through a force-object's contact record. Slot 0 (vtable byte 0) returns
