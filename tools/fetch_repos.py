@@ -11,6 +11,8 @@ Safety (three-way, nothing is ever silently overwritten):
     (or already equals the new one) - i.e. nobody edited it locally since the last sync;
   - local AND upstream edits -> CONFLICT: the upstream version is written to scratch/fetch_conflicts/<path>, the
     working file is left alone, exit code 2 (stop and resolve before working);
+  - a local golden whose ledger row upstream re-pointed (rename) is deleted ONLY if no row owns it and its rebuilt
+    replacement is byte-identical; otherwise reported (retire_replaced_goldens);
   - upstream deletions are REPORTED, never applied; generated files (ledger dump, mirror README/LICENSE) are skipped;
   - a dirty or diverged clone is not touched (reported, exit 2).
 Applied changes journal themselves (journal.py) and are followed by `lr2db sync` when ledger-relevant.
@@ -164,6 +166,38 @@ def regen_goldens(missing):
     return out
 
 
+def golden_paths():
+    """{pc: golden path} for every ledger row that names a golden."""
+    import sqlite3
+    con = sqlite3.connect(os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite"))
+    try:
+        return {pc: g for pc, g in con.execute("SELECT pc, golden FROM fn WHERE golden IS NOT NULL AND golden!=''")}
+    finally:
+        con.close()
+
+
+def retire_replaced_goldens(before, after):
+    """Goldens are not shared: each machine rebuilds them from the ledger (regen_goldens). When upstream re-points a
+    row's golden (a rename, e.g. 0x4c1680 cTimerText.SetColour -> SetBlankTime), the old local file is left behind
+    owned by no row, and the gate fails it (NOINFO). Delete it ONLY on evidence: the row's golden path changed
+    upstream, no row references the old path any more, the replacement exists locally and is byte-identical to
+    the old file (same OG slice). Anything short of that is reported for review, never deleted."""
+    out, owned = [], set(after.values())
+    for pc, old in sorted(before.items()):
+        new = after.get(pc)
+        if not new or new == old or old in owned:
+            continue
+        op, np_ = os.path.join(ROOT, old), os.path.join(ROOT, new)
+        if not os.path.exists(op):
+            continue
+        if os.path.exists(np_) and norm(open(op, "rb").read()) == norm(open(np_, "rb").read()):
+            os.remove(op)
+            out.append(f"0x{pc:08x} retired stale golden {old} (identical to its replacement {new})")
+        else:
+            out.append(f"0x{pc:08x} stale golden NOT retired (replacement missing or differs, review): {old} -> {new}")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true")
@@ -212,6 +246,7 @@ def main():
         if rep["dump"] and not a.dry:
             import ledger_merge
             py(os.path.join(HERE, "lr2db.py"), "sync")            # flush status.json edits into the DB first
+            before = golden_paths()
             res, missing = ledger_merge.merge(rep["dump"])
             for t, r in res.items():
                 line = f"    ledger    {t}: applied {r['applied']} row(s), conflicts {len(r['conflicts'])}"
@@ -220,6 +255,9 @@ def main():
                     worst = max(worst, 2)
                 applied += [f"ledger:{t}+{r['applied']}"] if r["applied"] else []
             for m in regen_goldens(missing):
+                print("    " + m)
+                notes.append(m)
+            for m in retire_replaced_goldens(before, golden_paths()):
                 print("    " + m)
                 notes.append(m)
             need_sync = True
