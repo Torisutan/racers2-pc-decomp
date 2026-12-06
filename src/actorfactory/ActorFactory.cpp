@@ -141,7 +141,6 @@ cActorFactory *cActorFactory::Instance()
 // The three part-id lookups all search by the SAME character-name literal, which the retail image holds
 // at 0x005421e0 ("rocket racer", LR2.MAP:20928 @1827 -- a .data local under NewRocketRacer, so /GF- put it
 // in writable .data, not the .rdata pool).
-#define RINIT(off) (*(int *)((char *)&g_rocketRacerInit + (off)))
 
 // cActorFactory::NewRocketRacer()  (OG 0x0047bae0, 0x11e bytes; PS2 NewRocketRacer__13cActorFactoryFv
 // @0x3454f0) -- hand out the shared Rocket-Racer actor, creating it on first use.
@@ -164,10 +163,10 @@ cSkeleton *cActorFactory::NewRocketRacer()
         // calls (mov edi,[0x00554494] at 0x0047baf4), so the source must hold it in a local pointer.
         cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
         int partId;
-        RINIT(0x3c) = mgr->GetHeadID((char *)"rocket racer", partId);
-        RINIT(0x40) = RINIT(0x3c);
-        RINIT(0x44) = mgr->GetTorsoID((char *)"rocket racer", partId);
-        RINIT(0x48) = mgr->GetLegsID((char *)"rocket racer");
+        g_rocketRacerInit.head = mgr->GetHeadID((char *)"rocket racer", partId);
+        g_rocketRacerInit.face = g_rocketRacerInit.head;
+        g_rocketRacerInit.torso = mgr->GetTorsoID((char *)"rocket racer", partId);
+        g_rocketRacerInit.legs = mgr->GetLegsID((char *)"rocket racer");
 
         void *mem = operator_new_4a4190(0x198);
         cLegoMiniFig *a;
@@ -195,10 +194,8 @@ cSkeleton *cActorFactory::NewRocketRacer()
 // The InitSparky spawn descriptor. LR2.MAP attests `.bss 0048B8D0 InitSparky (Actor Factory.cpp)` size 0x64
 // for the PS2 twin; the PC twin is 0x00572780, proven by the ctor call itself (`push 0x00572780`
 // @0x0047b83d feeding cLegoMiniFig::cLegoMiniFig(sInitLegoMiniFig&) @0x0044f450). .bss is unreadable at
-// load, so this is an EXTERN with no values claimed. TYPE is the same incomplete spine type
-// include/ActorFactory.h:8 declares for g_rocketRacerInit, so the raw-offset RINIT trick below transfers.
-extern sInitLegoMiniFig g_sparkyInit;      // 0x00572780  [name: LR2.MAP `InitSparky`, Actor Factory.cpp]
-#define SINIT(off) (*(int *)((char *)&g_sparkyInit + (off)))
+// load, so this is an EXTERN with no values claimed. Declared (with g_rocketRacerInit) in include/ActorFactory.h;
+// the part ids go through the named sInitLegoMiniFig fields (include/Minifigs.h).
 
 // PAIR 1 of the factory (actor @this+0x00, refcount @this+0x04) -- the same pair DeleteActor `case 0`
 // walks (ActorFactory.cpp:51). The header leaves +0x00..+0x07 as pad00[0x08] because the oracle attests
@@ -227,10 +224,10 @@ cSkeleton *cActorFactory::NewSparky()
         cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
         int partId;
         int headId = mgr->GetHeadID((char *)"sparky", partId);
-        SINIT(0x3c) = headId;
-        SINIT(0x40) = headId;
-        SINIT(0x44) = mgr->GetTorsoID((char *)"sparky", partId);
-        SINIT(0x48) = mgr->GetLegsID((char *)"sparky");
+        g_sparkyInit.head = headId;
+        g_sparkyInit.face = headId;
+        g_sparkyInit.torso = mgr->GetTorsoID((char *)"sparky", partId);
+        g_sparkyInit.legs = mgr->GetLegsID((char *)"sparky");
 
         void *mem = operator_new_4a4190(0x198);
         cLegoMiniFig *a;

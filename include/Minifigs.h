@@ -175,7 +175,22 @@ struct cMiniFigSkelNode {
 // are ours unless noted; widths are read off the loads/stores. Unread spans are `_unkNNN` padding that no
 // function in this TU touches.
 struct cLegoRacer;
-struct sInitLegoMiniFig;
+// sInitLegoMiniFig -- the cLegoMiniFig spawn descriptor (0x64; LR2.MAP:1237 ctor, five 0x64 statics). Layout
+// evidence and the ctor (0x0044e420) live with its body in src/minifigs/Minifigs.cpp. The four part ids at
+// +0x3c..+0x48 are what cActorFactory's New* fill from cBodypartManager::GetHeadID/GetHeadID/GetTorsoID/
+// GetLegsID (PS2 NewSanister/NewAlienQueen store the same offsets) and what the cLegoMiniFig ctor hands on
+// as initHead/initFace/initTorso/initLegs; names [inferred] from those writers/consumers.
+struct sInitLegoMiniFig : sInitCObject {
+    cLegoRacer *racer;   // +0x34  arg0  (consumer: cLegoMiniFig+0x5c)
+    int         f38;     // +0x38  arg1  -- values exactly {1,5,6}; meaning TODO (offset-named on purpose)
+    int         head;    // +0x3c  arg2  -- head part id (GetHeadID)
+    int         face;    // +0x40  the one field not fed by an argument (immediate 0); factories copy the head id
+    int         torso;   // +0x44  arg3  -- torso part id (GetTorsoID)
+    int         legs;    // +0x48  arg4  -- legs part id (GetLegsID)
+    String24    f4c;     // +0x4c  arg5, copied in by an inlined 6-dword `rep movsd`. [name TODO]
+    sInitLegoMiniFig(cLegoRacer *racer, int i1, int i2, int i3, int i4, const String24 &name);
+};                        // 0x64
+
 struct cLegoMiniFig : cObject {
     int        mode;                    // +0x58  ChangeMiniFigMode mode (1 driving .. 6 standing)
     cLegoRacer *racer;                  // +0x5c  the racer this figure sits in (sInitLegoMiniFig::racer); 0 if none

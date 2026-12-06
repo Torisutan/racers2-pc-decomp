@@ -8,8 +8,9 @@
 // (NewBossMech/NewSparky/NewAlienQueen/… + DeleteActor). PS2 oracle: Actor Factory.cpp. Declared-only here
 // (cross-TU callee); the definitions live in the Actor Factory.cpp TU (not yet reconstructed).
 struct sInitLegoMiniFig;   // oracle-ATTESTED type (LR2.MAP:1237 __ct__16sInitLegoMiniFigFP10cLegoRaceriiiiRC8String24,
-                                        // LR2.MAP:5074 __ct__12cLegoMiniFigFR16sInitLegoMiniFig). Fields and total size are
-                                        // NOT attested -- kept incomplete here, users address it by measured raw offset.
+                                        // LR2.MAP:5074 __ct__12cLegoMiniFigFR16sInitLegoMiniFig). Defined in Minifigs.h
+                                        // (included above); the New* fill its head/face/torso/legs part ids.
+extern sInitLegoMiniFig g_sparkyInit;      // 0x00572780  [name: LR2.MAP `InitSparky`, Actor Factory.cpp]
 extern sInitLegoMiniFig g_rocketRacerInit;   // 0x00572a60: the Rocket-Racer spawn descriptor, an Actor Factory.cpp static
 struct cSkeleton;   // impl-0047c090: NewActor returns the actor model (stored into cScriptActor+0x00,
                     // the same slot SetSkeleton writes). [inferred] return type -- TODO.

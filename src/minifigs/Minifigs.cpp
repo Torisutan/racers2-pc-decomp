@@ -1139,19 +1139,7 @@ void cLegoSkeleton::ProcessMessage(String24 &msg, void *param)
 // this store as a vtable write produces a wrong instruction.
 struct cLegoRacer;   // pointer-only 1st parameter (LR2.MAP:1237); NULL at 7 of the 8 retail call sites.
 
-struct sInitLegoMiniFig : sInitCObject {
-    cLegoRacer *racer;   // +0x34  arg0  (consumer: cLegoMiniFig+0x5c)
-    int         f38;     // +0x38  arg1  -- OFFSET-NAMED: the values are exactly {1,5,6} and the
-                         //        meaning is TODO (packet sec.13.2; closing check is the +0x58
-                         //        consumers in cLegoMiniFig). Do not name it from that until read.
-    int         f3c;     // +0x3c  arg2  -- 0 at every retail site.
-    int         f40;     // +0x40  the one field NOT fed by an argument: the immediate 0.
-    int         f44;     // +0x44  arg3  -- 0 at every retail site.
-    int         f48;     // +0x48  arg4  -- 0 at every retail site.
-    String24    f4c;     // +0x4c  arg5, copied in by an inlined 6-dword `rep movsd`. [name TODO]
-                         //        +0x4c..+0x63 is the read high-water in the consumer too.
-    sInitLegoMiniFig(cLegoRacer *racer, int i1, int i2, int i3, int i4, const String24 &name);
-};                        // 0x64 -- and the whole of it is written by this ctor.
+// struct sInitLegoMiniFig: DEFINED in include/Minifigs.h since 06.12.2026 (cActorFactory fills its part ids).
 
 // THE CONSTRUCTION-ORDER TRAP. The two temporaries are built EMPTY-FIRST but the fields are STORED
 // "NoName"-FIRST, so a source shape that initialises +0x04 from "" and +0x1c from "NoName" is WRONG even
@@ -1189,6 +1177,6 @@ struct sInitLegoMiniFig : sInitCObject {
 // ctor. Frame `sub esp,0x30` is exactly the two 24-byte temporaries and nothing else.
 sInitLegoMiniFig::sInitLegoMiniFig(cLegoRacer *racer, int i1, int i2, int i3, int i4, const String24 &name)
     : sInitCObject(2, String24("NoName"), String24("")),
-      racer(racer), f38(i1), f3c(i2), f40(0), f44(i3), f48(i4), f4c(name)
+      racer(racer), f38(i1), head(i2), face(0), torso(i3), legs(i4), f4c(name)
 {
 }
