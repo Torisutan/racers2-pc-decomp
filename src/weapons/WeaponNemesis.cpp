@@ -171,10 +171,8 @@ struct cNemesisSoundSystem {
 // `[ebp-a4h]` is not matched by NUM and masks to `[ebp-#]`; ours prints `[ebp-164]`. Two `lea`
 // sites. The bytes are identical, so the byte layer would fold them IF the lengths matched.
 //
-// The __asm { fld / fistp } below is the repo's established lever for the OG's fistp conversion
-// (same spelling and same reason as the byte-matched Rain/Snow twins, src/snow/Snow.cpp:216-223):
-// a plain C (int) cast emits a __ftol CALL instead (measured: 11 probe spellings, every one of them
-// either constant-folded away or routed through __ftol).
+// The (int)0.0f below is the dev inline FloatToInt (include/FloatToInt.h; LR2.MAP lists a FloatToInt__Ff
+// copy for Weapon Nemesis.cpp): a plain C (int) cast emits a __ftol CALL instead.
 // cWeaponNemesis::InitialiseObject()  (OG 0x00486c60, 0x96f bytes, 627 instructions;
 // PS2 cWeaponNemesis::InitialiseObject() 0x002de080 / LR2.MAP:17439 "Weapon Nemesis.cpp").
 // Sole entry: .rdata vtable 0x00533898 slot 4 (the pointer dword itself is at 0x005338a8, which an
