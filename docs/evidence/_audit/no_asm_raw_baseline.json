@@ -20,7 +20,7 @@
   },
   "src/ai/CarAI.cpp": {
    "CHARARITH": 2,
-   "OFFSET": 160
+   "OFFSET": 156
   },
   "src/bonusgame/BonusGamesCommon.cpp": {
    "OFFSET": 10

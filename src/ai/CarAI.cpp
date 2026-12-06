@@ -545,15 +545,6 @@ found:
     }
 }
 
-// Placeholder-virtual view of the mobile's +0x58 sub-object. Slot 5 hands back its world position and
-// slot 6 its orientation matrix; PS2 reaches the same two at slots 7 and 8 (the documented PS2 = PC + 8).
-struct cPathMobileView {
-    virtual void m0(); virtual void m1(); virtual void m2();
-    virtual void m3(); virtual void m4();
-    virtual Vector *GetPos();      // slot 5 (vtable+0x14)
-    virtual float  *GetMatrix();   // slot 6 (vtable+0x18)
-};
-
 // Placeholder-virtual view of a perceived object; slot 5 hands back its world position.
 struct cPerceivedView {
     virtual void p0(); virtual void p1(); virtual void p2();
@@ -642,7 +633,6 @@ void cCarAIObject::UpdateDesiredPathOffset()
 // (+0x308) -- in that order, which is the PC's, not the twin's.
 int cCarAIObject::DoCheckpointInteraction()
 {
-    char *t = (char *)this;
     int   commit = 0;
 
     // The OG RE-READS the mobile out of this+0x58 at every use (mov eax,[esi+88] before each vcall)
@@ -653,30 +643,30 @@ int cCarAIObject::DoCheckpointInteraction()
     // `Vector myRight(m[2], m[5], m[8]);` -- to force the components through the FPU made things WORSE,
     // 64.2 -> 58.9 percent, and broke control flow from a perfect 100 to 65.1. The member-by-member
     // assignment below is the shape that keeps the branch spine exact. Do not re-try the ctor form.
-    float *m = ((cPathMobileView *)(*(char **)(t + 0x58) + 0x58))->GetMatrix();
+    Matrix *m = m_mobile->GetRotationMat();
     // FIXED 2026-09-02 (tick 187), from a BANKED instance rather than a guess: copying through a NAMED
     // FLOAT LOCAL is what makes VC6 route a float assignment through the FPU (fld/fstp) instead of an
     // integer bit-copy. Found in the byte-matched cSplineSkeleton::SetSplineAndSkeleton 0x004d64d0, and
     // proved on cWalkerSkeleton::SetForwardDirFromQuat 0x00452a40, which went 62.5% -> BYTE-IDENTICAL.
     Vector myRight;
-    float rx = m[2];
+    float rx = m->m[2];
     myRight.x = rx;
-    float ry = m[5];
+    float ry = m->m[5];
     myRight.y = ry;
-    float rz = m[8];
+    float rz = m->m[8];
     myRight.z = rz;
-    m = ((cPathMobileView *)(*(char **)(t + 0x58) + 0x58))->GetMatrix();
+    m = m_mobile->GetRotationMat();
     Vector fwd;
-    float fx = m[1];
+    float fx = m->m[1];
     fwd.x = fx;
-    float fy = m[4];
+    float fy = m->m[4];
     fwd.y = fy;
-    float fz = m[7];
+    float fz = m->m[7];
     fwd.z = fz;
 
     // The OG re-reads the checkpoint out of this+0x284 at EVERY use -- five `mov ecx,[esi+644]` in the
     // body -- and pushes only ESI and EDI. Holding it in a local costs a third callee-saved register.
-    Vector *p = ((cPathMobileView *)*(char **)(t + 0x284))->GetPos();
+    Vector *p = m_tracked->GetPosition();
     Vector toCp;
     // A WHOLE-STRUCT COPY, and that is the simple explanation for the integer movs. Tick 187 recorded
     // this as "matrix-element copies use the FPU, Vector-component copies do not"; tick 188 refines it.
@@ -686,28 +676,28 @@ int cCarAIObject::DoCheckpointInteraction()
     // The matrix-column extractions above are NOT struct copies -- they gather a stride-3 column -- which
     // is why they need the named float local to reach the FPU.
     toCp = *p;
-    p = ((cPathMobileView *)(*(char **)(t + 0x58) + 0x58))->GetPos();
+    p = m_mobile->GetPosition();
     toCp.x = toCp.x - p->x;
     toCp.y = toCp.y - p->y;
     toCp.z = toCp.z - p->z;
 
     if (((cAIObject *)this)->FindQuadrant(myRight, toCp, fwd) == 0) {
-        float *cm = ((cPathMobileView *)*(char **)(t + 0x284))->GetMatrix();
+        Matrix *cm = m_tracked->GetRotationMat();
         Vector cpRight;
-        float crx = cm[2];
+        float crx = cm->m[2];
         cpRight.x = crx;
-        float cry = cm[5];
+        float cry = cm->m[5];
         cpRight.y = cry;
-        float crz = cm[8];
+        float crz = cm->m[8];
         cpRight.z = crz;
-        cm = ((cPathMobileView *)*(char **)(t + 0x284))->GetMatrix();
-        float cfx = cm[1];
+        cm = m_tracked->GetRotationMat();
+        float cfx = cm->m[1];
         fwd.x = cfx;
-        float cfy = cm[4];
+        float cfy = cm->m[4];
         fwd.y = cfy;
-        float cfz = cm[7];
+        float cfz = cm->m[7];
         fwd.z = cfz;
-        if (*(int *)(t + 0x2b0) != 0) {
+        if (m_forwards != 0) {
             cpRight.x = -cpRight.x;
             cpRight.y = -cpRight.y;
             cpRight.z = -cpRight.z;
@@ -725,7 +715,7 @@ int cCarAIObject::DoCheckpointInteraction()
             // identical composition: (1) copy-INITIALISATION `Vector at = *p;` instead of default-construct
             // then assign -- kept anyway, it is the clearer spelling; (2) a FRESH variable for this
             // GetPos result instead of reusing `p`. Source-level shape does not move this schedule.
-            p = ((cPathMobileView *)*(char **)(t + 0x284))->GetPos();
+            p = m_tracked->GetPosition();
             Vector at = *p;
             // The OG both PUSHES the radius and stores it to a stack slot (mov eax,edx / push eax with
             // mov [esp+8],edx alongside) -- that spare slot is the one 4-byte local our frame lacks
@@ -736,14 +726,13 @@ int cCarAIObject::DoCheckpointInteraction()
             // mov eax,[edx+72] / mov ecx,[eax+8] / mov edx,[ecx+8] -- an extra deref at the end that an
             // earlier reading of this row missed, and which only showed up once everything ahead of it
             // matched and the diff pointer moved this far down.
-            float radius = *(float *)(*(char **)(*(char **)(*(char **)(*(char **)(t + 0x284) + 4)
-                                                            + 0x48) + 8) + 8);
+            float radius = m_tracked->m_owner->m_renderObject->m_model->m_radius;
             float v = ((cAIObject *)this)->ApproxCollisionPredict(at, radius);
             if (v <= g_one52f2d0 && v < g_pt8_52f3f8)
                 return 0;
             commit = 1;
-            *(int *)(t + 0x314) = 0;
-            *(int *)(t + 0x308) = 1;
+            m_desiredPathOffsetBits = 0;
+            m_heldWeapon = 1;
         }
     }
     return commit;
