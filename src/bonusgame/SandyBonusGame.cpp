@@ -475,13 +475,6 @@ void cSandyBonusGame::PutThePassengerInTheTaxi()
 // TU carries its own copy; naming it per-TU is what keeps the reloc pointing at the right one.
 extern float g_3_53477c;   // 0x0053477c = 3.0f  (marker height offset)
 
-// The renderer's draw list at gpRenderer+0x80. Declared-only placeholder-virtual view -- only slot 0 is
-// ever called and the reloc is masked. Same shape as cRenderListV in src/trigger/ScriptTrigger.cpp; kept
-// TU-local (dup-ratchet) rather than promoted, since nothing here needs the two views to be one type.
-struct cSandyRenderListV {
-    virtual void Submit(int kind, int flags, void *obj, int zorder);   // slot 0 (+0x00)
-};
-
 // cSandyBonusGame::Render()  (OG 0x00499450, 0x8b, vtable slot 12; PS2 0x3171c0) -- while a passenger is
 // held (+0x204 is not the -1 sentinel), draw the overhead marker above them: take the passenger's world
 // position, raise it by 3.0f, copy it into the shared trigger marker (cTriggerManager::Instance()+0x7c, at
@@ -506,9 +499,7 @@ void cSandyBonusGame::Render()
     if (field204 == -1)
         return;
 
-    void   *passenger = ((void **)((char *)this + 0x98))[field204];
-    cSandyXformFullView *node = (cSandyXformFullView *)*(void **)((char *)passenger + 0x54);
-    Vector *src = node->GetPosition();
+    Vector *src = m_pickups[field204]->m_physics->GetPosition();
 
     Vector v;
     v.x = src->x;
@@ -516,11 +507,11 @@ void cSandyBonusGame::Render()
     v.z = src->z;
     v.y = g_3_53477c + v.y;
 
-    void *marker = *(void **)((char *)cTriggerManager::Instance() + 0x7c);
-    *(Vector *)((char *)marker + 0x10) = v;
+    cParticle *marker = cTriggerManager::Instance()->m_marker;
+    marker->m_pos = v;
 
     int z = gpRenderer->GetZOrder(&v);
-    ((cSandyRenderListV *)*(void **)((char *)gpRenderer + 0x80))->Submit(2, 0, marker, z);
+    gpRenderer->groupedCache->Add(RENDER_TYPE_2, 0, marker, z);
 }
 
 #include "Skeleton.h"   // cSkeleton::SetExternalForce(Vector&) 0x004c24b0
