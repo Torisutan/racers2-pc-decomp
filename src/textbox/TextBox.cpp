@@ -445,21 +445,6 @@ extern char gJibberFmt[];          // 0x00541b50  "%s%d"  (defined at src/data/S
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "NPCText.h"               // g_npcTextMgr @0x00554490 -- the sound OWNER arg of the slot-17 vcall
 
-// Slot-17 view of the GetSoundSystem(1) singleton. PC has NO vtable header dword, so slot 17 = +0x44.
-// include/SoundInterface.h leaves vp17 as inert padding, so reaching +0x44 through the spine would need a
-// shared-header edit; the per-TU view (src/npctext/NPCText.cpp:126-137) is the documented convention in
-// that header's own comment. UNIOUE name so it cannot collide with that TU-local `ISoundManager`.
-// THE RETURN TYPE IS cTBJibber * HERE (and only here) because this function's own return IS this vcall's
-// EAX: both callers store it at this+0x70 (`89 46 70` @0x00438c72 / 0x00438d36) and dereference it.
-struct cTBJibberSndMgr {
-    virtual void vp00(); virtual void vp01(); virtual void vp02(); virtual void vp03();
-    virtual void vp04(); virtual void vp05(); virtual void vp06(); virtual void vp07();
-    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
-    virtual void vp12(); virtual void vp13(); virtual void vp14(); virtual void vp15();
-    virtual void vp16();
-    virtual cTBJibber *FindSound(void *owner, const char *name);   // slot 17 (vtable +0x44)
-};
-extern "C" cTBJibberSndMgr *FUN_004af2f0(int);   // 0x004af2f0 cSoundInterface::GetSoundSystem(int)
 
 // FRAME: exactly ONE local. `sub esp,0x18` and the String24 lives at T-0x1c = [esp+0xc] after the three
 // prologue pushes plus the late `push ebx`; a1 = [esp+0x28], a2 = [esp+0x2c]. `this` is ESI only until the
@@ -469,7 +454,7 @@ extern "C" cTBJibberSndMgr *FUN_004af2f0(int);   // 0x004af2f0 cSoundInterface::
 // F7: there is NO division and NO modulo in this function.
 cTBJibber *cTextBox::GetRandomJibber(int idx, int &io)
 {
-    cTBJibberSndMgr *snd = FUN_004af2f0(1);
+    cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
 
     // Which JibberInfo record: an angry override; a per-NPC GENDER pick for the two special ids; else the
     // NPC's stored jibber bit. The 61/62 arm folds to `gpRaceData + idx*0x344 - 0xc3b4`, which IS
@@ -493,10 +478,9 @@ cTBJibber *cTextBox::GetRandomJibber(int idx, int &io)
     // The draw, INLINED from the shared pool -- GetRandomWrapper() only returns the pool pointer.
     // Stream b1 (@+0x34, the 0xc-byte short stream {multiplier +0, increment +4, STATE +8}).
     // NO MODULO: a `%`, a logical final shift or an unsigned multiply is a BEHAVIOUR change.
-    int *b1 = (int *)((char *)cRandomWrapper::GetRandomWrapper() + 0x34);
-    b1[2] = b1[2] * b1[0] + b1[1];
-    int state = b1[2];
-    int v = (int)(((unsigned)state >> 8) * (unsigned)count) >> 24;
+    sRStreamShort *b1 = &cRandomWrapper::GetRandomWrapper()->b1;
+    b1->m_state = b1->m_state * b1->m_mult + b1->m_inc;
+    int v = (int)((b1->m_state >> 8) * count) >> 24;
 
     // ... and bump past the floor the caller gave us. Both this and the `count-1` above RE-READ io; the
     // store is the only write to it.
@@ -507,5 +491,5 @@ cTBJibber *cTextBox::GetRandomJibber(int idx, int &io)
     String24 name;
     sprintf(name.d, gJibberFmt, gJibberInfo[jib].fmtName, io + 1);
     void *owner = gTheGameManager.m_npcTextMgr;
-    return snd->FindSound(owner, name.d);
+    return (cTBJibber *)snd->SfxGetSound(owner, &name);
 }
