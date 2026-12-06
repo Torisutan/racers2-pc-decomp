@@ -10,6 +10,7 @@
 [4202128, "src/brick/BrickBuilder.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/brick/BrickBuilder.cpp:407 cBrickManager::RotateSelectedBrick", "2026-11-27T09:05:49", null]
 [4202128, "src/brick/BrickBuilder.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:03:54", null]
 [4202208, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/brick/BrickBuilder.cpp:446 cLegoBrickObject *brick = *(cLegoBrickObject **)(*(char **)((char *)this + 0x6c) + i);"]
+[4202208, "src/brick/BrickBuilder.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T15:40:04", null]
 [4202368, null, "base", null, null, 6.0, 22.2, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=8, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4202576, "src/brick/BrickBuilder.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/brick/BrickBuilder.cpp:531 cBrickManager::GetCurrentBrickUniqueID", "2026-11-27T09:05:49", null]
 [4202576, "src/brick/BrickBuilder.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:03:57", null]

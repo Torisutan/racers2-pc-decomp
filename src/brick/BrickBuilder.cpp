@@ -414,21 +414,17 @@ void cBrickManager::RotateSelectedBrick(int delta)
 // The join is byte-exact; the resulting body ends exactly where the comment says it does.
 void cBrickManager::ClearBrickManager()
 {
-    int i = 0;
-    do {
-        cLegoBrickObject *brick = *(cLegoBrickObject **)((char *)brickList + i);
-        if ((unsigned char)brick->m_stateFlags & 0x10) {
-            brick->Deactivate();
+    for (int k = 0; k < 36; k++) {
+        if (brickList[k]->m_stateFlags & 0x10) {
+            brickList[k]->Deactivate();
             numActiveBricks--;
         }
-        i += 4;
-    } while (i < 0x90);
-    cLegoBrickObject **p = brickArray;
-    int a = 9;
-    do {
-        int b = 4;
-        do {
-            unsigned int *pf = (unsigned int *)((char *)*p + 8);
+    }
+    // 9 x 4 grid: render-sleep every slot (the inlined cObjectControl::SetSleepingRender(1); PS2 nests 9/4)
+    for (int i = 0; i < 9; i++) {
+        for (int j = 0; j < 4; j++) {
+            cLegoBrickObject *brick = brickArray[i * 4 + j];
+            unsigned int *pf = &brick->m_objControl;
             unsigned int f = *pf;
             if ((f & 8) != 8) {
                 f |= 8;
@@ -436,9 +432,8 @@ void cBrickManager::ClearBrickManager()
                 if ((f & 8) == 0)
                     *pf = f | 0x2000000;
             }
-            p++;
-        } while (--b != 0);
-    } while (--a != 0);
+        }
+    }
     ClearGrid();
     currentBrickIndex = -1;
     currentBrick = 0;
