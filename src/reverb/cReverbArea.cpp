@@ -108,7 +108,7 @@ void cReverbInit::ShutDownObject()
     if (gTheGameManager.m_reverbAreaMgr != 0)
         gTheGameManager.m_reverbAreaMgr->m_curType = g_reverbValue;
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ((cReverbSoundView *)ss)->ResetReverb(0, 0);
+    ss->MasterSetReverb(0, 0);
 }
 
 // cReverbInit::InitialiseObject()  (OG 0x0043dd60, 0x33 bytes; PS2 0x003571a0, vtable slot 4) — run the cObject
@@ -174,7 +174,7 @@ void cReverbAreaManager::EnterPauseMode()
 {
     m_curType = 1;
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ((cReverbSoundView *)ss)->ResetReverb(0, 0);
+    ss->MasterSetReverb(0, 0);
 }
 
 // The race-data block @0x0053e3c0 -- canonical gpRaceData (ORACLE-ATTESTED: LR2.MAP .sdata 003A16E8, Game
@@ -195,7 +195,7 @@ void cReverbAreaManager::EnterArea(int slot, void *area)
             m_curType = a->m_reverbType;
             cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
             cReverbArea *a0 = m_listenerArea[0];
-            ((cReverbSoundView *)ss)->ResetReverb(a0->m_reverbParamA, a0->m_reverbParamB);
+            ss->MasterSetReverb(a0->m_reverbParamA, a0->m_reverbParamB);
         }
     }
 }
@@ -211,7 +211,7 @@ void cReverbAreaManager::LeaveArea(int slot, int force)
         if (force != 0 || (slot == 0 && gpRaceData->m_mode != 1)) {
             m_curType = m_defaultType;
             cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-            ((cReverbSoundView *)ss)->ResetReverb(m_defaultParamA, m_defaultParamB);
+            ss->MasterSetReverb(m_defaultParamA, m_defaultParamB);
         }
     }
 }
@@ -265,14 +265,10 @@ int cSoundInterface::GetReverbType()
 // then seed the reverb state (@+0x8c/+0x90 = 0, @+0xb8 = 8, @+0xb4 = 1).
 void cReverbAreaManager::SetDefaultsAndInitialise(int a, float b, float c)
 {
-    // THE STORES STAY INTEGER MOVES ON PURPOSE. The OG copies all three parameters with plain `mov`
-    // (8b 44 24 04 / 8b 4c 24 14 / 8b 54 24 0c then 89 87 84.. / 89 4f 7c / 89 97 80..) -- there is no
-    // x87 anywhere in the parameter prologue. Writing `*(float *)(this+0x7c) = b` would ask MSVC for an
-    // fld/fstp pair and break that. Copying the bits keeps the dword moves while the SIGNATURE still
-    // matches the oracle's `Fiff`, which is what the mangled symbol depends on.
+    // Float members copied by float assignment: VC6 moves them as plain dwords (no x87), as the OG does.
     m_defaultType = a;
-    m_defaultParamA = *(int *)&b;
-    m_defaultParamB = *(int *)&c;
+    m_defaultParamA = b;
+    m_defaultParamB = c;
     int count = cObjectList::GetpObjList()->GetNumWorldCameras();
     for (int i = 0; i < count; i++)
         m_listeners[i] = (cCamera *)cObjectList::GetpObjList()->GetWorldCamera(i);

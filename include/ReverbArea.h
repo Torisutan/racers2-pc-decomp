@@ -33,16 +33,11 @@ typedef char cReverbGateway_size_is_0xa8[(sizeof(cReverbGateway) == 0xa8) ? 1 : 
 
 // cReverbInit — a small reverb-init game object in cReverbArea.cpp (PC vtable 0x005312a8, object size 0x58).
 // ShutDownObject restores the reverb-state field and resets the sound-system reverb (vtable slot 10).
-struct cReverbSoundView {   // cSoundInterface vtable view: slot 10 (+0x28) resets the reverb
-    virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {} virtual void s4() {}
-    virtual void s5() {} virtual void s6() {} virtual void s7() {} virtual void s8() {} virtual void s9() {}
-    virtual void ResetReverb(int a, int b);   // slot 10 (+0x28)
-};
 // cReverbArea -- one reverb zone (cObject subclass, size 0x8c; ctor 0x0043ce00, vtable 0x00531188). Only the
 // fields this TU reads are modelled. [names inferred]
 struct cReverbArea : cObject {
-    int  m_reverbParamA;    // +0x58  pushed to the sound system (ResetReverb arg 1) on entry
-    int  m_reverbParamB;    // +0x5c  ResetReverb arg 2
+    float m_reverbParamA;   // +0x58  pushed to the sound system (MasterSetReverb arg 1) on entry
+    float m_reverbParamB;   // +0x5c  MasterSetReverb arg 2
     int  m_reverbType;      // +0x60  becomes the manager's current reverb type on entry
     int m_belowTerrain;          // +0x64  compared with the support-point test in GetReverbArea
     int m_numGateways;           // +0x68
@@ -64,8 +59,8 @@ struct cCamera;
 struct cReverbAreaManager : cObject {
     int          m_numAreas;          // +0x58  GetReverbArea loop bound (re-read every iteration)
     cReverbArea *m_areas[8];          // +0x5c
-    int          m_defaultParamA;     // +0x7c  float bits (SetDefaultsAndInitialise b); LeaveArea pushes it
-    int          m_defaultParamB;     // +0x80  float bits (SetDefaultsAndInitialise c)
+    float        m_defaultParamA;     // +0x7c  float bits (SetDefaultsAndInitialise b); LeaveArea pushes it
+    float        m_defaultParamB;     // +0x80  float bits (SetDefaultsAndInitialise c)
     int          m_defaultType;       // +0x84  SetDefaultsAndInitialise a / g_reverbValue
     int          m_curType;           // +0x88  current reverb type (GetReverbType; cReverbInit restores it)
     cReverbArea *m_listenerArea[2];   // +0x8c  area each listener is in (0 = none)

@@ -23,7 +23,8 @@ struct cSoundInterface {
     virtual void vp00(); virtual void vp01(); virtual void vp02(); virtual void vp03();
     virtual void vp04(); virtual void vp05(); virtual void vp06();
     virtual void UpdateSound(unsigned int frames);   // slot 7  (vtable +0x1c)
-    virtual void vp08(); virtual void vp09(); virtual void vp10();
+    virtual void vp08(); virtual void vp09();
+    virtual void MasterSetReverb(float a, float b);  // slot 10 (+0x28): PS2 vtable entry 0x0039d300 -> MasterSetReverb__18cPS2SoundInterfaceFff
     virtual void MasterPauseSounds(int pause);      // slot 11 (+0x2c), PAL vtable entry 0x0039d304
     virtual void vp12();
     virtual void SfxAddSound(sInitSoundEffect *init, void *owner, unsigned int flags); // slot 13, PAL 0x2ce300
