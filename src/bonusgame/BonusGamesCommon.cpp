@@ -193,7 +193,7 @@ int cBonusGameManager::StateOutro(float dt)
 {
     if (eventList->IsRunning() == 0) {
         racer->SetIgnoreControllerInputs(1);
-        ((cLegoRacerVT *)racer)->FreezeC(1);   // control-lock: primary vtable slot 29 (+0x74)
+        racer->StopPlayerMoving(1);   // control-lock: primary vtable slot 29 (+0x74)
         if (field5c != 0 && field60 != 0) {
             statePhase = 5;
             gTheGameManager.m_secondaryMgr->StartMenu(0x30);
@@ -337,7 +337,7 @@ int cBonusGameManager::StateEndPause(float dt)
         statePhase = 5;
         gTheGameManager.m_secondaryMgr->StartMenu(0x30);
         racer->SetIgnoreControllerInputs(1);
-        ((cLegoRacerVT *)racer)->FreezeC(1);
+        racer->StopPlayerMoving(1);
     } else {
         gTheGameManager.m_secondaryMgr->StartMenu(0x29);
         statePhase = 7;
@@ -546,7 +546,7 @@ void cBonusGameManager::PrepareEndState(int textId)
 
     stateTimer = 0.0f;
     racer->SetIgnoreControllerInputs(1);
-    ((cLegoRacerVT *)racer)->FreezeC(1);
+    racer->StopPlayerMoving(1);
     ((cRenderDevice *)g_inputManager)->Reset(0);
 }
 

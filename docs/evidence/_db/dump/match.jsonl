@@ -2147,6 +2147,7 @@
 [4814720, "src/bonusgame/BonusGamesCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamesCommon.cpp:522 cBonusGameManager::CheckForNewRecordTime", "2026-11-27T09:05:49", null]
 [4814720, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:07:02", null]
 [4815024, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:323 if (*(int *)(gpRaceData + 4) != 0) {"]
+[4815024, "src/bonusgame/BonusGamesCommon.cpp", "base", null, null, 98.7, 100.0, "NEAR-OK", "accept_near", "2026-12-06T14:55:31", "NEAR-OK policy 27.11.2026: skel 98.7 regnorm 98.7 cf 100.0 changed 2/75 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4815632, "src/bonusgame/BonusGamesCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamesCommon.cpp:615 cBonusGameManager::InitMapHUDItems", "2026-11-27T09:05:49", null]
 [4815632, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:07:03", null]
 [4815840, null, "base", null, null, 82.8, 95.2, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=6, T5 skeleton>=90"]
