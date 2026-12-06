@@ -1,5 +1,6 @@
 // Weapon Nemesis.cpp — cWeaponNemesis. PS2 twin Weapon Nemesis.cpp / cWeaponNemesis. Backend base.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "WeaponNemesis.h"
 #include "FileName.h"   // sDirectoryName (128-byte path value type) -- the four SFXFile statics
 #include "String24.h"   // String24 + its two ctors (0x004a2170 / 0x004a2130)
@@ -275,15 +276,12 @@ void cWeaponNemesis::InitialiseObject()
     }
 
     // 8. First colour, built byte-wise, plus the (int)0.0f whose low byte fills the second colour.
-    float zero = 0.0f;
-    int truncated;
     cNemesisColour colour;
     colour.r = 0x30;
     colour.g = 0x90;
     colour.b = 0xff;
     colour.a = 0xff;
-    __asm { fld  zero
-            fistp truncated }
+    int truncated = FloatToInt(0.0f);
     cNemesisColour cleared;
     cleared.a = (unsigned char)truncated;
     cleared.r = (unsigned char)truncated;

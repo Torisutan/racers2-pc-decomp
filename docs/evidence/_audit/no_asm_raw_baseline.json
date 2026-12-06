@@ -302,11 +302,7 @@
    "OFFSET": 6
   },
   "src/weapons/WeaponNemesis.cpp": {
-   "ASM": 1,
    "OFFSET": 5
-  },
-  "src/weapons/WeaponOilslick.cpp": {
-   "ASM": 1
   },
   "src/weapons/WeaponShockwave.cpp": {
    "OFFSET": 35

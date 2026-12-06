@@ -1,5 +1,6 @@
 // Weapon Oilslick.cpp — cWeaponOilslick. PS2 twin Weapon Oilslick.cpp / cWeaponOilslick. Backend base.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "WeaponOilslick.h"
 
 // cWeaponOilslick::GetObjectSize()  (OG 0x004889e0; PS2 cWeaponOilslick::GetObjectSize) -- the object size.
@@ -86,11 +87,7 @@ void cWeaponOilslick::InitialiseObject()
 
     cLegoWeapon::InitialiseObject();   // cLegoWeapon::InitialiseObject 0x00481410
 
-    float f = 255.0f;
-    int   i;
-    __asm { fld   f
-            fistp i }
-    unsigned char v = (unsigned char)i;
+    unsigned char v = (unsigned char)FloatToInt(255.0f);   // PS2 twin: FloatToInt__Ff(255.0f)
 
     cBGRA c;
     c.a = v;   // byte 3, then bytes 0, 1, 2 -- the OG store order (cBGRA is b,g,r,a)
