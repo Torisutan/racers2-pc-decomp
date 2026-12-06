@@ -41,6 +41,7 @@ extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; interest-rating float compar
 
 #include "MobilePhysics.h"   // sPhysicalSurfaceProps -- embedded at cLegoRacer+0xe4
 #include "EdgeControlData.h" // sEdgeControlData -- the edge half of each cLegoRacer control bank
+#include "InputDevice.h"     // cInputDevice (cLegoRacerFeedback)
 
 struct cAISupervisor;
 struct cCheckPointObjectInfo;
@@ -69,6 +70,29 @@ struct sRacerForcedTexture {
     };
 };
 typedef char _chk_sRacerForcedTexture_size[(sizeof(sRacerForcedTexture) == 8) ? 1 : -1];
+
+// cLegoRacerFeedback -- the racer's rage force-feedback latch, embedded at cLegoRacer+0x1ec. Class and
+// SetRagePower from LR2.MAP (SetRagePower__18cLegoRacerFeedbackFf, Minifigs.cpp, multidef = header inline);
+// body shape from the PS2 copy 0x291f20. The PC inlines it into cLegoSkeleton::SetFeedback 0x00451800.
+// Member names [inferred].
+struct cLegoRacerFeedback {
+    int           m_active;     // +0x00  1 while the sine effect runs
+    cInputDevice *m_device;     // +0x04
+    void SetRagePower(float rage)
+    {
+        if (m_device != 0) {
+            if (rage <= 0.0f) {
+                if (m_device != 0) {
+                    m_device->RemoveSinePeriodic();
+                    m_active = 0;
+                }
+            } else if (m_active == 0) {
+                m_device->ApplySinePeriodic(100.0f, 0.5f);
+                m_active = 1;
+            }
+        }
+    }
+};
 
 struct cLegoRacer : cObject {
     // PC vtable 0x005318b0; cObject supplies slots 0..19. These declarations recover the named racer
@@ -166,12 +190,7 @@ struct cLegoRacer : cObject {
     int  m_forcedMaterial;                         // +0x1cc  -1 = none
     int  m_sounds[6];                              // +0x1d0..+0x1e7  sound handles (RemoveSounds)
     cGeneralMobile *m_mobile;                      // +0x1e8  the racer's current vehicle mobile
-    // +0x1ec/+0x1f0 (01.12.2026, Minifigs.cpp raw cleanup): cLegoSkeleton::SetFeedback 0x00451800 starts the
-    // +0x1f0 object's slot-14 effect (100.0f, 0.5f) once and latches +0x1ec = 1, stops it (slot 21) and clears
-    // +0x1ec when m_rageStrength <= 0. Names [inferred]; the +0x1f0 class is the polymorphic view
-    // cSkelPhysCtlV (Minifigs.cpp), only slots 14/21 known.
-    int  m_effectActive;                           // +0x1ec
-    struct cSkelPhysCtlV *m_effect;                // +0x1f0
+    cLegoRacerFeedback m_feedback;                 // +0x1ec  (PS2 SetRagePower(this+0x1ec))
                                                    //   (ChangeCurrentMobile; AI/checkpoint registration key)
     // ORACLE-ATTESTED pair (LR2.MAP UpdateRage__10cLegoRacerFf / CheckRage__10cLegoRacerFf), sitting
     // between ProcessNormalRacerCamera and ProcessMessage in the roster -- and on PC in exactly that

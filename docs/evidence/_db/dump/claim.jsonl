@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:InputDevice.h", "opus-lead", null, "2026-12-06T19:40:13", "2026-12-06T22:10:13"]
+["hdr:InputManager.h", "opus-lead", null, "2026-12-06T19:19:49", "2026-12-06T21:49:49"]
+["hdr:LegoRacer.h", "opus-lead", null, "2026-12-06T19:19:46", "2026-12-06T21:49:46"]
+["hdr:Minifigs.h", "opus-lead", null, "2026-12-06T19:19:52", "2026-12-06T21:49:52"]
+["src/minifigs/Minifigs.cpp", "opus-lead", null, "2026-12-06T19:18:10", "2026-12-06T21:48:10"]
+["src/racer/LegoRacer.cpp", "opus-lead", null, "2026-12-06T19:19:43", "2026-12-06T21:49:43"]

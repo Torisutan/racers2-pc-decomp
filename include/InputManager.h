@@ -18,7 +18,8 @@
 // The views were: cRenderDevice (RenderDevice.h), sDeviceResolver (DeviceResolver.h),
 // cDeviceResolver (DInput.cpp, extern "C" -- which made it a THIRD symbol for one object).
 struct IDirectInput8A;
-struct cInputDevice;
+
+struct cInputDevice;   // full declaration: include/InputDevice.h
 
 struct cInputManager {
     virtual int Reset(int mode);                 // slot 0, 0x004af000

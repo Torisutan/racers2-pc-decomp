@@ -902,25 +902,6 @@ int cLegoSkeleton::UpdatePhysics()
 // Push order gives the argument order: `push 0.5f` then `push 100.0f` means 100.0f is arg1.
 //
 // [NO NAME IS CLAIMED for this function or any callee; the vtable slots below are BYTE OFFSETS only.]
-struct cSkelPhysObjV {                 // 0x004b7dd0's result; only slots 9/11/12 are real
-    virtual int  q00(); virtual int q01(); virtual int q02(); virtual int q03(); virtual int q04();
-    virtual int  q05(); virtual int q06(); virtual int q07(); virtual int q08();
-    virtual int  Slot9();              // byte 0x24
-    virtual int  q10();
-    virtual void Slot11(float a);      // byte 0x2c
-    virtual void Slot12(int a);        // byte 0x30
-};
-
-struct cSkelPhysCtlV {                 // B->[0x1f0]; only slots 14/21 are real
-    virtual int  q00(); virtual int q01(); virtual int q02(); virtual int q03(); virtual int q04();
-    virtual int  q05(); virtual int q06(); virtual int q07(); virtual int q08(); virtual int q09();
-    virtual int  q10(); virtual int q11(); virtual int q12(); virtual int q13();
-    virtual void Slot14(float a, float b);   // byte 0x38
-    virtual int  q15(); virtual int q16(); virtual int q17(); virtual int q18(); virtual int q19();
-    virtual int  q20();
-    virtual void Slot21();                   // byte 0x54
-};
-
 void cLegoSkeleton::SetFeedback(float speed)
 {
     cLegoMiniFig *a = m_minifig;
@@ -929,25 +910,12 @@ void cLegoSkeleton::SetFeedback(float speed)
         if (b != 0 && b->m_racerControl == 1) {
             cController *it = g_controlInterface->GetController((void *)b, 0, 0, 1);
             if (it != 0) {
-                cSkelPhysObjV *o = (cSkelPhysObjV *)it->GetRealDevice();
-                if (o != 0 && o->Slot9() != 0) {
-                    o->Slot11(0.5f);
-                    o->Slot12(0);
-                    cLegoRacer *b2 = m_minifig->racer;
-                    cSkelPhysCtlV *c = b2->m_effect;
-                    if (c != 0) {
-                        // ARM ORDER IS THE OG'S: the `<=` body is the FALL-THROUGH and the `>` body is
-                        // the jump target, which is what makes the compare `jz` rather than `jnz`.
-                        if (b2->m_rageStrength <= 0.0f) {
-                            c->Slot21();
-                            b2->m_effectActive = 0;
-                        } else {
-                            if (b2->m_effectActive == 0) {
-                                c->Slot14(100.0f, 0.5f);
-                                b2->m_effectActive = 1;
-                            }
-                        }
-                    }
+                cInputDevice *dev = (cInputDevice *)it->GetRealDevice();
+                if (dev != 0 && dev->IsAForceFeedbackDevice() != 0) {
+                    dev->ApplySpring(0.5f);
+                    dev->ApplyFriction(0.0f);
+                    cLegoRacer *r = m_minifig->racer;
+                    r->m_feedback.SetRagePower(r->m_rageStrength);
                 }
             }
         }

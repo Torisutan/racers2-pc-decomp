@@ -509,17 +509,6 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 // `gTheGameManager` in GameControl.h (oracle-attested, LR2.MAP .bss 0x9BC8, Game Control.cpp).
 
 
-// The real input device behind a cController, as the teardown stops it: two vcalls at PC +0x44 and +0x18
-// (PS2 +0x4c / +0x20 -- the PS2 = PC + 8 rule again).
-struct cRacerRealDeviceVT {
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3();
-    virtual void d4(); virtual void d5();
-    virtual void Stop(int a);               // slot 6,  vtable +0x18
-    virtual void d7();  virtual void d8();  virtual void d9();  virtual void d10();
-    virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14();
-    virtual void d15(); virtual void d16();
-    virtual void Release();                 // slot 17, vtable +0x44  (0x44/4 == 17)
-};
 
 // cLegoRacer::ShutDownObject()  (OG 0x00448f40, 0x79 bytes; PS2 0x00289520, 240B) -- cObject vtable slot 7.
 // Tear the racer down: shut the owned object (m_obj8c, +0x8c) down through its slot 7, drop the shield and the six
@@ -537,10 +526,10 @@ void cLegoRacer::ShutDownObject()
     RemoveSounds();
     cController *c = g_controlInterface->GetController(this, 0, 0, 1);
     if (c != 0) {
-        void *dev = (void *)c->GetRealDevice();
+        cInputDevice *dev = (cInputDevice *)c->GetRealDevice();
         if (dev != 0) {
-            ((cRacerRealDeviceVT *)dev)->Release();
-            ((cRacerRealDeviceVT *)dev)->Stop(0);
+            dev->RemoveAllForces();
+            dev->SwitchForceFeedBack(0);
         }
     }
     gTheGameManager.UnassignController(this);
