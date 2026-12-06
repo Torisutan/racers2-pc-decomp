@@ -27,16 +27,16 @@ Byte-identical: **33.2 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,394 (33.2 %) | 166,941 (15.8 %) |
+| Byte-identical with the original | 2,395 (33.2 %) | 166,990 (15.8 %) |
 | Reimplemented, accepted near-match | 82 | 21,956 |
-| Written, not yet byte-identical | 784 | 336,204 |
+| Written, not yet byte-identical | 783 | 336,155 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,390
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,388
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -203,7 +203,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/overlaytextures/OverlayTextures.cpp` | 14/28 | 12.5 % |
 | `src/parser/AsciiParser.cpp` | 5/6 | 65.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 1/1 | 100.0 % |
-| `src/parser/ScriptParsing.cpp` | 20/23 | 68.1 % |
+| `src/parser/ScriptParsing.cpp` | 21/23 | 70.1 % |
 | `src/particles/Particles.cpp` | 5/9 | 25.8 % |
 | `src/partitioner/scPartitioner.cpp` | 16/16 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |

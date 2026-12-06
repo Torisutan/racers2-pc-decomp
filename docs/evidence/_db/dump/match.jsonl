@@ -1788,6 +1788,7 @@
 [4704704, "src/events/ScriptActor.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:03:46", null]
 [4704768, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptActor.cpp:394 int mode = (*(int *)((char *)this + 4) != 7) + 2;"]
 [4706416, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/parser/ScriptParsing.cpp:153 int count = *(int *)((char *)this + 0x70);"]
+[4706416, "src/parser/ScriptParsing.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T21:09:28", null]
 [4706480, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/parser/ScriptParsing.cpp:171 int count = *(int *)((char *)this + 0x9b8);"]
 [4706480, "src/parser/ScriptParsing.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T13:12:57", null]
 [4709216, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/parser/ScriptParsing.cpp:226 int count = *(int *)((char *)this + 0x5b4);"]

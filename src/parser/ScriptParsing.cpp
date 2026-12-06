@@ -20,6 +20,7 @@ extern void *operator new(unsigned int size);
 // --- cAsciiParser token API (defined in Ascii Parser.cpp / cAsciiParser::GetNextString) ---
 #include "AsciiParser.h"   // cAsciiParser spine (GetNextString)
 #include "EventList.h"     // cEventList (parser-state statics m_pCurrent/m_pEnd/m_Keyword/... used from here on)
+#include "ScriptActor.h"   // cScriptActor -- the m_actors table GetActor scans
 
 extern "C" int strcmp(const char *, const char *);
 #pragma intrinsic(strcmp)
@@ -135,27 +136,16 @@ void cEventList::KeywordShake()
     __NewEvent(new sScriptEventShake(&init));
 }
 
-// [inferred] cEventList::GetActor  (OG FUN_0047d070, 0x0047d070, 0x30 bytes; inlined on PS2)
-// Read a category-5 ($player) keyword and find its row in the table at this+0x6c (count this+0x70,
-// stride 0x25 dwords, key at entry[+4]); return the row index, or -1.
+// [inferred] cEventList::GetActor  (OG 0x0047d070, 0x31 bytes; inlined on PS2)
+// Read a category-5 ($player) keyword and return the index of the actor whose m_actorType matches, or -1.
+// The plain indexed loop over m_actors/m_numActors is byte-identical (2026-12-06); the earlier
+// "LICM transposition, not steerable" 90.9% was the raw this+0x6c/+0x70 pointer-walk form.
 int cEventList::GetActor()
 {
-    // Guarded do-while: the OG DOES emit the `test edx,edx / jle` count<=0 guard (@0x47d084) and inits the
-    // row pointer (`mov ecx,[esi+0x6c]; add ecx,4`) INSIDE the guarded block, after the test — so `p` must be
-    // declared after the `if (count > 0)` guard, not before the loop (byte-match, base).
-    // base 90.9% NEAR-MATCH (2-insn transposition): the OG emits the `test count/jle` guard THEN inits the row
-    // pointer (`mov ecx,[esi+0x6c]; add ecx,4`) after it; MSVC's LICM hoists that invariant p-init BEFORE the
-    // guard here. Adding an explicit `if(count<=0)return` guard splits the -1 exit (2 returns) and drops CF to
-    // 80%; a guarded do-while restructures the loop worse (74%). Best-achievable source shape. Not steerable.
     int key = ValueForKey(5);
-    int count = *(int *)((char *)this + 0x70);
-    int i = 0;
-    int *p = (int *)(*(int *)((char *)this + 0x6c) + 4);
-    while (i < count) {
-        if (*p == key)
+    for (int i = 0; i < m_numActors; i++) {
+        if (m_actors[i].m_actorType == key)
             return i;
-        i++;
-        p += 0x25;
     }
     return -1;
 }
