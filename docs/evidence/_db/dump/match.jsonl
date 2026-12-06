@@ -2191,6 +2191,7 @@
 [4821312, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:222 cSandyBonusGame::MakeThePassengerStandUpAgain", "2026-11-27T09:05:49", null]
 [4821312, "src/bonusgame/SandyBonusGame.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:15:55", null]
 [4821440, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/SandyBonusGame.cpp:182 void *markerObj = ((void **)((char *)this + 0x15c))[f1f8];"]
+[4821440, "src/bonusgame/SandyBonusGame.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T19:50:34", null]
 [4821632, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/SandyBonusGame.cpp:182 void *markerObj = ((void **)((char *)this + 0x15c))[f1f8];"]
 [4821728, null, "base", null, null, 70.1, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=11, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4822032, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:563 cSandyBonusGame::PingThePassengerOutOfTheTaxi", "2026-11-27T09:51:12", null]

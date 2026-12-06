@@ -181,21 +181,19 @@ void cSandyBonusGame::MakeThePassengerSitDown()
 //  * the offset Vector is three constant stores, so it is a plain 3-arg Vector construction.
 void cSandyBonusGame::PutThePassengerByTheStopSign()
 {
-    void *markerObj = ((void **)((char *)this + 0x15c))[f1f8];
-    cSandyXformFullView *taxi = (cSandyXformFullView *)((char *)markerObj + 0x58);
+    cGeneralStatic *marker = m_targets[f1f8];
     Vector v(0.5f, -0.2f, 1.5f);
     Matrix m;
-    m = *taxi->GetQuaternion();
+    m = *marker->GetQuaternion();
     v *= m;
-    Vector *p = taxi->GetPosition();
+    Vector *p = marker->GetPosition();
     v.x = v.x + p->x;
     v.y = v.y + p->y;
     v.z = v.z + p->z;
-    void *passenger = ((void **)((char *)this + 0x98))[f1f8];
-    cSandyXformFullView *node = (cSandyXformFullView *)((char *)passenger + 0x58);
-    node->SetPosition(v);
-    node->SetOrientation(*taxi->GetQuaternion());
-    ((cSandyPassengerView *)passenger)->SetForwardDirFromQuat(*taxi->GetQuaternion());
+    cWalkerSkeleton *passenger = (cWalkerSkeleton *)m_pickups[f1f8];
+    passenger->SetPosition(v);
+    passenger->SetOrientation(*marker->GetQuaternion());
+    passenger->SetForwardDirFromQuat(*marker->GetQuaternion());
 }
 
 // cSandyBonusGame::RemoveMinifigAndUpdateScore()  (OG FUN_00499280, 0x56; PS2 0x316f40) -- snap the dropped
