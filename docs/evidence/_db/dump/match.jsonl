@@ -1802,6 +1802,7 @@
 [4716944, null, null, null, null, null, null, "FLOOR-RAW", "rematch_rows", "2026-12-03T21:04:58", "CHARARITH (widened ratchet 03.12.2026): m_pListsLoaded[i] + 0xac0"]
 [4716944, "src/events/ScriptedEventList.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T20:37:17", "The typed String24 registry lookup matches all 110 linked bytes and four registry relocations."]
 [4717056, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptedEventList.cpp:689 int jumpPoint = *(int *)((char *)this + 0xadc);"]
+[4717056, "src/events/ScriptedEventList.cpp", "base", null, null, 98.2, 100.0, "NEAR-OK", "accept_near", "2026-12-06T14:12:49", "NEAR-OK policy 27.11.2026: skel 98.2 regnorm 98.2 cf 100.0 changed 2/111 comp {'REGISTER_ALLOC': 2, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4717424, "src/events/ScriptedEventList.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptedEventList.cpp:787 cEventList::DeActivate", "2026-11-27T09:05:49", null]
 [4717424, "src/events/ScriptedEventList.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:53:27", null]
 [4717840, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptedEventList.cpp:194 cScriptActor *actor = *(cScriptActor **)((char *)this + 0x6c);"]

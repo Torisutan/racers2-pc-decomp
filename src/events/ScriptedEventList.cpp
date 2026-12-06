@@ -698,11 +698,8 @@ void cEventList::Activate(cLegoRacer *racer, int a)
 
     cSkeleton *skel = ((cLegoNormalRacer *)racer)->m_miniFig->skeleton;
     m_actors->SetSkeleton(skel);
-    unsigned int sf = skel->m_objControl;
-    if ((sf & 2) != 2) {
-        sf |= 2;
-        skel->m_objControl = sf;
-    }
+    if (skel->m_control.flag1 != 1)
+        skel->m_control.flag1 = 1;
 
     cCinematicDirector *dir = cCinematicDirector::Instance();
     m_viewportState = dir->GetViewportState(RaceData()->m_players[m_racer->m_playerSlot].m_viewport);
@@ -716,20 +713,19 @@ void cEventList::Activate(cLegoRacer *racer, int a)
             offset = -g_pt5_5332d8;
         m_clock = offset;
         racer->SetIgnoreControllerInputs(1);
-        ((cRacerCutSceneView *)racer)->EnterCutSceneCamera(1);
+        racer->StopPlayerMoving(1);
         racer->BeginCutScene();
     } else {
         m_clock = 0;
         Start();
     }
 
-    unsigned int *tf = &((cObject *)cTriggerManager::Instance())->m_objControl;
+    // Inlined cObjectControl::SetSleepingRender(1) on the trigger manager (its 0x2000000 arm is dead here).
+    unsigned int *tf = &cTriggerManager::Instance()->m_objControl;
     unsigned int f = *tf;
     if ((f & 8) != 8) {
         f |= 8;
         *tf = f;
-        // LATENT DEAD ARM, REPRODUCED NOT FIXED: the `or` above just set bit 3, so this test can never
-        // succeed and the OG's `or ecx,0x2000000` at 0x0047fb33 is unreachable.
         if ((f & 8) == 0) {
             f |= 0x2000000;
             *tf = f;
@@ -740,11 +736,8 @@ void cEventList::Activate(cLegoRacer *racer, int a)
     g_npcTextMgr->RemoveNPCText();
     m_bAnyScriptActive = 1;
 
-    int ef = *(int *)&((cObject *)this)->m_objControl;
-    if ((ef & 4) != 0) {
-        ef &= ~4;
-        *(int *)&((cObject *)this)->m_objControl = ef;
-    }
+    if (m_control.sleepUpdate)
+        m_control.sleepUpdate = 0;
 }
 
 #include "LegoNormalRacer.h"   // cLegoNormalRacer::SetModeDriving (0x00447990)
