@@ -1753,6 +1753,7 @@
 [4700896, "src/actorfactory/ActorFactory.cpp", "sp5", null, null, 46.8, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-06T14:45:39", "de-rawed 06.12 (named sInitLegoMiniFig part-id fields, real cLegoMiniFig type); residual = OG keeps the zero Vector/identity Quaternion in ebx/ebp/edi and this in esi -- statement shape of the startPos/startOrient writes not found (pointer-temp 46.8, direct assign 40.0)"]
 [4702352, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptActor.cpp:134 *(void **)((char *)this + 0x7c) = skel;"]
 [4702704, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptActor.cpp:167 if (*(int *)((char *)this + 0x24) != 0) {"]
+[4702704, "src/events/ScriptActor.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T16:13:25", null]
 [4702832, "src/events/ScriptActor.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptActor.cpp:423 cScriptActor::SetFaceTexturesRequired", "2026-11-27T09:05:49", null]
 [4702832, "src/events/ScriptActor.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:03:39", null]
 [4702848, "src/events/ScriptActor.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptActor.cpp:198 cScriptActor::StartScript", "2026-11-27T09:05:49", null]

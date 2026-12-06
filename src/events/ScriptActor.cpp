@@ -13,16 +13,6 @@
 #include "Bodyparts.h"   // cBodypartManager + gBodypartMgr @0x00554494
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
-// Placeholder-virtual view of the actor's skeleton/model sub-object torn down at (this + 0x7c): slot 0 =
-// scalar-deleting dtor, slot 7 (+0x1c) = ShutDownObject. [inferred shape] (same idiom as cFoyerSubObj).
-struct cScriptActorSubObj {
-    virtual void ScalarDtor(int flag);   // slot 0
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();       // slot 7 (+0x1c)
-    void StopMotion();                   // 0x004d65a0 non-virtual (direct-called) -- clears anim slot bit0 + sets +0x9c bit5
-};
-
 
 // ---------------------------------------------------------------------------
 // TU-local views needed by cScriptActor::Initialise. Every OFFSET below is cited to the body of OG
@@ -136,27 +126,19 @@ void cScriptActor::Initialise()
 // && / face-inside / direct-global / mgr-cached-early). Same class as the cInputFormat-ctor test-hoist floor.
 void cScriptActor::Shutdown()
 {
-    if (*(int *)((char *)this + 0x24) != 0) {
+    if (m_faceTexturesRequired != 0) {
+        int head = m_minifig->curHead;
         cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
-        int face = *(int *)(*(int *)((char *)this + 8) + 0x84);
         if (mgr != 0) {
-            int i = 7;
-            do {
-                mgr->CacheFace(face, i, 0);
-                i = i - 1;
-            } while (i >= 0);
+            for (int i = 7; i >= 0; i--)
+                mgr->CacheFace(head, i, 0);
         }
     }
-
-    int actor = *(int *)((char *)this + 4);
-    if (actor != 0)
-        cActorFactory::Instance()->DeleteActor(actor);
-
-    (*(cScriptActorSubObj **)((char *)this + 0x7c))->ShutDownObject();
-    cScriptActorSubObj *o = *(cScriptActorSubObj **)((char *)this + 0x7c);
-    if (o != 0)
-        o->ScalarDtor(1);
-    *(void **)((char *)this + 0x7c) = 0;
+    if (m_actorType != 0)
+        cActorFactory::Instance()->DeleteActor(m_actorType);
+    m_splineSkeleton->objSlot7();
+    delete m_splineSkeleton;
+    m_splineSkeleton = 0;
 }
 
 // cScriptActor::StartScript()  (OG 0x0047c280, 0xee bytes; PS2 0x2ea680) -- begin the actor's script: for a

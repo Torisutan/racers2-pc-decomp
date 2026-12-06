@@ -16,7 +16,7 @@ struct cScriptActor {
     cSkeleton *m_skeleton;          // +0x00  SetSkeleton; cEventList::GetActorSkeleton
     int   m_actorType;              // +0x04  factory actor id (Initialise NewActor / Shutdown DeleteActor;
                                     //        7/8 = podium actors, StartScript/SetupPodiumActor)
-    int   m_face;                   // +0x08  minifig face object (skeleton+0x39c; SetNextExpression/Initialise)
+    struct cLegoMiniFig *m_minifig; // +0x08  the skeleton's minifig (cLegoSkeleton::m_minifig @+0x39c; Shutdown reads curHead)
     char  m_animName[0x18];         // +0x0c  String24 by value (InitAnimIntoSlot name); kept POD so the
                                     //        class gains no implicit ctor work (cEventList new[] stride)
     int   m_faceTexturesRequired;   // +0x24  SetFaceTexturesRequired = 1
