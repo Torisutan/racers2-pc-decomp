@@ -21,14 +21,14 @@ matcher compares against.
 
 *Generated 2026-12-06 from the project ledger by `tools/publish_mirror.py`.*
 
-Byte-identical: **15.4 %** of game code bytes `#####.........................`  
+Byte-identical: **15.5 %** of game code bytes `#####.........................`  
 Byte-identical: **32.8 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,366 (32.8 %) | 163,138 (15.4 %) |
+| Byte-identical with the original | 2,368 (32.8 %) | 163,255 (15.5 %) |
 | Reimplemented, accepted near-match | 59 | 16,712 |
-| Written, not yet byte-identical | 835 | 345,251 |
+| Written, not yet byte-identical | 833 | 345,134 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -79,7 +79,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camerashaker/CameraShaker.cpp` | 4/4 | 100.0 % |
 | `src/car/Car.cpp` | 11/12 | 89.5 % |
 | `src/car/LegoCar.cpp` | 37/60 | 18.2 % |
-| `src/car/LegoCarBricks.cpp` | 14/26 | 33.7 % |
+| `src/car/LegoCarBricks.cpp` | 16/26 | 37.8 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 10/15 | 14.9 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |

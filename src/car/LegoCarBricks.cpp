@@ -124,9 +124,9 @@ void cLegoCarBrick::ClearOverrides()
     // fresh Vector(0,0,0) temporaries with a destructive re-zero and mutates ecx (`add ecx,0x1a0`) for the
     // second store since `this` is dead; MSVC here preserves this via `lea` -- a Vector-assign reg-alloc /
     // scheduling floor, invariant across source shapes (single-temp is WORSE at 25.5%). No golden.
-    *(Vector *)m_queuedPos = Vector(0, 0, 0);
+    m_queuedPos = Vector(0, 0, 0);
     m_pendingMask = 0;
-    *(Vector *)m_queuedVel = Vector(0, 0, 0);
+    m_queuedVel = Vector(0, 0, 0);
 }
 
 // cLegoCarBrick::~cLegoCarBrick()  --  **NO OG ADDRESS. This models no retail function.**
@@ -178,13 +178,10 @@ int cCarBrickManager::UpdateObject(float dt)
 // that is neither attaching (bit2) nor already detaching (bit3).
 void cCarBrickManager::DetatchAllBricks(float dt)
 {
-    int i = 0;
-    if (m_brickCount > 0) {
-        do {
-            if ((m_bricks[i]->m_state & 0xc) == 0)
-                DetatchBrickFromCar(i, dt);
-            ++i;
-        } while (i < m_brickCount);
+    for (int i = 0; i < m_brickCount; i++) {
+        cLegoCarBrick *b = m_bricks[i];
+        if ((b->m_state & 4) == 0 && (b->m_state & 8) == 0)
+            DetatchBrickFromCar(i, dt);
     }
 }
 
@@ -210,24 +207,15 @@ int cCarBrickManager::DetatchNextBrick(float dt)
 // cCarBrickManager::AttatchNextBrick(float)  (OG 0x0043f520, 0x3d bytes; PS2 0x002931e0) -- scanning from the
 // end, attach the last brick flagged bit2 and stop; returns 1 if one was found, 0 otherwise.
 //
-// REIMPLEMENTED near-match floor (95.8% skel / 100% CF, pack; behaviorally exact). The OG keeps the 1-based
-// counter `i` live and computes `i-1` lazily TWICE (once in the not-found path as the counter decrement, once
-// in the found path as the call index); MSVC here hoists the shared `dec eax` to the loop top and reuses it
-// for both, so the two independent decrements (`dec eax` counter, `sub edx,4` pointer) end up scheduled in the
-// opposite order from the OG. Its forward mirror DetatchNextBrick matches at 100% because it calls with `i`
-// directly (no i-1 to merge). Invariant across body/condition/comma source shapes. No golden.
+// PS2 twin shape: a down-counting `for` over the 1-based count, indexing m_bricks[i - 1]. (The old do/while
+// pointer walk was a 95.8% "scheduling floor"; the plain loop is byte-identical on sp5.)
 int cCarBrickManager::AttatchNextBrick(float dt)
 {
-    int i = m_brickCount;
-    if (i > 0) {
-        cLegoCarBrick **pb = &m_bricks[i - 1];
-        do {
-            if ((*pb)->m_state & 4) {
-                AttatchBrickToCar(i - 1, dt);
-                return 1;
-            }
-            --pb;
-        } while (--i > 0);
+    for (int i = m_brickCount; i > 0; i--) {
+        if (m_bricks[i - 1]->m_state & 4) {
+            AttatchBrickToCar(i - 1, dt);
+            return 1;
+        }
     }
     return 0;
 }
@@ -240,30 +228,31 @@ int cCarBrickManager::AttatchNextBrick(float dt)
 // (+0x194..+0x19c -> +0x154..+0x15c) and bit 1 latches the queued velocity (+0x1a0..+0x1a8 ->
 // +0x118..+0x120) while ALSO storing it scaled by the mass at +0x178 into +0x100..+0x108; the mask
 // is then cleared. Finally the cGeneralMobile base physics runs.
-// NOTE the OG tests three DIFFERENT WIDTHS on two fields: +0x1b0 & 4 as a BYTE, +0x1ac != 0 and
-// +0x1ac & 1 as a DWORD, +0x1ac & 2 as a BYTE. Transcribed literally -- widening any of them changes
-// the encoding.
+// Written in the PS2 twin's shape (plain field tests; the base call's result is returned). NOT YET MATCHED
+// (44% sp5): the OG RE-READS m_pendingMask for the `& 2` test (`test byte ptr [ecx+1ach],2`) after the
+// m_accumFC copy, where VC6 here reuses the register. That reload is what a USER-DECLARED inline
+// Vector::operator=(const Vector&) (LR2.MAP attests one, PS2 0x00261f30) would force -- per-component
+// stores through `this` that VC6 cannot disambiguate -- whereas the implicit copy is a known-extent block
+// move. Declaring it is a Maths.h spine change (open item vector-user-assign).
 int cLegoCarBrick::UpdatePhysics()
 {
-    unsigned char active = *(unsigned char *)&m_state;   // the OG tests the BYTE
-    if ((active & 4) == 0)
+    if ((m_state & 4) == 0)
         return 0;
-    unsigned int mask = m_pendingMask;
-    if (mask != 0) {
-        if ((mask & 1) != 0)
-            m_accumFC = *(const Vector *)m_queuedPos;   // +0x154 = cMobilePhysics +0xfc
-        if ((*(unsigned char *)&m_pendingMask & 2) != 0) {
-            Vector v = *(const Vector *)m_queuedVel;
+    if (m_pendingMask != 0) {
+        if (m_pendingMask & 1)
+            m_accumFC = m_queuedPos;   // +0x154 = cMobilePhysics +0xfc
+        if (m_pendingMask & 2) {
+            Vector v = m_queuedVel;
             m_vel = v;
             float m = m_mass;
-            m_linMomentum.x = v.x * m;
-            m_linMomentum.y = v.y * m;
-            m_linMomentum.z = v.z * m;
+            v.x *= m;
+            v.y *= m;
+            v.z *= m;
+            m_linMomentum = v;
         }
         m_pendingMask = 0;
     }
-    ((cGeneralMobile *)this)->UpdatePhysics();
-    return 0;
+    return this->cGeneralMobile::UpdatePhysics();
 }
 
 
@@ -341,13 +330,13 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     z = z - g_half52f408;
     x = x * g_8000_5314b8;
     y = y * g_8000_5314b8;
-    b->m_queuedVel[0] = car->m_vel.x;
-    b->m_queuedVel[1] = car->m_vel.y;
-    b->m_queuedVel[2] = car->m_vel.z;
+    b->m_queuedVel.x = car->m_vel.x;
+    b->m_queuedVel.y = car->m_vel.y;
+    b->m_queuedVel.z = car->m_vel.z;
     z = z * g_8000_5314b8;
-    b->m_queuedPos[0] = x;
-    b->m_queuedPos[1] = y;
-    b->m_queuedPos[2] = z;
+    b->m_queuedPos.x = x;
+    b->m_queuedPos.y = y;
+    b->m_queuedPos.z = z;
     b->m_pendingMask = b->m_pendingMask | 3;
 
     car->shellManager->DetachBrick(idx);
@@ -392,6 +381,11 @@ extern sDetachedBrickRing g_detachedBricks56d100;   // 0x0056d100
 // THE REDUNDANT RE-TEST IS THE OG's, NOT A TRANSCRIPTION SLIP: after `and al,0xf7` clears bit 3, the OG
 // tests bit 3 AGAIN (`test al,8`) before ORing in 0x2000000 -- a test that can never be true. Written
 // literally so the dead branch survives; "simplifying" it would drop an instruction the OG has.
+//
+// The tail is the PS2 twin's: plain `m_state &= ~4` then `|= 1` / `|= 2`, compared against a LITERAL 0.0f
+// (the old cached `fl` local + g_zero52f2f0 extern cost the whole tail block). 97.9% sp5: the only residual
+// is that the OG completes the m_physGroup store BEFORE starting the m_state &= ~8 read-modify-write, while
+// VC6 here interleaves them (invariant over 3 spellings; no PS2/MAP setter for the physics group).
 void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 {
     cLegoCarBrick *brick = m_bricks[idx];
@@ -402,7 +396,7 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
     // Physics group back to the racer's own -- DetatchBrickFromCar sets it to the racer's + 2.
     brick->m_physGroup = ((cLegoRacer *)((cLegoCar *)m_car)->racer)->m_i60;
 
-    brick->m_state = brick->m_state & 0xfffffff7;
+    brick->m_state &= ~8;
 
     unsigned int &ctl = brick->m_objControl;
     if (ctl & 2)
@@ -420,17 +414,16 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 
     brick->ClearOverrides();
 
-    unsigned int fl = brick->m_state & 0xfffffffb;
-    brick->m_state = fl;
-    if (dt == g_zero52f2f0) {
+    brick->m_state &= 0xfffffffb;
+    if (dt == 0.0f) {
         // Snap home now: just mark it attached.
-        brick->m_state = fl | 1;
+        brick->m_state |= 1;
     } else {
         // Queue an animated re-attach: zero the queued position/velocity, arm both latch bits, start the timer.
-        *(Vector *)brick->m_queuedPos = Vector(0.0f, 0.0f, 0.0f);
-        *(Vector *)brick->m_queuedVel = Vector(0.0f, 0.0f, 0.0f);
+        brick->m_queuedPos = Vector(0.0f, 0.0f, 0.0f);
+        brick->m_queuedVel = Vector(0.0f, 0.0f, 0.0f);
         brick->m_pendingMask = brick->m_pendingMask | 3;
-        brick->m_state = fl | 2;
+        brick->m_state |= 2;
         brick->m_timer = dt;
     }
 

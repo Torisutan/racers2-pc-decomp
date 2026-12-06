@@ -76,8 +76,8 @@ struct cLegoCarBrick : cGeneralMobile {
     int   _fadable180[3];                 // +0x180
     cCarBrickManager *m_manager;          // +0x18c  the manager that owns this brick (its +0x58 = the car)
     sCarBrickPlacement *m_placement;      // +0x190
-    float m_queuedPos[3];                 // +0x194  latched into the physics position when mask bit 0 is set
-    float m_queuedVel[3];                 // +0x1a0  latched into the velocity when mask bit 1 is set
+    Vector m_queuedPos;                   // +0x194  latched into the physics position when mask bit 0 is set
+    Vector m_queuedVel;                   // +0x1a0  latched into the velocity when mask bit 1 is set
     unsigned int m_pendingMask;           // +0x1ac
     unsigned int m_state;                 // +0x1b0  bit0 attached, bit1 attaching, bit2 physically loose, bit3 detaching
     int   _unk1b4;                        // +0x1b4  DetatchBrickFromCar clears it
