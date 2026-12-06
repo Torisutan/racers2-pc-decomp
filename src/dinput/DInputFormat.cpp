@@ -6,20 +6,8 @@
 // and, on the first call, fills the DIDATAFORMAT header + object-format array; every call then
 // writes the FP-scaled/rounded axis range into the object array and returns the buffer pointer.
 //
-// The rounding is the OG's round-to-nearest float->int (a bare FISTP, default FPU mode), issued
-// via inline __asm (the C `(int)f` cast would emit a truncating _ftol instead).
-
-// Round-to-nearest float->int via a bare FISTP (the OG's round idiom: store/reload/fistp under the
-// default FPU rounding mode). Marked __inline to test whether VC6 inlines an __asm-containing fn.
-static __inline int RoundF(float f)
-{
-    int i;
-    __asm {
-        fld   f
-        fistp i
-    }
-    return i;
-}
+// The rounding is the dev inline FloatToInt (include/FloatToInt.h): round-to-nearest fld/fistp.
+#include "FloatToInt.h"
 
 // ---- Curve builder (OG FUN_00473140, 0x00473140, 3B; [inferred]) ----
 // Stub: ignores its args and returns 0 (null descriptor). `xor eax,eax; ret`.
@@ -275,21 +263,21 @@ char *BuildScaledFormat(int kind, float p2, float p3)
         gScaledObj[2] = 0;
     }
     // FP clamp: assign fVar1 in each branch (no upfront init) so p2 loads once and stays on the x87
-    // stack, compared with non-popping fcom. Inlined RoundF -> pure-C scheduling interleaves pop-esi.
+    // stack, compared with non-popping fcom. Inlined FloatToInt -> pure-C scheduling interleaves pop-esi.
     float fVar1 = p2;
     if (fVar1 > gClampHi)
         fVar1 = gClampHi;
     else if (fVar1 < g_one52f2d0)
         fVar1 = g_one52f2d0;
     p3 = p3 * gAxisScale;
-    gScaledObj[3] = RoundF((g_one52f2d0 / fVar1) * gScaleC * gAxisScale);
-    gScaledObj[0] = RoundF(p3);
+    gScaledObj[3] = FloatToInt((g_one52f2d0 / fVar1) * gScaleC * gAxisScale);
+    gScaledObj[0] = FloatToInt(p3);
     return gScaledBuf;
 }
 
 // ---- Dual builder (OG FUN_004ed250, 0x004ed250, 717B; [inferred]) ----
 // NEAR-MATCH (documented floor) -- same x87 clamp floor class as BuildScaledFormat, but with 3 obj
-// arrays and 5 FP rounds. Reconstructed behaviorally-exact via RoundF.
+// arrays and 5 FP rounds. Reconstructed behaviorally-exact via FloatToInt.
 extern "C" char          *gDualBuf;     // PTR @0x0054b12c
 extern "C" int            gDualInit;    // DAT @0x0054b130
 extern "C" unsigned char  gDualGuard;   // DAT @0x006e45d8 (bits 1,2,4)
@@ -385,21 +373,21 @@ char *BuildDualFormat(int kind, float p2, float p3, float p4)
     else if (fVar1 < g_one52f2d0)
         fVar1 = g_one52f2d0;
     p3 = p3 * gAxisScale;
-    gDualObj[3] = RoundF((g_one52f2d0 / fVar1) * gScaleC * gAxisScale);
+    gDualObj[3] = FloatToInt((g_one52f2d0 / fVar1) * gScaleC * gAxisScale);
     p4 = p4 * gC533c9c;
-    gDualObj[0] = RoundF(p3);
+    gDualObj[0] = FloatToInt(p3);
     fVar1 = p4 * gC531678;
-    *(int *)(gDualBuf + 8) = RoundF(p4);
+    *(int *)(gDualBuf + 8) = FloatToInt(p4);
     p4 = p4 * gC5314b4;
-    gDualObj2[2] = RoundF(fVar1);
-    gDualObj2[4] = RoundF(p4);
+    gDualObj2[2] = FloatToInt(fVar1);
+    gDualObj2[4] = FloatToInt(p4);
     return gDualBuf;
 }
 
 // ---- Axis builder (OG FUN_004ec820, 0x004ec820, 555B; [inferred]) ----
 // case0 default; clamps p2/p3 to +/-0.99 (popping fcomp -- NOT the fcom-keep floor) then either a
 // magnitude path (kind!=1: obj = round(sqrt(p2^2+p3^2)*scale), obj2 = rounded components) or a
-// single-axis path (kind==1). Reconstructed via RoundF + SqrtF.
+// single-axis path (kind==1). Reconstructed via FloatToInt + SqrtF.
 extern "C" char          *gAxisBuf;     // PTR @0x0054b104
 extern "C" int            gAxisInit;    // DAT @0x0054b108
 extern "C" unsigned char  gAxisGuard;   // DAT @0x006e4568
@@ -462,7 +450,7 @@ char *BuildAxisFormat(int kind, float p2, float p3)
         float t = p2 * gAxisScale;
         *(int *)(gAxisBuf + 0x1c) = 1;
         **(int **)(gAxisBuf + 0x24) = 0;
-        *gAxisObj = RoundF(t);
+        *gAxisObj = FloatToInt(t);
         return gAxisBuf;
     }
     *(int *)(gAxisBuf + 0x1c) = kind;
@@ -478,10 +466,10 @@ char *BuildAxisFormat(int kind, float p2, float p3)
         fmul gAxisScale
         fstp mag
     }
-    *gAxisObj = RoundF(mag);
+    *gAxisObj = FloatToInt(mag);
     p3 = p3 * gAxisScale;
-    **(int **)(gAxisBuf + 0x24) = RoundF(fVar1);
-    *(*(int **)(gAxisBuf + 0x24) + 1) = RoundF(p3);
+    **(int **)(gAxisBuf + 0x24) = FloatToInt(fVar1);
+    *(*(int **)(gAxisBuf + 0x24) + 1) = FloatToInt(p3);
     return gAxisBuf;
 }
 
@@ -581,7 +569,7 @@ char *BuildRelFormat(int kind, float p2, float p3)
         float t = p2 * gAxisScale;
         *(int *)(gRelBuf + 0x1c) = 1;
         **(int **)(gRelBuf + 0x24) = 0;
-        *gRelObj = RoundF(t);
+        *gRelObj = FloatToInt(t);
         return gRelBuf;
     }
     *(int *)(gRelBuf + 0x1c) = kind;
@@ -597,9 +585,9 @@ char *BuildRelFormat(int kind, float p2, float p3)
         fmul gAxisScale
         fstp mag
     }
-    *gRelObj = RoundF(mag);
+    *gRelObj = FloatToInt(mag);
     p3 = p3 * gAxisScale;
-    **(int **)(gRelBuf + 0x24) = RoundF(fVar1);
-    *(*(int **)(gRelBuf + 0x24) + 1) = RoundF(p3);
+    **(int **)(gRelBuf + 0x24) = FloatToInt(fVar1);
+    *(*(int **)(gRelBuf + 0x24) + 1) = FloatToInt(p3);
     return gRelBuf;
 }

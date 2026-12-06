@@ -83,7 +83,7 @@
    "ASM": 1
   },
   "src/dinput/DInputFormat.cpp": {
-   "ASM": 14,
+   "ASM": 13,
    "OFFSET": 77
   },
   "src/effects/FlameTrail.cpp": {
