@@ -1045,9 +1045,6 @@ void cLegoRacer::UpdateRage(float dt)
 // not steer VC6's placement here.
 void cLegoRacer::CheckRage(float dt)
 {
-    // BRANCH-ARM ORDER IS FALL-THROUGH: the OG `jnz`s the request-is-zero case AWAY to a block placed
-    // after the main body, so the main body is the fall-through and the test is `!= 0.0f`. Writing it
-    // as an early `== 0.0f` return emitted `jz` instead -- measured, one inverted branch, 88.6%.
     if (m_rageRequest != 0.0f) {
         if (m_rage != 0.0f && m_rageStrength == 0.0f) {
             if (m_rage == 1.0f)
@@ -1055,25 +1052,16 @@ void cLegoRacer::CheckRage(float dt)
             else
                 m_rageStrength = 0.25f;
         }
-
         if (m_rage > 0.0f) {
-            m_rage = m_rage - dt * 0.2f;
+            m_rage -= dt * 0.2f;
             if (m_rage <= 0.0f) {
                 m_rage = 0.0f;
                 m_rageStrength = 0.0f;
-                m_rageRequest = 0.0f;
-                return;
             }
         }
     } else {
-        // The else-arm is written BEFORE the shared trailing store, which is what puts the OG's
-        // 0x0044a25c block ahead of 0x0044a26d. Ending the if-arm with its own `f198 = 0; return;`
-        // instead emitted the two blocks the other way round -- measured, two instructions, 95.5%.
         m_rageStrength = 0.0f;
-        m_rageRequest = 0.0f;
-        return;
     }
-
     m_rageRequest = 0.0f;
 }
 
