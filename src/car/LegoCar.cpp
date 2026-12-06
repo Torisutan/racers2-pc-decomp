@@ -2172,13 +2172,13 @@ void cLegoCar::ProcessMessage(String24 &msg, void *param)
 // byte-matched in src/camera/CinematicOperator.cpp -- copied verbatim, z/y/x order included.
 void cCarShellManager::SetShellSize()
 {
-    char *b = *(char **)(*(char **)((char *)this + 0x14) + 0x10);
-    Vector ext = *(Vector *)(b + 0x30);
-    Vector v = *(Vector *)b;
+    scOBox *b = m_shell->m_shape.m_boxes;   // the shell's (first) oriented box
+    Vector ext = b->m_halfExtent;
+    Vector v = b->m_centre;
     float dx = v.x - ext.x;
     float dy = v.y - ext.y;
     float dz = v.z - ext.z;
-    v = *(Vector *)b;
+    v = b->m_centre;
     v.x += ext.x;
     v.y += ext.y;
     v.z += ext.z;
@@ -2186,7 +2186,7 @@ void cCarShellManager::SetShellSize()
     float best = v.z * v.z + v.y * v.y + v.x * v.x;
     if (minusSq > best)
         best = minusSq;
-    *(float *)((char *)this + 0x30) = (float)sqrt(best);
+    m_shellSize = (float)sqrt(best);
 }
 
 
