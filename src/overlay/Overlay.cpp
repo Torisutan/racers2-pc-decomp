@@ -32,7 +32,6 @@ extern cOverlayManager gOverlayMgr;                              // 0x00655228
 extern float g_half52f408;                                      // _DAT_0052f408 (0.5)
 
 extern float g_one52f2d0;              // _DAT_0052f2d0 (GetScale fallback)
-extern double gScaleEpsilon;                 // _DAT_0052f3c0 (double; scale-changed tolerance)
 
 extern "C" double fabs(double);
 #pragma intrinsic(fabs)
@@ -77,24 +76,29 @@ void cOverlay::Free()
 }
 
 // cOverlay::SetPosition(const sPoint&) — OG FUN_004b2e40. Move to p, preserving size; flag@+0x4c bit0
-// => centre on p, else top-left anchored. g_half52f408 = _DAT_0052f408 (0.5).
+// => centre on p, else top-left anchored. Shape from the OG frame: `size` is a whole sPoint copied from
+// farCorner by two dword moves and then reduced in place, and `half` is a second whole copy of it (the
+// 0x10-byte frame holds both). The 0.5f is a literal (PS2 twin multiplies by an inline 0.5); spelled as the
+// extern g_half52f408 VC6 swaps the fld/fmul operands.
 void cOverlay::SetPosition(const sPoint &p)
 {
-    float w = farCorner.x - pos.x;
-    float h = farCorner.y - pos.y;
+    sPoint size = farCorner;
+    size.x -= pos.x;
+    size.y -= pos.y;
     pos = p;
     farCorner = p;
     if ((unsigned char)flags4c & 1) {
-        w = w * g_half52f408;
-        h = h * g_half52f408;
-        pos.x = pos.x - w;
-        pos.y = pos.y - h;
-        farCorner.x = w + farCorner.x;
-        farCorner.y = h + farCorner.y;
+        sPoint half = size;
+        half.x *= 0.5f;
+        half.y *= 0.5f;
+        pos.x -= half.x;
+        pos.y -= half.y;
+        farCorner.x += half.x;
+        farCorner.y += half.y;
         return;
     }
-    farCorner.x = w + farCorner.x;
-    farCorner.y = h + farCorner.y;
+    farCorner.x += size.x;
+    farCorner.y += size.y;
 }
 
 void cOverlay::MovePosition(const sPoint &d)                              // FUN_004b2f00
@@ -133,9 +137,7 @@ void cOverlay::SetSize(const sPoint &s)
     }
 }
 
-// REIMPL FLOOR (87.5%, CF-100%, all backends): the single `out` (&sPoint arg) load is the only diff — the OG
-// loads it mid-computation (FLD;FSUB;MOV EAX,[esp+4];FSTP), VC6 hoists that arg load to the function top. A pure
-// instruction-scheduling floor (the 8 instructions are otherwise identical). Not source-steerable.
+// Byte-identical on sp5 since the cOverlay members replaced the raw-offset macros (re-measured 2026-12-06).
 void cOverlay::GetSize(sPoint &out) const                                 // FUN_004b2fb0
 {
     out.x = farCorner.x - pos.x;
@@ -327,14 +329,14 @@ void cTextString::SetPosition(const sPoint &pos, int align)
     position.y = pos.y;
     if (align != -1)
         styleFlags = (styleFlags & ~3) | align;
-    // FLOOR (~85% skeleton, CF 91%, behaviorally exact): the OG keeps the vtable's float return live on
-    // x87 st0 across the `FST +0x250` (store-without-pop) and consumes it per branch; the vendored VC6
-    // spills it to a temp and reloads. An FP-stack-allocation difference, not source-controllable.
+    // The half is the LITERAL 0.5f (PS2 twin: `* 0.5` inline). Spelled as the extern g_half52f408 it was an
+    // ~85% "FP-stack floor": VC6 orders x87 operands differently for a named global than for a __real
+    // constant. The literal pools to the same 0x0052f408 (reloc-addend verified).
     float w = ((cTextStringVT *)this)->RecalcWidth();
     cachedWidth = w;
     int flags = styleFlags;
     if (flags & 1)
-        position.x -= w * g_half52f408;
+        position.x -= w * 0.5f;
     else if (flags & 2)
         position.x = position.x - w;
 }
@@ -383,15 +385,15 @@ void cTextString::SetAlpha(unsigned char a) { colour.a = a; }
 void cTextString::SetFont(cFont &f) { font = &f; }
 
 // cTextString::SetScale(float) — OG FUN_004b3e50. Store the scale @+0x230, then flag it as an explicit
-// (non-default) scale (style bit 8 @+0x228) when it differs from the default by more than gScaleEpsilon,
+// (non-default) scale (style bit 8 @+0x228) when it differs from the default by more than 0.01f,
 // and finally recompute the cached string width via the slot-0 virtual.
 void cTextString::SetScale(float scale)
 {
-    // FLOOR (~86% skeleton, CF 100%, behaviorally exact): the base backend interleaves the scale store
-    // (+0x230) into the middle of the FP compare sequence (delaying the `this` load into ESI); MSVC emits
-    // it up front. A 2-instruction scheduling transposition, not source-controllable.
+    // Both constants are LITERALS, as on PS2 (`1.0 - scale`, and the epsilon 0x3f847ae140000000 = 0.01f
+    // widened to double). The extern spellings (g_one52f2d0 / a double global at 0x0052f3c0) cost the
+    // store schedule; the literals pool to the same retail slots.
     this->scale = scale;
-    if (fabs(g_one52f2d0 - scale) < gScaleEpsilon)
+    if (fabs(1.0f - scale) < 0.01f)
         styleFlags &= ~8;
     else
         styleFlags |= 8;
@@ -576,34 +578,32 @@ void cTextStringReInit::ReInitialise(int slot, const sTextStringProps &props)
 // 300 nodes and tracks the predecessor for the unlink.
 void cOverlayManager::UpdateOverlayLists(const cOverlay *ov, int oldLayer, int newLayer)
 {
-    sOverlayNode **head = &overlayFree;
-    if (oldLayer != -1)
+    sOverlayNode **head;
+    if (oldLayer == -1)
+        head = &overlayFree;
+    else
         head = &overlayLayers[oldLayer];
+    sOverlayNode *prev = 0;
     int i = 0;
     sOverlayNode *node = *head;
-    sOverlayNode *prev = 0;
     do {
-        if (node == 0)
-            return;
-        if (node->item == ov)
+        if (node == 0 || node->item == ov)
             break;
         i++;
         prev = node;
         node = node->next;
     } while (i < 300);
     if (node != 0) {
-        if (prev == 0)
-            *head = node->next;
-        else
+        if (prev != 0)
             prev->next = node->next;
-        if (newLayer == -1) {
-            node->next = overlayFree;
-            overlayFree = node;
-        } else {
-            sOverlayNode **dst = &overlayLayers[newLayer];
-            node->next = *dst;
-            *dst = node;
-        }
+        else
+            *head = node->next;
+        if (newLayer == -1)
+            head = &overlayFree;
+        else
+            head = &overlayLayers[newLayer];
+        node->next = *head;
+        *head = node;
     }
 }
 
@@ -617,45 +617,32 @@ void cOverlayManager::UpdateOverlayLists(const cOverlay *ov, int oldLayer, int n
 // the list it claims to be in is simply left alone.
 void cOverlayManager::UpdateTextStringLists(const cTextString *ts, int oldLayer, int newLayer)
 {
-    sTextStringNode **head = &textFree;
-    if (oldLayer != -1)
+    sTextStringNode **head;
+    if (oldLayer == -1)
+        head = &textFree;
+    else
         head = &textLayers[oldLayer];
-
-    // No extra local for the found node: the OG walks with ONE pointer, null-testing at the TOP of the
-    // loop and applying the 200-node cap as a bottom break.
-    int   i    = 0;
     sTextStringNode *prev = 0;
-    sTextStringNode *n    = *head;
-    while (n != 0) {
-        if (n->item == ts)
+    int i = 0;
+    sTextStringNode *node = *head;
+    do {
+        if (node == 0 || node->item == ts)
             break;
         i++;
-        prev = n;
-        n = n->next;
-        if (i >= 200)
-            break;
-    }
-
-    if (n != 0) {
-        // **THE `!= 0` ARM MUST COME FIRST -- DO NOT FLIP BACK TO `if (prev == 0) ... else ...`.**
-        // The OG branches `jz`, i.e. its FALL-THROUGH is the `prev != 0` unlink; testing `== 0` first
-        // emits `jnz` and swaps the blocks. Measured 25k, base: 56.0 -> 62.0 skeleton, 48.0 -> 52.0
-        // reg-norm, control-flow 66.7 -> 76.2, CONTROL_FLOW diff bucket 22 -> 16. Both arms are unique
-        // and non-empty and the `test prev,prev` matches on both sides, so this is a true polarity
-        // difference (24i/24o do not exclude it; 25h's loop-rotation case does not apply).
+        prev = node;
+        node = node->next;
+    } while (i < 200);
+    if (node != 0) {
         if (prev != 0)
-            prev->next = n->next;
+            prev->next = node->next;
         else
-            *head = n->next;
-
-        if (newLayer == -1) {
-            n->next = textFree;
-            textFree = n;
-            return;
-        }
-        sTextStringNode **dst = &textLayers[newLayer];
-        n->next = *dst;
-        *dst = n;
+            *head = node->next;
+        if (newLayer == -1)
+            head = &textFree;
+        else
+            head = &textLayers[newLayer];
+        node->next = *head;
+        *head = node;
     }
 }
 
