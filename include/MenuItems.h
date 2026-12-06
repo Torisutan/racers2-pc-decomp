@@ -253,12 +253,9 @@ struct cNumberSelect : cMenuItem {
     // block, between End and SetClipWindow) and by the body, which clamps or wraps the value at +0x50
     // against the bounds at +0x48 and +0x4c.
     int  Update(int &result, const sEdgeControlData &ec);   // 0x0041ba30
-    // 0x0041b840, called by Update with no args once the value has actually changed, just before the
-    // text string is refreshed. It sits in the still-unmapped 649-byte hole 0x0041b777..0x0041ba00 and
-    // has NO row and NO oracle line yet.
-    // [NAME UNATTESTED -- deliberately address-based. Do not invent a plausible one: the call is a
-    //  masked reloc, so codegen cannot distinguish a wrong name and a green golden would NOT catch it.]
-    void Helper_41b840();
+    // 0x0041b840 (LR2.MAP ConvertValueToText__13cNumberSelectFv, address-less: the PS2 inlines it into
+    // FindMenuItemBounds/Update). Called by Update once the value has changed, before the text refresh.
+    void ConvertValueToText();
 };
 
 // cStringSelect : cMenuItem — 1 text string @+0xa0, no overlays. vtable @0x0052fafc (attested by the

@@ -700,41 +700,33 @@ void cNumberSelect::End()
 //   displayed text only when the value actually changed.
 //
 // SIZE 0x7f, not the 140-byte gap: 12 bytes of `90` padding precede it and one follows the `c2 08 00`.
-// cNumberSelect::Helper_41b840()  (OG 0x0041b840, 0x53 bytes) -- render the current value at +0x50 as a
+// cNumberSelect::ConvertValueToText()  (OG 0x0041b840, 0x53 bytes) -- render the current value at +0x50 as a
 // NUL-terminated decimal string into the small char buffer at +0x54, for Update to hand to SetText.
 //
 // SIZE 0x53 TWO-SIDED: 0x0041b840 .. 0x0041b893, two `ret` exits (0x0041b863 and 0x0041b892), then `90`
 // padding. BARE `ret` with ecx live = NULLARY __thiscall, matching the header's declaration.
 //
-// **THE ORACLE DOES NAME THIS, CONTRARY TO THE NOTE BELOW AND IN include/MenuItems.h: LR2.MAP carries
-// `ConvertValueToText__13cNumberSelectFv` -> `cNumberSelect::ConvertValueToText()`, Menu Items.cpp, in
-// the ADDRESS-LESS symbol block (the PS2 INLINED it; the PC outlines it -- the same relationship
-// cStringSelect::Begin has with its own helper).** The definition is left under the existing
-// address-based name ONLY so that this tick touches no header and no call site; **the rename to
-// ConvertValueToText is batched, and `ps2_name` on the row already records the attested name.**
+// NAME: LR2.MAP `ConvertValueToText__13cNumberSelectFv` (Menu Items.cpp, address-less block: the PS2
+// inlines it, the PC outlines it).
 //
 // **+0x54 IS THE TEXT BUFFER, AND THAT IS CORROBORATED FROM THE OTHER SIDE**: the already-written
 // cNumberSelect::Update calls this and then passes `(unsigned char *)m_buf` straight to
 // cTextString::SetText. The buffer runs +0x54..+0x57, immediately before the cTextString at +0x58.
 //
-// The OG computes `v % 10` ONCE, above the `cmp`, and both arms consume it -- a plain common
-// subexpression, so it is written in both arms and left for /O2 to hoist. The two arms differ in WHERE
-// the ones digit lands: one-digit values write it at buf[0], two-digit values write it at buf[1] and
-// then the tens digit at buf[0]. Store order in the high arm is buf[1], buf[2], buf[0] -- source order,
-// copied as-is. **NO THREE-DIGIT PATH EXISTS: the value is assumed to be < 100.**
-void cNumberSelect::Helper_41b840()
+// Statement shape from the PS2 inlined copies (FindMenuItemBounds__13cNumberSelectFv 0x2aaa70, twice):
+// `v % 10` computed once before the test; the high arm writes buf[0] (tens), buf[1], buf[2] in order.
+// The ones digit is an int local (the OG copies it with a 32-bit `mov ebx,edx`). No three-digit path.
+void cNumberSelect::ConvertValueToText()
 {
-    int   v    = m_value;
-    char *buf  = m_buf;
-    int   ones = v % 10;
-
+    int  v = m_value;
+    int  c = v % 10;
     if (v < 10) {
-        buf[0] = (char)(ones + '0');
-        buf[1] = '\0';
+        m_buf[0] = (char)(c + '0');
+        m_buf[1] = 0;
     } else {
-        buf[1] = (char)(ones + '0');
-        buf[2] = '\0';
-        buf[0] = (char)(v / 10 % 10 + '0');
+        m_buf[0] = (char)(v / 10 % 10) + '0';
+        m_buf[1] = (char)(c + '0');
+        m_buf[2] = 0;
     }
 }
 
@@ -743,7 +735,7 @@ void cNumberSelect::Helper_41b840()
 //
 // Call targets resolved from the OG, not guessed: 0x00419940 = cMenuItem::UpdateArrows(ec, 1), and
 // 0x004b3b70 = the cTextString::SetText(unsigned char*, int, float) ASCII overload. The third,
-// 0x0041b840, has no row and no oracle line -- see the header note; it is deliberately address-named.
+// 0x0041b840, is cNumberSelect::ConvertValueToText (LR2.MAP).
 //
 // The bound fields are written EXACTLY as the OG reads them (+0x48 tested first, +0x4c second, +0x14 as
 // the wrap selector) rather than renamed to min/max: the two arms use +0x14 differently -- the low arm
@@ -774,7 +766,7 @@ int cNumberSelect::Update(int &result, const sEdgeControlData &ec)
     }
     int nv = m_value;
     if (nv != oldv) {
-        Helper_41b840();
+        ConvertValueToText();
         m_text->SetText(
             (unsigned char *)m_buf, 1, 0.0f);
         result = 3;
@@ -1132,7 +1124,7 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
 // re-render, measure THAT, then restore and re-render. Base-call-then-extend, the family template.
 //
 // SIZE 0xd5 re-derived from the bytes: bare `c3` (zero args) at 0x0041bbb4, 11 `90` to 0x0041bbc0.
-// Calls resolved from the OG: 0x00419a30 = cMenuItem::FindMenuItemBounds, 0x0041b840 = Helper_41b840,
+// Calls resolved from the OG: 0x00419a30 = cMenuItem::FindMenuItemBounds, 0x0041b840 = ConvertValueToText,
 // 0x004b3b70 = cTextString::SetText(unsigned char*,int,float), 0x004b3ec0 = GetStringHeight (byte-DONE).
 //
 // TWO SHAPES THE BYTES DICTATE, both counter-intuitive -- do not "clean up":
@@ -1147,7 +1139,7 @@ void cNumberSelect::FindMenuItemBounds()
 
     int saved = m_value;
     m_value = m_hi;
-    Helper_41b840();
+    ConvertValueToText();
     unsigned char *buf = (unsigned char *)m_buf;
     m_text->SetText(buf, 1, 0.0f);
 
@@ -1168,7 +1160,7 @@ void cNumberSelect::FindMenuItemBounds()
         boundsMax.y = bottom;
 
     m_value = saved;
-    Helper_41b840();
+    ConvertValueToText();
     m_text->SetText(buf, 1, 0.0f);
 }
 
