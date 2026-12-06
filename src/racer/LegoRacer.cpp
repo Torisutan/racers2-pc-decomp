@@ -103,10 +103,9 @@ cControlData *cLegoRacer::GetEdgeControlData(int edge)
 // virtuals: only when freezing, call +0x78; then always +0x7c(freeze) and +0x74(freeze).
 void cLegoRacer::FreezePlayer(int freeze)
 {
-    cLegoRacerVT *v = (cLegoRacerVT *)this;
-    if (freeze) v->FreezeA();
-    v->FreezeB(freeze);
-    v->FreezeC(freeze);
+    if (freeze) KillPlayerMotion();
+    SetIgnorePlayerInputs(freeze);
+    StopPlayerMoving(freeze);
 }
 
 // cLegoRacer::ChangeCurrentMobile(from,to) — OG 0x4496d0. Outside game mode 3, re-register the racer's mobile
@@ -1221,18 +1220,18 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
     }
 
     if (msg == LRMSG_HitByCorkScrew)
-        ((cLegoRacerVT *)this)->Slot32(4, 255.0f, 0);
+        HitRacerWithWeapon(4, 255.0f, 0);
 
     if (msg == LRMSG_HitBySlizer) {
-        ((cLegoRacerVT *)this)->Slot32(5, 0.0f, 0);
+        HitRacerWithWeapon(5, 0.0f, 0);
         ((sRacerMsgTarget *)param)->Slot24();
     }
 
     if (msg == LRMSG_HitByBloodhound)
-        ((cLegoRacerVT *)this)->Slot32(3, 170.0f, 0);
+        HitRacerWithWeapon(3, 170.0f, 0);
 
     if (msg == LRMSG_HitAnIceSpike)
-        ((cLegoRacerVT *)this)->Slot32(9, 200.0f, 0);
+        HitRacerWithWeapon(9, 200.0f, 0);
 
     if (msg == LRMSG_HitABonusPickup) {
         if (m_racerControl == 1)

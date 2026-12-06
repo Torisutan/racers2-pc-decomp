@@ -286,20 +286,20 @@ extern String24 LRMSG_HitByBloodhound;    // 0x00576fe0 "HIT BY BLOODHOUND"
 // re-read `*(this + 0x2a4)`. Spelled out exactly that way rather than tidied into one local.
 void cMechSkeleton::ProcessMessage(String24 &msg, void *param)
 {
-    cLegoRacer *t = (cLegoRacer *)m_msgTarget;   // the racer (its +0x64 player-record word)
+    cLegoRacer *t = m_msgTarget;   // the racer (its +0x64 player-record word)
     if (t == 0)
         return;
     if (t->m_i64 != 2)
         return;
 
     if (msg == LRMSG_HitByCorkScrew)
-        ((cLegoRacerVT *)t)->Slot32(4, 255.0f, 0);
+        t->HitRacerWithWeapon(4, 255.0f, 0);
     if (msg == LRMSG_HitBySlizer) {
-        ((cLegoRacerVT *)m_msgTarget)->Slot32(5, 0.0f, 0);
+        m_msgTarget->HitRacerWithWeapon(5, 0.0f, 0);
         ((sMechMsgTarget *)param)->Slot24();
     }
     if (msg == LRMSG_HitByBloodhound)
-        ((cLegoRacerVT *)m_msgTarget)->Slot32(3, 170.0f, 0);
+        m_msgTarget->HitRacerWithWeapon(3, 170.0f, 0);
 }
 
 // ---------------------------------------------------------------------------------------------------

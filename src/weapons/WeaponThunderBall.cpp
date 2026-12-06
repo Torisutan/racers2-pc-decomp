@@ -171,9 +171,9 @@ int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
                     float amount = (float)damage;
                     *flag = 1;
                     if (stage < 3)
-                        ((cLegoRacerVT *)racer)->Slot32(6, amount + amount, 0);
+                        racer->HitRacerWithWeapon(6, amount + amount, 0);
                     else
-                        ((cLegoRacerVT *)racer)->Slot32(6, amount, 0);
+                        racer->HitRacerWithWeapon(6, amount, 0);
                     hit = 1;
                 }
             }

@@ -68,7 +68,7 @@ struct cWalkerSkeleton : cSkeleton {
     // Extent PROVEN: cSkeleton ends at +0x2a4, GetObjectSize 0x004524b0 returns 0x39c. Offsets from the PC
     // ctor 0x00452460 and every PC body that reads them (Walker Skeleton.cpp, Minifigs.cpp, Lego Mech
     // Racer.cpp, Lego Berg Racer.cpp). Names are repo-local; `_unkNNN` = not read by any reconstructed body.
-    void          *m_msgTarget;     // +0x2a4  ctor 0; cMechSkeleton forwards weapon-hit messages to it
+    struct cLegoRacer *m_msgTarget; // +0x2a4  ctor 0; cMechSkeleton forwards weapon-hit messages to it (the racer)
     int            _unk2a8;         // +0x2a8
     Vector         m_surfaceNormal; // +0x2ac  (cLegoBergRacer hands out its address)
     Vector         m_forwardDir;    // +0x2b8  SetForwardDirFromQuat (3rd rotation-matrix column)
