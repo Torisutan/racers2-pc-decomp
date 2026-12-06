@@ -1033,12 +1033,12 @@ float cSlider::FindMouseSliderVal()
     sPoint cursor;
     mouse->GetCursorPosition(cursor);
     float span = f50 - SliderSize.x;
-    float lo = f48 - span * g_half52f408;
+    float lo = f48 - span * 0.5f;
     float hi = lo + span;
     if (cursor.x <= lo)
-        return g_zero52f2f0;
+        return 0.0f;
     if (cursor.x >= hi)
-        return g_one52f2d0;
+        return 1.0f;
     return (cursor.x - lo) / (hi - lo);
 }
 
