@@ -37,7 +37,7 @@ int cFont::GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth
 int cFont::GetCharacterWidth(unsigned short *text, int &len, float &outWidth)
 {
     if (*text == 0x20) {
-        outWidth = *(float *)((char *)this + 0x28) * *(float *)((char *)this + 0x14);
+        outWidth = spaceWidth * scaleX;
         return 1;
     }
     // The singleton is read ONCE into a local: the OG keeps it in ebx across both calls (`mov ecx,ebx`
@@ -52,10 +52,7 @@ int cFont::GetCharacterWidth(unsigned short *text, int &len, float &outWidth)
     }
     // Same glyph lookup the sibling GetCharacter uses: char->glyph byte table @+0x1c30, then the glyph
     // records @+0x30 as an array of 7 floats (stride 0x1c); the advance width is g[3] (== record +0x0c).
-    char *base = (char *)this;
-    unsigned idx = *(unsigned char *)(base + *text + 0x1c30);
-    float *g = ((float (*)[7])(base + 0x30))[idx];
-    outWidth = (g[3] + *(float *)(base + 0x2c)) * *(float *)(base + 0x14);
+    outWidth = (glyphs[charMap[*text]].width + baseline) * scaleX;
     return 1;
 }
 

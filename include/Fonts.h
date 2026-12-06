@@ -20,6 +20,15 @@ struct sOverlayProps;
 // RENAMED 2026-07-31 from the repo-local `cFontData` to the ORACLE name (LR2.MAP: cFont, Fonts.cpp). Two
 // sites, no goldens in src/fonts, so the rename is free -- and it means cLegoFontManager::LoadFonts emits
 // ?Load@cFont@@... rather than a knowingly-wrong class name for the two externs it adds.
+// One glyph record (stride 0x1c; 256 of them fill +0x30..+0x1c2f). Field roles from cFont::GetCharacter's
+// copies into sOverlayProps and GetCharacterWidth's advance read. Names [inferred].
+struct sFontGlyph {
+    float page;            // +0x00  copied to the overlay props (texture page)
+    float u, v;            // +0x04  UV origin
+    float width;           // +0x0c  advance width (scaled by scaleX)
+    float height;          // +0x10  glyph height (scaled by scaleY)
+    float du, dv;          // +0x14  UV extent (added to u/v)
+};
 struct cFont {
     // LAYOUT PREFIX (2026-11-30). sizeof 0x1D54 is MEASURED (DuplicateFont's `rep movsd` literal count 0x755,
     // src/fonts/Fonts.cpp). Only the metric dwords with attested READERS are named; names are [inferred]
@@ -34,7 +43,9 @@ struct cFont {
     float f24;            // +0x24
     float spaceWidth;     // +0x28  advance of a literal space (GetCharacterWidth)
     float baseline;       // +0x2c  added to every glyph advance (GetCharacter)
-    char  _rest[0x1d54 - 0x30];   // +0x30  glyph records, char->glyph table @+0x1c30, texture handles @+0x1d30
+    sFontGlyph glyphs[256];       // +0x30
+    unsigned char charMap[0x100]; // +0x1c30  character -> glyph index
+    char  _rest[0x1d54 - 0x1d30]; // +0x1d30  texture handles (8) + one dword
 
     int GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth);  // 0x004c3db0 (cFont::GetCharacter)
 

@@ -142,7 +142,7 @@
   },
   "src/fonts/Fonts.cpp": {
    "CHARARITH": 1,
-   "OFFSET": 6
+   "OFFSET": 4
   },
   "src/force/BaseForceObjects.cpp": {
    "CHARARITH": 1,
