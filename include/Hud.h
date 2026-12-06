@@ -273,6 +273,7 @@ struct cHUDManager : cObject {
     // BonusGames cHUD view) -- four mangled names for it. Collapsed here 2026-07-30.
     void  ClearAllHUDs();                   // 0x00433090  [PS2-attested cHUDManager::ClearAllHUDs]
     int   GetObjectSize();                  // 0x00432e80
+    cHUDManager(struct sInitHUDManager *init);   // 0x00432e40 [declared-only] (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
     ~cHUDManager();                         // 0x00432eb0 (virtual via cObject)
     void* ScalarDeletingDtor(char flags);   // 0x00432e90 ??_G scalar deleting destructor
 };

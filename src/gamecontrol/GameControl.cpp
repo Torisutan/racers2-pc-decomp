@@ -68,14 +68,6 @@ struct sRngReseedView {
 };
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
 
-// Placeholder-virtual view of the foyer sub-objects torn down by DestroyFoyer (story-session @+0x28 and the
-// cGameManager @+0x88 object): slot 0 = scalar-deleting dtor, slot 7 (+0x1c) = ShutDownObject. [inferred shape]
-struct cFoyerSubObj {
-    virtual void ScalarDtor(int flag);   // slot 0
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();       // slot 7 (+0x1c)
-};
 extern char DAT_0053e7d4;   // "Foyer" layer name  [inferred]
 extern char DAT_0053e7dc;   // "Explore" layer name  [inferred]
 
@@ -360,7 +352,7 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228
 //     counter) all being live -- a consequence of the shape, not hand-forced.
 //   - 9 of 9 add esp,4 sit immediately after a call of operator delete (0x004a41b0) -- the cdecl
 //     cleanup pattern, reproduced by writing the frees as operator delete calls.
-// All 14 shape-A sites reuse this TU's cFoyerSubObj placeholder-virtual view (slot 7 = ShutDownObject
+// The 14 shape-A sites go through the cObject base (objSlot7 = ShutDownObject
 // at +0x1c, slot 0 = the scalar deleting dtor with push 1), which is the idiom this TU already
 // byte-matches in DestroyInGameManagers. Offsets whose class neither oracle names stay fieldNN.
 void cGameManager::ShutDownObject()
@@ -843,7 +835,6 @@ struct cGCFireWorks { void SwitchFireWorks(int enable); };          // 0x00475b8
 // `cHUDManager(sInitHUDManager*)` only in a COMMENT (0x00432e40), and adding a real declaration there
 // would be a shared-spine change requiring a re-gate of every Hud.h consumer for no codegen benefit.
 // The descriptor is passed BY POINTER (`lea ecx,[esp+0x58] / push ecx`).
-struct cGCHudMgr { cGCHudMgr(sInitHUDManager *init); };   // 0x00432e40
 
 // Placement new: the shared inline in include/CollisionSystem.h, reached through ActorFactory.h ->
 // Minifigs.h since 06.12.2026 (the local copy that used to sit here became a redefinition).
@@ -853,12 +844,6 @@ struct cGCHudInit { virtual void h0(); virtual void h1(); virtual void h2(); vir
                     virtual void Slot4(); };
 
 // The sound singleton's slot 14 (+0x38), kicked once the foyer is up. Cast-only positional view.
-struct cGCSoundSys {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
-    virtual void Slot14();                                          // +0x38 [INFERRED, positional]
-};
 
 // The two renderer slots this loader vcalls: slot 2 (+0x08) gates RequestExitGame, slot 97 (+0x184)
 // returns the value cached into gpGameData+0x218. Cast-only positional view -- the names are deliberately
@@ -904,12 +889,12 @@ void cGameManager::LoadFoyer()
     // push imm / jmp end / else push imm / end: call). A hoisted `char *layer` variable makes
     // MSVC emit `mov eax,imm` in both arms plus one push instead -- measured shape diff. The
     // ternary inside the argument is the spelling that reproduces the branch-selected push.
-    ((cLegoWorld *)*(void **)((char *)this + 0xdc))->LoadLayerMask(
-        String24(*(int *)(*(char **)((char *)this + 0x84) + 0xe8) ? s_exploreLayer : s_foyerLayer), 1);
+    m_world->LoadLayerMask(
+        String24(m_foyerMgr->m_pending ? s_exploreLayer : s_foyerLayer), 1);
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.25f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
-    ((cLegoWorld *)*(void **)((char *)this + 0xdc))->InitialiseGameObjects(0.25f, 0.8f);
+    m_loadingScreensMgr->SetLoadingProgress(0.25f);
+    m_loadingScreensMgr->Update(0);
+    m_world->InitialiseGameObjects(0.25f, 0.8f);
 
     sInitHUDManager init;
     init.f00 = 2;
@@ -919,40 +904,38 @@ void cGameManager::LoadFoyer()
     arg.names = init.names;
     arg.f38 = 2;
     void *mem = operator_new_4a4190(0x3f4);
-    cGCHudMgr *hud = mem ? new (mem) cGCHudMgr(&arg) : 0;
-    *(void **)((char *)this + 0x88) = hud;
-    ((cGCHudInit *)hud)->Slot4();
-    *(int *)((char *)*(void **)((char *)this + 0x88) + 8) |= 0x400000;
+    cHUDManager *hud = mem ? new (mem) cHUDManager(&arg) : 0;
+    m_hudMgr = hud;
+    hud->objSlot4();   // InitialiseObject
+    m_hudMgr->m_objControl |= 0x400000;
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.9f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.9f);
+    m_loadingScreensMgr->Update(0);
 
     gpRaceData->m_players[0].m_viewport = 0;
     *(void **)&gpRaceData->m_racers[0] = cLegoRacer::CreateARacer(0);
-    *(void **)(*(char **)((char *)this + 0x84) + 0x64) = (void *)gpRaceData->m_racers[0];
+    m_foyerMgr->m_racer = gpRaceData->m_racers[0];
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.95f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.95f);
+    m_loadingScreensMgr->Update(0);
     CachePlayerExpressions(1);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.97f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.97f);
+    m_loadingScreensMgr->Update(0);
 
-    if (*(int *)(*(char **)((char *)this + 0x84) + 0xe8) == 0)
-        ((cFoyerManager *)*(void **)((char *)this + 0x84))
-            ->LoadJumpPointScripts(*(int *)((char *)this + 0xe0));
+    if (m_foyerMgr->m_pending == 0)
+        m_foyerMgr->LoadJumpPointScripts(m_worldIndex);
 
     cTriggerManager *trig = cTriggerManager::Instance();
     trig->m_storyMode = 1;
     trig->m_racer = gpRaceData->m_racers[0];
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.99f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.99f);
+    m_loadingScreensMgr->Update(0);
 
-    ((cGCFireWorks *)*(void **)(*(char **)((char *)this + 0xa4) + 0x80))
-        ->SwitchFireWorks(((cStoryManager *)*(void **)((char *)this + 0x8c))->ShouldFireworksBeOn());
+    ((cGCFireWorks *)m_effectsMgr->firework)->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(1.0f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(1.0f);
+    m_loadingScreensMgr->Update(0);
     gTheGameManager.m_loadingScreensMgr->End();
 
     if (((cGCRendererView *)gpRenderer)->Slot2(2) == 0)
@@ -960,7 +943,7 @@ void cGameManager::LoadFoyer()
 
     ResetCameraViewports();
     *(int *)((char *)gpGameData + 0x218) = ((cGCRendererView *)gpRenderer)->Slot97();
-    ((cGCSoundSys *)cSoundInterface::GetSoundSystem(1))->Slot14();
+    cSoundInterface::GetSoundSystem(1)->UpLoadAllSounds();
     cMemorySystem::GetMemorySys()->ReadAllMemory();
 }
 
@@ -1031,11 +1014,11 @@ void cGameManager::LoadTrack()
         m_raceMgr->objSlot4();
     }
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.23f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
-    ((cLegoWorld *)*(void **)((char *)this + 0xdc))->LoadLayerMask(String24(s_Static), 1);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.24f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.23f);
+    m_loadingScreensMgr->Update(0);
+    m_world->LoadLayerMask(String24(s_Static), 1);
+    m_loadingScreensMgr->SetLoadingProgress(0.24f);
+    m_loadingScreensMgr->Update(0);
 
     // The layer NAME is sprintf'd per mode, and a mode outside 4/5/6 leaves the buffer untouched --
     // the OG really does hand String24 an uninitialised buffer in that case, so no default is written.
@@ -1046,11 +1029,11 @@ void cGameManager::LoadTrack()
         sprintf(buf, s_Battle);
     else if (*(int *)((char *)this + 0x58) == 6)
         sprintf(buf, s_Bonus);
-    ((cLegoWorld *)*(void **)((char *)this + 0xdc))->LoadLayerMask(String24(buf), 0);
+    m_world->LoadLayerMask(String24(buf), 0);
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.25f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
-    ((cLegoWorld *)*(void **)((char *)this + 0xdc))->InitialiseGameObjects(0.25f, 0.85f);
+    m_loadingScreensMgr->SetLoadingProgress(0.25f);
+    m_loadingScreensMgr->Update(0);
+    m_world->InitialiseGameObjects(0.25f, 0.85f);
 
     sInitCObject hudInit(2, String24(s_hudManagerName), String24(s_hudManagerFile));
     sTrackInitHUD hudArg(hudInit);
@@ -1062,8 +1045,8 @@ void cGameManager::LoadTrack()
     ((cGCHudInit *)hud)->Slot4();                                        // cHUDManager vtable slot 4 (0x00432ec0)
     *(int *)((char *)*(void **)((char *)this + 0x88) + 8) |= 0x400000;
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.9f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.9f);
+    m_loadingScreensMgr->Update(0);
 
     if (*(int *)((char *)this + 0x58) != 5) {
         // The AI supervisor is looked up under the BONUS name and only re-named for a track; the
@@ -1115,11 +1098,11 @@ void cGameManager::LoadTrack()
         }
     }
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.95f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.95f);
+    m_loadingScreensMgr->Update(0);
     CachePlayerExpressions(1);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(0.98f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(0.98f);
+    m_loadingScreensMgr->Update(0);
 
     cTriggerManager *trig = cTriggerManager::Instance();
     if (gpRaceData->m_storyActive != 0) {
@@ -1132,14 +1115,14 @@ void cGameManager::LoadTrack()
     // The receiver is loaded BEFORE the argument is computed (the OG reads [(this+0xa4)+0x80] into a
     // callee-saved register, THEN calls ShouldFireworksBeOn, then moves it back into ecx) -- a hoisted
     // local is the spelling that keeps that order; the inline cast form evaluates the argument first.
-    cGCFireWorks *fw = (cGCFireWorks *)*(void **)(*(char **)((char *)this + 0xa4) + 0x80);
-    fw->SwitchFireWorks(((cStoryManager *)*(void **)((char *)this + 0x8c))->ShouldFireworksBeOn());
+    cGCFireWorks *fw = (cGCFireWorks *)m_effectsMgr->firework;
+    fw->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
 
     if (*(int *)((char *)*(void **)((char *)this + 0xb8) + 0x5c) != 3)
         ((cGCNetworkCtrl *)*(void **)((char *)this + 0xb8))->LoadingComplete();
 
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->SetLoadingProgress(1.0f);
-    ((cLoadingScreensManager *)*(void **)((char *)this + 0xd4))->Update(0);
+    m_loadingScreensMgr->SetLoadingProgress(1.0f);
+    m_loadingScreensMgr->Update(0);
     gTheGameManager.m_loadingScreensMgr->End();
 
     if (((cGCRendererView *)gpRenderer)->Slot2(2) == 0)
@@ -1154,7 +1137,7 @@ void cGameManager::LoadTrack()
     // Slot 14 of the sound singleton: the table the getter's own ctor installs puts a CRT purecall
     // stub here, so the concrete table must be installed by a later path. Positional name, INFERRED;
     // do not read it as an attested method (packet TODO T2).
-    ((cGCSoundSys *)cSoundInterface::GetSoundSystem(1))->Slot14();
+    cSoundInterface::GetSoundSystem(1)->UpLoadAllSounds();
     cMemorySystem::GetMemorySys()->ReadAllMemory();
 }
 

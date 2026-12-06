@@ -27,7 +27,7 @@ struct cSoundInterface {
     virtual void MasterPauseSounds(int pause);      // slot 11 (+0x2c), PAL vtable entry 0x0039d304
     virtual void vp12();
     virtual void SfxAddSound(sInitSoundEffect *init, void *owner, unsigned int flags); // slot 13, PAL 0x2ce300
-    virtual void vp14();
+    virtual void UpLoadAllSounds();                  // slot 14 (+0x38): PS2 cPS2SoundInterface slot 14 (LoadFoyer vt+0x40)
     virtual void StopSound(int handle);              // slot 15 (vtable +0x3c) [inferred] — stop one sound handle
     virtual void StopObjectSounds(void *obj);        // slot 16 (vtable +0x40) [inferred] — free every sound owned by obj (TODO: confirm PS2 name)
     virtual cSoundEffect *SfxGetSound(void *owner, String24 *name); // slot 17, PAL 0x2ce730
