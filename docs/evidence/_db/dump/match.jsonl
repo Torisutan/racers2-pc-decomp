@@ -1827,6 +1827,7 @@
 [4716080, "src/events/ScriptedEventList.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptedEventList.cpp:312 cEventList::ProcessStateYesNo", "2026-11-27T09:05:49", null]
 [4716080, "src/events/ScriptedEventList.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:53:24", null]
 [4716192, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptedEventList.cpp:274 *(int *)((char *)this + 0x58) = 2;"]
+[4716192, "src/events/ScriptedEventList.cpp", "base", null, null, 88.2, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-06T23:07:44", "raw-free (stale FLOOR-RAW). Regalloc floor: OG reuses eax for the g_secondaryManager->m_state chain, ours pins eax for return 1. 2026-12-07: PS2 0x2d71d0 shape !(s==2||s==3||s==4) 88.2, bool inMenu re-read 88.2, switch 68.8, range test 68.8 (base and sp5)."]
 [4716256, "src/events/ScriptedEventList.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptedEventList.cpp:523 cEventList::ExecutePendingEvents", "2026-11-27T09:05:49", null]
 [4716256, "src/events/ScriptedEventList.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:53:25", null]
 [4716336, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptedEventList.cpp:548 if (*(float *)((char *)this + 0x9c4) <= *(float *)((char *)this + 0x9c0)) {"]
