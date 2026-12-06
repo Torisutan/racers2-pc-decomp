@@ -1,6 +1,7 @@
 // LapTimer.cpp — race lap timing (PC reconstruction). PS2 oracle: LapTimer.cpp.
 // See include/LapTimer.h for the shared layout.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "LapTimer.h"
 
 // cLapTimer::cLapTimer(sInitLapTimer*) (PC 0x004c17b0, inlined in PAL 0x00263c70)
@@ -150,26 +151,11 @@ void cTimerText::ConvertTimeToText(float time)
         SetBlankTime('-');
         return;
     }
-    // `t` is a NAMED float local: the OG stores the biased time and reloads it before converting
-    // (fstp [ebp-4] / fld [ebp-4] / fistp), which is what a named intermediate looks like.
-    // The OG converts with a bare `fistp DWORD` and no __ftol call. /QIfist gets the call out of the way
-    // but emits `fistp QWORD`; the established lever in this tree for a 32-bit fistp is inline fld/fistp
-    // (same approach as cEffectFlameTrails::Initialise 0x00475c90).
-    float t = time - 0.49f;
-    int whole;
-    __asm { fld   t
-            fistp whole }
+    // PS2 0x2637e0 inlines FloatToInt twice (its +-0.49999 rounding); PC's inlined body is fld/fistp.
+    int whole = FloatToInt(time - 0.49f);
     int mins  = whole / 60;
-    // Derived from the quotient, not a second `%`: the OG reuses mins (lea/lea/shl to *60, then subtract)
-    // rather than issuing a second idiv.
-    int secs  = whole - mins * 60;
-    // The scaled time is written back into the PARAMETER's own slot (fstp [ebp+8]) -- the OG reuses the
-    // by-value argument as scratch rather than taking a second local.
-    time = time * 100.0f;
-    int scaled;
-    __asm { fld   time
-            fistp scaled }
-    int cs = scaled % 100;
+    int secs  = whole - mins * 60;   // PC reuses the quotient (lea/shl, no 2nd idiv); `% 60` = 95.7
+    int cs    = FloatToInt(time * 100.0f) % 100;
     m_text[0] = (char)((mins / 10) % 10) + '0';
     m_text[1] = (char)(mins % 10) + '0';
     m_text[3] = (char)((secs / 10) % 10) + '0';

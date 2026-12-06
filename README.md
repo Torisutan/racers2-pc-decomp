@@ -27,16 +27,16 @@ Byte-identical: **33.3 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,400 (33.3 %) | 168,133 (15.9 %) |
+| Byte-identical with the original | 2,401 (33.3 %) | 168,395 (15.9 %) |
 | Reimplemented, accepted near-match | 82 | 21,956 |
-| Written, not yet byte-identical | 778 | 335,012 |
+| Written, not yet byte-identical | 777 | 334,750 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 67 / 65 / 1,388
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 65 / 65 / 1,388
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -154,7 +154,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/Hud.cpp` | 27/32 | 75.8 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
 | `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
-| `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |
+| `src/laptimer/LapTimer.cpp` | 16/17 | 92.9 % |
 | `src/laser/Laser.cpp` | 7/9 | 29.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 16/17 | 77.2 % |
