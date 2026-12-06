@@ -113,7 +113,7 @@ struct cLegoRacer : cObject {
     int  m_i80;                                    // +0x80
     struct cCamera *m_fadeCamera;                  // +0x84 [inferred], propagated to car and wheels
     cAISupervisor *m_aiSupervisor;                 // +0x88  PS2 InitialiseObject: GetcObject(...) per game mode
-    char _pad8c[0x90 - 0x8c];                      // +0x8c  AI object (not modelled)
+    cObject *m_obj8c;                              // +0x8c  [inferred] owned cObject: ShutDownObject shuts it down (slot 7) then `delete`s it; PS2 reaches its vptr at +0x54 = cObject
     // ADDITIVE 04.12.2026: the racer's AI-object NAME. cLegoBergRacer::InitialiseObject 0x0043e100 (PS2
     // 0x00360210) assigns String24("cBergAIObject") into it (24-byte copy). [name inferred]
     String24 m_aiName;                             // +0x90..+0xa7

@@ -505,20 +505,10 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
     return (cLegoRacer *)racer;
 }
 
-// The minifig sub-object held at cLegoRacer+0x8c, as ShutDownObject drives it: slot 7 (vtable +0x1c) is the
-// cObject teardown, slot 0 the scalar deleting dtor. Uniquely named so it cannot collide with the
-// cLegoMiniFig spine type. NOTE PC reaches this vtable at +0x00 where PS2 uses +0x54 (its MI secondary
-// base), and the slots follow the PS2 = PC + 8 rule (PS2 +0x24/+0x08 -> PC +0x1c/+0x00).
 // The game-manager singleton OBJECT at 0x005543f8 (NOT a pointer). TUs used to declare per-TU views of
 // it under distinct invented names; the alias-closure phase collapsed them onto the one canonical
 // `gTheGameManager` in GameControl.h (oracle-attested, LR2.MAP .bss 0x9BC8, Game Control.cpp).
 
-struct cRacerMiniFigVT {
-    virtual void *ScalarDtor(char flags);   // slot 0, vtable +0x00
-    virtual void s1() {} virtual void s2() {} virtual void s3() {}
-    virtual void s4() {} virtual void s5() {} virtual void s6() {}
-    virtual void ShutDownObject();          // slot 7, vtable +0x1c
-};
 
 // The real input device behind a cController, as the teardown stops it: two vcalls at PC +0x44 and +0x18
 // (PS2 +0x4c / +0x20 -- the PS2 = PC + 8 rule again).
@@ -533,16 +523,16 @@ struct cRacerRealDeviceVT {
 };
 
 // cLegoRacer::ShutDownObject()  (OG 0x00448f40, 0x79 bytes; PS2 0x00289520, 240B) -- cObject vtable slot 7.
-// Tear the racer down: shut the minifig (@+0x8c) down through its own slot 7, drop the shield and the six
+// Tear the racer down: shut the owned object (m_obj8c, +0x8c) down through its slot 7, drop the shield and the six
 // sounds, run the cObject base teardown, then release this racer's controller -- look it up through the
 // control interface and, if it has a real device, release and stop it -- hand the controller slot back to
 // the game manager, and finally delete the minifig via its scalar deleting dtor. Body-confirmed 1:1
-// against the twin, which names every callee. `this->f8c` is re-derived INLINE at both uses (the OG
+// against the twin, which names every callee. m_obj8c (+0x8c) is re-read at both uses (the OG
 // reloads `[esi+0x8c]` for the final null-check rather than caching it).
 void cLegoRacer::ShutDownObject()
 {
-    if (*(void **)((char *)this + 0x8c) != 0)
-        ((cRacerMiniFigVT *)*(void **)((char *)this + 0x8c))->ShutDownObject();
+    if (m_obj8c != 0)
+        m_obj8c->objSlot7();                         // cObject slot 7 = ShutDownObject (virtual)
     ShutdownShield();
     ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     RemoveSounds();
@@ -555,8 +545,8 @@ void cLegoRacer::ShutDownObject()
         }
     }
     gTheGameManager.UnassignController(this);
-    if (*(void **)((char *)this + 0x8c) != 0)
-        ((cRacerMiniFigVT *)*(void **)((char *)this + 0x8c))->ScalarDtor(1);
+    if (m_obj8c != 0)
+        delete m_obj8c;                              // PS2: the `p && p` test of a guarded delete
 }
 
 // cLegoRacer::UpdateObject(float) (PC 0x00448fc0, 0x678 bytes; PS2
