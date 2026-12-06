@@ -866,10 +866,8 @@ struct cGCFireWorks { void SwitchFireWorks(int enable); };          // 0x00475b8
 // The descriptor is passed BY POINTER (`lea ecx,[esp+0x58] / push ecx`).
 struct cGCHudMgr { cGCHudMgr(sInitHUDManager *init); };   // 0x00432e40
 
-// Placement new, declared locally (include/CollisionSystem.h carries the same inline, but pulling that
-// header in here would also redeclare `operator new(unsigned int)` and collide with ActorFactory.h's
-// operator_new_4a4190, which is the form this TU already uses).
-inline void *operator new(unsigned int, void *p) { return p; }
+// Placement new: the shared inline in include/CollisionSystem.h, reached through ActorFactory.h ->
+// Minifigs.h since 06.12.2026 (the local copy that used to sit here became a redefinition).
 
 // The cHUDManager init vcall (slot 4, vtable +0x10) run on the freshly constructed manager.
 struct cGCHudInit { virtual void h0(); virtual void h1(); virtual void h2(); virtual void h3();

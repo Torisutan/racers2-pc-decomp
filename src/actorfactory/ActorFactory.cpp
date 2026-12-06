@@ -6,19 +6,18 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // cActorFactory::NewBerg()  (OG 0x0047bdf0, 0x4d; PS2 NewBerg__13cActorFactoryFv) -- lazily construct the Berg
 // actor (@+0x20) on first request: new(0x2a4) + ctor(g_bergInit), run its slot-4 init, set flag 0x400000; then
 // bump the refcount (+0x24) and return the actor.
-cBergActor *cActorFactory::NewBerg()
+cSkeleton *cActorFactory::NewBerg()
 {
     if (m_berg == 0) {
-        cBergActor *obj = (cBergActor *)::operator new(0x2a4);
-        obj = obj != 0 ? new (obj) cBergActor(g_bergInit) : 0;
+        cSkeleton *obj = (cSkeleton *)::operator new(0x2a4);
+        obj = obj != 0 ? new (obj) cSkeleton(g_bergInit) : 0;
         m_berg = obj;
-        obj->Initialise();
-        unsigned int *pf = &m_berg->flags;
+        obj->objSlot4();   // InitialiseObject (vtable slot 4)
+        unsigned int *pf = &m_berg->m_objControl;
         *pf |= 0x400000;
     }
     m_refCount++;
@@ -26,44 +25,53 @@ cBergActor *cActorFactory::NewBerg()
 }
 
 // Slot-0 (??_G scalar-deleting dtor) + slot-7 (ShutDownObject) view of a factory actor, for the teardown vcalls.
-struct cActorView {
-    virtual void ScalarDtor(int flag);   // slot 0 (+0x00)
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void ShutDown();             // slot 7 (+0x1c)
-};
-
-// cActorFactory::DeleteActor(int)  (OG 0x0047b670, 0x117 bytes) — drop one reference on actor slot `actorId`
-// (1..6); the six {actor*, refcount} pairs live at this+0x00,0x08,..,0x28 (pair 5 = m_berg/m_refCount). When a
-// refcount reaches 0, shut the actor down (vtable slot 7), delete it (vtable slot 0, null-checked), and null the slot.
-#define DELACTOR(off)                                                        \
-    if (--*(int *)((char *)this + (off) + 4) == 0) {                         \
-        ((cActorView *)*(void **)((char *)this + (off)))->ShutDown();        \
-        if (*(void **)((char *)this + (off)) != 0)                          \
-            ((cActorView *)*(void **)((char *)this + (off)))->ScalarDtor(1); \
-        *(void **)((char *)this + (off)) = 0;                               \
-        return;                                                             \
-    }                                                                       \
-    break;
-
 void cActorFactory::DeleteActor(int actorId)
 {
-    switch (actorId - 1) {
-    case 0: DELACTOR(0x00)
-    case 3: DELACTOR(0x18)
-    case 2: DELACTOR(0x10)
-    case 1: DELACTOR(0x08)
-    case 4: DELACTOR(0x20)
-    case 5:   // last block falls through to the shared default/function-end epilogue (no own return)
-        if (--*(int *)((char *)this + 0x28 + 4) == 0) {
-            ((cActorView *)*(void **)((char *)this + 0x28))->ShutDown();
-            if (*(void **)((char *)this + 0x28) != 0)
-                ((cActorView *)*(void **)((char *)this + 0x28))->ScalarDtor(1);
-            *(void **)((char *)this + 0x28) = 0;
+    switch (actorId) {
+    case 1:
+        if (--m_sparkyRefs == 0) {
+            m_sparky->objSlot7();   // ShutDownObject (vtable slot 7)
+            delete m_sparky;
+            m_sparky = 0;
         }
+        return;
+    case 4:
+        if (--m_rocketRefs == 0) {
+            m_rocketRacer->objSlot7();
+            delete m_rocketRacer;
+            m_rocketRacer = 0;
+        }
+        return;
+    case 3:
+        if (--m_alienQueenRefs == 0) {
+            m_alienQueen->objSlot7();
+            delete m_alienQueen;
+            m_alienQueen = 0;
+        }
+        return;
+    case 2:
+        if (--m_bossRefs == 0) {
+            m_bossMech->objSlot7();
+            delete m_bossMech;
+            m_bossMech = 0;
+        }
+        return;
+    case 5:
+        if (--m_refCount == 0) {
+            m_berg->objSlot7();
+            delete m_berg;
+            m_berg = 0;
+        }
+        return;
+    case 6:
+        if (--m_sanisterRefs == 0) {
+            m_sanister->objSlot7();
+            delete m_sanister;
+            m_sanister = 0;
+        }
+        return;
     }
 }
-#undef DELACTOR
 
 // cActorFactory::NewBossMech()  (OG 0x0047b8f0, 0x65 bytes; PS2 0x00345320) — hand out the shared
 // Boss-Mech actor, creating it on first use: allocate 0x2a4 bytes, construct it from the spawn descriptor
@@ -71,19 +79,19 @@ void cActorFactory::DeleteActor(int actorId)
 // same word if it is not already set. Either way bump the refcount @+0xc and return the actor.
 // Body-confirmed vs PS2 0x345320 -- every flag offset shows the expected PS2->PC +4 layout shift
 // (PS2 byte +6 bit 6 / byte +4 bit 1 == PC dword +8 bits 0x400000 / 0x2).
-cBergActor *cActorFactory::NewBossMech()
+cSkeleton *cActorFactory::NewBossMech()
 {
     if (m_bossMech == 0) {
         void *mem = operator_new_4a4190(0x2a4);
-        cBergActor *a;
+        cSkeleton *a;
         if (mem != 0)
-            a = new (mem) cBergActor(g_bossMechInit);
+            a = new (mem) cSkeleton(g_bossMechInit);
         else
             a = 0;
         m_bossMech = a;
-        m_bossMech->flags |= 0x400000;
-        m_bossMech->Initialise();
-        unsigned int *pf = &m_bossMech->flags;
+        m_bossMech->m_objControl |= 0x400000;
+        m_bossMech->objSlot4();   // InitialiseObject
+        unsigned int *pf = &m_bossMech->m_objControl;
         unsigned int f = *pf;
         if ((f & 2) != 2)
             *pf = f | 2;
@@ -129,29 +137,6 @@ cActorFactory *cActorFactory::Instance()
 // cBergActor placeholder-virtual view. Only the fields this function actually touches are modelled;
 // the four NAMES are ours, the OFFSETS are measured off the retail stores (VTable slot 4 = cLegoMiniFig::
 // InitialiseObject @0x0044ec50, per ps2-vtables.json cLegoMiniFig::__vt + slot 4).
-struct cRocketActor {
-    char         pad04[0x08 - 0x04];   // +0x04..+0x07 (vptr implicit at +0x00 from the virtuals below)
-    unsigned int flags;                // +0x08  (this fn ORs in 0x00400000)
-    char         pad0c[0x64 - 0x0c];
-    cSkeleton   *skeleton;             // +0x64  include/Minifigs.h:168 -- the value this fn RETURNS
-    char         pad68[0xbc - 0x68];
-    Vector       v_bc;                 // +0xbc  this fn writes (0,0,0)       [inferred role]
-    Quaternion   q_c8;                 // +0xc8  this fn writes (0,0,0,1.0f)  [inferred role]
-                                       //   The w AT +0xd4 IS the 1.0f. This is what makes the frame come out
-                                       //   right: partId(4) + a Vector temp(12) + a Quaternion(16) = 0x20, the
-                                       //   OG's exact `sub esp,0x20`, and the 12-byte "gap" the evidence
-                                       //   packet flagged (E0-0x10..E0-0x08) is the quaternion's x/y/z, which
-                                       //   MSVC never materialized because it took them from the Vector temp.
-                                       //   The w AT +0xd4 IS the 1.0f. This is what makes the frame come out
-                                       //   right: partId(4) + a Vector temp(12) + a Quaternion(16) = 0x20, the
-                                       //   OG's exact `sub esp,0x20`, and the 12-byte "gap" the evidence
-                                       //   packet flagged (E0-0x10..E0-0x08) is the quaternion's x/y/z, which
-                                       //   MSVC never materialized because it took them from the Vector temp.
-                                       //   Measured: with a plain float here MSVC emits `sub esp,0x10`.
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void Initialise();         // slot 4 (+0x10) -- the vcall at 0x0047bbe6
-    cRocketActor(sInitLegoMiniFig &init);   // 0x0044f450
-};
 
 // The three part-id lookups all search by the SAME character-name literal, which the retail image holds
 // at 0x005421e0 ("rocket racer", LR2.MAP:20928 @1827 -- a .data local under NewRocketRacer, so /GF- put it
@@ -185,25 +170,25 @@ cSkeleton *cActorFactory::NewRocketRacer()
         RINIT(0x48) = mgr->GetLegsID((char *)"rocket racer");
 
         void *mem = operator_new_4a4190(0x198);
-        cRocketActor *a;
+        cLegoMiniFig *a;
         if (mem != 0)
-            a = new (mem) cRocketActor(g_rocketRacerInit);
+            a = new (mem) cLegoMiniFig(g_rocketRacerInit);
         else
             a = 0;
         m_rocketRacer = a;
 
-        a->flags |= 0x400000;
+        a->m_objControl |= 0x400000;
         Vector zero(0.0f, 0.0f, 0.0f);
         Quaternion id;
         id.x = zero.x; id.y = zero.y; id.z = zero.z; id.w = 1.0f;
-        Vector *pv = &((cRocketActor *)m_rocketRacer)->v_bc;
-        Quaternion *pq = &((cRocketActor *)m_rocketRacer)->q_c8;
+        Vector *pv = &m_rocketRacer->startPos;
+        Quaternion *pq = &m_rocketRacer->startOrient;
         *pq = id;
         *pv = zero;
-        ((cRocketActor *)m_rocketRacer)->Initialise();
+        m_rocketRacer->objSlot4();   // InitialiseObject
     }
     m_rocketRefs = m_rocketRefs + 1;
-    return ((cRocketActor *)m_rocketRacer)->skeleton;
+    return m_rocketRacer->skeleton;
 }
 
 // --- Sparky: the pair-1 twin of NewRocketRacer -------------------------------------------------------
@@ -219,8 +204,6 @@ extern sInitLegoMiniFig g_sparkyInit;      // 0x00572780  [name: LR2.MAP `InitSp
 // walks (ActorFactory.cpp:51). The header leaves +0x00..+0x07 as pad00[0x08] because the oracle attests
 // the METHODS and never the field spelling, so this TU addresses the pair by measured offset instead of
 // editing a shared spine struct.
-#define SPARKY      (*(cRocketActor **)this)               // this+0x00
-#define SPARKY_REFS (*(int *)((char *)this + 0x04))        // this+0x04
 
 // cActorFactory::NewSparky()  (OG 0x0047b7d0, 0x118 bytes; PS2 NewSparky__13cActorFactoryFv @0x345200,
 // LR2.MAP:18706 size 0x120) -- hand out the shared Sparky actor, creating it on first use.
@@ -240,7 +223,7 @@ extern sInitLegoMiniFig g_sparkyInit;      // 0x00572780  [name: LR2.MAP `InitSp
 // 0x0047b8cd, 0x0047b8da): PS2 re-reads too, so the member -- not the local -- must be the operand.
 cSkeleton *cActorFactory::NewSparky()
 {
-    if (SPARKY == 0) {
+    if (m_sparky == 0) {
         cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
         int partId;
         int headId = mgr->GetHeadID((char *)"sparky", partId);
@@ -250,23 +233,23 @@ cSkeleton *cActorFactory::NewSparky()
         SINIT(0x48) = mgr->GetLegsID((char *)"sparky");
 
         void *mem = operator_new_4a4190(0x198);
-        cRocketActor *a;
+        cLegoMiniFig *a;
         if (mem != 0)
-            a = new (mem) cRocketActor(g_sparkyInit);
+            a = new (mem) cLegoMiniFig(g_sparkyInit);
         else
             a = 0;
-        SPARKY = a;
+        m_sparky = a;
 
-        a->flags |= 0x400000;
+        a->m_objControl |= 0x400000;
         Vector zero(0.0f, 0.0f, 0.0f);
         Quaternion id;
         id.x = zero.x; id.y = zero.y; id.z = zero.z; id.w = 1.0f;
-        Vector *pv = &SPARKY->v_bc;
-        Quaternion *pq = &SPARKY->q_c8;
+        Vector *pv = &m_sparky->startPos;
+        Quaternion *pq = &m_sparky->startOrient;
         *pq = id;
         *pv = zero;
-        SPARKY->Initialise();
+        m_sparky->objSlot4();   // InitialiseObject
     }
-    SPARKY_REFS = SPARKY_REFS + 1;
-    return SPARKY->skeleton;
+    m_sparkyRefs = m_sparkyRefs + 1;
+    return m_sparky->skeleton;
 }

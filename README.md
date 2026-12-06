@@ -22,28 +22,28 @@ matcher compares against.
 
 *Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **15.5 %** of game code bytes `#####.........................`  
-Byte-identical: **32.9 %** of game functions `##########....................`
+Byte-identical: **15.6 %** of game code bytes `#####.........................`  
+Byte-identical: **33.0 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,377 (32.9 %) | 164,142 (15.5 %) |
+| Byte-identical with the original | 2,378 (33.0 %) | 164,421 (15.6 %) |
 | Reimplemented, accepted near-match | 75 | 20,521 |
-| Written, not yet byte-identical | 808 | 340,438 |
+| Written, not yet byte-identical | 807 | 340,159 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,519
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,508
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
 
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
-| `src/actorfactory/ActorFactory.cpp` | 3/5 | 28.8 % |
+| `src/actorfactory/ActorFactory.cpp` | 4/5 | 64.0 % |
 | `src/ai/AISystem.cpp` | 36/51 | 23.0 % |
 | `src/ai/BergAI.cpp` | 4/4 | 100.0 % |
 | `src/ai/CarAI.cpp` | 13/39 | 5.9 % |

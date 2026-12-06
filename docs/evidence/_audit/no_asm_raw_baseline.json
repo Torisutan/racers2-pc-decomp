@@ -12,9 +12,6 @@
   "include/WeaponSlizer.h": {
    "OFFSET": 1
   },
-  "src/actorfactory/ActorFactory.cpp": {
-   "OFFSET": 11
-  },
   "src/ai/AISystem.cpp": {
    "OFFSET": 40
   },
