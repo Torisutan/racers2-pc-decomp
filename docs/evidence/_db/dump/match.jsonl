@@ -708,6 +708,7 @@
 [4403344, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:232 cHUDManager::ClearAllHUDs", "2026-11-27T09:05:49", null]
 [4403344, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T17:09:00", null]
 [4403392, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/hud/Hud.cpp:474 if (*(int *)((char *)this + 0x60) > 0) {"]
+[4403392, "src/hud/Hud.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T13:22:52", null]
 [4403504, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:112 cHUDManager::NotifyBonusHasBeenAwarded", "2026-11-27T09:05:49", null]
 [4403504, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T17:09:02", null]
 [4403552, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/hud/Hud.cpp:112 if (*(int *)((char *)this + 0x60) > 0) {"]

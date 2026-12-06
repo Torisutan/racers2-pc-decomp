@@ -166,7 +166,7 @@
   },
   "src/hud/Hud.cpp": {
    "ASM": 2,
-   "OFFSET": 18
+   "OFFSET": 11
   },
   "src/hud/HudMap.cpp": {
    "CHARARITH": 1,

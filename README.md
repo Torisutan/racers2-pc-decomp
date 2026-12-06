@@ -27,16 +27,16 @@ Byte-identical: **32.9 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,375 (32.9 %) | 163,937 (15.5 %) |
+| Byte-identical with the original | 2,376 (32.9 %) | 164,049 (15.5 %) |
 | Reimplemented, accepted near-match | 73 | 19,878 |
-| Written, not yet byte-identical | 812 | 341,286 |
+| Written, not yet byte-identical | 811 | 341,174 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,541
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,534
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -151,7 +151,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |
 | `src/genstatic/GenStatic.cpp` | 3/4 | 28.3 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
-| `src/hud/Hud.cpp` | 26/32 | 73.3 % |
+| `src/hud/Hud.cpp` | 27/32 | 75.8 % |
 | `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
 | `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |

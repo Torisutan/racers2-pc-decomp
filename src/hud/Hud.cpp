@@ -459,41 +459,31 @@ void cGreenHudArrowThing::SetZTesting(int enabled)
 }
 
 // cHUDManager::SetHUDArrowEnabled(cLegoRacer*, int)  (OG 0x004330c0, 0x70 bytes; PS2 0x0033e350) — find the
-// per-racer HUD entry (array @+0x58, count @+0x60; each entry's owner racer is @+0x64) for `racer`, then on
-// its green arrow object (@entry+0x1a0) flip the z-test flag bit 3 (@obj+8) to match `enabled` (enabled==0 =>
-// set). When enabling, also set the always-on-top bit (0x2000000). No-op if already in the desired state.
+// per-racer HUD entry (m_huds/m_numHUDs, matched on cHUD::ownerRacer), then put its green arrow
+// (cHUD::m_arrow) to render-sleep when `enabled` is 0, waking it otherwise. No-op if already in that state.
+//
+// BYTE-IDENTICAL 06.12.2026 (was a "loop-rotation floor" at 90.3%). Three source facts did it:
+//  * the found-arm lives INSIDE the loop and returns (OG falls through to `ret` on loop exit, no re-test);
+//  * the flag is a BITFIELD write, cObject::m_control.sleepRender (bit 3): the OG's `sete/and 1/shl 3/
+//    and ~8/or` is the bitfield-insert sequence, and the PS2 twin does the same byte-wide;
+//  * the new value is computed BEFORE the flags are read -- the shape of LR2.MAP's address-less inline
+//    cObjectControl::SetSleepingRender(int) (Golden Brick.cpp), whose argument is evaluated first. The
+//    `sleep` local stands for that parameter until the shared cObjectControl type carries the inline
+//    (open item objcontrol-sleeprender). A non-zero wake also sets bit 25.
 void cHUDManager::SetHUDArrowEnabled(cLegoRacer *racer, int enabled)
 {
-    // RE-TESTED 2026-08-13 (tick 13z) AND REVERTED. The dead-flag-block lever that byte-matched four other
-    // functions (13v/13w/13x/13y) does NOT help here, and the row had already said so: "Hoisting the
-    // (enabled==0) temp made it WORSE (68.8%)". Applying the proven form -- cached flags word, named
-    // `b = (enabled == 0)`, explicit `& 1` -- measured 68.1% under the PINNED backend (pack), reproducing
-    // that recorded result almost exactly. It does lift `base` from 78.3% to 88.2%, but base is not what
-    // this row is pinned to, and under base the whole remaining residual is the loop peel.
-    // BACKEND SWEEP 2026-08-13: base/sp5/rtm 88.2% skel / 75.0% CF (47 OG vs 46 ours, first iteration
-    // peeled); pack/pack5 68.1% skel / **100.0% CF** at 47 vs 47, residual REGISTER_ALLOC 11 + LOGIC 4.
-    // pack reaching 100% control-flow is the documented signature of a LOOP-ROTATION SOURCE-SHAPE FLOOR.
-    // The form below is the better one on the pinned backend; left as it was.
-    int i = 0;
-    if (*(int *)((char *)this + 0x60) > 0) {
-        int *p = (int *)((char *)this + 0x58);
-        do {
-            if (*(int *)(*p + 100) == (int)racer)
-                goto found;
-            i++;
-            p++;
-        } while (i < m_numHUDs);
-        return;
-    found:
-        int obj = *(int *)(*(int *)((char *)this + 0x58 + i * 4) + 0x1a0);
-        if (obj != 0) {
-            if ((*(unsigned int *)(obj + 8) >> 3 & 1) != (unsigned)(enabled == 0)) {
-                unsigned u = (unsigned)(enabled == 0);
-                unsigned v = u << 3 | *(unsigned int *)(obj + 8) & 0xfffffff7;
-                *(unsigned int *)(obj + 8) = v;
-                if ((v & 8) == 0)
-                    *(unsigned int *)(obj + 8) = v | 0x2000000;
+    for (int i = 0; i < m_numHUDs; i++) {
+        if (m_huds[i]->ownerRacer == racer) {
+            cObject *obj = m_huds[i]->m_arrow;
+            if (obj == 0)
+                return;
+            unsigned int sleep = (enabled == 0);
+            if (obj->m_control.sleepRender != sleep) {
+                obj->m_control.sleepRender = sleep;
+                if (obj->m_control.sleepRender == 0)
+                    obj->m_objControl |= 0x2000000;
             }
+            return;
         }
     }
 }
