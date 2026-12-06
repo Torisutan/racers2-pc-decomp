@@ -126,6 +126,7 @@
 [4233344, "src/gamecontrol/GameControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:57:30", "raw cleanup 27.11.2026 (cGameManager members, matcher-12)"]
 [4233552, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/gamecontrol/GameControl.cpp:1092 if (*(int *)((char *)this + 0x58) == 4) {"]
 [4234832, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/gamecontrol/GameControl.cpp:264 if (*(cRaceMgrView **)((char *)this + 0x7c) != 0)"]
+[4234832, "src/gamecontrol/GameControl.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T15:12:40", null]
 [4235200, "src/gamecontrol/GameControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/gamecontrol/GameControl.cpp:652 cGameManager::AssignController", "2026-11-27T09:05:49", null]
 [4235200, "src/gamecontrol/GameControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:57:30", "raw cleanup 27.11.2026 (cGameManager members, matcher-12)"]
 [4235232, "src/gamecontrol/GameControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/gamecontrol/GameControl.cpp:661 cGameManager::UnassignController", "2026-11-27T09:05:49", null]

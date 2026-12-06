@@ -19,6 +19,7 @@
 #include "MenuCtor.h"       // cMenuManager::ModeShutDown / ModeInitialise / FixUpFonts
 #include "EffectsManager.h" // cEffectsManager (slot 4 InitialiseObject, flameTrails @+0x88)
 #include "ControlGeneric.h" // cController (+0x170 field written by SetHumanInputRecorded)
+#include "Hud.h"            // cHUDManager (ctor 0x00432e40, size 0x3f4); DestroyTrack shuts down + deletes m_hudMgr
 
 void operator delete(void* p);                  // 0x004a41b0
 
@@ -81,9 +82,6 @@ extern char DAT_0053e7dc;   // "Explore" layer name  [inferred]
 // DestroyTrack helpers (declared-only; addresses masked): the CRT sprintf, the cRaceManager deferred-sound
 // unload (a no-`this` forward on PC), and the 4 track/battle/bonus/static layer-name strings.
 extern "C" int sprintf(char *buf, const char *fmt, ...);
-// the race sub-object @cGameManager+0x7c IS a cRaceManager; DestroyTrack calls its deferred-sound unload
-// (a thiscall on that object, hence `this->0x7c` lands in ecx) before later tearing the object down.
-struct cRaceMgrView { void RemoveSoundsThatNeedLoadingLast(); };   // 0x0040eb50 (PS2 cRaceManager::RemoveSounds...Grrr)
 extern char s_TrackFmt[];   // 0x0053e838 "Track_%d"
 extern char s_Battle[];     // 0x0053e830 "Battle"
 extern char s_Bonus[];      // 0x0053e828 "Bonus"
@@ -263,60 +261,42 @@ void cGameManager::DestroyInGameManagers()
 // tear down the race sub-object @+0x7c. Body-confirmed == PS2 DestroyTrack.
 void cGameManager::DestroyTrack()
 {
-    if (*(cRaceMgrView **)((char *)this + 0x7c) != 0)
-        (*(cRaceMgrView **)((char *)this + 0x7c))->RemoveSoundsThatNeedLoadingLast();
+    if (m_raceMgr != 0)
+        m_raceMgr->RemoveSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr();
     CachePlayerExpressions(0);
 
-    // NB: the story-session host (*(char**)0x53e3c0) is RELOADED after every call — the intervening vcalls
-    // invalidate it — so it is accessed inline, never cached in a local (that would keep it in a register).
-    int n = gpRaceData->m_numRacers - 1;
-    if (n >= 0) {
-        int i = n + 1;
-        int j = n;
-        do {
-            cFoyerSubObj *e = (cFoyerSubObj *)gpRaceData->m_racers[j];
-            if (e != 0) {
-                e->ShutDownObject();
-                cFoyerSubObj *e1 = (cFoyerSubObj *)gpRaceData->m_racers[j];
-                void *sub = *(void **)((char *)e1 + 0x11c);
-                if (sub != 0)
-                    operator delete(sub);
-                cFoyerSubObj *e2 = (cFoyerSubObj *)gpRaceData->m_racers[j];
-                if (e2 != 0)
-                    e2->ScalarDtor(1);
-                gpRaceData->m_racers[j] = 0;
-            }
-            j--;
-            i--;
-        } while (i != 0);
+    for (int i = gpRaceData->m_numRacers - 1; i >= 0; i--) {
+        if (gpRaceData->m_racers[i] != 0) {
+            gpRaceData->m_racers[i]->objSlot7();   // ShutDownObject (vtable slot 7)
+            if (gpRaceData->m_racers[i]->m_ghostCar != 0)
+                delete gpRaceData->m_racers[i]->m_ghostCar;
+            delete gpRaceData->m_racers[i];
+            gpRaceData->m_racers[i] = 0;
+        }
     }
 
     cSoundInterface::GetSoundSystem(1)->UpdateSound(0xffffffff);
 
-    (*(cFoyerSubObj **)((char *)this + 0x88))->ShutDownObject();
-    cFoyerSubObj *o = *(cFoyerSubObj **)((char *)this + 0x88);
-    if (o != 0)
-        o->ScalarDtor(1);
-    *(void **)((char *)this + 0x88) = 0;
+    m_hudMgr->objSlot7();   // ShutDownObject
+    delete m_hudMgr;
+    m_hudMgr = 0;
 
-    ((cLegoWorld *)*(char **)((char *)this + 0xdc))->ShutdownGameObjects();
+    m_world->ShutdownGameObjects();
 
     char buf[20];
-    if (*(int *)((char *)this + 0x58) == 4)
+    if (m_gameMode == 4)
         sprintf(buf, s_TrackFmt, gpRaceData->m_track);
-    else if (*(int *)((char *)this + 0x58) == 5)
+    else if (m_gameMode == 5)
         sprintf(buf, s_Battle);
     else
         sprintf(buf, s_Bonus);
-    ((cLegoWorld *)*(char **)((char *)this + 0xdc))->RemoveLayerMask(String24(buf));
-    ((cLegoWorld *)*(char **)((char *)this + 0xdc))->RemoveLayerMask(String24(s_Static));
+    m_world->RemoveLayerMask(String24(buf));
+    m_world->RemoveLayerMask(String24(s_Static));
 
-    if (*(int *)((char *)this + 0x7c) != 0) {
-        (*(cFoyerSubObj **)((char *)this + 0x7c))->ShutDownObject();
-        cFoyerSubObj *r = *(cFoyerSubObj **)((char *)this + 0x7c);
-        if (r != 0)
-            r->ScalarDtor(1);
-        *(void **)((char *)this + 0x7c) = 0;
+    if (m_raceMgr != 0) {
+        m_raceMgr->objSlot7();   // ShutDownObject
+        delete m_raceMgr;
+        m_raceMgr = 0;
     }
 }
 
@@ -832,7 +812,6 @@ void cGameManager::DestroyCameras()
 
 #include "LoadingScreens.h"       // cLoadingScreensManager: SetLoadingProgress / Update / End
 #include "ActorFactory.h"         // operator_new_4a4190
-#include "Hud.h"                  // cHUDManager (ctor 0x00432e40, size 0x3f4)
 #include "LegoRacer.h"            // cLegoRacer::CreateARacer (static)
 #include "ScriptTriggerManager.h" // cTriggerManager::Instance
 #include "MemorySystem.h"         // cMemorySystem::GetMemorySys / ReadAllMemory
