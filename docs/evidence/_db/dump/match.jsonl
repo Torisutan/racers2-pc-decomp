@@ -1738,6 +1738,7 @@
 [4696096, "src/effects/Skidmark.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/Skidmark.cpp:246 cEffectSkidmarks::AddSkidmark", "2026-11-27T09:05:49", null]
 [4696096, "src/effects/Skidmark.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:37:33", null]
 [4696288, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/effects/Skidmark.cpp:48 if (**(unsigned short **)((char *)this + 0x1c) > 0) {"]
+[4696288, "src/effects/Skidmark.cpp", "base", null, null, 46.8, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-06T23:01:03", "raw-free (stale FLOOR-RAW). Register-allocation floor: OG pins this in esi and keeps a 2nd device copy in edx. 2026-12-07: no-local double gpRenderer->device read / named n / aliased copy all 46.8 (VC6 normalises); PS2 0x2fb3e0's != 0 guard 38.3 (OG jbe = unsigned >0). On top of the 3 spellings x 5 backends already recorded."]
 [4696352, "src/effects/Skidmark.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/Skidmark.cpp:88 cEffectSkidmarks::RenderDirectly", "2026-11-27T09:05:49", null]
 [4696352, "src/effects/Skidmark.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:37:34", null]
 [4696464, null, "base", null, null, 52.6, 50.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=3, T5 skeleton>=90"]

@@ -20,7 +20,7 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **16.0 %** of game code bytes `#####.........................`  
 Byte-identical: **33.3 %** of game functions `##########....................`
