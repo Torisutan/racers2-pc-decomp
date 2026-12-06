@@ -22,7 +22,9 @@
 #define VPTR_BASE  (*(int volatile *)((char *)this) = (int)&vt_cScriptedEvent)
 #define VPTR(sym)  (F(0) = (int)&(sym))
 
-struct sInitScriptedEvent { int f0, f4, f8, fc, f10, f14, f18, f1c, f20, f24, f28; };
+// f4 is the event's start time: it lands in cScriptedEvent::m_time, which GetNextEventTime and
+// cCinematicEvent::Initialise compare/subtract as a float (fld/fcomp).
+struct sInitScriptedEvent { int f0; float f4; int f8, fc, f10, f14, f18, f1c, f20, f24, f28; };
 
 // sInitActorLinkEvent -- LR2.MAP names cActorLinkEvent's init record distinctly from sInitScriptedEvent,
 // exactly as it does for sInitCinematicEvent below. Same TU ("Scripted Events.cpp") for both, so the
@@ -146,7 +148,7 @@ struct cObject;
 struct cGeneralMobile;
 struct cScriptedEvent {
     int         m_type;   // +0x04  event-type id
-    int         m_time;   // +0x08  init.f4 -- start time (read as float by cCinematicEvent::Initialise)
+    float       m_time;   // +0x08  init.f4 -- start time on the script clock (fld'd by GetNextEventTime)
     cEventList *m_list;   // +0x0c  init.f0 -- the owning event list
     cScriptedEvent(int type, sInitScriptedEvent &init)
         : m_type(type), m_time(init.f4), m_list((cEventList *)init.f0) {}

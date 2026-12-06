@@ -46,6 +46,7 @@ int ScriptTokenNotEnd()
 // don't dereference `this` (they operate on the file-scope parser state + keyword tables), but they
 // ARE members, so the calls thread `this` through ecx exactly as the OG does.
 #include "EventList.h"   // cEventList god-object spine (this TU owns the parser/Keyword methods + layout)
+#include "ScriptedEvents.h"   // cScriptedEvent (m_type +4, m_time +8): the objects in cEventList::events[]
 
 // cEventList::__NewEvent  (OG FUN_0047ccd0, 0x0047ccd0, 0x21 bytes; inlined on PS2 — no name)
 // Append an event-object pointer to the list.
@@ -161,23 +162,18 @@ int cEventList::GetActor()
 
 // cEventList::GetNextEventTime(float t, int type) const  (OG 0x0047d0b0, 0x4e bytes; PS2 0x2dbdb0) — scan the
 // collected-event pointer array (@this+0x5b8, count @+0x9b8) for the first event of category `type` (@event+4)
-// whose timestamp (@event+8) is strictly past `t`; return that timestamp, else the default @this+0x9c0. The OG
-// emits the `test count/jle` guard then a do-while walker; the compare is `event->time > t` (FLD time; FCOMP t).
+// whose timestamp (@event+8) is strictly past `t`; return that timestamp, else the default @this+0x9c0.
+// Written as the PS2 twin's plain `for` over events[i]: VC6 rotates it into the OG's `test count/jle` guard +
+// pointer walker itself, and places the found-return after the loop exit exactly as the OG does (a
+// hand-written do-while put that return block in the wrong order: 97.1% vs byte-identical).
 float cEventList::GetNextEventTime(float t, int type) const
 {
-    int count = *(int *)((char *)this + 0x9b8);
-    int i = 0;
-    if (count > 0) {
-        void **p = (void **)((char *)this + 0x5b8);
-        do {
-            void *event = *p;
-            if (*(int *)((char *)event + 4) == type && *(float *)((char *)event + 8) > t)
-                return *(float *)((char *)event + 8);
-            i++;
-            p++;
-        } while (i < count);
+    for (int i = 0; i < eventCount; i++) {
+        cScriptedEvent *event = (cScriptedEvent *)events[i];
+        if (event->m_type == type && event->m_time > t)
+            return event->m_time;
     }
-    return *(float *)((char *)this + 0x9c0);
+    return m_endTime;
 }
 
 // [inferred] cEventList::GetVector  (OG FUN_0047d040, 0x0047d040, 0x27 bytes; inlined on PS2 — no name)
