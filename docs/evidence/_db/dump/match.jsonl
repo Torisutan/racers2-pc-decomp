@@ -2099,6 +2099,7 @@
 [4805472, "src/network/NetworkHelper.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/network/NetworkHelper.cpp:168 cPacketTracker::GetTracker", "2026-11-27T09:05:49", null]
 [4805472, "src/network/NetworkHelper.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:48:47", "raw cleanup 27.11.2026"]
 [4806736, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/ArcticBonusGame.cpp:176 char *tp = (char *)this;"]
+[4806736, "src/bonusgame/ArcticBonusGame.cpp", "base", null, null, 99.6, 100.0, "NEAR-OK", "accept_near", "2026-12-06T12:51:39", "NEAR-OK policy 27.11.2026: skel 99.6 regnorm 99.6 cf 100.0 changed 1/124 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
 [4807360, "src/bonusgame/BonusGamePickups.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamePickups.cpp:384 cBonusPickup::StateActive", "2026-11-27T09:48:06", null]
 [4807360, "src/bonusgame/BonusGamePickups.cpp", "base", null, null, null, null, "BYTE-OK", "match_function_2", "2026-12-03T10:24:54", "_$E6 dyninit g_bpInvBobPeriod: raw-free source, byte-identical vs golden, targets VALUE-OK (0.75 divisor); rematch AMBIGUOUS twin with _$E9"]
 [4807392, "src/bonusgame/BonusGamePickups.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamePickups.cpp:485 cBonusPickup::StateInAir", "2026-11-27T09:48:06", null]

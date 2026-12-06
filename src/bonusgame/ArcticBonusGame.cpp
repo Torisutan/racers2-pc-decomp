@@ -129,19 +129,6 @@ float cArcticBonusGame::BonusGameGravity()
 #include "NPCText.h"        // cNPCTextManager + g_npcTextMgr @0x554490; String24 comes with it
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
-// The racer's world position, slot 21. SAME TU-LOCAL VIEW BonusGamesCommon.cpp declares for exactly this
-// reason: include/LegoRacer.h spells slot 21 `virtual void v21() {}`, and widening it there costs an
-// 11-dir re-gate, so each TU that needs the pointer keeps a cast-only view. See the long note above
-// cBonusGameManager::StateActive in BonusGamesCommon.cpp -- this is that precedent, not a new exception.
-struct cArcticRacerView {
-    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03(); virtual void r04();
-    virtual void r05(); virtual void r06(); virtual void r07(); virtual void r08(); virtual void r09();
-    virtual void r10(); virtual void r11(); virtual void r12(); virtual void r13(); virtual void r14();
-    virtual void r15(); virtual void r16(); virtual void r17(); virtual void r18(); virtual void r19();
-    virtual void r20();
-    virtual Vector *Slot21();     // vtable +0x54 -- the racer's world position
-};
-
 // 0x005343d8 = 0.5f, INTEGER bit-copied into +0x6c (`mov eax,[..]; mov [..],eax`). A literal 0.5f would
 // give an immediate store instead, so this MUST be spelled as a bare `extern float` -- spelling 2 of the
 // three-spelling rule. Arctic's own pooled copy; the base's identical 0.5f lives at 0x0053456c.
@@ -174,8 +161,6 @@ extern "C" void SetGravity4a6020(float magnitude);
 // only the z difference back (`fst [esp+0xc]`, a dead store it keeps) while x and y stay on the FPU.
 int cArcticBonusGame::StateActive(float dt)
 {
-    char *tp = (char *)this;
-
     f64 = f64 - dt;
     if (f64 < g_zero52f2f0) {
         f64 = 0.0f;
@@ -190,14 +175,14 @@ int cArcticBonusGame::StateActive(float dt)
 
     if (f78 != 0) {
         Vector v = m_markerPos;
-        Vector *p = ((cArcticRacerView *)racer)->Slot21();
+        Vector *p = racer->GetPosition();
         float dx = v.x - p->x;
         float dy = v.y - p->y;
         v.z = v.z - p->z;
         if (v.z * v.z + dy * dy + dx * dx < 500.0f) {
-            *(float *)(tp + 0x6c) = *(float *)(tp + 0x6c) - dt;
-            if (*(float *)(tp + 0x6c) < g_zero52f2f0) {
-                *(float *)(tp + 0x6c) = g_pt5_5343d8;
+            m_dropTimer = m_dropTimer - dt;
+            if (m_dropTimer < g_zero52f2f0) {
+                m_dropTimer = g_pt5_5343d8;
                 vslot30();               // slot 30 = DropPickup 0x004974f0 (see BonusGames.h)
             }
         }
