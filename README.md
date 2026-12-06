@@ -23,20 +23,20 @@ matcher compares against.
 *Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **15.9 %** of game code bytes `#####.........................`  
-Byte-identical: **33.2 %** of game functions `##########....................`
+Byte-identical: **33.3 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,398 (33.2 %) | 167,602 (15.9 %) |
+| Byte-identical with the original | 2,399 (33.3 %) | 167,878 (15.9 %) |
 | Reimplemented, accepted near-match | 82 | 21,956 |
-| Written, not yet byte-identical | 780 | 335,543 |
+| Written, not yet byte-identical | 779 | 335,267 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 81 / 65 / 1,388
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 75 / 65 / 1,388
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -220,7 +220,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 26/30 | 70.0 % |
 | `src/racer/LegoRacer.cpp` | 25/34 | 22.0 % |
-| `src/rain/Rain.cpp` | 7/8 | 71.6 % |
+| `src/rain/Rain.cpp` | 8/8 | 100.0 % |
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 11/23 | 28.3 % |

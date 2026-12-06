@@ -1,6 +1,7 @@
 // Rain.cpp — cWorldRain (per-camera rain effect). PS2 twin Rain.cpp / cWorldRain.
 // One instance per player camera, created by cWorldRainManager. Base cEffectRenderer (abstract).
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "Rain.h"
 #include "Overlay.h"          // cOverlay::Free (0x4b2e00)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopObjectSounds (slot 16, vtable +0x40)
@@ -118,7 +119,7 @@ void cWorldRain::Render()
 
 // PC 0x0046d5d0, PAL 0x002f3c10. Split the drop count across up to four cameras,
 // scale for render detail and initialise one effect for each camera. The existing
-// x87 conversion uses the current rounding mode. This row remains FLOOR-NEEDS-ASM.
+// x87 conversion is the dev inline FloatToInt (include/FloatToInt.h, fld/fistp).
 void cWorldRainManager::objSlot4()
 {
     int   detail = gpRenderer->m_detailLevel;
@@ -141,11 +142,7 @@ void cWorldRainManager::objSlot4()
     else if (detail >= 8)
         f = (detail - 8) * 0.2f + 1.0f;
 
-    float scaled = f * (float)n;
-    int   r;
-    __asm { fld   scaled
-            fistp r }
-    init.dropCount = r;
+    init.dropCount = FloatToInt(f * (float)n);
 
     for (int i = 0; i < count; ++i) {
         children[i] = new cWorldRain(&init, (cCamera *)list->GetWorldCamera(i));

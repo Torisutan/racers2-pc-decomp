@@ -39,7 +39,6 @@
    "OFFSET": 7
   },
   "src/builder/BuilderCommon.cpp": {
-   "ASM": 5,
    "CHARARITH": 2,
    "OFFSET": 177
   },
@@ -238,9 +237,6 @@
   "src/racer/LegoRacer.cpp": {
    "CHARARITH": 4,
    "OFFSET": 43
-  },
-  "src/rain/Rain.cpp": {
-   "ASM": 1
   },
   "src/render/Renderer.cpp": {
    "ASM": 3

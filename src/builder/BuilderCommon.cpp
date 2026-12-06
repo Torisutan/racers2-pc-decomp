@@ -1,6 +1,7 @@
 // Builder Common.cpp — cScrollingTextString (PC reconstruction).
 // PS2 oracle: Builder Common.cpp. See include/BuilderCommon.h for layout/anchors. Backend: base.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "BuilderCommon.h"
 #include "Maths.h"        // Quaternion + the extern const PI (CalculateRotationQuat)
 #include <string.h>       // strcmp -> inlined by /O2 /Oi to the 2-byte-at-a-time compare (FindOverlayByName)
@@ -765,9 +766,7 @@ void cScrollingTextString::RepeatString(unsigned short* str, int arg, float f)
     m_width = width;
     int count = 0;
     if (width > gRepeatWidthThreshold) {
-        float t = g_one52f2d0 / width + gRepeatRoundBias;
-        __asm { fld   t
-                fistp count }
+        count = FloatToInt(g_one52f2d0 / width + gRepeatRoundBias);
     }
     while (count > 0) {
         m_textString->CatText(str, 0);
@@ -1069,16 +1068,10 @@ void cScrollingMenu::SetUpCamera()
 
     float fw = (float)g_screenSize->w;
     float fh = (float)g_screenSize->h;
-    int rh, rw, ry, rx;
-
-    { float f = g_IconObjectCamViewPortSize[1] * fh; __asm { fld   f
-                                                             fistp rh } }
-    { float f = g_IconObjectCamViewPortSize[0] * fw; __asm { fld   f
-                                                             fistp rw } }
-    { float f = g_IconObjectCamViewPortPos[1]  * fh; __asm { fld   f
-                                                             fistp ry } }
-    { float f = g_IconObjectCamViewPortPos[0]  * fw; __asm { fld   f
-                                                             fistp rx } }
+    int rh = FloatToInt(g_IconObjectCamViewPortSize[1] * fh);
+    int rw = FloatToInt(g_IconObjectCamViewPortSize[0] * fw);
+    int ry = FloatToInt(g_IconObjectCamViewPortPos[1]  * fh);
+    int rx = FloatToInt(g_IconObjectCamViewPortPos[0]  * fw);
 
     (*(cCamera **)(t + 0x1ec0))->SetDimensions(cRect(rx, ry, rw, rh));
     *(float *)((char *)*(cCamera **)(t + 0x1ec0) + 0x1a4) = 80.0f;
