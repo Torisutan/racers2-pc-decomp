@@ -131,30 +131,27 @@ void cSkeleton::SetHeadMaxViewAngle(float degrees)
 // re-tested after being stored, and the 0x2000000 block that follows is REACHED in the OFF path (the
 // re-test is always false after the bit was cleared) and NEVER reached in the ON path (always true after
 // the bit was set). Both facts are visible in the branch polarities and are reproduced here deliberately.
+// BYTE-IDENTICAL 06.12.2026: that whole idiom is the inlined cObjectControl::SetSleepingRender(int) (LR2.MAP
+// address-less inline) on bitfield m_control.sleepRender, value first -- see cHUDManager::SetHUDArrowEnabled.
 void cSkeleton::SetSkeletonDisplayOff(int on)
 {
-    unsigned f = m_objControl;
     if (on) {
-        if ((f & 8) != 8) {
-            f |= 8;
-            m_objControl = f;
-            if ((f & 8) == 0) {
-                f |= 0x2000000;
-                m_objControl = f;
-            }
+        unsigned int sleep = 1;
+        if (m_control.sleepRender != sleep) {
+            m_control.sleepRender = sleep;
+            if (m_control.sleepRender == 0)
+                m_objControl |= 0x2000000;
         }
         m_skelFlags |= 4;
-        return;
-    }
-    if (f & 8) {
-        f &= ~8u;
-        m_objControl = f;
-        if ((f & 8) == 0) {
-            f |= 0x2000000;
-            m_objControl = f;
+    } else {
+        unsigned int sleep = 0;
+        if (m_control.sleepRender != sleep) {
+            m_control.sleepRender = sleep;
+            if (m_control.sleepRender == 0)
+                m_objControl |= 0x2000000;
         }
+        m_skelFlags &= ~4u;
     }
-    m_skelFlags &= ~4u;
 }
 // cSkeleton::UpdateObject(float)  (OG 0x004c1da0, 0x66; PS2 UpdateObject__9cSkeletonFf 0x21f640,
 // vtable slot 6) -- body-confirmed. Do nothing unless the skeleton is enabled (flag bit 0 of the

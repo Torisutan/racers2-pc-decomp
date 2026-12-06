@@ -106,16 +106,12 @@ void cWeaponThunderBall::UseWeapon()
 {
     state = 5;
 
-    // Read the flags AT the test, not into a local beforehand — otherwise MSVC hoists the load above
-    // the state store at +0x184.
-    if ((m_objControl & 8) != 0) {
-        unsigned int flags = m_objControl & ~8u;
-        m_objControl = flags;
-        // The OG re-tests bit 3 after clearing it (always false) — a source-level clear-then-verify.
-        if ((flags & 8) == 0) {
-            flags |= 0x2000000;
-            m_objControl = flags;
-        }
+    // Wake rendering: the inlined cObjectControl::SetSleepingRender(0) (LR2.MAP address-less inline; see
+    // cHUDManager::SetHUDArrowEnabled). The "re-test after clearing" is that helper's own wake check.
+    if (m_control.sleepRender != 0) {
+        m_control.sleepRender = 0;
+        if (m_control.sleepRender == 0)
+            m_objControl |= 0x2000000;
     }
 
     // Guard FIRST, then set up the walking pointer: the OG tests the racer count before the `lea`, so

@@ -2755,6 +2755,7 @@
 [4988320, "src/skeleton/Skeleton.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T12:54:06", "skeleton spine 27.11.2026"]
 [4988432, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/skeleton/Skeleton.cpp:131 char *b = (char *)this;"]
 [4988432, "src/skeleton/Skeleton.cpp", "base", null, null, 93.3, 100.0, "NEAR-OK", "accept_near", "2026-12-06T12:07:36", "NEAR-OK policy 27.11.2026: skel 93.3 regnorm 30.0 cf 100.0 changed 3/30 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 1, 'DELETE(og)': 0}"]
+[4988432, "src/skeleton/Skeleton.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T13:31:46", null]
 [4988640, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/skeleton/Skeleton.cpp:192 char *t = (char *)this;"]
 [4989568, "src/skeleton/Skeleton.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/skeleton/Skeleton.cpp:35 cSkeleton::ShutDownObject", "2026-11-27T09:05:49", null]
 [4989568, "src/skeleton/Skeleton.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T12:54:05", "skeleton spine 27.11.2026"]
