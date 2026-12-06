@@ -1143,11 +1143,10 @@ void cNumberSelect::FindMenuItemBounds()
     unsigned char *buf = (unsigned char *)m_buf;
     m_text->SetText(buf, 1, 0.0f);
 
-    sPoint mn, mx;
+    sPoint mn = m_text->position;
+    sPoint mx = m_text->position;
     float w = m_text->cachedWidth;
-    mx = m_text->position;
-    mn = m_text->position;
-    mx.x = mx.x + w;   // `+=` MEASURED INERT (exactly 95.8%, same composition) -- reverted
+    mx.x = mx.x + w;   // `+=` and `w + mx.x` measured inert
     float bottom = m_text->GetStringHeight() + mx.y;
 
     if (mn.x < boundsMin.x)
