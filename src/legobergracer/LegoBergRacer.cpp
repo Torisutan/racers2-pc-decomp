@@ -149,17 +149,15 @@ struct cBergWalkerTick {
 //   `0.0f < w` instead of `w > 0.0f` cost 9.3 points and both control-flow diffs).
 void cLegoBergRacer::ModeStanding(float dt)
 {
-    if (((cBergRacerCtrl *)this)->GetControlData(0)->m_buttons & 0x100)
+    cControlData edge = *GetControlData(0);
+    if (edge.m_driving.accelerate)
         ChangeBergMode(10);
-
-    if (m_runBlend > g_zero52f2f0) {
-        float w = m_runBlend - m_IdleToRunFade * dt;
-        m_runBlend = w;
-        if (w < g_zero52f2f0)
+    if (m_runBlend > 0.0f) {
+        m_runBlend -= m_IdleToRunFade * dt;
+        if (m_runBlend < 0.0f)
             m_runBlend = 0.0f;
     }
-
-    m_animMaster->SetManualParameters(0, 1.0f, g_one52f2d0 - m_runBlend, 0.0f);
+    m_animMaster->SetManualParameters(0, 1.0f, 1.0f - m_runBlend, 0.0f);
     m_animMaster->SetManualParameters(1, m_runScale, m_runBlend, 0.0f);
 }
 

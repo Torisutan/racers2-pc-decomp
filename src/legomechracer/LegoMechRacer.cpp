@@ -119,19 +119,16 @@ extern float g_1pt20000005_5316b4;   // 0x005316b4 (the stand-blend decay rate; 
 // 86.0%), so no codegen flag reaches it either. Left as the best shape.
 void cLegoMechRacer::ModeStanding(float dt)
 {
-    int edge = *(int *)GetControlData(0);
-    if ((edge & 0x100) != 0)
+    cControlData edge = *GetControlData(0);
+    if (edge.m_driving.accelerate)
         ChangeMechMode(7);
-
-    float *blend = &m_standBlend;
-    if (*blend > g_zero52f2f0) {
-        *blend = *blend - g_1pt20000005_5316b4 * dt;
-        if (*blend < g_zero52f2f0)
-            *blend = 0.0f;
+    if (m_standBlend > 0.0f) {
+        m_standBlend -= g_1pt20000005_5316b4 * dt;
+        if (m_standBlend < 0.0f)
+            m_standBlend = 0.0f;
     }
-
-    m_animMaster->SetManualParameters(0, 1.0f, g_one52f2d0 - *blend, 0.0f);
-    m_animMaster->SetManualParameters(1, m_runScale, *blend, 0.0f);
+    m_animMaster->SetManualParameters(0, 1.0f, 1.0f - m_standBlend, 0.0f);
+    m_animMaster->SetManualParameters(1, m_runScale, m_standBlend, 0.0f);
 }
 
 // cLegoMechRacer::ShutdownFootsteps()  (OG 0x00447120, 0x61 bytes; PS2 0x00331670) -- stop the mech's 6 looping

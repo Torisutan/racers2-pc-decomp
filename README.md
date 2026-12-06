@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **15.6 %** of game code bytes `#####.........................`  
-Byte-identical: **33.0 %** of game functions `##########....................`
+Byte-identical: **15.7 %** of game code bytes `#####.........................`  
+Byte-identical: **33.1 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,383 (33.0 %) | 165,330 (15.6 %) |
+| Byte-identical with the original | 2,385 (33.1 %) | 165,648 (15.7 %) |
 | Reimplemented, accepted near-match | 80 | 21,387 |
-| Written, not yet byte-identical | 797 | 338,384 |
+| Written, not yet byte-identical | 795 | 338,066 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -157,9 +157,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/laptimer/LapTimer.cpp` | 15/17 | 75.8 % |
 | `src/laser/Laser.cpp` | 7/9 | 29.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
-| `src/legobergracer/LegoBergRacer.cpp` | 15/17 | 70.0 % |
+| `src/legobergracer/LegoBergRacer.cpp` | 16/17 | 77.2 % |
 | `src/legocheats/LegoCheats.cpp` | 4/7 | 38.4 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 18/19 | 82.8 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 19/19 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 5/5 | 100.0 % |
