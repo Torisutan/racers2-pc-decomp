@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/collision/ScShell.cpp", "opus-lead", null, "2026-12-06T23:22:19", "2026-12-07T01:52:19"]
+["src/menu_items/MenuItems.cpp", "opus-lead", null, "2026-12-06T23:21:49", "2026-12-07T01:51:49"]
+["src/reverb/cReverbArea.cpp", "opus-lead", null, "2026-12-06T23:21:19", "2026-12-07T01:51:19"]
