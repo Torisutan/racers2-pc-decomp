@@ -24,11 +24,10 @@ struct cScriptActor {
     float m_queuedSpeed;            // +0x40  SetNextAnim queued speed
     float m_queuedDuration;         // +0x44  SetNextAnim queued duration
     int   m_anim48;                 // +0x48  Initialise 0
-    int   m_anim4c;                 // +0x4c  Initialise 0
+    float m_anim4c;                 // +0x4c  Initialise 0; SetNextAnim queues while it is < 0.4 (fcomp)
     float m_anim50;                 // +0x50
     int   m_anim54;                 // +0x54  Initialise 0
-    float m_animSpeed0;             // +0x58  Initialise 1.0f
-    float m_animSpeed1;             // +0x5c  Initialise 1.0f
+    float m_animSpeed[2];           // +0x58  per-slot play speed (Initialise 1.0f; SetNextAnim [slot])
     float m_manualSpeed0;           // +0x60  SetManualSpeed(0, ..)
     float m_manualSpeed1;           // +0x64  SetManualSpeed(1, ..)
     int   m_expression;             // +0x68  SetNextExpression (Initialise 10)

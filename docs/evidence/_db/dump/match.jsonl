@@ -1766,6 +1766,7 @@
 [4703088, "src/events/ScriptActor.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptActor.cpp:359 cScriptActor::EndScript", "2026-11-27T09:05:49", null]
 [4703088, "src/events/ScriptActor.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:03:41", null]
 [4704128, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptActor.cpp:484 char *t = (char *)this;"]
+[4704128, "src/events/ScriptActor.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T17:35:14", null]
 [4704368, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptActor.cpp:341 ((cSplineSkeleton *)*(void **)((char *)this + 0x7c))->SetSplineAndSkeleton(spline, *(cSkeleton **)th"]
 [4704512, "src/events/ScriptActor.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptActor.cpp:341 cScriptActor::StartMotion", "2026-11-27T09:05:49", null]
 [4704512, "src/events/ScriptActor.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:03:43", null]

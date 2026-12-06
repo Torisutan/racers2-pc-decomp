@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **15.7 %** of game code bytes `#####.........................`  
+Byte-identical: **15.8 %** of game code bytes `#####.........................`  
 Byte-identical: **33.1 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,388 (33.1 %) | 166,319 (15.7 %) |
+| Byte-identical with the original | 2,389 (33.1 %) | 166,551 (15.8 %) |
 | Reimplemented, accepted near-match | 80 | 21,387 |
-| Written, not yet byte-identical | 792 | 337,395 |
+| Written, not yet byte-identical | 791 | 337,163 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,426
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,415
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -127,7 +127,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EngineLinking.cpp` | 1/1 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 1/1 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 1/1 | 100.0 % |
-| `src/events/ScriptActor.cpp` | 10/14 | 45.7 % |
+| `src/events/ScriptActor.cpp` | 11/14 | 61.5 % |
 | `src/events/ScriptedEventList.cpp` | 18/28 | 42.8 % |
 | `src/events2/ScriptedEvents.cpp` | 49/52 | 81.4 % |
 | `src/explosion/ExplosionEffects.cpp` | 17/32 | 16.5 % |

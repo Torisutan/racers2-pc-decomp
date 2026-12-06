@@ -163,11 +163,11 @@ void cScriptActor::StartScript()
     am->InitAnimIntoSlot(m_animName, 0);
     float d0 = am->Elem(0)->m_speed;
     m_manualSpeed0 = d0;
-    m_animSpeed0 = 1.0f;
+    m_animSpeed[0] = 1.0f;
     am->InitAnimIntoSlot(m_animName, 1);
     float d1 = am->Elem(1)->m_speed;
     m_manualSpeed1 = d1;
-    m_animSpeed1 = 1.0f;
+    m_animSpeed[1] = 1.0f;
     float d2 = am->Elem(0)->m_entry->length;
     m_anim50 = d2;
 
@@ -435,27 +435,25 @@ extern float g_pt40000001_5331b8;   // 0x005331b8 (= 0.4f) blend-window threshol
 // parameter is a real float (PS2 SetManualBlend__11cAnimMasterFf), so the blend below is a float.
 void cScriptActor::SetNextAnim(String24 &name, float speed, float duration)
 {
-    char *t = (char *)this;
-    if (*(float *)(t + 0x4c) < g_pt40000001_5331b8) {
-        *(String24 *)(t + 0x28) = name;
-        *(float *)(t + 0x40) = speed;
-        *(float *)(t + 0x44) = duration;
-        *(int *)(t + 0x48) = 1;
+    if (m_anim4c < 0.4f) {
+        *(String24 *)m_queuedName = name;   // POD char[0x18] member, see ScriptActor.h
+        m_queuedSpeed = speed;
+        m_queuedDuration = duration;
+        m_anim48 = 1;
         return;
     }
-    cAnimMaster *am = *(cAnimMaster **)(*(char **)t + 0x1e4);
-    am->InitAnimIntoSlot((char *)&name, *(int *)(t + 0x54));
+    cAnimMaster *am = m_skeleton->m_animMaster;
+    am->InitAnimIntoSlot((char *)&name, m_anim54);
     float blend = 1.0f;
-    if (*(int *)(t + 0x54) != 1)
+    if (m_anim54 != 1)
         blend = 0.0f;
     am->SetManualBlend(blend);
-    if (duration == g_zero52f2f0)
-        *(int *)(t + 0x50) = (int)(*(float *)(*(int *)(*(int *)((char *)am + 0x90
-                                    + *(int *)(t + 0x54) * 4) + 4) + 0x144) / speed - g_pt40000001_5331b8);
+    if (duration == 0.0f)
+        m_anim50 = am->Elem(m_anim54)->m_entry->length / speed - 0.4f;
     else
-        *(int *)(t + 0x50) = *(int *)&duration;
-    *(int *)(t + 0x4c) = 0;
-    am->SetManualSpeed(*(int *)(t + 0x54), speed);
-    *(float *)(t + 0x58 + *(int *)(t + 0x54) * 4) = speed;
-    *(int *)(t + 0x54) = (*(int *)(t + 0x54) == 0);
+        m_anim50 = duration;
+    m_anim4c = 0.0f;
+    am->SetManualSpeed(m_anim54, speed);
+    m_animSpeed[m_anim54] = speed;
+    m_anim54 = (m_anim54 == 0);
 }

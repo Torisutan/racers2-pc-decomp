@@ -104,7 +104,7 @@
    "OFFSET": 6
   },
   "src/events/ScriptActor.cpp": {
-   "OFFSET": 28
+   "OFFSET": 17
   },
   "src/events/ScriptedEventList.cpp": {
    "CHARARITH": 2,
