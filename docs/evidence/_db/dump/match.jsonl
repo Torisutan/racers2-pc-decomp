@@ -2186,6 +2186,7 @@
 [4820592, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:905 cSandyBonusGame::UpdateMapHUDItems", "2026-11-27T09:05:49", null]
 [4820592, "src/bonusgame/SandyBonusGame.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:16:42", null]
 [4820960, null, "base", null, null, 98.8, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 2/80 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
+[4820960, "src/bonusgame/SandyBonusGame.cpp", "base", null, null, 98.8, 100.0, "NEAR-OK", "accept_near", "2026-12-06T20:00:20", "NEAR-OK policy 27.11.2026: skel 98.8 regnorm 98.8 cf 100.0 changed 2/80 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4821248, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:152 cSandyBonusGame::MakeThePassengerSitDown", "2026-11-27T09:05:49", null]
 [4821248, "src/bonusgame/SandyBonusGame.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:15:54", null]
 [4821312, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:222 cSandyBonusGame::MakeThePassengerStandUpAgain", "2026-11-27T09:05:49", null]

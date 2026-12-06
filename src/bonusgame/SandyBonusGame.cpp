@@ -8,6 +8,7 @@
 #include "ScreenFades.h"   // cEffectScreenFades::ScreenFade 0x00478dd0 (plan row 25: was cEventTarget::FireScreenFade)
 #include "WalkerSkeleton.h"   // cWalkerSkeleton -- the passengers held in m_pickups (+0x1e4 anim, +0x2e8 seed)
 #include "LegoBricks.h"       // cGeneralStatic -- the drop-off markers in m_targets
+#include "LegoNormalRacer.h"  // cLegoNormalRacer::m_car -- the taxi (racer +0x1f8)
 
 // [inferred] view of the +0xe8 sound emitter: DropAllPickups vcalls its slot-13 (vtable +0x34) stop leg.
 struct cSandyEmitterView {
@@ -437,12 +438,10 @@ void cSandyBonusGame::StateDroppingOff(float dt)
 // Plain literals -- VC6 pools them itself and emits the memory-operand fadd/fsub.
 void cSandyBonusGame::PutThePassengerInTheTaxi()
 {
-    void *passenger = ((void **)((char *)this + 0x98))[f1f8];
-    Quaternion *q = ((cSandyXformFullView *)(*(char **)(*(char **)((char *)this + 0xe0) + 0x1f8) + 0x58))
-                        ->GetQuaternion();
+    cWalkerSkeleton *passenger = (cWalkerSkeleton *)m_pickups[f1f8];
+    Quaternion *q = ((cLegoNormalRacer *)racer)->m_car->GetQuaternion();
 
-    const Vector *seat = (const Vector *)gpRaceData
-                             ->m_players[*(int *)(*(char **)((char *)this + 0xe0) + 0x58)].m_seat;
+    const Vector *seat = (const Vector *)gpRaceData->m_players[racer->m_playerSlot].m_seat;
     Vector v = *seat;
     v.x += 1.2f;
     v.y += 0.2f;
@@ -452,18 +451,16 @@ void cSandyBonusGame::PutThePassengerInTheTaxi()
     m = *q;
     v *= m;
 
-    Vector *p = ((cSandyXformFullView *)(*(char **)(*(char **)((char *)this + 0xe0) + 0x1f8) + 0x58))
-                    ->GetPosition();
+    Vector *p = ((cLegoNormalRacer *)racer)->m_car->GetPosition();
     v.x = v.x + p->x;
     v.y = v.y + p->y;
     v.z = v.z + p->z;
 
-    cSandyXformFullView *node = (cSandyXformFullView *)((char *)passenger + 0x58);
-    node->SetPosition(v);
-    node->SetOrientation(*q);
-    ((cSandyPassengerView *)passenger)->SetForwardDirFromQuat(*q);
-    *(int *)((char *)passenger + 0x2e8) = 0;
-    cCollisionSystem::DisableCollisions(*(cCollisionObject **)((char *)passenger + 0x60));
+    passenger->SetPosition(v);
+    passenger->SetOrientation(*q);
+    passenger->SetForwardDirFromQuat(*q);
+    passenger->m_seed2e8.value = 0;
+    cCollisionSystem::DisableCollisions(passenger->m_collObj);
 }
 
 #include "ScriptTriggerManager.h"   // cTriggerManager::Instance (0x0047e360) -- owns the shared marker @+0x7c
