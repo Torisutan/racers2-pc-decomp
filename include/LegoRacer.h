@@ -166,7 +166,7 @@ struct cLegoRacer : cObject {
     int  m_forcedMaterial;                         // +0x1cc  -1 = none
     int  m_sounds[6];                              // +0x1d0..+0x1e7  sound handles (RemoveSounds)
     cGeneralMobile *m_mobile;                      // +0x1e8  the racer's current vehicle mobile
-    // +0x1ec/+0x1f0 (01.12.2026, Minifigs.cpp raw cleanup): cLegoSkeleton::Helper_451800 0x00451800 starts the
+    // +0x1ec/+0x1f0 (01.12.2026, Minifigs.cpp raw cleanup): cLegoSkeleton::SetFeedback 0x00451800 starts the
     // +0x1f0 object's slot-14 effect (100.0f, 0.5f) once and latches +0x1ec = 1, stops it (slot 21) and clears
     // +0x1ec when m_rageStrength <= 0. Names [inferred]; the +0x1f0 class is the polymorphic view
     // cSkelPhysCtlV (Minifigs.cpp), only slots 14/21 known.

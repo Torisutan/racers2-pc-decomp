@@ -112,9 +112,9 @@ struct cLegoSkeleton : cWalkerSkeleton {
     // the PC body writes cLegoMiniFig::hitPos through it. It is the minifig riding this skeleton.
     struct cLegoMiniFig *m_minifig;   // +0x39c
 
-    // 0x00451800 -- the rumble/force-feedback tick UpdatePhysics calls. [NO NAME CLAIMED]. The float arg is DEAD
-    // (nothing reads it) but must exist for `ret 4`. Was defined on the cast-only view cLegoSkelPhysView.
-    void Helper_451800(float unusedSpeed);
+    // 0x00451800 -- LR2.MAP SetFeedback__13cLegoSkeletonFf (address-less: the PS2 inlines it into
+    // UpdatePhysics). The rumble/force-feedback tick; the float arg (speed) is unread on PC but kept (`ret 4`).
+    void SetFeedback(float speed);
 };
 typedef char cLegoSkeleton_size_is_0x3a0[(sizeof(cLegoSkeleton) == 0x3a0) ? 1 : -1];
 void operator delete(void *p);          // 0x004a41b0

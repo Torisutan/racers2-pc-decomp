@@ -835,7 +835,7 @@ cLegoSkeleton::cLegoSkeleton(sInitSkeleton &init)
 // to 0x00451960) -- the target of the `@88@` adjustor thunk 0x00451a80 above, secondary slot 11.
 //
 // **ALL FOUR GUARDS JUMP TO THE SAME LABEL (0x00451953)** -- verified by computing each displacement,
-// not assumed. So the trailing Helper_452fc0() call is UNCONDITIONAL and this is a nested if-chain, NOT
+// not assumed. So the trailing cWalkerSkeleton::UpdatePhysics() call is UNCONDITIONAL and this is a nested if-chain, NOT
 // four early returns. Writing it as `if (...) return;` would put that call inside the guarded region.
 //
 // `[esi+0x39c]` is cLegoSkeleton's OWN first member: sizeof(cWalkerSkeleton) is 0x39c and
@@ -862,10 +862,6 @@ cLegoSkeleton::cLegoSkeleton(sInitSkeleton &init)
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
 
-struct cLegoSkelPhysView {
-    int  Helper_452fc0();              // 0x00452fc0 [declared-only; __thiscall, nullary]
-};
-
 int cLegoSkeleton::UpdatePhysics()
 {
     if (_unk300 == 0) {
@@ -878,18 +874,15 @@ int cLegoSkeleton::UpdatePhysics()
             cLegoRacer *r = m_minifig->racer;
             if (r != 0) {
                 Vector *v = &r->m_mobile->m_vel;
-                Helper_451800((float)sqrt(v->x * v->x + v->y * v->y + v->z * v->z) * 2.2374146f);
+                SetFeedback((float)sqrt(v->x * v->x + v->y * v->y + v->z * v->z) * 2.2374146f);
             }
         }
     }
-    // VC6 makes C4716 ("must return a value") a hard ERROR, so a `return` is unavoidable. `return 0;`
-    // would cost an `xor eax,eax` the OG does not have. Returning the trailing call's result costs
-    // NOTHING -- eax already holds it when the epilogue runs, which is exactly the OG's tail.
-    // [INFERENCE, not attested: this makes 0x00452fc0 an int-returning thiscall.]
-    return ((cLegoSkelPhysView *)this)->Helper_452fc0();
+    // 0x00452fc0 = cWalkerSkeleton::UpdatePhysics (PS2 sibling 0x34b9f0): the base-class update.
+    return cWalkerSkeleton::UpdatePhysics();
 }
 
-// cLegoSkelPhysView::Helper_451800(float)  (OG 0x00451800, 0xd0 bytes, NO padding -- 0x004518d0 is
+// cLegoSkeleton::SetFeedback(float)  (OG 0x00451800, 0xd0 bytes, NO padding -- 0x004518d0 is
 // UpdatePhysics above). `mov edi,ecx` = __thiscall; BOTH exits are `ret 4`. Defined on the view rather
 // than on cLegoSkeleton because the view is already what the call site casts to, and Minifigs.h stays
 // untouched. The class is still cLegoSkeleton: this reads `[edi+0x39c]`, the same own-dword.
@@ -928,17 +921,7 @@ struct cSkelPhysCtlV {                 // B->[0x1f0]; only slots 14/21 are real
     virtual void Slot21();                   // byte 0x54
 };
 
-struct cSkelPhysIterV {                            // 0x004b7f60's result
-    cSkelPhysObjV *Helper_4b7dd0();                // 0x004b7dd0 [declared-only; nullary thiscall]
-};
-
-struct cSkelPhysFinderV {                          // the object whose pointer lives at 0x0054a330
-    cSkelPhysIterV *Helper_4b7f60(void *node, int a, int b, int c);   // 0x004b7f60 [declared-only]
-};
-
-extern cSkelPhysFinderV *g54a330;                  // 0x0054a330
-
-void cLegoSkeleton::Helper_451800(float unusedSpeed)
+void cLegoSkeleton::SetFeedback(float speed)
 {
     cLegoMiniFig *a = m_minifig;
     if (a != 0) {
