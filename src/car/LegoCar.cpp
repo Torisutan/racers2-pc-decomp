@@ -631,10 +631,10 @@ void cLegoCar::RepairTheCarTotally()
 // and kick FixCar(t).
 void cLegoCar::NotifyPitFix(float t)
 {
-    if (f_2ac == g_zero52f2f0)
+    if (f_2ac == 0.0f)
         soundObjects[5]->StartSound();   // pit-hum sound
     f_2ac = gPitFixTimer;
-    if (f_2a8 == g_zero52f2f0) {
+    if (f_2a8 == 0.0f) {
         f_2a8 = 0.1f;
         f_2a4 = t;
         FixCar(t);
