@@ -27,16 +27,16 @@ Byte-identical: **33.0 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,380 (33.0 %) | 164,931 (15.6 %) |
+| Byte-identical with the original | 2,381 (33.0 %) | 165,026 (15.6 %) |
 | Reimplemented, accepted near-match | 78 | 21,106 |
-| Written, not yet byte-identical | 802 | 339,064 |
+| Written, not yet byte-identical | 801 | 338,969 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,450
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,447
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -145,7 +145,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 2/3 | 32.3 % |
-| `src/gamecontrol/GameControl.cpp` | 22/29 | 48.4 % |
+| `src/gamecontrol/GameControl.cpp` | 23/29 | 50.0 % |
 | `src/gamedata/CarLockData.cpp` | 25/28 | 86.0 % |
 | `src/gamedata/GameData.cpp` | 1/2 | 15.9 % |
 | `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |

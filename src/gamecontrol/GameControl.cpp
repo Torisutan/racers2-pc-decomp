@@ -175,8 +175,8 @@ void cGameManager::DestroyWorld()
     cd.a = 0;
     cd.b = 0;
     g_controlInterface->ReadController(this, &cd, 0, 1);
-    ((cSoundSystem2 *)cSoundInterface::GetSoundSystem(1))->s07(-1);
-    ((cSoundSystem2 *)cSoundInterface::GetSoundSystem(1))->s20(0);
+    cSoundInterface::GetSoundSystem(1)->UpdateSound(0xffffffff);
+    cSoundInterface::GetSoundSystem(1)->vp20(0);
 }
 
 // cGameManager::DestroyFoyer()  (OG 0x00409880, 0xc1 bytes; PS2 0x2ba800) -- tear down the foyer world:
@@ -783,23 +783,18 @@ void cGameManager::ReinitialiseObjectsAndManagers()
 // every vendored backend elides it. Documented genuine "delete-null-check elision" floor. Not blessed.
 void cGameManager::DestroyCameras()
 {
-    cCameraObj **p = (cCameraObj **)((char *)this + 0xec);
-    int i = 3;
-    do {
-        cCameraObj *cam = *p;
-        if (cam != 0) {
-            if (*(int *)((char *)cam + 0x34c) != 0) {
-                cSoundSystem2 *ss = (cSoundSystem2 *)cSoundInterface::GetSoundSystem(1);
-                ss->StopSoundsForObject(*p);
-                *(int *)((char *)cam + 0x34c) = 0;
+    for (int i = 2; i >= 0; i--) {
+        if (m_cameras[i] != 0) {
+            cCamera *cam = m_cameras[i];
+            if (cam->_unk34c != 0) {
+                cSoundInterface::GetSoundSystem(1)->ListenerRemove(m_cameras[i]);
+                cam->_unk34c = 0;
             }
-            cam->ShutDown();
+            cam->objSlot7();
             delete cam;
-            *p = 0;
+            m_cameras[i] = 0;
         }
-        p--;
-        i--;
-    } while (i != 0);
+    }
 }
 
 #include "LoadingScreens.h"       // cLoadingScreensManager: SetLoadingProgress / Update / End

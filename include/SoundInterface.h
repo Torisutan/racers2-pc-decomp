@@ -36,6 +36,8 @@ struct cSoundInterface {
     virtual void vp20(int a);                        // slot 20 (+0x50): bonus-game Restart passes 2 (PS2 vcall +0x58, arg 2)
     virtual void vp21(); virtual void vp22(); virtual void vp23();
     virtual void Stop();                             // slot 24 (vtable +0x60)
+    virtual void vp25(); virtual void vp26(); virtual void vp27(); virtual void vp28();
+    virtual void ListenerRemove(void *listener);     // slot 29 (+0x74): PS2 vtable entry 0x0039d34c -> ListenerRemove__18cPS2SoundInterfaceFPv
 
     static cSoundInterface *GetSoundSystem(int quality);   // FUN_004af2f0 (PS2 0x002cdf70) — singleton getter
     static int GetReverbType();                            // 0x0043dcd0 (PS2 0x356fb0) — impl in cReverbArea.cpp

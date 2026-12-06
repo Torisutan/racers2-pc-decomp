@@ -68,25 +68,6 @@ typedef char cScreenPrint_size_is_0x68[(sizeof(cScreenPrint) == 0x68) ? 1 : -1];
 
 #include "Camera.h"   // cCamera spine (SetCameraActive @0x004ba3b0)
 
-// Polymorphic camera object for the teardown path: slot0 = scalar-deleting dtor, slot7 (+0x1c) =
-// ShutDown; sound-active flag @+0x34c.
-struct cCameraObj {
-    virtual ~cCameraObj();              // slot 0 (scalar deleting dtor; `delete cam` guards on null)
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void ShutDown();            // slot 7  (+0x1c)
-};
-// Sound system view reaching slot 29 (+0x74) = stop-sounds-for-object.
-struct cSoundSystem2 {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07(int a);   // slot 7 (+0x1c)
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void StopSound(int handle);   // slot 15 (+0x3c)
-    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual void s20(int a); virtual void s21() {} virtual void s22() {} virtual void s23() {}   // slot 20 (+0x50)
-    virtual void s24() {} virtual void s25() {} virtual void s26() {} virtual void s27() {}
-    virtual void s28() {} virtual void StopSoundsForObject(cCameraObj *cam);   // slot 29 (+0x74)
-};
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "FlameTrail.h"   // cEffectFlameTrails spine (owner: Flame Trail.cpp); Reset() @0x00476040
 
