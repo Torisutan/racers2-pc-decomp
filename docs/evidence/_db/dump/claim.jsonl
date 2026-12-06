@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:PoolConstants.h", "opus-lead", null, "2026-12-06T21:32:38", "2026-12-07T00:02:38"]
-["src/characterbuilder/CharacterBuilder.cpp", "opus-lead", null, "2026-12-06T21:28:26", "2026-12-06T23:58:26"]
-["src/effects/FlameTrail.cpp", "opus-lead", null, "2026-12-06T21:28:10", "2026-12-06T23:58:10"]
