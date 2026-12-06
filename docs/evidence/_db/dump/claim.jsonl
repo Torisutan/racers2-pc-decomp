@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:LightTable.h", "opus-lead", null, "2026-12-06T22:36:08", "2026-12-07T01:06:08"]
+["src/render/Rendering.cpp", "opus-lead", null, "2026-12-06T22:36:21", "2026-12-07T01:06:21"]
+["src/waveforms/Waveforms.cpp", "opus-lead", null, "2026-12-06T22:36:18", "2026-12-07T01:06:18"]

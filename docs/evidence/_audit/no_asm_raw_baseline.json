@@ -3,9 +3,6 @@
   "include/Explosion.h": {
    "CHARARITH": 1
   },
-  "include/LightTable.h": {
-   "ASM": 2
-  },
   "include/ScriptedEvents.h": {
    "OFFSET": 2
   },

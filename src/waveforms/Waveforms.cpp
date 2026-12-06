@@ -88,11 +88,10 @@ float cWaveFormInvSaw::PhaseEvaluate(float phase)
 //   f14 -= (float)round(f14 - 0.5f);     // wrap to [0,1): the PS2 twin spells it as +-0.49999 rounding,
 //                                        // the PC as a hand-written FLD/FISTP (round-to-nearest) -> floor
 //   return <shape>(f14);                 // the PhaseEvaluate body without the +f14 addend
-// The PC head is FLD [EBP+8] / FISTP [EBP-4] / FILD [EBP-4] inside an EBP frame: that is the tree's FTOI
-// `__asm` macro (include/LightTable.h), which forces the frame pointer and needs no /QIfist. The
-// (f14 - 0.5f) temporary is stored back into the dead `t` argument slot ([EBP+8]) because __asm reads it
-// from memory. 0.5f is the shared pool scalar g_half52f408 (0x0052f408).
-#include "LightTable.h"   // FTOI(I, F) -- inline-asm round-to-int
+// The PC head is FLD [EBP+8] / FISTP [EBP-4] / FILD [EBP-4] inside an EBP frame: the inlined dev helper
+// FloatToInt (include/FloatToInt.h; the PS2 twin's +-0.49999 is the same helper's PS2 body). VC6 parks
+// the (f14 - 0.5f) argument in the dead `t` slot ([EBP+8]). 0.5f is the pool scalar g_half52f408.
+#include "FloatToInt.h"   // FloatToInt (attested header inline, fld/fistp)
 
 extern float g_neg1_52f2d4;   // 0x0052f2d4 (= -1.0f), TU-local per the non-shared pool convention
                               // (src/circularthing/CircularThing.cpp:23)
@@ -108,10 +107,8 @@ extern float g_neg1_52f2d4;   // 0x0052f2d4 (= -1.0f), TU-local per the non-shar
 // cWaveFormSin::Evaluate(float)  (OG 0x0047aef0, 0x3c; PS2 0x0035CEB0)
 float cWaveFormSin::Evaluate(float t)
 {
-    int i;
     f14 = t * f10 + f0c;
-    t = f14 - g_half52f408;
-    FTOI(i, t)
+    int i = FloatToInt(f14 - g_half52f408);
     f14 = f14 - (float)i;
     return (float)sin(f14 * gWaveTwoPi) * f08 + f04;
 }
@@ -119,10 +116,8 @@ float cWaveFormSin::Evaluate(float t)
 // cWaveFormSaw::Evaluate(float)  (OG 0x0047b090, 0x3c; PS2 0x0035D2C0) -- tail = Saw::PhaseEvaluate shape.
 float cWaveFormSaw::Evaluate(float t)
 {
-    int i;
     f14 = t * f10 + f0c;
-    t = f14 - g_half52f408;
-    FTOI(i, t)
+    int i = FloatToInt(f14 - g_half52f408);
     f14 = f14 - (float)i;
     return (f14 * 2.0f - g_one52f2d0) * f08 + f04;
 }
@@ -130,10 +125,8 @@ float cWaveFormSaw::Evaluate(float t)
 // cWaveFormInvSaw::Evaluate(float)  (OG 0x0047b0f0, 0x3c; PS2 0x0035D3C0) -- FSUBR: 1 - 2x.
 float cWaveFormInvSaw::Evaluate(float t)
 {
-    int i;
     f14 = t * f10 + f0c;
-    t = f14 - g_half52f408;
-    FTOI(i, t)
+    int i = FloatToInt(f14 - g_half52f408);
     f14 = f14 - (float)i;
     return (g_one52f2d0 - f14 * 2.0f) * f08 + f04;
 }
@@ -161,10 +154,8 @@ float cWaveFormSquare::PhaseEvaluate(float phase)
 // cWaveFormSquare::Evaluate(float)  (OG 0x0047aff0, 0x59; PS2 0x0035D1A0)
 float cWaveFormSquare::Evaluate(float t)
 {
-    int i;
     f14 = t * f10 + f0c;
-    t = f14 - g_half52f408;
-    FTOI(i, t)
+    int i = FloatToInt(f14 - g_half52f408);
     f14 = f14 - (float)i;
     if (f14 < g_half52f408)
         return g_neg1_52f2d4 * f08 + f04;

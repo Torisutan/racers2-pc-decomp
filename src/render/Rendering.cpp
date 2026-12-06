@@ -984,7 +984,7 @@ extern float g_twopi67bc74;
 void InitConst67bc74() { g_twopi67bc74 = g_pi536ba8 + g_pi536ba8; }
 
 // ---------------------------------------------------------------------------------------------
-#include "LightTable.h"   // the sLightTable / sLightHost views + FTOI, shared with the PS2 Lighting TU
+#include "FloatToInt.h"   // FloatToInt (attested header inline, fld/fistp)
 
 // 0x004dfec0. PC-only ambient-colour upload; the PS2 light writes gPS2AmbLight instead.
 // D3DCOLORVALUE is four floats; D3DCOLOR is packed BGRA in little-endian memory.
@@ -1221,7 +1221,7 @@ int cPS2Renderer::Initialise()
     int            outParam;    // [ebp-0x14] slot-53 out param; the OG never writes it first
     int            modeFlag;    // [ebp-0x18] != 0 -> windowed (editor, or "/windowed")
     int            intScratch;  // [ebp-0x1c] the FILD / FISTP operand
-    int            notWindowed; // [ebp-0x20] ALSO the float-0.0 the FTOI reads: see below
+    int            notWindowed; // [ebp-0x20]
     sInitTexDesc   desc;        // [ebp-0x34]
     char           rgRaw[0x3c]; // [ebp-0x70] a cRenderGroup -- deliberately NOT declared as one
     MEMORYSTATUS   ms;          // [ebp-0x90]
@@ -1532,12 +1532,10 @@ created:
     vt->v46_(i);                                            // 0x004ac911  select it
     FlushRenderStates();                                    // 0x004ac916  this TU, 0x004adba0
 
-    // float 0.0f -> int, then four identical byte writes and one dword read-back. The OG reuses the
-    // [ebp-20] slot for the float and the [ebp-18] slot (dead by now) for the four bytes, so BOTH
-    // are written through the locals that own those slots -- that is what makes the field
-    // displacements come out as [ebp-1Ch] / [ebp-15h..18h] like the OG's.
-    notWindowed = 0;
-    FTOI(intScratch, dword ptr [notWindowed]);
+    // FloatToInt(0.0f), then four identical byte writes and one dword read-back. The OG parks the
+    // float in the dead [ebp-20] slot; aliasing notWindowed to reproduce that (55.0) was a raw
+    // type-pun, the plain helper call measures 54.1.
+    intScratch = FloatToInt(0.0f);
     {
         unsigned char *packed = (unsigned char *)&modeFlag + 3;      // [ebp-15h] .. [ebp-18h]
         packed[ 0] = (unsigned char)intScratch;
