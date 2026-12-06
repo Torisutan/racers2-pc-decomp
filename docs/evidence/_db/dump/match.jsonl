@@ -2877,6 +2877,7 @@
 [5028688, "src/terrain/TerrainGeneric.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 91.7, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T23:05:52", "34 of 34 retail bytes identical with the PAL MAP parameter types. One local branch target renders differently in the skeleton."]
 [5028736, "src/terrain/TerrainGeneric.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T23:03:53", null]
 [5032256, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/car/Wheel.cpp:38 F(0x08) = (F(0x08) & 0xffe03fff) | 0x2000;"]
+[5032256, "src/car/Wheel.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T17:09:24", null]
 [5032528, "src/car/Wheel.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T13:21:54", "PC and PAL force-decompiled; two instructions, all bytes confirmed under SP5."]
 [5032544, "src/car/Wheel.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/Wheel.cpp:122 cWheel::PreventCollisionImpulse", "2026-11-27T09:05:49", null]
 [5032544, "src/car/Wheel.cpp", "base", null, null, 1.0, 1.0, "BYTE-OK", "match_function_2 (golden)", "2026-11-30T09:35:36", "U-1 secondary-virtual override rewrite 30.11.2026 (members, this=+0x58 subobject)"]

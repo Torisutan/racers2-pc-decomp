@@ -320,21 +320,22 @@ int cWheel::GetObjectSize()
 // state, seed the ground-distance sentinels (+0x268/+0x26c/+0x270 = -100223.0) and copy +0x228 -> +0x264.
 void cWheel::InitialiseObject()
 {
-    ((cGeneralMobile *)this)->InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0 (real base)
-    F(0x08) = (F(0x08) & 0xffe03fff) | 0x2000;
-    *(Vector *)((char *)this + 0x240) = Vector(0.0f, 0.0f, 0.0f);
-    F(0x23c) = 0;
-    F(0x258) = 0;
-    F(0x25c) = 0;
-    F(0x260) = 0;
-    F(0x280) = 0;
-    F(0x1f4) = 0;
-    F(0x27c) = 0;
-    F(0x278) = 0;
-    F(0x274) = 0;
-    F(0x284) = 0;
-    F(0x264) = F(0x228);
-    *(Vector *)((char *)this + 0x268) = Vector(-99999.0f, -99999.0f, -99999.0f);
+    cGeneralMobile::InitialiseObject();
+    unsigned int *pf = &m_objControl;
+    *pf = (*pf & 0xffe01fff) | 0x2000;   // control field @bits 13..20 = 1 (PS2 mask)
+    m_contactNormal = Vector(0.0f, 0.0f, 0.0f);
+    m_lastContactFrame = 0;
+    m_contactDistance = 0.0f;
+    m_wheelAngle = 0.0f;
+    m_f260 = 0.0f;
+    m_contactOwner = 0;
+    m_requestedParent = 0;
+    m_partnerWheel = 0;
+    m_contactAge = 0;
+    m_grounded = 0;
+    m_f284 = 0.0f;
+    m_suspensionLength = m_restLength;
+    m_wheelOffset = Vector(-99999.0f, -99999.0f, -99999.0f);
 }
 
 // cRegisterWheel::MakeGameObj(int, void*)  (OG 0x004cd750, 0x25 bytes) — allocate a cWheel (0x294 = its
