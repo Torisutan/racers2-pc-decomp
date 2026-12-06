@@ -286,9 +286,6 @@
   "src/terrain/TerrainGeneric.cpp": {
    "OFFSET": 5
   },
-  "src/terrainocclusion/TerrainOclusion.cpp": {
-   "OFFSET": 8
-  },
   "src/textbox/TextBox.cpp": {
    "CHARARITH": 1,
    "OFFSET": 2

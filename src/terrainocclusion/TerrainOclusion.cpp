@@ -52,9 +52,11 @@ cOcclusionDeterminer::~cOcclusionDeterminer()
 #include "Maths.h"   // Vector / Matrix / Quaternion -- Matrix::operator=(Quaternion),
                      // Vector::operator*=(const Matrix&) 0x004a4e00
 
-// [inferred] the per-grid corner source held at cOcclusionDeterminer+0xcc: seeds `out` with the
-// eight local-space corners of one grid cell.
+// cOcclusionGridInfo (PS2 SetupCornersWithIncrement__18cOcclusionGridInfoFP6Vectorf): one grid cell's
+// record. cOcclusionDeterminer::grids[0] is an array of them -- both binaries index it `* 0x20` -- and
+// SetupCornersWithIncrement seeds `out` with the cell's eight local-space corners. Fields not yet mapped.
 struct cOcclusionGridInfo {
+    char m_data[0x20];                                         // record contents, unread by modelled code
     void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 [declared-only]
 };
 
@@ -66,20 +68,18 @@ struct cOcclusionGridInfo {
 // hoisting it out would be the obvious "improvement" and could never byte-match.
 int cOcclusionDeterminer::GetWorldGridCoordinates(int gx, int gz, Vector *out)
 {
-    unsigned int shift = *(unsigned int *)((char *)this + 0xf4);
-    int index = (gx >> shift) + ((gz >> shift) << *(unsigned int *)((char *)this + 0xa8));
-    ((cOcclusionGridInfo *)(*(char **)((char *)this + 0x68) + index * 0x20))
-        ->SetupCornersWithIncrement(out, *(float *)((char *)this + 0xcc));
+    grids[0][(gx >> m_levelShift) + ((gz >> m_levelShift) << m_rowShift)]
+        .SetupCornersWithIncrement(out, m_cellIncrement);
     int     n = 8;
     Vector *p = out;
     do {
         Matrix m;
-        m = *(const Quaternion *)((char *)this + 0x34);
+        m = m_orientation;
         *p *= m;
         n--;
-        p->x = p->x + *(float *)((char *)this + 0x10);
-        p->y = p->y + *(float *)((char *)this + 0x14);
-        p->z = p->z + *(float *)((char *)this + 0x18);
+        p->x = p->x + m_position.x;
+        p->y = p->y + m_position.y;
+        p->z = p->z + m_position.z;
         p++;
     } while (n != 0);
     return 1;

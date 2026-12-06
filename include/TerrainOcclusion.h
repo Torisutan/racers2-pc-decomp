@@ -8,6 +8,7 @@
 
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys / FreeMemory (0x4a3ed0 / 0x4a4150)
 
+#include "Maths.h"   // Vector / Quaternion (the determiner's world placement)
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // [inferred] cObject::IsVisible indexes eight-byte records, then packed two-bit
@@ -18,16 +19,28 @@ struct sOcclusionResultTable {
 };
 
 // cOcclusionDeterminer — the terrain occlusion state. Only the fields the destructor frees are mapped.
+struct cOcclusionGridInfo;        // 0x20-byte per-cell record (Terrain Oclusion.cpp)
 struct cOcclusionDeterminer {
-    char   pad00[0x68];
-    void  *grids[(0xac - 0x68) / 4];   // +0x68..+0xab  (inline grid-info buffer array; grids[0..count-1] freed)
+    char   pad00[0x10];
+    // Layout from GetWorldGridCoordinates (PC 0x004d5c30 / PS2 0x30fa50, identical offsets). Names [inferred].
+    Vector     m_position;             // +0x10  world translation added to every corner
+    char       pad1c[0x34 - 0x1c];
+    Quaternion m_orientation;          // +0x34  world rotation (Matrix = Quaternion per corner)
+    char       pad44[0x68 - 0x44];
+    // Per-level grid-info arrays; grids[0] is indexed as cOcclusionGridInfo records (stride 0x20). Sixteen
+    // slots: +0xa8 is NOT a seventeenth pointer but the z-shift both binaries read as a shift count.
+    cOcclusionGridInfo *grids[16];     // +0x68..+0xa7 (grids[0..count-1] freed by the dtor)
+    unsigned int m_rowShift;           // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
     void  *bufac;                      // +0xac  buffer (unconditional free)
     sOcclusionResultTable *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910
     int    unknownb4;                     // +0xb4, not read by this consumer
     void  *bufb8;                      // +0xb8  buffer (unconditional free)
     char   padbc[0xc0 - 0xbc];
     int    count;                      // +0xc0  live grid count
-    char   padc4[0xf8 - 0xc4];
+    char   padc4[0xcc - 0xc4];
+    float  m_cellIncrement;            // +0xcc  passed to SetupCornersWithIncrement
+    char   padd0[0xf4 - 0xd0];
+    unsigned int m_levelShift;         // +0xf4  world-grid -> level-0 cell shift (gx >> m_levelShift)
     void  *buff8;                      // +0xf8  buffer (conditional free)
     char   padfc[0x100 - 0xfc];
     void  *buf100;                     // +0x100 buffer (conditional free)
