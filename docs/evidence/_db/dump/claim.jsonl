@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:BonusGames.h", "opus-lead", null, "2026-12-06T12:29:11", "2026-12-06T14:59:11"]
+["hdr:SoundInterface.h", "opus-lead", null, "2026-12-06T12:29:15", "2026-12-06T14:59:15"]
+["src/bonusgame/BonusGamesCommon.cpp", "opus-lead", null, "2026-12-06T12:28:09", "2026-12-06T14:58:09"]

@@ -128,7 +128,9 @@ struct cBonusGameManager : cObject {
     int           field60;               // +0x60  story-award event (StateOutro/EndPause branch)
     float         f64;                   // +0x64  (= f68)
     float         f68;                   // +0x68  a distance/threshold (Restart sets)
-    char          pad6C[0x70 - 0x6c];    // +0x6c..0x6f
+    float         m_dropTimer;           // +0x6c  [inferred] near-marker drop pacer: StateActive counts it down by
+                                         //        dt while the racer is within range of m_markerPos and, on expiry,
+                                         //        re-arms it (0.5) and fires slot 30; Begin/Restart zero it
     int           f70;                   // +0x70
     int           f74;                   // +0x74  score (Sandy RemoveMinifigAndUpdateScore bumps)
     int           f78;                   // +0x78  pickup-collected counter (ProcessPickup bumps)

@@ -32,7 +32,8 @@ struct cSoundInterface {
     virtual void StopObjectSounds(void *obj);        // slot 16 (vtable +0x40) [inferred] — free every sound owned by obj (TODO: confirm PS2 name)
     virtual cSoundEffect *SfxGetSound(void *owner, String24 *name); // slot 17, PAL 0x2ce730
     virtual void vp18(); virtual void vp19();
-    virtual void vp20(); virtual void vp21(); virtual void vp22(); virtual void vp23();
+    virtual void vp20(int a);                        // slot 20 (+0x50): bonus-game Restart passes 2 (PS2 vcall +0x58, arg 2)
+    virtual void vp21(); virtual void vp22(); virtual void vp23();
     virtual void Stop();                             // slot 24 (vtable +0x60)
 
     static cSoundInterface *GetSoundSystem(int quality);   // FUN_004af2f0 (PS2 0x002cdf70) — singleton getter

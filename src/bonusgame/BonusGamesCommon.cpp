@@ -355,6 +355,8 @@ int cBonusGameManager::StateEndPause(float dt)
 // extracted it into 0x00497780, which has no PS2 name of its own. Body-confirmed vs PS2 0x314bc0
 // (PS2 racer slot +0x7c == PC +0x74, the documented PS2 slot = PC + 8).
 #include "Foyer.h"                    // cFadeHost / cFader + g_fadeHost @0x005544a0 (fader @+0x58, DoFade 0x00478dd0)
+#include "SecondaryEffectsManager.h"   // cSecondaryEffectsManager::m_effect (+0x58) -> cEffectScreenFades
+#include "ScreenFades.h"             // cEffectScreenFades::ScreenFade(int,float) 0x00478dd0 (PS2 ScreenFade__18cEffectScreenFadesFif)
 #include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 ALIASES ResetTimer)
 
 // 0x00534558 -- a float READ FROM MEMORY (`fld [0x534558]` / `fstp [esp]`) and passed as DoFade's time
@@ -363,27 +365,9 @@ int cBonusGameManager::StateEndPause(float dt)
 // the tree or the oracle attests it; address-named. TODO name it when a writer turns up.
 extern float g_1_534558;   // 0x00534558
 
-// Local CAST-ONLY view of the sound system for Restart's two vcalls. SoundInterface.h's canonical
-// cSoundSystem models these two slots as ARG-LESS placeholders (vp11/vp20), and widening them there
-// would force a re-gate of 11 src dirs plus every transitive includer -- so this TU keeps its own view
-// and reaches the same object by cast (a cast-only view adds no symbol). Slot INDICES are what matter;
-// the names are deliberately positional because nothing attests their semantics.
-struct cBGSoundSys {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10();
-    virtual void Slot11(int a);   // vtable +0x2c  [INFERRED, positional]
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void Slot20(int a);   // vtable +0x50  [INFERRED, positional]
-};
-
-// 0x00433050 -- a cHUDManager method (receiver is g_hudManager) taking one cLegoRacer*. NOT attested:
-// it sits immediately before the attested ClearAllHUDs 0x00433090, which on PS2 is preceded by
-// GetHUDForRacer(cLegoRacer*) -- but the bodies DISAGREE, so the PC/PS2 order does not hold here.
-// 0x00433050 is a VOID scan (walks the HUD array @this+0x58, count @+0x60, looking for an entry whose
-// +0x58 == 7) while GetHUDForRacer RETURNS a cHUD*. Placeholder name, cast-only view, flagged INFERRED.
-struct cBGHudScan { void Fn433050(void *racer); };   // 0x00433050
+// Begin/Restart reach the sound system through cSoundInterface (slot 11 MasterPauseSounds, slot 20 vp20(int):
+// PS2 Restart vcalls +0x58 with 2) and the HUD through cHUDManager 0x00433050 (declared in Hud.h, placeholder
+// name there; PS2 Restart calls GetHUDForRacer__11cHUDManagerFP10cLegoRacer at this point -- see Hud.h note).
 
 // The intro-script names Begin picks between, and the "-script" command-line override. Declared as extern
 // arrays (the GameControl.cpp precedent) so this TU pushes the OG's own .rdata addresses rather than
@@ -412,18 +396,18 @@ extern "C" void GetLevelNameOverride(char *opt, char *dst, int n);    // 0x004b4
 void cBonusGameManager::Begin(int arg)
 {
     double fadeTime = g_1_534558;
-    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(2, (float)fadeTime);
-    ((cBGSoundSys *)cSoundInterface::GetSoundSystem(1))->Slot11(0);
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, (float)fadeTime);
+    cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
     stateTimer = 0.0f;
-    *(int *)((char *)this + 0x6c) = 0;
+    m_dropTimer = 0.0f;
     f74 = 0;
     f78 = 0;
     f7c = arg;
     field60 = 0;
-    *(int *)((char *)this + 0xf0) = 0;
+    m_countdownIdx = 0;
     racer = gpRaceData->m_racers[0];
-    ((cBGHudScan *)gTheGameManager.m_hudMgr)->Fn433050(racer);
-    ((cCamera *)*(void **)((char *)racer + 0xa8))->SetCameraActive();
+    gTheGameManager.m_hudMgr->StartHUDOfMode7(racer);
+    racer->m_camera->SetCameraActive();
     racer->FreezePlayer(1);
 
     if (gpRaceData->m_storyActive != 0) {
@@ -474,17 +458,17 @@ void cBonusGameManager::Restart()
     // `fld dword [0x534558]` / `push ecx` / `fstp dword [esp]`. Passing the float global directly lets
     // MSVC take its one-instruction bitwise shortcut (`mov eax,[m]` / `push eax`) and skip the FPU.
     double fadeTime = g_1_534558;
-    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(2, (float)fadeTime);
-    ((cBGSoundSys *)cSoundInterface::GetSoundSystem(1))->Slot20(2);
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, (float)fadeTime);
+    cSoundInterface::GetSoundSystem(1)->vp20(2);
     stateTimer = 0.0f;
-    *(int *)((char *)this + 0x6c) = 0;
+    m_dropTimer = 0.0f;
     f74 = 0;
     f78 = 0;
     field60 = 0;
-    *(int *)((char *)this + 0xf0) = 0;
+    m_countdownIdx = 0;
     racer = gpRaceData->m_racers[0];
-    ((cBGHudScan *)gTheGameManager.m_hudMgr)->Fn433050(racer);
-    ((cCamera *)*(void **)((char *)racer + 0xa8))->SetCameraActive();
+    gTheGameManager.m_hudMgr->StartHUDOfMode7(racer);
+    racer->m_camera->SetCameraActive();
     racer->FreezePlayer(1);
     // VC6 function-local static: the guard byte at 0x006ff500 bit 0 gates the ctor + atexit(0x004038d0)
     // registration, then the object at 0x006ff520 is reset unguarded. The ctor(int) ALIASES ResetTimer
@@ -501,7 +485,7 @@ void cBonusGameManager::Restart()
     statePhase = 1;
     field158 = 0;
     racer->FreezePlayer(1);
-    ((cBGSoundSys *)cSoundInterface::GetSoundSystem(1))->Slot11(0);
+    cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
 }
 
 // cBonusGameManager::CheckForNewRecordTime()  (OG 0x00497780, 0xa0 bytes) -- the compare-and-store block
@@ -681,13 +665,11 @@ extern float g_pt5_53456c;        // 0x0053456c = 0.5f (INTEGER-copied into +0x6
 
 int cBonusGameManager::StateActive(float dt)
 {
-    char *tp = (char *)this;
-
     f64 = f64 - dt;
-    if (f64 < g_bgCountdownTable[*(int *)(tp + 0xf0)]) {
+    if (f64 < g_bgCountdownTable[m_countdownIdx]) {
         ((cBGCountdownSfx *)soundRefEC)->Slot7(2.0f);
         ((cBGCountdownSfx *)soundRefEC)->Slot13();
-        ++*(int *)(tp + 0xf0);
+        ++m_countdownIdx;
     }
 
     if (f64 < g_zero52f2f0) {
@@ -722,9 +704,9 @@ int cBonusGameManager::StateActive(float dt)
         float dy = v.y - p->y;
         v.z = v.z - p->z;
         if (v.z * v.z + dy * dy + dx * dx < 500.0f) {
-            *(float *)(tp + 0x6c) = *(float *)(tp + 0x6c) - dt;
-            if (*(float *)(tp + 0x6c) < g_zero52f2f0) {
-                *(float *)(tp + 0x6c) = g_pt5_53456c;
+            m_dropTimer = m_dropTimer - dt;
+            if (m_dropTimer < g_zero52f2f0) {
+                m_dropTimer = g_pt5_53456c;
                 vslot30();
             }
         }
