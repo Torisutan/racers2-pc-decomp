@@ -9,7 +9,8 @@
 // cObject::GetcObject(const String24&, int, cLayerMask*) - the by-name object-instance lookup (PS2
 // GetcObject__7cObjectFRC8String24iP10cLayerMask). Compiled __cdecl on PC (three pushed args, `add esp,0xc`
 // at the call site), so it is declared as a free function here; the reloc is masked either way.
-extern "C" void *GetcObject_004a37f0(const String24 &name, int flag, void *layerMask);   // 0x004a37f0
+struct cLayerMask;
+extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 // The 32-byte all-zero .data global the OG passes to String24::String24(const char*) when it builds the
 // "is this name unset?" comparison temp. Its SOURCE NAME IS UNKNOWN (not in LR2.MAP), so it is named after
@@ -191,7 +192,7 @@ cRegisterSplineSkeleton RegisterSplineSkeleton;   // 0x0067bb00
 //     as one `goto` target it instead DUPLICATES the tail at the second site.
 void cSplineSkeleton::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10 (real base init)
+    cObject::InitialiseObject();
     sInitSplineSkeleton *init = (sInitSplineSkeleton *)m_objInit;
     m_splineName = init->splineName;
     m_skeletonName = init->skeletonName;
@@ -205,7 +206,7 @@ void cSplineSkeleton::InitialiseObject()
     m_flags |= 0x20;
     return;
 haveSpline:
-    m_spline = (cSpline *)GetcObject_004a37f0(m_splineName, 1, 0);
+    m_spline = (cSpline *)EnsureGetcObject(m_splineName, 1, 0);
     {
         String24 t(DAT_553888);
         if (!(m_skeletonName == t))
@@ -214,7 +215,7 @@ haveSpline:
     m_flags |= 0x20;
     return;
 haveSkeleton:
-    m_skeleton = (cSkeleton *)GetcObject_004a37f0(m_skeletonName, 1, 0);
+    m_skeleton = (cSkeleton *)EnsureGetcObject(m_skeletonName, 1, 0);
     {
         cAtomPhysics *sub = m_skeleton->m_physics;
         int on = 1;
