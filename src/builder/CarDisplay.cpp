@@ -43,7 +43,8 @@ void cCarDisplay::ShutDown()
 
     for (int k = 35; k >= 0; k--)
         DestroyALegoBrick(m_bricks[k]);
-    cMemorySystem::GetMemorySys()->FreeMemory(m_bricks);
+    cMemorySystem *mem = cMemorySystem::GetMemorySys();
+    mem->FreeMemory(m_bricks);
 }
 
 

@@ -23,19 +23,19 @@ matcher compares against.
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **16.0 %** of game code bytes `#####.........................`  
-Byte-identical: **33.3 %** of game functions `##########....................`
+Byte-identical: **33.4 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,406 (33.3 %) | 168,793 (16.0 %) |
+| Byte-identical with the original | 2,407 (33.4 %) | 168,887 (16.0 %) |
 | Reimplemented, accepted near-match | 85 | 22,380 |
-| Written, not yet byte-identical | 769 | 333,928 |
+| Written, not yet byte-identical | 768 | 333,834 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-06)
+- Last full byte-accuracy gate: PASS (2026-12-07)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 51 / 65 / 1,388
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
@@ -72,7 +72,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
 | `src/brick/LegoBricks.cpp` | 13/14 | 64.2 % |
 | `src/builder/BuilderCommon.cpp` | 29/46 | 22.5 % |
-| `src/builder/CarDisplay.cpp` | 1/3 | 15.0 % |
+| `src/builder/CarDisplay.cpp` | 2/3 | 30.2 % |
 | `src/camera/Camera.cpp` | 27/35 | 31.2 % |
 | `src/camera/CinematicCamera.cpp` | 6/9 | 26.6 % |
 | `src/camera/CinematicOperator.cpp` | 21/30 | 45.2 % |
