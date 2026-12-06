@@ -17,9 +17,10 @@ matcher compares against.
 | `tools/` | the match / audit pipeline (VC6 compile, instruction-level diff vs the original, byte-accuracy gate) |
 | `docs/evidence/_db/dump/` | the project ledger (functions, match verdicts, PC/PS2 pairings) as JSONL |
 
+<!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-06 from the project ledger by `tools/publish_mirror.py`.*
+*Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **15.5 %** of game code bytes `#####.........................`  
 Byte-identical: **32.8 %** of game functions `##########....................`
@@ -295,6 +296,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
 
 </details>
+<!-- STATUS:END -->
 
 ## Method in one paragraph
 
