@@ -4,6 +4,7 @@
 // LR2.MAP names both enum types. Enumerator spellings are [inferred].
 // The PC and PAL race-light draw select 5 before particle setup and 6 after the last submission.
 enum eRenderPipeline {
+    RENDER_PIPELINE_0 = 0,   // cParticleManager::Render resets the pipeline first [inferred spelling]
     RENDER_PIPELINE_BEGIN_PARTICLES = 5,
     RENDER_PIPELINE_END_PARTICLES = 6,
     // PAL SetRenderPipeline maps 14 to the closing phase for the currently open pipeline.

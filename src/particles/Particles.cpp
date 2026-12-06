@@ -28,24 +28,12 @@ int cParticleManager::GetObjectSize()
 //      reloads accordingly (the un-hoisting lever, 26a/26j/27j).
 //  (3) THE `dt` PARAMETER IS DEAD. It is never read -- the OG only balances it with `ret 4`.
 //
-// The dispatch is `mov eax,[ecx]` / `call dword ptr [eax+4]` = VTABLE SLOT 1 on the renderer. Since
-// cEffectRenderer is opaque in the header (only pointers are ever stored), the slot is reached through
-// a .cpp-LOCAL placeholder-virtual view rather than by giving the shared type virtuals it must not have.
-struct cEffectRendererVt {
-    virtual void Slot0();          // slot 0 -- unused here, present only to place Update at +4
-    virtual void Update();         // slot 1 -- `call dword ptr [eax+4]`
-    virtual void Render();         // slot 2 -- `call dword ptr [eax+8]` (added 28q; appending a slot
-                                   // AFTER Update cannot move Update's +4, so the byte-matched
-                                   // UpdateObject above is unaffected -- the gate confirms it)
-};
 
 #include "Renderer.h"        // cRenderer spine
-#include "RenderBatchVT.h"   // cRenderBatchVT -- placeholder view of cRenderer's vtable; SetBatchMode @+0x124
+#include "RenderCache.h"     // cRenderCache::Render (groupedCache)
+#include "EffectRenderer.h"  // cEffectRenderer::Render / Update
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
-// The object hanging off gpRenderer+0x80, reached only through its vtable SLOT 1. Its class is
-// unattributed, so this stays a .cpp-local placeholder view rather than an invented name.
-struct sParticleBatchTargetVt { virtual void Slot0(); virtual void Slot1(); };
 
 // cParticleManager::Render()  (OG 0x004bd3f0, 0x8e = 46 insns, no padding -- the row's size was flagged
 // UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting; vtable slot 2).
@@ -62,26 +50,26 @@ struct sParticleBatchTargetVt { virtual void Slot0(); virtual void Slot1(); };
 void cParticleManager::Render()
 {
     cRenderer *r = gpRenderer;
-    ((cRenderBatchVT *)r)->SetBatchMode(0);
-    *(int *)((char *)r + 1224) = 0;
-    *(int *)((char *)r + 1228) = 0;
-    ((sParticleBatchTargetVt *)*(void **)((char *)r + 0x80))->Slot1();
-    if (*(int *)((char *)r + 1224) != 0)
-        ((cRenderBatchVT *)r)->SetBatchMode(14);
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
+    r->SetRenderPipeline(RENDER_PIPELINE_0);
+    r->_unk4c8 = 0;
+    r->currentObject = 0;
+    r->groupedCache->Render();
+    if (r->_unk4c8 != 0)
+        r->SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
     cEffectRenderer **pp = renderers;
     for (int i = 0; i < rendererCount; ++i, ++pp)
-        ((cEffectRendererVt *)*pp)->Render();
+        (*pp)->Render();
 
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(6);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
 int cParticleManager::UpdateObject(float dt)
 {
     cEffectRenderer **pp = renderers;
     for (int i = 0; i < rendererCount; ++i, ++pp)
-        ((cEffectRendererVt *)*pp)->Update();
+        (*pp)->Update();
     return 1;
 }
 
