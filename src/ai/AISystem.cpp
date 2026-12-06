@@ -1091,11 +1091,7 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
     sec = *(cAISection **)(t + win * 4 + 0x58);
 }
 
-// One 36-byte record in the cAISection table copied from the init block. [TU-LOCAL INVENTED TYPE --
-// only its SIZE is evidence: the OG copies 8 of them with `mov ecx,9; rep movsd` and `add 36`.]
-struct sAISecRec { int w[9]; };
-
-// cAISection::InitialiseObject()  (OG 0x004b56e0, 0x10c bytes) -- run the cObject base, copy the init
+// cAISection::InitialiseObject()  (OG 0x004b56e0, 0xee bytes) -- run the cObject base, copy the init
 // block's fields and two tables into the section, then look the section's named object up through the
 // layer mask and register with the supervisor.
 //
@@ -1108,40 +1104,32 @@ struct sAISecRec { int w[9]; };
 // consequence of the copy, not a source shape -- a plain `for` reproduces it.
 void cAISection::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();          // 0x004a2f10
-
-    char *tp = (char *)this;
-    char *ip = *(char **)(tp + 0x44);
-
-    *(int *)(tp + 0x5c)   = *(int *)(ip + 0x34);
-    *(short *)(tp + 0xa0) = *(short *)(ip + 0x78);
-    *(short *)(tp + 0xa2) = *(short *)(ip + 0x7a);
-    *(int *)(tp + 0xa4)   = *(int *)(ip + 0x7c);
-
+    cObject::InitialiseObject();
+    sInitAISection *init = (sInitAISection *)m_objInit;
+    m_id = init->id;
+    m_sA0 = init->sA0;
+    m_sA2 = init->sA2;
+    m_fA4 = init->fA4;
     int i;
-    // Two parallel dword streams 28 bytes apart, copied together in one 8-iteration loop.
     for (i = 0; i < 8; i++) {
-        *(int *)(tp + 0x60 + i * 4) = *(int *)(ip + 0x38 + i * 4);
-        *(int *)(tp + 0x80 + i * 4) = *(int *)(ip + 0x58 + i * 4);
+        m_links[i] = init->links[i];
+        m_links2[i] = init->links2[i];
     }
     for (i = 0; i < 8; i++)
-        *(sAISecRec *)(tp + 0xa8 + i * 36) = *(sAISecRec *)(ip + 0x80 + i * 36);
-
+        m_nodes[i] = init->nodes[i];
     if (cApplication::GetApp()->IsEditor() == 0) {
-        unsigned char layer = (unsigned char)(*(unsigned int *)ip >> 5);
-        // 16x MEASURED INERT: replacing this loop with an intrinsic `memset(&mask, 0, sizeof(mask))`
-        // changed NOTHING (85.9%, 75 insns, same composition, same first divergence). This loop ALREADY
-        // compiles to `mov ecx,8; lea edi; rep stosd` -- the zero-init was never the problem.
+        unsigned char layer = init->control.m_layer;
+        // cLayerMask(unsigned char), inlined (PS2 0x2c3200 inlines it too; out-of-line copy 0x0043d260)
         cLayerMask mask;
-        int k;
-        for (k = 0; k < 8; k++)
-            mask.bits[k] = 0;
-        if (layer != 252) {
+        unsigned int fill = 0;
+        if (layer == 252)
+            fill = 0xffffffff;
+        for (int k = 0; k < 8; k++)
+            mask.bits[k] = fill;
+        if (layer != 252)
             mask.FlipLayer(layer);
-            void *obj = KS_GetcObject(*(const String24 *)(ip + 0x1c), 1, &mask);
-            *(void **)(tp + 0x58) = obj;
-            ((cAISupervisor *)obj)->RegisterAISection(this);
-        }
+        m_obj58 = KS_GetcObject(init->owner, 1, &mask);
+        ((cAISupervisor *)m_obj58)->RegisterAISection(this);
     }
 }
 

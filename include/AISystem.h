@@ -269,7 +269,8 @@ struct cAISection : cObject {
     // +0xa0.. ADDED 02.12.2026 (Car AI.cpp raw cleanup): cCarAIObject::IAmStuckHelpMe / UpdateObject index
     // a node record at +0xa8 + idx*0x24. PAL InitialiseObject 0x002c3200 copies eight 36-byte records,
     // with two 16-bit fields at the end of each. Names [inferred].
-    int     _unkA0;                  // +0xa0
+    short   m_sA0;                   // +0xa0  copied from init +0x78 (PS2 halfword copy) [meaning TODO]
+    short   m_sA2;                   // +0xa2  copied from init +0x7a
     float   m_fA4;                   // +0xa4  read as a float by cCarAIObject::UpdateObject [meaning TODO]
     struct sAINode {
         Vector pos;                  // +0x00
@@ -281,11 +282,22 @@ struct cAISection : cObject {
     } m_nodes[8];                    // +0xa8..+0x1c7
     cAISection(sInitAISection &init);            // 0x004b5680 [declared-only ctor; masked reloc]
     int GetObjectSize();                         // 0x004b56d0 (PS2 cAISection::GetObjectSize) -- return 0x1c8
-    // 0x004b56e0, 0x10c bytes. Size RE-DERIVED 16u: the recorded 0x16b ran 0x5f bytes into the NEXT
-    // function; the true terminator is a bare `c3` (zero args, matching the name) at 0x004b57eb, reached
-    // by an internal `jmp` over eleven bytes of INTERIOR alignment padding.
+    // 0x004b56e0, 0xee bytes (re-derived 06.12.2026): ends at the `c3` at 0x004b57cd. The `jmp` at
+    // 0x004b57d0 is the separate static-initializer thunk row (-> 0x004b57e0), not part of this body.
     void InitialiseObject();                     // 0x004b56e0
 };
+// sInitAISection -- the spawn block cAISection::InitialiseObject copies from (m_objInit). Offsets from
+// PS2 InitialiseObject__10cAISectionFv 0x2c3200 / PC 0x004b56e0. Names [inferred].
+struct sInitAISection : sInitCObject {
+    int   id;                        // +0x34
+    int   links[8];                  // +0x38
+    int   links2[8];                 // +0x58
+    short sA0;                       // +0x78
+    short sA2;                       // +0x7a
+    float fA4;                       // +0x7c
+    cAISection::sAINode nodes[8];    // +0x80
+};
+typedef char _chk_sInitAISection_nodes[(offsetof(sInitAISection, nodes) == 0x80) ? 1 : -1];
 typedef char _chk_cAISection_nodes[(offsetof(cAISection, m_nodes) == 0xa8) ? 1 : -1];
 typedef char _chk_sAINode_size[(sizeof(cAISection::sAINode) == 0x24) ? 1 : -1];
 typedef char _chk_cAISection_size[(sizeof(cAISection) == 0x1c8) ? 1 : -1];
