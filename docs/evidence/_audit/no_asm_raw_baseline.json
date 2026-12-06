@@ -131,9 +131,6 @@
   "src/file/IDXFileSystem.cpp": {
    "OFFSET": 1
   },
-  "src/firework/FireWorks.cpp": {
-   "OFFSET": 2
-  },
   "src/flare/cFlare.cpp": {
    "OFFSET": 1
   },

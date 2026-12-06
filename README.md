@@ -27,16 +27,16 @@ Byte-identical: **33.2 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,392 (33.2 %) | 166,858 (15.8 %) |
+| Byte-identical with the original | 2,393 (33.2 %) | 166,896 (15.8 %) |
 | Reimplemented, accepted near-match | 82 | 21,956 |
-| Written, not yet byte-identical | 786 | 336,287 |
+| Written, not yet byte-identical | 785 | 336,249 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,396
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 87 / 65 / 1,394
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -135,7 +135,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
-| `src/firework/FireWorks.cpp` | 13/17 | 23.2 % |
+| `src/firework/FireWorks.cpp` | 14/17 | 24.4 % |
 | `src/flare/cFlare.cpp` | 7/9 | 53.0 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |

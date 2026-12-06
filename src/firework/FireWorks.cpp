@@ -70,7 +70,7 @@ struct cFireWork {
     };
     int   m_texture;             // +0x464  handle passed to cRenderer::UnloadTexture(h, 1) by Shutdown (39q).
                                  //         DESCRIPTIVE ROLE ONLY -- the name is ours, not attested.
-    void *m_field468;            // +0x468  the manager's IN-USE test: a free slot is the one with 0 here
+    int   m_active;              // +0x468  in use; the manager picks a slot with 0 here, SwitchFireWorks sets it to bool(enable) [inferred name]
     float m_field46c;            // +0x46c  the manager stamps MakeFireWork's 2nd argument here (object ends)
 
     cFireWork();                             // 0x00474330 (PS2 __ct__9cFireWorkFv -- ORACLE-ATTESTED)
@@ -192,7 +192,7 @@ void cFireWork::Shutdown()
 // because ebx is pinned to the zero constant and esi/edi are consumed by the block copy.
 void cFireWork::GetParticles(const Vector &pos)
 {
-    m_field468 = 0;
+    m_active = 0;
     m_pos = pos;
     m_f2c = 0;
     m_nextTrail = 0;
@@ -435,7 +435,7 @@ void cFireWork::SetNextTrailParticle(Vector pos)
 // every offset and every constant are right; only the schedule is not.
 //
 // TWO SOURCE SHAPES WERE MEASURED AND REJECTED, so do not "simplify" this back into either:
-//   - `while ((*p)->m_field468 != 0) { i++; p++; if (i >= 4) return; }` with the tail after the loop:
+//   - `while ((*p)->m_active != 0) { i++; p++; if (i >= 4) return; }` with the tail after the loop:
 //     71.4% / 44.4% on BOTH base and pack -- VC6 rotates it and duplicates the loop head.
 //   - declaring `int i` BEFORE `p`: 41.9% on pack, 14.6% on base -- the declaration order flips the whole
 //     allocation (VC6 copies `this` into eax and counts in edx, where the OG counts in eax and walks ecx).
@@ -446,7 +446,7 @@ void cFireWorkManager::MakeFireWork(const Vector &pos, float scale)
     cFireWork **p = m_fireworks;
     int i = 0;
     do {
-        if ((*p)->m_field468 == 0) {
+        if ((*p)->m_active == 0) {
             (*p)->m_field46c = scale;
             (*p)->GetParticles(pos);
             return;
@@ -456,20 +456,16 @@ void cFireWorkManager::MakeFireWork(const Vector &pos, float scale)
     } while (i < 4);
 }
 
-// FUN_00475b80 -- record the enable flag (+0x10) then set each firework's +0x468 "active" flag to
-// bool(enable).
+// cFireWorkManager::SwitchFireWorks(int)  (OG 0x00475b80; PS2 0x349bf0) -- record the enable flag (m_running)
+// then set each firework's m_active to bool(enable).
 void cFireWorkManager::SwitchFireWorks(int enable)
 {
-    cFireWork **p = m_fireworks;                        // p walks this (ecx); m_running @ p+0x10
-    *(int *)((char *)p + 0x10) = enable;                // m_running = enable via the walk pointer
-    unsigned int active = (unsigned int)(enable != 0);  // xor edx,edx; test; setne dl
-    int i = 4;
-    do {
-        cFireWork *fw = *p;
-        p++;
-        i--;
-        *(unsigned int *)((char *)fw + 0x468) = active;
-    } while (i != 0);
+    // Statement shape from the PS2 twin SwitchFireWorks__16cFireWorkManagerFi 0x349bf0: store the flag,
+    // then walk the four slots with a pointer while an index counts up.
+    cFireWork **p = m_fireworks;
+    m_running = enable;
+    for (int i = 0; i < 4; i++)
+        (*p++)->m_active = (enable != 0);
 }
 
 // RegisterFireWork's file-scope dynamic initializer  (OG 0x004742e0, 0x1a bytes; `ret` at 0x004742f9,
@@ -878,5 +874,5 @@ void cFireWork::Initialise()
     m_pos = origin;
 
     memset(m_trail, 0, sizeof(m_trail));
-    m_field468 = 0;      // after the memset on purpose -- the OG reuses the memset's EAX=0 here
+    m_active = 0;      // after the memset on purpose -- the OG reuses the memset's EAX=0 here
 }
