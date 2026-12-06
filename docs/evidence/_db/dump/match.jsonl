@@ -1214,6 +1214,7 @@
 [4519568, "src/minifigs/Minifigs.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/minifigs/Minifigs.cpp:85 cLegoMiniFig::PickFace", "2026-11-27T09:05:49", null]
 [4519568, "src/minifigs/Minifigs.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T11:00:46", "cObject spine 27.11.2026"]
 [4519648, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/minifigs/Minifigs.cpp:123 ((cModeSub64 *)*(int *)((char *)this + 0x64))->ShieldToggle(1);"]
+[4519648, "src/minifigs/Minifigs.cpp", "sp5", null, null, 91.3, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-06T13:52:55", "de-rawed 06.12 (members + SetSkeletonDisplayOff + bitfields); residual = implicit-upcast null check vs OG's inline-base-method this adjust, and cached &m_objControl (needs shared cObjectControl inline, open item objcontrol-sleeprender)"]
 [4519872, "src/minifigs/Minifigs.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/minifigs/Minifigs.cpp:184 cLegoMiniFig::ForceMinifigPosition", "2026-11-27T09:05:49", null]
 [4519872, "src/minifigs/Minifigs.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:46:16", "raw cleanup 27.11.2026"]
 [4519968, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/minifigs/Minifigs.cpp:726 Quaternion q = *(*(cSeatRacerV **)((char *)this + 0x5c))->GetQuaternion();"]

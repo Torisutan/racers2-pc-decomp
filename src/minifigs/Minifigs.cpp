@@ -101,17 +101,15 @@ void cLegoMiniFig::PickExpression(int index)
     faceTex = part;
 }
 
-// The +0x64 sub-object's shield/effect toggle (OG FUN_004c1e10, __thiscall on this->[0x64]) [declared-only] -- DEFINED in src/skeleton/Skeleton.cpp.
-// [declared-only] HERE: 0x004c1e10 is cSkeleton::SetSkeletonDisplayOff(int) (LR2.MAP:14011, compiland
-// skeleton.cpp) and is DEFINED in src/skeleton/Skeleton.cpp. This is a CALLER-side forward decl from
-// cLegoMiniFig::ChangeMiniFigMode, tagged so the shared def-marker harvester does not read it as a body.
-struct cModeSub64 { void ShieldToggle(int on); };   // 0x004c1e10 [declared-only]
-struct cSub58 { char _pad[0xc]; unsigned f; };       // a sub-record at [0x64]+0x58, flag word @+0xc
-
 // cLegoMiniFig::ChangeMiniFigMode(int mode)  (OG 0x0044f6e0, 0xbe bytes; PS2 ChangeMiniFigMode 0x0028ed90) --
-// toggle the shield sub-object (+0x64) on iff mode==5, flip the corresponding bit3/0x2000000 render flags on
-// the +0x68 sub-object, clear bit0 of the [0x64]+0x58 record, then dispatch to the per-mode ModeInit*. Switch
-// cases written in the OG's physical block order (Driving/OnFoot/Builder/CarBuilder/NoAnimation/Standing).
+// skeleton->SetSkeletonDisplayOff(mode == 5) (PS2 calls it by name), render-sleep the head to match, clear
+// the skeleton's physics m_immobile bit (PS2: skeleton+0x60 &= ~1), then dispatch to the per-mode ModeInit*.
+// Switch cases written in the OG's physical block order (Driving/OnFoot/Builder/CarBuilder/NoAnimation/Standing).
+// 06.12.2026 de-raw (was (char*)this+0x64/+0x68 + two views, 95.9%): now 91.3%. The OG reaches the physics
+// flag through the base pointer WITHOUT the null check an implicit upcast adds (`add eax,0x58; and [eax+0xc]`)
+// -- the signature of an inline cMobilePhysics/cAtomPhysics method called on the skeleton, and it uses a
+// cached `&head->m_objControl` the way the inline cObjectControl::SetSleepingRender would. Neither helper is
+// modelled yet (open item objcontrol-sleeprender); these two are the remaining residual.
 // REIMPLEMENTED floor (skeleton 71.2%, CF 95.2%, behaviorally exact). The SWITCH DISPATCH is right (source
 // order = OG block order); the FLAG PROLOGUE floors on the documented redundant-test-store idiom (cf.
 // tu_00487860): the OG keeps `or al,8; test al,8; mov [ecx],eax; jnz` per bit where VC6 folds our
@@ -124,8 +122,8 @@ void cLegoMiniFig::ChangeMiniFigMode(int mode)
     // identically in both arms is what lets it merge (the 13o shared-jump-target lever). The old body had
     // it in NEITHER arm -- the set arm stopped at `|= 8` and the else arm applied 0x2000000 unguarded.
     if (mode == 5) {
-        ((cModeSub64 *)*(int *)((char *)this + 0x64))->ShieldToggle(1);
-        unsigned int *pf = (unsigned int *)(*(int *)((char *)this + 0x68) + 8);
+        skeleton->SetSkeletonDisplayOff(1);
+        unsigned int *pf = &head->m_objControl;
         unsigned int f = *pf;
         if ((f & 8) != 8) {
             f |= 8;
@@ -134,8 +132,8 @@ void cLegoMiniFig::ChangeMiniFigMode(int mode)
                 *pf = f | 0x2000000;
         }
     } else {
-        ((cModeSub64 *)*(int *)((char *)this + 0x64))->ShieldToggle(0);
-        unsigned int *pf = (unsigned int *)(*(int *)((char *)this + 0x68) + 8);
+        skeleton->SetSkeletonDisplayOff(0);
+        unsigned int *pf = &head->m_objControl;
         unsigned int f = *pf;
         // `!= 0`, NOT `== 8`: the OG tests this arm with a bare `test al,8; jz`, while the set arm above
         // uses the `!= M` form (`mov edx,eax; and edx,8; cmp dl,8`). Semantically identical for one bit,
@@ -150,8 +148,8 @@ void cLegoMiniFig::ChangeMiniFigMode(int mode)
     // The OG MATERIALISES the +0x58 base (`mov eax,[esi+0x64]; add eax,0x58`) and folds only the +0xc,
     // so the record pointer has to be its own value rather than one nested expression.
     {
-        unsigned int *rec = (unsigned int *)(*(int *)((char *)this + 0x64) + 0x58);
-        rec[3] &= ~1u;
+        cMobilePhysics &phys = *skeleton;   // the physics base (+0x58); PS2 clears its bit 0 (byte-wide)
+        phys.m_immobile = 0;
     }
     switch (mode) {
     case 1: ModeInitDriving();     return;
