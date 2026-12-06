@@ -86,28 +86,21 @@ void cCheckPointSupervisor::ShutDownObject()
 
 cCheckPointObjectInfo *cCheckPointSupervisor::RegisterObject(cGeneralMobile *obj, int flag)
 {
-    int i = 0;
     int found = 1;
-    int n = m_numObjects;
-    cCheckPointObjectInfo *rec;
-    if (n > 0) {
-        cCheckPointObjectInfo *search = m_objects;
-        do {
-            if (search->m_mobile == obj) {
-                rec = &m_objects[i];
-                goto common;
-            }
-            i++;
-            search++;
-        } while (i < n);
+    cCheckPointObjectInfo *rec = 0;
+    for (int i = 0; i < m_numObjects; i++) {
+        if (m_objects[i].m_mobile == obj) {
+            rec = &m_objects[i];
+            break;
+        }
     }
-    rec = &m_objects[n];
-    found = 0;
-common:
+    if (rec == 0) {
+        rec = &m_objects[m_numObjects];
+        found = 0;
+    }
     rec->m_mobile = obj;
-    if (obj != 0) {
-        rec->m_lastPos = *static_cast<cMobilePhysics *>(obj)->GetPosition();
-    }
+    if (rec->m_mobile != 0)
+        rec->m_lastPos = *static_cast<cMobilePhysics *>(rec->m_mobile)->GetPosition();
     rec->m_lastCheckPoint = 0;
     rec->m_lap = 0;
     rec->m_numLaps = m_numLaps;
@@ -116,9 +109,9 @@ common:
         rec->m_i3c = 0;
         int nx = m_numLaps;
         int cellY = nx / 2 + 1;
-        if (cellY > 4)
+        if (cellY >= 5)
             cellY = 5;
-        if (nx > 8)
+        if (nx >= 9)
             nx = 9;
         rec->m_timer = m_lapTimers->GetLapTimer(nx, cellY);
         m_numObjects = m_numObjects + 1;
@@ -179,24 +172,18 @@ void cCheckPointSupervisor::ResetCheckPointSystem()
 // fields, and pause it (+0x58 = 1 if not already paused).
 void cCheckPointSupervisor::ResetTimers()
 {
-    if (m_numObjects > 0) {
-        cCheckPointObjectInfo *r = m_objects;
-        int i = 0;
-        do {
-            cLapTimer *info = r->m_timer;
-            if (info != 0) {
-                info->m_raceTime.fraction = 0;
-                info->m_raceTime.whole = 0;
-                info->m_lapTime.fraction = 0;
-                info->m_lapTime.whole = 0;
-                info->m_numBest = 0;
-                info->m_numLaps = 0;
-                if (info->m_held == 0)
-                    info->m_held = 1;
-            }
-            i++;
-            r++;
-        } while (i < m_numObjects);
+    for (int i = 0; i < m_numObjects; i++) {
+        cLapTimer *info = m_objects[i].m_timer;
+        if (info != 0) {
+            info->m_raceTime.fraction = 0;
+            info->m_raceTime.whole = 0;
+            info->m_lapTime.fraction = 0;
+            info->m_lapTime.whole = 0;
+            info->m_numBest = 0;
+            info->m_numLaps = 0;
+            if (info->m_held == 0)
+                info->m_held = 1;
+        }
     }
 }
 
@@ -204,16 +191,10 @@ void cCheckPointSupervisor::ResetTimers()
 // timer (+0x58 = 0 where it was paused).
 void cCheckPointSupervisor::StartTimers()
 {
-    if (m_numObjects > 0) {
-        cCheckPointObjectInfo *r = m_objects;
-        int i = 0;
-        do {
-            cLapTimer *info = r->m_timer;
-            if (info != 0 && info->m_held != 0)
-                info->m_held = 0;
-            i++;
-            r++;
-        } while (i < m_numObjects);
+    for (int i = 0; i < m_numObjects; i++) {
+        cLapTimer *info = m_objects[i].m_timer;
+        if (info != 0 && info->m_held != 0)
+            info->m_held = 0;
     }
 }
 
@@ -531,22 +512,11 @@ void cCheckPointObjectInfo::IncrementLap(int lapLimit, int wrap)
 // timing record: store the racer index(+0x10) and mobile(+0), zero the lap/timing fields, and (if the mobile
 // exists) seed the last-checkpoint position(+0x4..+0xc) from its current position (cMobilePosSource@+0x58->GetPos).
 cCheckPointObjectInfo::cCheckPointObjectInfo(cGeneralMobile *mobile, int idx)
+    : m_mobile(mobile), m_lastCheckPoint(idx), m_nextCheckPoint(0), m_nextDistance(0),
+      m_toCheckPoint(0, 0, 0), _unk28(0), m_lap(0), m_lapPosition(0), m_flags(0), m_i3c(0), m_timer(0)
 {
-    m_lastCheckPoint = idx;
-    m_mobile = mobile;
-    m_nextCheckPoint = 0;
-    m_nextDistance = 0;
-    m_toCheckPoint.x = 0;
-    m_toCheckPoint.y = 0;
-    m_toCheckPoint.z = 0;
-    _unk28 = 0;
-    m_lap = 0;
-    m_lapPosition = 0;
-    m_flags = 0;
-    m_i3c = 0;
-    m_timer = 0;
     if (mobile != 0 && m_mobile != 0) {
-        m_lastPos = *static_cast<cMobilePhysics *>(mobile)->GetPosition();
+        m_lastPos = *static_cast<cMobilePhysics *>(m_mobile)->GetPosition();
     }
 }
 
@@ -559,7 +529,7 @@ void cCheckPointObjectInfo::ResetInfo()
 {
     cGeneralMobile *mobile = m_mobile;
     if (mobile != 0)
-        m_lastPos = *static_cast<cMobilePhysics *>(mobile)->GetPosition();
+        m_lastPos = *static_cast<cMobilePhysics *>(m_mobile)->GetPosition();
 
     m_lastCheckPoint = 0;
 

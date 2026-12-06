@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **15.5 %** of game code bytes `#####.........................`  
-Byte-identical: **32.8 %** of game functions `##########....................`
+Byte-identical: **32.9 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,368 (32.8 %) | 163,255 (15.5 %) |
+| Byte-identical with the original | 2,371 (32.9 %) | 163,510 (15.5 %) |
 | Reimplemented, accepted near-match | 59 | 16,712 |
-| Written, not yet byte-identical | 833 | 345,134 |
+| Written, not yet byte-identical | 830 | 344,879 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -85,7 +85,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Wheel.cpp` | 10/15 | 14.9 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 8/14 | 33.5 % |
-| `src/checkpoint/CheckPoint.cpp` | 16/27 | 21.9 % |
+| `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
