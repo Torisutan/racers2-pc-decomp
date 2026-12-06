@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:PartitionerStatic.h", "opus-lead", null, "2026-12-06T21:51:02", "2026-12-07T00:21:02"]
-["src/partitioner/scPartitionerStatic.cpp", "opus-lead", null, "2026-12-06T21:50:08", "2026-12-07T00:20:08"]
