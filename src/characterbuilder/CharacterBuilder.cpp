@@ -1,6 +1,7 @@
 // Character Builder.cpp — cCharacterBuilderManager (front-end minifig-customisation manager). PS2 twin
 // Character Builder.cpp / cCharacterBuilderManager. Backend base. See include/CharacterBuilder.h.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "CharacterBuilder.h"
 #include "Camera.h"          // cCamera (SetDimensions/SetCameraActive/PointAtThereFromHere) + cRect + g_screenSize
 #include "PoolConstants.h"   // viewport ratio constants
@@ -166,8 +167,8 @@ void cCharacterBuilderManager::End()
 //
 // FLOAT->INT: the OG rounds with a bare 32-bit `fistp` and no __ftol call, via one SHARED float
 // temp that is stored and reloaded four times (fstp [ebp-12] / fld [ebp-12] / fistp). That
-// store-reload pair is what a named intermediate looks like, and the established lever in this tree
-// for a 32-bit fistp is inline fld/fistp (cTimerText::ConvertTimeToText, cEffectFlameTrails).
+// store-reload pair is the inlined parameter of the dev helper FloatToInt (include/FloatToInt.h,
+// LR2.MAP FloatToInt__Ff), whose PC body is fld/fistp.
 //
 // The screen w/h are INTS in the OG (`fild [eax]` / `fild [eax+4]`), converted once each into two
 // named float locals -- the height is kept live on the FPU stack (`fst`, not `fstp`) because it is
@@ -179,16 +180,10 @@ void cCharacterBuilderManager::SetUpCamera()
 
     float fw = (float)g_screenSize->w;
     float fh = (float)g_screenSize->h;
-    int rh, rw, ry, rx;
-
-    { float f = fh * 0.584f; __asm { fld   f
-                                     fistp rh } }
-    { float f = fw * 0.34f;  __asm { fld   f
-                                     fistp rw } }
-    { float f = fh * 0.338f; __asm { fld   f
-                                     fistp ry } }
-    { float f = fw * 0.055f; __asm { fld   f
-                                     fistp rx } }
+    int rh = FloatToInt(fh * 0.634f);
+    int rw = FloatToInt(fw * 0.34f);
+    int ry = FloatToInt(fh * 0.338f);
+    int rx = FloatToInt(fw * 0.055f);
 
     // Built straight into the outgoing argument area (sub esp,16 + four stores), which is what a
     // temporary constructed in the call expression looks like -- not a named local copied in.

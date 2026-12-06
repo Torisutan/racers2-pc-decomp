@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-06 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **15.8 %** of game code bytes `#####.........................`  
+Byte-identical: **15.9 %** of game code bytes `#####.........................`  
 Byte-identical: **33.2 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,396 (33.2 %) | 167,266 (15.8 %) |
+| Byte-identical with the original | 2,398 (33.2 %) | 167,602 (15.9 %) |
 | Reimplemented, accepted near-match | 82 | 21,956 |
-| Written, not yet byte-identical | 782 | 335,879 |
+| Written, not yet byte-identical | 780 | 335,543 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 86 / 65 / 1,388
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 81 / 65 / 1,388
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -84,7 +84,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 11/15 | 20.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 8/14 | 33.5 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 9/14 | 40.9 % |
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |
@@ -119,7 +119,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/CarSmoke.cpp` | 3/3 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 9/9 | 100.0 % |
 | `src/effects/EffectsManager.cpp` | 6/6 | 100.0 % |
-| `src/effects/FlameTrail.cpp` | 3/9 | 14.7 % |
+| `src/effects/FlameTrail.cpp` | 4/9 | 17.2 % |
 | `src/effects/FlareFX.cpp` | 6/8 | 43.6 % |
 | `src/effects/Skidmark.cpp` | 7/10 | 72.5 % |
 | `src/effects/Sparkles.cpp` | 4/5 | 48.3 % |

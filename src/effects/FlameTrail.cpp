@@ -1,6 +1,7 @@
 // Flame Trail.cpp — cEffectFlameTrails (car flame-trail particle effect). PS2 twin Flame Trail.cpp /
 // cEffectFlameTrails. Backend base. Created by cEffectsManager::InitialiseObject (+0x88, new 0x4440).
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include <math.h>
 #include "FlameTrail.h"
 #include "PoolConstants.h"
@@ -48,12 +49,11 @@ void cEffectFlameTrails::Shutdown()
 }
 
 // cAtomPhysics::PhysicsDeltaMS — the per-tick physics delta in ms (global @0x00579114).
-extern float PhysicsDeltaMS;
-// The two time-scale factors are SEPARATE pooled floats in the OG (two fmuls, not folded). Our VC6 folds
-// literals into one constant, so reference them as externs to force the two `fmul [mem]`. Values from the
-// PS2 source `PhysicsDeltaMS / 80.0 * 65536.0`: kFlameInv80 = 1/80 (@0x531680), kFlame65536 = 65536 (@0x5325a4).
-extern const float kFlameInv80;
-extern const float kFlame65536;
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS (0x00579114)
+#include "PoolConstants.h"   // g_65536_5325a4, g_pt0125_531680
+// The two time-scale factors are SEPARATE pooled floats in the OG (two `fmul [mem]`, not one folded
+// literal). PS2 source `PhysicsDeltaMS / 80.0 * 65536.0`; the PC load order fld delta / fmul 1/80 /
+// fmul 65536 comes from writing the product with the constants first (reloc-checked).
 
 // cEffectFlameTrails::Reset()  (OG 0x00476040, 0x49; PS2 Reset__18cEffectFlameTrailsFv 0x35a340) — reset the
 // trail run state: clear the run flag (+4) and counters (+0x4430/+0x443c), seed the step budget (+0x4438 =
@@ -62,10 +62,8 @@ void cEffectFlameTrails::Reset()
 {
     field4 = 0;
     field4430 = 0;
-    float v = PhysicsDeltaMS * kFlameInv80 * kFlame65536;
-    int i;
-    __asm { fld v      // OG float->int is an inline-asm fld/fistp (round-to-nearest), not __ftol
-            fistp i }
+    float v = g_65536_5325a4 * g_pt0125_531680 * cAtomPhysics::PhysicsDeltaMS;
+    int i = FloatToInt(v);   // dev inline (include/FloatToInt.h): fld/fistp, round-to-nearest
     field4438 = 0x80000;
     field4434 = i;
     field443c = 0;

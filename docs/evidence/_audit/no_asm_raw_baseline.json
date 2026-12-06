@@ -61,9 +61,6 @@
    "CHARARITH": 5,
    "OFFSET": 40
   },
-  "src/characterbuilder/CharacterBuilder.cpp": {
-   "ASM": 4
-  },
   "src/circularthing/CircularThing.cpp": {
    "OFFSET": 75
   },
@@ -94,7 +91,6 @@
    "OFFSET": 77
   },
   "src/effects/FlameTrail.cpp": {
-   "ASM": 1,
    "OFFSET": 5
   },
   "src/effects/FlareFX.cpp": {
