@@ -148,7 +148,8 @@ struct cBonusGameManager : cObject {
     cLegoRacer   *racer;                 // +0xe0  the player car (state handlers freeze it)
     void         *objRef;                // +0xe4  associated object / sound emitter (ProcessPickup + ShutDownObject)
     void         *soundRefE8;            // +0xe8  sound emitter (ShutDownObject stops it)
-    void         *soundRefEC;            // +0xec  sound emitter (ShutDownObject stops it)
+    struct cSoundEffect *soundRefEC;     // +0xec  countdown beep emitter (ShutDownObject stops it; StateActive
+                                         //        calls slot 7 then StartSound -- PS2 vcalls +0x24/+0x3c)
     int           m_countdownIdx;        // +0xf0  cursor into the descending countdown table 0x0054934c
                                          //        (StateActive bumps it each time a beep fires)
     cEventList   *eventList;             // +0xf4  intro/outro scripted event (IsRunning gate)

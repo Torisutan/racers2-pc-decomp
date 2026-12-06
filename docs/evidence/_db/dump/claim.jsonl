@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:BonusGames.h", "opus-lead", null, "2026-12-06T12:40:12", "2026-12-06T15:10:12"]
+["src/bonusgame/BonusGamesCommon.cpp", "opus-lead", null, "2026-12-06T12:40:09", "2026-12-06T15:10:09"]

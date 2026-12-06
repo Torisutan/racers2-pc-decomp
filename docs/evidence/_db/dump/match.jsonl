@@ -2130,6 +2130,7 @@
 [4813264, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:479 *(int *)((char *)this + 0x6c) = 0;"]
 [4813568, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:168 g_controlInterface->ReadController((void *)*(int *)((char *)this + 0xe0), &cd, 0, 1);"]
 [4813760, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:685 char *tp = (char *)this;"]
+[4813760, "src/bonusgame/BonusGamesCommon.cpp", "base", null, null, 99.4, 100.0, "NEAR-OK", "accept_near", "2026-12-06T12:43:09", "NEAR-OK policy 27.11.2026: skel 99.4 regnorm 99.4 cf 100.0 changed 1/88 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
 [4814064, "src/bonusgame/BonusGamesCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamesCommon.cpp:785 cBonusGameManager::DropPickup", "2026-11-27T09:05:49", null]
 [4814064, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:07:00", null]
 [4814256, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:891 char *tp = (char *)this;"]

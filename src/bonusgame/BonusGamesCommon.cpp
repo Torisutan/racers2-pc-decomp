@@ -356,6 +356,7 @@ int cBonusGameManager::StateEndPause(float dt)
 // (PS2 racer slot +0x7c == PC +0x74, the documented PS2 slot = PC + 8).
 #include "Foyer.h"                    // cFadeHost / cFader + g_fadeHost @0x005544a0 (fader @+0x58, DoFade 0x00478dd0)
 #include "SecondaryEffectsManager.h"   // cSecondaryEffectsManager::m_effect (+0x58) -> cEffectScreenFades
+#include "SoundEffect.h"              // cSoundEffect: slot7(float) / StartSound (slot 13) on the +0xec emitter
 #include "ScreenFades.h"             // cEffectScreenFades::ScreenFade(int,float) 0x00478dd0 (PS2 ScreenFade__18cEffectScreenFadesFif)
 #include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 ALIASES ResetTimer)
 
@@ -622,26 +623,8 @@ void cBonusGameManager::InitMapHUDItems()
 // against a SQUARED length (no fsqrt anywhere), and 0x0053456c = 0.5f is copied into +0x6c with an
 // INTEGER mov -- a bit-copy, which is why it is spelled as a float object rather than a literal.
 //
-// **THE RACER'S SLOT 21 IS REACHED THROUGH A TU-LOCAL VIEW, AND THAT IS THE PRECEDENT THIS FILE ALREADY
-// SET.** include/LegoRacer.h's shared cLegoRacerVT declares it `virtual void v21() {}`, but the OG
-// dereferences the return at +0/+4/+8 with no sret push, so it returns a POINTER. Widening it there was
-// MEASURED, not guessed: the transitive closure is 16 TUs across 11 src dirs, and a search of the whole
-// tree found NO caller of cLegoRacerVT::v21 -- so the retype is semantically safe but costs an 11-dir
-// re-gate to verify. cBGSoundSys twenty lines above took exactly this decision for exactly this reason
-// ("widening them there would force a re-gate of 11 src dirs ... so this TU keeps its own view"), so a
-// cast-only view here is consistent practice, not a new exception. RECORDED as a deferred cleanup: fold
-// the retype in when some other change already pays an 11-dir gate.
-struct cBGRacerPos {
-    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03(); virtual void r04();
-    virtual void r05(); virtual void r06(); virtual void r07(); virtual void r08(); virtual void r09();
-    virtual void r10(); virtual void r11(); virtual void r12(); virtual void r13(); virtual void r14();
-    virtual void r15(); virtual void r16(); virtual void r17(); virtual void r18(); virtual void r19();
-    virtual void r20();
-    virtual Vector *Slot21();     // vtable +0x54 -- the racer's world position [INFERRED, positional]
-    // slot 22 (vtable +0x58) -- the racer's ORIENTATION. Added t310 because UpdateMapHUDItems feeds the
-    // return straight into Matrix::operator=(const Quaternion&) 0x004a4d30, which TYPES it. Declared-only.
-    virtual Quaternion *GetOrientation();
-};
+// The racer position/orientation are cLegoRacer::GetPosition/GetOrientation (slots 21/22, LegoRacer.h; PS2
+// vcalls +0x5c on the racer). The +0xec emitter is a cSoundEffect: slot7(2.0f) then StartSound.
 
 // [inferred, positional] the transform node embedded at a pickup's +0x58: slot 5 returns its position.
 // Same node shape SandyBonusGame.cpp models as cSandyDropOffView; kept TU-local (dup-ratchet).
@@ -650,15 +633,6 @@ struct cBGMapNode {
     virtual float *GetPosition();   // slot 5 (vtable +0x14)
 };
 
-// The countdown emitter cached at +0xec. Slot 7 takes a float (the OG pushes 2.0f), slot 13 is nullary.
-// Cast-only positional view, same reasoning as cBGSoundSys above.
-struct cBGCountdownSfx {
-    virtual void c00(); virtual void c01(); virtual void c02(); virtual void c03();
-    virtual void c04(); virtual void c05(); virtual void c06();
-    virtual void Slot7(float a);  // vtable +0x1c  [INFERRED, positional]
-    virtual void c08(); virtual void c09(); virtual void c10(); virtual void c11(); virtual void c12();
-    virtual void Slot13();        // vtable +0x34  [INFERRED, positional]
-};
 
 extern const float g_bgCountdownTable[];   // 0x0054934c -- 30/25/20/15/13/11/9/7, descending
 extern float g_pt5_53456c;        // 0x0053456c = 0.5f (INTEGER-copied into +0x6c)
@@ -667,8 +641,8 @@ int cBonusGameManager::StateActive(float dt)
 {
     f64 = f64 - dt;
     if (f64 < g_bgCountdownTable[m_countdownIdx]) {
-        ((cBGCountdownSfx *)soundRefEC)->Slot7(2.0f);
-        ((cBGCountdownSfx *)soundRefEC)->Slot13();
+        soundRefEC->slot7(2.0f);
+        soundRefEC->StartSound();
         ++m_countdownIdx;
     }
 
@@ -685,7 +659,7 @@ int cBonusGameManager::StateActive(float dt)
 
     if (f78 != 0) {
         Vector v = m_markerPos;
-        Vector *p = ((cBGRacerPos *)racer)->Slot21();
+        Vector *p = racer->GetPosition();
         // ASYMMETRIC ON PURPOSE, AND THE BYTES SAY SO: the OG stores ONLY the z difference back
         // (`fst [esp+0xc]`, a NON-POPPING store it keeps) while x and y stay on the FPU stack.
         //
@@ -738,7 +712,7 @@ int cBonusGameManager::StateActive(float dt)
 //
 // ARGUMENT PUSH ORDER SETTLES WHICH VECTOR IS WHICH: the OG pushes &target, then &origin, then 3 --
 // right-to-left -- so the call is SetState(3, &origin, &target) with origin taken from the RACER and
-// target from this+0x88. Reaching the racer position through the same TU-local cBGRacerPos view
+// target from this+0x88. Reaching the racer position through cLegoRacer::GetPosition (slot 21)
 // StateActive uses (see the note there; widening cLegoRacerVT::v21 costs an 11-dir re-gate).
 //
 // TWO LEVERS TOOK THIS FROM 67.2% TO BYTE-IDENTICAL, BOTH OF THEM SOURCE SHAPE:
@@ -776,7 +750,7 @@ void cBonusGameManager::DropPickup()
             // copies the whole Vector with `mov`s and only then does `fld [slot]; fadd const;
             // fstp [slot]` -- so the source is a copy followed by `y = y + k`, not a field-by-field
             // build with the addition folded into the initialiser (that emits `fld const; fadd mem`).
-            Vector origin = *((cBGRacerPos *)racer)->Slot21();
+            Vector origin = *racer->GetPosition();
             origin.y = origin.y + 2.0f;
             Vector target = m_markerPos;
             target.y = target.y + 6.0f;
@@ -883,7 +857,7 @@ void cBonusGameManager::DropAllPickups()
     for (i = 0; i < m_numPickups; ++i, ++pp) {
         sBonusPickup *p = *pp;
         if (p->f180 == 2) {
-            pos = *((cBGRacerPos *)racer)->Slot21();
+            pos = *racer->GetPosition();
             up.x = 0.0f;
             up.y = 1.0f;
             up.z = 0.0f;
@@ -971,8 +945,8 @@ void cBonusGameManager::UpdateMapHUDItems()
         }
     }
 
-    GetMapDotPosition(pt, *(const Vector *)((cBGRacerPos *)racer)->Slot21());
-    m = *((cBGRacerPos *)racer)->GetOrientation();
+    GetMapDotPosition(pt, *racer->GetPosition());
+    m = *racer->GetOrientation();
     ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - 3.141593f * g_half52f408));
     ((cOverlay *)hud110)->SetPosition(pt);
     ((cOverlay *)hud110)->SetVisibility(1);
