@@ -3269,6 +3269,7 @@
 [5276928, "src/partitioner/scPartitionerStatic.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/partitioner/scPartitionerStatic.cpp:30 scPartitionerStatic::GetVoxel", "2026-11-27T09:05:49", null]
 [5276928, "src/partitioner/scPartitionerStatic.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:42:03", null]
 [5277504, null, null, null, null, null, null, "FLOOR-NEEDS-ASM", "near_batch", "2026-11-27T11:41:25", "failed: T7 asm in body | src/partitioner/scPartitionerStatic.cpp:92 __asm { fld t }"]
+[5277504, "src/partitioner/scPartitionerStatic.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T21:52:57", null]
 [5277760, "src/partitioner/scPartitionerStatic.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/partitioner/scPartitionerStatic.cpp:19 scPartitionerStatic::Remove", "2026-11-27T09:05:49", null]
 [5277760, "src/partitioner/scPartitionerStatic.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:42:04", null]
 [5277872, "src/partitioner/scPartitionerStatic.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/partitioner/scPartitionerStatic.cpp:147 scPartitionerStatic::Intersect", "2026-11-27T09:05:49", null]

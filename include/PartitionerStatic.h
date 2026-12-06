@@ -15,8 +15,10 @@ struct cCollisionInfo;
 // A grid cell: the head of a singly-linked list of the objects occupying it. Attributed HIGH — the
 // grid ctor (0x00508690) builds its voxel array by looping this ctor.
 struct scVoxel {
-    void *head;   // +0x00
+    scNodePtr *head;   // +0x00  chain of the infos overlapping this cell (scNodeBuffer nodes)
     scVoxel();    // 0x005084b0
+    // LR2.MAP Add__7scVoxelFP17scPartitionerInfoP12scNodeBuffer (no address: inlined on PS2)
+    void Add(scPartitionerInfo *info, scNodeBuffer *pool);   // 0x005084c0
     void RemoveInfo(scPartitionerInfo *info, void *pool);   // 0x005084e0 unlink info's node from this cell [DONE base]
 };
 

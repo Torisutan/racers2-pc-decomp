@@ -3,6 +3,7 @@
 // grid/Intersect/Add/Update bodies are FP/spatial-heavy (see Unimplemented.cpp).
 // See include/PartitionerStatic.h for layout/anchors. Backend: base.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "PartitionerStatic.h"
 #include "PartitionerInfo.h"
 #include "PartitionerMobile.h"
@@ -116,10 +117,6 @@ scVoxel *scPartitionerStatic::GetVoxel(int x, int y)
 }
 
 
-// The node pool's allocator: link a fresh node for `info` in front of the current chain head and return
-// the new head. 0x00507420 is ROWED as scNodeBuffer::New(void*, scNodePtr*) in
-// src/partitioner/scPartitionerList.cpp -- that row is what pins both the receiver and the argument order.
-struct sVoxelPoolNew { void *New(scPartitionerInfo *info, void *head); };   // 0x00507420
 
 // scVoxel::Add(scPartitionerInfo*, scNodeBuffer*)  (OG 0x005084c0, 0x1a = 26 bytes, terminator `c2 08 00`
 // at 0x005084d7 then six 0x90 -- SIZE VERIFIED AT THE TERMINATOR FROM THE PE).
@@ -137,13 +134,10 @@ struct sVoxelPoolNew { void *New(scPartitionerInfo *info, void *head); };   // 0
 // rows of this TU, with nothing rowed between. Add and Delete are the only two scVoxel methods the oracle
 // names, and the Delete slot is already taken by 0x005084e0 -- so this is Add.
 //
-// The method name is the ORACLE's; the enclosing struct is a TU-LOCAL view because
-// include/PartitionerStatic.h has THREE includers and may not be added to.
-struct scVoxelAddView { void *head; void Add(scPartitionerInfo *info, void *pool); };   // 0x005084c0
-
-void scVoxelAddView::Add(scPartitionerInfo *info, void *pool)
+// Link a fresh node for `info` in front of this cell's chain (scNodeBuffer::New 0x00507420).
+void scVoxel::Add(scPartitionerInfo *info, scNodeBuffer *pool)
 {
-    head = ((sVoxelPoolNew *)pool)->New(info, head);
+    head = pool->New(info, head);
 }
 
 // The node pool that unlinks a partitioner-info node from a voxel's chain (thiscall on the pool).
@@ -156,7 +150,7 @@ void scVoxel::RemoveInfo(scPartitionerInfo *info, void *pool)
     ((sVoxelPool *)pool)->Fn507470(info, this);
 }
 
-extern float g_half52f408;   // 0x0052f408 (= 0.5f, shared pool constant)
+#include "PoolConstants.h"   // g_half52f408 (0x0052f408, 0.5f)
 
 // scPartitionerStatic::Add(scPartitionerInfo*)  (OG 0x00508740, 0xff bytes; PS2 0x002cca30) -- convert the
 // info's world-space bounding box (@+0x1c min x, @+0x20 min y, @+0x24 max x, @+0x28 max y) into the grid
@@ -167,27 +161,13 @@ extern float g_half52f408;   // 0x0052f408 (= 0.5f, shared pool constant)
 // Bounds are re-read from the info at the bottom of every iteration, exactly as Remove spells it.
 void scPartitionerStatic::Add(scPartitionerInfo *info)
 {
-    float t;
     int w = width;
-    int n;
     float scale = cellScale;
 
-    t = (info->minX - originX) * scale - g_half52f408;
-    __asm { fld t }
-    __asm { fistp n }
-    info->cell[0] = n;
-    t = (info->minZ - originZ) * scale - g_half52f408;
-    __asm { fld t }
-    __asm { fistp n }
-    info->cell[2] = n;
-    t = (info->maxX - originX) * scale + g_half52f408;
-    __asm { fld t }
-    __asm { fistp n }
-    info->cell[1] = n;
-    t = (info->maxZ - originZ) * scale + g_half52f408;
-    __asm { fld t }
-    __asm { fistp n }
-    info->cell[3] = n;
+    info->cell[0] = FloatToInt((info->minX - originX) * scale - g_half52f408);
+    info->cell[2] = FloatToInt((info->minZ - originZ) * scale - g_half52f408);
+    info->cell[1] = FloatToInt((info->maxX - originX) * scale + g_half52f408);
+    info->cell[3] = FloatToInt((info->maxZ - originZ) * scale + g_half52f408);
 
     if (info->cell[0] < 0) info->cell[0] = 0;
     if (info->cell[2] < 0) info->cell[2] = 0;
@@ -196,7 +176,7 @@ void scPartitionerStatic::Add(scPartitionerInfo *info)
 
     for (int x = info->cell[0]; x < info->cell[1]; x++)
         for (int y = info->cell[2]; y < info->cell[3]; y++) {
-            scVoxelAddView *c = (scVoxelAddView *)GetVoxel(x, y);
+            scVoxel *c = GetVoxel(x, y);
             c->Add(info, pool);
         }
 }

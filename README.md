@@ -27,16 +27,16 @@ Byte-identical: **33.3 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,399 (33.3 %) | 167,878 (15.9 %) |
+| Byte-identical with the original | 2,400 (33.3 %) | 168,133 (15.9 %) |
 | Reimplemented, accepted near-match | 82 | 21,956 |
-| Written, not yet byte-identical | 779 | 335,267 |
+| Written, not yet byte-identical | 778 | 335,012 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-06)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 75 / 65 / 1,388
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 67 / 65 / 1,388
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -209,7 +209,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 23/23 | 100.0 % |
-| `src/partitioner/scPartitionerStatic.cpp` | 9/10 | 80.9 % |
+| `src/partitioner/scPartitionerStatic.cpp` | 10/10 | 100.0 % |
 | `src/patches/Patches.cpp` | 2/2 | 100.0 % |
 | `src/pause/Pause.cpp` | 14/14 | 100.0 % |
 | `src/physics/RigidPhysics.cpp` | 9/24 | 15.8 % |

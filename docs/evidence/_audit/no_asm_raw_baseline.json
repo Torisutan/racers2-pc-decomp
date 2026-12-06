@@ -228,9 +228,6 @@
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   },
-  "src/partitioner/scPartitionerStatic.cpp": {
-   "ASM": 8
-  },
   "src/race/RaceStart.cpp": {
    "OFFSET": 5
   },
