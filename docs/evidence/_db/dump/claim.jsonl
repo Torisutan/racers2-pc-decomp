@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:LegoRacer.h", "opus-lead", null, "2026-12-06T11:29:00", "2026-12-06T13:59:00"]
-["src/racer/LegoRacer.cpp", "opus-lead", null, "2026-12-06T11:27:36", "2026-12-06T13:57:36"]
-["src/textbox/TextBox.cpp", "opus-lead", null, "2026-12-06T11:27:40", "2026-12-06T13:57:40"]
