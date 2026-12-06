@@ -17,6 +17,7 @@
 // ⚠ The seven collapsed rows are IDENTIFIED, not implemented — they are planned additions HERE,
 // which is what a `src` on an unreconstructed row means. Nothing was moved and nothing was written.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline; LR2.MAP lists a copy for Explosion Effects.cpp)
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "Explosion.h"
 #include "Overlay.h"      // sOverlayUV: two floating-point texture coordinates
@@ -320,8 +321,8 @@ extern "C" double cos(double);
 //      and its fstp is the last thing before the lifetime test; a fifth of `scale` (0.2f is a POOL
 //      LITERAL -- as an `extern float` VC6 canonicalises the global into the fld and mirrors the OG).
 //  (2) THE +0x1d8 ZERO STORE IS BEFORE THE LIFETIME TEST, not with the other five zero stores after it.
-//  (3) FLOAT->INT IS THE BARE `fistp` (no +-0.49999 fudge; the PS2 twin HAS one, the PC does NOT, and
-//      there is no __ftol call anywhere in the body).
+//  (3) FLOAT->INT IS FloatToInt: the PS2 twin inlines its +-0.49999 body, the PC its fld/fistp body
+//      (no __ftol call anywhere in the body).
 //  (4) THE STEP TEST IS `cmp eax,ebx` / six stores / `jz`: the flags are set SIX instructions before the
 //      branch that consumes them, so the six stores must sit between the test and the branch.
 //  (5) FIVE OF THE EIGHT DRAWS ARE STORED AND THREE ARE CONSUMED ON THE x87 STACK (sites 2, 5 and 8).
@@ -345,9 +346,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
 
     int step;
     if (lifetime > g_zero52f2f0) {
-        float f = (cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4;
-        __asm { fld   f
-                fistp step }
+        step = FloatToInt((cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4);
     } else {
         step = 0;
     }
@@ -549,15 +548,9 @@ void cExplosionBlastRing::Render()
     cBGRA ca = *(cBGRA *)(b + 0xabc);
     cBGRA cb = *(cBGRA *)(b + 0xac0);
 
-    // THE CONVERSION IS BARE `fistp DWORD` (round-to-nearest) AND THE EXTENT HAS ZERO CRT CALLS. A C cast
-    // cannot produce that width on this toolchain: sp5/base/pack/pack5/rtm all lower (int)float under
-    // /QIfist to `fistp QWORD` (measured with a probe TU), so the raw form needs asm -- same lever this
-    // file already uses at cExplosionSmokingDebris::Initiate.
-    int ia;
-    __asm {
-        fld   fadeA
-        fistp ia
-    }
+    // THE CONVERSION IS BARE `fistp DWORD` (round-to-nearest), no CRT call: the dev inline FloatToInt
+    // (include/FloatToInt.h). A C cast lowers to `fistp QWORD` under /QIfist on every back-end.
+    int ia = FloatToInt(fadeA);
     if (ia & (int)0x80000000)              // OG: test eax,0x80000000 / jz -- an explicit MASK test,
         ia = 0;                            // not `< 0` (that form emits test eax,eax / jge)
     else if ((unsigned)ia > 255u)          // OG: cmp eax,255 / jbe -- UNSIGNED upper bound
@@ -567,11 +560,7 @@ void cExplosionBlastRing::Render()
     ca.b = (unsigned char)(((unsigned)ca.b * (unsigned)ia) >> 8);
     ca.a = (unsigned char)(((unsigned)ca.a * (unsigned)ia) >> 8);
 
-    int ib;
-    __asm {
-        fld   fadeB
-        fistp ib
-    }
+    int ib = FloatToInt(fadeB);
     if (ib & (int)0x80000000)              // OG: test eax,0x80000000 / jz -- an explicit MASK test,
         ib = 0;                            // not `< 0` (that form emits test eax,eax / jge)
     else if ((unsigned)ib > 255u)          // OG: cmp eax,255 / jbe -- UNSIGNED upper bound
@@ -631,23 +620,16 @@ void cExplosionScreenFlash::Shutdown()
 // The +0x0c / +0x10 field roles are ATTESTED by Init4730e0 above, which stores its `a` parameter at
 // +0x0c and its `fadeStep` at +0x10; raw casts here match this TU's existing style.
 //
-// THE `__asm` IS LOAD-BEARING, NOT A WORKAROUND. The OG converts float->int with
-// `fstp [ebp-4]; fld [ebp-4]; fistp [ebp-8]` -- a round-to-nearest fld/fistp through stack slots, NOT
-// `__ftol`. That is what forces the `push ebp; mov ebp,esp` frame, which VC6 /O2 does not otherwise
-// emit. Identical construction to cEffectFlameTrails::Reset in src/effects/FlameTrail.cpp, which is
-// byte-matched. (27 byte-DONE rows in the tree already open with `55 8b ec`, so an ebp frame is not a
-// floor -- it is this idiom.)
+// The float->int is the dev inline FloatToInt (include/FloatToInt.h): `fstp [ebp-4]; fld [ebp-4];
+// fistp [ebp-8]` through stack slots, NOT `__ftol` -- which is what forces the `push ebp; mov ebp,esp`
+// frame. Same helper as cEffectFlameTrails::Reset in src/effects/FlameTrail.cpp.
 //
 // The `fcomp` is against a MEMORY operand and the only register-form x87 byte in the body is
 // `df e0` (fnstsw ax), which the operand-form triage permits.
 int cExplosionScreenFlash::Update()
 {
     if (m_level > 0.0f) {
-        float v = m_level * 255.0f;
-        int i;
-        __asm { fld v
-                fistp i }
-        overlay->SetAlpha((unsigned char)i);   // 0x004b3050 cOverlay::SetAlpha
+        overlay->SetAlpha((unsigned char)FloatToInt(m_level * 255.0f));   // 0x004b3050 cOverlay::SetAlpha
         overlay->SetVisibility(1);             // 0x004b2e20 cOverlay::SetVisibility
         m_level = m_level - m_fadeStep;
         return 1;
@@ -968,9 +950,7 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
     if (lifetime <= g_zero52f2f0) {
         step = 0;
     } else {
-        float f = (cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4;
-        __asm { fld   f
-                fistp step }
+        step = FloatToInt((cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4);
     }
     *(int *)(t + 0xab0) = step;
     *(int *)(t + 0xab4) = a << 0x10;
@@ -994,9 +974,7 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
         int pick;
         {
             float f = (float)((*(unsigned int *)(r + 0x20) & s) | *(unsigned int *)(r + 0x1c));
-            f = (f - g_one52f2d0) * g_four5303a4;
-            __asm { fld   f
-                    fistp pick }
+            pick = FloatToInt((f - g_one52f2d0) * g_four5303a4);
         }
         // TAIL DUPLICATION, pinned from the OG: each colour-preset arm ends with its OWN copy of the
         // vtable call and returns, rather than falling through to one shared tail.

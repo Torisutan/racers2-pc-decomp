@@ -109,7 +109,6 @@
    "OFFSET": 1
   },
   "src/explosion/ExplosionEffects.cpp": {
-   "ASM": 6,
    "OFFSET": 43
   },
   "src/explosion/ExplosionManager.cpp": {
