@@ -10,7 +10,7 @@
 #include "Secondaries.h"   // g_secondaryManager @0x00554470
 #include "String24.h"      // 24-byte name buffer + ctor 0x004a2170 -- the sprintf scratch in
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
-                           // cStringSelect::Helper_41bbc0 (`sub esp,0x18` IS one String24)
+                           // cStringSelect::SetText (`sub esp,0x18` IS one String24)
 
 // The CRT sprintf, declared-only (its call is a masked reloc) -- the src/gamecontrol/GameControl.cpp
 // precedent. OG 0x00519f9f.
@@ -784,17 +784,15 @@ void cNumberSelect::SetClipWindow(const sPoint &a, const sPoint &b)
         t->SetClipWindow(a, b);
 }
 
-// cStringSelect::Helper_41bbc0(int index)  (OG 0x0041bbc0, 0x5d bytes) — push the selected entry into
+// cStringSelect::SetText(int index)  (OG 0x0041bbc0, 0x5d bytes) — push the selected entry into
 // the widget's single cTextString: set it from the entry's text id, and when that entry also carries a
 // numeric value (>= 0) sprintf the number on as a suffix.
 //
 // SIZE 0x5d TWO-SIDED: 0x0041bbc0 .. 0x0041bc1d, `ret 4` at 0x0041bc1a, then three `90` to Begin at
 // 0x0041bc20. `ret 4` = one pushed argument under __thiscall (`mov esi,ecx`).
 //
-// **NAME: the deliberately address-based one the header already declares.** MenuItems.h also carries an
-// inferred `SetSelectedText(int)` for this same address; that name is NOT attested by the oracle, and
-// since the call is a masked reloc a wrong name would be invisible to the matcher, so the address form
-// is used and no second definition is written.
+// NAME: LR2.MAP `SetText__13cStringSelectFi` (Menu Items.cpp, address-less block -- the only
+// one-int-arg cStringSelect method in the map; the PS2 inlines it, the PC outlines it).
 //
 // **NO LAYOUT IS GUESSED HERE -- every offset is already attested on cStringSelect::Begin's row**: text
 // ids @+0x48, per-entry numeric values @+0x70 (-1 = none), entry count @+0x98, selected index @+0x9c,
@@ -806,7 +804,7 @@ void cNumberSelect::SetClipWindow(const sPoint &a, const sPoint &b)
 // `sub esp,0x18` is the whole local map and 0x18 is exactly sizeof(String24) -- the scratch buffer is
 // one String24, constructed INSIDE the guarded arm (its ctor 0x004a2170 is called after the `jl`).
 // The format string at 0x0053ecd0 is "%d", read from the bytes.
-void cStringSelect::Helper_41bbc0(int index)
+void cStringSelect::SetText(int index)
 {
     m_text
         ->SetText(m_textIds[index], 0xd, 0.0f);
@@ -866,7 +864,7 @@ int cStringSelect::Update(int &result, const sEdgeControlData &ec)
                 m_selected = f14 ? 0 : last;
         }
         if (m_selected != oldv)
-            Helper_41bbc0(m_selected);
+            SetText(m_selected);
         result = 3;
     }
     return 0;
@@ -1053,7 +1051,7 @@ cMenuItem::~cMenuItem()
 //
 // The PC build is materially simpler than the twin here: the twin INLINES "set the text, and if this entry
 // has a value >= 0 sprintf it on as a suffix", while the PC OUTLINES that whole block into
-// cStringSelect::SetSelectedText 0x0041bbc0 -- so this function contains no sprintf at all.
+// cStringSelect::SetText 0x0041bbc0 -- so this function contains no sprintf at all.
 void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b, int *values,
                           int centred, float c, float d, int e)
 {
@@ -1096,7 +1094,7 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
     m_text = gOverlayMgr.GetTextString(props, -1);
 
     m_text->SetScale(m_scale);
-    SetSelectedText(m_selected);
+    SetText(m_selected);
     m_text->SetPosition(pos, -1);
     ((cMenuItemV *)this)->v0();
 
@@ -1281,7 +1279,7 @@ void cYesNo::FindMenuItemBounds()
 // widest-of-all-entries idea) rather than cYesNo's fixed five-string walk.
 //
 // Calls resolved from the OG: 0x00419a30 = cMenuItem::FindMenuItemBounds (the base, reconstructed this
-// tick series and CALLED FIRST, before the count is even loaded); 0x0041bbc0 = cStringSelect::Helper_41bbc0,
+// tick series and CALLED FIRST, before the count is even loaded); 0x0041bbc0 = cStringSelect::SetText,
 // already declared in include/MenuItems.h as taking the new index; 0x004b3ec0 = the same no-arg
 // float getter cYesNo::FindMenuItemBounds uses (NOT GetStringBounds 0x004b3f30).
 //
@@ -1300,7 +1298,7 @@ void cStringSelect::FindMenuItemBounds()
     int i = 0;
     if (count > 0) {
         do {
-            Helper_41bbc0(i);
+            SetText(i);
             cTextString *t = m_text;
             float x = t->position.x;
             float y = t->position.y;

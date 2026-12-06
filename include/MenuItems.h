@@ -264,7 +264,7 @@ struct cNumberSelect : cMenuItem {
 // cNumberSelect (+0x58, disp8) twins: End 0x24->0x2a (two accesses), SetClipWindow 0x28->0x2b (one).
 // Offset 0xa0 body-confirmed against the PS2 oracle (End 0x002aaf00, SetClipWindow 0x002ab0c0 -> [0x28]).
 struct cStringSelect : cMenuItem {
-    // FIELDS (2026-11-30) from Begin 0x0041bc20 / Update / SetSelectedText: text ids @+0x48, per-entry
+    // FIELDS (2026-11-30) from Begin 0x0041bc20 / Update / SetText: text ids @+0x48, per-entry
     // values @+0x70 (-1 = none) -- TEN each (0x70 - 0x48 = 0x98 - 0x70 = 0x28) -- count @+0x98, selected
     // index @+0x9c, the text string @+0xa0, then Begin's two float args c/d.
     int          m_textIds[10];   // +0x48
@@ -290,18 +290,13 @@ struct cStringSelect : cMenuItem {
     // ShutDown none). Steps the selected index at +0x9c within [0, +0x98) and, when it actually moved,
     // hands the new index to the helper below and reports 3.
     int  Update(int &result, const sEdgeControlData &ec);   // 0x0041be30
-    // 0x0041bbc0, one arg (the new index). It lies in the still-unmapped hole 0x0041bad8..0x0041bc20 and
-    // has NO row and NO oracle line. [NAME UNATTESTED -- deliberately address-based; the call is a
-    //  masked reloc, so a wrong-but-plausible name would be invisible to the matcher.]
-    void Helper_41bbc0(int index);
+    // 0x0041bbc0 (LR2.MAP SetText__13cStringSelectFi, address-less: the PS2 inlines it into Begin/Update).
+    // Sets the text string from entry `index` and, when that entry carries a value >= 0, sprintfs it on.
+    void SetText(int index);
     // 0x0041bc20 (PS2 Begin__13cStringSelectFiRC6sPointPiiiPiiffi). Text ids @+0x48, per-entry numeric
     // values @+0x70 (-1 = none), entry count @+0x98, selected index @+0x9c, the cTextString @+0xa0.
     void Begin(int a, const sPoint &pos, int *texts, int count, int b, int *values,
                int centred, float c, float d, int e);
-    // 0x0041bbc0 [inferred name; PC-ONLY]. The PS2 twin INLINES this: set the text string from the
-    // selected entry and, when that entry carries a value >= 0, sprintf it on as a suffix. The PC outlines
-    // the whole block, which is why Begin itself contains no sprintf.
-    void SetSelectedText(int index);
 };
 
 // cSlider — FOUND ON PC after all (CORRECTS the 2026-07-21 "not found" note below). The prior search was
