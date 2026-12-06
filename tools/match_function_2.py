@@ -718,6 +718,13 @@ def normalize_all(triples: list) -> list:
         true_len = triples[i + 1][0] - addr if i + 1 < n else disp_len
         if true_len <= 0 or true_len > 15:     # 15 = max x86 insn; a bad delta -> trust display
             true_len = disp_len
+        # dumpbin symbolises an imm32 that merely EQUALS a function-local code label's offset as
+        # `offset $Lnnnn` (switch-case constant 0x61 == label $L1469 at +0x61, 0x00435870), turning a
+        # literal into a masked "reloc". C code never takes a $L label's address in an instruction (only
+        # jump-table DATA does), so for mov r32,imm32 / push imm32 read the literal back from the bytes.
+        if "offset $L" in t and len(b) == 10 and (b[:2] == "68" or "b8" <= b[:2] <= "bf"):
+            imm = int.from_bytes(bytes.fromhex(b[2:10]), "little")
+            t = re.sub(r"offset \$L\d+", "0%Xh" % imm, t)
         s = norm_insn(t)
         # BUG FIXED 2026-07-29 (mass-pivot iteration 71): the fold below was gated ONLY on the display
         # being truncated (instruction longer than dumpbin's 6-byte column). But dumpbin renders the bogus
