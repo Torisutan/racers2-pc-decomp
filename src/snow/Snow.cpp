@@ -2,6 +2,7 @@
 // Sibling of cWorldRain (src/rain/Rain.cpp); shares the cEffectRenderer base. One instance per player camera.
 
 #include "Snow.h"
+#include "FloatToInt.h"    // FloatToInt (header inline, fld/fistp)
 #include "Overlay.h"       // cOverlay::Free (0x4b2e00)
 #include "Particles.h"     // gParticleManager.FreeParticle
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys / FreeMemory
@@ -213,15 +214,7 @@ void cWorldSnowManager::InitialiseObject()
     else if (detail >= 8)
         f = (float)(detail - 8) * g_fifth52f6e4 + g_one52f2d0;
 
-    // The OG converts with `fld [ebp-8]` / `fistp [ebp-4]`; a plain `(int)` cast emits a __ftol CALL
-    // instead (measured: ours carried 7 direct calls to the OG's 6 and no fistp at all). Same lever and
-    // same spelling as the byte-matched Rain twin -- and it only works written DIRECTLY in the body.
-    // NOTE the operand order `f * (float)n`, also copied from the twin.
-    float scaled = f * (float)n;
-    int   r;
-    __asm { fld   scaled
-            fistp r }
-    m_init.f34 = r;
+    m_init.f34 = FloatToInt(f * (float)n);
 
     int i = 0;
     if (count > 0) {
