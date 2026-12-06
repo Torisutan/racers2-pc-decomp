@@ -2552,6 +2552,7 @@
 [4937104, "src/ai/AISystem.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/ai/AISystem.cpp:185 cKillSphereSupervisor::RemoveBox", "2026-11-27T09:05:49", null]
 [4937104, "src/ai/AISystem.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T16:38:43", null]
 [4937152, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/AISystem.cpp:207 void **slot = (void **)((char *)this + 0x58);"]
+[4937152, "src/ai/AISystem.cpp", "base", null, null, 97.9, 100.0, "NEAR-OK", "accept_near", "2026-12-06T23:39:04", "NEAR-OK policy 27.11.2026: skel 97.9 regnorm 97.9 cf 100.0 changed 3/71 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 2}"]
 [4937440, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/AISystem.cpp:1112 char *tp = (char *)this;"]
 [4937440, "src/ai/AISystem.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T17:18:22", null]
 [4937808, "src/ai/AISystem.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/ai/AISystem.cpp:61 cAIQuad::ShutDownObject", "2026-11-27T09:48:06", null]

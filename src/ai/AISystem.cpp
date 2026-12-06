@@ -206,10 +206,10 @@ int cKillSphereSupervisor::TestPosition(const Vector &pos)
         cKillSphere *s = *slot;
         if (s != 0) {
             Vector v = pos;
-            v.x = v.x - s->m_centre.x;
-            v.y = v.y - s->m_centre.y;
-            v.z = v.z - s->m_centre.z;
-            if (v.z * v.z + v.x * v.x + v.y * v.y < s->m_radiusSq)
+            float dx = v.x - s->m_centre.x;
+            float dy = v.y - s->m_centre.y;
+            float dz = v.z - s->m_centre.z;
+            if (dz * dz + dx * dx + dy * dy < s->m_radiusSq)
                 hit = 1;
         }
     }
