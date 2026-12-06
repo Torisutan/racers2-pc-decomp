@@ -50,7 +50,8 @@ struct cWorldSnowManager : cObjectG {
     char          pad04[0x58 - 0x04];  // +0x04..0x57
     cEffectChild *children[4];         // +0x58..0x67
     int           count;               // +0x68
-    char          pad6c[0xa8 - 0x6c];  // +0x6c..0xa7
+    sInitSnow     m_init;              // +0x6c..0xa7  copy of the spawn block (the children are built from it;
+                                       //   InitialiseObject rescales m_init.f34 by camera count and detail)
 
     virtual void InitialiseObject();          // slot 4 (0x0046e9b0; PS2 0x26cc20)
     virtual void ShutDownObject();            // slot 7 (0x0046eb00)

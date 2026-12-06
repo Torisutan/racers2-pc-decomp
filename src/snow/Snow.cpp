@@ -205,8 +205,8 @@ void cWorldSnowManager::InitialiseObject()
     if (count == 0)
         return;
 
-    int n = *(int *)((char *)this + 0xa0) / count;
-    *(int *)((char *)this + 0xa0) = n;
+    int n = m_init.f34 / count;
+    m_init.f34 = n;
 
     if (detail <= 6)
         f = g_one52f2d0 - (float)(6 - detail) * g_pt15000001_52fa14;
@@ -221,14 +221,14 @@ void cWorldSnowManager::InitialiseObject()
     int   r;
     __asm { fld   scaled
             fistp r }
-    *(int *)((char *)this + 0xa0) = r;
+    m_init.f34 = r;
 
     int i = 0;
     if (count > 0) {
         cEffectChild **p = children;
         do {
             void       *mem   = ::operator new(512);
-            cWorldSnow *child = mem ? new (mem) cWorldSnow((sInitSnow *)((char *)this + 0x6c),
+            cWorldSnow *child = mem ? new (mem) cWorldSnow(&m_init,
                                                            (cCamera *)list->GetWorldCamera(i)) : 0;
             *p = (cEffectChild *)child;
             ((cEffectChild *)child)->ev0();   // slot 0, dispatched through the fresh child's vtable
