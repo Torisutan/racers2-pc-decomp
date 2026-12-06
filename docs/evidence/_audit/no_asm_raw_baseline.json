@@ -293,9 +293,6 @@
   "src/timing/Timing.cpp": {
    "ASM": 3
   },
-  "src/trigger/ScriptTrigger.cpp": {
-   "OFFSET": 1
-  },
   "src/uniqueblocks/UniqueModifier.cpp": {
    "OFFSET": 3
   },

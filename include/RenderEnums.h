@@ -21,7 +21,7 @@ enum eTransparencyType {
 enum eMapType { MAP_TYPE_0 = 0 };
 
 // Type attested by the render-cache Add methods. Enumerator spelling [inferred].
-enum eRenderType { RENDER_TYPE_0 = 0, RENDER_TYPE_1 = 1 };
+enum eRenderType { RENDER_TYPE_0 = 0, RENDER_TYPE_1 = 1, RENDER_TYPE_2 = 2 };   // 2: cScriptTrigger::Render marker
 
 // LR2.MAP names the type; zero clears the modifier in CreateRenderSetup.
 // Enumerator spelling is inferred.

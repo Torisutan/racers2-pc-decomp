@@ -120,20 +120,6 @@ void cScriptTrigger::ShutDownObject()
 extern cRenderer *gpRenderer;      // 0x00549dfc
 extern float g_three_53325c;       // 0x0053325c  (= 3.0f) marker height offset
 
-// The trigger object reached through cEventList::GetTriggerObject()->+0x54: slot 5 returns its world
-// position. Placeholder-virtual view (PS2 calls slot +0x1c, PC +0x14 -- the documented PS2 = PC + 2 shift).
-struct cTrigObjPosV {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}
-    virtual Vector *GetWorldPos();     // slot 5 (+0x14)
-};
-
-// The renderer's draw-list sub-object at gpRenderer+0x80; slot 0 submits one object with a depth key.
-// (PS2 reaches it at +0x7c and calls slot +8 -- the same 2-slot shift.)
-struct cRenderListV {
-    virtual void Submit(int kind, int flags, void *obj, int zorder);   // slot 0 (+0x00)
-};
-
 // cScriptTrigger::Render()  (OG 0x0047ed20, 0xae bytes; PS2 Render__14cScriptTriggerFv 0x2d64f0) -- draw the
 // trigger's debug marker: bail unless the marker object exists (+0x17c) and the manager's flag bits 3 and 4
 // are both clear; otherwise take the trigger object's world position, raise y by 3.0f, copy it into the
@@ -160,8 +146,8 @@ void cScriptTrigger::Render()
     if (((f & 8) | ((f >> 1) & 8)) != 0)
         return;
 
-    unsigned int trig = m_onEnter->GetTriggerObject();
-    Vector *src = ((cTrigObjPosV *)*(void **)(trig + 0x54))->GetWorldPos();
+    cObject *trig = (cObject *)m_onEnter->GetTriggerObject();
+    Vector *src = trig->m_physics->GetPosition();
 
     Vector v;
     // Order MEASURED: `v.y += c` must come AFTER the z copy in the source even though the OG's `fadd`
@@ -176,5 +162,5 @@ void cScriptTrigger::Render()
     marker->m_pos = v;
 
     int z = gpRenderer->GetZOrder(&v);
-    ((cRenderListV *)*(void **)((char *)gpRenderer + 0x80))->Submit(2, 0, marker, z);
+    gpRenderer->groupedCache->Add(RENDER_TYPE_2, 0, marker, z);
 }
