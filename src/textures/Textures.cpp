@@ -2,6 +2,7 @@
 // PS2 oracle: Textures.cpp / class cTexture,cRenderer,cBaseTexture,cMultiFrameTexture (LR2.MAP).
 // Reconstructed leaf-up; see include/Textures.h for layout/anchors. Backend: base (SP6) unless noted.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "Textures.h"
 
 // strcmp / strcpy inlined as MSVC intrinsics (unrolled compare / strlen + rep movs, as the OG does).
@@ -63,8 +64,7 @@ int cMultiFrameTexture::IsAnimated()
     return 1;
 }
 
-// cAtomPhysics::PhysicsDeltaMS — the per-frame physics delta in ms (PS2: Rigid Physics.cpp @0x387908).
-extern float PhysicsDeltaMS;                        // @0x00579114
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS (0x00579114)
 
 // cMultiFrameTexture::SetAnimationFrame(frame)  (OG 0x004c04a0, 0x3b bytes)
 // Map the 16-bit `frame` phase onto the frame table: idx = (frameCount * (frame & 0xffff)) >> 16, then
@@ -94,10 +94,7 @@ void cMultiFrameTexture::Update()
 {
     if (m_numFrames > 0) {
         short phase = (short)(m_time % m_period);
-        int rounded;
-        __asm { fld PhysicsDeltaMS
-                fistp rounded }
-        m_time += rounded;
+        m_time += FloatToInt(cAtomPhysics::PhysicsDeltaMS);
         int count = m_numFrames;
         for (int i = 0; i < count; i++) {
             if (phase < m_frameEnd[i]) {

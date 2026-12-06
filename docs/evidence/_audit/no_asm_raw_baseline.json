@@ -153,7 +153,6 @@
    "OFFSET": 11
   },
   "src/hud/Hud.cpp": {
-   "ASM": 2,
    "OFFSET": 11
   },
   "src/hud/HudMap.cpp": {
@@ -267,9 +266,6 @@
   "src/textbox/TextBox.cpp": {
    "CHARARITH": 1,
    "OFFSET": 2
-  },
-  "src/textures/Textures.cpp": {
-   "ASM": 1
   },
   "src/timing/Timing.cpp": {
    "ASM": 3

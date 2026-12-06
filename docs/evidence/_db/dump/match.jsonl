@@ -2735,6 +2735,7 @@
 [4980848, "src/textures/Textures.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/textures/Textures.cpp:136 cMultiFrameTexture::Initialise", "2026-11-27T09:05:49", null]
 [4980848, "src/textures/Textures.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:53:04", null]
 [4981696, "src/textures/Textures.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/textures/Textures.cpp:109 cMultiFrameTexture::Update", "2026-11-27T09:05:49", null]
+[4981696, "src/textures/Textures.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T22:20:15", null]
 [4981840, "src/textures/Textures.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/textures/Textures.cpp:146 cMultiFrameTexture::Remove", "2026-11-27T09:05:49", null]
 [4981840, "src/textures/Textures.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:53:05", null]
 [4981920, "src/textures/Textures.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/textures/Textures.cpp:93 cMultiFrameTexture::SetAnimationFrame", "2026-11-27T09:05:49", null]

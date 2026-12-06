@@ -7,6 +7,7 @@
 // NOTE: the PC DX8 HUD implementation diverges heavily from the PS2 one (see memory camera-hud-scout) — only
 // the destructor pair is reconstructed here so far.
 
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "Hud.h"
 #include "Font.h"       // cLegoFontManager + g_legoFontMgr @0x005544c4 (m_fonts[4] font-slot array)
 #include "CheckPoint.h" // cCheckPointObjectInfo (cHUD+0x68, cLegoRacer+0x120): lap, flags, lap timer
@@ -859,11 +860,7 @@ void cHUD::UpdateSpeedo()
         // -- a BARE fistp, with no control-word dance and no __ftol call. Writing `(int)floatExpr`
         // straight off the member lets MSVC keep the value in a register and drops a frame slot, so the
         // int-local bit-copy is modelled explicitly.
-        int bits = *(int *)&m_shownSpeed;
-        int n;
-        __asm { fld dword ptr bits }
-        __asm { fistp n }
-        digit = n;
+        digit = FloatToInt(m_shownSpeed);
     } else {
         digit = 0;
     }
