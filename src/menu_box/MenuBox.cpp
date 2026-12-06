@@ -48,44 +48,36 @@ void cMenuBox::GrabOverlays(int a, int b)
         *(cBGRA *)&op.f[10] = propCol;
 
         if (a != 0) {
-            cOverlay **pB = (cOverlay **)((char *)this + 0x28);
-            int i = 9;
-            do {
-                if (pB[-9] == 0) {
-                    pB[-9] = gOverlayMgr.GetOverlay(op);
-                    pB[-9]->SetVisibility(0);
-                    pB[-9]->SetLayer(*(int *)this);
+            for (int i = 0; i < 9; i++) {
+                if (overlaysA[i] == 0) {
+                    overlaysA[i] = gOverlayMgr.GetOverlay(op);
+                    overlaysA[i]->SetVisibility(0);
+                    overlaysA[i]->SetLayer(overlayLayerForBankA);
                 }
-                if (pB[0] == 0) {
-                    pB[0] = gOverlayMgr.GetOverlay(op);
-                    pB[0]->SetVisibility(0);
-                    pB[0]->SetLayer(5);
+                if (shadowsA[i] == 0) {
+                    shadowsA[i] = gOverlayMgr.GetOverlay(op);
+                    shadowsA[i]->SetVisibility(0);
+                    shadowsA[i]->SetLayer(5);
                     cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;
-                    pB[0]->SetColour(c);
+                    shadowsA[i]->SetColour(c);
                 }
-                pB++;
-                i--;
-            } while (i != 0);
+            }
         }
         if (b != 0) {
-            cOverlay **pB = (cOverlay **)((char *)this + 0xbc);
-            int i = 9;
-            do {
-                if (pB[-9] == 0) {
-                    pB[-9] = gOverlayMgr.GetOverlay(op);
-                    pB[-9]->SetVisibility(0);
-                    pB[-9]->SetLayer(7);
+            for (int i = 0; i < 9; i++) {
+                if (overlaysB[i] == 0) {
+                    overlaysB[i] = gOverlayMgr.GetOverlay(op);
+                    overlaysB[i]->SetVisibility(0);
+                    overlaysB[i]->SetLayer(7);
                 }
-                if (pB[0] == 0) {
-                    pB[0] = gOverlayMgr.GetOverlay(op);
-                    pB[0]->SetVisibility(0);
-                    pB[0]->SetLayer(5);
+                if (shadowsB[i] == 0) {
+                    shadowsB[i] = gOverlayMgr.GetOverlay(op);
+                    shadowsB[i]->SetVisibility(0);
+                    shadowsB[i]->SetLayer(5);
                     cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;
-                    pB[0]->SetColour(c);
+                    shadowsB[i]->SetColour(c);
                 }
-                pB++;
-                i--;
-            } while (i != 0);
+            }
         }
     }
 }
