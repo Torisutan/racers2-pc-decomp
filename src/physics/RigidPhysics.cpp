@@ -403,15 +403,10 @@ struct sAttachedQ { ~sAttachedQ(); void Fn4a5500(void *arg); int q[4]; };
 // and return it; the static's dtor is lazily atexit-registered on first call.
 Quaternion *cMobilePhysics::GetAttachedQ() const
 {
-    static sAttachedQ g;
-    int *q = (int *)m_parentPhysics->GetQuaternion();
-    void *arg = (void *)&m_relQuat;
-    g.q[0] = q[0];
-    g.q[1] = q[1];
-    g.q[2] = q[2];
-    g.q[3] = q[3];
-    g.Fn4a5500(arg);
-    return (Quaternion *)&g;
+    static Quaternion q;
+    q = *m_parentPhysics->GetQuaternion();
+    q *= m_relQuat;
+    return &q;
 }
 
 // cMobilePhysics::SetAttachedPos(const Vector&)  (OG 0x004a70c0, 0x6c bytes, then ONE `90`) -- store the

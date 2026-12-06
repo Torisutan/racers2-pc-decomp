@@ -120,6 +120,9 @@ struct Vector {
 
 struct Quaternion {
     float x, y, z, w;
+    // Empty user-declared dtor: the function-local static in cMobilePhysics::GetAttachedQ registers an
+    // atexit thunk that is a lone `ret` (0x004a70b0, 1 byte) -- an empty, non-trivial destructor.
+    ~Quaternion() {}
     // Convert a rotation matrix to a quaternion. PC address recovered 2026-07-31 from the twin of
     // cCamera::FlyCamera (__as__10QuaternionFRC6Matrix); the PS2 address 0x002e45d0 was already noted
     // in the comment block below.
