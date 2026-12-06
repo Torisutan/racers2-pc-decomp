@@ -27,9 +27,9 @@ Byte-identical: **33.2 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,393 (33.2 %) | 166,896 (15.8 %) |
+| Byte-identical with the original | 2,394 (33.2 %) | 166,941 (15.8 %) |
 | Reimplemented, accepted near-match | 82 | 21,956 |
-| Written, not yet byte-identical | 785 | 336,249 |
+| Written, not yet byte-identical | 784 | 336,204 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -268,7 +268,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/timing/Timing.cpp` | 5/8 | 54.5 % |
 | `src/trigger/ScriptTrigger.cpp` | 4/7 | 66.5 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 7/8 | 88.2 % |
-| `src/uniqueblocks/UniqueBlocks.cpp` | 12/14 | 48.8 % |
+| `src/uniqueblocks/UniqueBlocks.cpp` | 13/14 | 51.4 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 5/6 | 51.2 % |
 | `src/unknown/tu_004132c0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004653b0.cpp` | 0/1 | 0.0 % |

@@ -53,6 +53,7 @@
 [4211456, "src/uniqueblocks/UniqueBlocks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/uniqueblocks/UniqueBlocks.cpp:325 cLegoUniqueBlocks::InitialiseObject", "2026-11-27T09:05:49", null]
 [4211456, "src/uniqueblocks/UniqueBlocks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T08:20:05", null]
 [4211744, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/uniqueblocks/UniqueBlocks.cpp:114 cBrickCollisionData *cd = *(cBrickCollisionData **)((char *)this + 0x27a04);"]
+[4211744, "src/uniqueblocks/UniqueBlocks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T20:27:36", null]
 [4211792, null, "base", null, null, 42.2, 82.4, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=36, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4212656, "src/uniqueblocks/UniqueBlocks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/uniqueblocks/UniqueBlocks.cpp:36 N", "2026-11-27T09:51:12", null]
 [4212656, "src/uniqueblocks/UniqueBlocks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T08:20:06", null]

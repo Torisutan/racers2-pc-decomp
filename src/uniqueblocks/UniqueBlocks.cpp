@@ -106,12 +106,14 @@ int cLegoUniqueBlocks::GetUniqueIDFromName(const char* name)
 // cLegoUniqueBlocks::ShutDownObject()  (OG 0x00404420, 0x2d bytes; slot 7; PS2 0x002c1f20) — release the
 // loaded unique-block models, destroy + free the collision database (@+0x27a04) if present, then run the
 // cObject base teardown. cBrickCollisionData has a non-virtual dtor, so the delete is the explicit
-// ~cBrickCollisionData()/op-delete pair (a direct RealDtor call, not a ??_G thunk).
+// ~cBrickCollisionData()/op-delete pair (a direct RealDtor call, not a ??_G thunk). The explicit
+// `if (m_collision != 0)` guard is what the PC bytes need (bare `delete` 64.7: register roles swap);
+// PS2 0x2c1f20 shows the single merged test.
 void cLegoUniqueBlocks::ShutDownObject()
 {
     ShutDownUniqueModelBlocks();
-    cBrickCollisionData *cd = m_collision;
-    delete cd;   // non-virtual dtor -> ~cBrickCollisionData() + op delete (RealDtor 0x403510, op delete 0x4a41b0)
+    if (m_collision != 0)
+        delete m_collision;
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
