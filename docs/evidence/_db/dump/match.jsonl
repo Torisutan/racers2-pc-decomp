@@ -1479,6 +1479,7 @@
 [4594720, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:599 int item = *(int*)((char*)this + 0x44 + idx * 4);"]
 [4595168, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:909 char *t = (char *)this;"]
 [4596144, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:623 int idx = *(int*)((char*)this + 0x1d04);"]
+[4596144, "src/builder/BuilderCommon.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T20:08:46", null]
 [4596192, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:550 if (*(int*)(rowCol + 4) == 0) {"]
 [4596496, "src/builder/BuilderCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/builder/BuilderCommon.cpp:635 cScrollingMenu::FindTierItemWithId", "2026-11-27T09:05:49", null]
 [4596496, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T12:53:44", null]

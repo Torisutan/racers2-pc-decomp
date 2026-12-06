@@ -609,15 +609,11 @@ void cScrollingMenu::SetItemEnabled(int tier, int id, int enable, int col)
 
 // cScrollingMenu::GetNewItem()  (OG 0x004621b0, 0x25 bytes) — bump-allocate the next item from the pool:
 // index @+0x1d04, base @+0x1d00, stride 0x74 (idx*0x74 strength-reduces to an LEA chain).
-// REIMPLEMENTED — behaviorally exact, but a register-allocation FLOOR (~20% skeleton, CF 100%, invariant
-// across all 5 backends + 3 source shapes): the OG keeps `this` in ECX for a LATE store of idx+1, which
-// forces the pool base into a spilled ESI (push/pop esi); the vendored VC6 instead does the idx+1 store
-// EARLY, freeing ECX to reuse for the base — no ESI spill. Not source-steerable.
+// The old "register-allocation floor" (20%) was the raw `int idx` / store / add form: the natural
+// `&m_itemPool[m_itemCursor++]` is byte-identical (2026-12-06).
 sMenuItemInternal* cScrollingMenu::GetNewItem()
 {
-    int idx = *(int*)((char*)this + 0x1d04);
-    *(int*)((char*)this + 0x1d04) = idx + 1;
-    return (sMenuItemInternal*)(*(int*)((char*)this + 0x1d00) + idx * 0x74);
+    return &m_itemPool[m_itemCursor++];
 }
 
 // cScrollingMenu::FindTierItemWithId(int tier, int id, int col)  (OG 0x00462310, 0x3f bytes; PS2 0x275200)
