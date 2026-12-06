@@ -202,24 +202,22 @@ int cKillSphereSupervisor::TestPosition(const Vector &pos)
 {
     int hit = 0;
     cKillSphere **slot = m_spheres;
-    for (int i = 0; i < 0x40 && hit == 0; i++) {
+    for (int i = 0; i < 0x40 && hit == 0; i++, slot++) {
         cKillSphere *s = *slot;
         if (s != 0) {
             Vector v = pos;
-            float dx = v.x - s->m_centre.x;
-            float dy = v.y - s->m_centre.y;
-            float dz = v.z - s->m_centre.z;
-            if (dz * dz + dx * dx + dy * dy < s->m_radiusSq)
+            v.x = v.x - s->m_centre.x;
+            v.y = v.y - s->m_centre.y;
+            v.z = v.z - s->m_centre.z;
+            if (v.z * v.z + v.x * v.x + v.y * v.y < s->m_radiusSq)
                 hit = 1;
         }
-        slot++;
     }
 
     cKillBox **bslot = m_boxes;
-    for (int j = 0; j < 0x40 && hit == 0; j++) {
+    for (int j = 0; j < 0x40 && hit == 0; j++, bslot++) {
         if (*bslot != 0 && (*bslot)->PointInBox(pos) != 0)
             hit = 1;
-        bslot++;
     }
     return hit;
 }
