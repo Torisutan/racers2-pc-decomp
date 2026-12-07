@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/ai/CarAI.cpp", "opus-lead", null, "2026-12-07T12:29:08", "2026-12-07T14:59:08"]
+["src/ai/MechAI.cpp", "opus-lead", null, "2026-12-07T12:33:30", "2026-12-07T15:03:30"]

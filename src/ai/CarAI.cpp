@@ -456,14 +456,6 @@ struct cRaceManager;                // full def: RaceControl.h
 // g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
                                     // declaration, so this mangles identically and adds no symbol.
 
-// Placeholder-virtual view of the checkpoint object's +0x58 sub-object; only slot 5 is vcalled, handing
-// back its world position. PS2 reaches the same method at slot 7 (the documented PS2 = PC + 8).
-struct cCPPosSource {
-    virtual void q0(); virtual void q1(); virtual void q2();
-    virtual void q3(); virtual void q4();
-    virtual Vector *GetPos();   // slot 5 (vtable+0x14)
-};
-
 // cCarAIObject::CheckpointTest(float)  (OG 0x00458a70, 0x166; PS2 CheckpointTest__12cCarAIObjectFf 0x280170)
 // -- body-confirmed. Decide, with hysteresis, whether this AI thinks it is heading the WRONG way round.
 //
@@ -482,66 +474,37 @@ struct cCPPosSource {
 // the branch and that local is what the final inversion uses.
 void cCarAIObject::CheckpointTest(float dt)
 {
-    char *t = (char *)this;
-    int nsec = *(int *)(*(char **)(t + 0x60) + 0x58);
-    if (nsec <= 0)
-        return;
-    cAISection *sec = *(cAISection **)(t + 0x68);
-    if (sec == 0)
-        return;
-    char *cps = *(char **)((char *)gTheGameManager.m_raceMgr + 0x64);
-    if (cps == 0)
-        return;
-    int n = *(int *)(cps + 0x138);
-    int i = 0;
-    if (n <= 0)
-        return;
-    int mob = *(int *)(t + 0x58);
-    int *rec = (int *)(cps + 0x140);
-    // Match test at the TOP, count test at the BOTTOM, falling straight into the epilogue -- the OG's
-    // own shape. A `while (...) { ...; if (n <= i) return; }` says the same thing but VC6 rotates it.
-    do {
-        if (*rec == mob)
-            goto found;
-        i++;
-        rec = rec + 0x11;
-    } while (i < n);
-    return;
-found:
-    char *cp = cps + 0x140 + i * 0x44;
-    if (cp == 0)
-        return;
-    if (*(int *)(cp + 0x30) < *(int *)(cp + 0x2c)) {
-        *(int *)(t + 0x2b0) = 1;
-        return;
-    }
-    if (*(int *)(cp + 0x14) == 0)
-        return;
-
-    // FRESH locals for the by-address call: taking the address of the GUARD variable `sec` would force
-    // it onto the stack for the whole function and cost the callee-saved register the OG keeps it in.
-    cAISection *fsec = sec;
-    int fidx = *(int *)(t + 0x6c);
-    char *obj = *(char **)(cps + 0x68 + *(int *)(cp + 0x14) * 4);
-    Vector *p = ((cCPPosSource *)(obj + 0x58))->GetPos();
-    Vector at;
-    at.x = p->x;
-    at.y = p->y;
-    at.z = p->z;
-    ((cAISupervisor *)*(char **)(t + 0x60))->FindWhereIAm(&fsec, &fidx, at);
-    int inFront = ((cAISupervisor *)*(char **)(t + 0x60))->IsPointInFront(
-        *(cAISection **)(t + 0x68), *(int *)(t + 0x6c), fsec, fidx, *(int *)(t + 0x2b0), 0);
-
-    int wrong = *(int *)(t + 0x2b0);
-    // Zeroed when the belief and the test AGREE, advanced when they disagree -- an OR of two ANDs, which
-    // is what the OG's interleaved branches decode to.
-    if ((wrong == 0 && inFront == 0) || (wrong != 0 && inFront != 0))
-        *(int *)(t + 0x2d0) = 0;
-    else
-        *(float *)(t + 0x2d0) = dt + *(float *)(t + 0x2d0);
-    if (g_onehalf532074 < *(float *)(t + 0x2d0)) {
-        *(unsigned *)(t + 0x2b0) = (unsigned)(wrong == 0);
-        *(int *)(t + 0x2d0) = 0;
+    cAISection *sec;
+    cCheckPointSupervisor *cps;
+    if (m_supervisor->m_i58 > 0 && (sec = m_section) != 0 &&
+        (cps = gTheGameManager.m_raceMgr->m_checkPoints) != 0) {
+        cCheckPointObjectInfo *info = 0;
+        for (int i = 0; i < cps->m_numObjects; i++) {
+            if (cps->m_objects[i].m_mobile == m_mobile) {
+                info = &cps->m_objects[i];
+                break;
+            }
+        }
+        if (info != 0) {
+            if (info->m_lap > info->m_numLaps) {
+                m_forwards = 1;
+            } else if (info->m_nextCheckPoint != 0) {
+                cAISection *fsec = sec;
+                int idx = m_sectionNode;
+                cCheckPoint *cp = cps->m_checkPoints[info->m_nextCheckPoint - 1];
+                Vector at = *cp->GetPosition();
+                m_supervisor->FindWhereIAm(&fsec, &idx, at);
+                int inFront = m_supervisor->IsPointInFront(m_section, m_sectionNode, fsec, idx, m_forwards, 0);
+                if ((m_forwards == 0 || inFront != 0) && (m_forwards != 0 || inFront == 0))
+                    m_i2d0 = 0;
+                else
+                    m_f2d0 = m_f2d0 + dt;
+                if (m_f2d0 > g_onehalf532074) {
+                    m_forwards = (m_forwards == 0);
+                    m_i2d0 = 0;
+                }
+            }
+        }
     }
 }
 
@@ -755,59 +718,54 @@ int cCarAIObject::DoCheckpointInteraction()
 // the sign of the projection AND the wrong-way flag.
 int cCarAIObject::DoPowerupCollect()
 {
-    char *t = (char *)this;
-    if (gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
-            *(cLegoRacer **)(*(char **)(t + 0x58) + 0x1bc)) != 0)
-        return 0;
-
-    cAISection *sec = *(cAISection **)(t + 0x68);
-    int idx = *(int *)(t + 0x6c);
-    Vector *p = ((cPerceivedView *)*(char **)(t + 0x284))->GetPos();
-    Vector at;
-    at.x = p->x;
-    at.y = p->y;
-    at.z = p->z;
-    ((cAISupervisor *)*(char **)(t + 0x60))->FindWhereIAm(&sec, &idx, at);
-    if (((cAISupervisor *)*(char **)(t + 0x60))->IsPointInFront(
-            *(cAISection **)(t + 0x68), *(int *)(t + 0x6c), sec, idx, *(int *)(t + 0x2b0), 1) == 0)
-        return 0;
-
-    float *node = (float *)((char *)sec + 0xa8 + idx * 0x24);
-    float dx = node[0] - at.x;
-    float dz = node[2] - at.z;
-    float tx = node[3];
-    float tz = node[5];
-    if (*(int *)(t + 0x2b0) == 0) {
-        tx = -tx;
-        tz = -tz;
+    int ret = 0;
+    if (gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(((cLegoCar *)m_mobile)->racer) == 0) {
+        cAISection *sec = m_section;
+        int idx = m_sectionNode;
+        ret = 0;
+        Vector at = *m_tracked->GetPosition();
+        m_supervisor->FindWhereIAm(&sec, &idx, at);
+        if (m_supervisor->IsPointInFront(m_section, m_sectionNode, sec, idx, m_forwards, 1) != 0) {
+            cAISection::sAINode *node = &sec->m_nodes[idx];
+            Vector d = node->pos;
+            Vector t = node->dir;
+            d.x = d.x - at.x;
+            d.z = d.z - at.z;
+            if (m_forwards == 0) {
+                t.x = -t.x;
+                t.z = -t.z;
+            }
+            // t = cross(t, (0,1,0)) written longhand; MSVC folds the zero terms.
+            float cx = t.z * 1.0f - t.y * 0.0f;
+            float cy = t.x * 0.0f - t.z * 0.0f;
+            float cz = t.y * 0.0f - t.x * 1.0f;
+            t.x = cx;
+            t.y = cy;
+            t.z = cz;
+            if (t.x * t.x + t.y * t.y + t.z * t.z < g_thousandth530658) {
+                t.x = 0.0f;
+                t.y = 1.0f;
+                t.z = 0.0f;
+            } else {
+                t.Normalise();
+            }
+            float lateral = t.z * d.z + t.x * d.x + t.y * 0.0f;
+            if (lateral < g_zero52f2f0) {
+                if (m_forwards != 0)
+                    lateral = lateral / node->rightWidth;
+                else
+                    lateral = lateral / node->leftWidth;
+            } else if (m_forwards == 0) {
+                lateral = lateral / node->rightWidth;
+            } else {
+                lateral = lateral / node->leftWidth;
+            }
+            m_desiredPathOffset = lateral;
+            m_cutSceneState = 1;
+            ret = 1;
+        }
     }
-    // cross((tx, node[4], tz), (0,1,0)) written longhand; MSVC folds the zero terms.
-    Vector axis;
-    axis.x = tz * 1.0f - node[4] * 0.0f;
-    axis.y = tx * 0.0f - tz * 0.0f;
-    axis.z = node[4] * 0.0f - tx * 1.0f;
-    if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < g_thousandth530658) {
-        axis.x = 0.0f;
-        axis.y = 1.0f;
-        axis.z = 0.0f;
-    } else {
-        axis.Normalise();
-    }
-
-    float lateral = axis.z * dz + axis.x * dx + axis.y * 0.0f;
-    if (lateral < g_zero52f2f0) {
-        if (*(int *)(t + 0x2b0) != 0)
-            lateral = lateral / node[7];
-        else
-            lateral = lateral / node[6];
-    } else if (*(int *)(t + 0x2b0) == 0) {
-        lateral = lateral / node[7];
-    } else {
-        lateral = lateral / node[6];
-    }
-    *(float *)(t + 0x314) = lateral;
-    *(int *)(t + 0x26c) = 1;
-    return 1;
+    return ret;
 }
 
 // Corner speed limits from the Car AI.cpp read-only constant pool. Names [inferred].
