@@ -1744,6 +1744,7 @@
 [4694832, "src/effects/Skidmark.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/Skidmark.cpp:312 cEffectSkidmarks::Reset", "2026-11-27T09:05:49", null]
 [4694832, "src/effects/Skidmark.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:37:30", null]
 [4695760, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/effects/Skidmark.cpp:149 char *base = (char *)this;"]
+[4695760, "src/effects/Skidmark.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T02:18:54", null]
 [4695936, "src/effects/Skidmark.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/Skidmark.cpp:191 cEffectSkidmarks::StartSkidmark", "2026-11-27T09:05:49", null]
 [4695936, "src/effects/Skidmark.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:37:31", null]
 [4696096, "src/effects/Skidmark.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/Skidmark.cpp:246 cEffectSkidmarks::AddSkidmark", "2026-11-27T09:05:49", null]

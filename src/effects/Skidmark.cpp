@@ -138,37 +138,26 @@ float cEffectSkidmarks::GetTextureAspectRatio() const
 // cEffectSkidmarks::Shutdown()  (OG 0x0047a6d0, 0x95 bytes; vtable slot 4; PS2 0x002faf50) — assert the effect
 // is still live, tear down + free its render group (@+0x1c), unload the trail textures per trail-type (@+0x2c:
 // type 1 uses two textures @+0x28/+0x24, types 0/2 just @+0x24), free the material (@+0x20), and delete the
-// quad buffer (@+0x4). REIMPL FLOOR (CF 80%, all backends): the trail-type dispatch IS a switch — using
-// `switch(mode)` reproduces the OG `sub eax,0/dec/dec` DEC-chain (vs the old if-else compare-chain, which added
-// a 10-insn delta). Residual is compiler layout: the OG outlines the type-1 case as a COLD block at the function
-// tail and jmps BACK into the shared type-0/2 `UnloadTexture(f24)` tail (tail-merge); VC6 here inlines type-1 and
-// duplicates the f24 unload. Cold-case outlining + tail-merge are not steerable from C. Not blessed.
+// quad buffer (@+0x4). PS2 shape: `delete m_renderGroup` and one case per type, each unloading its own
+// textures; VC6 tail-merges the identical case bodies into the OG layout (the old shared-tail goto was the floor).
 void cEffectSkidmarks::Shutdown()
 {
     if (!IsInitialised())
         FatalError(g_skidmarkShutMsg);
-    cRenderGroup *rg = m_renderGroup;
-    if (rg != 0) {
-        rg->~cRenderGroup();
-        operator delete(rg);
-    }
-    int mode = type;
+    delete m_renderGroup;
     m_renderGroup = 0;
-    int tex;
-    switch (mode) {
+    switch (type) {
     case 0:
-    case 2:
-        tex = m_texture;
+        gpRenderer->UnloadTexture(m_texture, 1);
         break;
     case 1:
         gpRenderer->UnloadTexture(m_texture2, 1);
-        tex = m_texture;
+        gpRenderer->UnloadTexture(m_texture, 1);
         break;
-    default:
-        goto after_tex;
+    case 2:
+        gpRenderer->UnloadTexture(m_texture, 1);
+        break;
     }
-    gpRenderer->UnloadTexture(tex, 1);
-after_tex:
     gpRenderer->UnloadMaterial(m_material);
     operator delete(quads);
     quads = 0;
