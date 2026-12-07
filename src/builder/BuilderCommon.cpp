@@ -1202,7 +1202,7 @@ int cScrollingMenu::MoveLeft()
             m_arrows[0]->SetTexturePage(m_arrowPage[1]);
             m_activeMove = 1;
             m_moveTime = g_pt3_5326c0;
-            m_moveRate = g_one52f2d0 / g_pt3_5326c0;
+            m_moveRate = 1.0f / g_pt3_5326c0;
             if (moved)
                 m_moveSpeed = 2.0f;
             else
@@ -1256,7 +1256,7 @@ int cScrollingMenu::MoveRight()
             m_arrows[1]->SetTexturePage(m_arrowPage[1]);
             m_activeMove = 2;
             m_moveTime = g_pt3_5326c0;
-            m_moveRate = g_one52f2d0 / g_pt3_5326c0;
+            m_moveRate = 1.0f / g_pt3_5326c0;
             if (moved)
                 m_moveSpeed = 2.0f;
             else
@@ -1291,56 +1291,50 @@ int cScrollingMenu::MoveRight()
 // different addresses, different values, so the constant must not be borrowed between the two paths.
 void cScrollingMenu::MoveDown(int step)
 {
-    char *t = (char *)this;
-    if (*(int *)(t + 0x1ed0) != 0) {
-        if (*(int *)(t + 0x1ed4) == 0)
-            *(int *)(t + 0x1ed4) = 4;
+    if (m_activeMove != 0) {
+        if (m_pendingMove == 0)
+            m_pendingMove = 4;
         return;
     }
     if (step == -1) {
-        unsigned mask = 1 << *(int *)(t + 0x2c + *(int *)(t + 0x1ecc) * 0x74);
-        int item = *(int *)(t + 0x1ec8);
-        if ((*(unsigned int *)(item + 0x44) & mask) == 0)
+        unsigned mask = 1 << m_tiers[m_curTier].curCol;
+        sMenuItemInternal *item = m_curItem;
+        if ((item->enableMask & mask) == 0)
             return;
-        if (*(int *)(item + 0x40) == step)
+        if (item->f40 == step)
             return;
     }
-    *(int *)(t + 0x1ee8) = *(int *)(t + 0x1ecc);
-    *(int *)(t + 0x1ee4) = *(int *)(t + 0x1ec8);
-    *(int *)(t + (*(int *)(t + *(int *)(t + 0x1ecc) * 29 * 4 + 0x2c)
-                     + *(int *)(t + 0x1ecc) * 29) * 4 + 0x30) = *(int *)(t + 0x1ec8);
+    m_f1ee8 = m_curTier;
+    m_f1ee4 = m_curItem;
+    m_tiers[m_curTier].curItem[m_tiers[m_curTier].curCol] = m_curItem;
     for (;;) {
-        int next = (step == -1) ? *(int *)(*(int *)(t + 0x1ec8) + 0x40) : step;
+        int next = (step == -1) ? m_curItem->f40 : step;
         if (next == -1)
             break;
-        if (*(int *)((char *)gTheGameManager.m_secondaryMgr + 0x58) != 6) {
+        if (gTheGameManager.m_secondaryMgr->m_state != 6) {
             if (step == -1)
-                *(int *)(t + next * 29 * 4) = *(int *)(t + 0x1ecc);
+                m_tiers[next].id = m_curTier;
         }
-        *(int *)(t + 0x1ecc) = next;
-        *(int *)(t + 0x1ecc) = next;
-        *(int *)(t + 0x1ec8) = *(int *)(t + (*(int *)(t + next * 29 * 4 + 0x2c)
-                                             + next * 29) * 4 + 0x30);
-        if (*(int *)(t + (*(int *)(t + next * 29 * 4 + 0x2c)
-                         + next * 29) * 4 + 0x18) > 1)
+        m_curTier = next;
+        m_curItem = m_tiers[next].curItem[m_tiers[next].curCol];
+        if (m_tiers[next].enabled[m_tiers[next].curCol] > 1)
             break;
     }
     MakeSureCurrentItemIsEnabled();
-    *(int *)(t + 0x1ef4) = (*(int *)(t + 0x1ef4) == 0);
+    m_curText = (m_curText == 0);
     {
-        int id = *(int *)(*(int *)(t + 0x1ec8) + 0x38);
+        int id = m_curItem->textId;
         if (id != -1) {
-            ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->SetText(id, 0, 0.0f);
+            m_text[m_curText]->SetText(id, 0, 0.0f);
         } else {
-            int r = *(int *)(t + 0x1ecc) * 29;
-            ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->SetText(*(int *)(t + r * 4 + 0x6c), 0, 0.0f);
+            m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
         }
     }
-    ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->m_textString->SetVisibility(1);
-    *(int *)(t + 0x1ed0) = 4;
-    *(float *)(t + 0x1ed8) = g_pt4_5326c4;
-    *(float *)(t + 0x1edc) = g_one52f2d0 / g_pt4_5326c4;
-    *(float *)(t + 0x1ee0) = 1.0f;
+    m_text[m_curText]->m_textString->SetVisibility(1);
+    m_activeMove = 4;
+    m_moveTime = g_pt4_5326c4;
+    m_moveRate = 1.0f / g_pt4_5326c4;
+    m_moveSpeed = 1.0f;
 }
 
 // cScrollingMenu::FindModelParams(cModel*, sMenuItemInternal*)  (OG 0x00463390, 0x1bf bytes;

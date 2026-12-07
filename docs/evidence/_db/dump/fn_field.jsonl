@@ -15619,6 +15619,8 @@
 ["0x00461740", "pc_size", "\"0x18c\""]
 ["0x00461740", "ps2_addr", "\"0x002742f0\""]
 ["0x004618d0", "evidence", "\"NEW ROW AT t678 FROM THE HEADER-JOIN VEIN (addresses declared in include/ with an address comment but ABSENT from status.json). include/BuilderCommon.h declares this address as MoveDown(int), and LR2.MAP carries cScrollingMenu::MoveDown(int) at 0x00274510 size 0x290 in Builder Common.cpp, with the full name occurring EXACTLY ONCE in the map, so the join is unambiguous. The CLASS does not rest on inference: the same header carries the PS2 mangling EndBuild__14cScrollingMenuFv, and 14 is the length of cScrollingMenu. ARITY CONFIRMED FROM THE PC TERMINATOR: c2 04 00 = ret 4, i.e. 1 stack dword(s), matching the signature. Ratio 0.691. EXTENT MEASURED WITH THE TAIL WALKER BOUNDED BY GHIDRA FUNCTION ENTRIES (the t677 fix), not by the e8-derived entry set, which overshoots past uncalled bodies.\""]
+["0x004618d0", "match", "\"BYTE-OK via rematch_rows 2026-12-07 (raw-free rewrite)\""]
+["0x004618d0", "obj_label", "\"?MoveDown@cScrollingMenu@@QAEXH@Z\""]
 ["0x004618d0", "og_size", "\"0x1c5\""]
 ["0x004618d0", "pc_addr", "\"0x004618d0\""]
 ["0x004618d0", "pc_size", "\"0x1c5\""]

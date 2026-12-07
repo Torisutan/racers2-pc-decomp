@@ -223,7 +223,7 @@ struct cScrollingMenu {
     float m_moveTime;                   // +0x1ed8  [inferred] remaining time of the active move
     float m_moveRate;                   // +0x1edc  [inferred] 1 / duration
     float m_moveSpeed;                  // +0x1ee0  [inferred] speed scale (1.0f / 2.0f)
-    int  m_f1ee4;                       // +0x1ee4
+    sMenuItemInternal *m_f1ee4;         // +0x1ee4  item saved by MoveDown (paired with m_f1ee8 = its tier)
     int  m_f1ee8;                       // +0x1ee8  (Show: -1)
     cScrollingTextString *m_text[2];    // +0x1eec / +0x1ef0  the two cross-fading caption strings
     int  m_curText;                     // +0x1ef4  [inferred] which of m_text[] is current (toggled 0/1)
