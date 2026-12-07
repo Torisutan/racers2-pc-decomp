@@ -27,16 +27,16 @@ Byte-identical: **34.3 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,472 (34.3 %) | 180,900 (17.1 %) |
+| Byte-identical with the original | 2,473 (34.3 %) | 181,000 (17.1 %) |
 | Reimplemented, accepted near-match | 96 | 24,704 |
-| Written, not yet byte-identical | 698 | 321,102 |
+| Written, not yet byte-identical | 697 | 321,002 |
 | Not yet written | 3,949 | 529,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,026
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,014
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -288,7 +288,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponNemesis.cpp` | 5/6 | 9.4 % |
 | `src/weapons/WeaponOilslick.cpp` | 3/4 | 24.0 % |
 | `src/weapons/WeaponPickups.cpp` | 14/15 | 88.8 % |
-| `src/weapons/WeaponShockwave.cpp` | 8/14 | 23.9 % |
+| `src/weapons/WeaponShockwave.cpp` | 9/14 | 27.3 % |
 | `src/weapons/WeaponSlizer.cpp` | 19/24 | 30.8 % |
 | `src/weapons/WeaponStealth.cpp` | 10/10 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 8/11 | 38.0 % |

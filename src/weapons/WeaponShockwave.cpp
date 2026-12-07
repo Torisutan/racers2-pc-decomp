@@ -31,44 +31,34 @@ cWeaponShockwave::cWeaponShockwave(void *init)
 // flags load ahead of the store (latency-hiding for the branch) regardless of source order. Not source-controllable.
 void cWeaponShockwave::UseWeapon()
 {
-    char *base = (char *)this;
-    *(int *)(base + 0x184) = 5;
-    unsigned int flags;
-    if ((flags = *(unsigned int *)(base + 8)) & 8) {
-        flags &= ~8;
-        *(unsigned int *)(base + 8) = flags;
-        if ((flags & 8) == 0) {
-            flags |= 0x2000000;
-            *(unsigned int *)(base + 8) = flags;
-        }
+    state = 5;
+    unsigned int sleep = 0;
+    if (m_control.sleepRender != sleep) {
+        m_control.sleepRender = sleep;
+        if (m_control.sleepRender == 0)
+            m_objControl |= 0x2000000;
     }
-    *(int *)(base + 0x188) = 1;
-    *(int *)(base + 0x6a4) = 0;
-    *(int *)(base + 0x6a8) = 0;
-    *(int *)(base + 0x6ac) = 0;
-    ((cSub13V *)*(void **)(base + 0x6b0))->Slot13();
+    f188 = 1;
+    m_shockCount[0] = 0;
+    m_shockCount[1] = 0;
+    m_shockCount[2] = 0;
+    ((cSub13V *)m_sound[0])->Slot13();
 }
 
 // cWeaponShockwave::ShockThemCars()  (OG 0x0048a730, 0x64 bytes) — for every car in the car list (@+0x28,
 // count @+0x18 of the manager @0x53e3c0) except our own car (@+0x190), invoke its shock handler (vtable slot 32)
 // with our shock data (@+0x180); always bump the shock counter @+0x6ac.
-// REIMPLEMENTED NEAR-MATCH 94.4% (base), behaviorally exact. Two invariant residuals (instruction-selection, not
-// source-controllable across shapes): the count-copy `mov ebx,eax` schedules one slot off, and the car-array
-// load picks the SIB base/index the other way (`[ecx+edi]` vs OG `[edi+ecx]` — MSVC's array-base choice). No golden.
+// Byte-identical 07.12.2026 as the PS2 0x2e6600 indexed loop over a cached count (the old "invariant SIB"
+// residual was the hand-written pointer walk).
 void cWeaponShockwave::ShockThemCars()
 {
-    if (gpRaceData->m_numRacers > 0) {
-        int count = gpRaceData->m_numRacers;
-        cLegoRacer **p = gpRaceData->m_racers;
-        do {
-            cCarShockV *car = (cCarShockV *)*p;
-            if (car != *(cCarShockV **)((char *)this + 0x190))
-                car->ApplyShock(*(void **)((char *)this + 0x180), 0, 0);
-            p++;
-            count--;
-        } while (count != 0);
+    int count = gpRaceData->m_numRacers;
+    for (int i = 0; i < count; i++) {
+        cCarShockV *car = (cCarShockV *)gpRaceData->m_racers[i];
+        if (car != (cCarShockV *)m_target)
+            car->ApplyShock((void *)m_kind, 0, 0);
     }
-    (*(int *)((char *)this + 0x6ac))++;
+    m_shockCount[2]++;
 }
 
 // cWeaponShockwave::ShutDownObject()  (OG 0x0048a1e0, 0x74 bytes) — run the cLegoWeapon base teardown, stop
