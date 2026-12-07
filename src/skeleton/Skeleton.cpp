@@ -185,15 +185,11 @@ int cSkeleton::UpdateObject(float dt)
 // It is reconstructed anyway because DEFINING it is what makes MSVC emit cSkeleton's vtable, and that
 // vtable is what emits the two byte-matched `@88@` thunks 0x00493420 / 0x00493430.
 cSkeleton::cSkeleton(sInitSkeleton &init)
-    : cGeneralMobileFadable(eObjType(9), &init)
+    : cGeneralMobileFadable(eObjType(9), &init), m_animMaster(0), m_initBlock(init.skelBlock)
 {
-    m_animMaster = 0;
-    // THE OG COPIES WITH `rep movsd`, ecx = 0x20 (LITERAL) -- i.e. 0x80 bytes, NO branch. An explicit
-    // per-dword `for` loop emits a real loop instead and costs the whole control-flow spine (28.0%
-    // skeleton, CF 66.7, 14 control-flow diffs). A SIZE-ONLY struct copy is what makes VC6 emit
-    // `rep movsd`; that lowering was established on every backend in 36e. The view claims no fields.
-    m_initBlock = init.skelBlock;
     m_skelFlags = 0;
+    // OG order: m_animMaster store, `rep movsd` copy (ecx = 0x20), m_skelFlags store, then both vptrs --
+    // two mem-initializers plus one body store; all three in the list (or all in the body) reorder them.
 }
 
 // cSkeleton::PreparePhysics()  (OG 0x004c26c0, 0x16 bytes; PS2 PreparePhysics__9cSkeletonFv) -- vtable

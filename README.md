@@ -27,9 +27,9 @@ Byte-identical: **33.4 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,408 (33.4 %) | 168,995 (16.0 %) |
+| Byte-identical with the original | 2,409 (33.4 %) | 169,076 (16.0 %) |
 | Reimplemented, accepted near-match | 86 | 22,557 |
-| Written, not yet byte-identical | 766 | 333,549 |
+| Written, not yet byte-identical | 765 | 333,468 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -241,7 +241,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/shadows/Shadows.cpp` | 2/9 | 7.7 % |
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
 | `src/skeleton/Bone.cpp` | 0/1 | 0.0 % |
-| `src/skeleton/Skeleton.cpp` | 13/14 | 87.7 % |
+| `src/skeleton/Skeleton.cpp` | 14/14 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
 | `src/skinprocess/SkinProcess.cpp` | 2/4 | 32.2 % |
 | `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
