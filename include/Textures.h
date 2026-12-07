@@ -81,6 +81,13 @@ typedef char _chk_cMultiFrameTexture_size[(sizeof(cMultiFrameTexture) == 0x194) 
 // three stack args -- so it attests a .MDL record length, not a sizeof.
 // SetAnimName is a PC name-setter; the exact PS2 symbol is unconfirmed (the map lists only
 // cMaterialProps::SetAnimName, an 8B stub), so the method name is [inferred].
+// LR2.MAP names this 0x1c-byte input record. PC cRenderer::LoadMaterial's frame lays it out as seven
+// dwords; the meanings remain unattributed, so these field names are neutral.
+struct cShadeProps {
+    int f00, f04, f08, f0c;
+    float f10, f14, f18;
+};
+
 struct cMaterialProps {
     cMatPropBlock props;                               // +0x00  (0x4c)
     char          name[8];                             // +0x4c
@@ -92,6 +99,7 @@ struct cMaterialProps {
                                                        //        attested; the meaning is NOT.
     // PC 0x479100 / PAL 0x36cc50 inline this before the base InitialiseObject call.
     cMaterialProps() { props.m_blendMode = 0; field_54 = 0; name[0] = 0; }
+    void Convert(cShadeProps props);                     // PC 0x004c11e0; LR2.MAP: Convert(cShadeProps)
     void SetAnimName(char *name);                          // 0x004c04e0  strcpy name -> this+0x4c [inferred]
 };
 

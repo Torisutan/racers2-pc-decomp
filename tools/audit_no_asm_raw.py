@@ -36,14 +36,6 @@ PATTERNS = {
                             r'(?:->[\w.\[\]]+)*\s*\)?\s*[+-]\s*[\w(]'),
 }
 VENDORED = re.compile(r'(^|/)(src/crt|src/vendor[^/]*)(/|$)|ogg|vorbis', re.I)
-# USER-APPROVED asm exceptions: dev-attested helpers whose PC body IS inline asm. Each entry names its
-# ruling. Skipped by the scan (so the ratchet and rematch_rows/demote_asm_raw never see them), so a call
-# to the helper is a call to dev source, not a MACRO-ASM hit. Add nothing here without a user ruling.
-APPROVED_ASM = {
-    'include/FloatToInt.h': '06.12.2026 user OK: LR2.MAP FloatToInt__Ff multidef header inline (fld/fistp)',
-}
-
-
 def strip_comments(t):
     t = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), t, flags=re.S)
     return re.sub(r'//[^\n]*', '', t)
@@ -59,8 +51,6 @@ def scan(paths):
                     continue
                 p = os.path.join(dp, f)
                 rel = os.path.relpath(p, ROOT).replace('\\', '/')
-                if rel in APPROVED_ASM:
-                    continue
                 try:
                     t = strip_comments(open(p, encoding='utf-8', errors='replace').read())
                 except OSError:

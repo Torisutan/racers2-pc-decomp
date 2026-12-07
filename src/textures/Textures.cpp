@@ -93,7 +93,8 @@ void cMultiFrameTexture::Update()
 {
     if (m_numFrames > 0) {
         short phase = (short)(m_time % m_period);
-        // FloatToInt (attested header inline): PS2 expands it to the +-0.49999 bias + cvt, PC to fld/fistp.
+        // FloatToInt uses the PS2-attested sign bias and ordinary cast. PC FISTP rounds halfway values
+        // differently, so this no-asm fallback remains FLOOR-NEAR-REJECT for the PC target.
         m_time += FloatToInt(cAtomPhysics::PhysicsDeltaMS);
         int count = m_numFrames;
         for (int i = 0; i < count; i++) {

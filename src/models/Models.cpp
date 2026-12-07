@@ -22,6 +22,8 @@
 #include "RenderGroup.h"   // cRenderGroup spine (this TU is its PS2 home; def moved to the shared header)
 #include "RenderObject.h"  // canonical cBoundingBox
 #include "Camera.h"
+#include "PrimitiveBuffer.h" // cPrimitiveBuffer/cPS2PrimitiveBuffer
+#include "VertexBuffer.h"    // cVertexBuffer/cSourceVertexBuffer
 
 #include "ShadowInfo.h"     // sShadowInfo (0x38; hoisted 2026-12-04 from the local views here + Shadows.cpp)
 extern void *operator new(unsigned int size);      // engine op-new wrapper (OG 0x004a4190)
@@ -372,11 +374,8 @@ cRenderGroup &cRenderGroup::operator=(const cRenderGroup &o)
     return CopyWithOffset(o, zero);
 }
 
-// Placeholder-virtual view of cRenderGroup's polymorphic sub-resources (@+0xc / +0x10); vtable slot 0 = dtor.
-struct cRGSub { virtual void Dtor(); };
-
 // cRenderGroup::~cRenderGroup() — OG 0x4a7cc0 (non-deleting RealDtor; PS2 __dt__12cRenderGroupFv 0x20a750).
-// Free the id buffer @+8 (via the memory system), then run the slot-0 dtor of each live polymorphic sub-resource
+// Free the id buffer @+8 (via the memory system), then Delete each live polymorphic sub-resource
 // @+0x10 then @+0xc (the last is a tail-call). ICF-fold hub: same-shaped dtors in other TUs (terrain
 // sTerrMip4Accel::Dtor, FlameTrail) fold onto this address and alias it.
 cRenderGroup::~cRenderGroup()
@@ -386,9 +385,9 @@ cRenderGroup::~cRenderGroup()
         ms->FreeMemory((void *)f8);
     }
     if (f10 != 0)
-        ((cRGSub *)f10)->Dtor();
+        f10->Delete();
     if (fc != 0)
-        ((cRGSub *)fc)->Dtor();
+        fc->Delete();
 }
 
 // cDetailLevel::cDetailLevel() — OG 0x4a8ec0. Zero the three dword fields @+8/+0xc/+0x10.
@@ -422,7 +421,7 @@ void cDetailLevel::Delete()
 
 
 // ============================================================================
-// cModel::ReadModel — the .MDL model-geometry parser (OG 0x004a8140, 0xf78 = 3960 bytes;
+// cModel::ReadModel — the .MDL model-geometry parser (OG 0x004a8140, 0xcfc = 3324 bytes;
 // PS2 cModel::ReadModel 0x0020ae70). The last and by far the largest cModel::Read callee.
 // ============================================================================
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys/GetMemory/FreeMemory — the temp texture/vertex tables
@@ -438,57 +437,15 @@ extern "C" double sqrt(double);                    // bbox circular-radius (x87 
 //   0x78 s30  is-texture-loaded query             0x100 s64 make a primitive (index) buffer
 //   0x110 s68 vertex-format flag                  0x15c s87 collision-embed (G2G) chunk handler
 //   0x164 s89 make an index buffer (colour path)
-struct cModelRenderGO {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {} virtual void s04() {}
-    virtual void s05() {} virtual void s06() {} virtual void s07() {} virtual void s08() {} virtual void s09() {}
-    virtual void s10() {} virtual void s11() {} virtual void s12() {} virtual void s13() {} virtual void s14() {}
-    virtual void s15() {} virtual void s16() {}
-    virtual int  s17(unsigned fmt, unsigned count, unsigned char mask, int flag) { return 0; }   // +0x44
-    virtual void s18(void *group) {}                                                  // +0x48
-    virtual void s19() {}
-    virtual void s20() {} virtual void s21() {} virtual void s22() {} virtual void s23() {} virtual void s24() {}
-    virtual void s25() {} virtual void s26() {} virtual void s27() {}
-    virtual int  s28(int handle) { return 0; }                                                   // +0x70
-    virtual int  s29(int handle) { return 0; }                                                   // +0x74
-    virtual int  s30(int handle) { return 0; }                                                   // +0x78
-    virtual void s31() {} virtual void s32() {} virtual void s33() {} virtual void s34() {}
-    virtual void s35() {} virtual void s36() {} virtual void s37() {} virtual void s38() {} virtual void s39() {}
-    virtual void s40() {} virtual void s41() {} virtual void s42() {} virtual void s43() {} virtual void s44() {}
-    virtual void s45() {} virtual void s46() {} virtual void s47() {} virtual void s48() {} virtual void s49() {}
-    virtual void s50() {} virtual void s51() {} virtual void s52() {} virtual void s53() {} virtual void s54() {}
-    virtual void s55() {} virtual void s56() {} virtual void s57() {} virtual void s58() {} virtual void s59() {}
-    virtual void s60() {} virtual void s61() {} virtual void s62() {} virtual void s63() {}
-    virtual int  s64(int primType, int count) { return 0; }                                      // +0x100
-    virtual void s65() {} virtual void s66() {} virtual void s67() {}
-    virtual unsigned s68(int descHandle) { return 0; }                                           // +0x110
-    virtual void s69() {}
-    virtual void s70() {} virtual void s71() {} virtual void s72() {} virtual void s73() {} virtual void s74() {}
-    virtual void s75() {} virtual void s76() {} virtual void s77() {} virtual void s78() {} virtual void s79() {}
-    virtual void s80() {} virtual void s81() {} virtual void s82() {} virtual void s83() {} virtual void s84() {}
-    virtual void s85() {} virtual void s86() {}
-    virtual int  s87(cFile *f, cModel *m, unsigned tag, int size, int b, int c) { return 0; }    // +0x15c
-    virtual void s88() {}
-    virtual int  s89(int a, int b, int c) { return 0; }                                          // +0x164
-};
+#include "Textures.h"        // cMaterialProps/cShadeProps and renderer material overload
 
-// A per-group primitive buffer (vtable @+0). ReadModel calls slots +4/+8/+0x10 on it and the non-virtual
-// cPrimitiveBuffer::AddIndicesFromFile (0x004be020). Placeholder-virtual VIEW.
-struct cPrimBufView {
-    virtual void b0();
-    virtual int  b1(int a, int count, int c);   // +0x4  (reserve/lock; returns 1 on success)
-    virtual void b2(int a, int b);              // +0x8  (finalise, 1,1)
-    virtual void b3();                          // +0xc
-    virtual void b4(void *fmt, int z);          // +0x10 (upload the vertex-format block)
-    void AddIndicesFromFile(cFile &f, int count);   // 0x004be020 (non-virtual __thiscall)
+// One serialized texture record in the .MDL table (0x108-byte stride).
+struct sModelBitmapRecord {
+    char name[0x100];
+    int mapType;       // +0x100
+    int sourceIndex;   // +0x104; self-index means this record owns the texture load
 };
-
-// Material streaming helpers (declared-only cross-TU views). cRenderer::LoadMaterial (0x004c0770) is not on
-// the shared Renderer.h view, so it is reached through a local cast; cMaterialProps::Convert lowers the
-// compact 0x1c-byte shade record read from old-format files into the material props the renderer wants.
-#include "Textures.h"   // canonical cMaterialProps (this TU is a consumer, not the home)
-struct cShadeProps  { char data[0x1c]; };
-struct cMatPropsConvert { void Convert(cShadeProps s); };                        // cMaterialProps::Convert 0x004c11e0
-struct cRendererMat { int LoadMaterial(const cMaterialProps &p, int flag); };    // 0x004c0770
+typedef char _chk_sModelBitmapRecord_size[(sizeof(sModelBitmapRecord) == 0x108) ? 1 : -1];
 
 // PC 0x004a8ed0, PAL 0x0020be90: classify the horizontal proportions of all
 // eight corners. Both versions retain all six bounds, although only X/Z enter
@@ -520,88 +477,82 @@ void cBoundingBox::CalculateCircular()
 // .MDL bounding-box math (declared-only; behavioural — reconstructed as an x87-FP floor). RotAnglesToMatrix
 // builds the box orientation from a single yaw angle; each of the 8 corners is transformed by it; the
 // circular (bounding-sphere) radius is the half-diagonal length; CalculateCircular finalises the box.
-void RotAnglesToMatrix(float *mat, const float *ang);   // Matrix::RotAnglesToMatrix 0x004a4f60
-void MulVectorMatrix(float *v, const float *mat);        // Vector::operator*=(const Matrix&)
-
 // cModel::ReadModel(name, f, b, c)  (OG 0x004a8140; PS2 cModel::ReadModel 0x0020ae70). Streams the body of a
 // .MDL file into `this`: header + version-gated bounding box, the texture table (loading each bitmap through
 // the renderer), the cModelResources id tables, the material list, and the GE0/GE1 render-group tree (detail
 // levels -> render groups -> per-group texstage remap + vertex/index buffers). `b` (param4) seeds the per-group
 // colour flag; `c` (param5) rides through to the collision-embed handler; `name` is unused by the parser.
-// EXPECTED REIMPL FLOOR: the x87 bounding-box block, the ~9 renderer god-object vcalls, the array-new detail/
-// group construction and the divide-by-3 index-count math all diverge from VC6 codegen; reconstructed
-// behaviourally and body-confirmed against the PS2 twin (which is byte-for-byte the same control flow).
+// Raw-free typed reconstruction. The current source-shape floor and measured candidate forms are recorded in
+// docs/evidence/render/ModelLoading.md; do not retain byte-offset views or compiler-shaped stand-ins here.
 void cModel::ReadModel(const char *name, cFile &f, int b, int c)
 {
     (void)name;
-    char *T = (char *)this;
-    int  *M = (int *)this;
-    bool colourOnly = false;                    // bVar3 — the GE2 collision-embed 'colour-only' path
-    int  totalGroups = 0;                       // running sum of every detail level's group count
+    int colourOnly = 0;                          // bVar3 — the GE2 collision-embed 'colour-only' path
     unsigned idxCount = 0;                       // last group's index count (carries across groups)
 
     // ---- Phase 1: header ----
-    f.Read(this, 4, 1);                       // file magic overwrites the 'MDL2' Read() set (@+0)
+    f.Read(&m_magic, 4, 1);             // file magic overwrites the 'MDL2' Read() set (@+0)
     unsigned spare;
-    if (M[0] > 0x314c444c)                     // newer format: a spare dword follows
+    if (m_magic > 0x314c444c)           // newer format: a spare dword follows
         f.Read(&spare, 4, 1);
-    f.Read(T + 0x34, 0xc, 1);                  // @+0x34 (0xc bytes)
-    f.Read(T + 8, 4, 1);                       // @+0x08 (4 bytes)
+    f.Read(&m_unknown34, 0xc, 1);       // @+0x34..+0x3f
+    f.Read(&m_radius, 4, 1);            // @+0x08
 
     // ---- Phase 2: version-gated bounding box (x87 FP floor) ----
-    if (M[0] < 0x314c444d) {
-        M[9] = 0;                              // @+0x24 cleared for the old format
+    if (m_magic < 0x314c444d) {
+        m_referenceCount = 0;          // @+0x24 cleared for the old format
     } else {
-        f.Read(T + 0x24, 4, 1);                // @+0x24 spare
+        f.Read(&m_referenceCount, 4, 1); // @+0x24 spare
         int bboxCount;
         f.Read(&bboxCount, 4, 1);
         if (bboxCount != 0) {
-            float *bbox = (float *)::operator new(0x74);
+            cBoundingBox *bbox = (cBoundingBox *)::operator new(sizeof(cBoundingBox));
             if (bbox != 0) {
-                *(int *)((char *)bbox + 0x60) = 1;
-                *(int *)((char *)bbox + 0x70) = 0;
+                bbox->m_unk60 = 1;
+                bbox->m_unk70 = 0.0f;
             }
-            M[5] = (int)bbox;                  // @+0x14 bounding-box ptr
+            m_boundingBox = bbox;       // @+0x14 bounding-box ptr
             float rd[9];                        // min/max components (6) + offset (3)
             f.Read(rd, 0x24, 1);
             float rot;
             f.Read(&rot, 4, 1);
-            float ang[3];
-            ang[0] = 0.0f; ang[1] = rot; ang[2] = 0.0f;
-            float mat[9];
-            RotAnglesToMatrix(mat, ang);
+            Vector angles(0.0f, rot, 0.0f);
+            Matrix mat;
+            mat.RotAnglesToMatrix(angles);
             // Assemble the 8 corners of the min/max box.
-            bbox[0]  = rd[0]; bbox[1]  = rd[4]; bbox[2]  = rd[2];
-            bbox[3]  = rd[0]; bbox[4]  = rd[1]; bbox[5]  = rd[2];
-            bbox[6]  = rd[3]; bbox[7]  = rd[4]; bbox[8]  = rd[2];
-            bbox[9]  = rd[3]; bbox[10] = rd[1]; bbox[11] = rd[2];
-            bbox[12] = rd[0]; bbox[13] = rd[4]; bbox[14] = rd[5];
-            bbox[15] = rd[0]; bbox[16] = rd[1]; bbox[17] = rd[5];
-            bbox[18] = rd[3]; bbox[19] = rd[4]; bbox[20] = rd[5];
-            bbox[21] = rd[3]; bbox[22] = rd[1]; bbox[23] = rd[5];
-            float *pv = bbox;
+            bbox->m_corners[0].x = rd[0]; bbox->m_corners[0].y = rd[4]; bbox->m_corners[0].z = rd[2];
+            bbox->m_corners[1].x = rd[0]; bbox->m_corners[1].y = rd[1]; bbox->m_corners[1].z = rd[2];
+            bbox->m_corners[2].x = rd[3]; bbox->m_corners[2].y = rd[4]; bbox->m_corners[2].z = rd[2];
+            bbox->m_corners[3].x = rd[3]; bbox->m_corners[3].y = rd[1]; bbox->m_corners[3].z = rd[2];
+            bbox->m_corners[4].x = rd[0]; bbox->m_corners[4].y = rd[4]; bbox->m_corners[4].z = rd[5];
+            bbox->m_corners[5].x = rd[0]; bbox->m_corners[5].y = rd[1]; bbox->m_corners[5].z = rd[5];
+            bbox->m_corners[6].x = rd[3]; bbox->m_corners[6].y = rd[4]; bbox->m_corners[6].z = rd[5];
+            bbox->m_corners[7].x = rd[3]; bbox->m_corners[7].y = rd[1]; bbox->m_corners[7].z = rd[5];
+            Vector *pv = bbox->m_corners;
             int i;
             for (i = 0; i < 8; i++) {
-                MulVectorMatrix(pv, mat);
-                pv[0] += rd[6];
-                pv[1] += rd[7];
-                pv[2] += rd[8];
-                pv += 3;
+                *pv *= mat;
+                pv->x += rd[6];
+                pv->y += rd[7];
+                pv->z += rd[8];
+                ++pv;
             }
-            bbox[0x19] = bbox[0x12] - bbox[3];  // half-diagonal (corner6 - corner1)
-            bbox[0x1a] = bbox[0x13] - bbox[4];
-            bbox[0x1b] = bbox[0x14] - bbox[5];
-            bbox[0x19] *= 0.5f;
-            bbox[0x1a] *= 0.5f;
-            bbox[0x1b] *= 0.5f;
-            float r2 = bbox[0x1b] * bbox[0x1b] + bbox[0x19] * bbox[0x19] + bbox[0x1a] * bbox[0x1a];
+            bbox->m_centre.x = bbox->m_corners[6].x - bbox->m_corners[1].x;
+            bbox->m_centre.y = bbox->m_corners[6].y - bbox->m_corners[1].y;
+            bbox->m_centre.z = bbox->m_corners[6].z - bbox->m_corners[1].z;
+            bbox->m_centre.x *= 0.5f;
+            bbox->m_centre.y *= 0.5f;
+            bbox->m_centre.z *= 0.5f;
+            float r2 = bbox->m_centre.z * bbox->m_centre.z +
+                       bbox->m_centre.x * bbox->m_centre.x +
+                       bbox->m_centre.y * bbox->m_centre.y;
             float radius = 0.0f;
             if (r2 > 0.0f)
                 radius = (float)sqrt((double)r2);
-            bbox[0x1c] = radius;
-            bbox[0x19] += bbox[3];               // recentre
-            bbox[0x1a] += bbox[4];
-            bbox[0x1b] += bbox[5];
+            bbox->m_unk70 = radius;
+            bbox->m_centre.x += bbox->m_corners[1].x;
+            bbox->m_centre.y += bbox->m_corners[1].y;
+            bbox->m_centre.z += bbox->m_corners[1].z;
             m_boundingBox->CalculateCircular();
         }
         char scratch40[0x40];
@@ -611,36 +562,36 @@ void cModel::ReadModel(const char *name, cFile &f, int b, int c)
     // ---- Phase 3: texture table ----
     int texCount;
     f.Read(&texCount, 4, 1);
-    char *tmpRecs = (char *)cMemorySystem::GetMemorySys()->GetMemory((unsigned)(texCount * 0x108),
-                                                                     (char *)"Temporary model bitmaps");
+    sModelBitmapRecord *tmpRecs = (sModelBitmapRecord *)cMemorySystem::GetMemorySys()->GetMemory(
+        (unsigned)(texCount * sizeof(sModelBitmapRecord)), (char *)"Temporary model bitmaps");
     int  *tmpIds  = (int *)cMemorySystem::GetMemorySys()->GetMemory((unsigned)(texCount * 4),
                                                                     (char *)"Temporary model bitmap indices");
-    f.Read(tmpRecs, texCount * 0x108, 1);
+    f.Read(tmpRecs, texCount * sizeof(sModelBitmapRecord), 1);
     {
-        char *rec = tmpRecs;
+        sModelBitmapRecord *rec = tmpRecs;
         int i;
         for (i = 0; i < texCount; i++) {
-            if (((cModelRenderGO *)gpRenderer)->s30(*(int *)(rec + 0x100)) == 1) {
-                if (i == *(int *)(rec + 0x104))
-                    tmpIds[i] = gpRenderer->LoadTexture(rec, *(int *)(rec + 0x100), -1, 1, 1);
+            if (gpRenderer->IsEffectAvailable(rec->mapType) == 1) {
+                if (i == rec->sourceIndex)
+                    tmpIds[i] = gpRenderer->LoadTexture(rec->name, rec->mapType, -1, 1, 1);
                 else
-                    tmpIds[i] = gpRenderer->LoadTexture(rec, *(int *)(rec + 0x100),
-                                                       tmpIds[*(int *)(rec + 0x104)], 1, 1);
+                    tmpIds[i] = gpRenderer->LoadTexture(rec->name, rec->mapType,
+                                                       tmpIds[rec->sourceIndex], 1, 1);
             } else {
                 tmpIds[i] = -1;
             }
-            rec += 0x108;
+            ++rec;
         }
     }
 
     // ---- Phase 4: cModelResources id tables ----
     int matCount;
     f.Read(&matCount, 4, 1);
-    ((cModelResources *)(T + 0x2c))->Initialise(texCount, matCount);
+    m_resources.Initialise(texCount, matCount);
     {
         int i;
         for (i = 0; i < texCount; i++)
-            ((cModelResources *)(T + 0x2c))->SetTexture(i, tmpIds[i]);
+            m_resources.SetTexture(i, tmpIds[i]);
     }
     cMemorySystem::GetMemorySys()->FreeMemory(tmpIds);
     cMemorySystem::GetMemorySys()->FreeMemory(tmpRecs);
@@ -649,33 +600,31 @@ void cModel::ReadModel(const char *name, cFile &f, int b, int c)
     {
         int i;
         for (i = 0; i < matCount; i++) {
-            char props[0x58];
-            char shade[0x1c];
-            *(int *)(props + 0x48) = 0;
-            ((cMaterialProps *)props)->name[0] = 0;   // OG 0x004a860d: mov byte ptr [esp+0xfc],0
-            *(int *)(props + 0x54) = 0;
-            *(int *)shade = 0;
-            if (M[0] < 0x324c444d) {            // old format: read a compact shade record + convert
-                f.Read(shade, 0x1c, 1);
-                ((cMatPropsConvert *)props)->Convert(*(cShadeProps *)shade);
+            cMaterialProps props;
+            cShadeProps shade;
+            shade.f00 = 0;
+            if (m_magic < 0x324c444d) {  // old format: read a compact shade record + convert
+                f.Read(&shade, sizeof(shade), 1);
+                props.Convert(shade);
             } else {
-                f.Read(props, 0x58, 1);
+                f.Read(&props, sizeof(cMaterialProps), 1);
             }
-            int matId = ((cRendererMat *)gpRenderer)->LoadMaterial(*(cMaterialProps *)props, 1);
-            ((cModelResources *)(T + 0x2c))->SetMaterial(i, matId);
+            int matId = gpRenderer->LoadMaterial(&props, 1);
+            m_resources.SetMaterial(i, matId);
         }
     }
 
     // ---- Phase 6: chunk tag for the render-group tree ----
     unsigned tag;
     int chunkSize = 0;
-    if (M[0] < 0x314c444d) {
+    if (m_magic < 0x314c444d) {
         tag = 0x304f4547;                       // 'GE0' for the old format
     } else {
         f.Read(&tag, 4, 1);
         f.Read(&chunkSize, 4, 1);
         if (tag == 0x30473250) {                // 'G2G' collision-embed chunk
-            if (((cModelRenderGO *)gpRenderer)->s87(&f, this, 0x30473250, chunkSize, b, c) == 0)
+            if (gpRenderer->InitialisePlatformSpecificGeometry((int)&f, (int)this,
+                                                               0x30473250, chunkSize, b, c) == 0)
                 f.SeekCurrent(chunkSize);
             else
                 colourOnly = true;
@@ -688,156 +637,147 @@ void cModel::ReadModel(const char *name, cFile &f, int b, int c)
 
     // ---- Phase 7: detail-level / render-group tree (the giant GE0/GE1 loop) ----
     {
-        f.Read(T + 0x20, 4, 1);                 // @+0x20 detailCount
-        unsigned count = (unsigned)M[8];
+        f.Read(&m_detailCount, 4, 1);    // @+0x20 detailCount
+        unsigned count = (unsigned)m_detailCount;
         cDetailLevel *details = new cDetailLevel[count];   // stride 0x14
-        M[3] = (int)details;                    // @+0x0c
+        m_detailLevels = details;        // @+0x0c
         {
-            int off = 0, n = 0;
+            int n = 0;
             while (n < (int)count) {
-                n++;
-                *(int *)((char *)M[3] + off) = n;   // number the detail levels 1..count
-                off += 0x14;
+                ++n;
+                details[n - 1].f0 = n;           // number the detail levels 1..count
             }
         }
-        int detailOff = 0;
         int di;
-        for (di = 0; di < M[8]; di++) {
-            int *detail = (int *)((char *)M[3] + detailOff);
+        for (di = 0; di < m_detailCount; di++) {
+            cDetailLevel *detail = &m_detailLevels[di];
             int groupCount;
             if (tag == 0x314f4547) {             // 'GE1': the detail header carries its group table inline
-                f.Read(detail, 0x14, 1);
-                groupCount = detail[2];          // @+0x08
-                if (detail[3] != 0) {            // @+0x0c — a per-group header table follows
+                f.Read(detail, sizeof(*detail), 1);
+                groupCount = detail->groupCount; // @+0x08
+                if (detail->groupData != 0) {    // @+0x0c — a per-group header table follows
                     void *ghdr = ::operator new(groupCount * 0xc);
-                    detail[3] = (int)ghdr;
+                    detail->groupData = (Vector *)ghdr;
                     f.Read(ghdr, groupCount * 0xc, 1);
                 }
             } else {                             // 'GE0'
                 f.Read(&groupCount, 4, 1);
-                detail[2] = groupCount;          // @+0x08
+                detail->groupCount = groupCount; // @+0x08
             }
             cRenderGroup *groups = new cRenderGroup[groupCount];   // stride 0x3c
-            detail[4] = (int)groups;             // @+0x10
-            totalGroups += groupCount;
+            detail->groups = groups;             // @+0x10
 
             int gi;
             for (gi = 0; gi < groupCount; gi++) {
-                char *group = (char *)groups + gi * 0x3c;
-                unsigned short *pg = (unsigned short *)group;
+                cRenderGroup *group = &groups[gi];
                 int colourFlag = b;
-                bool anyValid = false;
-                f.Read(group, 0x3c, 1);
-                *(int *)(group + 0x08) = 0;
-                *(int *)(group + 0x0c) = 0;
-                *(int *)(group + 0x10) = 0;
-                unsigned short *p20 = pg + 10;   // texstage walk base (+0x14, stride 8 bytes)
+                int anyValid = 0;
+                f.Read(group, sizeof(*group), 1);
+                group->f8 = 0;
+                group->fc = 0;
+                group->f10 = 0;
 
                 // Pass A: mark whether any texstage has a valid texture, and remap each texstage id.
                 {
-                    unsigned short *p = p20;
                     int k;
-                    for (k = 0; k < (short)pg[0xc]; k++) {   // texstage count @+0x18
-                        if (((cModelRenderGO *)gpRenderer)->s29(*(int *)(p + 4)) == 1)
-                            anyValid = true;
-                        if (p[6] != 0xffff)
-                            p[6] = (unsigned short)((cModelResources *)(T + 0x2c))->GetTexture((short)p[6]);
-                        p += 4;
+                    for (k = 0; k < group->m_textureBlends.m_count; k++) {
+                        cTextureBlend *stage = &group->m_textureBlends.m_blends[k];
+                        if (gpRenderer->DoesMapTypeModifyVertices(stage->m_mapType) == 1)
+                            anyValid = 1;
+                        if (stage->m_state.m_texture != 0xffff)
+                            stage->m_state.m_texture = (unsigned short)m_resources.GetTexture(
+                                (short)stage->m_state.m_texture);
                     }
                     if (anyValid)
                         colourFlag = 1;
                 }
                 // Remap the group material id.
-                pg[2] = (unsigned short)((cModelResources *)(T + 0x2c))->GetMaterial((short)pg[2]);
+                group->f4 = (unsigned short)m_resources.GetMaterial((short)group->f4);
                 // Pass B: force the detail nibble to 0xf on texstages whose texture is not loaded.
                 {
-                    unsigned short *p = p20;
                     int k;
-                    for (k = 0; k < (short)pg[0xc]; k++) {
-                        if (((cModelRenderGO *)gpRenderer)->s28(*(int *)(p + 4)) == 0)
-                            *(unsigned char *)(p + 7) = 0xf;
-                        p += 4;
+                    for (k = 0; k < group->m_textureBlends.m_count; k++) {
+                        cTextureBlend *stage = &group->m_textureBlends.m_blends[k];
+                        if (gpRenderer->DoesMapTypeHaveCoordSet(stage->m_mapType) == 0)
+                            stage->m_state.m_b7 = 0xf;
                     }
                 }
                 // Pass C: highest real detail nibble -> group detail-level count @+0x1b.
                 {
                     unsigned char maxNib = 0;
-                    unsigned short *p = pg;
                     short s;
-                    for (s = 0; s < (short)pg[0xc]; s++) {
-                        unsigned char nib = (unsigned char)p[0x11] & 0xf;
+                    for (s = 0; s < group->m_textureBlends.m_count; s++) {
+                        unsigned char nib = group->m_textureBlends.m_blends[s].m_state.m_b7 & 0xf;
                         if (nib != 0xf && maxNib < nib)
                             maxNib = nib;
-                        p += 4;
                     }
-                    *(unsigned char *)(group + 0x1b) = maxNib + 1;
+                    group->m_textureBlends.m_b7 = maxNib + 1;
                 }
                 // Pass D: assign each texstage its detail-level slot.
                 {
-                    unsigned short *p = p20;
                     int k;
-                    for (k = 0; k < (short)pg[0xc]; k++) {
+                    for (k = 0; k < group->m_textureBlends.m_count; k++) {
+                        cTextureBlend *stage = &group->m_textureBlends.m_blends[k];
                         int slot = 0;
-                        if (((cModelRenderGO *)gpRenderer)->s28(*(int *)(p + 4)) == 1 &&
-                            (slot = (char)p[7] & 0xf) == 0xf) {
+                        if (gpRenderer->DoesMapTypeHaveCoordSet(stage->m_mapType) == 1 &&
+                            (slot = (char)stage->m_state.m_b7 & 0xf) == 0xf) {
                             slot = 0;
                             int found;
                             do {
                                 int j = 0;
-                                unsigned short *q = pg;
-                                while (j < (short)pg[0xc] && slot != ((char)q[0x11] & 0xf)) {
-                                    q += 4;
+                                while (j < group->m_textureBlends.m_count &&
+                                       slot != ((char)group->m_textureBlends.m_blends[j].m_state.m_b7 & 0xf)) {
                                     j++;
                                 }
                                 found = j;
-                            } while (found != (short)pg[0xc] && (slot++, slot < 4));
-                            if ((int)*(char *)(group + 0x1b) <= slot)
-                                *(char *)(group + 0x1b) = (char)(slot + 1);
+                            } while (found != group->m_textureBlends.m_count && (slot++, slot < 4));
+                            if ((int)(char)group->m_textureBlends.m_b7 <= slot)
+                                group->m_textureBlends.m_b7 = slot + 1;
                         }
-                        *(char *)(p + 7) = (char)slot;
-                        p += 4;
+                        stage->m_state.m_b7 = (char)slot;
                     }
                 }
 
                 // Vertex-format block + vertex/index buffers.
-                unsigned char vfmt[0x28];
-                *(unsigned short *)(vfmt + 0x1a) = 0;
-                int vbuf = 0;
-                f.Read(vfmt, 0x28, 1);
-                unsigned short vcount = *(unsigned short *)(vfmt + 0x1a);
-                int stride = *(int *)(vfmt + 0x10);
+                unsigned char vfmt[sizeof(cSourceVertexBuffer)];
+                cSourceVertexBuffer *source = (cSourceVertexBuffer *)vfmt;
+                source->field1a = 0;
+                char *vbuf = 0;
+                f.Read(vfmt, sizeof(vfmt), 1);
+                unsigned short vcount = source->field1a;
+                int stride = source->size10;
                 short usedTemp = 0;
                 if (colourOnly) {
                     f.SeekCurrent((unsigned)vcount * stride);
-                    *(int *)(group + 0x0c) = 0;
-                    *(int *)(group + 0x10) = 0;
+                    group->fc = 0;
+                    group->f10 = 0;
                     vbuf = 0;
                     usedTemp = 0;
                 } else {
-                    vbuf = (int)cMemorySystem::GetMemorySys()->GetMemory((unsigned)vcount * stride,
-                                                                        (char *)"Temporary vertex buffer");
+                    vbuf = (char *)cMemorySystem::GetMemorySys()->GetMemory((unsigned)vcount * stride,
+                                                                           (char *)"Temporary vertex buffer");
                     usedTemp = 0;
-                    f.Read((void *)vbuf, (unsigned)vcount * stride, 1);
-                    unsigned vff = ((cModelRenderGO *)gpRenderer)->s68(*(int *)(group + 0x14));
-                    unsigned short fmtFlag = *(unsigned short *)(vfmt + 0x18);
-                    unsigned char mask = *(unsigned char *)(group + 0x1b);
-                    cPrimBufView *vb = (cPrimBufView *)((cModelRenderGO *)gpRenderer)->s17(vff | fmtFlag, vcount, mask, colourFlag);
-                    *(int *)(group + 0x0c) = (int)vb;
-                    vb->b4(vfmt, 0);
-                    cMemorySystem::GetMemorySys()->FreeMemory((void *)vbuf);
+                    f.Read(vbuf, (unsigned)vcount * stride, 1);
+                    unsigned vff = gpRenderer->GetAdditionalVertexFlags(group->m_textureBlends.m_mapTypes);
+                    unsigned short fmtFlag = source->flags18;
+                    unsigned char mask = group->m_textureBlends.m_b7;
+                    cVertexBuffer *vb = gpRenderer->CreateVertexBuffer(vff | fmtFlag, vcount, mask, colourFlag);
+                    group->fc = vb;
+                    vb->AddVertices(*source, 0);
+                    cMemorySystem::GetMemorySys()->FreeMemory(vbuf);
                 }
 
                 // Index count from the primitive type (two encodings by version).
                 int primType;
-                if (M[0] < 0x314c444d) {
+                if (m_magic < 0x314c444d) {
                     f.Read(&primType, 4, 1);
                     switch (primType) {
-                    case 0: idxCount = (unsigned)pg[0] * 3;   break;
+                    case 0: idxCount = (unsigned)group->f0 * 3;   break;
                     case 1:
-                    case 2: idxCount = pg[0] + 2;             break;
-                    case 3: idxCount = (unsigned)pg[0] << 1;  break;
-                    case 4: idxCount = pg[0] + 1;             break;
-                    case 5: idxCount = pg[0];                 break;
+                    case 2: idxCount = group->f0 + 2;             break;
+                    case 3: idxCount = (unsigned)group->f0 << 1;  break;
+                    case 4: idxCount = group->f0 + 1;             break;
+                    case 5: idxCount = group->f0;                  break;
                     }
                 } else {
                     int hdr[3];
@@ -846,36 +786,35 @@ void cModel::ReadModel(const char *name, cFile &f, int b, int c)
                     int raw = hdr[1];   // OG 0x004a8be9: mov ebx,[esp+0x34] = hdr[1] (hdr base esp+0x30)
                     idxCount = (unsigned)raw;
                     switch (primType) {
-                    case 0: pg[0] = (unsigned short)(raw / 3);   break;
+                    case 0: group->f0 = (unsigned short)(raw / 3);   break;
                     case 1:
-                    case 2: pg[0] = (unsigned short)(raw - 2);   break;
-                    case 3: pg[0] = (unsigned short)(raw / 2);   break;  // SIGNED /2: OG 0x004a8c30 mov eax,ebx / cdq / sub eax,edx / sar eax,1
-                    case 4: pg[0] = (unsigned short)(raw - 1);   break;
-                    case 5: pg[0] = (unsigned short)raw;         break;
+                    case 2: group->f0 = (unsigned short)(raw - 2);   break;
+                    case 3: group->f0 = (unsigned short)(raw / 2);   break;  // SIGNED /2: OG 0x004a8c30 mov eax,ebx / cdq / sub eax,edx / sar eax,1
+                    case 4: group->f0 = (unsigned short)(raw - 1);   break;
+                    case 5: group->f0 = (unsigned short)raw;         break;
                     }
                 }
 
                 if (colourOnly) {
-                    int ib = ((cModelRenderGO *)gpRenderer)->s89(*(int *)(T + 0x1c), di, gi);
+                    int ib = gpRenderer->GetPlatformSpecificGeometry(m_unknown1c, di, gi);
                     f.SeekCurrent(idxCount << 1);
-                    int pbuf = ((cModelRenderGO *)gpRenderer)->s64(6, 0);
-                    *(int *)(group + 0x10) = pbuf;
-                    *(int *)(pbuf + 0x10) = ib;
+                    cPS2PrimitiveBuffer *pbuf = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)6, 0);
+                    group->f10 = pbuf;
+                    pbuf->indexBase = (unsigned short *)ib;
                 } else {
-                    cPrimBufView *pbuf = (cPrimBufView *)((cModelRenderGO *)gpRenderer)->s64(primType, idxCount);
-                    *(int *)(group + 0x10) = (int)pbuf;
-                    if (pbuf->b1(0, idxCount, 1) == 1) {
+                    cPS2PrimitiveBuffer *pbuf = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)primType, idxCount);
+                    group->f10 = pbuf;
+                    if (pbuf->Open(0, idxCount, 1) == 1) {
                         pbuf->AddIndicesFromFile(f, idxCount);
-                        pbuf->b2(1, 1);
+                        pbuf->Close(1, 1);
                     }
                 }
-                ((cModelRenderGO *)gpRenderer)->s18(group);
-                if ((*(int *)(group + 0x14) & 8) != 0)
-                    M[1] = 1;                     // @+0x04 — this model needs occluding
+                gpRenderer->FinaliseRenderGroup(*group);
+                if ((group->m_textureBlends.m_mapTypes & 8) != 0)
+                    m_solidShadow = 1;     // @+0x04 — this model needs occluding
                 if (usedTemp != 0 && vbuf != 0)
-                    cMemorySystem::GetMemorySys()->FreeMemory((void *)vbuf);
+                    cMemorySystem::GetMemorySys()->FreeMemory(vbuf);
             }
-            detailOff += 0x14;
         }
     }
 
@@ -883,19 +822,19 @@ void cModel::ReadModel(const char *name, cFile &f, int b, int c)
 tail:
     {
         int i = 0;
-        if (M[8] > 0) {
-            int *dl = (int *)M[3];
+        if (m_detailCount > 0) {
+            cDetailLevel *dl = m_detailLevels;
             do {
-                if (*dl == 3) {
-                    M[4] = M[3] + i * 0x14;
+                if (dl->f0 == 3) {
+                    m_fadeGroups = dl;
                     return;
                 }
                 i++;
-                dl += 5;
-            } while (i < M[8]);
+                ++dl;
+            } while (i < m_detailCount);
         }
     }
-    M[4] = 0;
+    m_fadeGroups = 0;
 }
 
 // cModelTracker::DeleteModel(cModel*)  (OG 0x004a7a70, 0xaf bytes; PS2 0x0020a4b0) — find the model's entry,
