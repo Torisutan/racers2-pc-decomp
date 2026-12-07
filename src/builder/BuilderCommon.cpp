@@ -486,51 +486,40 @@ void cScrollingMenu::SetCurrList(int list, int col)
 // links; otherwise link the old tail's next (@tail+0x14+col*4) to item, item's prev (@item+col*4) to the tail,
 // and (when the row is circular, @row+0x70 != 0) close the ring through the head; then bump count (@row+4) and
 // enabled-count (@row+0x18). item's per-column prev @item+0+col*4, next @item+0x14+col*4.
-// REIMPLEMENTED — behaviorally exact but a register-SPILL FLOOR: the OG needs ~7 live values (row base, walking
-// row ptr, walking item ptr, col, col*4, head, tail) but x86 has 7 GP regs, so VC6 spills 5 induction/temp values
-// to the stack (SUB ESP,0x10 + [ESP+..] slots) and recomputes the row index (LEA [tier*0x1d + col]) at every
-// access. The exact spill-slot assignment and index recomputation are compiler-internal and not source-steerable.
+// Byte-identical (07.12.2026): written on the members with m_tiers[tier] re-indexed at every access (that is the
+// OG's per-access LEA of tier*0x1d+col, not a spill artefact), each f70 test with its non-zero (circular) arm
+// first, and head read before tail.
 void cScrollingMenu::NewLinkedListEntry(int tier, sMenuItemInternal* item, int colMask)
 {
-    int  row = (int)this + tier * 0x74;
-    int* pItem = (int*)item;
-    unsigned int col = 0;
-    int  col4 = 0;
-    int  rowCol = row;      // row + col*4
-    int* itemCol = pItem;   // item + col*4
-    do {
+    for (int col = 0; col < 5; col++) {
         if ((colMask & (1 << col)) != 0) {
-            if (*(int*)(rowCol + 4) == 0) {
-                *(int**)(rowCol + 0x44) = pItem;
-                *(int**)(rowCol + 0x58) = pItem;
-                if (*(int*)(row + 0x70) == 0) {
-                    itemCol[5] = 0;
-                    *itemCol = 0;
+            if (m_tiers[tier].count[col] == 0) {
+                m_tiers[tier].head[col] = item;
+                m_tiers[tier].tail[col] = item;
+                if (m_tiers[tier].f70 != 0) {
+                    item->next[col] = item;
+                    item->prev[col] = item;
                 } else {
-                    itemCol[5] = (int)pItem;
-                    *itemCol = (int)pItem;
+                    item->next[col] = 0;
+                    item->prev[col] = 0;
                 }
             } else {
-                int tail = *(int*)(rowCol + 0x58);
-                int head = *(int*)(rowCol + 0x44);
-                *(int**)(tail + col4 + 0x14) = pItem;
-                *itemCol = tail;
-                if (*(int*)(row + 0x70) == 0) {
-                    itemCol[5] = 0;
+                sMenuItemInternal *head = m_tiers[tier].head[col];
+                sMenuItemInternal *tail = m_tiers[tier].tail[col];
+                tail->next[col] = item;
+                item->prev[col] = tail;
+                if (m_tiers[tier].f70 != 0) {
+                    head->prev[col] = item;
+                    item->next[col] = head;
                 } else {
-                    *(int**)(head + col4) = pItem;
-                    itemCol[5] = head;
+                    item->next[col] = 0;
                 }
-                *(int**)(rowCol + 0x58) = pItem;
+                m_tiers[tier].tail[col] = item;
             }
-            *(int*)(rowCol + 4) += 1;
-            *(int*)(rowCol + 0x18) += 1;
+            m_tiers[tier].count[col]++;
+            m_tiers[tier].enabled[col]++;
         }
-        col++;
-        rowCol += 4;
-        itemCol++;
-        col4 += 4;
-    } while ((int)col < 5);
+    }
 }
 
 // cScrollingMenu::SetItemEnabled(int tier, int id, int enable, int col)  (OG 0x00461c20, 0x98 bytes; PS2 0x2749f0)
@@ -763,18 +752,9 @@ void cScrollingTextString::SetText(int textId, int arg, float f)
 // FindOverlayByName (0x00460970); the PC therefore contains no scan loop of its own.
 void cScrollingMenu::EndBuild()
 {
-    // Counter declared BEFORE the row pointer: the OG emits `mov edi,0x40` then `lea edx,[esi+0x30]`.
-    int rows = 0x40;
-    char *row = (char *)this + 0x30;
-    do {
-        int *p = (int *)row;
-        int k = 5;
-        do {
-            *p = p[5];
-            p++;
-        } while (--k != 0);
-        row += 0x74;
-    } while (--rows != 0);
+    for (int t = 0; t < 0x40; t++)
+        for (int c = 0; c < 5; c++)
+            m_tiers[t].curItem[c] = m_tiers[t].head[c];
 
     m_iconTex = gpRenderer->LoadTexture(g_scrollIconTexPath, 0, -1, 1, 1);
 
@@ -785,16 +765,16 @@ void cScrollingMenu::EndBuild()
 
     m_bank.Build((sInitOverlayProps *)&g_scrollIconProps, g_scrollIconPropsCount);
     cOverlay *bg = m_bank.FindOverlayByName("icon_background");
-    m_iconBgPage = *(int *)((char *)bg + 0x30);
+    m_iconBgPage = bg->texPage;
 
+    sPoint pos;
+    pos.y = cScrollingMenuTextYPos;
     cBGRA white;
     white.b = 0xff;
     white.g = 0xff;
     white.r = 0xff;
     white.a = 0xff;
-    sPoint pos;
     pos.x = 0.0f;
-    pos.y = cScrollingMenuTextYPos;
 
     m_text[0]->m_textString->SetColour(white);
     m_text[1]->m_textString->SetColour(white);
