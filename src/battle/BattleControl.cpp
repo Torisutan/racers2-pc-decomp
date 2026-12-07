@@ -165,7 +165,7 @@ extern float g_neg1100_52f4a4;   // 0x0052f4a4 (= -1100.0f)
 // next place (1, 2, 3, ...), and repeat until none is left unplaced.
 // Shape from PS2 0x2db0e0: two counted for-loops over m_records[i] (no walking pointer), an unrotated
 // while(true) around the selection pass, locals declared hi/best/found. NEAR-OK 98.6: the only residual
-// is one  scheduled a slot later (regalloc).
+// is one "mov edi,edx" scheduled a slot later (regalloc).
 void cBattleManager::UpdateBattleInfo()
 {
     for (int i = 0; i < gpRaceData->m_numRacers; i++) {
