@@ -48,44 +48,37 @@ void cAnimHandler::FreeAnim(int idx)
 // file name both already match -- that is a cache hit, so optionally activate it and return its index.
 // SECOND: take the first free slot, copy the file name in, strcpy the name, mark it live with one
 // reference, optionally activate, bump the handler count and return the index. -1 if the table is full.
+// PS2 0x2d2070 shape: the file test is the attested inline String24::operator== (*file == slot file; the
+// OG/PS2 compare slot char vs argument char and stop on the argument's NUL), the free-slot search a counted
+// loop that returns from inside.
 int cAnimHandler::SetupAnimation(char *name, String24 *file, int activate)
 {
     sAnimSlot *e = m_slots;
     int        i = 0;
     do {
-        if (e->used != 0 && strcmp(name, e->name) == 0) {
-            int j = 0;
-            while (e->file[j] == ((char *)file)[j]) {
-                if (((char *)file)[j] == 0 || ++j > 0x17) {
-                    if (activate != 0)
-                        ActivateAnim(i);
-                    return i;
-                }
-            }
+        if (e->used != 0 && strcmp(name, e->name) == 0 && *file == e->File()) {
+            if (activate != 0)
+                ActivateAnim(i);
+            return i;
         }
         i++;
         e++;
     } while (i < 0x80);
 
     e = m_slots;
-    i = 0;
-    while (e->used != 0) {
-        i++;
-        e++;
-        if (i > 0x7f)
-            return -1;
+    for (i = 0; i < 0x80; i++, e++) {
+        if (e->used == 0) {
+            e->File() = *file;
+            strcpy(e->name, name);
+            e->used = 1;
+            e->refs = 0;
+            if (activate != 0)
+                ActivateAnim(i);
+            m_head++;
+            return i;
+        }
     }
-    *(String24 *)e->file = *file;
-    strcpy(e->name, name);
-    e->used = 1;
-    e->refs = 0;
-    if (activate == 0) {
-        m_head = m_head + 1;
-        return i;
-    }
-    ActivateAnim(i);
-    m_head = m_head + 1;
-    return i;
+    return -1;
 }
 
 // cAnimHandler::~cAnimHandler()  (OG 0x004f6490, 0x36 = 54 bytes, terminator `c3` at 0x004f64c5 then ten

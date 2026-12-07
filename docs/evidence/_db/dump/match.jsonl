@@ -3177,6 +3177,7 @@
 [5203088, "src/animhandler/AnimHandler.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/animhandler/AnimHandler.cpp:139 cAnimHandlerObj::Teardown", "2026-11-27T09:05:49", null]
 [5203088, "src/animhandler/AnimHandler.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T07:46:57", null]
 [5203152, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/animhandler/AnimHandler.cpp:53 sAnimSlot *e = (sAnimSlot *)((char *)this + 4);"]
+[5203152, "src/animhandler/AnimHandler.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T06:14:05", null]
 [5203936, "src/animhandler/AnimHandler.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/animhandler/AnimHandler.cpp:31 cAnimHandler::FreeAnim", "2026-11-27T09:05:49", null]
 [5203936, "src/animhandler/AnimHandler.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T07:46:58", null]
 [5204032, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/anim/AnimPlayer.cpp:52 F(0x00) = 0;"]

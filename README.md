@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **16.2 %** of game code bytes `#####.........................`  
-Byte-identical: **33.6 %** of game functions `##########....................`
+Byte-identical: **16.3 %** of game code bytes `#####.........................`  
+Byte-identical: **33.7 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,427 (33.6 %) | 171,607 (16.2 %) |
+| Byte-identical with the original | 2,428 (33.7 %) | 171,921 (16.3 %) |
 | Reimplemented, accepted near-match | 91 | 23,449 |
-| Written, not yet byte-identical | 742 | 330,045 |
+| Written, not yet byte-identical | 741 | 329,731 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -50,7 +50,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/ai/MechAI.cpp` | 4/6 | 17.6 % |
 | `src/anim/AnimMaster.cpp` | 18/21 | 66.4 % |
 | `src/anim/AnimPlayer.cpp` | 4/5 | 11.1 % |
-| `src/animhandler/AnimHandler.cpp` | 5/6 | 47.9 % |
+| `src/animhandler/AnimHandler.cpp` | 6/6 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 4/5 | 61.6 % |
 | `src/award/GoldenBrick.cpp` | 6/8 | 27.9 % |
 | `src/battle/BattleControl.cpp` | 6/10 | 40.9 % |
