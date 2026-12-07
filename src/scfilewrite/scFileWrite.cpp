@@ -2,24 +2,18 @@
 //
 // TU created 2026-09-02 tick 220. The oracle puts five Write methods in this compiland --
 // cCollisionShell::Write, scShape::Write, scAABBtree::Write, scMesh::Write and scTerrain::Write -- plus a
-// file-local fmemcpy helper that appears only in the ADDRESS-LESS symbol list, i.e. the PS2 inlined it.
+// the fmemcpy helper (LR2.MAP multidef header inline; include/FMemcpy.h, user-approved asm 07.12.2026).
+// Each Write copies through a cursor local + one reused size local (the PS2 twins' shape); that is what
+// puts the inlined fmemcpy's arguments in the OG's stack slots.
 //
-// !! ATTRIBUTION DEBT, recorded rather than silently worked around: cCollisionShell::Write 0x004fab00 is
-// already rowed against src/collision/ScShell.cpp, but the oracle files it in scFile Write.cpp, so it
-// belongs HERE. One OG .obj is one src file, so that row should migrate to this TU. Not moved in this
-// tick because it is REIMPLEMENTED and moving it means re-measuring and re-banking it; doing that as a
-// drive-by would break the rule against editing a REIMPLEMENTED row's source without re-banking it.
+// cCollisionShell::Write 0x004fab00 lives here (the oracle files it in scFile Write.cpp; its old
+// ScShell.cpp row was migrated).
 
 #include "ScMesh.h"
 #include "ScSphere.h"   // scSphere -- scShape::Write copies m_numSpheres * sizeof(scSphere)
 // scAABBtree / scTerrain -- the two Write children of scShape::Write. Their declarations live with the
 // Read side in scFileRead.h; included from the .cpp so neither header's closure changes.
 #include "scFileRead.h"
-
-// The CRT memcpy as an INTRINSIC. VC6 does expand it inline for a RUNTIME size -- verified with a
-// standalone probe, which emits shr ecx,2 / rep movsd / and ecx,3 / rep movsb.
-#include <string.h>
-#pragma intrinsic(memcpy)
 
 #include "FMemcpy.h"   // fmemcpy -- attested multidef header inline; PC body is the approved inline asm
 
@@ -31,15 +25,17 @@
 // cCollisionShell::Write / scShape::Write / scAABBtree::Write / scTerrain::Write.
 int scMesh::Write(char *buf, int &total, int mode)
 {
+    // ONE size local, reused for both copies, and the return is `cursor + size` -- the PS2 twin 0x269530's shape.
+    // Two separate size locals swap the inlined fmemcpy's stack slots against the OG.
     char *cur = buf;
-    int n = m_numTriangles * sizeof(scTriangle);
-    fmemcpy(cur, m_triangles, n);
-    cur = buf + n;
-    total += n;
-    int n2 = m_numVertices * sizeof(scVertex);
-    fmemcpy(cur, m_vertices, n2);
-    total += n2;
-    return (int)cur + n2;
+    int size = m_numTriangles * sizeof(scTriangle);
+    fmemcpy(cur, m_triangles, size);
+    cur += size;
+    total += size;
+    size = m_numVertices * sizeof(scVertex);
+    fmemcpy(cur, m_vertices, size);
+    total += size;
+    return (int)(cur + size);
 }
 
 // scTerrain::Write(char*, int&, int)  (OG 0x004fade0, 0x1a; PS2 0x00269780) -- the whole body is a
@@ -55,10 +51,11 @@ int scTerrain::Write(char *buf, int &total, int mode)
 // owned scMesh at +8. The stride is not assumed: scAABBtree::Read advances its cursor by the same n*2.
 int scAABBtree::Write(char *buf, int &total, int mode)
 {
-    int n = m_numNodes * sizeof(unsigned short);
-    fmemcpy(buf, m_nodes, n);
-    total += n;
-    return m_mesh.Write(buf + n, total, mode);
+    char *cur = buf;
+    int size = m_numNodes * sizeof(unsigned short);
+    fmemcpy(cur, m_nodes, size);
+    total += size;
+    return m_mesh.Write(cur + size, total, mode);
 }
 
 // scShape::Write(char*, int&, int)  (OG 0x004fab80, 0x14f; PS2 0x00269000, 0x3f8) -- serialise the shape
@@ -144,7 +141,9 @@ int scTerrain::Read(int cursor)
 char *cCollisionShell::Write(char *dst, int &err, int size)
 {
     err = 0;
-    fmemcpy(dst, this, sizeof(cCollisionShell));
+    char *cur = dst;
+    int n = sizeof(cCollisionShell);
+    fmemcpy(cur, this, n);
     ((cCollisionShell *)dst)->m_unk4c = 0;
     err += sizeof(cCollisionShell);
     char *p = (char *)m_shape.Write(dst + sizeof(cCollisionShell), err, size);
