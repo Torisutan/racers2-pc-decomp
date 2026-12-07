@@ -22,7 +22,9 @@ struct cRenderGroup {
     union {
         unsigned short f6;      // +6 draw flags
         struct {
-            unsigned short m_flags0_4 : 5;
+            unsigned short m_flags0_2 : 3;
+            unsigned short m_noZTest : 1; // bit 3: cGreenHudArrowThing::SetZTesting (PC 0x433400, PS2 0x33e6b0) stores !enabled [inferred name]
+            unsigned short m_flag4 : 1;
             unsigned short m_flag5 : 1;
             unsigned short m_flag6 : 1;
             unsigned short m_flag7 : 1;

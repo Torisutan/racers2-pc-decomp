@@ -8,6 +8,9 @@
 // the destructor pair is reconstructed here so far.
 
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
+#include "RenderObject.h"
+#include "Models.h"
+#include "RenderGroup.h"
 #include "Hud.h"
 #include "Font.h"       // cLegoFontManager + g_legoFontMgr @0x005544c4 (m_fonts[4] font-slot array)
 #include "CheckPoint.h" // cCheckPointObjectInfo (cHUD+0x68, cLegoRacer+0x120): lap, flags, lap timer
@@ -409,25 +412,16 @@ void cGreenHudArrowThing::ShutDownObject()
 // bit 3 (@+6, enabled==0 -> set) and write the object's z value (@+0x18c) into the vertex's z field (@+4).
 void cGreenHudArrowThing::SetZTesting(int enabled)
 {
-    int model = *(int *)(*(int *)((char *)this + 0x48) + 8);
-    int count = *(int *)(model + 0x20);
-    if (count > 0) {
-        int i = 0;
-        do {
-            int record = *(int *)(model + 0xc) + i;
-            int n = *(int *)(record + 8);
-            if (n > 0) {
-                unsigned short *p = (unsigned short *)(*(int *)(record + 0x10) + 6);
-                do {
-                    n--;
-                    *p = *p & 0xfff7 | (unsigned short)((enabled == 0) * 8);
-                    p[-1] = (unsigned short)*(int *)((char *)this + 0x18c);
-                    p += 0x1e;
-                } while (n != 0);
-            }
-            i += 0x14;
-            count--;
-        } while (count != 0);
+    cModel *model = m_renderObject->m_model;
+    int count = model->m_detailCount;
+    for (int i = 0; i < count; i++) {
+        cDetailLevel *dl = &model->m_detailLevels[i];
+        cRenderGroup *g = dl->groups;
+        for (int n = dl->groupCount; n > 0; n--) {
+            g->m_noZTest = enabled == 0;
+            g->f4 = m_material;
+            g++;
+        }
     }
 }
 
