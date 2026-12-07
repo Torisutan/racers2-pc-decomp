@@ -32,6 +32,7 @@ struct cRenderObject {
     // owned, bit1 = shadowable, bit2 = shadow registered, bit3 = sphere clipped), the fade band
     // +0xc4/+0xc8/+0xcc (8192.0f = disabled), and `new cBoundingBox` (0x74) into +0xd0.
     virtual ~cRenderObject();   // slot 0  (0x004a9870: vptr store + ret; no base)
+    virtual void Render();      // slot 1  0x004a9bd0 (PS2 Render__13cRenderObjectFv 0x0020d340; vtable 0x00530f9c)
     cObject *m_owner;    // +0x04  owning game object (ctor param 1)
     cModel  *m_model;    // +0x08  the rendered model instance
     char     _pad0c[0x8c - 0x0c];   // +0x0c  (model file name etc.; not read by reconstructed bodies)

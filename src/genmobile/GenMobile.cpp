@@ -101,7 +101,6 @@ extern void *gCurrentCamera;  // 0x00679ef0 (declared cCamera* in src/camera/Cam
 // The render object's own vtable, reached for slot 1 (+0x04). cRenderObject in include/RenderObject.h is a
 // NON-polymorphic method view, and adding virtuals there would change its layout for eleven includers --
 // so this is a TU-local placeholder view instead. [INFERRED slot name]
-struct cFadableRenderVT { virtual void s0() {} virtual void Slot1(); };
 
 // cGeneralMobileFadable::Render()  (OG 0x004bcf60, 0xa3 bytes; PS2 Render__21cGeneralMobileFadableFv
 // 0x3037d0, primary vtable slot 12) -- fade-aware draw. Defined under the name `objSlot12` because slot 12
@@ -123,21 +122,17 @@ struct cFadableRenderVT { virtual void s0() {} virtual void Slot1(); };
 // -- the OG does not tail-merge them, so neither does the source.
 void cGeneralMobileFadable::objSlot12()
 {
-    if (this->cObject::m_renderObject != 0 &&
-        (*(int *)((char *)this + 0x184) != 0 ||
-         gCurrentCamera == *(void **)((char *)this + 0x188))) {
+    if (m_renderObject != 0 && (m_stealth != 0 || gCurrentCamera == m_fadeCamera)) {
         if (((cObject *)this)->IsVisible() == 1) {
-            if (*(float *)((char *)this + 0x180) > g_zero52f2f0)
-                *(float *)((char *)this->cObject::m_renderObject + 0xc0) =
-                    *(float *)((char *)this + 0x180);
-            if (*(float *)((char *)this + 0x180) < g_one52f2d0)
-                ((cFadableRenderVT *)this->cObject::m_renderObject)->Slot1();
+            if (m_fadeAmount > g_zero52f2f0)
+                m_renderObject->m_fadeAmount = m_fadeAmount;
+            if (m_fadeAmount < g_one52f2d0)
+                m_renderObject->Render();
         } else {
-            if (*(float *)((char *)this + 0x180) > g_zero52f2f0)
-                *(float *)((char *)this->cObject::m_renderObject + 0xc0) =
-                    *(float *)((char *)this + 0x180);
-            if (*(float *)((char *)this + 0x180) < g_one52f2d0)
-                (this->cObject::m_renderObject)->RenderShadow();
+            if (m_fadeAmount > g_zero52f2f0)
+                m_renderObject->m_fadeAmount = m_fadeAmount;
+            if (m_fadeAmount < g_one52f2d0)
+                m_renderObject->RenderShadow();
         }
     }
 }

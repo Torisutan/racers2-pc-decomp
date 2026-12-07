@@ -110,9 +110,6 @@
   "src/gamecontrol/GameControl.cpp": {
    "OFFSET": 14
   },
-  "src/genmobile/GenMobile.cpp": {
-   "OFFSET": 10
-  },
   "src/genstatic/GenStatic.cpp": {
    "OFFSET": 10
   },
