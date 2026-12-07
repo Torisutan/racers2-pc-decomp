@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:CarBuilderManager.h", "opus-lead", null, "2026-12-07T17:57:13", "2026-12-07T20:27:13"]
-["hdr:GameData.h", "opus-lead", null, "2026-12-07T17:57:55", "2026-12-07T20:27:55"]
-["src/carbuilder/CarBuilderManager.cpp", "opus-lead", null, "2026-12-07T17:57:09", "2026-12-07T20:27:09"]
