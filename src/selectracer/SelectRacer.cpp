@@ -153,6 +153,8 @@ cMiniFigSelect::cMiniFigSelect()
 // flag @+0x14: underflow goes to the last slot when wrapping (else clamps to 0), overflow goes to 0 when
 // wrapping (else clamps to the last slot) — the OG compiles the overflow case BRANCHLESSLY
 // (neg/sbb/not/and). Reports 3 through `out` when the selection actually moved. Body-confirmed vs PS2.
+// PS2 0x31ee00 statement shape: the member itself is stepped (m_curr += delta) and the underflow case is a
+// plain if/else (immediate 0 store), not a ternary.
 int cMiniFigSelect::Update(int &out, const sEdgeControlData &ec)
 {
     out = -1;
@@ -164,16 +166,17 @@ int cMiniFigSelect::Update(int &out, const sEdgeControlData &ec)
         return 0;
 
     int start = m_curr;
-    int idx = start;
+    int idx;
     do {
-        idx = idx + delta;
-        m_curr = idx;
-        if (idx < 0) {
-            m_curr =
-                f14 ? m_numMiniFigs - 1 : 0;
+        m_curr += delta;
+        if (m_curr < 0) {
+            if (f14 != 0)
+                m_curr = m_numMiniFigs - 1;
+            else
+                m_curr = 0;
         } else {
             int last = m_numMiniFigs - 1;
-            if (idx > last)
+            if (m_curr > last)
                 m_curr = f14 ? 0 : last;
         }
         idx = m_curr;

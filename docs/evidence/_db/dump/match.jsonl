@@ -648,6 +648,7 @@
 [4376240, "src/selectracer/SelectRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/selectracer/SelectRacer.cpp:138 cMiniFigSelect::SetCurrMiniFig", "2026-11-27T09:05:49", null]
 [4376240, "src/selectracer/SelectRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:33:28", null]
 [4376272, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/selectracer/SelectRacer.cpp:195 if (*(int *)((char *)this + 0x48) != 0)"]
+[4376272, "src/selectracer/SelectRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T04:12:49", null]
 [4376480, "src/selectracer/SelectRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/selectracer/SelectRacer.cpp:89 cMiniFigSelect::End", "2026-11-27T09:05:49", null]
 [4376480, "src/selectracer/SelectRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:33:29", null]
 [4376592, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/selectracer/SelectRacer.cpp:51 char *b = (char *)this;"]
