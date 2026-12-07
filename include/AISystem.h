@@ -98,9 +98,13 @@ struct cAIObject : cObject {
     void PerceiveEnvironment();
 };
 
+// PS2 inlines this into every factory (cRegisterCarAIObject::MakeGameObj 0x281500): cObject ctor, the
+// cAIObject vptr, then ClearData on the controller block, before the derived vptrs.
 inline cAIObject::cAIObject(eObjType type, sInitCObject *init)
     : cObject(type, init, 0)
-{}
+{
+    m_control.ClearData();
+}
 
 // LAYOUT ADDED 30.11.2026 (AI System.cpp raw cleanup), sizeof 0x90c (GetObjectSize). Offsets from
 // InitialiseObject 0x004b6060 / RegisterAISection / RecurseDistToSection / GetAIObject. Section ids are

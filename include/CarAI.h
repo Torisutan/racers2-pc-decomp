@@ -26,7 +26,7 @@ struct cLegoWeapon;   // opaque here; DoWeaponUsage takes the weapon handle
 // Berg AI.cpp cluster, 0x00455d10 in the Car AI.cpp one (PS2 order matches cCarAIObject::HasAIReachedTarget
 // there) -- labels kept as recorded; TODO re-attribute by address.
 struct cLegoAIObject : cAIObject {
-    cLegoAIObject(eObjType type, sInitCObject *init) : cAIObject(type, init) { m_control.ClearData(); }
+    cLegoAIObject(eObjType type, sInitCObject *init) : cAIObject(type, init) {}
     int        m_i1f8;              // +0x1f8
     Vector     m_spawnPos;          // +0x1fc  IAmStuckHelpMe: node position raised 2.0 in Y
     Quaternion m_spawnOri;          // +0x208  IAmStuckHelpMe: line-of-sight orientation
