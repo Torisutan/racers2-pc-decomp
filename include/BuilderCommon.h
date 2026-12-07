@@ -116,6 +116,7 @@ extern float g_zero52f2f0;            // 0x0052f2f0  (= 0.0f; AddItem's scale !=
 extern float gBuilderEps_530658;             // 0x00530658  (= 0.001f; AddItem's scale <= eps test)
 #include "Maths.h"   // Vector -- sMenuItemInternal::spinAngle
 struct cModel;
+struct cCarDisplay;   // defined below (needs cSecondaryManager complete)
 struct sBrickCreationWrapper;   // BrickBuilder.h -- the car a car-builder menu item shows
 // One scrolling-menu item record (0x74 bytes; bump-allocated by GetNewItem from m_itemPool). Per-column doubly
 // linked lists (NewLinkedListEntry: prev @+0, next @+0x14). Field sources: AddItem's stores from the
@@ -205,7 +206,7 @@ struct cScrollingMenu {
     cObject *m_poolA[0x32];             // +0x1d90  icon objects (0xb4-byte cObject-derived, InitIconObjects)
     int  m_numIcons;                    // +0x1e58  [inferred] used prefix of m_poolA (Update draw pass)
     int  m_f1e5c;                       // +0x1e5c
-    int  m_poolB[8];                    // +0x1e60  (zeroed in body; cCarDisplay* slots)
+    cCarDisplay *m_poolB[8];            // +0x1e60  the 8 icon car displays (InitIconCarDisplays)
     int  m_numCarDisplays;              // +0x1e80  [inferred] used prefix of m_poolB
     int  m_f1e84;                       // +0x1e84
     int  m_poolC[8];                    // +0x1e88  (zeroed in body)

@@ -88,7 +88,7 @@ void cScrollingMenu::Hide()
         n--;
     } while (n != 0);
 
-    cCarDisplay** cd = (cCarDisplay**)m_poolB;
+    cCarDisplay** cd = m_poolB;
     n = 8;
     do {
         if (*cd != 0)
@@ -212,7 +212,7 @@ cScrollingMenu::cScrollingMenu(int a)
     : m_param(a), m_f1e5c(0), m_f1e84(0), m_f1ebc(0), m_f1ec4(-1), m_curItem(0)
 {
     cObject** pa = m_poolA; int na = 0x32; do { *pa++ = 0; } while (--na);
-    int* pb = m_poolB; int nb = 8;    do { *pb++ = 0; } while (--nb);
+    cCarDisplay** pb = m_poolB; int nb = 8;    do { *pb++ = 0; } while (--nb);
     int* pc = m_poolC; int nc = 8;    do { *pc++ = 0; } while (--nc);
 }
 
@@ -242,23 +242,10 @@ cScrollingMenu::~cScrollingMenu()
 void cScrollingMenu::InitIconCarDisplays()
 {
     if (m_f1e84 != 0) {
-        int *p = m_poolB;
-        int i = 8;
-        do {
-            int d = (int)operator new(0xa0);
-            if (d != 0) {
-                int v = *(int *)(((char *)gTheGameManager.m_secondaryMgr) + 0x74);
-                *(int *)(d + 8) = 0;
-                *(int *)(d + 4) = v;
-                *(int *)(d + 0xc) = 0;
-            } else {
-                d = 0;
-            }
-            *p = d;
-            ((cCarDisplay *)*p)->Initialise();
-            p++;
-            i--;
-        } while (i != 0);
+        for (int i = 0; i < 8; i++) {
+            m_poolB[i] = new cCarDisplay;
+            m_poolB[i]->Initialise();
+        }
     }
 }
 
@@ -421,17 +408,15 @@ void cScrollingMenu::DoFadeText()
 // cTextString (m_textString is at offset 0 of cScrollingTextString, hence the OG's `mov ecx,[edi]`).
 void cScrollingMenu::DoTextCrossFade(float alpha)
 {
-    cScrollingTextString *out = m_text[*(int *)((char *)this + 0x1ef4) == 0];
-    if ((*(unsigned char *)((char *)out->m_textString + 0x204) & 2) != 0) {
+    if ((m_text[m_curText == 0]->m_textString->stateFlags & 2) != 0) {
         cBGRA c;
         c.b = 0xff;
         c.g = 0xff;
         c.r = 0xff;
         c.a = (unsigned char)(alpha * 255.0f);
-        out->m_textString->SetColour(c);
-        cScrollingTextString *in = m_text[*(int *)((char *)this + 0x1ef4)];
-        c.a = (unsigned char)(0xff - c.a);
-        in->m_textString->SetColour(c);
+        m_text[m_curText == 0]->m_textString->SetColour(c);
+        c.a = 0xff - c.a;
+        m_text[m_curText]->m_textString->SetColour(c);
     }
 }
 
@@ -448,26 +433,25 @@ void cScrollingMenu::DoTextCrossFade(float alpha)
 // source-steerable — swapping the read order of iVar2/col did not flip it.
 void cScrollingMenu::MakeSureCurrentItemIsEnabled()
 {
-    int iVar2 = *(int*)((char*)this + 0x1ec8);
-    unsigned int col = *(unsigned int*)((char*)this + 0x2c + *(int*)((char*)this + 0x1ecc) * 0x74);
+    sMenuItemInternal *start = m_curItem;
+    int col = m_tiers[m_curTier].curCol;
     unsigned int mask = 1 << col;
-    int iVar3 = iVar2;
+    sMenuItemInternal *item = start;
     do {
-        if ((*(unsigned int*)(iVar3 + 0x44) & mask) != 0 && *(int*)(iVar3 + col * 4 + 0x60) < 0)
+        if ((item->enableMask & mask) != 0 && item->colIds[col] < 0)
             break;
-        iVar3 = *(int*)(iVar3 + col * 4 + 0x14);
-    } while (iVar3 != 0);
-    if (iVar3 == 0) {
+        item = item->next[col];
+    } while (item != 0);
+    if (item == 0) {
+        item = start;
         do {
-            if ((*(unsigned int*)(iVar2 + 0x44) & mask) != 0 &&
-                (iVar3 = iVar2, *(int*)(iVar2 + col * 4 + 0x60) < 0))
+            if ((item->enableMask & mask) != 0 && item->colIds[col] < 0)
                 break;
-            iVar2 = *(int*)(iVar2 + col * 4);
-            iVar3 = iVar2;
-        } while (iVar2 != 0);
+            item = item->prev[col];
+        } while (item != 0);
     }
-    if (iVar3 != 0)
-        *(int*)((char*)this + 0x1ec8) = iVar3;
+    if (item != 0)
+        m_curItem = item;
 }
 
 // cScrollingMenu::GetCurrentSelection(sScrollingMenuItem&)  (OG 0x00461b10, 0x63 bytes) — copy the current
@@ -564,20 +548,19 @@ void cScrollingMenu::NewLinkedListEntry(int tier, sMenuItemInternal* item, int c
 // read-order reorderings did not flip it (same class as MakeSureCurrentItemIsEnabled).
 void cScrollingMenu::SetItemEnabled(int tier, int id, int enable, int col)
 {
-    int idx = tier * 0x1d + col;
-    int item = *(int*)((char*)this + 0x44 + idx * 4);
+    sMenuItemInternal *item = m_tiers[tier].head[col];
     int delta = enable ? 1 : -1;
-    for (int i = 0; i < *(int*)((char*)this + 4 + idx * 4); i++) {
-        if (*(int*)(item + 0x3c) == id) {
+    for (int i = 0; i < m_tiers[tier].count[col]; i++) {
+        if (item->id == id) {
             unsigned int mask = 1 << col;
-            if (enable != ((*(unsigned int*)(item + 0x44) & mask) != 0))
-                *(int*)((char*)this + 0x18 + idx * 4) += delta;
+            if (enable != ((item->enableMask & mask) != 0))
+                m_tiers[tier].enabled[col] += delta;
             if (enable == 0)
-                *(unsigned int*)(item + 0x44) &= ~mask;
+                item->enableMask &= ~mask;
             else
-                *(unsigned int*)(item + 0x44) |= mask;
+                item->enableMask |= mask;
         }
-        item = *(int*)(item + col * 4 + 0x14);
+        item = item->next[col];
     }
 }
 
@@ -735,7 +718,7 @@ void cScrollingTextString::RepeatString(unsigned short* str, int arg, float f)
 {
     m_textString->SetText(str, arg, f);
     m_textString->SetScale(m_scale);
-    float width = *(float*)((char*)m_textString + 0x250);
+    float width = m_textString->cachedWidth;
     m_width = width;
     int count = 0;
     if (width > gRepeatWidthThreshold) {

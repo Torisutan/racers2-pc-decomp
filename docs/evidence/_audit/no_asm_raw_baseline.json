@@ -36,8 +36,8 @@
    "OFFSET": 7
   },
   "src/builder/BuilderCommon.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 146
+   "CHARARITH": 1,
+   "OFFSET": 127
   },
   "src/car/LegoCar.cpp": {
    "ADDR": 61,
