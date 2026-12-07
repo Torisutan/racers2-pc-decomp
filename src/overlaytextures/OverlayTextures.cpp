@@ -356,28 +356,25 @@ void cOverlayTextureManager::LoadSecondaryCircularThingTextures()
     }
 }
 
-// cOverlayTextureManager::LoadMouseCursorTextures()  (OG 0x00437380, 0x7f bytes) — load the mouse-cursor
-// texture once (guarded by flag bit 0x100 @+0), then seed its handle + two overlay-quad UV sets (10 dwords
-// @+0x14f4). REIMPLEMENTED NEAR-MATCH (92.9% skel / 100% CF, INVARIANT base/sp5/pack/pack5/rtm): behaviorally
-// exact, off by a 4-insn schedule — the OG materialises each reused UV constant (edx/ecx) LAZILY at its first
-// use, interleaved with the stores; our VC6 hoists both `mov edx`/`mov ecx` together. Constant-schedule floor.
+// cOverlayTextureManager::LoadMouseCursorTextures() (OG 0x00437380; PS2 0x003444f0): load the cursor once,
+// then write the handle and UV pairs into m_tex[0x10c] and m_tex[0x10d] (records at +0x14f4 and +0x1508).
+// IDENTIFIED / FLOOR-NEAR-REJECT: 92.9% skeleton, 100% control flow, invariant across base/sp5/pack/pack5/rtm.
+// The OG loads the two reused UV constants at their first stores; VC6 hoists both loads before the stores.
 void cOverlayTextureManager::LoadMouseCursorTextures()
 {
-    unsigned *f = (unsigned *)this;
-    if ((*f & 0x100) == 0) {
-        *f |= 0x100;
-        int *p = (int *)this;
+    if ((m_loaded & 0x100) == 0) {
+        m_loaded |= 0x100;
         int h = gpRenderer->LoadTexture(g_frontendCursorPath, 0, -1, 1, 1);
-        p[0x53d] = h;
-        p[0x53e] = 0x3d97d70a;
-        p[0x53f] = 0x3f7e0a3d;
-        p[0x540] = 0x3eea0a3d;
-        p[0x541] = 0x3cbeb852;
-        p[0x542] = h;
-        p[0x543] = 0x3f10fae1;
-        p[0x544] = 0x3f7e0a3d;
-        p[0x545] = 0x3f73051f;
-        p[0x546] = 0x3cbeb852;
+        m_tex[0x10c].m_handle = h;
+        m_tex[0x10c].m_uv[0].u = 0.07414062f;
+        m_tex[0x10c].m_uv[0].v = 0.9923437f;
+        m_tex[0x10c].m_uv[1].u = 0.457109362f;
+        m_tex[0x10c].m_uv[1].v = 0.02328125f;
+        m_tex[0x10d].m_handle = h;
+        m_tex[0x10d].m_uv[0].u = 0.5663281f;
+        m_tex[0x10d].m_uv[0].v = 0.9923437f;
+        m_tex[0x10d].m_uv[1].u = 0.9492969f;
+        m_tex[0x10d].m_uv[1].v = 0.02328125f;
     }
 }
 
