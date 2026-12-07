@@ -15,7 +15,13 @@ struct sInitSnow {
 };
 struct cCamera;                    // opaque owning camera (cWorldSnow+0x4)
 
-struct sSnowFlake { int a; char pad[0x1c - 4]; };   // 0x1c bytes; the base ctor clears the first dword
+struct cOverlay;
+struct sSnowFlake {          // 0x1c bytes; the base ctor clears the first dword
+    cOverlay *a;             // +0x00  the flake overlay (Render shows/hides it, ShutDown frees it)
+    char  pad04[0x14 - 0x04];
+    int   visible;           // +0x14  visibility handed to SetVisibility when the camera matches [inferred name]
+    char  pad18[0x1c - 0x18];
+};
 
 // cEffectRenderer — abstract render-effect base (shared vtbl 0x532a3c). Owns the snow state; its ctor installs
 // the base vtable and clears field8/fieldc + the flake array. (camera/fieldc/field4c are set by the derived ctor.)

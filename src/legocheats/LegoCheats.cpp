@@ -240,28 +240,18 @@ extern const sCheatButtonRec *g_cheatCodes[];   // 0x0053ec88
 // an anonymous pointer table into "16 cheat-code sequences".
 void cLegoCheatDetector::Initialise()
 {
-    const sCheatButtonRec **p = g_cheatCodes;
-    int *slot = (int *)((char *)this + 0xfc);
-
-    do {
-        if ((int)p >= (int)(g_cheatCodes + 16)) {
-            slot[-1] = 0;
-            slot[0] = 0;
+    for (int i = 0; i < 16; i++) {
+        if (i >= 16) {
+            m_ranges[i].start = 0;
+            m_ranges[i].end = 0;
         } else {
-            const sCheatButtonRec *e = *p;
-            slot[-1] = (int)e;
-            if (e->button >= 0) {
-                int nxt;
-                do {
-                    nxt = e[1].button;
-                    e++;
-                } while (nxt >= 0);
-            }
-            slot[0] = (int)e;
+            const sCheatButtonRec *e = g_cheatCodes[i];
+            m_ranges[i].start = e;
+            for (; e->button >= 0; e++)
+                ;
+            m_ranges[i].end = e;
         }
-        p++;
-        slot += 2;
-    } while ((int)p < (int)(g_cheatCodes + 16));
+    }
 
     activeCheats = 0;
 }

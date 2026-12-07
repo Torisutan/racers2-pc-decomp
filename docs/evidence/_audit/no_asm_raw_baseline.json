@@ -128,7 +128,7 @@
   },
   "src/legocheats/LegoCheats.cpp": {
    "CHARARITH": 1,
-   "OFFSET": 5
+   "OFFSET": 2
   },
   "src/lightning/Lightning.cpp": {
    "OFFSET": 1
@@ -197,9 +197,6 @@
   "src/render/Rendering.cpp": {
    "ASM": 4,
    "OFFSET": 13
-  },
-  "src/snow/Snow.cpp": {
-   "OFFSET": 1
   },
   "src/spinner/cSpinner.cpp": {
    "OFFSET": 4

@@ -33,16 +33,18 @@ void cWorldSnow::Render()
     int i = 15;
     if (camera != gCurrentCamera) {
         do {
-            ((cOverlay *)rec->a)->SetVisibility(0);
+            rec->a->SetVisibility(0);
             rec++;
         } while (--i);
         return;
     }
     do {
-        ((cOverlay *)rec->a)->SetVisibility(*(int *)((char *)rec + 0x14));
+        rec->a->SetVisibility(rec->visible);
         rec++;
     } while (--i);
-    gpRenderer->device->DrawBatch(4, 0, this, 1);
+    // Same idiom as the twin cWorldRain::Render (0x0046cad0, byte-identical): renderer read into a local.
+    cRenderer *renderer = gpRenderer;
+    renderer->device->DrawBatch(4, 0, this, 1);
 }
 
 // cWorldSnow::Shutdown()  (OG 0x0046e5c0, 0x89; PS2 Shutdown__10cWorldSnowFv 0x26c6e0) -- free the 15 flake
@@ -53,7 +55,7 @@ void cWorldSnow::Shutdown()
     sSnowFlake *rec = flakes;
     int i = 0;
     do {
-        ((cOverlay *)rec->a)->Free();
+        rec->a->Free();
         i++;
         rec++;
     } while (i < 0xf);

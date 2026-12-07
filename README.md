@@ -23,20 +23,20 @@ matcher compares against.
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **17.2 %** of game code bytes `#####.........................`  
-Byte-identical: **34.3 %** of game functions `##########....................`
+Byte-identical: **34.4 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,477 (34.3 %) | 181,960 (17.2 %) |
+| Byte-identical with the original | 2,479 (34.4 %) | 182,130 (17.2 %) |
 | Reimplemented, accepted near-match | 96 | 24,704 |
-| Written, not yet byte-identical | 693 | 320,042 |
+| Written, not yet byte-identical | 691 | 319,872 |
 | Not yet written | 3,949 | 529,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 898
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 894
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -158,7 +158,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/laser/Laser.cpp` | 8/9 | 60.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 17/17 | 100.0 % |
-| `src/legocheats/LegoCheats.cpp` | 4/7 | 38.4 % |
+| `src/legocheats/LegoCheats.cpp` | 5/7 | 46.4 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 19/19 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
@@ -245,7 +245,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/WalkerSkeleton.cpp` | 6/6 | 100.0 % |
 | `src/skinprocess/SkinProcess.cpp` | 2/4 | 32.2 % |
 | `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
-| `src/snow/Snow.cpp` | 7/9 | 81.9 % |
+| `src/snow/Snow.cpp` | 8/9 | 92.5 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |

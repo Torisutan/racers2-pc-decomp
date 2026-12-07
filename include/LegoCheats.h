@@ -19,7 +19,10 @@ struct cLegoCheatDetector {
     sCheatButtonRec ring[0x14];   // +0x00..+0xef  (20-entry circular button-press history)
     int             head;         // +0xf0  oldest-valid index (-1 = empty)
     int             tail;         // +0xf4  write cursor
-    char            padf8[0x178 - 0xf8];
+    // One [first record, terminator) range per cheat-code sequence (Initialise; PS2 0x372210 fills +0xf8/+0xfc
+    // per 8-byte step). Names [inferred].
+    struct sCheatRange { const sCheatButtonRec *start; const sCheatButtonRec *end; };
+    sCheatRange     m_ranges[16];   // +0xf8
     unsigned int    activeCheats; // +0x178  one bit per cheat (toggled by the 9..13 group)
 
     // 0x004175d0 (PS2 Initialise__18cLegoCheatDetectorFv @0x00372210, 0x64). Seeds the 16 cheat-code
