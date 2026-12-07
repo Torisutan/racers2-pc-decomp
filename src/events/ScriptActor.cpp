@@ -6,6 +6,9 @@
 #include "AnimHandler.h"    // sAnimSlot (cAnimPlayer::m_entry -> length)
 #include "AnimMaster.h"     // cAnimMaster::InitAnimIntoSlot / SetManual* / SetAnimBlend
 #include "Skeleton.h"       // cSkeleton::HeadOverride
+#include "Minifigs.h"         // cLegoSkeleton::m_minifig (+0x39c), cLegoMiniFig curHead / skeleton / PickExpression
+#include "LegoNormalRacer.h"  // cLegoNormalRacer::m_miniFig / SetModeStanding (podium actors)
+#include "CheckPoint.h"       // cCheckPointObjectInfo::m_i3c (race position)
 #include "SplineSkeleton.h"   // cSplineSkeleton::StopMotion 0x004d65a0 (attested)
 
 // Global bodypart-manager singleton pointer (PS2 twin caches iRam0043268c into the CacheFace `this`; PC reads
@@ -93,7 +96,7 @@ void cScriptActor::Initialise()
     sScriptActorInitBlock block("NoName", "");   // 0x0053e178 / 0x00553888; control packs to 0x0000000A
 
     cSplineSkeletonNew *skel = new cSplineSkeletonNew(&block.init);
-    *(void **)((char *)this + 0x7c) = skel;
+    m_splineSkeleton = (cSplineSkeleton *)skel;
     skel->InitialiseObject();
 
     cSplineSkeletonState *st = (cSplineSkeletonState *)skel;
@@ -101,15 +104,13 @@ void cScriptActor::Initialise()
     st->word9C &= ~2;
     ((cSplineSkeletonBits *)skel)->bit2 = 1;
 
-    int actor = *(int *)((char *)this + 4);
-    if (actor != 0)
-        *(cSkeleton **)this = cActorFactory::Instance()->NewActor(actor);
+    if (m_actorType != 0)
+        m_skeleton = cActorFactory::Instance()->NewActor(m_actorType);
 
-    if (*(int *)((char *)this + 0x24) != 0) {
-        int face = *(int *)(*(char **)this + 0x39c);
-        *(int *)((char *)this + 8) = face;
+    if (m_faceTexturesRequired != 0) {
+        m_minifig = ((cLegoSkeleton *)m_skeleton)->m_minifig;
         cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
-        int rec = *(int *)(face + 0x84);
+        int rec = m_minifig->curHead;
         for (int i = 0; i < 8; i++)
             mgr->CacheFace(rec, i, 1);
     }
@@ -322,7 +323,6 @@ void cScriptActor::EndScript()
 }
 
 // The racer objects found in the story-session list are cLegoNormalRacers; SetupPodiumActor stands the match up.
-struct cPodiumRacer { void SetModeStanding(); };   // 0x00447a00 cLegoNormalRacer::SetModeStanding [view]
 
 // The race-data block @0x0053e3c0 -- canonical gpRaceData (ORACLE-ATTESTED: LR2.MAP .sdata 003A16E8, Game
 // Control.cpp; derivation in include/GameData.h). SetupPodiumActor below used to reach it through a raw
@@ -345,16 +345,16 @@ struct cPodiumRacer { void SetModeStanding(); };   // 0x00447a00 cLegoNormalRace
 void cScriptActor::SetupPodiumActor()
 {
     sRaceData *g = gpRaceData;
-    int mode = (*(int *)((char *)this + 4) != 7) + 2;
+    int mode = (m_actorType != 7) + 2;
     int count = g->m_numRacers;
     int i = 0;
     if (count > 0) {
-        char **p = (char **)g->m_racers;   // 22l: the OG computes the base INSIDE the guard (lea after the jle)
+        cLegoRacer **p = g->m_racers;   // 22l: the OG computes the base INSIDE the guard (lea after the jle)
         do {
-            char *obj = *p;
-            if (*(int *)(*(int *)(obj + 0x120) + 0x3c) == mode) {
-                *(int *)this = *(int *)(*(int *)(obj + 0x1f4) + 0x64);
-                ((cPodiumRacer *)obj)->SetModeStanding();
+            cLegoNormalRacer *racer = (cLegoNormalRacer *)*p;
+            if (racer->m_checkPointInfo->m_i3c == mode) {
+                m_skeleton = racer->m_miniFig->skeleton;
+                racer->SetModeStanding();
                 return;
             }
             i++;
@@ -382,8 +382,6 @@ void cScriptActor::SetFaceTexturesRequired()
 // trick (state & mask@+0x20) | bias@+0x1c reinterpreted as a float to land in [1,2).
 #include "Random.h"   // canonical cRandomWrapper / sRStreamFull (owner src/random/Random.cpp)
 
-// cLegoMiniFig::PickExpression(int) as this TU reaches it (@this+8, cached from skeleton+0x39c).
-struct cScriptActorFace { void PickExpression(int expr); };   // 0x0044f650
 
 // cScriptActor::SetNextExpression(int, float)  (OG 0x0047c870, 0x89 bytes; PS2 0x002eafd0) -- queue the
 // actor's next facial expression: record it (@+0x68), clear the elapsed timer (@+0x6c), stash the hold time
@@ -392,13 +390,13 @@ struct cScriptActorFace { void PickExpression(int expr); };   // 0x0044f650
 // Body-confirmed 1:1 vs the twin, which names GetRandomWrapper / PickExpression and the constants 1.0/0.2/0.1.
 void cScriptActor::SetNextExpression(int expr, float t)
 {
-    *(int *)((char *)this + 0x68) = expr;
-    *(int *)((char *)this + 0x70) = *(int *)&t;   // pure copy -> the OG uses an INTEGER mov, not fld/fstp
-    *(int *)((char *)this + 0x6c) = 0;
-    *(int *)((char *)this + 8) = *(int *)(*(char **)this + 0x39c);
+    m_expression = expr;
+    m_exprTime = t;   // pure float copy: VC6 moves it as an integer (mov, not fld/fstp)
+    m_expr6c = 0;
+    m_minifig = ((cLegoSkeleton *)m_skeleton)->m_minifig;
 
     if (expr == 8 || expr == 9) {
-        *(int *)((char *)this + 0x74) = 0;
+        m_expr74 = 0;
         cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
         // Stream fields are indexed as unsigned int[] (sRStreamFull stays opaque -- see Random.h):
         // [0]=mult [1]=inc [2]=bias(1.0f) [3]=mask(mantissa) [4]=state.
@@ -408,10 +406,10 @@ void cScriptActor::SetNextExpression(int expr, float t)
         c[4] = s;
         union { unsigned int u; float f; } bits;
         bits.u = (c[3] & s) | c[2];
-        *(float *)((char *)this + 0x78) = (bits.f - 1.0f) * 0.2f + 0.1f;
-        ((cScriptActorFace *)*(int *)((char *)this + 8))->PickExpression(0);
+        m_expr78 = (bits.f - 1.0f) * 0.2f + 0.1f;
+        m_minifig->PickExpression(0);
     } else {
-        ((cScriptActorFace *)*(int *)((char *)this + 8))->PickExpression(expr);
+        m_minifig->PickExpression(expr);
     }
 }
 
