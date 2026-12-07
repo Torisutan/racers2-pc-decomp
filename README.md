@@ -29,14 +29,14 @@ Byte-identical: **34.2 %** of game functions `##########....................`
 |---|---:|---:|
 | Byte-identical with the original | 2,466 (34.2 %) | 179,616 (17.0 %) |
 | Reimplemented, accepted near-match | 96 | 24,704 |
-| Written, not yet byte-identical | 701 | 321,140 |
-| Not yet written | 3,952 | 531,166 |
+| Written, not yet byte-identical | 703 | 321,933 |
+| Not yet written | 3,950 | 530,373 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,127
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,087
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 1/1 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
 | `src/brick/LegoBricks.cpp` | 13/14 | 64.2 % |
-| `src/builder/BuilderCommon.cpp` | 36/46 | 47.5 % |
+| `src/builder/BuilderCommon.cpp` | 36/48 | 43.3 % |
 | `src/builder/CarDisplay.cpp` | 2/3 | 30.2 % |
 | `src/camera/Camera.cpp` | 27/35 | 31.2 % |
 | `src/camera/CinematicCamera.cpp` | 6/9 | 26.6 % |

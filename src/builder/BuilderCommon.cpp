@@ -1170,57 +1170,46 @@ float gArrowSize_570c60[2] = { 0.053700000047683716f, 0.1223999959230423f };
 // changed the caption, else 1.0f (inline immediates, NOT pool reads).
 int cScrollingMenu::MoveLeft()
 {
-    char *t = (char *)this;
-    if (*(int *)(t + 0x1ed0) != 0) {
-        if (*(int *)(t + 0x1ed4) == 0)
-            *(int *)(t + 0x1ed4) = 1;
+    if (m_activeMove != 0) {
+        if (m_pendingMove == 0)
+            m_pendingMove = 1;
         return 0;
     }
-    int  idx   = *(int *)(t + 0x1ecc);
-    int  from  = *(int *)(t + 0x1ec8);
-    int  moved = 0;
-    char *row  = (char *)this + idx * 0x74;
-    int  col   = *(int *)(row + 0x2c);
-    int  cand  = *(int *)(from + col * 4);
-    if (cand == 0)
-        return 0;
-    unsigned mask = 1 << col;
-    int v60;
-    for (;;) {
-        v60 = *(int *)(cand + col * 4 + 0x60);
-        if (v60 >= 0) {
+    sMenuItemInternal *from = m_curItem;
+    int moved = 0;
+    int col = m_tiers[m_curTier].curCol;
+    sMenuItemInternal *item = from;
+    int v;
+    do {
+        item = item->prev[col];
+        if (item == 0)
+            break;
+        v = item->colIds[col];
+        if (v >= 0)
             moved = 1;
-        }
-        if ((*(unsigned int *)(cand + 0x44) & mask) != 0) {
-            if (v60 < 0)
-                break;
-        }
-        cand = *(int *)(cand + col * 4);
-        if (cand == 0)
-            return 0;
+    } while ((item->enableMask & (1 << col)) == 0 || v >= 0);
+    if (item != 0) {
+        m_curItem = item;
+            if (m_curItem->textId != -1) {
+                m_curText = (m_curText == 0);
+                m_text[m_curText]->SetText(m_curItem->textId, 0, 0.0f);
+                m_text[m_curText]->m_textString->SetVisibility(1);
+            } else if (from->textId != -1) {
+                m_curText = (m_curText == 0);
+                m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
+                m_text[m_curText]->m_textString->SetVisibility(1);
+            }
+            m_arrows[0]->SetTexturePage(m_arrowPage[1]);
+            m_activeMove = 1;
+            m_moveTime = g_pt3_5326c0;
+            m_moveRate = g_one52f2d0 / g_pt3_5326c0;
+            if (moved)
+                m_moveSpeed = 2.0f;
+            else
+                m_moveSpeed = 1.0f;
+        return 1;
     }
-    if (cand == 0)
-        return 0;
-    *(int *)(t + 0x1ec8) = cand;
-    if (*(int *)(cand + 0x38) != -1) {
-        *(int *)(t + 0x1ef4) = (*(int *)(t + 0x1ef4) == 0);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->SetText(*(int *)(cand + 0x38), 0, 0.0f);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->m_textString->SetVisibility(1);
-    } else if (*(int *)(from + 0x38) != -1) {
-        *(int *)(t + 0x1ef4) = (*(int *)(t + 0x1ef4) == 0);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->SetText(*(int *)(row + 0x6c), 0, 0.0f);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->m_textString->SetVisibility(1);
-    }
-    (*(cOverlay **)(t + 0x1eac))->SetTexturePage(*(int *)(t + 0x1eb8));
-    *(int *)(t + 0x1ed0) = 1;
-    *(float *)(t + 0x1ed8) = g_pt3_5326c0;
-    *(float *)(t + 0x1edc) = g_one52f2d0 / g_pt3_5326c0;
-    if (moved) {
-        *(float *)(t + 0x1ee0) = 2.0f;
-    } else {
-        *(float *)(t + 0x1ee0) = 1.0f;
-    }
-    return 1;
+    return 0;
 }
 
 // cScrollingMenu::MoveRight()  (OG 0x004615a0, 0x192 bytes; PS2 name attested MAP:6754, address block ABSENT)
@@ -1235,57 +1224,46 @@ int cScrollingMenu::MoveLeft()
 // address differ.
 int cScrollingMenu::MoveRight()
 {
-    char *t = (char *)this;
-    if (*(int *)(t + 0x1ed0) != 0) {
-        if (*(int *)(t + 0x1ed4) == 0)
-            *(int *)(t + 0x1ed4) = 2;
+    if (m_activeMove != 0) {
+        if (m_pendingMove == 0)
+            m_pendingMove = 2;
         return 0;
     }
-    int  idx   = *(int *)(t + 0x1ecc);
-    int  from  = *(int *)(t + 0x1ec8);
-    int  moved = 0;
-    char *row  = (char *)this + idx * 0x74;
-    int  col   = *(int *)(row + 0x2c);
-    int  cand  = *(int *)(from + col * 4 + 0x14);
-    if (cand == 0)
-        return 0;
-    unsigned mask = 1 << col;
-    int v60;
-    for (;;) {
-        v60 = *(int *)(cand + col * 4 + 0x60);
-        if (v60 >= 0) {
+    sMenuItemInternal *from = m_curItem;
+    int moved = 0;
+    int col = m_tiers[m_curTier].curCol;
+    sMenuItemInternal *item = from;
+    int v;
+    do {
+        item = item->next[col];
+        if (item == 0)
+            break;
+        v = item->colIds[col];
+        if (v >= 0)
             moved = 1;
-        }
-        if ((*(unsigned int *)(cand + 0x44) & mask) != 0) {
-            if (v60 < 0)
-                break;
-        }
-        cand = *(int *)(cand + col * 4 + 0x14);
-        if (cand == 0)
-            return 0;
+    } while ((item->enableMask & (1 << col)) == 0 || v >= 0);
+    if (item != 0) {
+        m_curItem = item;
+            if (m_curItem->textId != -1) {
+                m_curText = (m_curText == 0);
+                m_text[m_curText]->SetText(m_curItem->textId, 0, 0.0f);
+                m_text[m_curText]->m_textString->SetVisibility(1);
+            } else if (from->textId != -1) {
+                m_curText = (m_curText == 0);
+                m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
+                m_text[m_curText]->m_textString->SetVisibility(1);
+            }
+            m_arrows[1]->SetTexturePage(m_arrowPage[1]);
+            m_activeMove = 2;
+            m_moveTime = g_pt3_5326c0;
+            m_moveRate = g_one52f2d0 / g_pt3_5326c0;
+            if (moved)
+                m_moveSpeed = 2.0f;
+            else
+                m_moveSpeed = 1.0f;
+        return 1;
     }
-    if (cand == 0)
-        return 0;
-    *(int *)(t + 0x1ec8) = cand;
-    if (*(int *)(cand + 0x38) != -1) {
-        *(int *)(t + 0x1ef4) = (*(int *)(t + 0x1ef4) == 0);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->SetText(*(int *)(cand + 0x38), 0, 0.0f);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->m_textString->SetVisibility(1);
-    } else if (*(int *)(from + 0x38) != -1) {
-        *(int *)(t + 0x1ef4) = (*(int *)(t + 0x1ef4) == 0);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->SetText(*(int *)(row + 0x6c), 0, 0.0f);
-        ((cScrollingTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4)]->m_textString->SetVisibility(1);
-    }
-    (*(cOverlay **)(t + 0x1eb0))->SetTexturePage(*(int *)(t + 0x1eb8));
-    *(int *)(t + 0x1ed0) = 2;
-    *(float *)(t + 0x1ed8) = g_pt3_5326c0;
-    *(float *)(t + 0x1edc) = g_one52f2d0 / g_pt3_5326c0;
-    if (moved) {
-        *(float *)(t + 0x1ee0) = 2.0f;
-    } else {
-        *(float *)(t + 0x1ee0) = 1.0f;
-    }
-    return 1;
+    return 0;
 }
 
 // cScrollingMenu::MoveDown(int)  (OG 0x004618d0, 0x1c5 bytes; PS2 MAP:6758 name AND address block 0x00274510
