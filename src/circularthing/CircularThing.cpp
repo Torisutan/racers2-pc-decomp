@@ -368,33 +368,31 @@ void cCircularThing::SetUpFadeIcons(int menu)
         return;
     GrabOverlays(1);
 
-    int *p = (int *)((char *)this + 0x38);   // &c[0]
+    int p = 0;
     int n = 6;
     do {
-        if (*(float *)(p + 0xc) >= g_zero52f2f0) {   // e[i] >= 0 -- slot is visible
+        if (e[p] >= g_zero52f2f0) {
             sPoint size;
-            ((cOverlay *)p[-0xe])->GetSize(size);
-            ((cOverlay *)p[0])->SetSize(size);
+            a[p]->GetSize(size);
+            c[p]->SetSize(size);
 
+            sPoint pos = a[p]->pos;
             sPoint half = size;
-            half.x = size.x * g_half52f408;
-            half.y = size.y * g_half52f408;
-            sPoint pos;
-            pos.x = *(float *)(p[-0xe] + 4) + half.x;
-            pos.y = *(float *)(p[-0xe] + 8) + half.y;
-            ((cOverlay *)p[0])->SetPosition(pos);
+            half.x = half.x * g_half52f408;
+            half.y = half.y * g_half52f408;
+            pos.x = pos.x + half.x;
+            pos.y = pos.y + half.y;
+            c[p]->SetPosition(pos);
+            c[p]->texture = a[p]->texture;
 
-            memcpy((void *)(p[0] + 0x30), (void *)(p[-0xe] + 0x30), 20);
-
-            ((cOverlay *)p[6])->SetSize(size);
+            d[p]->SetSize(size);
             sPoint shadow = size;
-            shadow.x = CircularThingShadowOffsetMult.x * size.x;
-            shadow.y = CircularThingShadowOffsetMult.y * size.y;
+            shadow.x = CircularThingShadowOffsetMult.x * shadow.x;
+            shadow.y = CircularThingShadowOffsetMult.y * shadow.y;
             pos.x = pos.x + shadow.x;
             pos.y = pos.y + shadow.y;
-            ((cOverlay *)p[6])->SetPosition(pos);
-
-            memcpy((void *)(p[6] + 0x30), (void *)(p[-0xe] + 0x30), 20);
+            d[p]->SetPosition(pos);
+            d[p]->texture = a[p]->texture;
         }
         p = p + 1;
         n = n - 1;
