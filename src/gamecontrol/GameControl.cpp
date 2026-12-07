@@ -1152,22 +1152,7 @@ void cGameManager::CachePlayerExpressions(int expr)
     }
 }
 
-// sLegoControllerMappings -- the per-device button-binding record. **THE LAYOUT IS PINNED BY TWO
-// INDEPENDENT FUNCTIONS, NOT INFERRED FROM EITHER ALONE.** SetDefaultControllerMappings (just below, already
-// reconstructed) writes exactly the COMPLEMENT of what the constructor clears: it fills the three-int header
-// at +0x00/+0x04/+0x08 -- which the ctor pointedly does NOT touch -- and then walks the SAME three arrays at
-// the SAME offsets with the SAME counts (9 at +0x1c, 9 at +0x64, 2 at +0x0c), all 8-byte stride. Its highest
-// field is p[0x2a] = +0xa8, giving sizeof 0xac, and cGameManager's ctor constructs an array of TWO of these
-// at this+0x1e4 with `add ebx,0xac` -- so the size is confirmed from a third function again.
-struct sLegoControllerMappings {
-    int m_player;        // +0x00  \ the three-int header: written by SetDefaultControllerMappings,
-    int m_device;        // +0x04  | deliberately left UNINITIALISED by the constructor
-    int m_enabled;       // +0x08  /
-    int m_pair[2][2];    // +0x0c  2 entries x 8 bytes
-    int m_action[9][2];  // +0x1c  9 entries x 8 bytes
-    int m_altAction[9][2];  // +0x64  9 entries x 8 bytes
-    sLegoControllerMappings();   // 0x004071f0
-};
+// sLegoControllerMappings is defined in include/LegoControllerMappings.h (embedded in sGameData at +0xb4).
 
 // sLegoControllerMappings::sLegoControllerMappings()  (OG 0x004071f0, 0x42; PS2 0x74) -- zero the three
 // binding arrays and nothing else. Three back-to-back down-counted loops clearing 8-byte entries, sharing

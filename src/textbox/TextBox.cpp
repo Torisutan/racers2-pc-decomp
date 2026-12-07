@@ -153,46 +153,37 @@ void *cTextBoxManager::StartTextBox(unsigned short *wstr, const void *p1, const 
 
 // cTextBox::CheckForButtonString(const unsigned short*, unsigned short*&)  (OG 0x00438ac0, 0x8e bytes;
 // PS2 0x00340210) — check whether `text` begins with one of the 3 special button tokens; on a hit, look
-// up the actual button string for this box's player (mappings record at gpGameData + player@+0x68 * 0xac
-// + 0xb4) via cSecondaryManager::GetButtonString and hand it back through `out`, returning how many
+// up the actual button string for this box's player (gpGameData->m_mappings[m_character], stride 0xac
+// at +0xb4) via cSecondaryManager::GetButtonString and hand it back through `out`, returning how many
 // characters of `text` the token consumed. Returns 0 when no token matches.
 // The token table holds `char*` while the text is widechar, so each compare sign-extends the char and
 // zero-extends the wide char (the OG's `movsx eax,al` against a zero-extended `mov cx,[esi]`).
 // Body-confirmed vs PS2 0x340210.
 int cTextBox::CheckForButtonString(const unsigned short *text, unsigned short *&out)
 {
-    int idx = 0;
+    int i = 0;
     const char **tbl = g_tbSpecialStrings;
-    do {
+    for (;;) {
         const char *s = *tbl;
+        bool match = true;
         int n = 0;
         const unsigned short *p = text;
         while (*s != 0) {
             n++;
-            unsigned short w = *p;
-            p++;
-            char c = *s;
-            s++;
-            if ((int)c != (int)w)
-                goto next;
+            if (*s++ != *p++) {
+                match = false;
+                break;
+            }
         }
-        out = ((cTBSecondaryMgr *)gTheGameManager.m_secondaryMgr)->GetButtonString(
-                  *(const sLegoControllerMappings *)((char *)gpGameData +
-                      m_character * 0xac + 0xb4),
-                  idx);
-        return n;
-    next:
+        if (match) {
+            out = ((cTBSecondaryMgr *)gTheGameManager.m_secondaryMgr)->GetButtonString(gpGameData->m_mappings[m_character], i);
+            return n;
+        }
+        i++;
         tbl++;
-        idx++;
-    // **LOOP ON THE SIGNED INDEX, NOT ON THE POINTER (`tbl < g_tbSpecialStrings + 3`).**
-    // The OG's loop test is `cmp ebx,# / jge` -- a SIGNED predicate, which a POINTER comparison cannot
-    // produce (pointer compares are unsigned: jb/jbe/ja/jae). The pointer form emitted `cmp ebp,12 / jb`.
-    // Measured 25j, base: the predicted signed compare DID appear (`cmp ecx,3 / jl`) but the three scores
-    // were INERT TO THE DIGIT, because `jl` vs the OG's `jge` is a polarity/branch-destination difference
-    // (the 25h loop-rotation class) that the source cannot spell. KEPT ANYWAY: the operand TYPE is now
-    // right on the evidence of signedness, and only rotation is left on this branch.
-    } while (idx < 3);
-    return 0;
+        if (i >= 3)
+            return 0;
+    }
 }
 
 // cTextBox::SplitUpText(unsigned short *, const sPoint &)  (OG 0x004385c0, 0x378; PS2
@@ -217,8 +208,8 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
 
     cFont *font  = (cFont *)gTheGameManager.m_fontMgr->m_fonts[0];
     float  avail = ((size.x - (g_tbTextOffset[0] + g_tbTextOffset[0])) - g_tbHeadOffset) - g_tbHeadSize;
-    float  lineH = *(float *)((char *)font + 0x20) * *(float *)((char *)font + 0x18) + g_tbLineGap;
-    float  spaceW = *(float *)((char *)font + 0x28) * *(float *)((char *)font + 0x14);
+    float  lineH = font->charHeight * font->scaleY + g_tbLineGap;
+    float  spaceW = font->spaceWidth * font->scaleX;
 
     int consumed, written;
     CopyOverText(text, g_tbCharBuffer, 0x100, consumed, written);
@@ -328,7 +319,7 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
         } else {
             resume = p + 3;
             inButton = 1;
-            p = (unsigned short *)((char *)gpGameData + m_character * 0x14 + 4);
+            p = gpGameData->m_names[m_character].name;
         }
     endIter:
         if (done)

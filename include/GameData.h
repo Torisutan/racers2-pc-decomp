@@ -9,6 +9,8 @@
 
 #include "CharacterInfo.h"
 #include "PlayerName.h"   // sPlayerName -- m_names[] is a by-value member array now
+#include "LegoControllerMappings.h"   // sLegoControllerMappings -- m_mappings[2] is by value
+#include <stddef.h>   // offsetof (layout guards)
 
 // A 20-byte player-name buffer as stored in the sGameData table (POD view; the real sPlayerName has ctors).
 struct sGDName { unsigned short w[10]; };
@@ -61,7 +63,12 @@ struct sGameData {
     // data. cStoryManager merges its save-slot copies into these (BonusVortexActivated / ActivateCheat
     // cTrackLockData::Merge on +0x220, InformRaceResult cCarLockData::Merge on +0x240). The gap below is
     // not touched by Story Control.cpp; cBestTimes follows at +0x244 (still reached by offset elsewhere).
-    char           _padA4[0x220 - 0xa4];   // +0xa4
+    char           _padA4[0xb4 - 0xa4];    // +0xa4
+    // +0xb4  per-player controller bindings (stride 0xac). cGameManager's ctor constructs exactly two at
+    //        this+0x1e4 (= +0x130 sGameData + 0xb4); cTextBox::CheckForButtonString / Menu read
+    //        gpGameData + player*0xac + 0xb4. Name [inferred].
+    sLegoControllerMappings m_mappings[2]; // +0xb4
+    char           _pad20c[0x220 - 0x20c]; // +0x20c
     cTrackLockData m_runtimeTrackLock;     // +0x220 (0x20 bytes)
     cCarLockData   m_runtimeCarLock;       // +0x240 (4 bytes)
     cBestTimes     m_bestTimes;            // +0x244 (0x690 bytes; cHUD::SetRecordText)
@@ -81,6 +88,8 @@ struct sGameData {
 // cSecondaryManager::SetRaceData() existing in both LR2.MAP and our Secondaries.cpp -- the same TU that
 // reads 0x0053e3c0. Formerly `g_gameData`, plus per-TU aliases `g_lockDataOwner` (StoryControl.h) and
 // `g_serverNamePrefix` (NetworkControl.h), both collapsed onto this one symbol.
+typedef char _chk_sGameData_mappings[(offsetof(sGameData, m_mappings) == 0xb4) ? 1 : -1];
+typedef char _chk_sGameData_trackLock[(offsetof(sGameData, m_runtimeTrackLock) == 0x220) ? 1 : -1];
 extern sGameData* gpGameData;   // 0x0053e3bc  [name attested: LR2.MAP .sdata, Game Control.cpp]
 
 // --- cGameManager::InitialiseInitRaceData (0x0040ac30) support ---------------------------------
