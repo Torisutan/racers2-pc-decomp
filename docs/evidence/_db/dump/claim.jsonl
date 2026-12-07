@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/camera/CinematicOperator.cpp", "opus-lead", null, "2026-12-07T14:48:09", "2026-12-07T17:18:09"]
-["src/characterbuilder/CharacterBuilder.cpp", "opus-lead", null, "2026-12-07T14:51:00", "2026-12-07T17:21:00"]
-["src/demo/DemoMode.cpp", "opus-lead", null, "2026-12-07T14:51:04", "2026-12-07T17:21:04"]
-["src/screenprint/ScreenPrint.cpp", "opus-lead", null, "2026-12-07T14:51:08", "2026-12-07T17:21:08"]
-["src/viz/VisualizationObjectsInternal.cpp", "opus-lead", null, "2026-12-07T14:51:11", "2026-12-07T17:21:11"]
