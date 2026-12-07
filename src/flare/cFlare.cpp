@@ -1,5 +1,6 @@
 // cFlare.cpp — cFlare (lens-flare game object). PS2 twin cFlare.cpp / cFlare. Backend base.
 
+#include "FloatToInt.h"   // FloatToInt__Ff (the OG fistp + EBP frame)
 #include "cFlare.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
@@ -139,13 +140,16 @@ extern float g_pt1_531104;   // 0x00531104 (= 0.1f). The PS2 twin DIVIDES by 10.
 // golden would NOT have caught. Correcting it COSTS 1.1 (53.8 -> 52.7) because our block burns three
 // scratch registers where the OG alternates two, which no C++ construct can name (23z/24b). **CORRECTNESS
 // WINS; DO NOT REVERT THE MAPPING TO BUY THE POINT BACK.**
+// 07.12.2026, PS2 0x35b860 shape: FloatToInt for the detail-scaled count (the OG fistp + EBP frame),
+// m_handles[i] indexed (no walking pointer), init.pos = cfg->centre copied whole then x/z offset, angle
+// stepped after StartFlare. NEAR-OK 93.8; residual: the effects-manager load is scheduled before the
+// arg push, and the angle fadd operand order.
 void cFlareCircle::InitialiseObject()
 {
-    int  *slot = m_handles;
-    if (*slot == -1) {
+    if (m_handles[0] == -1) {
         sInitFlareCircle *cfg = (sInitFlareCircle *)m_objInit;
         sInitFlare init;
-        *(int *)&init.size = *(int *)&cfg->size;
+        init.size = cfg->size;
         init.col[2] = cfg->col[0];
         init.col[1] = cfg->col[1];
         init.col[0] = cfg->col[2];
@@ -154,24 +158,16 @@ void cFlareCircle::InitialiseObject()
         int count = cfg->count;
         m_count = count;
         if (gpRenderer->m_detailLevel < 7)
-            m_count = (int)((float)(gpRenderer->m_detailLevel + 3)
-                            * (float)count * g_pt1_531104);
+            m_count = FloatToInt((float)(gpRenderer->m_detailLevel + 3)
+                                 * (float)count * g_pt1_531104);
         float a = 0.0f;
         float step = (g_pi531038 + g_pi531038) / (float)m_count;
-        int   i = 0;
-        if (m_count > 0) {
-            do {
-                float c = (float)cos(a);
-                *(int *)&init.pos.y = *(int *)&cfg->centre.y;
-                init.pos.x = c * cfg->radius + cfg->centre.x;
-                float s = (float)sin(a);
-                init.pos.z = s * cfg->radius + cfg->centre.z;
-                int h = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares->StartFlare(init);
+        for (int i = 0; i < m_count; i++) {
+                init.pos = cfg->centre;
+                init.pos.x = (float)cos(a) * cfg->radius + init.pos.x;
+                init.pos.z = (float)sin(a) * cfg->radius + init.pos.z;
+                m_handles[i] = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares->StartFlare(init);
                 a = a + step;
-                *slot = h;
-                i++;
-                slot++;
-            } while (i < m_count);
         }
     }
     cObject::InitialiseObject();
