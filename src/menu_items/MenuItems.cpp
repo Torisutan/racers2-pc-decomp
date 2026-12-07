@@ -1244,32 +1244,36 @@ void cMenuItem::FindMenuItemBounds()
 // +0x210/+0x214 and the width float at +0x250. The OG loads x and y, folds the width into x with
 // `fadd st,st(1)`, calls the getter, and folds ITS result into y -- so the max corner is
 // (x + width, y + <getter>) while the min corner is the raw (x, y).
+//
+// 08.12.2026 BYTE-IDENTICAL. Loop is the PS2 twin's (0x2aa4d0) `for (i < 5)` over texts[i], width read
+// before the height call. The far corner is a copied sPoint grown by a (width, height) sPoint: the OG
+// loads the width FIRST, adds it from st(1) and then pops it (`fadd st,st(1)` / `fstp st(0)`), the
+// residue of the width being stored into its own size slot -- every flat-float spelling (9 tried) gave
+// a folded `fadd [t+0x250]` at 96.6. Local names [inferred].
 void cYesNo::FindMenuItemBounds()
 {
     cMenuItem::FindMenuItemBounds();
 
-    cTextString **slot = &texts[0];
-    int n = 5;
-    do {
-        cTextString *t = *slot;
-        // Empty strings are SKIPPED, not measured -- the same `cmp word [t+4],0` guard cSlider uses.
-        if (*(unsigned short *)((char *)t + 4) != 0) {
-            float x = t->position.x;
-            float y = t->position.y;
-            float x2 = x + t->cachedWidth;
-            float y2 = t->GetStringHeight() + y;
-            if (x < boundsMin.x)
-                boundsMin.x = x;
-            if (y < boundsMin.y)
-                boundsMin.y = y;
-            if (x2 > boundsMax.x)
-                boundsMax.x = x2;
-            if (y2 > boundsMax.y)
-                boundsMax.y = y2;
+    for (int i = 0; i < 5; i++) {
+        cTextString *t = texts[i];
+        if (t->text[0] != 0) {
+            sPoint p = t->position;
+            sPoint sz;
+            sz.x = t->cachedWidth;
+            sPoint q = p;
+            q.x += sz.x;
+            sz.y = t->GetStringHeight();
+            q.y += sz.y;
+            if (p.x < boundsMin.x)
+                boundsMin.x = p.x;
+            if (p.y < boundsMin.y)
+                boundsMin.y = p.y;
+            if (q.x > boundsMax.x)
+                boundsMax.x = q.x;
+            if (q.y > boundsMax.y)
+                boundsMax.y = q.y;
         }
-        slot++;
-        n--;
-    } while (n != 0);
+    }
 }
 
 // cStringSelect::FindMenuItemBounds()  (OG 0x0041bef0) -- measure the widget at its WIDEST: step every
