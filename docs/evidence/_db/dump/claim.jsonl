@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:LegoWeapon.h", "opus-lead", null, "2026-12-07T12:02:31", "2026-12-07T14:32:31"]
-["src/weapons/WeaponShockwave.cpp", "opus-lead", null, "2026-12-07T12:02:35", "2026-12-07T14:32:35"]
-["src/weapons/WeaponSlizer.cpp", "opus-lead", null, "2026-12-07T12:02:38", "2026-12-07T14:32:38"]
-["src/weapons/WeaponsManager.cpp", "opus-lead", null, "2026-12-07T12:01:25", "2026-12-07T14:31:25"]
