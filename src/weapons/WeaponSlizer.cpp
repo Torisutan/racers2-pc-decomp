@@ -196,25 +196,28 @@ int cWeaponSlizer::PreparePhysics()
         // bucket 28 -> 4). Both arms are unique and non-empty, so the 24i/24o exclusions do not apply.
         if (sensor->GetSensorInfo(&info) != 0) {
             m_sensorHit = info.normal;
-            // cMobilePhysics slot 5 (the +0x58 secondary base): a member call adjusts `this` with no null test;
-            // the OG re-reads m_sensor for it.
-            Vector *p = m_sensor->GetPosition();
-            float d = -(info.dist - 1.2f);
-            Vector v;
-            v.x = (p->x + d * sensor->m_facing.x) - m_pos.x;
-            v.y = (p->y + d * sensor->m_facing.y) - m_pos.y;
-            v.z = (p->z + d * sensor->m_facing.z) - m_pos.z;
+            // PS2 0x2fc730 shape: the distance term is formed before the GetPosition call (slot 5 of the
+            // +0x58 cMobilePhysics base, m_sensor re-read), the position is copied into a local Vector, the
+            // facing is read through m_sensor again, and m_pos is subtracted last.
+            float t = info.dist - 1.2f;   // UNEVIDENCED split (PS2 writes -(dist - 1.2) after the call; PC subtracts first)
+            Vector v = *m_sensor->GetPosition();
+            float d = -t;
+            Vector &f = m_sensor->m_facing;
+            v.x = v.x + d * f.x;
+            v.y = v.y + d * f.y;
+            v.z = v.z + d * f.z;
+            v.x = v.x - m_pos.x;
+            v.y = v.y - m_pos.y;
+            v.z = v.z - m_pos.z;
             v.Normalise();
             float k = m_spring;
             m_v1c0.x = k * v.x;
             m_v1c0.y = k * v.y;
             m_v1c0.z = k * v.z;
         } else {
-            // Scalar dword copies here, NOT a Vector assignment -- tried and 4.8 pts WORSE. The OG
-            // distinguishes: the zeroing and the contact store go through Vector temps, this one does not.
-            m_v1c0.x = m_vel.x;
-            m_v1c0.y = m_vel.y;
-            m_v1c0.z = m_vel.z;
+            // Vector assignment (07.12.2026: with the hit arm in PS2 shape this is +4 pts over scalar copies;
+            // the older "scalar is better" note predated that).
+            m_v1c0 = m_vel;
         }
     }
     return 1;

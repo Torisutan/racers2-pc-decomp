@@ -2079,6 +2079,7 @@
 [4766432, "src/weapons/WeaponSlizer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:47:28", null]
 [4768576, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponSlizer.cpp:301 cParticle **pp = (cParticle **)((char *)this + 0x1e0);"]
 [4769088, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponSlizer.cpp:186 char *t = (char *)this;"]
+[4769088, "src/weapons/WeaponSlizer.cpp", "base", null, null, 95.1, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T09:02:45", "raw-free (stale FLOOR-RAW). PS2 0x2fc730 shape: position copied to local Vector, facing via re-read m_sensor, m_pos subtracted last, m_v1c0 = m_vel Vector copy. t/d split unevidenced. Residual: k kept on x87 stack (fmul st,st1) -> T2 len +-2."]
 [4769920, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponSlizer.cpp:443 return *(int *)((char *)this + 0x12c) != 4;"]
 [4769920, "src/weapons/WeaponSlizer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T03:27:33", null]
 [4770032, "src/weapons/WeaponSlizer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponSlizer.cpp:443 cWeaponSlizer::PreventCollisionImpulse", "2026-11-27T09:05:49", null]
