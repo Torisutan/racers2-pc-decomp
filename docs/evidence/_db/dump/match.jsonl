@@ -981,6 +981,7 @@
 [4454672, "src/car/LegoCarBricks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoCarBricks.cpp:485 cLegoCarBrick::PreparePhysics", "2026-11-27T09:51:12", null]
 [4454672, "src/car/LegoCarBricks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:12", null]
 [4454688, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/car/LegoCarBricks.cpp:52 void *a = *(void **)((char *)this + 0x18c);"]
+[4454688, "src/car/LegoCarBricks.cpp", "base", null, null, 77.3, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T08:32:13", "de-rawed: sShieldCheck::IsActive view -> cLegoRacer::CanHaveShield (PS2 0x2937e0 names it; also fixed in ShutDownObject + 2 LegoCar.cpp sites, view removed). PS2 chained && shape. Residual: ecx/edx/eax colouring of the m_manager->m_car->racer chain only."]
 [4454768, "src/car/LegoCarBricks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoCarBricks.cpp:64 cLegoCarBrick::ShutDownObject", "2026-11-27T09:05:49", null]
 [4454768, "src/car/LegoCarBricks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:58:55", null]
 [4456304, "src/car/LegoCarBricks.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-05T15:31:04", "PC 0x0043ff70 flag maintenance on cRenderObject after assigning forced material; same bytes with the real class members"]

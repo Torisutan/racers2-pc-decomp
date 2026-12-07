@@ -29,7 +29,6 @@ void operator delete(void *p);                            // 0x004a41b0
 // gTheGameManager::RemoveFromShieldAnimator (0x0045e960); the global manager object lives AT 0x005543f8.
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
 // The shield-active check reached via *(*(this->f18c+0x58)+0x1bc): returns 1 when the shield animator runs.
-struct sShieldCheck { int IsActive(); };          // 0x0044b060
 
 // sInitCarBrickManager -- the spawn descriptor cCarBrickManager's constructor takes. **NAME ATTESTED**:
 // LR2.MAP:16474 carries `cCarBrickManager::cCarBrickManager(sInitCarBrickManager*)` (Lego Car Bricks.cpp)
@@ -86,7 +85,7 @@ struct cLegoCarBrick : cGeneralMobile {
     // 0x0043f920 (slot 4; PS2 InitialiseObject__13cLegoCarBrickFv 0x002937e0). Base init, set the 8-bit
     // state field at bits 13..20 of the flags word @+0x8 to 1, then -- unless bit 23 is set -- hook this
     // brick's render object into the shield animator when the racer can carry a shield. The mirror of
-    // ShutDownObject below, which unhooks it through the same sShieldCheck chain.
+    // ShutDownObject below, which unhooks it through the same cLegoRacer::CanHaveShield chain.
     void  InitialiseObject();
     void  ShutDownObject();  // 0x0043f970 (slot 7)
     int   GetObjectSize();   // 0x0043f910 (PS2 cLegoCarBrick::GetObjectSize) -- return 0x1c0

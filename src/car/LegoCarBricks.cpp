@@ -49,21 +49,17 @@
 void cLegoCarBrick::InitialiseObject()
 {
     ((cGeneralMobile *)this)->InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
-    unsigned int f = (this->cObject::m_objControl & 0xffe01fff) | 0x2000;
-    this->cObject::m_objControl = f;
-    if ((f & 0x800000) == 0) {
-        sShieldCheck *chk = (sShieldCheck *)((cLegoCar *)m_manager->m_car)->racer;
-        if (chk->IsActive() == 1)
-            gTheGameManager.AddToShieldAnimator(this->cObject::m_renderObject, 0.0f);
-    }
+    this->cObject::m_objControl = (this->cObject::m_objControl & 0xffe01fff) | 0x2000;
+    if ((this->cObject::m_objControl & 0x800000) == 0
+        && ((cLegoCar *)m_manager->m_car)->racer->CanHaveShield() == 1)
+        gTheGameManager.AddToShieldAnimator(this->cObject::m_renderObject, 0.0f);
 }
 
 // cLegoCarBrick::ShutDownObject()  (OG 0x0043f970, 0x33; slot 7) -- if the shield animator is running, unhook
 // this brick's render object (+0x48) from it, then run the cGeneralMobile base teardown.
 void cLegoCarBrick::ShutDownObject()
 {
-    sShieldCheck *chk = (sShieldCheck *)((cLegoCar *)m_manager->m_car)->racer;
-    if (chk->IsActive() == 1)
+    if (((cLegoCar *)m_manager->m_car)->racer->CanHaveShield() == 1)
         gTheGameManager.RemoveFromShieldAnimator(this->cObject::m_renderObject);
     ((cGeneralMobile *)this)->ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
 }

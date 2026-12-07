@@ -3186,10 +3186,7 @@ void cLegoCar::InitialiseObject()
     // register and not as an immediate.
     cCar::InitialiseObject();                                 // 0x004C7CB0, view include/Car.h:27
     if (bodyRan == 1) {                                       // 0x00441F87 `cmp [esp+10h],1 / jne`
-        if (((sShieldCheck *) this->racer)->IsActive() == 1) { // 0x00441F94 -> 0x0044B060
-            // CanHaveShield: sShieldCheck::IsActive IS 0x0044B060 (include/LegoCarBricks.h:32) and the
-            // oracle name is cLegoRacer::CanHaveShield (include/LegoRacer.h:63). include/LegoRacer.h is
-            // not in this TU's closure, so the sibling TU's view is used rather than adding an include.
+        if (racer->CanHaveShield() == 1) { // 0x00441F94 -> 0x0044B060
             gTheGameManager.AddToShieldAnimator(              // 0x00441FA8 -> 0x0045E930
                 *(cRenderObject **) ((char *) this + 0x48), 0.0f);   // 0x00441F9E, inherited cCar +0x48
         }
@@ -3316,7 +3313,7 @@ void cLegoCar::InitialiseObject()
                         ->SetShadowable(1, 0, 1);         // 0x004422E0 -> 0x004AA260
                 }
             }
-            if (((sShieldCheck *) this->racer)->IsActive() == 1) {   // 0x004422EB -> 0x0044B060
+            if (racer->CanHaveShield() == 1) {   // 0x004422EB -> 0x0044B060
                 gTheGameManager.AddToShieldAnimator(      // 0x004422FF -> 0x0045E930
                     *(cRenderObject **) (wheel + 0x48), 0.0f);
             }
