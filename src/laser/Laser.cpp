@@ -2,6 +2,7 @@
 // Found via tools/worklist.py; body-confirmed vs PS2 0x35c7c0.
 
 #include "Laser.h"
+#include "FloatToInt.h"   // FloatToInt__Ff, the engine's round-to-nearest (PS2 inlines its +-0.49999)
 
 // cQuadRing::SetAlpha(unsigned char)  (OG 0x004787b0, 0x28 bytes; PS2 0x0035c7c0) — set the alpha byte on
 // all 4 vertex colours (@+0x1f/+0x37/+0x4f/+0x67) of each of the 8 quads (stride 0x70), then the global
@@ -90,42 +91,33 @@ void cLaserEffect::ShutDownObject()
 // array (count +0xb0, stride 900) gets the same clamped 0..255 alpha. Otherwise the sampled index is
 // clamped to the ring count and the rings are walked BACKWARDS from it, wrapping at 0, with the alpha
 // starting at 255 and decaying by +0xac per ring down to a floor of 15 -- the comet-tail look.
+// Shape from PS2 0x35c5b0: FloatToInt (inlined there as +-0.49999), a counted for-loop walking a ring
+// pointer (i++, ring++ in the increment), and m_numRings-1 decay steps (while (n-- != 0)).
 int cLaserEffect::UpdateObject(float dt)
 {
-    dt = dt + m_time;
-    m_time = dt;
-    int idx = (int)m_waveForm->Evaluate(dt);
+    m_time += dt;
+    int idx = FloatToInt(m_waveForm->Evaluate(m_time));
     if (m_decay == 0) {
         if (idx < 0)
             idx = 0;
         else if (idx > 0xff)
             idx = 0xff;
-        int i = 0;
-        if (m_numRings > 0) {
-            do {
-                (&m_rings[i])
-                    ->SetAlpha((unsigned char)idx);
-                i++;
-            } while (i < m_numRings);
-            return 1;
-        }
+        cQuadRing *ring = m_rings;
+        for (int i = 0; i < m_numRings; i++, ring++)
+            ring->SetAlpha((unsigned char)idx);
     } else {
-        if (idx < 0) {
+        if (idx < 0)
             idx = 0;
-        } else {
-            int last = m_numRings - 1;
-            if (last < idx)
-                idx = last;
-        }
-        int n     = m_numRings;
+        else if (idx > m_numRings - 1)
+            idx = m_numRings - 1;
         int alpha = 0xff;
-        while (n = n - 1, n != 0) {
+        int n = m_numRings - 1;
+        while (n-- != 0) {
             idx--;
             if (idx < 0)
                 idx = m_numRings - 1;
-            (&m_rings[idx])
-                ->SetAlpha((unsigned char)alpha);
-            alpha = alpha - m_decay;
+            m_rings[idx].SetAlpha((unsigned char)alpha);
+            alpha -= m_decay;
             if (alpha < 0xf)
                 alpha = 0xf;
         }

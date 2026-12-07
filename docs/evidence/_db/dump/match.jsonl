@@ -1739,6 +1739,7 @@
 [4687392, "src/laser/Laser.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/laser/Laser.cpp:83 cLaserEffect::ShutDownObject", "2026-11-27T09:05:49", null]
 [4687392, "src/laser/Laser.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:10:13", null]
 [4687440, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/laser/Laser.cpp:104 dt = dt + *(float *)((char *)this + 0xc4);"]
+[4687440, "src/laser/Laser.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T07:34:55", null]
 [4687728, "src/laser/Laser.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/laser/Laser.cpp:181 cLaserEffect::Render", "2026-11-27T09:05:49", null]
 [4687728, "src/laser/Laser.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:10:15", null]
 [4687792, "src/laser/Laser.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/laser/Laser.cpp:11 cQuadRing::SetAlpha", "2026-11-27T09:05:49", null]
