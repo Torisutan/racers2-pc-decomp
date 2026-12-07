@@ -697,6 +697,7 @@
 [4391616, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:194 cHUD::SetOverlayCameraType", "2026-11-27T09:05:49", null]
 [4391616, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:48:40", null]
 [4393408, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/hud/Hud.cpp:718 int lap = *(int *)(*(int *)((char *)this + 0x68) + 0x2c);"]
+[4393408, "src/hud/Hud.cpp", "base", null, null, 96.7, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T05:42:17", "raw-free (stale FLOOR-RAW). PS2-shape rewrite 60.5->96.7; residual = OG places the i==0 (v=lap) arm out of line after ret; T1/T4 fail. base/sp5/rtm 96.7, pack 38.6."]
 [4393680, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:629 cHUD::UpdateRaceTimes", "2026-11-27T09:05:49", null]
 [4393680, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:30:35", null]
 [4393856, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:696 cHUD::UpdateBonusTimer", "2026-11-27T09:05:49", null]

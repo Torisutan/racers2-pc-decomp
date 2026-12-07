@@ -707,13 +707,14 @@ extern char g_hudLapText[16];   // 0x0056bd24
 // with `mov ecx,10; cdq; idiv ecx` and then RECOMPUTES the quotient with the magic multiply 0x66666667,
 // because loading that constant clobbers the idiv result. Folding them into one divmod loses an
 // instruction group.
+// PS2 0x33aec0 shape (buffer, lap, count; aggregate-initialised digits[3]; counted for-loop with a break):
+// 96.7 (was 60.5). Residual is block placement only: the OG moves the i==0 arm (v = lap) out of line past
+// the ret (jz rel32 ... jmp back); VC6 here keeps it inline after the '/' arm, in both if/else orders.
 int cHUD::UpdateLap()
 {
-    int lap = trackedEntity->m_lap;
-
-    // Statement order follows the OG: lap, then the count, then the buffer pointer, then the state read.
-    int n = 2;
     char *p = g_hudLapText;
+    int lap = trackedEntity->m_lap;
+    int n = 2;
     if (RaceData()->m_gameMode == 5)
         n = 1;
 
@@ -721,27 +722,23 @@ int cHUD::UpdateLap()
     // greater-than-zero test, and re-tests before the body.
     for (int i = 0; i < n; i++) {
         {
-            int v = lap;
+            int v;
             if (i != 0) {
                 *p++ = '/';
                 v = RaceData()->m_numLaps;
+            } else {
+                v = lap;
             }
 
-            int digits[3];
-            digits[0] = 0;
-            digits[1] = 0;
-            digits[2] = 0;
+            int digits[3] = { 0, 0, 0 };
 
             int *q = digits;
-            int k = 0;
-            do {
+            for (int k = 0; k < 3; k++, q++) {
                 *q = v % 10;
                 v = v / 10;
                 if (v == 0)
                     break;
-                k++;
-                q++;
-            } while (k < 3);
+            }
 
             // The OG starts AT digits[2] and decrements the pointer at the END of the body
             // (`lea eax,[esp+0x28]` ... `sub eax,4` after the test), not one-past with a pre-decrement.
