@@ -78,21 +78,6 @@ void cWeaponsManager::ShutDownObject()
 // Placeholder-virtual view: slot 0 = the ??_G scalar-deleting dtor, invoked with flag 1 to `delete` the weapon.
 struct cWeaponDel { virtual void ScalarDtor(int flag); };   // vtable[0] (+0)
 
-// cWeaponsManager::DestroyAllWeaponsForThisGame()  (OG 0x00490570, 0x24 bytes) — delete every live weapon in
-// the active list @+0x5c (count @+0x58, walked back-to-front) via its scalar-deleting dtor (vtable slot 0,
-// flag 1); null slots are skipped.
-// Another .cpp-LOCAL placeholder-virtual view over the SAME child array @+0x5c, for the same
-// blast-radius reason as cWMChildInit above: WeaponsManager.h reaches six directories. DeActivateAllWeapons
-// calls vtable offset +0x60, i.e. SLOT 24, so the twenty-four earlier slots are declared-only fillers.
-struct cWMChildDeact {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void DeActivate();                // slot 24 (+0x60) -- `call [vtbl+0x60]`
-};
 
 // cWeaponsManager::DeActivateAllWeapons()  (OG 0x004907f0, 0x31 bytes, BARE `ret` at 0x00490820 -- nullary
 // thiscall -- then FIFTEEN `90`; PS2 0x002e21f0) -- walk the live-weapon array @+0x5c (count @+0x58) FRONT
@@ -116,10 +101,13 @@ void cWeaponsManager::DeActivateAllWeapons()
     for (i = 0; i < m_numWeapons; i++) {
         cLegoWeapon **p = &m_weapons[i];
         if ((*p)->state != 0)
-            ((cWMChildDeact *)*p)->DeActivate();
+            (*p)->DeactivateWeapon();
     }
 }
 
+// cWeaponsManager::DestroyAllWeaponsForThisGame()  (OG 0x00490570, 0x24 bytes) — delete every live weapon in
+// the active list @+0x5c (count @+0x58, walked back-to-front) via its scalar-deleting dtor (vtable slot 0,
+// flag 1); null slots are skipped.
 void cWeaponsManager::DestroyAllWeaponsForThisGame()
 {
     int i = m_numWeapons - 1;
@@ -402,19 +390,6 @@ void cWeaponsManager::ProcessMessage(String24 &msg, void *param)
     }
 }
 
-// Another .cpp-LOCAL placeholder-virtual view over the SAME child array @+0x5c, for the same
-// blast-radius reason as the views above -- WeaponsManager.h reaches several directories, and nothing
-// here needs to be visible outside this TU. WeaponInstantAllocator calls vtable offset +0x58, i.e.
-// SLOT 22, so the twenty-two earlier slots are declared-only fillers.
-struct cWMChildGive {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21();
-    virtual void GiveToRacer(cLegoRacer *racer);   // slot 22 (+0x58) -- `call [vtbl+0x58]`
-};
 
 // cWeaponsManager::WeaponInstantAllocator(cLegoRacer*, int)  (OG 0x004906a0, 0x45) -- hand the racer the
 // first weapon of the requested type that is not already in use.
@@ -429,19 +404,11 @@ struct cWMChildGive {
 // return when the count is zero or negative, which is what a for-loop with a signed count compiles to.
 void cWeaponsManager::WeaponInstantAllocator(cLegoRacer *racer, int type)
 {
-    // A PLAIN FOR LOOP, chosen for CONTROL FLOW rather than the headline score. A do-while guarded by
-    // `if (n > 0)` scores higher on the skeleton (88.1 vs 80.6) but gets the loop-back branch sense
-    // WRONG -- it emits `jge` where the OG has `jl`, and control flow drops to 71.4. The for-loop form
-    // reproduces the OG's branch structure exactly (control flow 100), leaving a residual that is
-    // operand and register shape rather than a mis-shaped loop. A wrong structure with a better
-    // percentage is the worse reconstruction.
-    int n = m_numWeapons;
-    cWMChildGive **p = (cWMChildGive **)m_weapons;
-    for (int i = 0; i < n; i++, p++) {
-        cWMChildGive *w = *p;
-        if (((cLegoWeapon *)w)->m_kind == type &&
-            ((cLegoWeapon *)w)->state == 0) {
-            w->GiveToRacer(racer);
+    // PS2 0x2e1fd0 shape: count re-read per pass, the weapon loaded once; slot 22 = ActivateWeapon.
+    for (int i = 0; i < m_numWeapons; i++) {
+        cLegoWeapon *w = m_weapons[i];
+        if (w->m_kind == type && w->state == 0) {
+            w->ActivateWeapon(racer);
             return;
         }
     }

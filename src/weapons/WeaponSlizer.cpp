@@ -458,7 +458,7 @@ void cWeaponSlizer::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &)
     }
     if (state == 4) {
         if (++m_bounceCount == 50)
-            lwSlot24();   // DeactivateWeapon (primary slot 24; see LegoWeapon.h for why it is unnamed)
+            DeactivateWeapon();   // virtual (slot 24)
         else
             m_sndBounce->StartSound();
     }

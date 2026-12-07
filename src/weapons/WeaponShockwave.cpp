@@ -112,7 +112,7 @@ void cWeaponShockwave::DeactivateWeapon()
         if ((*f & 8) == 0)
             *f = *f | 0x2000000;
     }
-    ((cLegoWeapon *)this)->DeactivateWeapon();          // cLegoWeapon::DeactivateWeapon 0x00481500
+    ((cLegoWeapon *)this)->cLegoWeapon::DeactivateWeapon();          // cLegoWeapon::DeactivateWeapon 0x00481500
     cShockwaveParticles *parts = &m_particles;
     parts->Shutdown();
 }

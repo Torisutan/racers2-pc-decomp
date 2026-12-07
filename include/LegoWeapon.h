@@ -80,9 +80,6 @@ struct cLegoWeapon : cGeneralMobile {
     void WakeWeaponCollision();   // 0x00481460  enable the collision object if present
     // ATTESTED cLegoWeapon::ActivateWeapon(cLegoRacer*) (PS2 0x002e7b00). Three subclasses used to
     // reach it through their own `BaseActivateWeapon` forwarder -- it was missing here, not absent.
-    void ActivateWeapon(cLegoRacer *racer);   // 0x004814b0
-    void DeactivateWeapon();      // 0x00481500  idle the weapon + sleep collision
-    int  GetObjectSize();         // 0x00481400
     // Try to steal this weapon from its current owner; non-zero on success. PS2
     // StealWeapon__11cLegoWeaponFv; called by cWeaponStealth::ProcessMessage.
     int  StealWeapon();           // 0x00481540
@@ -110,17 +107,13 @@ struct cLegoWeapon : cGeneralMobile {
     //   +0x50 0x00481400 GetObjectSize | +0x54 0x004ba130 | +0x58 0x004814b0 ActivateWeapon |
     //   +0x5c 0x00479030 | +0x60 0x00481500 DeactivateWeapon | +0x64 0x00403900 | +0x68 0x40490FDB
     // (+0x68 is the float pi, not a code pointer -- so slot 25 is the LAST entry of this table.)
-    // Slots 20..24 ARE real OG virtuals but stay UNNAMED placeholders HERE on purpose, exactly why
-    // cObject keeps objSlotN (include/Object.h:93-98) and SoundInterface.h:24-28 its vpNN() view: naming
-    // one would make every existing direct `call` view an IMPLICIT override and silently turn it into a
-    // vcall. The five pads keep slot 25 exact. LAYOUT-NEUTRAL: a virtual adds no data member, and no
-    // class deriving from cLegoWeapon declares a NEW virtual -- the five weapon leaves only override
-    // UpdatePhysics/PreparePhysics -- so no existing slot index moves anywhere.
-    virtual void lwSlot20() {}    // slot 20 (+0x50) = 0x00481400 cLegoWeapon::GetObjectSize (named above)
-    virtual void lwSlot21() {}    // slot 21 (+0x54) = 0x004ba130 (no row here; left unnamed)
-    virtual void lwSlot22() {}    // slot 22 (+0x58) = 0x004814b0 cLegoWeapon::ActivateWeapon (named above)
-    virtual void lwSlot23() {}    // slot 23 (+0x5c) = 0x00479030 (no row here; left unnamed)
-    virtual void lwSlot24() {}    // slot 24 (+0x60) = 0x00481500 cLegoWeapon::DeactivateWeapon (above)
+    // Names: PAL __vt__11cLegoWeapon 0x0039e090 ends GetObjectSize, GetTotalWeaponEffectTime, ActivateWeapon,
+    // UseWeapon, DeactivateWeapon, GetWeaponTarget -- PC slots 20..25 in the same order (07.12.2026).
+    virtual int   GetObjectSize();                    // slot 20 (+0x50) 0x00481400
+    virtual float GetTotalWeaponEffectTime();         // slot 21 (+0x54) 0x004ba130 (ICF-folded constant return)
+    virtual void  ActivateWeapon(cLegoRacer *racer);  // slot 22 (+0x58) 0x004814b0
+    virtual void  UseWeapon();                        // slot 23 (+0x5c) 0x00479030 (ICF-folded bare ret)
+    virtual void  DeactivateWeapon();                 // slot 24 (+0x60) 0x00481500  idle the weapon + sleep collision
     // ORACLE-ATTESTED NAME AND PARAMETER TYPE: LR2.MAP:3384
     // `GetWeaponTarget__11cLegoWeaponFRP10cLegoRacer` -- `R P10cLegoRacer` is a REFERENCE TO A POINTER
     // (cLegoRacer *&), which is the [esp+0x10] local the HUD caller passes with `8d 44 24 10`
