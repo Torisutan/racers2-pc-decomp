@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **17.0 %** of game code bytes `#####.........................`  
+Byte-identical: **17.1 %** of game code bytes `#####.........................`  
 Byte-identical: **34.2 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,467 (34.2 %) | 180,069 (17.0 %) |
+| Byte-identical with the original | 2,469 (34.2 %) | 180,339 (17.1 %) |
 | Reimplemented, accepted near-match | 96 | 24,704 |
-| Written, not yet byte-identical | 703 | 321,933 |
+| Written, not yet byte-identical | 701 | 321,663 |
 | Not yet written | 3,949 | 529,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,063
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,050
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -83,7 +83,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 16/26 | 37.8 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 11/15 | 20.5 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 14/25 | 19.3 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 16/25 | 23.6 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 10/14 | 44.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |

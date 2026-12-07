@@ -532,23 +532,17 @@ void cCarBuilderManager::SetUpLights()
 // (tried out-local scoped in the if, int-indexing, char* arithmetic — invariant across all 5 backends). No golden.
 void cCarBuilderManager::ReturnLights()
 {
-    char *base = (char *)this;
-    int *slot = (int *)(base + 0x27d4);
-    int n = 3;
-    do {
-        if (*slot != -1) {
-            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(*(cDirectionalLight **)(slot - 3), *slot);
-            *slot = -1;
-            slot[-3] = 0;
+    for (int i = 2; i >= 0; i--) {
+        if (m_lightSlots[i] != -1) {
+            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(m_lights[i], m_lightSlots[i]);
+            m_lightSlots[i] = -1;
+            m_lights[i] = 0;
         }
-        slot--;
-        n--;
-    } while (n != 0);
-    int a = *(int *)(base + 0x27bc);
-    if (a != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(*(cAmbientLight **)(base + 0x27b8), a);
-        *(int *)(base + 0x27bc) = -1;
-        *(int *)(base + 0x27b8) = 0;
+    }
+    if (m_ambientSlot != -1) {
+        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(m_ambient, m_ambientSlot);
+        m_ambientSlot = -1;
+        m_ambient = 0;
     }
 }
 
@@ -682,26 +676,23 @@ cCarBuilderManager::cCarBuilderManager()
 // Body-confirmed vs PS2 0x26f9c0.
 void cCarBuilderManager::GoBackToScrollingMenu()
 {
-    char *b = (char *)this;
-    cScrollingMenu *menu = (cScrollingMenu *)(b + 0x490);
-
-    int item[7];
-    menu->GetCurrentSelection(*(sScrollingMenuItem *)item);
+    sScrollingMenuItem item;
+    m_menu.GetCurrentSelection(item);
     DisableMenuItems();
 
-    int placed = *(int *)(*(int *)(b + 0x20) + 0x68);
-    if ((item[0] == 3 && placed > 0) || (item[0] > 1 && item[0] < 9 && placed == 0)) {
-        menu->MoveUp();
-    } else if (placed < 0x14 || item[0] < 3 || item[0] > 8) {
-        menu->ShowText();
+    int placed = m_brickMgr->numActiveBricks;
+    if ((item.type == 3 && placed > 0) || (item.type >= 2 && item.type <= 8 && placed == 0)) {
+        m_menu.MoveUp();
+    } else if (placed < 0x14 || item.type < 3 || item.type > 8) {
+        m_menu.ShowText();
     } else {
-        menu->MoveDown(-1);
+        m_menu.MoveDown(-1);
     }
 
-    menu->MakeSureCurrentItemIsEnabled();
-    ((cBrickManager *)*(void **)(b + 0x20))->DeselectCurrentBrick();
-    *(int *)(b + 8) = 1;
-    gTheGameManager.m_npcTextMgr->StartNPCText(0, 3, -1.0f, *(int *)(b + 0xc));
+    m_menu.MakeSureCurrentItemIsEnabled();
+    m_brickMgr->DeselectCurrentBrick();
+    m_state = 1;
+    gTheGameManager.m_npcTextMgr->StartNPCText(0, 3, -1.0f, m_player);
 }
 
 // cCarBuilderManager::DisableMenuItems()  (OG 0x004696e0, 0xb5 bytes; PS2
@@ -714,7 +705,7 @@ void cCarBuilderManager::GoBackToScrollingMenu()
 // OG does (`lea edi,[ecx+0x490]` sits below the compares).
 void cCarBuilderManager::DisableMenuItems()
 {
-    int count = *(int *)(*(char **)((char *)this + 0x20) + 0x68);
+    int count = m_brickMgr->numActiveBricks;
     int i = 0;
     int firstEnable = 0;
     int restEnable = 0;
@@ -723,16 +714,15 @@ void cCarBuilderManager::DisableMenuItems()
     else if (count > 0 && count < 0x14)
         restEnable = 1;
 
-    cScrollingMenu *menu = (cScrollingMenu *)((char *)this + 0x490);
     do {
         int en = firstEnable;
         if (i != 0)
             en = restEnable;
-        menu->SetItemEnabled(2, i, en, 0);
+        m_menu.SetItemEnabled(2, i, en, 0);
         i++;
     } while (i < 6);
 
-    menu->SetDefaultSelection(2, count != 0, 0);
+    m_menu.SetDefaultSelection(2, count != 0, 0);
 
     // HOISTED out of the loop and written as an if: the OG computes this once
     // (`xor ebx,ebx; cmp ebp,2; jl; mov ebx,1`) before the tier walk.
@@ -744,11 +734,11 @@ void cCarBuilderManager::DisableMenuItems()
     do {
         if (tier != 3) {
             int col = 0;
-            if (*(int *)this == -1)
-                col = *(int *)((char *)this + 4);
+            if (m_mode == -1)
+                col = m_world;
             if (tier == 2)
                 col = 0;
-            menu->SetItemEnabled(tier, 999, enable999, col);
+            m_menu.SetItemEnabled(tier, 999, enable999, col);
         }
         tier++;
     } while (tier < 9);
