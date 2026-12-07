@@ -57,19 +57,15 @@ int cCinematicCamera::CanFilmPosition(const Vector &pos)
     d.z -= m_position.z;
 
     float dist2 = d.z * d.z + d.x * d.x + dy * dy;
-    if (dist2 > g_12000_5322e8)
-        return 0;
-    if (dist2 < g_40_5322ec)
-        return 0;
-
-    d.y = 0.0f;
-    d.Normalise();
-
-    if (d.z * m_direction.z
-      + d.y * m_direction.y
-      + d.x * m_direction.x < g_zero52f2f0)
-        return 0;
-    return 1;
+    int ok;
+    if (dist2 > g_12000_5322e8 || dist2 < g_40_5322ec) {
+        ok = 0;
+    } else {
+        d.y = 0.0f;
+        d.Normalise();
+        ok = d.z * m_direction.z + d.y * m_direction.y + d.x * m_direction.x >= g_zero52f2f0;
+    }
+    return ok;
 }
 
 // cCinematicCamera::ShutDownObject()  (OG 0x0045b4a0, 0x1a bytes; PS2 0x0027bf60, vtable slot 7) — run the

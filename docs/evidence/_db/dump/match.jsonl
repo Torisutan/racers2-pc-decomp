@@ -1363,6 +1363,7 @@
 [4568224, "src/camera/CinematicCamera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/CinematicCamera.cpp:74 cCinematicCamera::ShutDownObject", "2026-11-27T09:05:49", null]
 [4568224, "src/camera/CinematicCamera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T07:39:49", null]
 [4568256, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/camera/CinematicCamera.cpp:49 d.x -= *(float *)((char *)this + 0x58);"]
+[4568256, "src/camera/CinematicCamera.cpp", "base", null, null, 94.9, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T02:50:53", "PS2 0x27bfa0 single-exit shape (far || near -> 0, else normalise + dot >= 0) 76.7 -> 94.9. Residue: dist2 sum adds dx^2 before dy^2 in the OG; every operand order and d.y-in-place inert (3-insn move, T4)."]
 [4568448, "src/camera/CinematicCamera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/CinematicCamera.cpp:87 cCinematicCamera::SetSpline", "2026-11-27T09:05:49", null]
 [4568448, "src/camera/CinematicCamera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T07:39:51", null]
 [4568512, "src/camera/CinematicCamera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/CinematicCamera.cpp:100 cCinematicCamera::GetSpline", "2026-11-27T09:05:49", null]
