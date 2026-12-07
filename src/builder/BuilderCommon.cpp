@@ -43,13 +43,15 @@ void cScrollingMenu::Show(int page, int flags)
         m_iconsHidden = 0;
         m_curTier = 0;
         m_f1ee8 = -1;
-        sMenuItemInternal* item = m_tiers[0].curItem[m_tiers[0].curCol];
+        // Indexed by the current tier (m_curTier, just reset to 0). Evidence is the OG schedule only:
+        // with a literal [0] VC6 hoists the item load above the three stores; the OG loads after them.
+        sMenuItemInternal* item = m_tiers[m_curTier].curItem[m_tiers[m_curTier].curCol];
         m_curItem = item;
         int id = item->textId;
-        if (id == -1)
-            m_text[0]->SetText(m_tiers[0].textId, 0, 0.0f);
-        else
+        if (id != -1)
             m_text[0]->SetText(id, 0, 0.0f);
+        else
+            m_text[0]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
         m_curText = 0;
         m_moveTime = 0.0f;
         m_moveSpeed = 1.0f;

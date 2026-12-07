@@ -1460,6 +1460,7 @@
 [4590432, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:118 int f1 = *(int*)(q + 4);"]
 [4590800, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:823 char *row = (char *)this + 0x30;"]
 [4591136, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:34 *(int*)((char*)this + 0x2308) = 1;"]
+[4591136, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T00:42:38", null]
 [4591376, "src/builder/BuilderCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/builder/BuilderCommon.cpp:67 cScrollingMenu::Hide", "2026-11-27T09:05:49", null]
 [4591376, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T12:53:32", null]
 [4591568, null, "base", null, null, 89.0, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=11, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
