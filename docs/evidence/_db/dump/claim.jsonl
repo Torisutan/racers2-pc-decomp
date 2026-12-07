@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:CollisionSystem.h", "opus-lead", null, "2026-12-07T15:48:55", "2026-12-07T18:18:55"]
+["src/collision/ScHierarchy.cpp", "opus-lead", null, "2026-12-07T15:48:10", "2026-12-07T18:18:10"]
+["src/scfilewrite/scFileWrite.cpp", "opus-lead", null, "2026-12-07T15:48:58", "2026-12-07T18:18:58"]

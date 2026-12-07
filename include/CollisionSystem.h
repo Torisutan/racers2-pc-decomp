@@ -334,7 +334,7 @@ struct cCollisionShell {
                                                       // reached only from GenerateBoundingBoxInternal]
     void ResetBoundingBox(const scOBox &box);         // OG 0x004d7910 (PS2 0x00229410) -- ATTESTED
     ~cCollisionShell();                               // OG 0x004d7bc0 [non-virtual]
-    void Write(char *dst, int &err, int size);        // OG 0x004fab00
+    char *Write(char *dst, int &err, int size);       // OG 0x004fab00 -- returns the cursor (tail call to scChilds::Write; scChilds::Write stores it)
     int Read(char *buf);                              // OG 0x004fa8f0
     int LinkChildren(int base);                       // OG 0x004fa790 [inferred; recursively calls Read]
 };

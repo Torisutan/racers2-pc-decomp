@@ -149,12 +149,12 @@ int scTerrain::Read(int cursor)
 //
 // `err` is written then RE-READ (`mov [ebx],0` ... `mov ecx,[ebx]` / `add ecx,0x50`) rather than
 // constant-folded, so the source really does assign 0 and then compound-add.
-void cCollisionShell::Write(char *dst, int &err, int size)
+char *cCollisionShell::Write(char *dst, int &err, int size)
 {
     err = 0;
     fmemcpy(dst, this, sizeof(cCollisionShell));
     ((cCollisionShell *)dst)->m_unk4c = 0;
     err += sizeof(cCollisionShell);
     char *p = (char *)m_shape.Write(dst + sizeof(cCollisionShell), err, size);
-    m_childs.Write(p, err, size);
+    return m_childs.Write(p, err, size);
 }

@@ -23,7 +23,7 @@ scChilds::scChilds()
 // header comment and ScShell.cpp's scPhysicsView ({Vector pos; char mat[0x24];}) already model.
 const scPhysics *scChilds::GetPhysics(int id) const
 {
-    return (const scPhysics *)(*(char *const *)this + id * 0x30);
+    return &m_physics[id];
 }
 
 // scChilds::~scChilds() (OG 0x004fa600, PS2 0x00335d00)
@@ -53,31 +53,21 @@ scChilds::~scChilds()
 // names all three callees (operator new, cCollisionSystem::Add, cCollisionObject::Update).
 void **scChilds::AddCollisionObjects(cCollisionObject *parent, int &outCount)
 {
-    int n = *(int *)((char *)this + 8);
+    int n = m_numPhysics;
     if (n == 0) {
         outCount = 0;
         return 0;
     }
     outCount = n;
     void **arr = (void **)operator new(n * 4);
-    int i = 0;
-    int off = 0;
-    do {
-        void *obj = cCollisionSystem::Add(
-            *(cCollisionShell **)(*(char **)((char *)this + 0xc)
-                                  + *(int *)(*(char **)((char *)this + 4) + i * 4) * 4),
-            *(cAtomPhysics **)((char *)parent + 0x34));
+    for (int i = 0; i < m_numPhysics; i++) {
+        cCollisionObject *obj = (cCollisionObject *)cCollisionSystem::Add(m_shells[m_index[i]], parent->m_atom);
         arr[i] = obj;
-        *(cCollisionObject **)((char *)obj + 0x84) = parent;
-        *(unsigned int *)((char *)obj + 0x88) =
-            (*(unsigned int *)((char *)obj + 0x88) ^ (unsigned int)i) & 0x7fffffff
-            ^ *(unsigned int *)((char *)obj + 0x88);
-        int group = *(int *)((char *)parent + 0x40);
-        ((cCollisionObject *)obj)->Update(*(const scPhysics *)((char *)parent + 4),
-                                          *(const scPhysics *)(*(char **)this + off), group);
-        i++;
-        off += 0x30;
-    } while (i < *(int *)((char *)this + 8));
+        obj->m_parent = parent;
+        obj->m_childIndex = i;
+        int group = parent->m_partInfo.group;
+        obj->Update(parent->m_physics, m_physics[i], group);
+    }
     return arr;
 }
 
@@ -107,20 +97,20 @@ void **scChilds::AddCollisionObjects(cCollisionObject *parent, int &outCount)
 // declaration-only scChilds view in scFileRead.cpp.
 int scChilds::Read(int base)
 {
-    if (*(int *)((char *)this + 0x10) == 0)
+    if (m_numShells == 0)
         return base;
-    *(int *)this = base;
-    base = *(int *)((char *)this + 8) * 0x30 + base;
-    *(int *)((char *)this + 4) = base;
-    base = base + *(int *)((char *)this + 8) * 4;
-    *(int *)((char *)this + 0xc) = base;
-    base = base + *(int *)((char *)this + 0x10) * 4;
+    m_physics = (scPhysics *)base;
+    base = m_numPhysics * sizeof(scPhysics) + base;
+    m_index = (int *)base;
+    base = base + m_numPhysics * sizeof(int);
+    m_shells = (cCollisionShell **)base;
+    base = base + m_numShells * sizeof(cCollisionShell *);
     int i = 0;
     do {
-        *(int *)(*(int *)((char *)this + 0xc) + i * 4) = base;
-        base = ((cCollisionShell *)*(int *)(*(int *)((char *)this + 0xc) + i * 4))->Read((char *)base);
+        m_shells[i] = (cCollisionShell *)base;
+        base = m_shells[i]->Read((char *)base);
         i++;
-    } while (i < *(int *)((char *)this + 0x10));
+    } while (i < m_numShells);
     return base;
 }
 
@@ -165,33 +155,31 @@ int scChilds::Read(int base)
 // (scChildsWriteView) and ScShell.cpp (scShapeDelView) already use. A cast-only view adds no symbol and no
 // layout. TODO(coordinator): the spine's `void` on cCollisionShell::Write is arguable -- its own body
 // returns scChilds::Write's cursor.
-struct cCollisionShellWriter { char *Write(char *dst, int &made, int mode); };
 
 char *scChilds::Write(char *buf, int &total, int mode)
 {
     char *cur = buf;                      // the early-out path hands the INCOMING buffer back
-    if (*(int *)((char *)this + 0x10) != 0) {
-        int n = *(int *)((char *)this + 8);
+    if (m_numShells != 0) {
+        int n = m_numPhysics;
 
-        int size = n * 0x30;              // physics records, stride 0x30
-        memcpy(cur, *(const void **)this, size);
+        int size = n * sizeof(scPhysics);  // physics records, stride 0x30
+        memcpy(cur, m_physics, size);
         cur = cur + size;
         total += size;
 
-        size = n * 4;                     // index array, stride 4
-        memcpy(cur, *(const void **)((char *)this + 4), size);
+        size = n * sizeof(int);           // index array, stride 4
+        memcpy(cur, m_index, size);
         cur = cur + size;
         total += size;
 
-        size = *(int *)((char *)this + 0x10) * 4;   // the shell pointer array itself
-        memcpy(cur, *(const void **)((char *)this + 0xc), size);
+        size = m_numShells * sizeof(cCollisionShell *);   // the shell pointer array itself
+        memcpy(cur, m_shells, size);
         cur = cur + size;
         total += size;
 
-        for (int i = 0; i < *(int *)((char *)this + 0x10); i++) {
+        for (int i = 0; i < m_numShells; i++) {
             int made;
-            cCollisionShell *child = (*(cCollisionShell ***)((char *)this + 0xc))[i];
-            cur = ((cCollisionShellWriter *)child)->Write(cur, made, mode);
+            cur = m_shells[i]->Write(cur, made, mode);
             total += made;
         }
     }
