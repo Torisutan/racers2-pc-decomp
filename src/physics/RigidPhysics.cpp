@@ -438,11 +438,14 @@ void cMobilePhysics::SetAttachedPos(const Vector &p)
 void cMobilePhysics::SetAttachedQ(const Quaternion &q)
 {
     // PS2 0x215ab0: copy, negate x/y/z, and a w = w self-store -- an inlined conjugate.
+    // The self-store survives (OG and PS2) only when source and destination are different references,
+    // as in an inlined conjugate(dst, src) helper [unevidenced: helper unattested; a single ref drops it].
     m_relQuat = *m_parentPhysics->GetQuaternion();
     Quaternion &r = m_relQuat;
-    r.x = -r.x;
-    r.y = -r.y;
-    r.z = -r.z;
-    r.w = r.w;
+    const Quaternion &s = m_relQuat;
+    r.x = -s.x;
+    r.y = -s.y;
+    r.z = -s.z;
+    r.w = s.w;
     r *= q;
 }
