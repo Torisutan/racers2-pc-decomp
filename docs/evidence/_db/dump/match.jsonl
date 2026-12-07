@@ -1281,6 +1281,7 @@
 [4527664, null, null, null, null, null, null, "FLOOR-RAW", "manual", "2026-11-30T15:59:52", "User ruling 30.11.2026: hand-written vtable store (vtable/tbl = &vt_X, incl. via inlined helper ctors) is RAW. Byte-identical vs golden; needs a real virtual hierarchy. Postponed."]
 [4527664, "src/minifigs/Minifigs.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T14:27:42", null]
 [4527680, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/minifigs/Minifigs.cpp:532 if (other == *(cContactBody **)((char *)this - 4)) {"]
+[4527680, "src/minifigs/Minifigs.cpp", "base", null, null, 89.6, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T01:00:03", "raw-free (stale FLOOR-RAW). Residue is scheduling only: bodyA/bodyB/m_physics load order at the swap and the early m_minifig load in the tail. Tried PS2 0x291830 re-read swap (3 orders), tail += / compound forms: all <= 89.6."]
 [4528128, "src/minifigs/Minifigs.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/minifigs/Minifigs.cpp:1017 cLegoSkelPhysView::Helper_451800", "2026-11-27T09:05:49", null]
 [4528128, "src/minifigs/Minifigs.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:41:58", null]
 [4528336, "src/minifigs/Minifigs.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/minifigs/Minifigs.cpp:944 cLegoSkeleton::UpdatePhysics", "2026-11-27T09:05:49", null]
