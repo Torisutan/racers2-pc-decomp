@@ -1073,29 +1073,20 @@ void cLegoRacer::CheckRage(float dt)
 //      +0x1a8 and +0x1ac.
 void cLegoRacer::TriggerShield(float duration)
 {
-    if (m_shieldTexture == -1)
-        return;
-    int session = RaceData()->m_storyActive;
-    if (session == 0)
-        return;
-    if (m_i64 != 2) {
-        if (gTheGameManager.m_storyMgr->m_current.m_carUpgrades.HasCarUpgrade(1) == 0)
-            return;
+    if (m_shieldTexture != -1 && RaceData()->m_storyActive != 0 &&
+        (m_i64 == 2 || gTheGameManager.m_storyMgr->m_current.m_carUpgrades.HasCarUpgrade(1) != 0) &&
+        m_shieldTimeLeft <= g_zero52f2f0) {
+        sRacerForcedTexture pair;
+        pair.texture = (short)m_shieldTexture;
+        pair.mode = 1;
+        pair.b6 = 0;
+        pair.b7 = 0;
+        SetForcedTexture(&pair.mode);
+        SetForcedMaterial(m_shieldMaterial);
+        UpdateShield();
+        m_shieldTimeLeft = 2.5f;
+        m_shieldDuration = 2.5f;
     }
-    if (m_shieldTimeLeft > g_zero52f2f0)
-        return;
-
-    sRacerForcedTexture pair;
-    pair.texture = (short)m_shieldTexture;
-    pair.mode = 1;
-    pair.b6 = 0;
-    pair.b7 = 0;
-    SetForcedTexture(&pair.mode);
-    SetForcedMaterial(m_shieldMaterial);
-    UpdateShield();
-
-    m_shieldTimeLeft = 2.5f;
-    m_shieldDuration = 2.5f;
 }
 
 // [inferred] TU-LOCAL CAST-ONLY VIEW of the four different objects ProcessMessage vcalls, pinned only
