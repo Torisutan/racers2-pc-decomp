@@ -784,6 +784,7 @@
 [4418288, "src/overlaytextures/OverlayTextures.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/overlaytextures/OverlayTextures.cpp:866 cOverlayTextureManager::RemoveMenuBoxTextures", "2026-11-27T09:05:49", null]
 [4418288, "src/overlaytextures/OverlayTextures.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:32:23", null]
 [4419088, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/overlaytextures/OverlayTextures.cpp:283 int *rec = (int *)((char *)this + 0x1238);"]
+[4419088, "src/overlaytextures/OverlayTextures.cpp", "base", null, null, 90.9, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T06:05:02", "raw-free (stale FLOOR-RAW). PS2 shape strlen + inner/outer record pointers 64.0->90.9; residual zero-vs-1.0f register hoist (LoadTexture param2 eMapType still int). NEAR T4/T6 fail."]
 [4419360, "src/overlaytextures/OverlayTextures.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/overlaytextures/OverlayTextures.cpp:425 cOverlayTextureManager::RemoveSecondaryBackGroundTextures", "2026-11-27T09:05:49", null]
 [4419360, "src/overlaytextures/OverlayTextures.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:32:25", null]
 [4419408, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/overlaytextures/OverlayTextures.cpp:316 unsigned int *p = (unsigned int *)this;"]
