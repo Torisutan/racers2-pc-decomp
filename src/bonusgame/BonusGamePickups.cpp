@@ -594,7 +594,7 @@ void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
 
 // ---------------------------------------------------------------------------------------------------
 #include "String24.h"
-extern String24 LRMSG_HitABonusPickup;   // 0x00576f68 "HIT A BONUS PICKUP"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 // cBonusPickup::PreventCollisionImpulse(cCollisionInfo*)
 //   (OG 0x00496160, 0x49; PS2 PreventCollisionImpulse__12cBonusPickupFP14cCollisionInfo @0x00312FB0, 0x80)
@@ -621,7 +621,7 @@ int cBonusPickup::PreventCollisionImpulse(cCollisionInfo *info)
         other = info->bodyB->m_owner;
 
     if (other->m_physics->IsMobile(0)) {
-        other->ProcessMessage(LRMSG_HitABonusPickup, this);
+        other->ProcessMessage(LRMSG_HitBonusPickup, this);
         return 1;
     }
     return 0;

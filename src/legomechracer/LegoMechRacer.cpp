@@ -262,9 +262,7 @@ int cMechSkeleton::SpecialCameraControl(cCamera *cam, int &mode)
     return 1;
 }
 
-extern String24 LRMSG_HitByCorkScrew;     // 0x00576fc8 "HIT BY CORK SCREW"
-extern String24 LRMSG_HitBySlizer;        // 0x00577048 "HIT BY SLIZER"
-extern String24 LRMSG_HitByBloodhound;    // 0x00576fe0 "HIT BY BLOODHOUND"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 // cMechSkeleton::ProcessMessage(String24&, void*)  (OG 0x004466c0, 0xc9, ends `c2 08 00` at 0x00446786;
 // PS2 ProcessMessage__13cMechSkeletonFR8String24Pv 0x330790, 412 bytes)

@@ -372,8 +372,8 @@ void cBonusVortex::SwitchVisOnOff(int on)
 //     a different message global. cLegoCar's (0x00444d30, banked byte-identical, src/car/LegoCar.cpp:484) is
 //     the same construct again with a member read in place of the guard.
 //  2. THE MESSAGE GLOBAL NAMES THE CLASS. It pushes 0x00576f50, which src/car/LegoCar.cpp:1977 already
-//     attests as LRMSG_HitABonusVortex "HIT A BONUS VORTEX". Each class's PreventCollisionImpulse pushes its
-//     OWN tag -- cWeaponPickup's pushes LRMSG_HitAPickup @0x00577078.
+//     attests as LRMSG_HitBonusVortex "HIT A BONUS VORTEX". Each class's PreventCollisionImpulse pushes its
+//     OWN tag -- cWeaponPickup's pushes LRMSG_HitPickup @0x00577078.
 //  3. IT SITS IN cBonusVortex's SECONDARY VTABLE at slot 13: 0x00530be4 is its only reference in the whole
 //     image, and 0x00530be4 - 0x00530bb0 = 0x34. The secondary base 0x00530bb0 is not assumed -- the ctor at
 //     0x004395b0 ends `c7 03 00 0c 53 00` (primary 0x00530c00 at +0) and `c7 43 58 b0 0b 53 00`
@@ -388,7 +388,7 @@ void cBonusVortex::SwitchVisOnOff(int on)
 // the guard `[ecx+0x64]` is m_fbc (+0xbc). info->bodyA/bodyB are the two colliding bodies (owner at +0x04).
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner
 #include "String24.h"
-extern String24 LRMSG_HitABonusVortex;   // 0x00576f50 "HIT A BONUS VORTEX"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 int cBonusVortex::PreventCollisionImpulse(cCollisionInfo *info)
 {
@@ -400,6 +400,6 @@ int cBonusVortex::PreventCollisionImpulse(cCollisionInfo *info)
     if (this == other)
         other = info->bodyB->m_owner;
 
-    other->ProcessMessage(LRMSG_HitABonusVortex, this);
+    other->ProcessMessage(LRMSG_HitBonusVortex, this);
     return 1;
 }

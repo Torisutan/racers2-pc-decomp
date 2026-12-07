@@ -10,9 +10,7 @@
 #include "WeaponsManager.h"   // g_weaponsManager @0x005544a4 + DoesRacerHaveAWeapon
 #include "GenMobile.h"        // cGeneralMobile spine -- the REAL base (dtor tail-jmp target 0x004bcea0)
 
-// The engine message name cWeaponStealth::ProcessMessage reacts to (PS2 symbol LRMSG_HitRacer). A
-// String24 global populated at runtime, so the image bytes are zero.
-extern String24 LRMSG_HitRacer;   // 0x00577030
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 extern float m_FadeUpTime;   // 0x533d60
 extern float m_FadeDownTime;   // 0x533d5c

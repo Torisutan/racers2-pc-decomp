@@ -4,7 +4,8 @@
 #include "AISystem.h"   // cAISupervisor::FindWhereIAm (cross-TU call target)
 #include "Maths.h"      // Vector, Quaternion::CreateLineOfSightOri
 #include "Random.h"     // cRandomWrapper::GetRandomWrapper (UseNemesis inlines its LCG)
-#include "PoolConstants.h"   // PC Nemesis body uses the pooled 1.0f and 4.0f constants
+#include "PoolConstants.h"   // pooled float constants + cWeaponNemesis::m_GrowTime
+#include "IntConstants.h"    // DAT_005320b4 (0.1f stored by its bit pattern)
 #include "MobilePhysics.h"   // cAtomPhysics::m_owner in the UseStealth target-state walk
 #include "LegoCar.h"    // cLegoCar -- the driven mobile (racer back-link @+0x1bc, MrHatesHatesYouAll)
 #include "LegoRacer.h"
@@ -13,8 +14,6 @@
 #include <math.h>
 // Local externs rather than IntConstants.h / WeaponNemesis.h: a same-name/same-type declaration
 // mangles identically, so it costs no symbol and avoids a header that redefines placement new here.
-extern int   DAT_005320b4;   // 0x005320b4 = 0.1f as a bit pattern (IntConstants.cpp)
-extern float m_GrowTime;     // 0x00533838  cWeaponNemesis::m_GrowTime (PoolConstants.cpp)
 
 // cCarAIObject::InitialiseObject (OG 0x00455d60): initialise the engine object, then reset this AI.
 void cCarAIObject::InitialiseObject()
@@ -54,12 +53,7 @@ struct cCarAIMobile : sCarAIMobileHead, cCarAIPerceptionView {};    // perceptio
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
 // AI tuning globals (PC reads these; the PS2 build folds them into the literal `x + 0.75`). [inferred names]
-extern float g_one532084;   // scale factor (== 1.0 at runtime)  [inferred]
-extern float g_pt75_52f498;   // corkscrew lead offset (== 0.75 at runtime)  [inferred]
-extern float g_pt05_52fae0;   // rage-decay step (== 0.05 at runtime)  [inferred]
 #include "BuilderCommon.h"   // g_one52f2d0 @0x0052f2d0 (same float; DAT_ was a dup)
-extern int   DAT_005320b4;   // stealth power value (float bits 0.1f; copied as a 4-byte int store)  [inferred]
-extern float g_two52f8a4;   // stuck-recovery height offset (== 2.0 at runtime)  [inferred]
 #include "RaceControl.h"   // cRaceManager @0x00554474 -- CarAI called it a "session object
                           // pointer (state @+0x58)", which is cRaceManager's own +0x58 state.
 
@@ -79,8 +73,7 @@ struct cWeaponsMgrMsgView {
 #include "String24.h"   // the attested first parameter type
 #include "WeaponsManager.h"   // cWeaponsManager + g_weaponsManager @0x005544a4
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
-extern String24 DAT_00576ff8;   // runtime-constructed message name [name unattested]
-extern String24 DAT_00577010;   // runtime-constructed message name [name unattested]
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 int cCarAIObject::RefCount; // 0x0056f818; PS2 LR2.MAP names cCarAIObject::RefCount
 
@@ -176,8 +169,8 @@ void cCarAIObject::MrHatesHatesYouAll()
         void *packet[2];
         packet[0] = mobile->racer;
         packet[1] = (void *)8;
-        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&DAT_00576ff8, (void *)packet);
-        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&DAT_00577010,
+        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&LRMSG_PlayerDemandsWeapon, (void *)packet);
+        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&LRMSG_PlayerFiresWeapon,
                             ((cLegoCar *)m_mobile)->racer);
     }
     float x = m_rageLimit - g_pt05_52fae0;
@@ -201,17 +194,13 @@ void cCarAIObject::UseStealth(int use)
         m_weaponTimerBits = DAT_005320b4;
         return;
     }
-    int i = 0;
-    if (0 < m_numTargets) {
-        do {
-            unsigned int v = (m_targets[i].c->m_owner->m_objControl >> 0xd) & 0xff;
-            if (v == 3 || v == 4) {
-                m_control.m_driving.useWeapon = 1;
-                m_weaponTimerBits = DAT_005320b4;
-                i = m_numTargets;
-            }
-            i = i + 1;
-        } while (i < m_numTargets);
+    for (int i = 0; i < m_numTargets; i++) {
+        unsigned int v = (m_targets[i].c->m_owner->m_objControl >> 0xd) & 0xff;
+        if (v == 3 || v == 4) {
+            m_control.m_driving.useWeapon = 1;
+            m_weaponTimerBits = DAT_005320b4;
+            i = m_numTargets;
+        }
     }
 }
 
@@ -346,7 +335,7 @@ void cCarAIObject::UseNemesis(int fire)
             bits.u = (stream->m_mask & s) | stream->m_biasBits;
             v = (bits.f - 1.0f) * (hi - v) + v;
         }
-        m_weaponTimer = v * g_four5303a4 + (m_GrowTime - g_one52f2d0);
+        m_weaponTimer = v * 4.0f + (m_GrowTime - 1.0f);
     }
 }
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon + g_weaponsManager @0x005544a4
@@ -1018,11 +1007,6 @@ void cCarAIObject::Following(float dt)
 //   T1 the class of the sub-object at [mobile+0x58] and the role of its slots 5/6/7 -- no oracle name.
 //   T2 no field NAMES exist for any cCarAIObject member; every offset below is attested by USE only.
 //   T6 [0x00572f94] is cEventList::m_bAnyScriptActive (LR2.MAP static; mapped 02.12.2026 via PS2 DeActivate).
-extern float g_four53207c;    // 0x0053207c  (= 4.0f)  [no oracle name; value read from retail]
-extern float g_pt6_532080;    // 0x00532080  (= 0.6f)  [no oracle name; value read from retail]
-extern float g_ten532088;     // 0x00532088  (= 10.0f) [no oracle name; value read from retail]
-extern float g_pt95_5321f0;   // 0x005321f0  (= 0.95f) [no oracle name; the first dword after the vtable]
-extern float g_100_52f4a0;    // 0x0052f4a0  (= 100.0f) defined in src/data/PoolConstants.cpp
 #include "EventList.h"   // cEventList::m_bAnyScriptActive (LR2.MAP static; address on the declaration)
 
 int cCarAIObject::UpdateObject(float dt)

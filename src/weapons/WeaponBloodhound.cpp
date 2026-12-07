@@ -172,7 +172,7 @@ void cWeaponBloodhound::ShutDownObject()
 #include "Maths.h"   // Vector
 
 extern float g_three52f440;   // 0x0052f440 (= 3.0f) -- squared hit radius
-extern String24 LRMSG_HitByBloodhound;   // 0x00576fe0 "HIT BY BLOODHOUND"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 
 // **`Vector d = aim;` PLUS COMPOUND `-=` IS LOAD-BEARING — DO NOT REWRITE IT COMPONENT-WISE.** The OG

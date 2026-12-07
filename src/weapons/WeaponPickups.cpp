@@ -435,13 +435,13 @@ void cWeaponPickup::SetStatus(int mode)
 // Tell the other colliding party it HIT A PICKUP and always refuse the impulse.
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner
 #include "String24.h"
-extern String24 LRMSG_HitAPickup;   // 0x00577078 "HIT A PICKUP"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 int cWeaponPickup::PreventCollisionImpulse(cCollisionInfo *info)
 {
     cObject *other = info->bodyA->m_owner;
     if (this == other)
         other = info->bodyB->m_owner;
-    other->ProcessMessage(LRMSG_HitAPickup, this);
+    other->ProcessMessage(LRMSG_HitPickup, this);
     return 1;
 }

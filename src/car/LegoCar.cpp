@@ -712,7 +712,7 @@ void cLegoCar::FixCar(float t)
     chassisHp = target;
 }
 
-extern String24 LRMSG_HitRacer;   // 0x00577030 "HIT A RACER" (LegoObjectMessages.cpp)
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 // cLegoCar::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x00444d30, 0x31;
 // PS2 PreventCollisionImpulse__8cLegoCarFP14cCollisionInfo 0x00287410, 0x4c)
@@ -2090,15 +2090,6 @@ void *cRegisterLegoCar::MakeGameObj(int version, void *initData)
 // The nine remaining message-name globals. **0x00577030 IS DELIBERATELY ABSENT**: this TU already spells
 // it LRMSG_HitRacer (declared above PreventCollisionImpulse), and one global
 // gets ONE spelling per TU. Every name here is READ FROM THE IMAGE (tick 41u bound all thirteen).
-extern String24 LRMSG_HitAPickup;         // 0x00577078 "HIT A PICKUP"
-extern String24 LRMSG_HitAGoldenBrick;    // 0x00577060 "HIT A GOLDEN BRICK"
-extern String24 LRMSG_HitABonusVortex;    // 0x00576f50 "HIT A BONUS VORTEX"
-extern String24 LRMSG_HitByCorkScrew;     // 0x00576fc8 "HIT BY CORK SCREW"
-extern String24 LRMSG_HitBySlizer;        // 0x00577048 "HIT BY SLIZER"
-extern String24 LRMSG_HitByBloodhound;    // 0x00576fe0 "HIT BY BLOODHOUND"
-extern String24 LRMSG_HitABonusPickup;    // 0x00576f68 "HIT A BONUS PICKUP"
-extern String24 LRMSG_HitAnIceSpike;      // 0x00576f98 "HIT AN ICE SPIKE"
-extern String24 LRMSG_PitSurfaceContact;  // 0x00576fb0 "PIT SURFACE CONTACT"
 
 // cLegoCar::ProcessMessage(String24&, void*)  (OG 0x004439f0, 0x210, ends `c2 08 00` at 0x00443bfd;
 // PS2 ProcessMessage__8cLegoCarFR8String24Pv 0x00285980, 1112 bytes)
@@ -2119,17 +2110,17 @@ extern String24 LRMSG_PitSurfaceContact;  // 0x00576fb0 "PIT SURFACE CONTACT"
 // its still-untyped `void *` member until cLegoRacer is rebased onto cObject.
 void cLegoCar::ProcessMessage(String24 &msg, void *param)
 {
-    if (msg == LRMSG_HitAPickup) {
-        ((cObject *)racer)->ProcessMessage(LRMSG_HitAPickup, param);
+    if (msg == LRMSG_HitPickup) {
+        ((cObject *)racer)->ProcessMessage(LRMSG_HitPickup, param);
         return;
     } else if (msg == LRMSG_HitRacer) {
         ((cObject *)racer)->ProcessMessage(LRMSG_HitRacer, param);
         return;
-    } else if (msg == LRMSG_HitAGoldenBrick) {
-        ((cObject *)racer)->ProcessMessage(LRMSG_HitAGoldenBrick, param);
+    } else if (msg == LRMSG_HitGoldenBrick) {
+        ((cObject *)racer)->ProcessMessage(LRMSG_HitGoldenBrick, param);
         return;
-    } else if (msg == LRMSG_HitABonusVortex) {
-        ((cObject *)racer)->ProcessMessage(LRMSG_HitABonusVortex, param);
+    } else if (msg == LRMSG_HitBonusVortex) {
+        ((cObject *)racer)->ProcessMessage(LRMSG_HitBonusVortex, param);
         return;
     }
 
@@ -2139,11 +2130,11 @@ void cLegoCar::ProcessMessage(String24 &msg, void *param)
         ((cObject *)racer)->ProcessMessage(LRMSG_HitBySlizer, param);
     if (msg == LRMSG_HitByBloodhound)
         ((cObject *)racer)->ProcessMessage(LRMSG_HitByBloodhound, param);
-    if (msg == LRMSG_HitABonusPickup)
-        ((cObject *)racer)->ProcessMessage(LRMSG_HitABonusPickup, param);
-    if (msg == LRMSG_HitAnIceSpike)
-        ((cObject *)racer)->ProcessMessage(LRMSG_HitAnIceSpike, param);
-    if (msg == LRMSG_PitSurfaceContact)
+    if (msg == LRMSG_HitBonusPickup)
+        ((cObject *)racer)->ProcessMessage(LRMSG_HitBonusPickup, param);
+    if (msg == LRMSG_HitIceSpike)
+        ((cObject *)racer)->ProcessMessage(LRMSG_HitIceSpike, param);
+    if (msg == LRMSG_HitPits)
         this->NotifyPitFix(*(float *)param);
 }
 

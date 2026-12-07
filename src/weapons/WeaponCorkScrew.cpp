@@ -182,7 +182,7 @@ void cWeaponCorkScrew::UpdateEngineEffect()
 
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner
 #include "String24.h"
-extern String24 LRMSG_HitByCorkScrew;   // 0x00576fc8 "HIT BY CORK SCREW" (LegoObjectMessages.cpp)
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 // cWeaponCorkScrew::CollisionCallBack(cCollisionInfo*, cPhysicsCollInfo&)
 //   (OG 0x00485980, 0xd bytes; PS2 0x0031dbf0, 12 bytes)

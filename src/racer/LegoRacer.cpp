@@ -1124,16 +1124,7 @@ struct cRacerSndV { void PlaySound(int snd); };
 // so it has no settled typed home and this TU does not invent a fourth. Address-named, cast at use.
 // g_obj5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
-extern String24 LRMSG_PlayerWantsWeapon;   // 0x00576f80 "PLAYER WANTS WEAPON"
-extern String24 LRMSG_HitAPickup;          // 0x00577078 "HIT A PICKUP"
-extern String24 LRMSG_HitRacer;            // 0x00577030 "HIT A RACER"
-extern String24 LRMSG_HitAGoldenBrick;     // 0x00577060 "HIT A GOLDEN BRICK"
-extern String24 LRMSG_HitABonusVortex;     // 0x00576f50 "HIT A BONUS VORTEX"
-extern String24 LRMSG_HitByCorkScrew;      // 0x00576fc8 "HIT BY CORK SCREW"
-extern String24 LRMSG_HitBySlizer;         // 0x00577048 "HIT BY SLIZER"
-extern String24 LRMSG_HitByBloodhound;     // 0x00576fe0 "HIT BY BLOODHOUND"
-extern String24 LRMSG_HitAnIceSpike;       // 0x00576f98 "HIT AN ICE SPIKE"
-extern String24 LRMSG_HitABonusPickup;     // 0x00576f68 "HIT A BONUS PICKUP"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 // cLegoRacer::ProcessMessage(String24&, void*)  (OG 0x0044a280, 0x236, ends `c2 08 00` at 0x0044a4b3;
 // PS2 ProcessMessage__10cLegoRacerFR8String24Pv 0x28ad20, 1204 bytes)
@@ -1145,7 +1136,7 @@ extern String24 LRMSG_HitABonusPickup;     // 0x00576f68 "HIT A BONUS PICKUP"
 // The whole frame is `sub esp,8`: the single 8-byte struct arm 1 builds.
 void cLegoRacer::ProcessMessage(String24 &msg, void *param)
 {
-    if (msg == LRMSG_HitAPickup) {
+    if (msg == LRMSG_HitPickup) {
         // SHORT-CIRCUIT `||`: the OG tests the pointer, jumps INTO the body when it is null, and only
         // then compares the far field -- so the null check cannot be a separate nested `if`.
         cRacerGhostCar *o = m_ghostCar;
@@ -1169,14 +1160,14 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
         return;
     }
 
-    if (msg == LRMSG_HitAGoldenBrick) {
+    if (msg == LRMSG_HitGoldenBrick) {
         if (m_racerControl == 1) {
             ((cRacerSndV *)this)->PlaySound(4);
             gTheGameManager.m_storyMgr->GoldenBrickCollected((cGoldenBrick *)param);
         }
     }
 
-    if (msg == LRMSG_HitABonusVortex) {
+    if (msg == LRMSG_HitBonusVortex) {
         if (m_racerControl == 1)
             gTheGameManager.m_storyMgr->BonusVortexActivated((const cBonusVortex *)param);
     }
@@ -1192,10 +1183,10 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
     if (msg == LRMSG_HitByBloodhound)
         HitRacerWithWeapon(3, 170.0f, 0);
 
-    if (msg == LRMSG_HitAnIceSpike)
+    if (msg == LRMSG_HitIceSpike)
         HitRacerWithWeapon(9, 200.0f, 0);
 
-    if (msg == LRMSG_HitABonusPickup) {
+    if (msg == LRMSG_HitBonusPickup) {
         if (m_racerControl == 1)
             ((sRacerMsgTarget *)gTheGameManager.m_bonusGameMgr)->Slot26(param);
     }

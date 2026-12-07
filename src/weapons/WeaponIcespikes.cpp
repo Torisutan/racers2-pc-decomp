@@ -102,7 +102,7 @@ void cWeaponIcespikes::Render()
 
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner
 #include "String24.h"
-extern String24 LRMSG_HitAnIceSpike;   // 0x00576f98 "HIT AN ICE SPIKE" (LegoObjectMessages.cpp)
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 // cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x00486a20, 0x50 bytes, ends 0x00486a70
 // with NO padding; PS2 PreventCollisionImpulse__16cWeaponIcespikesFP14cCollisionInfo) -- of the two parties
@@ -128,7 +128,7 @@ int cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo *info)
     if (other->m_physics->IsMobile(0) == 0)
         return 1;
 
-    other->ProcessMessage(LRMSG_HitAnIceSpike, this);
+    other->ProcessMessage(LRMSG_HitIceSpike, this);
     ShatterSpike();
     return 0;
 }

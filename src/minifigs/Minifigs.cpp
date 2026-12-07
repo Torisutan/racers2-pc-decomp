@@ -1041,27 +1041,23 @@ struct sSkelMsgTarget {
 
 // TU-LOCAL. The first two names are READ FROM THE IMAGE; the last three are ADDRESS-NAMED (LRMSG_HitRacer
 // is also declared in include/WeaponStealth.h at the same address).
-extern String24 LRMSG_PitSurfaceContact;   // 0x00576fb0 "PIT SURFACE CONTACT"
-extern String24 LRMSG_HitAPickup;          // 0x00577078 "HIT A PICKUP"
-extern String24 LRMSG_HitRacer;            // 0x00577030
-extern String24 LRMSG_Msg577060;           // 0x00577060 [string UNREAD]
-extern String24 LRMSG_Msg576f50;           // 0x00576f50 [string UNREAD]
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 void cLegoSkeleton::ProcessMessage(String24 &msg, void *param)
 {
     // The target is the rider's racer (m_minifig +0x39c -> racer +0x5c), seen through its vtable.
-    if (msg == LRMSG_PitSurfaceContact) {
+    if (msg == LRMSG_HitPits) {
         ((sSkelMsgTarget *)m_minifig->racer)->Slot26(*(void **)param);
-    } else if (msg == LRMSG_HitAPickup) {
+    } else if (msg == LRMSG_HitPickup) {
         return;
     } else if (msg == LRMSG_HitRacer) {
         sSkelMsgTarget *t = (sSkelMsgTarget *)m_minifig->racer;
         if (t != 0)
             t->Slot15(LRMSG_HitRacer, param);
-    } else if (msg == LRMSG_Msg577060) {
-        ((sSkelMsgTarget *)m_minifig->racer)->Slot15(LRMSG_Msg577060, param);
-    } else if (msg == LRMSG_Msg576f50) {
-        ((sSkelMsgTarget *)m_minifig->racer)->Slot15(LRMSG_Msg576f50, param);
+    } else if (msg == LRMSG_HitGoldenBrick) {
+        ((sSkelMsgTarget *)m_minifig->racer)->Slot15(LRMSG_HitGoldenBrick, param);
+    } else if (msg == LRMSG_HitBonusVortex) {
+        ((sSkelMsgTarget *)m_minifig->racer)->Slot15(LRMSG_HitBonusVortex, param);
     }
 }
 // ===================== sInitLegoMiniFig -- the cLegoMiniFig spawn descriptor =====================

@@ -36,8 +36,7 @@ void cBergAIObject::StartSequenceInitiated()
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The two script-event name blocks BergSMASH fires. Content-independent for the match (masked relocs).
-extern int DAT_00576ff8;   // 0x00576ff8
-extern int DAT_00577010;   // 0x00577010
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 // [inferred] the weapons-manager leg BergSMASH uses: slot 15 (vtable +0x3c) posts a scripted event.
 struct cBergEventSink {
@@ -79,8 +78,8 @@ void cBergAIObject::BergSMASH()
     int payload[2];
     payload[0] = (int)skel->m_racer;
     payload[1] = 9;
-    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&DAT_00576ff8, payload);
-    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&DAT_00577010,
+    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&LRMSG_PlayerDemandsWeapon, payload);
+    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&LRMSG_PlayerFiresWeapon,
         ((cBergSkeleton *)m_mobile)->m_racer);
     float c = m_smashCooldown - g_pt05_52fae0;
     m_smashing = 0;

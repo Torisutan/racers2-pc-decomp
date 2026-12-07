@@ -550,14 +550,7 @@ struct sWheelMsgTarget {
     virtual void Slot15(String24 &name, void *param);      // vtbl+0x3c
 };
 
-extern String24 LRMSG_HitAPickup;         // 0x00577078 "HIT A PICKUP"
-extern String24 LRMSG_HitRacer;          // 0x00577030 "HIT A RACER"
-extern String24 LRMSG_HitAGoldenBrick;    // 0x00577060 "HIT A GOLDEN BRICK"
-extern String24 LRMSG_HitABonusVortex;    // 0x00576f50 "HIT A BONUS VORTEX"
-extern String24 LRMSG_HitABonusPickup;    // 0x00576f68 "HIT A BONUS PICKUP"
-extern String24 LRMSG_HitBySlizer;        // 0x00577048 "HIT BY SLIZER"
-extern String24 LRMSG_HitByBloodhound;    // 0x00576fe0 "HIT BY BLOODHOUND"
-extern String24 LRMSG_HitAnIceSpike;      // 0x00576f98 "HIT AN ICE SPIKE"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 void cLegoWheel::ProcessMessage(String24 &msg, void *param)
 {
@@ -565,28 +558,28 @@ void cLegoWheel::ProcessMessage(String24 &msg, void *param)
     if (owner == 0)
         return;
 
-    if (msg == LRMSG_HitAPickup) {
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitAPickup, param);
+    if (msg == LRMSG_HitPickup) {
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitPickup, param);
         return;
     } else if (msg == LRMSG_HitRacer) {
         ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitRacer, param);
         return;
-    } else if (msg == LRMSG_HitAGoldenBrick) {
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitAGoldenBrick, param);
+    } else if (msg == LRMSG_HitGoldenBrick) {
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitGoldenBrick, param);
         return;
-    } else if (msg == LRMSG_HitABonusVortex) {
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitABonusVortex, param);
+    } else if (msg == LRMSG_HitBonusVortex) {
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitBonusVortex, param);
         return;
     }
 
-    if (msg == LRMSG_HitABonusPickup)
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitABonusPickup, param);
+    if (msg == LRMSG_HitBonusPickup)
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitBonusPickup, param);
     if (msg == LRMSG_HitBySlizer)
         ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitBySlizer, param);
     if (msg == LRMSG_HitByBloodhound)
         ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitByBloodhound, param);
-    if (msg == LRMSG_HitAnIceSpike)
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitAnIceSpike, param);
+    if (msg == LRMSG_HitIceSpike)
+        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitIceSpike, param);
 }
 
 // cLegoWheel::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x0044c040, 0xf bytes)

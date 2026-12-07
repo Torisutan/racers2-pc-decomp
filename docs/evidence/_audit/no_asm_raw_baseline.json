@@ -10,11 +10,11 @@
    "OFFSET": 1
   },
   "src/ai/AISystem.cpp": {
-   "OFFSET": 35
+   "OFFSET": 22
   },
   "src/ai/CarAI.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 156
+   "CHARARITH": 1,
+   "OFFSET": 134
   },
   "src/bonusgame/BonusGamesCommon.cpp": {
    "OFFSET": 8
@@ -186,6 +186,10 @@
   "src/minifigs/Minifigs.cpp": {
    "CHARARITH": 2,
    "OFFSET": 13
+  },
+  "src/models/Models.cpp": {
+   "CHARARITH": 3,
+   "OFFSET": 33
   },
   "src/network/Network.cpp": {
    "ADDR": 1

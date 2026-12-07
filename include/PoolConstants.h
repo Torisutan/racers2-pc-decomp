@@ -124,4 +124,11 @@ extern float g_pt05_53205c;   // 0x0053205c  (= 0.05f) -- distinct object from g
 // Value 36.0f (= 6^2) attested by the twin's folded literal; used as a squared-distance cutoff.
 extern float g_aiPerceptRangeSq56f7c8;   // 0x0056f7c8  (= 36.0f)
 
+// CarAI tuning floats (defined in src/data/PoolConstants.cpp; no oracle names, values read from retail).
+extern float g_four53207c;    // 0x0053207c  (= 4.0f)
+extern float g_pt6_532080;    // 0x00532080  (= 0.6f)
+extern float g_ten532088;     // 0x00532088  (= 10.0f)
+extern float g_pt95_5321f0;   // 0x005321f0  (= 0.95f)
+extern float g_100_52f4a0;    // 0x0052f4a0  (= 100.0f)
+
 #endif // LR2_POOLCONSTANTS_H

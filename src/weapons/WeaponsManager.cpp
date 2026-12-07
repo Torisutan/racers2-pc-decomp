@@ -360,9 +360,7 @@ struct cWMFireView {
     virtual void Slot23();                  // vtbl+0x5c
 };
 
-extern String24 LRMSG_PlayerWantsWeapon;     // 0x00576f80
-extern String24 LRMSG_PlayerDemandsWeapon;   // 0x00576ff8
-extern String24 LRMSG_PlayerFiresWeapon;     // 0x00577010
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 void cWeaponsManager::ProcessMessage(String24 &msg, void *param)
 {

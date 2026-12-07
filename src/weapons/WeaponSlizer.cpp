@@ -445,7 +445,7 @@ int cWeaponSlizer::PreventCollisionImpulse(cCollisionInfo *)
 // THE COMPARE OPERAND ORDER IS THE OPPOSITE OF THE BLOODHOUND'S: here retail is `cmp ecx,edx` with the
 // PARTICIPANT on the left. Read it per function.
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner
-extern String24 LRMSG_HitBySlizer;   // 0x00577048 "HIT BY SLIZER"
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 void cWeaponSlizer::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &)
 {
