@@ -930,25 +930,15 @@ void cHUDManager::InitialiseObject()
 // @+0x60) for the entry whose mode word @+0x58 is 7 and call cHUD::StartHUD(racer) on it. No-op if the
 // count is zero or no entry matches. **NAME IS A PLACEHOLDER** -- see Hud.h; only StartHUD is attested.
 //
-// TWO EPILOGUES, both `pop esi; pop ebx; ret 4`: loop-exhaustion FALLS INTO the first, while the
-// `count <= 0` test at the top JUMPS PAST it to the second (the found-path's own epilogue). That is why
-// the early-out is spelled as a guarding `if (count > 0)` around the whole body rather than an early
-// `return` -- the same shape SetHUDArrowEnabled 0x004330c0 uses a few functions up.
+// TWO EPILOGUES, both `pop esi; pop ebx; ret 4`: the plain indexed `for` with an early `return` on the
+// match produces exactly that (byte-identical 07.12.2026; the earlier goto/if-guard spelling floored at 73.9).
 void cHUDManager::StartHUDOfMode7(cLegoRacer *racer)
 {
-    int count = *(int *)((char *)this + 0x60);
-    int i = 0;
-    if (count > 0) {
-        int *p = (int *)((char *)this + 0x58);
-        do {
-            if (*(int *)(*p + 0x58) == 7)
-                goto found;
-            i++;
-            p++;
-        } while (i < count);
-        return;
-    found:
-        ((cHUD *)*(int *)((char *)this + 0x58 + i * 4))->StartHUD(racer);
+    for (int i = 0; i < m_numHUDs; i++) {
+        if (m_huds[i]->m_mode == 7) {
+            m_huds[i]->StartHUD(racer);
+            return;
+        }
     }
 }
 
