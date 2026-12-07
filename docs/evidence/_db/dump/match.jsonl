@@ -963,6 +963,7 @@
 [4450064, "src/legobergracer/LegoBergRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/legobergracer/LegoBergRacer.cpp:492 cLegoBergRacer::SetOrientation", "2026-11-27T09:05:49", null]
 [4450064, "src/legobergracer/LegoBergRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:20:30", null]
 [4450160, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/legobergracer/LegoBergRacer.cpp:750 (sBergFootstepState *)((char *)*(void **)((char *)this + 0x1f4) + 0x304);"]
+[4450160, "src/legobergracer/LegoBergRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T11:53:21", null]
 [4450688, "src/legobergracer/LegoBergRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/legobergracer/LegoBergRacer.cpp:234 cLegoBergRacer::ShutdownFootsteps", "2026-11-27T09:05:49", null]
 [4450688, "src/legobergracer/LegoBergRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:20:31", null]
 [4450736, "src/legobergracer/LegoBergRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/legobergracer/LegoBergRacer.cpp:217 cLegoBergRacer::GetLastGroundContact", "2026-11-27T09:05:49", null]

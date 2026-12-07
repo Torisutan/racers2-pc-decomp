@@ -54,17 +54,17 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
         else
             rate = g_30_53156c;
         float now = (g_30_53156c / rate) * time;
-        if (m_stepLatch != 0 && now < m_stepEndTime)
-            m_stepLatch = 0;
-        sWalkerStep *step = &m_steps[m_stepIndex];
+        if (m_footsteps.m_stepLatch != 0 && now < m_footsteps.m_stepEndTime)
+            m_footsteps.m_stepLatch = 0;
+        sWalkerStep *step = &m_footsteps.m_steps[m_footsteps.m_stepIndex];
         int frame = FloatToInt(now);   // dead in retail too (PC 0x00453210 fistp's it, never reads it); PS2 drops it
-        if (now >= step->trigger && m_stepLatch == 0) {
+        if (now >= step->trigger && m_footsteps.m_stepLatch == 0) {
             GetPosition();      // result unused -- PS2 0x34bbd0 makes the same call (secondary base slot 5)
-            m_stepIndex = m_stepIndex + 1;
-            if (m_stepIndex >= m_stepCount) {
-                m_stepIndex = 0;
-                m_stepLatch = 1;
-                m_stepEndTime = now;
+            m_footsteps.m_stepIndex = m_footsteps.m_stepIndex + 1;
+            if (m_footsteps.m_stepIndex >= m_footsteps.m_stepCount) {
+                m_footsteps.m_stepIndex = 0;
+                m_footsteps.m_stepLatch = 1;
+                m_footsteps.m_stepEndTime = now;
             }
             if (m_footstepFx != 0) {
                 int surface = step->surface;

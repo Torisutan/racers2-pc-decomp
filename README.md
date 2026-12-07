@@ -27,9 +27,9 @@ Byte-identical: **33.8 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,436 (33.8 %) | 174,013 (16.5 %) |
+| Byte-identical with the original | 2,437 (33.8 %) | 174,516 (16.5 %) |
 | Reimplemented, accepted near-match | 96 | 24,702 |
-| Written, not yet byte-identical | 729 | 326,514 |
+| Written, not yet byte-identical | 728 | 326,011 |
 | Not yet written | 3,954 | 531,397 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -157,7 +157,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/laptimer/LapTimer.cpp` | 16/17 | 92.9 % |
 | `src/laser/Laser.cpp` | 8/9 | 60.7 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
-| `src/legobergracer/LegoBergRacer.cpp` | 16/17 | 77.2 % |
+| `src/legobergracer/LegoBergRacer.cpp` | 17/17 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 4/7 | 38.4 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 19/19 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |

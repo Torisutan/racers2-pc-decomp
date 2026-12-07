@@ -32,6 +32,14 @@ struct sWalkerSeed {
     inline sWalkerSeed(cWalkerSkeleton *w);  // defined after cWalkerSkeleton
 };
 
+// One footstep-table record (+0x33c, stride 0xc, 8 entries -- ProcessFootsteps indexes it by m_stepIndex).
+struct sWalkerStep {
+    float trigger;     // +0x0  anim time (at 30 fps) at which this step fires
+    float m_4;         // +0x4  [inferred] float: SetupFootsteps (PC 0x43e770, PS2 0x360c40) stores 1.0f; not read yet
+    int   surface;     // +0x8  footstep emitter index into m_footSound; < 0 = none
+};
+
+
 // The footstep block at +0x304. A SUB-STRUCT, not loose members, because BOTH shutdown paths that stop its
 // sounds (cLegoMiniFig::ShutdownFootsteps 0x00451210, cLegoMechRacer::ShutdownFootsteps) form ONE pointer to
 // +0x304 and index the handles off it (+0x8 / +0xc ...) -- the codegen of taking the block's address.
@@ -39,14 +47,16 @@ struct sWalkerFootsteps {
     int enabled;       // +0x00 (+0x304)  ctor 0; ProcessFootsteps does nothing while 0
     int m_08;          // +0x04 (+0x308)  ctor 0; meaning TODO
     struct cSoundEffect *sounds[6];  // +0x08 (+0x30c)  footstep sounds: PS2 0x34bbd0 calls slot 13 (StartSound) on them
+    // The step table is part of this block: cLegoBergRacer::SetupFootsteps (PC 0x43e770) keeps &m_footsteps
+    // in EBP and writes the count and records at block+0x34..+0x4c (disp8), not skeleton+0x338.
+    char        _unk20[0x28 - 0x20];  // +0x20 (+0x324)
+    int         m_stepIndex;     // +0x28 (+0x32c)  ctor 0; current footstep record
+    float       m_stepEndTime;   // +0x2c (+0x330)  anim time at which the step cycle last wrapped
+    int         m_stepLatch;     // +0x30 (+0x334)  ctor 0; "cycle finished" latch
+    int         m_stepCount;     // +0x34 (+0x338)  records in use
+    sWalkerStep m_steps[8];      // +0x38 (+0x33c..+0x39b)
 };
 
-// One footstep-table record (+0x33c, stride 0xc, 8 entries -- ProcessFootsteps indexes it by m_stepIndex).
-struct sWalkerStep {
-    float trigger;     // +0x0  anim time (at 30 fps) at which this step fires
-    int   _unk4;       // +0x4  not read by any reconstructed body
-    int   surface;     // +0x8  footstep emitter index into m_footSound; < 0 = none
-};
 
 struct cWalkerSkeleton : cSkeleton {
     // Secondary slots 11/12 -> the `@88@` thunks. Declared-only: the real bodies are not reconstructed and
@@ -78,13 +88,7 @@ struct cWalkerSkeleton : cSkeleton {
     char           _unk2ec[0x2fc - 0x2ec];  // +0x2ec
     int            m_footstepFx;    // +0x2fc  non-zero: footstep emitters fire
     int            _unk300;         // +0x300
-    sWalkerFootsteps m_footsteps;   // +0x304..+0x323
-    char           _unk324[0x32c - 0x324];  // +0x324
-    int            m_stepIndex;     // +0x32c  ctor 0; current footstep record
-    float          m_stepEndTime;   // +0x330  anim time at which the step cycle last wrapped
-    int            m_stepLatch;     // +0x334  ctor 0; "cycle finished" latch
-    int            m_stepCount;     // +0x338  records in use
-    sWalkerStep    m_steps[8];      // +0x33c..+0x39b
+    sWalkerFootsteps m_footsteps;   // +0x304..+0x39b
 };
 
 inline sWalkerSeed::sWalkerSeed(cWalkerSkeleton *w)
@@ -92,8 +96,8 @@ inline sWalkerSeed::sWalkerSeed(cWalkerSkeleton *w)
     w->m_seed2e8.value = 1;     // +0x2e8
     w->m_msgTarget     = 0;     // +0x2a4
     w->m_footsteps.enabled = 0; // +0x304
-    w->m_stepIndex     = 0;     // +0x32c
-    w->m_stepLatch     = 0;     // +0x334
+    w->m_footsteps.m_stepIndex = 0; // +0x32c
+    w->m_footsteps.m_stepLatch = 0; // +0x334
     w->m_footsteps.m_08    = 0; // +0x308
 }
 
@@ -101,6 +105,6 @@ typedef char cWalkerSkeleton_size_is_0x39c[(sizeof(cWalkerSkeleton) == 0x39c) ? 
 typedef char cWalkerSkeleton_fwd_at_0x2b8[((unsigned)&((cWalkerSkeleton *)0)->m_forwardDir == 0x2b8) ? 1 : -1];
 typedef char cWalkerSkeleton_seed_at_0x2e8[((unsigned)&((cWalkerSkeleton *)0)->m_seed2e8 == 0x2e8) ? 1 : -1];
 typedef char cWalkerSkeleton_feet_at_0x304[((unsigned)&((cWalkerSkeleton *)0)->m_footsteps == 0x304) ? 1 : -1];
-typedef char cWalkerSkeleton_steps_at_0x33c[((unsigned)&((cWalkerSkeleton *)0)->m_steps == 0x33c) ? 1 : -1];
+typedef char cWalkerSkeleton_steps_at_0x33c[((unsigned)&((cWalkerSkeleton *)0)->m_footsteps.m_steps == 0x33c) ? 1 : -1];
 
 #endif // WALKERSKELETON_H

@@ -449,203 +449,44 @@ void cLegoBergRacer::SetDefaultMode()
 // teardown; trust the PC listing. `this+0x1f4` is re-derived at each use, as the OG reloads it.
 #include "FileName.h"   // sDirectoryName (the .vag path member of the descriptor) + String24
 
-// sInitSoundEffect -- the sound-effect INIT DESCRIPTOR. TYPE NAME ATTESTED BY THE ORACLE, not inferred:
-// LR2.MAP carries `cPS2SoundInterface::SfxAddSound(sInitSoundEffect*,void*,unsigned int)` in Sound
-// Engine.cpp, whose signature matches this TU's slot-13 call site argument-for-argument. The LAYOUT below
-// is read off the OG's own static-init block (0x0056cfd8..0x0056d0f0, 0x118 = 280 bytes); the oracle names
-// no members, so every field role marked [inferred] is a reading of the code, not an attested name.
-//
-// TU-LOCAL ON PURPOSE: no other reconstructed TU touches this type yet. PROMOTE it to a shared header
-// (alongside SoundInterface.h) the moment a second TU needs it -- do not re-define it there.
-//
-// The member ORDER is not a guess: the OG's init sequence is three memberwise copies (24B rep-movsd, 24B
-// rep-movsd, 128B rep-movsd) followed by a String24::String24() CALL on +0xb0, which is exactly
-// declaration order for a ctor whose init list covers the first three and leaves the fourth to default-
-// construct. m_name is the sound's LOOKUP key, corroborated by SfxGetSound being handed the same "Thud"
-// string a few instructions later to fetch the effect straight back out.
-struct sInitSoundEffect {
-    String24       m_objName;   // +0x000  owning object's name (copied from the walker skeleton's +0x10)
-    String24       m_name;      // +0x018  sound name / lookup key ("Thud")
-    sDirectoryName m_file;      // +0x030  sample path ("game data\sounds\footstep\grass07.vag")
-    String24       m_group;     // +0x0b0  default-constructed, then assigned "Empty" [inferred: group/bank]
-    float          m_c8;        // +0x0c8  1.0f  [inferred: volume]
-    float          m_cc;        // +0x0cc  1.0f  [inferred: volume rate/second channel]
-    float          m_d0;        // +0x0d0  1.0f  [inferred: pitch]
-    float          m_d4;        // +0x0d4  0 -- an INT, not 0.0f: the OG stores it from the SHARED ZERO
-                                //         register it also uses for m_ec[], and VC6 spells a float `= 0.0f`
-                                //         as a 10-byte immediate store instead.
-    int            m_d8;        // +0x0d8  1
-    int            m_dc;        // +0x0dc  1
-    int            m_e0;        // +0x0e0  5     [inferred: priority -- cf. cPS2SoundEffect::SetPriority]
-    float          m_e4;        // +0x0e4  30.0f  [inferred: min distance -- cf. SetObjectDistances]
-    float          m_e8;        // +0x0e8  150.0f [inferred: max distance]
-    int            m_ec[11];    // +0x0ec..+0x114  all zeroed, individually (11 separate stores, no memset)
+#include "InitSoundEffect.h"   // sInitSoundEffect (shared; Sound Engine.cpp)
 
-    // Inlined by /O2 -- the OG has no out-of-line ctor for it. The two `const char*` call-site arguments
-    // convert through String24's / sDirectoryName's non-explicit const-char* ctors, which is where the two
-    // stack TEMPORARIES (0x18 and 0x80 bytes -- the whole 0xb4 frame) come from. They are built RIGHT TO
-    // LEFT, the sDirectoryName first, exactly as the OG does.
-    sInitSoundEffect(const String24 &obj, const String24 &name, const sDirectoryName &file)
-        : m_objName(obj), m_name(name), m_file(file)
-    {
-        m_c8 = 1.0f;
-        m_cc = 1.0f;
-        m_d0 = 1.0f;
-        m_d4 = 0.0f;
-        m_d8 = 1;
-        m_dc = 1;
-        m_e0 = 5;
-        m_e4 = 30.0f;
-        m_e8 = 150.0f;
-        m_ec[0] = 0;  m_ec[1] = 0;  m_ec[2] = 0;  m_ec[3] = 0;  m_ec[4] = 0;  m_ec[5] = 0;
-        m_ec[6] = 0;  m_ec[7] = 0;  m_ec[8] = 0;  m_ec[9] = 0;  m_ec[10] = 0;
-        m_group = "Empty";
-    }
+#include "SoundEffect.h"   // cSoundEffect: SetVol/SetPitch/SetFlags/StopSound (PAL vtable 0x39d430)
 
-    // Declared (empty) ON PURPOSE: the OG registers an atexit destructor thunk for the static below
-    // (`push 0043e970h / call atexit`, and 0x0043e970 is a bare `ret`). VC6 only emits that registration
-    // for a static whose type has a non-trivial destructor -- String24/sDirectoryName have none, so the
-    // empty dtor has to be declared HERE. It is a codegen-attested fact, not decoration.
-    ~sInitSoundEffect() {}
-};
-
-// The cSoundEffect returned by SfxGetSound (PS2 cPS2SoundEffect, Sound Engine.cpp). Per-TU vtable view;
-// the four slots this TU calls carry ORACLE names whose arities match the call sites exactly:
-//   slot  2 (+0x08) SetFlags(unsigned int)   <- push 80h
-//   slot  6 (+0x18) SetVol(float,float)      <- push 3f000000h twice (0.5f, 0.5f)
-//   slot  7 (+0x1c) SetPitch(float)          <- push 3f800000h (1.0f)
-//   slot 14 (+0x38) StopSound()              <- no args
-// SLOT ASSIGNMENT IS INFERRED from the LR2.MAP declaration order of cPS2SoundEffect (dtor, SetPriority,
-// SetFlags, SetOffTimes, SetOnTimes, SetFadeTimes, SetVol, SetPitch, SetPosition, SetVelocity,
-// SetDirection, SetObjectDistances, GetSoundIndex, StartSound, StopSound, AllowReverb), which lands all
-// four of this TU's call sites on a method of the right arity -- a four-way coincidence if wrong. TODO:
-// +0x38 is StopSound under that mapping and StartSound if the vtable carries one extra leading slot;
-// setting a looping footstep effect up in the STOPPED state (cWalkerSkeleton::ProcessFootsteps starts it
-// per step) is what makes StopSound the better reading. Names are reloc-masked either way.
-struct cBergSoundEffect {
-    virtual void e00() {} virtual void e01() {}
-    virtual void SetFlags(unsigned int flags);            // slot  2 (+0x08)
-    virtual void e03() {} virtual void e04() {} virtual void e05() {}
-    virtual void SetVol(float vol, float rate);           // slot  6 (+0x18)
-    virtual void SetPitch(float pitch);                   // slot  7 (+0x1c)
-    virtual void e08() {} virtual void e09() {} virtual void e10() {}
-    virtual void e11() {} virtual void e12() {} virtual void e13() {}
-    virtual void StopSound();                             // slot 14 (+0x38)
-};
-
-// The sound singleton as THIS TU vcalls it -- both names ATTESTED from LR2.MAP (Sound Engine.cpp):
-//   slot 13 (+0x34) SfxAddSound(sInitSoundEffect*, void*, unsigned int)  -- register the effect
-//   slot 17 (+0x44) SfxGetSound(void*, String24*)                        -- fetch it back by name
-// The oracle spells SfxGetSound's second parameter `String24*`; it is declared as a const reference here
-// so the call site can pass a temporary. Identical ABI (the address is pushed either way).
-struct cBergSfxSys {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {}
-    virtual void SfxAddSound(sInitSoundEffect *init, void *obj, unsigned int flags);   // slot 13 (+0x34)
-    virtual void s14() {} virtual void s15() {} virtual void s16() {}
-    virtual cBergSoundEffect *SfxGetSound(void *obj, const String24 &name);            // slot 17 (+0x44)
-};
-
-// The footstep block living INSIDE the cWalkerSkeleton at its +0x304 (the sub-object hanging off the
-// racer's +0x1f4). ShutdownFootsteps already pins +0x30c as the field the sound system is asked to
-// release, which is +0x08 of this block -- i.e. the effect pointer stored below. Offsets are this
-// function's own stores; roles beyond the pointer are [inferred].
-struct sBergFootstepState {
-    int               m_active;    // +0x00 (skeleton +0x304) set to 1 up front
-    int               m_valid;     // +0x04 set once the effect exists
-    cBergSoundEffect *m_sound;     // +0x08 (skeleton +0x30c) -- the handle ShutdownFootsteps releases
-    char              pad0c[0x28]; // +0x0c..+0x33 untouched here
-    int               m_34;        // +0x34 = 2
-    int               m_38;        // +0x38 = 0
-    float             m_3c;        // +0x3c = 1.0f
-    int               m_40;        // +0x40 = 0
-    float             m_44;        // +0x44 = 15.0f
-    float             m_48;        // +0x48 = 1.0f
-    int               m_4c;        // +0x4c = 0
-};
-
-// cLegoBergRacer::SetupFootsteps()  (OG 0x0043e770, 0x1f7 bytes; PS2 0x00360c40, 736B) -- build the
-// racer's looping footstep sound: register a one-time static descriptor with the sound system, fetch the
-// resulting effect back by name, park it in the skeleton's footstep block and prime its volume/pitch/
-// flags, leaving it stopped for cWalkerSkeleton::ProcessFootsteps to trigger per step.
-//
-// ATTESTED: the PS2 oracle rows `cLegoBergRacer::SetupFootsteps()` at 0x00360c40 in Lego Berg Racer.cpp,
-// and the PC address is a ONE-TO-ONE BRACKET between the DONE anchors SetOrientation (0x0043e710) and
-// ShutdownFootsteps (0x0043e980) -- and this body IS the counterpart of ShutdownFootsteps, reaching the
-// same skeleton +0x30c slot from the other side.
-//
-// `this->m_skeleton` (+0x1f4) is RE-READ at all FOUR use sites, per the standing do-not-cache-what-the-OG-
-// re-reads lever; the +0x304 block pointer, by contrast, IS a source local (the OG keeps it in EBP across
-// every call). The descriptor is a FUNCTION-LOCAL STATIC: the `test al,1 / or cl,1` byte guard at
-// 0x0056cfb8 plus the atexit registration is VC6's one-time-init idiom, and it is what makes the
-// skeleton-name load at the top run before the branch.
-//
-// PARKED at 71.5% skeleton / 96.6% control-flow / 123-vs-123 INSTRUCTIONS, frame `sub esp,0B4h` EXACT.
-// Equal instruction counts, an exact frame and a near-exact call spine mean the logic and the descriptor
-// LAYOUT are right; the residual is three classes, none of them source-steerable:
-//
-//   (1) REGISTER-ALLOCATION FLOOR (the bulk). The OG parks `this` in EDI, we get ESI. That single naming
-//       difference cascades: with EDI free, VC6 hoists the constant 0 into it (`xor edi,edi / push edi`
-//       + `mov [ebp+..],edi`) where the OG spends a literal `push 0` and a fresh `xor eax,eax` after the
-//       calls. Register-normalized (54.5%) scoring BELOW skeleton (71.5%) is this project's recorded
-//       signature for exactly that. BACKEND SWEEP IS DEAD FLAT -- base/sp5/rtm/pack/pack5 all return
-//       123-vs-123 / 71.5% / 96.6%, so `base` is the maximum and no cohort explains it.
-//   (2) TEMPORARY-SLOT ASSIGNMENT. The sDirectoryName temp lands on the OG's slot exactly ([esp+44h]),
-//       but the two String24 temps are SWAPPED: the OG gives the static-init "Thud" temp the lower slot
-//       (0x14) and "Empty" 0x2c, we get the reverse. Both builds then reuse the freed slot for the
-//       SfxGetSound temp, so this is the allocator's ordering, not a source fact.
-//   (3) A TOOLING FLOOR, not a codegen one -- and it is the reason this function CANNOT reach a clean
-//       skeleton verdict however good the source gets. Three instructions take the ADDRESS OF A MEMBER of
-//       an object DEFINED IN OUR OWN .obj (`mov edi,<&init.m_name>` etc.). dumpbin renders an addend-0
-//       relocation as `offset <sym>` (which the matcher masks to `#`) but a NONZERO addend as a BARE
-//       INTEGER -- so we emit `mov edi,18h` / `mov edi,30h` / `mov ecx,0B0h` against the linked exe's
-//       `mov edi,56cff0h` / `56d008h` / `56d088h`. Same instruction, same length, different rendering;
-//       the byte layer's reloc-render fold only fires when the BYTES match, which they cannot for an
-//       unlinked obj. Masking immediates that carry a relocation (dumpbin /relocations) is the general
-//       fix and would pay off for every future function owning a static aggregate.
-//
-// LEVERS TRIED AND DISCONFIRMED (both measured, both WORSE -- recorded so they are not retried):
-//   * Splitting the first store off the block pointer to chase the OG's `mov [ebp+772],1 / add ebp,304h`
-//     (we emit `add` then `mov [ebp],1`): the intervening store may alias the pointer, so VC6 RE-LOADS
-//     +0x1f4 and the frame grows a spill slot. 71.5% -> 54.2%. Routing both through one `char *skel`
-//     local instead got the displaced store but still paid the frame: 71.5% -> 48.3%.
-//   * Binding the skeleton name to a `const String24 &` local before the static, to explain why the OG
-//     evaluates it ABOVE the guard branch: the reference SPILLS, frame 180 -> 188. 71.5% -> 48.3%.
-//   * Typing m_d4 as `int` so its 0 comes from the shared zero register as the OG's does (`mov [#],eax`,
-//     5 bytes, vs our 10-byte immediate store): locally right, globally worse -- instruction count fell
-//     123 -> 118 and the score 71.5% -> 59.8%. Left as `float`; the OG's zero-register store is a
-//     consequence of residual (1), not an independent fact.
+// cLegoBergRacer::SetupFootsteps()  (OG 0x0043e770, 0x1f7; PS2 SetupFootsteps__14cLegoBergRacerFv 0x00360c40)
+// Register the one-time static footstep sound (PS2 static `BergSound1`), fetch it back by name into the
+// skeleton's footstep block, prime it stopped, and fill a two-record step table.
+// Shape evidence: the skeleton name is bound BEFORE the static guard in both binaries (PS2 computes skel+0xc
+// above the `if`, PC `add esi,16` above `test al,1`) -> a reference local; PC addresses the step table off
+// &m_footsteps (EBP, disp8) -> it is part of sWalkerFootsteps. Byte-identical (4 reloc-addend renders).
 void cLegoBergRacer::SetupFootsteps()
 {
-    sBergFootstepState *fs =
-        (sBergFootstepState *)&m_skeleton->m_footsteps;
-    fs->m_active = 1;
+    sWalkerFootsteps *fs = &m_skeleton->m_footsteps;
+    fs->enabled = 1;
 
-    cBergSfxSys *sfx = (cBergSfxSys *)cSoundInterface::GetSoundSystem(1);
+    cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
 
-    static sInitSoundEffect init(m_skeleton->m_objName,
-                                 "Thud",
-                                 "game data\\sounds\\footstep\\grass07.vag");
+    String24 &name = m_skeleton->m_objName;
+    static sInitSoundEffect BergSound1("Thud", "game data\\sounds\\footstep\\grass07.vag",
+                                       name, 1);   // PS2 static BergSound1
 
-    sfx->SfxAddSound(&init, m_skeleton, 0);
+    sfx->SfxAddSound(&BergSound1, m_skeleton, 0);
 
-    fs->m_sound = sfx->SfxGetSound(m_skeleton, "Thud");
-    fs->m_valid = 1;
+    fs->sounds[0] = sfx->SfxGetSound(m_skeleton, &String24("Thud"));
+    fs->m_08 = 1;
 
-    fs->m_sound->SetVol(0.5f, 0.5f);
-    fs->m_sound->SetPitch(1.0f);
-    fs->m_sound->SetFlags(0x80);
-    fs->m_sound->StopSound();
+    fs->sounds[0]->SetVol(0.5f, 0.5f);
+    fs->sounds[0]->SetPitch(1.0f);
+    fs->sounds[0]->SetFlags(0x80);
+    fs->sounds[0]->StopSound();
 
-    fs->m_34 = 2;
-    fs->m_38 = 0;
-    fs->m_3c = 1.0f;
-    fs->m_40 = 0;
-    fs->m_44 = 15.0f;
-    fs->m_48 = 1.0f;
-    fs->m_4c = 0;
+    fs->m_stepCount = 2;
+    fs->m_steps[0].trigger = 0.0f;
+    fs->m_steps[0].m_4 = 1.0f;
+    fs->m_steps[0].surface = 0;
+    fs->m_steps[1].trigger = 15.0f;
+    fs->m_steps[1].m_4 = 1.0f;
+    fs->m_steps[1].surface = 0;
 }
 
 void cLegoBergRacer::ShutDownObject()
