@@ -22,32 +22,25 @@ extern void operator delete(void *p);   // 0x004a41b0 engine op-delete
 // retired -- cCollisionShell, cCollisionObject, scShape, scChilds, scPhysics and scBoundingVolume carry
 // their real members in include/CollisionSystem.h (layouts from the PS2 scShell.cpp ctors).
 
-// 0x004a4ea0 -- a Matrix method taking TWO const Matrix& and writing the product into `this`.
-// [INFERRED, not attested] Maths.h lists `GetMatMul` (PS2 0x002e3bb0) as attested-but-unreconstructed
-// and this is the right shape and the right PC neighbourhood (0x004a4d30 operator=(Quaternion),
-// 0x004a4e00 Vector::operator*=(Matrix), then this, then 0x004a4f60 RotAnglesToMatrix). Declared as a
-// local view so Maths.h -- and every TU that includes it -- stays untouched.
-struct scMatMulView { void GetMatMul(const Matrix &x, const Matrix &y); };   // 0x004a4ea0
-
-
 // cCollisionObject::Update(const scPhysics&, const scPhysics&, const int&)  (OG 0x004d8090, 0x72 bytes)
 // -- recompute this object's world transform from two physics records and re-register it.
 //
 // Note the ARGUMENT ORDER: `b` supplies the position that is copied in and rotated, `a` supplies the
 // rotation and the translation added afterwards. The OG reads arg2 first (mov eax,[esp+8] before any
-// push) and arg1 only after the four pushes.
+// push) and arg1 only after the four pushes. PS2 0x229a10 statement order; the product goes through the
+// real Matrix::GetMatMul (0x004a4ea0, PS2 GetMatMul__6MatrixFRC6MatrixRC6Matrix). The `scPhysics &p`
+// local [unevidenced: PS2 cannot show it] is what reaches the matrix as pos+12 (`lea ecx,[esi+12]`).
 void cCollisionObject::Update(const scPhysics &a, const scPhysics &b, const int &group)
 {
-    Vector *v = &m_physics.pos;
-    *v = b.pos;
-    *v *= a.mat;
-    ((scMatMulView *)&m_physics.mat)->GetMatMul(a.mat, b.mat);
-    v->x += a.pos.x;
-    v->y += a.pos.y;
-    v->z += a.pos.z;
-    scPartitionerInfo *pi = &m_partInfo;
-    pi->SetGroup(group);
-    pi->Update();
+    scPhysics &p = m_physics;
+    p.pos = b.pos;
+    p.pos *= a.mat;
+    p.mat.GetMatMul(a.mat, b.mat);
+    p.pos.x += a.pos.x;
+    p.pos.y += a.pos.y;
+    p.pos.z += a.pos.z;
+    m_partInfo.SetGroup(group);
+    m_partInfo.Update();
 }
 
 // cCollisionShell::Write [declared-only] -- the body moved to src/scfilewrite/scFileWrite.cpp at
