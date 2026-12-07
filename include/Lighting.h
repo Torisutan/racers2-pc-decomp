@@ -79,6 +79,7 @@ struct cLight {
           m_on(0), m_lightIndex(-1) {}
 
     void CreateLight();                  // PC 0x004bece0, PAL 0x00222e80
+    void DeleteLight();                  // PC 0x004bed00, PAL 0x00222f20
     void SwitchLight(unsigned int on);   // 0x004bed30  [PS2-attested cLight::SwitchLight(unsigned int)]
 };
 typedef char _chk_cLight_size[(sizeof(cLight) == 0x3c) ? 1 : -1];

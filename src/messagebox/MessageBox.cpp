@@ -133,7 +133,7 @@ void cMessageBox::GetBounds(sPoint &mn, sPoint &mx)
     int i = 2;
     do {
         cTextString *s = *p;
-        if (s != 0 && *(unsigned short *)((char *)s + 4) != 0) {
+        if (s != 0 && s->text[0] != 0) {
             sPoint a, b;
             s->GetStringBounds(a, b);
             if (a.x < mn.x) mn.x = a.x;

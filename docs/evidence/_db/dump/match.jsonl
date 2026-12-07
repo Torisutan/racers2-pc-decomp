@@ -527,6 +527,7 @@
 [4340096, "src/menu/Menu.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu/Menu.cpp:996 cMenuManager::GetControllerConfigMapping", "2026-11-27T09:05:49", null]
 [4340096, "src/menu/Menu.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:34:39", "raw cleanup 27.11.2026"]
 [4341040, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/messagebox/MessageBox.cpp:136 if (s != 0 && *(unsigned short *)((char *)s + 4) != 0) {"]
+[4341040, "src/messagebox/MessageBox.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 89.3, 100.0, "FLOOR-NEAR-REJECT", "match_function_2.py", "2026-12-07T11:18:50", null]
 [4342064, "src/mousecontrol/MouseControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/mousecontrol/MouseControl.cpp:101 cMouseControl::GetCursorPosition", "2026-11-27T09:05:49", null]
 [4342064, "src/mousecontrol/MouseControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T09:22:01", null]
 [4342112, "src/mousecontrol/MouseControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/mousecontrol/MouseControl.cpp:21 intrinsic", "2026-11-27T09:48:06", null]
