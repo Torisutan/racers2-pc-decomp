@@ -182,29 +182,6 @@ int cBonusPickup::UpdateObject(float dt)
 
 struct sMyGenMobInit;   // 0x005780e0 [ORACLE NAME]; defined below, next to the globals it lives among
 
-// The object allocated with `operator new(0x180)` and stored to +0x184. Its ctor is 0x004cce10 and it is
-// reached only by raw offset here (+0x08 flags, +0x60 collision object, vtable slot 4).
-// [TU-LOCAL INVENTED VIEW -- the ctor has no row and no oracle line.]
-struct sPickupSpawn {
-    // 0x004cce10. **RETURNS `this`, and that is BYTE EVIDENCE, not decoration**: InitialiseObject
-    // stores the CTOR'S RETURN (`call 0x004cce10 / jmp / xor eax,eax / mov [ebx+0x184],eax`) and then
-    // reads `[eax+8]` straight afterwards. Declaring it `void` made the source store `mem` instead,
-    // which put the pointer in the wrong register and cost ~20 instructions of cascade (t290).
-    // Second parameter RE-TYPED t294: the OG passes 0x005780e0, which the oracle names `myGenMobInit`
-    // (an sInitGeneralMobile), not a `const char *` name. Byte-neutral -- it is an address push either
-    // way -- but the old spelling asserted something false about the callee's signature.
-    sPickupSpawn *Construct_4cce10(eObjType t, sMyGenMobInit *init);
-    // **Slot4 IS A REAL VIRTUAL, and the bytes say so**: InitialiseObject reaches it as
-    // `mov edx,[ecx] / call [edx+0x10]`, a vcall through vtbl+0x10 = index 4. Declaring it a plain
-    // member emitted a DIRECT call and cost the match (t290). The four leading virtuals exist only to
-    // put it at that index; none is defined, so no vftable is emitted for this view.
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void Slot4();                                  // vtbl+0x10
-};
-
 // g_bonusOwner5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // *** myGenMobInit -- ORACLE-NAMED, and it replaces two WRONG declarations (t293 evidence, t294 fix). ***
@@ -263,18 +240,10 @@ void cBonusPickup::InitialiseObject()
         sDirectoryName dir(gTheGameManager.m_bonusGameMgr->modelPath);
         myGenMobInit_dirName = dir;      // == myGenMobInit + 0x6c; see the declaration for why
 
-        // The standard MSVC `new` shape: call operator new, null-test, construct, and store the
-        // CONSTRUCTOR'S RETURN VALUE -- `jmp` past an `xor eax,eax` merge into one
-        // `mov [ebx+0x184],eax`. Storing `mem` instead would keep the pointer in the wrong register.
-        void *mem = operator new(0x180);
-        void *made;
-        if (mem != 0)
-            // The second argument is `&myGenMobInit`, NOT a name string: the OG pushes 0x005780e0,
-            // the object's base. It was spelled `g_bonusPickupName` here for months (t293).
-            made = ((sPickupSpawn *)mem)->Construct_4cce10(eObjType(8), &myGenMobInit);
-        else
-            made = 0;
-        m_spawn = (cGeneralMobile *)made;
+        // 0x004bce10 = cGeneralMobile(eObjType, sInitGeneralMobile*) (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile);
+        // the old "0x004cce10" stand-in address was a typo (that is mid-function). The argument is
+        // &myGenMobInit (0x005780e0), the object's base.
+        m_spawn = new cGeneralMobile(eObjType(8), &myGenMobInit);
 
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 
