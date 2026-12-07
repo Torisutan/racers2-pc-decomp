@@ -2239,6 +2239,7 @@
 [4820096, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:383 cSandyBonusGame::StateDroppingOff", "2026-11-27T09:05:49", null]
 [4820096, "src/bonusgame/SandyBonusGame.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:15:51", null]
 [4820400, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/SandyBonusGame.cpp:855 char *tp = (char *)this;"]
+[4820400, "src/bonusgame/SandyBonusGame.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T06:54:43", null]
 [4820592, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:905 cSandyBonusGame::UpdateMapHUDItems", "2026-11-27T09:05:49", null]
 [4820592, "src/bonusgame/SandyBonusGame.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:16:42", null]
 [4820960, null, "base", null, null, 98.8, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 2/80 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]

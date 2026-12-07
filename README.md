@@ -27,9 +27,9 @@ Byte-identical: **33.7 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,429 (33.7 %) | 172,064 (16.3 %) |
+| Byte-identical with the original | 2,430 (33.7 %) | 172,254 (16.3 %) |
 | Reimplemented, accepted near-match | 92 | 23,603 |
-| Written, not yet byte-identical | 739 | 329,434 |
+| Written, not yet byte-identical | 738 | 329,244 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -64,7 +64,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
 | `src/bonusgame/CCBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |
-| `src/bonusgame/SandyBonusGame.cpp` | 16/21 | 72.9 % |
+| `src/bonusgame/SandyBonusGame.cpp` | 17/21 | 78.1 % |
 | `src/boulder/BoulderSpitter.cpp` | 4/4 | 100.0 % |
 | `src/brick/BrickBuilder.cpp` | 18/30 | 31.7 % |
 | `src/brick/BrickCollision.cpp` | 4/4 | 100.0 % |
