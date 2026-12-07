@@ -1060,6 +1060,7 @@
 [4475360, "src/car/LegoCar.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoCar.cpp:2103 cLegoCar::RequestKillMotion", "2026-11-27T09:05:49", null]
 [4475360, "src/car/LegoCar.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T16:27:52", null]
 [4475392, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/car/LegoCar.cpp:480 char *b = (char *)this;"]
+[4475392, "src/car/LegoCar.cpp", "base", null, null, 85.1, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T09:32:02", "sVecDot::Dot_431ef0 view replaced by attested Vector::Dot (0x431ef0), byte-neutral. PS2 0x286f60 shape already followed; mass-share respellings (0.1f<sum, om local, operand swap) 83.1/85.1/85.1. Residual: OG's compiler temp for other->m_mass (+0x120) shifts mag slot. Remaining view: cGravitySource::NotifyImpact_70 (address-suffixed)."]
 [4476208, "src/car/LegoCar.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoCar.cpp:480 cLegoCar::PreventCollisionImpulse", "2026-11-27T09:05:49", null]
 [4476208, "src/car/LegoCar.cpp", "base", null, null, 1.0, 1.0, "BYTE-OK", "match_function_2 (golden)", "2026-11-30T09:35:32", "U-1 secondary-virtual override rewrite 30.11.2026 (members, this=+0x58 subobject)"]
 [4476272, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/car/LegoCar.cpp:480 char *b = (char *)this;"]

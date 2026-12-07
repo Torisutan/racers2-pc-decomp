@@ -1373,9 +1373,6 @@ struct sRacerShieldView {
 // 0x00431ef0 does not sit in the maths.cpp address range that owns Normalise (0x004a4c80), so its owning
 // TU -- and with it the claim that this really is Vector::Dot -- is unattested. A TU-local view commits
 // to nothing and costs nothing. [ADDRESS-NAMED; declared-only]
-struct sVecDot {
-    float Dot_431ef0(const sVecDot &other) const;   // 0x00431ef0
-};
 
 // The race/session block. ORACLE-ATTESTED as `gpRaceData` (LR2.MAP .sdata 003A16E8, Game Control.cpp);
 // the PS2 twin reaches this same block through iGpffff8578, which is what identifies it here. Field +8
@@ -1473,7 +1470,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
             mag = ((cMobilePhysics *)other)->m_mass / sum;
     }
 
-    impact = (float)sqrt(((sVecDot *)&info->impulse)->Dot_431ef0(*(sVecDot *)&info->impulse)) * mag;
+    impact = (float)sqrt(info->impulse.Dot(info->impulse)) * mag;
 
     if (((cLegoRacer *)racer)->m_shieldTexture != -1 &&
         other->IsMobile(0) &&
