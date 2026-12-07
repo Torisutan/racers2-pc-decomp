@@ -1628,6 +1628,7 @@
 [4620112, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:382 cCarBuilderManager::ClearPreBuiltCars", "2026-11-27T09:05:49", null]
 [4620112, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:57:41", null]
 [4620160, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/carbuilder/CarBuilderManager.cpp:417 char *rec = (char *)gpGameData + *(int *)((char *)this + 4) * 0x17a0 + 0x94c;"]
+[4620160, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T18:05:09", null]
 [4623920, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:291 cCarBuilderManager::End", "2026-11-27T09:05:49", null]
 [4623920, "src/carbuilder/CarBuilderManager.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-02T17:58:33", "raw-free rewrite (cCarBuilderManager modelled); slice-desync row verified via --og-lst"]
 [4625712, null, "base", null, null, 19.2, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=4, T4 insert+delete<=3, T5 skeleton>=90"]

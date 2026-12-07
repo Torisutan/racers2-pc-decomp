@@ -369,7 +369,6 @@ void cCarBuilderManager::ClearPreBuiltCars()
 // One saved-car record in the game-data garage bank. SIZE-ONLY (33b): 0x2f4 is forced by the OG's
 // `mov ecx,0xbd` + `rep movsd` (0xbd dwords), and NO fields are claimed. LoadPreBuiltCars walks the same
 // records with the same 0x2f4 stride.
-struct sSavedCarRecord { char raw[0x2f4]; };
 
 // cCarBuilderManager::StoreBuildToSavedSlot(int)  (OG 0x00467f80, 0x66 bytes, `ret 4` at 0x00467fe3 then
 // TEN `90`) -- copy the current build into the world's 8-slot saved-car bank. `slot == -1` means "first
@@ -391,29 +390,23 @@ struct sSavedCarRecord { char raw[0x2f4]; };
 //      call, which is the size-forced codegen of a 0x2f4-byte type (33b).
 void cCarBuilderManager::StoreBuildToSavedSlot(int slot)
 {
-    char *rec = (char *)gpGameData + *(int *)((char *)this + 4) * 0x17a0 + 0x94c;
+    sCarCreationData *rec = gpGameData->m_savedCars[m_world];
     if (slot == -1) {
-        // **THE LOOP ROTATION IS NOT SOURCE-CONTROLLED -- MEASURED, DO NOT RE-TRY.** Ours peels the first
-        // test (`mov edx,[edi]` / `test edx,edx`) and repeats it at the bottom; the OG is TOP-tested with
-        // an unconditional `jmp` back. Rewriting this `while` as the `for(;;)` + leading `if/break` below
-        // changed NOTHING (88.9 both ways, identical diff), and a full backend sweep -- sp5, pack, pack5,
-        // rtm -- was also invariant at 88.9. So the rotation is the optimiser's, not a spelling choice.
         int i = 0;
-        for (;;) {
-            if (*(int *)rec == 0)
+        while (1) {
+            if (rec->m_lead == 0)
                 break;
             ++i;
-            rec += 0x2f4;
+            rec++;
             if (i >= 8)
                 break;
         }
         if (i >= 8)
             return;
     } else {
-        rec += slot * 0x2f4;
+        rec += slot;
     }
-    *(sSavedCarRecord *)rec =
-        *(const sSavedCarRecord *)(*(char **)((char *)this + 0x20) + 0x1a8);
+    *rec = m_brickMgr->m_creation;
 }
 
 // cCarBuilderManager::GetStoredWheelModel(int)  (OG 0x00467ea0, 0x10 bytes)

@@ -1,6 +1,7 @@
 #ifndef LR2_BRICKBUILDER_H
 #define LR2_BRICKBUILDER_H
 
+#include "RaceData.h"   // sCarCreationData (the +0x1a8 creation wrapper)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
 // Brick Builder.cpp — cBrickManager (the car-builder brick placement + collision grid).
@@ -86,7 +87,10 @@ struct cBrickManager : cObject {
     // ChangeBrickToNewUniqueBlock, which reads its block count at +0x27a0c and indexes its per-block
     // records (stride 0x13c) through it. Split out of the existing padding, so nothing moves.
     cLegoUniqueBlocks *uniqueBlocks;   // +0x1a0
-    char           _pad1[0x49c - 0x1a4];
+    int            field_1a4;          // +0x1a4
+    // +0x1a8 -- the creation wrapper StoreOutCarCreationData packs the build into (0x2f4 bytes, ends at +0x49c).
+    // cCarBuilderManager::StoreBuildToSavedSlot copies it whole into gpGameData->m_savedCars. Name [inferred].
+    sCarCreationData m_creation;       // +0x1a8
     int            escapeReady;        // +0x49c (set to 1 once the escape list is built)
     int            escapeCount;        // +0x4a0
     cLegoBrickObject *escapeList[(0x544 - 0x4a4) / 4];   // +0x4a4  (the built escape list; filled from currentBrick)
