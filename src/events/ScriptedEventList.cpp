@@ -83,12 +83,6 @@ struct cEvSoundSys {
 };
 // Event objects in the collected-event array @+0x5b8: ShutDownObject fires vtable slot 2 (byte 8) then deletes each.
 struct cEvEventObj { virtual void e0(); virtual void e1(); virtual void Teardown(); };  // slot 2 (byte 8)
-// The two cSplineLinker sub-objects @+0xa1c/+0xa20: slot 7 (byte 0x1c) reset, then scalar-deleting-dtor (slot 0).
-struct cEvLinker {
-    virtual void ScalarDtor(int flag);   // slot 0
-    virtual void l1(); virtual void l2(); virtual void l3(); virtual void l4(); virtual void l5(); virtual void l6();
-    virtual void Reset();                // slot 7 (byte 0x1c)
-};
 
 // cEventList::ShutDownObject()  (OG 0x0047f330, 0xe4 bytes; PS2 0x2d6d10) -- tear the event list down: base teardown;
 // Shutdown each of the 12 cScriptActor records in the actor array (@+0x6c, stride 0x94, BACKWARD from 0x65c); for each
@@ -99,56 +93,26 @@ void cEventList::ShutDownObject()
 {
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 
-    int off = 0x65c;
-    do {
-        ((cScriptActor *)(*(char **)((char *)this + 0x6c) + off))->Shutdown();
-        off -= 0x94;
-    } while (off >= 0);
+    int i;
+    for (i = 11; i >= 0; i--)
+        m_actors[i].Shutdown();
 
-    int i = eventCount - 1;
-    if (i >= 0) {
-        cEvEventObj **p = (cEvEventObj **)((char *)this + i * 4 + 0x5b8);
-        int n = i + 1;
-        do {
-            (*p)->Teardown();
-            p--;
-        } while (--n != 0);
-    }
+    for (i = eventCount - 1; i >= 0; i--)
+        ((cEvEventObj *)events[i])->Teardown();
 
-    i = eventCount - 1;
-    if (i >= 0) {
-        void **p = (void **)((char *)this + i * 4 + 0x5b8);
-        int n = i + 1;
-        do {
-            operator delete(*p);
-            p--;
-        } while (--n != 0);
-    }
+    for (i = eventCount - 1; i >= 0; i--)
+        operator delete(events[i]);
 
     cEvSoundSys *ss = (cEvSoundSys *)cSoundInterface::GetSoundSystem(1);
-    int j = m_numSounds - 1;
-    if (j >= 0) {
-        void **q = (void **)((char *)this + j * 0xa8 + 0x118);
-        int m = j + 1;
-        do {
-            ss->StopEmitter(*q);
-            q = (void **)((char *)q - 0xa8);
-        } while (--m != 0);
+    for (i = m_numSounds - 1; i >= 0; i--)
+        ss->StopEmitter(m_sounds[i].emitter);
+
+    for (i = 1; i >= 0; i--) {
+        m_linkers[i]->ShutDownObject();
+        delete m_linkers[i];
     }
 
-    char *s = (char *)this + 0xa20;
-    int k = 2;
-    do {
-        (*(cEvLinker **)s)->Reset();
-        cEvLinker *lk = *(cEvLinker **)s;
-        if (lk != 0)
-            lk->ScalarDtor(1);
-        s -= 4;
-    } while (--k != 0);
-
-    char *arr = *(char **)((char *)this + 0x6c);
-    if (arr != 0)
-        operator delete(arr - 4);
+    delete[] m_actors;
 }
 
 // cEventList::GetActorSkeleton(int) const  (OG 0x004801a0, 0x13 bytes; PS2 0x2d8310) -- return the skeleton
@@ -413,43 +377,35 @@ extern "C" int *EventListDestroyGate();
 // OG: push ebx/ebp/esi/edi; mov edi,[esp+20]; cmp byte [edi],0/jz; mov eax,[count]; mov [esp+20],0 ...
 cEventList *cEventList::Create(sFileName &name)
 {
-    char *n = (char *)&name;
-    if (*n == 0)
+    if (name.name[0] == 0)
         return 0;
 
-    int i = 0;
     cEventList **p = m_pListsLoaded;
-    if (m_numLoaded > 0) {
-        while (1) {
-            char *c = (char *)p[0] + 0xa40;
-            int j = 0;
-            while (1) {
-                char raw = n[j];
-                char b = *c;
-                char a = raw;
-                if (a > 96 && a < 123) a &= 0xdf;
-                if (b > 96 && b < 123) b &= 0xdf;
-                if (a != b)
-                    break;
-                if (raw == 0)
-                    return m_pListsLoaded[i];
-                j++;
-                c++;
-                if (j >= 128)
-                    return m_pListsLoaded[i];
+    for (int i = 0; i < m_numLoaded; i++) {
+        int same = 1;
+        for (int j = 0; j < 128; j++) {
+            char raw = name.name[j];
+            char b = (*p)->scriptName[j];
+            char a = raw;
+            if (a >= 'a' && a <= 'z') a &= 0xdf;
+            if (b >= 'a' && b <= 'z') b &= 0xdf;
+            if (a != b) {
+                same = 0;
+                break;
             }
-            i++;
-            p++;
-            if (i >= m_numLoaded)
+            if (raw == 0)
                 break;
         }
+        if (same)
+            return m_pListsLoaded[i];
+        p++;
     }
 
     cEventListVt *e = (cEventListVt *)new cEventListAlloc(name);
-    int *f = (int *)((char *)e + 8);
+    unsigned int *f = &((cEventList *)e)->m_objControl;
     *f |= 0x400000;
     e->InitialiseObject();
-    int v = *f;
+    unsigned int v = *f;
     if ((v & 4) != 4)
         v |= 4;
     *f = v;
@@ -468,17 +424,16 @@ cEventList *cEventList::Create(sFileName &name)
 // OG: push ebx/esi/edi; mov edi,[esp+16]; cmp byte [edi],0/jz; mov eax,[count]; mov esi,[eax*4+base]...
 void cEventList::Destroy(sFileName &name)
 {
-    char *n = (char *)&name;
-    if (*n == 0)
+    if (name.name[0] == 0)
         return;
     cEventListVt *top = (cEventListVt *)m_pListsLoaded[m_numLoaded - 1];
     int i = 0;
     for (;;) {
-        char raw = n[i];
-        char b = ((char *)top)[i + 0xa40];
+        char raw = name.name[i];
+        char b = ((cEventList *)top)->scriptName[i];
         char a = raw;
-        if (a > 96 && a < 123) a &= 0xdf;
-        if (b > 96 && b < 123) b &= 0xdf;
+        if (a >= 'a' && a <= 'z') a &= 0xdf;
+        if (b >= 'a' && b <= 'z') b &= 0xdf;
         if (a != b) {
             if (EventListDestroyGate()[3] == 0)
                 return;
@@ -549,7 +504,7 @@ void cEventList::FlushPositionEvents()
         }
         if (m_skipEnabled != 0) {
             unsigned int buttons =
-                ((cSecondaryControls *)*(void **)((char *)g_secondaryManager + 0x78))->ReadButtons() & 0x202;
+                g_secondaryManager->m_controls->ReadButtons() & 0x202;
             if (buttons == 0) {
                 if (m_skipArmed == 0)
                     m_skipArmed = 1;
@@ -589,7 +544,7 @@ extern float g_3_5332e4;    // 0x005332e4 (= 3.0f)   top speed multiplier
 //                 which is applied BOTH to the caller's delta (by reference) and to the list's own speed.
 void cEventList::ProcessFastForward(float &dt)
 {
-    int held = ((cSecondaryControls *)*(void **)((char *)g_secondaryManager + 0x78))->ReadButtons() & 1;
+    int held = g_secondaryManager->m_controls->ReadButtons() & 1;
 
     switch (m_ffState) {
     case 0:

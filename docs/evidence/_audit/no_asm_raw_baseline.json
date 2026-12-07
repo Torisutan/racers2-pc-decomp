@@ -87,10 +87,6 @@
   "src/effects/Sparkles.cpp": {
    "OFFSET": 6
   },
-  "src/events/ScriptedEventList.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 9
-  },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },

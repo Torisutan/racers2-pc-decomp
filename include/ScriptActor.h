@@ -13,6 +13,9 @@ struct Quaternion;   // added 42c for SetOrientation's PS2-attested parameter ty
 struct cScriptActor {
     // --- layout (02.12.2026). Stride 0x94 = cEventList's actor array (new[] cookie, End/Start/UpdateActors
     // stepping). Offsets from the Script Actor.cpp bodies; names [inferred] from use. ---
+    // Empty inline destructor: PS2 __dt__12cScriptActorFv 0x2d6cc0 is the weak (header) copy, and
+    // cEventList::ShutDownObject's `delete[] m_actors` frees through the new[] count cookie (PC: arr-4).
+    ~cScriptActor() {}
     cSkeleton *m_skeleton;          // +0x00  SetSkeleton; cEventList::GetActorSkeleton
     int   m_actorType;              // +0x04  factory actor id (Initialise NewActor / Shutdown DeleteActor;
                                     //        7/8 = podium actors, StartScript/SetupPodiumActor)
