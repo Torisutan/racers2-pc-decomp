@@ -50,8 +50,7 @@
    "OFFSET": 1
   },
   "src/carbuilder/CarBuilderManager.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 19
+   "OFFSET": 10
   },
   "src/circularthing/CircularThing.cpp": {
    "OFFSET": 75

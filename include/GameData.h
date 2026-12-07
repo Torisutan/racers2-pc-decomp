@@ -8,6 +8,7 @@
 // Game Control.cpp include this header (StoryControl.h re-exports it for existing includers).
 
 #include "CharacterInfo.h"
+#include "RaceData.h"   // sCarCreationData (the saved-car bank records)
 #include "PlayerName.h"   // sPlayerName -- m_names[] is a by-value member array now
 #include "LegoControllerMappings.h"   // sLegoControllerMappings -- m_mappings[2] is by value
 #include <stddef.h>   // offsetof (layout guards)
@@ -74,7 +75,11 @@ struct sGameData {
     cBestTimes     m_bestTimes;            // +0x244 (0x690 bytes; cHUD::SetRecordText)
     // [inferred] two saved builder characters, PAL SetUpMiniFig 0x271950.
     // PC Menu Begin iterates exactly two records at +0x7f6c, stride 0x10.
-    char _unrecovered8d4[0x7f6c - 0x8d4];
+    char _unrecovered8d4[0x94c - 0x8d4];
+    // +0x94c  the saved-car (garage) bank: 8 sCarCreationData records per world, 5 worlds (0x17a0 per world,
+    //        0x2f4 per record; exactly fills +0x94c..+0x7f6c). PS2 LoadPreBuiltCars 0x26d890 walks it with
+    //        the 0xbd-int record stride; PC LoadPreBuiltCars/StoreBuildToSavedSlot by world*0x17a0. Name [inferred].
+    sCarCreationData m_savedCars[5][8];
     sCharacterInfo m_characters[2];       // +0x7f6c
     void SetPlayerName(const sPlayerName& name, int i);   // 0x0040ad30  store name[i] + notify the sink
 };
@@ -89,6 +94,7 @@ struct sGameData {
 // reads 0x0053e3c0. Formerly `g_gameData`, plus per-TU aliases `g_lockDataOwner` (StoryControl.h) and
 // `g_serverNamePrefix` (NetworkControl.h), both collapsed onto this one symbol.
 typedef char _chk_sGameData_mappings[(offsetof(sGameData, m_mappings) == 0xb4) ? 1 : -1];
+typedef char _chk_sGameData_saved[(offsetof(sGameData, m_savedCars) == 0x94c) ? 1 : -1];
 typedef char _chk_sGameData_trackLock[(offsetof(sGameData, m_runtimeTrackLock) == 0x220) ? 1 : -1];
 extern sGameData* gpGameData;   // 0x0053e3bc  [name attested: LR2.MAP .sdata, Game Control.cpp]
 

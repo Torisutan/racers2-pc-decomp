@@ -1624,6 +1624,7 @@
 [4619936, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:445 cCarBuilderManager::GetStoredWheelModel", "2026-11-27T09:05:49", null]
 [4619936, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:57:40", null]
 [4619952, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/carbuilder/CarBuilderManager.cpp:332 *(int *)((char *)this + 0x28) = 0;"]
+[4619952, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T17:58:38", null]
 [4620112, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:382 cCarBuilderManager::ClearPreBuiltCars", "2026-11-27T09:05:49", null]
 [4620112, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:57:41", null]
 [4620160, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/carbuilder/CarBuilderManager.cpp:417 char *rec = (char *)gpGameData + *(int *)((char *)this + 4) * 0x17a0 + 0x94c;"]

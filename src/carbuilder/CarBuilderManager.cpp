@@ -315,36 +315,27 @@ void cCarBuilderManager::End()
 // into +0x2c. Body-confirmed 1:1 against the twin, which names both index tables.
 void cCarBuilderManager::LoadPreBuiltCars()
 {
-    *(int *)((char *)this + 0x28) = 0;
-    *(int *)((char *)this + 0x2c) = 0;
-    // `world` is NOT cached across the two sections: the OG re-reads [ecx+4] for the second one. The two
-    // reads here are adjacent so MSVC CSEs them into the single `shl eax,2` the OG shares between tables.
-    int first = FirstCarsPerWorld[*(int *)((char *)this + 4)];
-    int last = first + NumCarsPerWorld[*(int *)((char *)this + 4)] - 1;
+    m_numPreBuiltCars = 0;
+    m_numGarageCars = 0;
+    int first = FirstCarsPerWorld[m_world];
+    int last = first + NumCarsPerWorld[m_world] - 1;
     int n = 0;
     if (first <= last) {
-        // DOWN-counting trip counter (the OG's `dec eax; jnz`), with the total kept for the second section.
-        int cnt = last - first + 1;
-        n = cnt;
-        int *src = (int *)((char *)gTheGameManager.m_secondaryMgr + 0x180 + first * 4);
-        int *dst = (int *)((char *)this + 0x34);
-        do {
-            *dst++ = *src++;
-            *(int *)((char *)this + 0x28) = *(int *)((char *)this + 0x28) + 1;
-            cnt--;
-        } while (cnt != 0);
-    }
-    int *rec = (int *)((char *)gpGameData + *(int *)((char *)this + 4) * 0x17a0 + 0x94c);
-    int *out = (int *)((char *)this + 0x34 + n * 4);
-    int i = 8;
-    do {
-        if (*rec != 0) {
-            *out++ = (int)rec;
-            *(int *)((char *)this + 0x2c) = *(int *)((char *)this + 0x2c) + 1;
+        sBrickCreationWrapper **src = &gTheGameManager.m_secondaryMgr->m_carCreationData[first];
+        for (int c = first; c <= last; c++, src++) {
+            m_cars[n] = (int)*src;
+            n++;
+            m_numPreBuiltCars++;
         }
-        rec += 0xbd;
-        i--;
-    } while (i != 0);
+    }
+    sCarCreationData *rec = gpGameData->m_savedCars[m_world];
+    for (int i = 0; i < 8; i++, rec++) {
+        if (rec->m_lead != 0) {
+            m_cars[n] = (int)rec;
+            n++;
+            m_numGarageCars++;
+        }
+    }
 }
 
 // cCarBuilderManager::ClearPreBuiltCars()  (OG 0x00467f50, 0x23 bytes, `ret` at 0x00467f72 then THIRTEEN
