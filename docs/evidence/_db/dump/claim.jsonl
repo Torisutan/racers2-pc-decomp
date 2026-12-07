@@ -1,8 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x0045dc70", "duo-b", "implement spline member per MAP ordering evidence", "2026-12-07T12:45:12", "2026-12-07T15:15:12"]
-["0x004AA3C0", "duo-b", "implement cRenderObject::SetDistanceScalar PC helper", "2026-12-07T13:09:37", "2026-12-07T15:39:37"]
-["0x004D1D90", "duo-b", "implement cSpline::GetPointAtDistance", "2026-12-07T12:48:45", "2026-12-07T15:18:45"]
-["hdr:Spline.h", "duo-b", "declare cSpline::GetPointAtDistance", "2026-12-07T12:48:38", "2026-12-07T15:18:38"]
-["src/camera/CinematicSpline.cpp", "duo-b", "implement unclaimed spline member at 0x0045dc70", "2026-12-07T12:45:08", "2026-12-07T15:15:08"]
-["src/renderobject/RenderObject.cpp", "duo-b", "implement cRenderObject::SetDistanceScalar PC helper", "2026-12-07T13:09:30", "2026-12-07T15:39:30"]
-["src/splines/Splines.cpp", "duo-b", "implement cSpline::GetPointAtDistance", "2026-12-07T12:48:32", "2026-12-07T15:18:32"]
