@@ -27,9 +27,9 @@ Byte-identical: **33.4 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,410 (33.4 %) | 169,310 (16.0 %) |
+| Byte-identical with the original | 2,411 (33.4 %) | 169,536 (16.0 %) |
 | Reimplemented, accepted near-match | 87 | 22,767 |
-| Written, not yet byte-identical | 763 | 333,024 |
+| Written, not yet byte-identical | 762 | 332,798 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -212,7 +212,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitionerStatic.cpp` | 10/10 | 100.0 % |
 | `src/patches/Patches.cpp` | 2/2 | 100.0 % |
 | `src/pause/Pause.cpp` | 14/14 | 100.0 % |
-| `src/physics/RigidPhysics.cpp` | 10/24 | 18.4 % |
+| `src/physics/RigidPhysics.cpp` | 11/24 | 23.8 % |
 | `src/pits/ThePits.cpp` | 8/8 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |

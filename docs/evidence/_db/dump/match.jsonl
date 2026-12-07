@@ -2301,6 +2301,7 @@
 [4878016, "src/physics/RigidPhysics.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/physics/RigidPhysics.cpp:154 cMobilePhysics::GetRelativeAttachedPos", "2026-11-27T09:05:49", null]
 [4878016, "src/physics/RigidPhysics.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T12:54:04", "skeleton spine 27.11.2026"]
 [4878080, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/physics/RigidPhysics.cpp:177 if (((cAttachedProvider *)*(void **)((char *)this + 0xa4))->Slot0(0) == 0) {"]
+[4878080, "src/physics/RigidPhysics.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T00:52:38", null]
 [4878400, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/physics/RigidPhysics.cpp:231 int *q = (int *)((cAttachedProvider *)*(void **)((char *)this + 0xa4))->GetSourceQ();"]
 [4878400, "src/physics/RigidPhysics.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T00:07:03", null]
 [4878528, "src/physics/RigidPhysics.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/physics/RigidPhysics.cpp:260 cMobilePhysics::SetAttachedPos", "2026-11-27T09:05:49", null]

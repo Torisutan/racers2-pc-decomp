@@ -358,19 +358,14 @@ void cMobilePhysics::GetOffsetFromParentVelWS(Vector &offset, Vector &velWS)
     Vector r = offset;
     cMobilePhysics *p = m_parentPhysics;
     r *= *p->GetRotationMat();
-    // THE CROSS PRODUCT IS COMPUTED AND STORED IN FULL BEFORE THE LINEAR VELOCITY IS ADDED -- the OG keeps
-    // all three components on the x87 stack, stores them, and only then folds in `v` (the 33m
-    // accumulate-then-copy-out shape). Writing `cross + v` per component in one expression schedules the
-    // first `fadd [esi+0xc0]` far too early.
-    // SOURCE ORDER x, y, z IS CORRECT AND WAS MEASURED: reordering the stores to the OG's emitted z, x, y
-    // made it WORSE (90.1 -> 79.4). The OG's order is a SCHEDULER artifact of keeping cross.x on the x87
-    // stack and spilling cross.y, not a source-level reordering -- do not chase it again.
-    velWS.x = r.z * p->m_angVel.y - r.y * p->m_angVel.z;
-    velWS.y = r.x * p->m_angVel.z - r.z * p->m_angVel.x;
+    // PS2 0x215800 shape: cross product stored z, x, y (x and y held, z stored straight away), then the
+    // linear velocity added (inline Vector::operator+=). Matches the OG's late x/y stores.
+    float cx = r.z * p->m_angVel.y - r.y * p->m_angVel.z;
+    float cy = r.x * p->m_angVel.z - r.z * p->m_angVel.x;
     velWS.z = r.y * p->m_angVel.x - r.x * p->m_angVel.y;
-    velWS.x += p->m_vel.x;
-    velWS.y += p->m_vel.y;
-    velWS.z += p->m_vel.z;
+    velWS.x = cx;
+    velWS.y = cy;
+    velWS += p->m_vel;
 }
 
 // Function-local scratch matrix (@0x005790e0): trivial ctor, non-trivial dtor -> its only init glue is the
