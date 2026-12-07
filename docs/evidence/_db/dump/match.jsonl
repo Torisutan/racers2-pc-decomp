@@ -364,6 +364,7 @@
 [4299024, "src/menu_items/MenuItems.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_items/MenuItems.cpp:149 auto_inline", "2026-11-27T09:48:06", null]
 [4299024, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:13", null]
 [4299072, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:95 cOverlay **arrows = (cOverlay **)((char *)this + 4);"]
+[4299072, "src/menu_items/MenuItems.cpp", "base", null, null, 50.3, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T06:53:43", "raw-free (stale FLOOR-RAW). PS2 0x2a7e20 single-exit/if-else shape measured 27.7 (PC keeps the early returns + idx-stepped loop). Residual regalloc (EBP=0 found/null constant, result spilled)."]
 [4299264, "src/menu_items/MenuItems.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_items/MenuItems.cpp:74 cMenuItem::SetClipWindow", "2026-11-27T09:05:49", null]
 [4299264, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:14", null]
 [4299312, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:248 void **slot = (void **)((char *)this + 0x6c);"]
