@@ -150,39 +150,33 @@ extern "C" double sqrt(double);
 // +0x218..+0x220) that has not already been hit this discharge (per-racer flag array at +0x1bc) is
 // flagged and takes the shock, at DOUBLE damage during the early stages (stage < 3).
 // Returns 1 if anyone was hit.
+// Shape from PS2 0x302050: counted for-loop indexing m_racers[i] / m_hit[i], a single ret, the centre
+// copied into a local Vector. The hoisted `amount` local is UNEVIDENCED (PS2 converts in each arm).
+// NEAR-OK 99.5: the OG also stores d.z back to the local (one extra fst).
 int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
 {
-    int  n   = gpRaceData->m_numRacers;
-    int  hit = 0;
-    if (n > 0) {
-        int *flag = m_hit;
-        do {
-            cLegoRacer *racer = gpRaceData->m_racers[flag - m_hit];
-            if (racer != 0 && racer != m_target) {
-                float cx = m_centre.x;
-                float cy = m_centre.y;
-                float cz = m_centre.z;
-                Vector *rp = racer->m_mobile->GetPosition();
-                cx = cx - rp->x;
-                cy = cy - rp->y;
-                cz = cz - rp->z;
-                if ((float)sqrt(cx * cx + cy * cy + cz * cz) <= m_radius
-                 && *flag == 0) {
-                    float amount = (float)damage;
-                    *flag = 1;
-                    if (stage < 3)
-                        racer->HitRacerWithWeapon(6, amount + amount, 0);
-                    else
-                        racer->HitRacerWithWeapon(6, amount, 0);
-                    hit = 1;
-                }
+    int ret = 0;
+    int n = gpRaceData->m_numRacers;
+    for (int i = 0; i < n; i++) {
+        cLegoRacer *racer = gpRaceData->m_racers[i];
+        if (racer != 0 && racer != m_target) {
+            Vector d = m_centre;
+            Vector *rp = racer->m_mobile->GetPosition();
+            d.x = d.x - rp->x;
+            d.y = d.y - rp->y;
+            d.z = d.z - rp->z;
+            if ((float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z) <= m_radius && m_hit[i] == 0) {
+                float amount = (float)damage;
+                m_hit[i] = 1;
+                if (stage < 3)
+                    racer->HitRacerWithWeapon(6, amount + amount, 0);
+                else
+                    racer->HitRacerWithWeapon(6, amount, 0);
+                ret = 1;
             }
-            flag++;
-            n--;
-        } while (n != 0);
-        return hit;
+        }
     }
-    return 0;
+    return ret;
 }
 
 
