@@ -134,7 +134,7 @@
    "OFFSET": 5
   },
   "src/lightning/Lightning.cpp": {
-   "OFFSET": 16
+   "OFFSET": 1
   },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,

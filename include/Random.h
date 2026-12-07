@@ -44,6 +44,16 @@ struct cRandomWrapper {
     unsigned int m_netSeed[2];   // +0x40, +0x44  [inferred name]
     int m_randomEnabled;         // +0x48 [inferred]: UseNemesis tests this before drawing from a0
     static cRandomWrapper *GetRandomWrapper();   // 0x004b99b0
+    // LR2.MAP `GetNonCriticalRandFloat__14cRandomWrapperFv (func,multidef)` (Rain.cpp copy PS2 0x2f3130): a
+    // header inline. Steps the SECOND full stream (a1) and returns its bit-stuffed float minus 1.0, i.e. [0,1).
+    float GetNonCriticalRandFloat()
+    {
+        sRStreamFull &r = a1;
+        r.m_state = r.m_mult * r.m_state + r.m_inc;
+        union { unsigned int u; float f; } b;
+        b.u = (r.m_mask & r.m_state) | r.m_biasBits;
+        return b.f - 1.0f;
+    }
 };
 typedef char _chk_cRandomWrapper_size[(sizeof(cRandomWrapper) == 0x4c) ? 1 : -1];
 

@@ -140,92 +140,50 @@ void GetBezierPoint(const Vector *pts, int n, float t, Vector &out);
 // registration for the array destructor.
 void cLightningThread::UpdateBezier(int rebuild)
 {
-    char *t = (char *)this;
-    if (*(int *)(t + 0x600) == 0) {
+    if (framesLeft == 0) {
+        float t = 0.0f;
+        float step = 1.0f / (float)(init->pointCount - 1);
+        float inv = 1.0f / (float)interpolationFrames;
         static Vector ControlPoints[8];
 
-        int count = *(int *)(*(int *)(t + 0x60c) + 0x50);
-        float step = g_one52f2d0 / (float)(count - 1);
-        float inv = g_one52f2d0 / (float)*(int *)(t + 0x604);
-        float spread = *(float *)(*(int *)(t + 0x60c) + 0x5c);
-        float half = spread * g_half52f408;
+        float spread = init->spread;
+        float half = spread * 0.5f;
+        for (int c = 0; c < 8; c++) {
+            ControlPoints[c].x = spread * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - half;
+            ControlPoints[c].y = 0.0f;
+            ControlPoints[c].z = spread * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - half;
+        }
 
-        float *cp = (float *)&ControlPoints[0].y;
-        do {
-            cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
-            unsigned int *c = (unsigned int *)r;
-            unsigned int s = c[9] * c[5] + c[6];
-            c[9] = s;
-            union { unsigned int u; float f; } b0;
-            b0.u = (c[8] & s) | c[7];
-            cp[-1] = (b0.f - g_one52f2d0) * spread - half;
-            cp[0] = 0.0f;
-            r = cRandomWrapper::GetRandomWrapper();
-            c = (unsigned int *)r;
-            s = c[5] * c[9] + c[6];
-            c[9] = s;
-            union { unsigned int u; float f; } b1;
-            b1.u = (c[8] & s) | c[7];
-            cp[1] = (b1.f - g_one52f2d0) * spread - half;
-            cp = cp + 3;
-        } while (cp < (float *)&ControlPoints[8].y);
-
-        unsigned int old = *(unsigned int *)(t + 0x608);
-        unsigned int cur = old ^ 1;
-        *(unsigned int *)(t + 0x608) = cur;
-        Vector *prev = (Vector *)(t + old * 0x180);
-
-        float u = 0.0f;
+        curveIndex ^= 1;
+        Vector *next = bezier[curveIndex];
+        Vector *prev = bezier[curveIndex ^ 1];
         if (rebuild == 1) {
-            int i = 0;
-            if (0 < count) {
-                do {
-                    GetBezierPoint(ControlPoints, 8, u, *prev);
-                    u = step + u;
-                    i++;
-                    prev++;
-                } while (i < count);
-            }
-            prev = (Vector *)(t + (*(unsigned int *)(t + 0x608) ^ 1) * 0x180);
-        }
-
-        u = 0.0f;
-        int i = 0;
-        if (0 < count) {
-            float *dst = (float *)(t + 0x480);
-            Vector *nxt = (Vector *)(t + cur * 0x180);
-            do {
-                GetBezierPoint(ControlPoints, 8, u, *nxt);
-                dst[-0x60] = ((float *)prev)[0];
-                dst[-0x5f] = ((float *)prev)[1];
-                dst[-0x5e] = ((float *)prev)[2];
-                i++;
-                dst[0] = (((float *)nxt)[0] - ((float *)prev)[0]) * inv;
-                dst[1] = 0.0f;
-                dst[2] = (((float *)nxt)[2] - ((float *)prev)[2]) * inv;
-                u = step + u;
-                dst = dst + 3;
-                nxt++;
+            for (int i = 0; i < init->pointCount; i++) {
+                GetBezierPoint(ControlPoints, 8, t, *prev);
+                t += step;
                 prev++;
-            } while (i < count);
+            }
+            prev = bezier[curveIndex ^ 1];
         }
-        *(int *)(t + 0x600) = *(int *)(t + 0x604);
-        return;
-    }
 
-    int i = 0;
-    int count = *(int *)(*(int *)(t + 0x60c) + 0x50);
-    if (0 < count) {
-        float *p = (float *)(t + 0x304);
-        do {
-            i++;
-            p[-1] = p[0x5f] + p[-1];
-            p[0] = p[0x60] + p[0];
-            p[1] = p[0x61] + p[1];
-            p = p + 3;
-        } while (i < count);
+        t = 0.0f;
+        for (int i = 0; i < init->pointCount; i++) {
+            GetBezierPoint(ControlPoints, 8, t, *next);
+            t += step;
+            interpolated[i] = *prev;
+            delta[i].x = inv * (next->x - prev->x);
+            delta[i].y = 0.0f;
+            delta[i].z = inv * (next->z - prev->z);
+            next++;
+            prev++;
+        }
+        framesLeft = interpolationFrames;
+    } else {
+        for (int i = 0; i < init->pointCount; i++) {
+            interpolated[i] += delta[i];
+        }
+        framesLeft--;
     }
-    *(int *)(t + 0x600) = *(int *)(t + 0x600) - 1;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -268,53 +226,50 @@ struct cLightningVB {
 // Those are commutative sums, so the asymmetry is the fld order and nothing else.
 void cLightningThread::UpdateVertexBuffer()
 {
-    char *t = (char *)this;
-    if (*(int *)(t + 0x7c4) != 0)
+    if (verticesUpdated != 0)
         return;
 
-    cLightningVB *vb = *(cLightningVB **)(*(char **)(t + 0x7c8) + 0xc);
+    cLightningVB *vb = (cLightningVB *)renderGroup->fc;
 
-    float w = *(float *)(*(char **)(t + 0x60c) + 0x54);
-    *(float *)(t + 0x790) = w * *(float *)(t + 0x790);
-    *(float *)(t + 0x794) = w * *(float *)(t + 0x794);
-    *(float *)(t + 0x798) = w * *(float *)(t + 0x798);
-
-    // RE-READ: the OG reloads +0x60c and its +0x54 for the second vector rather than reusing w.
-    float w2 = *(float *)(*(char **)(t + 0x60c) + 0x54);
-    *(float *)(t + 0x79c) = w2 * *(float *)(t + 0x79c);
-    *(float *)(t + 0x7a0) = w2 * *(float *)(t + 0x7a0);
-    *(float *)(t + 0x7a4) = w2 * *(float *)(t + 0x7a4);
+    float w = init->width;
+    offsetA.x = offsetA.x * w;
+    offsetA.y = offsetA.y * w;
+    offsetA.z = offsetA.z * w;
+    w = init->width;
+    offsetB.x = offsetB.x * w;
+    offsetB.y = offsetB.y * w;
+    offsetB.z = offsetB.z * w;
 
     if (vb->Lock(0, 0, 1, 0) == 1) {
         char *p = vb->GetBase(0);
         p = p + vb->GetOffset();
         int stride = vb->GetStride();
-        int n = *(int *)(*(char **)(t + 0x60c) + 0x50);
-        float *q = (float *)(t + 0x610);
+        int n = init->pointCount;
+        Vector *q = points;
         if (n > 0) {
             do {
-                *(float *)(p + 0) = q[0] + *(float *)(t + 0x790);
-                q += 3;                       // advanced EARLY, mid-vertex, as the OG does
-                *(float *)(p + 4) = *(float *)(t + 0x794) + q[-2];
-                *(float *)(p + 8) = q[-1] + *(float *)(t + 0x798);
+                *(float *)(p + 0) = q->x + offsetA.x;
+                q++;                          // advanced EARLY, mid-vertex, as the OG does
+                *(float *)(p + 4) = offsetA.y + q[-1].y;
+                *(float *)(p + 8) = q[-1].z + offsetA.z;
                 p += stride;
-                *(float *)(p + 0) = q[-3] - *(float *)(t + 0x790);
-                *(float *)(p + 4) = q[-2] - *(float *)(t + 0x794);
-                *(float *)(p + 8) = q[-1] - *(float *)(t + 0x798);
+                *(float *)(p + 0) = q[-1].x - offsetA.x;
+                *(float *)(p + 4) = q[-1].y - offsetA.y;
+                *(float *)(p + 8) = q[-1].z - offsetA.z;
                 p += stride;
-                *(float *)(p + 0) = q[-3] + *(float *)(t + 0x79c);
-                *(float *)(p + 4) = *(float *)(t + 0x7a0) + q[-2];
-                *(float *)(p + 8) = *(float *)(t + 0x7a4) + q[-1];
+                *(float *)(p + 0) = q[-1].x + offsetB.x;
+                *(float *)(p + 4) = offsetB.y + q[-1].y;
+                *(float *)(p + 8) = offsetB.z + q[-1].z;
                 p += stride;
-                *(float *)(p + 0) = q[-3] - *(float *)(t + 0x79c);
-                *(float *)(p + 4) = q[-2] - *(float *)(t + 0x7a0);
-                *(float *)(p + 8) = q[-1] - *(float *)(t + 0x7a4);
+                *(float *)(p + 0) = q[-1].x - offsetB.x;
+                *(float *)(p + 4) = q[-1].y - offsetB.y;
+                *(float *)(p + 8) = q[-1].z - offsetB.z;
                 p += stride;
             } while (--n);
         }
         vb->Unlock(1);
     }
-    *(int *)(t + 0x7c4) = 1;
+    verticesUpdated = 1;
 }
 
 // cLightning::UpdateObject(float)  (OG 0x004fda30, 0xe3; PS2 0x00371a90, vtable slot 6) -- tick every
@@ -342,35 +297,23 @@ void cLightningThread::UpdateVertexBuffer()
 //  (7) `dt` IS DEAD -- never read, only balanced by `ret 4`.
 int cLightning::UpdateObject(float dt)
 {
-    union { unsigned int u; float f; } b;
-
-    cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
-    unsigned int *c = (unsigned int *)&r->a1;
-    unsigned int s = c[0] * c[4] + c[1];
-    c[4] = s;
-    b.u = (c[3] & s) | c[2];
-    float scaled = (b.f - g_one52f2d0) * descriptor.particleSize;
+    float scaled = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * descriptor.particleSize;
     float flicker = scaled + descriptor.particleSize;
 
     for (int i = 0; i < descriptor.threadCount; ++i)
         threads[i].Update();
 
-    char **pp = (char **)((char *)this + 0x20b8);
+    cParticle **pp = particles;
     for (int n = 2; n != 0; --n, ++pp) {
-        char *p = *pp;
+        cParticle *p = *pp;
         if (p != 0) {
-            *(float *)(p + 0x38) = flicker;
-            *(float *)(p + 0x3c) = flicker;
+            p->m_f38 = flicker;
+            p->m_f3c = flicker;
         }
     }
 
-    if (descriptor.toggleChance != g_one52f2d0) {
-        r = cRandomWrapper::GetRandomWrapper();
-        c = (unsigned int *)&r->a1;
-        s = c[0] * c[4] + c[1];
-        c[4] = s;
-        b.u = (c[3] & s) | c[2];
-        if (b.f - g_one52f2d0 < descriptor.toggleChance)
+    if (descriptor.toggleChance != 1.0f) {
+        if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() < descriptor.toggleChance)
             visible ^= 1;
     }
     return 0;
