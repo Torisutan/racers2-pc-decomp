@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:BuilderCommon.h", "opus-lead", null, "2026-12-07T17:20:12", "2026-12-07T19:50:12"]
+["src/builder/BuilderCommon.cpp", "opus-lead", null, "2026-12-07T17:20:09", "2026-12-07T19:50:09"]

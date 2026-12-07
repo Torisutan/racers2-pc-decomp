@@ -973,13 +973,12 @@ extern float  g_IconObjectCamFov;               // 0x005326a0  = 80.0f
 // which is why the OG pushes its address (`push 0x570c70`) instead of a local's.
 void cScrollingMenu::SetUpCamera()
 {
-    char *t = (char *)this;
     // NOT cached in a local: the OG re-reads the camera pointer at ALL FOUR dispatches
     // (`mov ecx,[esi+0x1ec0]` four separate times) and computes its address INSIDE the guard. Caching
     // it hoists the `lea` out of the `if` and forces the handle through a register before the compare
     // (the OG compares memory directly). Rule 6 / the 14v lever.
-    if (*(int *)(t + 0x1ec4) == -1)
-        *(int *)(t + 0x1ec4) = gTheGameManager.m_secondaryMgr->GetCamera3D(*(cCamera **)(t + 0x1ec0));
+    if (m_f1ec4 == -1)
+        m_f1ec4 = gTheGameManager.m_secondaryMgr->GetCamera3D(m_camera);
 
     float fw = (float)g_screenSize->w;
     float fh = (float)g_screenSize->h;
@@ -988,16 +987,16 @@ void cScrollingMenu::SetUpCamera()
     int ry = FloatToInt(g_IconObjectCamViewPortPos[1]  * fh);
     int rx = FloatToInt(g_IconObjectCamViewPortPos[0]  * fw);
 
-    (*(cCamera **)(t + 0x1ec0))->SetDimensions(cRect(rx, ry, rw, rh));
-    *(float *)((char *)*(cCamera **)(t + 0x1ec0) + 0x1a4) = 80.0f;
-    (*(cCamera **)(t + 0x1ec0))->SetCameraActive();
+    m_camera->SetDimensions(cRect(rx, ry, rw, rh));
+    m_camera->m_fov = 80.0f;
+    m_camera->SetCameraActive();
 
     Vector eye = g_IconObjectCentrePos;
     Vector at  = g_IconObjectCentrePos;
-    eye.x = eye.x + g_IconObjectCamOffset.x;
-    eye.y = eye.y + g_IconObjectCamOffset.y;
-    eye.z = eye.z + g_IconObjectCamOffset.z;
-    (*(cCamera **)(t + 0x1ec0))->PointAtThereFromHere(eye, at, g_IconObjectCamUp);
+    eye.x = g_IconObjectCentrePos.x + g_IconObjectCamOffset.x;
+    eye.y = g_IconObjectCentrePos.y + g_IconObjectCamOffset.y;
+    eye.z = g_IconObjectCentrePos.z + g_IconObjectCamOffset.z;
+    m_camera->PointAtThereFromHere(eye, at, g_IconObjectCamUp);
 }
 
 // ---------------------------------------------------------------------------------------------
