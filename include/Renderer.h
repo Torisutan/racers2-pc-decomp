@@ -93,7 +93,7 @@ struct cRenderer {
     virtual void ProcessAndRenderGeometry(cRenderGroup &) = 0; // slot 19 -> PC 0x004dd460; PAL 0x2040b0
     virtual int ProcessAndRenderGeometryNoSetup(int) = 0;   // slot  20  -> PC 0x004dd900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int ProcessPoint(int, int) = 0;   // slot  21  -> PC 0x004dd9f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int GetProjectedSize(int, int) = 0;   // slot  22  -> PC 0x004ddb30 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual float GetProjectedSize(float, float) = 0; // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
     virtual int TransformVector(int, int) = 0;   // slot  23  -> PC 0x004ddb70 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int TransformAndProject(int, int) = 0;   // slot  24  -> PC 0x004ddc00 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int TransformProjectAndScale(int, int) = 0;   // slot  25  -> PC 0x004ddce0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]

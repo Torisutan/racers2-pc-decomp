@@ -77,7 +77,7 @@ def header_inline_raw():
     out = collections.defaultdict(dict)
     inc = os.path.join(ROOT, 'include')
     for f in os.listdir(inc):
-        if not f.lower().endswith(('.h', '.hpp', '.inl')) or ('include/' + f) in A.APPROVED_ASM:
+        if not f.lower().endswith(('.h', '.hpp', '.inl')):
             continue
         lines = A.strip_comments(open(os.path.join(inc, f), encoding='utf-8', errors='replace').read()).split('\n')
         for i, line in enumerate(lines):

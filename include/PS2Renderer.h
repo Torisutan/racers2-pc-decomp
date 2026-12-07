@@ -102,7 +102,7 @@ struct cPS2Renderer : cRenderer {
     virtual void ProcessAndRenderGeometry(cRenderGroup &); // slot 19 -> PC 0x004dd460; PAL 0x2040b0
     virtual int ProcessAndRenderGeometryNoSetup(int);   // slot  20  -> PC 0x004dd900
     virtual int ProcessPoint(int, int);   // slot  21  -> PC 0x004dd9f0
-    virtual int GetProjectedSize(int, int);   // slot  22  -> PC 0x004ddb30
+    virtual float GetProjectedSize(float, float); // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
     virtual int TransformVector(int, int);   // slot  23  -> PC 0x004ddb70
     virtual int TransformAndProject(int, int);   // slot  24  -> PC 0x004ddc00
     virtual int TransformProjectAndScale(int, int);   // slot  25  -> PC 0x004ddce0

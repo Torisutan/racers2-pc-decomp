@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004A9CB0", "duo-b", "raw cleanup cRenderObject::RenderShadow", "2026-12-07T13:21:15", "2026-12-07T15:51:15"]
+["hdr:PS2Renderer.h", "duo-a", null, "2026-12-07T13:28:27", "2026-12-07T15:58:27"]
+["hdr:PoolConstants.h", "duo-b", "canonical threshold declaration", "2026-12-07T13:31:39", "2026-12-07T16:01:39"]
+["hdr:Renderer.h", "duo-a", null, "2026-12-07T13:28:23", "2026-12-07T15:58:23"]
+["src/renderobject/RenderObject.cpp", "duo-b", "raw cleanup cRenderObject::RenderShadow", "2026-12-07T13:21:05", "2026-12-07T15:51:05"]
+["tools/demote_asm_raw.py", "duo-b", "fix stale raw-tool approval constant removed by no-asm policy", "2026-12-07T13:21:57", "2026-12-07T15:51:57"]
