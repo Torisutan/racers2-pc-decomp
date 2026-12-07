@@ -446,19 +446,19 @@ extern String24 LRMSG_HitBySlizer;   // 0x00577048 "HIT BY SLIZER"
 
 void cWeaponSlizer::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &)
 {
-    if (state != 4)
-        return;
-    cObject *other = info->bodyA->m_owner;
-    if (other == this)
-        other = info->bodyB->m_owner;
-    other->ProcessMessage(LRMSG_HitBySlizer, this);
-    if (state != 4)
-        return;
-    if (++m_bounceCount == 50) {
-        lwSlot24();   // DeactivateWeapon (primary slot 24; see LegoWeapon.h for why it is unnamed)
-        return;
+    // PS2 0x2fca40 shape: two independent state-4 blocks, an if/else on the bounce count.
+    if (state == 4) {
+        cObject *other = info->bodyA->m_owner;
+        if (other == this)
+            other = info->bodyB->m_owner;
+        other->ProcessMessage(LRMSG_HitBySlizer, this);
     }
-    m_sndBounce->StartSound();
+    if (state == 4) {
+        if (++m_bounceCount == 50)
+            lwSlot24();   // DeactivateWeapon (primary slot 24; see LegoWeapon.h for why it is unnamed)
+        else
+            m_sndBounce->StartSound();
+    }
 }
 
 // The 20-byte block InitTrailParticles copies into every trail particle at +0x20 (the OG moves it with
