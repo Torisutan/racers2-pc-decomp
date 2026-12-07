@@ -324,6 +324,7 @@
 [4288480, "src/leaguetracks/LeagueTracks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/leaguetracks/LeagueTracks.cpp:41 cLeagueTracks::SetControlsActive", "2026-11-27T09:05:49", null]
 [4288480, "src/leaguetracks/LeagueTracks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:46:08", null]
 [4288528, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/leaguetracks/LeagueTracks.cpp:147 char *b = (char *)this;"]
+[4288528, "src/leaguetracks/LeagueTracks.cpp", "base", null, null, 97.5, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T00:25:15", "raw-free; p1 = pos / p2 = p1 whole-struct copies (92.5 -> 97.5). Residue: 3 scheduling moves (fmul 0.5 vs count load; fsubr vs y copy; selected/active loads) -- T4 ins+del 6. Note: stale list size 512 is DECIMAL (0x200)."]
 [4289072, "src/leaguetracks/LeagueTracks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/leaguetracks/LeagueTracks.cpp:78 cLeagueTracks::HighlightString", "2026-11-27T09:05:49", null]
 [4289072, "src/leaguetracks/LeagueTracks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:46:10", null]
 [4289552, "src/leaguetracks/LeagueTracks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/leaguetracks/LeagueTracks.cpp:60 cLeagueTracks::GetMouseActiveOption", "2026-11-27T09:05:49", null]

@@ -135,16 +135,12 @@ void cLeagueTracks::SetTrackStrings()
 {
     int count = gpRaceData->m_numLeagueRaces;
 
-    // ASSIGNED THEN COMPUTED, not one expression: the OG copies the member into the local with an
-    // INTEGER mov (the 14r float copy) and only then does `fsubr` FROM THAT SLOT. Collapsing it to a
-    // single expression makes VC6 `fsubr [ecx+0x50]` straight off the member instead.
-    sPoint p1, p2;
-    p1.x = pos.x;
+    // Whole-struct copies: the OG copies pos (x and y, integer movs) into p1, subtracts in the slot
+    // (fsubr from [esp+32]), then copies p1 into p2 before adding.
+    sPoint p1 = pos;
     p1.x = p1.x - nameWidth * 0.5f;
-    p1.y = pos.y;
-    p2.x = p1.x;
+    sPoint p2 = p1;
     p2.x = lapWidth * 0.5f + p1.x;
-    p2.y = pos.y;
 
     // Assigned then conditionally overwritten -- the OG stores [this+0x4c] first and only replaces it
     // with -1 when [this+0x48] is zero. A ternary emits the branch the other way round.
