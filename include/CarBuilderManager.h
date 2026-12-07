@@ -16,9 +16,6 @@ class cLegoUniqueBlocks;
 // means "no model" (a null handle is stored). Table end = &g_wheelModelNames[14] (0x0056e098).
 extern char g_wheelModelNames[14][0x80];   // 0x0056d998
 
-// cScrollingMenu::sInitScrollingMenuItem — the 0x44-byte scrolling-menu-item descriptor filled by
-// MakeTickMenuItem (flattened to a raw dword array; only the store offsets matter for the byte-match).
-struct sInitScrollingMenuItem { int f[0x11]; };
 
 struct sBrickCreationWrapper;   // opaque (passed through into the menu-item descriptor)
 // Per-world pre-built-car index tables walked by LoadPreBuiltCars. NAMES ARE ATTESTED — the PS2 twin
@@ -28,10 +25,6 @@ extern int NumCarsPerWorld[];     // 0x0053ee34  how many cars that world contri
 
 // Per-pre-built-car label table (name + subtitle handles), 8 bytes/entry, index clamped to 0x25. The two
 // columns are addressed as separate base symbols (the OG folds each field offset into its own reloc disp).
-extern int g_preBuiltCarName;   // 0x005327d0 (column .a; &sym[b*2])
-extern int g_preBuiltCarSub;    // 0x005327d4 (column .b; &sym[b*2])
-extern int g_garageCarName;     // 0x005328f8 (fixed garage-car name handle)
-extern int g_garageCarSub;      // 0x005328fc (fixed garage-car subtitle handle)
 
 // Ctor views for the two EMBEDDED sub-objects cCarBuilderManager builds in place. Uniquely named
 // (cCBM* not cCB*) so they cannot collide with CharacterBuilder.h's identical pair — cCharacterBuilder-
@@ -134,10 +127,10 @@ public:
     // PC-ONLY outlined helper: clears the (+0x28 + +0x2c) car-list slots at +0x30 backward and zeroes both
     // counts. PS2 INLINES this as End's trailing loop, so there is no PS2 symbol — the name is [inferred].
     void    ClearPreBuiltCars();            // 0x00467f50 [declared-only]
-    void    MakeTickMenuItem(int a, sInitScrollingMenuItem &out);   // 0x00469450 (fill the tick-icon menu item)
-    void    MakePreBuiltCarMenuItem(int a, int b, sBrickCreationWrapper *wrap, sInitScrollingMenuItem &out);  // 0x004694b0
-    void    MakeGarageCarMenuItem(int a, sBrickCreationWrapper *wrap, sInitScrollingMenuItem &out);           // 0x00469530
-    void    MakeBrickMenuItem(cLegoUniqueBlocks *blocks, char *name, int type, int idx, sInitScrollingMenuItem &out);  // 0x00469590
+    void    MakeTickMenuItem(int a, cScrollingMenu::sInitScrollingMenuItem &out);   // 0x00469450 (fill the tick-icon menu item)
+    void    MakePreBuiltCarMenuItem(int a, int b, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out);  // 0x004694b0
+    void    MakeGarageCarMenuItem(int a, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out);           // 0x00469530
+    void    MakeBrickMenuItem(cLegoUniqueBlocks *blocks, char *name, int type, int idx, cScrollingMenu::sInitScrollingMenuItem &out);  // 0x00469590
     // 0x00469c50 (PS2 UpdateCameras__18cCarBuilderManagerFf) -- reposition both builder cameras.
     void    UpdateCameras(float dt);
     cModel* GetStoredWheelModel(int idx);   // 0x00467ea0

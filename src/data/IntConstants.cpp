@@ -29,10 +29,6 @@ int gNPCCountDef = 1;   // 0x543d38  0x00000001
 int g_SlizerTexture0 = -1;   // 0x00548c80  0xffffffff
 int g_SlizerTexture1 = -1;   // 0x00548c84  0xffffffff
 int g_frameStarted = 1;   // 0x005499c0  0x00000001
-int g_garageCarName = 1061997773;   // 0x005328f8  0x3f4ccccd  (= 0.8f as float bits)
-int g_garageCarSub = -1093874483;   // 0x005328fc  0xbecccccd
-int g_preBuiltCarName = 1067030938;   // 0x005327d0  0x3f99999a  (= 1.2f as float bits)
-int g_preBuiltCarSub = 0;   // 0x005327d4  0x00000000
 int g_reverbValue = 1;   // 0x0054225c  0x00000001
 int g_scrollIconPropsCount = 3;   // 0x005448c4  0x00000003
 int g_soundAtexitOnce = 1;   // 0x00549f50  0x00000001

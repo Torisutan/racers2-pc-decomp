@@ -114,7 +114,9 @@ extern float gBuilderConst_5326b0;           // 0x005326b0  (= 0.07f)
 extern float gBuilderConst_5326a4;           // 0x005326a4  (= 0.08f)
 extern float g_zero52f2f0;            // 0x0052f2f0  (= 0.0f; AddItem's scale != 0 test)
 extern float gBuilderEps_530658;             // 0x00530658  (= 0.001f; AddItem's scale <= eps test)
+#include "Maths.h"   // Vector -- sMenuItemInternal::spinAngle
 struct cModel;
+struct sBrickCreationWrapper;   // BrickBuilder.h -- the car a car-builder menu item shows
 // One scrolling-menu item record (0x74 bytes; bump-allocated by GetNewItem from m_itemPool). Per-column doubly
 // linked lists (NewLinkedListEntry: prev @+0, next @+0x14). Field sources: AddItem's stores from the
 // sInitScrollingMenuItem descriptor, GetCurrentSelection's copy-out. Names [inferred] unless noted.
@@ -123,7 +125,7 @@ struct sMenuItemInternal {
     sMenuItemInternal *next[5];  // +0x14
     int      texPage;            // +0x28  LoadTexture handle, -1 = none
     cModel  *model;              // +0x2c  0 = none
-    int      spin;               // +0x30  icon-spin model (descriptor +0x14), 0 = none
+    sBrickCreationWrapper *car;  // +0x30  displayed car (descriptor +0x14), 0 = none; seeds the icon spin
     int      f34;                // +0x34  (descriptor +0x18)
     int      textId;             // +0x38  caption text id, -1 = use the tier's textId
     int      id;                 // +0x3c  (descriptor +0x08)
@@ -132,7 +134,7 @@ struct sMenuItemInternal {
     int      f48;                // +0x48  (descriptor +0x20)
     float    scale;              // +0x4c
     int      f50;                // +0x50  (descriptor +0x28)
-    float    spinAngle[3];       // +0x54  (x, y = descriptor +0x2c, z)
+    Vector   spinAngle;          // +0x54  (x, y = descriptor yOffset, z); AddItem builds it as a Vector temp
     int      colIds[5];          // +0x60  (descriptor +0x30)
 };
 // The caller-supplied out record for cScrollingMenu::GetCurrentSelection (0x00461b10): 0x1c bytes,
@@ -146,7 +148,7 @@ struct sScrollingMenuItem {
     int value;     // +0x08  <- item+0x3c     (sub-id: saved-car slot, 999/-1 sentinels)
     int texPage;   // +0x0c  <- item+0x28     (fed to cOverlay::SetTexturePage by Begin)
     int f10;       // +0x10  <- item+0x2c
-    int f14;       // +0x14  <- item+0x30
+    sBrickCreationWrapper *car;  // +0x14  <- item+0x30
     float scale;   // +0x18  <- item+0x4c (sMenuItemInternal::scale; copied by an int MOV)
 };
 // Tier descriptor consumed by cScrollingMenu::AddTier (0x00460b10). Names [inferred] from the copy targets.
@@ -156,7 +158,6 @@ struct sInitScrollingMenuTier {
     int textId;   // +0x08  -> sScrollingMenuTier::textId
     int f70;      // +0x0c  -> sScrollingMenuTier::f70
 };
-struct sInitScrollingMenuItem;               // opaque item descriptor consumed by AddItem (fields by int/float offset)
 
 #include "Models.h"   // cModel spine (cModel::Read model-load factory; AddItem loads each item's model)
 // Only the ctor-touched fields + the embedded cStaticOverlayManager are laid out as real members (so the
@@ -230,6 +231,25 @@ struct cScrollingMenu {
     int  m_iconTex;                     // +0x2300  icon-sheet texture handle (OG EndBuild: mov [esi+0x2300],eax)
     int  m_iconBgPage;                  // +0x2304  texture page of the "icon_background" overlay (OG [esi+0x2304])
     int  m_iconsHidden;                 // +0x2308  [inferred] Show: 1, then 0 on the flags==0 path
+
+    // cScrollingMenu::sInitScrollingMenuItem -- the 0x44-byte item descriptor AddItem consumes. NESTED: LR2.MAP
+    // mangles AddItem / the cCarBuilderManager Make*MenuItem fillers as RQ214cScrollingMenu22sInitScrollingMenuItem.
+    // Field types and roles from AddItem's reads and the fillers' stores; names [inferred].
+    struct sInitScrollingMenuItem {
+        int    tier;        // +0x00  tier the item is linked into (NewLinkedListEntry)
+        int    f04;         // +0x04  -> item f40
+        int    id;          // +0x08  -> item id
+        char  *texture;     // +0x0c  icon texture path (LoadTexture), 0 = none
+        char  *model;       // +0x10  model path (cModel::Read), 0 = none
+        sBrickCreationWrapper *car;  // +0x14  displayed car (Make*CarMenuItem), 0 = none
+        int    f18;         // +0x18  -> item f34
+        int    textId;      // +0x1c  -> item textId
+        int    f20;         // +0x20  -> item f48
+        float  scale;       // +0x24  display scale (CarDisplayInfo / GetBrickScale)
+        int    f28;         // +0x28  -> item f50
+        float  yOffset;     // +0x2c  display y offset (CarDisplayInfo / GetBrickOffset)
+        int    colIds[5];   // +0x30  per-column ids, -1 = none
+    };
 
     cScrollingMenu(int a);                   // 0x004609e0
     void BeginBuild();                       // 0x00460a60

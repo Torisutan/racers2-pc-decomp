@@ -128,102 +128,93 @@ void cCarBuilderManager::FreeWheelModels()
     ms->FreeMemory(*(void **)((char *)this + 0x27e0));
 }
 
-// cCarBuilderManager::MakeTickMenuItem(int, sInitScrollingMenuItem&)  (OG 0x00469450, 0x58; `this` dead) --
+// cCarBuilderManager::MakeTickMenuItem(int, cScrollingMenu::sInitScrollingMenuItem&)  (OG 0x00469450, 0x58; `this` dead) --
 // populate the "tick" scrolling-menu-item descriptor: value + fixed layout constants + the tick.tga icon path,
 // with the unused slots zeroed and the disabled/handle slots set to -1.
-void cCarBuilderManager::MakeTickMenuItem(int a, sInitScrollingMenuItem &out)
+void cCarBuilderManager::MakeTickMenuItem(int a, cScrollingMenu::sInitScrollingMenuItem &out)
 {
-    int *p = out.f;
-    p[0] = a;
-    p[1] = 9;
-    p[2] = 999;
-    p[3] = (int)"Game Data\\Frontend\\Ch Builder Bits\\tick.tga";
-    p[4] = 0;
-    p[5] = 0;
-    p[6] = 0;
-    p[7] = 0x57;
-    p[8] = -1;
-    p[9] = 0;
-    p[10] = 0;
-    p[0xb] = 0;
-    int *q = p + 0xc;
+    out.tier = a;
+    out.f04 = 9;
+    out.id = 999;
+    out.texture = "Game Data\\Frontend\\Ch Builder Bits\\tick.tga";
+    out.model = 0;
+    out.car = 0;
+    out.f18 = 0;
+    out.textId = 0x57;
+    out.f20 = -1;
+    out.scale = 0;
+    out.f28 = 0;
+    out.yOffset = 0;
+    int *q = out.colIds;
     for (int i = 5; i != 0; i--) *q++ = -1;
 }
 
-// cCarBuilderManager::MakePreBuiltCarMenuItem(int, int, sBrickCreationWrapper*, sInitScrollingMenuItem&)
+// cCarBuilderManager::MakePreBuiltCarMenuItem(int, int, sBrickCreationWrapper*, cScrollingMenu::sInitScrollingMenuItem&)
 // (OG 0x004694b0, 0x76; `this` dead) -- populate a pre-built-car scrolling-menu item: value + wrapper +
 // fixed layout constants + the clamped table's name/subtitle handles, with the disabled slots set to -1.
-void cCarBuilderManager::MakePreBuiltCarMenuItem(int a, int b, sBrickCreationWrapper *wrap, sInitScrollingMenuItem &out)
+void cCarBuilderManager::MakePreBuiltCarMenuItem(int a, int b, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out)
 {
     if (b > 0x25)
         b = 0x25;
-    int *p = out.f;
-    p[2] = a;
-    p[3] = 0;
-    p[4] = 0;
-    p[0] = 1;
-    p[1] = 9;
-    p[7] = -1;
-    p[5] = (int)wrap;
-    p[6] = 2;
-    int u = (&g_preBuiltCarName)[b * 2];
-    p[10] = 0xe1;
-    p[9] = u;
-    p[0xb] = (&g_preBuiltCarSub)[b * 2];
-    p[8] = -1;
-    int *q = p + 0xc;
-    for (int i = 5; i != 0; i--)
-        *q++ = -1;
+    out.tier = 1;
+    out.f04 = 9;
+    out.id = a;
+    out.textId = -1;
+    out.texture = 0;
+    out.model = 0;
+    out.car = wrap;
+    out.f18 = 2;
+    out.scale = CarDisplayInfo[b * 2];
+    out.f28 = 0xe1;
+    out.yOffset = CarDisplayInfo[b * 2 + 1];
+    out.f20 = -1;
+    for (int i = 0; i < 5; i++)
+        out.colIds[i] = -1;
 }
 
-// cCarBuilderManager::MakeGarageCarMenuItem(int, sBrickCreationWrapper*, sInitScrollingMenuItem&)
+// cCarBuilderManager::MakeGarageCarMenuItem(int, sBrickCreationWrapper*, cScrollingMenu::sInitScrollingMenuItem&)
 // (OG 0x00469530, 0x60; `this` dead) -- populate the "garage car" scrolling-menu item with fixed layout
 // constants + the (non-indexed) garage-car name/subtitle handles; disabled slots set to -1.
-void cCarBuilderManager::MakeGarageCarMenuItem(int a, sBrickCreationWrapper *wrap, sInitScrollingMenuItem &out)
+void cCarBuilderManager::MakeGarageCarMenuItem(int a, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out)
 {
-    int *p = out.f;
-    p[2] = a;
-    p[3] = 0;
-    p[4] = 0;
-    p[0] = 0xb;
-    p[1] = -1;
-    p[7] = -1;
-    p[5] = (int)wrap;
-    p[6] = 2;
-    int u = g_garageCarName;
-    p[10] = 0xe1;
-    p[9] = u;
-    p[0xb] = g_garageCarSub;
-    p[8] = -1;
-    int *q = p + 0xc;
-    for (int i = 5; i != 0; i--)
-        *q++ = -1;
+    out.tier = 0xb;
+    out.f04 = -1;
+    out.id = a;
+    out.textId = -1;
+    out.texture = 0;
+    out.model = 0;
+    out.car = wrap;
+    out.f18 = 2;
+    out.scale = CarDisplayInfo[0x4a];
+    out.f28 = 0xe1;
+    out.yOffset = CarDisplayInfo[0x4b];
+    out.f20 = -1;
+    for (int i = 0; i < 5; i++)
+        out.colIds[i] = -1;
 }
 
-// cCarBuilderManager::MakeBrickMenuItem(cLegoUniqueBlocks*, char*, tBrickType, int, sInitScrollingMenuItem&)
+// cCarBuilderManager::MakeBrickMenuItem(cLegoUniqueBlocks*, char*, tBrickType, int, cScrollingMenu::sInitScrollingMenuItem&)
 // (OG 0x00469590, 0xa0; `this` dead) -- populate a brick scrolling-menu item with the block's scale/ori/offset
 // (from the unique-blocks table) + name + type; the chassis-index slot resolves the name only for type 0.
-void cCarBuilderManager::MakeBrickMenuItem(cLegoUniqueBlocks *blocks, char *name, int type, int idx, sInitScrollingMenuItem &out)
+void cCarBuilderManager::MakeBrickMenuItem(cLegoUniqueBlocks *blocks, char *name, int type, int idx, cScrollingMenu::sInitScrollingMenuItem &out)
 {
-    int *p = out.f;
-    p[0] = type + 3;
-    p[4] = (int)name;
-    p[1] = 9;
-    p[2] = idx;
-    p[7] = -1;
-    p[3] = 0;
-    p[5] = 0;
-    p[6] = 1;
-    *(float *)&p[9] = blocks->GetBrickScale(idx);
-    p[10] = blocks->GetBrickOriIndex(idx);
-    *(float *)&p[0xb] = blocks->GetBrickOffset(idx);
+    out.tier = type + 3;
+    out.f04 = 9;
+    out.id = idx;
+    out.textId = -1;
+    out.texture = 0;
+    out.model = name;
+    out.car = 0;
+    out.f18 = 1;
+    out.scale = blocks->GetBrickScale(idx);
+    out.f28 = blocks->GetBrickOriIndex(idx);
+    out.yOffset = blocks->GetBrickOffset(idx);
     if (type == 0)
-        p[8] = GetChassisIndexFromChassisName(name);
+        out.f20 = GetChassisIndexFromChassisName(name);
     else
-        p[8] = -1;
-    int *q = p + 0xc;
-    for (int i = 5; i != 0; i--)
-        *q++ = -1;
+        out.f20 = -1;
+    for (int i = 0; i < 5; i++)
+        out.colIds[i] = -1;
 }
 
 // cCarBuilderManager::SetUpMiniFig()  (OG 0x004697a0, 0x132 bytes; PS2 0x0026fc00, 344B) — check out a

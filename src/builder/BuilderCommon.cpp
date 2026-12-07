@@ -109,107 +109,78 @@ void cScrollingMenu::Hide()
 // it from the descriptor: load the item texture (@it+0x28, -1 if none) and model (@it+0x2c, 0 if none, running
 // FindModelParams + a scale/offset seed when present), seed the icon-spin state when a spin model is given
 // (@it+0x30..+0x5c), and copy the flat config fields (@it+0x34..+0x50) + the 5-entry per-column id table (@it+0x60).
-// Scale reciprocals are `1.0f / init.scale` guarded against 0 / <=0.001.
-// REIMPLEMENTED — behaviorally exact (matches the PS2 body field-for-field), but an x87 FP-codegen FLOOR
-// (~74.5% skeleton, control-flow 56%): the OG (1) keeps the `1.0f` on the FP stack across the `scale != 0` FCOMP
-// (FLD 1.0; FLD scale; FCOMP 0.0; FNSTSW; TEST AH,0x40) and (2) materialises the icon-spin triple {0, scale, 0}
-// (@it+0x54..+0x5c) as a stack temp (SUB ESP,0xc + FSTP-to-stack + int reload/store) before copying it in — both
-// are MSVC x87 lowerings not reachable from straight C float assignments (ours emits direct int/FP moves, 9 fewer
-// insns). Same class as the maths.cpp / RepeatString x87 floors.
+// Scale reciprocals are `1.0f / init.scale` guarded against 0 / <=0.001. Byte-identical (07.12.2026) once the
+// descriptor was typed (cScrollingMenu::sInitScrollingMenuItem), spinAngle became the Vector the OG builds as a
+// stack temp, and each if puts its non-null / `> eps` arm first (the OG's fall-through; PS2 agrees on the eps test).
 void cScrollingMenu::AddItem(sInitScrollingMenuItem& init, int col)
 {
-    char* q = (char*)&init;
-    int f1 = *(int*)(q + 4);
+    int tier = init.tier;
+    int f04 = init.f04;
     sMenuItemInternal* item = GetNewItem();
-    NewLinkedListEntry(*(int*)(q + 0), item, col);
-    char* it = (char*)item;
+    NewLinkedListEntry(tier, item, col);
 
-    if (*(int*)(q + 0xc) == 0)
-        *(int*)(it + 0x28) = -1;
+    if (init.texture != 0)
+        item->texPage = gpRenderer->LoadTexture(init.texture, 0, -1, 1, 1);
     else
-        *(int*)(it + 0x28) = gpRenderer->LoadTexture(*(char**)(q + 0xc), 0, -1, 1, 1);
+        item->texPage = -1;
 
-    if (*(int*)(q + 0x10) == 0) {
-        *(int*)(it + 0x2c) = 0;
-    } else {
-        cModel* model = cModel::Read(*(char**)(q + 0x10), 0, 0, 1);
-        *(cModel**)(it + 0x2c) = model;
-        FindModelParams(model, item);
+    if (init.model != 0) {
+        item->model = cModel::Read(init.model, 0, 0, 1);
+        FindModelParams(item->model, item);
         float f = g_one52f2d0;
-        if (*(float*)(q + 0x24) != g_zero52f2f0)
-            f = g_one52f2d0 / *(float*)(q + 0x24);
-        *(float*)(it + 0x4c) = f * *(float*)(it + 0x4c);
-        *(float*)(it + 0x58) = *(float*)(q + 0x2c) + *(float*)(it + 0x58);
-        *(int*)((char*)this + 0x1e5c) = 1;
-    }
-
-    if (*(int*)(q + 0x14) == 0) {
-        *(int*)(it + 0x30) = 0;
+        if (init.scale != g_zero52f2f0)
+            f = g_one52f2d0 / init.scale;
+        item->scale = item->scale * f;
+        item->spinAngle.y = item->spinAngle.y + init.yOffset;
+        m_f1e5c = 1;
     } else {
-        *(int*)(it + 0x30) = *(int*)(q + 0x14);
-        if (*(float*)(q + 0x24) <= gBuilderEps_530658)
-            *(float*)(it + 0x4c) = 1.0f;
-        else
-            *(float*)(it + 0x4c) = g_one52f2d0 / *(float*)(q + 0x24);
-        *(int*)(it + 0x54) = 0;
-        *(float*)(it + 0x58) = *(float*)(q + 0x2c);
-        *(int*)(it + 0x5c) = 0;
-        *(int*)((char*)this + 0x1e84) = 1;
+        item->model = 0;
     }
 
-    *(int*)(it + 0x48) = *(int*)(q + 0x20);
-    *(int*)(it + 0x50) = *(int*)(q + 0x28);
-    *(int*)(it + 0x34) = *(int*)(q + 0x18);
-    *(int*)(it + 0x38) = *(int*)(q + 0x1c);
-    *(int*)(it + 0x3c) = *(int*)(q + 8);
-    *(int*)(it + 0x40) = f1;
-    *(int*)(it + 0x44) = col;
+    if (init.car != 0) {
+        item->car = init.car;
+        if (init.scale > gBuilderEps_530658)
+            item->scale = g_one52f2d0 / init.scale;
+        else
+            item->scale = 1.0f;
+        item->spinAngle = Vector(0.0f, init.yOffset, 0.0f);
+        m_f1e84 = 1;
+    } else {
+        item->car = 0;
+    }
 
-    int* dst = (int*)(it + 0x60);
-    int* src = (int*)(q + 0x30);
-    int n = 5;
-    do { *dst++ = *src++; n--; } while (n != 0);
+    item->f48 = init.f20;
+    item->f50 = init.f28;
+    item->f34 = init.f18;
+    item->textId = init.textId;
+    item->id = init.id;
+    item->f40 = f04;
+    item->enableMask = col;
+    for (int i = 0; i < 5; i++)
+        item->colIds[i] = init.colIds[i];
 }
 
 // cScrollingMenu::BeginBuild()  (OG 0x00460a60, 0xa8 bytes; PS2 0x272EA0) — start a menu (re)build: allocate the
 // item pool (m_f1d08 records * 0x74 bytes) from the engine high heap, reset the pool cursor + two flags, create
 // and Initialise the 2 caption text-strings (@+0x1eec), then reset every tier row's 5 current-selection fields
 // (@row+4..+0x14, stride 0x74) to -1 for all 0x40 rows.
-// REIMPLEMENTED — 80.4% skeleton, control-flow 100%, behaviorally exact and STRUCTURALLY identical (51/51 insns):
-// the alloc, scalar inits, and the 2x new+Initialise loop byte-match exactly (receiver GetMemorySys() evaluated
-// into a temp so it precedes the arg pushes; snapshot+pre-advance form for the fill loop). The residual is a
-// 3-register permutation confined to the tail -1 fill loop: the OG keeps the store-base snapshot in the callee-
-// saved ESI (master ptr in EAX, count in ECX) whereas VC6 keeps the count in ESI (master in ECX, snapshot in EAX).
-// Invariant across base/sp5/pack/rtm; not source-steerable (a localised reg-alloc floor).
+// Byte-identical (07.12.2026) written plainly on the members: two-pass new+Initialise loop and a nested
+// tier x column loop -- VC6 itself produces the OG's flattened 5-store body. The earlier hand-flattened row-pointer
+// form was the source of the old 'register permutation floor'.
 void cScrollingMenu::BeginBuild()
 {
     cMemorySystem* sys = cMemorySystem::GetMemorySys();
-    *(int*)((char*)this + 0x1d00) = (int)sys->GetMemoryHigh(
-        *(int*)((char*)this + 0x1d08) * 0x74, "Memory for cScrollingMenu");
-    *(int*)((char*)this + 0x1d04) = 0;
-    *(int*)((char*)this + 0x1e5c) = 0;
-    *(int*)((char*)this + 0x1e84) = 0;
-    cScrollingTextString** text = (cScrollingTextString**)((char*)this + 0x1eec);
-    int n = 2;
-    do {
-        cScrollingTextString* d = new cScrollingTextString();
-        *text = d;
-        d->Initialise();
-        text++;
-        n--;
-    } while (n != 0);
-    int* row = (int*)((char*)this + 4);
-    int i = 0x40;
-    do {
-        int* r = row;
-        row = (int*)((char*)row + 0x74);
-        r[0] = -1;
-        r[1] = -1;
-        r[2] = -1;
-        r[3] = -1;
-        r[4] = -1;
-        i--;
-    } while (i != 0);
+    m_itemPool = (sMenuItemInternal*)sys->GetMemoryHigh(m_param * sizeof(sMenuItemInternal), "Memory for cScrollingMenu");
+    m_itemCursor = 0;
+    m_f1e5c = 0;
+    m_f1e84 = 0;
+    for (int i = 0; i < 2; i++) {
+        m_text[i] = new cScrollingTextString();
+        m_text[i]->Initialise();
+    }
+    for (int t = 0; t < 0x40; t++)
+        for (int c = 0; c < 5; c++)
+            m_tiers[t].count[c] = -1;
 }
 
 // cScrollingMenu::AddTier(sInitScrollingMenuTier&)  (OG 0x00460b10, 0x4e bytes; PS2 0x272FC0) — initialise tier
@@ -512,7 +483,7 @@ int cScrollingMenu::GetCurrentSelection(sScrollingMenuItem& out)
     out.type = m_curTier;
     out.texPage = m_curItem->texPage;
     out.f10 = (int)m_curItem->model;
-    out.f14 = m_curItem->spin;
+    out.car = m_curItem->car;
     out.scale = m_curItem->scale;
     return 1;
 }

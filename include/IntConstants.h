@@ -13,10 +13,6 @@ extern int gNPCCountDef;   // 0x543d38
 extern int g_SlizerTexture0;   // 0x00548c80
 extern int g_SlizerTexture1;   // 0x00548c84
 extern int g_frameStarted;   // 0x005499c0
-extern int g_garageCarName;   // 0x005328f8
-extern int g_garageCarSub;   // 0x005328fc
-extern int g_preBuiltCarName;   // 0x005327d0
-extern int g_preBuiltCarSub;   // 0x005327d4
 extern int g_reverbValue;   // 0x0054225c
 extern int g_scrollIconPropsCount;   // 0x005448c4
 extern int g_soundAtexitOnce;   // 0x00549f50

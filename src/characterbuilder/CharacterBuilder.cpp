@@ -507,7 +507,7 @@ void cCharacterBuilderManager::BuildScrollingMenu()
     for (int i = 0; i < g_cbMenuTierCount; i++)
         menu->AddTier(*(sInitScrollingMenuTier *)&g_cbMenuTiers[i]);
     for (int j = 0; j < g_cbMenuItemCount; j++)
-        menu->AddItem(*(sInitScrollingMenuItem *)&g_cbMenuItems[j], 1);
+        menu->AddItem(*(cScrollingMenu::sInitScrollingMenuItem *)&g_cbMenuItems[j], 1);
     menu->SetFont(m_font);
     menu->EndBuild();
 }

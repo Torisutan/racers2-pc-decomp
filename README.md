@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **16.8 %** of game code bytes `#####.........................`  
+Byte-identical: **16.9 %** of game code bytes `#####.........................`  
 Byte-identical: **34.1 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,458 (34.1 %) | 177,534 (16.8 %) |
-| Reimplemented, accepted near-match | 97 | 24,864 |
-| Written, not yet byte-identical | 708 | 323,062 |
+| Byte-identical with the original | 2,462 (34.1 %) | 178,322 (16.9 %) |
+| Reimplemented, accepted near-match | 96 | 24,704 |
+| Written, not yet byte-identical | 705 | 322,434 |
 | Not yet written | 3,952 | 531,166 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,218
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,187
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 1/1 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
 | `src/brick/LegoBricks.cpp` | 13/14 | 64.2 % |
-| `src/builder/BuilderCommon.cpp` | 30/46 | 25.4 % |
+| `src/builder/BuilderCommon.cpp` | 32/46 | 31.8 % |
 | `src/builder/CarDisplay.cpp` | 2/3 | 30.2 % |
 | `src/camera/Camera.cpp` | 27/35 | 31.2 % |
 | `src/camera/CinematicCamera.cpp` | 6/9 | 26.6 % |
@@ -83,7 +83,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 16/26 | 37.8 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 11/15 | 20.5 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 14/25 | 19.3 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 10/14 | 44.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
