@@ -380,11 +380,12 @@ extern cClockView *GetClock_4b2960();   // 0x004b2960
 // (scale = field8), then EITHER (field64 == 1) report the frozen snapshot field74/78/80, OR compute the
 // elapsed delta since the recorded start (field84/88/94), normalising negative usec by borrowing whole
 // seconds (+1e6).
+// PS2 0x21d5f0 statement shape (in-place -= on the info fields, sec*scale term first): 75.2 (was 60.6
+// with the d local). Residual: VC6 here keeps sec/usec in EBP/ECX across the branch; the OG reloads them.
 void cControlInterface::GetTime(cPhysicsTimeInfo &info)
 {
     GetClock_4b2960()->GetRawTime(&info.m_sec, &info.m_usec);
-    int scale = field8;
-    info.m_ticks = (unsigned)(info.m_usec * scale) / 1000000 + info.m_sec * scale;
+    info.m_ticks = info.m_sec * field8 + (unsigned)(info.m_usec * field8) / 1000000;
     if (field64 == 1) {
         info.m_elapsedSec = field74;
         info.m_elapsedUsec = field78;
@@ -392,16 +393,14 @@ void cControlInterface::GetTime(cPhysicsTimeInfo &info)
     } else {
         info.m_elapsedSec = info.m_sec;
         info.m_elapsedUsec = info.m_usec;
-        unsigned d = info.m_usec - field88;
-        info.m_elapsedUsec = d;
-        while (d & 0x80000000) {
-            d += 1000000;
-            info.m_elapsedUsec = d;
+        info.m_elapsedUsec -= field88;
+        while (info.m_elapsedUsec & 0x80000000) {
+            info.m_elapsedUsec += 1000000;
             info.m_elapsedSec--;
         }
         info.m_elapsedSec -= field84;
         info.m_elapsedTicks = info.m_ticks;
-        info.m_elapsedTicks = info.m_ticks - field94;
+        info.m_elapsedTicks -= field94;
     }
 }
 
