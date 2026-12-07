@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:GameData.h", "opus-lead", null, "2026-12-07T15:01:19", "2026-12-07T17:31:19"]
-["hdr:LegoControllerMappings.h", "opus-lead", null, "2026-12-07T15:01:22", "2026-12-07T17:31:22"]
-["src/gamecontrol/GameControl.cpp", "opus-lead", null, "2026-12-07T15:01:26", "2026-12-07T17:31:26"]
-["src/textbox/TextBox.cpp", "opus-lead", null, "2026-12-07T14:59:32", "2026-12-07T17:29:32"]
