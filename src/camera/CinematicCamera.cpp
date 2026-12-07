@@ -3,6 +3,7 @@
 #include "CinematicCamera.h"
 #include "PoolConstants.h"   // g_one52f2d0 (= 1.0f) -- the numerator of SetTrackSpline's reciprocal
 #include "Maths.h"           // Vector -- SetTrackSpline copies its endpoints WHOLE, not field by field
+#include "Spline.h"          // cSpline::m_sections -- the track endpoints SetTrackSpline caches
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -140,33 +141,19 @@ float cCinematicCamera::GetTrackPosition(const Vector &pos)
 // callee set to fingerprint it with; the store pattern is the whole evidence.
 // The track pointer is RE-READ from +0x80 for the second endpoint rather than reused, and the delta is
 // computed by subtracting into the already-stored B slots -- both are what the OG does.
-void cCinematicCamera::SetTrackSpline(const void *track)
+void cCinematicCamera::SetTrackSpline(const cSpline *track)
 {
-    // INERT, TRIED 2026-08-15: taking the first destination base BEFORE this store -- matching the OG's
-    // `lea edx,[ecx+132] ; mov [ecx+128],esi` order -- changed NOTHING (54.5% either way, identical first
-    // divergence). MSVC schedules the lea itself; the source order does not reach it. Reverted rather than
-    // left in as an unevidenced "consistency" edit.
+    // 07.12.2026: endpoints are the first two sections' start points (cSpline::m_sections, stride 0x20).
+    // BYTE-IDENTICAL (verified) when the subtraction is `m_trackDelta -= m_trackStart;` through an INLINE
+    // Vector::operator-= -- blocked on open item vector-subassign-inline, so the components stay spelled out.
     m_trackSpline = track;
-
-    // LOAD-BEARING: both endpoints are captured as WHOLE-VECTOR ASSIGNMENTS, not field by field. The OG
-    // copies each with a lea'd destination base plus three interleaved load/store pairs
-    //   lea edx,[ecx+132] ; mov ebx,[eax] ; mov [edi],ebx ; mov ebx,[eax+4] ; mov [edi+4],ebx ; ...
-    // which is the struct-copy shape, and it keeps those two lea'd bases (edx and eax) live all the way
-    // into the subtraction below -- that is what costs it the extra callee-saved registers.
-    Vector *dstA = &m_trackStart;
-    Vector *dstB = &m_trackDelta;
-
-    *dstA = *(const Vector *)*(const char **)((const char *)track + 0x58);
-    *dstB = *(const Vector *)(*(const char **)((const char *)track + 0x58) + 0x20);
-
+    m_trackStart = track->m_sections[0].a;
+    m_trackDelta = track->m_sections[1].a;
     m_trackDelta.x -= m_trackStart.x;
     m_trackDelta.y -= m_trackStart.y;
     m_trackDelta.z -= m_trackStart.z;
 
-    m_trackInvLenSq =
-        g_one52f2d0 / (m_trackDelta.z * m_trackDelta.z +
-                       m_trackDelta.y * m_trackDelta.y +
-                       m_trackDelta.x * m_trackDelta.x);
+    m_trackInvLenSq = g_one52f2d0 / m_trackDelta.GetLengthSquared();
 }
 
 // cRegisterCinematicTarget::cRegisterCinematicTarget()  (OG 0x0045b260, 0x1a bytes; `ret` at 0x0045b279,

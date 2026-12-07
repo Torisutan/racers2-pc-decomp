@@ -25,7 +25,7 @@ struct cCinematicCamera : cObject {
     Vector m_direction;       // +0x64  ctor: flattened (y = 0) facing
     Vector m_lookAt;          // +0x70  ctor: m_position + m_direction
     cCinematicSpline *m_spline;   // +0x7c  owned wrapper (SetSpline / GetSpline / ShutDownObject)
-    const void *m_trackSpline;    // +0x80  SetTrackSpline; HasTrackSpline tests it
+    const struct cSpline *m_trackSpline;    // +0x80  SetTrackSpline; HasTrackSpline tests it
     Vector m_trackStart;      // +0x84  SetTrackSpline endpoint A
     Vector m_trackDelta;      // +0x90  SetTrackSpline B - A
     float  m_trackInvLenSq;   // +0x9c  1 / |delta|^2
@@ -45,7 +45,7 @@ struct cCinematicCamera : cObject {
     // unassigned cCinematicCamera::SetTrackSpline(const cSpline*), and this is the only leading-gap member
     // that takes one pointer, stores it, and precomputes track geometry from it. It is a LEAF (no calls),
     // so the callee-set fingerprint cannot discriminate it -- the body is the whole evidence.
-    void SetTrackSpline(const void *track);   // 0x0045b5d0
+    void SetTrackSpline(const struct cSpline *track);   // 0x0045b5d0 (PS2 SetTrackSpline__16cCinematicCameraFPC7cSpline)
     // 0x0045b660. NAME [inferred from the body, and MUCH better evidenced than SetTrackSpline's]: this is
     // the exact CONSUMER of what SetTrackSpline precomputes -- it reads +0x84..+0x8c (endpoint A),
     // +0x90..+0x98 (the delta) and +0x9c (1/|delta|^2) and nothing else, returning the clamped [0,1]
