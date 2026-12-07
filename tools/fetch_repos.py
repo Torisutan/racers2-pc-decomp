@@ -38,6 +38,7 @@ GENERATED = ("docs/ai/STATE.md",                      # rendered by lr2db sync /
              "docs/evidence/_audit/no_asm_raw_baseline.json")   # rewritten by the ratchet
 DUMP = "docs/evidence/_db/dump/"                      # ledger -> row-level three-way merge (ledger_merge.py)
 sys.path.insert(0, HERE)
+import user_rulings  # noqa: E402  (user rulings: never sync a revert in)
 
 
 def git(repo, *args, check=True, binary=False):
@@ -71,7 +72,7 @@ def union_journal(cur, newb):
 
 
 def sync_repo(tag, repo, prefixes, dry):
-    rep = {"applied": [], "conflict": [], "deleted": [], "removed": [], "same": 0, "merged": [], "regen": [], "note": "",
+    rep = {"applied": [], "conflict": [], "deleted": [], "removed": [], "same": 0, "merged": [], "regen": [], "note": "", "ruling": [],
            "dump": {}}
     if not os.path.isdir(os.path.join(repo, ".git")):
         rep["note"] = "no clone (skipped)"
@@ -108,6 +109,12 @@ def sync_repo(tag, repo, prefixes, dry):
             continue
         dst = os.path.join(ROOT, path)
         cur = open(dst, "rb").read() if os.path.exists(dst) else None
+        if user_rulings.protected(path):
+            rv = user_rulings.violations_for(path, None if st == "D" else blob(repo, new, path))
+            if rv:
+                # a USER RULING pins this file: the incoming version breaks it -> keep ours, never apply
+                rep["ruling"].append(f"{path} ({', '.join(rv)})")
+                continue
         if st == "D":
             # three-way safe, exactly like an edit: delete locally only when the local copy is still the common
             # base (nobody here changed it); a locally changed file is reported, never removed (a re-added retired
@@ -292,6 +299,8 @@ def main():
             print(f"    regen     {p}  (generated locally, upstream copy ignored)")
         for p in rep["conflict"]:
             print(f"    CONFLICT  {p}  (upstream copy: scratch/fetch_conflicts/{tag}/{p})")
+        for p in rep.get("ruling", []):
+            print(f"    RULING-KEPT {p}  (incoming version violates a user ruling - local kept; tools/user_rulings.py)")
         for p in rep["removed"]:
             print(f"    deleted   {p}  (deleted upstream, unchanged here)")
         for p in rep["deleted"]:

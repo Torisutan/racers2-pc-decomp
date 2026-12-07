@@ -44,6 +44,10 @@ def ai_pending():
 
 def gate_ok():
     """(ok, why): last journal gate PASS and no src/include edit after it."""
+    import user_rulings
+    bad = user_rulings.check()
+    if bad:
+        return False, f"user ruling {bad[0][0]} violated ({bad[0][1]} lacks {bad[0][2]!r}) - restore it (tools/user_rulings.py)"
     import journal
     gates = [e for e in journal.entries() if e.get("kind") == "gate"]
     if not gates or "PASS" not in gates[-1].get("text", ""):

@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""User rulings that tools ENFORCE: decisions only the repo owner may change.
+
+Each ruling pins text that must stay in a file. It is checked in three places:
+  - audit_no_asm_raw.py (the ratchet: gate, session end, publish) fails with RULING FAIL;
+  - publish_all.gate_ok refuses to publish while a ruling is violated;
+  - fetch_repos.py never applies an incoming change that would violate a ruling (it keeps the local copy and
+    reports `RULING-KEPT`), so a collaborator's revert cannot land in this tree by sync.
+
+A ruling is changed ONLY by the repo owner (Torisutan), never by an agent: if a ruling blocks your work, stop and
+ask the owner; do not edit, weaken or route around this file, the files it pins, or the checks that call it.
+
+    python tools/user_rulings.py          # check; exit 1 on a violation
+"""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+RULINGS = [
+    {
+        "id": "floattoint-asm-helper",
+        "date": "06.12.2026, re-confirmed 07.12.2026 (twice, after collaborator reverts)",
+        "ruling": "FloatToInt (LR2.MAP FloatToInt__Ff, multidef header inline) keeps its inline-asm body "
+                  "`fld f / fistp i`: the PC sites are a bare fld/fistp that no compiler switch reproduces. "
+                  "It is the one approved asm exception; calls to it are dev source, not MACRO-ASM. "
+                  "Restore, never drop.",
+        "pins": {
+            "include/FloatToInt.h": ["__asm", "fld   f", "fistp i"],
+            "tools/audit_no_asm_raw.py": ["'include/FloatToInt.h':"],
+            "tools/demote_asm_raw.py": ["('include/' + f) in A.APPROVED_ASM"],
+            "tools/user_rulings.py": ['"id": "floattoint-asm-helper"'],
+        },
+    },
+]
+
+
+def violations_for(path, data):
+    """Ruling ids violated if repo-relative `path` had content `data` (bytes or str; None = deleted)."""
+    if isinstance(data, bytes):
+        data = data.decode("utf-8", errors="replace")
+    out = []
+    for r in RULINGS:
+        need = r["pins"].get(path)
+        if need is None:
+            continue
+        if data is None or any(n not in data for n in need):
+            out.append(r["id"])
+    return out
+
+
+def protected(path):
+    return any(path in r["pins"] for r in RULINGS)
+
+
+def check():
+    """[(ruling_id, path, missing_text)] for the working tree."""
+    bad = []
+    for r in RULINGS:
+        for path, need in r["pins"].items():
+            p = os.path.join(ROOT, path)
+            t = open(p, encoding="utf-8", errors="replace").read() if os.path.exists(p) else None
+            for n in need:
+                if t is None or n not in t:
+                    bad.append((r["id"], path, n))
+    return bad
+
+
+def report(bad, out=sys.stdout):
+    if not bad:
+        return
+    print("RULING FAIL (user ruling violated - restore it; only the owner may change a ruling):", file=out)
+    for rid, path, n in bad:
+        r = next(x for x in RULINGS if x["id"] == rid)
+        print(f"  {rid}: {path} must contain {n!r}", file=out)
+    for rid in sorted({b[0] for b in bad}):
+        r = next(x for x in RULINGS if x["id"] == rid)
+        print(f"  [{rid}] {r['date']}: {r['ruling']}", file=out)
+
+
+def main():
+    bad = check()
+    if bad:
+        report(bad)
+        return 1
+    print(f"RULINGS PASS ({len(RULINGS)} pinned)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -117,6 +117,12 @@ def main():
     if not os.path.exists(BASE):
         print('no baseline yet (run --write-baseline once)')
         return 0
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import user_rulings
+    bad = user_rulings.check()
+    if bad:
+        user_rulings.report(bad)
+        return 1
     base = json.load(open(BASE, encoding='utf-8'))['counts']
     worse = []
     for rel, c in counts.items():
