@@ -149,6 +149,7 @@ void InitConst57272c()
 #include "VisualizationObjectsInternal.h"
 #include "MobilePhysics.h"
 #include "MemorySystem.h"
+#include "FMemcpy.h"   // fmemcpy -- the OG copies with the jecxz-guarded rep movsd/movsb helper
 #include <string.h>
 
 // PC 0x00479100 / PAL 0x0036cc50. The star constructor and render-group
@@ -202,7 +203,7 @@ void cShootingStars::InitialiseObject()
             *p++ = base+2;
             base += 4;
         }
-        memcpy(buffer->nextIndex, indices, count * 12);
+        fmemcpy(buffer->nextIndex, indices, count * 12);
         buffer->nextIndex += count * 6;
         cMemorySystem::GetMemorySys()->FreeMemory(indices);
         buffer->Close(1, 1);

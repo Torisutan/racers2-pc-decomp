@@ -50,6 +50,7 @@
 //   cPS2Renderer::SetTextureStageState  FUN_004ae310 (OG 0x004ae310, 0x42)  device slot 63
 // ============================================================================================
 
+#include "FMemcpy.h"   // fmemcpy -- the OG copies with the jecxz-guarded rep movsd/movsb helper
 #include <windows.h>
 #include <d3d8.h>
 #include <string.h>
@@ -917,9 +918,8 @@ int cPS2PrimitiveBuffer::Open(int first, int count, int)
 void cPS2PrimitiveBuffer::Close(int write, int)
 {
     if (write == 1) {
-        int end = m_openCount + m_openFirst;
-        if (nextIndex - indexBase < end)
-            nextIndex = indexBase + end;
+        if (nextIndex - indexBase < m_openCount + m_openFirst)
+            nextIndex = indexBase + m_openCount + m_openFirst;
     }
     if (m_directAccessEnabled == 1) {
         m_d3dBuffer->Unlock();
@@ -927,11 +927,9 @@ void cPS2PrimitiveBuffer::Close(int write, int)
         return;
     }
     if (write == 1 && m_d3dBuffer != 0) {
-        // The lock result is written into the first stack argument after its
-        // write flag has been consumed; the PC body passes &parameter_1.
-        BYTE **lockedData = (BYTE **)&write;
-        if (m_d3dBuffer->Lock(m_openFirst, m_openCount * 2, lockedData, 0) == D3D_OK) {
-            memcpy(*lockedData, indexBase + m_openFirst, m_openCount * 2);
+        BYTE *data;
+        if (m_d3dBuffer->Lock(m_openFirst, m_openCount * 2, &data, 0) == D3D_OK) {
+            fmemcpy(data, indexBase + m_openFirst, m_openCount * 2);
             m_d3dBuffer->Unlock();
         }
     }

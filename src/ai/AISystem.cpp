@@ -654,7 +654,7 @@ void sAIRecord4::Fn4b5fd0(unsigned int a, int b, int c, int d)
 // -------------------------------------------------------------------------------------------------
 
 #include "ArrayConstruct.h"   // ArrayConstruct 0x00401020 -- the array-new element ctor iterator
-#include <string.h>           // memcpy -- the 0x18-byte index copy the OG inlines as rep movsd/movsb
+#include "FMemcpy.h"         // fmemcpy -- the 0x18-byte index copy the OG inlines as rep movsd/movsb
 
 extern void *operator new[](unsigned int size);   // engine array op-new (aliases 0x004a4190)
 extern const float g_10000_535458;                 // 0x00535458 = 10000.0f (bits 0x461c4000).
@@ -843,7 +843,7 @@ void cAIQuad::MakeModel()
         int   len = 0x18;
         char *src = (char *)tri;
         char *dst = *(char **)((char *)ib + 0x14);     // the buffer write cursor
-        memcpy(dst, src, len);
+        fmemcpy(dst, src, len);
         *(int *)((char *)ib + 0x14) += 0x18;
         ib->Unlock(1, 1);
     }

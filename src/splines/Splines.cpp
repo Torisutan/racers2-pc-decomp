@@ -126,7 +126,7 @@ float cSpline::ReCalculateSplineLength()
 
 #include "Maths.h"                   // Vector -- the 3-float value class the resource loop sums (spine header)
 #include "ArrayConstruct.h" // ArrayConstruct 0x00401020 -- the array-new element ctor iterator
-#include <string.h>         // memcpy -- the 0x18/0x04-byte index copies the OG inlines as rep movsd/movsb
+#include "FMemcpy.h"         // fmemcpy -- the 0x18/0x04-byte index copies the OG inlines as rep movsd/movsb
 
 void *operator new[](unsigned int size);      // engine array op-new (aliases 0x004a4190, DONE in
                                               //   src/memory/Memory.cpp, backend pack)
@@ -364,7 +364,7 @@ void cSpline::MakeModel(cModel *pModel)
             tri[11] = (unsigned short)(v + 7);
             int   len = 0x18;
             char *dst = *(char **)((char *)SPL_G0[0].f10 + 0x14);
-            memcpy(dst, (char *)tri, len);
+            fmemcpy(dst, (char *)tri, len);
             *(int *)((char *)SPL_G0[0].f10 + 0x14) += 0x18;
             v += 8;
         }
@@ -385,7 +385,7 @@ void cSpline::MakeModel(cModel *pModel)
             cap[11] = 5;
             int   len = 0x18;
             char *dst = *(char **)((char *)SPL_G0[0].f10 + 0x14);
-            memcpy(dst, (char *)cap, len);
+            fmemcpy(dst, (char *)cap, len);
             *(int *)((char *)SPL_G0[0].f10 + 0x14) += len;
         }
         ((cSplIndexBuffer *)SPL_G0[0].f10)->Unlock(1, 1);
@@ -452,7 +452,7 @@ void cSpline::MakeModel(cModel *pModel)
             rec[1] = (unsigned short)(pair0 + 1);
             int   len = 4;
             char *dst = *(char **)((char *)g1->f10 + 0x14);
-            memcpy(dst, (char *)rec, len);
+            fmemcpy(dst, (char *)rec, len);
             *(int *)((char *)g1->f10 + 0x14) += 4;
             pair0 += 2;
         }

@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **16.8 %** of game code bytes `#####.........................`  
-Byte-identical: **34.0 %** of game functions `##########....................`
+Byte-identical: **34.1 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,456 (34.0 %) | 177,199 (16.8 %) |
+| Byte-identical with the original | 2,457 (34.1 %) | 177,383 (16.8 %) |
 | Reimplemented, accepted near-match | 97 | 24,864 |
 | Written, not yet byte-identical | 709 | 323,213 |
-| Not yet written | 3,953 | 531,350 |
+| Not yet written | 3,952 | 531,166 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -224,7 +224,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 3/3 | 100.0 % |
 | `src/render/Models.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 11/23 | 28.3 % |
-| `src/render/Rendering.cpp` | 79/106 | 30.2 % |
+| `src/render/Rendering.cpp` | 80/107 | 31.3 % |
 | `src/render/VertexBuffers.cpp` | 14/17 | 65.3 % |
 | `src/renderobject/RenderObject.cpp` | 7/8 | 81.5 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |

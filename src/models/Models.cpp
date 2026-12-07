@@ -19,6 +19,7 @@
 // Note GetMemorySys is a STATIC MEMBER, not a free function, and Alloc's real name/signature is
 // GetMemoryHigh(unsigned, char *). Collapsed 2026-07-30 (alias closure).
 
+#include "FMemcpy.h"   // fmemcpy -- the OG copies with the jecxz-guarded rep movsd/movsb helper
 #include "RenderGroup.h"   // cRenderGroup spine (this TU is its PS2 home; def moved to the shared header)
 #include "RenderObject.h"  // canonical cBoundingBox
 #include "Camera.h"
@@ -895,10 +896,10 @@ cModel::~cModel()
 // replace its owned bounding box, detail groups, shadow descriptor and shell.
 cModel &cModel::operator=(const cModel &other)
 {
-    memcpy(this, &other, sizeof(cModel));
+    fmemcpy(this, &other, sizeof(cModel));
     if (m_boundingBox) {
         m_boundingBox = new cBoundingBox;
-        memcpy(m_boundingBox, other.m_boundingBox, sizeof(cBoundingBox));
+        fmemcpy(m_boundingBox, other.m_boundingBox, sizeof(cBoundingBox));
     }
     m_resources.Reset();
     int count = m_detailCount;
@@ -920,7 +921,7 @@ cModel &cModel::operator=(const cModel &other)
     if (m_collShell && m_collSize) {
         m_collShell = (cCollisionShell *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
             m_collSize, "New Collision Data");
-        memcpy(m_collShell, other.m_collShell, m_collSize);
+        fmemcpy(m_collShell, other.m_collShell, m_collSize);
         cCollisionSystem::FixUpPointers(m_collShell);
     } else {
         m_collShell = 0;
