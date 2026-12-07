@@ -195,9 +195,6 @@
    "ASM": 4,
    "OFFSET": 13
   },
-  "src/spinner/cSpinner.cpp": {
-   "OFFSET": 4
-  },
   "src/splines/Splines.cpp": {
    "CHARARITH": 4,
    "OFFSET": 18

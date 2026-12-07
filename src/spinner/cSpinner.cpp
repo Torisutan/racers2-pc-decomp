@@ -21,7 +21,7 @@ void *cRegisterSpinner::MakeGameObj(int version, void *initData)
 // teardown of its own, so it tail-calls (jmp) the cObject base ShutDownObject.
 void cSpinner::ShutDownObject()
 {
-    ((cObject *)this)->cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cRegisterSpinner::cRegisterSpinner()  (OG 0x004d7840, 0x1a bytes; `ret` at 0x004d7859, then SIX `90`
@@ -57,13 +57,15 @@ cRegisterSpinner gRegisterSpinner;   // 0x0067bb40
 // So the angle is rate * 2*PI / 60 * dt -- i.e. the member at +0x64 is a rate in REVOLUTIONS PER
 // MINUTE, converted to radians turned during this physics step.
 //
-// LAYOUT (offset-addressed; cSpinner has no modelled members yet):
+// LAYOUT (now real members of cSpinner : cObject, include/Spinner.h, 07.12.2026):
 //   +0x58  Vector     spin axis, normalised in place here
 //   +0x64  float      spin rate, RPM
 //   +0x68  float      angle for this step, radians
 //   +0x6c  Quaternion the rotation, normalised before returning
 //
-// REIMPLEMENTED, NOT BLESSED: 78.0 percent skeleton, CONTROL FLOW 100 percent, OG 52 insns vs ours 48.
+// 07.12.2026: de-rawed onto members with PS2-style member-wise quaternion stores (72.2). The 78.0 below
+// came from a `*(Vector *)q = v` type pun with no dev-source evidence, so it was not kept.
+// (history) REIMPLEMENTED, NOT BLESSED: 78.0 percent skeleton, CONTROL FLOW 100 percent, OG 52 insns vs ours 48.
 // THE RESIDUAL HAS ONE ROOT CAUSE WITH THREE CASCADES. The OG reserves 16 bytes of locals -- the Vector
 // copy (12) plus a slot for the cosine (4) -- and ours reserves 12, because VC6 keeps the cosine in ST0
 // and stores it straight to +0x0c instead of spilling it and copying the slot as integers. That one
@@ -80,22 +82,19 @@ cRegisterSpinner gRegisterSpinner;   // 0x0067bb40
 // has not been solved yet.
 void cSpinner::CalculateRotationQuat()
 {
-    Vector *axis = (Vector *)((char *)this + 0x58);
-    float  *ang  = (float *)((char *)this + 0x68);
+    m_angle = 3.1415927f * m_spinValue * 2.0f / 60.0f * cAtomPhysics::PhysicsDeltaTime;
+    m_axis.Normalise();
 
-    *ang = 3.1415927f * *(float *)((char *)this + 0x64) * 2.0f / 60.0f
-           * cAtomPhysics::PhysicsDeltaTime;
-    axis->Normalise();
-
-    float h = *ang * 0.5f;
+    float h = m_angle * 0.5f;
     float s = (float)sin(h);
-    Vector v = *axis;
+    Vector v = m_axis;
     v.x = v.x * s;
     v.y = v.y * s;
     v.z = v.z * s;
     float w = (float)cos(h);
-    Quaternion *q = (Quaternion *)((char *)this + 0x6c);
-    *(Vector *)q = v;
-    q->w = w;
-    q->Normalise();
+    m_rotation.x = v.x;
+    m_rotation.y = v.y;
+    m_rotation.z = v.z;
+    m_rotation.w = w;
+    m_rotation.Normalise();
 }

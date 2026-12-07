@@ -1,17 +1,21 @@
 #ifndef LR2_SPINNER_H
 #define LR2_SPINNER_H
 
+#include "Maths.h"    // Vector / Quaternion members (axis, rotation)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
 // cSpinner.cpp — cSpinner object-registry factory (PS2 twin cSpinner.cpp / cRegisterSpinner). Object size 0x90; assigned
 // via ctor disambiguation: object-type tag 0xd (== PS2 objType 0xd00, unique to cSpinner in the 0x90 pair with cAmbientLight). Backend base.
 struct sInitSpinner;
-struct cSpinner {
-    // 30.11.2026 (Scripted Events.cpp raw cleanup): the spin value cSpinnerEvent::Execute 0x00480d30 writes
-    // (`fstp [ecx+0x64]`) and CalculateRotationQuat 0x004d7460 reads. The span before it is the object's
-    // base, not modelled in this view. [name inferred]
-    char  _pad00[0x64];             // +0x00
-    float m_spinValue;              // +0x64
+struct cSpinner : cObject {
+    // 07.12.2026: real cObject base (0x58). Layout from CalculateRotationQuat, PC 0x004d7460 and PS2 0x002fe680
+    // agree on every offset: axis +0x58 (Vector::Normalise), spin value +0x64 (written by
+    // cSpinnerEvent::Execute 0x00480d30), angle +0x68, rotation +0x6c (Quaternion::Normalise). Names [inferred].
+    Vector     m_axis;              // +0x58
+    float      m_spinValue;         // +0x64
+    float      m_angle;             // +0x68
+    Quaternion m_rotation;          // +0x6c
+    char       _pad7c[0x90 - 0x7c]; // +0x7c  (object size 0x90, MakeGameObj new)
     cSpinner(sInitSpinner &init);   // 0x4d73f0 [declared-only ctor; masked reloc]
     void ShutDownObject();          // 0x004ba270 (slot 7) tail-call the cObject base teardown
     // 0x004d7460 [declared-only; the definition lives in this TU's own gap, not yet reconstructed].
