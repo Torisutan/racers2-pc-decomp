@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/collision/ScTriangle.cpp", "opus-lead", null, "2026-12-07T16:32:33", "2026-12-07T19:02:33"]
-["src/file/FileSupport.cpp", "opus-lead", null, "2026-12-07T16:33:25", "2026-12-07T19:03:25"]
-["src/renderobject/RenderObject.cpp", "opus-lead", null, "2026-12-07T16:32:25", "2026-12-07T19:02:25"]
