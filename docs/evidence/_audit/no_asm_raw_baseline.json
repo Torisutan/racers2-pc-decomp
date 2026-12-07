@@ -227,9 +227,6 @@
    "ASM": 4,
    "OFFSET": 13
   },
-  "src/renderobject/RenderObject.cpp": {
-   "OFFSET": 3
-  },
   "src/scfilewrite/scFileWrite.cpp": {
    "OFFSET": 16
   },

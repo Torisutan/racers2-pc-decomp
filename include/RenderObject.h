@@ -16,6 +16,9 @@ struct cObject;
 struct cModel;
 struct sRacerForcedTexture;
 
+extern float g_fadeNear549c74; // 0x00549c74
+extern float g_fadeFar549c78;  // 0x00549c78
+
 struct cRenderObject {
     // DATA HEAD (named 27.11.2026, cObject spine run). PS2 ctor
     // __ct__13cRenderObjectFP7cObjectRC9sFileNamePC6VectorPC10Quaternioni 0x003076a0 stores the owner
