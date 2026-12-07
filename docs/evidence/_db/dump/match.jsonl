@@ -2624,6 +2624,7 @@
 [4958224, "src/camera/Camera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/Camera.cpp:323 cCamera::SetDimensions", "2026-11-27T09:05:49", null]
 [4958224, "src/camera/Camera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:13:01", null]
 [4958320, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/camera/Camera.cpp:340 char *t = (char *)this;"]
+[4958320, "src/camera/Camera.cpp", "base", null, null, 88.0, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T01:25:27", "raw-free (stale FLOOR-RAW). Residue: OG copies m_forward.y/.z via fld/fstp (float-typed copy) after the m_eyePos store; VC6 here emits integer movs. Tried Vector(...) ctor (80.4), Vector local (70.6), late float locals (76.0). PS2 0x208760 is plain member stores."]
 [4958512, "src/camera/Camera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/Camera.cpp:290 cCamera::UpdatePhysics", "2026-11-27T09:05:49", null]
 [4958512, "src/camera/Camera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:13:03", null]
 [4958704, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/camera/Camera.cpp:373 char *t = (char *)this;"]
