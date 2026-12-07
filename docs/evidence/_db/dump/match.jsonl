@@ -85,6 +85,7 @@
 [4219040, "src/battle/BattleControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:32:15", null]
 [4220688, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/battle/BattleControl.cpp:188 char *rec = (char *)this + 0x60;"]
 [4220688, "src/battle/BattleControl.cpp", "sp5", null, null, 45.7, 77.8, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-04T21:32:28", "raw-free 2026-12-04 (sBattleRecord + cLegoCar chassisHp/f_2b0); was 32.6%; frame/regalloc divergence, rewrite from PS2 twin shape pending"]
+[4220688, "src/battle/BattleControl.cpp", "base", null, null, 98.6, 100.0, "NEAR-OK", "accept_near", "2026-12-07T07:23:28", "NEAR-OK policy 27.11.2026: skel 98.6 regnorm 98.6 cf 100.0 changed 2/72 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4220896, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/battle/BattleControl.cpp:60 int n = *(int*)(s + 0x18);"]
 [4220896, "src/battle/BattleControl.cpp", "sp5", null, null, 71.8, null, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-04T21:32:28", "raw-free; session-scan register floor (was FLOOR-RAW only by queue)"]
 [4220944, null, "base", null, null, 78.2, 70.6, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=6, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]

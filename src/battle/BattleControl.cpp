@@ -163,39 +163,30 @@ extern float g_neg1100_52f4a4;   // 0x0052f4a4 (= -1100.0f)
 // ratio of two fields on the racer's +0x1e8 sub-object (+0x2bc / +0x2b0).
 // PASS 2 is a repeated selection: find the highest-scoring racer that has no place yet, award it the
 // next place (1, 2, 3, ...), and repeat until none is left unplaced.
+// Shape from PS2 0x2db0e0: two counted for-loops over m_records[i] (no walking pointer), an unrotated
+// while(true) around the selection pass, locals declared hi/best/found. NEAR-OK 98.6: the only residual
+// is one  scheduled a slot later (regalloc).
 void cBattleManager::UpdateBattleInfo()
 {
-    sBattleRecord *rec = m_records;
-    int i = 0;
-    if (gpRaceData->m_numRacers > 0) {
-        do {
-            rec->m_place = -1;
-            if (rec->m_frozen == 0) {
-                cLegoCar *car = (cLegoCar *)gpRaceData->m_racers[i]->m_mobile;
-                rec->m_score = car->chassisHp / car->f_2b0;
-            }
-            i++;
-            rec++;
-        } while (i < gpRaceData->m_numRacers);
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        m_records[i].m_place = -1;
+        if (m_records[i].m_frozen == 0) {
+            cLegoCar *car = (cLegoCar *)gpRaceData->m_racers[i]->m_mobile;
+            m_records[i].m_score = car->chassisHp / car->f_2b0;
+        }
     }
     int place = 1;
     while (1) {
+        float hi = g_neg1100_52f4a4;
         int best  = 0;
         int found = 0;
-        int k     = 0;
-        if (gpRaceData->m_numRacers < 1)
-            return;
-        sBattleRecord *p = m_records;
-        float hi = g_neg1100_52f4a4;
-        do {
-            if (p->m_place < 0 && hi < p->m_score) {
-                hi    = p->m_score;
+        for (int k = 0; k < gpRaceData->m_numRacers; k++) {
+            if (m_records[k].m_place < 0 && hi < m_records[k].m_score) {
                 found = 1;
+                hi    = m_records[k].m_score;
                 best  = k;
             }
-            k++;
-            p++;
-        } while (k < gpRaceData->m_numRacers);
+        }
         if (found == 0)
             break;
         m_records[best].m_place = place;
