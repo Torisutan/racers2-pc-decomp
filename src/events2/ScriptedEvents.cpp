@@ -105,18 +105,13 @@ cMobileFadeEvent::cMobileFadeEvent(sInitScriptedEvent &init)
 
 // --- clean Execute() forwarders ---
 
-// cActorLinkEvent::cActorLinkEvent  (OG 0x00480ba0, type 0x7, 5 own) — FUNCTIONAL FLOOR (not byte-matched):
-// the OG compiled this one ctor with a pointer-rebase addressing scheme (PUSH ESI; ADD ECX,0x10; LEA EDX;
-// accesses via [ECX-0x10]/[EDX+n]) that MSVC won't emit from the clean field-store form. Register/addressing
-// scheduling divergence, not source-controllable; body below is behaviorally exact. Its init record is the
-// distinct sInitActorLinkEvent (same head layout), passed to the base as the common record.
+// cActorLinkEvent::cActorLinkEvent  (OG 0x00480ba0, type 0x7; PS2 0x2d90a0) -- the offset at init+0x10
+// is a Vector copied whole into m_offset (the OG ADD ECX,0x10 / LEA EDX rebase is VC6's 12-byte struct copy).
+// The old "not source-controllable" floor was three scalar float stores.
 cActorLinkEvent::cActorLinkEvent(sInitActorLinkEvent &init)
     : cScriptedEvent(0x7, (sInitScriptedEvent &)init), m_actor((cScriptActor *)init.f8),
-      m_mobile((void *)init.fc)
+      m_mobile((void *)init.fc), m_offset(init.offset)
 {
-    m_offset[0] = *(float *)&init.f10;
-    m_offset[1] = *(float *)&init.f14;
-    m_offset[2] = *(float *)&init.f18;
 }
 
 // cSoundEvent::Execute()  (OG 0x00480430, 0xd bytes) — target @+0xc, arg @+0x10.
@@ -210,7 +205,7 @@ void cAnimationEvent::Execute()
 }
 
 // cActorLinkEvent::Execute()  (OG 0x00480bf0, 0x10 bytes) — target @+0x10, args @+0x14 and &this[+0x18].
-void cActorLinkEvent::Execute() { m_actor->LinkToMobile((const struct cMobilePhysics *)m_mobile, *(const Vector *)m_offset); }
+void cActorLinkEvent::Execute() { m_actor->LinkToMobile((const struct cMobilePhysics *)m_mobile, m_offset); }
 
 // cMobileMotionEvent::Execute()  (OG 0x00480d90, 0x1d bytes) — target @+0xc, args @+0x10..+0x20.
 void cMobileMotionEvent::Execute()

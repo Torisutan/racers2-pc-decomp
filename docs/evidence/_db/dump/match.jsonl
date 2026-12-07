@@ -1932,6 +1932,7 @@
 [4721552, "src/events2/ScriptedEvents.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events2/ScriptedEvents.cpp:262 cActorMotionEvent::Execute", "2026-11-27T09:05:49", null]
 [4721552, "src/events2/ScriptedEvents.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T16:45:31", null]
 [4721568, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events2/ScriptedEvents.cpp:246 F(4) = 0x7;"]
+[4721568, "src/events2/ScriptedEvents.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T05:16:29", null]
 [4721648, "src/events2/ScriptedEvents.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events2/ScriptedEvents.cpp:353 cActorLinkEvent::Execute", "2026-11-27T09:05:49", null]
 [4721648, "src/events2/ScriptedEvents.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T16:45:02", null]
 [4721680, "src/events2/ScriptedEvents.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events2/ScriptedEvents.cpp:33 cYesNoEvent", "2026-11-27T09:05:49", null]

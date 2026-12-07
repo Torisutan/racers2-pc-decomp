@@ -41,7 +41,10 @@ struct sInitScriptedEvent { int f0; float f4; int f8, fc, f10, f14, f18, f1c, f2
 // sInitActorLinkEvent::sInitActorLinkEvent symbol exists in the map, unlike sInitCinematicEvent's).
 // Safe as written because nothing in the tree constructs or aggregate-initialises one -- it is only ever
 // taken by reference. TODO: size/extent if a constructor or an allocation site ever turns up.
-struct sInitActorLinkEvent { int f0, f4, f8, fc, f10, f14, f18; };
+struct sInitActorLinkEvent {
+    int f0, f4, f8, fc;
+    Vector offset;   // +0x10 [inferred name] copied whole into cActorLinkEvent::m_offset (OG 12-byte struct copy)
+};
 
 struct sBlk6 { int a[6]; };   // 24-byte struct-copy -> REP MOVSD
 
@@ -190,7 +193,7 @@ struct cExpressionEvent : cScriptedEvent {       // type 0x4
 struct cActorLinkEvent : cScriptedEvent {        // type 0x7
     cScriptActor *m_actor;       // +0x10
     void         *m_mobile;      // +0x14  the cMobilePhysics to link to
-    float         m_offset[3];   // +0x18  a Vector by value
+    Vector        m_offset;      // +0x18  link offset, passed to LinkToMobile
     cActorLinkEvent(sInitActorLinkEvent &init);  // 0x00480ba0
     void Execute();                              // 0x00480bf0
 };
