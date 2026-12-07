@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:BattleManager.h", "opus-lead", null, "2026-12-07T12:11:24", "2026-12-07T14:41:24"]
-["src/battle/BattleControl.cpp", "opus-lead", null, "2026-12-07T12:10:17", "2026-12-07T14:40:17"]
