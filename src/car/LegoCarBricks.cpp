@@ -290,12 +290,12 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
 
     cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
     float x = g_zero52f2f0;
-    if (((unsigned int *)r)[0x12] != 0) {
-        unsigned int *c = (unsigned int *)r;
-        unsigned int s = c[4] * c[0] + c[1];
-        c[4] = s;
+    if (r->m_randomEnabled != 0) {
+        sRStreamFull &c = r->a0;
+        unsigned int s = c.m_state * c.m_mult + c.m_inc;
+        c.m_state = s;
         union { unsigned int u; float f; } bits;
-        bits.u = (c[3] & s) | c[2];
+        bits.u = (c.m_mask & s) | c.m_biasBits;
         x = bits.f - g_one52f2d0;
     }
     x = x - g_half52f408;
@@ -304,25 +304,25 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     // NB the middle draw tests the guard the OTHER WAY UP in the OG (== 0 with the zero in the THEN arm),
     // unlike the two either side of it. Normalising it to match them costs control-flow.
     float y;
-    if (((unsigned int *)r)[0x12] == 0) {
+    if (r->m_randomEnabled == 0) {
         y = 0.0f;
     } else {
-        unsigned int *c = (unsigned int *)r;
-        unsigned int s = c[4] * c[0] + c[1];
-        c[4] = s;
+        sRStreamFull &c = r->a0;
+        unsigned int s = c.m_state * c.m_mult + c.m_inc;
+        c.m_state = s;
         union { unsigned int u; float f; } bits;
-        bits.u = (c[3] & s) | c[2];
+        bits.u = (c.m_mask & s) | c.m_biasBits;
         y = bits.f - g_one52f2d0;
     }
 
     r = cRandomWrapper::GetRandomWrapper();
     float z = g_zero52f2f0;
-    if (((unsigned int *)r)[0x12] != 0) {
-        unsigned int *c = (unsigned int *)r;
-        unsigned int s = c[4] * c[0] + c[1];
-        c[4] = s;
+    if (r->m_randomEnabled != 0) {
+        sRStreamFull &c = r->a0;
+        unsigned int s = c.m_state * c.m_mult + c.m_inc;
+        c.m_state = s;
         union { unsigned int u; float f; } bits;
-        bits.u = (c[3] & s) | c[2];
+        bits.u = (c.m_mask & s) | c.m_biasBits;
         z = bits.f - g_one52f2d0;
     }
 
