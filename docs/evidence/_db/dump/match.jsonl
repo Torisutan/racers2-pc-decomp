@@ -1846,6 +1846,7 @@
 [4717424, "src/events/ScriptedEventList.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptedEventList.cpp:787 cEventList::DeActivate", "2026-11-27T09:05:49", null]
 [4717424, "src/events/ScriptedEventList.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:53:27", null]
 [4717840, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptedEventList.cpp:194 cScriptActor *actor = *(cScriptActor **)((char *)this + 0x6c);"]
+[4717840, "src/events/ScriptedEventList.cpp", "base", null, null, 88.9, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T01:06:00", "raw-free (stale FLOOR-RAW). Residue: OG zeroes the two float m_linkerSpeed dwords via xor ecx + register stores; chained assignment (both orders, 0 / 0.0f) stays immediate; PS2 0x2d7ca0 for-loop shapes drop to 65.9."]
 [4717984, "src/events/ScriptedEventList.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptedEventList.cpp:226 cEventList::End", "2026-11-27T09:05:49", null]
 [4717984, "src/events/ScriptedEventList.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:53:28", null]
 [4718080, "src/events/ScriptedEventList.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptedEventList.cpp:252 cEventList::UpdateActors", "2026-11-27T09:05:49", null]
