@@ -26,7 +26,7 @@ extern cRenderer *gpRenderer;             // *(cRenderer**)0x00549dfc
 //      opposite of the plain template, where the named local exists to stop a hoist.
 void cWaterCourse::Render()
 {
-    if (*(int *)((char *)this + 0x1e0) == 0) {
+    if (m_batched == 0) {
         ((cObject *)this)->objSlot13(0);
     } else {
         sRenderContext *dev = gpRenderer->device;
@@ -43,32 +43,32 @@ void cWaterCourse::ShutDownObject()
     if (records != 0) {
         int n = count;
         if (n >= 1) {
-            char *rec = records + (n - 1) * 0x3c;
+            cWaterCourseGrid *rec = &records[n - 1];
             do {
-                sWCRecordObj *o = *(sWCRecordObj **)rec;
+                sWCRecordObj *o = rec->m_object;
                 if (o != 0)
                     o->Destroy();
-                if (*(void **)(rec + 4) != 0) {
+                if (rec->m_buffer != 0) {
                     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-                    ms->FreeMemory(*(void **)(rec + 4));
-                    *(void **)(rec + 4) = 0;
+                    ms->FreeMemory(rec->m_buffer);
+                    rec->m_buffer = 0;
                 }
-                rec -= 0x3c;
+                rec--;
             } while (--n);
         }
     }
     if (rg494 != 0) {
-        *(int *)((char *)rg494 + 0xc) = 0;
-        void *r = rg494;
+        rg494->fc = 0;
+        cRenderGroup *r = rg494;
         if (r != 0) {
-            ((cRenderGroup *)r)->~cRenderGroup();
+            r->~cRenderGroup();
             operator delete(r);
         }
         rg494 = 0;
     }
-    void *rg = rg490;
+    cRenderGroup *rg = rg490;
     if (rg != 0) {
-        ((cRenderGroup *)rg)->~cRenderGroup();
+        rg->~cRenderGroup();
         operator delete(rg);
         rg490 = 0;
     }
@@ -87,12 +87,10 @@ void cWaterCourse::ShutDownObject()
 // bump the frame counter, then scroll each grid record's UV pair by the per-axis speed, wrapping at 8.0.
 //
 // SHAPES PINNED FROM THE OG (--dump-og), ALL LOAD-BEARING:
-//  (1) A BYTE OFFSET AND A SEPARATE COUNTER, BOTH LIVE (the 27j/28a shape in its offset form): the OG keeps
-//      `esi` as the index and `edi` as a byte offset advanced by `add edi,60`, then rebuilds the record
-//      pointer each pass with `mov edx,edi / add edx,eax`. A `records[i * 0x3c]` subscript would fold both
-//      into one indexed mode and lose the offset register.
-//  (2) BOTH `count` AND `records` ARE RE-READ INSIDE THE LOOP (26a/26j/28a): `mov eax,[ecx+1176]` at the
-//      loop TOP and `mov eax,[ecx+524]` at the BOTTOM. Neither may be hoisted into a local.
+//  (1)+(2) 07.12.2026: written plainly as `cWaterCourseGrid &rec = records[i]` over the typed record array it
+//      is BYTE-IDENTICAL -- VC6 itself strength-reduces the subscript into the OG's byte offset + counter
+//      pair and re-reads count/records each pass (PS2 0x3464d0 shows the same reduced form). The earlier
+//      `off += 0x3c` hand-reduction was not needed.
 //  (3) `fsubr`, NOT `fsub`, IN THE ELSE ARM -- the OG computes `member - (speed * K)`, i.e. the accumulated
 //      product is the SECOND operand. Writing `rec.u = rec.u - speed * 0.001f` gets the reverse form;
 //      writing `-=` on the product does not.
@@ -109,25 +107,25 @@ void cWaterCourse::ShutDownObject()
 // (the UV wrap point). Both are .rdata literals, so folding is not a concern here.
 int cWaterCourse::UpdateObject(float dt)
 {
-    ++*(int *)((char *)this + 0x4a0);
+    ++m_frame;
 
-    for (int i = 0, off = 0; i < count; ++i, off += 0x3c) {
-        char *rec = records + off;
+    for (int i = 0; i < count; ++i) {
+        cWaterCourseGrid &rec = records[i];
 
-        if (*(int *)((char *)this + 0x208) == 0) {
-            *(float *)(rec + 0x10) = *(float *)((char *)this + 0x1f0) * 0.001f + *(float *)(rec + 0x10);
-            *(float *)(rec + 0x18) = *(float *)((char *)this + 0x1f4) * 0.001f + *(float *)(rec + 0x18);
+        if (m_reverse == 0) {
+            rec.m_u = m_scrollSpeed[0] * 0.001f + rec.m_u;
+            rec.m_v = m_scrollSpeed[1] * 0.001f + rec.m_v;
         } else {
-            *(float *)(rec + 0x10) = *(float *)(rec + 0x10) - *(float *)((char *)this + 0x1f0) * 0.001f;
-            *(float *)(rec + 0x18) = *(float *)(rec + 0x18) - *(float *)((char *)this + 0x1f4) * 0.001f;
+            rec.m_u = rec.m_u - m_scrollSpeed[0] * 0.001f;
+            rec.m_v = rec.m_v - m_scrollSpeed[1] * 0.001f;
         }
 
-        if (*(float *)(rec + 0x10) >= 8.0f)
-            *(float *)(rec + 0x10) -= 8.0f;
-        if (*(float *)(rec + 0x18) >= 8.0f)
-            *(float *)(rec + 0x18) -= 8.0f;
+        if (rec.m_u >= 8.0f)
+            rec.m_u -= 8.0f;
+        if (rec.m_v >= 8.0f)
+            rec.m_v -= 8.0f;
 
-        *(int *)(rec + 0x38) = 0;
+        rec.f38 = 0;
     }
     return 0;
 }
@@ -146,8 +144,8 @@ void *cRegisterWaterCourse::MakeGameObj(int version, void *initData)
 // zero the grid record, seeding the +0x08 sentinel byte to 0xff.
 cWaterCourseGrid::cWaterCourseGrid()
 {
-    f00 = 0;
-    f04 = 0;
+    m_object = 0;
+    m_buffer = 0;
     f08 = 0xff;
     f09 = 0;
     f0a = 0;

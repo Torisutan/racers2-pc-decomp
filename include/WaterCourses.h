@@ -13,14 +13,39 @@ struct sInitWaterCourse;
 struct sWCRecordObj { virtual void Destroy(); };   // record +0x00 object, vtable slot 0
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
+// cWaterCourseGrid — a small grid record cleared by its ctor (byte @+0x08 = 0xff sentinel, rest zeroed).
+struct cWaterCourseGrid {
+    sWCRecordObj  *m_object;  // +0x00  owned object, destroyed via its vtable slot 0 (ShutDownObject) [inferred]
+    void          *m_buffer;  // +0x04  memory-system buffer, freed by ShutDownObject [inferred]
+    unsigned char  f08;    // +0x08  (ctor sets 0xff)
+    unsigned char  f09;    // +0x09
+    unsigned short f0a;    // +0x0a
+    char           pad0c[0x10 - 0x0c];  // +0x0c
+    float          m_u;    // +0x10  scrolled UV offset, wraps at 8.0 (UpdateObject) [inferred]
+    char           pad14[0x18 - 0x14];  // +0x14
+    float          m_v;    // +0x18  scrolled UV offset, wraps at 8.0 (UpdateObject) [inferred]
+    char           pad1c[0x34 - 0x1c];  // +0x1c..+0x33
+    int            f34;    // +0x34
+    int            f38;    // +0x38
+    cWaterCourseGrid();    // 0x00500d20
+};
+typedef char _chk_cWaterCourseGrid_size[(sizeof(cWaterCourseGrid) == 0x3c) ? 1 : -1];
+
+
 struct cWaterCourse {
-    char  pad00[0x20c];
+    char  pad00[0x1e0];
+    int   m_batched;              // +0x1e0  Render: 0 -> defer via cObject slot 13, else submit batch 5 [inferred]
+    char  pad1e4[0x1f0 - 0x1e4];
+    float m_scrollSpeed[2];       // +0x1f0  per-axis UV scroll speed, *0.001 per tick (UpdateObject) [inferred]
+    char  pad1f8[0x208 - 0x1f8];
+    int   m_reverse;              // +0x208  UpdateObject: nonzero scrolls backwards [inferred]
     int   count;                  // +0x20c  grid-record count
     char  pad210[0x490 - 0x210];
-    void *rg490;                  // +0x490  render group 2
-    void *rg494;                  // +0x494  render group 1
-    char *records;                // +0x498  grid-record array (0x3c stride)
-    char  pad49c[0x4a4 - 0x49c];
+    cRenderGroup *rg490;          // +0x490  render group 2
+    cRenderGroup *rg494;          // +0x494  render group 1
+    cWaterCourseGrid *records;    // +0x498  grid-record array (0x3c stride)
+    char  pad49c[0x4a0 - 0x49c];
+    int   m_frame;                // +0x4a0  bumped once per UpdateObject [inferred]
     int   mat4a4;                 // +0x4a4  material
     int   tex4a8;                 // +0x4a8  texture
     int   tex4ac;                 // +0x4ac  texture
@@ -39,17 +64,5 @@ struct cRegisterWaterCourse : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x501af0  new(0x4b0) + cWaterCourse ctor
 };
 
-// cWaterCourseGrid — a small grid record cleared by its ctor (byte @+0x08 = 0xff sentinel, rest zeroed).
-struct cWaterCourseGrid {
-    int            f00;    // +0x00
-    int            f04;    // +0x04
-    unsigned char  f08;    // +0x08  (ctor sets 0xff)
-    unsigned char  f09;    // +0x09
-    unsigned short f0a;    // +0x0a
-    char           pad0c[0x34 - 0x0c];  // +0x0c..+0x33
-    int            f34;    // +0x34
-    int            f38;    // +0x38
-    cWaterCourseGrid();    // 0x00500d20
-};
 
 #endif // LR2_WATERCOURSES_H
