@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **16.7 %** of game code bytes `#####.........................`  
+Byte-identical: **16.8 %** of game code bytes `#####.........................`  
 Byte-identical: **34.0 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,455 (34.0 %) | 176,864 (16.7 %) |
+| Byte-identical with the original | 2,456 (34.0 %) | 177,199 (16.8 %) |
 | Reimplemented, accepted near-match | 97 | 24,864 |
-| Written, not yet byte-identical | 710 | 323,548 |
+| Written, not yet byte-identical | 709 | 323,213 |
 | Not yet written | 3,953 | 531,350 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -229,7 +229,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/renderobject/RenderObject.cpp` | 7/8 | 81.5 % |
 | `src/reverb/cReverbArea.cpp` | 19/21 | 80.5 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
-| `src/scfilewrite/scFileWrite.cpp` | 5/6 | 54.7 % |
+| `src/scfilewrite/scFileWrite.cpp` | 6/6 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 3/5 | 26.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 5/6 | 48.9 % |
 | `src/sea/Sea.cpp` | 5/10 | 6.8 % |

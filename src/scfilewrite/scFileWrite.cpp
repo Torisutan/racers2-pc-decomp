@@ -67,24 +67,27 @@ int scAABBtree::Write(char *buf, int &total, int mode)
 int scShape::Write(char *buf, int &total, int mode)
 {
     char *cur = buf;
+    int size;
     if (m_tree != 0) {
-        fmemcpy(cur, m_tree, 0x100);
-        cur = buf + 0x100;
-        total += 0x100;
+        size = 0x100;
+        fmemcpy(cur, m_tree, size);
+        cur += size;
+        total += size;
     }
     if (m_terrain != 0) {
-        fmemcpy(cur, m_terrain, sizeof(scTerrain));
-        cur += sizeof(scTerrain);
-        total += sizeof(scTerrain);
+        size = sizeof(scTerrain);
+        fmemcpy(cur, m_terrain, size);
+        cur += size;
+        total += size;
     }
-    int n = m_numSpheres * sizeof(scSphere);
-    fmemcpy(cur, m_spheres, n);
-    cur += n;
-    total += n;
-    int n2 = m_numBoxes * sizeof(scOBox);
-    fmemcpy(cur, m_boxes, n2);
-    cur += n2;
-    total += n2;
+    size = m_numSpheres * sizeof(scSphere);
+    fmemcpy(cur, m_spheres, size);
+    cur += size;
+    total += size;
+    size = m_numBoxes * sizeof(scOBox);
+    fmemcpy(cur, m_boxes, size);
+    cur += size;
+    total += size;
     if (m_tree != 0)
         cur = (char *)m_tree->Write(cur, total, mode);
     if (m_terrain != 0)

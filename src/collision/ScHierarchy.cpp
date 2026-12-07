@@ -160,21 +160,19 @@ char *scChilds::Write(char *buf, int &total, int mode)
 {
     char *cur = buf;                      // the early-out path hands the INCOMING buffer back
     if (m_numShells != 0) {
-        int n = m_numPhysics;
-
-        int size = n * sizeof(scPhysics);  // physics records, stride 0x30
+        int size = m_numPhysics * sizeof(scPhysics);  // physics records, stride 0x30
         fmemcpy(cur, m_physics, size);
-        cur = cur + size;
+        cur = buf + size;
         total += size;
 
-        size = n * sizeof(int);           // index array, stride 4
+        size = m_numPhysics * sizeof(int);        // index array, stride 4
         fmemcpy(cur, m_index, size);
-        cur = cur + size;
+        cur += size;
         total += size;
 
         size = m_numShells * sizeof(cCollisionShell *);   // the shell pointer array itself
         fmemcpy(cur, m_shells, size);
-        cur = cur + size;
+        cur += size;
         total += size;
 
         for (int i = 0; i < m_numShells; i++) {
