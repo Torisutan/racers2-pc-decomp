@@ -5,6 +5,7 @@
 #include <string.h>
 #include <math.h>
 #include "PoolConstants.h"  // g_pi52fa20
+#include "OverlayTextures.h"   // cOverlayTextureManager::m_tex -- the icon texture records
 #include "Overlay.h"   // cOverlay::Free (0x4b2e00) — the elements of the four overlay arrays
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
@@ -200,7 +201,6 @@ void cCircularThing::End()
 // where the twin shows five (count 5, no 0x10b). PC behaviour is final for the PC deliverable.
 int cCircularThing::SetUpIconsForMenu(int menu)
 {
-    char *t = (char *)this;
     int count = 0;
 
     int ids[6];
@@ -236,67 +236,45 @@ int cCircularThing::SetUpIconsForMenu(int menu)
     case 0x1b:
         count = 6;
         ids[0] = 0x106;
+        ids[3] = 0x107;
         ids[1] = 0x108;
         ids[2] = 0x109;
-        ids[3] = 0x107;
         ids[4] = 0x10a;
         ids[5] = 0x10b;
         break;
     }
 
     int skipped = 0;
-    int *id = ids;
-    float *angle = (float *)(t + 0x68);
     for (int i = 0; i < 6; i++) {
-        if (*id == -1) {
+        if (ids[i] == -1) {
             skipped++;
-            *angle = -1.0f;
+            e[i] = -1.0f;
         } else {
-            *angle = ((g_pi52fa20 + g_pi52fa20) / (float)count) * (float)(i - skipped);
+            e[i] = ((g_pi52fa20 + g_pi52fa20) / (float)count) * (float)(i - skipped);
         }
-        id++;
-        angle++;
     }
 
     ReturnOverlays(0, 1, 0);
     GrabOverlays(0);
 
-    char *tbl = (char *)gTheGameManager.m_overlayTextureMgr;
-    int *slot = (int *)t;
-    int *cur = ids;
-    for (int j = 6; j != 0; j--) {
-        if (((float *)slot)[0x1a] != -1.0f) {
-            if (slot[0] != 0) {
-                int *src = (int *)(tbl + 4 + *cur * 0x14);
-                int *dst = (int *)(slot[0] + 0x30);
-                for (int k = 5; k != 0; k--) {
-                    *dst = *src;
-                    src++;
-                    dst++;
-                }
-            }
-            if (slot[7] != 0) {
-                int *src = (int *)(tbl + 4 + *cur * 0x14);
-                int *dst = (int *)(slot[7] + 0x30);
-                for (int k = 5; k != 0; k--) {
-                    *dst = *src;
-                    src++;
-                    dst++;
-                }
-            }
-            if (slot[0] != 0) {
+    cOverlayTextureManager *tbl = gTheGameManager.m_overlayTextureMgr;
+    for (i = 0; i < 6; i++) {
+        if (e[i] != -1.0f) {
+            if (a[i] != 0)
+                a[i]->texture = tbl->m_tex[ids[i]];
+            if (b[i] != 0)
+                b[i]->texture = tbl->m_tex[ids[i]];
+            if (a[i] != 0) {
                 sPoint pos;
                 pos.x = 0.5f;
                 pos.y = 0.5f;
-                ((cOverlay *)slot[0])->SetPosition(pos);
+                a[i]->SetPosition(pos);
                 sPoint size;
                 size.x = 0.2f;
                 size.y = 0.2f;
-                ((cOverlay *)slot[0])->SetSize(size);
+                a[i]->SetSize(size);
             }
         }
-        slot++;
-        cur++;
     }
     return count;
 }
@@ -418,7 +396,7 @@ void cCircularThing::SetUpFadeIcons(int menu)
 // d[i]=p[0], down-counting from 6.
 void cCircularThing::GrabOverlays(int which)
 {
-    char *texmgr = (char *)gTheGameManager.m_overlayTextureMgr;   // holds the +0x1378 centre-icon texture rectangle
+    cOverlayTextureManager *texmgr = gTheGameManager.m_overlayTextureMgr;   // m_tex[0xf7] = the centre icon
 
     sOverlayProps props;
     props.f[0] = 0.0f;
@@ -444,65 +422,63 @@ void cCircularThing::GrabOverlays(int which)
     props.layer = 0;
 
     int filled = 0;
-    int *p = (int *)((char *)this + 0x50);   // &d[0]; e[i] = p[6]
-    int n = 6;
-    do {
-        if (*(float *)(p + 6) >= g_zero52f2f0) {   // e[i] >= 0 -- slot is visible
-            cOverlay *shadow;
-            cBGRA col;
+    for (int i = 0; i < 6; i++) {
+        if (e[i] >= g_zero52f2f0) {
             if (which == 0) {
-                p[-0x14] = (int)gOverlayMgr.GetOverlay(props);   // a[i], front
-                ((cOverlay *)p[-0x14])->SetLayer(4);
-                ((cOverlay *)p[-0x14])->SetSize(CircularThingIconSize);
-                p[-0xd] = (int)gOverlayMgr.GetOverlay(props);    // b[i], shadow
-                ((cOverlay *)p[-0xd])->SetLayer(3);
-                ((cOverlay *)p[-0xd])->SetSize(CircularThingIconSize);
-                shadow = (cOverlay *)p[-0xd];
-                *(float *)&col = -0.0f;   // (0,0,0,0x80) materialised as one -0.0f dword
-            } else {
-                p[-6] = (int)gOverlayMgr.GetOverlay(props);      // c[i], front
-                ((cOverlay *)p[-6])->SetLayer(4);
-                ((cOverlay *)p[-6])->SetSize(CircularThingIconSize);
-                p[0] = (int)gOverlayMgr.GetOverlay(props);       // d[i], shadow
-                ((cOverlay *)p[0])->SetLayer(3);
-                ((cOverlay *)p[0])->SetSize(CircularThingIconSize);
-                shadow = (cOverlay *)p[0];
+                a[i] = gOverlayMgr.GetOverlay(props);
+                a[i]->SetLayer(4);
+                a[i]->SetSize(CircularThingIconSize);
+                b[i] = gOverlayMgr.GetOverlay(props);
+                b[i]->SetLayer(3);
+                b[i]->SetSize(CircularThingIconSize);
+                cBGRA col;
                 col.b = 0;
                 col.g = 0;
                 col.r = 0;
                 col.a = 0x80;
+                b[i]->SetColour(col);
+            } else {
+                c[i] = gOverlayMgr.GetOverlay(props);
+                c[i]->SetLayer(4);
+                c[i]->SetSize(CircularThingIconSize);
+                d[i] = gOverlayMgr.GetOverlay(props);
+                d[i]->SetLayer(3);
+                d[i]->SetSize(CircularThingIconSize);
+                cBGRA col;
+                col.b = 0;
+                col.g = 0;
+                col.r = 0;
+                col.a = 0x80;
+                d[i]->SetColour(col);
             }
-            shadow->SetColour(col);
             filled = filled + 1;
         }
-        p = p + 1;
-        n = n - 1;
-    } while (n != 0);
+    }
 
     if (which == 0 && filled > 0) {
         *(int *)&props.f[17] = 1;   // centre pair uses flag 1, not 7
-        if (*(int *)((char *)this + 0x18) == 0) {   // a[6]
-            *(int *)((char *)this + 0x18) = (int)gOverlayMgr.GetOverlay(props);
-            ((cOverlay *)*(int *)((char *)this + 0x18))->SetLayer(2);
-            ((cOverlay *)*(int *)((char *)this + 0x18))->SetPosition(CircularThingPos);
-            ((cOverlay *)*(int *)((char *)this + 0x18))->SetSize(CircularThingSize);
-            memcpy((void *)(*(int *)((char *)this + 0x18) + 0x30), texmgr + 0x1378, 20);
+        if (a[6] == 0) {
+            a[6] = gOverlayMgr.GetOverlay(props);
+            a[6]->SetLayer(2);
+            a[6]->SetPosition(CircularThingPos);
+            a[6]->SetSize(CircularThingSize);
+            a[6]->texture = texmgr->m_tex[0xf7];
         }
-        if (*(int *)((char *)this + 0x34) == 0) {   // b[6], centre shadow
-            *(int *)((char *)this + 0x34) = (int)gOverlayMgr.GetOverlay(props);
-            ((cOverlay *)*(int *)((char *)this + 0x34))->SetLayer(1);
+        if (b[6] == 0) {
+            b[6] = gOverlayMgr.GetOverlay(props);
+            b[6]->SetLayer(1);
             sPoint pos;
             pos.x = CircularThingPos.x + CircularThingSize.x * CircularThingShadowOffsetMult.x;
             pos.y = CircularThingPos.y + CircularThingSize.y * CircularThingShadowOffsetMult.y;
-            ((cOverlay *)*(int *)((char *)this + 0x34))->SetPosition(pos);
-            ((cOverlay *)*(int *)((char *)this + 0x34))->SetSize(CircularThingSize);
+            b[6]->SetPosition(pos);
+            b[6]->SetSize(CircularThingSize);
             cBGRA col;
             col.b = 0;
             col.g = 0;
             col.r = 0;
             col.a = 0x80;
-            ((cOverlay *)*(int *)((char *)this + 0x34))->SetColour(col);
-            memcpy((void *)(*(int *)((char *)this + 0x34) + 0x30), texmgr + 0x1378, 20);
+            b[6]->SetColour(col);
+            b[6]->texture = texmgr->m_tex[0xf7];
         }
     }
 }

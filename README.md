@@ -27,16 +27,16 @@ Byte-identical: **34.3 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,476 (34.3 %) | 181,447 (17.2 %) |
+| Byte-identical with the original | 2,477 (34.3 %) | 181,960 (17.2 %) |
 | Reimplemented, accepted near-match | 96 | 24,704 |
-| Written, not yet byte-identical | 694 | 320,555 |
+| Written, not yet byte-identical | 693 | 320,042 |
 | Not yet written | 3,949 | 529,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 972
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 955
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -88,7 +88,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |
-| `src/circularthing/CircularThing.cpp` | 7/12 | 12.7 % |
+| `src/circularthing/CircularThing.cpp` | 8/12 | 26.7 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 6/8 | 17.3 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
