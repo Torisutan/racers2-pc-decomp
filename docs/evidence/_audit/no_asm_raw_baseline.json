@@ -220,9 +220,6 @@
   "src/water/Water.cpp": {
    "OFFSET": 11
   },
-  "src/waterfalls/Waterfalls.cpp": {
-   "OFFSET": 16
-  },
   "src/weapons/WeaponBloodhound.cpp": {
    "OFFSET": 8
   },

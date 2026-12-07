@@ -10,6 +10,9 @@
 // FindWaterfallEdges only: Vector / Matrix / Quaternion (Vector::Normalise 0x004a4c80,
 // Vector::operator*= 0x004a4e00, Matrix::operator=(const Quaternion&) 0x004a4d30).
 #include "Maths.h"
+#include "Models.h"         // cModel / cDetailLevel (FindWaterfallEdges)
+#include "RenderGroup.h"    // cRenderGroup::m_flag5 / fc
+#include "RenderObject.h"   // cRenderObject::m_position (cWaterFall::Render depth key)
 
 extern cRenderer *gpRenderer;   // 0x00549dfc — the render/resource god-object singleton pointer
 
@@ -345,7 +348,6 @@ void cSteamPoint::InitialiseObject()
 struct cSteamCameraV { float GetZOrder(const Vector *v); };
 extern cSteamCameraV *gCurrentCamera;   // 0x00679ef0
 // The renderer's draw list @gpRenderer+0x7c; slot 0 submits a batch.
-struct cSteamRenderListV { virtual void Submit(int mode, int a, void *obj, int z); };
 
 // The object at cWaterFall+0xd8 is a cWaterSheet, asked through a no-argument thiscall.
 //
@@ -379,30 +381,30 @@ struct cSteamRenderListV { virtual void Submit(int mode, int a, void *obj, int z
 //      then a fresh load for the model walk.
 void cWaterFall::Render()
 {
-    if (*(void **)((char *)this + 0xd4) == 0)
+    if (attachA == 0)
         return;
 
     char *cam = (char *)gCurrentCamera;
-    Vector *pos = (Vector *)((char *)this + 0x4cc);
-    if (gCurrentCamera->GetZOrder(pos) + *(float *)((char *)this + 0x4b8) > 0.1f
-     && IsSphereInside(*(float *)((char *)this + 0x4b8), cam, pos)) {
-        char *obj = *(char **)((char *)this + 0xd4);
-        void *cap = *(void **)((char *)this + 0xd8);
+    Vector *pos = &vecCC;
+    if (gCurrentCamera->GetZOrder(pos) + radius > 0.1f
+     && IsSphereInside(radius, cam, pos)) {
+        cObject *obj = attachA;
+        cWaterSheet *cap = attachB;
 
         int z = 1;
-        char *model = *(char **)(obj + 0x48);
+        cRenderObject *model = obj->m_renderObject;
         if (model != 0)
-            z = gpRenderer->GetZOrder((const Vector *)(model + 156)) - 2;
+            z = gpRenderer->GetZOrder(&model->m_position) - 2;
 
         if (cap != 0) {
-            int lim = ((cWaterSheet *)cap)->GetZOrder() - 1;
+            int lim = cap->GetZOrder() - 1;
             if (z > lim)
                 z = lim;
         }
         if (z < 0)
             z = 0;
 
-        ((cSteamRenderListV *)*(void **)((char *)gpRenderer + 0x7c))->Submit(5, 0, this, z);
+        gpRenderer->device->DrawBatch(5, 0, this, z);
     }
 }
 
@@ -417,12 +419,12 @@ void cSteamPoint::Render()
     // to honour Rule 6 was MEASURED WORSE (15v): 68.4% -> 57.1%.** Rule 6 says the OG's re-read is real,
     // but it does not follow that a source-level cache reproduces worse code -- here it reproduces better.
     char *cam = (char *)gCurrentCamera;
-    Vector *pos = (Vector *)((char *)this + 0x124);
-    if (gCurrentCamera->GetZOrder(pos) + *(float *)((char *)this + 0x130) > 0.1f
-     && IsSphereInside(*(float *)((char *)this + 0x130), cam, pos)) {
+    Vector *pos = &m_pos;
+    if (gCurrentCamera->GetZOrder(pos) + m_radius > 0.1f
+     && IsSphereInside(m_radius, cam, pos)) {
         // gpRenderer is loaded TWICE by the OG (Rule 6) -- and unlike ThunderBall there is no `z -= 10`.
-        int z = gpRenderer->GetZOrder((const Vector *)((char *)this + 0x8c));
-        ((cSteamRenderListV *)*(void **)((char *)gpRenderer + 0x7c))->Submit(5, 0, this, z);
+        int z = gpRenderer->GetZOrder(&m_keyPos);
+        gpRenderer->device->DrawBatch(5, 0, this, z);
     }
 }
 
@@ -533,30 +535,9 @@ struct cWaterEdgeSourceV {
 // `lea edi,[ebx+000002DCh]` inline at each site and has no spare slot for a pointer.
 #define WFREC(k) (this->edges[k])
 
-// One vertex of a sub-object. ONLY the 0x3c stride and the flag byte at +6 are proven
-// (0x004CE85C `or byte ptr [eax+edi+6],20h` with edi stepping by 3Ch); the rest is padding.
-// TODO(unattested): the real vertex layout.
-struct sWaterEdgeVertex {
-    unsigned char pad0[6];
-    unsigned char flags;      // +0x06  bit 5 (0x20) is set by this function
-    unsigned char pad1[0x35];
-};
-
-// One entry of the registry's sub-object array, stride 0x14 (0x004CE87B `add edx,14h`):
-// vertex count @+0x08, vertex array @+0x10. The two leading dwords are TODO.
-struct sWaterEdgeBank {
-    int               pad00[2];
-    int               vertexCount;      // +0x08
-    sWaterEdgeVertex *verts;            // +0x10
-};
-
-// The registry behind attachA -> +0x48 -> +0x08: sub-object array @+0x0C, count @+0x20.
-struct cWaterEdgeRegistryV {
-    int             pad00[3];
-    sWaterEdgeBank *banks;              // +0x0C
-    int             pad0C[3];
-    int             bankCount;          // +0x20
-};
+// The model walk (attachA -> m_renderObject -> m_model -> m_detailLevels[i].groups[j]) uses the real
+// cModel / cDetailLevel / cRenderGroup types (07.12.2026); the former local views sWaterEdgeVertex /
+// sWaterEdgeBank / cWaterEdgeRegistryV were those types under invented names.
 
 // Squared distance between two records. EVERY term is a repeated subexpression on purpose: the OG
 // spills the three differences into the shared temp area at [ebp-18h..-10h] and keeps no dx/dy/dz
@@ -586,7 +567,7 @@ void cWaterFall::FindWaterfallEdges(int edge)
     // TODO(frame): `v` and `spread` are NOT in that tally -- the OG keeps the GetVertex result in
     // EAX and the spawn-scale product in the dead [ebp-0Ch] slot. They are locals here because
     // MSVC6 /O2 will not keep either in a register across their uses; see the residual note.
-    int                registry;      // OG [ebp-4]
+    cModel            *registry;      // OG [ebp-4]  attachA's render-object model
     int                i;             // OG [ebp-8]
     int                j;             // OG [ebp-0Ch] -- ONE variable: the mark-loop byte offset, the
                                       // dedupe index, the sort's outer counter AND the final product
@@ -609,7 +590,7 @@ void cWaterFall::FindWaterfallEdges(int edge)
     // +0x48 holder has no +0x08 object CLEARS the handle before returning (0x004ce7ca).
     if (this->attachA == 0)
         return;
-    registry = *(int *)(*(int *)((char *)this->attachA + 0x48) + 0x08);
+    registry = this->attachA->m_renderObject->m_model;
     if (registry == 0) {
         this->attachA = 0;
         return;
@@ -620,11 +601,11 @@ void cWaterFall::FindWaterfallEdges(int edge)
     // original spelled them in this order. bestIndex = 0 is also "slot 0 wins if nothing beats it".
     bestIndex = 0;
 
-    source      = (cWaterEdgeSourceV *)*(int *)(*(int *)(*(int *)(registry + 0x0C) + 0x10) + 0x0C);
-    orientation = *(const Quaternion *)(*(int *)((char *)this->attachA + 0x48) + 0x8C);
+    source      = (cWaterEdgeSourceV *)registry->m_detailLevels->groups->fc;
+    orientation = this->attachA->m_renderObject->m_orientation;
 
     bestDist    = 0.0f;                            // 0.0 seeds the MAXIMISING pass below
-    base        = *(const Vector *)(*(int *)((char *)this->attachA + 0x48) + 0x9C);
+    base        = this->attachA->m_renderObject->m_position;
     vertexCount = source->GetVertexCount();
 
     this->recordCount     = 0;
@@ -634,9 +615,9 @@ void cWaterFall::FindWaterfallEdges(int edge)
     // Deliberately no bank/vertex pointer locals: the OG re-reads [bank+8], [bank+0x10] and
     // [registry+0x20] INSIDE the loops (0x004CE859/5C/64/73), which is what repeated member selects
     // cost, while the 0x14 and 0x3C strides come out strength-reduced.
-    for (i = 0; i < ((cWaterEdgeRegistryV *)registry)->bankCount; i++)
-        for (j = 0; j < ((cWaterEdgeRegistryV *)registry)->banks[i].vertexCount; j++)
-            ((cWaterEdgeRegistryV *)registry)->banks[i].verts[j].flags |= 0x20;
+    for (i = 0; i < registry->m_detailCount; i++)
+        for (j = 0; j < registry->m_detailLevels[i].groupCount; j++)
+            registry->m_detailLevels[i].groups[j].m_flag5 = 1;
 
     if (source->Lock(0, 0, 1, 0) == 1) {
         // ---- pass A: the lowest Y over all vertices (min-reduce on the MEMBER, read every time)
@@ -736,16 +717,16 @@ void cWaterFall::FindWaterfallEdges(int edge)
         maxBound.x = (maxBound.x - minBound.x) * 0.5f;
         maxBound.y = (maxBound.y - minBound.y) * 0.5f;
         maxBound.z = (maxBound.z - minBound.z) * 0.5f;
-        this->vecCC[0] = minBound.x;
-        this->vecCC[1] = minBound.y;
-        this->vecCC[2] = minBound.z;
+        this->vecCC.x = minBound.x;
+        this->vecCC.y = minBound.y;
+        this->vecCC.z = minBound.z;
         // term order x, z, y -- the same x/z/y order pass C uses
         this->radius = (float)sqrt((maxBound.x + 2.0f) * (maxBound.x + 2.0f)
                                  + (maxBound.z + 2.0f) * (maxBound.z + 2.0f)
                                  + (maxBound.y + 4.0f) * (maxBound.y + 4.0f));
-        this->vecCC[0] = this->vecCC[0] + maxBound.x;
-        this->vecCC[1] = this->vecCC[1] + maxBound.y;
-        this->vecCC[2] = this->vecCC[2] + maxBound.z;
+        this->vecCC.x = this->vecCC.x + maxBound.x;
+        this->vecCC.y = this->vecCC.y + maxBound.y;
+        this->vecCC.z = this->vecCC.z + maxBound.z;
         source->Unlock(0);
     }
 

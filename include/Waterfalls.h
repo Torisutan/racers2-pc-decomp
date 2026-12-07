@@ -109,7 +109,7 @@ struct cWaterFall : cObject {
     int   spawnCountB;               // +0x4c0 (s*32) and (s*32)&~1 [CONFIRMED]
     int   spawnCountC;               // +0x4c4 (s*64) [CONFIRMED]
     unsigned char flagsWorking[4];   // +0x4c8 copy of +0xa8, +0x4cb forced 0xff [CONFIRMED]
-    float vecCC[3];                  // +0x4cc Vector [CONFIRMED]
+    Vector vecCC;                    // +0x4cc Vector [CONFIRMED]; Render's cull centre
     int   appSlot5;                  // +0x4d8 cached GetApp()->slot5 (registry-moved flag); highest dword -> ends 0x4dc [CONFIRMED]
     cWaterFall(sInitWaterFall &init);   // 0x004ce3c0 [declared-only ctor; masked reloc]
     void InitialiseObject();            // 0x004ce500 (PS2 InitialiseObject__10cWaterFallFv, slot 4)
