@@ -317,6 +317,64 @@ void cCarAIObject::BeginCutScene(Vector &from, Vector &to)
     m_reachedTarget = 0;
 }
 
+// cCarAIObject::StandardProjectileUsage()  (OG 0x00459180, 0x2de bytes; PS2 0x00280b80) -- the plain
+// projectile rule: collect every other live racer that FindQuadrant puts in quadrant 0 of this car's
+// frame, then fire if any of them lies within PickupMaxDotP of the flattened heading.
+void cCarAIObject::StandardProjectileUsage()
+{
+    int numTargets = 0;
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector dir(m->m[2], m->m[5], m->m[8]);
+    m = m_mobile->GetRotationMat();
+    Vector up(m->m[1], m->m[4], m->m[7]);
+    cGeneralMobile *targets[8];
+    cGeneralMobile **next = targets;
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        cGeneralMobile *mob = gpRaceData->m_racers[i]->m_mobile;
+        Vector at = *mob->GetPosition();
+        int q = FindQuadrant(dir, at, up);
+        cLegoRacer *racer = gpRaceData->m_racers[i];
+        int live = 1;
+        if (racer->m_i64 != 4 && racer->m_i64 != 2)
+            live = racer->m_i80;
+        if (q == 0 && mob != m_mobile && live != 0) {
+            *next = mob;
+            next++;
+            numTargets++;
+        }
+    }
+    if (numTargets != 0) {
+        m = m_mobile->GetRotationMat();
+        dir = Vector(m->m[2], m->m[5], m->m[8]);
+        dir.y = 0.0f;
+        if (dir.GetLengthSquared() < 0.001f)
+            dir = Vector(0.0f, 0.0f, 1.0f);
+        else
+            dir.Normalise();
+        for (int j = 0; j < numTargets; j++) {
+            Vector to = *targets[j]->GetPosition();
+            Vector *me = m_mobile->GetPosition();
+            to.x = to.x - me->x;
+            to.y = to.y - me->y;
+            to.z = to.z - me->z;
+            if (to.GetLengthSquared() < 0.001f)
+                to = Vector(0.0f, 0.0f, 1.0f);
+            else
+                to.Normalise();
+            float dot = dir.z * to.z + dir.x * to.x + dir.y * to.y;
+            if (dot > 1.0f)
+                dot = 1.0f;
+            else if (dot < -1.0f)
+                dot = -1.0f;
+            if (dot > PickupMaxDotP) {
+                m_control.m_buttons[1] |= 8;
+                m_weaponTimerBits = DAT_005320b4;
+                return;
+            }
+        }
+    }
+}
+
 // cCarAIObject::DoWeaponUsage(cLegoWeapon *)  (OG 0x00458dc0, 0x78 bytes; PS2 0x00280620) -- when no weapon
 // use is pending (bit 3 of the button byte), dispatch on the held weapon's kind; the Use* helpers get
 // `m_skill > 0.6f`. Switch shape and case order from the PS2 twin.

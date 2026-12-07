@@ -113,7 +113,7 @@ struct cCarAIObject : cLegoAIObject {
     // __thiscall with `this` in ECX (a static member would be __cdecl and set up no ECX). The BODY never
     // reads `this`, so the compiled bytes of 0x00458680 are unchanged by the declaration.
     int IsTrackAIIsCrapAt();          // 0x00458680 (PS2 0x27fc30) -- story-session mode gate
-    void StandardProjectileUsage();   // 0x00459180 [declared-only; called by the Use* helpers]
+    void StandardProjectileUsage();   // 0x00459180 (PS2 0x280b80)
     // Arm the nemesis weapon: set the use-flag bit and schedule its release time into +0x2e4.
     void UseNemesis(int fire);        // 0x004590b0 (PS2 UseNemesis__12cCarAIObjectFi 0x280aa0)
     void UseCorkscrew(int use);       // 0x00458fe0 (PS2 0x280960)
