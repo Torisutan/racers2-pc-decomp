@@ -380,14 +380,11 @@ void cFireWork::SetNextTrailParticle(Vector pos)
     cParticle *p = m_trail[m_nextTrail];
     m_nextTrail = m_nextTrail + 1;
 
-    // Second SHORT stream (cRandomWrapper::b1 @+0x34) indexed as unsigned int[]: [0]=mult [1]=inc [2]=state.
-    // b1 (the 2nd SHORT stream, @+0x34) indexed as unsigned int[]: [0]=mult [1]=inc [2]=state. MSVC derives
-    // the OG's "read state through the unbiased wrapper pointer, then bias the base by 52" shape by itself.
-    // The increment is written as the LEFT operand so it is evaluated (and loaded into a register) BEFORE the
-    // multiply, which is what the OG does; as the right operand MSVC folds it into the add instead.
-    unsigned int *c = (unsigned int *)&cRandomWrapper::GetRandomWrapper()->b1;
-    unsigned int s = c[1] + c[2] * c[0];
-    c[2] = s;
+    // Second SHORT stream (cRandomWrapper::b1 @+0x34), PS2 0x348750: state = inc + state * mult. The increment
+    // is the LEFT operand so it is loaded BEFORE the multiply, as in the OG.
+    sRStreamShort &r = cRandomWrapper::GetRandomWrapper()->b1;
+    unsigned int s = r.m_inc + r.m_state * r.m_mult;
+    r.m_state = s;
     s = s & 0x7f;                               // masked IN PLACE, so the AND stays 32-bit
 
     if (m_nextTrail >= 0x100)
