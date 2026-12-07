@@ -1205,29 +1205,29 @@ void cMenuItem::FindMenuItemBounds()
     bounds2Max = t3;
 
     // Exactly TWO slots, from this+4; the counter lives in a stack slot in the OG.
+    // Per PS2 0x2a7fe0 the MIN corner takes the overlay's position and only the MAX corner takes
+    // position + size (the earlier body extended both corners by pos + size -- wrong behaviour).
+    // "sPoint end = pos; end += size" spelled out: sPoint has no methods (PS2: 0 methods). NEAR-OK 95.5:
+    // the residual is the two fadd operand orders (size + pos vs pos + size).
     int n = 2;
     cOverlay **slot = arrows;
     do {
         cOverlay *ov = *slot;
         if (ov != 0) {
-            float ox = ov->pos.x;
-            float oy = ov->pos.y;
-            // ONE point, not a min/max pair: the OG lea's a single slot (esp+0x24) as the out-param and
-            // then reads x at +0x24 and y at +0x28. The SAME point is compared against both the min and
-            // the max corners -- a point-wise bbox extension. Modelling it as two points (first attempt,
-            // 37.2%) added a local and shifted the whole frame.
-            sPoint b;
-            ov->GetSize(b);
-            float px = b.x + ox;
-            float py = b.y + oy;
-            if (px < boundsMin.x)
-                boundsMin.x = px;
-            if (py < boundsMin.y)
-                boundsMin.y = py;
-            if (px > boundsMax.x)
-                boundsMax.x = px;
-            if (py > boundsMax.y)
-                boundsMax.y = py;
+            sPoint pos = ov->pos;
+            sPoint size;
+            ov->GetSize(size);
+            sPoint end = pos;
+            end.x += size.x;
+            end.y += size.y;
+            if (pos.x < boundsMin.x)
+                boundsMin.x = pos.x;
+            if (pos.y < boundsMin.y)
+                boundsMin.y = pos.y;
+            if (end.x > boundsMax.x)
+                boundsMax.x = end.x;
+            if (end.y > boundsMax.y)
+                boundsMax.y = end.y;
         }
         slot++;
         n--;
