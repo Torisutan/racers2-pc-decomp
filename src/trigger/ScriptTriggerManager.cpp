@@ -10,13 +10,8 @@ void operator delete(void *p);                                 // 0x004a41b0
 // cTriggerManager::SetFFEffectEnabled(int)  (OG 0x0047e770, 0x42 bytes; PS2 0x002d9d80) — store the enabled flag
 // (@+0x60), propagate it to the 3 trigger overlays (@+0x6c..+0x74) via cOverlay::SetVisible, then enable (vtable
 // slot 13) or disable (slot 14) the force-feedback sub-object @+0x78 depending on the flag.
-// REIMPLEMENTED (83.3%): the field store + overlay loop AND both tail vcalls are byte-identical (each branch emits
-// `mov <reg>,[ecx]; call [<reg>+slot]` exactly as OG). The residual (re-tested 2026-07-25 via the OG listing) is an
-// EPILOGUE TAIL-MERGE difference, NOT a computed-offset merge: retail VC6 DUPLICATES the `pop edi/esi/ebp/ebx; ret 4`
-// epilogue into each branch (enable + disable), whereas our vendored VC6 tail-merges the two identical epilogues into
-// one shared block that both branches jump to (ours 28 insns vs OG 32 — the 4 missing = the folded second epilogue).
-// The epilogues are byte-identical so nothing source-side makes them differ; the `return` in the if-branch does not
-// prevent the fold. Backend-invariant (all 5 = 83.3%). A toolchain-version tail-merge codegen floor.
+// A plain if/else on the member gives the OG duplicated epilogues; the old early-return through a cached
+// local was the cause of the tail-merge (it was never a toolchain floor).
 void cTriggerManager::SetFFEffectEnabled(int enabled)
 {
     m_ffEnabled = enabled;
@@ -27,12 +22,10 @@ void cTriggerManager::SetFFEffectEnabled(int enabled)
         p++;
         i--;
     } while (i != 0);
-    cTMFFSub *sub = m_ffSub;
-    if (enabled != 0) {
-        sub->EnableEffect();
-        return;
-    }
-    sub->DisableEffect();
+    if (enabled)
+        m_ffSub->EnableEffect();
+    else
+        m_ffSub->DisableEffect();
 }
 
 // cTriggerManager::~cTriggerManager()  (OG 0x0047e350, 0x0b bytes) — restore the vtable (0x005331f0) @+0 then
