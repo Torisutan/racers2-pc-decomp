@@ -290,12 +290,11 @@ void cWeaponPickup::InitialiseObject()
 int cWeaponPickup::UpdateObject(float dt)
 {
     switch (m_status) {
-    // MEASURED INERT, REVERTED: adding an explicit empty `case 0: break;` to make the cases contiguous
-    // 0..3 changed NOTHING (85.2 / CF 80.0 / 55 insns before and after) -- VC6 folds a case whose body is
-    // identical to the default back into the default, so the switch still has only three effective cases
-    // and still emits the `dec eax` compare chain. The OG's `cmp eax,3; ja; jmp [eax*4+0x4896c4]` table
-    // with FOUR entries (entry 0 = the default target) implies its case 0 carried something the source
-    // here does not have. THIS IS THE NAMED RESIDUAL -- see the row.
+    // case 0 returns directly: the OG's jump table has FOUR entries (0x004896c4; entry 0 -> the shared
+    // exit 0x004896bc). An empty `case 0: break;` folds into the default and VC6 falls back to a dec chain;
+    // a distinct `return 0` keeps the label alive and with it the table.
+    case 0:
+        return 0;
     case 1:
         m_stateTimer = m_stateTimer - dt;
         if (m_stateTimer < 0.0f) {

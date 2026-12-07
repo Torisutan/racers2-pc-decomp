@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **16.1 %** of game code bytes `#####.........................`  
-Byte-identical: **33.4 %** of game functions `##########....................`
+Byte-identical: **33.5 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,413 (33.4 %) | 169,711 (16.1 %) |
+| Byte-identical with the original | 2,414 (33.5 %) | 169,905 (16.1 %) |
 | Reimplemented, accepted near-match | 87 | 22,767 |
-| Written, not yet byte-identical | 760 | 332,623 |
+| Written, not yet byte-identical | 759 | 332,429 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -287,7 +287,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponIcespikes.cpp` | 5/9 | 6.0 % |
 | `src/weapons/WeaponNemesis.cpp` | 5/6 | 9.4 % |
 | `src/weapons/WeaponOilslick.cpp` | 3/4 | 24.0 % |
-| `src/weapons/WeaponPickups.cpp` | 12/15 | 36.1 % |
+| `src/weapons/WeaponPickups.cpp` | 13/15 | 47.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 8/14 | 23.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 18/24 | 27.6 % |
 | `src/weapons/WeaponStealth.cpp` | 10/10 | 100.0 % |
