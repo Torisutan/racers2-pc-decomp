@@ -44,8 +44,8 @@ void cWeaponPickup::Render()
 void cWeaponPickup::ShutDownObject()
 {
     cCollisionSystem::DisableCollisions(m_collObj);
-    m_spawn->objSlot7();   // cObject slot 7 = ShutDownObject
-    ((cGeneralStatic *)this)->ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
+    m_spawn->ShutDownObject();   // cObject slot 7 = ShutDownObject
+    cGeneralStatic::ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     snd->StopSound((int)m_sound);   // StopSound's `int handle` parameter is [inferred]; the value is the object
     if (m_spawn != 0)
@@ -162,12 +162,12 @@ void cWeaponPickup::InitialiseObject()
         SetPosition(v);
     }
 
-    ((cGeneralStatic *)this)->InitialiseObject();
+    cGeneralStatic::InitialiseObject();
     m_occlRadius = 1.0f;
     gTheGameManager.m_weaponsMgr->RegisterPickup(this);
     m_objControl = (m_objControl & 0xffe05fff) | 0x4000;
 
-    m_spawn->objSlot4();   // cObject slot 4 = InitialiseObject
+    m_spawn->InitialiseObject();   // cObject slot 4 = InitialiseObject
     cCollisionSystem::DisableCollisions(
         m_spawn->m_collObj);
 

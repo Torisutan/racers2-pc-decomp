@@ -258,7 +258,7 @@ struct cCameraNew { cCameraNew(sInitCamera *init); char pad[0x350]; };   // 0x00
 void cSecondaryManager::InitialiseObject()
 {
     // B1 -- the base first. 0x004a2f10 uses the INCOMING ECX, so no `mov ecx,ebx` may precede it.
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
     FindKeyboardLayoutType();                 // 0x0042ab00
     FindAndStoreAvailableScreenReses();       // 0x0042a870
 
@@ -318,7 +318,7 @@ void cSecondaryManager::InitialiseObject()
     // field in total), so they are spelled through the field, not through the local.
     cCamera *cam = (cCamera *)new cCameraNew(init);
     m_camera = cam;
-    ((cObject *)cam)->objSlot4();
+    ((cObject *)cam)->InitialiseObject();
     // The OG forms the control-word ADDRESS first (`add eax,8` then `or [eax]`), so it is taken as a local.
     cObjCtrlSleepQuery *camCtl = (cObjCtrlSleepQuery *)&((cObject *)m_camera)->m_objControl;
     camCtl->m_flags |= 0x00400000;
@@ -554,7 +554,7 @@ void cSecondaryManager::SetMemoryCardSlot(int slot) { m_memoryCardSlot = slot; }
 // cluster).  TODO: the PC vtable BASE 0x00530584 is BACK-DERIVED from the only caller's +0x10 dispatch
 // (cSecondaryManager::StartFrontEnd 0x00429c29); the image slot 0x00530594 itself is unlabeled.
 //
-//   ((cObject *)this)->InitialiseObject();                       0x004a2f10 -- uses the INCOMING ECX, so the
+//   cObject::InitialiseObject();                       0x004a2f10 -- uses the INCOMING ECX, so the
 //                                                                body must NOT emit `mov ecx,esi` first
 //   if (((cObjectControl *)&this->cObject::m_objControl)->GetEditorSleepAll() == 0)   0x004a3140, PC sub-object +0x8
 //       SetLightInfo();                                          0x004bedb0 (include/Lighting.h, DONE)
@@ -568,7 +568,7 @@ struct cAmbLightInitView { void InitialiseObject(); };             // vtable slo
 
 void cAmbLightInitView::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();
+    ((cObject *)this)->cObject::InitialiseObject();
     if (((cObjCtrlSleepQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0)
         ((cAmbientLight *)this)->SetLightInfo();
 }

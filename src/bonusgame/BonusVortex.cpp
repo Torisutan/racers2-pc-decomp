@@ -61,9 +61,9 @@ int cBonusVortex::GetObjectSize()
 // cBonusVortex::ShutDownObject()  (slot 7; OG 0x004399d0; PS2 cBonusVortex::ShutDownObject @0x362490) -- run
 // the cGeneralStatic base teardown, then hand every loaded texture back to the renderer, high index first: the
 // six handles at texA (+0x3158) then the sixteen at texB (+0x23f8). Renderer singleton *(cRenderer**)0x549dfc.
-void cBonusVortex::objSlot7()   // = ShutDownObject (cObject vtable slot 7)
+void cBonusVortex::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7)
 {
-    ((cGeneralStatic *)this)->ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
+    cGeneralStatic::ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
     int *p = &texA[5];
     int n = 6;
     do {
@@ -108,7 +108,7 @@ cBonusVortex *cRegisterBonusVortex::MakeGameObj(int type, void *pInit)
 //
 // The `> 1.0f` test is `fcom 1.0f` + `test ah,0x41` with the jump TAKEN on not-greater -- the catalogued
 // "process arm is `>`" idiom. The store to +0xd0 happens BEFORE the branch via a NON-POPPING `fst`.
-int cBonusVortex::objSlot6(float dt)
+int cBonusVortex::UpdateObject(float dt)
 {
     if (m_fbc == 0)
         return 0;
@@ -166,7 +166,7 @@ int cBonusVortex::objSlot6(float dt)
 // x87 TRIAGE: the only FP is the tail loop, which holds two live ST slots (the doubled PI and the random)
 // combined with `FMUL ST1` plus one `FSTP ST0` discard -- **no FXCH, no FLD STn**. Same shape as the
 // byte-matched 0x00439a20.
-void cBonusVortex::objSlot4()   // = InitialiseObject (cObject vtable slot 4)
+void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable slot 4)
 {
     char *b = (char *)this;
 
@@ -190,7 +190,7 @@ void cBonusVortex::objSlot4()   // = InitialiseObject (cObject vtable slot 4)
         }
     }
 
-    ((cGeneralStatic *)this)->InitialiseObject();   // 0x004a3de0
+    cGeneralStatic::InitialiseObject();   // 0x004a3de0
 
     int r = gTheGameManager.m_storyMgr->IsBonusVortexActive(this);  // 0x004112b0
     int flag = (r != -2);

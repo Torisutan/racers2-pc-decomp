@@ -76,7 +76,7 @@ void cWeaponShockwave::ShockThemCars()
 // shut down the two embedded sub-objects (@+0x5b4 and @+0x194, each via its vtable slot 4).
 void cWeaponShockwave::ShutDownObject()
 {
-    ((cLegoWeapon *)this)->ShutDownObject();          // cLegoWeapon::ShutDownObject 0x451be0
+    cLegoWeapon::ShutDownObject();          // cLegoWeapon::ShutDownObject 0x451be0
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     ss->StopSound(m_sound[2]);
     ss->StopSound(m_sound[1]);

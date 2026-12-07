@@ -30,7 +30,7 @@ struct cTBJibber {
     virtual void Stop();                              // slot 14 (0x38)
 };
 // (2026-12-02: the cTBSub vtable view of the pooled box is retired -- cTextBox is now a real cObject subclass,
-// so the manager reaches slot 0 (deleting dtor) via `delete`, slot 4 / slot 7 via cObject::objSlot4/objSlot7.)
+// so the manager reaches slot 0 (deleting dtor) via `delete`, slot 4 / slot 7 via cObject::InitialiseObject/ShutDownObject.)
 struct cTextBox;
 
 // cTextBoxManager -- "Text Box Manager" cObject, 0x5c bytes, vtable 0x00530a68 (PS2 __vt__15cTextBoxManager).

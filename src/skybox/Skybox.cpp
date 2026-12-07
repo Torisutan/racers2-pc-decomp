@@ -15,7 +15,7 @@ cSkyBox::~cSkyBox()
 }
 
 // 0x004e9360, PAL 0x00302da0, cSkyBox::ShutDownObject.
-void cSkyBox::objSlot7()
+void cSkyBox::ShutDownObject()
 {
     gpRenderer->UnloadTexture(m_texture, 1);
     cObject::ShutDownObject();

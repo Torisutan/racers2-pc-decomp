@@ -78,8 +78,8 @@ int cBonusPickup::UpdatePhysics()
 // the effect sub-object (@+0x184, slot 7), then scalar-delete it if present.
 void cBonusPickup::ShutDownObject()
 {
-    ((cGeneralMobile *)this)->ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
-    m_spawn->objSlot7();   // cObject slot 7 = ShutDownObject
+    cGeneralMobile::ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
+    m_spawn->ShutDownObject();   // cObject slot 7 = ShutDownObject
     if (m_spawn != 0)
         delete m_spawn;     // virtual: `push 1; call [vt+0]`
 }
@@ -254,7 +254,7 @@ void cBonusPickup::InitialiseObject()
         SetPosition(v);
     }
 
-    m_spawn->objSlot4();   // cObject slot 4 = InitialiseObject
+    m_spawn->InitialiseObject();   // cObject slot 4 = InitialiseObject
     cCollisionSystem::DisableCollisions(m_spawn->m_collObj);
 
     m_stateTimer = 0;
@@ -262,7 +262,7 @@ void cBonusPickup::InitialiseObject()
     m_bobPhase = 0;
     state = 0;
 
-    ((cGeneralMobile *)this)->InitialiseObject();
+    cGeneralMobile::InitialiseObject();
 
     cTerrain2 *ter = (cTerrain2 *)gpRaceData->m_terrain;   // the cLegoTerrain registers itself there
     // Both returns go through ONE reused sret temp, as the OG does (`lea eax,[esp+0x10]; push eax`).

@@ -92,7 +92,7 @@ struct cStomperStepEmitter {
 // ptr [ebp+8]`) before pushing it. Declaring separate locals instead costs frame and reload shape.
 int cLegoStomperMech::UpdateObject(float dt)
 {
-    int r = ((cSkeleton *)this)->UpdateObject(dt);
+    int r = cSkeleton::UpdateObject(dt);
     char *t = (char *)this;
     if (*(int *)(t + 0x2a4) != 0) {
         char *entry = *(char **)(*(int *)(t + 0x1e4) + 0x90);

@@ -414,7 +414,7 @@ extern void TerrFatal(const char *msg);                // 0x004ab2a0 (assert/fat
 // DeleteRenderObject. Guarded by the already-shutdown bit @+8.
 void cTerrain2::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();
+    cObject::ShutDownObject();
     if ((*(unsigned char *)((char *)this + 8) & 1) == 0) {
         gpRenderer->RemoveTerrainFromShadowList(this);
         cOcclusionDeterminer *occ = m_occlusion;

@@ -12,7 +12,7 @@
 // shutdown, then shut down the owned render object (@+0x48).
 void cGeneralStatic::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();
+    cObject::ShutDownObject();
     ((cRenderObject *)((void *)cObject::m_renderObject))->ShutDown();
 }
 
@@ -21,7 +21,7 @@ void cGeneralStatic::ShutDownObject()
 void cGeneralStatic::InitialiseObject()
 {
     ((cRenderObject *)((void *)cObject::m_renderObject))->Initialise();
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
 }
 
 

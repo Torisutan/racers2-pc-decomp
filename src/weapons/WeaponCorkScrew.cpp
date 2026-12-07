@@ -66,7 +66,7 @@ void cWeaponCorkScrew::ShutDownObject()
     sub1f8->Stop();
     sub1f4->Stop();
     sub208->Stop();
-    ((cLegoWeapon *)this)->ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
+    ((cLegoWeapon *)this)->cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     gpRenderer->UnloadTexture(tex224, 1);
     gpRenderer->UnloadTexture(tex220, 1);
     gpRenderer->UnloadTexture(tex21c, 1);

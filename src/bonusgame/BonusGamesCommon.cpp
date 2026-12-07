@@ -97,7 +97,7 @@ void cBonusGameManager::SetUpHUD(sBonusGameHUDItems &items)
 // state dispatcher (vtable slot 6): route to the handler for the current statePhase. Phase 2 (Active) is the one
 // virtual leg so each world's subclass can override the gameplay; the rest are shared non-virtual handlers.
 // Phases 5 and 7 fall through to the default (no-op, return 0).
-int cBonusGameManager::objSlot6(float dt)   // = UpdateObject (cObject vtable slot 6)
+int cBonusGameManager::UpdateObject(float dt)   // = UpdateObject (cObject vtable slot 6)
 {
     switch (statePhase) {
     case 0:  return StateIntro(dt);
@@ -115,7 +115,7 @@ int cBonusGameManager::objSlot6(float dt)   // = UpdateObject (cObject vtable sl
 // cBonusGameManager::ShutDownObject()  (OG FUN_00496e10, 0x54; PS2 @0x313fc0) -- teardown (vtable slot 7): run the
 // cObject base teardown, stop the three sound emitters through the sound system (slot 0x3c), release the status
 // text string, and free the HUD textures (virtual FreeTextures, slot 25).
-void cBonusGameManager::objSlot7()   // = ShutDownObject (cObject vtable slot 7)
+void cBonusGameManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7)
 {
     cObject::ShutDownObject();
     cSoundSystem *snd = (cSoundSystem *)cSoundInterface::GetSoundSystem(1);
@@ -236,7 +236,7 @@ cBonusGameManager *cBonusGameManager::Build(int type)
     case 3:  obj = new cMarsBonusGame;        break;   // ctor 0x00498420, sizeof 0x15c
     default: obj = new cCarCrazeBonusGame;    break;   // ctor 0x004982c0, sizeof 0x15c
     }
-    obj->objSlot4();   // = InitialiseObject, VIRTUAL slot 4 -- the OG vcalls it (`mov eax,[esi]; call
+    obj->InitialiseObject();   // = InitialiseObject, VIRTUAL slot 4 -- the OG vcalls it (`mov eax,[esi]; call
                        // [eax+16]`), so it must go through the slot, not cObject's non-virtual view.
     return obj;
 }

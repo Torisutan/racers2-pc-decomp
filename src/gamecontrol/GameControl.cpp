@@ -159,7 +159,7 @@ void cGameManager::DestroyWorld()
     // The world is a cObject-derived game object: slot 7 ShutDownObject, then the slot-0 deleting dtor.
     cObject *w = (cObject *)m_world;
     if (w != 0) {
-        w->objSlot7();
+        w->ShutDownObject();
         delete (cObject *)m_world;
         m_world = 0;
     }
@@ -190,11 +190,11 @@ void cGameManager::DestroyFoyer()
         foyer->DestroyJumpPointScripts(m_worldIndex);
     CachePlayerExpressions(0);
 
-    ((cObject *)RaceData()->m_racers[0])->objSlot7();
+    ((cObject *)RaceData()->m_racers[0])->ShutDownObject();
     delete (cObject *)RaceData()->m_racers[0];
     RaceData()->m_racers[0] = 0;
 
-    ((cObject *)m_hudMgr)->objSlot7();
+    ((cObject *)m_hudMgr)->ShutDownObject();
     delete (cObject *)m_hudMgr;
     m_hudMgr = 0;
 
@@ -215,12 +215,12 @@ void cGameManager::DestroyInGameManagers()
     // Each sub-manager is a cObject-derived game object: slot 7 ShutDownObject, then `delete` through
     // the slot-0 deleting dtor (which re-reads and re-tests the member), then null it.
     if (m_collisionSfxMgr != 0) {
-        ((cObject *)m_collisionSfxMgr)->objSlot7();
+        ((cObject *)m_collisionSfxMgr)->ShutDownObject();
         delete (cObject *)m_collisionSfxMgr;
         m_collisionSfxMgr = 0;
     }
     if (m_bonusGameMgr != 0) {
-        ((cObject *)m_bonusGameMgr)->objSlot7();
+        ((cObject *)m_bonusGameMgr)->ShutDownObject();
         delete (cObject *)m_bonusGameMgr;
         m_bonusGameMgr = 0;
     }
@@ -229,17 +229,17 @@ void cGameManager::DestroyInGameManagers()
         (const sCharacterInfo *)&RaceData()->m_players[0].m_character);
     m_npcTextMgr->DestroyNPCs(m_worldIndex);
     if (m_uniqueBlocks != 0) {
-        ((cObject *)m_uniqueBlocks)->objSlot7();
+        ((cObject *)m_uniqueBlocks)->ShutDownObject();
         delete (cObject *)m_uniqueBlocks;
         m_uniqueBlocks = 0;
     }
     if (m_weaponsMgr != 0) {
-        ((cObject *)m_weaponsMgr)->objSlot7();
+        ((cObject *)m_weaponsMgr)->ShutDownObject();
         delete (cObject *)m_weaponsMgr;
         m_weaponsMgr = 0;
     }
     if (m_effectsMgr != 0) {
-        ((cObject *)m_effectsMgr)->objSlot7();
+        ((cObject *)m_effectsMgr)->ShutDownObject();
         delete (cObject *)m_effectsMgr;
         m_effectsMgr = 0;
     }
@@ -259,7 +259,7 @@ void cGameManager::DestroyTrack()
 
     for (int i = gpRaceData->m_numRacers - 1; i >= 0; i--) {
         if (gpRaceData->m_racers[i] != 0) {
-            gpRaceData->m_racers[i]->objSlot7();   // ShutDownObject (vtable slot 7)
+            gpRaceData->m_racers[i]->ShutDownObject();   // ShutDownObject (vtable slot 7)
             if (gpRaceData->m_racers[i]->m_ghostCar != 0)
                 delete gpRaceData->m_racers[i]->m_ghostCar;
             delete gpRaceData->m_racers[i];
@@ -269,7 +269,7 @@ void cGameManager::DestroyTrack()
 
     cSoundInterface::GetSoundSystem(1)->UpdateSound(0xffffffff);
 
-    m_hudMgr->objSlot7();   // ShutDownObject
+    m_hudMgr->ShutDownObject();   // ShutDownObject
     delete m_hudMgr;
     m_hudMgr = 0;
 
@@ -286,7 +286,7 @@ void cGameManager::DestroyTrack()
     m_world->RemoveLayerMask(String24(s_Static));
 
     if (m_raceMgr != 0) {
-        m_raceMgr->objSlot7();   // ShutDownObject
+        m_raceMgr->ShutDownObject();   // ShutDownObject
         delete m_raceMgr;
         m_raceMgr = 0;
     }
@@ -352,7 +352,7 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228
 //     counter) all being live -- a consequence of the shape, not hand-forced.
 //   - 9 of 9 add esp,4 sit immediately after a call of operator delete (0x004a41b0) -- the cdecl
 //     cleanup pattern, reproduced by writing the frees as operator delete calls.
-// The 14 shape-A sites go through the cObject base (objSlot7 = ShutDownObject
+// The 14 shape-A sites go through the cObject base (ShutDownObject = ShutDownObject
 // at +0x1c, slot 0 = the scalar deleting dtor with push 1), which is the idiom this TU already
 // byte-matches in DestroyInGameManagers. Offsets whose class neither oracle names stay fieldNN.
 void cGameManager::ShutDownObject()
@@ -373,7 +373,7 @@ void cGameManager::ShutDownObject()
     // 3. +0x9bdc cScreenPrinter (identity attested by this TU's DONE FixUpFonts) -- shape A.
     //    NB the slot is 0x9bdc, not PS2's 0x9bc4: measured +0x18 shift for offsets above +0xd8.
     if (m_screenPrint != 0) {
-        ((cObject *)m_screenPrint)->objSlot7();
+        ((cObject *)m_screenPrint)->ShutDownObject();
         delete (cObject *)m_screenPrint;
         m_screenPrint = 0;
     }
@@ -400,14 +400,14 @@ void cGameManager::ShutDownObject()
 
     // 6. +0xc8 cDemoManager (attested: InitialiseObject packet section 5) -- shape A.
     if (m_demoMgr != 0) {
-        ((cObject *)m_demoMgr)->objSlot7();
+        ((cObject *)m_demoMgr)->ShutDownObject();
         delete (cObject *)m_demoMgr;
         m_demoMgr = 0;
     }
 
     // 7. +0xb8 cNetworkControl (attested: InitialiseObject packet section 5) -- shape A.
     if (m_networkControl != 0) {
-        ((cObject *)m_networkControl)->objSlot7();
+        ((cObject *)m_networkControl)->ShutDownObject();
         delete (cObject *)m_networkControl;
         m_networkControl = 0;
     }
@@ -422,63 +422,63 @@ void cGameManager::ShutDownObject()
 
     // 9. +0xb0 field_b0 -- shape A.
     if (m_menuMgr != 0) {
-        ((cObject *)m_menuMgr)->objSlot7();
+        ((cObject *)m_menuMgr)->ShutDownObject();
         delete (cObject *)m_menuMgr;
         m_menuMgr = 0;
     }
 
     // 10. +0xa8 field_a8 -- shape A.
     if (m_secondaryFxMgr != 0) {
-        ((cObject *)m_secondaryFxMgr)->objSlot7();
+        ((cObject *)m_secondaryFxMgr)->ShutDownObject();
         delete (cObject *)m_secondaryFxMgr;
         m_secondaryFxMgr = 0;
     }
 
     // 11. +0x98 field_98 -- shape A.
     if (m_npcTextMgr != 0) {
-        ((cObject *)m_npcTextMgr)->objSlot7();
+        ((cObject *)m_npcTextMgr)->ShutDownObject();
         delete (cObject *)m_npcTextMgr;
         m_npcTextMgr = 0;
     }
 
     // 12. +0x94 field_94 -- shape A.
     if (m_textBoxMgr != 0) {
-        ((cObject *)m_textBoxMgr)->objSlot7();
+        ((cObject *)m_textBoxMgr)->ShutDownObject();
         delete (cObject *)m_textBoxMgr;
         m_textBoxMgr = 0;
     }
 
     // 13. +0x84 field_84 -- shape A.
     if (m_foyerMgr != 0) {
-        ((cObject *)m_foyerMgr)->objSlot7();
+        ((cObject *)m_foyerMgr)->ShutDownObject();
         delete (cObject *)m_foyerMgr;
         m_foyerMgr = 0;
     }
 
     // 14. +0x80 field_80 -- shape A.
     if (m_battleMgr != 0) {
-        ((cObject *)m_battleMgr)->objSlot7();
+        ((cObject *)m_battleMgr)->ShutDownObject();
         delete (cObject *)m_battleMgr;
         m_battleMgr = 0;
     }
 
     // 15. +0xc4 field_c4 -- shape A.
     if (m_reverbAreaMgr != 0) {
-        ((cObject *)m_reverbAreaMgr)->objSlot7();
+        ((cObject *)m_reverbAreaMgr)->ShutDownObject();
         delete (cObject *)m_reverbAreaMgr;
         m_reverbAreaMgr = 0;
     }
 
     // 16. +0xc0 field_c0 -- shape A.
     if (m_killSphereSupervisor != 0) {
-        ((cObject *)m_killSphereSupervisor)->objSlot7();
+        ((cObject *)m_killSphereSupervisor)->ShutDownObject();
         delete (cObject *)m_killSphereSupervisor;
         m_killSphereSupervisor = 0;
     }
 
     // 17. +0x78 field_78 -- shape A.
     if (m_secondaryMgr != 0) {
-        ((cObject *)m_secondaryMgr)->objSlot7();
+        ((cObject *)m_secondaryMgr)->ShutDownObject();
         delete (cObject *)m_secondaryMgr;
         m_secondaryMgr = 0;
     }
@@ -500,7 +500,7 @@ void cGameManager::ShutDownObject()
 
     // 20. +0x9c field_9c -- shape A.
     if (m_bodypartMgr != 0) {
-        ((cObject *)m_bodypartMgr)->objSlot7();
+        ((cObject *)m_bodypartMgr)->ShutDownObject();
         delete (cObject *)m_bodypartMgr;
         m_bodypartMgr = 0;
     }
@@ -513,7 +513,7 @@ void cGameManager::ShutDownObject()
 
     // 22. +0x6c field_6c -- shape A.
     if (m_pauseDetector != 0) {
-        ((cObject *)m_pauseDetector)->objSlot7();
+        ((cObject *)m_pauseDetector)->ShutDownObject();
         delete (cObject *)m_pauseDetector;
         m_pauseDetector = 0;
     }
@@ -756,10 +756,10 @@ void cGameManager::ResetInGameManagers()
     // vtable slot 4 is cObject's InitialiseObject slot: re-initialising IS the reset.
     cObject *m1 = (cObject *)m_weaponsMgr;
     if (m1 != 0)
-        m1->objSlot4();
+        m1->InitialiseObject();
     cEffectsManager *m2 = m_effectsMgr;
     if (m2 != 0)
-        m2->objSlot4();                    // InitialiseObject (slot 4)
+        m2->InitialiseObject();                    // InitialiseObject (slot 4)
     ((cEffectFlameTrails *)m_effectsMgr->flameTrails)->Reset();
 }
 
@@ -790,7 +790,7 @@ void cGameManager::DestroyCameras()
                 cSoundInterface::GetSoundSystem(1)->ListenerRemove(m_cameras[i]);
                 cam->_unk34c = 0;
             }
-            cam->objSlot7();
+            cam->ShutDownObject();
             delete cam;
             m_cameras[i] = 0;
         }
@@ -901,7 +901,7 @@ void cGameManager::LoadFoyer()
     void *mem = operator_new_4a4190(0x3f4);
     cHUDManager *hud = mem ? new (mem) cHUDManager(&arg) : 0;
     m_hudMgr = hud;
-    hud->objSlot4();   // InitialiseObject
+    hud->InitialiseObject();   // InitialiseObject
     m_hudMgr->m_objControl |= 0x400000;
 
     m_loadingScreensMgr->SetLoadingProgress(0.9f);
@@ -1006,7 +1006,7 @@ void cGameManager::LoadTrack()
         void *mem = operator_new_4a4190(sizeof(cRaceManager));
         m_raceMgr = mem ? new (mem) cRaceManager(&init) : 0;
         m_raceMgr->m_objControl |= 0x400000;
-        m_raceMgr->objSlot4();
+        m_raceMgr->InitialiseObject();
     }
 
     m_loadingScreensMgr->SetLoadingProgress(0.23f);

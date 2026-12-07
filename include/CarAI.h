@@ -104,7 +104,7 @@ struct cCarAIObject : cLegoAIObject {
     // The real virtual destructor decrements RefCount; VC6 supplies the deleting destructor in slot 0.
     virtual ~cCarAIObject() { --RefCount; } // PS2 __dt__12cCarAIObjectFv; PC deleting body 0x00455d20
     int GetObjectSize();   // 0x00455ce0 (PS2 cCarAIObject::GetObjectSize) -- return 0x32c
-    virtual void objSlot4();   // 0x00455d60  InitialiseObject
+    virtual void InitialiseObject();   // 0x00455d60  InitialiseObject
     virtual void ResetObject();
     virtual void PinkMe();
     // NOT static: the OG call site inside UpdateObject emits `mov ecx,esi` before the call, i.e. a

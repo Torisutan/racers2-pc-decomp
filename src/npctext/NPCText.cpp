@@ -211,7 +211,7 @@ int cNPCTextManager::GetJibberMask(int type)
 // Chain the base initialiser, then seed field58 with the default NPC-text handle.
 void cNPCTextManager::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
     renderer = gDefaultNPCText;
 }
 

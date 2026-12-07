@@ -190,14 +190,14 @@ void cParticleManager::InitialiseObject()
 
 // cParticleManager::ShutDownObject()  (OG 0x004bd380, 0x29 bytes; PS2 0x002c5ca0, vtable slot 7) -- the REAL
 // ShutDownObject: free the particle-pool allocation @+0x9c, then chain to the cObject base ShutDownObject.
-struct cObjShutdownBase { void ShutDownObject(); };   // 0x004a2fe0 cObject::ShutDownObject (base)
+#include "Object.h"   // cObject::ShutDownObject 0x004a2fe0 (base teardown)
 void cParticleManager::ShutDownObject()
 {
     if (poolBase != 0) {
         ::operator delete(poolBase);
         poolBase = 0;
     }
-    ((cObjShutdownBase *)this)->ShutDownObject();
+    ((cObject *)this)->cObject::ShutDownObject();   // 0x004a2fe0
 }
 
 

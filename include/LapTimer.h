@@ -15,7 +15,7 @@ struct cLapTimer;
 void operator delete(void *p);                   // 0x004a41b0
 
 // (cLapTimerSub, the placeholder-virtual view of the pooled timers, retired 03.12.2026: the manager now
-// reaches them as real cLapTimer* through the cObject vtable -- objSlot4/objSlot7 and delete.)
+// reaches them as real cLapTimer* through the cObject vtable -- InitialiseObject/ShutDownObject and delete.)
 
 // LR2.MAP names the constructor descriptor sInitLapTimer. Both builds copy its
 // sInitCObject base (0x34 bytes) and initialize the two capacity fields separately.
@@ -61,12 +61,12 @@ struct cLapTimer : cObject {
     cLapTimer(sInitLapTimer *init);              // 0x004c17b0
     virtual int GetObjectSize() { return sizeof(*this); }  // slot 20, 0x004c1820
     int  NewLap();                               // 0x004c1930 (PS2 NewLap__9cLapTimerFv) -- nonzero if the best table is empty or this lap beats its fastest entry
-    virtual void objSlot4();                     // InitialiseObject, 0x004c18e0
+    virtual void InitialiseObject();                     // InitialiseObject, 0x004c18e0
     virtual int objSlot5() { return 0; }         // ReInitialisable, PAL 0x002641b0
     // 0x004c1830 (vtable slot 6; PS2 UpdateObject__9cLapTimerFf 0x2641d0) -- advance the two running
     // fractional accumulators (+0x60 race, +0x68 lap) by dt and carry whole seconds into the
     // other float of each pair (+0x5c, +0x64). Returns 0 while the timer is held (+0x58 non-zero), 1 otherwise.
-    virtual int objSlot6(float dt);              // UpdateObject(float)
+    virtual int UpdateObject(float dt);              // UpdateObject(float)
     virtual ~cLapTimer();                        // 0x004c1920, deleting destructor 0x004c18c0 (slot 0)
 };
 
@@ -81,11 +81,11 @@ struct cLapTimerManager : cObject {   // size 0x80 (GetObjectSize)
     virtual int GetObjectSize() { return sizeof(*this); }  // slot 20, 0x004c1a50
     // 0x004c1a60 (vtable slot 4) -- grab the LapTimesMemStore, build all eight pooled cLapTimers from an
     // sInitLapTimer named "Lap Timer %d", then base-init and run each timer's own InitialiseObject.
-    virtual void objSlot4();                     // InitialiseObject
+    virtual void InitialiseObject();                     // InitialiseObject
     virtual int objSlot5() { return 0; }         // ReInitialisable, PAL 0x002641a0
     void RequestLapTimesMemStore(cLapTimer *timer, int a, int b);  // 0x004c1c50
     cLapTimer *GetLapTimer(int a, int b);        // 0x004c1be0  find a free timer, configure + return it
-    virtual void objSlot7();                     // ShutDownObject, 0x004c1b80
+    virtual void ShutDownObject();                     // ShutDownObject, 0x004c1b80
 };
 
 // cTimerText — a small value class holding the rendered race time as TEXT: eight characters "MM:SS.CC"

@@ -93,7 +93,7 @@ int cCar::DetachWheels()
 // The config pointer is read from +0x44 ONCE into a register and reused, so it is a LOCAL here.
 void cCar::InitialiseObject()
 {
-    ((cGeneralMobile *)this)->InitialiseObject();   // 0x004bced0 (direct call: the base view is non-virtual)
+    cGeneralMobile::InitialiseObject();   // 0x004bced0 (direct call: the base view is non-virtual)
 
     const sInitCar *cfg = (const sInitCar *)m_objInit;
 

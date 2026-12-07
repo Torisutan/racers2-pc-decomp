@@ -69,7 +69,7 @@ void cWeaponsManager::ShutDownObject()
             n--;
         } while (n != 0);
     }
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     DestroyAllWeaponsForThisGame();
     m_bonusRenderer.Shutdown();
     m_bandRenderer.Shutdown();
@@ -312,7 +312,7 @@ void cWeaponsManager::InitialiseObject()
         m_numWeapons = 0;
         ((cWMInitHelper *)this)->CreateAllWeaponsForThisGame();
     }
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
+    cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
     m_numPickups = 0;
     m_numActive = 0;
     int i;

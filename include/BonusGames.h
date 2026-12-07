@@ -189,12 +189,12 @@ struct cBonusGameManager : cObject {
     // --- virtual table, in exact PC slot order (cObject supplies slots 0..3) ---
     virtual ~cBonusGameManager();        // slot 0  (0x00496750, ??_G at 0x00496730)
     // SLOT METHODS RENAMED TO cObject's PLACEHOLDERS 2026-08-06 (Phase B): cObject now owns slots
-    // 0..19, so these must OVERRIDE objSlot4/6/7 rather than declare new virtuals -- otherwise they
+    // 0..19, so these must OVERRIDE InitialiseObject/6/7 rather than declare new virtuals -- otherwise they
     // land at slot 20+ and every vcall through the class shifts. The attested names are kept in the
     // comments and on cObject's non-virtual views. See docs/ai/phaseb-loop-prompt.md (Path B).
-    virtual void objSlot4();             // slot 4  = InitialiseObject 0x00496860
-    virtual int  objSlot6(float dt);     // slot 6  = UpdateObject      0x00496e70 (state dispatcher)
-    virtual void objSlot7();             // slot 7  = ShutDownObject    0x00496e10
+    virtual void InitialiseObject();             // slot 4  = InitialiseObject 0x00496860
+    virtual int  UpdateObject(float dt);     // slot 6  = UpdateObject      0x00496e70 (state dispatcher)
+    virtual void ShutDownObject();             // slot 7  = ShutDownObject    0x00496e10
     virtual int  GetObjectSize();        // slot 20 (0x004954a0; ret 0x15c)
     virtual void Begin(int arg);         // slot 21 (0x00496f00) — base reset/start (takes a difficulty arg)
     virtual void Restart();              // slot 22 (0x00497090)

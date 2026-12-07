@@ -53,10 +53,10 @@ int cRaceManager::GetObjectSize()
 // cRaceManager::ShutDownObject()  (OG 0x0040baf0, 0x2c bytes; PS2 0x2ab590) -- tear down the
 // sub-object @+0x6c (Cleanup() then the deleting-dtor with flag 1), null it, then chain to the
 // cObject base ShutDownObject.
-void cRaceManager::objSlot7()
+void cRaceManager::ShutDownObject()
 {
     if (m_startOfRace != 0) {
-        m_startOfRace->objSlot7();                          // virtual ShutDownObject (vtbl +0x1c)
+        m_startOfRace->ShutDownObject();                          // virtual ShutDownObject (vtbl +0x1c)
         delete m_startOfRace;                               // null test + vtbl slot 0, flag 1
         m_startOfRace = 0;
     }
@@ -68,7 +68,7 @@ static float kRaceFadeInTime = 1.0f;   // 0x0052f73c
 static float kDemoFadeOutTime = 3.0f;  // 0x0052f738
 
 // 0x0040bb20, PAL 0x002ab600. PC additionally loads and saves ControlData.dat.
-int cRaceManager::objSlot6(float dt)
+int cRaceManager::UpdateObject(float dt)
 {
     float elapsed = dt + m_elapsedTime;
     m_elapsedTime = elapsed;
@@ -589,7 +589,7 @@ extern char g_ownerName553888[];   // 0x00553888
 //   * the slot-4 vcall goes through the value the ctor just returned (`mov edx,[eax]`, with the store to
 //     +0x6c already done), NOT a reload -- so the child is a NAMED LOCAL used directly, while the closing
 //     flag set re-reads +0x6c, exactly as the OG does.
-void cRaceManager::objSlot4()
+void cRaceManager::InitialiseObject()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
     sInitCObject init(2, String24("Start of Race Manager"), String24(g_ownerName553888));
@@ -597,7 +597,7 @@ void cRaceManager::objSlot4()
     void *mem = ::operator new(0x68);
     cStartOfRace *sor = mem ? new (mem) cStartOfRace(&arg) : 0;
     m_startOfRace = sor;
-    sor->objSlot4();                                // cStartOfRace vtable slot 4 (0x004103c0)
+    sor->InitialiseObject();                                // cStartOfRace vtable slot 4 (0x004103c0)
     {
         unsigned int *f = &m_startOfRace->m_objControl;
         *f = (*f & 0xffbfffff) | 0x400000;

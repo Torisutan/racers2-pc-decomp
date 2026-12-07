@@ -104,10 +104,10 @@ struct cBrickManager : cObject {
                             int c, int d, const sBCDGridVector &h);
     // NOTE: FlagCoveredBricks itself is ALREADY declared further down as [declared-only]; it is now DEFINED
     // in src/brick/BrickBuilder.cpp. Do not add a second declaration here.
-    virtual void objSlot7();           // ShutDownObject, 0x00401420 (slot 7) base + grid + shut down/delete 36 bricks + destroy + free
+    virtual void ShutDownObject();           // ShutDownObject, 0x00401420 (slot 7) base + grid + shut down/delete 36 bricks + destroy + free
     virtual int GetObjectSize();              // 0x00467da0
     int  GetCurrentBrickUniqueID();    // 0x00402050
-    virtual void objSlot4();           // InitialiseObject, 0x004011b0 (vtable slot 4; PS2 0x2bdad0)
+    virtual void InitialiseObject();           // InitialiseObject, 0x004011b0 (vtable slot 4; PS2 0x2bdad0)
     void InitialiseGrid();             // 0x00402070
     void ClearGrid();                  // 0x004020c0
     void ShutDownGrid();               // 0x004020f0

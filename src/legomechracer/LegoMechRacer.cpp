@@ -195,7 +195,7 @@ void cLegoMechRacer::ShutDownObject()
         gTheGameManager.RemoveFromShieldAnimator(m_skeleton->m_renderObject);
     cLegoRacer::ShutDownObject();   // 0x00448f40 (real base)
     m_mobile->m_renderObject->SetShadowable(0, 0, 1);
-    m_skeleton->objSlot7();         // cObject slot 7 = ShutDownObject
+    m_skeleton->ShutDownObject();         // cObject slot 7 = ShutDownObject
     ShutdownFootsteps();
     delete m_skeleton;
 }

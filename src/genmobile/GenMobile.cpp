@@ -34,7 +34,7 @@ void cGeneralMobile::InitialiseObject()
 {
     ((cRenderObject *)((void *)this->cObject::m_renderObject))->Initialise();
     InitMobilePhysics((cObject *)this);   // implicit this-adjust to the @+0x58 base: no null check
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
 }
 
 // cGeneralMobile::ShutDownObject()  (OG 0x004bcef0, 0x12 bytes; PS2 0x00303760, 44B, vtable slot 7) — run the
@@ -46,7 +46,7 @@ void cGeneralMobile::InitialiseObject()
 // and do not repoint one class's callers at the other.
 void cGeneralMobile::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();
+    cObject::ShutDownObject();
     ((cRenderObject *)((void *)this->cObject::m_renderObject))->ShutDown();
 }
 

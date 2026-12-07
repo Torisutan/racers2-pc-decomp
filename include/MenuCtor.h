@@ -24,7 +24,7 @@
 //
 //   3. THE FIELD LAYOUT AGREES WITH THE MENU VIEW. src/menu/Menu.cpp's own TU-local view names
 //      fields at +0x254 (five text lines), +0x268 (overlay), +0x278/+0x288/+0x28c (menu items) and
-//      +0x2b0 — every one inside 0x2b4 — and objSlot4 below fills FOURTEEN cTextString handles at
+//      +0x2b0 — every one inside 0x2b4 — and InitialiseObject below fills FOURTEEN cTextString handles at
 //      +0x230. A bonus-game AI chaser owning fourteen text strings never made sense.
 //
 // ⛔ HOW IT WENT WRONG: the class was located from "the unique GetObjectSize leaf `mov eax,0x2b4;
@@ -43,14 +43,14 @@
 #ifndef MENUCTOR_H
 #define MENUCTOR_H
 
-// A per-object owned handle; objSlot7 releases each via Free (thiscall).
+// A per-object owned handle; ShutDownObject releases each via Free (thiscall).
 //
-// **These are cTextString* (include/Overlay.h).** objSlot4 fills handles[] from
+// **These are cTextString* (include/Overlay.h).** InitialiseObject fills handles[] from
 // `gOverlayMgr.GetTextString(props, -1)` (0x004b3470), whose return type settles it — the
 // [inferred] cAIHandle view was built off ShutDownObject alone, which only ever calls Free.
 // **DELIBERATELY NOT RENAMED:** ShutDownObject 0x0041c4d0 is byte-DONE against cAIHandle::Free, and
 // the standing rule is to resolve an inferred view IN PLACE rather than rename byte-DONE source.
-// The objSlot4 call site casts. Fold this into cTextString only alongside a re-verify of 0x0041c4d0.
+// The InitialiseObject call site casts. Fold this into cTextString only alongside a re-verify of 0x0041c4d0.
 struct cAIHandle {
     void Free();                             // FUN_004b3920 (= cTextString's release)
 };
@@ -129,10 +129,10 @@ struct cMenuManager : cObject {
     // --- virtual table, exact PC slot order (cObject supplies slots 0..3) ---
     virtual ~cMenuManager();                 // slot 0  (dtor 0x0041c420 = PS2 0x2966b0, ??_G 0x0041c400)
     // SLOT METHODS USE cObject's PLACEHOLDER NAMES: cObject owns slots 0..19, so these must OVERRIDE
-    // objSlot4/objSlot7 rather than declare new virtuals — otherwise they land at slot 20+ and every
+    // InitialiseObject/ShutDownObject rather than declare new virtuals — otherwise they land at slot 20+ and every
     // vcall through the class shifts. The attested names are kept in the comments.
-    virtual void objSlot4();                 // slot 4  = InitialiseObject 0x0041c430 (PS2 0x296710)
-    virtual void objSlot7();                 // slot 7  = ShutDownObject   0x0041c4d0 (PS2 0x2967e0)
+    virtual void InitialiseObject();                 // slot 4  = InitialiseObject 0x0041c430 (PS2 0x296710)
+    virtual void ShutDownObject();                 // slot 7  = ShutDownObject   0x0041c4d0 (PS2 0x2967e0)
     virtual int  GetObjectSize();            // slot 20 (0x0041c3f0; ret 0x2b4) — ICF-FOLDED with
                                              //  cBonusAIObject's, which reaches it at ITS slot 21.
 

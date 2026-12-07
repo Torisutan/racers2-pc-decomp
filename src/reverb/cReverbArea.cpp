@@ -104,7 +104,7 @@ void *cRegisterReverbInit::MakeGameObj(int version, void *initData)
 // reverb-state object (@+0x88) if it exists, then reset the sound-system reverb (vtable slot 10, args 0,0).
 void cReverbInit::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     if (gTheGameManager.m_reverbAreaMgr != 0)
         gTheGameManager.m_reverbAreaMgr->m_curType = g_reverbValue;
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
@@ -116,7 +116,7 @@ void cReverbInit::ShutDownObject()
 // reverb-area manager and un-pause it.
 void cReverbInit::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10 (real base init)
+    cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10 (real base init)
     sReverbParams *a = (sReverbParams *)m_objInit;   // the spawn descriptor is the reverb-init record
     gTheGameManager.m_reverbAreaMgr->SetDefaultsAndInitialise(a->f4c, a->f50, a->f54);
     gTheGameManager.m_reverbAreaMgr->LeaveArea(0, 1);   // 0x0043db30 attested LeaveArea (PS2 0x356b80)

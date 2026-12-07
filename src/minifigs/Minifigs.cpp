@@ -598,11 +598,11 @@ void cLegoMiniFig::ShutDownObject()
 {
     if (origHeadModel != 0)
         head->m_renderObject->m_model = origHeadModel;
-    head->objSlot7();
+    head->ShutDownObject();
     ShutdownShield();
     skeleton->m_renderObject->SetShadowable(0, 0, 1);
-    skeleton->objSlot7();
-    ((cObject *)this)->ShutDownObject();
+    skeleton->ShutDownObject();
+    cObject::ShutDownObject();
     ShutdownFootsteps();
     if (figType <= 0 || 2 < figType) {
         gpRenderer->UnloadTexture(defTex[2], 1);

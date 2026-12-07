@@ -214,7 +214,7 @@ void cLegoBrickObject::EndFadingWireframeEffect()
 // cache the model pointer (into +0xd4 and its duplicate +0xd8), then Deactivate the brick.
 void cLegoBrickObject::InitialiseObject()
 {
-    ((cGeneralStatic *)this)->InitialiseObject();
+    cGeneralStatic::InitialiseObject();
     m_stateFlags = 1;
     field_c8 = 0;
     m_coveredCount = 0;
@@ -232,7 +232,7 @@ void cLegoBrickObject::ShutDownObject()
 {
     if (m_modelDup)
         m_renderObject->m_model = (cModel *)m_modelDup;   // cObject::m_renderObject @+0x48 -> cRenderObject::m_model @+8
-    ((cGeneralStatic *)this)->ShutDownObject();
+    cGeneralStatic::ShutDownObject();
 }
 
 // The two vtables for the multiply-inherited cLegoBrickObject (primary 0x0052f368 @+0, secondary

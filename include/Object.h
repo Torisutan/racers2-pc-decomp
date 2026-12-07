@@ -65,11 +65,10 @@ struct cObject {
     // 0x004038d0 `ret` · 0x004038e0 `ret 8` · 0x004038f0 `xor eax,eax; ret 8` · 0x00403900
     // `xor eax,eax; ret 4` · 0x00403910 `xor eax,eax; ret` · 0x00403920 `mov eax,1; ret` · 0x00403930 `ret 4`.
     //
-    // ⛔ NAMES: `objSlotN`, NOT the real ones, and NOT `vslotN`.
-    //   * NOT the real names (InitialiseObject/UpdateObject/ShutDownObject): those are taken by the
-    //     NON-VIRTUAL views below. 91 sites call them via `((cObject *)this)->X()` and 73 more via other
-    //     receivers whose classes declare same-named non-virtual views -- and C++ makes an override
-    //     IMPLICIT, so naming the slots would silently turn all ~164 direct calls into vcalls. Verified.
+    // NAMES (07.12.2026, user-approved rename): slots 4 and 7 carry their PS2 names InitialiseObject /
+    // ShutDownObject. Base calls are written as the dev did -- qualified (`cGeneralStatic::InitialiseObject()`),
+    // which keeps them direct calls; the gate proved every DONE golden unchanged. Slot 6 likewise
+    // carries UpdateObject.
     //   * NOT `vslotN`: three derived headers use that for their own padding; the clash is a hard C2555.
     // Slots 8/9 ARE named -- `UpdatePhysics`/`PreparePhysics` collide with nothing on cObject. They are
     // ALSO declared on cMobilePhysics (slots 11/12), and living in BOTH vtables is what forces the
@@ -78,10 +77,10 @@ struct cObject {
     virtual void objVirt1() {}           // slot  1  StoreSubFrameState PC 0x004a3010
     virtual void objVirt2() {}           // slot  2  0x004038d0 stub `ret` (post-link notify)
     virtual void objVirt3() {}           // slot  3  0x004038d0 stub `ret` (post-unlink notify)
-    virtual void objSlot4() {}                     // slot  4  = InitialiseObject 0x004a2f10
+    virtual void InitialiseObject();               // slot  4  0x004a2f10 (PS2 InitialiseObject__7cObjectFv 0x216220)
     virtual int  objSlot5() { return 1; }          // slot  5  0x00403920 `mov eax,1; ret`
-    virtual int  objSlot6(float) { return 0; }     // slot  6  = UpdateObject(float) 0x00403900
-    virtual void objSlot7() {}                     // slot  7  = ShutDownObject 0x004a2fe0
+    virtual int  UpdateObject(float dt) { return 0; }  // slot  6  0x00403900 `xor eax,eax; ret 4` (PS2 UpdateObject__7cObjectFf)
+    virtual void ShutDownObject();                 // slot  7  0x004a2fe0 (PS2 ShutDownObject__7cObjectFv 0x216380)
     virtual int  UpdatePhysics() { return 0; }     // slot  8  0x00403910 `xor eax,eax; ret`
     virtual int  PreparePhysics() { return 0; }    // slot  9  0x00403910 `xor eax,eax; ret`
     virtual void objSlot10() {}                    // slot 10  0x004038d0 `ret`
@@ -114,8 +113,6 @@ struct cObject {
     // `virtual ~cObject()` is retained only to keep the vptr (and therefore the 0x58 layout) correct for
     // consumers; it stays declared-only. The two cObject models still differ — see the header note above.
     void RealDtor();                 // FUN_004a2ed0 (PS2 0x216170) ~cObject, non-virtual callee view
-    void InitialiseObject();         // FUN_004a2f10 (PS2 0x216220, retail vtable slot 4; non-virtual view)
-    void ShutDownObject();           // FUN_004a2fe0 (PS2 0x216380, retail vtable slot 7; non-virtual view)
     void SetFading(int fade);        // FUN_004a3120 (PS2 0x216590) -- attested cObject::SetFading
     // FUN_004aa790 (PS2 Render__7cObjectFv 0x218be0, retail vtable slot 12; non-virtual callee view).
     // Added 2026-08-13 for cWeaponIcespikes::Render, which TAIL-CALLS the base Render for its short-count

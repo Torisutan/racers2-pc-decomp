@@ -93,7 +93,7 @@ extern float g_negpt1_52f2f4;  // 0x0052f2f4 (= -0.1f)  the negative steering de
 // The base cLegoRacer::UpdateObject(float) 0x00448fc0 (ROWED, src/racer/LegoRacer.cpp) as a DIRECT
 // thiscall. A TU-local view rather than a member on the shared LegoRacer.h spine, per this file's
 // standing preference -- the call is non-virtual and reloc-masked either way.
-struct cBergBaseUpdate { int UpdateObject(float dt); };   // 0x00448fc0
+// (cBergBaseUpdate view removed 07.12.2026: 0x00448fc0 is cLegoRacer::UpdateObject, the real base.)
 
 // The cWalkerSkeleton at +0x1f4 as the per-frame tick drives it. Both callees are UNROWED; the names are
 // OURS. They sit in the same 0x00452xxx cluster as 0x00452a40 cWalkerSkeleton::SetForwardDirFromQuat, which
@@ -281,7 +281,7 @@ void cLegoBergRacer::InitialiseObject()
         SetupFootsteps();
     }
 
-    m_skeleton->objSlot4();          // cObject slot 4 = InitialiseObject
+    m_skeleton->InitialiseObject();          // cObject slot 4 = InitialiseObject
     m_mobile = m_skeleton;
 
     if (created == 1) {
@@ -330,7 +330,7 @@ void cLegoBergRacer::InitialiseObject()
 // evidence. Placed here because it calls through cBergRacerVT, declared above.
 int cLegoBergRacer::UpdateObject(float dt)
 {
-    int r = ((cBergBaseUpdate *)this)->UpdateObject(dt);
+    int r = cLegoRacer::UpdateObject(dt);
 
     switch (m_cameraMode) {
     case 9:  ModeStanding(dt); break;
@@ -652,7 +652,7 @@ void cLegoBergRacer::ShutDownObject()
 {
     cLegoRacer::ShutDownObject();   // 0x00448f40 (real base)
     m_mobile->m_renderObject->SetShadowable(0, 0, 1);
-    m_skeleton->objSlot7();         // cObject slot 7 = ShutDownObject
+    m_skeleton->ShutDownObject();         // cObject slot 7 = ShutDownObject
     ShutdownFootsteps();
     delete m_skeleton;
 }

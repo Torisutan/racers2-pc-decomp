@@ -50,7 +50,7 @@ cWorldRain::cWorldRain(sInitRain *pInit, cCamera *cam)
 
 // cWorldRainManager::UpdateObject(float)  (OG 0x0046d6f0, slot 6; PS2 cWorldRainManager::UpdateObject @0x2f3e30)
 // -- tick every per-camera child rain effect (its virtual Update, slot 1); returns 0. `dt` is unused.
-int cWorldRainManager::objSlot6(float dt)
+int cWorldRainManager::UpdateObject(float dt)
 {
     (void)dt;
     for (int i = 0; i < count; i++)
@@ -60,7 +60,7 @@ int cWorldRainManager::objSlot6(float dt)
 
 // cWorldRainManager::ShutDownObject()  (OG 0x0046d730, slot 7; PS2 @0x2f3f10) -- shut down and delete every
 // per-camera child (highest index first), then run the cObject base teardown.
-void cWorldRainManager::objSlot7()
+void cWorldRainManager::ShutDownObject()
 {
     for (int i = count - 1; i >= 0; i--) {
         children[i]->Shutdown();
@@ -120,7 +120,7 @@ void cWorldRain::Render()
 // PC 0x0046d5d0, PAL 0x002f3c10. Split the drop count across up to four cameras,
 // scale for render detail and initialise one effect for each camera. The existing
 // x87 conversion is the dev inline FloatToInt (include/FloatToInt.h, fld/fistp).
-void cWorldRainManager::objSlot4()
+void cWorldRainManager::InitialiseObject()
 {
     int   detail = gpRenderer->m_detailLevel;
     float f = 1.0f;

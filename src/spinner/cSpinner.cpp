@@ -21,7 +21,7 @@ void *cRegisterSpinner::MakeGameObj(int version, void *initData)
 // teardown of its own, so it tail-calls (jmp) the cObject base ShutDownObject.
 void cSpinner::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    ((cObject *)this)->cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cRegisterSpinner::cRegisterSpinner()  (OG 0x004d7840, 0x1a bytes; `ret` at 0x004d7859, then SIX `90`

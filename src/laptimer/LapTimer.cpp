@@ -49,13 +49,13 @@ cLapTimerManager::cLapTimerManager(sInitCObject *init)
 // 8 lap-timer slots (@+0x58..+0x74) BACKWARD twice: first shut each timer down (vtable slot 7, all 8 assumed
 // live), then run the cObject base teardown, then delete each surviving timer (vtable slot 0 scalar-dtor,
 // null-checked). Finally hand the LapTimesMemStore buffer (@+0x78) back to the memory system.
-void cLapTimerManager::objSlot7()
+void cLapTimerManager::ShutDownObject()
 {
     // Each timer through its cObject vtable: slot 7 (ShutDownObject), then `delete` = null test + slot 0.
     cLapTimer **p = &m_timers[7];
     int i = 8;
     do {
-        (*p)->objSlot7();
+        (*p)->ShutDownObject();
         p--;
         i--;
     } while (i != 0);
@@ -72,7 +72,7 @@ void cLapTimerManager::objSlot7()
 }
 
 // cLapTimer::UpdateObject(float) (OG 0x004c1830, 0x8c bytes; PAL 0x002641d0)
-int cLapTimer::objSlot6(float dt)
+int cLapTimer::UpdateObject(float dt)
 {
     if (m_held)
         return 0;
@@ -82,7 +82,7 @@ int cLapTimer::objSlot6(float dt)
 }
 
 // cLapTimer::InitialiseObject() (PC 0x004c18e0, PAL 0x002639e0)
-void cLapTimer::objSlot4()
+void cLapTimer::InitialiseObject()
 {
     cObject::InitialiseObject();
     m_held = 1;
@@ -174,7 +174,7 @@ extern void *operator new(unsigned int size);                      // engine op-
 extern char g_ownerName553888[];   // 0x00553888
 
 // cLapTimerManager::InitialiseObject() (PC 0x004c1a60, PAL 0x00263c70)
-void cLapTimerManager::objSlot4()
+void cLapTimerManager::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         m_memStore = (float *)
@@ -193,7 +193,7 @@ void cLapTimerManager::objSlot4()
     }
     cObject::InitialiseObject();
     for (int k = 0; k < 8; k++)
-        m_timers[k]->objSlot4();
+        m_timers[k]->InitialiseObject();
 }
 
 // File-scope constant initialiser (OG 0x004c1640, 0xf bytes) -- fld [0x005363d4] / fadd st(0),st(0) /

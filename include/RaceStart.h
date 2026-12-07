@@ -59,7 +59,7 @@ struct cStartLightsManager : cObject {
     int            m_texture;            // +0xb0  texture handle (ShutDownObject unloads it)
     float          m_brightness;         // +0xb4  colour scale (SetLightColour)
 
-    virtual void objSlot4();             // InitialiseObject, PC 0x0040f3d0
+    virtual void InitialiseObject();             // InitialiseObject, PC 0x0040f3d0
     virtual ~cStartLightsManager();      // 0x0040f3c0
     void LoadStartSounds();              // 0x0040f7e0 (PS2 0x2b4290) -- declared-only
     // The PAL map names sInitStartLightsManager for this constructor. The current declaration uses its base.
@@ -67,7 +67,7 @@ struct cStartLightsManager : cObject {
     int GetObjectSize();   // 0x0040f390 (PS2 cStartLightsManager::GetObjectSize) -- return 0xb8
     void ShutDownObject();                  // 0x0040f790 (vtable slot 7)
     void RemoveStartSounds();               // 0x0040fb70 — stop the two start sounds @+0xa4/+0xa0
-    virtual int objSlot6(float dt);       // 0x0040fdd0 (PAL 0x002b4980)
+    virtual int UpdateObject(float dt);       // 0x0040fdd0 (PAL 0x002b4980)
     void Render();                          // 0x00410330 (vtable slot 12) — forward to sub-object @+0x5c
     // 0x00410090 -- ORACLE-ATTESTED (t233): `SetLightColour__19cStartLightsManagerFi18eStartLightsColour`
     // in Race Start.cpp. The old positional name `SetLightColour` and its `int on` second parameter were
@@ -97,9 +97,9 @@ struct cStartOfRace : cObject {
 
     cStartOfRace(sInitStartOfRace *init);   // 0x00410340
     virtual ~cStartOfRace();                // 0x004103b0 (??_G 0x00410390 is compiler-emitted)
-    virtual void objSlot4();                // InitialiseObject, 0x004103c0
-    virtual int  objSlot6(float dt);        // UpdateObject, 0x004104a0
-    virtual void objSlot7();                // ShutDownObject, 0x00410470
+    virtual void InitialiseObject();                // InitialiseObject, 0x004103c0
+    virtual int  UpdateObject(float dt);        // UpdateObject, 0x004104a0
+    virtual void ShutDownObject();                // ShutDownObject, 0x00410470
     virtual int  GetObjectSize();           // slot 20, 0x00410380
     void End();                             // 0x004107b0 — mark ended (state@+0x58=6) + reset the lights mgr @+0x60
     void RestartTimersAndObjects();         // 0x004107c0 — reinit all objects/managers + reset the frame timer

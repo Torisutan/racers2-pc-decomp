@@ -29,14 +29,14 @@ cThePits::~cThePits()
 // teardown work of its own, so it simply tail-calls (jmp) the cGeneralStatic base ShutDownObject.
 void cThePits::ShutDownObject()
 {
-    ((cGeneralStatic *)this)->ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
+    cGeneralStatic::ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
 }
 
 // cThePits::InitialiseObject()  (OG 0x00451bb0, 0x28 bytes; PS2 0x002d5c70, vtable slot 4) — run the
 // cGeneralStatic base init, then set the "pits initialised" state flag (bit 3 @+8) if it isn't already.
 void cThePits::InitialiseObject()
 {
-    ((cGeneralStatic *)this)->InitialiseObject();   // cGeneralStatic::InitialiseObject 0x004a3de0 (real base)
+    cGeneralStatic::InitialiseObject();   // cGeneralStatic::InitialiseObject 0x004a3de0 (real base)
     unsigned int v = cObject::m_objControl;
     if ((v & 8) != 8) {
         v |= 8;

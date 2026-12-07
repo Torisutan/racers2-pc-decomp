@@ -177,7 +177,7 @@ struct cLegoCar : cCar {
     // 0x00442f20 (PS2 PreparePhysics__8cLegoCarFv @0x284aa0) -- seed this frame's force/torque
     // accumulators; three paths (wheels-on-ground / bonus-game mode / base handoff).
     int  PreparePhysics();
-    int  objSlot6(float dt);             // 0x00442730 UpdateObject, PAL 0x00284040
+    int  UpdateObject(float dt);             // 0x00442730 UpdateObject, PAL 0x00284040
     cLegoCar(sInitLegoCar *init);        // 0x004408a0 (PS2 __ct__8cLegoCarFP12sInitLegoCar)
     int  GetObjectSize();                // 0x00440950 (PS2 cLegoCar::GetObjectSize) -- return 0x2d0
     void RepairChassis(float hp);        // 0x00444580

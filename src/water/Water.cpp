@@ -47,7 +47,7 @@ void cWaterSheet::ShutDownObject()
             i--;
         } while (i != 0);
     }
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cWaterSheet::~cWaterSheet()  (OG 0x004f71e0, 0x0b bytes) — restore the vtable (0x005370f4) @+0 then tail-call

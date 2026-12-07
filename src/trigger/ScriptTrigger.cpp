@@ -51,7 +51,7 @@ void cScriptTrigger::InitialiseObject()
             m_enabled = 0;
         m_fallback = (cEventList *)EventListCreate(m_fallbackName);
     }
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
+    cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
     if ((TF & 2) != 2)
         TF = (TF & 0xfffffffd) | 2;
     if ((TF & 8) != 0) {
@@ -109,7 +109,7 @@ void *cRegisterScriptTrigger::MakeGameObj(int version, void *initData)
 // unregistering each from the global event-list registry via the static cEventList::Destroy.
 void cScriptTrigger::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     cEventList_Destroy(&m_fallbackName);
     cEventList_Destroy(&m_onEnterName);
 }

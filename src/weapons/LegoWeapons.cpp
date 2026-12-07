@@ -76,7 +76,7 @@ void cLegoWeapon::DeactivateWeapon()
 // 0x004bced0 and SleepWeaponCollision at 0x00481450.
 void cLegoWeapon::InitialiseObject()
 {
-    ((cGeneralMobile *)this)->InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
+    cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
     state = 0;
     m_target = 0;
     if ((m_objControl & 4) != 4)
@@ -131,7 +131,7 @@ void cLegoWeapon::StealWeaponFinish(cLegoRacer *racer)
 // cGeneralMobile::ShutDownObject 0x00303760). PC: ICF-folded into that base body at 0x004bcef0.
 void cLegoWeapon::ShutDownObject()
 {
-    ((cGeneralMobile *)this)->ShutDownObject();
+    cGeneralMobile::ShutDownObject();
 }
 
 // cLegoWeapon::UpdateObject(float)  (OG 0x00481470, 0x3f; PS2 UpdateObject__11cLegoWeaponFf @0x2e7ab0)

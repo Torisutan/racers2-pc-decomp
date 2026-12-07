@@ -18,9 +18,9 @@ struct cSkyEditorQuery { int GetEditorSleepAll(); };   // 0x004a3140
 struct cSkyBox : cObject {
     cSkyBox(sInitSkyBox *init);        // 0x004e8ea0, PAL __ct__7cSkyBoxFP11sInitSkyBox
     virtual ~cSkyBox();               // 0x004e8f80, deleting destructor 0x004e8f60
-    virtual void objSlot4();          // InitialiseObject, 0x004e8fc0, PAL 0x00302890
+    virtual void InitialiseObject();          // InitialiseObject, 0x004e8fc0, PAL 0x00302890
     virtual int objSlot5() { return 0; }   // ReInitialisable, PAL 0x00302df0
-    virtual void objSlot7();          // ShutDownObject, 0x004e9360
+    virtual void ShutDownObject();          // ShutDownObject, 0x004e9360
     void SetPosition(const Vector &pos);   // 0x004e9390
 
     int m_texture;                    // +0x58, default environment map texture handle

@@ -9,7 +9,7 @@
 // cObject-derived game object (name "Race Manager" @0x53e84c, ctor 0x0040b9c0 = cRaceManager(sInitRaceManager*),
 // vtable 0x0052f740, size 0x7c). ??_G scalar-deleting-dtor 0x0040ba10; real ~cRaceManager 0x0040ba30.
 // (2026-12-02: the cRaceSubObject placeholder view of the +0x6c child is retired -- it is the real
-// cStartOfRace (RaceStart.h), a cObject subclass; slot 0/4/7 are reached via delete / objSlot4 / objSlot7.)
+// cStartOfRace (RaceStart.h), a cObject subclass; slot 0/4/7 are reached via delete / InitialiseObject / ShutDownObject.)
 #include "RaceStart.h"    // cStartOfRace (+0x6c) -> cStartLightsManager (+0x60)
 #include "CheckPoint.h"   // cCheckPointSupervisor (+0x64)
 
@@ -62,10 +62,10 @@ struct cRaceManager : cObject {
     cRaceManager(sInitRaceManager *init);    // 0x0040b9c0 (PAL 0x002ab310)
     virtual ~cRaceManager();                // 0x0040ba30 (??_G 0x0040ba10 is compiler-emitted)
     virtual int GetObjectSize();   // 0x0040ba00 (PS2 cRaceManager::GetObjectSize) -- return 0x7c
-    virtual void objSlot4();                // 0x0040ba40 (vtable slot 4) — build the cStartOfRace into +0x6c
+    virtual void InitialiseObject();                // 0x0040ba40 (vtable slot 4) — build the cStartOfRace into +0x6c
     virtual int objSlot5() { return 0; }   // ReInitialisable, PAL 0x002b3220
-    virtual int objSlot6(float dt);         // 0x0040bb20 UpdateObject(float), race phase dispatch
-    virtual void objSlot7();                  // 0x0040baf0 (PS2 0x2ab590)
+    virtual int UpdateObject(float dt);         // 0x0040bb20 UpdateObject(float), race phase dispatch
+    virtual void ShutDownObject();                  // 0x0040baf0 (PS2 0x2ab590)
     int CheckHumanRacersForButtonPress(int button); // PC ICF with cBattleManager, PAL 0x002b2ed0
     void StopRacersAndWeapons();            // 0x0040ea80 (PS2 0x2b30f0)
     void SetCinematicsEnabled(int en);      // 0x0040eb00 (PS2 0x2b31a0)

@@ -77,7 +77,7 @@ int cCheckPointSupervisor::GetObjectSize()
 void cCheckPointSupervisor::ShutDownObject()
 {
     if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0) {
-        m_lapTimers->objSlot7();                    // ShutDownObject (vtable slot 7)
+        m_lapTimers->ShutDownObject();                    // ShutDownObject (vtable slot 7)
     }
     cObject::ShutDownObject();
     if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0)
@@ -235,7 +235,7 @@ int cCheckPoint::GetObjectSize()
 }
 
 // 0x004bbb10 (PAL 0x002644a0). InitialiseObject, engine slot 4.
-void cCheckPoint::objSlot4()
+void cCheckPoint::InitialiseObject()
 {
     cGeneralStatic::InitialiseObject();
     m_objControl = (m_objControl & ~(0xffu << 13)) | (5u << 13);
@@ -245,7 +245,7 @@ void cCheckPoint::objSlot4()
 }
 
 // 0x004bbb50 (PAL 0x00264500). ShutDownObject, engine slot 7.
-void cCheckPoint::objSlot7()
+void cCheckPoint::ShutDownObject()
 {
     m_renderObject->m_model = m_savedModel;
     cGeneralStatic::ShutDownObject();
@@ -346,7 +346,7 @@ int cCheckPointSupervisor::VisualisationOn;   // 0x0067a068
 
 // 0x004bc1c0 (PAL 0x00264cc0) cCheckPointSupervisor::UpdateObject(float).
 // Use the base class's current slot-6 declaration so the engine dispatches here.
-int cCheckPointSupervisor::objSlot6(float dt)
+int cCheckPointSupervisor::UpdateObject(float dt)
 {
     static int RacePositions[8];              // 0x0067a048  PAL RacePositions$1040
     if (m_numCheckPoints == 0)
@@ -704,7 +704,7 @@ void cCheckPointSupervisor::InitialiseObject()
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
     if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0)
-        m_lapTimers->objSlot4();                    // InitialiseObject (vtable slot 4)
+        m_lapTimers->InitialiseObject();                    // InitialiseObject (vtable slot 4)
 }
 
 // cRegisterCheckPoint::cRegisterCheckPoint()  (OG 0x004bccc0, 0x1a bytes; `ret` at 0x004bccd9, then SIX

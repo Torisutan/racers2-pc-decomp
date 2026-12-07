@@ -269,8 +269,8 @@ void cLegoNormalRacer::ShutDownObject()
         delete m_headlight;
         m_headlight = 0;
     }
-    m_car->objSlot7();       // cObject slot 7 = ShutDownObject
-    m_miniFig->objSlot7();
+    m_car->ShutDownObject();       // cObject slot 7 = ShutDownObject
+    m_miniFig->ShutDownObject();
     delete m_car;
     delete m_miniFig;
 }

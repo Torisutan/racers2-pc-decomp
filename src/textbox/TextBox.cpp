@@ -48,7 +48,7 @@ void cTextBoxManager::ShutDownObject()
     cObject::ShutDownObject();
     if (m_boxes[0] != 0)
     {
-        m_boxes[0]->objSlot7();       // virtual ShutDownObject (cTextBox 0x00437a50)
+        m_boxes[0]->ShutDownObject();       // virtual ShutDownObject (cTextBox 0x00437a50)
         delete m_boxes[0];
         m_boxes[0] = 0;
     }
@@ -390,7 +390,7 @@ void cTextBoxManager::InitialiseObject()
             void *mem = ::operator new(0x18e0);
             cTextBox *box = mem ? new (mem) cTextBox(&arg) : 0;
             m_boxes[i] = box;
-            m_boxes[i]->objSlot4();   // virtual InitialiseObject (cTextBox 0x00437a30)
+            m_boxes[i]->InitialiseObject();   // virtual InitialiseObject (cTextBox 0x00437a30)
             unsigned int *f = &m_boxes[i]->m_objControl;
             *f = (*f & 0xffbfffff) | 0x400000;
             i++;

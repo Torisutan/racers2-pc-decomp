@@ -16,10 +16,10 @@ public:
     virtual ~cSecondaryEffectsManager();
 
     // PC vtable 0x00533024, PAL 0x003a09b0.
-    virtual void objSlot4();             // InitialiseObject
+    virtual void InitialiseObject();             // InitialiseObject
     virtual int objSlot5() { return 0; } // ReInitialisable
-    virtual int objSlot6(float dt);      // UpdateObject
-    virtual void objSlot7();             // ShutDownObject
+    virtual int UpdateObject(float dt);      // UpdateObject
+    virtual void ShutDownObject();             // ShutDownObject
     virtual void objSlot12();            // Render
 
     cEffectScreenFades *m_effect;        // +0x58 [inferred member name]

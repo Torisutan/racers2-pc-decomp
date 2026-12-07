@@ -136,7 +136,7 @@ void cScriptActor::Shutdown()
     }
     if (m_actorType != 0)
         cActorFactory::Instance()->DeleteActor(m_actorType);
-    m_splineSkeleton->objSlot7();
+    m_splineSkeleton->ShutDownObject();
     delete m_splineSkeleton;
     m_splineSkeleton = 0;
 }

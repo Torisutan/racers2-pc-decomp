@@ -64,7 +64,7 @@ void cAIQuad::ShutDownObject()
         gpRenderer->UnloadMaterial(g_AIQuadMaterial);
         gpRenderer->UnloadTexture(g_AIQuadTexture, 1);
     }
-    ((cObject *)this)->ShutDownObject();
+    cObject::ShutDownObject();
 }
 
 // cObject::DeleteRenderObject [declared-only] — this TU only CALLS it (above). The body moved to
@@ -116,7 +116,7 @@ void cKillSphereSupervisor::InitialiseObject()
         m_spheres[i] = 0;
     for (int j = 0; j < 0x40; j++)
         m_boxes[j] = 0;
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
 }
 
 // cKillSphereSupervisor::ShutDownObject()  (OG 0x004b54c0, 0x45 bytes) — walk both slot arrays; for each live
@@ -127,17 +127,17 @@ void cKillSphereSupervisor::ShutDownObject()
     int n = 0x40;
     do {
         if (*p != 0)
-            (*p)->objSlot7();   // cObject slot 7 = ShutDownObject (virtual)
+            (*p)->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
         p++;
     } while (--n);
     cKillBox **q = m_boxes;
     n = 0x40;
     do {
         if (*q != 0)
-            (*q)->objSlot7();   // cObject slot 7 = ShutDownObject (virtual)
+            (*q)->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
         q++;
     } while (--n);
-    ((cObject *)this)->ShutDownObject();
+    cObject::ShutDownObject();
 }
 
 // cKillSphereSupervisor::AddSphere(cKillSphere*)  (OG 0x004b5510, 0x22 bytes) — store into the first empty
@@ -297,7 +297,7 @@ int cAISupervisor::RecurseDistToSection(cAISection *cur, cAISection *target, int
 // section-grid[]@+0x5c (0x100 dwords). Twin: PS2 InitialiseObject__13cAISupervisor @0x2c3bc0.
 void cAISupervisor::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();
+    cObject::InitialiseObject();
     int *init = ((int *)((cObject *)this)->m_objInit);
     m_i58  = init[0x10];   // init+0x40
     m_i45c = init[0xf];    // init+0x3c
@@ -443,7 +443,7 @@ void cKillSphere::InitialiseObject()
                 ((cObject *)this)->m_objControl = f & 0xfffffffb;
         }
     }
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
+    cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
 }
 
 // cKillSphere::ShutDownObject()  (OG 0x004b50a0, 0x45 bytes; PS2 0x002c2910, vtable slot 7) — run the cObject
@@ -451,7 +451,7 @@ void cKillSphere::InitialiseObject()
 // this sphere from it.
 void cKillSphere::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() == 0) {
         cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
         if (o != 0)
@@ -541,7 +541,7 @@ int cKillBox::UpdateObject(float dt)
 // free the owned @+0x80 buffer through the memory system.
 void cKillBox::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() == 0) {
         cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
         if (o != 0)

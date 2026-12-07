@@ -17,7 +17,7 @@ extern int   DAT_005320b4;   // 0x005320b4 = 0.1f as a bit pattern (IntConstants
 extern float m_GrowTime;     // 0x00533838  cWeaponNemesis::m_GrowTime (PoolConstants.cpp)
 
 // cCarAIObject::InitialiseObject (OG 0x00455d60): initialise the engine object, then reset this AI.
-void cCarAIObject::objSlot4()
+void cCarAIObject::InitialiseObject()
 {
     cObject::InitialiseObject();
     ResetObject();

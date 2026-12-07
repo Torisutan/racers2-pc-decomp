@@ -59,12 +59,12 @@ struct cBonusVortex : cGeneralStatic {
     // vtables (0x00530c00 @+0, 0x00530bb0 @+0x58) then tail-jmps ~cGeneralStatic 0x004a3db0.
     virtual ~cBonusVortex();                 // slot 0  (??_G at 0x004391c0)
     // SLOT METHODS RENAMED TO cObject's PLACEHOLDERS 2026-08-06 (Phase B): cObject now owns slots
-    // 0..19, so these must OVERRIDE objSlot4/6/7 rather than declare new virtuals -- otherwise they
+    // 0..19, so these must OVERRIDE InitialiseObject/6/7 rather than declare new virtuals -- otherwise they
     // land at slot 20+ and every vcall through the class shifts. The attested names are kept in the
     // comments and on cObject's non-virtual views. See docs/ai/phaseb-loop-prompt.md (Path B).
-    virtual void objSlot4();                 // slot 4  = InitialiseObject 0x00439680 (FP floor)
-    virtual int  objSlot6(float dt);         // slot 6  = UpdateObject      0x00439a20 (FP floor)
-    virtual void objSlot7();                 // slot 7  = ShutDownObject    0x004399d0
+    virtual void InitialiseObject();                 // slot 4  = InitialiseObject 0x00439680 (FP floor)
+    virtual int  UpdateObject(float dt);         // slot 6  = UpdateObject      0x00439a20 (FP floor)
+    virtual void ShutDownObject();                 // slot 7  = ShutDownObject    0x004399d0
     // 0x00439b50 -- called by InitialiseObject with ECX = this (a cBonusVortex) and one stack arg.
     // *** CONFLICT, NOT RESOLVED HERE: include/GoldenBrick.h:32 declares this SAME address as
     // `cGoldenBrick::FadeVisHelper(int)`. *** RESOLVED t322 -- THE FOLD HYPOTHESIS WAS RIGHT AND THE ORACLE

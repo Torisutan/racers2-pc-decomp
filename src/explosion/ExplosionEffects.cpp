@@ -810,7 +810,7 @@ void cExplosionSmokingDebris::Reinitialise()
     unsigned *flag = &m_debris->m_objControl;
     if ((*flag & 1) != 1)
         *flag = *flag & 0xfffffffe ^ 1;
-    m_debris->objSlot4();
+    m_debris->InitialiseObject();
     cBoulderObject *obj = m_debris;
     obj->m_fadeTimer = 0;
     obj->m_fadeAmount = 0;

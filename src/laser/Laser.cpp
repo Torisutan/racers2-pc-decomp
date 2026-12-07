@@ -78,7 +78,7 @@ void *cLaserEffect::ScalarDeletingDtor(char flags)
 // @+0xc0 (the PC build deletes it unconditionally; op delete tolerates null).
 void cLaserEffect::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     // `delete` through the polymorphic cWaveForm = null test + vtable slot 0 (scalar deleting dtor, flag 1).
     delete m_waveForm;
     // cQuadRing has no destructor, so the PS2 `delete[]` is a plain operator delete on PC (no null test).

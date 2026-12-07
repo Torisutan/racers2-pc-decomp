@@ -108,7 +108,7 @@ void cWeaponSlizer::ShutDownObject()
     FreeTrailParticles();
     if (g_SlizerTexture0 != -1) { gpRenderer->UnloadTexture(g_SlizerTexture0, 1); g_SlizerTexture0 = -1; }
     if (g_SlizerTexture1 != -1) { gpRenderer->UnloadTexture(g_SlizerTexture1, 1); g_SlizerTexture1 = -1; }
-    ((cLegoWeapon *)this)->ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
+    cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSlizerSub *sub = (cSlizerSub *)m_sensor;
     if (sub != 0) sub->ScalarDtor(1);
 }
@@ -250,7 +250,7 @@ extern float g_10_533bd0;   // 0x00533bd0 (= 10.0f); not in PoolConstants.h, and
 // Vector refs then a float.
 void cWeaponSensor::InitialiseObject()
 {
-    ((cGeneralMobile *)this)->InitialiseObject();          // cGeneralMobile::InitialiseObject 0x004bced0
+    cGeneralMobile::InitialiseObject();          // cGeneralMobile::InitialiseObject 0x004bced0
     if ((SF & 2) != 2)
         SF = (SF & 0xfffffffd) | 2;
     if ((SF & 8) != 8) {

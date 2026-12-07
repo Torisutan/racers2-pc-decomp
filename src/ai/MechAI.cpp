@@ -27,7 +27,7 @@ void *cRegisterMechAIObject::MakeGameObj(int version, void *initData)
 
 // cMechAIObject::InitialiseObject (OG 0x00459950; PAL 0x00331800).
 // Slot 4 of the Mech and Berg vtables shares this body. Slot 20 selects each class's reset.
-void cMechAIObject::objSlot4()
+void cMechAIObject::InitialiseObject()
 {
     cObject::InitialiseObject();
     m_f240 = gpRaceData->m_difficulty;

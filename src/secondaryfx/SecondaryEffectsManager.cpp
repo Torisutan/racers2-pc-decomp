@@ -14,7 +14,7 @@ cSecondaryEffectsManager::~cSecondaryEffectsManager()
 }
 
 // 0x00478f90, PAL 0x0035da70
-void cSecondaryEffectsManager::objSlot4()
+void cSecondaryEffectsManager::InitialiseObject()
 {
     cObject::InitialiseObject();
     m_effect = new cEffectScreenFades;
@@ -22,7 +22,7 @@ void cSecondaryEffectsManager::objSlot4()
 }
 
 // 0x00478fe0, PAL 0x0035dac0
-void cSecondaryEffectsManager::objSlot7()
+void cSecondaryEffectsManager::ShutDownObject()
 {
     m_effect->Shutdown();
     if (m_effect != 0)
@@ -31,7 +31,7 @@ void cSecondaryEffectsManager::objSlot7()
 }
 
 // 0x00479010, PAL 0x0035db10
-int cSecondaryEffectsManager::objSlot6(float dt)
+int cSecondaryEffectsManager::UpdateObject(float dt)
 {
     m_effect->Update(dt);
     return 1;

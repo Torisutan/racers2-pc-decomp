@@ -55,7 +55,7 @@ void cStartLightsManager::ShutDownObject()
 {
     cObject::ShutDownObject();                        // cObject::ShutDownObject 0x004a2fe0 (non-virtual)
     if (m_lightObject != 0) {
-        m_lightObject->objSlot7();                    // virtual ShutDownObject (slot 7)
+        m_lightObject->ShutDownObject();                    // virtual ShutDownObject (slot 7)
         delete m_lightObject;                         // null test + slot 0 (scalar deleting dtor, flag 1)
         m_lightObject = 0;
     }
@@ -167,15 +167,15 @@ float cStartLightsManager::CalcCurrPossStartLinePower()
 
 // cStartOfRace::ShutDownObject()  (OG 0x00410470, 0x21 bytes; vtable slot 7) — shut down the child object
 // @+0x60 (slot 7), then delete it if non-null (slot 0), then run the cObject base teardown.
-void cStartOfRace::objSlot7()
+void cStartOfRace::ShutDownObject()
 {
-    m_lightsMgr->objSlot7();                  // virtual ShutDownObject (slot 7, unconditional)
+    m_lightsMgr->ShutDownObject();                  // virtual ShutDownObject (slot 7, unconditional)
     delete m_lightsMgr;                       // null test + slot 0 (scalar deleting dtor)
     cObject::ShutDownObject();
 }
 
 // cStartLightsManager::UpdateObject(float), PC 0x0040fdd0, PAL 0x002b4980.
-int cStartLightsManager::objSlot6(float dt)
+int cStartLightsManager::UpdateObject(float dt)
 {
     m_brightness = 1.0f;
     if (m_coloursInitialised == 0) {
@@ -252,7 +252,7 @@ int cStartLightsManager::objSlot6(float dt)
 }
 
 // cStartOfRace::UpdateObject(float) (PC 0x004104a0, PAL 0x002b52e0).
-int cStartOfRace::objSlot6(float dt)
+int cStartOfRace::UpdateObject(float dt)
 {
     int result = 1;
     int i;
@@ -606,7 +606,7 @@ extern char g_ownerName553888[];   // 0x00553888
 //
 // The head is 2 here — the twin's cObjectControl args are (1,0,0,0,0,0,0), constant-folded by VC6 to a
 // single immediate store, exactly as in 13p (where (0,0,0,0,0,0,0) folded to 0).
-void cStartOfRace::objSlot4()
+void cStartOfRace::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         sInitCObject init(2, String24("Start Lights Manager"), String24(g_ownerName553888));
@@ -616,7 +616,7 @@ void cStartOfRace::objSlot4()
         m_lightsMgr = mgr;
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
-    m_lightsMgr->objSlot4();                        // manager vtable slot 4 (InitialiseObject)
+    m_lightsMgr->InitialiseObject();                        // manager vtable slot 4 (InitialiseObject)
     {
         unsigned int *f = &m_lightsMgr->m_objControl;
         *f = (*f & 0xffbfffff) | 0x400000;
@@ -676,7 +676,7 @@ void cStartLightsManager::LoadStartSounds()
 }
 
 // PC 0x0040f740, PAL 0x002b4130. The emitted inline virtual belongs to Race Start.cpp.
-void cPointLight::objSlot4()
+void cPointLight::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0)
         CreateLight();
@@ -687,7 +687,7 @@ void cPointLight::objSlot4()
 
 // PC 0x0040f3d0, PAL 0x002b3d30. The descriptor and point-light constructors
 // are inlined; C++ supplies their base calls, member copies, and vtable stores.
-void cStartLightsManager::objSlot4()
+void cStartLightsManager::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flare01.tga", 0, -1, 1, 1);
@@ -698,7 +698,7 @@ void cStartLightsManager::objSlot4()
         init.position = Vector(0,0,0);
         init.range = sLightRange(30,0,1,0);
         m_lightObject = new cPointLight(&init);
-        m_lightObject->objSlot4();
+        m_lightObject->InitialiseObject();
     }
     cObject::InitialiseObject();
     static_cast<cPointLight *>(m_lightObject)->SwitchLight(0);

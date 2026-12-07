@@ -24,7 +24,7 @@ cEffectsManager::~cEffectsManager() {}
 // order -- skidmarks, ICE CRACKS, then cork furrow, which is NOT the creation order) and a dust-puff purge.
 //
 // The compiler inlines the car smoke, sparkles and flares constructors as a field clear and a vptr store.
-void cEffectsManager::objSlot4()
+void cEffectsManager::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         if (((cObject *)&gParticleManager)->m_control.active)   // cParticleManager is a cObject (EngineLinking.cpp spelling)
@@ -90,7 +90,7 @@ void cEffectsManager::objSlot4()
 // cEffectsManager::UpdateObject(float)  (OG 0x00471080, slot 6; PS2 cEffectsManager::UpdateObject @0x2cfb10)
 // -- tick every sub-effect in fixed order (cEffectRenderer subclasses via their virtual Update, the rest via a
 // direct Update); returns 1.
-int cEffectsManager::objSlot6(float dt)
+int cEffectsManager::UpdateObject(float dt)
 {
     wind->Update();
     carSmoke->Update();
@@ -110,7 +110,7 @@ int cEffectsManager::objSlot6(float dt)
 // cEffectsManager::ShutDownObject()  (OG 0x00470f50, slot 7; PS2 @0x2cf9b0) -- shut down and free every
 // sub-effect (reverse-ish creation order), then run the cObject base teardown. The cEffectRenderer subclasses
 // use their virtual Shutdown (slot 4) + a raw ::operator delete; the others use direct teardown calls.
-void cEffectsManager::objSlot7()
+void cEffectsManager::ShutDownObject()
 {
     explosion->ShutDown();
     ::operator delete(explosion);

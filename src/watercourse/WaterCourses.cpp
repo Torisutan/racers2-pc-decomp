@@ -80,7 +80,7 @@ void cWaterCourse::ShutDownObject()
         operator delete(recArr);
         records = 0;
     }
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    ((cObject *)this)->cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cWaterCourse::UpdateObject(float)  (OG 0x00500e60, 0xce; PS2 0x003464d0, vtable slot 6) -- tick the water:

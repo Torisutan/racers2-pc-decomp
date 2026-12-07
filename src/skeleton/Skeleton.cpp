@@ -33,7 +33,7 @@ void cSkeleton::SetExternalForce(Vector &f)
 // vs PS2 0x21fd00 (PS2 uses a 2-level vtable + delete[]; the PC codegen is the byte target). Via worklist.py.
 void cSkeleton::ShutDownObject()
 {
-    ((cGeneralMobile *)this)->ShutDownObject();
+    cGeneralMobile::ShutDownObject();
     ((cSkelSubObject *)m_animMaster)->ShutDown();
     cSkelSubObject *o = (cSkelSubObject *)m_animMaster;
     if (o != 0)

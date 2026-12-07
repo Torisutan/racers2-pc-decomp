@@ -25,7 +25,7 @@ cCinematicDirector::~cCinematicDirector()
 // delete it (virtual dtor, slot 0, null-checked) and null the pointer.
 void cCinematicDirector::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     m_imp->m_shotPool->Shutdown();
     delete m_imp->m_shotPool;
     m_imp->m_shotPool = 0;

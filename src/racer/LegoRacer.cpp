@@ -514,9 +514,9 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 void cLegoRacer::ShutDownObject()
 {
     if (m_obj8c != 0)
-        m_obj8c->objSlot7();                         // cObject slot 7 = ShutDownObject (virtual)
+        m_obj8c->ShutDownObject();                         // cObject slot 7 = ShutDownObject (virtual)
     ShutdownShield();
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     RemoveSounds();
     cController *c = g_controlInterface->GetController(this, 0, 0, 1);
     if (c != 0) {
@@ -536,7 +536,7 @@ void cLegoRacer::ShutDownObject()
 // decode player controls (or clear them), clear the alternate bank, update ghost data or AI controls,
 // then advance shield/magna/rage/timers and update the checkpoint AI's pose. PC omits the PS2 sound
 // cues and uses a different checkpoint-facing branch, retained here from the PC body.
-int cLegoRacer::objSlot6(float dt)
+int cLegoRacer::UpdateObject(float dt)
 {
     cControlData raw;
     Vector look;

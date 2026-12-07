@@ -64,7 +64,7 @@ extern "C" double sqrt(double x);
 extern const float g_boostDecayRate; // 0x00531580
 
 // cLegoCar::UpdateObject(float), PC 0x00442730, PAL 0x00284040.
-int cLegoCar::objSlot6(float dt)
+int cLegoCar::UpdateObject(float dt)
 {
     if (flags_214 & 1)
         flags_214 |= 8;

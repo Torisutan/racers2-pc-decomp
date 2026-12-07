@@ -48,7 +48,7 @@
 // evaluation order the allocator sees without changing which loads are emitted.
 void cLegoCarBrick::InitialiseObject()
 {
-    ((cGeneralMobile *)this)->InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
+    cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
     this->cObject::m_objControl = (this->cObject::m_objControl & 0xffe01fff) | 0x2000;
     if ((this->cObject::m_objControl & 0x800000) == 0
         && ((cLegoCar *)m_manager->m_car)->racer->CanHaveShield() == 1)
@@ -61,7 +61,7 @@ void cLegoCarBrick::ShutDownObject()
 {
     if (((cLegoCar *)m_manager->m_car)->racer->CanHaveShield() == 1)
         gTheGameManager.RemoveFromShieldAnimator(this->cObject::m_renderObject);
-    ((cGeneralMobile *)this)->ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
+    cGeneralMobile::ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
 }
 
 // cLegoCarBrick::GetObjectSize()  (OG 0x0043f910; PS2 cLegoCarBrick::GetObjectSize) -- the object size.

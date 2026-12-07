@@ -20,7 +20,7 @@ struct cWorld : cObject {
     // (MSVC6 constructs members before installing the class's own vptr).
     cWorld(sFileName &name) : cObject(eObjType(1), 0, 0), m_fileName(name) {}
     virtual ~cWorld();               // PS2 0x00219cb0 (World.cpp) [declared-only: World.cpp not reconstructed]
-    virtual void objSlot4();         // slot 4 = cWorld::InitialiseObject PC 0x004e63b0 [declared-only]
+    virtual void InitialiseObject();         // slot 4 = cWorld::InitialiseObject PC 0x004e63b0 [declared-only]
 
     sFileName m_fileName;            // +0x58  the world file (cWorld::InitialiseObject / cLegoWorld read it)
 };                                   // 0xd8

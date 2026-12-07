@@ -42,7 +42,7 @@ struct cCar : cGeneralMobileFadable {
     // 0x00447b70 vcalls it (`call [eax+0x54]`). cLegoCar's same-signature members become the overrides.
     virtual int GetObjectSize();              // 0x004c7c90 (PS2 cCar::GetObjectSize) -- return 0x1b8
     // 0x004c7cb0 (PS2 InitialiseObject__4cCarFv 0x00220CC0), primary vtable slot 4. NON-VIRTUAL named view
-    // on purpose: cObject spells slot 4 as `objSlot4`, so this name does not collide and stays a direct call.
+    // on purpose: cObject spells slot 4 as `InitialiseObject`, so this name does not collide and stays a direct call.
     void  InitialiseObject();
     // 0x004c7ca0 (PS2 RequestKillMotion__4cCarFf), primary vtable SLOT 21. Attested by slot
     // correspondence: slot 21 of cLegoCar's vtable 0x00531604 holds 0x004449e0, which is byte-matched and

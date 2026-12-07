@@ -260,14 +260,14 @@ void cHUDManager::ShutDownObject()
         cHUD **p = &m_huds[i];
         int n = i + 1;
         do {
-            (*p)->objSlot7();   // cObject slot 7 = ShutDownObject (virtual)
+            (*p)->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
             delete *p;          // virtual dtor: the ??_G slot-0 call, null-guarded
             p--;
             n--;
         } while (n != 0);
     }
     gTheGameManager.m_overlayTextureMgr->RemoveHUDTextures(m_mapMode);
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cHUD::GetObjectSize()  (OG 0x004472f0, 6B) — sizeof cHUD (vtable slot). PS2 twin cHUD::GetObjectSize @0x33e750.
@@ -300,10 +300,10 @@ void cHUD::ShutDownObject()
     } while (j != 0);
     cObject *sub = m_arrow;
     if (sub != 0) {
-        sub->objSlot7();
+        sub->ShutDownObject();
         delete m_arrow;
     }
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cHUD::GetSTNDTHTextID(int)  (OG 0x00432e00, 0x38 bytes; PS2 0x0033ddf0) — map a finishing place to the
@@ -899,7 +899,7 @@ extern char g_ownerName553888[];   // 0x00553888
 // the spilled `this` every iteration.
 void cHUDManager::InitialiseObject()
 {
-    ((cObject *)this)->InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
+    cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
     hudPositions.InitialiseHUDPositions();          // 0x0042d9c0 on the embedded table at +0x64
     gTheGameManager.m_overlayTextureMgr->LoadHUDTextures(m_mapMode);
     if (m_mapMode == 0)
@@ -920,7 +920,7 @@ void cHUDManager::InitialiseObject()
         void *mem = ::operator new(0x208);
         cHUD *h = mem ? new (mem) cHUD(&arg) : 0;
         m_huds[i] = h;
-        h->objSlot4();                              // cObject slot 4 = InitialiseObject (virtual)
+        h->InitialiseObject();                              // cObject slot 4 = InitialiseObject (virtual)
         unsigned int *f = &m_huds[i]->m_objControl;
         *f = (*f & 0xffbfffff) | 0x400000;
     }

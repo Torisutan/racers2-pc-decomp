@@ -80,10 +80,10 @@ struct cWorldRainManager : cObject {
     sInitRain init;                      // +0x6c
 
     cWorldRainManager(sInitRain *pInit);  // 0x0046d540
-    virtual void objSlot4();             // InitialiseObject, 0x0046d5d0
+    virtual void InitialiseObject();             // InitialiseObject, 0x0046d5d0
     virtual int objSlot5() { return 0; } // ReInitialisable, PAL 0x002f4000
-    virtual int objSlot6(float dt);       // UpdateObject, 0x0046d6f0
-    virtual void objSlot7();             // ShutDownObject, 0x0046d730
+    virtual int UpdateObject(float dt);       // UpdateObject, 0x0046d6f0
+    virtual void ShutDownObject();             // ShutDownObject, 0x0046d730
     virtual void objSlot12();            // Render, folded at 0x0046ead0
 };
 

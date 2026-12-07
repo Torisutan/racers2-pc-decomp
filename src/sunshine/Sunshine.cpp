@@ -18,7 +18,7 @@ void *cRegisterSunFlare::MakeGameObj(int version, void *initData)
 }
 
 // UpdateObject, 0x0046f0a0. The clock comes from the physics system.
-int cSunFlare::objSlot6(float dt)
+int cSunFlare::UpdateObject(float dt)
 {
     float step = 1.0f / (150.0f / cAtomPhysics::PhysicsDeltaMS) * m_maxAlpha;
     if (!m_visible) {
@@ -36,7 +36,7 @@ int cSunFlare::objSlot6(float dt)
 }
 
 // ShutDownObject, 0x0046f670
-void cSunFlare::objSlot7()
+void cSunFlare::ShutDownObject()
 {
     for (int i = 0; i < OverlayCount; ++i)
         m_overlays[i]->Free();
@@ -96,7 +96,7 @@ static int FlareTextures[cSunFlare::FlareCount] = { // 0x005471f4
 extern cOverlayManager gOverlayMgr; // 0x00655228
 
 // InitialiseObject, 0x0046ec10
-void cSunFlare::objSlot4()
+void cSunFlare::InitialiseObject()
 {
     sOverlayProps props = {0};
     sPoint t;

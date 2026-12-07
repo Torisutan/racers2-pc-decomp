@@ -36,7 +36,7 @@ void cCarDisplay::ShutDown()
 {
     for (int i = 8; i >= 0; i--)
         for (int j = 3; j >= 0; j--) {
-            m_wheels[i][j]->objSlot7();          // ShutDownObject (slot 7)
+            m_wheels[i][j]->ShutDownObject();          // ShutDownObject (slot 7)
             if (m_wheels[i][j] != 0)
                 delete m_wheels[i][j];
         }

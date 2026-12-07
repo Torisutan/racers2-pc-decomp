@@ -55,7 +55,7 @@ int cMenuManager::GetObjectSize()
 // cMenuManager::ShutDownObject()  (slot 7; OG 0x0041c4d0; PS2 ShutDownObject__12cMenuManagerFv @0x002967e0,
 // 0x5c) -- release the 14 owned text-string handles at handles[] (+0x230), highest index first, then run
 // the cObject base teardown.
-void cMenuManager::objSlot7()   // = ShutDownObject (cObject vtable slot 7)
+void cMenuManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7)
 {
     cAIHandle **p = &handles[13];
     int n = 14;
@@ -81,7 +81,7 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228
 //
 // *** THE ROW CALLED THIS A FLOOR ("reg-alloc + stack-struct floor") BUT RECORDED NO SCORE -- IT WAS NEVER
 // ATTEMPTED. *** The "stack-descriptor" is a plain sTextStringProps and the "create loop" is the ordinary
-// pointer-walk do/while this TU's own objSlot7 already uses.
+// pointer-walk do/while this TU's own ShutDownObject already uses.
 //
 // FRAME ARITHMETIC IS EXACT AND IDENTIFIES BOTH LOCALS: `sub esp,0x3c` = 8 (an sPoint temp at S+0x8) +
 // 0x34 (sizeof sTextStringProps at S+0x10). Nothing else.
@@ -94,13 +94,13 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228
 //
 // THE HANDLES ARE cTextString*. MenuCtor.h models handles[] as `cAIHandle *` from an [inferred] view built
 // off ShutDownObject alone; GetTextString's return type settles what they really are. NOT renamed here --
-// objSlot7 is byte-DONE against cAIHandle::Free, and the rule is to resolve an inferred view in place
+// ShutDownObject is byte-DONE against cAIHandle::Free, and the rule is to resolve an inferred view in place
 // rather than rename byte-DONE source. Recorded, cast at the call site.
 //
 // ⭐ AND FOURTEEN TEXT STRINGS IS ITSELF EVIDENCE OF THE CLASS: src/menu/Menu.cpp's own view names five
 // text lines at +0x254 and an overlay at +0x268. A bonus-game AI chaser owning fourteen text strings was
 // the tell nobody read.
-void cMenuManager::objSlot4()   // = InitialiseObject (cObject vtable slot 4)
+void cMenuManager::InitialiseObject()   // = InitialiseObject (cObject vtable slot 4)
 {
     cObject::InitialiseObject();
 

@@ -200,7 +200,7 @@ struct cLegoRacer : cObject {
     // derived racers (cLegoBergRacer/...) chain it as a real mem-initializer: without it the implicit default
     // ctor is NON-trivial (sPhysicalSurfaceProps m_surfaceFX has a ctor) and gets inlined into theirs.
     cLegoRacer(struct sInitLegoRacer *init);
-    virtual int objSlot6(float dt);                // slot 6 = PS2 UpdateObject__10cLegoRacerFf, PC 0x00448fc0
+    virtual int UpdateObject(float dt);                // slot 6 = PS2 UpdateObject__10cLegoRacerFf, PC 0x00448fc0
     void UpdateRage(float dt);                     // 0x44a160
     void CheckRage(float dt);                      // 0x44a1b0 [declared-only so far]
     int  GetCinematicInterestRating();             // 0x44a870

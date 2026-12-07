@@ -72,7 +72,7 @@ int cCinematicCamera::CanFilmPosition(const Vector &pos)
 // cObject base teardown, then free the owned block @+0x7c if present (plain operator delete, no dtor).
 void cCinematicCamera::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     void *p = m_spline;
     if (p != 0)
         operator delete(p);

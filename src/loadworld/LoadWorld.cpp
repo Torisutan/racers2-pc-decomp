@@ -118,7 +118,7 @@ void cLegoWorld::ShutdownGameObjects()
         for (; n > 0; n--) {
             cObject *obj = *p;
             if (mask.IsLayerOn((unsigned char)(obj->m_objControl >> 5)))
-                obj->objSlot7();          // ShutDownObject (vtable slot 7)
+                obj->ShutDownObject();          // ShutDownObject (vtable slot 7)
             p--;
         }
         layer--;
@@ -132,7 +132,7 @@ void cLegoWorld::ShutdownGameObjects()
 void cLegoWorld::ShutDownObject()
 {
     if (m_layerManager != 0) {
-        m_layerManager->objSlot7();          // its ShutDownObject (vtable slot 7)
+        m_layerManager->ShutDownObject();          // its ShutDownObject (vtable slot 7)
         delete m_layerManager;
     }
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
@@ -624,7 +624,7 @@ void cLegoWorld::InitialiseGameObjects(float from, float to)
         for (int k = m_numObjects; k > 0; k--) {
             cObject *obj = *q;
             if (mask.IsLayerOn((unsigned char)(obj->m_objControl >> 5))) {
-                obj->objSlot4();                  // InitialiseObject (vtable slot 4)
+                obj->InitialiseObject();                  // InitialiseObject (vtable slot 4)
                 progress = progress + to;
                 loading->SetLoadingProgress(progress);
                 loading->Update(0);

@@ -79,7 +79,6 @@ struct cLight {
           m_on(0), m_lightIndex(-1) {}
 
     void CreateLight();                  // PC 0x004bece0, PAL 0x00222e80
-    void DeleteLight();                  // PC 0x004bed00, PAL 0x00222f20
     void SwitchLight(unsigned int on);   // 0x004bed30  [PS2-attested cLight::SwitchLight(unsigned int)]
 };
 typedef char _chk_cLight_size[(sizeof(cLight) == 0x3c) ? 1 : -1];
@@ -126,7 +125,7 @@ struct sInitPointLight : sInitCObject {
 };
 
 struct cPointLight : cObject, cLight {
-    virtual void objSlot4();             // InitialiseObject, PC 0x0040f740 / PAL 0x002b4130
+    virtual void InitialiseObject();             // InitialiseObject, PC 0x0040f740 / PAL 0x002b4130
     // Inlined by both manager initializers; real base and member construction.
     cPointLight(sInitPointLight *init)
         : cObject(eObjType(9), init, 0), cLight(init->ambient, init->diffuse, init->specular),

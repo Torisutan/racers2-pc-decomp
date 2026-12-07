@@ -14,10 +14,10 @@ struct cSunFlare : cObject {
     enum { TextureCount = 4, FlareCount = 21, OverlayCount = FlareCount + 1 };
 
     cSunFlare(sInitSun *init);        // 0x0046ebc0
-    virtual void objSlot4();         // InitialiseObject, 0x0046ec10
+    virtual void InitialiseObject();         // InitialiseObject, 0x0046ec10
     virtual int objSlot5() { return 0; } // ReInitialisable, folded at 0x00403910
-    virtual int objSlot6(float dt);  // UpdateObject, 0x0046f0a0
-    virtual void objSlot7();         // ShutDownObject, 0x0046f670
+    virtual int UpdateObject(float dt);  // UpdateObject, 0x0046f0a0
+    virtual void ShutDownObject();         // ShutDownObject, 0x0046f670
     virtual void objSlot12();        // Render, 0x0046f130
 
     Quaternion m_orientation;              // +0x058

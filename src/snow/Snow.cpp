@@ -134,7 +134,7 @@ void cWorldSnowManager::ShutDownObject()
         children[i]->Shutdown();
         delete children[i];
     }
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    ((cObject *)this)->cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cRegisterWorldSnow::MakeGameObj(type, pInit)  (OG 0x0046eb70; PS2 cRegisterWorldSnow @0x26d030) -- allocate
@@ -198,7 +198,7 @@ void cWorldSnowManager::InitialiseObject()
     float f = 1.0f;
 
     cObjectList *list = cObjectList::GetpObjList();
-    ((cObject *)this)->InitialiseObject();      // 0x004a2f10, already byte-matched
+    ((cObject *)this)->cObject::InitialiseObject();      // 0x004a2f10, already byte-matched
 
     count = list->GetNumWorldCameras();
     if (count > 4)

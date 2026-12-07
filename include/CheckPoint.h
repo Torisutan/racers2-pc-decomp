@@ -111,7 +111,7 @@ struct cCheckPointSupervisor : cObject {
     cCheckPointObjectInfo *RegisterObject(cGeneralMobile *obj, int flag);  // 0x004bc5a0  find-or-append the object's info record
     void ResetCheckPointSystem();               // 0x004bc160 (PS2 0x264c50) reset every object-info record + flags
     static int VisualisationOn;                 // PAL map names this class static
-    virtual int objSlot6(float dt);             // 0x004bc1c0  UpdateObject(float), cObject virtual slot 6
+    virtual int UpdateObject(float dt);             // 0x004bc1c0  UpdateObject(float), cObject virtual slot 6
     void ResetTimers();                         // 0x004bc700  clear each registered object's timer fields
     // 0x004bc860 (PS2 VisualiseCPLinks__21cCheckPointSupervisorFv @0x2655b0) -- editor-only debug
     // draw: a yellow cylinder from each checkpoint to each of its (up to 4) linked checkpoints.
@@ -160,8 +160,8 @@ struct cCheckPoint : cGeneralStatic {
     cModel *m_savedModel2;                      // +0x17c
     cCheckPoint(sInitCheckPoint &init);         // 0x004bb9f0
     virtual int GetObjectSize();                       // 0x004bbb00  return 0x180
-    virtual void objSlot4();                    // 0x004bbb10  (vtable slot 4): base init + flags + helper
-    virtual void objSlot7();                      // 0x004bbb50  restore the saved render model, tail-call teardown
+    virtual void InitialiseObject();                    // 0x004bbb10  (vtable slot 4): base init + flags + helper
+    virtual void ShutDownObject();                      // 0x004bbb50  restore the saved render model, tail-call teardown
     int DoObjectToCPCheck(const cCheckPointObjectInfo *info, float dt, float &distanceSquared); // 0x004bbb70
 };
 typedef char _chk_cCheckPoint_id[((unsigned)&((cCheckPoint *)0)->m_id == 0xb8) ? 1 : -1];

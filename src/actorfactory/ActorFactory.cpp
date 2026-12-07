@@ -16,7 +16,7 @@ cSkeleton *cActorFactory::NewBerg()
         cSkeleton *obj = (cSkeleton *)::operator new(0x2a4);
         obj = obj != 0 ? new (obj) cSkeleton(g_bergInit) : 0;
         m_berg = obj;
-        obj->objSlot4();   // InitialiseObject (vtable slot 4)
+        obj->InitialiseObject();   // InitialiseObject (vtable slot 4)
         unsigned int *pf = &m_berg->m_objControl;
         *pf |= 0x400000;
     }
@@ -30,42 +30,42 @@ void cActorFactory::DeleteActor(int actorId)
     switch (actorId) {
     case 1:
         if (--m_sparkyRefs == 0) {
-            m_sparky->objSlot7();   // ShutDownObject (vtable slot 7)
+            m_sparky->ShutDownObject();   // ShutDownObject (vtable slot 7)
             delete m_sparky;
             m_sparky = 0;
         }
         return;
     case 4:
         if (--m_rocketRefs == 0) {
-            m_rocketRacer->objSlot7();
+            m_rocketRacer->ShutDownObject();
             delete m_rocketRacer;
             m_rocketRacer = 0;
         }
         return;
     case 3:
         if (--m_alienQueenRefs == 0) {
-            m_alienQueen->objSlot7();
+            m_alienQueen->ShutDownObject();
             delete m_alienQueen;
             m_alienQueen = 0;
         }
         return;
     case 2:
         if (--m_bossRefs == 0) {
-            m_bossMech->objSlot7();
+            m_bossMech->ShutDownObject();
             delete m_bossMech;
             m_bossMech = 0;
         }
         return;
     case 5:
         if (--m_refCount == 0) {
-            m_berg->objSlot7();
+            m_berg->ShutDownObject();
             delete m_berg;
             m_berg = 0;
         }
         return;
     case 6:
         if (--m_sanisterRefs == 0) {
-            m_sanister->objSlot7();
+            m_sanister->ShutDownObject();
             delete m_sanister;
             m_sanister = 0;
         }
@@ -90,7 +90,7 @@ cSkeleton *cActorFactory::NewBossMech()
             a = 0;
         m_bossMech = a;
         m_bossMech->m_objControl |= 0x400000;
-        m_bossMech->objSlot4();   // InitialiseObject
+        m_bossMech->InitialiseObject();   // InitialiseObject
         unsigned int *pf = &m_bossMech->m_objControl;
         unsigned int f = *pf;
         if ((f & 2) != 2)
@@ -184,7 +184,7 @@ cSkeleton *cActorFactory::NewRocketRacer()
         Quaternion *pq = &m_rocketRacer->startOrient;
         *pq = id;
         *pv = zero;
-        m_rocketRacer->objSlot4();   // InitialiseObject
+        m_rocketRacer->InitialiseObject();   // InitialiseObject
     }
     m_rocketRefs = m_rocketRefs + 1;
     return m_rocketRacer->skeleton;
@@ -245,7 +245,7 @@ cSkeleton *cActorFactory::NewSparky()
         Quaternion *pq = &m_sparky->startOrient;
         *pq = id;
         *pv = zero;
-        m_sparky->objSlot4();   // InitialiseObject
+        m_sparky->InitialiseObject();   // InitialiseObject
     }
     m_sparkyRefs = m_sparkyRefs + 1;
     return m_sparky->skeleton;

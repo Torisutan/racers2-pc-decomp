@@ -60,14 +60,14 @@
  *     1055:    cGeneralStatic *obj;
  *     1057:    obj = (cGeneralStatic *)mem;
  *     1058:    ((cGeneralStatic *)mem)->Construct(eObjType(9), (sInitGeneralStatic *)&init);
- *     1074:    ((cObject *)this)->InitialiseObject();   // cObject::InitialiseObject 0x004a2f10 -- the LAST call
+ *     1074:    cObject::InitialiseObject();   // cObject::InitialiseObject 0x004a2f10 -- the LAST call
  * Row-level facts that must survive: it calls 0x00401410 (eObjType by value, the
  * `push ecx; mov ecx,esp; push K; call 0x00401410` temp idiom) and it vcalls
  * cBrickSub::InitialiseObject (slot 4) on each constructed brick object.
  * Frame: 4 pushes (ebx/ebp/esi/edi) balanced by 4 pops, then `add esp,0x1ec`, `c3`.
  */
 /* TODO(0x004011b0) -- no surviving body; golden target is NONE (no golden -- floored REIMPLEMENTED) */
-void cBrickManager::objSlot4()
+void cBrickManager::InitialiseObject()
 {
     /* TODO(0x004011b0) -- body lost. read 0x004011b0..0x00401401; the size is banked, the body is not */
 }
@@ -118,7 +118,7 @@ eObjType::eObjType(int category)
 //   cObject::ShutDownObject 0x004a2fe0, cBrickSub::ShutDownObject (slot 7), cBrickSub::ScalarDtor (slot 0),
 //   DestroyALegoBrick 0x004042a0, cMemorySystem::FreeMemory (the brick-list buffer @+0x6c).
 /* TODO(0x00401420) -- no surviving body; golden target is NONE (floored REIMPLEMENTED at 95.3/100 CF) */
-void cBrickManager::objSlot7()
+void cBrickManager::ShutDownObject()
 {
     /* TODO(0x00401420) -- body lost. re-derive 0x00401420..0x0040148b; expect the [eax+esi] SIB floor */
 }

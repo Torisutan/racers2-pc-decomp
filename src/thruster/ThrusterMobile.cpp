@@ -7,9 +7,9 @@
 void cThrusterMobile::ShutDownObject()
 {
     cGeneralMobile::ShutDownObject();   // PC 0x004bcef0 / PS2 0x00303760
-    m_thrusterB->objSlot7();            // ShutDownObject (cObject vtable slot 7)
+    m_thrusterB->ShutDownObject();            // ShutDownObject (cObject vtable slot 7)
     delete m_thrusterB;
-    m_thrusterA->objSlot7();
+    m_thrusterA->ShutDownObject();
     delete m_thrusterA;
 }
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)

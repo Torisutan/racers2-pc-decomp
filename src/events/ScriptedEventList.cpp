@@ -97,7 +97,7 @@ struct cEvLinker {
 // linkers (@+0xa20/+0xa1c); finally array-delete the actor array. Body-confirmed == PS2 ShutDownObject.
 void cEventList::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 
     int off = 0x65c;
     do {
@@ -380,7 +380,7 @@ cEventList *cEventList::GetEventList(const char *name)
 }
 
 // Create and Destroy use the cEventList overrides in retail slots 4 and 7. The shared cObject header
-// currently declares these slots as objSlot4 and objSlot7.
+// currently declares these slots as InitialiseObject and ShutDownObject.
 struct cEventListVt {
     virtual void *ScalarDeletingDtor(char flags);   // slot 0 (byte 0x00)
     virtual void v1(); virtual void v2(); virtual void v3();

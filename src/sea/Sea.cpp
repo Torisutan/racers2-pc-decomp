@@ -14,7 +14,7 @@ extern cRenderer *gpRenderer;                                  // *(cRenderer**)
 // cSea::ShutDownObject()  (OG 0x004fe320, 0x89; PS2 ShutDownObject__4cSeaFv 0x36a6e0, vtable slot 7) -- tear
 // down + free the render group (+0x1bc), unload the two sea textures (+0x1e0 then +0x1dc) and the material
 // (+0x1d8), free the owned buffer (+0x1b4), then run the cObject base teardown.
-void cSea::objSlot7()
+void cSea::ShutDownObject()
 {
     void *rg = renderGroup;
     if (rg != 0) {
@@ -35,7 +35,7 @@ void cSea::objSlot7()
 
 
 // cSea::UpdateObject(float), PC 0x004fe3b0 / PAL 0x0036a770.
-int cSea::objSlot6(float)
+int cSea::UpdateObject(float)
 {
     wavePhase += 0.02f * cAtomPhysics::Physics30FPSRatio;
     if (wavePhase > 2.0f * PI)

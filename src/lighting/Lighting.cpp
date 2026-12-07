@@ -144,7 +144,7 @@ cRegisterModelAndSpotLight RegisterModelAndSpotLight;   // 0x006f9b40
 // retail PC bytes win. No second reconstructed body cross-checks the field.
 void cModelAndSpotLight::ShutDownObject()
 {
-    ((cObject *)this)->ShutDownObject();
+    ((cObject *)this)->cObject::ShutDownObject();
     ((cRenderObject *)((void *)((cObject *)this)->m_renderObject))->ShutDown();
 }
 
