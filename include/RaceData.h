@@ -20,6 +20,7 @@
 // included almost everywhere. No member has a constructor, so embedding adds no construction work to the
 // gTheGameManager static initialiser.
 
+#include "Maths.h"           // Vector (m_seat)
 #include "CharacterInfo.h"   // sCharacterInfo (16-byte minifig part selection, embedded by value)
 
 struct cLegoRacer;
@@ -47,8 +48,8 @@ struct sRacePlayerRecord {
     int              m_unk18;            // +0x018  P: 0; 9 for player 0 / mode-5 humans, 0x10 mode-5 AI (TODO)
     cController     *m_controller;       // +0x01c  P: SetRaceData: humans <- gpGameData+0xa8 slot, else 0
     sCarCreationData m_carData;          // +0x020  P: LoadInCarCreationData sink
-    float            m_seat[3];          // +0x314  P: (0, 0.1f, -0.4f) -- a Vector by value; float[3] keeps the
-                                         //         record ctor-free. C: Minifigs / SandyBonusGame seat offset
+    Vector           m_seat;             // +0x314  P: (0, 0.1f, -0.4f). PC InitialiseInitRaceData 0x0040ac30 copies
+                                         //         it as one Vector from a stack Vector. C: Minifigs / SandyBonusGame
     void            *m_wheelData;        // +0x320  P: = &WheelData (+ wheel index * 0x28 in SetRaceData)
     sCharacterInfo   m_character;        // +0x324  P: zeroed; head/face/torso/legs
     int              m_characterId;      // +0x334  P: = 1

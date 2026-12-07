@@ -441,7 +441,7 @@ void cSandyBonusGame::PutThePassengerInTheTaxi()
     cWalkerSkeleton *passenger = (cWalkerSkeleton *)m_pickups[f1f8];
     Quaternion *q = ((cLegoNormalRacer *)racer)->m_car->GetQuaternion();
 
-    const Vector *seat = (const Vector *)gpRaceData->m_players[racer->m_playerSlot].m_seat;
+    const Vector *seat = &gpRaceData->m_players[racer->m_playerSlot].m_seat;
     Vector v = *seat;
     v.x += 1.2f;
     v.y += 0.2f;

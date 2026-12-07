@@ -151,6 +151,7 @@
 [4236352, "src/gamecontrol/GameControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/gamecontrol/GameControl.cpp:794 cGameManager::PlayBootVideos", "2026-11-27T09:05:49", null]
 [4236352, "src/gamecontrol/GameControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:57:35", "raw cleanup 27.11.2026 (cGameManager members, matcher-12)"]
 [4238384, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/gamedata/GameData.cpp:65 *(int *)(gpRaceData + 0x58) = 1;"]
+[4238384, "src/gamedata/GameData.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T04:22:07", null]
 [4239360, null, "sp5", null, null, 9.1, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=3, T5 skeleton>=90"]
 [4239392, "src/gamedata/CarLockData.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/gamedata/CarLockData.cpp:75 cTrackLockData::UnlockAll", "2026-11-27T09:05:49", null]
 [4239392, "src/gamedata/CarLockData.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:51:22", null]

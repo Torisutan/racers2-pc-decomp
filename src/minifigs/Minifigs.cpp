@@ -663,7 +663,7 @@ void cLegoMiniFig::DoSeatPositionThing(Vector *pos)
 {
     Quaternion q = *(*(cSeatRacerV **)((char *)this + 0x5c))->GetQuaternion();
     int i = *(int *)(*(char **)((char *)this + 0x5c) + 0x58);
-    Vector v = *(const Vector *)gpRaceData->m_players[i].m_seat;
+    Vector v = gpRaceData->m_players[i].m_seat;
     v.y += g_fifth52f6e4;
     v.z -= g_tenth52f3c8;
     Matrix m;

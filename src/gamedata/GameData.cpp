@@ -18,9 +18,10 @@ void sGameData::SetPlayerName(const sPlayerName &name, int i)
 }
 
 // cGameManager::InitialiseInitRaceData()  (OG 0x0040ac30, 0xfe bytes; PS2 0x00324b60, 276 bytes) —
-// seed the 8 per-player race-data records with defaults. Each record is at gpRaceData + i*0x344 + 0x4c
-// (raw-offset addressing, the house style for gpRaceData). All-integer: the float constants 0.1f /
-// -0.4f are materialised as bit patterns, so there is no x87 in this function at all.
+// seed the 8 per-player race-data records (sRacePlayerRecord, stride 0x344 @+0x4c) with defaults.
+// All-integer: the float constants 0.1f / -0.4f are materialised as bit patterns, no x87 at all. The seat
+// is ONE Vector copy from the stack Vector, and m_character is reset with the inline zeroing ctor
+// (`mov ecx,eax; xor eax,eax` + four stores) -- both read off the OG listing.
 void cGameManager::InitialiseInitRaceData()
 {
     // Loop-invariant: built ONCE on the stack before the loop, then copied into each record. The OG
@@ -37,29 +38,26 @@ void cGameManager::InitialiseInitRaceData()
     Vector startOffset(0.0f, 0.1f, -0.4f);
 
     for (; i < 8; i++) {
-        int *p = (int *)&gpRaceData->m_players[i];
-        p[0] = i;
-        p[1] = -1;
-        p[2] = 1;
-        p[3] = 2;
-        p[4] = -1;
-        p[5] = i + 1;
-        p[6] = 0;
-        p[7] = 0;
+        sRacePlayerRecord &r = gpRaceData->m_players[i];
+        r.m_playerIndex = i;
+        r.m_unk04 = -1;
+        r.m_racerKind = 1;
+        r.m_control = 2;
+        r.m_viewport = -1;
+        r.m_racerNumber = i + 1;
+        r.m_unk18 = 0;
+        r.m_controller = 0;
         if (i == 0)
-            p[6] = 9;
-        LoadInCarCreationData(sFileName(g_defaultCarNames[i]), (sBrickCreationWrapper *)(p + 8));
-        // Flat sequential tail, in the oracle's source order (PS2 +0x360..+0x38c == PC p+0x314..+0x340).
-        *(Vector *)(p + 0xc5) = startOffset;   // +0x314  (0.0f, 0.1f, -0.4f)
-        p[0xc8] = (int)&g_defaultWheelData;    // +0x320
-        p[0xc9] = 0;                           // +0x324
-        p[0xca] = 0;                           // +0x328
-        p[0xcb] = 0;                           // +0x32c
-        p[0xcc] = 0;                           // +0x330
-        p[0xcd] = 1;                           // +0x334
-        p[0xce] = 0;                           // +0x338
-        p[0xcf] = 0;                           // +0x33c
-        p[0xd0] = 0;                           // +0x340
+            r.m_unk18 = 9;
+        LoadInCarCreationData(sFileName(g_defaultCarNames[i]), (sBrickCreationWrapper *)&r.m_carData);
+        // Flat sequential tail, in the oracle's source order (PS2 +0x360..+0x38c == PC +0x314..+0x340).
+        r.m_seat = startOffset;                // +0x314  (0.0f, 0.1f, -0.4f)
+        r.m_wheelData = &g_defaultWheelData;   // +0x320
+        r.m_character = sCharacterInfo();      // +0x324
+        r.m_characterId = 1;                   // +0x334
+        r.m_upgrades[0] = 0.0f;                // +0x338
+        r.m_upgrades[1] = 0.0f;
+        r.m_upgrades[2] = 0.0f;
     }
 
     gpRaceData->m_players[0].m_control = 1;
