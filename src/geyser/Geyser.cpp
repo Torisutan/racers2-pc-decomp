@@ -296,35 +296,28 @@ void cEffectGeyser::Render()
 // Body-confirmed vs PS2 0x32e9f0 (which writes the tint as four byte stores where the PC moves one dword).
 void cGeyserObject::GetParticles(const Vector &pos, cBGRA colour, float t)
 {
-    char *b = (char *)this;
+    m_pos = pos;
+    m_tint = colour;
+    m_life = t;
+    m_active = 1;
+    m_age = 0;
+    m_rateA = 30.0f;
+    m_rateB = 10.0f;
 
-    *(Vector *)(b + 0xc) = pos;
-    *(cBGRA *)(b + 0x24) = colour;
-    *(float *)(b + 0x28) = t;
-    *(int *)(b + 8) = 1;
-    *(int *)(b + 0x2c) = 0;
-    *(float *)(b + 0x30) = 30.0f;
-    *(float *)(b + 0x34) = 10.0f;
-
-    cParticle **slot = (cParticle **)(b + 0x38);
-    int n = 0x80;
-    do {
+    for (int i = 0; i < 0x80; i++) {
         cParticle *p = gParticleManager.GetParticle();
         if (p == 0)
             Fatal(g_geyserParticals54788c);
-        *slot = p;
-        *(int *)((char *)p + 0x4c) = 0;
-        *(int *)((char *)p + 0x50) = 0;
-        *(int *)((char *)p + 0x54) = 0;
-        *(int *)((char *)p + 0x58) = 0;
-        *(int *)((char *)p + 0x5c) = 0;
-        *(int *)((char *)p + 0x48) = 2;
-        *(float *)((char *)p + 0x34) = 5.0f;
-        slot++;
-        // Copy the tint as a plain dword: a cBGRA struct copy makes MSVC reload the parameter slot.
-        *(int *)((char *)p + 0xc) = *(int *)(b + 0x24);
-        n--;
-    } while (n != 0);
+        m_particles[i] = p;
+        p->m_age = 0;
+        p->m_live = 0;
+        p->m_frame = 0;
+        p->m_user58 = 0.0f;
+        p->_unk5c = 0;
+        p->m_mode = (eTransparencyType)2;
+        p->m_size = 5.0f;
+        p->m_colour = m_tint;
+    }
 }
 
 // RegisterGeyser's file-scope dynamic initializer  (OG 0x00477500, 0x1a bytes; `ret` at 0x00477519, then

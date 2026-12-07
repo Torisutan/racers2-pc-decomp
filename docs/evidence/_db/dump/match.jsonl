@@ -1824,6 +1824,7 @@
 [4683680, "src/geyser/Geyser.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/geyser/Geyser.cpp:137 cGeyserObject::Shutdown", "2026-11-27T09:05:49", null]
 [4683680, "src/geyser/Geyser.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:57:10", null]
 [4685424, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/geyser/Geyser.cpp:282 char *b = (char *)this;"]
+[4685424, "src/geyser/Geyser.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 94.2, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-07T22:55:05", "07.12.2026 de-rawed in PS2 0x32e9f0 shape (indexed for, member stores); cParticle::m_colour retyped int -> cBGRA (PS2 copies the cBGRA tint byte-wise into +0xc; no named users). Residual: tint load/store scheduled after vs before the loop-counter reload (accept_near fails only T4: 2 ins + 2 del)."]
 [4685600, "src/geyser/Geyser.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/geyser/Geyser.cpp:64 cGeyserObject::Render", "2026-11-27T09:05:49", null]
 [4685600, "src/geyser/Geyser.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:57:12", null]
 [4685648, "src/geyser/Geyser.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/geyser/Geyser.cpp:107 cGeyserObject::RenderDirectly", "2026-11-27T09:05:49", null]

@@ -40,7 +40,7 @@ typedef char _chk_sParticleTex[(sizeof(sParticleTex) == 0x14) ? 1 : -1];
 
 struct cParticle {
     Vector     m_vel;          // +0x00  [inferred] (GetParticle: 0)
-    int        m_colour;       // +0x0c  [inferred] (GetParticle: -1; Geyser stores its tint)
+    cBGRA      m_colour;       // +0x0c  [inferred] (GetParticle: -1; PS2 Geyser GetParticles 0x32e9f0 copies its cBGRA tint here byte-wise)
     Vector     m_pos;          // +0x10  [inferred]
     cBGRA      m_tint;         // +0x1c  byte colour: PS2 cStartLights::Update/SetupLights 0x2b32e0/0x2b3970 store its four bytes
     sParticleTex m_tex;        // +0x20  [inferred]

@@ -113,9 +113,6 @@
   "src/genstatic/GenStatic.cpp": {
    "OFFSET": 10
   },
-  "src/geyser/Geyser.cpp": {
-   "OFFSET": 11
-  },
   "src/hud/Hud.cpp": {
    "OFFSET": 2
   },
