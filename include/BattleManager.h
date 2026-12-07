@@ -93,7 +93,7 @@ public:
     int           m_c0;           // +0xc0  not yet identified (GetObjectSize = 0xc4)
 
     void UpdateBattleInfo();                   // 0x00406710 (PS2 0x2db0e0)
-    int  GetOpponent(cLegoRacer* racer);        // 0x004067e0
+    cLegoRacer *GetOpponent(cLegoRacer *racer);   // 0x004067e0 (returns an m_racers[] entry)
     void QuitBattle();                          // 0x00406960
     int  GetFightPosition(cLegoRacer* racer);   // 0x00406980
     int  CheckHumanRacersForButtonPress(int button);  // 0x00406810 (PS2 0x2db240)

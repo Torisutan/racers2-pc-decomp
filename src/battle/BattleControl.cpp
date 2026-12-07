@@ -36,22 +36,13 @@ int cBattleManager::GetObjectSize() { return 0xc4; }
 
 // cBattleManager::GetOpponent(cLegoRacer*)  (OG 0x004067e0, 0x2c bytes)
 // Return the other racer in the session (the one that isn't `racer`).
-// FUNCTIONAL FLOOR (72%, behaviorally exact): session-list scan; the OG keeps the session pointer in one
-// register and advances it in place (add) while our build allocates a separate array register (lea) and
-// reorders the callee-save push. Register-alloc floor (same class as cWeaponsManager search loops).
-int cBattleManager::GetOpponent(cLegoRacer* racer)
+// PS2 0x2db1f0 shape (indexed for over gpRaceData->m_racers): byte-identical.
+cLegoRacer *cBattleManager::GetOpponent(cLegoRacer *racer)
 {
-    int opp = 0;
-    sRaceData* s = gpRaceData;
-    int n = s->m_numRacers;
-    if (n > 0) {
-        int* p = (int*)s->m_racers;
-        do {
-            if (*p != (int)racer)
-                opp = *p;
-            p++;
-            n--;
-        } while (n != 0);
+    cLegoRacer *opp = 0;
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        if (gpRaceData->m_racers[i] != racer)
+            opp = gpRaceData->m_racers[i];
     }
     return opp;
 }
@@ -73,22 +64,12 @@ void cBattleManager::QuitBattle()
 }
 
 // cBattleManager::GetFightPosition(cLegoRacer*)  (OG 0x00406980, 0x36 bytes)
-// FUNCTIONAL FLOOR (46%, behaviorally exact): find racer in the session list, return its fight position
-// (this+0x68+i*0xc). The OG compares *p to racer with a direct memory operand and reuses the session
-// register for the walk; our build loads *p into a 3rd callee-saved (ebx) first. Register-alloc floor.
-int cBattleManager::GetFightPosition(cLegoRacer* racer)
+// Find racer in the session list and return its awarded place. PS2 0x2db490 shape: byte-identical.
+int cBattleManager::GetFightPosition(cLegoRacer *racer)
 {
-    sRaceData* s = gpRaceData;
-    int i = 0;
-    int n = s->m_numRacers;
-    if (n > 0) {
-        int* p = (int*)s->m_racers;
-        do {
-            if (*p == (int)racer)
-                return m_records[i].m_place;
-            i++;
-            p++;
-        } while (i < n);
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        if (gpRaceData->m_racers[i] == racer)
+            return m_records[i].m_place;
     }
     return 0;
 }
