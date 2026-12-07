@@ -130,9 +130,6 @@ extern char g_wpSoundName[];         // 0x0053ea54 -- the sound name assigned in
 
 // The 0x180 spawn object, identical to BonusGamePickups.cpp's view (SAME ctor 0x004cce10).
 // [TU-LOCAL INVENTED VIEW -- the ctor has no row and no oracle line.]
-struct sWpSpawn {
-    void Construct_4cce10(eObjType t, const char *name);   // 0x004cce10
-};
 
 // The sound object cSoundInterface slot 17 hands back, stored at this+0xcc. ShutDownObject already
 // passes that same field to StopSound (typed int there) -- a pointer either way, so the views agree.
@@ -178,21 +175,27 @@ struct sInitPickupFX {
     float f30;                // +0xe4  30.0f
     float f150;               // +0xe8  150.0f
     int   tail[11];           // +0xec .. +0x114  eleven zeroes from the shared edi
+    // [inferred] inline ctor: PS2 0x2e0800 copy-constructs a/b/dir straight from the sources (no default
+    // ctor calls for them), default-constructs only `name`, then stores the scalars and the eleven zeroes.
+    sInitPickupFX(const String24 &a_, const String24 &b_, const sDirectoryName &d_)
+        : a(a_), b(b_), dir(d_)
+    {
+        o0 = 1; o1 = 1;
+        f0 = 1.0f; f1 = 1.0f; f2 = 1.0f;
+        z0 = 0;
+        n5 = 5;
+        f30 = 30.0f;
+        f150 = 150.0f;
+        tail[0] = 0; tail[1] = 0; tail[2] = 0; tail[3] = 0; tail[4] = 0; tail[5] = 0;
+        tail[6] = 0; tail[7] = 0; tail[8] = 0; tail[9] = 0; tail[10] = 0;
+    }
 };
 typedef char _chk_sInitPickupFX[(sizeof(sInitPickupFX) == 0x118) ? 1 : -1];
 
 void cWeaponPickup::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        void *mem = ::operator new(0x180);
-        void *made;
-        if (mem != 0) {
-            made = mem;
-            ((sWpSpawn *)mem)->Construct_4cce10(eObjType(8), g_wpSpawnName);
-        } else {
-            made = 0;
-        }
-        m_spawn = (cGeneralMobile *)made;
+        m_spawn = new cGeneralMobile(eObjType(8), g_wpSpawnName);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 
         sWpSoundSys *sys = (sWpSoundSys *)cSoundInterface::GetSoundSystem(1);
@@ -200,25 +203,7 @@ void cWeaponPickup::InitialiseObject()
         static String24 s_fxName(g_wpFxName);
         static sDirectoryName s_fxDir(g_wpFxDir);
 
-        sInitPickupFX init;
-        init.a   = m_objName;
-        init.b   = s_fxName;
-        init.dir = s_fxDir;
-
-        init.o0 = 1;
-        init.o1 = 1;
-        init.f0 = 1.0f;
-        init.f1 = 1.0f;
-        init.f2 = 1.0f;
-        init.z0 = 0;
-        init.n5 = 5;
-        init.f30 = 30.0f;
-        init.f150 = 150.0f;
-        {
-            int i;
-            for (i = 0; i < 11; i++)
-                init.tail[i] = 0;
-        }
+        sInitPickupFX init(m_objName, s_fxName, s_fxDir);
         init.name = String24(g_wpSoundName);
 
         sys->Configure(&init, this, 0);
