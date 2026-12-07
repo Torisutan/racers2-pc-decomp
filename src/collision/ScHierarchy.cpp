@@ -2,7 +2,7 @@
 // LR2.MAP places these methods in scHierarchy.cpp.
 
 #include "CollisionSystem.h"    // cCollisionSystem::FreeMemory (0x4b9890, static), cCollisionShell
-#include <string.h>            // memcpy -- the three variable-length copies Write inlines
+#include "FMemcpy.h"           // fmemcpy -- the three variable-length copies Write inlines (PS2 0x335de0 inlines its loops)
 
 // scChilds::scChilds() (OG 0x004fa5e0, PS2 0x00335ce0)
 scChilds::scChilds()
@@ -163,17 +163,17 @@ char *scChilds::Write(char *buf, int &total, int mode)
         int n = m_numPhysics;
 
         int size = n * sizeof(scPhysics);  // physics records, stride 0x30
-        memcpy(cur, m_physics, size);
+        fmemcpy(cur, m_physics, size);
         cur = cur + size;
         total += size;
 
         size = n * sizeof(int);           // index array, stride 4
-        memcpy(cur, m_index, size);
+        fmemcpy(cur, m_index, size);
         cur = cur + size;
         total += size;
 
         size = m_numShells * sizeof(cCollisionShell *);   // the shell pointer array itself
-        memcpy(cur, m_shells, size);
+        fmemcpy(cur, m_shells, size);
         cur = cur + size;
         total += size;
 

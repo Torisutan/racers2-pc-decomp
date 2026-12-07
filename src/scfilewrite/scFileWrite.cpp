@@ -21,15 +21,7 @@
 #include <string.h>
 #pragma intrinsic(memcpy)
 
-// fmemcpy -- the TU's own copy helper. LR2.MAP lists `fmemcpy__FPvPCvi (scFile Write.cpp)` in the
-// ADDRESS-LESS symbol list, which is where a helper the PS2 INLINED gets named. PC BODY IS HAND ASM (07.12.2026):
-// the OG copies with an EBP frame + jecxz-guarded rep movsd / rep movsb, the inline-asm memcpy idiom, so
-// every Write here is FLOOR-NEEDS-ASM until the helper gets a ruling like FloatToInt. This C body (the
-// memcpy intrinsic) is the raw-free stand-in meanwhile.
-static __forceinline void fmemcpy(void *dst, const void *src, int n)
-{
-    memcpy(dst, src, n);
-}
+#include "FMemcpy.h"   // fmemcpy -- attested multidef header inline; PC body is the approved inline asm
 
 // scMesh::Write(char*, int&, int)  (OG 0x004fad40, 0x99; PS2 0x00269530) -- serialise the mesh's two
 // arrays into the output buffer: the triangles (count @+0xc, stride 0x1c, pointer @+0) followed by the

@@ -32,6 +32,18 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "floattoint-asm-helper"'],
         },
     },
+    {
+        "id": "fmemcpy-asm-helper",
+        "date": "07.12.2026 (\"do fmemcpy if the evidence points in that direction\")",
+        "ruling": "fmemcpy (LR2.MAP fmemcpy__FPvPCvi, multidef header inline in 11 TUs) keeps its inline-asm "
+                  "body `shr ecx,2 / jecxz / rep movsd / and ecx,3 / jz / rep movsb`: every PC site is that "
+                  "hand-asm copy, which no memcpy spelling reproduces. Second approved asm exception.",
+        "pins": {
+            "include/FMemcpy.h": ["__asm", "jecxz", "rep   movsd", "rep   movsb"],
+            "tools/audit_no_asm_raw.py": ["'include/FMemcpy.h':"],
+            "tools/user_rulings.py": ['"id": "fmemcpy-asm-helper"'],
+        },
+    },
 ]
 
 

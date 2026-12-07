@@ -41,6 +41,7 @@ VENDORED = re.compile(r'(^|/)(src/crt|src/vendor[^/]*)(/|$)|ogg|vorbis', re.I)
 # to the helper is a call to dev source, not a MACRO-ASM hit. Add nothing here without a user ruling.
 APPROVED_ASM = {
     'include/FloatToInt.h': '06.12.2026 user OK: LR2.MAP FloatToInt__Ff multidef header inline (fld/fistp)',
+    'include/FMemcpy.h': '07.12.2026 user OK: LR2.MAP fmemcpy__FPvPCvi multidef header inline (jecxz-guarded rep movsd/movsb)',
 }
 
 
