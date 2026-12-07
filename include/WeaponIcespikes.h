@@ -8,6 +8,18 @@
 struct cLegoRacer;
 
 #include "LegoWeapon.h"   // real base: cLegoWeapon (replaces the Base* forwarders)
+#include "RenderQuad.h"   // sRenderQuad -- each shard is a DrawBatch(3) quad, as Oilslick's single decal
+
+// One ice shard (stride 0x84): a mode-3 render quad followed by ShatterSpike's per-shard motion. Layout from
+// ShatterSpike 0x00486700 (centre -> v[3].pos @+0x58, corners -> v[i].pos, angular velocity @+0x70..+0x78,
+// spin sine/cosine @+0x7c/+0x80) and Render 0x004864c0 (DrawBatch(3, 0, &shard, 0x64) per record). Names [inferred].
+struct sIceShard {
+    sRenderQuad m_quad;        // +0x00
+    Vector      m_angVel;      // +0x70  random (+/-3, +/-6, +/-3)
+    float       m_spinSin;     // +0x7c
+    float       m_spinCos;     // +0x80
+};
+typedef char _chk_sIceShard[(sizeof(sIceShard) == 0x84) ? 1 : -1];
 struct cWeaponIcespikes : cLegoWeapon {
     // ⚠ UpdatePhysics ONLY -- deliberately NOT a pair. Secondary (cMobilePhysics) vtable 0x00533764,
     // slot 11 -> `@88@` thunk 0x00486a80 (target 0x00486a70, which also occupies PRIMARY slot 8).
@@ -28,6 +40,13 @@ struct cWeaponIcespikes : cLegoWeapon {
     // state 4 with more than one spike left: 2..4 spikes fall back to the plain cObject::Render, 5 or more
     // draws the 16-element spike batch at +0x198 (stride 0x84).
     void  Render();
+
+    int        _unk194;                // +0x194
+    sIceShard  m_shards[16];           // +0x198  (16 x 0x84)
+    char       _unk9d8[0x9e8 - 0x9d8]; // +0x9d8
+    Vector     m_spikePos;             // +0x9e8  spike world position (ShatterSpike adds it to every corner) [inferred]
+    int        _unk9f4;                // +0x9f4  (object size 0x9f8, GetObjectSize)
 };
+typedef char _chk_cWeaponIcespikes_size[(sizeof(cWeaponIcespikes) == 0x9f8) ? 1 : -1];
 
 #endif // WEAPONICESPIKES_H

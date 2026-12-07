@@ -85,17 +85,15 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 // shape; the count, stride and guards came off the listing and are confirmed by the PS2 twin.
 void cWeaponIcespikes::Render()
 {
-    if (*(int *)((char *)this + 0x184) == 4 && *(int *)((char *)this + 0x188) > 1) {
-        if (*(int *)((char *)this + 0x188) >= 5) {
-            int i = 0;
-            char *spike = (char *)this + 0x198;
-            do {
-                gpRenderer->device->DrawBatch(3, 0, spike, 0x64);
-                i++;
-                spike += 0x84;
-            } while (i < 0x10);
+    if (state == 4 && f188 > 1) {
+        if (f188 >= 5) {
+            for (int i = 0; i < 0x10; i++)
+            {
+                cRenderer *renderer = gpRenderer;
+                renderer->device->DrawBatch(3, 0, &m_shards[i], 0x64);
+            }
         } else {
-            ((cObject *)this)->Render();          // cObject::Render 0x004aa790 (tail-called)
+            cObject::Render();
         }
     }
 }
