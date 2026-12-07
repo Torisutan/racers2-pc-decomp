@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Sea.h", "opus-lead", null, "2026-12-07T15:18:31", "2026-12-07T17:48:31"]
+["src/sea/Sea.cpp", "opus-lead", null, "2026-12-07T15:17:10", "2026-12-07T17:47:10"]

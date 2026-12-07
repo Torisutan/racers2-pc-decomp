@@ -9,6 +9,9 @@ extern void  operator delete(void *p);                         // 0x004a41b0
 extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 
 // The render group (+0x1bc) is torn down through its shared teardown helper (0x004a7cc0) before being freed.
+#include "VertexBuffer.h"     // cVertexBuffer -- the +0x1c0 vertex buffer
+#include "PrimitiveBuffer.h"  // cPrimitiveBuffer -- the +0x1c4 index buffer
+#include "Terrain2.h"         // cTerrain2 (+0x248): m_physics, its cAtomPhysics base, m_occlusion
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // cSea::ShutDownObject()  (OG 0x004fe320, 0x89; PS2 ShutDownObject__4cSeaFv 0x36a6e0, vtable slot 7) -- tear
@@ -16,9 +19,9 @@ extern cRenderer *gpRenderer;                                  // *(cRenderer**)
 // (+0x1d8), free the owned buffer (+0x1b4), then run the cObject base teardown.
 void cSea::ShutDownObject()
 {
-    void *rg = renderGroup;
+    cRenderGroup *rg = renderGroup;
     if (rg != 0) {
-        ((cRenderGroup *)rg)->~cRenderGroup();
+        rg->~cRenderGroup();
         operator delete(rg);
         renderGroup = 0;
     }
@@ -65,42 +68,8 @@ int cRegisterSea::ConvertInitDataToNewFormat(void *data, unsigned int &, int ver
     return 0;
 }
 
-// ---- declared-only interface views for cSea::FlushVertexBatch -------------------------------
-// The vertex buffer @+0x1c0: slot 1 (vtable +0x04) locks, slot 2 (+0x08) unlocks, slots 14/15
-// (+0x38/+0x3c) return the base and offset whose SUM is cached at +0x25c.
-struct cSeaVertexBuffer {
-    virtual void v00() {}
-    virtual int  Lock(int a, int b, int c, int d);   // slot 1  (vtable +0x04)
-    virtual void Unlock(int a);                      // slot 2  (vtable +0x08)
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual void v05() {}
-    virtual void v06() {}
-    // slot 7 (vtable +0x1c) -- RenderDirectly calls it with 1 on the way in and 0 on the way out, so it
-    // is this buffer's open/close leg. The name is `vslot7`, NOT an invented verb: no oracle line maps
-    // it, and a plausible guess here would be a naming claim the evidence does not support.
-    virtual void vslot7(int on);
-    virtual void v08() {}
-    virtual void v09() {}
-    virtual void v10() {}
-    virtual void v11() {}
-    virtual void v12() {}
-    virtual void v13() {}
-    virtual int  GetBase(int a);                     // slot 14 (vtable +0x38)
-    virtual int  GetOffset();                        // slot 15 (vtable +0x3c)
-};
-
-// The index buffer @+0x1c4: slot 1 (+0x04) locks, slot 2 (+0x08) unlocks; its +0x10 field is
-// cached into cSea+0x244 at the end.
-struct cSeaIndexBuffer {
-    virtual void v00() {}
-    virtual int  Lock(int a, int b, int c);          // slot 1  (vtable +0x04)
-    virtual void Unlock(int a, int b);               // slot 2  (vtable +0x08)
-    virtual void v03() {}
-    // slot 4 (vtable +0x10) -- the index buffer's open/close leg, driven 1-in/0-out by RenderDirectly
-    // exactly as the vertex buffer's slot 7 is. `vslot4` for the same reason: no oracle line maps it.
-    virtual void vslot4(int on);
-};
+// The vertex/index buffers at +0x1c0/+0x1c4 are the real cVertexBuffer / cPrimitiveBuffer (Sea.h; pinned by
+// their vtable slot use), so no interface views are needed for them.
 
 // TU-local VIEW of the terrain occlusion determiner -- RenderDirectly drives exactly one leg of it.
 // This is a VIEW, NOT A SHADOW: the canonical struct is `cOcclusionDeterminer` in include/TerrainOcclusion.h
@@ -116,51 +85,9 @@ struct cSeaOcclusionView {
     // GetGridInfo takes three arguments.
     int GetTerrainGridVisibility(int gx, int gz);
 };
-
-// The material/texture pair reached through the grid at +0x248: its +0x54 object answers slot 6
-// (vtable +0x18), and it carries an MI secondary base at +0x58 answering slot 5 (vtable +0x14).
-struct cSeaMatSource {
-    virtual void v00() {}
-    virtual void v01() {}
-    virtual void v02() {}
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual void v05() {}
-    virtual int  Get();                              // slot 6  (vtable +0x18)
-};
-struct cSeaTexSource {
-    virtual void v00() {}
-    virtual void v01() {}
-    virtual void v02() {}
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual int  Get();                              // slot 5  (vtable +0x14)
-};
-
-// The renderer legs this function drives: slot 12 (vtable +0x30) binds material+texture, slot 19
-// (+0x4c) submits the primitive block.
-struct cSeaRendererView {
-    virtual void v00() {}
-    virtual void v01() {}
-    virtual void v02() {}
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual void v05() {}
-    virtual void v06() {}
-    virtual void v07() {}
-    virtual void v08() {}
-    virtual void v09() {}
-    virtual void v10() {}
-    virtual void v11() {}
-    virtual void SetMaterialAndTexture(int mat, int tex);   // slot 12 (vtable +0x30)
-    virtual void v13() {}
-    virtual void v14() {}
-    virtual void v15() {}
-    virtual void v16() {}
-    virtual void v17() {}
-    virtual void v18() {}
-    virtual void SubmitPrims(void *block);                  // slot 19 (vtable +0x4c)
-};
+// FlushVertexBatch's two queries are cAtomPhysics slot 6 GetRotationMat (on the terrain's m_physics,
+// cObject+0x54) and slot 5 GetPosition (on the terrain's own cAtomPhysics base at +0x58), fed to
+// cRenderer::SetWorldMatrix (emitted slot 12); the submit is slot 19 ProcessAndRenderGeometry.
 
 // cSea::Render()  (OG 0x004fe440, 0x35 bytes; PS2 0x36a840, vtable slot 12) -- hand the sea's batch to the
 // render context, but only once the resource block @+0x248 exists.
@@ -204,29 +131,27 @@ void cSea::objSlot12()
 // cSea::FlushVertexBatch()  (OG 0x004fe600, 0xfa; PS2 FlushVertexBatch__4cSeaFv 0x36aac0) --
 // body-confirmed. If any indices were queued (+0x21c > 0): unlock both buffers, stamp the
 // primitive block at +0x1bc with the vertex count (+0x214) and the triangle count (indices - 3),
-// bind the grid material+texture and submit the block, then re-lock both buffers. Either way the
+// set the world matrix from the terrain (its physics body's rotation + its own position; 07.12.2026, was
+// misread as a material/texture pair) and submit the block, then re-lock both buffers. Either way the
 // counters are reset and the vertex-buffer write cursor (+0x25c) and index-buffer state (+0x244)
 // are re-cached.
 void cSea::FlushVertexBatch()
 {
-    char *t = (char *)this;
-    if (*(int *)(t + 0x21c) > 0) {
-        (*(cSeaIndexBuffer **)(t + 0x1c4))->Unlock(1, 0);
-        (*(cSeaVertexBuffer **)(t + 0x1c0))->Unlock(1);
-        *(short *)(*(int *)(t + 0x1bc) + 2) = (short)*(int *)(t + 0x214);
-        **(short **)(t + 0x1bc) = (short)*(int *)(t + 0x21c) - 3;
-        int mat = (*(cSeaMatSource **)(*(int *)(t + 0x248) + 0x54))->Get();
-        int tex = ((cSeaTexSource *)(*(int *)(t + 0x248) + 0x58))->Get();
-        ((cSeaRendererView *)gpRenderer)->SetMaterialAndTexture(mat, tex);
-        ((cSeaRendererView *)gpRenderer)->SubmitPrims(*(void **)(t + 0x1bc));
-        (*(cSeaVertexBuffer **)(t + 0x1c0))->Lock(0, 0, 1, 0);
-        (*(cSeaIndexBuffer **)(t + 0x1c4))->Lock(0, 0, 1);
+    if (indexCount > 0) {
+        indexBuffer->Close(1, 0);
+        vertexBuffer->Close(1);
+        renderGroup->f2 = vertexCount;
+        renderGroup->f0 = indexCount - 3;
+        Matrix *rot = terrain->m_physics->GetRotationMat();
+        gpRenderer->SetWorldMatrix(rot, terrain->GetPosition());
+        gpRenderer->ProcessAndRenderGeometry(*renderGroup);
+        vertexBuffer->Open(0, 0, 1, 0);
+        indexBuffer->Open(0, 0, 1);
     }
-    cSeaVertexBuffer *vb = *(cSeaVertexBuffer **)(t + 0x1c0);
-    *(int *)(t + 0x214) = 0;
-    *(int *)(t + 0x21c) = 0;
-    *(int *)(t + 0x25c) = vb->GetBase(0) + vb->GetOffset();
-    *(int *)(t + 0x244) = *(int *)(*(int *)(t + 0x1c4) + 0x10);
+    vertexCount = 0;
+    indexCount = 0;
+    vertexWriteCursor = vertexBuffer->GetVertexOffset(0) + vertexBuffer->GetVectorOffset();
+    idxWriteCursor = indexBuffer->indexBase;
 }
 
 // cSea::RenderDirectly(void*)  (OG 0x004fe480, 0x17b; PS2 RenderDirectly__4cSeaFPv 0x36a890) -- vtable
@@ -249,22 +174,20 @@ void cSea::FlushVertexBatch()
 // so the source must put the member -- not a local -- in the condition.
 void cSea::RenderDirectly(void *)
 {
-    char *t = (char *)this;
     // FALSIFIED 2026-09-02 (tick 174): moving these two stores ABOVE the `det` local, to try to make the
     // zero constant the earlier allocation candidate, scored 79.1% vs 79.8% and took INSERT 1 -> 5.
     // Declaration order does NOT steer which callee-saved register holds the zero here. Do not re-try.
-    cSeaOcclusionView *det = *(cSeaOcclusionView **)(*(int *)(t + 0x248) + 0x4a84);
+    cSeaOcclusionView *det = (cSeaOcclusionView *)terrain->m_occlusion;
 
-    *(int *)(t + 0x214) = 0;
-    *(int *)(t + 0x21c) = 0;
-    (*(cSeaVertexBuffer **)(t + 0x1c0))->vslot7(1);
-    (*(cSeaIndexBuffer **)(t + 0x1c4))->vslot4(1);
-    (*(cSeaVertexBuffer **)(t + 0x1c0))->Lock(0, 0, 1, 0);
-    (*(cSeaIndexBuffer **)(t + 0x1c4))->Lock(0, 0, 1);
+    vertexCount = 0;
+    indexCount = 0;
+    vertexBuffer->SetDirectAccess(1);
+    indexBuffer->SetDirectAccess(1);
+    vertexBuffer->Open(0, 0, 1, 0);
+    indexBuffer->Open(0, 0, 1);
 
-    cSeaVertexBuffer *vb = *(cSeaVertexBuffer **)(t + 0x1c0);
-    *(int *)(t + 0x25c) = vb->GetBase(0) + vb->GetOffset();
-    *(int *)(t + 0x244) = *(int *)(*(int *)(t + 0x1c4) + 0x10);
+    vertexWriteCursor = vertexBuffer->GetVertexOffset(0) + vertexBuffer->GetVectorOffset();
+    idxWriteCursor = indexBuffer->indexBase;
 
     // The grid pointer is read SEPARATELY IN EACH ARM because the OG reads it separately in each arm
     // (`mov ebp,[esi+436]` appears twice). FALSIFIED 2026-09-02 (tick 174): hoisting it to a single
@@ -273,8 +196,8 @@ void cSea::RenderDirectly(void *)
     // the OG has. Its control flow reached 100%, which is exactly the trap: THE CF GAIN WAS BOUGHT BY
     // DELETING REAL WORK. Do not re-try, and do not trust CF alone.
     if (det != 0) {
-        cSeaGrid *g = *(cSeaGrid **)(t + 0x1b4);
-        for (int i = 0; i < *(int *)(t + 0x1c8); i++) {
+        cSeaGrid *g = buffer;
+        for (int i = 0; i < gridCount; i++) {
             // `or ebx,-1` then AND of the four corner answers: any corner that reports bits 1|2 vetoes
             // the cell. The flag gate is `test al,32` on the byte at +27.
             //
@@ -294,18 +217,18 @@ void cSea::RenderDirectly(void *)
             g++;
         }
     } else {
-        cSeaGrid *g = *(cSeaGrid **)(t + 0x1b4);
-        for (int i = 0; i < *(int *)(t + 0x1c8); i++) {
+        cSeaGrid *g = buffer;
+        for (int i = 0; i < gridCount; i++) {
             RenderGrid(g);
             g++;
         }
     }
 
     FlushVertexBatch();
-    (*(cSeaIndexBuffer **)(t + 0x1c4))->Unlock(1, 0);
-    (*(cSeaVertexBuffer **)(t + 0x1c0))->Unlock(1);
-    (*(cSeaIndexBuffer **)(t + 0x1c4))->vslot4(0);
-    (*(cSeaVertexBuffer **)(t + 0x1c0))->vslot7(0);
+    indexBuffer->Close(1, 0);
+    vertexBuffer->Close(1);
+    indexBuffer->SetDirectAccess(0);
+    vertexBuffer->SetDirectAccess(0);
 }
 
 // cRegisterSea::cRegisterSea()  (OG 0x004ff860, 0x1a bytes; `ret` at 0x004ff879, then SIX `90` before

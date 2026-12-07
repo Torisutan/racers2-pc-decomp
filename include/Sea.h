@@ -54,19 +54,18 @@ struct cTerrain2;
 
 struct cSea : cObject {
     sInitSea initData;            // +0x58
-    void *buffer;                 // +0x1b4  owned buffer (freed)
+    cSeaGrid *buffer;             // +0x1b4  owned cSeaGrid array (freed; RenderDirectly walks gridCount of them)
     char  pad1b8[0x1bc - 0x1b8];  // +0x1b8..+0x1bb
-    void *renderGroup;            // +0x1bc  render group (torn down + freed)
-    // +0x1c0 and +0x1c4 are LIVE OBJECT POINTERS -- the old single pad here HID them (lay3
-    // contradiction #2, now REFUTED). [esi+1C0h] is the vcall receiver at 0x004fe190 / 0x004fe1b0 /
-    // 0x004fe20c / 0x004fe283 / 0x004fe2a1 / 0x004fe2b4 / 0x004fe2cf (the Lock/Unlock/stride/offset
-    // queries that produce +0x250/+0x254/+0x258) and is stored at 0x004fe264; [esi+1C4h] is stored at
-    // 0x004fe26f and used the same way. The CLASS of both objects is UNCONFIRMED (U-6) -- left as
-    // void *, not named. Total bytes here are unchanged (4+4+16 = 0x18), so nothing below shifts.
-    void *obj1c0;                 // +0x1c0 vcall receiver, class TODO
-    void *obj1c4;                 // +0x1c4 src/sea/Sea.cpp:230 reads it as cSeaIndexBuffer* (repo-local
-                                  // evidence only -- that cast is not a pinned class)
-    char  pad1c8[0x1d8 - 0x1c8];  // +0x1c8..+0x1d7 -- Sea.h:12 says live entries live here; layout TODO
+    struct cRenderGroup *renderGroup;  // +0x1bc  render group (torn down + freed; FlushVertexBatch stamps f0/f2 and submits it)
+    // +0x1c0 / +0x1c4: the sea's vertex and index buffers. CLASSES PINNED 07.12.2026 BY VTABLE SLOT USE
+    // (Sea.cpp): +0x1c0 calls slot 1 Open(4 args) / 2 Close(1) / 7 SetDirectAccess / 11 GetVertexSize (the
+    // +0x258 stride) / 14 GetVertexOffset(int) / 15 GetVectorOffset -- exactly cVertexBuffer's order
+    // (VertexBuffer.h); +0x1c4 calls slot 1 Open(3) / 2 Close(2) / 4 SetDirectAccess and its +0x10 field
+    // (indexBase) seeds the index cursor -- exactly cPrimitiveBuffer (PrimitiveBuffer.h). Names [inferred].
+    struct cVertexBuffer    *vertexBuffer;  // +0x1c0
+    struct cPrimitiveBuffer *indexBuffer;   // +0x1c4
+    int   gridCount;              // +0x1c8  live cSeaGrid entries in buffer (RenderDirectly loop bound) [inferred]
+    char  pad1cc[0x1d8 - 0x1cc];  // +0x1cc..+0x1d7 -- layout TODO
     int   material;               // +0x1d8  material handle (UnloadMaterial)
     int   tex1dc;                 // +0x1dc  texture handle
     int   tex1e0;                 // +0x1e0  texture handle
