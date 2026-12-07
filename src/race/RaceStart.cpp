@@ -571,18 +571,16 @@ void cStartLights::Shutdown()
 //      SECOND time), never cached across the GetZOrder call.
 void cStartLights::Render()
 {
-    if (*(int *)((char *)this + 0x24) != 1)
+    if (m_state != 1)
         return;
-    void *lead = *(void **)((char *)this + 4);
-    if (lead == 0)
+    if (m_particles[0] == 0)
         return;
-    int key = gpRenderer->GetZOrder((const Vector *)((char *)lead + 16));
-    if (*(int *)((char *)this + 0x1c) != 6)
+    int key = gpRenderer->GetZOrder(&m_particles[0]->m_pos);
+    if (m_numParticles != 6)
         return;
     if ((float)key + 10.0f <= 0.1f)
         return;
-    if (!IsSphereInside(10.0f, (char *)gCurrentCamera,
-                        (const Vector *)((char *)*(void **)((char *)this + 4) + 16)))
+    if (!IsSphereInside(10.0f, (char *)gCurrentCamera, &m_particles[0]->m_pos))
         return;
     gpRenderer->device->DrawBatch(4, 0, this, key);
 }

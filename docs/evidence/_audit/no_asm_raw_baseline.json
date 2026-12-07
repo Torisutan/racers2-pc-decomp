@@ -178,9 +178,6 @@
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   },
-  "src/race/RaceStart.cpp": {
-   "OFFSET": 5
-  },
   "src/racer/LegoRacer.cpp": {
    "CHARARITH": 4,
    "OFFSET": 43
