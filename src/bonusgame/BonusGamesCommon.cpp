@@ -557,6 +557,9 @@ void cBonusGameManager::PrepareEndState(int textId)
 // quit state to {2, 0} and move to phase 8. Body-confirmed vs PS2 0x314400 — the PS2 keeps those last
 // three stores as a COMMON TAIL after the if; MSVC tail-duplicates them into both arms, which is why
 // the PC decompile prints them twice (see the tail-duplication anti-lever).
+// Tail stores in PS2 order (stateStarted, gameMode). FLOOR 85.7, every backend: the OG tail-duplicates the
+// three tail stores into the if-arm and sinks the m_pendingWorld store after them; VC6 here keeps one
+// common tail. The nested-if shape doesn't change it either.
 void cBonusGameManager::QuitBonus(int keepPhase)
 {
     gTheGameManager.StopMusic();
@@ -571,8 +574,8 @@ void cBonusGameManager::QuitBonus(int keepPhase)
         gTheGameManager.m_pendingWorld = gpRaceData->m_world;
     }
 
-    gTheGameManager.m_gameMode = 2;
     gTheGameManager.m_stateStarted = 0;
+    gTheGameManager.m_gameMode = 2;
     statePhase = 8;
 }
 
