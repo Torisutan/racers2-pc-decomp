@@ -227,15 +227,14 @@ void cCarBuilderManager::MakeBrickMenuItem(cLegoUniqueBlocks *blocks, char *name
 // index to PickHead, face index to PickFace — is exactly what this code passes.
 void cCarBuilderManager::SetUpMiniFig()
 {
-    if (*(int *)((char *)this + 0x27dc) == -1)
-        *(int *)((char *)this + 0x27dc) =
-            gTheGameManager.m_secondaryMgr->GetMiniFig(*(cLegoMiniFig **)((char *)this + 0x27d8));
+    if (m_minifigSlot == -1)
+        m_minifigSlot = gTheGameManager.m_secondaryMgr->GetMiniFig(m_minifig);
 
     // The appearance record is COPIED into a local sCharacterInfo, not read field-by-field through a
     // pointer: the OG stores all four values into stack slots (and `legs` into TWO, the tell of a struct
     // copy plus a named variable). CharacterInfo.h documents this exact 4-int record as the one feeding
     // PickHead/PickFace/PickTorso/PickLegs.
-    sCharacterInfo info = gpRaceData->m_players[*(int *)((char *)this + 0xc)].m_character;
+    sCharacterInfo info = gpRaceData->m_players[m_player].m_character;
     int head = info.head;
     int face = info.face;
     int torso = info.torso;
@@ -244,27 +243,26 @@ void cCarBuilderManager::SetUpMiniFig()
     // All four counts are read UP FRONT, not inline at each clamp: the OG loads +0x470/+0x458/+0x460/+0x468
     // in one block and spills them, which together with the four record values is what makes its frame 40
     // bytes. Reading them at the point of use keeps everything in registers and loses the whole shape.
-    int nHead = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x458);
-    int nFace = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x470);
-    int nTorso = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x460);
-    int nLegs = *(int *)((char *)gTheGameManager.m_bodypartMgr + 0x468);
+    int nHead = gTheGameManager.m_bodypartMgr->m_numHeads;
+    int nFace = gTheGameManager.m_bodypartMgr->m_numFaceRows;
+    int nTorso = gTheGameManager.m_bodypartMgr->m_numTorsos;
+    int nLegs = gTheGameManager.m_bodypartMgr->m_numLegs;
 
-    if (head < nHead - 8 || nHead <= head)
+    if (head < nHead - 8 || head >= nHead)
         head = nHead - 8;
-    if (face < nFace - 8 || nFace <= face)
+    if (face < nFace - 8 || face >= nFace)
         face = nFace - 8;
-    if (torso < nTorso - 8 || nTorso <= torso)
+    if (torso < nTorso - 8 || torso >= nTorso)
         torso = nTorso - 8;
-    if (legs < nLegs - 8 || nLegs <= legs)
+    if (legs < nLegs - 8 || legs >= nLegs)
         legs = nLegs - 8;
 
-    cLegoMiniFig *mf = *(cLegoMiniFig **)((char *)this + 0x27d8);
-    mf->PickHead(head);
-    mf->PickFace(face);
-    mf->PickExpression(0);
-    mf->PickTorso(torso, 0);
-    mf->PickLegs(legs);
-    mf->ChangeMiniFigMode(4);
+    m_minifig->PickHead(head);
+    m_minifig->PickFace(face);
+    m_minifig->PickExpression(0);
+    m_minifig->PickTorso(torso, 0);
+    m_minifig->PickLegs(legs);
+    m_minifig->ChangeMiniFigMode(4);
 }
 
 // cCarBuilderManager::End()  (OG 0x00468e30, 0xaa bytes; PS2 0x0026ed10, 296B) — tear the car builder down.
@@ -462,26 +460,14 @@ struct sLightBlock16 { int d[4]; };
 // dir field of each record), so the three blocks are read at -0x30/-0x20/-0x10 from it -- strength
 // reduction, not a different layout.
 struct sBuilderLightDesc {
-    sLightBlock16 b58;    // +0x00 -> light+0x58
-    sLightBlock16 b68;    // +0x10 -> light+0x68
-    sLightBlock16 b78;    // +0x20 -> light+0x78
-    Vector        dir;    // +0x30 -> light+0x94 (normalised IN PLACE, returned length discarded)
+    sColour ambient;      // +0x00 -> cLight::m_ambient  (light +0x58)
+    sColour diffuse;      // +0x10 -> cLight::m_diffuse  (light +0x68)
+    sColour specular;     // +0x20 -> cLight::m_specular (light +0x78)
+    Vector  dir;          // +0x30 -> cDirectionalLight::m_direction (+0x94; normalised IN PLACE, length discarded)
 };
 extern sBuilderLightDesc g_builderLightTable[3];   // 0x005714e8
 extern int g_builderLightColour5714b0;             // 0x005714b0  packed ambient colour
 
-// The borrowed light object as this function fills it. cAmbientLight/cDirectionalLight are only
-// forward-declared in Secondaries.h, so the copy targets are reached through a local view.
-struct sBuilderLightObj {
-    char          pad00[0x58];
-    sLightBlock16 b58;     // +0x58
-    sLightBlock16 b68;     // +0x68
-    sLightBlock16 b78;     // +0x78
-    char          pad88[0x8c - 0x88];
-    int           colour;  // +0x8c  packed ARGB consumed by cAmbientLight::SetLightInfo
-    char          pad90[0x94 - 0x90];
-    Vector        dir;     // +0x94
-};
 
 // cCarBuilderManager::SetUpLights()  (OG 0x00469920, 0x107 bytes) -- the MIRROR of ReturnLights below:
 // borrow one ambient light (out-ptr @+0x27b8, slot @+0x27bc) and three directional lights (out-ptrs
@@ -494,31 +480,27 @@ struct sBuilderLightObj {
 // `this->ambient` (+0x27b8) is RE-READ for the SetLightInfo call -- the OG reloads it rather than keeping it.
 void cCarBuilderManager::SetUpLights()
 {
-    char *base = (char *)this;
+    if (m_ambientSlot == -1)
+        m_ambientSlot = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambient);
 
-    int a = *(int *)(base + 0x27bc);
-    if (a == -1)
-        *(int *)(base + 0x27bc) =
-            gTheGameManager.m_secondaryMgr->GetAmbientLight(*(cAmbientLight **)(base + 0x27b8));
-
-    ((sBuilderLightObj *)*(void **)(base + 0x27b8))->colour = g_builderLightColour5714b0;
-    ((cAmbientLight *)*(void **)(base + 0x27b8))->SetLightInfo();
+    *(int *)m_ambient->m_colour = g_builderLightColour5714b0;
+    m_ambient->SetLightInfo();
 
     sBuilderLightDesc *d = g_builderLightTable;
-    cDirectionalLight **lp = (cDirectionalLight **)(base + 0x27c0);
+    int i = 0;
     do {
-        if (((int *)lp)[3] == -1) {
-            ((int *)lp)[3] = gTheGameManager.m_secondaryMgr->GetDirectionalLight(*lp);
+        if (m_lightSlots[i] == -1) {
+            m_lightSlots[i] = gTheGameManager.m_secondaryMgr->GetDirectionalLight(m_lights[i]);
             d->dir.Normalise();                       // return value (the length) deliberately discarded
-            sBuilderLightObj *L = (sBuilderLightObj *)*lp;
-            L->b58 = d->b58;
-            L->b68 = d->b68;
-            L->b78 = d->b78;
-            L->dir = d->dir;
-            ((cLight *)L)->SwitchLight(1);
-            ((cDirectionalLight *)L)->SetLightInfo();
+            cDirectionalLight *L = m_lights[i];
+            L->m_ambient = d->ambient;
+            L->m_diffuse = d->diffuse;
+            L->m_specular = d->specular;
+            L->m_direction = d->dir;
+            L->SwitchLight(1);
+            L->SetLightInfo();
         }
-        lp++;
+        i++;
         d++;
     } while (d < g_builderLightTable + 3);
 }
