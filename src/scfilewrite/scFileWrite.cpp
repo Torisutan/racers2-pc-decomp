@@ -11,6 +11,7 @@
 // drive-by would break the rule against editing a REIMPLEMENTED row's source without re-banking it.
 
 #include "ScMesh.h"
+#include "ScSphere.h"   // scSphere -- scShape::Write copies m_numSpheres * sizeof(scSphere)
 // scAABBtree / scTerrain -- the two Write children of scShape::Write. Their declarations live with the
 // Read side in scFileRead.h; included from the .cpp so neither header's closure changes.
 #include "scFileRead.h"
@@ -21,9 +22,10 @@
 #pragma intrinsic(memcpy)
 
 // fmemcpy -- the TU's own copy helper. LR2.MAP lists `fmemcpy__FPvPCvi (scFile Write.cpp)` in the
-// ADDRESS-LESS symbol list, which is where a helper the PS2 INLINED gets named. Kept because the oracle
-// attests it; currently TRANSPARENT -- calling memcpy directly and calling it through this wrapper both
-// produce identical code, so the wrapper is not what is costing the residual (see the row's match note).
+// ADDRESS-LESS symbol list, which is where a helper the PS2 INLINED gets named. PC BODY IS HAND ASM (07.12.2026):
+// the OG copies with an EBP frame + jecxz-guarded rep movsd / rep movsb, the inline-asm memcpy idiom, so
+// every Write here is FLOOR-NEEDS-ASM until the helper gets a ruling like FloatToInt. This C body (the
+// memcpy intrinsic) is the raw-free stand-in meanwhile.
 static __forceinline void fmemcpy(void *dst, const void *src, int n)
 {
     memcpy(dst, src, n);
@@ -38,12 +40,12 @@ static __forceinline void fmemcpy(void *dst, const void *src, int n)
 int scMesh::Write(char *buf, int &total, int mode)
 {
     char *cur = buf;
-    int n = *(int *)((char *)this + 0xc) * 0x1c;
-    fmemcpy(cur, *(void **)this, n);
+    int n = m_numTriangles * sizeof(scTriangle);
+    fmemcpy(cur, m_triangles, n);
     cur = buf + n;
     total += n;
-    int n2 = *(int *)((char *)this + 8) * 0x18;
-    fmemcpy(cur, *(void **)((char *)this + 4), n2);
+    int n2 = m_numVertices * sizeof(scVertex);
+    fmemcpy(cur, m_vertices, n2);
     total += n2;
     return (int)cur + n2;
 }
@@ -61,10 +63,10 @@ int scTerrain::Write(char *buf, int &total, int mode)
 // owned scMesh at +8. The stride is not assumed: scAABBtree::Read advances its cursor by the same n*2.
 int scAABBtree::Write(char *buf, int &total, int mode)
 {
-    int n = *(int *)((char *)this + 4) * 2;
-    fmemcpy(buf, *(void **)this, n);
+    int n = m_numNodes * sizeof(unsigned short);
+    fmemcpy(buf, m_nodes, n);
     total += n;
-    return ((scMesh *)((char *)this + 8))->Write(buf + n, total, mode);
+    return m_mesh.Write(buf + n, total, mode);
 }
 
 // scShape::Write(char*, int&, int)  (OG 0x004fab80, 0x14f; PS2 0x00269000, 0x3f8) -- serialise the shape
@@ -76,28 +78,28 @@ int scAABBtree::Write(char *buf, int &total, int mode)
 int scShape::Write(char *buf, int &total, int mode)
 {
     char *cur = buf;
-    if (*(void **)this != 0) {
-        fmemcpy(cur, *(void **)this, 0x100);
+    if (m_tree != 0) {
+        fmemcpy(cur, m_tree, 0x100);
         cur = buf + 0x100;
         total += 0x100;
     }
-    if (*(void **)((char *)this + 4) != 0) {
-        fmemcpy(cur, *(void **)((char *)this + 4), 0x14);
-        cur += 0x14;
-        total += 0x14;
+    if (m_terrain != 0) {
+        fmemcpy(cur, m_terrain, sizeof(scTerrain));
+        cur += sizeof(scTerrain);
+        total += sizeof(scTerrain);
     }
-    int n = *(int *)((char *)this + 0x10) * 0x14;
-    fmemcpy(cur, *(void **)((char *)this + 8), n);
+    int n = m_numSpheres * sizeof(scSphere);
+    fmemcpy(cur, m_spheres, n);
     cur += n;
     total += n;
-    int n2 = *(int *)((char *)this + 0x14) * 0x3c;
-    fmemcpy(cur, *(void **)((char *)this + 0xc), n2);
+    int n2 = m_numBoxes * sizeof(scOBox);
+    fmemcpy(cur, m_boxes, n2);
     cur += n2;
     total += n2;
-    if (*(void **)this != 0)
-        cur = (char *)((scAABBtree *)*(void **)this)->Write(cur, total, mode);
-    if (*(void **)((char *)this + 4) != 0)
-        cur = (char *)((scTerrain *)*(void **)((char *)this + 4))->Write(cur, total, mode);
+    if (m_tree != 0)
+        cur = (char *)m_tree->Write(cur, total, mode);
+    if (m_terrain != 0)
+        cur = (char *)m_terrain->Write(cur, total, mode);
     return (int)cur;
 }
 
@@ -137,10 +139,6 @@ int scTerrain::Read(int cursor)
 #include "CollisionSystem.h"   // cCollisionShell + its Write declaration (0x004fab00); no scShape/
                                // scMesh/scTerrain definitions in its closure, so no clash with the above
 
-// scChilds collection @cCollisionShell+0x38 -- declared-only view (scChilds::Write 0x004fa670). scShape
-// needs no view here: this TU has the REAL scShape from scFileRead.h, whose Write it already defines.
-struct scChildsWriteView { void Write(char *dst, int &err, int size); };
-
 // cCollisionShell::Write(char*, int&, int)  (OG 0x004fab00, 0x74 bytes) -- serialise the shell: copy the
 // 0x50-byte header, blank the child-pointer slot at +0x4c in the COPY (not in `this`), account for the
 // header in the running byte count, then let the embedded scShape (@+0x4) and scChilds (@+0x38) append
@@ -154,9 +152,9 @@ struct scChildsWriteView { void Write(char *dst, int &err, int size); };
 void cCollisionShell::Write(char *dst, int &err, int size)
 {
     err = 0;
-    fmemcpy(dst, this, 0x50);
-    *(int *)(dst + 0x4c) = 0;
-    err += 0x50;
-    char *p = (char *)((scShape *)((char *)this + 4))->Write(dst + 0x50, err, size);
-    ((scChildsWriteView *)((char *)this + 0x38))->Write(p, err, size);
+    fmemcpy(dst, this, sizeof(cCollisionShell));
+    ((cCollisionShell *)dst)->m_unk4c = 0;
+    err += sizeof(cCollisionShell);
+    char *p = (char *)m_shape.Write(dst + sizeof(cCollisionShell), err, size);
+    m_childs.Write(p, err, size);
 }
