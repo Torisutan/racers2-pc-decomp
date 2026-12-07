@@ -779,17 +779,18 @@ void cScrollingTextString::RepeatString(unsigned short* str, int arg, float f)
 
 // cScrollingTextString::SetText(int, int, float)  (OG 0x004639d0, 0x83 bytes)
 // -1 clears; otherwise look the id up in the string table and repeat it. Then home x to 0.
-// FUNCTIONAL FLOOR (~77%, control-flow 100%, behaviorally exact): the tail `sPoint p = pos; p.x = 0;
-// SetPosition(p,-1)` block schedules the arg pushes vs the p.x=0 store differently than the OG (which
-// defers the p.x store past the &p push). Instruction-scheduling floor, not source-steerable.
+// FLOOR 68.2 (all 5 backends, CF 100%): the GetString out-pointer is a real local (PS2 0x277180's uStack_4);
+// VC6 parks it in the dead textId slot by itself, exactly as the OG does. Residue: eax/ecx/edx rotate one
+// step against the OG in all three argument blocks.
 void cScrollingTextString::SetText(int textId, int arg, float f)
 {
     if (textId == -1) {
         m_textString->SetText(textId, 0, 0);
     } else {
-        if (gStringTable->GetString(textId, *(unsigned short **)&textId) == 0)
+        unsigned short *str;
+        if (gStringTable->GetString(textId, str) == 0)
             return;
-        RepeatString((unsigned short*)textId, arg, f);
+        RepeatString(str, arg, f);
     }
     sPoint p = m_textString->position;
     p.x = 0.0f;
