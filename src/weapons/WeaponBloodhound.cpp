@@ -171,29 +171,9 @@ void cWeaponBloodhound::ShutDownObject()
 
 #include "Maths.h"   // Vector
 
-extern float g_1pt5_52fa70;    // 0x0052fa70 (= 1.5f) -- how far ABOVE the target to aim
 extern float g_three52f440;   // 0x0052f440 (= 3.0f) -- squared hit radius
-extern int   DAT_00576fe0;    // 0x00576fe0 -- passed to the target on impact
+extern String24 LRMSG_HitByBloodhound;   // 0x00576fe0 "HIT BY BLOODHOUND"
 
-// [inferred] the target itself (+0x4cc): slot 15 (vtable +0x3c) takes the hit.
-struct cBhTarget {
-    virtual void v00() {}
-    virtual void v01() {}
-    virtual void v02() {}
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual void v05() {}
-    virtual void v06() {}
-    virtual void v07() {}
-    virtual void v08() {}
-    virtual void v09() {}
-    virtual void v10() {}
-    virtual void v11() {}
-    virtual void v12() {}
-    virtual void v13() {}
-    virtual void v14() {}
-    virtual void TakeHit(void *what, void *from);   // slot 15 (vtable +0x3c)
-};
 
 // **`Vector d = aim;` PLUS COMPOUND `-=` IS LOAD-BEARING — DO NOT REWRITE IT COMPONENT-WISE.** The OG
 // STRUCT-COPIES aim into a second stack Vector (`mov eax,[esp+8]`/`mov ecx,[esp+12]`/`mov edx,[esp+4]` ->
@@ -210,7 +190,7 @@ int cWeaponBloodhound::AttackTarget()
     if (m_huntTarget == 0)
         return 1;
     Vector aim = *m_huntTarget->m_mobile->GetPosition();
-    aim.y = aim.y + g_1pt5_52fa70;
+    aim.y = aim.y + 1.5f;
     FlyTowardsPoint(aim, 1);
     Vector d = aim;
     d.x -= m_pos.x;
@@ -218,7 +198,7 @@ int cWeaponBloodhound::AttackTarget()
     d.z -= m_pos.z;
     if (d.x * d.x + d.y * d.y + d.z * d.z < g_three52f440) {
         f188 = 5;
-        ((cBhTarget *)m_huntTarget)->TakeHit(&DAT_00576fe0, this);
+        m_huntTarget->ProcessMessage(LRMSG_HitByBloodhound, this);
     }
     return 0;
 }
@@ -245,7 +225,6 @@ cWeaponBloodhound::cWeaponBloodhound(sInitLegoWeapon *init)
 // called twice (retail re-dispatches; it is not CSE-able across a virtual call).
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner
 #include "StoryControl.h"      // sRaceData::m_terrain (gpRaceData+0x48)
-extern String24 LRMSG_HitByBloodhound;   // 0x00576fe0 "HIT BY BLOODHOUND"
 
 void cWeaponBloodhound::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &)
 {
