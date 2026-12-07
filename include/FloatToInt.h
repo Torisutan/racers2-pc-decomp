@@ -6,16 +6,17 @@
 // Generic, Weapon Bloodhound, Weapon Oilslick, Bonus Vortex, Weapon Icespikes). Header file name [inferred].
 //
 // PS2 (out-of-line copy 0x0026cbc0, Snow.cpp): add +-0.49999 by sign, then truncate.
-// The PC sites use x87 FISTP under the default round-to-nearest mode. The former inline-asm spelling
-// is prohibited by the current source rule, so retain the ordinary signed-bias conversion attested
-// by the PS2 body. PC exact-halfway behavior differs; this remains a raw-free FLOOR-NEEDS-ASM.
+// PC: a bare `fld / fistp` under the default (round-to-nearest) FPU mode -- the inlined OG sites show
+// `fstp tmp / fld tmp / fistp int / mov reg,int`, which no compiler switch reproduces (/QIfist emits a
+// fistp QWORD). User-approved 06.12.2026 as the one attested inline-asm exception (journal floattoint-asm-helper).
 inline int FloatToInt(float f)
 {
-    if (f < 0.0f)
-        f -= 0.49999f;
-    else
-        f += 0.49999f;
-    return (int)f;
+    int i;
+    __asm {
+        fld   f
+        fistp i
+    }
+    return i;
 }
 
 #endif
