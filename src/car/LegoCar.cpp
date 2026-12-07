@@ -875,13 +875,14 @@ void cLegoCar::PinkEffectRepair()
 // The sound engine's floor for wheel speed: below 12 units/s the engine note does not drop further.
 #include "PoolConstants.h"   // gMinSndWheelSpeed @0x00530928 (= 12.0f, verified 0x41400000)
 
-// The TU's own absolute-value helper: clears the float's sign bit in place rather than calling fabs().
-// Taking the argument BY VALUE is what forces the OG's fld/fstp round trip through a stack slot before
-// the integer read -- see SndCalcBestWheelSpeed.
+// The TU's own absolute-value helper [inferred]: clears the float's sign bit rather than calling fabs().
+// The separate-int form (MeshFAbs/OBoxFAbs shape) scores 86.1 in SndCalcBestWheelSpeed vs 75.9 for the
+// in-place and union forms. OPEN: the OG copies the argument with fld/fstp and reuses that slot for the
+// masked int; no helper spelling tried reproduces the FPU round trip.
 static inline float CarFAbs(float f)
 {
-    *(int *)&f &= 0x7fffffff;
-    return f;
+    int i = *(int *)&f & 0x7fffffff;
+    return *(float *)&i;
 }
 
 
@@ -899,18 +900,14 @@ void cLegoCar::SndCalcBestWheelSpeed()
         bestSpeed = 0.0f;
         return;
     }
-    cLegoWheel **p = wheels;
-    int   i    = 4;
-    float best = g_zero52f2f0;
-    do {
-        float s = CarFAbs((*p)->m_f260);
+    float best = 0.0f;
+    for (int i = 0; i < 4; i++) {
+        float s = CarFAbs(wheels[i]->m_f260);
         if (s < gMinSndWheelSpeed)
             s = gMinSndWheelSpeed;
-        if (best < s)
+        if (s > best)
             best = s;
-        p++;
-        i--;
-    } while (i != 0);
+    }
     bestSpeed = best;
 }
 
