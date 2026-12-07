@@ -774,36 +774,36 @@ void cFireWork::Initialise()
     h = sfx->SfxGetSound(this, &launchName);
     m_sounds[0] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cSoundEffect *)m_sounds[0])->slot7(1.0f);
-    ((cSoundEffect *)m_sounds[0])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[0])->SetPitch(1.0f);
+    ((cSoundEffect *)m_sounds[0])->SetFlags(0x80);
     ((cSoundEffect *)m_sounds[0])->SetDirection(1.0f, 0.0f, 0.0f);
 
     h = sfx->SfxGetSound(this, &squealName);
     m_sounds[1] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cSoundEffect *)m_sounds[1])->slot7(1.0f);
-    ((cSoundEffect *)m_sounds[1])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[1])->SetPitch(1.0f);
+    ((cSoundEffect *)m_sounds[1])->SetFlags(0x80);
     ((cSoundEffect *)m_sounds[1])->SetDirection(1.0f, 0.0f, 0.0f);
 
     h = sfx->SfxGetSound(this, &explode1Name);
     m_sounds[2] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cSoundEffect *)m_sounds[2])->slot7(1.0f);
-    ((cSoundEffect *)m_sounds[2])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[2])->SetPitch(1.0f);
+    ((cSoundEffect *)m_sounds[2])->SetFlags(0x80);
     ((cSoundEffect *)m_sounds[2])->SetDirection(1.0f, 0.0f, 0.0f);
 
     h = sfx->SfxGetSound(this, &explode2Name);
     m_sounds[3] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cSoundEffect *)m_sounds[3])->slot7(1.0f);
-    ((cSoundEffect *)m_sounds[3])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[3])->SetPitch(1.0f);
+    ((cSoundEffect *)m_sounds[3])->SetFlags(0x80);
     ((cSoundEffect *)m_sounds[3])->SetDirection(1.0f, 0.0f, 0.0f);
 
     h = sfx->SfxGetSound(this, &crackleName);
     m_sounds[4] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cSoundEffect *)m_sounds[4])->slot7(1.0f);
-    ((cSoundEffect *)m_sounds[4])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[4])->SetPitch(1.0f);
+    ((cSoundEffect *)m_sounds[4])->SetFlags(0x80);
     ((cSoundEffect *)m_sounds[4])->SetDirection(1.0f, 0.0f, 0.0f);
 
     // LoadTexture(path, mapType 0, -1, 1, 1) -- push order is 1, 1, 0FFh, 0, path. __thiscall with FIVE

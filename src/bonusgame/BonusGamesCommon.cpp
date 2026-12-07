@@ -356,7 +356,7 @@ int cBonusGameManager::StateEndPause(float dt)
 // (PS2 racer slot +0x7c == PC +0x74, the documented PS2 slot = PC + 8).
 #include "Foyer.h"                    // cFadeHost / cFader + g_fadeHost @0x005544a0 (fader @+0x58, DoFade 0x00478dd0)
 #include "SecondaryEffectsManager.h"   // cSecondaryEffectsManager::m_effect (+0x58) -> cEffectScreenFades
-#include "SoundEffect.h"              // cSoundEffect: slot7(float) / StartSound (slot 13) on the +0xec emitter
+#include "SoundEffect.h"              // cSoundEffect: SetPitch(float) / StartSound (slot 13) on the +0xec emitter
 #include "ScreenFades.h"             // cEffectScreenFades::ScreenFade(int,float) 0x00478dd0 (PS2 ScreenFade__18cEffectScreenFadesFif)
 #include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 ALIASES ResetTimer)
 
@@ -627,7 +627,7 @@ void cBonusGameManager::InitMapHUDItems()
 // INTEGER mov -- a bit-copy, which is why it is spelled as a float object rather than a literal.
 //
 // The racer position/orientation are cLegoRacer::GetPosition/GetOrientation (slots 21/22, LegoRacer.h; PS2
-// vcalls +0x5c on the racer). The +0xec emitter is a cSoundEffect: slot7(2.0f) then StartSound.
+// vcalls +0x5c on the racer). The +0xec emitter is a cSoundEffect: SetPitch(2.0f) then StartSound.
 
 // [inferred, positional] the transform node embedded at a pickup's +0x58: slot 5 returns its position.
 // Same node shape SandyBonusGame.cpp models as cSandyDropOffView; kept TU-local (dup-ratchet).
@@ -644,7 +644,7 @@ int cBonusGameManager::StateActive(float dt)
 {
     f64 = f64 - dt;
     if (f64 < g_bgCountdownTable[m_countdownIdx]) {
-        soundRefEC->slot7(2.0f);
+        soundRefEC->SetPitch(2.0f);
         soundRefEC->StartSound();
         ++m_countdownIdx;
     }

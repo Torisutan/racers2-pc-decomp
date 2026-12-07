@@ -2049,6 +2049,7 @@
 [4754784, "src/weapons/WeaponOilslick.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:01:26", null]
 [4756128, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponPickups.cpp:198 char *tp = (char *)this;"]
 [4756128, "src/weapons/WeaponPickups.cpp", "base", null, null, 67.5, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T09:11:11", "sWpSpawn::Construct_4cce10 stand-in -> new cGeneralMobile(eObjType(8), init) (real callee 0x4bce10, PS2-named). sInitPickupFX [inferred] inline ctor copy-constructs a/b/dir (OG has ONE default-ctor call, not four; PS2 0x2e0800 agrees). Residual: VC6 holds 0 in ebx across the name ctor call (+4 frame shift). sWpSound/sWpSoundSys views remain."]
+[4756128, "src/weapons/WeaponPickups.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T10:19:57", null]
 [4756912, "src/weapons/WeaponPickups.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponPickups.cpp:41 cWeaponPickup::ShutDownObject", "2026-11-27T09:05:49", null]
 [4756912, "src/weapons/WeaponPickups.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:49:20", null]
 [4756992, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponPickups.cpp:306 char *tp = (char *)this;"]

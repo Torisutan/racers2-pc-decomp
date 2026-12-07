@@ -75,8 +75,8 @@ int cCar::DetachWheels()
     g_controlInterface->ReadController(this, &controls, 0, 0);
 
     if (controls.m_buttons[1] & 8) {
-        cSoundInterface::GetSoundSystem(1)->SfxGetSound(this, &String24("Bill"))->Stop();
-        cSoundInterface::GetSoundSystem(1)->SfxGetSound(this, &String24("Frank"))->Stop();
+        cSoundInterface::GetSoundSystem(1)->SfxGetSound(this, &String24("Bill"))->StopSound();
+        cSoundInterface::GetSoundSystem(1)->SfxGetSound(this, &String24("Frank"))->StopSound();
         return 1;
     }
     return 0;

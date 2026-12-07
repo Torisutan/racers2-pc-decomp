@@ -20,7 +20,7 @@ struct cCollisionObject;
 // @88@__dt__13cWeaponPickupFv, and impossible to write by hand. No layout impact: this view has no explicit
 // fields, everything is reached by `(char *)this + off` casts.
 struct cGeneralMobile;
-struct sWpSound;   // the cSoundInterface slot-17 sound object (TU-local view in WeaponPickups.cpp)
+struct cSoundEffect;   // the cSoundInterface::SfxGetSound handle
 struct cWeaponPickup : cGeneralStatic {
     // ---- OWN DATA (03.12.2026), cGeneralStatic ends at 0xb4, GetObjectSize = 0xd0. Names [inferred]; the
     // shape mirrors cBonusPickup (state / timer / spawn / bob phase), whose +0x184 spawn is the same
@@ -31,7 +31,7 @@ struct cWeaponPickup : cGeneralStatic {
     cGeneralMobile *m_spawn;       // +0xc0  the visible brick (cObject slots 0/4/7, m_objControl, m_collObj)
     float           m_spin;        // +0xc4  UpdateFloatingBrick spin angle
     float           m_bobPhase;    // +0xc8  UpdateFloatingBrick bob phase
-    sWpSound       *m_sound;       // +0xcc  looping pickup sound (PlayPickupSound slot 13; StopSound on shutdown)
+    cSoundEffect   *m_sound;       // +0xcc  looping pickup sound (PlayPickupSound slot 13; StopSound on shutdown)
 
     cWeaponPickup(sInitWeaponPickup &init); // 0x00489220 [declared-only ctor; masked reloc]
     void  ShutDownObject();          // 0x004895b0 (PS2 ShutDownObject__13cWeaponPickup... slot 7)

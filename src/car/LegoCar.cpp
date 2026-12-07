@@ -213,7 +213,7 @@ int cLegoCar::objSlot6(float dt)
             f_2ac -= dt;
             if (f_2ac <= 0.0f) {
                 f_2ac = 0.0f;
-                soundObjects[5]->Stop();
+                soundObjects[5]->StopSound();
             }
             float volume = (0.7f / gPitFixTimer) * f_2ac;
             soundObjects[5]->SetVol(volume, volume);
@@ -370,11 +370,11 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 // for exactly that reason -- a stride-4 loop would be wrong.
 void cLegoCar::StopSounds()
 {
-    soundObjects[0]->Stop();
-    soundObjects[1]->Stop();
-    soundObjects[2]->Stop();
-    soundObjects[3]->Stop();
-    soundObjects[5]->Stop();   // [4] (+0x27c) skipped -- the OG's own choice, see above
+    soundObjects[0]->StopSound();
+    soundObjects[1]->StopSound();
+    soundObjects[2]->StopSound();
+    soundObjects[3]->StopSound();
+    soundObjects[5]->StopSound();   // [4] (+0x27c) skipped -- the OG's own choice, see above
 
     i_264 = 0;
 }
@@ -2468,7 +2468,7 @@ struct cSoundSpawnVT {
 // 0x10/0x20/0x24/0x40 (PC +0x8/+0x18/+0x1C/+0x38 plus the documented PS2 +8), so NO name is available.
 // The immediates are the retail operands: +0x8 takes 5C0h/580h/1C0h/180h, +0x18 takes 0,0 then
 // 0.7/0.7 (3F333333h) then 0.9/0.9 (3F666666h), +0x1C takes 0 or 1.0f (3F800000h), +0x38 takes none.
-// -> UNIFIED 30.11.2026 into cSoundEffect (include/SoundEffect.h); slot 14 is named Stop() there.
+// -> UNIFIED 30.11.2026 into cSoundEffect (include/SoundEffect.h); slot 14 is StopSound() there (PAL cPS2SoundEffect table).
 
 // ---- TU-local CAST-ONLY views added with phases 8 and 9 of InitialiseObject (2026-10-17, imp7) ----
 // None of the five below declares data, occupies a slot in a shared header, or defines a function, so no
@@ -3139,39 +3139,39 @@ void cLegoCar::InitialiseObject()
         // handle from this+0x26C..+0x28C (`mov ecx,[ebp+...]` immediately before each `mov edx,[ecx]`),
         // so each line spells the field access again rather than caching a pointer.
         this->soundObjects[0]->SetVol(0.0f, 0.0f);   // 0x00441D7B
-        this->soundObjects[0]->slot7(0.0f);         // 0x00441D88
-        this->soundObjects[0]->slot2(0x5C0);        // 0x00441D98
+        this->soundObjects[0]->SetPitch(0.0f);         // 0x00441D88
+        this->soundObjects[0]->SetFlags(0x5C0);        // 0x00441D98
         this->soundObjects[1]->SetVol(0.0f, 0.0f);   // 0x00441DA7
-        this->soundObjects[1]->slot7(0.0f);         // 0x00441DB4
-        this->soundObjects[1]->slot2(0x5C0);        // 0x00441DC4
+        this->soundObjects[1]->SetPitch(0.0f);         // 0x00441DB4
+        this->soundObjects[1]->SetFlags(0x5C0);        // 0x00441DC4
         this->soundObjects[2]->SetVol(0.0f, 0.0f);   // 0x00441DD3
-        this->soundObjects[2]->slot7(0.0f);         // 0x00441DE0
-        this->soundObjects[2]->slot2(0x580);        // 0x00441DF0
-        this->soundObjects[2]->Stop();              // 0x00441DFB
+        this->soundObjects[2]->SetPitch(0.0f);         // 0x00441DE0
+        this->soundObjects[2]->SetFlags(0x580);        // 0x00441DF0
+        this->soundObjects[2]->StopSound();              // 0x00441DFB
         this->soundObjects[3]->SetVol(0.7f, 0.7f);   // 0x00441E10  3F333333h x2
-        this->soundObjects[3]->slot7(1.0f);         // 0x00441E20  3F800000h
-        this->soundObjects[3]->slot2(0x5C0);        // 0x00441E30
-        this->soundObjects[3]->Stop();              // 0x00441E3B
+        this->soundObjects[3]->SetPitch(1.0f);         // 0x00441E20  3F800000h
+        this->soundObjects[3]->SetFlags(0x5C0);        // 0x00441E30
+        this->soundObjects[3]->StopSound();              // 0x00441E3B
         this->soundObjects[4]->SetVol(0.7f, 0.7f);   // 0x00441E50
-        this->soundObjects[4]->slot7(1.0f);         // 0x00441E60
-        this->soundObjects[4]->slot2(0x1C0);        // 0x00441E70
-        this->soundObjects[4]->Stop();              // 0x00441E7B
+        this->soundObjects[4]->SetPitch(1.0f);         // 0x00441E60
+        this->soundObjects[4]->SetFlags(0x1C0);        // 0x00441E70
+        this->soundObjects[4]->StopSound();              // 0x00441E7B
         this->soundObjects[5]->SetVol(0.7f, 0.7f);   // 0x00441E90
-        this->soundObjects[5]->slot7(1.0f);         // 0x00441EA0
-        this->soundObjects[5]->slot2(0x580);        // 0x00441EB0
-        this->soundObjects[5]->Stop();              // 0x00441EBB
+        this->soundObjects[5]->SetPitch(1.0f);         // 0x00441EA0
+        this->soundObjects[5]->SetFlags(0x580);        // 0x00441EB0
+        this->soundObjects[5]->StopSound();              // 0x00441EBB
         this->soundObjects[6]->SetVol(0.9f, 0.9f);   // 0x00441ED0  3F666666h x2
-        this->soundObjects[6]->slot7(1.0f);         // 0x00441EE0
-        this->soundObjects[6]->slot2(0x180);        // 0x00441EF0
-        this->soundObjects[6]->Stop();              // 0x00441EFB
+        this->soundObjects[6]->SetPitch(1.0f);         // 0x00441EE0
+        this->soundObjects[6]->SetFlags(0x180);        // 0x00441EF0
+        this->soundObjects[6]->StopSound();              // 0x00441EFB
         this->soundObjects[7]->SetVol(0.9f, 0.9f);   // 0x00441F10
-        this->soundObjects[7]->slot7(1.0f);         // 0x00441F20
-        this->soundObjects[7]->slot2(0x180);        // 0x00441F30
-        this->soundObjects[7]->Stop();              // 0x00441F3B
+        this->soundObjects[7]->SetPitch(1.0f);         // 0x00441F20
+        this->soundObjects[7]->SetFlags(0x180);        // 0x00441F30
+        this->soundObjects[7]->StopSound();              // 0x00441F3B
         this->soundObjects[8]->SetVol(0.9f, 0.9f);   // 0x00441F50
-        this->soundObjects[8]->slot7(1.0f);         // 0x00441F60
-        this->soundObjects[8]->slot2(0x180);        // 0x00441F70
-        this->soundObjects[8]->Stop();              // 0x00441F7B
+        this->soundObjects[8]->SetPitch(1.0f);         // 0x00441F60
+        this->soundObjects[8]->SetFlags(0x180);        // 0x00441F70
+        this->soundObjects[8]->StopSound();              // 0x00441F7B
     }
 
     // ---- 0x00441F82..0x0044203B  PHASE 8: base init, shield hook, physics reset ----

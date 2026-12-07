@@ -109,8 +109,8 @@ void cStartLightsManager::End()
     SetLightColour(2, 0);
     cStartLights *lights = &m_lights;
     lights->Shutdown();
-    m_sounds[0]->Stop();
-    m_sounds[1]->Stop();
+    m_sounds[0]->StopSound();
+    m_sounds[1]->StopSound();
 }
 
 #include "Lighting.h"   // cLight::SwitchLight 0x004bed30 (oracle-attested, byte-DONE in src/lighting)

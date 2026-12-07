@@ -3,7 +3,9 @@
 #include "LegoBricks.h"   // cGeneralStatic::RealDtor 0x004a3db0 (the real base dtor body)
 
 #include "WeaponPickups.h"
-#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15)
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem / SfxAddSound / SfxGetSound / StopSound
+#include "SoundEffect.h"     // cSoundEffect (m_sound)
+#include "InitSoundEffect.h" // sInitSoundEffect (the 0x118 registration block)
 #include "FileName.h"         // sDirectoryName (0x80) -- the second function-local static in InitialiseObject
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -126,71 +128,10 @@ cWeaponPickup::~cWeaponPickup()
 extern char g_wpSpawnName[];         // 0x00575920 -- the spawn object's registered name
 extern char g_wpFxName[];            // 0x00542a2c -- static #1 (String24)
 extern char g_wpFxDir[];             // 0x00548b64 -- static #2 (sDirectoryName)
-extern char g_wpSoundName[];         // 0x0053ea54 -- the sound name assigned into the init struct
 
 // The 0x180 spawn object, identical to BonusGamePickups.cpp's view (SAME ctor 0x004cce10).
 // [TU-LOCAL INVENTED VIEW -- the ctor has no row and no oracle line.]
 
-// The sound object cSoundInterface slot 17 hands back, stored at this+0xcc. ShutDownObject already
-// passes that same field to StopSound (typed int there) -- a pointer either way, so the views agree.
-// [TU-LOCAL INVENTED VIEW.]
-struct sWpSound {
-    virtual void v0(); virtual void v1();
-    virtual void SetFlags(int f);               // slot 2  (vtbl+0x08)
-    virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void SetPair(float a, float b);     // slot 6  (vtbl+0x18)
-    virtual void SetOne(float a);               // slot 7  (vtbl+0x1c)
-    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13();
-    virtual void Start();                       // slot 14 (vtbl+0x38)
-};
-
-// cSoundInterface reached at two slots the SPINE header carries only as placeholders (vp13/vp17). Kept
-// TU-LOCAL rather than renaming them in include/SoundInterface.h: that header is the spine, and a
-// signature change there would oblige a re-verify of every dependent TU for one function's benefit.
-struct sWpSoundSys {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12();
-    virtual void Configure(void *init, void *owner, int mode);    // slot 13 (vtbl+0x34)
-    virtual void v14(); virtual void v15(); virtual void v16();
-    virtual sWpSound *Acquire(void *owner, const String24 *name); // slot 17 (vtbl+0x44)
-};
-
-// The 0x118-byte block built on the frame and handed to sound-system slot 13. Field offsets are exact
-// (every one is a real store in the body); the NAMES are descriptive only.
-// [TU-LOCAL INVENTED VIEW -- no row, no oracle line. `name` is a real String24 member because the OG
-//  default-constructs exactly that one slot (+0xb0) and no other, which is what an implicit default
-//  ctor over a single ctor-bearing member produces.]
-struct sInitPickupFX {
-    String24        a;        // +0x00  copied from [this+0x10]
-    String24        b;        // +0x18  copied from static #1
-    sDirectoryName  dir;      // +0x30  copied from static #2 (0x80 = the rep movsd count of 0x20 dwords)
-    String24        name;     // +0xb0  default-constructed, then assigned from a temporary
-    float f0, f1, f2;         // +0xc8 +0xcc +0xd0   1.0f each
-    int   z0;                 // +0xd4  0
-    int   o0, o1;             // +0xd8 +0xdc  1 each
-    int   n5;                 // +0xe0  5
-    float f30;                // +0xe4  30.0f
-    float f150;               // +0xe8  150.0f
-    int   tail[11];           // +0xec .. +0x114  eleven zeroes from the shared edi
-    // [inferred] inline ctor: PS2 0x2e0800 copy-constructs a/b/dir straight from the sources (no default
-    // ctor calls for them), default-constructs only `name`, then stores the scalars and the eleven zeroes.
-    sInitPickupFX(const String24 &a_, const String24 &b_, const sDirectoryName &d_)
-        : a(a_), b(b_), dir(d_)
-    {
-        o0 = 1; o1 = 1;
-        f0 = 1.0f; f1 = 1.0f; f2 = 1.0f;
-        z0 = 0;
-        n5 = 5;
-        f30 = 30.0f;
-        f150 = 150.0f;
-        tail[0] = 0; tail[1] = 0; tail[2] = 0; tail[3] = 0; tail[4] = 0; tail[5] = 0;
-        tail[6] = 0; tail[7] = 0; tail[8] = 0; tail[9] = 0; tail[10] = 0;
-    }
-};
-typedef char _chk_sInitPickupFX[(sizeof(sInitPickupFX) == 0x118) ? 1 : -1];
 
 void cWeaponPickup::InitialiseObject()
 {
@@ -198,31 +139,27 @@ void cWeaponPickup::InitialiseObject()
         m_spawn = new cGeneralMobile(eObjType(8), g_wpSpawnName);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 
-        sWpSoundSys *sys = (sWpSoundSys *)cSoundInterface::GetSoundSystem(1);
+        cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
 
+        // PS2 0x2e0800: the two function statics are a String24 and an sFileName (__ct__9sFileNameFPCc).
         static String24 s_fxName(g_wpFxName);
-        static sDirectoryName s_fxDir(g_wpFxDir);
+        static sFileName s_fxFile(g_wpFxDir);
 
-        sInitPickupFX init(m_objName, s_fxName, s_fxDir);
-        init.name = String24(g_wpSoundName);
+        // sInitSoundEffect (LR2.MAP ctor; layout 0x118): name, file, owner, flagsD8 = 1, all else default --
+        // the default group is String24("Empty"), the temp-then-copy PS2 shows at +0xb0.
+        sInitSoundEffect init(s_fxName, s_fxFile, m_objName, 1);
 
-        sys->Configure(&init, this, 0);
-        m_sound = sys->Acquire(this, &s_fxName);
+        sys->SfxAddSound(&init, this, 0);
+        m_sound = sys->SfxGetSound(this, &s_fxName);
 
-        sWpSound *snd = m_sound;
-        snd->SetPair(1.0f, 1.0f);
-        snd->SetOne(1.0f);
-        snd->SetFlags(0x80);
-        snd->Start();
+        m_sound->SetVol(1.0f, 1.0f);
+        m_sound->SetPitch(1.0f);
+        m_sound->SetFlags(0x80);
+        m_sound->StopSound();      // slot 14 (PS2 +0x40 = StopSound in the cPS2SoundEffect table)
 
-        cAtomPhysics *node = this;
-        Vector *p = node->GetPosition();
-        Vector v;
-        v.x = p->x;
-        v.y = p->y;
-        v.z = p->z;
+        Vector v = *GetPosition();   // PS2: three word copies, then y + 0.5
         v.y = v.y + 0.5f;
-        node->SetPosition(v);
+        SetPosition(v);
     }
 
     ((cGeneralStatic *)this)->InitialiseObject();
@@ -383,7 +320,7 @@ void cWeaponPickup::UpdateFloatingBrick(float dt)
 //  which calls it and then immediately calls SetStatus(3). Reads as PlayPickupSound(); NOT claimed.]
 void cWeaponPickup::PlayPickupSound()
 {
-    m_sound->v13();
+    m_sound->StartSound();
 }
 
 // ---------------------------------------------------------------------------------------------------
