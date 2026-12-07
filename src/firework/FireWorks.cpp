@@ -380,11 +380,11 @@ void cFireWork::SetNextTrailParticle(Vector pos)
     cParticle *p = m_trail[m_nextTrail];
     m_nextTrail = m_nextTrail + 1;
 
-    // Second SHORT stream (cRandomWrapper::b1 @+0x34), PS2 0x348750: state = inc + state * mult. The increment
-    // is the LEFT operand so it is loaded BEFORE the multiply, as in the OG.
+    // Second SHORT stream (cRandomWrapper::b1 @+0x34), PS2 0x348750: state = inc + state * mult, assigned to
+    // the member and READ BACK (as on the PS2) -- that is what splits the OG's `mov edx,[eax+4]; add ecx,edx`.
     sRStreamShort &r = cRandomWrapper::GetRandomWrapper()->b1;
-    unsigned int s = r.m_inc + r.m_state * r.m_mult;
-    r.m_state = s;
+    r.m_state = r.m_inc + r.m_state * r.m_mult;
+    unsigned int s = r.m_state;
     s = s & 0x7f;                               // masked IN PLACE, so the AND stays 32-bit
 
     if (m_nextTrail >= 0x100)
@@ -397,16 +397,14 @@ void cFireWork::SetNextTrailParticle(Vector pos)
     col.a = 0xff;
 
     if (p != 0) {
-        *(cBGRA *)&p->m_tint = col;
-        p->m_user58 = 0.0f;
+        *(cBGRA *)&p->m_tint = col;   // RAW until cParticle::m_tint is a cBGRA (journal particle-tint-bgra)
+        // Store order from PS2 0x348750: f4c, live, f54, user58, pos, vel.
         p->m_f4c = DAT_005790d4;
-        p->m_pos = pos;
-        // The OG zeroes the incoming `pos` slots and reads them straight back, so the source REUSES the
-        // by-value parameter as the zero velocity rather than declaring a second Vector.
-        pos = Vector(0.0f, 0.0f, 0.0f);
-        p->m_vel = pos;
         p->m_live = 1;
         p->m_f54 = 0.15f;
+        p->m_user58 = 0.0f;
+        p->m_pos = pos;
+        p->m_vel = Vector(0.0f, 0.0f, 0.0f);
     }
 }
 

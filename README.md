@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **16.3 %** of game code bytes `#####.........................`  
+Byte-identical: **16.4 %** of game code bytes `#####.........................`  
 Byte-identical: **33.7 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,432 (33.7 %) | 172,696 (16.3 %) |
+| Byte-identical with the original | 2,433 (33.7 %) | 172,882 (16.4 %) |
 | Reimplemented, accepted near-match | 95 | 24,394 |
-| Written, not yet byte-identical | 733 | 328,011 |
+| Written, not yet byte-identical | 732 | 327,825 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -135,7 +135,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
-| `src/firework/FireWorks.cpp` | 14/17 | 24.4 % |
+| `src/firework/FireWorks.cpp` | 15/17 | 29.8 % |
 | `src/flare/cFlare.cpp` | 7/9 | 53.0 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |

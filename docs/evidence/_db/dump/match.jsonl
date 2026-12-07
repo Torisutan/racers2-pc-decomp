@@ -1699,6 +1699,7 @@
 [4670208, "src/firework/FireWorks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:33:02", null]
 [4670288, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/firework/FireWorks.cpp:770 char *b = (char *)this;"]
 [4672944, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/firework/FireWorks.cpp:403 *(int *)(q + 0x58) = 0;"]
+[4672944, "src/firework/FireWorks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T08:24:33", null]
 [4675792, "src/firework/FireWorks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/firework/FireWorks.cpp:126 cFireWork::Render", "2026-11-27T09:05:49", null]
 [4675792, "src/firework/FireWorks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:33:03", null]
 [4675840, null, null, null, null, null, null, "FLOOR-RAW", "rematch_rows", "2026-12-03T21:04:56", "CHARARITH (widened ratchet 03.12.2026): *p + 0x50"]
