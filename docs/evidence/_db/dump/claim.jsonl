@@ -1,8 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:BuilderCommon.h", "opus-lead", null, "2026-12-07T16:40:32", "2026-12-07T19:10:32"]
-["hdr:CarBuilderManager.h", "opus-lead", null, "2026-12-07T16:40:35", "2026-12-07T19:10:35"]
-["hdr:IntConstants.h", "opus-lead", null, "2026-12-07T16:40:39", "2026-12-07T19:10:39"]
-["src/builder/BuilderCommon.cpp", "opus-lead", null, "2026-12-07T16:39:20", "2026-12-07T19:09:20"]
-["src/carbuilder/CarBuilderManager.cpp", "opus-lead", null, "2026-12-07T16:40:43", "2026-12-07T19:10:43"]
-["src/characterbuilder/CharacterBuilder.cpp", "opus-lead", null, "2026-12-07T16:40:50", "2026-12-07T19:10:50"]
-["src/data/IntConstants.cpp", "opus-lead", null, "2026-12-07T16:40:47", "2026-12-07T19:10:47"]
