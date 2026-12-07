@@ -660,15 +660,12 @@ void cCarBuilderManager::SetBricksLeftText()
 // Head: mode@+0 = 0, two handles @+4/+8 = -1, @+0x14 = 0. Twin of cCharacterBuilderManager's ctor
 // (0x00463ec0), same shape at different offsets. Body-confirmed vs PS2 0x26d220.
 // The two embedded members are constructed by the member-initialiser list (m_overlays default, m_menu(800)).
-// NOTE the OG stores the four head words BEFORE constructing them; a C++ ctor constructs members first, so
-// this REIMPL body differs in store order only (not a byte-match candidate).
+// The OG stores the four head words BEFORE constructing m_overlays/m_menu: they are mem-initialisers of the
+// earlier-declared members, which C++ runs in declaration order (60.6, was 48.4 as body stores). Residual:
+// the OG feeds the head zeros as immediates and splits the later zero/-1 stores over separate registers.
 cCarBuilderManager::cCarBuilderManager()
-    : m_menu(800)
+    : m_mode(0), m_world(-1), m_state(-1), m_i14(0), m_menu(800)
 {
-    m_mode = 0;
-    m_world = -1;
-    m_state = -1;
-    m_i14 = 0;
     m_ambientSlot = -1;
     m_minifigSlot = -1;
     m_cameraSlot[0] = -1;

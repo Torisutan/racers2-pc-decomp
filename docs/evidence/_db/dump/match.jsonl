@@ -1552,6 +1552,7 @@
 [4608528, "src/characterbuilder/CharacterBuilder.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/characterbuilder/CharacterBuilder.cpp:84 cCharacterBuilderManager::InitScrollingState", "2026-11-27T09:05:49", null]
 [4608528, "src/characterbuilder/CharacterBuilder.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:26:29", null]
 [4618992, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/carbuilder/CarBuilderManager.cpp:669 char *base = (char *)this;"]
+[4618992, "src/carbuilder/CarBuilderManager.cpp", "base", null, null, 60.6, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T06:46:22", "raw-free (stale FLOOR-RAW). Head words as mem-initialisers (OG stores them before the member ctors) 48.4->60.6; residual constant-register split (head zeros immediate; texts zeros in ecx/edx; camera -1 via eax copy)."]
 [4619696, null, null, null, null, null, null, "FLOOR-RAW", "manual", "2026-11-30T16:35:45", "User ruling 30.11.2026: hand-written vtable store is RAW; byte-identical vs golden, needs a real virtual hierarchy. Postponed."]
 [4619696, "src/brick/BrickBuilder.cpp", "sp5", "/nologo /c /O2 /Ob2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T16:10:14", null]
 [4619744, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:72 cCarBuilderManager::LoadWheelModels", "2026-11-27T09:05:49", null]
