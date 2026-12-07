@@ -237,3 +237,15 @@ void cRenderObject::SetFading(int fade)
         m_fadeFar = 8192.0f;
     }
 }
+
+// 0x004aa3c0 -- LR2.MAP names the PS2 sibling cRenderObject::SetDistanceScalar(float,float) at 0x0020da60.
+// The PC caller invokes this as a two-float free entry (no `this`); the named global spelling is inferred.
+void SetDistanceScalar(float scalar, float reference)
+{
+    if (scalar < reference) {
+        float scale = reference / scalar;
+        cRenderObject::DistanceScalar = scale * scale;
+    } else {
+        cRenderObject::DistanceScalar = 0.0f;
+    }
+}

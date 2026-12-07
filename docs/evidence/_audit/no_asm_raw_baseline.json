@@ -187,10 +187,6 @@
    "CHARARITH": 2,
    "OFFSET": 13
   },
-  "src/models/Models.cpp": {
-   "CHARARITH": 3,
-   "OFFSET": 33
-  },
   "src/network/Network.cpp": {
    "ADDR": 1
   },

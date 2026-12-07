@@ -20,3 +20,4 @@ void cCinematicSpline::SetSpline(cSpline *s)
     spline = s;
     s->CalculateSplineLength();
 }
+

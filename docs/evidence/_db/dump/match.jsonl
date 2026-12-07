@@ -2450,6 +2450,7 @@
 [4891232, "src/renderobject/RenderObject.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:15:38", null]
 [4891488, "src/renderobject/RenderObject.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/renderobject/RenderObject.cpp:233 cRenderObject::SetFading", "2026-11-27T09:05:49", null]
 [4891488, "src/renderobject/RenderObject.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:15:39", null]
+[4891584, "src/renderobject/RenderObject.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-07T13:11:32", "SP5 14/14, 100% skeleton and CF; reloc addends verified; formula from PC disassembly and MAP name"]
 [4891952, "src/object/ObjectRendering.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/object/ObjectRendering.cpp:146 cObject::DeleteRenderObject", "2026-11-27T09:05:49", null]
 [4891952, "src/object/ObjectRendering.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T10:56:52", "cObject spine 27.11.2026"]
 [4891968, "src/object/ObjectRendering.cpp", "sp5", null, null, 80.0, 100.0, "FLOOR-NEAR-REJECT", null, "2026-12-05T17:01:23", "Typed PAL visibility algorithm incl IEEE sign-bit point helper. Five source forms: early78.9,nested74.2,wrapped57.2,inline44.6,typed-local80.0; SP5/base/rtm146/183,182ours CF100; pack163/183,180ours89.8%. Not accepted."]
