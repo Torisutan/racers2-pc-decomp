@@ -1934,6 +1934,7 @@
 [4704128, "src/events/ScriptActor.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T17:35:14", null]
 [4704368, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/events/ScriptActor.cpp:341 ((cSplineSkeleton *)*(void **)((char *)this + 0x7c))->SetSplineAndSkeleton(spline, *(cSkeleton **)th"]
 [4704368, "src/events/ScriptActor.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 81.5, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-07T15:42:35", "07.12.2026 de-rawed onto real members (m_actorType/m_faceTexturesRequired/m_minifig/m_expr*, cLegoSkeleton::m_minifig, cLegoNormalRacer::m_miniFig->skeleton, cCheckPointObjectInfo::m_i3c); byte-neutral."]
+[4704368, "src/events/ScriptActor.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T18:56:14", null]
 [4704512, "src/events/ScriptActor.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptActor.cpp:341 cScriptActor::StartMotion", "2026-11-27T09:05:49", null]
 [4704512, "src/events/ScriptActor.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:03:43", null]
 [4704560, "src/events/ScriptActor.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptActor.cpp:352 cScriptActor::StopMotion", "2026-11-27T09:05:49", null]

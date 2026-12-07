@@ -105,16 +105,9 @@ void cLoadingScreensManager::Begin(int mode)
     // Plain indexed stores: VC6 strength-reduces the three arrays onto ONE pointer itself (the OG's
     // [esi-0x18] / [esi-4] / [esi+0x10]); no hand-written cross-member walk is needed (measured 03.12.2026).
     for (int i = 0; i < 5; i++) {
-        cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
-        // Stream fields indexed as unsigned int[] (sRStreamFull stays opaque -- see Random.h):
-        // [0]=mult [1]=inc [2]=bias(1.0f) [3]=mask(mantissa) [4]=state.
-        unsigned int *c = (unsigned int *)&r->a1;   // the 2nd full stream
-        unsigned int s = c[0] * c[4] + c[1];
-        c[4] = s;
-        union { unsigned int u; float f; } bits;
-        bits.u = (c[3] & s) | c[2];
-        m_brickRand[i] = bits.f - 1.0f;
-        m_brickPhase[i] = bits.f - 1.0f;
+        float f = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+        m_brickRand[i] = f;
+        m_brickPhase[i] = f;
         m_brick3c[i] = 0;
     }
 

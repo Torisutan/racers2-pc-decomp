@@ -1758,13 +1758,7 @@ void cLegoCar::SetFeedback(float amount)
                 if (v > 1.0f)
                     v = 1.0f;
 
-                char *rw = (char *)cRandomWrapper::GetRandomWrapper();
-                int   mul = *(int *)(rw + 0x24);
-                char *st  = rw + 0x14;
-                int   x   = mul * *(int *)st + *(int *)(st + 4);
-                *(int *)(st + 0x10) = x;
-                int   bits = (x & *(int *)(st + 0xc)) | *(int *)(st + 8);
-                if (*(float *)&bits - 1.0f > 0.5f)
+                if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.5f)
                     v = v * -1.0f;
 
                 ((sFeedbackDevice *)*(char **)(racer + 0x1f0))->SetC_34(v);

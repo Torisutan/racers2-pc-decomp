@@ -170,16 +170,10 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     // cScriptActor::SetNextExpression, the OG reads the MULTIPLIER through the UNBIASED wrapper pointer and
     // only then biases the base by 20 == &a1; the masked state OR'd with the bias reinterprets as a float in
     // [1,2), which is rescaled here to [0,0.5).
-    cRandomWrapper *rw = cRandomWrapper::GetRandomWrapper();
-    unsigned int m = ((unsigned int *)rw)[5];   // rw+0x14 == a1.mult, via the UNBIASED pointer
-    unsigned int *st = (unsigned int *)&rw->a1;
-    unsigned int s = m * st[4] + st[1];
-    st[4] = s;
-    union { unsigned int u; float f; } bits;
-    bits.u = (st[3] & s) | st[2];
+    float r = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
     *(float *)(q + 0x50) = 0.5f;
     *(int *)(q + 0x54) = i;
-    *(float *)(q + 0x4c) = (bits.f - 1.0f) * 0.5f;
+    *(float *)(q + 0x4c) = r * 0.5f;
     return i;
 }
 

@@ -293,11 +293,9 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
     float *bl = (float *)(b + 0xf4);
     int k = 5;
     do {
-        unsigned *s = (unsigned *)((char *)cRandomWrapper::GetRandomWrapper() + 0x14);
-        s[4] = s[4] * s[0] + s[1];
-        unsigned bits = (s[4] & s[3]) | s[2];
+        float r = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
         bl--;
-        bl[1] = (*(float *)&bits - 1.0f) * (g_3pt14159274_530b84 + g_3pt14159274_530b84);
+        bl[1] = r * (g_3pt14159274_530b84 + g_3pt14159274_530b84);
     } while (--k);
 
     SwitchVisOnOff(flag);                           // 0x00439b50

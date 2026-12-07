@@ -876,17 +876,11 @@ void cBonusGameManager::DropAllPickups()
                 vel.y = speed;
             }
             {
-                unsigned *s = (unsigned *)((char *)cRandomWrapper::GetRandomWrapper() + 0x14);
-                s[4] = s[4] * s[0] + s[1];
-                bits = (s[4] & s[3]) | s[2];
-                float t = (*(float *)&bits - 1.0f - 0.5f) * g_10_534570;
+                float t = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * g_10_534570;
                 vel.x = t + t;
             }
             {
-                unsigned *s = (unsigned *)((char *)cRandomWrapper::GetRandomWrapper() + 0x14);
-                s[4] = s[4] * s[0] + s[1];
-                bits = (s[4] & s[3]) | s[2];
-                float t = (*(float *)&bits - 1.0f - 0.5f) * g_10_534570;
+                float t = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * g_10_534570;
                 vel.z = t + t;
             }
 

@@ -397,16 +397,7 @@ void cScriptActor::SetNextExpression(int expr, float t)
 
     if (expr == 8 || expr == 9) {
         m_expr74 = 0;
-        cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
-        // Stream fields are indexed as unsigned int[] (sRStreamFull stays opaque -- see Random.h):
-        // [0]=mult [1]=inc [2]=bias(1.0f) [3]=mask(mantissa) [4]=state.
-        unsigned int s = ((unsigned int *)r)[9];    // r+0x24 == a1.state, read via the UNBIASED wrapper ptr
-        unsigned int *c = (unsigned int *)&r->a1;   // OG then biases the base by 20 == &a1, the 2nd full stream
-        s = s * c[0] + c[1];
-        c[4] = s;
-        union { unsigned int u; float f; } bits;
-        bits.u = (c[3] & s) | c[2];
-        m_expr78 = (bits.f - 1.0f) * 0.2f + 0.1f;
+        m_expr78 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.2f + 0.1f;
         m_minifig->PickExpression(0);
     } else {
         m_minifig->PickExpression(expr);
