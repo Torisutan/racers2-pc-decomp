@@ -2096,6 +2096,7 @@
 [4785520, "src/weapons/WeaponsManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponsManager.cpp:139 cWeaponsManager::DestroyAllWeaponsForThisGame", "2026-11-27T09:05:49", null]
 [4785520, "src/weapons/WeaponsManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:37:41", null]
 [4785824, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponsManager.cpp:460 int n = *(int *)((char *)this + 0x58);"]
+[4785824, "src/weapons/WeaponsManager.cpp", "base", null, null, 80.6, null, "FLOOR-RAW", "opus-lead", "2026-12-07T02:12:35", "still raw: cWMChildGive vtable view + (cLegoWeapon*) casts stand in for the virtual cLegoWeapon::ActivateWeapon (slot 22). Blocked on making ActivateWeapon virtual in LegoWeapon.h (journal legoweapon-activate-virtual). Residue beyond that: loop counter/pointer regalloc."]
 [4786160, "src/weapons/WeaponsManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponsManager.cpp:130 cWeaponsManager::DeActivateAllWeapons", "2026-11-27T09:05:49", null]
 [4786160, "src/weapons/WeaponsManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:37:42", null]
 [4790880, "src/mech/StomperMech.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/mech/StomperMech.cpp:20 cLegoStomperMech", "2026-11-27T09:05:49", null]
