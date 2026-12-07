@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:BrickBuilder.h", "opus-lead", null, "2026-12-07T18:04:41", "2026-12-07T20:34:41"]
-["hdr:CarBuilderManager.h", "opus-lead", null, "2026-12-07T18:04:14", "2026-12-07T20:34:14"]
-["src/carbuilder/CarBuilderManager.cpp", "opus-lead", null, "2026-12-07T18:04:10", "2026-12-07T20:34:10"]
