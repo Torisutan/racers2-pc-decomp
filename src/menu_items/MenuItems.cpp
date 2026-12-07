@@ -519,18 +519,20 @@ void cOnOff::End()
 // siblings are not.
 void cOnOff::FindMaxOnOffStringBounds(sPoint &mn, sPoint &mx)
 {
-    // The four seed constants are written through a FUNCTION-SCOPE sPoint temp, not stored as
-    // immediates: the OG does `mov [esp+0x18],1.0f; mov eax,[esp+0x18]; mov [edi],eax`. The giveaway is
-    // that those temp slots are the very ones GetStringBounds later writes its second out-param into --
-    // MSVC reuses the same local, so `b` must be declared at function scope and seeded here.
-    sPoint a, b;
-    b.x = 1.0f;
-    b.y = 1.0f;
-    mn = b;
-    b.x = 0.0f;
-    b.y = 0.0f;
-    mx = b;
+    // Seeds go through an sPoint temp (OG: `mov [esp+0x18],1.0f; mov eax,[esp+0x18]; mov [edi],eax`); the
+    // measured bounds are loop-scoped (PS2 0x2a9740 holds exactly the four floats of a/b). NEAR-OK 90.1:
+    // the OG gives the seed temp the SECOND out-param's slot (+0x18), VC6 here gives it the first (+0x10).
+    // Seeding through b (function-scope a, b) gets the temp slot right but swaps a/b: 77.8. [unevidenced
+    // scoping: the PS2 seeds are direct stores, so the temp's scope is not attested.]
+    sPoint t;
+    t.x = 1.0f;
+    t.y = 1.0f;
+    mn = t;
+    t.x = 0.0f;
+    t.y = 0.0f;
+    mx = t;
     for (int i = 0; i < 2; i++) {
+        sPoint a, b;
         // `test ebx,ebx; sete cl` -- the caption id is (i == 0), so caption 1 is measured first.
         m_text->SetText(i == 0, 1, 0.0f);
         m_text->GetStringBounds(a, b);
