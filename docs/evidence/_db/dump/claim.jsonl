@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/battle/BattleControl.cpp", "opus-lead", null, "2026-12-07T07:02:34", "2026-12-07T09:32:34"]
-["src/bonusgame/BonusGamesCommon.cpp", "opus-lead", null, "2026-12-07T07:02:37", "2026-12-07T09:32:37"]
-["src/events/ScriptedEventList.cpp", "opus-lead", null, "2026-12-07T07:02:40", "2026-12-07T09:32:40"]
-["src/file/FileSupportGeneric.cpp", "opus-lead", null, "2026-12-07T07:02:43", "2026-12-07T09:32:43"]
-["src/parser/AsciiParser.cpp", "opus-lead", null, "2026-12-07T07:02:50", "2026-12-07T09:32:50"]
