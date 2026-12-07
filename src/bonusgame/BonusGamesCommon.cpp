@@ -1092,11 +1092,10 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f
 
 void cBonusGameManager::LoadPickups()
 {
-    char *tp = (char *)this;
     char name[16];
 
     m_numPickups = 0;
-    for (;;) {
+    while (1) {
         sprintf(name, "pickup%i", m_numPickups);
         cObject *obj = EnsureGetcObject(String24(name), 0, 0);
         if (obj == 0)
@@ -1107,7 +1106,7 @@ void cBonusGameManager::LoadPickups()
     }
 
     cObject *marker = EnsureGetcObject(String24("target"), 1, 0);
-    m_markerPos = *(const Vector *)((cBGMapNode *)((char *)marker + 0x58))->GetPosition();
+    m_markerPos = *((cGeneralStatic *)marker)->GetPosition();
 }
 
 // ---------------------------------------------------------------------------------------------------

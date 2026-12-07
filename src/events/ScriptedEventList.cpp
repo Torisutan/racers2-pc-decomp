@@ -420,10 +420,10 @@ cEventList *cEventList::Create(sFileName &name)
     int i = 0;
     cEventList **p = m_pListsLoaded;
     if (m_numLoaded > 0) {
-        for (;;) {
+        while (1) {
             char *c = (char *)p[0] + 0xa40;
             int j = 0;
-            for (;;) {
+            while (1) {
                 char raw = n[j];
                 char b = *c;
                 char a = raw;

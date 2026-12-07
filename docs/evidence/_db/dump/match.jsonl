@@ -2227,6 +2227,7 @@
 [4816720, null, null, null, null, null, null, "FLOOR-RAW", "rematch_rows", "2026-12-03T21:04:58", "CHARARITH (widened ratchet 03.12.2026): hud10c + off"]
 [4816720, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:07:05", null]
 [4817184, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:1140 char *tp = (char *)this;"]
+[4817184, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T07:07:28", null]
 [4817360, null, "base", null, null, 79.4, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=4, T5 skeleton>=90"]
 [4818800, "src/bonusgame/SandyBonusGame.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/SandyBonusGame.cpp:671 cSandyBonusGame::StateActive", "2026-11-27T09:05:49", null]
 [4818800, "src/bonusgame/SandyBonusGame.cpp", "base", null, null, null, null, "BYTE-OK", "match_function_2", "2026-12-03T10:17:14", "raw-free (m_countdownIdx +0xf0); byte-identical, targets CLEAN; rematch_rows obj_label NO-RESULT -> recorded by hand"]

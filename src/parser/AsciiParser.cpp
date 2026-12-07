@@ -102,7 +102,7 @@ void cAsciiParser::GetNextString(char *&pos, char *end, char *out,
     int iVar4;
     int n = 0;
     int started = 0;
-    for (;;) {
+    while (1) {
         p = pos;
         if (p > end)
             goto done;

@@ -179,7 +179,7 @@ void cBattleManager::UpdateBattleInfo()
         } while (i < gpRaceData->m_numRacers);
     }
     int place = 1;
-    for (;;) {
+    while (1) {
         int best  = 0;
         int found = 0;
         int k     = 0;

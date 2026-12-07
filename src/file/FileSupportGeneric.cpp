@@ -354,7 +354,7 @@ int cFileCat::OpenReleaseFile(const char *name, int &slot, cFile *f)
             char *buf   = tmp.path;
             int   delta = (int)(rec - buf);
             int  *p     = (int *)buf;
-            for (;;) {
+            while (1) {
                 if (*p != *(int *)((char *)p + delta))
                     break;
                 p++;
