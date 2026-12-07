@@ -21,8 +21,6 @@
 #include "ControlInterface.h" // ReadController on the race input path
 // The checkpoint supervisor (declared-only) — held at +0x64 of g_raceMgr @0x00554474, NOT of the 0x00554478 slot (that is the cBattleManager singleton).
 #include "CheckPoint.h"   // cCheckPointSupervisor spine (ChangeRegisteredObject)
-struct cCPHolder { char pad[0x64]; cCheckPointSupervisor *cp; };  // its +0x64 = the checkpoint supervisor
-// 0x00554474 is ONE object; the `((cCPHolder *)g_raceMgr)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "RaceControl.h"   // g_raceMgr @0x00554474
 #include "PoolConstants.h"   // g_one52f2d0, g_two52f8a4 (2.0f), g_fifth52f6e4 (0.2f), g_five530930 (5.0f)
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0 (the physics tick length)
@@ -111,18 +109,14 @@ void cLegoRacer::FreezePlayer(int freeze)
 // cLegoRacer::ChangeCurrentMobile(from,to) — OG 0x4496d0. Outside game mode 3, re-register the racer's mobile
 // with the AI supervisor (@+0x88), and in mode 4 with the checkpoint supervisor; then point +0x1e8 at `to`.
 //
-// REIMPL — functional-equivalence floor (control-flow 100%, behaviorally exact; NOT byte-identical, no golden).
-// The OG pins `from`→EBX and `to`→ESI in callee-saved regs across both ChangeRegisteredObject calls (3 pushed
-// regs); every vendored VC6 backend (base/sp5/pack/pack5/rtm — all 80.0%, invariant) instead reloads them from
-// their stack slots and saves only EDI. A whole-function register-coloring divergence not controllable from C.
+// PS2 0x289fd0 shape: one shared m_mobile store after the mode-gated re-registrations (the old early-return
+// copy was the "register-coloring floor"); the checkpoint supervisor is cRaceManager::m_checkPoints.
 void cLegoRacer::ChangeCurrentMobile(cGeneralMobile *from, cGeneralMobile *to)
 {
     if (gTheGameManager.m_gameMode != 3) {
         m_aiSupervisor->ChangeRegisteredObject(from, to);
         if (gTheGameManager.m_gameMode == 4)
-            ((cCPHolder *)gTheGameManager.m_raceMgr)->cp->ChangeRegisteredObject(from, to);
-        m_mobile = to;
-        return;
+            gTheGameManager.m_raceMgr->m_checkPoints->ChangeRegisteredObject(from, to);
     }
     m_mobile = to;
 }

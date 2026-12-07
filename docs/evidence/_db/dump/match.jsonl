@@ -1135,6 +1135,7 @@
 [4494912, "src/racer/LegoRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/racer/LegoRacer.cpp:159 cLegoRacer::SetRacerControl", "2026-11-27T09:05:49", null]
 [4494912, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T15:27:24", null]
 [4495056, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/racer/LegoRacer.cpp:122 ((cAISupervisor *)F(0x88))->ChangeRegisteredObject(from, to);"]
+[4495056, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T02:33:12", null]
 [4495152, "src/racer/LegoRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/racer/LegoRacer.cpp:384 cLegoRacer::StartSequenceInitiated", "2026-11-27T09:05:49", null]
 [4495152, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T15:27:26", null]
 [4495184, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/racer/LegoRacer.cpp:664 char *b = (char *)this;"]
