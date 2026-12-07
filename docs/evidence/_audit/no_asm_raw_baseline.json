@@ -255,6 +255,9 @@
   "src/viz/VisualizationObjects.cpp": {
    "ASM": 21
   },
+  "src/viz/VisualizationObjectsInternal.cpp": {
+   "CHARARITH": 1
+  },
   "src/water/Water.cpp": {
    "OFFSET": 11
   },

@@ -97,3 +97,26 @@ int vzTrianglePack::Overflow(int n)
 {
     return n + elementCount > buffer->numIndices / 3;
 }
+
+// cPrimitiveBuffer::StackTriangles(unsigned short*,int,int,int,int)  (OG 0x00502a90, 0xa0 bytes; PS2
+// StackTriangles__16cPrimitiveBufferFPUsiiii 0x002d4ad0, adjacent to vzTrianglePack::Build, its only caller).
+// Appends numTris triangles to the open index stream, rebased by baseVertex; reverseWinding swaps the last two
+// corners. The source triangles are walked by a RUNTIME byte stride (strideBytes), as on PS2.
+void cPrimitiveBuffer::StackTriangles(unsigned short *tris, int numTris, int baseVertex, int strideBytes,
+                                      int reverseWinding)
+{
+    int i = 0;
+    if (i < numTris) do {
+        if (reverseWinding == 0) {
+            *nextIndex++ = tris[0] + baseVertex;
+            *nextIndex++ = tris[1] + baseVertex;
+            *nextIndex++ = tris[2] + baseVertex;
+        } else {
+            *nextIndex++ = tris[0] + baseVertex;
+            *nextIndex++ = tris[2] + baseVertex;
+            *nextIndex++ = tris[1] + baseVertex;
+        }
+        i++;
+        tris = (unsigned short *)((char *)tris + strideBytes);
+    } while (i < numTris);
+}
