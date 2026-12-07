@@ -54,26 +54,21 @@ extern "C" void *memset(void *, int, unsigned);
 // cNameEntry::cNameEntry()  (OG 0x004243b0, 0x71 bytes; PS2 0x31f870) — construct the name-entry widget:
 // base cMenuItem(-1); init the cursor/selection scalars (+0x1e8/+0x1ec = -1.0f, +0x1f0/+0x1f4/+0x1f8 = -1);
 // store the cNameEntry vtable (over the base's); then zero the character grid (50 dwords @+0x104), the
-// +0x1cc/+0x1d0/+0x1d4 slots, and the two 8-entry arrays @+0x5c and @+0x7c. PC flattens the PS2's nested
-// zero loops into a single 50-count sweep (PC wins for bytes). Body-confirmed == PS2 ctor.
-// FLOOR (REIMPLEMENTED, no golden): 78.1% skeleton, 100% control-flow, behaviorally exact (invariant across
-// all 5 backends). Two reg-alloc/schedule residuals: (1) the OG hoists the rep-stosd count `mov ecx,50` above
-// the -1 scalar stores; MSVC materializes it at the loop. (2) the OG reuses the rep-stosd fill eax=0 for the
-// +0x1cc/+0x1d0/+0x1d4 stores then repurposes eax as the loop-2 pointer (forcing edx for the loop-2 fill);
-// MSVC colors the +0x1cc stores with a fresh edx. Ctor field-init banked-store floor class (cf. cRenderGroup).
-// 2026-12-04: the scalars are MEMBER INITIALIZERS (before the compiler's vptr store -- the OG's late
-// position); no hand vptr store now that cMenuItem is polymorphic.
+// +0x1cc/+0x1d0/+0x1d4 slots, and the two 8-entry arrays @+0x5c and @+0x7c. Body-confirmed == PS2 ctor.
+// NEAR-OK 93.8 (all 5 backends): written as the PS2 nested 5x10 grid loop + 3-count button loop (VC6 folds
+// the grid to rep stosd and reuses eax=0 for the buttons, fixing the old 78.1 "banked-store floor", which
+// was the hand-flattened pointer sweep). Residue: the OG hoists `mov ecx,50` above the +0x1f0 store.
+// The scalars are MEMBER INITIALIZERS (before the compiler's vptr store -- the OG's late position).
 cNameEntry::cNameEntry()
     : cMenuItem(-1), m_1e8(-1.0f), m_1ec(-1.0f), m_1f0(-1), m_1f4(-1), m_1f8(-1)
 {
+    // PS2 0x31f870 shape: nested 5x10 grid zero, then a 3-count button loop, then the 8-slot pair loop.
+    for (int r = 0; r < 5; r++)
+        for (int c = 0; c < 10; c++)
+            m_grid[r][c] = 0;
 
-    cTextString **p = m_grid[0];   // MSVC folds this counted zero-fill to rep stosd (eax=0 stays live)
-    for (int i = 0x32; i != 0; i--)
-        *p++ = 0;
-
-    m_buttons[0] = 0;
-    m_buttons[1] = 0;
-    m_buttons[2] = 0;
+    for (int b = 0; b < 3; b++)
+        m_buttons[b] = 0;
 
     for (int j = 0; j < 8; j++) {
         m_slots5c[j] = 0;

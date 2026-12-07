@@ -521,6 +521,7 @@
 [4342112, "src/mousecontrol/MouseControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/mousecontrol/MouseControl.cpp:21 intrinsic", "2026-11-27T09:48:06", null]
 [4342112, "src/mousecontrol/MouseControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T09:22:02", null]
 [4342704, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/nameentry/NameEntry.cpp:66 F(0x1e8) = 0xbf800000;"]
+[4342704, "src/nameentry/NameEntry.cpp", "base", null, null, 93.8, 100.0, "NEAR-OK", "accept_near", "2026-12-07T03:10:57", "NEAR-OK policy 27.11.2026: skel 93.8 regnorm 93.8 cf 100.0 changed 3/32 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 1, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4344592, "src/nameentry/NameEntry.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-05T15:01:00", null]
 [4344960, "src/nameentry/NameEntry.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/nameentry/NameEntry.cpp:143 cNameEntry::HighlightActiveChars", "2026-11-27T09:05:49", null]
 [4344960, "src/nameentry/NameEntry.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:04:36", null]
