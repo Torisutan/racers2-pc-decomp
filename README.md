@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **16.0 %** of game code bytes `#####.........................`  
+Byte-identical: **16.1 %** of game code bytes `#####.........................`  
 Byte-identical: **33.4 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,411 (33.4 %) | 169,536 (16.0 %) |
+| Byte-identical with the original | 2,412 (33.4 %) | 169,645 (16.1 %) |
 | Reimplemented, accepted near-match | 87 | 22,767 |
-| Written, not yet byte-identical | 762 | 332,798 |
+| Written, not yet byte-identical | 761 | 332,689 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -84,7 +84,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 11/15 | 20.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 12/25 | 15.2 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 9/14 | 40.9 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 10/14 | 44.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |

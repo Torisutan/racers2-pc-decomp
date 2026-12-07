@@ -46,31 +46,21 @@ void cCharacterBuilderManager::ReturnCamera()
 // cCharacterBuilderManager::ReturnLights()  (OG 0x00464bb0, 0x6d bytes; PS2 0x00271cf0) — return the 2 borrowed
 // directional lights (ids walked DOWN from @+0x2740, out ptrs at p[-2] @+0x2738/+0x2734) then the ambient light
 // (@+0x272c, id @+0x2730). Body-confirmed vs PS2 0x271cf0.
-// REIMPLEMENTED strength-reduction FLOOR (no golden), behaviorally exact. ~82% ALL backends. The OG keeps
-// esi as the sole induction var (the id ptr) and recomputes `lea edi,[esi-8]` (the out ptr) FRESH INSIDE the
-// guard; VC6 strength-reduces the out ptr (`p-2`, used twice/iter: arg + clear) into a PARALLEL walker
-// (persistent edi with `sub edi,4`) on every source shape (p[-2]; explicit in-guard local). Unlike cCarSelect
-// RemoveLights (where the out is used once and pack keeps the single walker), the 2-use out here defeats all
-// backends. No golden.
+// PS2 shape: indexed loop i = 1 down to 0 over the real member arrays (byte-identical; the old
+// walking-pointer version was a false strength-reduction floor).
 void cCharacterBuilderManager::ReturnLights()
 {
-    int *p = &m_lightIds[1];
-    int i = 2;
-    do {
-        if (*p != -1) {
-            cDirectionalLight **out = (cDirectionalLight **)(p - 2);   // transient (esi-8), computed in-guard
-            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(*out, *p);
-            *p = -1;
-            *out = 0;
+    for (int i = 1; i >= 0; i--) {
+        if (m_lightIds[i] != -1) {
+            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(m_lights[i], m_lightIds[i]);
+            m_lightIds[i] = -1;
+            m_lights[i] = 0;
         }
-        p = p - 1;
-        i = i - 1;
-    } while (i != 0);
+    }
     if (m_ambientId != -1) {
-        cAmbientLight **amb = &m_ambient;
-        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(*amb, m_ambientId);
+        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(m_ambient, m_ambientId);
         m_ambientId = -1;
-        *amb = 0;
+        m_ambient = 0;
     }
 }
 
