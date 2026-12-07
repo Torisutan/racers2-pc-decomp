@@ -1366,6 +1366,7 @@
 [4568512, "src/camera/CinematicCamera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T07:39:52", null]
 [4568528, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/camera/CinematicCamera.cpp:148 *(const void **)((char *)this + 0x80) = track;"]
 [4568672, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/camera/CinematicCamera.cpp:117 float dx = d.x - *(float *)((char *)this + 0x84);"]
+[4568672, "src/camera/CinematicCamera.cpp", "base", null, null, 97.4, 100.0, "NEAR-OK", "accept_near", "2026-12-07T02:05:01", "NEAR-OK policy 27.11.2026: skel 97.4 regnorm 97.4 cf 100.0 changed 2/38 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4569552, "src/cinematicdirector/CinematicDirector.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/cinematicdirector/CinematicDirector.cpp:27 auto_inline", "2026-11-27T09:48:06", null]
 [4569552, "src/cinematicdirector/CinematicDirector.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:07:17", null]
 [4569632, "src/cinematicdirector/CinematicDirector.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/cinematicdirector/CinematicDirector.cpp:78 cCinematicDirector::Instance", "2026-11-27T09:05:49", null]

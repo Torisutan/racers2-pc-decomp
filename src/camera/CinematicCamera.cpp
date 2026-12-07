@@ -119,13 +119,12 @@ float cCinematicCamera::GetTrackPosition(const Vector &pos)
     // v.x/v.y/v.z into [esp],[esp+4],[esp+8] UNMODIFIED and only then flds each slot and fsubs the
     // endpoint -- so the local is the vector itself. (The 2026-08-15 experiment named the
     // DIFFERENCES, which the x87 stack keeps in registers -- that is why it was inert.)
+    // The three differences go into a Vector built in one go: the OG computes all three before the
+    // first multiply (held on the x87 stack), which the constructor form reproduces; scalar locals let
+    // VC6 compute each difference late. Residue: one fld scheduled one slot later.
     Vector d = pos;
-    float dx = d.x - m_trackStart.x;
-    float dy = d.y - m_trackStart.y;
-    float dz = d.z - m_trackStart.z;
-    float t = (dx * m_trackDelta.x +
-               dy * m_trackDelta.y +
-               dz * m_trackDelta.z) * m_trackInvLenSq;
+    Vector e(d.x - m_trackStart.x, d.y - m_trackStart.y, d.z - m_trackStart.z);
+    float t = (e.x * m_trackDelta.x + e.y * m_trackDelta.y + e.z * m_trackDelta.z) * m_trackInvLenSq;
 
     if (t < g_zero52f2f0)
         return g_zero52f2f0;
