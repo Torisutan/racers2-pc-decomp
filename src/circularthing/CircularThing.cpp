@@ -7,6 +7,7 @@
 #include "PoolConstants.h"  // g_pi52fa20
 #include "OverlayTextures.h"   // cOverlayTextureManager::m_tex -- the icon texture records
 #include "Overlay.h"   // cOverlay::Free (0x4b2e00) — the elements of the four overlay arrays
+#include "MenuCtor.h"   // cMenuManager -- m_nextMenu / m_depth / m_stack[].item
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The overlay/text-string manager singleton (gOverlayMgr @0x00655228; see Overlay.h). Declared locally
@@ -501,37 +502,37 @@ void cCircularThing::GrabOverlays(int which)
 // class where byte-matching is not reachable. Reconstructed for functional equivalence.
 void cCircularThing::Update(float dt)
 {
-    if (*(int *)((char *)this + 0x84) != 0 && *(int *)((char *)this + 0x80) != 0) {
-        char *mm = ((char *)gTheGameManager.m_menuMgr);
-        int newMenu = *(int *)(mm + 0x1a0);
+    if (m_on != 0 && m_texturesLoaded != 0) {
+        cMenuManager *mm = gTheGameManager.m_menuMgr;
+        int newMenu = mm->m_nextMenu;
         int sel;
-        if (*(int *)(mm + 0x198) == 0)
+        if (mm->m_depth == 0)
             sel = -1;
         else
-            sel = *(int *)(mm + (*(int *)(mm + 0x198) * 5 + 0x14) * 4);
+            sel = mm->m_stack[mm->m_depth - 1].item;
 
         int cur = sel;
-        if (newMenu != *(int *)((char *)this + 0x98)) {
-            *(int *)((char *)this + 0xa4) = 1;
-            *(float *)((char *)this + 0xa8) = g_pt5_52fa2c;
-            SetUpFadeIcons(*(int *)((char *)this + 0x98));
-            *(int *)((char *)this + 0x8c) = *(int *)((char *)this + 0x88);
-            *(int *)((char *)this + 0x88) = SetUpIconsForMenu(newMenu);
-            *(int *)((char *)this + 0x90) = *(int *)((char *)this + 0x68 + cur * 4);
-            *(int *)((char *)this + 0xa0) = 0;
-            *(int *)((char *)this + 0x98) = newMenu;
+        if (newMenu != m_menu) {
+            m_fading = 1;
+            m_fadeTimer = g_pt5_52fa2c;
+            SetUpFadeIcons(m_menu);
+            m_prevIconCount = m_iconCount;
+            m_iconCount = SetUpIconsForMenu(newMenu);
+            m_angle = e[cur];
+            m_pulseTimer = 0;
+            m_menu = newMenu;
         }
 
         unsigned char fadeAlpha = 0;
         int alpha = 0;
-        if (*(int *)((char *)this + 0xa4) != 0) {   // cross-fade running
-            float ft = *(float *)((char *)this + 0xa8) - dt;
-            *(float *)((char *)this + 0xa8) = ft;
+        if (m_fading != 0) {   // cross-fade running
+            float ft = m_fadeTimer - dt;
+            m_fadeTimer = ft;
             if (ft <= g_zero52f2f0) {
-                *(int *)((char *)this + 0xa4) = 0;
-                ReturnOverlays(*(int *)((char *)this + 0x88) == 0, 0, 1);
+                m_fading = 0;
+                ReturnOverlays(m_iconCount == 0, 0, 1);
             }
-            float r = (g_one52f2d0 / g_pt5_52fa2c) * *(float *)((char *)this + 0xa8) * g_255_52f89c;
+            float r = (g_one52f2d0 / g_pt5_52fa2c) * m_fadeTimer * g_255_52f89c;
             if (r > g_zero52f2f0)
                 r = r + g_ctRound52f8a0;
             else
@@ -539,43 +540,39 @@ void cCircularThing::Update(float dt)
             alpha = (int)r;
             fadeAlpha = (unsigned char)alpha;
 
-            int *pp = (int *)((char *)this + 0x50);   // &d[0]; c[i]=pp[-6], d[i]=pp[0]
-            int cnt = 6;
-            do {
-                if (pp[-6] != 0)
-                    ((cOverlay *)pp[-6])->SetAlpha((unsigned char)alpha);
-                if (pp[0] != 0)
-                    ((cOverlay *)pp[0])->SetAlpha(fadeAlpha >> 1);
-                pp = pp + 1;
-                cnt = cnt - 1;
-            } while (cnt != 0);
+            for (int j = 0; j < 6; j++) {
+                if (c[j] != 0)
+                    c[j]->SetAlpha((unsigned char)alpha);
+                if (d[j] != 0)
+                    d[j]->SetAlpha(fadeAlpha >> 1);
+            }
 
             cur = sel;
-            if (*(int *)((char *)this + 0x8c) > 0 && *(int *)((char *)this + 0x88) == 0) {
-                if (*(int *)((char *)this + 0x18) != 0)
-                    ((cOverlay *)*(int *)((char *)this + 0x18))->SetAlpha((unsigned char)alpha);
-                if (*(int *)((char *)this + 0x34) != 0)
-                    ((cOverlay *)*(int *)((char *)this + 0x34))->SetAlpha(fadeAlpha >> 1);
+            if (m_prevIconCount > 0 && m_iconCount == 0) {
+                if (a[6] != 0)
+                    a[6]->SetAlpha((unsigned char)alpha);
+                if (b[6] != 0)
+                    b[6]->SetAlpha(fadeAlpha >> 1);
             }
         }
 
-        if (*(int *)((char *)this + 0x88) != 0) {
+        if (m_iconCount != 0) {
             int idx = cur;
             if (cur > -1 && cur < 6) {
-                float ang = *(float *)((char *)this + 0x68 + cur * 4);
+                float ang = e[cur];
                 while (ang < g_zero52f2f0) {
                     idx = idx + 1;
                     if (idx > 5)
                         idx = 0;
                     if (idx == cur)
                         break;
-                    ang = *(float *)((char *)this + 0x68 + idx * 4);
+                    ang = e[idx];
                 }
-                if (*(float *)((char *)this + 0x68 + idx * 4) >= g_zero52f2f0)
-                    *(int *)((char *)this + 0x94) = *(int *)((char *)this + 0x68 + idx * 4);
+                if (e[idx] >= g_zero52f2f0)
+                    m_targetAngle = e[idx];
             }
 
-            float diff = *(float *)((char *)this + 0x94) - *(float *)((char *)this + 0x90);
+            float diff = m_targetAngle - m_angle;
             float ad = (diff < g_zero52f2f0) ? -diff : diff;
             if (g_pi52fa20 < ad)
                 ad = (g_pi52fa20 + g_pi52fa20) - ad;
@@ -587,47 +584,46 @@ void cCircularThing::Update(float dt)
                 spinning = 1;
                 float as = (step < g_zero52f2f0) ? -step : step;
                 if (as <= ad) {
-                    float t = *(float *)((char *)this + 0x94);
-                    if (t < *(float *)((char *)this + 0x90)) {
+                    float t = m_targetAngle;
+                    if (t < m_angle) {
                         do {
                             t = g_pi52fa20 + g_pi52fa20 + t;
-                        } while (t < *(float *)((char *)this + 0x90));
+                        } while (t < m_angle);
                     }
                     float dir = g_neg1_52f2d4;
-                    if (t - *(float *)((char *)this + 0x90) < g_pi52fa20)
+                    if (t - m_angle < g_pi52fa20)
                         dir = g_one52f2d0;
-                    float na = dir * step + *(float *)((char *)this + 0x90);
-                    *(float *)((char *)this + 0x90) = na;
+                    float na = dir * step + m_angle;
+                    m_angle = na;
                     if (na < g_zero52f2f0)
-                        *(float *)((char *)this + 0x90) = g_pi52fa20 + g_pi52fa20 + na;
-                    if (g_pi52fa20 + g_pi52fa20 < *(float *)((char *)this + 0x90))
-                        *(float *)((char *)this + 0x90) = *(float *)((char *)this + 0x90) - (g_pi52fa20 + g_pi52fa20);
+                        m_angle = g_pi52fa20 + g_pi52fa20 + na;
+                    if (g_pi52fa20 + g_pi52fa20 < m_angle)
+                        m_angle = m_angle - (g_pi52fa20 + g_pi52fa20);
                 } else {
-                    *(int *)((char *)this + 0x90) = *(int *)((char *)this + 0x94);
+                    m_angle = m_targetAngle;
                 }
             }
 
-            float pt = *(float *)((char *)this + 0xa0) - dt;
-            *(float *)((char *)this + 0xa0) = pt;
+            float pt = m_pulseTimer - dt;
+            m_pulseTimer = pt;
             if (pt <= g_zero52f2f0) {
                 if (spinning) {
-                    *(int *)((char *)this + 0x9c) = -1;
-                    *(int *)((char *)this + 0xa0) = 0;
+                    m_highlight = -1;
+                    m_pulseTimer = 0;
                 } else {
-                    *(int *)((char *)this + 0x9c) = idx;
-                    *(float *)((char *)this + 0xa0) = g_pt30000001_52fa48 + g_pt30000001_52fa48;
+                    m_highlight = idx;
+                    m_pulseTimer = g_pt30000001_52fa48 + g_pt30000001_52fa48;
                 }
             }
 
             int i = 0;
-            int *pv = (int *)this;   // a[i]=pv[0], b[i]=pv[7], e[i]=pv[0x1a]
             do {
-                if (*(float *)(pv + 0x1a) >= g_zero52f2f0) {
+                if (e[i] >= g_zero52f2f0) {
                     sPoint pos;
-                    CalcIconPos(*(float *)((char *)this + 0x90) - *(float *)(pv + 0x1a), pos, dt);
-                    ((cOverlay *)pv[0])->SetPosition(pos);
-                    if (i == *(int *)((char *)this + 0x9c)) {
-                        float p = *(float *)((char *)this + 0xa0);
+                    CalcIconPos(m_angle - e[i], pos, dt);
+                    a[i]->SetPosition(pos);
+                    if (i == m_highlight) {
+                        float p = m_pulseTimer;
                         if (p > g_pt30000001_52fa48)
                             p = (g_pt30000001_52fa48 + g_pt30000001_52fa48) - p;
                         dt = (((g_1pt10000002_52fa4c - g_one52f2d0) / g_pt30000001_52fa48) * p + g_one52f2d0) * dt;
@@ -635,29 +631,28 @@ void cCircularThing::Update(float dt)
                     sPoint size;
                     size.x = CircularThingIconSize.x * dt;
                     size.y = CircularThingIconSize.y * dt;
-                    ((cOverlay *)pv[0])->SetSize(size);
-                    unsigned int a = 0xff;
-                    if (*(int *)((char *)this + 0xa4) != 0)
-                        a = (0xff - (unsigned int)fadeAlpha) & 0xff;
-                    ((cOverlay *)pv[0])->SetAlpha((unsigned char)a);
+                    a[i]->SetSize(size);
+                    unsigned int alphaA = 0xff;
+                    if (m_fading != 0)
+                        alphaA = (0xff - (unsigned int)fadeAlpha) & 0xff;
+                    a[i]->SetAlpha((unsigned char)alphaA);
                     pos.x = pos.x + size.x * CircularThingShadowOffsetMult.x;
                     pos.y = pos.y + size.y * CircularThingShadowOffsetMult.y;
-                    ((cOverlay *)pv[7])->SetPosition(pos);
-                    ((cOverlay *)pv[7])->SetSize(size);
-                    ((cOverlay *)pv[7])->SetAlpha((unsigned char)(a >> 1));
+                    b[i]->SetPosition(pos);
+                    b[i]->SetSize(size);
+                    b[i]->SetAlpha((unsigned char)(alphaA >> 1));
                 }
                 i = i + 1;
-                pv = pv + 1;
             } while (i < 6);
 
-            if (*(int *)((char *)this + 0xa4) != 0 && *(int *)((char *)this + 0x8c) == 0) {
+            if (m_fading != 0 && m_prevIconCount == 0) {
                 unsigned char inv = (unsigned char)(-(int)fadeAlpha - 1);
-                ((cOverlay *)*(int *)((char *)this + 0x18))->SetAlpha(inv);
-                ((cOverlay *)*(int *)((char *)this + 0x34))->SetAlpha(inv >> 1);
+                a[6]->SetAlpha(inv);
+                b[6]->SetAlpha(inv >> 1);
                 return;
             }
-            ((cOverlay *)*(int *)((char *)this + 0x18))->SetAlpha(0xff);
-            ((cOverlay *)*(int *)((char *)this + 0x34))->SetAlpha(0x80);
+            a[6]->SetAlpha(0xff);
+            b[6]->SetAlpha(0x80);
         }
     }
 }

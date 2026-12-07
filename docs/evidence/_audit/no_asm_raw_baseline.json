@@ -52,9 +52,6 @@
   "src/carbuilder/CarBuilderManager.cpp": {
    "OFFSET": 3
   },
-  "src/circularthing/CircularThing.cpp": {
-   "OFFSET": 57
-  },
   "src/collision/ScOBBox.cpp": {
    "CHARARITH": 1
   },
