@@ -1880,26 +1880,17 @@ void cLegoCar::SpeedBoost(float amount)
 
     Matrix m = *MobilePhysics()->GetRotationMat();
 
-    // THREE NAMED COMPONENTS, NOT THREE SUBSCRIPTS. The OG's frame is `sub esp,0x30` = 48 bytes: the
-    // 36-byte matrix at [esp+0x18] PLUS three more dwords, and it copies m[5] and m[8] out to two of
-    // them (`fld [esp+0x2c]; fstp [esp+0x10]`, `fld [esp+0x38]; fstp [esp+0x14]`) while keeping m[2]
-    // live on the x87 stack. Reading the subscripts inline gives `sub esp,0x24` -- 36 bytes, the matrix
-    // alone -- and loses the two slots.
-    // MEASURED, BOTH WAYS. The OG's frame is `sub esp,0x30` = 48 bytes: the 36-byte matrix at
-    // [esp+0x18] PLUS twelve more, and it spills m[5] and m[8] to two of those dwords
-    // (`fld [esp+0x2c]; fstp [esp+0x10]`, `fld [esp+0x38]; fstp [esp+0x14]`) while keeping m[2] live
-    // on the x87 stack. Reading the subscripts inline gives `sub esp,0x24` and loses both slots
-    // (51.4%); three named floats recover some of it (54.1%, and DELETE 10 -> 7) but VC6 still keeps
-    // all three on the x87 stack rather than spilling two. **A `Vector` local -- which is exactly the
-    // missing twelve bytes -- was tried and is WORSE (51.4%): VC6 folds it away entirely, because its
-    // address is never taken and each member is read once.** The frame gap is the whole residual.
-    float dx = m.m[2];
-    float dy = m.m[5];
-    float dz = m.m[8];
-
-    m_linMomentum.x = dx * s + m_linMomentum.x;
-    m_linMomentum.y = dy * s + m_linMomentum.y;
-    m_linMomentum.z = dz * s + m_linMomentum.z;
+    // The OG frame (sub esp,0x30) is the 36-byte matrix copy plus a 12-byte Vector: it builds the forward
+    // column into that Vector (m[5]/m[8] spilled, m[2] kept on x87), scales it, then adds it to the
+    // momentum. Named floats or inline subscripts give a 36-byte frame (51-56%); this Vector form is 79.5%.
+    // Residual: the OG multiplies 25.0f*amount before the mass and scales the Vector after building it;
+    // VC6 here folds the scale into the loads. An extern 25.0f pool global reaches 82.1% but is
+    // unevidenced (0x531584 is undeclared), so the literal stays. PS2 0x2856c0 reads the matrix directly.
+    Vector f(m.m[2], m.m[5], m.m[8]);
+    f.x *= s;
+    f.y *= s;
+    f.z *= s;
+    m_linMomentum += f;
 }
 
 // The shared frame timestep. NOT a new declaration: Camera.cpp, hud.cpp, FireWorks.cpp and
