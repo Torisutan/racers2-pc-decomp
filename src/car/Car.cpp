@@ -35,16 +35,12 @@ int cCar::GetObjectSize()
 // stores again -- which is what inlining a by-value helper looks like, because the inlined parameter
 // reuses the caller's slot.
 //
-// RESIDUAL, 15 insns vs OG 16: the OG additionally copies `mov edx,eax`, keeping the ORIGINAL value
-// live in eax alongside the masked value in edx; ours masks in eax. TESTED AND DEAD: writing the helper
-// as `float r = x; *(int*)&r &= mask; return r;` to force two live values scored IDENTICALLY (2 LOGIC +
-// 1 DELETE, same first divergence) -- MSVC folds the copy away, so that construct is not the lever.
-// Reverted per the standing rule that an edit changing nothing is the wrong construct. NOT a floor
-// claim: only two shapes have been tried.
+// The masked bits go to a SEPARATE int and are re-read as float (the OBoxFAbs shape in
+// src/collision/ScOBBox.cpp): that keeps the original in eax and masks a copy in edx, as the OG does.
 static inline float CarFAbs(float x)
 {
-    *(int *)&x &= 0x7fffffff;
-    return x;
+    int i = *(int *)&x & 0x7fffffff;
+    return *(float *)&i;
 }
 
 float cCar::GetEngineTorque(float f, float revs)
