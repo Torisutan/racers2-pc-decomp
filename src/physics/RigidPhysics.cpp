@@ -395,8 +395,6 @@ Matrix *cMobilePhysics::GetAttachedMat() const
 // Maths.h's `Vector::operator*=(const Matrix&)`, which that header addresses at 0x004a4e00.
 struct sPosMat { void BuildFromQ(const void *q); char pad[0x24]; };   // BuildFromQ = 0x004a4d30
 struct sVecOp  { void Fn4a4e50(const void *m); };                     // 0x004a4e50, thiscall on a Vector
-// Function-local static scratch quaternion (@0x00579130): trivial ctor / non-trivial dtor; Fn4a5500 = 0x004a5500.
-struct sAttachedQ { ~sAttachedQ(); void Fn4a5500(void *arg); int q[4]; };
 
 // cMobilePhysics::GetAttachedQ() const  (OG 0x004a7040, 0x6c bytes) -- copy the attached source object's
 // quaternion (provider slot 7) into the shared scratch quaternion, post-process it (Fn4a5500 with this+0x88),
@@ -444,16 +442,12 @@ void cMobilePhysics::SetAttachedPos(const Vector &p)
 // movs), negate x/y/z (FCHS), keep w, then post-process via Fn4a5500 with the passed quaternion.
 void cMobilePhysics::SetAttachedQ(const Quaternion &q)
 {
-    int *src = (int *)m_parentPhysics->GetQuaternion();
-    float *dst = (float *)&m_relQuat;
-    int *cur = (int *)dst;
-    cur[0] = src[0];
-    cur[1] = src[1];
-    cur[2] = src[2];
-    cur[3] = src[3];
-    dst[0] = -dst[0];
-    dst[1] = -dst[1];
-    dst[2] = -dst[2];
-    ((int *)dst)[3] = ((int *)dst)[3];
-    ((sAttachedQ *)dst)->Fn4a5500((void *)&q);
+    // PS2 0x215ab0: copy, negate x/y/z, and a w = w self-store -- an inlined conjugate.
+    m_relQuat = *m_parentPhysics->GetQuaternion();
+    Quaternion &r = m_relQuat;
+    r.x = -r.x;
+    r.y = -r.y;
+    r.z = -r.z;
+    r.w = r.w;
+    r *= q;
 }
