@@ -1292,41 +1292,34 @@ void cYesNo::FindMenuItemBounds()
 // folds half the slack into x -- `fld [this+0xa8]; fsub st,st(1); fld st(0); fmul [0x0052f408]` with
 // 0x0052f408 = 0.5f, the already-resolved constant. Wider entries are used as-is. That is why the whole
 // block sits behind a `fcom`/`test ah,1` guard rather than running unconditionally.
+// 2026-12-07: the loop ENDS with SetText(m_selected) (PS2 0x2ab150 and the OG's 4th call) -- the old body
+// omitted it, leaving the last entry's text installed. The far corner is a copied sPoint (q = p; q += w,h):
+// the OG keeps that copy in its own two stack slots [unevidenced on PS2, which flattens it].
 void cStringSelect::FindMenuItemBounds()
 {
     cMenuItem::FindMenuItemBounds();
 
-    int count = m_count;
-    int i = 0;
-    if (count > 0) {
-        do {
-            SetText(i);
-            cTextString *t = m_text;
-            float x = t->position.x;
-            float y = t->position.y;
-            float h = t->GetStringHeight();
-            float w = t->cachedWidth;
-            float ref = m_refWidth;
-            // NO else-arm: the OG's `jz` after the width compare lands ON the merge instruction, so both
-            // paths fall into one expression with a value left live on the FP stack. Spelling this as
-            // if/else materialised a second arm and cost CONTROL_FLOW 5 / CF 88.0% (17s).
-            float wide = w;
-            if (w < ref) {
-                // Narrow entry: centre it inside the reference width.
-                x = x - (ref - w) * 0.5f;
-                wide = ref;
-            }
-            float x2 = x + wide;
-            float y2 = y + h;
-            if (x < boundsMin.x)
-                boundsMin.x = x;
-            if (y < boundsMin.y)
-                boundsMin.y = y;
-            if (x2 > boundsMax.x)
-                boundsMax.x = x2;
-            if (y2 > boundsMax.y)
-                boundsMax.y = y2;
-            i++;
-        } while (i < count);
+    for (int i = 0; i < m_count; i++) {
+        SetText(i);
+        sPoint p = m_text->position;
+        float h = m_text->GetStringHeight();
+        float w = m_text->cachedWidth;
+        if (w < m_refWidth) {
+            float d = m_refWidth - w;
+            p.x = p.x - d * 0.5f;
+            w = w + d;
+        }
+        sPoint q = p;
+        q.x += w;
+        q.y += h;
+        if (p.x < boundsMin.x)
+            boundsMin.x = p.x;
+        if (p.y < boundsMin.y)
+            boundsMin.y = p.y;
+        if (q.x > boundsMax.x)
+            boundsMax.x = q.x;
+        if (q.y > boundsMax.y)
+            boundsMax.y = q.y;
     }
+    SetText(m_selected);
 }

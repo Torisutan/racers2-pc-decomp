@@ -424,6 +424,7 @@
 [4308672, "src/menu_items/MenuItems.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_items/MenuItems.cpp:883 cStringSelect::SetClipWindow", "2026-11-27T09:05:49", null]
 [4308672, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:32", null]
 [4308720, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:1309 int count = *(int *)((char *)this + 0x98);"]
+[4308720, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T04:32:06", null]
 [4310272, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu/Menu.cpp:2321 F(0x268) = (int)gOverlayMgr.GetOverlay(props);"]
 [4310656, "src/menu/Menu.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu/Menu.cpp:1140 cMenuManager::ModeShutDown", "2026-11-27T09:05:49", null]
 [4310656, "src/menu/Menu.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:34:34", "raw cleanup 27.11.2026"]
