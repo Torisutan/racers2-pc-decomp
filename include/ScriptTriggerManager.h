@@ -9,7 +9,7 @@
 // PS2 twin Script Trigger Manager.cpp / cTriggerManager. cObject-derived. Canonical home for the cTriggerManager
 // struct (was a local declared-only view in ScriptedEventList.cpp — now included from there). Backend base.
 
-#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopObjectSounds (slot 16) — ShutDownObject
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + SfxRemoveAllFromObj (slot 16) — ShutDownObject
 #include "Particles.h"        // gParticleManager (0x0067a318) + FreeParticle (0x004bd590)
 
 // ShutDownObject / SetFFEffectEnabled callees (uniquely-named declared-only views, reloc-masked).

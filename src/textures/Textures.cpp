@@ -2,6 +2,7 @@
 // PS2 oracle: Textures.cpp / class cTexture,cRenderer,cBaseTexture,cMultiFrameTexture (LR2.MAP).
 // Reconstructed leaf-up; see include/Textures.h for layout/anchors. Backend: base (SP6) unless noted.
 
+#include "FloatToInt.h"
 #include "Textures.h"
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS
 
@@ -92,15 +93,8 @@ void cMultiFrameTexture::Update()
 {
     if (m_numFrames > 0) {
         short phase = (short)(m_time % m_period);
-        // PS2 uses the sign-dependent 0.49999 bias before converting its delta to an integer.
-        // PC instead uses a bare FISTP; keep the PS2 source shape without asm and record the
-        // remaining codegen gap as a floor.
-        float delta = cAtomPhysics::PhysicsDeltaMS;
-        if (delta > 0.0f)
-            delta += 0.49999f;
-        else
-            delta -= 0.49999f;
-        m_time += (int)delta;
+        // FloatToInt (attested header inline): PS2 expands it to the +-0.49999 bias + cvt, PC to fld/fistp.
+        m_time += FloatToInt(cAtomPhysics::PhysicsDeltaMS);
         int count = m_numFrames;
         for (int i = 0; i < count; i++) {
             if (phase < m_frameEnd[i]) {

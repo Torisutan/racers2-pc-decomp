@@ -94,7 +94,7 @@ void cWeaponSlizer::LoadSounds()
 void cWeaponSlizer::FreeSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopObjectSounds(this);
+    ss->SfxRemoveAllFromObj(this);
 }
 
 // cWeaponSlizer::ShutDownObject()  (OG 0x0048ba20, 0x79 bytes; PS2 0x002fb8c0, vtable slot 7) — tear the

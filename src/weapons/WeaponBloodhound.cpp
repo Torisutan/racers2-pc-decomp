@@ -157,9 +157,9 @@ void cWeaponBloodhound::ShutDownObject()
     ((cRenderObject *)((void *)this->cObject::m_renderObject))->SetShadowable(0, 0, 1);
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound(m_soundB);
-    ss->StopSound((int)m_trail);
-    ss->StopSound(m_soundA);
+    ss->SfxRemoveSound((cSoundEffect *)m_soundB);
+    ss->SfxRemoveSound((cSoundEffect *)m_trail);
+    ss->SfxRemoveSound((cSoundEffect *)m_soundA);
     int *p = &m_textures[2];
     int i = 3;
     do {

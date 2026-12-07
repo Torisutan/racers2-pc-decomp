@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **16.4 %** of game code bytes `#####.........................`  
-Byte-identical: **33.7 %** of game functions `##########....................`
+Byte-identical: **16.5 %** of game code bytes `#####.........................`  
+Byte-identical: **33.8 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,434 (33.7 %) | 173,626 (16.4 %) |
+| Byte-identical with the original | 2,436 (33.8 %) | 174,013 (16.5 %) |
 | Reimplemented, accepted near-match | 96 | 24,702 |
-| Written, not yet byte-identical | 731 | 326,901 |
+| Written, not yet byte-identical | 729 | 326,514 |
 | Not yet written | 3,954 | 531,397 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -242,7 +242,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
 | `src/skeleton/Bone.cpp` | 0/1 | 0.0 % |
 | `src/skeleton/Skeleton.cpp` | 14/14 | 100.0 % |
-| `src/skeleton/WalkerSkeleton.cpp` | 5/6 | 37.2 % |
+| `src/skeleton/WalkerSkeleton.cpp` | 6/6 | 100.0 % |
 | `src/skinprocess/SkinProcess.cpp` | 2/4 | 32.2 % |
 | `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
 | `src/snow/Snow.cpp` | 7/9 | 81.9 % |
@@ -262,7 +262,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 18/21 | 25.5 % |
-| `src/textures/Textures.cpp` | 27/31 | 55.2 % |
+| `src/textures/Textures.cpp` | 28/31 | 58.4 % |
 | `src/tgareader/TGAReader.cpp` | 0/1 | 0.0 % |
 | `src/thruster/ThrusterMobile.cpp` | 6/8 | 16.3 % |
 | `src/timing/Timing.cpp` | 5/8 | 54.5 % |

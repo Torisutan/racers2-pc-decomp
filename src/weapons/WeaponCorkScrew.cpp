@@ -78,10 +78,10 @@ void cWeaponCorkScrew::ShutDownObject()
     if (sub1f4 != 0)
         sub1f4->Dtor(1);
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
-    snd->StopSound(snd5b8);
-    snd->StopSound(snd5b4);
-    snd->StopSound(snd5b0);
-    snd->StopSound(snd5ac);
+    snd->SfxRemoveSound((cSoundEffect *)snd5b8);
+    snd->SfxRemoveSound((cSoundEffect *)snd5b4);
+    snd->SfxRemoveSound((cSoundEffect *)snd5b0);
+    snd->SfxRemoveSound((cSoundEffect *)snd5ac);
 }
 
 // cWeaponCorkScrew::GetObjectSize()  (OG 0x00483ac0; PS2 cWeaponCorkScrew::GetObjectSize) -- the object size.

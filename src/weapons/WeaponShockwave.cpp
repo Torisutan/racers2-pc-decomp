@@ -78,9 +78,9 @@ void cWeaponShockwave::ShutDownObject()
 {
     cLegoWeapon::ShutDownObject();          // cLegoWeapon::ShutDownObject 0x451be0
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound(m_sound[2]);
-    ss->StopSound(m_sound[1]);
-    ss->StopSound(m_sound[0]);
+    ss->SfxRemoveSound((cSoundEffect *)m_sound[2]);
+    ss->SfxRemoveSound((cSoundEffect *)m_sound[1]);
+    ss->SfxRemoveSound((cSoundEffect *)m_sound[0]);
     gpRenderer->UnloadTexture(m_texture, 1);
     // Both sub-effects are shut down through their VTABLE (`call [reg+0x10]`), so the source called
     // them through a pointer, not on the member object (VC6 binds a call on an object directly).

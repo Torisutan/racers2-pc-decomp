@@ -47,7 +47,7 @@ void cWeaponPickup::ShutDownObject()
     m_spawn->ShutDownObject();   // cObject slot 7 = ShutDownObject
     cGeneralStatic::ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
-    snd->StopSound((int)m_sound);   // StopSound's `int handle` parameter is [inferred]; the value is the object
+    snd->SfxRemoveSound((cSoundEffect *)m_sound);   // StopSound's `int handle` parameter is [inferred]; the value is the object
     if (m_spawn != 0)
         delete m_spawn;     // virtual: `push 1; call [vt+0]`
 }

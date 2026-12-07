@@ -11,7 +11,7 @@ struct cSoundSystem {
     virtual void sv4();  virtual void sv5();  virtual void sv6();  virtual void sv7();
     virtual void sv8();  virtual void sv9();  virtual void sv10(); virtual void sv11();
     virtual void sv12(); virtual void sv13(); virtual void sv14();
-    virtual void StopSound(void *emitter);   // slot 15 (vtable offset 0x3c) -- stop one emitter
+    virtual void SfxRemoveSound(struct cSoundEffect *sound);   // slot 15 (vtable offset 0x3c) -- stop one emitter
     virtual void sv16(); virtual void sv17(); virtual void sv18(); virtual void sv19();
     virtual void FadeOut(int mode);          // slot 20 (vtable offset 0x50)
 };

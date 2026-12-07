@@ -28,34 +28,8 @@ int cWalkerSkeleton::GetObjectSize()
 
 extern float g_30_53156c;   // 0x0053156c (= 30.0f; the reference animation rate)
 
-// [inferred] the walker's own footstep-sound leg, an MI secondary base embedded at +0x58 (its vptr
-// lives there): slot 5 (vtable +0x14) plays the step.
-struct cWalkerStepSound {
-    virtual void v0() {}
-    virtual void v1() {}
-    virtual void v2() {}
-    virtual void v3() {}
-    virtual void v4() {}
-    virtual void PlayStep();   // slot 5 (vtable +0x14)
-};
-
-// [inferred] the per-surface footstep emitters in the +0x30c array: slot 13 (vtable +0x34) fires one.
-struct cWalkerStepEmitter {
-    virtual void v00() {}
-    virtual void v01() {}
-    virtual void v02() {}
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual void v05() {}
-    virtual void v06() {}
-    virtual void v07() {}
-    virtual void v08() {}
-    virtual void v09() {}
-    virtual void v10() {}
-    virtual void v11() {}
-    virtual void v12() {}
-    virtual void Emit();       // slot 13 (vtable +0x34)
-};
+#include "FloatToInt.h"   // FloatToInt (attested header inline)
+#include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13) on the footstep sounds
 
 // cWalkerSkeleton::ProcessFootsteps(int)  (OG 0x00453210, 0x102; PS2
 // ProcessFootsteps__15cWalkerSkeletonFi 0x34bbd0) -- body-confirmed.
@@ -72,19 +46,22 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
         return;
     {
         cAnimPlayer *player = m_animMaster->m_elems[leg];
+        float time = player->m_time;
         sAnimSlot   *anim   = player->m_entry;
-        float rate  = g_30_53156c;
+        float rate;
         if (anim != 0)
             rate = anim->frameRate;
-        float now = (g_30_53156c / rate) * player->m_time;
+        else
+            rate = g_30_53156c;
+        float now = (g_30_53156c / rate) * time;
         if (m_stepLatch != 0 && now < m_stepEndTime)
             m_stepLatch = 0;
         sWalkerStep *step = &m_steps[m_stepIndex];
+        int frame = FloatToInt(now);   // dead in retail too (PC 0x00453210 fistp's it, never reads it); PS2 drops it
         if (now >= step->trigger && m_stepLatch == 0) {
-            ((cWalkerStepSound *)(cMobilePhysics *)this)->PlayStep();
-            int next = m_stepIndex + 1;
-            m_stepIndex = next;
-            if (m_stepCount <= next) {
+            GetPosition();      // result unused -- PS2 0x34bbd0 makes the same call (secondary base slot 5)
+            m_stepIndex = m_stepIndex + 1;
+            if (m_stepIndex >= m_stepCount) {
                 m_stepIndex = 0;
                 m_stepLatch = 1;
                 m_stepEndTime = now;
@@ -92,7 +69,7 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
             if (m_footstepFx != 0) {
                 int surface = step->surface;
                 if (surface >= 0)
-                    ((cWalkerStepEmitter *)m_footsteps.sounds[surface])->Emit();
+                    m_footsteps.sounds[surface]->StartSound();
             }
         }
     }

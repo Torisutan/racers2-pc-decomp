@@ -385,7 +385,7 @@ void cLegoRacer::RemoveSounds()
     do {
         int h = *p;
         if (h != 0) {
-            ss->StopSound(h);
+            ss->SfxRemoveSound((cSoundEffect *)h);
             *p = 0;
         }
         p--;

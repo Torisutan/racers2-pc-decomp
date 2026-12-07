@@ -280,7 +280,7 @@ void cHUD::ShutDownObject()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     if (m_sound != 0) {
-        ss->StopSound(m_sound);
+        ss->SfxRemoveSound((cSoundEffect *)m_sound);
         m_sound = 0;
     }
     cOverlay **p1 = &m_overlays[58];

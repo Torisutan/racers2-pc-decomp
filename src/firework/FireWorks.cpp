@@ -156,11 +156,11 @@ void cFireWork::Shutdown()
 {
     cParticle **p = m_trail;
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
-    snd->StopSound(m_sounds[4]);
-    snd->StopSound(m_sounds[3]);
-    snd->StopSound(m_sounds[2]);
-    snd->StopSound(m_sounds[1]);
-    snd->StopSound(m_sounds[0]);
+    snd->SfxRemoveSound((cSoundEffect *)m_sounds[4]);
+    snd->SfxRemoveSound((cSoundEffect *)m_sounds[3]);
+    snd->SfxRemoveSound((cSoundEffect *)m_sounds[2]);
+    snd->SfxRemoveSound((cSoundEffect *)m_sounds[1]);
+    snd->SfxRemoveSound((cSoundEffect *)m_sounds[0]);
 
     int n = 256;
     do {

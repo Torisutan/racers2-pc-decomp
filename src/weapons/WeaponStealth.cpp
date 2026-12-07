@@ -56,8 +56,8 @@ void cWeaponStealth::ShutDownObject()
 {
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound((int)m_fxB);
-    ss->StopSound((int)m_fxA);
+    ss->SfxRemoveSound((cSoundEffect *)m_fxB);
+    ss->SfxRemoveSound((cSoundEffect *)m_fxA);
 }
 
 // cWeaponStealth::ActivateWeapon(cLegoRacer*)  (OG 0x0048e020, 0xd bytes, ends 0x0048e02d then THREE `90`;

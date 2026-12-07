@@ -25,10 +25,10 @@ void cWeaponNemesis::ShutDownObject()
 {
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound((int)m_sounds[0]);
-    ss->StopSound((int)m_sounds[1]);
-    ss->StopSound((int)m_sounds[2]);
-    ss->StopSound((int)m_sounds[3]);
+    ss->SfxRemoveSound((cSoundEffect *)m_sounds[0]);
+    ss->SfxRemoveSound((cSoundEffect *)m_sounds[1]);
+    ss->SfxRemoveSound((cSoundEffect *)m_sounds[2]);
+    ss->SfxRemoveSound((cSoundEffect *)m_sounds[3]);
     int *p = &m_whispTextures[5];
     int i = 6;
     do { gpRenderer->UnloadTexture(*p, 1); --p; --i; } while (i != 0);

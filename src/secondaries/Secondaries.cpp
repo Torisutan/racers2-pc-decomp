@@ -1005,7 +1005,7 @@ struct cSoundSystem2Stop {
     virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
     virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
     virtual void s12() {} virtual void s13() {} virtual void s14() {}
-    virtual void StopSound(int handle);   // slot 15 (+0x3c)
+    virtual void SfxRemoveSound(struct cSoundEffect *sound);   // slot 15 (+0x3c)
 };
 // cSecondaryManagerView::RemoveSounds()  (OG 0x004278d0, 0x3a bytes) -- stop and clear the 10 cached sound handles
 // at +0x178 (walked back-to-front). Each non-null handle is stopped through the sound system (slot 15,
@@ -1017,7 +1017,7 @@ void cSecondaryManagerView::RemoveSounds()
     int i = 10;
     do {
         if (*p != 0) {
-            ss->StopSound(*p);
+            ss->SfxRemoveSound((cSoundEffect *)*p);
             *p = 0;
         }
         p--;

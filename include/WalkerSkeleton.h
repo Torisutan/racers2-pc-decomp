@@ -38,7 +38,7 @@ struct sWalkerSeed {
 struct sWalkerFootsteps {
     int enabled;       // +0x00 (+0x304)  ctor 0; ProcessFootsteps does nothing while 0
     int m_08;          // +0x04 (+0x308)  ctor 0; meaning TODO
-    int sounds[6];     // +0x08 (+0x30c)  footstep sound/emitter handles (StopSound'ed on shutdown)
+    struct cSoundEffect *sounds[6];  // +0x08 (+0x30c)  footstep sounds: PS2 0x34bbd0 calls slot 13 (StartSound) on them
 };
 
 // One footstep-table record (+0x33c, stride 0xc, 8 entries -- ProcessFootsteps indexes it by m_stepIndex).

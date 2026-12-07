@@ -69,12 +69,12 @@ void cStartLightsManager::RemoveStartSounds()
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     cSoundEffect *h = m_sounds[1];
     if (h != 0) {
-        ss->StopSound((int)h);
+        ss->SfxRemoveSound((cSoundEffect *)h);
         m_sounds[1] = 0;
     }
     h = m_sounds[0];
     if (h != 0) {
-        ss->StopSound((int)h);
+        ss->SfxRemoveSound((cSoundEffect *)h);
         m_sounds[0] = 0;
     }
 }

@@ -90,7 +90,7 @@ void cTriggerManager::ShutDownObject()
         i--;
     } while (i != 0);
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopObjectSounds(this);
+    ss->SfxRemoveAllFromObj(this);
     gpRenderer->UnloadTexture(m_texture, 1);
     gParticleManager.FreeParticle(m_marker);
 }

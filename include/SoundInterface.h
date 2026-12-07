@@ -26,11 +26,11 @@ struct cSoundInterface {
     virtual void vp08(); virtual void vp09();
     virtual void MasterSetReverb(float a, float b);  // slot 10 (+0x28): PS2 vtable entry 0x0039d300 -> MasterSetReverb__18cPS2SoundInterfaceFff
     virtual void MasterPauseSounds(int pause);      // slot 11 (+0x2c), PAL vtable entry 0x0039d304
-    virtual void vp12();
+    virtual void MasterStopSounds(float fade, int mode);  // slot 12 (+0x30): PAL vtable 0x0039d308 -> MasterStopSounds__18cPS2SoundInterfaceFfi
     virtual void SfxAddSound(sInitSoundEffect *init, void *owner, unsigned int flags); // slot 13, PAL 0x2ce300
     virtual void UpLoadAllSounds();                  // slot 14 (+0x38): PS2 cPS2SoundInterface slot 14 (LoadFoyer vt+0x40)
-    virtual void StopSound(int handle);              // slot 15 (vtable +0x3c) [inferred] — stop one sound handle
-    virtual void StopObjectSounds(void *obj);        // slot 16 (vtable +0x40) [inferred] — free every sound owned by obj (TODO: confirm PS2 name)
+    virtual void SfxRemoveSound(cSoundEffect *sound);  // slot 15 (+0x3c): PAL vtable 0x0039d314 -> SfxRemoveSound__18cPS2SoundInterfaceFP12cSoundEffect
+    virtual void SfxRemoveAllFromObj(void *obj);       // slot 16 (+0x40): PAL vtable 0x0039d318 -> SfxRemoveAllFromObj__18cPS2SoundInterfaceFPv
     virtual cSoundEffect *SfxGetSound(void *owner, String24 *name); // slot 17, PAL 0x2ce730
     virtual void vp18(); virtual void vp19();
     virtual void vp20(int a);                        // slot 20 (+0x50): bonus-game Restart passes 2 (PS2 vcall +0x58, arg 2)

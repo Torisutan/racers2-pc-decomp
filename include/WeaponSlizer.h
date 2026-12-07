@@ -11,7 +11,7 @@
 #include "LegoWeapon.h"   // cLegoWeapon base -- ShutDownObject PC 0x00451be0 (5-byte tail-jump to the folded base body 0x004bcef0), PS2 0x002e7a40
 
 #include "Particles.h"        // gParticleManager (0x0067a318) + cParticleManager::FreeParticle (0x004bd590)
-#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopObjectSounds (slot 16)
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + SfxRemoveAllFromObj (slot 16)
 #include "SoundEffect.h"      // cSoundEffect -- the four loaded weapon sounds @+0x2ca8..+0x2cb4
 
 struct cLegoRacer;

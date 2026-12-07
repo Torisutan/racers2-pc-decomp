@@ -375,8 +375,8 @@ void cLegoMiniFig::ShutdownFootsteps()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     sWalkerFootsteps *fs = &skeleton->m_footsteps;        // footstep block on the skeleton (+0x304)
-    ss->StopSound(fs->sounds[1]);                         // +0x310
-    ss->StopSound(fs->sounds[0]);                         // +0x30c
+    ss->SfxRemoveSound((cSoundEffect *)fs->sounds[1]);                         // +0x310
+    ss->SfxRemoveSound((cSoundEffect *)fs->sounds[0]);                         // +0x30c
 }
 
 // **"A SCRIPTED EVENT LIST IS ACTIVE."** (PS2 reads it gp-relative, so it carries no PS2 name.)

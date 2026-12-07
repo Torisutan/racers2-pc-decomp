@@ -119,9 +119,9 @@ void cBonusGameManager::ShutDownObject()   // = ShutDownObject (cObject vtable s
 {
     cObject::ShutDownObject();
     cSoundSystem *snd = (cSoundSystem *)cSoundInterface::GetSoundSystem(1);
-    snd->StopSound(soundRefEC);
-    snd->StopSound(soundRefE8);
-    snd->StopSound(objRef);
+    snd->SfxRemoveSound((cSoundEffect *)soundRefEC);
+    snd->SfxRemoveSound((cSoundEffect *)soundRefE8);
+    snd->SfxRemoveSound((cSoundEffect *)objRef);
     textString->Free();
     FreeTextures();
 }

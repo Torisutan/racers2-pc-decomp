@@ -4,7 +4,7 @@
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "Rain.h"
 #include "Overlay.h"          // cOverlay::Free (0x4b2e00)
-#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopObjectSounds (slot 16, vtable +0x40)
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + SfxRemoveAllFromObj (slot 16, vtable +0x40)
 #include "MemorySystem.h"     // cMemorySystem::GetMemorySys / FreeMemory
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 
@@ -14,7 +14,7 @@
 // PC 0x0046d2d0, PAL 0x002f3990. The two draw groups share a vertex buffer.
 void cWorldRain::Shutdown()
 {
-    cSoundInterface::GetSoundSystem(1)->StopObjectSounds(this);
+    cSoundInterface::GetSoundSystem(1)->SfxRemoveAllFromObj(this);
     flashOverlay->Free();
     for (int i = 0; i < ScreenDropCount; ++i) {
         drops[i].overlay1->Free();

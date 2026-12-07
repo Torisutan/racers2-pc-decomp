@@ -82,9 +82,9 @@ void cWeaponThunderBall::ShutDownObject()
 {
     cLegoWeapon::ShutDownObject();
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->StopSound(m_soundA);
-    ss->StopSound(m_soundB);
-    ss->StopSound((int)m_fireSink);
+    ss->SfxRemoveSound((cSoundEffect *)m_soundA);
+    ss->SfxRemoveSound((cSoundEffect *)m_soundB);
+    ss->SfxRemoveSound((cSoundEffect *)m_fireSink);
     gpRenderer->UnloadMaterial(m_material);
     gpRenderer->UnloadTexture(m_texture1, 1);
     gpRenderer->UnloadTexture(m_texture2, 1);
