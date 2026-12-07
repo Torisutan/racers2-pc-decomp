@@ -70,11 +70,6 @@ struct cMenuItem {
     // none, so arity pins it.
 };
 
-// Placeholder-virtual VIEW for the slot-0 vcall cStringSelect::Begin makes on itself (twice). Named v0
-// rather than guessed: the PS2 makes the same call through its +0x44 vtable at slot 2, i.e. PC slot 0
-// (the usual PS2 = PC + 8 bytes), but neither build names it.
-struct cMenuItemV { virtual void v0(); };
-
 // The overlay/text-string manager singleton (spine owner Overlay.cpp; same object BuilderCommon.h
 // declares) -- cStringSelect::Begin builds its cTextString through it.
 extern cOverlayManager gOverlayMgr;   // 0x00655228

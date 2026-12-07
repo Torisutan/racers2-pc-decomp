@@ -438,7 +438,7 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
         mouse->GetCursorPosition(m_cursor);
         GetMouseActiveOption(m_activeOption, mouse);
     }
-    ((cMenuItemV *)this)->v0();
+    FindMenuItemBounds();
 }
 
 // cYesNo::End()  (OG 0x0041b510, 0x34 bytes) — drop base arrow overlays, free the 5 text strings
@@ -1057,7 +1057,7 @@ cMenuItem::~cMenuItem()
 void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b, int *values,
                           int centred, float c, float d, int e)
 {
-    ((cMenuItem *)this)->Begin();
+    cMenuItem::Begin();
     selection = a;
     m_selected = b;
     // `i` is declared HERE, between the +0x9c and +0x14 stores -- that is where the OG initialises it.
@@ -1066,17 +1066,14 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
     m_count = count;
 
     if (count > 0) {
-        int *dstv = m_values;
-        int *srcv = values;
         do {
-            dstv[-10] = texts[srcv - values];
-            if (values == 0)
-                *dstv = -1;
+            m_textIds[i] = texts[i];
+            // UNEVIDENCED arm order (PS2 0x2aac70 tests == 0 first); the PC OG lays the -1 arm out of line.
+            if (values != 0)
+                m_values[i] = values[i];
             else
-                *dstv = *srcv;
+                m_values[i] = -1;
             i++;
-            srcv++;
-            dstv++;
         } while (i < m_count);
     }
 
@@ -1098,7 +1095,7 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
     m_text->SetScale(m_scale);
     SetText(m_selected);
     m_text->SetPosition(pos, -1);
-    ((cMenuItemV *)this)->v0();
+    FindMenuItemBounds();
 
     float w = boundsMax.x;
     sPoint p;
@@ -1116,7 +1113,7 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
         q.y = m_text->GetStringHeight() * 0.5f + q.y;
         SetUpArrowOverlays(q, (w - lo) * 0.5f, -1, m_scale);
     }
-    ((cMenuItemV *)this)->v0();
+    FindMenuItemBounds();
 }
 
 // cNumberSelect::FindMenuItemBounds()  (OG 0x0041bae0, 0xd5 bytes) -- measure the widget at its WIDEST

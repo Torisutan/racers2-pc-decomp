@@ -421,6 +421,7 @@
 [4307904, "src/menu_items/MenuItems.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_items/MenuItems.cpp:814 cStringSelect::Helper_41bbc0", "2026-11-27T09:05:49", null]
 [4307904, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:30", null]
 [4308000, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:814 (*(cTextString **)((char *)this + 0xa0))"]
+[4308000, "src/menu_items/MenuItems.cpp", "base", null, null, 69.7, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T08:14:17", "de-rawed: cMenuItemV::v0 view -> FindMenuItemBounds() (slot 0), cMenuItem::Begin() qualified, copy loop indexed m_textIds[i]/m_values[i] (PS2 0x2aac70; no dstv[-10]). Residual: sTextStringProps temporaries (journal textstringprops-ctor, union C2620)."]
 [4308480, "src/menu_items/MenuItems.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_items/MenuItems.cpp:831 cStringSelect::End", "2026-11-27T09:05:49", null]
 [4308480, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:31", null]
 [4308528, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:858 int oldv = *(int *)((char *)this + 0x9c);"]
