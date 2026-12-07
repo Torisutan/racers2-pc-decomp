@@ -27,9 +27,9 @@ Byte-identical: **33.7 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,428 (33.7 %) | 171,921 (16.3 %) |
+| Byte-identical with the original | 2,429 (33.7 %) | 172,064 (16.3 %) |
 | Reimplemented, accepted near-match | 91 | 23,449 |
-| Written, not yet byte-identical | 741 | 329,731 |
+| Written, not yet byte-identical | 740 | 329,588 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -51,7 +51,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/anim/AnimMaster.cpp` | 18/21 | 66.4 % |
 | `src/anim/AnimPlayer.cpp` | 4/5 | 11.1 % |
 | `src/animhandler/AnimHandler.cpp` | 6/6 | 100.0 % |
-| `src/award/AwardDisplay.cpp` | 4/5 | 61.6 % |
+| `src/award/AwardDisplay.cpp` | 5/5 | 100.0 % |
 | `src/award/GoldenBrick.cpp` | 6/8 | 27.9 % |
 | `src/battle/BattleControl.cpp` | 6/10 | 40.9 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 9/9 | 100.0 % |

@@ -83,11 +83,12 @@ int cAwardDisplay::UpdateObject(float dt)
 //
 // The 8-byte `cGoldenBrickAwards` copy is BY VALUE (two integer movs from +0x1df4), which is what puts it
 // in the frame and makes the calls `lea ecx,[esp+N]`.
+// PS2 0x294770 order: the awards copy straight off gTheGameManager.m_storyMgr FIRST, then the kind read;
+// case 7 re-reads the manager. Returns in each arm (VC6 emits the default 0 last).
 int cAwardDisplay::IsAwardOn()
 {
+    cGoldenBrickAwards awards = gTheGameManager.m_storyMgr->m_current.m_goldenBricks;
     int sel = m_awardKind;
-    cStoryManager *mgr = gTheGameManager.m_storyMgr;
-    cGoldenBrickAwards awards = mgr->m_current.m_goldenBricks;
 
     switch (sel) {
     case 0:
@@ -100,12 +101,9 @@ int cAwardDisplay::IsAwardOn()
     case 6:
         return awards.HasGoldenBrickHidden(gpRaceData->m_world, sel - 4);
     case 7:
-        {
-            int world = gpRaceData->m_world;
-            if (world == 4)
-                return mgr->m_current.m_bossDefeated;
-            return mgr->m_current.m_carUpgrades.HasCarUpgradeForWorld(world);
-        }
+        if (gpRaceData->m_world == 4)
+            return gTheGameManager.m_storyMgr->m_current.m_bossDefeated;
+        return gTheGameManager.m_storyMgr->m_current.m_carUpgrades.HasCarUpgradeForWorld(gpRaceData->m_world);
     }
     return 0;
 }

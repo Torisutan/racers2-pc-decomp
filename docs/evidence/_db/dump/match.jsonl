@@ -832,6 +832,7 @@
 [4428432, "src/award/AwardDisplay.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/award/AwardDisplay.cpp:51 cAwardDisplay::UpdateObject", "2026-11-27T09:05:49", null]
 [4428432, "src/award/AwardDisplay.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T07:57:00", null]
 [4428496, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/award/AwardDisplay.cpp:87 int sel = *(int *)((char *)this + 0x1bc);"]
+[4428496, "src/award/AwardDisplay.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T06:30:19", null]
 [4430288, "src/bonusgame/BonusVortex.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusVortex.cpp:171 cBonusVortex::objSlot4", "2026-11-27T09:51:12", null]
 [4430288, "src/bonusgame/BonusVortex.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:11", null]
 [4430368, "src/bonusgame/BonusVortex.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusVortex.cpp:112 cBonusVortex::objSlot6", "2026-11-27T09:05:49", null]
