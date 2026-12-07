@@ -5,6 +5,7 @@
 #define ANIMMASTER_H
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+#include "Maths.h"    // Vector (cAnimPlayer::m_vec24)
 
 // An animation slot/element. cAnimMaster holds a pointer array to these @+0x90 (indexed [i]). Only the
 // fields these accessors touch are mapped: +0x00 cleared by StopAnim; +0x0c / +0x10 hold the "manual"
@@ -32,9 +33,8 @@ struct cAnimPlayer {
     float      m_blend;       // +0x10  Activate arg 3 / SetManualParameters y / SetAnimBlend / GetAnimBlend
     float      m_time;        // +0x14  play position; Activate/ResetAnim zero it, WalkerSkeleton reads it
     int        _unk18[3];     // +0x18..+0x23  not touched by any reconstructed body (TODO)
-    int        m_24;          // +0x24  ctor zeroes [meaning unattested]
-    int        m_28;          // +0x28  ctor zeroes [meaning unattested]
-    int        m_2c;          // +0x2c  ctor zeroes [meaning unattested]
+    Vector     m_vec24;       // +0x24  [inferred name] ctor assigns a zeroed Vector temporary (OG builds 12 zero
+                              //        bytes on the stack beside the three member stores); meaning unattested
     void      *m_frameQuats;  // +0x30  "Frame Quat space for animplayer" (GetMemoryHigh(count << 4))
 };
 typedef char _chk_cAnimPlayer_size[(sizeof(cAnimPlayer) == 0x34) ? 1 : -1];
