@@ -323,7 +323,7 @@ struct cCarDisplay {
     cLegoBrickObject **m_bricks;       // +0x00  block of 36 brick pointers
     void              *m_secondary74;  // +0x04  copied from cSecondaryManager::m_unk74 (role TODO)
     int                m_numBricks;    // +0x08  bricks in use (DestroyCar deactivates them backwards)
-    int                m_fc;           // +0x0c  second counter, zeroed with m_numBricks. TODO
+    sBrickCreationWrapper *m_car;      // +0x0c  the displayed car's creation data (SetNewCar 0x0046a8e0 stores its arg here)
     cGeneralStatic    *m_wheels[9][4]; // +0x10..+0x9f
     inline cCarDisplay();              // defined below, after cSecondaryManager is complete
 
@@ -340,7 +340,7 @@ typedef char _chk_cCarDisplay_size[(sizeof(cCarDisplay) == 0xa0) ? 1 : -1];
 // The value-producing store is written FIRST: VC6 sinks it below the two zero stores, which is the OG's
 // emitted order (`load / +8=0 / +0xc=0 / +4=v`) -- the lever cCarSelect::Initialise recorded.
 inline cCarDisplay::cCarDisplay()
-    : m_secondary74(gTheGameManager.m_secondaryMgr->m_unk74), m_numBricks(0), m_fc(0)
+    : m_secondary74(gTheGameManager.m_secondaryMgr->m_unk74), m_numBricks(0), m_car(0)
 {
 }
 

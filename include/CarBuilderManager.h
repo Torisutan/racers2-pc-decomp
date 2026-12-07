@@ -101,7 +101,8 @@ public:
     int           m_i279c;                  // +0x279c
     int           m_cameraSlot[2];          // +0x27a0 borrowed 3D camera slots (-1 = none)
     cCamera      *m_cameras[2];             // +0x27a8
-    int           m_i27b0[2];               // +0x27b0
+    float         m_orbitAngle;             // +0x27b0 orbit camera angle (UpdateCameras: cos/sin, += rate*dt) [inferred]
+    float         m_orbitRate;              // +0x27b4 orbit angular speed [inferred]
     cAmbientLight *m_ambient;               // +0x27b8
     int           m_ambientSlot;            // +0x27bc
     cDirectionalLight *m_lights[3];         // +0x27c0

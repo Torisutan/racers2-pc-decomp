@@ -86,5 +86,5 @@ void cCarDisplay::DestroyCar()
     for (int k = m_numBricks - 1; k >= 0; k--)
         m_bricks[k]->Deactivate();
     m_numBricks = 0;
-    m_fc = 0;
+    m_car = 0;
 }

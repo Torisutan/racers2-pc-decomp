@@ -1,1 +1,8 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:BuilderCommon.h", "opus-lead", null, "2026-12-07T18:11:14", "2026-12-07T20:41:14"]
+["hdr:CarBuilderManager.h", "opus-lead", null, "2026-12-07T18:10:12", "2026-12-07T20:40:12"]
+["hdr:RaceData.h", "opus-lead", null, "2026-12-07T18:11:11", "2026-12-07T20:41:11"]
+["hdr:StoryControl.h", "opus-lead", null, "2026-12-07T18:11:22", "2026-12-07T20:41:22"]
+["src/builder/CarDisplay.cpp", "opus-lead", null, "2026-12-07T18:11:18", "2026-12-07T20:41:18"]
+["src/carbuilder/CarBuilderManager.cpp", "opus-lead", null, "2026-12-07T18:10:08", "2026-12-07T20:40:08"]
+["src/story/StoryControl.cpp", "opus-lead", null, "2026-12-07T18:11:25", "2026-12-07T20:41:25"]

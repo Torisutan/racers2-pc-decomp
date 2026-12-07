@@ -31,7 +31,19 @@ struct cController;
 // 0x34d060), i.e. it is the brick-creation wrapper (P: InitialiseInitRaceData hands record+0x20 to
 // cBrickManager::LoadInCarCreationData(const sFileName&, sBrickCreationWrapper*)). Only its lead word is
 // touched by name. Moved here from StoryControl.h (which re-exports it) because the race record embeds one.
-struct sCarCreationData { int m_lead; char _d[0x2f0]; };
+// The PS2 type name is sBrickCreationWrapper (LR2.MAP SetCarCreationData__10sStoryDataFRC21sBrickCreationWrapperii);
+// sCarCreationData stays as this tree's older spelling of the same record.
+struct sBrickCreationWrapper {
+    int    m_lead;          // +0x00  0 = empty slot (LoadPreBuiltCars / StoreBuildToSavedSlot)
+    int    m_f04;           // +0x04
+    int    m_f08;           // +0x08
+    // +0x0c / +0x18  the car's bounding box, filled by cBrickManager::CalcCarBounds; cCarBuilderManager::
+    // UpdateCameras reads min.x/max.x and min.z/max.z through cCarDisplay::m_car (PS2 0x270450). Names [inferred].
+    Vector m_boundsMin;     // +0x0c
+    Vector m_boundsMax;     // +0x18
+    char   _d[0x2f4 - 0x24];
+};
+typedef sBrickCreationWrapper sCarCreationData;
 typedef char _chk_sCarCreationData_size[(sizeof(sCarCreationData) == 0x2f4) ? 1 : -1];
 
 // One per-player record: 8 of them, stride 0x344, base +0x4c (P: InitialiseInitRaceData loop, 8 x 0x344).
