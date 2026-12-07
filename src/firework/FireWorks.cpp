@@ -398,7 +398,7 @@ void cFireWork::SetNextTrailParticle(Vector pos)
     col.a = 0xff;
 
     if (p != 0) {
-        *(cBGRA *)&p->m_tint = col;   // RAW until cParticle::m_tint is a cBGRA (journal particle-tint-bgra)
+        p->m_tint = col;
         // Store order from PS2 0x348750: f4c, live, f54, user58, pos, vel.
         p->m_f4c = DAT_005790d4;
         p->m_live = 1;

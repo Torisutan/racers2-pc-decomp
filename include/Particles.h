@@ -11,6 +11,7 @@
 
 struct cEffectRenderer;   // opaque; only pointers are stored
 
+#include "BGRA.h"    // cBGRA (m_tint)
 #include "Maths.h"   // Vector (cParticle velocity / position)
 #include "RenderEnums.h"
 #include "Overlay.h" // sOverlayUV: the texture rectangle's two coordinate pairs
@@ -41,7 +42,7 @@ struct cParticle {
     Vector     m_vel;          // +0x00  [inferred] (GetParticle: 0)
     int        m_colour;       // +0x0c  [inferred] (GetParticle: -1; Geyser stores its tint)
     Vector     m_pos;          // +0x10  [inferred]
-    unsigned   m_tint;         // +0x1c  [inferred] (FlareFX/Sparkles store a packed colour)
+    cBGRA      m_tint;         // +0x1c  byte colour: PS2 cStartLights::Update/SetupLights 0x2b32e0/0x2b3970 store its four bytes
     sParticleTex m_tex;        // +0x20  [inferred]
     float      m_size;         // +0x34  [inferred] (Geyser GetParticles: 5.0f)
     float      m_f38;          // +0x38  SetupLights stores 1.2f; RenderDirectly batch argument

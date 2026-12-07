@@ -436,32 +436,25 @@ void cStartLights::Initialise()
 int cStartLights::Update()
 {
     if (m_numParticles > 5) {
-        float blue = m_brightness * 255.0f;
-        if (blue > 0.0f) blue += 0.49999f; else blue -= 0.49999f;
-        unsigned blueByte = (unsigned)blue;
-        if ((blueByte & 0x80000000) != 0) blueByte = 0;
-        else if (blueByte > 255) blueByte = 255;
-        unsigned blueTint = ((blueByte * 0xff) >> 8) * 0x01010000;
-
-        float red = m_brightness * 255.0f;
-        if (red > 0.0f) red += 0.49999f; else red -= 0.49999f;
-        unsigned redByte = (unsigned)red;
-        if ((redByte & 0x80000000) != 0) redByte = 0;
-        else if (redByte > 255) redByte = 255;
-        unsigned redTint = (((redByte * 0xff) >> 8) << 8) |
-                           (((redByte * 0xff) >> 8) << 24);
+        // Two constant colours, each scaled by the brightness with cBGRA::operator*= (inlined; PS2 shows
+        // its two expansions back to back). {b,g,r,a}: the countdown colour is red (PC dword 0xffff0000),
+        // the go colour green (0xff00ff00).
+        cBGRA red   = { 0x00, 0x00, 0xff, 0xff };
+        cBGRA green = { 0x00, 0xff, 0x00, 0xff };
+        red   *= m_brightness;
+        green *= m_brightness;
 
         switch (m_manager->m_sequence) {
         case 0: break;
-        case 1: m_particles[0]->m_tint = blueTint; m_particles[1]->m_tint = blueTint; break;
-        case 2: m_particles[2]->m_tint = blueTint; m_particles[3]->m_tint = blueTint; break;
-        case 3: m_particles[4]->m_tint = blueTint; m_particles[5]->m_tint = blueTint; break;
+        case 1: m_particles[0]->m_tint = red; m_particles[1]->m_tint = red; break;
+        case 2: m_particles[2]->m_tint = red; m_particles[3]->m_tint = red; break;
+        case 3: m_particles[4]->m_tint = red; m_particles[5]->m_tint = red; break;
         case 4:
         case 5:
         case 6:
-            m_particles[0]->m_tint = redTint; m_particles[1]->m_tint = redTint;
-            m_particles[2]->m_tint = redTint; m_particles[3]->m_tint = redTint;
-            m_particles[4]->m_tint = redTint; m_particles[5]->m_tint = redTint;
+            m_particles[0]->m_tint = green; m_particles[1]->m_tint = green;
+            m_particles[2]->m_tint = green; m_particles[3]->m_tint = green;
+            m_particles[4]->m_tint = green; m_particles[5]->m_tint = green;
             break;
         }
     }
@@ -501,7 +494,12 @@ void cStartLights::SetupLights()
             sprite.v0 = 1.0f;
             sprite.u1 = 1.0f;
             sprite.v1 = 0.0f;
-            particle->m_tint = 0;
+            cBGRA black;            // four byte stores, then one dword copy (PC 0x0040f0e0; PS2 stores the bytes)
+            black.b = 0;
+            black.g = 0;
+            black.r = 0;
+            black.a = 0;
+            particle->m_tint = black;
             particle->m_pos = centre;
             particle->m_pos += offset;
             particle->m_f38 = 1.2f;
