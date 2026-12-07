@@ -235,59 +235,41 @@ int cKillSphereSupervisor::TestPosition(const Vector &pos)
 // the same byte (0x5c + (id-1)*4 == 0x58 + id*4) — so each form is reproduced where the PC uses it.
 int cAISupervisor::RecurseDistToSection(cAISection *cur, cAISection *target, int dist, int depth)
 {
-    cAISection *walk = cur;
-    if (cur == target)
+    cAISection *sec = cur;
+    if (sec == target)
         return dist;
-    for (;;) {
-        int *base = (int *)((char *)walk + 0x60);
-        int n = 0;
-        int *c = base;
-        do {
-            if (*c == 0)
+    while (1) {
+        int n;
+        for (n = 0; n < 8; n++)
+            if (sec->m_links[n] == 0)
                 break;
-            n++;
-            c++;
-        } while (n < 8);
-
         if (n < 2) {
             dist++;
-            if (walk == target)
+            if (sec == target)
                 return dist;
-            walk = *(cAISection **)((char *)this + 0x58 + *base * 4);
-            if (walk == cur)
+            sec = m_sections[sec->m_links[0] - 1];
+            if (sec == cur)
                 return 10000;
             continue;
         }
-
-        if (10 < dist)
+        if (dist > 10)
             return 10000;
-        if (2 < depth)
+        if (depth > 2)
             return 10000;
-        int best[8];
-        int *out = best;
-        int *l = base;
-        int k = 8;
-        do {
-            if (*l - 1 < 0)
-                *out = 10000;
-            else
-                *out = RecurseDistToSection(
-                    *(cAISection **)((char *)this + 0x5c + (*l - 1) * 4), target, dist, depth + 1);
-            l++;
-            out++;
-            k--;
-        } while (k != 0);
-
-        int r = 10000;
-        int *p = best;
-        int m = 8;
-        do {
-            if (*p < r)
-                r = *p;
-            p++;
-            m--;
-        } while (m != 0);
-        return r;
+        int d[8];
+        int i;
+            for (i = 0; i < 8; i++) {
+                int id = sec->m_links[i] - 1;
+                if (id >= 0)
+                    d[i] = RecurseDistToSection(m_sections[id], target, dist, depth + 1);
+                else
+                    d[i] = 10000;
+            }
+        int best = 10000;
+        for (i = 0; i < 8; i++)
+            if (d[i] < best)
+                best = d[i];
+        return best;
     }
 }
 
@@ -553,15 +535,6 @@ void cKillBox::ShutDownObject()
     }
 }
 
-// The 0x34-byte init record cAISupervisor::RegisterObject hands to the object registry: a flag word
-// followed by two String24 name buffers. TU-LOCAL -- only this call site is known, so the type is not
-// promoted to the spine and the field names are neutral where the meaning is not proven.
-struct sAIObjInit {
-    int      f0;     // +0x00  always 0 here
-    String24 name;   // +0x04  the registered object's name
-    String24 type;   // +0x1c  the AI-object type name
-};
-
 // cAISupervisor::RegisterObject(cGeneralMobile*, String24, int)  (OG 0x004b60d0, 0xd9 bytes; PS2
 // RegisterObject__14cAISupervisorFP14cGeneralMobile8String24i 0x002c3c80) -- spawn an AI object for
 // `mobile` through the global registry and record it in the supervisor's table.
@@ -572,35 +545,19 @@ struct sAIObjInit {
 // The table stores reload `this->+0x888` before EVERY use rather than caching it -- also as the OG does.
 void *cAISupervisor::RegisterObject(cGeneralMobile *mobile, String24 name, int flag)
 {
-    char *b = (char *)this;
-
-    // NAMED locals, measured better than assigning from temporaries directly (72.7% vs 58.9%): the
-    // temporary form lets MSVC slot-reuse the two String24s and shrinks the frame to 76 bytes where the
-    // OG frames 100. The residual is that the OG copies from the ctor's RETURN VALUE (it parks eax in ebp
-    // and later does `mov esi,ebp`), which a named local cannot express -- see the floor note.
-    String24 typeName(DAT_553888);   // constructed FIRST in the OG
-    String24 noName("NoName");
-
-    sAIObjInit init;
-    init.f0 = 0;
-    init.name = noName;
-    init.type = typeName;
+    // PS2 0x2c3c80: an sInitCObject built from two String24 temporaries (type name first, right-to-left),
+    // then its name overwritten by the caller's.
+    sInitCObject init(0, String24("NoName"), String24(DAT_553888));
     init.name = name;
 
     // `name`, not `&name`: ObjectFactory's first parameter is the oracle's `const String24&`
     // (ObjectFactory__14cClassRegisterFRC8String24iPvi). Same address push, so codegen is unchanged.
-    void *obj = g_classRegister.ObjectFactory(name, 0x34, &init, 1);
-
-    *(void **)(b + *(int *)(b + 0x888) * 4 + 0x88c) = obj;
-    *(void **)(*(char **)(b + *(int *)(b + 0x888) * 4 + 0x88c) + 0x60) = this;
-    *(void **)(*(char **)(b + *(int *)(b + 0x888) * 4 + 0x88c) + 0x58) = mobile;
-    *(int *)(*(char **)(b + *(int *)(b + 0x888) * 4 + 0x88c) + 0x64) = flag;
-
-    // Read, increment, store, then index with the NEW count off base +0x888 (which lands on the entry
-    // just written, since the array itself starts at +0x88c) -- the OG's exact addressing.
-    int n = *(int *)(b + 0x888) + 1;
-    *(int *)(b + 0x888) = n;
-    return *(void **)(b + n * 4 + 0x888);
+    m_objects[m_i888] = (cAIObject *)g_classRegister.ObjectFactory(name, 0x34, &init, 1);
+    m_objects[m_i888]->m_supervisor = this;
+    m_objects[m_i888]->m_mobile = mobile;
+    m_objects[m_i888]->_unk64 = flag;
+    m_i888++;
+    return m_objects[m_i888 - 1];
 }
 
 #include "Splines.h"   // cSourceVertexBuffer -- LR2.MAP puts it in Splines.cpp, but its PC address
@@ -908,40 +865,39 @@ void cAIQuad::MakeModel()
 // of consuming its own 4 bytes plus a round-up.
 void cSourceVertexBuffer::Setup(unsigned int flags, int a, int uvCount, int align)
 {
-    unsigned int *p = (unsigned int *)this;
-    p[4] = 0;
-    *(unsigned short *)((char *)this + 0x1a) = (unsigned short)a;
-    p[5] = uvCount;
-    *(unsigned short *)((char *)this + 0x18) = (unsigned short)flags;
+    size10 = 0;
+    field1a = (unsigned short)a;
+    count14 = uvCount;
+    flags18 = (unsigned short)flags;
     if ((flags & 1) != 0) {
-        p[0] = 0;
-        p[4] = 0xc;
+        offset00 = 0;
+        size10 = 0xc;
     }
     unsigned int mask = ~((unsigned int)align - 1);
-    unsigned int off = (align + p[4] - 1) & mask;
-    p[4] = off;
+    unsigned int off = (align + size10 - 1) & mask;
+    size10 = off;
     if ((flags & 2) != 0) {
-        p[1] = off;
-        p[4] = off + 0xc;
+        offset04 = off;
+        size10 = off + 0xc;
     }
-    off = (align + p[4] - 1) & mask;
-    p[4] = off;
+    off = (align + size10 - 1) & mask;
+    size10 = off;
     if (align == 0x10) {
         if ((flags & 0x14) != 0)
-            p[2] = off - 4;
+            offset08 = off - 4;
     } else {
         if ((flags & 0x14) != 0) {
-            p[2] = off;
-            p[4] = off + 4;
+            offset08 = off;
+            size10 = off + 4;
         }
-        off = (align + p[4] - 1) & mask;
-        p[4] = off;
+        off = (align + size10 - 1) & mask;
+        size10 = off;
     }
     if ((flags & 8) != 0 && uvCount > 0) {
-        p[3] = off;
-        p[4] = off + uvCount * 8;
+        offset0c = off;
+        size10 = off + uvCount * 8;
     }
-    p[4] = (align + p[4] - 1) & mask;
+    size10 = (align + size10 - 1) & mask;
 }
 
 
