@@ -158,16 +158,21 @@ void cMenuBox::Fn418260()
 
 // cMenuBox::ClearMenuBox()  (OG 0x004189a0, 0x6b; PS2 ClearMenuBox__8cMenuBoxFv) -- free the box's overlay
 // banks (ReturnOverlays), then reset its scalar state: the two id fields (+0x64/+0x68) to -1 and the rest to 0.
+// PS2 0x319740 store order (sizeCur, tabEnabled, tabSizeCur). Both points are assigned from a zeroed sPoint
+// temp: the OG writes each 0.0f to a stack slot and reads it back [unevidenced: PS2 stores direct].
 void cMenuBox::ClearMenuBox()
 {
     ReturnOverlays();
     cachedMenuType = -1;
     activeStyle = -1;
-    sizeCur.x = 0.0f;
-    tabSizeCur.x = 0.0f;
-    sizeCur.y = 0.0f;
+    sPoint t;
+    t.x = 0.0f;
+    t.y = 0.0f;
+    sizeCur = t;
     tabEnabled = 0;
-    tabSizeCur.y = 0.0f;
+    t.x = 0.0f;
+    t.y = 0.0f;
+    tabSizeCur = t;
 }
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)

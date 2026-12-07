@@ -27,9 +27,9 @@ Byte-identical: **33.6 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,422 (33.6 %) | 171,143 (16.2 %) |
+| Byte-identical with the original | 2,424 (33.6 %) | 171,355 (16.2 %) |
 | Reimplemented, accepted near-match | 91 | 23,449 |
-| Written, not yet byte-identical | 747 | 330,509 |
+| Written, not yet byte-identical | 745 | 330,297 |
 | Not yet written | 3,955 | 531,525 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -180,7 +180,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
-| `src/menu_box/MenuBox.cpp` | 11/16 | 25.0 % |
+| `src/menu_box/MenuBox.cpp` | 12/16 | 30.1 % |
 | `src/menu_items/MenuItems.cpp` | 34/46 | 41.3 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
@@ -237,7 +237,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 6/6 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 7/9 | 58.9 % |
-| `src/selectracer/SelectRacer.cpp` | 8/9 | 88.2 % |
+| `src/selectracer/SelectRacer.cpp` | 9/9 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 2/9 | 7.7 % |
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
 | `src/skeleton/Bone.cpp` | 0/1 | 0.0 % |

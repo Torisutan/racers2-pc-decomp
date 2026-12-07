@@ -39,21 +39,16 @@ int cMiniFigSelect::GetMiniFigInfo(sCharacterInfo &out)
 // cMiniFigSelect::PickMiniFigParts(int)  (OG 0x0042c810, 0x66 bytes; PS2 0x0031efe0) — apply the character
 // record sCharacterInfo[index] (@this + index*0x10 + 0x4c) to the live cLegoMiniFig (@+0xfc): set its head,
 // face, expression(0), torso, legs. PS2 inlines this into SetCurrMiniFig.
-// REIMPLEMENTED codegen FLOOR: 58.1% skeleton / 90.9% CF (INVARIANT all 5 backends), behaviorally exact. The
-// OG spreads the 4 field loads across THREE recomputed bases (EAX=index*0x10 for head@+0x4c; EBX=(index+5)*0x10
-// for face@+0x50; EDI=this+index*0x10 for torso@+0x54 / legs@+0x58) using 3 callee-saved regs; a single-record
-// base (this+index*0x10+0x4c) compiles to shorter/different code (29 vs 33 insns) and separate per-field
-// expressions are worse (51.4%). The OG's `(index+5)*0x10` face-address strength-reduction is not source-
-// steerable. No golden.
+// Every call re-reads m_miniFig and indexes m_miniFigs[index] afresh; VC6 derives the OG's three bases
+// (incl. the (index+5)*0x10 face address) from that by itself. The old "58.1 floor" was a cached record
+// pointer + cached minifig local.
 void cMiniFigSelect::PickMiniFigParts(int index)
 {
-    sCharacterInfo *rec = &m_miniFigs[index];
-    cLegoMiniFig *mf = m_miniFig;
-    mf->PickHead(rec->head);
-    mf->PickFace(rec->face);
-    mf->PickExpression(0);
-    mf->PickTorso(rec->torso, 0);
-    mf->PickLegs(rec->legs);
+    m_miniFig->PickHead(m_miniFigs[index].head);
+    m_miniFig->PickFace(m_miniFigs[index].face);
+    m_miniFig->PickExpression(0);
+    m_miniFig->PickTorso(m_miniFigs[index].torso, 0);
+    m_miniFig->PickLegs(m_miniFigs[index].legs);
 }
 
 // cMiniFigSelect::ShutDown()  (OG 0x0042c4b0, 0x5c bytes; PS2 0x0031eb40) — hand the borrowed 3D camera
