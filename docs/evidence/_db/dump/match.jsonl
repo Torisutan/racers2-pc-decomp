@@ -2409,6 +2409,7 @@
 [4867200, null, "base", null, null, 95.8, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 1/24 comp {'REGISTER_ALLOC': 1, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4867376, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/memory/Memory.cpp:118 int x = (int)heapStart + 1;"]
 [4868592, "src/file/FileSupport.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/file/FileSupport.cpp:339 ReadDecompressed", "2026-11-27T09:05:49", null]
+[4868592, "src/file/FileSupport.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T16:33:36", null]
 [4868752, null, "sp5", null, null, 56.2, 75.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=3, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4869344, "src/maths/Maths.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T14:02:43", null]
 [4869424, "src/maths/Maths.cpp", "sp5", null, null, 56.9, 100.0, "FLOOR-NEAR-REJECT", null, "2026-12-05T14:21:27", "PC/PAL the same rotation formula with shared squared component. Three reference-return variants measured. See scratch/lap-p4/quat-to-matrix-ref-v3.txt."]

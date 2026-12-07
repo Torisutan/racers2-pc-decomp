@@ -7,6 +7,7 @@
 // Backend for this TU is not yet pinned by a strcpy/loop discriminator; the leaf wrappers here
 // are backend-insensitive (no loops / inlined CRT). See status.json.
 
+#include "FMemcpy.h"   // fmemcpy -- the block copy
 #include "File.h"
 #include "MemorySystem.h"
 
@@ -317,8 +318,8 @@ void cCompressedArchive::DecodeBlock(int index)
 // walking the 0x20000-byte blocks: decode each block on demand, then copy the in-block slice.
 // The 4th arg (a leftover count from cFile::InternalRead) is unused. Returns 1.
 //
-// The block copy is a hand-written inline-asm fast copy (jecxz/jz-guarded rep movsd + rep movsb),
-// NOT the memcpy intrinsic: the __asm block is what forces the OG's EBP frame under the TU's plain
+// The block copy is fmemcpy (include/FMemcpy.h, the user-approved attested asm helper: its body is
+// instruction-for-instruction this jecxz/jz-guarded rep movsd + rep movsb), NOT the memcpy intrinsic: its __asm is what forces the OG's EBP frame under the TU's plain
 // /O2 (VC6 disables frame-pointer omission in any function containing inline asm) and memory-homes
 // the locals it references (the store-then-reload of n/buf/dst around the movs). The dead `buf`
 // param is reused as the per-block source cursor so it homes in the [ebp+8] arg slot as in the OG
@@ -336,21 +337,7 @@ extern "C" int __stdcall ReadDecompressed(void *buf, int size, int offset, int /
             gCompressedArchive.DecodeBlock(blockIdx);
             n   = (size < remaining) ? size : remaining;
             buf = gCompressedArchive.buffer + within;
-            __asm {
-                mov  edx, n
-                mov  edi, dst
-                mov  ecx, edx
-                mov  esi, buf
-                shr  ecx, 2
-                jecxz nodwords
-                rep movsd
-            nodwords:
-                mov  ecx, edx
-                and  ecx, 3
-                jz   nobytes
-                rep movsb
-            nobytes:
-            }
+            fmemcpy(dst, buf, n);
             size -= n;
             dst += n;
             if (size <= 0)

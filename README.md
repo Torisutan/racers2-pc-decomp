@@ -27,16 +27,16 @@ Byte-identical: **34.1 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,457 (34.1 %) | 177,383 (16.8 %) |
+| Byte-identical with the original | 2,458 (34.1 %) | 177,534 (16.8 %) |
 | Reimplemented, accepted near-match | 97 | 24,864 |
-| Written, not yet byte-identical | 709 | 323,213 |
+| Written, not yet byte-identical | 708 | 323,062 |
 | Not yet written | 3,952 | 531,166 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 51 / 65 / 1,218
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 1,218
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -132,7 +132,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events2/ScriptedEvents.cpp` | 50/52 | 84.2 % |
 | `src/explosion/ExplosionEffects.cpp` | 18/32 | 18.0 % |
 | `src/explosion/ExplosionManager.cpp` | 16/20 | 30.2 % |
-| `src/file/FileSupport.cpp` | 19/21 | 86.2 % |
+| `src/file/FileSupport.cpp` | 20/21 | 96.7 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
 | `src/firework/FireWorks.cpp` | 15/17 | 29.8 % |
