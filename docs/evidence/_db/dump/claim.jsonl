@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:CullingPlanes.h", "opus-lead", null, "2026-12-07T23:32:18", "2026-12-08T02:02:18"]
+["src/object/ObjectRendering.cpp", "opus-lead", null, "2026-12-07T23:32:21", "2026-12-08T02:02:21"]
+["src/race/RaceStart.cpp", "opus-lead", null, "2026-12-07T23:32:28", "2026-12-08T02:02:28"]
+["src/water/Water.cpp", "opus-lead", null, "2026-12-07T23:32:25", "2026-12-08T02:02:25"]
