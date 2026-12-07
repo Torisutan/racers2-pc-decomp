@@ -9,6 +9,7 @@
 #include "Overlay.h"    // cBGRA -- the trail colour is built BYTE-WISE in a 4-byte local, then stored as one dword
 #include "Random.h"
 #include "Renderer.h"   // cRenderer (device @+0x7c) + the renderer singleton gpRenderer @0x00549dfc
+#include "SoundEffect.h"     // cSoundEffect (handles from SfxGetSound)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 + StopSound (slot 15) -- Shutdown
 #include "Particles.h"        // cParticleManager + gParticleManager @0x0067a318; FreeParticle @0x004bd590
 #include "RenderBatchVT.h"    // the shared batch-draw vtable view RenderDirectly vcalls (+0x124/+0x144/+0x148)
@@ -716,52 +717,14 @@ struct sFireWorkStaticFileName {
     ~sFireWorkStaticFileName() {}
 };
 
-// The cSoundEffect that SfxGetSound returns (PS2 cPS2SoundEffect, Sound Engine.cpp). PER-TU VTABLE VIEW.
-// LR2.MAP lists cPS2SoundEffect's methods in vtable order -- SetPriority, SetFlags, SetOffTimes,
-// SetOnTimes, SetFadeTimes, SetVol, SetPitch, SetPosition, SetVelocity, SetDirection,
-// SetObjectDistances, GetSoundIndex, StartSound, StopSound, AllowReverb -- and the PS2 displacement is
-// the PC displacement PLUS 8 throughout. The four slots this function calls are named by ARITY match:
-//   PC +0x08  SetFlags(unsigned int)         <- push 80h            (one dword)
-//   PC +0x18  SetVol(float,float)            <- push 3f800000h x2   (two dwords)
-//   PC +0x1c  SetPitch(float)                <- push 3f800000h      (one dword)
-//   PC +0x28  SetDirection(float,float,float) <- push 0/0/3f800000h (THREE dwords -- measured, and the
-//                                               only three-dword float method in the oracle's list)
-// **THE SLOT INDICES ARE NOT POINTER-CONSISTENT BETWEEN PLATFORMS.** SetFlags is PS2 slot 5 (+0x14) but
-// PC +0x08 (slot 2), so the PC table either drops three leading slots or reorders; the arity argument
-// above is what names them, exactly as include/ReverbArea.h's cReverbSoundView does the same job.
-// TODO(G4): the class behind these PC displacements is still unnamed -- view only, do not promote.
-struct cFireWorkSoundEffect {
-    virtual void e00() {} virtual void e01() {}
-    virtual void SetFlags(unsigned int flags);                // PC +0x08
-    virtual void e03() {} virtual void e04() {} virtual void e05() {}
-    virtual void SetVol(float vol, float rate);               // PC +0x18
-    virtual void SetPitch(float pitch);                       // PC +0x1c
-    virtual void e08() {} virtual void e09() {} virtual void e10() {}
-    virtual void SetDirection(float x, float y, float z);     // PC +0x28
-};
-
-// The sound singleton as THIS TU vcalls it. Both names ATTESTED from LR2.MAP (Sound Engine.cpp):
-//   slot 13 (PC +0x34) SfxAddSound(sInitSoundEffect*,void*,unsigned int) -- register the descriptor
-//   slot 17 (PC +0x44) SfxGetSound(void*,String24*)                     -- fetch the effect back by name
-// The oracle spells SfxGetSound's second parameter `String24 *`; it is a const reference here purely so
-// the call site can pass the String24 local without an explicit cast. Identical ABI either way -- the
-// address is pushed. cSoundInterface::GetSoundSystem(1) (0x004af2f0) is the same entry Shutdown uses.
-struct cFireWorkSfxSys {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {}
-    virtual void SfxAddSound(sInitSoundEffect *init, void *obj, unsigned int flags);  // PC +0x34
-    virtual void s14() {} virtual void s15() {} virtual void s16() {}
-    virtual cFireWorkSoundEffect *SfxGetSound(void *obj, const String24 &name);       // PC +0x44
-};
-
+// The sound handles are cSoundEffect (SoundEffect.h; slots attested by the PAL cPS2SoundEffect vtable),
+// the system is cSoundInterface (SfxAddSound slot 13, SfxGetSound slot 17; LR2.MAP Sound Engine.cpp).
 // The 20-byte payload stamped into every trail particle at +0x20 is cParticle's sParticleTex (Particles.h):
 // Initialise builds it as {ember texture handle, u0 0.0f, v0 1.0f, u1 1.0f, v1 0.0f} (measured), staged in
 // a local and copied whole into cFireWork::m_trailTex @+0x450.
 void cFireWork::Initialise()
 {
-    cFireWorkSfxSys *sfx = (cFireWorkSfxSys *)cSoundInterface::GetSoundSystem(1);
+    cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
 
     // The five sound LOOKUP KEYS. They are named locals rather than five inline literals because the
     // OG builds each one ONCE at the top of the frame (slots 0x30, 0x10, 0x78, 0x90, 0xa8, in this
@@ -806,42 +769,42 @@ void cFireWork::Initialise()
     // SetVol takes TWO floats (both 1.0f) and SetDirection takes THREE (1.0f, 0.0f, 0.0f -- the push
     // sequence is `push 0 / push 0 / push 3f800000h`, measured, and it is the reason SetDirection rather
     // than SetPosition or SetVelocity is the better oracle match at arity three).
-    cFireWorkSoundEffect *h;
+    cSoundEffect *h;
 
-    h = sfx->SfxGetSound(this, launchName);
+    h = sfx->SfxGetSound(this, &launchName);
     m_sounds[0] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[0])->SetPitch(1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[0])->SetFlags(0x80);
-    ((cFireWorkSoundEffect *)m_sounds[0])->SetDirection(1.0f, 0.0f, 0.0f);
+    ((cSoundEffect *)m_sounds[0])->slot7(1.0f);
+    ((cSoundEffect *)m_sounds[0])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[0])->SetDirection(1.0f, 0.0f, 0.0f);
 
-    h = sfx->SfxGetSound(this, squealName);
+    h = sfx->SfxGetSound(this, &squealName);
     m_sounds[1] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[1])->SetPitch(1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[1])->SetFlags(0x80);
-    ((cFireWorkSoundEffect *)m_sounds[1])->SetDirection(1.0f, 0.0f, 0.0f);
+    ((cSoundEffect *)m_sounds[1])->slot7(1.0f);
+    ((cSoundEffect *)m_sounds[1])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[1])->SetDirection(1.0f, 0.0f, 0.0f);
 
-    h = sfx->SfxGetSound(this, explode1Name);
+    h = sfx->SfxGetSound(this, &explode1Name);
     m_sounds[2] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[2])->SetPitch(1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[2])->SetFlags(0x80);
-    ((cFireWorkSoundEffect *)m_sounds[2])->SetDirection(1.0f, 0.0f, 0.0f);
+    ((cSoundEffect *)m_sounds[2])->slot7(1.0f);
+    ((cSoundEffect *)m_sounds[2])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[2])->SetDirection(1.0f, 0.0f, 0.0f);
 
-    h = sfx->SfxGetSound(this, explode2Name);
+    h = sfx->SfxGetSound(this, &explode2Name);
     m_sounds[3] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[3])->SetPitch(1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[3])->SetFlags(0x80);
-    ((cFireWorkSoundEffect *)m_sounds[3])->SetDirection(1.0f, 0.0f, 0.0f);
+    ((cSoundEffect *)m_sounds[3])->slot7(1.0f);
+    ((cSoundEffect *)m_sounds[3])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[3])->SetDirection(1.0f, 0.0f, 0.0f);
 
-    h = sfx->SfxGetSound(this, crackleName);
+    h = sfx->SfxGetSound(this, &crackleName);
     m_sounds[4] = (int)h;
     h->SetVol(1.0f, 1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[4])->SetPitch(1.0f);
-    ((cFireWorkSoundEffect *)m_sounds[4])->SetFlags(0x80);
-    ((cFireWorkSoundEffect *)m_sounds[4])->SetDirection(1.0f, 0.0f, 0.0f);
+    ((cSoundEffect *)m_sounds[4])->slot7(1.0f);
+    ((cSoundEffect *)m_sounds[4])->slot2(0x80);
+    ((cSoundEffect *)m_sounds[4])->SetDirection(1.0f, 0.0f, 0.0f);
 
     // LoadTexture(path, mapType 0, -1, 1, 1) -- push order is 1, 1, 0FFh, 0, path. __thiscall with FIVE
     // args and CALLEE cleanup (no `add esp` follows), which is why the stack depth in this function

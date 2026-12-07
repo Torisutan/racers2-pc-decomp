@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:SoundEffect.h", "opus-lead", null, "2026-12-07T09:40:20", "2026-12-07T12:10:20"]
+["src/firework/FireWorks.cpp", "opus-lead", null, "2026-12-07T09:39:08", "2026-12-07T12:09:08"]
