@@ -27,7 +27,8 @@ struct cMatPropBlock {
             // [inferred] Four RGBA groups. Begin/SetLightColour (PAL 2b4780/2b4c50)
             // clear the first two and illuminate the fourth, at +0x30.
             sColour m_colour0, m_colour10, m_colour20, m_lightColour;
-            int m_unknown40, m_unknown44;
+            float m_unknown40;  // +0x40  a float: PS2 cGreenHudArrowThing::InitialiseObject 0x33e490 stores 10.0f (0x41200000)
+            int m_unknown44;
             int m_blendMode;    // +0x48
         };
     };

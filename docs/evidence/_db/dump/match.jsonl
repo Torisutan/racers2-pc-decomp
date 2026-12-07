@@ -734,6 +734,7 @@
 [4403504, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:112 cHUDManager::NotifyBonusHasBeenAwarded", "2026-11-27T09:05:49", null]
 [4403504, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T17:09:02", null]
 [4403552, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/hud/Hud.cpp:112 if (*(int *)((char *)this + 0x60) > 0) {"]
+[4403552, "src/hud/Hud.cpp", "base", null, null, 45.3, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T07:44:29", "de-rawed: real cMaterialProps + sColour (local sArrowMatProps/sMatColour4 view + char* casts gone), m_unknown40 retyped float (PS2 10.0f). Residual: VC6 keeps ctor zero in EBX across base call for the 0.0f colour; OG rebuilds via temp."]
 [4403888, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:426 cGreenHudArrowThing::ShutDownObject", "2026-11-27T09:05:49", null]
 [4403888, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:30:40", null]
 [4404224, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/hud/Hud.cpp:435 int model = *(int *)(*(int *)((char *)this + 0x48) + 8);"]

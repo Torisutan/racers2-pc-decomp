@@ -370,31 +370,6 @@ void* cHUDManager::ScalarDeletingDtor(char flags)
 
 #include "Textures.h"   // cMatPropBlock / cMaterialProps -- the 0x4c prop block this builds on the stack
 
-// The four-float colour component the material prop block is written in terms of. [inferred] and
-// .cpp-LOCAL: LR2.MAP attests no name for it, and the block itself is modelled opaquely (cMatPropBlock =
-// int w[19]), so naming this on the shared header would claim a layout the oracle does not give us.
-// It exists because the OG builds each component as a TEMPORARY in the outgoing-argument area and then
-// copies it out field-by-field -- the `mov [esp+K],imm / mov reg,[esp+K] / mov [dest],reg` dance that
-// makes up two thirds of this function. A plain scalar store would emit `mov [dest],imm` instead.
-struct sMatColour4 {
-    float r, g, b, a;
-    sMatColour4(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {}
-};
-
-// The stack record this function fills is a 0x58-byte cMaterialProps. This is a deliberate .cpp-LOCAL
-// view (the same 0x58 total, spelled field by field) and NOT a by-value embed of the spine struct, so
-// it is SIZE-INDEPENDENT of include/Textures.h -- measured: adding the spine's field_54 did not change
-// this TU's codegen by one byte (verify_tu/audit_bytematch --dir src/hud identical before/after).
-// `tail` here is the same +0x54 dword the spine now names field_54; the OG stores 0 to it at this slot.
-// (cMaterialProps itself is 0x58 -- ATTESTED, see include/Textures.h. The old comment called it 0x54,
-// which predated that attestation.)
-// Its constructor accounts for the three stores the OG makes BEFORE the base call.
-struct sArrowMatProps {
-    cMatPropBlock props;    // +0x00  (0x4c)
-    char          name[8];  // +0x4c
-    int           tail;     // +0x54
-};
-
 // cGreenHudArrowThing::InitialiseObject()  (OG 0x00433160, 0x14e bytes; vtable 0x00530830 slot 4;
 // PS2 0x0033e490) — run the cGeneralMobile base init, then build a material property record on the stack
 // and register it with the renderer, keeping the handle at +0x18c. That handle is exactly what the
@@ -403,25 +378,22 @@ struct sArrowMatProps {
 // The record is four RGBA colour components -- ambient 0, then 2.0, 0.5 and 0.75 across the board --
 // followed by the scalar at +0x40 (10.0f), a zero at +0x44 and 7 at +0x48. Straight-line: no branches at
 // all, and not one x87 instruction; every float reaches the stack as an integer bit pattern.
+// Built on the real cMaterialProps (inline ctor) and sColour temporaries; +0x40 is the float m_unknown40
+// (PS2 0x33e490 stores 0x41200000). FLOOR 45.3: VC6 here keeps the ctor's zero in EBX across the base
+// call and reuses it for the 0.0f colour, where the OG zeroes with EAX and rebuilds every component
+// through the sColour temporary -- no evidenced source shape changes that (int/float literals inert).
 void cGreenHudArrowThing::InitialiseObject()
 {
-    sArrowMatProps m;
-
-    m.props.w[18] = 0;
-    m.tail = 0;
-    m.name[0] = 0;
-
-    ((cGeneralMobile *)this)->InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0 (byte-DONE)
-
-    *(sMatColour4 *)((char *)&m + 0x00) = sMatColour4(0.0f, 0.0f, 0.0f, 0.0f);
-    *(sMatColour4 *)((char *)&m + 0x10) = sMatColour4(2.0f, 2.0f, 2.0f, 2.0f);
-    *(sMatColour4 *)((char *)&m + 0x20) = sMatColour4(0.5f, 0.5f, 0.5f, 0.5f);
-    *(sMatColour4 *)((char *)&m + 0x30) = sMatColour4(0.75f, 0.75f, 0.75f, 0.75f);
-    *(float *)((char *)&m + 0x40) = 10.0f;
-    *(int *)((char *)&m + 0x44) = 0;
-    *(int *)((char *)&m + 0x48) = 7;
-
-    m_material = gpRenderer->LoadMaterial((cMaterialProps *)&m, 1);
+    cMaterialProps m;   // its inline ctor (blend mode, +0x54, name[0] = 0) runs before the base init
+    cGeneralMobile::InitialiseObject();
+    m.props.m_colour0     = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    m.props.m_colour10    = sColour(2.0f, 2.0f, 2.0f, 2.0f);
+    m.props.m_colour20    = sColour(0.5f, 0.5f, 0.5f, 0.5f);
+    m.props.m_lightColour = sColour(0.75f, 0.75f, 0.75f, 0.75f);
+    m.props.m_unknown40   = 10.0f;
+    m.props.m_unknown44   = 0;
+    m.props.m_blendMode   = 7;
+    m_material = gpRenderer->LoadMaterial(&m, 1);
 }
 
 // cGreenHudArrowThing::ShutDownObject()  (OG 0x004332b0, 0x1e bytes; slot 7; PS2 0x0033e540) — free the
