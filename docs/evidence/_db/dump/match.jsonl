@@ -1554,6 +1554,7 @@
 [4594720, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:599 int item = *(int*)((char*)this + 0x44 + idx * 4);"]
 [4594720, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 33.3, 85.7, "FLOOR-REGALLOC", "match_function_2", "2026-12-07T16:59:20", "07.12.2026 de-rawed onto m_tiers[tier].head/count/enabled[col] + item->id/enableMask/next: byte-neutral (33.3). The 6-register transposition documented in the source remains; a tier-pointer local scores 25.2."]
 [4595168, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:909 char *t = (char *)this;"]
+[4595168, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T17:14:28", null]
 [4596144, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:623 int idx = *(int*)((char*)this + 0x1d04);"]
 [4596144, "src/builder/BuilderCommon.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T20:08:46", null]
 [4596192, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:550 if (*(int*)(rowCol + 4) == 0) {"]

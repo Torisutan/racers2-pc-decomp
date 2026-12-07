@@ -213,7 +213,7 @@ cScrollingMenu::cScrollingMenu(int a)
 {
     cObject** pa = m_poolA; int na = 0x32; do { *pa++ = 0; } while (--na);
     cCarDisplay** pb = m_poolB; int nb = 8;    do { *pb++ = 0; } while (--nb);
-    int* pc = m_poolC; int nc = 8;    do { *pc++ = 0; } while (--nc);
+    cTextString** pc = m_poolC; int nc = 8;    do { *pc++ = 0; } while (--nc);
 }
 
 // cScrollingMenu::~cScrollingMenu()  (OG 0x00460a50, 0xb bytes; PS2 `~cScrollingMenu` 0x272e50, 68B) --
@@ -829,125 +829,103 @@ void cScrollingMenu::CalculateRotationQuat(Quaternion &out, int deg)
 //
 // THE FOUR RELEASE LOOPS ARE WRITTEN TWICE, once per branch -- the twin duplicates them identically, so this
 // is the source's own shape rather than MSVC tail-duplication.
+// Byte-identical 07.12.2026 on members: the icon release is the inlined cObjectControl::SetSleepingRender(1)
+// idiom (the bit-25 re-test, as in Skeleton.cpp / Hud.cpp); m_poolC holds cTextString* (Free() on each).
 int cScrollingMenu::Update(float dt)
 {
-    char *t = (char *)this;
+    int i;
+    for (i = 0; i < 2; i++)
+        m_text[i]->Update(dt);
 
-    int i = 0;
-    do {
-        ((cScrollingTextString **)(t + 0x1eec))[i]->Update(dt);
-        i++;
-    } while (i < 2);
+    m_numTierIcons = 0;
+    m_numIcons = 0;
+    m_numCarDisplays = 0;
+    m_numTexts = 0;
 
-    *(int *)(t + 0x1d8c) = 0;
-    *(int *)(t + 0x1e58) = 0;
-    *(int *)(t + 0x1e80) = 0;
-    *(int *)(t + 0x1ea8) = 0;
-
-    // Timer on the LEFT: the OG emits fld [esi+7896] then fcomp against dt. The mirrored spelling swaps
-    // both the fld/fcomp operands and the fnstsw mask (test ah,65/jnz vs test ah,1/jz).
-    if (*(float *)(t + 0x1ed8) > dt) {
-        *(float *)(t + 0x1ed8) = *(float *)(t + 0x1ed8) - dt;
-        switch (*(int *)(t + 0x1ed0)) {
+    int n;
+    // Timer on the LEFT: the OG emits fld [esi+7896] then fcomp against dt.
+    if (m_moveTime > dt) {
+        m_moveTime = m_moveTime - dt;
+        switch (m_activeMove) {
         case 1: DoMoveLeft();  break;
         case 2: DoMoveRight(); break;
         case 3: DoMoveUp();    break;
         case 4: DoMoveDown();  break;
         case 5: DoFadeText();  break;
         }
-        if (*(int *)(t + 0x1ed0) != 5) {
-            int n = *(int *)(t + 0x1d8c);
-            if (n < 0x20) {
-                cOverlay **p = (cOverlay **)(t + 0x1d0c + n * 4);
-                n = 0x20 - n;
-                do { (*p)->SetVisibility(0); p++; n--; } while (n != 0);
+        if (m_activeMove != 5) {
+        for (n = m_numTierIcons; n < 0x20; n++)
+            m_tierIcons[n]->SetVisibility(0);
+        for (n = m_numIcons; n < 0x32; n++) {
+            cObject *ic = m_poolA[n];
+            if (ic != 0) {
+                unsigned int sleep = 1;
+                if (ic->m_control.sleepRender != sleep) {
+                    ic->m_control.sleepRender = sleep;
+                    if (ic->m_control.sleepRender == 0)
+                        ic->m_objControl |= 0x2000000;
+                }
             }
-            n = *(int *)(t + 0x1e58);
-            if (n < 0x32) {
-                char **p = (char **)(t + 0x1d90 + n * 4);
-                n = 0x32 - n;
-                do {
-                    char *ic = *p;
-                    if (ic != 0 && ((unsigned char)*(unsigned *)(ic + 8) & 8) != 8)
-                        *(unsigned *)(ic + 8) = *(unsigned *)(ic + 8) | 8;
-                    p++; n--;
-                } while (n != 0);
-            }
-            n = *(int *)(t + 0x1e80);
-            if (n < 8) {
-                cCarDisplay **p = (cCarDisplay **)(t + 0x1e60 + n * 4);
-                n = 8 - n;
-                do { if (*p != 0) (*p)->DestroyCar(); p++; n--; } while (n != 0);
-            }
-            n = *(int *)(t + 0x1ea8);
-            if (n < 8) {
-                cTextString **p = (cTextString **)(t + 0x1e88 + n * 4);
-                n = 8 - n;
-                do { if (*p != 0) { (*p)->Free(); *p = 0; } p++; n--; } while (n != 0);
+        }
+        for (n = m_numCarDisplays; n < 8; n++)
+            if (m_poolB[n] != 0)
+                m_poolB[n]->DestroyCar();
+        for (n = m_numTexts; n < 8; n++)
+            if (m_poolC[n] != 0) {
+                m_poolC[n]->Free();
+                m_poolC[n] = 0;
             }
         }
         return 0;
     }
 
-    if (*(int *)(t + 0x2308) == 0)
-        SetTierIconPositions(*(int *)(t + 0x1ecc), *(sMenuItemInternal **)(t + 0x1ec8), 0.0f, 0.0f);
+    if (m_iconsHidden == 0)
+        SetTierIconPositions(m_curTier, m_curItem, 0.0f, 0.0f);
 
-    int n = *(int *)(t + 0x1d8c);
-    if (n < 0x20) {
-        cOverlay **p = (cOverlay **)(t + 0x1d0c + n * 4);
-        n = 0x20 - n;
-        do { (*p)->SetVisibility(0); p++; n--; } while (n != 0);
+    for (n = m_numTierIcons; n < 0x20; n++)
+        m_tierIcons[n]->SetVisibility(0);
+    for (n = m_numIcons; n < 0x32; n++) {
+        cObject *ic = m_poolA[n];
+        if (ic != 0) {
+            unsigned int sleep = 1;
+            if (ic->m_control.sleepRender != sleep) {
+                ic->m_control.sleepRender = sleep;
+                if (ic->m_control.sleepRender == 0)
+                    ic->m_objControl |= 0x2000000;
+            }
+        }
     }
-    n = *(int *)(t + 0x1e58);
-    if (n < 0x32) {
-        char **p = (char **)(t + 0x1d90 + n * 4);
-        n = 0x32 - n;
-        do {
-            char *ic = *p;
-            if (ic != 0 && ((unsigned char)*(unsigned *)(ic + 8) & 8) != 8)
-                *(unsigned *)(ic + 8) = *(unsigned *)(ic + 8) | 8;
-            p++; n--;
-        } while (n != 0);
-    }
-    n = *(int *)(t + 0x1e80);
-    if (n < 8) {
-        cCarDisplay **p = (cCarDisplay **)(t + 0x1e60 + n * 4);
-        n = 8 - n;
-        do { if (*p != 0) (*p)->DestroyCar(); p++; n--; } while (n != 0);
-    }
-    n = *(int *)(t + 0x1ea8);
-    if (n < 8) {
-        cTextString **p = (cTextString **)(t + 0x1e88 + n * 4);
-        n = 8 - n;
-        do { if (*p != 0) { (*p)->Free(); *p = 0; } p++; n--; } while (n != 0);
-    }
+    for (n = m_numCarDisplays; n < 8; n++)
+        if (m_poolB[n] != 0)
+            m_poolB[n]->DestroyCar();
+    for (n = m_numTexts; n < 8; n++)
+        if (m_poolC[n] != 0) {
+            m_poolC[n]->Free();
+            m_poolC[n] = 0;
+        }
 
-    // The visible text string is picked by the INVERSE of the flag at +0x1ef4 (`(flag != 0) ^ 1`).
-    ((cTextString **)(t + 0x1eec))[*(int *)(t + 0x1ef4) == 0]->SetVisibility(0);
-    *(int *)(t + 0x1ed0) = 0;
-    i = 0;
-    do {
-        ((cOverlay **)(t + 0x1eac))[i]->SetTexturePage(*(int *)(t + 0x1eb4));
-        i++;
-    } while (i < 2);
+    m_text[m_curText == 0]->m_textString->SetVisibility(0);
+    m_activeMove = 0;
+    for (i = 0; i < 2; i++)
+        m_arrows[i]->SetTexturePage(m_arrowPage[0]);
 
-    switch (*(int *)(t + 0x1ed4)) {
+    switch (m_pendingMove) {
     case 1:
         MoveLeft();
-        *(int *)(t + 0x1ed4) = 0;
+        m_pendingMove = 0;
         return 1;
     case 2:
         MoveRight();
-        *(int *)(t + 0x1ed4) = 0;
+        m_pendingMove = 0;
         return 1;
     case 3:
         MoveUp();
-        *(int *)(t + 0x1ed4) = 0;
+        m_pendingMove = 0;
         return 1;
     case 4:
         MoveDown(-1);
     }
-    *(int *)(t + 0x1ed4) = 0;
+    m_pendingMove = 0;
     return 1;
 }
 

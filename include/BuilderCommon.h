@@ -209,7 +209,7 @@ struct cScrollingMenu {
     cCarDisplay *m_poolB[8];            // +0x1e60  the 8 icon car displays (InitIconCarDisplays)
     int  m_numCarDisplays;              // +0x1e80  [inferred] used prefix of m_poolB
     int  m_f1e84;                       // +0x1e84
-    int  m_poolC[8];                    // +0x1e88  (zeroed in body)
+    cTextString *m_poolC[8];            // +0x1e88  per-item caption strings (Update Free()s the unused tail)
     int  m_numTexts;                    // +0x1ea8  [inferred] used prefix of m_poolC
     cOverlay *m_arrows[2];              // +0x1eac  the two arrow icons (Show/Hide 2-slot loops)
     int  m_arrowPage[2];                // +0x1eb4  [inferred] arrow texture pages (+0x1eb4 / +0x1eb8)
