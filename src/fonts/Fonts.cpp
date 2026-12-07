@@ -9,18 +9,15 @@
 // place the glyph quad (props[2]/[3] from the glyph offset * scale + the current pen). Always returns 1.
 int cFont::GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth)
 {
-    char *base = (char *)this;
-    unsigned idx = *(unsigned char *)(base + (ch & 0xffff) + 0x1c30);
-    float *g = ((float (*)[7])(base + 0x30))[idx];   // glyph record: 7 floats, stride 0x1c
-    float *p = (float *)&props;
-    p[0xb] = g[0];
-    p[0xc] = g[1];
-    p[0xd] = g[2];
-    p[0xe] = g[5] + g[1];
-    p[0xf] = g[6] + g[2];
-    outWidth = (*(float *)(base + 0x2c) + g[3]) * *(float *)(base + 0x14);
-    p[2] = g[3] * *(float *)(base + 0x14) + p[0];
-    p[3] = g[4] * *(float *)(base + 0x18) + p[1];
+    sFontGlyph &g = glyphs[charMap[ch]];
+    props.textureRect.m_handle = g.texture;
+    props.u_min = g.u;
+    props.v_min = g.v;
+    props.u_max = g.du + g.u;
+    props.v_max = g.dv + g.v;
+    outWidth = (baseline + g.width) * scaleX;
+    props.far_corner.x = g.width * scaleX + props.pos.x;
+    props.far_corner.y = g.height * scaleY + props.pos.y;
     return 1;
 }
 
@@ -56,28 +53,6 @@ int cFont::GetCharacterWidth(unsigned short *text, int &len, float &outWidth)
     return 1;
 }
 
-// ------------------------------------------------------------------------------------------------
-// DuplicateFont scaffolding.
-
-// **`sizeof(cFont)` IS 0x1D54, AND THAT IS MEASURED, NOT GUESSED.** DuplicateFont copies the source font
-// with a `rep movsd` whose count is the LITERAL 0x755 -- 1877 dwords, exactly 0x1D54 bytes. A `rep movs`
-// with no literal count would be an inlined strlen/strcpy and a reject (35d); a LITERAL count is the
-// opposite -- it proves the layout (34y). include/Fonts.h models cFont method-only with no data members,
-// so the copy goes through a SIZE-ONLY local view: it claims no fields, and no wide header moves
-// (Fonts.h reaches src/font, src/fonts, src/overlay and include/TextBox.h).
-struct sFontImage { char raw[0x1d54]; };
-
-// 0x004c0ec0 is the ONE-ARGUMENT overload `cRenderer::LoadTexture(int)`, already banked DONE in
-// src/textures/Textures.cpp, which records it as bumping the refcount of the (idx, maptype=1) entry.
-// **include/Renderer.h DECLARES ONLY THE FIVE-ARGUMENT OVERLOAD @0x004c0b70 -- it even notes in a comment
-// that the 1-arg one exists, but never declares it.** cRenderer is already in scope here (Renderer.h
-// arrives transitively), so it cannot be re-opened from this .cpp; and adding the missing declaration to
-// Renderer.h would re-gate every directory that header reaches, for one call. So this TU casts gpRenderer
-// to a .cpp-local view -- the same idiom src/camera/Camera.cpp and src/video/PlayMovie.cpp already use.
-// **THE PROPER FIX IS A ONE-LINE DECLARATION IN Renderer.h, BATCHED for the next time that header is
-// edited for another reason.**
-struct cFontTexRef { int LoadTexture(int idx); };   // 0x004c0ec0, via ((cFontTexRef *)gpRenderer)
-
 // cFont::DuplicateFont(int, cFont &)  (OG 0x004c3ed0, 0x4c bytes; PS2 DuplicateFont__5cFontFiR5cFont)
 // -- take a copy of `src` and claim a reference on every texture the copy now shares.
 //
@@ -99,14 +74,8 @@ struct cFontTexRef { int LoadTexture(int idx); };   // 0x004c0ec0, via ((cFontTe
 // `for` (35h/35i/35n).
 void cFont::DuplicateFont(int mode, cFont &src)
 {
-    int *p;
-    int  i;
-
-    *(sFontImage *)this = *(const sFontImage *)&src;
-    *(int *)this = mode;
-    p = (int *)((char *)this + 0x1d30);
-    for (i = 0; i < *(int *)((char *)this + 0x1d50); i++) {
-        ((cFontTexRef *)gpRenderer)->LoadTexture(*p);
-        p++;
-    }
+    *this = src;
+    slot = mode;
+    for (int i = 0; i < m_numTextures; i++)
+        gpRenderer->LoadTexture(m_textures[i]);
 }

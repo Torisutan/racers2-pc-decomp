@@ -236,6 +236,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     // inventing them would be a guess; it is one dword by value either way, so this is a naming TODO, not
     // a layout risk. There is also an attested 1-arg overload cRenderer::LoadTexture(int) @0x0020FAF0.
     int   LoadTexture(const char *name, int mapType, int c, int d, int e); // 0x004c0b70  [param2 TODO: eMapType]
+    int   LoadTexture(int idx);   // 0x004c0ec0 (PS2 LoadTexture__9cRendererFi 0x20faf0): bump a bind's refcount
     // 0x004c0770 -- takes a filled cMaterialProps and returns a material handle (stored straight into
     // cLegoMiniFig +0x17c, which cLegoMiniFig::ShutdownShield frees with UnloadMaterial).
     // [NAME UNATTESTED -- deliberately address-based. NO row and NO oracle line; the call is a masked

@@ -128,10 +128,6 @@
   "src/font/Font.cpp": {
    "OFFSET": 4
   },
-  "src/fonts/Fonts.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 4
-  },
   "src/force/BaseForceObjects.cpp": {
    "CHARARITH": 1,
    "OFFSET": 13

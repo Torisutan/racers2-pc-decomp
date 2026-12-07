@@ -23,20 +23,20 @@ matcher compares against.
 *Generated 2026-12-07 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **16.7 %** of game code bytes `#####.........................`  
-Byte-identical: **33.9 %** of game functions `##########....................`
+Byte-identical: **34.0 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,449 (33.9 %) | 176,097 (16.7 %) |
+| Byte-identical with the original | 2,451 (34.0 %) | 176,295 (16.7 %) |
 | Reimplemented, accepted near-match | 97 | 24,864 |
-| Written, not yet byte-identical | 716 | 324,315 |
+| Written, not yet byte-identical | 714 | 324,117 |
 | Not yet written | 3,953 | 531,350 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-07)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 51 / 65 / 1,314
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 51 / 65 / 1,310
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -138,7 +138,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/firework/FireWorks.cpp` | 15/17 | 29.8 % |
 | `src/flare/cFlare.cpp` | 7/9 | 53.0 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
-| `src/fonts/Fonts.cpp` | 0/3 | 0.0 % |
+| `src/fonts/Fonts.cpp` | 2/3 | 57.6 % |
 | `src/force/BaseForceObjects.cpp` | 3/7 | 31.2 % |
 | `src/force/ForceObjects.cpp` | 1/2 | 4.5 % |
 | `src/force/MaterialPoint.cpp` | 4/6 | 42.1 % |

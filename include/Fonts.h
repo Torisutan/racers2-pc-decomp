@@ -23,7 +23,7 @@ struct sOverlayProps;
 // One glyph record (stride 0x1c; 256 of them fill +0x30..+0x1c2f). Field roles from cFont::GetCharacter's
 // copies into sOverlayProps and GetCharacterWidth's advance read. Names [inferred].
 struct sFontGlyph {
-    float page;            // +0x00  copied to the overlay props (texture page)
+    int   texture;         // +0x00  texture handle: GetCharacter moves it (integer) into props.textureRect.m_handle
     float u, v;            // +0x04  UV origin
     float width;           // +0x0c  advance width (scaled by scaleX)
     float height;          // +0x10  glyph height (scaled by scaleY)
@@ -45,7 +45,8 @@ struct cFont {
     float baseline;       // +0x2c  added to every glyph advance (GetCharacter)
     sFontGlyph glyphs[256];       // +0x30
     unsigned char charMap[0x100]; // +0x1c30  character -> glyph index
-    char  _rest[0x1d54 - 0x1d30]; // +0x1d30  texture handles (8) + one dword
+    int   m_textures[8];  // +0x1d30  [inferred] texture handles; DuplicateFont re-references each
+    int   m_numTextures;  // +0x1d50  [inferred] count of m_textures (last dword: sizeof 0x1d54)
 
     int GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth);  // 0x004c3db0 (cFont::GetCharacter)
 
