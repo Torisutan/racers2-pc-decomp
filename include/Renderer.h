@@ -225,6 +225,7 @@ struct cRenderer {
     void UpdateResources();                              // 0x004c0910 (PS2 0x0020f0e0)
 // Find-or-claim an animated-texture slot in the 32 x 0x194 table @+0x94.
 struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);  // 0x004c09a0 (PS2 0x0020f1f0)
+    void RegisterMaterialAnimator(unsigned char *name, cMaterialAnimator fn); // 0x004c10d0 (PS2 0x0020ff40)
     void UnregisterMaterialAnimator(cMaterialAnimator fn);  // 0x004c1150 (PS2 0x00210070)
     cMaterial *GetMaterial(int index);                   // 0x004c06d0
     cMaterial *GetMaterial(unsigned char *name);         // 0x004c06f0

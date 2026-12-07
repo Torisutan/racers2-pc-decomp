@@ -83,6 +83,41 @@ void LightBind4beef0(D3DLIGHT8 *light, const cLight *src)
     light->Specular.b = src->m_specular.b;
 }
 
+// PC-only renderer light-pool operations. PS2 cLight::CreateLight/DeleteLight use the distinct
+// SetResourcePreAlloc/SetResourceRelease path; the PC scans its embedded D3D light records.
+int cPS2Renderer::AllocateLight()
+{
+    int i = 0;
+    sPCLight *light = lights;
+    do {
+        if (light->flagBits.inUse == 0)
+            break;
+        ++i;
+        ++light;
+    } while (i < 32);
+    if (i == 32)
+        return 0;
+
+    lightPoolTail = i + 1;
+    light->flags = 1;
+    gMDRenderer.pDevice->LightEnable(light->slot, 1);
+    light->flags |= 8;
+    light->flags |= 2;
+    return light->slot;
+}
+
+void cPS2Renderer::ReleaseLight(int id)
+{
+    sPCLight *light = &lights[id];
+    if ((light->flags & 8) != 0) {
+        gMDRenderer.pDevice->LightEnable(light->slot, 0);
+        light->flags &= ~8;
+    }
+    light->flags = 0;
+    if (id == lightPoolTail - 1)
+        --lightPoolTail;
+}
+
 // cPS2Renderer::GetD3DLight(int, D3DLIGHT8**)  (OG 0x004bf7a0, 0x20) -- hand back a pointer 8 bytes into the
 // same per-light record Lookup returns. cDirectionalLight::SetLightInfo (31h) calls it and then writes 3 through the result.
 //
@@ -217,6 +252,22 @@ void cAmbientLight::SetLightInfo()
     c[2] = m_colour[2] * g_pt00392157_53590c;
     c[3] = m_colour[3] * g_pt00392157_53590c;
     gMDRenderer.SetAmbientColour(c);
+}
+
+// cLight::CreateLight() and DeleteLight() (PC 0x004bece0 / 0x004bed00; PS2 0x00222e80 / 0x00222f20).
+// The PC manager allocates a D3D light slot through the renderer's embedded pool. DeleteLight keeps the
+// PC device-present guard before releasing and clearing the cached handle.
+void cLight::CreateLight()
+{
+    m_lightIndex = gMDRenderer.AllocateLight();
+}
+
+void cLight::DeleteLight()
+{
+    if (m_lightIndex != -1 && gMDRenderer.pDevice != 0) {
+        gMDRenderer.ReleaseLight(m_lightIndex);
+        m_lightIndex = -1;
+    }
 }
 
 // cLight::SwitchLight(unsigned int)  (OG 0x004bed30, 0x7f; PS2-attested cLight::SwitchLight(unsigned int))

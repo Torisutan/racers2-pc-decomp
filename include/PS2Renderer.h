@@ -24,7 +24,16 @@ struct Vector;
 // One record of the PC D3D8 light pool (stride 0x70). PS2's counterpart is sPS2Light (0xf0 in `PS2Lights`).
 // Name [inferred]. Field roles from the PC bodies in src/lighting/PS2Lighting.cpp.
 struct sPCLight {
-    unsigned short flags;   // +0x00  bit 3 = enabled on the device (LightEnable), bit 1 = switched on
+    union {
+        unsigned short flags;   // +0x00  the packed word used by SwitchLight and the pool reset
+        struct {
+            unsigned short inUse:1;          // bit 0, AllocateLight's free-slot scan
+            unsigned short switchedOn:1;     // bit 1, SwitchLight's requested state
+            unsigned short unknown2:1;
+            unsigned short deviceEnabled:1;  // bit 3, LightEnable state
+            unsigned short unknown4To15:12;
+        } flagBits;
+    };
     unsigned short slot;    // +0x02  device light index LightEnable gets (zero-extended)
     float          range;   // +0x04  CommitLight's range (point range / 2^31 for directional) [inferred]
     D3DLIGHT8      light;   // +0x08  handed to IDirect3DDevice8::SetLight (0x68 bytes)
@@ -190,6 +199,8 @@ struct cPS2Renderer : cRenderer {
 
     // ---- PC D3D8 light pool (the PS2 Lighting.cpp TU, src/lighting/PS2Lighting.cpp) ----
     // PC-only helpers with no PS2 twin (PS2 writes its own `PS2Lights` pool inline); names [inferred].
+    int AllocateLight();                                                   // 0x004bf0a0
+    void ReleaseLight(int id);                                              // 0x004bf0f0
     sPCLight *LookupLight(int id);                                         // 0x004bf840
     void GetD3DLight(int id, D3DLIGHT8 **out);                             // 0x004bf7a0
     void CommitLight(int id, const Vector *pos, const Vector *dir, float range);  // 0x004bf7c0

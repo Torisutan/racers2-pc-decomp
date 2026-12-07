@@ -2,8 +2,8 @@
 // PS2 oracle: Textures.cpp / class cTexture,cRenderer,cBaseTexture,cMultiFrameTexture (LR2.MAP).
 // Reconstructed leaf-up; see include/Textures.h for layout/anchors. Backend: base (SP6) unless noted.
 
-#include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "Textures.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS
 
 // strcmp / strcpy inlined as MSVC intrinsics (unrolled compare / strlen + rep movs, as the OG does).
 extern "C" int strcmp(const char *a, const char *b);
@@ -64,8 +64,6 @@ int cMultiFrameTexture::IsAnimated()
     return 1;
 }
 
-#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS (0x00579114)
-
 // cMultiFrameTexture::SetAnimationFrame(frame)  (OG 0x004c04a0, 0x3b bytes)
 // Map the 16-bit `frame` phase onto the frame table: idx = (frameCount * (frame & 0xffff)) >> 16, then
 // hand the manager (slot 71) this texture's id @+4 and the selected frame-table entry @+0x88.
@@ -94,7 +92,15 @@ void cMultiFrameTexture::Update()
 {
     if (m_numFrames > 0) {
         short phase = (short)(m_time % m_period);
-        m_time += FloatToInt(cAtomPhysics::PhysicsDeltaMS);
+        // PS2 uses the sign-dependent 0.49999 bias before converting its delta to an integer.
+        // PC instead uses a bare FISTP; keep the PS2 source shape without asm and record the
+        // remaining codegen gap as a floor.
+        float delta = cAtomPhysics::PhysicsDeltaMS;
+        if (delta > 0.0f)
+            delta += 0.49999f;
+        else
+            delta -= 0.49999f;
+        m_time += (int)delta;
         int count = m_numFrames;
         for (int i = 0; i < count; i++) {
             if (phase < m_frameEnd[i]) {
@@ -438,6 +444,19 @@ void cRenderer::UnloadMaterial(int mat)
             m->inUse = 0;
         }
     }
+}
+
+// cRenderer::RegisterMaterialAnimator(unsigned char*, int (*)(cMaterial*, int))  (OG 0x004c10d0, 0x80 bytes;
+// PS2 0x0020ff40) — append the callback and name to the animator table, then attach it to the
+// matching material when one is already loaded.
+void cRenderer::RegisterMaterialAnimator(unsigned char *name, cMaterialAnimator fn)
+{
+    animators[animatorCount].animator = fn;
+    strcpy((char *)animators[animatorCount].name, (const char *)name);
+    ++animatorCount;
+    cMaterial *m = GetMaterial(name);
+    if (m != 0)
+        m->SetUpdateCallback(fn);
 }
 
 // cRenderer::UnregisterMaterialAnimator(int (*)(cMaterial*, int))  (OG 0x004c1150, 0x86 bytes;
