@@ -497,11 +497,10 @@ extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
 #include "PoolConstants.h"   // g_zero52f2f0, g_half52f408
 
-// **NAMING THE THREE DIFFERENCES (ex/ey/ez) BEFORE SQUARING IS LOAD-BEARING — DO NOT FOLD THEM BACK.**
-// The OG computes all three differences first (`fld [edx+112]`/`fsub [edx]` x3, held on the x87 stack) and
-// only then squares. Writing `dz = (p[0x1e]-p[2])*(p[0x1e]-p[2])` etc. as fully-squared terms scores 70.2
-// against 78.3 for this form (measured 24u, base). NOTE the OG still reserves 12 bytes where this reserves
-// 8 — the third slot is the SPILLED ey difference and is NOT produced by naming it; that part is open.
+// NEAR-OK 98.3 (base/sp5/rtm): PS2 0x30a660 shape -- an indexed for-loop over m_grids[i] (replacing the old
+// float-cursor walk), ex*ex shared by both sums, -(maxDiag * 0.5f) at the tail. The `zz` local is
+// [unevidenced]: PS2 squares ez twice, VC6 needs it named to spill it like the OG. Residue: the OG spills
+// the ey difference after zz, VC6 right after computing it (1 move).
 // cTerrain2::SetupMipDists()  (OG 0x004cb470, 0xbd; PS2 SetupMipDists__9cTerrain2Fv 0x30a660) --
 // body-confirmed. Walk the grid-info array (+0x1d0, stride 0x120) and find the largest grid
 // diagonal (3D) and the largest flat diagonal (XZ only); store them at +0x1f0 and +500, put minus
@@ -510,33 +509,24 @@ extern "C" double sqrt(double);
 // longer than this one; on PC the two are separate functions and this ends in a TAIL CALL.
 void cTerrain2::SetupMipDists()
 {
-    int   n       = m_numGrids;
     float maxDiag = 0.0f;
     float maxFlat = g_zero52f2f0;
-    if (n > 0) {
-        // The OG walks a FLOAT cursor parked on bmin (+0x10) and reaches bmax as p[0x1c..0x1e] (+0x70 further),
-        // advancing 0x48 floats (= the 0x120 element) per cell. Spelled through sGridInfo members it scores lower
-        // (74.8 / 71.3 / 67.8 for three member spellings vs 78.3 here), so the float-index walk stays (TODO raw).
-        float *p = &m_grids->bmin.x;
-        do {
-            float ex = p[0x1c] - p[0];
-            float ey = p[0x1d] - p[1];
-            float ez = p[0x1e] - p[2];
-            float flat = ex * ex + ez * ez;
-            float d  = (float)sqrt(ey * ey + flat);
-            if (maxDiag < d)
-                maxDiag = d;
-            float f = (float)sqrt(flat);
-            if (maxFlat < f)
-                maxFlat = f;
-            p += 0x48;
-            n--;
-        } while (n != 0);
+    for (int i = 0; i < m_numGrids; i++) {
+        float ex = m_grids[i].bmax.x - m_grids[i].bmin.x;
+        float ey = m_grids[i].bmax.y - m_grids[i].bmin.y;
+        float ez = m_grids[i].bmax.z - m_grids[i].bmin.z;
+        float zz = ez * ez;
+        float xx = ex * ex;
+        float d = (float)sqrt(ey * ey + xx + zz);
+        if (maxDiag < d)
+            maxDiag = d;
+        float f = (float)sqrt(xx + zz);
+        if (maxFlat < f)
+            maxFlat = f;
     }
     m_mipMaxFlat = maxFlat;
-    float half = maxDiag * g_half52f408;
     m_mipMaxDiag = maxDiag;
-    m_mipNegHalfDiag = -half;
+    m_mipNegHalfDiag = -(maxDiag * 0.5f);
     SetupDynamicMipDists();
 }
 
