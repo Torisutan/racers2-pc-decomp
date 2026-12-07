@@ -19,7 +19,7 @@
 // The destructor stays IMPLICIT (no user-declared ~): the OG teardown resets only the cPassiveForceObject vptr.
 struct cForceContact : cReactiveForceObject {
     cForceContact() { m_bc = 0; }
-    char  pad68[0xbc - 0x68];   // +0x68  cReactiveForceObject's world transform etc. (not modelled)
+    char  pad8c[0xbc - 0x8c];   // +0x8c  (cReactiveForceObject::m_transform is +0x68..+0x8b)
     int   m_bc;                 // +0xbc  cleared by the ctor [meaning TODO]
     Vector normal;             // +0xc0 [inferred name], whole contact normal copied by AddContacts
 };                              // 0xcc

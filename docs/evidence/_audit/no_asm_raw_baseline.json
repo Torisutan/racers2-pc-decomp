@@ -114,10 +114,6 @@
   "src/font/Font.cpp": {
    "OFFSET": 4
   },
-  "src/force/BaseForceObjects.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 13
-  },
   "src/gamecontrol/GameControl.cpp": {
    "OFFSET": 14
   },

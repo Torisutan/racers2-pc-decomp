@@ -26,6 +26,9 @@ struct cMaterialPoint {
     Vector        m_accel;     // +0x10  the point's own acceleration (GetWorldAcceleration adds it)
     Vector        m_relPos;    // +0x1c  offset from the body centre (the w x r lever arm)
     int           f28;         // +0x28  1 = inert/detached (not mobile); record ends at 0x2c
+    // Inline ctor: PS2 __ct__19cPassiveForceObjectFv 0x212390 runs it as the pts[2] array-ctor loop
+    // (+0x00..+0x0c zeroed, +0x28 = 1) before the owner's own body.
+    cMaterialPoint() : m_body(0), m_pos(0.0f, 0.0f, 0.0f), f28(1) {}
     void Initialise(sInitMaterialPoint *init);     // 0x004cde00 (PS2 cMaterialPoint::Initialise)
     // 0x004cdd70 -- ADDITIVE, non-virtual, layout-inert. NAME AND SIGNATURE ORACLE-ATTESTED:
     // InitialiseWR__14cMaterialPointFP18sInitMaterialPointi (Material Point.cpp), which sits
@@ -70,6 +73,10 @@ struct cReactiveForceObject : cPassiveForceObject {
     // PS2 GetWorldForceToProduceAccelerationInDirection__20cReactiveForceObjectFR6VectorRC6VectorRC6Vector.
     void GetWorldForceToProduceAccelerationInDirection(Vector &out, const Vector &accel,
                                                        const Vector &dir);   // 0x004cdc60
+    // +0x68  the world transform GetWorldForceToProduceAccelerationInDirection applies (`out *= m`), 0x24
+    // bytes; cForceContact's next attested field is at +0xbc. Name [inferred].
+    Matrix m_transform;   // +0x68
 };
+typedef char _chk_reactive_transform[(sizeof(cPassiveForceObject) == 0x68) ? 1 : -1];
 
 #endif // LR2_BASEFORCEOBJECTS_H

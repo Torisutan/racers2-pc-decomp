@@ -4,6 +4,7 @@
 #include "Maths.h"   // Vector + Matrix; operator*=(const Matrix&) @0x004a4e00 is the transform below
 #include "MobilePhysics.h"
 #include "CollisionSystem.h"
+#include "Object.h"   // cObject::m_objControl -- the contacted body owner's control word
 
 // PC 0x004cdb00, PAL 0x002127e0. Lift each contact through its attachment chain.
 void cPassiveForceObject::SetupContactPoints(cCollisionInfo *info)
@@ -60,18 +61,14 @@ struct cForceContactBody {
 int cPassiveForceObject::ForceObjectIsSleeping()
 {
     int i = 0;
-    int *rec = (int *)((char *)this + 4);
-    unsigned int flags;
+    cMaterialPoint *pt = pts;
     while (true) {
-        cForceContactBody *body = *(cForceContactBody **)rec;
-        if (body->IsActive(0) != 0 &&
-            (flags = *(unsigned int *)(*(int *)((char *)body + 4) + 8),
-             ((flags & 2) | ((flags >> 3) & 2)) == 0))
+        cAtomPhysics *body = pt->m_body;
+        if (body->IsMobile(0) != 0
+            && (body->m_owner->m_control.flag1 | body->m_owner->m_control.editorSleepAll) == 0)
             break;
         i = i + 1;
-        rec = rec + 0xb;
-        // 22q: spell this against 2, not as `1 < i`. VC6 keeps the source literal, so `1 < i` emits
-        // `cmp ebx,1; jle` where the OG has `cmp ebx,2; jl`. Same test, different byte; CF 83.3 -> 100.
+        pt++;
         if (i >= 2)
             return 1;
     }
@@ -97,13 +94,11 @@ void cPassiveForceObject::ApplyForce(int flip)
     int applied = 0;
     int i = 0;
     do {
-        if (*(int *)((char *)this + i * 0x2c + 0x2c) == 0) {
-            char *body = *(char **)((char *)this + 4 + i * 0x2c);
-            char *rec = (char *)this + i * 0x2c;
-            unsigned int flags = *(unsigned int *)(*(int *)(body + 4) + 8);
-            if (((flags >> 3) & 2) == 0 && (flags & 2) == 0) {
+        if (pts[i].f28 == 0) {
+            cMobilePhysics *body = (cMobilePhysics *)pts[i].m_body;
+            if ((body->m_owner->m_control.editorSleepAll | body->m_owner->m_control.flag1) == 0) {
                 applied = 1;
-                Vector f = *(const Vector *)((char *)this + 0x5c);
+                Vector f = m_force;
                 if (i == 1) {
                     f.x = f.x * -1.0f;
                     f.y = f.y * -1.0f;
@@ -114,36 +109,34 @@ void cPassiveForceObject::ApplyForce(int flip)
                     f.y = f.y * -1.0f;
                     f.z = f.z * -1.0f;
                 }
-                *(float *)(body + 0xfc) = f.x + *(float *)(body + 0xfc);
-                *(float *)(body + 0x100) = f.y + *(float *)(body + 0x100);
-                *(float *)(body + 0x104) = f.z + *(float *)(body + 0x104);
-                Vector r = *(const Vector *)(rec + 0x20);
-                *(float *)(body + 0x108) = (r.y * f.z - r.z * f.y) + *(float *)(body + 0x108);
-                *(float *)(body + 0x10c) = (f.x * r.z - f.z * r.x) + *(float *)(body + 0x10c);
-                *(float *)(body + 0x110) = (f.y * r.x - r.y * f.x) + *(float *)(body + 0x110);
+                body->m_accumFC.x = f.x + body->m_accumFC.x;
+                body->m_accumFC.y = f.y + body->m_accumFC.y;
+                body->m_accumFC.z = f.z + body->m_accumFC.z;
+                Vector r = pts[i].m_relPos;
+                body->m_accum108.x = (r.y * f.z - r.z * f.y) + body->m_accum108.x;
+                body->m_accum108.y = (f.x * r.z - f.z * r.x) + body->m_accum108.y;
+                body->m_accum108.z = (f.y * r.x - r.y * f.x) + body->m_accum108.z;
             }
         }
         i = i + 1;
     } while (i < 2);
 
     if (applied) {
-        int *rec = (int *)((char *)this + 4);
+        cMaterialPoint *pt = pts;
         int n = 2;
         do {
-            unsigned int flags;
-            if (rec[10] == 0 &&
-                (flags = *(unsigned int *)(*(int *)(*rec + 4) + 8),
-                 ((flags >> 3) & 2) != 0 || (flags & 2) != 0))
-                *(char *)(*rec + 0xa0) = 1;
-            rec = rec + 0xb;
+            if (pt->f28 == 0
+                && (pt->m_body->m_owner->m_control.editorSleepAll | pt->m_body->m_owner->m_control.flag1) != 0)
+                ((cMobilePhysics *)pt->m_body)->m_a0 = 1;
+            pt++;
             n = n - 1;
         } while (n != 0);
     }
 
-    if (*(int *)((char *)this + 0x2c) == 0) {
-        if (*(int *)((char *)this + 0x58) != 0)
+    if (pts[0].f28 == 0) {
+        if (pts[1].f28 != 0)
             ((cMobilePhysics *)pts[0].m_body)->TryToSleep();
-    } else if (*(int *)((char *)this + 0x58) == 0) {
+    } else if (pts[1].f28 == 0) {
         ((cMobilePhysics *)pts[1].m_body)->TryToSleep();
     }
 }
@@ -153,23 +146,8 @@ void cPassiveForceObject::ApplyForce(int flip)
 // clear the three tail dwords (+0x5c/+0x60/+0x64), then Initialise both material points. The vptr store is
 // the compiler's (cPassiveForceObject is polymorphic since 04.12.2026).
 cPassiveForceObject::cPassiveForceObject()
+    : m_force(0.0f, 0.0f, 0.0f)
 {
-    int  i  = 2;
-    int *p2 = (int *)((char *)this + 4);      // record base
-    int *p1 = p2 + 3;                          // record + 0xc (derived from p2)
-    do {
-        *p2      = 0;   // rec+0x00
-        p1[-2]   = 0;   // rec+0x04
-        p1[-1]   = 0;   // rec+0x08
-        *p1      = 0;   // rec+0x0c
-        p1[7]    = 1;   // rec+0x28
-        p2 += 0xb;
-        p1 += 0xb;
-        i--;
-    } while (i != 0);
-    m_force.x = 0.0f;
-    m_force.y = 0.0f;
-    m_force.z = 0.0f;
     pts[0].Initialise(0);
     pts[1].Initialise(0);
 }
@@ -190,7 +168,7 @@ void cReactiveForceObject::GetWorldForceToProduceAccelerationInDirection(Vector 
                                                                         const Vector &dir)
 {
     out = dir;
-    out *= *(const Matrix *)((char *)this + 0x68);
+    out *= m_transform;
     Vector v = out;
     float f = (accel.z * dir.z + accel.x * dir.x + accel.y * dir.y) /
               (v.z * dir.z + v.x * dir.x + v.y * dir.y);
