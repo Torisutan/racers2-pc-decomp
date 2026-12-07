@@ -295,6 +295,76 @@ int cLegoAIObject::HasAIReachedTarget()
     return m_reachedTarget;
 }
 
+// cCarAIObject::BeginCutScene(Vector &, Vector &)  (OG 0x004594f0, 0xcf bytes; PS2 0x00281000) -- latch the
+// cut-scene start (y flattened), pull the target back 15 units along the normalised heading `to`
+// (y by one unit), enter state 9. Component-wise statements as in the PS2 twin.
+void cCarAIObject::BeginCutScene(Vector &from, Vector &to)
+{
+    Vector dir = to;
+    m_cutSceneTarget = from;
+    m_cutSceneFrom = m_cutSceneTarget;
+    m_cutSceneTarget.y = 0.0f;
+    m_cutSceneFrom.y = 0.0f;
+    dir.Normalise();
+    dir.x = dir.x * 15.0f;
+    dir.z = dir.z * 15.0f;
+    m_cutSceneTarget.x = m_cutSceneTarget.x - dir.x;
+    m_cutSceneTarget.y = m_cutSceneTarget.y - dir.y;
+    m_cutSceneTarget.z = m_cutSceneTarget.z - dir.z;
+    m_cutSceneActive = 1;
+    m_cutSceneState = 1;
+    m_state = 9;
+    m_reachedTarget = 0;
+}
+
+// cCarAIObject::DoWeaponUsage(cLegoWeapon *)  (OG 0x00458dc0, 0x78 bytes; PS2 0x00280620) -- when no weapon
+// use is pending (bit 3 of the button byte), dispatch on the held weapon's kind; the Use* helpers get
+// `m_skill > 0.6f`. Switch shape and case order from the PS2 twin.
+void cCarAIObject::DoWeaponUsage(cLegoWeapon *weapon)
+{
+    if (m_control.m_driving.useWeapon == 0) {
+        int skilled = m_skill > 0.6f;
+        switch (weapon->m_kind) {
+        case 1:
+            UseNemesis(skilled);
+            return;
+        case 2:
+            UseShockwave(skilled);
+            break;
+        case 3:
+            UseBloodhound(skilled);
+            break;
+        case 4:
+            UseCorkscrew(skilled);
+            break;
+        case 5:
+            UseSlizer(skilled);
+            break;
+        case 6:
+            UseThunderball(skilled);
+            break;
+        case 7:
+            UseStealth(skilled);
+            break;
+        }
+    }
+}
+
+// cCarAIObject::UseSlizer(int)  (OG 0x00458e60, 8 bytes; PS2 UseSlizer__12cCarAIObjectFi) -- the plain
+// projectile rule.
+void cCarAIObject::UseSlizer(int use)
+{
+    StandardProjectileUsage();
+}
+
+// cCarAIObject::UseShockwave(int)  (OG 0x00459160, 0x16 bytes; PS2 UseShockwave__12cCarAIObjectFi) -- fire at
+// once: same body as UseBloodhound.
+void cCarAIObject::UseShockwave(int use)
+{
+    m_control.m_buttons[1] |= 8;
+    m_weaponTimerBits = DAT_005320b4;
+}
+
 // cCarAIObject::UseBloodhound(int use)  (OG 0x00458fc0, 0x16 bytes; PS2 0x00280940) — flag the bloodhound weapon
 // as in-use (state bit @+0x5d |= 8) and arm its 0.1s usage timer (@+0x2e4). The `use` arg is unused.
 void cCarAIObject::UseBloodhound(int use)

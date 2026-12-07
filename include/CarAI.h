@@ -49,7 +49,9 @@ struct cLegoAIObject : cAIObject {
     int        m_prevSectionNode;   // +0x274  snapshot of m_sectionNode
     Vector     m_steeringDirection; // +0x278  Mech Recovering normalises this vector towards the racing line
     cAtomPhysics *m_tracked;        // +0x284  tracked percept (checkpoint / pickup / locked target)
-    char       _unk288[0x2a4 - 0x288];
+    Vector     m_cutSceneFrom;      // +0x288  [inferred] BeginCutScene: the `from` point, y flattened to 0
+    Vector     m_cutSceneTarget;    // +0x294  [inferred] BeginCutScene: `from` pulled back 15 units along `to`
+    int        m_cutSceneActive;    // +0x2a0  [inferred] BeginCutScene = 1
     int        m_reachedTarget;     // +0x2a4  HasAIReachedTarget
 
     virtual void ResetObject();                          // slot 20
@@ -115,6 +117,8 @@ struct cCarAIObject : cLegoAIObject {
     // Arm the nemesis weapon: set the use-flag bit and schedule its release time into +0x2e4.
     void UseNemesis(int fire);        // 0x004590b0 (PS2 UseNemesis__12cCarAIObjectFi 0x280aa0)
     void UseCorkscrew(int use);       // 0x00458fe0 (PS2 0x280960)
+    void UseSlizer(int use);          // 0x00458e60
+    void UseShockwave(int use);       // 0x00459160
     void SwitchingToAIControl();      // 0x00458cf0 (PS2 0x280500)
     void MrHatesHatesYouAll();        // 0x00459460 (PS2 0x280f30)
     void UseStealth(int use);         // 0x00459040 (PS2 0x2809f0)
@@ -146,6 +150,7 @@ struct cCarAIObject : cLegoAIObject {
     // one sets +0x2c8 where the cLegoAIObject one sets +0x260; both clear +0x26c. Two separate PS2 symbols
     // at two separate addresses (0x281400 vs 0x281490), so these are genuinely two functions, not an alias.
     void EndCutScene();
+    void BeginCutScene(Vector &from, Vector &to);   // 0x004594f0 (PS2 BeginCutScene__12cCarAIObjectFR6VectorR6Vector 0x281000), slot 25
     // 0x004560f0 (PS2 UpdateObject__12cCarAIObjectFf 0x0027cac0, MAP:16245) -- cCarAIObject vtable
     // SLOT 6 (0x00532198). THE per-frame driver. Returns 1 (the sole `mov eax,1` is scheduled between the
     // third and fourth POP, which is what a plain `return 1` tail of a non-void function costs).
