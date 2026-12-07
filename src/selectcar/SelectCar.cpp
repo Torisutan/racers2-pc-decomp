@@ -76,30 +76,14 @@ void cCarSelect::AddCar(sBrickCreationWrapper *car)
 //   and (tried 2026-08-29) a helper taking the Vector BY VALUE — folding survives inlining. 11.5%.
 // A `const volatile Vector *` read keeps the reload but forces a pointer register (+`push esi`). 35.3%.
 //
-// WHAT WORKS STRUCTURALLY: three `volatile float` frame locals. That reproduces the 28-BYTE FRAME and the
-// store/reload pairs — 23/23 instructions, control flow 100%, skeleton 69.6% (the folded shapes cannot get
-// there at all, since their frame is the wrong size). `volatile` is used here exactly as VPTR_BASE uses it
-// in src/events2/ScriptedEvents.cpp: a modelling device that pins codegen the plain source cannot.
-// RESIDUE: instruction SCHEDULING around the `+0x190` store — the OG loads the index arg after the first
-// store/load pair and stores it to the member late (step 11 of 17); every source ordering tried either
-// hoists the load to the top or sinks the whole pair. Not yet byte-identical.
-// FILE-LOCAL, and the by-VALUE Vector parameter is the whole point. When this inlines, `v` gets its own
-// frame slot initialised from the argument and then READ BACK member by member -- which is exactly the
-// non-constant-folded reload the OG emits. Every shape that passes the Vector by REFERENCE, or writes the
-// four fields directly, lets VC6 /O2 propagate the constants and collapse the 28-byte frame to 16.
+// 07.12.2026: written with the LR2.MAP-attested inline Quaternion(const Vector&, float)
+// (__ct__10QuaternionFRC6Vectorf), replacing the old `volatile float[3]` modelling device. FLOOR 55.0:
+// the OG keeps the Vector temporary in its own 12-byte slot and reloads each component (28-byte frame);
+// our VC6 folds the constants into the Quaternion (16-byte frame). An assignment-body ctor folds the same.
 void cCarSelect::SetCurrCar(int index)
 {
     m_curr = index;
-    volatile float v[3];
-    Quaternion rot;
-    v[0] = 0.0f;
-    rot.x = v[0];
-    v[1] = 0.0f;
-    rot.y = v[1];
-    v[2] = 0.0f;
-    rot.z = v[2];
-    rot.w = 1.0f;
-    m_display->SetNewCar(m_cars[index], DAT_0056b9d0, rot, 1);
+    m_display->SetNewCar(m_cars[m_curr], DAT_0056b9d0, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
 }
 
 // cCarSelect::GetCCData(sBrickCreationWrapper*&)  (OG 0x0042bc90, 0x19 bytes; PS2 0x0031e450) — copy the

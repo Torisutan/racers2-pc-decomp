@@ -641,6 +641,7 @@
 [4372736, "src/selectcar/SelectCar.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/selectcar/SelectCar.cpp:86 cCarSelect::AddCar", "2026-11-27T09:05:49", null]
 [4372736, "src/selectcar/SelectCar.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:56:09", null]
 [4372768, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/selectcar/SelectCar.cpp:116 char *b = (char *)this;"]
+[4372768, "src/selectcar/SelectCar.cpp", "base", null, null, 55.0, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T08:42:13", "volatile float[3] hack removed; real inline Quaternion(const Vector&,float) (LR2.MAP). VC6 folds the Vector temp the OG keeps (28 vs 16 byte frame)."]
 [4373152, "src/selectcar/SelectCar.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/selectcar/SelectCar.cpp:162 cCarSelect::End", "2026-11-27T09:05:49", null]
 [4373152, "src/selectcar/SelectCar.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T10:56:10", null]
 [4373648, "src/selectcar/SelectCar.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/selectcar/SelectCar.cpp:136 cCarSelect::GetCCData", "2026-11-27T09:05:49", null]

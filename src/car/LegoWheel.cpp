@@ -65,7 +65,7 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
 
     angle *= 0.5f;
     Vector wheelSpin((float)sin(angle), 0.0f, 0.0f);
-    Quaternion roll = {wheelSpin.x, wheelSpin.y, wheelSpin.z, (float)cos(angle)};
+    Quaternion roll(wheelSpin, (float)cos(angle));
     Quaternion direction;
     GetWheelDirection(direction, 1);
     direction *= roll;

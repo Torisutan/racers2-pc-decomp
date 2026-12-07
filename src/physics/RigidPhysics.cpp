@@ -116,7 +116,7 @@ int cMobilePhysics::StandardUpdatePhysics()
     m_angMomentum.y += dt * m_accum108.y;
     m_angMomentum.z += dt * m_accum108.z;
 
-    Quaternion spin = {m_angVel.x, m_angVel.y, m_angVel.z, 0.0f};
+    Quaternion spin(m_angVel, 0.0f);
     spin *= m_quat;
     float halfTime = g_timeStep5790d4 * 0.5f;
     float halfTimeSquared = g_timeStep5790d4 * g_timeStep5790d4 * 0.5f;
@@ -131,7 +131,7 @@ int cMobilePhysics::StandardUpdatePhysics()
 
     Vector angular = m_accum108;
     angular *= m_matD8;
-    Quaternion spinChange = {angular.x, angular.y, angular.z, 0.0f};
+    Quaternion spinChange(angular, 0.0f);
     spinChange *= m_quat;
     float spinTime = halfTimeSquared * 0.5f;
     spinChange.x *= spinTime;

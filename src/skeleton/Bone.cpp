@@ -19,6 +19,6 @@ void cBone::Initialise(sInitBone *init, cSkeleton *owner)
         parent = 0;
     localPosition = init->position;
     localRotation = init->rotation;
-    Quaternion identity = {0.0f, 0.0f, 0.0f, 1.0f};
+    Quaternion identity(Vector(0.0f, 0.0f, 0.0f), 1.0f);
     rot = identity;
 }

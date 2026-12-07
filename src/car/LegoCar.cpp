@@ -261,7 +261,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 
     Matrix *rotation = MobilePhysics()->GetRotationMat();
     Vector forward(rotation->m[2], rotation->m[5], rotation->m[8]);
-    Quaternion target = {0.0f, 0.0f, 0.0f, 1.0f};
+    Quaternion target(Vector(0.0f, 0.0f, 0.0f), 1.0f);
     Quaternion orientation = *MobilePhysics()->GetQuaternion();
     Vector direction = forward;
     Vector velocity;

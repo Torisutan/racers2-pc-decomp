@@ -300,7 +300,7 @@ void cWheel::MoveTheWheel(float length, float roadTorque)
     m_relPos = offset;
 
     float halfAngle = angle * 0.5f;
-    Quaternion roll = {(float)sin(halfAngle), 0.0f, 0.0f, (float)cos(halfAngle)};
+    Quaternion roll(Vector((float)sin(halfAngle), 0.0f, 0.0f), (float)cos(halfAngle));
     Quaternion direction;
     GetWheelDirection(direction, 1);
     direction *= roll;
