@@ -350,18 +350,25 @@ void cCamera::StoreSubFrameState(const Vector &pos, const Quaternion &quat)
 // computed FIRST, and only THEN is the reciprocal formed and each component scaled. Next untried lever
 // is the single-base-pointer idiom (`add ecx,0x118`, reaching the old position as `[ecx-0x64]`). Note
 // there is NO binary Vector::operator-, so the 16-byte temp is not an operator return slot.
+// NEAR-OK 90.9: d is a COPY of m_pos (the OG's integer-mov copy into the 16-byte frame), differenced and
+// scaled in place, then assigned whole. Residual: VC6 here loads inv first for the y/z multiplies (operand
+// order only); compound/commuted forms don't move it. The d-copy-then-modify shape is unevidenced (PS2
+// 0x208980 is fully scalar).
 void cCamera::StoreCamVel()
 {
     if (m_velSuppress != 0) {
         m_velSuppress = m_velSuppress - 1;
         return;
     }
-    Vector d(m_pos.x - m_oldPos.x,
-             m_pos.y - m_oldPos.y,
-             m_pos.z - m_oldPos.z);
+    Vector d = m_pos;
+    d.x = d.x - m_oldPos.x;
+    d.y = d.y - m_oldPos.y;
+    d.z = d.z - m_oldPos.z;
     float inv = g_one52f2d0 / g_timeStep5790d4;
-    Vector v(d.x * inv, d.y * inv, d.z * inv);
-    m_vel = v;
+    d.x = d.x * inv;
+    d.y = d.y * inv;
+    d.z = d.z * inv;
+    m_vel = d;
 }
 
 // cCamera::LookFromObjectCentre(cAtomPhysics *phys)  (OG 0x004baa90, 0xa6 bytes; PS2 0x002089F0)
