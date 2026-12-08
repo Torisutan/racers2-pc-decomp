@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:MobilePhysics.h", "opus-lead", null, "2026-12-08T03:37:02", "2026-12-08T06:07:02"]
+["hdr:ScriptedEvents.h", "opus-lead", null, "2026-12-08T03:35:55", "2026-12-08T06:05:55"]
+["src/events2/ScriptedEvents.cpp", "opus-lead", null, "2026-12-08T03:37:06", "2026-12-08T06:07:06"]

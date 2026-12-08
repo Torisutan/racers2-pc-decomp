@@ -338,28 +338,16 @@ int cCinematicEvent::MakePhysics(void *obj)
 {
     if (obj == 0)
         return 0;
-    Quaternion q;
-    q.x = 0.0f;
-    q.y = 0.0f;
-    q.z = 0.0f;
-    q.w = 1.0f;
-    Vector v = *(Vector *)((char *)obj + 0x58);
-    cAtomPhysics *p = (cAtomPhysics *)operator new(0x5c);
-    if (p != 0) {
-        p->m_owner = (cObject *)obj;
-        p->m_collObj = 0;
-        p->quat = q;
-        p->f50 = 0;
-        p->m_restitution = 0;
-        p->f58 = 0;
-        *(int **)p = &cFadableBase_vt58;   // the vptr @+0x00 (was `p->vt` before cAtomPhysics became polymorphic)
-        p->pos = v;
-        p->flags = p->flags & 0xfffffffc;
-        p->quat.Normalise();
-        p->mat = p->quat;
-        return (int)p;
-    }
-    return 0;
+    sInitAtomPhysics init;
+    init.quat.x = 0.0f;
+    init.quat.y = 0.0f;
+    init.quat.z = 0.0f;
+    init.quat.w = 1.0f;
+    init.pos = *(Vector *)((char *)obj + 0x58);
+    init.f50 = 0;
+    init.m_restitution = 0;
+    init.f58 = 0;
+    return (int)new cAtomPhysics((cObject *)obj, &init);
 }
 
 // cCinematicEvent::MakePath(void *obj)  (OG 0x004807d0, 0x28 bytes; PS2 MakePath__15cCinematicEventFP7cObject) —

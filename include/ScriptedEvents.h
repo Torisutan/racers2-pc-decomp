@@ -10,17 +10,9 @@
 // cEventList::__NewEvent (named AddEvent until t1196).
 //
 // Ctor layout: +0 vptr, +4 event-type id, then packed copies of the sInit blob (init.f4->+8,
-// init.f0->+0xc, then own fields from init.f8..). Each ctor installs the base vtable (0x53335c) then
-// its own. We model every event as a non-polymorphic struct and store the vtables by hand (extern
-// symbols -> reloc-masked) in OG order. The base store goes through a volatile lvalue so MSVC keeps it
-// (a double-vtable ctor otherwise DSE's it). Three schedules, keyed on own-field count:
-//   0 own : base vptr DSE'd -> single (final) vtable store only.
-//   1 own : base vptr, (load field), final vptr, (store field)  -- final vptr lands before the store.
-//   2 own : base vptr, store f0, store f1, final vptr.
-
-#define F(o) (*(int *)((char *)this + (o)))
-#define VPTR_BASE  (*(int volatile *)((char *)this) = (int)&vt_cScriptedEvent)
-#define VPTR(sym)  (F(0) = (int)&(sym))
+// init.f0->+0xc, then own fields from init.f8..). The hierarchy is real C++ (cScriptedEvent below); the
+// compiler emits every vptr store. (08.12.2026: the dead F/VPTR_BASE/VPTR macros and the hand vt_ externs
+// of the old view model were removed; the vtable addresses are kept as a table further down.)
 
 // f4 is the event's start time: it lands in cScriptedEvent::m_time, which GetNextEventTime and
 // cCinematicEvent::Initialise compare/subtract as a float (fld/fcomp).
@@ -74,26 +66,27 @@ struct sCineBlk23 { int a[23]; };
 // It is the 23-dword cleared-shot template every new shot is initialised from.
 struct cCinematicOperatorStatics { static sCineBlk23 m_ClearShot; };   // 0x0056fa28
 
-extern int vt_cScriptedEvent;    // 0x0053335c  base
-extern int vt_cTextBoxEvent;     // 0x0053337c  (REP MOVSD, +1 tail field)
-extern int vt_cAnimationEvent;   // 0x0053338c  (REP MOVSD, +2 tail fields)
-extern int vt_cSoundEvent;       // 0x0053334c  (1 own)
-extern int vt_cExpressionEvent;  // 0x0053339c  (3 own)
-extern int vt_cCinematicEvent;   // 0x0053336c  (REP MOVSD template + 3 Vector copies)
-extern int vt_cActorPositionEvent;// 0x005333ac (2 own)
-extern int vt_cActorMotionEvent; // 0x005333bc  (2 own)
-extern int vt_cYesNoEvent;       // 0x005333dc  (0 own)
-extern int vt_cScreenFadeEvent;  // 0x005333ec  (1 own)
-extern int vt_cCameraShakeEvent; // 0x005333fc  (0 own)
-extern int vt_cSpinnerEvent;     // 0x0053340c  (2 own)
-extern int vt_cMobileMotionEvent;// 0x0053341c  (5 own)
-extern int vt_cMobilePositionEvent;// 0x0053342c (2 own)
-extern int vt_cJibberEvent;      // 0x0053343c  (1 own)
-extern int vt_cRenderSleepEvent; // 0x0053344c  (2 own)
-extern int vt_cSmokeEvent;       // 0x0053345c  (1 own)
-extern int vt_cSparkyMenuEvent;  // 0x0053346c  (0 own)
-extern int vt_cMobileFadeEvent;  // 0x0053347c  (2 own)
-extern int vt_cActorLinkEvent;   // 0x005333cc  (5 own)
+// Event vtables (PC .rdata; compiler-generated ??_7<class>@@6B@, listed for reference only):
+//   cScriptedEvent          0x0053335c  base
+//   cTextBoxEvent           0x0053337c  (REP MOVSD, +1 tail field)
+//   cAnimationEvent         0x0053338c  (REP MOVSD, +2 tail fields)
+//   cSoundEvent             0x0053334c  (1 own)
+//   cExpressionEvent        0x0053339c  (3 own)
+//   cCinematicEvent         0x0053336c  (REP MOVSD template + 3 Vector copies)
+//   cActorPositionEvent     0x005333ac (2 own)
+//   cActorMotionEvent       0x005333bc  (2 own)
+//   cYesNoEvent             0x005333dc  (0 own)
+//   cScreenFadeEvent        0x005333ec  (1 own)
+//   cCameraShakeEvent       0x005333fc  (0 own)
+//   cSpinnerEvent           0x0053340c  (2 own)
+//   cMobileMotionEvent      0x0053341c  (5 own)
+//   cMobilePositionEvent    0x0053342c (2 own)
+//   cJibberEvent            0x0053343c  (1 own)
+//   cRenderSleepEvent       0x0053344c  (2 own)
+//   cSmokeEvent             0x0053345c  (1 own)
+//   cSparkyMenuEvent        0x0053346c  (0 own)
+//   cMobileFadeEvent        0x0053347c  (2 own)
+//   cActorLinkEvent         0x005333cc  (5 own)
 
 // Execute() forwards to a sub-object (the parsed target) via a declared-only callee (reloc-masked).
 struct cEventTarget {

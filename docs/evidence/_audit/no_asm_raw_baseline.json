@@ -3,9 +3,6 @@
   "include/Explosion.h": {
    "CHARARITH": 1
   },
-  "include/ScriptedEvents.h": {
-   "OFFSET": 2
-  },
   "include/WeaponSlizer.h": {
    "OFFSET": 1
   },

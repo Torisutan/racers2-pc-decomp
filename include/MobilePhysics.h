@@ -63,6 +63,17 @@ struct sPhysicalSurfaceProps {
 };
 typedef char sPhysicalSurfaceProps_size_is_0x14[(sizeof(sPhysicalSurfaceProps) == 0x14) ? 1 : -1];
 
+// sInitAtomPhysics -- NAME PS2-attested (__ct__12cAtomPhysicsFP7cObjectPC16sInitAtomPhysics, PS2 0x3032e0,
+// GenStatic.cpp, multidef = inline). That ctor reads exactly ten dwords: +0x00..+0x08 -> pos, +0x0c..+0x18 ->
+// quat, +0x1c/+0x20/+0x24 -> the three tail fields. Field names follow the cAtomPhysics members they feed.
+struct sInitAtomPhysics {
+    Vector     pos;            // +0x00
+    Quaternion quat;           // +0x0c
+    int        f50;            // +0x1c
+    float      m_restitution;  // +0x20
+    int        f58;            // +0x24
+};
+
 struct cAtomPhysics {
     // Static data member @0x00579114, NAME ATTESTED: LR2.MAP has `PhysicsDeltaMS__12cAtomPhysics
     // (object,global) found in Rigid Physics.cpp`, .rodata. Sibling of PhysicsDeltaTime below; this
@@ -126,6 +137,19 @@ struct cAtomPhysics {
         m_collObj = 0;
         m_immobile = 0;
         m_flag1 = 0;
+    }
+    // Init ctor, PS2-ATTESTED (PS2 0x3032e0, inline: cCinematicEvent::MakePhysics 0x004806f0 expands it). The
+    // PC store order splits it: owner / collObj / quat / the three tail fields land BEFORE the vptr (the
+    // mem-initialiser list), pos / the flag clears / Normalise / mat AFTER it (the body).
+    cAtomPhysics(cObject *owner, const sInitAtomPhysics *init)
+        : m_owner(owner), m_collObj(0), quat(init->quat),
+          f50(init->f50), m_restitution(init->m_restitution), f58(init->f58)
+    {
+        pos = init->pos;
+        m_immobile = 0;
+        m_flag1 = 0;
+        quat.Normalise();
+        mat = quat;
     }
     virtual void        ZeroKineticEnergy();                   // slot 19
     // Static data member @0x005790d0, NAME ATTESTED (PS2 PhysicsDeltaTime__12cAtomPhysics). It is a
