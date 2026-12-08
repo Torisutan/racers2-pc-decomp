@@ -51,9 +51,10 @@ struct sFlareContainer {
     unsigned int colour;        // +0x14
 };
 
-// cEffectFlares — flat layout (the cEffectRenderer base is abstract, vtable-only). 256 flare slots @+0x04.
-struct cEffectFlares {
-    void            *vtable;         // +0x00
+// cEffectFlares : cEffectRenderer (converted 08.12.2026 from a flat view with a hand vptr store; same lever as
+// cEffectCarSmoke). 256 flare slots @+0x04.
+#include "EffectRenderer.h"   // cEffectRenderer
+struct cEffectFlares : cEffectRenderer {
     sFlareContainer  flares[256];    // +0x04 .. +0x1803 (stride 0x18)
     int              field1804;      // +0x1804  live flare count
     int              textures[3];    // +0x1808..+0x1813  one handle per flare type, -1 until loaded
@@ -63,7 +64,7 @@ struct cEffectFlares {
     // Inlined at its only construction site (cEffectsManager::InitialiseObject): clear +0x1804 and install
     // the vtable. The PS2 twin additionally runs an empty per-slot ctor loop over the 256 flare containers;
     // the PC build eliminates that loop entirely (the element ctor is trivial), so nothing models it here.
-    inline cEffectFlares();
+    cEffectFlares() : field1804(0) {}   // mem-initialiser: field before vptr, the OG order
 
     void Initialise();                    // 0x00476f30 (PS2 cEffectFlares::Initialise, vtable slot 0)
     // Slot 1, added 39u. Vtable read from .rdata at 0x00532cd8 this tick: [0] 0x00476f30 Initialise,
@@ -84,9 +85,5 @@ struct cEffectFlares {
     void Render();                        // 0x00476ff0 -- per-flare alpha from screen angle, then draw
 };
 
-// The class vtable as a plain symbol (this flat view has no C++ virtuals). Defined by the owner (FlareFX.cpp).
-extern void *cEffectFlares_vtable;   // 0x00532cd8
-
-inline cEffectFlares::cEffectFlares() { field1804 = 0; vtable = &cEffectFlares_vtable; }
 
 #endif // FLAREFX_H

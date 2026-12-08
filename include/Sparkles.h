@@ -26,31 +26,27 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 struct sSparkleUVs  { int a; float u; float v; int b; };   // 4 dwords -> particle+0x24..0x30
 struct sSparkleQuad { int tex; sSparkleUVs uv; };          // 5 dwords -> particle+0x20..0x30
 
-// cEffectSparkles — flat layout (the cEffectRenderer base is abstract, vtable-only). 500 live-sparkle slots.
-struct cEffectSparkles {
-    void *vtable;          // +0x00
+// cEffectSparkles : cEffectRenderer (converted 08.12.2026 from a flat view with a hand vptr store; same lever
+// as cEffectCarSmoke). 500 live-sparkle slots. Vtable 0x00532d14: [0] 0x0047a9e0 [1] 0x0047aa60
+// [2] 0x0047aba0 [3] 0x0047abc0 [4] 0x0047aa10 (re-read from .rdata at 39t).
+#include "EffectRenderer.h"   // cEffectRenderer
+struct cEffectSparkles : cEffectRenderer {
     cParticle *particles[500];  // +0x04 .. +0x7d3  (StartSparkle stores GetParticle()'s cParticle*)
     int   count;           // +0x7d4  live sparkle count
     int   tex;             // +0x7d8  sparkle texture handle
     // size 0x7dc
 
-    // Inlined at its only construction site (cEffectsManager::InitialiseObject): clear the live count and
-    // install the vtable. See the same note on cEffectCarSmoke.
-    inline cEffectSparkles();
+    // Inlined at its only construction site (cEffectsManager::InitialiseObject). Mem-initialiser list:
+    // VC6 writes the field before the vptr, the OG order.
+    cEffectSparkles() : count(0) {}
 
-    void Initialise();     // 0x0047a9e0 (PS2 cEffectSparkles::Initialise, vtable slot 0)
-    void Render();         // 0x0047aba0 (PS2 cEffectSparkles::Render, vtable slot 2)
-    // Slot 3, added 39t. The header's slot map was ALREADY CORRECT for 0/1/2/4 -- re-verified this tick by
-    // reading the vtable at 0x00532d14 out of .rdata: [0] 0x0047a9e0 [1] 0x0047aa60 [2] 0x0047aba0
-    // [3] 0x0047abc0 [4] 0x0047aa10. **This class does NOT carry the rotation defect cGeyserObject has.**
-    void RenderDirectly(void *ctx);   // 0x0047abc0 (PS2 cEffectSparkles::RenderDirectly(void*), slot 3)
-    void Shutdown();       // 0x0047aa10 (PS2 cEffectSparkles::Shutdown, vtable slot 4)
-    void StartSparkle(Vector &pos);   // 0x0047ac40 (PS2 StartSparkle__15cEffectSparklesFR6Vector 0x002da240)
+    void Initialise();               // slot 0  0x0047a9e0
+    int  Update();                   // slot 1  0x0047aa60
+    void Render();                   // slot 2  0x0047aba0
+    void RenderDirectly(void *ctx);  // slot 3  0x0047abc0
+    void Shutdown();                 // slot 4  0x0047aa10
+    void StartSparkle(Vector &pos);  // 0x0047ac40 (PS2 StartSparkle__15cEffectSparklesFR6Vector 0x002da240)
 };
-
-// The class vtable as a plain symbol (this flat view has no C++ virtuals). Defined by the owner (Sparkles.cpp).
-extern void *cEffectSparkles_vtable;   // 0x00532d14
-
-inline cEffectSparkles::cEffectSparkles() { count = 0; vtable = &cEffectSparkles_vtable; }
+typedef char _chk_cEffectSparkles[(sizeof(cEffectSparkles) == 0x7dc) ? 1 : -1];
 
 #endif // SPARKLES_H
