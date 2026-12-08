@@ -166,7 +166,7 @@ int cBonusGameManager::StatePressWhenReady(float dt)
     cd.c = 0;
     cd.a = 0;
     cd.b = 0;
-    g_controlInterface->ReadController((void *)*(int *)((char *)this + 0xe0), &cd, 0, 1);
+    g_controlInterface->ReadController(racer, &cd, 0, 1);
     unsigned rest = *(unsigned int *)((char *)&cd + 1);   // overlapping dword read at offset 1 (b/c)
     int input = ((unsigned char)cd.a << 8) | (rest & 0xff);
     if (input == 0) {
@@ -835,31 +835,24 @@ struct cBGXformNode {
     virtual Quaternion *GetQuaternion();          // slot 7 (vtable +0x1c)
 };
 
-// [inferred, positional] the pickup's SECOND base subobject at +0x58 -- the one whose vtable
-// cBonusPickup's dtor restores at 0x00534490. Slot 8 plants it at a world position.
-struct cBGPickupNode {
-    virtual void q0() {} virtual void q1() {} virtual void q2() {} virtual void q3() {}
-    virtual void q4() {} virtual void q5() {} virtual void q6() {} virtual void q7() {}
-    virtual void SetPosition(const Vector &v);    // slot 8 (vtable +0x20)
-};
+#include "BonusGamePickups.h"   // cBonusPickup : cGeneralMobile -- SetPosition (cMobilePhysics slot 8), momentum/velocity
 
 void cBonusGameManager::DropAllPickups()
 {
-    char *tp = (char *)this;
     int i;
     unsigned bits;
     Vector pos;
     Vector up;
     Vector vel;
     Matrix m;
-    sBonusPickup **pp;
+    cBonusPickup **pp;
 
     ((cPickupOwner *)soundRefE8)->Notify();
 
-    pp = (sBonusPickup **)m_pickups;
+    pp = (cBonusPickup **)m_pickups;
     for (i = 0; i < m_numPickups; ++i, ++pp) {
-        sBonusPickup *p = *pp;
-        if (p->f180 == 2) {
+        cBonusPickup *p = *pp;
+        if (p->state == 2) {
             pos = *racer->GetPosition();
             up.x = 0.0f;
             up.y = 1.0f;
@@ -869,7 +862,7 @@ void cBonusGameManager::DropAllPickups()
             pos.x = pos.x + up.x;
             pos.y = pos.y + up.y;
             pos.z = pos.z + up.z;
-            ((cBGPickupNode *)((char *)p + 0x58))->SetPosition(pos);
+            p->SetPosition(pos);
 
             {
                 float speed = g_10_534570;
@@ -884,8 +877,8 @@ void cBonusGameManager::DropAllPickups()
                 vel.z = t + t;
             }
 
-            *(Vector *)((char *)p + 0x100) = vel;
-            *(Vector *)((char *)p + 0x118) = vel;
+            p->m_linMomentum = vel;
+            p->m_vel = vel;
             --f78;
             p->SetState(4, 0, 0);
         }
@@ -924,18 +917,17 @@ extern "C" double atan2(double y, double x);   // intrinsic under /O2 -- compile
 
 void cBonusGameManager::UpdateMapHUDItems()
 {
-    char *tp = (char *)this;
     int i;
     sPoint pt;
     Matrix m;
 
-    sBonusPickup **pp = (sBonusPickup **)m_pickups;
+    cBonusPickup **pp = (cBonusPickup **)m_pickups;
     for (i = 0; i < m_numPickups; ++i, ++pp) {
-        sBonusPickup *p = *pp;
+        cBonusPickup *p = *pp;
         cOverlay *dot = ((cOverlay **)hud10c)[i];
-        if (p->f180 == 1) {
+        if (p->state == 1) {
             dot->SetVisibility(1);
-            GetMapDotPosition(pt, *(const Vector *)((cBGMapNode *)((char *)p + 0x58))->GetPosition());
+            GetMapDotPosition(pt, *p->GetPosition());
             dot->SetPosition(pt);
         } else {
             dot->SetVisibility(0);

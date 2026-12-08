@@ -2386,6 +2386,7 @@
 [4814064, "src/bonusgame/BonusGamesCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamesCommon.cpp:785 cBonusGameManager::DropPickup", "2026-11-27T09:05:49", null]
 [4814064, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:07:00", null]
 [4814256, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:891 char *tp = (char *)this;"]
+[4814256, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 53.9, 0.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-08T06:47:26", "De-rawed 08.12.2026: pickups as cBonusPickup (state, SetPosition via cMobilePhysics slot 8, m_linMomentum +0x100 / m_vel +0x118), cBGPickupNode view removed. 53.0 -> 53.9. racer+0x1f8 (past m_feedback, unmodelled) still raw."]
 [4814720, "src/bonusgame/BonusGamesCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusGamesCommon.cpp:522 cBonusGameManager::CheckForNewRecordTime", "2026-11-27T09:05:49", null]
 [4814720, "src/bonusgame/BonusGamesCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:07:02", null]
 [4815024, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/bonusgame/BonusGamesCommon.cpp:323 if (*(int *)(gpRaceData + 4) != 0) {"]
