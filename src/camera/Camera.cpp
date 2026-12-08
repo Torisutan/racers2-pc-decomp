@@ -67,9 +67,6 @@ struct cCamSysMgrAttach {
 struct cRenderer;
 extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
 extern cCamera   *gCurrentCamera;     // 0x00679ef0
-extern int cCamera_vt;                // 0x00536050  primary
-extern int cCamera_vt58;              // 0x00536000  derived secondary @+0x58
-extern int cFadableBase_vt58;         // 0x00531c3c  base secondary vtable restored before base dtor
 
 // cRenderObject::SetDistanceScalar(float,float) — STATIC on PS2 (the twin passes no `this`), so a free
 // function here; that is what emits the OG's bare `call` + `add esp,8`. [declared-only]

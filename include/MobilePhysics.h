@@ -66,10 +66,11 @@ typedef char sPhysicalSurfaceProps_size_is_0x14[(sizeof(sPhysicalSurfaceProps) =
 // sInitAtomPhysics -- NAME PS2-attested (__ct__12cAtomPhysicsFP7cObjectPC16sInitAtomPhysics, PS2 0x3032e0,
 // GenStatic.cpp, multidef = inline). That ctor reads exactly ten dwords: +0x00..+0x08 -> pos, +0x0c..+0x18 ->
 // quat, +0x1c/+0x20/+0x24 -> the three tail fields. Field names follow the cAtomPhysics members they feed.
+// sInitGeneralStatic (+0x34) embeds one as its second base; the cGeneralStatic ctor feeds it to this ctor.
 struct sInitAtomPhysics {
     Vector     pos;            // +0x00
     Quaternion quat;           // +0x0c
-    int        f50;            // +0x1c
+    float      f50;            // +0x1c  float per the MAP's sInitAtomPhysics(const Vector&, const Quaternion&, float, float, int)
     float      m_restitution;  // +0x20
     int        f58;            // +0x24
 };
@@ -138,15 +139,19 @@ struct cAtomPhysics {
         m_immobile = 0;
         m_flag1 = 0;
     }
-    // Init ctor, PS2-ATTESTED (PS2 0x3032e0, inline: cCinematicEvent::MakePhysics 0x004806f0 expands it). The
-    // PC store order splits it: owner / collObj / quat / the three tail fields land BEFORE the vptr (the
-    // mem-initialiser list), pos / the flag clears / Normalise / mat AFTER it (the body).
+    // Init ctor, PS2-ATTESTED (PS2 0x3032e0, GenStatic.cpp, multidef = inline; expanded by
+    // cCinematicEvent::MakePhysics 0x004806f0 and the cGeneralStatic ctor 0x004a3cd0). Statement order is
+    // the PS2 body's: owner, collObj, bit 0, quat, pos, the three tails, bit 1, Normalise, mat.
     cAtomPhysics(cObject *owner, const sInitAtomPhysics *init)
-        : m_owner(owner), m_collObj(0), quat(init->quat),
-          f50(init->f50), m_restitution(init->m_restitution), f58(init->f58)
     {
-        pos = init->pos;
+        m_owner = owner;
+        m_collObj = 0;
         m_immobile = 0;
+        quat = init->quat;
+        pos = init->pos;
+        f50 = init->f50;
+        m_restitution = init->m_restitution;
+        f58 = init->f58;
         m_flag1 = 0;
         quat.Normalise();
         mat = quat;
@@ -179,7 +184,7 @@ struct cAtomPhysics {
     Quaternion  quat;      // +0x10   built as identity, then normalised
     Vector      pos;       // +0x20   copied from owner+0x58
     Matrix      mat;       // +0x2c   derived from quat
-    int         f50;
+    float       f50;      // +0x50 [type from sInitAtomPhysics's attested float]
     float       m_restitution;  // +0x54 multiplied into the impact response (PC 0x004e6ad0, PAL 0x00217f90)
     int         f58;
     // Surface-property accessors, BOTH oracle-named (Rigid Physics.cpp). ADDED 2026-08-20 -- non-virtual
@@ -191,8 +196,6 @@ struct cAtomPhysics {
     // GetSurfacePropsAtPos 0x004a6460 (`ret 0xc`, out-reference first) is VIRTUAL SLOT 3 -- declared in
     // the vtable block above since 30.11.2026.
 };
-// 0x00531c3c is ONE object; the `cFadableBase_vt58` view is kept as a CAST (a cast-only view adds no symbol).
-extern int cFadableBase_vt58;   // 0x00531c3c
 
 struct cMobilePhysics {
     // **THE SECONDARY MI BASE @+0x58.** Every physics-bearing game object here is really

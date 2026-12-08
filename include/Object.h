@@ -124,6 +124,9 @@ struct cObject {
     // (`cBPVisGate::ShouldRender`) in src/bonusgame/BonusGamePickups.cpp -- see the note there. Per-frame
     // visibility/LOD gate: returns non-zero when the object should be drawn. Declared-only, non-virtual.
     int  IsVisible();
+    // PS2-attested (CreateRenderObject__7cObjectFRC9sFileNamePC6VectorPC10Quaternioni, Object Rendering.cpp).
+    void CreateRenderObject(const struct sFileName &file, const struct Vector *pos,
+                            const struct Quaternion *quat, int flags);   // 0x004aa410
     void DeleteRenderObject();      // FUN_004aa530 -- free this->m_renderObject (@+0x48); attested
     void LinkToParent(cObject *parent, int flag); // PC 0x004a3040, PAL 0x00216420
     void UnlinkFromParent(int flag);  // PC 0x004a3090, PAL 0x002164b0

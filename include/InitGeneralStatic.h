@@ -4,12 +4,13 @@
 #include "FileName.h"
 #include "InitCObject.h"
 #include "Maths.h"
+#include "MobilePhysics.h"   // sInitAtomPhysics (second base, +0x34)
 
 // PC 0x004a3cd0 and PAL 0x00302f10. Descriptive field names are inferred.
 struct sInitGeneralStatic : sInitCObject {
-    Vector position;                    // +0x34
-    Quaternion orientation;             // +0x40
-    unsigned int physicsParameters[3];  // +0x50  copied to the last three cAtomPhysics words
+    // +0x34..+0x5b: the cAtomPhysics init record, passed to cAtomPhysics(cObject*, const sInitAtomPhysics*).
+    // A MEMBER, not a second base: the PS2 ctor 0x302f10 reads init+0x34.. with no null-guarded conversion.
+    sInitAtomPhysics atomPhysics;       // +0x34 [inferred name]
     sFileName modelFile;                // +0x5c  passed to CreateRenderObject
 };
 typedef char _chk_sInitGeneralStatic_size[(sizeof(sInitGeneralStatic) == 0xdc) ? 1 : -1];

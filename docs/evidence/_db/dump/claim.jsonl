@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:InitGeneralStatic.h", "opus-lead", null, "2026-12-08T03:44:14", "2026-12-08T06:14:14"]
+["hdr:MobilePhysics.h", "opus-lead", null, "2026-12-08T03:44:10", "2026-12-08T06:14:10"]
+["hdr:Object.h", "opus-lead", null, "2026-12-08T03:45:22", "2026-12-08T06:15:22"]
+["src/camera/Camera.cpp", "opus-lead", null, "2026-12-08T03:46:22", "2026-12-08T06:16:22"]
+["src/events2/ScriptedEvents.cpp", "opus-lead", null, "2026-12-08T03:44:28", "2026-12-08T06:14:28"]
+["src/genstatic/GenStatic.cpp", "opus-lead", null, "2026-12-08T03:44:17", "2026-12-08T06:14:17"]

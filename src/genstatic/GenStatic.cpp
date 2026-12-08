@@ -27,10 +27,6 @@ void cGeneralStatic::InitialiseObject()
 
 // cGeneralStatic::~cGeneralStatic() (PC 0x004a3db0, PS2 0x003030b0).
 // Delete the render object; real MI base destructors emit both vtable restores and the cObject call.
-// The vtable externs below are still needed by the unrecovered constructor.
-extern int cGeneralStatic_vt;           // 0x005352ec  primary
-extern int cGeneralStatic_vt58;         // 0x0053529c  derived secondary @+0x58
-extern int cFadableBase_vt58;           // 0x00531c3c  base secondary vtable restored before the base dtor
 cGeneralStatic::~cGeneralStatic()
 {
     DeleteRenderObject();
@@ -53,43 +49,15 @@ cGeneralStatic::~cGeneralStatic()
 // Including Maths.h costs nothing here and removes two invented names. Codegen is unchanged -- the
 // struct sizes are identical (Quaternion 4 dwords, Vector 3) and both calls are masked relocs; the ctor
 // was re-measured across the change (42.2 pct skeleton / 92.3 CF, 76 OG insns vs 71, unmoved).
-#include "Maths.h"   // Quaternion / Vector / Matrix -- the real types behind this ctor's block copies
+#include "Maths.h"   // Quaternion / Vector / Matrix
+#include "InitGeneralStatic.h"   // sInitGeneralStatic (+0x34 atomPhysics, +0x5c modelFile)
 
-// STILL A PLACEHOLDER: 0x004aa410 is unrowed and unnamed in the oracle, so it keeps its address-name.
-struct sGenStaticSelf { void Fn4aa410(void *a, void *b, void *c, int d); };   // 0x004aa410
-
+// 08.12.2026: rewritten on the real bases. The PS2 twin 0x302f10 is exactly cObject(type, init, this) +
+// the inline cAtomPhysics(this, &init->atomPhysics) + CreateRenderObject(init->modelFile, pos, quat, 0)
+// (0x004aa410, PS2-attested). PS2 fetches pos/quat through GetPosition()/GetQuaternion(); the PC passes the
+// member addresses directly.
 cGeneralStatic::cGeneralStatic(eObjType type, sInitGeneralStatic *init)
-    // The third base-ctor argument is the cAtomPhysics subobject at +0x58, reached through the SAME
-    // branchless null-guard RealDtor above already uses byte-matched in this file.
-    : cObject(type, (sInitCObject *)init,
-              (cAtomPhysics *)(this ? (char *)this + 0x58 : (char *)0))
+    : cObject(type, init, this), cAtomPhysics(this, &init->atomPhysics)
 {
-    char *b = (char *)this;
-    char *ini = (char *)init;
-
-    // this+0x64 is cleared of bit 0 and bit 1 in TWO SEPARATE STORES with the block copies in between --
-    // that separation is in the OG, not an artifact.
-    int flags = *(int *)(b + 0x64) & ~1;
-    *(int **)(b + 0x5c) = (int *)this;
-    *(int *)(b + 0x64) = flags;
-    flags &= ~2;
-    *(int *)(b + 0x60) = 0;
-
-    *(Quaternion *)(b + 0x68) = *(const Quaternion *)(ini + 0x40);
-    *(Vector *)(b + 0x78) = *(const Vector *)(ini + 0x34);
-    *(int *)(b + 0xa8) = *(int *)(ini + 0x50);
-    *(int *)(b + 0xac) = *(int *)(ini + 0x54);
-    *(int *)(b + 0x64) = flags;
-    *(int *)(b + 0xb0) = *(int *)(ini + 0x58);
-
-    // The INTERMEDIATE secondary vptr, installed before the two calls and overwritten by the derived
-    // pair at the end. Same base interface vtable RealDtor restores.
-    *(int **)(b + 0x58) = &cFadableBase_vt58;
-
-    ((Quaternion *)(b + 0x68))->Normalise();
-    *(Matrix *)(b + 0x84) = *(const Quaternion *)(b + 0x68);
-
-    *(int **)b = &cGeneralStatic_vt;
-    *(int **)(b + 0x58) = &cGeneralStatic_vt58;
-    ((sGenStaticSelf *)this)->Fn4aa410(ini + 0x5c, b + 0x78, b + 0x68, 0);
+    CreateRenderObject(init->modelFile, &pos, &quat, 0);
 }
