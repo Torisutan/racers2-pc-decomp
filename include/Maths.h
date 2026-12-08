@@ -60,6 +60,9 @@ struct Vector {
     // PC 0x0043d230 subtracts three components in place and leaves this in EAX.
     // The operator spelling is [inferred] from its add counterpart and the gateway corner calculations.
     Vector &operator-=(const Vector &v);                     // 0x0043d230
+    // PC 0x0043d1d0 scales three components in place (`fld [esp+4]; mov eax,ecx; 3x fmul/fstp; ret 4`).
+    // PS2 inlines it per component (cExplosionSmokingDebris::Initiate 0x2eda00), so the name is [inferred].
+    Vector &operator*=(float s);                             // 0x0043d1d0
 
     float Dot(const Vector &v) const;                        // 0x00431ef0 [inferred]
 
@@ -179,6 +182,9 @@ struct Matrix {
     // Build a rotation matrix from Euler angles held in a Vector. Named by the PS2 twin of
     // cCamera::FlyCamera, which renders the call as RotAnglesToMatrix__6MatrixFRC6Vector.
     Matrix *RotAnglesToMatrix(const Vector &angles);   // 0x004a4f60
+    // LR2.MAP `Invert__6MatrixFR6Matrix (maths.cpp)`; PS2 callers pass the destination as `this`
+    // (cExplosionSmokingDebris::Initiate: Invert(local, physics+0x130)). Return type unattested.
+    void Invert(Matrix &src);                          // 0x004a5150
 
     // Attested in maths.cpp, not yet reconstructed: operator=(const Quaternion&) (0x002e39f0),
     // GetMatMul (0x002e3bb0), GetMatMulTransposedFirst (0x002e3c30), RotAnglesToMatrix (0x002e3cb0),

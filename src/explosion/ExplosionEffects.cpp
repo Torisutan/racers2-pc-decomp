@@ -279,24 +279,6 @@ struct sNullary13VT {
     virtual void s12();  virtual void s13();                    // slot 13 -> +0x34
 };
 
-// (2) The velocity Vector at cMobilePhysics+0xa8 takes a thiscall with ONE float argument
-//     (0x0043d1d0), the value coming from +0x120. LR2.MAP has NO Vector member taking a float, so
-//     this is a PC-only factoring with no oracle name. POSITIONAL, declared-only.
-struct sVecFloatVT {
-    float x, y, z;
-    void sScaleBy(float s);                                // 0x0043d1d0
-};
-
-// (3) Matrix::Invert(Matrix&) 0x004a5150 IS attested (`Invert__6MatrixFR6Matrix (func,global) found
-//     in maths.cpp`, and Maths.h:59 says so) but it is NOT declared in Maths.h -- only Transpose and
-//     RotAnglesToMatrix are. Adding it would touch a header whose closure is far wider than this TU
-//     and than this task, so the call goes through a cast-only view that is layout-identical to
-//     Matrix (Maths.h:127 `float m[9]`). TODO(promote): declare it on Matrix when that header is next
-//     opened for its own reasons.
-struct sMatrixInvertVT {
-    float m[9];
-    sMatrixInvertVT *sInvert(sMatrixInvertVT &out);         // 0x004a5150
-};
 
 extern "C" double sin(double);
 extern "C" double cos(double);
@@ -389,7 +371,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     // Velocity, world space. cos() is of azim for z and of polar for y -- NOT the same argument twice,
     // and the y term negates the PRODUCT (`fchs` after the multiply, not after the cos). The x draw is
     // INLINE because the OG leaves that one on the x87 stack instead of storing it.
-    char *mp = (char *)m_debris + 0x58;
+    cMobilePhysics *mp = m_debris;
     w = cRandomWrapper::GetRandomWrapper();
     float dx = ((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * jitter);
     float sp = sin(polar);
@@ -397,9 +379,9 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     vel.x += dx;
     vel.y += jy;
     vel.z += jx;
-    *(Vector *)(mp + 0xa8) = vel;
-    ((sVecFloatVT *)(mp + 0xa8))->sScaleBy(*(float *)(mp + 0x120));
-    ((cMobilePhysics *)mp)->UpdateVelAndw();
+    mp->m_linMomentum = vel;
+    mp->m_linMomentum *= mp->m_mass;
+    mp->UpdateVelAndw();
 
     // Angular velocity, LOCAL space: three draws times ten, then the whole vector is transformed by the
     // inverse of the object's matrix at +0xd8. The draws run z, y, x but the vector is built (x, y, z),
@@ -408,17 +390,17 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     float wz = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
     w = cRandomWrapper::GetRandomWrapper();
     float wy = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
-    mp = (char *)m_debris + 0x58;
+    mp = m_debris;
     w = cRandomWrapper::GetRandomWrapper();
-    *(Vector *)(mp + 0xb4) =
+    mp->m_angMomentum =
         Vector((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4,
                wy, wz);
     Matrix inv;
-    ((sMatrixInvertVT *)&inv)->sInvert(*(sMatrixInvertVT *)(mp + 0xd8));
-    *(Vector *)(mp + 0xb4) *= inv;
-    ((cMobilePhysics *)mp)->UpdateVelAndw();
+    inv.Invert(mp->m_matD8);
+    mp->m_angMomentum *= inv;
+    mp->UpdateVelAndw();
 
-    ((cMobilePhysics *)((char *)m_debris + 0x58))->SetPosition(pos);
+    ((cMobilePhysics *)m_debris)->SetPosition(pos);
     m_debris->m_renderObject->m_model = model;
     m_debris->m_occlRadius = m_debris->m_renderObject->m_model->m_radius;
     ToggleDebrisObject(1);
