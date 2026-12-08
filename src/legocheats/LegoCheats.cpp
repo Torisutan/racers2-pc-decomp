@@ -99,9 +99,8 @@ extern char   *g_cheatCmdLineSwitch;               // 0x0053ecc8
 // Any cheat that actually took effect ends with the refresh pair on the secondary manager's +0x164 object.
 void cLegoCheatDetector::ActivateCheat(int cheat)
 {
-    // NOT hoisted: the OG recomputes gpGameData+0x220 inside each case (`mov edx,[gpGameData]` /
+    // NOT hoisted: the OG recomputes &gpGameData->m_runtimeTrackLock inside each case (`mov edx,[gpGameData]` /
     // `lea ecx,[edx+544]`), so lifting it above the switch adds work on the story path.
-    #define TRACKS ((cTrackLockData *)((char *)gpGameData + 0x220))
 
     if (gpRaceData->m_storyActive != 0 && gTheGameManager.m_storyMgr->ActivateCheat(cheat) != 0)
         goto notify;
@@ -109,12 +108,12 @@ void cLegoCheatDetector::ActivateCheat(int cheat)
     switch (cheat) {
     case 0:
     case 1:
-        TRACKS->UnlockAll();
+        gpGameData->m_runtimeTrackLock.UnlockAll();
         if (cheat == 0)
-            ((cCarLockData *)((char *)gpGameData + 0x240))->UnlockAll();
+            gpGameData->m_runtimeCarLock.UnlockAll();
         goto setbit;
     case 2:
-        TRACKS->UnlockAllBonuses();
+        gpGameData->m_runtimeTrackLock.UnlockAllBonuses();
         activeCheats = activeCheats | (1 << (cheat & 0x1f));
         break;
     default:
@@ -126,7 +125,7 @@ void cLegoCheatDetector::ActivateCheat(int cheat)
         {
             // A local HERE only: the OG computes gpGameData+0x220 once for this case and reuses it for all
             // three calls, but recomputes it in the other cases.
-            cTrackLockData *t = TRACKS;
+            cTrackLockData *t = &gpGameData->m_runtimeTrackLock;
             if (t->IsWorldUnlocked(cheat - 4) != 0)
                 return;
             t->UnlockWorld(cheat - 4);
@@ -156,7 +155,6 @@ notify:
         t->Rebuild();
         t->Refresh();
     }
-    #undef TRACKS
 }
 
 // ---------------------------------------------------------------------------------------------------
