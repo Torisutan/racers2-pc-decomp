@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:FlareFX.h", "opus-lead", null, "2026-12-08T00:59:41", "2026-12-08T03:29:41"]
-["hdr:Sparkles.h", "opus-lead", null, "2026-12-08T00:57:24", "2026-12-08T03:27:24"]
-["src/effects/EffectsManager.cpp", "opus-lead", null, "2026-12-08T00:57:31", "2026-12-08T03:27:31"]
-["src/effects/FlareFX.cpp", "opus-lead", null, "2026-12-08T00:59:45", "2026-12-08T03:29:45"]
-["src/effects/Sparkles.cpp", "opus-lead", null, "2026-12-08T00:57:28", "2026-12-08T03:27:28"]
