@@ -297,8 +297,8 @@ void cWeaponSlizer::Render()
     int n = 0x30;
     do {
         cParticle *e = *pp;
-        if (e != 0 && *(int *)((char *)e + 0x58) != 0) {
-            int z = gpRenderer->GetZOrder((const Vector *)((char *)e + 0x10));
+        if (e != 0 && e->m_visible != 0) {
+            int z = gpRenderer->GetZOrder(&e->m_pos);
             gpRenderer->device->DrawBatch(2, 0, e, z);
         }
         pp++;
@@ -381,8 +381,8 @@ void cWeaponSlizer::Render()
             // The alpha is read through its OWN expression indexed off `this`, NOT through `prec` --
             // the OG emits `fld [this + prev*8 + 0x2d8]` and keeps `prec` purely for the two vectors.
             // Folding them into one base (`prec + 0x34`) collapses two live values into one.
-            if (*(float *)((char *)this + prev * 0x38 + 0x2d8) != 0.0f
-                && prev != *(int *)((char *)this + 0x2ca4)) {
+            if (m_trailPolys[prev].m_alpha != 0.0f
+                && prev != m_curTrailPoly) {
                 unsigned char col2[4];
                 unsigned char c2 = (unsigned char)(*(float *)rec * 255.0f);
                 col2[0] = c2;
@@ -472,8 +472,6 @@ void cWeaponSlizer::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &)
 struct sSlizerTrailTail { int a; float b; float c; int d; };
 struct sSlizerTrailDesc { int tex; sSlizerTrailTail t; };
 
-// 0x00576220 -- read once per particle into +0x0c. Unnamed in the oracle, so POSITIONAL.
-extern int g_int576220;   // 0x00576220
 
 // cWeaponSlizer::InitTrailParticles()  (OG 0x0048c910, 0xd2 bytes; declared-only in WeaponSlizer.h) --
 // seed the 0x30 trail particles at +0x1e0. Each is pulled from gParticleManager and, when the pool
@@ -505,17 +503,17 @@ void cWeaponSlizer::InitTrailParticles()
     do {
         cParticle *q = gParticleManager.GetParticle();
         if (q != 0) {
-            *(int *)((char *)q + 0x48) = 2;
-            *(int *)((char *)q + 0x0c) = g_int576220;
-            *(float *)((char *)q + 0x38) = 0.0125f;
-            *(float *)((char *)q + 0x3c) = 0.0125f;
-            *(sSlizerTrailDesc *)((char *)q + 0x20) = d;
-            *(int *)((char *)q + 0x58) = 0;
-            *(float *)((char *)q + 0x50) = 1.0f;
+            q->m_mode = (eTransparencyType)2;
+            q->m_colour = g_col576220;
+            q->m_f38 = 0.0125f;
+            q->m_f3c = 0.0125f;
+            *(sSlizerTrailDesc *)&q->m_tex = d;
+            q->m_visible = 0;
+            q->m_fade = 1.0f;
         }
         *p = q;
         p++;
         i--;
     } while (i != 0);
-    *(int *)((char *)this + 0x2a0) = 0;
+    m_i2a0 = 0;
 }

@@ -162,7 +162,7 @@
    "OFFSET": 21
   },
   "src/weapons/WeaponSlizer.cpp": {
-   "OFFSET": 35
+   "OFFSET": 23
   }
  },
  "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"

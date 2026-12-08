@@ -71,6 +71,11 @@ struct cWeaponSlizerInitSlot {
     }
 };
 
+#include "BGRA.h"
+// 0x00576220 -- read once per trail particle into cParticle::m_colour (+0x0c, a cBGRA) by
+// cWeaponSlizer::InitTrailParticles. Unnamed in the oracle, so POSITIONAL.
+extern cBGRA g_col576220;   // 0x00576220
+
 struct cWeaponSensor;
 struct cParticle;
 // One trail-poly record (stride 0x38; 0x40 of them @+0x2a4). InitTrailPolys clears +0x34, Render draws the

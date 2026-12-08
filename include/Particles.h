@@ -64,7 +64,12 @@ struct cParticle {
         float  m_f54;         // +0x54  [inferred]
         int    m_frame;       // +0x54  [inferred] SmokingDebris 16.16 atlas frame (PS2 0x2ee2e0)
     };
-    float      m_user58;       // +0x58  [inferred] per-effect user word
+    // +0x58 per-effect user word. cWeaponSlizer::Render (PC 0x0048c363) tests it as an INT (`mov eax,[esi+58h];
+    // test eax,eax`) to skip hidden trail particles; layout-neutral union like +0x50 (08.12.2026).
+    union {
+        float  m_user58;       // +0x58  [inferred] Waterfall/Geyser float view
+        int    m_visible;      // +0x58  [inferred] Slizer trail-particle draw flag
+    };
     int        _unk5c;
     cParticle *prev;   // +0x60
     cParticle *next;   // +0x64
