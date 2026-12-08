@@ -342,7 +342,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
 {
     char *t = (char *)this;
     float jitter = scale * 0.2f;
-    *(int *)(t + 0x1d8) = 0;
+    m_1d8 = 0;
 
     int step;
     if (lifetime > g_zero52f2f0) {
@@ -351,21 +351,21 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
         step = 0;
     }
 
-    *(int *)(t + 0x1dc) = step;
-    *(int *)(t + 0x1e0) = (spin << 0x10) - 1;
-    *(int *)(t + 0x1e4) = count;
-    *(int *)(t + 0x1c0) = 0;
-    *(int *)(t + 0x1c8) = 0;
-    *(int *)(t + 0x1d0) = 0;
+    m_animStep = step;
+    m_animWrap = (spin << 0x10) - 1;
+    m_texHandle = count;
+    m_1c0 = 0;
+    m_1c8 = 0;
+    m_1d0 = 0;
     if (step != 0) {
-        *(float *)(t + 0x1cc) = 50.0f;
-        *(int *)(t + 0x1d4) = -1;
-        *(float *)(t + 0x1c4) = (float)cAtomPhysics::PhysicsFPS * g_20_531894;
-        ((sNullary13VT *)*(char **)(t + 0x1f8))->s13();
+        m_1cc = 50.0f;
+        m_1d4 = -1;
+        m_1c4 = (float)cAtomPhysics::PhysicsFPS * g_20_531894;
+        ((sNullary13VT *)(char *)m_sound)->s13();
     } else {
-        *(float *)(t + 0x1cc) = 10.0f;
-        *(int *)(t + 0x1d4) = 0xffff8000;
-        *(float *)(t + 0x1c4) = (float)cAtomPhysics::PhysicsFPS * g_ten52f3e4;
+        m_1cc = 10.0f;
+        m_1d4 = 0xffff8000;
+        m_1c4 = (float)cAtomPhysics::PhysicsFPS * g_ten52f3e4;
     }
 
     // ONE wrapper local, EIGHT separate calls: the OG calls GetRandomWrapper once per draw and keeps it
@@ -389,7 +389,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     // Velocity, world space. cos() is of azim for z and of polar for y -- NOT the same argument twice,
     // and the y term negates the PRODUCT (`fchs` after the multiply, not after the cos). The x draw is
     // INLINE because the OG leaves that one on the x87 stack instead of storing it.
-    char *mp = (char *)*(char **)(t + 0x1f4) + 0x58;
+    char *mp = (char *)m_debris + 0x58;
     w = cRandomWrapper::GetRandomWrapper();
     float dx = ((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * jitter);
     float sp = sin(polar);
@@ -408,7 +408,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     float wz = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
     w = cRandomWrapper::GetRandomWrapper();
     float wy = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
-    mp = (char *)*(char **)(t + 0x1f4) + 0x58;
+    mp = (char *)m_debris + 0x58;
     w = cRandomWrapper::GetRandomWrapper();
     *(Vector *)(mp + 0xb4) =
         Vector((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4,
@@ -418,15 +418,14 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     *(Vector *)(mp + 0xb4) *= inv;
     ((cMobilePhysics *)mp)->UpdateVelAndw();
 
-    ((cMobilePhysics *)((char *)*(char **)(t + 0x1f4) + 0x58))->SetPosition(pos);
-    *(cModel **)(*(char **)(*(char **)(t + 0x1f4) + 0x48) + 0x08) = model;
-    *(float *)((char *)*(char **)(t + 0x1f4) + 0x50) =
-        *(float *)((char *)*(cModel **)(*(char **)(*(char **)(t + 0x1f4) + 0x48) + 0x08) + 0x08);
+    ((cMobilePhysics *)((char *)m_debris + 0x58))->SetPosition(pos);
+    m_debris->m_renderObject->m_model = model;
+    m_debris->m_occlRadius = m_debris->m_renderObject->m_model->m_radius;
     ToggleDebrisObject(1);
 
     for (int i = 0; i < 110; i++)
         particles[i] = 0;
-    *(Vector *)(t + 0x1e8) = pos;
+    m_pos = pos;
     ((cEffectObj *)this)->Update();
 }
 
@@ -922,23 +921,22 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
                                    float lifetime, int a, int *b, cExplBGRA c1, cExplBGRA c2,
                                    const Vector *follow)
 {
-    char *t = (char *)this;
-    *(const Vector **)(t + 0xac4) = follow;
+    m_follow = follow;
     if (follow == 0)
         follow = &pos;
     // WHOLE-STRUCT ASSIGNMENT, pinned from the OG: it leas a base (`lea ecx,[esi+2696]`) and stores the
     // triple through [ecx+0]/[ecx+4]/[ecx+8] rather than three independent [esi+disp] stores.
-    *(Vector *)(t + 0xa88) = *follow;
-    *(int *)(t + 0xaa4) = 0;
+    m_centre = *follow;
+    m_aa4 = 0;
     // 31p: was `*(int *)... = flags` with an int parameter. Parameter 5 is a FLOAT (see the header),
     // so the store keeps the bit pattern instead of converting. This fn is REIMPLEMENTED with no
     // golden, so no byte evidence is disturbed; the change brings it into line with its own ps2_name.
-    *(float *)(t + 0xaa8) = stored_aa8;
-    *(float *)(t + 0xa98) = radius;
-    *(float *)(t + 0xa9c) = width;
-    *(int *)(t + 0xaac) = 0;
-    *(float *)(t + 0xaa0) = radius / growth;
-    *(float *)(t + 0xa94) = width * g_tenth52f3c8;
+    m_aa8 = stored_aa8;
+    m_maxRadius = radius;
+    m_width = width;
+    m_cursor = 0;
+    m_growth = radius / growth;
+    m_radius = width * g_tenth52f3c8;
 
     // **34k PROBED THE DEAD-PARAMETER-SLOT LEVER HERE AND IT DOES NOT APPLY -- DO NOT RE-TRY IT.** The OG
     // parks this float temp in `radius`'s slot ([ebp+0xc]) and the converted int in `width`'s ([ebp+0x10]),
@@ -952,9 +950,9 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
     } else {
         step = FloatToInt((cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4);
     }
-    *(int *)(t + 0xab0) = step;
-    *(int *)(t + 0xab4) = a << 0x10;
-    *(int **)(t + 0xab8) = b;
+    m_cursorStep = step;
+    m_cursorWrap = a << 0x10;
+    m_materials = b;
 
     // **THE ZERO TEST IS A CONSTRUCTED OBJECT, NOT AN INTEGER 0 -- DECODED 34l, NOT YET REPRODUCED.**
     // The OG builds a zero cExplBGRA on the stack (four byte stores of BL into [ebp+0xc..0xf] -- the
@@ -966,46 +964,37 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
     // The OG constructs the temporary TWICE, in two non-overlapping scopes that share one slot -- that is
     // the shape to try next, and it has to be done WITHOUT adding named locals (see the frame note above).
     if (*(int *)&c1 == 0 && *(int *)&c2 == 0) {
-        cRandomWrapper *rw = cRandomWrapper::GetRandomWrapper();
-        char *r = (char *)rw;
-        unsigned int s = *(unsigned int *)(r + 0x24) * *(unsigned int *)(r + 0x14)
-                       + *(unsigned int *)(r + 0x18);
-        *(unsigned int *)(r + 0x24) = s;
-        int pick;
-        {
-            float f = (float)((*(unsigned int *)(r + 0x20) & s) | *(unsigned int *)(r + 0x1c));
-            pick = FloatToInt((f - g_one52f2d0) * g_four5303a4);
-        }
+        int pick = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * g_four5303a4);
         // TAIL DUPLICATION, pinned from the OG: each colour-preset arm ends with its OWN copy of the
         // vtable call and returns, rather than falling through to one shared tail.
         // SWITCH, pinned from the OG: the dispatch is `sub eax,ebx / jz / dec eax / jz / dec eax / jz`,
         // MSVC's dense-switch lowering, NOT an if/else-if comparand chain.
         switch (pick) {
         case 0:
-            *(int *)(t + 0xabc) = -0x10000;
-            *(int *)(t + 0xac0) = -0x100;
-            (*(void (__stdcall **)())((*(int **)t)[1]))();
+            *(int *)&m_colour1 = -0x10000;
+            *(int *)&m_colour2 = -0x100;
+            Update();
             return;
         case 1:
-            *(int *)(t + 0xabc) = -0xff0100;
-            *(int *)(t + 0xac0) = -0x100;
-            (*(void (__stdcall **)())((*(int **)t)[1]))();
+            *(int *)&m_colour1 = -0xff0100;
+            *(int *)&m_colour2 = -0x100;
+            Update();
             return;
         case 2:
-            *(int *)(t + 0xabc) = -0xffff01;
-            *(int *)(t + 0xac0) = -0xff01;
-            (*(void (__stdcall **)())((*(int **)t)[1]))();
+            *(int *)&m_colour1 = -0xffff01;
+            *(int *)&m_colour2 = -0xff01;
+            Update();
             return;
         default:
-            *(int *)(t + 0xabc) = -0xffff01;
-            *(int *)(t + 0xac0) = -0x100;
-            (*(void (__stdcall **)())((*(int **)t)[1]))();
+            *(int *)&m_colour1 = -0xffff01;
+            *(int *)&m_colour2 = -0x100;
+            Update();
             return;
         }
     }
-    *(int *)(t + 0xabc) = *(int *)&c1;
-    *(int *)(t + 0xac0) = *(int *)&c2;
-    (*(void (__stdcall **)())((*(int **)t)[1]))();
+    *(int *)&m_colour1 = *(int *)&c1;
+    *(int *)&m_colour2 = *(int *)&c2;
+    Update();
 }
 
 // The five-dword block a particle carries at +0x20: its texture plus a UV rectangle. Written as one
