@@ -5,12 +5,9 @@
 // PS2 twin Font.cpp / cLegoFontManager. Distinct from Fonts.cpp/cFont. The PC cluster (~0x0042ce60-
 // 0x0042d0xx) was located via the cFont operator-new size 0x1d54 pushed inside LoadFonts (PC 0x0042cef0).
 
-// A loaded cFont (0x1d54 bytes): a texture pointer array @+0x1d30 with a live count @+0x1d50.
-struct cLFMFont {
-    char  _pad[0x1d30];
-    int   m_textures[8];   // +0x1d30  texture HANDLES (cRenderer::UnloadTexture(int,int))
-    int   m_texCount;      // +0x1d50  number of live textures
-};
+// The slots hold real cFont objects (0x1d54 bytes, Fonts.cpp; LoadFonts news 0x1d54 and calls cFont::Load /
+// DuplicateFont). Was a local cLFMFont view of the same layout until 08.12.2026.
+#include "Fonts.h"
 
 #include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc); UnloadTexture(int,int)
 void operator delete(void *p);        // 0x004a41b0
@@ -34,7 +31,7 @@ extern unsigned char *LegoFontData[];       // 0x0053fa18  font data blobs, inde
                                             //   [name repo-local: the PS2 symbol is gp-relative, unattested]
 
 struct cLegoFontManager {
-    cLFMFont *m_fonts[4];   // +0x00..+0x0c  four cFont* slots (null until loaded)
+    cFont    *m_fonts[4];   // +0x00..+0x0c  four cFont* slots (null until loaded)
     int m_fontDataIndex[4]; // +0x10..+0x1c  the dataIndex each loaded slot was built from
     cLegoFontManager();     // 0x0042ce60  null the 4 font slots
     void ShutDown();        // 0x0042ce80  free every loaded font (unload its textures, then delete)

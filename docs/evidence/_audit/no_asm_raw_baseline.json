@@ -70,9 +70,6 @@
   "src/file/IDXFileSystem.cpp": {
    "OFFSET": 1
   },
-  "src/font/Font.cpp": {
-   "OFFSET": 4
-  },
   "src/gamecontrol/GameControl.cpp": {
    "OFFSET": 14
   },

@@ -156,7 +156,7 @@ struct sSecCtl2V  { int IsControllerActive(int); };  // cSecondaryControls 0x004
 // Previous reconstruction (hand-unrolled, TU-local cSecItem/cInlA-C stand-ins): FLOOR 84.4% `this` reg swap.
 void cMenuManager::CreateSecondaryOnlyMenuItems()
 {
-    cFont *font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[2];   // cLFMFont is Font.h's view of the same cFont
+    cFont *font = gTheGameManager.m_fontMgr->m_fonts[2];
     int i;
     for (i = 3; i < 7; i++)   { m_items[i] = new cSlider;              m_items[i]->Initialise(font); }
     for (i = 7; i < 8; i++)   { m_items[i] = new cOnOff;               m_items[i]->Initialise(font); }

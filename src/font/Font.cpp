@@ -39,12 +39,12 @@ cLegoFontManager::cLegoFontManager()
 // renderer (backward), then operator-delete the font and null the slot.
 void cLegoFontManager::ShutDown()
 {
-    cLFMFont **slot = &m_fonts[3];
+    cFont **slot = &m_fonts[3];
     int count = 4;
     do {
-        cLFMFont *font = *slot;
+        cFont *font = *slot;
         if (font != 0) {
-            int i = font->m_texCount - 1;
+            int i = font->m_numTextures - 1;
             if (i >= 0) {
                 int *tex = &font->m_textures[i];
                 int n = i + 1;
@@ -73,11 +73,11 @@ void cLegoFontManager::DestroyFonts(int mode)
     case 2:  lo = 1; hi = 1; break;
     default: lo = 0; hi = 2; break;
     }
-    cLFMFont **slot = &m_fonts[hi];
+    cFont **slot = &m_fonts[hi];
     for (int j = hi; j >= lo; j--) {
-        cLFMFont *font = *slot;
+        cFont *font = *slot;
         if (font != 0) {
-            int i = font->m_texCount - 1;
+            int i = font->m_numTextures - 1;
             if (i >= 0) {
                 int *tex = &font->m_textures[i];
                 int n = i + 1;
@@ -128,47 +128,39 @@ void cLegoFontManager::LoadFonts(int mode)
         break;
     }
 
-    // **THE ROW WALKER `e` IS DELIBERATELY BIASED +8 INTO THE sLegoFontInit ROW AND MUST STAY THAT WAY.**
-    // It points at the row's `dataIndex` (+0x08), so the fields are reached as e[-8] (name), e[-4]
-    // (dupSource), e[0] (dataIndex), e[+4] (a), e[+8] (b), e[+12] (mode), e[+16] (size) -- which is
-    // exactly the OG's addressing: `[esi-8]..[esi+8]`. Walking a plain `sLegoFontInit *e` instead makes
-    // MSVC address the row as [esi]..[esi+16] and costs 9.4 points (75.0 vs 84.4 skeleton, measured 25e,
-    // base) -- it also accounted for ALL SIX remaining control-flow diffs, which went to zero.
-    // The struct field names are lost here; that is the price, and the offsets above are the mapping.
+    // 08.12.2026: written as the PS2 twin indexes it -- `LegoFontInitData[i]` through a row reference and
+    // `m_fonts[i]` -- and VC6 itself strength-reduces the row walk to the OG's pointer biased +8 into the row
+    // (`[esi-8]..[esi+16]`). The old hand-biased `char *e` walker scored the same 84.4. The size is read
+    // twice exactly as the OG does: scaleX from the row, scaleY from the `sz` local.
     //
-    // SIGNED guard: the OG's early exit is `cmp eax,edx / jg`, not an unsigned compare. And the switch
-    // result and the loop counter are TWO variables in the OG (`mov ebp,eax` copies one into the other),
-    // not one -- collapsing them into a single local changes which register the loop induction lives in.
+    // SIGNED guard: the OG's early exit is `cmp eax,edx / jg`, not an unsigned compare.
     if (start <= mode) {
-        int lo = start;
-        cLFMFont **slot = &m_fonts[lo];
-        char *e = (char *)&LegoFontInitData[lo] + 8;
+        int i = start;
         do {
-            if (*slot == 0) {
+            sLegoFontInit &row = LegoFontInitData[i];
+            if (m_fonts[i] == 0) {
                 cFont *f;
-                if (*(int *)(e - 4) == -1) {
+                if (row.dupSource == -1) {
                     f = (cFont *)::operator new(0x1d54);
                     if (f != 0)
-                        f->Load(lo, *(char **)(e - 8), LegoFontData[*(int *)e],
-                                *(int *)(e + 4), *(int *)(e + 8));
-                    *slot = (cLFMFont *)f;
-                    *(int *)(slot + 4) = *(int *)e;
+                        f->Load(i, row.name, LegoFontData[row.dataIndex],
+                                row.a, row.b);
+                    m_fonts[i] = f;
+                    m_fontDataIndex[i] = row.dataIndex;
                 } else {
                     f = (cFont *)::operator new(0x1d54);
                     if (f != 0)
-                        f->DuplicateFont(2, *(cFont *)m_fonts[*(int *)(e - 4)]);
-                    *slot = (cLFMFont *)f;
-                    *(int *)(slot + 4) = LegoFontInitData[*(int *)(e - 4)].dataIndex;
+                        f->DuplicateFont(2, *m_fonts[row.dupSource]);
+                    m_fonts[i] = f;
+                    m_fontDataIndex[i] = LegoFontInitData[row.dupSource].dataIndex;
                 }
-                float sz = *(float *)(e + 16);
-                char *fp = (char *)*slot;
-                *(float *)(fp + 0x14) = *(float *)(e + 16) * (1.0f / 640.0f);
-                *(float *)(fp + 0x18) = sz * (1.0f / 480.0f);
-                *(int *)((char *)*slot + 0x2c) = *(int *)(e + 12);
+                float sz = row.size;
+                cFont *fp = m_fonts[i];
+                fp->scaleX = row.size * (1.0f / 640.0f);
+                fp->scaleY = sz * (1.0f / 480.0f);
+                m_fonts[i]->baseline = row.mode;
             }
-            lo = lo + 1;
-            e += 0x1c;
-            slot++;
-        } while ((int)lo <= (int)mode);
+            i++;
+        } while (i <= mode);
     }
 }
