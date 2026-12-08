@@ -268,11 +268,11 @@ void cBrickManager::CycleThruActiveBricks(int dir)
     } while ((cur->m_stateFlags & 0x10) == 0 || cur->m_coveredCount > 0);
 
     currentBrickIndex = idx;
-    if (*(int *)(*(int *)((char *)this + 0x1a0) + *(int *)((char *)cur + 0xcc) * 0x13c + 0x284) == 0) {
+    if (uniqueBlocks->m_blocks[cur->m_uniqueId].type == 0) {
         fadingBrickIdx = idx;
         field_19c = (int)cur;
     } else {
-        Vector pos = *((cBrickPosSource *)((char *)cur + 0x58))->GetPos();
+        Vector pos = *cur->GetPosition();
         cur->StartFadingWireframeEffect(pos, pos, 1);
     }
     cur->SelectBrick();
