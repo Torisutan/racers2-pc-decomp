@@ -206,11 +206,11 @@ void cEventList::KeywordSound()
 {
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
     sName name(cEventList::m_Keyword);                          // FUN_004a2130 (zero + copy)
-    int count = *(int *)((char *)this + 0x5b4);
-    char *entry = (char *)this + 0x74;
+    int count = m_numSounds;
+    sEventListSound *entry = m_sounds;
     for (int i = 0; i < count; i++) {
         int j = 0;
-        while (entry[j] == name.d[j]) {
+        while (entry->name[j] == name.d[j]) {
             if (name.d[j] == '\0' || ++j >= 0x18) {
                 struct { cEventList *owner; int time; int index; } init;
                 init.owner = this;
@@ -220,7 +220,7 @@ void cEventList::KeywordSound()
                 return;
             }
         }
-        entry += 0xa8;
+        entry++;
     }
 }
 

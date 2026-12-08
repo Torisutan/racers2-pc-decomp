@@ -143,9 +143,6 @@
   "src/overlaytextures/OverlayTextures.cpp": {
    "OFFSET": 9
   },
-  "src/parser/ScriptParsing.cpp": {
-   "OFFSET": 2
-  },
   "src/particles/Particles.cpp": {
    "OFFSET": 4
   },
