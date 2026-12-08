@@ -5,15 +5,15 @@
 #define CAR_H
 
 #include "GenMobile.h"   // cGeneralMobileFadable -- the ATTESTED base
-#include "InitCObject.h" // sInitCar extends the common spawn descriptor
+#include "InitGeneralMobile.h" // sInitCar extends the mobile spawn descriptor
 
 // sInitCar -- name attested by the PS2 constructor symbol
 // __ct__4cCarFP8sInitCar (Car.cpp). cCar::InitialiseObject reads the five configuration words at
 // +0xf0..+0x100 from the same spawn descriptor pointer stored in cObject::m_objInit (+0x44 on PC,
-// +0x40 on PS2). The fields' meanings are inferred from their destinations in cCar; the intervening
-// bytes are not read here and remain unmodelled. Total descriptor extent is not asserted.
-struct sInitCar : sInitCObject {
-    unsigned char m_unmodelled34[0xbc]; // +0x34..+0xef
+// +0x40 on PS2). The fields' meanings are inferred from their destinations in cCar.
+// BASE sInitGeneralMobile (0xf0), 08.12.2026: PS2 __ct__4cCarFP8sInitCar 0x220c10 hands the record unadjusted
+// to cGeneralMobile(eObjType, sInitGeneralMobile*), and the five words start exactly at its end.
+struct sInitCar : sInitGeneralMobile {
     float m_f0;                         // +0xf0 -> cCar::m_driveLimit
     float m_f4;                         // +0xf4 -> cCar::m_driveScale
     float m_f8;                         // +0xf8 -> cCar::m_steeringScale

@@ -75,6 +75,18 @@ struct sInitAtomPhysics {
     int        f58;            // +0x24
 };
 
+// sInitMobilePhysics -- NAME PS2-attested (__ct__14cMobilePhysicsFP7cObjectPC18sInitMobilePhysics 0x214320;
+// __ct__18sInitMobilePhysicsFRC16sInitAtomPhysicsfRC7MatDiag 0x2fdb90). That ctor copies the ten
+// sInitAtomPhysics dwords to +0x00..+0x24, the float to +0x28 and the MatDiag to +0x2c..+0x34; the
+// cMobilePhysics ctor reads +0x28 into m_mass and scales +0x2c.. by 1/mass into m_inertia. Size 0x38:
+// sInitGeneralMobile embeds it at +0x34 and its sFileName follows at +0x6c (PC 0x004bce10 / PS2 0x3035b0).
+// Base, not member [inferred]: cMobilePhysics hands the same pointer straight to the cAtomPhysics part.
+struct sInitMobilePhysics : sInitAtomPhysics {
+    float   mass;              // +0x28 -> cMobilePhysics::m_mass
+    MatDiag inertia;           // +0x2c -> cMobilePhysics::m_inertia (times 1/mass)
+};
+typedef char _chk_sInitMobilePhysics_size[(sizeof(sInitMobilePhysics) == 0x38) ? 1 : -1];
+
 struct cAtomPhysics {
     // Static data member @0x00579114, NAME ATTESTED: LR2.MAP has `PhysicsDeltaMS__12cAtomPhysics
     // (object,global) found in Rigid Physics.cpp`, .rodata. Sibling of PhysicsDeltaTime below; this

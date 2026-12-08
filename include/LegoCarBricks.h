@@ -4,7 +4,8 @@
 #ifndef LEGOCARBRICKS_H
 #define LEGOCARBRICKS_H
 
-#include "GenMobile.h"   // cGeneralMobile spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303760)
+#include "GenMobile.h"   // cGeneralMobileFadable -- the real base (ctor 0x0043f8d0)
+#include "InitGeneralMobile.h"   // sInitGeneralMobile -- sInitLegoCarBrick's base
 
 // cLegoCarBrick : cGeneralMobile (primary vtable 0x005308d0 @+0) + cGeneralMobileFadable secondary
 // interface (vtable 0x00530880 @+0x58). Multiple inheritance (PS2 @88@ physics thunks). Named
@@ -67,12 +68,21 @@ struct sCarBrickPlacement {
     int m_orientation;      // +0x10  0..3 = quarter turns about Y
 };
 
-struct cLegoCarBrick : cGeneralMobile {
+// sInitLegoCarBrick -- NAME PS2-attested (__ct__13cLegoCarBrickFR17sInitLegoCarBrick, PS2 0x293710 /
+// PC 0x0043f870). Both ctors hand the record to the cGeneralMobile chain and then read exactly +0xf0 and
+// +0xf4 into the brick's +0x18c / +0x190, so it is an sInitGeneralMobile (0xf0) plus those two words.
+struct sInitLegoCarBrick : sInitGeneralMobile {
+    cCarBrickManager   *manager;    // +0xf0 -> cLegoCarBrick::m_manager [inferred name]
+    sCarBrickPlacement *placement;  // +0xf4 -> cLegoCarBrick::m_placement [inferred name]
+};
+
+// 08.12.2026: real base cGeneralMobileFadable (its ctor 0x0043f870 calls 0x0043f8d0 =
+// cGeneralMobileFadable::cGeneralMobileFadable; PS2 0x293710 inlines it and installs
+// __vt__21cGeneralMobileFadable before __vt__13cLegoCarBrick). The base owns +0x180..+0x18b.
+struct cLegoCarBrick : cGeneralMobileFadable {
+    // 0x0043f870 (PS2 __ct__13cLegoCarBrickFR17sInitLegoCarBrick 0x293710).
+    cLegoCarBrick(sInitLegoCarBrick &init);
     // ===== OWN DATA (03.12.2026; names inferred from the PC bodies in src/car/LegoCarBricks.cpp) =====
-    // +0x180..+0x18b are the cGeneralMobileFadable fields its ctor 0x0043f8d0 sets (+0x180 = 0, +0x184 = 1,
-    // +0x188 = 0). cLegoCarBrick's real base is cGeneralMobileFadable (its ctor 0x0043f870 calls that ctor);
-    // the header still derives from cGeneralMobile to keep the banked @88@ thunks' vtable shape -- TODO.
-    int   _fadable180[3];                 // +0x180
     cCarBrickManager *m_manager;          // +0x18c  the manager that owns this brick (its +0x58 = the car)
     sCarBrickPlacement *m_placement;      // +0x190
     Vector m_queuedPos;                   // +0x194  latched into the physics position when mask bit 0 is set
@@ -117,8 +127,7 @@ struct cLegoCarBrick : cGeneralMobile {
     // UNCONDITIONAL_CALL (0x0043f0c5, 0x0043f2b4) -- no DATA reference, so the address is in no vtable.
     // It just forwards this brick's render object to the car's own ManageTextureAnimation (0x00445a80).
     void  ManageTextureAnimation(int on, struct cLegoCar *car);   // 0x004405d0
-    // ??1 0x00440980 + ??_G 0x00440960 + adjustor{88} thunk 0x00445bc0, all three from this one declaration.
-    virtual ~cLegoCarBrick();
+
 };
 typedef char _chk_cLegoCarBrick_mgr[((unsigned)&((cLegoCarBrick *)0)->m_manager == 0x18c) ? 1 : -1];
 typedef char _chk_cLegoCarBrick_state[((unsigned)&((cLegoCarBrick *)0)->m_state == 0x1b0) ? 1 : -1];

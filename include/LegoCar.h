@@ -25,18 +25,16 @@ struct cLegoRacer;
 // exactly how retail 0x004408a0 interleaves them (17 stores, vptr stores at 0x00440924, then the wheel loop).
 // The former cLegoCarInitSlot member that performed them by raw offset was retired 2026-12-04.
 
-// sInitLegoCar -- the cLegoCar init descriptor (PS2 __ct__8cLegoCarFP12sInitLegoCar). Only the fields this
-// TU touches are modelled; the sInitCar base part (+0x00..) is still unmodelled, so the descriptor is FLAT for
-// now and the ctor passes it to cCar by cast (open item legocar-initdesc). Names [inferred].
-struct sInitLegoCar {
-    char   pad00[0x60];                // +0x00..+0x5f  not yet modelled (sInitCar part)
-    Vector m_60;                       // +0x60  set by cRegisterLegoCar::MakeGameObj (0.44, 0.35, 1.07)
-    char   pad6c[0xf8 - 0x6c];         // +0x6c..+0xf7  not yet modelled
-    float  m_f8;                       // +0xf8  set to 0.5 by MakeGameObj
-    char   padfc[0x104 - 0xfc];        // +0xfc..+0x103 not yet modelled
+// sInitLegoCar -- the cLegoCar init descriptor (PS2 __ct__8cLegoCarFP12sInitLegoCar 0x2815e0). An sInitCar
+// (0x104): the PS2 ctor hands the record unadjusted to cCar(sInitCar*) and then reads only +0x104/+0x108.
+// cRegisterLegoCar::MakeGameObj seeds the inherited inertia (sInitMobilePhysics +0x2c = record +0x60) and
+// sInitCar::m_f8 before construction. Own field names [inferred].
+struct sInitLegoCar : sInitCar {
     cLegoRacer *m_racer;               // +0x104 -> cLegoCar::racer
     void  *m_brickSource;              // +0x108 -> cLegoCar::brickSource
 };
+typedef char _chk_sInitLegoCar_inertia[((unsigned)&((sInitLegoCar *)0)->mobilePhysics.inertia == 0x60) ? 1 : -1];
+typedef char _chk_sInitLegoCar_racer[((unsigned)&((sInitLegoCar *)0)->m_racer == 0x104) ? 1 : -1];
 struct cLegoCar : cCar {
     // TABLE A APPLIED 2026-10-17 (spine-apply-legocar-csea-lay3) from
     // docs/evidence/_audit/layout-legocar-csea-lay3-2026-10-17.md. Extent is PROVEN, not assumed:

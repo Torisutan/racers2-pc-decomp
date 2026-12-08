@@ -165,6 +165,9 @@ struct Quaternion {
 // real name `Matrix` has 12 attested methods, all in maths.cpp.
 struct MatDiag {
     float m[3];
+    // PS2 __ct__7MatDiagFfff (multidef; emitted in Lego Car.cpp, Lego Car Bricks.cpp, the weapon TUs ...):
+    // stores the three diagonal terms in order. cRegisterLegoCar::MakeGameObj builds one into sInitLegoCar.
+    MatDiag(float a, float b, float c) { m[0] = a; m[1] = b; m[2] = c; }
 };
 
 struct Matrix {

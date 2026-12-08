@@ -20,7 +20,6 @@ extern char g_badBrickIndex542ad0[];   // 0x00542ad0
 extern "C" int strcmp(const char *a, const char *b);   // CRT; /Oi inlines it, no call
 #pragma intrinsic(strcmp)
 
-struct sLegoCarBase { void Ctor(sInitLegoCar *init); };   // 0x004c7c60 shared base ctor (thiscall)
 extern int cLegoCar_vt;    // 0x00531604 primary vtable
 extern int cLegoCar_vt2;   // 0x005315b4 secondary vtable (@+0x58)
 
@@ -35,7 +34,7 @@ extern int cLegoCar_vt2;   // 0x005315b4 secondary vtable (@+0x58)
 // **THE 2026-08-07 TRADE IS REFUNDED: the two `@88@` thunks 0x00445ba0 / 0x00445bb0 keep their
 // byte matches AND this ctor gets its own back.**
 cLegoCar::cLegoCar(sInitLegoCar *init)
-    : cCar((sInitCar *)init),
+    : cCar(init),
       racer(init->m_racer), m_surfaceProps(0), f_1f4(0), i_204(0), flags_214(0), f_218(0), f_21c(0),
       bestSpeed(0), bestSlip(0), i_264(0), f_268(0), i_290(0), brickSource(init->m_brickSource),
       shellManager(0), f_2c4(0), f_2c8(0), i_2cc(0)
@@ -902,7 +901,7 @@ void cLegoCar::SndCalcBestWheelSpeed()
     }
     float best = 0.0f;
     for (int i = 0; i < 4; i++) {
-        float s = CarFAbs(wheels[i]->m_f260);
+        float s = CarFAbs((wheels[i]->m_f260));
         if (s < gMinSndWheelSpeed)
             s = gMinSndWheelSpeed;
         if (s > best)
@@ -2060,9 +2059,9 @@ void cLegoCar::CalcWheeliePosOffset(Vector &out, Quaternion &q)
 // Same factory shape as the AISystem.cpp family: engine operator new, then placement-construct. A
 // DEAD `this` -- `ret 8` cleans the two stack arguments and ecx is never read.
 //
-// Before allocating it seeds the caller's init block: a WHOLE-VECTOR assignment at +0x60 (which is what
-// the `sub esp,12` temporary is for -- the three constants are built in it and copied out through a
-// register) and a single direct float store at +0xf8. The direct store is the tell that +0xf8 is NOT
+// Before allocating it seeds the caller's init block: a WHOLE MatDiag assignment to the inherited inertia
+// at +0x60 (PS2 __ct__7MatDiagFfff is emitted in Lego Car.cpp; the `sub esp,12` temporary is that MatDiag --
+// the three constants are built in it and copied out through a register) and a single direct float store at +0xf8. The direct store is the tell that +0xf8 is NOT
 // part of the vector: VC6 writes it as a plain `mov dword ptr [esi+0xf8],imm32`.
 // Constants read from the image: 0x3ee177c7, 0x3eb4b4b4, 0x3f888888, 0x3f000000.
 // (placement new is already declared in this TU -- do not redeclare it)
@@ -2070,7 +2069,7 @@ struct cRegisterLegoCar { void *MakeGameObj(int version, void *initData); };
 
 void *cRegisterLegoCar::MakeGameObj(int version, void *initData)
 {
-    ((sInitLegoCar *)initData)->m_60 = Vector(0.440366954f, 0.352941155f, 1.066666603f);
+    ((sInitLegoCar *)initData)->mobilePhysics.inertia = MatDiag(0.440366954f, 0.352941155f, 1.066666603f);
     ((sInitLegoCar *)initData)->m_f8 = 0.5f;
     cLegoCar *obj = (cLegoCar *)::operator new(0x2d0);
     if (obj != 0)

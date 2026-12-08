@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-08 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **17.3 %** of game code bytes `#####.........................`  
+Byte-identical: **17.4 %** of game code bytes `#####.........................`  
 Byte-identical: **34.5 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,488 (34.5 %) | 183,234 (17.3 %) |
+| Byte-identical with the original | 2,492 (34.5 %) | 183,768 (17.4 %) |
 | Reimplemented, accepted near-match | 94 | 24,397 |
-| Written, not yet byte-identical | 684 | 319,075 |
+| Written, not yet byte-identical | 680 | 318,541 |
 | Not yet written | 3,949 | 529,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -79,8 +79,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 4/4 | 100.0 % |
 | `src/car/Car.cpp` | 12/12 | 100.0 % |
-| `src/car/LegoCar.cpp` | 38/60 | 18.7 % |
-| `src/car/LegoCarBricks.cpp` | 16/26 | 37.8 % |
+| `src/car/LegoCar.cpp` | 39/60 | 19.4 % |
+| `src/car/LegoCarBricks.cpp` | 17/26 | 40.7 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 11/15 | 20.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 20/25 | 33.7 % |
@@ -139,7 +139,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/flare/cFlare.cpp` | 7/9 | 53.0 % |
 | `src/font/Font.cpp` | 2/4 | 21.1 % |
 | `src/fonts/Fonts.cpp` | 2/3 | 57.6 % |
-| `src/force/BaseForceObjects.cpp` | 4/7 | 38.4 % |
+| `src/force/BaseForceObjects.cpp` | 5/7 | 51.3 % |
 | `src/force/ForceObjects.cpp` | 1/2 | 4.5 % |
 | `src/force/MaterialPoint.cpp` | 4/6 | 42.1 % |
 | `src/foyer/Foyer.cpp` | 21/25 | 71.2 % |
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamecontrol/GameControl.cpp` | 23/29 | 50.0 % |
 | `src/gamedata/CarLockData.cpp` | 25/28 | 86.0 % |
 | `src/gamedata/GameData.cpp` | 2/2 | 100.0 % |
-| `src/genmobile/GenMobile.cpp` | 11/12 | 55.8 % |
+| `src/genmobile/GenMobile.cpp` | 12/12 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 3/4 | 28.3 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
 | `src/hud/Hud.cpp` | 28/32 | 77.0 % |

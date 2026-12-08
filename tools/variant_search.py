@@ -630,7 +630,7 @@ def guess_label(cfg: dict) -> str:
 # was a failure of an earlier resolver: stale mangling, overloads of equal arity, swapped ctor labels,
 # a detached annotation, an inline in-class member, `FUN_` annotations.
 RESOLVE_GOLD = {
-    0x41ba30: "?Update@cNumberSelect@@QAEHAAHABUsEdgeControlData@@@Z",
+    0x41ba30: "?Update@cNumberSelect@@UAEHAAHABUsEdgeControlData@@@Z",   # virtual override since MenuItems.h slot 4 (08.12.2026)
     0x445990: "?CollisionEffectCallBack@cLegoCar@@UAEXPAUcCollisionInfo@@@Z",
     0x4b3b10: "?SetText@cTextString@@QAEXHHM@Z",
     0x4b3cc0: "?CatText@cTextString@@QAEXHH@Z",
@@ -638,7 +638,6 @@ RESOLVE_GOLD = {
     0x4fb550: "??0scPartitionerInfo@@QAE@ABUVector@@0@Z",
     0x4fb610: "??0scPartitionerInfo@@QAE@ABUVector@@M@Z",
     0x4154d0: "??0sKeyLabelChar@@QAE@XZ",
-    0x4e4e60: "?SetB@sAcc@@QAEXHH@Z",
     0x5077e0: "??0scTest@@QAE@HH@Z",
     0x47a990: "?GetTextureAspectRatio@cEffectSkidmarks@@QBEMXZ",
     0x476d40: "?IsFlameVertical@cEffectFlameTrails@@QAEHUVector@@@Z",

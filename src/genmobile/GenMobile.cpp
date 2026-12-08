@@ -125,12 +125,12 @@ void cGeneralMobileFadable::objSlot12()
     if (m_renderObject != 0 && (m_stealth != 0 || gCurrentCamera == m_fadeCamera)) {
         if (((cObject *)this)->IsVisible() == 1) {
             if (m_fadeAmount > g_zero52f2f0)
-                m_renderObject->m_fadeAmount = m_fadeAmount;
+                m_renderObject->m_fadeAmount = (m_fadeAmount);
             if (m_fadeAmount < g_one52f2d0)
                 m_renderObject->Render();
         } else {
             if (m_fadeAmount > g_zero52f2f0)
-                m_renderObject->m_fadeAmount = m_fadeAmount;
+                m_renderObject->m_fadeAmount = (m_fadeAmount);
             if (m_fadeAmount < g_one52f2d0)
                 m_renderObject->RenderShadow();
         }

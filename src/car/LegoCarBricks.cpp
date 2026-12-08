@@ -125,23 +125,17 @@ void cLegoCarBrick::ClearOverrides()
     m_queuedVel = Vector(0, 0, 0);
 }
 
-// cLegoCarBrick::~cLegoCarBrick()  --  **NO OG ADDRESS. This models no retail function.**
-// Corrected 2026-08-06. The addresses this comment used to claim were all wrong:
-//   * 0x00440980 is `cGeneralMobileFadable::~cGeneralMobileFadable` (it restores 0x005308d0 / 0x00530880,
-//     which are cGeneralMobileFadable's vtables; re-homed to src/genmobile/GenMobile.cpp).
-//   * 0x00445bc0 is `@88@__dt__8cLegoCarFv` (slot 18 of 0x005315b4, stored by cLegoCar::cLegoCar).
-// **cLegoCarBrick does not override the destructor on PC at all**: slot 18 of its own secondary vtable
-// (0x005314bc) holds cGeneralMobileFadable's inherited thunk 0x00493440. cLegoCarBrick's vtables are
-// 0x0053150c / 0x005314bc, proven independently -- slot 20 of 0x0053150c holds 0x0043f910 =
-// cLegoCarBrick::GetObjectSize (`mov eax,0x1c0; ret`), a byte-matched leaf recorded as unique and unfolded.
-// THIS DEFINITION IS STILL REQUIRED: it is what makes MSVC emit cLegoCarBrick's vtable, and therefore its
-// slot-11/12 `@88@` thunks 0x004405f0 / 0x00440600, both of which ARE byte-matched and banked.
-// Do not delete it, and do not re-attach an OG address to it.
-#pragma auto_inline(off)
-cLegoCarBrick::~cLegoCarBrick()
+// cLegoCarBrick::cLegoCarBrick(sInitLegoCarBrick&)  (OG 0x0043f870, 0x54 bytes; PS2 0x00293710)
+// The base gets the brick's object type 0xb (`push 0xb / call eObjType::eObjType` built in the outgoing
+// argument slot) and the record itself; then the manager and placement words from +0xf0/+0xf4, and the
+// pending mask and +0x1bc cleared -- the PS2 twin's order. cLegoCarBrick declares no destructor (slot 18 of
+// its secondary vtable 0x005314bc is cGeneralMobileFadable's thunk 0x00493440); this ctor is what emits its
+// vtables 0x0053150c / 0x005314bc and the slot-11/12 `@88@` thunks 0x004405f0 / 0x00440600.
+cLegoCarBrick::cLegoCarBrick(sInitLegoCarBrick &init)
+    : cGeneralMobileFadable(eObjType(0xb), &init),
+      m_manager(init.manager), m_placement(init.placement), m_pendingMask(0), _unk1bc(0)
 {
 }
-#pragma auto_inline(on)
 
 
 // cCarBrickManager::UpdateObject(float)  (OG 0x0043f430, 0x6a bytes; PS2 0x00293020) -- per-frame: for every
@@ -571,7 +565,11 @@ void cRenderObject::UpdateForcedMaterialFlag()
 //   / call 0x004bce10   <- the base ctor, receiving (type, init) PASSED THROUGH, not rebuilt
 //   then +0x184 = 1, and a shared `xor eax,eax` feeding +0x180 = 0 and +0x188 = 0;
 //   the two vptrs 0x005308d0 (+0x00) and 0x00530880 (+0x58); `mov eax,esi` returns this.
-// The eObjType is FORWARDED to the base, so this is NOT the eObjType-by-value ctor floor family.
+// The eObjType is FORWARDED to the base (`mov ecx,[esp+0ch] / push ecx`: a plain dword push). MEASURED
+// 08.12.2026: that push needs a TRIVIALLY copyable eObjType -- with Object.h's declared copy ctor (inline
+// or not) VC6 calls it (`lea edx / mov ecx,esp / push edx / call`); removing it makes this body byte-
+// identical but regresses 14 banked ctors that build `eObjType(K)` in the outgoing slot (cCar, cSkeleton,
+// cHUD, cBonusPickup, ...). One header cannot give both OG shapes: journal item explosion-objtype-copy.
 // 08.12.2026: real members in a MEM-INITIALISER list -- VC6 then stores the fields before the two vptrs,
 // the OG order (body stores put the vptrs first: the old "vptr-ordering floor").
 cGeneralMobileFadable::cGeneralMobileFadable(eObjType type, void *init)
