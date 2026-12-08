@@ -17,28 +17,26 @@
 #include "Renderer.h"   // cRenderer spine (device @+0x7c, UnloadTexture/LoadTexture)
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
-// cEffectCarSmoke — flat layout (the cEffectRenderer base is abstract, vtable-only). 256 live-particle slots.
-struct cEffectCarSmoke {
-    void *vtable;          // +0x00
+// cEffectCarSmoke : cEffectRenderer (PS2: the ctor stores the abstract cEffectRenderer vtable, then this one;
+// the PC drops the first store as dead). 256 live-particle slots. Converted 08.12.2026 from a flat view with a
+// hand vptr store: the inline ctor is a MEM-INITIALISER list, which VC6 emits field-first, vptr-second (the OG
+// order, same lever as cWeaponShockwave's sub-effects).
+#include "EffectRenderer.h"   // cEffectRenderer
+struct cEffectCarSmoke : cEffectRenderer {
     void *particles[256];  // +0x04 .. +0x403
     int   count;           // +0x404  live particle count
     int   tex;             // +0x408  smoke texture handle
     // size 0x40c
 
-    // Inlined at its only construction site (cEffectsManager::InitialiseObject): clear the live count and
-    // install the vtable. The PS2 twin also stores the abstract cEffectRenderer vtable first; the PC build
-    // drops that store as dead, which is why this view is flat rather than derived.
-    inline cEffectCarSmoke();
+    // Inlined at its only construction site (cEffectsManager::InitialiseObject).
+    cEffectCarSmoke() : count(0) {}
 
-    void Initialise();     // 0x00470110 (PS2 cEffectCarSmoke::Initialise, vtable slot 0)
-    void Render();         // 0x00470390 (PS2 cEffectCarSmoke::Render, vtable slot 2)
-    void Shutdown();       // 0x00470140 (PS2 cEffectCarSmoke::Shutdown, vtable slot 4)
+    void Initialise();               // slot 0  0x00470110
+    int  Update();                   // slot 1  0x00470190 [declared-only]
+    void Render();                   // slot 2  0x00470390
+    void RenderDirectly(void *ctx);  // slot 3  0x004703b0 [declared-only]
+    void Shutdown();                 // slot 4  0x00470140
 };
-
-// The class vtable, as a plain symbol: this flat view has no C++ virtual functions, so the vptr store the
-// OG ctor performs is written by hand. Defined by the owning TU (Car Smoke.cpp).
-extern void *cEffectCarSmoke_vtable;   // 0x00532d28
-
-inline cEffectCarSmoke::cEffectCarSmoke() { count = 0; vtable = &cEffectCarSmoke_vtable; }
+typedef char _chk_cEffectCarSmoke[(sizeof(cEffectCarSmoke) == 0x40c) ? 1 : -1];
 
 #endif // CARSMOKE_H
