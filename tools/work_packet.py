@@ -183,6 +183,16 @@ def packet(c, role, tu=None, cpp=None):
         for r in sel[:CAP]:
             lab = json.loads(r[7]) if r[7] else ""
             L.append(f"| {r[0]} | 0x{r[2] or 0:x} | {r[3]} | {r[4]} | {r[5]} {r[6][:40]} | `{lab[:60]}` | {r[8]} | {r[9]} |")
+        # 08.12.2026: rows another decomp already byte-matches (tools/import_ext_ref.py). Reference only.
+        ext = q(c, "select printf('0x%08x',f.pc), x.json from fn f join fn_field x on x.key=f.key and x.field='ext_ref' "
+                   "where f.src=? order by f.pc", (tu,))
+        sel_pc = {r[0] for r in sel}
+        ext = [(a, json.loads(j)) for a, j in ext if a in sel_pc]
+        if ext:
+            L += ["", f"## External reference ({len(ext)}): matched in another decomp - READ ONLY",
+                  "Use for layout/behaviour only. That code is LGPL-3.0 and not dev-form (hand vptr stores, "
+                  "__fastcall dispatch tables, DecompThiscall): never copy it; write the real-class form and prove it."]
+            L += [f"- {a}: {v}" for a, v in ext[:CAP]]
         text = open(os.path.join(ROOT, tu), encoding="latin-1").read()
         if role in ("raw", "discover"):
             rl = raw_lines(text, tu)
