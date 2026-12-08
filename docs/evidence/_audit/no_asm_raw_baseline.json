@@ -60,10 +60,6 @@
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
   },
-  "src/file/FileSupportGeneric.cpp": {
-   "CHARARITH": 4,
-   "OFFSET": 2
-  },
   "src/file/IDXFileSystem.cpp": {
    "OFFSET": 1
   },

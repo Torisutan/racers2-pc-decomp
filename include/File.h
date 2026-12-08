@@ -77,6 +77,16 @@ struct cFile {
     int  InternalSeekCurrent(int offset);         // FUN_004a4790 (SetFilePointer FILE_CURRENT; ret pos, 0 on fail)
 };
 
+// A release-catalog record (0x88 bytes): the uppercased name, then the slice's archive offset and size.
+// PS2 OpenReleaseFile (0x00201ca0) copies +0x84 into the cFile size and +0x80 into its base; the name is
+// compared dword-by-dword over all 128 bytes. Type and field names [inferred].
+struct sFileCatEntry {
+    sDirectoryName name;      // +0x00
+    int            offset;    // +0x80  archive offset -> cFile base
+    int            size;      // +0x84  byte size      -> cFile size
+};
+typedef char _chk_sFileCatEntry[(sizeof(sFileCatEntry) == 0x88) ? 1 : -1];
+
 // cFileCat — the archive catalog singleton. NON-polymorphic (the ctor stores no vtable; +0x00 is
 // a plain int state). Layout from the ctor (0x004a2560), OpenReleaseFile (0x004a2a30), and
 // RegisterFileForReading (0x004a2810). Field names beyond the header + the three catalog filenames
@@ -89,10 +99,10 @@ struct cFileCat {
     int    field10;       // +0x10  (ctor leaves untouched)
     int    field14;       // +0x14  archive write cursor: next free offset in GAMEDATA.GTC, advanced
                           //         by the 2048-aligned padded size each RegisterFileForReading append.
-    int    field18;       // +0x18  RAM name-record array base: 0x80-byte records, each a sDirectoryName.
+    sDirectoryName *field18;  // +0x18  RAM name-record array base: 0x80-byte records, each a sDirectoryName.
                           //         RegisterFileForReading appends the registered name here.
     int    field1c;       // +0x1c  RAM name-record count (bumped per append; capped at 0x8000).
-    int    field20;       // +0x20  catalog release-file records base (0x88-byte: sDirectoryName + offset + size)
+    sFileCatEntry *field20;   // +0x20  catalog release-file records base (0x88-byte: sDirectoryName + offset + size)
     int    field24;       // +0x24  catalog release-file record count (OpenReleaseFile / FileExists search these)
     int    field28;       // +0x28  OpenReleaseFile last-index cache (TODO)
     int    field2c;       // +0x2c  START of an embedded cFile (the shared GAMEDATA.GTC archive file):

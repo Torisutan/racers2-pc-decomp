@@ -153,28 +153,22 @@ int cFileCat::FileExists(const char *name)
         sDirectoryName tmp(name);
         PathToUpper(tmp.path);
         int count = field24;
-        char *rec = (char *)field20;
+        sFileCatEntry *rec = field20;
         int i = 0;
         while (i < count) {
-            // Single walking pointer over the temp + a byte delta to the record (the OG's
-            // [ecx+eax] form), so the compiler doesn't peel the first compare.
-            char *buf = tmp.path;
-            int delta = (int)(rec - buf);
-            int *p = (int *)buf;
-            // Head-while on the compare keeps the loop FLAT (cmp/jnz-exit + jmp back); the
-            // explicit bottom break collapses the outer latch to the OG's jge-exit + jmp
-            // (same levers as the SetUpOrderLookupTable/GetString(String24&) cracks).
-            // Residual (84.6%): the OG loads BOTH dwords into regs (mov ebx,[eax]; mov
-            // ebp,[ecx+eax]; cmp ebx,ebp) and keeps buf/p in separate regs; ours fuses the
-            // second load into cmp reg,[mem] and merges buf into p. Named-value condition
-            // ((a=*p)==(b=...)) compiles identically — not yet cracked.
-            while (*p == *(int *)((char *)p + delta)) {
+            int *p = (int *)tmp.path;
+            int *q = (int *)rec->name.path;
+            // Dword compare of the 128-byte names (PS2 0x00202020 shape). Residual (80.9%, was 84.6% with a
+            // hand-built byte delta that 08.12.2026 removed as raw): the OG holds the record as a delta off
+            // the temp ([ecx+eax]) and loads both dwords into registers before the compare.
+            while (*p == *q) {
                 p++;
-                if ((char *)p >= buf + 0x80)
+                q++;
+                if ((char *)p >= tmp.path + 0x80)
                     return 1;
             }
             ++i;
-            rec += 0x88;
+            rec++;
             if (i >= count)
                 break;
         }
@@ -347,22 +341,22 @@ int cFileCat::OpenReleaseFile(const char *name, int &slot, cFile *f)
 
     int count = field24;
     if (count > 0) {
-        char *records = (char *)field20;
+        sFileCatEntry *records = field20;
         for (int i = 0; i < count; i++) {
             int   idx   = (i + start) % count;
-            char *rec   = records + idx * 0x88;
-            char *buf   = tmp.path;
-            int   delta = (int)(rec - buf);
-            int  *p     = (int *)buf;
+            sFileCatEntry *rec = &records[idx];
+            int *p = (int *)tmp.path;
+            int *q = (int *)rec->name.path;
             while (1) {
-                if (*p != *(int *)((char *)p + delta))
+                if (*p != *q)
                     break;
                 p++;
-                if ((char *)p >= buf + 0x80) {
+                q++;
+                if ((char *)p >= tmp.path + 0x80) {
                     field28 = idx;
                     if (rec != 0) {
-                        f->field04 = *(int *)(rec + 0x84);
-                        f->field08 = *(int *)(rec + 0x80);
+                        f->field04 = rec->size;
+                        f->field08 = rec->offset;
                         f->field0c = 0;
                         slot = 1;
                         return 1;
@@ -421,12 +415,12 @@ void cFileCat::RegisterFileForReading(const char *name, cFile *f)
         // Case-insensitive search of the RAM name list (0x80-byte records at field18).
         int i = 0;
         if (field1c > 0) {
-            char *rec = (char *)field18;
+            sDirectoryName *rec = field18;
             do {
                 int j = 0;
                 for (;;) {
                     unsigned char a = (unsigned char)dir.path[j];
-                    unsigned char b = (unsigned char)rec[j];
+                    unsigned char b = (unsigned char)rec->path[j];
                     unsigned char ua = a;
                     if ((char)a >= 'a' && (char)a <= 'z') ua = (unsigned char)(a & 0xdf);
                     if ((char)b >= 'a' && (char)b <= 'z') b  = (unsigned char)(b & 0xdf);
@@ -435,14 +429,14 @@ void cFileCat::RegisterFileForReading(const char *name, cFile *f)
                     if (++j >= 0x80) goto searched;   // whole name equal -> already present
                 }
                 i++;
-                rec += 0x80;
+                rec++;
             } while (i < field1c);
         }
     searched:
         if (i == field1c) {                           // not present -> register it
             if (field1c >= 0x8000)
                 Fatal("cFileCat: Too many files");
-            *(sDirectoryName *)(field18 + field1c * 0x80) = dir;
+            field18[field1c] = dir;
             field1c++;
 
             int size = f->Size();
@@ -511,20 +505,20 @@ void cFileCat::Initialise(int param)
     case 0:
         break;   // present so MSVC emits the dense 0..3 jump table (case 0 shares the return epilogue)
     case 1:
-        field18 = (int)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x400000, "cFileCat: Unique file list");
+        field18 = (sDirectoryName *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x400000, "cFileCat: Unique file list");
         if (FileExists(archiveName) && FileExists(catalogName)) {
             // Both files present -> load the existing catalog.
             cFile cat(catalogName, kFileRead, 0);
             int size = cat.Size();
-            field20 = (int)cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "cFileCat: File entry list");
-            cat.Read((void *)field20, size, 1);
+            field20 = (sFileCatEntry *)cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "cFileCat: File entry list");
+            cat.Read(field20, size, 1);
             field24 = size / 0x88;
             for (int i = 0; i < field24; i++)
-                PathToUpper((char *)(field20 + i * 0x88));
+                PathToUpper(field20[i].name.path);
             field1c = field24;
             for (int j = 0; j < field1c; j++)
-                *(sDirectoryName *)(field18 + j * 0x80) = *(sDirectoryName *)(field20 + j * 0x88);
-            cMemorySystem::GetMemorySys()->FreeMemory((void *)field20);
+                field18[j] = field20[j].name;
+            cMemorySystem::GetMemorySys()->FreeMemory(field20);
 
             cFile arc(archiveName, kFileRead, 0);
             field14 = arc.Size();
@@ -543,11 +537,11 @@ void cFileCat::Initialise(int param)
         // Runtime mount: read the resident catalog and open the shared archive for reading.
         cFile cat(catalogName, kFileRead, 0);
         int size = cat.Size();
-        field20 = (int)cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "cFileCat: File entry list");
-        cat.Read((void *)field20, size, 1);
+        field20 = (sFileCatEntry *)cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "cFileCat: File entry list");
+        cat.Read(field20, size, 1);
         field24 = size / 0x88;
         for (int i = 0; i < field24; i++)
-            PathToUpper((char *)(field20 + i * 0x88));
+            PathToUpper(field20[i].name.path);
         ((cFile *)&field2c)->OpenFile(archiveName, kFileRead, 0);
         // cat teardown = scope-exit ~cFile at the block brace.
         break;
