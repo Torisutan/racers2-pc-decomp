@@ -149,9 +149,6 @@
   "src/weapons/WeaponBloodhound.cpp": {
    "OFFSET": 8
   },
-  "src/weapons/WeaponCorkScrew.cpp": {
-   "OFFSET": 5
-  },
   "src/weapons/WeaponNemesis.cpp": {
    "OFFSET": 5
   },

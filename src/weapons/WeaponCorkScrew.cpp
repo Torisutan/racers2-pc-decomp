@@ -67,10 +67,10 @@ void cWeaponCorkScrew::ShutDownObject()
     sub1f4->Stop();
     sub208->Stop();
     ((cLegoWeapon *)this)->cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
-    gpRenderer->UnloadTexture(tex224, 1);
-    gpRenderer->UnloadTexture(tex220, 1);
-    gpRenderer->UnloadTexture(tex21c, 1);
-    gpRenderer->UnloadTexture(tex218, 1);
+    gpRenderer->UnloadTexture(m_engineTex[3], 1);
+    gpRenderer->UnloadTexture(m_engineTex[2], 1);
+    gpRenderer->UnloadTexture(m_engineTex[1], 1);
+    gpRenderer->UnloadTexture(m_engineTex[0], 1);
     if (sub208 != 0)
         sub208->Dtor(1);
     if (sub1f8 != 0)
@@ -101,14 +101,6 @@ float cWeaponCorkScrew::GetTotalWeaponEffectTime()
 
 extern "C" int rand(void);   // CRT rand (PC 0x0052xxxx thunk)
 
-// The corkscrew's MI SECONDARY base at +0x58. Only slot 6 is vcalled here; it hands back the object's
-// current orientation as a Matrix*. Uniquely named so it cannot collide with the other per-TU
-// secondary-base views.
-struct cCorkSecBase {
-    virtual void p00(); virtual void p01(); virtual void p02();
-    virtual void p03(); virtual void p04(); virtual void p05();
-    virtual Matrix *GetOrientation();   // slot 6 (vtable+0x18)
-};
 
 // cWeaponCorkScrew::UpdateEngineEffect()  (OG 0x004852e0, 0x236; PS2
 // UpdateEngineEffect__16cWeaponCorkScrewFv 0x31d3c0) -- body-confirmed. Rebuild the eight quads of the
@@ -130,54 +122,47 @@ struct cCorkSecBase {
 // function does not prove. Left as offsets; see status.json.
 void cWeaponCorkScrew::UpdateEngineEffect()
 {
-    char *t = (char *)this;
-    Matrix m = *((cCorkSecBase *)(t + 0x58))->GetOrientation();
+    Matrix m = *GetRotationMat();   // cMobilePhysics slot 6 through the +0x58 base
 
     // SIGNED int, not unsigned: the OG converts with `fild dword`. An unsigned source makes MSVC
     // zero-extend through a 64-bit temp (`fild qword`) and costs 4 bytes of frame with it.
     int r = rand();
     float w = 0.75f;
-    int   n = 8;
-    float step = (float)((r & 0x1f) + 0x10) * 0.00390625f;
-    float *q = (float *)(t + 0x23c);
     float z = -2.0f;
-    do {
+    for (int i = 0; i < 8; i++) {
         float nw = -w;
-        q[-1] = *(float *)(t + 0x218 + (*(int *)(t + 0x228) >> 1) * 4);
+        m_quads[i].m_material = m_engineTex[m_engineFrame >> 1];
 
         Vector v = Vector(nw, w, z);
         v *= m;
-        q[0] = v.x + *(float *)(t + 0x78);
-        q[1] = v.y + *(float *)(t + 0x7c);
-        q[2] = v.z + *(float *)(t + 0x80);
+        m_quads[i].v[0].pos.x = v.x + m_pos.x;
+        m_quads[i].v[0].pos.y = v.y + m_pos.y;
+        m_quads[i].v[0].pos.z = v.z + m_pos.z;
 
         v = Vector(w, w, z);
         v *= m;
-        q[6] = v.x + *(float *)(t + 0x78);
-        q[7] = v.y + *(float *)(t + 0x7c);
-        q[8] = v.z + *(float *)(t + 0x80);
+        m_quads[i].v[1].pos.x = v.x + m_pos.x;
+        m_quads[i].v[1].pos.y = v.y + m_pos.y;
+        m_quads[i].v[1].pos.z = v.z + m_pos.z;
 
         v = Vector(nw, nw, z);
         v *= m;
-        q[0xc] = v.x + *(float *)(t + 0x78);
-        q[0xd] = v.y + *(float *)(t + 0x7c);
-        q[0xe] = v.z + *(float *)(t + 0x80);
+        m_quads[i].v[2].pos.x = v.x + m_pos.x;
+        m_quads[i].v[2].pos.y = v.y + m_pos.y;
+        m_quads[i].v[2].pos.z = v.z + m_pos.z;
 
         v = Vector(w, nw, z);
         v *= m;
-        n--;
-        q[0x12] = v.x + *(float *)(t + 0x78);
-        q[0x13] = v.y + *(float *)(t + 0x7c);
-        z = z - step;
-        q[0x14] = v.z + *(float *)(t + 0x80);
+        m_quads[i].v[3].pos.x = v.x + m_pos.x;
+        m_quads[i].v[3].pos.y = v.y + m_pos.y;
+        m_quads[i].v[3].pos.z = v.z + m_pos.z;
+        z = z - (float)((r & 0x1f) + 0x10) * 0.00390625f;
         w = w - 0.09f;
-        q = q + 0x1c;
-    } while (n != 0);
+    }
 
-    int idx = *(int *)(t + 0x228) + 1;
-    *(int *)(t + 0x228) = idx;
-    if (idx == 8)
-        *(int *)(t + 0x228) = 0;
+    m_engineFrame++;
+    if (m_engineFrame == 8)
+        m_engineFrame = 0;
 }
 
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner

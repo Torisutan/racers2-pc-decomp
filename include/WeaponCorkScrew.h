@@ -73,11 +73,10 @@ struct cWeaponCorkScrew : cGeneralMobile {
     char              pad1fc[0x208 - 0x1fc];
     sCorkSub         *sub208;    // +0x208
     char              pad20c[0x218 - 0x20c];
-    int               tex218;    // +0x218
-    int               tex21c;    // +0x21c
-    int               tex220;    // +0x220
-    int               tex224;    // +0x224
-    int               m_engineFrame; // +0x228  0..7, UpdateEngineEffect steps it; texture = tex218[frame >> 1]
+    // +0x218 the four engine-trail texture handles: UpdateEngineEffect (PS2 0x31d3c0) indexes them by
+    // frame >> 1, ShutDownObject unloads all four. [name inferred]
+    int               m_engineTex[4];  // +0x218..+0x227
+    int               m_engineFrame; // +0x228  0..7, UpdateEngineEffect steps it; texture = m_engineTex[frame >> 1]
     sRenderQuad       m_quads[8];    // +0x22c..+0x5ab  the corkscrew segments (DrawBatch mode 3); ends at snd5ac
     int               snd5ac;    // +0x5ac  sound handle
     int               snd5b0;    // +0x5b0
