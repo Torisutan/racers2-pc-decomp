@@ -76,8 +76,9 @@ struct cVertexBuffer;   // engine vertex-buffer interface; modelled TU-locally i
 // cShockwaveRing — the expanding shockwave ring (render group @+4, texture @+8, material @+0xc).
 #include "EffectRenderer.h"   // cEffectRenderer -- PS2 ctor 0x2e5510 stores __vt__15cEffectRenderer, then the derived vtable
 struct cShockwaveRing : cEffectRenderer {
-    // Inline ctor: the cWeaponShockwave ctor 0x00489ae0 inlines it (+0x5b8 = 0, +0x5c4 = 0, vptr).
-    cShockwaveRing() { m_renderGroup = 0; m_counter = 0; }
+    // Inline ctor: the cWeaponShockwave ctor 0x00489ae0 inlines it. MEM-INITIALISER list, not body stores:
+    // VC6 then writes the fields BEFORE the vptr, which is the OG order (body stores give vptr first, 88.9).
+    cShockwaveRing() : m_renderGroup(0), m_counter(0) {}
 
     virtual void Initialise();          // slot 0  0x0048a7a0
     virtual int  Update();              // slot 1  0x0048aa00 — reset the ring's counter @+0x10, return 1 (kept alive)
@@ -101,7 +102,7 @@ struct cShockwaveRing : cEffectRenderer {
 struct cParticle;
 struct cShockwaveParticles : cEffectRenderer {
     // Inline ctor: the cWeaponShockwave ctor 0x00489ae0 inlines it (+0x584 = -1, +0x580 = 0, vptr).
-    cShockwaveParticles() { m_texture = -1; m_numParticles = 0; }
+    cShockwaveParticles() : m_numParticles(0), m_texture(-1) {}
 
     virtual void Initialise();          // slot 0  0x004038d0 (shared stub)
     virtual int  Update();              // slot 1  0x00403920 (shared stub)

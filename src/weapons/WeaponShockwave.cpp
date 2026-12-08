@@ -18,8 +18,8 @@ cWeaponShockwave::cWeaponShockwave(void *init)
 {
     // m_particles / m_ring are built by their inline ctors; both derive from cEffectRenderer (PS2 0x2e5510
     // stores __vt__15cEffectRenderer then the derived vtable). The compiler installs every vptr: the hand
-    // stores of vtShockwaveMain / vtShockwaveSub58 are gone (08.12.2026). Residual 88.9: the OG writes each
-    // sub-object's fields BEFORE its vptr; VC6 emits the vptr first from this source.
+    // stores of vtShockwaveMain / vtShockwaveSub58 are gone (08.12.2026). Byte-identical once the sub-object
+    // ctors use mem-initialiser lists (fields then vptr, the OG order).
     m_kind = 2;
 }
 
