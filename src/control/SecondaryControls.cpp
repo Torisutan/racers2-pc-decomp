@@ -35,6 +35,7 @@ unsigned int SecKeyboardMappings[11] = { 203, 205, 200, 208, 28, 1, 80, 72, 75, 
 // Device resolver singleton @0x549e80 -- vtable slot 4 (+0x10) resolves a (hwId, kind) to a live
 // controller id (nonzero => that device is present).
 #include "DeviceResolver.h"   // sDeviceResolver [inferred] (shared with ControlGeneric.cpp)
+#include "ControlGeneric.h"   // cController (GetController result; isNull @+0x174)
 
 // 4-byte raw read buffer filled by the control interface, then processed into each controller's edge data.
 // NOTE: g_inputMgr is actually the cObject* the controls read into (PS2 uVar2); cControlReader::ReadData is
@@ -46,7 +47,7 @@ struct sCtrlReadBuf { char b0; char b1; short w2; };
 struct cControlReader {
     void  ReadData(cInputDevice *dev, sCtrlReadBuf *buf, int i, int notThree);  // ReadController FUN_004b8250
     void  AssignControls(void *owner, int mode, int a, int b);                  // FUN_004b8040
-    void *GetController(void *owner, int mode, int createFlag, int deviceId);   // FUN_004b7f60
+    cController *GetController(void *owner, int mode, int createFlag, int deviceId);   // FUN_004b7f60 (PS2: returns the __ct__11cControllerFi object)
     void  AddNewMapping(void *owner, int mode, const cControllerMapper &m);     // FUN_004b8220
 };
 // 0x0054a330 is ONE object; this TU's `cControlReader` view is kept (it models only the slots/fields this
@@ -166,8 +167,8 @@ void cSecondaryControls::Initialise()
 
         if (i != 3) {
             ((cControlReader *)g_controlInterface)->AssignControls(cObj, i, 0, 0);
-            void *ctrl = ((cControlReader *)g_controlInterface)->GetController(cObj, i, 0, 1);
-            *(int *)((char *)ctrl + 0x174) = 1;
+            cController *ctrl = ((cControlReader *)g_controlInterface)->GetController(cObj, i, 0, 1);
+            ctrl->isNull = 1;
         } else {
             ((cControlReader *)g_controlInterface)->AssignControls(cObj, 3, 1, 0);
         }

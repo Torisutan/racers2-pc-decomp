@@ -43,9 +43,6 @@
   "src/collision/ScShell.cpp": {
    "OFFSET": 9
   },
-  "src/control/SecondaryControls.cpp": {
-   "OFFSET": 1
-  },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,
    "ASM": 3
