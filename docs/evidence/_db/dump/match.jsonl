@@ -731,6 +731,7 @@
 [4394720, "src/hud/Hud.cpp", "sp5", null, null, 83.3, 100.0, "FLOOR-NEAR-REJECT", null, "2026-12-05T14:04:09", "PAL 0x33b570 and PC use checkpoint rank or battle position. Four forms: cached/direct mode and cached/nested text ID; best 35/42, 100% CF; relocation fields not verified."]
 [4394720, "src/hud/Hud.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T14:15:27", "PC and PAL twins agree; named battle receiver preserves PC manager load before argument push; relocation targets CLEAN"]
 [4394848, null, null, null, null, null, null, "FLOOR-NEEDS-ASM", "near_batch", "2026-11-27T11:41:25", "failed: T7 asm in body | src/hud/Hud.cpp:871 __asm { fld dword ptr bits }"]
+[4394848, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 57.7, 0.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-08T01:49:57", "Raw-free 08.12.2026 in the PS2 form: sqrt(ownerRacer->m_mobile->m_vel.GetLengthSquared()) (PS2 0x33b650 calls GetLengthSquared__6VectorCFv on mobile+0x118 = cMobilePhysics::m_vel) and ownerRacer->m_cameraMode < 4. 54.5 -> 57.7; residual not yet characterised."]
 [4398832, "src/hud/Hud.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-05T13:22:02", null]
 [4398832, "src/hud/Hud.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-05T13:22:36", null]
 [4399600, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:515 cHUD::UpdateGoldenBrick", "2026-11-27T09:05:49", null]

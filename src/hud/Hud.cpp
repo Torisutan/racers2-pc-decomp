@@ -801,10 +801,7 @@ extern float g_pt15000001_52fa14;    // 0x0052fa14  hysteresis threshold
 // DOWNWARD from this+0xe4.
 void cHUD::UpdateSpeedo()
 {
-    char *phys = *(char **)(*(char **)((char *)this + 0x64) + 0x1e8);
-    float speed = (float)sqrt(*(float *)(phys + 0x120) * *(float *)(phys + 0x120) +
-                              *(float *)(phys + 0x11c) * *(float *)(phys + 0x11c) +
-                              *(float *)(phys + 0x118) * *(float *)(phys + 0x118)) * g_2pt2374146_530730;
+    float speed = (float)sqrt(ownerRacer->m_mobile->m_vel.GetLengthSquared()) * g_2pt2374146_530730;
 
     if (speed < m_shownSpeed || m_shownSpeed < speed)
         m_speedHold = g_timeStep5790d4 + m_speedHold;
@@ -817,7 +814,7 @@ void cHUD::UpdateSpeedo()
     }
 
     int digit;
-    if (*(int *)(*(char **)((char *)this + 0x64) + 0xdc) < 4) {
+    if (ownerRacer->m_cameraMode < 4) {
         // The OG copies the float BITS through an int stack local and then converts from THAT slot:
         //   mov eax,[ecx+0x1f4] ; mov [ebp-8],eax ; fld [ebp-8] ; fistp [ebp-4]
         // -- a BARE fistp, with no control-word dance and no __ftol call. Writing `(int)floatExpr`

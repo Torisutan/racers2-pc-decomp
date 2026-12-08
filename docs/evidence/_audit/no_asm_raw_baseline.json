@@ -101,9 +101,6 @@
   "src/genstatic/GenStatic.cpp": {
    "OFFSET": 10
   },
-  "src/hud/Hud.cpp": {
-   "OFFSET": 2
-  },
   "src/hud/HudMap.cpp": {
    "CHARARITH": 1,
    "OFFSET": 2
