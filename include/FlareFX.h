@@ -45,7 +45,7 @@ inline sInitFlare::sInitFlare()
 // cEffectFlares' constructor -- which the PC build provably does NOT have (see cEffectsManager::
 // InitialiseObject 0x00470ce0, byte-matched). Plain floats keep it trivially constructible.
 struct sFlareContainer {
-    void        *particle;      // +0x00
+    cParticle   *particle;      // +0x00  (StartFlare stores GetParticle(); Shutdown hands it to FreeParticle)
     int          parent;        // +0x04  copied from sInitFlare::f0c (+0x0c)
     float        px, py, pz;    // +0x08..+0x13  parent-relative position (only written when parent != 0)
     unsigned int colour;        // +0x14

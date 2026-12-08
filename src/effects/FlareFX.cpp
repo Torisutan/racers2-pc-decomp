@@ -138,13 +138,12 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     if (textures[init.type] == -1)
         LoadFlareTexture(init.type, 1);
 
-    char *q = (char *)p;
-    *(unsigned int *)(q + 0x1c) = *(unsigned int *)init.col;
+    *(unsigned int *)&p->m_tint = *(unsigned int *)init.col;
     slot->colour = *(unsigned int *)init.col;
-    *(int *)(q + 0x48) = 2;
-    *(float *)(q + 0x38) = init.size;
-    *(float *)(q + 0x34) = 1.0f;
-    *(float *)(q + 0x3c) = init.size;
+    p->m_mode = (eTransparencyType)2;
+    p->m_f38 = init.size;
+    p->m_size = 1.0f;
+    p->m_f3c = init.size;
 
     // The particle's texture + UV quad (5 dwords @+0x20). Same block cEffectSparkles::StartSparkle fills;
     // its types are modelled in Sparkles.h.  [TODO(promote): this is a cParticle-level block, not a
@@ -153,14 +152,14 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     sSparkleUVs uv = { 0, 1.0f, 1.0f, 0 };
     quad.tex = textures[init.type];
     quad.uv = uv;
-    *(sSparkleQuad *)(q + 0x20) = quad;
+    *(sSparkleQuad *)&p->m_tex = quad;
 
     // Whole-Vector assignments, not scalar stores: the OG builds the zero velocity in a stack temp and
     // copies it out (three 0-stores followed by three reloads), and moves each position as a lea + 3 dwords.
-    *(Vector *)q = Vector(0.0f, 0.0f, 0.0f);
+    p->m_vel = Vector(0.0f, 0.0f, 0.0f);
 
     if (init.f0c == 0) {
-        *(Vector *)(q + 0x10) = init.pos;
+        p->m_pos = init.pos;
     } else {
         *(Vector *)&slot->px = init.pos;
         PositionFlareAtParent(slot);
@@ -171,9 +170,9 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     // only then biases the base by 20 == &a1; the masked state OR'd with the bias reinterprets as a float in
     // [1,2), which is rescaled here to [0,0.5).
     float r = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
-    *(float *)(q + 0x50) = 0.5f;
-    *(int *)(q + 0x54) = i;
-    *(float *)(q + 0x4c) = r * 0.5f;
+    p->m_fade = 0.5f;
+    p->m_frame = i;
+    p->m_f4c = r * 0.5f;
     return i;
 }
 
@@ -235,19 +234,19 @@ void cEffectFlares::Render()
     sFlareContainer *c = flares;
     int i = 0;
     do {
-        char *p = (char *)c->particle;
+        cParticle *p = c->particle;
         if (p != 0) {
             if (c->parent != 0)
                 PositionFlareAtParent(c);
 
             float out[2];
-            ((cFlareRendererVT *)gpRenderer)->Project((const Vector *)(p + 16), out);
+            ((cFlareRendererVT *)gpRenderer)->Project(&p->m_pos, out);
 
             float k = g_256_532f60 / (g_3pt14159274_532f54 + g_3pt14159274_532f54);
             float t = (out[1] + out[0]) * g_3pt14159274_532f54 * g_half52f408 * k;
-            *(int *)(p + 64) = (int)t & 255;
+            p->m_f40 = (int)t & 255;
 
-            int v = gpRenderer->GetZOrder((const Vector *)(p + 16));
+            int v = gpRenderer->GetZOrder(&p->m_pos);
             gpRenderer->device->DrawBatch(2, 0, p, v);
         }
         i++;

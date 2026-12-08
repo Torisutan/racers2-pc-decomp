@@ -47,7 +47,7 @@ struct cParticle {
     float      m_size;         // +0x34  [inferred] (Geyser GetParticles: 5.0f)
     float      m_f38;          // +0x38  SetupLights stores 1.2f; RenderDirectly batch argument
     float      m_f3c;          // +0x3c  SetupLights stores 1.2f
-    char       _unk40[0x44 - 0x40];
+    int        m_f40;          // +0x40  [inferred] cEffectFlares::Render stores the screen-angle byte ((int)t & 255)
     float      m_depthBias;    // +0x44  start-light depth value (SetupLights)
     eTransparencyType m_mode;  // +0x48  SetupParticleRendering's transparency argument
     union {

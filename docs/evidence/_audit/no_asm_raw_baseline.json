@@ -66,12 +66,6 @@
   "src/effects/FlameTrail.cpp": {
    "OFFSET": 5
   },
-  "src/effects/FlareFX.cpp": {
-   "OFFSET": 4
-  },
-  "src/effects/Sparkles.cpp": {
-   "OFFSET": 6
-  },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },

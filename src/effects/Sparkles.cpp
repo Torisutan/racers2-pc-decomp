@@ -94,22 +94,21 @@ void cEffectSparkles::StartSparkle(Vector &pos)
     if (gpRenderer->m_detailLevel > 3 && count != 500) {
         cParticle *p = gParticleManager.GetParticle();
         if (p != 0) {
-            char *q = (char *)p;
             particles[count] = p;
             count = count + 1;
-            *(unsigned *)(q + 0x1c) = 0xfffae01e;
-            *(int *)(q + 0x48) = 2;
-            *(Vector *)(q + 0x10) = pos;
-            *(Vector *)q = Vector(0.0f, 0.01f, 0.0f);
-            *(unsigned *)(q + 0x38) = 0x3e4ccccd;
-            *(unsigned *)(q + 0x3c) = 0x3e4ccccd;
-            *(unsigned *)(q + 0x34) = 0x3dcccccd;
+            *(unsigned *)&p->m_tint = 0xfffae01e;   // b 0x1e, g 0xe0, r 0xfa, a 0xff (one dword store)
+            p->m_mode = (eTransparencyType)2;
+            p->m_pos = pos;
+            p->m_vel = Vector(0.0f, 0.01f, 0.0f);
+            p->m_f38 = 0.2f;
+            p->m_f3c = 0.2f;
+            p->m_size = 0.1f;
             sSparkleQuad quad;
             sSparkleUVs uv = { 0, 1.0f, 1.0f, 0 };
             quad.tex = tex;
             quad.uv = uv;
-            *(sSparkleQuad *)(q + 0x20) = quad;
-            *(int *)(q + 0x4c) = 0;
+            *(sSparkleQuad *)&p->m_tex = quad;
+            p->m_age = 0;
         }
     }
 }
