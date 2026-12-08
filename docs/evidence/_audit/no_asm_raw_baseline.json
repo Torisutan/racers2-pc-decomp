@@ -63,9 +63,6 @@
    "ASM": 13,
    "OFFSET": 77
   },
-  "src/effects/FlameTrail.cpp": {
-   "OFFSET": 5
-  },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },

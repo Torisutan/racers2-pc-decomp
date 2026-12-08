@@ -18,7 +18,10 @@ struct cAtomPhysics;   // pointer-only here (spine owner: MobilePhysics.h)
 // Member names [inferred].
 struct sFlameTrailPoint {
     Vector m_position;                  // +0x00 [inferred]; implicit point constructor
-    float  rest[5];                     // +0x0c..+0x1f  not yet modelled
+    float  m_length;                    // +0x0c [inferred] segment length (StartANewTrail: 0 / len / 3.0 clamp;
+                                        //        the continuation sums it x0.25 / x0.05 into the trail's UVs)
+    float  _f10[3];                     // +0x10..+0x1b  not yet modelled
+    float  m_width;                     // +0x1c [inferred] 3.0, halved for a half-width trail
 };
 struct sFlameTrail {
     sFlameTrailPoint m_points[16];      // +0x000 (16 * 0x20; implicit point-array construction)
@@ -30,7 +33,7 @@ struct sFlameTrail {
     float            f210;              // +0x210
     cAtomPhysics    *m_phys;            // +0x214 owning emitter
     sFlameTrail     *m_prev;            // +0x218
-    float            f21c;              // +0x21c
+    sFlameTrail     *m_next;            // +0x21c the trail that continues this one (StartANewTrail: prev->m_next = new) [inferred]
 };
 typedef char _chk_sFlameTrail_size[(sizeof(sFlameTrail) == 0x220) ? 1 : -1];
 

@@ -145,89 +145,72 @@ void cEffectFlameTrails::DropTrail(Vector &pos, Vector &dir, cAtomPhysics *phys,
 void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *phys, int half,
                                         sFlameTrail *prev)
 {
-    char *t = (char *)this;
-    int n = *(int *)(t + 4);
+    int n = field4;
     if (n == 0x20)
         return;
 
-    char *tr = (char *)&trails[n];
-    *(int *)(t + 4) = n + 1;
-    *(int *)(tr + 0x200) = 1;
-    *(unsigned short *)(tr + 0x206) = (unsigned short)((half != 1) + 1);
-    *(cAtomPhysics **)(tr + 0x214) = phys;
-    *(float *)(tr + 0x208) = 0.0f;
-    *(float *)(tr + 0x20c) = 0.0f;
-    *(float *)(tr + 0x210) = 0.0f;
-    *(sFlameTrail **)(tr + 0x218) = prev;
-    *(float *)(tr + 0x21c) = 0.0f;
+    sFlameTrail *tr = &trails[n];
+    field4 = n + 1;
+    tr->m_state = 1;
+    tr->m_mode = (unsigned short)((half != 1) + 1);
+    tr->m_phys = phys;
+    tr->f208 = 0.0f;
+    tr->f20c = 0.0f;
+    tr->f210 = 0.0f;
+    tr->m_prev = prev;
+    tr->m_next = 0;
 
-    float *pt = (float *)tr;
+    sFlameTrailPoint *pt = &tr->m_points[0];
     if (prev != 0) {
-        char *pv = (char *)prev;
-        pt = (float *)(tr + 0x20);
-        *(float *)(tr + 0x208) = *(float *)(pv + 0x200);
-        *(float *)(tr + 0x20c) = *(float *)(pv + 0x204);
-        *(char **)(pv + 0x214) = tr;
-        int i = 1;
-        if (1 < *(short *)(pv + 0x1fc)) {
-            float *q = (float *)(pv + 0x24);
-            do {
-                i++;
-                *(float *)(tr + 0x208) = g_pt25_532f34 * *q + *(float *)(tr + 0x208);
-                *(float *)(tr + 0x20c) = g_pt05_532f38 * *q + *(float *)(tr + 0x20c);
-                q = q + 8;
-            } while (i < *(short *)(pv + 0x1fc));
+        pt = &tr->m_points[1];
+        tr->f208 = prev->f208;
+        tr->f20c = prev->f20c;
+        prev->m_next = tr;
+        for (int i = 1; i < prev->m_count; i++) {
+            tr->f208 = g_pt25_532f34 * prev->m_points[i].m_length + tr->f208;
+            tr->f20c = g_pt05_532f38 * prev->m_points[i].m_length + tr->f20c;
         }
-        *(float *)(tr + 0x208) = (float)fmod(*(float *)(tr + 0x208), 1.0);
+        tr->f208 = (float)fmod(tr->f208, 1.0);
     }
 
-    pt[0] = ((float *)&pos)[0];
-    pt[1] = ((float *)&pos)[1];
-    pt[2] = ((float *)&pos)[2];
-    pt[7] = g_three532f14;
+    pt->m_position = pos;
+    pt->m_width = g_three532f14;
     if (half != 0)
-        pt[7] = pt[7] * g_half52f408;
+        pt->m_width = pt->m_width * g_half52f408;
 
     if (prev != 0) {
-        char *pv = (char *)prev;
-        *(unsigned short *)(tr + 0x204) = 2;
-        float *last = (float *)(pv + (*(short *)(pv + 0x1fc) - 1) * 0x20);
-        float *src = last;
-        float *dst = (float *)tr;
-        for (int k = 8; k != 0; k--) {
-            *dst = *src;
-            src++;
-            dst++;
-        }
+        tr->m_count = 2;
+        sFlameTrailPoint *last = &prev->m_points[prev->m_count - 1];
+        tr->m_points[0] = *last;
         // dx/dy/dz ARE one Vector in the source: the twin passes the same three slots to
         // IsFlameVertical and then squares them for the length. A separate temporary costs a frame slot.
         Vector d;
-        d.x = ((float *)&pos)[0] - last[0];
-        d.y = ((float *)&pos)[1] - last[1];
-        d.z = ((float *)&pos)[2] - last[2];
+        d.x = pos.x - last->m_position.x;
+        d.y = pos.y - last->m_position.y;
+        d.z = pos.z - last->m_position.z;
         if (IsFlameVertical(d) == 1) {
-            *(int *)(t + 4) = *(int *)(t + 4) - 1;
+            field4 = field4 - 1;
             return;
         }
         float len = (float)sqrt(d.z * d.z + d.x * d.x + d.y * d.y);
         if (g_three532f18 < len) {
             len = g_three532f18 / len;
-            float ly = last[1];
-            float lz = last[2];
-            pt[0] = len * d.x + last[0];
-            pt[1] = d.y * len + ly;
-            pt[2] = len * d.z + lz;
-            pt[3] = g_three532f18;
-            UpdateFlamePoint(dir, (sFlameTrail *)tr);
+            float ly = last->m_position.y;
+            float lz = last->m_position.z;
+            pt->m_position.x = len * d.x + last->m_position.x;
+            pt->m_position.y = d.y * len + ly;
+            pt->m_position.z = len * d.z + lz;
+            pt->m_length = g_three532f18;
+            UpdateFlamePoint(dir, tr);
             DropTrail(pos, dir, phys, half);
             return;
         }
-        pt[3] = len;
-        UpdateFlamePoint(dir, (sFlameTrail *)tr);
+        pt->m_length = len;
+        UpdateFlamePoint(dir, tr);
         return;
     }
-    *(unsigned short *)(tr + 0x204) = 1;
-    pt[3] = 0.0f;
+    tr->m_count = 1;
+    pt->m_length = 0.0f;
 }
 // cEffectFlameTrails::IsFlameVertical(Vector)  (OG 0x00476d40, 0x86 bytes / 39 insns; PS2
 // IsFlameVertical__18cEffectFlameTrailsF6Vector @0x35b510, 0xF4 -- ratio 0.549) -- does this trail step
