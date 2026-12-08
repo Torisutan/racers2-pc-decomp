@@ -178,10 +178,8 @@ void cSecondaryControls::Initialise()
             cControllerMapper mapper;
             mapper.key = 3;
             mapper.b = i;
-            int n = 0;
-            unsigned int *p = SecJoystickMappings - 2;
-            do {
-                if ((int)p < (int)SecJoystickMappings) {
+            for (int n = 0; n < 11; n++) {   // PC: 9 joystick entries (0x0053060c..0x00530630), PS2 has 7
+                if (n < 2) {
                     mapper.type = 0;
                     mapper.a = n & 1;
                     mapper.c = 0;
@@ -190,12 +188,10 @@ void cSecondaryControls::Initialise()
                     mapper.type = 3;
                     mapper.a = n - 2;
                     mapper.c = 6;
-                    mapper.d = *p;
+                    mapper.d = SecJoystickMappings[n - 2];
                 }
                 ((cControlReader *)g_controlInterface)->AddNewMapping(cObj, i, mapper);
-                p++;
-                n++;
-            } while ((int)p < (int)(SecJoystickMappings + 9));
+            }
             break;
         }
         case 2: {
@@ -203,22 +199,18 @@ void cSecondaryControls::Initialise()
             mapper.key = 1;
             mapper.b = 0;
             mapper.c = 6;
-            int n = 0;
-            unsigned int *p = SecKeyboardMappings;
-            do {
-                if ((int)p < (int)(SecKeyboardMappings + 4)) {
+            for (int n = 0; n < 11; n++) {
+                if (n < 4) {
                     mapper.type = ((n & 1) != 0) + 1;
-                    mapper.a = ((unsigned)n >> 1) & 1;
-                    mapper.d = *p;
+                    mapper.a = (n & 2) != 0;
+                    mapper.d = SecKeyboardMappings[n];
                 } else {
                     mapper.type = 3;
                     mapper.a = n - 4;
-                    mapper.d = *p;
+                    mapper.d = SecKeyboardMappings[n];
                 }
                 ((cControlReader *)g_controlInterface)->AddNewMapping(cObj, 2, mapper);
-                p++;
-                n++;
-            } while ((int)p < (int)(SecKeyboardMappings + 11));
+            }
             mapper.type = 3;
             mapper.a = 9;
             mapper.d = 1;
