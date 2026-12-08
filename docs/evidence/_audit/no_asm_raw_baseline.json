@@ -43,9 +43,6 @@
    "CHARARITH": 2,
    "OFFSET": 61
   },
-  "src/car/LegoCarBricks.cpp": {
-   "OFFSET": 3
-  },
   "src/car/Wheel.cpp": {
    "OFFSET": 1
   },

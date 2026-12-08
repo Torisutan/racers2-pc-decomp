@@ -428,27 +428,9 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 }
 
 // ---------------------------------------------------------------------------------------------------
-// cGeneralMobileFadable::cGeneralMobileFadable(eObjType, void*)  (OG 0x0043f8d0, 0x3f, `ret 8`)
-// *** NOT DEFINED HERE, AND THE REASON IS A HARD COMPILER FACT, NOT A JUDGEMENT CALL. *** Tick 18a.
-//
-// It belongs in this TU by address -- it sits at 0x0043f8d0, immediately after cLegoCarBrick's own ctor
-// 0x0043f870 which calls it, inside the Lego Car Bricks range -- and it is an INLINE member emitted per-TU
-// wherever the compiler declined to inline it, the pattern Maths.h documents for Vector's ctors.
-// Body (fully mapped): run cGeneralMobile's ctor 0x004bce10 with (type, init), then +0x184 = 1,
-// +0x180 = 0, +0x188 = 0 (one shared `xor eax,eax` feeds both zeros), then install the two vptrs
-// 0x005308d0 at +0x00 and 0x00530880 at +0x58, then `mov eax,esi` to return this.
-// SIZE 0x3f RE-DERIVED: `ret 8` at 0x0043f90c, one byte of 90, GetObjectSize at 0x0043f910.
-//
-// BLOCKER 1 (verified by the compiler, C2512): defining it needs a mem-initializer for cGeneralMobile,
-// which declares NO constructor -- and one of its bases has a user ctor, so there is no implicit default
-// either. Supplying one means adding a ctor to a SPINE struct, which would suppress the implicit default
-// ctor in every dependent TU. That is a spine change to serve one function; declined.
-// BLOCKER 2 (the documented ctor vptr-ordering floor, measured directly on cLegoWheel): retail stores the
-// two vptrs AFTER the field stores (0x0043f8fc/0x0043f902); MSVC 6.0 emits them immediately after the
-// base-ctor call, BEFORE the body, and no source shape moves them. This class already has its `@88@`
-// adjustor thunk 0x00493440 banked, and the floor note says a class gets one or the other, never both.
-// So even past blocker 1 the ceiling is a two-store displacement, not a byte match.
-// Row banked IDENTIFIED with this map so a later pass starts from a characterised function.
+// cGeneralMobileFadable::cGeneralMobileFadable(eObjType, void*)  (OG 0x0043f8d0) -- DEFINED further down
+// (after cRenderObject::UpdateForcedMaterialFlag). Both old blockers are gone: the cGeneralMobile ctor is
+// declared (tick 44a) and the vptr order is fixed by a mem-initialiser list (08.12.2026).
 
 // cLegoCarBrick::PreparePhysics()  (OG 0x0043ffc0, 0x11 bytes; PS2 PreparePhysics__13cLegoCarBrickFv
 // 0x00294030) -- DISCOVERED 2026-08-07 by auditing this TU's rows BY ADDRESS: it occupies slot 9 of
@@ -590,10 +572,9 @@ void cRenderObject::UpdateForcedMaterialFlag()
 //   then +0x184 = 1, and a shared `xor eax,eax` feeding +0x180 = 0 and +0x188 = 0;
 //   the two vptrs 0x005308d0 (+0x00) and 0x00530880 (+0x58); `mov eax,esi` returns this.
 // The eObjType is FORWARDED to the base, so this is NOT the eObjType-by-value ctor floor family.
+// 08.12.2026: real members in a MEM-INITIALISER list -- VC6 then stores the fields before the two vptrs,
+// the OG order (body stores put the vptrs first: the old "vptr-ordering floor").
 cGeneralMobileFadable::cGeneralMobileFadable(eObjType type, void *init)
-    : cGeneralMobile(type, init)
+    : cGeneralMobile(type, init), m_fadeAmount(0.0f), m_stealth(1), m_fadeCamera(0)
 {
-    *(int *)((char *)this + 0x184) = 1;
-    *(int *)((char *)this + 0x180) = 0;
-    *(int *)((char *)this + 0x188) = 0;
 }

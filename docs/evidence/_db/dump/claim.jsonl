@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x0043f8d0", "opus-lead", null, "2026-12-08T01:13:44", "2026-12-08T03:43:44"]
+["hdr:GenMobile.h", "opus-lead", null, "2026-12-08T01:13:37", "2026-12-08T03:43:37"]
+["src/car/LegoCarBricks.cpp", "opus-lead", null, "2026-12-08T01:13:41", "2026-12-08T03:43:41"]
