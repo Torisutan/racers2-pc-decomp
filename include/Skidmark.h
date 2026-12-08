@@ -29,8 +29,8 @@ struct sSkidQuad {
     void Fill(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner);
 };
 
-struct cEffectSkidmarks {
-    void        *vtable;      // +0x00
+#include "EffectRenderer.h"   // cEffectRenderer (converted 08.12.2026 from a flat view)
+struct cEffectSkidmarks : cEffectRenderer {
     // CORRECTED 2026-07-29: +0x04 is the QUAD BUFFER POINTER, not a count — StartSkidmark walks it as
     // `*(this+4) + i*0x50` and the old comment ("0 until Initialise allocates") was already describing a
     // pointer. IsInitialised's `!= 0` test is unchanged in meaning (a null-buffer check).
@@ -60,6 +60,7 @@ struct cEffectSkidmarks {
     // 0x0047a8a0 (PS2 CloseSkidmark__16cEffectSkidmarksFRi 0x002fb330) -- end a trail; takes the handle
     // BY REFERENCE (callers push &handle). Declared-only here.
     void         CloseSkidmark(int &handle);   // 0x0047a8a0
+    void         Initialise();                 // 0x0047a3f0 (vtable slot 0) [declared-only]
     void         Shutdown();                   // 0x0047a6d0 (vtable slot 4)
     int          Update();                     // 0x0047a8d0 (PS2 cEffectSkidmarks::Update)  -- frame++; return 1
     // Slot 2, added 39v. The vtable map at the top of this header ALREADY named it; re-confirmed this tick
@@ -79,19 +80,17 @@ struct cEffectSkidmarks {
     void         Reset();                       // 0x0047a330 (PS2 cEffectSkidmarks::Reset)
 };
 
-// The two thin trail subclasses. Neither adds state or its own ctor body: each simply base-constructs with
-// its own (type, capacity, growth) triple and then overwrites the vptr with its own vtable, which is exactly
-// what cEffectsManager::InitialiseObject inlines at each site. Their vtables are plain symbols because this
-// view models the family flat (no C++ virtuals) -- see the same note on cEffectCarSmoke.
-extern void *cEffectCorkFurrow_vtable;   // 0x00532d00
-extern void *cEffectIceCracks_vtable;    // 0x00532cec
-
+// The two thin trail subclasses. Neither adds state, overrides a virtual, or has a ctor body: each
+// base-constructs with its own (type, capacity, growth) triple. Their vtables (cEffectCorkFurrow 0x00532d00,
+// cEffectIceCracks 0x00532cec) are slot-for-slot copies of the base one (read from .rdata 08.12.2026), i.e.
+// compiler-emitted per-class vtables; the compiler's own vptr store follows the base ctor call, which is
+// what cEffectsManager::InitialiseObject inlines at each site.
 struct cEffectCorkFurrow : cEffectSkidmarks {
-    inline cEffectCorkFurrow() : cEffectSkidmarks(1, 0x80, 0x10) { vtable = &cEffectCorkFurrow_vtable; }
+    cEffectCorkFurrow() : cEffectSkidmarks(1, 0x80, 0x10) {}
 };
 
 struct cEffectIceCracks : cEffectSkidmarks {
-    inline cEffectIceCracks() : cEffectSkidmarks(2, 0x80, 0x10) { vtable = &cEffectIceCracks_vtable; }
+    cEffectIceCracks() : cEffectSkidmarks(2, 0x80, 0x10) {}
 };
 
 #endif // SKIDMARK_H
