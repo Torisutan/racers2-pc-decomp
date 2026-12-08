@@ -19,9 +19,6 @@
   "src/bonusgame/BonusVortex.cpp": {
    "OFFSET": 18
   },
-  "src/bonusgame/BonusgameAI.cpp": {
-   "OFFSET": 6
-  },
   "src/bonusgame/SandyBonusGame.cpp": {
    "OFFSET": 9
   },

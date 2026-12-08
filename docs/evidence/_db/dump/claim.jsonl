@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:BonusAIObject.h", "opus-lead", null, "2026-12-08T06:07:41", "2026-12-08T08:37:41"]
+["hdr:CarAI.h", "opus-lead", null, "2026-12-08T06:07:44", "2026-12-08T08:37:44"]
+["src/bonusgame/BonusgameAI.cpp", "opus-lead", null, "2026-12-08T06:07:48", "2026-12-08T08:37:48"]

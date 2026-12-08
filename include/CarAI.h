@@ -41,7 +41,8 @@ struct cLegoAIObject : cAIObject {
     float      m_skill;             // +0x24c  1 - skill = nemesis random range
     float      m_f250;              // +0x250
     float      m_speedThreshold;    // +0x254  Mech DecideWhereToGo compares the mobile's speed against it
-    char       _unk258[0x260 - 0x258];
+    float      m_chaseCooldown;     // +0x258  [inferred] cBonusAIObject::ChaseStuff arms it with 20.0f
+    int        _unk25c;             // +0x25c
     int        m_cutSceneDone;      // +0x260  EndCutScene = 1
     char       _unk264[0x26c - 0x264];
     int        m_cutSceneState;     // +0x26c  EndCutScene / SwitchingToAIControl = 0

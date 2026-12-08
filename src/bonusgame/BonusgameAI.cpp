@@ -26,18 +26,14 @@
 // src/minifigs/Minifigs.cpp. NOT asserted that DeActivate writes zero: edi's value was never read.
 #include "EventList.h"   // cEventList::m_bAnyScriptActive (LR2.MAP static; address on the declaration)
 
-// [inferred] the pose source both the chased target and this object's own body expose: slot 5
-// (vtable +0x14) returns the world position, slot 6 (+0x18) the orientation matrix.
-struct cBonusPoseSource {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual float *GetPosition();   // slot 5 (vtable +0x14)
-    virtual int   *GetMatrix();     // slot 6 (vtable +0x18)
-};
 
 // cAIObject -- the AI base cBonusAIObject actually derives from. Its definition was LOCAL here until
 // 2026-08-01; promoted to AISystem.h when cCarAIObject::UpdateDesiredPathOffset needed the same
 // class and the dup ratchet flagged the collision. Same declaration, one home.
 #include "AISystem.h"   // cAIObject::FindQuadrant 0x004b73d0
+#include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
+#include "GenMobile.h"   // cGeneralMobile : cObject, cMobilePhysics
+#include "MobilePhysics.h"   // cAtomPhysics::GetPosition (slot 5)
 
 // cBonusAIObject::ChaseStuff()  (OG 0x004557a0, 0x159; PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0) --
 // body-confirmed. While updates are enabled (0x00572f94 == 0) and the retarget timer (+0x2b0) has run
@@ -48,39 +44,36 @@ struct cBonusPoseSource {
 // chase -- cooldown +0x258 = 20.0f and state +0x260 = 3.
 void cBonusAIObject::ChaseStuff()
 {
-    char *t = (char *)this;
-    if (cEventList::m_bAnyScriptActive == 0 && *(float *)(t + 0x2b0) <= g_zero52f2f0) {
-        cBonusPoseSource *target =
-            *(cBonusPoseSource **)(*(int *)((int)gpRaceData->m_racers[0] + 0x1e8) + 0x54);
-        *(cBonusPoseSource **)(t + 0x284) = target;
-        float *tp = target->GetPosition();
-        float *sp = ((cBonusPoseSource *)(*(int *)(t + 0x58) + 0x58))->GetPosition();
+    if (cEventList::m_bAnyScriptActive == 0 && m_retargetTimer <= g_zero52f2f0) {
+        m_tracked = gpRaceData->m_racers[0]->m_mobile->m_physics;
+        Vector *tp = m_tracked->GetPosition();
+        Vector *sp = m_mobile->GetPosition();
         Vector v;
-        v.x = sp[0];
-        v.y = sp[1];
-        v.z = sp[2];
-        if ((v.x - tp[0]) * (v.x - tp[0]) + (v.y - tp[1]) * (v.y - tp[1])
-          + (v.z - tp[2]) * (v.z - tp[2]) <= *(float *)(t + 0x70)) {
-            int *m = ((cBonusPoseSource *)(*(int *)(t + 0x58) + 0x58))->GetMatrix();
+        v.x = sp->x;
+        v.y = sp->y;
+        v.z = sp->z;
+        if ((v.x - tp->x) * (v.x - tp->x) + (v.y - tp->y) * (v.y - tp->y)
+          + (v.z - tp->z) * (v.z - tp->z) <= m_perceptionRange) {
+            Matrix *m = m_mobile->GetRotationMat();
             Vector axes;
-            *(int *)&axes.x = m[2];
-            *(int *)&axes.y = m[5];
-            *(int *)&axes.z = m[8];
-            float *q = (*(cBonusPoseSource **)(t + 0x284))->GetPosition();
+            axes.x = m->m[2];
+            axes.y = m->m[5];
+            axes.z = m->m[8];
+            Vector *q = m_tracked->GetPosition();
             Vector to;
-            to.x = q[0];
-            to.y = q[1];
-            to.z = q[2];
-            float *o = ((cBonusPoseSource *)(*(int *)(t + 0x58) + 0x58))->GetPosition();
-            to.x = to.x - o[0];
+            to.x = q->x;
+            to.y = q->y;
+            to.z = q->z;
+            Vector *o = m_mobile->GetPosition();
+            to.x = to.x - o->x;
             v.x = 0.0f;
             v.y = 1.0f;
             v.z = 0.0f;
-            to.y = to.y - o[1];
-            to.z = to.z - o[2];
-            if (((cAIObject *)this)->FindQuadrant(axes, to, v) == 0) {
-                *(int *)(t + 600) = 0x41a00000;
-                *(int *)(t + 0x260) = 3;
+            to.y = to.y - o->y;
+            to.z = to.z - o->z;
+            if (FindQuadrant(axes, to, v) == 0) {
+                m_chaseCooldown = 20.0f;
+                m_cutSceneDone = 3;
             }
         }
     }

@@ -39,12 +39,13 @@
 #ifndef BONUSAIOBJECT_H
 #define BONUSAIOBJECT_H
 
-#include "Object.h"                          // cObject spine base (0x58, polymorphic)
+#include "CarAI.h"   // cLegoAIObject -- the attested base (cBonusAIObject : cLegoAIObject : cAIObject : cObject)
 
 // cBonusAIObject — the bonus-game AI chaser. Size 0x2b4, from the ICF-folded GetObjectSize the
 // class reaches at its vtable slot 21.
-struct cBonusAIObject : cObject {
-    char pad58[0x2b4 - 0x58];                // +0x58..0x2b3  (fields named at the use sites)
+struct cBonusAIObject : cLegoAIObject {
+    char  _unk2a8[0x2b0 - 0x2a8];            // +0x2a8
+    float m_retargetTimer;                   // +0x2b0  [inferred] ChaseStuff only retargets once it is <= 0
 
     void ChaseStuff();                       // 0x004557a0 (PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0)
 };
