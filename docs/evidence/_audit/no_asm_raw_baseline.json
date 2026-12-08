@@ -133,8 +133,7 @@
    "ADDR": 1
   },
   "src/npctext/NPCText.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 1
+   "CHARARITH": 1
   },
   "src/object/ObjectControl.cpp": {
    "CHARARITH": 2

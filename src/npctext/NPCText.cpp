@@ -152,7 +152,7 @@ extern char gVoiceFmtHi[];    // 0x543694 "Game Data\Sounds\Voices\%s%d.vag"  (i
 // ISoundManager::RegisterSound (sizeof 0x118). Header copied from this+0x10; name/path formatted;
 // emptyName defaults then set to "Empty"; a 20-dword parameter block follows.
 struct sNPCSoundEntry {
-    int      header[6];    // +0x00  (copied from cNPCTextManager+0x10)
+    char     header[0x18]; // +0x00  the manager's cObject::m_objName (String24, whole-struct copy)
     char     name[0x18];   // +0x18  (formatted sound name)
     char     path[0x80];   // +0x30  (formatted .vag path)
     String24 emptyName;    // +0xb0  (default-ctor'd, then = "Empty")
@@ -162,7 +162,6 @@ struct sNPCSoundEntry {
     float    p7, p8;       // (30,150)
     int      p9,  p10, p11, p12, p13, p14, p15, p16, p17, p18, p19;   // zeros
 };
-struct sHdr6 { int v[6]; };   // 24-byte header block at cNPCTextManager+0x10
 
 // cNPCTextManager — cObject-derived NPC subtitle/jibber manager (sizeof == 0x70, per GetObjectSize).
 // Base cObject body occupies [0..0x57]; own fields follow.
@@ -356,7 +355,7 @@ void cNPCTextManager::LoadNPCs(int ctx)
                     const char *f = i < 10 ? gVoiceFmtLo : gVoiceFmtHi;
                     npc_sprintf(pathBuf.d, f, (char *)p[0], i);
                     sNPCSoundEntry desc;
-                    *(sHdr6 *)desc.header = *(sHdr6 *)((char *)this + 0x10);
+                    *(String24 *)desc.header = m_objName;   // cObject::m_objName (+0x10)
                     *(String24 *)desc.name = nameBuf;
                     *(sDirName *)desc.path = pathBuf;
                     desc.p0 = 1.0f; desc.p1 = 1.0f; desc.p2 = 1.0f;
