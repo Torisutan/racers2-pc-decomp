@@ -16,11 +16,11 @@
 cWeaponShockwave::cWeaponShockwave(void *init)
     : cLegoWeapon((sInitLegoWeapon *)init)
 {
-    // m_particles / m_ring are built by their inline ctors (field stores + vptr) -- 03.12.2026.
-    char *b = (char *)this;
-    *(int **)b = &vtShockwaveMain;
-    *(int **)(b + 0x58) = &vtShockwaveSub58;
-    *(int *)(b + 0x180) = 2;
+    // m_particles / m_ring are built by their inline ctors; both derive from cEffectRenderer (PS2 0x2e5510
+    // stores __vt__15cEffectRenderer then the derived vtable). The compiler installs every vptr: the hand
+    // stores of vtShockwaveMain / vtShockwaveSub58 are gone (08.12.2026). Residual 88.9: the OG writes each
+    // sub-object's fields BEFORE its vptr; VC6 emits the vptr first from this source.
+    m_kind = 2;
 }
 
 // cWeaponShockwave::UseWeapon()  (OG 0x0048a260, 0x4a bytes) — set the fire state (@+0x184 = 5); if flag bit 3

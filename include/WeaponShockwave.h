@@ -74,7 +74,8 @@ struct cVertexBuffer;   // engine vertex-buffer interface; modelled TU-locally i
 // (ring: 0x48a7a0, 0x48aa00, 0x4038d0 shared stub, 0x48aa10, 0x48ab40; particles: 0x4038d0, 0x403920,
 // 0x4038d0, 0x48b330, 0x48b440). The 1-arg/2-arg Initialise/Update/Render overloads are non-virtual.
 // cShockwaveRing — the expanding shockwave ring (render group @+4, texture @+8, material @+0xc).
-struct cShockwaveRing {
+#include "EffectRenderer.h"   // cEffectRenderer -- PS2 ctor 0x2e5510 stores __vt__15cEffectRenderer, then the derived vtable
+struct cShockwaveRing : cEffectRenderer {
     // Inline ctor: the cWeaponShockwave ctor 0x00489ae0 inlines it (+0x5b8 = 0, +0x5c4 = 0, vptr).
     cShockwaveRing() { m_renderGroup = 0; m_counter = 0; }
 
@@ -98,11 +99,11 @@ struct cShockwaveRing {
 
 // cShockwaveParticles — the shockwave's particle set (particle ptr array @+4, live count @+0x3ec).
 struct cParticle;
-struct cShockwaveParticles {
+struct cShockwaveParticles : cEffectRenderer {
     // Inline ctor: the cWeaponShockwave ctor 0x00489ae0 inlines it (+0x584 = -1, +0x580 = 0, vptr).
     cShockwaveParticles() { m_texture = -1; m_numParticles = 0; }
 
-    virtual int  Initialise();          // slot 0  0x004038d0 (shared stub)
+    virtual void Initialise();          // slot 0  0x004038d0 (shared stub)
     virtual int  Update();              // slot 1  0x00403920 (shared stub)
     virtual void Render();              // slot 2  0x004038d0 (shared stub)
     virtual void RenderDirectly(void *ctx);  // slot 3  0x0048b330
