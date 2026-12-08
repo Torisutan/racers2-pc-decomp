@@ -1,5 +1,6 @@
 // Controller Config.cpp — cControllerConfig. PS2 twin Controller Config.cpp / cControllerConfig. Backend base.
 
+#include "LegoControllerMappings.h"   // sLegoControllerMappings (m_mapping)
 #include "ControllerConfig.h"   // cControllerConfig : cMenuItem; pulls in MenuItems.h (cStringSelect)
 
 void operator delete(void *p);   // 0x004a41b0
@@ -9,26 +10,22 @@ void operator delete(void *p);   // 0x004a41b0
 // mapping table (@this+0x104, +0xc-based; bank 1 = 2 rows checking the +4 field, bank 2 = 9 rows checking the
 // +0x14 field, both matching the +0 code field) and return 1 if another mapping already uses (button, code).
 // Body-confirmed == PS2 HasOtherPlayerAlreadyMappedThisButton (PC folds the +0xc base offset into the pointer).
+// 08.12.2026 byte-identical on sLegoControllerMappings: bank 1 = m_pair[2], bank 2 = m_action[9]. The second
+// loop tests the CODE against m_pair[i][0], not m_action[i][0] -- the OG (and PS2 0x32aff0: +0xc+8i) really
+// does read the first array with the second loop's index (runs past m_pair into m_action for i >= 2). Kept
+// as-is: it is what the dev shipped.
 int cControllerConfig::HasOtherPlayerAlreadyMappedThisButton(int button, int code, int deviceType) const
 {
     if (deviceType != 3) {
-        int *base = (int *)(*(int *)((char *)this + 0x104) + 0xc);
-        int *p1 = base;
-        int i = 0;
-        do {
-            if (p1[1] == button && p1[0] == code)
+        int i;
+        for (i = 0; i < 2; i++) {
+            if (m_mapping->m_pair[i][1] == button && m_mapping->m_pair[i][0] == code)
                 return 1;
-            i = i + 1;
-            p1 = p1 + 2;
-        } while (i < 2);
-        int *p2 = base;
-        i = 0;
-        do {
-            if (p2[5] == button && p2[0] == code)
+        }
+        for (i = 0; i < 9; i++) {
+            if (m_mapping->m_action[i][1] == button && m_mapping->m_pair[i][0] == code)
                 return 1;
-            i = i + 1;
-            p2 = p2 + 2;
-        } while (i < 9);
+        }
     }
     return 0;
 }

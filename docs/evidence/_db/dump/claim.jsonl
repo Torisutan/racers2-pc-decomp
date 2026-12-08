@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:ControllerConfig.h", "opus-lead", null, "2026-12-08T00:22:46", "2026-12-08T02:52:46"]
+["src/bonusgame/SandyBonusGame.cpp", "opus-lead", null, "2026-12-08T00:19:34", "2026-12-08T02:49:34"]
+["src/controllerconfig/ControllerConfig.cpp", "opus-lead", null, "2026-12-08T00:22:43", "2026-12-08T02:52:43"]

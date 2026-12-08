@@ -26,7 +26,7 @@ struct cControllerConfig : cMenuItem {
     // The PS2 ctor also zeroes 8-byte element arrays at +0x64 (2), +0x74 (9), +0xbc (9), +0x108, and int
     // arrays at +0x10c (15) / +0x14c (11); their types/roles are TODO.
     char           _unk48[0x104 - 0x48];   // +0x48
-    void          *m_mapping;              // +0x104  live mapping table (HasOtherPlayerAlreadyMappedThisButton)
+    sLegoControllerMappings *m_mapping;    // +0x104  live mapping table (HasOtherPlayerAlreadyMappedThisButton)
     char           _unk108[0x148 - 0x108]; // +0x108  (PS2 ctor: 15-int array @+0x10c, roles TODO)
     // +0x148: compared against 0xe by cMenuManager::GetControllerConfigMapping (PC 0x00423980, PS2 0x002a0d90)
     // before GetMapping is allowed; ROLE unattested (0xe reads like a final step/row index). [inferred]

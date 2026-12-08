@@ -27,16 +27,16 @@ Byte-identical: **34.4 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,483 (34.4 %) | 182,657 (17.3 %) |
+| Byte-identical with the original | 2,485 (34.4 %) | 182,835 (17.3 %) |
 | Reimplemented, accepted near-match | 96 | 24,704 |
-| Written, not yet byte-identical | 687 | 319,345 |
+| Written, not yet byte-identical | 685 | 319,167 |
 | Not yet written | 3,949 | 529,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-08)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 831
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 828
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -64,7 +64,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
 | `src/bonusgame/CCBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |
-| `src/bonusgame/SandyBonusGame.cpp` | 17/21 | 78.1 % |
+| `src/bonusgame/SandyBonusGame.cpp` | 18/21 | 80.4 % |
 | `src/boulder/BoulderSpitter.cpp` | 4/4 | 100.0 % |
 | `src/brick/BrickBuilder.cpp` | 18/30 | 31.7 % |
 | `src/brick/BrickCollision.cpp` | 4/4 | 100.0 % |
@@ -108,7 +108,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 4/7 | 8.9 % |
 | `src/control/ControlGeneric.cpp` | 16/25 | 19.5 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 2/6 | 9.3 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 3/6 | 11.7 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 6/6 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 9/10 | 55.9 % |

@@ -26,7 +26,7 @@
    "OFFSET": 6
   },
   "src/bonusgame/SandyBonusGame.cpp": {
-   "OFFSET": 11
+   "OFFSET": 9
   },
   "src/brick/BrickBuilder.cpp": {
    "OFFSET": 7
@@ -60,9 +60,6 @@
   },
   "src/control/SecondaryControls.cpp": {
    "OFFSET": 4
-  },
-  "src/controllerconfig/ControllerConfig.cpp": {
-   "OFFSET": 1
   },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,

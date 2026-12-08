@@ -18,14 +18,7 @@ struct cSandyEmitterView {
     virtual void v12() {} virtual void Stop();   // slot 13 (vtable +0x34)
 };
 
-// [inferred] view of the passenger's transform node (skeleton+0x58): slot-8 (vtable +0x20) sets position.
-struct cSandyXformView {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void SetPosition(void *vec3);   // slot 8 (vtable +0x20)
-};
-
-// [inferred] the same transform node as cSandyXformView, but reaching the four slots
+// [inferred] the passenger's transform node (skeleton+0x58), reaching the four slots
 // PutThePassengerByTheStopSign needs.
 // Kept separate (dup-ratchet) because slot 5 and slot 8 have different signatures here -- SetPosition
 // takes a typed const Vector& rather than the void* the zero-vector caller uses.
@@ -200,15 +193,16 @@ void cSandyBonusGame::PutThePassengerByTheStopSign()
 // cSandyBonusGame::RemoveMinifigAndUpdateScore()  (OG FUN_00499280, 0x56; PS2 0x316f40) -- snap the dropped
 // passenger's transform node (skeleton+0x58) back to the origin (slot-8 SetPosition of a zero vec3), clear
 // the held-passenger index (+0x1f8 = -1) and pickup counter (+0x78), and bump the score (+0x74).
+// 08.12.2026 byte-identical on the typed passenger: cAtomPhysics slot 8 SetPosition(const Vector&) through
+// the cWalkerSkeleton's physics base (PS2 0x316f40: vcall slot 8 on skeleton+0x58 with a zeroed vec3).
 void cSandyBonusGame::RemoveMinifigAndUpdateScore()
 {
-    int zero[3];
-    zero[0] = 0;
-    zero[1] = 0;
-    zero[2] = 0;
-    void *passenger = ((void **)((char *)this + 0x98))[f1f8];
-    cSandyXformView *xf = (cSandyXformView *)((char *)passenger + 0x58);  // embedded sub-object
-    xf->SetPosition(zero);
+    Vector zero;
+    zero.x = 0.0f;
+    zero.y = 0.0f;
+    zero.z = 0.0f;
+    cWalkerSkeleton *passenger = (cWalkerSkeleton *)m_pickups[f1f8];
+    passenger->SetPosition(zero);
     f1f8 = -1;
     f78 = 0;
     f74 = f74 + 1;
