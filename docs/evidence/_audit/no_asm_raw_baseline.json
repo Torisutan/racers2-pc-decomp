@@ -161,10 +161,6 @@
   "src/object/ObjectControl.cpp": {
    "CHARARITH": 2
   },
-  "src/object/ObjectRendering.cpp": {
-   "CHARARITH": 4,
-   "OFFSET": 3
-  },
   "src/overlaytextures/OverlayTextures.cpp": {
    "OFFSET": 9
   },

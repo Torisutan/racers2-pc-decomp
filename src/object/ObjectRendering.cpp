@@ -98,11 +98,11 @@ void *cObjectList::GetWorldCamera(int index)
 {
     int n = 0;
     for (unsigned int i = 0; i < gObjectCount; i++) {
-        char *o = (char *)gObjectList[i];
-        if ((int)(*(unsigned int *)(o + 4) & 0xffffff00) >= 0x300) {
-            if ((*(unsigned int *)(o + 4) & 0xffffff00) != 0x300)
+        cObject *o = gObjectList[i];
+        if ((int)(o->m_objType & 0xffffff00) >= 0x300) {
+            if ((o->m_objType & 0xffffff00) != 0x300)
                 return 0;
-            if ((*(unsigned char *)(o + 8) & 1) == 0 && *(int *)(o + 0x1cc) != 0) {
+            if (!o->m_control.active && ((cCamera *)o)->m_affectsWorld != 0) {
                 if (n == index)
                     return o;
                 n++;
@@ -116,11 +116,11 @@ int cObjectList::GetNumWorldCameras()
 {
     int n = 0;
     for (unsigned int i = 0; i < gObjectCount; i++) {
-        if ((int)(*(unsigned int *)((char *)gObjectList[i] + 4) & 0xffffff00) >= 0x300) {
-            if ((*(unsigned int *)((char *)gObjectList[i] + 4) & 0xffffff00) != 0x300)
+        if ((int)(gObjectList[i]->m_objType & 0xffffff00) >= 0x300) {
+            if ((gObjectList[i]->m_objType & 0xffffff00) != 0x300)
                 return n;
-            if ((*(unsigned char *)((char *)gObjectList[i] + 8) & 1) == 0
-                && *(int *)((char *)gObjectList[i] + 0x1cc) != 0)
+            if (!gObjectList[i]->m_control.active
+                && ((cCamera *)gObjectList[i])->m_affectsWorld != 0)
                 n++;
         }
     }
