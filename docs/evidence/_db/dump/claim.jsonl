@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Maths.h", "opus-lead", null, "2026-12-08T04:25:02", "2026-12-08T06:55:02"]
+["src/collision/ScShell.cpp", "opus-lead", null, "2026-12-08T04:25:20", "2026-12-08T06:55:20"]
+["src/explosion/ExplosionEffects.cpp", "opus-lead", null, "2026-12-08T04:25:05", "2026-12-08T06:55:05"]
