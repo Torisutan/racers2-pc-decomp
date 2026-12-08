@@ -1635,6 +1635,7 @@
 [4619696, "src/brick/BrickBuilder.cpp", "sp5", "/nologo /c /O2 /Ob2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T16:10:14", null]
 [4619744, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:72 cCarBuilderManager::LoadWheelModels", "2026-11-27T09:05:49", null]
 [4619744, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:57:39", null]
+[4619856, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-08T01:55:51", null]
 [4619936, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:445 cCarBuilderManager::GetStoredWheelModel", "2026-11-27T09:05:49", null]
 [4619936, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:57:40", null]
 [4619952, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/carbuilder/CarBuilderManager.cpp:332 *(int *)((char *)this + 0x28) = 0;"]

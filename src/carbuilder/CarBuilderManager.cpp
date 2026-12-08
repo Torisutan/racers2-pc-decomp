@@ -98,34 +98,20 @@ void cCarBuilderManager::LoadWheelModels()
 //
 // SIZE 0x4d RE-DERIVED: `c3` at 0x00467e9c, then three 0x90 up to GetStoredWheelModel at 0x00467ea0.
 //
-// The table pointer @+0x27e0 is RE-READ every time -- twice inside the loop and once for the free -- so the
-// expression is written out each time rather than cached in a local.
-//
-// *** NOT BYTE-MATCHED: 88.0% skeleton, 25 vs 25 instructions, control flow 100%. NOT BANKED AS A GOLDEN. ***
-// The entire residual is the SIB operand ROLES in two instructions: the OG encodes `mov eax,[eax+esi]` and
-// `mov [ecx+esi],0` (base = the freshly loaded table pointer, index = the slot), while VC6 emits the same
-// two addresses as `[esi+eax]` / `[esi+ecx]` (base = slot). Same effective address, different SIB byte.
-// TRIED AND DID NOT MOVE IT: `tbl + slot`, `slot + tbl`, and a named `char *tbl` local inside the loop.
-// A BACKEND SWEEP IS NOT A FLOOR VERDICT HERE -- base/sp5/pack/pack5/rtm all return the IDENTICAL 88.0%,
-// which by the standing rule means the SOURCE SHAPE is still wrong rather than the toolchain being at fault.
-// Worth noting the already-banked LoadWheelModels above addresses the SAME table with the OPPOSITE roles
-// (`mov [edi+ecx],eax`, base = slot) from the same source spelling, so the choice is not driven by operand
-// order in the source. The receiver hoist below WAS a real fix (it removed the tail divergence).
+// BYTE-IDENTICAL 08.12.2026: a plain `for (i = 13..0)` over the m_wheelModels member array. The old
+// 88.0% "SIB operand role" residual came from walking a raw byte offset (slot -= 4) off a re-read
+// `this+0x27e0`; indexing the member array gives the OG's base = table, index = slot encoding.
 void cCarBuilderManager::FreeWheelModels()
 {
-    int slot = 0x34;
-    do {
-        char *tbl = (char *)*(void **)((char *)this + 0x27e0);
-        cModel *m = *(cModel **)(tbl + slot);
-        if (m != 0 && gModelTracker.DeleteModel(m))
-            *(cModel **)((char *)*(void **)((char *)this + 0x27e0) + slot) = 0;
-        slot -= 4;
-    } while (slot >= 0);
+    for (int i = 13; i >= 0; i--) {
+        if (m_wheelModels[i] != 0 && gModelTracker.DeleteModel(m_wheelModels[i]))
+            m_wheelModels[i] = 0;
+    }
 
     // The RECEIVER is hoisted: the OG calls GetMemorySys FIRST and only then loads the table pointer for
     // the argument. Written as one expression, VC6 evaluates the argument first and the two swap.
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    ms->FreeMemory(*(void **)((char *)this + 0x27e0));
+    ms->FreeMemory(m_wheelModels);
 }
 
 // cCarBuilderManager::MakeTickMenuItem(int, cScrollingMenu::sInitScrollingMenuItem&)  (OG 0x00469450, 0x58; `this` dead) --

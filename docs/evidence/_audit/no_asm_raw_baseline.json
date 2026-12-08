@@ -43,9 +43,6 @@
    "CHARARITH": 2,
    "OFFSET": 61
   },
-  "src/carbuilder/CarBuilderManager.cpp": {
-   "OFFSET": 3
-  },
   "src/collision/ScOBBox.cpp": {
    "CHARARITH": 1
   },
