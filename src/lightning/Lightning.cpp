@@ -1,6 +1,7 @@
 // Lightning.cpp — the segmented lightning effect and its object factory.
 
 #include "Lightning.h"
+#include "Camera.h"        // gCurrentCamera -> m_cullingPlanes (cCullingPlanes)
 #include "Particles.h"     // gParticleManager.FreeParticle (0x4bd590)
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 
@@ -12,49 +13,32 @@ extern void  operator delete(void *p);                         // 0x004a41b0
 extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
-// The shared cRenderer slot 19 still takes an int. PAL declares its
-// cPS2Renderer override as ProcessAndRenderGeometry(cRenderGroup&).
-struct cLightningRendererV {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12();
-    virtual void BeginBoltPass();       // slot 13 -> +0x34  [name ours]
-    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
-    virtual void v18();
-    // slot 19 -> +0x4c. What is ATTESTED is the slot index, the __thiscall receiver (gpRenderer) and
-    // that it takes ONE pointer argument -- the bolt's render group. The name is OURS.
-    virtual void SubmitBoltGroup(void *renderGroup);
-};
-
-// The owner object whose frustum this culls against: a POINTER at 0x00679ef0, with the plane set at
-// its +0x270. Six plane NORMALS at +0x000 (stride 0xc) and six matching plane POINTS at +0x048 -- the
-// loop reads them 0x48 = six Vectors apart, which is what fixes the count at six -- and the end pointer
-// at +0x090. Declared as a char* so the +0x270 is an explicit byte offset, per this file's style.
-extern char *g_frustumOwner;   // 0x00679ef0
-
 // 0x004fd580. PAL RenderDirectly inlines cLightningThread::Render.
-// The current camera owns the culling planes at +0x270.
+// 08.12.2026: BYTE-IDENTICAL, but NOT PROMOTED. The cull loop below is a HAND EXPANSION of the header inline
+// cCullingPlanes::IsSphereInside(const Vector*, float) (LR2.MAP: multidef in Lightning.cpp and 7 other
+// compilands). The dev wrote `if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(&centre, radius)) return;`;
+// it cannot be written that way until the culling-inline-view question is resolved (journal), because a
+// header inline would also inline the out-of-line 0x004aa730 calls in IsVisible / cWaterSheet::Render.
+// The expansion pins the inline's real body: negate the radius FIRST (0x004aa730 also opens fld/fchs),
+// then walk m_normal / m_point to m_normalEnd. Raw-free; slot 19 is cRenderer::ProcessAndRenderGeometry.
 void cLightningThread::Render()
 {
     float negRadius = -radius;
-
-    // The plane-set base is its OWN named pointer and the end pointer is read THROUGH it: the OG does
-    // `add eax,270h` and only then `mov edx,[eax+90h]`. Computing both from the global with literal
-    // offsets lets VC6 fold them into a single [eax+300h] load instead.
-    Vector *plane = (Vector *)(g_frustumOwner + 0x270);
-    Vector *end = *(Vector **)((char *)plane + 0x90);
-    while (plane < end) {
-        float d = (centre.x - plane[6].x) * plane->x
-                + (centre.y - plane[6].y) * plane->y
-                + (centre.z - plane[6].z) * plane->z;
+    cCullingPlanes *planes = &gCurrentCamera->m_cullingPlanes;
+    Vector *n = planes->m_normal;
+    Vector *p = planes->m_point;
+    while (n < planes->m_normalEnd) {
+        float d = (centre.x - p->x) * n->x;
+        d = d + (centre.y - p->y) * n->y;
+        d = d + (centre.z - p->z) * n->z;
         if (d <= negRadius)
             return;
-        plane++;
+        n++;
+        p++;
     }
 
     UpdateVertexBuffer();
-    ((cLightningRendererV *)gpRenderer)->SubmitBoltGroup(renderGroup);
+    gpRenderer->ProcessAndRenderGeometry(*renderGroup);
 }
 
 // 0x004fdbd0, PAL 0x00371cf0. Render each active thread.

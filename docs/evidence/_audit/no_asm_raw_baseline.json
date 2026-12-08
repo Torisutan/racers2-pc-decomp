@@ -124,9 +124,6 @@
    "CHARARITH": 1,
    "OFFSET": 2
   },
-  "src/lightning/Lightning.cpp": {
-   "OFFSET": 1
-  },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
    "OFFSET": 13
