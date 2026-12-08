@@ -37,7 +37,9 @@ HARD RULES (full text: AGENTS.md, routed docs under docs/ai/):
      virtuals, header inlines; compiler-generated output (vtables, ??_G, thunks) is fine, hand-written
      stand-ins for it are not. Statement shape from the PS2 twin; PS2-decompile before calling anything a
      floor; every lever needs dev-source evidence (docs/ai/claude-core.md "Dev-source fidelity").
-  1. Bare "continue" = RAW CLEANUP: the top TU of STATE.md's raw-cleanup queue, de-rawed to byte-identical.
+  1. Bare "continue" = STATE.md "Next action" ladder: P1 raw-cleanup queue -> P2 spine class models (open
+     items in order) -> P3 byte-match IDENTIFIED rows with a PS2 twin (smallest TUs first); plus the
+     background floor re-check when due. P4 (stricter raw audit) only after an owner ruling.
   2. NO asm, NO raw: no __asm/_emit/naked, no hard-coded addresses, no (char*)this+N, no hand vptr stores,
      no padNN blobs for members you touch. Model real classes/members in include/. Asm/raw-only = FLOOR, not DONE.
   3. Byte-identical is the proof of done; NEAR-OK only via tools/accept_near.py. Compiler: VC6 SP5 (`--backend sp5`)
@@ -162,7 +164,7 @@ def cmd_start(a):
     print(live_claims if (rc == 0 and live_claims.strip()) else ("- none" if rc == 0 else
           f"- COULD NOT READ shared claims (coord.py exit {rc}) - treat every queued TU as possibly taken; "
           "`lr2 claim` will still refuse a BUSY target"))
-    for sec in ("Next action", "Raw-cleanup queue"):
+    for sec in ("Next action", "Raw-cleanup queue", "Match queue"):
         s = state_section(sec)
         if s:
             lines = s.splitlines()
