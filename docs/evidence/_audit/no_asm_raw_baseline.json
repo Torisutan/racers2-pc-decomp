@@ -43,9 +43,6 @@
    "CHARARITH": 2,
    "OFFSET": 61
   },
-  "src/car/Wheel.cpp": {
-   "OFFSET": 1
-  },
   "src/carbuilder/CarBuilderManager.cpp": {
    "OFFSET": 3
   },
@@ -93,9 +90,6 @@
    "OFFSET": 2
   },
   "src/file/IDXFileSystem.cpp": {
-   "OFFSET": 1
-  },
-  "src/flare/cFlare.cpp": {
    "OFFSET": 1
   },
   "src/font/Font.cpp": {

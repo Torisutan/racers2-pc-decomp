@@ -332,7 +332,7 @@ void *cRegisterFlareCircle::MakeGameObj(int version, void *initData)
     if (obj != 0) {
         new ((cObject *)obj) cObject(eObjType(9), (sInitCObject *)initData, 0);
         *(int *)obj = (int)&cFlareCircle_vt;
-        memset((char *)obj + 0x5c, 0xff, 0x200);
+        memset(obj->m_handles, 0xff, sizeof(obj->m_handles));
         return obj;
     }
     return 0;

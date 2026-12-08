@@ -313,7 +313,6 @@ int cWheel::GetObjectSize()
     return 0x294;
 }
 
-#define F(o)  (*(unsigned int *)((char *)this + (o)))
 
 // cWheel::InitialiseObject()  (OG 0x004cc940, 0xcc; PS2 InitialiseObject__6cWheelFv 0x221d70, vtable slot 4) --
 // run the cGeneralMobile base init, set the wheel's category bits (+0x08), clear the per-frame contact/force
