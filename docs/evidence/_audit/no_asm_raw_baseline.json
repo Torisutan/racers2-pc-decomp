@@ -13,9 +13,6 @@
    "CHARARITH": 1,
    "OFFSET": 134
   },
-  "src/bonusgame/BonusGamesCommon.cpp": {
-   "OFFSET": 1
-  },
   "src/bonusgame/BonusVortex.cpp": {
    "OFFSET": 18
   },

@@ -827,13 +827,7 @@ void cBonusGameManager::DropPickup()
 // reused in the `fmul`, the half-width of the horizontal random spread.
 extern float g_10_534570;   // 0x00534570 = 10.0f
 
-// [inferred, positional] the transform node of the object the racer holds at +0x1f8, reached at +0x58 --
-// the same node SandyBonusGame.cpp models as cSandyXformFullView (slot 7 = orientation quaternion).
-struct cBGXformNode {
-    virtual void n0() {} virtual void n1() {} virtual void n2() {} virtual void n3() {}
-    virtual void n4() {} virtual void n5() {} virtual void n6() {}
-    virtual Quaternion *GetQuaternion();          // slot 7 (vtable +0x1c)
-};
+#include "LegoNormalRacer.h"   // cLegoNormalRacer::m_car (+0x1f8) -- the player's car
 
 #include "BonusGamePickups.h"   // cBonusPickup : cGeneralMobile -- SetPosition (cMobilePhysics slot 8), momentum/velocity
 
@@ -857,7 +851,7 @@ void cBonusGameManager::DropAllPickups()
             up.x = 0.0f;
             up.y = 1.0f;
             up.z = 0.0f;
-            m = *((cBGXformNode *)(*(char **)((char *)racer + 0x1f8) + 0x58))->GetQuaternion();
+            m = *((cLegoNormalRacer *)racer)->m_car->GetQuaternion();
             up *= m;
             pos.x = pos.x + up.x;
             pos.y = pos.y + up.y;
