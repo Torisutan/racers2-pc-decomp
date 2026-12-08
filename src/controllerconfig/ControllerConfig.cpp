@@ -148,3 +148,25 @@ static sKeyLabelRecord sKeyLabelTable[28] = {   // [inferred] table @0x0055e8e8;
     sKeyLabelRecord( 53,  45,  45,  47,  47,  33,  45,  45,  45,  45),
     sKeyLabelRecord( 86,  60,  93,  92,  92,  60,  60,  60,  60,  60)
 };
+
+// sButtonString::sButtonString(char*, int)  (OG 0x004132c0, 0x38; PS2 __ct__13sButtonStringFPci 0x0032b090) --
+// widen the ASCII name into m_name (terminator included) and store the value; a null name gives "".
+// The value is stored at the end of both arms (PS2 0x0032b090 and PC alike); the PC lays the non-null arm first. Moved here
+// 08.12.2026 from the placeholder src/unknown/tu_004132c0.cpp (descriptive cWideText::Init).
+sButtonString::sButtonString(char *name, int value)
+{
+    if (name) {
+        short *d = m_name;
+        char c;
+        do {
+            *d = (short)*name;
+            c = *name;
+            d++;
+            name++;
+        } while (c != 0);
+        m_value = value;
+    } else {
+        m_name[0] = 0;
+        m_value = value;
+    }
+}

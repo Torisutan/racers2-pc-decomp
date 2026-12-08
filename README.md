@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-08)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 727
-- PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
+- PS2 functions paired with their PC counterpart: 3,406 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
 
@@ -108,7 +108,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 4/7 | 8.9 % |
 | `src/control/ControlGeneric.cpp` | 16/25 | 19.5 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 3/6 | 11.7 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 3/7 | 11.5 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 6/6 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 9/10 | 55.9 % |
@@ -270,7 +270,6 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTriggerManager.cpp` | 8/8 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 13/14 | 51.4 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 5/6 | 51.2 % |
-| `src/unknown/tu_004132c0.cpp` | 0/1 | 0.0 % |
 | `src/unknown/tu_004d62b0.cpp` | 1/1 | 100.0 % |
 | `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
 | `src/video/PlayMovie.cpp` | 2/8 | 14.1 % |

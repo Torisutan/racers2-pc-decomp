@@ -13,6 +13,17 @@
 #include "MenuItems.h"   // cMenuItem base + cStringSelect (the two option widgets)
 
 struct sLegoControllerMappings;   // opaque here (TextBox.h); only passed by reference
+
+// sButtonString -- one entry of the JoypadLookupTable / KeyboardLookupTable / AxisLookupTable (LR2.MAP, all in
+// Controller Config.cpp): a 16-wide-char button name plus an int. LR2.MAP `__ct__13sButtonStringFPci
+// (func,multidef) found in Controller Config.cpp` = sButtonString(char*, int); PS2 0x0032b090, PC 0x004132c0.
+// Stride 0x24 from the PC table initializer 0x00413310 (+0x0055ed50 name, +0x0055ed70 int, next name +0x0055ed74).
+// Member names are [inferred].
+struct sButtonString {
+    short m_name[16];   // +0x00  ASCII widened to 16-bit, zero-terminated
+    int   m_value;      // +0x20
+    sButtonString(char *name, int value);   // 0x004132c0
+};
 struct cControllerConfig : cMenuItem {
     // The 3rd argument is the oracle eDeviceType enum; modelled as int here (its enumerators are not yet
     // known — only the sentinel value 3 is exercised). [inferred param type]
