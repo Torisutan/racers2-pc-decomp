@@ -1162,24 +1162,23 @@ void cCarShellManager::InitialiseObject(cLegoCar *car)
 // thing as ONE expression reproduces the interleave.
 void cCarShellManager::AttachBrick(int idx, cLegoCarBrick *brick)
 {
-    char *b = (char *)this;
-    if (idx < 0 || *(int *)b + 1 < idx)
+    if (idx < 0 || idx > m_numObjects + 1)
         Fatal(g_badBrickIndex542ad0);
 
-    *(void **)(*(char **)(b + 0x4) + idx * 4) = *(void **)((char *)brick + 0x60);
+    m_objects[idx] = brick->m_collObj;
 
     cCSMMatrix ori;
     ori = brick->GetInitOrientation();
 
     // Same singleton as the ChangeShell call above (0x00679e34); the cCSMCollisionSys view names its
     // vtable slot 4, and pCollisionSystem is the one canonical global for the address.
-    ((cCSMCollisionSys *)pCollisionSystem)->PlaceShell(*(void **)(*(char **)(b + 0x4) + idx * 4),
+    ((cCSMCollisionSys *)pCollisionSystem)->PlaceShell(m_objects[idx],
                                   brick->GetInitPosition(), &ori, 1);
 
-    GenerateBoundingBox(b + 0x14, *(void **)(b + 0x4), *(int *)b, b + 0x18, b + 0x24);
+    cCollisionSystem::GenerateBoundingBox(m_shell, m_objects, m_numObjects, &m_boxMin, &m_boxMax);
     SetShellSize();
-    DisableCollisions_4b9830(*(void **)(b + 0x8));
-    EnableCollisions_4b9850(*(void **)(b + 0x8));
+    cCollisionSystem::DisableCollisions(m_carCollObj);
+    cCollisionSystem::EnableCollisions(m_carCollObj);
 }
 
 #include "GenMobile.h"      // cGeneralMobile::UpdatePhysics -- the base this tail-calls

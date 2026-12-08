@@ -301,11 +301,6 @@ struct cCSMCollisionSys {
 // unresolved count never showed it (found + fixed 2026-07-30 by the new duplicate-definition detector in
 // link_gaps.py --aliases). The VIEW TYPE above stays (ciCollisionSystem does not declare PlaceShell) and is
 // reached by cast, exactly as LegoCar.cpp already does for ChangeShell.
-// __cdecl, FIVE plain args (the OG cleans 0x14) -- matches the PS2 signature one-for-one.
-extern "C" void GenerateBoundingBox(void *shellOut, void *brickArray, int count,
-                                    void *minOut, void *maxOut);        // 0x004b98d0
-extern "C" void DisableCollisions_4b9830(void *obj);   // 0x004b9830
-extern "C" void EnableCollisions_4b9850(void *obj);    // 0x004b9850
 
 struct cCarShellManager {
     // ===== DATA (30.11.2026): the ctor 0x004451b0 zeroes exactly these seven dwords. Names repo-local. =====

@@ -41,7 +41,7 @@
   "src/car/LegoCar.cpp": {
    "ADDR": 61,
    "CHARARITH": 2,
-   "OFFSET": 64
+   "OFFSET": 61
   },
   "src/car/LegoCarBricks.cpp": {
    "OFFSET": 3
