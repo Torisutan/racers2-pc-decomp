@@ -125,9 +125,6 @@
    "CHARARITH": 4,
    "OFFSET": 18
   },
-  "src/terrain/TerrainCollision.cpp": {
-   "OFFSET": 7
-  },
   "src/timing/Timing.cpp": {
    "ASM": 3
   },

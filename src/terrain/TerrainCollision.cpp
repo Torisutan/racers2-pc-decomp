@@ -354,55 +354,53 @@ extern signed char DAT_0067a688[];   // the shared mip-edge scratch array
 // +0x13c. Returns 0 when the far corner carries the hole flag (bit 0 of its byte 5).
 int cTerrain2::GetCornerPoints(int gx, int gz, Vector *out)
 {
-    char *t = (char *)this;
     if (gx < 0)
         return 0;
     if (gz < 0)
         return 0;
-    if (*(int *)(t + 0x15c) - 1 <= gx)
+    if (m_dimX - 1 <= gx)
         return 0;
-    if (*(int *)(t + 0x160) - 1 <= gz)
+    if (m_dimZ - 1 <= gz)
         return 0;
-    int grid = GetHeightMapGrid(gx, gz);
-    if (*(int *)(t + 0x1c8) <= (gx - *(short *)(grid + 0xc)) + 1
-     || *(int *)(t + 0x1cc) <= (gz - *(short *)(grid + 0xe)) + 1)
+    sGridInfo *grid = (sGridInfo *)GetHeightMapGrid(gx, gz);
+    if (m_gridSpanX <= (gx - grid->originX) + 1
+     || m_gridSpanZ <= (gz - grid->originZ) + 1)
         grid = 0;
-    float x0 = ((float)gx - *(float *)(t + 0x164)) * *(float *)(t + 0x138);
-    float x1 = x0 + *(float *)(t + 0x138);
-    float z0 = ((float)gz - *(float *)(t + 0x168)) * *(float *)(t + 0x140);
-    float z1 = z0 + *(float *)(t + 0x140);
-    unsigned short *h00, *h01, *h10, *h11;
+    float x0 = ((float)gx - m_centerX) * m_scale.x;
+    float x1 = x0 + m_scale.x;
+    float z0 = ((float)gz - m_centerZ) * m_scale.z;
+    float z1 = z0 + m_scale.z;
+    sHMapPoint *h00, *h01, *h10, *h11;
     if (grid == 0) {
-        h00 = GetHeightmapPoint(gx, gz);
-        h01 = GetHeightmapPoint(gx, gz + 1);
-        h10 = GetHeightmapPoint(gx + 1, gz);
-        h11 = GetHeightmapPoint(gx + 1, gz + 1);
+        h00 = (sHMapPoint *)GetHeightmapPoint(gx, gz);
+        h01 = (sHMapPoint *)GetHeightmapPoint(gx, gz + 1);
+        h10 = (sHMapPoint *)GetHeightmapPoint(gx + 1, gz);
+        h11 = (sHMapPoint *)GetHeightmapPoint(gx + 1, gz + 1);
     } else {
-        gx = gx - *(short *)(grid + 0xc);
-        gz = gz - *(short *)(grid + 0xe);
-        ((sMapGrid *)(grid + 0x90))->SetMipEdges(DAT_0067a688);
-        int row0 = *(short *)(grid + 0x94) * gz + gx;
-        int base = *(int *)(grid + 0x90);
-        int row1 = (gz + 1) * (int)*(short *)(grid + 0x94) + gx;
-        h00 = (unsigned short *)(base + row0 * 8);
-        h10 = (unsigned short *)(base + 8 + row0 * 8);
-        h01 = (unsigned short *)(base + row1 * 8);
-        h11 = (unsigned short *)(base + 8 + row1 * 8);
+        gx = gx - grid->originX;
+        gz = gz - grid->originZ;
+        grid->mip.SetMipEdges(DAT_0067a688);
+        int row0 = grid->mip.width * gz + gx;
+        sHMapPoint *base = (sHMapPoint *)grid->mip.points;
+        int row1 = (gz + 1) * (int)grid->mip.width + gx;
+        h00 = &base[row0];
+        h10 = &base[row0 + 1];
+        h01 = &base[row1];
+        h11 = &base[row1 + 1];
     }
-    float *o = (float *)out;
-    o[2]  = z0;
-    o[0]  = x0;
-    o[1]  = (float)*h00 * *(float *)(t + 0x13c);
-    o[3]  = x0;
-    o[5]  = z1;
-    o[4]  = (float)*h01 * *(float *)(t + 0x13c);
-    o[6]  = x1;
-    o[8]  = z0;
-    o[7]  = (float)*h10 * *(float *)(t + 0x13c);
-    o[9]  = x1;
-    o[11] = z1;
-    o[10] = (float)*h11 * *(float *)(t + 0x13c);
-    return ~*((unsigned char *)h11 + 5) & 1;
+    out[0].z = z0;
+    out[0].x = x0;
+    out[0].y = (float)h00->height * m_scale.y;
+    out[1].x = x0;
+    out[1].z = z1;
+    out[1].y = (float)h01->height * m_scale.y;
+    out[2].x = x1;
+    out[2].z = z0;
+    out[2].y = (float)h10->height * m_scale.y;
+    out[3].x = x1;
+    out[3].z = z1;
+    out[3].y = (float)h11->height * m_scale.y;
+    return ~h11->flags & 1;
 }
 
 // File-scope constant initialiser (OG 0x004c3f30, 0xf bytes) -- fld [0x005365e0] / fadd st(0),st(0) /

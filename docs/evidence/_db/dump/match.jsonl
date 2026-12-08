@@ -3069,6 +3069,7 @@
 [4996816, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/fonts/Fonts.cpp:109 *(int *)this = mode;"]
 [4996816, "src/fonts/Fonts.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T13:56:29", null]
 [4996928, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/terrain/TerrainCollision.cpp:66 char *t = (char *)this;"]
+[4996928, "src/terrain/TerrainCollision.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 52.7, 0.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-08T06:14:45", "Raw-free 08.12.2026: m_dimX/Z, m_gridSpanX/Z, m_centerX/Z, m_scale, sGridInfo origin + mip (sMapGrid width/points), sHMapPoint height/flags (hole bit), out[] as Vector. 52.7 unchanged."]
 [4997440, "src/terrain/TerrainCollision.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/terrain/TerrainCollision.cpp:37 cTerrain2::GetPmin", "2026-11-27T09:05:49", null]
 [4997440, "src/terrain/TerrainCollision.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:03:46", null]
 [4997536, "src/terrain/TerrainCollision.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/terrain/TerrainCollision.cpp:45 cTerrain2::GetPmax", "2026-11-27T09:05:49", null]
