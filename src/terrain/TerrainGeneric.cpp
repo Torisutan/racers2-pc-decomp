@@ -44,7 +44,6 @@ struct cRegisterTerrain2 : cClassRegistration {
 };
 
 #define F(o)  (*(int *)((char *)this + (o)))
-#define FF(o) (*(float *)((char *)this + (o)))
 
 extern void *operator new(unsigned int size);     // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -369,16 +368,7 @@ void sMapGrid::SetMipEdges(signed char *edges)
     }
 }
 
-// cUnk4c8010 — a lighting/sun sub-object reached via cTerrain2+0x1f8 (and FUN_004cca50 = field+0x40),
-// NOT cTerrain2. Its two float scale getters build a Y-heading sun-direction vector in FUN_004cd2d0
-// (and one caller, FUN_0044c750, is outside the terrain cluster entirely). Real PS2 class unidentified
-// (inlined on PS2, no standalone symbol); the code physically sits in this .obj so it stays here.
-struct cUnk4c8010 {
-    float GetScale190(float v) const;             // FUN_004c8010 (v * field@0x190)
-    float GetScale194(float v) const;             // FUN_004c8020 (v * field@0x194)
-};
-float cUnk4c8010::GetScale190(float v) const { return v * FF(0x190); }
-float cUnk4c8010::GetScale194(float v) const { return v * FF(0x194); }
+// (0x004c8010 / 0x004c8020 are cCar::GetSteerAngle / GetBrakeTorqueMagnitude -- LR2.MAP Car.cpp; src/car/Car.cpp)
 
 // cTerrain2::DataFileExists() — OG FUN_004cc7b0 (60B).
 // Build "<dataDir>\TerrData.tdf" into a scratch buffer, then test whether the file exists.

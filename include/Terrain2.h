@@ -100,7 +100,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     float          m_mipNegHalfDiag;              // +0x1ec -(m_mipMaxDiag / 2)  (SetupMipDists)
     float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
     float          m_mipMaxFlat;                  // +0x1f4 largest XZ grid diagonal (SetupMipDists)
-    char           _unk1f8[0x200 - 0x1f8];        // +0x1f8 (+0x1f8 = the cUnk4c8010 sun sub-object pointer, unmodelled)
+    char           _unk1f8[0x200 - 0x1f8];        // +0x1f8 (+0x1f8 unmodelled)
     sTerrMip4Accel m_mips[0x100];                 // +0x200 .. +0x4a00 (~cTerrain2 destroys them in reverse)
     char           _unk4a00[0x4a08 - 0x4a00];
     struct cRenderGroup *m_renderGroup;           // +0x4a08 (ShutDownObject: ~cRenderGroup + delete)
