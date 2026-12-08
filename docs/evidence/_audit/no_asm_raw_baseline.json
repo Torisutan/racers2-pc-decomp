@@ -107,9 +107,6 @@
   "src/network/Network.cpp": {
    "ADDR": 1
   },
-  "src/npctext/NPCText.cpp": {
-   "CHARARITH": 1
-  },
   "src/overlaytextures/OverlayTextures.cpp": {
    "OFFSET": 9
   },

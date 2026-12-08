@@ -26,6 +26,7 @@ extern "C" int NPCText_GetObjectSize()
 // cObject base (offset 0 of cNPCTextManager). This flat TU reinterpret-casts `this` to cObject* so
 // the __thiscall passes the same ecx into the base InitialiseObject (FUN_004a2f10). Spine base.
 #include "Object.h"
+#include "NPC.h"      // sJibberInfo gJibberInfo[6] @0x005436e0 (LR2.MAP JibberInfo, NPC.cpp)
 
 // A 24-byte name/string key (String24 in the LR2.MAP mangling == sFileName-shaped 24-byte buffer).
 // LoadNPCs constructs these (default ctor FUN_004a2170 = zero; char* ctor FUN_004a2130 = zero+copy).
@@ -107,11 +108,8 @@ struct sNPCText {
     void Release();                 // FUN_00438540
 };
 
-// Per-category jibber name table at 0x5436e0 (6 entries, 3 dwords each): {count, fmtName, altName}.
-// LoadNPCs walks the altName column (0x5436e8) forward; DestroyNPCs walks the fmtName column
-// (0x543720) backward. Modeled as a flat pointer array so the column pointers land on the exact
-// element addresses the OG uses.
-extern void *gNPCJibberTableRaw[18];   // 0x5436e0
+// The per-category jibber table is gJibberInfo (include/NPC.h, LR2.MAP JibberInfo); both loops index it by
+// category bit exactly as the PS2 twins do (LoadNPCs 0x277eb0 upward, DestroyNPCs 0x278150 downward).
 extern char gJibberFmt[];              // 0x541b50  (sprintf format for a per-index sound name)
 
 // sprintf-target 24-byte name buffer with the shared default ctor (FUN_004a2170 = zero-init).
@@ -309,26 +307,17 @@ void cNPCTextManager::DestroyNPCs(int ctx)
     unsigned int mask = GetJibberMask(ctx);
     ISoundManager *snd = FUN_004af2f0(1);
     sNPCName tmp;
-    void **p = &gNPCJibberTableRaw[16];   // &gNPCJibberTable[5].fmtName (0x543720)
-    int bitIdx = 5;
-    do {
-        if ((mask & (1 << bitIdx)) != 0) {
-            int m = (int)p[-1] - 1;
-            if (m >= 0) {
-                int idx = m + 1;
-                int n = idx;
-                do {
-                    npc_sprintf((char *)&tmp, gJibberFmt, (char *)p[0], idx);
-                    int h = snd->FindSound(this, (char *)&tmp);
-                    if (h != 0)
-                        snd->ReleaseSound(h);
-                    idx--;
-                } while (--n != 0);
+    for (int bit = 5; bit >= 0; bit--) {
+        if ((mask & (1 << bit)) != 0) {
+            int n = gJibberInfo[bit].count;
+            while (--n >= 0) {
+                npc_sprintf((char *)&tmp, gJibberFmt, gJibberInfo[bit].fmtName, n + 1);
+                int h = snd->FindSound(this, (char *)&tmp);
+                if (h != 0)
+                    snd->ReleaseSound(h);
             }
         }
-        p -= 3;
-        bitIdx--;
-    } while ((int)p >= (int)&gNPCJibberTableRaw[1]);   // &gNPCJibberTable[0].fmtName (0x5436e4)
+    }
     ((sNPCLoadHelper *)gTheGameManager.m_overlayTextureMgr)->Finish(ctx);
 }
 
@@ -343,34 +332,28 @@ void cNPCTextManager::LoadNPCs(int ctx)
     ISoundManager *snd = FUN_004af2f0(1);
     String24 nameBuf;
     sDirName pathBuf;
-    void **p = &gNPCJibberTableRaw[2];   // &gNPCJibberTable[0].altName (0x5436e8)
-    int bitIdx = 0;
-    do {
-        if ((mask & (1 << bitIdx)) != 0) {
-            int count = (int)p[-2];
-            if (count > 0) {
-                int i = 1;
-                do {
-                    npc_sprintf(nameBuf.d, gJibberFmt, (char *)p[-1], i);
-                    const char *f = i < 10 ? gVoiceFmtLo : gVoiceFmtHi;
-                    npc_sprintf(pathBuf.d, f, (char *)p[0], i);
-                    sNPCSoundEntry desc;
-                    *(String24 *)desc.header = m_objName;   // cObject::m_objName (+0x10)
-                    *(String24 *)desc.name = nameBuf;
-                    *(sDirName *)desc.path = pathBuf;
-                    desc.p0 = 1.0f; desc.p1 = 1.0f; desc.p2 = 1.0f;
-                    desc.p3 = 0; desc.p4 = 0;
-                    desc.p5 = 1; desc.p6 = 5;
-                    desc.p7 = 30.0f; desc.p8 = 150.0f;
-                    desc.p9 = 0; desc.p10 = 0; desc.p11 = 0; desc.p12 = 0; desc.p13 = 0;
-                    desc.p14 = 0; desc.p15 = 0; desc.p16 = 0; desc.p17 = 0; desc.p18 = 0; desc.p19 = 0;
-                    desc.emptyName = String24("Empty");
-                    snd->RegisterSound(&desc, this, 0);
-                    i++;
-                } while (i - 1 < count);
+    for (int bit = 0; bit < 6; bit++) {
+        if ((mask & (1 << bit)) != 0) {
+            int count = gJibberInfo[bit].count;
+            for (int i = 0; i < count; i++) {
+                npc_sprintf(nameBuf.d, gJibberFmt, gJibberInfo[bit].fmtName, i + 1);
+                if (i + 1 < 10)
+                    npc_sprintf(pathBuf.d, gVoiceFmtLo, gJibberInfo[bit].altName, i + 1);
+                else
+                    npc_sprintf(pathBuf.d, gVoiceFmtHi, gJibberInfo[bit].altName, i + 1);
+                sNPCSoundEntry desc;
+                *(String24 *)desc.header = m_objName;   // cObject::m_objName (+0x10)
+                *(String24 *)desc.name = nameBuf;
+                *(sDirName *)desc.path = pathBuf;
+                desc.p0 = 1.0f; desc.p1 = 1.0f; desc.p2 = 1.0f;
+                desc.p3 = 0; desc.p4 = 0;
+                desc.p5 = 1; desc.p6 = 5;
+                desc.p7 = 30.0f; desc.p8 = 150.0f;
+                desc.p9 = 0; desc.p10 = 0; desc.p11 = 0; desc.p12 = 0; desc.p13 = 0;
+                desc.p14 = 0; desc.p15 = 0; desc.p16 = 0; desc.p17 = 0; desc.p18 = 0; desc.p19 = 0;
+                desc.emptyName = String24("Empty");
+                snd->RegisterSound(&desc, this, 0);
             }
         }
-        p += 3;
-        bitIdx++;
-    } while ((int)p < (int)gNPCInfoTable);   // < 0x543730 (end of the jibber table)
+    }
 }

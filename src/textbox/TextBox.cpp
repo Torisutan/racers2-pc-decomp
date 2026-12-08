@@ -427,11 +427,10 @@ extern sNPCInfo gNPCInfoTable[];   // 0x00543730 (LR2.MAP:20732 .data NPCInfo, N
 // 3 Martian, 4 Warrior, 5 Angry.
 // THE STRIDE-12 STRUCT VIEW IS LOAD-BEARING FOR THE BYTES: the OG folds the index once into
 // `lea edi,[eax+eax*2] / shl edi,2` and then reads [edi+disp] for BOTH the count (+0) and the fmtName
-// (+4). Indexing the flat `void *gNPCJibberTableRaw[18]` view (NPCText.cpp:114, same address) instead
+// (+4). Indexing a flat `void *[18]` view of the same address (the former NPCText.cpp alias) instead
 // emits `imul`/SIB-scaled forms and misaligns the whole block. UNIQUE extern name because the type --
 // and therefore the mangled symbol -- genuinely differs from that flat view.
-struct sJibberInfo { int count; char *fmtName; char *altName; };
-extern sJibberInfo gJibberInfo[];  // 0x005436e0  [name: LR2.MAP:20701 `JibberInfo` (NPC.cpp)]
+#include "NPC.h"   // sJibberInfo / gJibberInfo (0x005436e0, LR2.MAP `JibberInfo`, NPC.cpp)
 extern char gJibberFmt[];          // 0x00541b50  "%s%d"  (defined at src/data/StringConstants.cpp:15)
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "NPCText.h"               // g_npcTextMgr @0x00554490 -- the sound OWNER arg of the slot-17 vcall
