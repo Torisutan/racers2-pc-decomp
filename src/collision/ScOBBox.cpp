@@ -204,11 +204,10 @@ scOBox::scOBox()
 // as the explicit sqrt, matching the byte-matched precedent in cHUD::UpdateSpeedo 0x00430f60.
 void scOBox::GetBoundingSphere(scSphere &out) const
 {
-    const Vector *he = (const Vector *)((const char *)this + 0x30);
-    out.centre = *(const Vector *)this;
+    out.centre = m_centre;
     // Reading the three components into named locals first scored WORSE (86.7 vs 93.3) -- it makes MSVC
     // re-load them (`fld [ecx+0x30]` appears an extra time). Direct member reads are the right shape.
-    out.radius = (float)sqrt(he->x * he->x + he->y * he->y + he->z * he->z);
+    out.radius = (float)sqrt(m_halfExtent.x * m_halfExtent.x + m_halfExtent.y * m_halfExtent.y + m_halfExtent.z * m_halfExtent.z);
 }
 
 // The component-wise accumulators BuildBoundingBox drives. They take the corner as THREE LOOSE FLOATS

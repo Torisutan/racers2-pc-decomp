@@ -43,9 +43,6 @@
    "CHARARITH": 2,
    "OFFSET": 61
   },
-  "src/collision/ScOBBox.cpp": {
-   "CHARARITH": 1
-  },
   "src/collision/ScShell.cpp": {
    "OFFSET": 9
   },
@@ -124,9 +121,6 @@
   },
   "src/npctext/NPCText.cpp": {
    "CHARARITH": 1
-  },
-  "src/object/ObjectControl.cpp": {
-   "CHARARITH": 2
   },
   "src/overlaytextures/OverlayTextures.cpp": {
    "OFFSET": 9

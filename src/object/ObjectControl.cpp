@@ -372,46 +372,35 @@ extern cControlInterface *g_controlInterface;   // 0x0054a330
 // same capacity and invalidate the caches. `StaticBuff` marks the current buffer as engine-provided/static
 // (not freed on realloc); after the first realloc the list is heap-owned (StaticBuff = 0). Runs only when
 // there is a buffer to grow (StaticBuff set) or an explicit non-zero count was requested.
-// REG-ALLOC FLOOR: 85.5% skeleton / 100% control-flow, flat across all 5 backends (sp5/base/pack/pack5/rtm).
-// Behaviorally EXACT. Residual = register allocation in the copy loop: OG reloads gObjectCount into the same
-// register that carries the copied element (ebp double-duty), forcing a per-iteration count reload and a
-// count-into-EAX-then-restore-newList dance around the guard; MSVC schedules a freer allocation from the
-// index-based source and won't reproduce the OG pinning. Same class as sibling EnsureHeirarchyOrder. No golden.
+// Statement shape from the PS2 twin 0x216630 (08.12.2026): one `StaticBuff || count` guard, and the copy as
+// two walking pointers (src = MainpObjectList, dst = new list) under an int index -- GCC kept exactly that.
+// The earlier (src - dst) byte-offset walk (84.3) was MSVC's strength-reduced OUTPUT written back as source.
+// Now 80.7: the OG reloads gObjectCount into ebp every iteration (ebp double-duty) and addresses the source
+// as [edx+eax]; ours keeps src in its own register. Flat over pack/base/sp5.
 void cObjectList::ReallocList(int count)
 {
-    if (gStaticBuff == 0) {
+    if (gStaticBuff != 0 || count != 0) {
         if (count == 0)
-            return;
-    } else if (count == 0) {
-        count = cApplication::GetApp()->GetMaxcObjects();
+            count = cApplication::GetApp()->GetMaxcObjects();
+        int byteSize = count * 4;
+        cObject **newList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main Object List");
+        cObject **src = gObjectList;
+        cObject **dst = newList;
+        for (int i = 0; i < (int)gObjectCount; i++)
+            *dst++ = *src++;
+        if (gStaticBuff == 0)
+            cMemorySystem::GetMemorySys()->FreeMemory(gObjectList);
+        gStaticBuff = 0;
+        gObjectList = newList;
+        gMaxObjects = count;
+        if (g_activeList != 0)
+            cMemorySystem::GetMemorySys()->FreeMemory(g_activeList);
+        if (g_collideList != 0)
+            cMemorySystem::GetMemorySys()->FreeMemory(g_collideList);
+        g_activeList  = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main physical List");
+        g_collideList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main collidable List");
+        gObjectListDirty = 0;
     }
-    int byteSize = count * 4;
-    cObject **newList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main Object List");
-    // Copy the live objects across. The OG walks the destination as a single pointer and reaches the
-    // source via a precomputed (src - dst) byte offset (only the dst pointer + the index stay live),
-    // so express the read as *(char*)p + off rather than an independent src[i] index.
-    cObject **p = newList;
-    if ((int)gObjectCount > 0) {
-        int off = (int)((char *)gObjectList - (char *)newList);
-        int i = 0;
-        do {
-            i++;
-            *p = *(cObject **)((char *)p + off);
-            p++;
-        } while (i < (int)gObjectCount);
-    }
-    if (gStaticBuff == 0)
-        cMemorySystem::GetMemorySys()->FreeMemory(gObjectList);
-    gStaticBuff = 0;
-    gObjectList = newList;
-    gMaxObjects = count;
-    if (g_activeList != 0)
-        cMemorySystem::GetMemorySys()->FreeMemory(g_activeList);
-    if (g_collideList != 0)
-        cMemorySystem::GetMemorySys()->FreeMemory(g_collideList);
-    g_activeList  = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main physical List");
-    g_collideList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main collidable List");
-    gObjectListDirty = 0;
 }
 
 // cObjectList::AddObjectToList(const cObject*)  (OG FUN_004a3290, 0xb5 bytes; PS2 0x2167b0) -- insert `obj`

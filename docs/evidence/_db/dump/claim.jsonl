@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/collision/ScOBBox.cpp", "opus-lead", null, "2026-12-08T03:28:17", "2026-12-08T05:58:17"]
+["src/object/ObjectControl.cpp", "opus-lead", null, "2026-12-08T03:28:45", "2026-12-08T05:58:45"]
