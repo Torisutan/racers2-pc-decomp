@@ -2,6 +2,7 @@
 
 #include "WeaponBloodhound.h"
 #include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData (0x44a520) + IsStealthy (0x44b0a0)
+#include "CheckPoint.h"   // cCheckPointObjectInfo::m_i3c (race position)
 #include "GameData.h"    // gpRaceData @0x0053e3c0 (player list: count @+0x18, racer* array @+0x28, stride 4)
 
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
@@ -34,16 +35,15 @@
 // docs/evidence/Weapon Bloodhound.cpp/evidence-004827c0-og-lst-slice-2026-10-20.md
 void cWeaponBloodhound::CheckForTargettingChange(int a)
 {
-    char *t = (char *)this;
     int dir;
-    if (*(int *)(t + 0x4cc) == 0) {
+    if (m_huntTarget == 0) {
         dir = 1;
     } else {
         dir = a;
         if (a == 0 && gpRaceData->m_numRacers <= 2)
             return;
     }
-    int flags = *(int *)((char *)((cLegoRacer *)*(void **)(t + 0x190))->GetEdgeControlData(0) + 4);
+    int flags = *(int *)((char *)m_target->GetEdgeControlData(0) + 4);
     if (dir != 0 || (flags & 0x80))
         a = -1;
     else if ((flags & 0x100) == 0)
@@ -52,10 +52,10 @@ void cWeaponBloodhound::CheckForTargettingChange(int a)
         a = 1;
 
     int lane;
-    if (*(int *)(t + 0x4cc) != 0)
-        lane = *(int *)(*(int *)(*(int *)(t + 0x4cc) + 0x120) + 0x3c);
+    if (m_huntTarget != 0)
+        lane = m_huntTarget->m_checkPointInfo->m_i3c;
     else
-        lane = *(int *)(*(int *)(*(int *)(t + 0x190) + 0x120) + 0x3c);
+        lane = m_target->m_checkPointInfo->m_i3c;
 
     int local_c = gpRaceData->m_numRacers;
     int cnt = gpRaceData->m_numRacers;
@@ -69,13 +69,13 @@ void cWeaponBloodhound::CheckForTargettingChange(int a)
         cnt--;
         int i = 0;
         if (pc > 0) {
-            int *racers = (int *)gpRaceData->m_racers;
+            cLegoRacer **racers = gpRaceData->m_racers;
             do {
-                int racer = racers[i];
-                if (*(int *)(*(int *)(racer + 0x120) + 0x3c) == lane) {
-                    if (racer != *(int *)(t + 0x190) && *(int *)(racer + 0xdc) == 1
-                        && ((cLegoRacer *)racer)->IsStealthy() == 0) {
-                        *(int *)(t + 0x4cc) = racer;
+                cLegoRacer *racer = racers[i];
+                if (racer->m_checkPointInfo->m_i3c == lane) {
+                    if (racer != m_target && racer->m_cameraMode == 1
+                        && racer->IsStealthy() == 0) {
+                        m_huntTarget = racer;
                         return;
                     }
                     local_c--;
