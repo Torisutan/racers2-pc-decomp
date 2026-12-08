@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:NPC.h", "opus-lead", null, "2026-12-08T05:01:48", "2026-12-08T07:31:48"]
-["src/npctext/NPCText.cpp", "opus-lead", null, "2026-12-08T05:01:41", "2026-12-08T07:31:41"]
-["src/textbox/TextBox.cpp", "opus-lead", null, "2026-12-08T05:01:45", "2026-12-08T07:31:45"]
