@@ -9,6 +9,7 @@
 // 0x00554470 is ONE object; the `((char *)g_secondaryManager)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "Secondaries.h"   // g_secondaryManager @0x00554470
 #include "String24.h"      // 24-byte name buffer + ctor 0x004a2170 -- the sprintf scratch in
+#include "MenuCtor.h"      // cMenuManager::m_activePlayers (+0x218)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
                            // cStringSelect::SetText (`sub esp,0x18` IS one String24)
 
@@ -361,7 +362,7 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     // The OG genuinely computes the COMPLEMENT (`not ecx; test cl,1`) -- see the same spelling at
     // src/nameentry/NameEntry.cpp HighlightUnderString. Bit 0 SET selects RED.
     cBGRA col;
-    if ((~*(unsigned int *)(((char *)gTheGameManager.m_menuMgr) + 0x218) & 1) == 0)
+    if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
         col = g_niceRedColour;
     else
         col = g_niceBlueColour;

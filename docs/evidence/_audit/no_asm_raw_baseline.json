@@ -103,9 +103,6 @@
    "CHARARITH": 8,
    "OFFSET": 46
   },
-  "src/menu_items/MenuItems.cpp": {
-   "CHARARITH": 1
-  },
   "src/minifigs/Minifigs.cpp": {
    "CHARARITH": 2,
    "OFFSET": 13
