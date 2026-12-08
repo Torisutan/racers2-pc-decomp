@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:CharacterBuilder.h", "opus-lead", null, "2026-12-08T04:36:20", "2026-12-08T07:06:20"]
+["src/characterbuilder/CharacterBuilder.cpp", "opus-lead", null, "2026-12-08T04:36:13", "2026-12-08T07:06:13"]
+["src/unknown/tu_004653b0.cpp", "opus-lead", null, "2026-12-08T04:36:16", "2026-12-08T07:06:16"]

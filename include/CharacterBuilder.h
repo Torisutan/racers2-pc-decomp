@@ -90,6 +90,7 @@ struct cCharacterBuilderManager {
                             //   borrow the 3D camera, set its viewport/FOV, aim it at the minifig
     void ReturnLights();    // 0x00464bb0  return 2 directional lights (@+0x2740 down) + ambient (@+0x272c/+0x2730)
     void InitScrollingState(int a, float b);  // 0x00465210  seed the part-scroll animation state fields
+    void ApplyBodyPart(struct sScrollingMenuItem &item);  // 0x004653b0 (PS2 ApplyBodyPart__24cCharacterBuilderManagerFR18sScrollingMenuItem @0x272860)
     void End();             // 0x00464700 (PS2 0x00271710)
 };
 typedef char _chk_cCharacterBuilderManager_size[(sizeof(cCharacterBuilderManager) == 0x27b4) ? 1 : -1];

@@ -511,3 +511,41 @@ void cCharacterBuilderManager::BuildScrollingMenu()
     menu->SetFont(m_font);
     menu->EndBuild();
 }
+
+// cCharacterBuilderManager::ApplyBodyPart(sScrollingMenuItem&)  (OG 0x004653b0, 0xe4; PS2 0x00272860, LR2.MAP
+// `Character Builder.cpp`) -- put the picked part on the borrowed minifig and remember the choice in the
+// head/face/torso/legs words @+0x2798..+0x27a4. item.type selects the tier, item.value is the row offset from
+// that tier's first unlocked part. PC dispatches through a 4-entry jump table, i.e. a switch (the PS2's
+// descending 3/2/1/0 if-chain is GCC's lowering of the same switch). Moved here 08.12.2026 from the orphan
+// placeholder src/unknown/tu_004653b0.cpp, whose __stdcall stand-ins were these cLegoMiniFig::Pick* methods on
+// m_miniFig (+0x271c, loaded into ecx before every call).
+void cCharacterBuilderManager::ApplyBodyPart(sScrollingMenuItem &item)
+{
+    int id;
+    switch (item.type) {
+    case 0:
+        id = m_faceBase + item.value;
+        m_miniFig->PickFace(id);
+        m_miniFig->PickExpression(0);
+        m_2798[1] = id;
+        _unk27a8 = (item.value < 5);
+        break;
+    case 1:
+        id = m_headBase + item.value;
+        m_miniFig->PickHead(id);
+        m_miniFig->PickFace(m_2798[1]);
+        m_miniFig->PickExpression(0);
+        m_2798[0] = id;
+        break;
+    case 2:
+        id = m_torsoBase + item.value;
+        m_miniFig->PickTorso(id, 0);
+        m_2798[2] = id;
+        break;
+    case 3:
+        id = m_legsBase + item.value;
+        m_miniFig->PickLegs(id);
+        m_2798[3] = id;
+        break;
+    }
+}

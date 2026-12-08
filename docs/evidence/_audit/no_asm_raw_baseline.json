@@ -146,9 +146,6 @@
   "src/uniqueblocks/UniqueModifier.cpp": {
    "OFFSET": 3
   },
-  "src/unknown/tu_004653b0.cpp": {
-   "OFFSET": 1
-  },
   "src/viz/VisualizationObjects.cpp": {
    "ASM": 21
   },
