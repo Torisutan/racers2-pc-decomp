@@ -43,7 +43,6 @@ struct cRegisterTerrain2 : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004c81b0  new(0x4af0) + cTerrain2 ctor
 };
 
-#define F(o)  (*(int *)((char *)this + (o)))
 
 extern void *operator new(unsigned int size);     // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -384,6 +383,8 @@ int cTerrain2::DataFileExists()
                        // UnloadMaterial / RemoveTerrainFromShadowList
 struct cTerrObjBase { void DeleteRenderObject(); }; // 0x004a2fe0 / 0x004aa530
 struct cTerrOccDtor { void Dtor(); };                  // 0x004d34d0 cOcclusionDeterminer::~
+#include "VertexBuffer.h"   // cVertexBuffer::Delete (slot 0)
+#include "PrimitiveBuffer.h"   // cPrimitiveBuffer::Delete (slot 0)
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 // This TU used to invent `struct cTerrMemSys { void FreeMemory(void *); }` + a FREE function
 // `cTerrMemSys *GetTerrMemSys()` for the allocator -- while the comment above already named the real
@@ -392,7 +393,6 @@ struct cTerrOccDtor { void Dtor(); };                  // 0x004d34d0 cOcclusionD
 // STATIC MEMBER, not a free function. Collapsed 2026-07-30 (alias closure).
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys 0x004a3ed0 / ::FreeMemory 0x004a4150
 struct cTerrCollSys { static void Delete(void *objRef); static void FreeMemory(void *shellRef); }; // 0x004b9870/0x004b9890
-struct cTerrSlot0   { virtual void v0() = 0; };        // vtable-slot-0 vcall view (owned render objects)
 extern void TerrFatal(const char *msg);                // 0x004ab2a0 (assert/fatal)
 
 // cTerrain2::ShutDownObject()  (OG 0x004c8fe0, 0x22a bytes; PS2 0x307840, vtable slot 7) — free every terrain
@@ -405,7 +405,7 @@ extern void TerrFatal(const char *msg);                // 0x004ab2a0 (assert/fat
 void cTerrain2::ShutDownObject()
 {
     cObject::ShutDownObject();
-    if ((*(unsigned char *)((char *)this + 8) & 1) == 0) {
+    if ((m_objControl & 1) == 0) {
         gpRenderer->RemoveTerrainFromShadowList(this);
         cOcclusionDeterminer *occ = m_occlusion;
         if (occ != 0) {
@@ -417,15 +417,16 @@ void cTerrain2::ShutDownObject()
             TerrFatal(g_terrNoCollShell54a858);
         cTerrCollSys::Delete(&m_physics->m_collObj);
         cTerrCollSys::FreeMemory(&m_collShell);
-        int *pa = (int *)((char *)this + 600);
-        int ia = 0xff;
-        do { *pa = 0; pa += 0x12; --ia; } while (ia != 0);
-        void **pb = (void **)((char *)this + 0x49c4);
-        int ib = 0x100;
-        do { ((cTerrSlot0 *)*pb)->v0(); *pb = 0; pb -= 0x12; --ib; } while (ib != 0);
+        int i;
+        for (i = 1; i < 0x100; i++)
+            m_mips[i].m_primitiveBuffer = 0;
+        for (i = 0xff; i >= 0; i--) {
+            m_mips[i].m_vertexBuffer->Delete();
+            m_mips[i].m_vertexBuffer = 0;
+        }
         gpRenderer->UnloadMaterial(m_baseMaterial);
-        ((cTerrSlot0 *)F(0x210))->v0();
-        F(0x210) = 0;
+        m_mips[0].m_primitiveBuffer->Delete();
+        m_mips[0].m_primitiveBuffer = 0;
         int ic = m_numGridBufsA - 1;
         if (ic >= 0) {
             int off = ic * 0x20;

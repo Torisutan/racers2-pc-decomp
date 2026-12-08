@@ -73,8 +73,19 @@ typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
 // Embedded terrain mip/accel record (0x48 bytes; cTerrain2::m_mips[256]). Moved here from TerrainGeneric.cpp
 // 03.12.2026. Its dtor is the thiscall sub-object cleanup 0x004a7cc0 -- an ICF-FOLD HUB it shares with
 // cRenderGroup (0x3c): DO NOT collapse it onto cRenderGroup, the 0x48 stride is load-bearing (~cTerrain2's
-// `sub edi,0x48`). ShutDownObject reaches +0x0c (an owned object, slot-0 vcall) and +0x10 of the records.
-struct sTerrMip4Accel { char _pad[0x48]; void Dtor(); };   // Dtor 0x004a7cc0 (declared-only)
+// `sub edi,0x48`). ShutDownObject (PC 0x004c8fe0 / PS2 0x307840) Delete()s +0x0c of every record and +0x10 of
+// record 0 and only nulls +0x10 of records 1..255: a per-mip vertex buffer and ONE shared index buffer. Both
+// types are cRenderGroup's at the same offsets; slot 0 = Delete() in both interfaces, and the PS2 calls go
+// through vptr +4 / +0x14, exactly where the PS2 ABI puts those two classes' vptrs.
+struct cVertexBuffer;
+struct cPrimitiveBuffer;
+struct sTerrMip4Accel {
+    char _pad00[0x0c];
+    cVertexBuffer    *m_vertexBuffer;     // +0x0c [inferred] owned per mip
+    cPrimitiveBuffer *m_primitiveBuffer;  // +0x10 [inferred] shared; record 0 owns it
+    char _pad14[0x48 - 0x14];
+    void Dtor();                          // 0x004a7cc0 (declared-only)
+};
 struct cTerrain2 : cObject, cAtomPhysics {
     sDirectoryName dataDir;                       // +0xb4  (source directory for terrain data)
     // ===== DATA +0x134..+0x4aef (03.12.2026; was `char pad134[0x4a58 - 0x134]`) =====
