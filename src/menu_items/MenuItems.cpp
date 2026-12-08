@@ -1140,11 +1140,14 @@ void cNumberSelect::FindMenuItemBounds()
     unsigned char *buf = (unsigned char *)m_buf;
     m_text->SetText(buf, 1, 0.0f);
 
+    // (width, height) size pair: same width-in-st(1)-then-popped residue as cYesNo (08.12.2026). [inferred]
     sPoint mn = m_text->position;
-    sPoint mx = m_text->position;
-    float w = m_text->cachedWidth;
-    mx.x = mx.x + w;   // `+=` and `w + mx.x` measured inert
-    float bottom = m_text->GetStringHeight() + mx.y;
+    sPoint sz;
+    sz.x = m_text->cachedWidth;
+    sPoint mx = mn;
+    mx.x += sz.x;
+    sz.y = m_text->GetStringHeight();
+    mx.y += sz.y;
 
     if (mn.x < boundsMin.x)
         boundsMin.x = mn.x;
@@ -1152,8 +1155,8 @@ void cNumberSelect::FindMenuItemBounds()
         boundsMin.y = mn.y;
     if (mx.x > boundsMax.x)
         boundsMax.x = mx.x;
-    if (bottom > boundsMax.y)
-        boundsMax.y = bottom;
+    if (mx.y > boundsMax.y)
+        boundsMax.y = mx.y;
 
     m_value = saved;
     ConvertValueToText();

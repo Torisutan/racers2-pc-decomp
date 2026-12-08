@@ -430,6 +430,7 @@
 [4307632, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:28", null]
 [4307680, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:1144 int saved = *(int *)((char *)this + 0x50);"]
 [4307680, "src/menu_items/MenuItems.cpp", "base", null, null, 97.2, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-06T18:45:57", "raw-free (ConvertValueToText rename). 95.8 -> 97.2 by declaring sPoint mn/mx = m_text->position before float w. Residual T2: OG keeps w on the x87 stack (fld [mx.x]; fadd st,st(1); ... fstp st(0)) where ours folds fadd [mem]; +=, w+mx.x inert; PS2-literal shape (pos/right locals) 72.3; mn.x+w 83.1."]
+[4307680, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T23:58:49", null]
 [4307904, "src/menu_items/MenuItems.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu_items/MenuItems.cpp:814 cStringSelect::Helper_41bbc0", "2026-11-27T09:05:49", null]
 [4307904, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:30", null]
 [4308000, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:814 (*(cTextString **)((char *)this + 0xa0))"]

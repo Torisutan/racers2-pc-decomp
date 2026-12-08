@@ -27,9 +27,9 @@ Byte-identical: **34.4 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,482 (34.4 %) | 182,444 (17.3 %) |
+| Byte-identical with the original | 2,483 (34.4 %) | 182,657 (17.3 %) |
 | Reimplemented, accepted near-match | 96 | 24,704 |
-| Written, not yet byte-identical | 688 | 319,558 |
+| Written, not yet byte-identical | 687 | 319,345 |
 | Not yet written | 3,949 | 529,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -181,7 +181,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 12/16 | 30.1 % |
-| `src/menu_items/MenuItems.cpp` | 35/46 | 44.7 % |
+| `src/menu_items/MenuItems.cpp` | 36/46 | 48.7 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 37/46 | 60.9 % |
