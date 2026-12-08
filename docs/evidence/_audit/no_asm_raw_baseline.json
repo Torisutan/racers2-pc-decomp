@@ -143,7 +143,7 @@
    "OFFSET": 9
   },
   "src/particles/Particles.cpp": {
-   "OFFSET": 4
+   "OFFSET": 1
   },
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1

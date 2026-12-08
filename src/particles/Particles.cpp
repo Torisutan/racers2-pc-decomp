@@ -156,7 +156,7 @@ extern void *operator new(unsigned int);  // engine op-new (OG FUN_004a4190)
 // class as the LoadNPCs ebp/ebx coloring floor. Logic verified against the OG disassembly.
 void cParticleManager::InitialiseObject()
 {
-    int prev = 0;
+    cParticle *prev = 0;
     ParticlePoolPreInit();
     char *pool = (char *)::operator new(0x65900);
     if (pool != 0) {
@@ -175,16 +175,16 @@ void cParticleManager::InitialiseObject()
     activeHead = 0;
     freeHead = (cParticle *)pool;
 
-    int cur = (int)pool;
-    int n = 4000;
+    cParticle *cur = (cParticle *)poolBase;
+    int i = 0;
     do {
-        *(int *)(cur + 0x60) = prev;
-        *(int *)(cur + 0x64) = cur + 0x68;
-        n--;
+        cur->prev = prev;
+        cur->next = cur + 1;
+        i++;
         prev = cur;
-        cur = cur + 0x68;
-    } while (n != 0);
-    *(int *)((char *)poolBase + 0x658fc) = 0;
+        cur++;
+    } while (i < 4000);
+    ((cParticle *)poolBase)[3999].next = 0;
 }
 
 
