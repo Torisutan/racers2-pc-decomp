@@ -54,9 +54,6 @@
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },
-  "src/explosion/ExplosionEffects.cpp": {
-   "OFFSET": 7
-  },
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
   },

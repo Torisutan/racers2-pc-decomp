@@ -91,7 +91,7 @@ struct sDebrisPosVT {
 
 extern "C" double sqrt(double x);   // intrinsic under /O2 -- compiles to a bare `fsqrt`, no call
 #pragma intrinsic(sqrt)
-extern char *gCurrentCamera;        // 0x00679ef0 (declared per-TU; the pointer type varies)
+#include "Camera.h"   // gCurrentCamera (0x00679ef0) + cCamera::m_affectsWorld (+0x1cc)
 extern float g_zero52f2f0;          // 0x0052f2f0 (= 0.0f, PoolConstants.h)
 extern float g_one52f2d0;           // 0x0052f2d0 (= 1.0f, PoolConstants.h)
 extern float g_24th532d50;          // 0x00532d50 (= 1/24, PoolConstants.cpp) -- ONE consumer file-wide:
@@ -190,15 +190,14 @@ int cExplosionFireball::Update()
 //      the `fstp st(0)`, because there the faded value is still live and must be popped.
 void cExplosionScreenFlash::Render()
 {
-    char *cam = gCurrentCamera;
-    if (*(int *)(cam + 0x1cc) == 0) {
+    if (gCurrentCamera->m_affectsWorld == 0) {
         overlay->SetVisibility(0);
         return;
     }
     if (m_hasPos != 1)
         return;
 
-    Vector p = *((sDebrisPosVT *)(cam + 0x58))->GetPosition();
+    Vector p = *gCurrentCamera->GetPosition();
     float dx = p.x - m_pos.x;
     float dy = p.y - m_pos.y;
     float dz = p.z - m_pos.z;
@@ -322,7 +321,6 @@ extern "C" double cos(double);
 void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float lifetime,
                                        int spin, int count, float scale, float spread)
 {
-    char *t = (char *)this;
     float jitter = scale * 0.2f;
     m_1d8 = 0;
 
@@ -485,18 +483,17 @@ int cExplosionBlastRing::Update()
 //      very file is the row at 0x00472ff0.
 void cExplosionBlastRing::Render()
 {
-    char *b = (char *)this;
-    int cur = *(int *)(b + 0xaac) >> 16;            // 16.16 cursor -- SIGNED (OG uses `sar`)
-    int material = (*(int **)(b + 0xab8))[cur];     // fetched ONCE per frame
+    int cur = m_cursor >> 16;                       // 16.16 cursor -- SIGNED (OG uses `sar`)
+    int material = m_materials[cur];        // fetched ONCE per frame
     float angStep = (g_pi532d3c + g_pi532d3c) * g_24th532d50;
-    float outer = *(float *)(b + 0xa9c) + *(float *)(b + 0xa94);
-    float half = g_half52f408 * *(float *)(b + 0xa98);   // OG: fld [ecx+a98] THEN fmul the pool 0.5f
+    float outer = m_width + m_radius;
+    float half = g_half52f408 * m_maxRadius;   // OG: fld [ecx+a98] THEN fmul the pool 0.5f
     Vector ring[50];
 
-    if (*(int *)(b + 0xac4) != 0)                   // a follow-target refreshes the centre in place
-        *(Vector *)(b + 0xa88) = **(const Vector **)(b + 0xac4);
+    if (m_follow != 0)                   // a follow-target refreshes the centre in place
+        m_centre = *m_follow;
 
-    Vector *centre = (Vector *)(b + 0xa88);
+    Vector *centre = &m_centre;
     float angle = g_zero52f2f0;
     Vector *p = ring;
     int i = 25;                                     // 25 angles x 2 radii = a CLOSED ring (v25 == v0)
@@ -506,8 +503,8 @@ void cExplosionBlastRing::Render()
         p[-1].y = p[-1].y;                          // so every write below is [cursor-disp] (note (3))
         *p = *centre; p++;
         float cs = cos(angle);
-        float sri = sn * *(float *)(b + 0xa94);
-        float cri = cs * *(float *)(b + 0xa94);     // the two COSINE products are SPILLED ([ebp-10]/[ebp-28])
+        float sri = sn * m_radius;
+        float cri = cs * m_radius;     // the two COSINE products are SPILLED ([ebp-10]/[ebp-28])
         p[-2].x = p[-2].x + sri;                    // while the two SINE products stay on the x87 stack, so
         p[-2].z = p[-2].z + cri;                    // four frame slots and the drain depend on this shape
         float sro = sn * outer;
@@ -520,14 +517,14 @@ void cExplosionBlastRing::Render()
     } while (i != 0);
 
     float fadeA, fadeB;
-    if (*(float *)(b + 0xa94) < half)
+    if (m_radius < half)
         fadeA = g_one52f2d0;
     else
-        fadeA = g_one52f2d0 - (*(float *)(b + 0xa94) - half) / half;
+        fadeA = g_one52f2d0 - (m_radius - half) / half;
     fadeB = fadeA = fadeA * g_255_52f89c;    // ONE x87 value, TWO frame slots (OG: fst + fstp)
 
-    cBGRA ca = *(cBGRA *)(b + 0xabc);
-    cBGRA cb = *(cBGRA *)(b + 0xac0);
+    cBGRA ca = m_colour1;
+    cBGRA cb = m_colour2;
 
     // THE CONVERSION IS BARE `fistp DWORD` (round-to-nearest), no CRT call: the dev inline FloatToInt
     // (include/FloatToInt.h). A C cast lowers to `fistp QWORD` under /QIfist on every back-end.
@@ -551,25 +548,21 @@ void cExplosionBlastRing::Render()
     cb.b = (unsigned char)(((unsigned)cb.b * (unsigned)ib) >> 8);
     cb.a = (unsigned char)(((unsigned)cb.a * (unsigned)ib) >> 8);
 
-    char *rec = b + 0x08;
+    sRenderQuad *rec = m_quads;
     Vector *src = ring + 3;
     int k = 24;
     do {
-        *(Vector *)(rec + 0x10) = src[-2];          // outer, angle k
-        *(Vector *)(rec + 0x28) = src[0];           // outer, angle k+1
-        *(Vector *)(rec + 0x40) = src[-3];          // inner, angle k
-        *(Vector *)(rec + 0x58) = src[-1];          // inner, angle k+1
-        *(int *)(rec + 0x0c) = material;
-        cBGRA *vc = (cBGRA *)(rec + 0x1c);
-        for (int j = 0; j < 4; j++) {
-            const cBGRA *pick = (j & 2) ? &ca : &cb;
-            *(int *)vc = *(const int *)pick;
-            vc = (cBGRA *)((char *)vc + 0x18);
-        }
-        int z = gpRenderer->GetZOrder((const Vector *)(rec + 0x10));
+        rec->v[0].pos = src[-2];          // outer, angle k
+        rec->v[1].pos = src[0];           // outer, angle k+1
+        rec->v[2].pos = src[-3];          // inner, angle k
+        rec->v[3].pos = src[-1];          // inner, angle k+1
+        rec->m_material = material;
+        for (int j = 0; j < 4; j++)
+            rec->v[j].colour = (j & 2) ? ca : cb;
+        int z = gpRenderer->GetZOrder(&rec->v[0].pos);
         gpRenderer->device->DrawBatch(3, 0, rec, z);
         src += 2;
-        rec += 0x70;
+        rec++;
         k--;
     } while (k != 0);
 }
