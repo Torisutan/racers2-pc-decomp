@@ -70,8 +70,7 @@
    "OFFSET": 43
   },
   "src/explosion/ExplosionManager.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 3
+   "CHARARITH": 2
   },
   "src/file/FileSupportGeneric.cpp": {
    "CHARARITH": 4,

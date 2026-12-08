@@ -14,6 +14,7 @@
 #include "Object.h"        // eObjType (the by-value type tag whose 0x00401410 ctor the OG inlines)
 #include "SoundInterface.h" // cSoundInterface::GetSoundSystem(int) @0x004af2f0
 #include "Explosion.h"
+#include "RenderObject.h"   // cRenderObject::m_model (+0x08) -- the default debris model
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
 #include "PoolConstants.h"
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
@@ -113,7 +114,7 @@ struct cExplEltPool3 {                                      // stride 0x8, capac
 // Pools 2 and 4 call their OWN out-of-line ctor (0x00473b80 / 0x00473be0) and store nothing after it.
 struct cExplEltSmokingDebris {                              // = cExplosionSmokingDebris, stride 0x1fc
     void *vtable; int field4; char _rest[0x1FC - 8 - 8];
-    void *renderObj;       // +0x1f4  the boulder this function arms
+    cBoulderObject *renderObj;   // +0x1f4  the boulder this function arms (Initialise news a cBoulderObject here)
     void *soundHandle;     // +0x1f8  the sound object the sound system hands back  [TODO T8]
     cExplEltSmokingDebris();                                // 0x00473be0
     void  ToggleDebrisObject(int on);                       // 0x00472c80
@@ -283,10 +284,6 @@ struct sExplSoundInit {
 };
 typedef char _chk_sExplSoundInit[(sizeof(sExplSoundInit) == 0x11C) ? 1 : -1];
 
-// One hop of the +0xC8 tail fetch: [renderObj+0x48] is a pointer to an object whose +8 is read. The
-// interiors of both objects are unattested, so this is a declared-only cross-TU view in the same
-// style as sExplRandomWrapper below (TODO T4).
-struct sExplDebrisLink { char _pad00[0x48]; int field48; };
 
 extern "C" int sprintf(char *buf, const char *fmt, ...);    // 0x00519f9f (the vendored CRT blob)
 
@@ -443,10 +440,10 @@ void cExplosionManager::Initialise()
 
             sprintf(GM.names.name, "Explosion Boulder %d", i);
             d->renderObj = new cBoulderObject(eObjType(8), (sInitGeneralMobile *)&GM);       // 8 << 8 = 0x800 stored by the ctor
-            ((cBoulderObject *)d->renderObj)->InitialiseObject();     // vcall slot 4
+            d->renderObj->InitialiseObject();     // vcall slot 4
             // TODO T5: the bit's name in cGeneralMobile/cObject is NOT established. It is a load/or/
             // store (0x00473835-0x00473840), not `or [mem],imm`, so write it that way.
-            *(int *)((char *)d->renderObj + 8) = *(int *)((char *)d->renderObj + 8) | 0x400000;
+            d->renderObj->m_objControl = d->renderObj->m_objControl | 0x400000;   // cObject::m_objControl (+0x08)
             d->ToggleDebrisObject(0);
 
             sExplSoundInit rec;   // the OG default-constructs rec.tag (String24) INSIDE the loop
@@ -476,11 +473,10 @@ void cExplosionManager::Initialise()
         }
 
         // +0xC8 = the default debris model, taken from element 0 of pool #4 and read through TWO
-        // pointers (a double dereference, not +0x48+8 address arithmetic). TODO T4.
+        // pointers: cObject::m_renderObject (+0x48) -> cRenderObject::m_model (+0x08).
         cExplEltSmokingDebris *d0 =
             (cExplEltSmokingDebris *)ExplosionElement(&m_smokingDebris, 0);
-        sExplDebrisLink *link = *(sExplDebrisLink **)((char *)d0->renderObj + 0x48);
-        m_debrisModel = *(cModel **)((char *)link + 8);
+        m_debrisModel = d0->renderObj->m_renderObject->m_model;
     } else {
         ReinitialiseElements(0x20, &m_fireballs);
         ReinitialiseElements(8,    &m_hotFragments);
