@@ -374,24 +374,24 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     cRandomWrapper *w;
     w = cRandomWrapper::GetRandomWrapper();
     float twoPi = g_pi532d3c + g_pi532d3c;
-    float azim = (*(int *)((char *)w + 0x48) == 0)
-               ? 0.0f : ((cRandqfloat *)w)->rand() * twoPi;
+    float azim = (w->m_randomEnabled == 0)
+               ? 0.0f : w->a0.rand() * twoPi;
     w = cRandomWrapper::GetRandomWrapper();
-    float polar = ((*(int *)((char *)w + 0x48) == 0)
-                ? 0.0f : ((cRandqfloat *)w)->rand() * spread) + g_pi532d3c;
+    float polar = ((w->m_randomEnabled == 0)
+                ? 0.0f : w->a0.rand() * spread) + g_pi532d3c;
     w = cRandomWrapper::GetRandomWrapper();
-    float jx = (*(int *)((char *)w + 0x48) == 0)
-             ? 0.0f : ((cRandqfloat *)w)->rand() * jitter;
+    float jx = (w->m_randomEnabled == 0)
+             ? 0.0f : w->a0.rand() * jitter;
     w = cRandomWrapper::GetRandomWrapper();
-    float jy = (*(int *)((char *)w + 0x48) == 0)
-             ? 0.0f : ((cRandqfloat *)w)->rand() * jitter;
+    float jy = (w->m_randomEnabled == 0)
+             ? 0.0f : w->a0.rand() * jitter;
 
     // Velocity, world space. cos() is of azim for z and of polar for y -- NOT the same argument twice,
     // and the y term negates the PRODUCT (`fchs` after the multiply, not after the cos). The x draw is
     // INLINE because the OG leaves that one on the x87 stack instead of storing it.
     char *mp = (char *)*(char **)(t + 0x1f4) + 0x58;
     w = cRandomWrapper::GetRandomWrapper();
-    float dx = ((*(int *)((char *)w + 0x48) == 0) ? 0.0f : ((cRandqfloat *)w)->rand() * jitter);
+    float dx = ((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * jitter);
     float sp = sin(polar);
     Vector vel(sin(azim) * sp * scale, -(cos(polar) * scale), cos(azim) * sp * scale);
     vel.x += dx;
@@ -405,13 +405,13 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     // inverse of the object's matrix at +0xd8. The draws run z, y, x but the vector is built (x, y, z),
     // and only the last one is consumed off the x87 stack.
     w = cRandomWrapper::GetRandomWrapper();
-    float wz = (*(int *)((char *)w + 0x48) == 0) ? 0.0f : ((cRandqfloat *)w)->rand() * g_ten52f3e4;
+    float wz = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
     w = cRandomWrapper::GetRandomWrapper();
-    float wy = (*(int *)((char *)w + 0x48) == 0) ? 0.0f : ((cRandqfloat *)w)->rand() * g_ten52f3e4;
+    float wy = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
     mp = (char *)*(char **)(t + 0x1f4) + 0x58;
     w = cRandomWrapper::GetRandomWrapper();
     *(Vector *)(mp + 0xb4) =
-        Vector((*(int *)((char *)w + 0x48) == 0) ? 0.0f : ((cRandqfloat *)w)->rand() * g_ten52f3e4,
+        Vector((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4,
                wy, wz);
     Matrix inv;
     ((sMatrixInvertVT *)&inv)->sInvert(*(sMatrixInvertVT *)(mp + 0xd8));

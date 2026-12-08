@@ -13,20 +13,12 @@
 #include "ControlInterface.h"   // cControlInterface spine (the real type @0x0054a330)
 extern cControlInterface *g_controlInterface;   // 0x0054a330  (same name+type as GameControl.h: one symbol)
 
-// Same 0x14-byte layout as Random.h's sRStreamFull (the OG symbol here is ??0sRandomStream).
-struct sRandomStream {
-    unsigned int m_mult;    // +0x00
-    unsigned int m_inc;     // +0x04
-    float        m_bias;    // +0x08
-    unsigned int m_mask;    // +0x0c
-    unsigned int m_state;   // +0x10
-    sRandomStream();   // 0x004b9940
-};
+#include "Random.h"   // cRandqfloat / cRandqUINT32 / cRandomWrapper (this TU is their LR2.MAP owner)
 
-// sRandomStream::sRandomStream()  (OG 0x004b9940, 0x37 bytes) — initialise one LCG stream: multiplier 1664525
-// (@+0), increment 0x3c6ef35f (@+4), float-scale 1.0f (@+8), mantissa mask 0x7fffff (@+0xc), then seed the
-// current value (@+0x10) from the global timing object. == the inlined per-stream init in PS2 GetRandomWrapper.
-sRandomStream::sRandomStream()
+// cRandqfloat::cRandqfloat()  (OG 0x004b9940, 0x37 bytes; PS2 __ct__11cRandqfloatFv, Random.cpp -- inlined
+// into PS2 GetRandomWrapper 0x219d90) -- multiplier 1664525, increment 0x3c6ef35f, bias 1.0f, mantissa mask
+// 0x7fffff, then seed the state from the input frame counter.
+cRandqfloat::cRandqfloat()
 {
     m_mult  = 0x19660d;
     m_inc   = 0x3c6ef35f;
@@ -36,16 +28,9 @@ sRandomStream::sRandomStream()
     m_state = g_controlInterface->GetRealTimeInputFrame();
 }
 
-// The four LCG streams owned by the singleton: 2 full (0x14 bytes, ctor 0x4b9940) then 2 short (0xc bytes, ctor
-// 0x4b9980; no float-scale/mask). Declared-only (reloc-masked ctor/dtor calls); the dtors make MSVC emit the
-// local-static atexit registration to match the OG.
-#include "Random.h"   // canonical sRStreamFull / sRStreamShort / cRandomWrapper (this TU is their LR2.MAP owner)
-
-// sRStreamShort::sRStreamShort()  (OG 0x004b9980, 0x29 bytes) — initialise one SHORT LCG stream: multiplier 1664525
-// (@+0), increment 0x3c6ef35f (@+4), then seed the current value (@+8) from the global timing object. The short
-// stream omits the full stream's float-scale/mantissa-mask (@+8/+0xc) fields. == the inlined short-stream init in
-// PS2 GetRandomWrapper (streams 2 & 3). No standalone PS2 symbol (inlined twin), like sRandomStream.
-sRStreamShort::sRStreamShort()
+// cRandqUINT32::cRandqUINT32()  (OG 0x004b9980, 0x29 bytes; PS2 __ct__12cRandqUINT32Fv, Random.cpp) -- the
+// integer stream: multiplier + increment, then the seeded state (no bias/mask pair).
+cRandqUINT32::cRandqUINT32()
 {
     m_mult  = 0x19660d;
     m_inc   = 0x3c6ef35f;

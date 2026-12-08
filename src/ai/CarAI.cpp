@@ -456,7 +456,7 @@ void cCarAIObject::UseNemesis(int fire)
         cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
         float v = -hi;
         if (random->m_randomEnabled != 0) {
-            sRStreamFull *stream = &random->a0;
+            cRandqfloat *stream = &random->a0;
             unsigned int s = stream->m_mult * stream->m_state + stream->m_inc;
             stream->m_state = s;
             union { unsigned int u; float f; } bits;

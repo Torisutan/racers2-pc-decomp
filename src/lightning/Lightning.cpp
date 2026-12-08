@@ -266,7 +266,7 @@ void cLightningThread::UpdateVertexBuffer()
 //      and brought to [0,1) by `- g_one52f2d0`. The `imul` operand order is c[5]*c[9], NOT c[9]*c[5]
 //      -- the OG loads c[5] first (`mov ecx,[eax+20]`) and multiplies BY c[9].
 //      The `add eax,20` before the [+4/+8/+12/+16] reads is the BIASED BASE POINTER (25e): the stream
-//      being used is `a1`, the SECOND sRStreamFull, at wrapper +0x14.
+//      being used is `a1`, the SECOND cRandqfloat, at wrapper +0x14.
 //  (2) THE BOLT LOOP WALKS A POINTER (`add ebx,2040`) WITH A SEPARATE COUNTER, and RE-READS `count`
 //      every iteration (27j/28a/28d + the un-hoisting lever).
 //  (3) THE PARTICLE LOOP IS A DOWN-COUNTER: `mov edx,2 / ... / dec edx / jnz`, walking `ecx` by 4 over

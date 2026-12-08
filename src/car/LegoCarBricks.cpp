@@ -287,7 +287,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
     float x = g_zero52f2f0;
     if (r->m_randomEnabled != 0) {
-        sRStreamFull &c = r->a0;
+        cRandqfloat &c = r->a0;
         unsigned int s = c.m_state * c.m_mult + c.m_inc;
         c.m_state = s;
         union { unsigned int u; float f; } bits;
@@ -303,7 +303,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     if (r->m_randomEnabled == 0) {
         y = 0.0f;
     } else {
-        sRStreamFull &c = r->a0;
+        cRandqfloat &c = r->a0;
         unsigned int s = c.m_state * c.m_mult + c.m_inc;
         c.m_state = s;
         union { unsigned int u; float f; } bits;
@@ -314,7 +314,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     r = cRandomWrapper::GetRandomWrapper();
     float z = g_zero52f2f0;
     if (r->m_randomEnabled != 0) {
-        sRStreamFull &c = r->a0;
+        cRandqfloat &c = r->a0;
         unsigned int s = c.m_state * c.m_mult + c.m_inc;
         c.m_state = s;
         union { unsigned int u; float f; } bits;

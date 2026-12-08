@@ -380,7 +380,7 @@ void cScriptActor::SetFaceTexturesRequired()
 // The engine's random wrapper (PS2 cRandomWrapper::GetRandomWrapper 0x004b99b0). Callers INLINE its LCG
 // rather than calling a Next()/Rand() method: state@+0x24 = state*mult@+0x14 + inc@+0x18, then the mantissa
 // trick (state & mask@+0x20) | bias@+0x1c reinterpreted as a float to land in [1,2).
-#include "Random.h"   // canonical cRandomWrapper / sRStreamFull (owner src/random/Random.cpp)
+#include "Random.h"   // canonical cRandomWrapper / cRandqfloat (owner src/random/Random.cpp)
 
 
 // cScriptActor::SetNextExpression(int, float)  (OG 0x0047c870, 0x89 bytes; PS2 0x002eafd0) -- queue the

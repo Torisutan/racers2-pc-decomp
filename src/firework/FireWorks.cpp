@@ -383,7 +383,7 @@ void cFireWork::SetNextTrailParticle(Vector pos)
 
     // Second SHORT stream (cRandomWrapper::b1 @+0x34), PS2 0x348750: state = inc + state * mult, assigned to
     // the member and READ BACK (as on the PS2) -- that is what splits the OG's `mov edx,[eax+4]; add ecx,edx`.
-    sRStreamShort &r = cRandomWrapper::GetRandomWrapper()->b1;
+    cRandqUINT32 &r = cRandomWrapper::GetRandomWrapper()->b1;
     r.m_state = r.m_inc + r.m_state * r.m_mult;
     unsigned int s = r.m_state;
     s = s & 0x7f;                               // masked IN PLACE, so the AND stays 32-bit

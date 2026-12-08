@@ -469,7 +469,7 @@ cTBJibber *cTextBox::GetRandomJibber(int idx, int &io)
     // The draw, INLINED from the shared pool -- GetRandomWrapper() only returns the pool pointer.
     // Stream b1 (@+0x34, the 0xc-byte short stream {multiplier +0, increment +4, STATE +8}).
     // NO MODULO: a `%`, a logical final shift or an unsigned multiply is a BEHAVIOUR change.
-    sRStreamShort *b1 = &cRandomWrapper::GetRandomWrapper()->b1;
+    cRandqUINT32 *b1 = &cRandomWrapper::GetRandomWrapper()->b1;
     b1->m_state = b1->m_state * b1->m_mult + b1->m_inc;
     int v = (int)((b1->m_state >> 8) * count) >> 24;
 

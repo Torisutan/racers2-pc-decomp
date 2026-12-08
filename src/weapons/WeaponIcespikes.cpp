@@ -41,7 +41,7 @@ extern "C" float cosf(float);
 
 // cWeaponIcespikes::m_ShardPositions -- the static shard-shape table, 16 entries of 0xc floats: the three
 // corner offsets of each shard triangle. PS2 attests the symbol name (m_ShardPositions__16cWeaponIcespikes).
-extern float m_ShardPositions[];   // 0x005741c0
+extern Vector m_ShardPositions[16][4];   // 0x005741c0  (stride 0x30: 4 Vectors per shard, 3 used)
 
 // One signed random draw in [-k, +k], with the RNG's enable flag (+0x48) short-circuiting to zero.
 // Written as ONE inline helper on purpose: the OG calls an out-of-line copy (0x0043bcb0) at three sites and
@@ -50,15 +50,20 @@ extern float m_ShardPositions[];   // 0x005741c0
 // same way.
 static inline float RandSigned(float k)
 {
-    unsigned int *s = (unsigned int *)cRandomWrapper::GetRandomWrapper();
-    if (s[0x12] == 0)
+    cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
+    if (w->m_randomEnabled == 0)
         return 0.0f;
-    unsigned int v = s[0] * s[4] + s[1];
-    s[4] = v;
-    // The stream's mask/bias pair turns the state into a float bit-pattern in [1,2) -- a REINTERPRET, not a
-    // conversion (there is no fild here).
-    unsigned int bits = (s[3] & v) | s[2];
-    float x = (*(float *)&bits - 1.0f) * k;
+    float x = w->a0.GetScaledRand(k);
+    return (x + x) - k;
+}
+
+// The corner jitter: the OG CALLS cRandqfloat::rand (0x0043bcb0) here instead of expanding the LCG.
+static inline float RandJitter(float k)
+{
+    cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
+    if (w->m_randomEnabled == 0)
+        return 0.0f;
+    float x = w->a0.rand() * k;
     return (x + x) - k;
 }
 
@@ -145,31 +150,33 @@ void cWeaponIcespikes::ShatterSpike()
     timer = 0;
     SleepWeaponCollision();
 
-    float *src = m_ShardPositions;
     for (int n = 0; n < 0x10; n++) {
         sIceShard *shard = &m_shards[n];
+        Vector *shape = m_ShardPositions[n];
         Vector *centre = &shard->m_quad.v[3].pos;
-        centre->x = src[0];
-        centre->y = src[1];
-        centre->z = src[2];
-        centre->x = centre->x + m_spikePos.x;
-        centre->y = centre->y + m_spikePos.y;
-        centre->z = centre->z + m_spikePos.z;
+        *centre = shape[0];
+        centre->x = m_spikePos.x + centre->x;
+        centre->y = m_spikePos.y + centre->y;
+        centre->z = m_spikePos.z + centre->z;
         for (int i = 0; i < 3; i++) {
-            float x, y, z;
-            if (i == 2) {
-                x = src[6]; y = src[7]; z = src[8];
-            } else if (i == 1) {
-                x = src[3]; y = src[4]; z = src[5];
-            } else {
-                x = src[0]; y = src[1]; z = src[2];
+            Vector c;
+            switch (i) {
+            case 1:
+                c = shape[1];
+                break;
+            case 2:
+                c = shape[2];
+                break;
+            default:
+                c = shape[0];
+                break;
             }
-            x = x + RandSigned(0.2f);
-            y = y + RandSigned(0.2f);
-            z = z + RandSigned(0.2f);
-            shard->m_quad.v[i].pos.x = x + m_spikePos.x;
-            shard->m_quad.v[i].pos.y = y + m_spikePos.y;
-            shard->m_quad.v[i].pos.z = z + m_spikePos.z;
+            c.x = c.x + RandJitter(0.2f);
+            c.y = c.y + RandJitter(0.2f);
+            c.z = c.z + RandJitter(0.2f);
+            shard->m_quad.v[i].pos.x = c.x + m_spikePos.x;
+            shard->m_quad.v[i].pos.y = c.y + m_spikePos.y;
+            shard->m_quad.v[i].pos.z = c.z + m_spikePos.z;
         }
         shard->m_angVel.x = RandSigned(3.0f);
         shard->m_angVel.y = RandSigned(6.0f);
@@ -177,7 +184,6 @@ void cWeaponIcespikes::ShatterSpike()
         float a = RandSigned(0.08f);
         shard->m_spinSin = sinf(a);
         shard->m_spinCos = cosf(a);
-        src = src + 0xc;
     }
 }
 
