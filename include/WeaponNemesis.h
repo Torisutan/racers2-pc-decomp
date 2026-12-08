@@ -8,6 +8,7 @@
 
 #include "LegoWeapon.h"   // cLegoWeapon base -- ShutDownObject PC 0x00451be0 (5-byte tail-jump to the folded base body 0x004bcef0), PS2 0x002e7a40
 
+#include "RenderQuad.h"   // sRenderQuad -- the 0x70 quad records (both banks)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — ShutDownObject stops 4 sounds
 extern cRenderer *gpRenderer;                               // 0x00549dfc
 
@@ -56,11 +57,15 @@ struct cWeaponNemesis : cLegoWeapon {
     int   GetObjectSize();              // 0x00486c30 (PS2 cWeaponNemesis::GetObjectSize) -- return 0x45a8
     float GetTotalWeaponEffectTime();   // 0x00486c40 (PS2 cWeaponNemesis::GetTotalWeaponEffectTime) sum of 3 static float(s)
 
-    // Own data (04.12.2026), from ShutDownObject's two unload loops and the four StopSound calls. The region
-    // +0x194..+0x32db holds the records InitialiseObject fills through its TU-local views (TODO model).
-    char           _unk194[0x32dc - 0x194];
+    // Own data (04.12.2026), from ShutDownObject's two unload loops and the four StopSound calls.
+    // The two quad banks (08.12.2026): the PS2 ctor __ct__14cWeaponNemesisFP15sInitLegoWeapon 0x002ddf10
+    // runs the sRenderQuad construction loop over EXACTLY +0x1dc..+0x32dc and +0x331c..+0x457c, and
+    // InitialiseObject (PS2 0x002de080) fills them as 7 rows x 16 and 7 rows x 6 (row strides 0x700 /
+    // 0x2a0). Dimensions from those loops; names [inferred].
+    char           _unk194[0x1dc - 0x194];
+    sRenderQuad    m_ringQuads[7][16];    // +0x1dc   material m_textures[0]
     int            m_textures[16];        // +0x32dc  texture bank (ShutDownObject unloads high index first)
-    char           _unk331c[0x457c - 0x331c];
+    sRenderQuad    m_whispQuads[7][6];    // +0x331c  material m_whispTextures[col]
     int            m_whispTextures[6];    // +0x457c  second texture bank (unloaded high index first)
     int            _unk4594;              // +0x4594
     cNemesisSound *m_sounds[4];           // +0x4598  tracking sound handles (StopSound on each at ShutDown)

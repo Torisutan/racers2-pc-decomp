@@ -144,12 +144,10 @@ struct cNemesisSoundSystem {
     virtual void vp12();
     virtual void fn34(cNemesisSFXGroup *group, cWeaponNemesis *w, int flags);  // +0x34, result DISCARDED
     virtual void vp14(); virtual void vp15(); virtual void vp16();
-    virtual int  fn44(String24 *name, cWeaponNemesis *w);                      // +0x44, returns the handle
+    virtual cNemesisSound *fn44(String24 *name, cWeaponNemesis *w);                      // +0x44, returns the handle
 };
 
 // (cNemesisSound -- the four sound handles @+0x4598..+0x45a4 -- now lives in include/WeaponNemesis.h.)
-
-#define NEMESIS_FIELD(type, off) (*(type *)((char *)this + (off)))
 
 // FLOOR (measured 2026-10-20, not blessed). Best run backend=base: 627/627 instructions,
 // skeleton 87.9 % / regnorm 87.9 % / control-flow 100.0 %, 101 changed lines, ours 2407 B vs OG
@@ -180,7 +178,7 @@ struct cNemesisSoundSystem {
 // 0x00486c60 -- there is no direct call site anywhere in .text).
 void cWeaponNemesis::InitialiseObject()
 {
-    if ((NEMESIS_FIELD(unsigned int, 8) & 0x800000) == 0) {
+    if ((m_objControl & 0x800000) == 0) {
         // 1. Two fixed-size texture-name templates, copied whole into the frame and patched IN PLACE.
         char texName[60] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
         char whispName[61] = "game data\\common\\effects\\common\\textures\\tornado\\whisp01.tga";
@@ -214,20 +212,20 @@ void cWeaponNemesis::InitialiseObject()
         static sDirectoryName SFXFile2("Game Data\\sounds\\common\\looped\\cavewind.vag");
         static sDirectoryName SFXFile3("Game Data\\sounds\\weapons\\ndissap.vag");
         static sDirectoryName SFXFile4("Game Data\\sounds\\weapons\\ndrop.vag");
-        static cNemesisSFXGroup SFXGrow(NEMESIS_FIELD(String24, 0x10), SFXName1, SFXFile1);
-        static cNemesisSFXGroup SFXLoop(NEMESIS_FIELD(String24, 0x10), SFXName2, SFXFile2);
-        static cNemesisSFXGroup SFXFade(NEMESIS_FIELD(String24, 0x10), SFXName3, SFXFile3);
-        static cNemesisSFXGroup SFXDrop(NEMESIS_FIELD(String24, 0x10), SFXName4, SFXFile4);
+        static cNemesisSFXGroup SFXGrow(m_objName, SFXName1, SFXFile1);
+        static cNemesisSFXGroup SFXLoop(m_objName, SFXName2, SFXFile2);
+        static cNemesisSFXGroup SFXFade(m_objName, SFXName3, SFXFile3);
+        static cNemesisSFXGroup SFXDrop(m_objName, SFXName4, SFXFile4);
 
         // 4. Register each group with the sound system (result discarded) and take the four handles.
         sound->fn34(&SFXGrow, this, 0);
         sound->fn34(&SFXLoop, this, 0);
         sound->fn34(&SFXFade, this, 0);
         sound->fn34(&SFXDrop, this, 0);
-        NEMESIS_FIELD(int, 0x4598) = sound->fn44(&SFXName1, this);
-        NEMESIS_FIELD(int, 0x459c) = sound->fn44(&SFXName2, this);
-        NEMESIS_FIELD(int, 0x45a0) = sound->fn44(&SFXName3, this);
-        NEMESIS_FIELD(int, 0x45a4) = sound->fn44(&SFXName4, this);
+        m_sounds[0] = sound->fn44(&SFXName1, this);
+        m_sounds[1] = sound->fn44(&SFXName2, this);
+        m_sounds[2] = sound->fn44(&SFXName3, this);
+        m_sounds[3] = sound->fn44(&SFXName4, this);
 
         // 5. Per-handle quartet; every call RE-LOADS the handle (the image reloads before each vcall).
         m_sounds[0]->fn18(1.0f, 1.0f);
@@ -254,113 +252,89 @@ void cWeaponNemesis::InitialiseObject()
     // 7. Three flag read-modify-write blocks. The bit-3 block carries the never-taken 0x02000000
     //    re-test arm (same idiom cWeaponNemesis::DeactivateWeapon already byte-matches); bits 4 and 2
     //    use the same reload/and/cmp/or/store shape without the arm.
-    unsigned int *pf = (unsigned int *)((char *)this + 8);
-    unsigned int f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
+    if ((m_objControl & 8) != 8) {
+        m_objControl |= 8;
+        if ((m_objControl & 8) == 0)
+            m_objControl |= 0x2000000;
     }
-    f = *pf;
-    if ((f & 4) != 4) {
-        f |= 4;
-        *pf = f;
-    }
-    f = *pf;
-    if ((f & 2) != 2) {
-        f |= 2;
-        *pf = f;
-    }
+    if ((m_objControl & 4) != 4)
+        m_objControl |= 4;
+    if ((m_objControl & 2) != 2)
+        m_objControl |= 2;
 
-    // 8. First colour, built byte-wise, plus the (int)0.0f whose low byte fills the second colour.
-    cNemesisColour colour;
-    colour.r = 0x30;
+    // 8. First colour, plus the (int)0.0f whose low byte fills the cleared colour.
+    cBGRA colour;
+    colour.b = 0x30;
     colour.g = 0x90;
-    colour.b = 0xff;
-    colour.a = 0xff;
-    int truncated = FloatToInt(0.0f);
-    cNemesisColour cleared;
-    cleared.a = (unsigned char)truncated;
-    cleared.r = (unsigned char)truncated;
-    cleared.g = (unsigned char)truncated;
-    cleared.b = (unsigned char)truncated;
-
-    // 9. Record pass 1: the pointer is anchored ONCE and walked 112 times; the OUTER counter lives in
-    //    memory, the inner one in a register counting down.
-    float *rec = (float *)((char *)this + 0x1fc);
-    int row = 7;
-    while (row != 0) {
-        for (int col = 16; col != 0; col--) {
-            int handle = m_textures[0];
-            rec[6] = 1.0f;
-            ((int *)rec)[-5] = handle;
-            rec[0] = 0.0f;
-            rec[12] = 0.0f;
-            rec[18] = 1.0f;
-            rec[1] = 0.0f;
-            rec[7] = 0.0f;
-            rec[13] = 1.0f;
-            rec[19] = 1.0f;
-            ((int *)rec)[-7] = 2;
-            ((int *)rec)[-1] = *(int *)&colour;
-            ((int *)rec)[5] = *(int *)&colour;
-            ((int *)rec)[11] = *(int *)&colour;
-            ((int *)rec)[17] = *(int *)&colour;
-            rec += 0x1c;
-        }
-        row--;
-    }
-
-    // 10. The 16-record pass, two stores each, from a DIFFERENT anchor (misaligned 0xC against
-    //     pass 1 -- evidence s7; reproduced, not tidied).
-    int *mid = (int *)((char *)this + 0x2c40);
-    for (int k = 16; k != 0; k--) {
-        mid[-6] = *(int *)&cleared;
-        mid[0] = *(int *)&cleared;
-        mid += 0x1c;
-    }
-
-    // 11. Record pass 2: SECOND colour, INDEXED handle, and BOTH pointer and counter in memory; the
-    //     outer step is a whole row (6 records = 0x2a0). The i==0 / i==5 arms re-store two of the
-    //     four colour slots with the cleared colour.
     colour.r = 0xff;
-    colour.g = 0x70;
-    colour.b = 0x70;
     colour.a = 0xff;
-    float *rec2 = (float *)((char *)this + 0x333c);
-    int row2 = 7;
-    while (row2 != 0) {
-        float *cur = rec2;
-        for (int col2 = 0; col2 < 6; col2++) {
-            int handle2 = m_whispTextures[col2];
-            cur[6] = 1.0f;
-            ((int *)cur)[-5] = handle2;
-            cur[0] = 0.0f;
-            cur[12] = 0.0f;
-            cur[18] = 1.0f;
-            cur[1] = 0.0f;
-            cur[7] = 0.0f;
-            cur[13] = 1.0f;
-            cur[19] = 1.0f;
-            ((int *)cur)[-7] = 2;
-            ((int *)cur)[-1] = *(int *)&colour;
-            ((int *)cur)[5] = *(int *)&colour;
-            ((int *)cur)[11] = *(int *)&colour;
-            ((int *)cur)[17] = *(int *)&colour;
-            if (col2 == 0) {
-                ((int *)cur)[-1] = *(int *)&cleared;
-                ((int *)cur)[11] = *(int *)&cleared;
-            } else if (col2 == 5) {
-                ((int *)cur)[5] = *(int *)&cleared;
-                ((int *)cur)[17] = *(int *)&cleared;
-            }
-            cur += 0x1c;
+    unsigned char zero = (unsigned char)FloatToInt(0.0f);
+    cBGRA cleared;
+    cleared.b = zero;
+    cleared.g = zero;
+    cleared.r = zero;
+    cleared.a = zero;
+
+    // 9. The 7 x 16 ring quads (PS2 0x2de080 shape: nested index loops).
+    int row, col;
+    for (row = 0; row < 7; row++) {
+        for (col = 0; col < 16; col++) {
+            sRenderQuad &q = m_ringQuads[row][col];
+            q.m_material = m_textures[0];
+            q.v[0].u = 0.0f;
+            q.v[1].u = 1.0f;
+            q.v[2].u = 0.0f;
+            q.v[3].u = 1.0f;
+            q.v[0].v = 0.0f;
+            q.v[1].v = 0.0f;
+            q.v[2].v = 1.0f;
+            q.v[3].v = 1.0f;
+            q.m_mode = 2;
+            q.v[0].colour = colour;
+            q.v[1].colour = colour;
+            q.v[2].colour = colour;
+            q.v[3].colour = colour;
         }
-        rec2 += 0xa8;
-        row2--;
+    }
+
+    // 10. The last ring row fades out at its far edge.
+    for (col = 0; col < 16; col++) {
+        m_ringQuads[6][col].v[2].colour = cleared;
+        m_ringQuads[6][col].v[3].colour = cleared;
+    }
+
+    // 11. The 7 x 6 whisp quads: second colour, per-column texture, faded side edges.
+    colour.b = 0xff;
+    colour.g = 0x70;
+    colour.r = 0x70;
+    colour.a = 0xff;
+    for (row = 0; row < 7; row++) {
+        for (col = 0; col < 6; col++) {
+            sRenderQuad &q = m_whispQuads[row][col];
+            q.m_material = m_whispTextures[col];
+            q.v[0].u = 0.0f;
+            q.v[1].u = 1.0f;
+            q.v[2].u = 0.0f;
+            q.v[3].u = 1.0f;
+            q.v[0].v = 0.0f;
+            q.v[1].v = 0.0f;
+            q.v[2].v = 1.0f;
+            q.v[3].v = 1.0f;
+            q.m_mode = 2;
+            q.v[0].colour = colour;
+            q.v[1].colour = colour;
+            q.v[2].colour = colour;
+            q.v[3].colour = colour;
+            if (col == 0) {
+                q.v[0].colour = cleared;
+                q.v[2].colour = cleared;
+            } else if (col == 5) {
+                q.v[1].colour = cleared;
+                q.v[3].colour = cleared;
+            }
+        }
     }
 
     // 12. The single epilogue's flag update: clear 0x001f6000, set 0x00008000.
-    NEMESIS_FIELD(unsigned int, 8) = (NEMESIS_FIELD(unsigned int, 8) & ~0x1f6000u) | 0x8000u;
+    m_objControl = (m_objControl & ~0x1f6000u) | 0x8000u;
 }
