@@ -164,9 +164,6 @@
   "src/weapons/WeaponCorkScrew.cpp": {
    "OFFSET": 5
   },
-  "src/weapons/WeaponIcespikes.cpp": {
-   "OFFSET": 3
-  },
   "src/weapons/WeaponNemesis.cpp": {
    "OFFSET": 5
   },

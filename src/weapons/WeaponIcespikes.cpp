@@ -141,59 +141,44 @@ int cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo *info)
 // velocity (+/-3, +/-6, +/-3) and a random spin angle of +/-0.08 stored as its sine and cosine.
 void cWeaponIcespikes::ShatterSpike()
 {
-    char *t = (char *)this;
-    *(int *)(t + 0x188) = 5;
-    *(int *)(t + 0x18c) = 0;
-    ((cLegoWeapon *)this)->SleepWeaponCollision();
+    f188 = 5;
+    timer = 0;
+    SleepWeaponCollision();
 
-    char  *rec = t + 0x198;
     float *src = m_ShardPositions;
-    int    n   = 0x10;
-    // Derived FROM rec, not recomputed from `this`: the OG stores rec to a stack slot and then does
-    // `add esi,96`, i.e. the walking pointer is rec biased by 0x60, sharing rec's induction.
-    float *p   = (float *)(rec + 0x60);
-    do {
-        p[-2] = src[0];
-        p[-1] = src[1];
-        p[0]  = src[2];
-        p[-2] = *(float *)(t + 0x9e8) + p[-2];
-        p[-1] = *(float *)(t + 0x9ec) + p[-1];
-        p[0]  = *(float *)(t + 0x9f0) + p[0];
-
-        int i = 0;
-        do {
+    for (int n = 0; n < 0x10; n++) {
+        sIceShard *shard = &m_shards[n];
+        Vector *centre = &shard->m_quad.v[3].pos;
+        centre->x = src[0];
+        centre->y = src[1];
+        centre->z = src[2];
+        centre->x = centre->x + m_spikePos.x;
+        centre->y = centre->y + m_spikePos.y;
+        centre->z = centre->z + m_spikePos.z;
+        for (int i = 0; i < 3; i++) {
             float x, y, z;
-            if (i == 1) {
-                x = src[3]; y = src[4]; z = src[5];
-            } else if (i == 2) {
+            if (i == 2) {
                 x = src[6]; y = src[7]; z = src[8];
+            } else if (i == 1) {
+                x = src[3]; y = src[4]; z = src[5];
             } else {
                 x = src[0]; y = src[1]; z = src[2];
             }
-            float dx = RandSigned(0.2f);
-            float dy = RandSigned(0.2f);
-            float dz = RandSigned(0.2f);
-            int next = i + 1;
-            float *q = (float *)(rec + 0x10 + i * 0x18);
-            float wy = *(float *)(t + 0x9ec);
-            float wz = *(float *)(t + 0x9f0);
-            q[0] = (dx + x) + *(float *)(t + 0x9e8);
-            q[1] = (dy + y) + wy;
-            q[2] = (dz + z) + wz;
-            i = next;
-        } while (i < 3);
-
-        p[4] = RandSigned(3.0f);
-        p[5] = RandSigned(6.0f);
-        p[6] = RandSigned(3.0f);
+            x = x + RandSigned(0.2f);
+            y = y + RandSigned(0.2f);
+            z = z + RandSigned(0.2f);
+            shard->m_quad.v[i].pos.x = x + m_spikePos.x;
+            shard->m_quad.v[i].pos.y = y + m_spikePos.y;
+            shard->m_quad.v[i].pos.z = z + m_spikePos.z;
+        }
+        shard->m_angVel.x = RandSigned(3.0f);
+        shard->m_angVel.y = RandSigned(6.0f);
+        shard->m_angVel.z = RandSigned(3.0f);
         float a = RandSigned(0.08f);
-        rec = rec + 0x84;
+        shard->m_spinSin = sinf(a);
+        shard->m_spinCos = cosf(a);
         src = src + 0xc;
-        n--;
-        p[7] = sinf(a);
-        p[8] = cosf(a);
-        p = p + 0x21;
-    } while (n != 0);
+    }
 }
 
 // cWeaponIcespikes::cWeaponIcespikes(sInitLegoWeapon*) -- DOCUMENTED FLOOR, models no reconstructed OG body.
