@@ -87,6 +87,7 @@ extern float g_tenth52f3c8;    // 0x0052f3c8  (= 0.1f)
 // 65536.0 -- the scale that turns a per-step fraction into a 16.16 fixed-point increment.
 extern float g_65536_5325a4;   // 0x005325a4  (= 65536.0f)
 extern float g_pt0125_531680;  // 0x00531680  (= 0.0125f = 1/80)
+extern float g_30_53156c;      // 0x0053156c  (= 30.0f)
 // cCircularThing::CalcIconPos shape constants (roles read off the formula; values not yet attested).
 extern float g_ctRadius52fa38;   // 0x0052fa38  overall radius scale
 extern float g_ctSquash52fa3c;   // 0x0052fa3c  vertical squash applied to the Y basis

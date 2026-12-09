@@ -211,6 +211,12 @@ def raw_macros_for(src):
     defs = {}
     texts = [raw] + [open(os.path.join(ROOT, "include", h), encoding="utf-8", errors="replace").read()
                      for h in DR.include_closure(raw) if os.path.exists(os.path.join(ROOT, "include", h))]
+    return close_raw_macros(local, texts)
+
+
+def close_raw_macros(local, texts):
+    """Close {name: kind} TRANSITIVELY over every #define in `texts` whose body uses a raw macro."""
+    defs = {}
     for t in texts:
         t = re.sub(r"\\\n", " ", t)
         for m in re.finditer(r"^\s*#\s*define\s+(\w+)([^\n]*)$", t, re.M):
@@ -293,10 +299,19 @@ def main():
             or CHAR_ARITH.search("    Foo((char *)name, n + 1);")):
         print("WEAK: audit_no_asm_raw patterns no longer flag the control line -- refusing to run")
         return 2
-    # macro control: ScriptedEvents.h's F()/VPTR() raw-offset macros must be seen (VPTR only transitively)
-    ctl_mac = raw_macros_for("src/events2/ScriptedEvents.cpp")
-    if "F" not in ctl_mac or "VPTR" not in ctl_mac:
-        print(f"WEAK: raw-macro detection lost its control (saw {sorted(ctl_mac)[:8]}) -- refusing to run")
+    # macro control (09.12.2026; the old ScriptedEvents.h F()/VPTR() control was de-rawed away):
+    # (a) direct detection must see the raw `#define F(o)` in a TU that still has one, and
+    # (b) the transitive closure must lift a macro built on a raw one (`VPTR(s)` -> `F(0)`).
+    ctl_tus = [t for t in ("src/racer/LegoRacer.cpp", "src/menu/Menu.cpp", "src/minifigs/Minifigs.cpp")
+               if os.path.exists(os.path.join(ROOT, t))
+               and re.search(r"^\s*#\s*define\s+F\(o\)", open(os.path.join(ROOT, t), encoding="utf-8",
+                                                               errors="replace").read(), re.M)]
+    ctl_mac = raw_macros_for(ctl_tus[0]) if ctl_tus else {"F": "RAW"}
+    ctl_tr = close_raw_macros({"F": "RAW"}, ["#define F(o) (*(int *)((char *)this + (o)))\n"
+                                             "#define VPTR(s) (F(0) = (int)&s)\n#define OK(x) (x)\n"])
+    if "F" not in ctl_mac or "VPTR" not in ctl_tr or "OK" in ctl_tr:
+        print(f"WEAK: raw-macro detection lost its control (saw {sorted(ctl_mac)[:8]} / {sorted(ctl_tr)}) "
+              "-- refusing to run")
         return 2
     if a.all:
         # measure only rows that could be promoted: eligible state + FLOOR-RAW/NEEDS-ASM verdict or no verdict

@@ -36,13 +36,8 @@ extern int vtShockwaveRing;        // 0x00533b70 (cShockwaveRing vtable @+0x5b4)
 // tools/audit_bytematch.py.)
 struct cSubShutdownV { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void Shutdown(); };
 
-// Placeholder-virtual view of the sub-object @+0x6b0; only slot 13 (+0x34) is tail-called by UseWeapon.
-struct cSub13V {
-    virtual void s0() {} virtual void s1() {} virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {} virtual void s5() {} virtual void s6() {}  virtual void s7() {}
-    virtual void s8() {} virtual void s9() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void Slot13();               // slot 13 (vtable +0x34)
-};
+#include "SoundEffect.h"   // cSoundEffect -- the three handles @+0x6b0 (UseWeapon tail-calls StartSound, slot 13)
+#include "Maths.h"         // Vector -- cShockwaveRing::sSegment, the Render overloads
 
 // Placeholder-virtual view of a car object as ShockThemCars sees it: only vtable slot 32 (+0x80) is called
 // (the car's shock/impulse handler; name [inferred]). The 32 pad slots keep that index exact.
@@ -89,8 +84,22 @@ struct cShockwaveRing : cEffectRenderer {
     cRenderGroup *m_renderGroup;        // +0x04
     int           m_texture;            // +0x08
     int           m_material;           // +0x0c
-    int           m_counter;            // +0x10  per-frame counter Update resets [inferred]
-    char          _pad14[0xf0 - 0x14];  // +0x14  (Initialise/RenderDirectly state; not yet reconstructed)
+    int           m_counter;            // +0x10  queued segments this frame; Update resets it [inferred]
+    // +0x14 the queued draws. SIZE 0xbc MEASURED (09.12.2026): Render 0x0048ad00 writes record
+    // `this + 0x14 + m_counter*0x1c` (lea eax,[ecx*8]; sub eax,ecx; lea esi,[edi+eax*4+0x14]) only while
+    // m_counter < 6, and cWeaponShockwave::UpdateObject 0x0048a2f0 / Render 0x0048a650 address the weapon's
+    // own fields from +0x670 = 0x5b4 + 0xbc on. (The old 0xf0 extent overlapped those fields.)
+    struct sSegment {                   // [inferred] record name; fields from Render 0x0048ad00's stores
+        Vector m_position;              // +0x00  <- *arg5
+        int    m_phase;                 // +0x0c  <- arg4
+        float  m_halfRadius;            // +0x10  <- arg1 * 0.5f
+        float  m_radius;                // +0x14  <- arg1
+        float  m_height;                // +0x18  <- arg2
+    } m_segments[6];                    // +0x14
+
+    // 0x0048ad00 (PS2 Render__14cShockwaveRingFfffiRC6Vector @0x2e6d40) -- queue one ring draw. Non-virtual
+    // overload of the slot-2 Render().
+    void Render(float radius, float height, float colour, int phase, const Vector &pos);
 
     // 0x0048ab80 (PS2 FillRingVertexBuffer__14cShockwaveRingFP13cVertexBufferffii @0x2e6af0) — fill the
     // ring geometry: 0x21 segments x 3 vertices. NOTE: a real __thiscall member (the call site at
@@ -114,8 +123,11 @@ struct cShockwaveParticles : cEffectRenderer {
     int        m_numParticles;          // +0x3ec
     int        m_texture;               // +0x3f0  ctor -1; InitialiseObject stores the weapon texture here too
     char       _pad3f4[0x41c - 0x3f4];  // +0x3f4  (Initialise/Update state; not yet reconstructed)
+
+    // 0x0048b2e0 (PS2 Render__19cShockwaveParticlesFR6Vector @0x2e7610) -- non-virtual overload.
+    void Render(Vector &pos);
 };
-typedef char _chk_shock_ring[(sizeof(cShockwaveRing) == 0xf0) ? 1 : -1];
+typedef char _chk_shock_ring[(sizeof(cShockwaveRing) == 0xbc) ? 1 : -1];
 typedef char _chk_shock_parts[(sizeof(cShockwaveParticles) == 0x41c) ? 1 : -1];
 
 struct cWeaponShockwave : cLegoWeapon {
@@ -132,13 +144,21 @@ struct cWeaponShockwave : cLegoWeapon {
     // Set the @+8 shutdown bit, run the cLegoWeapon base deactivate, then stop the particle sub-object @+0x194.
     void  DeactivateWeapon();           // 0x0048a2b0
     void  Render();                     // 0x0048a650 — draw the six ring segments, then the particle sub-effect
+    // 0x0048ada0 (PS2 CalculateRingColour__16cWeaponShockwaveFf @0x2e6e10); result comes back in st(0).
+    float CalculateRingColour(float radius);
 
     // ---- data (03.12.2026; offsets from the ctor 0x00489ae0 / InitialiseObject / ShutDownObject) ----
     cShockwaveParticles m_particles;    // +0x194
     int                 m_texture;      // +0x5b0  the shared shock texture (also copied to m_particles.m_texture)
     cShockwaveRing      m_ring;         // +0x5b4
-    int                 m_shockCount[3];// +0x6a4  UseWeapon zeroes all three; ShockThemCars bumps [2] [inferred]
-    int                 m_sound[3];     // +0x6b0  sound handles from the sound system (stopped in ShutDownObject)
+    // +0x670..+0x6a3 (09.12.2026): read by UpdateObject 0x0048a2f0 and Render 0x0048a650 straight off `this`.
+    float               m_ringRadius[6];// +0x670  Render passes [i] as ring radius + CalculateRingColour input [inferred]
+    int                 m_ringPhase[6]; // +0x688  Render passes [i] as the ring's int phase arg [inferred]
+    float               m_f6a0;         // +0x6a0  UpdateObject float state (fsub/fld/fstp)
+    float               m_f6a4;         // +0x6a4  UpdateObject float accumulator (fadd/fst); UseWeapon zeroes it
+    float               m_f6a8;         // +0x6a8  UpdateObject float accumulator (fadd/fst); UseWeapon zeroes it
+    int                 m_shockCount;   // +0x6ac  UseWeapon zeroes, ShockThemCars bumps, UpdateObject reads [inferred]
+    cSoundEffect       *m_sound[3];     // +0x6b0  SfxGetSound handles (InitialiseObject), removed in ShutDownObject
 };
 typedef char _chk_shockwave_size[(sizeof(cWeaponShockwave) == 0x6bc) ? 1 : -1];
 

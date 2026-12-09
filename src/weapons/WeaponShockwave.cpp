@@ -8,6 +8,11 @@
 // 0x004a2170 / 0x004a2320 live in src/file/FileSupportGeneric.cpp).
 #include "String24.h"   // String24 (24 bytes) -- the three SFXName statics + the group name fields
 #include "FileName.h"   // sFileName (128 bytes) -- the three .vag path statics
+#include "InitSoundEffect.h"  // sInitSoundEffect -- the three 0x118 SFX records (SFXCharge/SFXFire/SFXRumble)
+#include "LegoRacer.h"        // cLegoRacer::m_mobile (+0x1e8) -- Render's position chain
+#include "GenMobile.h"        // cGeneralMobile : cObject (m_renderObject +0x48)
+#include "RenderObject.h"     // cRenderObject::m_position (+0x9c)
+#include "PoolConstants.h"    // g_one52f2d0, g_half52f408, g_pt0125_531680, g_30_53156c
 
 // cWeaponShockwave::cWeaponShockwave(sInitLegoWeapon*)  (OG 0x00489ae0, 0x5c bytes; PS2 0x2e5510) — run the
 // cLegoWeapon base ctor, then install the sub-effect field/vtable inits (particles @+0x194, ring @+0x5b4),
@@ -39,10 +44,10 @@ void cWeaponShockwave::UseWeapon()
             m_objControl |= 0x2000000;
     }
     f188 = 1;
-    m_shockCount[0] = 0;
-    m_shockCount[1] = 0;
-    m_shockCount[2] = 0;
-    ((cSub13V *)m_sound[0])->Slot13();
+    m_f6a4 = 0;
+    m_f6a8 = 0;
+    m_shockCount = 0;
+    m_sound[0]->StartSound();
 }
 
 // cWeaponShockwave::ShockThemCars()  (OG 0x0048a730, 0x64 bytes) — for every car in the car list (@+0x28,
@@ -58,7 +63,7 @@ void cWeaponShockwave::ShockThemCars()
         if (car != (cCarShockV *)m_target)
             car->ApplyShock((void *)m_kind, 0, 0);
     }
-    m_shockCount[2]++;
+    m_shockCount++;
 }
 
 // cWeaponShockwave::ShutDownObject()  (OG 0x0048a1e0, 0x74 bytes) — run the cLegoWeapon base teardown, stop
@@ -68,9 +73,9 @@ void cWeaponShockwave::ShutDownObject()
 {
     cLegoWeapon::ShutDownObject();          // cLegoWeapon::ShutDownObject 0x451be0
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->SfxRemoveSound((cSoundEffect *)m_sound[2]);
-    ss->SfxRemoveSound((cSoundEffect *)m_sound[1]);
-    ss->SfxRemoveSound((cSoundEffect *)m_sound[0]);
+    ss->SfxRemoveSound(m_sound[2]);
+    ss->SfxRemoveSound(m_sound[1]);
+    ss->SfxRemoveSound(m_sound[0]);
     gpRenderer->UnloadTexture(m_texture, 1);
     // Both sub-effects are shut down through their VTABLE (`call [reg+0x10]`), so the source called
     // them through a pointer, not on the member object (VC6 binds a call on an object directly).
@@ -157,168 +162,74 @@ float cWeaponShockwave::GetTotalWeaponEffectTime()
     return m_ShockBuildTime + m_ShockFireTime;
 }
 
-// ---------------------------------------------------------------------------
-// TU-local views for cWeaponShockwave::InitialiseObject (OG 0x00489b60). They stay in the .cpp on
-// purpose: NEITHER oracle names the 0x118 group type or the sound-system / handle slots, so they
-// must not enter include/. Measurement: docs/evidence/weapons/
-// implementation-00489b60-WeaponShockwaveInitialiseObject-ev489b60-1-2026-10-20.md sections 6 + 7.
-// The in-repo precedent for this exact trio of views is src/weapons/WeaponNemesis.cpp.
-// ---------------------------------------------------------------------------
-
-// The 0x118-byte SFX "group" static. ORACLE-BACKED SIZE: LR2.MAP .bss rows 23998-24000 give
-// SFXCharge$1754 / SFXFire$1757 / SFXRumble$1760 at 0x118 each, and this body writes exactly that
-// extent (first store +0, last store +0x114, next static at +0x118). FIELD names are [inferred]:
-// no oracle names the type; they are field-for-field the sibling's cNemesisSFXGroup.
-struct cShockSFXGroup {
-    String24 racerName;       // +0x00  <- bitwise copy of the owner name (@+0x10)
-    String24 sfxName;         // +0x18  <- bitwise copy of the SFX-name static
-    sFileName sfxFile;        // +0x30  <- bitwise copy of the .vag path static
-    String24 altName;         // +0xB0  default-ctor'd, THEN assigned String24("Empty")
-    float fC8, fCC, fD0;      // +0xC8  = 1.0f, 1.0f, 1.0f
-    int iD4;                  // +0xD4  = 0
-    int iD8, iDC;             // +0xD8  = 1, 1
-    int iE0;                  // +0xE0  = 5
-    float fE4;                // +0xE4  = 30.0f
-    float fE8;                // +0xE8  = 150.0f
-    int zeroEC[11];           // +0xEC .. +0x114 = 0
-
-    // Inline so VC6 auto-inlines it at all three guard sites -- the image shows NO call to a group
-    // ctor anywhere in the body. altName is deliberately NOT in the mem-init list: the OG
-    // default-constructs it (call 0x004a2170 with ECX = group+0xB0) BEFORE the constant stores.
-    cShockSFXGroup(const String24 &name, const String24 &sfx, const sFileName &file)
-        : racerName(name), sfxName(sfx), sfxFile(file)
-    {
-        iD8 = 1;
-        iDC = 1;
-        fC8 = 1.0f;
-        fCC = 1.0f;
-        fD0 = 1.0f;
-        iD4 = 0;
-        iE0 = 5;
-        fE4 = 30.0f;
-        fE8 = 150.0f;
-        zeroEC[0] = 0;  zeroEC[1] = 0;  zeroEC[2] = 0;  zeroEC[3] = 0;  zeroEC[4] = 0;
-        zeroEC[5] = 0;  zeroEC[6] = 0;  zeroEC[7] = 0;  zeroEC[8] = 0;  zeroEC[9] = 0;
-        zeroEC[10] = 0;
-        altName = String24("Empty");
-    }
-};
-
-// The sound SYSTEM, seen through the two slots this body vcalls. Same singleton as the spine
-// cSoundInterface (getter 0x004af2f0); the repo convention for extra slots of that object is a
-// per-TU view struct, so include/SoundInterface.h (which pins only slots 7/15/16/24) stays out of
-// it. The two slot names are [inferred] positionals -- evidence gap G-SLOTNAMES.
-struct cShockSoundSystem {
-    virtual void vp00(); virtual void vp01(); virtual void vp02(); virtual void vp03();
-    virtual void vp04(); virtual void vp05(); virtual void vp06(); virtual void vp07();
-    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
-    virtual void vp12();
-    virtual void fn34(cShockSFXGroup *group, cWeaponShockwave *w, int flags);  // +0x34, result DISCARDED
-    virtual void vp14(); virtual void vp15(); virtual void vp16();
-    virtual int  fn44(String24 *name, cWeaponShockwave *w);                    // +0x44, returns the handle
-};
-
-// The three sound HANDLE objects stored at +0x6b0 / +0x6b4 / +0x6b8. Arity is from the PUSH COUNT at
-// each site (evidence section 7). The slot set +0x08 / +0x18 / +0x1c / +0x38 is exactly the
-// sibling's cNemesisSound, which is the in-repo precedent for [inferred] on this type.
-struct cShockSound {
-    virtual void vp00(); virtual void vp01();
-    virtual void fn08(int ms);            // +0x08  = 0x140 for all three handles (measured)
-    virtual void vp03(); virtual void vp04(); virtual void vp05();
-    virtual void fn18(float a, float b);  // +0x18  = 1.0f, 1.0f
-    virtual void fn1c(float a);           // +0x1c  = 1.0f
-    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
-    virtual void vp12(); virtual void vp13();
-    virtual void fn38();                  // +0x38  no args
-};
-
-// VCALL view of the ring sub-object @+0x5b4. Only SLOT 0 is dispatched here; vtable 0x00533b70
-// slot 0 = 0x0048a7a0 = cShockwaveRing::Initialise() (LR2.MAP:17550; the 2026-10-18 shok1 packet
-// settled slot0 <-> PS2 word 2 for this table). The flat cShockwaveRing in the header is the
-// DIRECT-CALL view the other bodies of this TU use, so a separate one-slot view is required.
-struct cShockwaveRingSlot0V { virtual void Initialise(); };
-
-#define SHOCK_FIELD(type, off) (*(type *)((char *)this + (off)))
-
 // cWeaponShockwave::InitialiseObject()  (OG 0x00489b60, 0x5e4 bytes, 358 instructions;
 // PS2 cWeaponShockwave::InitialiseObject() 0x002e55c0 / LR2.MAP:17542 "Weapon Shockwave.cpp".
 // The MAP 0x8AC is the PS2 size and is NOT the PC extent -- 0x5e4 is measured from the terminator
 // `ret` at 0x0048a143 + 12 NOP pad + the next 16-aligned body at 0x0048a150).
-// Sole entry: .rdata vtable vtShockwaveMain 0x00533b08 slot 4 (the pointer dword at 0x00533b18 is
-// the ONLY occurrence of 0x00489b60 image-wide -- there is no direct call site anywhere in .text).
+// Sole entry: .rdata vtable vtShockwaveMain 0x00533b08 slot 4.
 //
-// SHAPE (all measured; evidence packet sections 4/5/6/10):
+// De-rawed 09.12.2026. The 0x118 SFX "groups" are sInitSoundEffect records (InitSoundEffect.h: the
+// slot-13 SfxAddSound argument, PS2 SfxAddSound__18cPS2SoundInterfaceFP16sInitSoundEffectPvUi), the
+// three handles are cSoundEffect* from slot 17 SfxGetSound(owner, name) -- the OG pushes the name
+// first, then `this` -- and the per-handle quartet is cSoundEffect slots 6/7/2/14 (SetVol, SetPitch,
+// SetFlags, StopSound). The TU-local cShockSFXGroup / cShockSoundSystem / cShockSound views are gone.
+//
+// SHAPE (measured; evidence packet sections 4/5/6/10):
 //  (1) `sub esp,18h / push ebp / mov ebp,ecx` -- this in EBP, NO frame pointer; the one 24-byte
-//      local is the String24("Empty") temp at [esp+14h], reused by all three group blocks.
-//      Epilogue `pop edi / pop esi / pop ebx / ... / pop ebp / add esp,18h / ret`.
-//  (2) The entry guard `test [ebp+8],800000h / jne 0048a0fe` jumps PAST the three pushes and lands
-//      PAST the three pops, so both paths are balanced -- ONE if-block, not two.
-//  (3) Nine function-local statics. MSVC 6 packs their one-time flags as BITS of two bytes
-//      (0x575d08 bits 1..0x80, then 0x575ec8 bit 1); PS2 keeps one byte per object (nine .sbss
-//      `init$` rows) -- a normal PC/PS2 codegen difference, and the COUNT agrees at nine.
-//  (4) EVERY constant is an INLINE literal -- there is no .rdata pool load in this body at all.
-//  (5) NO FPU instruction executes: floats move as raw dwords (push 3F800000h /
-//      mov [g],3F800000h), so no __ftol and no fld/fistp lever is needed here (unlike the twin).
+//      local is the String24("Empty") temp, reused by all three record ctors.
+//  (2) The entry guard jumps PAST the three pushes and lands PAST the three pops -- ONE if-block.
+//  (3) Nine function-local statics; MSVC 6 packs their one-time flags as bits (PS2: nine `init$` rows).
+//  (4) The ring's Initialise is dispatched through its vtable (slot 0), so it is called through a
+//      pointer (VC6 binds a call on a member object directly) -- as ShutDownObject does.
 void cWeaponShockwave::InitialiseObject()
 {
-    if ((SHOCK_FIELD(unsigned int, 8) & 0x800000) == 0) {
-        // 1. The embedded ring sub-object, vtable slot 0.
-        ((cShockwaveRingSlot0V *)((char *)this + 0x5b4))->Initialise();
+    if ((m_objControl & 0x800000) == 0) {
+        cShockwaveRing *ring = &m_ring;
+        ring->Initialise();
 
-        // 2. One texture, stored TWICE (+0x5b0 and +0x584; both already attested by this TU ctor).
         int tex = gpRenderer->LoadTexture(
             "game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
-        SHOCK_FIELD(int, 0x5b0) = tex;
-        SHOCK_FIELD(int, 0x584) = tex;
+        m_texture = tex;
+        m_particles.m_texture = tex;
 
-        // 3. The sound system, kept live across the whole guarded block.
-        cShockSoundSystem *sound =
-            (cShockSoundSystem *)cSoundInterface::GetSoundSystem(1);
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
 
-        // 4. Nine once-only statics, in guard-bit order (1,2,4,8,0x10,0x20,0x40,0x80, then the next
-        //    guard bytes bit 1). The group ctors three members are BITWISE copies of the statics,
-        //    which is why the image shows twelve `rep movsd` and no call to a group ctor.
         static String24 SFXName1("SWCharge");
         static String24 SFXName2("SWFire");
         static String24 SFXName3("SWRumble");
         static sFileName SFXFile1("Game Data\\sounds\\weapons\\swcharge.vag");
         static sFileName SFXFile2("Game Data\\sounds\\weapons\\swfire.vag");
         static sFileName SFXFile3("Game Data\\sounds\\weapons\\swrumble.vag");
-        static cShockSFXGroup SFXCharge(SHOCK_FIELD(String24, 0x10), SFXName1, SFXFile1);
-        static cShockSFXGroup SFXFire(SHOCK_FIELD(String24, 0x10), SFXName2, SFXFile2);
-        static cShockSFXGroup SFXRumble(SHOCK_FIELD(String24, 0x10), SFXName3, SFXFile3);
+        static sInitSoundEffect SFXCharge(SFXName1, SFXFile1, m_objName, 1);
+        static sInitSoundEffect SFXFire(SFXName2, SFXFile2, m_objName, 1);
+        static sInitSoundEffect SFXRumble(SFXName3, SFXFile3, m_objName, 1);
 
-        // 5. Register each group with the sound system (result discarded), then take the handles.
-        sound->fn34(&SFXCharge, this, 0);
-        sound->fn34(&SFXFire, this, 0);
-        sound->fn34(&SFXRumble, this, 0);
-        SHOCK_FIELD(int, 0x6b0) = sound->fn44(&SFXName1, this);
-        SHOCK_FIELD(int, 0x6b4) = sound->fn44(&SFXName2, this);
-        SHOCK_FIELD(int, 0x6b8) = sound->fn44(&SFXName3, this);
+        sound->SfxAddSound(&SFXCharge, this, 0);
+        sound->SfxAddSound(&SFXFire, this, 0);
+        sound->SfxAddSound(&SFXRumble, this, 0);
+        m_sound[0] = sound->SfxGetSound(this, &SFXName1);
+        m_sound[1] = sound->SfxGetSound(this, &SFXName2);
+        m_sound[2] = sound->SfxGetSound(this, &SFXName3);
 
-        // 6. Per-handle quartet; every call RE-LOADS the handle (the image reloads before each vcall).
-        (*(cShockSound **)((char *)this + 0x6b0))->fn18(1.0f, 1.0f);
-        (*(cShockSound **)((char *)this + 0x6b0))->fn1c(1.0f);
-        (*(cShockSound **)((char *)this + 0x6b0))->fn08(0x140);
-        (*(cShockSound **)((char *)this + 0x6b0))->fn38();
-        (*(cShockSound **)((char *)this + 0x6b4))->fn18(1.0f, 1.0f);
-        (*(cShockSound **)((char *)this + 0x6b4))->fn1c(1.0f);
-        (*(cShockSound **)((char *)this + 0x6b4))->fn08(0x140);
-        (*(cShockSound **)((char *)this + 0x6b4))->fn38();
-        (*(cShockSound **)((char *)this + 0x6b8))->fn18(1.0f, 1.0f);
-        (*(cShockSound **)((char *)this + 0x6b8))->fn1c(1.0f);
-        (*(cShockSound **)((char *)this + 0x6b8))->fn08(0x140);
-        (*(cShockSound **)((char *)this + 0x6b8))->fn38();
+        m_sound[0]->SetVol(1.0f, 1.0f);
+        m_sound[0]->SetPitch(1.0f);
+        m_sound[0]->SetFlags(0x140);
+        m_sound[0]->StopSound();
+        m_sound[1]->SetVol(1.0f, 1.0f);
+        m_sound[1]->SetPitch(1.0f);
+        m_sound[1]->SetFlags(0x140);
+        m_sound[1]->StopSound();
+        m_sound[2]->SetVol(1.0f, 1.0f);
+        m_sound[2]->SetPitch(1.0f);
+        m_sound[2]->SetFlags(0x140);
+        m_sound[2]->StopSound();
     }
 
-    // 7. The base-class initialiser runs on BOTH paths (qualified call, ECX = this).
     cLegoWeapon::InitialiseObject();
 
-    // 8. Two flag read-modify-write blocks. The bit-3 block carries the never-taken 0x02000000
-    //    re-test arm -- the same redundant construct this TU DeactivateWeapon already byte-matches,
-    //    so it is written LITERALLY (write the flag, then re-test the value just written). The bit-2
-    //    block is the same reload/and/cmp/or/store shape without the arm.
-    unsigned int *pf = (unsigned int *)((char *)this + 8);
+    // Two flag read-modify-write blocks; the bit-3 block carries the never-taken 0x02000000 re-test arm
+    // (the same redundant construct DeactivateWeapon byte-matches).
+    unsigned int *pf = &m_objControl;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -332,8 +243,7 @@ void cWeaponShockwave::InitialiseObject()
         *pf = f;
     }
 
-    // 9. Zero the shock counter (the same dword ShockThemCars bumps).
-    SHOCK_FIELD(int, 0x6ac) = 0;
+    m_shockCount = 0;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -442,66 +352,31 @@ void cShockwaveRing::FillRingVertexBuffer(cVertexBuffer *vb, float radius, float
     vb->Begin(0);
 }
 
-// The three callees of cWeaponShockwave::Render, all genuinely UNROWED (checked by whatis AND by
-// grepping src/ and include/). They keep the Helper<addr> convention rather than invented names.
-struct sShockwaveOwnerView {                                     // receiver = `this`
-    float Helper48ada0(int a, int b, const Vector *v);           // 0x0048ada0, returns a float in st(0)
-};
-struct sShockwaveRingView {                                      // receiver = the ring @+0x5b4
-    void Helper48ad00(int a, int b, float f);                    // 0x0048ad00
-};
-struct sShockwaveParticlesView {                                 // receiver = the particles @+0x194
-    void Helper48b2e0(const Vector *v);                          // 0x0048b2e0
-};
-
-// The four .rdata constants the segment height uses. EXTERNS, not literals: the OG reads each one
-// separately, and literals would let MSVC fold `*0.5 + 0.5` and `*0.0125` together (the 28c/28u lever).
-extern float g_one52f2d0;      // 0x0052f2d0 (= 1.0f)
-extern float g_pt0125_531680;        // 0x00531680 (= 0.0125f)
-extern float g_half52f408;     // 0x0052f408 (= 0.5f)
-extern float g_30_53156c;        // 0x0053156c (= 30.0f)
-
-// cWeaponShockwave::Render()  (OG 0x0048a650, 0xdf = 65 insns, no padding -- the row's size was flagged
-// UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting).
-// Owner "Weapon Shockwave.cpp", read from the row.
-//
-// SHAPES PINNED FROM --dump-og:
-//  (1) THE GUARD IMMEDIATES ARE imm8, NOT imm32 -- the `cmp` is the 7-byte `83 /7 ib` form, so the
-//      values sit in the LAST byte. **They read 5 and 1, and this TU's own UseWeapon comment
-//      independently documents `+0x184 = 5` (fire state) and `+0x188 = 1` (active)** -- two sources
-//      agreeing, rather than one guess.
-//  (2) BOTH GUARDS EXIT THROUGH `pop edi / add esp,32 / ret`, skipping the ebx/ebp/esi pops: those
-//      three registers are SHRINK-WRAPPED into the body and never pushed on the guard paths (28o).
-//  (3) TWO WHOLE-VECTOR COPIES of the same source, the second with its Y raised by 1.0f -- the
-//      27v/28l/28t whole-struct-assignment lever twice over, the integer stores and float reload
-//      being the 28c/28e int-register route.
-//  (4) A DOWN-COUNTING 6-iteration loop (`mov ebx,6` / `dec ebx` / `jnz`) walking a 4-byte stride
-//      cursor at +0x670, with the ring at +0x5b4 and the particles at +0x194 -- the latter two both
-//      already documented by this TU's ctor comment.
-//  (5) 0x0048ada0 RETURNS A FLOAT: its result is `fstp`-ed into a stack slot reserved by a bare
-//      `push` and then passed on to the ring call.
+// cWeaponShockwave::Render()  (OG 0x0048a650, 0xdf = 65 insns; PS2 Render__16cWeaponShockwaveFv 0x2e64d0).
+// De-rawed 09.12.2026: the three callees are PS2-named -- CalculateRingColour(float) 0x0048ada0 (ret 4,
+// result in st(0)), cShockwaveRing::Render(float,float,float,int,const Vector&) 0x0048ad00 (ret 0x14) and
+// cShockwaveParticles::Render(Vector&) 0x0048b2e0. The six pushes the old 3+3-arg views split are 1 + 5:
+// &top, m_ringPhase[i], [radius -> CalculateRingColour], colour, height, m_ringRadius[i].
+// The source position is the racer's vehicle render object: m_target->m_mobile->m_renderObject->m_position
+// (+0x190 -> +0x1e8 -> +0x48 -> +0x9c).
+//  - Both guards exit through `pop edi / add esp,32 / ret` (ebx/ebp/esi shrink-wrapped into the body).
+//  - The pool constants are the shared .rdata floats (PoolConstants.h), read separately each time.
 void cWeaponShockwave::Render()
 {
-    if (*(int *)((char *)this + 0x184) != 5)
+    if (state != 5)
         return;
-    if (*(int *)((char *)this + 0x188) == 1)
+    if (f188 == 1)
         return;
 
-    const Vector *src =
-        (const Vector *)(*(char **)(*(char **)(*(char **)((char *)this + 0x190) + 0x1e8) + 0x48) + 156);
+    Vector pos = m_target->m_mobile->m_renderObject->m_position;
+    Vector top = pos;
+    top.y += g_one52f2d0;
 
-    Vector a = *src;
-    Vector b = *src;
-    b.y = a.y + g_one52f2d0;
+    for (int i = 0; i < 6; i++) {
+        float radius = m_ringRadius[i];
+        float height = ((radius * g_pt0125_531680) * g_half52f408 + g_half52f408) * g_30_53156c;
+        m_ring.Render(m_ringRadius[i], height, CalculateRingColour(radius), m_ringPhase[i], top);
+    }
 
-    int *cur = (int *)((char *)this + 0x670);
-    int  n   = 6;
-    do {
-        a.z = ((*(float *)cur * g_pt0125_531680) * g_half52f408 + g_half52f408) * g_30_53156c;
-        float f = ((sShockwaveOwnerView *)this)->Helper48ada0(cur[0], cur[6], &b);
-        ((sShockwaveRingView *)((char *)this + 0x5b4))->Helper48ad00(cur[0], *(int *)&a.z, f);
-        cur++;
-    } while (--n);
-
-    ((sShockwaveParticlesView *)((char *)this + 0x194))->Helper48b2e0(&a);
+    m_particles.Render(pos);
 }

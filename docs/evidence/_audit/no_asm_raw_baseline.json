@@ -130,9 +130,6 @@
   "src/water/Water.cpp": {
    "OFFSET": 11
   },
-  "src/weapons/WeaponShockwave.cpp": {
-   "OFFSET": 21
-  },
   "src/weapons/WeaponSlizer.cpp": {
    "OFFSET": 23
   }
