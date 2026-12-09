@@ -166,6 +166,17 @@ def regen_goldens(missing):
     import sqlite3, json
     import rematch_rows as RR
     out = []
+    if not missing:
+        return out
+    # SLICE DESYNC (fixed 2026-12-09): the bless below slices the OG from the whole-exe LINEAR-SWEEP listing.
+    # Where that sweep desynced (a jump table/data decoded as code just before the function) no instruction
+    # starts at pc, the slice begins 1-5 bytes in, and the rebuilt golden comes out TARGET-SHORT (14 rows on a
+    # collaborator machine: cCarBuilderManager::End 0x468e30, cWeaponIcespikes::Render 0x4864c0, ...). The
+    # owner blessed those via og_reslice.py --og-lst (or holds v1 goldens the gate validates desync-tolerantly);
+    # do the same here: re-decode such a function from its exact start and bless from that listing.
+    import match_function_2 as M
+    import og_reslice
+    starts = set(M._va_index(M.og_disasm_cached())[4])
     con = sqlite3.connect(os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite"))
     for pc, size, state, src, golden in missing:
         lab = con.execute("SELECT json FROM fn_field WHERE key=(SELECT key FROM fn WHERE pc=?) AND field='obj_label'",
@@ -177,10 +188,22 @@ def regen_goldens(missing):
         if not label:
             out.append(f"0x{pc:08x} golden NOT rebuilt (label ambiguous) -> {golden}")
             continue
+        og_lst, how = [], ""
+        if pc not in starts:
+            lst = os.path.join(ROOT, "scratch", "og_lst", f"{pc:08x}.lst")
+            os.makedirs(os.path.dirname(lst), exist_ok=True)
+            try:
+                body = og_reslice.reslice(pc, size)
+            except SystemExit:
+                out.append(f"0x{pc:08x} golden NOT rebuilt (sweep desync, og_reslice failed) -> {golden}")
+                continue
+            with open(lst, "w", encoding="utf-8") as f:
+                f.write("\n".join(body) + "\n")
+            og_lst, how = ["--og-lst", lst], " (resliced: sweep desync)"
         rc, o = py(os.path.join(HERE, "match_function_2.py"), "--src", src, "--func", label, "--og-va", f"0x{pc:x}",
-                   "--og-size", f"0x{size:x}", "--match-file", golden, "--bless", "--brief")
+                   "--og-size", f"0x{size:x}", *og_lst, "--match-file", golden, "--bless", "--brief")
         out.append(f"0x{pc:08x} golden {'rebuilt' if rc == 0 and os.path.exists(os.path.join(ROOT, golden)) else 'FAILED'}"
-                   f" -> {golden}")
+                   f"{how} -> {golden}")
     con.close()
     return out
 
