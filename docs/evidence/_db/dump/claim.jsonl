@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:PoolConstants.h", "claude-main", null, "2026-12-09T19:19:39", "2026-12-09T21:49:39"]
-["hdr:WeaponShockwave.h", "claude-main", null, "2026-12-09T19:19:36", "2026-12-09T21:49:36"]
-["src/weapons/WeaponShockwave.cpp", "claude-main", null, "2026-12-09T19:16:25", "2026-12-09T21:46:25"]
