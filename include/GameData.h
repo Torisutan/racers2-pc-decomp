@@ -59,12 +59,18 @@ struct sGameData {
     // TODO: bounded by the sound settings at +0x98; PS2 DefaultNumberOfLapsPerTrack (0x37d690, 16 ints,
     // Secondaries.cpp) is the likely default source but its copy into here is not yet located.
     int     m_laps[5][5];  // +0x2c
-    char    _pad90[0xa4 - 0x90];   // +0x90  (+0x98/+0x9c sound settings, +0xa0 sound quality: Secondaries.cpp views)
+    char    _pad90[0x98 - 0x90];   // +0x90
+    float   m_soundSetting98;      // +0x98  sound setting -> sound-system slot 26 (Secondaries.cpp); options dial 1
+    float   m_soundSetting9c;      // +0x9c  sound setting -> sound-system slot 8; options dial 2
+    int     m_soundQuality;        // +0xa0  (Secondaries.cpp)
     // ADDITIVE 27.11.2026 (Story Control.cpp raw cleanup): the run-time (merged / unlocked-worlds) lock
     // data. cStoryManager merges its save-slot copies into these (BonusVortexActivated / ActivateCheat
     // cTrackLockData::Merge on +0x220, InformRaceResult cCarLockData::Merge on +0x240). The gap below is
     // not touched by Story Control.cpp; cBestTimes follows at +0x244 (still reached by offset elsewhere).
-    char           _padA4[0xb4 - 0xa4];    // +0xa4
+    // +0xa4..+0xb0 option values the Menu.cpp option pages hand to their widgets. Names [inferred]/TODO.
+    int            m_iA4;                  // +0xa4  on/off option (CreateMenu case 0x0c)
+    int            m_playerFlagA8[2];      // +0xa8  per-player on/off option
+    int            m_iB0;                  // +0xb0  matched against the NTSC/PAL mode table (CreateMenu)
     // +0xb4  per-player controller bindings (stride 0xac). cGameManager's ctor constructs exactly two at
     //        this+0x1e4 (= +0x130 sGameData + 0xb4); cTextBox::CheckForButtonString / Menu read
     //        gpGameData + player*0xac + 0xb4. Name [inferred].

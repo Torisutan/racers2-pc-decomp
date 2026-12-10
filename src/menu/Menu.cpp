@@ -2357,7 +2357,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                                                ? 0x5302f0 : 0x5302b0));
         int n = ((sApp31View *)GetApp_49a760())->IsNTSCBuild() ? 257 : 8;   // [TODO confirm 257]
         int k = 0;
-        while (k < n && *(int *)((char *)gpGameData + 0xb0) != *(int *)&tab[k * 2]) k++;
+        while (k < n && gpGameData->m_iB0 != *(int *)&tab[k * 2]) k++;
         if (k == n) k = 0;
         int picks[12];
         for (int i = 0; i < n; i++) picks[i] = (int)tab[i * 2 + 1];   // [TODO picks bounds: OG writes ESP+0xd0..]
@@ -2370,7 +2370,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         { int item = GetMenuItem(7);
           if (!item) goto TAIL;
           sp.x = 0.5f; sp.y = 0.44f;
-          ((sOnOffV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0xa4), 1, 1); }
+          ((sOnOffV *)item)->Begin(0, sp, gpGameData->m_iA4, 1, 1); }
         goto TAIL;
     case 0x0d:
         sp.x = 0.5f; sp.y = 0.44f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
@@ -2378,7 +2378,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 9); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
-          ((sDialV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0x9c), 2,
+          ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting9c, 2,
                                   (float)F(0x1b4) + 0.06f + 0.1f + 0.06f); }
         goto TAIL;
     case 0x0e:
@@ -2387,7 +2387,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 8); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
-          ((sDialV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0x98), 1,
+          ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting98, 1,
                                   (float)F(0x1b4) + 0.06f + 0.1f + 0.06f); }
         goto TAIL;
     case 0x0f:
@@ -2424,7 +2424,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         { int item = GetMenuItem(7);
           if (!item) goto TAIL;
           sp.x = 0.5f; sp.y = 0.44f;
-          ((sOnOffV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0xa8 + 4 * (F(0x218) ^ 1 & 1)), 1, 1); }
+          ((sOnOffV *)item)->Begin(0, sp, gpGameData->m_playerFlagA8[F(0x218) ^ 1 & 1], 1, 1); }
         goto TAIL;
     case 0x13:
         ST(0x248, 0x75); fA = 0.0f; F(0x1ec) = 1;
@@ -2739,7 +2739,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         sp.x = *(float *)&F(0x1b0);
         sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;   // 0.06 + 0.1 + 0.06 (measured staging)
-        ((sDialV *)item)->Begin(0, sp, *(float *)((char *)gpGameData + 0x98), 1, 0.0f);
+        ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting98, 1, 0.0f);
         f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f52fa10;
         goto TAIL;
     }
@@ -2751,7 +2751,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         sp.x = *(float *)&F(0x1b0);
         sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;
-        ((sDialV *)item)->Begin(0, sp, *(float *)((char *)gpGameData + 0x9c), 2, 0.0f);
+        ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting9c, 2, 0.0f);
         f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f52fa10;
         goto TAIL;
     }
