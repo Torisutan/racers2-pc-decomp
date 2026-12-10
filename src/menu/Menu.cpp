@@ -1038,7 +1038,6 @@ struct cSecCtrlV  { int AreControllersPresent(int n); };  // og 0x00406cd0 (cSec
 struct cGameDataV { void SetPlayerName(const sPlayerName &n, int slot); };  // og 0x0040ad30 (sGameData::SetPlayerName; this=gGameData; disasm)
 #include "Secondaries.h"   // cSecondaryManager spine (SaveGame/LoadGame/SetMemoryCardSlot are
                           // attested + already DONE in src/secondaries/Secondaries.cpp)
-struct cLeagueV   { int SetControlsActive(int n); };      // og 0x00416fe0 (cLeagueTracks::SetControlsActive; body-identical PS2 0x335540)
 // Was a cTextString view of the same cTextString::SetText id-overload; its `int` return was discarded at both
 // call sites, so the real void-returning method is an exact fit.// og 0x004b3b10 (cTextString::SetText(int,int,float); Ghidra-named)
 struct cTextColV  { void SetColour(void *bgra); };         // og 0x004b3df0 (cTextString::SetColour; stores this+0x20c)
