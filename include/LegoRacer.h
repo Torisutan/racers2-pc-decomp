@@ -16,24 +16,6 @@ struct cGeneralMobile;
 struct Vector;
 struct Quaternion;
 
-// Placeholder-virtual VIEW of cLegoRacer's primary vtable: only the slots consumers vcall are pinned.
-// FreezeC @ idx29 (+0x74) is the control-lock slot; FreezePlayer dispatches FreezeC/FreezeA/FreezeB.
-struct cLegoRacerVT {
-    virtual void v00() {}virtual void v01() {}virtual void v02() {}virtual void v03() {}virtual void v04() {}
-    virtual void v05() {}virtual void v06() {}virtual void v07() {}virtual void v08() {}virtual void v09() {}
-    virtual void v10() {}virtual void v11() {}virtual void v12() {}virtual void v13() {}virtual void v14() {}
-    virtual void v15() {}virtual void v16() {}virtual void v17() {}virtual void v18() {}virtual void v19() {}
-    virtual void v20() {}virtual void v21() {}virtual void v22() {}virtual void v23() {}virtual void v24() {}
-    virtual void v25() {}virtual void v26() {}virtual void v27() {}virtual void v28() {}
-    virtual void FreezeC(int);   // idx 29 -> vtable +0x74  (== BonusGames' SetControlLock)
-    virtual void FreezeA();      // idx 30 -> vtable +0x78
-    virtual void FreezeB(int);   // idx 31 -> vtable +0x7c
-    // idx 32 -> vtable +0x80. The weapon-hit reaction: ProcessMessage 0x0044a280 vcalls it from four
-    // arms with (weapon id, a float, 0) -- CORK SCREW (4, 255.0f), SLIZER (5, 0.0f), BLOODHOUND
-    // (3, 170.0f), ICE SPIKE (9, 200.0f). The name is NOT recovered; the arity and the float are read
-    // off the pushes, and the third argument is 0 at every site so its type is not pinned either.
-    virtual void Slot32(int weaponId, float amount, int flags);
-};
 
 extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; interest-rating float compares)
 

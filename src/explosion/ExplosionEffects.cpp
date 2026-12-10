@@ -78,17 +78,6 @@ void cExplosionFireball::Render()
     }
 }
 
-// An object that EMBEDS a sub-object at +0x58 whose first dword is its own vptr, with slot 5 (+0x14)
-// handing back a position. The OG proves the sub-object is embedded rather than a pointer: it takes
-// the ADDRESS with `lea ecx,[base+88]` while loading the vptr with `mov eax,[base+88]` from the SAME
-// base -- a pointer member would have loaded the pointer once and used it twice.
-// **SHARED BY TWO CALLERS IN THIS TU (28n on the debris render object, 28t on the current camera):
-// same offset, same slot, same shape, so ONE declaration serves both rather than a duplicate view.**
-struct sDebrisPosVT {
-    virtual void s0(); virtual void s1(); virtual void s2();
-    virtual void s3(); virtual void s4();
-    virtual const Vector *GetPosition();   // slot 5 -> +0x14
-};
 
 extern "C" double sqrt(double x);   // intrinsic under /O2 -- compiles to a bare `fsqrt`, no call
 #pragma intrinsic(sqrt)
@@ -178,7 +167,7 @@ int cExplosionFireball::Update()
 //      INTEGERS into [ebp-20]/[ebp-16]/[ebp-12] and then `fld`s them back as floats. That is a
 //      whole-Vector assignment (27v/28l), and the int-register route is the 28c/28e lever.
 //  (2) THE CAMERA'S +0x58 IS AN EMBEDDED SUB-OBJECT, dispatched through slot 5 -- `lea ecx,[eax+88]`
-//      paired with `mov eax,[eax+88]` from the SAME base, exactly 28n's test. The sDebrisPosVT view
+//      paired with `mov eax,[eax+88]` from the SAME base, exactly 28n's test. The former sDebrisPosVT view
 //      declared above for cExplosionSmokingDebris is the same shape at the same offset and slot, so
 //      it is REUSED rather than duplicated.
 //  (3) THE LENGTH IDIOM IS ALREADY SOLVED IN THE TREE: src/camera/CinematicOperator.cpp:651 uses
@@ -226,7 +215,7 @@ void cExplosionScreenFlash::Render()
 // The OG proves it is embedded rather than a pointer: it takes the ADDRESS with `lea ecx,[eax+88]`
 // while loading the vptr with `mov eax,[eax+88]` -- both from the same base. A pointer member would
 // have loaded the pointer once instead. Slot 5 (+0x14) hands back the debris position.
-// (sDebrisPosVT is declared once, above cExplosionScreenFlash::Render, and shared by both callers.)
+// (The former sDebrisPosVT view is gone: both callers use the real classes' GetPosition.)
 
 // cExplosionSmokingDebris::Render()  (OG 0x00472490, 0x33 = 19 insns, no padding -- the row's size was
 // flagged UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting; vtable slot 2).

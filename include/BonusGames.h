@@ -85,7 +85,7 @@ extern float g_gravityMag5790cc;  // 0x005790cc  gravity magnitude (float; see L
 // cLegoRacer — the player car the bonus game freezes during transitions (cached at +0xe0). Flat spine type
 // (owner Lego Racer.cpp); StateOutro reaches the input-lock slot 29 (+0x74) via the cLegoRacerVT view's
 // FreezeC (== the old "SetControlLock"). Unified 2026-07-19.
-#include "LegoRacer.h"   // cLegoRacer (flat) + cLegoRacerVT (slot-29 = FreezeC)
+#include "LegoRacer.h"   // cLegoRacer (slot 29 = StopPlayerMoving, the control lock)
 // cNPCTextManager — the tutorial/prompt VO manager singleton (*(cNPCTextManager**)0x00554490).
 #include "NPCText.h"   // cNPCTextManager spine (StartNPCText(eNPCType,eNPCTextType,float,int) = FUN_0045faf0)
 // 0x00554490: was `g_npcTextMgr` here, a second symbol on the object NPCText.h declares as
