@@ -23,8 +23,7 @@
    "ASM": 1
   },
   "src/dinput/DInputFormat.cpp": {
-   "ASM": 13,
-   "OFFSET": 66
+   "ASM": 13
   },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1

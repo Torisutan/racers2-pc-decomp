@@ -38,7 +38,7 @@ char *BuildButtonFormat(int kind, float range)
 {
     if ((gBtnGuard & 1) == 0) {
         gBtnGuard |= 1;
-        gBtnObj = (int *)(gBtnBuf + 1);
+        gBtnObj = (int *)&gBtnBuf[1];
     }
     if ((gBtnGuard & 2) == 0) {
         gBtnGuard |= 2;
@@ -109,7 +109,7 @@ char *BuildButtonFormat(int kind, float range)
 
 // ---- POV builder (OG FUN_004eca50, 0x004eca50, 400B; [inferred]) ----
 // Structural twin of BuildButtonFormat with its own descriptor globals.
-extern "C" char          *gPovBuf;     // PTR @0x0054b10c
+extern "C" DIEFFECT          *gPovBuf;     // PTR @0x0054b10c
 extern "C" int            gPovInit;    // DAT @0x0054b110
 extern "C" unsigned char  gPovGuard;   // DAT @0x006e46b4
 extern "C" int           *gPovObj;     // DAT @0x006e4630
@@ -119,7 +119,7 @@ char *BuildPovFormat(int kind, float range)
 {
     if ((gPovGuard & 1) == 0) {
         gPovGuard |= 1;
-        gPovObj = (int *)(gPovBuf + 0x38);
+        gPovObj = (int *)&gPovBuf[1];
     }
     if ((gPovGuard & 2) == 0) {
         gPovGuard |= 2;
@@ -142,20 +142,20 @@ char *BuildPovFormat(int kind, float range)
             rep stosb
         zb:
         }
-        *(int *)(gPovBuf + 0x00) = 0x38;
-        *(int *)(gPovBuf + 0x04) = 0x12;
-        *(int *)(gPovBuf + 0x08) = -1;
-        *(int *)(gPovBuf + 0x0c) = 0;
-        *(int *)(gPovBuf + 0x10) = 10000;
-        *(int *)(gPovBuf + 0x14) = -1;
-        *(int *)(gPovBuf + 0x18) = 0;
-        *(int **)(gPovBuf + 0x24) = gPovObj2;
-        *(char **)(gPovBuf + 0x20) = &gFmtSpec;
-        *(int *)(gPovBuf + 0x1c) = kind;
-        *(int *)(gPovBuf + 0x28) = 0;
-        *(int *)(gPovBuf + 0x34) = 0;
-        *(int **)(gPovBuf + 0x30) = gPovObj;
-        *(int *)(gPovBuf + 0x2c) = 0x18;
+        gPovBuf->dwSize = 0x38;
+        gPovBuf->dwFlags = 0x12;
+        gPovBuf->dwDuration = -1;
+        gPovBuf->dwSamplePeriod = 0;
+        gPovBuf->dwGain = 10000;
+        gPovBuf->dwTriggerButton = -1;
+        gPovBuf->dwTriggerRepeatInterval = 0;
+        gPovBuf->rglDirection = (LONG *)gPovObj2;
+        gPovBuf->rgdwAxes = (DWORD *)&gFmtSpec;
+        gPovBuf->cAxes = kind;
+        gPovBuf->lpEnvelope = 0;
+        gPovBuf->dwStartDelay = 0;
+        gPovBuf->lpvTypeSpecificParams = gPovObj;
+        gPovBuf->cbTypeSpecificParams = 0x18;
         gPovObj[0] = 0;
         gPovObj[5] = 0;
         gPovObj[1] = 0;
@@ -180,14 +180,14 @@ char *BuildPovFormat(int kind, float range)
         fistp range
     }
     gPovObj[2] = *(int *)&range;
-    return gPovBuf;
+    return (char *)gPovBuf;
 }
 
 // ---- Scaled builder (OG FUN_004ed030, 0x004ed030, 531B; [inferred]) ----
 // Adds a two-sided FP clamp of p2 into [g_one52f2d0, gClampHi] whose result stays live on the x87
 // stack across the divide (FDIV ST0,ST1), then obj[3]=round((g_one52f2d0/clamped)*gScaleC*gAxisScale),
 // obj[0]=round(p3*gAxisScale). FP tail kept in one __asm block to reproduce the x87 stack usage.
-extern "C" char          *gScaledBuf;   // PTR @0x0054b124
+extern "C" DIEFFECT          *gScaledBuf;   // PTR @0x0054b124
 extern "C" int            gScaledInit;  // DAT @0x0054b128
 extern "C" unsigned char  gScaledGuard; // DAT @0x006e4569
 extern "C" int           *gScaledObj;   // DAT @0x006e4638
@@ -197,7 +197,7 @@ char *BuildScaledFormat(int kind, float p2, float p3)
 {
     if ((gScaledGuard & 1) == 0) {
         gScaledGuard |= 1;
-        gScaledObj = (int *)(gScaledBuf + 0x38);
+        gScaledObj = (int *)&gScaledBuf[1];
     }
     if ((gScaledGuard & 2) == 0) {
         gScaledGuard |= 2;
@@ -220,20 +220,20 @@ char *BuildScaledFormat(int kind, float p2, float p3)
             rep stosb
         zb:
         }
-        *(int *)(gScaledBuf + 0x00) = 0x38;
-        *(int *)(gScaledBuf + 0x04) = 0x12;
-        *(int *)(gScaledBuf + 0x08) = -1;
-        *(int *)(gScaledBuf + 0x0c) = 0;
-        *(int *)(gScaledBuf + 0x10) = 10000;
-        *(int *)(gScaledBuf + 0x14) = -1;
-        *(int *)(gScaledBuf + 0x18) = 0;
-        *(int **)(gScaledBuf + 0x24) = gScaledObj2;
-        *(char **)(gScaledBuf + 0x20) = &gFmtSpec;
-        *(int *)(gScaledBuf + 0x1c) = kind;
-        *(int *)(gScaledBuf + 0x28) = 0;
-        *(int *)(gScaledBuf + 0x34) = 0;
-        *(int **)(gScaledBuf + 0x30) = gScaledObj;
-        *(int *)(gScaledBuf + 0x2c) = 0x10;
+        gScaledBuf->dwSize = 0x38;
+        gScaledBuf->dwFlags = 0x12;
+        gScaledBuf->dwDuration = -1;
+        gScaledBuf->dwSamplePeriod = 0;
+        gScaledBuf->dwGain = 10000;
+        gScaledBuf->dwTriggerButton = -1;
+        gScaledBuf->dwTriggerRepeatInterval = 0;
+        gScaledBuf->rglDirection = (LONG *)gScaledObj2;
+        gScaledBuf->rgdwAxes = (DWORD *)&gFmtSpec;
+        gScaledBuf->cAxes = kind;
+        gScaledBuf->lpEnvelope = 0;
+        gScaledBuf->dwStartDelay = 0;
+        gScaledBuf->lpvTypeSpecificParams = gScaledObj;
+        gScaledBuf->cbTypeSpecificParams = 0x10;
         gScaledObj2[2] = 1;
         gScaledObj2[1] = 1;
         gScaledObj2[0] = 1;
@@ -275,13 +275,13 @@ char *BuildScaledFormat(int kind, float p2, float p3)
     p3 = p3 * gAxisScale;
     gScaledObj[3] = FloatToInt((g_one52f2d0 / fVar1) * gScaleC * gAxisScale);
     gScaledObj[0] = FloatToInt(p3);
-    return gScaledBuf;
+    return (char *)gScaledBuf;
 }
 
 // ---- Dual builder (OG FUN_004ed250, 0x004ed250, 717B; [inferred]) ----
 // NEAR-MATCH (documented floor) -- same x87 clamp floor class as BuildScaledFormat, but with 3 obj
 // arrays and 5 FP rounds. Reconstructed behaviorally-exact via FloatToInt.
-extern "C" char          *gDualBuf;     // PTR @0x0054b12c
+extern "C" DIEFFECT          *gDualBuf;     // PTR @0x0054b12c
 extern "C" int            gDualInit;    // DAT @0x0054b130
 extern "C" unsigned char  gDualGuard;   // DAT @0x006e45d8 (bits 1,2,4)
 extern "C" int           *gDualObj;     // DAT @0x006e47cc
@@ -292,7 +292,7 @@ char *BuildDualFormat(int kind, float p2, float p3, float p4)
 {
     if ((gDualGuard & 1) == 0) {
         gDualGuard |= 1;
-        gDualObj = (int *)(gDualBuf + 0x38);
+        gDualObj = (int *)&gDualBuf[1];
     }
     if ((gDualGuard & 2) == 0) {
         gDualGuard |= 2;
@@ -319,20 +319,20 @@ char *BuildDualFormat(int kind, float p2, float p3, float p4)
             rep stosb
         zb:
         }
-        *(int *)(gDualBuf + 0x00) = 0x38;
-        *(int *)(gDualBuf + 0x04) = 0x12;
-        *(int *)(gDualBuf + 0x08) = -1;
-        *(int *)(gDualBuf + 0x0c) = 0;
-        *(int *)(gDualBuf + 0x10) = 10000;
-        *(int *)(gDualBuf + 0x14) = -1;
-        *(int *)(gDualBuf + 0x18) = 0;
-        *(int **)(gDualBuf + 0x24) = gDualObj3;
-        *(char **)(gDualBuf + 0x20) = &gFmtSpec;
-        *(int *)(gDualBuf + 0x1c) = kind;
-        *(int *)(gDualBuf + 0x34) = 0;
-        *(int *)(gDualBuf + 0x28) = 0;
-        *(int **)(gDualBuf + 0x30) = gDualObj;
-        *(int *)(gDualBuf + 0x2c) = 0x10;
+        gDualBuf->dwSize = 0x38;
+        gDualBuf->dwFlags = 0x12;
+        gDualBuf->dwDuration = -1;
+        gDualBuf->dwSamplePeriod = 0;
+        gDualBuf->dwGain = 10000;
+        gDualBuf->dwTriggerButton = -1;
+        gDualBuf->dwTriggerRepeatInterval = 0;
+        gDualBuf->rglDirection = (LONG *)gDualObj3;
+        gDualBuf->rgdwAxes = (DWORD *)&gFmtSpec;
+        gDualBuf->cAxes = kind;
+        gDualBuf->dwStartDelay = 0;
+        gDualBuf->lpEnvelope = 0;
+        gDualBuf->lpvTypeSpecificParams = gDualObj;
+        gDualBuf->cbTypeSpecificParams = 0x10;
         gDualObj3[2] = 1;
         gDualObj3[1] = 1;
         gDualObj3[0] = 1;
@@ -363,7 +363,7 @@ char *BuildDualFormat(int kind, float p2, float p3, float p4)
         gDualObj[0] = 0;
         gDualObj[1] = 0;
         gDualObj[2] = 0;
-        *(int **)(gDualBuf + 0x28) = gDualObj2;
+        gDualBuf->lpEnvelope = (LPDIENVELOPE)gDualObj2;
         gDualObj2[0] = 0x14;
         gDualObj2[1] = 100;
         gDualObj2[2] = 100000;
@@ -380,18 +380,18 @@ char *BuildDualFormat(int kind, float p2, float p3, float p4)
     p4 = p4 * gC533c9c;
     gDualObj[0] = FloatToInt(p3);
     fVar1 = p4 * gC531678;
-    *(int *)(gDualBuf + 8) = FloatToInt(p4);
+    gDualBuf->dwDuration = FloatToInt(p4);
     p4 = p4 * gC5314b4;
     gDualObj2[2] = FloatToInt(fVar1);
     gDualObj2[4] = FloatToInt(p4);
-    return gDualBuf;
+    return (char *)gDualBuf;
 }
 
 // ---- Axis builder (OG FUN_004ec820, 0x004ec820, 555B; [inferred]) ----
 // case0 default; clamps p2/p3 to +/-0.99 (popping fcomp -- NOT the fcom-keep floor) then either a
 // magnitude path (kind!=1: obj = round(sqrt(p2^2+p3^2)*scale), obj2 = rounded components) or a
 // single-axis path (kind==1). Reconstructed via FloatToInt + SqrtF.
-extern "C" char          *gAxisBuf;     // PTR @0x0054b104
+extern "C" DIEFFECT          *gAxisBuf;     // PTR @0x0054b104
 extern "C" int            gAxisInit;    // DAT @0x0054b108
 extern "C" unsigned char  gAxisGuard;   // DAT @0x006e4568
 extern "C" int           *gAxisObj;     // DAT @0x006e456c
@@ -403,7 +403,7 @@ char *BuildAxisFormat(int kind, float p2, float p3)
 {
     if ((gAxisGuard & 1) == 0) {
         gAxisGuard |= 1;
-        gAxisObj = (int *)(gAxisBuf + 0x38);
+        gAxisObj = (int *)&gAxisBuf[1];
     }
     if ((gAxisGuard & 2) == 0) {
         gAxisGuard |= 2;
@@ -434,29 +434,29 @@ char *BuildAxisFormat(int kind, float p2, float p3)
             rep stosb
         zb:
         }
-        *(int *)(gAxisBuf + 0x00) = 0x38;
-        *(int *)(gAxisBuf + 0x04) = 0x12;
-        *(int *)(gAxisBuf + 0x08) = -1;
-        *(int *)(gAxisBuf + 0x0c) = 0;
-        *(int *)(gAxisBuf + 0x10) = 10000;
-        *(int *)(gAxisBuf + 0x14) = -1;
-        *(int *)(gAxisBuf + 0x18) = 0;
-        *(int *)(gAxisBuf + 0x28) = 0;
-        *(int *)(gAxisBuf + 0x34) = 0;
-        *(int **)(gAxisBuf + 0x30) = gAxisObj;
-        *(int *)(gAxisBuf + 0x2c) = 4;
-        *(char **)(gAxisBuf + 0x20) = &gFmtSpec;
-        *(int *)(gAxisBuf + 0x1c) = 0;
-        *(int **)(gAxisBuf + 0x24) = gAxisObj2;
+        gAxisBuf->dwSize = 0x38;
+        gAxisBuf->dwFlags = 0x12;
+        gAxisBuf->dwDuration = -1;
+        gAxisBuf->dwSamplePeriod = 0;
+        gAxisBuf->dwGain = 10000;
+        gAxisBuf->dwTriggerButton = -1;
+        gAxisBuf->dwTriggerRepeatInterval = 0;
+        gAxisBuf->lpEnvelope = 0;
+        gAxisBuf->dwStartDelay = 0;
+        gAxisBuf->lpvTypeSpecificParams = gAxisObj;
+        gAxisBuf->cbTypeSpecificParams = 4;
+        gAxisBuf->rgdwAxes = (DWORD *)&gFmtSpec;
+        gAxisBuf->cAxes = 0;
+        gAxisBuf->rglDirection = (LONG *)gAxisObj2;
     }
     if (kind == 1) {
         float t = p2 * gAxisScale;
-        *(int *)(gAxisBuf + 0x1c) = 1;
-        **(int **)(gAxisBuf + 0x24) = 0;
+        gAxisBuf->cAxes = 1;
+        *gAxisBuf->rglDirection = 0;
         *gAxisObj = FloatToInt(t);
-        return gAxisBuf;
+        return (char *)gAxisBuf;
     }
-    *(int *)(gAxisBuf + 0x1c) = kind;
+    gAxisBuf->cAxes = kind;
     float fVar1 = p2 * gAxisScale;
     float mag;
     __asm {
@@ -471,15 +471,15 @@ char *BuildAxisFormat(int kind, float p2, float p3)
     }
     *gAxisObj = FloatToInt(mag);
     p3 = p3 * gAxisScale;
-    **(int **)(gAxisBuf + 0x24) = FloatToInt(fVar1);
-    *(*(int **)(gAxisBuf + 0x24) + 1) = FloatToInt(p3);
-    return gAxisBuf;
+    gAxisBuf->rglDirection[0] = FloatToInt(fVar1);
+    gAxisBuf->rglDirection[1] = FloatToInt(p3);
+    return (char *)gAxisBuf;
 }
 
 // ---- Rel builder (OG FUN_004ecd70, 0x004ecd70, 704B; [inferred]) ----
 // Same clamp + magnitude/single-axis FP tail as BuildAxisFormat, with a 3rd obj array (obj3 at
 // buf+0x24) and its own header/obj2 defaults. Same commutative-FP + round-slot floor as axis.
-extern "C" char          *gRelBuf;      // PTR @0x0054b11c
+extern "C" DIEFFECT          *gRelBuf;      // PTR @0x0054b11c
 extern "C" int            gRelInit;     // DAT @0x0054b120
 extern "C" unsigned char  gRelGuard;    // DAT @0x006e469c (bits 1,2,4)
 extern "C" int           *gRelObj;      // DAT @0x006e4564
@@ -490,7 +490,7 @@ char *BuildRelFormat(int kind, float p2, float p3)
 {
     if ((gRelGuard & 1) == 0) {
         gRelGuard |= 1;
-        gRelObj = (int *)(gRelBuf + 0x38);
+        gRelObj = (int *)&gRelBuf[1];
     }
     if ((gRelGuard & 2) == 0) {
         gRelGuard |= 2;
@@ -525,20 +525,20 @@ char *BuildRelFormat(int kind, float p2, float p3)
             rep stosb
         zb:
         }
-        *(int *)(gRelBuf + 0x00) = 0x38;
-        *(int *)(gRelBuf + 0x04) = 0x12;
-        *(int *)(gRelBuf + 0x08) = 100000;
-        *(int *)(gRelBuf + 0x0c) = 0;
-        *(int *)(gRelBuf + 0x10) = 10000;
-        *(int *)(gRelBuf + 0x14) = -1;
-        *(int *)(gRelBuf + 0x18) = 0;
-        *(int *)(gRelBuf + 0x28) = 0;
-        *(int *)(gRelBuf + 0x34) = 0;
-        *(int **)(gRelBuf + 0x30) = gRelObj;
-        *(int *)(gRelBuf + 0x2c) = 4;
-        *(char **)(gRelBuf + 0x20) = &gFmtSpec;
-        *(int *)(gRelBuf + 0x1c) = 0;
-        *(int **)(gRelBuf + 0x24) = gRelObj3;
+        gRelBuf->dwSize = 0x38;
+        gRelBuf->dwFlags = 0x12;
+        gRelBuf->dwDuration = 100000;
+        gRelBuf->dwSamplePeriod = 0;
+        gRelBuf->dwGain = 10000;
+        gRelBuf->dwTriggerButton = -1;
+        gRelBuf->dwTriggerRepeatInterval = 0;
+        gRelBuf->lpEnvelope = 0;
+        gRelBuf->dwStartDelay = 0;
+        gRelBuf->lpvTypeSpecificParams = gRelObj;
+        gRelBuf->cbTypeSpecificParams = 4;
+        gRelBuf->rgdwAxes = (DWORD *)&gFmtSpec;
+        gRelBuf->cAxes = 0;
+        gRelBuf->rglDirection = (LONG *)gRelObj3;
         __asm {
             mov edx, 0x14
             mov ecx, 0
@@ -570,12 +570,12 @@ char *BuildRelFormat(int kind, float p2, float p3)
     }
     if (kind == 1) {
         float t = p2 * gAxisScale;
-        *(int *)(gRelBuf + 0x1c) = 1;
-        **(int **)(gRelBuf + 0x24) = 0;
+        gRelBuf->cAxes = 1;
+        *gRelBuf->rglDirection = 0;
         *gRelObj = FloatToInt(t);
-        return gRelBuf;
+        return (char *)gRelBuf;
     }
-    *(int *)(gRelBuf + 0x1c) = kind;
+    gRelBuf->cAxes = kind;
     float fVar1 = p2 * gAxisScale;
     float mag;
     __asm {
@@ -590,7 +590,7 @@ char *BuildRelFormat(int kind, float p2, float p3)
     }
     *gRelObj = FloatToInt(mag);
     p3 = p3 * gAxisScale;
-    **(int **)(gRelBuf + 0x24) = FloatToInt(fVar1);
-    *(*(int **)(gRelBuf + 0x24) + 1) = FloatToInt(p3);
-    return gRelBuf;
+    gRelBuf->rglDirection[0] = FloatToInt(fVar1);
+    gRelBuf->rglDirection[1] = FloatToInt(p3);
+    return (char *)gRelBuf;
 }
