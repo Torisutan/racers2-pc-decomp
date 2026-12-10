@@ -1017,7 +1017,6 @@ struct cRaceManager;
 // g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_menuStateObj: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 #define GDp     (*(char **)&gpGameData)                   // gGameData object pointer
-#define GM5544b0 ((char *)gTheGameManager.m_networkControl)              // menu session/state object pointer
 #define GM554474 ((char *)gTheGameManager.m_raceMgr)                   // cRaceManager singleton pointer
 
 // CALLEE ATTRIBUTION (2026-07-19, FINAL -- by PS2 BODY-CORRELATION, the correct method). Names/homes come from
@@ -1321,14 +1320,14 @@ switchD_004213b8_caseD_2:
     case 0x14:
         if (item == 0) {
             PushMenu(0x15, -1, 0);
-            *(int *)(GM5544b0 + 0x5c) = 1;
-            *(int *)(GM5544b0 + 0x60) = 0;
+            gTheGameManager.m_networkControl->m_netMode = 1;
+            gTheGameManager.m_networkControl->m_serverState = 0;
             return ret;
         }
         if (item == 1) {
             PushMenu(0x1f, -1, 0);
-            *(int *)(GM5544b0 + 0x5c) = 2;
-            *(int *)(GM5544b0 + 0x64) = 0;
+            gTheGameManager.m_networkControl->m_netMode = 2;
+            gTheGameManager.m_networkControl->m_clientState = 0;
             return ret;
         }
         bVar11 = item == 5;
@@ -1353,8 +1352,8 @@ switchD_004213b8_caseD_2:
         }
         break;
     case 0x17:
-        if (((*(int *)(GM5544b0 + 0x60) == 2) || (*(int *)(GM5544b0 + 0x64) == 4)) &&
-            (*(int *)(GM5544b0 + 0x2a84) != 0))
+        if (((gTheGameManager.m_networkControl->m_serverState == 2) || (gTheGameManager.m_networkControl->m_clientState == 4)) &&
+            (gTheGameManager.m_networkControl->m_unk2a84 != 0))
             return ret;
         switch (item) {
         case 0: gLobby->ServerStartingPreRace(); return ret;
@@ -1366,11 +1365,11 @@ switchD_004213b8_caseD_2:
             gMenuText->SetText(0xf3, 0x41, 0);
             return ret;
         case 2:
-            *(int *)(GM5544b0 + 0x2a84) = 1;
+            gTheGameManager.m_networkControl->m_unk2a84 = 1;
             SetControlsActive(0);
             return ret;
         case 5:
-            if (*(int *)(GM5544b0 + 0x5c) != 1) { gLobby->StopClient(); PopMenu(1, 1); return ret; }
+            if (gTheGameManager.m_networkControl->m_netMode != 1) { gLobby->StopClient(); PopMenu(1, 1); return ret; }
             gLobby->StopServer();
             PopMenu(1, 1);
             return ret;
@@ -1669,7 +1668,7 @@ LAB_00421d26:
         if (item == 0) {
             iVar4 = GetYesNoValue(0);
             if (iVar4 == 0) {
-                if ((gpRaceData->m_gameMode != 2) && ((gpRaceData->m_mode != 2) || (*(int *)(GM5544b0 + 0x5c) != 2))) {
+                if ((gpRaceData->m_gameMode != 2) && ((gpRaceData->m_mode != 2) || (gTheGameManager.m_networkControl->m_netMode != 2))) {
                     RestartMenu(0, 0x1b);
                     return ret;
                 }
@@ -1689,7 +1688,7 @@ LAB_00421d26:
                 }
             }
             if (gpRaceData->m_mode == 2) {
-                if (*(int *)(GM5544b0 + 0x5c) != 1) { PushMenu(0x16, -1, 0); return ret; }
+                if (gTheGameManager.m_networkControl->m_netMode != 1) { PushMenu(0x16, -1, 0); return ret; }
                 iVar4 = gLobby->StartServer();
                 if (iVar4 == 0) return ret;
                 PushMenu(0x17, -1, 0);
@@ -2260,7 +2259,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         ST(0x248, 0x65); fA = 0.0f;
         ST(0x230, 0x75); ST(0x234, 0x77);
-        if (*(int *)((char *)gTheGameManager.m_networkControl + 0x58) != 7) F(0x1f4) = 0;
+        if (gTheGameManager.m_networkControl->m_initialised != 7) F(0x1f4) = 0;
         ST(0x244, 6); ST(0x250, 0xa8);
         g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
@@ -2462,7 +2461,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         sp.x = 0.8f; sp.y = 0.78f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
         F(0x1e8) = 0;
         ST(0x248, 0xf1); fA = 0.0f;
-        if (*(int *)((char *)gTheGameManager.m_networkControl + 0x5c) == 1) { ST(0x230, 0xf2); ST(0x234, 0xf3); }
+        if (gTheGameManager.m_networkControl->m_netMode == 1) { ST(0x230, 0xf2); ST(0x234, 0xf3); }
         ST(0x238, 0xf4); ST(0x244, 6); ST(0x250, 0xa8);
         { int item = GetMenuItem(0xe);
           if (item) {
@@ -2675,7 +2674,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         char *rec;
         int   acc;
         POS_ST(0.4f, 0.36f);
-        if (!(g_p53e3c0[0] == 2 && *(int *)((char *)gTheGameManager.m_networkControl + 0x5c) == 2)) F(0x1dc) = 1;
+        if (!(g_p53e3c0[0] == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) F(0x1dc) = 1;
         edi = (~F(0x218)) & 1;
         TX(0x230)->SetText((unsigned short *)((char *)g_p53e3bc + 20 * edi + 4), 0, 0.0f);
         ST(0x250, 0xb7);
