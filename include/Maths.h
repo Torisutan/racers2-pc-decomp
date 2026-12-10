@@ -158,6 +158,15 @@ struct Quaternion {
     // CreateReorientationQuat (0x002e4cb0).
 };
 
+// cCompressedQuat -- a Quaternion packed into one dword (10:10:10:2). PS2 maths.cpp attests
+// __as__15cCompressedQuatFRC10Quaternion (0x002e4190) = PC 0x004a5380, which ends `mov eax,ecx; mov [ecx],edx;
+// ret 4` -- one dword written, `this` returned. The ghost recorder (Lego Racer.cpp) stores one per sample.
+// Field name [inferred]; no ctor (the ghost record array is plain data).
+struct cCompressedQuat {
+    unsigned m_packed;   // +0x00
+    cCompressedQuat &operator=(const Quaternion &q);   // 0x004a5380 [declared-only]
+};
+
 // Row-major 3x3. The size is PROVEN, not assumed: operator=(const Quaternion&) at PC 0x004a4d30
 // writes param_1[0]..param_1[8] CONTIGUOUSLY. A 3x4 (m[12]) would scatter its rotation part across
 // indices 0,1,2, 4,5,6, 8,9,10 instead. An earlier reconstruction called this `Matrix34 { float m[12]; }`

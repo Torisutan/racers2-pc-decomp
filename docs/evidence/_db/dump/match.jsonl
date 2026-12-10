@@ -1243,6 +1243,7 @@
 [4498880, "src/racer/LegoRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/racer/LegoRacer.cpp:233 cRacerGhostCar::ResetGhostCar", "2026-11-27T09:05:49", null]
 [4498880, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T15:27:39", null]
 [4499328, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/racer/LegoRacer.cpp:250 if (*(int *)((char *)this + 0x46530) == 1) {"]
+[4499328, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 41.1, 85.7, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T06:47:42", null]
 [4499568, "src/racer/LegoRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/racer/LegoRacer.cpp:290 cLegoRacer::GetCinematicInterestRating", "2026-11-27T09:05:49", null]
 [4499568, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T15:27:41", null]
 [4500368, "src/racer/LegoRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/racer/LegoRacer.cpp:398 cLegoRacer::RemoveSounds", "2026-11-27T09:05:49", null]

@@ -264,7 +264,7 @@ typedef char _chk_cLegoRacer_size[(sizeof(cLegoRacer) == 0x1f4) ? 1 : -1];   // 
 // Member names [inferred] from GhostLapChecker 0x0044a780 / the ctor 0x0044a590.
 struct sGhostRecord {
     float    pos[3];          // +0x00
-    unsigned normal;          // +0x0c  10:10:10:2 packed direction (0x004a5380)
+    cCompressedQuat dir;      // +0x0c  packed orientation (cCompressedQuat::operator= 0x004a5380)
 };
 struct cRacerGhostCar {
     int          m_state;           // +0x00  header: 1 = slot holds a stored lap

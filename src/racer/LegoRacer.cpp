@@ -186,7 +186,6 @@ extern "C" void *memcpy(void *dst, const void *src, unsigned int n);   // ghost-
 
 // Pack a direction vector (4 floats @src) into a 10:10:10:2 uint @dst -- the ghost record's normal slot.
 // FP helper (float*round+bit-pack), declared-only cross-call. OG 0x004a5380, __thiscall(uint* this, float*).
-struct sGhostNormalPack { void Pack(float *src); };   // 0x004a5380
 
 // cRacerGhostCar (the per-racer ghost-recording helper, same Lego Racer.cpp TU) is modelled in
 // include/LegoRacer.h since 30.11.2026.
@@ -234,35 +233,31 @@ void cRacerGhostCar::ResetGhostCar(cLegoRacer *racer)
 // per-frame counters (@+4/+8/+0xc). NOTE: the FUN_004a5380 call args are resolved against the OG skeleton.
 void cRacerGhostCar::GhostLapChecker(int store)
 {
-    if (*(int *)((char *)this + 0x46530) == 1) {
-        unsigned lap = *(unsigned *)((char *)this + 8) % 3;
-        *(unsigned *)((char *)this + 0x10) = lap;
-        if (lap == 0)
-            *(int *)((char *)this + 0x10) = 3;
-        unsigned idx = *(unsigned *)((char *)this + 0xc);
-        int obj = (int)gpRaceData->m_racers[*(int *)((char *)this + 0x46534)];
-        int *ghost = *(int **)(obj + 0x11c);
+    if (m_mode == 1) {
+        m_lap = m_frameCount % 3;
+        if (m_lap == 0)
+            m_lap = 3;
+        unsigned idx = m_writeIndex;
+        cRacerGhostCar *ghost = gpRaceData->m_racers[m_raceIndex]->m_ghostCar;
         if (idx < 18000) {
-            *(unsigned *)((char *)this + 4) = idx;
-            int *rec = (int *)((char *)this + idx * 0x10 + 0x14);
-            int *src = (int *)((char *)this + 0x46514);
-            rec[0] = src[0];
-            rec[1] = src[1];
-            rec[2] = src[2];
-            unsigned i2 = *(unsigned *)((char *)this + 0xc);
-            ((sGhostNormalPack *)((char *)this + (i2 + 2) * 0x10))->Pack((float *)((char *)this + 0x46520));
+            m_numRecords = idx;
+            sGhostRecord *rec = &m_records[idx];
+            rec->pos[0] = m_samplePos.x;
+            rec->pos[1] = m_samplePos.y;
+            rec->pos[2] = m_samplePos.z;
+            m_records[m_writeIndex].dir = m_sampleDir;
             if (store == 1) {
-                memcpy((char *)(ghost + 5), (char *)this + 0x14, 288000);
-                ghost[1] = *(int *)((char *)this + 4);
-                ghost[4] = *(int *)((char *)this + 0x10);
+                memcpy(ghost->m_records, m_records, sizeof(m_records));
+                ghost->m_numRecords = m_numRecords;
+                ghost->m_lap = m_lap;
             }
         }
-        *ghost = 1;
-        ghost[2] = 0;
-        ghost[3] = 0;
-        *(int *)((char *)this + 4) = 0;
-        *(int *)((char *)this + 8) = 0;
-        *(int *)((char *)this + 0xc) = 0;
+        ghost->m_state = 1;
+        ghost->m_frameCount = 0;
+        ghost->m_writeIndex = 0;
+        m_numRecords = 0;
+        m_frameCount = 0;
+        m_writeIndex = 0;
     }
 }
 
