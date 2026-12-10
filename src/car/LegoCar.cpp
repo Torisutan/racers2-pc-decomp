@@ -1274,71 +1274,71 @@ struct cGravitySource {
 //  * OTHERWISE: hand off to the base cMobilePhysics::StandardPreparePhysics.
 int cLegoCar::PreparePhysics()
 {
-    char *t = (char *)this;
-    char *racer = *(char **)(t + 0x1bc);
-    *(short *)(racer + 0xf4) = 0;
-    *(int *)(racer + 0xe8) = 0x3f800000;
-    *(int *)(racer + 0xe4) = 0x3f800000;
+    cLegoRacer *racer = this->racer;
+    racer->m_surfaceFX.m_surfaceId = 0;
+    racer->m_surfaceFX.m_f04 = 1.0f;
+    racer->m_surfaceFX.m_f00 = 1.0f;
 
-    racer = *(char **)(t + 0x1bc);
-    if ((*(unsigned char *)(racer + 0xd8) & 4) != 0) {
-        float grip = *(float *)(racer + 0xfc);
-        char **wheel = (char **)(t + 0x1c0);
+    racer = this->racer;
+    if ((racer->m_flags & 4) != 0) {
+        float grip = racer->m_magnaTrack.m_strength;
+        cLegoWheel **wheel = wheels;
         float nx = 0.0f;
         float ny = 1.0f;
         float nz = 0.0f;
         int hits = 0;
         int n = 4;
         do {
-            char *w = *wheel;
-            if (*(int *)(w + 0x2ac) != 0) {
-                nx = nx + *(float *)(w + 0x240);
+            cLegoWheel *w = *wheel;
+            if (w->m_i2ac != 0) {
+                // +0x240..+0x248: a cWheel-own Vector (contact normal); cWheel past +0x18c is unmodelled.
+                nx = nx + *(float *)((char *)w + 0x240);
                 hits = hits + 1;
-                ny = ny + *(float *)(w + 0x244);
-                nz = nz + *(float *)(w + 0x248);
+                ny = ny + *(float *)((char *)w + 0x244);
+                nz = nz + *(float *)((char *)w + 0x248);
             }
             wheel++;
             n--;
         } while (n != 0);
 
         if (hits == 0) {
-            nx = *(float *)(racer + 0x104);
-            ny = *(float *)(racer + 0x108);
-            nz = *(float *)(racer + 0x10c);
+            nx = racer->m_magnaTrack.m_up.x;
+            ny = racer->m_magnaTrack.m_up.y;
+            nz = racer->m_magnaTrack.m_up.z;
         } else if (1 < hits) {
             ((Vector *)&nx)->Normalise();
         }
 
-        racer = *(char **)(t + 0x1bc);
-        *(float *)(racer + 0x104) = nx;
-        *(float *)(racer + 0x108) = ny;
-        *(float *)(racer + 0x10c) = nz;
+        racer = this->racer;
+        racer->m_magnaTrack.m_up.x = nx;
+        racer->m_magnaTrack.m_up.y = ny;
+        racer->m_magnaTrack.m_up.z = nz;
 
-        *(float *)(t + 0x160) = g_physScale579118 * *(float *)(t + 0x10c);
-        *(float *)(t + 0x164) = g_physScale579118 * *(float *)(t + 0x110);
-        *(float *)(t + 0x168) = g_physScale579118 * *(float *)(t + 0x114);
-        *(float *)(t + 0x154) = g_physScale579118 * *(float *)(t + 0x100);
-        *(float *)(t + 0x158) = g_physScale579118 * *(float *)(t + 0x104);
-        *(float *)(t + 0x15c) = g_physScale579118 * *(float *)(t + 0x108);
+        m_accum108.x = g_physScale579118 * m_angMomentum.x;
+        m_accum108.y = g_physScale579118 * m_angMomentum.y;
+        m_accum108.z = g_physScale579118 * m_angMomentum.z;
+        m_accumFC.x = g_physScale579118 * m_linMomentum.x;
+        m_accumFC.y = g_physScale579118 * m_linMomentum.y;
+        m_accumFC.z = g_physScale579118 * m_linMomentum.z;
 
-        float g = g_gravityMag5790cc * *(float *)(t + 0x178);
+        float g = g_gravityMag5790cc * m_mass;
         float along = g * grip;
-        *(float *)(t + 0x154) = along * nx + *(float *)(t + 0x154);
-        *(float *)(t + 0x158) = ny * along + *(float *)(t + 0x158);
-        *(float *)(t + 0x15c) = along * nz + *(float *)(t + 0x15c);
-        *(float *)(t + 0x158) = (g_one52f2d0 - grip) * g + *(float *)(t + 0x158);
+        m_accumFC.x = along * nx + m_accumFC.x;
+        m_accumFC.y = ny * along + m_accumFC.y;
+        m_accumFC.z = along * nz + m_accumFC.z;
+        m_accumFC.y = (g_one52f2d0 - grip) * g + m_accumFC.y;
         return 0;
     }
 
-    if (gTheGameManager.m_gameMode == 6 && *(int *)(racer + 0x58) == 0) {
-        *(float *)(t + 0x160) = g_physScale579118 * *(float *)(t + 0x10c);
-        *(float *)(t + 0x164) = g_physScale579118 * *(float *)(t + 0x110);
-        *(float *)(t + 0x168) = g_physScale579118 * *(float *)(t + 0x114);
-        *(float *)(t + 0x154) = g_physScale579118 * *(float *)(t + 0x100);
-        *(float *)(t + 0x158) = g_physScale579118 * *(float *)(t + 0x104);
-        *(float *)(t + 0x15c) = g_physScale579118 * *(float *)(t + 0x108);
-        *(float *)(t + 0x158) = ((cGravitySource *)gTheGameManager.m_bonusGameMgr)->GetGravityScale() * *(float *)(t + 0x178)
-                              + *(float *)(t + 0x158);
+    if (gTheGameManager.m_gameMode == 6 && racer->m_playerSlot == 0) {
+        m_accum108.x = g_physScale579118 * m_angMomentum.x;
+        m_accum108.y = g_physScale579118 * m_angMomentum.y;
+        m_accum108.z = g_physScale579118 * m_angMomentum.z;
+        m_accumFC.x = g_physScale579118 * m_linMomentum.x;
+        m_accumFC.y = g_physScale579118 * m_linMomentum.y;
+        m_accumFC.z = g_physScale579118 * m_linMomentum.z;
+        m_accumFC.y = ((cGravitySource *)gTheGameManager.m_bonusGameMgr)->GetGravityScale() * m_mass
+                    + m_accumFC.y;
         return 0;
     }
 
