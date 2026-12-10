@@ -83,6 +83,11 @@ struct sGameData {
     //        the 0xbd-int record stride; PC LoadPreBuiltCars/StoreBuildToSavedSlot by world*0x17a0. Name [inferred].
     sCarCreationData m_savedCars[5][8];
     sCharacterInfo m_characters[2];       // +0x7f6c
+    // +0x7f8c.. the front-end's remembered selections (Menu.cpp CreateMenu / SelectMenuItem). Names [inferred].
+    int            m_curMiniFig[2];       // +0x7f8c per-player selected minifig (cMiniFigSelect::SetCurrMiniFig)
+    int            m_curCar[2];           // +0x7f94 per-player selected car (cCarSelect::SetCurrCar)
+    int            m_lastWorld;           // +0x7f9c world picked in the world menu (stored with gpRaceData->m_world)
+    int            m_lastTrack[6];        // +0x7fa0 last track picked, indexed by world (1-based); bound TODO
     void SetPlayerName(const sPlayerName& name, int i);   // 0x0040ad30  store name[i] + notify the sink
 };
 // NAME IS ORACLE-ATTESTED (resolved 2026-07-30, closing a documented dead end -- the kickoff had this

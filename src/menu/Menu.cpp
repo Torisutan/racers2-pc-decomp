@@ -1552,7 +1552,7 @@ LAB_004211ff:
                     gpRaceData->m_leagueKind[gpRaceData->m_leagueRace] = uVar1;
                 else
                     gpRaceData->m_world = uVar1;
-                *(int *)(GDp + 0x7f9c) = uVar1;
+                gpGameData->m_lastWorld = uVar1;
                 if (gpRaceData->m_gameMode != 3) {
                     if (gpRaceData->m_gameMode == 4) { PushMenu(0x1e, -1, 0); return ret; }
                     iVar4 = GetParentMenuType();
@@ -1578,7 +1578,7 @@ LAB_004211ff:
                     iVar4 = gpRaceData->m_world;
                     gpRaceData->m_track = item;
                 }
-                *(int *)(GDp + iVar4 * 4 + 0x7fa0) = item;
+                gpGameData->m_lastTrack[iVar4] = item;
                 if (gpRaceData->m_gameMode != 5) { PushMenu(0x1d, -1, 0); return ret; }
                 PushMenu(0x1f, -1, 0);
                 return ret;
@@ -2519,7 +2519,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x23c, 0x85); ST(0x240, 0x88); ST(0x244, 6);    ST(0x250, 0xa8);
         for (k = 0; k < 5; k++)
             if (!ControllerActive(k)) F(0x1f0 + 4 * kMap[k]) = 1;
-        v = *(int *)((char *)gpGameData + 0x7f9c) - 1;
+        v = gpGameData->m_lastWorld - 1;
         switch (v) {
         case 0:  v = 3; break;
         case 1:  v = 0; break;
@@ -2549,7 +2549,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x244, 6); ST(0x250, 0xa8);
         for (i = 0; i < cnt; i++)
             if (!lock->IsTrackUnlocked(idx, i + 1)) F(0x1f0 + 4 * i) = 1;
-        e = *(int *)((char *)gpGameData + idx * 4 + 0x7fa0);   // [NAMED GAP 1c-e] index form UNRECHECKED
+        e = gpGameData->m_lastTrack[idx];   // [NAMED GAP 1c-e] index form UNRECHECKED
         if (F(0x1ec + 4 * e) == 0) dead = e - 1;   // dead: the tail reloads arg2 from [esp+10Ch]
         goto TAIL;
     }
@@ -2587,7 +2587,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         flag = (~F(0x218)) & 1;
         sp.x = 0.5f; sp.y = 0.25f;
-        ((sNameEntV *)item)->Begin(0, sp, *(unsigned short **)((char *)gpGameData + 20 * flag + 4), 1);
+        ((sNameEntV *)item)->Begin(0, sp, *(unsigned short **)&gpGameData->m_names[flag], 1);
         goto TAIL;
     }
     case 0x20: {
@@ -2618,11 +2618,11 @@ void cMenuManager::CreateMenu(int type, int a1)
                 ((sFigSelV *)item)->AddMiniFig(rec);
                 q++;
             }
-            for (k = 0; k < 0x20; k += 0x10)
-                ((sFigSelV *)item)->AddMiniFig((char *)gpGameData + 0x7f6c + k);
+            for (k = 0; k < 2; k++)
+                ((sFigSelV *)item)->AddMiniFig((char *)&gpGameData->m_characters[k]);
         }
         ((sFigSelV *)item)->SetCurrMiniFig(
-            *(int *)((char *)gpGameData + 0x7f8c + ((~F(0x218)) & 1) * 4));
+            gpGameData->m_curMiniFig[(~F(0x218)) & 1]);
         goto TAIL;
     }
     case 0x21: {
@@ -2652,7 +2652,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         }
         if (flag) {
             cCarLockData *lock = &gpGameData->m_runtimeCarLock;
-            char      *cc   = (char *)gpGameData + 0x94c;
+            char      *cc   = (char *)gpGameData->m_savedCars;
             char      **names = (char **)gTheGameManager.m_secondaryMgr->m_carCreationData;
             int        n     = g_carInfo[11];
             for (i = 0; i < 0x28; i++) { ((sCarSelV *)item)->AddCar(cc); cc += 0x2f4; }
@@ -2661,7 +2661,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                 if (lock->IsCarUnlocked(id)) { ((sCarSelV *)item)->AddCar(names[id]); total++; }
             }
         }
-        { int cur = *(int *)((char *)gpGameData + 0x7f94 + ((~F(0x218)) & 1) * 4);
+        { int cur = gpGameData->m_curCar[(~F(0x218)) & 1];
           if (cur >= total) cur = 0;
           ((sCarSelV *)item)->SetCurrCar(cur); }
         goto TAIL;
@@ -2673,7 +2673,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.4f, 0.36f);
         if (!(g_p53e3c0[0] == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) F(0x1dc) = 1;
         edi = (~F(0x218)) & 1;
-        TX(0x230)->SetText((unsigned short *)((char *)gpGameData + 20 * edi + 4), 0, 0.0f);
+        TX(0x230)->SetText(gpGameData->m_names[edi].name, 0, 0.0f);
         ST(0x250, 0xb7);
         // [NAMED GAP 22-idx] the record stride 0x344 is measured (lea/shl/add chain), the record TYPE is not.
         acc  = (edi + (edi + edi * 2) * 4) << 4;
