@@ -1162,8 +1162,8 @@ int cCarAIObject::UpdateObject(float dt)
     // a value live across the branch, which costs a frame slot -- 44-byte frame vs the OG's 40.
     // The same inline spelling reappears in block P, which is what a #define/macro accessors would give.
     int notSession2;
-    if ((unsigned char)(*(unsigned int *)((char *)m_mobile + 8) >> 0xd) == 3)
-        notSession2 = (*(int *)(*(char **)((char *)m_mobile + 0x1bc) + 0x68) != 2);
+    if ((unsigned char)(m_mobile->m_objControl >> 0xd) == 3)
+        notSession2 = (((cLegoCar *)m_mobile)->racer->m_racerControl != 2);
     else
         notSession2 = (*(int *)(*(char **)(*(char **)((char *)m_mobile + 0x39c) + 0x5c) + 0x68) != 2);
 
@@ -1183,10 +1183,10 @@ int cCarAIObject::UpdateObject(float dt)
     float gate = m_recoverTimer - dt;
     m_recoverTimer = gate;
     if (gate < g_zero52f2f0) {
-        char *m = (char *)m_mobile;
-        int racerState = *(int *)(m + 0x1d8);
-        int locked = *(int *)(*(int *)(m + 0x1bc) + 0xd8) & 4;
-        if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) == 3 && racerState == 4 && locked == 0) {
+        cLegoCar *m = (cLegoCar *)m_mobile;
+        int racerState = m->m_groundedWheels;
+        int locked = m->racer->m_flags & 4;
+        if ((unsigned char)(m->m_objControl >> 0xd) == 3 && racerState == 4 && locked == 0) {
             if (gTheGameManager.m_gameMode == racerState) {
                 // C2 -- aim at the CURRENT section node, flipping the direction when running the track
                 // backwards, and build the line-of-sight orientation into the quaternion at +0x208.
@@ -1230,7 +1230,7 @@ int cCarAIObject::UpdateObject(float dt)
         dir.y = hd->f14;
         dir.z = hd->f20;
         Vector *vel = &m_velocity;
-        *vel = *(Vector *)((char *)m_mobile + 0x118);
+        *vel = m_mobile->m_vel;
         float sq = vel->z * vel->z + vel->y * vel->y + vel->x * vel->x;
         if (sq < gRepeatWidthThreshold) {
             m_speed = 0.0f;
@@ -1296,18 +1296,18 @@ int cCarAIObject::UpdateObject(float dt)
 
     // H3 -- frame 17 is the weapon/rage frame.
     if (m_i1f8 == 0x11) {
-        char *m = (char *)m_mobile;
-        if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) == 3 &&
+        cLegoCar *m = (cLegoCar *)m_mobile;
+        if ((unsigned char)(m->m_objControl >> 0xd) == 3 &&
             m_cutSceneState == 0) {
-            cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(*(cLegoRacer **)(m + 0x1bc));
+            cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(m->racer);
             if (w != 0)
                 DoWeaponUsage(w);
         }
         DoRageUsage();
-        if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) != 3)
+        if ((unsigned char)(m->m_objControl >> 0xd) != 3)
             m_i2ac = 1;
         else if (g_half52f408 * m_targetDist >
-                 (*(float *)(m + 0x2bc) / *(float *)(m + 0x2b0)))
+                 (m->chassisHp / m->f_2b0))
             m_i2ac = 1;
         else
             m_i2ac = 0;
@@ -1418,7 +1418,7 @@ atM:
 
     // N -- the weapon idle timer: hold the trigger down for 10 s with nothing to shoot and it fires.
     cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
-        *(cLegoRacer **)((char *)m_mobile + 0x1bc));
+        ((cLegoCar *)m_mobile)->racer);
     if (w != 0 && m_weaponTimer > g_zero52f2f0)
         m_f2e8 += dt;
     else
@@ -1455,12 +1455,12 @@ atM:
 
     // P -- the OG's own words: if the racer's session flag bit 0 is set and we are not idle, or a script
     // is active, drop all four per-frame flags. [0x00572f94] = cEventList::m_bAnyScriptActive (a scripted event list is running).
-    char *m2 = (char *)m_mobile;
+    cLegoCar *m2 = (cLegoCar *)m_mobile;
     int sessFlag;
-    if ((unsigned char)(*(unsigned int *)(m2 + 8) >> 0xd) == 3)
-        sessFlag = *(int *)(*(char **)(m2 + 0x1bc) + 0xd8);
+    if ((unsigned char)(m2->m_objControl >> 0xd) == 3)
+        sessFlag = m2->racer->m_flags;
     else
-        sessFlag = *(int *)(*(char **)(*(char **)(m2 + 0x39c) + 0x5c) + 0xd8);
+        sessFlag = *(int *)(*(char **)(*(char **)((char *)m2 + 0x39c) + 0x5c) + 0xd8);
     if ((((sessFlag & 1) == 1 && m_state != 0) ||
          cEventList::m_bAnyScriptActive != 0)) {
         m_control.m_axis[0] = 0;
