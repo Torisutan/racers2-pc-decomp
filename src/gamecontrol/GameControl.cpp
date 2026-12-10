@@ -3,6 +3,7 @@
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "GameControl.h"
+#include "NetworkControl.h"   // cNetworkControl::m_netMode / LoadingComplete (LoadTrack)
 #include "RaceControl.h"
 #include "GameLoopTimeController.h"
 #include "Localisation.h"   // cLocalisationStringsManager::GetString (loc mgr @ this+0x74)
@@ -937,7 +938,7 @@ void cGameManager::LoadFoyer()
         cSecondaryManager::RequestExitGame();
 
     ResetCameraViewports();
-    *(int *)((char *)gpGameData + 0x218) = ((cGCRendererView *)gpRenderer)->Slot97();
+    gpGameData->m_i218 = ((cGCRendererView *)gpRenderer)->Slot97();
     cSoundInterface::GetSoundSystem(1)->UpLoadAllSounds();
     cMemorySystem::GetMemorySys()->ReadAllMemory();
 }
@@ -1018,11 +1019,11 @@ void cGameManager::LoadTrack()
     // The layer NAME is sprintf'd per mode, and a mode outside 4/5/6 leaves the buffer untouched --
     // the OG really does hand String24 an uninitialised buffer in that case, so no default is written.
     char buf[20];
-    if (*(int *)((char *)this + 0x58) == 4)
+    if (m_gameMode == 4)
         sprintf(buf, s_TrackFmt, gpRaceData->m_track);
-    else if (*(int *)((char *)this + 0x58) == 5)
+    else if (m_gameMode == 5)
         sprintf(buf, s_Battle);
-    else if (*(int *)((char *)this + 0x58) == 6)
+    else if (m_gameMode == 6)
         sprintf(buf, s_Bonus);
     m_world->LoadLayerMask(String24(buf), 0);
 
@@ -1032,29 +1033,29 @@ void cGameManager::LoadTrack()
 
     sInitCObject hudInit(2, String24(s_hudManagerName), String24(s_hudManagerFile));
     sTrackInitHUD hudArg(hudInit);
-    if (*(int *)((char *)this + 0x58) == 6)
+    if (m_gameMode == 6)
         hudArg.f34 = 1;
     void *hudMem = operator_new_4a4190(0x3f4);
     cGCTrackHudMgr *hud = hudMem ? new (hudMem) cGCTrackHudMgr(&hudArg) : 0;
-    *(void **)((char *)this + 0x88) = hud;
+    m_hudMgr = (cHUDManager *)hud;
     ((cGCHudInit *)hud)->Slot4();                                        // cHUDManager vtable slot 4 (0x00432ec0)
-    *(int *)((char *)*(void **)((char *)this + 0x88) + 8) |= 0x400000;
+    m_hudMgr->m_objControl |= 0x400000;
 
     m_loadingScreensMgr->SetLoadingProgress(0.9f);
     m_loadingScreensMgr->Update(0);
 
-    if (*(int *)((char *)this + 0x58) != 5) {
+    if (m_gameMode != 5) {
         // The AI supervisor is looked up under the BONUS name and only re-named for a track; the
         // buffer is the String24 itself, so the sprintf overwrites what the ctor just wrote.
         String24 aiName(s_aiSupervisorBonus);
-        if (*(int *)((char *)this + 0x58) == 4)
+        if (m_gameMode == 4)
             sprintf((char *)&aiName, s_aiSupervisorFmt, gpRaceData->m_track);
         cObject *ai = EnsureGetcObject(aiName, 1, 0);
         if (m_raceMgr != 0)
             m_raceMgr->m_aiSupervisor = ai;
     }
 
-    if (*(int *)((char *)this + 0x58) == 4) {
+    if (m_gameMode == 4) {
         String24 cpName;
         sprintf((char *)&cpName, s_cpSupervisorFmt, gpRaceData->m_track);
         cCheckPointSupervisor *cp = (cCheckPointSupervisor *)EnsureGetcObject(cpName, 1, 0);
@@ -1113,8 +1114,8 @@ void cGameManager::LoadTrack()
     cGCFireWorks *fw = (cGCFireWorks *)m_effectsMgr->firework;
     fw->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
 
-    if (*(int *)((char *)*(void **)((char *)this + 0xb8) + 0x5c) != 3)
-        ((cGCNetworkCtrl *)*(void **)((char *)this + 0xb8))->LoadingComplete();
+    if (m_networkControl->m_netMode != 3)
+        m_networkControl->LoadingComplete();
 
     m_loadingScreensMgr->SetLoadingProgress(1.0f);
     m_loadingScreensMgr->Update(0);
@@ -1124,9 +1125,9 @@ void cGameManager::LoadTrack()
         cSecondaryManager::RequestExitGame();
 
     ResetCameraViewports();
-    *(int *)((char *)gpGameData + 0x218) = ((cGCRendererView *)gpRenderer)->Slot97();
+    gpGameData->m_i218 = ((cGCRendererView *)gpRenderer)->Slot97();
 
-    if (*(int *)((char *)this + 0x58) == 4)
+    if (m_gameMode == 4)
         m_raceMgr->LoadSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr();
 
     // Slot 14 of the sound singleton: the table the getter's own ctor installs puts a CRT purecall

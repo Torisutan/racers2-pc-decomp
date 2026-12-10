@@ -69,7 +69,9 @@ struct sGameData {
     //        this+0x1e4 (= +0x130 sGameData + 0xb4); cTextBox::CheckForButtonString / Menu read
     //        gpGameData + player*0xac + 0xb4. Name [inferred].
     sLegoControllerMappings m_mappings[2]; // +0xb4
-    char           _pad20c[0x220 - 0x20c]; // +0x20c
+    char           _pad20c[0x218 - 0x20c]; // +0x20c
+    int            m_i218;                 // +0x218 cGameManager::LoadTrack/LoadFoyer store cRenderer vtable slot 97's result here [meaning TODO]
+    int            _unk21c;                // +0x21c
     cTrackLockData m_runtimeTrackLock;     // +0x220 (0x20 bytes)
     cCarLockData   m_runtimeCarLock;       // +0x240 (4 bytes)
     cBestTimes     m_bestTimes;            // +0x244 (0x690 bytes; cHUD::SetRecordText)

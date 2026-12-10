@@ -38,9 +38,6 @@
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
   },
-  "src/gamecontrol/GameControl.cpp": {
-   "OFFSET": 14
-  },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
    "OFFSET": 13
