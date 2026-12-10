@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:LegoBricks.h", "lead", "model +0xe0..+0x103 wireframe fields", "2026-12-10T06:27:31", "2026-12-10T08:57:31"]
-["src/brick/LegoBricks.cpp", "lead", "P2 raw cleanup", "2026-12-10T06:26:11", "2026-12-10T08:56:11"]
