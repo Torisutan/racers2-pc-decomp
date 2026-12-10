@@ -30,15 +30,6 @@ cLegoMechRacer::cLegoMechRacer(sInitLegoRacer *init)
 {
 }
 
-// The sound-system vtable slot 15 (+0x3c) stops a playing sound by handle. Local view (twin of cLegoBergRacer's).
-struct cMechSoundView {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void SfxRemoveSound(struct cSoundEffect *sound);   // slot 15 (+0x3c)
-};
-
 #include "Maths.h"   // Quaternion -- SetDefaultMode copies the racer orientation into a frame local
 
 // Slot 22 (+0x58) of cLegoRacer's primary vtable returns the racer's orientation quaternion.
@@ -139,12 +130,12 @@ void cLegoMechRacer::ShutdownFootsteps()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     sWalkerFootsteps *h = &m_skeleton->m_footsteps;   // +0x304 block base (OG strength-reduces to this)
-    ((cMechSoundView *)ss)->SfxRemoveSound((cSoundEffect *)h->sounds[5]);   // sub+0x320
-    ((cMechSoundView *)ss)->SfxRemoveSound((cSoundEffect *)h->sounds[4]);   // sub+0x31c
-    ((cMechSoundView *)ss)->SfxRemoveSound((cSoundEffect *)h->sounds[3]);   // sub+0x318
-    ((cMechSoundView *)ss)->SfxRemoveSound((cSoundEffect *)h->sounds[2]);   // sub+0x314
-    ((cMechSoundView *)ss)->SfxRemoveSound((cSoundEffect *)h->sounds[1]);   // sub+0x310
-    ((cMechSoundView *)ss)->SfxRemoveSound((cSoundEffect *)h->sounds[0]);   // sub+0x30c
+    ss->SfxRemoveSound((cSoundEffect *)h->sounds[5]);   // sub+0x320
+    ss->SfxRemoveSound((cSoundEffect *)h->sounds[4]);   // sub+0x31c
+    ss->SfxRemoveSound((cSoundEffect *)h->sounds[3]);   // sub+0x318
+    ss->SfxRemoveSound((cSoundEffect *)h->sounds[2]);   // sub+0x314
+    ss->SfxRemoveSound((cSoundEffect *)h->sounds[1]);   // sub+0x310
+    ss->SfxRemoveSound((cSoundEffect *)h->sounds[0]);   // sub+0x30c
 }
 
 // cLegoMechRacer::InitModeRunning()  (OG 0x004464c0, 0xb bytes; PS2 0x00330420) — set mode @+0xdc = 7.

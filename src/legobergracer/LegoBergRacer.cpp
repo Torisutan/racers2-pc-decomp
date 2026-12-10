@@ -190,21 +190,12 @@ int cLegoBergRacer::GetLastGroundContact()
     return (int)&m_skeleton->m_lastContact;
 }
 
-// The sound-system vtable slot 15 (+0x3c) stops a playing sound by handle. Local view to reach it.
-struct cBergSoundView {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void SfxRemoveSound(struct cSoundEffect *sound);   // slot 15 (+0x3c)
-};
-
 // cLegoBergRacer::ShutdownFootsteps()  (OG 0x0043e980, 0x23 bytes; PS2 0x360f20) -- stop the racer's looping
 // footstep sound: fetch the sound system and stop the handle stored in the physics sub-object (@+0x1f4 -> +0x30c).
 void cLegoBergRacer::ShutdownFootsteps()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ((cBergSoundView *)ss)->SfxRemoveSound((cSoundEffect *)m_skeleton->m_footsteps.sounds[0]);
+    ss->SfxRemoveSound((cSoundEffect *)m_skeleton->m_footsteps.sounds[0]);
 }
 
 // cRenderObject::SetShadowable as this teardown uses it. Per-TU view with a unique name, matching the
