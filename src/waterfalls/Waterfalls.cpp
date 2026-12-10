@@ -1,5 +1,6 @@
 // Waterfalls.cpp — cWaterFall / cSteamPoint object-registry factories. PS2 twin Waterfalls.cpp. Backend base.
 
+#include "Camera.h"   // gCurrentCamera @0x00679ef0 + cCamera::GetZOrder 0x004ba370
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "Waterfalls.h"
 #include <string.h>
@@ -345,8 +346,6 @@ void cSteamPoint::InitialiseObject()
 
 // 0x004ba370 = cCamera::GetZOrder(const Vector*), which returns a **float** -- do not confuse it with
 // cRenderer::GetZOrder 0x004bdf00, which returns an int. Both are called here, one per depth question.
-struct cSteamCameraV { float GetZOrder(const Vector *v); };
-extern cSteamCameraV *gCurrentCamera;   // 0x00679ef0
 // The renderer's draw list @gpRenderer+0x7c; slot 0 submits a batch.
 
 // The object at cWaterFall+0xd8 is a cWaterSheet, asked through a no-argument thiscall.

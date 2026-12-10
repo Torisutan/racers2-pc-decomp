@@ -8,6 +8,7 @@
 //   +0x58 active flag         +0x5c pauseCb valid   +0x60 unpauseCb valid   +0x64 pauseCb obj
 //   +0x68 unpauseCb obj       +0x6c snapshot time   +0x70 time-block expiry  +0x74 interface ptr
 
+#include "InputManager.h"   // g_inputManager @0x00549e80 (Reset = slot 0)
 #include "Pause.h"   // cPauseMode spine (this TU owns the pause-mode methods; bodies below)
 
 // FUN_00434150 -- global "current time in seconds" clock (returns on the x87 stack). The OG passes
@@ -209,11 +210,7 @@ void cPauseModeController::UpdatePauseMode(float dt)
 struct cPauseCtrlIface {              // the control interface @0x0054a330
     void Fn4b8f40(int enable);              // 0x004b8f40 [address-anchored; NOT attested]
 };
-struct cPauseInputVT {                // the input manager @0x00549e80
-    virtual void SetEnabled(int on);        // slot 0 (vtable +0x00)
-};
 extern cPauseCtrlIface *gp_iface54a330;   // 0x0054a330 (canonically g_controlInterface)
-extern cPauseInputVT   *gp_input549e80;   // 0x00549e80 (canonically g_inputManager)
 
 void cPauseMode::Fn4bb7a0()
 {
@@ -224,7 +221,7 @@ void cPauseMode::Fn4bb7a0()
 
     gp_iface54a330->Fn4b8f40(1);
     cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(1);
-    gp_input549e80->SetEnabled(0);
+    g_inputManager->Reset(0);   // cInputManager slot 0
 
     f58 = 1;
 }
@@ -253,7 +250,7 @@ void cPauseMode::Fn4bb7f0()
 
     if (f68 != 0) {
         cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
-        gp_input549e80->SetEnabled(1);
+        g_inputManager->Reset(1);
     }
 
     f58 = 0;
