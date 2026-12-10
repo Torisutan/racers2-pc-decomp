@@ -3209,7 +3209,7 @@ void cLegoCar::InitialiseObject()
                                                         // citation-void note at include/LegoCar.h:152)
         wheel->m_i298 = rec298;               // 0x00442200
         wheel->m_f29c = v;                  // 0x00442207
-        *(Vector *) 0x0056E0CC = dir;                    // 0x0044220A..0x00442215
+        *(Vector *) &s_wheelInitPack.wheel.phys = dir;   // 0x0044220A..0x00442215 -> 0x0056E0CC = pack+0x34
 
         ((cWheelNotifyVT *) wheel)->postLinkNotify();    // 0x0044221F `call [edx+10h]`
         ((cObjectLinkVT *) wheel)->LinkToParent((cObject *) this, 0);   // 0x00442227 -> 0x004A3040, ret 8
