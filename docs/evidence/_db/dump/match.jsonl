@@ -3536,6 +3536,7 @@
 [5209232, "src/water/Water.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/water/Water.cpp:137 cWaterSheet::Fn4f7c90", "2026-11-27T09:05:49", null]
 [5209232, "src/water/Water.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:27:57", null]
 [5210192, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/water/Water.cpp:225 char *t = (char *)this;"]
+[5210192, "src/water/Water.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 54.8, 76.9, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T07:41:47", null]
 [5210576, "src/water/Water.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/water/Water.cpp:359 cWaterSheet::RenderDirectly", "2026-11-27T09:05:49", null]
 [5210576, "src/water/Water.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:27:58", null]
 [5214464, "src/collision/BoundingBox.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/BoundingBox.cpp:34 cBoundingBox", "2026-11-27T09:05:49", null]

@@ -92,9 +92,6 @@
   "src/viz/VisualizationObjectsInternal.cpp": {
    "CHARARITH": 1
   },
-  "src/water/Water.cpp": {
-   "OFFSET": 11
-  },
   "src/weapons/WeaponSlizer.cpp": {
    "OFFSET": 23
   }

@@ -189,12 +189,10 @@ extern "C" double sqrt(double);
 // it, to a maximum of 4 steps. `fadd st(0),st` is the doubling.
 void cWaterSheet::Render()
 {
-    char *t = (char *)this;
     // ONE float local serves BOTH roles, because the OG gives them ONE STACK SLOT: [esp+8] holds the
     // cull radius, and after the cull call the SAME slot is overwritten with the 2.0f LOD threshold.
     // Two separate locals get two slots (radius at +8, threshold at +12) and the displacements diverge.
-    float d = *(float *)(t + 0x68);
-    float *p = (float *)(t + 0x208);
+    float d = m_radius;
 
     // OPEN, MEASURED, NOT RESOLVED (2026-09-02, tick 177): the OG stores +0xb4 from a REGISTER --
     // `mov dword ptr [esi+180],eax` (6 bytes) -- where ours emits a 10-byte immediate store, because eax
@@ -205,15 +203,15 @@ void cWaterSheet::Render()
     // store. The local is kept because it names the value honestly; the 4-byte frame gap
     // (OG `sub esp,20` vs ours 16) is very likely the same missing piece. Do not re-try the plain
     // `= vis` form; try shapes where the tested value and the stored value are not provably equal.
-    int vis = ((cCullingPlanes *)(gCurrentCamera + 0x270))->IsSphereInside((const Vector *)p, d);
+    int vis = ((cCullingPlanes *)(gCurrentCamera + 0x270))->IsSphereInside(&m_centre, d);
     if (vis == 1) {
         // DESCRIBE THE DATA (t179 lever): +0x208 is a Vector, and the OG COPIES IT WHOLE -- its frame is
         // 20 bytes for five slots {radius/thr, ratio, x, y, z}, where the three components are ONE
         // 12-byte aggregate that cannot be coalesced with the radius slot. Read as three separate
         // floats, VC6 coalesces the first of them onto radius's slot and the frame comes out 4 bytes
         // short, which was tick 177's first divergence.
-        Vector v = *(Vector *)(t + 0x208);
-        *(int *)(t + 0xb4) = vis;
+        Vector v = m_centre;
+        m_visible = vis;
         d = 2.0f;
         float *cam = ((cWaterViewpoint *)(gCurrentCamera + 0x58))->GetPos();
         // FALSIFIED 2026-09-02 (tick 182): subtracting IN PLACE into v -- to try to reproduce the OG's
@@ -223,7 +221,7 @@ void cWaterSheet::Render()
         float dx = v.x - cam[0];
         float dy = v.y - cam[1];
         float dz = v.z - cam[2];
-        float ratio = (float)sqrt(dx * dx + dy * dy + dz * dz) / *(float *)(t + 0x68);
+        float ratio = (float)sqrt(dx * dx + dy * dy + dz * dz) / m_radius;
         // FALSIFIED 2026-09-02 (tick 183): modelling the OG's `mov edx,3` as a DEAD INITIALISER -- a `lod`
         // seeded to 3, a SEPARATE loop counter in ecx, and `lod = counter` afterwards, which is exactly
         // the OG's edx/ecx usage -- was COMPLETELY INERT. Identical 54.8% and an identical composition,
@@ -238,20 +236,19 @@ void cWaterSheet::Render()
             if (lod >= 4)
                 break;
         }
-        if (*(int *)(t + 0xa4) != lod) {
-            *(int *)(t + 0xa4) = lod;
+        if (m_lod != lod) {
+            m_lod = lod;
             UpdateVertexBuffer();
         }
         // The LOD index (+0xa4) and the primitive block (+0xd0) are RE-READ for every one of the three
         // stores in the OG -- three `mov ecx,[esi+164]` and three `mov [esi+208]` -- so they stay as
         // member reads here rather than being hoisted into locals.
-        *(short *)(*(int *)(t + 0xd0)) =
-            (short)(*(int *)(t + 0x84 + *(int *)(t + 0xa4) * 4) - 2);
-        *(short *)(*(int *)(t + 0xd0) + 2) =
-            (short)*(int *)(t + 0x94 + *(int *)(t + 0xa4) * 4);
-        *(int *)(*(int *)(t + 0xd0) + 0x10) =
-            *(int *)(t + 0xbc + *(int *)(t + 0xa4) * 4);
-        if (*(int *)(t + 0x290) == 0) {
+        // m_buffers[] are the per-LOD index buffers the render group draws from; cWaterSub is still the
+        // slot-0-only view of that class, hence the pointer cast (TODO: unify with cPrimitiveBuffer).
+        m_renderGroup->f0 = (unsigned short)(m_lodCountA[m_lod] - 2);
+        m_renderGroup->f2 = (unsigned short)m_lodCountB[m_lod];
+        m_renderGroup->f10 = (cPrimitiveBuffer *)m_buffers[m_lod];
+        if (m_sorted == 0) {
             ((cWaterSelfView *)this)->vslot13(0);
             return;
         }
