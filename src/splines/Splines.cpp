@@ -143,8 +143,7 @@ extern const float g_10000_535458;            // 0x00535458 = 10000.0f; declared
                                               //   src/data/PoolConstants.cpp:187. The ROLE is
                                               //   oracle-attested: the PS2 twin stores
                                               //   MAX_RADIUS__6cModel into cModel+0x08 here.
-struct cRenderer;                             // the tree declares gpRenderer as cRenderer* everywhere
-extern cRenderer *gpRenderer;                 // 0x00549dfc
+#include "Renderer.h"                          // cRenderer::CreateVertexBuffer/CreatePrimitiveBuffer + gpRenderer 0x00549dfc
 class cModel;                                 // forward decl ONLY -- see MANGLING note below.
                                               //   include/Models.h must NOT be included here: it
                                               //   declares cModel as a STRUCT, which would mangle the
@@ -328,7 +327,7 @@ void cSpline::MakeModel(cModel *pModel)
     if (m_closed == 0)
         SPL_G0[0].f2 = (short)(SPL_G0[0].f2 + 8);
 
-    SPL_G0[0].fc = (cVertexBuffer *)((cRendererSpl4 *)gpRenderer)->Fn44(
+    SPL_G0[0].fc = (cVertexBuffer *)gpRenderer->CreateVertexBuffer(
         0xb, SPL_G0[0].f2, 1, 1);
 
     int idx = 0;
@@ -339,8 +338,7 @@ void cSpline::MakeModel(cModel *pModel)
     if (m_closed != 0)
         MakeSectionVertices(idx, m_numSections - 1);
 
-    SPL_G0[0].f10 = (cPrimitiveBuffer *)((cRendererSpl4 *)gpRenderer)->Fn100(
-        0, (int)SPL_G0[0].f0 * 3);
+    SPL_G0[0].f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, (int)SPL_G0[0].f0 * 3);
 
     if (((cSplIndexBuffer *)SPL_G0[0].f10)->Lock(0, (int)SPL_G0[0].f0 * 3, 1) == 1) {
         int limit = n * 8;
@@ -410,8 +408,8 @@ void cSpline::MakeModel(cModel *pModel)
 
     g1->f0 = (short)m_numSections;
     g1->f2 = (short)(m_numSections * 2);
-    cSplVertexTarget *vt = (cSplVertexTarget *)((cRendererSpl3 *)gpRenderer)->Fn44(
-        0xb, (unsigned short)(m_numSections * 2), 1);
+    cSplVertexTarget *vt = (cSplVertexTarget *)gpRenderer->CreateVertexBuffer(
+        0xb, (unsigned short)(m_numSections * 2), 1, 0);   // 4th arg: OG `push 0` @0x004d2a67
     g1->fc = (cVertexBuffer *)vt;
 
     if (vt->Lock(0, 0, 1, 0) == 1) {
@@ -442,7 +440,7 @@ void cSpline::MakeModel(cModel *pModel)
         ((cSplVertexTarget *)g1->fc)->Fn08(1);
     }
 
-    g1->f10 = (cPrimitiveBuffer *)((cRendererSpl4 *)gpRenderer)->Fn100(3, (int)g1->f0 * 2);
+    g1->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)3, (int)g1->f0 * 2);
     if (((cSplIndexBuffer *)g1->f10)->Lock(0, 0, 1) == 1) {
         int pair0 = 0;
         for (unsigned short q = 0; q < (unsigned short)m_numSections; q++) {

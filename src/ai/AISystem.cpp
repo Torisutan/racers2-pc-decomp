@@ -776,7 +776,7 @@ void cAIQuad::MakeModel()
     }
     m_model->m_detailLevels->groups->f0 = 4;            // ePrimitiveType
     m_model->m_detailLevels->groups->f2 = 4;            // vertex count
-    m_model->m_detailLevels->groups->fc = (cVertexBuffer *)((cRendererAIView *)gpRenderer)->Fn44(
+    m_model->m_detailLevels->groups->fc = (cVertexBuffer *)gpRenderer->CreateVertexBuffer(
         0xb, m_model->m_detailLevels->groups->f2, 1, 0);
 
     cSourceVertexBuffer vb;
@@ -823,8 +823,7 @@ void cAIQuad::MakeModel()
 
     m_model->m_radius = g_10000_535458;   // 10000.0f; PS2 attests the role as cModel::MAX_RADIUS
 
-    m_model->m_detailLevels->groups->f10 = (cPrimitiveBuffer *)((cRendererAIView *)gpRenderer)->Fn100(
-        0, (int)m_model->m_detailLevels->groups->f0 * 3);
+    m_model->m_detailLevels->groups->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, (int)m_model->m_detailLevels->groups->f0 * 3);
 
     cPrimitiveBuffer *ib = m_model->m_detailLevels->groups->f10;
     if (ib->Open(0, (int)m_model->m_detailLevels->groups->f0 * 3, 1) == 1) {
