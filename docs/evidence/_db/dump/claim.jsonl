@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:AISystem.h", "lead", null, "2026-12-10T07:57:15", "2026-12-10T10:27:15"]
+["src/ai/AISystem.cpp", "lead", "P2 raw cleanup", "2026-12-10T07:56:08", "2026-12-10T10:26:08"]

@@ -717,19 +717,18 @@ struct cRendererAIView {
     cAIIndexBuffer *Fn100(int flag, int count);                   // slot 64 -> +0x100
 };
 
+#include "Models.h"
+#include "RenderGroup.h"
+#include "VertexBuffer.h"
+#include "PrimitiveBuffer.h"
+#include "TextureBlends.h"
 // The OG re-navigates cModel -> detail[0] -> groups[0] before almost every access, and MSVC6 really does
 // re-emit those three loads: a store through a pointer invalidates its cached memory values. Writing the
 // chain out per statement (instead of caching it in locals) is what reproduces that instruction count, so
 // the three macros below are load-bearing, not style. Offsets read from the image: cModel+0x0c is the
 // detail array, cDetailLevel+0x10 is the group array.
-#define AIQ_MODEL   (*(char **)(self + 0x58))
-#define AIQ_DETAIL  (*(char **)(AIQ_MODEL + 0x0c))
-#define AIQ_RG      (*(char **)(AIQ_DETAIL + 0x10))
-
 void cAIQuad::MakeModel()
 {
-    char *self = (char *)this;
-
     sAIShadeProps props;
     props.f00 = 0;
     props.f04 = -1;
@@ -742,49 +741,52 @@ void cAIQuad::MakeModel()
     g_AIQuadTexture = (short)gpRenderer->LoadTexture(
         "Game Data\\Editor Only\\Common\\Textures\\AI.tga", 0, -1, 1, 1);   // literal at 0x0054a20c
 
-    *(int *)(AIQ_MODEL + 0x00) = 0x314c444d;           // "MDL1" (bytes 4d 44 4c 31)
-    *(int *)(AIQ_MODEL + 0x20) = 1;                    // one detail level
+    // TYPED 10.12.2026 (was the AIQ_MODEL/AIQ_DETAIL/AIQ_RG byte-offset macros): the chain
+    // m_model->m_detailLevels->groups is re-walked per statement exactly as those macros did.
+    m_model->m_magic = 0x314c444d;                      // "MDL1" (bytes 4d 44 4c 31)
+    m_model->m_detailCount = 1;                         // one detail level
 
     // The engine array-new for ONE cDetailLevel: 0x14 bytes with NO cookie, so the element type has a
     // trivial destructor and the ctor runs through the array iterator 0x00401020. Written out rather than
     // spelled new T[1] because VC6 routes the cookie-carrying form through its ??_H helper, which the OG
     // build plainly did not use (see the group allocation below for the cookie).
-    char *detBlock = (char *)::operator new(0x14);
+    cDetailLevel *detBlock = (cDetailLevel *)::operator new(sizeof(cDetailLevel));
     if (detBlock != 0)
-        ArrayConstruct(detBlock, 0x14, 1, (void (*)())cDetailLevelCtor);
-    *(char **)(AIQ_MODEL + 0x0c) = detBlock;
-    *(int *)(detBlock + 0x00) = 1;                     // cDetailLevel+0x00 -- field meaning TODO
-    *(int *)(AIQ_DETAIL + 0x08) = 1;                   // cDetailLevel+0x08 -- the group count
+        ArrayConstruct(detBlock, sizeof(cDetailLevel), 1, (void (*)())cDetailLevelCtor);
+    m_model->m_detailLevels = detBlock;
+    detBlock->f0 = 1;                                   // cDetailLevel+0x00 -- field meaning TODO
+    m_model->m_detailLevels->groupCount = 1;
 
     // ONE cRenderGroup, allocated as 0x40 = 0x3c object + 4-byte element-count, with the count written at
     // block+0 and the object constructed at block+4 -- the new[] cookie that src/models/Models.cpp
-    // documents for this element type ("it HAS a destructor, so new[] left an element count in the
-    // cookie at p-4"). Spelled by hand for the same reason as above.
-    char *grpBlock = (char *)::operator new(0x40);
-    cAIRenderGroup *groups;
+    // documents for this element type. Constructed through the out-of-line ctor 0x004a8e70 (the
+    // cAIRenderGroup declaration; cRenderGroup's header ctor is inline).
+    int *grpBlock = (int *)::operator new(sizeof(int) + sizeof(cRenderGroup));
+    cRenderGroup *groups;
     if (grpBlock != 0) {
-        *(int *)grpBlock = 1;
-        groups = (cAIRenderGroup *)(grpBlock + 4);
-        new (groups) cAIRenderGroup();
+        *grpBlock = 1;
+        groups = (cRenderGroup *)(grpBlock + 1);
+        new ((void *)groups) cAIRenderGroup();
     } else {
         groups = 0;
     }
-    *(cAIRenderGroup **)(AIQ_DETAIL + 0x10) = groups;
+    m_model->m_detailLevels->groups = groups;
 
-    *(short *)(AIQ_RG + 0x04) = g_AIQuadMaterial;
-    *(int *)(AIQ_RG + 0x14) = 0;                       // flags, with the texture cursor at +0x18
-    *(short *)(AIQ_RG + 0x18) = 0;
-    *(unsigned char *)(AIQ_RG + 0x1b) = 1;
-    if (*(short *)(AIQ_RG + 0x18) < 4) {               // the max-FOUR texture-stage array
-        int stage = *(short *)(AIQ_RG + 0x18);
-        *(short *)(AIQ_RG + 0x18) = (short)(stage + 1);
-        ((sAIRecord4 *)(AIQ_RG + 0x1c + stage * 8))->Fn4b5fd0(0, (int)g_AIQuadTexture, 0, 0);
-        *(int *)(AIQ_RG + 0x14) |= 1;
+    m_model->m_detailLevels->groups->f4 = g_AIQuadMaterial;
+    m_model->m_detailLevels->groups->m_textureBlends.m_mapTypes = 0;
+    m_model->m_detailLevels->groups->m_textureBlends.m_count = 0;
+    m_model->m_detailLevels->groups->m_textureBlends.m_b7 = 1;
+    if (m_model->m_detailLevels->groups->m_textureBlends.m_count < 4) {   // the max-FOUR texture-stage array
+        int stage = m_model->m_detailLevels->groups->m_textureBlends.m_count;
+        m_model->m_detailLevels->groups->m_textureBlends.m_count = (short)(stage + 1);
+        ((sAIRecord4 *)&m_model->m_detailLevels->groups->m_textureBlends.m_blends[stage])
+            ->Fn4b5fd0(0, (int)g_AIQuadTexture, 0, 0);
+        m_model->m_detailLevels->groups->m_textureBlends.m_mapTypes |= 1;
     }
-    *(short *)(AIQ_RG + 0x00) = 4;                     // ePrimitiveType
-    *(short *)(AIQ_RG + 0x02) = 4;                     // vertex count
-    *(void **)(AIQ_RG + 0x0c) = (void *)((cRendererAIView *)gpRenderer)->Fn44(
-        0xb, *(unsigned short *)(AIQ_RG + 0x02), 1, 0);
+    m_model->m_detailLevels->groups->f0 = 4;            // ePrimitiveType
+    m_model->m_detailLevels->groups->f2 = 4;            // vertex count
+    m_model->m_detailLevels->groups->fc = (cVertexBuffer *)((cRendererAIView *)gpRenderer)->Fn44(
+        0xb, m_model->m_detailLevels->groups->f2, 1, 0);
 
     cSourceVertexBuffer vb;
     vb.Setup(0xb, 4, 1, 4);
@@ -800,41 +802,41 @@ void cAIQuad::MakeModel()
 
     uv[0] = 0.0f;
     uv[1] = 0.0f;
-    *(Vector *)(buf + vb.offset00)                = *(Vector *)(self + 0x5c);
+    *(Vector *)(buf + vb.offset00)                = m_corners[0];
     *(Vector *)(buf + vb.offset04)                = up;
     *(float *)(buf + vb.offset0c)                 = uv[0];
     *(float *)(buf + vb.offset0c + 4)             = uv[1];
 
     uv[0] = 1.0f;
     uv[1] = 0.0f;
-    *(Vector *)(buf + stride + vb.offset00)       = *(Vector *)(self + 0x68);
+    *(Vector *)(buf + stride + vb.offset00)       = m_corners[1];
     *(Vector *)(buf + stride + vb.offset04)       = up;
     *(float *)(buf + stride + vb.offset0c)        = uv[0];
     *(float *)(buf + stride + vb.offset0c + 4)    = uv[1];
 
     uv[0] = 1.0f;
     uv[1] = 1.0f;
-    *(Vector *)(buf + stride * 2 + vb.offset00)   = *(Vector *)(self + 0x74);
+    *(Vector *)(buf + stride * 2 + vb.offset00)   = m_corners[2];
     *(Vector *)(buf + stride * 2 + vb.offset04)   = up;
     *(float *)(buf + stride * 2 + vb.offset0c)    = uv[0];
     *(float *)(buf + stride * 2 + vb.offset0c + 4) = uv[1];
 
     uv[0] = 0.0f;
     uv[1] = 1.0f;
-    *(Vector *)(buf + stride * 3 + vb.offset00)   = *(Vector *)(self + 0x80);
+    *(Vector *)(buf + stride * 3 + vb.offset00)   = m_corners[3];
     *(Vector *)(buf + stride * 3 + vb.offset04)   = up;
     *(float *)(buf + stride * 3 + vb.offset0c)    = uv[0];
     *(float *)(buf + stride * 3 + vb.offset0c + 4) = uv[1];
 
-    ((cAIVertexTarget *)*(void **)(AIQ_RG + 0x0c))->Fn10((void *)&vb, 0);
+    m_model->m_detailLevels->groups->fc->AddVertices(vb, 0);
 
-    *(float *)(AIQ_MODEL + 0x08) = g_10000_535458;   // 10000.0f; PS2 attests the role as cModel::MAX_RADIUS
+    m_model->m_radius = g_10000_535458;   // 10000.0f; PS2 attests the role as cModel::MAX_RADIUS
 
-    *(void **)(AIQ_RG + 0x10) = (void *)((cRendererAIView *)gpRenderer)->Fn100(
-        0, (int)(*(unsigned short *)(AIQ_RG + 0x00)) * 3);
+    m_model->m_detailLevels->groups->f10 = (cPrimitiveBuffer *)((cRendererAIView *)gpRenderer)->Fn100(
+        0, (int)m_model->m_detailLevels->groups->f0 * 3);
 
-    cAIIndexBuffer *ib = (cAIIndexBuffer *)*(void **)(AIQ_RG + 0x10);
-    if (ib->Lock(0, (int)(*(unsigned short *)(AIQ_RG + 0x00)) * 3, 1) == 1) {
+    cPrimitiveBuffer *ib = m_model->m_detailLevels->groups->f10;
+    if (ib->Open(0, (int)m_model->m_detailLevels->groups->f0 * 3, 1) == 1) {
         unsigned short tri[12];                        // four triangles, each winding both ways
         tri[0] = 0;  tri[1] = 1;  tri[2] = 2;
         tri[3] = 0;  tri[4] = 2;  tri[5] = 1;
@@ -842,19 +844,15 @@ void cAIQuad::MakeModel()
         tri[9] = 0;  tri[10] = 3; tri[11] = 2;
         int   len = 0x18;
         char *src = (char *)tri;
-        char *dst = *(char **)((char *)ib + 0x14);     // the buffer write cursor
+        char *dst = (char *)ib->nextIndex;             // the buffer write cursor
         fmemcpy(dst, src, len);
-        *(int *)((char *)ib + 0x14) += 0x18;
-        ib->Unlock(1, 1);
+        ib->nextIndex += 12;
+        ib->Close(1, 1);
     }
 
     if (have != 0 && buf != 0)
         cMemorySystem::GetMemorySys()->FreeMemory(buf);
 }
-
-#undef AIQ_MODEL
-#undef AIQ_DETAIL
-#undef AIQ_RG
 
 
 // cSourceVertexBuffer::Setup(unsigned int, int, int, int)  (OG 0x004b5f10, 0xb5; PS2

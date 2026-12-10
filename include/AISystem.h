@@ -253,7 +253,13 @@ struct cRegisterAIQuad : cClassRegistration {
 struct sInitAIQuad;
 // 30.11.2026: real cObject base, so ~cAIQuad() is the compiler's (vptr restore + tail-jump to ~cObject),
 // replacing the hand-written RealDtor. The 0x58..0xc0 span is not modelled yet.
+struct cModel;
 struct cAIQuad : cObject {
+    // LAYOUT 10.12.2026 from MakeModel 0x004b5a60: the editor debug-quad model it fills (+0x58) and the four
+    // corner positions it copies into the vertex buffer (+0x5c/+0x68/+0x74/+0x80). sizeof 0xc0 = GetObjectSize.
+    cModel *m_model;                     // +0x58 [name inferred]
+    Vector  m_corners[4];                // +0x5c [name inferred]
+    char    _pad8c[0xc0 - 0x8c];
     cAIQuad(sInitAIQuad &init);          // 0x004b57f0 [declared-only ctor; masked reloc]
     int   GetObjectSize();               // 0x004b5850 (PS2 cAIQuad::GetObjectSize) -- return 0xc0
     ~cAIQuad();                          // 0x004b5a50  (virtual via cObject: vtable 0x535dc0 restore + jmp 0x4a2ed0)
@@ -261,6 +267,7 @@ struct cAIQuad : cObject {
     void  ShutDownObject();              // 0x004b59f0 (slot 7) editor-gated render-object teardown + base shutdown
     void  MakeModel();                   // 0x004b5a60 (PS2 MakeModel__7cAIQuadFv 0x002C3620) build the editor debug quad model
 };
+typedef char _chk_cAIQuad_size[(sizeof(cAIQuad) == 0xc0) ? 1 : -1];
 struct sInitAISection;
 // 30.11.2026: cObject base + the section header (id @+0x5c, used 1-based by cAISupervisor::m_sections;
 // up to 8 forward link ids @+0x60 (0 terminates), 8 more @+0x80 -- RecurseDistToSection / AdvanceSection).

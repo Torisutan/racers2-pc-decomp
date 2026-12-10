@@ -2902,6 +2902,7 @@
 [4938320, "src/ai/AISystem.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T17:04:58", null]
 [4938336, null, "base", null, null, 11.1, 90.6, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=46, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4938336, "src/ai/AISystem.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 18.3, 0.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-07T16:23:13", "07.12.2026 memcpy -> fmemcpy (OG shows the jecxz-guarded rep movsd/movsb helper; user-approved asm, include/FMemcpy.h); 18.3 now, rest is unrelated shape (large body)"]
+[4938336, "src/ai/AISystem.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 22.8, 91.5, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T07:57:33", null]
 [4939536, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/AISystem.cpp:912 unsigned int *p = (unsigned int *)this;"]
 [4939536, "src/ai/AISystem.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T12:22:26", null]
 [4939728, "src/ai/AISystem.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/ai/AISystem.cpp:638 sAIRecord4::Fn4b5fd0", "2026-11-27T09:05:49", null]
