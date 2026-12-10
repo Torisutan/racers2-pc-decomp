@@ -28,7 +28,7 @@ int cDemoManager::StateActive(float dt)
     if (gTheGameManager.m_gameMode != 4)
         return 0;
 
-    int racing = (((cDemoRaceMgr *)gTheGameManager.m_raceMgr)->state == 3);
+    int racing = (gTheGameManager.m_raceMgr->m_state == 3);
     cTextString *caption = m_caption;
 
     if (caption == 0 && racing) {

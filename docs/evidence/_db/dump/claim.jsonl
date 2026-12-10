@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:DemoMode.h", "lead", null, "2026-12-10T15:04:25", "2026-12-10T17:34:25"]
+["src/demo/DemoMode.cpp", "lead", null, "2026-12-10T15:04:21", "2026-12-10T17:34:21"]
