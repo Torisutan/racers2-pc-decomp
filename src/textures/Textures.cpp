@@ -226,18 +226,12 @@ sTextureBind *cRenderer::GetTextureBind(void *tex)
 // SIZE 0x4f RE-DERIVED: `c2 08 00` at 0x004c0b2c, then no padding — GetTextureBind(cBaseTexture*) starts
 // immediately at 0x004c0b30.
 //
-// **RECEIVER IS A TU-LOCAL VIEW, DELIBERATELY.** cRenderer is declared in include/Renderer.h, which reaches
+// (Declared on cRenderer in include/Renderer.h since 10.12.2026; the cRendererBindScan view is retired.)
+// FORMERLY: **RECEIVER IS A TU-LOCAL VIEW, DELIBERATELY.** cRenderer is declared in include/Renderer.h, which reaches
 // 104 TUs across 73 directories (measured closure) — far too wide to gate for one added overload. The view
 // below carries only the two fields this scan touches, at their attested offsets, so the emitted code is
 // identical; promoting the overload onto cRenderer is a recorded deferral.
-struct cRendererBindScan {
-    char          _pad[0x8c];
-    sTextureBind *binds;       // +0x8c
-    int           bindCount;   // +0x90
-    sTextureBind *GetTextureBind(int idx, int maptype);   // 0x004c0ae0
-};
-
-sTextureBind *cRendererBindScan::GetTextureBind(int idx, int maptype)
+sTextureBind *cRenderer::GetTextureBind(int idx, int maptype)
 {
     int i = 0;
     if (bindCount > 0) {

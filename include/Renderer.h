@@ -230,6 +230,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     cMaterial *GetMaterial(int index);                   // 0x004c06d0
     cMaterial *GetMaterial(unsigned char *name);         // 0x004c06f0
     sTextureBind *GetTextureBind(void *tex);             // 0x004c0b30 (linear search; DONE pack — loop-rotation crack)
+    sTextureBind *GetTextureBind(int idx, int maptype);  // 0x004c0ae0 (LR2.MAP Textures.cpp; two-key overload)
     int   AddTexture(cBaseTexture *tex, unsigned short maptype);   // 0x004c0a60
     // PS2 attests the 2nd param as `eMapType`, not int: cRenderer::LoadTexture(const char*,eMapType,
     // int,int,int) @0x0020F400. Kept as `int` because the enumerator NAMES are not attested anywhere and
