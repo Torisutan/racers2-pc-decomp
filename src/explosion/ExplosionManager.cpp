@@ -668,7 +668,6 @@ void cExplosionManager::Initiate(const Vector &pos, float scale, int flags)
 // The RNG/global-state singleton accessor (PS2 cRandomWrapper::GetRandomWrapper, OG 0x004b99b0) —
 // STATIC, no `this`. Only the word @+0x48 is read here; it gates the whole debris burst. Other TUs
 // declare their own view of the same singleton (src/secondaries, src/gamecontrol, src/network).
-struct sExplRandomWrapper { char _pad00[0x48]; int field48; };
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
 #include "StoryControl.h"   // sRaceData / RaceData(): +0x48 m_terrain
 #include "Terrain2.h"      // cTerrain2::m_debrisTexture (+0x4a58)
@@ -691,7 +690,7 @@ void cExplosionManager::InitiateSmokingDebris(const Vector &pos, float scale, in
     if (model == 0)
         model = m_debrisModel;       // +0xc8 default debris model
 
-    if (((sExplRandomWrapper *)cRandomWrapper::GetRandomWrapper())->field48 != 0) {
+    if (cRandomWrapper::GetRandomWrapper()->m_randomEnabled != 0) {
         if (m_reskinned == 0) {              // +0xcc one-shot re-skin latch
             cTerrain2 *sub = (cTerrain2 *)RaceData()->m_terrain;
             m_reskinned = 1;                 // OG latches BEFORE testing `sub` — keep this order
@@ -730,7 +729,7 @@ void cExplosionManager::InitiateSmokingDebris(const Vector &pos, float scale, in
 //      call clobbered it -- the other four Initiate* helpers leave it in ecx from entry.
 void cExplosionManager::InitiateVolanicBoulder(const Vector &pos, float d, float e, cModel *model)
 {
-    if (((sExplRandomWrapper *)cRandomWrapper::GetRandomWrapper())->field48 != 0) {
+    if (cRandomWrapper::GetRandomWrapper()->m_randomEnabled != 0) {
         if (model == 0)
             model = m_debrisModel;   // +0xc8 default debris model
         cExplosionSmokingDebris *boulder =
