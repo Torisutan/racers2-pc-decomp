@@ -11,6 +11,8 @@
 // CreateMenu / SelectMenuItem bodies. Member names are role-descriptive (PS2 carries none). Backend sp5/O2.
 
 #include "MenuCtor.h"   // cMenuManager -- the ONE class definition (layout + every member), shared with MenuCtor.cpp
+#include "GameData.h"     // gpGameData (0x0053e3bc): run-time lock data, settings, saved cars
+#include "CarLockData.h"  // cTrackLockData / cCarLockData unlock queries
 
 // cTextString (Overlay.cpp) — on-screen text widget; only SetFont is referenced here. Spine owner.
 #include "Overlay.h"   // SetFont(cFont&); cFont stays incomplete here (only a pointer ref is formed)
@@ -78,11 +80,6 @@ extern float g_half52f408;       // 0x0052f408 (0.5f, shared pool const; per-TU 
 // --- CreateMenu (0x0041dec0) support views/externs (2026-10-20 impl run) -------------------
 // Unnamed-but-live pointer globals CreateMenu reads (planck9 TODO-3: writers unknown).
 extern int *g_p53e3c0;    // 0x0053e3c0 -> 0x0055c4e4 (runtime-filled static buffer; 35 sites)
-struct sS3bcView {        // *(0x0053e3bc) -> 0x00554528: object w/ widget slots at +0x20c..+0x214
-    char pad0[0x20c];
-    void *w20c, *w210, *w214;
-};
-extern sS3bcView *g_p53e3bc;    // 0x0053e3bc [inferred name: address-derived; struct layout from reads]
 // MenuPos globals (LR2.MAP .rodata objects of Menu.cpp; PC values at these VAs):
 extern int g_StandardMenuPos[2];        // 0x00561750/.54  {x,y}
 extern int g_PauseMenuPos[2];           // 0x00561708/.0c
@@ -125,8 +122,6 @@ struct sPostRaceV { void Begin(int,const sPoint&); };                           
 struct sCarSelV   { void Begin(int,const sPoint&,float,int,int,int); int  AddCar(void *cc); void SetCurrCar(int); }; // 0x0042b7c0/.2b900/.2b920
 struct sFigSelV   { void Begin(int,const sPoint&,float,int,int,int); void AddMiniFig(const void *charInfo); void SetCurrMiniFig(int); }; // 0x0042c510/.2c670/.2c6b0
 struct sDemoTimer { void StartTimer(); };   // cDemoManager::StartTimer 0x00406d90 (DONE)
-struct sCarLockV  { int IsCarUnlocked(int); };   // cCarLockData 0x0040b390 (REIMPLEMENTED)
-struct sTrkLockV  { int IsTrackUnlocked(int,int); int IsBonusUnlocked(int,int); }; // 0x0040b0f0 / 0x0040b1b0
 struct sNetCtlV   { void StartClient(); int NeitherServerNorClient(); };  // 0x004938f0 / 0x00493970 (DONE)
 struct sCtlIfV    { int ReplayAllowed(); };      // cControlInterface::ReplayAllowed 0x004b9280 (DONE)
 struct sSecCtl2V  { int IsControllerActive(int); };  // cSecondaryControls 0x0042b200 (DONE)
@@ -2302,7 +2297,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         fA = 0.0f;
         goto SET18_248;              // shared entry 0x0041f288 inside the case-0x18 body
     case 0x0a: {
-        // Options/options-2 page: 4 sliders bound to GetMenuItem(3) with widgets off g_p53e3bc.
+        // Options/options-2 page: 4 sliders bound to GetMenuItem(3) with widgets off gpGameData.
         // [NAMED GAP 0a-x87] the interleaved float staging chain (e624..e8c8) is transcribed
         // best-effort; closing check: esp-delta-tracked re-walk next run.
         POS_ST(0.375f, 0.4f);
@@ -2313,19 +2308,19 @@ void cMenuManager::CreateMenu(int type, int a1)
         {
             int it; sSliderV *w; int c; String24 nm;
             it = GetMenuItem(3);
-            if (it) { w = *(sSliderV **)((char *)g_p53e3bc + 0x20c);
-                c = *(int *)((char *)g_p53e3bc + 0x20c);
-                if (w) w->Begin(0x398, *(sPoint *)g_p53e3bc, (float)(c - 1) * 0.111111f,
+            if (it) { w = *(sSliderV **)((char *)gpGameData + 0x20c);
+                c = *(int *)((char *)gpGameData + 0x20c);
+                if (w) w->Begin(0x398, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
                                 0.111345f, &nm, 0x399, 0, 0.3f); }
             it = GetMenuItem(3);
-            if (it) { w = *(sSliderV **)((char *)g_p53e3bc + 0x210);
-                c = *(int *)((char *)g_p53e3bc + 0x210);
-                if (w) w->Begin(0x20d, *(sPoint *)g_p53e3bc, (float)(c - 1) * 0.111111f,
+            if (it) { w = *(sSliderV **)((char *)gpGameData + 0x210);
+                c = *(int *)((char *)gpGameData + 0x210);
+                if (w) w->Begin(0x20d, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
                                 0.111345f, &nm, 0x20f, 1, 0.3f); }
             it = GetMenuItem(3);
-            if (it) { w = *(sSliderV **)((char *)g_p53e3bc + 0x214);
-                c = *(int *)((char *)g_p53e3bc + 0x214);
-                if (w) w->Begin(0x20d, *(sPoint *)g_p53e3bc, (float)(c - 1) * 0.111111f,
+            if (it) { w = *(sSliderV **)((char *)gpGameData + 0x214);
+                c = *(int *)((char *)gpGameData + 0x214);
+                if (w) w->Begin(0x20d, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
                                 0.25f, &nm, 0x20f, 2, 0.3f); }
             it = GetMenuItem(3);
             if (!it) goto TAIL;
@@ -2360,7 +2355,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                                                ? 0x5302f0 : 0x5302b0));
         int n = ((sApp31View *)GetApp_49a760())->IsNTSCBuild() ? 257 : 8;   // [TODO confirm 257]
         int k = 0;
-        while (k < n && *(int *)((char *)g_p53e3bc + 0xb0) != *(int *)&tab[k * 2]) k++;
+        while (k < n && *(int *)((char *)gpGameData + 0xb0) != *(int *)&tab[k * 2]) k++;
         if (k == n) k = 0;
         int picks[12];
         for (int i = 0; i < n; i++) picks[i] = (int)tab[i * 2 + 1];   // [TODO picks bounds: OG writes ESP+0xd0..]
@@ -2373,7 +2368,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         { int item = GetMenuItem(7);
           if (!item) goto TAIL;
           sp.x = 0.5f; sp.y = 0.44f;
-          ((sOnOffV *)item)->Begin(0, sp, *(int *)((char *)g_p53e3bc + 0xa4), 1, 1); }
+          ((sOnOffV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0xa4), 1, 1); }
         goto TAIL;
     case 0x0d:
         sp.x = 0.5f; sp.y = 0.44f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
@@ -2381,7 +2376,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 9); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
-          ((sDialV *)item)->Begin(0, sp, *(int *)((char *)g_p53e3bc + 0x9c), 2,
+          ((sDialV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0x9c), 2,
                                   (float)F(0x1b4) + 0.06f + 0.1f + 0.06f); }
         goto TAIL;
     case 0x0e:
@@ -2390,7 +2385,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 8); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
-          ((sDialV *)item)->Begin(0, sp, *(int *)((char *)g_p53e3bc + 0x98), 1,
+          ((sDialV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0x98), 1,
                                   (float)F(0x1b4) + 0.06f + 0.1f + 0.06f); }
         goto TAIL;
     case 0x0f:
@@ -2427,7 +2422,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         { int item = GetMenuItem(7);
           if (!item) goto TAIL;
           sp.x = 0.5f; sp.y = 0.44f;
-          ((sOnOffV *)item)->Begin(0, sp, *(int *)((char *)g_p53e3bc + 0xa8 + 4 * (F(0x218) ^ 1 & 1)), 1, 1); }
+          ((sOnOffV *)item)->Begin(0, sp, *(int *)((char *)gpGameData + 0xa8 + 4 * (F(0x218) ^ 1 & 1)), 1, 1); }
         goto TAIL;
     case 0x13:
         ST(0x248, 0x75); fA = 0.0f; F(0x1ec) = 1;
@@ -2522,7 +2517,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x23c, 0x85); ST(0x240, 0x88); ST(0x244, 6);    ST(0x250, 0xa8);
         for (k = 0; k < 5; k++)
             if (!ControllerActive(k)) F(0x1f0 + 4 * kMap[k]) = 1;
-        v = *(int *)((char *)g_p53e3bc + 0x7f9c) - 1;
+        v = *(int *)((char *)gpGameData + 0x7f9c) - 1;
         switch (v) {
         case 0:  v = 3; break;
         case 1:  v = 0; break;
@@ -2535,7 +2530,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x1c: {
         int idx, start_id, cnt, i, e;
-        sTrkLockV *lock = (sTrkLockV *)((char *)g_p53e3bc + 0x220);
+        cTrackLockData *lock = &gpGameData->m_runtimeTrackLock;
         POS_ST(0.42f, 0.5f);
         F(0x1dc) = 1;
         idx = (g_p53e3c0[2] == 2) ? g_p53e3c0[g_p53e3c0[0x1a70 / 4] + 0x1a78 / 4]
@@ -2552,7 +2547,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x244, 6); ST(0x250, 0xa8);
         for (i = 0; i < cnt; i++)
             if (!lock->IsTrackUnlocked(idx, i + 1)) F(0x1f0 + 4 * i) = 1;
-        e = *(int *)((char *)g_p53e3bc + idx * 4 + 0x7fa0);   // [NAMED GAP 1c-e] index form UNRECHECKED
+        e = *(int *)((char *)gpGameData + idx * 4 + 0x7fa0);   // [NAMED GAP 1c-e] index form UNRECHECKED
         if (F(0x1ec + 4 * e) == 0) dead = e - 1;   // dead: the tail reloads arg2 from [esp+10Ch]
         goto TAIL;
     }
@@ -2566,14 +2561,14 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (buf[2] == 2) { int i = buf[0x1a70 / 4]; edx = buf[i + 0x1a78 / 4]; edi = buf[i + 0x1aa0 / 4]; }
         else            { edx = buf[3]; edi = buf[4]; }
         edx += 2;
-        val = *(int *)((char *)g_p53e3bc + (edi + edx * 4) * 4 + edx * 4);  // [NAMED GAP 1d-idx]
+        val = *(int *)((char *)gpGameData + (edi + edx * 4) * 4 + edx * 4);  // [NAMED GAP 1d-idx]
         sp.x = 0.5f; sp.y = 0.44f;
         ((sNumSelV *)item)->Begin(0, sp, val, 1, 5, 1);
         goto TAIL;
     }
     case 0x1e: {
         int p;
-        sTrkLockV *lock = (sTrkLockV *)((char *)g_p53e3bc + 0x220);
+        cTrackLockData *lock = &gpGameData->m_runtimeTrackLock;
         POS_ST(0.5f, 0.5f);
         F(0x1dc) = 1;
         ST(0x248, 0xb0); ST(0x230, 0xad); ST(0x234, 0xae); ST(0x244, 6); ST(0x250, 0xa8);
@@ -2590,7 +2585,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         flag = (~F(0x218)) & 1;
         sp.x = 0.5f; sp.y = 0.25f;
-        ((sNameEntV *)item)->Begin(0, sp, *(unsigned short **)((char *)g_p53e3bc + 20 * flag + 4), 1);
+        ((sNameEntV *)item)->Begin(0, sp, *(unsigned short **)((char *)gpGameData + 20 * flag + 4), 1);
         goto TAIL;
     }
     case 0x20: {
@@ -2622,10 +2617,10 @@ void cMenuManager::CreateMenu(int type, int a1)
                 q++;
             }
             for (k = 0; k < 0x20; k += 0x10)
-                ((sFigSelV *)item)->AddMiniFig((char *)g_p53e3bc + 0x7f6c + k);
+                ((sFigSelV *)item)->AddMiniFig((char *)gpGameData + 0x7f6c + k);
         }
         ((sFigSelV *)item)->SetCurrMiniFig(
-            *(int *)((char *)g_p53e3bc + 0x7f8c + ((~F(0x218)) & 1) * 4));
+            *(int *)((char *)gpGameData + 0x7f8c + ((~F(0x218)) & 1) * 4));
         goto TAIL;
     }
     case 0x21: {
@@ -2654,8 +2649,8 @@ void cMenuManager::CreateMenu(int type, int a1)
             for (j = 0; j < sets[i]; j++) ((sCarSelV *)item)->AddCar(src[j]);
         }
         if (flag) {
-            sCarLockV *lock = (sCarLockV *)((char *)g_p53e3bc + 0x240);
-            char      *cc   = (char *)g_p53e3bc + 0x94c;
+            cCarLockData *lock = &gpGameData->m_runtimeCarLock;
+            char      *cc   = (char *)gpGameData + 0x94c;
             char      **names = (char **)((char *)gTheGameManager.m_secondaryMgr + 0x180);
             int        n     = g_carInfo[11];
             for (i = 0; i < 0x28; i++) { ((sCarSelV *)item)->AddCar(cc); cc += 0x2f4; }
@@ -2664,7 +2659,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                 if (lock->IsCarUnlocked(id)) { ((sCarSelV *)item)->AddCar(names[id]); total++; }
             }
         }
-        { int cur = *(int *)((char *)g_p53e3bc + 0x7f94 + ((~F(0x218)) & 1) * 4);
+        { int cur = *(int *)((char *)gpGameData + 0x7f94 + ((~F(0x218)) & 1) * 4);
           if (cur >= total) cur = 0;
           ((sCarSelV *)item)->SetCurrCar(cur); }
         goto TAIL;
@@ -2676,7 +2671,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.4f, 0.36f);
         if (!(g_p53e3c0[0] == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) F(0x1dc) = 1;
         edi = (~F(0x218)) & 1;
-        TX(0x230)->SetText((unsigned short *)((char *)g_p53e3bc + 20 * edi + 4), 0, 0.0f);
+        TX(0x230)->SetText((unsigned short *)((char *)gpGameData + 20 * edi + 4), 0, 0.0f);
         ST(0x250, 0xb7);
         // [NAMED GAP 22-idx] the record stride 0x344 is measured (lea/shl/add chain), the record TYPE is not.
         acc  = (edi + (edi + edi * 2) * 4) << 4;
@@ -2742,7 +2737,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         sp.x = *(float *)&F(0x1b0);
         sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;   // 0.06 + 0.1 + 0.06 (measured staging)
-        ((sDialV *)item)->Begin(0, sp, *(float *)((char *)g_p53e3bc + 0x98), 1, 0.0f);
+        ((sDialV *)item)->Begin(0, sp, *(float *)((char *)gpGameData + 0x98), 1, 0.0f);
         f44 = *(float *)((char *)item + 0x34) - *(float *)((char *)item + 0x2c) + g_f52fa10;
         goto TAIL;
     }
@@ -2754,7 +2749,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         sp.x = *(float *)&F(0x1b0);
         sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;
-        ((sDialV *)item)->Begin(0, sp, *(float *)((char *)g_p53e3bc + 0x9c), 2, 0.0f);
+        ((sDialV *)item)->Begin(0, sp, *(float *)((char *)gpGameData + 0x9c), 2, 0.0f);
         f44 = *(float *)((char *)item + 0x34) - *(float *)((char *)item + 0x2c) + g_f52fa10;
         goto TAIL;
     }
