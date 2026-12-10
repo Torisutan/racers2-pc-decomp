@@ -72,6 +72,7 @@ struct sMenuOvStage { int a, b, c, d, e; };
 #include "Font.h"   // g_legoFontMgr @0x005544c4
 #include "OverlayTextures.h"   // g_overlayTexMgr @0x00554488
 #include "GameControl.h"
+#include "ControlInterface.h"   // cControlInterface::ReplayAllowed 0x004b9280
 #include "SoundEffect.h"   // cSoundEffect::StopSound/StartSound (cSecondaryManager::m_sounds entries)   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // Menu title/highlight colours (cBGRA dwords). Per-TU externs of the same globals LeagueTracks.h
@@ -126,7 +127,6 @@ struct sNameEntV  { void Begin(int,const sPoint&,unsigned short*,int); };       
 struct sPostRaceV { void Begin(int,const sPoint&); };                                        // 0x00426460
 struct sCarSelV   { void Begin(int,const sPoint&,float,int,int,int); int  AddCar(void *cc); void SetCurrCar(int); }; // 0x0042b7c0/.2b900/.2b920
 struct sFigSelV   { void Begin(int,const sPoint&,float,int,int,int); void AddMiniFig(const void *charInfo); void SetCurrMiniFig(int); }; // 0x0042c510/.2c670/.2c6b0
-struct sCtlIfV    { int ReplayAllowed(); };      // cControlInterface::ReplayAllowed 0x004b9280 (DONE)
 
 // (cMenuManager itself is defined in include/MenuCtor.h -- one definition for both TUs of this compiland.)
 
@@ -2162,7 +2162,6 @@ extern float g_f530294, g_f530298, g_f53029c, g_f5302a0, g_f5302a4, g_f5302a8; /
 // g_p554470: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_p55447c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_p554494: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-extern void *g_p54a330;   // 0x0054a330 cControlInterface (ReplayAllowed, case 0x29) [inferred]
 extern int   g_679fe0;    // 0x00679fe0 gate read as the FIRST thing case 0x28 does [inferred name; role unknown]
 // Per-TU float views of the .rodata/.data layout constants this function adds to the six already
 // declared above. Values deliberately NOT restated -- retail owns them.
@@ -2773,7 +2772,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x29: {
         sRaceData *buf = gpRaceData;
                 int v, id, item;
-        sCtlIfV *ctl;
+        cControlInterface *ctl;
         POS_ST(0.5f, 0.5f);
         guard = 1;                                     // title-colour index read by the TAIL
         v = buf->m_gameMode;
@@ -2797,7 +2796,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(1, 0x238);
         v = buf->m_gameMode;
         if (v != 3 && v != 4 && buf->m_mode != 2) {
-            ctl = (sCtlIfV *)g_p54a330;
+            ctl = g_controlInterface;
             if (ctl->ReplayAllowed()) ST(2, 0x62);
         }
         if (buf->m_storyActive != 0) ST(5, 0x23a);
