@@ -10,6 +10,7 @@
 
 #include "RenderQuad.h"   // sRenderQuad -- the 0x70 quad records (both banks)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — ShutDownObject stops 4 sounds
+#include "SoundEffect.h"   // cSoundEffect -- the four handles @+0x4598 (PAL cPS2SoundEffect slots)
 extern cRenderer *gpRenderer;                               // 0x00549dfc
 
 extern float m_FadeTime;   // 0x53383c
@@ -20,21 +21,6 @@ extern float m_ReleaseTime;   // 0x533834
 // by slot 20 = 0x00486c30 = cWeaponNemesis::GetObjectSize (byte-matched); slot 4 = 0x00486c60, slot 6 =
 // 0x004878b0, slot 7 = 0x00487690, slot 12 = 0x004882e0 all already rowed to this class. Secondary vtable
 // 0x00533848, slot 0 = 0x0042f210 IsMobile. It had NO fields, so deriving shifts nothing.
-// The per-sound handle objects stored at cWeaponNemesis+0x4598 .. +0x45a4 (moved here 04.12.2026 from the
-// .cpp, superseding the single-object cNemesisSub459c placeholder). Arity from the PUSH COUNT at each site
-// (evidence s8/s10). DeactivateWeapon vcalls slot 14 (PC +0x38; the PS2 twin calls +0x40 -- the documented
-// 2-slot PS2->PC vtable shift). Slot names TODO [inferred shapes only].
-struct cNemesisSound {
-    virtual void vp00(); virtual void vp01();
-    virtual void fn08(int ms);            // +0x08  0x1c0 / 0x5c0   [meaning TODO, evidence T7]
-    virtual void vp03(); virtual void vp04(); virtual void vp05();
-    virtual void fn18(float a, float b);  // +0x18
-    virtual void fn1c(float a);           // +0x1c
-    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
-    virtual void vp12(); virtual void vp13();
-    virtual void fn38();                  // +0x38  stop (DeactivateWeapon on the +0x459c handle)
-};
-
 struct cWeaponNemesis : cLegoWeapon {
     // ⚠ PreparePhysics ONLY -- the MIRROR of cWeaponIcespikes, and the reason a singleton thunk must never
     // be assumed to be slot 11. Secondary slot 12 -> `@88@` thunk 0x00488890 (target 0x00487e20, which also
@@ -68,7 +54,7 @@ struct cWeaponNemesis : cLegoWeapon {
     sRenderQuad    m_whispQuads[7][6];    // +0x331c  material m_whispTextures[col]
     int            m_whispTextures[6];    // +0x457c  second texture bank (unloaded high index first)
     int            _unk4594;              // +0x4594
-    cNemesisSound *m_sounds[4];           // +0x4598  tracking sound handles (StopSound on each at ShutDown)
+    cSoundEffect *m_sounds[4];           // +0x4598  tracking sound handles (StopSound on each at ShutDown)
 };
 typedef char _chk_cWeaponNemesis_size[(sizeof(cWeaponNemesis) == 0x45a8) ? 1 : -1];
 

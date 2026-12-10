@@ -1,5 +1,6 @@
 // Weapon Nemesis.cpp — cWeaponNemesis. PS2 twin Weapon Nemesis.cpp / cWeaponNemesis. Backend base.
 
+#include "InitSoundEffect.h"   // sInitSoundEffect -- the four SFX group statics
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "WeaponNemesis.h"
 #include "FileName.h"   // sDirectoryName (128-byte path value type) -- the four SFXFile statics
@@ -84,7 +85,7 @@ void cWeaponNemesis::DeactivateWeapon()
         *pf = f;
     }
     cLegoWeapon::DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
-    m_sounds[1]->fn38();               // vtable slot 14 (+0x38)
+    m_sounds[1]->StopSound();               // vtable slot 14 (+0x38)
 }
 // ---------------------------------------------------------------------------
 // TU-local views for cWeaponNemesis::InitialiseObject (OG 0x00486c60).  These stay in the .cpp
@@ -97,57 +98,7 @@ void cWeaponNemesis::DeactivateWeapon()
 // then reads the whole thing back as one dword, so it is a byte struct read through an int.
 struct cNemesisColour { unsigned char r, g, b, a; };
 
-// The 0x118-byte SFX "group" static. PS2 .bss attests SFXGrow$1812 / SFXLoop$1815 / SFXFade$1818 /
-// SFXDrop$1821 at 0x118 each (LR2.MAP .bss rows) and this body writes exactly that extent, so the
-// size is oracle-backed; the FIELD names are not (no oracle names the type).
-struct cNemesisSFXGroup {
-    String24 racerName;       // +0x00  <- bitwise copy of the owner name (@+0x10)
-    String24 sfxName;         // +0x18  <- bitwise copy of the SFX-name static
-    sDirectoryName sfxFile;   // +0x30  <- bitwise copy of the .vag path static
-    String24 altName;         // +0xB0  default-ctor'd, THEN assigned String24("Empty")
-    float fC8, fCC, fD0;      // +0xC8  = 1.0f, 1.0f, 1.0f
-    int iD4;                  // +0xD4  = 0
-    int iD8, iDC;             // +0xD8  = 1, 1
-    int iE0;                  // +0xE0  = 5
-    float fE4;                // +0xE4  = 30.0f
-    float fE8;                // +0xE8  = 150.0f
-    int zeroEC[11];           // +0xEC .. +0x114 = 0
-
-    // Inline so VC6 auto-inlines it at all four guard sites, which is what the image shows
-    // (no `call` to a ctor anywhere in the body).
-    cNemesisSFXGroup(const String24 &name, const String24 &sfx, const sDirectoryName &file)
-        : racerName(name), sfxName(sfx), sfxFile(file)
-    {
-        iD8 = 1;
-        iDC = 1;
-        fC8 = 1.0f;
-        fCC = 1.0f;
-        fD0 = 1.0f;
-        iD4 = 0;
-        iE0 = 5;
-        fE4 = 30.0f;
-        fE8 = 150.0f;
-        zeroEC[0] = 0;  zeroEC[1] = 0;  zeroEC[2] = 0;  zeroEC[3] = 0;  zeroEC[4] = 0;
-        zeroEC[5] = 0;  zeroEC[6] = 0;  zeroEC[7] = 0;  zeroEC[8] = 0;  zeroEC[9] = 0;
-        zeroEC[10] = 0;
-        altName = String24("Empty");
-    }
-};
-
-// The sound SYSTEM, seen through the two slots this body vcalls. Same singleton as the spine
-// cSoundInterface (getter 0x004af2f0); the repo convention for extra slots of that object is a
-// per-TU view struct, so the spine's pinned-slot list stays untouched.
-struct cNemesisSoundSystem {
-    virtual void vp00(); virtual void vp01(); virtual void vp02(); virtual void vp03();
-    virtual void vp04(); virtual void vp05(); virtual void vp06(); virtual void vp07();
-    virtual void vp08(); virtual void vp09(); virtual void vp10(); virtual void vp11();
-    virtual void vp12();
-    virtual void fn34(cNemesisSFXGroup *group, cWeaponNemesis *w, int flags);  // +0x34, result DISCARDED
-    virtual void vp14(); virtual void vp15(); virtual void vp16();
-    virtual cNemesisSound *fn44(String24 *name, cWeaponNemesis *w);                      // +0x44, returns the handle
-};
-
-// (cNemesisSound -- the four sound handles @+0x4598..+0x45a4 -- now lives in include/WeaponNemesis.h.)
+// (The four sound handles @+0x4598..+0x45a4 are cSoundEffect*, include/WeaponNemesis.h.)
 
 // FLOOR (measured 2026-10-20, not blessed). Best run backend=base: 627/627 instructions,
 // skeleton 87.9 % / regnorm 87.9 % / control-flow 100.0 %, 101 changed lines, ours 2407 B vs OG
@@ -199,8 +150,7 @@ void cWeaponNemesis::InitialiseObject()
         }
 
         // 2. The sound system, kept in a frame slot (it is re-read after every group block).
-        cNemesisSoundSystem *sound =
-            (cNemesisSoundSystem *)cSoundInterface::GetSoundSystem(1);
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
 
         // 3. Twelve once-only statics. VC6 packs their one-time flags as BITS of two bytes, which is
         //    exactly the image's `mov al,[g] / test al,N / or al,N / mov [g],al` idiom.
@@ -208,42 +158,42 @@ void cWeaponNemesis::InitialiseObject()
         static String24 SFXName2("Loop");
         static String24 SFXName3("Fade");
         static String24 SFXName4("Drop");
-        static sDirectoryName SFXFile1("Game Data\\sounds\\weapons\\ncharge.vag");
-        static sDirectoryName SFXFile2("Game Data\\sounds\\common\\looped\\cavewind.vag");
-        static sDirectoryName SFXFile3("Game Data\\sounds\\weapons\\ndissap.vag");
-        static sDirectoryName SFXFile4("Game Data\\sounds\\weapons\\ndrop.vag");
-        static cNemesisSFXGroup SFXGrow(m_objName, SFXName1, SFXFile1);
-        static cNemesisSFXGroup SFXLoop(m_objName, SFXName2, SFXFile2);
-        static cNemesisSFXGroup SFXFade(m_objName, SFXName3, SFXFile3);
-        static cNemesisSFXGroup SFXDrop(m_objName, SFXName4, SFXFile4);
+        static sFileName SFXFile1("Game Data\\sounds\\weapons\\ncharge.vag");
+        static sFileName SFXFile2("Game Data\\sounds\\common\\looped\\cavewind.vag");
+        static sFileName SFXFile3("Game Data\\sounds\\weapons\\ndissap.vag");
+        static sFileName SFXFile4("Game Data\\sounds\\weapons\\ndrop.vag");
+        static sInitSoundEffect SFXGrow(SFXName1, SFXFile1, m_objName, 1);
+        static sInitSoundEffect SFXLoop(SFXName2, SFXFile2, m_objName, 1);
+        static sInitSoundEffect SFXFade(SFXName3, SFXFile3, m_objName, 1);
+        static sInitSoundEffect SFXDrop(SFXName4, SFXFile4, m_objName, 1);
 
         // 4. Register each group with the sound system (result discarded) and take the four handles.
-        sound->fn34(&SFXGrow, this, 0);
-        sound->fn34(&SFXLoop, this, 0);
-        sound->fn34(&SFXFade, this, 0);
-        sound->fn34(&SFXDrop, this, 0);
-        m_sounds[0] = sound->fn44(&SFXName1, this);
-        m_sounds[1] = sound->fn44(&SFXName2, this);
-        m_sounds[2] = sound->fn44(&SFXName3, this);
-        m_sounds[3] = sound->fn44(&SFXName4, this);
+        sound->SfxAddSound(&SFXGrow, this, 0);
+        sound->SfxAddSound(&SFXLoop, this, 0);
+        sound->SfxAddSound(&SFXFade, this, 0);
+        sound->SfxAddSound(&SFXDrop, this, 0);
+        m_sounds[0] = sound->SfxGetSound(this, &SFXName1);
+        m_sounds[1] = sound->SfxGetSound(this, &SFXName2);
+        m_sounds[2] = sound->SfxGetSound(this, &SFXName3);
+        m_sounds[3] = sound->SfxGetSound(this, &SFXName4);
 
         // 5. Per-handle quartet; every call RE-LOADS the handle (the image reloads before each vcall).
-        m_sounds[0]->fn18(1.0f, 1.0f);
-        m_sounds[0]->fn1c(1.0f);
-        m_sounds[0]->fn08(0x1c0);
-        m_sounds[0]->fn38();
-        m_sounds[1]->fn18(1.0f, 1.0f);
-        m_sounds[1]->fn1c(1.0f);
-        m_sounds[1]->fn08(0x5c0);
-        m_sounds[1]->fn38();
-        m_sounds[2]->fn18(1.0f, 1.0f);
-        m_sounds[2]->fn1c(1.0f);
-        m_sounds[2]->fn08(0x1c0);
-        m_sounds[2]->fn38();
-        m_sounds[3]->fn18(1.0f, 1.0f);
-        m_sounds[3]->fn1c(1.0f);
-        m_sounds[3]->fn08(0x1c0);
-        m_sounds[3]->fn38();
+        m_sounds[0]->SetVol(1.0f, 1.0f);
+        m_sounds[0]->SetPitch(1.0f);
+        m_sounds[0]->SetFlags(0x1c0);
+        m_sounds[0]->StopSound();
+        m_sounds[1]->SetVol(1.0f, 1.0f);
+        m_sounds[1]->SetPitch(1.0f);
+        m_sounds[1]->SetFlags(0x5c0);
+        m_sounds[1]->StopSound();
+        m_sounds[2]->SetVol(1.0f, 1.0f);
+        m_sounds[2]->SetPitch(1.0f);
+        m_sounds[2]->SetFlags(0x1c0);
+        m_sounds[2]->StopSound();
+        m_sounds[3]->SetVol(1.0f, 1.0f);
+        m_sounds[3]->SetPitch(1.0f);
+        m_sounds[3]->SetFlags(0x1c0);
+        m_sounds[3]->StopSound();
     }
 
     // 6. The base-class initialiser runs on BOTH paths.
