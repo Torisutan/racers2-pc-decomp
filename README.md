@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-10 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **17.5 %** of game code bytes `#####.........................`  
-Byte-identical: **35.5 %** of game functions `###########...................`
+Byte-identical: **17.6 %** of game code bytes `#####.........................`  
+Byte-identical: **35.6 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,564 (35.5 %) | 185,413 (17.5 %) |
+| Byte-identical with the original | 2,565 (35.6 %) | 185,991 (17.6 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 678 | 318,090 |
+| Written, not yet byte-identical | 677 | 317,512 |
 | Not yet written | 3,878 | 528,451 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -194,7 +194,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/network/NetworkControl.cpp` | 22/25 | 75.8 % |
 | `src/network/NetworkHelper.cpp` | 12/12 | 100.0 % |
 | `src/network/Networking.cpp` | 1/1 | 100.0 % |
-| `src/npctext/NPCText.cpp` | 11/13 | 55.7 % |
+| `src/npctext/NPCText.cpp` | 12/13 | 92.3 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
 | `src/object/ObjectControl.cpp` | 20/26 | 63.8 % |
