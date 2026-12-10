@@ -1,5 +1,6 @@
 // Weapon Slizer.cpp — cWeaponSlizer. PS2 twin Weapon Slizer.cpp / cWeaponSlizer. Backend base.
 
+#include "InitSoundEffect.h"   // sInitSoundEffect -- the four preload descriptors
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "WeaponSlizer.h"
 #include "String24.h"   // String24(const char*) 0x004a2130 — the LoadSounds sound-name temporaries
@@ -7,16 +8,8 @@
 // The sound singleton as LoadSounds uses it: slot 13 (+0x34) preloads a sound bank for an owner object,
 // slot 17 (+0x44) loads one named sound owned by an object and returns its handle. Local declared-only view
 // (distinct from the cSoundInterface spine slots) — reloc-masked vcalls.
-struct cSlizerSoundSys {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void PreLoadSound(void *bank, void *owner, int z);   // slot 13 (+0x34)
-    virtual void s14() {} virtual void s15() {} virtual void s16() {}
-    virtual cSoundEffect *LoadSound(void *owner, const String24 &name);                        // slot 17 (+0x44)
-};
 // 4 preload sound-bank blobs + the 4 SL_* sound-name strings (declared-only; masked relocs).
-extern char slizerBank0[], slizerBank1[], slizerBank2[], slizerBank3[];   // 0x576228/0x576370/0x5760f8/0x576580
+extern sInitSoundEffect slizerBank0, slizerBank1, slizerBank2, slizerBank3;   // 0x576228/0x576370/0x5760f8/0x576580
 extern char sSL_FLY[], sSL_BOUNCE[], sSL_FIRE[], sSL_EXPLODE[];           // 0x548d00/0x548d34/0x548d68/0x548d94
 
 // cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer*)  (OG 0x0048b850, 0x68 bytes; PS2 0x002fb550) — base-
@@ -77,15 +70,15 @@ void cWeaponSlizer::FreeTrailParticles()
 // slot 17) and cache their handles @+0x2cac/+0x2cb0/+0x2ca8/+0x2cb4. Body-confirmed == PS2 LoadSounds.
 void cWeaponSlizer::LoadSounds()
 {
-    cSlizerSoundSys *ss = (cSlizerSoundSys *)cSoundInterface::GetSoundSystem(1);
-    ss->PreLoadSound(slizerBank0, this, 0);
-    ss->PreLoadSound(slizerBank1, this, 0);
-    ss->PreLoadSound(slizerBank2, this, 0);
-    ss->PreLoadSound(slizerBank3, this, 0);
-    m_sndFly    = ss->LoadSound(this, String24(sSL_FLY));
-    m_sndBounce = ss->LoadSound(this, String24(sSL_BOUNCE));
-    m_sndFire   = ss->LoadSound(this, String24(sSL_FIRE));
-    m_snd2cb4   = ss->LoadSound(this, String24(sSL_EXPLODE));
+    cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+    ss->SfxAddSound(&slizerBank0, this, 0);
+    ss->SfxAddSound(&slizerBank1, this, 0);
+    ss->SfxAddSound(&slizerBank2, this, 0);
+    ss->SfxAddSound(&slizerBank3, this, 0);
+    m_sndFly    = ss->SfxGetSound(this, &String24(sSL_FLY));
+    m_sndBounce = ss->SfxGetSound(this, &String24(sSL_BOUNCE));
+    m_sndFire   = ss->SfxGetSound(this, &String24(sSL_FIRE));
+    m_snd2cb4   = ss->SfxGetSound(this, &String24(sSL_EXPLODE));
 }
 
 // cWeaponSlizer::FreeSounds()  (OG 0x0048d3e0, 0x17 bytes; PS2 0x002fd3d0) — hand this weapon back to the
