@@ -130,6 +130,8 @@ struct cObject {
     void DeleteRenderObject();      // FUN_004aa530 -- free this->m_renderObject (@+0x48); attested
     void LinkToParent(cObject *parent, int flag); // PC 0x004a3040, PAL 0x00216420
     void UnlinkFromParent(int flag);  // PC 0x004a3090, PAL 0x002164b0
+    void UpdateCollObjectPosition(); // 0x004e6a30 (PS2 UpdateCollObjectPosition__7cObjectFv 0x217d90; body src/motion/ObjectMotion.cpp)
+    cObject *GetcObject(const struct String24 &key, int unused, struct cLayerMask *layer); // 0x004a3780 (PS2 0x216dc0)
     void DontUnlinkMe();             // FUN_00479030 (PS2 0x216530; ICF-folded empty stub)
 
     // ===== DATA MEMBERS (spine run 27.11.2026; was one `_pad04[0x54]` blob) =====

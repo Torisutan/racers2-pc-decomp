@@ -210,6 +210,10 @@ struct cAtomPhysics {
 };
 
 struct cMobilePhysics {
+    // Parent linking (PS2 LinkToParentPhysics__14cMobilePhysicsFP12cAtomPhysicsi / UnlinkFromParentPhysics__14cMobilePhysicsFi;
+    // bodies src/physics/RigidPhysics.cpp). Called by cObject::LinkToParent / UnlinkFromParent.
+    void LinkToParentPhysics(cAtomPhysics *parent, int flag);   // 0x004a6bb0
+    void UnlinkFromParentPhysics(int flag);                    // 0x004a6c30
     // **THE SECONDARY MI BASE @+0x58.** Every physics-bearing game object here is really
     // `cSomething : cObject, cMobilePhysics` (mobile) or `: cObject, cAtomPhysics` (static), with the
     // physics subobject at +0x58 -- which is the `88` in the oracle's `@88@` adjustor-thunk names.

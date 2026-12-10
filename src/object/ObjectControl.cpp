@@ -28,16 +28,6 @@ extern char g_parentMissing549a04[];   // 0x00549a04
 // vtable slot -- it has no standalone PS2 symbol (a bare vcall); the class/field offsets are PC-verified.
 struct cAtomPhysics;   // opaque physics body (the parent's cPhysics, passed as cAtomPhysics* on PS2)
 
-struct cPhysics {
-    virtual int IsActive(int);  // vtable slot 0 (called with 0) -- [inferred name, not a PS2 symbol]
-    int _pad04;                 // +0x04
-    int m_field08;              // +0x08 (query gate flag)
-
-    // cMobilePhysics::LinkToParentPhysics / UnlinkFromParentPhysics -- chain/detach this physics body
-    // under the parent's. Declared-only thiscall members (PS2 cMobilePhysics).
-    void LinkToParentPhysics(cAtomPhysics *parentPhysics, int flag);   // FUN_004a6bb0
-    void UnlinkFromParentPhysics(int flag);                            // FUN_004a6c30
-};
 
 struct cLayerMask;                       // defined near the end of this TU
 #include "InitCObject.h"                 // sInitCObject -- object spawn descriptor (cObject ctor param)
@@ -47,46 +37,9 @@ struct cLayerMask;                       // defined near the end of this TU
 #include "ControlInterface.h"   // cControlInterface spine (singleton @0x0054a330)
 struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24()); in-place ctor helper
 
-// cObject — engine object base. +0x04 packs order/type, parent @+0x40, render @+0x48, physics @+0x54.
-struct cObject {
-    // vptr @+0x00 (cObject is polymorphic: retail vtable 0x00535240, slot 0 = ??_G 0x004534e0).
-    int            m_objType;     // +0x04  (hierarchy order; >>8 = object type)
-    int            m_objControl;   // +0x08  (flags; include/Object.h: m_objControl)
-    int            m_objSavedControl;   // +0x0c  saved control word (include/Object.h: m_objSavedControl)
-    String24       m_objName;      // +0x10  own name (include/Object.h: m_objName)
-    String24       m_objParentName;// +0x28  parent name (include/Object.h: m_objParentName)
-    cObject       *m_objParent;    // +0x40
-    sInitCObject  *m_objInit;      // +0x44  spawn descriptor (include/Object.h: m_objInit)
-    cRenderObject *m_renderObject;   // +0x48
-    unsigned char  m_occlState; // +0x4c  ctor 0xff; start of the block passed to the occlusion determiner
-    unsigned char  m_occl4d;    // +0x4d
-    unsigned short m_occl4e;    // +0x4e
-    float          m_occlRadius;         // +0x50  cached occlusion radius -- LinkToOcclusion reads it from
-                                         //        the render sub-object and caches it here;
-                                         //        cGeneralMobile::RelinkToOcclusion (0x004bcf30) re-sends it
-    cPhysics      *m_physics;   // +0x54
-
-    cObject(int objType, sInitCObject *init, void *physics);   // FUN_004a2e20 (PS2 0x215d50)
-    void SetFading(int fade);   // FUN_004a3120  (PS2 0x216590)
-    void StoreSubFrameState(const Vector &pos, const Quaternion &rot); // FUN_004a3010 (PS2 0x2163e0, vtable slot1)
-    virtual ~cObject();         // 0x004a2ed0 (PS2 0x216170); compiler-generated ??_G = 0x004534e0 (ICF-shared)
-    void  LinkToParent(cObject *parent, int flag);   // FUN_004a3040 (PS2 0x216420)
-    // 0x004a30e0, retail vtable SLOT 18. Declared on THIS LOCAL VIEW, not on include/Object.h's cObject:
-    // the function lives in this TU and nothing else calls it, so keeping it local avoids touching the
-    // spine header (which would force a tree-wide re-gate for no benefit).
-    // NAME ATTESTED BY POSITIONAL CORRESPONDENCE: LR2.MAP's Object Control.cpp order matches this PC
-    // cluster one-for-one through seven consecutive functions -- cObject 0x00215D50/0x004a2e20, ~cObject
-    // /0x004a2ed0, InitialiseObject /0x004a2f10, ShutDownObject /0x004a2fe0, StoreSubFrameState /0x004a3010,
-    // LinkToParent /0x004a3040, UnlinkFromParent /0x004a3090 -- and LinkToOcclusion 0x00216540 (0x4C) lands
-    // exactly at 0x004a30e0. Corroborated by its PAIR: slot 19 is RelinkToOcclusion (cObject's is the
-    // 8-byte `ret 4` stub 0x00403930, which cGeneralMobile overrides at 0x004bcf30, byte-matched).
-    void  LinkToOcclusion(struct cOcclusionDeterminer *det);   // 0x004a30e0  slot 18
-    void  UnlinkFromParent(int flag);                // FUN_004a3090 (PS2 0x2164b0)
-    void  ShutDownObject();                          // FUN_004a2fe0 (PS2 0x216380)
-    void  InitialiseObject();                        // FUN_004a2f10 (PS2 0x216220)
-    void  UpdateCollObjectPosition();                // FUN_004e6a30 [declared-only]
-    cObject *GetcObject(const String24 &key, int unused, cLayerMask *layer); // FUN_004a3780 (PS2 0x216dc0)
-};
+#include "Object.h"   // the spine cObject (this TU is its owner)
+#include "MobilePhysics.h"   // cAtomPhysics (m_physics) / cMobilePhysics (parent linking)
+#include "CollisionSystem.h"   // cCollisionSystem::Add / Delete / EnableCollisions
 
 // Placeholder-virtual view of the cObject vtable for the post-link/unlink notifies (slots 2 and 3).
 struct cObjLinkView {
@@ -132,8 +85,8 @@ void cObject::LinkToOcclusion(cOcclusionDeterminer *det)
 void cObject::LinkToParent(cObject *parent, int flag)
 {
     if (m_physics != 0) {
-        if (m_physics->IsActive(0) != 0 && parent->m_physics != 0)
-            m_physics->LinkToParentPhysics((cAtomPhysics *)parent->m_physics, flag);
+        if (m_physics->IsMobile(0) != 0 && parent->m_physics != 0)
+            ((cMobilePhysics *)m_physics)->LinkToParentPhysics(parent->m_physics, flag);
     }
     m_objParent = parent;
     if (flag == 0)
@@ -147,17 +100,14 @@ void cObject::LinkToParent(cObject *parent, int flag)
 void cObject::UnlinkFromParent(int flag)
 {
     if (m_physics != 0) {
-        if (m_physics->IsActive(0) != 0 && m_objParent->m_physics != 0)
-            m_physics->UnlinkFromParentPhysics(flag);
+        if (m_physics->IsMobile(0) != 0 && m_objParent->m_physics != 0)
+            ((cMobilePhysics *)m_physics)->UnlinkFromParentPhysics(flag);
     }
     m_objParent = 0;
     if (flag == 0)
         ((cObjLinkView *)this)->OnUnlink();
 }
 
-// cCollisionSystem::Delete(cCollisionObject*&)  (OG FUN_004b9870) -- release a collision object and null the
-// caller's pointer. Declared-only; the byte-match only needs the (masked) call.
-extern void CollisionSystemDelete(int &collisionObjRef);   // FUN_004b9870
 
 // cObject::ShutDownObject()  (OG FUN_004a2fe0, 0x30 bytes; PS2 0x216380) -- if this object has both a render
 // object (+0x48) and a physics body (+0x54), and the render object is armed (+0x08 != 0), release the physics
@@ -165,16 +115,14 @@ extern void CollisionSystemDelete(int &collisionObjRef);   // FUN_004b9870
 void cObject::ShutDownObject()
 {
     if (m_renderObject != 0 && m_physics != 0 && m_renderObject->m_model != 0) {
-        int collisionObj = m_physics->m_field08;
+        cCollisionObject *collisionObj = m_physics->m_collObj;
         if (collisionObj != 0)
-            CollisionSystemDelete(collisionObj);
+            cCollisionSystem::Delete(collisionObj);
     }
 }
 
 extern int gObjectsNeedOccluding;   // DAT_005499b8 (cObject::ObjectsNeedOccluding; armed on every init)
 
-// cCollisionSystem statics (declared-only; masked calls). Add returns the created cCollisionObject*.
-extern int  CollisionSystemAdd(void *shell, cPhysics *physics);   // FUN_004b9810 (Add)
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 
 // The public GetcObject entry (ensures the list singleton, then searches) -- FUN_004a37f0. Distinct from the
@@ -212,11 +160,11 @@ void cObject::InitialiseObject()
     cModel *model;
     if (m_renderObject != 0 && m_physics != 0 && (model = m_renderObject->m_model) != 0) {
         if (bVar1) {
-            int collisionObj = CollisionSystemAdd(model->m_collShell, m_physics);
-            m_physics->m_field08 = collisionObj;
+            cCollisionObject *collisionObj = (cCollisionObject *)cCollisionSystem::Add(model->m_collShell, m_physics);
+            m_physics->m_collObj = collisionObj;
         }
         if (model->m_collShell != 0) {
-            cCollisionSystem::EnableCollisions((cCollisionObject *)(void *)m_physics->m_field08);
+            cCollisionSystem::EnableCollisions(m_physics->m_collObj);
             UpdateCollObjectPosition();
         }
     }
@@ -324,11 +272,11 @@ void cObjectList::ValidatePhysicalAndCollidables()
         {
             cObject *obj = gObjectList[i];
             int collidable = 0;
-            cPhysics *phys = obj->m_physics;
+            cAtomPhysics *phys = obj->m_physics;
             if (phys != 0) {
-                if (phys->IsActive(0) != 0)
+                if (phys->IsMobile(0) != 0)
                     collidable = 1;
-                if (phys->m_field08 != 0 && collidable) {
+                if (phys->m_collObj != 0 && collidable) {
                     g_collideList[g_collideCount] = obj;
                     g_collideCount++;
                 }
@@ -809,8 +757,8 @@ cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
 // their default-ctor calls (FUN_004a2170) itself, after the declaration-order initialisers of +0x04/+0x08/
 // +0x0c -- the OG order. The former `+0x3c = 0` store was not in the OG (0x004a2e20 stores +0x40/+0x44/
 // +0x48 only; PS2 0x00215d50 agrees) and is dropped.
-cObject::cObject(int objType, sInitCObject *init, void *physics)
-    : m_objType(objType), m_objControl(0), m_objSavedControl(0)
+cObject::cObject(eObjType objType, sInitCObject *init, cAtomPhysics *physics)
+    : m_objType(objType.id), m_objControl(0), m_objSavedControl(0)
 {
     m_objParent = 0;
     m_objInit = 0;
@@ -819,7 +767,7 @@ cObject::cObject(int objType, sInitCObject *init, void *physics)
     m_occl4d = 0;
     m_occl4e = 0;
     m_occlRadius = 2147483648.0f;   // 2^31 (OG: mov [ebp+50h],4F000000h)
-    m_physics = (cPhysics *)physics;
+    m_physics = physics;
     if (init != 0) {
         m_objInit = init;
         ((cObjectControl *)init)->AdjustStateForGame();
