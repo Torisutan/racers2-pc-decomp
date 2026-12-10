@@ -277,7 +277,7 @@ struct cCollisionObject {
 };
 
 struct Vector;    // forward-declared here too (the declaration below sits after cCollisionShell)
-struct scSphere;  // {Vector centre @+0x00; float radius @+0x0c} -- defined in src/collision/ScOBBox.cpp
+struct scSphere;  // 0x14: {Vector centre @+0x00; float radius @+0x0c; float radiusSquared @+0x10} -- include/ScSphere.h
 
 // scOBox — the 0x3c-byte oriented bounding box: {Vector centre @+0x00; float rot[9] @+0x0c;
 // Vector halfExtent @+0x30} = 15 floats.
@@ -308,10 +308,8 @@ struct scOBox {
     Vector GetPmin() const;                           // OG 0x00506a30
     Vector GetPmax() const;                           // OG 0x00506b90 [inferred sibling]
     // ATTESTED: LR2.MAP carries scOBox::GetBoundingSphere(scSphere&) const (PS2 0x00350450).
-    // scSphere is DEFINED in src/collision/ScOBBox.cpp (its only consumer so far) and only
-    // forward-declared here -- a reference parameter needs no complete type, and defining it here would
-    // force Maths.h into all nine CollisionSystem.h dependents for one field. PROMOTE it when a second
-    // consumer appears (scShape::Intersect(scSphere&) is the likely one).
+    // scSphere is defined in include/ScSphere.h (0x14 bytes, the scShape::m_spheres stride) and only
+    // forward-declared here -- a reference parameter needs no complete type.
     void GetBoundingSphere(scSphere &out) const;      // OG 0x005069e0
     // Added together in ONE header touch (2026-08-08k) -- every scOBox method needs a declaration here,
     // and each edit to this header costs a re-gate of all NINE dependents, so they are batched.
