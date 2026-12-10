@@ -69,32 +69,18 @@ void cEffectSkidmarks::Render()
 // (four times), so the source re-derives it each time rather than caching a local -- the member-re-read
 // lever. `movsx` on the +4 id is what makes it a SIGNED short.
 //
-// Renderer slots 13 (no args) and 19 (one arg) are not in the cRenderer spine, so they are reached through
-// a TU-LOCAL placeholder-virtual view -- the standing pattern for an undeclared vtable slot. GetMaterial is
-// NOT virtual here: the OG emits a direct `call`, and cRenderer::GetMaterial(int) 0x004c06d0 is already
-// declared in Renderer.h.
-struct cRendererSkidVT {
-    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
-    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
-    virtual void s12();
-    virtual void s13();                 // byte offset 0x34 -- open the direct-render pass
-    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
-    virtual void s18();
-    virtual void s19(cRenderGroup *group);   // byte offset 0x4c -- draw one render group
-};
 
 void cEffectSkidmarks::RenderDirectly(void *ctx)
 {
-    ((cRendererSkidVT *)gpRenderer)->s13();
-    ((cRendererSkidVT *)gpRenderer)->s19(m_renderGroup);
+    gpRenderer->SetNoWorldMatrix();                   // slot 13 (+0x34)
+    gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);   // slot 19 (+0x4c)
 
     if (type == 1) {
         cMaterial *mat = gpRenderer->GetMaterial((int)(short)m_renderGroup->f4);
         mat->props.m_blendMode = 2;
         int on = m_texture2;
         m_renderGroup->m_textureBlends.m_blends[0].m_state.m_texture = (short)on;
-        ((cRendererSkidVT *)gpRenderer)->s19(m_renderGroup);
+        gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);   // slot 19 (+0x4c)
         mat->props.m_blendMode = 6;
         int off = m_texture;
         m_renderGroup->m_textureBlends.m_blends[0].m_state.m_texture = (short)off;
@@ -245,7 +231,7 @@ void cEffectSkidmarks::AddSkidmark(int handle, const Vector &a, const Vector &b,
 // cEffectSkidmarks::Reset drives a device-ish object reached as *(*(this+0x1c) + 0xc): the render-group
 // pointer at +0x1c carries, at its own +0xc, a pointer to something with a vtable of AT LEAST 37 slots.
 // The oracle names neither that object nor any of the slots this body uses, so this is a TU-LOCAL
-// placeholder-virtual view (the standing pattern -- see cRendererSkidVT above). Every slot number below
+// placeholder-virtual view (the standing pattern -- the retired cRendererSkidVT was one). Every slot number below
 // is BYTE OFFSET / 4 read straight off the OG bytes (`call dword ptr [EDX+0x78]` == slot 30); none is
 // inferred from a vtable length or a mangled name.
 //

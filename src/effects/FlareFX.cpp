@@ -193,7 +193,6 @@ struct cFlareRendererVT {
     virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23();
     virtual float Project(const Vector *pos, float *out);   // slot 24 -> +0x60
     virtual void p25();
-    virtual void BeginFlares();                             // slot 26 -> +0x68
 };
 
 // The three .rdata constants the alpha computation reads. **They must be EXTERNS, not literals: the
@@ -226,7 +225,7 @@ void cEffectFlares::Render()
     if (field1804 == 0)
         return;
 
-    ((cFlareRendererVT *)gpRenderer)->BeginFlares();
+    gpRenderer->CalculateMatrices();              // slot 26 (+0x68)
 
     if (field1804 == 0)
         return;
