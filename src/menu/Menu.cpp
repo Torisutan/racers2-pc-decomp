@@ -229,7 +229,6 @@ void cMenuManager::DestroySecondaryOnlyMenuItems()
 // is exactly why this phase counts symbols and not names. Collapsed 2026-07-30.
 extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
 
-#define F(o)  (*(int *)((char *)this + (o)))
 
 // cMenuManager::GetMaxTrackNameWidth(int, cTextString*)  (OG 0x00423100, 0xb6; PS2
 // GetMaxTrackNameWidth__12cMenuManagerFiP11cTextString 0x2a0200) -- body-confirmed.
@@ -1425,7 +1424,7 @@ LAB_004211ff:
                     SetControlsActive(0);
                 } else {
                     int local_84;                     // scope 1 of 3 -- see the decl note above
-                    iVar4 = *(int *)(F(0x2b0) + 0x4c);
+                    iVar4 = ((cLeagueTracks *)m_items[17])->selected;
                     gpRaceData->m_numLeagueRaces = gpRaceData->m_numLeagueRaces + -1;
                     if (iVar4 < gpRaceData->m_numLeagueRaces) {
                         do {
@@ -1439,7 +1438,7 @@ LAB_004211ff:
                     local_80[0x14] = 0;
                     local_80[0x13] = 0;
                     local_80[0x12] = 0;
-                    ((cObj2b0V *)F(0x2b0))->Get10(&local_84, local_80 + 0x12);
+                    ((cObj2b0V *)m_items[17])->Get10(&local_84, local_80 + 0x12);
                 }
                 iVar4 = gpRaceData->m_numLeagueRaces;
             }
@@ -1465,7 +1464,7 @@ LAB_004211ff:
         case 3:
             if (0 < gpRaceData->m_numLeagueRaces) {
                 if ((m_controlFlags & 1) == 0) { gLeague->SetControlsActive(1); SetControlsActive(0); return ret; }
-                gpRaceData->m_leagueRace = *(int *)(F(0x2b0) + 0x4c);
+                gpRaceData->m_leagueRace = ((cLeagueTracks *)m_items[17])->selected;
                 PushMenu(0x1b, 0, 0);
                 return ret;
             }
@@ -1510,7 +1509,7 @@ LAB_004211ff:
                 local_80[0x18] = 0;
                 local_80[0x17] = 0;
                 local_80[0x16] = 0;
-                ((cObj2b0V *)F(0x2b0))->Get10(local_18, local_80 + 0x16);
+                ((cObj2b0V *)m_items[17])->Get10(local_18, local_80 + 0x16);
                 if (gpRaceData->m_numLeagueRaces < 10) {
                     m_optionDisabled[0] = 0;
                     local_80[6] = -1;
