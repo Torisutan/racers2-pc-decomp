@@ -2193,6 +2193,7 @@ void cLegoCar::RepairChassis(float hp)
 
 // The nine .vag path statics are sFileName (include/FileName.h: ctors 0x004A2360 / 0x004A2320 and the
 // empty destructor whose atexit thunk is a lone `ret`). Was the TU-local view sFileName until 2026-12-10.
+#include "InitSoundEffect.h"   // sInitSoundEffect -- the nine InitialiseObject sound descriptors
 #include "FileName.h"
 
 // ---- POD size handles used to SPELL the OG's struct copies ------------------------------
@@ -2327,50 +2328,11 @@ extern int g_kindTable53e3c0[];
 #include "SoundInterface.h"  // cSoundInterface::GetSoundSystem(int) -- 0x004AF2F0
 #include "LegoWheel.h"   // cLegoWheel -- the wheel class allocated at 0x00440D0E (0x2C8)
 
-// sCarSoundRec -- [view, TU-local] one of the NINE sound-spawn records the phase-6 group fills and
-// phase 7 hands to the sound system. THE SIZE IS A MEASURED STRIDE, not a guess: the nine arguments of
-// the +0x34 calls at 0x00441C15..0x00441CA7 sit at absolute frame slots 0x180, 0x298, 0x3B0, 0x4C8,
-// 0x5E0, 0x6F8, 0x810, 0x928 and 0xA40 (each printed [esp+disp] minus the pushes in flight at its own
-// site), i.e. ONE nine-element array at stride 0x118. pkt4 section 6 witnesses the four-copy fill
-// group; rec2 witnesses the two String24 + one sDirectoryName member shapes.
-// PHASE 6 -- the field writes and MSVC slot assignment for these nine -- is DELIBERATELY NOT
-// reconstructed here (status.json row: MSVC stack-slot reuse over the nine records is a source-shape
-// search, deferred by the coordinator 2026-10-17). The array is declared ONLY so phase 7 can name its
-// arguments, so until phase 6 lands this body is a STRUCTURAL DRAFT, not behaviour-equivalent.
-// TODO(phase 6): the field NAMES below are ours -- only the offsets, sizes and values are retail.
-//
-// Placement new (already declared inline at include/CollisionSystem.h:59, reachable from here) is used
-// because the OG calls String24's ctors ONTO existing storage rather than declaring String24 members:
-// the record must stay POD, since a String24 member would make MSVC default-construct all nine
-// elements up front, and the OG does not -- it constructs one per group, interleaved with stores.
-
-// sCarSoundInit -- [view, TU-local] the 0x68-byte tail of one spawn record, at record +0xB0. Its first
-// member is a String24 the OG DEFAULT-CONSTRUCTS (0x004A2170) and then OVERWRITES with a copy of a
-// `String24("Empty")` temporary built into one reused frame slot ([esp+078h] in all nine groups --
-// MSVC temp-lifetime reuse, not nine variables). Every value is a retail operand: 3F800000h = 1.0f x3,
-// 0, 1, 1, 5, 41F00000h = 30.0f, 43160000h = 150.0f, then eleven zero dwords.
-struct sCarSoundInit {
-    sCarD6 name;        // +0x00  String24 -- 0x004A2170, then the "Empty" copy   (record +0xB0)
-    float  f18;         // +0x18  1.0f    (record +0xC8)
-    float  f1c;         // +0x1C  1.0f    (record +0xCC)
-    float  f20;         // +0x20  1.0f    (record +0xD0)
-    int    d24;         // +0x24  0       (record +0xD4)
-    int    d28;         // +0x28  1       (record +0xD8)
-    int    d2c;         // +0x2C  1       (record +0xDC)
-    int    d30;         // +0x30  5       (record +0xE0)
-    float  f34;         // +0x34  30.0f   (record +0xE4)
-    float  f38;         // +0x38  150.0f  (record +0xE8)
-    int    d3c[11];     // +0x3C..+0x64   zeros (record +0xEC..+0x114); sizeof == 0x68
-};
-
-// sCarSoundRec -- [view, TU-local] ONE of the nine sound-spawn records. POD on purpose (see above).
-// sizeof 0x118 == the measured stride; the array base is [esp+180h].
-struct sCarSoundRec {
-    sCarD6        name;   // +0x00 <- this+0x10, the car's own 24-byte name (pkt4 section 5, 9 sites)
-    sCarD6        who;    // +0x18 <- one of the nine String24 effect-name temps
-    sCarD32       dir;    // +0x30 <- one of the nine static .vag directory objects
-    sCarSoundInit snd;    // +0xB0
-};
+// The nine phase-6 sound descriptors are sInitSoundEffect locals (include/InitSoundEffect.h), built by
+// the inlined ctor. MEASURED OG frame slots of the nine SfxAddSound arguments (stride 0x118): idle 0x180,
+// skid 0x298, whoosh 0x3B0, rev 0x4C8, boom 0x5E0, brickLost 0x6F8, pitHum 0x810, chassisBroken 0x928,
+// pitAddBrick 0xA40. Ours (2026-12-10) matches except a rev/idle/brickLost 3-cycle and a frame 24 bytes
+// larger -- MSVC slot assignment, open (journal legocar-init-soundeffects).
 
 // cSoundSpawnVT -- [view, TU-local] placeholder-virtual view of the object EBX holds through all of
 // phase 7: the result of cSoundInterface::GetSoundSystem(1), kept in EBX from 0x00440F21 `mov ebx,eax`
@@ -2732,285 +2694,20 @@ void cLegoCar::InitialiseObject()
         // with a "Empty" temporary built into ONE reused slot ([esp+078h] in all nine groups).
         // Two store orders occur: six groups write d28/d2c before the 1.0f trio, three groups
         // (rec2/rec6/rec5) write the 1.0f trio first -- retail source order, kept verbatim per group.
-        sCarSoundRec spawnRec[9];
-
-        // The nine "Empty" temporaries are BLOCK-SCOPED below, NOT one named function-scope object.
-        // Measured this run from the retail bytes: all nine are built into ONE shared slot --
-        // `lea ecx,[esp+07Ch] / push 53EA54h / call 004A2130` at 0x0044139A, 0x004414A8,
-        // 0x004415B3, 0x004416BE, 0x004417C9, 0x004418D4, 0x004419E2, 0x00441AF0, 0x00441BFE.
-        // MSVC shares a TEMPORARY slot across nine disjoint lifetimes; a NAMED variable owns a
-        // dedicated slot it cannot hand back, so the named 24-byte slot object is gone.
-
-
-        // -- group 0: rec[3]  (OG 0x004412A1..0x004413B9) -- sndRev / s_dirRevPath
-        *(sCarD6  *) &spawnRec[3].name = *(const sCarD6 *) &m_objName;   // 0x004412B0
-        *(sCarD6  *) &spawnRec[3].who  = *(const sCarD6 *) &sndRev;                      // 0x004412C5
-        *(sCarD32 *) &spawnRec[3].dir  = *(const sCarD32 *) &s_dirRevPath;                // 0x004412D8
-        new ((void *) &spawnRec[3].snd.name) String24;                             // 0x004412E1  0x004A2170
-        spawnRec[3].snd.d28 = 1;
-        spawnRec[3].snd.d2c = 1;
-        spawnRec[3].snd.f18 = 1.0f;
-        spawnRec[3].snd.f1c = 1.0f;
-        spawnRec[3].snd.f20 = 1.0f;
-        spawnRec[3].snd.d24 = 0;
-        spawnRec[3].snd.d30 = 5;
-        spawnRec[3].snd.f34 = 30.0f;
-        spawnRec[3].snd.f38 = 150.0f;
-        spawnRec[3].snd.d3c[0] = 0;
-        spawnRec[3].snd.d3c[1] = 0;
-        spawnRec[3].snd.d3c[2] = 0;
-        spawnRec[3].snd.d3c[3] = 0;
-        spawnRec[3].snd.d3c[4] = 0;
-        spawnRec[3].snd.d3c[5] = 0;
-        spawnRec[3].snd.d3c[6] = 0;
-        spawnRec[3].snd.d3c[7] = 0;
-        spawnRec[3].snd.d3c[8] = 0;
-        spawnRec[3].snd.d3c[9] = 0;
-        spawnRec[3].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[3].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004413AD
-        }
-
-        // -- group 1: rec[0]  (OG 0x004413AF..0x004414C7) -- sndIdle / s_dirIdlePath
-        *(sCarD6  *) &spawnRec[0].name = *(const sCarD6 *) &m_objName;   // 0x004413BE
-        *(sCarD6  *) &spawnRec[0].who  = *(const sCarD6 *) &sndIdle;                      // 0x004413D3
-        *(sCarD32 *) &spawnRec[0].dir  = *(const sCarD32 *) &s_dirIdlePath;                // 0x004413E6
-        new ((void *) &spawnRec[0].snd.name) String24;                             // 0x004413EF  0x004A2170
-        spawnRec[0].snd.d28 = 1;
-        spawnRec[0].snd.d2c = 1;
-        spawnRec[0].snd.f18 = 1.0f;
-        spawnRec[0].snd.f1c = 1.0f;
-        spawnRec[0].snd.f20 = 1.0f;
-        spawnRec[0].snd.d24 = 0;
-        spawnRec[0].snd.d30 = 5;
-        spawnRec[0].snd.f34 = 30.0f;
-        spawnRec[0].snd.f38 = 150.0f;
-        spawnRec[0].snd.d3c[0] = 0;
-        spawnRec[0].snd.d3c[1] = 0;
-        spawnRec[0].snd.d3c[2] = 0;
-        spawnRec[0].snd.d3c[3] = 0;
-        spawnRec[0].snd.d3c[4] = 0;
-        spawnRec[0].snd.d3c[5] = 0;
-        spawnRec[0].snd.d3c[6] = 0;
-        spawnRec[0].snd.d3c[7] = 0;
-        spawnRec[0].snd.d3c[8] = 0;
-        spawnRec[0].snd.d3c[9] = 0;
-        spawnRec[0].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[0].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004414BB
-        }
-
-        // -- group 2: rec[1]  (OG 0x004414BD..0x004415D2) -- sndSkid / s_dirGravel
-        *(sCarD6  *) &spawnRec[1].name = *(const sCarD6 *) &m_objName;   // 0x004414CC
-        *(sCarD6  *) &spawnRec[1].who  = *(const sCarD6 *) &sndSkid;                      // 0x004414DE
-        *(sCarD32 *) &spawnRec[1].dir  = *(const sCarD32 *) &s_dirGravel;                // 0x004414F1
-        new ((void *) &spawnRec[1].snd.name) String24;                             // 0x004414FA  0x004A2170
-        spawnRec[1].snd.d28 = 1;
-        spawnRec[1].snd.d2c = 1;
-        spawnRec[1].snd.f18 = 1.0f;
-        spawnRec[1].snd.f1c = 1.0f;
-        spawnRec[1].snd.f20 = 1.0f;
-        spawnRec[1].snd.d24 = 0;
-        spawnRec[1].snd.d30 = 5;
-        spawnRec[1].snd.f34 = 30.0f;
-        spawnRec[1].snd.f38 = 150.0f;
-        spawnRec[1].snd.d3c[0] = 0;
-        spawnRec[1].snd.d3c[1] = 0;
-        spawnRec[1].snd.d3c[2] = 0;
-        spawnRec[1].snd.d3c[3] = 0;
-        spawnRec[1].snd.d3c[4] = 0;
-        spawnRec[1].snd.d3c[5] = 0;
-        spawnRec[1].snd.d3c[6] = 0;
-        spawnRec[1].snd.d3c[7] = 0;
-        spawnRec[1].snd.d3c[8] = 0;
-        spawnRec[1].snd.d3c[9] = 0;
-        spawnRec[1].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[1].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004415C6
-        }
-
-        // -- group 3: rec[2]  (OG 0x004415C8..0x004416DD) -- sndWhoosh / s_dirRageLoop
-        *(sCarD6  *) &spawnRec[2].name = *(const sCarD6 *) &m_objName;   // 0x004415D7
-        *(sCarD6  *) &spawnRec[2].who  = *(const sCarD6 *) &sndWhoosh;                      // 0x004415E9
-        *(sCarD32 *) &spawnRec[2].dir  = *(const sCarD32 *) &s_dirRageLoop;                // 0x004415FC
-        new ((void *) &spawnRec[2].snd.name) String24;                             // 0x00441605  0x004A2170
-        spawnRec[2].snd.f18 = 1.0f;
-        spawnRec[2].snd.f1c = 1.0f;
-        spawnRec[2].snd.f20 = 1.0f;
-        spawnRec[2].snd.d24 = 0;
-        spawnRec[2].snd.d28 = 1;
-        spawnRec[2].snd.d2c = 1;
-        spawnRec[2].snd.d30 = 5;
-        spawnRec[2].snd.f34 = 30.0f;
-        spawnRec[2].snd.f38 = 150.0f;
-        spawnRec[2].snd.d3c[0] = 0;
-        spawnRec[2].snd.d3c[1] = 0;
-        spawnRec[2].snd.d3c[2] = 0;
-        spawnRec[2].snd.d3c[3] = 0;
-        spawnRec[2].snd.d3c[4] = 0;
-        spawnRec[2].snd.d3c[5] = 0;
-        spawnRec[2].snd.d3c[6] = 0;
-        spawnRec[2].snd.d3c[7] = 0;
-        spawnRec[2].snd.d3c[8] = 0;
-        spawnRec[2].snd.d3c[9] = 0;
-        spawnRec[2].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[2].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004416D1
-        }
-
-        // -- group 4: rec[4]  (OG 0x004416D3..0x004417E8) -- sndBoom / s_dirRageBoom
-        *(sCarD6  *) &spawnRec[4].name = *(const sCarD6 *) &m_objName;   // 0x004416E2
-        *(sCarD6  *) &spawnRec[4].who  = *(const sCarD6 *) &sndBoom;                      // 0x004416F4
-        *(sCarD32 *) &spawnRec[4].dir  = *(const sCarD32 *) &s_dirRageBoom;                // 0x00441707
-        new ((void *) &spawnRec[4].snd.name) String24;                             // 0x00441710  0x004A2170
-        spawnRec[4].snd.d28 = 1;
-        spawnRec[4].snd.d2c = 1;
-        spawnRec[4].snd.f18 = 1.0f;
-        spawnRec[4].snd.f1c = 1.0f;
-        spawnRec[4].snd.f20 = 1.0f;
-        spawnRec[4].snd.d24 = 0;
-        spawnRec[4].snd.d30 = 5;
-        spawnRec[4].snd.f34 = 30.0f;
-        spawnRec[4].snd.f38 = 150.0f;
-        spawnRec[4].snd.d3c[0] = 0;
-        spawnRec[4].snd.d3c[1] = 0;
-        spawnRec[4].snd.d3c[2] = 0;
-        spawnRec[4].snd.d3c[3] = 0;
-        spawnRec[4].snd.d3c[4] = 0;
-        spawnRec[4].snd.d3c[5] = 0;
-        spawnRec[4].snd.d3c[6] = 0;
-        spawnRec[4].snd.d3c[7] = 0;
-        spawnRec[4].snd.d3c[8] = 0;
-        spawnRec[4].snd.d3c[9] = 0;
-        spawnRec[4].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[4].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004417DC
-        }
-
-        // -- group 5: rec[6]  (OG 0x004417DE..0x004418F3) -- sndPitHum / s_dirPitSHum
-        *(sCarD6  *) &spawnRec[6].name = *(const sCarD6 *) &m_objName;   // 0x004417ED
-        *(sCarD6  *) &spawnRec[6].who  = *(const sCarD6 *) &sndPitHum;                      // 0x004417FF
-        *(sCarD32 *) &spawnRec[6].dir  = *(const sCarD32 *) &s_dirPitSHum;                // 0x00441812
-        new ((void *) &spawnRec[6].snd.name) String24;                             // 0x0044181B  0x004A2170
-        spawnRec[6].snd.f18 = 1.0f;
-        spawnRec[6].snd.f1c = 1.0f;
-        spawnRec[6].snd.f20 = 1.0f;
-        spawnRec[6].snd.d24 = 0;
-        spawnRec[6].snd.d28 = 1;
-        spawnRec[6].snd.d2c = 1;
-        spawnRec[6].snd.d30 = 5;
-        spawnRec[6].snd.f34 = 30.0f;
-        spawnRec[6].snd.f38 = 150.0f;
-        spawnRec[6].snd.d3c[0] = 0;
-        spawnRec[6].snd.d3c[1] = 0;
-        spawnRec[6].snd.d3c[2] = 0;
-        spawnRec[6].snd.d3c[3] = 0;
-        spawnRec[6].snd.d3c[4] = 0;
-        spawnRec[6].snd.d3c[5] = 0;
-        spawnRec[6].snd.d3c[6] = 0;
-        spawnRec[6].snd.d3c[7] = 0;
-        spawnRec[6].snd.d3c[8] = 0;
-        spawnRec[6].snd.d3c[9] = 0;
-        spawnRec[6].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[6].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004418E7
-        }
-
-        // -- group 6: rec[8]  (OG 0x004418E9..0x00441A01) -- sndPitAddBrick / s_dirNewBrick
-        *(sCarD6  *) &spawnRec[8].name = *(const sCarD6 *) &m_objName;   // 0x004418F8
-        *(sCarD6  *) &spawnRec[8].who  = *(const sCarD6 *) &sndPitAddBrick;                      // 0x0044190D
-        *(sCarD32 *) &spawnRec[8].dir  = *(const sCarD32 *) &s_dirNewBrick;                // 0x00441920
-        new ((void *) &spawnRec[8].snd.name) String24;                             // 0x00441929  0x004A2170
-        spawnRec[8].snd.d28 = 1;
-        spawnRec[8].snd.d2c = 1;
-        spawnRec[8].snd.f18 = 1.0f;
-        spawnRec[8].snd.f1c = 1.0f;
-        spawnRec[8].snd.f20 = 1.0f;
-        spawnRec[8].snd.d24 = 0;
-        spawnRec[8].snd.d30 = 5;
-        spawnRec[8].snd.f34 = 30.0f;
-        spawnRec[8].snd.f38 = 150.0f;
-        spawnRec[8].snd.d3c[0] = 0;
-        spawnRec[8].snd.d3c[1] = 0;
-        spawnRec[8].snd.d3c[2] = 0;
-        spawnRec[8].snd.d3c[3] = 0;
-        spawnRec[8].snd.d3c[4] = 0;
-        spawnRec[8].snd.d3c[5] = 0;
-        spawnRec[8].snd.d3c[6] = 0;
-        spawnRec[8].snd.d3c[7] = 0;
-        spawnRec[8].snd.d3c[8] = 0;
-        spawnRec[8].snd.d3c[9] = 0;
-        spawnRec[8].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[8].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004419F5
-        }
-
-        // -- group 7: rec[5]  (OG 0x004419F7..0x00441B0F) -- sndBrickLost / s_dirNewBrick2
-        *(sCarD6  *) &spawnRec[5].name = *(const sCarD6 *) &m_objName;   // 0x00441A06
-        *(sCarD6  *) &spawnRec[5].who  = *(const sCarD6 *) &sndBrickLost;                      // 0x00441A1B
-        *(sCarD32 *) &spawnRec[5].dir  = *(const sCarD32 *) &s_dirNewBrick2;                // 0x00441A2E
-        new ((void *) &spawnRec[5].snd.name) String24;                             // 0x00441A37  0x004A2170
-        spawnRec[5].snd.f18 = 1.0f;
-        spawnRec[5].snd.f1c = 1.0f;
-        spawnRec[5].snd.f20 = 1.0f;
-        spawnRec[5].snd.d24 = 0;
-        spawnRec[5].snd.d28 = 1;
-        spawnRec[5].snd.d2c = 1;
-        spawnRec[5].snd.d30 = 5;
-        spawnRec[5].snd.f34 = 30.0f;
-        spawnRec[5].snd.f38 = 150.0f;
-        spawnRec[5].snd.d3c[0] = 0;
-        spawnRec[5].snd.d3c[1] = 0;
-        spawnRec[5].snd.d3c[2] = 0;
-        spawnRec[5].snd.d3c[3] = 0;
-        spawnRec[5].snd.d3c[4] = 0;
-        spawnRec[5].snd.d3c[5] = 0;
-        spawnRec[5].snd.d3c[6] = 0;
-        spawnRec[5].snd.d3c[7] = 0;
-        spawnRec[5].snd.d3c[8] = 0;
-        spawnRec[5].snd.d3c[9] = 0;
-        spawnRec[5].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[5].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 00441B03
-        }
-
-        // -- group 8: rec[7]  (OG 0x00441B05..0x00441C1F) -- sndChassisBroken / s_dirDelete
-        *(sCarD6  *) &spawnRec[7].name = *(const sCarD6 *) &m_objName;   // 0x00441B14
-        *(sCarD6  *) &spawnRec[7].who  = *(const sCarD6 *) &sndChassisBroken;                      // 0x00441B29
-        *(sCarD32 *) &spawnRec[7].dir  = *(const sCarD32 *) &s_dirDelete;                // 0x00441B3C
-        new ((void *) &spawnRec[7].snd.name) String24;                             // 0x00441B45  0x004A2170
-        spawnRec[7].snd.d28 = 1;
-        spawnRec[7].snd.d2c = 1;
-        spawnRec[7].snd.f18 = 1.0f;
-        spawnRec[7].snd.f1c = 1.0f;
-        spawnRec[7].snd.f20 = 1.0f;
-        spawnRec[7].snd.d24 = 0;
-        spawnRec[7].snd.d30 = 5;
-        spawnRec[7].snd.f34 = 30.0f;
-        spawnRec[7].snd.f38 = 150.0f;
-        spawnRec[7].snd.d3c[0] = 0;
-        spawnRec[7].snd.d3c[1] = 0;
-        spawnRec[7].snd.d3c[2] = 0;
-        spawnRec[7].snd.d3c[3] = 0;
-        spawnRec[7].snd.d3c[4] = 0;
-        spawnRec[7].snd.d3c[5] = 0;
-        spawnRec[7].snd.d3c[6] = 0;
-        spawnRec[7].snd.d3c[7] = 0;
-        spawnRec[7].snd.d3c[8] = 0;
-        spawnRec[7].snd.d3c[9] = 0;
-        spawnRec[7].snd.d3c[10] = 0;
-        {
-            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
-            *(sCarD6 *) &spawnRec[7].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 00441C13
-        }
+        // The nine sound-effect descriptors: sInitSoundEffect (include/InitSoundEffect.h; LR2.MAP
+        // SfxAddSound(sInitSoundEffect*,void*,unsigned int)), each built by its INLINED ctor -- the
+        // owner/name/file copies, the default scalars (flagsD8 = 1 is the one non-default) and the
+        // String24("Empty") group temp the nine groups share one slot for. Declared in the measured
+        // build order. Was a hand-filled POD array (sCarSoundRec) until 2026-12-10.
+        sInitSoundEffect revInit(sndRev, s_dirRevPath, m_objName, 1);
+        sInitSoundEffect idleInit(sndIdle, s_dirIdlePath, m_objName, 1);
+        sInitSoundEffect skidInit(sndSkid, s_dirGravel, m_objName, 1);
+        sInitSoundEffect whooshInit(sndWhoosh, s_dirRageLoop, m_objName, 1);
+        sInitSoundEffect boomInit(sndBoom, s_dirRageBoom, m_objName, 1);
+        sInitSoundEffect pitHumInit(sndPitHum, s_dirPitSHum, m_objName, 1);
+        sInitSoundEffect pitAddBrickInit(sndPitAddBrick, s_dirNewBrick, m_objName, 1);
+        sInitSoundEffect brickLostInit(sndBrickLost, s_dirNewBrick2, m_objName, 1);
+        sInitSoundEffect chassisBrokenInit(sndChassisBroken, s_dirDelete, m_objName, 1);
 
         // ---- 0x00441C15..0x00441F7B  phase 7: the sound-system handoff ----
         // MEASURED census of this block (byte-decode of the retail bytes, not the packet summary):
@@ -3021,15 +2718,15 @@ void cLegoCar::InitialiseObject()
         // The nine slot13 arguments are NOT in array order. Record base is [email protected],
         // stride 0x118, and the measured argument order is index 3,0,1,2,4,6,8,5,7 -- a source-order
         // fact, kept verbatim.
-        snd->slot13(&spawnRec[3], this, 0);   // 0x00441C22  arg at [email protected] = index 3
-        snd->slot13(&spawnRec[0], this, 0);   // 0x00441C34  [email protected]
-        snd->slot13(&spawnRec[1], this, 0);   // 0x00441C46  [email protected]
-        snd->slot13(&spawnRec[2], this, 0);   // 0x00441C58  [email protected]
-        snd->slot13(&spawnRec[4], this, 0);   // 0x00441C6A  [email protected]
-        snd->slot13(&spawnRec[6], this, 0);   // 0x00441C7C  [email protected]
-        snd->slot13(&spawnRec[8], this, 0);   // 0x00441C8E  [email protected]
-        snd->slot13(&spawnRec[5], this, 0);   // 0x00441CA0  [email protected]
-        snd->slot13(&spawnRec[7], this, 0);   // 0x00441CB2  [email protected]
+        snd->slot13(&revInit, this, 0);   // 0x00441C22  arg at [email protected] = index 3
+        snd->slot13(&idleInit, this, 0);   // 0x00441C34  [email protected]
+        snd->slot13(&skidInit, this, 0);   // 0x00441C46  [email protected]
+        snd->slot13(&whooshInit, this, 0);   // 0x00441C58  [email protected]
+        snd->slot13(&boomInit, this, 0);   // 0x00441C6A  [email protected]
+        snd->slot13(&pitHumInit, this, 0);   // 0x00441C7C  [email protected]
+        snd->slot13(&pitAddBrickInit, this, 0);   // 0x00441C8E  [email protected]
+        snd->slot13(&brickLostInit, this, 0);   // 0x00441CA0  [email protected]
+        snd->slot13(&chassisBrokenInit, this, 0);   // 0x00441CB2  [email protected]
 
         // 0x00441CB5..0x00441D69 -- one sound object per sound name. The name temporaries are the nine
         // String24 locals built at 0x00440F1A..0x00440FA4 (their slots, minus the push in flight at
