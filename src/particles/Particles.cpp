@@ -160,14 +160,14 @@ void cParticleManager::InitialiseObject()
     ParticlePoolPreInit();
     char *pool = (char *)::operator new(0x65900);
     if (pool != 0) {
-        int *p = (int *)(pool + 0x20);
+        cParticle *p = (cParticle *)pool;
         int n = 4000;
         do {
-            *p = 0;
-            ArrayConstruct(p + 1, 8, 2, TrivialElementCtor);
-            p[0x10] = 0;
-            p[0x11] = 0;
-            p += 0x1a;
+            p->m_tex.handle = 0;
+            ArrayConstruct(p->m_tex.m_uv, 8, 2, TrivialElementCtor);
+            p->prev = 0;
+            p->next = 0;
+            p++;
             n--;
         } while (n != 0);
     }
