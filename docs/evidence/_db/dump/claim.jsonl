@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["build", "lead", null, "2026-12-10T22:22:20", "2026-12-11T00:52:20"]
-["src/car/LegoCar.cpp", "lead", null, "2026-12-10T22:16:49", "2026-12-11T00:46:49"]
-["src/effects/FlareFX.cpp", "lead", null, "2026-12-10T22:16:45", "2026-12-11T00:46:45"]
-["src/effects/Skidmark.cpp", "lead", null, "2026-12-10T22:16:42", "2026-12-11T00:46:42"]
