@@ -2334,28 +2334,6 @@ extern int g_kindTable53e3c0[];
 // pitAddBrick 0xA40. Ours (2026-12-10) matches except a rev/idle/brickLost 3-cycle and a frame 24 bytes
 // larger -- MSVC slot assignment, open (journal legocar-init-soundeffects).
 
-// cSoundSpawnVT -- [view, TU-local] placeholder-virtual view of the object EBX holds through all of
-// phase 7: the result of cSoundInterface::GetSoundSystem(1), kept in EBX from 0x00440F21 `mov ebx,eax`
-// to the join at 0x00441F7E. Only the two slots this body vcalls are pinned; the rest is index
-// padding, the same idiom as include/RenderBatchVT.h.
-// NAMES: pkt4 section 4 records that NO vtable slot in this body has an oracle name, and that was
-// re-measured here against the PS2 oracle -- cSoundInterface::__vt is LR2.MAP:22113 (`0039D380 000000B0
-// .vtables cSoundInterface::__vt (Sound Engine.cpp)`) and the blob read from SLES_504.43 is zero at
-// both slot displacements (PS2 disp = PC disp + 8, so +0x34 -> 0x3C at 0x0039D3BC and +0x44 -> 0x4C at
-// 0x0039D3CC), i.e. PURE-VIRTUAL placeholders with no symbol to borrow. So both names below are
-// slot indices, ours, TU-local. Argument ORDER comes from the push sequence (last push = first
-// parameter): 0x00441C1E/0x00441C1F push ebp then the record; 0x00441CBF/0x00441CC0 push the name then
-// ebp.
-struct cSoundSpawnVT {
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
-    virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
-    virtual void p08(); virtual void p09(); virtual void p10(); virtual void p11();
-    virtual void p12();
-    virtual void slot13(void *rec, void *car, int zero);   // slot 13 = +0x34, called 9x (phase 7)
-    virtual void p14(); virtual void p15(); virtual void p16();
-    virtual cSoundEffect *slot17(String24 *name, void *car);       // slot 17 = +0x44, called 9x, returns a handle
-};
-
 // cCarSoundObjVT -- [view, TU-local] view of ONE SOUND OBJECT, the handle slot 17 returns and
 // cLegoCar::soundObjects[0..8] (+0x26C..+0x28C, include/LegoCar.h:130) stores. Four slots pinned, all
 // measured from the retail bytes of phase 7. Same negative control as above for names:
@@ -2593,7 +2571,7 @@ void cLegoCar::InitialiseObject()
         // 0x00440F12/0x00440F21 -- the getter result is NOT temporary: retail copies it to EBX
         // (`mov ebx,eax`) and reaches every one of phase 7's 52 vcalls through it. It is spelt as a
         // local here; retail's EBX residence is a register-allocation question, not a semantic one.
-        cSoundSpawnVT *snd = (cSoundSpawnVT *) cSoundInterface::GetSoundSystem(1);
+        cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
 
         // ---- 0x00440F1A..0x00440FA4  the nine sound-effect name temporaries ----
         // Nine `String24(const char*)` ctors, each into its own frame slot, in the retail order -- the
@@ -2718,30 +2696,30 @@ void cLegoCar::InitialiseObject()
         // The nine slot13 arguments are NOT in array order. Record base is [email protected],
         // stride 0x118, and the measured argument order is index 3,0,1,2,4,6,8,5,7 -- a source-order
         // fact, kept verbatim.
-        snd->slot13(&revInit, this, 0);   // 0x00441C22  arg at [email protected] = index 3
-        snd->slot13(&idleInit, this, 0);   // 0x00441C34  [email protected]
-        snd->slot13(&skidInit, this, 0);   // 0x00441C46  [email protected]
-        snd->slot13(&whooshInit, this, 0);   // 0x00441C58  [email protected]
-        snd->slot13(&boomInit, this, 0);   // 0x00441C6A  [email protected]
-        snd->slot13(&pitHumInit, this, 0);   // 0x00441C7C  [email protected]
-        snd->slot13(&pitAddBrickInit, this, 0);   // 0x00441C8E  [email protected]
-        snd->slot13(&brickLostInit, this, 0);   // 0x00441CA0  [email protected]
-        snd->slot13(&chassisBrokenInit, this, 0);   // 0x00441CB2  [email protected]
+        snd->SfxAddSound(&revInit, this, 0);   // 0x00441C22  arg at [email protected] = index 3
+        snd->SfxAddSound(&idleInit, this, 0);   // 0x00441C34  [email protected]
+        snd->SfxAddSound(&skidInit, this, 0);   // 0x00441C46  [email protected]
+        snd->SfxAddSound(&whooshInit, this, 0);   // 0x00441C58  [email protected]
+        snd->SfxAddSound(&boomInit, this, 0);   // 0x00441C6A  [email protected]
+        snd->SfxAddSound(&pitHumInit, this, 0);   // 0x00441C7C  [email protected]
+        snd->SfxAddSound(&pitAddBrickInit, this, 0);   // 0x00441C8E  [email protected]
+        snd->SfxAddSound(&brickLostInit, this, 0);   // 0x00441CA0  [email protected]
+        snd->SfxAddSound(&chassisBrokenInit, this, 0);   // 0x00441CB2  [email protected]
 
         // 0x00441CB5..0x00441D69 -- one sound object per sound name. The name temporaries are the nine
         // String24 locals built at 0x00440F1A..0x00440FA4 (their slots, minus the push in flight at
         // each ctor site, are exactly the nine arguments of these calls: 0xBC, 0xD4, 0x30, 0x48, 0x60,
         // 0x18, 0x168, 0x138, 0x150). NOTE the first two stores are SWAPPED relative to the build
         // order: Rev lands at +0x270 (index 1) and Idle at +0x26C (index 0). Index = (off - 0x26C)/4.
-        this->soundObjects[1] = snd->slot17(&sndRev, this);            // 0x00441CC5 -> +0x270
-        this->soundObjects[0] = snd->slot17(&sndIdle, this);           // 0x00441CDB -> +0x26C
-        this->soundObjects[2] = snd->slot17(&sndSkid, this);           // 0x00441CEE -> +0x274
-        this->soundObjects[3] = snd->slot17(&sndWhoosh, this);         // 0x00441D01 -> +0x278
-        this->soundObjects[4] = snd->slot17(&sndBoom, this);           // 0x00441D14 -> +0x27C
-        this->soundObjects[5] = snd->slot17(&sndPitHum, this);         // 0x00441D27 -> +0x280
-        this->soundObjects[6] = snd->slot17(&sndPitAddBrick, this);    // 0x00441D3D -> +0x284
-        this->soundObjects[7] = snd->slot17(&sndBrickLost, this);      // 0x00441D53 -> +0x288
-        this->soundObjects[8] = snd->slot17(&sndChassisBroken, this);  // 0x00441D69 -> +0x28C
+        this->soundObjects[1] = snd->SfxGetSound(this, &sndRev);            // 0x00441CC5 -> +0x270
+        this->soundObjects[0] = snd->SfxGetSound(this, &sndIdle);           // 0x00441CDB -> +0x26C
+        this->soundObjects[2] = snd->SfxGetSound(this, &sndSkid);           // 0x00441CEE -> +0x274
+        this->soundObjects[3] = snd->SfxGetSound(this, &sndWhoosh);         // 0x00441D01 -> +0x278
+        this->soundObjects[4] = snd->SfxGetSound(this, &sndBoom);           // 0x00441D14 -> +0x27C
+        this->soundObjects[5] = snd->SfxGetSound(this, &sndPitHum);         // 0x00441D27 -> +0x280
+        this->soundObjects[6] = snd->SfxGetSound(this, &sndPitAddBrick);    // 0x00441D3D -> +0x284
+        this->soundObjects[7] = snd->SfxGetSound(this, &sndBrickLost);      // 0x00441D53 -> +0x288
+        this->soundObjects[8] = snd->SfxGetSound(this, &sndChassisBroken);  // 0x00441D69 -> +0x28C
 
         // 0x00441D6F..0x00441F7B -- per-object configuration, in retail order. Every call RELOADS the
         // handle from this+0x26C..+0x28C (`mov ecx,[ebp+...]` immediately before each `mov edx,[ecx]`),
