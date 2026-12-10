@@ -1,5 +1,6 @@
 // Effects Manager.cpp — cEffectsManager. PS2 twin Effects Manager.cpp / cEffectsManager. Backend base.
 
+#include "FireWorks.h"   // cFireWorkManager (firework @+0x80)
 #include "EffectsManager.h"
 #include "CameraShaker.h"
 #include "CarSmoke.h"     // cEffectCarSmoke   (+0x58, new 0x40c)
@@ -73,8 +74,7 @@ void cEffectsManager::InitialiseObject()
         geyser = gy != 0 ? new (gy) cGeyserE() : 0;
         geyser->Initialise();
 
-        cFireworkE *fw = (cFireworkE *)::operator new(0x14);
-        firework = fw != 0 ? new (fw) cFireworkE() : 0;
+                firework = new cFireWorkManager;
         firework->Initialise();
 
         cEffectFlares *fl = (cEffectFlares *)::operator new(0x1818);
@@ -127,9 +127,8 @@ void cEffectsManager::ShutDownObject()
     ::operator delete(flameTrails);
     flares->Shutdown();
     ::operator delete(flares);
-    firework->ShutDownA();
-    cFireworkE *fw = firework;
-    if (fw) { fw->ShutDownB(); ::operator delete(fw); }
+    firework->Shutdown();
+    delete firework;
     geyser->ShutDownA();
     cGeyserE *gy = geyser;
     if (gy) { gy->ShutDownB(); ::operator delete(gy); }

@@ -5,6 +5,7 @@
 // cFireWork::Initialise (vtable[0] @0x474350) registers. cFireWork here is a placeholder for the vtable
 // slot layout only (its own methods live elsewhere in this .obj). Backend base.
 
+#include "FireWorks.h"  // cFireWorkManager (promoted 10.12.2026 so EffectsManager/GameControl reach it)
 #include "Maths.h"      // Vector -- SetNextTrailParticle takes the spawn position BY VALUE (3 pushed dwords)
 #include "Overlay.h"    // cBGRA -- the trail colour is built BYTE-WISE in a 4-byte local, then stored as one dword
 #include "Random.h"
@@ -248,22 +249,6 @@ cFireWork::cFireWork()
 {
 }
 
-struct cFireWorkManager {
-    cFireWork *m_fireworks[4];   // +0x00..+0x0c
-    int        m_running;        // +0x10
-
-    cFireWorkManager();          // FUN_00475a50
-    ~cFireWorkManager();         // FUN_00475a90
-    void Initialise();           // 0x00475ab0
-    // **THE NEXT THREE WERE ROTATED UNTIL 38j** -- 0x00475ad0 was called Update, 0x00475afd Render and
-    // 0x00475b20 Shutdown. PS2 address order (Mgr::Initialise, Mgr::Shutdown, Mgr::Update, Mgr::Render)
-    // and the vtable now agree 4/4: each of these dispatches to the SAME-NAMED cFireWork virtual.
-    void Shutdown();             // 0x00475ad0 -> cFireWork::Shutdown, vtable[4] (`ff 50 10`)
-    int  Update();               // 0x00475afd -> cFireWork::Update,   vtable[1] (`ff 50 04`)
-    void Render();               // 0x00475b20 -> cFireWork::Render,   vtable[2] (`ff 50 08`)
-    void SwitchFireWorks(int enable);   // FUN_00475b80
-    void MakeFireWork(const Vector &pos, float scale);   // 0x00475b40 (PS2 MakeFireWork__16cFireWorkManagerFRC6Vectorf)
-};
 
 // FUN_00475a50 -- construct the 4 fireworks (0x470 bytes each).
 cFireWorkManager::cFireWorkManager()
@@ -569,7 +554,7 @@ struct cRegisterFireWork {
 
 void *cRegisterFireWork::MakeGameObj(int version, void *initData)
 {
-    cFireWorkManager *mgr = (cFireWorkManager *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->firework;
+    cFireWorkManager *mgr = ((cEffectsManager *)gTheGameManager.m_effectsMgr)->firework;
     sInitFireWork *init = (sInitFireWork *)initData;
     mgr->MakeFireWork(init->pos, init->scale);
     return (void *)1;

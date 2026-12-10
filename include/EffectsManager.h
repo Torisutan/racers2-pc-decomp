@@ -24,8 +24,7 @@ struct cExplosionMgrE { void Update(); void Render(); void ShutDown();     // 73
 // mangled names; until then they are view-named. Same defect class as the tick-59 sMapGrid promotion.
 struct cGeyserE       { void Update(); void Render(); void ShutDownA(); void ShutDownB(); // 78070/78090/78050/78010
                         cGeyserE(); void Initialise(); };                  // 477fd0 / 478030
-struct cFireworkE     { void Update(); void Render(); void ShutDownA(); void ShutDownB(); // 75af0/75b20/75ad0/75a90
-                        cFireworkE(); void Initialise(); };                // 475a50 / 475ab0
+struct cFireWorkManager;   // include/FireWorks.h (owner FireWorks.cpp)
 
 // A real cObject subclass (PS2 InitialiseObject__15cEffectsManagerFv calls InitialiseObject__7cObjectFv on
 // `this` and tests the cObject control word): the four overrides fill the cObject slots 4/6/7/12, named
@@ -43,7 +42,7 @@ struct cEffectsManager : cObject {
     cEffectChild  *iceCracks;           // +0x74
     cEffectChild  *dustPuffs;           // +0x78 (torn down via slot 4; not ticked in UpdateObject)
     cGeyserE      *geyser;              // +0x7c
-    cFireworkE    *firework;            // +0x80
+    cFireWorkManager *firework;            // +0x80
     cEffectChild  *flares;              // +0x84
     cEffectChild  *flameTrails;         // +0x88
 

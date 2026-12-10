@@ -20,6 +20,7 @@
 #include "MenuCtor.h"       // cMenuManager::ModeShutDown / ModeInitialise / FixUpFonts
 #include "EffectsManager.h" // cEffectsManager (slot 4 InitialiseObject, flameTrails @+0x88)
 #include "ControlGeneric.h" // cController (+0x170 field written by SetHumanInputRecorded)
+#include "FireWorks.h"   // cFireWorkManager::SwitchFireWorks 0x00475b80
 #include "Hud.h"            // cHUDManager (ctor 0x00432e40, size 0x3f4); DestroyTrack shuts down + deletes m_hudMgr
 
 void operator delete(void* p);                  // 0x004a41b0
@@ -813,10 +814,6 @@ extern char s_hudManagerFile[];   // 0x00553888
 struct sHUDNames      { String24 name; int f1c; String24 file; };   // 0x34
 struct sInitHUDManager { int f00; sHUDNames names; int f38; };      // 0x3c
 
-// 0x00475b80 SwitchFireWorks -- declared .cpp-LOCALLY in src/firework/FireWorks.cpp, so this TU needs its
-// own cast-only view. Receiver is (*(this+0xa4))->+0x80.
-struct cGCFireWorks { void SwitchFireWorks(int enable); };          // 0x00475b80
-
 // The cHUDManager ctor as a TU-LOCAL view: include/Hud.h records the signature
 // `cHUDManager(sInitHUDManager*)` only in a COMMENT (0x00432e40), and adding a real declaration there
 // would be a shared-spine change requiring a re-gate of every Hud.h consumer for no codegen benefit.
@@ -918,7 +915,7 @@ void cGameManager::LoadFoyer()
     m_loadingScreensMgr->SetLoadingProgress(0.99f);
     m_loadingScreensMgr->Update(0);
 
-    ((cGCFireWorks *)m_effectsMgr->firework)->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
+    m_effectsMgr->firework->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
 
     m_loadingScreensMgr->SetLoadingProgress(1.0f);
     m_loadingScreensMgr->Update(0);
@@ -1097,7 +1094,7 @@ void cGameManager::LoadTrack()
     // The receiver is loaded BEFORE the argument is computed (the OG reads [(this+0xa4)+0x80] into a
     // callee-saved register, THEN calls ShouldFireworksBeOn, then moves it back into ecx) -- a hoisted
     // local is the spelling that keeps that order; the inline cast form evaluates the argument first.
-    cGCFireWorks *fw = (cGCFireWorks *)m_effectsMgr->firework;
+    cFireWorkManager *fw = m_effectsMgr->firework;
     fw->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
 
     if (m_networkControl->m_netMode != 3)
