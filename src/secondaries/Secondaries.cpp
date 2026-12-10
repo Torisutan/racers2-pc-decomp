@@ -159,7 +159,7 @@ extern char  g_legoRacers2_53f9b8[];    // 0x0053f9b8 "LEGO RACERS 2"
 extern char  g_brickDirName553888[];    // 0x00553888 -- the second String24 ctor arg (empty at dump time)
 
 // --- TU-LOCAL VIEWS -----------------------------------------------------------------------------
-// Idiom: cUbiqItemA / cInlA in src/menu/Menu.cpp, cMenuMgrView / sSndSettingsView in this file. The
+// Idiom: cUbiqItemA / cInlA in src/menu/Menu.cpp, cMenuMgrView in this file. The
 // include/ spine models most of these classes as METHOD-ONLY views, so their sizeof there is not the
 // object size; a sized view is what makes `new <view>` push the OG allocation size. The mangled ctor
 // name a view mints is therefore view-specific (a masked reloc in the skeleton) -- the OG ctor ADDRESS
@@ -903,25 +903,6 @@ void cSecondaryManager::Begin()
 // (Secondaries.cpp), so the ONE definition belongs here. NAME is repo-local (see Secondaries.h).
 // g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
-// A per-TU view of the sound-system singleton exposing only the three slots these two setters vcall.
-// SoundInterface.h explicitly sanctions this pattern -- "other views of the SAME singleton are
-// separately-named per-TU structs, NOT part of this type; the getter is cast to them where needed" --
-// so the shared spine stays untouched and no other TU needs re-gating.
-//   slot  5 (+0x14) <- SetSoundQuality, one argument
-//   slot  8 (+0x20) <- SetSoundSettings, TWO arguments (the same value pushed twice)
-//   slot 26 (+0x68) <- SetSoundSettings, likewise two
-// [all declared-only; masked relocs. Slot NAMES are unattested, so they are numbered, not invented.]
-struct sSndSettingsView {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual void Slot5(int v);
-    virtual void s06(); virtual void s07();
-    virtual void Slot8(float a, float b);
-    virtual void s09(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
-    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
-    virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25();
-    virtual void Slot26(float a, float b);
-};
 
 // cSecondaryManager::SetSoundSettings()  (OG 0x00427910, 0x51 bytes; PS2 0x002A1E40) -- push the two
 // stored sound settings from the game-data singleton into the sound system. Each is fetched through its
@@ -939,14 +920,14 @@ void cSecondaryManager::SetSoundSettings()
     //      called that gap a "REGISTER-ALLOCATION floor, flat across all 5 backends"; it was neither --
     //      it was a mistyped local. No FPU op appears because the value is only ever copied, never
     //      arithmetic'd, so the float moves as raw bits through integer registers.
-    sSndSettingsView *snd;
+    cSoundInterface *snd;
     float v;                                     // 22m: FLOAT, not int -- see below
-    snd = (sSndSettingsView *)cSoundInterface::GetSoundSystem(1);
+    snd = cSoundInterface::GetSoundSystem(1);
     v = gpGameData->m_soundSetting9c;
-    snd->Slot8(v, v);
-    snd = (sSndSettingsView *)cSoundInterface::GetSoundSystem(1);
+    snd->MasterSetVolume(v, v);
+    snd = cSoundInterface::GetSoundSystem(1);
     v = gpGameData->m_soundSetting98;
-    snd->Slot26(v, v);
+    snd->CdSetVol(v, v);
 }
 
 // 0x004b4a60 (__cdecl) -- "is this string present on the process command line?". The tree already reuses
@@ -966,7 +947,7 @@ void cSecondaryManager::SetSoundQuality()
     int q = gpGameData->m_soundQuality;
     if (CmdLine_HasArg(g_swSoundQuality_53f9c8))
         q = 3;
-    ((sSndSettingsView *)cSoundInterface::GetSoundSystem(1))->Slot5(q);
+    cSoundInterface::GetSoundSystem(1)->SetQuality((cSoundInterface::SoundQuality)q);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -990,20 +971,12 @@ void cSecondaryManager::SetSoundQuality()
 //  include/GameControl.h. The first attempt redeclared it and hit C2011 -- compile the
 //  RECIPIENT, not only the donor.)
 
-// The sound system reached through cSoundInterface::GetSoundSystem(1); only slot 15 is used here.
-struct cSoundSystem2Stop {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {}
-    virtual void SfxRemoveSound(struct cSoundEffect *sound);   // slot 15 (+0x3c)
-};
 // cSecondaryManagerView::RemoveSounds()  (OG 0x004278d0, 0x3a bytes) -- stop and clear the 10 cached sound handles
 // at +0x178 (walked back-to-front). Each non-null handle is stopped through the sound system (slot 15,
 // StopSound) and then nulled. Called by cGameManager::DestroyEverPresentThings.
 void cSecondaryManagerView::RemoveSounds()
 {
-    cSoundSystem2Stop *ss = (cSoundSystem2Stop *)cSoundInterface::GetSoundSystem(1);
+    cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     cSoundEffect **p = &((cSecondaryManager *)this)->m_sounds[9];   // +0x178, walked down
     int i = 10;
     do {
