@@ -1,6 +1,8 @@
 // Stomper Mech.cpp - cLegoStomperMech. PS2 twin Stomper Mech.cpp / cLegoStomperMech. Backend base.
 
 #include "StomperMech.h"
+#include "FloatToInt.h"
+#include "AnimMaster.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -93,46 +95,42 @@ struct cStomperStepEmitter {
 int cLegoStomperMech::UpdateObject(float dt)
 {
     int r = cSkeleton::UpdateObject(dt);
-    char *t = (char *)this;
-    if (*(int *)(t + 0x2a4) != 0) {
-        char *entry = *(char **)(*(int *)(t + 0x1e4) + 0x90);
+    if (m_stompEnabled != 0) {
+        cAnimPlayer *entry = m_animMaster->m_elems[0];
         // The rate is an INLINE TERNARY, not a named local, and that is load-bearing. The OG's x87 push
         // order is time, rate, 30.0 (`fld [eax+20]` before the branch, then `fld` in each arm, then
         // `fld 30.0`, `fdiv st,st(1)`, `fmul st,st(2)`). Hoisting the rate into its own variable makes
         // MSVC evaluate it FIRST and multiply against memory instead, which is a different shape.
-        float time = *(float *)(entry + 0x14);
-        dt = time * (g_30_53156c / (*(int *)(entry + 4) != 0
-                                       ? *(float *)(*(int *)(entry + 4) + 0x138) : g_30_53156c));
-        if (*(int *)(t + 0x314) != 0 && dt < *(float *)(t + 0x318))
-            *(int *)(t + 0x314) = 0;
+        float time = entry->m_time;
+        dt = time * (g_30_53156c / (entry->m_entry != 0 ? entry->m_entry->frameRate : g_30_53156c));
+        if (m_cycleDone != 0 && dt < m_cycleEnd)
+            m_cycleDone = 0;
         // A DEAD int conversion the OG really does emit: `fld [ebp+8]` / `fistp [ebp-4]`, whose result is
         // never read (it is the 4 bytes by which the OG's frame exceeds the Vector local). Plain C cannot
         // express it -- MSVC either routes an `(int)` cast through __ftol or, since nothing consumes the
         // value, deletes the statement outright. Inline asm is the only spelling that survives, and it is
         // the same fld/fistp pair that byte-matched cTimerText::ConvertTimeToText.
-        int rounded;
-        __asm {
-            fld   dt
-            fistp rounded
-        }
-        float *step = (float *)(t + 0x2b4 + *(int *)(t + 0x2ac) * 0xc);
+        // The PS2-attested header inline FloatToInt (same fld/fistp WalkerSkeleton's ProcessFootsteps uses);
+        // its result is unused here, but the inline asm keeps the conversion in the code stream.
+        int rounded = FloatToInt(dt);
+        sStomperStep *step = &m_steps[m_stepIndex];
         // `dt >= step[2]`, NOT `step[2] <= dt`: the OG loads dt first (`fld [ebp+8]` then `fcomp` the
         // table entry), so dt is the left operand. The mirrored spelling flips both the fld/fcomp operands
         // and the fnstsw mask (test ah,1/jnz vs test ah,65/jz).
-        if (dt >= step[2] && *(int *)(t + 0x314) == 0) {
-            Vector pos = *((cStomperMechSec *)(t + 0x58))->GetPosition();
-            *(int *)(t + 0x2ac) = *(int *)(t + 0x2ac) + 1;
+        if (dt >= step->trigger && m_cycleDone == 0) {
+            Vector pos = *((cStomperMechSec *)((char *)this + 0x58))->GetPosition();
+            m_stepIndex = m_stepIndex + 1;
             // `idx >= count`, not `count <= idx`: the OG emits `cmp eax,ecx / jl`, i.e. the index is the
             // LEFT operand. The mirrored spelling gives `cmp ecx,eax / jg`.
-            if (*(int *)(t + 0x2ac) >= *(int *)(t + 0x2a8)) {
-                *(int *)(t + 0x2ac) = 0;
-                *(int *)(t + 0x314) = 1;
-                *(float *)(t + 0x318) = dt;
+            if (m_stepIndex >= m_stepCount) {
+                m_stepIndex = 0;
+                m_cycleDone = 1;
+                m_cycleEnd = dt;
             }
-            cStomperStepEmitter *em = *(cStomperStepEmitter **)(step + 1);
+            cStomperStepEmitter *em = step->emitter;
             if (em != 0)
                 em->Emit();
-            dt = step[0];
+            dt = step->shake;
             if (dt != 0.0f)
                 ((cEffectCameraShaker *)gTheGameManager.m_effectsMgr->camShaker)
                     ->MakeAShake(3, pos, 0.15f, 45.0f, dt, 0);

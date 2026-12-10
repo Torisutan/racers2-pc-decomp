@@ -37,8 +37,7 @@
    "CHARARITH": 2
   },
   "src/mech/StomperMech.cpp": {
-   "ASM": 1,
-   "OFFSET": 13
+   "OFFSET": 1
   },
   "src/memory/Memory.cpp": {
    "CHARARITH": 1,
