@@ -84,10 +84,10 @@ extern float g_half52f408;       // 0x0052f408 (0.5f, shared pool const; per-TU 
 // Unnamed-but-live pointer globals CreateMenu reads (planck9 TODO-3: writers unknown).
 extern int *g_p53e3c0;    // 0x0053e3c0 -> 0x0055c4e4 (runtime-filled static buffer; 35 sites)
 // MenuPos globals (LR2.MAP .rodata objects of Menu.cpp; PC values at these VAs):
-extern int g_StandardMenuPos[2];        // 0x00561750/.54  {x,y}
-extern int g_PauseMenuPos[2];           // 0x00561708/.0c
-extern int g_SparkyFoyerMenuPos[2];     // 0x00561720/.24
-extern int g_DefaultHelpTextOutMenuPos[2]; // 0x00561728/.2c
+extern sPoint g_StandardMenuPos;        // 0x00561750  {x,y}
+extern sPoint g_PauseMenuPos;           // 0x00561708
+extern sPoint g_SparkyFoyerMenuPos;     // 0x00561720
+extern sPoint g_DefaultHelpTextOutMenuPos; // 0x00561728
 // 0x00561700 (the greyed-out colour) is ALREADY declared in this TU as `extern int DAT_00561700`
 // (~line 1345). A second name for the same address would mint a second symbol, so CreateMenu's
 // tail casts that declaration to cBGRA instead of adding one here.
@@ -2206,8 +2206,8 @@ void cMenuManager::CreateMenu(int type, int a1)
     float f5c = g_f5302a0;           //  0.5f           (+0x5c)
     float f60 = g_f5302a4;           //  0.7f slot A    (+0x60)
     float f64 = g_f5302a8;           //  0.7f slot B    (+0x64)
-    int   helpX = g_DefaultHelpTextOutMenuPos[0];   // +0xa8
-    int   helpY = g_DefaultHelpTextOutMenuPos[1];   // +0xac
+    int   helpX = *(int *)&g_DefaultHelpTextOutMenuPos.x;   // +0xa8
+    int   helpY = *(int *)&g_DefaultHelpTextOutMenuPos.y;   // +0xac
     int   guard;                     // -1 sentinel (+0x20): title-colour guard in the tail
     float fA, fB;                    // x87 staging
     int   depth = m_depth;
@@ -2219,11 +2219,11 @@ void cMenuManager::CreateMenu(int type, int a1)
     m_activePlayers = m_stack[depth - 1].activePlayers;              // lea eax,[depth+depth*4]; mov eax,[esi+eax*4+54h]
                                                // -> row stride 20 B at +0x50, column 1. The tail
                                                // writes the SAME row back at +0x50 + 20*depth.
-    F(0x1b0) = g_StandardMenuPos[0];
-    F(0x1b4) = g_StandardMenuPos[1];
+    m_menuPos.x = g_StandardMenuPos.x;
+    m_menuPos.y = g_StandardMenuPos.y;
     if (type >= 0x23 && type <= 0x28) {          // pre-switch range test -- lives OUTSIDE the switch
-        F(0x1b0) = g_PauseMenuPos[0];
-        F(0x1b4) = g_PauseMenuPos[1];
+        m_menuPos.x = g_PauseMenuPos.x;
+        m_menuPos.y = g_PauseMenuPos.y;
     }
     m_highlight = -1;                               // highlight
     m_unk1dc = 0; m_unk1ec = 0; m_controlFlags = 0; m_canCancel = 1;   // 0x0041df9d..0x0041dfb5
@@ -2774,7 +2774,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x2a: {
         int item, id, slot;
-        if (GetRootMenuType() == 0x2d) { sp.x = g_SparkyFoyerMenuPos[0]; sp.y = g_SparkyFoyerMenuPos[1]; }
+        if (GetRootMenuType() == 0x2d) { sp.x = g_SparkyFoyerMenuPos.x; sp.y = g_SparkyFoyerMenuPos.y; }
         else { sp.x = 0.5f; sp.y = 0.45f; }
         m_menuPos = sp;
         { int t = m_saveLoadState;
@@ -2839,7 +2839,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     default:                                           // 0x0041dfb7 `cmp eax,30h / ja 0x0042090f`
         goto TAIL;
     case 0x2d:
-        sp.x = g_SparkyFoyerMenuPos[0]; sp.y = g_SparkyFoyerMenuPos[1];
+        sp.x = g_SparkyFoyerMenuPos.x; sp.y = g_SparkyFoyerMenuPos.y;
         m_menuPos = sp;
         ST(0x230, 0x17); ST(0x234, 0x19); ST(0x238, 0x23b);
         goto TAIL;
