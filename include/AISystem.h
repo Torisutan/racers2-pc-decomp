@@ -117,7 +117,7 @@ struct cAISupervisor : cObject {
     int         m_i460;                          // +0x460 init+0x38
     char        _pad464[0x864 - 0x464];          // +0x464
     int         m_i864;                          // +0x864 init+0x34
-    char        _pad868[0x888 - 0x868];          // +0x868
+    float       m_scores[8];                     // +0x868 AdvanceSection per-link score scratch (pre-filled -1.0f) [name inferred]
     int         m_i888;                          // +0x888 cleared by InitialiseObject
     cAIObject  *m_objects[0x20];                 // +0x88c registered AI objects (RegisterObject)
 

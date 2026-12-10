@@ -2919,6 +2919,7 @@
 [4940272, "src/ai/AISystem.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/ai/AISystem.cpp:341 cAISupervisor::GetAIObject", "2026-11-27T09:05:49", null]
 [4940272, "src/ai/AISystem.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T16:38:50", null]
 [4940880, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/AISystem.cpp:993 char *t = (char *)this;"]
+[4940880, "src/ai/AISystem.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 27.0, 64.7, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T07:51:56", null]
 [4941552, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/AISystem.cpp:247 int *base = (int *)((char *)walk + 0x60);"]
 [4941552, "src/ai/AISystem.cpp", "base", "C:/Program Files/Git/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 75.0, 88.9, "FLOOR-REGALLOC", "match_function_2", "2026-12-07T12:20:30", "raw-free 07.12.2026 (m_links/m_sections, PS2 0x2c4510 statement shape, id local): 57.8 raw -> 75.0; residual: OG keeps dist enregistered across the single-exit walk with param write-backs at each exit; PS2-literal single-return form worse (59/64); backend sweep flat (sp5/rtm 75, pack 47)."]
 [4945344, null, null, null, null, null, null, "FLOOR-RAW", "rematch_rows", "2026-12-03T21:04:57", "CHARARITH (widened ratchet 03.12.2026): stringsBuffer + iStack"]

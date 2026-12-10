@@ -945,7 +945,6 @@ void *cRegisterAISection::MakeGameObj(int version, void *initData)
 void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &dir, int mode, int flag,
                                    cGeneralMobile *mobile)
 {
-    char *t = (char *)this;
     int  *links;
     int   n;
     int   i;
@@ -957,7 +956,7 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
     (void)a;   // present in the attested signature; the PC body never reads it
 
     if (mode != 0) {
-        links = (int *)((char *)sec + 0x60);
+        links = sec->m_links;
         n = 0;
         while (links[n] != 0) {
             n++;
@@ -965,11 +964,11 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
                 break;
         }
         if (n < 2) {
-            sec = *(cAISection **)(t + links[0] * 4 + 0x58);
+            sec = m_sections[links[0] - 1];
             return;
         }
     } else {
-        links = (int *)((char *)sec + 0x80);
+        links = sec->m_links2;
         n = 0;
         while (links[n] != 0) {
             n++;
@@ -977,40 +976,40 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
                 break;
         }
         if (n < 2) {
-            sec = *(cAISection **)(t + links[0] * 4 + 0x58);
+            sec = m_sections[links[0] - 1];
             return;
         }
     }
 
     // 8-float scratch pre-filled with -1.0f (the OG's `rep stosd` of 0xbf800000).
-    float *score = (float *)(t + 0x868);
+    float *score = m_scores;
     for (i = 0; i < 8; i++)
         score[i] = -1.0f;
 
     if (mobile != 0) {
         void *obj = GetAIObject(mobile);
         if (obj != 0) {
-            cAISection *target = *(cAISection **)((char *)obj + 0x68);
+            cAISection *target = ((cAIObject *)obj)->m_section;
             for (i = 0; i < 8; i++) {
                 if (links[i] != 0)
                     score[i] = (float)RecurseDistToSection(
-                        *(cAISection **)(t + links[i] * 4 + 0x58), target, 0, 0);
+                        m_sections[links[i] - 1], target, 0, 0);
             }
         }
     } else {
         for (i = 0; i < 8; i++) {
             if (links[i] != 0) {
-                cAISection *s = *(cAISection **)(t + links[i] * 4 + 0x58);
+                cAISection *s = m_sections[links[i] - 1];
                 dir.Normalise();
                 float x, y, z;
                 if (mode != 0) {
-                    x = *(float *)((char *)s + 0xb4);
-                    y = *(float *)((char *)s + 0xb8);
-                    z = *(float *)((char *)s + 0xbc);
+                    x = s->m_nodes[0].dir.x;
+                    y = s->m_nodes[0].dir.y;
+                    z = s->m_nodes[0].dir.z;
                 } else {
-                    x = -*(float *)((char *)s + 0x1b0);
-                    y =  *(float *)((char *)s + 0x1b4);
-                    z = -*(float *)((char *)s + 0x1b8);
+                    x = -s->m_nodes[7].dir.x;
+                    y =  s->m_nodes[7].dir.y;
+                    z = -s->m_nodes[7].dir.z;
                 }
                 float d = y * dir.y + z * dir.z + x * dir.x;
                 if (d < 0.0f)
@@ -1021,14 +1020,14 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
                 else if (d > 1.0f)
                     d = 1.0f;
                 score[i] = d;
-                if (*(short *)((char *)s + 0xa0) != 0 && found == 0) {
+                if (s->m_sA0 != 0 && found == 0) {
                     score[i] = 10000.0f;
                     found = links[i];
                 }
             }
         }
         if (found != 0 && flag != 0) {
-            sec = *(cAISection **)(t + found * 4 + 0x58);
+            sec = m_sections[found - 1];
             return;
         }
     }
@@ -1042,7 +1041,7 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
             best = score[i];
         }
     }
-    sec = *(cAISection **)(t + win * 4 + 0x58);
+    sec = m_sections[win - 1];
 }
 
 // cAISection::InitialiseObject()  (OG 0x004b56e0, 0xee bytes) -- run the cObject base, copy the init
