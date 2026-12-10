@@ -10686,7 +10686,7 @@
 ["0x00438fa0", "pc_size", "\"0x2a\""]
 ["0x00438fa0", "ps2_addr", "\"0x00340a70\""]
 ["0x00438fd0", "match", "\"BYTE-OK via rematch_rows 2026-12-02 (raw-free rewrite)\""]
-["0x00438fd0", "obj_label", "\"?StartTextBox@cTextBoxManager@@QAEPAXPAGPBX1HHHH@Z\""]
+["0x00438fd0", "obj_label", "\"?StartTextBox@cTextBoxManager@@QAEPAUcTextBox@@PAGPBX1HHHH@Z\""]
 ["0x00438fd0", "pc_addr", "\"0x00438fd0\""]
 ["0x00438fd0", "pc_size", "\"0x57\""]
 ["0x00438fd0", "ps2_addr", "\"0x00340af0\""]

@@ -135,7 +135,7 @@ void cTextBox::End()
 // cTextBoxManager::StartTextBox(wstr, p1, p2, type, flags, a, b)  (OG 0x00438fd0, 0x57 bytes)
 // Claim the first idle box in the pool @+0x58 (active flag @+0x58 == 0), open it via cTextBox::Begin
 // with the caller's args, and hand back that box. Only one pooled box, so the scan runs at most once.
-void *cTextBoxManager::StartTextBox(unsigned short *wstr, const void *p1, const void *p2,
+cTextBox *cTextBoxManager::StartTextBox(unsigned short *wstr, const void *p1, const void *p2,
                                     int type, int flags, int a, int b)
 {
     cTextBox **pool = m_boxes;

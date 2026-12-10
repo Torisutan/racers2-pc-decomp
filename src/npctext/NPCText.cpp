@@ -44,18 +44,8 @@ struct sColourPair {
     unsigned int b;
 };
 
-struct sNPCText;   // forward decl (defined below)
 
-// The text-render sub-object pointed to by cNPCTextManager::renderer (+0x58). SetTimerSpeed forwards
-// the speed to it (FUN_00439040, __thiscall). StartNPCText also drives it: CreateText builds the
-// on-screen text object, GetCharTime returns the per-character display time, SetCharTime overrides it.
-struct sNPCTextRender {
-    void SetTimerSpeed(unsigned int s);   // FUN_00439040 (float bit-copied as a dword)
-    sNPCText *CreateText(unsigned short *wstr, sColourPair *c0, sColourPair *c1,
-                         int type, int field6c, int mode, int arg5);   // FUN_00438fd0
-    float GetCharTime();                  // FUN_00439060
-    void SetCharTime(float t);            // FUN_00439050
-};
+#include "TextBox.h"   // cTextBoxManager (renderer @+0x58) / cTextBox (text @+0x60)
 
 // The 0x554480+0x64 lookup table this file reads for its two colour records used to be declared here as a
 // local `sTagTable::GetTag` view. COLLAPSED 2026-07-31: that is the attested
@@ -77,7 +67,7 @@ struct cLocStringsManager {
 extern float g_half52f408;              // _DAT_0052f408
 
 // Default text-render object stashed into renderer by InitialiseObject (dword from 0x55448c).
-extern sNPCTextRender *gDefaultNPCText;   // DAT_0055448c
+extern cTextBoxManager *gDefaultNPCText;   // DAT_0055448c
 
 // Per-category NPC id lists + their entry counts (extern data; content-independent for the match).
 extern int gNPCList0[];   // 0x543c14
@@ -99,14 +89,6 @@ struct sNPCInfo {
     char pad[0x10];   // +0x04
 };
 extern sNPCInfo gNPCInfoTable[];   // 0x543730
-
-// The on-screen NPC text object referenced by cNPCTextManager::text (+0x60). This TU only
-// touches its +0x58 "active" flag and its Release() (FUN_00438540, __thiscall).
-struct sNPCText {
-    char pad[0x58];
-    int  active;                    // +0x58
-    void Release();                 // FUN_00438540
-};
 
 // The per-category jibber table is gJibberInfo (include/NPC.h, LR2.MAP JibberInfo); both loops index it by
 // category bit exactly as the PS2 twins do (LoadNPCs 0x277eb0 upward, DestroyNPCs 0x278150 downward).
@@ -218,7 +200,7 @@ void cNPCTextManager::InitialiseObject()
 void cNPCTextManager::SetTimerSpeed(float s)
 {
     timerSpeed = s;
-    renderer->SetTimerSpeed(*(unsigned int *)&s);
+    renderer->SetTextSpeed(s);
 }
 
 // cNPCTextManager::UpdateObject(float dt)  (OG FUN_0045fa80, 0x0045fa80, 0x45 bytes)
@@ -240,8 +222,8 @@ int cNPCTextManager::UpdateObject(float dt)
 void cNPCTextManager::RemoveNPCText()
 {
     if (npcType != -1) {
-        if (text != 0 && text->active != 0) {
-            text->Release();
+        if (text != 0 && text->m_active != 0) {
+            text->End();
             text = 0;
         }
         npcType = -1;
@@ -271,13 +253,13 @@ void cNPCTextManager::StartNPCText(int type, const String24 &str, float dur, int
     ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(str, wstr);
     timer = dur;
     npcType = type;
-    text = renderer->CreateText(wstr, &c0, &c1, type, field6c, 2, arg5);
-    float charTime = renderer->GetCharTime();
+    text = renderer->StartTextBox(wstr, &c0, &c1, type, field6c, 2, arg5);
+    float charTime = renderer->GetDefaultTextBoxCharTime();
     int len = mywcslen(wstr);
     float flen = (float)len;
     float lead = dur - g_half52f408;
     if (flen * charTime > lead)
-        renderer->SetCharTime(lead / flen);
+        renderer->OverrideTextBoxCharTime(lead / flen);
 }
 
 // cNPCTextManager::StartNPCText(eNPCType type, int strId, float dur, int arg5)
@@ -295,7 +277,7 @@ void cNPCTextManager::StartNPCText(int type, int strId, float dur, int arg5)
     ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(strId, wstr);
     timer = dur;
     npcType = type;
-    text = renderer->CreateText(wstr, &c0, &c1, type, field6c, 2, arg5);
+    text = renderer->StartTextBox(wstr, &c0, &c1, type, field6c, 2, arg5);
 }
 
 // cNPCTextManager::DestroyNPCs(int ctx)  (OG FUN_004603e0, 0x004603e0, 0xbf/191 bytes)

@@ -13,8 +13,8 @@
 #include "Object.h"      // cObject base (0x58, polymorphic)
 #include "String24.h"    // StartNPCText(const String24&) param
 
-struct sNPCTextRender;       // text-render sub-object   (full def in NPCText.cpp)
-struct sNPCText;             // on-screen text object     (full def in NPCText.cpp)
+struct cTextBoxManager;      // the text-box pool manager (TextBox.h)
+struct cTextBox;             // one dialogue box          (TextBox.h)
 struct sInitNPCTextManager;  // ctor init descriptor
 
 // eNPCType / eNPCTextType — the attested enum parameter types of the PUBLIC StartNPCText entry
@@ -26,9 +26,9 @@ enum eNPCType     { eNPCType_unreconstructed };
 enum eNPCTextType { eNPCTextType_unreconstructed };
 
 struct cNPCTextManager : cObject {
-    sNPCTextRender *renderer;       // +0x58  (text-render sub-object)
+    cTextBoxManager *renderer;      // +0x58  the text-box manager
     int   npcType;                  // +0x5c  (eNPCType tag; -1 = none)
-    sNPCText *text;                 // +0x60
+    cTextBox *text;                 // +0x60  the open dialogue box
     float timer;                    // +0x64
     float timerSpeed;               // +0x68
     int   field6c;                  // +0x6c

@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:NPCText.h", "lead", null, "2026-12-10T15:27:10", "2026-12-10T17:57:10"]
+["hdr:TextBox.h", "lead", null, "2026-12-10T15:27:13", "2026-12-10T17:57:13"]
+["src/npctext/NPCText.cpp", "lead", null, "2026-12-10T15:27:03", "2026-12-10T17:57:03"]
+["src/textbox/TextBox.cpp", "lead", null, "2026-12-10T15:27:06", "2026-12-10T17:57:06"]
