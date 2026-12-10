@@ -1223,8 +1223,8 @@ int cCarAIObject::UpdateObject(float dt)
 
     // D -- on ODD frames, re-project the velocity onto the heading and ask the supervisor for the next
     // point on the racing line.
-    int frame = *(int *)((char *)this + 0x1f8) + 1;
-    *(int *)((char *)this + 0x1f8) = frame;
+    int frame = m_i1f8 + 1;
+    m_i1f8 = frame;
     if ((frame & 1) != 0) {
         const sCarAIHeading *hd = ((cCarAIMobile *)*(char **)((char *)this + 0x58))->GetHeading();
         dir.x = hd->f08;
@@ -1234,30 +1234,30 @@ int cCarAIObject::UpdateObject(float dt)
         *vel = *(Vector *)(*(char **)((char *)this + 0x58) + 0x118);
         float sq = vel->z * vel->z + vel->y * vel->y + vel->x * vel->x;
         if (sq < gRepeatWidthThreshold) {
-            *(float *)((char *)this + 0x2cc) = 0.0f;
+            m_speed = 0.0f;
         } else {
             float n = vel->Normalise();
             dir = *vel;
-            *(float *)((char *)this + 0x2cc) = n;
+            m_speed = n;
         }
         if (0 < *(int *)(*(char **)((char *)this + 0x60) + 0x58) &&
             *(char **)((char *)this + 0x68) != 0) {
             cCarAIMobile *mob = (cCarAIMobile *)*(char **)((char *)this + 0x58);
             *(int *)((char *)this + 0x270) = *(int *)((char *)this + 0x68);
-            *(int *)((char *)this + 0x274) = *(int *)((char *)this + 0x6c);
+            m_prevSectionNode = *(int *)((char *)this + 0x6c);
             (*(cAISupervisor **)((char *)this + 0x60))
                 ->FindNextPoint((cAISection **)((char *)this + 0x68),
                                 (int *)((char *)this + 0x6c),
                                 mob->GetPosition(), dir,
                                 m_forwards,
-                                *(int *)((char *)this + 0x2ac),
+                                m_i2ac,
                                 *(cGeneralMobile **)((char *)this + 0x328));
         }
     }
 
     // E -- wrap the frame counter at 25.
-    if (*(int *)((char *)this + 0x1f8) == 0x19)
-        *(int *)((char *)this + 0x1f8) = 0;
+    if (m_i1f8 == 0x19)
+        m_i1f8 = 0;
 
     // F -- where am I on the current section? If I am below the node height, re-find it; if I have come
     // out 100.0 BELOW the node, I am off the track -- pink me.
@@ -1267,7 +1267,7 @@ int cCarAIObject::UpdateObject(float dt)
         nodeY = *(float *)(*(int *)((char *)this + 0x68) + 0xa4);
         if (mob->GetPosition().y < nodeY) {
             *(int *)((char *)this + 0x270) = *(int *)((char *)this + 0x68);
-            *(int *)((char *)this + 0x274) = *(int *)((char *)this + 0x6c);
+            m_prevSectionNode = *(int *)((char *)this + 0x6c);
             (*(cAISupervisor **)((char *)this + 0x60))
                 ->FindWhereIAm((cAISection **)((char *)this + 0x68),
                                (int *)((char *)this + 0x6c), mob->GetPosition());
@@ -1285,61 +1285,61 @@ int cCarAIObject::UpdateObject(float dt)
         return 1;
 
     // H1 -- full perception sweep once every 250 frames... (frame 1).
-    if (*(int *)((char *)this + 0x1f8) == 1)
+    if (m_i1f8 == 1)
         ((cAIObject *)this)->PerceiveEnvironment();
 
     // H2 -- every 2250 frames (frame 9) re-decide the direction of travel, then restart the accumulator.
-    if (*(int *)((char *)this + 0x1f8) == 9) {
+    if (m_i1f8 == 9) {
         if (gTheGameManager.m_gameMode == 4)
             CheckpointTest(m_checkpointDt);
-        *(int *)((char *)this + 0x2d4) = 0;
+        m_checkpointDtBits = 0;
     }
 
     // H3 -- frame 17 is the weapon/rage frame.
-    if (*(int *)((char *)this + 0x1f8) == 0x11) {
+    if (m_i1f8 == 0x11) {
         char *m = *(char **)((char *)this + 0x58);
         if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) == 3 &&
-            *(int *)((char *)this + 0x26c) == 0) {
+            m_cutSceneState == 0) {
             cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(*(cLegoRacer **)(m + 0x1bc));
             if (w != 0)
                 DoWeaponUsage(w);
         }
         DoRageUsage();
         if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) != 3)
-            *(int *)((char *)this + 0x2ac) = 1;
-        else if (g_half52f408 * *(float *)((char *)this + 0x244) >
+            m_i2ac = 1;
+        else if (g_half52f408 * m_targetDist >
                  (*(float *)(m + 0x2bc) / *(float *)(m + 0x2b0)))
-            *(int *)((char *)this + 0x2ac) = 1;
+            m_i2ac = 1;
         else
-            *(int *)((char *)this + 0x2ac) = 0;
+            m_i2ac = 0;
     }
 
     // I -- drive the perception state.
-    if (*(int *)((char *)this + 0x26c) == 0)
+    if (m_cutSceneState == 0)
         ExaminePerception();
     else
         UpdateLockedState();
 
     // J -- the driving state machine (@+0x2c8). Cases 4 and 8 have NO statements: MSVC folds their jump
     // table entries onto the post-switch address (the two `d0664500` dwords at 0x004569e4/0x004569f0).
-    switch (*(int *)((char *)this + 0x2c8)) {
+    switch (m_state) {
     case 2:
     case 6:
-        gate = *(float *)((char *)this + 0x2c0) - dt;
-        *(float *)((char *)this + 0x2c0) = gate;
+        gate = m_stateTimer - dt;
+        m_stateTimer = gate;
         if (gate < g_zero52f2f0) {
-            *(int *)((char *)this + 0x2c8) = 1;
-            *(int *)((char *)this + 0x26c) = 0;
+            m_state = 1;
+            m_cutSceneState = 0;
         }
         break;
     case 3:
         Following(dt);
         break;
     case 5:
-        gate = *(float *)((char *)this + 0x2c0) - dt;
-        *(float *)((char *)this + 0x2c0) = gate;
+        gate = m_stateTimer - dt;
+        m_stateTimer = gate;
         if (gate < g_zero52f2f0) {
-            *(float *)((char *)this + 0x2d8) = g_four53207c + g_one52f2d0;   // NOT folded to 5.0f
+            m_stuckTimer = g_four53207c + g_one52f2d0;   // NOT folded to 5.0f
             if (IsTrackAIIsCrapAt() != 0)
                 IAmStuckHelpMe();
         }
@@ -1351,54 +1351,54 @@ int cCarAIObject::UpdateObject(float dt)
         DoMoveToPoint(dt);
         break;
     case 10:
-        gate = *(float *)((char *)this + 0x2c0) - dt;
-        *(float *)((char *)this + 0x2c0) = gate;
+        gate = m_stateTimer - dt;
+        m_stateTimer = gate;
         if (gate < g_zero52f2f0)
-            *(int *)((char *)this + 0x2c8) = 9;
+            m_state = 9;
         break;
     }
 
     // K -- more than one wrong-way event in a row means we are stuck.
-    if (*(int *)((char *)this + 0x238) > 1) {
+    if (m_i238 > 1) {
         IAmStuckHelpMe();
-        *(int *)((char *)this + 0x238) = 0;
+        m_i238 = 0;
     }
-    int state = *(int *)((char *)this + 0x2c8);
+    int state = m_state;
     if (state == 5)
-        *(float *)((char *)this + 0x2d8) += dt;
+        m_stuckTimer += dt;
 
     // L -- the idle/lost states. One DecideWhereToGo call site (0x00456738) serves BOTH the expired-idle
     // timer and the "wrong-way accumulator is over 4.0 s" path, which is why this is a goto and not a
     // duplicated call: a second call site would emit a second `call rel32`.
     if (state == 0) {
-        gate = *(float *)((char *)this + 0x2c0) - dt;
-        *(float *)((char *)this + 0x2c0) = gate;
+        gate = m_stateTimer - dt;
+        m_stateTimer = gate;
         if (gate >= g_zero52f2f0)
             goto atM;
-        *(int *)((char *)this + 0x2c8) = 1;
-        *(int *)((char *)this + 0x26c) = 0;
-    } else if (*(float *)((char *)this + 0x2d8) <= g_four53207c) {
+        m_state = 1;
+        m_cutSceneState = 0;
+    } else if (m_stuckTimer <= g_four53207c) {
         unsigned char *flags = (unsigned char *)((char *)this + 0x5d);
         m_control.m_axis[0] = 0;
         if (state == 5) {
             *flags &= ~0x02;
             *flags &= ~0x01;
             *flags |= 0x04;
-            *(int *)((char *)this + 0x238) = *(int *)((char *)this + 0x238) + 1;
-            *(int *)((char *)this + 0x2c8) = 6;
-            *(int *)((char *)this + 0x2c0) = g_pt6_532080;
-            *(int *)((char *)this + 0x26c) = 1;
-            *(int *)((char *)this + 0x2d8) = 0;
+            m_i238 = m_i238 + 1;
+            m_state = 6;
+            m_stateTimerBits = g_pt6_532080;
+            m_cutSceneState = 1;
+            m_stuckTimerBits = 0;
         } else if (state == 6) {
             IAmStuckHelpMe();
         } else {
             *flags |= 0x02;
             *flags &= ~0x02;
             *flags |= 0x04;
-            *(int *)((char *)this + 0x2c8) = 5;
-            *(int *)((char *)this + 0x2c0) = 0x3f800000;   // 1.0f as an IMMEDIATE, not a pool load
-            *(int *)((char *)this + 0x26c) = 1;
-            *(int *)((char *)this + 0x2d8) = 0;
+            m_state = 5;
+            m_stateTimerBits = 0x3f800000;   // 1.0f as an IMMEDIATE, not a pool load
+            m_cutSceneState = 1;
+            m_stuckTimerBits = 0;
         }
         goto atM;
     }
@@ -1406,31 +1406,31 @@ int cCarAIObject::UpdateObject(float dt)
 atM:
 
     // M -- accumulate the wrong-way timer only while we are still driving toward the saved section.
-    state = *(int *)((char *)this + 0x2c8);
+    state = m_state;
     if (state != 0 && state != 7 &&
         0 < *(int *)(*(char **)((char *)this + 0x60) + 0x58) &&
         *(char **)((char *)this + 0x68) != 0) {
         if (*(int *)((char *)this + 0x270) == *(int *)((char *)this + 0x68) &&
-            *(int *)((char *)this + 0x274) == *(int *)((char *)this + 0x6c))
-            *(float *)((char *)this + 0x2d8) += dt;
+            m_prevSectionNode == *(int *)((char *)this + 0x6c))
+            m_stuckTimer += dt;
         else
-            *(int *)((char *)this + 0x2d8) = 0;
+            m_stuckTimerBits = 0;
     }
 
     // N -- the weapon idle timer: hold the trigger down for 10 s with nothing to shoot and it fires.
     cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
         *(cLegoRacer **)(*(char **)((char *)this + 0x58) + 0x1bc));
-    if (w != 0 && *(float *)((char *)this + 0x2e4) > g_zero52f2f0)
-        *(float *)((char *)this + 0x2e8) += dt;
+    if (w != 0 && m_weaponTimer > g_zero52f2f0)
+        m_f2e8 += dt;
     else
-        *(int *)((char *)this + 0x2e8) = 0;
-    if (*(float *)((char *)this + 0x2e8) > g_ten532088) {
-        *(int *)((char *)this + 0x2e8) = 0;
-        *(int *)((char *)this + 0x2e4) = DAT_005320b4;    // 0.1f as a bit pattern
+        m_i2e8 = 0;
+    if (m_f2e8 > g_ten532088) {
+        m_i2e8 = 0;
+        m_weaponTimerBits = DAT_005320b4;    // 0.1f as a bit pattern
         m_control.m_buttons[1] |= 8;
     }
-    if (*(float *)((char *)this + 0x2e4) > g_zero52f2f0)
-        *(float *)((char *)this + 0x2e4) -= dt;
+    if (m_weaponTimer > g_zero52f2f0)
+        m_weaponTimer -= dt;
     else
         m_control.m_buttons[1] &= ~8;
 
@@ -1446,7 +1446,7 @@ atM:
             if (i < n) {
                 char *e = mgr + 0x140 + i * 0x44;
                 if (e != 0 && *(int *)(e + 0x2c) > *(int *)(e + 0x30)) {
-                    *(int *)((char *)this + 0x218) = 0;
+                    m_i218 = 0;
                     m_control.m_buttons[1] &= ~0x10;
                     m_control.m_buttons[1] &= ~8;
                 }
@@ -1462,7 +1462,7 @@ atM:
         sessFlag = *(int *)(*(char **)(m2 + 0x1bc) + 0xd8);
     else
         sessFlag = *(int *)(*(char **)(*(char **)(m2 + 0x39c) + 0x5c) + 0xd8);
-    if ((((sessFlag & 1) == 1 && *(int *)((char *)this + 0x2c8) != 0) ||
+    if ((((sessFlag & 1) == 1 && m_state != 0) ||
          cEventList::m_bAnyScriptActive != 0)) {
         m_control.m_axis[0] = 0;
         m_control.m_axis[1] = 0;
