@@ -18,10 +18,10 @@ struct sInitLegoStomperMech : sInitSkeleton {
 
 // One stomp-step record (+0x2b4, stride 0xc, 8 entries; UpdateObject indexes it by m_stepIndex).
 // Same role as cWalkerSkeleton's sWalkerStep, but the fields differ, so it is its own type.
-struct cStomperStepEmitter;   // defined in src/mech/StomperMech.cpp (placeholder-virtual view, slot 13 Emit)
+struct cSoundEffect;          // SoundEffect.h -- the per-step emitter (StartSound slot 13)
 struct sStomperStep {
     float shake;                        // +0x0  camera-shake amount; 0 = no shake
-    cStomperStepEmitter *emitter;       // +0x4  fired (slot 13) when the step triggers; may be null
+    cSoundEffect *emitter;              // +0x4  fired (slot 13) when the step triggers; may be null
     float trigger;                      // +0x8  anim time (at 30 fps) at which this step fires
 };
 

@@ -1,5 +1,6 @@
 // Stomper Mech.cpp - cLegoStomperMech. PS2 twin Stomper Mech.cpp / cLegoStomperMech. Backend base.
 
+#include "SoundEffect.h"   // cSoundEffect -- the per-step emitter
 #include "StomperMech.h"
 #include "FloatToInt.h"
 #include "AnimMaster.h"
@@ -59,15 +60,6 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 extern float g_30_53156c;     // 0x0053156c (= 30.0f)
 
 
-// Placeholder-virtual view of the per-step emitter hanging at step+0x04; only slot 13 is vcalled.
-struct cStomperStepEmitter {
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
-    virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
-    virtual void p08(); virtual void p09(); virtual void p10(); virtual void p11();
-    virtual void p12();
-    virtual void Emit();             // slot 13 (vtable+0x34)
-};
-
 // cLegoStomperMech::UpdateObject(float)  (OG 0x00493260, 0x152; PS2 UpdateObject__16cLegoStomperMechFf
 // 0x2f9f90, vtable slot 6) -- body-confirmed. Structural twin of cWalkerSkeleton::ProcessFootsteps.
 //
@@ -119,9 +111,9 @@ int cLegoStomperMech::UpdateObject(float dt)
                 m_cycleDone = 1;
                 m_cycleEnd = dt;
             }
-            cStomperStepEmitter *em = step->emitter;
+            cSoundEffect *em = step->emitter;
             if (em != 0)
-                em->Emit();
+                em->StartSound();
             dt = step->shake;
             if (dt != 0.0f)
                 ((cEffectCameraShaker *)gTheGameManager.m_effectsMgr->camShaker)

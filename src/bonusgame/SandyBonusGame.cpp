@@ -2,6 +2,7 @@
 // PC vtable 0x00534780. Unlike the other worlds it carries no pickup model (modelPath = 0) and initialises a
 // -1 sentinel at +0x204 (this ctor shape is what identifies it vs PS2 __ct__15cSandyBonusGameFv). Backend base.
 
+#include "SoundEffect.h"   // cSoundEffect -- the +0xe8 / +0xec emitters
 #include "BonusGames.h"
 #include "AnimMaster.h"
 #include "CollisionSystem.h"   // cCollisionSystem::EnableCollisions (MakeThePassengerStandUpAgain)
@@ -11,13 +12,6 @@
 #include "LegoNormalRacer.h"  // cLegoNormalRacer::m_car -- the taxi (racer +0x1f8)
 
 // [inferred] view of the +0xe8 sound emitter: DropAllPickups vcalls its slot-13 (vtable +0x34) stop leg.
-struct cSandyEmitterView {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void Stop();   // slot 13 (vtable +0x34)
-};
-
 // [inferred] the passenger's transform node (skeleton+0x58), reaching the four slots
 // PutThePassengerByTheStopSign needs.
 // Kept separate (dup-ratchet) because slot 5 and slot 8 have different signatures here -- SetPosition
@@ -131,7 +125,7 @@ void cSandyBonusGame::Restart()
 void cSandyBonusGame::DropAllPickups()
 {
     if (f200 == 1) {
-        ((cSandyEmitterView *)soundRefE8)->Stop();
+        ((cSoundEffect *)soundRefE8)->StartSound();
         PingThePassengerOutOfTheTaxi();
         f1a8 = 3.0f;   // was `f1a8 = 0x40400000` -- the bit pattern spelled out to get past a wrong
                        // `int` declaration. t304 retyped the field to float; same immediate store.
@@ -621,17 +615,6 @@ void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
 // add dt back into f64, so the round clock does not run while the taxi is stopped. Arms 0 and 1 let it
 // run. That is the whole point of doing the subtract before the switch.
 
-// [inferred, positional] the countdown emitter at +0xec -- the same object BonusGamesCommon.cpp models
-// as cBGCountdownSfx. Kept TU-local here for the reason that file records: widening the canonical
-// cSoundSystem slots would force a re-gate of 11 src dirs. Slot 7 takes a float, slot 13 is nullary.
-struct cSandyCountdownSfx {
-    virtual void c00(); virtual void c01(); virtual void c02(); virtual void c03();
-    virtual void c04(); virtual void c05(); virtual void c06();
-    virtual void Slot7(float a);   // vtable +0x1c  [INFERRED, positional]
-    virtual void c08(); virtual void c09(); virtual void c10(); virtual void c11(); virtual void c12();
-    virtual void Slot13();         // vtable +0x34  [INFERRED, positional]
-};
-
 extern const float g_bgCountdownTable[];      // 0x0054934c -- 30/25/20/15/13/11/9/7, descending
 extern float g_zero52f2f0;                    // 0x0052f2f0 (= 0.0f; shared pool constant)
 // 0x00534754 = 0.5f, READ FROM THE IMAGE (00 00 00 3f), not inferred. It is a NAMED object rather than
@@ -650,8 +633,8 @@ int cSandyBonusGame::StateActive(float dt)
 
     f64 = f64 - dt;
     if (f64 < g_bgCountdownTable[m_countdownIdx]) {
-        ((cSandyCountdownSfx *)soundRefEC)->Slot7(2.0f);
-        ((cSandyCountdownSfx *)soundRefEC)->Slot13();
+        soundRefEC->SetPitch(2.0f);
+        soundRefEC->StartSound();
         ++m_countdownIdx;
     }
 
