@@ -1851,6 +1851,7 @@
 [4665872, null, null, null, null, null, null, "FLOOR-RAW", "manual", "2026-11-30T15:59:52", "User ruling 30.11.2026: hand-written vtable store (vtable/tbl = &vt_X, incl. via inlined helper ctors) is RAW. Byte-identical vs golden; needs a real virtual hierarchy. Postponed."]
 [4665872, null, null, null, null, null, null, "BYTE-OK", "manual", "2026-11-30T16:00:04", "restored: mistakenly demoted 30.11.2026 (query matched ReinitialiseElements); body is raw-free, golden unchanged"]
 [4665872, null, null, null, null, null, null, "BYTE-OK", "manual", "2026-11-30T16:00:11", "restored: mistakenly demoted 30.11.2026 (query matched ReinitialiseElements); PASS vs golden + raw-free re-verified by rematch_rows"]
+[4665936, "src/explosion/ExplosionManager.cpp", "base", null, null, 48.6, 98.6, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T17:27:06", null]
 [4668064, null, null, null, null, null, null, "FLOOR-RAW", "manual", "2026-11-30T15:59:51", "User ruling 30.11.2026: hand-written vtable store (vtable/tbl = &vt_X, incl. via inlined helper ctors) is RAW. Byte-identical vs golden; needs a real virtual hierarchy. Postponed."]
 [4668064, "src/explosion/ExplosionManager.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T15:36:49", null]
 [4668080, "src/explosion/ExplosionManager.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T15:44:13", null]

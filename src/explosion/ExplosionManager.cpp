@@ -8,6 +8,8 @@
 // Backend: base (SP6 9782) /O2 -- pinned by the goldens re-blessed under this path.
 
 
+#include "SoundEffect.h"
+#include "InitSoundEffect.h"
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "FileName.h"   // sFileName (128-byte path holder) + String24
 #include "Maths.h"         // Vector -- the template record builds four of them
@@ -124,25 +126,6 @@ struct cExplEltSmokingDebris {                              // = cExplosionSmoki
 // cGeneralMobile::cGeneralMobile 0x004bce10 and stores its vptr pair at +0x00/+0x58. The name is
 // [inferred]: content-attested by the two vtables it stores, but LR2.MAP has NO cBoulderObject ctor
 // line because PS2 inlined it into THIS very row (TODO T2).
-// cSoundInterface slots 13 (+0x34) and 17 (+0x44): the spine header carries both only as
-// placeholders, and renaming them there would oblige a re-verify of every dependent TU for one
-// function's benefit. Same convention as WeaponPickups.cpp's sWpSoundSys.
-struct cExplSoundSys {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12();
-    virtual void Configure(void *init, void *owner, int mode);   // slot 13 (vtbl +0x34)
-    virtual void v14(); virtual void v15(); virtual void v16();
-    virtual void *Acquire(void *owner, const String24 *name);    // slot 17 (vtbl +0x44)
-};
-struct cExplObjSound {                                      // the object slot 17 returns
-    virtual void v0();
-    virtual void SetFlags(int f);                           // slot 1 (vtbl +0x08)
-    virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void SetRange(float lo, float hi);              // slot 5 (vtbl +0x2c)
-};
-
 // The one-shot template record. Field ORDER is byte evidence (the rep movsd counts 13 / 14 / 32 and
 // every store displacement); the NAMES are descriptive. PS2: ExplosionObjectGM, 0xf0 (LR2.MAP:24006).
 // EVERY member is a char array on purpose: String24/sFileName carry user-declared ctors and MSVC
@@ -263,27 +246,6 @@ struct sExplStaticFileName {
     sExplStaticFileName(const char *s) : d(s) {}
     ~sExplStaticFileName() {}
 };
-
-// The 0x11c sound-init record handed to sound-system slot 13 (the WeaponPickups.cpp sInitPickupFX
-// family). Offsets are exact -- each is a real store in the body. `tag` is the ONLY member with a
-// ctor, which is why the OG default-constructs exactly that one slot (+0xb0) and no other.
-struct sExplSoundInit {
-    char     name[0x18];      // +0x000 copied from template.names.name (the sprintf'd boulder name)
-    char     soundName[0x18]; // +0x018 copied from the SoundName static
-    char     soundFile[0x80]; // +0x030 copied from the SoundFileName static (0x20 dwords)
-    String24 tag;             // +0x0b0 default-constructed, then assigned "Empty"
-    int   c8;                 // +0x0c8  NEVER written by the OG
-    float cc, d0, d4;         // +0x0cc..+0x0d4  1.0f each
-    int   d8;                 // +0x0d8  1, then 0 -- the redundant store IS in the OG
-    int   dc;                 // +0x0dc  1
-    int   e0;                 // +0x0e0  NEVER written by the OG (the PS2 twin writes 1 there)
-    int   e4;                 // +0x0e4  5
-    float e8;                 // +0x0e8  30.0f
-    float ec;                 // +0x0ec  150.0f
-    int   tail[11];           // +0x0f0 .. +0x118  eleven zeroes
-};
-typedef char _chk_sExplSoundInit[(sizeof(sExplSoundInit) == 0x11C) ? 1 : -1];
-
 
 extern "C" int sprintf(char *buf, const char *fmt, ...);    // 0x00519f9f (the vendored CRT blob)
 
@@ -423,7 +385,7 @@ void cExplosionManager::Initialise()
         static sExplStaticName       SoundName("Lava Fire");                            // guard bit 2
         static sExplStaticFileName   SoundFileName("Game Data\\sounds\\common\\lavashot.vag"); // bit 4
 
-        cExplSoundSys *sys = (cExplSoundSys *)cSoundInterface::GetSoundSystem(1);
+        cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
 
         // One cBoulderObject per smoking-debris element. The bound is the literal 0x20; the element
         // fetch re-reads the pool header every iteration (0x004737bd), and `this` is RELOADED from the
@@ -446,30 +408,14 @@ void cExplosionManager::Initialise()
             d->renderObj->m_objControl = d->renderObj->m_objControl | 0x400000;   // cObject::m_objControl (+0x08)
             d->ToggleDebrisObject(0);
 
-            sExplSoundInit rec;   // the OG default-constructs rec.tag (String24) INSIDE the loop
-        *(String24 *)rec.name      = *(String24 *)GM.names.name;
-            *(String24 *)rec.soundName = SoundName.d;
-            *(sFileName *)rec.soundFile = SoundFileName.d;
+            sInitSoundEffect rec(SoundName.d, SoundFileName.d, *(String24 *)GM.names.name, 1);
 
-            rec.d8 = 1;
-            rec.dc = 1;
-            rec.cc = 1.0f;
-            rec.d0 = 1.0f;
-            rec.d4 = 1.0f;
-            rec.d8 = 0;
-            rec.e4 = 5;
-            rec.e8 = 30.0f;
-            rec.ec = 150.0f;
-            for (int k = 0; k < 11; k++)
-                rec.tail[k] = 0;
-            rec.tag = String24("Empty");
+            sys->SfxAddSound(&rec, d->renderObj, 0);
+            d->soundHandle = sys->SfxGetSound(d->renderObj, &SoundName.d);
 
-            sys->Configure(&rec, d->renderObj, 0);
-            d->soundHandle = sys->Acquire(d->renderObj, &SoundName.d);
-
-            cExplObjSound *snd = (cExplObjSound *)d->soundHandle;
+            cSoundEffect *snd = (cSoundEffect *)d->soundHandle;
             snd->SetFlags(0x180);
-            snd->SetRange(150.0f, 250.0f);
+            snd->SetObjectDistances(150.0f, 250.0f);
         }
 
         // +0xC8 = the default debris model, taken from element 0 of pool #4 and read through TWO
