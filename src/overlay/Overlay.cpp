@@ -664,29 +664,6 @@ extern int   g_00679b6c;         // 0x00679b6c -- NULL-test that picks WHICH sca
 // dependent re-verification), TODO.
 struct cOverlayTexRef { void Init(); };    // 0x0040b840 (row: "ICF fold hub -- nullary ctor zeroing one dword")
 
-// Renderer vtable view for the SINGLE vcall this body makes, at slot +0xF4 (index 61), reached as
-// `mov ecx,[gpRenderer]; mov edx,[ecx]; push &props; call dword ptr [edx+0F4h]`.
-// THE SLOT IS READ FROM THE BYTES (0x004b4366..0x004b4370), not inferred. THE PC NAME IS NOT ATTESTED:
-// LR2.MAP:15829 attests only the PS2 twin, cPS2Renderer::RenderOverlay(sOverlayProps&,cTextureBlends&)
-// (decorated LR2.MAP:7644), so this slot keeps an address-form name per the tree's masked-reloc precedent
-// (Init_40b840, Slot4). The 61 leading virtuals exist only to put it at index 61; none is defined, so no
-// vftable is emitted for this view. Precedent: cRendererSkidVT.
-struct cRendererOvVT {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
-    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
-    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
-    virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
-    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
-    virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
-    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
-    virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
-    virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64();
-    virtual void RenderOverlay_4b4f4(sOverlayProps &props);   // +0xF4 / index 61
-};
 
 // cTextString::Render(cTextureBlends&)  (OG 0x004b3fd0, 0x3f1 bytes; PS2 0x22F210 (0x654); vtable slot +2)
 //
@@ -871,7 +848,7 @@ void cTextString::Render(cTextureBlends &blends)
 
         // THE DRAW. The glyph code the callee filled into props+0x2c goes into the CALLER's blend block.
         *(unsigned short *)((char *)&blends + 0x0C) = *(unsigned short *)&props.rest[3];
-        ((cRendererOvVT *)*(int **)gpRenderer)->RenderOverlay_4b4f4(props);
+        gpRenderer->RenderOverlay(props, blends);   // slot 61 (+0xF4)
     }
 }
 

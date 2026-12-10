@@ -104,7 +104,7 @@ struct cPS2Renderer : cRenderer {
     virtual int ProcessPoint(int, int);   // slot  21  -> PC 0x004dd9f0
     virtual float GetProjectedSize(float, float); // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
     virtual int TransformVector(int, int);   // slot  23  -> PC 0x004ddb70
-    virtual int TransformAndProject(int, int);   // slot  24  -> PC 0x004ddc00
+    virtual float TransformAndProject(const Vector &, Vector &);   // slot  24  -> PC 0x004ddc00
     virtual int TransformProjectAndScale(int, int);   // slot  25  -> PC 0x004ddce0
     virtual int CalculateMatrices();   // slot  26  -> PC 0x004abf00
     virtual int DoesMapTypeUseAlphaChannel(int);   // slot  27  -> PC 0x004e1f20
@@ -139,7 +139,7 @@ struct cPS2Renderer : cRenderer {
     virtual int AreCubeTexturesAvailable();   // slot  58  -> PC 0x004aeb30
     virtual int UploadCubeTexture(int, int, int, int);   // slot  59  -> PC 0x004d9dc0
     virtual int SetRenderTarget(int);   // slot  60  -> PC 0x004dfd80
-    virtual int RenderOverlay(int, int);   // slot  61  -> PC 0x004df260
+    virtual int RenderOverlay(struct sOverlayProps &, struct cTextureBlends &);   // slot  61  -> PC 0x004df260
     virtual int RenderTerrain(int);   // slot  62  -> PC 0x004ea690
     virtual int GetTerrainGeometry(int, int, int, int, int, int);   // slot  63  -> PC 0x004eb9d0
     virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int); // slot 64 -> PC 0x004e9e10

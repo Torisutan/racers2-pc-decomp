@@ -179,21 +179,6 @@ int cEffectFlares::StartFlare(sInitFlare &init)
 #include "Renderer.h"        // cRenderer spine + sRenderContext (device @+0x7c) + GetZOrder
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
-// Placeholder view of cRenderer's vtable covering only the two slots this function vcalls by byte
-// offset. Slot 24 (+0x60) projects a world position and fills a two-float screen result, returning a
-// value the OG DISCARDS (`fstp st(0)`); slot 26 (+0x68) is a no-argument setup call made once before
-// the loop. cRenderBatchVT models other slots of this same vtable but declares p24/p26 as void/no-arg,
-// which is the wrong shape here, so this TU keeps its own view rather than changing a shared header.
-struct cFlareRendererVT {
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
-    virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
-    virtual void p08(); virtual void p09(); virtual void p10(); virtual void p11();
-    virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
-    virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
-    virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23();
-    virtual float Project(const Vector *pos, float *out);   // slot 24 -> +0x60
-    virtual void p25();
-};
 
 // The three .rdata constants the alpha computation reads. **They must be EXTERNS, not literals: the
 // OG computes `256.0f / (PI + PI)` AT RUNTIME (`fld` / `fadd st,st` / `fdivr`), which literals would
@@ -238,11 +223,11 @@ void cEffectFlares::Render()
             if (c->parent != 0)
                 PositionFlareAtParent(c);
 
-            float out[2];
-            ((cFlareRendererVT *)gpRenderer)->Project(&p->m_pos, out);
+            Vector out;
+            gpRenderer->TransformAndProject(p->m_pos, out);   // slot 24 (+0x60)
 
             float k = g_256_532f60 / (g_3pt14159274_532f54 + g_3pt14159274_532f54);
-            float t = (out[1] + out[0]) * g_3pt14159274_532f54 * g_half52f408 * k;
+            float t = (out.y + out.x) * g_3pt14159274_532f54 * g_half52f408 * k;
             p->m_f40 = (int)t & 255;
 
             int v = gpRenderer->GetZOrder(&p->m_pos);
