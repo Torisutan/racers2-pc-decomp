@@ -79,6 +79,7 @@ cNameEntry::cNameEntry()
 // The two named highlight colours (PS2 symbols NiceRedColour / NiceBlueColour).
 // 0x00561714 is ONE object; the `g_niceRedColour` view is kept as a CAST (a cast-only view adds no symbol).
 #include "LeagueTracks.h"   // g_niceRedColour @0x00561714
+#include "MenuCtor.h"   // cMenuManager::m_activePlayers (+0x218)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 // 0x00561238 is likewise ONE object. This TU spelled it `g_neNiceBlueColour`, which minted a second
 // symbol there (link-closure alias collapse, 2026-07-30); it now uses the canonical name that
@@ -88,7 +89,6 @@ extern cBGRA g_niceBlueColour;   // 0x00561238
 
 // The cMENU manager singleton POINTER at 0x005544a8 (NOT the secondary manager -- see Secondaries.h).
 // Only its flags word @+0x218 is needed here; bit 0 selects the red highlight over the blue.
-struct cNEMenuMgr { char pad_0[0x218]; unsigned int flags; };   // +0x218
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cNameEntry::HighlightUnderString(int)  (OG 0x00424d10, 0x55 bytes; PS2 0x320520) -- recolour the player's
@@ -105,7 +105,7 @@ void cNameEntry::HighlightUnderString(int on)
         // The OG genuinely computes the COMPLEMENT (`not edx; test dl,1`) rather than testing the bit
         // directly -- semantically identical to the twin's `(flags & 1) == 0 -> blue`, but the `not` only
         // appears if the source spells it this way.
-        if ((~((cNEMenuMgr *)gTheGameManager.m_menuMgr)->flags & 1) == 0)
+        if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
             col = g_niceRedColour;
         else
             col = g_niceBlueColour;
@@ -126,7 +126,7 @@ void cNameEntry::HighlightActiveChars(int active)
     cBGRA col;
     *(int *)&col = -1;
     if (active != 0) {
-        if ((~((cNEMenuMgr *)gTheGameManager.m_menuMgr)->flags & 1) == 0)
+        if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
             col = g_niceRedColour;
         else
             col = g_niceBlueColour;
