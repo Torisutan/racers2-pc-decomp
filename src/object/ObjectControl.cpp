@@ -41,12 +41,6 @@ struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24
 #include "MobilePhysics.h"   // cAtomPhysics (m_physics) / cMobilePhysics (parent linking)
 #include "CollisionSystem.h"   // cCollisionSystem::Add / Delete / EnableCollisions
 
-// Placeholder-virtual view of the cObject vtable for the post-link/unlink notifies (slots 2 and 3).
-struct cObjLinkView {
-    virtual void v0() {} virtual void v1() {}
-    virtual void OnLink();     // slot 2 (byte 8)
-    virtual void OnUnlink();   // slot 3 (byte 0xc)
-};
 
 #include "TerrainOcclusion.h"   // cOcclusionDeterminer -- the arg type and the 0x004d3fc0 callee
 
@@ -90,7 +84,7 @@ void cObject::LinkToParent(cObject *parent, int flag)
     }
     m_objParent = parent;
     if (flag == 0)
-        ((cObjLinkView *)this)->OnLink();
+        objVirt2();   // slot 2: post-link notify
 }
 
 // cObject::UnlinkFromParent(int)  (OG FUN_004a3090, 0x43 bytes; PS2 0x2164b0) -- detach this object from its
@@ -105,7 +99,7 @@ void cObject::UnlinkFromParent(int flag)
     }
     m_objParent = 0;
     if (flag == 0)
-        ((cObjLinkView *)this)->OnUnlink();
+        objVirt3();   // slot 3: post-unlink notify
 }
 
 
@@ -129,14 +123,6 @@ extern int gObjectsNeedOccluding;   // DAT_005499b8 (cObject::ObjectsNeedOccludi
 // search body cObject::GetcObject (0x4a3780); modelled as its own [inferred] free function.
 extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // FUN_004a37f0
 
-// Placeholder-virtual view of the physics vtable for the per-init hook at slot 16 (byte 0x40).
-struct cPhysicsInitView {
-    virtual void s0() {}  virtual void s1() {}  virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {}  virtual void s5() {}  virtual void s6() {}  virtual void s7() {}
-    virtual void s8() {}  virtual void s9() {}  virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void OnInit();   // slot 16 (byte 0x40)
-};
 
 // cObject::InitialiseObject()  (OG FUN_004a2f10, 0xcc bytes; PS2 0x216220) -- bring an object online. Arm the
 // occlusion pass; sync the packed order words (+0x08/+0x0c) per the "already-initialised" bit23; run the
@@ -156,7 +142,7 @@ void cObject::InitialiseObject()
         m_objSavedControl = (int)flags;
     }
     if (m_physics != 0)
-        ((cPhysicsInitView *)m_physics)->OnInit();
+        m_physics->StoreOldPQ();   // cAtomPhysics slot 16
     cModel *model;
     if (m_renderObject != 0 && m_physics != 0 && (model = m_renderObject->m_model) != 0) {
         if (bVar1) {
@@ -537,13 +523,6 @@ void cObjectList::BroadcastFrameNotify(void *frame)
     ((cFrameFlushMgr *)gpRenderer)->FlushFrame();
 }
 
-// Placeholder-virtual view of the cObject vtable for the shutdown broadcast (slot 7, byte 0x1c = ShutDownObject
-// in the base, overridden per-class).
-struct cObjShutdownView {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void ShutDown();   // slot 7 (byte 0x1c)
-};
 
 // cObjectList::ShutDownAllObjects()  (OG FUN_004a3710, 0x67 bytes) [inferred, PC-factored] -- walk the master
 // list and shut down every object that is not flagged persistent (bit22 @+0x08), calling its own shutdown
@@ -565,7 +544,7 @@ void cObjectList::ShutDownAllObjects()
             unsigned int prevCount = count;
             cObject *obj = gObjectList[i];
             if ((obj->m_objControl & 0x400000) == 0) {
-                ((cObjShutdownView *)obj)->ShutDown();
+                obj->ShutDownObject();
                 count = gObjectCount;
             }
             if (prevCount != count) {
