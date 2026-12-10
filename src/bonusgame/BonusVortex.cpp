@@ -27,14 +27,6 @@ extern unsigned g_vcol56c344;         // 0x0056c344  case 1 -> colB
 extern unsigned g_vcol56cb70;         // 0x0056cb70  default -> colA
 extern unsigned g_vcol56c334;         // 0x0056c334  default -> colB
 
-// The cAtomPhysics subobject at this+0x58 -- InitialiseObject calls its vtable SLOT 5 (offset 0x14) to
-// get the spawn position. Modelled as a minimal local view so the call emits `MOV EAX,[reg]; CALL
-// [EAX+0x14]` with ECX = this+0x58; the real base type lives in LegoBricks.h but exposes no such method.
-struct cVortexAtomView {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4();
-    virtual Vector *GetSpawnPos();    // slot 5 (vtable offset 0x14)
-};
 
 // cBonusVortex::cBonusVortex(sInitBonusVortex*)  (OG 0x004395b0; PS2 __ct__12cBonusVortex @0x361bc0) --
 // NOT reconstructed for byte-match (the real ctor installs both vtables and primes the particle buffers),
@@ -168,8 +160,6 @@ int cBonusVortex::UpdateObject(float dt)
 // byte-matched 0x00439a20.
 void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable slot 4)
 {
-    char *b = (char *)this;
-
     if ((m_objControl & 0x800000) == 0) {
         // "test01.tga".."test16.tga" -> texB[16]. The digits sit at buffer offsets 0x35/0x36.
         char nameB[] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
@@ -278,7 +268,7 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
         q++;
     } while (--outer2);
 
-    m_centre = *((cVortexAtomView *)(b + 0x58))->GetSpawnPos();
+    m_centre = *GetPosition();                      // inherited cAtomPhysics slot 5 (this+0x58, no null test)
     m_centre.y -= 3.5f;
 
     m_scale = g_1_530b98;
