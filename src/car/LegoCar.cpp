@@ -2350,26 +2350,6 @@ extern int g_kindTable53e3c0[];
 
 
 
-// cCarBrickManager's vtable (include/LegoCarBricks.h:110 models no vptr). Only +0x08 is called here and
-// its name is TODO -- no oracle handle for that slot.
-struct cCarBrickManagerVT {
-    virtual void bm0(); virtual void bm1(); virtual void slot2();   // +0x08, 0x00441FB5, NAME TODO
-};
-
-// cLegoWheel's PRIMARY vtable, slot 2 only. cObject slot 2 is the `ret` post-link notify
-// (include/Object.h:104, PC 0x004038d0 stub); the wheel's own occupant is whatever overrides it, and the
-// name here is [inferred] from that, NOT attested.
-struct cWheelNotifyVT {
-    virtual void w0(); virtual void w1(); virtual void postLinkNotify();   // +0x08, 0x0044221F
-};
-
-// cObject::LinkToParent(cObject*,int) PC 0x004A3040 (oracle-named, row DONE, `ret 8`) -- include/Object.h
-// does NOT declare it, and adding it there would owe a re-gate of every Object.h dependent, so the view
-// stays local. Additive-edit TODO.
-struct cObjectLinkVT {
-    void LinkToParent(cObject *parent, int mode);
-};
-
 // cRenderer's vtable, slot 100 only. The 100 fillers exist because the call displacement is +0x190;
 // slot 100 IS oracle-named: cRenderer::UsesShadowVolumes() (LR2.MAP:13642, PS2 0x00207450, PC 0x004AEB70,
 // `ret 0`) per docs/evidence/_audit/crenderer-vtable-full-table-vtb1-2026-10-17.md line 177.
@@ -2773,7 +2753,7 @@ void cLegoCar::InitialiseObject()
                 m_renderObject, 0.0f);   // 0x00441F9E, inherited cCar +0x48
         }
     }
-    ((cCarBrickManagerVT *) this->brickManager)->slot2();     // 0x00441FB5 `call [edx+10h]`
+    this->brickManager->InitialiseObject();     // 0x00441FB5 `call [edx+10h]` = cObject slot 4
 
     // 0x00441FB8..0x0044203B -- reset the physics sub-object at +0x58. Its vptr is stored there by the
     // ctor (0x0044092A), so the receiver is `lea esi,[ebp+58h]` and the two vcalls are [eax+20h] /
@@ -2861,8 +2841,8 @@ void cLegoCar::InitialiseObject()
         wheel->m_f29c = v;                  // 0x00442207
         *(Vector *) &s_wheelInitPack.wheel.phys = dir;   // 0x0044220A..0x00442215 -> 0x0056E0CC = pack+0x34
 
-        ((cWheelNotifyVT *) wheel)->postLinkNotify();    // 0x0044221F `call [edx+10h]`
-        ((cObjectLinkVT *) wheel)->LinkToParent((cObject *) this, 0);   // 0x00442227 -> 0x004A3040, ret 8
+        wheel->InitialiseObject();    // 0x0044221F `call [edx+10h]` = cObject slot 4
+        wheel->LinkToParent(this, 0);   // 0x00442227 -> cObject::LinkToParent 0x004A3040, ret 8
 
         // 0x0044222C..0x004422AB -- only when the per-wheel record set was built (b_248, the ONLY other
         // writer of which is 0x00440DBA). The object at wheel+0x60 keeps a clamp counter at +0x14 and a
