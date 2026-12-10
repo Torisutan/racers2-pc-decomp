@@ -122,7 +122,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetZBufferWriteOnly();   // slot  40  -> PC 0x004dc900
     virtual int SetSkyBoxClearsZBuffer(int);   // slot  41  -> PC 0x004dc960
     virtual int SkyBoxClearsZBuffer();   // slot  42  -> PC 0x004dc990
-    virtual int CreateViewport(int, int, int, int);   // slot  44  -> PC 0x004ae360
+    virtual void *CreateViewport(cRect);   // slot  44  -> PC 0x004ae360
     virtual int SetViewport(int, int, int, int, int);   // slot  45  -> PC 0x004ae3d0
     virtual int SetCurrentViewport(int);   // slot  46  -> PC 0x004ae430
     virtual int DeleteViewport(int);   // slot  47  -> PC 0x004ae5a0

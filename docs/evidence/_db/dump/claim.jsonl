@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-10T23:28:42", "2026-12-11T01:58:42"]
+["hdr:PS2Renderer.h", "lead", null, "2026-12-10T23:26:54", "2026-12-11T01:56:54"]
+["hdr:Renderer.h", "lead", null, "2026-12-10T23:26:50", "2026-12-11T01:56:50"]
+["src/camera/Camera.cpp", "lead", null, "2026-12-10T23:26:57", "2026-12-11T01:56:57"]

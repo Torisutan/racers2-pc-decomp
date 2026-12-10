@@ -55,7 +55,7 @@ struct cCamSysMgrAttach {
     virtual void q30(); virtual void q31(); virtual void q32(); virtual void q33(); virtual void q34();
     virtual void q35(); virtual void q36(); virtual void q37(); virtual void q38(); virtual void q39();
     virtual void q40(); virtual void q41(); virtual void q42(); virtual void q43();
-    virtual void *AttachCamera(sViewRect r);   // slot 44 -> vtable +0xb0
+    virtual void q44();
     // Slot 45 (+0xb4) is what cCamera::SetDimensions calls -- a VIRTUAL call on the same renderer object
     // (`mov ecx,[0x00549dfc]; mov eax,[ecx]; call [eax+180]`), not the direct call an earlier
     // reconstruction assumed. The rect goes in the outgoing arg area FIRST and the camera's viewport
@@ -435,7 +435,7 @@ void cCamera::InitialiseObject()
             m_viewRect.w = g_screenSize->w;
             m_viewRect.h = g_screenSize->h;
         }
-        m_viewport = ((cCamSysMgrAttach *)gpRenderer)->AttachCamera(m_viewRect);
+        m_viewport = gpRenderer->CreateViewport(m_viewRect);
     }
     cObject::InitialiseObject();
     int active = m_active;

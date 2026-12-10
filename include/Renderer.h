@@ -23,6 +23,7 @@
 #include "RenderContext.h"   // legacy DrawBatch view of the +0x7c sorted-cache pointer
 
 struct cParticle;
+struct cRect;          // Camera.h; CreateViewport(cRect) is PS2-attested (0x00226f60)
 struct cRenderGroup;
 struct cPS2PrimitiveBuffer;
 struct cTextureBlend;
@@ -115,7 +116,7 @@ struct cRenderer {
     virtual int SetSkyBoxClearsZBuffer(int) = 0;   // slot  41  -> PC 0x004dc960 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SkyBoxClearsZBuffer() = 0;   // slot  42  -> PC 0x004dc990
     virtual int SunIsVisibleAt(int, int, int);   // slot  43  -> PC 0x004abdd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
-    virtual int CreateViewport(int, int, int, int) = 0;   // slot  44  -> PC 0x004ae360 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual void *CreateViewport(cRect) = 0;   // slot  44  -> PC 0x004ae360 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int SetViewport(int, int, int, int, int) = 0;   // slot  45  -> PC 0x004ae3d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (5) is measured]
     virtual int SetCurrentViewport(int) = 0;   // slot  46  -> PC 0x004ae430 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int DeleteViewport(int) = 0;   // slot  47  -> PC 0x004ae5a0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
