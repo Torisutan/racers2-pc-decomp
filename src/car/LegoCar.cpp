@@ -2569,38 +2569,38 @@ void cLegoCar::InitialiseObject()
             // logic bug.
             switch (i) {
             case 1:
-                *(int *)0x0056E1C8 = 0x80;                  // 0x00440C76
+                s_wheelInitPack.tail[16] = 0x80;                  // 0x00440C76
                 // FALL THROUGH on purpose -- the OG falls into arm 2's store at 0x00440C80.
             case 2:
-                *(int *)0x0056E1C8 = 0x40;                  // 0x00440D71 (and reached by the fall-in)
-                *(float *)0x0056E18C = seed;                // 0x00440C80 fstp  (shared tail B)
-                *(int *)0x0056E188 = 0;                     // 0x00440C86
-                *(float *)0x0056E190 = 6.0f;                // 0x00440C90
+                s_wheelInitPack.tail[16] = 0x40;                  // 0x00440D71 (and reached by the fall-in)
+                *(float *)&s_wheelInitPack.tail[1] = seed;                // 0x00440C80 fstp  (shared tail B)
+                s_wheelInitPack.tail[0] = 0;                     // 0x00440C86
+                *(float *)&s_wheelInitPack.tail[2] = 6.0f;                // 0x00440C90
                 break;
             case 3:
-                *(int *)0x0056E1C8 = 0x20;                  // 0x00440D80
-                *(float *)0x0056E190 = seed;                // 0x00440C5A fstp  (shared tail A)
-                *(int *)0x0056E188 = 1;                     // 0x00440C60  1.0f
-                *(int *)0x0056E18C = 1;                     // 0x00440C6A  1.0f
+                s_wheelInitPack.tail[16] = 0x20;                  // 0x00440D80
+                *(float *)&s_wheelInitPack.tail[2] = seed;                // 0x00440C5A fstp  (shared tail A)
+                s_wheelInitPack.tail[0] = 1;                     // 0x00440C60  1.0f
+                s_wheelInitPack.tail[1] = 1;                     // 0x00440C6A  1.0f
                 break;
             default:
-                *(int *)0x0056E1C8 = 0x10;                  // 0x00440C4E
-                *(float *)0x0056E190 = seed;                // 0x00440C5A fstp  (shared tail A)
-                *(int *)0x0056E188 = 1;                     // 0x00440C60
-                *(int *)0x0056E18C = 1;                     // 0x00440C6A
+                s_wheelInitPack.tail[16] = 0x10;                  // 0x00440C4E
+                *(float *)&s_wheelInitPack.tail[2] = seed;                // 0x00440C5A fstp  (shared tail A)
+                s_wheelInitPack.tail[0] = 1;                     // 0x00440C60
+                s_wheelInitPack.tail[1] = 1;                     // 0x00440C6A
                 break;
             }
 
             // 0x00440CA6..0x00440CE2 -- the per-wheel parameter block, re-seeded every iteration.
             // All eight are plain `mov ds:[global],imm32` STORES; the float bit patterns are read out
             // of the retail bytes (pkt4 section 10).
-            *(int *)0x0056E1C0 = 0x4019999A;                // 0.6f     0x00440CA6
-            *(int *)0x0056E1C4 = 0x3CA3D70A;                // 0.02f    0x00440CB0
-            *(int *)0x0056E1BC = 0x3E19999A;                // 0.15f    0x00440CBA
-            *(int *)0x0056E1B0 = 0x46EA6000;                // 30000.f  0x00440CC4
-            *(int *)0x0056E1B4 = 0x457A0000;                // 4000.f   0x00440CCE
-            *(int *)0x0056E1B8 = 0x3F19999A;                // 0.6f     0x00440CD8
-            *(int *)0x0056E1AC = 0x3EE66666;                // 0.45f    0x00440CE2
+            s_wheelInitPack.tail[14] = 0x4019999A;                // 0.6f     0x00440CA6
+            s_wheelInitPack.tail[15] = 0x3CA3D70A;                // 0.02f    0x00440CB0
+            s_wheelInitPack.tail[13] = 0x3E19999A;                // 0.15f    0x00440CBA
+            s_wheelInitPack.tail[10] = 0x46EA6000;                // 30000.f  0x00440CC4
+            s_wheelInitPack.tail[11] = 0x457A0000;                // 4000.f   0x00440CCE
+            s_wheelInitPack.tail[12] = 0x3F19999A;                // 0.6f     0x00440CD8
+            s_wheelInitPack.tail[9] = 0x3EE66666;                // 0.45f    0x00440CE2
 
             // 0x00440C9A..0x00440D55 -- fill the SHARED wheel-init record, then allocate and construct
             // one wheel from it. The record is s_wheelInitPack.wheel: +0x04 the String24 name, +0x08
