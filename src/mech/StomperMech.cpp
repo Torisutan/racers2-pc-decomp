@@ -58,14 +58,6 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 // spelling and type, so it is one symbol shared, not a duplicate.
 extern float g_30_53156c;     // 0x0053156c (= 30.0f)
 
-// Placeholder-virtual view of the MI SECONDARY base installed at +0x58 by the ctor (vtable 0x005341ec).
-// Only slot 5 is vcalled here; it hands back the mech's current world position. Uniquely named so it
-// cannot collide with the other per-TU secondary-base views.
-struct cStomperMechSec {
-    virtual void p00(); virtual void p01(); virtual void p02();
-    virtual void p03(); virtual void p04();
-    virtual Vector *GetPosition();   // slot 5 (vtable+0x14)
-};
 
 // Placeholder-virtual view of the per-step emitter hanging at step+0x04; only slot 13 is vcalled.
 struct cStomperStepEmitter {
@@ -118,7 +110,7 @@ int cLegoStomperMech::UpdateObject(float dt)
         // table entry), so dt is the left operand. The mirrored spelling flips both the fld/fcomp operands
         // and the fnstsw mask (test ah,1/jnz vs test ah,65/jz).
         if (dt >= step->trigger && m_cycleDone == 0) {
-            Vector pos = *((cStomperMechSec *)((char *)this + 0x58))->GetPosition();
+            Vector pos = *GetPosition();   // inherited cMobilePhysics slot 5, `this` adjusted by +0x58 (no null test)
             m_stepIndex = m_stepIndex + 1;
             // `idx >= count`, not `count <= idx`: the OG emits `cmp eax,ecx / jl`, i.e. the index is the
             // LEFT operand. The mirrored spelling gives `cmp ecx,eax / jg`.

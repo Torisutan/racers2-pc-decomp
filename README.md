@@ -27,16 +27,16 @@ Byte-identical: **35.5 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,562 (35.5 %) | 185,005 (17.5 %) |
+| Byte-identical with the original | 2,563 (35.5 %) | 185,343 (17.5 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 679 | 318,428 |
+| Written, not yet byte-identical | 678 | 318,090 |
 | Not yet written | 3,879 | 528,521 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-10)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 49 / 3 / 268
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 49 / 3 / 267
 - PS2 functions paired with their PC counterpart: 3,406 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>
@@ -177,7 +177,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/Bezier.cpp` | 1/1 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 5/28 | 7.0 % |
-| `src/mech/StomperMech.cpp` | 5/6 | 32.0 % |
+| `src/mech/StomperMech.cpp` | 6/6 | 100.0 % |
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |

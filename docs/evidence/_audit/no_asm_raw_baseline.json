@@ -36,9 +36,6 @@
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
   },
-  "src/mech/StomperMech.cpp": {
-   "OFFSET": 1
-  },
   "src/memory/Memory.cpp": {
    "CHARARITH": 1,
    "OFFSET": 1
