@@ -19,8 +19,11 @@ struct cPauseInterface {
     virtual void OnTick(float delta);       // slot 4 (+0x10)
 };
 
-struct cPauseMode {
-    char  base[0x58];   // +0x00  base game-mode object (vtable ptr @+0x00)
+#include "Object.h"   // cObject -- the 0x58-byte base
+// cPauseMode : cObject -- PROVEN 2026-12-10 from the PC bytes: the static teardown 0x004bb6e0 is
+// `mov ecx,0x00679f88 / jmp 0x004a2ed0` (cObject::~cObject), and the ctor 0x004bb6f0 calls the cObject
+// ctor 0x004a2e20 with eObjType(9) before zeroing +0x58..+0x74 and storing its own vptr 0x005360d0.
+struct cPauseMode : cObject {
     int   f58;          // +0x58  active flag
     int   f5c;          // +0x5c  pause-callback valid flag
     int   f60;          // +0x60  unpause-callback valid flag

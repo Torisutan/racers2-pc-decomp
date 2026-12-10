@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Pause.h", "lead", null, "2026-12-10T14:41:04", "2026-12-10T17:11:04"]
+["src/menu/Menu.cpp", "lead", null, "2026-12-10T14:41:12", "2026-12-10T17:11:12"]
+["src/object/AppMainLoop.cpp", "lead", null, "2026-12-10T14:41:16", "2026-12-10T17:11:16"]
+["src/pause/Pause.cpp", "lead", null, "2026-12-10T14:41:08", "2026-12-10T17:11:08"]
