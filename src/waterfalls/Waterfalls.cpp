@@ -106,29 +106,29 @@ int cWaterFall::UpdateObject(float dt)
 // (0x004d0940) below -- same renderer slots, same two levers, so it is written in the identical form.
 void cWaterFall::RenderDirectly(void *ctx)
 {
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
-    ((cRenderBatchVT *)gpRenderer)->BeginBatch(textureHandleB, 2, 1.0f, 1.0f);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
+    gpRenderer->SetupParticleRendering(textureHandleB, (eTransparencyType)2, 1.0f, 1.0f);
 
     cParticle **quad = particlesB;
     for (int i = 0; i < spawnCountB; i++, quad++) {
         if (*quad != 0)
-            ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*quad);
+            gpRenderer->RenderParticle(**quad);
     }
     quad = particlesA;
     for (int j = 0; j < spawnCountA; j++, quad++) {
         if (*quad != 0)
-            ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*quad);
+            gpRenderer->RenderParticle(**quad);
     }
 
-    ((cRenderBatchVT *)gpRenderer)->BeginBatch(textureHandleA, 2, 1.0f, 1.0f);
+    gpRenderer->SetupParticleRendering(textureHandleA, (eTransparencyType)2, 1.0f, 1.0f);
 
     quad = particlesC;
     for (int k = 0; k < spawnCountC; k++, quad++) {
         if (*quad != 0)
-            ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*quad);
+            gpRenderer->RenderParticle(**quad);
     }
 
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(6);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -232,18 +232,18 @@ void cSteamPoint::ShutDownObject()
 void cSteamPoint::RenderDirectly(void *ctx)
 {
     // Re-read gpRenderer at EVERY vcall — caching it in a local costs an extra callee-saved register.
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
-    ((cRenderBatchVT *)gpRenderer)->BeginBatch(m_texture, 2, 1.0f, 1.0f);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
+    gpRenderer->SetupParticleRendering(m_texture, (eTransparencyType)2, 1.0f, 1.0f);
 
     // Both increments belong in the for-increment, counter FIRST: the OG emits `inc ebx` then
     // `add edi,4`. Advancing the pointer in the body instead reverses them.
     cParticle **quad = m_particles;
     for (int i = 0; i < m_numParticles; i++, quad++) {
         if (*quad != 0)
-            ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*quad);
+            gpRenderer->RenderParticle(**quad);
     }
 
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(6);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
 #include "Particles.h"   // gParticleManager (VALUE global) + cParticleManager::FreeParticle 0x004bd590

@@ -88,19 +88,8 @@ void cGeyserObject::Render()
     }
 }
 
-#include "RenderBatchVT.h"    // cRenderBatchVT: SetBatchMode @+0x124 (slot 73), DrawItem @+0x148 (slot 82)
 #include "PoolConstants.h"    // g_zero52f2f0 @0x0052f2f0 (= 0.0f) -- the fcomp is against MEMORY, not an imm
 
-// Slot 83 (+0x14c) is NOT in the shared cRenderBatchVT spine, and this TU is the only place that needs it,
-// so it is added by DERIVING LOCALLY rather than by editing the spine header (which would re-gate every
-// dependent dir for one caller). Appending a virtual leaves slots 0..82 at their existing indices.
-// **THE NAME IS OURS, A DESCRIPTIVE ROLE ONLY** -- attested is the slot (+0x14c), the __thiscall receiver
-// (gpRenderer) and the single pointer argument. What it does is inferred from position: it is called for
-// the FIRST live particle only, where the DustPuffs/FlameTrail template calls BeginBatch to bind the
-// texture/material, so it is the bind-from-a-particle variant of that.
-struct cGeyserBatchVT : cRenderBatchVT {
-    virtual void BindFromItem(int item);    // slot 83 -> +0x14c  [name ours]
-};
 
 // cGeyserObject::RenderDirectly(void *)  (OG 0x00477f50, 0x76 bytes; vtable slot 3 -- VTABLE-ATTESTED at
 // 0x00532f8c; PS2 `RenderDirectly__13cGeyserObjectFPv` 0x32eb90, 0xdc) -- draw the geyser's 128 water
@@ -126,24 +115,24 @@ void cGeyserObject::RenderDirectly(void *ctx)
     int bound = 0;
 
     if (slot[0] != 0) {
-        ((cGeyserBatchVT *)gpRenderer)->SetBatchMode(5);
+        gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
         int n = 0x80;
         do {
             cParticle *q = *slot;
             if (q != 0 && q->m_fade > g_zero52f2f0) {
                 if (bound == 0) {
-                    ((cGeyserBatchVT *)gpRenderer)->BindFromItem((int)q);
+                    gpRenderer->RenderParticleSetup(*q)    /* slot 83 */;
                     bound = 1;
                 } else {
-                    ((cGeyserBatchVT *)gpRenderer)->DrawItem((int)q);
+                    gpRenderer->RenderParticle(*q);
                 }
             }
             slot++;
             n--;
         } while (n != 0);
 
-        ((cGeyserBatchVT *)gpRenderer)->SetBatchMode(6);
+        gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
     }
 }
 

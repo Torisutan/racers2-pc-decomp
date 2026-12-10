@@ -157,7 +157,6 @@ struct sInitSteamPoint;
 
 // The renderer batch-vtable view moved to the shared spine header: a binary-wide scan found the
 // same three slots vcalled from at least 10 TUs, so it is no longer private to this one.
-#include "RenderBatchVT.h"
 
 struct cSteamPoint : cObject {
     // LAYOUT 03.12.2026 (Waterfalls.cpp raw cleanup); sizeof 0x150 = cRegisterSteamPoint::MakeGameObj

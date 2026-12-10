@@ -13,7 +13,6 @@
 #include "SoundEffect.h"     // cSoundEffect (handles from SfxGetSound)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 + StopSound (slot 15) -- Shutdown
 #include "Particles.h"        // cParticleManager + gParticleManager @0x0067a318; FreeParticle @0x004bd590
-#include "RenderBatchVT.h"    // the shared batch-draw vtable view RenderDirectly vcalls (+0x124/+0x144/+0x148)
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // Same unattested renderer helper cGeyserObject::Render uses (see src/geyser/Geyser.cpp): __thiscall on the
@@ -106,14 +105,14 @@ struct cFireWork {
 void cFireWork::RenderDirectly(void *ctx)
 {
     cParticle **p = m_trail;
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
     int i = 0;
     for (; i < 0x100; i++, p++) {
         if (*p != 0 && (*p)->m_live != 0) {
             float b = (*p)->m_size;
             float a = (*p)->m_f38;
-            ((cRenderBatchVT *)gpRenderer)->BeginBatch((*p)->m_tex.handle, (*p)->m_mode, a, b);
+            gpRenderer->SetupParticleRendering((*p)->m_tex.handle, (eTransparencyType)(*p)->m_mode, a, b);
             break;
         }
     }
@@ -122,12 +121,12 @@ void cFireWork::RenderDirectly(void *ctx)
         int n = 0x100 - i;
         do {
             if (*p != 0 && (*p)->m_live != 0)
-                ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*p);
+                gpRenderer->RenderParticle(**p);
             p++;
         } while (--n != 0);
     }
 
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(6);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
 void cFireWork::Render()

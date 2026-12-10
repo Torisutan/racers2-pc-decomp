@@ -15,7 +15,6 @@
 //   +0x10 Shutdown, +0x14 Reinitialise.
 
 #include "Models.h"     // cModel::ReplaceTexture (0x004a95b0) — the debris model is re-skinned once per burst
-#include "RenderBatchVT.h"  // cRenderBatchVT — the shared batch-draw vtable view used by RenderDirectly
 // The global is gpRenderer (ORACLE-ATTESTED). This header used to declare `g_explRenderer` for
 // 0x00549dfc -- a second symbol. The batch VIEW TYPE stays, reached by cast (collapse 2026-07-30).
 #include "Renderer.h"   // cRenderer spine + gpRenderer @0x00549dfc

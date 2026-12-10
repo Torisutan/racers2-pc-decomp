@@ -40,7 +40,7 @@ void cEffectDustPuffs::Render()
 // pairs are float BY-VALUE args to BeginBatch, not arithmetic.
 void cEffectDustPuffs::RenderDirectly(void *ctx)
 {
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
     unsigned int end;
     unsigned int i = (unsigned int)field804;
@@ -57,8 +57,7 @@ void cEffectDustPuffs::RenderDirectly(void *ctx)
             // `fld`/`fstp` pair (the float-local lever).
             float b = p->m_size;
             float a = p->m_f38;
-            ((cRenderBatchVT *)gpRenderer)->BeginBatch(
-                p->m_tex.handle, p->m_mode, a, b);
+            gpRenderer->SetupParticleRendering(p->m_tex.handle, (eTransparencyType)p->m_mode, a, b);
             break;
         }
     }
@@ -66,10 +65,10 @@ void cEffectDustPuffs::RenderDirectly(void *ctx)
     for (unsigned int j = (unsigned int)field804; j < end; j++) {
         cParticle *q = particles[j & 0x1ff];
         if (ParticleIsValid(q))
-            ((cRenderBatchVT *)gpRenderer)->DrawItem((int)q);
+            gpRenderer->RenderParticle(*q);
     }
 
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(6);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
 // cEffectDustPuffs::IsInitialised()  (OG 0x004707b0; PS2 cEffectDustPuffs::IsInitialised const) -- the effect is

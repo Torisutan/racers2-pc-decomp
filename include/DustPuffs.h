@@ -17,7 +17,6 @@
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // The shared batch-draw vtable view RenderDirectly vcalls (SetBatchMode/BeginBatch/DrawItem).
-#include "RenderBatchVT.h"
 
 extern void Fatal(const char *fmt, ...);        // 0x004ab2a0 (assert/fatal-error printf)
 // cRenderer::LoadTexture view (loads a named texture -> handle); uniquely named to avoid touching the spine.

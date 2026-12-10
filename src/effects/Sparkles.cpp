@@ -23,7 +23,6 @@ void cEffectSparkles::Render()
         gpRenderer->device->DrawBatch(4, 0, this, 0);
 }
 
-#include "RenderBatchVT.h"   // SetBatchMode @+0x124 (slot 73), BeginBatch @+0x144 (81), DrawItem @+0x148 (82)
 
 // cEffectSparkles::RenderDirectly(void *)  (OG 0x0047abc0, 0x75 bytes; vtable slot 3 -- VTABLE-ATTESTED at
 // 0x00532d20; PS2 `RenderDirectly__15cEffectSparklesFPv` 0x2da190, 0xa8) -- open the batch (mode 5), bind it
@@ -46,22 +45,22 @@ void cEffectSparkles::Render()
 void cEffectSparkles::RenderDirectly(void *ctx)
 {
     cParticle **slot = particles;
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(5);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
     cParticle *p = slot[0];
     float b = p->m_size;
     float a = p->m_f38;
-    ((cRenderBatchVT *)gpRenderer)->BeginBatch(p->m_tex.handle, p->m_mode, a, b);
+    gpRenderer->SetupParticleRendering(p->m_tex.handle, (eTransparencyType)p->m_mode, a, b);
 
     int n = count;
     if (n > 0) {
         do {
-            ((cRenderBatchVT *)gpRenderer)->DrawItem((int)*slot);
+            gpRenderer->RenderParticle(**slot);
             slot++;
         } while (--n);
     }
 
-    ((cRenderBatchVT *)gpRenderer)->SetBatchMode(6);
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
 // cEffectSparkles::Shutdown()  (OG 0x0047aa10, vtable slot 4; PS2 cEffectSparkles::Shutdown) -- return every
