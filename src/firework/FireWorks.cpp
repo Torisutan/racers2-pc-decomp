@@ -641,81 +641,8 @@ void *cRegisterFireWork::MakeGameObj(int version, void *initData)
 extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)
 
-// sInitSoundEffect -- the sound-effect INIT DESCRIPTOR, 0x118 bytes. TYPE NAME ATTESTED BY THE ORACLE:
-// LR2.MAP carries `cPS2SoundInterface::SfxAddSound(sInitSoundEffect*,void*,unsigned int)` (Sound
-// Engine.cpp), whose signature matches this TU's +0x34 call site argument-for-argument. Every OFFSET
-// below is a measured store in this function's own ten static-init blocks; the oracle names no members,
-// so every ROLE marked [inferred] is a reading of the code, not an attested name.
-//
-// TU-LOCAL ON PURPOSE -- COORDINATOR RULING 2026-10-20: this is the SECOND TU to need the type (the
-// first is src/legobergracer/LegoBergRacer.cpp). The definition stays in the owning .cpp's and the
-// consumer gets a LOCAL copy; it is NOT promoted into include/. The two copies are free to disagree on
-// the things a byte match cannot see (member names, m_d4's spelled type) and are obliged to agree on
-// layout -- both are 0x118, asserted below by the same compile-time check LegoBergRacer uses.
-//
-// THE MEMBER ORDER IS ATTESTED BY THE CONSTRUCTION ORDER, not guessed: three memberwise copies in
-// declaration order (24-byte rep movsd into +0x00, 24-byte rep movsd into +0x18, 128-byte rep movsd
-// into +0x30), then a String24 DEFAULT-CTOR CALL on +0xb0, then the scalar stores. A member that is
-// default-constructed after the init-list members is one that is DECLARED AFTER THEM AND ABSENT FROM
-// THE INIT LIST -- which is exactly m_group here.
-struct sInitSoundEffect {
-    String24  m_objName;   // +0x000 "NON C OBJECT" -- no owning object for a firework sound [inferred]
-    String24  m_name;      // +0x018 the lookup key; SfxGetSound is handed the SAME String24 local
-    sFileName m_file;      // +0x030 the .vag path, copied whole from one of the five path statics
-    String24  m_group;     // +0x0b0 default-constructed, then assigned "Empty" [inferred: sound bank]
-    float     m_c8;        // +0x0c8 1.0f   [inferred: volume]
-    float     m_cc;        // +0x0cc 1.0f   [inferred: volume rate/second]
-    float     m_d0;        // +0x0d0 1.0f   [inferred: pitch]
-    int       m_d4;        // +0x0d4 0 -- INT, not 0.0f: see the header note on the 14/6 store split.
-    int       m_d8;        // +0x0d8 1      (stored FIRST, from the shared ECX=1)
-    int       m_dc;        // +0x0dc 1
-    int       m_e0;        // +0x0e0 5      [inferred: priority -- cf. cPS2SoundEffect::SetPriority]
-    float     m_e4;        // +0x0e4 30.0f  [inferred: min distance -- cf. SetObjectDistances]
-    float     m_e8;        // +0x0e8 150.0f [inferred: max distance]
-    int       m_ec[11];    // +0x0ec..+0x114 eleven separate zero stores, no memset
-
-    // Inlined by /O2 -- the OG has no out-of-line ctor for this type. The FIRST parameter is a
-    // `const char *` for the same reason the other two are not: the +0x00 copy reads from the EAX the
-    // String24 ctor returns, i.e. a REAL TEMPORARY was materialised at the call site from the literal,
-    // so the parameter is `const String24 &` and the literal converts. Parameters 2 and 3 bind to
-    // existing objects (the name local and the path static), which is why their copies read straight
-    // from those addresses and no temporary is built for either.
-    sInitSoundEffect(const String24 &obj, const String24 &name, const sFileName &file)
-        : m_objName(obj), m_name(name), m_file(file)
-    {
-        m_d8 = 1;
-        m_dc = 1;
-        m_c8 = 1.0f;
-        m_cc = 1.0f;
-        m_d0 = 1.0f;
-        m_d4 = 0;
-        m_e0 = 5;
-        m_e4 = 30.0f;
-        m_e8 = 150.0f;
-        m_ec[0] = 0;   m_ec[1] = 0;   m_ec[2] = 0;   m_ec[3] = 0;   m_ec[4] = 0;
-        m_ec[5] = 0;   m_ec[6] = 0;   m_ec[7] = 0;   m_ec[8] = 0;   m_ec[9] = 0;
-        m_ec[10] = 0;
-        // LAST, on purpose -- see "THE Empty CONSTRUCTOR CALL IS SUNK" above.
-        m_group = String24("Empty");
-    }
-
-    // Declared ONLY to trigger the atexit registration for the ten statics below (`push <thunk>` /
-    // `call 0x00519f5e`, the ten bare-ret thunks 0x00474c80..0x00474d10). String24 and sFileName have
-    // non-trivial-looking ctors but no destructors, so without this MSVC emits no registration at all
-    // and the guard-bit shape changes. Codegen-attested fact, not decoration.
-    ~sInitSoundEffect() {}
-};
-typedef char _chk_sInitSoundEffect[(sizeof(sInitSoundEffect) == 0x118) ? 1 : -1];
-
-// Wrapper so MSVC emits a guard bit + atexit registration for each of the five .vag path statics (the
-// same trick sExplStaticFileName uses in src/explosion/ExplosionManager.cpp). The mem-initializer is
-// what makes sFileName's ctor run IN PLACE at the static's own address -- `mov ecx,offset X` /
-// `push <literal>` / `call 0x004a2320` -- instead of constructing a temporary and copying.
-struct sFireWorkStaticFileName {
-    sFileName d;
-    sFireWorkStaticFileName(const char *s) : d(s) {}
-    ~sFireWorkStaticFileName() {}
-};
+#include "InitSoundEffect.h"   // sInitSoundEffect (LR2.MAP SfxAddSound(sInitSoundEffect*,void*,unsigned int);
+                               // PAL ctor 0x002f2210) -- was a TU-local copy until 2026-12-10
 
 // The sound handles are cSoundEffect (SoundEffect.h; slots attested by the PAL cPS2SoundEffect vtable),
 // the system is cSoundInterface (SfxAddSound slot 13, SfxGetSound slot 17; LR2.MAP Sound Engine.cpp).
@@ -741,18 +668,18 @@ void cFireWork::Initialise()
     // ordered -- bang04 precedes bang03, and the pairing launch/squeal/bang04/bang03/bang02 is what the
     // descriptor blocks copy from (Launch<-launch01, Squeal<-squeal01, Explode1<-bang04,
     // Explode2<-bang03, Crackle<-bang02).
-    static sFireWorkStaticFileName launchFile("Game Data\\sounds\\Firework\\launch01.vag");
-    static sFireWorkStaticFileName squealFile("Game Data\\sounds\\Firework\\squeal01.vag");
-    static sFireWorkStaticFileName bang04File("Game Data\\sounds\\Firework\\bang04.vag");
-    static sFireWorkStaticFileName bang03File("Game Data\\sounds\\Firework\\bang03.vag");
-    static sFireWorkStaticFileName bang02File("Game Data\\sounds\\Firework\\bang02.vag");
+    static sFileName launchFile("Game Data\\sounds\\Firework\\launch01.vag");
+    static sFileName squealFile("Game Data\\sounds\\Firework\\squeal01.vag");
+    static sFileName bang04File("Game Data\\sounds\\Firework\\bang04.vag");
+    static sFileName bang03File("Game Data\\sounds\\Firework\\bang03.vag");
+    static sFileName bang02File("Game Data\\sounds\\Firework\\bang02.vag");
 
     // Guard bits .20 .40 .80 of 0x00571ee1, then .01 .02 of 0x00571ee0.
-    static sInitSoundEffect launchInit("NON C OBJECT", launchName, launchFile.d);
-    static sInitSoundEffect squealInit("NON C OBJECT", squealName, squealFile.d);
-    static sInitSoundEffect explode1Init("NON C OBJECT", explode1Name, bang04File.d);
-    static sInitSoundEffect explode2Init("NON C OBJECT", explode2Name, bang03File.d);
-    static sInitSoundEffect crackleInit("NON C OBJECT", crackleName, bang02File.d);
+    static sInitSoundEffect launchInit(launchName, launchFile, "NON C OBJECT", 1);
+    static sInitSoundEffect squealInit(squealName, squealFile, "NON C OBJECT", 1);
+    static sInitSoundEffect explode1Init(explode1Name, bang04File, "NON C OBJECT", 1);
+    static sInitSoundEffect explode2Init(explode2Name, bang03File, "NON C OBJECT", 1);
+    static sInitSoundEffect crackleInit(crackleName, bang02File, "NON C OBJECT", 1);
 
     // Five registrations, all AFTER all five descriptors are built -- the OG does not interleave them.
     sfx->SfxAddSound(&launchInit, this, 0);
