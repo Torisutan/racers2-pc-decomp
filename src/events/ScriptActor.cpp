@@ -215,15 +215,6 @@ void cScriptActor::LinkToMobile(const cMobilePhysics *mob, const Vector &offset)
     StopMotion();
 }
 
-// [inferred] TU-LOCAL CAST-ONLY VIEW of the EMBEDDED sub-object at skeleton+0x58. It is embedded, not
-// pointed to: the OG does `lea ecx,[esi+0x58]` for the receiver while reading the vtable from
-// `[esi+0x58]` itself, so that word is the sub-object's own vptr. Only slot 8 (+0x20) is reached.
-struct sActorPosTarget {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void Slot8(const Vector &pos);          // slot 8 -> vtbl+0x20
-    virtual void Slot9(const Quaternion &ori);      // slot 9 -> vtbl+0x24  (added 42c)
-};
 
 // cScriptActor::SetPosition(const Vector&)  (OG 0x0047c940, 0x26, `ret 4`; PS2 0x2eb100, 80 bytes)
 //
@@ -264,7 +255,7 @@ void cScriptActor::SetPosition(const Vector &pos)
 // VC6 scheduling into the gap, not source order.
 void cScriptActor::SetOrientation(const Quaternion &ori)
 {
-    ((sActorPosTarget *)((char *)*(void **)this + 0x58))->Slot9(ori);
+    m_skeleton->SetOrientation(ori);   // cMobilePhysics slot 9 via the +0x58 secondary base
 
     Vector dir;
     Matrix m;
