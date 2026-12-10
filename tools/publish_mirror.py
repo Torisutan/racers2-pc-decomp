@@ -194,6 +194,9 @@ def build_readme(facts):
     """README = template + progress section, rendered by the SAME code the mirror's GitHub Action runs
     (tools/render_readme.py, from the published dumps), so CI only commits when a push skipped this."""
     import render_readme
+    if not os.path.isfile(os.path.join(TEMPLATES, "README.md")):
+        sys.exit("publish_mirror: tools/mirror_templates/README.md missing - it arrives via the private AI repo: "
+                 "run `python tools/fetch_repos.py`")
     tpl = open(os.path.join(TEMPLATES, "README.md"), encoding="utf-8").read()
     out = os.path.join(BUILD, "README.md")
     os.makedirs(BUILD, exist_ok=True)

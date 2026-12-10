@@ -29,9 +29,13 @@ CONFLICTS = os.path.join(ROOT, "scratch", "fetch_conflicts")
 REPOS = [
     ("mirror", os.environ.get("LR2_MIRROR", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp")),
      ("src/", "include/", "tools/", "docs/evidence/_db/dump/", "docs/evidence/_audit/strict_exempt.json")),
-    ("ai", os.environ.get("LR2_AI_REPO", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp-ai")), ("docs/ai/", "AGENTS.md", ".claude/agents/")),
+    ("ai", os.environ.get("LR2_AI_REPO", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp-ai")), ("docs/ai/", "AGENTS.md", ".claude/agents/", "tools/mirror_templates/")),
 ]
-SKIP = ("tools/mirror_templates/",)   # mirror-only
+# tools/mirror_templates/ (README/LICENSE/.gitignore/workflow source of the public mirror) is NOT in the mirror's
+# tools/ (publish_mirror lays it out at the mirror's root), so it travels via the private AI repo; without it a
+# collaborator's publish_mirror cannot build the README (2026-12-10: Shank-Mods/port1 held Laser claims waiting).
+SKIP = {"mirror": ("tools/mirror_templates/",)}
+BOOTSTRAP = {"ai": ("tools/mirror_templates/",)}   # copied in when ABSENT locally, even with no new upstream commit
 # Collaboration (user 04.12.2026): files several people write are MERGED or REGENERATED, never conflicted.
 JOURNAL = "docs/ai/journal.jsonl"                     # append-only -> union of lines, ordered by ts
 GENERATED = ("docs/ai/STATE.md",                      # rendered by lr2db sync / state_doc
@@ -97,7 +101,7 @@ def sync_repo(tag, repo, prefixes, dry):
     rc = 0
     for line in git(repo, "diff", "--name-status", "--no-renames", old, new).splitlines():
         st, path = line.split("\t", 1)
-        if not path.startswith(prefixes) or path.startswith(SKIP):
+        if not path.startswith(prefixes) or path.startswith(SKIP.get(tag, ())):
             continue
         if path in GENERATED:
             rep["regen"].append(path)
@@ -153,6 +157,25 @@ def sync_repo(tag, repo, prefixes, dry):
     rep["note"] = (f"{behind} new commit(s) {old[:7]}..{new[:7]}" + (f" (dropped {ahead} derived local)" if ahead else "")
                    + (" [dry: clone not moved]" if dry else ""))
     return rep, rc
+
+
+def bootstrap(tag, repo, dry):
+    """Copy BOOTSTRAP files the clone's HEAD has but this tree lacks. The diff in sync_repo only sees commits made
+    after this machine's last fetch, so a path that was skipped then (or added before this tool learned it) would
+    never arrive. Only absent files are written; a local copy, changed or not, is never touched."""
+    pre = BOOTSTRAP.get(tag)
+    if not pre or not os.path.isdir(os.path.join(repo, ".git")):
+        return []
+    out = []
+    for path in git(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", *pre).splitlines():
+        dst = os.path.join(ROOT, path)
+        if os.path.exists(dst):
+            continue
+        out.append(path)
+        if not dry:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            open(dst, "wb").write(git(repo, "show", f"HEAD:{path}", binary=True))
+    return out
 
 
 def py(*args):
@@ -311,6 +334,10 @@ def main():
             worst = max(worst, 2)
             continue
         worst = max(worst, rc)
+        try:
+            rep["applied"] += bootstrap(tag, repo, a.dry)
+        except (RuntimeError, OSError) as e:
+            print(f"[{tag}] bootstrap ERROR {e}")
         print(f"[{tag}] {rep['note']} | applied {len(rep['applied'])} | merged {len(rep['merged'])} | "
               f"unchanged {rep['same']} | conflicts {len(rep['conflict'])} | deleted {len(rep['removed'])} | "
               f"deletions kept (changed here) {len(rep['deleted'])}")
