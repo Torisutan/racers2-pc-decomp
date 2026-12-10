@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-10T20:56:37", "2026-12-10T23:26:37"]
+["src/foyer/Foyer.cpp", "lead", null, "2026-12-10T20:54:52", "2026-12-10T23:24:52"]
+["src/trigger/ScriptTrigger.cpp", "lead", null, "2026-12-10T20:54:55", "2026-12-10T23:24:55"]

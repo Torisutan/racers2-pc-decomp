@@ -18,7 +18,6 @@ struct cTriggerStoryMgr { int PlayStoryContinuationScript(int script); };   // 0
 // as a free function here exactly as src/foyer/Foyer.cpp does; that is what emits the OG's bare `call` with
 // one pushed argument and an `add esp,4`.
 struct sFileName;
-extern int EventListCreate(sFileName &name);     // 0x0047f820
 
 #define TF m_objControl   // the cObject flags word this function rewrites
 
@@ -45,11 +44,11 @@ extern int EventListCreate(sFileName &name);     // 0x0047f820
 void cScriptTrigger::InitialiseObject()
 {
     if ((TF & 0x800000) == 0) {
-        cEventList *lst = (cEventList *)EventListCreate(m_onEnterName);
+        cEventList *lst = cEventList::Create(m_onEnterName);
         m_onEnter = lst;
         if (lst->HasValidTriggerObject() == 0)
             m_enabled = 0;
-        m_fallback = (cEventList *)EventListCreate(m_fallbackName);
+        m_fallback = cEventList::Create(m_fallbackName);
     }
     cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
     if ((TF & 2) != 2)

@@ -268,11 +268,9 @@ void cFoyerManager::EndFoyer()
 
 // cEventList::Destroy(sFileName&)  (OG 0x0047f910) — STATIC on PS2 (the twin passes no `this`), so it is
 // declared here as a free function; that is what emits the OG's bare `call` with one pushed argument.
-extern void EventListDestroy(sFileName &name);   // 0x0047f910
 
 // cEventList::Create(sFileName&)  (OG 0x0047f820) — the exact counterpart of Destroy above, and STATIC on
 // PS2 for the same reason (the twin passes no `this`); it returns the new script handle.
-extern int EventListCreate(sFileName &name);     // 0x0047f820
 
 // cFoyerManager::LoadJumpPointScripts(int)  (OG 0x0043ad60, 0xbb bytes; PS2 0x00295830, 260B) -- the FORWARD
 // counterpart of DestroyJumpPointScripts below: build every jump-point script EXCEPT those belonging to
@@ -301,7 +299,7 @@ void cFoyerManager::LoadJumpPointScripts(int world)
                 if (count > 0) {
                     do {
                         GetJumpPointScriptFileName(name, world, row, col);
-                        *slot = (cEventList *)EventListCreate(name);
+                        *slot = cEventList::Create(name);
                         col++;
                         slot++;
                     } while (col < count);
@@ -332,7 +330,7 @@ void cFoyerManager::DestroyJumpPointScripts(int world)
                 do {
                     if (*slot != 0) {
                         GetJumpPointScriptFileName(name, world, row, col);
-                        EventListDestroy(name);
+                        cEventList::Destroy(name);
                         *slot = 0;
                     }
                     col--;
