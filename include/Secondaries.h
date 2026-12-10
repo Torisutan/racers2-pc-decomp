@@ -169,10 +169,18 @@ struct cSecondaryManager : cObject {
 // same note in include/QuitState.h).
 // g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
-// Per-league-kind default lap counts, indexed [kind][track] (track 1-based). NAME ATTESTED: PS2
-// DefaultNumberOfLapsPerTrack (.data 0x0037d690, 100 bytes = int[5][5], Secondaries.cpp), placed right
-// after FirstCarsPerWorld on both platforms. PC readers: cMenuManager::SelectMenuItem 0x00421974
-// (`mov edx,[edx*4+0053EE64h]`, index kind*5+track) and 0x004287a5.
-extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee64
+// The bonus cars the car-select menu offers once unlocked. NAMES ATTESTED: PS2 .sdata UnlockableCars (8 B)
+// and NumUnlockableCars (4 B), Secondaries.cpp. PC packs .sdata into .data right after FirstCarsPerWorld:
+// raw 0x0053ee5c = {15, 37}, 0x0053ee64 = 2. Reader cMenuManager::CreateMenu case 0x21 (`mov [esp+0x24],
+// 0x0053ee5c` table base; loop bound re-read from 0x0053ee64 each pass).
+extern int UnlockableCars[2];    // 0x0053ee5c
+extern int NumUnlockableCars;    // 0x0053ee64
+
+// Per-league-kind default lap counts, indexed [kind][track-1] (track is 1-based). NAME ATTESTED: PS2
+// DefaultNumberOfLapsPerTrack (.data 0x0037d690, 100 bytes = int[5][5], Secondaries.cpp). ADDRESS CORRECTED
+// 10.12.2026 from 0x0053ee64 (that dword is NumUnlockableCars): the raw image holds exactly 25 lap counts at
+// 0x0053ee68..0x0053eecb with pointer data right after. The readers' `mov edx,[edx*4+0053EE64h]` with index
+// kind*5+track is laps[kind][track-1] folded into the displacement (SelectMenuItem 0x00421974, 0x004287a2).
+extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee68
 
 #endif // LR2_SECONDARIES_H

@@ -38,6 +38,15 @@ struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0
 // the OG's own tables are not a clean cumulative split. The values are recorded exactly as read.
 int NumCarsPerWorld[5]   = { 7, 8, 7, 8, 6 };      // 0x0053ee34
 int FirstCarsPerWorld[5] = { 0, 7, 16, 23, 31 };   // 0x0053ee48
+int UnlockableCars[2]    = { 15, 37 };             // 0x0053ee5c  (PS2 .sdata; values read from the PC image)
+int NumUnlockableCars    = 2;                      // 0x0053ee64
+int DefaultNumberOfLapsPerTrack[5][5] = {          // 0x0053ee68  (values read from the PC image)
+    { 2, 3, 3, 3, 0 },
+    { 2, 3, 3, 3, 2 },
+    { 3, 2, 2, 2, 2 },
+    { 3, 3, 3, 3, 3 },
+    { 3, 4, 3, 4, 3 },
+};
 #include "SecondaryControls.h"   // cSecondaryControls sub-object @this+0x78 (cross-TU input aggregator)
 #include "MouseControl.h"        // cMouseControl @this+0x7c (inline ctor + Initialise in B7)
 #include "EdgeControlData.h"     // sEdgeControlData -- what GetEdgeControlData(n) points at (16 B, 4 masks)

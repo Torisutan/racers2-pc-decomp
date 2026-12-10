@@ -508,6 +508,7 @@
 [4316864, "src/menu/Menu.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 35.3, 16.8, "FLOOR-RAW", "match_function_2", "2026-12-10T08:33:51", null]
 [4316864, "src/menu/Menu.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 39.0, 16.8, "FLOOR-RAW", "match_function_2", "2026-12-10T08:55:34", null]
 [4316864, "src/menu/Menu.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 40.0, 16.8, "FLOOR-RAW", "match_function_2", "2026-12-10T09:00:24", null]
+[4316864, "src/menu/Menu.cpp", "pack", null, null, 34.9, 16.9, "FLOOR-RAW", "match_function_2", "2026-12-10T19:36:16", null]
 [4328576, null, "pack", null, null, 74.3, 84.2, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=5, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4328576, "src/menu/Menu.cpp", "pack", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T11:47:58", null]
 [4328752, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu/Menu.cpp:1296 int depth = F(0x198);"]

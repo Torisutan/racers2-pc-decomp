@@ -66,6 +66,7 @@ struct sMenuOvSub { void Init_40b840(); };            // 0x0040b840 (declared-on
 struct sMenuOvStage { int a, b, c, d, e; };
 
 // Menu font-manager pointer (cGameManager font slot @gTheGameManager+0xcc; +4/+8 hold two cFont*).
+#include "CarBuilderManager.h"   // NumCarsPerWorld / FirstCarsPerWorld (car-select arm)
 #include "Secondaries.h"   // g_secondaryManager @0x00554470 (this TU also includes it lower down, after
                           // the first use -- header guard makes the earlier include a no-op there)
 #include "Font.h"   // g_legoFontMgr @0x005544c4
@@ -1488,7 +1489,7 @@ LAB_004211ff:
                 gpRaceData->m_leagueTrack[gpRaceData->m_numLeagueRaces] = local_80[1] + 1;
                 iVar4 = gpRaceData->m_numLeagueRaces;
                 gpRaceData->m_leagueLaps[iVar4] =
-                    DefaultNumberOfLapsPerTrack[gpRaceData->m_leagueKind[iVar4]][gpRaceData->m_leagueTrack[iVar4]];
+                    DefaultNumberOfLapsPerTrack[gpRaceData->m_leagueKind[iVar4]][gpRaceData->m_leagueTrack[iVar4] - 1];
                 gpRaceData->m_numLeagueRaces = gpRaceData->m_numLeagueRaces + 1;
                 local_80[0x19] = 0;
                 local_80[0x18] = 0;
@@ -2163,10 +2164,6 @@ extern float g_f530294, g_f530298, g_f53029c, g_f5302a0, g_f5302a4, g_f5302a8; /
 // g_p554494: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 extern void *g_p54a330;   // 0x0054a330 cControlInterface (ReplayAllowed, case 0x29) [inferred]
 extern int   g_679fe0;    // 0x00679fe0 gate read as the FIRST thing case 0x28 does [inferred name; role unknown]
-// 0x0053ee34..0x0053ee64: twelve consecutive dwords the car-select arm (case 0x21) reads as five
-// (count, set) pairs plus a table pointer at +0x53ee5c and a count at +0x53ee64. One extern block,
-// address-derived name -- the split into g_carInfo[]/g_unlockIds[] is ours, not the OG's.
-extern int g_carInfo[12];       // 0x0053ee34 + 4*k  (k = 0..11); g_carInfo[10] = 0x0053ee5c, [11] = 0x0053ee64
 // Per-TU float views of the .rodata/.data layout constants this function adds to the six already
 // declared above. Values deliberately NOT restated -- retail owns them.
 extern float g_f52f3c8, g_f52f440, g_f52fa10, g_f52fa60, g_f52fb1c;
@@ -2612,10 +2609,10 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (gpRaceData->m_gameMode == 4 && gpRaceData->m_world == 0) {
             eax = 1; flag = 0; counts[0] = 0x2d; sets[0] = 1;
         } else {
-            counts[0] = g_carInfo[5]; counts[1] = g_carInfo[7]; counts[2] = g_carInfo[8];
-            counts[3] = g_carInfo[6]; counts[4] = g_carInfo[9];
-            sets[0]   = g_carInfo[0]; sets[1]   = g_carInfo[2]; sets[2]   = g_carInfo[3];
-            sets[3]   = g_carInfo[1]; sets[4]   = g_carInfo[4];
+            counts[0] = FirstCarsPerWorld[0]; counts[1] = FirstCarsPerWorld[2]; counts[2] = FirstCarsPerWorld[3];
+            counts[3] = FirstCarsPerWorld[1]; counts[4] = FirstCarsPerWorld[4];
+            sets[0]   = NumCarsPerWorld[0]; sets[1]   = NumCarsPerWorld[2]; sets[2]   = NumCarsPerWorld[3];
+            sets[3]   = NumCarsPerWorld[1]; sets[4]   = NumCarsPerWorld[4];
         }
         sp.x = 0.5f; sp.y = 0.3f;
         ((sCarSelV *)item)->Begin(0, sp, 1.0f, eax, 1, 1);
@@ -2629,10 +2626,9 @@ void cMenuManager::CreateMenu(int type, int a1)
             cCarLockData *lock = &gpGameData->m_runtimeCarLock;
             char      *cc   = (char *)gpGameData->m_savedCars;
             char      **names = (char **)gTheGameManager.m_secondaryMgr->m_carCreationData;
-            int        n     = g_carInfo[11];
             for (i = 0; i < 0x28; i++) { ((sCarSelV *)item)->AddCar(cc); cc += 0x2f4; }
-            for (i = 0; i < n; i++) {
-                int id = ((int *)(unsigned long)g_carInfo[10])[i];  // table ptr stored at 0x0053ee5c
+            for (i = 0; i < NumUnlockableCars; i++) {
+                int id = UnlockableCars[i];
                 if (lock->IsCarUnlocked(id)) { ((sCarSelV *)item)->AddCar(names[id]); total++; }
             }
         }
