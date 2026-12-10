@@ -209,12 +209,6 @@ void cPauseModeController::UpdatePauseMode(float dt)
 struct cPauseCtrlIface {              // the control interface @0x0054a330
     void Fn4b8f40(int enable);              // 0x004b8f40 [address-anchored; NOT attested]
 };
-struct cPauseSoundVT {                // what cSoundInterface::GetSoundSystem(1) returns
-    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
-    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-    virtual void s8();  virtual void s9();  virtual void s10();
-    virtual void SetPaused(int on);         // slot 11 (vtable +0x2c)
-};
 struct cPauseInputVT {                // the input manager @0x00549e80
     virtual void SetEnabled(int on);        // slot 0 (vtable +0x00)
 };
@@ -229,7 +223,7 @@ void cPauseMode::Fn4bb7a0()
         f74->OnPauseBegin(f64);
 
     gp_iface54a330->Fn4b8f40(1);
-    ((cPauseSoundVT *)cSoundInterface::GetSoundSystem(1))->SetPaused(1);
+    cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(1);
     gp_input549e80->SetEnabled(0);
 
     f58 = 1;
@@ -258,7 +252,7 @@ void cPauseMode::Fn4bb7f0()
     gp_iface54a330->Fn4b8f40(0);
 
     if (f68 != 0) {
-        ((cPauseSoundVT *)cSoundInterface::GetSoundSystem(1))->SetPaused(0);
+        cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
         gp_input549e80->SetEnabled(1);
     }
 

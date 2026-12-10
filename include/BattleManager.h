@@ -17,15 +17,6 @@
 
 struct cLegoRacer;
 
-// Sound system singleton; RestartBattle calls its vtable slot 0x50 (index 20) to restart the music.
-struct cSoundSys {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual void Restart(int mode);   // vtable +0x50
-};
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)

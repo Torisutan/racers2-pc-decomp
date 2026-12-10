@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:BattleManager.h", "lead", null, "2026-12-10T16:15:17", "2026-12-10T18:45:17"]
+["src/battle/BattleControl.cpp", "lead", null, "2026-12-10T16:15:22", "2026-12-10T18:45:22"]
+["src/pause/Pause.cpp", "lead", null, "2026-12-10T16:14:19", "2026-12-10T18:44:19"]
