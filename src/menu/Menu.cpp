@@ -63,7 +63,8 @@ struct sMenuOvStage { int a, b, c, d, e; };
                           // the first use -- header guard makes the earlier include a no-op there)
 #include "Font.h"   // g_legoFontMgr @0x005544c4
 #include "OverlayTextures.h"   // g_overlayTexMgr @0x00554488
-#include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "GameControl.h"
+#include "SoundEffect.h"   // cSoundEffect::StopSound/StartSound (cSecondaryManager::m_sounds entries)   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // Menu title/highlight colours (cBGRA dwords). Per-TU externs of the same globals LeagueTracks.h
 // views -- PS2 symbols NiceRedColour / NiceBlueColour.
@@ -366,20 +367,6 @@ void cMenuManager::GetMenuTabBounds(int *a, int *b)
     b[1] = m_tabMax[1];
 }
 
-// TU-local view of the object table at g_secondaryManager+0x154, indexed by the menu-sound id: the entry
-// is dispatched through VTABLE SLOT 13 (+0x34) with ZERO stack args.  The concrete class of the object at
-// +0x154 is NOT attested (this body runs no type test -- TODO in
-// docs/evidence/menu/evidence-00423000-PlayMenuSound-2026-10-16.md), so the view stays slot-named and
-// declared-only.  The 13 leading dummy virtuals place the real method at +0x34; precedent
-// src/weapons/WeaponSlizer.cpp:11-19 (cSlizerSoundSys), whose slot 13 preloads a sound bank.
-struct sSndSlot154 {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {}
-    virtual void Slot34();   // vtable +0x34 = slot 13; __thiscall, ZERO stack args
-};
-
 // cMenuManager::PlayMenuSound(int)  (OG 0x00423000, 0x19; PS2 0x002A00B0 size 0x24 [LR2.MAP L16594]) --
 // DEAD-`this` forwarder: index the object table at g_secondaryManager+0x154 by the sound id and make the
 // one virtual call.  BOTH platforms overwrite their own receiver with the fetched table entry (PC
@@ -387,7 +374,7 @@ struct sSndSlot154 {
 // why the row once looked ownerless.  PS2 slot +0x3c = PC +0x34 plus the gcc two-word vtable header.
 void cMenuManager::PlayMenuSound(int s)
 {
-    ((sSndSlot154 *)gTheGameManager.m_secondaryMgr->m_sounds[s])->Slot34();
+    gTheGameManager.m_secondaryMgr->m_sounds[s]->StartSound();
 }
 
 // cMenuManager::IsOptionValid(int)  (OG FUN_00423020, 56B; [inferred])

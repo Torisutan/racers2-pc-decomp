@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:LegoCheats.h", "lead", null, "2026-12-10T06:34:20", "2026-12-10T09:04:20"]
+["hdr:Secondaries.h", "lead", "retype m_sounds cSoundEffect*", "2026-12-10T06:33:37", "2026-12-10T09:03:37"]
+["src/legocheats/LegoCheats.cpp", "lead", "P2 raw cleanup", "2026-12-10T06:33:11", "2026-12-10T09:03:11"]
+["src/menu/Menu.cpp", "lead", null, "2026-12-10T06:33:44", "2026-12-10T09:03:44"]
+["src/secondaries/Secondaries.cpp", "lead", null, "2026-12-10T06:33:41", "2026-12-10T09:03:41"]

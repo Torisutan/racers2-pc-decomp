@@ -60,9 +60,6 @@
    "CHARARITH": 1,
    "OFFSET": 2
   },
-  "src/legocheats/LegoCheats.cpp": {
-   "CHARARITH": 1
-  },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
    "OFFSET": 13

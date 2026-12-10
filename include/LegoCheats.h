@@ -41,15 +41,4 @@ struct cLegoCheatDetector {
     void  ActivateCheat(int cheat);
 };
 
-// The object the secondary manager hands out at +0x164, as this consumer calls it: a placeholder-virtual
-// VIEW pinning only the two slots ActivateCheat invokes after a cheat takes effect (a refresh pair).
-struct cCheatNotifyTarget {
-    virtual void n0();  virtual void n1();  virtual void n2();  virtual void n3();
-    virtual void n4();  virtual void n5();  virtual void n6();  virtual void n7();
-    virtual void n8();  virtual void n9();  virtual void n10(); virtual void n11();
-    virtual void n12();
-    virtual void Refresh();        // slot 13 (vtable +0x34)
-    virtual void Rebuild();        // slot 14 (vtable +0x38)  [inferred names]
-};
-
 #endif // LR2_LEGOCHEATS_H

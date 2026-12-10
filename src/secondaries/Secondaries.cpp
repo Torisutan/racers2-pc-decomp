@@ -1013,11 +1013,11 @@ struct cSoundSystem2Stop {
 void cSecondaryManagerView::RemoveSounds()
 {
     cSoundSystem2Stop *ss = (cSoundSystem2Stop *)cSoundInterface::GetSoundSystem(1);
-    int *p = &((cSecondaryManager *)this)->m_sounds[9];   // +0x178, walked down
+    cSoundEffect **p = &((cSecondaryManager *)this)->m_sounds[9];   // +0x178, walked down
     int i = 10;
     do {
         if (*p != 0) {
-            ss->SfxRemoveSound((cSoundEffect *)*p);
+            ss->SfxRemoveSound(*p);
             *p = 0;
         }
         p--;

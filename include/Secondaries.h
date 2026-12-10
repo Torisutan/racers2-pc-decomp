@@ -28,6 +28,7 @@ struct cMessageBox;
 struct cLegoCheatDetector;
 struct sBrickCreationWrapper;
 struct cLegoRacer;
+struct cSoundEffect;   // SoundEffect.h
 
 struct cSecondaryManager : cObject {
     ~cSecondaryManager();      // 0x00427090 (virtual via ~cObject; ??_G 0x00427070 compiler-emitted)
@@ -68,7 +69,8 @@ struct cSecondaryManager : cObject {
     int                m_ambientLightId;    // +0x138 (-1 = free)
     cDirectionalLight *m_dirLights[3];      // +0x13c directional-light pool objects
     int                m_dirLightIds[3];    // +0x148 directional-light pool handles (-1 = free)
-    int                m_sounds[10];        // +0x154 sound handles (RemoveSounds walks +0x178 down)
+    cSoundEffect      *m_sounds[10];       // +0x154 front-end sound effects (RemoveSounds walks +0x178 down;
+                                            // PlayMenuSound StartSound()s one, ActivateCheat Stop+Starts [4])
     cLegoCheatDetector *m_cheatDetector;    // +0x17c new(0x17c)
     sBrickCreationWrapper *m_carCreationData[46];  // +0x180 one 756-byte CCD block per default car
     char _pad238[0x240 - 0x238]; // +0x238
