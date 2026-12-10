@@ -1162,10 +1162,10 @@ int cCarAIObject::UpdateObject(float dt)
     // a value live across the branch, which costs a frame slot -- 44-byte frame vs the OG's 40.
     // The same inline spelling reappears in block P, which is what a #define/macro accessors would give.
     int notSession2;
-    if ((unsigned char)(*(unsigned int *)(*(char **)((char *)this + 0x58) + 8) >> 0xd) == 3)
-        notSession2 = (*(int *)(*(char **)(*(char **)((char *)this + 0x58) + 0x1bc) + 0x68) != 2);
+    if ((unsigned char)(*(unsigned int *)((char *)m_mobile + 8) >> 0xd) == 3)
+        notSession2 = (*(int *)(*(char **)((char *)m_mobile + 0x1bc) + 0x68) != 2);
     else
-        notSession2 = (*(int *)(*(char **)(*(char **)(*(char **)((char *)this + 0x58) + 0x39c) + 0x5c) + 0x68) != 2);
+        notSession2 = (*(int *)(*(char **)(*(char **)((char *)m_mobile + 0x39c) + 0x5c) + 0x68) != 2);
 
     // A2 -- while the rage accumulator is armed (@+0x324), decay it and hate everyone when it overruns.
     if (m_i324) {
@@ -1183,7 +1183,7 @@ int cCarAIObject::UpdateObject(float dt)
     float gate = m_recoverTimer - dt;
     m_recoverTimer = gate;
     if (gate < g_zero52f2f0) {
-        char *m = *(char **)((char *)this + 0x58);
+        char *m = (char *)m_mobile;
         int racerState = *(int *)(m + 0x1d8);
         int locked = *(int *)(*(int *)(m + 0x1bc) + 0xd8) & 4;
         if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) == 3 && racerState == 4 && locked == 0) {
@@ -1205,15 +1205,15 @@ int cCarAIObject::UpdateObject(float dt)
                 // C1 -- otherwise aim where the mobile is heading; only commit if that heading is
                 // essentially straight up (y > 0.95 after normalising).
                 const sCarAIHeading *hd =
-                    ((cCarAIMobile *)*(char **)((char *)this + 0x58))->GetHeading();
+                    ((cCarAIMobile *)m_mobile)->GetHeading();
                 dir.x = hd->f04;
                 dir.y = hd->f10;
                 dir.z = hd->f1c;
                 dir.Normalise();
                 if (dir.y > g_pt95_5321f0) {
-                    cCarAIMobile *mob = (cCarAIMobile *)*(char **)((char *)this + 0x58);
+                    cCarAIMobile *mob = (cCarAIMobile *)m_mobile;
                     m_spawnPos = mob->GetPosition();
-                    *(Quaternion *)((char *)this + 0x208) = *mob->GetOri();
+                    m_spawnOri = *mob->GetOri();
                 }
             }
         }
@@ -1225,12 +1225,12 @@ int cCarAIObject::UpdateObject(float dt)
     int frame = m_i1f8 + 1;
     m_i1f8 = frame;
     if ((frame & 1) != 0) {
-        const sCarAIHeading *hd = ((cCarAIMobile *)*(char **)((char *)this + 0x58))->GetHeading();
+        const sCarAIHeading *hd = ((cCarAIMobile *)m_mobile)->GetHeading();
         dir.x = hd->f08;
         dir.y = hd->f14;
         dir.z = hd->f20;
-        Vector *vel = (Vector *)((char *)this + 0x2ec);
-        *vel = *(Vector *)(*(char **)((char *)this + 0x58) + 0x118);
+        Vector *vel = &m_velocity;
+        *vel = *(Vector *)((char *)m_mobile + 0x118);
         float sq = vel->z * vel->z + vel->y * vel->y + vel->x * vel->x;
         if (sq < gRepeatWidthThreshold) {
             m_speed = 0.0f;
@@ -1241,7 +1241,7 @@ int cCarAIObject::UpdateObject(float dt)
         }
         if (0 < m_supervisor->m_i58 &&
             m_section != 0) {
-            cCarAIMobile *mob = (cCarAIMobile *)*(char **)((char *)this + 0x58);
+            cCarAIMobile *mob = (cCarAIMobile *)m_mobile;
             m_prevSection = m_section;
             m_prevSectionNode = m_sectionNode;
             m_supervisor
@@ -1250,7 +1250,7 @@ int cCarAIObject::UpdateObject(float dt)
                                 mob->GetPosition(), dir,
                                 m_forwards,
                                 m_i2ac,
-                                *(cGeneralMobile **)((char *)this + 0x328));
+                                m_m328);
         }
     }
 
@@ -1262,7 +1262,7 @@ int cCarAIObject::UpdateObject(float dt)
     // out 100.0 BELOW the node, I am off the track -- pink me.
     if (0 < m_supervisor->m_i58 &&
         m_section != 0) {
-        cCarAIMobile *mob = (cCarAIMobile *)*(char **)((char *)this + 0x58);
+        cCarAIMobile *mob = (cCarAIMobile *)m_mobile;
         nodeY = m_section->m_fA4;
         if (mob->GetPosition().y < nodeY) {
             m_prevSection = m_section;
@@ -1296,7 +1296,7 @@ int cCarAIObject::UpdateObject(float dt)
 
     // H3 -- frame 17 is the weapon/rage frame.
     if (m_i1f8 == 0x11) {
-        char *m = *(char **)((char *)this + 0x58);
+        char *m = (char *)m_mobile;
         if ((unsigned char)(*(unsigned int *)(m + 8) >> 0xd) == 3 &&
             m_cutSceneState == 0) {
             cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(*(cLegoRacer **)(m + 0x1bc));
@@ -1377,7 +1377,7 @@ int cCarAIObject::UpdateObject(float dt)
         m_state = 1;
         m_cutSceneState = 0;
     } else if (m_stuckTimer <= g_four53207c) {
-        unsigned char *flags = (unsigned char *)((char *)this + 0x5d);
+        unsigned char *flags = &m_control.m_buttons[1];
         m_control.m_axis[0] = 0;
         if (state == 5) {
             *flags &= ~0x02;
@@ -1418,7 +1418,7 @@ atM:
 
     // N -- the weapon idle timer: hold the trigger down for 10 s with nothing to shoot and it fires.
     cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
-        *(cLegoRacer **)(*(char **)((char *)this + 0x58) + 0x1bc));
+        *(cLegoRacer **)((char *)m_mobile + 0x1bc));
     if (w != 0 && m_weaponTimer > g_zero52f2f0)
         m_f2e8 += dt;
     else
@@ -1440,7 +1440,7 @@ atM:
             int n = *(int *)(mgr + 0x138);
             int i = 0;
             while (i < n &&
-                   *(int *)(mgr + 0x140 + i * 0x44) != (int)*(char **)((char *)this + 0x58))
+                   *(int *)(mgr + 0x140 + i * 0x44) != (int)(char *)m_mobile)
                 i = i + 1;
             if (i < n) {
                 char *e = mgr + 0x140 + i * 0x44;
@@ -1455,7 +1455,7 @@ atM:
 
     // P -- the OG's own words: if the racer's session flag bit 0 is set and we are not idle, or a script
     // is active, drop all four per-frame flags. [0x00572f94] = cEventList::m_bAnyScriptActive (a scripted event list is running).
-    char *m2 = *(char **)((char *)this + 0x58);
+    char *m2 = (char *)m_mobile;
     int sessFlag;
     if ((unsigned char)(*(unsigned int *)(m2 + 8) >> 0xd) == 3)
         sessFlag = *(int *)(*(char **)(m2 + 0x1bc) + 0xd8);
