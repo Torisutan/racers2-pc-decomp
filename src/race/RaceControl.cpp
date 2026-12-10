@@ -792,16 +792,6 @@ void cRaceManager::AdjustDynamicCatchup()
 // gRaceTextPool554d0: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // gHudMgr554480: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-struct sBattleView   { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-                       virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-                       virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-                       virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-                       virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-                       virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-                       virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-                       virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
-                       virtual void v32(); virtual void EndBattle(int a); };   // slot 33 = +0x84
-extern sBattleView   *gBattleView549fbc;                          // 0x00549fbc
 // gEffectsMgr55449c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 void cRaceManager::EndRace(int destroyTrack)
@@ -826,7 +816,7 @@ void cRaceManager::EndRace(int destroyTrack)
     m_checkPoints->ResetCheckPointSystem();
     m_startOfRace->End();
     if (RaceData()->m_mode == 2)
-        gBattleView549fbc->EndBattle(0);
+        g_netManager->SetBroadcastingControlData(0);   // cNetManager slot 33 (+0x84)
     int n = 0;
     while (n < RaceData()->m_numRacers) {
         RaceData()->m_racers[n]->SetDefaultMode();   // slot 28 (+0x70)
