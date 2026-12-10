@@ -47,7 +47,7 @@
   "src/menu/Menu.cpp": {
    "ADDR": 1,
    "CHARARITH": 2,
-   "OFFSET": 4
+   "OFFSET": 1
   },
   "src/network/Network.cpp": {
    "ADDR": 1

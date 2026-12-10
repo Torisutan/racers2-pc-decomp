@@ -2305,22 +2305,19 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(5, 6); ST(8, 0xa8);
         fA = FindMenuMaxStringWidth(1.0f, f5c) * g_half52f408 - 0.08f + f34 + f40 + 0.06f;
         {
-            int it; sSliderV *w; int c; String24 nm;
+            // RE-READ 2026-12-10 from the OG at 0x0041e690..: `this` for each Begin is the GetMenuItem(3)
+            // result (`mov ecx,eax`); the gpGameData dwords +0x20c/+0x210/+0x214 are the slider VALUES
+            // (`dec; fild; fmul`), and the pushes are (0|1|2, pos, value, step, 0, 0x398|0x20d, 0x399|0x20f, 0.3f).
+            int it;
             it = GetMenuItem(3);
-            if (it) { w = *(sSliderV **)((char *)gpGameData + 0x20c);
-                c = gpGameData->m_numRacersSetting;
-                if (w) w->Begin(0x398, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
-                                0.111345f, &nm, 0x399, 0, 0.3f); }
+            if (it) ((sSliderV *)it)->Begin(0, sp, (float)(gpGameData->m_numRacersSetting - 1) * 0.111111f,
+                                            0.111345f, 0, 0x398, 0x399, 0.3f);
             it = GetMenuItem(3);
-            if (it) { w = *(sSliderV **)((char *)gpGameData + 0x210);
-                c = gpGameData->m_i210;
-                if (w) w->Begin(0x20d, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
-                                0.111345f, &nm, 0x20f, 1, 0.3f); }
+            if (it) ((sSliderV *)it)->Begin(1, sp, (float)(gpGameData->m_i210 - 1) * 0.111111f,
+                                            0.111345f, 0, 0x20d, 0x20f, 0.3f);
             it = GetMenuItem(3);
-            if (it) { w = *(sSliderV **)((char *)gpGameData + 0x214);
-                c = gpGameData->m_i214;
-                if (w) w->Begin(0x20d, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
-                                0.25f, &nm, 0x20f, 2, 0.3f); }
+            if (it) ((sSliderV *)it)->Begin(2, sp, (float)(gpGameData->m_i214 - 1) * 0.111111f,
+                                            0.25f, 0, 0x20d, 0x20f, 0.3f);
             it = GetMenuItem(3);
             if (!it) goto TAIL;
             {   // fn-local static String24[50] + secondary-list triple scan (case-0a tail):
