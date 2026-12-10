@@ -11,6 +11,8 @@
 // CreateMenu / SelectMenuItem bodies. Member names are role-descriptive (PS2 carries none). Backend sp5/O2.
 
 #include "MenuCtor.h"   // cMenuManager -- the ONE class definition (layout + every member), shared with MenuCtor.cpp
+#include "StoryControl.h"   // cStoryManager::m_loaded (CreateMenu / SelectMenuItem)
+#include "Foyer.h"   // foyer manager m_committed (CreateMenu / SelectMenuItem)
 #include "GameData.h"     // gpGameData (0x0053e3bc): run-time lock data, settings, saved cars
 #include "CarLockData.h"  // cTrackLockData / cCarLockData unlock queries
 
@@ -1141,7 +1143,7 @@ int cMenuManager::SelectMenuItem()
     int uVar7 = 1;
     int iVar4;
     bool bVar11;
-    cSecCtrlV *sc = *(cSecCtrlV **)(((char *)gTheGameManager.m_secondaryMgr) + 0x78);
+    cSecCtrlV *sc = (cSecCtrlV *)gTheGameManager.m_secondaryMgr->m_controls;
     ret = uVar7;                                   // the single mov [esp+0x10],1 (OG 0x00420d73)
     int local_80[26];
     // THE OG FRAME IS 136 B (sub esp,88h) AND IT IS LOAD-BEARING: ret(4) + local_80[26](104)
@@ -2285,7 +2287,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x244, 6);
         id = (GetParentMenuType() == 6 || GetParentMenuType() == 0x19) ? 8 : 7;
         ST(0x230 + 4 * id, 0xa8);
-        dead = (*(int *)((char *)gTheGameManager.m_secondaryMgr + 0x240) == 2);  // dead: see the `dead` note
+        dead = (gTheGameManager.m_secondaryMgr->m_memoryCardSlot == 2);  // dead: see the `dead` note
         goto TAIL;
     case 0x08:
         POS_ST(0.5f, 0.5f);
@@ -2490,7 +2492,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         ST(0x248, 0x67); fA = 0.0f;
         ST(0x230, 0xac); ST(0x234, 0x340); ST(0x244, 6); ST(0x250, 0xa8);
-        if (*(int *)((char *)gTheGameManager.m_storyMgr + 0x1e34) != 1) F(0x1f4) = 1;
+        if (gTheGameManager.m_storyMgr->m_loaded.m_field0 != 1) F(0x1f4) = 1;
         goto TAIL;
     case 0x1a: {
         int v, item;
@@ -2644,14 +2646,14 @@ void cMenuManager::CreateMenu(int type, int a1)
         ((sCarSelV *)item)->Begin(0, sp, 1.0f, eax, 1, 1);
         ((cMenuItem *)item)->f1c = 1;
         for (i = 0; i < 5; i++) {
-            char **src = (char **)((char *)gTheGameManager.m_secondaryMgr + counts[i] * 4 + 0x180);
+            char **src = (char **)&gTheGameManager.m_secondaryMgr->m_carCreationData[counts[i]];
             total += sets[i];
             for (j = 0; j < sets[i]; j++) ((sCarSelV *)item)->AddCar(src[j]);
         }
         if (flag) {
             cCarLockData *lock = &gpGameData->m_runtimeCarLock;
             char      *cc   = (char *)gpGameData + 0x94c;
-            char      **names = (char **)((char *)gTheGameManager.m_secondaryMgr + 0x180);
+            char      **names = (char **)gTheGameManager.m_secondaryMgr->m_carCreationData;
             int        n     = g_carInfo[11];
             for (i = 0; i < 0x28; i++) { ((sCarSelV *)item)->AddCar(cc); cc += 0x2f4; }
             for (i = 0; i < n; i++) {
@@ -2714,7 +2716,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x24:
         ST(0x248, 0x16); fA = 1.0f;
         ST(0x230, 0x17); ST(0x234, 8); ST(0x238, 9); ST(0x23c, 0x19);
-        ST(0x244, (*(int *)((char *)gTheGameManager.m_foyerMgr + 0xe4) != 0) ? 0x23a : 0x247);
+        ST(0x244, (gTheGameManager.m_foyerMgr->m_committed != 0) ? 0x23a : 0x247);
         goto TAIL;
     case 0x25: {
         int item;
