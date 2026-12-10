@@ -2170,7 +2170,7 @@ void cMenuManager::ModeInitialise(int mode)
 #define ST(o, id) TX(o)->SetText((id), 0, 0.0f)                  // the 181-site SetText idiom
 #define STC(o, p) TX(o)->SetText((unsigned char *)(p), 0, 0.0f)  // SetText(uchar*,int,float) 0x4b3b70
 #define CAT(o, p) TX(o)->CatText((unsigned char *)(p), 1)        // CatText(uchar*,int) 0x4b3d00
-#define POS_ST(px, py) { sp.x = (px); sp.y = (py); F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y; }
+#define POS_ST(px, py) { sp.x = (px); sp.y = (py); m_menuPos = sp; }
 // NOTE the parameter names: with (x, y) the preprocessor also rewrote sp.x / sp.y in the body
 // (sp.(0.5f) = ...) -- MSVC6 reported C2143/C2106 at every POS_ST site. Params must not be member names.
 // [inferred] unnamed .data layout floats read by the prologue (pool rule: local extern here):
@@ -2373,22 +2373,22 @@ void cMenuManager::CreateMenu(int type, int a1)
           ((sOnOffV *)item)->Begin(0, sp, gpGameData->m_iA4, 1, 1); }
         goto TAIL;
     case 0x0d:
-        sp.x = 0.5f; sp.y = 0.44f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
+        sp.x = 0.5f; sp.y = 0.44f; m_menuPos = sp;
         m_unk1dc = 1;
         ST(0x230, 9); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
           ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting9c, 2,
-                                  (float)F(0x1b4) + 0.06f + 0.1f + 0.06f); }
+                                  m_menuPos.y + 0.06f + 0.1f + 0.06f); }
         goto TAIL;
     case 0x0e:
-        sp.x = 0.5f; sp.y = 0.44f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
+        sp.x = 0.5f; sp.y = 0.44f; m_menuPos = sp;
         m_unk1dc = 1;
         ST(0x230, 8); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
           ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting98, 1,
-                                  (float)F(0x1b4) + 0.06f + 0.1f + 0.06f); }
+                                  m_menuPos.y + 0.06f + 0.1f + 0.06f); }
         goto TAIL;
     case 0x0f:
         POS_ST(0.5f, 0.5f);
@@ -2410,7 +2410,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x244, 6); ST(0x250, 0xa8);
         goto TAIL;
     case 0x11:
-        sp.x = 0.5f; sp.y = 0.37f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
+        sp.x = 0.5f; sp.y = 0.37f; m_menuPos = sp;
         m_canCancel = 0;
         ST(0x230, 0x7d);
         { int item = GetMenuItem(0xd);
@@ -2455,7 +2455,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ((sNetCtlV *)gTheGameManager.m_networkControl)->StartClient();
         goto TAIL;
     case 0x17:
-        sp.x = 0.8f; sp.y = 0.78f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
+        sp.x = 0.8f; sp.y = 0.78f; m_menuPos = sp;
         m_canCancel = 0;
         ST(0x248, 0xf1); fA = 0.0f;
         if (gTheGameManager.m_networkControl->m_netMode == 1) { ST(0x230, 0xf2); ST(0x234, 0xf3); }
@@ -2680,7 +2680,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         rec  = (char *)g_p53e3c0 + acc * 4 + 0x4c;
         item = GetMenuItem(0xa);
         if (item) {
-            sp.x = *(float *)&F(0x1b0) + g_f52fa60; sp.y = *(float *)&F(0x1b4) + g_f530390;
+            sp.x = m_menuPos.x + g_f52fa60; sp.y = m_menuPos.y + g_f530390;
             ((sFigSelV *)item)->Begin(-1, sp, 0.5f, 1, 0, 1);
             ((sFigSelV *)item)->AddMiniFig(rec + 0x324);
             ((sFigSelV *)item)->SetCurrMiniFig(0);
@@ -2688,7 +2688,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         }
         item = GetMenuItem(0xb);
         if (item) {
-            sp.x = *(float *)&F(0x1b0) - g_f52f3c8; sp.y = *(float *)&F(0x1b4) - g_f530298;
+            sp.x = m_menuPos.x - g_f52f3c8; sp.y = m_menuPos.y - g_f530298;
             ((sCarSelV *)item)->Begin(-1, sp, 0.5f, 1, 1, 1);
             ((sCarSelV *)item)->AddCar(rec + 0x20);
             ((sCarSelV *)item)->SetCurrCar(0);
@@ -2723,8 +2723,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 0x18); ST(0x24c, 0x1c);              // 0x24c is a slot only this family touches
         item = GetMenuItem(1);
         if (!item) goto TAIL;
-        sp.x = *(float *)&F(0x1b0);                    // [NAMED GAP 25-pos] x-term of the staged pair
-        sp.y = *(float *)&F(0x1b4) + g_f530388;
+        sp.x = m_menuPos.x;                    // [NAMED GAP 25-pos] x-term of the staged pair
+        sp.y = m_menuPos.y + g_f530388;
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, 0x1b, -1, 0.8f, 0, 1);
         fB = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f5303a0;
         f44 = fB;                                      // slot +0x44 is the TAIL line-spacing step
@@ -2736,8 +2736,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 8); ST(0x24c, 0x1c);
         item = GetMenuItem(0);
         if (!item) goto TAIL;
-        sp.x = *(float *)&F(0x1b0);
-        sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;   // 0.06 + 0.1 + 0.06 (measured staging)
+        sp.x = m_menuPos.x;
+        sp.y = m_menuPos.y + f40 + f44 + f40;   // 0.06 + 0.1 + 0.06 (measured staging)
         ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting98, 1, 0.0f);
         f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f52fa10;
         goto TAIL;
@@ -2748,8 +2748,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 9); ST(0x24c, 0x1c);
         item = GetMenuItem(0);
         if (!item) goto TAIL;
-        sp.x = *(float *)&F(0x1b0);
-        sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;
+        sp.x = m_menuPos.x;
+        sp.y = m_menuPos.y + f40 + f44 + f40;
         ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting9c, 2, 0.0f);
         f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f52fa10;
         goto TAIL;
@@ -2765,8 +2765,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, id); ST(0x24c, 0x1c);
         item = GetMenuItem(1);
         if (!item) goto TAIL;
-        sp.x = *(float *)&F(0x1b0);
-        sp.y = *(float *)&F(0x1b4);
+        sp.x = m_menuPos.x;
+        sp.y = m_menuPos.y;
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, (id == 0x23a) ? 0x1b : -1,
                                  (id == 0x23a) ? 0x348 : 0x1b, 0.8f, 0, 1);
         f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f5303a0;
@@ -2776,7 +2776,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         int item, id, slot;
         if (GetRootMenuType() == 0x2d) { sp.x = g_SparkyFoyerMenuPos[0]; sp.y = g_SparkyFoyerMenuPos[1]; }
         else { sp.x = 0.5f; sp.y = 0.45f; }
-        F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
+        m_menuPos = sp;
         { int t = m_saveLoadState;
           id = (t == 2) ? 0x340 : (t == 1) ? 0x83 : 0x119; }
         ST(0x230, id);
@@ -2784,8 +2784,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(slot, 0x1c);
         item = GetMenuItem(1);
         if (!item) goto TAIL;
-        sp.x = *(float *)&F(0x1b0);
-        sp.y = *(float *)&F(0x1b4) + f40 + f34 + f30 + g_f52fb1c;
+        sp.x = m_menuPos.x;
+        sp.y = m_menuPos.y + f40 + f34 + f30 + g_f52fb1c;
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, 0x1b, -1, 0.8f, 0, 1);
         f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f5303a0;
         goto TAIL;
@@ -2796,8 +2796,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 0x83);
         item = GetMenuItem(1);
         if (!item) goto TAIL;
-        sp.x = *(float *)&F(0x1b0);
-        sp.y = *(float *)&F(0x1b4) + f34 + f30 + g_f5303a0;
+        sp.x = m_menuPos.x;
+        sp.y = m_menuPos.y + f34 + f30 + g_f5303a0;
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, -1, -1, 0.8f, 0, 1);
         goto TAIL;
     }
@@ -2816,8 +2816,8 @@ void cMenuManager::CreateMenu(int type, int a1)
             if (buf[0x1a70 / 4] < buf[0x1a6c / 4]) ST(0x230, 0x13f);
             item = GetMenuItem(2);
             if (item) {
-                sp.x = *(float *)&F(0x1b0);
-                sp.y = *(float *)&F(0x1b4) + f40 * g_f52f440 + f34 + f30 + g_f52f3c8;
+                sp.x = m_menuPos.x;
+                sp.y = m_menuPos.y + f40 * g_f52f440 + f34 + f30 + g_f52f3c8;
                 ((sPostRaceV *)item)->Begin(-1, sp);
                 ((cMenuItem *)item)->f1c = 1;
                 ((cMenuItem *)item)->f24 = 1;
@@ -2840,7 +2840,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x2d:
         sp.x = g_SparkyFoyerMenuPos[0]; sp.y = g_SparkyFoyerMenuPos[1];
-        F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
+        m_menuPos = sp;
         ST(0x230, 0x17); ST(0x234, 0x19); ST(0x238, 0x23b);
         goto TAIL;
     case 0x2e: {
@@ -2849,8 +2849,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0x230, 0x19);
         item = GetMenuItem(1);
         if (!item) goto TAIL;
-        sp.x = *(float *)&F(0x1b0);
-        sp.y = *(float *)&F(0x1b4) + f34 + f30 + g_f52fb1c;
+        sp.x = m_menuPos.x;
+        sp.y = m_menuPos.y + f34 + f30 + g_f52fb1c;
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, -1, -1, 0.8f, 0, 1);
         goto TAIL;
     }
@@ -2893,13 +2893,13 @@ TAIL:
     }
     {
         sPoint p;
-        p.x = *(float *)&F(0x1b0);
-        p.y = *(float *)&F(0x1b4);
+        p.x = m_menuPos.x;
+        p.y = m_menuPos.y;
         ((cTextString *)F(0x248))->SetScale(f5c);
         ((cTextString *)F(0x248))->SetPosition(p, 1);
         if (guard >= 0)
             ((cTextString *)F(0x248))->SetColour(g_MenuTitleColours[guard]);
-        p.y = *(float *)&F(0x1b4) + f34;
+        p.y = m_menuPos.y + f34;
         for (int i = 0; i < 5; i++) {
             cTextString *w = (cTextString *)F(0x230 + 4 * i);
             if (*(short *)((char *)w + 4) != 0) { w->SetPosition(p, 1); p.y += f40; }
