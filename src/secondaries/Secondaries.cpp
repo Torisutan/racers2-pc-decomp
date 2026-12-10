@@ -75,15 +75,6 @@ struct cObjCtrlSleepQuery {
 // A racer's per-race state block (racer+0x120) -- only the finished flag (+0x3c) is read here.
 struct sRacerRaceStateView { char _pad00[0x3c]; int finished; };
 struct sRacerFinishView    { char _pad00[0x120]; sRacerRaceStateView *raceState; };
-// gpGameData fields this TU reads. sGameData (GameData.h) models only the name table at +0x04.
-struct sGameDataSettingsView {
-    char  _pad00[0x98];
-    float soundSetting98;            // +0x98 -> sound-system slot 26
-    float soundSetting9c;            // +0x9c -> sound-system slot 8
-    int   soundQuality;              // +0xa0
-    char  _padA4[0x20c - 0xa4];
-    int   numRacersSetting;          // +0x20c (<=2 -> 4 cars, <=4 -> 6, else 8)
-};
 
 // The object at 0x005544a8 is the cMENU manager (`g_menuManager`), NOT the secondary manager -- that one is
 // `g_secondaryManager` @0x00554470 (see CarBuilderManager.h / StoryControl.h / Menu.cpp). This TU previously
@@ -951,10 +942,10 @@ void cSecondaryManager::SetSoundSettings()
     sSndSettingsView *snd;
     float v;                                     // 22m: FLOAT, not int -- see below
     snd = (sSndSettingsView *)cSoundInterface::GetSoundSystem(1);
-    v = ((sGameDataSettingsView *)gpGameData)->soundSetting9c;
+    v = gpGameData->m_soundSetting9c;
     snd->Slot8(v, v);
     snd = (sSndSettingsView *)cSoundInterface::GetSoundSystem(1);
-    v = ((sGameDataSettingsView *)gpGameData)->soundSetting98;
+    v = gpGameData->m_soundSetting98;
     snd->Slot26(v, v);
 }
 
@@ -972,7 +963,7 @@ extern char g_swSoundQuality_53f9c8[];           // 0x0053f9c8 -- the switch str
 // `mov esi,3`.
 void cSecondaryManager::SetSoundQuality()
 {
-    int q = ((sGameDataSettingsView *)gpGameData)->soundQuality;
+    int q = gpGameData->m_soundQuality;
     if (CmdLine_HasArg(g_swSoundQuality_53f9c8))
         q = 3;
     ((sSndSettingsView *)cSoundInterface::GetSoundSystem(1))->Slot5(q);
@@ -1096,9 +1087,9 @@ struct cSecondaryManagerRaceView { int GetNumberOfRacersForANormalRace(); };   /
 //   and the /cars override have no PS2 counterpart; the port keeps the source NAME regardless.
 int cSecondaryManagerRaceView::GetNumberOfRacersForANormalRace()
 {
-    sGameDataSettingsView *g = (sGameDataSettingsView *)gpGameData;
+    sGameData *g = gpGameData;
     int n = 8;
-    int setting = g->numRacersSetting;
+    int setting = g->m_numRacersSetting;
     if (setting <= 2)
         n = 4;
     else if (setting <= 4)

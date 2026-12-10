@@ -75,7 +75,9 @@ struct sGameData {
     //        this+0x1e4 (= +0x130 sGameData + 0xb4); cTextBox::CheckForButtonString / Menu read
     //        gpGameData + player*0xac + 0xb4. Name [inferred].
     sLegoControllerMappings m_mappings[2]; // +0xb4
-    char           _pad20c[0x218 - 0x20c]; // +0x20c
+    int            m_numRacersSetting;     // +0x20c options slider 1; <=2 -> 4 cars, <=4 -> 6, else 8 (GetNumberOfRacersForANormalRace)
+    int            m_i210;                 // +0x210 options slider 2 [meaning TODO]
+    int            m_i214;                 // +0x214 options slider 3 [meaning TODO]
     int            m_i218;                 // +0x218 cGameManager::LoadTrack/LoadFoyer store cRenderer vtable slot 97's result here [meaning TODO]
     int            _unk21c;                // +0x21c
     cTrackLockData m_runtimeTrackLock;     // +0x220 (0x20 bytes)

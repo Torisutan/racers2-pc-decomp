@@ -2311,17 +2311,17 @@ void cMenuManager::CreateMenu(int type, int a1)
             int it; sSliderV *w; int c; String24 nm;
             it = GetMenuItem(3);
             if (it) { w = *(sSliderV **)((char *)gpGameData + 0x20c);
-                c = *(int *)((char *)gpGameData + 0x20c);
+                c = gpGameData->m_numRacersSetting;
                 if (w) w->Begin(0x398, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
                                 0.111345f, &nm, 0x399, 0, 0.3f); }
             it = GetMenuItem(3);
             if (it) { w = *(sSliderV **)((char *)gpGameData + 0x210);
-                c = *(int *)((char *)gpGameData + 0x210);
+                c = gpGameData->m_i210;
                 if (w) w->Begin(0x20d, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
                                 0.111345f, &nm, 0x20f, 1, 0.3f); }
             it = GetMenuItem(3);
             if (it) { w = *(sSliderV **)((char *)gpGameData + 0x214);
-                c = *(int *)((char *)gpGameData + 0x214);
+                c = gpGameData->m_i214;
                 if (w) w->Begin(0x20d, *(sPoint *)gpGameData, (float)(c - 1) * 0.111111f,
                                 0.25f, &nm, 0x20f, 2, 0.3f); }
             it = GetMenuItem(3);
