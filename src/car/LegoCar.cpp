@@ -3208,7 +3208,7 @@ void cLegoCar::InitialiseObject()
     // bottom-tested four-trip loop like phase 2's, but with the index spilled to a frame slot.
     for (wheelIdx = 0; wheelIdx < 4; wheelIdx++) {
         sCarKindDesc *d = (sCarKindDesc *) this->kindDescriptor;  // 0x0044209C, one load per iteration
-        char *wheel = (char *) this->wheels[wheelIdx];            // 0x004420A2 `[ebp+ebx*4+1C0h]`
+        cLegoWheel *wheel = this->wheels[wheelIdx];            // 0x004420A2 `[ebp+ebx*4+1C0h]`
         int n = d->kindId;                                        // 0x004420A9
         float u, v;
 
@@ -3253,12 +3253,12 @@ void cLegoCar::InitialiseObject()
         // Retail order: the direction triple to wheel+0x2A0..0x2A8, then the three scalars into
         // wheel+0x294/0x298/0x29C, and only THEN the same triple to the globals -- the globals are the
         // last use of `dir`, and they keep the value from the LAST iteration only.
-        *(Vector *) (wheel + 0x2A0) = dir;               // 0x004421E8..0x004421ED
-        *(float *) (wheel + 0x294) = u;                  // 0x004421F6  (the +0x294 group is WHEEL
+        wheel->m_dir2a0 = dir;               // 0x004421E8..0x004421ED
+        wheel->m_f294 = u;                  // 0x004421F6  (the +0x294 group is WHEEL
                                                         // relative -- ESI = wheels[wheelIdx], see the
                                                         // citation-void note at include/LegoCar.h:152)
-        *(int *) (wheel + 0x298) = rec298;               // 0x00442200
-        *(float *) (wheel + 0x29C) = v;                  // 0x00442207
+        wheel->m_i298 = rec298;               // 0x00442200
+        wheel->m_f29c = v;                  // 0x00442207
         *(Vector *) 0x0056E0CC = dir;                    // 0x0044220A..0x00442215
 
         ((cWheelNotifyVT *) wheel)->postLinkNotify();    // 0x0044221F `call [edx+10h]`
@@ -3290,13 +3290,13 @@ void cLegoCar::InitialiseObject()
         if (bodyRan == 1) {
             if (*(int *) this->kindDescriptor <= 8) {
                 if (((cRendererVT *) gpRenderer)->UsesShadowVolumes() == 1) {   // 0x004422CF +0x190
-                    ((cRenderObject *) *(void **) (wheel + 0x48))
+                    wheel->m_renderObject
                         ->SetShadowable(1, 0, 1);         // 0x004422E0 -> 0x004AA260
                 }
             }
             if (racer->CanHaveShield() == 1) {   // 0x004422EB -> 0x0044B060
                 gTheGameManager.AddToShieldAnimator(      // 0x004422FF -> 0x0045E930
-                    *(cRenderObject **) (wheel + 0x48), 0.0f);
+                    wheel->m_renderObject, 0.0f);
             }
         }
 
@@ -3306,24 +3306,24 @@ void cLegoCar::InitialiseObject()
         // WROTE (`test al,8` at 0x00442339 / 0x00442324, with the branch taken only after the store at
         // 0x0044233B / 0x00442326). So the inner test is on the new value and there is no second load.
         // Both arms merge into the SAME tail at 0x00442340 (`or eax,2000000h` + store).
-        *(int *) (wheel + 0xF4) = -4;                     // 0x00442304
-        unsigned int wf = *(unsigned int *) (wheel + 0x08);   // 0x00442319
+        *(int *) ((char *) wheel + 0xF4) = -4;                     // 0x00442304
+        unsigned int wf = wheel->m_objControl;   // 0x00442319
         if (*(int *) this->kindDescriptor > 8) {          // 0x0044230E..0x0044231C, re-read
             if ((wf & 8u) == 0) {                         // 0x0044232D..0x00442335
                 wf |= 8u;
-                *(unsigned int *) (wheel + 0x08) = wf;    // 0x0044233B
+                wheel->m_objControl = wf;    // 0x0044233B
                 if ((wf & 8u) == 0) {                     // 0x00442339/0x0044233E -- re-test of the
                     wf |= 0x02000000u;                    //   register, not of the field
-                    *(unsigned int *) (wheel + 0x08) = wf; // 0x00442345
+                    wheel->m_objControl = wf; // 0x00442345
                 }
             }
         } else {
             if (wf & 8u) {                                // 0x0044231E..0x00442320
                 wf &= ~8u;
-                *(unsigned int *) (wheel + 0x08) = wf;    // 0x00442326
+                wheel->m_objControl = wf;    // 0x00442326
                 if ((wf & 8u) == 0) {                     // 0x00442324/0x00442329
                     wf |= 0x02000000u;
-                    *(unsigned int *) (wheel + 0x08) = wf; // 0x00442345 (the shared tail)
+                    wheel->m_objControl = wf; // 0x00442345 (the shared tail)
                 }
             }
         }
