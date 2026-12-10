@@ -13,6 +13,7 @@
 #include "Object.h"            // cObject::SetFading (0x004a3120)
 #include "Spinner.h"           // cSpinner::CalculateRotationQuat (0x004d7460) -- cSpinnerEvent::Execute's tail-jump target
 #include "ScreenFades.h"      // cEffectScreenFades::ScreenFade 0x00478dd0 (dead-alias repoint, plan row 25)
+#include "SecondaryEffectsManager.h"
 #include "CameraShaker.h"     // cEffectCameraShaker::StartGlobalShake 0x0046ff90 (camera-shake repoint)
 
 // 0x0053e3c0 is gpRaceData (attested; see include/GameData.h). Was `int *g_cameraStateTable` here -- a
@@ -229,7 +230,7 @@ void cMobilePositionEvent::Execute()
 // cScreenFadeEvent::Execute()  (OG 0x00480c80, 0x15 bytes) — dialogue mgr (@0x5544a0)->+0x58; args @+0x10, 0.
 void cScreenFadeEvent::Execute()
 {
-    ((cEffectScreenFades *)((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader)->ScreenFade(m_fade, 0);
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(m_fade, 0);
 }
 
 // cSmokeEvent::Execute()  (OG 0x00480f70, 0x15 bytes) — dialogue mgr (@0x55449c)->+0x58; arg = field@+0x10 + 0x58.

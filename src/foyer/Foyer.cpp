@@ -2,6 +2,8 @@
 // PS2 oracle: foyer.cpp. See include/Foyer.h for layout/anchors. Backend: base.
 
 #include "Foyer.h"
+#include "SecondaryEffectsManager.h"
+#include "ScreenFades.h"
 #include "StoryControl.h"   // canonical cStoryManager (GetFoyerTarget @0x411d40) + g_storyMgr @0x554484
 #include "LegoRacer.h"      // cLegoRacer::FreezePlayer 0x004496a0 (the foyer racer @+0x64)
 #include "EventList.h"      // cEventList (IsRunning 0x004801c0 / Activate 0x0047fa00 / GetEventList 0x0047f990)
@@ -30,7 +32,7 @@ void cFoyerManager::DoScreenFade(int state)
 {
     m_state = 3;
     m_stateParam = state;
-    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(3, gFadeTime);
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(3, gFadeTime);
 }
 
 // cFoyerManager::QuitFoyer()  (OG 0x0043aab0, 0x07 bytes) — tail-call a fade-to-quit.
@@ -226,7 +228,7 @@ void cFoyerManager::Begin()
     // `mov ecx,[eax+58h]`, where we chain both loads through ECX -- is INERT. 72.0%, 12 vs 13, same
     // FIRST DIVERGENCE. VC6 folds the local away (the 43s corollary: naming a value it can prove
     // changes nothing). Do not retry.
-    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(2, gFadeTime);
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, gFadeTime);
 }
 
 // cPositionalObj::GetObjectSize()  (OG 0x0040ed40; PS2 cPositionalObj::GetObjectSize) -- the object size.

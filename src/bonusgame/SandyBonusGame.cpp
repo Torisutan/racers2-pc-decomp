@@ -302,6 +302,7 @@ void cSandyBonusGame::StateDrivingWithPassenger(float dt)
 }
 
 #include "Foyer.h"          // cFadeHost / cEventTarget host g_fadeHost @0x5544a0 (fader @+0x58, FireScreenFade)
+#include "SecondaryEffectsManager.h"   // cSecondaryEffectsManager::m_effect -> cEffectScreenFades::ScreenFade
 #include "ScriptedEvents.h" // cEventTarget::FireScreenFade (0x00478dd0)
 #include "NPCText.h"        // cNPCTextManager + g_npcTextMgr @0x554490 (StartNPCText id-overload 0x0045ffb0)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
@@ -327,7 +328,7 @@ void cSandyBonusGame::StatePickingUp(float dt)
         if (timer > g_zero_534750) {
             if (m_pickupEvent != 0) {
                 m_pickupEvent->Activate(racer, 1);
-                ((cEffectScreenFades *)((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader)->ScreenFade(1, 0);
+                gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(1, 0);
                 int idx = f1f8;
                 gTheGameManager.m_npcTextMgr->StartNPCText(g_sandyPickupNpcType[idx], idx + 0x121, g_7pt5_534758, 0);
                 MakeThePassengerSitDown();
@@ -345,7 +346,7 @@ void cSandyBonusGame::StatePickingUp(float dt)
         if (m_pickupEvent->IsRunning() == 0) {
             racer->FreezePlayer(0);
             f200 = 1;
-            ((cEffectScreenFades *)((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader)->ScreenFade(2, 0);
+            gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 0);
         } else {
             PutThePassengerInTheTaxi();
         }
@@ -372,7 +373,7 @@ void cSandyBonusGame::StateDroppingOff(float dt)
         if (timer > g_zero_534750) {
             if (m_dropOffEvent != 0) {
                 m_dropOffEvent->Activate(racer, 1);
-                ((cEffectScreenFades *)((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader)->ScreenFade(1, 0);
+                gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(1, 0);
                 int idx = f1f8;
                 gTheGameManager.m_npcTextMgr->StartNPCText(g_sandyPickupNpcType[idx], 0x128, g_4_53475c, 0);
                 MakeThePassengerStandUpAgain();
@@ -394,7 +395,7 @@ void cSandyBonusGame::StateDroppingOff(float dt)
             racer->FreezePlayer(0);
             f200 = 0;
             RemoveMinifigAndUpdateScore();
-            ((cEffectScreenFades *)((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader)->ScreenFade(2, 0);
+            gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 0);
         } else {
             PutThePassengerByTheStopSign();
         }

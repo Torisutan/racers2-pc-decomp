@@ -51,6 +51,9 @@ extern cSecondaryManager *g_secondaryManager;                        // 0x005544
 // two names, costing THREE symbols (the global plus a duplicate mangled name for the same method:
 // cEffectScreenFades::ScreenFade and cFader::DoFade are one function). Unified 2026-07-30 (alias collapse).
 #include "Foyer.h"   // cFadeHost / cFader + g_fadeHost @0x005544a0 (fader @+0x58, DoFade 0x00478dd0)
+#include "GameControl.h"
+#include "SecondaryEffectsManager.h"
+#include "ScreenFades.h"
 // g_npcTextMgr @0x00554490 comes from NPCText.h (included above).
 
 #include "EventList.h"   // cEventList god-object spine (this TU owns the runtime methods)
@@ -261,7 +264,7 @@ int cEventList::UpdateObject(float dt)
     case 1:
         Start();
         m_state = 2;
-        g_fadeHost->fader->DoFade(2, 0.0f);
+        gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 0.0f);
         return 1;
     case 2:
         return ProcessStateActive(dt);
@@ -747,7 +750,7 @@ void cEventList::DeActivate()
 
         int finish = m_finish;
         if (finish == 1 || finish == 3 || m_fadeOnEnd != 0)
-            g_fadeHost->fader->DoFade(2, 0);
+            gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 0);
 
         if (m_restoreRacer != 0) {
             unsigned int *pf = &m_racer->m_mobile->m_objControl;
@@ -860,7 +863,7 @@ void cEventList::SetSpeed(float speed)
         m_linkers[i2]->SetVelocity(m_linkerSpeed[i2] * m_speed);
         i2++;
     } while (i2 < 2);
-    ((cEffectScreenFades *)g_fadeHost->fader)->m_speed = speed;   // cFader is the older name of 0x00478dd0's class
+    gTheGameManager.m_secondaryFxMgr->m_effect->m_speed = speed;
 }
 
 // cEventList::StartSplineLinker(int, cGeneralMobile*, cSpline*, int, float)  (OG 0x00480140, 95B; PS2

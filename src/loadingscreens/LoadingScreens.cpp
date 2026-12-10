@@ -9,6 +9,8 @@
 // `mov ecx,[0x554488]`. (Aliased at other TUs as g_overlayTexMgr / g_overlayTexMgr — same slot.)
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr @0x00554488
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "SecondaryEffectsManager.h"
+#include "ScreenFades.h"
 
 // cLoadingScreensManager::cLoadingScreensManager()  (OG 0x004338c0, 0x22 bytes; PS2 0x0036db90) — zero the
 // header (@+0=0, @+8/@+0xc=0), set the mode/handle @+4 = -1, and clear the 18-entry cOverlay* array @+0x50
@@ -97,7 +99,7 @@ void cLoadingScreensManager::Begin(int mode)
     else
         m_screen = gpRaceData->m_world;
 
-    ((cFadeHost *)gTheGameManager.m_secondaryFxMgr)->fader->DoFade(0, 0.0f);
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(0, 0.0f);
 
     m_progress = 0.0f;
     m_elapsed = 0.0f;
