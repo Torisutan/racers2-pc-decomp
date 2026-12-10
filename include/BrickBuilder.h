@@ -30,7 +30,7 @@ struct cBrickSub {
     virtual void v5() {} virtual void v6() {}
     virtual void ShutDownObject();         // slot 7 (+0x1c)
 };
-extern "C" void DestroyALegoBrick(void *brick);   // 0x004042a0 cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject*) [DONE base]
+// (cLegoBrickUtils::DestroyALegoBrick 0x004042a0 is declared in include/LegoBrickUtils.h.)
 
 // A cLegoBrickObject receiver view (the bricks the manager owns). Only the methods reached from this TU are
 // declared (masked-reloc thiscalls). Brick state-flags word lives @brick+0x8.

@@ -21,7 +21,7 @@ struct cCarDisplayChildV {
     virtual void ShutDownObject();       // slot 7  (+0x1c)
 };
 
-extern "C" void DestroyALegoBrick(void *brick);   // 0x004042a0 (cLegoBrickUtils::DestroyALegoBrick)
+#include "LegoBrickUtils.h"   // cLegoBrickUtils::DestroyALegoBrick 0x004042a0
 
 // cCarDisplay::ShutDown()  (OG 0x0046a4a0, 0x5e bytes) -- tear the display down in three stages.
 //
@@ -42,7 +42,7 @@ void cCarDisplay::ShutDown()
         }
 
     for (int k = 35; k >= 0; k--)
-        DestroyALegoBrick(m_bricks[k]);
+        cLegoBrickUtils::DestroyALegoBrick(m_bricks[k]);
     cMemorySystem *mem = cMemorySystem::GetMemorySys();
     mem->FreeMemory(m_bricks);
 }

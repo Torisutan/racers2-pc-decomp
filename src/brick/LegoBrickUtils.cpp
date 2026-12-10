@@ -10,16 +10,17 @@
 // is what the OG does too -- it is a __cdecl free function, not a member.
 // Found by tools/audit_obj_split.py --by-owner.
 
-#include "BrickBuilder.h"   // cBrickSub (the vtable view the body calls through)
+#include "BrickBuilder.h"
+#include "LegoBrickUtils.h"   // cLegoBrickUtils::DestroyALegoBrick
+#include "LegoBricks.h"       // cLegoBrickObject (virtual ShutDownObject slot 7, virtual dtor slot 0)
 
 // cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject*)  (OG 0x004042a0, 0x1a bytes; __cdecl) — shut the brick
-// down (vtable slot 7) then delete it (vtable slot 0 scalar-deleting dtor). The unconditional ShutDownObject
+// down (vtable slot 7) then delete it (virtual dtor via `delete`, i.e. ??_G with 1). The unconditional ShutDownObject
 // call precedes the null-check, matching the OG (which derefs the brick before testing it).
-extern "C" void DestroyALegoBrick(void *brick)
+void cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject *brick)
 {
-    ((cBrickSub *)brick)->ShutDownObject();
-    if (brick != 0)
-        ((cBrickSub *)brick)->ScalarDtor(1);
+    brick->ShutDownObject();
+    delete brick;
 }
 
 // ---------------------------------------------------------------------------------------------

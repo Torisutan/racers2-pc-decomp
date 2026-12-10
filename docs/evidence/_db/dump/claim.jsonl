@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-10T23:52:38", "2026-12-11T02:22:38"]
+["hdr:BrickBuilder.h", "lead", null, "2026-12-10T23:52:10", "2026-12-11T02:22:10"]
+["hdr:LegoBrickUtils.h", "lead", null, "2026-12-10T23:52:13", "2026-12-11T02:22:13"]
+["src/brick/LegoBrickUtils.cpp", "lead", null, "2026-12-10T23:52:06", "2026-12-11T02:22:06"]
+["src/builder/CarDisplay.cpp", "lead", null, "2026-12-10T23:52:17", "2026-12-11T02:22:17"]
