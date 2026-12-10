@@ -176,8 +176,8 @@ void cGameManager::DestroyWorld()
     cd.a = 0;
     cd.b = 0;
     g_controlInterface->ReadController(this, &cd, 0, 1);
-    cSoundInterface::GetSoundSystem(1)->UpdateSound(0xffffffff);
-    cSoundInterface::GetSoundSystem(1)->vp20(0);
+    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(-1);
+    cSoundInterface::GetSoundSystem(1)->FlushCache(0);
 }
 
 // cGameManager::DestroyFoyer()  (OG 0x00409880, 0xc1 bytes; PS2 0x2ba800) -- tear down the foyer world:
@@ -268,7 +268,7 @@ void cGameManager::DestroyTrack()
         }
     }
 
-    cSoundInterface::GetSoundSystem(1)->UpdateSound(0xffffffff);
+    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(-1);
 
     m_hudMgr->ShutDownObject();   // ShutDownObject
     delete m_hudMgr;
@@ -562,7 +562,7 @@ void cGameManager::SetHumanInputRecorded(cLegoRacer *racer, int recorded)
 // Tail-call the sound interface's Stop method (vtable +0x60) on the singleton.
 void cGameManager::StopMusic()
 {
-    cSoundInterface::GetSoundSystem(1)->Stop();
+    cSoundInterface::GetSoundSystem(1)->CdStopTrack();
 }
 
 // cGameManager::AssignController(cLegoRacer*)  (OG 0x00409fc0, 0x1f bytes; PS2 0x2bb2a0) -- give the
@@ -685,16 +685,6 @@ struct cVideoInterface {
     static cVideoInterface *GetVideoPlayer();                      // 0x0049a390
 };
 
-// The sound system's first four slots. include/SoundInterface.h already models this object, but only
-// from slot 7 up, and slot 2's RESULT IS TESTED here -- so this is a .cpp-local view rather than a
-// retype of a header six directories wide (34q/34x/34z/35f). Positional names, as the header uses.
-struct cGCSoundSlots {
-    virtual void vp00();
-    virtual void vp01();          // slot 1 (+0x04)
-    virtual int  vp02();          // slot 2 (+0x08) -- status; the OG branches on the return
-    virtual void vp03();          // slot 3 (+0x0c)
-};
-
 // cGameManager::PlayBootVideos()  (OG 0x0040a440, 0xf5 bytes, BARE `ret` at 0x0040a534 then ELEVEN
 // `90`; PS2 PlayBootVideos__12cGameManagerFv @0x002BB950) -- play the three boot splash movies.
 //
@@ -718,9 +708,9 @@ void cGameManager::PlayBootVideos()
     paths[0] = g_brickDirName553888;
     Fn40a600(paths, 0);
 
-    cGCSoundSlots *snd = (cGCSoundSlots *)cSoundInterface::GetSoundSystem(1);
-    if (snd->vp02() == 0)
-        snd->vp01();
+    cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
+    if (snd->IsSuspended() == 0)
+        snd->Suspend();
 
     cVideoInterface *player = cVideoInterface::GetVideoPlayer();
     sFileName path;
@@ -733,7 +723,7 @@ void cGameManager::PlayBootVideos()
     static cGameLoopTimeController s_timer(0);
     s_timer.ResetTimer(0);
 
-    snd->vp03();
+    snd->Restore();
 }
 
 // cGameManager::SetCamerasActive()  (OG 0x004095b0, 0x21 bytes; PS2 0x2ba3f0) -- activate each of the

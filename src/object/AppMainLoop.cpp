@@ -83,7 +83,7 @@ afterEditor:;
     }
 
     void *hSound = TimeBar_Start(String24("Update Sound Time"));
-    cSoundInterface::GetSoundSystem(1)->UpdateSound(g_frameCounter);
+    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(g_frameCounter);
     TimeBar_Stop(hSound);
 
     g_pauseMode.UpdatePauseMode();

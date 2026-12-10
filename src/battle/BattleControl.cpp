@@ -52,7 +52,7 @@ void cBattleManager::RestartBattle()
 {
     EndBattle(0);
     m_state = 0;
-    cSoundInterface::GetSoundSystem(1)->vp20(2);   // slot 20: restart the music (mode 2)
+    cSoundInterface::GetSoundSystem(1)->FlushCache(2);   // slot 20
 }
 
 // cBattleManager::QuitBattle()  (OG 0x00406960, 0x1b bytes)

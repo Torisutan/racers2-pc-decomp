@@ -460,7 +460,7 @@ void cBonusGameManager::Restart()
     // MSVC take its one-instruction bitwise shortcut (`mov eax,[m]` / `push eax`) and skip the FPU.
     double fadeTime = g_1_534558;
     gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, (float)fadeTime);
-    cSoundInterface::GetSoundSystem(1)->vp20(2);
+    cSoundInterface::GetSoundSystem(1)->FlushCache(2);
     stateTimer = 0.0f;
     m_dropTimer = 0.0f;
     f74 = 0;

@@ -130,7 +130,7 @@ void cPauseMode::UpdatePauseMode()
 
     static cGameLoopTimeController s_timer(0);
 
-    cSoundInterface::GetSoundSystem(1)->UpdateSound(g_frameCounter);
+    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(g_frameCounter);
 }
 
 void cPauseMode::SetTimeBlock(float dt)
