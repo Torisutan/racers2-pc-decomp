@@ -36,7 +36,7 @@ Byte-identical: **35.5 %** of game functions `###########...................`
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-10)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 49 / 3 / 46
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 49 / 3 / 45
 - PS2 functions paired with their PC counterpart: 3,406 of 5,646 (60.3 %)
 
 <details><summary>Per source file</summary>

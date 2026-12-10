@@ -1747,7 +1747,7 @@ void cLegoCar::SetFeedback(float amount)
                 int last = i_290;
                 if (g_tick549bb8 - last > 3) {
                     gTheGameManager.m_collisionSfxMgr->StartCollSFX(i_2cc,
-                                                       (Vector *)((char *)this + 0x78),
+                                                       &m_pos,
                                                        f_2c8);
                     last = g_tick549bb8;
                 }
