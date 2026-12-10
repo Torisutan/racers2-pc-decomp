@@ -2191,22 +2191,9 @@ void cLegoCar::RepairChassis(float hp)
 // esi,eax / mov edi,&d1 / rep movsd`, which is the OG's assignment shape verbatim. So the statics
 // below must keep this declaration order, and their types must carry a destructor.
 
-// sCarDirName -- [INFERRED] TU-local view of the nine 128-byte directory-name statics this function
-// lazily constructs (.bss 0x0056D2F0 / 478 / 530 / 5B0 / 630 / 6D8 / 878 / 8F8 and 0x0056E1D8).
-// The CANONICAL type is sDirectoryName (include/FileName.h:40, `char path[128]`, ctors 0x004A2360
-// default and 0x004A2320 const char*, both DONE at src/file/FileSupportGeneric.cpp:1080ff).
-// WHY A VIEW AND NOT THE CANONICAL CLASS: the OG registers an atexit thunk per static, which needs a
-// USER-DECLARED destructor, and include/FileName.h declares none for sDirectoryName. Adding one is a
-// spine edit with a measured 41-TU / 31-goldens-dir / 738-golden closure
-// (docs/evidence/_audit/header-gate-map-2026-10-16.md) and the standing decision for this header
-// family is the view/raw-offset idiom -- so the destructor is added HERE and the disagreement is
-// recorded instead of silently patched. TODO(spine): attest whether the real type has a destructor.
-struct sCarDirName {
-    char path[128];              // +0x00  sizeof 0x80 -- the `mov ecx,20h` copies
-    sCarDirName();               // 0x004A2360 (declared-only; == canonical sDirectoryName())
-    sCarDirName(const char *s);  // 0x004A2320 (declared-only; == canonical ...(...,const char*))
-    ~sCarDirName() {}            // EMPTY on purpose -> the registered atexit thunk is a lone `ret`
-};
+// The nine .vag path statics are sFileName (include/FileName.h: ctors 0x004A2360 / 0x004A2320 and the
+// empty destructor whose atexit thunk is a lone `ret`). Was the TU-local view sFileName until 2026-12-10.
+#include "FileName.h"
 
 // ---- POD size handles used to SPELL the OG's struct copies ------------------------------
 // Plain int/char arrays, so a copy is a compiler-emit (mov ecx,N / rep movsd) and NOT a ctor call.
@@ -2665,9 +2652,9 @@ void cLegoCar::InitialiseObject()
         // Two more function-local statics on the SAME guard byte 0x0056D528, so declaration order
         // still fixes the bits: these take 0x02 (object 0x0056D8F8) and 0x04 (0x0056D530). Both are
         // DEFAULT-constructed (0x004A2360, not the char* ctor) and both register an empty atexit
-        // thunk (0x00442580 / 0x00442570), which is why the type carries a destructor -> sCarDirName.
-        static sCarDirName s_dirRevPath;            // guard 0x02 -> object 0x0056D8F8
-        static sCarDirName s_dirIdlePath;           // guard 0x04 -> object 0x0056D530
+        // thunk (0x00442580 / 0x00442570), which is why the type carries a destructor -> sFileName.
+        static sFileName s_dirRevPath;            // guard 0x02 -> object 0x0056D8F8
+        static sFileName s_dirIdlePath;           // guard 0x04 -> object 0x0056D530
 
         // ---- 0x00440FFF..0x0044115A  switch B: this car's engine-sound path pair ----
         // Dispatches on this->stateSelector (+0x228), the value switch A just wrote, through the
@@ -2679,36 +2666,36 @@ void cLegoCar::InitialiseObject()
         // call at 0x0044115A -- so the two assignments really are one common tail, not per-arm code.
         switch (this->stateSelector) {
         case 0:
-            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\2strrev.vag");   // engines/looped/2strrev.vag
-            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\2stidle.vag");   // engines/looped/2stidle.vag
+            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\2strrev.vag");   // engines/looped/2strrev.vag
+            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\2stidle.vag");   // engines/looped/2stidle.vag
             break;
         case 1:
-            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\smaldrev.vag");   // smaldrev.vag
-            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\smaldidl.vag");   // smaldidl.vag
+            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\smaldrev.vag");   // smaldrev.vag
+            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\smaldidl.vag");   // smaldidl.vag
             break;
         case 2:
-            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\revpet1.vag");   // revpet1.vag
-            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag
+            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\revpet1.vag");   // revpet1.vag
+            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag
             break;
         case 3:
-            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\revpet2.vag");   // revpet2.vag
-            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag -- SAME literal
+            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\revpet2.vag");   // revpet2.vag
+            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag -- SAME literal
                                                     // address as case 2 (0x005428C8); retail reuses
                                                     // the string, keep the repeat.
             break;
         case 4:
-            s_dirRevPath  = sCarDirName("Game Data\\sounds\\mars\\ufo02.vag");   // mars/ufo02.vag
-            s_dirIdlePath = sCarDirName("Game Data\\sounds\\mars\\blueeng.vag");   // mars/blueeng.vag
+            s_dirRevPath  = sFileName("Game Data\\sounds\\mars\\ufo02.vag");   // mars/ufo02.vag
+            s_dirIdlePath = sFileName("Game Data\\sounds\\mars\\blueeng.vag");   // mars/blueeng.vag
             break;
         case 5:
-            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\landyat.vag");   // landyat.vag
-            s_dirIdlePath = sCarDirName("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // car effects/looped/gravel.vag
+            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\landyat.vag");   // landyat.vag
+            s_dirIdlePath = sFileName("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // car effects/looped/gravel.vag
             break;
         default:
-            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\bigdrev.vag");   // bigdrev.vag  -- the `ja` arm
+            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\bigdrev.vag");   // bigdrev.vag  -- the `ja` arm
                                                     // at 0x00441008, so this body covers selector 6 AND
                                                     // every out-of-range value.
-            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\bigdidle.vag");   // bigdidle.vag
+            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\bigdidle.vag");   // bigdidle.vag
             break;
         }
 
@@ -2720,14 +2707,14 @@ void cLegoCar::InitialiseObject()
         // repeat: guard-0x80 (0x0056D478) and second-byte bit-0x01 (0x0056D878) take the SAME
         // literal 0x005426F4 "newbrick.vag" but are TWO distinct objects -- a second object, not a
         // second name.
-        static sCarDirName s_dirGravel("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // guard 0x08 -> 0x0056D2F0
-        static sCarDirName s_dirRageLoop("Game Data\\sounds\\engines\\looped\\rageloop.vag"); // guard 0x10 -> 0x0056D630
-        static sCarDirName s_dirRageBoom("Game Data\\sounds\\engines\\looped\\rageboom.vag"); // guard 0x20 -> 0x0056D5B0
-        static sCarDirName s_dirPitSHum("Game Data\\sounds\\common\\pitshum.vag");  // guard 0x40 -> 0x0056E1D8
-        static sCarDirName s_dirNewBrick("Game Data\\sounds\\front end\\newbrick.vag"); // guard 0x80 -> 0x0056D478
-        static sCarDirName s_dirNewBrick2("Game Data\\sounds\\front end\\newbrick.vag");// byte 0x0056E1D0 bit 0x01 ->
+        static sFileName s_dirGravel("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // guard 0x08 -> 0x0056D2F0
+        static sFileName s_dirRageLoop("Game Data\\sounds\\engines\\looped\\rageloop.vag"); // guard 0x10 -> 0x0056D630
+        static sFileName s_dirRageBoom("Game Data\\sounds\\engines\\looped\\rageboom.vag"); // guard 0x20 -> 0x0056D5B0
+        static sFileName s_dirPitSHum("Game Data\\sounds\\common\\pitshum.vag");  // guard 0x40 -> 0x0056E1D8
+        static sFileName s_dirNewBrick("Game Data\\sounds\\front end\\newbrick.vag"); // guard 0x80 -> 0x0056D478
+        static sFileName s_dirNewBrick2("Game Data\\sounds\\front end\\newbrick.vag");// byte 0x0056E1D0 bit 0x01 ->
                                                     // 0x0056D878 (0x00441249..0x00441272)
-        static sCarDirName s_dirDelete("Game Data\\sounds\\front end\\delete.vag");   // byte 0x0056E1D0 bit 0x02 ->
+        static sFileName s_dirDelete("Game Data\\sounds\\front end\\delete.vag");   // byte 0x0056E1D0 bit 0x02 ->
                                                     // 0x0056D6D8, "front end/delete.vag"
 
         // ---- 0x004412A1..0x00441C15  PHASE 6: the nine sound-spawn records ----
