@@ -50,14 +50,14 @@ struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24
 // cObject — engine object base. +0x04 packs order/type, parent @+0x40, render @+0x48, physics @+0x54.
 struct cObject {
     // vptr @+0x00 (cObject is polymorphic: retail vtable 0x00535240, slot 0 = ??_G 0x004534e0).
-    int            m_order;     // +0x04  (hierarchy order; >>8 = object type)
-    int            m_field08;   // +0x08  (flags; include/Object.h: m_objControl)
-    int            m_field0c;   // +0x0c  saved control word (include/Object.h: m_objSavedControl)
-    String24       m_name;      // +0x10  own name (include/Object.h: m_objName)
-    String24       m_parentName;// +0x28  parent name (include/Object.h: m_objParentName)
-    cObject       *m_parent;    // +0x40
-    sInitCObject  *m_init;      // +0x44  spawn descriptor (include/Object.h: m_objInit)
-    cRenderObject *renderObj;   // +0x48
+    int            m_objType;     // +0x04  (hierarchy order; >>8 = object type)
+    int            m_objControl;   // +0x08  (flags; include/Object.h: m_objControl)
+    int            m_objSavedControl;   // +0x0c  saved control word (include/Object.h: m_objSavedControl)
+    String24       m_objName;      // +0x10  own name (include/Object.h: m_objName)
+    String24       m_objParentName;// +0x28  parent name (include/Object.h: m_objParentName)
+    cObject       *m_objParent;    // +0x40
+    sInitCObject  *m_objInit;      // +0x44  spawn descriptor (include/Object.h: m_objInit)
+    cRenderObject *m_renderObject;   // +0x48
     unsigned char  m_occlState; // +0x4c  ctor 0xff; start of the block passed to the occlusion determiner
     unsigned char  m_occl4d;    // +0x4d
     unsigned short m_occl4e;    // +0x4e
@@ -106,7 +106,7 @@ struct cObjLinkView {
 // CORRESPONDENCE against Object Control.cpp; see include/Object.h for the full attestation.
 void cObject::LinkToOcclusion(cOcclusionDeterminer *det)
 {
-    char *ro = (char *)renderObj;
+    char *ro = (char *)m_renderObject;
     if (ro != 0) {
         char *sub = *(char **)(ro + 8);
         if (sub != 0) {
@@ -135,7 +135,7 @@ void cObject::LinkToParent(cObject *parent, int flag)
         if (m_physics->IsActive(0) != 0 && parent->m_physics != 0)
             m_physics->LinkToParentPhysics((cAtomPhysics *)parent->m_physics, flag);
     }
-    m_parent = parent;
+    m_objParent = parent;
     if (flag == 0)
         ((cObjLinkView *)this)->OnLink();
 }
@@ -147,10 +147,10 @@ void cObject::LinkToParent(cObject *parent, int flag)
 void cObject::UnlinkFromParent(int flag)
 {
     if (m_physics != 0) {
-        if (m_physics->IsActive(0) != 0 && m_parent->m_physics != 0)
+        if (m_physics->IsActive(0) != 0 && m_objParent->m_physics != 0)
             m_physics->UnlinkFromParentPhysics(flag);
     }
-    m_parent = 0;
+    m_objParent = 0;
     if (flag == 0)
         ((cObjLinkView *)this)->OnUnlink();
 }
@@ -164,7 +164,7 @@ extern void CollisionSystemDelete(int &collisionObjRef);   // FUN_004b9870
 // body's collision object (+0x08) through the collision system.
 void cObject::ShutDownObject()
 {
-    if (renderObj != 0 && m_physics != 0 && renderObj->m_model != 0) {
+    if (m_renderObject != 0 && m_physics != 0 && m_renderObject->m_model != 0) {
         int collisionObj = m_physics->m_field08;
         if (collisionObj != 0)
             CollisionSystemDelete(collisionObj);
@@ -199,18 +199,18 @@ struct cPhysicsInitView {
 void cObject::InitialiseObject()
 {
     gObjectsNeedOccluding = 1;
-    unsigned int flags = (unsigned int)m_field08;
+    unsigned int flags = (unsigned int)m_objControl;
     int bVar1 = 1;
     if ((flags & 0x800000) == 0x800000) {
         bVar1 = 0;
-        m_field08 = m_field0c;
+        m_objControl = m_objSavedControl;
     } else {
-        m_field0c = (int)flags;
+        m_objSavedControl = (int)flags;
     }
     if (m_physics != 0)
         ((cPhysicsInitView *)m_physics)->OnInit();
     cModel *model;
-    if (renderObj != 0 && m_physics != 0 && (model = renderObj->m_model) != 0) {
+    if (m_renderObject != 0 && m_physics != 0 && (model = m_renderObject->m_model) != 0) {
         if (bVar1) {
             int collisionObj = CollisionSystemAdd(model->m_collShell, m_physics);
             m_physics->m_field08 = collisionObj;
@@ -220,14 +220,14 @@ void cObject::InitialiseObject()
             UpdateCollObjectPosition();
         }
     }
-    m_parent = 0;
-    if (m_parent == 0 && m_parentName.d[0] != 0) {
-        cObject *parent = EnsureGetcObject(m_parentName, 1, 0);
+    m_objParent = 0;
+    if (m_objParent == 0 && m_objParentName.d[0] != 0) {
+        cObject *parent = EnsureGetcObject(m_objParentName, 1, 0);
         LinkToParent(parent, 0);
     }
-    m_field08 |= 0x800000;
-    if (m_field08 & 1)
-        m_field08 &= 0xfffffffe;
+    m_objControl |= 0x800000;
+    if (m_objControl & 1)
+        m_objControl &= 0xfffffffe;
 }
 
 void operator delete(void *p);  // 0x004a41b0
@@ -236,8 +236,8 @@ void operator delete(void *p);  // 0x004a41b0
 // The object's own `this` is only used to fetch renderObj (dead-this forwarder). PS2 twin 0x216590.
 void cObject::SetFading(int fade)
 {
-    if (renderObj != 0)
-        renderObj->SetFading(fade);
+    if (m_renderObject != 0)
+        m_renderObject->SetFading(fade);
 }
 
 // cObject::StoreSubFrameState(const Vector&, const Quaternion&)  (OG FUN_004a3010, 0x21 bytes; PS2 0x2163e0;
@@ -246,8 +246,8 @@ void cObject::SetFading(int fade)
 // this virtual is invoked); `this` is saved in esi because both forwards read renderObj (+0x48).
 void cObject::StoreSubFrameState(const Vector &pos, const Quaternion &rot)
 {
-    renderObj->SetPosition(pos);
-    renderObj->SetOrientation(rot);
+    m_renderObject->SetPosition(pos);
+    m_renderObject->SetOrientation(rot);
 }
 
 // The engine's global "is-shutting-down" gate (a Meyers-singleton @0x578c70 reached via FUN_004a3ed0);
@@ -333,7 +333,7 @@ void cObjectList::ValidatePhysicalAndCollidables()
                     g_collideCount++;
                 }
             }
-            int type = obj->m_order >> 8;
+            int type = obj->m_objType >> 8;
             if (collidable || type == 3 || type == 4 || type == 5 || type == 6 || type == 0xe) {
                 g_activeList[g_activeCount] = obj;
                 g_activeCount++;
@@ -422,7 +422,7 @@ void cObjectList::AddObjectToList(const cObject *obj)
     if ((int)gObjectCount > 0) {
         cObject **p = gObjectList;
         do {
-            if ((unsigned)(*p)->m_order > (unsigned)obj->m_order)
+            if ((unsigned)(*p)->m_objType > (unsigned)obj->m_objType)
                 break;
             i++;
             p++;
@@ -493,9 +493,9 @@ void cObjectList::PrepareFrameObjects()
     if (i < gObjectCount) {
         do {
             cObject *obj = gObjectList[i];
-            if (obj->m_field08 & 1) {
+            if (obj->m_objControl & 1) {
                 cAppC *app = (cAppC *)cApplication::GetApp();
-                app->vtbl->Slot4(app, &((cObject *)obj)->m_name);
+                app->vtbl->Slot4(app, &((cObject *)obj)->m_objName);
                 ((cFrameObj *)obj)->Relink();
             }
             i++;
@@ -524,17 +524,17 @@ void cObjectList::ReInitialiseAllObjects()
             cFrameObj *obj = (cFrameObj *)gObjectList[i];
             if (obj->IsReinitable() != 0) {
                 int ok = 1;
-                if ((((cObject *)obj)->m_field08 & 1) != 0)
+                if ((((cObject *)obj)->m_objControl & 1) != 0)
                     ok = 0;
-                if ((((cObject *)obj)->m_field08 & 0x800000) == 0)
+                if ((((cObject *)obj)->m_objControl & 0x800000) == 0)
                     ok = 0;
-                if ((((cObject *)obj)->m_field08 & 0x400000) == 0 && ok != 0) {
+                if ((((cObject *)obj)->m_objControl & 0x400000) == 0 && ok != 0) {
                     // The OG reloads the flags word here (a redundant read the compiler kept across the
                     // `&& ok` branch); a volatile read reproduces that reload exactly (MSVC otherwise CSEs
                     // it with the condition read -- invariant across all 5 backends). Behaviour is identical.
-                    unsigned int g = *(volatile unsigned int *)&((cObject *)obj)->m_field08;
+                    unsigned int g = *(volatile unsigned int *)&((cObject *)obj)->m_objControl;
                     if ((g & 1) != 1)
-                        ((cObject *)obj)->m_field08 = (int)((g & 0xfffffffe) ^ 1);
+                        ((cObject *)obj)->m_objControl = (int)((g & 0xfffffffe) ^ 1);
                 }
             }
             i++;
@@ -545,9 +545,9 @@ void cObjectList::ReInitialiseAllObjects()
     if ((int)gObjectCount > 0) {
         do {
             cFrameObj *obj = (cFrameObj *)gObjectList[i];
-            if ((((cObject *)obj)->m_field08 & 1) != 0 && obj->IsReinitable() != 0) {
+            if ((((cObject *)obj)->m_objControl & 1) != 0 && obj->IsReinitable() != 0) {
                 cAppC *app = (cAppC *)cApplication::GetApp();
-                app->vtbl->Slot4(app, &((cObject *)obj)->m_name);
+                app->vtbl->Slot4(app, &((cObject *)obj)->m_objName);
                 obj->Relink();
             }
             i++;
@@ -579,7 +579,7 @@ void cObjectList::BroadcastFrameNotify(void *frame)
         unsigned int n = gObjectCount;
         do {
             cObject *obj = *p;
-            unsigned int flags = obj->m_field08;
+            unsigned int flags = obj->m_objControl;
             if ((((flags >> 2) & 4) | (flags & 4)) == 0)
                 ((cFrameObj *)obj)->FrameNotify(frame);
             p++;
@@ -616,7 +616,7 @@ void cObjectList::ShutDownAllObjects()
         do {
             unsigned int prevCount = count;
             cObject *obj = gObjectList[i];
-            if ((obj->m_field08 & 0x400000) == 0) {
+            if ((obj->m_objControl & 0x400000) == 0) {
                 ((cObjShutdownView *)obj)->ShutDown();
                 count = gObjectCount;
             }
@@ -679,9 +679,9 @@ void cObjectList::EnsureHeirarchyOrder()
     }
     do {
         cObject *obj = gObjectList[i];
-        cObject *parent = obj->m_parent;
+        cObject *parent = obj->m_objParent;
         int k;
-        if (parent != 0 && (unsigned)parent->m_order <= (unsigned)obj->m_order) {
+        if (parent != 0 && (unsigned)parent->m_objType <= (unsigned)obj->m_objType) {
             if (i >= 1) {
                 for (int j = 0; j < i; j++)
                     if (gObjectList[j] == parent)
@@ -772,7 +772,7 @@ cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
     if (i < gObjectCount) {
       do {
         cObject *obj = gObjectList[i];
-        const char *name = obj->m_name.d;
+        const char *name = obj->m_objName.d;
         int off = (int)((const char *)&key - name);
         int j = 0;
         do {
@@ -786,7 +786,7 @@ cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
         } while (j < 0x18);
         if (layer == 0)
             return obj;
-        if (layer->IsLayerOn((unsigned char)((unsigned int)obj->m_field08 >> 5)))
+        if (layer->IsLayerOn((unsigned char)((unsigned int)obj->m_objControl >> 5)))
             return obj;
     next:
         i++;
@@ -810,26 +810,26 @@ cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
 // +0x0c -- the OG order. The former `+0x3c = 0` store was not in the OG (0x004a2e20 stores +0x40/+0x44/
 // +0x48 only; PS2 0x00215d50 agrees) and is dropped.
 cObject::cObject(int objType, sInitCObject *init, void *physics)
-    : m_order(objType), m_field08(0), m_field0c(0)
+    : m_objType(objType), m_objControl(0), m_objSavedControl(0)
 {
-    m_parent = 0;
-    m_init = 0;
-    renderObj = 0;
+    m_objParent = 0;
+    m_objInit = 0;
+    m_renderObject = 0;
     m_occlState = 0xff;
     m_occl4d = 0;
     m_occl4e = 0;
     m_occlRadius = 2147483648.0f;   // 2^31 (OG: mov [ebp+50h],4F000000h)
     m_physics = (cPhysics *)physics;
     if (init != 0) {
-        m_init = init;
+        m_objInit = init;
         ((cObjectControl *)init)->AdjustStateForGame();
-        m_field08 = init->ctl;
-        m_name = init->name;
-        m_parentName = init->owner;
+        m_objControl = init->ctl;
+        m_objName = init->name;
+        m_objParentName = init->owner;
     }
-    unsigned int f = (unsigned int)m_field08;
+    unsigned int f = (unsigned int)m_objControl;
     if ((f & 1) != 1)
-        m_field08 = (int)((f & 0xfffffffe) ^ 1);
+        m_objControl = (int)((f & 0xfffffffe) ^ 1);
     cObjectList::GetpObjList()->AddObjectToList(this);
 }
 
