@@ -5,8 +5,44 @@
 #include "Overlay.h"         // sOverlayProps + cOverlay + cBGRA + cOverlayManager::GetOverlay (0x4b33b0)
 #include "ArrayConstruct.h"  // ArrayConstruct (0x401020) + TrivialElementCtor (0x409190)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "Maths.h"         // PI -- this compiland's private pi slot (0x005301c8) feeds the 2*PI initializer
 
 extern cOverlayManager gOverlayMgr;   // 0x00655228 (per-TU extern, as in BuilderCommon/DemoMode/MenuItems)
+
+// =============================================================================================
+// Menu Box.cpp load-time scalars: the first SEVEN of the seventeen dynamic initializers in the run
+// 0x00417a10..0x00417cf0 (each body has its compiler-generated 5-byte `jmp` thunk 0x10 below it).
+// Each writes ONE dword; Menu Box.cpp has no 4-byte (object,local) entry in LR2.MAP, so every name
+// here is an ADDRESS-ANCHORED PLACEHOLDER [inferred]. They run at load time because every operand is a
+// float OBJECT, not a literal (VC6 does not fold a float const).
+//
+// DECLARATION ORDER IS LOAD-BEARING: 0x00417ab0/0x00417ae0/0x00417b10 read the destinations of earlier
+// initializers, and VC6 emits (and the CRT runs) them in definition order. Shapes are the ledger's:
+//   0x00417a10 fld [pi 0x005301c8] / fadd st,st / fstp [0x005611c0]
+//   0x00417a30 fld [0x005301d4]=0.5f / fmul [0x0052fa14]=0.15f / fstp [0x00561170]
+//   0x00417a60 fld [0x005301d4] / fmul [0x005301d8]=0.35f / fstp [0x0056118c]
+//   0x00417a90 mov eax,[0x005301d4] / mov [0x005611d0],eax  (a float copy -> integer mov/mov)
+//   0x00417ab0 fld [0x005611d0] / fsub [0x00561170] / fstp [0x00561188]
+//   0x00417ae0 fld [0x00561188] / fsub [0x0056118c] / fstp [0x005611a0]
+//   0x00417b10 fld [0x005611a0] / fsub [0x0056118c] / fstp [0x005611b0]
+// 0x005301d4 / 0x005301d8 sit next to this TU's pi slot (0x005301c8), i.e. in this compiland's own
+// .rdata: file-local consts, like PI. 0x0052fa14 is the shared pooled 0.15f literal.
+// Ported 2026-12-09 from Shank-Mods/racers2 (menupanel.cpp, reference only), rewritten to this tree's rules.
+const float g_twoPi5611c0 = PI + PI;           // 0x005611c0  2*PI, no consumer beyond the run [inferred]
+const float g_half5301d4 = 0.5f;               // 0x005301d4  [inferred]
+const float g_pt35_5301d8 = 0.35f;             // 0x005301d8  [inferred]
+float g_flt561170 = g_half5301d4 * 0.15f;      // 0x00561170  = 0.075f  (init 0x00417a30)
+// Operand order is measured, not cosmetic: VC6 loads the RIGHT operand of this object*object product
+// first, so `0.35f * 0.5f` is what yields the OG's fld [0.5f] / fmul [0.35f] (reloc_target_check).
+float g_flt56118c = g_pt35_5301d8 * g_half5301d4;   // 0x0056118c  = 0.175f  (init 0x00417a60)
+// 0x005611d0 -- .bss dword copied straight into cMenuBox::timer (+0x60, a float) by Fn418230. The OG moves
+// it with mov/mov, which is exactly what VC6 /O2 emits for a plain float-to-float copy.
+float g_flt5611d0 = g_half5301d4;              // 0x005611d0  = 0.5f    (init 0x00417a90)
+float g_flt561188 = g_flt5611d0 - g_flt561170;  // 0x00561188  = 0.425f  (init 0x00417ab0)
+// 0x005611a0 -- copied into cMenuBox::timer by all three Begin arms (mov/mov, as above). The PS2 twin
+// stores the immediate 0x3e800000 (0.25f) there, which is exactly this initializer's value.
+float g_flt5611a0 = g_flt561188 - g_flt56118c;  // 0x005611a0  = 0.25f   (init 0x00417ae0)
+float g_flt5611b0 = g_flt5611a0 - g_flt56118c;  // 0x005611b0  = 0.075f  (init 0x00417b10)
 
 // cOverlay view: only Free() is reached from here (masked reloc to cOverlay::Free 0x004b2e00).
 struct cMBOverlay { void Free(); };
@@ -375,11 +411,6 @@ cMenuBox::cMenuBox()
     } while (n < 9);
 }
 
-// 0x005611d0 -- .bss dword copied straight into cMenuBox::timer (+0x60, a float). The OG moves it with
-// mov/mov, which is exactly what VC6 /O2 emits for a plain float-to-float copy (measured 03.12.2026:
-// `timer = g_flt5611d0` byte-matches), so it is typed float. Address-named; TODO name it when a writer turns up.
-extern float g_flt5611d0;   // 0x005611d0
-
 // cMenuBox::Fn418230()  (OG 0x00418230, 0x26 bytes) -- PC-ONLY: the PS2 twin inlines this whole body,
 // so there is no oracle name and the header's placeholder stands. Guard on the mode at +0x4c:
 // -1 means "no box", so do nothing; otherwise mark +0x54 active, and for a non-zero mode also latch
@@ -396,13 +427,6 @@ void cMenuBox::Fn418230()
         SetUpShrinkGrow(1);
     }
 }
-
-// 0x005611a0 -- the SIBLING of g_int5611d0 above: same +0x60 destination field, same integer mov/mov
-// (`mov edx,[0x5611a0]` / `mov [esi+0x60],edx`), so it is modelled as an int for the same reason. The
-// PS2 twin stores the immediate 0x3e800000 (== 0.25f) here, so this dword almost certainly holds 0.25f
-// on PC too -- but the PC build reads it from memory, and a mov/mov is what the source must produce.
-// TODO name it once a writer turns up; nothing in the tree or the oracle attests it.
-extern int g_int5611a0;   // 0x005611a0
 
 // cMenuBox::Begin(eMenuBoxMode mode, void *arg)  (OG 0x00417e40, 0x188 bytes; PS2 0x00318a30, 420B)
 // -- open the box in one of three modes, then hand the resulting (grab, param) pair to GrabOverlays and
@@ -439,7 +463,7 @@ void cMenuBox::Begin(int mode, void *arg)
                              *(sPoint *)((char *)this + 0xf0),
                              *(sPoint *)((char *)this + 0x100),
                              *(int *)((char *)this + 0x94));
-        *(int *)((char *)this + 0x60) = g_int5611a0;
+        timer = g_flt5611a0;
         *(int *)((char *)this + 0x54) = 3;
         SetUpShrinkGrow(3);
         grab = 1;
@@ -456,7 +480,7 @@ void cMenuBox::Begin(int mode, void *arg)
                              *(sPoint *)((char *)this + 0xf0),
                              *(sPoint *)((char *)this + 0x100),
                              *(int *)((char *)this + 0x94));
-        *(int *)((char *)this + 0x60) = g_int5611a0;
+        timer = g_flt5611a0;
         *(int *)((char *)this + 0x54) = 3;
         SetUpShrinkGrow(3);
         grab = 1;
@@ -483,7 +507,7 @@ void cMenuBox::Begin(int mode, void *arg)
                              *(sPoint *)((char *)this + 0xf0),
                              *(sPoint *)((char *)this + 0x100),
                              *(int *)((char *)this + 0x94));
-        *(int *)((char *)this + 0x60) = g_int5611a0;
+        timer = g_flt5611a0;
         *(int *)((char *)this + 0x54) = 3;
         SetUpShrinkGrow(3);
         param = *(int *)((char *)this + 0xe4);

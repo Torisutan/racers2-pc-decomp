@@ -20,6 +20,16 @@ extern cCinematicCamera *g_cinematicDefault;   // 0x0056fa88
 extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
 extern float g_two52f8a4;   // 0x0052f8a4 (= 2.0f); the shot-timer bump in UpdateShotObjectStatic
 
+// The three class-scope world axes (declared in CinematicOperator.h). Each is a ctor-initialised Vector,
+// so VC6 emits one load-time initializer per object, in definition order: 0x0045c5a0 / 0x0045c5d0 /
+// 0x0045c600 (three `mov dword [obj+k],imm32` + ret, 0x1f bytes; jmp thunk 0x10 below each). They follow
+// this TU's shared-header constant cluster (0x0045c4a0..0x0045c570, not reconstructed here) and precede
+// m_ClearShot / m_pNULLCam (0x0045c630 / 0x0045c650). 2026-12-09 Shank-Mods/port1; values match
+// Shank-Mods/racers2 (reference only).
+Vector cCinematicOperator::WORLD_FORWARD_VECTOR(0.0f, 0.0f, 1.0f);   // 0x0056fb18
+Vector cCinematicOperator::WORLD_RIGHT_VECTOR(1.0f, 0.0f, 0.0f);     // 0x0056fa90
+Vector cCinematicOperator::WORLD_UP_VECTOR(0.0f, 1.0f, 0.0f);        // 0x0056fb28
+
 // sCinematicShot::sCinematicShot()  (PS2 __ct__14sCinematicShotFv @0x27a0b0 / PC 0x45c660). Field-init ctor:
 // mode=10, f38=16.0f, rest zeroed; +0x04 and +0x10 deliberately left uninitialised (the PS2 body skips them).
 sCinematicShot::sCinematicShot()

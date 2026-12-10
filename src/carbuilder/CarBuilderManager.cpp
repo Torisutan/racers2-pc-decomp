@@ -43,13 +43,25 @@ float CarDisplayInfo[76] = {
 // of PointAtThereFromHere in UpdateCameras 0x00469c50 -- so those two PC slots are almost certainly the
 // UpDir twins. Binding is still [inferred] (no PC names exist), so no rename here: see queue
 // rename-updir-candidates.
-Vector TopDownCameraLookOffsetDisplay;   // 0x00571470
-Vector TopDownCameraOffset;              // 0x00571488
-Vector CarBuilderCarPosition;            // 0x00571498  <- stub 0x004674f0
-Vector ThreeDCameraTargetOffset;         // 0x005714c8  <- stub 0x00467670
-Vector ThreeDCameraCircleCentre;         // 0x005714d8  <- stub 0x00467640
-Vector TopDownCameraLookOffsetBuild;     // 0x005715c0  <- stub 0x004675b0
-Vector CarDisplayCarPosition;            // 0x005715e8  <- stub 0x00467760
+//
+// 2026-12-09 (Shank-Mods/port1): the seven camera stubs 0x00467580..0x00467670 + 0x00467730 are now
+// reconstructed as the ctor-initialised Vectors below (each body: three `mov dword [obj+k],imm32` + ret,
+// 0x1f bytes, with its 5-byte jmp thunk 0x10 below). DEFINITION ORDER = STUB ORDER: VC6 emits one
+// initializer per object in definition order. Still TODO, and they must be inserted ABOVE this run in stub
+// order when done (which renumbers the _$E labels pinned on these rows -- re-pin with verify_tu):
+// 0x00467420 scalar, 0x00467450, 0x00467490 sPoint, 0x004674c0 NowhereVec, 0x004674f0 CarBuilderCarPosition,
+// 0x00467520/0x00467550 byte grids; and after it 0x004676a0/d0/0x00467700 (PI scalars), 0x00467760
+// CarDisplayCarPosition, 0x00467790 CarBuilderAmbLightCol. The two UpDir names follow the ledger rows and
+// the MAP order argument above; binding stays [inferred]. Values match Shank-Mods/racers2 (reference only).
+Vector CarBuilderCarPosition;            // 0x00571498  <- stub 0x004674f0 (TODO)
+Vector CarDisplayCarPosition;            // 0x005715e8  <- stub 0x00467760 (TODO)
+Vector TopDownCameraOffset(0.0f, 34.0f, 0.0f);             // 0x00571488  <- stub 0x00467580
+Vector TopDownCameraLookOffsetBuild(-0.2f, 0.0f, 0.4f);    // 0x005715c0  <- stub 0x004675b0
+Vector TopDownCameraLookOffsetDisplay(0.0f, 0.0f, 0.0f);   // 0x00571470  <- stub 0x004675e0
+Vector TopDownCameraUpDir(-1.0f, 0.0f, 0.0f);              // 0x005714b8  <- stub 0x00467610 [inferred binding]
+Vector ThreeDCameraCircleCentre(0.0f, 5.0f, 0.0f);         // 0x005714d8  <- stub 0x00467640
+Vector ThreeDCameraTargetOffset(0.0f, 2.0f, 0.0f);         // 0x005714c8  <- stub 0x00467670
+Vector ThreeDCameraUpDir(0.0f, 1.0f, 0.0f);                // 0x005715d0  <- stub 0x00467730 [inferred binding]
 
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::GetBrickScale/GetBrickOriIndex/GetBrickOffset
 #include "BuilderCommon.h"  // cScrollingMenu (the menu @+0x490) + sScrollingMenuItem

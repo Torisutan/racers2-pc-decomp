@@ -13,6 +13,15 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
+// cEffectsManager::cEffectsManager(sInitEffectsManager*)  (OG 0x00470c80, 0x27; PS2
+// __15cEffectsManagerP19sInitEffectsManager) -- build the cObject base as a category-9 object with no physics,
+// then the compiler stores this class's vptr (0x00532c88). The sub-effect pointers are left for
+// InitialiseObject. 2026-12-09 Shank-Mods/port1 (shape matches Shank-Mods/racers2, reference only).
+cEffectsManager::cEffectsManager(sInitEffectsManager *init)
+    : cObject(eObjType(9), (sInitCObject *)init, 0)
+{
+}
+
 // cEffectsManager::~cEffectsManager()  (OG dtor 0x00470cd0: reset vtbl + tail-call cObject::~cObject; the
 // auto-emitted scalar deleting destructor ??_G is at 0x00470cb0). Trivial.
 cEffectsManager::~cEffectsManager() {}

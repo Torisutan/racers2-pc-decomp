@@ -147,6 +147,18 @@ void *cRegisterLaser::MakeGameObj(int version, void *initData)
     return 0;
 }
 
+// The file-scope registry object for "cLaserEffect"'s class name "cLaser" (string @0x005478f0) and its
+// load-time initializer (OG 0x00478ba0, 0x1a; jmp thunk 0x00478b90) -- the inlined ctor: push the name,
+// `mov ecx,<object>`, call cClassRegistration's ctor 0x004bd200, store this class's vtable (0x00532ff8).
+// It sits right after MakeGameObj, at the end of this TU's .text. 2026-12-09 Shank-Mods/port1; shape
+// matches Shank-Mods/racers2 (reference only).
+inline cRegisterLaser::cRegisterLaser()
+    : cClassRegistration((char *)"cLaser")
+{
+}
+
+cRegisterLaser gRegisterLaser;   // 0x005726c8
+
 // cLaserEffect::Render()  (OG 0x00478770, 0x33 bytes) -- draw every ring the effect owns.
 //
 // SIZE RE-DERIVED: `ret` at 0x004787a2, padding from 0x004787a3 -- exactly 0x33.

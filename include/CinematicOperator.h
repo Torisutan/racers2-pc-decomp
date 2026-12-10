@@ -105,6 +105,13 @@ struct cCinematicOperator {
     void  InitShotObjectStatic();               // 0x0045c920
     void  InitShotPathObject();                 // 0x0045c9e0
     float GetBoundingRadius(const cAtomPhysics *p);   // 0x0045d460
+
+    // Class-scope world axes (PS2-attested cCinematicOperator::WORLD_*_VECTOR, PS2 .rodata 0x0038A548..).
+    // On PC they are ctor-initialised .bss Vectors, written at load time by CinematicOperator.cpp's
+    // initializers 0x0045c5a0 / 0x0045c5d0 / 0x0045c600 (defined there, in that order).
+    static Vector WORLD_FORWARD_VECTOR;   // 0x0056fb18  (0, 0, 1)
+    static Vector WORLD_RIGHT_VECTOR;     // 0x0056fa90  (1, 0, 0)
+    static Vector WORLD_UP_VECTOR;        // 0x0056fb28  (0, 1, 0)
 };
 
 // Compile-time layout checks (VC6-safe negative-array form).

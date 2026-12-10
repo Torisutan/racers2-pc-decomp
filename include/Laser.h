@@ -72,7 +72,12 @@ typedef char _chk_laser_size[(sizeof(cLaserEffect) == 0xc8) ? 1 : -1];
 // `__ct__12cLaserEffectFP10sInitLaser` in the call tree (it is the caller); the PS2 sizes are decisive
 // (cRegisterLaser::MakeGameObj 0x38 bytes vs cRegisterLightSpot::MakeGameObj 0x1E4 -- our PC function is
 // 0x25); and the ctor at 0x00478110 body-confirms FIELD FOR FIELD against the cLaserEffect twin.
-struct cRegisterLaser {
+// 2026-12-09 (Shank-Mods/port1): now a real cClassRegistration subclass (as cRegisterReverbInit /
+// cRegisterFlare), so the file-scope `gRegisterLaser` and its load-time initializer (0x00478ba0) can be
+// expressed. MakeGameObj therefore overrides the base's slot-1 virtual (mangled UAE, codegen unchanged).
+#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+struct cRegisterLaser : cClassRegistration {
+    cRegisterLaser();
     void *MakeGameObj(int version, void *initData);   // 0x00478b60  new(0xc8) + cLaserEffect ctor
 };
 

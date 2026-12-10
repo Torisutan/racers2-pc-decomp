@@ -52,6 +52,38 @@ cGeneralStatic::~cGeneralStatic()
 #include "Maths.h"   // Quaternion / Vector / Matrix
 #include "InitGeneralStatic.h"   // sInitGeneralStatic (+0x34 atomPhysics, +0x5c modelFile)
 
+// cRegisterGenStatic / cRegisterMergedGenStatic -- the object-registry factory objects for "cGeneralStatic"
+// and "cMergedGeneralStatic". Each load-time initializer is the inlined ctor (26 bytes: push the class-name
+// string, `mov ecx,<object>`, call the cClassRegistration base ctor 0x004bd200, store this class's vtable),
+// the same shape as cRegisterFlare (src/flare/cFlare.cpp). Definition order = initializer order:
+// 0x004a3e10 (thunk 0x004a3e00) then 0x004a3e40 (thunk 0x004a3e30). The two vtables differ (0x0053533c /
+// 0x0053534c), so they are two classes. cRegisterGenStatic::MakeGameObj (0x004a3e60, 0x47) is declared only.
+// 2026-12-09 Shank-Mods/port1; shape matches Shank-Mods/racers2 (reference only).
+#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+
+struct cRegisterGenStatic : cClassRegistration {
+    cRegisterGenStatic();
+    void *MakeGameObj(int version, void *initData);   // 0x004a3e60; NOT YET WRITTEN
+};
+
+inline cRegisterGenStatic::cRegisterGenStatic()
+    : cClassRegistration((char *)"cGeneralStatic")
+{
+}
+
+struct cRegisterMergedGenStatic : cClassRegistration {
+    cRegisterMergedGenStatic();
+    void *MakeGameObj(int version, void *initData);   // NOT YET LOCATED / WRITTEN
+};
+
+inline cRegisterMergedGenStatic::cRegisterMergedGenStatic()
+    : cClassRegistration((char *)"cMergedGeneralStatic")
+{
+}
+
+cRegisterGenStatic gRegisterGenStatic;               // 0x00578c18
+cRegisterMergedGenStatic gRegisterMergedGenStatic;   // 0x00578c38
+
 // 08.12.2026: rewritten on the real bases. The PS2 twin 0x302f10 is exactly cObject(type, init, this) +
 // the inline cAtomPhysics(this, &init->atomPhysics) + CreateRenderObject(init->modelFile, pos, quat, 0)
 // (0x004aa410, PS2-attested). PS2 fetches pos/quat through GetPosition()/GetQuaternion(); the PC passes the

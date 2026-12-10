@@ -30,7 +30,9 @@ struct cFireworkE     { void Update(); void Render(); void ShutDownA(); void Shu
 // A real cObject subclass (PS2 InitialiseObject__15cEffectsManagerFv calls InitialiseObject__7cObjectFv on
 // `this` and tests the cObject control word): the four overrides fill the cObject slots 4/6/7/12, named
 // objSlotN after the spine convention (Object.h: the real names are the base's non-virtual views).
+struct sInitEffectsManager;   // PS2 ctor arg type; layout not reconstructed (passed straight to cObject)
 struct cEffectsManager : cObject {
+    cEffectsManager(sInitEffectsManager *init);   // 0x00470c80
     cEffectChild  *carSmoke;            // +0x58
     cEffectWind   *wind;                // +0x5c
     cEffectChild  *sparkles;            // +0x60

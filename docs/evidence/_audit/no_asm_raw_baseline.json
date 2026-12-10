@@ -72,8 +72,8 @@
    "OFFSET": 13
   },
   "src/memory/Memory.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 1
+   "CHARARITH": 6,
+   "OFFSET": 4
   },
   "src/menu/Menu.cpp": {
    "ADDR": 1,
@@ -82,7 +82,7 @@
   },
   "src/menu_box/MenuBox.cpp": {
    "CHARARITH": 8,
-   "OFFSET": 46
+   "OFFSET": 43
   },
   "src/minifigs/Minifigs.cpp": {
    "CHARARITH": 2,

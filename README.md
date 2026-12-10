@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-10 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **17.4 %** of game code bytes `#####.........................`  
-Byte-identical: **34.5 %** of game functions `##########....................`
+Byte-identical: **17.5 %** of game code bytes `#####.........................`  
+Byte-identical: **35.5 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,492 (34.5 %) | 183,768 (17.4 %) |
+| Byte-identical with the original | 2,561 (35.5 %) | 184,720 (17.5 %) |
 | Reimplemented, accepted near-match | 94 | 24,397 |
 | Written, not yet byte-identical | 680 | 318,541 |
-| Not yet written | 3,949 | 529,920 |
+| Not yet written | 3,880 | 528,968 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-10)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 636
-- PS2 functions paired with their PC counterpart: 3,406 of 5,646 (60.3 %)
+- PS2 functions paired with their PC counterpart: 3,406
 
 <details><summary>Per source file</summary>
 
@@ -75,7 +75,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/builder/CarDisplay.cpp` | 2/3 | 30.2 % |
 | `src/camera/Camera.cpp` | 27/35 | 31.2 % |
 | `src/camera/CinematicCamera.cpp` | 6/9 | 26.6 % |
-| `src/camera/CinematicOperator.cpp` | 21/30 | 45.2 % |
+| `src/camera/CinematicOperator.cpp` | 27/36 | 46.8 % |
 | `src/camera/CinematicSpline.cpp` | 2/2 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 4/4 | 100.0 % |
 | `src/car/Car.cpp` | 12/12 | 100.0 % |
@@ -83,7 +83,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 17/26 | 40.7 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 11/15 | 20.5 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 20/25 | 33.7 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 34/39 | 36.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 11/15 | 47.4 % |
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 14/15 | 87.9 % |
@@ -118,7 +118,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/dinput/ForceEffect.cpp` | 7/8 | 89.1 % |
 | `src/effects/CarSmoke.cpp` | 3/3 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 9/9 | 100.0 % |
-| `src/effects/EffectsManager.cpp` | 6/6 | 100.0 % |
+| `src/effects/EffectsManager.cpp` | 7/7 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 4/9 | 17.2 % |
 | `src/effects/FlareFX.cpp` | 6/8 | 43.6 % |
 | `src/effects/Skidmark.cpp` | 8/10 | 90.7 % |
@@ -149,17 +149,18 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamedata/CarLockData.cpp` | 25/28 | 86.0 % |
 | `src/gamedata/GameData.cpp` | 2/2 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 12/12 | 100.0 % |
-| `src/genstatic/GenStatic.cpp` | 3/4 | 28.3 % |
+| `src/genstatic/GenStatic.cpp` | 7/8 | 40.4 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
 | `src/hud/Hud.cpp` | 28/32 | 77.0 % |
-| `src/hud/HudMap.cpp` | 1/3 | 0.4 % |
+| `src/hud/HudMap.cpp` | 3/5 | 2.4 % |
 | `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 16/17 | 92.9 % |
-| `src/laser/Laser.cpp` | 8/9 | 60.7 % |
+| `src/laser/Laser.cpp` | 10/11 | 62.0 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 3/5 | 33.5 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 17/17 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 5/7 | 46.4 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 19/19 | 100.0 % |
+| `src/legomessages/LegoObjectMessages.cpp` | 26/26 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 15/17 | 37.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 5/5 | 100.0 % |
@@ -180,7 +181,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
-| `src/menu_box/MenuBox.cpp` | 12/16 | 30.1 % |
+| `src/menu_box/MenuBox.cpp` | 26/30 | 35.0 % |
 | `src/menu_items/MenuItems.cpp` | 36/46 | 48.7 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 1/1 | 100.0 % |
