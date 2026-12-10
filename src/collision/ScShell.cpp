@@ -365,17 +365,17 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     // [ebx] at 0x004d8525, again at 0x004d8583 and again at 0x004d8794. Caching it in a local makes
     // VC6 keep it live across the six calls in this function, which costs a fourth saved register --
     // push ebp at 0x004d8583 against the OG's three pushes -- and shifts the whole body.
-    *(int *)((char *)this + 0x94) = 0;
-    if (*(cCollisionShell **)this != 0) {
-        if ((*(unsigned int *)((char *)this + 0x88) & 0x80000000u) != 0) {
-            *(int *)((char *)this + 0x94) = 0;
+    m_score = 0;
+    if (m_shell != 0) {
+        if (m_isRay) {
+            m_score = 0;
         } else {
-            if (*(int *)((char *)*(cCollisionShell **)this + 0x08) != 0)
-                *(int *)((char *)this + 0x94) = 100000000;
-            if (*(int *)((char *)*(cCollisionShell **)this + 0x04) != 0)
-                *(int *)((char *)this + 0x94) += 100000;
-            *(int *)((char *)this + 0x94) += *(int *)((char *)*(cCollisionShell **)this + 0x14);
-            *(int *)((char *)this + 0x94) += *(int *)((char *)*(cCollisionShell **)this + 0x18) * 8;
+            if (m_shell->m_shape.m_terrain != 0)
+                m_score = 100000000;
+            if (m_shell->m_shape.m_tree != 0)
+                m_score += 100000;
+            m_score += m_shell->m_shape.m_numSpheres;
+            m_score += m_shell->m_shape.m_numBoxes * 8;
         }
     }
 
@@ -436,11 +436,11 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     *(sRayBound *)((char *)*(cCollisionShell **)this + 0x1c) = fr.bound;
 
     // PS2 inlines what PC keeps out-of-line: both of these are already byte-DONE in this file.
-    if (*(int *)((char *)this + 0x44) != -1) {
+    if (m_partInfo.tag != -1) {
         Disable();                                // 0x004d8110
         Enable();                                 // 0x004d8150
     }
-    *(unsigned int *)((char *)this + 0x88) |= 0x80000000u;
+    m_isRay = 1;
 }
 
 // File-scope constant initialiser (OG 0x004d78a0, 0xf bytes) -- fld [0x00536b94] / fadd st(0),st(0) /
