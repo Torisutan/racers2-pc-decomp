@@ -2155,8 +2155,8 @@ void cMenuManager::ModeInitialise(int mode)
     *(int *)&props.rest[10] = 1;
     props.layer = 8;
 
-    F(0x268) = (int)gOverlayMgr.GetOverlay(props);
-    ((cOverlay *)F(0x268))->SetVisibility(0);
+    m_overlay = gOverlayMgr.GetOverlay(props);
+    m_overlay->SetVisibility(0);
 }
 
 // ============================================================================================
@@ -2166,10 +2166,9 @@ void cMenuManager::ModeInitialise(int mode)
 // 0x2c0c, 3011 insns, 49 cases 0x00..0x30, tables AFTER body, 305 direct + 3 vtable calls).
 // eMenuType enumerator names are NOT attested (planck9 TODO-2) -> numeric cases, do not invent names.
 // ============================================================================================
-#define TX(o)     (*(cTextString **)&F(o))                       // this-relative cTextString* slot
-#define ST(o, id) TX(o)->SetText((id), 0, 0.0f)                  // the 181-site SetText idiom
-#define STC(o, p) TX(o)->SetText((unsigned char *)(p), 0, 0.0f)  // SetText(uchar*,int,float) 0x4b3b70
-#define CAT(o, p) TX(o)->CatText((unsigned char *)(p), 1)        // CatText(uchar*,int) 0x4b3d00
+#define ST(i, id) m_text[i]->SetText((id), 0, 0.0f)            // the 181-site SetText idiom (m_text[] = +0x230..)
+#define STC(i, p) m_text[i]->SetText((unsigned char *)(p), 0, 0.0f)  // SetText(uchar*,int,float) 0x4b3b70
+#define CAT(i, p) m_text[i]->CatText((unsigned char *)(p), 1)        // CatText(uchar*,int) 0x4b3d00
 #define POS_ST(px, py) { sp.x = (px); sp.y = (py); m_menuPos = sp; }
 // NOTE the parameter names: with (x, y) the preprocessor also rewrote sp.x / sp.y in the body
 // (sp.(0.5f) = ...) -- MSVC6 reported C2143/C2106 at every POS_ST site. Params must not be member names.
@@ -2231,68 +2230,68 @@ void cMenuManager::CreateMenu(int type, int a1)
     switch (type) {
     case 0x00:
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0x1de); ST(0x234, 0x1df); ST(0x238, 0x5); ST(0x23c, 0x1e0);
+        ST(0, 0x1de); ST(1, 0x1df); ST(2, 0x5); ST(3, 0x1e0);
         g_p53e3c0[1] = 0; g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
         goto TAIL;
     case 0x01:
         m_unk1ec = 1;
-        ST(0x248, 0x8c); fA = 0.0f;
-        ST(0x230, 0x64); ST(0x234, 0x65); ST(0x238, 0x11); ST(0x23c, 0xf);
-        ST(0x240, 0x66); ST(0x244, 0x34b); ST(0x250, 0xa8);
+        ST(6, 0x8c); fA = 0.0f;
+        ST(0, 0x64); ST(1, 0x65); ST(2, 0x11); ST(3, 0xf);
+        ST(4, 0x66); ST(5, 0x34b); ST(8, 0xa8);
         g_p53e3c0[1] = 0; g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
         ((sDemoTimer *)gTheGameManager.m_demoMgr)->StartTimer();
         goto TAIL;
     case 0x02:
         m_unk1ec = 1;
-        ST(0x248, 0x64); fA = 0.0f;
-        ST(0x230, 0x67); ST(0x234, 0x68); ST(0x238, 0x69); ST(0x23c, 0x6a);
-        ST(0x240, 0x141); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0x64); fA = 0.0f;
+        ST(0, 0x67); ST(1, 0x68); ST(2, 0x69); ST(3, 0x6a);
+        ST(4, 0x141); ST(5, 6); ST(8, 0xa8);
         g_p53e3c0[1] = 0; g_p53e3c0[0] = 0; g_p53e3c0[2] = -1;
         SetActivePlayers(1);
         goto TAIL;
     case 0x03:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x65); fA = 0.0f;
-        ST(0x230, 0x75); ST(0x234, 0x77);
+        ST(6, 0x65); fA = 0.0f;
+        ST(0, 0x75); ST(1, 0x77);
         if (gTheGameManager.m_networkControl->m_initialised != 7) m_optionDisabled[1] = 0;
-        ST(0x244, 6); ST(0x250, 0xa8);
+        ST(5, 6); ST(8, 0xa8);
         g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
         goto TAIL;
     case 0x04:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x11); fA = 0.0f;
-        ST(0x230, 0x12);
+        ST(6, 0x11); fA = 0.0f;
+        ST(0, 0x12);
         id = 0x13; goto SET234;
     case 0x05:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0xf); fA = 0.0f;
-        ST(0x230, 0x7b); ST(0x234, 0x7c); ST(0x238, 0x7a);
-        if (!((sApp31View *)GetApp_49a760())->IsNTSCBuild()) ST(0x23c, 0x23d);
-        ST(0x240, 0xa);
+        ST(6, 0xf); fA = 0.0f;
+        ST(0, 0x7b); ST(1, 0x7c); ST(2, 0x7a);
+        if (!((sApp31View *)GetApp_49a760())->IsNTSCBuild()) ST(3, 0x23d);
+        ST(4, 0xa);
         goto SET244;
     case 0x06:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x66); fA = 0.0f;
-        ST(0x230, 0x83);
+        ST(6, 0x66); fA = 0.0f;
+        ST(0, 0x83);
         id = 0x19; goto SET234;
     case 0x07:
         POS_ST(0.5f, 0.5f);
         id = (m_saveLoadState == 1 || m_saveLoadState == 2) ? 0x19 : 0x83;
-        ST(0x248, id);
-        ST(0x230, 0x31e); CAT(0x230, 0x53ec80);
-        ST(0x234, 0x31e); CAT(0x234, 0x53ed44);
-        ST(0x244, 6);
+        ST(6, id);
+        ST(0, 0x31e); CAT(0, 0x53ec80);
+        ST(1, 0x31e); CAT(1, 0x53ed44);
+        ST(5, 6);
         id = (GetParentMenuType() == 6 || GetParentMenuType() == 0x19) ? 8 : 7;
-        ST(0x230 + 4 * id, 0xa8);
+        ST(id, 0xa8);
         dead = (gTheGameManager.m_secondaryMgr->m_memoryCardSlot == 2);  // dead: see the `dead` note
         goto TAIL;
     case 0x08:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x7b); fA = 0.0f;
-        ST(0x230, 9); ST(0x234, 8); ST(0x238, 0x20c); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0x7b); fA = 0.0f;
+        ST(0, 9); ST(1, 8); ST(2, 0x20c); ST(5, 6); ST(8, 0xa8);
         goto TAIL;
     case 0x09:
         POS_ST(0.5f, 0.5f);
@@ -2303,9 +2302,9 @@ void cMenuManager::CreateMenu(int type, int a1)
         // [NAMED GAP 0a-x87] the interleaved float staging chain (e624..e8c8) is transcribed
         // best-effort; closing check: esp-delta-tracked re-walk next run.
         POS_ST(0.375f, 0.4f);
-        ST(0x248, 0x7a);
-        ST(0x230, 0x32c); ST(0x234, 0x32d); ST(0x238, 0x33f); ST(0x23c, 0x80);
-        ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0x7a);
+        ST(0, 0x32c); ST(1, 0x32d); ST(2, 0x33f); ST(3, 0x80);
+        ST(5, 6); ST(8, 0xa8);
         fA = FindMenuMaxStringWidth(1.0f, f5c) * g_half52f408 - 0.08f + f34 + f40 + 0.06f;
         {
             int it; sSliderV *w; int c; String24 nm;
@@ -2333,7 +2332,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                                          // `sub esp,0F4h`), and the atexit registration 0x00519f5e
                                          // belongs to this arm.
                 int np = *(int *)((char *)gTheGameManager.m_secondaryMgr + 0x4bc);
-                if (np <= 1) { ST(0x23c, -1); goto TAIL; }
+                if (np <= 1) { ST(3, -1); goto TAIL; }
                 int k = 0;   // [TODO 0a-scan] e7fe..e876 scan predicate untranscribed
                 float inv = 1.0f / (float)(np - 1);
                 // [NAMED GAP 0a-slider] 0x0041e8c3 pushes EIGHT args (cSlider::Begin(int,const sPoint&,
@@ -2347,9 +2346,9 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x0b: {
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0x23d);
+        ST(0, 0x23d);
         id = GetRootMenuType();
-        ST(0x250, id < 11 ? 0x1b2 : 0xb7);
+        ST(8, id < 11 ? 0x1b2 : 0xb7);
         int item = GetMenuItem(9);
         id = item;
         if (!item) goto TAIL;
@@ -2366,7 +2365,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x0c:
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0xa); ST(0x250, 0xb2);
+        ST(0, 0xa); ST(8, 0xb2);
         { int item = GetMenuItem(7);
           if (!item) goto TAIL;
           sp.x = 0.5f; sp.y = 0.44f;
@@ -2375,7 +2374,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x0d:
         sp.x = 0.5f; sp.y = 0.44f; m_menuPos = sp;
         m_unk1dc = 1;
-        ST(0x230, 9); ST(0x250, 0x1c);
+        ST(0, 9); ST(8, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
           ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting9c, 2,
@@ -2384,7 +2383,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x0e:
         sp.x = 0.5f; sp.y = 0.44f; m_menuPos = sp;
         m_unk1dc = 1;
-        ST(0x230, 8); ST(0x250, 0x1c);
+        ST(0, 8); ST(8, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
           ((sDialV *)item)->Begin(0, sp, gpGameData->m_soundSetting98, 1,
@@ -2392,7 +2391,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x0f:
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0x20c); ST(0x250, 0xb2);
+        ST(0, 0x20c); ST(8, 0xb2);
         { int item = GetMenuItem(9);
           if (!item) goto TAIL;
           int arr1[3] = { 0x20d, 0x20e, 0x20f };
@@ -2401,18 +2400,18 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x10:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0xaa); fA = 0.0f;
-        ST(0x230, 0x7d);
+        ST(6, 0xaa); fA = 0.0f;
+        ST(0, 0x7d);
         id = 0xab;
     SET234:
-        TX(0x234)->SetText(id, 0, 0.0f);
+        m_text[1]->SetText(id, 0, 0.0f);
     SET244:
-        ST(0x244, 6); ST(0x250, 0xa8);
+        ST(5, 6); ST(8, 0xa8);
         goto TAIL;
     case 0x11:
         sp.x = 0.5f; sp.y = 0.37f; m_menuPos = sp;
         m_canCancel = 0;
-        ST(0x230, 0x7d);
+        ST(0, 0x7d);
         { int item = GetMenuItem(0xd);
           if (!item) goto TAIL;
           int idx = ((m_activePlayers & 1) == 0) ? 1 : 0;   // [TODO: not edx=not;and1 shape]
@@ -2420,46 +2419,46 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x12:
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0xab); ST(0x250, 0xb2);
+        ST(0, 0xab); ST(8, 0xb2);
         { int item = GetMenuItem(7);
           if (!item) goto TAIL;
           sp.x = 0.5f; sp.y = 0.44f;
           ((sOnOffV *)item)->Begin(0, sp, gpGameData->m_playerFlagA8[m_activePlayers ^ 1 & 1], 1, 1); }
         goto TAIL;
     case 0x13:
-        ST(0x248, 0x75); fA = 0.0f; m_unk1ec = 1;
-        ST(0x230, 0x68); ST(0x234, 0x78); ST(0x238, 0x79); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0x75); fA = 0.0f; m_unk1ec = 1;
+        ST(0, 0x68); ST(1, 0x78); ST(2, 0x79); ST(5, 6); ST(8, 0xa8);
         g_p53e3c0[1] = 0; g_p53e3c0[0] = 1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
         goto TAIL;
     case 0x14:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x77); fA = 0.0f;
-        ST(0x230, 0xb4); ST(0x234, 0xb3); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0x77); fA = 0.0f;
+        ST(0, 0xb4); ST(1, 0xb3); ST(5, 6); ST(8, 0xa8);
         g_p53e3c0[0] = 2; g_p53e3c0[2] = -1;
         SetActivePlayers(1);
         ((sNetCtlV *)gTheGameManager.m_networkControl)->NeitherServerNorClient();
         goto TAIL;
     case 0x15:
         m_unk1ec = 1;
-        ST(0x248, 0xb4); fA = 0.0f;
-        ST(0x230, 0x68); ST(0x234, 0x78); ST(0x238, 0x79); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0xb4); fA = 0.0f;
+        ST(0, 0x68); ST(1, 0x78); ST(2, 0x79); ST(5, 6); ST(8, 0xa8);
         g_p53e3c0[0] = 2; g_p53e3c0[2] = -1;
         goto TAIL;
     case 0x16:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0xf0); fA = 0.0f;
-        STC(0x230, 0x53ed28); STC(0x234, 0x53ed1c); STC(0x238, 0x53ed10);
-        STC(0x23c, 0x53ed04); STC(0x240, 0x53ecf8); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0xf0); fA = 0.0f;
+        STC(0, 0x53ed28); STC(1, 0x53ed1c); STC(2, 0x53ed10);
+        STC(3, 0x53ed04); STC(4, 0x53ecf8); ST(5, 6); ST(8, 0xa8);
         SetUpNetworkSessionsMenu();
         ((sNetCtlV *)gTheGameManager.m_networkControl)->StartClient();
         goto TAIL;
     case 0x17:
         sp.x = 0.8f; sp.y = 0.78f; m_menuPos = sp;
         m_canCancel = 0;
-        ST(0x248, 0xf1); fA = 0.0f;
-        if (gTheGameManager.m_networkControl->m_netMode == 1) { ST(0x230, 0xf2); ST(0x234, 0xf3); }
-        ST(0x238, 0xf4); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0xf1); fA = 0.0f;
+        if (gTheGameManager.m_networkControl->m_netMode == 1) { ST(0, 0xf2); ST(1, 0xf3); }
+        ST(2, 0xf4); ST(5, 6); ST(8, 0xa8);
         { int item = GetMenuItem(0xe);
           if (item) {
               sp.x = 0.68f; sp.y = 0.07f;
@@ -2482,24 +2481,24 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x18:
         POS_ST(0.5f, 0.5f);
     SET18_248:                       // shared entry 0x0041f288 -- case 0x09 joins mid-body here
-        ST(0x248, 0x11);
-        ST(0x230, 0xa9); CAT(0x230, 0x53ec80);
-        ST(0x234, 0xa9); CAT(0x234, 0x53ed44);
-        ST(0x244, 6);    ST(0x250, 0xa8);
+        ST(6, 0x11);
+        ST(0, 0xa9); CAT(0, 0x53ec80);
+        ST(1, 0xa9); CAT(1, 0x53ed44);
+        ST(5, 6);    ST(8, 0xa8);
         SetActivePlayers(3);
         goto TAIL;
     case 0x19:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x67); fA = 0.0f;
-        ST(0x230, 0xac); ST(0x234, 0x340); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0x67); fA = 0.0f;
+        ST(0, 0xac); ST(1, 0x340); ST(5, 6); ST(8, 0xa8);
         if (gTheGameManager.m_storyMgr->m_loaded.m_field0 != 1) m_optionDisabled[1] = 1;
         goto TAIL;
     case 0x1a: {
         int v, item;
         POS_ST(0.32f, 0.5f);
         m_unk1dc = 1;
-        ST(0x248, 0x78); ST(0x230, 0xf2); ST(0x234, 0x11a); ST(0x238, 0x11b);
-        ST(0x23c, 0x72); ST(0x240, 0x11c); ST(0x244, 6);    ST(0x250, 0xa8);
+        ST(6, 0x78); ST(0, 0xf2); ST(1, 0x11a); ST(2, 0x11b);
+        ST(3, 0x72); ST(4, 0x11c); ST(5, 6);    ST(8, 0xa8);
         v = g_p53e3c0[0x1a6c / 4];
         if (!v)            { m_optionDisabled[0] = 1; m_optionDisabled[2] = 1; m_optionDisabled[3] = 1; dead = 1; }
         else if (v >= 10)  { m_optionDisabled[1] = 1; m_optionDisabled[4] = 1;             dead = 0; }
@@ -2515,8 +2514,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         static const int kMap[5] = { 3, 0, 1, 0, 0 };
         int k, v;
         m_unk1ec = 1;
-        ST(0x248, 0x6b); ST(0x230, 0x84); ST(0x234, 0x86); ST(0x238, 0x87);
-        ST(0x23c, 0x85); ST(0x240, 0x88); ST(0x244, 6);    ST(0x250, 0xa8);
+        ST(6, 0x6b); ST(0, 0x84); ST(1, 0x86); ST(2, 0x87);
+        ST(3, 0x85); ST(4, 0x88); ST(5, 6);    ST(8, 0xa8);
         for (k = 0; k < 5; k++)
             if (!ControllerActive(k)) m_optionDisabled[kMap[k]] = 1;
         v = gpGameData->m_lastWorld - 1;
@@ -2544,9 +2543,9 @@ void cMenuManager::CreateMenu(int type, int a1)
         case 3:  start_id = 0xa1; cnt = 5; break;
         default: start_id = 0x92; cnt = 4; break;
         }
-        ST(0x248, (g_p53e3c0[2] == -1) ? 0x69 : 0x6c);
-        for (i = 0; i < cnt; i++) ST(0x230 + 4 * i, start_id + i);
-        ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, (g_p53e3c0[2] == -1) ? 0x69 : 0x6c);
+        for (i = 0; i < cnt; i++) ST(i, start_id + i);
+        ST(5, 6); ST(8, 0xa8);
         for (i = 0; i < cnt; i++)
             if (!lock->IsTrackUnlocked(idx, i + 1)) m_optionDisabled[i] = 1;
         e = gpGameData->m_lastTrack[idx];   // [NAMED GAP 1c-e] index form UNRECHECKED
@@ -2557,7 +2556,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         int *buf = g_p53e3c0;
         int edx, edi, val, item;
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0xb); ST(0x250, 0xb2);
+        ST(0, 0xb); ST(8, 0xb2);
         item = GetMenuItem(8);
         if (!item) goto TAIL;
         if (buf[2] == 2) { int i = buf[0x1a70 / 4]; edx = buf[i + 0x1a78 / 4]; edi = buf[i + 0x1aa0 / 4]; }
@@ -2572,7 +2571,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         cTrackLockData *lock = &gpGameData->m_runtimeTrackLock;
         POS_ST(0.5f, 0.5f);
         m_unk1dc = 1;
-        ST(0x248, 0xb0); ST(0x230, 0xad); ST(0x234, 0xae); ST(0x244, 6); ST(0x250, 0xa8);
+        ST(6, 0xb0); ST(0, 0xad); ST(1, 0xae); ST(5, 6); ST(8, 0xa8);
         for (p = 0; p < 2; p++)
             if (!lock->IsBonusUnlocked(g_p53e3c0[3], p)) m_optionDisabled[p] = 1;
         goto TAIL;
@@ -2581,7 +2580,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         int item, flag;
         POS_ST(0.5f, 0.36f);
         m_canCancel = 0;
-        ST(0x230, 0xb6); ST(0x250, 0xb1);
+        ST(0, 0xb6); ST(8, 0xb1);
         item = GetMenuItem(0xc);
         if (!item) goto TAIL;
         flag = (~m_activePlayers) & 1;
@@ -2592,7 +2591,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x20: {
         int item, k;
         POS_ST(0.5f, 0.36f);
-        ST(0x230, 0x6e); ST(0x250, 0xb2);
+        ST(0, 0x6e); ST(8, 0xb2);
         item = GetMenuItem(0xa);
         if (!item) goto TAIL;
         sp.x = 0.5f; sp.y = 0.3f;
@@ -2628,7 +2627,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         int  item, i, j, eax, total = 0, flag = 1;
         int  counts[5], sets[5];
         POS_ST(0.5f, 0.36f);
-        ST(0x230, 0x6d); ST(0x250, 0xb2);
+        ST(0, 0x6d); ST(8, 0xb2);
         item = GetMenuItem(0xb);
         if (!item) goto TAIL;
         for (i = 0; i < 5; i++) { counts[i] = 0; sets[i] = 0; }
@@ -2672,8 +2671,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.4f, 0.36f);
         if (!(g_p53e3c0[0] == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) m_unk1dc = 1;
         edi = (~m_activePlayers) & 1;
-        TX(0x230)->SetText(gpGameData->m_names[edi].name, 0, 0.0f);
-        ST(0x250, 0xb7);
+        m_text[0]->SetText(gpGameData->m_names[edi].name, 0, 0.0f);
+        ST(8, 0xb7);
         // [NAMED GAP 22-idx] the record stride 0x344 is measured (lea/shl/add chain), the record TYPE is not.
         acc  = (edi + (edi + edi * 2) * 4) << 4;
         acc += edi;
@@ -2706,21 +2705,21 @@ void cMenuManager::CreateMenu(int type, int a1)
     // ---- pause-menu family 0x23..0x28 (the prologue already swapped in g_PauseMenuPos) ----
     case 0x23: {
         int v = g_p53e3c0[2];
-        ST(0x248, 0x16); fA = 1.0f;                    // 0x23..0x28 stage +0x2c = 1 (fA family marker)
-        ST(0x230, 0x17); ST(0x234, 0x18); ST(0x238, 8); ST(0x23c, 9);
-        if (g_p53e3c0[1] != 0 && v == 7) ST(0x240, 0x19);
-        ST(0x244, (v == 3) ? 0x33c : (v == 4) ? 0x33b : (v == 2) ? 0x3a3 : 0x239);
+        ST(6, 0x16); fA = 1.0f;                    // 0x23..0x28 stage +0x2c = 1 (fA family marker)
+        ST(0, 0x17); ST(1, 0x18); ST(2, 8); ST(3, 9);
+        if (g_p53e3c0[1] != 0 && v == 7) ST(4, 0x19);
+        ST(5, (v == 3) ? 0x33c : (v == 4) ? 0x33b : (v == 2) ? 0x3a3 : 0x239);
         goto TAIL;
     }
     case 0x24:
-        ST(0x248, 0x16); fA = 1.0f;
-        ST(0x230, 0x17); ST(0x234, 8); ST(0x238, 9); ST(0x23c, 0x19);
-        ST(0x244, (gTheGameManager.m_foyerMgr->m_committed != 0) ? 0x23a : 0x247);
+        ST(6, 0x16); fA = 1.0f;
+        ST(0, 0x17); ST(1, 8); ST(2, 9); ST(3, 0x19);
+        ST(5, (gTheGameManager.m_foyerMgr->m_committed != 0) ? 0x23a : 0x247);
         goto TAIL;
     case 0x25: {
         int item;
-        ST(0x248, 0x16); fA = 1.0f;
-        ST(0x230, 0x18); ST(0x24c, 0x1c);              // 0x24c is a slot only this family touches
+        ST(6, 0x16); fA = 1.0f;
+        ST(0, 0x18); ST(7, 0x1c);              // 0x24c is a slot only this family touches
         item = GetMenuItem(1);
         if (!item) goto TAIL;
         sp.x = m_menuPos.x;                    // [NAMED GAP 25-pos] x-term of the staged pair
@@ -2732,8 +2731,8 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x26: {
         int item;
-        ST(0x248, 0x16); fA = 1.0f;
-        ST(0x230, 8); ST(0x24c, 0x1c);
+        ST(6, 0x16); fA = 1.0f;
+        ST(0, 8); ST(7, 0x1c);
         item = GetMenuItem(0);
         if (!item) goto TAIL;
         sp.x = m_menuPos.x;
@@ -2744,8 +2743,8 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x27: {
         int item;
-        ST(0x248, 0x16); fA = 1.0f;
-        ST(0x230, 9); ST(0x24c, 0x1c);
+        ST(6, 0x16); fA = 1.0f;
+        ST(0, 9); ST(7, 0x1c);
         item = GetMenuItem(0);
         if (!item) goto TAIL;
         sp.x = m_menuPos.x;
@@ -2759,10 +2758,10 @@ void cMenuManager::CreateMenu(int type, int a1)
         // post-body table at 0x00420bb0 (index v-2, span 6). The table contents are outside the decoded
         // body and were NOT read this run, so the chain below stops at the 0x23/0x24 arms.
         int v = g_p53e3c0[2], id, item;
-        ST(0x248, 0x16); fA = 1.0f;
+        ST(6, 0x16); fA = 1.0f;
         if (g_679fe0 == 0) goto TAIL;                  // [NAMED GAP 28-gate] role of 0x005679fe0 unknown
         id = (v == 3) ? 0x33c : (v == 4) ? 0x33b : (v == 2) ? 0x3a3 : 0x239;
-        ST(0x230, id); ST(0x24c, 0x1c);
+        ST(0, id); ST(7, 0x1c);
         item = GetMenuItem(1);
         if (!item) goto TAIL;
         sp.x = m_menuPos.x;
@@ -2779,7 +2778,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         m_menuPos = sp;
         { int t = m_saveLoadState;
           id = (t == 2) ? 0x340 : (t == 1) ? 0x83 : 0x119; }
-        ST(0x230, id);
+        ST(0, id);
         slot = (*((int *)gTheGameManager.m_gameMode) != 0) ? 0x24c : 0x250;
         ST(slot, 0x1c);
         item = GetMenuItem(1);
@@ -2793,7 +2792,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x2b: {
         int item;
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0x83);
+        ST(0, 0x83);
         item = GetMenuItem(1);
         if (!item) goto TAIL;
         sp.x = m_menuPos.x;
@@ -2808,12 +2807,12 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         guard = 1;                                     // title-colour index read by the TAIL
         v = buf[2];
-        ST(0x248, (v == 4) ? 0x39a : (v == 3) ? 0x39b : 0x63);
-        if (buf[1] != 0) ST(0x230, 0x14c);
-        if (buf[3] != 0) ST(0x23c, 0x23b);
+        ST(6, (v == 4) ? 0x39a : (v == 3) ? 0x39b : 0x63);
+        if (buf[1] != 0) ST(0, 0x14c);
+        if (buf[3] != 0) ST(3, 0x23b);
         v = buf[2];
         if (v == 2) {
-            if (buf[0x1a70 / 4] < buf[0x1a6c / 4]) ST(0x230, 0x13f);
+            if (buf[0x1a70 / 4] < buf[0x1a6c / 4]) ST(0, 0x13f);
             item = GetMenuItem(2);
             if (item) {
                 sp.x = m_menuPos.x;
@@ -2825,14 +2824,14 @@ void cMenuManager::CreateMenu(int type, int a1)
         }
         // 0x004206c6 is a dead `sub ecx,3 / je / dec ecx` pair -- both arms fall through to the same
         // SetText, i.e. MSVC kept the condition of an inlined test whose result nobody read.
-        ST(0x234, 0x238);
+        ST(1, 0x238);
         v = buf[2];
         if (v != 3 && v != 4 && buf[0] != 2) {
             ctl = (sCtlIfV *)g_p54a330;
-            if (ctl->ReplayAllowed()) ST(0x238, 0x62);
+            if (ctl->ReplayAllowed()) ST(2, 0x62);
         }
-        if (buf[1] != 0) ST(0x244, 0x23a);
-        else             ST(0x244, (buf[2] == 4) ? 0x33b : 7);
+        if (buf[1] != 0) ST(5, 0x23a);
+        else             ST(5, (buf[2] == 4) ? 0x33b : 7);
         goto TAIL;
     }
     case 0x2c:
@@ -2841,12 +2840,12 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x2d:
         sp.x = g_SparkyFoyerMenuPos.x; sp.y = g_SparkyFoyerMenuPos.y;
         m_menuPos = sp;
-        ST(0x230, 0x17); ST(0x234, 0x19); ST(0x238, 0x23b);
+        ST(0, 0x17); ST(1, 0x19); ST(2, 0x23b);
         goto TAIL;
     case 0x2e: {
         int item;
         POS_ST(0.5f, 0.5f);
-        ST(0x230, 0x19);
+        ST(0, 0x19);
         item = GetMenuItem(1);
         if (!item) goto TAIL;
         sp.x = m_menuPos.x;
@@ -2856,13 +2855,13 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x2f:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x14e);
-        ST(0x230, 0x86); ST(0x234, 0x87); ST(0x238, 0x85); ST(0x23c, 0x88);
+        ST(6, 0x14e);
+        ST(0, 0x86); ST(1, 0x87); ST(2, 0x85); ST(3, 0x88);
         goto TAIL;
     case 0x30:
         POS_ST(0.5f, 0.5f);
-        ST(0x248, 0x1da);
-        ST(0x230, 0x1db); ST(0x234, 0x1dc); ST(0x238, 0x1dd);
+        ST(6, 0x1da);
+        ST(0, 0x1db); ST(1, 0x1dc); ST(2, 0x1dd);
         goto TAIL;
     }
 
@@ -2874,7 +2873,7 @@ TAIL:
         int    i;
         *(int *)&plain = -1;
         for (i = 0; i < 5; i++)
-            TX(0x230 + 4 * i)->SetColour(m_optionDisabled[i] ? *grey : plain);
+            m_text[i]->SetColour(m_optionDisabled[i] ? *grey : plain);
     }
     {
         int sel = a1;
@@ -2895,21 +2894,21 @@ TAIL:
         sPoint p;
         p.x = m_menuPos.x;
         p.y = m_menuPos.y;
-        ((cTextString *)F(0x248))->SetScale(f5c);
-        ((cTextString *)F(0x248))->SetPosition(p, 1);
+        m_text[6]->SetScale(f5c);
+        m_text[6]->SetPosition(p, 1);
         if (guard >= 0)
-            ((cTextString *)F(0x248))->SetColour(g_MenuTitleColours[guard]);
+            m_text[6]->SetColour(g_MenuTitleColours[guard]);
         p.y = m_menuPos.y + f34;
         for (int i = 0; i < 5; i++) {
-            cTextString *w = (cTextString *)F(0x230 + 4 * i);
+            cTextString *w = m_text[i];
             if (*(short *)((char *)w + 4) != 0) { w->SetPosition(p, 1); p.y += f40; }
         }
-        ((cTextString *)F(0x244))->SetPosition(p, 1);
-        ((cTextString *)F(0x24c))->SetScale(f60);
-        ((cTextString *)F(0x24c))->SetPosition(p, 1);
-        ((cTextString *)F(0x250))->SetScale(f64);
+        m_text[5]->SetPosition(p, 1);
+        m_text[7]->SetScale(f60);
+        m_text[7]->SetPosition(p, 1);
+        m_text[8]->SetScale(f64);
         { sPoint hp; hp.x = *(float *)&helpX; hp.y = *(float *)&helpY;
-          ((cTextString *)F(0x250))->SetPosition(hp, 1); }
+          m_text[8]->SetPosition(hp, 1); }
     }
     FindMenuBounds();
     UpdateMenuTab(1);
