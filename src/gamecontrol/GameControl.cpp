@@ -666,7 +666,6 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f
 
 // 0x00553888 -- a RUNTIME-FILLED .data name buffer, not an .rdata literal; src/brick/BrickBuilder.cpp
 // already names it. It is the path PREFIX the movie names are appended to.
-extern char g_brickDirName553888[];
 
 // 0x0040a600 -- reads the install path out of the registry (HKEY_LOCAL_MACHINE 0x80000002, subkey
 // @0x0053e474, KEY_ALL_ACCESS, and the second argument selects between two value-name strings
@@ -707,7 +706,7 @@ void cGameManager::PlayBootVideos()
     paths[1] = "Game Data\\Movies\\LEGO splash.mpg";
     paths[2] = "Game Data\\Movies\\ATD splash.mpg";
     paths[3] = "Game Data\\Movies\\LR2 splash.mpg";
-    paths[0] = g_brickDirName553888;
+    paths[0] = DAT_553888;
     Fn40a600(paths, 0);
 
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
