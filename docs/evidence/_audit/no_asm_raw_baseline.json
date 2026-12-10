@@ -19,7 +19,7 @@
   "src/car/LegoCar.cpp": {
    "ADDR": 1,
    "CHARARITH": 2,
-   "OFFSET": 24
+   "OFFSET": 21
   },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,

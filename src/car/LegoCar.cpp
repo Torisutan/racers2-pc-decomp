@@ -1,6 +1,7 @@
 // Lego Car.cpp — cLegoCar. PS2 twin Lego Car.cpp / cLegoCar. Backend base.
 
 #include "LegoCar.h"
+#include "RenderGroup.h"   // ManageTextureAnimation model walk
 #include "StringConstants.h"   // s_Empty (0x0053ea54, shared "Empty")
 #include "CollisionSystem.h"   // cCollisionSystem::{FreeMemory,Delete,ChangeShell}, pCollisionSystem
 #include "Models.h"            // cModel::m_collShell (cCarShellManager::InitialiseObject)
@@ -1633,8 +1634,8 @@ struct sMaterialName { char _pad[0x4c]; char name[1]; };
 void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
 {
     char *self = (char *)this;
-    char *grp  = *(char **)((char *)obj + 0x8);
-    int   count = *(int *)(grp + 0x20);
+    cModel *grp = obj->m_model;
+    int   count = grp->m_detailCount;
     int   i = 0;
     // A char[7] INITIALIZER, not seven element assignments. MSVC copies a 7-byte string literal as
     // dword + word + byte straight out of .rdata (`mov eax,[0x542ae4]` / `mov ax,[0x542ae8]` /
@@ -1646,12 +1647,12 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
         return;
 
     do {
-        char *entry = *(char **)(grp + 0xc) + i * 0x14;
-        int   n     = *(int *)(entry + 0x8);
-        char *elem  = *(char **)(entry + 0x10);
+        cDetailLevel *entry = &grp->m_detailLevels[i];
+        int   n     = entry->groupCount;
+        cRenderGroup *elem = entry->groups;
 
         while (n > 0) {
-            sMaterialName *m = (sMaterialName *)gpRenderer->GetMaterial(*(short *)(elem + 0x4));
+            sMaterialName *m = (sMaterialName *)gpRenderer->GetMaterial((short)elem->f4);
             if (m != 0 && strcmp(m->name, want) == 0) {
                 if (on == 1) {
                     // The null-guarded upcast: transcribed as a conditional rather than written as
@@ -1660,14 +1661,14 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
                     gTheGameManager.AddToTankTrackAnimator(
                         obj,
                         (cMobilePhysics *)(self ? self + 0x58 : 0),
-                        *(short *)(elem + 0x20));
+                        *(short *)&elem->m_textureBlends.m_blends[0].m_state);
                 } else {
                     gTheGameManager.RemoveFromTankTrackAnimator(obj);
                 }
                 return;
             }
             n--;
-            elem += 0x3c;
+            elem++;
         }
 
         i++;
