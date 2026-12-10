@@ -67,7 +67,7 @@ struct sInitOverlayProps {
     float       uv1y;       // +0x28  -> sOverlayProps +0x34
     float       uv2x;       // +0x2c  -> sOverlayProps +0x38
     float       uv2y;       // +0x30  -> sOverlayProps +0x3c
-    int         d34;        // +0x34  -> sOverlayProps +0x40
+    float       angle;      // +0x34  -> sOverlayProps::angle40 (+0x40, a proven float); was int d34 [name inferred]
     int         d38;        // +0x38  -> sOverlayProps +0x44
     int         d3c;        // +0x3c  -> sOverlayProps +0x48
     int         layer;      // +0x40  -> cOverlay::SetLayer

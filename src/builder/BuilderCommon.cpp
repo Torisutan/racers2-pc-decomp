@@ -1031,11 +1031,10 @@ struct cOverlayTexRef { void Init(); };   // 0x0040b840 [declared-only]
 void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
 {
     sOverlayProps props;
-    char *pb = (char *)&props;
 
     m_count = 0;
-    *(int *)(pb + 0x28) = -1;
-    ((cOverlayTexRef *)(pb + 0x2c))->Init();
+    props.colour28 = 0xffffffff;
+    ((cOverlayTexRef *)&props.textureRect)->Init();
 
     // 16t MEASURED BOTH VARIANTS OF THE SECOND-TEMPORARY LEVER, BOTH REJECTED:
     //   * a second temp with SEQUENTIAL lifetime is INERT -- VC6 coalesces it into this slot, frame stays 92.
@@ -1050,29 +1049,29 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
     tmp.x = 1.0f;
     tmp.y = 1.0f;
     props.p18 = tmp;
-    *(int *)(pb + 0x40) = 0;
-    *(int *)(pb + 0x44) = 0;
-    *(int *)(pb + 0x48) = 0;
-    *(int *)(pb + 0x4c) = 0;
+    props.angle40 = 0.0f;
+    props.i44 = 0;
+    props.d48 = 0;
+    props.f[19] = 0.0f;   // +0x4c
     props.layer = 0;
 
     if (count > 0) {
         do {
             // Read before the LoadTexture call, exactly as the OG orders it.
-            *(float *)(pb + 0x30) = init->uv1x;
-            *(float *)(pb + 0x34) = init->uv1y;
-            *(float *)(pb + 0x38) = init->uv2x;
-            *(float *)(pb + 0x3c) = init->uv2y;
-            *(cBGRA *)(pb + 0x28) = init->colour;
-            *(int *)(pb + 0x2c) = gpRenderer->LoadTexture(init->texName, 0, -1, 1, 1);
+            props.u_min = init->uv1x;
+            props.v_min = init->uv1y;
+            props.u_max = init->uv2x;
+            props.v_max = init->uv2y;
+            *(cBGRA *)&props.colour28 = init->colour;
+            props.textureRect.m_handle = gpRenderer->LoadTexture(init->texName, 0, -1, 1, 1);
 
             props.p00 = init->pos;
             props.p08 = init->size;
             props.rest[0] = init->uv0.x;   // +0x20
             props.rest[1] = init->uv0.y;   // +0x24
-            *(int *)(pb + 0x40) = init->d34;
-            *(int *)(pb + 0x44) = init->d38;
-            *(int *)(pb + 0x48) = init->d3c;
+            props.angle40 = init->angle;
+            props.i44 = init->d38;
+            props.d48 = init->d3c;
 
             // m_count is RE-READ at every use, and the overlay is re-read out of the array rather than
             // kept in a local -- both are what the OG does (Rule 6).
@@ -1358,54 +1357,51 @@ void cScrollingMenu::MoveDown(int step)
 // arity), never on call targets. The class owning them is NOT attested (Ghidra was down for the evidence
 // run), so the view below is a placeholder-virtual whose slot NAMES are offsets, per the AISystem.h
 // precedent. Do not read the names as attestations.
-struct sModelChildList;   // opaque: the cModel+0x0c container, reached by raw offset
-
-struct cModelChildView {  // PLACEHOLDER view -- only the DISPLACEMENTS and ARITIES are attested
-    virtual int  slot30();                       // +0x30 arity 0 -> per-child element count
-    virtual void slot04(int, int, int, int);     // +0x04 arity 4, called with (0, count, 0, 0)
-    virtual void slot4c(int);                    // +0x4c arity 1, the element index
-    virtual float *slot58();                     // +0x58 arity 0 -> three floats {x,y,z}
-    virtual void slot08(int);                    // +0x08 arity 1, called with 0 (per-child end step)
-};
+// TYPED 10.12.2026: the "child list" is the model's detail level (cModel::m_detailLevels, groupCount @+8,
+// cRenderGroup array @+0x10, stride 0x3c) and each "child" is the group's cVertexBuffer (cRenderGroup::fc
+// @+0xc). The five slots are cVertexBuffer's: GetNumVertices +0x30, Open +0x04, SetVertex +0x4c,
+// GetVector() +0x58 (MSVC reverses the overload pair), Close +0x08 -- displacements and arities unchanged.
+#include "VertexBuffer.h"
+#include "Models.h"
+#include "RenderGroup.h"
 
 void cScrollingMenu::FindModelParams(cModel *model, sMenuItemInternal *item)
 {
-    int      nList = *(int *)((char *)*(sModelChildList **)((char *)model + 0x0c) + 0x08);
+    int      nList = model->m_detailLevels->groupCount;
     float   minx = 3.4028234663852886e+38f, miny = 3.4028234663852886e+38f, minz = 3.4028234663852886e+38f;
     float   maxx = -3.4028234663852886e+38f, maxy = -3.4028234663852886e+38f, maxz = -3.4028234663852886e+38f;
 
     if (nList > 0) {
-        for (int off = 0; nList > 0; nList--) {
-            char    *recs  = *(char **)((char *)*(sModelChildList **)((char *)model + 0x0c) + 0x10);
-            cModelChildView *child = *(cModelChildView **)(recs + off + 0x0c);
-            int n = child->slot30();
-            child->slot04(0, n, 0, 0);
+        for (int i = 0; nList > 0; nList--) {
+            cVertexBuffer *vb = model->m_detailLevels->groups[i].fc;
+            int n = vb->GetNumVertices();
+            vb->Open(0, n, 0, 0);
             for (int j = 0; j < n; j++) {
-                child->slot4c(j);
-                float *v = child->slot58();
-                if (v[0] > maxx) maxx = v[0];
-                if (v[0] < minx) minx = v[0];
-                if (v[1] > maxy) maxy = v[1];
-                if (v[1] < miny) miny = v[1];
-                if (v[2] > maxz) maxz = v[2];
-                if (v[2] < minz) minz = v[2];
+                vb->SetVertex(j);
+                Vector *v = vb->GetVector();
+                if (v->x > maxx) maxx = v->x;
+                if (v->x < minx) minx = v->x;
+                if (v->y > maxy) maxy = v->y;
+                if (v->y < miny) miny = v->y;
+                if (v->z > maxz) maxz = v->z;
+                if (v->z < minz) minz = v->z;
             }
-            child->slot08(0);
-            off += 0x3c;
+            vb->Close(0);
+            i++;
         }
     }
     float sizey = maxy - miny;
     if (sizey > g_pt24_5326e4)
-        *(float *)((char *)item + 0x4c) = sizey * g_4pt166_5326e0;
+        item->scale = sizey * g_4pt166_5326e0;
     else
-        *(float *)((char *)item + 0x4c) = 1.0f;
-    *(float *)((char *)item + 0x54) = minx;
-    *(float *)((char *)item + 0x58) = miny;
-    *(float *)((char *)item + 0x5c) = minz;
-    *(float *)((char *)item + 0x54) = maxx + *(float *)((char *)item + 0x54);
-    *(float *)((char *)item + 0x58) = maxy + *(float *)((char *)item + 0x58);
-    *(float *)((char *)item + 0x5c) = maxz + *(float *)((char *)item + 0x5c);
-    *(float *)((char *)item + 0x54) = gAnalogThreshLo * *(float *)((char *)item + 0x54);
-    *(float *)((char *)item + 0x58) = gAnalogThreshLo * *(float *)((char *)item + 0x58);
-    *(float *)((char *)item + 0x5c) = gAnalogThreshLo * *(float *)((char *)item + 0x5c);
+        item->scale = 1.0f;
+    item->spinAngle.x = minx;
+    item->spinAngle.y = miny;
+    item->spinAngle.z = minz;
+    item->spinAngle.x = maxx + item->spinAngle.x;
+    item->spinAngle.y = maxy + item->spinAngle.y;
+    item->spinAngle.z = maxz + item->spinAngle.z;
+    item->spinAngle.x = gAnalogThreshLo * item->spinAngle.x;
+    item->spinAngle.y = gAnalogThreshLo * item->spinAngle.y;
+    item->spinAngle.z = gAnalogThreshLo * item->spinAngle.z;
 }
