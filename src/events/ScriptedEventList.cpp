@@ -327,24 +327,6 @@ cEventList *cEventList::GetEventList(const char *name)
     return 0;
 }
 
-// Create and Destroy use the cEventList overrides in retail slots 4 and 7. The shared cObject header
-// currently declares these slots as InitialiseObject and ShutDownObject.
-struct cEventListVt {
-    virtual void *ScalarDeletingDtor(char flags);   // slot 0 (byte 0x00)
-    virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void InitialiseObject();                // slot 4 (byte 0x10)
-    virtual void v5(); virtual void v6();
-    virtual void ShutDownObject();                  // slot 7 (byte 0x1c)
-};
-
-// The ALLOCATION view for Create. sizeof MUST be 0xae0 to reproduce the OG's `push 2784`, and the ctor
-// is cEventList::cEventList(sFileName&) at 0x0047efa0 (the matcher masks call reloc operands, 26w, so a
-// locally-declared ctor's `call #` matches byte-for-byte). .cpp-LOCAL DELIBERATELY: declaring ANY ctor on
-// cEventList itself would suppress its implicit default ctor, which is NOT layout-neutral (27j).
-struct cEventListAlloc {
-    char pad[0xae0];
-    cEventListAlloc(struct sFileName &name);
-};
 // 0x004a3ed0 -- returns a record whose +0xc gates whether a NON-matching top-of-stack is still destroyed.
 extern "C" int *EventListDestroyGate();
 
@@ -385,17 +367,17 @@ cEventList *cEventList::Create(sFileName &name)
         p++;
     }
 
-    cEventListVt *e = (cEventListVt *)new cEventListAlloc(name);
-    unsigned int *f = &((cEventList *)e)->m_objControl;
+    cEventList *e = new cEventList(name);
+    unsigned int *f = &e->m_objControl;
     *f |= 0x400000;
     e->InitialiseObject();
     unsigned int v = *f;
     if ((v & 4) != 4)
         v |= 4;
     *f = v;
-    m_pListsLoaded[m_numLoaded] = (cEventList *)e;
+    m_pListsLoaded[m_numLoaded] = e;
     m_numLoaded++;
-    return (cEventList *)e;
+    return e;
 }
 
 // cEventList::Destroy(sFileName&)  (OG 0x0047f910, 0x79) -- static: if the TOP of the loaded-list stack
@@ -410,11 +392,11 @@ void cEventList::Destroy(sFileName &name)
 {
     if (name.name[0] == 0)
         return;
-    cEventListVt *top = (cEventListVt *)m_pListsLoaded[m_numLoaded - 1];
+    cEventList *top = m_pListsLoaded[m_numLoaded - 1];
     int i = 0;
     for (;;) {
         char raw = name.name[i];
-        char b = ((cEventList *)top)->scriptName[i];
+        char b = top->scriptName[i];
         char a = raw;
         if (a >= 'a' && a <= 'z') a &= 0xdf;
         if (b >= 'a' && b <= 'z') b &= 0xdf;
@@ -429,8 +411,7 @@ void cEventList::Destroy(sFileName &name)
             break;
     }
     top->ShutDownObject();
-    if (top)
-        top->ScalarDeletingDtor(1);
+    delete top;
     m_numLoaded--;
 }
 

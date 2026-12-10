@@ -112,6 +112,7 @@ struct cEventList : cObject {
     static void Destroy(struct sFileName &name);        // 0x0047f910 (Destroy__10cEventListFR9sFileName)
     static cEventList *Create(struct sFileName &name);  // 0x0047f820 (Create__10cEventListFR9sFileName)
     void  ShutDownObject();                  // 0x0047f330 (PS2 0x2d6d10) teardown: base + actor/event/sound/linker frees
+    cEventList(struct sFileName &name);      // 0x0047efa0 (PS2 0x2d66a0) [declared-only]
     virtual ~cEventList();                   // 0x0047f0a0, scalar deleting destructor 0x0047f080
 
     // --- parser (Script Parsing.cpp / Script Key Value Pairs.cpp) ---
