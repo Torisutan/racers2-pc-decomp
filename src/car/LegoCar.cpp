@@ -1674,21 +1674,6 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
     } while (i < count);
 }
 
-// The force-feedback device hanging off the racer at +0x1f0. SetFeedback is its only caller here and
-// reaches five slots; everything between them is a placeholder. [ADDRESS-NAMED -- no oracle names.]
-struct sFeedbackDevice {
-    virtual void s0() {}  virtual void s1() {}  virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {}  virtual void s5() {}  virtual void s6() {}  virtual void s7() {}
-    virtual void s8() {}  virtual void s9() {}  virtual void s10() {}
-    virtual void SetA_2c(float v);            // slot 11 (+0x2c)
-    virtual void SetB_30(float v);            // slot 12 (+0x30)
-    virtual void SetC_34(float v);            // slot 13 (+0x34)
-    virtual void Start_38(float a, float b);  // slot 14 (+0x38)
-    virtual void s15() {} virtual void s16() {} virtual void s17() {} virtual void s18() {}
-    virtual void s19() {} virtual void s20() {}
-    virtual void Stop_54();                   // slot 21 (+0x54)
-};
-
 // The global tick counter. ONE writer, 0x004e6823 in the DirectInput update path, which reads it,
 // INCREMENTS it and stores it back -- that is what settles it as a counter rather than the bitmask its
 // `test byte [..],3` read sites suggest. SetFeedback uses it three ways: as a phase gate (act only every
@@ -1720,19 +1705,18 @@ extern int g_tick549bb8;   // 0x00549bb8
 // slot at [esp+0x1c] and reload it with `fld`, so this is the one place a taken address is correct.
 void cLegoCar::SetFeedback(float amount)
 {
-    char *b     = (char *)this;
-    char *racer = *(char **)(b + 0x1bc);
-    float *fb   = (float *)(racer + 0xe4);
-    float sum   = 0.0f;
+    cLegoRacer *racer = this->racer;
+    sPhysicalSurfaceProps *fb = &racer->m_surfaceFX;
+    float sum = 0.0f;
 
-    if (*(int *)(b + 0x1dc) == 0) {
+    if (i_1dc == 0) {
         fb = 0;
     } else {
-        char **wheel = (char **)(b + 0x1c0);
+        cLegoWheel **wheel = wheels;
         int n = 2;
         do {
-            char *w = *wheel;
-            if (w != 0 && *(int *)(w + 0x274) == 1)
+            cLegoWheel *w = *wheel;
+            if (w != 0 && w->m_grounded == 1)
                 sum = sum + 0.5f;
             wheel++;
             n--;
@@ -1743,14 +1727,14 @@ void cLegoCar::SetFeedback(float amount)
     float lr = 0.0f;
     float fw = 0.0f;
     if (fb != 0) {
-        lr = sum * fb[1];
-        fw = sum * fb[0];
+        lr = sum * fb->m_f04;
+        fw = sum * fb->m_f00;
     }
 
     if ((g_tick549bb8 & 3) == 0) {
-        if (*(float *)(b + 0x2c4) > 0.0f) {
-            float v = *(float *)(b + 0x2c4);
-            sFeedbackDevice *dev = (sFeedbackDevice *)*(char **)(racer + 0x1f0);
+        if (f_2c4 > 0.0f) {
+            float v = f_2c4;
+            cInputDevice *dev = racer->m_feedback.m_device;
 
             if (dev != 0 && v >= g_five530930) {
                 v = (v - g_five530930) * (1.0f / 45.0f);
@@ -1760,78 +1744,62 @@ void cLegoCar::SetFeedback(float amount)
                 if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.5f)
                     v = v * -1.0f;
 
-                ((sFeedbackDevice *)*(char **)(racer + 0x1f0))->SetC_34(v);
+                racer->m_feedback.m_device->ApplyJolt(v);
             }
 
-            if (*(int *)(b + 0x2cc) != 0) {
+            if (i_2cc != 0) {
                 // ONE store on both paths -- which is why the OG's `jbe` lands ON the store rather than
                 // past it. Written as a local that the guarded branch overwrites.
-                int last = *(int *)(b + 0x290);
+                int last = i_290;
                 if (g_tick549bb8 - last > 3) {
-                    gTheGameManager.m_collisionSfxMgr->StartCollSFX(*(int *)(b + 0x2cc),
-                                                       (Vector *)(b + 0x78),
-                                                       *(float *)(b + 0x2c8));
+                    gTheGameManager.m_collisionSfxMgr->StartCollSFX(i_2cc,
+                                                       (Vector *)((char *)this + 0x78),
+                                                       f_2c8);
                     last = g_tick549bb8;
                 }
-                *(int *)(b + 0x290) = last;
-                *(int *)(b + 0x2cc) = 0;
+                i_290 = last;
+                i_2cc = 0;
             }
         }
         // Cleared through the zero REGISTER in the OG, not by immediate -- written as int stores.
-        *(int *)(b + 0x2c4) = 0;
-        *(int *)(b + 0x2c8) = 0;
+        *(int *)&f_2c4 = 0;
+        *(int *)&f_2c8 = 0;
     }
 
-    char *r2 = *(char **)(b + 0x1bc);
-    sFeedbackDevice *d2 = (sFeedbackDevice *)*(char **)(r2 + 0x1f0);
-    if (d2 != 0) {
-        if (*(float *)(r2 + 0x194) <= 0.0f) {
-            d2->Stop_54();
-            *(int *)(r2 + 0x1ec) = 0;
-        } else if (*(int *)(r2 + 0x1ec) == 0) {
-            d2->Start_38(100.0f, 0.5f);
-            *(int *)(r2 + 0x1ec) = 1;
-        }
-    }
+    // cLegoRacerFeedback::SetRagePower (LR2.MAP header inline; PS2 0x291f20), racer re-read.
+    this->racer->m_feedback.SetRagePower(this->racer->m_rageStrength);
 
     if ((g_tick549bb8 & 3) == 0) {
-        char *r3 = *(char **)(b + 0x1bc);
-        sFeedbackDevice *d3 = (sFeedbackDevice *)*(char **)(r3 + 0x1f0);
+        cInputDevice *d3 = this->racer->m_feedback.m_device;
         if (d3 != 0) {
             float k = lr;
             if (k < 0.2f)
                 k = 0.2f;
             // THE OG DUPLICATES the `call [edx+0x30]` AND the epilogue into both clamp arms; we emit
             // one of each. MEASURED 2026-08-13 (18t): rewriting this as an early `return` in the upper
-            // arm to force two call sites made it WORSE, 82.6% -> 77.2%, with INSERT jumping 4 -> 17 --
-            // VC6 duplicated different things in different places. **The OG's tail duplication is not
-            // reachable by writing the returns out**, so the plain if/else-if is kept and the negative
-            // is recorded here.
+            // arm to force two call sites made it WORSE, 82.6% -> 77.2%. Kept as if/else-if.
             float w = (amount / k - 100.0f) * (-1.0f / 99.0f);
             if (w > 0.5f) {
                 w = 0.5f;
             } else if (w < 0.0f) {
                 w = 0.0f;
             }
-            d3->SetB_30(w);
+            d3->ApplyFriction(w);
         }
 
         if ((g_tick549bb8 & 3) == 0) {
-            char *r4 = *(char **)(b + 0x1bc);
-            sFeedbackDevice *d4 = (sFeedbackDevice *)*(char **)(r4 + 0x1f0);
+            cInputDevice *d4 = this->racer->m_feedback.m_device;
             if (d4 != 0) {
                 float g = fw;
                 if (g < 0.1f)
                     g = 0.1f;
-                // Same shape as the block above -- the OG has THREE full epilogues here and we have
-                // one. Reverted with it, same measurement.
                 amount = (g * amount - 1.0f) * (1.0f / 19.0f);
                 if (amount > 1.0f) {
                     amount = 1.0f;
                 } else if (amount < 0.0f) {
                     amount = 0.0f;
                 }
-                d4->SetA_2c(amount);
+                d4->ApplySpring(amount);
             }
         }
     }
