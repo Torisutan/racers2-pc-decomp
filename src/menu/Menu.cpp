@@ -1136,7 +1136,7 @@ int cMenuManager::SelectMenuItem()
                                                    // (OG reads mov eax,[esp+0x10] at 89 of ~96 epilogues and
                                                    // writes it 6x; declared FIRST so MSVC6 tiles it at [esp+0x10])
     int iVar6 = 0;                                   // ebx: 0, live from the depth-compare on (cmp ecx,ebx)
-    int depth = F(0x198);
+    int depth = m_depth;
     if (depth == iVar6)
         return 0;
     int item = m_stack[depth - 1].item;
@@ -1172,7 +1172,7 @@ int cMenuManager::SelectMenuItem()
         case 3: PushMenu(5, -1, 0);    gDemo->Sleep(); return ret;
         case 4: PushMenu(6, -1, 0);    gDemo->Sleep(); return ret;
         case 5:
-            F(0x214) = 0;
+            m_unk214 = 0;
             local_80[7] = 0x3f000000;
             local_80[8] = 0x3f000000;
             StartYesNoSubMenu(local_80 + 7, 0, -1, -1, 0x348, 0x1b);
@@ -1231,7 +1231,7 @@ LAB_00420fb7:
         }
         break;
     case 6:
-        if (item == 0) { F(0x204) = 1; PushMenu(0x2a, -1, 0); return ret; }
+        if (item == 0) { m_saveLoadState = 1; PushMenu(0x2a, -1, 0); return ret; }
         if (item == 1) goto LAB_0042203b;
         bVar11 = item == 5;
         goto LAB_004211f8;
@@ -1255,7 +1255,7 @@ LAB_004211f5:
         if (-1 < item) {
             if (item < 2) {
                 iVar4 = sc->AreControllersPresent(item + 1);
-                if (iVar4 != 0) { F(0x21c) = item + 1; goto LAB_004211ad; }
+                if (iVar4 != 0) { m_nextActivePlayers = item + 1; goto LAB_004211ad; }
                 goto LAB_004211ce;
             }
             goto LAB_004211f5;
@@ -1285,7 +1285,7 @@ LAB_004211ad:
         goto LAB_004211f8;
     case 0x11:
         if ((item == 0) &&
-            (iVar4 = GetControllerConfigMapping(0, *(sLegoControllerMappings *)(GDp + (~(unsigned)F(0x218) & 1) * 0xac + 0xb4)),
+            (iVar4 = GetControllerConfigMapping(0, *(sLegoControllerMappings *)(GDp + (~(unsigned)m_activePlayers & 1) * 0xac + 0xb4)),
              iVar4 != 0)) {
             PopMenu(1, 1);
             return ret;
@@ -1298,7 +1298,7 @@ LAB_004211ad:
             iVar4 = sc->AreControllersPresent(1);
             if (iVar4 != 0) {
                 gpRaceData->m_gameMode = 2;
-                F(0x21c) = 1;
+                m_nextActivePlayers = 1;
                 PushMenu(0x1f, -1, 0);
                 gpRaceData->m_numLeagueRaces = 0;
                 gpRaceData->m_leagueRace = 0;
@@ -1376,7 +1376,7 @@ switchD_004213b8_caseD_2:
         if (-1 < item) {
             if (item < 2) {
                 iVar4 = sc->AreControllersPresent(item + 1);
-                if (iVar4 != 0) { F(0x21c) = item + 1; PushMenu(4, -1, 0); return ret; }
+                if (iVar4 != 0) { m_nextActivePlayers = item + 1; PushMenu(4, -1, 0); return ret; }
                 goto LAB_004211ce;
             }
             goto LAB_004211f5;
@@ -1385,7 +1385,7 @@ switchD_004213b8_caseD_2:
     case 0x19:
         if (item == 0) { StartAdventure(); PushMenu(0x1f, -1, 0); return ret; }
         if (item == 1) {
-            F(0x214) = 1;
+            m_unk214 = 1;
             local_80[0xb] = 0x3f000000;
             local_80[0xc] = 0x3f0ccccd;
             StartYesNoSubMenu(local_80 + 0xb, 0, -1, -1, 0x1b, -1);
@@ -1405,7 +1405,7 @@ LAB_004211ff:
         case 0:
             iVar4 = sc->AreControllersPresent(3);
             if (iVar4 != 0) {
-                F(0x214) = 2;
+                m_unk214 = 2;
                 local_80[9] = 0x3f000000;
                 local_80[10] = 0x3f000000;
                 StartYesNoSubMenu(local_80 + 9, 1, -1, -1, 0x1b, -1);
@@ -1420,7 +1420,7 @@ LAB_004211ff:
         case 2:
             iVar4 = gpRaceData->m_numLeagueRaces;
             if (0 < iVar4) {
-                if ((F(0x1e0) & 1) == 0) {
+                if ((m_controlFlags & 1) == 0) {
                     gLeague->SetControlsActive(1);
                     SetControlsActive(0);
                 } else {
@@ -1444,10 +1444,10 @@ LAB_004211ff:
                 iVar4 = gpRaceData->m_numLeagueRaces;
             }
             if (iVar4 != 0) {
-                F(0x1f4) = 0;
+                m_optionDisabled[1] = 0;
                 local_80[4] = -1;
                 gColourText->SetColour(local_80 + 4);
-                F(0x200) = 0;
+                m_optionDisabled[4] = 0;
                 local_80[3] = -1;
                 gColourText->SetColour(local_80 + 3);
                 return ret;
@@ -1455,16 +1455,16 @@ LAB_004211ff:
             m_stack[m_depth - 1].item = 1;
             HighlightItem(2, 0);
             HighlightItem(1, 1);
-            F(0x1f0) = 1;
+            m_optionDisabled[0] = 1;
             gColourText->SetColour(&DAT_00561700);
-            F(0x1f8) = 1;
+            m_optionDisabled[2] = 1;
             gColourText->SetColour(&DAT_00561700);
-            F(0x1fc) = 1;
+            m_optionDisabled[3] = 1;
             gColourText->SetColour(&DAT_00561700);
             return ret;
         case 3:
             if (0 < gpRaceData->m_numLeagueRaces) {
-                if ((F(0x1e0) & 1) == 0) { gLeague->SetControlsActive(1); SetControlsActive(0); return ret; }
+                if ((m_controlFlags & 1) == 0) { gLeague->SetControlsActive(1); SetControlsActive(0); return ret; }
                 gpRaceData->m_leagueRace = *(int *)(F(0x2b0) + 0x4c);
                 PushMenu(0x1b, 0, 0);
                 return ret;
@@ -1512,13 +1512,13 @@ LAB_004211ff:
                 local_80[0x16] = 0;
                 ((cObj2b0V *)F(0x2b0))->Get10(local_18, local_80 + 0x16);
                 if (gpRaceData->m_numLeagueRaces < 10) {
-                    F(0x1f0) = 0;
+                    m_optionDisabled[0] = 0;
                     local_80[6] = -1;
                     gColourText->SetColour(local_80 + 6);
-                    F(0x1f8) = 0;
+                    m_optionDisabled[2] = 0;
                     local_80[5] = -1;
                     gColourText->SetColour(local_80 + 5);
-                    F(0x1fc) = 0;
+                    m_optionDisabled[3] = 0;
                     local_80[2] = -1;
                     gColourText->SetColour(local_80 + 2);
                     return ret;
@@ -1527,8 +1527,8 @@ LAB_004211ff:
             m_stack[m_depth - 1].item = 0;
             HighlightItem(4, 0);
             HighlightItem(0, 1);
-            F(0x200) = 1;
-            F(0x1f4) = 1;
+            m_optionDisabled[4] = 1;
+            m_optionDisabled[1] = 1;
             gColourText->SetColour(&DAT_00561700);
             return ret;
         case 5:
@@ -1558,7 +1558,7 @@ LAB_004211ff:
                     iVar4 = GetParentMenuType();
                     if (iVar4 != 4) { PushMenu(0x1c, -1, 0); return ret; }
                     FinishMenu(0);
-                    F(0x1d8) = 3;
+                    m_pendingAction = 3;
                     return ret;
                 }
                 goto LAB_00421cbc;
@@ -1600,7 +1600,7 @@ LAB_00421cbc:
 joined_r0x00421e06:
             if (iVar4 != 0) {
 LAB_00421e08:
-                F(0x21c) = uVar7;
+                m_nextActivePlayers = uVar7;
                 PushMenu(0x1f, -1, 0);
                 return ret;
             }
@@ -1622,20 +1622,20 @@ LAB_00421e08:
         if (iVar4 == 0)
             return ret;
         {
-            unsigned uVar3 = ~(unsigned)F(0x218) & 1;
+            unsigned uVar3 = ~(unsigned)m_activePlayers & 1;
             sPlayerName pn((const unsigned short *)local_84);   // og 0x0040af30 sPlayerName::sPlayerName(ushort*)
             ((cGameDataV *)GDp)->SetPlayerName(pn, uVar3);
         }
         if (gpRaceData->m_storyActive == 0) { PushMenu(0x20, -1, 0); return ret; }
 LAB_00421d26:
         FinishMenu(0);
-        F(0x1d8) = 2;
+        m_pendingAction = 2;
         return ret;
     case 0x20:
         if (item == 0) {
             if ((gpRaceData->m_gameMode == 4) && (gpRaceData->m_world == 0)) {
                 int *puVar8 = *(int **)(((char *)gTheGameManager.m_secondaryMgr) + 0x234);
-                int *puVar10 = (int *)&gpRaceData->m_players[~(unsigned)F(0x218) & 1].m_carData;
+                int *puVar10 = (int *)&gpRaceData->m_players[~(unsigned)m_activePlayers & 1].m_carData;
                 for (iVar4 = 0xbd; iVar4 != 0; iVar4 = iVar4 + -1) {
                     *puVar10 = *puVar8;
                     puVar8 = puVar8 + 1;
@@ -1652,8 +1652,8 @@ LAB_00421d26:
         if (item == 0) {
             uVar7 = 2;
             if (gpRaceData->m_gameMode != 2) { PushMenu(0x22, -1, 0); return ret; }
-            if ((gpRaceData->m_mode != 1) || (F(0x218) != 1)) {
-                F(0x21c) = F(0x218) | 1;
+            if ((gpRaceData->m_mode != 1) || (m_activePlayers != 1)) {
+                m_nextActivePlayers = m_activePlayers | 1;
                 PushMenu(0x1a, -1, 0);
                 return ret;
             }
@@ -1673,14 +1673,14 @@ LAB_00421d26:
                 return ret;
             }
             bVar11 = true;
-            if ((gpRaceData->m_mode == 1) && (F(0x218) == 1)) {
+            if ((gpRaceData->m_mode == 1) && (m_activePlayers == 1)) {
                 bVar11 = false;
                 iVar4 = sc->AreControllersPresent(2);
                 if (iVar4 == 0) {
                     ret = 0;
                     PlayMenuSound(2);
                 } else {
-                    F(0x21c) = 2;
+                    m_nextActivePlayers = 2;
                     PushMenu(0x1f, -1, 0);
                 }
             }
@@ -1692,11 +1692,11 @@ LAB_00421d26:
                 return ret;
             }
             if (!bVar11) return ret;
-            iVar4 = sc->AreControllersPresent(F(0x218) | 1);
+            iVar4 = sc->AreControllersPresent(m_activePlayers | 1);
             if (iVar4 != 0) {
-                F(0x218) = F(0x218) | 1;
+                m_activePlayers = m_activePlayers | 1;
                 FinishMenu(1);
-                F(0x1d8) = 1;
+                m_pendingAction = 1;
                 return ret;
             }
             goto LAB_004211ce;
@@ -1705,13 +1705,13 @@ LAB_00421d26:
     case 0x23:
         switch (item) {
         case 0:
-            uVar7 = F(0x218);
+            uVar7 = m_activePlayers;
 LAB_00422077:
             iVar4 = sc->AreControllersPresent(uVar7);
             if (iVar4 != 0) {
 LAB_00422086:
                 PopMenu(1, 1);
-                F(0x1d8) = 7;
+                m_pendingAction = 7;
                 return ret;
             }
             goto LAB_004211ce;
@@ -1727,9 +1727,9 @@ switchD_00422069_caseD_2:
         case 4:
             iVar4 = gpRaceData->m_storyActive;
 LAB_00422014:
-            if (iVar4 != 0) { F(0x204) = 4; PushMenu(0x2a, -1, 0); return ret; }
+            if (iVar4 != 0) { m_saveLoadState = 4; PushMenu(0x2a, -1, 0); return ret; }
 LAB_0042203b:
-            F(0x204) = 3;
+            m_saveLoadState = 3;
             PushMenu(0x2a, -1, 0);
             return ret;
         case 5:
@@ -1740,7 +1740,7 @@ switchD_00422069_caseD_5:
         break;
     case 0x24:
         switch (item) {
-        case 0: uVar7 = F(0x218); goto LAB_00422077;
+        case 0: uVar7 = m_activePlayers; goto LAB_00422077;
         case 1: goto switchD_00422069_caseD_1;
         case 2: goto switchD_00422069_caseD_2;
         case 3: iVar4 = gpRaceData->m_storyActive; goto LAB_00422014;
@@ -1751,8 +1751,8 @@ switchD_00422069_caseD_5:
         if (item == 0) {
             iVar4 = GetYesNoValue(0);
             if (iVar4 != 0) {
-                iVar4 = sc->AreControllersPresent(F(0x218));
-                if (iVar4 != 0) { FinishMenu(1); F(0x1d8) = 8; return ret; }
+                iVar4 = sc->AreControllersPresent(m_activePlayers);
+                if (iVar4 != 0) { FinishMenu(1); m_pendingAction = 8; return ret; }
                 goto LAB_004211ce;
             }
             goto switchD_004213b8_caseD_5;
@@ -1764,7 +1764,7 @@ switchD_00422069_caseD_5:
             if (iVar4 != 0) {
 LAB_004222b4:
                 FinishMenu(1);
-                F(0x1d8) = 0xd;
+                m_pendingAction = 0xd;
                 return ret;
             }
             goto LAB_004211ff;
@@ -1773,18 +1773,18 @@ LAB_004222b4:
     case 0x29:
         switch (item) {
         case 0:
-            iVar4 = sc->AreControllersPresent(F(0x218));
-            if (iVar4 != 0) { PopMenu(1, 1); F(0x1d8) = 9; return ret; }
+            iVar4 = sc->AreControllersPresent(m_activePlayers);
+            if (iVar4 != 0) { PopMenu(1, 1); m_pendingAction = 9; return ret; }
             break;
         case 1:
-            iVar4 = sc->AreControllersPresent(F(0x218));
-            if (iVar4 != 0) { PopMenu(1, 1); F(0x1d8) = 8; return ret; }
+            iVar4 = sc->AreControllersPresent(m_activePlayers);
+            if (iVar4 != 0) { PopMenu(1, 1); m_pendingAction = 8; return ret; }
             break;
-        case 2: PopMenu(1, 1); F(0x1d8) = 0xc; return ret;
+        case 2: PopMenu(1, 1); m_pendingAction = 0xc; return ret;
         case 3:
 switchD_004221f4_caseD_3:
             PopMenu(1, 1);
-            F(0x1d8) = 10;
+            m_pendingAction = 10;
             return ret;
         default: goto switchD_00420d7d_caseD_2c;
         case 5:
@@ -1799,7 +1799,7 @@ LAB_004211ce:
         if (item == 0) {
             iVar4 = GetYesNoValue(0);
             if (iVar4 != 0) {
-                if ((F(0x204) != 1) && (F(0x204) != 2)) { gSecMgr->SaveGame(); return ret; }
+                if ((m_saveLoadState != 1) && (m_saveLoadState != 2)) { gSecMgr->SaveGame(); return ret; }
                 goto LAB_004221ba;
             }
             goto switchD_004213b8_caseD_5;
@@ -1809,7 +1809,7 @@ LAB_004211ce:
         if (item == 0) {
             iVar4 = GetYesNoValue(0);
             if (iVar4 == 0) { FinishMenuMode(1); return ret; }
-            F(0x204) = 1;
+            m_saveLoadState = 1;
 LAB_004221ba:
             gSecMgr->LoadGame();
             return ret;
@@ -1819,16 +1819,16 @@ LAB_004221ba:
         break;
     case 0x2d:
         if (item == 0) goto LAB_00422086;
-        if (item == 1) { F(0x204) = 4; PushMenu(0x2a, -1, 0); return ret; }
+        if (item == 1) { m_saveLoadState = 4; PushMenu(0x2a, -1, 0); return ret; }
         if (item == 2) goto switchD_004221f4_caseD_3;
         break;
     case 0x2e:
         if (item == 0) {
             iVar4 = GetYesNoValue(0);
-            if (iVar4 != 0) { F(0x204) = 4; gSecMgr->SaveGame(); return ret; }
+            if (iVar4 != 0) { m_saveLoadState = 4; gSecMgr->SaveGame(); return ret; }
 LAB_004223a5:
             FinishMenu(1);
-            F(0x1d8) = 4;
+            m_pendingAction = 4;
             return ret;
         }
         break;
@@ -1847,7 +1847,7 @@ LAB_004223a5:
             AwardCarBonus(item);
             if ((int)gpRaceData->m_racers[0] != 0) gRacerSnd->PlaySound(5);
             FinishMenu(1);
-            F(0x1d8) = 0xb;
+            m_pendingAction = 0xb;
             ret = 0;
             return ret;
         }
@@ -2210,13 +2210,13 @@ void cMenuManager::CreateMenu(int type, int a1)
     int   helpY = g_DefaultHelpTextOutMenuPos[1];   // +0xac
     int   guard;                     // -1 sentinel (+0x20): title-colour guard in the tail
     float fA, fB;                    // x87 staging
-    int   depth = F(0x198);
+    int   depth = m_depth;
     int   dead;                        // sink for the OG's writes to the arg2 REGISTER: the tail
                                        // reloads arg2 with mov ebx,[esp+10Ch] (0x00420955), so those
                                        // stores never reach the highlight logic. Writing them to a1
                                        // would CHANGE behaviour, not just codegen.
 
-    F(0x218) = F(0x54 + 20 * depth);              // lea eax,[depth+depth*4]; mov eax,[esi+eax*4+54h]
+    m_activePlayers = m_stack[depth - 1].activePlayers;              // lea eax,[depth+depth*4]; mov eax,[esi+eax*4+54h]
                                                // -> row stride 20 B at +0x50, column 1. The tail
                                                // writes the SAME row back at +0x50 + 20*depth.
     F(0x1b0) = g_StandardMenuPos[0];
@@ -2225,9 +2225,9 @@ void cMenuManager::CreateMenu(int type, int a1)
         F(0x1b0) = g_PauseMenuPos[0];
         F(0x1b4) = g_PauseMenuPos[1];
     }
-    F(0x228) = -1;                               // highlight
-    F(0x1dc) = 0; F(0x1ec) = 0; F(0x1e0) = 0; F(0x1e8) = 1;   // 0x0041df9d..0x0041dfb5
-    F(0x1f0) = 0; F(0x1f4) = 0; F(0x1f8) = 0; F(0x1fc) = 0; F(0x200) = 0;  // the five option flags
+    m_highlight = -1;                               // highlight
+    m_unk1dc = 0; m_unk1ec = 0; m_controlFlags = 0; m_canCancel = 1;   // 0x0041df9d..0x0041dfb5
+    m_optionDisabled[0] = 0; m_optionDisabled[1] = 0; m_optionDisabled[2] = 0; m_optionDisabled[3] = 0; m_optionDisabled[4] = 0;  // the five option flags
     switch (type) {
     case 0x00:
         POS_ST(0.5f, 0.5f);
@@ -2236,7 +2236,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         SetActivePlayers(3);
         goto TAIL;
     case 0x01:
-        F(0x1ec) = 1;
+        m_unk1ec = 1;
         ST(0x248, 0x8c); fA = 0.0f;
         ST(0x230, 0x64); ST(0x234, 0x65); ST(0x238, 0x11); ST(0x23c, 0xf);
         ST(0x240, 0x66); ST(0x244, 0x34b); ST(0x250, 0xa8);
@@ -2245,7 +2245,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ((sDemoTimer *)gTheGameManager.m_demoMgr)->StartTimer();
         goto TAIL;
     case 0x02:
-        F(0x1ec) = 1;
+        m_unk1ec = 1;
         ST(0x248, 0x64); fA = 0.0f;
         ST(0x230, 0x67); ST(0x234, 0x68); ST(0x238, 0x69); ST(0x23c, 0x6a);
         ST(0x240, 0x141); ST(0x244, 6); ST(0x250, 0xa8);
@@ -2256,7 +2256,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         ST(0x248, 0x65); fA = 0.0f;
         ST(0x230, 0x75); ST(0x234, 0x77);
-        if (gTheGameManager.m_networkControl->m_initialised != 7) F(0x1f4) = 0;
+        if (gTheGameManager.m_networkControl->m_initialised != 7) m_optionDisabled[1] = 0;
         ST(0x244, 6); ST(0x250, 0xa8);
         g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
@@ -2280,7 +2280,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         id = 0x19; goto SET234;
     case 0x07:
         POS_ST(0.5f, 0.5f);
-        id = (F(0x204) == 1 || F(0x204) == 2) ? 0x19 : 0x83;
+        id = (m_saveLoadState == 1 || m_saveLoadState == 2) ? 0x19 : 0x83;
         ST(0x248, id);
         ST(0x230, 0x31e); CAT(0x230, 0x53ec80);
         ST(0x234, 0x31e); CAT(0x234, 0x53ed44);
@@ -2374,7 +2374,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x0d:
         sp.x = 0.5f; sp.y = 0.44f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
-        F(0x1dc) = 1;
+        m_unk1dc = 1;
         ST(0x230, 9); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
@@ -2383,7 +2383,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x0e:
         sp.x = 0.5f; sp.y = 0.44f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
-        F(0x1dc) = 1;
+        m_unk1dc = 1;
         ST(0x230, 8); ST(0x250, 0x1c);
         { int item = GetMenuItem(0);
           if (!item) goto TAIL;
@@ -2411,11 +2411,11 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x11:
         sp.x = 0.5f; sp.y = 0.37f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
-        F(0x1e8) = 0;
+        m_canCancel = 0;
         ST(0x230, 0x7d);
         { int item = GetMenuItem(0xd);
           if (!item) goto TAIL;
-          int idx = ((F(0x218) & 1) == 0) ? 1 : 0;   // [TODO: not edx=not;and1 shape]
+          int idx = ((m_activePlayers & 1) == 0) ? 1 : 0;   // [TODO: not edx=not;and1 shape]
           ((sCtlCfgV *)item)->Begin(0, sp, idx, 0, 0, 1); }
         goto TAIL;
     case 0x12:
@@ -2424,10 +2424,10 @@ void cMenuManager::CreateMenu(int type, int a1)
         { int item = GetMenuItem(7);
           if (!item) goto TAIL;
           sp.x = 0.5f; sp.y = 0.44f;
-          ((sOnOffV *)item)->Begin(0, sp, gpGameData->m_playerFlagA8[F(0x218) ^ 1 & 1], 1, 1); }
+          ((sOnOffV *)item)->Begin(0, sp, gpGameData->m_playerFlagA8[m_activePlayers ^ 1 & 1], 1, 1); }
         goto TAIL;
     case 0x13:
-        ST(0x248, 0x75); fA = 0.0f; F(0x1ec) = 1;
+        ST(0x248, 0x75); fA = 0.0f; m_unk1ec = 1;
         ST(0x230, 0x68); ST(0x234, 0x78); ST(0x238, 0x79); ST(0x244, 6); ST(0x250, 0xa8);
         g_p53e3c0[1] = 0; g_p53e3c0[0] = 1; g_p53e3c0[2] = -1;
         SetActivePlayers(3);
@@ -2441,7 +2441,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ((sNetCtlV *)gTheGameManager.m_networkControl)->NeitherServerNorClient();
         goto TAIL;
     case 0x15:
-        F(0x1ec) = 1;
+        m_unk1ec = 1;
         ST(0x248, 0xb4); fA = 0.0f;
         ST(0x230, 0x68); ST(0x234, 0x78); ST(0x238, 0x79); ST(0x244, 6); ST(0x250, 0xa8);
         g_p53e3c0[0] = 2; g_p53e3c0[2] = -1;
@@ -2456,7 +2456,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     case 0x17:
         sp.x = 0.8f; sp.y = 0.78f; F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
-        F(0x1e8) = 0;
+        m_canCancel = 0;
         ST(0x248, 0xf1); fA = 0.0f;
         if (gTheGameManager.m_networkControl->m_netMode == 1) { ST(0x230, 0xf2); ST(0x234, 0xf3); }
         ST(0x238, 0xf4); ST(0x244, 6); ST(0x250, 0xa8);
@@ -2492,17 +2492,17 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         ST(0x248, 0x67); fA = 0.0f;
         ST(0x230, 0xac); ST(0x234, 0x340); ST(0x244, 6); ST(0x250, 0xa8);
-        if (gTheGameManager.m_storyMgr->m_loaded.m_field0 != 1) F(0x1f4) = 1;
+        if (gTheGameManager.m_storyMgr->m_loaded.m_field0 != 1) m_optionDisabled[1] = 1;
         goto TAIL;
     case 0x1a: {
         int v, item;
         POS_ST(0.32f, 0.5f);
-        F(0x1dc) = 1;
+        m_unk1dc = 1;
         ST(0x248, 0x78); ST(0x230, 0xf2); ST(0x234, 0x11a); ST(0x238, 0x11b);
         ST(0x23c, 0x72); ST(0x240, 0x11c); ST(0x244, 6);    ST(0x250, 0xa8);
         v = g_p53e3c0[0x1a6c / 4];
-        if (!v)            { F(0x1f0) = 1; F(0x1f8) = 1; F(0x1fc) = 1; dead = 1; }
-        else if (v >= 10)  { F(0x1f4) = 1; F(0x200) = 1;             dead = 0; }
+        if (!v)            { m_optionDisabled[0] = 1; m_optionDisabled[2] = 1; m_optionDisabled[3] = 1; dead = 1; }
+        else if (v >= 10)  { m_optionDisabled[1] = 1; m_optionDisabled[4] = 1;             dead = 0; }
         item = GetMenuItem(0x11);
         if (!item) goto TAIL;
         sp.x = 0.73f; sp.y = 0.35f;
@@ -2514,11 +2514,11 @@ void cMenuManager::CreateMenu(int type, int a1)
         // OG maps controller k -> option slot with a dec/neg chain: 0->3, 1->0, 2->1, else->0.
         static const int kMap[5] = { 3, 0, 1, 0, 0 };
         int k, v;
-        F(0x1ec) = 1;
+        m_unk1ec = 1;
         ST(0x248, 0x6b); ST(0x230, 0x84); ST(0x234, 0x86); ST(0x238, 0x87);
         ST(0x23c, 0x85); ST(0x240, 0x88); ST(0x244, 6);    ST(0x250, 0xa8);
         for (k = 0; k < 5; k++)
-            if (!ControllerActive(k)) F(0x1f0 + 4 * kMap[k]) = 1;
+            if (!ControllerActive(k)) m_optionDisabled[kMap[k]] = 1;
         v = gpGameData->m_lastWorld - 1;
         switch (v) {
         case 0:  v = 3; break;
@@ -2527,14 +2527,14 @@ void cMenuManager::CreateMenu(int type, int a1)
         case 3:  v = 4; break;
         default: v = 0; break;
         }
-        if (F(0x1f0 + 4 * v) == 0) dead = v;   // dead: the tail reloads arg2 from [esp+10Ch]
+        if (m_optionDisabled[v] == 0) dead = v;   // dead: the tail reloads arg2 from [esp+10Ch]
         goto TAIL;
     }
     case 0x1c: {
         int idx, start_id, cnt, i, e;
         cTrackLockData *lock = &gpGameData->m_runtimeTrackLock;
         POS_ST(0.42f, 0.5f);
-        F(0x1dc) = 1;
+        m_unk1dc = 1;
         idx = (g_p53e3c0[2] == 2) ? g_p53e3c0[g_p53e3c0[0x1a70 / 4] + 0x1a78 / 4]
                                   : g_p53e3c0[3];
         switch (idx - 1) {
@@ -2548,9 +2548,9 @@ void cMenuManager::CreateMenu(int type, int a1)
         for (i = 0; i < cnt; i++) ST(0x230 + 4 * i, start_id + i);
         ST(0x244, 6); ST(0x250, 0xa8);
         for (i = 0; i < cnt; i++)
-            if (!lock->IsTrackUnlocked(idx, i + 1)) F(0x1f0 + 4 * i) = 1;
+            if (!lock->IsTrackUnlocked(idx, i + 1)) m_optionDisabled[i] = 1;
         e = gpGameData->m_lastTrack[idx];   // [NAMED GAP 1c-e] index form UNRECHECKED
-        if (F(0x1ec + 4 * e) == 0) dead = e - 1;   // dead: the tail reloads arg2 from [esp+10Ch]
+        if (m_optionDisabled[e - 1] == 0) dead = e - 1;   // dead: the tail reloads arg2 from [esp+10Ch]
         goto TAIL;
     }
     case 0x1d: {
@@ -2571,20 +2571,20 @@ void cMenuManager::CreateMenu(int type, int a1)
         int p;
         cTrackLockData *lock = &gpGameData->m_runtimeTrackLock;
         POS_ST(0.5f, 0.5f);
-        F(0x1dc) = 1;
+        m_unk1dc = 1;
         ST(0x248, 0xb0); ST(0x230, 0xad); ST(0x234, 0xae); ST(0x244, 6); ST(0x250, 0xa8);
         for (p = 0; p < 2; p++)
-            if (!lock->IsBonusUnlocked(g_p53e3c0[3], p)) F(0x1f0 + 4 * p) = 1;
+            if (!lock->IsBonusUnlocked(g_p53e3c0[3], p)) m_optionDisabled[p] = 1;
         goto TAIL;
     }
     case 0x1f: {
         int item, flag;
         POS_ST(0.5f, 0.36f);
-        F(0x1e8) = 0;
+        m_canCancel = 0;
         ST(0x230, 0xb6); ST(0x250, 0xb1);
         item = GetMenuItem(0xc);
         if (!item) goto TAIL;
-        flag = (~F(0x218)) & 1;
+        flag = (~m_activePlayers) & 1;
         sp.x = 0.5f; sp.y = 0.25f;
         ((sNameEntV *)item)->Begin(0, sp, *(unsigned short **)&gpGameData->m_names[flag], 1);
         goto TAIL;
@@ -2621,7 +2621,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                 ((sFigSelV *)item)->AddMiniFig((char *)&gpGameData->m_characters[k]);
         }
         ((sFigSelV *)item)->SetCurrMiniFig(
-            gpGameData->m_curMiniFig[(~F(0x218)) & 1]);
+            gpGameData->m_curMiniFig[(~m_activePlayers) & 1]);
         goto TAIL;
     }
     case 0x21: {
@@ -2660,7 +2660,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                 if (lock->IsCarUnlocked(id)) { ((sCarSelV *)item)->AddCar(names[id]); total++; }
             }
         }
-        { int cur = gpGameData->m_curCar[(~F(0x218)) & 1];
+        { int cur = gpGameData->m_curCar[(~m_activePlayers) & 1];
           if (cur >= total) cur = 0;
           ((sCarSelV *)item)->SetCurrCar(cur); }
         goto TAIL;
@@ -2670,8 +2670,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         char *rec;
         int   acc;
         POS_ST(0.4f, 0.36f);
-        if (!(g_p53e3c0[0] == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) F(0x1dc) = 1;
-        edi = (~F(0x218)) & 1;
+        if (!(g_p53e3c0[0] == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) m_unk1dc = 1;
+        edi = (~m_activePlayers) & 1;
         TX(0x230)->SetText(gpGameData->m_names[edi].name, 0, 0.0f);
         ST(0x250, 0xb7);
         // [NAMED GAP 22-idx] the record stride 0x344 is measured (lea/shl/add chain), the record TYPE is not.
@@ -2777,7 +2777,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (GetRootMenuType() == 0x2d) { sp.x = g_SparkyFoyerMenuPos[0]; sp.y = g_SparkyFoyerMenuPos[1]; }
         else { sp.x = 0.5f; sp.y = 0.45f; }
         F(0x1b0) = *(int *)&sp.x; F(0x1b4) = *(int *)&sp.y;
-        { int t = F(0x204);
+        { int t = m_saveLoadState;
           id = (t == 2) ? 0x340 : (t == 1) ? 0x83 : 0x119; }
         ST(0x230, id);
         slot = (*((int *)gTheGameManager.m_gameMode) != 0) ? 0x24c : 0x250;
@@ -2874,11 +2874,11 @@ TAIL:
         int    i;
         *(int *)&plain = -1;
         for (i = 0; i < 5; i++)
-            TX(0x230 + 4 * i)->SetColour(F(0x1f0 + 4 * i) ? *grey : plain);
+            TX(0x230 + 4 * i)->SetColour(m_optionDisabled[i] ? *grey : plain);
     }
     {
         int sel = a1;
-        if (F(0x22c)) {
+        if (m_numMenuOptions) {
             if (!IsOptionValid(a1)) {
                 for (;;) {
                     sel++;
@@ -2888,8 +2888,8 @@ TAIL:
                 }
             }
         }
-        F(0x50 + 20 * depth) = sel;                    // (depth+4)*5 dwords -- the row's highlight column
-        HighlightItem(F(0x50 + 20 * depth), 1);
+        m_stack[depth - 1].item = sel;                    // (depth+4)*5 dwords -- the row's highlight column
+        HighlightItem(m_stack[depth - 1].item, 1);
     }
     {
         sPoint p;
