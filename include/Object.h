@@ -74,7 +74,7 @@ struct cObject {
     // ALSO declared on cMobilePhysics (slots 11/12), and living in BOTH vtables is what forces the
     // primary-`this` convention and makes the SECONDARY slot an `@88@` adjustor thunk.
     virtual ~cObject();                  // slot  0  (real body PC 0x004a2ed0; ??_G 0x004534e0)
-    virtual void objVirt1() {}           // slot  1  StoreSubFrameState PC 0x004a3010
+    virtual void StoreSubFrameState(const struct Vector &pos, const struct Quaternion &rot);  // slot  1  PC 0x004a3010 (PS2 0x2163e0)
     virtual void objVirt2() {}           // slot  2  0x004038d0 stub `ret` (post-link notify)
     virtual void objVirt3() {}           // slot  3  0x004038d0 stub `ret` (post-unlink notify)
     virtual void InitialiseObject();               // slot  4  0x004a2f10 (PS2 InitialiseObject__7cObjectFv 0x216220)
@@ -100,7 +100,7 @@ struct cObject {
     virtual void ProcessMessage(struct String24 &msg, void *param) {}   // slot 15  0x004038e0 `ret 8`
     virtual int  objSlot16() { return 0; }         // slot 16  0x00403910
     virtual int  objSlot17(int, int) { return 0; } // slot 17  0x004038f0 `xor eax,eax; ret 8`
-    virtual void objSlot18() {}                    // slot 18  0x004a30e0
+    virtual void LinkToOcclusion(struct cOcclusionDeterminer *det); // slot 18  0x004a30e0 (body: src/object/ObjectControl.cpp)
     // PAL multidef and PC slot 19 (ret 4); cGeneralMobile overrides this.
     virtual void RelinkToOcclusion(struct cOcclusionDeterminer *) {}
     // ========================== end of the 20-slot vtable ==========================
