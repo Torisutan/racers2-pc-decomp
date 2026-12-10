@@ -190,15 +190,6 @@ void cObject::StoreSubFrameState(const Vector &pos, const Quaternion &rot)
 struct sEngineRunGate { char _pad0[0xc]; int shuttingDown; };   // +0xc flag
 extern sEngineRunGate *GetEngineRunGate();          // FUN_004a3ed0 [inferred/local]
 
-// The sound interface (GetSoundSystem(0) == GetSoundInterface, OG 0x004af2f0); ~cObject calls its vtable
-// slot +0x40 (index 16) with the dying object to stop its 3D sound. Placeholder-virtual view.
-struct cObjSoundSys {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void StopObjectSound(cObject *obj);     // slot 16 -> vtable +0x40
-};
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 
 // cObject's scalar deleting destructor ??_GcObject@@UAEPAXI@Z (OG 0x004534e0, 0x1e bytes) is COMPILER-GENERATED
@@ -219,9 +210,9 @@ struct cObjSoundSys {
 cObject::~cObject()
 {
     if (GetEngineRunGate()->shuttingDown == 0) {
-        cObjSoundSys *snd = (cObjSoundSys *)cSoundInterface::GetSoundSystem(0);
+        cSoundInterface *snd = cSoundInterface::GetSoundSystem(0);
         if (snd != 0)
-            snd->StopObjectSound(this);
+            snd->SfxRemoveAllFromObj(this);   // slot 16 (PAL SfxRemoveAllFromObj)
     }
     cObjectList::GetpObjList()->RemoveObjectFromList(this);
 }
