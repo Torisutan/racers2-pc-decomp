@@ -341,17 +341,6 @@ cHUD::~cHUD()   // 30.11.2026: real dtor -- compiler-emitted vptr restore + base
 }
 #pragma auto_inline(on)
 
-// cHUD::~cHUD() [scalar deleting destructor]  (??_G, OG 0x0042e040, 0x1e bytes)
-// MSVC compiler thunk for the heap-`delete`d polymorphic cHUD: run the real dtor (0x0042e060), then free via
-// operator delete when the deleting flag (bit0) is set. /O2. See docs/ai/kickoff-scalar-deleting-dtor-mining.md.
-void* cHUD::ScalarDeletingDtor(char flags)
-{
-    this->cHUD::~cHUD();   // qualified: the direct call the ??_G thunk makes
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
-
 // cHUDManager::~cHUDManager()  (OG 0x00432eb0, 0x0b bytes) — restore the vtable (0x00530940) @+0 then
 // tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G thunk
 // emits a real masked-reloc CALL.
@@ -361,17 +350,6 @@ cHUDManager::~cHUDManager()   // 30.11.2026: real dtor (see ~cHUD)
 {
 }
 #pragma auto_inline(on)
-
-// cHUDManager::~cHUDManager() [scalar deleting destructor]  (??_G, OG 0x00432e90, 0x1e bytes)
-// Same ??_G thunk shape; real dtor 0x00432eb0 (declared-only RealDtor -> masked reloc), /O2.
-// See docs/ai/kickoff-scalar-deleting-dtor-mining.md.
-void* cHUDManager::ScalarDeletingDtor(char flags)
-{
-    this->cHUDManager::~cHUDManager();   // qualified: the direct call the ??_G thunk makes
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
 
 #include "Textures.h"   // cMatPropBlock / cMaterialProps -- the 0x4c prop block this builds on the stack
 

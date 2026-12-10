@@ -95,15 +95,6 @@ cAIQuad::~cAIQuad()
 }
 #pragma auto_inline(on)
 
-// cAIQuad::~cAIQuad() [scalar deleting destructor]  (OG 0x004b5860, 0x1e bytes) — MSVC ??_G thunk (vtable
-// slot 0): run ~cAIQuad() (RealDtor 0x004b5a50), then operator delete(this) iff the deleting flag is set.
-void *cAIQuad::ScalarDeletingDtor(char flags)
-{
-    this->cAIQuad::~cAIQuad();   // qualified: the direct (non-virtual) call the ??_G thunk makes
-    if (flags & 1) operator delete(this);
-    return this;
-}
-
 extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)
 

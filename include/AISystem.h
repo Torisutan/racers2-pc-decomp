@@ -262,8 +262,7 @@ struct cAIQuad : cObject {
     char    _pad8c[0xc0 - 0x8c];
     cAIQuad(sInitAIQuad &init);          // 0x004b57f0 [declared-only ctor; masked reloc]
     int   GetObjectSize();               // 0x004b5850 (PS2 cAIQuad::GetObjectSize) -- return 0xc0
-    ~cAIQuad();                          // 0x004b5a50  (virtual via cObject: vtable 0x535dc0 restore + jmp 0x4a2ed0)
-    void *ScalarDeletingDtor(char flags); // 0x004b5860  ??_G scalar deleting dtor (vtable slot 0)
+    virtual ~cAIQuad();                  // ??_G 0x004b5860 compiler-generated; 0x004b5a50  (virtual via cObject: vtable 0x535dc0 restore + jmp 0x4a2ed0)
     void  ShutDownObject();              // 0x004b59f0 (slot 7) editor-gated render-object teardown + base shutdown
     void  MakeModel();                   // 0x004b5a60 (PS2 MakeModel__7cAIQuadFv 0x002C3620) build the editor debug quad model
 };

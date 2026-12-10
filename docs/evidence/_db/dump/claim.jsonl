@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-10T21:31:10", "2026-12-11T00:01:10"]
+["hdr:AISystem.h", "lead", null, "2026-12-10T21:26:22", "2026-12-10T23:56:22"]
+["hdr:Hud.h", "lead", null, "2026-12-10T21:26:25", "2026-12-10T23:56:25"]
+["src/ai/AISystem.cpp", "lead", null, "2026-12-10T21:26:29", "2026-12-10T23:56:29"]
+["src/hud/Hud.cpp", "lead", null, "2026-12-10T21:26:32", "2026-12-10T23:56:32"]

@@ -187,8 +187,7 @@ struct cHUD : cObject {
     void  ShutDownObject();                 // 0x0042f3f0 (slot 7) stop sound + free overlay/text arrays + sub-obj + base
     int   GetSTNDTHTextID(int place);       // 0x00432e00 (place 1..3 -> st/nd/rd string id, else 4th)
     int   GetObjectSize();                  // 0x004472f0
-    ~cHUD();                                // 0x0042e060 (virtual via cObject)
-    void* ScalarDeletingDtor(char flags);   // 0x0042e040 ??_G scalar deleting destructor
+    virtual ~cHUD();                        // ??_G 0x0042e040 compiler-generated; 0x0042e060 (virtual via cObject)
 };
 
 // cHUDManager — owns/creates the per-racer cHUDs (name "HUD Manager" @0x53e7c8, ctor 0x00432e40 =
@@ -258,8 +257,7 @@ struct cHUDManager : cObject {
     void  ClearAllHUDs();                   // 0x00433090  [PS2-attested cHUDManager::ClearAllHUDs]
     int   GetObjectSize();                  // 0x00432e80
     cHUDManager(struct sInitHUDManager *init);   // 0x00432e40 [declared-only] (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
-    ~cHUDManager();                         // 0x00432eb0 (virtual via cObject)
-    void* ScalarDeletingDtor(char flags);   // 0x00432e90 ??_G scalar deleting destructor
+    virtual ~cHUDManager();                 // ??_G 0x00432e90 compiler-generated; 0x00432eb0 (virtual via cObject)
 };
 
 // The HUD-manager singleton POINTER. The name is REPO-LOCAL (LR2.MAP carries no data symbol for it --

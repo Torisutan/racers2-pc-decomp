@@ -27680,6 +27680,7 @@
 ["0x004b5860", "evidence", "\"??_G scalar-deleting-dtor vein. Thunk 0x4b5860 = slot0 of vtable 0x00535dc0; RealDtor 0x4b5a50 stores that vtable + tail-calls cObject base dtor 0x4a2ed0. Class = cAIQuad: ctor 0x004b57f0 news'd at size 0xc0 (== cAIQuad::GetObjectSize 0x4b5850), registered 'cAIQuad'@0x00549890 (cRegister ctor 0x4bd200). PS2 cAIQuad (AI System.cpp, ~cAIQuad 0x002c35c0).\""]
 ["0x004b5860", "match", "\"byte-PASS (30 bytes, 8 masked reloc). MSVC ??_G compiler thunk (vtable slot 0): call RealDtor 0x004b5a50; test flag bit0; operator delete 0x4a41b0; ret 4. Lever = declared-only RealDtor member + /O2.\""]
 ["0x004b5860", "notes", "\"Tier 1. Scalar-deleting-dtor mining loop. Worklist addr 0x4b5860. Extends the existing AI System.cpp TU (had 4 GetObjectSize accessors).\""]
+["0x004b5860", "obj_label", "\"??_GcAIQuad@@UAEPAXI@Z\""]
 ["0x004b5860", "pc_addr", "\"0x004b5860\""]
 ["0x004b5860", "pc_size", "\"0x1e\""]
 ["0x004b5860", "ps2_addr", "\"0x002c35c0\""]
