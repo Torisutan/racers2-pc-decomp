@@ -1292,11 +1292,10 @@ int cLegoCar::PreparePhysics()
         do {
             cLegoWheel *w = *wheel;
             if (w->m_i2ac != 0) {
-                // +0x240..+0x248: a cWheel-own Vector (contact normal); cWheel past +0x18c is unmodelled.
-                nx = nx + *(float *)((char *)w + 0x240);
+                nx = nx + w->m_contactNormal.x;
                 hits = hits + 1;
-                ny = ny + *(float *)((char *)w + 0x244);
-                nz = nz + *(float *)((char *)w + 0x248);
+                ny = ny + w->m_contactNormal.y;
+                nz = nz + w->m_contactNormal.z;
             }
             wheel++;
             n--;
@@ -3164,7 +3163,7 @@ void cLegoCar::InitialiseObject()
     // `kind * 209` LEA/SHL ladder of 0x00440C0E..0x00440C1F instruction for instruction -- and re-stored
     // to +0x1D0, and `this->racer` is LOADED TWICE (0x0044203E and 0x00442051) rather than cached.
     // Spelled the same way: retail re-reads, so this does too.
-    *(int *) ((char *) this + 0xF4) = this->racer->m_i60;  // 0x00442048/0x0044204B (+0xF4 inherited, TODO)
+    m_physGroup = this->racer->m_i60;                    // 0x00442048/0x0044204B (cMobilePhysics +0x9c)
     int kind2 = this->racer->m_playerSlot;                        // 0x00442057
     sCarKindDesc *kd = (sCarKindDesc *) &g_kindTable53e3c0[kind2 * 209 + 0xDB];
     this->f_224 = 0.3f;                                   // 0x00442071
@@ -3274,7 +3273,7 @@ void cLegoCar::InitialiseObject()
         // WROTE (`test al,8` at 0x00442339 / 0x00442324, with the branch taken only after the store at
         // 0x0044233B / 0x00442326). So the inner test is on the new value and there is no second load.
         // Both arms merge into the SAME tail at 0x00442340 (`or eax,2000000h` + store).
-        *(int *) ((char *) wheel + 0xF4) = -4;                     // 0x00442304
+        wheel->m_physGroup = -4;                     // 0x00442304
         unsigned int wf = wheel->m_objControl;   // 0x00442319
         if (*(int *) this->kindDescriptor > 8) {          // 0x0044230E..0x0044231C, re-read
             if ((wf & 8u) == 0) {                         // 0x0044232D..0x00442335
@@ -3308,12 +3307,11 @@ void cLegoCar::InitialiseObject()
     // 0x00442368..0x004423AA -- cross-link the four wheels in PAIRS: wheel[k]+0x27C gets its partner.
     // The pairs are (0,1) then (2,3) and every store RELOADS both pointers (the OG re-issues
     // `mov ecx,[ebp+1C0h]` etc. before each store), so nothing is cached here. +0x27C is a cLegoWheel
-    // offset no header models (include/LegoWheel.h declares no data members), so it stays a raw
-    // offset with the store address as its citation.
-    *(int *) ((char *) this->wheels[0] + 0x27C) = (int) this->wheels[1];   // 0x00442368..0x00442374
-    *(int *) ((char *) this->wheels[1] + 0x27C) = (int) this->wheels[0];   // 0x0044237A..0x00442386
-    *(int *) ((char *) this->wheels[2] + 0x27C) = (int) this->wheels[3];   // 0x0044238C..0x00442398
-    *(int *) ((char *) this->wheels[3] + 0x27C) = (int) this->wheels[2];   // 0x0044239E..0x004423AA
+    // is cWheel::m_partnerWheel (include/Wheel.h).
+    this->wheels[0]->m_partnerWheel = this->wheels[1];   // 0x00442368..0x00442374
+    this->wheels[1]->m_partnerWheel = this->wheels[0];   // 0x0044237A..0x00442386
+    this->wheels[2]->m_partnerWheel = this->wheels[3];   // 0x0044238C..0x00442398
+    this->wheels[3]->m_partnerWheel = this->wheels[2];   // 0x0044239E..0x004423AA
 
     // 0x004423B0..0x004423EA -- the racer's parameters. retail loads the racer pointer ONCE into EAX
     // (0x004423B0) and reads +0x7C/+0x74/+0x78 off it; the first read is DOUBLED by
