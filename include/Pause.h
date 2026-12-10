@@ -33,6 +33,7 @@ struct cPauseMode : cObject {
     float f70;          // +0x70  time-block expiry (-1.0 = off)
     cPauseInterface *f74; // +0x74  interface pointer (SetInterface)
 
+    cPauseMode(sInitCObject *init);     // 0x004bb6f0 (cObject(eObjType(9), init, 0); vtable 0x005360d0)
     void SetInterface(void *p);         // 0x004bb740
     void ClearInterface(void *unused);  // 0x004bb750
     void PauseGame(void *p);            // 0x004bb760 (PS2 PauseGame(cObject*); void* for byte-match)

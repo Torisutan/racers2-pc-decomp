@@ -28544,6 +28544,8 @@
 ["0x004bb6d0", "updated", "\"2026-10-20 20:03\""]
 ["0x004bb6f0", "evidence", "\"ledger cycle F 2026-10-17 from pending-newrow-rows-2026-10-17.json (ledgerfix-ctri1-newrow_004bb6f0): staged by ledgerfix-ctri1-newrow_004bb6f0 :: new row in status.json[functions] (0x46 bytes of .text, no row anywhere) | verbatim row spec: \\\"ADD ROW: pc_addr 0x004bb6f0, pc_size 0x46, og_size 0x46, state IDENTIFIED, src EMPTY, ps2_addr EMPTY, ps2_name \\\"[LOCAL PLACEHOLDER -- UNATTESTED, NOT a PS2 name: LR2.MAP has no symbol for this body] 26-instruction body, entry mov eax, dword ptr [esp + 4], ret 4 terminator at 0x4bb733, uses ECX (this-pointer) use; calls 0x401410, 0x4a2e20 [inferred]\\\", owner \\\"unattributed (0x4bb670 Pause.cpp / 0x4bb740 cPauseMode (Pause.cpp) neighbourhood) [bracket, NOT an attestation]\\\".\\\" | no ps2_name: no ADDRESSED-block LR2.MAP symbol cited | entry text: \\\"NAME IS A REPO-LOCAL PLACEHOLDER: LR2.MAP cannot attest this body, so ps2_addr stays empty and no class or member name is claimed.\\\" | missing-row proof: no row: 0x4bb6f0 is the target of 1 VERIFIED call site(s) 0x4b\""]
 ["0x004bb6f0", "ext_ref", "\"Shank-Mods/racers2@986a27f3 FUNCTION LEGO Racers 2/src/game/pause/globalpauseconstruction.cpp:44 GlobalPauseController::GlobalPauseController(GameObjectTemplate* p_template) (reference only, LGPL-3.0, not dev-form)\""]
+["0x004bb6f0", "name", "\"cPauseMode::cPauseMode(sInitCObject*)\""]
+["0x004bb6f0", "obj_label", "\"??0cPauseMode@@QAE@PAUsInitCObject@@@Z\""]
 ["0x004bb6f0", "pc_addr", "\"0x004bb6f0\""]
 ["0x004bb6f0", "pc_size", "\"0x46\""]
 ["0x004bb6f0", "ps2_addr", "\"\""]

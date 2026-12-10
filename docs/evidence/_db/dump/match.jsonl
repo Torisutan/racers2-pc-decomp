@@ -2981,6 +2981,7 @@
 [4960656, "src/camera/Camera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:13:04", null]
 [4960672, "src/camera/Camera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/Camera.cpp:431 cCamera", "2026-11-27T09:48:06", null]
 [4960672, "src/camera/Camera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:06:56", null]
+[4962032, "src/pause/Pause.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-10T14:54:17", null]
 [4962208, "src/pause/Pause.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/pause/Pause.cpp:219 cPauseModeDispatch::Fn4bb7a0", "2026-11-27T09:05:49", null]
 [4962208, "src/pause/Pause.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T09:27:11", null]
 [4962288, "src/pause/Pause.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/pause/Pause.cpp:249 cPauseModeDispatch::Fn4bb7f0", "2026-11-27T09:05:49", null]

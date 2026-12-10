@@ -22,6 +22,16 @@ extern float __fastcall GetGameTime_00434150(void *self);
 // all three consumers name one symbol; extern-with-no-initialiser still cannot be constant-folded.
 extern float g_zero52f2f0;   // 0x0052f2f0  (= 0.0f)
 
+// cPauseMode::cPauseMode(sInitCObject*)  (OG 0x004bb6f0, 0x46; PS2 ctor inlined into its static init) --
+// the global pause-mode object: a cObject of type 9 with no physics body, every own field cleared and the
+// time block disarmed (-1.0f). The OG builds the by-value eObjType straight in the outgoing slot
+// (`push ecx / mov ecx,esp / push 9 / call eObjType::eObjType`).
+cPauseMode::cPauseMode(sInitCObject *init)
+    : cObject(eObjType(9), init, 0),
+      f58(0), f5c(0), f60(0), f64(0), f68(0), f6c(0), f70(-1.0f), f74(0)
+{
+}
+
 // FUN_004bb740 -- store the pause interface pointer @+0x74.
 void cPauseMode::SetInterface(void *p)
 {
