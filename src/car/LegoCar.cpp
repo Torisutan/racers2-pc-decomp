@@ -1627,7 +1627,6 @@ struct sMaterialName { char _pad[0x4c]; char name[1]; };
 // string literal; the comparison that follows is an INLINED strcmp, not a call.
 void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
 {
-    char *self = (char *)this;
     cModel *grp = obj->m_model;
     int   count = grp->m_detailCount;
     int   i = 0;
@@ -1649,12 +1648,12 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
             sMaterialName *m = (sMaterialName *)gpRenderer->GetMaterial((short)elem->f4);
             if (m != 0 && strcmp(m->name, want) == 0) {
                 if (on == 1) {
-                    // The null-guarded upcast: transcribed as a conditional rather than written as
-                    // `(cMobilePhysics *)this`, because a cast of `this` is known non-null and MSVC
-                    // would drop the guard the OG actually emits.
+                    // The null-guarded upcast IS the explicit cast: VC6 emits a null test for an explicit
+                    // MI base conversion even of `this` (MEASURED 2026-12-10, identical to the old
+                    // hand-written `self ? self + 0x58 : 0`). An implicit inherited call does not.
                     gTheGameManager.AddToTankTrackAnimator(
                         obj,
-                        (cMobilePhysics *)(self ? self + 0x58 : 0),
+                        (cMobilePhysics *)this,
                         *(short *)&elem->m_textureBlends.m_blends[0].m_state);
                 } else {
                     gTheGameManager.RemoveFromTankTrackAnimator(obj);
@@ -2424,15 +2423,6 @@ struct cSoundSpawnVT {
 // that the retail bytes prove is spelled as a slot instead of a raw [reg+disp].
 
 
-// The cMobilePhysics SUB-OBJECT at owner+0x58 (secondary MI base -- include/MobilePhysics.h:77, vptr
-// stored by this class ctor at 0x0044092A). Slots 0..7 are filler; the two names are the ATTESTED order
-// from include/MobilePhysics.h:125/126 and are exactly the +0x20 / +0x24 displacements called here.
-struct cPhysResetVT {
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
-    virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
-    virtual void SetPosition(const Vector &p);        // slot 8  = +0x20, 0x0044202C
-    virtual void SetOrientation(const Quaternion &q); // slot 9  = +0x24, 0x0044203B
-};
 
 // cCarBrickManager's vtable (include/LegoCarBricks.h:110 models no vptr). Only +0x08 is called here and
 // its name is TODO -- no oracle handle for that slot.
@@ -3133,12 +3123,11 @@ void cLegoCar::InitialiseObject()
     // [esp+30h]/[esp+34h]/[esp+38h] (store, reload, store) while the fourth dword is a direct immediate;
     // that asymmetry is VC6's choice for a three-zero group and is residual for this row.
     {
-        cPhysResetVT *phys = (cPhysResetVT *) ((char *) this + 0x58);  // 0x00441FD7 `lea esi,[ebp+58h]`
         Quaternion upright;                                // [esp+0ACh] 0x00441FB8..0x00442021
         upright.x = 0.0f; upright.y = 0.0f; upright.z = 0.0f; upright.w = 1.0f;
         Vector origin(0.0f, 0.0f, 0.0f);                   // [esp+0ECh] 0x00441FF9..0x0044200F
-        phys->SetPosition(origin);                         // 0x0044202C `call [eax+20h]`
-        phys->SetOrientation(upright);                     // 0x0044203B `call [edx+24h]`
+        SetPosition(origin);                               // 0x0044202C (inherited cMobilePhysics slot 8; lea esi,[ebp+58h] at 0x00441FD7) `call [eax+20h]`
+        SetOrientation(upright);                     // 0x0044203B `call [edx+24h]`
     }
 
     // ---- 0x0044203E..0x0044209B  re-seed the descriptor, the 0.3f default and the +0x208 record ----
