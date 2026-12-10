@@ -518,9 +518,6 @@ cOverlay *cOverlayManager::GetOverlay(const sOverlayProps &props)
 // pushes. It is spelled here as a TU-LOCAL VIEW rather than added to cTextString itself: include/Overlay.h
 // has THIRTY direct includers, and this file already uses that convention (cTextStringVT, above).
 // Promoting ReInitialise onto cTextString is a separate change that would have to gate all thirty.
-struct cTextStringReInit {
-    void ReInitialise(int slot, const sTextStringProps &props);   // 0x004b38c0
-};
 
 cTextString *cOverlayManager::GetTextString(const sTextStringProps &props, int slot)
 {
@@ -529,7 +526,7 @@ cTextString *cOverlayManager::GetTextString(const sTextStringProps &props, int s
         return 0;
     UpdateTextStringLists(pool->item, -1, props.f24);
     cTextString *ts = pool->item;
-    ((cTextStringReInit *)ts)->ReInitialise(slot, props);
+    ts->ReInitialise(slot, props);
     return ts;
 }
 
@@ -556,17 +553,15 @@ cTextString *cOverlayManager::GetTextString(const sTextStringProps &props, int s
 // The third SetText argument is a FLOAT parameter fed from a field the header declares `int`; the OG just
 // pushes the raw dword, so it is reinterpreted rather than converted -- an int-to-float conversion would
 // emit x87 here and there is none.
-void cTextStringReInit::ReInitialise(int slot, const sTextStringProps &props)
+void cTextString::ReInitialise(int slot, const sTextStringProps &props)
 {
-    cTextString *self = (cTextString *)this;
-
     // NOT a named `sTextStringProps *p`. Naming the copy makes VC6 materialise a second base pointer and
     // address the fields off it (`lea ebx,[ebp+520]` then `[ebx+44]`/`[ebx+32]`, plus an `add ebx,8`);
     // the OG keeps ONE base -- `this` -- and uses absolute displacements throughout.
-    self->props = props;
-    self->stateFlags = 3;
-    self->SetText(slot, self->styleFlags, self->charPeriod);
-    self->SetPosition(self->position, self->styleFlags);
+    this->props = props;
+    stateFlags = 3;
+    SetText(slot, styleFlags, charPeriod);
+    SetPosition(position, styleFlags);
 }
 
 // cOverlayManager::UpdateOverlayLists(const cOverlay*, int oldLayer, int newLayer)  (OG 0x004b33f0, 0x7f bytes; PS2
