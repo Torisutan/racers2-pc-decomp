@@ -19,8 +19,7 @@ struct cCinematicDirectorImp;   // the 0xc20 block @+0x58 (include/CinematicDire
 struct cCinematicDirector : cObject {
     cCinematicDirectorImp *m_imp;                   // +0x58
     cCinematicDirector();                           // 0x0045b920 [declared-only; sets vtable + builds sub-obj]
-    ~cCinematicDirector();                          // 0x0045b9d0 (vtable 0x0053241c)
-    void *ScalarDeletingDtor(char flags);          // 0x0045b9b0 ??_G (vtable slot 0)
+    virtual ~cCinematicDirector();                  // 0x0045b9d0 (vtable 0x0053241c; compiler-generated ??_G 0x0045b9b0)
     static cCinematicDirector *Instance();          // 0x0045ba20 (Meyers singleton)
     static void Delete();                           // 0x0045ba70 (static teardown of the singleton)
     void SetViewportShot(int shot, void *shotData);  // 0x0045bcc0 (thiscall; shotData = sCinematicShot&)
@@ -35,15 +34,6 @@ struct cCinematicDirector : cObject {
     int  UpdateObject(float dt);
 };
 
-// Placeholder-virtual VIEW of the director's cObject-derived vtable (vptr @ +0) for the slot vcalls:
-// slot 0 = ??_G scalar-deleting dtor, slot 4 = InitialiseObject, slot 7 = ShutDownObject.
-struct cDirVtblView {
-    virtual void *Dtor(int flags);   // slot 0
-    virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void InitialiseObject(); // slot 4
-    virtual void v5() {}  virtual void v6() {}
-    virtual void ShutDownObject();   // slot 7
-};
 
 extern cCinematicDirector *g_cinematicDirector;     // 0x0056f988 (the singleton)
 typedef char _chk_cCinDir_imp[((unsigned)&((cCinematicDirector *)0)->m_imp == 0x58) ? 1 : -1];

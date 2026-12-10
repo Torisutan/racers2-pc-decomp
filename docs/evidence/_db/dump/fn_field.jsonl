@@ -15024,6 +15024,7 @@
 ["0x0045b920", "sig_verified", "\"2026-08-06 RET-imm/tail check OK\""]
 ["0x0045b9b0", "match", "\"100% skeleton + byte-identical (base).\""]
 ["0x0045b9b0", "notes", "\"??_G slot0. RealDtor 0x45b9d0 + op-delete. RESOLVES the deferred sddtor unnamed-singleton 0x45b9b0.\""]
+["0x0045b9b0", "obj_label", "\"??_GcCinematicDirector@@UAEPAXI@Z\""]
 ["0x0045b9b0", "pc_addr", "\"0x0045b9b0\""]
 ["0x0045b9b0", "pc_size", "\"0x1e\""]
 ["0x0045b9b0", "ps2_addr", "\"0x00278c10\""]

@@ -12,7 +12,7 @@ cCinematicDirector *g_cinematicDirector;                       // 0x0056f988
 // cCinematicDirector::~cCinematicDirector()  (OG 0x0045b9d0, 0x44 bytes) — restore the vtable, and if the
 // imp block exists: destroy its 4 viewport operators (backward, element dtor = the ICF-folded empty stub),
 // free it, then chain the cObject base dtor. The vtable restore is compiler-emitted (real cObject subclass).
-// Kept out-of-line (auto_inline off) so the ??_G thunk above emits a CALL here.
+// Kept out-of-line (auto_inline off) so the compiler-generated ??_G (0x45b9b0; vtable emitted by Instance) CALLs it.
 #pragma auto_inline(off)
 cCinematicDirector::~cCinematicDirector()
 {
@@ -31,25 +31,14 @@ void cCinematicDirector::ShutDownObject()
     m_imp->m_shotPool = 0;
 }
 
-// cCinematicDirector::~cCinematicDirector() [scalar deleting destructor]  (OG 0x0045b9b0, 0x1e bytes) — the
-// MSVC ??_G thunk (vtable slot 0): run ~cCinematicDirector() (RealDtor 0x45b9d0), then operator delete(this)
-// iff the hidden deleting flag (bit 0) is set. (Resolves the previously-deferred sddtor "unnamed singleton".)
-void *cCinematicDirector::ScalarDeletingDtor(char flags)
-{
-    this->cCinematicDirector::~cCinematicDirector();
-    if (flags & 1) operator delete(this);
-    return this;
-}
-
 // cCinematicDirector::Instance()  (OG 0x0045ba20, 0x45 bytes) — Meyers singleton: on first call, allocate
 // (0x5c) + construct the director, then virtually InitialiseObject() it and set the "created" flag @+8.
 cCinematicDirector *cCinematicDirector::Instance()
 {
     if (g_cinematicDirector == 0) {
-        void *mem = ::operator new(0x5c);
-        cCinematicDirector *d = mem ? new (mem) cCinematicDirector() : 0;
+        cCinematicDirector *d = new cCinematicDirector();
         g_cinematicDirector = d;
-        ((cDirVtblView *)d)->InitialiseObject();                 // vtable slot 4
+        d->InitialiseObject();                                   // vtable slot 4
         g_cinematicDirector->m_objControl |= 0x400000;
     }
     return g_cinematicDirector;
@@ -60,9 +49,8 @@ cCinematicDirector *cCinematicDirector::Instance()
 void cCinematicDirector::Delete()
 {
     if (g_cinematicDirector != 0) {
-        ((cDirVtblView *)g_cinematicDirector)->ShutDownObject();  // vtable slot 7
-        if (g_cinematicDirector != 0)
-            ((cDirVtblView *)g_cinematicDirector)->Dtor(1);       // vtable slot 0 (??_G)
+        g_cinematicDirector->ShutDownObject();                   // vtable slot 7
+        delete g_cinematicDirector;                              // vtable slot 0 (??_G), null-checked
         g_cinematicDirector = 0;
     }
 }
