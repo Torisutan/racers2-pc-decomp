@@ -44,8 +44,6 @@ struct cMaterialPoint {
     void GetWorldAcceleration(struct Vector &out);
 };
 
-extern int vt_cPassiveForceObject;   // 0x00531adc
-
 // POLYMORPHIC since 04.12.2026 (Force Objects.cpp raw cleanup): the +0x00 word is the compiler's vptr
 // (vtable 0x00531adc), no longer a hand-written `void *vtable` field. LR2.MAP lists __vt__19cPassiveForceObject
 // and __dt__19cPassiveForceObjectFv as multidef (inline) in Base Force Objects.cpp, and the OG array teardown
