@@ -53,10 +53,6 @@
   "src/gamecontrol/GameControl.cpp": {
    "OFFSET": 14
   },
-  "src/hud/HudMap.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 2
-  },
   "src/mech/StomperMech.cpp": {
    "ASM": 1,
    "OFFSET": 13

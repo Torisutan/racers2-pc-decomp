@@ -39,6 +39,9 @@ cRegisterMapMarker gRegisterMapMarker;   // 0x0056bb08
 #include "RaceControl.h"  // cRaceManager *g_raceMgr @0x00554474
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "CheckPoint.h"    // cCheckPointSupervisor / cCheckPointObjectInfo -- the entity table
+#include "GenMobile.h"     // cGeneralMobile -- its cMobilePhysics base (@+0x58) gives the position
+#include "LegoRacer.h"     // cLegoRacer::m_ghostCar / cRacerGhostCar
 
 // cHUD::UpdateMap()  (OG 0x0042d6e0, 0x260; PS2 UpdateMap__4cHUDFv @0x337430) -- reposition and recolour
 // this HUD's mini-map blips, one per session racer.
@@ -57,25 +60,24 @@ void cHUD::UpdateMap()
     // decompilers print it the other way round.
     if (gTheGameManager.m_gameMode != 5) {
         int i = 0;
-        char *rm = *(char **)((char *)gTheGameManager.m_raceMgr + 0x64);
+        cCheckPointSupervisor *cps = gTheGameManager.m_raceMgr->m_checkPoints;
         if (gpRaceData->m_numRacers > 0) {
-            char *slot = rm + 0x140;
+            cCheckPointObjectInfo *slot = cps->m_objects;
             do {
-                int *st = *(int **)((int)gpRaceData->m_racers[i] + 0x11c);
+                cRacerGhostCar *ghost = gpRaceData->m_racers[i]->m_ghostCar;
                 cOverlay *ov = m_overlays[0x12 + i];
-                if (st == 0 || *(int *)((char *)st + 0x46530) != 2 || *st != 0) {
+                if (ghost == 0 || ghost->m_mode != 2 || ghost->m_state != 0) {
                     ov->SetVisibility(1);
-                    char *ent = (i >= 0 && i < *(int *)(rm + 0x138)) ? slot : 0;
+                    cCheckPointObjectInfo *ent = (i >= 0 && i < cps->m_numObjects) ? slot : 0;
                     if (ent != 0) {
-                        char *obj = *(char **)ent;
-                        Vector v = *((cHUDMapEntity *)(obj + 0x58))->GetWorldPos();
+                        Vector v = *ent->m_mobile->GetPosition();
                         sPoint pt;
                         manager->CalcMapPosition(v, pt);
                         float *hp = (float *)manager->hudPositions.GetHUDPosition(0xe);
                         pt.x = pt.x + hp[0];
                         pt.y = pt.y + hp[1];
                         ov->SetPosition(pt);
-                        if (ent == (char *)trackedEntity) {
+                        if (ent == trackedEntity) {
                             cBGRA c;
                             c.b = 0xff; c.g = 0; c.r = 0; c.a = 0xff;
                             ov->SetColour(c);
@@ -89,7 +91,7 @@ void cHUD::UpdateMap()
                     ov->SetVisibility(0);
                 }
                 i++;
-                slot = slot + 0x44;
+                slot++;
             } while (i < gpRaceData->m_numRacers);
         }
     } else {
