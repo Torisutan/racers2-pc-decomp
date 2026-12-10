@@ -1097,9 +1097,6 @@ void cMenuManager::SetClipWindow(const sPoint &mn, const sPoint &mx)
         w->SetClipWindow(mn, mx);
 }
 
-extern "C" cLeagueV    *gLeague;     // cLeagueTracks singleton
-extern "C" cTextString      *gMenuText;   // cTextString message widget (case 0x17)
-extern "C" cTextColV   *gColourText; // cTextString colour target (case 0x1a)
 // The colour value four SetColour calls below used to pass BY RAW ADDRESS (`(void *)0x00561700`) -- an
 // address unmapped in the standalone build, so SetColour would have read bad memory. Defined in
 // src/data/IntConstants.cpp; zero at load (0x00561700 is past .data's raw end 0x00554000). Its sibling
@@ -1350,8 +1347,8 @@ switchD_004213b8_caseD_2:
             iVar4 = ((cNetHostV *)g_netManager)->IsHosting();
             ((cNetHostV *)g_netManager)->SetHostFlag(iVar4 == 0);
             ret = 0;
-            if (iVar4 != 0) { gMenuText->SetText(0x10b, 0x41, 0); return ret; }
-            gMenuText->SetText(0xf3, 0x41, 0);
+            if (iVar4 != 0) { m_text[1]->SetText(0x10b, 0x41, 0); return ret; }
+            m_text[1]->SetText(0xf3, 0x41, 0);
             return ret;
         case 2:
             gTheGameManager.m_networkControl->m_unk2a84 = 1;
@@ -1413,7 +1410,7 @@ LAB_004211ff:
             iVar4 = gpRaceData->m_numLeagueRaces;
             if (0 < iVar4) {
                 if ((m_controlFlags & 1) == 0) {
-                    gLeague->SetControlsActive(1);
+                    ((cLeagueTracks *)m_items[17])->SetControlsActive(1);
                     SetControlsActive(0);
                 } else {
                     int local_84;                     // scope 1 of 3 -- see the decl note above
@@ -1438,25 +1435,25 @@ LAB_004211ff:
             if (iVar4 != 0) {
                 m_optionDisabled[1] = 0;
                 local_80[4] = -1;
-                gColourText->SetColour(local_80 + 4);
+                ((cTextColV *)m_text[1])->SetColour(local_80 + 4);
                 m_optionDisabled[4] = 0;
                 local_80[3] = -1;
-                gColourText->SetColour(local_80 + 3);
+                ((cTextColV *)m_text[4])->SetColour(local_80 + 3);
                 return ret;
             }
             m_stack[m_depth - 1].item = 1;
             HighlightItem(2, 0);
             HighlightItem(1, 1);
             m_optionDisabled[0] = 1;
-            gColourText->SetColour(&DAT_00561700);
+            ((cTextColV *)m_text[0])->SetColour(&DAT_00561700);
             m_optionDisabled[2] = 1;
-            gColourText->SetColour(&DAT_00561700);
+            ((cTextColV *)m_text[2])->SetColour(&DAT_00561700);
             m_optionDisabled[3] = 1;
-            gColourText->SetColour(&DAT_00561700);
+            ((cTextColV *)m_text[3])->SetColour(&DAT_00561700);
             return ret;
         case 3:
             if (0 < gpRaceData->m_numLeagueRaces) {
-                if ((m_controlFlags & 1) == 0) { gLeague->SetControlsActive(1); SetControlsActive(0); return ret; }
+                if ((m_controlFlags & 1) == 0) { ((cLeagueTracks *)m_items[17])->SetControlsActive(1); SetControlsActive(0); return ret; }
                 gpRaceData->m_leagueRace = ((cLeagueTracks *)m_items[17])->selected;
                 PushMenu(0x1b, 0, 0);
                 return ret;
@@ -1506,13 +1503,13 @@ LAB_004211ff:
                 if (gpRaceData->m_numLeagueRaces < 10) {
                     m_optionDisabled[0] = 0;
                     local_80[6] = -1;
-                    gColourText->SetColour(local_80 + 6);
+                    ((cTextColV *)m_text[0])->SetColour(local_80 + 6);
                     m_optionDisabled[2] = 0;
                     local_80[5] = -1;
-                    gColourText->SetColour(local_80 + 5);
+                    ((cTextColV *)m_text[2])->SetColour(local_80 + 5);
                     m_optionDisabled[3] = 0;
                     local_80[2] = -1;
-                    gColourText->SetColour(local_80 + 2);
+                    ((cTextColV *)m_text[3])->SetColour(local_80 + 2);
                     return ret;
                 }
             }
@@ -1520,8 +1517,9 @@ LAB_004211ff:
             HighlightItem(4, 0);
             HighlightItem(0, 1);
             m_optionDisabled[4] = 1;
+            ((cTextColV *)m_text[4])->SetColour(&DAT_00561700);
             m_optionDisabled[1] = 1;
-            gColourText->SetColour(&DAT_00561700);
+            ((cTextColV *)m_text[1])->SetColour(&DAT_00561700);
             return ret;
         case 5:
             if (gpRaceData->m_mode != 2) { RestartMenu(0, 0x13); return ret; }
