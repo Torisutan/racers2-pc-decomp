@@ -1190,10 +1190,9 @@ int cCarAIObject::UpdateObject(float dt)
             if (gTheGameManager.m_gameMode == racerState) {
                 // C2 -- aim at the CURRENT section node, flipping the direction when running the track
                 // backwards, and build the line-of-sight orientation into the quaternion at +0x208.
-                char *node = *(char **)((char *)this + 0x68)
-                             + *(int *)((char *)this + 0x6c) * 0x24 + 0xa8;
-                m_spawnPos = *(Vector *)node;
-                dir = *(Vector *)(node + 0xc);
+                cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+                m_spawnPos = node->pos;
+                dir = node->dir;
                 if (m_forwards == 0) {
                     dir.x = -dir.x;
                     dir.y = -dir.y;
@@ -1240,14 +1239,14 @@ int cCarAIObject::UpdateObject(float dt)
             dir = *vel;
             m_speed = n;
         }
-        if (0 < *(int *)(*(char **)((char *)this + 0x60) + 0x58) &&
-            *(char **)((char *)this + 0x68) != 0) {
+        if (0 < m_supervisor->m_i58 &&
+            m_section != 0) {
             cCarAIMobile *mob = (cCarAIMobile *)*(char **)((char *)this + 0x58);
-            *(int *)((char *)this + 0x270) = *(int *)((char *)this + 0x68);
-            m_prevSectionNode = *(int *)((char *)this + 0x6c);
-            (*(cAISupervisor **)((char *)this + 0x60))
-                ->FindNextPoint((cAISection **)((char *)this + 0x68),
-                                (int *)((char *)this + 0x6c),
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor
+                ->FindNextPoint(&m_section,
+                                &m_sectionNode,
                                 mob->GetPosition(), dir,
                                 m_forwards,
                                 m_i2ac,
@@ -1261,18 +1260,18 @@ int cCarAIObject::UpdateObject(float dt)
 
     // F -- where am I on the current section? If I am below the node height, re-find it; if I have come
     // out 100.0 BELOW the node, I am off the track -- pink me.
-    if (0 < *(int *)(*(char **)((char *)this + 0x60) + 0x58) &&
-        *(char **)((char *)this + 0x68) != 0) {
+    if (0 < m_supervisor->m_i58 &&
+        m_section != 0) {
         cCarAIMobile *mob = (cCarAIMobile *)*(char **)((char *)this + 0x58);
-        nodeY = *(float *)(*(int *)((char *)this + 0x68) + 0xa4);
+        nodeY = m_section->m_fA4;
         if (mob->GetPosition().y < nodeY) {
-            *(int *)((char *)this + 0x270) = *(int *)((char *)this + 0x68);
-            m_prevSectionNode = *(int *)((char *)this + 0x6c);
-            (*(cAISupervisor **)((char *)this + 0x60))
-                ->FindWhereIAm((cAISection **)((char *)this + 0x68),
-                               (int *)((char *)this + 0x6c), mob->GetPosition());
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor
+                ->FindWhereIAm(&m_section,
+                               &m_sectionNode, mob->GetPosition());
         }
-        nodeY = *(float *)(*(int *)((char *)this + 0x68) + 0xa4);
+        nodeY = m_section->m_fA4;
         if (nodeY - g_100_52f4a0 > mob->GetPosition().y)
             PinkMe();   // cCarAIObject::PinkMe (vtable slot 24, 0x004586b0)
     }
@@ -1408,10 +1407,10 @@ atM:
     // M -- accumulate the wrong-way timer only while we are still driving toward the saved section.
     state = m_state;
     if (state != 0 && state != 7 &&
-        0 < *(int *)(*(char **)((char *)this + 0x60) + 0x58) &&
-        *(char **)((char *)this + 0x68) != 0) {
-        if (*(int *)((char *)this + 0x270) == *(int *)((char *)this + 0x68) &&
-            m_prevSectionNode == *(int *)((char *)this + 0x6c))
+        0 < m_supervisor->m_i58 &&
+        m_section != 0) {
+        if (m_prevSection == m_section &&
+            m_prevSectionNode == m_sectionNode)
             m_stuckTimer += dt;
         else
             m_stuckTimerBits = 0;
