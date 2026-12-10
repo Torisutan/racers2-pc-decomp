@@ -10,6 +10,8 @@
 #include "GameLoopTimeController.h"
 #include "GenMobile.h"
 #include "Hud.h"
+#include "EffectsManager.h"   // cEffectsManager (EndRace re-initialises it)
+#include "Random.h"           // cRandomWrapper::GetRandomWrapper 0x004b99b0
 #include "InputManager.h"
 #include "LapTimer.h"
 #include "NetworkControl.h"
@@ -789,10 +791,6 @@ void cRaceManager::AdjustDynamicCatchup()
 // is cCredits::Stop's exact layout, inlined with an extra null test. [type inferred from that layout]
 // gRaceTextPool554d0: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
-struct sRandomWrapperView { int pad[0x12]; int f48; };            // +0x48 cleared
-extern sRandomWrapperView *GetRandomWrapper();                    // 0x004b99b0
-
-struct sHudMgrView   { void ClearAllHUDs(); };                    // 0x00433090
 // gHudMgr554480: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 struct sBattleView   { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                        virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -804,20 +802,7 @@ struct sBattleView   { virtual void v0(); virtual void v1(); virtual void v2(); 
                        virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
                        virtual void v32(); virtual void EndBattle(int a); };   // slot 33 = +0x84
 extern sBattleView   *gBattleView549fbc;                          // 0x00549fbc
-struct sEffectsMgrView { virtual void e0(); virtual void e1(); virtual void e2(); virtual void e3();
-                         virtual void ShutDown(); };              // slot 4 = +0x10
 // gEffectsMgr55449c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-struct sRacerStopView  { virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3();
-                         virtual void r4(); virtual void r5(); virtual void r6(); virtual void r7();
-                         virtual void r8(); virtual void r9(); virtual void r10(); virtual void r11();
-                         virtual void r12(); virtual void r13(); virtual void r14(); virtual void r15();
-                         virtual void r16(); virtual void r17(); virtual void r18(); virtual void r19();
-                         virtual void r20(); virtual void r21(); virtual void r22(); virtual void r23();
-                         virtual void r24(); virtual void r25(); virtual void r26(); virtual void r27();
-                         virtual void StopRacing();
-                       };                                          // slot 28 = +0x70
-struct sGameMgrView  { void DestroyTrack(); void StopMusic(); };  // 0x00409e50 / 0x0040a3b0
-extern sGameMgrView  gTheGameManagerObj;                          // OBJECT at 0x005543f8
 
 void cRaceManager::EndRace(int destroyTrack)
 {
@@ -836,24 +821,24 @@ void cRaceManager::EndRace(int destroyTrack)
         pool->activeFlag = 0;
         pool->count = 0;
     }
-    GetRandomWrapper()->f48 = 0;
-    ((sHudMgrView *)gTheGameManager.m_hudMgr)->ClearAllHUDs();
+    cRandomWrapper::GetRandomWrapper()->m_randomEnabled = 0;
+    gTheGameManager.m_hudMgr->ClearAllHUDs();
     m_checkPoints->ResetCheckPointSystem();
     m_startOfRace->End();
     if (RaceData()->m_mode == 2)
         gBattleView549fbc->EndBattle(0);
     int n = 0;
     while (n < RaceData()->m_numRacers) {
-        ((sRacerStopView *)RaceData()->m_racers[n])->StopRacing();
+        RaceData()->m_racers[n]->SetDefaultMode();   // slot 28 (+0x70)
         RaceData()->m_racers[n]->FreezePlayer(1);
         n++;
     }
     m_state = 10;
     gTheGameManager.m_weaponsMgr->DeActivateAllWeapons();
-    ((sEffectsMgrView *)gTheGameManager.m_effectsMgr)->ShutDown();
+    gTheGameManager.m_effectsMgr->InitialiseObject();   // cObject slot 4 (+0x10): re-arm the effects
     if (destroyTrack)
-        gTheGameManagerObj.DestroyTrack();
-    gTheGameManagerObj.StopMusic();
+        gTheGameManager.DestroyTrack();
+    gTheGameManager.StopMusic();
 }
 
 
