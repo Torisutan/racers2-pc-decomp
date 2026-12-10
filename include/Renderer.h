@@ -147,7 +147,7 @@ struct cRenderer {
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier) = 0; // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline) = 0;   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha() = 0;   // slot  74  -> PC 0x004ac060
-    virtual int SetCustomAlpha(int) = 0;   // slot  75  -> PC 0x004ac070 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetCustomAlpha(float) = 0;   // slot  75  -> PC 0x004ac070 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual void GetPerformanceStats(sGraphicsPerformance &) = 0; // slot 76, PC 0x004ac080; PAL 0x227710
     virtual int GetMaxTextureSize() = 0;   // slot  77  -> PC 0x004ac0a0
     virtual int RenderLineList(int, int) = 0;   // slot  78  -> PC 0x004e02d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]

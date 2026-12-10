@@ -153,7 +153,7 @@ struct cPS2Renderer : cRenderer {
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier); // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline);   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha();   // slot  74  -> PC 0x004ac060
-    virtual int SetCustomAlpha(int);   // slot  75  -> PC 0x004ac070
+    virtual int SetCustomAlpha(float);   // slot  75  -> PC 0x004ac070
     virtual void GetPerformanceStats(sGraphicsPerformance &); // slot 76, PC 0x004ac080
     virtual int GetMaxTextureSize();   // slot  77  -> PC 0x004ac0a0
     virtual int RenderLineList(int, int);   // slot  78  -> PC 0x004e02d0

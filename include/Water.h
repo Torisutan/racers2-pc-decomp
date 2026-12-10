@@ -43,8 +43,8 @@ struct cWaterSheet : cObject {
     cRenderGroup *m_renderGroup;     // +0x0d0
     char          _padD4[0x208 - 0xd4];
     Vector        m_centre;          // +0x208
-    Vector        m_extent;          // +0x214  second vertex block RenderDirectly hands the renderer
-    char          _pad220[0x244 - 0x220];
+    Quaternion    m_orientation;     // +0x214  [inferred name] RenderDirectly passes it to SetWorldMatrix(const Quaternion*,const Vector*) (slot 11)
+    char          _pad224[0x244 - 0x224];
     float         m_damping;         // +0x244  per-step velocity decay
     char          _pad248[0x290 - 0x248];
     int           m_sorted;          // +0x290  0 = draw immediately, else queue for the sorted pass

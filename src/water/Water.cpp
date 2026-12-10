@@ -1,5 +1,6 @@
 // Water.cpp — cWaterSheet object-registry factory. PS2 twin Water.cpp. Backend base.
 
+#include "ActiveLights.h"   // cActiveLights (SetupLights 4th arg)
 #include "Water.h"
 #include "TextureBlends.h"   // cTextureBlends / cTextureBlend (promoted from a .cpp-local view 03.12.2026)
 
@@ -253,39 +254,9 @@ int cWaterSheet::GetZOrder()
     return (dev->field1c - 1) << dev->field14;
 }
 
-// ---- TU-local VIEW of the renderer legs RenderDirectly drives -------------------------------
-// A VIEW, NOT A SHADOW: the canonical cRenderer lives in Renderer.h, which has 104 includers and is on
-// the DEFERRED list, so its four extra slots are reached here exactly as src/sea/Sea.cpp reaches its own
-// through cSeaRendererView. This DISSOLVES the blocker recorded on the 0x004f81d0 row, which read
-// "blocked on unmodelled cRenderer vtable slots ... Renderer.h (104 TUs) is on the DEFERRED list" -- the
-// slots were never the problem, widening the shared header was, and a view avoids that entirely.
-// Slot names are `vslotN`, NOT invented verbs: no oracle line maps any of the four.
-struct cWaterRendererView {
-    virtual void v00() {}
-    virtual void v01() {} virtual void v02() {} virtual void v03() {} virtual void v04() {}
-    virtual void v05() {} virtual void v06() {} virtual void v07() {} virtual void v08() {}
-    virtual void v09() {} virtual void v10() {}
-    virtual void vslot11(void *a, void *b);                       // +0x2c
-    virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void vslot15(void *a, float b, int c, void *d);       // +0x3c  (b = the sheet's radius)
-    virtual void v16() {} virtual void v17() {} virtual void v18() {}
-    virtual void vslot19(cRenderGroup *a);                        // +0x4c
-    virtual void v20() {} virtual void v21() {} virtual void v22() {} virtual void v23() {}
-    virtual void v24() {} virtual void v25() {} virtual void v26() {} virtual void v27() {}
-    virtual void v28() {} virtual void v29() {} virtual void v30() {} virtual void v31() {}
-    virtual void v32() {} virtual void v33() {} virtual void v34() {} virtual void v35() {}
-    virtual void v36() {} virtual void v37() {} virtual void v38() {} virtual void v39() {}
-    virtual void v40() {} virtual void v41() {} virtual void v42() {} virtual void v43() {}
-    virtual void v44() {} virtual void v45() {} virtual void v46() {} virtual void v47() {}
-    virtual void v48() {} virtual void v49() {} virtual void v50() {} virtual void v51() {}
-    virtual void v52() {} virtual void v53() {} virtual void v54() {} virtual void v55() {}
-    virtual void v56() {} virtual void v57() {} virtual void v58() {} virtual void v59() {}
-    virtual void v60() {} virtual void v61() {} virtual void v62() {} virtual void v63() {}
-    virtual void v64() {} virtual void v65() {} virtual void v66() {} virtual void v67() {}
-    virtual void v68() {} virtual void v69() {} virtual void v70() {} virtual void v71() {}
-    virtual void v72() {} virtual void v73() {} virtual void v74() {}
-    virtual void vslot75(float bias);                             // +0x12c
-};
+// RenderDirectly drives four real cRenderer virtuals (Renderer.h): SetWorldMatrix(const Quaternion*,const Vector*)
+// slot 11, SetupLights slot 15, SetCustomAlpha slot 75 (float: slot 74 reads the stored dword back as a float),
+// ProcessAndRenderGeometry slot 19.
 
 // cWaterSheet::RenderDirectly(void*)  (OG 0x004f81d0, 0x8f; PS2 RenderDirectly__11cWaterSheetFPv
 // 0x2c93f0) -- vtable slot 13 of 0x005370f4, with the table pinned to the cObject layout by both anchor
@@ -299,16 +270,16 @@ struct cWaterRendererView {
 // other way in this body, and the OG says which way.
 void cWaterSheet::RenderDirectly(void *)
 {
-    int box[4];
+    cActiveLights lights;
 
-    box[0] = -1;
-    box[1] = 0;
-    box[2] = 0;
-    box[3] = 0;
-    ((cWaterRendererView *)gpRenderer)->vslot11(&m_extent, &m_centre);
-    ((cWaterRendererView *)gpRenderer)->vslot15(&m_centre, m_radius, 0, box);
-    ((cWaterRendererView *)gpRenderer)->vslot75(1.0f - m_depthBias);
-    ((cWaterRendererView *)gpRenderer)->vslot19(m_renderGroup);
+    lights.mask = -1;
+    lights.direction.x = 0.0f;
+    lights.direction.y = 0.0f;
+    lights.direction.z = 0.0f;
+    gpRenderer->SetWorldMatrix(&m_orientation, &m_centre);
+    gpRenderer->SetupLights(&m_centre, m_radius, 0, lights);
+    gpRenderer->SetCustomAlpha(1.0f - m_depthBias);
+    gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
 }
 
 extern int cRegisterWaterSheet_vt;      // 0x00537148 -- slots NOT read
