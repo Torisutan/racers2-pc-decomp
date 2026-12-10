@@ -2816,7 +2816,7 @@ void cLegoCar::InitialiseObject()
 
 
         // -- group 0: rec[3]  (OG 0x004412A1..0x004413B9) -- sndRev / s_dirRevPath
-        *(sCarD6  *) &spawnRec[3].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x004412B0
+        *(sCarD6  *) &spawnRec[3].name = *(const sCarD6 *) &m_objName;   // 0x004412B0
         *(sCarD6  *) &spawnRec[3].who  = *(const sCarD6 *) &sndRev;                      // 0x004412C5
         *(sCarD32 *) &spawnRec[3].dir  = *(const sCarD32 *) &s_dirRevPath;                // 0x004412D8
         new ((void *) &spawnRec[3].snd.name) String24;                             // 0x004412E1  0x004A2170
@@ -2846,7 +2846,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 1: rec[0]  (OG 0x004413AF..0x004414C7) -- sndIdle / s_dirIdlePath
-        *(sCarD6  *) &spawnRec[0].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x004413BE
+        *(sCarD6  *) &spawnRec[0].name = *(const sCarD6 *) &m_objName;   // 0x004413BE
         *(sCarD6  *) &spawnRec[0].who  = *(const sCarD6 *) &sndIdle;                      // 0x004413D3
         *(sCarD32 *) &spawnRec[0].dir  = *(const sCarD32 *) &s_dirIdlePath;                // 0x004413E6
         new ((void *) &spawnRec[0].snd.name) String24;                             // 0x004413EF  0x004A2170
@@ -2876,7 +2876,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 2: rec[1]  (OG 0x004414BD..0x004415D2) -- sndSkid / s_dirGravel
-        *(sCarD6  *) &spawnRec[1].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x004414CC
+        *(sCarD6  *) &spawnRec[1].name = *(const sCarD6 *) &m_objName;   // 0x004414CC
         *(sCarD6  *) &spawnRec[1].who  = *(const sCarD6 *) &sndSkid;                      // 0x004414DE
         *(sCarD32 *) &spawnRec[1].dir  = *(const sCarD32 *) &s_dirGravel;                // 0x004414F1
         new ((void *) &spawnRec[1].snd.name) String24;                             // 0x004414FA  0x004A2170
@@ -2906,7 +2906,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 3: rec[2]  (OG 0x004415C8..0x004416DD) -- sndWhoosh / s_dirRageLoop
-        *(sCarD6  *) &spawnRec[2].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x004415D7
+        *(sCarD6  *) &spawnRec[2].name = *(const sCarD6 *) &m_objName;   // 0x004415D7
         *(sCarD6  *) &spawnRec[2].who  = *(const sCarD6 *) &sndWhoosh;                      // 0x004415E9
         *(sCarD32 *) &spawnRec[2].dir  = *(const sCarD32 *) &s_dirRageLoop;                // 0x004415FC
         new ((void *) &spawnRec[2].snd.name) String24;                             // 0x00441605  0x004A2170
@@ -2936,7 +2936,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 4: rec[4]  (OG 0x004416D3..0x004417E8) -- sndBoom / s_dirRageBoom
-        *(sCarD6  *) &spawnRec[4].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x004416E2
+        *(sCarD6  *) &spawnRec[4].name = *(const sCarD6 *) &m_objName;   // 0x004416E2
         *(sCarD6  *) &spawnRec[4].who  = *(const sCarD6 *) &sndBoom;                      // 0x004416F4
         *(sCarD32 *) &spawnRec[4].dir  = *(const sCarD32 *) &s_dirRageBoom;                // 0x00441707
         new ((void *) &spawnRec[4].snd.name) String24;                             // 0x00441710  0x004A2170
@@ -2966,7 +2966,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 5: rec[6]  (OG 0x004417DE..0x004418F3) -- sndPitHum / s_dirPitSHum
-        *(sCarD6  *) &spawnRec[6].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x004417ED
+        *(sCarD6  *) &spawnRec[6].name = *(const sCarD6 *) &m_objName;   // 0x004417ED
         *(sCarD6  *) &spawnRec[6].who  = *(const sCarD6 *) &sndPitHum;                      // 0x004417FF
         *(sCarD32 *) &spawnRec[6].dir  = *(const sCarD32 *) &s_dirPitSHum;                // 0x00441812
         new ((void *) &spawnRec[6].snd.name) String24;                             // 0x0044181B  0x004A2170
@@ -2996,7 +2996,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 6: rec[8]  (OG 0x004418E9..0x00441A01) -- sndPitAddBrick / s_dirNewBrick
-        *(sCarD6  *) &spawnRec[8].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x004418F8
+        *(sCarD6  *) &spawnRec[8].name = *(const sCarD6 *) &m_objName;   // 0x004418F8
         *(sCarD6  *) &spawnRec[8].who  = *(const sCarD6 *) &sndPitAddBrick;                      // 0x0044190D
         *(sCarD32 *) &spawnRec[8].dir  = *(const sCarD32 *) &s_dirNewBrick;                // 0x00441920
         new ((void *) &spawnRec[8].snd.name) String24;                             // 0x00441929  0x004A2170
@@ -3026,7 +3026,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 7: rec[5]  (OG 0x004419F7..0x00441B0F) -- sndBrickLost / s_dirNewBrick2
-        *(sCarD6  *) &spawnRec[5].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x00441A06
+        *(sCarD6  *) &spawnRec[5].name = *(const sCarD6 *) &m_objName;   // 0x00441A06
         *(sCarD6  *) &spawnRec[5].who  = *(const sCarD6 *) &sndBrickLost;                      // 0x00441A1B
         *(sCarD32 *) &spawnRec[5].dir  = *(const sCarD32 *) &s_dirNewBrick2;                // 0x00441A2E
         new ((void *) &spawnRec[5].snd.name) String24;                             // 0x00441A37  0x004A2170
@@ -3056,7 +3056,7 @@ void cLegoCar::InitialiseObject()
         }
 
         // -- group 8: rec[7]  (OG 0x00441B05..0x00441C1F) -- sndChassisBroken / s_dirDelete
-        *(sCarD6  *) &spawnRec[7].name = *(const sCarD6 *) ((char *) this + 0x10);   // 0x00441B14
+        *(sCarD6  *) &spawnRec[7].name = *(const sCarD6 *) &m_objName;   // 0x00441B14
         *(sCarD6  *) &spawnRec[7].who  = *(const sCarD6 *) &sndChassisBroken;                      // 0x00441B29
         *(sCarD32 *) &spawnRec[7].dir  = *(const sCarD32 *) &s_dirDelete;                // 0x00441B3C
         new ((void *) &spawnRec[7].snd.name) String24;                             // 0x00441B45  0x004A2170
@@ -3169,7 +3169,7 @@ void cLegoCar::InitialiseObject()
     if (bodyRan == 1) {                                       // 0x00441F87 `cmp [esp+10h],1 / jne`
         if (racer->CanHaveShield() == 1) { // 0x00441F94 -> 0x0044B060
             gTheGameManager.AddToShieldAnimator(              // 0x00441FA8 -> 0x0045E930
-                *(cRenderObject **) ((char *) this + 0x48), 0.0f);   // 0x00441F9E, inherited cCar +0x48
+                m_renderObject, 0.0f);   // 0x00441F9E, inherited cCar +0x48
         }
     }
     ((cCarBrickManagerVT *) this->brickManager)->slot2();     // 0x00441FB5 `call [edx+10h]`
@@ -3334,7 +3334,7 @@ void cLegoCar::InitialiseObject()
     // pushes are `push eax` (0x00442361) then `push edi` (0x00442362), and the last push is the first
     // parameter -- so this is (1, this+0x48), not (0, ...).
     if (bodyRan == 1)
-        ManageTextureAnimation(1, *(cRenderObject **) ((char *) this + 0x48));
+        ManageTextureAnimation(1, m_renderObject);
 
     // ---- 0x00442368..0x004424A3  phase 10: the tail ----
     // 0x00442368..0x004423AA -- cross-link the four wheels in PAIRS: wheel[k]+0x27C gets its partner.
