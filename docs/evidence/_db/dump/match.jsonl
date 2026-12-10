@@ -727,6 +727,7 @@
 [4379072, "src/hud/HudMap.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-10T02:53:03", null]
 [4380384, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/hud/HudMap.cpp:40 char *rm = *(char **)((char *)g_raceMgr + 0x64);"]
 [4380384, "src/hud/HudMap.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 79.6, 96.6, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T07:12:11", null]
+[4380384, "src/hud/HudMap.cpp", "base", null, null, 88.2, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T18:13:49", null]
 [4382016, "src/hud/HudPositions.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/HudPositions.cpp:21 cHUDPositions::GetHUDPosition", "2026-11-27T09:05:49", null]
 [4382016, "src/hud/HudPositions.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T08:19:04", null]
 [4382624, "src/hud/Hud.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T14:20:43", "PC/PAL ctor agrees; member initializers and two widget clearing loops; unknown fields marked inferred"]

@@ -54,22 +54,6 @@ struct cHUDPositions {
 // 2026-07-19 for the BonusGames consumer (SetUpCarUpgrades) are inert here. Unified spine.
 struct cHUDManager;                         // forward -- cHUD holds a back-pointer to its manager @+0x60
 
-// Views the map code calls through. Both are placeholder-virtual: only the ONE slot each consumer uses is
-// pinned, the rest are inert padding so the slot INDEX stays exact.
-struct Vector;
-struct cHUDMapRacer {                       // a session racer, as cHUD::UpdateMap reads it
-    virtual void r0();  virtual void r1();  virtual void r2();  virtual void r3();  virtual void r4();
-    virtual void r5();  virtual void r6();  virtual void r7();  virtual void r8();  virtual void r9();
-    virtual void r10(); virtual void r11(); virtual void r12(); virtual void r13(); virtual void r14();
-    virtual void r15(); virtual void r16(); virtual void r17(); virtual void r18(); virtual void r19();
-    virtual void r20();
-    virtual Vector *GetWorldPos();          // slot 21 (vtable +0x54)
-};
-struct cHUDMapEntity {                      // a tracked map entity; its transform sub-object sits at +0x58
-    virtual void e0();  virtual void e1();  virtual void e2();  virtual void e3();  virtual void e4();
-    virtual Vector *GetWorldPos();          // slot 5 (vtable +0x14) -- called on the +0x58 sub-object
-};
-
 // sInitHUD -- the spawn descriptor cHUD's constructor takes. **NAME AND SIGNATURE BOTH ORACLE-ATTESTED**:
 // LR2.MAP carries `__ct__4cHUDFP8sInitHUD` (hud.cpp). It is an sInitCObject (0x34) plus ONE more dword --
 // a back-pointer to the creating cHUDManager, which is what ends up in cHUD::manager @+0x60.

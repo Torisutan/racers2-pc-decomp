@@ -33,7 +33,7 @@ inline cRegisterMapMarker::cRegisterMapMarker()
 
 cRegisterMapMarker gRegisterMapMarker;   // 0x0056bb08
 
-#include "Hud.h"          // cHUD + cHUDManager + the cHUDMapRacer / cHUDMapEntity vtable views
+#include "Hud.h"          // cHUD + cHUDManager
 #include "Point.h"        // sPoint
 #include "Maths.h"        // Vector
 #include "RaceControl.h"  // cRaceManager *g_raceMgr @0x00554474
@@ -98,8 +98,7 @@ void cHUD::UpdateMap()
         int i = 0;
         if (gpRaceData->m_numRacers > 0) {
             do {
-                cHUDMapRacer *r = (cHUDMapRacer *)gpRaceData->m_racers[i];
-                Vector v = *r->GetWorldPos();
+                Vector v = *gpRaceData->m_racers[i]->GetPosition();   // cLegoRacer slot 21 (+0x54)
                 sPoint pt;
                 manager->CalcMapPosition(v, pt);
                 float *hp = (float *)manager->hudPositions.GetHUDPosition(0x3a);
