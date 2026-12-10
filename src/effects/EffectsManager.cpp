@@ -1,5 +1,6 @@
 // Effects Manager.cpp — cEffectsManager. PS2 twin Effects Manager.cpp / cEffectsManager. Backend base.
 
+#include "Explosion.h"   // cExplosionManager (explosion @+0x64)
 #include "Geyser.h"      // cEffectGeyser (geyser @+0x7c)
 #include "FireWorks.h"   // cFireWorkManager (firework @+0x80)
 #include "EffectsManager.h"
@@ -13,7 +14,6 @@
 #include "Particles.h"    // gParticleManager @0x0067a318 -- the lazy-init guard reads its cObject `active` bit
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // cEffectsManager::cEffectsManager(sInitEffectsManager*)  (OG 0x00470c80, 0x27; PS2
 // __15cEffectsManagerP19sInitEffectsManager) -- build the cObject base as a category-9 object with no physics,
@@ -85,8 +85,7 @@ void cEffectsManager::InitialiseObject()
         flameTrails = (cEffectChild *)(ft != 0 ? new (ft) cEffectFlameTrails() : 0);
         flameTrails->ev0();
 
-        cExplosionMgrE *ex = (cExplosionMgrE *)::operator new(0xd0);
-        explosion = ex != 0 ? new (ex) cExplosionMgrE() : 0;
+                explosion = new cExplosionManager;
     }
     cObject::InitialiseObject();
     explosion->Initialise();
@@ -121,8 +120,8 @@ int cEffectsManager::UpdateObject(float dt)
 // use their virtual Shutdown (slot 4) + a raw ::operator delete; the others use direct teardown calls.
 void cEffectsManager::ShutDownObject()
 {
-    explosion->ShutDown();
-    ::operator delete(explosion);
+    explosion->Shutdown();
+    delete explosion;
     flameTrails->Shutdown();
     ::operator delete(flameTrails);
     flares->Shutdown();

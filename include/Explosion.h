@@ -130,6 +130,7 @@ struct cExplosionManager {
     int            m_reskinned;       // +0xcc  one-shot "debris texture already swapped" latch
 
     void  Render();          // 0x00473c60  call Render() on every active element
+    void  Shutdown();        // 0x00473c80 (PS2 0x002effa0 Shutdown__17cExplosionManagerFv; cEffectsManager teardown)
     int   Update();          // 0x00473bf0  call Update() on every active element; swap-remove dead; ret 0
     void *AddToList(cExplosionList *list);  // 0x00473f00  claim a free pool slot + track it [inferred]
     cExplosionManager();     // 0x004731f0  clears active(+0) + 7 pool-slot heads (+0xc stride 0x10)
