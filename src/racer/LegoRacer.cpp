@@ -698,24 +698,6 @@ int cLegoRacer::UpdateObject(float dt)
 // state/counter pair, +0x1e8 the vehicle object (its own physics sub-object at +0x58, a Vector at +0x118).
 // The return type is read off the bytes (0 at E1, 1 at E2); the PS2 twin declares void.
 
-// TU-local view of the receiver. include/LegoRacer.h's cLegoRacer is a declared-only flat class that does
-// NOT declare this row, and adding the declaration there is a spine edit (escalated, not applied); the
-// definition therefore hangs off a TU-local view -- the same device the four CALLERS of this row already
-// use (sRacerShieldView in src/car/LegoCar.cpp, cBergRacerCamView in src/legobergracer/LegoBergRacer.cpp,
-// cMechRacerCamView in src/legomechracer/LegoMechRacer.cpp). TODO: declare it on cLegoRacer.
-struct sRacerCamOwner {
-    int ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitch, float speed);
-};
-
-// The Vector at vehicle+0x118, seen as the argument of the dot-product helper 0x00431ef0 (thiscall, one
-// Vector* stack arg, `ret 4`) AND as three floats. Deliberately TU-local: 0x00431ef0 does not sit in the
-// maths.cpp range that owns Normalise, so its owning TU -- and with it the claim that this is
-// Vector::GetLengthSquared -- is unattested. [ADDRESS-NAMED; PS2 oracle name GetLengthSquared__6VectorCFv]
-struct sCamVec {
-    float x, y, z;
-    float Dot_431ef0(const sCamVec &other) const;   // 0x00431ef0
-};
-
 // |x| the way the OG spells it: clear bit 31 of the float's own slot. `fabs()` would emit the single x87
 // instruction instead, which is NOT what the bytes do.
 __inline float CamAbs(float v)
@@ -724,8 +706,6 @@ __inline float CamAbs(float v)
     return v;
 }
 
-#define CAMVEC   ((sCamVec *)((char *)*(char **)(b + 0x1e8) + 0x118))
-#define CAMPHYS  ((cMobilePhysics *)((char *)cam + 0x58))
 
 extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a bare FSQRT, no call
 #pragma intrinsic(sqrt)
@@ -748,7 +728,9 @@ extern float g_three52f440;             // 0x0052f440 (= 3.0f)
 
 #include "Camera.h"          // cCamera + PointAtThereFromHere 0x004bb120
 #include "ReverbArea.h"      // g_reverbState @0x005544bc + cReverbAreaManager::GetReverbArea 0x0043dc40
-#include "Secondaries.h"     // g_secondaryManager @0x00554470 (+0x17c/+0x178 flag word is not modelled)
+#include "Secondaries.h"     // cSecondaryManager::m_cheatDetector (+0x17c)
+#include "LegoCheats.h"      // cLegoCheatDetector::activeCheats (+0x178)
+#include "RaceControl.h"     // cRaceManager::m_state (+0x58)
 #include "BattleManager.h"   // g_battleMgr @0x00554478
 
 // FUN_00449750  --  definition-site address marker for the body below (OG 0x00449750,
@@ -756,36 +738,35 @@ extern float g_three52f440;             // 0x0052f440 (= 3.0f)
 // 0x0028a080). The row's evidence banner is the section header at the top of this block;
 // this marker exists so the shared harvester resolves the marker subject to THIS body
 // instead of to the sRacerCamOwner view-struct declaration above it.
-int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitch, float speed)
+int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitch, float speed)
 {
-    char *b = (char *)this;
     Vector V, U, S, R, Q, P;
 
     // The arg is pushed BEFORE Instance() is evaluated: MSVC pushes the arguments, then the object.
-    if (cCinematicDirector::Instance()->GetViewportState(F(0x58)) == 1)
+    if (cCinematicDirector::Instance()->GetViewportState(m_playerSlot) == 1)
         return 0;
 
-    if (*(int *)(*(char **)((char *)gTheGameManager.m_secondaryMgr + 0x17c) + 0x178) & 0x400) {
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
         // ---- CUT camera body ----
-        V = *((cMobilePhysics *)((char *)*(char **)(b + 0x1e8) + 0x58))->GetPosition();
+        V = *m_mobile->GetPosition();
         void *area = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->GetReverbArea(V);
         int n;
-        if (area == 0 && (F(0xd8) & 4) == 0)
+        if (area == 0 && (m_flags & 4) == 0)
             n = 1;
         else
             n = 0;
-        int st = F(0x1bc);
+        int st = m_cutCamState;
         if (n != st) {
-            F(0x1c0)++;
-            if (F(0x1c0) >= 5) {
-                F(0x1c0) = 0;
-                F(0x1bc) = (st == 0);
-                F(0xac) = 1;
+            m_cutCamCounter++;
+            if (m_cutCamCounter >= 5) {
+                m_cutCamCounter = 0;
+                m_cutCamState = (st == 0);
+                m_camOneShot = 1;
             }
-        } else if (F(0x1c0) > 0)
-            F(0x1c0)--;
+        } else if (m_cutCamCounter > 0)
+            m_cutCamCounter--;
 
-        if (F(0x1bc) != 0) {
+        if (m_cutCamState != 0) {
             U.x = -1.0f;
             U.y = 0.0f;
             U.z = 0.0f;
@@ -798,13 +779,13 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
                 }
             }
             R = V;
-            pitch = (float)sqrt(CAMVEC->Dot_431ef0(*CAMVEC)) * g_2pt2374146_53189c * g_pt4_52f400 + g_24_53194c;
+            pitch = (float)sqrt(m_mobile->m_vel.Dot(m_mobile->m_vel)) * g_2pt2374146_53189c * g_pt4_52f400 + g_24_53194c;
             if (gpRaceData->m_world == 2 && pitch > g_32_531948)
                 pitch = 32.0f;
             R.y = R.y + pitch;
             cam->PointAtThereFromHere(R, V, U);
 
-            Matrix *m = ((cMobilePhysics *)((char *)*(char **)(b + 0x1e8) + 0x58))->GetRotationMat();
+            Matrix *m = m_mobile->GetRotationMat();
             float t0 = m->m[0];
             float a = pitch * m->m[6] * g_half52f408;
             float side = pitch * t0 * g_pt66666_531944;
@@ -812,47 +793,46 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
                 a = a * g_half52f408;
                 side = side * g_half52f408;
             }
-            if (F(0xd8) & 0x100) {
+            if (m_flags & 0x100) {
                 R.x = R.x + a;
                 R.z = R.z - side;
             } else {
                 R.x = R.x - a;
                 R.z = R.z + side;
             }
-            if (F(0xac)) {
-                F(0xac) = 0;
+            if (m_camOneShot) {
+                m_camOneShot = 0;
             } else {
                 float sx = R.x * g_tenth52f3c8;
                 R.y = R.y * g_tenth52f3c8;
                 R.z = R.z * g_tenth52f3c8;
-                *(float *)(b + 0x180) = g_pt89999998_52f3f4 * *(float *)(b + 0x180);
-                *(float *)(b + 0x184) = g_pt89999998_52f3f4 * *(float *)(b + 0x184);
-                *(float *)(b + 0x188) = g_pt89999998_52f3f4 * *(float *)(b + 0x188);
-                R.x = sx + *(float *)(b + 0x180);
-                R.y = R.y + *(float *)(b + 0x184);
-                R.z = R.z + *(float *)(b + 0x188);
+                m_camPos.x = g_pt89999998_52f3f4 * m_camPos.x;
+                m_camPos.y = g_pt89999998_52f3f4 * m_camPos.y;
+                m_camPos.z = g_pt89999998_52f3f4 * m_camPos.z;
+                R.x = sx + m_camPos.x;
+                R.y = R.y + m_camPos.y;
+                R.z = R.z + m_camPos.z;
             }
-            cMobilePhysics *cp = CAMPHYS;
+            cCamera *cp = cam;
             cp->SetPosition(R);
-            *(Vector *)(b + 0x180) = R;
-            *(Vector *)(b + 0x180) = *cp->GetPosition();
-            *(Vector *)(b + 0x168) = R;
-            ((Vector *)(b + 0x168))->x = ((Vector *)(b + 0x168))->x - V.x;
-            ((Vector *)(b + 0x168))->y = ((Vector *)(b + 0x168))->y - V.y;
-            ((Vector *)(b + 0x168))->z = ((Vector *)(b + 0x168))->z - V.z;
+            m_camPos = R;
+            m_camPos = *cp->GetPosition();
+            m_camAim = R;
+            m_camAim.x = m_camAim.x - V.x;
+            m_camAim.y = m_camAim.y - V.y;
+            m_camAim.z = m_camAim.z - V.z;
         }
     } else {
         // ---- normal chase-camera body ----
         if (gpRaceData->m_mode == 1)
             speed = g_pt69999999_52f6e0 * speed;
-        if ((gTheGameManager.m_gameMode == 5 && *(int *)((char *)gTheGameManager.m_battleMgr + 0x58) < 3) ||
-            (gTheGameManager.m_gameMode == 4 && *(int *)((char *)gTheGameManager.m_raceMgr + 0x58) < 2)) {
+        if ((gTheGameManager.m_gameMode == 5 && gTheGameManager.m_battleMgr->m_state < 3) ||
+            (gTheGameManager.m_gameMode == 4 && gTheGameManager.m_raceMgr->m_state < 2)) {
             pitch = g_1pt5_52fa70 * pitch;
             speed = 0.0f;
         }
-        cMobilePhysics *vp = (cMobilePhysics *)((char *)*(char **)(b + 0x1e8) + 0x58);
-        P = *vp->GetPosition();
-        Matrix *m = vp->GetRotationMat();
+        P = *m_mobile->GetPosition();
+        Matrix *m = m_mobile->GetRotationMat();
         U.x = m->m[2];
         U.y = m->m[5];
         U.z = m->m[8];
@@ -862,8 +842,8 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
         S.x = 0.0f;
         S.y = 1.0f;
         S.z = 0.0f;
-        if (*(unsigned char *)(b + 0xd8) & 4) {
-            float bw = *(float *)(b + 0xfc);
+        if (m_flags & 4) {
+            float bw = m_magnaTrack.m_strength;
             if (bw >= 1.0f) {
                 S = V;
             } else {
@@ -878,15 +858,15 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
         if (CamAbs(S.x - U.x) > gRepeatWidthThreshold ||
             CamAbs(S.y - U.y) > gRepeatWidthThreshold ||
             CamAbs(S.z - U.z) > gRepeatWidthThreshold)
-            *(Vector *)(b + 0x174) = U;
+            m_camUp = U;
         else
             U = Vector(0.0f, 0.0f, -1.0f);
 
-        int ac = F(0xac);
+        int ac = m_camOneShot;
         P.x = g_three52f440 * S.x + P.x;
         P.y = g_three52f440 * S.y + P.y;
         P.z = g_three52f440 * S.z + P.z;
-        R = *(Vector *)(b + 0x180);
+        R = m_camPos;
         float K = pitch * speed * g_half52f408;
         Q.x = (-pitch) * U.x + V.x * K;
         Q.y = (-pitch) * U.y + V.y * K;
@@ -896,13 +876,13 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
         Q.z = Q.z + P.z;
         V = Q;
         if (ac)
-            F(0xac) = 0;
+            m_camOneShot = 0;
         else {
             V.x = Q.x - R.x;
             V.y = Q.y - R.y;
             V.z = Q.z - R.z;
             float s = g_pt04_530388;
-            float dot = CAMVEC->x * U.x + CAMVEC->y * U.y + CAMVEC->z * U.z;
+            float dot = m_mobile->m_vel.x * U.x + m_mobile->m_vel.y * U.y + m_mobile->m_vel.z * U.z;
             if (dot < 0.0f) {
                 s = g_mpt01_531940 * dot;
                 if (s > g_pt4_52f400)
@@ -931,11 +911,11 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
             R.z = V.z + P.z;
         }
         Q = R;
-        cMobilePhysics *cp = CAMPHYS;
+        cCamera *cp = cam;
         cam->PointAtThereFromHere(Q, P, S);
-        *(Vector *)(b + 0x180) = *cp->GetPosition();
+        m_camPos = *cp->GetPosition();
 
-        if (F(0xd8) & 0x100) {
+        if (m_flags & 0x100) {
             Q = P;
             Q.x = g_three52f440 * S.x + Q.x;
             Q.y = g_three52f440 * S.y + Q.y;
@@ -946,24 +926,24 @@ int sRacerCamOwner::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitc
             cam->PointAtThereFromHere(Q, P, S);
         }
 
-        int fl = *(int *)(*(char **)((char *)gTheGameManager.m_secondaryMgr + 0x17c) + 0x178);
+        int fl = gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats;
         if ((fl & 0x1000) && !(fl & 0x400)) {
-            float fq = (float)sqrt(CAMVEC->x * CAMVEC->x + CAMVEC->y * CAMVEC->y + CAMVEC->z * CAMVEC->z)
+            float fq = (float)sqrt(m_mobile->m_vel.x * m_mobile->m_vel.x + m_mobile->m_vel.y * m_mobile->m_vel.y + m_mobile->m_vel.z * m_mobile->m_vel.z)
                      * g_2pt2374146_53189c * g_1over130_53193c;
             if (1.0f < fq)
                 fq = 1.0f;
             float fov = (fq * g_fifty530fa0 + g_90_531938) * g_quarter52f49c
-                      + g_pt75_52f498 * *(float *)(b + 0x12c);
-            *(float *)(b + 0x12c) = fov;
-            *(float *)((char *)cam + 0x1a4) = fov;
+                      + g_pt75_52f498 * m_camFov;
+            m_camFov = fov;
+            cam->m_fov = fov;
         } else {
-            *(float *)((char *)cam + 0x1a4) = 90.0f;
+            cam->m_fov = 90.0f;
         }
 
-        *(Vector *)(b + 0x168) = Q;
-        ((Vector *)(b + 0x168))->x = ((Vector *)(b + 0x168))->x - P.x;
-        ((Vector *)(b + 0x168))->y = ((Vector *)(b + 0x168))->y - P.y;
-        ((Vector *)(b + 0x168))->z = ((Vector *)(b + 0x168))->z - P.z;
+        m_camAim = Q;
+        m_camAim.x = m_camAim.x - P.x;
+        m_camAim.y = m_camAim.y - P.y;
+        m_camAim.z = m_camAim.z - P.z;
     }
 
     mode = 1;

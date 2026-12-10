@@ -161,7 +161,8 @@ struct cLegoRacer : cObject {
     cCheckPointObjectInfo *m_checkPointInfo;       // +0x120
     float m_startLinePower;                       // +0x124, PC StartOfRace countdown/light power
     float m_driveAndBrakeScale;                    // +0x128 [inferred], applied to both inputs
-    char _pad12c[0x130 - 0x12c];
+    float m_camFov;                                // +0x12c [inferred] smoothed chase-camera FOV (ProcessNormalRacerCamera
+                                                   //   blends 0.75 of it with the speed FOV and writes it back + to cCamera::m_fov)
     // ADDITIVE 02.12.2026 (Lego Normal Racer.cpp raw cleanup). cLegoNormalRacer::SetPosition 0x00447a40
     // biases m_position by this Vector; SetOrientation 0x00447ac0 post-multiplies m_orientation by the
     // Quaternion via Quaternion::operator*= 0x004a5500 (PS2 0x002e44f0). Names [inferred].
@@ -171,7 +172,12 @@ struct cLegoRacer : cObject {
     // GetOrientation 0x00445f20 return their ADDRESSES (`lea eax,[ecx+0x14c]` / `[ecx+0x158]`).
     Vector     m_position;                         // +0x14c..+0x157
     Quaternion m_orientation;                      // +0x158..+0x167
-    char _pad168[0x190 - 0x168];                   // +0x168
+    // +0x168..+0x18b the chase-camera state ProcessNormalRacerCamera 0x00449750 keeps between frames (both
+    // the cut and the chase bodies write them; whole-Vector copies). Names [inferred].
+    Vector     m_camAim;                           // +0x168  camera target minus focus point
+    Vector     m_camUp;                            // +0x174  last accepted up-vector
+    Vector     m_camPos;                           // +0x180  smoothed camera position (read back from the camera)
+    int        m_i18c;                             // +0x18c  not touched by any modelled body. TODO
     float m_rage;                                  // +0x190  rage level [0,1] (UpdateRage / CheckRage)
     float m_rageStrength;                          // +0x194  0.5 at full rage, else 0.25 (CheckRage)
     float m_rageRequest;                           // +0x198  per-frame request; cinematic rating 6

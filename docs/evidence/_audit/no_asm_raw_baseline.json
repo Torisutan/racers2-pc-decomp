@@ -86,8 +86,7 @@
    "ASM": 1
   },
   "src/racer/LegoRacer.cpp": {
-   "CHARARITH": 4,
-   "OFFSET": 43
+   "OFFSET": 38
   },
   "src/render/Renderer.cpp": {
    "ASM": 3

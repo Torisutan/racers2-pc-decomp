@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:LegoRacer.h", "lead", "model +0x12c/+0x168..+0x18f camera fields", "2026-12-10T06:40:16", "2026-12-10T09:10:16"]
+["src/racer/LegoRacer.cpp", "lead", "P2 raw cleanup", "2026-12-10T06:39:11", "2026-12-10T09:09:11"]
