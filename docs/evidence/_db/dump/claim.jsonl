@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:LegoRacer.h", "lead", null, "2026-12-10T06:46:15", "2026-12-10T09:16:15"]
-["hdr:Maths.h", "lead", "declare cCompressedQuat (PS2 maths.cpp)", "2026-12-10T06:46:51", "2026-12-10T09:16:51"]
-["src/racer/LegoRacer.cpp", "lead", "P2 raw cleanup ghost car", "2026-12-10T06:46:12", "2026-12-10T09:16:12"]
