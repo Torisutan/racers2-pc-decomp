@@ -133,16 +133,6 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228
 // closure) untouched for the sake of one call.
 struct cOvMgrExtra { void Fn4b3540(int flag); };
 
-// The cRenderer vtable slots this TU drives, placeholder-named and reached by CAST off the attested
-// gpRenderer -- Renderer.h models the class but not these slots, and widening it would re-gate its closure.
-struct cRendererLS {
-    virtual void s0(); virtual void s1(); virtual void s2();
-    virtual int  s3();          // +0x0c -- returns 1 when this frame may be drawn [inferred]
-    virtual void s4();          // +0x10
-    virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(int kind);  // +0x20
-    virtual void s9();          // +0x24
-};
 
 // cLoadingScreensManager::Update(int)  (OG 0x004339e0, 0xb2; PS2 Update__22cLoadingScreensManagerFi) --
 // pump one frame of the loading screen: advance the brick animation by the elapsed time and, if the
@@ -179,12 +169,12 @@ void cLoadingScreensManager::Update(int noElapsed)
     UpdateBricks(dt);
     SetOverlayPositions();
 
-    if (((cRendererLS *)gpRenderer)->s3() == 1) {
+    if (gpRenderer->BeginRendering() == 1) {
         gTheGameManager.m_secondaryMgr->m_camera->Use();
         ((cOvMgrExtra *)&gOverlayMgr)->Fn4b3540(0);
-        ((cRendererLS *)gpRenderer)->s4();
-        ((cRendererLS *)gpRenderer)->s9();
-        ((cRendererLS *)gpRenderer)->s8(7);
+        gpRenderer->FinishRendering();
+        gpRenderer->DisplayBackSurface();
+        gpRenderer->EraseBackSurface(7);
     }
 }
 

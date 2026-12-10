@@ -15,15 +15,8 @@
 #include "Particles.h"        // cParticleManager + gParticleManager @0x0067a318; FreeParticle @0x004bd590
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
-// Same unattested renderer helper cGeyserObject::Render uses (see src/geyser/Geyser.cpp): __thiscall on the
-// renderer singleton, takes a Vector, returns the value consumed as DrawBatch's 4th argument. **NAME NOT
-// ATTESTED** -- kept as a local address-anchored view rather than invented into the shared cRenderer spine.
-// **NAME RESOLVED 2026-08-13: 0x004bdf00 is cRenderer::GetZOrder(const Vector*)**, attested by the PS2 twin
-// of cWeaponCorkScrew::Render (`GetZOrder__9cRendererFPC6Vector`). The placeholder below literally contained
-// its own address; the canonical declaration now lives in include/Renderer.h. Left as-is deliberately --
-// renaming is byte-neutral (masked reloc) but churns byte-DONE source for no gain.
-struct cRendererFireWorkView { int PrepareBatch4bdf00(const Vector *pos); };   // 0x004bdf00 = GetZOrder     // cRandomWrapper -- the trail colour draws from the SECOND SHORT stream (b1 @+0x34)
 
+// (cRandomWrapper -- the trail colour draws from the SECOND SHORT stream (b1 @+0x34).)
 // The engine-wide value stamped into every trail particle's +0x4c slot. Read from ~35 sites across the
 // image, so it is NOT owned by this TU; left address-anchored rather than given an invented name.
 // **TYPE CORRECTED 2026-07-31 to float** (was `int`): cMagnaTrack::Update 0x0044cbe0 SUBTRACTS it from a
@@ -133,7 +126,7 @@ void cFireWork::Render()
 {
     if (m_trail[0] != 0) {
         // NAMED LOCAL (see Geyser.cpp): a nested call lets MSVC hoist the device/vtable load above the helper.
-        int v = ((cRendererFireWorkView *)gpRenderer)->PrepareBatch4bdf00(&m_pos);
+        int v = gpRenderer->GetZOrder(&m_pos);
         gpRenderer->device->DrawBatch(4, 0, this, v);
     }
 }

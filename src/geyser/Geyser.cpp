@@ -63,16 +63,6 @@ struct cGeyserObject {
 typedef char _chk_cGeyserObject_particles[((unsigned)&((cGeyserObject *)0)->m_particles == 0x38) ? 1 : -1];
 typedef char _chk_cGeyserObject_size[(sizeof(cGeyserObject) == 0x298) ? 1 : -1];
 
-// The renderer entry cGeyserObject::Render calls with the geyser's spawn position before dispatching the
-// batch: __thiscall on the renderer singleton (ecx = gpRenderer is loaded immediately before the call), takes
-// the Vector at +0xc, and returns a value consumed as DrawBatch's 4th argument. **NAME NOT ATTESTED** -- it is
-// absent from LR2.MAP and from status.json, so it is kept as a LOCAL VIEW with an address-anchored name rather
-// than invented into the shared cRenderer spine. TODO: attest and promote. Internally it computes a float via
-// 0x004ba370 and hands it to 0x004bdf30.
-// **NAME RESOLVED 2026-08-13: 0x004bdf00 is cRenderer::GetZOrder(const Vector*)**, attested by the PS2 twin
-// of cWeaponCorkScrew::Render (`GetZOrder__9cRendererFPC6Vector`). Canonical declaration is now in
-// include/Renderer.h. Left as-is deliberately -- renaming is byte-neutral but churns byte-DONE source.
-struct cRendererGeyserView { int PrepareBatch4bdf00(const Vector *pos); };   // 0x004bdf00 = GetZOrder
 
 // cGeyserObject::Render()  (OG 0x00477f20, 0x2e bytes; vtable slot 2 of the cEffectRenderer family) -- when the
 // geyser owns particles (@+0x38), dispatch the batch through the renderer context (cRenderer+0x7c) vtable slot 0,
@@ -83,7 +73,7 @@ void cGeyserObject::Render()
         // NAMED LOCAL, not a nested call: the OG evaluates the renderer helper FIRST and only then reloads
         // gpRenderer for the DrawBatch dispatch. Written as one nested expression MSVC hoists the
         // `device`/vtable load above the inner call (13 control-flow diffs).
-        int v = ((cRendererGeyserView *)gpRenderer)->PrepareBatch4bdf00(&m_pos);
+        int v = gpRenderer->GetZOrder(&m_pos);
         gpRenderer->device->DrawBatch(4, 0, this, v);
     }
 }

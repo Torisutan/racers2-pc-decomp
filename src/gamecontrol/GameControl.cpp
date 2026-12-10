@@ -827,34 +827,6 @@ struct cGCHudInit { virtual void h0(); virtual void h1(); virtual void h2(); vir
 
 // The sound singleton's slot 14 (+0x38), kicked once the foyer is up. Cast-only positional view.
 
-// The two renderer slots this loader vcalls: slot 2 (+0x08) gates RequestExitGame, slot 97 (+0x184)
-// returns the value cached into gpGameData+0x218. Cast-only positional view -- the names are deliberately
-// positional because nothing attests their semantics, and Renderer.h's cTexResetable models +0x08 as an
-// ARG-LESS Reset(), which is a different signature from the one used here.
-struct cGCRendererView {
-    virtual void r00(); virtual void r01();
-    virtual int  Slot2(int mode);                                   // +0x08 [INFERRED, positional]
-    virtual void r03(); virtual void r04(); virtual void r05(); virtual void r06(); virtual void r07();
-    virtual void r08(); virtual void r09(); virtual void r10(); virtual void r11(); virtual void r12();
-    virtual void r13(); virtual void r14(); virtual void r15(); virtual void r16(); virtual void r17();
-    virtual void r18(); virtual void r19(); virtual void r20(); virtual void r21(); virtual void r22();
-    virtual void r23(); virtual void r24(); virtual void r25(); virtual void r26(); virtual void r27();
-    virtual void r28(); virtual void r29(); virtual void r30(); virtual void r31(); virtual void r32();
-    virtual void r33(); virtual void r34(); virtual void r35(); virtual void r36(); virtual void r37();
-    virtual void r38(); virtual void r39(); virtual void r40(); virtual void r41(); virtual void r42();
-    virtual void r43(); virtual void r44(); virtual void r45(); virtual void r46(); virtual void r47();
-    virtual void r48(); virtual void r49(); virtual void r50(); virtual void r51(); virtual void r52();
-    virtual void r53(); virtual void r54(); virtual void r55(); virtual void r56(); virtual void r57();
-    virtual void r58(); virtual void r59(); virtual void r60(); virtual void r61(); virtual void r62();
-    virtual void r63(); virtual void r64(); virtual void r65(); virtual void r66(); virtual void r67();
-    virtual void r68(); virtual void r69(); virtual void r70(); virtual void r71(); virtual void r72();
-    virtual void r73(); virtual void r74(); virtual void r75(); virtual void r76(); virtual void r77();
-    virtual void r78(); virtual void r79(); virtual void r80(); virtual void r81(); virtual void r82();
-    virtual void r83(); virtual void r84(); virtual void r85(); virtual void r86(); virtual void r87();
-    virtual void r88(); virtual void r89(); virtual void r90(); virtual void r91(); virtual void r92();
-    virtual void r93(); virtual void r94(); virtual void r95(); virtual void r96();
-    virtual int  Slot97();                                          // +0x184 [INFERRED, positional]
-};
 
 // cGameManager::LoadFoyer()  (OG 0x004095e0, 0x296 bytes; PS2 0x2ba450) -- load the foyer world end to end,
 // posting loading-screen progress between each stage.
@@ -920,11 +892,11 @@ void cGameManager::LoadFoyer()
     m_loadingScreensMgr->Update(0);
     gTheGameManager.m_loadingScreensMgr->End();
 
-    if (((cGCRendererView *)gpRenderer)->Slot2(2) == 0)
+    if (gpRenderer->SetLoadingState(2) == 0)
         cSecondaryManager::RequestExitGame();
 
     ResetCameraViewports();
-    gpGameData->m_i218 = ((cGCRendererView *)gpRenderer)->Slot97();
+    gpGameData->m_i218 = gpRenderer->GetVideoRAMScheme();
     cSoundInterface::GetSoundSystem(1)->UpLoadAllSounds();
     cMemorySystem::GetMemorySys()->ReadAllMemory();
 }
@@ -1103,11 +1075,11 @@ void cGameManager::LoadTrack()
     m_loadingScreensMgr->Update(0);
     gTheGameManager.m_loadingScreensMgr->End();
 
-    if (((cGCRendererView *)gpRenderer)->Slot2(2) == 0)
+    if (gpRenderer->SetLoadingState(2) == 0)
         cSecondaryManager::RequestExitGame();
 
     ResetCameraViewports();
-    gpGameData->m_i218 = ((cGCRendererView *)gpRenderer)->Slot97();
+    gpGameData->m_i218 = gpRenderer->GetVideoRAMScheme();
 
     if (m_gameMode == 4)
         m_raceMgr->LoadSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr();
