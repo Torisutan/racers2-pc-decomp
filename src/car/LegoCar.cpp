@@ -1,6 +1,7 @@
 // Lego Car.cpp — cLegoCar. PS2 twin Lego Car.cpp / cLegoCar. Backend base.
 
 #include "LegoCar.h"
+#include "StringConstants.h"   // s_Empty (0x0053ea54, shared "Empty")
 #include "CollisionSystem.h"   // cCollisionSystem::{FreeMemory,Delete,ChangeShell}, pCollisionSystem
 #include "Models.h"            // cModel::m_collShell (cCarShellManager::InitialiseObject)
 #include "LegoCarBricks.h"   // cLegoCarBrick -- the real class behind the cCSMBrick view
@@ -2606,7 +2607,7 @@ void cLegoCar::InitialiseObject()
             // and +0x10 one character each, +0x6C the 128-byte directory. Those offsets are the retail
             // store addresses (0x0056E09C, 0x0056E0A0, 0x0056E0A8, 0x0056E104) minus the 0x0056E098
             // record base, so the tiling is witnessed and not inferred.
-            String24 wheelName((const char *) 0x00542A30);  // 0x00440CEC -> [esp+00000B5Ch]
+            String24 wheelName("Car x Wheel x");  // 0x00440CEC -> [esp+00000B5Ch]
             *(sCarD6 *)&s_wheelInitPack.wheel.init.d[1] = *(sCarD6 *)&wheelName;  // 0x00440CFD
             *(char *)&s_wheelInitPack.wheel.init.d[4] = (char)(i + '0');          // 0x00440D16
             *(char *)&s_wheelInitPack.wheel.init.d[2] = (char)(kind + '0');       // 0x00440D1E
@@ -2710,15 +2711,15 @@ void cLegoCar::InitialiseObject()
         // order is load-bearing (it is what fixes the frame slots). Literal addresses are the retail
         // .rdata bytes, read out of the image: Rev/Idle/Skid/Whoosh/Boom/PitHum/PitAddBrick/
         // BrickLost/ChassisBroken. Phase 7 hands these to the nine soundObjects[9] vtable calls.
-        String24 sndRev((const char *) 0x00542A2C);            // "Rev"           0x00440F1A
-        String24 sndIdle((const char *) 0x00542A24);           // "Idle"          0x00440F2D
-        String24 sndSkid((const char *) 0x00542A1C);           // "Skid"          0x00440F3E
-        String24 sndWhoosh((const char *) 0x00542A14);         // "Whoosh"        0x00440F4C
-        String24 sndBoom((const char *) 0x00542A0C);           // "Boom"          0x00440F5A
-        String24 sndPitHum((const char *) 0x00542A04);         // "PitHum"        0x00440F68
-        String24 sndPitAddBrick((const char *) 0x005429F8);    // "PitAddBrick"   0x00440F76
-        String24 sndBrickLost((const char *) 0x005429EC);      // "BrickLost"     0x00440F87
-        String24 sndChassisBroken((const char *) 0x005429DC);  // "ChassisBroken" 0x00440F98
+        String24 sndRev("Rev");            // "Rev"           0x00440F1A
+        String24 sndIdle("Idle");           // "Idle"          0x00440F2D
+        String24 sndSkid("Skid");           // "Skid"          0x00440F3E
+        String24 sndWhoosh("Whoosh");         // "Whoosh"        0x00440F4C
+        String24 sndBoom("Boom");           // "Boom"          0x00440F5A
+        String24 sndPitHum("PitHum");         // "PitHum"        0x00440F68
+        String24 sndPitAddBrick("PitAddBrick");    // "PitAddBrick"   0x00440F76
+        String24 sndBrickLost("BrickLost");      // "BrickLost"     0x00440F87
+        String24 sndChassisBroken("ChassisBroken");  // "ChassisBroken" 0x00440F98
 
         // ---- 0x00440FA9..0x00440FFC  guard bits 0x02 and 0x04 ----
         // Two more function-local statics on the SAME guard byte 0x0056D528, so declaration order
@@ -2738,36 +2739,36 @@ void cLegoCar::InitialiseObject()
         // call at 0x0044115A -- so the two assignments really are one common tail, not per-arm code.
         switch (this->stateSelector) {
         case 0:
-            s_dirRevPath  = sCarDirName((const char *) 0x005429B0);   // engines/looped/2strrev.vag
-            s_dirIdlePath = sCarDirName((const char *) 0x00542984);   // engines/looped/2stidle.vag
+            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\2strrev.vag");   // engines/looped/2strrev.vag
+            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\2stidle.vag");   // engines/looped/2stidle.vag
             break;
         case 1:
-            s_dirRevPath  = sCarDirName((const char *) 0x00542954);   // smaldrev.vag
-            s_dirIdlePath = sCarDirName((const char *) 0x00542924);   // smaldidl.vag
+            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\smaldrev.vag");   // smaldrev.vag
+            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\smaldidl.vag");   // smaldidl.vag
             break;
         case 2:
-            s_dirRevPath  = sCarDirName((const char *) 0x005428F8);   // revpet1.vag
-            s_dirIdlePath = sCarDirName((const char *) 0x005428C8);   // idlepet2.vag
+            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\revpet1.vag");   // revpet1.vag
+            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag
             break;
         case 3:
-            s_dirRevPath  = sCarDirName((const char *) 0x0054289C);   // revpet2.vag
-            s_dirIdlePath = sCarDirName((const char *) 0x005428C8);   // idlepet2.vag -- SAME literal
+            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\revpet2.vag");   // revpet2.vag
+            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag -- SAME literal
                                                     // address as case 2 (0x005428C8); retail reuses
                                                     // the string, keep the repeat.
             break;
         case 4:
-            s_dirRevPath  = sCarDirName((const char *) 0x0054287C);   // mars/ufo02.vag
-            s_dirIdlePath = sCarDirName((const char *) 0x00542858);   // mars/blueeng.vag
+            s_dirRevPath  = sCarDirName("Game Data\\sounds\\mars\\ufo02.vag");   // mars/ufo02.vag
+            s_dirIdlePath = sCarDirName("Game Data\\sounds\\mars\\blueeng.vag");   // mars/blueeng.vag
             break;
         case 5:
-            s_dirRevPath  = sCarDirName((const char *) 0x0054282C);   // landyat.vag
-            s_dirIdlePath = sCarDirName((const char *) 0x005427FC);   // car effects/looped/gravel.vag
+            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\landyat.vag");   // landyat.vag
+            s_dirIdlePath = sCarDirName("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // car effects/looped/gravel.vag
             break;
         default:
-            s_dirRevPath  = sCarDirName((const char *) 0x005427D0);   // bigdrev.vag  -- the `ja` arm
+            s_dirRevPath  = sCarDirName("Game Data\\sounds\\engines\\looped\\bigdrev.vag");   // bigdrev.vag  -- the `ja` arm
                                                     // at 0x00441008, so this body covers selector 6 AND
                                                     // every out-of-range value.
-            s_dirIdlePath = sCarDirName((const char *) 0x005427A0);   // bigdidle.vag
+            s_dirIdlePath = sCarDirName("Game Data\\sounds\\engines\\looped\\bigdidle.vag");   // bigdidle.vag
             break;
         }
 
@@ -2779,14 +2780,14 @@ void cLegoCar::InitialiseObject()
         // repeat: guard-0x80 (0x0056D478) and second-byte bit-0x01 (0x0056D878) take the SAME
         // literal 0x005426F4 "newbrick.vag" but are TWO distinct objects -- a second object, not a
         // second name.
-        static sCarDirName s_dirGravel((const char *) 0x005427FC);   // guard 0x08 -> 0x0056D2F0
-        static sCarDirName s_dirRageLoop((const char *) 0x00542770); // guard 0x10 -> 0x0056D630
-        static sCarDirName s_dirRageBoom((const char *) 0x00542740); // guard 0x20 -> 0x0056D5B0
-        static sCarDirName s_dirPitSHum((const char *) 0x0054271C);  // guard 0x40 -> 0x0056E1D8
-        static sCarDirName s_dirNewBrick((const char *) 0x005426F4); // guard 0x80 -> 0x0056D478
-        static sCarDirName s_dirNewBrick2((const char *) 0x005426F4);// byte 0x0056E1D0 bit 0x01 ->
+        static sCarDirName s_dirGravel("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // guard 0x08 -> 0x0056D2F0
+        static sCarDirName s_dirRageLoop("Game Data\\sounds\\engines\\looped\\rageloop.vag"); // guard 0x10 -> 0x0056D630
+        static sCarDirName s_dirRageBoom("Game Data\\sounds\\engines\\looped\\rageboom.vag"); // guard 0x20 -> 0x0056D5B0
+        static sCarDirName s_dirPitSHum("Game Data\\sounds\\common\\pitshum.vag");  // guard 0x40 -> 0x0056E1D8
+        static sCarDirName s_dirNewBrick("Game Data\\sounds\\front end\\newbrick.vag"); // guard 0x80 -> 0x0056D478
+        static sCarDirName s_dirNewBrick2("Game Data\\sounds\\front end\\newbrick.vag");// byte 0x0056E1D0 bit 0x01 ->
                                                     // 0x0056D878 (0x00441249..0x00441272)
-        static sCarDirName s_dirDelete((const char *) 0x005426CC);   // byte 0x0056E1D0 bit 0x02 ->
+        static sCarDirName s_dirDelete("Game Data\\sounds\\front end\\delete.vag");   // byte 0x0056E1D0 bit 0x02 ->
                                                     // 0x0056D6D8, "front end/delete.vag"
 
         // ---- 0x004412A1..0x00441C15  PHASE 6: the nine sound-spawn records ----
@@ -2840,7 +2841,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[3].snd.d3c[9] = 0;
         spawnRec[3].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[3].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004413AD
         }
 
@@ -2870,7 +2871,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[0].snd.d3c[9] = 0;
         spawnRec[0].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[0].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004414BB
         }
 
@@ -2900,7 +2901,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[1].snd.d3c[9] = 0;
         spawnRec[1].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[1].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004415C6
         }
 
@@ -2930,7 +2931,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[2].snd.d3c[9] = 0;
         spawnRec[2].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[2].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004416D1
         }
 
@@ -2960,7 +2961,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[4].snd.d3c[9] = 0;
         spawnRec[4].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[4].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004417DC
         }
 
@@ -2990,7 +2991,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[6].snd.d3c[9] = 0;
         spawnRec[6].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[6].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004418E7
         }
 
@@ -3020,7 +3021,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[8].snd.d3c[9] = 0;
         spawnRec[8].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[8].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 004419F5
         }
 
@@ -3050,7 +3051,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[5].snd.d3c[9] = 0;
         spawnRec[5].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[5].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 00441B03
         }
 
@@ -3080,7 +3081,7 @@ void cLegoCar::InitialiseObject()
         spawnRec[7].snd.d3c[9] = 0;
         spawnRec[7].snd.d3c[10] = 0;
         {
-            String24 emptyTmp((const char *) 0x0053EA54);   // the shared "Empty" temp
+            String24 emptyTmp(s_Empty);   // the shared "Empty" temp
             *(sCarD6 *) &spawnRec[7].snd.name = *(const sCarD6 *) &emptyTmp;   // OG 00441C13
         }
 

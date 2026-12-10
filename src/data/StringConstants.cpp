@@ -35,6 +35,7 @@ char s_Battle[] = "Battle";   // 0x0053e830
 char s_Bonus[] = "Bonus";   // 0x0053e828
 char s_ModData_hmd[] = "ModData.hmd";   // 0x0054a9e0
 char s_PreOffsetTerrainHeightData[] = "Pre Offset Terrain Height Data";   // 0x0054b920
+char s_Empty[] = "Empty";   // 0x0053ea54
 char s_Static[] = "Static";   // 0x0053e844
 char s_TrackFmt[] = "Track %d";   // 0x0053e838
 char s_levelname[] = "/levelname";   // 0x0053e78c
@@ -75,7 +76,8 @@ char s_diSetDataFormat[] = "IDirectInputDevice8_SetDataFormat";   // 0x00549ed0
 char s_diSetCoopLevel[] = "IDirectInputDevice8_SetCooperativeLevel";   // 0x00549ef4
 char s_diCreateDevice[] = "CreateDevice";   // 0x00549f1c
 char s_diGetCapabilities[] = "IDirectInputDevice8_GetCapabilities";   // 0x00549f2c
-
+
+
 
 // Assert / fatal / log format and message texts. Same defect class as the texture paths above, but here
 // the TEXT itself was usually wrong too, which is a real runtime divergence that BOTH byte gates are
@@ -110,5 +112,6 @@ char g_lapsCountFmt5491d0[] = "Server thinks there are %d laps";   // 0x005491d0
 char g_parentMissing549a04[] = "failed to find the parent object in the list!";   // 0x00549a04
 char g_newScList32_54c0f0[] = "New scList32.";   // 0x0054c0f0
 char g_terrNoCollShell54a858[] = "Terrain should have a collision shell.";   // 0x0054a858
-char g_barrel0_549224[] = "Game Data\\HUD\\Bonus Games\\PC\\barrel0.tga";   // 0x00549224
+char g_barrel0_549224[] = "Game Data\\HUD\\Bonus Games\\PC\\barrel0.tga";   // 0x00549224
+
 char g_backslash53f9d0[] = "\\";   // 0x0053f9d0
