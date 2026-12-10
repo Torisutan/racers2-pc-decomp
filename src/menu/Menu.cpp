@@ -82,7 +82,6 @@ extern float g_half52f408;       // 0x0052f408 (0.5f, shared pool const; per-TU 
 
 // --- CreateMenu (0x0041dec0) support views/externs (2026-10-20 impl run) -------------------
 // Unnamed-but-live pointer globals CreateMenu reads (planck9 TODO-3: writers unknown).
-extern int *g_p53e3c0;    // 0x0053e3c0 -> 0x0055c4e4 (runtime-filled static buffer; 35 sites)
 // MenuPos globals (LR2.MAP .rodata objects of Menu.cpp; PC values at these VAs):
 extern sPoint g_StandardMenuPos;        // 0x00561750  {x,y}
 extern sPoint g_PauseMenuPos;           // 0x00561708
@@ -2230,7 +2229,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x00:
         POS_ST(0.5f, 0.5f);
         ST(0, 0x1de); ST(1, 0x1df); ST(2, 0x5); ST(3, 0x1e0);
-        g_p53e3c0[1] = 0; g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
+        gpRaceData->m_storyActive = 0; gpRaceData->m_mode = -1; gpRaceData->m_gameMode = -1;
         SetActivePlayers(3);
         goto TAIL;
     case 0x01:
@@ -2238,7 +2237,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(6, 0x8c); fA = 0.0f;
         ST(0, 0x64); ST(1, 0x65); ST(2, 0x11); ST(3, 0xf);
         ST(4, 0x66); ST(5, 0x34b); ST(8, 0xa8);
-        g_p53e3c0[1] = 0; g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
+        gpRaceData->m_storyActive = 0; gpRaceData->m_mode = -1; gpRaceData->m_gameMode = -1;
         SetActivePlayers(3);
         ((sDemoTimer *)gTheGameManager.m_demoMgr)->StartTimer();
         goto TAIL;
@@ -2247,7 +2246,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(6, 0x64); fA = 0.0f;
         ST(0, 0x67); ST(1, 0x68); ST(2, 0x69); ST(3, 0x6a);
         ST(4, 0x141); ST(5, 6); ST(8, 0xa8);
-        g_p53e3c0[1] = 0; g_p53e3c0[0] = 0; g_p53e3c0[2] = -1;
+        gpRaceData->m_storyActive = 0; gpRaceData->m_mode = 0; gpRaceData->m_gameMode = -1;
         SetActivePlayers(1);
         goto TAIL;
     case 0x03:
@@ -2256,7 +2255,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0, 0x75); ST(1, 0x77);
         if (gTheGameManager.m_networkControl->m_initialised != 7) m_optionDisabled[1] = 0;
         ST(5, 6); ST(8, 0xa8);
-        g_p53e3c0[0] = -1; g_p53e3c0[2] = -1;
+        gpRaceData->m_mode = -1; gpRaceData->m_gameMode = -1;
         SetActivePlayers(3);
         goto TAIL;
     case 0x04:
@@ -2427,14 +2426,14 @@ void cMenuManager::CreateMenu(int type, int a1)
     case 0x13:
         ST(6, 0x75); fA = 0.0f; m_unk1ec = 1;
         ST(0, 0x68); ST(1, 0x78); ST(2, 0x79); ST(5, 6); ST(8, 0xa8);
-        g_p53e3c0[1] = 0; g_p53e3c0[0] = 1; g_p53e3c0[2] = -1;
+        gpRaceData->m_storyActive = 0; gpRaceData->m_mode = 1; gpRaceData->m_gameMode = -1;
         SetActivePlayers(3);
         goto TAIL;
     case 0x14:
         POS_ST(0.5f, 0.5f);
         ST(6, 0x77); fA = 0.0f;
         ST(0, 0xb4); ST(1, 0xb3); ST(5, 6); ST(8, 0xa8);
-        g_p53e3c0[0] = 2; g_p53e3c0[2] = -1;
+        gpRaceData->m_mode = 2; gpRaceData->m_gameMode = -1;
         SetActivePlayers(1);
         ((sNetCtlV *)gTheGameManager.m_networkControl)->NeitherServerNorClient();
         goto TAIL;
@@ -2442,7 +2441,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         m_unk1ec = 1;
         ST(6, 0xb4); fA = 0.0f;
         ST(0, 0x68); ST(1, 0x78); ST(2, 0x79); ST(5, 6); ST(8, 0xa8);
-        g_p53e3c0[0] = 2; g_p53e3c0[2] = -1;
+        gpRaceData->m_mode = 2; gpRaceData->m_gameMode = -1;
         goto TAIL;
     case 0x16:
         POS_ST(0.5f, 0.5f);
@@ -2498,7 +2497,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         m_unk1dc = 1;
         ST(6, 0x78); ST(0, 0xf2); ST(1, 0x11a); ST(2, 0x11b);
         ST(3, 0x72); ST(4, 0x11c); ST(5, 6);    ST(8, 0xa8);
-        v = g_p53e3c0[0x1a6c / 4];
+        v = gpRaceData->m_numLeagueRaces;
         if (!v)            { m_optionDisabled[0] = 1; m_optionDisabled[2] = 1; m_optionDisabled[3] = 1; dead = 1; }
         else if (v >= 10)  { m_optionDisabled[1] = 1; m_optionDisabled[4] = 1;             dead = 0; }
         item = GetMenuItem(0x11);
@@ -2533,8 +2532,8 @@ void cMenuManager::CreateMenu(int type, int a1)
         cTrackLockData *lock = &gpGameData->m_runtimeTrackLock;
         POS_ST(0.42f, 0.5f);
         m_unk1dc = 1;
-        idx = (g_p53e3c0[2] == 2) ? g_p53e3c0[g_p53e3c0[0x1a70 / 4] + 0x1a78 / 4]
-                                  : g_p53e3c0[3];
+        idx = (gpRaceData->m_gameMode == 2) ? gpRaceData->m_leagueKind[gpRaceData->m_leagueRace]
+                                  : gpRaceData->m_world;
         switch (idx - 1) {
         case 0:  start_id = 0x8d; cnt = 5; break;
         case 1:  start_id = 0x97; cnt = 5; break;
@@ -2542,7 +2541,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         case 3:  start_id = 0xa1; cnt = 5; break;
         default: start_id = 0x92; cnt = 4; break;
         }
-        ST(6, (g_p53e3c0[2] == -1) ? 0x69 : 0x6c);
+        ST(6, (gpRaceData->m_gameMode == -1) ? 0x69 : 0x6c);
         for (i = 0; i < cnt; i++) ST(i, start_id + i);
         ST(5, 6); ST(8, 0xa8);
         for (i = 0; i < cnt; i++)
@@ -2552,14 +2551,14 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     }
     case 0x1d: {
-        int *buf = g_p53e3c0;
-        int edx, edi, val, item;
+        sRaceData *buf = gpRaceData;
+                int edx, edi, val, item;
         POS_ST(0.5f, 0.5f);
         ST(0, 0xb); ST(8, 0xb2);
         item = GetMenuItem(8);
         if (!item) goto TAIL;
-        if (buf[2] == 2) { int i = buf[0x1a70 / 4]; edx = buf[i + 0x1a78 / 4]; edi = buf[i + 0x1aa0 / 4]; }
-        else            { edx = buf[3]; edi = buf[4]; }
+        if (buf->m_gameMode == 2) { int i = buf->m_leagueRace; edx = buf->m_leagueKind[i]; edi = buf->m_leagueTrack[i]; }
+        else            { edx = buf->m_world; edi = buf->m_track; }
         val = gpGameData->m_laps[edx][edi - 1];
         sp.x = 0.5f; sp.y = 0.44f;
         ((sNumSelV *)item)->Begin(0, sp, val, 1, 5, 1);
@@ -2572,7 +2571,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         m_unk1dc = 1;
         ST(6, 0xb0); ST(0, 0xad); ST(1, 0xae); ST(5, 6); ST(8, 0xa8);
         for (p = 0; p < 2; p++)
-            if (!lock->IsBonusUnlocked(g_p53e3c0[3], p)) m_optionDisabled[p] = 1;
+            if (!lock->IsBonusUnlocked(gpRaceData->m_world, p)) m_optionDisabled[p] = 1;
         goto TAIL;
     }
     case 0x1f: {
@@ -2631,7 +2630,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         for (i = 0; i < 5; i++) { counts[i] = 0; sets[i] = 0; }
         eax = 0;
-        if (g_p53e3c0[2] == 4 && g_p53e3c0[3] == 0) {
+        if (gpRaceData->m_gameMode == 4 && gpRaceData->m_world == 0) {
             eax = 1; flag = 0; counts[0] = 0x2d; sets[0] = 1;
         } else {
             counts[0] = g_carInfo[5]; counts[1] = g_carInfo[7]; counts[2] = g_carInfo[8];
@@ -2665,22 +2664,19 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x22: {
         int   item, edi;
-        char *rec;
-        int   acc;
+        sRacePlayerRecord *rec;
         POS_ST(0.4f, 0.36f);
-        if (!(g_p53e3c0[0] == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) m_unk1dc = 1;
+        if (!(gpRaceData->m_mode == 2 && gTheGameManager.m_networkControl->m_netMode == 2)) m_unk1dc = 1;
         edi = (~m_activePlayers) & 1;
         m_text[0]->SetText(gpGameData->m_names[edi].name, 0, 0.0f);
         ST(8, 0xb7);
         // [NAMED GAP 22-idx] the record stride 0x344 is measured (lea/shl/add chain), the record TYPE is not.
-        acc  = (edi + (edi + edi * 2) * 4) << 4;
-        acc += edi;
-        rec  = (char *)g_p53e3c0 + acc * 4 + 0x4c;
+        rec  = &gpRaceData->m_players[edi];
         item = GetMenuItem(0xa);
         if (item) {
             sp.x = m_menuPos.x + g_f52fa60; sp.y = m_menuPos.y + g_f530390;
             ((sFigSelV *)item)->Begin(-1, sp, 0.5f, 1, 0, 1);
-            ((sFigSelV *)item)->AddMiniFig(rec + 0x324);
+            ((sFigSelV *)item)->AddMiniFig((char *)&rec->m_character);
             ((sFigSelV *)item)->SetCurrMiniFig(0);
             ((cMenuItem *)item)->f1c = 1;
         }
@@ -2688,7 +2684,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (item) {
             sp.x = m_menuPos.x - g_f52f3c8; sp.y = m_menuPos.y - g_f530298;
             ((sCarSelV *)item)->Begin(-1, sp, 0.5f, 1, 1, 1);
-            ((sCarSelV *)item)->AddCar(rec + 0x20);
+            ((sCarSelV *)item)->AddCar((char *)&rec->m_carData);
             ((sCarSelV *)item)->SetCurrCar(0);
             ((cMenuItem *)item)->f1c = 1;
         }
@@ -2703,10 +2699,10 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     // ---- pause-menu family 0x23..0x28 (the prologue already swapped in g_PauseMenuPos) ----
     case 0x23: {
-        int v = g_p53e3c0[2];
+        int v = gpRaceData->m_gameMode;
         ST(6, 0x16); fA = 1.0f;                    // 0x23..0x28 stage +0x2c = 1 (fA family marker)
         ST(0, 0x17); ST(1, 0x18); ST(2, 8); ST(3, 9);
-        if (g_p53e3c0[1] != 0 && v == 7) ST(4, 0x19);
+        if (gpRaceData->m_storyActive != 0 && v == 7) ST(4, 0x19);
         ST(5, (v == 3) ? 0x33c : (v == 4) ? 0x33b : (v == 2) ? 0x3a3 : 0x239);
         goto TAIL;
     }
@@ -2756,7 +2752,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         // [NAMED GAP 28-id] the OG id chain has a FOURTH nested switch whose jump table is the
         // post-body table at 0x00420bb0 (index v-2, span 6). The table contents are outside the decoded
         // body and were NOT read this run, so the chain below stops at the 0x23/0x24 arms.
-        int v = g_p53e3c0[2], id, item;
+        int v = gpRaceData->m_gameMode, id, item;
         ST(6, 0x16); fA = 1.0f;
         if (g_679fe0 == 0) goto TAIL;                  // [NAMED GAP 28-gate] role of 0x005679fe0 unknown
         id = (v == 3) ? 0x33c : (v == 4) ? 0x33b : (v == 2) ? 0x3a3 : 0x239;
@@ -2800,18 +2796,18 @@ void cMenuManager::CreateMenu(int type, int a1)
         goto TAIL;
     }
     case 0x29: {
-        int *buf = g_p53e3c0;
-        int v, id, item;
+        sRaceData *buf = gpRaceData;
+                int v, id, item;
         sCtlIfV *ctl;
         POS_ST(0.5f, 0.5f);
         guard = 1;                                     // title-colour index read by the TAIL
-        v = buf[2];
+        v = buf->m_gameMode;
         ST(6, (v == 4) ? 0x39a : (v == 3) ? 0x39b : 0x63);
-        if (buf[1] != 0) ST(0, 0x14c);
-        if (buf[3] != 0) ST(3, 0x23b);
-        v = buf[2];
+        if (buf->m_storyActive != 0) ST(0, 0x14c);
+        if (buf->m_world != 0) ST(3, 0x23b);
+        v = buf->m_gameMode;
         if (v == 2) {
-            if (buf[0x1a70 / 4] < buf[0x1a6c / 4]) ST(0, 0x13f);
+            if (buf->m_leagueRace < buf->m_numLeagueRaces) ST(0, 0x13f);
             item = GetMenuItem(2);
             if (item) {
                 sp.x = m_menuPos.x;
@@ -2824,13 +2820,13 @@ void cMenuManager::CreateMenu(int type, int a1)
         // 0x004206c6 is a dead `sub ecx,3 / je / dec ecx` pair -- both arms fall through to the same
         // SetText, i.e. MSVC kept the condition of an inlined test whose result nobody read.
         ST(1, 0x238);
-        v = buf[2];
-        if (v != 3 && v != 4 && buf[0] != 2) {
+        v = buf->m_gameMode;
+        if (v != 3 && v != 4 && buf->m_mode != 2) {
             ctl = (sCtlIfV *)g_p54a330;
             if (ctl->ReplayAllowed()) ST(2, 0x62);
         }
-        if (buf[1] != 0) ST(5, 0x23a);
-        else             ST(5, (buf[2] == 4) ? 0x33b : 7);
+        if (buf->m_storyActive != 0) ST(5, 0x23a);
+        else             ST(5, (buf->m_gameMode == 4) ? 0x33b : 7);
         goto TAIL;
     }
     case 0x2c:
