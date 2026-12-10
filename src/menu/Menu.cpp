@@ -11,6 +11,7 @@
 // CreateMenu / SelectMenuItem bodies. Member names are role-descriptive (PS2 carries none). Backend sp5/O2.
 
 #include "MenuCtor.h"   // cMenuManager -- the ONE class definition (layout + every member), shared with MenuCtor.cpp
+#include "Random.h"       // cRandomWrapper::GetRandomWrapper / cRandqUINT32 (league draw in SelectMenuItem)
 #include "StoryControl.h"   // cStoryManager::m_loaded (CreateMenu / SelectMenuItem)
 #include "Foyer.h"   // foyer manager m_committed (CreateMenu / SelectMenuItem)
 #include "GameData.h"     // gpGameData (0x0053e3bc): run-time lock data, settings, saved cars
@@ -1125,7 +1126,6 @@ extern int DAT_00561700;
 struct cNetManager;                  // fwd -- the real class @0x00549fbc (NetworkControl.h owns it)
 extern cNetManager     *g_netManager;   // 0x00549fbc net host object
 extern "C" int  ControllerActive(int n);          // cSecondaryControls::IsControllerActive (static-form, case 0x1a)
-extern "C" int  RandState();                      // og 0x004b99b0 (cRandomWrapper::GetRandomWrapper, case 0x1a)
 
 int cMenuManager::SelectMenuItem()
 {
@@ -1494,9 +1494,9 @@ LAB_004211ff:
                     } else {
                         iVar2 = (local_80[0] != 0) + 4;
                     }
-                    iVar4 = RandState();
-                    int iVar5 = *(int *)(iVar4 + 0x3c) * *(int *)(iVar4 + 0x34) + *(int *)(iVar4 + 0x38);
-                    *(int *)(iVar4 + 0x3c) = iVar5;
+                    cRandqUINT32 &rng = cRandomWrapper::GetRandomWrapper()->b1;   // the second integer stream
+                    int iVar5 = rng.m_state * rng.m_mult + rng.m_inc;
+                    rng.m_state = iVar5;
                     local_80[iVar6] = (int)((unsigned)(iVar5 >> 8 & 0xffffff) * iVar2) >> 0x18;
                     iVar6 = iVar6 + 1;
                 } while (iVar6 < 2);
