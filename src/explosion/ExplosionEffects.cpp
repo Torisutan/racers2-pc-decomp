@@ -17,6 +17,7 @@
 // ⚠ The seven collapsed rows are IDENTIFIED, not implemented — they are planned additions HERE,
 // which is what a `src` on an unreconstructed row means. Nothing was moved and nothing was written.
 
+#include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13) on m_sound
 #include "FloatToInt.h"   // FloatToInt (attested header inline; LR2.MAP lists a copy for Explosion Effects.cpp)
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "Explosion.h"
@@ -269,14 +270,6 @@ void cExplosionSmokingDebris::Shutdown()
 // Three TU-local views for call shapes THIS function makes that no shared header models. They are
 // cast-only (no object of any of them is ever constructed), so they cannot perturb any layout.
 //
-// (1) The object at +0x1f8. Slot 13 (+0x34) is vcalled with NO arguments, on the step != 0 path only.
-//     13 nullary slots so the displacement lands right; nothing attests the identity. POSITIONAL.
-struct sNullary13VT {
-    virtual void s0();   virtual void s1();  virtual void s2();  virtual void s3();
-    virtual void s4();   virtual void s5();  virtual void s6();  virtual void s7();
-    virtual void s8();   virtual void s9();  virtual void s10(); virtual void s11();
-    virtual void s12();  virtual void s13();                    // slot 13 -> +0x34
-};
 
 
 extern "C" double sin(double);
@@ -341,7 +334,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
         m_1cc = 50.0f;
         m_1d4 = -1;
         m_1c4 = (float)cAtomPhysics::PhysicsFPS * g_20_531894;
-        ((sNullary13VT *)(char *)m_sound)->s13();
+        m_sound->StartSound();   // cSoundEffect slot 13 (+0x34)
     } else {
         m_1cc = 10.0f;
         m_1d4 = 0xffff8000;

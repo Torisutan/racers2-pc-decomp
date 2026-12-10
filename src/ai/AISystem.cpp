@@ -70,7 +70,7 @@ void cAIQuad::ShutDownObject()
 // cObject::DeleteRenderObject [declared-only] — this TU only CALLS it (above). The body moved to
 // src/object/ObjectRendering.cpp at t1248: LR2.MAP attests
 // `DeleteRenderObject__7cObjectFv (func,global) found in Object Rendering.cpp`, and a (func,global)
-// symbol is out-of-line in exactly ONE compiland. Its `cRenderObjDel` slot-0 view travelled with it;
+// symbol is out-of-line in exactly ONE compiland. (It is now `delete m_renderObject;` there.)
 // the declaration this file needs comes from Object.h via AISystem.h.
 
 // cRegisterAIQuad::MakeGameObj(int, void*)  (OG 0x004b6d90, 0x25 bytes) — allocate a cAIQuad (0xc0 = its

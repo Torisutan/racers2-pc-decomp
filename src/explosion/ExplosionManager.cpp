@@ -117,7 +117,7 @@ struct cExplEltPool3 {                                      // stride 0x8, capac
 struct cExplEltSmokingDebris {                              // = cExplosionSmokingDebris, stride 0x1fc
     void *vtable; int field4; char _rest[0x1FC - 8 - 8];
     cBoulderObject *renderObj;   // +0x1f4  the boulder this function arms (Initialise news a cBoulderObject here)
-    void *soundHandle;     // +0x1f8  the sound object the sound system hands back  [TODO T8]
+    cSoundEffect *soundHandle;   // +0x1f8  SfxGetSound result
     cExplEltSmokingDebris();                                // 0x00473be0
     void  ToggleDebrisObject(int on);                       // 0x00472c80
 };
@@ -413,7 +413,7 @@ void cExplosionManager::Initialise()
             sys->SfxAddSound(&rec, d->renderObj, 0);
             d->soundHandle = sys->SfxGetSound(d->renderObj, &SoundName.d);
 
-            cSoundEffect *snd = (cSoundEffect *)d->soundHandle;
+            cSoundEffect *snd = d->soundHandle;
             snd->SetFlags(0x180);
             snd->SetObjectDistances(150.0f, 250.0f);
         }

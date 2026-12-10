@@ -340,7 +340,7 @@ struct cExplosionSmokingDebris : cExplosionRenderer {
     int    m_texHandle;    // +0x1e4  Initiate's `count`; BeginBatch handle / particle texture handle
     Vector m_pos;          // +0x1e8
     cBoulderObject *m_debris;   // +0x1f4, the owned 0x188-byte boulder
-    void  *m_sound;        // +0x1f8  sound object handed back by the sound system  [TODO T8]
+    struct cSoundEffect *m_sound;   // +0x1f8  cSoundInterface::SfxGetSound result (ExplosionManager.cpp stores it)
 
     cExplosionSmokingDebris();  // 0x00473be0  empty body: the compiler emits [+4]=0; [0]=vt (0x532eb0)
     virtual void Initialise();          // 0x00472110  zero all 110 particle slots (rep stosd)
