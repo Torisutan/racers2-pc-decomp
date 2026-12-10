@@ -2,24 +2,10 @@
 
 #include "LegoBricks.h"
 #include "Object.h"         // cObject::IsVisible 0x004aa540 (ORACLE-ATTESTED)
-#include "RenderObject.h"   // cRenderObject::SetPosition 0x004a9d90 (already declared there)
+#include "RenderObject.h"   // cRenderObject::SetPosition 0x004a9d90 + m_model / m_fadeAmount
+#include "Models.h"         // cModel (m_detailLevels / m_detailCount, RenderDirectly 0x004a7510) + cDetailLevel
+#include "RenderGroup.h"    // cRenderGroup (0x3c stride, draw flags f6)
 
-// The model hanging off the render object at +0x08 (the same pointer GetModelPointer returns as
-// *(*(this+0x48)+8)). Its part tables are UNATTRIBUTED -- layout read straight out of the OG's
-// addressing -- so this stays a TU-LOCAL VIEW with a Helper<addr> rather than touching cModel.
-struct sBrickModelGroup {          // stride 20 (0x14)
-    char pad0[8];
-    int  partCount;                // +0x08
-    char pad0c[4];
-    char *parts;                   // +0x10  stride 60, flag field at part+6
-};
-struct sBrickModel {
-    char              pad0[0x0c];
-    sBrickModelGroup *groups;      // +0x0c
-    char              pad10[0x20 - 0x10];
-    int               groupCount;  // +0x20
-    void Helper4a7510(cRenderObject *ro);   // 0x004a7510 [UNROWED; thiscall on the model]
-};
 // cRenderObject's vtable SLOT 1 is the actual draw. cRenderObject declares no virtuals (adding one
 // would change its layout for every owner), so the dispatch goes through a .cpp-local view.
 struct cRenderObjVT { virtual void Slot0(); virtual void Slot1(); };
@@ -54,55 +40,53 @@ void cLegoBrickObject::Render()
     cRenderObject *ro = this->cObject::m_renderObject;
     if ((m_stateFlags & 0x100) != 0) {
 
-    sBrickModel *model = *(sBrickModel **)((char *)ro + 8);
+    cModel *model = ro->m_model;
 
-    int i = 0, off = 0;
-    if (model->groupCount > 0) {
+    int i;
+    i = 0;
+    if (model->m_detailCount > 0) {
         do {
-            sBrickModelGroup *g = (sBrickModelGroup *)((char *)model->groups + off);
-            int n = g->partCount;
-            char *p = g->parts + 6;
+            cDetailLevel *d = &model->m_detailLevels[i];
+            int n = d->groupCount;
+            cRenderGroup *g = d->groups;
             if (n > 0) {
                 do {
-                    *(unsigned char *)p |= 6;
-                    p += 60;
+                    *(unsigned char *)&g->f6 |= 6;
+                    g++;
                 } while (--n);
             }
             i++;
-            off += 20;
-        } while (i < model->groupCount);
+        } while (i < model->m_detailCount);
     }
 
-    *(float *)((char *)ro + 0xc0) = 0.0f;
-    ro->SetPosition(*(const Vector *)((char *)this + 0xe0));
-    model->Helper4a7510(ro);
+    ro->m_fadeAmount = 0.0f;
+    ro->SetPosition(m_wireframeStart);
+    model->RenderDirectly(*ro);
 
-    Vector t = *(const Vector *)((char *)this + 0xe0);
-    t.y = *(float *)((char *)this + 0xf0);
+    Vector t = m_wireframeStart;
+    t.y = m_wireframeY;
 
     i = 0;
-    off = 0;
-    if (model->groupCount > 0) {
+    if (model->m_detailCount > 0) {
         do {
-            sBrickModelGroup *g = (sBrickModelGroup *)((char *)model->groups + off);
-            int n = g->partCount;
-            char *p = g->parts + 6;
+            cDetailLevel *d = &model->m_detailLevels[i];
+            int n = d->groupCount;
+            cRenderGroup *g = d->groups;
             if (n > 0) {
                 do {
-                    *(unsigned short *)p &= 0xfff9;
-                    p += 60;
+                    g->f6 &= 0xfff9;
+                    g++;
                 } while (--n);
             }
             i++;
-            off += 20;
-        } while (i < model->groupCount);
+        } while (i < model->m_detailCount);
     }
 
-        *(float *)((char *)ro + 0xc0) = 0.5f;
+        ro->m_fadeAmount = 0.5f;
         ro->SetPosition(t);
         ((cRenderObjVT *)ro)->Slot1();
     } else {
-        *(float *)((char *)ro + 0xc0) = 0.0f;
+        ro->m_fadeAmount = 0.0f;
         ((cRenderObjVT *)ro)->Slot1();
     }
 }

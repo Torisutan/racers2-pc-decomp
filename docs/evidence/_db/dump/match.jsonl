@@ -41,6 +41,7 @@
 [4209200, "src/brick/LegoBricks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/brick/LegoBricks.cpp:234 cLegoBrickObject::ShutDownObject", "2026-11-27T09:05:49", null]
 [4209200, "src/brick/LegoBricks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:20:19", null]
 [4209648, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/brick/LegoBricks.cpp:57 sBrickModel *model = *(sBrickModel **)((char *)ro + 8);"]
+[4209648, "src/brick/LegoBricks.cpp", "sp5", null, null, 92.9, 100.0, "NEAR-OK", "accept_near", "2026-12-10T06:29:04", "NEAR-OK policy 27.11.2026: skel 92.9 regnorm 92.9 cf 100.0 changed 9/98 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 7, 'INSERT(ours)': 2, 'DELETE(og)': 0}"]
 [4209936, "src/brick/LegoBricks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/brick/LegoBricks.cpp:137 cLegoBrickObject::Activate", "2026-11-27T09:05:49", null]
 [4209936, "src/brick/LegoBricks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:20:20", null]
 [4210000, "src/brick/LegoBricks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/brick/LegoBricks.cpp:317 cLegoBrickObject::Deactivate", "2026-11-27T09:05:49", null]

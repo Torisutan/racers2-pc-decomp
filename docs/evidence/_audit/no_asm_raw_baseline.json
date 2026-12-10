@@ -22,10 +22,6 @@
   "src/brick/BrickBuilder.cpp": {
    "OFFSET": 5
   },
-  "src/brick/LegoBricks.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 7
-  },
   "src/builder/BuilderCommon.cpp": {
    "OFFSET": 22
   },

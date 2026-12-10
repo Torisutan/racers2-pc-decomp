@@ -63,6 +63,18 @@ struct cLegoBrickObject : cGeneralStatic {
     // +0xdc -- how many placed bricks sit ON this one: FlagCoveredBricks adds +1/-1 per XZ overlap and
     // CycleThruActiveBricks skips a brick while it is > 0. Name [inferred]; cleared by InitialiseObject.
     int    m_coveredCount;  // +0xdc
+    // +0xe0..+0x103 -- the wireframe-fade effect state, read off its two writers StartFadingWireframeEffect
+    // 0x00403e00 / SetNewWireframeEffectPos 0x00403ea0 (copy `from` to +0xe0, +0xe4 += m_wireframePos.y and
+    // mirrored to +0xf0, +0xec = to.y + m_wireframePos.y, flag arg -> +0xf4, rate -> +0xf8, countdown +0xfc,
+    // timer +0x100) and its reader Render 0x00403bf0 (SetPosition(+0xe0), then y replaced by +0xf0).
+    // Fills the object exactly to GetObjectSize 0x104. Names [inferred].
+    Vector m_wireframeStart;   // +0xe0
+    float  m_wireframeTargetY; // +0xec
+    float  m_wireframeY;       // +0xf0
+    int    m_wireframeFlag;    // +0xf4
+    float  m_wireframeRate;    // +0xf8
+    int    m_wireframeCount;   // +0xfc
+    float  m_wireframeTime;    // +0x100
 
     cLegoBrickObject(sInitLegoBrickObject &init);  // 0x00403890 (PS2 0x002c0fa0) -- base ctor + vtables + clear +0xd8
     int  GetObjectSize();            // 0x00403970 (PS2 cLegoBrickObject::GetObjectSize) -- return 0x104
@@ -98,11 +110,10 @@ struct cLegoBrickObject : cGeneralStatic {
 
 // Build-time guards for the layout note above: the base subobject must be exactly 0xb4 so m_stateFlags keeps
 // its attested offset, and the modelled fields must still FIT inside the registered 0x104 (GetObjectSize).
-// NOTE the second bound is `<=`, not `==`: the named fields stop at +0xe0 and +0xe0..0x103 has never been
-// modelled — that tail was equally unmodelled under the old flat view, so this is not a regression.
+// The wireframe-effect tail (+0xe0..+0x103) closes the object exactly at the registered size.
 // A negative array size is the VC6-era static assert.
 typedef char _chk_cLegoBrickObject_base[(sizeof(cGeneralStatic) == 0xb4) ? 1 : -1];
-typedef char _chk_cLegoBrickObject_size[(sizeof(cLegoBrickObject) <= 0x104) ? 1 : -1];
+typedef char _chk_cLegoBrickObject_size[(sizeof(cLegoBrickObject) == 0x104) ? 1 : -1];
 
 void operator delete(void *p);   // 0x004a41b0
 
