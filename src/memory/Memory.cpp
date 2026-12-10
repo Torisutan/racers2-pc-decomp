@@ -299,13 +299,13 @@ void *cMemorySystem::InternalMalloc(unsigned size, unsigned high)
             InternalFixgpCurr();
         blockCount--;
         freeSpace -= size;
-        return (char *)block + 16;
+        return block + 1;
     }
 
     if (high) {
         // High split: carve the remainder at block+n and re-thread the lists to it;
         // the head (block) becomes the allocation.
-        header *rem = (header *)((char *)block + n * 16);
+        header *rem = block + n;
         rem->size = block->size - n;
         rem->link0 = block->link0;
         rem->link1 = block->link1;
@@ -326,16 +326,16 @@ void *cMemorySystem::InternalMalloc(unsigned size, unsigned high)
         if (nx == 0)
             gpCurr = gpHighHeaders;
         freeSpace -= n;
-        return (char *)block + 16;
+        return block + 1;
     } else {
         // Low split: shrink the block to the remainder; carve the tail as the allocation.
         block->size = leftover;
-        header *tail = (header *)((char *)block + leftover * 16);
+        header *tail = block + leftover;
         tail->size = n;
         tail->link0 = 0;
         tail->link1 = 0;
         freeSpace -= n;
-        return (char *)tail + 16;
+        return tail + 1;
     }
 }
 
@@ -393,7 +393,7 @@ done:
 void cMemorySystem::InternalFree(void *ptr)
 {
     unsigned blkSize = ((unsigned *)ptr)[-2];   // *(ptr - 8) == block->size
-    header *block = (header *)((char *)ptr - 0x10);
+    header *block = (header *)ptr - 1;
 
     // Find the insertion point: walk while `next` is at/below `block` in address order.
     header  *node = gpHighHeaders;
@@ -422,8 +422,8 @@ void cMemorySystem::InternalFree(void *ptr)
     }
     blockCount++;
 
-    header *nodeEnd  = (header *)((char *)node  + node->size  * 16);
-    header *blockEnd = (header *)((char *)block + block->size * 16);
+    header *nodeEnd  = node  + node->size;
+    header *blockEnd = block + block->size;
     if (nodeEnd == block) {
         // Predecessor `node` is adjacent before `block`: merge block into node.
         if (blockEnd == next) {

@@ -2496,6 +2496,7 @@
 [4865840, null, "pack5", null, null, 85.7, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T5 skeleton>=90"]
 [4865920, null, "pack", null, null, 84.5, 80.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=8, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4866512, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/memory/Memory.cpp:302 return (char *)block + 16;"]
+[4866512, "src/memory/Memory.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 66.7, 96.2, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T06:00:18", null]
 [4866896, null, "pack5", null, null, 81.1, 91.7, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=15, T4 insert+delete<=3, T5 skeleton>=90"]
 [4867200, null, "base", null, null, 95.8, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 1/24 comp {'REGISTER_ALLOC': 1, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4867376, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/memory/Memory.cpp:118 int x = (int)heapStart + 1;"]
