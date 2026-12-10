@@ -532,18 +532,18 @@ void cSandyBonusGame::Render()
 // that way here.
 void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
 {
-    void        *passenger = ((void **)((char *)this + 0x98))[f1f8];
-    cAnimMaster *anim      = *(cAnimMaster **)((char *)passenger + 0x1e4);
-    cCollisionSystem::EnableCollisions(*(cCollisionObject **)((char *)passenger + 0x60));
+    cWalkerSkeleton *passenger = (cWalkerSkeleton *)m_pickups[f1f8];
+    cAnimMaster     *anim      = passenger->m_animMaster;
+    cCollisionSystem::EnableCollisions(passenger->m_collObj);
 
-    unsigned int f = *(unsigned int *)((char *)passenger + 8);
+    unsigned int f = passenger->m_objControl;
     if ((f & 2) != 0) {
         f &= 0xfffffffd;
-        *(unsigned int *)((char *)passenger + 8) = f;
+        passenger->m_objControl = f;
     }
 
     cSandyXformFullView *node = (cSandyXformFullView *)((char *)passenger + 0x58);
-    *(int *)((char *)passenger + 0x2e8) = 1;
+    passenger->m_seed2e8.value = 1;
     // The OG narrows this to `and al,0xfe` -- the BITFIELD form. Writing it as a dword mask gives
     // `and ecx,imm8` instead. cSandyStandView already models this exact field (+0xc == skeleton+0x64) as a
     // 1-bit bitfield, and MakeThePassengerStandUpAgain already assigns it that way.
@@ -569,13 +569,13 @@ void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
     dir.y = dir.y + dir.y;
     dir.z = dir.z + dir.z;
 
-    *(unsigned int *)((char *)passenger + 0x18c) |= 0x40000;
+    passenger->m_skelFlags |= 0x40000;
 
     Vector force;
     force.x = 0.0f;
     force.y = 2000.0f;
     force.z = 0.0f;
-    ((cSkeleton *)passenger)->SetExternalForce(force);
+    passenger->SetExternalForce(force);
 
     Vector *pos = node->GetPosition();
     Vector np;
