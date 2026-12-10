@@ -6,6 +6,7 @@
 void operator delete(void *p);                    // 0x004a41b0 (DONE in src/memory/Memory.cpp)
 
 #include "Spline.h"
+#include "PrimitiveBuffer.h"   // cPrimitiveBuffer::nextIndex (MakeModel index writes)
 
 // cRegisterSpline - the object-registry factory for cSpline. Its identity is measured, not guessed: the
 // name literal its ctor pushes (0x0054ab2c) reads "cSpline", and the vtable it stores (0x005369d8) has
@@ -282,8 +283,7 @@ short cSpline::BitMapNum;                          // 0x0067b7c4 (LR2.MAP 23191)
 
 void cSpline::MakeModel(cModel *pModel)
 {
-    char *self = (char *)this;
-    if (*(int *)(self + 0x60) < 2)                 // fewer than two sections: nothing to build
+    if (m_numSections < 2)                 // fewer than two sections: nothing to build
         return;                                    // enters the shared epilogue at pop edi
 
     LoadSplineMaterial(MaterialIndex, BitMapNum);  // the two class statics, by reference
@@ -321,30 +321,30 @@ void cSpline::MakeModel(cModel *pModel)
     }
 
     // Section count: a closed spline (+0x5c != 0) uses all +0x60 sections, an open one drops the last.
-    int n = (*(int *)(self + 0x5c) != 0) ? *(int *)(self + 0x60) : *(int *)(self + 0x60) - 1;
+    int n = (m_closed != 0) ? m_numSections : m_numSections - 1;
     int t = n * 8;
     SPL_G0[0].f0 = (short)(t * 4);
     SPL_G0[0].f2 = (short)(t * 8);
-    if (*(int *)(self + 0x5c) == 0)
+    if (m_closed == 0)
         SPL_G0[0].f2 = (short)(SPL_G0[0].f2 + 8);
 
     SPL_G0[0].fc = (cVertexBuffer *)((cRendererSpl4 *)gpRenderer)->Fn44(
         0xb, SPL_G0[0].f2, 1, 1);
 
     int idx = 0;
-    if (*(int *)(self + 0x5c) == 0)
+    if (m_closed == 0)
         Fn4d1f70(&idx);                            // 0x004d1f70 PC-only, UNNAMED [address placeholder]
-    for (int i = 0; i < *(int *)(self + 0x60) - 1; i++)
+    for (int i = 0; i < m_numSections - 1; i++)
         MakeSectionVertices(idx, i);               // 0x004d1980 (LR2.MAP 13976, ret 8)
-    if (*(int *)(self + 0x5c) != 0)
-        MakeSectionVertices(idx, *(int *)(self + 0x60) - 1);
+    if (m_closed != 0)
+        MakeSectionVertices(idx, m_numSections - 1);
 
     SPL_G0[0].f10 = (cPrimitiveBuffer *)((cRendererSpl4 *)gpRenderer)->Fn100(
         0, (int)SPL_G0[0].f0 * 3);
 
     if (((cSplIndexBuffer *)SPL_G0[0].f10)->Lock(0, (int)SPL_G0[0].f0 * 3, 1) == 1) {
         int limit = n * 8;
-        if (*(int *)(self + 0x5c) != 0)
+        if (m_closed != 0)
             limit--;
         unsigned short k = 0;
         int v = 6;
@@ -363,13 +363,13 @@ void cSpline::MakeModel(cModel *pModel)
             tri[3]  = (unsigned short)v;
             tri[11] = (unsigned short)(v + 7);
             int   len = 0x18;
-            char *dst = *(char **)((char *)SPL_G0[0].f10 + 0x14);
+            char *dst = (char *)SPL_G0[0].f10->nextIndex;
             fmemcpy(dst, (char *)tri, len);
-            *(int *)((char *)SPL_G0[0].f10 + 0x14) += 0x18;
+            SPL_G0[0].f10->nextIndex += 12;            // 0x18 bytes
             v += 8;
         }
 
-        if (*(int *)(self + 0x5c) != 0) {          // closed spline: cap the last section round
+        if (m_closed != 0) {          // closed spline: cap the last section round
             unsigned short cap[12];
             cap[1]  = 0;                           // emitted order 1,0,4,2,3,7,10,5,6,8,9,11
             cap[0]  = (unsigned short)(k * 8 + 2);
@@ -384,9 +384,9 @@ void cSpline::MakeModel(cModel *pModel)
             cap[9]  = 1;
             cap[11] = 5;
             int   len = 0x18;
-            char *dst = *(char **)((char *)SPL_G0[0].f10 + 0x14);
+            char *dst = (char *)SPL_G0[0].f10->nextIndex;
             fmemcpy(dst, (char *)cap, len);
-            *(int *)((char *)SPL_G0[0].f10 + 0x14) += len;
+            SPL_G0[0].f10->nextIndex += 12;            // 0x18 bytes
         }
         ((cSplIndexBuffer *)SPL_G0[0].f10)->Unlock(1, 1);
     }
@@ -408,17 +408,16 @@ void cSpline::MakeModel(cModel *pModel)
         g1->m_textureBlends.m_mapTypes |= 1;
     }
 
-    g1->f0 = (short)*(int *)(self + 0x60);
-    g1->f2 = (short)(*(int *)(self + 0x60) * 2);
+    g1->f0 = (short)m_numSections;
+    g1->f2 = (short)(m_numSections * 2);
     cSplVertexTarget *vt = (cSplVertexTarget *)((cRendererSpl3 *)gpRenderer)->Fn44(
-        0xb, (unsigned short)(*(int *)(self + 0x60) * 2), 1);
+        0xb, (unsigned short)(m_numSections * 2), 1);
     g1->fc = (cVertexBuffer *)vt;
 
     if (vt->Lock(0, 0, 1, 0) == 1) {
         ((cSplVertexTarget *)g1->fc)->Fn4c(0);
-        for (unsigned short j = 0; j < (unsigned short)*(int *)(self + 0x60); j++) {
-            cSplSection *sec =
-                (cSplSection *)((char *)*(int *)(self + 0x58) + (int)j * 0x20);
+        for (unsigned short j = 0; j < (unsigned short)m_numSections; j++) {
+            cSplSection *sec = &m_sections[j];
             ((cSplVertexTarget *)g1->fc)->Fn78(sec);
             Vector up1(0.0f, 0.0f, 1.0f);
             ((cSplVertexTarget *)g1->fc)->Fn80(&up1);
@@ -446,14 +445,14 @@ void cSpline::MakeModel(cModel *pModel)
     g1->f10 = (cPrimitiveBuffer *)((cRendererSpl4 *)gpRenderer)->Fn100(3, (int)g1->f0 * 2);
     if (((cSplIndexBuffer *)g1->f10)->Lock(0, 0, 1) == 1) {
         int pair0 = 0;
-        for (unsigned short q = 0; q < (unsigned short)*(int *)(self + 0x60); q++) {
+        for (unsigned short q = 0; q < (unsigned short)m_numSections; q++) {
             unsigned short rec[2];
             rec[0] = (unsigned short)pair0;
             rec[1] = (unsigned short)(pair0 + 1);
             int   len = 4;
-            char *dst = *(char **)((char *)g1->f10 + 0x14);
+            char *dst = (char *)g1->f10->nextIndex;
             fmemcpy(dst, (char *)rec, len);
-            *(int *)((char *)g1->f10 + 0x14) += 4;
+            g1->f10->nextIndex += 2;                   // 4 bytes
             pair0 += 2;
         }
         ((cSplIndexBuffer *)g1->f10)->Unlock(1, 1);

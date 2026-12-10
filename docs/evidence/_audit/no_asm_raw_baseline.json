@@ -63,10 +63,6 @@
    "ASM": 4,
    "OFFSET": 13
   },
-  "src/splines/Splines.cpp": {
-   "CHARARITH": 4,
-   "OFFSET": 18
-  },
   "src/timing/Timing.cpp": {
    "ASM": 3
   },
