@@ -262,6 +262,10 @@ struct cLegoRacer : cObject {
     // an independent `if`; only the "HIT A RACER" arm returns. Declared NON-VIRTUAL like the rest of
     // this flat view -- the OG's `ret 8` __thiscall shape is what a plain member emits.
     void ProcessMessage(struct String24 &msg, void *param);   // 0x0044a280
+    // cLegoRacer::eRacerSounds -- LR2.MAP PlaySound__C10cLegoRacerQ210cLegoRacer12eRacerSounds; the
+    // enumerators are not attested (callers pass 4 and 5).
+    enum eRacerSounds { eRacerSounds_unreconstructed };
+    void PlaySound(eRacerSounds snd) const;                  // 0x0044abd0 (PS2 0x0028bd80)
     // 0x00449750 [declared-only] -- ORACLE-NAMED: PS2 cLegoMiniFig::SpecialCameraControl 0x00290f40 calls
     // ProcessNormalRacerCamera__10cLegoRacerFP7cCameraRiff. ADDED 27.11.2026, non-virtual: no layout change.
     // Return type int as in the reconstruction (src/racer/LegoRacer.cpp sRacerCamOwner view).

@@ -22,6 +22,7 @@
 extern cOverlayManager gOverlayMgr;   // 0x00655228 -- a STATIC OBJECT (`mov ecx,<imm>`), not a pointer
 #include "PlayerName.h" // sPlayerName value type (SelectMenuItem case 0x1f name entry) — registered spine home
 #include "Point.h"      // sPoint value type (StartYesNoSubMenu forwards it to cYesNo::Begin)
+#include "LegoRacer.h"   // cLegoRacer::PlaySound 0x0044abd0 (case 0x30)
 #include "Pause.h"      // cPauseMode g_pauseMode @0x679f88 (FinishMenu tail-calls CleanupPossiblePauseLock)
 #include "MenuBox.h"   // cMenuBoxManager::Begin 0x004194c0 (plan row 0: was sMenuSecSub::Begin)
 
@@ -1042,7 +1043,6 @@ struct cStoryMgrV { void SetTargetJumpPoint(int n); };    // og 0x00411e90 (cSto
 // Was a cTextString view of the same cTextString::SetText id-overload; its `int` return was discarded at both
 // call sites, so the real void-returning method is an exact fit.// og 0x004b3b10 (cTextString::SetText(int,int,float); Ghidra-named)
 struct cTextColV  { void SetColour(void *bgra); };         // og 0x004b3df0 (cTextString::SetColour; stores this+0x20c)
-struct cRacerSndV { void PlaySound(int snd); };            // og 0x0044abd0 (cLegoRacer::PlaySound; cSoundInterface::GetSoundSystem)
 extern "C" void AwardCarBonus(int type);   // og 0x004114f0 -- cStoryManager::AwardCarBonus (free on PC; if Get(0x410f50)<10 Set(0x410f10))
 extern "C" void StartAdventure();          // og 0x00411670 -- cStoryManager::StartAdventure (free on PC; clears story session+0xc)
 // [inferred] 0x493xxx race-lobby cluster -- body-twin not yet located:
@@ -1102,7 +1102,6 @@ extern "C" cSecondaryManager    *gSecMgr;     // cSecondaryManager singleton
 extern "C" cDemoV      *gDemo;       // cDemoManager singleton
 extern "C" cLeagueV    *gLeague;     // cLeagueTracks singleton
 extern "C" cStoryMgrV  *gStoryMgr;   // cStoryManager (SetTargetJumpPoint)
-extern "C" cRacerSndV  *gRacerSnd;   // cLegoRacer (PlaySound, case 0x30)
 extern "C" cNetworkControl     *gLobby;      // race lobby [inferred cluster]
 extern "C" cTextString      *gMenuText;   // cTextString message widget (case 0x17)
 extern "C" cTextColV   *gColourText; // cTextString colour target (case 0x1a)
@@ -1838,7 +1837,7 @@ LAB_004223a5:
     case 0x30:
         if ((-1 < item) && (item < 3)) {
             AwardCarBonus(item);
-            if ((int)gpRaceData->m_racers[0] != 0) gRacerSnd->PlaySound(5);
+            if (gpRaceData->m_racers[0] != 0) gpRaceData->m_racers[0]->PlaySound((cLegoRacer::eRacerSounds)5);
             FinishMenu(1);
             m_pendingAction = 0xb;
             ret = 0;

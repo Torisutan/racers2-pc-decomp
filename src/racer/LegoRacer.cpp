@@ -1085,10 +1085,6 @@ struct sRacerWantsWeapon {
     void *extra;    // +0x04
 };
 
-// [inferred] cast-only view for the racer's own sound call. SAME SPELLING AS src/menu/Menu.cpp's
-// cRacerSndV -- 0x0044abd0 is oracle-attested as cLegoRacer::PlaySound(cLegoRacer::eRacerSounds) const.
-struct cRacerSndV { void PlaySound(int snd); };
-
 // [inferred] the object at 0x005544b4. **DELIBERATELY NOT NAMED**: three TUs already spell this global
 // three different ways (g_gravitySource5544b4 in LegoCar.cpp, g_bonusOwner5544b4, g_bonusTimerObj5544b4),
 // so it has no settled typed home and this TU does not invent a fourth. Address-named, cast at use.
@@ -1132,7 +1128,7 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
 
     if (msg == LRMSG_HitGoldenBrick) {
         if (m_racerControl == 1) {
-            ((cRacerSndV *)this)->PlaySound(4);
+            PlaySound((eRacerSounds)4);
             gTheGameManager.m_storyMgr->GoldenBrickCollected((cGoldenBrick *)param);
         }
     }
