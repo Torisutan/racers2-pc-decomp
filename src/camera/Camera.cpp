@@ -62,10 +62,7 @@ struct cCamSysMgrAttach {
     // record (+0x1c4) is pushed last, so the record is the leftmost parameter.
     virtual void SetViewportRect(void *rec, cRect r);   // slot 45 -> vtable +0xb4
 };
-// 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
-// this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
-struct cRenderer;
-extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
+#include "Renderer.h"   // cRenderer (SetViewMatrix slot 14, SetProjectionMatrix slot 10) + gpRenderer 0x00549dfc
 extern cCamera   *gCurrentCamera;     // 0x00679ef0
 
 // cRenderObject::SetDistanceScalar(float,float) — STATIC on PS2 (the twin passes no `this`), so a free
@@ -87,7 +84,7 @@ void cCamera::Use()
     m = m_eyeQuat;
     // The OG forms ONE pointer to the eye position and reads y/z through it (`[ecx+4]`, `[ecx+8]`).
     Vector v = m_eyePos;
-    ((cCamSysMgr *)gpRenderer)->SetViewTransform(m, v);
+    gpRenderer->SetViewMatrix(&m, &v);                 // slot 14
     // Written mode-FIRST so the non-zero case is the FALLTHROUGH, as the OG has it (`test/jz` to the
     // zero case) — the common-branch-fallthrough lever.
     float fov;
@@ -95,7 +92,7 @@ void cCamera::Use()
         fov = m_fov;
     else
         fov = m_altFov;
-    ((cCamSysMgr *)gpRenderer)->SetProjection(fov, m_proj1d0, m_proj1d4, m_viewDist, _unk1ac, m_projMode);
+    gpRenderer->SetProjectionMatrix(fov, m_proj1d0, m_proj1d4, m_viewDist, _unk1ac, m_projMode);   // slot 10
     if (m_affectsWorld != 0) {
         if (pOcclusionDeter != 0)
             pOcclusionDeter->SetViewpoint(*this);

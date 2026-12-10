@@ -115,14 +115,14 @@ struct cCamera : cObject, cMobilePhysics {
     Quaternion m_eyeQuat;                      // +0x194  StoreSubFrameState writes it; Use builds the view matrix from it
     float    m_fov;                            // +0x1a4  field of view: Use reads it; cCinematicOperator writes it
     float    m_viewDist;                       // +0x1a8  Use: SetProjection arg (c) [name inferred]
-    int      _unk1ac;                          // +0x1ac  Use: SetProjection arg
+    float    _unk1ac;                          // +0x1ac  Use: SetProjection arg
     cRect    m_viewRect;                       // +0x1b0  screen rect (SetDimensions; InitialiseObject defaults it to full screen)
     int      m_active;                         // +0x1c0  SetCameraActive raises; ReturnCamera3D etc. clear
     void    *m_viewport;                       // +0x1c4  renderer viewport record (AttachCamera result; Detach/SetViewportRect take it)
     int      _unk1c8;                          // +0x1c8
     int      m_affectsWorld;                   // +0x1cc  Use retargets the occlusion determiner when set
-    int      m_proj1d0;                        // +0x1d0  Use: SetProjection args (a, b)
-    int      m_proj1d4;                        // +0x1d4
+    float    m_proj1d0;                        // +0x1d0  SetProjectionMatrix float args 2/3 (PS2 signature: 5 floats + int)
+    float    m_proj1d4;                        // +0x1d4
     char     _gap1d8[0x270 - 0x1d8];
     cCullingPlanes m_cullingPlanes;            // +0x270, PAL/PC cModel::RenderShadowVolume
     Vector   m_forward;                        // +0x308  view forward axis = rotation-matrix column 2 (StoreSubFrameState; GetZOrder)
