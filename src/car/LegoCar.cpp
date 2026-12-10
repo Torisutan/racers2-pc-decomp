@@ -511,7 +511,6 @@ struct sCarSelfSlots {  // cLegoCar itself, reached by cast so no virtual is add
     virtual void SetScale_54(float v);   // slot 21 (+0x54)
 };
 float g_carEnableScale5790d0 = 0.0f;   // 0x005790d0
-extern float g_carEnableMul5303a4;     // 0x005303a4
 
 // cLegoCar::EnableCar()  (OG 0x00444440, 0xe8; PS2 EnableCar__8cLegoCarFv 0x002867a0, 0x25c)
 // -- bring the car back: clear the three "disabled" bits and re-enable collision on the chassis, do the
@@ -546,7 +545,7 @@ void cLegoCar::EnableCar()
     // The physics subobject @+0x58 (cMobilePhysics slots 9 / 8), re-seated from the racer.
     MobilePhysics()->SetOrientation(*((sCarSrcSlots *)racer)->GetA_58());
     MobilePhysics()->SetPosition(*((sCarSrcSlots *)racer)->GetB_54());
-    ((sCarSelfSlots *)this)->SetScale_54(g_carEnableMul5303a4 * g_carEnableScale5790d0);
+    ((sCarSelfSlots *)this)->SetScale_54(g_four5303a4 * g_carEnableScale5790d0);
 }
 
 // [inferred] view of an object vcalled on its slot-13 (vtable +0x34) leg. TWO call sites use it, on two

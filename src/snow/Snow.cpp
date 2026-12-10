@@ -1,6 +1,7 @@
 // Snow.cpp — cWorldSnow (per-camera snow effect). PS2 twin Snow.cpp / cWorldSnow @0x26b300. Backend base.
 // Sibling of cWorldRain (src/rain/Rain.cpp); shares the cEffectRenderer base. One instance per player camera.
 
+#include "PoolConstants.h"   // shared float constants (g_four5303a4 / g_pt15_52fa14)
 #include "Snow.h"
 #include "FloatToInt.h"    // FloatToInt (header inline, fld/fistp)
 #include "Overlay.h"       // cOverlay::Free (0x4b2e00)
@@ -150,7 +151,6 @@ cWorldSnowManager *cRegisterWorldSnow::MakeGameObj(int type, void *pInit)
 // The three .rdata float constants the detail interpolation uses. Addresses read from the OG's masked
 // operands; g_one52f2d0 (= 1.0f) is the same constant already named in PoolConstants.h/BuilderCommon.h.
 extern float g_one52f2d0;   // 0x0052f2d0  (= 1.0f)
-extern float g_pt15000001_52fa14;     // 0x0052fa14  low-detail slope
 extern float g_fifth52f6e4;     // 0x0052f6e4  high-detail slope
 
 // THE FOUR PLACEHOLDER HELPERS THAT USED TO SIT HERE WERE ALL ALREADY-NAMED FUNCTIONS, AND THREE OF THE
@@ -212,7 +212,7 @@ void cWorldSnowManager::InitialiseObject()
     m_init.f34 = n;
 
     if (detail <= 6)
-        f = g_one52f2d0 - (float)(6 - detail) * g_pt15000001_52fa14;
+        f = g_one52f2d0 - (float)(6 - detail) * g_pt15_52fa14;
     else if (detail >= 8)
         f = (float)(detail - 8) * g_fifth52f6e4 + g_one52f2d0;
 

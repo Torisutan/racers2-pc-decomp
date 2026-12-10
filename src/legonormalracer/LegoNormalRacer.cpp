@@ -1,5 +1,6 @@
 // Lego Normal Racer.cpp — cLegoNormalRacer (PC reconstruction). See include/LegoNormalRacer.h. Backend base.
 
+#include "PoolConstants.h"   // shared float constants (g_four5303a4 / g_pt15_52fa14)
 #include "LegoNormalRacer.h"
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon + g_weaponsManager singleton
 #include "LegoRacer.h"   // cLegoRacer::ChangeCurrentMobile 0x004496d0
@@ -191,7 +192,6 @@ void cLegoNormalRacer::StopPlayerMoving(int stop)
 // SOURCE ORDER IS `four * delta` (fixed 02.12.2026): VC6 evaluates the extern*extern pair right-to-left here,
 // and the reverse order emitted `fld [0x5303a4]` first -- an ID-CONFLICT the old reloc-masked golden hid.
 extern float g_carEnableScale5790d0;   // 0x005790d0
-extern float g_four5303a4_nr;            // 0x005303a4  (= 4.0f)
 
 // The class static TurboBoost multiplies by. Same lever as the pair above: the OG emits
 // `fld [0x531804]` BEFORE `fmul <arg>`, and VC6 normalises a literal `k * x` the other way round, so
@@ -211,7 +211,7 @@ const float cLegoNormalRacer::m_WheelieUpTime = 5.0f;   // 0x00531804
 // scheduling an integer load into an x87 stall, not a source-order statement.
 void cLegoNormalRacer::KillPlayerMotion()
 {
-    m_car->RequestKillMotion(g_four5303a4_nr * g_carEnableScale5790d0);   // cCar slot 21 (vtable +0x54)
+    m_car->RequestKillMotion(g_four5303a4 * g_carEnableScale5790d0);   // cCar slot 21 (vtable +0x54)
 }
 
 // cLegoNormalRacer::RepairRacer()  (OG 0x00447b90, 0x1e bytes; PS2 0x0032c4f0)

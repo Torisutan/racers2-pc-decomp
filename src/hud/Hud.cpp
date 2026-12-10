@@ -7,6 +7,7 @@
 // NOTE: the PC DX8 HUD implementation diverges heavily from the PS2 one (see memory camera-hud-scout) — only
 // the destructor pair is reconstructed here so far.
 
+#include "PoolConstants.h"   // shared float constants (g_four5303a4 / g_pt15_52fa14)
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "RenderObject.h"
@@ -786,7 +787,6 @@ void cHUD::UpdateRecordLapDisplay(float dt)
 extern "C" double sqrt(double x);   // CRT
 extern float g_2pt2374146_530730;   // 0x00530730  velocity-magnitude -> displayed-speed scale
 extern float g_timeStep5790d4;  // 0x005790d4  shared frame timestep (also 1/dt source in Camera.cpp)
-extern float g_pt15000001_52fa14;    // 0x0052fa14  hysteresis threshold
 
 // The 0x14-byte texture block a speedo digit overlay carries at +0x30. It MUST be a single POD type: the
 // OG copies it with `mov ecx,5; rep movsd`, i.e. one whole-struct assignment. Writing the five dwords in a
@@ -809,7 +809,7 @@ void cHUD::UpdateSpeedo()
     else
         *(int *)&m_speedHold = 0;
 
-    if (g_pt15000001_52fa14 < m_speedHold) {
+    if (g_pt15_52fa14 < m_speedHold) {
         m_shownSpeed = speed;
         *(int *)&m_speedHold = 0;
     }

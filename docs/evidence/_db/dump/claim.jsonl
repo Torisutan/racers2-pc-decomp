@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-10T19:22:34", "2026-12-10T21:52:34"]
+["src/car/LegoCar.cpp", "lead", null, "2026-12-10T19:22:19", "2026-12-10T21:52:19"]
+["src/hud/Hud.cpp", "lead", null, "2026-12-10T19:22:26", "2026-12-10T21:52:26"]
+["src/legonormalracer/LegoNormalRacer.cpp", "lead", null, "2026-12-10T19:22:23", "2026-12-10T21:52:23"]
+["src/snow/Snow.cpp", "lead", null, "2026-12-10T19:22:30", "2026-12-10T21:52:30"]
