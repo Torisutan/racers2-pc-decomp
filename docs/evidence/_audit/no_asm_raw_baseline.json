@@ -40,9 +40,6 @@
   "src/network/Network.cpp": {
    "ADDR": 1
   },
-  "src/overlaytextures/OverlayTextures.cpp": {
-   "OFFSET": 2
-  },
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   },

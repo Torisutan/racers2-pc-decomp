@@ -24,7 +24,11 @@ PATTERNS = {
     'ASM': re.compile(r'\b(__asm|_asm)\b|\b_{1,2}emit\b|__declspec\s*\(\s*naked\s*\)'),
     'ADDR': re.compile(r'\(\s*[\w:<>\s]+\*+\s*\)\s*0x0*[4-7][0-9A-Fa-f]{5}\b'
                        r'|reinterpret_cast\s*<[^>]+>\s*\(\s*0x[0-9A-Fa-f]{6,8}\s*\)'),
-    'OFFSET': re.compile(r'\(\s*(?:unsigned\s+)?(?:char|BYTE|u8|uint8_t|int|unsigned|DWORD)\s*\*?\s*\)\s*'
+    # The star is optional only for POINTER-SIZED integer casts ((int)p + N). A cast to a 1-byte scalar,
+    # (unsigned char)(b + 0x7f), truncates -- it can never carry an address, so it is byte arithmetic,
+    # not a raw offset (false positive fixed 10.12.2026: OverlayTextures LoadPlayerFace UV maths).
+    'OFFSET': re.compile(r'(?:\(\s*(?:unsigned\s+)?(?:char|BYTE|u8|uint8_t|int|unsigned|DWORD)\s*\*\s*\)'
+                         r'|\(\s*(?:unsigned\s+)?(?:int|unsigned|DWORD)\s*\))\s*'
                          r'\(?\s*\w+(?:->\w+)*\s*\)?\s*\+\s*(?:0x[0-9A-Fa-f]+|\d+)\b'
                          # this/self reinterpreted as a primitive array: (int *)this, (char*)self ...
                          r'|\(\s*(?:unsigned\s+)?(?:char|int|short|float|BYTE|WORD|DWORD|u8|u16|u32)\s*\*+\s*\)\s*\(?\s*(?:this|self)\b'),
