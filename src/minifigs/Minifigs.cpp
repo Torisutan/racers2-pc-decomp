@@ -15,9 +15,8 @@
 #include "StoryControl.h"       // RaceData() -- the typed gpRaceData view (player records)
 #include "GameControl.h"        // gTheGameManager @0x005543f8 (m_bonusGameMgr @+0xbc)
 #include "BonusGames.h"         // cBonusGameManager::statePhase @+0xf8 (ModeStanding)
+#include "RaceControl.h"        // cRaceManager::m_checkPoints -> cCheckPointSupervisor / cCheckPoint (head-look target)
 extern cControlInterface *g_controlInterface;   // 0x0054a330 (same spelling as include/GameControl.h:29)
-
-#define F(o)  (*(int *)((char *)this + (o)))
 
 // shared pooled float const @0x0052f2f0 (0.0f; the car-hit z threshold — PS2 body compares against 0.0).
 // Was `extern const float gFloat_52f2f0;` -- see the note in src/car/LegoCar.cpp (const mangles as @@3MB).
@@ -630,28 +629,6 @@ void cLegoMiniFig::ShutDownObject()
     delete skeleton;
 }
 
-// Placeholder-virtual view of the physics sub-record the racer and the skeleton both carry at +0x58.
-// Only the four slots this file reaches are named; the rest are unnamed placeholders so the vtable
-// indices stay honest rather than inventing an interface.
-struct cSeatPhysV {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void GetPosition();                       // slot 5  (+0x14)
-    virtual void s06(); virtual void GetQuaternion();                     // slot 7  (+0x1c)
-    virtual void SetPosition(const Vector &v);                            // slot 8  (+0x20)
-    virtual void SetOrientation(const Quaternion &q);                     // slot 9  (+0x24)
-};
-
-// The racer's own vtable is reached at slots 21/22 rather than through the +0x58 sub-record.
-struct cSeatRacerV {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual Vector *GetPosition();                    // slot 21 (+0x54)
-    virtual Quaternion *GetQuaternion();                                  // slot 22 (+0x58)
-};
-
 // cLegoMiniFig::DoSeatPositionThing(Vector*)  (OG 0x0044f820, 0xf1 bytes; PS2 0x28efc0) -- place the
 // minifig at its seat: take the seat offset for this racer out of the race-data record, rotate it by
 // the racer's orientation, add the racer's position (or the caller's override), and push the result
@@ -661,8 +638,8 @@ struct cSeatRacerV {
 // cache above already does (gpRaceData + i * 0x344 + 0x374).
 void cLegoMiniFig::DoSeatPositionThing(Vector *pos)
 {
-    Quaternion q = *(*(cSeatRacerV **)((char *)this + 0x5c))->GetQuaternion();
-    int i = *(int *)(*(char **)((char *)this + 0x5c) + 0x58);
+    Quaternion q = *racer->GetOrientation();
+    int i = racer->m_playerSlot;
     Vector v = gpRaceData->m_players[i].m_seat;
     v.y += g_fifth52f6e4;
     v.z -= g_tenth52f3c8;
@@ -670,13 +647,12 @@ void cLegoMiniFig::DoSeatPositionThing(Vector *pos)
     m = q;
     v *= m;
     if (pos == 0)
-        pos = (*(cSeatRacerV **)((char *)this + 0x5c))->GetPosition();
+        pos = racer->GetPosition();
     v.x = v.x + pos->x;
     v.y = v.y + pos->y;
     v.z = v.z + pos->z;
-    cSeatPhysV *skel = (cSeatPhysV *)(*(char **)((char *)this + 0x64) + 0x58);
-    skel->SetPosition(v);
-    skel->SetOrientation(q);
+    skeleton->SetPosition(v);
+    skeleton->SetOrientation(q);
 }
 
 struct cCamera;
@@ -710,21 +686,16 @@ void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
             skeleton->HeadOverride(1);
         }
     } else if (gTheGameManager.m_gameMode == 4) {
-        int racer = *(int *)(F(0x5c) + 0x120);
-        if (racer != 0) {
-            int idx = *(int *)(racer + 0x14);
-            if (idx == 0)
-                idx = *(int *)(*(int *)((char *)gTheGameManager.m_raceMgr + 0x64) + 0x134);
-            int obj = *(int *)(*(int *)((char *)gTheGameManager.m_raceMgr + 0x64) + 0x68 + idx * 4);
-            int x = *(int *)(obj + 0x168);
-            int y = *(int *)(obj + 0x16c);
-            int z = *(int *)(obj + 0x170);
+        cCheckPointObjectInfo *info = racer->m_checkPointInfo;
+        if (info != 0) {
+            int id = info->m_nextCheckPoint;
+            if (id == 0)
+                id = gTheGameManager.m_raceMgr->m_checkPoints->m_lapCheckPoint;
+            Vector target = gTheGameManager.m_raceMgr->m_checkPoints->m_checkPoints[id - 1]->m_polygon.centre;
             skeleton->HeadOverride(1);
             cSkeleton *sk = skeleton;
             *(int *)&sk->m_headBlend = 0x3f800000;   // 1.0f (stored first in this branch)
-            *(int *)&sk->m_headTarget.x = x;
-            *(int *)&sk->m_headTarget.y = y;
-            *(int *)&sk->m_headTarget.z = z;
+            sk->m_headTarget = target;
         }
     }
 }
@@ -978,10 +949,10 @@ void cLegoMiniFig::InitialiseShield()
     props.p.field_54 = 0;
     props.p.SetAnimName(g_shieldMatName);
 
-    *(int *)((char *)this + 0x17c) = gpRenderer->LoadMaterial(&props.p, 1);
-    *(int *)((char *)this + 0x178) = gpRenderer->LoadTexture(g_shieldTexName, 1, 255, 1, 1);
-    *(int *)((char *)this + 0x170) = 0;
-    *(int *)((char *)this + 0x174) = 0;
+    shieldMat = gpRenderer->LoadMaterial(&props.p, 1);
+    shieldTex = gpRenderer->LoadTexture(g_shieldTexName, 1, 255, 1, 1);
+    shieldTimer = 0;
+    shieldDuration = 0;
 
     cGameManager *gm = &gTheGameManager;
     gm->AddToShieldAnimator(((cObject *)head)->m_renderObject, 0.0f);
