@@ -5,6 +5,9 @@
 #include "Overlay.h"         // sOverlayProps + cOverlay + cBGRA + cOverlayManager::GetOverlay (0x4b33b0)
 #include "ArrayConstruct.h"  // ArrayConstruct (0x401020) + TrivialElementCtor (0x409190)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MenuCtor.h"     // cMenuManager (m_currentMenu/m_nextMenu/m_yesNo*/m_activePlayers/m_items)
+#include "MenuItems.h"    // cMenuItem (enabled/f1c/f20/f24)
+#include "MessageBox.h"   // cMessageBox (the secondary manager's +0x8c box)
 #include "Maths.h"         // PI -- this compiland's private pi slot (0x005301c8) feeds the 2*PI initializer
 
 extern cOverlayManager gOverlayMgr;   // 0x00655228 (per-TU extern, as in BuilderCommon/DemoMode/MenuItems)
@@ -124,37 +127,35 @@ void cMenuBox::GrabOverlays(int a, int b)
 // interleaved store schedule is /O2 reordering of exactly this, not a different source shape.
 void cMenuBox::Initialise()
 {
-#define B(o)  (*(int *)((char *)this + (o)))
-    B(0x4c) = -1;
-    B(0x50) = 0;
-    B(0x54) = 0;
-    B(0x58) = 0;
-    B(0x5c) = 0;
-    B(0x60) = 0;
-    B(0x64) = -1;
-    B(0x68) = -1;
-    B(0x6c) = -1;
-    B(0x70) = 0;
-    B(0x74) = 0;
-    B(0x78) = 0;
-    B(0x7c) = 0;
-    B(0x80) = 0;
-    B(0x84) = 0;
-    B(0x88) = 0;
-    B(0x8c) = 0;
-    B(0x90) = 0;
-    B(0x94) = 0;
-    B(0xe0) = 0;
-    B(0xe4) = 0;
-    B(0xe8) = 0;
-    B(0xec) = 0;
-    B(0xf0) = 0;
-    B(0xf4) = 0;
-    B(0xf8) = 0;
-    B(0xfc) = 0;
-    B(0x100) = 0;
-    B(0x104) = 0;
-#undef B
+    boxMode = -1;
+    owner = 0;
+    fadeMode = 0;
+    rateX = 0;
+    rateY = 0;
+    timer = 0;
+    cachedMenuType = -1;
+    activeStyle = -1;
+    pendingStyle = -1;
+    posCur.x = 0;
+    posCur.y = 0;
+    posTarget.x = 0;
+    posTarget.y = 0;
+    sizeCur.x = 0;
+    sizeCur.y = 0;
+    sizeTarget.x = 0;
+    sizeTarget.y = 0;
+    intCur = 0;
+    intTarget = 0;
+    tabEnabled = 0;
+    tabEnabledTarget = 0;
+    tabOriginCur.x = 0;
+    tabOriginCur.y = 0;
+    tabOriginTarget.x = 0;
+    tabOriginTarget.y = 0;
+    tabSizeCur.x = 0;
+    tabSizeCur.y = 0;
+    tabSizeTarget.x = 0;
+    tabSizeTarget.y = 0;
 }
 
 // cMenuBox::ReturnOverlays()  (OG 0x004181c0, 0x4f bytes) -- free both 9-slot overlay banks (@+0xb8 and @+0x24). Each
@@ -313,7 +314,7 @@ void cMenuBoxManager::SwitchOnOff(int on)
     if (m_field1c != 0 || on != 0) {
         m_field18 = on;
         if (on != 0)
-            m_boxes[0]->Begin(0, ((char *)gTheGameManager.m_menuMgr));
+            m_boxes[0]->Begin(0, gTheGameManager.m_menuMgr);
         else
             SwitchBoxesOff(0);
     }
@@ -330,20 +331,20 @@ void cMenuBoxManager::Update(float dt)
 {
     // TWO SEPARATE EARLY RETURNS, not one combined `&&` guard: that is the twin's shape and it changes
     // the whole branch layout (a combined guard cost 24 CONTROL_FLOW diffs / CF 71%).
-    cMBMMenuMgr *mm = ((cMBMMenuMgr *)gTheGameManager.m_menuMgr);
+    cMenuManager *mm = gTheGameManager.m_menuMgr;
     if (m_field18 == 0)
         return;
     if (m_field1c == 0)
         return;
     {
-        if (mm->menuType != m_field20) {
-            m_field20 = mm->menuType;
+        if (mm->m_currentMenu != m_field20) {
+            m_field20 = mm->m_currentMenu;
             int idx = 3;
-            int **item = (int **)((char *)mm + 0x26c);
+            cMenuItem **item = mm->m_items;
             int n = 0x12;
             do {
-                int *it = *item;
-                if (it != 0 && *(int *)((char *)it + 0xc) != 0 && *(int *)((char *)it + 0x1c) != 0) {
+                cMenuItem *it = *item;
+                if (it != 0 && it->enabled != 0 && it->f1c != 0) {
                     m_boxes[idx]->Begin(1, it);
                     idx++;
                 }
@@ -357,28 +358,28 @@ void cMenuBoxManager::Update(float dt)
                 } while (idx < 6);
             }
         }
-        if (*(int *)((char *)mm + 0x1a0) != m_field24) {
-            m_field24 = *(int *)((char *)mm + 0x1a0);
+        if (mm->m_nextMenu != m_field24) {
+            m_field24 = mm->m_nextMenu;
             int i = 3;
             do {
                 m_boxes[i]->Fn418230();
                 i++;
             } while (i < 6);
         }
-        if (*(int *)((char *)mm + 0x208) == 0) {
-            if (*(int *)((char *)m_boxes[2] + 0x4c) != -1)
+        if (mm->m_yesNoActive == 0) {
+            if (m_boxes[2]->boxMode != -1)
                 m_boxes[2]->Fn418260();
-        } else if (*(int *)((char *)m_boxes[2] + 0x4c) == -1) {
-            m_boxes[2]->Begin(2, *(void **)((char *)mm + 0x20c));
+        } else if (m_boxes[2]->boxMode == -1) {
+            m_boxes[2]->Begin(2, mm->m_yesNo);
         }
-        void *sec = *(void **)(*(char **)((char *)gTheGameManager.m_secondaryMgr + 0x8c));
+        cTextString *sec = gTheGameManager.m_secondaryMgr->m_messageBox->m_str[0];
         if (sec == 0) {
-            int sel = *(int *)((char *)m_boxes[1] + 0x4c);
-            int st  = *(int *)((char *)m_boxes[1] + 0x54);
+            int sel = m_boxes[1]->boxMode;
+            int st  = m_boxes[1]->fadeMode;
             if (sel != -1 && st != 1 && st != 2)
                 m_boxes[1]->Fn418230();
-        } else if (*(int *)((char *)m_boxes[1] + 0x4c) == -1) {
-            m_boxes[1]->Begin(3, *(void **)((char *)gTheGameManager.m_secondaryMgr + 0x8c));
+        } else if (m_boxes[1]->boxMode == -1) {
+            m_boxes[1]->Begin(3, gTheGameManager.m_secondaryMgr->m_messageBox);
         }
         int k = 6;
         cMenuBox **b = m_boxes;
@@ -447,70 +448,70 @@ void cMenuBox::Begin(int mode, void *arg)
     // The two field stores come FIRST: the OG's `mov [esi+0x4c],edx` precedes its three zeroing xors,
     // and only then does it store +0x50. Declaring the locals ahead of the stores instead makes MSVC
     // read arg2 before arg1 and collapse the two zeros onto one register.
-    *(int *)((char *)this + 0x4c) = mode;
-    *(void **)((char *)this + 0x50) = arg;
+    boxMode = mode;
+    owner = arg;
     int param = 0;
     int grab = 0;
     // The twin re-reads the field it just stored rather than using the parameter; MSVC CSEs it back to
     // the incoming register, so both forms produce the same `dec edx` chain.
-    switch (*(int *)((char *)this + 0x4c)) {
+    switch (boxMode) {
     case 3: {
-        *(int *)((char *)this + 0x6c) = 0;
-        *(int *)((char *)this + 0xe4) = 0;
-        GetMenuBoxPosAndSize(*(int *)((char *)this + 0x6c),
-                             *(sPoint *)((char *)this + 0x78),
-                             *(sPoint *)((char *)this + 0x88),
-                             *(sPoint *)((char *)this + 0xf0),
-                             *(sPoint *)((char *)this + 0x100),
-                             *(int *)((char *)this + 0x94));
+        pendingStyle = 0;
+        tabEnabledTarget = 0;
+        GetMenuBoxPosAndSize(pendingStyle,
+                             posTarget,
+                             sizeTarget,
+                             tabOriginTarget,
+                             tabSizeTarget,
+                             intTarget);
         timer = g_flt5611a0;
-        *(int *)((char *)this + 0x54) = 3;
+        fadeMode = 3;
         SetUpShrinkGrow(3);
         grab = 1;
         param = 0;
         break;
     }
     case 2: {
-        *(int *)((char *)this + 0x6c) = 0;
-        *(int *)((char *)this + 0xe4) = 0;
-        *(int *)this = 10;
-        GetMenuBoxPosAndSize(*(int *)((char *)this + 0x6c),
-                             *(sPoint *)((char *)this + 0x78),
-                             *(sPoint *)((char *)this + 0x88),
-                             *(sPoint *)((char *)this + 0xf0),
-                             *(sPoint *)((char *)this + 0x100),
-                             *(int *)((char *)this + 0x94));
+        pendingStyle = 0;
+        tabEnabledTarget = 0;
+        overlayLayerForBankA = 10;
+        GetMenuBoxPosAndSize(pendingStyle,
+                             posTarget,
+                             sizeTarget,
+                             tabOriginTarget,
+                             tabSizeTarget,
+                             intTarget);
         timer = g_flt5611a0;
-        *(int *)((char *)this + 0x54) = 3;
+        fadeMode = 3;
         SetUpShrinkGrow(3);
         grab = 1;
         param = 0;
         break;
     }
     case 1: {
-        int a = *(int *)((char *)arg + 0x24);
+        int a = ((cMenuItem *)arg)->f24;
         if (a == 0)
-            *(int *)((char *)this + 0x6c) = 3;
+            pendingStyle = 3;
         // The OG loads the WHOLE dword, complements it, then tests bit 0 (`mov ecx,[ecx+0x218]` /
         // `not ecx` / `test cl,1`). Writing the equivalent `(x & 1) == 0` folds to a single
         // `test byte ptr [ecx+0x218],1` and loses three instructions -- the `~` is really in the source.
         // Fall-through arm is the 0 store, so `== 0` (not `!= 0`) is the tested form.
-        else if ((~*(unsigned int *)(((char *)gTheGameManager.m_menuMgr) + 0x218) & 1) == 0)
-            *(int *)((char *)this + 0x6c) = 0;
+        else if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
+            pendingStyle = 0;
         else
-            *(int *)((char *)this + 0x6c) = 1;
-        *(int *)((char *)this + 0xe4) = *(int *)((char *)arg + 0x20);
-        *(int *)this = (a == 0) ? 7 : 6;
-        GetMenuBoxPosAndSize(*(int *)((char *)this + 0x6c),
-                             *(sPoint *)((char *)this + 0x78),
-                             *(sPoint *)((char *)this + 0x88),
-                             *(sPoint *)((char *)this + 0xf0),
-                             *(sPoint *)((char *)this + 0x100),
-                             *(int *)((char *)this + 0x94));
+            pendingStyle = 1;
+        tabEnabledTarget = ((cMenuItem *)arg)->f20;
+        overlayLayerForBankA = (a == 0) ? 7 : 6;
+        GetMenuBoxPosAndSize(pendingStyle,
+                             posTarget,
+                             sizeTarget,
+                             tabOriginTarget,
+                             tabSizeTarget,
+                             intTarget);
         timer = g_flt5611a0;
-        *(int *)((char *)this + 0x54) = 3;
+        fadeMode = 3;
         SetUpShrinkGrow(3);
-        param = *(int *)((char *)this + 0xe4);
+        param = tabEnabledTarget;
         grab = 1;
         break;
     }

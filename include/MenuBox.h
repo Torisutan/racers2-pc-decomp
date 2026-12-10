@@ -107,13 +107,6 @@ struct cMenuBoxManager {
     void Update(float dt);     // 0x00419520  (PS2 cMenuBoxManager::Update(float) 0x0031a4e0)
 };
 
-// The MENU manager singleton at 0x005544a8 (NOT the secondary manager). Update reads its current
-// menu type (+0x19c) and sub-type (+0x1a0), its popup state (+0x208 / +0x20c) and its 18-entry
-// menu-item array (+0x26c). Declared-only view; other TUs keep their own.
-struct cMBMMenuMgr { char _pad[0x19c]; int menuType; int subType;
-                     char _pad2[0x208 - 0x1a4]; int popup; void *popupArg;
-                     char _pad3[0x26c - 0x210]; int *items[0x12]; };
-
 // The secondary manager; Update reads the object at its +0x8c.
 #include "Secondaries.h"   // cSecondaryManager + g_secondaryManager @0x00554470
 
