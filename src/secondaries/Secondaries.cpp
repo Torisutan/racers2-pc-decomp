@@ -1016,7 +1016,6 @@ struct cGameManagerPathView { void Fn40a600(const char **paths, int which); };  
 // sSndSettingsView). The METHOD name is LR2.MAP's, at L16667:
 //   002A5CF0 00000054 .text cSecondaryManager::SetVideoToPlay(const char*) (Secondaries.cpp)
 // Do NOT name this cSecondaryManagerView -- include/GameControl.h already declares that name (C2011).
-struct cSecondaryManagerVideoView { void SetVideoToPlay(const char *video); };   // 0x00429790
 
 // cSecondaryManager::SetVideoToPlay(const char *)  (OG 0x00429790, 0x40 bytes; PS2 0x2a5cf0) -- prefix the
 // registry MOVIES path onto a teleport video name and cache the result in the manager's name buffer at
@@ -1034,12 +1033,12 @@ struct cSecondaryManagerVideoView { void SetVideoToPlay(const char *video); };  
 //                                                               args are pushed, BEFORE the format ptr
 // PS2 (PC wins): the twin builds an sFileName temp and block-copies 0x80 bytes into +0x90 with no path
 // prefix (no registry on PS2). What is attested on BOTH sides: destination offset +0x90 and 1 caller.
-void cSecondaryManagerVideoView::SetVideoToPlay(const char *video)
+void cSecondaryManager::SetVideoToPlay(const char *video)
 {
     const char *path;
     path = DAT_553888;
     ((cGameManagerPathView *)&gTheGameManager)->Fn40a600(&path, 0);
-    sprintf(((cSecondaryManager *)this)->m_videoToPlay, "%s%s", path, video);
+    sprintf(m_videoToPlay, "%s%s", path, video);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -1048,7 +1047,6 @@ extern "C" int CmdLine_GetArgInt(const char *sw);   // 0x004b4b30 (src/platform/
 extern char g_swCars_53f9e8[];                      // 0x0053f9e8 = "/cars" (same idiom as the switch above)
 
 // TU-LOCAL VIEW -- see cSecondaryManagerVideoView above for why the spine is not edited.
-struct cSecondaryManagerRaceView { int GetNumberOfRacersForANormalRace(); };   // 0x00428bf0
 
 // Pick the field racer count: gpGameData+0x20c selects 4 (<=2), 6 (<=4) or 8 (otherwise), and a
 // `/cars <n>` command line overrides it -- but ONLY with one of those same three values, otherwise the
@@ -1066,7 +1064,7 @@ struct cSecondaryManagerRaceView { int GetNumberOfRacersForANormalRace(); };   /
 //   The membership test is three cmp/je pairs sharing ONE exit (0x00428c46), not a range check.
 // PS2 (PC wins): the twin is literally `jr ra / li v0,6` -- it returns the constant 6. The 4/6/8 ladder
 //   and the /cars override have no PS2 counterpart; the port keeps the source NAME regardless.
-int cSecondaryManagerRaceView::GetNumberOfRacersForANormalRace()
+int cSecondaryManager::GetNumberOfRacersForANormalRace()
 {
     sGameData *g = gpGameData;
     int n = 8;
@@ -1100,10 +1098,6 @@ int cSecondaryManagerRaceView::GetNumberOfRacersForANormalRace()
 // CalculateCheckSum is deliberately NOT re-declared here: it is a real cSecondaryManager member
 // (include/Secondaries.h:37, defined in THIS TU at 0x00428620), so both calls below go through the
 // spine type and resolve to the one definition this compiland already owns.
-struct cSecondaryManagerSaveView {
-    void CopyDataToSaveToBuffer();
-    int CopyLoadedDataFromBuffer();
-};
 
 // BLOCK-COPY IDIOM -- read before "simplifying". A hand-written `do { *d++ = *s++; }` loop does NOT
 // reproduce the OG: MSVC 6 /O2 emits it as a real dec/jnz loop (measured: 8 instructions per copy,
@@ -1144,7 +1138,7 @@ struct sGameDataBlobView { char _d[0x7fbc]; };
 //   00428595 5f 5e         pop edi / pop esi    <- BEFORE the SUM2 store; pop ebx follows it.
 // PS2 (PC wins): the PS2 twin is 0x44c bytes and walks sGameData field by field; the PC build
 // block-copies the whole object. The names, the buffer identity and the size agree on BOTH sides.
-void cSecondaryManagerSaveView::CopyDataToSaveToBuffer()
+void cSecondaryManager::CopyDataToSaveToBuffer()
 {
     *(sGameDataBlobView *)g_LoadSaveDataBuffer = *(const sGameDataBlobView *)gpGameData;
     *(sStoryData *)(g_LoadSaveDataBuffer + 0x1fef) = gTheGameManager.m_storyMgr->m_loaded;
@@ -1179,7 +1173,7 @@ void cSecondaryManagerSaveView::CopyDataToSaveToBuffer()
 // proves whether the value is read -- recorded as an open item, not assumed.
 // PS2 (PC wins): the PS2 twin loads from a memory card, not from this buffer; only the name and the
 // role are shared.
-int cSecondaryManagerSaveView::CopyLoadedDataFromBuffer()
+int cSecondaryManager::CopyLoadedDataFromBuffer()
 {
     if (g_LoadSaveDataBuffer[0x1fed] != 0xf00cf00c)       // buffer + 0x7fb4 -- GATE 1 (magic)
         return 0;
