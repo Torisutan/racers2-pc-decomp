@@ -30,6 +30,13 @@
         if (n == 0) REFILL();   \
     } while (0)
 
+// The optional 16-byte header a flagged stream starts with: +0xc holds the length of the extra data that
+// follows it, and decoding starts after both. Unused by the GTC path (flag is always 0 there). Names [inferred].
+struct sCompressedHeader {
+    int unk0, unk4, unk8;
+    int extraSize;   // +0x0c
+};
+
 extern "C" unsigned char *Decompress(unsigned char *src, unsigned char *dst, int flag)
 {
     unsigned int    cmd;
@@ -38,7 +45,7 @@ extern "C" unsigned char *Decompress(unsigned char *src, unsigned char *dst, int
     unsigned short  size;
 
     if (flag)
-        src += *(int *)(src + 0xc) + 0x10;
+        src += ((sCompressedHeader *)src)->extraSize + sizeof(sCompressedHeader);
 
     REFILL();
 

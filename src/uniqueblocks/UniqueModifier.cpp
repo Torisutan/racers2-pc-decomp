@@ -7,6 +7,8 @@
 #include "UniqueBlocks.h"
 #include "Maths.h"           // Vector — the out-parameter and the per-vertex position
 #include "PoolConstants.h"   // g_one52f2d0 (= 1.0f) — the reciprocal numerator
+#include "Models.h"          // cModel / cDetailLevel — the seat model's group list
+#include "RenderGroup.h"     // cRenderGroup (0x3c) — the element walked per seat
 
 // The render group's vertex interface. SAME SLOT NUMBERING as the cVertexBuffer view in
 // src/weapons/WeaponShockwave.cpp (tick 14q): Lock 0x04->1, Unlock 0x08->2, Reset 0x4c->19, Next 0x50->20,
@@ -80,11 +82,14 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
     // seen) but dropped skeleton 45.5% -> 33.8% and CONTROL_FLOW 9 -> 20. So the shared zero constant
     // IS what EDI holds, but giving it a live range this way relocates the early-exit block. A
     // spelling is needed that spans the zero WITHOUT moving the branch. Do not re-try this exact form.
-    int blockOff = block * 0x13c;
-    if (*(int *)((char *)this + blockOff + 0x284) != 0)
+    // RAW-FREE 10.12.2026: the +0x284 / +0x1fc+0x8c / +0x2a4 offsets are m_blocks[block].type,
+    // .rot[seat].model and .rot[seat].seatOffset (sUniqueBlockRecord). Measured: the raw byte-offset
+    // spelling scored 45.5%, every typed spelling 33.9..40.7% (record reference best); the tick-14s
+    // "split base" notes below describe that retired raw form.
+    sUniqueBlockRecord &rec = m_blocks[block];
+    if (rec.type != 0)
         return 0;
 
-    int   seatOff = seat * 0x28;
     int   found   = 0;
     int   i       = 0;
     float maxY;
@@ -98,8 +103,8 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
     // NAMED local `blockBase` -- the 14o lever -- scored 44.5%, slightly WORSE (REGISTER_ALLOC 16 -> 13
     // but LOGIC 69 -> 73), and the frame stayed 0x1c. VC6 re-folds the address to one combined
     // `this + blockOff + seatOff` base either way. Do not retry naming it.
-    char *entry     = *(char **)((char *)this + blockOff + 0x1fc + seatOff + 0x8c);
-    int   listCount = *(int *)(*(char **)(entry + 0xc) + 8);
+    cModel *model     = rec.rot[seat].model;
+    int     listCount = model->m_detailLevels->groupCount;
 
     // MEASURED DEAD (tick 43s) -- AND IT REFUTES 43r's OWN EXPLANATION: feeding the shared zero from
     // `found` at three sites (`listCount > found`, `byteIdx = found`, `n == found`) WITHOUT moving any
@@ -108,17 +113,15 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
     // the OG's register-held zero. **Therefore 43r's +10.4 reg-norm came from MOVING THE DECLARATIONS
     // (a live-range/placement change), NOT from the shared zero.** Do not retry a zero-variable.
     if (listCount > 0) {
-        int byteIdx = 0;
         do {
-            char *elem = *(char **)(*(char **)(entry + 0xc) + 0x10) + byteIdx;
-            int   n    = UniqueSeatPosTextureExists((cRenderGroup *)elem);
+            cRenderGroup *elem = &model->m_detailLevels->groups[i];
+            int   n    = UniqueSeatPosTextureExists(elem);
             if (n == 0) {
                 i++;
-                byteIdx += 0x3c;
                 continue;
             }
             {
-                cRenderGroupVB *grp = *(cRenderGroupVB **)(elem + 0xc);
+                cRenderGroupVB *grp = (cRenderGroupVB *)elem->fc;
                 found = 1;
                 maxY  = -3.402823466e+38f;
                 grp->Lock(0, n, 0, 0);
@@ -153,8 +156,7 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
         // / `fld [esp+1ch]` / `fadd [esi]` -- which is a whole-STRUCT copy, not three float
         // assignments. Assigning member-by-member as floats lets VC6 fold the temp away entirely
         // (we emitted a bare `fld [eax+2ACh]`).
-        const Vector *src = (const Vector *)((char *)this + blockOff + seatOff + 0x2a4);
-        Vector off = *src;
+        Vector off = rec.rot[seat].seatOffset;
         out.x = off.x + out.x;
         out.y = off.y + out.y;
         out.z = off.z + out.z;

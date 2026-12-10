@@ -50,9 +50,6 @@
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
   },
-  "src/file/IDXFileSystem.cpp": {
-   "OFFSET": 1
-  },
   "src/gamecontrol/GameControl.cpp": {
    "OFFSET": 14
   },
@@ -98,9 +95,6 @@
   },
   "src/timing/Timing.cpp": {
    "ASM": 3
-  },
-  "src/uniqueblocks/UniqueModifier.cpp": {
-   "OFFSET": 3
   },
   "src/viz/VisualizationObjects.cpp": {
    "ASM": 21
