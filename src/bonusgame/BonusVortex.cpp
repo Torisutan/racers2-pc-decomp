@@ -208,26 +208,26 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
 
     // 5 x 16 records of 0x70, walked flat from this+0xf8 (cursor 0x20 in). Each record carries a header
     // dword (=1), a texture handle, and FOUR 0x18-stride vertices whose (u,v) are (0,0) (1,0) (0,1) (1,1).
-    char *p = b + 0x118;
+    sRenderQuad *p = &m_tornadoQuads[0][0];
     int outer = 5;
     do {
         int inner = 0x10;
         do {
-            *(int *)(p - 0x1c) = 1;
-            *(int *)(p - 0x14) = texB[0];
-            *(unsigned *)(p - 0x04) = colA;
-            *(float *)(p + 0x00) = 0.0f;
-            *(float *)(p + 0x04) = 0.0f;
-            *(unsigned *)(p + 0x14) = colA;
-            *(float *)(p + 0x18) = 1.0f;
-            *(float *)(p + 0x1c) = 0.0f;
-            *(unsigned *)(p + 0x2c) = colA;
-            *(float *)(p + 0x30) = 0.0f;
-            *(float *)(p + 0x34) = 1.0f;
-            *(unsigned *)(p + 0x44) = colA;
-            *(float *)(p + 0x48) = 1.0f;
-            *(float *)(p + 0x4c) = 1.0f;
-            p += 0x70;
+            p->m_mode = 1;
+            p->m_material = texB[0];
+            *(unsigned *)&p->v[0].colour = colA;
+            p->v[0].u = 0.0f;
+            p->v[0].v = 0.0f;
+            *(unsigned *)&p->v[1].colour = colA;
+            p->v[1].u = 1.0f;
+            p->v[1].v = 0.0f;
+            *(unsigned *)&p->v[2].colour = colA;
+            p->v[2].u = 0.0f;
+            p->v[2].v = 1.0f;
+            *(unsigned *)&p->v[3].colour = colA;
+            p->v[3].u = 1.0f;
+            p->v[3].v = 1.0f;
+            p++;
         } while (--inner);
     } while (--outer);
 
@@ -245,37 +245,37 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
 
     // 5 x 6 records of 0x70 from this+0x2438, this time with the texture indexed by the inner counter and
     // the first/last ring vertices faded to transparent.
-    char *q = b + 0x2458;
+    sRenderQuad (*q)[6] = m_wispQuads;
     int outer2 = 5;
     do {
-        char *e = q;
+        sRenderQuad *e = *q;
         int j = 0;
         do {
-            *(int *)(e - 0x1c) = 2;
-            *(int *)(e - 0x14) = texA[j];
-            *(unsigned *)(e - 0x04) = colB;
-            *(float *)(e + 0x00) = 0.0f;
-            *(float *)(e + 0x04) = 0.0f;
-            *(unsigned *)(e + 0x14) = colB;
-            *(float *)(e + 0x18) = 1.0f;
-            *(float *)(e + 0x1c) = 0.0f;
-            *(unsigned *)(e + 0x2c) = colB;
-            *(float *)(e + 0x30) = 0.0f;
-            *(float *)(e + 0x34) = 1.0f;
-            *(unsigned *)(e + 0x44) = colB;
-            *(float *)(e + 0x48) = 1.0f;
-            *(float *)(e + 0x4c) = 1.0f;
+            e->m_mode = 2;
+            e->m_material = texA[j];
+            *(unsigned *)&e->v[0].colour = colB;
+            e->v[0].u = 0.0f;
+            e->v[0].v = 0.0f;
+            *(unsigned *)&e->v[1].colour = colB;
+            e->v[1].u = 1.0f;
+            e->v[1].v = 0.0f;
+            *(unsigned *)&e->v[2].colour = colB;
+            e->v[2].u = 0.0f;
+            e->v[2].v = 1.0f;
+            *(unsigned *)&e->v[3].colour = colB;
+            e->v[3].u = 1.0f;
+            e->v[3].v = 1.0f;
             if (j == 0) {
-                *(unsigned *)(e + 0x2c) = colT;
-                *(unsigned *)(e - 0x04) = colT;
+                *(unsigned *)&e->v[2].colour = colT;
+                *(unsigned *)&e->v[0].colour = colT;
             } else if (j == 5) {
-                *(unsigned *)(e + 0x44) = colT;
-                *(unsigned *)(e + 0x14) = colT;
+                *(unsigned *)&e->v[3].colour = colT;
+                *(unsigned *)&e->v[1].colour = colT;
             }
             j++;
-            e += 0x70;
+            e++;
         } while (j < 6);
-        q += 0x2a0;
+        q++;
     } while (--outer2);
 
     m_centre = *((cVortexAtomView *)(b + 0x58))->GetSpawnPos();

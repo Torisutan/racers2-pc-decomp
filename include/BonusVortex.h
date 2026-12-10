@@ -16,6 +16,7 @@
 
 // cRenderer — ShutDownObject releases the vortex's textures. Singleton pointer at 0x00549dfc.
 #include "Renderer.h"   // cRenderer spine (UnloadTexture)
+#include "RenderQuad.h" // sRenderQuad (the two quad banks)
 extern cRenderer *gpRenderer;                // *(cRenderer**)0x00549dfc
 
 // sInitBonusVortex — the spawn descriptor handed to the ctor (only +0xdc is read: a lifetime/param field).
@@ -48,9 +49,11 @@ struct cBonusVortex : cGeneralStatic {
     float  m_spinB;                          // +0xdc  += 2*dt
     float  m_spinC;                          // +0xe0  += 2.6*dt
     float  m_bladeAngle[5];                  // +0xe4  blade i turns at (i+3)*dt, alternating direction
-    char pad_f8[0x23f8 - 0xf8];              // +0xf8..0x23f7 (two 0x70-stride particle record arrays)
+    // The two render-quad banks InitialiseObject builds (RenderQuad.h layout: kind, mode, flags, material,
+    // four 0x18 vertices with (u,v) = (0,0) (1,0) (0,1) (1,1)). 5 x 16 tornado quads, 5 x 6 wisp quads.
+    sRenderQuad m_tornadoQuads[5][16];       // +0xf8..0x23f7  (mode 1, material texB[0])
     int  texB[16];                           // +0x23f8..0x2437  (16 texture handles)
-    char pad2438[0x3158 - 0x2438];           // +0x2438..0x3157
+    sRenderQuad m_wispQuads[5][6];           // +0x2438..0x3157 (mode 2, material texA[j], end vertices faded)
     int  texA[6];                            // +0x3158..0x316f  (6 texture handles)
 
     cBonusVortex(sInitBonusVortex *pInit);   // 0x004395b0 [declared-only ctor; masked reloc] (documented floor)
