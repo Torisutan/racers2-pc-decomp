@@ -1139,7 +1139,7 @@ int cMenuManager::SelectMenuItem()
     int depth = F(0x198);
     if (depth == iVar6)
         return 0;
-    int item = ((int *)this)[depth * 5 + 0x14];     // @this + depth*0x14 + 0x50
+    int item = m_stack[depth - 1].item;
     int uVar7 = 1;
     int iVar4;
     bool bVar11;
@@ -1151,7 +1151,7 @@ int cMenuManager::SelectMenuItem()
     // costs a 4 B phantom gap plus a 20 B spill slot and drives MSVC to `sub esp,160`, so BOTH are
     // declared in the smallest block that covers their uses (see each site). Do not hoist them back.
 
-    switch (((int *)this)[depth * 5 + 0x11]) {      // @this + depth*0x14 + 0x44
+    switch (m_stack[depth - 1].type) {
     case 0:
         switch (item) {
         case 0: case 1: case 2: case 3:
@@ -1452,7 +1452,7 @@ LAB_004211ff:
                 gColourText->SetColour(local_80 + 3);
                 return ret;
             }
-            ((int *)this)[(F(0x198) + 4) * 5] = 1;
+            m_stack[m_depth - 1].item = 1;
             HighlightItem(2, 0);
             HighlightItem(1, 1);
             F(0x1f0) = 1;
@@ -1524,7 +1524,7 @@ LAB_004211ff:
                     return ret;
                 }
             }
-            ((int *)this)[(F(0x198) + 4) * 5] = 0;
+            m_stack[m_depth - 1].item = 0;
             HighlightItem(4, 0);
             HighlightItem(0, 1);
             F(0x200) = 1;
@@ -2562,8 +2562,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         if (buf[2] == 2) { int i = buf[0x1a70 / 4]; edx = buf[i + 0x1a78 / 4]; edi = buf[i + 0x1aa0 / 4]; }
         else            { edx = buf[3]; edi = buf[4]; }
-        edx += 2;
-        val = *(int *)((char *)gpGameData + (edi + edx * 4) * 4 + edx * 4);  // [NAMED GAP 1d-idx]
+        val = gpGameData->m_laps[edx][edi - 1];
         sp.x = 0.5f; sp.y = 0.44f;
         ((sNumSelV *)item)->Begin(0, sp, val, 1, 5, 1);
         goto TAIL;
