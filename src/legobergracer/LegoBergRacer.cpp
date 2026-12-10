@@ -203,31 +203,8 @@ void cLegoBergRacer::ShutdownFootsteps()
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)   // 0x004aa260
 #include "WalkerSkeleton.h" // cWalkerSkeleton::ProcessFootsteps 0x00453210 (plan row 19)
 
-// cLegoBergRacer's OWN primary vtable as SetDefaultMode uses it: slot 22 (+0x58) is the virtual
-// GetOrientation. Berg has its own 8-byte GetOrientation in the PS2 oracle (0x3607d0); on PC it is not a
-// separate listed function -- almost certainly ICF-folded with cLegoRacer::GetOrientation 0x00445f20,
-// which has the identical body (`return &this->orient`). The call site here is VIRTUAL either way.
-struct cBergRacerVT {
-    virtual void w00() {} virtual void w01() {} virtual void w02() {} virtual void w03() {}
-    virtual void w04() {} virtual void w05() {} virtual void w06() {} virtual void w07() {}
-    virtual void w08() {} virtual void w09() {} virtual void w10() {} virtual void w11() {}
-    virtual void w12() {} virtual void w13() {} virtual void w14() {} virtual void w15() {}
-    virtual void w16() {} virtual void w17() {} virtual void w18() {} virtual void w19() {}
-    virtual void w20() {} virtual void w21() {}
-    virtual Quaternion *GetOrientation();   // slot 22, vtable +0x58
-    // Slots 23/24 are ORACLE-ATTESTED AS A PAIR, not guessed from the call shape: LR2.MAP's Lego Berg
-    // Racer.cpp carries SetPosition__14cLegoBergRacerFRC6Vectori and
-    // SetOrientation__14cLegoBergRacerFRC10Quaternioni -- both (reference, int), exactly the arity
-    // UpdateObject calls them with, and in that order. SetOrientation is additionally rowed on PC at
-    // 0x0043e710 (DONE) with that same signature. Called VIRTUALLY here (through this+0x00), which is why
-    // the direct declaration in the header cannot be used for these two call sites.
-    virtual void SetPosition(const Vector &v, int update);        // slot 23, vtable +0x5c
-    virtual void SetOrientation(const Quaternion &q, int update); // slot 24, vtable +0x60
-    virtual void w25() {} virtual void w26() {} virtual void w27() {}
-    // slot 28, vtable +0x70 -- called on `this` with no arguments at the tail of InitialiseObject,
-    // right after the base cLegoRacer::InitialiseObject. Name is OURS; the slot index is what is pinned.
-    virtual void Fn70();
-};
+// (cBergRacerVT retired 10.12.2026: slots 22/23/24/28 are cLegoRacer's real virtuals GetOrientation /
+//  SetPosition / SetOrientation / SetDefaultMode, called unqualified -> through the vtable.)
 
 // cLegoBergRacer::SetDefaultMode()  (OG 0x0043e4a0, 0x57 bytes; PS2 0x00360770, 84B) -- put the racer
 // back into its default (on-foot, standing) configuration: hand the racer's current orientation to the
@@ -313,7 +290,7 @@ void cLegoBergRacer::InitialiseObject()
 
     m_skeleton->InitialiseWalkingValues(0, 0);
     cLegoRacer::InitialiseObject();
-    ((cBergRacerVT *)this)->Fn70();
+    SetDefaultMode();                      // slot 28, vtable +0x70 (virtual)
     m_skeleton->m_renderObject->SetFading(0);
 }
 
@@ -338,8 +315,8 @@ int cLegoBergRacer::UpdateObject(float dt)
     ((cBergWalkerTick *)m_skeleton)->Fn452a80(turn);
     ((cBergWalkerTick *)m_skeleton)->Fn4525b0(3.5f, 0);
 
-    ((cBergRacerVT *)this)->SetPosition(*m_skeleton->GetPosition(), 1);
-    ((cBergRacerVT *)this)->SetOrientation(*m_skeleton->GetQuaternion(), 1);
+    SetPosition(*m_skeleton->GetPosition(), 1);
+    SetOrientation(*m_skeleton->GetQuaternion(), 1);
     return r;
 }
 
@@ -426,7 +403,7 @@ void cLegoBergRacer::ModeRunning(float dt)
 
 void cLegoBergRacer::SetDefaultMode()
 {
-    Quaternion q = *((cBergRacerVT *)this)->GetOrientation();
+    Quaternion q = *GetOrientation();
     m_skeleton->SetForwardDirFromQuat(q);
     ChangeCurrentMobile(m_mobile, m_skeleton);
     InitModeStanding();
