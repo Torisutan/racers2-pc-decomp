@@ -305,7 +305,7 @@ int cLegoBergRacer::UpdateObject(float dt)
     case 10: ModeRunning(dt);  break;
     }
 
-    float axis = (float)*((signed char *)((cBergRacerCtrl *)this)->GetControlData(0) + 2) * gAnalogScale;
+    float axis = (float)GetControlData(0)->m_axis[0] * gAnalogScale;
     float turn = 0.0f;
     if (axis > g_tenth52f3c8)
         turn = 100.0f;
