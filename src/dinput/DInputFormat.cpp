@@ -1,5 +1,7 @@
-// DInputFormat.cpp [inferred] — PC DirectInput 8 per-kind data-format descriptor builders.
-// The lazily-built DIDATAFORMAT descriptors registered by cInputFormat::cInputFormat (DInput.cpp).
+// DInputFormat.cpp [inferred] — PC DirectInput 8 per-kind force-feedback parameter-block builders.
+// CORRECTED 10.12.2026: the buffers are DIEFFECT blocks, not DIDATAFORMATs -- +0 dwSize 0x38, +4 dwFlags 0x12
+// (DIEFF_CARTESIAN|DIEFF_OBJECTOFFSETS), +8 INFINITE, +0x10 DI_FFNOMINALMAX, +0x14 DIEB_NOTRIGGER, +0x2c 0x18 =
+// sizeof(DICONDITION), and ForceEffect.cpp hands the result to IDirectInputEffect::SetParameters as LPCDIEFFECT.
 // No PS2 twin. Byte-match target. Backend sp5/8966 /O2.
 //
 // Each builder owns a static descriptor buffer (pointer @PTR, once-init guard bitmask + init flag)
@@ -8,6 +10,7 @@
 //
 // The rounding is the dev inline FloatToInt (include/FloatToInt.h): round-to-nearest fld/fistp.
 #include "FloatToInt.h"
+#include <dinput.h>   // DIEFFECT (the buffers are force-feedback effect parameter blocks)
 
 // ---- Curve builder (OG FUN_00473140, 0x00473140, 3B; [inferred]) ----
 // Stub: ignores its args and returns 0 (null descriptor). `xor eax,eax; ret`.
@@ -17,7 +20,7 @@ char *BuildCurveFormat()
 }
 
 // ---- Button builder (OG FUN_004ecbe0, 0x004ecbe0, 400B; [inferred]) ----
-extern "C" char          *gBtnBuf;     // PTR @0x0054b114 (descriptor buffer pointer)
+extern "C" DIEFFECT      *gBtnBuf;     // PTR @0x0054b114 (DIEFFECT + DICONDITION + direction block)
 extern "C" int            gBtnInit;    // DAT @0x0054b118 (once-init flag)
 extern "C" unsigned char  gBtnGuard;   // DAT @0x006e46ac (derived-pointer init bitmask)
 extern "C" int           *gBtnObj;     // DAT @0x006e4628 (object-format array)
@@ -35,7 +38,7 @@ char *BuildButtonFormat(int kind, float range)
 {
     if ((gBtnGuard & 1) == 0) {
         gBtnGuard |= 1;
-        gBtnObj = (int *)(gBtnBuf + 0x38);
+        gBtnObj = (int *)(gBtnBuf + 1);
     }
     if ((gBtnGuard & 2) == 0) {
         gBtnGuard |= 2;
@@ -60,20 +63,20 @@ char *BuildButtonFormat(int kind, float range)
             rep stosb
         zb:
         }
-        *(int *)(gBtnBuf + 0x00) = 0x38;
-        *(int *)(gBtnBuf + 0x04) = 0x12;
-        *(int *)(gBtnBuf + 0x08) = -1;
-        *(int *)(gBtnBuf + 0x0c) = 0;
-        *(int *)(gBtnBuf + 0x10) = 10000;
-        *(int *)(gBtnBuf + 0x14) = -1;
-        *(int *)(gBtnBuf + 0x18) = 0;
-        *(int **)(gBtnBuf + 0x24) = gBtnObj2;
-        *(char **)(gBtnBuf + 0x20) = &gFmtSpec;
-        *(int *)(gBtnBuf + 0x1c) = kind;
-        *(int *)(gBtnBuf + 0x28) = 0;
-        *(int *)(gBtnBuf + 0x34) = 0;
-        *(int **)(gBtnBuf + 0x30) = gBtnObj;
-        *(int *)(gBtnBuf + 0x2c) = 0x18;
+        gBtnBuf->dwSize = sizeof(DIEFFECT);
+        gBtnBuf->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        gBtnBuf->dwDuration = INFINITE;
+        gBtnBuf->dwSamplePeriod = 0;
+        gBtnBuf->dwGain = DI_FFNOMINALMAX;
+        gBtnBuf->dwTriggerButton = DIEB_NOTRIGGER;
+        gBtnBuf->dwTriggerRepeatInterval = 0;
+        gBtnBuf->rglDirection = (LONG *)gBtnObj2;
+        gBtnBuf->rgdwAxes = (DWORD *)&gFmtSpec;
+        gBtnBuf->cAxes = kind;
+        gBtnBuf->lpEnvelope = 0;
+        gBtnBuf->dwStartDelay = 0;
+        gBtnBuf->lpvTypeSpecificParams = gBtnObj;
+        gBtnBuf->cbTypeSpecificParams = sizeof(DICONDITION);
         gBtnObj[0] = 0;
         gBtnObj[5] = 0;
         gBtnObj[1] = 0;
@@ -101,7 +104,7 @@ char *BuildButtonFormat(int kind, float range)
         fistp range
     }
     gBtnObj[2] = *(int *)&range;   // C store: lets the compiler schedule the epilogue pop mid-tail
-    return gBtnBuf;
+    return (char *)gBtnBuf;
 }
 
 // ---- POV builder (OG FUN_004eca50, 0x004eca50, 400B; [inferred]) ----
