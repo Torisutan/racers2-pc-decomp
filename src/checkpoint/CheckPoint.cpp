@@ -1,6 +1,7 @@
 // CheckPoint.cpp — race checkpoint / lap-counting (PC reconstruction). PS2 oracle: CheckPoint.cpp.
 // See include/CheckPoint.h for layout/anchors. Backend: base.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "Application.h"
 // Local extern (same name+type mangles identically; avoids pulling PoolConstants.h into this TU).
 extern float gRepeatWidthThreshold;   // 0x0052fb5c = 0.0001f   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
@@ -668,7 +669,6 @@ void cCheckPointSupervisor::VisualiseCPLinks()
 
 // The runtime-filled 24-byte name buffer at 0x00553888 -- .data, NOT an .rdata literal (a read shows
 // non-printable bytes at rest). cRaceManager::InitialiseObject 0x0040ba40 passes the same buffer.
-extern char g_ownerName553888[];   // 0x00553888
 
 // cCheckPointSupervisor::InitialiseObject()  (OG 0x004bc050, 0xbd bytes; PS2 0x264a20, vtable slot 4) --
 // outside the editor, build the lap-timer manager into +0x58 from an sInitCObject descriptor and mark it
@@ -695,7 +695,7 @@ void cCheckPointSupervisor::InitialiseObject()
 {
     if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
         if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0) {
-            sInitCObject init(0, String24("Lap Timer Manager"), String24(g_ownerName553888));
+            sInitCObject init(0, String24("Lap Timer Manager"), String24(DAT_553888));
             void *mem = ::operator new(0x80);
             cLapTimerManager *mgr = mem ? new (mem) cLapTimerManager(&init) : 0;
             m_lapTimers = mgr;

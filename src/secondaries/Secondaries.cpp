@@ -7,6 +7,7 @@
 
 struct cAmbientLight;
 struct cDirectionalLight;
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "ControlData.h"
 #include "Lighting.h"   // cLight spine (SwitchLight 0x004bed30, PS2-attested)
 #include "Skeleton.h"   // cSkeleton spine (HeadOverride)
@@ -154,9 +155,8 @@ extern char  g_baslus53f99c[];          // 0x0053f99c "BASLUS-"
 extern char  g_num20042_53f9a4[];       // 0x0053f9a4 "20042"
 extern char  g_legoRc2_53f9ac[];        // 0x0053f9ac "LEGO_RC2"
 extern char  g_legoRacers2_53f9b8[];    // 0x0053f9b8 "LEGO RACERS 2"
-// g_brickDirName553888 (0x00553888) is declared further down this file; re-declared here because this
+// DAT_553888 (0x00553888) is declared further down this file; re-declared here because this
 // body needs it and the existing declaration sits below. Identical type, so it is ONE symbol.
-extern char  g_brickDirName553888[];    // 0x00553888 -- the second String24 ctor arg (empty at dump time)
 
 // --- TU-LOCAL VIEWS -----------------------------------------------------------------------------
 // Idiom: cUbiqItemA / cInlA in src/menu/Menu.cpp, cMenuMgrView in this file. The
@@ -286,7 +286,7 @@ void cSecondaryManager::InitialiseObject()
     // The 13-dword `rep movsd` at 0x00427215 is this assignment; the two String24 temporaries for the
     // ctor arguments are built RIGHT-TO-LEFT by MSVC (0x00553888 first, then "NoName"), then the member
     // initialisers run in declaration order (ctl, name, owner) -- exactly the OG's two 6-dword copies.
-    sInitCObject initObj(0, g_noName53e178, g_brickDirName553888);
+    sInitCObject initObj(0, g_noName53e178, DAT_553888);
     init->object = initObj;
     init->rect.x = 0; init->rect.y = 0; init->rect.w = 0; init->rect.h = 0;
     Quaternion quatQ;
@@ -991,7 +991,6 @@ void cSecondaryManagerView::RemoveSounds()
 // ---------------------------------------------------------------------------------------------------
 // Per-TU scaffolding for SetVideoToPlay (0x00429790).
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (statically-linked CRT)
-extern char g_brickDirName553888[];           // 0x00553888 -- runtime-filled name buffer (NOT a literal)
 
 // 0x0040a600 -- reads the install path out of the registry. **UNATTESTED: LR2.MAP names nothing at this
 // address, so it keeps the ADDRESS-BASED PLACEHOLDER the tree already carries in
@@ -1029,7 +1028,7 @@ struct cSecondaryManagerVideoView { void SetVideoToPlay(const char *video); };  
 void cSecondaryManagerVideoView::SetVideoToPlay(const char *video)
 {
     const char *path;
-    path = g_brickDirName553888;
+    path = DAT_553888;
     ((cGameManagerPathView *)&gTheGameManager)->Fn40a600(&path, 0);
     sprintf(((cSecondaryManager *)this)->m_videoToPlay, "%s%s", path, video);
 }

@@ -7,6 +7,7 @@
 // NOTE: the PC DX8 HUD implementation diverges heavily from the PS2 one (see memory camera-hud-scout) — only
 // the destructor pair is reconstructed here so far.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "RenderObject.h"
 #include "Models.h"
@@ -861,7 +862,6 @@ inline void *operator new(unsigned int, void *p) { return p; }     // placement 
 // The .data buffer at 0x00553888 -- the engine's DEFAULT / "no object named" sentinel (established at tick
 // 13t by cSteamPoint::InitialiseObject, which COMPARES against it). Passed here as the descriptor's owner,
 // meaning "no owner".
-extern char g_ownerName553888[];   // 0x00553888
 
 // cHUDManager::InitialiseObject()  (OG 0x00432ec0, 0x13e bytes; PS2 0x33df60, vtable slot 4) -- base init;
 // initialise the embedded cHUDPositions table at +0x64; load the HUD texture set for mode +0x3d0, and when
@@ -896,7 +896,7 @@ void cHUDManager::InitialiseObject()
     if (m_mapMode == 0)
         CalcMapParameters();                        // 0x0042d270
 
-    sInitCObject init(6, String24("NoName"), String24(g_ownerName553888));
+    sInitCObject init(6, String24("NoName"), String24(DAT_553888));
     sInitHUD arg(init, this);
 
     if (RaceData()->m_mode == 1)

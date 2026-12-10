@@ -34,6 +34,7 @@
 // BrickBuilder.cpp - cBrickManager grid/brick helpers (PC reconstruction).
 // PS2 oracle: Brick Builder.cpp. See include/BrickBuilder.h for layout/anchors. Backend: base /O2.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "BrickBuilder.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory
 #include "Maths.h"          // Vector (cLegoBrickObject::MoveThisBrick delta) -- MoveSelectedBrick
@@ -874,8 +875,8 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
 //    962:    // POD ON PURPOSE. Declaring these as real String24 / sDirectoryName MEMBERS makes VC6 emit their   [frag 408 / 1223517]
 //    968:    int nameA[6];       // +0x04  String24 constructed from 0x0053e178                   [frag 408]
 //    969:    int nameB[6];       // +0x1c  String24 constructed from 0x00553888                   [frag 408]
-//   1006:    sDirectoryName dir(g_brickDirName553888);                                           [frag 717 / 2674878]
-//   1040:    *(String24 *)stageA.nameB = String24(g_brickDirName553888);                          [frag 717]
+//   1006:    sDirectoryName dir(DAT_553888);                                           [frag 717 / 2674878]
+//   1040:    *(String24 *)stageA.nameB = String24(DAT_553888);                          [frag 717]
 // The header comment at file lines 938-940 (frag 873 / 3341544) is the author's own caveat and must be
 // restored verbatim above the extern block -- it records what is NOT decoded:
 //   938: // actually decoded (the 1.0f, the 14, the two String24s, the name copy); the rest is left zeroed rather
@@ -883,7 +884,6 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
 //   940: // [ADDRESS-NAMED, no rows: 0x00404f90, 0x00403fd0, 0x00401410 (eObjType), 0x004a3cd0.]
 // The five externs at file lines 942-946 survive COMPLETE (frag 874 / 3342091) -- restore them verbatim:
 extern char  g_brickTable553140[];    // 0x00553140, stride 0x80, end 0x005533c0 (5 entries)
-extern char  g_brickDirName553888[];  // 0x00553888
 extern char  g_brickLit5537e8[];      // 0x005537e8
 extern char  g_brickHeapTag53e180[];  // 0x0053e180 -- the GetMemoryHigh tag
 extern char  g_brickLit53e178[];      // 0x0053e178

@@ -1,6 +1,7 @@
 // Game Control.cpp — cGameManager (PC reconstruction). PS2 oracle: Game Control.cpp / cGameManager.
 // See include/GameControl.h for layout/anchors. Backend: TBD (sweep the batch).
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "GameControl.h"
 #include "NetworkControl.h"   // cNetworkControl::m_netMode / LoadingComplete (LoadTrack)
@@ -805,7 +806,6 @@ void cGameManager::DestroyCameras()
 extern char s_foyerLayer[];       // 0x0053e7d4 "Foyer"
 extern char s_exploreLayer[];     // 0x0053e7dc "Explore"
 extern char s_hudManagerName[];   // 0x0053e7c8 "HUD Manager"
-extern char s_hudManagerFile[];   // 0x00553888
 
 // sInitHUDManager -- the descriptor cHUDManager's ctor takes. NESTED, not flat, and the OG proves it:
 // it builds one local, copies only the 0x34 NAMES BLOCK into a second (`rep movsd ecx=0xd` starting at
@@ -882,7 +882,7 @@ void cGameManager::LoadFoyer()
     sInitHUDManager init;
     init.f00 = 2;
     init.names.name = String24(s_hudManagerName);
-    init.names.file = String24(s_hudManagerFile);
+    init.names.file = String24(DAT_553888);
     sInitHUDManager arg;
     arg.names = init.names;
     arg.f38 = 2;
@@ -986,7 +986,7 @@ void cGameManager::LoadTrack()
     rw->f48 = 0;
 
     if (m_gameMode == 4) {
-        sInitRaceManager init(sInitCObject(2, String24(s_raceManagerName), String24(s_hudManagerFile)));
+        sInitRaceManager init(sInitCObject(2, String24(s_raceManagerName), String24(DAT_553888)));
         void *mem = operator_new_4a4190(sizeof(cRaceManager));
         m_raceMgr = mem ? new (mem) cRaceManager(&init) : 0;
         m_raceMgr->m_objControl |= 0x400000;
@@ -1014,7 +1014,7 @@ void cGameManager::LoadTrack()
     m_loadingScreensMgr->Update(0);
     m_world->InitialiseGameObjects(0.25f, 0.85f);
 
-    sInitCObject hudInit(2, String24(s_hudManagerName), String24(s_hudManagerFile));
+    sInitCObject hudInit(2, String24(s_hudManagerName), String24(DAT_553888));
     sTrackInitHUD hudArg(hudInit);
     if (m_gameMode == 6)
         hudArg.f34 = 1;

@@ -1,5 +1,6 @@
 // Race Start.cpp — cStartLightsManager. PS2 twin Race Start.cpp. Backend base.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "GameLoopTimeController.h"
 #include "RaceStart.h"
 #include "LegoRacer.h"
@@ -590,7 +591,6 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // The runtime-filled .data owner-name buffer at 0x00553888 — NOT a string literal (it lives in .data and is
 // non-printable at rest). cCheckPointSupervisor::InitialiseObject 0x004bc050 passes the same buffer.
-extern char g_ownerName553888[];   // 0x00553888
 
 // cStartOfRace::InitialiseObject()  (OG 0x004103c0, 0xae bytes; PS2 0x2b4ff0, vtable slot 4) — first time
 // through, build the start-lights manager into +0x60. Initialise the base, dispatch the lights manager's
@@ -607,7 +607,7 @@ extern char g_ownerName553888[];   // 0x00553888
 void cStartOfRace::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        sInitCObject init(2, String24("Start Lights Manager"), String24(g_ownerName553888));
+        sInitCObject init(2, String24("Start Lights Manager"), String24(DAT_553888));
         sInitCObject arg = init;
         void *mem = ::operator new(0xb8);
         cStartLightsManager *mgr = mem ? new (mem) cStartLightsManager(&arg) : 0;
@@ -689,7 +689,7 @@ void cStartLightsManager::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flare01.tga", 0, -1, 1, 1);
-        sInitPointLight init(sInitCObject(0, String24("Start Light Source"), String24(g_ownerName553888)));
+        sInitPointLight init(sInitCObject(0, String24("Start Light Source"), String24(DAT_553888)));
         init.ambient = sColour(0,0,0,0);
         init.diffuse = sColour(0,0,0,0);
         init.specular = sColour(0,0,0,0);

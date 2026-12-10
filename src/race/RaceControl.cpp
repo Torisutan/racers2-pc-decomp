@@ -1,5 +1,6 @@
 // Race Control.cpp — cRaceManager. PS2 twin Race Control.cpp / cRaceManager. Backend base.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "RaceControl.h"
 #include "Overlay.h"     // cTextString::Free (0x004b3920)
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer and the primary racer virtuals
@@ -574,7 +575,6 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // The runtime-filled .data owner-name buffer at 0x00553888 -- NOT a string literal. The same buffer is passed
 // by cCheckPointSupervisor::InitialiseObject 0x004bc050 and cStartOfRace::InitialiseObject 0x004103c0.
-extern char g_ownerName553888[];   // 0x00553888
 
 // cRaceManager::InitialiseObject()  (OG 0x0040ba40, 0xa2 bytes; PS2 0x2ab400, vtable slot 4) -- run the cObject
 // base init, then build the cStartOfRace into +0x6c from an sInitStartOfRace descriptor, run its own
@@ -594,7 +594,7 @@ extern char g_ownerName553888[];   // 0x00553888
 void cRaceManager::InitialiseObject()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
-    sInitCObject init(2, String24("Start of Race Manager"), String24(g_ownerName553888));
+    sInitCObject init(2, String24("Start of Race Manager"), String24(DAT_553888));
     sInitStartOfRace arg(init);
     void *mem = ::operator new(0x68);
     cStartOfRace *sor = mem ? new (mem) cStartOfRace(&arg) : 0;

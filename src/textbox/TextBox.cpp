@@ -1,6 +1,7 @@
 // TextBox.cpp — cTextBoxManager value accessors (PC reconstruction). PS2 oracle: Text Box.cpp.
 // See include/TextBox.h for layout/anchors. Backend: base.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "TextBox.h"
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
@@ -338,7 +339,6 @@ inline void *operator new(unsigned int, void *p) { return p; }     // placement 
 
 // The runtime-filled .data owner-name buffer at 0x00553888 — NOT a string literal. The same buffer is passed
 // by cCheckPointSupervisor::InitialiseObject 0x004bc050 and the two Race*.cpp InitialiseObjects.
-extern char g_ownerName553888[];   // 0x00553888
 
 // cTextBoxManager::InitialiseObject()  (OG 0x00438ec0, 0xe0 bytes; vtable slot 4) — first time through, build
 // the pooled cTextBox into +0x58 from an sInitCObject descriptor named "Text Box 0", run its own
@@ -371,7 +371,7 @@ extern char g_ownerName553888[];   // 0x00553888
 void cTextBoxManager::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        sInitCObject init(2, String24("NoName"), String24(g_ownerName553888));
+        sInitCObject init(2, String24("NoName"), String24(DAT_553888));
         sInitCObject arg = init;
         int i = 0;
         do {

@@ -1,5 +1,6 @@
 // Waterfalls.cpp — cWaterFall / cSteamPoint object-registry factories. PS2 twin Waterfalls.cpp. Backend base.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "Camera.h"   // gCurrentCamera @0x00679ef0 + cCamera::GetZOrder 0x004ba370
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "Waterfalls.h"
@@ -283,9 +284,8 @@ void cWaterFall::UpdateWaterDrops()
 // The .data name buffer at 0x00553888 -- the engine's DEFAULT object name. cSteamPoint::InitialiseObject
 // COMPARES its attach-target name against it, which is what finally explains the buffer: it is the "no
 // object named" sentinel, which is why 13p/13q/13r pass it as a placeholder name/owner in spawn descriptors.
-// (The symbol is spelled g_ownerName553888 in four other TUs; that name is an invented one and now reads
+// (The symbol is spelled DAT_553888 in four other TUs; that name is an invented one and now reads
 // wrong, but renaming it is a cross-TU change, so it is left alone here.)
-extern char g_ownerName553888[];   // 0x00553888
 
 // cSteamPoint::InitialiseObject()  (OG 0x004d02e0, 0x11b bytes; PS2 0x328860, vtable slot 4) -- base init;
 // load the smoke texture into +0x100; allocate the particle-pointer array (+0xf8, count*4 bytes, count at
@@ -326,7 +326,7 @@ void cSteamPoint::InitialiseObject()
     m_particles = p;
     for (int i = 0; i < m_numParticles; i++, p++)
         *p = 0;
-    String24 def(g_ownerName553888);
+    String24 def(DAT_553888);
     if ((m_attachName == def) == 0)
         m_attachPhysics = ((cObject *)EnsureGetcObject(&m_attachName, 1, 0))->m_physics;
 

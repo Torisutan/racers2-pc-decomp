@@ -1,6 +1,7 @@
 // LapTimer.cpp — race lap timing (PC reconstruction). PS2 oracle: LapTimer.cpp.
 // See include/LapTimer.h for the shared layout.
 
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "LapTimer.h"
 
@@ -171,7 +172,6 @@ extern void *operator new(unsigned int size);                      // engine op-
 // cCheckPointSupervisor::InitialiseObject 0x004bc050 and the two Race*.cpp InitialiseObjects; note it lands
 // in the descriptor's `name` slot here and in its `owner` slot there, so it is a generic scratch name, not
 // an "owner" per se.
-extern char g_ownerName553888[];   // 0x00553888
 
 // cLapTimerManager::InitialiseObject() (PC 0x004c1a60, PAL 0x00263c70)
 void cLapTimerManager::InitialiseObject()
@@ -179,7 +179,7 @@ void cLapTimerManager::InitialiseObject()
     if ((m_objControl & 0x800000) == 0) {
         m_memStore = (float *)
             cMemorySystem::GetMemorySys()->GetMemoryHigh(0x1e0, (char *)"LapTimesMemStore");
-        sInitCObject init(0xe, String24(g_ownerName553888),
+        sInitCObject init(0xe, String24(DAT_553888),
                           m_objName);
         sInitLapTimer arg(init);
         char buf[16];
