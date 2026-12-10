@@ -3196,8 +3196,8 @@ void cLegoCar::InitialiseObject()
     // `kind * 209` LEA/SHL ladder of 0x00440C0E..0x00440C1F instruction for instruction -- and re-stored
     // to +0x1D0, and `this->racer` is LOADED TWICE (0x0044203E and 0x00442051) rather than cached.
     // Spelled the same way: retail re-reads, so this does too.
-    *(int *) ((char *) this + 0xF4) = ((int *) this->racer)[0x60 / 4];  // 0x00442048/0x0044204B (+0xF4 inherited, TODO)
-    int kind2 = ((int *) this->racer)[0x58 / 4];                        // 0x00442057
+    *(int *) ((char *) this + 0xF4) = this->racer->m_i60;  // 0x00442048/0x0044204B (+0xF4 inherited, TODO)
+    int kind2 = this->racer->m_playerSlot;                        // 0x00442057
     sCarKindDesc *kd = (sCarKindDesc *) &g_kindTable53e3c0[kind2 * 209 + 0xDB];
     this->f_224 = 0.3f;                                   // 0x00442071
     this->kindDescriptor = kd;                            // 0x0044207D
@@ -3354,7 +3354,7 @@ void cLegoCar::InitialiseObject()
     this->i_1dc = -1;                                      // 0x004423B8
     this->m_groundedWheels = 0;                            // 0x004423C2
     this->i_1e0 = 0;                                       // 0x004423C8
-    float rr = *(float *) ((char *) this->racer + 0x7C);   // 0x004423CE  fld [eax+7Ch]
+    float rr = this->racer->m_cornerSpeedBias;   // 0x004423CE  fld [eax+7Ch]
     this->f_218 = rr + rr;                                 // 0x004423D1 fadd st(0),st / 0x004423D8 fstp
     // RESIDUAL, MEASURED 2026-10-17 (imp5), NOT source-order: VC6 turns the two plain float copies
     // below into `mov ecx,[eax-112] / mov [ebp+540],ecx` pairs while retail keeps
@@ -3363,8 +3363,8 @@ void cLegoCar::InitialiseObject()
     // and measured WORSE (skeleton 41.8 vs 42.2) without changing either shape, so both are left as
     // compiler-choice residue: the copy form is VC6's /O2 float-copy folding and the hoist is its
     // scheduler. Six instructions of the ~80-instruction tail.
-    this->f_21c = *(float *) ((char *) this->racer + 0x74);// 0x004423DE..0x004423E1
-    this->f_220 = *(float *) ((char *) this->racer + 0x78);// 0x004423E7..0x004423EA
+    this->f_21c = this->racer->m_f74;// 0x004423DE..0x004423E1
+    this->f_220 = this->racer->m_f78;// 0x004423E7..0x004423EA
 
     // 0x004423F0..0x00442416 -- the four handling defaults then the seeded float. 15.0f is stored
     // TWICE and retail materialises it once into ECX (0x004423D3) and reuses it, which is what VC6

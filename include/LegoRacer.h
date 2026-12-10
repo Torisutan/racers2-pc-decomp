@@ -148,7 +148,7 @@ struct cLegoRacer : cObject {
     float GetFadeAmount() const { return m_f70; }
     float GetShieldStrength() const { return m_shieldStrength; }
     float m_f70;                                   // +0x70  ResetGhostCar sets 1.0f for a playback ghost. TODO
-    char _pad74[0x78 - 0x74];                      // +0x74
+    float m_f74;                                   // +0x74  cLegoCar::InitialiseObject copies it to the car (f_21c). Role TODO
     float m_f78;                                   // +0x78  >0 lets the racer carry a shield (CanHaveShield). TODO
     float m_cornerSpeedBias;                       // +0x7c  [inferred] scales AI slowdown and feeds LegoCar f_218
     // +0x80 set to 1 by cWeaponStealth::ProcessMessage 0x0048e3a0 on the racer bound to the stealth weapon
