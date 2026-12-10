@@ -1632,13 +1632,8 @@ LAB_00421d26:
     case 0x20:
         if (item == 0) {
             if ((gpRaceData->m_gameMode == 4) && (gpRaceData->m_world == 0)) {
-                int *puVar8 = *(int **)(((char *)gTheGameManager.m_secondaryMgr) + 0x234);
-                int *puVar10 = (int *)&gpRaceData->m_players[~(unsigned)m_activePlayers & 1].m_carData;
-                for (iVar4 = 0xbd; iVar4 != 0; iVar4 = iVar4 + -1) {
-                    *puVar10 = *puVar8;
-                    puVar8 = puVar8 + 1;
-                    puVar10 = puVar10 + 1;
-                }
+                gpRaceData->m_players[~(unsigned)m_activePlayers & 1].m_carData =
+                    *gTheGameManager.m_secondaryMgr->m_carCreationData[45];   // +0x234, 0xbd dwords
                 PushMenu(0x22, -1, 0);
                 return ret;
             }
