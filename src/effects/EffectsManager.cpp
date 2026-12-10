@@ -1,5 +1,6 @@
 // Effects Manager.cpp — cEffectsManager. PS2 twin Effects Manager.cpp / cEffectsManager. Backend base.
 
+#include "Geyser.h"      // cEffectGeyser (geyser @+0x7c)
 #include "FireWorks.h"   // cFireWorkManager (firework @+0x80)
 #include "EffectsManager.h"
 #include "CameraShaker.h"
@@ -70,8 +71,7 @@ void cEffectsManager::InitialiseObject()
         dustPuffs = (cEffectChild *)(dp != 0 ? new (dp) cEffectDustPuffs() : 0);
         dustPuffs->ev0();
 
-        cGeyserE *gy = (cGeyserE *)::operator new(0x24);
-        geyser = gy != 0 ? new (gy) cGeyserE() : 0;
+                geyser = new cEffectGeyser;
         geyser->Initialise();
 
                 firework = new cFireWorkManager;
@@ -129,9 +129,8 @@ void cEffectsManager::ShutDownObject()
     ::operator delete(flares);
     firework->Shutdown();
     delete firework;
-    geyser->ShutDownA();
-    cGeyserE *gy = geyser;
-    if (gy) { gy->ShutDownB(); ::operator delete(gy); }
+    geyser->Shutdown();
+    delete geyser;
     dustPuffs->Shutdown();
     ::operator delete(dustPuffs);
     iceCracks->Shutdown();

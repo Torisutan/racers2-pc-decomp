@@ -5,6 +5,7 @@
 // cGeyserObject::Initialise (vtable[0] @0x4775a0) loads. cGeyserObject here is a placeholder for the
 // vtable slot layout only (its own methods live elsewhere in this .obj). Backend base.
 
+#include "Geyser.h"      // cEffectGeyser (promoted 10.12.2026 so EffectsManager reaches it)
 #include "Particles.h"   // cParticleManager + gParticleManager (FreeParticle / UnregisterRenderer)
 #include "Renderer.h"    // cRenderer::UnloadTexture (0x4c0ee0)
 #include "Maths.h"       // Vector (the spawn position copied into +0xc)
@@ -170,25 +171,6 @@ extern "C" void *malloc_004a4190(unsigned int n);
 // FUN_00477550 -- cGeyserObject placement ctor (__thiscall: raw mem in ecx, returns the cGeyserObject*).
 struct cGeyserStorage { cGeyserObject *Construct(); };
 
-struct cEffectGeyser {
-    int            m_running;      // +0x00
-    cGeyserObject *m_geysers[8];   // +0x04..+0x20
-
-    cEffectGeyser();     // FUN_00477fd0
-    ~cEffectGeyser();    // FUN_00478010
-    // NAMES CORRECTED t539 -- these were rotated by one against the oracle. See the block comment on
-    // cEffectGeyser::Shutdown below for the four independent signals that decide the mapping.
-    void Initialise();   // FUN_00478030
-    void Shutdown();     // FUN_00478050  (was mis-named Update)
-    int  Update();       // FUN_00478070  (was mis-named Render)
-    void Render();       // FUN_00478090  (had NO row at all before t539)
-
-    // 0x004780b0 -- DECLARED ONLY. ORACLE-ATTESTED: LR2.MAP 12413
-    // `MakeGeyser__13cEffectGeyserFRC6VectorRC5cBGRAf` is a Geyser.cpp symbol, and the signature it demangles
-    // to -- (const Vector&, const cBGRA&, float) -- is exactly the three arguments the factory below pushes.
-    // The address itself is INFERRED from the factory's call displacement, not attested.
-    void MakeGeyser(const Vector &pos, const cBGRA &colour, float t);
-};
 
 // FUN_00477fd0 -- construct the 8 geyser objects (0x298 bytes each).
 cEffectGeyser::cEffectGeyser()
@@ -415,7 +397,7 @@ typedef char _chk_sInitGeyser[((unsigned)&((sInitGeyser *)0)->colour == 0x44) ? 
 
 void *cRegisterGeyser::MakeGameObj(int version, void *initData)
 {
-    cEffectGeyser *mgr = (cEffectGeyser *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->geyser;   // +0x7c (cGeyserE view = cEffectGeyser)
+    cEffectGeyser *mgr = ((cEffectsManager *)gTheGameManager.m_effectsMgr)->geyser;   // +0x7c
     sInitGeyser *init = (sInitGeyser *)initData;
     mgr->MakeGeyser(init->pos, init->colour, init->life);
     return (void *)1;
