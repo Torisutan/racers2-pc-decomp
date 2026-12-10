@@ -2888,7 +2888,7 @@ TAIL:
         p.y = m_menuPos.y + f34;
         for (int i = 0; i < 5; i++) {
             cTextString *w = m_text[i];
-            if (*(short *)((char *)w + 4) != 0) { w->SetPosition(p, 1); p.y += f40; }
+            if (w->text[0] != 0) { w->SetPosition(p, 1); p.y += f40; }
         }
         m_text[5]->SetPosition(p, 1);
         m_text[7]->SetScale(f60);
