@@ -60,11 +60,10 @@ struct cFoyerManager;   // fwd -- the real class @0x0055447c (include/Foyer.h ow
 // TRANSITIONAL (split-variable 2026-12-04): storage is a cGameManager member; this extern stays only
 // for TUs still under another collaborator's claim. New code: gTheGameManager.<member>.
 extern cFoyerManager *g_foyerManager;   // 0x0055447c
-struct cMenuMgr   { void StartMenu(int id); void SetVideoToPlay(const char* video); }; // StartMenu 0x00427d90 / SetVideoToPlay 0x00429790 @ ptr 0x00554470
 #include "NPCText.h"   // cNPCTextManager -- the real class (StartNPCText 0x0045ffb0 /
                        // RemoveNPCText 0x00460050); the former cNPCTextManager view was a
                        // SECOND TYPE for the SAME NAME at 0x00554490, so it never linked.
-// 0x00554470 is ONE object; the `((cMenuMgr *)g_secondaryManager)` view is kept as a CAST (a cast-only view adds no symbol).
+// 0x00554470 is ONE object (cSecondaryManager); StoryControl.cpp calls its StartMenu / SetVideoToPlay directly (cMenuMgr view retired 10.12.2026).
 #include "Secondaries.h"   // g_secondaryManager @0x00554470
 // g_npcTextMgr @0x00554490 now comes from include/NPCText.h (included above) instead of a local extern.
 

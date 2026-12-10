@@ -8,6 +8,7 @@
 // Control.cpp, so they were moved here and removed from GameData.cpp (which keeps only the
 // PS2-inlined cGameData save record store). See status.json gamedata_storycontrol_dup_note.
 
+#include "Secondaries.h"   // cSecondaryManager::StartMenu / SetVideoToPlay
 #include "StoryControl.h"
 #include "RaceControl.h"   // full cRaceManager for g_raceMgr->QuitRaceToBonus (StoryControl.h forward-decls it)
 #include "Foyer.h"   // cFoyerManager @0x0055447c (full type for the calls below)
@@ -331,7 +332,7 @@ void cStoryManager::AtJumpPointNotTeleporting()
 {
     gTheGameManager.m_foyerMgr->FreezePlayers(1);
     m_current.m_scriptState = 3;
-    ((cMenuMgr *)gTheGameManager.m_secondaryMgr)->StartMenu(0x2e);
+    gTheGameManager.m_secondaryMgr->StartMenu(0x2e);
     gTheGameManager.m_npcTextMgr->StartNPCText(0, 0x35, -1.0f, 0);
 }
 
@@ -498,7 +499,7 @@ void cStoryManager::NotifySecondariesHaveFinished()
     case 3:
         if (m_current.m_scriptSel > 6 && RaceData()->m_world == 0) {
             m_current.m_scriptState = 4;
-            ((cMenuMgr *)gTheGameManager.m_secondaryMgr)->StartMenu(0x2f);
+            gTheGameManager.m_secondaryMgr->StartMenu(0x2f);
             gTheGameManager.m_npcTextMgr->StartNPCText(0, 0x14f, -1.0f, 0);
             return;
         }
@@ -639,7 +640,7 @@ void cStoryManager::TeleportToWorld(int world)
     if (world != 0) {
         gTheGameManager.m_gameMode = 2;
         gTheGameManager.m_stateStarted = 0;
-        ((cMenuMgr *)gTheGameManager.m_secondaryMgr)->SetVideoToPlay(g_teleportVideoNames[world]);
+        gTheGameManager.m_secondaryMgr->SetVideoToPlay(g_teleportVideoNames[world]);
         if (m_current.m_trackLock.HasWorldBeenVisited(world) != 0)
             m_current.m_scriptState = 2;
         else
