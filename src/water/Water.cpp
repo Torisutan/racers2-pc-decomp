@@ -60,15 +60,6 @@ cWaterSheet::~cWaterSheet()
 }
 #pragma auto_inline(on)
 
-// cWaterSheet::~cWaterSheet() [scalar deleting destructor]  (OG 0x004f71c0, 0x1e bytes) — MSVC ??_G thunk (vtable
-// slot 0): run ~cWaterSheet() (RealDtor 0x004f71e0), then operator delete(this) iff the deleting flag (bit0) is set.
-void *cWaterSheet::ScalarDeletingDtor(char flags)
-{
-    this->cWaterSheet::~cWaterSheet();
-    if (flags & 1) operator delete(this);
-    return this;
-}
-
 // One cell of the water-height simulation: {height, velocity}, stride 8. The array base lives at
 // cWaterSheet+0xb8 and the row shift at +0x7c, so a cell index is `col + (row << shift)`.
 // sRipplePair: include/Water.h (03.12.2026).

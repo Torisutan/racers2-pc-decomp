@@ -34780,6 +34780,7 @@
 ["0x004f6f70", "pc_size", "\"0x243\""]
 ["0x004f6f70", "ps2_addr", "\"0x002c74d0\""]
 ["0x004f71c0", "notes", "\" **t1255: `owner` FILLED FROM EMPTY TO THE ATTESTED `Water.cpp`.** This row carried NO owner at all. An ABSENT value is the same blind spot as an unkeyable one -- neither DISAGREES with anything, so no owner-keyed sweep ever reported it -- and `--invented-owner`, written at t1253 to find owners naming no compiland, opened with `if not ow: continue` and skipped 70 such rows including this one. The symbol is `(func,global)`: OUT-OF-LINE, so it exists in exactly ONE compiland and LR2.MAP decides the row outright. Measured before writing: this row `src` resolves either to the same compiland or to none, so filling the owner creates no new filing contradiction. No `src`, state, golden or match field is changed.\""]
+["0x004f71c0", "obj_label", "\"??_GcWaterSheet@@UAEPAXI@Z\""]
 ["0x004f71c0", "og_size", "\"0x1e\""]
 ["0x004f71c0", "pc_addr", "\"0x004f71c0\""]
 ["0x004f71c0", "pc_size", "\"0x1e\""]

@@ -134,16 +134,6 @@ cCheckPointSupervisor::~cCheckPointSupervisor()
 }
 #pragma auto_inline(on)
 
-// cCheckPointSupervisor::~cCheckPointSupervisor() [scalar deleting destructor]  (OG 0x004bc000, 0x1e bytes)
-// — MSVC ??_G thunk (vtable slot 0): run ~cCheckPointSupervisor() (RealDtor 0x004bc020), then operator
-// delete(this) iff the deleting flag (hidden arg bit0) is set.
-void *cCheckPointSupervisor::ScalarDeletingDtor(char flags)
-{
-    this->cCheckPointSupervisor::~cCheckPointSupervisor();
-    if (flags & 1) operator delete(this);
-    return this;
-}
-
 // cCheckPointSupervisor::RegisterCheckPoint(cCheckPoint*)  (OG 0x004bc580, 0x11 bytes)
 // Slot the checkpoint into the supervisor's pointer array @+0x68, indexed by the checkpoint's id (@+0xb8).
 void cCheckPointSupervisor::RegisterCheckPoint(cCheckPoint *cp)

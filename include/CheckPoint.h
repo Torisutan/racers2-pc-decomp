@@ -100,7 +100,7 @@ struct cCheckPointSupervisor : cObject {
     int   m_numFinished;                        // +0x360 records past their lap limit
     int   _unk364;                              // +0x364
     cCheckPointSupervisor(sInitCheckPointSupervisor &init);   // 0x004bbf60
-    ~cCheckPointSupervisor();                   // 0x004bc020 (vtable 0x005361d0)
+    virtual ~cCheckPointSupervisor();           // ??_G 0x004bc000 compiler-generated; 0x004bc020 (vtable 0x005361d0)
     // 0x004bc050 (slot 4; PS2 InitialiseObject__21cCheckPointSupervisorFv 0x264a20) -- outside the
     // editor, build the lap-timer manager into +0x58 from an sInitCObject descriptor; then the cObject
     // base init; then (again outside the editor) run the sub-object own InitialiseObject.
@@ -120,7 +120,6 @@ struct cCheckPointSupervisor : cObject {
     float CalculateLapLinePos(int from, int to, float t, int flag);   // 0x004bc7a0
     void StartTimers();                         // 0x004bc760  un-pause each registered object's timer
     void ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile *to);  // 0x004bc690
-    void *ScalarDeletingDtor(char flags);       // 0x004bc000  ??_G scalar deleting dtor (vtable slot 0)
 };
 
 typedef char _chk_cCPS_objs[((unsigned)&((cCheckPointSupervisor *)0)->m_objects == 0x140) ? 1 : -1];

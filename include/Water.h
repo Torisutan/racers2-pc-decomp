@@ -61,8 +61,7 @@ struct cWaterSheet : cObject {
     // the cell index is `col + (row << shift)` with shift @+0x7c over the {h,v} pair array @+0xb8.
     void Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd);   // 0x004f7c90
     void ShutDownObject();       // 0x004f75c0 (slot 7) free render group/textures/material/buffer + 4 sub-objs + base
-    ~cWaterSheet();                      // 0x004f71e0 vptr = 0x005370f4 + tail-jmp ~cObject
-    void *ScalarDeletingDtor(char flags); // 0x004f71c0 ??_G scalar deleting dtor (vtable slot 0)
+    virtual ~cWaterSheet();              // ??_G 0x004f71c0 compiler-generated; 0x004f71e0 vptr = 0x005370f4 + tail-jmp ~cObject
     // 0x004f8050 (0x157; vtable slot 12) -- cull, pick a LOD from distance, stamp the per-LOD counts
     // into the primitive block, then draw immediately or queue for the sorted pass.
     void  Render();
