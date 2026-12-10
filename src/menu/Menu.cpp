@@ -1502,7 +1502,7 @@ LAB_004211ff:
                 gpRaceData->m_leagueTrack[gpRaceData->m_numLeagueRaces] = local_80[1] + 1;
                 iVar4 = gpRaceData->m_numLeagueRaces;
                 gpRaceData->m_leagueLaps[iVar4] =
-                    ((char *)0x0053ee64)[gpRaceData->m_leagueKind[iVar4] * 5 + gpRaceData->m_leagueTrack[iVar4]];
+                    DefaultNumberOfLapsPerTrack[gpRaceData->m_leagueKind[iVar4]][gpRaceData->m_leagueTrack[iVar4]];
                 gpRaceData->m_numLeagueRaces = gpRaceData->m_numLeagueRaces + 1;
                 local_80[0x19] = 0;
                 local_80[0x18] = 0;

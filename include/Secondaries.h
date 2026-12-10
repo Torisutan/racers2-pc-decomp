@@ -166,4 +166,10 @@ struct cSecondaryManager : cObject {
 // same note in include/QuitState.h).
 // g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
+// Per-league-kind default lap counts, indexed [kind][track] (track 1-based). NAME ATTESTED: PS2
+// DefaultNumberOfLapsPerTrack (.data 0x0037d690, 100 bytes = int[5][5], Secondaries.cpp), placed right
+// after FirstCarsPerWorld on both platforms. PC readers: cMenuManager::SelectMenuItem 0x00421974
+// (`mov edx,[edx*4+0053EE64h]`, index kind*5+track) and 0x004287a5.
+extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee64
+
 #endif // LR2_SECONDARIES_H
