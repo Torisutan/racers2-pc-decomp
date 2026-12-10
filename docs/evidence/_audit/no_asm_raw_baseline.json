@@ -19,9 +19,6 @@
   "src/bonusgame/SandyBonusGame.cpp": {
    "OFFSET": 9
   },
-  "src/brick/BrickBuilder.cpp": {
-   "OFFSET": 1
-  },
   "src/builder/BuilderCommon.cpp": {
    "OFFSET": 22
   },

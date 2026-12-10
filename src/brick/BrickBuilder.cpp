@@ -270,7 +270,7 @@ void cBrickManager::CycleThruActiveBricks(int dir)
     currentBrickIndex = idx;
     if (uniqueBlocks->m_blocks[cur->m_uniqueId].type == 0) {
         fadingBrickIdx = idx;
-        field_19c = (int)cur;
+        field_19c = cur;
     } else {
         Vector pos = *cur->GetPosition();
         cur->StartFadingWireframeEffect(pos, pos, 1);
@@ -697,40 +697,34 @@ void cBrickManager::RemoveCurrentBrick()
 //       views on cLegoBrickObject, or raw `*(int *)(... + 0xcc)` reads as in the other bodies here.
 //   (b) `field_19c` is `int` in the header; the draft casts it. A transcript at abs_off 973826
 //       debates retyping it to a pointer and rejects it (re-gate cost). Keep the cast.
-#if 0   /* [DRAFT] 0x00402220 PositionCurrentBrickInBestPos -- the twice-identical transcript body does NOT
-            compile as recovered: it needs FIVE decisions the draft itself lists as OPEN -- (a) the
-            GetGridPosFromWorldPos helper is not declared anywhere in include/ (grep: 0 hits); (b) cBrick is
-            opaque so ->f_cc/->f_d0 have no attested offsets (+0xcc is quoted, +0xd0 is NOT, so it cannot be
-            spelled as a raw read without inventing a number); (c) currentBrick is cBrick* but is assigned to
-            a cLegoBrickObject*; (d) ApplyBrickPosition takes void* per include/BrickBuilder.h and the draft
-            passes a Vector by value; (e) GetPos() feeds a const Vector& parameter. Row 0x00402220 stays
-            REIMPLEMENTED and DECLARED-ONLY here -- NOT re-derived this run, nothing invented. */
+// IMPLEMENTED 10.12.2026 from the draft above with its open decisions settled by the types that now exist:
+// (a) the brick's +0xcc/+0xd0 are cLegoBrickObject::m_uniqueId / m_rotation; (b) field_19c is retyped to the
+// brick pointer it holds (its only writer stores `cur`, a cLegoBrickObject*); (c) the +0x58 "cBrickPosSource"
+// is the cGeneralStatic's cAtomPhysics base, slot 5 = GetPosition(). sBCDGridVector's ctor gives the 3-byte
+// zero-init (shape point 1).
 void cBrickManager::PositionCurrentBrickInBestPos(const Vector &pos, int snap)
 {
     if (currentBrickIndex >= 0) {
         Vector target;
         if (currentBrickIndex == fadingBrickIdx) {
-            target = pos;                       // 3 dword movs, no FPU
+            target = pos;
         } else {
-            sBCDGridVector g1; g1.x = g1.y = g1.z = 0;
+            sBCDGridVector g1;
             GetGridPosFromWorldPos(pos, g1);
-            FindBestGridPos(currentBrick->f_cc, currentBrick->f_d0, g1, snap);   // result discarded
+            FindBestGridPos(currentBrick->m_uniqueId, currentBrick->m_rotation, g1, snap);   // result discarded
             GetWorldPosFromGridPos(target, g1);
         }
-        ApplyBrickPosition(target, 1);
-        cLegoBrickObject *b = currentBrick;      // must be RELOADED at each use, see risks
-        if (b != (cLegoBrickObject *)field_19c) {
-            sBCDGridVector g2; g2.x = g2.y = g2.z = 0;
+        ApplyBrickPosition(&target, 1);
+        if (currentBrick != field_19c) {
+            sBCDGridVector g2;
             GetGridPosFromWorldPos(pos, g2);
-            unsigned score = FindBestGridPos(b->f_cc, b->f_d0, g2, 1);
+            int score = FindBestGridPos(currentBrick->m_uniqueId, currentBrick->m_rotation, g2, 1);
             Vector best;
             GetWorldPosFromGridPos(best, g2);
-            b->StartFadingWireframeEffect(
-                ((cBrickPosSource *)((char *)b + 0x58))->GetPos(), best, score == 4);
+            currentBrick->StartFadingWireframeEffect(*currentBrick->GetPosition(), best, score == 4);
         }
     }
 }
-#endif
 
 // ===========================================================================
 // ROW 0x00402350  size 0x11f  state REIMPLEMENTED

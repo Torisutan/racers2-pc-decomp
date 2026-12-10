@@ -82,7 +82,7 @@ struct cBrickManager : cObject {
     cLegoBrickObject *currentBrick;    // +0x104
     cLegoBrickObject *brickArray[36]; // +0x108  (the 9x4 grid of active brick ptrs)
     int            fadingBrickIdx;     // +0x198  (index of the brick currently doing the fade effect; -1 = none)
-    int            field_19c;          // +0x19c
+    cLegoBrickObject *field_19c;       // +0x19c  the settled brick (SelectNextBrick stores the selection when its block type is 0); PositionCurrentBrickInBestPos skips the re-fade for it
     // +0x1a0 -- the cLegoUniqueBlocks database this manager builds against. NAMED 2026-08-01 from
     // ChangeBrickToNewUniqueBlock, which reads its block count at +0x27a0c and indexes its per-block
     // records (stride 0x13c) through it. Split out of the existing padding, so nothing moves.
