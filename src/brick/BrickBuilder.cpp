@@ -797,45 +797,68 @@ void cBrickManager::FlagCoveredBricks(int a, int b, const sBCDGridVector &g, int
 // -- same text as the third line below, which independently confirms the excerpt is real file content.
 // NOTE: the row's own match note says 48.2 skel / 65.1 CF, "behaviorally-exact grid-walk", AMENDED at
 // tick 3 -- so this draft is far from the banked shape. Treat as a floor plan, not a candidate.
-#if 0   /* TRANSCRIPT DRAFT, brace-INCOMPLETE -- deliberately disabled, it cannot compile. */
-unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector& pos, int store)
+// RECONSTRUCTED 10.12.2026 from the OG listing 0x00402d70..0x00402e8c and its 5-entry jump table
+// (0x00402e90: case 0 -> 0x402df9, 1 -> 0x402e1e, 2 -> 0x402e29, 3 -> 0x402e4b, 4 -> 0x402e6d; default/ja
+// lands on `stop = 1` -- the corpus excerpt above supplies the first half verbatim). Drop the brick from the
+// top of its column (gridDimY + block extent.y) one row at a time, scoring each CheckBrickCollision result:
+// 0 = free (stop once below the block's own height), 1 = blocked (score 2 if nothing better yet; stop),
+// 2/3 = resting contact of increasing quality, 4 = best. A contact at or above the grid floor row always
+// commits `pos`; below it only when `store` is set. `ext` is the block's collision extent, rotated (x/z
+// swapped) for orientation flag 1 -- only .y survives, so that branch reads the single byte at +5.
+unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos, int store)
 {
-    unsigned char *p = (unsigned char *)&pos;
-    unsigned score = 0;
-    int rec = *(int *)(*(int *)(*(int *)((char *)this + 0x1a0) + 0x27a04) + 0xc + col * 4);
-    unsigned char dim;
-    if ((flags & 1) == 0)
-        dim = (unsigned char)(*(int *)(rec + 4) >> 8);
-    else
-        dim = *(unsigned char *)(rec + 5);
-    unsigned char baseRow = *(unsigned char *)((char *)this + 0x545);
-    p[1] = baseRow + dim;
-    union { unsigned char b[4]; int dw; } work;
-    work.dw = *(int *)p;
-    work.b[1] = work.b[1] - 1;
-    bool stop = false;
+    int score = 0;
+    sBlockCollisionHeader *hdr = uniqueBlocks->m_collision->m_headers[col];
+    sBCDGridVector ext;
+    if (flags & 1) {
+        ext.x = hdr->extent.z;
+        ext.y = hdr->extent.y;
+        ext.z = hdr->extent.x;
+    } else
+        ext = hdr->extent;
+    pos.y = dimY + ext.y;
+    sBCDGridVector work = pos;
+    unsigned char baseRow = dimY;
+    work.y--;
+    int stop = 0;
     do {
-        int r = CheckBrickCollision(col, flags, *(sBCDGridVector *)work.b);
-        switch (r) {
+        switch (CheckBrickCollision(col, flags, work)) {
         case 0:
-            if (work.b[1] <= dim) stop = true;
+            if ((unsigned char)work.y <= (unsigned char)ext.y)
+                stop = 1;
             break;
         case 1:
-            if (score == 0) score = 2;
-            // fallthrough
+            if (score == 0)
+                score = 2;
         default:
-            stop = true;
+            stop = 1;
             break;
         case 2:
-            if (score < 3) { score = 2; if (baseRow <= work.b[1]) { *(int *)p = work.dw; } else if (store) *(int *)p = work.dw; }
+            if (score <= 2) {
+                score = 2;
+                if ((unsigned char)work.y >= baseRow || store)
+                    pos = work;
+            }
             break;
         case 3:
-            if (score < 4) { score = 3; if (baseRow <= work.b[1]) { *(int *)p = work.dw; } else if (store) *(int *)p = work.dw; }
+            if (score <= 3) {
+                score = 3;
+                if ((unsigned char)work.y >= baseRow || store)
+                    pos = work;
+            }
             break;
-        /* [CUT HERE IN BOTH FRAGMENTS] -- the do/while condition, any remaining cases,
-           the decrement of work.b[1], and the return are LOST. Do not invent them. */
+        case 4:
+            score = 4;
+            if ((unsigned char)work.y >= baseRow || store)
+                pos = work;
+            break;
+        }
+        if ((unsigned char)work.y <= 0)
+            break;
+        work.y--;
+    } while (!stop);
+    return score;
 }
-#endif
 
 // ===========================================================================
 // ROW 0x00403060  size 0x172  state REIMPLEMENTED

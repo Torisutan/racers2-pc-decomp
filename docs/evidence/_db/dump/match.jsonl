@@ -31,6 +31,7 @@
 [4205072, null, null, null, null, null, null, "FLOOR-RAW", "manual", "2026-11-30T16:35:44", "Raw offset/pointer arithmetic still in the DONE body (found by the 30.11.2026 address-resolved sweep; demote_asm_raw had mis-mapped it). Byte-identical vs golden; needs the member model."]
 [4205072, "src/brick/BrickBuilder.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T13:52:36", null]
 [4205936, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/brick/BrickBuilder.cpp:840 int rec = *(int *)(*(int *)(*(int *)((char *)this + 0x1a0) + 0x27a04) + 0xc + col * 4);"]
+[4205936, "src/brick/BrickBuilder.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-10T07:19:33", null]
 [4206688, null, "base", null, null, 1.9, 14.3, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=13, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4208336, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/brick/BrickCollision.cpp:62 char *base = (char *)this;"]
 [4208336, "src/brick/BrickCollision.cpp", "base", null, null, null, null, "BYTE-OK", "match_function_2", "2026-12-04T13:52:18", "raw-free: m_headers/m_voxels + sBCDGridVector zeroing ctor (PS2 shape); multiply operand order out.y*dims.z"]
