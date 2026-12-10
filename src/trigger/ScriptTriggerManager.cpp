@@ -29,23 +29,13 @@ void cTriggerManager::SetFFEffectEnabled(int enabled)
 }
 
 // cTriggerManager::~cTriggerManager()  (OG 0x0047e350, 0x0b bytes) — restore the vtable (0x005331f0) @+0 then
-// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G thunk emits
-// a real masked-reloc CALL to it.
+// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the compiler-generated
+// ??_G (0x0047e330, emitted with the vtable because Instance() constructs here) emits a real CALL to it.
 #pragma auto_inline(off)
 cTriggerManager::~cTriggerManager()
 {
 }
 #pragma auto_inline(on)
-
-// cTriggerManager::~cTriggerManager() [scalar deleting destructor]  (OG 0x0047e330, 0x1e bytes) — MSVC ??_G thunk
-// (vtable slot 0): run ~cTriggerManager() (RealDtor 0x0047e350), then operator delete(this) iff the deleting flag
-// (hidden arg bit0) is set.
-void *cTriggerManager::ScalarDeletingDtor(char flags)
-{
-    this->cTriggerManager::~cTriggerManager();
-    if (flags & 1) operator delete(this);
-    return this;
-}
 
 // cTriggerManager::Instance()  (OG 0x0047e360, 0x47 bytes; PS2 0x002d9710) — Meyers singleton: on first call
 // allocate (0x84) + construct the manager, then virtually InitialiseObject() it. The InitialiseObject() sits
@@ -54,12 +44,8 @@ void *cTriggerManager::ScalarDeletingDtor(char flags)
 cTriggerManager *cTriggerManager::Instance()
 {
     if (g_triggerManager == 0) {
-        void *p = ::operator new(0x84);
-        if (p != 0)
-            g_triggerManager = new (p) cTriggerManager();
-        else
-            g_triggerManager = 0;
-        ((cTMVtblView *)g_triggerManager)->InitialiseObject();
+        g_triggerManager = new cTriggerManager();
+        g_triggerManager->InitialiseObject();
     }
     return g_triggerManager;
 }
@@ -69,9 +55,8 @@ cTriggerManager *cTriggerManager::Instance()
 void cTriggerManager::Delete()
 {
     if (g_triggerManager != 0) {
-        ((cTMVtblView *)g_triggerManager)->ShutDownObject();
-        if (g_triggerManager != 0)
-            ((cTMVtblView *)g_triggerManager)->ScalarDtor(1);
+        g_triggerManager->ShutDownObject();
+        delete g_triggerManager;
         g_triggerManager = 0;
     }
 }

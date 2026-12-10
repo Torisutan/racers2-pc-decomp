@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-10T21:09:59", "2026-12-10T23:39:59"]
+["hdr:ScriptTriggerManager.h", "lead", null, "2026-12-10T21:09:17", "2026-12-10T23:39:17"]
+["src/trigger/ScriptTriggerManager.cpp", "lead", null, "2026-12-10T21:09:20", "2026-12-10T23:39:20"]

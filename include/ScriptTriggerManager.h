@@ -29,15 +29,6 @@ struct cTMFFSub {
 };
 extern cRenderer *gpRenderer;                               // 0x00549dfc gpRenderer
 
-// Placeholder-virtual view of cTriggerManager's cObject-derived vtable — the slots the singleton bootstrap
-// (Instance) and teardown (Delete) vcall are pinned: slot 0 scalar-dtor, slot 4 InitialiseObject, slot 7 ShutDown.
-struct cTMVtblView {
-    virtual void ScalarDtor(char flags);   // slot 0 (+0x00)
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void InitialiseObject();       // slot 4 (+0x10)
-    virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();         // slot 7 (+0x1c)
-};
 
 struct cLegoRacer;
 
@@ -57,10 +48,8 @@ struct cTriggerManager : cObject {
     int  UpdateObject(float dt);            // 0x0047e680
     void ShutDownObject();       // 0x0047e620 (slot 7) base + free 3 overlays + stop sounds + unload texture + free particle
     // 0x0047e350 (vtable 0x005331f0). A real virtual dtor on the cObject base: the empty body makes VC6 emit
-    // the vptr store and the tail jmp to ~cObject. Called qualified from ScalarDeletingDtor.
+    // the vptr store and the tail jmp to ~cObject; MSVC derives ??_G 0x0047e330 from it.
     virtual ~cTriggerManager();
-    void  BaseDtor();                    // 0x004a2ed0 cObject::~cObject (declared-only; masked reloc)
-    void *ScalarDeletingDtor(char flags); // 0x0047e330 ??_G scalar deleting dtor (vtable slot 0)
 
     int         m_storyMode;      // +0x58  GameControl sets 1 (story race) / 0 around the race start
     cLegoRacer *m_racer;          // +0x5c  the player racer (gpRaceData->m_racers[0]); cScriptTrigger::Activate

@@ -19431,6 +19431,7 @@
 ["0x0047e2f0", "pc_size", "\"0x3a\""]
 ["0x0047e2f0", "ps2_addr", "\"\""]
 ["0x0047e330", "evidence", "\"*** OWNER CORRECTED t1141: was ''. *** LR2.MAP puts this symbol in Script Trigger Manager.cpp, and the oracle is canonical for source-file boundaries. All NINE cTriggerManager methods were wrong in the same way -- six carried an EMPTY owner, two said Script Trigger.cpp and one still said Skidmark.cpp, left over from a name that was corrected to `[NOT cEffectSkidmarks::Render]` without the owner following it. *** THIS IS NOT COSMETIC: *** tools/init_consumer.py reads `owner` to decide which TU a consumer belongs to, so these nine rows were voting for the wrong compiland, and at t1141 they made the consumer signal predict Script Trigger.cpp for the body at 0x0047e160 -- which the oracle then contradicted. A signal that reads the ledger cannot correct the ledger.\""]
+["0x0047e330", "obj_label", "\"??_GcTriggerManager@@UAEPAXI@Z\""]
 ["0x0047e330", "og_size", "\"0x1e\""]
 ["0x0047e330", "pc_addr", "\"0x0047e330\""]
 ["0x0047e330", "pc_size", "\"0x1e\""]
