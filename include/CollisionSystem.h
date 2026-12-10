@@ -274,6 +274,9 @@ struct cCollisionObject {
     // @shell+0x14, stride 0x14) with the three floats of `v`. The Quaternion is IGNORED on BOTH
     // platforms. The upper bound is `index <= count` -- an OFF-BY-ONE IN THE ORIGINAL, reproduced.
     void UpdateBox(int index, const Vector &v, const Quaternion &q);           // OG 0x004d8300
+    // LR2.MAP / PS2 twins GetOBox__16cCollisionObjectCFR6scOBox, RayIntersect__16cCollisionObjectFRC6VectorT1R14cCollisionInfo
+    void GetOBox(struct scOBox &box) const;                                     // OG 0x004d8330
+    unsigned RayIntersect(const Vector &a, const Vector &b, struct cCollisionInfo &ci); // OG 0x004d81b0
 };
 
 struct Vector;    // forward-declared here too (the declaration below sits after cCollisionShell)

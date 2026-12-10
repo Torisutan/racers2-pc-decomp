@@ -480,14 +480,6 @@ void InitConst67bb60() { g_twopi67bb60 = g_pi536b94 + g_pi536b94; }
 // The cCollisionObject surface these two bodies touch. EVERY OFFSET IS EVIDENCE (each one is named
 // below by the instruction that reads or writes it); NO FIELD NAME IS ATTESTED, and the offsets stop
 // short of the scPartitionerInfo record already pinned at +0x3c.
-struct cCollisionObjectObbView {
-    cCollisionShell *shell;      // +0x00 -- mov ecx,[ebp]/[ebx]; NULL means "no geometry"
-    Vector           position;   // +0x04 -- fadd [ebp+4/8/Ch] @0x004d8423, fadd [edi+0/4/8] @0x004d82bf
-    Matrix           rotation;   // +0x10 -- lea ebx,[ebp+10h] @0x004d8416, lea ecx,[ebx+10h] @0x004d82c1. m[9] ENDS at +0x34.
-    void            *pointer34;  // +0x34 -- mov edx,[ebx+34h] twice, stored to ci+0x28 AND ci+0x2c
-    void GetOBox(scOBox &box) const;                                          // 0x004d8330
-    unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci); // 0x004d81b0
-};
 
 // The axis-aligned pair 0x004d8330 reads out of the shell at shell+0x20 / shell+0x2c. The ROLE is
 // read off the arithmetic, which is the textbook AABB-to-OBB conversion: the two are SUMMED and
@@ -542,9 +534,9 @@ struct cShellRayView {
 // `jz` at 0x004d8338 lands on the `pop ebp` at 0x004d8457, ONE BYTE before `ret 4` at 0x004d8458, so the null check
 // must be a single-return shape; a second `return` in the middle of the body splits the epilogue and
 // cannot byte-match.
-void cCollisionObjectObbView::GetOBox(scOBox &box) const
+void cCollisionObject::GetOBox(scOBox &box) const
 {
-    const scShellMinMaxView *sh = (const scShellMinMaxView *)shell;
+    const scShellMinMaxView *sh = (const scShellMinMaxView *)m_shell;
     if (sh == 0)
         return;
     sOBoxWriteView *ob = (sOBoxWriteView *)&box;
@@ -572,13 +564,13 @@ void cCollisionObjectObbView::GetOBox(scOBox &box) const
                 basis[row][col] = 1.0f;
             else
                 basis[row][col] = 0.0f;
-    (*(Vector *)&ob->pos) *= rotation;
-    ce.x = ce.x + position.x;
-    ce.y = ce.y + position.y;
-    ce.z = ce.z + position.z;
-    (*(Vector *)&ob->rot[0][0]) *= rotation;
-    (*(Vector *)&ob->rot[1][0]) *= rotation;
-    (*(Vector *)&ob->rot[2][0]) *= rotation;
+    (*(Vector *)&ob->pos) *= m_physics.mat;
+    ce.x = ce.x + m_physics.pos.x;
+    ce.y = ce.y + m_physics.pos.y;
+    ce.z = ce.z + m_physics.pos.z;
+    (*(Vector *)&ob->rot[0][0]) *= m_physics.mat;
+    (*(Vector *)&ob->rot[1][0]) *= m_physics.mat;
+    (*(Vector *)&ob->rot[2][0]) *= m_physics.mat;
 }
 
 // The whole 0x48 frame of 0x004d81b0, tiled to the OG's MEASURED slots and declared in ONE local so
@@ -624,17 +616,17 @@ struct sRay81b0Frame {
 // copy, and the matrix taken through the `rotation` MEMBER): four land identically at ours=102 /
 // 46 matched, the member form at 101 / 44 and the struct copy at 107 / 41. All five toolchain
 // backends give byte-identical output for every one of them.
-unsigned cCollisionObjectObbView::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
+unsigned cCollisionObject::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
 {
     sRay81b0Frame fr;
     ((scPhysicsCtorView *)&fr.recPos)->Ctor();                 // 0x004f50e0
-    const sPosRotView *pos = (const sPosRotView *)&position;     // lea edi,[ebx+4] -- live to end
-    ((Matrix *)&fr.recMat)->Transpose(pos->rotation);            // 0x004a5040, arg = [edi+0ch]
-    fr.recPos.x = pos->position.x;                                      // three dword copies, 0x004d81d5/1e1/1e8
-    fr.recPos.y = pos->position.y;
-    fr.recPos.z = pos->position.z;
+    const scPhysics *pos = &m_physics;     // lea edi,[ebx+4] -- live to end
+    ((Matrix *)&fr.recMat)->Transpose(pos->mat);            // 0x004a5040, arg = [edi+0ch]
+    fr.recPos.x = pos->pos.x;                                      // three dword copies, 0x004d81d5/1e1/1e8
+    fr.recPos.y = pos->pos.y;
+    fr.recPos.z = pos->pos.z;
     (*(Vector *)&fr.recPos) *= *(Matrix *)&fr.recMat;          // 0x004a4e00
-    fr.recPos.x = fr.recPos.x * -1.0f;                         // negate the transformed position.
+    fr.recPos.x = fr.recPos.x * -1.0f;                         // negate the transformed m_physics.pos.
     fr.recPos.y = fr.recPos.y * -1.0f;                         //     LITERAL, not the banked extern:
     fr.recPos.z = fr.recPos.z * -1.0f;                         //     see the pool note above.
     fr.a = *(const sVec3Raw *)&a;
@@ -644,14 +636,14 @@ unsigned cCollisionObjectObbView::RayIntersect(const Vector &a, const Vector &b,
     fr.a.y = fr.a.y + fr.recPos.y;                             //     record's space; arg2 is not
     fr.a.z = fr.a.z + fr.recPos.z;
     (*(Vector *)&fr.b) *= *(Matrix *)&fr.recMat;
-    if (((cShellRayView *)shell)->RayIntersect(*(Vector *)&fr.a, *(Vector *)&fr.b, ci) == 0)
+    if (((cShellRayView *)m_shell)->RayIntersect(*(Vector *)&fr.a, *(Vector *)&fr.b, ci) == 0)
         return 0;                                              // epilogue one, ret at 0x004d82af
-    ci.hitPoint *= pos->rotation;                                // lea [edi+0ch] 0x004d82b2, call 0x004d82b8
-    ci.hitPoint.x = ci.hitPoint.x + pos->position.x;
-    ci.hitPoint.y = ci.hitPoint.y + pos->position.y;
-    ci.hitPoint.z = ci.hitPoint.z + pos->position.z;
-    ci.normal *= rotation;                           // 0x004d82c1 -- [ebx+10h], via `this`
-    ci.bodyA = (cAtomPhysics *)pointer34;                      // the SAME member is LOADED TWICE
-    ci.bodyB = (cAtomPhysics *)pointer34;                      //     (0x004d82e1, 0x004d82e8)
+    ci.hitPoint *= pos->mat;                                // lea [edi+0ch] 0x004d82b2, call 0x004d82b8
+    ci.hitPoint.x = ci.hitPoint.x + pos->pos.x;
+    ci.hitPoint.y = ci.hitPoint.y + pos->pos.y;
+    ci.hitPoint.z = ci.hitPoint.z + pos->pos.z;
+    ci.normal *= m_physics.mat;                           // 0x004d82c1 -- [ebx+10h], via `this`
+    ci.bodyA = m_atom;                      // the SAME member is LOADED TWICE
+    ci.bodyB = m_atom;                      //     (0x004d82e1, 0x004d82e8)
     return 1;                                                  // epilogue two, ret at 0x004d82f8
 }
