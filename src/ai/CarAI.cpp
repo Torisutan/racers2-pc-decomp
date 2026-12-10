@@ -1435,16 +1435,15 @@ atM:
 
     // O -- in story mode, a racer that has lapped the field loses its "locked" flag.
     if (gTheGameManager.m_gameMode == 4) {
-        char *mgr = *(char **)((char *)gTheGameManager.m_raceMgr + 0x64);
+        cCheckPointSupervisor *mgr = gTheGameManager.m_raceMgr->m_checkPoints;
         if (mgr != 0) {
-            int n = *(int *)(mgr + 0x138);
+            int n = mgr->m_numObjects;
             int i = 0;
-            while (i < n &&
-                   *(int *)(mgr + 0x140 + i * 0x44) != (int)(char *)m_mobile)
+            while (i < n && mgr->m_objects[i].m_mobile != m_mobile)
                 i = i + 1;
             if (i < n) {
-                char *e = mgr + 0x140 + i * 0x44;
-                if (e != 0 && *(int *)(e + 0x2c) > *(int *)(e + 0x30)) {
+                cCheckPointObjectInfo *e = &mgr->m_objects[i];
+                if (e != 0 && e->m_lap > e->m_numLaps) {
                     m_i218 = 0;
                     m_control.m_buttons[1] &= ~0x10;
                     m_control.m_buttons[1] &= ~8;

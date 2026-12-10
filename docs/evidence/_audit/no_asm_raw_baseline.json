@@ -7,8 +7,7 @@
    "OFFSET": 1
   },
   "src/ai/CarAI.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 5
+   "OFFSET": 2
   },
   "src/bonusgame/SandyBonusGame.cpp": {
    "OFFSET": 2
