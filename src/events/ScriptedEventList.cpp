@@ -15,17 +15,7 @@ void operator delete(void *p);  // 0x004a41b0
 #include <string.h>
 #pragma intrinsic(strcmp)   // GetEventList's name compare is MSVC's inline (2-bytes-at-a-time) strcmp
 
-// The sound-emitter sub-object referenced by StartSound/SetSpeed: the emitter pointer of each of the 8
-// sound records (cEventList::m_sounds[i].emitter, @+0x118 + i*0xa8). StartSound fires the emitter's play
-// virtual at vtable byte 0x34 (PS2 puts it at byte 0x3c -- the usual 2-slot PS2 vtable shift); SetSpeed
-// retimes it via slot 7 (byte 0x1c). Placeholder-virtual view.
-struct cSoundEmitter {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {}
-    virtual void SetSpeed(float s);              // slot 7 (byte 0x1c)
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void Play();   // slot 13 (byte 0x34)
-};
+#include "SoundEffect.h"   // cSoundEffect -- the per-actor emitters (StartSound slot 13, SetPitch slot 7)
 
 // cScriptActor sub-object (0x94-byte records in the actor array @cEventList+0x6c). Start/End walk the array
 // firing these thiscall hooks. Canonical home = include/ScriptActor.h (Script Actor.cpp TU).
@@ -75,15 +65,6 @@ char *cEventList::m_pEnd;
 int   cEventList::m_TimeStamp;
 char  cEventList::m_Keyword[0x40];
 
-// The sound system returned by GetSoundSystem(1) (0x004af2f0); ShutDownObject fires slot 15 (byte 0x3c) on it
-// per emitter to unregister/stop it. Placeholder-virtual view; declared-only.
-extern void *GetSoundSystem_4af2f0(int which);   // 0x004af2f0  cSoundInterface::GetSoundSystem(int)
-struct cEvSoundSys {
-    virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {}
-    virtual void v04() {} virtual void v05() {} virtual void v06() {} virtual void v07() {}
-    virtual void v08() {} virtual void v09() {} virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void StopEmitter(void *e); // slot 15 (byte 0x3c)
-};
 // Event objects in the collected-event array @+0x5b8: ShutDownObject fires vtable slot 2 (byte 8) then deletes each.
 struct cEvEventObj { virtual void e0(); virtual void e1(); virtual void Teardown(); };  // slot 2 (byte 8)
 
@@ -106,9 +87,9 @@ void cEventList::ShutDownObject()
     for (i = eventCount - 1; i >= 0; i--)
         operator delete(events[i]);
 
-    cEvSoundSys *ss = (cEvSoundSys *)cSoundInterface::GetSoundSystem(1);
+    cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     for (i = m_numSounds - 1; i >= 0; i--)
-        ss->StopEmitter(m_sounds[i].emitter);
+        ss->SfxRemoveSound(m_sounds[i].emitter);
 
     for (i = 1; i >= 0; i--) {
         m_linkers[i]->ShutDownObject();
@@ -158,7 +139,7 @@ int cEventList::HasValidTriggerObject() const
 // play virtual (emitter vtable slot 13, byte 0x34).
 void cEventList::StartSound(int actor) const
 {
-    m_sounds[actor].emitter->Play();
+    m_sounds[actor].emitter->StartSound();
 }
 
 // cEventList::Start()  (OG 0x0047fd10, 0x82 bytes; PS2 0x2d7ca0) -- begin playback: run every actor's
@@ -855,7 +836,7 @@ void cEventList::SetSpeed(float speed)
     cCinematicDirector::Instance()->SetViewportReplaySpeed(viewport, speed);
     g_replaySpeed572b58 = speed;
     for (int i = 0; i < m_numSounds; i++)
-        m_sounds[i].emitter->SetSpeed(speed);
+        m_sounds[i].emitter->SetPitch(speed);
     cTriggerManager::Instance()->SetFFSoundPitch(speed);
     g_npcTextMgr->SetTimerSpeed(speed);
     int i2 = 0;

@@ -15,7 +15,7 @@
 struct cLegoRacer;
 struct cScriptActor;
 struct cSplineLinker;
-struct cSoundEmitter;
+struct cSoundEffect;
 
 // One SOUND record of the list (8 inline @+0x74, stride 0xa8). Layout read from the ctor 0x0047efa0: per
 // record it default-constructs a String24 @+0 (0x004a2170) and an sFileName @+0x18 (0x004a2360) and zeroes
@@ -26,7 +26,7 @@ struct sEventListSound {
     char  fileName[0x80];           // +0x18  sFileName (sample file)
     int   _unk98[2];                // +0x98  not touched by any reconstructed body yet
     int   loaded;                   // +0xa0  ctor 0
-    cSoundEmitter *emitter;         // +0xa4  StartSound / ShutDownObject
+    cSoundEffect  *emitter;         // +0xa4  StartSound / ShutDownObject
 };
 
 // cEventList derives from cObject (ctor 0x0047efa0 calls cObject::cObject 0x004a2e20 with eObjType(7);

@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:EventList.h", "lead", null, "2026-12-10T16:38:35", "2026-12-10T19:08:35"]
+["src/events/ScriptedEventList.cpp", "lead", null, "2026-12-10T16:38:39", "2026-12-10T19:08:39"]
