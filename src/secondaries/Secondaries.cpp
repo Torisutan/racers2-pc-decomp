@@ -545,7 +545,8 @@ void cSecondaryManager::SetMemoryCardSlot(int slot) { m_memoryCardSlot = slot; }
 
 // cAmbientLight::InitialiseObject()  (OG 0x0042a360, 0x1d; PS2 0x002A6F10 size 0x3c [LR2.MAP L16670])
 //
-// THE MEMBER IS NOT IN include/Lighting.h AND THAT HEADER MUST NOT GAIN IT: Lighting.h is pulled in by
+// (Declared on cAmbientLight in include/Lighting.h since 10.12.2026; the history below is why it was a view.)
+// FORMERLY: THE MEMBER IS NOT IN include/Lighting.h AND THAT HEADER MUST NOT GAIN IT: Lighting.h is pulled in by
 // include/Maths.h and include/Laser.h, so one locally-viewable member would drag a 73-directory transitive
 // re-gate.  The member therefore lives on a TU-local view (precedent in this very file:
 // cSecondaryManagerView::RemoveSounds).  The oracle still owns the class in Secondaries.cpp -- LR2.MAP
@@ -564,13 +565,11 @@ void cSecondaryManager::SetMemoryCardSlot(int slot) { m_memoryCardSlot = slot; }
 // instruction inside the skipped window would force a rel32 and change the length.  PS2 twin is 1:1 on all
 // three callees, their order and the polarity; only delta is the ABI (+0x4 vs +0x8).
 // (cObjCtrlSleepQuery is defined with the other member views at the top of this file.)
-struct cAmbLightInitView { void InitialiseObject(); };             // vtable slot 4
-
-void cAmbLightInitView::InitialiseObject()
+void cAmbientLight::InitialiseObject()
 {
-    ((cObject *)this)->cObject::InitialiseObject();
-    if (((cObjCtrlSleepQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0)
-        ((cAmbientLight *)this)->SetLightInfo();
+    cObject::InitialiseObject();
+    if (((cObjCtrlSleepQuery *)&m_objControl)->GetEditorSleepAll() == 0)
+        SetLightInfo();
 }
 
 // cSecondaryManager::CalculateCheckSum(const void*, int) — OG FUN_00428620. Rolling checksum: sum of adjacent

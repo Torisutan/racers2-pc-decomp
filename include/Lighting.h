@@ -113,6 +113,7 @@ struct cAmbientLight : cObject, cLight {
     // constant at 0x0053590c (1/255), builds four floats on the stack and hands them to 0x004dfec0.
     // The caller idiom is "store a packed colour dword at +0x8c, then call this to upload it".
     void SetLightInfo();                 // 0x004bedb0 [PS2-attested cAmbientLight::SetLightInfo()]
+    virtual void InitialiseObject();     // 0x0042a360 slot 4 (LR2.MAP InitialiseObject__13cAmbientLightFv, Secondaries.cpp)
 };
 
 // [inferred] Descriptor name; layout/defaults are the complete PC 0x40f3d0 /
