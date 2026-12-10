@@ -1,3 +1,4 @@
+#include "Renderer.h"   // cRenderer::UpdateResources 0x004c0910 + gpRenderer
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory (list realloc)
 
 // ObjectControl.cpp — cObject (engine object base) + cLayerMask (collision-layer bitset).
@@ -480,10 +481,6 @@ void cObjectList::ReInitialiseAllObjects()
     }
 }
 
-// The per-frame render/flush manager singleton (a pointer stored @0x549dfc); its FUN_004c0910 method walks the
-// manager's object lists and draws/renders them. Declared-only; the byte-match only needs the masked thiscall.
-// [inferred] identity (the manager class is not confirmed here).
-struct cFrameFlushMgr { void FlushFrame(); };   // FUN_004c0910
 // 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
 // this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
 struct cRenderer;
@@ -511,7 +508,7 @@ void cObjectList::BroadcastFrameNotify(void *frame)
             n--;
         } while (n != 0);
     }
-    ((cFrameFlushMgr *)gpRenderer)->FlushFrame();
+    gpRenderer->UpdateResources();
 }
 
 

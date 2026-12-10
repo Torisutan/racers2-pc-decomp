@@ -820,13 +820,6 @@ void cSecondaryManager::DestroyStuffNeededForCDCheck()
     gTheGameManager.m_fontMgr->DestroyFonts(2);
 }
 
-// LoadStuffNeededForCDCheck helpers: the renderer singleton's display-mode vcall (vtable slot 2), and a
-// prep method on the +0x110 viewport object.
-struct cRendererMode { virtual void s0() {} virtual void s1() {} virtual int SetDisplayMode(int m); };  // slot 2 @+8
-// 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
-// this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
-struct cRenderer;
-extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
 // 0x004ba3b0 is cCamera::SetCameraActive() -- UNIQUE in LR2.MAP (Camera.cpp). The old cCDViewportPrep
 // view named it `PrepForCDCheck`, a name LR2.MAP does not carry at all. Collapsed 2026-07-30.   // 0x004ba3b0 (on cSecondaryManager+0x110)
 
@@ -835,11 +828,11 @@ extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this objec
 // the +0x110 viewport, then re-check the display mode (2); if it comes back 0, request exit. == PS2 twin.
 void cSecondaryManager::LoadStuffNeededForCDCheck()
 {
-    ((cRendererMode *)gpRenderer)->SetDisplayMode(0);
+    gpRenderer->SetLoadingState(0);
     gTheGameManager.m_fontMgr->LoadFonts(2);
     ((cCDCharMgr *)gTheGameManager.m_specialCharMgr)->LoadTextures();
     m_camera->SetCameraActive();
-    if (((cRendererMode *)gpRenderer)->SetDisplayMode(2) == 0)
+    if (gpRenderer->SetLoadingState(2) == 0)
         RequestExitGame();
 }
 

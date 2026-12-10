@@ -41,33 +41,6 @@ typedef unsigned long DWord;
 
 extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
 
-// The renderer god-object @0x00549dfc viewed for shadow use: slot 100 (byte +0x190) is the
-// shadow-volumes-available query; PrepareShadow (0x004be650, non-virtual direct call) builds the
-// shared shadow-render material the first time. Placeholder-virtual; only slot 100 is real.
-struct cRendererShadow {
-    virtual int q00(); virtual int q01(); virtual int q02(); virtual int q03(); virtual int q04();
-    virtual int q05(); virtual int q06(); virtual int q07(); virtual int q08(); virtual int q09();
-    virtual int q10(); virtual int q11(); virtual int q12(); virtual int q13(); virtual int q14();
-    virtual int q15(); virtual int q16(); virtual int q17(); virtual int q18(); virtual int q19();
-    virtual int q20(); virtual int q21(); virtual int q22(); virtual int q23(); virtual int q24();
-    virtual int q25(); virtual int q26(); virtual int q27(); virtual int q28(); virtual int q29();
-    virtual int q30(); virtual int q31(); virtual int q32(); virtual int q33(); virtual int q34();
-    virtual int q35(); virtual int q36(); virtual int q37(); virtual int q38(); virtual int q39();
-    virtual int q40(); virtual int q41(); virtual int q42(); virtual int q43(); virtual int q44();
-    virtual int q45(); virtual int q46(); virtual int q47(); virtual int q48(); virtual int q49();
-    virtual int q50(); virtual int q51(); virtual int q52(); virtual int q53(); virtual int q54();
-    virtual int q55(); virtual int q56(); virtual int q57(); virtual int q58(); virtual int q59();
-    virtual int q60(); virtual int q61(); virtual int q62(); virtual int q63(); virtual int q64();
-    virtual int q65(); virtual int q66(); virtual int q67(); virtual int q68(); virtual int q69();
-    virtual int q70(); virtual int q71(); virtual int q72(); virtual int q73(); virtual int q74();
-    virtual int q75(); virtual int q76(); virtual int q77(); virtual int q78(); virtual int q79();
-    virtual int q80(); virtual int q81(); virtual int q82(); virtual int q83(); virtual int q84();
-    virtual int q85(); virtual int q86(); virtual int q87(); virtual int q88(); virtual int q89();
-    virtual int q90(); virtual int q91(); virtual int q92(); virtual int q93(); virtual int q94();
-    virtual int q95(); virtual int q96(); virtual int q97(); virtual int q98(); virtual int q99();
-    virtual int ShadowVolumesAvailable();   // slot 100 (byte +0x190)
-    void PrepareShadow();                   // 0x004be650 (non-virtual direct call)
-};
 // The global is gpRenderer (from Renderer.h, included above). `gRendererShadow` was a second symbol
 // on 0x00549dfc; the VIEW TYPE stays, reached by cast (alias collapse 2026-07-30).
 
@@ -79,8 +52,8 @@ struct cRendererShadow {
 void cModel::ReadShadowInfo(cFile &f, unsigned tag, int size)
 {
     if (tag == 0x30414853) {           // 'SHA0'
-        if (((cRendererShadow *)gpRenderer)->ShadowVolumesAvailable() == 1) {
-            ((cRendererShadow *)gpRenderer)->PrepareShadow();
+        if (gpRenderer->UsesShadowVolumes() == 1) {
+            gpRenderer->InitialiseProjectedShadows();
             m_shadowInfo = new sShadowInfo;
             f.Read(&m_shadowInfo->m_numFaces, 4, 1);
             cMemorySystem *ms = cMemorySystem::GetMemorySys();
@@ -177,11 +150,6 @@ void cModel::DeleteShadowInfo()
 
 // (sShadowInfo now lives in include/ShadowInfo.h -- hoisted 2026-12-04, both local views retired.)
 
-// 0x004c0ec0 is the ONE-ARGUMENT overload cRenderer::LoadTexture(int) (banked DONE in
-// src/textures/Textures.cpp). include/Renderer.h declares only the five-argument overload, so this TU
-// reaches it through a cast-only local view -- the same idiom src/fonts/Fonts.cpp:82 uses. A cast-only
-// view adds no symbol and no layout.
-struct cShadowTexLoader { int LoadTexture(int idx); };   // 0x004c0ec0, via ((cShadowTexLoader *)gpRenderer)
 
 sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
 {
@@ -193,7 +161,7 @@ sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
     m_allocMask = 0;
     m_refCount = 0;
     if (o.m_texture != -1) {
-        ((cShadowTexLoader *)gpRenderer)->LoadTexture(m_texture);
+        gpRenderer->LoadTexture(m_texture);
         m_texMask = m_texMask | (1 << m_refCount);
     }
     if (o.m_faces != 0) {
