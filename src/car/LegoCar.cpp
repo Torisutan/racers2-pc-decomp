@@ -2516,12 +2516,11 @@ void cLegoCar::InitialiseObject()
     // `test dword ptr [ebp+8],800000h / jne 00441F80`: an inherited cCar flag at +0x8. Nearly the
     // whole body (0x00440BFD..0x00441F7F) is skipped when the bit is set, so the source wraps it in
     // ONE `if`. Which flag it is stays TODO (pkt4 section 5: +0x8 is "1 test", inherited).
-    if ((*(int *)((char *)this + 0x8) & 0x00800000) == 0) {
+    if ((m_objControl & 0x00800000) == 0) {
     bodyRan = 1;                                  // 0x00440C03 `mov dword ptr [esp+10h],1`
 
         // ---- 0x00440BFD..0x00440C2C  pick this car's kind descriptor ----
-        int *racer = (int *)this->racer;                    // [ebp+000001BCh]
-        int kind = racer[0x58 / 4];                         // racer+0x58, used as a dword index
+        int kind = this->racer->m_playerSlot;               // [ebp+000001BCh] -> +0x58, a dword index
         this->kindDescriptor = &g_kindTable53e3c0[kind * 209 + 0xDB];   // 0x00440C26 -> this+0x1D0
         this->b_248 = 0;                                    // 0x00440C2C
 
@@ -2669,7 +2668,7 @@ void cLegoCar::InitialiseObject()
         // 0x00440F04..0x00440F17 -- set bit 0x400000 in the manager's +0x8 dword, then fetch the
         // sound system with quality 1. WHICH flag +0x8/0x400000 is stays TODO (no oracle handle for
         // it; the value is read-modify-written so it is a flag, not an initialiser).
-        *(int *)((char *) this->brickManager + 0x8) |= 0x00400000;            // 0x00440F04/0x00440F0F
+        this->brickManager->m_objControl |= 0x00400000;            // 0x00440F04/0x00440F0F
         // 0x00440F12/0x00440F21 -- the getter result is NOT temporary: retail copies it to EBX
         // (`mov ebx,eax`) and reaches every one of phase 7's 52 vcalls through it. It is spelt as a
         // local here; retail's EBX residence is a register-allocation question, not a semantic one.
