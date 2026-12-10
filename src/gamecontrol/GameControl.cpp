@@ -962,10 +962,6 @@ struct sTrackInitHUD : sInitCObject {
 };
 struct cGCTrackHudMgr { cGCTrackHudMgr(sTrackInitHUD *init); };   // 0x00432e40 (ret 4)
 
-// 0x00494a50 cNetworkControl::LoadingComplete (MAP 17963) -- declared .cpp-locally behind
-// include/NetworkControl.h, which this TU does not pull in; cast-only view, same as cGCFireWorks above.
-struct cGCNetworkCtrl { void LoadingComplete(); };
-
 // cGameManager::LoadTrack()  (OG 0x00409950, 0x4FA = 1274 bytes; PS2 0x002ba910) -- bring the race up:
 // reseed the RNG, build the race manager (+0x7c) when the mode is a track, load the Static and the
 // per-mode layer masks, initialise the game objects, build the HUD manager (+0x88), hook the AI and
