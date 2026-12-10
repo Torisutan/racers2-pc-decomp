@@ -125,10 +125,7 @@ struct sNameEntV  { void Begin(int,const sPoint&,unsigned short*,int); };       
 struct sPostRaceV { void Begin(int,const sPoint&); };                                        // 0x00426460
 struct sCarSelV   { void Begin(int,const sPoint&,float,int,int,int); int  AddCar(void *cc); void SetCurrCar(int); }; // 0x0042b7c0/.2b900/.2b920
 struct sFigSelV   { void Begin(int,const sPoint&,float,int,int,int); void AddMiniFig(const void *charInfo); void SetCurrMiniFig(int); }; // 0x0042c510/.2c670/.2c6b0
-struct sDemoTimer { void StartTimer(); };   // cDemoManager::StartTimer 0x00406d90 (DONE)
-struct sNetCtlV   { void StartClient(); int NeitherServerNorClient(); };  // 0x004938f0 / 0x00493970 (DONE)
 struct sCtlIfV    { int ReplayAllowed(); };      // cControlInterface::ReplayAllowed 0x004b9280 (DONE)
-struct sSecCtl2V  { int IsControllerActive(int); };  // cSecondaryControls 0x0042b200 (DONE)
 
 // (cMenuManager itself is defined in include/MenuCtor.h -- one definition for both TUs of this compiland.)
 
@@ -1035,7 +1032,6 @@ struct cRaceManager;
 // address-masked) -- the convention StoryControl.h uses for cross-TU singletons; spine_audit stays green. Only
 // the VALUE type sPlayerName uses its spine home (PlayerName.h).
 struct cSecCtrlV  { int AreControllersPresent(int n); };  // og 0x00406cd0 (cSecondaryControls; this=*(((char *)g_secondaryManager)+0x78); disasm)
-struct cGameDataV { void SetPlayerName(const sPlayerName &n, int slot); };  // og 0x0040ad30 (sGameData::SetPlayerName; this=gGameData; disasm)
 #include "Secondaries.h"   // cSecondaryManager spine (SaveGame/LoadGame/SetMemoryCardSlot are
                           // attested + already DONE in src/secondaries/Secondaries.cpp)
 // Was a cTextString view of the same cTextString::SetText id-overload; its `int` return was discarded at both
@@ -1613,7 +1609,7 @@ LAB_00421e08:
         {
             unsigned uVar3 = ~(unsigned)m_activePlayers & 1;
             sPlayerName pn((const unsigned short *)local_84);   // og 0x0040af30 sPlayerName::sPlayerName(ushort*)
-            ((cGameDataV *)GDp)->SetPlayerName(pn, uVar3);
+            gpGameData->SetPlayerName(pn, uVar3);
         }
         if (gpRaceData->m_storyActive == 0) { PushMenu(0x20, -1, 0); return ret; }
 LAB_00421d26:
@@ -2225,7 +2221,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(4, 0x66); ST(5, 0x34b); ST(8, 0xa8);
         gpRaceData->m_storyActive = 0; gpRaceData->m_mode = -1; gpRaceData->m_gameMode = -1;
         SetActivePlayers(3);
-        ((sDemoTimer *)gTheGameManager.m_demoMgr)->StartTimer();
+        gTheGameManager.m_demoMgr->StartTimer();
         goto TAIL;
     case 0x02:
         m_unk1ec = 1;
@@ -2418,7 +2414,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         ST(0, 0xb4); ST(1, 0xb3); ST(5, 6); ST(8, 0xa8);
         gpRaceData->m_mode = 2; gpRaceData->m_gameMode = -1;
         SetActivePlayers(1);
-        ((sNetCtlV *)gTheGameManager.m_networkControl)->NeitherServerNorClient();
+        gTheGameManager.m_networkControl->NeitherServerNorClient();
         goto TAIL;
     case 0x15:
         m_unk1ec = 1;
@@ -2432,7 +2428,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         STC(0, 0x53ed28); STC(1, 0x53ed1c); STC(2, 0x53ed10);
         STC(3, 0x53ed04); STC(4, 0x53ecf8); ST(5, 6); ST(8, 0xa8);
         SetUpNetworkSessionsMenu();
-        ((sNetCtlV *)gTheGameManager.m_networkControl)->StartClient();
+        gTheGameManager.m_networkControl->StartClient();
         goto TAIL;
     case 0x17:
         sp.x = 0.8f; sp.y = 0.78f; m_menuPos = sp;
