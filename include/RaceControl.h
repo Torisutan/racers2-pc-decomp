@@ -29,8 +29,7 @@
 // g_quitState: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Sound + story cross-class externs (declared-only; addresses masked as relocs).
-#include "SoundSystem.h"   // cSoundSystem [inferred] placeholder-virtual view (shared with BonusGames.h); FadeOut = slot 20
-#include "SoundInterface.h"   // cSoundInterface spine (static getter; returns cSoundInterface*, cast to cSoundSystem*)
+#include "SoundInterface.h"   // cSoundInterface (GetSoundSystem; FlushCache slot 20)
 // cStoryManager + cGoldenBrickAwards live in Story Control.cpp; use the owner header (was thin dup copies
 // here). StoryControl.h forward-declares cRaceManager, so this include does not re-enter RaceControl.h.
 #include "StoryControl.h"    // cStoryManager (DoINeedToPlayTheCredits/HasBossBeenDefeated) + cGoldenBrickAwards

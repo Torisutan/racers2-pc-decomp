@@ -369,8 +369,8 @@ void cRaceManager::RestartRace(int arg)
 {
     m_restartArg = arg;
     EndRace(0);
-    cSoundSystem* ss = (cSoundSystem*)cSoundInterface::GetSoundSystem(1);   // same singleton, FadeOut view
-    ss->FadeOut(2);
+    cSoundInterface* ss = cSoundInterface::GetSoundSystem(1);
+    ss->FlushCache(2);   // slot 20
     int credits = gTheGameManager.m_storyMgr->DoINeedToPlayTheCredits();
     m_state = credits ? 0xc : 0;
 }

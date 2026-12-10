@@ -91,8 +91,8 @@ extern float g_gravityMag5790cc;  // 0x005790cc  gravity magnitude (float; see L
 // 0x00554490: was `g_npcTextMgr` here, a second symbol on the object NPCText.h declares as
 // g_npcTextMgr (included above). Collapsed 2026-07-30.
 
-// cSoundSystem — the low-level sound device; ShutDownObject stops the game's emitters through slot 15 (0x3c).
-#include "SoundSystem.h"   // cSoundSystem [inferred] placeholder-virtual view (shared with RaceControl.h)
+// The sound system (cSoundInterface): ShutDownObject stops the game's emitters through SfxRemoveSound (slot 15).
+#include "SoundInterface.h"   // cSoundInterface (SfxRemoveSound slot 15)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 
 // cTextString — game text-string handle; ShutDownObject releases the status string (Free). Spine owner.

@@ -118,7 +118,7 @@ int cBonusGameManager::UpdateObject(float dt)   // = UpdateObject (cObject vtabl
 void cBonusGameManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7)
 {
     cObject::ShutDownObject();
-    cSoundSystem *snd = (cSoundSystem *)cSoundInterface::GetSoundSystem(1);
+    cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     snd->SfxRemoveSound((cSoundEffect *)soundRefEC);
     snd->SfxRemoveSound((cSoundEffect *)soundRefE8);
     snd->SfxRemoveSound((cSoundEffect *)objRef);
