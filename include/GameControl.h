@@ -129,7 +129,7 @@ typedef char _chk_cCredits_size[(sizeof(cCredits) == 0x2f0) ? 1 : -1];
 // The per-player record InitialiseObject news into +0x110[8] (PS2 +0xf8, new(0x5c): an sInitCObject-like
 // head plus copies of the player's race record). Only ever freed with a raw operator delete here, so it
 // stays an incomplete type. TYPE NAME IS REPO-LOCAL [inferred].
-struct sGameManagerPlayerRecord;
+struct sInitLegoRacer;   // LegoRacer.h -- the per-player racer init descriptors (m_playerRecords)
 
 // cGameManager is a cObject-derived polymorphic game object (name "Game Manager" @0x53e4b0, vtable
 // 0x0052f528, ctor 0x00406fa0 builds the embedded game-data: sPlayerName arrays + cTrackLockData/
@@ -185,7 +185,7 @@ struct cGameManager : cObject {
     int                          m_worldIndex;         // +0xe0  -1 = no world [name inferred]
     cCamera                     *m_cameras[3];         // +0xe4  the viewport cameras
     cController                 *m_controllers[8];     // +0xf0  per-player controller (by racer player slot)
-    sGameManagerPlayerRecord    *m_playerRecords[8];   // +0x110 (PS2 +0xf8)
+    sInitLegoRacer              *m_playerRecords[8];   // +0x110 (PS2 +0xf8) racer init descriptors; CreateARacer fills and passes one
     sGameData                    m_gameData;           // +0x130 the game-data block gpGameData points at
     char _gameDataTail[0x80ec - 0x130 - sizeof(sGameData)];   // rest of sGameData (not yet modelled)
     // +0x80ec: the race/session block gpRaceData points at (PS2 +0x80d4: cGameManager::InitialiseRaceData

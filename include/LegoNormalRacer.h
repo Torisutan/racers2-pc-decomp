@@ -32,7 +32,6 @@ struct cLegoNormalRacer : cLegoRacer {
     float         m_wheelieTime; // +0x1fc  StartWheelie/DoWheelie (PS2 +0x200)
     int           m_i200;        // +0x200  PS2 InitialiseObject zeroes +0x204; meaning TODO
     cNRHeadlight *m_headlight;   // +0x204  PS2 +0x208
-    int           m_i208;        // +0x208  TODO (object size 0x20c)
 
     // Class statics. LR2.MAP names exactly four on this class -- m_WheelieUpTime, m_WheelieInvUpTime,
     // m_MaxWheelieTime and m_MaxWheelieAngle -- and the PC constant pool carries 5.0 @0x00531804 with
@@ -42,6 +41,7 @@ struct cLegoNormalRacer : cLegoRacer {
     // to `fld x; fmul k`, but the OG emits `fld [mem]; fmul [arg]`.
     static const float m_WheelieUpTime;      // 0x00531804 (= 5.0f)
 
+    cLegoNormalRacer(sInitLegoRacer *init);   // 0x004472c0 (PS2 __ct__16cLegoNormalRacerFP14sInitLegoRacer 0x0032b8c0) [declared-only]
     void SetModeStanding();              // 0x00447a00 (PS2 0x0032c2b0)
     void SetModeOnFoot();                // 0x00447930 (PS2 0x0032c1d0)
     void SetModeDriving();               // 0x00447990 (PS2 0x0032c240)
@@ -77,7 +77,8 @@ struct cLegoNormalRacer : cLegoRacer {
 };
 typedef char _chk_cLegoNormalRacer_car[(offsetof(cLegoNormalRacer, m_car) == 0x1f8) ? 1 : -1];
 typedef char _chk_cLegoNormalRacer_light[(offsetof(cLegoNormalRacer, m_headlight) == 0x204) ? 1 : -1];
-typedef char _chk_cLegoNormalRacer_size[(sizeof(cLegoNormalRacer) == 0x20c) ? 1 : -1];
+// 0x208: cLegoRacer::CreateARacer 0x004487b0 allocates push 0x208 for this class (PS2 object 0x20c, the -4 shift).
+typedef char _chk_cLegoNormalRacer_size[(sizeof(cLegoNormalRacer) == 0x208) ? 1 : -1];
 // cLight lands at +0x58 of the headlight (sizeof(cObject) = 0x58; VC6 cannot fold a base-offset guard):
 // verified by codegen -- ShutDownObject 0x004474d0 passes `this+0x58` to SwitchLight.
 

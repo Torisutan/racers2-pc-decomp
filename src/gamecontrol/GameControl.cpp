@@ -388,7 +388,7 @@ void cGameManager::ShutDownObject()
     }
 
     // 5. the eight +0x110 slots -- delete and null, nothing else (no dtor, no vcall). Counter in EBX.
-    sGameManagerPlayerRecord **slot = m_playerRecords;
+    sInitLegoRacer **slot = m_playerRecords;
     int count = 8;
     do {
         if (*slot != 0) {

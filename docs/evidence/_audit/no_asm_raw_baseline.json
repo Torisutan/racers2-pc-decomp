@@ -85,9 +85,6 @@
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   },
-  "src/racer/LegoRacer.cpp": {
-   "OFFSET": 21
-  },
   "src/render/Renderer.cpp": {
    "ASM": 3
   },

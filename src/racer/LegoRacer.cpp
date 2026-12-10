@@ -25,8 +25,6 @@
 #include "PoolConstants.h"   // g_one52f2d0, g_two52f8a4 (2.0f), g_fifth52f6e4 (0.2f), g_five530930 (5.0f)
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0 (the physics tick length)
 
-#define F(o)  (*(int *)((char *)this + (o)))
-#define FW(o) (*(short *)((char *)this + (o)))
 
 // cLegoRacer::BeginCutScene() — OG 0x44a4c0. Save the control mode@+0xdc into +0xe0, then force mode 5 (cutscene).
 void cLegoRacer::BeginCutScene()
@@ -398,15 +396,14 @@ extern const char g_racerNameFmt[];                                // 0x00542d98
 // AND type there, so repeating the extern here costs no symbol and avoids adding a header dependency.
 // g_viewportCameras: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_racerInitBlocks: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-// The three racer subclasses' constructors and the ghost-car ctor, all named by the PS2 twin. They are
-// THISCALL member constructors -- the OG sets the receiver with `mov ecx,<allocation>` and pushes only the
-// init argument. Declaring them as cdecl free functions instead pushes the allocation as a first argument
-// and adds an `add esp,8`, which is a 3-instruction divergence per call site (measured: 76.6% -> below).
-// Modelled as uniquely-named declared-only views so no cross-TU type is redefined.
-struct cRacerCtorNormal { void *Ctor(char *init); };      // 0x004472c0 cLegoNormalRacer::cLegoNormalRacer
-struct cRacerCtorMech   { void *Ctor(char *init); };      // 0x00445ef0 cLegoMechRacer::cLegoMechRacer
-struct cRacerCtorBerg   { void *Ctor(char *init); };      // 0x0043e0e0 cLegoBergRacer::cLegoBergRacer
-struct cRacerCtorGhost  { void *Ctor(unsigned handle); }; // 0x0044a590 cRacerGhostCar::cRacerGhostCar
+// The three racer subclasses' constructors, all named by the PS2 twin (__ct__16cLegoNormalRacerFP14sInitLegoRacer
+// etc.). THISCALL member constructors: the OG sets the receiver with `mov ecx,<allocation>` and pushes only the
+// init argument. INTERIM uniquely-named views: `new cLegoNormalRacer(init)` is the dev form, but our
+// cLegoMechRacer/cLegoBergRacer models do not yet declare their overrides of cLegoRacer's pure virtuals, so
+// the classes are still abstract here (open item racer-subclass-overrides).
+struct cRacerCtorNormal { cLegoRacer *Ctor(sInitLegoRacer *init); };   // 0x004472c0 cLegoNormalRacer::cLegoNormalRacer
+struct cRacerCtorMech   { cLegoRacer *Ctor(sInitLegoRacer *init); };   // 0x00445ef0 cLegoMechRacer::cLegoMechRacer
+struct cRacerCtorBerg   { cLegoRacer *Ctor(sInitLegoRacer *init); };   // 0x0043e0e0 cLegoBergRacer::cLegoBergRacer
 
 // cLegoRacer::CreateARacer(int)  (OG 0x004487b0, 0x1ae bytes; PS2 CreateARacer__10cLegoRacerFi 0x00288c20)
 // -- build the racer for session slot `idx`. Fill the per-type init block from the session record (name
@@ -420,32 +417,32 @@ struct cRacerCtorGhost  { void *Ctor(unsigned handle); }; // 0x0044a590 cRacerGh
 //    dead. A separate local would allocate a new slot, grow the frame and shift every [esp+disp].
 cLegoRacer *cLegoRacer::CreateARacer(int idx)
 {
-    char *rec = (char *)&gpRaceData->m_players[idx];
+    sRacePlayerRecord *rec = &gpRaceData->m_players[idx];
     char buf[24];
     sprintf(buf, g_racerNameFmt, idx);
 
-    idx = 0;                                    // parameter slot reused on purpose — see the note above
-    if (*(int *)(rec + 0x10) != -1)
-        idx = ((int *)gTheGameManager.m_cameras)[*(int *)(rec + 0x10)];
+    cCamera *camera = 0;
+    if (rec->m_viewport != -1)
+        camera = gTheGameManager.m_cameras[rec->m_viewport];
 
-    char *init = ((char **)gTheGameManager.m_playerRecords)[*(int *)rec];
+    sInitLegoRacer *init = gTheGameManager.m_playerRecords[rec->m_playerIndex];
 
     String24 name(buf);
-    *(String24 *)(init + 4) = name;             // 24-byte struct assign -> rep movsd
+    init->name = name;                          // 24-byte struct assign -> rep movsd
 
-    *(int *)(init + 0x48) = idx;
-    *(int *)(init + 0x40) = *(int *)(rec + 0xc);
-    *(int *)(init + 0x3c) = *(int *)(rec + 8);
-    *(int *)(init + 0x34) = *(int *)rec;
-    *(int *)(init + 0x38) = *(int *)(rec + 4);
-    *(int *)(init + 0x44) = *(int *)(rec + 0x18);
-    *(int *)(init + 0x4c) = *(int *)(rec + 0x1c);
-    *(int *)(init + 0x50) = *(int *)(rec + 0x338);
-    *(int *)(init + 0x54) = *(int *)(rec + 0x33c);
-    *(int *)(init + 0x58) = *(int *)(rec + 0x340);
+    init->camera = camera;
+    init->control = rec->m_control;
+    init->racerKind = rec->m_racerKind;
+    init->playerIndex = rec->m_playerIndex;
+    init->unk38 = rec->m_unk04;
+    init->ghostHandle = rec->m_unk18;
+    init->controller = rec->m_controller;
+    init->upgrades[0] = rec->m_upgrades[0];
+    init->upgrades[1] = rec->m_upgrades[1];
+    init->upgrades[2] = rec->m_upgrades[2];
 
-    char *racer = 0;
-    switch (*(int *)(init + 0x3c)) {
+    cLegoRacer *racer = 0;
+    switch (init->racerKind) {
     case 1:
     case 3:
     case 5:
@@ -453,44 +450,42 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
         {
             void *m = RacerOpNew(0x208);
             if (m != 0)
-                racer = (char *)((cRacerCtorNormal *)m)->Ctor(init);
+                racer = ((cRacerCtorNormal *)m)->Ctor(init);
         }
         break;
     case 2:
         {
             void *m = RacerOpNew(0x228);
             if (m != 0)
-                racer = (char *)((cRacerCtorMech *)m)->Ctor(init);
+                racer = ((cRacerCtorMech *)m)->Ctor(init);
         }
         break;
     case 4:
         {
             void *m = RacerOpNew(0x228);
             if (m != 0)
-                racer = (char *)((cRacerCtorBerg *)m)->Ctor(init);
+                racer = ((cRacerCtorBerg *)m)->Ctor(init);
         }
         break;
     }
 
-    *(int *)(racer + 0x11c) = 0;
+    racer->m_ghostCar = 0;
 
-    unsigned ghost = *(unsigned *)(init + 0x44);
+    unsigned ghost = init->ghostHandle;
     if (ghost != 0) {
-        void *m = RacerOpNew(0x46538);
-        char *g = m != 0 ? (char *)((cRacerCtorGhost *)m)->Ctor(ghost) : 0;
-        *(char **)(racer + 0x11c) = g;
-        if (g != 0) {
-            *(int *)(racer + 0x114) = *(int *)(g + 0x46534);
-            *(int *)(racer + 0x118) = *(int *)(g + 0x46530);
+        racer->m_ghostCar = new cRacerGhostCar(ghost);
+        if (racer->m_ghostCar != 0) {
+            racer->m_ghostRaceIndex = racer->m_ghostCar->m_raceIndex;
+            racer->m_ghostMode = racer->m_ghostCar->m_mode;
             if ((ghost & 0x18) == 0x10) {
-                *(int *)(racer + 0x70) = 0x3f800000;
-                *(int *)(racer + 0x60) = *(int *)((char *)gpRaceData->m_racers[ghost & 3] + 0x60);
+                racer->m_f70 = 1.0f;
+                racer->m_i60 = gpRaceData->m_racers[ghost & 3]->m_i60;
             }
         }
     }
 
-    ((cLegoRacerVT *)racer)->v04();
-    return (cLegoRacer *)racer;
+    racer->InitialiseObject();
+    return racer;
 }
 
 // The game-manager singleton OBJECT at 0x005543f8 (NOT a pointer). TUs used to declare per-TU views of

@@ -94,6 +94,25 @@ struct cLegoRacerFeedback {
     }
 };
 
+#include "InitCObject.h"   // sInitCObject -- the base of the racer init descriptor
+struct cCamera;
+struct cController;
+
+// sInitLegoRacer -- the racer init descriptor. PS2 attests the type through all four ctors
+// (__ct__10cLegoRacerFP14sInitLegoRacer and the Normal/Mech/Berg overloads). cLegoRacer::CreateARacer
+// 0x004487b0 (PS2 0x00288c20) fills one per player slot -- cGameManager::m_playerRecords[] -- from the
+// race-data player record and hands it to the selected subclass ctor. Fields after the sInitCObject base
+// are read off those stores; names follow their sRacePlayerRecord sources [inferred].
+struct sInitLegoRacer : sInitCObject {
+    int          playerIndex;   // +0x34  <- sRacePlayerRecord::m_playerIndex
+    int          unk38;         // +0x38  <- m_unk04
+    int          racerKind;     // +0x3c  <- m_racerKind (selects Normal 1/3/5/6, Mech 2, Berg 4)
+    int          control;       // +0x40  <- m_control
+    unsigned     ghostHandle;   // +0x44  <- m_unk18 (non-zero: cRacerGhostCar(handle) is attached)
+    cCamera     *camera;        // +0x48  the viewport camera (gTheGameManager.m_cameras[m_viewport]) or 0
+    cController *controller;    // +0x4c  <- m_controller
+    float        upgrades[3];   // +0x50  <- m_upgrades
+};
 struct cLegoRacer : cObject {
     // PC vtable 0x005318b0; cObject supplies slots 0..19. These declarations recover the named racer
     // slots directly from the reviewed hierarchy and race call-site evidence.
@@ -155,7 +174,8 @@ struct cLegoRacer : cObject {
     sPhysicalSurfaceProps m_surfaceFX;             // +0xe4..+0xf7
     cMagnaTrack m_magnaTrack;                      // +0xf8 UpdateObject calls Reset on it
     float m_gripLoss;                              // +0x110 [inferred], subtracted from 1 by GetSurfaceGrip
-    char _pad114[0x11c - 0x114];
+    int  m_ghostRaceIndex;                         // +0x114 [inferred] CreateARacer copies the ghost's m_raceIndex
+    int  m_ghostMode;                              // +0x118 [inferred] CreateARacer copies the ghost's m_mode
     cRacerGhostCar *m_ghostCar;                    // +0x11c  CreateARacer attaches it (0 = none)
     // +0x120 PS2 InitialiseObject (game mode 4): cCheckPointSupervisor::RegisterObject(mobile) result.
     cCheckPointObjectInfo *m_checkPointInfo;       // +0x120
@@ -205,7 +225,7 @@ struct cLegoRacer : cObject {
     // 0x004484b0 (PS2 __ct__10cLegoRacerFP14sInitLegoRacer 0x002887e0) [declared-only]. DECLARED 02.12.2026 so
     // derived racers (cLegoBergRacer/...) chain it as a real mem-initializer: without it the implicit default
     // ctor is NON-trivial (sPhysicalSurfaceProps m_surfaceFX has a ctor) and gets inlined into theirs.
-    cLegoRacer(struct sInitLegoRacer *init);
+    cLegoRacer(sInitLegoRacer *init);
     virtual int UpdateObject(float dt);                // slot 6 = PS2 UpdateObject__10cLegoRacerFf, PC 0x00448fc0
     void UpdateRage(float dt);                     // 0x44a160
     void CheckRage(float dt);                      // 0x44a1b0 [declared-only so far]
