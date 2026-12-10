@@ -222,44 +222,6 @@ void cSandyBonusGame::MakeThePassengerStandUpAgain()
     anim->InitAnimIntoSlot("IDLE_LOOP", 2);
 }
 
-// [inferred] view of the player racer @+0xe0. Only two slots are used: 21 (vtable +0x54) returns the
-// racer position, 29 (vtable +0x74) is the freeze/lock leg -- the slot include/LegoRacer.h calls
-// FreezeC. Declared-only placeholder virtuals; the relocs are masked.
-struct cSandyRacerView {
-    virtual void v00() {}
-    virtual void v01() {}
-    virtual void v02() {}
-    virtual void v03() {}
-    virtual void v04() {}
-    virtual void v05() {}
-    virtual void v06() {}
-    virtual void v07() {}
-    virtual void v08() {}
-    virtual void v09() {}
-    virtual void v10() {}
-    virtual void v11() {}
-    virtual void v12() {}
-    virtual void v13() {}
-    virtual void v14() {}
-    virtual void v15() {}
-    virtual void v16() {}
-    virtual void v17() {}
-    virtual void v18() {}
-    virtual void v19() {}
-    virtual void v20() {}
-    virtual float *GetPosition();          // slot 21 (vtable +0x54)
-    // slot 22 (vtable +0x58) -- the racer's ORIENTATION. Widened t309 from `v22` because
-    // UpdateMapHUDItems feeds the return straight into Matrix::operator=(const Quaternion&) 0x004a4d30,
-    // which types it. Declared-only, so no vtable is emitted for this view.
-    virtual Quaternion *GetOrientation();
-    virtual void v23() {}
-    virtual void v24() {}
-    virtual void v25() {}
-    virtual void v26() {}
-    virtual void v27() {}
-    virtual void v28() {}
-    virtual void Freeze(int on);           // slot 29 (vtable +0x74)
-};
 
 
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
@@ -278,15 +240,15 @@ void cSandyBonusGame::StateDrivingWithPassenger(float dt)
 {
     PutThePassengerInTheTaxi();
     Vector m = *m_targets[f1f8]->GetPosition();
-    float *pp = ((cSandyRacerView *)racer)->GetPosition();
-    float dx = m.x - pp[0];
-    float dy = m.y - pp[1];
-    float dz = m.z - pp[2];
+    Vector *pp = racer->GetPosition();
+    float dx = m.x - pp->x;
+    float dy = m.y - pp->y;
+    float dz = m.z - pp->z;
     if (dx * dx + dy * dy + dz * dz < g_250_53474c) {
         f200 = 3;
         m_routeState[f1f8] = 3;
         racer->SetIgnoreControllerInputs(1);
-        ((cSandyRacerView *)racer)->Freeze(1);
+        racer->StopPlayerMoving(1);
         char name[16];
         sprintf(name, "dropoff%i", f1f8);
         m_dropOffEvent = cEventList::GetEventList(name);
@@ -721,7 +683,7 @@ void cSandyBonusGame::StateDrivingSolo(float dt)
         for (i = 0; i < m_numPickups; ++i) {
             int s = m_routeState[i];
             if (s == 0 || s == 1) {
-                Vector v = *(const Vector *)((cSandyRacerView *)racer)->GetPosition();
+                Vector v = *racer->GetPosition();
                 Vector *p = ((cWalkerSkeleton *)m_pickups[i])->GetPosition();
                 float dx = v.x - p->x;
                 float dy = v.y - p->y;
@@ -869,8 +831,8 @@ void cSandyBonusGame::UpdateMapHUDItems()
         }
     }
 
-    GetMapDotPosition(pt, *(const Vector *)((cSandyRacerView *)racer)->GetPosition());
-    m = *((cSandyRacerView *)racer)->GetOrientation();
+    GetMapDotPosition(pt, *racer->GetPosition());
+    m = *racer->GetOrientation();
     ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - g_half52f408 * g_pi_53473c));
     ((cOverlay *)hud110)->SetPosition(pt);
     ((cOverlay *)hud110)->SetVisibility(1);
