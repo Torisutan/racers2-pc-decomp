@@ -2462,18 +2462,18 @@ void cMenuManager::CreateMenu(int type, int a1)
           if (item) {
               sp.x = 0.68f; sp.y = 0.07f;
               ((sLobbyV *)item)->Begin(-1, sp, 0);
-              *(int *)((char *)item + 0x1c) = 1; *(int *)((char *)item + 0x24) = 1;
+              ((cMenuItem *)item)->f1c = 1; ((cMenuItem *)item)->f24 = 1;
               item = GetMenuItem(0xe);
               if (item) {
                   sp.x = 0.84f; sp.y = 0.07f;
                   ((sLobbyV *)item)->Begin(-1, sp, 1);
-                  *(int *)((char *)item + 0x1c) = 1; *(int *)((char *)item + 0x24) = 1;
+                  ((cMenuItem *)item)->f1c = 1; ((cMenuItem *)item)->f24 = 1;
               } else goto TAIL;
               item = GetMenuItem(0xe);
               if (item) {
                   sp.x = 0.22f; sp.y = 0.07f;
                   ((sLobbyV *)item)->Begin(-1, sp, 2);
-                  *(int *)((char *)item + 0x1c) = 1; *(int *)((char *)item + 0x24) = 1;
+                  ((cMenuItem *)item)->f1c = 1; ((cMenuItem *)item)->f24 = 1;
               }
           } }
         goto TAIL;
@@ -2505,7 +2505,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         sp.x = 0.73f; sp.y = 0.35f;
         ((sLeagueV *)item)->Begin(-1, sp, 1);
-        *(int *)((char *)item + 0x24) = 1;
+        ((cMenuItem *)item)->f24 = 1;
         goto TAIL;
     }
     case 0x1b: {
@@ -2596,7 +2596,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         if (!item) goto TAIL;
         sp.x = 0.5f; sp.y = 0.3f;
         ((sFigSelV *)item)->Begin(0, sp, 1.0f, 0, 1, 1);
-        *(int *)((char *)item + 0x1c) = 1;
+        ((cMenuItem *)item)->f1c = 1;
         // [NAMED GAP 20-walk] The OG walks four bound pointers taken from *(0x00554494)+0x458/0x460/0x468/
         // 0x470 (each minus 8, three of them expressed relative to the fourth), calls AddMiniFig 8 times
         // with a 4-dword record and advances the base ONE BYTE per iteration; then 2 more calls off
@@ -2642,7 +2642,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         }
         sp.x = 0.5f; sp.y = 0.3f;
         ((sCarSelV *)item)->Begin(0, sp, 1.0f, eax, 1, 1);
-        *(int *)((char *)item + 0x1c) = 1;
+        ((cMenuItem *)item)->f1c = 1;
         for (i = 0; i < 5; i++) {
             char **src = (char **)((char *)gTheGameManager.m_secondaryMgr + counts[i] * 4 + 0x180);
             total += sets[i];
@@ -2683,7 +2683,7 @@ void cMenuManager::CreateMenu(int type, int a1)
             ((sFigSelV *)item)->Begin(-1, sp, 0.5f, 1, 0, 1);
             ((sFigSelV *)item)->AddMiniFig(rec + 0x324);
             ((sFigSelV *)item)->SetCurrMiniFig(0);
-            *(int *)((char *)item + 0x1c) = 1;
+            ((cMenuItem *)item)->f1c = 1;
         }
         item = GetMenuItem(0xb);
         if (item) {
@@ -2691,14 +2691,14 @@ void cMenuManager::CreateMenu(int type, int a1)
             ((sCarSelV *)item)->Begin(-1, sp, 0.5f, 1, 1, 1);
             ((sCarSelV *)item)->AddCar(rec + 0x20);
             ((sCarSelV *)item)->SetCurrCar(0);
-            *(int *)((char *)item + 0x1c) = 1;
+            ((cMenuItem *)item)->f1c = 1;
         }
         item = GetMenuItem(1);
         if (item) {
             sp.x = 0.4f; sp.y = 0.36f;
             ((sYesNoV *)item)->Begin(0, sp, 1, -1, -1, 0xb8, -1, 0.8f, 0, 1);
-            *(int *)((char *)item + 0x1c) = 1;
-            *(int *)((char *)item + 0x24) = 1;
+            ((cMenuItem *)item)->f1c = 1;
+            ((cMenuItem *)item)->f24 = 1;
         }
         goto TAIL;
     }
@@ -2725,7 +2725,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         sp.x = *(float *)&F(0x1b0);                    // [NAMED GAP 25-pos] x-term of the staged pair
         sp.y = *(float *)&F(0x1b4) + g_f530388;
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, 0x1b, -1, 0.8f, 0, 1);
-        fB = *(float *)((char *)item + 0x34) - *(float *)((char *)item + 0x2c) + g_f5303a0;
+        fB = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f5303a0;
         f44 = fB;                                      // slot +0x44 is the TAIL line-spacing step
         goto TAIL;
     }
@@ -2738,7 +2738,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         sp.x = *(float *)&F(0x1b0);
         sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;   // 0.06 + 0.1 + 0.06 (measured staging)
         ((sDialV *)item)->Begin(0, sp, *(float *)((char *)gpGameData + 0x98), 1, 0.0f);
-        f44 = *(float *)((char *)item + 0x34) - *(float *)((char *)item + 0x2c) + g_f52fa10;
+        f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f52fa10;
         goto TAIL;
     }
     case 0x27: {
@@ -2750,7 +2750,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         sp.x = *(float *)&F(0x1b0);
         sp.y = *(float *)&F(0x1b4) + f40 + f44 + f40;
         ((sDialV *)item)->Begin(0, sp, *(float *)((char *)gpGameData + 0x9c), 2, 0.0f);
-        f44 = *(float *)((char *)item + 0x34) - *(float *)((char *)item + 0x2c) + g_f52fa10;
+        f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f52fa10;
         goto TAIL;
     }
     case 0x28: {
@@ -2768,7 +2768,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         sp.y = *(float *)&F(0x1b4);
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, (id == 0x23a) ? 0x1b : -1,
                                  (id == 0x23a) ? 0x348 : 0x1b, 0.8f, 0, 1);
-        f44 = *(float *)((char *)item + 0x34) - *(float *)((char *)item + 0x2c) + g_f5303a0;
+        f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f5303a0;
         goto TAIL;
     }
     case 0x2a: {
@@ -2786,7 +2786,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         sp.x = *(float *)&F(0x1b0);
         sp.y = *(float *)&F(0x1b4) + f40 + f34 + f30 + g_f52fb1c;
         ((sYesNoV *)item)->Begin(0, sp, 0, -1, -1, 0x1b, -1, 0.8f, 0, 1);
-        f44 = *(float *)((char *)item + 0x34) - *(float *)((char *)item + 0x2c) + g_f5303a0;
+        f44 = ((cMenuItem *)item)->boundsMax.y - ((cMenuItem *)item)->boundsMin.y + g_f5303a0;
         goto TAIL;
     }
     case 0x2b: {
@@ -2818,8 +2818,8 @@ void cMenuManager::CreateMenu(int type, int a1)
                 sp.x = *(float *)&F(0x1b0);
                 sp.y = *(float *)&F(0x1b4) + f40 * g_f52f440 + f34 + f30 + g_f52f3c8;
                 ((sPostRaceV *)item)->Begin(-1, sp);
-                *(int *)((char *)item + 0x1c) = 1;
-                *(int *)((char *)item + 0x24) = 1;
+                ((cMenuItem *)item)->f1c = 1;
+                ((cMenuItem *)item)->f24 = 1;
             }
         }
         // 0x004206c6 is a dead `sub ecx,3 / je / dec ecx` pair -- both arms fall through to the same
