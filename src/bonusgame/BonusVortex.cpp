@@ -170,7 +170,7 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
 {
     char *b = (char *)this;
 
-    if ((*(unsigned *)(b + 8) & 0x800000) == 0) {
+    if ((m_objControl & 0x800000) == 0) {
         // "test01.tga".."test16.tga" -> texB[16]. The digits sit at buffer offsets 0x35/0x36.
         char nameB[] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
         int *pb = texB;
@@ -278,19 +278,19 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
         q += 0x2a0;
     } while (--outer2);
 
-    *(Vector *)(b + 0xc0) = *((cVortexAtomView *)(b + 0x58))->GetSpawnPos();
-    *(float *)(b + 0xc4) -= 3.5f;
+    m_centre = *((cVortexAtomView *)(b + 0x58))->GetSpawnPos();
+    m_centre.y -= 3.5f;
 
-    *(float *)(b + 0xcc) = g_1_530b98;
-    *(int *)(b + 0xd0) = 0;
-    *(int *)(b + 0xd4) = 0;
-    *(int *)(b + 0xd8) = 0;
-    *(int *)(b + 0xdc) = 0;
-    *(int *)(b + 0xe0) = 0;
+    m_scale = g_1_530b98;
+    m_frameTimer = 0.0f;
+    m_frame = 0;
+    m_spinA = 0.0f;
+    m_spinB = 0.0f;
+    m_spinC = 0.0f;
 
     // Seed the five blade angles over [0, 2*PI) from RNG stream a1, inlining the LCG exactly as Random.h
     // documents: state = state*mult + inc, then (state & mask) | bias reinterpreted as a float in [1,2).
-    float *bl = (float *)(b + 0xf4);
+    float *bl = &m_bladeAngle[4];
     int k = 5;
     do {
         float r = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
@@ -300,9 +300,9 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
 
     SwitchVisOnOff(flag);                           // 0x00439b50
     if (flag)
-        *(int *)(b + 0xbc) = 1;
+        m_fbc = 1;
     else
-        *(int *)(b + 0xbc) = 0;
+        m_fbc = 0;
 }
 
 // cBonusVortex::SwitchVisOnOff(int)  (OG 0x00439b50, 0x77 bytes, ends 0x00439bc7 then NINE `90`;
