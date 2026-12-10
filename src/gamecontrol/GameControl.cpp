@@ -591,7 +591,7 @@ void cGameManager::DestroyEverPresentThings(int keep)
 {
     m_menuMgr->ModeShutDown(keep == 0);
     gTheGameManager.m_overlayTextureMgr->RemoveTextBoxTextures();
-    ((cSecondaryManagerView *)m_secondaryMgr)->RemoveSounds();   // view: defined under that name in Secondaries.cpp
+    m_secondaryMgr->RemoveSounds();
     m_specialCharMgr->UnloadTextures();
     m_fontMgr->DestroyFonts(keep != 0);
 }
@@ -611,7 +611,7 @@ void cGameManager::LoadEverPresentThings(int keep)
     m_fontMgr->LoadFonts(keep != 0);
     FixUpFonts();
     m_specialCharMgr->LoadTextures();
-    ((cSecondaryManagerView *)m_secondaryMgr)->LoadSounds(keep);   // view: see DestroyEverPresentThings
+    m_secondaryMgr->LoadSounds(keep);
     gTheGameManager.m_overlayTextureMgr->LoadTextBoxTextures();
     m_menuMgr->ModeInitialise(keep == 0);
 }

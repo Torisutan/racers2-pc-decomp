@@ -960,7 +960,7 @@ void cSecondaryManager::SetSoundQuality()
 }
 
 // ---------------------------------------------------------------------------------------------------
-// cSecondaryManager::RemoveSounds()  (OG 0x004278d0)  -- still spelled cSecondaryManagerView here.
+// cSecondaryManager::RemoveSounds()  (OG 0x004278d0)  -- on the real class since 10.12.2026 (was cSecondaryManagerView).
 //
 // MOVED HERE FROM src/gamecontrol/GameControl.cpp AT t1245. LR2.MAP attests
 // RemoveSounds__17cSecondaryManagerFv in Secondaries.cpp, PS2 .text 0x002A1DC0 immediately after
@@ -980,13 +980,13 @@ void cSecondaryManager::SetSoundQuality()
 //  include/GameControl.h. The first attempt redeclared it and hit C2011 -- compile the
 //  RECIPIENT, not only the donor.)
 
-// cSecondaryManagerView::RemoveSounds()  (OG 0x004278d0, 0x3a bytes) -- stop and clear the 10 cached sound handles
+// cSecondaryManager::RemoveSounds()  (OG 0x004278d0, 0x3a bytes) -- stop and clear the 10 cached sound handles
 // at +0x178 (walked back-to-front). Each non-null handle is stopped through the sound system (slot 15,
 // StopSound) and then nulled. Called by cGameManager::DestroyEverPresentThings.
-void cSecondaryManagerView::RemoveSounds()
+void cSecondaryManager::RemoveSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    cSoundEffect **p = &((cSecondaryManager *)this)->m_sounds[9];   // +0x178, walked down
+    cSoundEffect **p = &m_sounds[9];   // +0x178, walked down
     int i = 10;
     do {
         if (*p != 0) {

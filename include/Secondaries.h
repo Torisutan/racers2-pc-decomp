@@ -90,6 +90,8 @@ struct cSecondaryManager : cObject {
     int  GetButtonPressed(unsigned int mask);                  // 0x00429060 (any of 3 controllers hits mask?)
     int  GetObjectSize();                                      // 0x00427060 (ret 0x4f8, vtable slot 16)
     int  CalculateCheckSum(const void *data, int len);         // 0x00428620 (dead-this)
+    void LoadSounds(int mode);                                // 0x004276e0 (PS2 0x2a1b60) [declared-only]
+    void RemoveSounds();                                      // 0x004278d0 (PS2 0x2a1dc0)
     // LR2.MAP-named members defined in Secondaries.cpp (were TU-local views until 10.12.2026):
     void SetVideoToPlay(const char *video);                   // 0x00429790 (PS2 0x2a5cf0)
     int  GetNumberOfRacersForANormalRace();                   // 0x00428bf0 (PS2 0x2a4a40; dead-this)

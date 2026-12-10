@@ -32,17 +32,7 @@ extern cControlInterface *g_controlInterface;          // 0x0054a330
 // (The former `cMenuManager2` view is gone: GameControl.cpp calls the real cMenuManager, MenuCtor.h.)
 
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr (0x00554488)
-// TU-LOCAL VIEW of the real cSecondaryManager (canonically declared in Secondaries.h), reached from
-// cGameManager at this+0x78. Renamed t653: it used to be called `cSecondaryMgr2`, an INVENTED class
-// name that appears ZERO times in LR2.MAP and which the ledger had adopted as an oracle name. The
-// `View` suffix keeps it from masquerading as a real class. It cannot simply BE cSecondaryManager
-// here: GameControl.cpp already includes Secondaries.h, so a second definition would be a C2011.
-struct cSecondaryManagerView {
-    // [declared-only] since t1245 -- the DEFINITION lives in src/secondaries/Secondaries.cpp,
-    // the file LR2.MAP owns it to. This view keeps the call sites in GameControl.cpp working.
-    void RemoveSounds();                 // 0x004278d0 = cSecondaryManager::RemoveSounds() (PS2 0x002A1DC0)
-    void LoadSounds(int mode);           // 0x004276e0 = cSecondaryManager::LoadSounds(int)
-};
+// (The former cSecondaryManagerView is gone: RemoveSounds / LoadSounds are cSecondaryManager members, Secondaries.h.)
 struct cTextString;   // Overlay.h (only held as a pointer here)
 // cScreenPrint : cObject (vtable 0x005325b8; GetObjectSize = 0x68). PS2 screenprint.cpp derives it from
 // cObject too (InitialiseObject/ShutDownObject chain the cObject bodies). The non-virtual views below keep
