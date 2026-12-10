@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:MenuBox.h", "lead", null, "2026-12-10T06:13:25", "2026-12-10T08:43:25"]
-["src/menu_box/MenuBox.cpp", "lead", "P2 raw cleanup cMenuBox members", "2026-12-10T06:13:21", "2026-12-10T08:43:21"]
