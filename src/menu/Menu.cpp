@@ -12,6 +12,7 @@
 
 #include "MenuCtor.h"   // cMenuManager -- the ONE class definition (layout + every member), shared with MenuCtor.cpp
 #include "Random.h"       // cRandomWrapper::GetRandomWrapper / cRandqUINT32 (league draw in SelectMenuItem)
+#include "DemoMode.h"   // cDemoManager::Sleep 0x00406d60 (gTheGameManager.m_demoMgr)
 #include "StoryControl.h"   // cStoryManager::m_loaded (CreateMenu / SelectMenuItem)
 #include "Foyer.h"   // foyer manager m_committed (CreateMenu / SelectMenuItem)
 #include "GameData.h"     // gpGameData (0x0053e3bc): run-time lock data, settings, saved cars
@@ -1035,11 +1036,9 @@ struct cRaceManager;
 // the VALUE type sPlayerName uses its spine home (PlayerName.h).
 struct cSecCtrlV  { int AreControllersPresent(int n); };  // og 0x00406cd0 (cSecondaryControls; this=*(((char *)g_secondaryManager)+0x78); disasm)
 struct cGameDataV { void SetPlayerName(const sPlayerName &n, int slot); };  // og 0x0040ad30 (sGameData::SetPlayerName; this=gGameData; disasm)
-struct cDemoV     { void Sleep(); };                      // og 0x00406d60 (cDemoManager::Sleep; body-identical PS2 0x351250)
 #include "Secondaries.h"   // cSecondaryManager spine (SaveGame/LoadGame/SetMemoryCardSlot are
                           // attested + already DONE in src/secondaries/Secondaries.cpp)
 struct cLeagueV   { int SetControlsActive(int n); };      // og 0x00416fe0 (cLeagueTracks::SetControlsActive; body-identical PS2 0x335540)
-struct cStoryMgrV { void SetTargetJumpPoint(int n); };    // og 0x00411e90 (cStoryManager; bounded setter this+0x1dec; body-consistent)
 // Was a cTextString view of the same cTextString::SetText id-overload; its `int` return was discarded at both
 // call sites, so the real void-returning method is an exact fit.// og 0x004b3b10 (cTextString::SetText(int,int,float); Ghidra-named)
 struct cTextColV  { void SetColour(void *bgra); };         // og 0x004b3df0 (cTextString::SetColour; stores this+0x20c)
@@ -1098,11 +1097,7 @@ void cMenuManager::SetClipWindow(const sPoint &mn, const sPoint &mx)
         w->SetClipWindow(mn, mx);
 }
 
-extern "C" cSecondaryManager    *gSecMgr;     // cSecondaryManager singleton
-extern "C" cDemoV      *gDemo;       // cDemoManager singleton
 extern "C" cLeagueV    *gLeague;     // cLeagueTracks singleton
-extern "C" cStoryMgrV  *gStoryMgr;   // cStoryManager (SetTargetJumpPoint)
-extern "C" cNetworkControl     *gLobby;      // race lobby [inferred cluster]
 extern "C" cTextString      *gMenuText;   // cTextString message widget (case 0x17)
 extern "C" cTextColV   *gColourText; // cTextString colour target (case 0x1a)
 // The colour value four SetColour calls below used to pass BY RAW ADDRESS (`(void *)0x00561700`) -- an
@@ -1159,29 +1154,29 @@ int cMenuManager::SelectMenuItem()
         switch (item) {
         case 0:
             iVar4 = sc->AreControllersPresent(1);
-            if (iVar4 != 0) { PushMenu(2, -1, 0); gDemo->Sleep(); return ret; }
+            if (iVar4 != 0) { PushMenu(2, -1, 0); gTheGameManager.m_demoMgr->Sleep(); return ret; }
             break;
         case 1:
             iVar4 = sc->AreControllersPresent(3);
-            if (iVar4 != 0) { PushMenu(0x13, -1, 0); gDemo->Sleep(); return ret; }
+            if (iVar4 != 0) { PushMenu(0x13, -1, 0); gTheGameManager.m_demoMgr->Sleep(); return ret; }
             break;
-        case 2: PushMenu(0x18, -1, 0); gDemo->Sleep(); return ret;
-        case 3: PushMenu(5, -1, 0);    gDemo->Sleep(); return ret;
-        case 4: PushMenu(6, -1, 0);    gDemo->Sleep(); return ret;
+        case 2: PushMenu(0x18, -1, 0); gTheGameManager.m_demoMgr->Sleep(); return ret;
+        case 3: PushMenu(5, -1, 0);    gTheGameManager.m_demoMgr->Sleep(); return ret;
+        case 4: PushMenu(6, -1, 0);    gTheGameManager.m_demoMgr->Sleep(); return ret;
         case 5:
             m_unk214 = 0;
             local_80[7] = 0x3f000000;
             local_80[8] = 0x3f000000;
             StartYesNoSubMenu(local_80 + 7, 0, -1, -1, 0x348, 0x1b);
-            gDemo->Sleep();
+            gTheGameManager.m_demoMgr->Sleep();
             return ret;
         default:
-            gDemo->Sleep();
+            gTheGameManager.m_demoMgr->Sleep();
             ret = 0;
             return ret;
         }
         PlayMenuSound(2);
-        gDemo->Sleep();
+        gTheGameManager.m_demoMgr->Sleep();
         ret = 0;
         return ret;
     case 2:
@@ -1234,7 +1229,7 @@ LAB_00420fb7:
         goto LAB_004211f8;
     case 7:
         if (-1 < item) {
-            if (item < 2) { gSecMgr->SetMemoryCardSlot(item + 1); PushMenu(0x2a, -1, 0); return ret; }
+            if (item < 2) { gTheGameManager.m_secondaryMgr->SetMemoryCardSlot(item + 1); PushMenu(0x2a, -1, 0); return ret; }
 LAB_004211f5:
             bVar11 = item == 5;
             goto LAB_004211f8;
@@ -1337,12 +1332,12 @@ switchD_004213b8_caseD_2:
     case 0x16:
         if (-1 < item) {
             if (item < 5) {
-                iVar4 = gLobby->ConnectToServer(item);
+                iVar4 = gTheGameManager.m_networkControl->ConnectToServer(item);
                 if (iVar4 == 0) return ret;
                 PushMenu(0x17, -1, 0);
                 return ret;
             }
-            if (item == 5) { gLobby->StopClient(); goto switchD_004213b8_caseD_5; }
+            if (item == 5) { gTheGameManager.m_networkControl->StopClient(); goto switchD_004213b8_caseD_5; }
         }
         break;
     case 0x17:
@@ -1350,7 +1345,7 @@ switchD_004213b8_caseD_2:
             (gTheGameManager.m_networkControl->m_unk2a84 != 0))
             return ret;
         switch (item) {
-        case 0: gLobby->ServerStartingPreRace(); return ret;
+        case 0: gTheGameManager.m_networkControl->ServerStartingPreRace(); return ret;
         case 1:
             iVar4 = ((cNetHostV *)g_netManager)->IsHosting();
             ((cNetHostV *)g_netManager)->SetHostFlag(iVar4 == 0);
@@ -1363,8 +1358,8 @@ switchD_004213b8_caseD_2:
             SetControlsActive(0);
             return ret;
         case 5:
-            if (gTheGameManager.m_networkControl->m_netMode != 1) { gLobby->StopClient(); PopMenu(1, 1); return ret; }
-            gLobby->StopServer();
+            if (gTheGameManager.m_networkControl->m_netMode != 1) { gTheGameManager.m_networkControl->StopClient(); PopMenu(1, 1); return ret; }
+            gTheGameManager.m_networkControl->StopServer();
             PopMenu(1, 1);
             return ret;
         }
@@ -1678,7 +1673,7 @@ LAB_00421d26:
             }
             if (gpRaceData->m_mode == 2) {
                 if (gTheGameManager.m_networkControl->m_netMode != 1) { PushMenu(0x16, -1, 0); return ret; }
-                iVar4 = gLobby->StartServer();
+                iVar4 = gTheGameManager.m_networkControl->StartServer();
                 if (iVar4 == 0) return ret;
                 PushMenu(0x17, -1, 0);
                 return ret;
@@ -1791,7 +1786,7 @@ LAB_004211ce:
         if (item == 0) {
             iVar4 = GetYesNoValue(0);
             if (iVar4 != 0) {
-                if ((m_saveLoadState != 1) && (m_saveLoadState != 2)) { gSecMgr->SaveGame(); return ret; }
+                if ((m_saveLoadState != 1) && (m_saveLoadState != 2)) { gTheGameManager.m_secondaryMgr->SaveGame(); return ret; }
                 goto LAB_004221ba;
             }
             goto switchD_004213b8_caseD_5;
@@ -1803,7 +1798,7 @@ LAB_004211ce:
             if (iVar4 == 0) { FinishMenuMode(1); return ret; }
             m_saveLoadState = 1;
 LAB_004221ba:
-            gSecMgr->LoadGame();
+            gTheGameManager.m_secondaryMgr->LoadGame();
             return ret;
         }
         break;
@@ -1817,7 +1812,7 @@ LAB_004221ba:
     case 0x2e:
         if (item == 0) {
             iVar4 = GetYesNoValue(0);
-            if (iVar4 != 0) { m_saveLoadState = 4; gSecMgr->SaveGame(); return ret; }
+            if (iVar4 != 0) { m_saveLoadState = 4; gTheGameManager.m_secondaryMgr->SaveGame(); return ret; }
 LAB_004223a5:
             FinishMenu(1);
             m_pendingAction = 4;
@@ -1830,7 +1825,7 @@ LAB_004223a5:
             else if (item == 2) uVar7 = 9;
             else if (item == 3) uVar7 = 0xc;
             else                uVar7 = 10;
-            gStoryMgr->SetTargetJumpPoint(uVar7);
+            gTheGameManager.m_storyMgr->SetTargetJumpPoint(uVar7);
             goto LAB_004223a5;
         }
         break;

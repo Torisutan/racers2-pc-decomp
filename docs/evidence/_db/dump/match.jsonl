@@ -511,6 +511,7 @@
 [4328576, null, "pack", null, null, 74.3, 84.2, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=5, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4328576, "src/menu/Menu.cpp", "pack", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T11:47:58", null]
 [4328752, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu/Menu.cpp:1296 int depth = F(0x198);"]
+[4328752, "src/menu/Menu.cpp", "pack", null, null, 33.8, 2.1, "FLOOR-RAW", "match_function_2", "2026-12-10T17:45:13", null]
 [4335136, null, "base", null, null, 86.8, 87.8, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=8, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4335136, "src/menu/Menu.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T11:50:39", null]
 [4336432, "src/menu/Menu.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu/Menu.cpp:2223 cMenuManager::UpdateLeftRightMenuItems", "2026-11-27T09:05:49", null]
