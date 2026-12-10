@@ -1151,10 +1151,10 @@ int cCarAIObject::UpdateObject(float dt)
     // IMMEDIATE 0, which is what leaves EBX free to hold `notSession2` across the calls below. Hoisting the
     // mobile load above them makes MSVC spend EBX on the zero stores instead and spill the flag to the
     // frame -- a 44-byte frame where the OG has 40.
-    *(unsigned char *)((char *)this + 0x5e) = 0;
-    *(unsigned char *)((char *)this + 0x5f) = 0;
-    *(unsigned char *)((char *)this + 0x5d) = 0;
-    *(unsigned char *)((char *)this + 0x5c) = 0;
+    m_control.m_axis[0] = 0;
+    m_control.m_axis[1] = 0;
+    m_control.m_buttons[1] = 0;
+    m_control.m_buttons[0] = 0;
     // The mode ternary is DUPLICATED into both arms instead of written as one `sess = a ? b : c` local, because
     // that is what the OG does (0x00456100..0x0045611d: arm 1 = `mov edx,[eax+1bc] / mov eax,[edx+68]`, arm 2 =
     // `mov eax,[eax+39c] / mov ecx,[eax+5c] / mov eax,[ecx+68]`, both ending `xor ebx,ebx`, converging on
@@ -1168,20 +1168,20 @@ int cCarAIObject::UpdateObject(float dt)
         notSession2 = (*(int *)(*(char **)(*(char **)(*(char **)((char *)this + 0x58) + 0x39c) + 0x5c) + 0x68) != 2);
 
     // A2 -- while the rage accumulator is armed (@+0x324), decay it and hate everyone when it overruns.
-    if (*(int *)((char *)this + 0x324)) {
-        float rage = dt + *(float *)((char *)this + 0x31c);
-        *(float *)((char *)this + 0x31c) = rage;
-        if (rage > *(float *)((char *)this + 0x320))
+    if (m_i324) {
+        float rage = dt + m_rage;
+        m_rage = rage;
+        if (rage > m_rageLimit)
             MrHatesHatesYouAll();
     }
 
     // B -- wrong-way accumulator.
-    *(float *)((char *)this + 0x2d4) += dt;
+    m_checkpointDt += dt;
 
     // C -- re-aim every 2.0 s: only while the timer has run out, only in the nemesis mode, only when the
     // racer is not in the "locked" session state, and only once per session type.
-    float gate = *(float *)((char *)this + 0x23c) - dt;
-    *(float *)((char *)this + 0x23c) = gate;
+    float gate = m_recoverTimer - dt;
+    m_recoverTimer = gate;
     if (gate < g_zero52f2f0) {
         char *m = *(char **)((char *)this + 0x58);
         int racerState = *(int *)(m + 0x1d8);
@@ -1192,16 +1192,16 @@ int cCarAIObject::UpdateObject(float dt)
                 // backwards, and build the line-of-sight orientation into the quaternion at +0x208.
                 char *node = *(char **)((char *)this + 0x68)
                              + *(int *)((char *)this + 0x6c) * 0x24 + 0xa8;
-                *(Vector *)((char *)this + 0x1fc) = *(Vector *)node;
+                m_spawnPos = *(Vector *)node;
                 dir = *(Vector *)(node + 0xc);
-                if (*(int *)((char *)this + 0x2b0) == 0) {
+                if (m_forwards == 0) {
                     dir.x = -dir.x;
                     dir.y = -dir.y;
                     dir.z = -dir.z;
                 }
                 Vector up(0.0f, 1.0f, 0.0f);    // CreateLineOfSightOri arg 3
                 Vector zero(0.0f, 0.0f, 0.0f);  // its arg 2
-                ((Quaternion *)((char *)this + 0x208))->CreateLineOfSightOri(dir, zero, up, 0);
+                m_spawnOri.CreateLineOfSightOri(dir, zero, up, 0);
             } else {
                 // C1 -- otherwise aim where the mobile is heading; only commit if that heading is
                 // essentially straight up (y > 0.95 after normalising).
@@ -1213,12 +1213,12 @@ int cCarAIObject::UpdateObject(float dt)
                 dir.Normalise();
                 if (dir.y > g_pt95_5321f0) {
                     cCarAIMobile *mob = (cCarAIMobile *)*(char **)((char *)this + 0x58);
-                    *(Vector *)((char *)this + 0x1fc) = mob->GetPosition();
+                    m_spawnPos = mob->GetPosition();
                     *(Quaternion *)((char *)this + 0x208) = *mob->GetOri();
                 }
             }
         }
-        *(float *)((char *)this + 0x23c) = 2.0f;
+        m_recoverTimer = 2.0f;
     }
 
     // D -- on ODD frames, re-project the velocity onto the heading and ask the supervisor for the next
@@ -1249,7 +1249,7 @@ int cCarAIObject::UpdateObject(float dt)
                 ->FindNextPoint((cAISection **)((char *)this + 0x68),
                                 (int *)((char *)this + 0x6c),
                                 mob->GetPosition(), dir,
-                                *(int *)((char *)this + 0x2b0),
+                                m_forwards,
                                 *(int *)((char *)this + 0x2ac),
                                 *(cGeneralMobile **)((char *)this + 0x328));
         }
@@ -1291,7 +1291,7 @@ int cCarAIObject::UpdateObject(float dt)
     // H2 -- every 2250 frames (frame 9) re-decide the direction of travel, then restart the accumulator.
     if (*(int *)((char *)this + 0x1f8) == 9) {
         if (gTheGameManager.m_gameMode == 4)
-            CheckpointTest(*(float *)((char *)this + 0x2d4));
+            CheckpointTest(m_checkpointDt);
         *(int *)((char *)this + 0x2d4) = 0;
     }
 
@@ -1379,7 +1379,7 @@ int cCarAIObject::UpdateObject(float dt)
         *(int *)((char *)this + 0x26c) = 0;
     } else if (*(float *)((char *)this + 0x2d8) <= g_four53207c) {
         unsigned char *flags = (unsigned char *)((char *)this + 0x5d);
-        *(unsigned char *)((char *)this + 0x5e) = 0;
+        m_control.m_axis[0] = 0;
         if (state == 5) {
             *flags &= ~0x02;
             *flags &= ~0x01;
@@ -1427,12 +1427,12 @@ atM:
     if (*(float *)((char *)this + 0x2e8) > g_ten532088) {
         *(int *)((char *)this + 0x2e8) = 0;
         *(int *)((char *)this + 0x2e4) = DAT_005320b4;    // 0.1f as a bit pattern
-        *(unsigned char *)((char *)this + 0x5d) |= 8;
+        m_control.m_buttons[1] |= 8;
     }
     if (*(float *)((char *)this + 0x2e4) > g_zero52f2f0)
         *(float *)((char *)this + 0x2e4) -= dt;
     else
-        *(unsigned char *)((char *)this + 0x5d) &= ~8;
+        m_control.m_buttons[1] &= ~8;
 
     // O -- in story mode, a racer that has lapped the field loses its "locked" flag.
     if (gTheGameManager.m_gameMode == 4) {
@@ -1447,8 +1447,8 @@ atM:
                 char *e = mgr + 0x140 + i * 0x44;
                 if (e != 0 && *(int *)(e + 0x2c) > *(int *)(e + 0x30)) {
                     *(int *)((char *)this + 0x218) = 0;
-                    *(unsigned char *)((char *)this + 0x5d) &= ~0x10;
-                    *(unsigned char *)((char *)this + 0x5d) &= ~8;
+                    m_control.m_buttons[1] &= ~0x10;
+                    m_control.m_buttons[1] &= ~8;
                 }
             }
         }
@@ -1464,10 +1464,10 @@ atM:
         sessFlag = *(int *)(*(char **)(*(char **)(m2 + 0x39c) + 0x5c) + 0xd8);
     if ((((sessFlag & 1) == 1 && *(int *)((char *)this + 0x2c8) != 0) ||
          cEventList::m_bAnyScriptActive != 0)) {
-        *(unsigned char *)((char *)this + 0x5e) = 0;
-        *(unsigned char *)((char *)this + 0x5f) = 0;
-        *(unsigned char *)((char *)this + 0x5c) = 0;
-        *(unsigned char *)((char *)this + 0x5d) = 0;
+        m_control.m_axis[0] = 0;
+        m_control.m_axis[1] = 0;
+        m_control.m_buttons[0] = 0;
+        m_control.m_buttons[1] = 0;
     }
     return 1;
 }
