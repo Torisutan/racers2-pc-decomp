@@ -18,7 +18,7 @@
   },
   "src/car/LegoCar.cpp": {
    "ADDR": 1,
-   "OFFSET": 8
+   "OFFSET": 5
   },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,

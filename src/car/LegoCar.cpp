@@ -536,7 +536,7 @@ void cLegoCar::EnableCar()
     int n = 4;
     do {
         cLegoWheel *w = *pw;
-        if (*(int *)kindDescriptor <= 8)   // descriptor dword[0] = the vehicle-kind enum (U-2)
+        if (kindDescriptor->kindId <= 8)   // descriptor dword[0] = the vehicle-kind enum (U-2)
             UNLIMP_BIT3(w);
         UNLIMP_TAIL(w);
         pw++;
@@ -2423,18 +2423,6 @@ struct cSoundSpawnVT {
 // used as cast targets, exactly like cSoundSpawnVT / cCarSoundObjVT above). Each exists so a vtable SLOT
 // that the retail bytes prove is spelled as a slot instead of a raw [reg+disp].
 
-// One row of g_kindTable53e3c0 at element 209*kind + 0xDB. Every field below is read by THIS body, at
-// the address in its comment; the row is 209 dwords (0x00440C14..0x00440C1F LEA/SHL ladder) and the
-// fields past +0x18 are TODO (rec2 section 9 TODO 1 -- the pointee class of the record is unnamed).
-struct sCarKindDesc {
-    int   kindId;   // +0x00  0x004420A9 `mov ecx,[eax]`; range-tested 2..8 and <=8
-    float f04;      // +0x04  0x004420C1 `fld [eax+4]`
-    int   i08;      // +0x08  0x0044211D `mov eax,[eax+8]` -> stored at wheel+0x298
-    float f0C;      // +0x0C  0x004420CE `fld [eax+0Ch]`
-    float f10;      // +0x10  0x004420E9 `fld [eax+10h]`
-    float f14;      // +0x14  not read by this body
-    float f18;      // +0x18  0x00442117 `fld [eax+18h]`
-};
 
 // The cMobilePhysics SUB-OBJECT at owner+0x58 (secondary MI base -- include/MobilePhysics.h:77, vptr
 // stored by this class ctor at 0x0044092A). Slots 0..7 are filler; the two names are the ATTESTED order
@@ -2515,7 +2503,7 @@ void cLegoCar::InitialiseObject()
 
         // ---- 0x00440BFD..0x00440C2C  pick this car's kind descriptor ----
         int kind = this->racer->m_playerSlot;               // [ebp+000001BCh] -> +0x58, a dword index
-        this->kindDescriptor = &g_kindTable53e3c0[kind * 209 + 0xDB];   // 0x00440C26 -> this+0x1D0
+        this->kindDescriptor = (sCarKindDesc *)&g_kindTable53e3c0[kind * 209 + 0xDB];   // 0x00440C26 -> this+0x1D0
         this->b_248 = 0;                                    // 0x00440C2C
 
         // ---- 0x00440C32..0x00440E33  the four-wheel loop (EBX = 0..3) ----
@@ -3163,13 +3151,13 @@ void cLegoCar::InitialiseObject()
     sCarKindDesc *kd = (sCarKindDesc *) &g_kindTable53e3c0[kind2 * 209 + 0xDB];
     this->f_224 = 0.3f;                                   // 0x00442071
     this->kindDescriptor = kd;                            // 0x0044207D
-    *(Vector *) this->rec_208 = *(Vector *) ((char *) kd + 0x1C);   // 0x00442086..0x00442099 (3 dwords)
+    *(Vector *) this->rec_208 = kd->v1C;   // 0x00442086..0x00442099 (3 dwords)
 
     // ---- 0x0044209C..0x00442355  PHASE 9: the second counted loop (EBX = 0..3) ----
     // `inc ebx / cmp ebx,4 / mov [esp+14h],ebx / jb 0044209C` at 0x00442348..0x00442350, i.e. a
     // bottom-tested four-trip loop like phase 2's, but with the index spilled to a frame slot.
     for (wheelIdx = 0; wheelIdx < 4; wheelIdx++) {
-        sCarKindDesc *d = (sCarKindDesc *) this->kindDescriptor;  // 0x0044209C, one load per iteration
+        sCarKindDesc *d = this->kindDescriptor;  // 0x0044209C, one load per iteration
         cLegoWheel *wheel = this->wheels[wheelIdx];            // 0x004420A2 `[ebp+ebx*4+1C0h]`
         int n = d->kindId;                                        // 0x004420A9
         float u, v;
@@ -3250,7 +3238,7 @@ void cLegoCar::InitialiseObject()
         // shadow volumes are on. Retail keeps the constant 1 in EDI (0x0044223D / 0x004422B1) and
         // compares against it; the descriptor count is RE-READ from +0x1D0 (0x004422BC), not cached.
         if (bodyRan == 1) {
-            if (*(int *) this->kindDescriptor <= 8) {
+            if (this->kindDescriptor->kindId <= 8) {
                 if (((cRendererVT *) gpRenderer)->UsesShadowVolumes() == 1) {   // 0x004422CF +0x190
                     wheel->m_renderObject
                         ->SetShadowable(1, 0, 1);         // 0x004422E0 -> 0x004AA260
@@ -3270,7 +3258,7 @@ void cLegoCar::InitialiseObject()
         // Both arms merge into the SAME tail at 0x00442340 (`or eax,2000000h` + store).
         wheel->m_physGroup = -4;                     // 0x00442304
         unsigned int wf = wheel->m_objControl;   // 0x00442319
-        if (*(int *) this->kindDescriptor > 8) {          // 0x0044230E..0x0044231C, re-read
+        if (this->kindDescriptor->kindId > 8) {          // 0x0044230E..0x0044231C, re-read
             if ((wf & 8u) == 0) {                         // 0x0044232D..0x00442335
                 wf |= 8u;
                 wheel->m_objControl = wf;    // 0x0044233B

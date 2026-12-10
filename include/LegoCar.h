@@ -35,6 +35,21 @@ struct sInitLegoCar : sInitCar {
 };
 typedef char _chk_sInitLegoCar_inertia[((unsigned)&((sInitLegoCar *)0)->mobilePhysics.inertia == 0x60) ? 1 : -1];
 typedef char _chk_sInitLegoCar_racer[((unsigned)&((sInitLegoCar *)0)->m_racer == 0x104) ? 1 : -1];
+// MOVED from src/car/LegoCar.cpp 2026-12-10. One row of g_kindTable53e3c0 at element 209*kind + 0xDB
+// (= gpRaceData->m_players[kind].m_wheelData, see journal lc-kindtable-is-racedata). Every field below is read by THIS body, at
+// the address in its comment; the row is 209 dwords (0x00440C14..0x00440C1F LEA/SHL ladder) and the
+// fields past +0x18 are TODO (rec2 section 9 TODO 1 -- the pointee class of the record is unnamed).
+struct sCarKindDesc {
+    int   kindId;   // +0x00  0x004420A9 `mov ecx,[eax]`; range-tested 2..8 and <=8
+    float f04;      // +0x04  0x004420C1 `fld [eax+4]`
+    int   i08;      // +0x08  0x0044211D `mov eax,[eax+8]` -> stored at wheel+0x298
+    float f0C;      // +0x0C  0x004420CE `fld [eax+0Ch]`
+    float f10;      // +0x10  0x004420E9 `fld [eax+10h]`
+    float f14;      // +0x14  not read by this body
+    float f18;      // +0x18  0x00442117 `fld [eax+18h]`
+    Vector v1C;     // +0x1C  0x00442086..0x00442099 copied whole into cLegoCar::rec_208
+};   // 0x28 = the PS2 WheelData stride (sRacePlayerRecord::m_wheelData, SetRaceData)
+
 struct cLegoCar : cCar {
     // TABLE A APPLIED 2026-10-17 (spine-apply-legocar-csea-lay3) from
     // docs/evidence/_audit/layout-legocar-csea-lay3-2026-10-17.md. Extent is PROVEN, not assumed:
@@ -69,7 +84,7 @@ struct cLegoCar : cCar {
     cLegoRacer *racer;             // +0x1bc cLegoRacer* from init+0x104 (0x004408b6); HIGH, and this header
                                   // already relies on "the racer is at +0x1bc"
     struct cLegoWheel *wheels[4]; // +0x1c0..+0x1cc wheel[0..3]; 4-step walks 0x004443c3 / 0x00444481 / 0x004425b1
-    void *kindDescriptor;         // +0x1d0 per-vehicle-kind descriptor whose dword[0] is a small enum;
+    sCarKindDesc *kindDescriptor; // +0x1d0 per-vehicle-kind descriptor whose dword[0] is a small enum;
                                   // the descriptor CLASS is TODO (U-2). MED shape / LOW identity.
     sPhysicalSurfaceProps *m_surfaceProps; // +0x1d4 InitialiseObject points at racer->m_surfaceFX
     int   m_groundedWheels;       // +0x1d8 computed by SendThatCarToTheFudgeFactory
