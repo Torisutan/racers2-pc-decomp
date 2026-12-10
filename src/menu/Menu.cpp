@@ -2321,7 +2321,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                                          // MSVC6 hoist the guard test to entry (insn #0, ahead of
                                          // `sub esp,0F4h`), and the atexit registration 0x00519f5e
                                          // belongs to this arm.
-                int np = *(int *)((char *)gTheGameManager.m_secondaryMgr + 0x4bc);
+                int np = gTheGameManager.m_secondaryMgr->m_i4bc;
                 if (np <= 1) { ST(3, -1); goto TAIL; }
                 int k = 0;   // [TODO 0a-scan] e7fe..e876 scan predicate untranscribed
                 float inv = 1.0f / (float)(np - 1);

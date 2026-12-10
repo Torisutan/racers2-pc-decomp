@@ -77,7 +77,10 @@ struct cSecondaryManager : cObject {
     int  m_memoryCardSlot;       // +0x240
     char _pad244[0x250 - 0x244]; // +0x244
     int  m_memCardResult;        // +0x250 cleared by CheckMemCardSpace
-    char _pad254[0x4d0 - 0x254]; // +0x254
+    char _pad254[0x4bc - 0x254]; // +0x254
+    int  m_i4bc;                 // +0x4bc  read by cMenuManager::CreateMenu case 0x0a as the slider's entry count
+                                 //         (<= 1 skips the slider; steps are 1/(n-1)) [meaning TODO]
+    char _pad4c0[0x4d0 - 0x4c0]; // +0x4c0
     void *m_languageBlock;       // +0x4d0 allocated localisation block
     int   m_languageStrings[9];  // +0x4d4 per-language string handles (end = 0x4f8 = GetObjectSize)
 
