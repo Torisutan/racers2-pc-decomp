@@ -141,7 +141,6 @@ int cObjectList::GetNumWorldCameras()
 // deliberate convention. Only the file changed here.
 
 #include "Object.h"   // cObject + IsVisible() 0x004aa540 -- ObjectList.h only forward-declares it
-struct cCamRenderObjVT { virtual void Slot0(); virtual void Slot1(); };
 
 // cObject::objSlot12()  (OG 0x004aa790, 0x1d = 13 insns, no padding -- pc_size CONFIRMED by byte
 // accounting; vtable slot 12 = Render).
@@ -165,7 +164,7 @@ struct cCamRenderObjVT { virtual void Slot0(); virtual void Slot1(); };
 void cObject::objSlot12()
 {
     if (m_renderObject != 0 && IsVisible())
-        ((cCamRenderObjVT *)m_renderObject)->Slot1();
+        m_renderObject->Render();
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -183,18 +182,12 @@ void cObject::objSlot12()
 // (0x004aa530) moved to the cObject spine -- it is attested as cObject::DeleteRenderObject") -- the
 // name was fixed there and the FILE was not. A fact written where nothing joins on it is only stored.
 
-// Slot-0 (??_G scalar-deleting dtor) view of the owned render object, for the `delete`-style vcall.
-// Kept SEPARATE from cCamRenderObjVT above: that view pins slot 1, this one pins slot 0 with a
-// different signature, and collapsing them would put a placeholder name on a slot neither needs.
-struct cRenderObjDel { virtual void ScalarDtor(int flag); };   // vtable[0] (+0)
 
 // cObject::DeleteRenderObject()  (OG 0x004aa530, 0xe bytes) -- delete the owned render object @+0x48
 // (if any) through its scalar-deleting dtor (vtable slot 0, flag 1).
 void cObject::DeleteRenderObject()
 {
-    cRenderObjDel *r = (cRenderObjDel *)m_renderObject;
-    if (r != 0)
-        r->ScalarDtor(1);
+    delete m_renderObject;   // virtual ~cRenderObject: null-checked ??_G call, flag 1
 }
 
 // PC 0x004aa730; outlined culling body in the IsVisible compiland.

@@ -6,9 +6,6 @@
 #include "Models.h"         // cModel (m_detailLevels / m_detailCount, RenderDirectly 0x004a7510) + cDetailLevel
 #include "RenderGroup.h"    // cRenderGroup (0x3c stride, draw flags f6)
 
-// cRenderObject's vtable SLOT 1 is the actual draw. cRenderObject declares no virtuals (adding one
-// would change its layout for every owner), so the dispatch goes through a .cpp-local view.
-struct cRenderObjVT { virtual void Slot0(); virtual void Slot1(); };
 
 // cLegoBrickObject::Render()  (OG 0x00403bf0, 0x113 -- pc_size CORRECTED in 28k from a wrong 0x15d;
 // vtable 0x0052f368 slot 12) -- the WIREFRAME-FADE pass. Decoded 28k, written 28l.
@@ -84,10 +81,10 @@ void cLegoBrickObject::Render()
 
         ro->m_fadeAmount = 0.5f;
         ro->SetPosition(t);
-        ((cRenderObjVT *)ro)->Slot1();
+        ro->Render();
     } else {
         ro->m_fadeAmount = 0.0f;
-        ((cRenderObjVT *)ro)->Slot1();
+        ro->Render();
     }
 }
 
