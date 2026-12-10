@@ -142,13 +142,7 @@ void cWaterSheet::Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd)
 // encoding is `68 a8 03 00 00`, the imm32 form, because 0x3a8 does not fit the SIGN-EXTENDED `6a imm8`
 // range at all (37h).
 // ---- TU-local views + globals for cWaterSheet::Render ---------------------------------------
-// 0x00679ef0 is gCurrentCamera. NOT a guess and NOT address-named any more: include/CullingPlanes.h
-// already identifies it -- it records the plane block as living at cam+0x270 with the end pointer at
-// cam+0x300, and this function reaches its culling planes at exactly +0x270 and its viewpoint at +0x58.
-// That header also explains why it is re-declared per TU rather than shared: gCurrentCamera is declared
-// with a DIFFERENT pointer type in nearly every TU that touches it (cCamera* in Camera.cpp, void* in
-// GenMobile.cpp), so a shared declaration would collide. Water.cpp keeps its own, as the header advises.
-extern char *gCurrentCamera;   // *(char **)0x00679ef0
+#include "Camera.h"   // gCurrentCamera (cCamera*, 0x00679ef0): m_cullingPlanes @+0x270, cMobilePhysics @+0x58
 
 // 0x004aa730 -- RESOLVED 2026-09-02 (tick 178). Tick 177 left this address-named because the oracle has
 // two methods with the identical signature, cCullingPlanes::IsSphereClipped and
@@ -159,12 +153,6 @@ extern char *gCurrentCamera;   // *(char **)0x00679ef0
 // src/models/Models.cpp, the oracle owner TU.
 #include "CullingPlanes.h"
 
-// The viewpoint at scene-root +0x58: slot 5 (vtable +0x14) returns its position, read as three floats.
-struct cWaterViewpoint {
-    virtual void v00() {}
-    virtual void v01() {} virtual void v02() {} virtual void v03() {} virtual void v04() {}
-    virtual float *GetPos();                       // slot 5 (+0x14)
-};
 
 // cWaterSheet's OWN vtable, so Render can reach slot 13 the way the OG does -- through the vtable, not
 // as a direct call. cWaterSheet in Water.h declares no virtuals, so this view supplies the dispatch.
@@ -203,7 +191,7 @@ void cWaterSheet::Render()
     // store. The local is kept because it names the value honestly; the 4-byte frame gap
     // (OG `sub esp,20` vs ours 16) is very likely the same missing piece. Do not re-try the plain
     // `= vis` form; try shapes where the tested value and the stored value are not provably equal.
-    int vis = ((cCullingPlanes *)(gCurrentCamera + 0x270))->IsSphereInside(&m_centre, d);
+    int vis = gCurrentCamera->m_cullingPlanes.IsSphereInside(&m_centre, d);
     if (vis == 1) {
         // DESCRIBE THE DATA (t179 lever): +0x208 is a Vector, and the OG COPIES IT WHOLE -- its frame is
         // 20 bytes for five slots {radius/thr, ratio, x, y, z}, where the three components are ONE
@@ -213,14 +201,14 @@ void cWaterSheet::Render()
         Vector v = m_centre;
         m_visible = vis;
         d = 2.0f;
-        float *cam = ((cWaterViewpoint *)(gCurrentCamera + 0x58))->GetPos();
+        Vector *cam = gCurrentCamera->GetPosition();   // cMobilePhysics slot 5
         // FALSIFIED 2026-09-02 (tick 182): subtracting IN PLACE into v -- to try to reproduce the OG's
         // non-popping `fst dword ptr [esp+24]`, a DEAD store into v.z's own slot -- was COMPLETELY INERT.
         // Identical 54.8% and an identical DIFF COMPOSITION. VC6 elides the dead stores, so writing the
         // deltas back into the Vector is not where that `fst` comes from. Do not re-try.
-        float dx = v.x - cam[0];
-        float dy = v.y - cam[1];
-        float dz = v.z - cam[2];
+        float dx = v.x - cam->x;
+        float dy = v.y - cam->y;
+        float dz = v.z - cam->z;
         float ratio = (float)sqrt(dx * dx + dy * dy + dz * dz) / m_radius;
         // FALSIFIED 2026-09-02 (tick 183): modelling the OG's `mov edx,3` as a DEAD INITIALISER -- a `lod`
         // seeded to 3, a SEPARATE loop counter in ecx, and `lod = counter` afterwards, which is exactly
