@@ -1063,22 +1063,17 @@ cCarShellManager::~cCarShellManager()
 // three times here; `this` is what gets spilled to a stack slot instead (esi is reused as the counter).
 void cCarShellManager::SetBricks(cLegoCarBrick **bricks, int count)
 {
-    // INERT, MEASURED 17w: spelling every access as `(char *)this + K` instead of through this `b` local
-    // changes NOTHING (60.4% / 32.1% / CF 100.0% either way, to the decimal). The OG's extra 4 frame bytes
-    // are a spill slot for `this`, and the local is not what decides whether that spill happens.
-    char *b = (char *)this;
-
-    *(int *)b = count + 1;
-    *(void **)(b + 0x4) = ::operator new((count + 1) * 4);
+    m_numObjects = count + 1;
+    m_objects = (cCollisionObject **)::operator new((count + 1) * 4);
     // The trailing slot holds the car's own collision object, not a brick's.
-    *(void **)(*(char **)(b + 0x4) + count * 4) = *(void **)(b + 0x10);
+    m_objects[count] = m_shellObj;
 
     for (int i = 0; i < count; i++) {
         cCSMMatrix ori;
         ori = bricks[i]->GetInitOrientation();
-        ((cCSMCollisionSys *)pCollisionSystem)->PlaceShell(*(void **)((char *)bricks[i] + 0x60),
+        ((cCSMCollisionSys *)pCollisionSystem)->PlaceShell(bricks[i]->m_collObj,
                                       bricks[i]->GetInitPosition(), &ori, 1);
-        *(void **)(*(char **)(b + 0x4) + i * 4) = *(void **)((char *)bricks[i] + 0x60);
+        m_objects[i] = bricks[i]->m_collObj;
     }
 }
 
