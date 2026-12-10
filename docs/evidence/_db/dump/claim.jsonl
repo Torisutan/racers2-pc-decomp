@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/effects/Sparkles.cpp", "lead", "P2 raw cleanup", "2026-12-10T07:00:01", "2026-12-10T09:30:01"]
+["src/parser/ScriptParsing.cpp", "lead", "P2 raw cleanup", "2026-12-10T07:00:05", "2026-12-10T09:30:05"]
