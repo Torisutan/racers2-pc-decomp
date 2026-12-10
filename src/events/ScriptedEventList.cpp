@@ -62,7 +62,7 @@ int   cEventList::m_numLoaded;
 char *cEventList::m_pBuffer;
 char *cEventList::m_pCurrent;
 char *cEventList::m_pEnd;
-int   cEventList::m_TimeStamp;
+float cEventList::m_TimeStamp;
 char  cEventList::m_Keyword[0x40];
 
 // Event objects in the collected-event array @+0x5b8: ShutDownObject fires vtable slot 2 (byte 8) then deletes each.

@@ -57,11 +57,8 @@ void cEventList::__NewEvent(void *ev)
     eventCount++;
 }
 
-// cEventList::m_TimeStamp (0x00572f90) holds a FLOAT (KeywordTime writes it via fstp), but the event
-// handlers bit-copy it into their init blocks as a plain dword (int copy, matching the OG).
-
 // 8-byte init block handed to the event constructors: { owner cEventList*, timestamp }.
-struct sEventInit { cEventList *owner; int time; };
+struct sEventInit { cEventList *owner; float time; };
 
 // A keyword event object (0x10 bytes; vtable @0x5333dc). operator new + ctor live in the 0x48---- TU.
 struct sScriptEventA {
@@ -120,7 +117,7 @@ struct sScriptEventShake { char data[0x10]; sScriptEventShake(sEventInit *); };
 // cEventList::KeywordFade  (OG FUN_0047dd70, 0x0047dd70, 0x54 bytes; FADE effect).
 void cEventList::KeywordFade()
 {
-    struct { cEventList *owner; int time; int keyword; } init;
+    struct { cEventList *owner; float time; int keyword; } init;
     init.owner = this;
     init.time = cEventList::m_TimeStamp;
     init.keyword = GetValue(7);
@@ -179,7 +176,7 @@ void cEventList::GetVector(float *out)
 // Set the current event timestamp from the next token.
 void cEventList::KeywordTime()
 {
-    *(float *)&cEventList::m_TimeStamp = (float)GetFloat();
+    cEventList::m_TimeStamp = (float)GetFloat();
 }
 
 // A 24-byte name value (ctors in the 0x4a---- TU): default zeroes it, char* copies a string in.
@@ -212,7 +209,7 @@ void cEventList::KeywordSound()
         int j = 0;
         while (entry->name[j] == name.d[j]) {
             if (name.d[j] == '\0' || ++j >= 0x18) {
-                struct { cEventList *owner; int time; int index; } init;
+                struct { cEventList *owner; float time; int index; } init;
                 init.owner = this;
                 init.time = cEventList::m_TimeStamp;
                 init.index = i;
@@ -227,7 +224,7 @@ void cEventList::KeywordSound()
 // $subtitle event init block (matches ctor FUN_00480880's reads): owner,time,keyword, embedded name, float.
 struct sSubtitleInit {
     cEventList *owner;   // @0x00
-    int         time;    // @0x04
+    float       time;    // @0x04
     int         keyword; // @0x08
     sName       name;    // @0x0c (24 bytes)
     float       f;       // @0x24
@@ -270,7 +267,7 @@ struct sScriptEventSmoke { char data[0x14]; sScriptEventSmoke(void *); };
 // cEventList::KeywordSmoke  (OG FUN_0047de20, 0x0047de20, 0x54 bytes; SMOKE effect).
 void cEventList::KeywordSmoke()
 {
-    struct { cEventList *owner; int time; int val; } init;
+    struct { cEventList *owner; float time; int val; } init;
     init.owner = this;
     init.time = cEventList::m_TimeStamp;
     init.val = ScriptReadName(1);
@@ -284,7 +281,7 @@ struct sScriptEventRenderSleep { char data[0x18]; sScriptEventRenderSleep(void *
 // cEventList::KeywordSpinner  (OG FUN_0047de80, 0x0047de80, 0x5e bytes; $spinner, Build case 0x22).
 void cEventList::KeywordSpinner()
 {
-    struct { cEventList *owner; int time; int name; float f; } init;
+    struct { cEventList *owner; float time; int name; float f; } init;
     init.owner = this;
     init.time = cEventList::m_TimeStamp;
     init.name = ScriptReadName(1);
@@ -295,7 +292,7 @@ void cEventList::KeywordSpinner()
 // cEventList::KeywordRenderSleep  (OG FUN_0047e080, 0x0047e080, 0x5e bytes; $rendersleep, case 0x28).
 void cEventList::KeywordRenderSleep()
 {
-    struct { cEventList *owner; int time; int name; int val; } init;
+    struct { cEventList *owner; float time; int name; int val; } init;
     init.time = cEventList::m_TimeStamp;
     init.owner = this;
     init.name = ScriptReadName(1);
@@ -307,7 +304,7 @@ void cEventList::KeywordRenderSleep()
 // Reads a sub-keyword (category 8), builds a 0x14-byte jibber event {time, keyword}, appends it.
 void cEventList::KeywordJibber()
 {
-    struct { cEventList *owner; int time; int keyword; } init;
+    struct { cEventList *owner; float time; int keyword; } init;
     init.time = cEventList::m_TimeStamp;
     init.owner = this;
     init.keyword = GetValue(8);
@@ -355,7 +352,7 @@ void cEventList::Build()
     f.Read(cEventList::m_pBuffer, size, 1);                 // FUN_004a2290
     cEventList::m_pEnd = cEventList::m_pBuffer + size - 1;
     cEventList::m_pCurrent = cEventList::m_pBuffer;
-    cEventList::m_TimeStamp = 0;
+    cEventList::m_TimeStamp = 0.0f;
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
     while (cEventList::m_Keyword[0] != '\0') {
         switch (ValueForKey(1)) {

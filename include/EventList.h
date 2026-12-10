@@ -79,8 +79,7 @@ struct cEventList : cObject {
     static char *m_pBuffer;                // 0x00572f84  whole script file (Build allocates/frees)
     static char *m_pCurrent;               // 0x00572f88  read cursor
     static char *m_pEnd;                   // 0x00572f8c  end of buffer
-    static int   m_TimeStamp;              // 0x00572f90  current event time: FLOAT bits (KeywordTime fstp), but the
-                                           //             handlers copy it as a dword, so it stays int-typed
+    static float m_TimeStamp;              // 0x00572f90  current event time (KeywordTime fstp; float is copied by dword moves)
     static char  m_Keyword[0x40];          // 0x00572f28  current token (PS2 0x004836c0, 64 B; ValueForKey's strcmp key)
 
     // --- runtime (Scripted Event List.cpp) ---
