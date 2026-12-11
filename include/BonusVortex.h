@@ -19,11 +19,14 @@
 #include "RenderQuad.h" // sRenderQuad (the two quad banks)
 extern cRenderer *gpRenderer;                // *(cRenderer**)0x00549dfc
 
-// sInitBonusVortex — the spawn descriptor handed to the ctor (only +0xdc is read: a lifetime/param field).
-struct sInitBonusVortex {
-    char pad[0xdc];
+// sInitBonusVortex -- the spawn descriptor handed to the ctor. Its first 0xdc bytes are exactly an
+// sInitGeneralStatic (cGeneralStatic(eObjType, sInitGeneralStatic*) is the base ctor) [inferred: base, not member];
+// only +0xdc is read on PC (a lifetime/param field).
+#include "InitGeneralStatic.h"   // sInitGeneralStatic (0xdc)
+struct sInitBonusVortex : sInitGeneralStatic {
     int  fdc;                                // +0xdc
 };
+typedef char _chk_sInitBonusVortex_fdc[((unsigned)&((sInitBonusVortex *)0)->fdc == 0xdc) ? 1 : -1];
 
 #include "LegoBricks.h"                      // cGeneralStatic spine (cObject @+0 0x58 + cAtomPhysics @+0x58; sizeof 0xb4)
 
