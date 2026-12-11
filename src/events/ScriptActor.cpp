@@ -51,36 +51,9 @@ struct sScriptActorInitBlock {
         : control(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), init(control.word, nameA, nameB) {}
 };
 
-// Sized + placeholder-virtual view of cSplineSkeleton, needed so the new-expression below emits the OG
-// shape: operator new(0xc0) (pushed at 0x0047c119) with the MSVC test/jz null path, then the virtual
-// InitialiseObject as `call [vptr+0x10]` (slot 4 read off the vtable at 0x00536a54 = 0x004d6350).
-struct cSplineSkeletonNew {
-    char _pad[0xc0 - 4];                                     // +0x04..+0xBF (the vptr occupies +0x00)
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void InitialiseObject();                          // slot 4 (+0x10) == 0x004d6350
-    cSplineSkeletonNew(sInitSplineSkeleton *init);            // 0x004d62b0 [declared-only; eObjType-7 ctor]
-};
-
-// The two flag dwords Initialise pokes on the new object. +0x08 takes an UNGUARDED `or 0x400000`
-// (0x0047c164) and a GUARDED single-bit set of bit 2 (0x0047c17e -- `and ecx,4 / cmp cl,4 / jz`, MSVC
-// canonical 1-bit bitfield store); +0x9C takes an unguarded `and ~2` (0x0047c16f). Two views because the
-// same dword is written both as a plain int and as a bitfield.
-struct cSplineSkeletonState {
-    void         *vptr;         // +0x00
-    char          pad04[4];
-    unsigned int  word08;       // +0x08
-    char          pad0C[0x9C - 0x0C];
-    unsigned int  word9C;       // +0x9C
-};
-struct cSplineSkeletonBits {
-    void         *vptr;         // +0x00
-    char          pad04[4];
-    unsigned int  low2 : 2;     // +0x08 bits 0..1
-    unsigned int  bit2 : 1;     // +0x08 bit 2 -- the guarded write
-    unsigned int  rest : 29;
-    char          pad0C[0x9C - 0x0C];
-    unsigned int  word9C;       // +0x9C
-};
+// The spline skeleton is the real cSplineSkeleton (SplineSkeleton.h): new(0xc0) + its ctor, then the virtual
+// InitialiseObject (slot 4). +0x08 takes an UNGUARDED `or 0x400000` and a GUARDED bit-2 set (the
+// m_control.sleepUpdate bitfield store); +0x9c (m_flags) an `and ~2`. (Three views retired 2026-12-11.)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
@@ -95,14 +68,13 @@ void cScriptActor::Initialise()
 {
     sScriptActorInitBlock block("NoName", "");   // 0x0053e178 / 0x00553888; control packs to 0x0000000A
 
-    cSplineSkeletonNew *skel = new cSplineSkeletonNew(&block.init);
-    m_splineSkeleton = (cSplineSkeleton *)skel;
+    cSplineSkeleton *skel = new cSplineSkeleton(&block.init);
+    m_splineSkeleton = skel;
     skel->InitialiseObject();
 
-    cSplineSkeletonState *st = (cSplineSkeletonState *)skel;
-    st->word08 |= 0x400000;
-    st->word9C &= ~2;
-    ((cSplineSkeletonBits *)skel)->bit2 = 1;
+    skel->m_objControl |= 0x400000;
+    skel->m_flags &= ~2;
+    skel->m_control.sleepUpdate = 1;
 
     if (m_actorType != 0)
         m_skeleton = cActorFactory::Instance()->NewActor(m_actorType);
@@ -180,7 +152,7 @@ void cScriptActor::StartScript()
     m_skeleton->HeadOverride(0);
 
     m_linked = 0;
-    unsigned int *pflags = &((cSplineSkeletonState *)m_splineSkeleton)->word08;
+    unsigned int *pflags = &m_splineSkeleton->m_objControl;
     if ((*pflags & 4) != 0)
         *pflags = *pflags & 0xfffffffb;
 }
@@ -308,7 +280,7 @@ void cScriptActor::EndScript()
     am->SetManualSpeed(0, m_manualSpeed0);   // raw-dword setter (see SetNextAnim note)
     am->SetManualSpeed(1, m_manualSpeed1);
 
-    unsigned int *pflags = &((cSplineSkeletonState *)m_splineSkeleton)->word08;
+    unsigned int *pflags = &m_splineSkeleton->m_objControl;
     if ((*pflags & 4) != 4)
         *pflags |= 4;
 }
