@@ -315,7 +315,7 @@ struct sInitGeneralMobile;
 struct cBoulderObject : cGeneralMobile {
     cBoulderObject(eObjType type, sInitGeneralMobile *init); // 0x00473ab0
     virtual void objSlot12(); // Render, PC 0x00472d60 / PS2 0x002ee670
-    virtual void objSlot13(int); // RenderDirectly, PC 0x00472e20
+    virtual void RenderDirectly(void *ctx); // PC 0x00472e20
     float m_fadeTimer;        // +0x180 [inferred], reset by SmokingDebris::Reinitialise
     float m_fadeAmount;       // +0x184 [inferred], Render passes it to the render object
 };

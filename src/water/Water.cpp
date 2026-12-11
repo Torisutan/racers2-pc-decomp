@@ -146,15 +146,6 @@ void cWaterSheet::Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd)
 #include "CullingPlanes.h"
 
 
-// cWaterSheet's OWN vtable, so Render can reach slot 13 the way the OG does -- through the vtable, not
-// as a direct call. cWaterSheet in Water.h declares no virtuals, so this view supplies the dispatch.
-struct cWaterSelfView {
-    virtual void v00() {}
-    virtual void v01() {} virtual void v02() {} virtual void v03() {} virtual void v04() {}
-    virtual void v05() {} virtual void v06() {} virtual void v07() {} virtual void v08() {}
-    virtual void v09() {} virtual void v10() {} virtual void v11() {} virtual void v12() {}
-    virtual void vslot13(void *ctx);               // +0x34 -- RenderDirectly
-};
 
 extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
@@ -229,7 +220,7 @@ void cWaterSheet::Render()
         m_renderGroup->f2 = (unsigned short)m_lodCountB[m_lod];
         m_renderGroup->f10 = (cPrimitiveBuffer *)m_buffers[m_lod];
         if (m_sorted == 0) {
-            ((cWaterSelfView *)this)->vslot13(0);
+            RenderDirectly(0);   // cObject slot 13 (virtual) -- the OG dispatches through the vtable
             return;
         }
     }

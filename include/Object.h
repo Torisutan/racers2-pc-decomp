@@ -90,7 +90,7 @@ struct cObject {
     // `Render` would force the same rename on cGeneralMobileFadable's override (GenMobile.h:90 /
     // GenMobile.cpp:124), changing that function's MANGLED LABEL and invalidating its golden.
     virtual void objSlot12();                      // slot 12  0x004aa790 (Render)
-    virtual void objSlot13(int) {}                 // slot 13  0x00403930 `ret 4`
+    virtual void RenderDirectly(void *ctx) {}      // slot 13  0x00403930 `ret 4` (PS2 RenderDirectly__7cObjectFPv)
     virtual int  objSlot14() { return 0; }         // slot 14  0x00403910
     // slot 15 = ProcessMessage(String24&, void*). NAMED 30.11.2026: cLegoCar's primary vtable 0x00531604
     // holds 0x004439f0 (byte-matched cLegoCar::ProcessMessage, PS2 ProcessMessage__8cLegoCarFR8String24Pv)

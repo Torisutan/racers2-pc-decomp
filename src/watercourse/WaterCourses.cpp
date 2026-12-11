@@ -7,7 +7,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 extern void  operator delete(void *p);   // 0x004a41b0
 extern cRenderer *gpRenderer;             // *(cRenderer**)0x00549dfc
-#include "Object.h"   // cObject::objSlot13(int) -- vtable slot 13 at +0x34
+#include "Object.h"   // cObject::RenderDirectly(void*) -- vtable slot 13 at +0x34
 
 // cWaterCourse::Render()  (OG 0x00501230, 0x3e = 30 insns, no padding -- pc_size CONFIRMED by byte
 // accounting; vtable slot 2). Owner "Water Courses.cpp", read from the row rather than assumed.
@@ -27,7 +27,7 @@ extern cRenderer *gpRenderer;             // *(cRenderer**)0x00549dfc
 void cWaterCourse::Render()
 {
     if (m_batched == 0) {
-        ((cObject *)this)->objSlot13(0);
+        ((cObject *)this)->RenderDirectly(0);
     } else {
         sRenderContext *dev = gpRenderer->device;
         dev->DrawBatch(5, 0, this, (dev->field1c - 2) << dev->field14);
