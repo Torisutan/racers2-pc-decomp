@@ -27,23 +27,17 @@ struct cControllerElement2 {
 
 // ---- cGameController (0x2124-byte joystick wrapper) ----
 // A thin derived class over a polymorphic base (vtable 0x536ed4 base, 0x536e70 derived): the ctor stores
-// BOTH vptrs, which is plain MSVC order for real classes -- base mem-init (field4 = 0) + base vptr, then the
+// BOTH vptrs, which is plain MSVC order for real classes -- base mem-init (enabled = 0) + base vptr, then the
 // derived members (the two element arrays, the five zeroed fields in declaration order), then the derived
-// vptr, then the body (state = 3). The element-ctor calls keep the base vptr store alive.
-// Base class name and its virtual slots are [inferred]; Init vcalls slot 8 (+0x20).
-struct cGameControllerBase {
-    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
-    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
-    virtual void Slot8();                 // +0x20  (Init calls it when re-initialising an acquired device)
-    int                  field4;        // +0x0004
-    int                  state;         // +0x0008  (=3)
-    char                 pad0c[0x80];   // +0x000c..0x008b
+// vptr, then the body (type = 3). The element-ctor calls keep the base vptr store alive.
+// The base is cInputDevice (InputDevice.h): its vtable 0x536ed4 has _purecall in slots 0..3 and the default
+// stubs after, and Init's slot-8 vcall (+0x20) is cInputDevice::Shutdown.
+#include "InputDevice.h"
+
+struct cGameController : cInputDevice {
+    char                 name[0x80];    // +0x000c..0x008b (device product name, DInput.cpp model)
     IDirectInputDevice8 *diDevice;      // +0x008c
     DIDEVCAPS            caps;          // +0x0090..0x00bb (0x2c)
-    cGameControllerBase() : field4(0) {}
-};
-
-struct cGameController : cGameControllerBase {
     cInputFormat         arr[32];       // +0x00bc..0x1d3b (stride 0xe4)
     cControllerElement2  arr2[32];      // +0x1d3c..0x20bb (stride 0x1c)
     int                  field20bc;     // +0x20bc
@@ -83,8 +77,8 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
 
     SetForegroundWindow((HWND)gHwnd);
     if (field2118 != 0)
-        Slot8();
-    state = 3;
+        Shutdown();
+    type = 3;
     field2118 = 1;
     field211c = 0;
     field2120 = 0;
@@ -164,11 +158,11 @@ int __stdcall ControllerObjectEnumCallback(const void *lpddoi, cGameController *
 }
 
 // cGameController::cGameController()  (OG FUN_004ed8c0, 0x004ed8c0, 118B; [inferred])
-// field4=0, set the base vtable (0x536ed4), construct the two member arrays (arr[32]@0xbc +
-// arr2[32]@0x1d3c), zero the tail state fields, set the final vtable (0x536e70), state=3.
-// Both vtable stores are the compiler's own for cGameController : cGameControllerBase (de-rawed 2026-12-05).
+// enabled=0, set the base vtable (0x536ed4), construct the two member arrays (arr[32]@0xbc +
+// arr2[32]@0x1d3c), zero the tail state fields, set the final vtable (0x536e70), type=3.
+// Both vtable stores are the compiler's own for cGameController : cInputDevice (de-rawed 2026-12-05).
 cGameController::cGameController()
     : field20bc(0), field20c0(0), field2114(0), field2118(0), field2120(0)
 {
-    state = 3;
+    type = 3;
 }
