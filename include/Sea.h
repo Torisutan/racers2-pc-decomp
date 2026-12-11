@@ -111,7 +111,7 @@ struct cSea : cObject {
                          // 0x004fe509 and FlushVertexBatch 0x004fe6e6. Vertex FORMAT is NOT pinned (U-6).
     cSea(sInitSea *init);         // 0x004fdd30, PAL __ct__4cSeaFP8sInitSea
     virtual void InitialiseObject();       // InitialiseObject, PC 0x004fde10 / PAL 0x0036a1b0
-    virtual int objSlot5() { return 0; }   // ReInitialisable, PC 0x00403910 (folded) / PAL 0x0036c2a0
+    virtual int ReInitialisable() { return 0; }   // ReInitialisable, PC 0x00403910 (folded) / PAL 0x0036c2a0
     virtual int UpdateObject(float dt);  // cSea::UpdateObject, slot 6, PC 0x004fe3b0 / PAL 0x0036a770
     virtual void ShutDownObject();       // ShutDownObject, PC 0x004fe320 / PAL 0x0036a6e0
     // 0x004fe440 (vtable slot 12; PS2 Render__4cSeaFv 0x36a840) -- submit the sea's vertex batch, but only

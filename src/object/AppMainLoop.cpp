@@ -53,7 +53,7 @@ void AppMainLoop()
         return;
 
     cObjectList *list = BeginFrameObjects();
-    unsigned int delta = *(unsigned int *)&cAtomPhysics::PhysicsDeltaTime;
+    float delta = cAtomPhysics::PhysicsDeltaTime;
     if (g_frameStarted == 0 && cApplication::GetApp()->IsEditor() == 0)
         goto afterEditor;
     list->PrepareFrameObjects();
@@ -66,16 +66,16 @@ afterEditor:;
     unsigned int frameDelta;
     while (s_loopTimer.UpdateNewFrame(frameDelta)) {
         void *hMove = TimeBar_Start(String24("Move All Time"));
-        delta = *(unsigned int *)&cAtomPhysics::PhysicsDeltaTime;
+        delta = cAtomPhysics::PhysicsDeltaTime;
         StoreNetworkState(&g_frameCounter);
         if (gObjectListDirty != 1)
             list->ValidatePhysicalAndCollidables();
         list->StoreOldPQ();
-        list->RenderSetup(delta);
+        list->MoveAllObjects(delta);
         TimeBar_Stop(hMove);
 
         void *hUpdate = TimeBar_Start(String24("Update All Time"));
-        list->BroadcastFrameNotify((void *)delta);
+        list->BroadcastFrameNotify(delta);
         if (cApplication::GetApp()->IsEditor())
             list->PrepareFrameObjects();
         g_frameCounter++;

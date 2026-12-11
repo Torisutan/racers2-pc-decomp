@@ -364,16 +364,6 @@ void cObjectList::AddObjectToList(const cObject *obj)
     gObjectListDirty = 0;
 }
 
-// Per-object view for the frame-prepare loop: bit0 of the byte @+0x08 gates the refresh; slot 4 (byte 0x10)
-// of the object's own vtable performs the per-object relink step (thiscall). Slot 5 (byte 0x14) is an
-// int-returning eligibility query used by ReInitialiseAllObjects.
-struct cFrameObj {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void Relink();      // slot 4 (byte 0x10)
-    virtual int  IsReinitable();// slot 5 (byte 0x14)
-    virtual void FrameNotify(void *frame);  // slot 6 (byte 0x18) -- per-object per-frame hook
-};
-
 // Slot-6 view of the COLLISION-SYSTEM singleton @0x00679e34 -- i.e. pCollisionSystem (CollisionSystem.h,
 // defined in src/collision/ScInterface.cpp), NOT a separate "reinit manager" as this view's old
 // name `cReinitMgr` claimed. Proven from the binary (2026-07-30, iter 34):
@@ -412,8 +402,8 @@ void cObjectList::PrepareFrameObjects()
         do {
             cObject *obj = gObjectList[i];
             if (obj->m_objControl & 1) {
-                cApplication::GetApp()->DisplayStatus(((cObject *)obj)->m_objName.d);
-                ((cFrameObj *)obj)->Relink();
+                cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
+                obj->InitialiseObject();
             }
             i++;
         } while (i < gObjectCount);
@@ -438,20 +428,20 @@ void cObjectList::ReInitialiseAllObjects()
     int i = 0;
     if ((int)gObjectCount > 0) {
         do {
-            cFrameObj *obj = (cFrameObj *)gObjectList[i];
-            if (obj->IsReinitable() != 0) {
+            cObject *obj = gObjectList[i];
+            if (obj->ReInitialisable() != 0) {
                 int ok = 1;
-                if ((((cObject *)obj)->m_objControl & 1) != 0)
+                if ((obj->m_objControl & 1) != 0)
                     ok = 0;
-                if ((((cObject *)obj)->m_objControl & 0x800000) == 0)
+                if ((obj->m_objControl & 0x800000) == 0)
                     ok = 0;
-                if ((((cObject *)obj)->m_objControl & 0x400000) == 0 && ok != 0) {
+                if ((obj->m_objControl & 0x400000) == 0 && ok != 0) {
                     // The OG reloads the flags word here (a redundant read the compiler kept across the
                     // `&& ok` branch); a volatile read reproduces that reload exactly (MSVC otherwise CSEs
                     // it with the condition read -- invariant across all 5 backends). Behaviour is identical.
-                    unsigned int g = *(volatile unsigned int *)&((cObject *)obj)->m_objControl;
+                    unsigned int g = *(volatile unsigned int *)&obj->m_objControl;
                     if ((g & 1) != 1)
-                        ((cObject *)obj)->m_objControl = (int)((g & 0xfffffffe) ^ 1);
+                        obj->m_objControl = (int)((g & 0xfffffffe) ^ 1);
                 }
             }
             i++;
@@ -461,10 +451,10 @@ void cObjectList::ReInitialiseAllObjects()
     i = 0;
     if ((int)gObjectCount > 0) {
         do {
-            cFrameObj *obj = (cFrameObj *)gObjectList[i];
-            if ((((cObject *)obj)->m_objControl & 1) != 0 && obj->IsReinitable() != 0) {
-                cApplication::GetApp()->DisplayStatus(((cObject *)obj)->m_objName.d);
-                obj->Relink();
+            cObject *obj = gObjectList[i];
+            if ((obj->m_objControl & 1) != 0 && obj->ReInitialisable() != 0) {
+                cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
+                obj->InitialiseObject();
             }
             i++;
         } while (i < (int)gObjectCount);
@@ -476,13 +466,13 @@ void cObjectList::ReInitialiseAllObjects()
 struct cRenderer;
 extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
 
-// cObjectList::BroadcastFrameNotify(void*)  (OG FUN_004a36c0, 0x48 bytes) [inferred, PC-factored] -- the
+// cObjectList::BroadcastFrameNotify(float)  (OG FUN_004a36c0, 0x48 bytes) [inferred, PC-factored] -- the
 // per-frame object hook: for every object that is neither hidden (bit2 of flags @+0x08) nor otherwise excluded
-// (bit4), fire its per-frame virtual (own vtable slot 6) with the frame context; then flush the render manager
+// (bit4), run its cObject::UpdateObject(dt) (slot 6) with the physics delta; then flush the render manager
 // (@0x549dfc). PS2 INLINES this into AppMainLoop (0x217490) -> no distinct PS2 symbol -> [inferred] name. `this`
 // (the list) is dead; the loop walks the master-list globals and counts down. The two flag bits are folded into
 // one OR'd test to reproduce the OG's single `and/shr/and/or/test` skip check (not two separate branches).
-void cObjectList::BroadcastFrameNotify(void *frame)
+void cObjectList::BroadcastFrameNotify(float dt)
 {
     cObject **p = gObjectList;
     // Guard reads the count into a scratch reg (there is no call before the test); the loop counter is copied
@@ -493,7 +483,7 @@ void cObjectList::BroadcastFrameNotify(void *frame)
             cObject *obj = *p;
             unsigned int flags = obj->m_objControl;
             if ((((flags >> 2) & 4) | (flags & 4)) == 0)
-                ((cFrameObj *)obj)->FrameNotify(frame);
+                obj->UpdateObject(dt);
             p++;
             n--;
         } while (n != 0);

@@ -43,7 +43,7 @@ public:
     void EnsureHeirarchyOrder();                        // FUN_004a33d0 (PS2 0x216970)
     void DoNetworkStoreRecall(unsigned int &val);       // FUN_004e7ae0 (PS2 0x215cd0)
     void RemoveObjectFromList(const cObject *obj);      // FUN_004a3350 (PS2 0x2168f0)
-    void BroadcastFrameNotify(void *frame);             // FUN_004a36c0 [inferred, PC-factored] (AppMainLoop: UpdateAll)
+    void BroadcastFrameNotify(float dt);                // FUN_004a36c0 [inferred, PC-factored] (AppMainLoop: UpdateAll)
     void ShutDownAllObjects();                          // FUN_004a3710 [inferred, PC-factored]
     // Per-frame motion-step methods called by the AppMainLoop driver. Bodies live in the Object Motion.cpp
     // .obj (src/motion/ObjectMotion.cpp) -- a DISTINCT .obj from this class's Object Control.cpp home.
@@ -52,7 +52,7 @@ public:
     int RespondToCollisions(struct cCollisionInfo *&contacts); // PC 0x004e6ad0, PAL 0x00217f90
     // FUN_004e67c0 is really MoveAllObjects(float) (PS2 0x217930); the arg is a float delta reinterpreted as
     // bits by the caller. Name/type reattribution to MoveAllObjects(float) is a TODO (562B REIMPL).
-    void RenderSetup(unsigned int delta);               // FUN_004e67c0 [= MoveAllObjects(float), TODO rename]
+    void MoveAllObjects(float dt);                      // FUN_004e67c0 (PS2 MoveAllObjects__11cObjectListFf 0x217930)
     void RenderAll(unsigned int delta);                 // FUN_004aa8e0 [inferred]
 };
 

@@ -78,7 +78,7 @@ struct cObject {
     virtual void objVirt2() {}           // slot  2  0x004038d0 stub `ret` (post-link notify)
     virtual void objVirt3() {}           // slot  3  0x004038d0 stub `ret` (post-unlink notify)
     virtual void InitialiseObject();               // slot  4  0x004a2f10 (PS2 InitialiseObject__7cObjectFv 0x216220)
-    virtual int  objSlot5() { return 1; }          // slot  5  0x00403920 `mov eax,1; ret`
+    virtual int  ReInitialisable() { return 1; }          // slot  5  0x00403920 `mov eax,1; ret`
     virtual int  UpdateObject(float dt) { return 0; }  // slot  6  0x00403900 `xor eax,eax; ret 4` (PS2 UpdateObject__7cObjectFf)
     virtual void ShutDownObject();                 // slot  7  0x004a2fe0 (PS2 ShutDownObject__7cObjectFv 0x216380)
     virtual int  UpdatePhysics() { return 0; }     // slot  8  0x00403910 `xor eax,eax; ret`

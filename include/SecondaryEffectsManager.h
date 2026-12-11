@@ -17,7 +17,7 @@ public:
 
     // PC vtable 0x00533024, PAL 0x003a09b0.
     virtual void InitialiseObject();             // InitialiseObject
-    virtual int objSlot5() { return 0; } // ReInitialisable
+    virtual int ReInitialisable() { return 0; } // ReInitialisable
     virtual int UpdateObject(float dt);      // UpdateObject
     virtual void ShutDownObject();             // ShutDownObject
     virtual void objSlot12();            // Render

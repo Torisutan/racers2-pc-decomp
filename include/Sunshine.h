@@ -15,7 +15,7 @@ struct cSunFlare : cObject {
 
     cSunFlare(sInitSun *init);        // 0x0046ebc0
     virtual void InitialiseObject();         // InitialiseObject, 0x0046ec10
-    virtual int objSlot5() { return 0; } // ReInitialisable, folded at 0x00403910
+    virtual int ReInitialisable() { return 0; } // ReInitialisable, folded at 0x00403910
     virtual int UpdateObject(float dt);  // UpdateObject, 0x0046f0a0
     virtual void ShutDownObject();         // ShutDownObject, 0x0046f670
     virtual void objSlot12();        // Render, 0x0046f130

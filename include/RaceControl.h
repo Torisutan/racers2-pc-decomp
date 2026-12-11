@@ -62,7 +62,7 @@ struct cRaceManager : cObject {
     virtual ~cRaceManager();                // 0x0040ba30 (??_G 0x0040ba10 is compiler-emitted)
     virtual int GetObjectSize();   // 0x0040ba00 (PS2 cRaceManager::GetObjectSize) -- return 0x7c
     virtual void InitialiseObject();                // 0x0040ba40 (vtable slot 4) — build the cStartOfRace into +0x6c
-    virtual int objSlot5() { return 0; }   // ReInitialisable, PAL 0x002b3220
+    virtual int ReInitialisable() { return 0; }   // ReInitialisable, PAL 0x002b3220
     virtual int UpdateObject(float dt);         // 0x0040bb20 UpdateObject(float), race phase dispatch
     virtual void ShutDownObject();                  // 0x0040baf0 (PS2 0x2ab590)
     int CheckHumanRacersForButtonPress(int button); // PC ICF with cBattleManager, PAL 0x002b2ed0
