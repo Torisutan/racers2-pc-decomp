@@ -147,7 +147,7 @@ void cGameManager::SetDefaultPlayerNames()
 // slot 0 is pinged with 0; ReadController polls a zeroed 4-byte control buffer to flush pending input.
 void TriggerManager_Delete();                             // 0x0047e3b0 (cTriggerManager::Delete, static)
 void CinematicDirector_Delete();                          // 0x0045ba70 (cCinematicDirector::Delete, static)
-#include "RenderDevice.h"   // g_renderDevice @0x00549e80 -- the real class behind
+#include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
                             // this TU's former `cGlobalObj549` view
 #include "ControlInterface.h"   // cControlInterface (ReadController 0x004b8250, PS2-attested)   // 0x004b8250
 struct sDWControlData { char a; char b; short c; };       // 4-byte input-poll buffer
@@ -172,7 +172,7 @@ void cGameManager::DestroyWorld()
     DestroyCameras();
     DestroyEverPresentThings(0);
     m_worldIndex = -1;
-    ((cRenderDevice *)g_inputManager)->Reset(0);
+    g_inputManager->Reset(0);
     sDWControlData cd;
     cd.c = 0;
     cd.a = 0;

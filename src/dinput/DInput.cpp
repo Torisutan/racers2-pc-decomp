@@ -107,14 +107,6 @@ struct cGameInput { const cGameInputVtbl *vtbl; };
 cInputManager  g_theInputManager;                     // 0x00653080
 cInputManager *g_inputManager = &g_theInputManager;   // 0x00549e80
 
-// gDeviceResolver (PTR @0x549e80): a device-lookup singleton; GetDevice(index,kind) at vtable slot4 (off 0x10).
-struct cDeviceResolver {
-    virtual void          slot0() {}
-    virtual void          slot1() {}
-    virtual void          slot2() {}
-    virtual void          slot3() {}
-    virtual cInputDevice *GetDevice(int index, int kind);  // slot4, off 0x10
-};
 extern "C" void            *gHwnd;             // DAT_0067a4a0 (window handle)
 extern "C" void            *ghInstance;        // DAT_0067a4a8 (module instance)
 
@@ -435,11 +427,11 @@ int cInputManager::Initialise()
     mouse->enabled = 1;
 
     int i = 0;
-    cInputDevice *d = ((cDeviceResolver *)g_inputManager)->GetDevice(i, 3);
+    cInputDevice *d = g_inputManager->GetDevice(i, 3);
     if (d != 0) {
         do {
             d->enabled = 1;
-            d = ((cDeviceResolver *)g_inputManager)->GetDevice(++i, 3);
+            d = g_inputManager->GetDevice(++i, 3);
         } while (d != 0);
     }
     AcquireAll();

@@ -3,7 +3,7 @@
 // PC OG: FUN_004f6310 (0x44 bytes). Called from WinMain (0x4c3040) after the main window is
 // created; returns success/fail. Chain (confirmed against the PS2 body):
 //   1. cRenderer::InitialiseGeneric(gpRenderer)                        [FUN_004be0a0, thiscall]
-//   2. g_renderDevice->vtable[1]()  -- render-device Initialise         [virtual slot 1]
+//   2. g_inputManager->Initialise()  -- input-manager Initialise         [virtual slot 1]
 //   3. cControlInterface::Initialise(g_controlInterface,
 //          cAtomPhysics::PhysicsFPS, GetApp()->GetInputPhysicsTicks())  [FUN_004b7c50, thiscall]
 // GetInputPhysicsTicks is cApplication vtable slot 29 (PC byte 0x74 / PS2 header-relative 0x7c);
@@ -13,8 +13,8 @@
 #include "Renderer.h"   // cRenderer spine (InitialiseGeneric)
 
 // The render device (D3D8 wrapper); only its Initialise slot (vtable[1]) is needed here.
-#include "RenderDevice.h"   // g_renderDevice @0x00549e80 -- the unified class behind this TU's former
-                            // local `cRenderDevice` view (slot 0 = Reset(int), slot 1 = Initialise)
+#include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
+                            // local view (cInputManager slot 0 = Reset(int), slot 1 = Initialise)
 
 #include "Application.h"   // cApplication spine vtable view (GetInputPhysicsTicks slot 29) + GetApp()
 
@@ -32,7 +32,7 @@ int InitialiseEngine()
 {
     if (gpRenderer->InitialiseGeneric() == 0)
         return 0;
-    if (((cRenderDevice *)g_inputManager)->Initialise() == 0)
+    if (g_inputManager->Initialise() == 0)
         return 0;
     g_controlInterface->Initialise(g_physicsFPS, cApplication::GetApp()->GetInputPhysicsTicks());
     return 1;

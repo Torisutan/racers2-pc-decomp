@@ -249,7 +249,7 @@ int cDirectionalObj::GetObjectSize()
 // EndFoyer callees: the cGameManager singleton (@0x5543f8; StopMusic + DestroyFoyer), the HUD manager singleton
 // (@0x554480; ClearAllHUDs), and a global sub-object (@0x549e80) whose vtable slot 0 is pinged with 0.
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (object, not pointer)
-#include "RenderDevice.h"   // g_renderDevice @0x00549e80 -- the real class behind
+#include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
                             // this TU's former `cFoyerGlobalObj` view
 #include "Hud.h"   // cHUDManager (ClearAllHUDs 0x00433090, PS2-attested) + g_hudManager @0x00554480
 
@@ -259,7 +259,7 @@ int cDirectionalObj::GetObjectSize()
 void cFoyerManager::EndFoyer()
 {
     gTheGameManager.StopMusic();
-    ((cRenderDevice *)g_inputManager)->Reset(0);
+    g_inputManager->Reset(0);
     m_racer->FreezePlayer(1);
     gTheGameManager.m_hudMgr->ClearAllHUDs();
     gTheGameManager.DestroyFoyer();

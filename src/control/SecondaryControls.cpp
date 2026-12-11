@@ -34,7 +34,7 @@ unsigned int SecKeyboardMappings[11] = { 203, 205, 200, 208, 28, 1, 80, 72, 75, 
 
 // Device resolver singleton @0x549e80 -- vtable slot 4 (+0x10) resolves a (hwId, kind) to a live
 // controller id (nonzero => that device is present).
-#include "DeviceResolver.h"   // sDeviceResolver [inferred] (shared with ControlGeneric.cpp)
+#include "InputManager.h"   // g_inputManager @0x00549e80 -- GetDevice (virtual slot 4)
 #include "ControlGeneric.h"   // cController (GetController result; isNull @+0x174)
 
 // 4-byte raw read buffer filled by the control interface, then processed into each controller's edge data.
@@ -145,7 +145,7 @@ unsigned int cSecondaryControls::ReadButtons()
 // cSecondaryControls::Initialise()  (OG FUN_0042af70, PS2 Initialise__18cSecondaryControlsFv 0x32b0d0,
 // 608B) -- detect the (up to) three present controllers, then for each active controller assign it to the
 // shared cObject and seed its device-specific default mapping table via the control interface.
-//   - 3x device-detect on the resolver @0x549e80: Resolve(0,3)/(1,3)/(0,1) -> SetControllerActive(0/1/2).
+//   - 3x device-detect via g_inputManager->GetDevice (0,3)/(1,3)/(0,1) -> SetControllerActive(0/1/2).
 //   - loop i=0..3 over active controllers. i!=3: AssignControls(cObj,i,0,0), GetController(cObj,i,0,1)
 //     and mark it (+0x174 = 1). i==3: only AssignControls(cObj,3,1,0). Then a switch(i) seeds mappings:
 //       case 0/1 (joystick): walk SecJoystickMappings[-2..8], build a 6-int cControllerMapper per slot.
@@ -157,9 +157,9 @@ void cSecondaryControls::Initialise()
 {
     cInputDevice *cObj = g_inputMgr;
 
-    if (((sDeviceResolver *)g_inputManager)->Resolve(0, 3))  SetControllerActive(0);
-    if (((sDeviceResolver *)g_inputManager)->Resolve(1, 3))  SetControllerActive(1);
-    if (((sDeviceResolver *)g_inputManager)->Resolve(0, 1))  SetControllerActive(2);
+    if (g_inputManager->GetDevice(0, 3))  SetControllerActive(0);
+    if (g_inputManager->GetDevice(1, 3))  SetControllerActive(1);
+    if (g_inputManager->GetDevice(0, 1))  SetControllerActive(2);
 
     for (int i = 0; i < 4; i++) {
         if (!IsControllerActive(i))

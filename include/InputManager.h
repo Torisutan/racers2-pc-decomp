@@ -13,10 +13,9 @@
 //     slot 4 (+0x10) = `Resolve`/`GetDevice`. InitialiseEngine (FUN_004f6310) calls slot 1 here.
 //
 // SO `cRenderDevice` IS A MISNOMER -- this is the INPUT manager, not a D3D device; the engine
-// bring-up order is renderer -> input manager -> control interface. The view TYPES are kept as-is
-// (each TU knows a different slot subset) and reached by cast; renaming them is follow-up work.
-// The views were: cRenderDevice (RenderDevice.h), sDeviceResolver (DeviceResolver.h),
-// cDeviceResolver (DInput.cpp, extern "C" -- which made it a THIRD symbol for one object).
+// bring-up order is renderer -> input manager -> control interface. The per-TU view types
+// were retired 2026-12-11: every caller now uses g_inputManager-><virtual>. They had been cRenderDevice
+// (RenderDevice.h), sDeviceResolver (DeviceResolver.h) and cDeviceResolver (DInput.cpp).
 struct IDirectInput8A;
 
 struct cInputDevice;   // full declaration: include/InputDevice.h

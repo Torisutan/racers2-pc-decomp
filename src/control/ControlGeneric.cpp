@@ -60,7 +60,7 @@ struct sControlDevInfo { char pad[0x5c]; int dev1; int dev2; };
 #include "ControlInterface.h"   // cControlInterface spine
 extern cControlInterface *g_controlInterface;   // 0x0054a330
 // Device resolver singleton (pointer stored at 0x549e80); virtual slot 4 (vtable+0x10) resolves.
-#include "DeviceResolver.h"   // sDeviceResolver [inferred] (shared with SecondaryControls.cpp)
+#include "InputManager.h"   // g_inputManager @0x00549e80 -- GetDevice (virtual slot 4)
 
 // GetRealDevice()  (OG FUN_004b7dd0, 0x004b7dd0, 0x5e bytes; PS2 cController::GetRealDevice 0x21cb10)
 // Resolve mapping[0]'s device kind to a concrete device handle. f168 overrides; kind 1/2 read the
@@ -74,7 +74,7 @@ int cController::GetRealDevice()
     switch (kind) {
     case 1: return ((sControlDevInfo *)g_controlInterface)->dev1;
     case 2: return ((sControlDevInfo *)g_controlInterface)->dev2;
-    case 3: return ((sDeviceResolver *)g_inputManager)->Resolve(m->b, 3);
+    case 3: return (int)g_inputManager->GetDevice(m->b, 3);
     }
     return 0;
 }
@@ -551,8 +551,7 @@ int cControlInterface::PollInputDevice(cController *ctl, unsigned int frame)
         } else switch (m->key) {
         case 1: dev = ((sPollIfaceView *)this)->dev1; break;
         case 2: dev = ((sPollIfaceView *)this)->dev2; break;
-        case 3: dev = (cInputDeviceView *)(unsigned long)
-                    ((sDeviceResolver *)g_inputManager)->Resolve(m->b, 3); break;
+        case 3: dev = (cInputDeviceView *)g_inputManager->GetDevice(m->b, 3); break;
         default: continue;
         }
         if (dev == 0) continue;

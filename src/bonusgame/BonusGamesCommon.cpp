@@ -152,7 +152,7 @@ struct sBGPollBuf { char a; char b; short c; };                                 
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
 struct cControlInterface;
 extern cControlInterface *g_controlInterface;   // 0x0054a330
-#include "RenderDevice.h"   // g_renderDevice @0x00549e80 -- the real class behind
+#include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
                             // this TU's former `cBGGlobalObj549` view
 void Fn40a290(int a, int b);                                                      // 0x0040a290 [untracked]
 
@@ -176,7 +176,7 @@ int cBonusGameManager::StatePressWhenReady(float dt)
         }
     } else if (field158 != 0) {
         Fn40a290(3, 1);
-        ((cRenderDevice *)g_inputManager)->Reset(1);
+        g_inputManager->Reset(1);
         statePhase = 2;
         racer->FreezePlayer(0);
         gTheGameManager.m_npcTextMgr->RemoveNPCText();
@@ -547,7 +547,7 @@ void cBonusGameManager::PrepareEndState(int textId)
     stateTimer = 0.0f;
     racer->SetIgnoreControllerInputs(1);
     racer->StopPlayerMoving(1);
-    ((cRenderDevice *)g_inputManager)->Reset(0);
+    g_inputManager->Reset(0);
 }
 
 // cBonusGameManager::QuitBonus(int)  (OG 0x004971d0, 0xa2 bytes; PS2 0x00314400) — tear the bonus game
