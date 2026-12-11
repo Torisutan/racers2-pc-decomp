@@ -50,12 +50,12 @@ void cMarsBonusGame::Restart()
     f94 = 1;
 }
 
-// cMarsBonusGame::ProcessPickup(pickup)  (OG FUN_004984f0, PS2 0x315e10) -- when a pickup with f180==1 is
+// cMarsBonusGame::ProcessPickup(pickup)  (OG FUN_004984f0, PS2 0x315e10) -- when a pickup with state==1 is
 // collected and the per-world count isn't full, bump the collected counter, collect it, and notify the owner.
 void cMarsBonusGame::ProcessPickup(void *pickupV)
 {
-    sBonusPickup *pickup = (sBonusPickup *)pickupV;
-    if (f78 < f70 && pickup->f180 == 1) {
+    cBonusPickup *pickup = (cBonusPickup *)pickupV;
+    if (f78 < f70 && pickup->state == 1) {
         if (((cBonusPickup *)pickup)->IgnoreRacerCollision() == 0) {
             f78 = f78 + 1;
             pickup->SetState(2, 0, 0);   // t300: was Collect(int,int,int) -- see BonusGames.h

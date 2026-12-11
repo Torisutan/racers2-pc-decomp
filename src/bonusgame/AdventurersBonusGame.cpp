@@ -70,12 +70,12 @@ void cAdventurersBonusGame::LoadTextures()
 
 // cAdventurersBonusGame::ProcessPickup(pickup)  (PS2 0x3174c0, 0x90 B -- same size and body as cMarsBonusGame::ProcessPickup;
 // the PC linker ICF-folded the three onto 0x004984f0, which LOMBonusGame.cpp owns -- no row of its own).
-// When a pickup with f180==1 is collected and the per-world count isn't full, bump the collected counter,
+// When a pickup with state==1 is collected and the per-world count isn't full, bump the collected counter,
 // collect it, and notify the owner.
 void cAdventurersBonusGame::ProcessPickup(void *pickupV)
 {
-    sBonusPickup *pickup = (sBonusPickup *)pickupV;
-    if (f78 < f70 && pickup->f180 == 1) {
+    cBonusPickup *pickup = (cBonusPickup *)pickupV;
+    if (f78 < f70 && pickup->state == 1) {
         if (((cBonusPickup *)pickup)->IgnoreRacerCollision() == 0) {
             f78 = f78 + 1;
             pickup->SetState(2, 0, 0);

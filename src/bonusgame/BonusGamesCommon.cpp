@@ -4,6 +4,7 @@
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "BonusGames.h"
+#include "BonusGamePickups.h"   // cBonusPickup : cGeneralMobile -- SetPosition (cMobilePhysics slot 8), momentum/velocity
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cBonusGameManager::cBonusGameManager()  (OG FUN_00496700, 0x2f) -- construct the cObject grand-base with
@@ -735,12 +736,12 @@ int cBonusGameManager::StateActive(float dt)
 void cBonusGameManager::DropPickup()
 {
     int n = m_numPickups;
-    sBonusPickup **pp = (sBonusPickup **)m_pickups;
+    cBonusPickup **pp = (cBonusPickup **)m_pickups;
     int i = 0;
 
     while (i < n) {
-        sBonusPickup *p = *pp;
-        if (p->f180 == 2) {
+        cBonusPickup *p = *pp;
+        if (p->state == 2) {
             objRef->StartSound();
 
             // THREE INTEGER MOVS APIECE = A STRUCT ASSIGNMENT, then the height bump IN PLACE. The OG
@@ -823,7 +824,6 @@ extern float g_10_534570;   // 0x00534570 = 10.0f
 
 #include "LegoNormalRacer.h"   // cLegoNormalRacer::m_car (+0x1f8) -- the player's car
 
-#include "BonusGamePickups.h"   // cBonusPickup : cGeneralMobile -- SetPosition (cMobilePhysics slot 8), momentum/velocity
 
 void cBonusGameManager::DropAllPickups()
 {
@@ -1075,7 +1075,7 @@ void cBonusGameManager::LoadPickups()
         if (obj == 0)
             break;
         m_pickups[m_numPickups] = obj;
-        ((sBonusPickup *)obj)->SetState(1, 0, 0);
+        ((cBonusPickup *)obj)->SetState(1, 0, 0);
         ++m_numPickups;
     }
 

@@ -37,14 +37,7 @@ struct Vector;
 // it: casting the two `&Vector` arguments to `int` would have been byte-identical too, and that is
 // exactly the documented fingerprint of a wrong type model -- a cast that makes a wrong type work
 // anyway. The types are fixed here instead. NOTE the parameters are pointers, not by-value.
-struct sBonusPickup {
-    char pad[0x180];
-    int  f180;                              // +0x180
-    // ORACLE-ATTESTED t320 (was the invented `CanCollect`): IgnoreRacerCollision__12cBonusPickupFv.
-    int  IgnoreRacerCollision();            // 0x00496430 (thiscall, returns int)
-    // FUN_00496250 (thiscall). ATTESTED SetState__12cBonusPickupFiP6VectorP6Vector; byte-DONE t289.
-    void SetState(int newState, Vector *origin, Vector *target);
-};
+// (sBonusPickup retired 2026-12-11: it was a view of cBonusPickup, BonusGamePickups.h -- f180 is its state.)
 // (cPickupOwner retired 2026-12-11: the +0xe4/+0xe8 objects are cSoundEffects -- ShutDownObject frees both with
 // SfxRemoveSound -- and the slot-13 call ProcessPickup/DropAllPickups make is cSoundEffect::StartSound.)
 #include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13)

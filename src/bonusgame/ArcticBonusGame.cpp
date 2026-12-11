@@ -91,8 +91,8 @@ void cArcticBonusGame::LoadTextures()
 // pickup is collected (f78 hits f70) it also clears the +0x160/+0x164 pair.
 void cArcticBonusGame::ProcessPickup(void *pickupV)
 {
-    sBonusPickup *pickup = (sBonusPickup *)pickupV;
-    if (f78 < f70 && pickup->f180 == 1) {
+    cBonusPickup *pickup = (cBonusPickup *)pickupV;
+    if (f78 < f70 && pickup->state == 1) {
         if (((cBonusPickup *)pickup)->IgnoreRacerCollision() == 0) {
             f78 = f78 + 1;
             if (f78 == f70) {
