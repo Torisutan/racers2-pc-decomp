@@ -34,19 +34,6 @@ extern int vtShockwaveRing;        // 0x00533b70 (cShockwaveRing vtable @+0x5b4)
 #include "SoundEffect.h"   // cSoundEffect -- the three handles @+0x6b0 (UseWeapon tail-calls StartSound, slot 13)
 #include "Maths.h"         // Vector -- cShockwaveRing::sSegment, the Render overloads
 
-// Placeholder-virtual view of a car object as ShockThemCars sees it: only vtable slot 32 (+0x80) is called
-// (the car's shock/impulse handler; name [inferred]). The 32 pad slots keep that index exact.
-struct cCarShockV {
-    virtual void s00() {} virtual void s01() {} virtual void s02() {} virtual void s03() {}
-    virtual void s04() {} virtual void s05() {} virtual void s06() {} virtual void s07() {}
-    virtual void s08() {} virtual void s09() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual void s20() {} virtual void s21() {} virtual void s22() {} virtual void s23() {}
-    virtual void s24() {} virtual void s25() {} virtual void s26() {} virtual void s27() {}
-    virtual void s28() {} virtual void s29() {} virtual void s30() {} virtual void s31() {}
-    virtual void ApplyShock(void *data, int a, int b);   // slot 32 (vtable +0x80) [inferred]
-};
 
 extern float m_ShockBuildTime;   // 0x00533aac  (= 3.0; PS2-checked 2026-11-30)
 extern float m_ShockFireTime;   // 0x00533ab0  (= 4.0)

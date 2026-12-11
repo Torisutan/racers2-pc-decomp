@@ -59,9 +59,9 @@ void cWeaponShockwave::ShockThemCars()
 {
     int count = gpRaceData->m_numRacers;
     for (int i = 0; i < count; i++) {
-        cCarShockV *car = (cCarShockV *)gpRaceData->m_racers[i];
-        if (car != (cCarShockV *)m_target)
-            car->ApplyShock((void *)m_kind, 0, 0);
+        cLegoRacer *car = gpRaceData->m_racers[i];
+        if (car != m_target)
+            car->HitRacerWithWeapon(m_kind, 0.0f, 0);
     }
     m_shockCount++;
 }

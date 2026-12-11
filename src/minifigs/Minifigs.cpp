@@ -998,17 +998,6 @@ cAtomPhysics gLegoCollisionEffects;   // 0x0056f638
 // The last compare uses eax as its own induction pointer (`mov dl,[eax]` / `mov bl,[edi+eax]` /
 // `cmp bl,dl`) where the earlier four keep eax as the base and walk edx. Same source, different register
 // pressure at the tail -- do not read it as a different comparison.
-struct sSkelMsgTarget {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void Slot15(String24 &name, void *param);      // vtbl+0x3c
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25();
-    virtual void Slot26(void *what);                        // vtbl+0x68
-};
 
 // TU-LOCAL. The first two names are READ FROM THE IMAGE; the last three are ADDRESS-NAMED (LRMSG_HitRacer
 // is also declared in include/WeaponStealth.h at the same address).
@@ -1018,7 +1007,7 @@ void cLegoSkeleton::ProcessMessage(String24 &msg, void *param)
 {
     // The target is the rider's racer (m_minifig +0x39c -> racer +0x5c), seen through its vtable.
     if (msg == LRMSG_HitPits) {
-        ((sSkelMsgTarget *)m_minifig->racer)->Slot26(*(void **)param);
+        m_minifig->racer->HitThePits(*(float *)param);
     } else if (msg == LRMSG_HitPickup) {
         return;
     } else if (msg == LRMSG_HitRacer) {
