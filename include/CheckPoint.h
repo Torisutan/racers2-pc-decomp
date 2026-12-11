@@ -35,13 +35,6 @@ struct cCPSApp {   // cApplication vtable-view; only slot 5 (IsEditor, +0x14) is
     virtual int  IsEditor();   // slot 5 (+0x14)
 };
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
-struct cCPSSub {   // sub-object @cCheckPointSupervisor+0x58
-    virtual void ScalarDtor(char flags);   // slot 0 (+0x00)
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void InitialiseObject();       // slot 4 (+0x10)
-    virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();         // slot 7 (+0x1c)
-};
 
 // CONSUMER VTABLE VIEW (not a canonical type). Each cCheckPoint holds a pointer at +0x54 to an object
 // whose vtable slot 5 (byte 0x14) returns its world position as a float[3]. VisualiseCPLinks is the only

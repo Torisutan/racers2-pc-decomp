@@ -195,17 +195,8 @@ struct cHUD : cObject {
 // ??_G scalar-deleting-dtor 0x00432e90; real ~cHUDManager 0x00432eb0. PS2 hud.cpp.
 struct cLegoRacer;   // forward (only its identity is compared)
 
-// cHUDManager::ShutDownObject callees: the sub-object array @+0x58 (count @+0x60) is shut down (vtable slot 7)
-// then scalar-deleted (slot 0, null-checked) per iteration; the HUD texture set @+0x3d0 is released via the
-// overlay-texture-manager singleton (@0x554488). Placeholder-virtual / declared-only views (reloc-masked).
-// (slot 4 named InitialiseObject 2026-08-13, tick 13u -- cHUDManager::InitialiseObject vcalls it on each
-// cHUD it builds. Naming a placeholder virtual is layout-inert; the slot index is unchanged.)
-struct cHUDSub { virtual void ScalarDtor(char flags);   // slot 0 (+0x00)
-                 virtual void s1() {} virtual void s2() {} virtual void s3() {}
-                 virtual void InitialiseObject();       // slot 4 (+0x10)
-                 virtual void s5() {} virtual void s6() {}
-                 virtual void ShutDownObject(); };       // slot 7 (+0x1c)
-// NOTE (28z): EndHUD 0x0042f600 was briefly declared on THIS view in 28x. It belongs on cHUD -- the
+// cHUDManager::ShutDownObject walks m_huds (+0x58, count +0x60): virtual ShutDownObject + delete per cHUD.
+// NOTE (28z): EndHUD 0x0042f600 was briefly declared on the (since removed) cHUDSub view in 28x. It belongs on cHUD -- the
 // real class the +0x58 array holds -- because the OG calls it NON-virtually, so a view declaration
 // would have minted `?EndHUD@cHUDSub@@QAEXXZ` as a SECOND symbol for one OG function. The virtual
 // slots above still need the view (cHUD does not declare them); only the direct call moved.
