@@ -122,10 +122,10 @@ struct cPS2Renderer : cRenderer {
     virtual int SetZBufferWriteOnly();   // slot  40  -> PC 0x004dc900
     virtual int SetSkyBoxClearsZBuffer(int);   // slot  41  -> PC 0x004dc960
     virtual int SkyBoxClearsZBuffer();   // slot  42  -> PC 0x004dc990
-    virtual void *CreateViewport(cRect);   // slot  44  -> PC 0x004ae360
-    virtual int SetViewport(int, int, int, int, int);   // slot  45  -> PC 0x004ae3d0
+    virtual unsigned int CreateViewport(cRect);   // slot  44  -> PC 0x004ae360
+    virtual void SetViewport(unsigned int viewport, cRect r);   // slot  45  -> PC 0x004ae3d0 (define viewports[viewport].vp)
     virtual int SetCurrentViewport(int);   // slot  46  -> PC 0x004ae430
-    virtual int DeleteViewport(int);   // slot  47  -> PC 0x004ae5a0
+    virtual void DeleteViewport(unsigned int viewport);   // slot  47  -> PC 0x004ae5a0 (viewports[viewport].header = 0)
     virtual int SetMaterialColourOverride(int);   // slot  48  -> PC 0x004df190
     virtual int RemoveMaterialColourOverride();   // slot  49  -> PC 0x004df220
     virtual int SetTransparency(int);   // slot  50  -> PC 0x004dccc0
@@ -314,8 +314,6 @@ struct cPS2Renderer : cRenderer {
     void SetDepthWriteAlways();
     int  IsTextureFormatSupported(DWord fmt);
     int  UsesHighResTextures();                   // slot 94 (hi-res eligibility predicate)
-    void SetViewportRect(int idx, DWord x, DWord y, DWord w, DWord h);  // slot 45 (define viewports[idx].vp)
-    void ClearViewportHeader(int idx);            // slot 47 (viewports[idx].header = 0)
     void SetFogEnable(int enable);                // slot 65 (D3DRS_FOGENABLE via write-through cache)
     void SetState34Guarded(int mode);             // slot 34 (D3DRS 0x34, gated by mode==1 && field_24570==1)
     void ResetTexFilters(int unused);             // slot 35 (own slot 37 x3 for stages 0/1/2)

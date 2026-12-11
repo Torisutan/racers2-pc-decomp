@@ -122,7 +122,7 @@ struct cCamera : cObject, cMobilePhysics {
     float    _unk1ac;                          // +0x1ac  Use: SetProjection arg
     cRect    m_viewRect;                       // +0x1b0  screen rect (SetDimensions; InitialiseObject defaults it to full screen)
     int      m_active;                         // +0x1c0  SetCameraActive raises; ReturnCamera3D etc. clear
-    void    *m_viewport;                       // +0x1c4  renderer viewport record (AttachCamera result; Detach/SetViewportRect take it)
+    unsigned int m_viewport;                  // +0x1c4  renderer viewport index (CreateViewport result; SetViewport/DeleteViewport take it)
     int      _unk1c8;                          // +0x1c8
     int      m_affectsWorld;                   // +0x1cc  Use retargets the occlusion determiner when set
     float    m_proj1d0;                        // +0x1d0  SetProjectionMatrix float args 2/3 (PS2 signature: 5 floats + int)

@@ -303,28 +303,28 @@ void cPS2Renderer::SetTexCoordTransformStages(int mode)
     } while (stage < 8);
 }
 
-// FUN_004ae3d0 (cRenderer vtable slot 45) [inferred -- PC-only DX8 viewport setup, no PS2 twin] --
+// cPS2Renderer::SetViewport(unsigned int, cRect)  (OG 0x004ae3d0, vtable slot 45; PS2 0x00227010) --
 // define viewports[idx].vp: zero the whole D3DVIEWPORT8, then set the X/Y/Width/Height rectangle from
 // the args and a fixed depth range (MinZ 0.0, MaxZ 1.0). SetViewport (slot 46) later hands this to the
 // device. viewports[] @+0x24360 stride 0x1c, .vp @rec+4 (idx*0x1c materialised as idx*7*4).
-void cPS2Renderer::SetViewportRect(int idx, DWord x, DWord y, DWord w, DWord h)
+void cPS2Renderer::SetViewport(unsigned int viewport, cRect r)
 {
-    sViewportRec *rec = &viewports[idx];
+    sViewportRec *rec = &viewports[viewport];
     D3DVIEWPORT8 *vp = &rec->vp;
     memset(vp, 0, sizeof(D3DVIEWPORT8));
-    vp->X = x;
-    rec->vp.Y = y;
-    rec->vp.Width = w;
-    rec->vp.Height = h;
+    vp->X = r.x;
+    rec->vp.Y = r.y;
+    rec->vp.Width = r.w;
+    rec->vp.Height = r.h;
     rec->vp.MinZ = 0.0f;
     rec->vp.MaxZ = 1.0f;
 }
 
-// FUN_004ae5a0 (cRenderer vtable slot 47) [inferred -- PC-only, no PS2 twin] -- clear the 4-byte
-// header of viewport slot `idx` (viewports[idx] @+0x24360 stride 0x1c).
-void cPS2Renderer::ClearViewportHeader(int idx)
+// cPS2Renderer::DeleteViewport(unsigned int)  (OG 0x004ae5a0, vtable slot 47; PS2 0x00227090) -- free viewport
+// slot `viewport` by clearing its 4-byte header (viewports[] @+0x24360 stride 0x1c).
+void cPS2Renderer::DeleteViewport(unsigned int viewport)
 {
-    viewports[idx].header = 0;
+    viewports[viewport].header = 0;
 }
 
 // FUN_004dc6e0 (cRenderer vtable slot 65) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --

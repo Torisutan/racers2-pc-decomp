@@ -20,48 +20,9 @@ void operator delete(void *p);                   // @0x004a41b0
                       // for the renderer vtable view's SetViewTransform signature below
 #include "TerrainOcclusion.h"  // pOcclusionDeter @0x0067bafc + SetViewpoint (cCamera::Use retargets it)
 
-// The global camera-system manager object @0x549dfc; ~cCamera vcalls its vtable slot +0xbc (index 47) with
-// the camera's target/pole record (+0x1c4) to detach the dying camera. Placeholder-virtual view (47 pad
-// slots) so the slot lands at +0xbc; names of the pads are irrelevant (declared-only).
-struct cCamSysMgr {
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03(); virtual void p04();
-    virtual void p05(); virtual void p06(); virtual void p07(); virtual void p08(); virtual void p09();
-    // Slot 10 (+0x28) and slot 14 (+0x38) are cCamera::Use's two renderer calls. PS2 uses +0x30 / +0x40 —
-    // the PS2 = PC + 8 rule. Slot 10 takes SIX args on PC but only five on PS2: the PC build appends the
-    // camera's mode field (@+0x314) as a trailing argument. Follow the PC.
-    virtual void SetProjection(float fov, int a, int b, float c, int d, int mode); // slot 10 -> +0x28
-    virtual void p11(); virtual void p12(); virtual void p13();
-    virtual void SetViewTransform(const Matrix &m, const Vector &v);            // slot 14 -> +0x38
-    virtual void p15(); virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
-    virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23(); virtual void p24();
-    virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29();
-    virtual void p30(); virtual void p31(); virtual void p32(); virtual void p33(); virtual void p34();
-    virtual void p35(); virtual void p36(); virtual void p37(); virtual void p38(); virtual void p39();
-    virtual void p40(); virtual void p41(); virtual void p42(); virtual void p43(); virtual void p44();
-    virtual void p45(); virtual void p46();
-    virtual void DetachCamera(void *rec);   // slot 47 -> vtable +0xbc
-};
-// Slot 44 (vtable +0xb0) is the ATTACH side of DetachCamera: InitialiseObject hands it the camera's
-// full-screen viewport rect BY VALUE and stores the record it returns at +0x1c4, which is exactly what
-// ~cCamera later passes to DetachCamera. PS2 uses slot +0xb8 and passes the rect by POINTER — the PS2 =
-// PC + 8 slot rule again. Declared as a separate view so the 47-pad one above stays untouched.
-struct cCamSysMgrAttach {
-    virtual void q00(); virtual void q01(); virtual void q02(); virtual void q03(); virtual void q04();
-    virtual void q05(); virtual void q06(); virtual void q07(); virtual void q08(); virtual void q09();
-    virtual void q10(); virtual void q11(); virtual void q12(); virtual void q13(); virtual void q14();
-    virtual void q15(); virtual void q16(); virtual void q17(); virtual void q18(); virtual void q19();
-    virtual void q20(); virtual void q21(); virtual void q22(); virtual void q23(); virtual void q24();
-    virtual void q25(); virtual void q26(); virtual void q27(); virtual void q28(); virtual void q29();
-    virtual void q30(); virtual void q31(); virtual void q32(); virtual void q33(); virtual void q34();
-    virtual void q35(); virtual void q36(); virtual void q37(); virtual void q38(); virtual void q39();
-    virtual void q40(); virtual void q41(); virtual void q42(); virtual void q43();
-    virtual void q44();
-    // Slot 45 (+0xb4) is what cCamera::SetDimensions calls -- a VIRTUAL call on the same renderer object
-    // (`mov ecx,[0x00549dfc]; mov eax,[ecx]; call [eax+180]`), not the direct call an earlier
-    // reconstruction assumed. The rect goes in the outgoing arg area FIRST and the camera's viewport
-    // record (+0x1c4) is pushed last, so the record is the leftmost parameter.
-    virtual void SetViewportRect(void *rec, cRect r);   // slot 45 -> vtable +0xb4
-};
+// The camera's viewport lives in the renderer (gpRenderer): CreateViewport (slot 44) at InitialiseObject,
+// SetViewport (45) from SetDimensions, DeleteViewport (47) from ~cCamera -- the PS2-attested cPS2Renderer
+// viewport API (the cCamSysMgr/cCamSysMgrAttach views were retired 2026-12-11).
 #include "Renderer.h"   // cRenderer (SetViewMatrix slot 14, SetProjectionMatrix slot 10) + gpRenderer 0x00549dfc
 extern cCamera   *gCurrentCamera;     // 0x00679ef0
 
@@ -280,7 +241,7 @@ int cCamera::UpdatePhysics()
 // rect at +0x1b0.
 void cCamera::SetDimensions(cRect r)
 {
-    ((cCamSysMgrAttach *)gpRenderer)->SetViewportRect(m_viewport, r);
+    gpRenderer->SetViewport(m_viewport, r);
     m_viewRect = r;
 }
 
@@ -391,7 +352,7 @@ int cCamera::LookFromObjectCentre(cAtomPhysics *phys)
 cCamera::~cCamera()
 {
     if ((m_objControl & 1) == 0)
-        ((cCamSysMgr *)gpRenderer)->DetachCamera(m_viewport);
+        gpRenderer->DeleteViewport(m_viewport);
     if (gCurrentCamera == this)
         gCurrentCamera = 0;
 }
@@ -400,7 +361,7 @@ cCamera::~cCamera()
 // Unless the "no viewport" flag is set (`test dword ptr [esi+8],0x00800000`), default the camera's rect
 // to the full screen when its width (+0x1b8) is still zero, then hand that rect BY VALUE to renderer
 // slot +0xb0 (AttachCamera) and keep the record it returns at +0x1c4 -- exactly the record ~cCamera
-// later passes to DetachCamera at slot +0xbc. Then run the base initialiser and, if +0x1c0 is set, make
+// later passes to DeleteViewport at slot +0xbc. Then run the base initialiser and, if +0x1c0 is set, make
 // this camera current.
 // Both call targets were resolved from the OG, not assumed: the unconditional one at 0x004ba23f goes to
 // 0x004A2F10 = cObject::InitialiseObject (the BASE call), and the conditional one at 0x004ba25a goes to
