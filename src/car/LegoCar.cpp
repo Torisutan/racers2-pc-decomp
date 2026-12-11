@@ -1043,7 +1043,7 @@ cCarShellManager::~cCarShellManager()
 // **`ret 0x8` is TWO stack args** -- which is how I know this is NOT InitialiseObject despite sitting in
 // InitialiseObject's slot in the link order.
 //
-// THE MIRROR DID THE WORK: AttachBrick below already establishes this exact idiom -- cCSMMatrix built from
+// THE MIRROR DID THE WORK: AttachBrick below already establishes this exact idiom -- a Matrix built from
 // GetInitOrientation(), then the pCollisionSystem slot-4 PlaceShell with the `1` and `&ori` pushed ACROSS
 // the intervening GetInitPosition() call. Written as ONE expression here for the same reason.
 // Note the OG re-reads `bricks[i]` three times per iteration rather than hoisting it, so it is spelled out
@@ -1056,10 +1056,9 @@ void cCarShellManager::SetBricks(cLegoCarBrick **bricks, int count)
     m_objects[count] = m_shellObj;
 
     for (int i = 0; i < count; i++) {
-        cCSMMatrix ori;
-        ori = bricks[i]->GetInitOrientation();
-        ((cCSMCollisionSys *)pCollisionSystem)->PlaceShell(bricks[i]->m_collObj,
-                                      bricks[i]->GetInitPosition(), &ori, 1);
+        Matrix ori;
+        ori = *(const Quaternion *)bricks[i]->GetInitOrientation();
+        pCollisionSystem->UpdatePosition(bricks[i]->m_collObj, *bricks[i]->GetInitPosition(), ori, 1);
         m_objects[i] = bricks[i]->m_collObj;
     }
 }
@@ -1150,13 +1149,11 @@ void cCarShellManager::AttachBrick(int idx, cLegoCarBrick *brick)
 
     m_objects[idx] = brick->m_collObj;
 
-    cCSMMatrix ori;
-    ori = brick->GetInitOrientation();
+    Matrix ori;
+    ori = *(const Quaternion *)brick->GetInitOrientation();
 
-    // Same singleton as the ChangeShell call above (0x00679e34); the cCSMCollisionSys view names its
-    // vtable slot 4, and pCollisionSystem is the one canonical global for the address.
-    ((cCSMCollisionSys *)pCollisionSystem)->PlaceShell(m_objects[idx],
-                                  brick->GetInitPosition(), &ori, 1);
+    // pCollisionSystem slot 4 (+0x10) = cCollisionSystem::UpdatePosition (PS2 ciCollisionSystem 0x00228280).
+    pCollisionSystem->UpdatePosition(m_objects[idx], *brick->GetInitPosition(), ori, 1);
 
     cCollisionSystem::GenerateBoundingBox(m_shell, m_objects, m_numObjects, &m_boxMin, &m_boxMax);
     SetShellSize();

@@ -12,7 +12,6 @@
 //   * 0x006e4e9c is a reserved alias address (two names, one slot).
 
 // forward declarations: only the pointer's storage is defined here, so an incomplete type suffices
-struct cCSMCollisionSys;
 struct cCamera;
 struct cLocalisationStringsManager;
 struct cOcclusionDeterminer;

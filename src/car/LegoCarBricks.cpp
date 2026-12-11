@@ -72,9 +72,9 @@ int cLegoCarBrick::GetObjectSize()
 
 // cLegoCarBrick::GetInitPosition() const  (OG 0x00440060, 7 bytes; PS2 0x00294080) -- return the stored
 // init-position pointer at +0x190 (where the brick flies to during assembly).
-const void *cLegoCarBrick::GetInitPosition() const
+const Vector *cLegoCarBrick::GetInitPosition() const
 {
-    return m_placement;
+    return &m_placement->m_position;
 }
 
 // The 16-byte table element GetInitOrientation hands out: a quaternion as {axis Vector, scalar w}. Modelled
@@ -82,6 +82,8 @@ const void *cLegoCarBrick::GetInitPosition() const
 // (include/Maths.h), and defining it there would touch every TU that includes Maths.h for the sake of one
 // function. The declared-only destructor is DELIBERATE: it is what makes MSVC emit the function-local
 // static's guard byte + `atexit` registration, which the OG has.
+// 2026-12-11: retrying with the real Quaternion(const Vector&, float) folds the axis constants (og=66 vs
+// ours=40 insns, no 12-byte Vector temp), so this element type still stands in. TODO: find the dev form.
 struct sBrickQuat {
     Vector v;
     float  w;

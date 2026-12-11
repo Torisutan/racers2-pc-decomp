@@ -61,10 +61,12 @@ struct sInitCarBrickManager : sInitCObject {
 // instead of being spelled out. Layout is unaffected: every field access here is a `(char *)this + off`
 // cast, and cObject was already polymorphic with its vptr at +0.
 struct cCarBrickManager;
-// The placement record a brick is built from (cLegoCarBrick +0x190): GetInitPosition hands out the record
-// itself, GetInitOrientation indexes its 90-degree table by +0x10. [inferred]
+// The placement record a brick is built from (cLegoCarBrick +0x190): GetInitPosition hands out its leading
+// Vector (cCarShellManager passes it as UpdatePosition's const Vector&), GetInitOrientation indexes its
+// 90-degree table by +0x10. [inferred]
 struct sCarBrickPlacement {
-    int _unk00[4];          // +0x00  (position; read through GetInitPosition's caller)
+    Vector m_position;      // +0x00 [inferred name]
+    int    _unk0c;          // +0x0c
     int m_orientation;      // +0x10  0..3 = quarter turns about Y
 };
 
@@ -111,16 +113,12 @@ struct cLegoCarBrick : cGeneralMobileFadable {
     int   UpdatePhysics();   // 0x004401e0 (PS2 0x294170, slot 11) -- latch pending pos/vel then base
     // DECLARED-ONLY: the real body is not reconstructed; the thunk's jmp operand is a masked reloc.
     virtual int PreparePhysics();   // slot 12  -> @88@ thunk 0x00440600
-    // RETURN TYPE IS INFERRED, not attested: LR2.MAP gives no return types, and the only call site passes
-    // this to an inferred view slot (cCSMCollision::PlaceShell). Chosen `const void *` to agree with the
-    // sibling GetInitOrientation (which BOTH headers already agreed on) and with the position-argument
-    // reading. Byte-identical either way -- one dword in eax. TODO attest.
-    const void *GetInitPosition() const;                 // 0x00440060 (PS2 0x00294080) -- dword @+0x190
-    // 0x00440070 (PS2 0x00294090). RETURN TYPE IS `const void*` ON PURPOSE: the real type is a quaternion,
-    // but LR2.MAP demangles PARAMETERS only, so the PS2 symbol attests no return type, and `Quaternion` is
-    // still only forward-declared in the spine. Returning void* keeps the mangled name free of an invented
-    // type name. The 16-byte table element is modelled TU-locally in LegoCarBricks.cpp.
-    const void *GetInitOrientation() const;               // 0x00440070
+    // Return types [inferred] from the one caller (cCarShellManager): the position goes to
+    // cCollisionSystem::UpdatePosition as its const Vector&, the orientation is assigned to a Matrix through
+    // Matrix::operator=(const Quaternion&) (0x004a4d30). LR2.MAP demangles parameters only.
+    const Vector *GetInitPosition() const;                 // 0x00440060 (PS2 0x00294080) -- &m_placement->m_position
+    // GetInitOrientation stays `const void *`: its body still needs the TU-local sBrickQuat element (see the cpp).
+    const void *GetInitOrientation() const;                // 0x00440070 (PS2 0x00294090)
     void  ClearOverrides();                               // 0x0043ffe0 (PS2 0x00294060) -- zero override vecs
     // 0x004405d0 (PS2 ManageTextureAnimation__13cLegoCarBrickFiP8cLegoCar 0x002945b0). `ret 8`, 21 bytes.
     // NON-VIRTUAL, and that is EVIDENCED not assumed: `references_to` gives TWO sites and BOTH are

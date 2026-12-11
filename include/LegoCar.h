@@ -292,28 +292,14 @@ extern void Fatal(const char *fmt, ...);
 // (Do not be misled by the pushes that surround the GetInitPosition call -- see the note in AttachBrick.)
 #include "LegoCarBricks.h"   // cLegoCarBrick -- the real class the former cLegoCarBrick view stood in
                             // for (GetInitPosition 0x00440060 / GetInitOrientation 0x00440070)
-// A 0x24-byte Matrix stack temp; assigning a Quaternion to it is 0x004a4d30.
-struct cCSMMatrix {
-    char _pad[0x24];
-    void operator=(const void *quat);         // 0x004a4d30  Matrix::operator=(const Quaternion&)
-};
-// The collision system singleton POINTER @0x00679e34; only vtable slot 4 (+0x10) is reached here.
-// OFF-BY-ONE CORRECTED 2026-08-13 (tick 17w): the comment always said slot 4 (+0x10) but only THREE
-// dummies were declared, so PlaceShell landed at +0x0c and every call site emitted `call [reg+12]`.
-// The OG has `call dword ptr [ebp+16]` at 0x004452ab -- +0x10, i.e. the comment was right and the
-// declaration was wrong. AttachBrick (REIMPLEMENTED, no golden at risk) was silently calling the wrong
-// slot too; this fixes both. Caught by SetBricks's first measurement, not by inspection.
-struct cCSMCollisionSys {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void PlaceShell(void *shell, const void *pos, const cCSMMatrix *ori, int flag);  // slot 4 (+0x10)
-};
+// (cCSMMatrix / cCSMCollisionSys retired 2026-12-11: the temp is a real Matrix, and slot 4 is
+// cCollisionSystem::UpdatePosition -- see CollisionSystem.h.)
 // The global itself is `pCollisionSystem` (include/CollisionSystem.h), which src/collision/
 // ScInterface.cpp defines. This header used to declare its own `g_csmCollisionSys` for the SAME
 // address, and src/data/SingletonPointers.cpp DEFINED that too -- so the standalone build allocated TWO
 // pointers where the OG has one, and whichever TU wrote its copy, the other never saw it. Both link, so the
 // unresolved count never showed it (found + fixed 2026-07-30 by the new duplicate-definition detector in
-// link_gaps.py --aliases). The VIEW TYPE above stays (ciCollisionSystem does not declare PlaceShell) and is
-// reached by cast, exactly as LegoCar.cpp already does for ChangeShell.
+// link_gaps.py --aliases).
 
 struct cCarShellManager {
     // ===== DATA (30.11.2026): the ctor 0x004451b0 zeroes exactly these seven dwords. Names repo-local. =====
