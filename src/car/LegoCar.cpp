@@ -486,20 +486,8 @@ void cLegoCar::DisableCar()
 
 // Vtable-slot views for EnableCar's tail. Only the slots actually reached are named; the leading dummies
 // exist purely to put those slots at the right offsets. [ADDRESS-NAMED -- no oracle names for these slots.]
-// Slot 21 is used with DIFFERENT signatures on two different receivers, which is why there are two views
-// rather than one: the object behind +0x1bc takes no argument, cLegoCar's own slot 21 takes a float.
-struct sCarSrcSlots {   // the object pointed to by cLegoCar+0x1bc
-    virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
-    virtual void s4() {} virtual void s5() {} virtual void s6() {} virtual void s7() {}
-    virtual void s8() {} virtual void s9() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual void s20() {}
-    // Return types read off the consumers (30.11.2026): EnableCar hands GetA_58's result to the physics
-    // subobject's SetOrientation (cMobilePhysics slot 9) and GetB_54's to SetPosition (slot 8).
-    virtual Vector     *GetB_54();      // slot 21 (+0x54)
-    virtual Quaternion *GetA_58();      // slot 22 (+0x58)
-};
+// cLegoCar's own slot 21 (+0x54) takes a float; the PS2 table leaves it unnamed, hence the view below. (The +0x1bc
+// racer's slots 21/22 are cLegoRacer::GetPosition/GetOrientation -- the sCarSrcSlots view was retired 2026-12-11.)
 // (sCarPhysSlots -- the old view of the +0x58 subobject -- is gone: callers use MobilePhysics()->X.)
 struct sCarSelfSlots {  // cLegoCar itself, reached by cast so no virtual is added to the real class
     virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
@@ -543,8 +531,8 @@ void cLegoCar::EnableCar()
     } while (n != 0);
 
     // The physics subobject @+0x58 (cMobilePhysics slots 9 / 8), re-seated from the racer.
-    MobilePhysics()->SetOrientation(*((sCarSrcSlots *)racer)->GetA_58());
-    MobilePhysics()->SetPosition(*((sCarSrcSlots *)racer)->GetB_54());
+    MobilePhysics()->SetOrientation(*racer->GetOrientation());
+    MobilePhysics()->SetPosition(*racer->GetPosition());
     ((sCarSelfSlots *)this)->SetScale_54(g_four5303a4 * g_carEnableScale5790d0);
 }
 
@@ -1234,24 +1222,9 @@ float g_gravityMag5790cc = 0.0f;   // 0x005790cc
 // has `call dword ptr [EDX + 0x74]`. The comment above was right and the struct was wrong: a real
 // wrong-virtual bug, not a cosmetic one. It stayed invisible because 0x00442f20 is REIMPLEMENTED with
 // NO golden, so the byte gate never looked at it -- src/car has been passing 48 goldens the whole time.
-// The 28 fillers below place GetGravityScale at slot 29 (+0x74) and CollisionCallBack's callee at slot
-// 28 (+0x70). [ADDRESS-NAMED -- neither slot has an oracle name.]
-//
-// The same object is spelled `g_bonusTimerObj5544b4` in src/hud/hud.cpp (+0x64 = a countdown timer) and
-// `g_bonusOwner5544b4` in src/bonusgame/BonusGamePickups.cpp (+0xdc = a directory name), so it is really
-// the bonus-game manager rather than a "gravity source"; the name here is left alone because renaming a
-// symbol shared by three TUs is a user decision.
-struct cGravitySource {
-    virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
-    virtual void s4() {} virtual void s5() {} virtual void s6() {} virtual void s7() {}
-    virtual void s8() {} virtual void s9() {} virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {} virtual void s15() {}
-    virtual void s16() {} virtual void s17() {} virtual void s18() {} virtual void s19() {}
-    virtual void s20() {} virtual void s21() {} virtual void s22() {} virtual void s23() {}
-    virtual void s24() {} virtual void s25() {} virtual void s26() {} virtual void s27() {}
-    virtual void  NotifyImpact_70(float impact);   // slot 28 (+0x70)
-    virtual float GetGravityScale();               // slot 29 (+0x74)
-};
+// RESOLVED 2026-12-11: the object is gTheGameManager.m_bonusGameMgr, and slots 28/29 are the PS2-attested
+// cBonusGameManager::StaticCollision(float) and BonusGameGravity() -- the cGravitySource view is retired.
+#include "BonusGames.h"   // cBonusGameManager: StaticCollision(float) slot 28, BonusGameGravity() slot 29
 // g_gravitySource5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // cLegoCar::PreparePhysics()  (OG 0x00442f20, 0x274 bytes; PS2 PreparePhysics__8cLegoCarFv @0x284aa0)
@@ -1331,7 +1304,7 @@ int cLegoCar::PreparePhysics()
         m_accumFC.x = g_physScale579118 * m_linMomentum.x;
         m_accumFC.y = g_physScale579118 * m_linMomentum.y;
         m_accumFC.z = g_physScale579118 * m_linMomentum.z;
-        m_accumFC.y = ((cGravitySource *)gTheGameManager.m_bonusGameMgr)->GetGravityScale() * m_mass
+        m_accumFC.y = gTheGameManager.m_bonusGameMgr->BonusGameGravity() * m_mass
                     + m_accumFC.y;
         return 0;
     }
@@ -1523,7 +1496,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
         if (flagged)
             other->m_owner->ProcessMessage(LRMSG_HitRacer, 0);
         else
-            ((cGravitySource *)gTheGameManager.m_bonusGameMgr)->NotifyImpact_70(impact);
+            gTheGameManager.m_bonusGameMgr->StaticCollision(impact);
     } else if (gTheGameManager.m_gameMode != 6) {
         // The `else if` is not cosmetic: it is what produces the redundant `cmp ecx,6; jz <return>` at
         // 0x00444cbf that the mode==6 / +0x68!=1 path falls into, while the mode!=6 entry jumps straight
