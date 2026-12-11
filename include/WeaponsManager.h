@@ -88,6 +88,7 @@ struct cWeaponsManager : cObject {
     void         RegisterPickup(cWeaponPickup* pickup);               // 0x004900a0
     void         WeaponIsActive(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490170
     cLegoWeapon* DoesRacerHaveAWeapon(cLegoRacer* racer);             // 0x00490130
+    void         CreateAllWeaponsForThisGame();                      // 0x00490290 [declared-only; PS2/LR2.MAP-attested]
     void         WeaponIsStolen(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490210
     void         GiveRacerStolenWeapon(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490250
     void         WeaponIsInactive(cLegoWeapon* weapon, cLegoRacer* racer); // 0x004901b0

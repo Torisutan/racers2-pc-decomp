@@ -249,6 +249,8 @@ cWeaponsManager::~cWeaponsManager()
 // iff the deleting flag (hidden arg bit0) is set.
 // (compiler-generated from the virtual destructor since 02.12.2026)
 
+
+
 // ---------------------------------------------------------------------------------------------------
 // cWeaponsManager::InitialiseObject()  (OG 0x0048fea0, 0x83 bytes; vtable 0x00534150 slot 4) -- bring the
 // manager up: unless the "already initialised" flag is set, re-init the two embedded renderers and clear
@@ -259,51 +261,22 @@ cWeaponsManager::~cWeaponsManager()
 // carried pc_size 0x83 with its PROVENANCE UNRECORDED and an explicit warning to treat it as unverified;
 // it is now confirmed off the listing rather than trusted.
 //
-// .cpp-LOCAL PLACEHOLDER-VIRTUAL VIEWS, NOT the header's cWMEmbed/cWMChild. Those two exist for
-// ShutDownObject and expose the slots IT calls (cWMEmbed slot 4, cWMChild slot 7) with every earlier slot
-// given an INLINE EMPTY BODY. InitialiseObject calls slot 0 of the embedded objects and slot 4 of the
-// children -- slots the header defines inline, which VC6 would be free to inline away instead of emitting
-// the indirect call the OG shows. Declaring the needed slot DECLARED-ONLY in a local view guarantees the
-// vcall, and keeps this tick's blast radius at zero: WeaponsManager.h is included by eight directories,
-// so editing it would mean re-gating all of them.
-struct cWMEmbedInit {
-    virtual void InitialiseObject();          // slot 0 (+0x00) -- `call [vtbl]`
-};
-struct cWMChildInit {
-    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
-    virtual void InitialiseObject();          // slot 4 (+0x10) -- `call [vtbl+0x10]`
-};
-
-// 0x00490290 -- __thiscall on the manager (ecx = this, no arguments), reached only from here. Not declared
-// in WeaponsManager.h and not added to it, for the blast-radius reason above; called through a .cpp-local
-// view instead, which emits the same `mov ecx,esi / call <reloc>`. The call operand is masked by the
-// matcher, so the golden does NOT confirm this target -- the address comes from the resolved displacement
-// at 0x0048fed0.
-//
-// 2026-09-03: the note above began "UNROWED callee" and the method was spelled `Helper490290`.
-// **THAT CLAIM HAD EXPIRED** -- 0x00490290 is rowed (IDENTIFIED) as
-// `cWeaponsManager::CreateAllWeaponsForThisGame()`, and the receiver here IS a cWeaponsManager, so the
-// class matches and the attested method name applies. The VIEW keeps its own spelling (the canonical
-// declaration is deliberately not in the header); only the method takes the oracle's name.
-struct cWMInitHelper {
-    void CreateAllWeaponsForThisGame();   // 0x00490290
-};
-
+// Children are reached through their real cObject virtual InitialiseObject (slot 4); the PS2/LR2.MAP-attested
+// CreateAllWeaponsForThisGame (0x00490290) is declared on cWeaponsManager.
 void cWeaponsManager::InitialiseObject()
 {
     if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
         m_bandRenderer.Initialise();
         m_bonusRenderer.Initialise();
         m_numWeapons = 0;
-        ((cWMInitHelper *)this)->CreateAllWeaponsForThisGame();
+        CreateAllWeaponsForThisGame();
     }
     cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
     m_numPickups = 0;
     m_numActive = 0;
     int i;
     for (i = 0; i < m_numWeapons; i++) {
-        cWMChildInit **p = (cWMChildInit **)&m_weapons[i];
-        (*p)->InitialiseObject();
+        m_weapons[i]->InitialiseObject();
     }
     sActiveWeapon *a = m_active;
     int n = 16;
