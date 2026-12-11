@@ -79,11 +79,17 @@ struct cCamera : cObject, cMobilePhysics {
     // Quaternion&) at PS2 0x00208760 / 0xB8. The PC terminator `c2 08 00` = two pushed args, which is
     // exactly two references -- so the signature is confirmed by the binary, not just the map.
     void  StoreSubFrameState(const Vector &pos, const Quaternion &quat);
-    int   GetObjectSize();                     // 0x004ba100  (vtable +0x50)
     int   GetCameraMode();                     // 0x004ba110  (vtable +0x40)
-    int   GetTargetCameraMode();               // 0x004ba120  (vtable +0x54)
-    float GetRequiredQuatInterpolant();        // 0x004ba130  (vtable +0x58; ICF-folded)
-    float GetTargetInterpolant();              // 0x004ba130  (vtable +0x60; folded)
+    // cCamera's OWN virtuals, slots 20..26 of the primary vtable 0x00536050 (read 2026-12-11: 0x004ba100,
+    // 0x004ba120, 0x004ba130, 0x00403910, 0x004ba130, 0x004bac60, 0x004bab40). Every name is PS2-attested
+    // (Camera.cpp); declaration order = slot order.
+    virtual int         GetObjectSize();               // slot 20 (+0x50) 0x004ba100
+    virtual int         GetTargetCameraMode();         // slot 21 (+0x54) 0x004ba120
+    virtual float       GetRequiredQuatInterpolant();  // slot 22 (+0x58) 0x004ba130 (ICF-folded with slot 24)
+    virtual Quaternion *GetRequiredQuat();             // slot 23 (+0x5c) PS2 0x00208b40 bare `return 0`; PC ICF stub 0x00403910
+    virtual float       GetTargetInterpolant();        // slot 24 (+0x60) 0x004ba130
+    virtual void        GetBackAndAboveParams(float &back, float &above);   // slot 25 (+0x64) 0x004bac60
+    virtual void        GetPoleParams(float &pole, float &height);          // slot 26 (+0x68) 0x004bab40
     // 0x004baa90, 0xa6 bytes. Camera-mode handler for CASE 0 of the switch in cCamera::UpdatePhysics
     // 0x004ba930. Name ATTESTED by elimination over the oracle's ARITIES: Camera.cpp has exactly four
     // methods taking cAtomPhysics* -- LookFromObjectCentre, CameraOnPole, CameraBackAbove (1 arg each)
@@ -101,8 +107,6 @@ struct cCamera : cObject, cMobilePhysics {
     int   CameraOnPole(struct cAtomPhysics *phys);        // 0x004bab60
     int   CameraBackAbove(struct cAtomPhysics *phys);     // 0x004bac80
     int   PointAtObjectFromHost(struct cAtomPhysics *a, struct cAtomPhysics *b);  // 0x004baf90
-    void  GetPoleParams(float &pole, float &height);          // 0x004bab40
-    void  GetBackAndAboveParams(float &back, float &above);   // 0x004bac60
 
     // ===== OWN DATA (02.12.2026) ===== cObject (0x58) + cMobilePhysics (0x128) end at 0x180, so this is
     // the first own member. +0x180 = the camera's target object: GetTargetCameraMode 0x004ba120 tail-jumps

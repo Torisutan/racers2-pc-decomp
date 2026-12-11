@@ -123,6 +123,9 @@ int cCamera::GetTargetCameraMode() { return m_target->objSlot16(); }   // cObjec
 // constant pool rather than emitting fldz.
 float cCamera::GetRequiredQuatInterpolant() { return 0.0f; }
 float cCamera::GetTargetInterpolant()       { return 0.0f; }
+// PS2 GetRequiredQuat__7cCamera 0x00208b40 (8 bytes, a bare null return); the PC folds it onto the shared
+// `xor eax,eax; ret` stub 0x00403910. Only a subclass that overrides slot 23 takes LookFromObjectCentre's lerp arm.
+Quaternion *cCamera::GetRequiredQuat() { return 0; }
 void cCamera::GetPoleParams(float &pole, float &height)        { pole = -4.0f; height = 1.5f; }
 void cCamera::GetBackAndAboveParams(float &back, float &above) { back = -7.0f; above = 2.5f; }
 
@@ -215,27 +218,6 @@ float cCamera::GetZOrder(const Vector *v)
 }
 
 // --- the mode-dispatch views -------------------------------------------------------------------
-struct cCamSelfView {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual int  GetTargetCameraMode();   // slot 21 -> call [edx+0x54]
-    // Slots 22..24 READ OUT OF cCamera's PRIMARY VTABLE 0x00536050 (bytes at 0x005360a4), not guessed:
-    //   +0x58 slot 22 -> 0x004ba130  GetRequiredQuatInterpolant
-    //   +0x5c slot 23 -> 0x00403910  the SHARED `xor eax,eax; ret` stub -- cCamera does NOT override it,
-    //                                so for a plain cCamera this returns NULL and only a subclass that
-    //                                overrides it (e.g. cCinematicCamera) takes the interpolating arm.
-    //   +0x60 slot 24 -> 0x004ba130  GetTargetInterpolant, ICF-folded onto slot 22's body
-    // Slot 23's NAME is by elimination: it returns a Quaternion* (LookFromObjectCentre null-tests it and
-    // dereferences it), and cCamera::GetRequiredQuat() is the only unrowed oracle cCamera method of that
-    // shape (PS2 0x00208B40, 8 bytes = a bare return). [name INFERRED]
-    virtual float       GetRequiredQuatInterpolant2();  // slot 22 -> call [eax+0x58]
-    virtual Quaternion *GetRequiredQuat();              // slot 23 -> call [eax+0x5c]
-    virtual float       GetTargetInterpolant2();        // slot 24 -> call [eax+0x60]
-};
 // The per-mode handlers the switch dispatches to. ALL FIVE ARE NOW NAMED (2026-08-07) -- see Camera.h and
 // status.json: case 3 is cCamera::FlyCamera, and the other four are the four Camera.cpp methods taking
 // cAtomPhysics*, pinned by arity plus the adjacent Get*Params getters. [declared-only; masked relocs]
@@ -278,7 +260,7 @@ int cCamera::UpdatePhysics()
     if (ctx == 0)
         return 0;
 
-    switch (((cCamSelfView *)this)->GetTargetCameraMode()) {
+    switch (GetTargetCameraMode()) {
     case 0:  return LookFromObjectCentre(ctx);
     case 1:  return CameraOnPole(ctx);
     case 3:  return FlyCamera();
@@ -373,8 +355,8 @@ void cCamera::StoreCamVel()
 // SAME 16-byte Quaternion local and the tail consumes it. Reading it as jump-to-exit made the
 // interpolated result look computed-then-discarded -- the kind of "the OG does something senseless"
 // conclusion that should send you back to the bytes. ***
-// Slots 5/7/8/9 on the +0x58 secondary base are already named in MobilePhysics.h; slots 22..24 were read
-// out of cCamera's primary vtable (see cCamSelfView). Non-null is the FALL-THROUGH because the OG's
+// Slots 5/7/8/9 on the +0x58 secondary base are already named in MobilePhysics.h; slots 22..24 are cCamera's
+// own virtuals (Camera.h). Non-null is the FALL-THROUGH because the OG's
 // `test edi,edi` / `jz` sends the NULL case to the branch target.
 int cCamera::LookFromObjectCentre(cAtomPhysics *phys)
 {
@@ -382,13 +364,11 @@ int cCamera::LookFromObjectCentre(cAtomPhysics *phys)
     // edi = the slot-23 result) and re-derives the secondary base each time it needs it -- `lea
     // ecx,[esi+0x58]` for the getter and `add esi,0x58` for the two setters at the tail. Holding it in
     // a local costs a fourth register and MSVC emits an extra `push ebp`.
-    cCamSelfView *self = (cCamSelfView *)this;
-
     Quaternion q;
-    Quaternion *req = self->GetRequiredQuat();
+    Quaternion *req = GetRequiredQuat();
     if (req != 0) {
         q = *GetQuaternion();
-        q.LinearInterpolatation(*req, q, self->GetTargetInterpolant2());
+        q.LinearInterpolatation(*req, q, GetTargetInterpolant());
     } else {
         q = *((cMobilePhysics *)phys)->GetQuaternion();
     }

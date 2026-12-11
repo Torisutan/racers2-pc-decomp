@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-11T09:39:14", "2026-12-11T12:09:14"]
+["hdr:Camera.h", "lead", null, "2026-12-11T09:37:47", "2026-12-11T12:07:47"]
+["src/camera/Camera.cpp", "lead", null, "2026-12-11T09:37:51", "2026-12-11T12:07:51"]
