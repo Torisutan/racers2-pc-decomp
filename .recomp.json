@@ -1,0 +1,14 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "LEGO Racers 2",
+  "system": "PC (Windows)",
+  "type": "decomp",
+  "status": "in-progress",
+  "toolchain": "MSVC 6.0",
+  "approach": "Matching C++ decompilation of the PC release: each function byte-identical under the original MSVC 6.0 compiler, PS2 symbols as naming oracle.",
+  "notes": "Function by function, a reconstruction counts as done only when it is byte-identical and written with real classes and members: no inline assembly, no hard-coded addresses, no raw offset arithmetic. The repository contains no game code or data; you need your own copy of the game.",
+  "original": [
+    { "sha1": "d9bee05d16bd71afbbfbbf7e723220756ba6c4f1" }
+  ],
+  "tags": ["matching", "msvc6", "directx8", "cpp"]
+}
