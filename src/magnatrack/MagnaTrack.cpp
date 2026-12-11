@@ -1,6 +1,7 @@
 // MagnaTrack.cpp — cMagnaTrack. PS2 twin MagnaTrack.cpp / cMagnaTrack. Backend base.
 
 #include "MagnaTrack.h"
+#include "LegoRacer.h"   // cLegoRacer -- m_flags (+0xd8) / m_surfaceFX.m_surfaceId (+0xf4)
 
 // The per-frame time delta (runtime-written, UNINIT at load), one dword after
 // cAtomPhysics::PhysicsDeltaTime @0x005790d0 and very likely another of that class's statics. Address-
@@ -50,9 +51,9 @@ void cMagnaTrack::Reset()
 // then falls off linearly.
 void cMagnaTrack::Update()
 {
-    cMagnaTarget *t = m_target;
-    if (t->state == 100) {
-        t->flags = t->flags | 4;
+    cLegoRacer *t = m_target;
+    if (t->m_surfaceFX.m_surfaceId == 100) {
+        t->m_flags = t->m_flags | 4;
         m_timer = DAT_00531b04;
     }
     if (m_timer != 0.0f) {
@@ -60,7 +61,7 @@ void cMagnaTrack::Update()
         if (m_timer < 0.0f) {
             m_timer = 0.0f;
             if (m_target != 0)
-                m_target->flags = m_target->flags & ~4;
+                m_target->m_flags = m_target->m_flags & ~4;
         }
         // `t + t`, not `t * 2.0f`: the OG loads the timer FIRST (`fld [ecx]`) and doubles it on the
         // x87 stack. Writing the multiply makes MSVC load the constant 2.0f first instead.

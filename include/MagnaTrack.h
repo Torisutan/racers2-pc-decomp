@@ -7,19 +7,14 @@
 
 #include "Maths.h"   // Vector -- Reset() seeds a member with Vector(0,1,0)
 
-// The tracked game object as cMagnaTrack::Update touches it: a flag word and a state code. Modelled with
-// padding rather than a full layout -- only these two fields are evidence.
-struct cMagnaTarget {
-    char         pad00[0xd8];
-    unsigned int flags;      // +0xd8  bit 2 (0x4) = "magna track active on me"
-    char         paddc[0xf4 - 0xdc];
-    short        state;      // +0xf4  == 100 re-arms the effect
-};
+// The tracked object is the owning cLegoRacer (which embeds this at +0xf8): Update reads its m_flags (+0xd8,
+// bit 2 = magna track active) and m_surfaceFX.m_surfaceId (+0xf4; surface 100 re-arms the effect).
+struct cLegoRacer;
 
 struct cMagnaTrack {
     float         m_timer;     // +0x00  decays to 0; non-zero means the effect is running
     float         m_strength;  // +0x04  derived from the timer, clamped to 1.0
-    cMagnaTarget *m_target;    // +0x08
+    cLegoRacer   *m_target;    // +0x08
     // +0x0c  A direction, seeded to (0,1,0) by Reset(). EVIDENCE: Reset builds a temporary Vector on the
     // stack from the immediates 0 / 0x3f800000 / 0 and memberwise-copies it to this+0xc. The ctor does NOT
     // touch it -- it zeroes only 0x00/0x04/0x08 -- so the member exists but is uninitialised at construction.
