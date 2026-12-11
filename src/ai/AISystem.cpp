@@ -673,18 +673,6 @@ struct cRendererShadeMat {             // cRenderer view: the 0x004be050 overloa
     int LoadMaterial(const sAIShadeProps &props, int flag);        // 0x004be050
 };
 
-// What renderer slot +0x44 hands back: the object whose slot +0x10 takes the vertex descriptor.
-struct cAIVertexTarget {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    void Fn10(void *vb, int flag);                                // slot 4  (+0x10)
-};
-// The index buffer renderer slot +0x100 hands back. Lock reports success as 1, Unlock takes two flags,
-// and +0x14 is a WRITE CURSOR: read, copied into, then advanced by the copied length.
-struct cAIIndexBuffer {
-    virtual void v00();
-    int  Lock(int a, int count, int b);                           // slot 1  (+0x04)
-    void Unlock(int a, int b);                                    // slot 2  (+0x08)
-};
 
 #include "Models.h"
 #include "RenderGroup.h"

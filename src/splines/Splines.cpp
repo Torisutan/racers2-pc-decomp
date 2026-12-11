@@ -224,51 +224,6 @@ struct cSplVertexTarget {
     void Fn90(int a, void *p);                     // +0x90   slot 36  (0, ptr) at 0x004d2b11
 };
 
-// cRenderer views. MEASURED ANOMALY (do not fix it): the two slot-+0x44 call sites push DIFFERENT
-// argument counts on the SAME object (0x00549dfc) -- FOUR pushes at 0x004d27ee (0xb, w, 1, 1) and THREE
-// at 0x004d2a87 (0xb, w, 1). No single declaration can emit both, and every vtable call in this body is
-// callee-cleaned (only two add esp sites exist in 501 instructions, both for the two direct cdecl
-// calls), so the OG TU plainly carried two views. Two views it is; the arity gap is reported as a
-// named gap. Slot +0x100 is 2-arg at BOTH sites, so it is not ambiguous.
-struct cRendererSplPads {                          // cRenderer slots 0..16
-    virtual void p00();  virtual void p01(); virtual void p02(); virtual void p03();
-    virtual void p04();  virtual void p05(); virtual void p06(); virtual void p07();
-    virtual void p08();  virtual void p09(); virtual void p10(); virtual void p11();
-    virtual void p12();  virtual void p13(); virtual void p14(); virtual void p15();
-    virtual void p16();
-};
-struct cRendererSpl4 : cRendererSplPads {          // the group-0 site: FOUR args at slot 17
-    void *Fn44(int fmt, unsigned short count, int uvCount, int flag);   // +0x44
-    virtual void q18();  virtual void q19(); virtual void q20(); virtual void q21();
-    virtual void q22();  virtual void q23(); virtual void q24(); virtual void q25();
-    virtual void q26();  virtual void q27(); virtual void q28(); virtual void q29();
-    virtual void q30();  virtual void q31(); virtual void q32(); virtual void q33();
-    virtual void q34();  virtual void q35(); virtual void q36(); virtual void q37();
-    virtual void q38();  virtual void q39(); virtual void q40(); virtual void q41();
-    virtual void q42();  virtual void q43(); virtual void q44(); virtual void q45();
-    virtual void q46();  virtual void q47(); virtual void q48(); virtual void q49();
-    virtual void q50();  virtual void q51(); virtual void q52(); virtual void q53();
-    virtual void q54();  virtual void q55(); virtual void q56(); virtual void q57();
-    virtual void q58();  virtual void q59(); virtual void q60(); virtual void q61();
-    virtual void q62();  virtual void q63();
-    void *Fn100(int a, int b);                     // +0x100  slot 64
-};
-struct cRendererSpl3 : cRendererSplPads {          // the group-1 site: THREE args at slot 17
-    void *Fn44(int fmt, unsigned short count, int uvCount);             // +0x44
-    virtual void q18();  virtual void q19(); virtual void q20(); virtual void q21();
-    virtual void q22();  virtual void q23(); virtual void q24(); virtual void q25();
-    virtual void q26();  virtual void q27(); virtual void q28(); virtual void q29();
-    virtual void q30();  virtual void q31(); virtual void q32(); virtual void q33();
-    virtual void q34();  virtual void q35(); virtual void q36(); virtual void q37();
-    virtual void q38();  virtual void q39(); virtual void q40(); virtual void q41();
-    virtual void q42();  virtual void q43(); virtual void q44(); virtual void q45();
-    virtual void q46();  virtual void q47(); virtual void q48(); virtual void q49();
-    virtual void q50();  virtual void q51(); virtual void q52(); virtual void q53();
-    virtual void q54();  virtual void q55(); virtual void q56(); virtual void q57();
-    virtual void q58();  virtual void q59(); virtual void q60(); virtual void q61();
-    virtual void q62();  virtual void q63();
-    void *Fn100(int a, int b);                     // +0x100  slot 64
-};
 
 // The OG re-navigates cModel -> detail[0] -> groups[0] before almost every group-0 access (a store
 // through a pointer invalidates its cached memory values), and MSVC6 really does re-emit those loads.

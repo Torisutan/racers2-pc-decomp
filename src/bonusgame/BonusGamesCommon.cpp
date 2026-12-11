@@ -629,12 +629,6 @@ void cBonusGameManager::InitMapHUDItems()
 // The racer position/orientation are cLegoRacer::GetPosition/GetOrientation (slots 21/22, LegoRacer.h; PS2
 // vcalls +0x5c on the racer). The +0xec emitter is a cSoundEffect: SetPitch(2.0f) then StartSound.
 
-// [inferred, positional] the transform node embedded at a pickup's +0x58: slot 5 returns its position.
-// Same node shape SandyBonusGame.cpp models as cSandyDropOffView; kept TU-local (dup-ratchet).
-struct cBGMapNode {
-    virtual void n0() {} virtual void n1() {} virtual void n2() {} virtual void n3() {} virtual void n4() {}
-    virtual float *GetPosition();   // slot 5 (vtable +0x14)
-};
 
 
 extern const float g_bgCountdownTable[];   // 0x0054934c -- 30/25/20/15/13/11/9/7, descending

@@ -254,30 +254,6 @@ void cAtomPhysics::GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector
     out = *GetSurfaceProps();
 }
 
-// Provider view for the attached source object @this+0xa4 -- MOVED UP 2026-08-20 (declaration only, emits
-// nothing) so cMobilePhysics::GetAttachedPos at 0x004a6e00 can use it; it is the lowest-addressed function
-// in this group and source order tracks address order under /Gy-.
-struct cAttachedProvider {
-    // SLOT 0 RETYPED 2026-08-20 from a `void v0()` placeholder by GetOffsetFromParentVelWS, which calls it
-    // with a single 0 argument and branches on the result. Same INDEX, so no other dispatch moved (33l).
-    virtual int Slot0(int);
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {}
-    // SLOT 5 (+0x14) -- RETYPED from a `void v5()` placeholder by cMobilePhysics::SetAttachedPos
-    // (0x004a70c0), which subtracts the returned Vector component-wise; GetAttachedPos ADDS it.
-    virtual Vector *GetSourcePos();   // slot 5 (+0x14)
-    // SLOT 6 (+0x18) -- RETYPED from `void v6()` by GetAttachedPos, which feeds the result straight to
-    // Vector::operator*=(const Matrix&). Same slot INDEX in both cases, so no dispatch moved.
-    virtual Matrix *GetSourceMat();   // slot 6 (+0x18)
-    virtual void *GetSourceQ();   // slot 7 (+0x1c)
-    // FIRST DATA MEMBERS ON THIS VIEW (2026-08-20). Until now it was vtable-only. GetOffsetFromParentVelWS
-    // reads six floats off it: +0xc0..+0xc8 as the LINEAR velocity and +0xcc..+0xd4 as the ANGULAR one --
-    // identified by checking each FMUL/FSUBP pair against the cross-product component it claims to be.
-    // The pad only reserves the offsets the bytes force; NO field between +0x04 and +0xc0 is claimed.
-    char pad04[0xc0 - 4];
-    Vector v;    // +0xc0  linear velocity
-    Vector w;    // +0xcc  angular velocity
-};
 
 // Function-local static scratch position (@0x00579108, guard byte @0x005790c8): trivial ctor, declared
 // dtor whose thunk at 0x004a6eb0 is a BARE `ret`. Same static-local-guard shape as the two below.

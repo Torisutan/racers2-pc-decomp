@@ -1798,14 +1798,6 @@ void cLegoCar::SetFeedback(float amount)
     }
 }
 
-// The cMobilePhysics sub-object at this+0x58, reached here only for slot 6. Its first dword IS the
-// vptr -- the OG does `mov eax,[ebx+0x58]` to load it and `lea ecx,[ebx+0x58]` for `this`, which is
-// the embedded-sub-object form, not a pointer load. [ADDRESS-NAMED -- the slot has no oracle name.]
-struct sCarOrientView {
-    virtual void s0() {} virtual void s1() {} virtual void s2() {}
-    virtual void s3() {} virtual void s4() {} virtual void s5() {}
-    virtual Matrix *GetOrientation_18();   // slot 6 (+0x18)
-};
 
 // cLegoCar::SpeedBoost(float)  (OG 0x00443790, 0x97; PS2 SpeedBoost__8cLegoCarFf 0x002856c0, 216)
 //
