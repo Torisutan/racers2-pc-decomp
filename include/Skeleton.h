@@ -11,15 +11,16 @@
 // object (+0x204). It claims NO fields -- only the size, measured from the OG's `rep movsd` count
 // (ecx = 0x20 literal dwords = 0x80 bytes). (Moved here from Skeleton.cpp as `sSkelInitCopy`.)
 struct sSkelInitBlock { char raw[0x80]; };
+#include "InitGeneralMobile.h"   // sInitGeneralMobile (0xf0) -- sInitSkeleton's base
 
-// sInitSkeleton -- the skeleton spawn descriptor (oracle name: __ct__9cSkeletonFR13sInitSkeleton). PARTIAL
-// VIEW: only the 0x80-byte block at +0xf0 that cSkeleton's ctor copies is attested on PC; the leading bytes
-// are the base (cGeneralMobileFadable) init data, handed on by address, and the TOTAL size is not known --
-// nothing takes sizeof(sInitSkeleton) or holds one by value.
-struct sInitSkeleton {
-    char           _unk00[0xf0];    // base init data (passed on as a whole; not read field-wise here)
+// sInitSkeleton -- the skeleton spawn descriptor (oracle name: __ct__9cSkeletonFR13sInitSkeleton). Its first
+// 0xf0 bytes are the sInitGeneralMobile the cGeneralMobileFadable base ctor receives (cSkeleton passes &init),
+// the same shape as sInitLegoCarBrick : sInitGeneralMobile [inferred: base, not member]. Then the 0x80-byte
+// block cSkeleton's ctor copies. The TOTAL size is not known -- nothing takes sizeof or holds one by value.
+struct sInitSkeleton : sInitGeneralMobile {
     sSkelInitBlock skelBlock;       // +0xf0  -> cSkeleton::m_initBlock
 };
+typedef char _chk_sInitSkeleton_block[((unsigned)&((sInitSkeleton *)0)->skelBlock == 0xf0) ? 1 : -1];
 
 struct cRenderSkin;
 struct cBone;
