@@ -96,14 +96,13 @@ void cWeaponSlizer::FreeSounds()
 // run the cLegoWeapon base teardown, then delete the sub-object via its scalar-deleting-dtor (vtable slot 0).
 void cWeaponSlizer::ShutDownObject()
 {
-    ((cSlizerSub *)m_sensor)->ShutDownObject();
+    m_sensor->ShutDownObject();
     FreeSounds();
     FreeTrailParticles();
     if (g_SlizerTexture0 != -1) { gpRenderer->UnloadTexture(g_SlizerTexture0, 1); g_SlizerTexture0 = -1; }
     if (g_SlizerTexture1 != -1) { gpRenderer->UnloadTexture(g_SlizerTexture1, 1); g_SlizerTexture1 = -1; }
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
-    cSlizerSub *sub = (cSlizerSub *)m_sensor;
-    if (sub != 0) sub->ScalarDtor(1);
+    delete m_sensor;
 }
 
 // cWeaponSlizer::ActivateWeapon(cLegoRacer*)  (OG 0x0048baa0, 0x3a bytes; PS2 0x002fb980) — run the cLegoWeapon

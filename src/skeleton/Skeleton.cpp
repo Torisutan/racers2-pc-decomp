@@ -3,18 +3,10 @@
 #include "Skeleton.h"
 #include "SkinProcess.h"
 #include "Maths.h"       // Vector (SetExternalForce)
+#include "AnimMaster.h"   // cAnimMaster (virtual ShutDownObject slot 7 + virtual dtor) -- the owned m_animMaster
 #include "GenMobile.h"   // cGeneralMobile::ShutDownObject base teardown (0x4bcef0) + operator delete (0x4a41b0)
 #include <math.h>
 
-// Placeholder-virtual view of the render/sub-object cached @cSkeleton+0x1e4: ShutDownObject calls its
-// vtable slot 7 (ShutDown, offset 0x1c) then slot 0 (the ??_G scalar-deleting dtor, arg 1). Only the slot
-// COUNT/positions matter for the vcalls.
-struct cSkelSubObject {
-    virtual void *ScalarDtor(int flags);   // slot 0 (offset 0)
-    virtual void s1() {} virtual void s2() {} virtual void s3() {}
-    virtual void s4() {} virtual void s5() {} virtual void s6() {}
-    virtual void ShutDown();               // slot 7 (offset 0x1c)
-};
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
@@ -34,10 +26,8 @@ void cSkeleton::SetExternalForce(Vector &f)
 void cSkeleton::ShutDownObject()
 {
     cGeneralMobile::ShutDownObject();
-    ((cSkelSubObject *)m_animMaster)->ShutDown();
-    cSkelSubObject *o = (cSkelSubObject *)m_animMaster;
-    if (o != 0)
-        o->ScalarDtor(1);
+    m_animMaster->ShutDownObject();
+    delete m_animMaster;
     operator delete(m_animBuf);
 }
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

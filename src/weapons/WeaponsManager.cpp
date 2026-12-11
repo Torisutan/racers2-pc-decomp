@@ -75,8 +75,6 @@ void cWeaponsManager::ShutDownObject()
     m_bandRenderer.Shutdown();
 }
 
-// Placeholder-virtual view: slot 0 = the ??_G scalar-deleting dtor, invoked with flag 1 to `delete` the weapon.
-struct cWeaponDel { virtual void ScalarDtor(int flag); };   // vtable[0] (+0)
 
 
 // cWeaponsManager::DeActivateAllWeapons()  (OG 0x004907f0, 0x31 bytes, BARE `ret` at 0x00490820 -- nullary
@@ -112,11 +110,10 @@ void cWeaponsManager::DestroyAllWeaponsForThisGame()
 {
     int i = m_numWeapons - 1;
     if (i >= 0) {
-        cWeaponDel **p = (cWeaponDel **)&m_weapons[i];
+        cLegoWeapon **p = &m_weapons[i];
         int cnt = i + 1;
         do {
-            if (*p != 0)
-                (*p)->ScalarDtor(1);
+            delete *p;
             p--;
         } while (--cnt != 0);
     }

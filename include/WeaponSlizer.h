@@ -33,14 +33,6 @@ extern cRenderer *gpRenderer;                             // 0x00549dfc gpRender
 extern int g_SlizerTexture0;   // 0x00548c80 (PS2 iGpffff8bd4) shared slizer texture handle, -1 == unloaded
 extern int g_SlizerTexture1;   // 0x00548c84 (PS2 iGpffff8bd8)
 
-// The sub-object @cWeaponSlizer+0x1dc: ShutDownObject calls its ShutDownObject (vtable slot 7 / +0x1c)
-// up-front, then after the base teardown deletes it via the scalar-deleting-dtor (vtable slot 0).
-struct cSlizerSub {
-    virtual void ScalarDtor(char flags);   // slot 0 (+0x00)
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();         // slot 7 (+0x1c)
-};
 
 #include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
 
