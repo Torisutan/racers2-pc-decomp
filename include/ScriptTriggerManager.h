@@ -16,17 +16,10 @@
 #include "Overlay.h"   // cOverlay::Free 0x004b2e00 / SetVisibility 0x004b2e20
                        // (the former cTMOverlay view; its `SetVisible` was an inferred name)
 
-// The force-feedback sub-object @cTriggerManager+0x78: slot 13 enables / slot 14 disables the effect.
-struct cTMFFSub {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}
-    // slot 7 (+0x1c) -- RESOLVED 2026-08-14 from cTriggerManager::SetFFSoundPitch 0x0047e7c0, which is
-    // nothing but `this->ffSub->SetPitch(pitch)`. Naming a placeholder virtual is layout-inert.
-    virtual void SetPitch(float pitch);
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void EnableEffect();   // slot 13 (+0x34)
-    virtual void DisableEffect();                      // slot 14 (+0x38)
-};
+// The +0x78 sub-object is a cSoundEffect: the three slots its users call -- 7 SetPitch(float) (SetFFSoundPitch),
+// 13 and 14 (SetFFEffectEnabled on/off) -- are exactly cSoundEffect's SetPitch / StartSound / StopSound.
+// The cTMFFSub view was retired 2026-12-11.
+#include "SoundEffect.h"
 extern cRenderer *gpRenderer;                               // 0x00549dfc gpRenderer
 
 
@@ -58,7 +51,7 @@ struct cTriggerManager : cObject {
     float       m_rippleClock;    // +0x64  UpdateObject accumulates dt
     float       m_ripplePhase;    // +0x68  wrapped to [0,1)
     cOverlay   *m_overlays[3];    // +0x6c  the three trigger overlays (scrolled a third of a cycle apart)
-    cTMFFSub   *m_ffSub;          // +0x78  force-feedback sub-object
+    cSoundEffect *m_ffSub;        // +0x78  the "FF" looping sound (pitch / start / stop)
     cParticle  *m_marker;         // +0x7c  shared trigger marker particle (position written @+0x10 by Render)
     int         m_texture;        // +0x80  trigger texture id (unloaded in ShutDownObject)
 };

@@ -62,21 +62,21 @@ cWeaponCorkScrew::~cWeaponCorkScrew()
 void cWeaponCorkScrew::ShutDownObject()
 {
     cCollisionSystem::DisableCollisions((cCollisionObject *)m_collObj);
-    cCollisionSystem::DisableCollisions((cCollisionObject *)sub208->coll60);
-    sub1f8->Stop();
-    sub1f4->Stop();
-    sub208->Stop();
+    cCollisionSystem::DisableCollisions(sub208->m_collObj);
+    sub1f8->ShutDownObject();
+    sub1f4->ShutDownObject();
+    sub208->ShutDownObject();
     ((cLegoWeapon *)this)->cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     gpRenderer->UnloadTexture(m_engineTex[3], 1);
     gpRenderer->UnloadTexture(m_engineTex[2], 1);
     gpRenderer->UnloadTexture(m_engineTex[1], 1);
     gpRenderer->UnloadTexture(m_engineTex[0], 1);
     if (sub208 != 0)
-        sub208->Dtor(1);
+        delete sub208;
     if (sub1f8 != 0)
-        sub1f8->Dtor(1);
+        delete sub1f8;
     if (sub1f4 != 0)
-        sub1f4->Dtor(1);
+        delete sub1f4;
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     snd->SfxRemoveSound((cSoundEffect *)snd5b8);
     snd->SfxRemoveSound((cSoundEffect *)snd5b4);

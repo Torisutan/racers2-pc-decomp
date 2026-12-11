@@ -1,1 +1,8 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-11T08:48:48", "2026-12-11T11:18:48"]
+["hdr:ScriptTriggerManager.h", "lead", null, "2026-12-11T08:46:57", "2026-12-11T11:16:57"]
+["hdr:WeaponCorkScrew.h", "lead", null, "2026-12-11T08:47:11", "2026-12-11T11:17:11"]
+["hdr:WeaponsManager.h", "lead", null, "2026-12-11T08:47:04", "2026-12-11T11:17:04"]
+["src/trigger/ScriptTriggerManager.cpp", "lead", null, "2026-12-11T08:47:01", "2026-12-11T11:17:01"]
+["src/weapons/WeaponCorkScrew.cpp", "lead", null, "2026-12-11T08:47:15", "2026-12-11T11:17:15"]
+["src/weapons/WeaponsManager.cpp", "lead", null, "2026-12-11T08:47:08", "2026-12-11T11:17:08"]

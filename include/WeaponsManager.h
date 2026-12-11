@@ -16,12 +16,8 @@ struct cLegoRacer;
 struct cWeaponPickup;
 struct sActiveWeapon { cLegoWeapon* weapon; cLegoRacer* racer; };  // 8 bytes
 
-// ShutDownObject callees. The child-object array @+0x5c (count @+0x58) is shut down via vtable slot 7;
-// the two EMBEDDED sub-objects @+0x220 and @+0x2f8 are torn down via their vtable slot 4. Placeholder-virtual
-// views so the vcalls emit `call [vtbl+off]`.
-struct cWMChild { virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
-                  virtual void s4() {} virtual void s5() {} virtual void s6() {}
-                  virtual void ShutDownObject(); };   // slot 7 (+0x1c)
+// ShutDownObject callees. The child weapons @+0x5c (count @+0x58) are shut down via cObject::ShutDownObject (slot 7);
+// the two EMBEDDED sub-objects @+0x220 and @+0x2f8 are torn down via their vtable slot 4.
 
 // The cWeaponsManager singleton pointer (@0x005544a4; the same slot LegoWeapon.h views as
 // g_weaponsManager -- one god-object, two consumer views).

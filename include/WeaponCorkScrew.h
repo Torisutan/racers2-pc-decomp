@@ -18,17 +18,10 @@ extern float g_corkFireTime;    // 0x00533660 (FADD, 0.0)
 
 struct cCollisionObject;
 
-// A polymorphic effect/render sub-object owned by the corkscrew (3 instances @+0x1f4/+0x1f8/+0x208). Only
-// two vtable slots are used by the teardown: slot 0 = scalar-deleting dtor (called with flag 1), slot 7
-// (vtable+0x1c) = a per-object stop/reset. The +0x208 instance also carries a collision object @+0x60.
-struct sCorkSub {
-    char pad04[0x60 - 0x04];   // +0x04..+0x5f (vptr occupies +0x00)
-    cCollisionObject *coll60;  // +0x60
-    virtual void Dtor(int flags);   // slot 0  (vtable+0x00)
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void Stop();            // slot 7  (vtable+0x1c)
-};
+// The three objects the corkscrew owns (@+0x1f4/+0x1f8/+0x208): its teardown runs their cObject::ShutDownObject
+// (slot 7) and deletes them through the virtual dtor (slot 0, flag 1). +0x208 is also a mobile -- its
+// collision object is read at +0x60 = cMobilePhysics(@+0x58)::m_collObj -- so it is at least a
+// cGeneralMobile; the most-derived types are not attested [inferred]. (sCorkSub view retired 2026-12-11.)
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat view whose `char pad00[0x60]` stood in for the whole
 // base region; the ??_G was borrowed from the generic src/weapons/WeaponScalarDtor.cpp shape and re-homed
@@ -68,10 +61,10 @@ struct cWeaponCorkScrew : cGeneralMobile {
     int               m_collided;   // +0x1a4 set to 1 by CollisionCallBack 0x00485980 (`[ecx+0x14c]` off the
                                     //        +0x58 subobject); meaning beyond "a collision happened": TODO
     char              pad1a8[0x1f4 - 0x1a8];
-    sCorkSub         *sub1f4;    // +0x1f4
-    sCorkSub         *sub1f8;    // +0x1f8
+    cObject          *sub1f4;    // +0x1f4
+    cObject          *sub1f8;    // +0x1f8
     char              pad1fc[0x208 - 0x1fc];
-    sCorkSub         *sub208;    // +0x208
+    cGeneralMobile   *sub208;    // +0x208
     char              pad20c[0x218 - 0x20c];
     // +0x218 the four engine-trail texture handles: UpdateEngineEffect (PS2 0x31d3c0) indexes them by
     // frame >> 1, ShutDownObject unloads all four. [name inferred]

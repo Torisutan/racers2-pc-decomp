@@ -23,9 +23,9 @@ void cTriggerManager::SetFFEffectEnabled(int enabled)
         i--;
     } while (i != 0);
     if (enabled)
-        m_ffSub->EnableEffect();
+        m_ffSub->StartSound();
     else
-        m_ffSub->DisableEffect();
+        m_ffSub->StopSound();
 }
 
 // cTriggerManager::~cTriggerManager()  (OG 0x0047e350, 0x0b bytes) — restore the vtable (0x005331f0) @+0 then
@@ -163,6 +163,6 @@ int cTriggerManager::UpdateObject(float dt)
 // the terminator, not when it follows one.**
 void cTriggerManager::SetFFSoundPitch(float pitch)
 {
-    cTMFFSub *sub = m_ffSub;
+    cSoundEffect *sub = m_ffSub;
     sub->SetPitch(pitch);
 }

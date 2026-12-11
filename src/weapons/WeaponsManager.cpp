@@ -61,7 +61,7 @@ void cWeaponsManager::ShutDownObject()
 {
     int i = m_numWeapons - 1;
     if (i >= 0) {
-        cWMChild **p = (cWMChild **)&m_weapons[i];
+        cLegoWeapon **p = &m_weapons[i];
         int n = i + 1;
         do {
             (*p)->ShutDownObject();
