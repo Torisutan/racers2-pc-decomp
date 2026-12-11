@@ -130,16 +130,7 @@ void cLegoRacer::SetIgnoreControllerInputs(int ignore)
     }
 }
 
-// [inferred] view of the racer's AI object (from cAISupervisor::GetAIObject): SetRacerControl vcalls its
-// slot-22 (vtable +0x58) "start AI control" leg.
-struct cRacerAIObjView {
-    virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {} virtual void v04() {}
-    virtual void v05() {} virtual void v06() {} virtual void v07() {} virtual void v08() {} virtual void v09() {}
-    virtual void v10() {} virtual void v11() {} virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void v15() {} virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
-    virtual void v20() {} virtual void v21() {} virtual void StartControl();   // slot 22 -> vtable +0x58
-    virtual void SequenceInitiated();   // slot 23 -> vtable +0x5c
-};
+#include "CarAI.h"   // cLegoAIObject: SwitchingToAIControl (slot 22) / StartSequenceInitiated (slot 23)
 
 // cLegoRacer::SetRacerControl(int)  (OG 0x449640, 0x52; PS2 SetRacerControl__10cLegoRacerFi 0x289ed0) -- on
 // the transition INTO AI control (mode +0x68 becomes 2), hand the racer's mobile (+0x1e8) to the AI supervisor
@@ -149,8 +140,8 @@ void cLegoRacer::SetRacerControl(int mode)
 {
     if (m_racerControl != 2 && mode == 2) {
         cAISupervisor *ai = m_aiSupervisor;
-        cRacerAIObjView *obj = (cRacerAIObjView *)ai->GetAIObject(m_mobile);
-        obj->StartControl();
+        cLegoAIObject *obj = (cLegoAIObject *)ai->GetAIObject(m_mobile);
+        obj->SwitchingToAIControl();
     }
     m_racerControl = mode;
     if (gTheGameManager.m_gameMode != 3) {
@@ -359,8 +350,8 @@ int cLegoRacer::IsStealthy()
 // "sequence initiated" virtual (slot 23 / vtable +0x5c). Body-confirmed == PS2 StartSequenceInitiated.
 void cLegoRacer::StartSequenceInitiated()
 {
-    cRacerAIObjView *obj = (cRacerAIObjView *)m_aiSupervisor->GetAIObject(m_mobile);
-    obj->SequenceInitiated();
+    cLegoAIObject *obj = (cLegoAIObject *)m_aiSupervisor->GetAIObject(m_mobile);
+    obj->StartSequenceInitiated();
 }
 
 // cLegoRacer::GetObjectSize()  (OG 0x004487a0, 0x6 bytes; PS2 0x0028c420, vtable slot 20) -- the cObject size of
