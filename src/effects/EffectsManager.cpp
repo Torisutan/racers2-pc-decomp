@@ -150,7 +150,7 @@ void cEffectsManager::ShutDownObject()
 
 // cEffectsManager::Render()  (OG 0x00471100, slot 12; PS2 cEffectsManager::Render @0x2cfc00) -- render each
 // sub-effect (cEffectRenderer subclasses via their virtual Render, slot 2; explosion/geyser/firework direct).
-void cEffectsManager::objSlot12()
+void cEffectsManager::Render()
 {
     carSmoke->Render();
     sparkles->Render();

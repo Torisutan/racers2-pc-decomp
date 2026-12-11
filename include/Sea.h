@@ -116,7 +116,7 @@ struct cSea : cObject {
     virtual void ShutDownObject();       // ShutDownObject, PC 0x004fe320 / PAL 0x0036a6e0
     // 0x004fe440 (vtable slot 12; PS2 Render__4cSeaFv 0x36a840) -- submit the sea's vertex batch, but only
     // once the resource block @+0x248 exists (the same block FlushVertexBatch reads +0x54/+0x58 through).
-    virtual void objSlot12();      // Render
+    virtual void Render();      // Render
     void FlushVertexBatch();      // 0x004fe600 (PS2 FlushVertexBatch__4cSeaFv 0x36aac0)
     // 0x004fe480 (vtable slot 13; PS2 RenderDirectly__4cSeaFPv 0x36A890) -- open both buffers, walk the
     // grid array and submit every cell the occlusion determiner does not reject, then close the buffers.

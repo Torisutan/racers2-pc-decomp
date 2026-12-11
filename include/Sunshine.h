@@ -18,7 +18,7 @@ struct cSunFlare : cObject {
     virtual int ReInitialisable() { return 0; } // ReInitialisable, folded at 0x00403910
     virtual int UpdateObject(float dt);  // UpdateObject, 0x0046f0a0
     virtual void ShutDownObject();         // ShutDownObject, 0x0046f670
-    virtual void objSlot12();        // Render, 0x0046f130
+    virtual void Render();        // Render, 0x0046f130
 
     Quaternion m_orientation;              // +0x058
     float m_maxAlpha;                      // +0x068

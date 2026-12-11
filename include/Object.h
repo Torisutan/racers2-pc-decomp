@@ -85,11 +85,10 @@ struct cObject {
     virtual int  PreparePhysics() { return 0; }    // slot  9  0x00403910 `xor eax,eax; ret`
     virtual void objSlot10() {}                    // slot 10  0x004038d0 `ret`
     virtual void PreRenderFunc() {}                // slot 11, PAL/MAP PreRenderFunc__7cObjectFv
-    // slot 12 = Render 0x004aa790. DECLARED-ONLY since 28m so the real body can live in
-    // src/motion/ObjectMotion.cpp. **The name stays `objSlot12` deliberately**: renaming it to
-    // `Render` would force the same rename on cGeneralMobileFadable's override (GenMobile.h:90 /
-    // GenMobile.cpp:124), changing that function's MANGLED LABEL and invalidating its golden.
-    virtual void objSlot12();                      // slot 12  0x004aa790 (Render)
+    // slot 12 = Render 0x004aa790 (PS2 Render__7cObjectFv 0x218be0; body in src/object/ObjectRendering.cpp).
+    // Named 2026-12-11: it replaces both the old `objSlot12` placeholder and a separate non-virtual
+    // `Render()` callee view of the same function; every subclass's Render() is now its override.
+    virtual void Render();                         // slot 12  0x004aa790
     virtual void RenderDirectly(void *ctx) {}      // slot 13  0x00403930 `ret 4` (PS2 RenderDirectly__7cObjectFPv)
     virtual int  objSlot14() { return 0; }         // slot 14  0x00403910
     // slot 15 = ProcessMessage(String24&, void*). NAMED 30.11.2026: cLegoCar's primary vtable 0x00531604
@@ -114,11 +113,6 @@ struct cObject {
     // consumers; it stays declared-only. The two cObject models still differ — see the header note above.
     void RealDtor();                 // FUN_004a2ed0 (PS2 0x216170) ~cObject, non-virtual callee view
     void SetFading(int fade);        // FUN_004a3120 (PS2 0x216590) -- attested cObject::SetFading
-    // FUN_004aa790 (PS2 Render__7cObjectFv 0x218be0, retail vtable slot 12; non-virtual callee view).
-    // Added 2026-08-13 for cWeaponIcespikes::Render, which TAIL-CALLS the base Render for its short-count
-    // case. Declared-only and non-virtual, so it adds no data member and no vtable slot -- layout and
-    // codegen for every existing consumer are unchanged by construction.
-    void Render();
     // FUN_004aa540. **NAME NOW ORACLE-ATTESTED** (2026-08-13): the PS2 twin of cWeaponPickup::Render calls
     // it as `IsVisible__7cObjectFv`. It was previously carried only as an INFERRED local view
     // (`cBPVisGate::ShouldRender`) in src/bonusgame/BonusGamePickups.cpp -- see the note there. Per-frame

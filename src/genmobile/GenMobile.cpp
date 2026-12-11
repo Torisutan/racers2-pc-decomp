@@ -103,8 +103,7 @@ extern void *gCurrentCamera;  // 0x00679ef0 (declared cCamera* in src/camera/Cam
 // so this is a TU-local placeholder view instead. [INFERRED slot name]
 
 // cGeneralMobileFadable::Render()  (OG 0x004bcf60, 0xa3 bytes; PS2 Render__21cGeneralMobileFadableFv
-// 0x3037d0, primary vtable slot 12) -- fade-aware draw. Defined under the name `objSlot12` because slot 12
-// is what cObject declares (see the class note in include/GenMobile.h); the OG symbol is Render.
+// 0x3037d0, primary vtable slot 12) -- fade-aware draw; overrides the virtual cObject::Render.
 //
 // SIZE 0xa3 RE-DERIVED AND CONFIRMED CORRECT: `ret` at 0x004bd002, thirteen `90` bytes, next function at
 // the 16-byte-aligned 0x004bd010.
@@ -120,7 +119,7 @@ extern void *gCurrentCamera;  // 0x00679ef0 (declared cCamera* in src/camera/Cam
 // BOTH ARMS ARE WRITTEN OUT IN FULL. The visible and non-visible paths differ only in the final call (the
 // render object's slot 1 versus cRenderObject::RenderShadow), and the twin has them as two complete blocks
 // -- the OG does not tail-merge them, so neither does the source.
-void cGeneralMobileFadable::objSlot12()
+void cGeneralMobileFadable::Render()
 {
     if (m_renderObject != 0 && (m_stealth != 0 || gCurrentCamera == m_fadeCamera)) {
         if (((cObject *)this)->IsVisible() == 1) {

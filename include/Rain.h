@@ -84,7 +84,7 @@ struct cWorldRainManager : cObject {
     virtual int ReInitialisable() { return 0; } // ReInitialisable, PAL 0x002f4000
     virtual int UpdateObject(float dt);       // UpdateObject, 0x0046d6f0
     virtual void ShutDownObject();             // ShutDownObject, 0x0046d730
-    virtual void objSlot12();            // Render, folded at 0x0046ead0
+    virtual void Render();            // Render, folded at 0x0046ead0
 };
 
 typedef char sInitRain_size[(sizeof(sInitRain) == 0x38) ? 1 : -1];

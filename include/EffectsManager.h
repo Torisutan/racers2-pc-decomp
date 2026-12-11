@@ -38,7 +38,7 @@ struct cEffectsManager : cObject {
     virtual void InitialiseObject();                  // InitialiseObject, slot 4 (0x00470ce0)
     virtual int  UpdateObject(float dt);          // UpdateObject(float), slot 6 (0x00471080)
     virtual void ShutDownObject();                  // ShutDownObject, slot 7 (0x00470f50)
-    virtual void objSlot12();                 // Render, slot 12 (0x00471100)
+    virtual void Render();                 // Render, slot 12 (0x00471100)
     virtual ~cEffectsManager();               // slot 0 dtor (0x00470cd0), ??_G (0x00470cb0)
 };
 

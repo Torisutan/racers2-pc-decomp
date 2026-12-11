@@ -38,6 +38,6 @@ int cSecondaryEffectsManager::UpdateObject(float dt)
 }
 
 // Render, PAL 0x0035db30. The PC shares the empty body at 0x00479030.
-void cSecondaryEffectsManager::objSlot12()
+void cSecondaryEffectsManager::Render()
 {
 }

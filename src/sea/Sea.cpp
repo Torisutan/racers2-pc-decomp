@@ -120,7 +120,7 @@ struct cSeaOcclusionView {
 //
 // `dev` is a LOCAL because the OG loads gpRenderer->device ONCE and then uses it four times (field1c,
 // field14, the vtable and the receiver) -- the documented condition for a local to change codegen.
-void cSea::objSlot12()
+void cSea::Render()
 {
     if (terrain) {
         sRenderContext *dev = gpRenderer->device;

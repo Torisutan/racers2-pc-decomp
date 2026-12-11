@@ -20,7 +20,7 @@ public:
     virtual int ReInitialisable() { return 0; } // ReInitialisable
     virtual int UpdateObject(float dt);      // UpdateObject
     virtual void ShutDownObject();             // ShutDownObject
-    virtual void objSlot12();            // Render
+    virtual void Render();            // Render
 
     cEffectScreenFades *m_effect;        // +0x58 [inferred member name]
 };

@@ -70,7 +70,7 @@ void cWorldRainManager::ShutDownObject()
 }
 
 // PAL 0x002f3ea0. Both weather managers share the PC body at 0x0046ead0.
-void cWorldRainManager::objSlot12()
+void cWorldRainManager::Render()
 {
     for (int i = 0; i < count; ++i)
         children[i]->Render();

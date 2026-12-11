@@ -135,14 +135,11 @@ int cObjectList::GetNumWorldCameras()
 // rows in the same order, with cObject::IsVisible 0x004aa540 below and
 // MoveRenderObjectsToSubFrame 0x004aa7b0 above.
 //
-// ⚠ THE SOURCE NAME STAYS `objSlot12`, and the reason travels with the body (below): cObject
-// owns vtable slots 0..19 under placeholder names, so renaming slot 12 to Render would force
-// the same rename on cGeneralMobileFadable's override. The FILE was wrong; the NAME is a
-// deliberate convention. Only the file changed here.
+// Slot 12 is named Render (2026-12-11); it was the placeholder objSlot12 until then.
 
 #include "Object.h"   // cObject + IsVisible() 0x004aa540 -- ObjectList.h only forward-declares it
 
-// cObject::objSlot12()  (OG 0x004aa790, 0x1d = 13 insns, no padding -- pc_size CONFIRMED by byte
+// cObject::Render()  (OG 0x004aa790, 0x1d = 13 insns, no padding -- pc_size CONFIRMED by byte
 // accounting; vtable slot 12 = Render).
 //
 // **OWNED BY Camera.cpp PER THE ROW'S `owner` FIELD, NOT by a cObject TU.** A god-object method landing
@@ -157,11 +154,7 @@ int cObjectList::GetNumWorldCameras()
 //      (`mov eax,[esi+72]` then later `mov ecx,[esi+72]`). Never cached in a local.
 //  (2) BOTH guards jump to the SAME `pop esi / ret`, so this is ONE short-circuit `&&` expression,
 //      not two separate early returns with their own epilogues (contrast 28k/28l).
-//
-// The declaration stays named `objSlot12` on purpose: renaming cObject's slot 12 to `Render` would
-// force the same rename on cGeneralMobileFadable's override (GenMobile.h:90), changing THAT function's
-// mangled label and invalidating its golden.
-void cObject::objSlot12()
+void cObject::Render()
 {
     if (m_renderObject != 0 && IsVisible())
         m_renderObject->Render();

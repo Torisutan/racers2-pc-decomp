@@ -86,15 +86,14 @@ struct cGeneralMobile : cObject, cMobilePhysics {
 //     `.mwcats___dt__21cGeneralMobileFadableFv` emitted in 8+ TUs -- ten subclasses inherit it.
 // NOTE the earlier tree note calling cGeneralMobileFadable "a class WITH a base at +0x58, i.e. primary
 // chain" was right in spirit but imprecise: it is specifically a cGeneralMobile SUBCLASS.
-// Render is slot 12, which cObject declares as `objSlot12`, so the override must use that name (declared
-// only -- the body 0x004bcf60 is not reconstructed and the vtable entry is a masked reloc either way).
+// Render overrides cObject's virtual slot 12 (body 0x004bcf60 not reconstructed; declared only).
 struct cGeneralMobileFadable : cGeneralMobile {
     // DECLARED-ONLY base ctor, 0x0043f8d0. ATTESTED as the base-ctor call target of
     // cSkeleton::cSkeleton 0x004c1ee0 (`e8 d5d9f7ff` -> 0x0043f8d0), and it is `ret 8` = two args:
     // the by-value eObjType tag plus the init descriptor. Naming it lets derived ctors use a real
     // mem-initializer instead of a cast-and-call view.
     cGeneralMobileFadable(eObjType type, void *init);   // 0x0043f8d0
-    virtual void objSlot12();               // slot 12 = Render 0x004bcf60 (declared-only)
+    virtual void Render();               // slot 12 = Render 0x004bcf60 (declared-only)
     virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)
     // [inferred] The PC 0x0043f8d0 ctor initializes this tail. The PC and PAL car updates
     // propagate its values from the racer to the chassis and each wheel.
