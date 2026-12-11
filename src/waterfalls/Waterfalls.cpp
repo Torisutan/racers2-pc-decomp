@@ -498,27 +498,10 @@ cRegisterSteamPoint gRegisterSteamPoint;   // 0x0067b6b8
 // both callers pass this+0xa4 (`edgeCount`). Return type stays void (TODO: unattested by LR2.MAP,
 // which demangles parameters only -- the PS2 twin is void and both PC callers discard EAX).
 
-// ---- local views (the vcall receiver's CLASS is not named by the oracle, so every name below is
-// OURS and stays in this TU) -----------------------------------------------
-// Reached by registry+0x0C -> +0x10 -> +0x0C; it is the receiver of all EIGHT vcalls in this body.
-// TODO(unattested): class name. The PS2 twin dispatches the same five logical operations at
-// +0x38/+0x0c/+0x60/+0x68/+0x10 -- the known PC+4/PC+8 skew, recorded as a mismatch and
-// deliberately NOT modelled (no invented sub-object).
-struct cWaterEdgeSourceV {
-    virtual void    p00();
-    // +0x04. The push ORDER in the OG is 0, 1, 0, 0 (0x004CE88A..890), so the C argument list reads
-    // (0, 0, 1, 0); the body requires the result == 1. Roles TODO (unattested).
-    virtual int     Lock(int a, int b, int c, int d);
-    virtual void    Unlock(int a);                      // +0x08
-    virtual void    p0C();  virtual void p10();  virtual void p14();  virtual void p18();
-    virtual void    p1C();  virtual void p20();  virtual void p24();  virtual void p28();
-    virtual void    p2C();
-    virtual int     GetVertexCount();                   // +0x30
-    virtual void    p34();  virtual void p38();  virtual void p3C();  virtual void p40();
-    virtual void    p44();  virtual void p48();  virtual void p4C();  virtual void p50();
-    virtual Vector *GetVertex(int index);               // +0x54  world position (x/y/z)
-    virtual Vector *GetNormal(int index);               // +0x5C  the raw normal
-};
+// The edge source is the render group's real cVertexBuffer (VertexBuffer.h): Open/Close (1/2), GetNumVertices (12),
+// GetVector(int) (21 -- overloads reversed) and GetNormal(int) (23, +0x5c). (cWaterEdgeSourceV retired 2026-12-11;
+// it had GetNormal one slot short at +0x58.)
+#include "VertexBuffer.h"
 
 // The edge record is NOT defined in this TU any more. include/Waterfalls.h now carries
 // sWaterfallEdge { x, y, z, nx, ny, nz, dist } -- 7 dwords = 0x1c, no padding -- and types
@@ -571,7 +554,7 @@ void cWaterFall::FindWaterfallEdges(int edge)
     int                j;             // OG [ebp-0Ch] -- ONE variable: the mark-loop byte offset, the
                                       // dedupe index, the sort's outer counter AND the final product
     Vector             maxBound;      // OG [ebp-24h..-1Ch]; overwritten in place with the half-extents
-    cWaterEdgeSourceV *source;        // OG [ebp-28h]
+    cVertexBuffer     *source;        // OG [ebp-28h]
     int                vertexCount;   // OG [ebp-2Ch]
     Vector             normal;        // OG [ebp-38h..-30h]
     float              bestDist;      // OG [ebp-3Ch]
@@ -600,12 +583,12 @@ void cWaterFall::FindWaterfallEdges(int edge)
     // original spelled them in this order. bestIndex = 0 is also "slot 0 wins if nothing beats it".
     bestIndex = 0;
 
-    source      = (cWaterEdgeSourceV *)registry->m_detailLevels->groups->fc;
+    source      = registry->m_detailLevels->groups->fc;
     orientation = this->attachA->m_renderObject->m_orientation;
 
     bestDist    = 0.0f;                            // 0.0 seeds the MAXIMISING pass below
     base        = this->attachA->m_renderObject->m_position;
-    vertexCount = source->GetVertexCount();
+    vertexCount = source->GetNumVertices();
 
     this->recordCount     = 0;
     this->minYAccumulator = 2147483648.0f;         // 0x4f000000 == 2^31, NOT FLT_MAX (packet 14.1)
@@ -618,10 +601,10 @@ void cWaterFall::FindWaterfallEdges(int edge)
         for (j = 0; j < registry->m_detailLevels[i].groupCount; j++)
             registry->m_detailLevels[i].groups[j].m_flag5 = 1;
 
-    if (source->Lock(0, 0, 1, 0) == 1) {
+    if (source->Open(0, 0, 1, 0) == 1) {
         // ---- pass A: the lowest Y over all vertices (min-reduce on the MEMBER, read every time)
         for (i = 0; i < vertexCount; i++) {
-            v = source->GetVertex(i);
+            v = source->GetVector(i);
             if (v->y < this->minYAccumulator)
                 this->minYAccumulator = v->y;
         }
@@ -630,7 +613,7 @@ void cWaterFall::FindWaterfallEdges(int edge)
         for (i = 0; i < vertexCount; i++) {
             if (this->recordCount >= 16)
                 continue;
-            v = source->GetVertex(i);   // NOTE the OG keeps the POINTER, not a copy
+            v = source->GetVector(i);   // NOTE the OG keeps the POINTER, not a copy
             if (WFAbs(this->minYAccumulator - v->y) >= 0.05f)
                 continue;
             for (j = 0; j < this->recordCount; j++) {
@@ -726,7 +709,7 @@ void cWaterFall::FindWaterfallEdges(int edge)
         this->vecCC.x = this->vecCC.x + maxBound.x;
         this->vecCC.y = this->vecCC.y + maxBound.y;
         this->vecCC.z = this->vecCC.z + maxBound.z;
-        source->Unlock(0);
+        source->Close(0);
     }
 
     // ---- the spawn-scale cascade. Both clamps re-read their field on every comparison, which is
