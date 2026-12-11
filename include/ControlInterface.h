@@ -39,10 +39,12 @@ struct cControlInterface {
     int             field8c_90[2]; // +0x8c..0x93
     int             field94;     // +0x94  timing: recorded start, ticks
 
-    virtual void Reset();        // vtable slot 0
-    virtual void Slot1();        // vtable slot 1 (called before freeing controllers)
-    virtual int  Slot2();        // vtable slot 2 (Restart poll)
-    virtual void Slot3(int);     // vtable slot 3 (Restart finish)
+    // Slot names are PS2-attested via the derived cPS2ControlInterface::__vt (0x0039a6b8); the base's own
+    // table (0x0039a6d8) is all pure. Lock returns the token Unlock takes back (Restart spins until non-zero).
+    virtual void InitialiseThread();                        // vtable slot 0
+    virtual void ShutdownThread();                          // vtable slot 1 (called before freeing controllers)
+    virtual unsigned int LockControlInterface();            // vtable slot 2 [return type inferred]
+    virtual void UnlockControlInterface(unsigned int lock); // vtable slot 3
 
     void Initialise(unsigned a, unsigned b);  // FUN_004b7c50 (PS2 0x21c980)
     int  Restart(int arg);                     // FUN_004b7c70 (PS2 0x21c9a0)

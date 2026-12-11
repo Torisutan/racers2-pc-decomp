@@ -92,11 +92,11 @@ cController::~cController()
 }
 
 // cControlInterface::Shutdown()  (OG FUN_004b7d40, 0x004b7d40, 0x3d bytes; [inferred name])
-// Virtual-notify (slot1), then destroy + free every controller from the top down and null its slot.
+// ShutdownThread (slot 1), then destroy + free every controller from the top down and null its slot.
 // guard-on-(count-1) + counter-via-LEA reproduces `dec eax; js; lea p,[..+eax*4+0x2c]; lea n,[eax+1]`.
 void cControlInterface::Shutdown()
 {
-    Slot1();
+    ShutdownThread();
     int i = count - 1;
     if (i >= 0) {
         cController **p = &controllers[i];
@@ -146,16 +146,16 @@ cController *cControlInterface::GetController(void *owner, void *mode, int creat
 }
 
 // cControlInterface::Restart(int arg)  (OG FUN_004b7c70, 0x004b7c70, 0xcc bytes; PS2 0x21c9a0)
-// Spin until the device layer is ready (slot2 != 0), reset the frame/timer accumulators, then re-arm
+// Spin until the device layer is ready (LockControlInterface() != 0), reset the frame/timer accumulators, then re-arm
 // every controller (device 0/1 by pause state), and on a full restart (arg==0) invalidate the
-// last-used indices. Finish via slot3 with the poll result.
+// last-used indices. Finish via UnlockControlInterface with the lock token.
 // PAL 0x21c9a0 and PC 0x4b7c70 re-read the controller array after Stub.
 // Do not retain a controller pointer across that call: it can invalidate the slot.
 int cControlInterface::Restart(int arg)
 {
-    int r = Slot2();
+    unsigned int r = LockControlInterface();
     while (r == 0) {
-        r = Slot2();
+        r = LockControlInterface();
     }
     field64 = 0;
     field94 = 0;
@@ -177,7 +177,7 @@ int cControlInterface::Restart(int arg)
             controllers[i]->mapMax = -1;
         }
     }
-    Slot3(r);
+    UnlockControlInterface(r);
     return 1;
 }
 
@@ -252,13 +252,13 @@ int cControlInterface::ReplayAllowed()
 }
 
 // cControlInterface::Initialise(uint a, uint b)  (OG FUN_004b7c50, 0x004b7c50, 0x1c bytes; PS2 0x21c980)
-// Store the two config words, clear field1c, then virtual-Reset the interface.
+// Store the two config words, clear field1c, then start the input thread (virtual slot 0).
 void cControlInterface::Initialise(unsigned a, unsigned b)
 {
     fieldC = b;
     field8 = a;
     field1c = 0;
-    Reset();
+    InitialiseThread();
 }
 
 // The out-of-range "null" datum returned by GetData: a 4-byte object with an empty (but user-declared,
