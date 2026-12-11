@@ -5,30 +5,8 @@
 // PC cluster (Ghidra): gpTimer FUN_004b2960, ctor FUN_004b29b0, StartTiming FUN_004b2b90,
 //   StopTiming FUN_004b2bc0, ReadTSC FUN_004b2c00 (rdtsc helper), GetTimeInMicroSeconds ...
 
-// The timer singleton object (@0x654ba0). Only the ctor/dtor are needed for gpTimer's static-init
-// codegen; the field layout is filled in as the other methods are reconstructed. Size is a
-// placeholder (does not affect gpTimer's bytes -- only the .bss reservation).
-struct cMDTimer {
-    cMDTimer();                        // FUN_004b29b0
-    ~cMDTimer() {}                     // empty (OG atexit thunk @0x4b29a0 is a bare ret)
-    void StartTiming();                // FUN_004b2b90
-    unsigned __int64 StopTiming();     // FUN_004b2bc0
-    void ResetTimers();               // FUN_004b2b70  (PS2 cMDTimer vtable slot 5, __vt @0x39a9b0->0x2079a0)
-    __int64 GetRelativeTimeInMicroSeconds();  // FUN_004b2cc0  (PS2 vtable slot 4->0x207990; PS2 stubs it, PC uses rdtsc)
-    __int64 GetVFrame();               // FUN_004b2b50  vtable slot 6
-    int     GetCPURating();            // FUN_004b2b60  vtable slot 7
+#include "Timing.h"   // cMDTimer (this TU is its owner)
 
-    // 04.12.2026: layout from StartTiming/StopTiming (+0x04 depth, +0x08 8-byte stack), ResetTimers and
-    // GetRelativeTimeInMicroSeconds (+0x58 / +0x60 / +0x68). Names [inferred].
-    void            *m_vtable;       // +0x00  vptr 0x00535c74 (the 8 slots above; TODO real virtuals)
-    int              m_depth;        // +0x04  nesting-timer stack depth
-    unsigned __int64 m_stack[10];    // +0x08  pushed rdtsc start values
-    __int64          m_frequency;    // +0x58  TSC ticks per second (GetRelativeTimeInMicroSeconds divisor)
-    unsigned __int64 m_resetTsc;     // +0x60  baseline latched by ResetTimers
-    unsigned __int64 m_lastTsc;      // +0x68  re-baselined by GetRelativeTimeInMicroSeconds
-    int  cpuRating;      // +0x70  written by the ctor (`mov [esi+0x70],eax`), read by GetCPURating
-};
-typedef char _chk_cMDTimer_rating[((unsigned)&((cMDTimer *)0)->cpuRating == 0x70) ? 1 : -1];
 
 // THE cMDTimer VTABLE IS 0x00535c74, PROVEN FROM THE CTOR, NOT INFERRED: cMDTimer::cMDTimer opens
 // `c7 06 74 5c 53 00` = `mov dword ptr [esi],0x00535c74`, i.e. it stores that address as the vptr at
