@@ -618,7 +618,7 @@ void cCheckPointSupervisor::VisualiseCPLinks()
                 int i = 1;
                 do {
                     cCheckPoint *cp = *slot;
-                    Vector from = *((cCPPositionSource *)cp->m_physics)->GetPosition();
+                    Vector from = *cp->m_physics->GetPosition();
                     from.x = from.x + 0.0f;
                     from.y = from.y + 3.0f;
                     from.z = from.z + 0.0f;
@@ -629,7 +629,7 @@ void cCheckPointSupervisor::VisualiseCPLinks()
                         int id = *link;
                         if (id != 0 && id <= m_numCheckPoints) {
                             Vector to =
-                                *((cCPPositionSource *)m_checkPoints[id - 1]->m_physics)->GetPosition();
+                                *m_checkPoints[id - 1]->m_physics->GetPosition();
                             to.x = to.x + 0.0f;
                             to.y = to.y + 3.0f;
                             to.z = to.z + 0.0f;

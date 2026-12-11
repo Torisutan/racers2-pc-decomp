@@ -23,15 +23,7 @@ struct cGeneralMobile;
 
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 
-// CONSUMER VTABLE VIEW (not a canonical type). Each cCheckPoint holds a pointer at +0x54 to an object
-// whose vtable slot 5 (byte 0x14) returns its world position as a float[3]. VisualiseCPLinks is the only
-// caller that needs it, and the OG reaches it purely by offset + slot, so this models exactly those two
-// facts and nothing else. TODO: identify the real class (PS2 goes through a SECONDARY base at +0x50 ->
-// +0x58 and slot 0x1c, i.e. PC slot + 8, so it is a multiply-inherited type).
-struct cCPPositionSource {
-    virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {} virtual void v04() {}
-    virtual const struct Vector *GetPosition();   // slot 5 (byte 0x14)
-};
+// (cCPPositionSource retired 2026-12-11: the +0x54 object is cObject::m_physics, and slot 5 is cAtomPhysics::GetPosition.)
 
 struct cLapTimerManager;
 struct cLapTimer;

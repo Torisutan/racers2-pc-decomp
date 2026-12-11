@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "lead", null, "2026-12-11T10:21:21", "2026-12-11T12:51:21"]
+["hdr:CheckPoint.h", "lead", null, "2026-12-11T10:20:25", "2026-12-11T12:50:25"]
+["src/checkpoint/CheckPoint.cpp", "lead", null, "2026-12-11T10:20:29", "2026-12-11T12:50:29"]
