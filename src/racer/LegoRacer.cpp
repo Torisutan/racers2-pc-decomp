@@ -1110,7 +1110,7 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
             sRacerWantsWeapon s;
             s.racer = this;
             s.extra = param;
-            ((sRacerMsgTarget *)gTheGameManager.m_weaponsMgr)->ProcessMessage(LRMSG_PlayerWantsWeapon, &s);
+            gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerWantsWeapon, &s);
         }
     }
 
@@ -1122,7 +1122,7 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
         }
         cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
         if (w != 0)
-            ((sRacerMsgTarget *)w)->ProcessMessage(LRMSG_HitRacer, param);
+            w->ProcessMessage(LRMSG_HitRacer, param);
         return;
     }
 

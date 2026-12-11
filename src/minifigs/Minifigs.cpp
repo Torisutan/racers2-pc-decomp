@@ -1022,13 +1022,13 @@ void cLegoSkeleton::ProcessMessage(String24 &msg, void *param)
     } else if (msg == LRMSG_HitPickup) {
         return;
     } else if (msg == LRMSG_HitRacer) {
-        sSkelMsgTarget *t = (sSkelMsgTarget *)m_minifig->racer;
+        cLegoRacer *t = m_minifig->racer;
         if (t != 0)
-            t->Slot15(LRMSG_HitRacer, param);
+            t->ProcessMessage(LRMSG_HitRacer, param);
     } else if (msg == LRMSG_HitGoldenBrick) {
-        ((sSkelMsgTarget *)m_minifig->racer)->Slot15(LRMSG_HitGoldenBrick, param);
+        m_minifig->racer->ProcessMessage(LRMSG_HitGoldenBrick, param);
     } else if (msg == LRMSG_HitBonusVortex) {
-        ((sSkelMsgTarget *)m_minifig->racer)->Slot15(LRMSG_HitBonusVortex, param);
+        m_minifig->racer->ProcessMessage(LRMSG_HitBonusVortex, param);
     }
 }
 // ===================== sInitLegoMiniFig -- the cLegoMiniFig spawn descriptor =====================

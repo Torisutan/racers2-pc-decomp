@@ -523,6 +523,9 @@ void cLegoWheel::CollisionEffectCallBack(cCollisionInfo *info)
 #include "String24.h"   // String24 + its INLINED operator== -- the whole of ProcessMessage below
 #include "LegoCar.h"    // cLegoCar::racer @+0x1bc -- the wheel's parent (m_objParent) is its car
 
+
+#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
+
 // cLegoWheel::ProcessMessage(String24&, void*)  (OG 0x0044c100, 0x1c4, ends `c2 08 00` at 0x0044c2c1;
 // PS2 ProcessMessage__10cLegoWheelFR8String24Pv, 928 bytes)
 //
@@ -542,16 +545,6 @@ void cLegoWheel::CollisionEffectCallBack(cCollisionInfo *info)
 // All eight names are READ FROM THE IMAGE (tick 41u bound every message-name String24 global in one
 // sweep). LRMSG_HitRacer keeps the spelling include/WeaponStealth.h already gave 0x00577030 even though
 // the string is "HIT A RACER" -- renaming someone else's invented identifier is not this tick's business.
-struct sWheelMsgTarget {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void Slot15(String24 &name, void *param);      // vtbl+0x3c
-};
-
-#include "LegoObjectMessages.h"   // LRMSG_* message-name globals
-
 void cLegoWheel::ProcessMessage(String24 &msg, void *param)
 {
     cLegoCar *owner = (cLegoCar *)m_objParent;   // a wheel's parent is its car
@@ -559,27 +552,27 @@ void cLegoWheel::ProcessMessage(String24 &msg, void *param)
         return;
 
     if (msg == LRMSG_HitPickup) {
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitPickup, param);
+        owner->racer->ProcessMessage(LRMSG_HitPickup, param);
         return;
     } else if (msg == LRMSG_HitRacer) {
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitRacer, param);
+        owner->racer->ProcessMessage(LRMSG_HitRacer, param);
         return;
     } else if (msg == LRMSG_HitGoldenBrick) {
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitGoldenBrick, param);
+        owner->racer->ProcessMessage(LRMSG_HitGoldenBrick, param);
         return;
     } else if (msg == LRMSG_HitBonusVortex) {
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitBonusVortex, param);
+        owner->racer->ProcessMessage(LRMSG_HitBonusVortex, param);
         return;
     }
 
     if (msg == LRMSG_HitBonusPickup)
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitBonusPickup, param);
+        owner->racer->ProcessMessage(LRMSG_HitBonusPickup, param);
     if (msg == LRMSG_HitBySlizer)
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitBySlizer, param);
+        owner->racer->ProcessMessage(LRMSG_HitBySlizer, param);
     if (msg == LRMSG_HitByBloodhound)
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitByBloodhound, param);
+        owner->racer->ProcessMessage(LRMSG_HitByBloodhound, param);
     if (msg == LRMSG_HitIceSpike)
-        ((sWheelMsgTarget *)owner->racer)->Slot15(LRMSG_HitIceSpike, param);
+        owner->racer->ProcessMessage(LRMSG_HitIceSpike, param);
 }
 
 // cLegoWheel::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x0044c040, 0xf bytes)
