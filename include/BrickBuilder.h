@@ -19,17 +19,6 @@ struct cBrick;   // opaque
 
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys / FreeMemory (ShutDownObject frees the brick-list buffer @+0x6c)
 
-// ShutDownObject callees (declared-only, reloc-masked). The brickArray[36] slots are shut down (vtable slot 7)
-// and scalar-deleted (vtable slot 0) via a placeholder-virtual view; the owned bricks are destroyed by the
-// static cLegoBrickUtils::DestroyALegoBrick (__cdecl, brick on the stack); the base is cObject::ShutDownObject.
-struct cBrickSub {
-    virtual void ScalarDtor(char flags);   // slot 0 (+0x00)
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    // slot 4 (+0x10) -- vcalled by InitialiseObject on each freshly constructed brick object.
-    virtual void InitialiseObject();
-    virtual void v5() {} virtual void v6() {}
-    virtual void ShutDownObject();         // slot 7 (+0x1c)
-};
 // (cLegoBrickUtils::DestroyALegoBrick 0x004042a0 is declared in include/LegoBrickUtils.h.)
 
 // A cLegoBrickObject receiver view (the bricks the manager owns). Only the methods reached from this TU are

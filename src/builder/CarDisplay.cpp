@@ -4,22 +4,12 @@
 // (0x0046a4a0, 0x0046a880) -- a clean tail in ADDRESS space, though the bodies sat mid-file.
 // A third row of this compiland, cCarDisplay::Initialise 0x0046a2e0, is IDENTIFIED with no source
 // yet; it belongs HERE when implemented, not in BuilderCommon.cpp.
-// cCarDisplay comes from the shared include/BuilderCommon.h; cCarDisplayChildV is the TU-LOCAL
-// placeholder-virtual view and moved with its only user. Backend base /O2.
+// cCarDisplay comes from the shared include/BuilderCommon.h. Backend base /O2.
 
 #include "BuilderCommon.h"
 #include "LegoBricks.h"    // cGeneralStatic (m_wheels) + cLegoBrickObject::Deactivate (0x00403d50)
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->FreeMemory (ShutDown stage 3)
 
-// Per-TU placeholder-virtual view of the display's child objects: only slot 0 (the MSVC scalar
-// deleting destructor) and slot 7 (ShutDownObject) are reached, so the intervening slots are
-// unnamed placeholders rather than an invented interface.
-struct cCarDisplayChildV {
-    virtual void ScalarDtor(int flag);   // slot 0  (+0x00)
-    virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6();
-    virtual void ShutDownObject();       // slot 7  (+0x1c)
-};
 
 #include "LegoBrickUtils.h"   // cLegoBrickUtils::DestroyALegoBrick 0x004042a0
 

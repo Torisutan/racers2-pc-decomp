@@ -64,7 +64,7 @@
  *     1074:    cObject::InitialiseObject();   // cObject::InitialiseObject 0x004a2f10 -- the LAST call
  * Row-level facts that must survive: it calls 0x00401410 (eObjType by value, the
  * `push ecx; mov ecx,esp; push K; call 0x00401410` temp idiom) and it vcalls
- * cBrickSub::InitialiseObject (slot 4) on each constructed brick object.
+ * cObject::InitialiseObject (slot 4) on each constructed brick object.
  * Frame: 4 pushes (ebx/ebp/esi/edi) balanced by 4 pops, then `add esp,0x1ec`, `c3`.
  */
 /* TODO(0x004011b0) -- no surviving body; golden target is NONE (no golden -- floored REIMPLEMENTED) */
@@ -116,8 +116,8 @@ eObjType::eObjType(int category)
 // (OG `mov ecx,[eax+esi]` vs ours `mov ecx,[esi+eax]`) -- an accepted floor of the 22w class,
 // so a clean re-derivation should land at 95.3 and NOT be chased further.
 // Callees this body must reach (all addresses from status.json / include/BrickBuilder.h):
-//   cObject::ShutDownObject 0x004a2fe0, cBrickSub::ShutDownObject (slot 7), cBrickSub::ScalarDtor (slot 0),
-//   DestroyALegoBrick 0x004042a0, cMemorySystem::FreeMemory (the brick-list buffer @+0x6c).
+//   cObject::ShutDownObject 0x004a2fe0, the bricks' virtual ShutDownObject (slot 7) + `delete` (slot 0),
+//   cLegoBrickUtils::DestroyALegoBrick 0x004042a0, cMemorySystem::FreeMemory (the brick-list buffer @+0x6c).
 /* TODO(0x00401420) -- no surviving body; golden target is NONE (floored REIMPLEMENTED at 95.3/100 CF) */
 void cBrickManager::ShutDownObject()
 {
