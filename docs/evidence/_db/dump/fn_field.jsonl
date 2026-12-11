@@ -19654,7 +19654,7 @@
 ["0x0047f330", "ps2_addr", "\"0x002d6d10\""]
 ["0x0047f420", "match", "\"BYTE-OK via rematch_rows 2026-12-02 (raw-free rewrite)\""]
 ["0x0047f420", "notes", "\"Name CONFIRMED (PS2 body @0x2d6ea0). Confirms state map 2=Active/3=YesNo/4=SparkyMenu. ScreenFade=cEffectScreenFades FUN_00478dd0 thiscall via *(0x5544a0)->+0x58. ProcessStateActive=0x47f4b0 (FP, declared-only).\""]
-["0x0047f420", "obj_label", "\"?UpdateObject@cEventList@@Q~\""]
+["0x0047f420", "obj_label", "\"?UpdateObject@cEventList@@UAEHM@Z\""]
 ["0x0047f420", "pc_addr", "\"0x0047f420\""]
 ["0x0047f420", "pc_size", "\"0x71\""]
 ["0x0047f420", "ps2_addr", "\"0x002d6ea0\""]

@@ -1,6 +1,7 @@
 #ifndef LR2_EVENTLIST_H
 #define LR2_EVENTLIST_H
 
+#include "Maths.h"    // Vector / Quaternion (the restore pose)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
 // Scripted Event List.cpp — cEventList, the cObject-derived scripted-cinematic event runtime + parser.
@@ -54,9 +55,10 @@ struct cEventList : cObject {
     int   m_cutScene;               // +0x9e8  list runs as a cut-scene (ctor 0)
     int   m_restoreRacer;           // +0x9ec  DeActivate puts the racer back to its mode (ctor 0)
     int   m_restoreCamera;          // +0x9f0  DeActivate restores the two camera targets (ctor 0)
-    float m_cameraTargetA[3];       // +0x9f4
-    float m_cameraTargetB[3];       // +0xa00
-    int   _unka0c;                  // +0xa0c  not touched by any reconstructed body yet
+    // The racer pose DeActivate restores through cLegoRacer::SetPosition (slot 23, const Vector&) and
+    // SetOrientation (slot 24, const Quaternion&) -- the slot signatures type both (was float[3] x2 + pad).
+    Vector     m_restorePos;        // +0x9f4  [name inferred]
+    Quaternion m_restoreQuat;       // +0xa00  [name inferred]
     int   m_ffState;                // +0xa10  fast-forward: 0 idle, 1 holding, 2 fast-forwarding
     float m_speed;                  // +0xa14  replay speed (SetSpeed)
     float m_ffTimer;                // +0xa18  fast-forward hold/ramp timer
