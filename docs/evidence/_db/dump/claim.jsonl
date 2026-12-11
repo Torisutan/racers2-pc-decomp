@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["build", "lead", null, "2026-12-10T23:59:31", "2026-12-11T02:29:31"]
-["hdr:BrickBuilder.h", "lead", null, "2026-12-10T23:57:47", "2026-12-11T02:27:47"]
-["src/brick/BrickBuilder.cpp", "lead", null, "2026-12-10T23:57:42", "2026-12-11T02:27:42"]
-["src/builder/CarDisplay.cpp", "lead", null, "2026-12-10T23:57:34", "2026-12-11T02:27:34"]
