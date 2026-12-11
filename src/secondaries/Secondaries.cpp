@@ -175,18 +175,6 @@ extern char  g_legoRacers2_53f9b8[];    // 0x0053f9b8 "LEGO RACERS 2"
 // is on every line. TODO: the real sizes belong in the spine headers; moving them there re-gates every
 // includer of those headers, which is out of scope for this row.
 
-// cApplication's spine stops at slot 29; B2 vcalls SLOT 31 (+0x7c) of the construction table 0x00534994.
-// Slot 31 = 0x00486a70 = `B8 01000000 C3` = mov eax,1; ret. TODO T3: the source name of that slot.
-struct cAppSlot31View {
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03(); virtual void p04();
-    virtual void p05(); virtual void p06(); virtual void p07(); virtual void p08(); virtual void p09();
-    virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14();
-    virtual void p15(); virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
-    virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23(); virtual void p24();
-    virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29();
-    virtual void p30();
-    virtual int  Slot31();   // slot 31 = +0x7c -> 0x00486a70 (mov eax,1; ret)
-};
 
 // The 0x0067a3e0 function-local-static object. TODO T4: class unnamed. Getter 0x004c1d30 is the MSVC
 // local-static guard (`... mov eax,0x0067a3e0; ret`). CONSTRUCTION table 0x0053648c (the dtor installs
@@ -262,10 +250,10 @@ void cSecondaryManager::InitialiseObject()
     FindKeyboardLayoutType();                 // 0x0042ab00
     FindAndStoreAvailableScreenReses();       // 0x0042a870
 
-    // B2..B5 -- product-serial stamp. Slot 31 returns a constant 1, so the else-arm below never runs in
+    // B2..B5 -- product-serial stamp. IsNTSCBuild (slot 31) returns a constant 1 on PC, so the else-arm below never runs in
     // retail; the OG nevertheless emits it (0x00427106..0x0042713b). The two arms differ ONLY in the
     // first two strings: BASLUS-/20042 (live) vs BESLES-/50443 (dead).
-    if (((cAppSlot31View *)cApplication::GetApp())->Slot31()) {
+    if (cApplication::GetApp()->IsNTSCBuild()) {
         if (g_0056b950 == 0)
             g_0056b950 = Fn4c1d30()->Fn4c1d00(g_baslus53f99c, g_num20042_53f9a4, g_legoRc2_53f9ac,
                                               0x9df0, 0xc, g_legoRacers2_53f9b8);

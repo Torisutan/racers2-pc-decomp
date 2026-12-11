@@ -190,97 +190,35 @@ cLegoWorld::cLegoWorld(sFileName &name)
 // 0x004038e0 `ret 8`, 0x00403910 `xor eax,eax; ret`, 0x00403920 / 0x00486a70 `mov eax,1; ret`) --
 // those hubs are NOT this class's functions and must never be defined here as such.
 //
-// The vtable is modelled as a plain +0 field written explicitly (not a C++ virtual) because the OG ctor
-// installs it AFTER the field stores -- MSVC's automatic vtable-first placement would mis-order it.  A
-// user-declared (non-virtual) dtor on the derived class keeps it non-trivial so GetApp's function-static
-// still emits the atexit(dtor) registration the OG has.  Backend base.
-
-extern void *const g_cLegoRacer2ApplicationVtable;   // 0x00534994 (derived; base cApplication::__vt @0x534a2c)
-extern void *const g_cApplicationVtable;             // 0x00534a2c (the engine base's own __vt)
-
-// Display config triple (width/height/bpp) held at cApplication+0x04 (== m_width/m_height/m_bpp).
-// The 3-arg ctor is INLINE (field init) -- SaveConfigFile's guarded function-local static inlines it
-// into the guard block as three constant stores (matching the OG); the out-of-line copy the OG also
-// emits (sAppGraphicsSettings::sAppGraphicsSettings(int,int,int)) is another caller's concern.
-struct sAppGraphicsSettings {
-    int width; int height; int bpp;
-    sAppGraphicsSettings(int w, int h, int b) : width(w), height(h), bpp(b) {}
-};
-
-// Placeholder-virtual view of the app vtable for the methods that make a __thiscall vcall on the singleton
-// / themselves (VC6 rejects __thiscall on a fn-ptr).  Slots match the confirmed __vt order:
-// [1]=SaveConfigFile, [28]=GetPhysicsFPS.
-struct cApplicationVtbl {
-    virtual void v00() {}                     virtual void SaveConfigFile();  // [1]
-    virtual void v02() {} virtual void v03() {} virtual void v04() {} virtual void v05() {}
-    virtual void v06() {} virtual void v07() {} virtual void v08() {} virtual void v09() {}
-    virtual void v10() {} virtual void v11() {} virtual void v12() {} virtual void v13() {}
-    virtual void v14() {} virtual void v15() {} virtual void v16() {} virtual void v17() {}
-    virtual void v18() {} virtual void v19() {} virtual void v20() {} virtual void v21() {}
-    virtual void v22() {} virtual void v23() {} virtual void v24() {} virtual void v25() {}
-    virtual void v26() {} virtual void v27() {}
-    virtual int  GetPhysicsFPS();           // [28] (byte 0x70)
-};
-
-// cApplication -- engine application base. Layout: vtable@0, width@4, height@8, bpp@0xc, field@0x10.
-// struct, not class: include/Application.h declares this same type as a struct, and MSVC mangles
-// struct as U and class as V -- a keyword mismatch makes cApplication::GetApp TWO DIFFERENT symbols.
-struct cApplication {
-public:
-    void *m_vtable;   // +0x00
-    int   m_width;    // +0x04
-    int   m_height;   // +0x08
-    int   m_bpp;      // +0x0c
-    int   m_field10;  // +0x10
-
-    static cApplication *GetApp();                            // FUN_0049a760 (cApplication::GetApp, static)
-
-    // slot 2 (byte 0x08) -- the MSVC scalar-deleting destructor. cApplication's own destructor body is
-    // EMPTY and gets inlined here, so this restores the base vtable and (conditionally) frees; there is
-    // no call out to a separate real dtor, unlike most ??_G in this tree.
-    void *ScalarDeletingDtor(char flags);                     // FUN_0049a6b0 slot 2
-
-    // Getters genuinely defined by cApplication (same body in BOTH vtables -> inherited by the derived).
-    int          MessageIsNotASpecialCase(void *msg) const;   // FUN_0049a640 slot 8  (byte 0x20)
-    unsigned int GetvizMaxIndices() const;                    // FUN_0049a650 slot 23 (byte 0x5c)
-    unsigned int GetvizMaxVertices() const;                   // FUN_0049a660 slot 24 (byte 0x60)
-    float        GetSecondsPerFrame() const;                  // FUN_0049a670 slot 30 (byte 0x78)
-
-    // Base defaults for the slots the derived cLegoRacer2Application overrides (these bodies back the
-    // 0x534a2c vtable; the derived shadows them via name-hiding). PC .obj cluster @0x49a6d0-0x49a740.
-    const char  *GetAppName() const;                          // FUN_0049a6d0 slot 11 -- "NextGen Game" (engine codename)
-    int          WindowProcessor(unsigned int, unsigned int, unsigned int, unsigned int) const;  // FUN_0049a6e0 slot 14 (stub)
-    unsigned int memGetHeapSize() const;                      // FUN_0049a6f0 slot 19 -- 0x1c00000
-    unsigned int memGetMaxMallocs() const;                    // FUN_0049a700 slot 20 -- 0x2000
-    int          GetMaxcObjects() const;                      // FUN_0049a710 slot 25 -- 0x400
-    int          GetPhysicsFPS() const;                       // FUN_0049a720 slot 28 -- 0x3c (60 Hz base)
-    int          GetInputPhysicsTicks() const;                // FUN_0049a730 slot 29 -- 2
-    void         SetGraphicsSettings(const sAppGraphicsSettings &s, int apply);  // FUN_0049a740 slot 33 (copy-only)
-    float        GetVersionNumber() const;                    // FUN_004ba130 slot 3 -- engine-base default
-};
+// cApplication is the real polymorphic base from include/Application.h (unified 2026-12-11). The derived
+// ctor's order -- four field stores, THEN the derived vptr, then LoadConfigFile() -- is just the inlined
+// base ctor's member inits followed by the derived vptr install (the base vptr store is dead and dropped).
+// GetApp's function-local static gets its atexit(dtor) registration from the virtual ~cApplication.
+#include "Application.h"
 
 // cLegoRacer2Application -- the concrete PC game application (vtable 0x534994). Overrides the base getters
-// with game-specific values (30 Hz physics, 25 MiB heap, "LEGO Racers 2", etc.).
-class cLegoRacer2Application : public cApplication {
-public:
-    cLegoRacer2Application();                                 // FUN_0049a610 (installs 0x534994; PS2 inlined into GetApp)
-    // Non-virtual; its presence is what makes GetApp's function-local static non-trivial, so MSVC emits
-    // the atexit(dtor thunk) registration the OG has. DEFINED INLINE on purpose: the OG's thunk at
-    // 0x0049a7a0 is a single `mov dword ptr [<static>],<base vtable> ; ret`, i.e. the body is INLINED
-    // into the thunk. Left declared-only, the thunk would instead emit `mov ecx,<static> / call <dtor>`.
-    ~cLegoRacer2Application() { m_vtable = (void *)&g_cApplicationVtable; }
+// with game-specific values (30 Hz physics, 25 MiB heap, "LEGO Racers 2", etc.). Overrides whose PC bodies
+// are the shared ICF stub hubs are written inline (their slot target is the fold, not a row of this TU).
+struct cLegoRacer2Application : cApplication {
+    cLegoRacer2Application();                                 // FUN_0049a610 (PS2 inlined into GetApp)
     void         LoadConfigFile();                            // FUN_0049b5d0 slot 0 (ctor callee)
     void         SaveConfigFile();                            // FUN_0049b780 slot 1 -- write the config record
-    const char  *GetAppName() const;                          // FUN_0049a7d0 slot 11 (byte 0x2c)
-    int          GetPhysicsFPS() const;                       // FUN_0049a690 slot 28 (byte 0x70) -- 30 Hz
-    int          DrawOverdrawMap() const;                     // FUN_0049a6a0 slot 13 (byte 0x34)
-    unsigned int memGetMaxMallocs() const;                    // FUN_0049a7b0 slot 20 (byte 0x50)
-    int          GetMaxcObjects() const;                      // FUN_0049a7c0 slot 25 (byte 0x64)
-    unsigned int memGetHeapSize() const;                      // FUN_0049a7e0 slot 19 (byte 0x4c) -- 25 MiB (PS2: 31)
-    float        GetVersionNumber() const;                    // FUN_0049adb0 slot 3  (byte 0x0c)
-    int          GetMainIconHandle() const;                   // FUN_0049a7f0 slot 15 (byte 0x3c) -- PC-only override
-    void         SetGraphicsSettings(const sAppGraphicsSettings &s, int apply);  // FUN_0049b5a0 slot 33 -- PC-only override
-    int          WindowProcessor(unsigned int, unsigned int, unsigned int, unsigned int) const;  // FUN_00493550 slot 14 -- PC-only override
+    float        GetVersionNumber() const;                    // FUN_0049adb0 slot 3
+    const char  *GetAppName() const;                          // FUN_0049a7d0 slot 11
+    int          DrawOverdrawMap() const;                     // FUN_0049a6a0 slot 13
+    int          WindowProcessor(unsigned int, unsigned int, unsigned int, unsigned int) const;  // FUN_00493550 slot 14 -- PC-only
+    int          GetMainIconHandle() const;                   // FUN_0049a7f0 slot 15 -- PC-only override
+    void         PerformPreEngineInit() const {}              // slot 17 -> 0x00479030 (bare-ret fold)
+    void         PerformPostEngineInit() const {}             // slot 18 -> 0x00479030 (bare-ret fold)
+    unsigned int memGetHeapSize() const;                      // FUN_0049a7e0 slot 19 -- 25 MiB (PS2: 31)
+    unsigned int memGetMaxMallocs() const;                    // FUN_0049a7b0 slot 20
+    int          GetMaxcObjects() const;                      // FUN_0049a7c0 slot 25
+    int          GetPhysicsFPS() const;                       // FUN_0049a690 slot 28 -- 30 Hz
+    int          GetInputPhysicsTicks() const { return 1; }   // slot 29 -> 0x00403920 (mov eax,1 fold)
+    int          IsNTSCBuild() const { return 1; }            // slot 31 -> 0x00486a70 (multi-class mov eax,1 hub)
+    void         SetGraphicsSettings(const sAppGraphicsSettings &s, int apply);  // FUN_0049b5a0 slot 33 -- PC-only
+    void         RenderingOptions();                          // FUN_0049a800 slot 36 -- the options dialog
+    int          RenderInBackground() { return 0; }           // slot 37 -> 0x00403910 (xor eax,eax fold)
 };
 
 // The menu/session state object the WM_CHAR path consults, already named in src/menu/Menu.cpp.
@@ -308,7 +246,7 @@ unsigned int cApplication::GetvizMaxVertices() const { return 0x8000; }
 // reverse-divided into 1.0 (FDIVR @0x52f2d0 == 1.0f).
 float cApplication::GetSecondsPerFrame() const
 {
-    return 1.0f / (float)((cApplicationVtbl *)GetApp())->GetPhysicsFPS();
+    return 1.0f / (float)GetApp()->GetPhysicsFPS();
 }
 
 // --- cApplication base defaults (shadowed by cLegoRacer2Application overrides) --------------------
@@ -335,7 +273,7 @@ int cApplication::GetPhysicsFPS() const { return 0x3c; }
 int cApplication::GetInputPhysicsTicks() const { return 2; }
 
 // cApplication::SetGraphicsSettings(const sAppGraphicsSettings&, int)  (OG FUN_0049a740, slot 33) --
-// base: copy the 12-byte display triple into m_width/m_height/m_bpp (this+4); the apply flag is ignored
+// base: copy the 12-byte display triple into m_graphicsSettings (this+4); the apply flag is ignored
 // (the derived override adds the SaveConfigFile call).
 // cApplication::GetVersionNumber() const  (OG 0x004ba130, 7 bytes; base-vtable slot 3) -- the engine
 // base's default version, 0.0; cLegoRacer2Application overrides it with 0.901 at 0x0049adb0.
@@ -364,7 +302,7 @@ float cApplication::GetVersionNumber() const
 
 void cApplication::SetGraphicsSettings(const sAppGraphicsSettings &s, int apply)
 {
-    *(sAppGraphicsSettings *)&m_width = s;
+    m_graphicsSettings = s;
 }
 
 // cApplication::GetApp()  (OG FUN_0049a760, 0x33 bytes)
@@ -382,11 +320,6 @@ cApplication *cApplication::GetApp()
 // Seed the default 640x480x32 display config, install the vtable, then load the config file.
 cLegoRacer2Application::cLegoRacer2Application()
 {
-    m_width = 0x280;    // 640
-    m_height = 0x1e0;   // 480
-    m_bpp = 0x20;       // 32
-    m_field10 = 0;
-    m_vtable = (void *)&g_cLegoRacer2ApplicationVtable;
     LoadConfigFile();
 }
 
@@ -396,8 +329,8 @@ const char *cLegoRacer2Application::GetAppName() const { return "LEGO Racers 2";
 // cLegoRacer2Application::GetPhysicsFPS() const  (OG FUN_0049a690, slot 28) -- fixed physics rate (30 Hz).
 int cLegoRacer2Application::GetPhysicsFPS() const { return 0x1e; }
 
-// cLegoRacer2Application::DrawOverdrawMap() const  (OG FUN_0049a6a0, slot 13) -- returns the m_field10 flag.
-int cLegoRacer2Application::DrawOverdrawMap() const { return m_field10; }
+// cLegoRacer2Application::DrawOverdrawMap() const  (OG FUN_0049a6a0, slot 13) -- returns the m_drawOverdrawMap flag.
+int cLegoRacer2Application::DrawOverdrawMap() const { return m_drawOverdrawMap; }
 
 // cLegoRacer2Application::memGetMaxMallocs() const  (OG FUN_0049a7b0, slot 20) -- allocator handle cap.
 unsigned int cLegoRacer2Application::memGetMaxMallocs() const { return 0x6d60; }
@@ -451,13 +384,13 @@ int cLegoRacer2Application::WindowProcessor(unsigned int hWnd, unsigned int uMsg
 }
 
 // cLegoRacer2Application::SetGraphicsSettings(const sAppGraphicsSettings&, int)  (OG FUN_0049b5a0, slot 33)
-// PC-only override: copy the 12-byte display triple into m_width/m_height/m_bpp (this+4), then if `apply`
+// PC-only override: copy the 12-byte display triple into m_graphicsSettings (this+4), then if `apply`
 // re-run the config (virtual slot 1 = SaveConfigFile).
 void cLegoRacer2Application::SetGraphicsSettings(const sAppGraphicsSettings &s, int apply)
 {
-    *(sAppGraphicsSettings *)&m_width = s;
+    m_graphicsSettings = s;
     if (apply)
-        ((cApplicationVtbl *)this)->SaveConfigFile();
+        SaveConfigFile();
 }
 
 // ===== cLegoRacer2Application::LoadConfigFile ======================================================
@@ -489,9 +422,9 @@ struct sConfigRecord { int magic; int width; int height; int bpp; };
 // file is exactly 16 bytes with the magic 0xc0f1c0f1, override width/height/bpp from it. EBX = this+4.
 void cLegoRacer2Application::LoadConfigFile()
 {
-    // The display triple lives at &m_width (this+4); the OG keeps that address in a callee-saved base
+    // The display triple lives at &m_graphicsSettings (this+4); the OG keeps that address in a callee-saved base
     // (EBX) across every call and writes the triple through it -- model it as an sAppGraphicsSettings*.
-    sAppGraphicsSettings *gfx = (sAppGraphicsSettings *)&m_width;
+    sAppGraphicsSettings *gfx = &m_graphicsSettings;
     gfx->width  = 0x280;
     gfx->height = 0x1e0;
     gfx->bpp    = 0x10;
@@ -556,7 +489,7 @@ void cLegoRacer2Application::SaveConfigFile()
     g_configMagic = (int)0xc0f1c0f1;
     // Memberwise copy of the live display triple @this+4 -> OG advances the this-base (add ebx,4) and
     // copies [ebx]/[ebx+4]/[ebx+8]; a field-by-field read folds the +4 into each disp instead.
-    settings = *(sAppGraphicsSettings *)&m_width;
+    settings = m_graphicsSettings;
 
     cFile f(dir.path, kFileWrite, 0);
     f.Write(&g_configMagic, 0x10);
@@ -666,21 +599,14 @@ void TimeBar_UserFunc_SetParams(float &scale, int &flag, sFileName &font)
 // function installs contains six already-rowed cApplication:: methods (0x49a640, 0x49a650, 0x49a6d0,
 // 0x49a6e0, 0x49a6f0, 0x49a700) and no cLegoRacer2Application ones, so 0x00534a2c is cApplication's.
 //
-// Unlike most ??_G here there is NO call to a separate real destructor: cApplication's dtor body is
-// empty, so MSVC inlines it and only the vtable restore survives. The vtable is written as a plain
-// field store because this TU models cApplication non-polymorphically (m_vtable at +0).
-void *cApplication::ScalarDeletingDtor(char flags)
-{
-    m_vtable = (void *)&g_cApplicationVtable;
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// COMPILER-GENERATED since 2026-12-11: the inline empty virtual ~cApplication() in Application.h makes VC6
+// emit ??_GcApplication@@UAEPAXI@Z here (vptr restore + conditional delete; no call to a separate dtor).
+// cLegoRacer2Application's implicit ??_G is byte-identical and ICF-folds onto it (derived slot 2 ==
+// 0x0049a6b0), and the atexit thunk 0x0049a7a0 is the same inlined dtor chain.
 
-// --- PC-only Win32 dialog helper (no PS2 oracle; the PS2 build has no such code) ------------------
-// Named by ADDRESS, not by purpose: the dialog's resource id is 0x66 and its procedure lives at
-// 0x0049a820, but nothing in the tree or the oracle attests what the dialog IS. TODO: name it once
-// the resource or the DLGPROC body identifies it.
+// --- cLegoRacer2Application::RenderingOptions (slot 36; PS2 cApplication::RenderingOptions 0x26b1e0) ----
+// The PC override opens the rendering-options dialog (resource 0x66, procedure 0x0049a820). Slot 36 of
+// the derived vtable 0x00534994 is this body (phaseb slot join); the base slot is the bare-ret hub.
 
 extern "C" HINSTANCE ghInstance;   // DAT_0067a4a8 (module instance; same global DInput.cpp declares)
 
@@ -689,7 +615,7 @@ extern "C" HINSTANCE ghInstance;   // DAT_0067a4a8 (module instance; same global
 extern "C" BOOL CALLBACK DlgProc_0049a820(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
 // DialogBoxParam from <windows.h> (dllimport -> `call dword ptr [__imp__DialogBoxParamA]`, ff 15, as the OG).
-int RunDialog_0049a800(void)
+void cLegoRacer2Application::RenderingOptions()
 {
-    return DialogBoxParam(ghInstance, MAKEINTRESOURCE(0x66), NULL, DlgProc_0049a820, 0);
+    DialogBoxParam(ghInstance, MAKEINTRESOURCE(0x66), NULL, DlgProc_0049a820, 0);
 }

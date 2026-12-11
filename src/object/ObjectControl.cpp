@@ -392,14 +392,6 @@ struct cCollisionSysReinit {
     virtual void Prepare();   // slot 6 (byte 0x18) = OG 0x004f4c50
 };
 
-// C-STYLE view of the app vtable for the slot-4 hand-off: unlike IsEditor (a true thiscall virtual), this
-// slot is invoked with the app pushed on the stack as the first arg (__cdecl fn-ptr; add esp,8 cleanup).
-struct cAppCVtbl {
-    void *s0, *s1, *s2, *s3;
-    void (*Slot4)(void *self, void *subObj);   // byte 0x10
-};
-struct cAppC { cAppCVtbl *vtbl; };
-
 #include "MobilePhysics.h"   // cMobilePhysics spine (ResetPhysicsValues = FUN_004a6190)
 extern void ForceEngineObjectLinking();                  // FUN_004e7080 (Engine Linking.cpp)
 extern void ForceGameObjectLinking();                    // FUN_0049a490 (Ensure Objects Linked.cpp)
@@ -408,7 +400,7 @@ extern void ForceGameObjectLinking();                    // FUN_0049a490 (Ensure
 // object prepare+relink block. PS2 INLINES this into AppMainLoop (0x217490); the PC compiler out-lined it
 // (called by AppMainLoop 0x4a3aa0), so it has no distinct PS2 symbol -> [inferred] name. Grow the list to the
 // app default, re-order the hierarchy, arm the physics reset, then for every object flagged (bit0 @+0x08) hand
-// its render sub-object (+0x10) to the app (slot 4) and relink the object itself (its own slot 4); finally mark
+// its name (m_objName +0x10) to cApplication::DisplayStatus (slot 4, variadic -> __cdecl) and relink the object itself (its own slot 4); finally mark
 // the list prepared (field0 = 1) and force engine- then game-side object linking.
 void cObjectList::PrepareFrameObjects()
 {
@@ -420,8 +412,7 @@ void cObjectList::PrepareFrameObjects()
         do {
             cObject *obj = gObjectList[i];
             if (obj->m_objControl & 1) {
-                cAppC *app = (cAppC *)cApplication::GetApp();
-                app->vtbl->Slot4(app, &((cObject *)obj)->m_objName);
+                cApplication::GetApp()->DisplayStatus(((cObject *)obj)->m_objName.d);
                 ((cFrameObj *)obj)->Relink();
             }
             i++;
@@ -435,7 +426,7 @@ void cObjectList::PrepareFrameObjects()
 // cObjectList::ReInitialiseAllObjects()  (OG FUN_004a35f0, 0xc8 bytes; PS2 0x216c20) -- rebuild the object
 // list, fire the object-control prepare hook and physics reset, then two passes: (1) for each reinitable
 // object, if it is enabled (bit23) but not disabled (bit22) and not already active (bit0), set active (bit0);
-// (2) for each active+reinitable object, hand its render sub-object (+0x10) to the app (slot 4, C-style) and
+// (2) for each active+reinitable object, hand its name (+0x10) to cApplication::DisplayStatus (slot 4, variadic __cdecl) and
 // relink it (its own slot 4).
 void cObjectList::ReInitialiseAllObjects()
 {
@@ -472,8 +463,7 @@ void cObjectList::ReInitialiseAllObjects()
         do {
             cFrameObj *obj = (cFrameObj *)gObjectList[i];
             if ((((cObject *)obj)->m_objControl & 1) != 0 && obj->IsReinitable() != 0) {
-                cAppC *app = (cAppC *)cApplication::GetApp();
-                app->vtbl->Slot4(app, &((cObject *)obj)->m_objName);
+                cApplication::GetApp()->DisplayStatus(((cObject *)obj)->m_objName.d);
                 obj->Relink();
             }
             i++;

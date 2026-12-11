@@ -100,20 +100,7 @@ extern float g_fM18_56123c;             // 0x0056123c (float -0.18f, .data)
 // 0x00519f9f = 0x00519f70+0x2f, a 5-arg cdecl helper in the VENDORED blob (declared-only).
 extern "C" void __cdecl crt_atexit_519f5e(void *);
 extern "C" void __cdecl crt_519f9f(int a, int b, int c, void *src, void *dst);
-// cApplication vtable local view: only slot 31 (+0x7c) is pinned for this TU. Slot 31 -> 0x00486a70
-// (the mov eax,1 / ret ICF hub); LR2.MAP name IsNTSCBuild__12cApplicationCFv (Timing.cpp).
-struct sApp31View {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void v15() {}
-    virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
-    virtual void v20() {} virtual void v21() {} virtual void v22() {} virtual void v23() {}
-    virtual void v24() {} virtual void v25() {} virtual void v26() {} virtual void v27() {}
-    virtual void v28() {} virtual void v29() {} virtual void v30() {}
-    int IsNTSCBuild() const;   // slot 31
-};
-extern "C" void *__cdecl GetApp_49a760();   // cApplication::GetApp (DONE, src/loadworld/LoadWorld.cpp)
+#include "Application.h"   // cApplication::GetApp()->IsNTSCBuild() (slot 31)
 // Widget Begin views (ledger ps2_name signatures; declared-only, cross-TU convention):
 struct sSliderV   { void Begin(int,const sPoint&,float,float,String24*,int,int,float); };   // 0x0041a340
 struct sDialV     { void Begin(int,const sPoint&,float,int,float); };                        // 0x00419cb0
@@ -2245,7 +2232,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         POS_ST(0.5f, 0.5f);
         ST(6, 0xf); fA = 0.0f;
         ST(0, 0x7b); ST(1, 0x7c); ST(2, 0x7a);
-        if (!((sApp31View *)GetApp_49a760())->IsNTSCBuild()) ST(3, 0x23d);
+        if (!cApplication::GetApp()->IsNTSCBuild()) ST(3, 0x23d);
         ST(4, 0xa);
         goto SET244;
     case 0x06:
@@ -2325,9 +2312,9 @@ void cMenuManager::CreateMenu(int type, int a1)
         int item = GetMenuItem(9);
         id = item;
         if (!item) goto TAIL;
-        float *tab = (float *)((unsigned long)(((sApp31View *)GetApp_49a760())->IsNTSCBuild()
+        float *tab = (float *)((unsigned long)(cApplication::GetApp()->IsNTSCBuild()
                                                ? 0x5302f0 : 0x5302b0));
-        int n = ((sApp31View *)GetApp_49a760())->IsNTSCBuild() ? 257 : 8;   // [TODO confirm 257]
+        int n = cApplication::GetApp()->IsNTSCBuild() ? 257 : 8;   // [TODO confirm 257]
         int k = 0;
         while (k < n && gpGameData->m_iB0 != *(int *)&tab[k * 2]) k++;
         if (k == n) k = 0;

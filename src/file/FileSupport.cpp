@@ -123,19 +123,8 @@ int cFile::Seek(int offset)
 
 // --- GTC redirect support for OpenFileForReading ---------------------------------------------
 // When enabled, a read of "GameData.dat" is transparently redirected to the "GameData.gtc" LZ
-// archive UNLESS the app is in editor mode. The gate is a 640x480x32 display/system singleton
-// (ctor FUN_0049a610 sets 0x280/0x1e0/0x20 + vtable PTR_00534994); its vtable+0x14 method returns
-// an IsEditor-style flag (0 => game mode => redirect). Class/method/global names not yet recovered
-// -- modeled here only to reproduce the virtual-call shape (slot 5 = vtable+0x14) and the globals.
-struct cGtcGate {
-    virtual int vf0();
-    virtual int vf1();
-    virtual int vf2();
-    virtual int vf3();
-    virtual int vf4();
-    virtual int IsEditor();   // vtable+0x14  [name inferred]
-};
-extern "C" cGtcGate *GetGtcGate();                            // FUN_0049a760 (lazy singleton getter)
+// archive UNLESS the app is in editor mode (cApplication::IsEditor, slot 5; 0 => game => redirect).
+#include "Application.h"   // cApplication::GetApp()->IsEditor() (slot 5)
 extern "C" int __cdecl fs_stricmp(const char *a, const char *b);  // FUN_00524eb0 (_stricmp)
 extern "C" int gGtcRedirectEnabled;                          // DAT_00549b58
 
@@ -148,7 +137,7 @@ int cFile::OpenFileForReading(const char *name)
     const char *fname = name;
 
     if (gGtcRedirectEnabled) {
-        if (GetGtcGate()->IsEditor() == 0 && fs_stricmp("GameData.dat", name) == 0) {
+        if (cApplication::GetApp()->IsEditor() == 0 && fs_stricmp("GameData.dat", name) == 0) {
             isArchive = 1;
             fname = "GameData.gtc";
             gGtcRedirectEnabled = 0;

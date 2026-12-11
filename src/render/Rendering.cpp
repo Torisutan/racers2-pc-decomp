@@ -1024,7 +1024,7 @@ void cPS2Renderer::SetAmbientColour(const float *rgba)
 //     cross-attests the platform-neutral parts (the screen-settings block, the /flag overrides).
 // ============================================================================================
 
-#include "Application.h" // cApplication::GetApp() + IsEditor() (spine vtable view, slot 5)
+#include "Application.h" // cApplication::GetApp(): GetGraphicsSettings/GetAppName/IsEditor/RenderingOptions
 #include "RenderGroup.h" // cRenderGroup + sRenderGroupRec (canonical spine header)
 #include "ScratchName.h" // DAT_553888 -- the shared staging name buffer
 
@@ -1076,28 +1076,6 @@ struct sScreenSettings {
 // across calls, so MSVC6 homes it in a slot: that is the second extra live dword that keeps our
 // frame at sub esp,0f4h instead of the OG sub esp,0f0h.
 #define SCR (*(sScreenSettings *)g_screenSize)
-
-// TU-local view of cApplication's vtable for the THREE slots this function calls that
-// include/Application.h has not pinned (11 / 32 / 36). The spine header is in flight, so they are
-// pinned HERE rather than edited into it. Roles are read off the call sites -- [inferred].
-struct cAppInitView {
-    virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {}
-    virtual void v04() {} virtual int  IsEditor() {}   // slot 5 (byte 0x14) -- pinned by the spine
-    virtual void v06() {} virtual void v07() {} virtual void v08() {} virtual void v09() {}
-    virtual void v10() {}
-    virtual char *v11_();                              // slot 11 (byte 0x2c) [inferred] the device
-                                                       //   name string, strcpy'd into DAT_0067a4ac
-    virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void v15() {}
-    virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
-    virtual void v20() {} virtual void v21() {} virtual void v22() {} virtual void v23() {}
-    virtual void v24() {} virtual void v25() {} virtual void v26() {} virtual void v27() {}
-    virtual void v28() {} virtual void v29() {} virtual void v30() {} virtual void v31() {}
-    virtual int *v32_();                               // slot 32 (byte 0x80) [inferred] the default
-                                                       //   display settings -> {w, h, bpp}
-    virtual void v33() {} virtual void v34() {} virtual void v35() {}
-    virtual void v36_();                               // slot 36 (byte 0x90) [inferred] the
-                                                       //   display-options UI, gated on "/options"
-};
 
 // Placeholder-virtual VIEW of cRenderer's own vtable, for the slots Initialise() calls on itself
 // (7, 8, 9, 17, 32, 44, 46, 53, 64, 69). A SEPARATE view from cRendererVtblView above so no existing
@@ -1235,17 +1213,16 @@ int cPS2Renderer::Initialise()
     // local keeps the pointer live across calls, so MSVC6 homes it in a stack slot; that homed dword
     // is the extra live object the OG does not have, and it is what pushed our frame from the OG's
     // sub esp,0f0h to sub esp,0f4h (evidence packet s10(d): frame map + liveness windows).
-#define APP() ((cAppInitView *)cApplication::GetApp())
-    int          *def = APP()->v32_();        // app vtable slot 32 -> the default settings block
+    const sAppGraphicsSettings &def = cApplication::GetApp()->GetGraphicsSettings();   // slot 32
     int           dev;
     int           n;
     int           i;
     sScreenSettings *scr;
     D3DPRESENT_PARAMETERS *pp = (D3DPRESENT_PARAMETERS *)((char *)this + 0x7b8);
     cRenderGroup *rg = (cRenderGroup *)rgRaw;
-    width  = def[0];                                        // 0x004ac1a4
-    height = def[1];
-    bpp    = def[2];
+    width  = def.width;                                        // 0x004ac1a4
+    height = def.height;
+    bpp    = def.bpp;
     hz     = 60;
     CF4(0x7b4) = -1;                                        // no device ordinal requested yet
 
@@ -1288,7 +1265,7 @@ int cPS2Renderer::Initialise()
         g_screenSize = 0;
     }
 
-    strcpy(DAT_0067a4ac, APP()->v11_());                    // 0x004ac1f2 the device/title name
+    strcpy(DAT_0067a4ac, cApplication::GetApp()->GetAppName());   // 0x004ac1f2 the window title
 
     // Command-line overrides. The eight literals were read out of the retail image at 0x00549e38..
     // 0x00549e80 (not guessed): /options /windowed /wireframe /device /hz /bpp /height /width.
@@ -1300,7 +1277,7 @@ int cPS2Renderer::Initialise()
     if (CmdLine_HasArg("/wireframe")) CF4(0xc626c) = 2;     // the D3DRS 8 value FlushRenderStates uses
 
     // modeFlag: the editor is ALWAYS windowed; otherwise "/windowed" decides. 0x004ac2e3
-    modeFlag = (APP()->IsEditor() != 0) ? 1 : CmdLine_HasArg("/windowed");
+    modeFlag = (cApplication::GetApp()->IsEditor() != 0) ? 1 : CmdLine_HasArg("/windowed");
 
     SCR.width       = width;                               // 0x004ac309
     SCR.bpp         = bpp;
@@ -1311,7 +1288,7 @@ int cPS2Renderer::Initialise()
     SCR.aspect      = (float)height / (float)SCR.width;
     SCR.deviceOrdinal = CF4(0x7b4);
 
-    if (CmdLine_HasArg("/options")) APP()->v36_();           // 0x004ac350 the options dialog
+    if (CmdLine_HasArg("/options")) cApplication::GetApp()->RenderingOptions();   // 0x004ac350
 
     vertexBufferUsage = (SCR.f20 == 1) ? D3DUSAGE_WRITEONLY : 0; // 0x004ac39b
     FUN_004b46c0(DAT_0067a4ec);                             // 0x004ac3ab
@@ -1358,7 +1335,7 @@ int cPS2Renderer::Initialise()
         GetClientRect(DAT_0067a4a4, &rc);                   // 0x004ac4a5
         CF4(0x7f8) = (int)rc.right;
         CF4(0x7fc) = (int)rc.bottom;
-        if (APP()->IsEditor() == 0) {                         // 0x004ac4c4
+        if (cApplication::GetApp()->IsEditor() == 0) {                         // 0x004ac4c4
             SCR.width       = rc.right;
             SCR.height      = rc.bottom;
             SCR.bpp         = bpp;
@@ -1389,7 +1366,7 @@ mode_chosen:
     } else {
         CF4(0x7f0) = 0x20;
     }
-    if (APP()->IsEditor()) CF4(0x7f0) |= 4;                   // D3DCREATE_MULTITHREADED
+    if (cApplication::GetApp()->IsEditor()) CF4(0x7f0) |= 4;                   // D3DCREATE_MULTITHREADED
 
     // Zero the D3DPRESENT_PARAMETERS embedded at this+0x7b8 (0x34 = the DX8.0 sizeof).
     // The OG's fill is the game's own memset MACRO expansion -- the generic guarded form (size in edx,

@@ -21,7 +21,7 @@ void cPS2PrimitiveBuffer::ReleaseHardwareBuffer()
 void sPCBufferAllocation::Release()
 {
     if (data != 0 && --references < 1) {
-        cApplication::GetApp()->v22();
+        cApplication::GetApp()->eMemUsedWillChange();
         cMemorySystem *memory = cMemorySystem::GetMemorySys();
         memory->FreeMemory(data);
         data = 0;
@@ -88,7 +88,7 @@ void sPCVertexStorage::Release()
 {
     if (buffer != 0 && --references < 1) {
         ReleaseHardwareBuffer();
-        cApplication::GetApp()->v22(); // PC application slot +0x58; role not yet named
+        cApplication::GetApp()->eMemUsedWillChange();   // slot 22 (+0x58)
         cMemorySystem *memory = cMemorySystem::GetMemorySys();
         memory->FreeMemory(localCopy);
         localCopy = 0;

@@ -220,20 +220,6 @@ void vizSetTrianglePack(unsigned short *indices, int count, int strideBytes)
         vizTrianglePack.Reset(count, indices, strideBytes);
 }
 
-// [inferred] LOCAL vtable view of cApplication: slot at BYTE OFFSET 0x88 (34), ONE char* argument, CLEANS
-// ITS OWN argument (the next instruction is a bare `pop edi`, no `add esp`). Same shape as the spine
-// header's pinned-slot view (see include/Waterfalls.h cAppSlot5). NOT attested anywhere else in the tree
-// and unnamed by LR2.MAP (packet TODO 4), so it is OFFSET-NAMED and the only claims are the slot offset
-// and the arity.
-struct cVizAppSlot88 {
-    virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {} virtual void v04() {} virtual void v05() {}
-    virtual void v06() {} virtual void v07() {} virtual void v08() {} virtual void v09() {} virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void v15() {} virtual void v16() {} virtual void v17() {}
-    virtual void v18() {} virtual void v19() {} virtual void v20() {} virtual void v21() {} virtual void v22() {} virtual void v23() {}
-    virtual void v24() {} virtual void v25() {} virtual void v26() {} virtual void v27() {} virtual void v28() {} virtual void v29() {}
-    virtual void v30() {} virtual void v31() {} virtual void v32() {} virtual void v33() {}
-    virtual void M_88(char *msg);   // byte offset 0x88
-};
 
 // vizAddMesh (OG 0x004e8720, PAL 0x002118c0). Each pack writes into the
 // first render group, and appends its own element count after a successful build.
@@ -253,11 +239,11 @@ void vizAddMesh(const Vector &pos, const Matrix &ori, const Vector &scale, int m
         int nVerts = mesh->f2;
         int nTris = mesh->f0;
         if (vizVertexPack.Overflow(nVerts)) {
-            ((cVizAppSlot88 *)cApplication::GetApp())->M_88("visualisation vertex buffer full");
+            cApplication::GetApp()->DisplayStringToWindow("visualisation vertex buffer full");
             return;
         }
         if (vizTrianglePack.Overflow(nTris)) {
-            ((cVizAppSlot88 *)cApplication::GetApp())->M_88("visualisation triangle buffer full");
+            cApplication::GetApp()->DisplayStringToWindow("visualisation triangle buffer full");
             return;
         }
         vizVertexPack.Build(nVerts, vizColour, &vizPhysics, &phys);

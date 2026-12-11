@@ -53,7 +53,7 @@ void cWaterFall::InitialiseObject()
     else
         attachB = 0;
     FindWaterfallEdges(edgeCount);
-    appSlot5 = ((cAppSlot5 *)cApplication::GetApp())->GetV();
+    m_isEditor = cApplication::GetApp()->IsEditor();
 }
 
 // cWaterFall::UpdateObject(float)  (OG 0x004ce6c0, 0xdb bytes; PS2 UpdateObject__10cWaterFallFf
@@ -71,13 +71,13 @@ int cWaterFall::UpdateObject(float dt)
 
     // Same shape as InitialiseObject's pair: non-empty-name case FIRST so the EnsureGetcObject call is
     // the `jz` fall-through, matching the OG's branch layout.
-    if (prevSource == 0 || appSlot5 != 0) {
+    if (prevSource == 0 || m_isEditor != 0) {
         if (attachNameA[0] != '\0')
             attachA = (cObject *)EnsureGetcObject(attachNameA, 1, 0);
         else
             attachA = 0;
     }
-    if (attachB == 0 || appSlot5 != 0) {
+    if (attachB == 0 || m_isEditor != 0) {
         if (attachNameB[0] != '\0')
             attachB = (cWaterSheet *)EnsureGetcObject(attachNameB, 1, 0);
         else

@@ -19,10 +19,6 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 // so the existing InitialiseObject golden and the link spine are undisturbed.
 extern int EnsureGetcObject(void *nameField, int a, int b);   // 0x004a37f0
 
-// cApplication sub-object view: GetApp()->slot5 (+0x14) returns the value stored at cWaterFall+0x4d8.
-struct cAppSlot5 { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-                   virtual int GetV(); };   // slot 5
-
 struct sInitWaterFall;
 struct cParticle;
 struct cWaterFall : cObject {
@@ -110,7 +106,7 @@ struct cWaterFall : cObject {
     int   spawnCountC;               // +0x4c4 (s*64) [CONFIRMED]
     unsigned char flagsWorking[4];   // +0x4c8 copy of +0xa8, +0x4cb forced 0xff [CONFIRMED]
     Vector vecCC;                    // +0x4cc Vector [CONFIRMED]; Render's cull centre
-    int   appSlot5;                  // +0x4d8 cached GetApp()->slot5 (registry-moved flag); highest dword -> ends 0x4dc [CONFIRMED]
+    int   m_isEditor;                // +0x4d8 [inferred] cached GetApp()->IsEditor(); highest dword -> ends 0x4dc [CONFIRMED]
     cWaterFall(sInitWaterFall &init);   // 0x004ce3c0 [declared-only ctor; masked reloc]
     void InitialiseObject();            // 0x004ce500 (PS2 InitialiseObject__10cWaterFallFv, slot 4)
     void FreeParticles();               // 0x004ce640 [DONE base; PS2 FreeParticles__10cWaterFallFv]
