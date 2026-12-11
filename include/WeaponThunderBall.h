@@ -32,12 +32,6 @@ struct cTBFireSink {
     virtual void v12() {} virtual void Slot13();            // slot 13 = +0x34
 };
 
-// An EMBEDDED sub-object at (owner + 0x58) -- the OG takes its address with `lea ecx,[eax+0x58]` and
-// reads its vtable from [eax+0x58], so it is a value member, not a pointer. Slot 5 returns the aim pos.
-struct cTBAimSource {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual Vector *GetAimPos();                          // slot 5 = +0x14
-};
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method-only view; the ??_G was borrowed from the
 // generic src/weapons/WeaponScalarDtor.cpp shape and re-homed here). Deriving for real is what makes MSVC

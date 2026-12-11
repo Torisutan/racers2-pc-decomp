@@ -625,12 +625,6 @@ void cCarAIObject::CheckpointTest(float dt)
     }
 }
 
-// Placeholder-virtual view of a perceived object; slot 5 hands back its world position.
-struct cPerceivedView {
-    virtual void p0(); virtual void p1(); virtual void p2();
-    virtual void p3(); virtual void p4();
-    virtual Vector *GetPos();      // slot 5 (vtable+0x14)
-};
 
 // cCarAIObject::UpdateDesiredPathOffset()  (OG 0x00457260, 0x1cd; PS2
 // UpdateDesiredPathOffset__12cCarAIObjectFv 0x27e0d0) -- body-confirmed. Ease the actual lateral path

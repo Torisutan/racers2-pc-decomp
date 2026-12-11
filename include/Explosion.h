@@ -356,8 +356,6 @@ struct cExplosionSmokingDebris : cExplosionRenderer {
 };
 typedef char _chk_cExplosionSmokingDebris[(sizeof(cExplosionSmokingDebris) == 0x1fc) ? 1 : -1];   // pool stride
 
-// The debris render object embedded at cExplosionSmokingDebris+0x1f4; only vtable slot 4 (+0x10, Init) is vcalled.
-struct cDebrisRenderObj { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void Init(); };
 
 // The sub-object cExplosionScreenFlash forwards its Reinitialise/Shutdown to (its field @+8).
 // Targets 0x004b2e00 / 0x004b2e20 live in another TU; declared-only here for the reloc'd calls.

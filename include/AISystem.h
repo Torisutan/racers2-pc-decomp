@@ -169,13 +169,6 @@ struct cRegisterAISupervisor : cClassRegistration {
     cRegisterAISupervisor();                          // 0x004b6c60  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x004b6c80  new(0x90c) + cAISupervisor ctor
 };
-// Placeholder-virtual view of a kill volume (cKillSphere/cKillBox) to reach vtable slot 7 (ShutDownObject)
-// for the supervisor's teardown vcall, without laying out the interface.
-struct cKillEntry {
-    virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
-    virtual void s4() {} virtual void s5() {} virtual void s6() {}
-    virtual void ShutDownObject();   // slot 7
-};
 
 // cKillSphereSupervisor — AI System.cpp game object (size 0x258); ctor 0x004b5460, factory 0x004b6f70.
 // Holds two fixed 0x40-slot pointer arrays: spheres[]@+0x58, boxes[]@+0x158.

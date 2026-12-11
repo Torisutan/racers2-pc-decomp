@@ -126,15 +126,6 @@ struct cSkeleton;
 
 struct Vector;
 
-// --- cLegoMiniFig::ShutDownObject teardown callees (declared-only views; reloc-masked in the match) ---
-// The two swapper/render sub-objects @+0x64 (body) / +0x68 (head): an MI/cObject-style vtable whose slot 0 is
-// the scalar-deleting dtor and slot 7 (byte 0x1c) is ShutDownObject. Only those two slots are called.
-struct cMiniFigPart {
-    virtual void *Dtor(char flags);    // slot 0 (0x00) — scalar deleting dtor
-    virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}
-    virtual void ShutDownObject();     // slot 7 (0x1c)
-};
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)  // 0x004aa260 cRenderObject::SetShadowable
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
@@ -152,20 +143,6 @@ struct cRaceManager;   // fwd -- the real class @0x00554474 (RaceControl.h owns 
 // add esp,4`), not a member. Other TUs declare their own view of the same symbol.
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 
-// The polymorphic placement sub-object embedded at cSkeleton+0x58 (its own vptr at offset 0). Only slot 8
-// is called here, with a Vector by reference — PS2 reaches the same method through the skeleton's +0xb0
-// vtable at slot +0x28, i.e. the documented PS2-slot = PC-slot + 8 relationship. Uniquely named so it
-// cannot collide with another TU's view of the same sub-object. Method name [inferred] from its argument.
-struct cMiniFigSkelNode {
-    // Slot 0 RETYPED 2026-08-20 (34x) from a nullary `void` placeholder: ModeInitStanding calls it as
-    // `push 0` / `mov eax,[esi]` / `call [eax]` and TESTS the result, so it takes one int and returns one.
-    // Still a placeholder body -- this claims a SIGNATURE, not a name.
-    virtual int  s0(int a) { return a; }
-    virtual void s1() {}  virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {}  virtual void s5() {}  virtual void s6() {}  virtual void s7() {}
-    virtual void SetPosition(const Vector &pos);   // slot 8 -> +0x20
-    virtual void SetOrientation(const Quaternion &q);   // slot 9 -> +0x24
-};
 
 // cLegoMiniFig : cObject -- ATTESTED: the ctor 0x0044f450 hands its descriptor to cObject's ctor
 // (cObject(eObjType, sInitCObject*, cAtomPhysics*), see sInitLegoMiniFig in Minifigs.cpp) and installs

@@ -30,11 +30,6 @@ extern int vtShockwaveSub58;       // 0x00533ab8 (cObject sub-vtable @+0x58)
 extern int vtShockwaveParticles;   // 0x00533b84 (cShockwaveParticles vtable @+0x194)
 extern int vtShockwaveRing;        // 0x00533b70 (cShockwaveRing vtable @+0x5b4)
 
-// Placeholder-virtual view of an embedded shutdown-able sub-object (vtable @+0, slot 4 = Shutdown).
-// Shutdown is vtable SLOT 4 (+0x10) — the OG ShutDownObject does `call [reg+0x10]` on each sub-object.
-// (A prior 3-pad view put it at slot 3/+0xc: a masked off-by-one the legacy skeleton hid; found by
-// tools/audit_bytematch.py.)
-struct cSubShutdownV { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void Shutdown(); };
 
 #include "SoundEffect.h"   // cSoundEffect -- the three handles @+0x6b0 (UseWeapon tail-calls StartSound, slot 13)
 #include "Maths.h"         // Vector -- cShockwaveRing::sSegment, the Render overloads

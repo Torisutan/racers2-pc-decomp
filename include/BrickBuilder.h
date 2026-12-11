@@ -27,13 +27,6 @@ struct Vector;   // Maths.h — MoveThisBrick's delta (full def included in the 
 #include "LegoBricks.h"   // cLegoBrickObject -- the REAL class this TU's brick pointers point at
                          // (the former per-TU `cLegoBrickObject` was a second name for it).
 
-// The EMBEDDED sub-object at cLegoBrickObject+0x58 whose vtable slot 5 (+0x14) returns the brick's
-// world position. The OG reads the vtable straight from [brick+0x58], so it is a value member, not a
-// pointer (PS2 calls the same thing at slot +0x1c -- the documented PS2 slot = PC + 8).
-struct cBrickPosSource {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual Vector *GetPos();          // slot 5 = +0x14
-};
 
 // cBrickManager::sBrickBounds -- the integer AABB GetBrickBounds fills in. NESTED inside cBrickManager,
 // which is not a guess: the twin's mangling is

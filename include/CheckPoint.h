@@ -20,12 +20,6 @@ struct sInitCheckPointSupervisor : sInitCObject {
 };
 struct cGeneralMobile;
 
-// The object hanging off cGeneralMobile+0x58 whose vtable slot 5 (+0x14) returns its {x,y,z} position
-// (copied as three plain dwords). Placeholder-virtual view so the slot-5 vcall emits `call [reg+0x14]`.
-struct cMobilePosSource {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual int *GetPos();                      // slot 5 (+0x14)
-};
 
 // ShutDownObject callees (declared-only, uniquely-named views to stay clear of the dup ratchet):
 // the cApplication editor gate, the sub-object @+0x58 (its own ShutDownObject slot 7 + scalar-dtor slot 0),

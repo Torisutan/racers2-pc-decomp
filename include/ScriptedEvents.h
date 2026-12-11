@@ -112,13 +112,6 @@ struct cEventTarget {
     void FireActorPos1(void *p);                  // OG 0x0047c940
     void FireActorPos2(void *p);                  // OG 0x0047c970
 };
-// embedded physics sub-object (at owner+0x58); vcalls hit vtable slots 0x20 (v8) / 0x24 (v9).
-struct cPhysSub {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual void v5() {} virtual void v6() {} virtual void v7() {}
-    virtual void v8(void *p) {}   // vtable+0x20
-    virtual void v9(void *p) {}   // vtable+0x24
-};
 extern void RenderSleepFree(void *p);   // OG 0x004b9830 (__cdecl)
 
 // 0x00554490: was `void *g_npcTextMgr` here, a second symbol on it -- the "jibber sink" IS the NPC-text

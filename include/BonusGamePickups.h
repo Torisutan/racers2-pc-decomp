@@ -31,13 +31,6 @@ extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see Po
 // parameter, and cGeneralMobile's own ctor takes it as `void *init`.
 struct sInitGeneralMobile;
 
-// The render/effect sub-object @cBonusPickup+0x184: slot 0 = scalar-deleting dtor (flag 1), slot 7 (+0x1c) = stop.
-struct sBonusPickupSub {
-    virtual void Dtor(int flags);   // slot 0
-    virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {}
-    virtual void Stop();            // slot 7 (+0x1c)
-};
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat view with a hand-written RealDtor/ScalarDeletingDtor
 // pair and manual vtable stores). Deriving for real is what makes MSVC emit the adjustor thunk at

@@ -22,8 +22,6 @@ struct sActiveWeapon { cLegoWeapon* weapon; cLegoRacer* racer; };  // 8 bytes
 struct cWMChild { virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
                   virtual void s4() {} virtual void s5() {} virtual void s6() {}
                   virtual void ShutDownObject(); };   // slot 7 (+0x1c)
-struct cWMEmbed { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-                  virtual void Shutdown(); };          // slot 4 (+0x10)
 
 // The cWeaponsManager singleton pointer (@0x005544a4; the same slot LegoWeapon.h views as
 // g_weaponsManager -- one god-object, two consumer views).
