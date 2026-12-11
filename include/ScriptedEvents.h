@@ -257,8 +257,8 @@ struct cMobileFadeEvent : cScriptedEvent {       // type 0xf
     void Execute();                                  // 0x00481010
 };
 
-// cCinematicEvent — owns two allocated buffers (@+0x5c / +0x58, guarded by own-flags @+0x78 / +0x74) plus a
-// polymorphic child (@+0x44) deleted via its scalar-deleting-dtor at vtable slot 0x12 (byte 0x48). Shutdown
+// cCinematicEvent — owns two allocated buffers (@+0x5c / +0x58, guarded by own-flags @+0x78 / +0x74) plus
+// m_shot.target (cAtomPhysics, @+0x44), deleted through its virtual dtor at slot 18 (byte 0x48). Shutdown
 // `delete`s all three (the delete idiom reproduces the OG's doubled null-guards). PS2: Scripted Events.cpp.
 #include "CinematicOperator.h"   // sCinematicShot (0x5c) -- the record cCinematicEvent carries at +0x10
 // LAYOUT 03.12.2026 (ScriptedEvents.cpp raw cleanup). Type 0x1, vtable 0x0053336c (ctor stores the base then
@@ -289,12 +289,5 @@ extern int g_dat_5435c4;           // 0x005435c4 [inferred: default target store
 // the caller's `if (ptr)` guard, which is what the OG does.
 struct cCinematicBuffer { ~cCinematicBuffer() {} };
 
-struct cCinematicChild {   // scalar-deleting-dtor at vtable slot 0x12 (byte 0x48); 18 pad virtuals then it [inferred]
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03(); virtual void p04();
-    virtual void p05(); virtual void p06(); virtual void p07(); virtual void p08(); virtual void p09();
-    virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14();
-    virtual void p15(); virtual void p16(); virtual void p17();
-    virtual ~cCinematicChild();          // slot 0x12 (byte 0x48) -> scalar-deleting-dtor
-};
 
 #endif // LR2_SCRIPTEDEVENTS_H
