@@ -57,19 +57,6 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "RaceControl.h"   // cRaceManager @0x00554474 -- CarAI called it a "session object
                           // pointer (state @+0x58)", which is cRaceManager's own +0x58 state.
 
-// The 0x005544a4 singleton is cWeaponsManager (see WeaponsManager.h). Slot 15 (byte 0x3c) is the
-// cObject virtual ProcessMessage(String24&, void*) -- ATTESTED by LR2.MAP as
-// cWeaponsManager::ProcessMessage (PS2 0x002e15e0). The old reading here called it a debug `Print`
-// with `format string` globals; both globals are in fact runtime-constructed String24 message names
-// (0x00576ff8 is also referenced from cWeaponsManager's own code at 0x00490009), and the packet is
-// the message payload. A cast-only slot view -- it declares no global, so it adds no symbol.
-struct cWeaponsMgrMsgView {
-    virtual void s0() {}  virtual void s1() {}  virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {}  virtual void s5() {}  virtual void s6() {}  virtual void s7() {}
-    virtual void s8() {}  virtual void s9() {}  virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void s13() {} virtual void s14() {}
-    virtual void ProcessMessage(const String24 *msg, void *payload);   // slot 15 (0x3c)
-};
 #include "String24.h"   // the attested first parameter type
 #include "WeaponsManager.h"   // cWeaponsManager + g_weaponsManager @0x005544a4
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
@@ -169,8 +156,8 @@ void cCarAIObject::MrHatesHatesYouAll()
         void *packet[2];
         packet[0] = mobile->racer;
         packet[1] = (void *)8;
-        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&LRMSG_PlayerDemandsWeapon, (void *)packet);
-        ((cWeaponsMgrMsgView *)gTheGameManager.m_weaponsMgr)->ProcessMessage(&LRMSG_PlayerFiresWeapon,
+        gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerDemandsWeapon, (void *)packet);
+        gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerFiresWeapon,
                             ((cLegoCar *)m_mobile)->racer);
     }
     float x = m_rageLimit - g_pt05_52fae0;

@@ -38,14 +38,6 @@ void cBergAIObject::StartSequenceInitiated()
 // The two script-event name blocks BergSMASH fires. Content-independent for the match (masked relocs).
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
-// [inferred] the weapons-manager leg BergSMASH uses: slot 15 (vtable +0x3c) posts a scripted event.
-struct cBergEventSink {
-    virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {}
-    virtual void v04() {} virtual void v05() {} virtual void v06() {} virtual void v07() {}
-    virtual void v08() {} virtual void v09() {} virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void PostEvent(void *name, void *payload);   // slot 15 (vtable +0x3c)
-};
 
 // cBergAIObject::BergSMASH()  (OG 0x00454b00, 0xdb; PS2 BergSMASH__13cBergAIObjectFv 0x35ff30) --
 // body-confirmed. The iceberg's smash attack. During an actual race (g_quitState == 4) with a live race
@@ -78,8 +70,8 @@ void cBergAIObject::BergSMASH()
     int payload[2];
     payload[0] = (int)skel->m_racer;
     payload[1] = 9;
-    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&LRMSG_PlayerDemandsWeapon, payload);
-    ((cBergEventSink *)gTheGameManager.m_weaponsMgr)->PostEvent(&LRMSG_PlayerFiresWeapon,
+    gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerDemandsWeapon, payload);
+    gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerFiresWeapon,
         ((cBergSkeleton *)m_mobile)->m_racer);
     float c = m_smashCooldown - g_pt05_52fae0;
     m_smashing = 0;
