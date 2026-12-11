@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["build", "lead", null, "2026-12-11T00:44:41", "2026-12-11T03:14:41"]
-["hdr:AISystem.h", "lead", null, "2026-12-11T00:41:27", "2026-12-11T03:11:27"]
-["hdr:CheckPoint.h", "lead", null, "2026-12-11T00:41:31", "2026-12-11T03:11:31"]
-["src/ai/AISystem.cpp", "lead", null, "2026-12-11T00:41:20", "2026-12-11T03:11:20"]
-["src/checkpoint/CheckPoint.cpp", "lead", null, "2026-12-11T00:41:24", "2026-12-11T03:11:24"]
