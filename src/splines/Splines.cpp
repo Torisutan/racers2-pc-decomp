@@ -199,30 +199,10 @@ struct cSplIndexBuffer {
     void Unlock(int a, int b);                     // +0x08   TWO args    (1, 1)     at 0x004d2a14
 };
 
-// What renderer slot +0x44 hands back. EVERY name here is [inferred] -- TODO G1: the slot ROLES are
-// measured from this body but the address is not a symbol in LR2.MAP, so no name is attested. The
-// ARGUMENT COUNTS are measured and are load-bearing (they fix the emitted push count):
-//   +0x04 FOUR args, +0x08 ONE, +0x4c ONE, +0x50 NONE, +0x78 ONE (a pointer), +0x80 ONE (a pointer),
-//   +0x90 TWO (an int and a pointer).
-struct cSplVertexTarget {
-    virtual void v00();                            // +0x00
-    int  Lock(int a, int b, int c, int d);         // +0x04   slot 1   (0,0,1,0) at 0x004d2a99
-    void Fn08(int a);                              // +0x08   slot 2   (1)      at 0x004d2bb7
-    virtual void p03();  virtual void p04(); virtual void p05(); virtual void p06();
-    virtual void p07();  virtual void p08(); virtual void p09(); virtual void p10();
-    virtual void p11();  virtual void p12(); virtual void p13(); virtual void p14();
-    virtual void p15();  virtual void p16(); virtual void p17(); virtual void p18();
-    void Fn4c(int a);                              // +0x4c   slot 19  (0)      at 0x004d2aac
-    void Fn50();                                   // +0x50   slot 20           at 0x004d2b1c
-    virtual void p21();  virtual void p22(); virtual void p23(); virtual void p24();
-    virtual void p25();  virtual void p26(); virtual void p27(); virtual void p28();
-    virtual void p29();
-    void Fn78(void *p);                            // +0x78   slot 30           at 0x004d2ad1
-    virtual void p31();
-    void Fn80(void *p);                            // +0x80   slot 32           at 0x004d2af2
-    virtual void p33();  virtual void p34(); virtual void p35();
-    void Fn90(int a, void *p);                     // +0x90   slot 36  (0, ptr) at 0x004d2b11
-};
+// Group 1's vertex buffer is the real cVertexBuffer (VertexBuffer.h; overload groups are reversed, so slot 30 =
+// SetVector(const Vector&), 32 = SetNormal(const Vector&), 36 = SetTextureCoord(int, const cTextureUV&)).
+// The cSplVertexTarget view was retired 2026-12-11.
+#include "VertexBuffer.h"
 
 
 // The OG re-navigates cModel -> detail[0] -> groups[0] before almost every group-0 access (a store
@@ -363,36 +343,36 @@ void cSpline::MakeModel(cModel *pModel)
 
     g1->f0 = (short)m_numSections;
     g1->f2 = (short)(m_numSections * 2);
-    cSplVertexTarget *vt = (cSplVertexTarget *)gpRenderer->CreateVertexBuffer(
+    cVertexBuffer *vt = gpRenderer->CreateVertexBuffer(
         0xb, (unsigned short)(m_numSections * 2), 1, 0);   // 4th arg: OG `push 0` @0x004d2a67
-    g1->fc = (cVertexBuffer *)vt;
+    g1->fc = vt;
 
-    if (vt->Lock(0, 0, 1, 0) == 1) {
-        ((cSplVertexTarget *)g1->fc)->Fn4c(0);
+    if (vt->Open(0, 0, 1, 0) == 1) {
+        g1->fc->SetVertex(0);
         for (unsigned short j = 0; j < (unsigned short)m_numSections; j++) {
             cSplSection *sec = &m_sections[j];
-            ((cSplVertexTarget *)g1->fc)->Fn78(sec);
+            g1->fc->SetVector(sec->a);
             Vector up1(0.0f, 0.0f, 1.0f);
-            ((cSplVertexTarget *)g1->fc)->Fn80(&up1);
-            float uv1[2];
-            uv1[0] = 0.0f;
-            uv1[1] = 0.0f;
-            ((cSplVertexTarget *)g1->fc)->Fn90(0, uv1);
-            ((cSplVertexTarget *)g1->fc)->Fn50();
+            g1->fc->SetNormal(up1);
+            cTextureUV uv1;
+            uv1.u = 0.0f;
+            uv1.v = 0.0f;
+            g1->fc->SetTextureCoord(0, uv1);
+            g1->fc->SetNextVertex();
             // The OG evaluates the three components right-to-left onto the FPU stack (z, y, x) and then
             // stores x, y, z -- i.e. an explicit 3-arg Vector(...) temporary, NOT an operator+ (Maths.h
             // declares no operator+ for Vector).
             Vector sum(sec->a.x + sec->b.x, sec->a.y + sec->b.y, sec->a.z + sec->b.z);
-            ((cSplVertexTarget *)g1->fc)->Fn78(&sum);
+            g1->fc->SetVector(sum);
             Vector up2(0.0f, 0.0f, 1.0f);
-            ((cSplVertexTarget *)g1->fc)->Fn80(&up2);
-            float uv2[2];
-            uv2[0] = 0.0f;
-            uv2[1] = 0.0f;
-            ((cSplVertexTarget *)g1->fc)->Fn90(0, uv2);
-            ((cSplVertexTarget *)g1->fc)->Fn50();
+            g1->fc->SetNormal(up2);
+            cTextureUV uv2;
+            uv2.u = 0.0f;
+            uv2.v = 0.0f;
+            g1->fc->SetTextureCoord(0, uv2);
+            g1->fc->SetNextVertex();
         }
-        ((cSplVertexTarget *)g1->fc)->Fn08(1);
+        g1->fc->Close(1);
     }
 
     g1->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)3, (int)g1->f0 * 2);

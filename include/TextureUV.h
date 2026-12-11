@@ -3,10 +3,11 @@
 
 // cTextureUV: eight-byte value shared by overlays and vertex buffers.
 // PAL cPolygonVertex ctor 0x362f10 and PC 0x46ae60 prove the empty constructor;
-// PC vertex setters 0x4ab7f0/0x4ab820 copy both words. Component types retained
-// from the existing overlay definition pending arithmetic-use evidence.
+// PC vertex setters 0x4ab7f0/0x4ab820 copy both words. FLOAT components (2026-12-11): the arithmetic-use
+// evidence is cShockwaveRing::FillRingVertexBuffer 0x0048ab80, which steps the u/v it hands to
+// cVertexBuffer::SetTextureCoord (slot 36) by 0.25f / 0.5f; the overlay UV corners are floats too.
 struct cTextureUV {
-    int u, v;
+    float u, v;
     cTextureUV() {}
 };
 

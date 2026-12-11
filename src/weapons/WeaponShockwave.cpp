@@ -2,7 +2,6 @@
 
 #include "WeaponShockwave.h"
 #include "Maths.h"    // Vector — the per-vertex position handed to the vertex buffer
-#include "Point.h"    // sPoint — the per-vertex texture coordinate pair
 // Added 2026-10-20 for cWeaponShockwave::InitialiseObject (0x00489b60): its nine function-local
 // statics are String24 and sFileName values (spine value types; the three ctors 0x004a2130 /
 // 0x004a2170 / 0x004a2320 live in src/file/FileSupportGeneric.cpp).
@@ -264,28 +263,10 @@ inline float SineLut(int i)
     return g_sineTable[i];
 }
 
-// cVertexBuffer — TU-local view of the engine's vertex-buffer interface. Only the six dispatched slots
-// are named; everything else is padding to hold the slot numbers. Slot numbers are offset/4 taken from
-// the listing: 0x04->1, 0x08->2, 0x1c->7, 0x4c->19, 0x50->20, 0x78->30, 0x90->36.
-struct cVertexBuffer {
-    virtual void s0();
-    virtual int  Lock(int, int, int, int);        // slot 1  — returns 1 on success
-    virtual void Unlock(int);                     // slot 2
-    virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
-    virtual void Begin(int mode);                 // slot 7  — also called with 0 on the way out
-    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18();
-    virtual void Reset(int);                      // slot 19
-    virtual void EmitVertex();                    // slot 20
-    virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
-    virtual void s29();
-    virtual void SetPosition(const Vector &p);    // slot 30
-    virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35();
-    virtual void SetTexCoord(int stage, const sPoint &uv);   // slot 36
-};
+// The ring's vertex buffer is the real cVertexBuffer (VertexBuffer.h): Open/Close (1/2), SetDirectAccess (7),
+// SetVertex/SetNextVertex (19/20), SetVector(const Vector&) (30), SetTextureCoord(int, const cTextureUV&) (36).
+// (The TU-local same-name view was retired 2026-12-11.)
+#include "VertexBuffer.h"
 
 // cShockwaveRing::FillRingVertexBuffer(vb, radius, height, mode, phase)  (OG 0x0048ab80, 0x175;
 // PS2 0x2e6af0) — fill the shockwave ring's geometry: 0x21 segments around the ring, 3 vertices each.
@@ -296,7 +277,7 @@ struct cVertexBuffer {
 // DEAD `this`, NOT A STATIC. The call site at 0x0048a97c does `mov ecx,esi` immediately before the
 // CALL, so `this` really is passed; the body simply never reads it. Declared as a normal member.
 //
-// FRAME 0x18 = SIX FLOATS, fully accounted for: step, uv.x, uv.y, pos.x, pos.y, pos.z (low to high).
+// FRAME 0x18 = SIX FLOATS, fully accounted for: step, uv.u, uv.v, pos.x, pos.y, pos.z (low to high).
 // The running vertical position `y` did NOT get a frame slot — VC6 parked it in the (now dead) arg5
 // stack slot at orig+0x14, because `phase` had already been copied into EBX.
 //
@@ -316,16 +297,16 @@ struct cVertexBuffer {
 void cShockwaveRing::FillRingVertexBuffer(cVertexBuffer *vb, float radius, float height, int mode, int phase)
 {
     Vector pos;
-    sPoint uv;
+    cTextureUV uv;
 
     height = height * 0.5f;
     float step = -((height + height) * 0.5f);
     phase = phase & 0xff;
 
-    vb->Begin(mode);
-    if (vb->Lock(0, 0, 1, 0) == 1) {
-        vb->Reset(0);
-        uv.x = 0.0f;
+    vb->SetDirectAccess(mode);
+    if (vb->Open(0, 0, 1, 0) == 1) {
+        vb->SetVertex(0);
+        uv.u = 0.0f;
         int i = 0x21;
         do {
             pos.x = SineLut(phase) * radius;
@@ -333,23 +314,23 @@ void cShockwaveRing::FillRingVertexBuffer(cVertexBuffer *vb, float radius, float
             if (ci > 0xff)
                 ci = ci - 0x100;
             pos.z = SineLut(ci) * radius;
-            uv.y = 0.0f;
+            uv.v = 0.0f;
             int j = 3;
             float y = height;
             do {
                 pos.y = y;
-                vb->SetPosition(pos);
-                vb->SetTexCoord(0, uv);
-                vb->EmitVertex();
+                vb->SetVector(pos);
+                vb->SetTextureCoord(0, uv);
+                vb->SetNextVertex();
                 y = y + step;
-                uv.y = uv.y + 0.5f;
+                uv.v = uv.v + 0.5f;
             } while (--j);
-            uv.x = uv.x + 0.25f;
+            uv.u = uv.u + 0.25f;
             phase = (phase + 8) & 0xff;
         } while (--i);
-        vb->Unlock(1);
+        vb->Close(1);
     }
-    vb->Begin(0);
+    vb->SetDirectAccess(0);
 }
 
 // cWeaponShockwave::Render()  (OG 0x0048a650, 0xdf = 65 insns; PS2 Render__16cWeaponShockwaveFv 0x2e64d0).
