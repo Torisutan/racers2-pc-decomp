@@ -5,14 +5,9 @@
 // exactly 34 consecutive .text entries -- a flush 34-to-34 tiling (t1222). The singleton at 0x00654768
 // receives its vptr from `mov dword [0x00654768],0x00535be8` at 0x004b14cd, and every consumer
 // dispatches through `mov ecx,[0x00549fbc] / mov eax,[ecx] / call [eax+N]` -- 49 indirect calls that an
-// e8 sweep cannot see. src/network/NetworkControl.cpp models that object as the TU-local VIEW
-// `cNetManager` (include/NetworkControl.h); the two accessors below are the manager's OWN bodies, so
-// this TU is their canonical home and the ledger names them cNetworkManager.
-//
-// NO VIRTUALS ARE DECLARED HERE ON PURPOSE. Declaring one would make MSVC emit a 34-slot vtable for
-// this class inside this obj (with unresolved externals for the 32 entries this TU does not define);
-// the table itself is already modelled where it is consumed. The two setters below are plain
-// __thiscall bodies and need nothing from the vtable.
+// e8 sweep cannot see. The class is ONE real polymorphic type in include/Network.h (2026-12-11; it was
+// this TU's owner model with a hand `void* vptr` + NetworkControl.h's cNetManager vtable view), so the
+// bodies below are its virtual overrides and the ledger labels are the virtual (UAE) manglings.
 //
 // Field offsets are MEASURED from the retail bodies, never inferred: +0x2c is the store displacement of
 // 0x004b14e0, +0xd8 is the store displacement of 0x004b14f0 AND the load displacement of its getter
@@ -27,114 +22,8 @@
 // follows ANY call through the object at +0x04 -- the callee pops, so the interface virtuals are
 // __stdcall (the packet inferred __cdecl from the pushed-object form, which both conventions share).
 
-// [local view] the object at cNetworkManager+0x04; __stdcall virtuals, slot numbers = measured call
-// displacements. No instance is ever created here, so MSVC emits no vtable for this view.
-struct cNetSessionView {
-    virtual void __stdcall pad00();
-    virtual void __stdcall pad04();
-    virtual void __stdcall pad08();
-    virtual int  __stdcall RegisterCallback(int a, void* cb, int c);  // +0x0c: call at 0x004b2405
-    virtual void __stdcall pad10();
-    virtual void __stdcall CancelEnumeration(int handle, int reason); // +0x14: call at 0x004b1f93
-    virtual void __stdcall pad18();
-    virtual void __stdcall pad1c();
-    virtual void __stdcall pad20();
-    virtual void __stdcall pad24();
-    virtual void __stdcall pad28();
-    virtual void __stdcall pad2c();
-    virtual void __stdcall pad30();
-    virtual void __stdcall pad34();
-    virtual void __stdcall pad38();
-    virtual void __stdcall pad3c();
-    virtual void __stdcall pad40();
-    virtual void __stdcall pad44();
-    virtual void __stdcall pad48();
-    virtual void __stdcall pad4c();
-    virtual void __stdcall pad50();
-    virtual void __stdcall pad54();
-    virtual void __stdcall pad58();
-    virtual void __stdcall pad5c();
-    virtual int  __stdcall EndSession(int);                           // +0x60: calls 0x004b2352/0x004b23eb
-};
+#include "PS2Network.h"   // cNetworkManager (34 virtuals) + its [local view] records + NetworkManager / gpNetworkManager
 
-// [local view] player record: table at manager+0x0c, count at manager+0x14, stride 0x250 (measured
-// scale in 0x004b26f0, packet s5.1). +0x04 = GameID: both oracle-named getters (0x004b27d0,
-// 0x004b27f0) return *(rec+4) from a scan hit (packet s5.1).
-struct cNetPlayerRecord {
-    int  playerIndex;                  // +0x00 scan key of FUN_004b26f0 ([rec+0] == manager+0x24)
-    int  gameId;                       // +0x04 the GameID
-    char _mid[0x28 - 0x08];
-    int  activeState;                  // +0x28 active/host key (0x004b27f0 inlines a ==1 scan)
-    char _tail[0x250 - 0x2c];
-};
-
-// [local view] sent-message status table embedded at manager+0xc0 (packet s6): +0x00 hand-rolled
-// test-and-set guard (s6.2), +0x04 items, +0x08 capacity, +0x0c used; 16 B records, u16 id at +0,
-// u32 status at +8. Both helpers have ledger rows (IDENTIFIED, names unrecoverable).
-struct cNetMsgStatusTable {
-    int guard;
-    int items;
-    int capacity;
-    int used;
-    unsigned int GetStatus(unsigned short msgId);  // [local] FUN_004f3d00
-    void FreeEntry(unsigned short msgId);          // [local] FUN_004f3d60
-};
-
-// [local view] pending-message table embedded at manager+0x70 (packet s6): +0x00 guard (same
-// idiom), +0x08 record base (stride 12 B), +0x0c count.
-struct cNetPendingTable {
-    int   guard;
-    int   pad04;
-    void* base;
-    int   count;
-    void ReleasePendingMessage(unsigned short msgId, int flag); // [local] FUN_004f3a90, 2nd arg unread (s5.4)
-};
-
-// Field offsets beyond +0x2c/+0xd8 are cited inline; all measured from the 2026-10-18 row bodies.
-struct cNetworkManager {
-    void* vptr;                                     // +0x00 the 34-slot table at 0x00535be8 (t1222)
-    cNetSessionView* netIface;                      // +0x04  pushed as arg0 by every virtual call
-    int   pad08;                                    // +0x08
-    cNetPlayerRecord* playerTable;                  // +0x0c  packet s5.1
-    int   pad10;                                    // +0x10
-    int   playerCount;                              // +0x14  packet s5.1
-    int   pad18[2];                                 // +0x18..+0x1f
-    int   sessionState20;                           // +0x20 cleared by CloseSession store at 0x004b2348
-    int   localPlayerIndex;                         // +0x24  packet s5.1
-    int   pad28;                                    // +0x28
-    void (*deadPlayerCallback)(int, unsigned int);   // +0x2c  the cNetworkControl dead-player hook
-    int   pad30[6];                                 // +0x30..+0x47
-    int   enumHandle48;                             // +0x48 enumeration handle, cleared at 0x004b1f96
-    int   pad4c[9];                                 // +0x4c..+0x6f
-    cNetPendingTable pendingTable;                  // +0x70
-    int   pad80[16];                                // +0x80..+0xbf
-    cNetMsgStatusTable msgTable;                    // +0xc0
-    int   padd0[2];                                 // +0xd0..+0xd7
-    int   serverIsReady;                            // +0xd8  set by StartServer, cleared by StopServer
-    int   bcDataDC;                                 // +0xdc  store displacement of 0x004b153e
-    int   padE0[2];                                 // +0xe0..+0xe7
-    int   bcFlagE8;                                 // +0xe8  zeroed at 0x004b1534; TODO name/semantics
-
-    void SetDeadPlayerCallback(void (*cb)(int, unsigned int));  // 0x004b14e0
-    void ServerIsReady(int ready);                              // 0x004b14f0
-    int  IsServerReady();                                   // 0x004b1500
-    int  GetConnectionStatus();                             // 0x004b1510
-    int  AreWeBroadcastingControlData();                    // 0x004b1520
-
-    // helpers this batch CALLS but does not own (bodies are other IDENTIFIED ledger rows):
-    cNetPlayerRecord* GetLocalPlayerRecord();       // [local] FUN_004b26f0, thiscall 0 args (s5.1/s7)
-    void* FUN_004f3010(void* a, int b, int c, int d); // NO ledger row (packet s8.1) -- address-tagged placeholder
-
-    void SetBroadcastingControlData(int data);          // 0x004b1530
-    void CancelSessionEnumeration();                    // 0x004b1f80
-    int  CloseSession();                                // 0x004b2340
-    int  CloseClient();                                 // 0x004b23e0
-    int  GetLocalPlayerGameID();                        // 0x004b27d0
-    int  GetHostPlayerGameID();                             // 0x004b27f0
-    void GetActiveGameIDs(int* ids, int& outCount);         // 0x004b2830
-    unsigned int GetMessageStatus(unsigned int msgId);  // 0x004f37d0
-    void FreeMessage(unsigned int msgId);               // 0x004f37f0
-};
 
 // 0x004f2fd0 -- the static __stdcall adapter CloseClient registers through interface slot +0x0c.
 // NO ledger row, no name possible (thunk class + closed map, packet s5.5); modelled TU-local per
@@ -143,7 +32,7 @@ struct cNetworkManager {
 // rowless member 0x004f3010 with a constant 4th arg 0.
 static void __stdcall CloseClientCallback_004f2fd0(void* a, int b, int c)
 {
-    ((cNetworkManager*)0x00654768)->FUN_004f3010(a, b, c, 0);
+    NetworkManager.FUN_004f3010(a, b, c, 0);
 }
 
 

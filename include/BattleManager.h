@@ -31,29 +31,10 @@ struct cLegoRacer;
 // cGameManager is an OBJECT AT 0x005543f8 (the OG does `mov ecx,0x5543f8`, the immediate itself).
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
 
-// Two placeholder-virtual views for the slots EndBattle vcalls. PS2 reaches both at slot+8
+// The placeholder-virtual view for the racer slot EndBattle vcalls. PS2 reaches both at slot+8
 // (0x8c -> 0x84, 0x78 -> 0x70), the documented PS2 = PC + 8.
-struct cBattleView {   // pointer @0x00549fbc; slot 33 (+0x84)
-    virtual void v00() {}virtual void v01() {}virtual void v02() {}virtual void v03() {}virtual void v04() {}
-    virtual void v05() {}virtual void v06() {}virtual void v07() {}virtual void v08() {}virtual void v09() {}
-    virtual void v10() {}virtual void v11() {}virtual void v12() {}virtual void v13() {}virtual void v14() {}
-    virtual void v15() {}virtual void v16() {}virtual void v17() {}virtual void v18() {}virtual void v19() {}
-    virtual void v20() {}virtual void v21() {}virtual void v22() {}virtual void v23() {}virtual void v24() {}
-    virtual void v25() {}virtual void v26() {}virtual void v27() {}virtual void v28() {}virtual void v29() {}
-    virtual void v30() {}virtual void v31() {}virtual void v32() {}
-    virtual void SetBattleView(int on);   // slot 33 -> +0x84
-};
-// NO GLOBAL HERE. 0x00549fbc is one pointer that two TUs view differently: NetworkControl.h calls it
-// `cNetManager *g_netManager` (29 refs, vtable slots <=24) and this header used to add
-// `cBattleView *g_battleView` for the same address -- two symbols for one object, since C++ mangles the
-// type into the data symbol. It IS one object: this is a DATA address, and unlike code there is no ICF
-// folding to make two distinct things share it.
-// NEITHER NAME IS ORACLE-ATTESTED (no LR2.MAP hit for BattleView or NetManager), so rather than guess
-// which is semantically right, this follows the phase's standard method: collapse the NAME, KEEP the
-// per-TU view TYPE, and reach the survivor through a cast. The cBattleView view above stays and still
-// owns slot 33; only its global is gone. Collapsed 2026-07-30 (alias closure).
-// TODO: the union of the two views (slots <=24 network/session + slot 33 SetBattleView) suggests one
-// session god-object; the real class name is still unknown.
+// (Former cBattleView: its slot 33 is cNetworkManager::SetBroadcastingControlData(int) on gpNetworkManager @0x00549fbc
+// -- PS2 EndBattle vcalls +0x8c = PS2 slot 33 of __vt__15cNetworkManager; retired 2026-12-11.)
 struct cBattleRacer {   // each session racer; slot 28 (+0x70)
     virtual void r00();virtual void r01();virtual void r02();virtual void r03();virtual void r04();
     virtual void r05();virtual void r06();virtual void r07();virtual void r08();virtual void r09();

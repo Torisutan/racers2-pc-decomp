@@ -27,7 +27,7 @@ extern char g_lapsCountFmt5491d0[];   // 0x005491d0
 void cNetworkControl::GetMyDataFromGameManager()
 {
     // Our own record; -1 (the record before the table) when this station is not in it.
-    int idx = FindPlayer(g_netManager->GetLocalPlayerId());
+    int idx = FindPlayer(gpNetworkManager->GetLocalPlayerGameID());
 
     m_players[idx].m_character = gpRaceData->m_players[0].m_character;
     memcpy(m_players[idx].m_appearance, &gpRaceData->m_players[0].m_carData, 0x2f4);
@@ -88,7 +88,7 @@ void cNetworkControl::NeitherServerNorClient()
 void cNetworkControl::UpdateServerList()
 {
     m_numServers = 5;
-    g_netManager->EnumServers(m_serverList, &m_numServers);
+    gpNetworkManager->GetSessions((cNetworkSessionDescription *)m_serverList, m_numServers);
 }
 
 // cNetworkControl::ClearNetPlayerData()  (OG 0x004936d0, 0x6e bytes) — reset all 8 player records.
@@ -117,11 +117,11 @@ void cNetworkControl::ClearNetPlayerData()
 // the manager once. Transport-independent (the net-manager vcalls reach the dormant DirectPlay backend).
 int cNetworkControl::StartClient()
 {
-    g_netManager->n07();
+    gpNetworkManager->EnumerateSessions();
     m_clientState = 1;
     m_timer = 5.0f;
     UpdateServerList();
-    g_netManager->n01(0);
+    gpNetworkManager->SetDeadPlayerCallback(0);
     return 1;
 }
 
@@ -129,11 +129,11 @@ int cNetworkControl::StartClient()
 // table, clear state, then shut down the service provider.
 void cNetworkControl::StopServer()
 {
-    g_netManager->n14();
-    g_netManager->n01(0);
+    gpNetworkManager->CloseServer();
+    gpNetworkManager->SetDeadPlayerCallback(0);
     ClearNetPlayerData();
     m_serverState = 0;
-    g_netManager->n15(0);
+    gpNetworkManager->ServerIsReady(0);
 }
 
 // cNetworkControl::StopClient()  (OG 0x00493930, 0x3c bytes) — if connected (state==1) disconnect, pump once,
@@ -141,9 +141,9 @@ void cNetworkControl::StopServer()
 void cNetworkControl::StopClient()
 {
     if (m_clientState == 1)
-        g_netManager->n08();
-    g_netManager->n01(0);
-    g_netManager->n13();
+        gpNetworkManager->CancelSessionEnumeration();
+    gpNetworkManager->SetDeadPlayerCallback(0);
+    gpNetworkManager->CloseClient();
     ClearNetPlayerData();
     m_clientState = 0;
 }
@@ -155,8 +155,8 @@ int cNetworkControl::ConnectToServer(int idx)
 {
     if (idx >= m_numServers)
         return 0;
-    g_netManager->n08();
-    g_netManager->n11(idx);
+    gpNetworkManager->CancelSessionEnumeration();
+    gpNetworkManager->ConnectToSession(idx);
     m_clientState = 2;
     sPoint pt;
     pt.x = 0.5f;
@@ -181,7 +181,7 @@ void cNetworkControl::NetworkRacerFinished(int id)
 found:
     if (m_netMode == 2)
         m_players[i].m_finished = 1;
-    if (id == g_netManager->GetLocalPlayerId()) {
+    if (id == gpNetworkManager->GetLocalPlayerGameID()) {
         if (m_netMode == 1) {
             m_serverState = 8;
             return;
@@ -213,7 +213,7 @@ void cNetworkControl::BroadcastSyncPulse()
     int msg[2];
     msg[0] = 0x17;
     msg[1] = 0;
-    g_netManager->Send(msg, 8, 0x4b, 0, m_tracker.GetTracker());
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, 8, 0x4b, 0, *m_tracker.GetTracker());
 }
 
 // cNetworkControl::ThatsItManGameOverManGameOver()  (OG 0x00494de0, 0x40 bytes)
@@ -222,7 +222,7 @@ void cNetworkControl::ThatsItManGameOverManGameOver()
     int msg[2];
     msg[0] = 0x1b;
     msg[1] = 0;
-    g_netManager->Send(msg, 8, 0xb, 0, m_tracker.GetTracker());
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, 8, 0xb, 0, *m_tracker.GetTracker());
 }
 
 // cNetworkControl::LetsGoNextRaceDriverTypePeople()  (OG 0x00494e20, 0x40 bytes)
@@ -231,7 +231,7 @@ void cNetworkControl::LetsGoNextRaceDriverTypePeople()
     int msg[2];
     msg[0] = 0x1c;
     msg[1] = 1;
-    g_netManager->Send(msg, 8, 0xb, 0, m_tracker.GetTracker());
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, 8, 0xb, 0, *m_tracker.GetTracker());
 }
 
 // cNetworkControl::IQuiteEnjoyedThatSoLetsDoItAgain()  (OG 0x00494e60, 0x40 bytes)
@@ -240,7 +240,7 @@ void cNetworkControl::IQuiteEnjoyedThatSoLetsDoItAgain()
     int msg[2];
     msg[0] = 0x1e;
     msg[1] = 1;
-    g_netManager->Send(msg, 8, 0xb, 0, m_tracker.GetTracker());
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, 8, 0xb, 0, *m_tracker.GetTracker());
 }
 
 // cNetworkControl::LoadingComplete()  (OG 0x00494a50, 0x83 bytes; PS2 0x00305890) — announce loading-done to
@@ -256,7 +256,7 @@ void cNetworkControl::LoadingComplete()
     int frame = m_frameCounter;
     rw->m_netSeed[0] = frame;
     rw->m_netSeed[1] = frame;
-    g_netManager->Send(msg, 8, 0x13, 0, m_tracker.GetTracker());
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, 8, 0x13, 0, *m_tracker.GetTracker());
     if (m_netMode == 1)
         m_serverState = 6;
     else
@@ -300,7 +300,7 @@ void cNetworkControl::ProcessServer(float dt)
 
     switch (m_serverState) {
     case 1: {
-        int localId = g_netManager->GetLocalPlayerId();
+        int localId = gpNetworkManager->GetLocalPlayerGameID();
         int idx = 0;
         sNetPlayer *id = m_players;
         do {
@@ -313,9 +313,9 @@ void cNetworkControl::ProcessServer(float dt)
     found:
         if (idx != -1) {
             GetMyDataFromGameManager();
-            g_netManager->n15(1);
+            gpNetworkManager->ServerIsReady(1);
             m_serverState = 2;
-            m_chat.m_myPlayerId = g_netManager->GetLocalPlayerId();
+            m_chat.m_myPlayerId = gpNetworkManager->GetLocalPlayerGameID();
         }
         break;
     }
@@ -362,7 +362,7 @@ void cNetworkControl::ServerStartingPreRace()
         int msg[2];
         msg[0] = 0x15;
         msg[1] = 0;
-        g_netManager->Send(msg, 8, 0xb, 0, m_tracker.GetTracker());
+        gpNetworkManager->TransmitMessage((unsigned char *)msg, 8, 0xb, 0, *m_tracker.GetTracker());
         for (int i = 0; i < 8; i++) {
             m_players[i].m_timerArmed = 1;
             m_players[i].m_timer = 0;
@@ -377,18 +377,18 @@ void cNetworkControl::ServerStartingPreRace()
 // host-session result.
 int cNetworkControl::StartServer()
 {
-    g_netManager->n15(0);
+    gpNetworkManager->ServerIsReady(0);
     m_serverName = String24(g_serverNameSeed);
     m_serverName.d[0] = ((char *)gpGameData)[4];
     m_serverName.d[1] = ((char *)gpGameData)[6];
     m_serverName.d[2] = ((char *)gpGameData)[8];
-    int r = g_netManager->HostSession(&m_serverName);
+    int r = gpNetworkManager->CreateSession((unsigned char *)m_serverName.d);
     if (r != 0) {
         m_serverState = 1;
-        g_netManager->SetPlayerName(g_serverTestName);
+        gpNetworkManager->SetPlayerInfo((unsigned char *)g_serverTestName);
         m_chat.ClearLines();
         m_chat.ClearEditLine();
-        g_netManager->n01((int)&ServerMessageHandler);
+        gpNetworkManager->SetDeadPlayerCallback(DeadPlayerCallbackPassthrough);
     }
     return r;
 }
@@ -427,7 +427,7 @@ void cNetworkControl::DeadPlayerCallback(int player, unsigned int time)
     msg[0] = 0x19;
     msg[2] = ((cNCTickSource *)g_controlInterface)->tick + time;
     msg[1] = player;
-    g_netManager->Send(msg, 0xc, 0x4b, 0, m_tracker.GetTracker());
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, 0xc, 0x4b, 0, *m_tracker.GetTracker());
 }
 
 // The broadcast message layout: a type tag, the payload, and a "was a specific destination given" flag.
@@ -450,10 +450,10 @@ struct sBroadcastNameMsg {
 void cNetworkControl::BroadcastMyName(int dest)
 {
     sBroadcastNameMsg msg(4);
-    int i = FindPlayer(g_netManager->GetLocalPlayerId());
+    int i = FindPlayer(gpNetworkManager->GetLocalPlayerGameID());
     msg.name = m_players[i].m_name;
     msg.direct = (dest != -1);
-    g_netManager->Send(&msg, 0x1c, dest != -1 ? 3 : 0x4b, dest, m_tracker.GetTracker());
+    gpNetworkManager->TransmitMessage((unsigned char *)&msg, 0x1c, dest != -1 ? 3 : 0x4b, dest, *m_tracker.GetTracker());
 }
 
 // cNetworkControl::~cNetworkControl() [scalar deleting destructor]  (OG 0x00493690, 0x31 bytes) -- MSVC

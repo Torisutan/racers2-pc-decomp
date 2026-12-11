@@ -47,9 +47,9 @@ struct cChatHandler {
 
 // cPacketTracker (0x280 bytes): a pool of 0x80 4-byte tracker entries with a parallel in-use byte array.
 struct cPacketTracker {
-    int  m_trackers[0x80];   // +0x000
+    unsigned int m_trackers[0x80];   // +0x000
     char m_inUse[0x80];      // +0x200
-    int GetTracker();        // 0x00495360 (PS2 0x00306380)
+    unsigned int *GetTracker();   // 0x00495360 (PS2 0x00306380) -- the free entry, 0 when full; fed to TransmitMessage's unsigned int&
 };
 
 typedef char lr2_assert_cKeyboardBuffer_size[sizeof(cKeyboardBuffer) == 0x8c ? 1 : -1];

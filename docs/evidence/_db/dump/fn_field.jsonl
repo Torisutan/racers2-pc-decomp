@@ -22666,6 +22666,7 @@
 ["0x004952b0", "evidence", "\"PS2 Update__12cChatHandlerFv @0x306240 (body-confirmed)\""]
 ["0x004952b0", "match", "\"BYTE-IDENTICAL. 100.0% skeleton / 100.0% register-normalized / 100.0% control-flow, 45/45 insns (11 reloc-operand insns length-verified). Two fixes, 73.3 -> 93.3 -> 100: hoisting &m_keyboard into a LOCAL (the OG computes `lea edi,[esi+588]` once and reuses it as the `this` of every ReadChar), then REORDERING the switch cases so CR/LF comes first.\""]
 ["0x004952b0", "notes", "\"void cChatHandler::Update() -- drain every character the keyboard ring has queued and apply it to the edit line: 0 means the buffer handed back nothing (it was locked), 8 rubs out one character, 10/13 commit the line via AddMyLine, anything else appends while the line has room (< 0x12). Guarded do-while on head != tail. The PC OUTLINES the buffer read into cKeyboardBuffer::ReadChar 0x00494fb0, where the twin inlines the whole head/tail/lock dance -- which is why the twin's body reads far more tangled than this one. NEW: cChatHandler::AddMyLine 0x00495150 (PS2-attested name).\""]
+["0x004952b0", "obj_label", "\"?Update@cChatHandler@@QAEXXZ\""]
 ["0x004952b0", "pc_addr", "\"0x004952b0\""]
 ["0x004952b0", "pc_size", "\"0x8c\""]
 ["0x004952b0", "ps2_addr", "\"0x00306240\""]

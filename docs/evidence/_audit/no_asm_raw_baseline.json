@@ -35,9 +35,6 @@
    "CHARARITH": 1,
    "OFFSET": 1
   },
-  "src/network/Network.cpp": {
-   "ADDR": 1
-  },
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   },

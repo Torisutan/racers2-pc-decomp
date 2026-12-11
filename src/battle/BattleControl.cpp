@@ -13,7 +13,8 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "BattleManager.h"
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer 0x004496a0 (the real class behind the cBattleRacer view)
-#include "NetworkControl.h"   // g_netManager @0x00549fbc -- the survivor for the former g_battleView
+#include "PS2Network.h"   // gpNetworkManager @0x00549fbc (SetBroadcastingControlData, slot 33)
+#include "MessageBox.h"   // cMessageBox::End (the secondary manager's +0x8c box)
 #include "LegoCar.h"   // cLegoCar::chassisHp / f_2b0 (UpdateBattleInfo's score ratio)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
@@ -112,7 +113,7 @@ void cBattleManager::EndBattle(int destroyTrack)
     gTheGameManager.m_secondaryMgr->m_messageBox->End();
     gTheGameManager.m_hudMgr->ClearAllHUDs();
     if (gpRaceData->m_mode == 2)
-        ((cBattleView *)g_netManager)->SetBattleView(0);
+        gpNetworkManager->SetBroadcastingControlData(0);
 
     int i = 0;
     if (gpRaceData->m_numRacers > 0) {

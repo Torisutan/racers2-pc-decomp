@@ -102,7 +102,7 @@ int cRaceManager::UpdateObject(float dt)
         gTheGameManager.ReinitialiseObjectsAndManagers();
         SetCinematicsEnabled(m_restartArg != 0 || gpRaceData->m_gameMode == 8);
         if (gpRaceData->m_mode == 2)
-            g_netManager->SetBroadcastingControlData(1);
+            gpNetworkManager->SetBroadcastingControlData(1);
 
         int i;
         for (i = 0; i < gpRaceData->m_numRacers; i++) {
@@ -816,7 +816,7 @@ void cRaceManager::EndRace(int destroyTrack)
     m_checkPoints->ResetCheckPointSystem();
     m_startOfRace->End();
     if (RaceData()->m_mode == 2)
-        g_netManager->SetBroadcastingControlData(0);   // cNetManager slot 33 (+0x84)
+        gpNetworkManager->SetBroadcastingControlData(0);   // cNetworkManager slot 33 (+0x84)
     int n = 0;
     while (n < RaceData()->m_numRacers) {
         RaceData()->m_racers[n]->SetDefaultMode();   // slot 28 (+0x70)

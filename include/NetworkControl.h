@@ -8,36 +8,7 @@
 //
 // Only the CLEAN (non-DirectPlay-I/O) methods are reconstructed here.
 
-// The network manager singleton pointer (@0x549fbc); its vtable slot 0x48 is the message-send method.
-struct cNetManager {
-    virtual void n00();
-    virtual void n01(int a);                      // slot 1,  vtable +0x04  (Update/pump, arg 0)
-    virtual void n02(); virtual void n03();
-    virtual void n04(); virtual void n05(); virtual void n06();
-    virtual void n07();                           // slot 7,  vtable +0x1c  (client connect)
-    virtual void n08();                           // slot 8,  vtable +0x20  (disconnect)
-    virtual void EnumServers(void* a, void* b);   // slot 9, vtable +0x24
-    virtual int  HostSession(void* name);         // slot 10, vtable +0x28  (create a server session, ret ok)
-    virtual void n11(int a);                      // slot 11, vtable +0x2c  (connect-to-session, arg = idx)
-    virtual void n12();
-    virtual void n13();                           // slot 13, vtable +0x34  (close client)
-    virtual void n14();                           // slot 14, vtable +0x38  (close server)
-    virtual void n15(int a);                      // slot 15, vtable +0x3c  (shutdown provider, arg 0)
-    virtual void n16(); virtual void n17();
-    virtual void Send(void* msg, int len, int type, int flag, int dest);  // slot 18, vtable +0x48
-    virtual void n19(); virtual void n20(); virtual void n21();
-    virtual void SetPlayerName(const char* name); // slot 22, vtable +0x58  (set the local player/server name)
-    virtual void n23();
-    virtual int  GetLocalPlayerId();              // slot 24, vtable +0x60
-    virtual void n25(); virtual void n26(); virtual void n27();
-    virtual void BroadcastControlData(struct cController *, struct cControlData &, unsigned int frame); // +0x70
-    virtual void n29();
-    virtual int IsFrameAvailable(struct cController *, unsigned int frame); // +0x78
-    virtual void StopForData(struct cController *, unsigned int frame); // +0x7c
-    virtual int AreWeBroadcastingControlData(); // +0x80
-    virtual void SetBroadcastingControlData(int); // slot 33 (+0x84), PAL vtable entry 0x0039f4ac
-};
-extern cNetManager* g_netManager;   // 0x00549fbc
+#include "PS2Network.h"   // cNetworkManager + gpNetworkManager @0x00549fbc (the manager every net call dispatches through)
 
 // cChatHandler (embedded @cNetworkControl+0xb74) and cPacketTracker (@+0x2804): the REAL sub-object types
 // (include/NetworkHelper.h, promoted 27.11.2026). Replaces the former cChatHandlerCtl / cNetSession /
@@ -51,7 +22,7 @@ extern cNetManager* g_netManager;   // 0x00549fbc
 #include "GameData.h"   // sGameData + gpGameData @0x0053e3bc (ORACLE-ATTESTED name; LR2.MAP .sdata)
 extern const char g_serverNameSeed[];// 0x005491c4 (String24 ctor source for the default server name)
 extern const char g_serverTestName[];// 0x005491b8 ("TESTNAME")
-extern void ServerMessageHandler();  // 0x00493740 (net-message callback registered on the server)
+void DeadPlayerCallbackPassthrough(int player, unsigned int time);   // 0x00493740 (PS2 DeadPlayerCallbackPassthrough__FiUi)
 
 // The control interface singleton (@0x0054a330); DeadPlayerCallback reads the current network tick at
 // +0x1c (PS2 +0x18 -- the expected layout shift) and stamps the dead player's time with it.

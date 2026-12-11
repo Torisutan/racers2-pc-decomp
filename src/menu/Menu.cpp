@@ -1032,15 +1032,6 @@ extern "C" void StartAdventure();          // og 0x00411670 -- cStoryManager::St
                               // all-[inferred] `cNetworkControl` view. status.json ps2_name attests every address:
                               // 0x004937f0 StartServer, 0x004938b0 StopServer, 0x00493930 StopClient,
                               // 0x004939c0 ConnectToServer(int), 0x004943b0 ServerStartingPreRace.
-// Net-host object @0x00549fbc (net vtable): placeholder-virtual view; slot 0x3c=idx15, 0x40=idx16.
-struct cNetHostV {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {} virtual void v7() {}
-    virtual void v8() {} virtual void v9() {} virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {} virtual void v14() {}
-    virtual void SetHostFlag(int on);   // +0x3c
-    virtual int  IsHosting();           // +0x40
-};
 // this->0x2b0 object: placeholder-virtual view; slot 0x10 = idx4 (two-arg getter).
 struct cObj2b0V { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
                   virtual void Get10(void *a, void *b);
@@ -1089,14 +1080,6 @@ void cMenuManager::SetClipWindow(const sPoint &mn, const sPoint &mx)
 // to a 31-golden TU (the deliberate vt_cOnOff precedent). Name is the address on purpose -- the ROLE is
 // evidenced, the NAME is not.
 extern int DAT_00561700;
-// 0x00549fbc is the object include/NetworkControl.h owns as cNetManager. This TU used to reach it through
-// `extern "C" cNetHostV *gNetHost` -- and because extern "C" gives the plain `_gNetHost` linkage rather
-// than a mangled name, that was unambiguously a SECOND symbol on the address (alias collapse, 2026-07-30).
-// Forward-declared with `struct` to match NetworkControl.h's own keyword (a `class`/`struct` mismatch
-// mangles as V vs U and would silently mint a third symbol); the cNetHostV vtable view above is retained
-// for slots 0x3c/0x40 and reached by cast, which declares no global.
-struct cNetManager;                  // fwd -- the real class @0x00549fbc (NetworkControl.h owns it)
-extern cNetManager     *g_netManager;   // 0x00549fbc net host object
 extern "C" int  ControllerActive(int n);          // cSecondaryControls::IsControllerActive (static-form, case 0x1a)
 
 int cMenuManager::SelectMenuItem()
@@ -1327,8 +1310,8 @@ switchD_004213b8_caseD_2:
         switch (item) {
         case 0: gTheGameManager.m_networkControl->ServerStartingPreRace(); return ret;
         case 1:
-            iVar4 = ((cNetHostV *)g_netManager)->IsHosting();
-            ((cNetHostV *)g_netManager)->SetHostFlag(iVar4 == 0);
+            iVar4 = gpNetworkManager->IsServerReady();
+            gpNetworkManager->ServerIsReady(iVar4 == 0);
             ret = 0;
             if (iVar4 != 0) { m_text[1]->SetText(0x10b, 0x41, 0); return ret; }
             m_text[1]->SetText(0xf3, 0x41, 0);

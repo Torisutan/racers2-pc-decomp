@@ -795,9 +795,9 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
     out = neutral;
     if (controller != 0) {
         if (controller->f178 != 0 && frame > (unsigned int)field1c &&
-            g_netManager->AreWeBroadcastingControlData() &&
-            !g_netManager->IsFrameAvailable(controller, frame - field1c)) {
-            g_netManager->StopForData(controller, frame - field1c);
+            gpNetworkManager->AreWeBroadcastingControlData() &&
+            !gpNetworkManager->IsFrameAvailable(controller, frame - field1c)) {
+            gpNetworkManager->StopForData(controller, frame - field1c);
         }
         if (field64 == 1 || controller->isNull == 1 || force == 1) {
             PollInputDevices(1);
@@ -811,9 +811,9 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
                 }
             }
             if (controller->deviceId == 1) {
-                if (g_netManager->AreWeBroadcastingControlData() && controller->f178 == 0) {
+                if (gpNetworkManager->AreWeBroadcastingControlData() && controller->f178 == 0) {
                     cControlData sample = *(const cControlData *)controller->GetData(frame);
-                    g_netManager->BroadcastControlData(controller, sample, frame);
+                    gpNetworkManager->BroadcastControlData(controller, sample, frame);
                 }
                 if (frame >= (unsigned int)field1c)
                     out = *(const cControlData *)controller->GetData(frame - field1c);

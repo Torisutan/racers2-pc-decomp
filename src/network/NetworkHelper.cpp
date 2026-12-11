@@ -131,12 +131,12 @@ unsigned short cKeyboardBuffer::ReadChar()
 // cPacketTracker::GetTracker()  (OG 0x00495360, 0x24 bytes; PS2 0x00306380) — find the first free slot
 // (flag byte @+0x200+i == 0), mark it in use, and return the address of its 4-byte tracker entry
 // (this + i*4); return 0 if the pool is full (all 0x80 flags set). Body-confirmed vs PS2 0x306380.
-int cPacketTracker::GetTracker()
+unsigned int *cPacketTracker::GetTracker()
 {
     for (int i = 0; i < 0x80; i++) {
         if (m_inUse[i] == 0) {
             m_inUse[i] = 1;
-            return (int)&m_trackers[i];
+            return &m_trackers[i];
         }
     }
     return 0;
