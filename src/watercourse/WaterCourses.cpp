@@ -26,8 +26,8 @@ extern cRenderer *gpRenderer;             // *(cRenderer**)0x00549dfc
 //      opposite of the plain template, where the named local exists to stop a hoist.
 void cWaterCourse::Render()
 {
-    if (m_batched == 0) {
-        ((cObject *)this)->RenderDirectly(0);
+    if (m_init.m_batched == 0) {
+        RenderDirectly(0);
     } else {
         sRenderContext *dev = gpRenderer->device;
         dev->DrawBatch(5, 0, this, (dev->field1c - 2) << dev->field14);
@@ -41,7 +41,7 @@ void cWaterCourse::Render()
 void cWaterCourse::ShutDownObject()
 {
     if (records != 0) {
-        int n = count;
+        int n = m_init.count;
         if (n >= 1) {
             cWaterCourseGrid *rec = &records[n - 1];
             do {
@@ -80,7 +80,7 @@ void cWaterCourse::ShutDownObject()
         operator delete(recArr);
         records = 0;
     }
-    ((cObject *)this)->cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cWaterCourse::UpdateObject(float)  (OG 0x00500e60, 0xce; PS2 0x003464d0, vtable slot 6) -- tick the water:
@@ -109,15 +109,15 @@ int cWaterCourse::UpdateObject(float dt)
 {
     ++m_frame;
 
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0; i < m_init.count; ++i) {
         cWaterCourseGrid &rec = records[i];
 
-        if (m_reverse == 0) {
-            rec.m_u = m_scrollSpeed[0] * 0.001f + rec.m_u;
-            rec.m_v = m_scrollSpeed[1] * 0.001f + rec.m_v;
+        if (m_init.m_reverse == 0) {
+            rec.m_u = m_init.m_scrollSpeed[0] * 0.001f + rec.m_u;
+            rec.m_v = m_init.m_scrollSpeed[1] * 0.001f + rec.m_v;
         } else {
-            rec.m_u = rec.m_u - m_scrollSpeed[0] * 0.001f;
-            rec.m_v = rec.m_v - m_scrollSpeed[1] * 0.001f;
+            rec.m_u = rec.m_u - m_init.m_scrollSpeed[0] * 0.001f;
+            rec.m_v = rec.m_v - m_init.m_scrollSpeed[1] * 0.001f;
         }
 
         if (rec.m_u >= 8.0f)
