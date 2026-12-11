@@ -171,23 +171,7 @@ void cLightningThread::UpdateBezier(int rebuild)
 }
 
 // ---------------------------------------------------------------------------------------------
-// The engine vertex-buffer interface, modelled TU-locally again. Only five vtable slots are used:
-// +0x04 Lock, +0x08 Unlock, +0x2c GetStride, +0x38 GetBase, +0x3c GetOffset.
-// *** THIS IS THE THIRD TU-LOCAL COPY OF THIS INTERFACE (after WeaponShockwave.cpp's cVertexBuffer
-// and BrickBuilder-era cRenderGroupVB). It is already pending decision #8; a third copy makes the
-// case for promoting it to the spine stronger, but that is not a call to make mid-tick. ***
-struct cLightningVB {
-    virtual void slot0();
-    virtual int  Lock(int a, int b, int c, int d);   // +0x04, returns 1 on success
-    virtual void Unlock(int a);                      // +0x08
-    virtual void slot3();  virtual void slot4();  virtual void slot5();
-    virtual void slot6();  virtual void slot7();  virtual void slot8();
-    virtual void slot9();  virtual void slot10();
-    virtual int  GetStride();                        // +0x2c
-    virtual void slot12(); virtual void slot13();
-    virtual char *GetBase(int a);                    // +0x38
-    virtual int  GetOffset();                        // +0x3c
-};
+#include "VertexBuffer.h"   // cVertexBuffer: Open/Close (1/2), GetVertexSize (11), GetVertexOffset (14), GetVectorOffset (15)
 
 // cLightningThread::UpdateVertexBuffer()  (OG 0x004fd400, 0x17c; PS2 @0x371570) -- scale the two offset
 // vectors by the emitter width, lock the vertex buffer, and write FOUR vertices per spine point
@@ -213,7 +197,7 @@ void cLightningThread::UpdateVertexBuffer()
     if (verticesUpdated != 0)
         return;
 
-    cLightningVB *vb = (cLightningVB *)renderGroup->fc;
+    cVertexBuffer *vb = renderGroup->fc;
 
     float w = init->width;
     offsetA.x = offsetA.x * w;
@@ -224,10 +208,10 @@ void cLightningThread::UpdateVertexBuffer()
     offsetB.y = offsetB.y * w;
     offsetB.z = offsetB.z * w;
 
-    if (vb->Lock(0, 0, 1, 0) == 1) {
-        char *p = vb->GetBase(0);
-        p = p + vb->GetOffset();
-        int stride = vb->GetStride();
+    if (vb->Open(0, 0, 1, 0) == 1) {
+        char *p = vb->GetVertexOffset(0);
+        p = p + vb->GetVectorOffset();
+        int stride = vb->GetVertexSize();
         int n = init->pointCount;
         Vector *q = points;
         if (n > 0) {
@@ -251,7 +235,7 @@ void cLightningThread::UpdateVertexBuffer()
                 p += stride;
             } while (--n);
         }
-        vb->Unlock(1);
+        vb->Close(1);
     }
     verticesUpdated = 1;
 }

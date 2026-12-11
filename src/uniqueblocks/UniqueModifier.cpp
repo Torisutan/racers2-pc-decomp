@@ -10,24 +10,7 @@
 #include "Models.h"          // cModel / cDetailLevel — the seat model's group list
 #include "RenderGroup.h"     // cRenderGroup (0x3c) — the element walked per seat
 
-// The render group's vertex interface. SAME SLOT NUMBERING as the cVertexBuffer view in
-// src/weapons/WeaponShockwave.cpp (tick 14q): Lock 0x04->1, Unlock 0x08->2, Reset 0x4c->19, Next 0x50->20,
-// GetPosition 0x58->22. Per the standing rule a different TU gets its own copy of a view rather than
-// promoting one without an oracle name. **The slot NUMBERS are attested from the listing; the NAMES are
-// inferred from use and are low-confidence/TU-local.**
-struct cRenderGroupVB {
-    virtual void s0();
-    virtual void Lock(int, int, int, int);   // slot 1   (0x04)
-    virtual void Unlock(int);                // slot 2   (0x08)
-    virtual void s3();  virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11(); virtual void s12();
-    virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
-    virtual void s18();
-    virtual void Reset(int);                 // slot 19  (0x4c)
-    virtual void Next();                     // slot 20  (0x50)
-    virtual void s21();
-    virtual Vector *GetPosition();           // slot 22  (0x58)
-};
+#include "VertexBuffer.h"   // cVertexBuffer: Open/Close, SetVertex/SetNextVertex, GetVector() (slot 22)
 
 // cLegoUniqueBlocks::FindSeatPosition(block, seat, out, applyOffset)  (OG 0x00405cf0, 0x1db; PS2 0x2bd770)
 // — zero `out`; bail returning 0 if the block's +0x284 type flag is set. Otherwise walk the seat entry's
@@ -121,24 +104,24 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
                 continue;
             }
             {
-                cRenderGroupVB *grp = (cRenderGroupVB *)elem->fc;
+                cVertexBuffer *grp = elem->fc;
                 found = 1;
                 maxY  = -3.402823466e+38f;
-                grp->Lock(0, n, 0, 0);
-                grp->Reset(0);
+                grp->Open(0, n, 0, 0);
+                grp->SetVertex(0);
                 int k = n;
                 if (k > 0) {
                     do {
-                        Vector *p = grp->GetPosition();
+                        Vector *p = grp->GetVector();
                         out.x = out.x + p->x;
                         out.y = out.y + p->y;
                         out.z = p->z + out.z;   // COMMUTED — see the header comment
                         if (p->y > maxY)
                             maxY = p->y;
-                        grp->Next();
+                        grp->SetNextVertex();
                     } while (--k);
                 }
-                grp->Unlock(0);
+                grp->Close(0);
                 float inv = g_one52f2d0 / (float)n;
                 out.y = maxY;
                 out.x = inv * out.x;
