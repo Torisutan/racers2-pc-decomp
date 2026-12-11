@@ -45,13 +45,9 @@ struct sBonusPickup {
     // FUN_00496250 (thiscall). ATTESTED SetState__12cBonusPickupFiP6VectorP6Vector; byte-DONE t289.
     void SetState(int newState, Vector *origin, Vector *target);
 };
-// The owner object cached at cBonusGameManager+0xe4; ProcessPickup notifies it via vtable slot 13 (+0x34).
-struct cPickupOwner {
-    virtual void s0() {}  virtual void s1() {}  virtual void s2() {}  virtual void s3() {}
-    virtual void s4() {}  virtual void s5() {}  virtual void s6() {}  virtual void s7() {}
-    virtual void s8() {}  virtual void s9() {}  virtual void s10() {} virtual void s11() {}
-    virtual void s12() {} virtual void Notify();   // vtable+0x34
-};
+// (cPickupOwner retired 2026-12-11: the +0xe4/+0xe8 objects are cSoundEffects -- ShutDownObject frees both with
+// SfxRemoveSound -- and the slot-13 call ProcessPickup/DropAllPickups make is cSoundEffect::StartSound.)
+#include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13)
 
 extern float g_gravityMag5790cc;  // 0x005790cc  gravity magnitude (float; see LegoCar::PreparePhysics)
 
@@ -146,8 +142,8 @@ struct cBonusGameManager : cObject {
     int           m_numPickups;          // +0xd8  re-read on every use (never cached by the OG)
     const char   *modelPath;             // +0xdc  pickup model path (each subclass ctor points this)
     cLegoRacer   *racer;                 // +0xe0  the player car (state handlers freeze it)
-    void         *objRef;                // +0xe4  associated object / sound emitter (ProcessPickup + ShutDownObject)
-    void         *soundRefE8;            // +0xe8  sound emitter (ShutDownObject stops it)
+    cSoundEffect *objRef;                // +0xe4  pickup-collected sound (ProcessPickup StartSound; ShutDownObject removes)
+    cSoundEffect *soundRefE8;            // +0xe8  drop-all sound (DropAllPickups StartSound; ShutDownObject removes)
     struct cSoundEffect *soundRefEC;     // +0xec  countdown beep emitter (ShutDownObject stops it; StateActive
                                          //        calls slot 7 then StartSound -- PS2 vcalls +0x24/+0x3c)
     int           m_countdownIdx;        // +0xf0  cursor into the descending countdown table 0x0054934c

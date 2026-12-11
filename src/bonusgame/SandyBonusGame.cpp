@@ -11,7 +11,6 @@
 #include "LegoBricks.h"       // cGeneralStatic -- the drop-off markers in m_targets
 #include "LegoNormalRacer.h"  // cLegoNormalRacer::m_car -- the taxi (racer +0x1f8)
 
-// [inferred] view of the +0xe8 sound emitter: DropAllPickups vcalls its slot-13 (vtable +0x34) stop leg.
 // [inferred] the passenger's transform node (skeleton+0x58), reaching the four slots
 // PutThePassengerByTheStopSign needs.
 // Kept separate (dup-ratchet) because slot 5 and slot 8 have different signatures here -- SetPosition
@@ -125,7 +124,7 @@ void cSandyBonusGame::Restart()
 void cSandyBonusGame::DropAllPickups()
 {
     if (f200 == 1) {
-        ((cSoundEffect *)soundRefE8)->StartSound();
+        soundRefE8->StartSound();
         PingThePassengerOutOfTheTaxi();
         f1a8 = 3.0f;   // was `f1a8 = 0x40400000` -- the bit pattern spelled out to get past a wrong
                        // `int` declaration. t304 retyped the field to float; same immediate store.

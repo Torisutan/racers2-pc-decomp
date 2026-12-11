@@ -100,7 +100,7 @@ void cArcticBonusGame::ProcessPickup(void *pickupV)
                 f164 = 0;
             }
             pickup->SetState(2, 0, 0);   // t300: was Collect(int,int,int) -- see BonusGames.h
-            ((cPickupOwner *)objRef)->Notify();
+            objRef->StartSound();
         }
     }
 }

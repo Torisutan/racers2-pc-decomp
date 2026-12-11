@@ -56,8 +56,8 @@ void cWeaponStealth::ShutDownObject()
 {
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->SfxRemoveSound((cSoundEffect *)m_fxB);
-    ss->SfxRemoveSound((cSoundEffect *)m_fxA);
+    ss->SfxRemoveSound(m_fxB);
+    ss->SfxRemoveSound(m_fxA);
 }
 
 // cWeaponStealth::ActivateWeapon(cLegoRacer*)  (OG 0x0048e020, 0xd bytes, ends 0x0048e02d then THREE `90`;
@@ -88,7 +88,7 @@ void cWeaponStealth::UseWeapon()
     m_stealTime = 0.0f;
     m_i1a0 = 0;
     m_stolen = 0;
-    m_fxA->Slot13();
+    m_fxA->StartSound();
 }
 
 // cWeaponStealth::ProcessMessage(String24&, void*)  (OG 0x0048e3a0, 0xc0 bytes; PS2 0x00355320) — while
@@ -123,6 +123,6 @@ void cWeaponStealth::ProcessMessage(String24 &msg, void *racer)
     m_stealTime = snapshot;
     m_i1a0 = 0;
     owner->m_i80 = 1;
-    m_fxA->Slot14();
-    m_fxB->Slot13();
+    m_fxA->StopSound();
+    m_fxB->StartSound();
 }

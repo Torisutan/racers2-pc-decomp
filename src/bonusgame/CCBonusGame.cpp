@@ -72,7 +72,7 @@ void cCarCrazeBonusGame::ProcessPickup(void *pickupV)
         if (((cBonusPickup *)pickup)->IgnoreRacerCollision() == 0) {
             f78 = f78 + 1;
             pickup->SetState(2, 0, 0);
-            ((cPickupOwner *)objRef)->Notify();
+            objRef->StartSound();
         }
     }
 }

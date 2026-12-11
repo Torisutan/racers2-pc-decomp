@@ -97,12 +97,12 @@ void cTextBoxManager::EndAllTextBoxes()
 }
 
 // cTextBox::EndJibber()  (OG 0x00438c90, 0x1f bytes; PS2 0x340430) -- stop the jibber speech object: if present,
-// vcall its slot 0x38 (Stop) then null it; always clear the jibber-active flag.
+// StopSound (slot 14) then null it; always clear the jibber-active flag.
 void cTextBox::EndJibber()
 {
-    cTBJibber **j = &m_jibber;
+    cSoundEffect **j = &m_jibber;
     if (*j) {
-        (*j)->Stop();
+        (*j)->StopSound();
         *j = 0;
     }
     m_jibberActive = 0;
@@ -442,7 +442,7 @@ extern char gJibberFmt[];          // 0x00541b50  "%s%d"  (defined at src/data/S
 // is re-read from memory at every use (3 loads + 1 store, NEVER cached). ONE epilogue; the `type == 2` arm
 // is a FORCED TABLE INDEX (`b805000000 mov eax,5` + `eb3a jmp`), not a return. No x87 anywhere, and zero
 // F7: there is NO division and NO modulo in this function.
-cTBJibber *cTextBox::GetRandomJibber(int idx, int &io)
+cSoundEffect *cTextBox::GetRandomJibber(int idx, int &io)
 {
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
 
@@ -481,5 +481,5 @@ cTBJibber *cTextBox::GetRandomJibber(int idx, int &io)
     String24 name;
     sprintf(name.d, gJibberFmt, gJibberInfo[jib].fmtName, io + 1);
     void *owner = gTheGameManager.m_npcTextMgr;
-    return (cTBJibber *)snd->SfxGetSound(owner, &name);
+    return snd->SfxGetSound(owner, &name);
 }

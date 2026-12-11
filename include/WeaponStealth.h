@@ -16,14 +16,7 @@ extern float m_FadeUpTime;   // 0x533d60
 extern float m_FadeDownTime;   // 0x533d5c
 extern float m_StealthTime;   // 0x533d58
 
-// The object @cWeaponStealth+0x1a8 whose vtable slot 13 (+0x34) UseWeapon tail-calls (placeholder-virtual view).
-struct cStealthTarget {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void Slot13();   // slot 13 = +0x34
-    virtual void Slot14();                       // slot 14 = +0x38 (PS2 +0x40; PS2 slot = PC + 8)
-};
+#include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method-only view; the ??_G was borrowed from the
 // generic src/weapons/WeaponScalarDtor.cpp shape and re-homed here). Deriving for real is what makes MSVC
@@ -45,8 +38,8 @@ struct cWeaponStealth : cLegoWeapon {
     float           m_stealTime;      // +0x19c  owner racer's m_f70 snapshot at steal time
     int             m_i1a0;           // +0x1a0  zeroed by UseWeapon / steal. TODO role
     cLegoWeapon    *m_stolen;         // +0x1a4  the weapon latched by ProcessMessage (0 = none yet)
-    cStealthTarget *m_fxA;            // +0x1a8  sound/effect handle: slot 13 on arm, 14 on steal; StopSound'd
-    cStealthTarget *m_fxB;            // +0x1ac  sound/effect handle: slot 13 on steal; StopSound'd
+    cSoundEffect   *m_fxA;            // +0x1a8  sound/effect handle: slot 13 on arm, 14 on steal; StopSound'd
+    cSoundEffect   *m_fxB;            // +0x1ac  sound/effect handle: slot 13 on steal; StopSound'd
 
     virtual ~cWeaponStealth();   // 0x0048dbd0 (+ ??_G 0x0048dbb0 + adjustor thunk 0x0048e460)
     int   GetObjectSize();              // 0x0048db80 (PS2 cWeaponStealth::GetObjectSize) -- return 0x1b0

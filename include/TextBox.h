@@ -21,14 +21,9 @@ extern const float gTextBoxDefaultCharTime;           // 0x00530a04 (0.1f, the d
 // The owned text-string / overlay handles were modelled here as cTBTextString / cTBOverlay; each minted a
 // duplicate mangled name for one real function, so both now use the real classes (alias collapse 2026-07-30).
 #include "Overlay.h"   // cOverlay (Free 0x004b2e00) + cTextString (Free 0x004b3920) -- spine owner
-// The jibber-speech sub-object @ cTextBox+0x70. EndJibber stops it via vtable slot 14 (offset 0x38).
-struct cTBJibber {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void v13() {}
-    virtual void Stop();                              // slot 14 (0x38)
-};
+// The jibber speech @ cTextBox+0x70 is a cSoundEffect (GetRandomJibber returns SfxGetSound's result;
+// EndJibber stops it through slot 14 = StopSound). The cTBJibber view was retired 2026-12-11.
+#include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 // (2026-12-02: the cTBSub vtable view of the pooled box is retired -- cTextBox is now a real cObject subclass,
 // so the manager reaches slot 0 (deleting dtor) via `delete`, slot 4 / slot 7 via cObject::InitialiseObject/ShutDownObject.)
 struct cTextBox;
@@ -89,7 +84,7 @@ struct cTextBox : cObject {
     int            m_npcType;             // +0x064  eNPCType-ish: 2 -> JibberAngry (GetRandomJibber)
     int            m_character;           // +0x068  character index (gpGameData name/mapping rows)
     char           pad06c[0x70 - 0x6c];
-    cTBJibber     *m_jibber;              // +0x070  current jibber speech object (EndJibber stops + nulls)
+    cSoundEffect  *m_jibber;              // +0x070  current jibber speech object (EndJibber stops + nulls)
     int            m_jibberIndex;         // +0x074  last jibber pick (GetRandomJibber `io`)
     int            m_jibberActive;        // +0x078  (EndJibber clears)
     cOverlay      *m_overlays[11];        // +0x07c..+0xa4  freed backward by End/ShutDownObject
@@ -137,9 +132,9 @@ struct cTextBox : cObject {
     // so the draw cannot repeat the previous pick. The callers pass this+0x74 (lea edx,[esi+0x74] @0x00438c63).
     // THE POINTER RETURN IS LOAD-BEARING: both callers store EAX into this+0x70 (`89 46 70` @0x00438c72 and
     // @0x00438d36) and then vcall it (`8b 10` mov edx,[eax] + `ff 52 1c` call [edx+0x1c`) -- EAX is an
-    // OBJECT. It is the SAME object the byte-DONE EndJibber above models at +0x70, hence cTBJibber * and NOT
+    // OBJECT. It is the SAME object the byte-DONE EndJibber above models at +0x70, hence cSoundEffect * and NOT
     // a cTextBox: the value comes back from the slot-17 vcall above, never from the box pool.
-    cTBJibber *GetRandomJibber(int idx, int &io);
+    cSoundEffect *GetRandomJibber(int idx, int &io);
     void  Begin(unsigned short *wstr, const void *p1, const void *p2,
                 int type, int flags, int a, int b);   // 0x00437dc0 (declared-only; opens this box)
     void  InitialiseObject();                         // 0x00437a30  base init + set the default char time @+0x18dc

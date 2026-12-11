@@ -84,7 +84,7 @@ void cWeaponThunderBall::ShutDownObject()
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     ss->SfxRemoveSound((cSoundEffect *)m_soundA);
     ss->SfxRemoveSound((cSoundEffect *)m_soundB);
-    ss->SfxRemoveSound((cSoundEffect *)m_fireSink);
+    ss->SfxRemoveSound(m_fireSink);
     gpRenderer->UnloadMaterial(m_material);
     gpRenderer->UnloadTexture(m_texture1, 1);
     gpRenderer->UnloadTexture(m_texture2, 1);
@@ -129,7 +129,7 @@ void cWeaponThunderBall::UseWeapon()
     m_i19c = 0;
     m_stage = 2;
     m_i1b4 = 2;
-    m_fireSink->Slot13();
+    m_fireSink->StartSound();
 
     // The owner racer's vehicle mobile; its cMobilePhysics base (+0x58) slot 5 = GetPosition.
     Vector *aim = m_target->m_mobile->GetPosition();

@@ -127,7 +127,7 @@ void cWeaponBloodhound::DeactivateWeapon()
         f |= 2;
         *pf = f;
     }
-    m_trail->Stop();
+    m_trail->StopSound();
     if (m_flareSlot != -1) {
         ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StopFlare(m_flareSlot);
         m_flareSlot = -1;
@@ -158,7 +158,7 @@ void cWeaponBloodhound::ShutDownObject()
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     ss->SfxRemoveSound((cSoundEffect *)m_soundB);
-    ss->SfxRemoveSound((cSoundEffect *)m_trail);
+    ss->SfxRemoveSound(m_trail);
     ss->SfxRemoveSound((cSoundEffect *)m_soundA);
     int *p = &m_textures[2];
     int i = 3;

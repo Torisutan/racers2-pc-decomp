@@ -24,13 +24,7 @@ extern float m_ThunderFireTime;    // 0x00533e68 (0.0)
 // Racer count @+0x18. Each TU declares its own char* view of this global.
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
-// The object @cWeaponThunderBall+0x254 notified when the weapon is fired (placeholder-virtual view).
-struct cTBFireSink {
-    virtual void v0() {}  virtual void v1() {}  virtual void v2() {}  virtual void v3() {}
-    virtual void v4() {}  virtual void v5() {}  virtual void v6() {}  virtual void v7() {}
-    virtual void v8() {}  virtual void v9() {}  virtual void v10() {} virtual void v11() {}
-    virtual void v12() {} virtual void Slot13();            // slot 13 = +0x34
-};
+#include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method-only view; the ??_G was borrowed from the
@@ -81,7 +75,7 @@ struct cWeaponThunderBall : cLegoWeapon {
     char          _pad224[0x24c - 0x224];   // +0x224
     int           m_soundA;        // +0x24c  sound handle
     int           m_soundB;        // +0x250  sound handle
-    cTBFireSink  *m_fireSink;      // +0x254  looping fire sound/effect: slot 13 on fire, StopSound'd on shutdown
+    cSoundEffect *m_fireSink;      // +0x254  looping fire sound/effect: slot 13 on fire, StopSound'd on shutdown
 
     virtual ~cWeaponThunderBall();      // 0x0048e550 (+ ??_G 0x0048e530 + adjustor thunk 0x0048fd20)
     void  ShutDownObject();             // 0x0048efc0 (slot 7 teardown)

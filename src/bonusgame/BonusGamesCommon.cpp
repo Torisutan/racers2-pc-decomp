@@ -120,8 +120,8 @@ void cBonusGameManager::ShutDownObject()   // = ShutDownObject (cObject vtable s
     cObject::ShutDownObject();
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     snd->SfxRemoveSound((cSoundEffect *)soundRefEC);
-    snd->SfxRemoveSound((cSoundEffect *)soundRefE8);
-    snd->SfxRemoveSound((cSoundEffect *)objRef);
+    snd->SfxRemoveSound(soundRefE8);
+    snd->SfxRemoveSound(objRef);
     textString->Free();
     FreeTextures();
 }
@@ -741,7 +741,7 @@ void cBonusGameManager::DropPickup()
     while (i < n) {
         sBonusPickup *p = *pp;
         if (p->f180 == 2) {
-            ((cPickupOwner *)objRef)->Notify();
+            objRef->StartSound();
 
             // THREE INTEGER MOVS APIECE = A STRUCT ASSIGNMENT, then the height bump IN PLACE. The OG
             // copies the whole Vector with `mov`s and only then does `fld [slot]; fadd const;
@@ -835,7 +835,7 @@ void cBonusGameManager::DropAllPickups()
     Matrix m;
     cBonusPickup **pp;
 
-    ((cPickupOwner *)soundRefE8)->Notify();
+    soundRefE8->StartSound();
 
     pp = (cBonusPickup **)m_pickups;
     for (i = 0; i < m_numPickups; ++i, ++pp) {

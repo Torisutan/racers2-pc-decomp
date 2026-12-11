@@ -59,7 +59,7 @@ void cMarsBonusGame::ProcessPickup(void *pickupV)
         if (((cBonusPickup *)pickup)->IgnoreRacerCollision() == 0) {
             f78 = f78 + 1;
             pickup->SetState(2, 0, 0);   // t300: was Collect(int,int,int) -- see BonusGames.h
-            ((cPickupOwner *)objRef)->Notify();
+            objRef->StartSound();
         }
     }
 }

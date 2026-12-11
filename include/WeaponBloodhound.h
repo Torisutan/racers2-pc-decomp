@@ -18,13 +18,7 @@ extern cRenderer *gpRenderer;                                           // 0x005
 
 extern float m_LaunchTime;   // 0x53356c
 
-// The particle/effect sub-object @cWeaponBloodhound+0x4e8 (vtable slot 14 / +0x38 stops the effect).
-struct cBHEffect {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual void v5() {} virtual void v6() {} virtual void v7() {} virtual void v8() {} virtual void v9() {}
-    virtual void v10() {} virtual void v11() {} virtual void v12() {} virtual void v13() {}
-    virtual void Stop();   // slot 14 (+0x38)
-};
+#include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
 #include "FlareFX.h"   // cEffectFlares::StopFlare 0x00477350 (the trail flare, g_effectsManager->flares)
 
@@ -39,7 +33,7 @@ struct cWeaponBloodhound : cLegoWeapon {
     cLegoRacer *m_huntTarget;             // +0x4cc  the racer being hunted (0 = none)
     char        _pad4d0[0x4e4 - 0x4d0];   // +0x4d0
     int         m_soundA;                 // +0x4e4  sound handle
-    cBHEffect  *m_trail;                  // +0x4e8  trail effect/sound: Stop() on deactivate, StopSound'd
+    cSoundEffect *m_trail;                  // +0x4e8  trail effect/sound: Stop() on deactivate, StopSound'd
     int         m_soundB;                 // +0x4ec  sound handle
 
     // 0x00483460 (PS2 CollisionCallBack__17cWeaponBloodhoundFP14cCollisionInfoR16cPhysicsCollInfo). OVERRIDE
