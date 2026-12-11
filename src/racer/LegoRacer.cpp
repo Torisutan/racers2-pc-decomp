@@ -1059,24 +1059,6 @@ void cLegoRacer::TriggerShield(float duration)
     }
 }
 
-// [inferred] TU-LOCAL CAST-ONLY VIEW of the four different objects ProcessMessage vcalls, pinned only
-// at the slots it uses. Never instantiated, so it mints no symbol. Slot 15 is ProcessMessage itself --
-// cross-TU confirmed: arm 1 hands g_weaponsManager the same {racer, extra} pair that
-// cWeaponsManager::ProcessMessage (src/weapons/WeaponsManager.cpp, byte-matched) reads back out.
-struct sRacerMsgTarget {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void ProcessMessage(String24 &name, void *param);   // slot 15 -> vtbl+0x3c
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void Slot24();                                      // slot 24 -> vtbl+0x60
-    virtual void v25();
-    virtual void Slot26(void *what);                            // slot 26 -> vtbl+0x68
-    virtual void Slot27();                                      // slot 27 -> vtbl+0x6c
-};
-
 // [inferred] the 8-byte outgoing argument the "HIT A PICKUP" arm builds on the stack -- the ENTIRE
 // frame (`sub esp,8`). It is the SAME struct src/weapons/WeaponsManager.cpp calls sWmMsgParam and
 // reads back for PLAYER WANTS WEAPON; spelled locally rather than promoted, since neither TU owns it.
@@ -1091,6 +1073,7 @@ struct sRacerWantsWeapon {
 // g_obj5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
+#include "BonusGames.h"           // cBonusGameManager::ProcessPickup (slot 26) / DropAllPickups (slot 27)
 
 // cLegoRacer::ProcessMessage(String24&, void*)  (OG 0x0044a280, 0x236, ends `c2 08 00` at 0x0044a4b3;
 // PS2 ProcessMessage__10cLegoRacerFR8String24Pv 0x28ad20, 1204 bytes)
@@ -1117,7 +1100,7 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
     // THE ONLY ARM THAT RETURNS, on both paths.
     if (msg == LRMSG_HitRacer) {
         if (gTheGameManager.m_gameMode == 6) {
-            ((sRacerMsgTarget *)gTheGameManager.m_bonusGameMgr)->Slot27();
+            gTheGameManager.m_bonusGameMgr->DropAllPickups();
             return;
         }
         cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
@@ -1143,7 +1126,7 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
 
     if (msg == LRMSG_HitBySlizer) {
         HitRacerWithWeapon(5, 0.0f, 0);
-        ((sRacerMsgTarget *)param)->Slot24();
+        ((cLegoWeapon *)param)->DeactivateWeapon();   // param = the cWeaponSlizer (WeaponSlizer.cpp sends `this`)
     }
 
     if (msg == LRMSG_HitByBloodhound)
@@ -1154,6 +1137,6 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
 
     if (msg == LRMSG_HitBonusPickup) {
         if (m_racerControl == 1)
-            ((sRacerMsgTarget *)gTheGameManager.m_bonusGameMgr)->Slot26(param);
+            gTheGameManager.m_bonusGameMgr->ProcessPickup(param);
     }
 }

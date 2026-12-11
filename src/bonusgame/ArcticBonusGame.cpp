@@ -183,7 +183,7 @@ int cArcticBonusGame::StateActive(float dt)
             m_dropTimer = m_dropTimer - dt;
             if (m_dropTimer < g_zero52f2f0) {
                 m_dropTimer = g_pt5_5343d8;
-                vslot30();               // slot 30 = DropPickup 0x004974f0 (see BonusGames.h)
+                DropPickup();            // slot 30 (vcall)
             }
         }
     }
@@ -209,7 +209,7 @@ int cArcticBonusGame::StateActive(float dt)
             break;
         case 1:
             if (t > 8.5f) {
-                vslot27();       // slot 27 = DropAllPickups 0x004975b0
+                DropAllPickups();   // slot 27 (vcall)
                 SetGravity4a6020(f15c);
                 gTheGameManager.m_npcTextMgr->RemoveNPCText(0);
                 f164 = 2;

@@ -3,6 +3,7 @@
 // Backend base.
 
 #include "BonusGames.h"
+#include "BonusGamePickups.h"   // cBonusPickup::IgnoreRacerCollision 0x00496430
 
 // cCarCrazeBonusGame::cCarCrazeBonusGame()  (OG FUN_004982c0, 0x1c) -- base-construct, install vtable, point
 // modelPath at the pickup model.
@@ -58,4 +59,20 @@ void cCarCrazeBonusGame::LoadTextures()
     cBonusGameManager::LoadTextures();
     texA = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\power crystals full.tga", 0, -1, 1, 1);
     texB = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\power crystals grey.tga", 0, -1, 1, 1);
+}
+
+// cCarCrazeBonusGame::ProcessPickup(pickup)  (PS2 0x315ba0, 0x90 B -- same size and body as cMarsBonusGame::ProcessPickup;
+// the PC linker ICF-folded the three onto 0x004984f0, which LOMBonusGame.cpp owns -- no row of its own).
+// When a pickup with f180==1 is collected and the per-world count isn't full, bump the collected counter,
+// collect it, and notify the owner.
+void cCarCrazeBonusGame::ProcessPickup(void *pickupV)
+{
+    sBonusPickup *pickup = (sBonusPickup *)pickupV;
+    if (f78 < f70 && pickup->f180 == 1) {
+        if (((cBonusPickup *)pickup)->IgnoreRacerCollision() == 0) {
+            f78 = f78 + 1;
+            pickup->SetState(2, 0, 0);
+            ((cPickupOwner *)objRef)->Notify();
+        }
+    }
 }

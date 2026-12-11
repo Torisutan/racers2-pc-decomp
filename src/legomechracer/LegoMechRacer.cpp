@@ -182,24 +182,6 @@ void cLegoMechRacer::ShutDownObject()
 
 #include "String24.h"   // String24 + its INLINED operator== -- the whole of ProcessMessage below
 
-// [inferred] TU-LOCAL CAST-ONLY VIEW of the object this class forwards weapon hits to. Slot 32 (+0x80)
-// is the weapon-hit reaction: include/LegoRacer.h models the SAME slot as cLegoRacerVT::Slot32 with the
-// SAME argument shape and the SAME constants (CORK SCREW 255.0f, SLIZER 0.0f, BLOODHOUND 170.0f), so
-// this body is independent corroboration of that signature rather than a fresh guess. Slot 24 (+0x60)
-// is reached on the message's `param`, not on the target. Never instantiated, so it mints no symbol.
-struct sMechMsgTarget {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void Slot24();                                       // slot 24 -> vtbl+0x60
-    virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
-    virtual void Slot32(int weaponId, float amount, int flags);  // slot 32 -> vtbl+0x80
-};
-
 // cMechSkeleton::cMechSkeleton(sInitSkeleton&)  (OG 0x00445ec0, 0x20 bytes, `ret 4`, returns this;
 // oracle __ct__13cMechSkeletonFR13sInitSkeleton, NAME-ONLY in LR2.MAP under Lego Mech Racer.cpp --
 // the PS2 inlined it, which removes the ADDRESS and not the NAME.)
@@ -243,6 +225,7 @@ int cMechSkeleton::SpecialCameraControl(cCamera *cam, int &mode)
 }
 
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
+#include "LegoWeapon.h"           // cLegoWeapon::DeactivateWeapon (slot 24)
 
 // cMechSkeleton::ProcessMessage(String24&, void*)  (OG 0x004466c0, 0xc9, ends `c2 08 00` at 0x00446786;
 // PS2 ProcessMessage__13cMechSkeletonFR8String24Pv 0x330790, 412 bytes)
@@ -271,7 +254,7 @@ void cMechSkeleton::ProcessMessage(String24 &msg, void *param)
         t->HitRacerWithWeapon(4, 255.0f, 0);
     if (msg == LRMSG_HitBySlizer) {
         m_msgTarget->HitRacerWithWeapon(5, 0.0f, 0);
-        ((sMechMsgTarget *)param)->Slot24();
+        ((cLegoWeapon *)param)->DeactivateWeapon();   // param = the cWeaponSlizer (it sends `this`)
     }
     if (msg == LRMSG_HitByBloodhound)
         m_msgTarget->HitRacerWithWeapon(3, 170.0f, 0);

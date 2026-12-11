@@ -678,7 +678,7 @@ int cBonusGameManager::StateActive(float dt)
             m_dropTimer = m_dropTimer - dt;
             if (m_dropTimer < g_zero52f2f0) {
                 m_dropTimer = g_pt5_53456c;
-                vslot30();
+                DropPickup();
             }
         }
     }

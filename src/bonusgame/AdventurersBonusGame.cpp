@@ -3,6 +3,7 @@
 // Backend base.
 
 #include "BonusGames.h"
+#include "BonusGamePickups.h"   // cBonusPickup::IgnoreRacerCollision 0x00496430
 
 // The barrel HUD indicator LoadTextures() opens is homed in src/data/StringConstants.cpp. The TEXT
 // matters at runtime: this file used to pass "Game Data\HUD\Bonus Games\PC\barrel1.tga", and the
@@ -65,4 +66,20 @@ void cAdventurersBonusGame::LoadTextures()
     cBonusGameManager::LoadTextures();
     texA = gpRenderer->LoadTexture(g_barrel549250, 0, -1, 1, 1);
     texB = gpRenderer->LoadTexture(g_barrel0_549224, 0, -1, 1, 1);
+}
+
+// cAdventurersBonusGame::ProcessPickup(pickup)  (PS2 0x3174c0, 0x90 B -- same size and body as cMarsBonusGame::ProcessPickup;
+// the PC linker ICF-folded the three onto 0x004984f0, which LOMBonusGame.cpp owns -- no row of its own).
+// When a pickup with f180==1 is collected and the per-world count isn't full, bump the collected counter,
+// collect it, and notify the owner.
+void cAdventurersBonusGame::ProcessPickup(void *pickupV)
+{
+    sBonusPickup *pickup = (sBonusPickup *)pickupV;
+    if (f78 < f70 && pickup->f180 == 1) {
+        if (((cBonusPickup *)pickup)->IgnoreRacerCollision() == 0) {
+            f78 = f78 + 1;
+            pickup->SetState(2, 0, 0);
+            ((cPickupOwner *)objRef)->Notify();
+        }
+    }
 }

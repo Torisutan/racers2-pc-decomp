@@ -847,3 +847,9 @@ void cSandyBonusGame::UpdateMapHUDItems()
 
     ((cOverlay *)hud108)->SetVisibility(1);
 }
+
+// cSandyBonusGame::ProcessPickup(void*)  (PS2 0x3172b0, 8 B: an empty override -- the taxi game collects
+// passengers through its own state machine). PC: slot 26 of 0x00534780 is the shared `ret 4` hub 0x00403930.
+void cSandyBonusGame::ProcessPickup(void *pickup)
+{
+}

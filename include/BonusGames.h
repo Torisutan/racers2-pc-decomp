@@ -203,18 +203,19 @@ struct cBonusGameManager : cObject {
                                             // below were the SAME ADDRESS declared twice in one header.
     virtual void LoadTextures();         // slot 24 (0x00497f50)
     virtual void FreeTextures();         // slot 25 (0x00498070)
-    // Slots 26/27/30 READ OFF THE ARCTIC VTABLE t316 (0x005343dc): 26 = ProcessPickup (0x004957d0 in
-    // cArcticBonusGame), 27 = DropAllPickups (0x004975b0), 28 = a cObject stub (0x00403930),
-    // 30 = DropPickup (0x004974f0). Left as placeholders for now -- renaming vslot30 would touch its one
-    // call site in BonusGamesCommon.cpp:717, which is a separate change (t309: a rename is NOT additive).
-    virtual void vslot26() {} virtual void vslot27() {} virtual void vslot28() {}
+    // Slots 26..30: PS2 __vt__17cBonusGameManager (slot 26 = 0 = pure, 27 DropAllPickups, 28 StaticCollision(float),
+    // 30 DropPickup) and the PC base vtable 0x00534574 agree slot for slot: 26 = _purecall 0x0051a08f,
+    // 27 = 0x004975b0, 28 = the et 4 hub 0x00403930, 30 = 0x004974f0 (virtualised 2026-12-11).
+    virtual void ProcessPickup(void *pickup) = 0;   // slot 26 (Arctic 0x004957d0; Mars/CC/Adventurers ICF 0x004984f0; Sandy empty)
+    virtual void DropAllPickups();                  // slot 27 (0x004975b0; cSandyBonusGame overrides 0x00499410)
+    virtual void StaticCollision(float dt) {}       // slot 28 (et 4 hub 0x00403930)
     // Slot 29 NAMED t316. The Arctic vtable slot 29 holds 0x00495830, which the oracle names
     // BonusGameGravity__16cArcticBonusGameFv (found in Arctic Bonus Game.cpp); the BASE vtable's slot 29
     // holds 0x004954b0, the ICF-folded cBonusGameManager::BonusGameGravity() that the other FIVE vtables
     // (base + CC + LOM + Sandy + Adventurers) all point at -- exactly the five compilands LR2.MAP lists a
     // .mwcats_BonusGameGravity__17cBonusGameManagerFv COMDAT copy for. Anchored on slots 28 and 30.
     virtual float BonusGameGravity();    // slot 29 (0x004954b0; cArcticBonusGame overrides at 0x00495830)
-    virtual void vslot30() {}
+    virtual void DropPickup();                      // slot 30 (0x004974f0)
     virtual int  StateActive(float dt);  // slot 31 (0x004973c0; subclasses override)
     // Slots 32/33/35 NAMED t308 FROM THE VTABLE at 0x00534574, anchored on two already-rowed slots
     // either side (31 = StateActive 0x004973c0, 34 = UpdateCarriedHUDItems 0x00497ee0): the table reads
@@ -245,13 +246,7 @@ struct cBonusGameManager : cObject {
     // (sprintf the score into the +0x11c cTextString and show the +0x118 overlay); it is NOT an
     // attestation and must not be laundered into one.
     void UpdateScoreHUDText();                 // 0x00497d20  [inferred, PC-only]
-    // 0x004974f0, 0xbd (PS2 DropPickup__17cBonusGameManagerFv 0x00314820). ORDER-ATTESTED t300 between
-    // StateActive (0x004973c0) and DropAllPickups (0x004975b0), both already rowed.
-    void DropPickup();
-    // 0x004975b0, 0x1c3 (PS2 DropAllPickups__17cBonusGameManagerFv 0x00314940). NON-VIRTUAL, so
-    // cSandyBonusGame's same-named 0x00499410 below simply HIDES it -- two distinct functions, and
-    // adding this declaration cannot touch any vtable.
-    void DropAllPickups();
+    // DropPickup (slot 30) and DropAllPickups (slot 27) are virtual -- declared in the slot list above.
     // RETURNS int, not void: the OG sets EAX to 1 on the record-was-beaten path (mov eax,ebp with
     // ebp=1) and to 0 on the early-out (mov eax,esi with esi=0). PrepareEndState discards it, which is
     // why it read as void. Corrected 2026-08-08 from the body.
@@ -300,7 +295,8 @@ struct cSandyBonusGame       : cBonusGameManager {
     virtual void Begin(int arg);
     virtual void Restart();
     virtual void LoadTextures();
-    void DropAllPickups();               // FUN_00499410 (PS2 DropAllPickups__15cSandyBonusGameFv)
+    virtual void ProcessPickup(void *pickup);   // slot 26: PS2 0x3172b0 (8 B, empty); PC folds onto the ret-4 hub 0x00403930
+    virtual void DropAllPickups();       // slot 27 override FUN_00499410 (PS2 DropAllPickups__15cSandyBonusGameFv)
     void MakeThePassengerSitDown();      // FUN_00499100 (PS2 MakeThePassengerSitDown__15cSandyBonusGameFv)
     void MakeThePassengerStandUpAgain(); // FUN_00499140 (PS2 MakeThePassengerStandUpAgain__15cSandyBonusGameFv)
     void RemoveMinifigAndUpdateScore();  // FUN_00499280 (PS2 RemoveMinifigAndUpdateScore__15cSandyBonusGameFv)
@@ -391,9 +387,11 @@ struct cArcticBonusGame      : cBonusGameManager {
     virtual int   StateActive(float dt); // slot 31 override (0x00495850) -- Arctic round clock + outro
 }; // 0x005343dc
 struct cAdventurersBonusGame : cBonusGameManager { cAdventurersBonusGame(); virtual ~cAdventurersBonusGame();
-    virtual void Begin(int arg); virtual void Restart(); virtual void LoadTextures(); }; // 0x00534334
+    virtual void Begin(int arg); virtual void Restart(); virtual void LoadTextures();
+    virtual void ProcessPickup(void *pickup); }; // 0x00534334 (slot 26 ICF-folded with Mars/CC onto 0x004984f0)
 struct cCarCrazeBonusGame    : cBonusGameManager { cCarCrazeBonusGame();    virtual ~cCarCrazeBonusGame();
-    virtual void Begin(int arg); virtual void Restart(); virtual void LoadTextures(); }; // 0x00534610
+    virtual void Begin(int arg); virtual void Restart(); virtual void LoadTextures();
+    virtual void ProcessPickup(void *pickup); }; // 0x00534610 (slot 26 ICF-folded with Mars/Adventurers onto 0x004984f0)
 struct cMarsBonusGame        : cBonusGameManager { cMarsBonusGame();        virtual ~cMarsBonusGame();
     virtual void Begin(int arg); virtual void Restart(); virtual void ProcessPickup(void *pickup); }; // 0x005346ac
 
