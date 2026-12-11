@@ -364,23 +364,9 @@ void cObjectList::AddObjectToList(const cObject *obj)
     gObjectListDirty = 0;
 }
 
-// Slot-6 view of the COLLISION-SYSTEM singleton @0x00679e34 -- i.e. pCollisionSystem (CollisionSystem.h,
-// defined in src/collision/ScInterface.cpp), NOT a separate "reinit manager" as this view's old
-// name `cReinitMgr` claimed. Proven from the binary (2026-07-30, iter 34):
-//   * ReInitialiseAllObjects (FUN_004a35f0) = `8b 0d 34 9e 67 00 | 8b 01 | ff 50 18`
-//     -> mov ecx,[0x00679e34]; mov eax,[ecx]; call [eax+0x18]   (slot 6)
-//   * CollisionSystem_EnsureInstance (0x004b95e0) is what BUILDS that slot: `mov eax,[0x00679e34]`,
-//     operator new(8), `mov dword [eax], 0x00535fa0` (the vtable), `mov [0x00679e34], eax`.
-//   * Vtable 0x00535fa0 slot 1 = 0x004f4e40 = the attested ciCollisionSystem::FindCollision, so the
-//     table is ciCollisionSystem's; slot 6 (+0x18) = 0x004f4c50, whose name is still open.
-// The view TYPE is kept (ciCollisionSystem is modelled with NON-virtual methods, so this slot cannot be
-// added to it without disturbing that class) and the one canonical global is reached by cast.
-// ReInitialiseAllObjects fires this slot 6 hook before the per-object passes.
-struct cCollisionSysReinit {
-    virtual void s0() {} virtual void s1() {} virtual void s2() {}
-    virtual void s3() {} virtual void s4() {} virtual void s5() {}
-    virtual void Prepare();   // slot 6 (byte 0x18) = OG 0x004f4c50
-};
+// ReInitialiseAllObjects calls pCollisionSystem slot 6 (+0x18 = 0x004f4c50) = cCollisionSystem::ClearAll, the
+// PS2-attested ciCollisionSystem::ClearAll (0x00228200). (cCollisionSysReinit view retired 2026-12-11.)
+
 
 #include "MobilePhysics.h"   // cMobilePhysics spine (ResetPhysicsValues = FUN_004a6190)
 extern void ForceEngineObjectLinking();                  // FUN_004e7080 (Engine Linking.cpp)
@@ -422,7 +408,7 @@ void cObjectList::ReInitialiseAllObjects()
 {
     ReallocList(0);
     EnsureHeirarchyOrder();
-    ((cCollisionSysReinit *)pCollisionSystem)->Prepare();
+    pCollisionSystem->ClearAll();
     cMobilePhysics::ResetPhysicsValues();
 
     int i = 0;
