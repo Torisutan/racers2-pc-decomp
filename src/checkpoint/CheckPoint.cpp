@@ -77,11 +77,11 @@ int cCheckPointSupervisor::GetObjectSize()
 // deleting-dtor (vtable slot 0). The editor keeps the sub-object alive, so both actions are GetApp()->IsEditor() gated.
 void cCheckPointSupervisor::ShutDownObject()
 {
-    if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0) {
+    if (cApplication::GetApp()->IsEditor() == 0) {
         m_lapTimers->ShutDownObject();                    // ShutDownObject (vtable slot 7)
     }
     cObject::ShutDownObject();
-    if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0)
+    if (cApplication::GetApp()->IsEditor() == 0)
         delete m_lapTimers;                         // virtual ??_G (slot 0), null-checked
 }
 
@@ -684,7 +684,7 @@ void cCheckPointSupervisor::VisualiseCPLinks()
 void cCheckPointSupervisor::InitialiseObject()
 {
     if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
-        if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0) {
+        if (cApplication::GetApp()->IsEditor() == 0) {
             sInitCObject init(0, String24("Lap Timer Manager"), String24(DAT_553888));
             void *mem = ::operator new(0x80);
             cLapTimerManager *mgr = mem ? new (mem) cLapTimerManager(&init) : 0;
@@ -693,7 +693,7 @@ void cCheckPointSupervisor::InitialiseObject()
         }
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
-    if (((cCPSApp *)cApplication::GetApp())->IsEditor() == 0)
+    if (cApplication::GetApp()->IsEditor() == 0)
         m_lapTimers->InitialiseObject();                    // InitialiseObject (vtable slot 4)
 }
 

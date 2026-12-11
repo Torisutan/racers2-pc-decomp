@@ -58,7 +58,7 @@ int cAIQuad::GetObjectSize() { return 0xc0; }
 // always run the cObject base teardown. The material/texture live in two file-scope globals shared by all quads.
 void cAIQuad::ShutDownObject()
 {
-    if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() != 0 && ((int)((cObject *)this)->m_renderObject) != 0) {
+    if (cApplication::GetApp()->IsEditor() != 0 && ((int)((cObject *)this)->m_renderObject) != 0) {
         ((cRenderObject *)((void *)((cObject *)this)->m_renderObject))->ShutDown();
         ((cObject *)this)->DeleteRenderObject();   // 0x004aa530 attested cObject::DeleteRenderObject
         gpRenderer->UnloadMaterial(g_AIQuadMaterial);
@@ -404,7 +404,7 @@ int cKillBox::PointInBox(const Vector &pos)
 void cKillSphere::InitialiseObject()
 {
     if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
-        if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() == 0) {
+        if (cApplication::GetApp()->IsEditor() == 0) {
             unsigned int f = ((cObject *)this)->m_objControl;
             if ((f & 4) != 4)
                 ((cObject *)this)->m_objControl = (f & 0xfffffffb) | 4;
@@ -425,7 +425,7 @@ void cKillSphere::InitialiseObject()
 void cKillSphere::ShutDownObject()
 {
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() == 0) {
+    if (cApplication::GetApp()->IsEditor() == 0) {
         cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
         if (o != 0)
             o->RemoveSphere(this);
@@ -460,7 +460,7 @@ struct cKS_EditorQuery { unsigned int GetEditorSleepAll(); };   // 0x004a3140 (t
 // decompiler prints the two swapped; the mangling is the authority.
 int cKillSphere::UpdateObject(float dt)
 {
-    if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() &&
+    if (cApplication::GetApp()->IsEditor() &&
         ((cKS_EditorQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0) {
         vizSetOutline(0);
         cRGBA c;
@@ -495,7 +495,7 @@ extern unsigned short g_vizBoxTriangles[];   // 0x0054a14c [INFERRED NAME]
 // the table is 36 shorts -- a triangulated box, 6 quad faces x 2.
 int cKillBox::UpdateObject(float dt)
 {
-    if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() &&
+    if (cApplication::GetApp()->IsEditor() &&
         ((cKS_EditorQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0) {
         vizSetOutline(0);
         cRGBA c;
@@ -515,12 +515,12 @@ int cKillBox::UpdateObject(float dt)
 void cKillBox::ShutDownObject()
 {
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() == 0) {
+    if (cApplication::GetApp()->IsEditor() == 0) {
         cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
         if (o != 0)
             o->RemoveBox(this);
     }
-    if (((cAIQuadApp *)cApplication::GetApp())->IsEditor() != 0 && m_corners != 0) {
+    if (cApplication::GetApp()->IsEditor() != 0 && m_corners != 0) {
         cMemorySystem *ms = cMemorySystem::GetMemorySys();
         ms->FreeMemory(m_corners);
     }

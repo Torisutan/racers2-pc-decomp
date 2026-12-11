@@ -21,13 +21,6 @@ struct sInitCheckPointSupervisor : sInitCObject {
 struct cGeneralMobile;
 
 
-// ShutDownObject callees (declared-only, uniquely-named views to stay clear of the dup ratchet):
-// the cApplication editor gate, the sub-object @+0x58 (its own ShutDownObject slot 7 + scalar-dtor slot 0),
-// and the cObject base teardown.
-struct cCPSApp {   // cApplication vtable-view; only slot 5 (IsEditor, +0x14) is pinned
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual int  IsEditor();   // slot 5 (+0x14)
-};
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 
 // CONSUMER VTABLE VIEW (not a canonical type). Each cCheckPoint holds a pointer at +0x54 to an object
