@@ -436,3 +436,45 @@ Matrix *Matrix::RotAnglesToMatrix(const Vector &angles)
     m[8] = cy * cx;
     return this;
 }
+
+// Matrix::operator+=(const Matrix&)  (OG 0x004a5110, 0x3f; PS2 0x002e3e80) -- element-wise add, row by row,
+// returning *this.
+Matrix &Matrix::operator+=(const Matrix &o)
+{
+    for (int r = 0; r < 3; r++) {
+        m[r * 3 + 0] += o.m[r * 3 + 0];
+        m[r * 3 + 1] += o.m[r * 3 + 1];
+        m[r * 3 + 2] += o.m[r * 3 + 2];
+    }
+    return *this;
+}
+
+// Matrix::Determinant()  (OG 0x004a5250, 0x37; PS2 0x002e4010) -- cofactor expansion along the first row.
+// FLOOR 28.6: VC6 emits the m[1] term first whatever the source order (all 6 term orders and a named-cofactor
+// form compile identically); the OG starts with the m[0] term. Same instructions, different schedule.
+float Matrix::Determinant()
+{
+    return (m[4] * m[8] - m[5] * m[7]) * m[0]
+         + (m[5] * m[6] - m[3] * m[8]) * m[1]
+         + (m[3] * m[7] - m[4] * m[6]) * m[2];
+}
+
+// Matrix::CreateReorientationMatrix(const Vector&, const Vector&)  (OG 0x004a5290, 0x2c; PS2 0x002e4070) --
+// build the rotation taking `from` onto `to` as a quaternion, then convert it into this matrix.
+void Matrix::CreateReorientationMatrix(const Vector &from, const Vector &to)
+{
+    Quaternion q;
+    q.CreateReorientationQuat(from, to);
+    *this = q;
+}
+
+// InitSineTable(float*, int)  (OG 0x004a5e10, 0x48; PS2 InitSineTable__FPfi 0x002e5020) -- fill `count`
+// entries with one full sine period: table[i] = sin(2 * pi * i / count).
+void InitSineTable(float *table, int count)
+{
+    float step = 1.0f / count;
+    for (int i = 0; i < count; i++) {
+        float a = step * (i * 3.14159265f);   // OG: fild i; fmul pi; fmul step -- this association order
+        table[i] = (float)sin(a + a);
+    }
+}

@@ -153,9 +153,11 @@ struct Quaternion {
     void LinearInterpolatation(const Quaternion &from, const Quaternion &to, float t);   // 0x004a5780
     // Both PC 0x004a5500 and PAL 0x002e44f0 return the updated quaternion.
     Quaternion &operator*=(const Quaternion &q);                                        // 0x004a5500
+    // The rotation taking `from` onto `to` (LR2.MAP CreateReorientationQuat__10QuaternionFRC6VectorRC6Vector;
+    // PS2 0x002e4cb0). [declared-only; return type unattested, void here]
+    void CreateReorientationQuat(const Vector &from, const Vector &to);                // 0x004a5b90
     // Attested in maths.cpp and NOT declared here until reconstructed (no PC addresses, no attested
-    // return types): operator=(const cCompressedQuat&) (0x002e4370),
-    // CreateReorientationQuat (0x002e4cb0).
+    // return types): operator=(const cCompressedQuat&) (0x002e4370).
 };
 
 // cCompressedQuat -- a Quaternion packed into one dword (10:10:10:2). PS2 maths.cpp attests
@@ -197,6 +199,10 @@ struct Matrix {
     // LR2.MAP `Invert__6MatrixFR6Matrix (maths.cpp)`; PS2 callers pass the destination as `this`
     // (cExplosionSmokingDebris::Initiate: Invert(local, physics+0x130)). Return type unattested.
     void Invert(Matrix &src);                          // 0x004a5150
+    Matrix &operator+=(const Matrix &o);               // 0x004a5110 (PS2 __apl__6MatrixFRC6Matrix 0x002e3e80)
+    float Determinant();                               // 0x004a5250 (PS2 Determinant__6MatrixFv 0x002e4010)
+    // PS2 CreateReorientationMatrix__6MatrixFRC6VectorRC6Vector 0x002e4070.
+    void CreateReorientationMatrix(const Vector &from, const Vector &to);   // 0x004a5290
 
     // Attested in maths.cpp, not yet reconstructed: operator=(const Quaternion&) (0x002e39f0),
     // GetMatMul (0x002e3bb0), GetMatMulTransposedFirst (0x002e3c30), RotAnglesToMatrix (0x002e3cb0),
@@ -204,5 +210,9 @@ struct Matrix {
     // Determinant (0x002e4010), CreateReorientationMatrix (0x002e4070), TransposedDiagMatMul
     // (0x002e40b0).
 };
+
+// InitSineTable(float*, int) -- LR2.MAP InitSineTable__FPfi (maths.cpp, PS2 0x002e5020): one sine period
+// into `count` floats.
+void InitSineTable(float *table, int count);   // 0x004a5e10
 
 #endif // LR2_MATHS_H

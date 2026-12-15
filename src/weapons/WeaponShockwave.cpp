@@ -248,7 +248,7 @@ void cWeaponShockwave::InitialiseObject()
 // ---------------------------------------------------------------------------------------------------
 // The global sine lookup table. NEW TO THIS TREE — nothing in include/ or src/ referenced these three
 // addresses before. InitSineTable is __cdecl (the call site pushes both args and does `add esp,8`).
-extern "C" void InitSineTable(float *table, int count);   // 0x004a5e10 (PS2 InitSineTable__FPfi)
+// InitSineTable(float*, int) 0x004a5e10 is declared in Maths.h (its definition is in src/maths/Maths.cpp).
 extern float g_sineTable[];                               // 0x00578cc0, 0x100 floats (PS2 `Lut` @0x484f70)
 extern int   g_sineTableInit;                             // 0x005790c0 one-shot guard (PS2 iGpffff9a58)
 

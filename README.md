@@ -27,9 +27,9 @@ Byte-identical: **35.8 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,582 (35.8 %) | 187,836 (17.8 %) |
+| Byte-identical with the original | 2,584 (35.8 %) | 187,952 (17.8 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 669 | 315,968 |
+| Written, not yet byte-identical | 667 | 315,852 |
 | Not yet written | 3,869 | 528,150 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -176,7 +176,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 4/7 | 8.1 % |
 | `src/maths/Bezier.cpp` | 1/1 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 5/28 | 7.0 % |
+| `src/maths/Maths.cpp` | 7/28 | 9.7 % |
 | `src/mech/StomperMech.cpp` | 6/6 | 100.0 % |
 | `src/memory/Memory.cpp` | 12/18 | 35.7 % |
 | `src/menu/Menu.cpp` | 49/59 | 16.2 % |
