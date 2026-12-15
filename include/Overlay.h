@@ -17,6 +17,7 @@
 // signatures (sPoint / cBGRA / cFont) are FORWARD-DECLARED so each consumer keeps its own copy; their
 // own spine unification (sPoint x4, etc.) is a later pass.
 
+#include "Object.h"   // cObject (cOverlayManager base)
 #include "Point.h"   // sPoint (spine value type: float x, y)
 // cBGRA — 4-byte colour. PROMOTED to a real definition 2026-07-21 (was forward-declared, with the owner TU
 // keeping a private copy): cOverlay::SetColour takes it BY CONST REFERENCE (PS2 SetColour__8cOverlayFRC5cBGRA),
@@ -88,9 +89,13 @@ struct cTextString {
     // size and no stack frame changes. Existing bodies address fields through raw-offset macros and
     // generate identical instructions.
     //
-    // vptr is declared EXPLICITLY (this struct declares no virtuals, so MSVC adds none of its own --
-    // declaring a virtual here would insert a second vptr and shift every field by 4).
-    void *vptr;                          // +0x000  slot0 RecalcWidth, slot1 Update(float) [INFERRED-strong]
+    // REAL VIRTUALS since 15.12.2026 (was an explicit `void *vptr` member + a cTextStringVT cast view in
+    // Overlay.cpp). PS2 cTextString::__vt 0x0039b570 is 0x14 = 2 header + 3 slots, and the PC table 0x00535CA0
+    // holds exactly { 0x004b44e0, 0x004b43d0, 0x004b3fd0 } = { CalcStringWidth, Update, Render } in PS2
+    // declaration order -- so the compiler-placed vptr is at +0x000 exactly where the explicit member was.
+    virtual float CalcStringWidth();                 // slot 0  0x004b44e0 (PS2 0x22F990); returns the width (`fld` at ret)
+    virtual void  Update(float dt);                  // slot 1  0x004b43d0 (PS2 0x22F870) -- see the note below
+    virtual void  Render(cTextureBlends &blends);    // slot 2  0x004b3fd0 (PS2 0x22F210) [void inferred]
     unsigned short text[0x100];          // +0x004  the inline widechar string, 0x200 B [CONFIRMED]
     int   stateFlags;                    // +0x204  bit1 = visible [CONFIRMED]
     // +0x208..+0x23b is the widget's OWN COPY of its sTextStringProps: cTextString::ReInitialise 0x004b38c0
@@ -147,7 +152,7 @@ struct cTextString {
     // decorated `Render__11cTextStringFR14cTextureBlends`. PS2 twin 0x0022F210 (0x654). RETURN TYPE
     // IS [inferred] void TODO: EAX holds font products / the loop cursor at the `ret 4` and is never
     // deliberately set, and both callers are statement-level -- do not promote this to int.
-    void  Render(cTextureBlends &blends);               // 0x004b3fd0 (PS2 0x22F210) [void inferred]
+    // (declared virtual at the top of the class, slot 2)
     // 0x004b43d0 -- cTextString vtable SLOT +1 (table 0x00535CA0 + 4; the table has exactly three slots).
     // ORACLE-NAMED LR2.MAP:14350 (`cTextString::Update(float)`, compiland Overlay.cpp); PS2 twin 0x0022f870
     // whose body is 0x120 -- the PC body is 0x103, so 0x120 is NEVER a valid PC size for this row.
@@ -156,10 +161,7 @@ struct cTextString {
     // text-string bank once per frame. EVIDENCE: docs/evidence/overlay/
     // evidence-004b43d0-Update-2026-10-20-goodall-ix.md sections 5.1-5.3 (it also upgrades the [INFERRED-strong]
     // note that used to sit on the `vptr` comment above).
-    // DECLARED-ONLY and DELIBERATELY NON-VIRTUAL: this struct declares no virtuals and spells its vptr as
-    // the explicit `void *vptr` member, so making this one virtual would insert a SECOND vptr and shift every
-    // field by 4. The body is in src/overlay/Overlay.cpp; nothing here changes cTextString's layout.
-    void  Update(float dt);                          // 0x004b43d0 (PS2 0x22F870)
+    // (declared virtual at the top of the class, slot 1; body in src/overlay/Overlay.cpp)
 };
 
 // sOverlayProps — overlay creation properties. PROMOTED here 2026-08-01 from a .cpp-adjacent definition in
@@ -290,8 +292,11 @@ struct sTextStringNode { cTextString *item; sTextStringNode *next; };
 // PS2 owner: Overlay.cpp. LAYOUT (2026-11-30) from this TU's bodies; only extern declarations of
 // gOverlayMgr exist in the tree (no definition), so the members change no storage. +0x0000..+0x70d7 (the
 // overlay bank + node pool) is not reached by any reconstructed body yet and stays padding.
-struct cOverlayManager {
-    char             _pad0[0x70d8];        // +0x00000
+// REBASED onto cObject 15.12.2026 (was `char _pad0[0x70d8]` from +0): PS2 cOverlayManager::__vt 0x0039b590
+// (21 slots) pairs slot-for-slot with PC 0x00535cac -- own overrides at 0 (~, ??_G 0x004b3330), 6 UpdateObject
+// and 20 GetObjectSize; the rest are cObject's. Real ctor (PC 0x004b3??..0x004b3318, ret 4) not yet written.
+struct cOverlayManager : cObject {
+    char             _unk58[0x70d8 - 0x58]; // +0x00058  overlay bank + node pool (not reached by a reconstructed body)
     sOverlayNode    *overlayFree;          // +0x070d8  free list (layer -1)
     sOverlayNode    *overlayLayers[16];    // +0x070dc  per-layer lists (ends 0x711c)
     cTextString      textBank[200];        // +0x0711c  stride 0x254 (UpdateObject); ends 0x242bc
@@ -315,13 +320,13 @@ struct cOverlayManager {
     void RegisterLocalisationManager(cLocalisationStringsManager *m);   // 0x004b3880
     void UnregisterLocalisationManager(cLocalisationStringsManager *m); // 0x004b3890
     void RegisterSpecialCharManager(cSpecialCharManager *m);           // 0x004b38b0
-    int  GetObjectSize();                                              // 0x004b3320 (ret 0x24950)
+    virtual int  GetObjectSize();                                      // slot 20  0x004b3320 (ret 0x24950)
     // 0x004b3370 (vtable slot 6; PS2 UpdateObject__15cOverlayManagerFf 0x0022df00) -- tick every ACTIVE
     // entry in the 200-slot cTextString bank at +0x711c. The bank's stride IS sizeof(cTextString) = 0x254,
     // which is how the element type is known: GetStringHeight/GetStringBounds already reach a float at
     // +0x250, so the class runs to 0x254. The bank sits directly after the overlay free-list head @+0x70d8
     // and the 16 per-layer heads @+0x70dc..+0x711b.
-    int  UpdateObject(float dt);
+    virtual int  UpdateObject(float dt);                               // slot 6
 };
 
 // Layout guards (2026-11-30). Negative array size = the VC6-era static assert; header-only, no code.

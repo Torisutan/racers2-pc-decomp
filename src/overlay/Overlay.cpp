@@ -40,7 +40,7 @@ extern "C" double fabs(double);
 // Slot 1 (+0x4) added 2026-08-13 for cOverlayManager::UpdateObject, which ticks every live text string.
 // EXTENDING this view is byte-neutral for the existing users: appending a second virtual leaves slot 0 at
 // offset 0, so every RecalcWidth() call site emits exactly as before (re-gated to confirm).
-struct cTextStringVT { virtual float RecalcWidth(); virtual void Update(float dt); };
+// (retired 15.12.2026: cTextString now declares its real virtuals CalcStringWidth/Update/Render)
 
 // The raw-offset macros F/FB/FF (cTextString), O/OB/OF (cOverlay) and M (cOverlayManager) were REMOVED
 // 2026-11-30: every field they addressed is now a named member in include/Overlay.h.
@@ -332,7 +332,7 @@ void cTextString::SetPosition(const sPoint &pos, int align)
     // The half is the LITERAL 0.5f (PS2 twin: `* 0.5` inline). Spelled as the extern g_half52f408 it was an
     // ~85% "FP-stack floor": VC6 orders x87 operands differently for a named global than for a __real
     // constant. The literal pools to the same 0x0052f408 (reloc-addend verified).
-    float w = ((cTextStringVT *)this)->RecalcWidth();
+    float w = CalcStringWidth();
     cachedWidth = w;
     int flags = styleFlags;
     if (flags & 1)
@@ -397,7 +397,7 @@ void cTextString::SetScale(float scale)
         styleFlags &= ~8;
     else
         styleFlags |= 8;
-    cachedWidth = ((cTextStringVT *)this)->RecalcWidth();
+    cachedWidth = CalcStringWidth();
 }
 
 // cTextString::GetScale() const — OG FUN_004b3ea0. Style flag 8 => explicit scale @+0x230, else default.
@@ -475,7 +475,7 @@ int cOverlayManager::UpdateObject(float dt)
     int i = 0;
     do {
         if ((unsigned int)e->stateFlags & 1)
-            ((cTextStringVT *)e)->Update(dt);
+            e->Update(dt);
         e++;
         i++;
     } while (i < 200);
