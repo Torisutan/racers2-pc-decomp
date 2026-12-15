@@ -720,6 +720,48 @@ struct sFragMotion {
     float px, py, pz;   // +0x10 .. +0x18
 };
 
+// cExplosionHotFragments::RenderDirectly(void*)  (OG 0x004716e0, 0x1d9; PS2 0x002ec270) -- draw every hot
+// fragment in one particle batch. Brightness envelope over the burst: the first quarter of `life` fades a
+// steady glow out while the shimmer fades in; up to 65% only the shimmer shows; the last 35% fades it out.
+// Sixteen tints step the shimmer phase by 2pi/16 from `fade`; fragment i takes tint i & 15.
+void cExplosionHotFragments::RenderDirectly(void *)
+{
+    float phase = fade;
+    float glowScale, shimmer, glow;
+    float rise = life * 0.25f;
+    if (rise > age) {
+        glowScale = 1.0f;
+        shimmer = age / rise;
+        glow = 1.0f - shimmer;
+    } else {
+        float hold = life * 0.65f;
+        if (hold > age) {
+            glow = 0.0f;
+            shimmer = 1.0f;
+        } else {
+            float k = (age - hold) / (life * 0.35f);
+            glowScale = 0.0f;
+            shimmer = 1.0f - k;
+            glow = k;
+        }
+    }
+    glow = glow * glowScale;
+    cBGRA tints[16];
+    for (int i = 0; i < 16; i++) {
+        tints[i] = m_colour;
+        tints[i] *= ((float)sin(phase) * 0.5f + g_half52f408) * shimmer + glow;   // the pooled 0.5 on the add stops VC6 factoring to (sin + 1) * 0.5
+        phase = (PI + PI) * 0.0625f + phase;
+    }
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
+    cParticle **p = particles;
+    gpRenderer->SetupParticleRendering((*p)->m_tex.handle, (*p)->m_mode, ((*p)->m_f38), ((*p)->m_size));
+    for (int j = 0; j < count; j++, p++) {
+        (*p)->m_tint = tints[j & 15];
+        gpRenderer->RenderParticle(**p);
+    }
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
+}
+
 // cExplosionHotFragments::Update()  (OG 0x004714d0, 0xf3; vtable slot 1) -- age the burst; when it
 // outlives its lifetime free every particle and report dead, otherwise integrate each particle and
 // advance the fade. Returns 0 when the effect is finished, 1 while it is live.
@@ -758,10 +800,10 @@ int cExplosionHotFragments::Update()
     age = t;
     if (t >= life) {
         int i = 0;
-        void **p = particles;
+        cParticle **p = particles;
         if (count > 0) {
             do {
-                gParticleManager.FreeParticle((cParticle *)*p);
+                gParticleManager.FreeParticle(*p);
                 *p = 0;
                 i++;
                 p++;
@@ -772,7 +814,7 @@ int cExplosionHotFragments::Update()
     }
 
     int j = 0;
-    void **q = particles;
+    cParticle **q = particles;
     if (count > 0) {
         do {
             sFragMotion *m = (sFragMotion *)*q;
@@ -799,7 +841,7 @@ int cExplosionHotFragments::Update()
 void cExplosionHotFragments::Initialise()
 {
     int i = 0;
-    void **p = particles;
+    cParticle **p = particles;
     if (count > 0) {
         do {
             *p = 0;
@@ -815,10 +857,10 @@ void cExplosionHotFragments::Initialise()
 void cExplosionHotFragments::Reinitialise()
 {
     int i = 0;
-    void **p = particles;
+    cParticle **p = particles;
     if (count > 0) {
         do {
-            gParticleManager.FreeParticle((cParticle *)*p);
+            gParticleManager.FreeParticle(*p);
             *p = 0;
             i++;
             p++;
@@ -1036,6 +1078,56 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // whole-struct assignment, so it is modelled as a struct rather than five separate stores.
 
 // cExplosionSmokingDebris::SetupParticleTexture(cParticle*)  OG 0x00472b70 size 0x104; oracle
+// cExplosionSmokingDebris::GetNewParticle()  (OG 0x00472900, 0x26e; PS2 0x002edf70) -- claim a free slot and a
+// pool particle, scatter it around the debris object (+-0.4 when textured, +-0.3 otherwise), give it a slow
+// random rise, a random 1..255 fade start, and point it at its atlas cell.
+cParticle *cExplosionSmokingDebris::GetNewParticle()
+{
+    int i;
+    for (i = 0; i < 110; i++) {
+        if (particles[i] == 0)
+            break;
+    }
+    if (i == 110)
+        return 0;
+    cParticle *p = gParticleManager.GetParticle();
+    if (p == 0)
+        return 0;
+    particles[i] = p;
+
+    Vector off;
+    if (m_animStep != 0) {
+        cRandomWrapper *rw = cRandomWrapper::GetRandomWrapper();
+        float y = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.8f - 0.4f;
+        float x = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.8f - 0.4f;
+        off = Vector(x, y, rw->a1.rand() * 0.8f - 0.4f);
+        p->m_f38 = p->m_f3c = 1.0f;
+    } else {
+        cRandomWrapper *rw = cRandomWrapper::GetRandomWrapper();
+        float y = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.6f - 0.3f;
+        float x = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.6f - 0.3f;
+        off = Vector(x, y, rw->a1.rand() * 0.6f - 0.3f);
+        p->m_f38 = p->m_f3c = 0.25f;
+    }
+    off += *m_debris->GetPosition();
+    cBGRA black;
+    black.b = 0;
+    black.g = 0;
+    black.r = 0;
+    black.a = 0;
+    p->m_pos = off;
+    p->m_tint = black;
+    p->m_size = 0.5f;
+    p->m_mode = (eTransparencyType)4;
+    p->m_vel = Vector(0.0f, -cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(0.03f), 0.0f);
+    p->m_age = 0;
+    p->m_live = FloatToInt(cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(127.0f) + 128.0f);
+    p->m_frame = 0;
+    p->m_visible = m_animStep;
+    SetupParticleTexture(p);
+    return p;
+}
+
 // SetupParticleTexture__23cExplosionSmokingDebrisFP9cParticle. Point one particle at the right cell of
 // the debris atlas.
 //

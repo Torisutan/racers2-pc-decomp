@@ -229,7 +229,7 @@ struct cExplosionFireball : cExplosionRenderer {
 // folds to cExplosionFireball::Shutdown (0x4718c0), so it is not a distinct target.
 struct cExplosionHotFragments : cExplosionRenderer {
     cExplosionHotFragments() {}
-    void *particles[1000]; // +0x08 .. +0xfa8
+    cParticle *particles[1000]; // +0x08 .. +0xfa8
     int   count;           // +0xfa8  live particle count
     // UNATTESTED NAMES, read only by Update (0x004714d0) -- the roles come from that body: +0xfb8 is
     // bumped by 1.0f every tick and compared against +0xfbc, and +0xfc0 accumulates +0xfc4.
@@ -238,7 +238,7 @@ struct cExplosionHotFragments : cExplosionRenderer {
     float life;            // +0xfbc
     float fade;            // +0xfc0
     float fadeRate;        // +0xfc4
-    int fieldfc8;          // +0xfc8 [inferred], pool stride 0xfcc (PC Initialise 0x00473250)
+    cBGRA m_colour;        // +0xfc8  base tint for every fragment (RenderDirectly 0x004716e0); pool stride 0xfcc
 
     void Initialise();     // 0x00471450  zero the first `count` particle slots, count = 0
     void Reinitialise();   // 0x00471480  FreeParticle each of the first `count`, zero it, count = 0
@@ -349,6 +349,7 @@ struct cExplosionSmokingDebris : cExplosionRenderer {
     void ToggleDebrisObject(int on);   // 0x00472c80 (thiscall) [inferred]
     virtual void Render();                     // 0x00472490 (vtable slot 2) -- submit the debris render object
     virtual void RenderDirectly(void *ctx);    // 0x004724d0 (PS2 RenderDirectly__23cExplosionSmokingDebrisFPv 0x002ed870)
+    cParticle *GetNewParticle();       // 0x00472900 (PS2 GetNewParticle__23cExplosionSmokingDebrisFv)
     void SetupParticleTexture(cParticle *p); // 0x00472b70 (PS2 SetupParticleTexture__23cExplosionSmokingDebrisFP9cParticle)
     // 0x004725d0 [declared-only] — arm this element: position, model and the fixed burst parameters.
     // Signature is the PS2 oracle's: Initiate__23cExplosionSmokingDebrisFRC6VectorP6cModelfiiff.

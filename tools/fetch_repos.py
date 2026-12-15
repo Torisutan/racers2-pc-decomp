@@ -29,7 +29,7 @@ CONFLICTS = os.path.join(ROOT, "scratch", "fetch_conflicts")
 REPOS = [
     ("mirror", os.environ.get("LR2_MIRROR", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp")),
      ("src/", "include/", "tools/", "docs/evidence/_db/dump/", "docs/evidence/_audit/strict_exempt.json")),
-    ("ai", os.environ.get("LR2_AI_REPO", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp-ai")), ("docs/ai/", "AGENTS.md", ".claude/agents/", "tools/mirror_templates/")),
+    ("ai", os.environ.get("LR2_AI_REPO", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "racers2-pc-decomp-ai")), ("docs/ai/", "AGENTS.md", ".claude/agents/", "tools/mirror_templates/", "docs/reference/psdk-feb2003/")),
 ]
 # tools/mirror_templates/ (README/LICENSE/.gitignore/workflow source of the public mirror) is NOT in the mirror's
 # tools/ (publish_mirror lays it out at the mirror's root), so it travels via the private AI repo; without it a

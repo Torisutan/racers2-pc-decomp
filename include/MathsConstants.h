@@ -5,6 +5,9 @@
 // in its start-up code. Header and constant names [inferred].
 #include "Maths.h"   // PI
 
-const float gTwoPi = PI + PI;
+// [inferred] name in ATD's style: plain-named file-local header constants (LR2.MAP NoName / MF_IntoRunTime,
+// 67x "(object,local)") and ALL-CAPS constants (PI, SLIZER_PARTICLE_COLOUR). NOT gTwoPi: that is the one real
+// global at 0x006e4e7c (scPartitioner.cpp), and sharing its name bound all 31 copies to it in reloc_target_check.
+const float TWO_PI = PI + PI;
 
 #endif
