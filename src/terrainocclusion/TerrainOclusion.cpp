@@ -57,9 +57,12 @@ cOcclusionDeterminer::~cOcclusionDeterminer()
 
 // cOcclusionGridInfo (PS2 SetupCornersWithIncrement__18cOcclusionGridInfoFP6Vectorf): one grid cell's
 // record. cOcclusionDeterminer::grids[0] is an array of them -- both binaries index it `* 0x20` -- and
-// SetupCornersWithIncrement seeds `out` with the cell's eight local-space corners. Fields not yet mapped.
+// SetupCornersWithIncrement seeds `out` with the cell's eight local-space corners. Field names [inferred].
 struct cOcclusionGridInfo {
-    char m_data[0x20];                                         // record contents, unread by modelled code
+    Vector m_center;         // +0x00
+    float  m_radius;         // +0x0c
+    Vector m_halfExtent;     // +0x10
+    int    m_state;          // +0x1c
     void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 [declared-only]
 };
 
@@ -68,10 +71,10 @@ struct cOcclusionGridInfo {
 // ground ray is clear the cell is visible unless every viewing corner is behind all of its polygons.
 int cOcclusionDeterminer::CreateStaticInformation2(cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ)
 {
-    cOcclusionGridInfo *viewer = &grids[0][(viewZ << m_rowShift) + viewX];
-    cOcclusionGridInfo *target = &grids[0][(gz << m_rowShift) + gx];
     Vector viewerCorners[8];
     Vector targetCorners[8];
+    cOcclusionGridInfo *viewer = &grids[0][(viewZ << m_rowShift) + viewX];
+    cOcclusionGridInfo *target = &grids[0][(gz << m_rowShift) + gx];
     viewer->SetupCornersWithIncrement(viewerCorners, m_viewerIncrement);
     target->SetupCornersWithIncrement(targetCorners, m_cellIncrement);
     float t;

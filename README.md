@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **18.3 %** of game code bytes `#####.........................`  
+Byte-identical: **18.3 %** of game code bytes `######........................`  
 Byte-identical: **39.2 %** of game functions `############..................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,826 (39.2 %) | 193,215 (18.3 %) |
+| Byte-identical with the original | 2,828 (39.2 %) | 193,888 (18.3 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 656 | 313,927 |
-| Not yet written | 3,638 | 524,812 |
+| Written, not yet byte-identical | 655 | 313,450 |
+| Not yet written | 3,637 | 524,616 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 4/5 | 64.0 % |
-| `src/ai/AISystem.cpp` | 44/53 | 36.6 % |
+| `src/ai/AISystem.cpp` | 45/54 | 38.3 % |
 | `src/ai/BergAI.cpp` | 16/16 | 100.0 % |
 | `src/ai/CarAI.cpp` | 17/39 | 9.3 % |
 | `src/ai/MechAI.cpp` | 17/18 | 70.0 % |
@@ -260,7 +260,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainCollision.cpp` | 5/9 | 15.3 % |
 | `src/terrain/TerrainEditor.cpp` | 2/2 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 15/35 | 8.0 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 5/25 | 5.5 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 6/25 | 9.2 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 18/21 | 25.5 % |
 | `src/textures/Textures.cpp` | 28/31 | 58.4 % |

@@ -36,7 +36,7 @@ struct cOcclusionDeterminer {
     // Per-level grid-info arrays; grids[0] is indexed as cOcclusionGridInfo records (stride 0x20). Sixteen
     // slots: +0xa8 is NOT a seventeenth pointer but the z-shift both binaries read as a shift count.
     cOcclusionGridInfo *grids[16];     // +0x68..+0xa7 (grids[0..count-1] freed by the dtor)
-    int    m_rowShift;                 // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
+    unsigned int m_rowShift;           // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
     void  *bufac;                      // +0xac  buffer (unconditional free)
     sOcclusionResultTable *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910
     int    unknownb4;                     // +0xb4, not read by this consumer
