@@ -57,14 +57,9 @@ struct sInitCinematicEvent {
     sInitCinematicEvent();                        // 0x00480440
 };
 
-// The 23-dword (92-byte) constant blob at 0x0056fa28 that cCinematicEvent's ctor REP MOVSDs into this+0x10.
-// [inferred: the default-initialised state of the embedded shot record; only the copy is observed.]
-struct sCineBlk23 { int a[23]; };
-// NAME ATTESTED 2026-07-31 (was the repo-local `g_cinematicEventDefaults`): the PS2 twin of
-// cCinematicDirectorImp::SelectObjectBoundShot renders this object as
-// `m_ClearShot__18cCinematicOperator`, i.e. the STATIC data member cCinematicOperator::m_ClearShot.
-// It is the 23-dword cleared-shot template every new shot is initialised from.
-struct cCinematicOperatorStatics { static sCineBlk23 m_ClearShot; };   // 0x0056fa28
+// The cleared-shot template cCinematicEvent's ctor copies into this+0x10 is the real static member
+// cCinematicOperator::m_ClearShot (sCinematicShot, 0x0056fa28; CinematicOperator.h). The former sCineBlk23 /
+// cCinematicOperatorStatics view was retired 15.12.2026.
 
 // Event vtables (PC .rdata; compiler-generated ??_7<class>@@6B@, listed for reference only):
 //   cScriptedEvent          0x0053335c  base

@@ -1532,6 +1532,8 @@
 [4572624, "src/camera/CinematicOperator.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-10T01:33:42", null]
 [4572656, "src/camera/CinematicOperator.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-10T01:33:51", null]
 [4572672, "src/camera/CinematicOperator.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-10T01:33:48", null]
+[4572704, "src/camera/CinematicOperator.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-15T15:03:53", null]
+[4572720, "src/camera/CinematicOperator.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-15T15:03:54", null]
 [4573744, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/camera/CinematicOperator.cpp:321 char *t = (char *)this;"]
 [4573744, "src/camera/CinematicOperator.cpp", "base", null, null, 97.0, 100.0, "NEAR-OK", "accept_near", "2026-12-06T11:45:42", "NEAR-OK policy 27.11.2026: skel 97.0 regnorm 97.0 cf 100.0 changed 2/33 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4573744, "src/camera/CinematicOperator.cpp", "base", null, null, 97.0, 100.0, "NEAR-OK", "accept_near", "2026-12-07T14:50:39", "NEAR-OK policy 27.11.2026: skel 97.0 regnorm 97.0 cf 100.0 changed 2/33 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]

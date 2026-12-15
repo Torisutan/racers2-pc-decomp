@@ -61,7 +61,8 @@ extern "C" void *memcpy(void *dst, const void *src, unsigned int n);
 // `cCinematicOperator::m_ClearShot` (attested) (0x17 == 23 == the "Blk23" in that name). This TU used to declare
 // it locally as `const int g_viewportShotTemplate[0x17]`, which -- different name AND different type,
 // including the const -- made it a second symbol. Collapsed onto the header canonical 2026-07-30.
-#include "ScriptedEvents.h"   // sCineBlk23 + cCinematicOperatorStatics::m_ClearShot @0x0056fa28
+#include "ScriptedEvents.h"
+#include "CinematicOperator.h"   // cCinematicOperator::m_ClearShot @0x0056fa28 (sCinematicShot)
 
 extern cDirShotPool *g_dirShotPool;              // 0x0056fb34 (cached m_imp->m_shotPool)
 
@@ -86,7 +87,7 @@ void cCinematicDirector::SetViewportState(int viewport, int state)
         p->m_fov = 100.0f;
         if ((*q & 4) != 4)
             *q |= 4;
-        memcpy(&p->m_shot, &cCinematicOperatorStatics::m_ClearShot, 0x17 * 4);
+        p->m_shot = cCinematicOperator::m_ClearShot;
         p->m_shot.type = 0;
         p->m_cut = 1;
     }
@@ -188,7 +189,7 @@ void cCinematicDirectorImp::SelectObjectBoundShot(int viewport)
 {
     sCinematicShot *shot = &m_viewports[viewport].m_shot;
     if (shot->type != 4) {
-        memcpy(shot, &cCinematicOperatorStatics::m_ClearShot, 0x17 * 4);
+        *shot = cCinematicOperator::m_ClearShot;
         shot->object = m_shotPtrs[0]->target;
         shot->type = 4;
         shot->zoomType = 1;

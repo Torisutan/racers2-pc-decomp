@@ -311,7 +311,7 @@ sInitCinematicEvent::sInitCinematicEvent()
 // unrolls the 23-dword copy into ~46 instructions where x86 uses one REP MOVSD.
 cCinematicEvent::cCinematicEvent(sInitCinematicEvent &init)
     : cScriptedEvent(0x1, *(sInitScriptedEvent *)&init),   // f0/f4 share sInitScriptedEvent's layout
-      m_shot(*(const sCinematicShot *)&cCinematicOperatorStatics::m_ClearShot),
+      m_shot(cCinematicOperator::m_ClearShot),
       m_objectRef((cObject *)init.f14), m_targetRef((cObject *)init.f18),
       m_ownsCameraSpline(0), m_ownsTarget(0)
 {

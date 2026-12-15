@@ -29,6 +29,7 @@ extern float g_two52f8a4;   // 0x0052f8a4 (= 2.0f); the shot-timer bump in Updat
 Vector cCinematicOperator::WORLD_FORWARD_VECTOR(0.0f, 0.0f, 1.0f);   // 0x0056fb18
 Vector cCinematicOperator::WORLD_RIGHT_VECTOR(1.0f, 0.0f, 0.0f);     // 0x0056fa90
 Vector cCinematicOperator::WORLD_UP_VECTOR(0.0f, 1.0f, 0.0f);        // 0x0056fb28
+sCinematicShot cCinematicOperator::m_ClearShot;                       // 0x0056fa28 (load-time init 0x0045c630)
 
 // sCinematicShot::sCinematicShot()  (PS2 __ct__14sCinematicShotFv @0x27a0b0 / PC 0x45c660). Field-init ctor:
 // mode=10, f38=16.0f, rest zeroed; +0x04 and +0x10 deliberately left uninitialised (the PS2 body skips them).
