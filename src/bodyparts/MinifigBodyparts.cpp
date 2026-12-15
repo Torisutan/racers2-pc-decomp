@@ -2,6 +2,8 @@
 // PS2 oracle: Minifig Bodyparts.cpp. See include/Bodyparts.h for layout/anchors. Backend: base.
 
 #include "Bodyparts.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // cBodypartManager::GetObjectSize()  (OG 0x00407f30, 6B) — sizeof cBodypartManager (vtable slot). PS2 twin
 // cBodypartManager::GetObjectSize @0x28dc40. `mov eax,imm; ret` is opt/backend-invariant.

@@ -10,6 +10,8 @@
 #include "RaceData.h"      // game mode / track offsets
 #include "PoolConstants.h"
 #include <math.h>
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 void operator delete(void* p);                  // 0x004a41b0
 

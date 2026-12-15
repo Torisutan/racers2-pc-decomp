@@ -1,6 +1,7 @@
 // Clouds.cpp — cClouds object-registry factory. PS2 twin Clouds.cpp. Backend base.
 
 #include "Clouds.h"
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

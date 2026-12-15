@@ -129,6 +129,9 @@ KeyValuePair JibberTokens[] = {       // 0x00547fb0
 // cEventList view -- ValueForKey is a __thiscall member whose body ignores `this` (it scans the
 // file-scope cEventList::m_Keyword). Modelled as a member so call sites thread `this` through ecx as the OG does.
 #include "EventList.h"   // cEventList spine (this TU defines ValueForKey)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 // cEventList::ValueForKey  (OG FUN_0047cb60, PS2 cEventList::ValueForKey @0x2dde30, 0xa8 bytes).
 // Select the keyword table for `token_type`, linear-scan for cEventList::m_Keyword, return its id or INVALID_KEY.

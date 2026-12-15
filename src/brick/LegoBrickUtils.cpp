@@ -13,6 +13,7 @@
 #include "BrickBuilder.h"
 #include "LegoBrickUtils.h"   // cLegoBrickUtils::DestroyALegoBrick
 #include "LegoBricks.h"       // cLegoBrickObject (virtual ShutDownObject slot 7, virtual dtor slot 0)
+#include "MathsConstants.h"
 
 // cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject*)  (OG 0x004042a0, 0x1a bytes; __cdecl) — shut the brick
 // down (vtable slot 7) then delete it (virtual dtor via `delete`, i.e. ??_G with 1). The unconditional ShutDownObject

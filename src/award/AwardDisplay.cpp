@@ -1,6 +1,8 @@
 // Award Display.cpp - cAwardDisplay. PS2 twin Award Display.cpp / cAwardDisplay. Backend base.
 
 #include "AwardDisplay.h"
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
 
 // cAwardDisplay::GetObjectSize()  (OG 0x004391b0; PS2 cAwardDisplay::GetObjectSize) -- the object size.
 int cAwardDisplay::GetObjectSize()

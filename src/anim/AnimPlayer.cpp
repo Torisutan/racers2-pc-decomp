@@ -8,6 +8,7 @@
 
 #include "AnimMaster.h"     // cAnimPlayer (the one header type; PS2 cAnimPlayer, size 0x34)
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys 0x004a3ed0 / GetMemoryHigh 0x004a4050 / FreeMemory 0x004a4150
+#include "MathsConstants.h"
 
 // TODO cAnimPlayer::cAnimPlayer(int) (OG FUN_004f6840, 87B): control-flow 100%, but UNFINISHED -- OG allocates
 // a zeroed 3-dword stack local (`sub esp` + 3x `mov [esp+#],eax`) that is not an arg to either call and whose

@@ -1,5 +1,6 @@
 #include "ScMesh.h"
 #include "ScSphere.h"
+#include "MathsConstants.h"
 
 // PC 0x004fb3e0, PAL 0x002615c0.
 int scMesh::RayIntersect(const Vector &origin, const Vector &direction,

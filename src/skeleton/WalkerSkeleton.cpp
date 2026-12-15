@@ -2,6 +2,9 @@
 
 #include "WalkerSkeleton.h"
 #include "AnimMaster.h"   // cAnimMaster::m_elems (ProcessFootsteps)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 struct sSkelBase { void Ctor(sInitSkeleton *init); };   // 0x004c1ee0 shared base ctor (thiscall)
 extern int cWalkerSkeleton_vt;   // 0x00531e78 primary vtable

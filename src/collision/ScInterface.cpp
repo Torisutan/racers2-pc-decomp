@@ -27,6 +27,7 @@
 
 #include "CollisionSystem.h"
 #include "MobilePhysics.h"
+#include "MathsConstants.h"
 
 ciCollisionSystem *pCollisionSystem;   // OG 0x00679e34
 

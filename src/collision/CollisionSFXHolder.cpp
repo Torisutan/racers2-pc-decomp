@@ -4,6 +4,8 @@
 #include "Maths.h"
 #include "SoundEffect.h"
 #include "SoundInterface.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // cCollisionSFXManager::GetObjectSize()  (OG 0x0043ca00; PS2 cCollisionSFXManager::GetObjectSize) -- the object size.
 int cCollisionSFXManager::GetObjectSize()

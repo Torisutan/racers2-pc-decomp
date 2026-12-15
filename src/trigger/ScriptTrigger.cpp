@@ -3,6 +3,9 @@
 #include "ScriptTrigger.h"
 #include "EventList.h"             // cEventList::Activate + the on-enter list's +0xad8 continuation-script id
 #include "ScriptTriggerManager.h"  // cTriggerManager::Instance() + the current racer @manager+0x5c
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

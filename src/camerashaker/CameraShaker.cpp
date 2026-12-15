@@ -1,6 +1,8 @@
 // Camera Shaker.cpp (LR2.MAP).
 
 #include "CameraShaker.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // PAL 0x002eb260 and 0x002eb270. Both owner calls reach the shared return at PC 0x00479030.
 void cEffectCameraShaker::Initialise()

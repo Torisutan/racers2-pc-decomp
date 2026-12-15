@@ -9,6 +9,8 @@
 // so they are __thiscall members even though neither body ever touches `this`.
 
 #include "GameControl.h"
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
 
 struct sShieldLink {
     cRenderObject *obj;

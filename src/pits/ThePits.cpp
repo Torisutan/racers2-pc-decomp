@@ -1,5 +1,7 @@
 // The Pits.cpp - cThePits. PS2 twin The Pits.cpp / cThePits. Backend base.
 #include "LegoBricks.h"   // cGeneralStatic::RealDtor 0x004a3db0 (the real base dtor body)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 #include "ThePits.h"
 

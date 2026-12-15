@@ -44,6 +44,18 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "fmemcpy-asm-helper"'],
         },
     },
+    {
+        "id": "fmemset-asm-helper",
+        "date": "15.12.2026 (\"fmemset: yes, same rules as fmemcpy\")",
+        "ruling": "fmemset (LR2.MAP fmemset__FPvii, multidef header inline) keeps its inline-asm body: byte spread "
+                  "over a dword, then `shr ecx,2 / jecxz / rep stosd / and ecx,3 / jz / rep stosb`. Third approved "
+                  "asm exception, same rules as fmemcpy. fmemclear is NOT covered.",
+        "pins": {
+            "include/FMemset.h": ["__asm", "jecxz", "rep   stosd", "rep   stosb"],
+            "tools/audit_no_asm_raw.py": ["'include/FMemset.h':"],
+            "tools/user_rulings.py": ['"id": "fmemset-asm-helper"'],
+        },
+    },
 ]
 
 

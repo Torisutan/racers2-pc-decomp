@@ -41,6 +41,7 @@
 
 #include "Maths.h"           // Vector
 #include "CollisionSystem.h" // scOBox (scSphere is forward-declared there, defined below)
+#include "MathsConstants.h"
 
 extern "C" double sqrt(double x);   // CRT; MSVC /O2 folds this to a bare FSQRT, as in cHUD::UpdateSpeedo
 

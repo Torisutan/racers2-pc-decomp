@@ -2,6 +2,7 @@
 
 #include "UniqueBlocks.h"    // cBrickCollisionData (spine) + cLegoUniqueBlocks owner
 #include "MemorySystem.h"    // cMemorySystem::GetMemorySys()->GetMemoryHigh (the 140000-byte grid pool alloc)
+#include "MathsConstants.h"
 
 // cBrickCollisionData::cBrickCollisionData(cLegoUniqueBlocks*)  (OG 0x004034e0, 0x28 bytes; PS2 0x002d3670) —
 // store the owning unique-block, then allocate the 140000-byte voxel-flag grid from the high heap. Written as a

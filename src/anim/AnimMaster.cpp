@@ -2,6 +2,7 @@
 
 #include "AnimMaster.h"
 #include "Skeleton.h"     // cSkeleton -- the owner's m_skelFlags / m_animBufSize (skeleton spine 27.11.2026)
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // 0x004a4190
 

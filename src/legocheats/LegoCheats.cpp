@@ -1,6 +1,8 @@
 // Lego Cheats.cpp — cLegoCheatDetector. PS2 twin Lego Cheats.cpp / cLegoCheatDetector. Backend base.
 
 #include "LegoCheats.h"
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
 
 // cLegoCheatDetector::StoreButtonPress(int button, int player)  (OG 0x00417700, 0x86; PS2
 // StoreButtonPress__18cLegoCheatDetectorFii) -- advance the circular button-press history and record the press.

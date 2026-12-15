@@ -4,6 +4,9 @@
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
 #include "NetworkControl.h"
 #include "PlayerName.h"   // sPlayerName — the 20-byte payload BroadcastMyName sends
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 // cNetworkControl::GetObjectSize()  (OG 0x00493680, 6B) — sizeof cNetworkControl (vtable slot). PS2 twin
 // cNetworkControl::GetObjectSize @0x305df0. `mov eax,imm; ret` is opt/backend-invariant.

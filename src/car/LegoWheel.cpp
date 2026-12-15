@@ -4,6 +4,8 @@
 #include "Wheel.h"   // base cWheel::InitialiseObject (0x004cc940)
 #include "Car.h"
 #include <math.h>
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
 extern int g_tick549bb8;         // 0x00549bb8 PAL cAtomPhysics::UniqueFrameID

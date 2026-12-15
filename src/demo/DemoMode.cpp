@@ -2,6 +2,8 @@
 
 #include "DemoMode.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
 
 // The attract-mode demo playlist. ORACLE-NAMED: LR2.MAP `Demos (object,global) found in Demo Mode.cpp`,
 // `.data` 0x28 = 40 bytes = 5 records of 2 dwords -- which is what StartDemoRace's rolling counter @+0x5c

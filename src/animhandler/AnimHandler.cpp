@@ -3,6 +3,7 @@
 
 #include "AnimHandler.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->FreeMemory (FreeAnim frees the anim data)
+#include "MathsConstants.h"
 
 // The singleton's global state (counter @0x006e4e98, handler ptr @0x006e4e9c) now lives in
 // include/AnimHandler.h, so src/anim/AnimMaster.cpp reaches the SAME two symbols through the header

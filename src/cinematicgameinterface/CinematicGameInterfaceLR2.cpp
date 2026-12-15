@@ -11,6 +11,9 @@
 
 #include "CinematicGameInterface.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 // cCinematicGameInterfaceLR2::GetNumViewports()  (OG 0x0045c360, 0x10 bytes; PS2 0x279dc0) — 2 viewports in
 // split-screen (race state table flag @*((int *)gpRaceData) == 1), otherwise 1. The OG compiles the ternary to

@@ -7,6 +7,8 @@
 //   int m_tail(read) @+0x84 | int m_lock(reentrancy guard) @+0x88.
 
 #include "NetworkHelper.h"   // cKeyboardBuffer / cChatHandler / cPacketTracker (promoted 27.11.2026)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
 
 extern "C" void *memset(void *dst, int c, unsigned int n);
 

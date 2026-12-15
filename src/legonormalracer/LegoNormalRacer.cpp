@@ -8,6 +8,9 @@
 #include "Camera.h"    // cCamera::m_target (+0x180) -- the racer camera @+0xa8
 #include "LegoWeapon.h"   // cLegoWeapon::m_kind (+0x180)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 // 0x005544a4 is ONE object; this TU's `cWeaponsManager` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.

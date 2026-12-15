@@ -3,6 +3,7 @@
 
 #include "CollisionSystem.h"    // cCollisionSystem::FreeMemory (0x4b9890, static), cCollisionShell
 #include "FMemcpy.h"           // fmemcpy -- the three variable-length copies Write inlines (PS2 0x335de0 inlines its loops)
+#include "MathsConstants.h"
 
 // scChilds::scChilds() (OG 0x004fa5e0, PS2 0x00335ce0)
 scChilds::scChilds()

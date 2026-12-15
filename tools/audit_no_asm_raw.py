@@ -46,6 +46,7 @@ VENDORED = re.compile(r'(^|/)(src/crt|src/vendor[^/]*)(/|$)|ogg|vorbis', re.I)
 APPROVED_ASM = {
     'include/FloatToInt.h': '06.12.2026 user OK: LR2.MAP FloatToInt__Ff multidef header inline (fld/fistp)',
     'include/FMemcpy.h': '07.12.2026 user OK: LR2.MAP fmemcpy__FPvPCvi multidef header inline (jecxz-guarded rep movsd/movsb)',
+    'include/FMemset.h': '15.12.2026 user OK: LR2.MAP fmemset__FPvii multidef header inline (jecxz-guarded rep stosd/stosb)',
 }
 
 

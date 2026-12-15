@@ -10,6 +10,8 @@
 #include "WalkerSkeleton.h"   // cWalkerSkeleton -- the passengers held in m_pickups (+0x1e4 anim, +0x2e8 seed)
 #include "LegoBricks.h"       // cGeneralStatic -- the drop-off markers in m_targets
 #include "LegoNormalRacer.h"  // cLegoNormalRacer::m_car -- the taxi (racer +0x1f8)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // [inferred] the passenger's transform node (skeleton+0x58), reaching the four slots
 // PutThePassengerByTheStopSign needs.

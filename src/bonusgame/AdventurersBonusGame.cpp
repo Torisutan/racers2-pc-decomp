@@ -4,6 +4,8 @@
 
 #include "BonusGames.h"
 #include "BonusGamePickups.h"   // cBonusPickup::IgnoreRacerCollision 0x00496430
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // The barrel HUD indicator LoadTextures() opens is homed in src/data/StringConstants.cpp. The TEXT
 // matters at runtime: this file used to pass "Game Data\HUD\Bonus Games\PC\barrel1.tga", and the

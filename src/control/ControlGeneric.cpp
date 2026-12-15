@@ -7,6 +7,7 @@
 #include "File.h"
 #include "ControlData.h"
 #include "NetworkControl.h"
+#include "MathsConstants.h"
 
 // cController(int deviceId)  (OG FUN_004b7b80, 0x004b7b80, 0x9c bytes; PS2 cController::cController(int))
 // Init state, seed 14 default mappings {3,0,1,0,6,0}, then (for a real device) alloc the 64KB

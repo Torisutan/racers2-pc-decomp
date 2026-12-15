@@ -1,6 +1,8 @@
 // Lego Terrain.cpp — cLegoTerrain object-registry factory. PS2 twin Lego Terrain.cpp. Backend base.
 
 #include "LegoTerrain.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

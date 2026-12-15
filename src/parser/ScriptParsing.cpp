@@ -16,6 +16,8 @@ extern void *operator new(unsigned int size);
 
 #include "File.h"           // cFile (the script file), FileAccessType
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemory/FreeMemory
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // --- cAsciiParser token API (defined in Ascii Parser.cpp / cAsciiParser::GetNextString) ---
 #include "AsciiParser.h"   // cAsciiParser spine (GetNextString)

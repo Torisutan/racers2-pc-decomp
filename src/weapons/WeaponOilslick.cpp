@@ -2,6 +2,8 @@
 
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "WeaponOilslick.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // cWeaponOilslick::GetObjectSize()  (OG 0x004889e0; PS2 cWeaponOilslick::GetObjectSize) -- the object size.
 int cWeaponOilslick::GetObjectSize()

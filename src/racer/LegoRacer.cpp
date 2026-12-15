@@ -13,6 +13,9 @@
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon (0x490130) + g_weaponsManager @0x5544a4
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — RemoveSounds
 #include "LegoWeapon.h"       // cLegoWeapon::m_kind (+0x180) -- GetCinematicInterestRating / IsStealthy
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 // The AI supervisor (declared-only): reachable via cLegoRacer+0x88.
 #include "AISystem.h"   // cAISupervisor spine (SetAIObjectSleeping/ChangeRegisteredObject)
