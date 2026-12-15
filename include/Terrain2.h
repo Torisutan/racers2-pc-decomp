@@ -153,6 +153,8 @@ struct cTerrain2 : cObject, cAtomPhysics {
     // Fill `out` with the four corner Vectors of grid cell (gx, gz); returns 0 when the cell is out of
     // range or its far corner is flagged as a hole.
     int   GetCornerPoints(int gx, int gz, struct Vector *out);   // 0x004c3f40 (PS2 0x310110)
+    // Non-zero when the ground blocks the line from `from` to `to`; `t` is the fraction to test up to.
+    int   RayOccluded(const Vector &from, const Vector &to, float &t, Vector &hit, Vector &normal); // 0x004d6160 (PS2 0x30ffd0)
     int   DataFileExists();                       // FUN_004cc7b0  (PS2 0x30C280)
     void  GetVertexPos(int gx, int gz, unsigned short h, Vector &out); // FUN_004ca630 (PS2 0x309300)
     Vector GetPmin() const;                       // FUN_004c4140  (PS2 0x310430)  [Terrain Collision.cpp]

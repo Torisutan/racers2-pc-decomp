@@ -15,6 +15,7 @@
 // addressed under src/terrainocclusion/goldens/. Renaming either would cost real edits to fix nothing.
 
 #include "TerrainOcclusion.h"
+#include "Terrain2.h"
 #include "File.h"
 #include "MathsConstants.h"
 
@@ -61,6 +62,56 @@ struct cOcclusionGridInfo {
     char m_data[0x20];                                         // record contents, unread by modelled code
     void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 [declared-only]
 };
+
+// cOcclusionDeterminer::CreateStaticInformation2(cTerrain2&,int,int,int,int)  (OG 0x004d5310, 0x1dd bytes)
+// Tests rays between the top corners of the two cells, first raised and then at ground level. When one
+// ground ray is clear the cell is visible unless every viewing corner is behind all of its polygons.
+int cOcclusionDeterminer::CreateStaticInformation2(cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ)
+{
+    cOcclusionGridInfo *viewer = &grids[0][(viewZ << m_rowShift) + viewX];
+    cOcclusionGridInfo *target = &grids[0][(gz << m_rowShift) + gx];
+    Vector viewerCorners[8];
+    Vector targetCorners[8];
+    viewer->SetupCornersWithIncrement(viewerCorners, m_viewerIncrement);
+    target->SetupCornersWithIncrement(targetCorners, m_cellIncrement);
+    float t;
+    Vector hit;
+    Vector normal;
+    int from;
+    for (from = 4; from < 8; from++) {
+        int to;
+        for (to = 4; to < 8; to++) {
+            t = 1.0f;
+            if (!terrain.RayOccluded(viewerCorners[from], targetCorners[to], t, hit, normal))
+                break;
+        }
+        if (to < 8)
+            break;
+    }
+    if (from == 8)
+        return kOcclusionHidden;
+
+    target->SetupCornersWithIncrement(targetCorners, 0.001f);
+    for (from = 4; from < 8; from++) {
+        for (int to = 4; to < 8; to++) {
+            t = 1.0f;
+            if (!terrain.RayOccluded(viewerCorners[from], targetCorners[to], t, hit, normal))
+                goto groundVisible;
+        }
+    }
+    return kOcclusionGroundHidden;
+
+groundVisible:
+    int polygons;
+    GetPolygons(terrain, gx, gz, polygons);
+    for (int polygon = 0; polygon < polygons; polygon++) {
+        for (int corner = 0; corner < 8; corner++) {
+            if (!IsPolygonBackFacing(polygon, viewerCorners[corner]))
+                return kOcclusionVisible;
+        }
+    }
+    return kOcclusionGroundHidden;
+}
 
 // cOcclusionDeterminer::GetWorldGridCoordinates(int, int, Vector*)  (OG 0x004d5c30, 0x96; PS2
 // GetWorldGridCoordinates__20cOcclusionDeterminerFiiP6Vector 0x30fa50) -- body-confirmed.

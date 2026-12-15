@@ -19,6 +19,12 @@ struct sOcclusionResultTable {
 };
 
 // cOcclusionDeterminer — the terrain occlusion state. Only the fields the destructor frees are mapped.
+// The two-bit visibility states. Names [inferred].
+enum eOcclusionState {
+    kOcclusionVisible      = 0,   // the cell's ground can be seen
+    kOcclusionGroundHidden = 1,   // only what stands on it can be seen
+    kOcclusionHidden       = 2    // nothing can be seen
+};
 struct cOcclusionGridInfo;        // 0x20-byte per-cell record (Terrain Oclusion.cpp)
 struct cOcclusionDeterminer {
     char   pad00[0x10];
@@ -30,7 +36,7 @@ struct cOcclusionDeterminer {
     // Per-level grid-info arrays; grids[0] is indexed as cOcclusionGridInfo records (stride 0x20). Sixteen
     // slots: +0xa8 is NOT a seventeenth pointer but the z-shift both binaries read as a shift count.
     cOcclusionGridInfo *grids[16];     // +0x68..+0xa7 (grids[0..count-1] freed by the dtor)
-    unsigned int m_rowShift;           // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
+    int    m_rowShift;                 // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
     void  *bufac;                      // +0xac  buffer (unconditional free)
     sOcclusionResultTable *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910
     int    unknownb4;                     // +0xb4, not read by this consumer
@@ -38,7 +44,7 @@ struct cOcclusionDeterminer {
     char   padbc[0xc0 - 0xbc];
     int    count;                      // +0xc0  live grid count
     int    m_visibilityBytes;          // +0xc4  size of m_visibilityData [inferred]
-    char   padc8[0xcc - 0xc8];
+    float  m_viewerIncrement;          // +0xc8  raises the viewing cell's top corners [inferred]
     float  m_cellIncrement;            // +0xcc  passed to SetupCornersWithIncrement
     int    m_width;                    // +0xd0  cells along x [inferred]
     int    m_depth;                    // +0xd4  cells along z [inferred]
@@ -54,6 +60,10 @@ struct cOcclusionDeterminer {
     // Point the determiner at the camera being made current. Named by the PS2 twin of cCamera::Use
     // (SetViewpoint__20cOcclusionDeterminerFR7cCamera); thiscall, one pushed arg. [declared-only]
     void SetViewpoint(struct cCamera &cam);   // 0x004d3a60
+    // Returns how cell (gx, gz) looks from cell (viewX, viewZ): an eOcclusionState.
+    int  CreateStaticInformation2(struct cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ); // 0x004d5310
+    void GetPolygons(struct cTerrain2 &terrain, int gx, int gz, int &count);  // 0x004d54f0
+    int  IsPolygonBackFacing(int polygon, Vector &point);                     // 0x004d5720
     void SaveInformation(char *fileName);     // 0x004d5e50
     int  LoadInformation(char *fileName);     // 0x004d5f30
     // Fill `out` with the eight world-space corners of grid (gx, gz). [PS2 0x30fa50]

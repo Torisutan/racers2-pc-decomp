@@ -1241,6 +1241,38 @@ void cAISupervisor::GetAverageCurve(cAISection **sec, int *idx, const Vector &po
     dir = sum;
 }
 
+// PC 0x004b6a60, PS2 IsPointInFront__13cAISupervisorFP10cAISectioniP10cAISectioniii. Is (sec, idx) ahead of
+// (fromSec, fromIdx)? Same section: compare the nodes. Directly linked: the link list decides. Otherwise the
+// side with the shorter walk wins; `flag` decides when neither side reaches it.
+int cAISupervisor::IsPointInFront(cAISection *fromSec, int fromIdx, cAISection *sec, int idx,
+                                  int backwards, int flag)
+{
+    if (m_i58 <= 2)
+        return 1;
+    if (fromSec == sec)
+        return idx >= fromIdx;
+
+    int id = sec->m_id;
+    int side = -1;
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (fromSec->m_links[i] == id)
+            side = 0;
+    }
+    for (i = 0; i < 8; i++) {
+        if (fromSec->m_links2[i] == id)
+            side = 1;
+    }
+    if (side != -1)
+        return side == 0;
+
+    int forward = RecurseIPIFForward(fromSec, sec, 0);
+    int backward = RecurseIPIFBackward(fromSec, sec, 0);
+    if (forward == 9 && backward == forward)
+        return flag == 0;
+    return forward <= backward;
+}
+
 // cAISupervisor::RecurseIPIFForward(cAISection*, cAISection*, int)  (OG 0x004b6b30, 0x82; PS2 0x2c4af0) -- does `cur`
 // list `target` among its forward links? Then the answer is `depth`. Otherwise search depth-first through the
 // forward links (ids are 1-based, 0 = empty slot), giving up (9) five levels down.

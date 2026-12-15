@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **18.2 %** of game code bytes `#####.........................`  
-Byte-identical: **38.7 %** of game functions `############..................`
+Byte-identical: **18.3 %** of game code bytes `#####.........................`  
+Byte-identical: **39.2 %** of game functions `############..................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,789 (38.7 %) | 192,652 (18.2 %) |
+| Byte-identical with the original | 2,826 (39.2 %) | 193,215 (18.3 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 657 | 313,987 |
-| Not yet written | 3,674 | 525,315 |
+| Written, not yet byte-identical | 656 | 313,927 |
+| Not yet written | 3,638 | 524,812 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -52,7 +52,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/anim/AnimPlayer.cpp` | 4/5 | 11.1 % |
 | `src/animhandler/AnimHandler.cpp` | 6/6 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 5/5 | 100.0 % |
-| `src/award/GoldenBrick.cpp` | 6/8 | 27.9 % |
+| `src/award/GoldenBrick.cpp` | 18/20 | 35.5 % |
 | `src/battle/BattleControl.cpp` | 20/22 | 63.2 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 9/9 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 6/6 | 100.0 % |
@@ -60,7 +60,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamePickups.cpp` | 18/19 | 84.3 % |
 | `src/bonusgame/BonusGamesCommon.cpp` | 24/34 | 48.0 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
-| `src/bonusgame/BonusVortex.cpp` | 8/10 | 35.6 % |
+| `src/bonusgame/BonusVortex.cpp` | 15/17 | 39.2 % |
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
 | `src/bonusgame/CCBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |
@@ -104,7 +104,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShape.cpp` | 3/7 | 10.5 % |
 | `src/collision/ScShell.cpp` | 8/10 | 31.7 % |
 | `src/collision/ScSphere.cpp` | 2/4 | 29.7 % |
-| `src/collision/ScTerrain.cpp` | 8/8 | 100.0 % |
+| `src/collision/ScTerrain.cpp` | 9/9 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 4/7 | 8.9 % |
 | `src/control/ControlGeneric.cpp` | 16/25 | 19.5 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
@@ -246,7 +246,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/WalkerSkeleton.cpp` | 6/6 | 100.0 % |
 | `src/skinprocess/SkinProcess.cpp` | 2/4 | 32.2 % |
 | `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
-| `src/snow/Snow.cpp` | 11/12 | 93.7 % |
+| `src/snow/Snow.cpp` | 12/12 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |
@@ -281,7 +281,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waterfalls/Waterfalls.cpp` | 15/18 | 41.5 % |
 | `src/waveforms/Waveforms.cpp` | 12/13 | 91.1 % |
 | `src/weapons/LegoWeapons.cpp` | 10/10 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 8/10 | 46.0 % |
+| `src/weapons/WeaponBloodhound.cpp` | 24/26 | 55.3 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 10/12 | 41.2 % |
 | `src/weapons/WeaponIcespikes.cpp` | 6/9 | 9.4 % |
 | `src/weapons/WeaponNemesis.cpp` | 5/6 | 9.4 % |
