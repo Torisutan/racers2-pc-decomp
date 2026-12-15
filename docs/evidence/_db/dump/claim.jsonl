@@ -230,7 +230,6 @@
 ["src/loadworld/LoadWorld.cpp\r", "lead", null, "2026-12-15T18:33:43", "2026-12-15T21:03:43"]
 ["src/magnatrack/MagnaTrack.cpp\r", "lead", null, "2026-12-15T18:33:46", "2026-12-15T21:03:46"]
 ["src/materialanimators/MaterialAnimators.cpp\r", "lead", null, "2026-12-15T18:33:50", "2026-12-15T21:03:50"]
-["src/maths/Maths.cpp", "lead", null, "2026-12-15T18:19:34", "2026-12-15T20:49:34"]
 ["src/mech/StomperMech.cpp\r", "lead", null, "2026-12-15T18:33:53", "2026-12-15T21:03:53"]
 ["src/menu/Menu.cpp\r", "lead", null, "2026-12-15T18:33:57", "2026-12-15T21:03:57"]
 ["src/menu_box/MenuBox.cpp\r", "lead", null, "2026-12-15T18:34:00", "2026-12-15T21:04:00"]
@@ -317,5 +316,4 @@
 ["src/weapons/WeaponShockwave.cpp\r", "lead", null, "2026-12-15T18:38:56", "2026-12-15T21:08:56"]
 ["src/weapons/WeaponSlizer.cpp\r", "lead", null, "2026-12-15T18:38:59", "2026-12-15T21:08:59"]
 ["src/weapons/WeaponStealth.cpp\r", "lead", null, "2026-12-15T18:39:08", "2026-12-15T21:09:08"]
-["src/weapons/WeaponThunderBall.cpp", "lead", null, "2026-12-15T18:39:12", "2026-12-15T21:09:12"]
 ["src/weapons/WeaponsManager.cpp\r", "lead", null, "2026-12-15T18:39:03", "2026-12-15T21:09:03"]
