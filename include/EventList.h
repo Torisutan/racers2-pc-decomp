@@ -134,6 +134,8 @@ struct cEventList : cObject {
     void GetVector(float *out);               // FUN_0047d040 [inferred]
     int  GetActor();                  // FUN_0047d070 [inferred]
     float GetNextEventTime(float t, int type) const; // 0x0047d0b0 (PS2 0x2dbdb0) scan events for first of `type` past `t`
+    void  PushEvents(float from, float by);           // 0x00480210 (PS2 0x2d83f0) [declared-only]
+    void  StretchEvents(float start, float oldEnd, float newEnd);  // 0x00480270 (PS2 0x2d8470) [declared-only]
     void __NewEvent(void *ev);                 // FUN_0047ccd0 [inferred; inlined on PS2]
     void KeywordYesNo();                     // FUN_0047dcf0 (PS2 0x2DD590)
     void KeywordSparkyMenu();                // FUN_0047e0e0 (PS2 0x2DDDC0)

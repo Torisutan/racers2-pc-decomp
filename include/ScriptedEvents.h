@@ -2,6 +2,7 @@
 #define LR2_SCRIPTEDEVENTS_H
 
 #include "Maths.h"   // Vector in sInitCinematicEvent
+#include "String24.h" // cTextBoxEvent::m_text
 
 // Scripted Events.cpp — the cScriptedEvent Command-pattern hierarchy (~24 event subclasses each with a
 // small ctor(sInit&) + tiny virtual Execute()/Stretch). PS2 oracle: Scripted Events.cpp. PC cluster
@@ -144,9 +145,10 @@ struct cScriptedEvent {
 
 struct cTextBoxEvent : cScriptedEvent {          // type 0x2
     int   m_npcType;    // +0x10  -1 -> 0x3d in Execute
-    sBlk6 m_text;       // +0x14  a String24 by value (24-byte REP MOVSD from init+0xc)
-    float m_duration;   // +0x2c
+    String24 m_text;    // +0x14  the localisation key (24-byte REP MOVSD from init+0xc)
+    float m_duration;   // +0x2c  <0 = run until the next text-box event
     cTextBoxEvent(sInitScriptedEvent &init);   // 0x00480880
+    void Initialise();                         // 0x004808d0 (PS2 0x2d8d20)  slot 1
     void Execute();                            // 0x004809b0
 };
 struct cAnimationEvent : cScriptedEvent {        // type 0x3

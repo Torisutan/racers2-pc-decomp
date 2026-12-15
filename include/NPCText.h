@@ -14,6 +14,10 @@
 #include "String24.h"    // StartNPCText(const String24&) param
 
 struct cTextBoxManager;      // the text-box pool manager (TextBox.h)
+
+// mywcslen(unsigned short*) -- LR2.MAP-named free helper (NPC Text.cpp, PS2 0x00277a40; PC 0x0045fe80):
+// the wide-string length. Defined in src/npctext/NPCText.cpp.
+extern "C" int mywcslen(unsigned short *s);
 struct cTextBox;             // one dialogue box          (TextBox.h)
 struct sInitNPCTextManager;  // ctor init descriptor
 

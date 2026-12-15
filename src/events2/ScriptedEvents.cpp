@@ -30,6 +30,9 @@ extern void *operator new(unsigned int size);   // 0x004a4190 engine op-new wrap
 // alloc (cCinematicSpline::m_flag, which that class's ctor zeroes). Collapsed 2026-07-30.
 #include "CinematicSpline.h"   // cCinematicSpline::SetSpline 0x0045dc40 (0x30-byte object, m_flag @+0x10)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "TextBox.h"       // cTextBoxManager::GetDefaultTextBoxCharTime (0x00439060)
+#include "StringTable.h"   // gStringTable (cLocalisationStringsManager*, 0x00679b70)
+#include "Localisation.h"  // cLocalisationStringsManager::GetString (0x004b7910)
 
 // --- ctors: real cScriptedEvent hierarchy (30.11.2026). The compiler emits the base vptr store (kept when
 // own fields follow, dead-store-eliminated when there are none) and the final vptr store; the field/vptr
@@ -66,7 +69,7 @@ cRenderSleepEvent::cRenderSleepEvent(sInitScriptedEvent &init)
 // cTextBoxEvent::cTextBoxEvent  (OG 0x00480880, type 0x2) — base blob, +0x10, then a 6-dword REP MOVSD
 // (init+0xc -> this+0x14) and a trailing field (+0x2c = init+0x24).
 cTextBoxEvent::cTextBoxEvent(sInitScriptedEvent &init)
-    : cScriptedEvent(0x2, init), m_npcType(init.f8), m_text(*(sBlk6 *)&init.fc),
+    : cScriptedEvent(0x2, init), m_npcType(init.f8), m_text(*(String24 *)&init.fc),
       m_duration(*(float *)&init.f24) {}
 
 // cAnimationEvent::cAnimationEvent  (OG 0x004809e0, type 0x3) — as cTextBoxEvent but two trailing fields
@@ -165,6 +168,27 @@ void cAnimationEvent::Stretch(float s)
 void cExpressionEvent::Stretch(float s)
 {
     m_blend = s * m_blend;
+}
+
+// cTextBoxEvent::Initialise()  (OG 0x004808d0, 0xda; PS2 0x2d8d20) -- slot 1. A negative duration means "until
+// the next text-box event": resolve it. Then make sure the box stays up long enough to type the whole
+// localised string (length x the default per-character time, plus half a second of slack); if it does
+// not, push every later event back by the difference and stretch the ones inside this box's window.
+void cTextBoxEvent::Initialise()
+{
+    if (m_duration < 0.0f)
+        m_duration = m_list->GetNextEventTime(m_time, 2) - m_duration;
+    cLocalisationStringsManager *strings = gStringTable;
+    float charTime = gTheGameManager.m_textBoxMgr->GetDefaultTextBoxCharTime();
+    unsigned short *text;
+    strings->GetString(m_text, text);
+    float needed = mywcslen(text) * charTime;
+    if (m_duration - 0.5f < needed) {
+        float duration = needed + 0.5f;
+        m_list->PushEvents(m_time + m_duration, duration - m_duration);
+        m_list->StretchEvents(m_time, m_time + m_duration, m_time + duration);
+        m_duration = duration;
+    }
 }
 
 // cTextBoxEvent::Execute()  (OG 0x004809b0, 0x27 bytes; PS2 0x002d8e20, 52 bytes) — default the NPC-type
