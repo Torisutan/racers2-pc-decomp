@@ -5,6 +5,7 @@
 #include "RenderObject.h"   // cRenderObject::SetPosition 0x004a9d90 + m_model / m_fadeAmount
 #include "Models.h"         // cModel (m_detailLevels / m_detailCount, RenderDirectly 0x004a7510) + cDetailLevel
 #include "RenderGroup.h"    // cRenderGroup (0x3c stride, draw flags f6)
+#include "MathsConstants.h"
 
 
 // cLegoBrickObject::Render()  (OG 0x00403bf0, 0x113 -- pc_size CORRECTED in 28k from a wrong 0x15d;
@@ -254,23 +255,6 @@ cLegoBrickObject::~cLegoBrickObject()
 }
 #pragma auto_inline(on)
 
-
-// File-scope constant initialiser (OG 0x00403880, 0xf bytes) -- fld [0x0052f308] / fadd st(0),st(0) /
-// fstp [0x005538bc] / ret. 0x0052f308 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x005538bc. `fadd st(0),st(0)` is x + x, never x * 2.0f; the PC
-// cannot fold it because pi is an extern const.
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-// ⚠ THE CONTAINMENT ARGUMENT WAS WEAKENED AT t1240 and is NOT re-asserted here. It used to
-// read "settled by CONTAINMENT: this sits between cLegoBrickObject::GetModelPointer (0x004037e0)
-// and cLegoBrickObject::cLegoBrickObject (0x00403890), both byte-DONE rows of this file."
-// GetModelPointer is Brick Modifier.cpp's (LR2.MAP, and include/LegoBricks.h has said so all
-// along) and moved to src/brick/BrickModifier.cpp at t1240, so the LOWER bound is now a body of
-// a DIFFERENT compiland and the bracket no longer closes. This initialiser stays here on the
-// UPPER bound alone -- adjacency, not containment -- and it has no oracle owner of its own.
-extern float g_pi52f308;
-extern float g_twopi5538bc;
-
-void InitConst5538bc() { g_twopi5538bc = g_pi52f308 + g_pi52f308; }
 
 // ⭐ MOVED HERE FROM src/brick/BrickBuilder.cpp AT t1240: 0x00403d50 sits in the middle of this
 // compiland's run (0x00403890..0x00403fa0) with a byte-DONE Lego Bricks.cpp row on either side

@@ -18,6 +18,7 @@
 // ---- Controller sub-object array elements (constructed by the derived ctor's two member arrays) ----
 // arr[32] @0xbc is cInputFormat[32] (include/InputManager.h): stride 0xe4 == sizeof(cInputFormat), and the
 // element ctor the loop calls is cInputFormat::cInputFormat() 0x004ec670.
+#include "FMemset.h"   // fmemset -- the engine's fast fill
 #include "InputManager.h"
 // arr2[32] @0x1d3c, stride 0x1c, element ctor FUN_004edbf0 (zeros + one 1.0f field). Class name [inferred].
 struct cControllerElement2 {
@@ -92,31 +93,7 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
     g_lastHR = diDevice->SetCooperativeLevel((HWND)gHwnd, 5);
     CheckHR(diDevice, g_lastHR, s_diSetCoopLevel);
 
-    // Hand-written generic inline-asm zero-fill (the game's memset macro, broadcast variant,
-    // size 0x2c). dst homed at [ebp-8]; reproduces the OG frame-forcing generic clear.
-    __asm {
-        mov edx, 0x2c
-        mov ecx, 0
-        and ecx, 0ffh
-        mov eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        mov ecx, edx
-        mov edi, dst
-        shr ecx, 2
-        jecxz zd
-        rep stosd
-    zd:
-        mov ecx, edx
-        and ecx, 3
-        jz  zb
-        rep stosb
-    zb:
-    }
+    fmemset(dst, 0, sizeof(*dst));
     dst->dwSize = 0x2c;
     g_lastHR = diDevice->GetCapabilities(dst);
     CheckHR(diDevice, g_lastHR, s_diGetCapabilities);

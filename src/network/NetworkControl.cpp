@@ -3,6 +3,7 @@
 
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
 #include "NetworkControl.h"
+#include "FMemset.h"   // fmemset -- the engine's fast fill
 #include "PlayerName.h"   // sPlayerName — the 20-byte payload BroadcastMyName sends
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
@@ -107,24 +108,14 @@ void cNetworkControl::UpdateServerList()
 }
 
 // cNetworkControl::ClearNetPlayerData()  (OG 0x004936d0, 0x6e bytes) — reset all 8 player records.
-// REIMPLEMENTED FLOOR (CF 66.7%, all backends): memset-lowering form. The OG inlines the clear as MSVC6's
-// GENERAL memset template (byte-replicate the 0 fill via `and ecx,0ffh; shl/or x3`, then
-// `shr ecx,2; jecxz; rep stosd; and ecx,3; jz; rep stosb`) with the record pointer spilled to [ebp-4] and
-// held in ESI across the clear. Ours is STRICTLY better-optimised: 0x334==205*4 exactly, so our memset folds
-// to `mov ecx,205; xor eax,eax; rep stosd` (no branches, no spill). Functionally exact; the OG's branchy
-// runtime-size template is not steerable from source (MSVC6 constant-folds our size). Not blessed.
 void cNetworkControl::ClearNetPlayerData()
 {
-    sNetPlayer* rec = m_players;
-    int k = 8;
-    do {
-        memset(rec, 0, sizeof(sNetPlayer));
-        rec->m_id = -1;
-        rec->m_finished = 0;
-        rec->m_deathTime = -1;
-        rec++;
-        k--;
-    } while (k != 0);
+    for (int i = 0; i < 8; i++) {
+        fmemset(&m_players[i], 0, sizeof(sNetPlayer));
+        m_players[i].m_id = -1;
+        m_players[i].m_finished = 0;
+        m_players[i].m_deathTime = -1;
+    }
 }
 
 // cNetworkControl::StartClient()  (OG 0x004938f0, 0x3a bytes) — LAN session state machine: kick the net

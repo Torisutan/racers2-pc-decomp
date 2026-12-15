@@ -5,6 +5,7 @@
 #include "MobilePhysics.h"
 #include "CollisionSystem.h"
 #include "Object.h"   // cObject::m_objControl -- the contacted body owner's control word
+#include "MathsConstants.h"
 
 // PC 0x004cdb00, PAL 0x002127e0. Lift each contact through its attachment chain.
 void cPassiveForceObject::SetupContactPoints(cCollisionInfo *info)
@@ -176,26 +177,3 @@ void cReactiveForceObject::GetWorldForceToProduceAccelerationInDirection(Vector 
     out.y = f * dir.y;
     out.z = f * dir.z;
 }
-
-// File-scope constant initialiser (OG 0x004cd7b0, 0xf bytes) -- fld [0x005368cc] / fadd st(0),st(0) /
-// fstp [0x0067b6b0] / ret. 0x005368cc was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067b6b0. `fadd st(0),st(0)` is x + x, never x * 2.0f; VC6 cannot
-// fold it because pi is an extern const. Same construction as InitConst67a3cc in
-// src/particles/Particles.cpp and InitConst67bc74 in src/render/Rendering.cpp, both byte-DONE.
-//
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-//
-// TU ATTRIBUTION: this sits exactly on a TU boundary (the row before is src/car/Wheel.cpp, the row
-// after is this file), so CONTAINMENT does not settle it. It is placed here by the AFTER-SIDE rule,
-// which the three initialisers already banked all obey -- gCarTwoPi 0x004c77c0 (before: Shadows.cpp,
-// after+owner: Car.cpp), gTerrain2TwoPi 0x004c8170 (before: Car.cpp, owner: TerrainGeneric.cpp),
-// gWheelTwoPi 0x004cc810 (before: TerrainGeneric.cpp, owner: Wheel.cpp). Each TU emits its 2*PI
-// initialiser FIRST, so the initialiser lands at the head of that TU's text contribution.
-//
-// Written as a NAMED function rather than a file-scope global on purpose: the global form makes MSVC
-// emit a `$E<n>` thunk whose number shifts every time the TU gains another global, which has already
-// broken one golden and armed a second collision. A named function has a stable mangled label.
-extern float g_pi5368cc;
-extern float g_twopi67b6b0;
-
-void InitConst67b6b0() { g_twopi67b6b0 = g_pi5368cc + g_pi5368cc; }

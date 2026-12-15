@@ -2,6 +2,7 @@
 
 #include "Wheel.h"
 #include "Car.h"
+#include "MathsConstants.h"
 
 extern "C" double sin(double);
 extern "C" double cos(double);
@@ -12,21 +13,6 @@ extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
 #include "Maths.h"   // Vector (the +0x240/+0x268 fields are Vector value-type assignments)
 #include "CollisionSystem.h"   // cCollisionInfo::flags (PreventCollisionImpulse) + the engine operator
                                // new (OG 0x004a4190) and placement new, formerly declared locally here
-
-// File-scope 2*PI global with a DYNAMIC initializer (OG 0x004cc810, 0xf bytes:
-// `fld <pi>; fadd st,st; fstp <gWheelTwoPi>`). Same construction as gSplineSkeletonTwoPi in
-// src/splineskeleton/SplineSkeleton.cpp (0x004d6af0, byte-matched): `PI` being an extern const is what
-// forces the doubling to run at load time instead of folding to a literal.
-//
-// DEFINED HERE, BEFORE gRegisterWheel, TO PRESERVE THE OG'S INITIALISER ORDER: the image runs this one
-// at 0x004cc810 and the cRegisterWheel initialiser at 0x004cd730, and MSVC numbers the `$E` thunks by
-// definition order within the object file.
-//
-// The OG loads its pi from 0x00536804 -- this TU's OWN copy of the constant (it reads 0x40490fdb) --
-// not the copy Maths.h declares; the emitted instruction is identical either way because the operand is
-// a masked reloc, so the spine PI is reused rather than inventing a second symbol. The name is
-// [inferred]: LR2.MAP does not name the object. Destination 0x0067b6ac.
-float gWheelTwoPi = PI + PI;   // 0x0067b6ac
 
 // PC 0x004cca50, PAL 0x00221e40.
 cCar *cWheel::GetpCar()

@@ -6,6 +6,7 @@
 // +0x15c/160 grid dims, +0x16c min height, +0x170 max height.
 
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
+#include "MathsConstants.h"
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split; this TU owns GetPmin/GetPmax)
 #include "scFileRead.h"  // scTerrain and its embedded scMesh
@@ -402,27 +403,3 @@ int cTerrain2::GetCornerPoints(int gx, int gz, Vector *out)
     out[3].y = (float)h11->height * m_scale.y;
     return ~h11->flags & 1;
 }
-
-// File-scope constant initialiser (OG 0x004c3f30, 0xf bytes) -- fld [0x005365e0] / fadd st(0),st(0) /
-// fstp [0x0067a684] / ret. 0x005365e0 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067a684. `fadd st(0),st(0)` is x + x, never x * 2.0f; VC6 cannot
-// fold it because pi is an extern const. Tenth instance of the shape (Particles.cpp, Rendering.cpp,
-// BaseForceObjects.cpp, LapTimer.cpp, Skeleton.cpp and four file-scope-global forms all byte-matched).
-//
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-//
-// TU ATTRIBUTION: this sits ON a TU boundary (the row before is src/fonts/Fonts.cpp), so containment
-// settles nothing. Placed here by the AFTER-SIDE rule under its 0x10-proximity guard: the next rowed
-// function is 0x004c3f40, exactly 0x10 later -- this 0xf body plus its single 0x90 pad runs straight
-// into it -- so this initialiser is the head of TerrainCollision.cpp's text. An inference from
-// consistent cases, not an attested fact.
-//
-// NOTE this TU is a DIFFERENT object file from TerrainGeneric.cpp, which owns its own 2*PI at
-// 0x004c8170; one such global per TU, so the two do not conflict.
-//
-// Written as a NAMED function, not a file-scope global: the global form emits a `$E<n>` thunk whose
-// number shifts when the TU gains another global. A named function has a stable mangled label.
-extern float g_pi5365e0;
-extern float g_twopi67a684;
-
-void InitConst67a684() { g_twopi67a684 = g_pi5365e0 + g_pi5365e0; }

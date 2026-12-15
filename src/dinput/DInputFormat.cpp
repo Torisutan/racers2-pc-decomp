@@ -10,6 +10,7 @@
 //
 // The rounding is the dev inline FloatToInt (include/FloatToInt.h): round-to-nearest fld/fistp.
 #include "FloatToInt.h"
+#include "FMemset.h"   // fmemset -- the engine's fast fill
 #include <dinput.h>   // DIEFFECT (the buffers are force-feedback effect parameter blocks)
 
 // ---- Curve builder (OG FUN_00473140, 0x00473140, 3B; [inferred]) ----
@@ -237,29 +238,7 @@ char *BuildScaledFormat(int kind, float p2, float p3)
         gScaledObj2[2] = 1;
         gScaledObj2[1] = 1;
         gScaledObj2[0] = 1;
-        __asm {
-            mov edx, 0x10
-            mov ecx, 0
-            and ecx, 0ffh
-            mov eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            mov ecx, edx
-            mov edi, gScaledObj
-            shr ecx, 2
-            jecxz zd2
-            rep stosd
-        zd2:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb2
-            rep stosb
-        zb2:
-        }
+        fmemset(gScaledObj, 0, 0x10);
         gScaledObj[3] = 0;
         gScaledObj[0] = 0;
         gScaledObj[1] = 0;
@@ -336,29 +315,7 @@ char *BuildDualFormat(int kind, float p2, float p3, float p4)
         gDualObj3[2] = 1;
         gDualObj3[1] = 1;
         gDualObj3[0] = 1;
-        __asm {
-            mov edx, 0x10
-            mov ecx, 0
-            and ecx, 0ffh
-            mov eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            mov ecx, edx
-            mov edi, gDualObj
-            shr ecx, 2
-            jecxz zd2
-            rep stosd
-        zd2:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb2
-            rep stosb
-        zb2:
-        }
+        fmemset(gDualObj, 0, 0x10);
         gDualObj[3] = 0;
         gDualObj[0] = 0;
         gDualObj[1] = 0;
@@ -539,29 +496,7 @@ char *BuildRelFormat(int kind, float p2, float p3)
         gRelBuf->rgdwAxes = (DWORD *)&gFmtSpec;
         gRelBuf->cAxes = 0;
         gRelBuf->rglDirection = (LONG *)gRelObj3;
-        __asm {
-            mov edx, 0x14
-            mov ecx, 0
-            and ecx, 0ffh
-            mov eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            shl ecx, 8
-            or  eax, ecx
-            mov ecx, edx
-            mov edi, gRelObj2
-            shr ecx, 2
-            jecxz zd2
-            rep stosd
-        zd2:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb2
-            rep stosb
-        zb2:
-        }
+        fmemset(gRelObj2, 0, 0x14);
         gRelObj2[0] = 0x14;
         gRelObj2[1] = 10000;
         gRelObj2[2] = 100000;

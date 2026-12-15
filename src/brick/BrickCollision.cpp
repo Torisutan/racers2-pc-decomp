@@ -64,7 +64,7 @@ int cBrickCollisionData::GetVoxelFlags(int block, int rot, const sBCDGridVector 
     dims = m_headers[block]->dims;
     sBCDGridVector out;
     RotateGridCoords(dims, out, pos, 4 - rot);
-    return ((unsigned char)out.y * (unsigned char)dims.z + (unsigned char)out.z) * (unsigned char)dims.x
+    return (out.y * dims.z + out.z) * dims.x
          + (int)m_voxels[block]
-         + (unsigned char)out.x;
+         + out.x;
 }

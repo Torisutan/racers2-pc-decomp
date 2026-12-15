@@ -8,6 +8,7 @@
 #include "CollisionSystem.h"    // cCollisionObject; cCollisionSystem::Delete (0x4b9870, static)
 #include "PartitionerInfo.h"    // scPartitionerInfo::Disable (0x4fb690), embedded @cCollisionObject+0x3c
 #include "Maths.h"              // Vector / Matrix — the transform cCollisionObject::Update stores
+#include "MathsConstants.h"
 
 extern void operator delete(void *p);   // 0x004a41b0 engine op-delete
 
@@ -442,28 +443,6 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     }
     m_isRay = 1;
 }
-
-// File-scope constant initialiser (OG 0x004d78a0, 0xf bytes) -- fld [0x00536b94] / fadd st(0),st(0) /
-// fstp [0x0067bb60] / ret. 0x00536b94 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067bb60. `fadd st(0),st(0)` is x + x, never x * 2.0f; VC6 cannot
-// fold it because pi is an extern const. Thirteenth instance of the shape.
-//
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-//
-// TU ATTRIBUTION: this sits ON a TU boundary (the row before is src/spinner/cSpinner.cpp), so containment
-// settles nothing. Placed here by the AFTER-SIDE rule under its 0x10-proximity guard, checked BOTH ways:
-// the next rowed function is 0x004d78b0, exactly 0x10 later (this 0xf body plus its single 0x90 pad runs
-// straight into it), AND no other unrowed member of the family resolves to that same next-row. One 2*PI
-// per TU: none is claimed for this src -- note src/collision holds TWELVE translation units and none of
-// them owns one yet, which is why that check is per-SOURCE-FILE and not per-directory. An inference from
-// consistent cases, not an attested fact.
-//
-// Written as a NAMED function, not a file-scope global: the global form emits a `$E<n>` thunk whose
-// number shifts when the TU gains another global. A named function has a stable mangled label.
-extern float g_pi536b94;
-extern float g_twopi67bb60;
-
-void InitConst67bb60() { g_twopi67bb60 = g_pi536b94 + g_pi536b94; }
 
 // =====================================================================================
 // cCollisionObject::GetOBox(scOBox&) const  (OG 0x004d8330, 0x12b bytes)  and

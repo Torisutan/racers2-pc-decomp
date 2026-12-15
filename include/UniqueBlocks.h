@@ -24,13 +24,15 @@ void operator delete(void *p);              // 0x004a41b0 (engine op delete, __c
 // ??_G thunk). owner is a raw ptr view (the grid alloc lives in BrickCollision.cpp, which adds MemorySystem.h).
 class cLegoUniqueBlocks;   // owner (defined below)
 
-// sBCDGridVector (Brick Collision.cpp) — a voxel-grid coordinate: 3 signed-byte axes (x,y,z) + 1 pad byte, so
+// sBCDGridVector (Brick Collision.cpp) — a voxel-grid coordinate: 3 unsigned-byte axes (x,y,z) + 1 pad byte, so
 // a whole vector copies as one dword. RotateGridCoords maps input coords through a 90-degree orientation.
 // INLINE DEFAULT CTOR zeroing x,y,z (not w) -- evidence 04.12.2026: OG GetVoxelFlags 0x004036d0 byte-zeroes
 // BOTH of its sBCDGridVector locals (dims too, right before the dword copy overwrites it), and the inlined
 // cBrickManager ctor in cCarBuilderManager::Initialise runs a 36 x 3-byte zero loop over brickGrid[36].
+// UNSIGNED: AddBrickToGrid 0x004028b0 / RemoveBrickFromGrid 0x00402a10 compare the axes with jb/jbe, and
+// GetBrickBounds 0x00402680 / GetVoxelFlags 0x004036d0 widen them with zero extension.
 struct sBCDGridVector {
-    char x, y, z, w;
+    unsigned char x, y, z, w;
     sBCDGridVector() { x = 0; y = 0; z = 0; }
 };   // 4 bytes
 

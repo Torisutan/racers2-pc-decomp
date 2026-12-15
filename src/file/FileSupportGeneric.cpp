@@ -17,6 +17,7 @@
 
 #include "File.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory (archive transfer buffer)
+#include "MathsConstants.h"
 
 // CRT string helpers, used as MSVC intrinsics so the compiler inlines them
 // (memset -> rep stosd, strcpy -> repne scasb + rep movs) exactly as the OG does.
@@ -683,32 +684,4 @@ sFileName::sFileName(const char *s)
 {
     memset(name, 0, sizeof(name));
     strcpy(name, s);
-}
-
-// UNNAMED file-scope constant initialiser  (OG 0x004a21a0, 0xf bytes; `c3` at 0x004a21ae, ONE `90`, then
-// cFile::cFile at 0x004a21b0). `d9 05 30 52 53 00` fld [0x00535230] / `dc c0` fadd st(0),st(0) /
-// `d9 1d 08 8b 57 00` fstp [0x00578b08] / `c3`.
-//
-// **THE OWNER IS SETTLED BY CONTAINMENT, THE STRONGEST FORM: this sits BETWEEN two byte-DONE File.cpp rows
-// -- String24::String24() (0x004a2170, pc_size 0x12, ending 0x004a2182) and cFile::cFile (0x004a21b0). Both
-// brackets are the SAME src, so no reference-count test was needed (contrast 37y, where the brackets were
-// two DIFFERENT files and the count was the only thing that decided it).**
-//
-// `FADD ST0,ST0` is `x + x`, NOT `2.0f * x` (14c, 29u/29y, 36s, 37x, 37y). 0x00535230 WAS READ FROM THE
-// IMAGE and holds 0x40490fdb = 3.14159274f -- **and 0x00535234, the very next dword, holds THE SAME VALUE**,
-// so this TU carries at least two adjacent pi copies.
-//
-// **CENSUS CONTEXT (37z): this shape occurs 276 times in .text, every one of them a standalone 16-byte-
-// aligned 0xf function reading a pi copy, and EVERY source constant in all 276 is 0x40490fdb. 270 were
-// unrowed when this was written.** The per-instance work is not the body -- it is deciding which .obj owns
-// it; only 7 of the 270 are bracketed this cleanly.
-//
-// **NEITHER GLOBAL IS ORACLE-NAMED**; both names below are our address-anchored placeholders, the same
-// convention ScriptedEventList.cpp, ShootingStars.cpp and cFlare.cpp use.
-extern float g_3pt14159274_535230;       // 0x00535230 (= 3.14159274f), read from the image
-float g_twopi578b08 = 0.0f;    // 0x00578b08 (= pi + pi)
-
-void InitConst578b08()
-{
-    g_twopi578b08 = g_3pt14159274_535230 + g_3pt14159274_535230;
 }

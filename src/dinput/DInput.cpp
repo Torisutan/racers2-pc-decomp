@@ -12,6 +12,7 @@
 #define DIRECTINPUT_VERSION 0x0800
 #include <windows.h>
 #include <dinput.h>
+#include "FMemset.h"   // fmemset -- the engine's fast fill
 #include "InputManager.h"   // g_inputManager @0x00549e80 (the shared singleton)
 #include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 
@@ -302,33 +303,7 @@ void cInputManager::AcquireAll()
 void cInputDevice::GetDeviceInfo()
 {
     DIDEVICEINSTANCEA di;
-    void *dst = &di;
-    // Hand-written generic inline-asm zero-fill (the game's own memset macro): broadcast the
-    // fill byte to a dword, jecxz/jz-guarded rep stosd + rep stosb, dst homed at [ebp-4].
-    // Reproduces the OG's frame-forcing generic memset that the compiler intrinsic won't emit.
-    __asm {
-        mov edx, 0x244
-        mov ecx, 0
-        and ecx, 0ffh
-        mov eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        mov ecx, edx
-        mov edi, dst
-        shr ecx, 2
-        jecxz zd
-        rep stosd
-    zd:
-        mov ecx, edx
-        and ecx, 3
-        jz  zb
-        rep stosb
-    zb:
-    }
+    fmemset(&di, 0, sizeof(di));
     di.dwSize = sizeof(di);
     if (diDevice->GetDeviceInfo(&di) == 0) {
         strcpy(name, di.tszProductName);
@@ -342,30 +317,7 @@ void cInputDevice::GetDeviceInfo()
 void cInputManager::AddDevice(cInputDevice *device)
 {
     DIDEVCAPS *dst = &device->caps;
-    // Same hand-written generic inline-asm zero-fill as GetDeviceInfo (the game's memset macro).
-    __asm {
-        mov edx, 0x2c
-        mov ecx, 0
-        and ecx, 0ffh
-        mov eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        mov ecx, edx
-        mov edi, dst
-        shr ecx, 2
-        jecxz cd
-        rep stosd
-    cd:
-        mov ecx, edx
-        and ecx, 3
-        jz  cb
-        rep stosb
-    cb:
-    }
+    fmemset(dst, 0, sizeof(*dst));
     dst->dwSize = sizeof(*dst);
     gInputLastHR = device->diDevice->GetCapabilities(dst);
     CheckHR(device->diDevice, gInputLastHR, s_diGetCapabilities);

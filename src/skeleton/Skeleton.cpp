@@ -6,6 +6,7 @@
 #include "AnimMaster.h"   // cAnimMaster (virtual ShutDownObject slot 7 + virtual dtor) -- the owned m_animMaster
 #include "GenMobile.h"   // cGeneralMobile::ShutDownObject base teardown (0x4bcef0) + operator delete (0x4a41b0)
 #include <math.h>
+#include "MathsConstants.h"
 
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -201,26 +202,3 @@ int cSkeleton::PreparePhysics()
         return StandardPreparePhysics();
     return 0;
 }
-
-// File-scope constant initialiser (OG 0x004c1d90, 0xf bytes) -- fld [0x005364f4] / fadd st(0),st(0) /
-// fstp [0x0067a3f0] / ret. 0x005364f4 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067a3f0. `fadd st(0),st(0)` is x + x, never x * 2.0f; VC6 cannot
-// fold it because pi is an extern const. Same construction as InitConst67a3cc (Particles.cpp),
-// InitConst67bc74 (Rendering.cpp), InitConst67b6b0 (BaseForceObjects.cpp), InitConst67a3dc (LapTimer.cpp).
-//
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-//
-// TU ATTRIBUTION: every 2*PI initialiser sits ON a TU boundary (the row before this one is
-// src/laptimer/LapTimer.cpp), so containment cannot settle it. Placed here by the AFTER-SIDE rule under
-// its 0x10-proximity guard: the next rowed function is 0x004c1da0, exactly 0x10 later (this 0xf body
-// plus its single 0x90 pad), so this is the head of Skeleton.cpp's text. THE GUARD IS WHAT MAKES THIS
-// SAFE -- 0x004c1cc0 shares the same next-row at distance 0xe0 and would otherwise claim this TU too,
-// and a TU has exactly one 2*PI global. An inference from consistent cases, not an attested fact.
-//
-// Written as a NAMED function, not a file-scope global: the global form emits a `$E<n>` thunk whose
-// number shifts when the TU gains another global. This TU's cRegisterSkeleton initialiser is `_$E5`,
-// and keeping it stable is exactly why the named form is used here.
-extern float g_pi5364f4;
-extern float g_twopi67a3f0;
-
-void InitConst67a3f0() { g_twopi67a3f0 = g_pi5364f4 + g_pi5364f4; }

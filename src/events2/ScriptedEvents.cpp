@@ -15,6 +15,8 @@
 #include "ScreenFades.h"      // cEffectScreenFades::ScreenFade 0x00478dd0 (dead-alias repoint, plan row 25)
 #include "SecondaryEffectsManager.h"
 #include "CameraShaker.h"     // cEffectCameraShaker::StartGlobalShake 0x0046ff90 (camera-shake repoint)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // 0x0053e3c0 is gpRaceData (attested; see include/GameData.h). Was `int *g_cameraStateTable` here -- a
 // second symbol on the address. The int-array reading survives as a cast: base[idx*0xd1 + 0x17].
@@ -587,69 +589,3 @@ void cRenderSleepEvent::Execute()
         *g = (*g & 0xfffffffb) | ((want2 & 1) << 2);
 }
 
-// ---------------------------------------------------------------------------------------------
-// THIS TU'S LOAD-TIME INITIALISER CLUSTER (OG 0x00480370..0x004803e0), MOVED HERE FROM
-// src/events/ScriptedEventList.cpp AT t1274.
-//
-// WHY IT IS HERE AND NOT THERE, measured rather than argued.  Every compiland in this region emits
-// the same cluster, in the same order, IMMEDIATELY BEFORE its own functions:
-//
-//     Script Trigger.cpp        0x0047e7e0 2*PI | 0x0047e800 NoName | 0x0047e820 MF_IntoRunBlend ...
-//                               functions from 0x0047eab0
-//     Scripted Event List.cpp   0x0047ee40 pi+pi | 0x0047ee60 NoName | 0x0047ee80 MF_IntoRunBlend ...
-//                               functions from 0x0047f080 .. 0x00480340
-//     THIS TU                   0x00480370 pi+pi | 0x00480390 NoName | 0x004803b0 MF_IntoRunBlend ...
-//                               functions from 0x00480400 (cSoundEvent::cSoundEvent, below)
-//
-// A TU emits exactly ONE pi+pi marker, ONE String24("noname") placeholder and ONE MF_IntoRunBlend.
-// Scripted Event List.cpp already has all three at 0x0047ee40/60/80, so this run cannot also be its:
-// it is a COMPLETE SECOND CLUSTER, and a marker is a WALL.  The NoName family is one object per
-// compiland (65 rowed, 65 distinct compilands) and Scripted Events.cpp had none until this one.
-// Corroborated by the AFTER-side rule and by every .text row from 0x00480400 up attesting
-// Scripted Events.cpp.  0x0053333c holds pi (0x40490fdb), read from the image.
-extern float g_pi53333c;       // 0x0053333c (= 3.14159274f)  a SECOND pi, distinct from g_pi531690
-float g_twopi572fa0 = 0.0f;    // 0x00572fa0 (= pi + pi)
-
-// THE TU MARKER (OG 0x00480370, 0xf bytes), reached through the CRT thunk at 0x00480360.
-// `FADD ST0,ST0` is `x + x`, NOT `2.0f * x` -- the 29u/29y distinction, and the reason this is
-// written as an addition of the same extern twice rather than a multiply.
-void InitConst572fa0()
-{
-    g_twopi572fa0 = g_pi53333c + g_pi53333c;
-}
-
-extern float g_one52f2d0;      // 0x0052f2d0 (= 1.0f)  the shared numerator of every reciprocal
-float g_half5486a4 = 0.5f;     // 0x005486a4 (= 0.5f)  a THIRD distinct 0.5f, not g_542aec nor g_half52f408
-float g_recip572f98 = 0.0f;    // 0x00572f98 (= 1.0f / g_half5486a4)
-
-// MF_IntoRunBlend for THIS compiland (OG 0x004803b0, 0x13 bytes), reached through the CRT thunk at
-// 0x004803d0.  The 29u-29y reciprocal shape: the OG divides AT RUNTIME rather than folding, which is
-// only possible if both operands are separate named objects.  Scripted Event List.cpp's own
-// MF_IntoRunBlend is a DIFFERENT initialiser at 0x0047ee80 writing a DIFFERENT object (0x00572e18)
-// from a DIFFERENT 0.5f (0x005486a0, not 0x005486a4) -- the pair is the clearest tell that these are
-// two compilands, not one.
-void InitConst572f98()
-{
-    g_recip572f98 = g_one52f2d0 / g_half5486a4;
-}
-
-extern float g_pt25_533348;    // 0x00533348 (= 0.25f)  a SECOND distinct 0.25f, not g_pt25_5332dc
-float g_recip572f9c = 0.0f;    // 0x00572f9c (= 1.0f / g_pt25_533348)
-
-// OG 0x004803e0, 0x13 bytes, reached through the CRT thunk at 0x004803d0 -- the one that immediately
-// PRECEDES it, unlike the previous initialiser's.  Last of this cluster: cSoundEvent::cSoundEvent
-// begins at 0x00480400.
-void InitConst572f9c()
-{
-    g_recip572f9c = g_one52f2d0 / g_pt25_533348;
-}
-
-#include "String24.h"   // String24::String24(const char*) 0x004a2130 (byte-DONE in src/file/FileSupportGeneric.cpp)
-
-// THIS COMPILAND'S NoName PLACEHOLDER (object at 0x00572fa8) -- one of the 67 per-compiland
-// String24("noname") objects, and the one that settles the whole run: Scripted Event List.cpp's is a
-// DIFFERENT object at 0x00572f68, initialised at 0x0047ee60.  Its initialiser at 0x00480390 is
-// `push "noname"; mov ecx,0x572fa8; call String24::String24(const char*)`, with the string READ FROM
-// THE IMAGE at 0x0053df24.  DEFINED WITH ITS INITIALISER rather than hand-writing the scaffolding:
-// that makes VC6 emit the dynamic initialiser itself, which claims less than a .cpp-local view would.
-String24 g_name572fa8("noname");

@@ -3,6 +3,7 @@
 #include "FloatToInt.h"   // FloatToInt__Ff (the OG fistp + EBP frame)
 #include "cFlare.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190, DONE)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -110,8 +111,6 @@ extern "C" double cos(double);
 extern "C" double sin(double);
 #pragma intrinsic(cos, sin)
 
-extern float g_pi531038;      // 0x00531038 (= 3.14159274f). NOTE the PC computes the full turn as PI + PI
-                              // where the PS2 twin carries 6.2831855 as a single literal.
 extern float g_pt1_531104;   // 0x00531104 (= 0.1f). The PS2 twin DIVIDES by 10.0 here; the PC multiplies
                               // by the reciprocal -- the two builds fold this constant in opposite
                               // directions from each other.
@@ -161,7 +160,7 @@ void cFlareCircle::InitialiseObject()
             m_count = FloatToInt((float)(gpRenderer->m_detailLevel + 3)
                                  * (float)count * g_pt1_531104);
         float a = 0.0f;
-        float step = (g_pi531038 + g_pi531038) / (float)m_count;
+        float step = (PI + PI) / (float)m_count;
         for (int i = 0; i < m_count; i++) {
                 init.pos = cfg->centre;
                 init.pos.x = (float)cos(a) * cfg->radius + init.pos.x;
@@ -336,35 +335,4 @@ void *cRegisterFlareCircle::MakeGameObj(int version, void *initData)
         return obj;
     }
     return 0;
-}
-
-// UNNAMED file-scope constant initialiser  (OG 0x0043c5c0, 0xf bytes; `c3` at 0x0043c5ce, ONE `90`, then
-// the CRT thunk at 0x0043c5d0 that jumps to cRegisterFlare's initialiser at 0x0043c5e0). Its OWN thunk is
-// at 0x0043c5b0 (`e9 0b 00 00 00` + eleven `90`), so this TU's .init layout is thunk/initialiser PAIRS
-// spaced 0x20 apart -- 0x0043c5b0/0x0043c5c0 here, 0x0043c5d0/0x0043c5e0 for the registry.
-//
-// **CONTIGUITY DID NOT SETTLE THE OWNER HERE (unlike 37x): this pair sits BETWEEN CDFMiniFigs.cpp's
-// initialiser (0x0043c590, byte-DONE) and cFlare.cpp's (0x0043c5e0, byte-DONE), so it could have belonged
-// to either .obj. WHAT SETTLED IT WAS A REFERENCE COUNT: the pi it reads, 0x00531038, has exactly TWO
-// references in the whole .text -- this initialiser and 0x0043c83d, which lies inside
-// cFlareCircle::InitialiseObject (0x0043c7a0, 0x123). That constant is this TU's, so this is too.**
-//
-// `FADD ST0,ST0` is `x + x`, NOT `2.0f * x` (14c, 29u/29y, 36s, 37x). The PC cannot fold it because pi is
-// an extern const -- see BuilderCommon.cpp:841 for the same mechanism.
-//
-// **THE DESTINATION IS A DEAD STORE, AND THAT WAS MEASURED, NOT ASSUMED: a hex search for the address
-// 0x0056cd0c across 0x00400000..0x00520000 returns EXACTLY ONE hit -- the `fstp` operand at 0x0043c5ca.
-// Nothing in .text ever reads it.** The game still needs a full turn, and computes it a SECOND time
-// inline at cFlareCircle::InitialiseObject (the `(g_pi531038 + g_pi531038)` above) rather than loading
-// this precomputed copy. Both facts are observations; WHY the compiler kept the unread global is not
-// claimed here.
-//
-// 0x0056cd0c is also exactly 0x1c past cRegisterFlare's object at 0x0056ccf0, i.e. the next slot in this
-// TU's data -- corroboration, not attestation (36p). **NEITHER GLOBAL IS ORACLE-NAMED**; `g_twopi56cd0c`
-// is our address-anchored placeholder, as ScriptedEventList.cpp and ShootingStars.cpp both do.
-float g_twopi56cd0c = 0.0f;    // 0x0056cd0c (= pi + pi). WRITTEN ONCE AT STARTUP, NEVER READ.
-
-void InitConst56cd0c()
-{
-    g_twopi56cd0c = g_pi531038 + g_pi531038;
 }

@@ -17,13 +17,10 @@
   },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,
-   "ASM": 3
-  },
-  "src/dinput/DInputController.cpp": {
    "ASM": 1
   },
   "src/dinput/DInputFormat.cpp": {
-   "ASM": 13
+   "ASM": 10
   },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
@@ -42,7 +39,7 @@
    "ASM": 3
   },
   "src/render/Rendering.cpp": {
-   "ASM": 4,
+   "ASM": 3,
    "OFFSET": 13
   },
   "src/timing/Timing.cpp": {

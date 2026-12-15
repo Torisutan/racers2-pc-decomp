@@ -4,7 +4,7 @@
 #include "PartitionerInfo.h"
 #include "Partitioner.h"       // scPartitioner, g_pPartitioner @0x00679e38
 #include "Maths.h"             // Vector (the query ctors take one by const reference)
-#include <string.h>            // memset — the OG zero-fills the whole 0x34-byte record
+#include "FMemset.h"           // fmemset — the ctors clear the whole 0x34-byte record
 #include "MathsConstants.h"
 
 // scPartitionerInfo::Disable()  (OG 0x004fb690, 0x4a bytes) — unregister from the partitioner (static
@@ -60,34 +60,34 @@ void scPartitionerInfo::SetGroup(const int &newGroup)
 // pointer into +0x00. Store order is tag THEN owner, as the OG does.
 scPartitionerInfo::scPartitionerInfo(cCollisionObject *obj)
 {
-    memset(this, 0, sizeof(*this));
+    fmemset(this, 0, sizeof(*this));
     tag = -1;
     owner = obj;
 }
 
 // scPartitionerInfo::scPartitionerInfo(const Vector &a, const Vector &b)  (OG 0x004fb550, 0xb4 bytes) — the
-// RAY-QUERY record: zero the struct, then take the X/Z extents of the segment's two endpoints. Each bound is
-// a `<=` ternary yielding b on the true arm, with the condition flipped between min and max — that exact
-// shape is what the OG's branch arms show, so it is kept verbatim rather than written as min()/max() calls.
+// RAY-QUERY record: zero the struct, then take the X/Z extents of the segment's two endpoints.
 scPartitionerInfo::scPartitionerInfo(const Vector &a, const Vector &b)
 {
-    memset(this, 0, sizeof(*this));
-    minX = (b.x <= a.x) ? b.x : a.x;
-    minZ = (b.z <= a.z) ? b.z : a.z;
-    maxX = (a.x <= b.x) ? b.x : a.x;
-    maxZ = (a.z <= b.z) ? b.z : a.z;
+    fmemset(this, 0, sizeof(*this));
+    minX = (a.x < b.x) ? a.x : b.x;
+    minZ = (a.z < b.z) ? a.z : b.z;
+    maxX = (a.x > b.x) ? a.x : b.x;
+    maxZ = (a.z > b.z) ? a.z : b.z;
 }
 
 // scPartitionerInfo::scPartitionerInfo(const Vector &centre, float radius)  (OG 0x004fb610, 0x70 bytes) —
 // the SPHERE-QUERY record: zero the whole 0x34-byte struct, then seed the X/Z bounds from centre +/- radius.
 // Same LOAD-BEARING operand asymmetry as CalculateBoundingSquare (mins `centre - r`, maxes `r + centre`) and the same
 // x-and-z-only reads; two independently-compiled functions sharing that spelling is what shows it is one
-// source idiom. Per 26a: do NOT cache the radius or the centre components — the OG re-reads them.
+// source idiom.
+// RETAIL BUG, kept: the second minimum is stored into minX as well (both `fstp [esi+0x1c]`, 0x004fb65a and
+// 0x004fb663), so minZ stays 0 and minX ends up holding the Z bound.
 scPartitionerInfo::scPartitionerInfo(const Vector &centre, float radius)
 {
-    memset(this, 0, sizeof(*this));
+    fmemset(this, 0, sizeof(*this));
     minX = centre.x - radius;
-    minZ = centre.z - radius;
+    minX = centre.z - radius;   // sic: retail never sets minZ here
     maxX = radius + centre.x;
     maxZ = radius + centre.z;
 }

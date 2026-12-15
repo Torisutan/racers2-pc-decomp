@@ -4,6 +4,7 @@
                     // src/weapons/WeaponStealth.cpp:3)
 #include "PoolConstants.h"   // g_one52f2d0 @ 0x0052f2d0 (= 1.0f), the shared 1.0f pool scalar
 #include "Waveforms.h"
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);   // engine op-new wrapper (OG 0x004a4190)
 
@@ -30,32 +31,16 @@ cWaveForm *cWaveForm::Factory(const sInitWaveForm &init)
 // Every body read from the retail image (bytes in the per-row comments). The shape classes are the real
 // cWaveForm subclasses in include/Waveforms.h (04.12.2026; were TU-local non-virtual views).
 
-extern float g_pi533120;   // 0x00533120 (= 3.14159274f, bits 0x40490fdb read from the PE this run).
-                           // Waveforms own pooled PI, NOT in include/PoolConstants.h -- declared
-                           // TU-local, the established convention for a non-shared pool slot
-                           // (src/splines/Splines.cpp:23, g_three52f440).
-
-// 2*PI file-scope global with a DYNAMIC initializer  (OG 0x0047ad70, 0xf bytes:
-// fld [0x00533120]; fadd st,st; fstp [0x00572734]; ret; NO PS2 twin -- name absence MEASURED, ledger
-// row evidence t1119). Same 3-insn shape, same size, and byte-DONE precedent as src/car/Wheel.cpp:22
-// (gWheelTwoPi, 0x004cc810): the externness of the PI operand is what forces the doubling to run at
-// load time instead of folding to a literal. The name is [inferred] -- LR2.MAP does not name the
-// object. Destination 0x00572734; the object is READ back by cWaveFormSin::PhaseEvaluate below.
-float gWaveTwoPi = g_pi533120 + g_pi533120;   // 0x00572734
-
-
-
-
 // cWaveFormSin::PhaseEvaluate(float)  (OG 0x0047af30, 0x18 bytes; PS2 0x0035CF80, size 0x4C) --
 //   return sin((phase + f14) * 2*PI) * f08 + f04;
 // OG instruction order measured this run: FLD [ESP+4] / FADD [ECX+0x14] / FMUL [0x00572734] / FSIN /
-// FMUL [ECX+8] / FADD [ECX+4] / RET 4. The operand of FMUL is the dynamic-initialized 2*PI global
-// above, not a literal. fsin comes from the VC6 /Oi intrinsic of sin() (proven byte-DONE:
+// FMUL [ECX+8] / FADD [ECX+4] / RET 4. The operand of FMUL is the start-up computed TWO_PI
+// (MathsConstants.h), not a literal. fsin comes from the VC6 /Oi intrinsic of sin() (proven byte-DONE:
 // src/weapons/WeaponStealth.cpp:23, src/bonusgame/BonusGamePickups.cpp:359/405). Argument shape is
 // (t + f14) * twoPi -- writing it as f14 + t * twoPi changes the FLD/FADD order and diverges first.
 float cWaveFormSin::PhaseEvaluate(float phase)
 {
-    return (float)sin((phase + f14) * gWaveTwoPi) * f08 + f04;
+    return (float)sin((phase + f14) * TWO_PI) * f08 + f04;
 }
 
 // cWaveFormSaw::PhaseEvaluate(float)  (OG 0x0047b0d0, 0x18 bytes; PS2 0x0035D380, size 0x34) --
@@ -110,7 +95,7 @@ float cWaveFormSin::Evaluate(float t)
     f14 = t * f10 + f0c;
     int i = FloatToInt(f14 - g_half52f408);
     f14 = f14 - (float)i;
-    return (float)sin(f14 * gWaveTwoPi) * f08 + f04;
+    return (float)sin(f14 * TWO_PI) * f08 + f04;
 }
 
 // cWaveFormSaw::Evaluate(float)  (OG 0x0047b090, 0x3c; PS2 0x0035D2C0) -- tail = Saw::PhaseEvaluate shape.
@@ -174,7 +159,7 @@ float cWaveFormSquare::Evaluate(float t)
 // shows the STATE-first form this source produces, so it is the same expression under different allocation.
 float cWaveFormNoise::PhaseEvaluate(float phase)
 {
-    float v = (float)sin((phase + f14) * gWaveTwoPi) * f08 + f04;
+    float v = (float)sin((phase + f14) * TWO_PI) * f08 + f04;
     unsigned *s = (unsigned *)((char *)cRandomWrapper::GetRandomWrapper() + 0x14);
     s[4] = s[4] * s[0] + s[1];
     unsigned bits = (s[4] & s[3]) | s[2];

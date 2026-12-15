@@ -4,6 +4,7 @@
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "LapTimer.h"
+#include "MathsConstants.h"
 
 // cLapTimer::cLapTimer(sInitLapTimer*) (PC 0x004c17b0, inlined in PAL 0x00263c70)
 cLapTimer::cLapTimer(sInitLapTimer *init)
@@ -195,25 +196,6 @@ void cLapTimerManager::InitialiseObject()
     for (int k = 0; k < 8; k++)
         m_timers[k]->InitialiseObject();
 }
-
-// File-scope constant initialiser (OG 0x004c1640, 0xf bytes) -- fld [0x005363d4] / fadd st(0),st(0) /
-// fstp [0x0067a3dc] / ret. 0x005363d4 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067a3dc. `fadd st(0),st(0)` is x + x, never x * 2.0f; VC6 cannot
-// fold it because pi is an extern const. Same construction as InitConst67a3cc (Particles.cpp 0x004bd5e0),
-// InitConst67bc74 (Rendering.cpp 0x004dc580) and InitConst67b6b0 (BaseForceObjects.cpp 0x004cd7b0).
-//
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-//
-// TU ATTRIBUTION: every 2*PI initialiser sits ON a TU boundary, so containment cannot settle it. This one
-// is placed here by the AFTER-SIDE rule under its strongest form -- the next rowed function is
-// 0x004c1650, exactly 0x10 later (this body plus its single 0x90 pad), i.e. this initialiser is the head
-// of LapTimer.cpp's text contribution. That 0x10 proximity is what makes the attribution safe: the same
-// rule at a distance of 0xe0 would have mis-assigned 0x004c1cc0 to Skeleton.cpp, which already owns
-// 0x004c1d90 at 0x10. An inference from consistent cases, not an attested fact.
-extern float g_pi5363d4;
-extern float g_twopi67a3dc;
-
-void InitConst67a3dc() { g_twopi67a3dc = g_pi5363d4 + g_pi5363d4; }
 
 // cLapTimer::NewLap() (OG 0x004c1930, 0xdb bytes; PAL 0x00263aa0)
 int cLapTimer::NewLap()

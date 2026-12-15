@@ -6,6 +6,7 @@
 #include "SoundEffect.h"
 #include "SoundInterface.h"
 #include "String24.h"
+#include "MathsConstants.h"
 
 extern cControlInterface *g_controlInterface; // 0x0054a330
 
@@ -164,21 +165,6 @@ void cCar::ZeroKineticEnergy()
     m_linMomentum = z;   // [ecx+0xa8]
     m_f18c = 0.0f;       // [ecx+0x134] = +0x18c
 }
-
-// File-scope 2*PI global with a DYNAMIC initializer (OG 0x004c77c0, 0xf bytes:
-// `fld <pi>; fadd st,st; fstp <gCarTwoPi>`). Same construction as gSplineSkeletonTwoPi 0x004d6af0 and
-// gWheelTwoPi 0x004cc810, both byte-matched: `PI` being an extern const is what forces the doubling to
-// run at load time instead of folding to a literal.
-//
-// DEFINED BEFORE gRegisterCar TO PRESERVE THE OG'S INITIALISER ORDER -- the image runs this one at
-// 0x004c77c0 and the cRegisterCar initialiser at 0x004c77e0, and MSVC numbers the `$E` thunks by
-// definition order within the object file.
-//
-// The OG loads its pi from 0x00536664, this TU's OWN copy of the constant (it reads 0x40490fdb), not
-// the copy Maths.h declares; the emitted instruction is identical either way because the operand is a
-// masked reloc, so the spine PI is reused rather than inventing a second symbol. The name is
-// [inferred]: LR2.MAP does not name the object. Destination 0x0067b640.
-float gCarTwoPi = PI + PI;   // 0x0067b640
 
 // cRegisterCar::cRegisterCar()  (OG 0x004c77e0, 0x1a bytes; `ret` at 0x004c77f9, then SIX 0x90 to the
 // 16-aligned 0x004c7800.) The twentieth instance of the 0x1a registration idiom, in the absolute-

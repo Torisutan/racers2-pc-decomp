@@ -362,11 +362,11 @@ void cBrickManager::MoveSelectedBrick(int dx, int dy, int dz)
         delta[2] = (float)dz * gridStepXZ;
         currentBrick->MoveThisBrick(*(Vector *)delta);
         int i = currentBrickIndex;
-        unsigned newY = (unsigned char)brickGrid[i].y + dy;
-        unsigned newZ = (unsigned char)brickGrid[i].z + dz;
-        brickGrid[i].x += (unsigned char)dx;
-        brickGrid[currentBrickIndex].y = (char)newY;
-        brickGrid[currentBrickIndex].z = (char)newZ;
+        unsigned newY = brickGrid[i].y + dy;
+        unsigned newZ = brickGrid[i].z + dz;
+        brickGrid[i].x += dx;
+        brickGrid[currentBrickIndex].y = newY;
+        brickGrid[currentBrickIndex].z = newZ;
     }
 }
 
@@ -824,7 +824,7 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
     do {
         switch (CheckBrickCollision(col, flags, work)) {
         case 0:
-            if ((unsigned char)work.y <= (unsigned char)ext.y)
+            if (work.y <= ext.y)
                 stop = 1;
             break;
         case 1:
@@ -836,24 +836,24 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
         case 2:
             if (score <= 2) {
                 score = 2;
-                if ((unsigned char)work.y >= baseRow || store)
+                if (work.y >= baseRow || store)
                     pos = work;
             }
             break;
         case 3:
             if (score <= 3) {
                 score = 3;
-                if ((unsigned char)work.y >= baseRow || store)
+                if (work.y >= baseRow || store)
                     pos = work;
             }
             break;
         case 4:
             score = 4;
-            if ((unsigned char)work.y >= baseRow || store)
+            if (work.y >= baseRow || store)
                 pos = work;
             break;
         }
-        if ((unsigned char)work.y <= 0)
+        if (work.y <= 0)
             break;
         work.y--;
     } while (!stop);
@@ -1010,12 +1010,12 @@ void cBrickManager::GetBrickBounds(int id, int rot, const sBCDGridVector &gv, sB
         dims = rec->dims;
     }
 
-    out.minX = (unsigned char)gv.x - (unsigned char)extent.x;
-    out.minY = (unsigned char)gv.y - (unsigned char)extent.y;
-    out.minZ = (unsigned char)gv.z - (unsigned char)extent.z;
-    out.maxX = out.minX + (unsigned char)dims.x - 1;
-    out.maxY = out.minY + (unsigned char)dims.y - 1;
-    out.maxZ = out.minZ + (unsigned char)dims.z - 1;
+    out.minX = gv.x - extent.x;
+    out.minY = gv.y - extent.y;
+    out.minZ = gv.z - extent.z;
+    out.maxX = out.minX + dims.x - 1;
+    out.maxY = out.minY + dims.y - 1;
+    out.maxZ = out.minZ + dims.z - 1;
 }
 
 
@@ -1079,22 +1079,14 @@ void cBrickManager::GetBrickBounds(int id, int rot, const sBCDGridVector &gv, sB
 // of drift makes all 20-odd loop displacements disagree (measured: 108 insns, 52.7 pct).
 //
 // THREE SPELLINGS CARRY THE WHOLE DIFFERENCE, each measured against the live slice, none optional:
-//   1. UNSIGNED byte arithmetic. sBCDGridVector's members are declared `char`, so `cur.y < size.y` emits
-//      `jle`; the OG emits `jb`/`jbe` at every one of the six tests. Both the coord and the extents are
-//      therefore the TU's existing packed-view convention `union { unsigned char b[4]; int dw; }` (the shape
-//      FindBestGridPos's `work` already uses), cast to `*(sBCDGridVector *)cur.b` at the call. Packing them
-//      in one dword is also what puts the extents at frame+0x18/0x19/0x1a; three separate char locals would
-//      not do that. NOTE FOR THE include/UniqueBlocks.h OWNER: these two bodies prove the COMPARES on the
-//      coord bytes are unsigned, but that is an argument about the members' signedness in a shared spine
-//      header, so it is recorded rather than changed -- the TU-local view keeps every blessed TU intact.
+//   1. UNSIGNED byte arithmetic: the OG emits `jb`/`jbe` at every one of the six tests, so sBCDGridVector's
+//      members are `unsigned char`. Extent and coord are both plain sBCDGridVector locals.
 //   2. SOURCE ORDER: bounds, extents, collisionData, grid pointer. The cd load is at 0x004028e5, AFTER the
 //      six byte-loads that form the extents. Assigning cd before GetBrickBounds hoists it over the call and
 //      shifts the head (80.7 pct); assigning it after the extents gives 98.2 pct.
-//   3. THE THREE PRE-ZERO STORES. The OG zeroes x, then z, then y (0x0040294a / 0x00402950 / 0x00402956)
-//      BEFORE the outer entry test, then again in each for-init. Each is overwritten by a for-init before
-//      anything reads it, so they look dead, and MSVC keeps them [interpretation: the coord's address
-//      escapes to the callee, so the stores are not provably unobservable]. Spelled as three explicit
-//      assignments ahead of the nest, they are the last 2 instructions: 110 -> 112, 98.2 -> 100 pct.
+//   3. THE COORD IS DECLARED RIGHT BEFORE THE NEST. The OG zeroes its three bytes (0x0040294a / 0x00402950 /
+//      0x00402956) before the outer entry test, then again in each for-init: the first set is
+//      sBCDGridVector's inline default ctor. Declared at the top of the body it does not match (86.6 pct).
 // Everything else falls out of the plain for-nest: the `test r,r / jbe` guards, the `inc/cmp/mov/jb` back
 // edges, the pointer advanced by the COUNT (`add esi, dimX - xCount` @0x004029b9, `add esi, (dimZ - zCount) *
 // dimX` @0x004029ee) and the `dword load + and 0xff` promotions of a byte local.
@@ -1102,28 +1094,25 @@ void cBrickManager::GetBrickBounds(int id, int rot, const sBCDGridVector &gv, sB
 void cBrickManager::AddBrickToGrid(int col, int flags, const sBCDGridVector &gv)
 {
     sBrickBounds bounds;
-    union { unsigned char b[4]; int dw; } size;
-    union { unsigned char b[4]; int dw; } cur;
 
     GetBrickBounds(col, flags, gv, bounds);
 
-    size.b[0] = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
-    size.b[1] = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
-    size.b[2] = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+    sBCDGridVector size;
+    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
+    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
+    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
 
     cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
     unsigned char *p = grid + dimX * (bounds.minZ + dimZ * bounds.minY) + bounds.minX;
-    cur.b[0] = 0;
-    cur.b[2] = 0;
-    cur.b[1] = 0;
-    for (cur.b[1] = 0; cur.b[1] < size.b[1]; cur.b[1]++) {
-        for (cur.b[2] = 0; cur.b[2] < size.b[2]; cur.b[2]++) {
-            for (cur.b[0] = 0; cur.b[0] < size.b[0]; cur.b[0]++)
-                *p++ |= cd->GetVoxelFlagsByte(col, flags, *(sBCDGridVector *)cur.b);
-            p += dimX - size.b[0];
+    sBCDGridVector cur;
+    for (cur.y = 0; cur.y < size.y; cur.y++) {
+        for (cur.z = 0; cur.z < size.z; cur.z++) {
+            for (cur.x = 0; cur.x < size.x; cur.x++)
+                *p++ |= cd->GetVoxelFlagsByte(col, flags, cur);
+            p += dimX - size.x;
         }
-        p += (dimZ - size.b[2]) * dimX;
+        p += (dimZ - size.z) * dimX;
     }
 }
 
@@ -1131,31 +1120,28 @@ void cBrickManager::AddBrickToGrid(int col, int flags, const sBCDGridVector &gv)
 void cBrickManager::RemoveBrickFromGrid(int id, int rot, const sBCDGridVector &gv)
 {
     sBrickBounds bounds;
-    union { unsigned char b[4]; int dw; } size;
-    union { unsigned char b[4]; int dw; } cur;
 
     GetBrickBounds(id, rot, gv, bounds);
 
-    size.b[0] = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
-    size.b[1] = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
-    size.b[2] = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+    sBCDGridVector size;
+    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
+    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
+    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
 
     cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
     unsigned char *p = grid + dimX * (bounds.minZ + dimZ * bounds.minY) + bounds.minX;
-    cur.b[0] = 0;
-    cur.b[2] = 0;
-    cur.b[1] = 0;
-    for (cur.b[1] = 0; cur.b[1] < size.b[1]; cur.b[1]++) {
-        for (cur.b[2] = 0; cur.b[2] < size.b[2]; cur.b[2]++) {
-            for (cur.b[0] = 0; cur.b[0] < size.b[0]; cur.b[0]++) {
-                if (cd->GetVoxelFlagsByte(id, rot, *(sBCDGridVector *)cur.b) != 0)
+    sBCDGridVector cur;
+    for (cur.y = 0; cur.y < size.y; cur.y++) {
+        for (cur.z = 0; cur.z < size.z; cur.z++) {
+            for (cur.x = 0; cur.x < size.x; cur.x++) {
+                if (cd->GetVoxelFlagsByte(id, rot, cur) != 0)
                     *p = 0;
                 p++;
             }
-            p += dimX - size.b[0];
+            p += dimX - size.x;
         }
-        p += (dimZ - size.b[2]) * dimX;
+        p += (dimZ - size.z) * dimX;
     }
 }
 
@@ -1163,9 +1149,9 @@ void cBrickManager::RemoveBrickFromGrid(int id, int rot, const sBCDGridVector &g
 // distance from the origin cell in grid steps, added to the grid's own position. Grid bytes are unsigned.
 void cBrickManager::GetWorldPosFromGridPos(Vector &out, const sBCDGridVector &gv)
 {
-    int x = (unsigned char)gv.x - (unsigned char)originCell.x;
-    int y = (unsigned char)gv.y - (unsigned char)originCell.y;
-    int z = (unsigned char)gv.z - (unsigned char)originCell.z;
+    int x = gv.x - originCell.x;
+    int y = gv.y - originCell.y;
+    int z = gv.z - originCell.z;
     out = gridPos;
     out.x += x * gridStepXZ;
     out.y += y * gridStepY;

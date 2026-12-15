@@ -51,6 +51,7 @@
 // ============================================================================================
 
 #include "FMemcpy.h"   // fmemcpy -- the OG copies with the jecxz-guarded rep movsd/movsb helper
+#include "FMemset.h"   // fmemset -- the engine's fast fill
 #include <windows.h>
 #include <d3d8.h>
 #include <string.h>
@@ -620,7 +621,7 @@ void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
 {
     unsigned long now = timeGetTime();
     if (g_performanceSampleTime == 0)
-        memset(&g_graphicsPerformance, 0, sizeof(g_graphicsPerformance));
+        fmemset(&g_graphicsPerformance, 0, sizeof(g_graphicsPerformance));
 
     if (now - g_performanceSampleTime > 1000) {
         if (g_performanceSampleTime != 0) {
@@ -640,9 +641,9 @@ void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
         }
         previous.primitiveCount = current.primitiveCount;
         previous.frameCount = current.frameCount;
-        memcpy(previous.stateChanges, current.stateChanges, sizeof(current.stateChanges));
-        memcpy(previous.textureChanges, current.textureChanges, sizeof(current.textureChanges));
-        memcpy(&previous.finalCounter, &current.finalCounter, sizeof(current.finalCounter));
+        fmemcpy(previous.stateChanges, current.stateChanges, sizeof(current.stateChanges));
+        fmemcpy(previous.textureChanges, current.textureChanges, sizeof(current.textureChanges));
+        fmemcpy(&previous.finalCounter, &current.finalCounter, sizeof(current.finalCounter));
         g_performanceSampleTime = now;
     }
     stats = g_graphicsPerformance;
@@ -1559,39 +1560,8 @@ created:
     desc.w0a = 4;
     desc.b0c = 0x20;
     desc.d10 = 1;
-    // Fill the 0x40-byte staging texture with 0xff (the value is BROADCAST from a byte here,
-    //   unlike the three zero-fills above -- the OG's macro does the shl/or chain when the value
-    //   is not a literal 0).
-    // The OG's fill is the game's own memset MACRO expansion -- the generic guarded form (size in edx,
-    // value broadcast, dst homed to a stack slot and reloaded, jecxz/jz-guarded rep stosd + rep stosb).
-    // /O2's memset INTRINSIC refuses to emit this for a constant size (it takes the constant-count fast
-    // path: `mov ecx,N/4 / rep stosd'), so the expansion is spelled the way src/dinput/DInput.cpp:337-362
-    // already spells the same macro -- that TU hit the identical floor and solved it with hand asm.
-    void *pFill;
-    pFill = fillBuf;
-    __asm {
-        mov edx, 64
-        mov ecx, -1
-        and ecx, 0ffh
-        mov eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        shl ecx, 8
-        or  eax, ecx
-        mov ecx, edx
-        mov edi, pFill
-        shr ecx, 2
-        jecxz f4d
-        rep stosd
-    f4d:
-        mov ecx, edx
-        and ecx, 3
-        jz  f4b
-        rep stosb
-    f4b:
-    }
+    // The 4x4 staging texture is opaque white.
+    fmemset(fillBuf, -1, 64);
 
     cInitTexObjView *texObj;
     texObj = (cInitTexObjView *)vt->v69_((void *)CF4(0x22cd8));  // 0x004aca85

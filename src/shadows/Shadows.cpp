@@ -31,6 +31,7 @@ typedef unsigned long DWord;
 
 // cRenderer god-object spine (this TU owns the shadow-list slice: terrainShadowList @+0x4c4).
 #include "Renderer.h"
+#include "MathsConstants.h"
 
 // ---- cModel::ReadShadowInfo scaffolding (this TU is its LR2.MAP owner) ----
 #include "Models.h"        // cModel (ReadShadowInfo is a cModel method)
