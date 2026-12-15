@@ -406,7 +406,9 @@ int cCinematicOperator::UpdateShotObjectObject(float dt)
 
 // cCinematicOperator::UpdateShotObjectPath(float dt)  (OG 0x0045d160, 0x105; PS2 UpdateShotObjectPath)
 //   Take the bound object's world position, a point on the target spline, normalise the direction between
-//   them and place the camera m_objectDist along it; aim, push the stored FOV (no SetZoom), report the band.
+//   them and place the camera m_objectDist from the object along it, aimed at the spline point (the OG
+//   accumulates the camera position into the object-position local and passes the spline point as the
+//   target); push the stored FOV (no SetZoom), report the band.
 int cCinematicOperator::UpdateShotObjectPath(float dt)
 {
     Vector a = *m_shot.object->GetPosition();
@@ -414,19 +416,21 @@ int cCinematicOperator::UpdateShotObjectPath(float dt)
 
     // b starts as the spline point and becomes the DIRECTION, then the camera position.
     Vector b = pt;
-    b.x = pt.x - a.x;
-    b.y = pt.y - a.y;
-    b.z = pt.z - a.z;
+    b.x = b.x - a.x;
+    b.y = b.y - a.y;
+    b.z = b.z - a.z;
     b.Normalise();
 
+    // The camera stands m_objectDist from the object along that direction and looks at the spline point.
     float s = m_objectDist;
-    b.x = b.x * s + a.x;
-    b.y = b.y * s + a.y;
-    b.z = b.z * s + a.z;
+    a.x = a.x + s * b.x;
+    a.y = a.y + s * b.y;
+    a.z = a.z + s * b.z;
 
     Vector up(0.0f, 1.0f, 0.0f);
-    m_camera->PointAtThereFromHere(b, m_aimPoint, up);
-    m_camera->m_fov = m_fov;
+    m_camera->PointAtThereFromHere(a, pt, up);
+    float fov = m_fov;
+    m_camera->m_fov = fov;
     return TimeCondition(dt);
 }
 
