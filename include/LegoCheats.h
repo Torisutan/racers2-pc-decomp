@@ -13,6 +13,15 @@ struct sCheatButtonRec {
     float time;     // +0x08
 };
 
+// One record of a cheat-code sequence (0xc, the same stride as a press): `count` presses of `button` by
+// `player`. CheckForCheatsActivated 0x00417790 reads +0x04 as the repeat count and compares +0x08 with a
+// press's player; Initialise walks to the terminator (button < 0). Names [inferred].
+struct sCheatCodeRec {
+    int button;     // +0x00  < 0 terminates the sequence
+    int count;      // +0x04
+    int player;     // +0x08
+};
+
 struct cSecondaryControls;   // SecondaryControls.h — the multi-controller aggregator Update() polls
 
 struct cLegoCheatDetector {
@@ -21,7 +30,7 @@ struct cLegoCheatDetector {
     int             tail;         // +0xf4  write cursor
     // One [first record, terminator) range per cheat-code sequence (Initialise; PS2 0x372210 fills +0xf8/+0xfc
     // per 8-byte step). Names [inferred].
-    struct sCheatRange { const sCheatButtonRec *start; const sCheatButtonRec *end; };
+    struct sCheatRange { const sCheatCodeRec *start; const sCheatCodeRec *end; };
     sCheatRange     m_ranges[16];   // +0xf8
     unsigned int    activeCheats; // +0x178  one bit per cheat (toggled by the 9..13 group)
 
@@ -35,7 +44,7 @@ struct cLegoCheatDetector {
     void  Update(cSecondaryControls *ctrls);
     void  StoreButtonPress(int button, int player);   // 0x00417700 (PS2 StoreButtonPress__18cLegoCheatDetectorFii)
     float GetCurrentTimeInSeconds();                  // 0x00434150 (PS2 GetCurrentTimeInSeconds__18cLegoCheatDetector; thiscall, st0)
-    void  CheckForCheatsActivated();                  // 0x00417790 (declared-only, thiscall)
+    void  CheckForCheatsActivated();                  // 0x00417790 (PS2 0x00372500)
     // 0x004178a0 (PS2 ActivateCheat__18cLegoCheatDetectorF11eLegoCheats). Param kept `int`: the
     // eLegoCheats enumerators are not attested anywhere (same treatment as eDeviceType / eMapType).
     void  ActivateCheat(int cheat);

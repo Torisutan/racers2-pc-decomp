@@ -1,3 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Laser.h", "port1", "ported registry initializer, unpublished until tools/mirror_templates arrives", "2026-12-10T04:08:43", "2026-12-10T22:08:43"]
-["src/laser/Laser.cpp", "port1", "ported registry initializer, unpublished until tools/mirror_templates arrives", "2026-12-10T04:08:47", "2026-12-10T22:08:47"]
+["hdr:LegoCheats.h", "lead", null, "2026-12-15T19:13:01", "2026-12-15T21:43:01"]
+["src/legocheats/LegoCheats.cpp", "lead", null, "2026-12-15T19:12:58", "2026-12-15T21:42:58"]
+["src/racer/LegoRacer.cpp", "lead", null, "2026-12-15T19:13:05", "2026-12-15T21:43:05"]
+["src/secondaries/Secondaries.cpp", "lead", null, "2026-12-15T19:13:09", "2026-12-15T21:43:09"]

@@ -85,6 +85,53 @@ void cLegoCheatDetector::Clear()
 extern "C" int IsLevelNameOverridden(char *arg);   // 0x004b4a60
 extern char   *g_cheatCmdLineSwitch;               // 0x0053ecc8
 
+// cLegoCheatDetector::CheckForCheatsActivated()  (OG 0x00417790, 0x10e; PS2 0x00372500) -- match each cheat
+// code against the newest presses. A code is walked LAST record first, newest press first (the ring walks
+// back from `tail`, wrapping 0 -> 19, and gives up at `head`). Each record asks for `count` presses of one
+// button from one player; every press must be at most 10 s old, and must follow the previous one within
+// 2 s (first press of a record) or 0.3 s (repeats). When the code's first record is used up, the cheat fires.
+void cLegoCheatDetector::CheckForCheatsActivated()
+{
+    if (tail == -1)
+        return;
+    float now = GetCurrentTimeInSeconds();
+    for (int c = 0; c < 16; c++) {
+        const sCheatCodeRec *first = m_ranges[c].start;
+        if (first == 0)
+            continue;
+        const sCheatCodeRec *rec = m_ranges[c].end - 1;
+        float last = now;
+        int idx = tail;
+        int repeat = 0;
+        int left = rec->count;
+        for (;;) {
+            const sCheatButtonRec &press = ring[idx];
+            if (press.button != rec->button || press.player != rec->player)
+                break;
+            float t = press.time;
+            if (now - t > 10.0f)
+                break;
+            if (last - t > (repeat ? 0.3f : 2.0f))
+                break;
+            last = t;
+            if (--left > 0) {
+                repeat = 1;
+            } else {
+                if (--rec < first) {
+                    ActivateCheat(c);
+                    return;
+                }
+                left = rec->count;
+                repeat = 0;
+            }
+            if (idx == head)
+                break;
+            if (--idx < 0)
+                idx = 19;
+        }
+    }
+}
+
 // cLegoCheatDetector::ActivateCheat(eLegoCheats)  (OG 0x004178a0, 0x130; PS2
 // ActivateCheat__18cLegoCheatDetectorF11eLegoCheats @0x3726f0) -- apply one recognised cheat.
 //
@@ -220,7 +267,7 @@ void cLegoCheatDetector::Update(cSecondaryControls *ctrls)
 // The 16 cheat-code sequences, as a table of pointers @0x0053ec88 (0x40 bytes, ending 0x0053ecc8). Each
 // entry points at an array of sCheatButtonRec terminated by a record whose `button` is negative.
 // TU-LOCAL INVENTED NAME -- no oracle symbol for the table. DECLARED, never defined.
-extern const sCheatButtonRec *g_cheatCodes[];   // 0x0053ec88
+extern const sCheatCodeRec *g_cheatCodes[];     // 0x0053ec88
 
 // cLegoCheatDetector::Initialise()  (OG 0x004175d0, 0x55 bytes, ends `c3` at 0x00417624 then eleven `90`
 // before Clear 0x00417630; PS2 0x00372210 size 0x64) -- seed the 16 cheat-code range slots, then clear
@@ -244,7 +291,7 @@ void cLegoCheatDetector::Initialise()
             m_ranges[i].start = 0;
             m_ranges[i].end = 0;
         } else {
-            const sCheatButtonRec *e = g_cheatCodes[i];
+            const sCheatCodeRec *e = g_cheatCodes[i];
             m_ranges[i].start = e;
             for (; e->button >= 0; e++)
                 ;
