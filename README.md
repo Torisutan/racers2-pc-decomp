@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **18.7 %** of game code bytes `######........................`  
-Byte-identical: **40.7 %** of game functions `############..................`
+Byte-identical: **18.5 %** of game code bytes `######........................`  
+Byte-identical: **40.6 %** of game functions `############..................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,937 (40.7 %) | 197,094 (18.7 %) |
+| Byte-identical with the original | 2,931 (40.6 %) | 195,872 (18.5 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
 | Written, not yet byte-identical | 654 | 313,346 |
-| Not yet written | 3,529 | 521,514 |
+| Not yet written | 3,535 | 522,736 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -58,7 +58,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 8/9 | 48.2 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 18/19 | 84.3 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 38/48 | 50.2 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 36/46 | 49.4 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 17/19 | 40.3 % |
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
@@ -288,7 +288,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponOilslick.cpp` | 3/4 | 24.0 % |
 | `src/weapons/WeaponPickups.cpp` | 14/15 | 88.8 % |
 | `src/weapons/WeaponShockwave.cpp` | 10/14 | 30.3 % |
-| `src/weapons/WeaponSlizer.cpp` | 43/48 | 51.3 % |
+| `src/weapons/WeaponSlizer.cpp` | 39/44 | 35.6 % |
 | `src/weapons/WeaponStealth.cpp` | 10/10 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 8/11 | 38.0 % |
 | `src/weapons/WeaponsManager.cpp` | 24/27 | 85.2 % |

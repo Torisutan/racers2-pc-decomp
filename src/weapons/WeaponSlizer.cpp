@@ -23,6 +23,9 @@ static const float SlizerLaunchImpulse = SLIZER_TOP_SPEED * 30.0f;            //
 // The sound singleton as LoadSounds uses it: slot 13 (+0x34) preloads a sound bank for an owner object,
 // slot 17 (+0x44) loads one named sound owned by an object and returns its handle. Local declared-only view
 // (distinct from the cSoundInterface spine slots) — reloc-masked vcalls.
+// 4 preload sound-bank blobs + the 4 SL_* sound-name strings (declared-only; masked relocs).
+extern sInitSoundEffect slizerBank0, slizerBank1, slizerBank2, slizerBank3;   // 0x576228/0x576370/0x5760f8/0x576580
+extern char sSL_FLY[], sSL_BOUNCE[], sSL_FIRE[], sSL_EXPLODE[];           // 0x548d00/0x548d34/0x548d68/0x548d94
 
 // cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer*)  (OG 0x0048b850, 0x68 bytes; PS2 0x002fb550) — base-
 // construct the cLegoWeapon, then build the 64-record segment bank @+0x10a4 (stride 0x70): each record
@@ -77,26 +80,20 @@ void cWeaponSlizer::FreeTrailParticles()
     } while (i != 0);
 }
 
-// The four weapon sounds.
-static sInitSoundEffect FlyInit("SL_FLY", "game data\\sounds\\weapons\\loops\\slfly.vag", "noname", 1);  // 0x00576228
-static sInitSoundEffect BounceInit("SL_BOUNCE", "game data\\sounds\\weapons\\slbounce.vag", "noname", 1);  // 0x00576370
-static sInitSoundEffect FireInit("SL_FIRE", "game data\\sounds\\weapons\\slfire.vag", "noname", 1);  // 0x005760f8
-static sInitSoundEffect ExplodeInit("SL_EXPLODE", "game data\\sounds\\weapons\\slhit.vag", "noname", 1);  // 0x00576580
-
 // cWeaponSlizer::LoadSounds()  (OG 0x0048d310, 0xcb bytes; PS2 0x002fd270) — preload the 4 slizer sound
 // banks for this weapon (sound slot 13), then load its 4 named sounds (SL_FLY/BOUNCE/FIRE/EXPLODE via sound
 // slot 17) and cache their handles @+0x2cac/+0x2cb0/+0x2ca8/+0x2cb4. Body-confirmed == PS2 LoadSounds.
 void cWeaponSlizer::LoadSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->SfxAddSound(&FlyInit, this, 0);
-    ss->SfxAddSound(&BounceInit, this, 0);
-    ss->SfxAddSound(&FireInit, this, 0);
-    ss->SfxAddSound(&ExplodeInit, this, 0);
-    m_sndFly    = ss->SfxGetSound(this, &String24("SL_FLY"));
-    m_sndBounce = ss->SfxGetSound(this, &String24("SL_BOUNCE"));
-    m_sndFire   = ss->SfxGetSound(this, &String24("SL_FIRE"));
-    m_snd2cb4   = ss->SfxGetSound(this, &String24("SL_EXPLODE"));
+    ss->SfxAddSound(&slizerBank0, this, 0);
+    ss->SfxAddSound(&slizerBank1, this, 0);
+    ss->SfxAddSound(&slizerBank2, this, 0);
+    ss->SfxAddSound(&slizerBank3, this, 0);
+    m_sndFly    = ss->SfxGetSound(this, &String24(sSL_FLY));
+    m_sndBounce = ss->SfxGetSound(this, &String24(sSL_BOUNCE));
+    m_sndFire   = ss->SfxGetSound(this, &String24(sSL_FIRE));
+    m_snd2cb4   = ss->SfxGetSound(this, &String24(sSL_EXPLODE));
 }
 
 // cWeaponSlizer::FreeSounds()  (OG 0x0048d3e0, 0x17 bytes; PS2 0x002fd3d0) — hand this weapon back to the

@@ -107,6 +107,7 @@ struct sBonusGameHUDItems {
 };
 
 #include "Object.h"                 // cObject spine base (0x58, polymorphic; eObjType; ctor FUN_004a2e20)
+extern int DAT_00578218;           // sInitCObject blob passed to cObject::cObject
 
 // cBonusGameManager — base for all per-world bonus games (Bonus Games Common.cpp). PC vtable 0x00534574.
 // Object size 0x208. Only the fields touched by the reconstructed leaves are modelled (offsets in the names).
