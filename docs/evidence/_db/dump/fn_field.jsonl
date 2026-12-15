@@ -8568,6 +8568,8 @@
 ["0x00424b10", "pc_size", "\"0x98\""]
 ["0x00424b10", "ps2_addr", "\"0x00320300\""]
 ["0x00424bb0", "evidence", "\"ledger cycle F 2026-10-17 from pending-newrow-rows-2026-10-17.json (ledgerfix-newrow-00424bb0): staged by ledgerfix-newrow-00424bb0 :: new row in status.json[functions] (0x81 bytes, the only hole left in the cNameEntry cluster) | verbatim row spec: \\\"add key 0x00424bb0, pc_size 0x81, state IDENTIFIED, src src/nameentry/NameEntry.cpp, ps2_name \\\"cNameEntry::AddNameChar(int,int)\\\", ps2_addr EMPTY (LR2.MAP:12274 is inside the \\\"# Unreferenced symbols:\\\" block; the ADDRESSED cNameEntry block LR2.MAP:18262..18274 does not contain AddNameChar), owner \\\"Name Entry.cpp [oracle name, unreferenced block]\\\". thiscall (8b f1 at 0x00424bb2), RET 8 = (row, col); row 5 means the SPACE button (CMP 5 / MOV EAX,0x20 at 0x00424bbf) exactly as include/NameEntry.h documents row 5 for GetMouseActiveChar; else the glyph is ushort grid[row][col] at this+0xa0, row stride 20 bytes. Writes i\\\" | oracle name cited ONLY from the \\\"# Unreferenced symbols:\\\" block of LR2.MAP (line(s) [12274, 18262]; block header line 8862\""]
+["0x00424bb0", "match", "\"BYTE-OK via rematch_rows 2026-12-15 (raw-free rewrite)\""]
+["0x00424bb0", "obj_label", "\"?AddNameChar@cNameEntry@@QAEXHH@Z\""]
 ["0x00424bb0", "pc_addr", "\"0x00424bb0\""]
 ["0x00424bb0", "pc_size", "\"0x81\""]
 ["0x00424bb0", "ps2_addr", "\"\""]

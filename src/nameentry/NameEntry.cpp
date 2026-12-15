@@ -114,6 +114,28 @@ void cNameEntry::HighlightUnderString(int on)
         m_nameStrings[m_player]->SetColour(col);
 }
 
+// cNameEntry::AddNameChar(int,int)  (OG 0x00424bb0, 0x81; name LR2.MAP, Name Entry.cpp; the PS2 build
+// has no out-of-line body). Un-highlight the name, store the chosen character (row 5 = the button row,
+// which appends a space) at the current slot and terminate the name, show it in that slot's text string
+// as a one-character wide string, advance the slot and re-highlight.
+void cNameEntry::AddNameChar(int row, int col)
+{
+    HighlightUnderString(0);
+    unsigned short c;
+    if (row == 5)
+        c = ' ';
+    else
+        c = m_chars[row][col];
+    m_name[m_player] = c;
+    m_name[m_player + 1] = 0;
+    unsigned short str[2];
+    str[0] = c;
+    str[1] = 0;
+    m_slots5c[m_player]->SetText(str, 9, 0);
+    m_player++;
+    HighlightUnderString(1);
+}
+
 // cNameEntry::HighlightActiveChars(int)  (OG 0x00424c80, 0x90; PS2 0x320400) -- body-confirmed.
 // Tint whatever the cursor is currently over. The colour is picked exactly as in
 // HighlightUnderString above (white when not highlighted, else NiceRed/NiceBlue on the menu
