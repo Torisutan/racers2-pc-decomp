@@ -22,6 +22,7 @@
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "Explosion.h"
 #include "Overlay.h"      // sOverlayUV: two floating-point texture coordinates
+#include "MenuItems.h"    // gOverlayMgr (0x00655228) -- cExplosionScreenFlash::Initialise grabs its overlay
 #include "GenMobile.h"     // cGeneralMobileFadable -- the debris boulder @+0x1f4 (GetPosition = cMobilePhysics slot 5)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
 #include "PoolConstants.h"
@@ -553,6 +554,34 @@ void cExplosionBlastRing::Render()
     } while (k != 0);
 }
 // --- cExplosionScreenFlash (thin overlay-driver) ---
+
+// cExplosionScreenFlash::Initialise()  (OG 0x00472e30, 0x13d; PS2 0x002ee770) -- grab the full-screen flash
+// overlay: a unit quad (0,0)-(1,1), untextured (handle -1, UVs (0,1)-(1,0)), colour 0xffff8000, mode 3 on
+// layer 0, and keep it hidden until Init4730e0 arms it.
+void cExplosionScreenFlash::Initialise()
+{
+    sOverlayProps props;
+    props.pos.x = 0.0f;
+    props.pos.y = 0.0f;
+    props.far_corner.x = 1.0f;
+    props.far_corner.y = 1.0f;
+    props.at10.x = 0.0f;
+    props.at10.y = 0.0f;
+    props.at18.x = 1.0f;
+    props.at18.y = 1.0f;
+    props.colour28 = 0xffff8000;
+    props.d2c = 0xffffffff;
+    props.u_min = 0.0f;
+    props.v_min = 1.0f;
+    props.u_max = 1.0f;
+    props.v_max = 0.0f;
+    props.angle40 = 0.0f;
+    props.i44 = 3;
+    props.d48 = 0;
+    props.layer = 0;
+    overlay = gOverlayMgr.GetOverlay(props);
+    overlay->SetVisibility(0);
+}
 
 // cExplosionScreenFlash::Reinitialise()  (OG 0x00472f70, 0x0b bytes) — overlay->Reset(0). PS2 0x2ee960.
 void cExplosionScreenFlash::Reinitialise()
