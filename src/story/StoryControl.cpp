@@ -919,3 +919,43 @@ int cStoryManager::ActivateCheat(int cheat)
     }
     return 1;
 }
+
+// cStoryManager::SetNewUnlockedTracks()  (OG 0x00411520, 0x14c; PS2 SetNewUnlockedTracks__13cStoryManagerFv
+// 0x0034cb30) -- recompute story progress (story games only). A world opens once the race-brick, total-brick
+// and car-upgrade counts reach its g_worldAccess row. Inside an open world, track 1 is free; in world 0 each
+// later track needs the previous track's race golden brick (world 0 has no fifth track); in the other worlds
+// tracks 2-4 are free and track 5 needs the race golden brick of all four. The result is merged into the
+// game data's runtime track lock, which then opens the tracks of every unlocked world.
+void cStoryManager::SetNewUnlockedTracks()
+{
+    if (RaceData()->m_storyActive == 0)
+        return;
+    int raceBricks = m_current.m_goldenBricks.GetNumGoldenBricksRace();
+    int bricks = m_current.m_goldenBricks.GetNumGoldenBricks();
+    int upgrades = m_current.m_carUpgrades.GetNumCarUpgrades();
+    for (int world = 0; world < 5; world++) {
+        if (!m_current.m_trackLock.IsWorldUnlocked(world) && raceBricks >= g_worldAccess[world * 3]
+            && bricks >= g_worldAccess[world * 3 + 1] && upgrades >= g_worldAccess[world * 3 + 2])
+            m_current.m_trackLock.UnlockWorld(world);
+        for (int track = 1; track <= 5; track++) {
+            if (world == 0 && track == 5)
+                continue;
+            if (m_current.m_trackLock.IsTrackUnlocked(world, track) || !m_current.m_trackLock.IsWorldUnlocked(world))
+                continue;
+            if (world == 0) {
+                if (track != 1 && !m_current.m_goldenBricks.HasGoldenBrickRace(world, track - 1))
+                    continue;
+            } else if (track >= 5) {
+                int all = 1;
+                for (int race = 1; race < 5; race++)
+                    if (!m_current.m_goldenBricks.HasGoldenBrickRace(world, race))
+                        all = 0;
+                if (!all)
+                    continue;
+            }
+            m_current.m_trackLock.UnlockTrack(world, track);
+        }
+    }
+    gpGameData->m_runtimeTrackLock.Merge(m_current.m_trackLock);
+    gpGameData->m_runtimeTrackLock.UnlockAllTracksForUnlockedWorlds(1, 0);
+}
