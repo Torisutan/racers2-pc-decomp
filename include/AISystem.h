@@ -164,6 +164,8 @@ typedef char _chk_cAIObject_targets[(offsetof(cAIObject, m_targets) == 0x74) ? 1
 struct cRegisterAISupervisor : cClassRegistration {
     cRegisterAISupervisor();                          // 0x004b6c60  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x004b6c80  new(0x90c) + cAISupervisor ctor
+    int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
+                                     unsigned int avail);   // 0x004b6cb0  slot 3
 };
 
 // cKillSphereSupervisor — AI System.cpp game object (size 0x258); ctor 0x004b5460, factory 0x004b6f70.

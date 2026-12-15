@@ -9,6 +9,8 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 #include "FileName.h"   // sDirectoryName + its const char* ctor FUN_004a2320
+#include <stdio.h>        // sprintf (cRegisterAISupervisor::ConvertInitDataToNewFormat)
+#include "InitCObject.h"  // sInitCObject -- the record header ConvertInitDataToNewFormat names
 
 // The editor's control-point marker model path, a file-scope sDirectoryName constructed at load time.
 // OG initialiser 0x004b57e0 (0x10): `push 0x0054a1b0` (the string below, read from the PE),
@@ -1041,6 +1043,18 @@ void cAISection::InitialiseObject()
 }
 
 // -------------------------------------------------------------------------------------------------
+// cRegisterAISupervisor::ConvertInitDataToNewFormat(void*,unsigned int&,int,unsigned int)  (OG 0x004b6cb0, 0x35;
+// PS2 0x002c5b70) -- records older than version 2 carry no supervisor name: name it after its layer.
+int cRegisterAISupervisor::ConvertInitDataToNewFormat(void *data, unsigned int &, int version, unsigned int)
+{
+    if (version < 2) {
+        sInitCObject *init = (sInitCObject *)data;
+        sprintf(init->name.d, "AI Supervisor Layer %i", init->control.m_layer);
+        return 1;
+    }
+    return 0;
+}
+
 // cRegisterAISupervisor::cRegisterAISupervisor()  (OG 0x004b6c60, 0x1a bytes; `ret` at 0x004b6c79,
 // then SIX 0x90 to the 16-aligned 0x004b6c80.)  The 0x1a registration idiom in the absolute-addressing
 // encoding, the same shape as the banked cRegisterCar 0x004c77e0 and cRegisterWheel 0x004cd730:
