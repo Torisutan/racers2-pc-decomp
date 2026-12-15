@@ -1043,6 +1043,45 @@ void cAISection::InitialiseObject()
 }
 
 // -------------------------------------------------------------------------------------------------
+// cAISupervisor::GetAverageCurve(cAISection**, int*, const Vector&, int, Vector&, int, Vector)  (OG 0x004b67f0,
+// 0x13f; PS2 0x002c46a0) -- the mean racing-line direction over the current node and the next four (walking
+// forwards or backwards, crossing into the next section through AdvanceSection at the 8-node boundary).
+// Works on copies: *sec / *idx are NOT advanced. Running backwards flips the result in the ground plane.
+void cAISupervisor::GetAverageCurve(cAISection **sec, int *idx, const Vector &pos, int forwards,
+                                    Vector &dir, int advanceMode, Vector heading)
+{
+    cAISection *section = *sec;
+    int node = *idx;
+    Vector sum = section->m_nodes[node].dir;
+    for (int i = 0; i < 4; i++) {
+        if (forwards) {
+            if (node == 7) {
+                AdvanceSection(section, pos, heading, 1, advanceMode, 0);
+                node = 0;
+            } else {
+                node++;
+            }
+        } else {
+            if (node == 0) {
+                AdvanceSection(section, pos, heading, 0, advanceMode, 0);
+                node = 7;
+            } else {
+                node--;
+            }
+        }
+        Vector d = section->m_nodes[node].dir;
+        sum += d;
+    }
+    sum.x *= 0.2f;
+    sum.y *= 0.2f;
+    sum.z *= 0.2f;
+    if (!forwards) {
+        sum.x = -sum.x;
+        sum.z = -sum.z;
+    }
+    dir = sum;
+}
+
 // cAISupervisor::RecurseIPIFForward(cAISection*, cAISection*, int)  (OG 0x004b6b30, 0x82; PS2 0x2c4af0) -- does `cur`
 // list `target` among its forward links? Then the answer is `depth`. Otherwise search depth-first through the
 // forward links (ids are 1-based, 0 = empty slot), giving up (9) five levels down.
