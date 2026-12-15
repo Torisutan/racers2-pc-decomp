@@ -12,6 +12,8 @@
 //   +0x480/+0x490 head-name arrays (variant 1/2)   +0x488/+0x498 torso arrays (variant 1/2)
 // record: +0x80 = flags/textureId ; +0x84 = model (heads). All strides 0x84 (torso/legs/face) or 0x88 (heads).
 
+#include "Object.h"   // cObject base (sizeof 0x58)
+
 struct cModel;
 
 // The two record types (03.12.2026 raw cleanup). Both start with the 0x80-byte part name -- GetHeadModelName
@@ -32,11 +34,15 @@ struct sBodypartHead {
 typedef char _chk_sBodypartTexture[(sizeof(sBodypartTexture) == 0x84) ? 1 : -1];
 typedef char _chk_sBodypartHead[(sizeof(sBodypartHead) == 0x88) ? 1 : -1];
 
-struct cBodypartManager {
+// cBodypartManager : cObject (rebased 15.12.2026, was flat `char _unk000[0x458]`). Evidence: PS2 vtable
+// cBodypartManager::__vt 0x0039c130 = 2 header + 21 slots = cObject's 20 + GetObjectSize (slot 20), paired
+// slot-for-slot with PC 0x0052f584 (tools/vtable_pair.py): own overrides at slots 0/4/5/6/7/20, the rest are
+// cObject's bodies/ICF stubs. The PC slot-0 ??_G is the folded cObject one (0x004534e0).
+struct cBodypartManager : cObject {
 public:
-    // +0x000..+0x457 the cObject base and the manager's own leading data: not read by this TU's bodies
-    // (TODO: rebase onto cObject once its InitialiseObject 0x0044cd00.. is reconstructed).
-    char              _unk000[0x458];
+    // +0x058..+0x457 the manager's own leading data: not read by any reconstructed body yet (InitialiseObject
+    // 0x0044cd00 fills it). [untouched; kept as a span]
+    char              _unk058[0x458 - 0x58];
     // Each array pointer FOLLOWS its count -- the PS2 teardown loops `count-1 .. count-9` over exactly these
     // pairs (+0x458/+0x45c, +0x460/+0x464, +0x468/+0x46c, +0x470/+0x478). [names inferred]
     int               m_numHeads;      // +0x458
@@ -57,7 +63,12 @@ public:
     int               _unk494;         // +0x494  TODO
     sBodypartTexture *m_torsos2;       // +0x498  variant-2 torsos (object size 0x49c = GetObjectSize)
 
-    int GetObjectSize();                        // 0x00407f30
+    virtual ~cBodypartManager();                // slot  0 (PS2 0x0028dbd0; PC folded into cObject's ??_G 0x004534e0)
+    virtual void InitialiseObject();            // slot  4  0x0044cd00 (PS2 0x0028c430)
+    virtual int  ReInitialisable();             // slot  5  0x00403910 ICF stub `xor eax,eax; ret` (PS2 0x0028dc30)
+    virtual int  UpdateObject(float dt);        // slot  6  0x004047a0 ICF fold (PS2 0x0028cd00)
+    virtual void ShutDownObject();              // slot  7  0x004ba270 ICF fold (PS2 0x0028ccf0)
+    virtual int  GetObjectSize();               // slot 20  0x00407f30 (PS2 0x0028dc40)
     char *GetHeadModelName(int a, int variant); // 0x0044d870  returns the head record = its name
     int GetTorsoTextureID(int a, int variant);  // 0x0044d8c0
     int GetLegTextureID(int i);                  // 0x0044d920

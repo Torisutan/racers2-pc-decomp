@@ -1,0 +1,42 @@
+# Regenerate the README "Progress" section after every push to main.
+# Rendered by tools/render_readme.py from the published ledger dumps -- the same code tools/publish_mirror.py
+# runs before it pushes, so this only commits when a push did not go through publish_mirror.
+# Source of this file: tools/mirror_templates/.github/workflows/readme.yml in the working tree (edit it there).
+name: README progress
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    # A push made with GITHUB_TOKEN does not trigger workflows, so the bot's own commit cannot loop;
+    # the actor check is belt and braces.
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Render README
+        run: python tools/render_readme.py --in-place
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "README already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "README: regenerate progress section" -- README.md
+          git pull --rebase origin main
+          git push origin HEAD:main
