@@ -476,6 +476,7 @@
 [4308672, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:38:32", null]
 [4308720, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:1309 int count = *(int *)((char *)this + 0x98);"]
 [4308720, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T04:32:06", null]
+[4309776, "src/menu/MenuCtor.cpp", "base", null, null, 98.0, null, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-15T16:47:00", "real ctor written (cObject(eObjType(9),init,0) + 22 mem-inits + 2 clear loops -> rep stos). Sole diff: OG stores m_activePlayers=3 (+0x218) in declaration order; VC6 here sinks that immediate store next to the vptr store. Same on sp5; unsigned type no help"]
 [4310272, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu/Menu.cpp:2321 F(0x268) = (int)gOverlayMgr.GetOverlay(props);"]
 [4310272, "src/menu/Menu.cpp", "base", null, null, 43.3, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T08:02:51", "blocked on journal overlayprops-ctor: needs sOverlayProps/cTextureRect ctors (PS2 0x296840), union C2620 blocks; header redesign across all sOverlayProps builders."]
 [4310656, "src/menu/Menu.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu/Menu.cpp:1140 cMenuManager::ModeShutDown", "2026-11-27T09:05:49", null]

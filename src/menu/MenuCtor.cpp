@@ -20,17 +20,22 @@
 
 #include "MenuCtor.h"
 
-// cMenuManager::cMenuManager(sInitMenuManager*)  (OG 0x0041c310; PS2 __ct__12cMenuManagerFP16sInitMenuManager
-// @0x00296580, 0x124) -- NOT reconstructed: the real ctor constructs the cObject base, installs the
-// intermediate vtables, clears the embedded control data and bumps a live-instance counter. Kept only so the
-// vtable + ??_G are emitted.
+// cMenuManager::cMenuManager(sInitMenuManager*)  (OG 0x0041c310, 0xd6; PS2 @0x00296580, 0x124) -- cObject base
+// with eObjType(9), every menu-state field to its idle default (no menu, nothing pending, all 3 players'
+// worth of active-player bits = 3, highlight -1), then the 14 owned text strings and 18 item slots cleared.
 #pragma auto_inline(off)
-// Placeholder base-ctor args: this ctor is an unreconstructed floor (see above), so the eObjType/init
-// passed to cObject are not byte-matched -- they only satisfy the spine cObject's (no default) ctor.
-cMenuManager::cMenuManager(void *pInit)
-    : cObject(eObjType(9), (sInitCObject *)pInit, 0)
+cMenuManager::cMenuManager(sInitMenuManager *init)
+    : cObject(eObjType(9), init, 0), m_depth(0), m_currentMenu(-1), m_nextMenu(-1), m_selection(0),
+      m_fadePhase(0), m_pendingAction(0), m_unk1dc(0), m_controlFlags(0), m_canCancel(0), m_unk1ec(0),
+      m_saveLoadState(0), m_yesNoActive(0), m_yesNo(0), m_unk210(0), m_unk214(-1), m_activePlayers(3),
+      m_nextActivePlayers(0), m_unk220(-1.0f), m_unk224(-1.0f), m_highlight(-1), m_numMenuOptions(0),
+      m_overlay(0)
 {
-    (void)pInit;
+    int i;
+    for (i = 0; i < 14; i++)
+        m_text[i] = 0;
+    for (i = 0; i < 18; i++)
+        m_items[i] = 0;
 }
 
 // cMenuManager::~cMenuManager()  (OG 0x0041c420; PS2 __dt__12cMenuManagerFv @0x002966b0, 0x60) -- trivial:

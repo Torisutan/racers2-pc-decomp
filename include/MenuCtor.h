@@ -84,6 +84,11 @@ struct sMenuStackEntry {
 // src/menu/Menu.cpp (the menu logic). Every member below is touched by at least one byte-matched body of
 // those two TUs; the offset is the one the bytes use. The only fillers (pad210, pad220) are dwords no
 // function of either TU reads or writes.
+// The spawn record (PS2 __ct__12cMenuManagerFP16sInitMenuManager). Handed straight to the cObject base ctor,
+// so it is (or begins with) an sInitCObject; the ctor reads no own field.
+struct sInitMenuManager : sInitCObject {
+};
+
 struct cMenuManager : cObject {
     sMenuStackEntry m_stack[16];             // +0x058..0x197  menu stack (16 * 0x14 ends exactly at depth)
     int        m_depth;                      // +0x198  number of live stack records
@@ -107,11 +112,12 @@ struct cMenuManager : cObject {
     int        m_saveLoadState;              // +0x204  NotifyLoadSaveHasFinished dispatch
     int        m_yesNoActive;                // +0x208  a yes/no sub-menu is up
     cYesNo    *m_yesNo;                      // +0x20c  the owned cYesNo sub-menu widget
-    char       pad210[0x214 - 0x210];        // +0x210  untouched by both TUs
+    int        m_unk210;                     // +0x210  ctor 0 (role not attested)
     int        m_unk214;                     // +0x214  SelectMenuItem state (0/1/2; role not attested)
     int        m_activePlayers;              // +0x218
     int        m_nextActivePlayers;          // +0x21c  one-shot override for the next PushMenu
-    char       pad220[0x228 - 0x220];        // +0x220  untouched by both TUs
+    float      m_unk220;                     // +0x220  ctor -1.0f (role not attested)
+    float      m_unk224;                     // +0x224  ctor -1.0f (role not attested)
     int        m_highlight;                  // +0x228  CreateMenu resets to -1
     int        m_numMenuOptions;             // +0x22c  FindNumMenuOptions
     union {
@@ -124,8 +130,7 @@ struct cMenuManager : cObject {
     // 18 entries; +0x26c + 18*4 = +0x2b4 closes the object. Slot 17 (+0x2b0) is the last widget.
     cMenuItem *m_items[18];                  // +0x26c..0x2b3
 
-    cMenuManager(void *pInit);               // 0x0041c310 (PS2 __ct__12cMenuManagerFP16sInitMenuManager,
-                                             //  0x296580; installs the vtable chain — documented floor)
+    cMenuManager(sInitMenuManager *init);    // 0x0041c310 (PS2 __ct__12cMenuManagerFP16sInitMenuManager 0x296580)
     // --- virtual table, exact PC slot order (cObject supplies slots 0..3) ---
     virtual ~cMenuManager();                 // slot 0  (dtor 0x0041c420 = PS2 0x2966b0, ??_G 0x0041c400)
     // SLOT METHODS USE cObject's PLACEHOLDER NAMES: cObject owns slots 0..19, so these must OVERRIDE
