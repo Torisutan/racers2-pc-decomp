@@ -53,8 +53,15 @@ struct cRegisterAmbientLight : cClassRegistration {
 // ShutDownObject / InitialiseObject / SetDirection / __dt__). Only the one field this TU touches is
 // modelled, at the offset the retail bytes show; the class derives from cObject, which is what makes
 // the base teardown a direct call.
-struct cModelAndSpotLight {
-    void ShutDownObject();   // 0x005000c0
+// REBASED 15.12.2026 (was a base-less view whose body cast `this` to cObject by hand): PS2
+// cModelAndSpotLight::__vt 0x0039fbb0 (2 header + 21 slots) pairs with PC 0x005373c8 slot-for-slot
+// (tools/vtable_pair.py): own overrides at 0 (~, 0x005000e0), 4, 7 and 20 (SetDirection); every other slot
+// is cObject's. The +0x48 the body reads is therefore cObject::m_renderObject.
+struct cModelAndSpotLight : cObject {
+    virtual ~cModelAndSpotLight();                  // slot  0  0x005000e0 (PS2 0x003347d0) [declared-only]
+    virtual void InitialiseObject();                // slot  4  0x004fffc0 (PS2 0x003348c0) [declared-only]
+    virtual void ShutDownObject();                  // slot  7  0x005000c0
+    virtual void SetDirection(Vector &dir);         // slot 20  0x004fff70 (PS2 0x00334860) [declared-only]
 };
 
 // ---------------------------------------------------------------------------------------------------
@@ -144,8 +151,8 @@ cRegisterModelAndSpotLight RegisterModelAndSpotLight;   // 0x006f9b40
 // retail PC bytes win. No second reconstructed body cross-checks the field.
 void cModelAndSpotLight::ShutDownObject()
 {
-    ((cObject *)this)->cObject::ShutDownObject();
-    ((cRenderObject *)((void *)((cObject *)this)->m_renderObject))->ShutDown();
+    cObject::ShutDownObject();
+    m_renderObject->ShutDown();
 }
 
 extern int cRegisterAmbientLight_vt;      // 0x0053741c
