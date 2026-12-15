@@ -3,6 +3,8 @@
 
 #include "WeaponsManager.h"
 #include "Renderer.h"     // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // cWeaponPickupBandRenderer — the pickup-band render effect (Weapons Manager.cpp). Two render groups (@+0x54,

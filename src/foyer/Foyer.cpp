@@ -10,6 +10,9 @@
 #include "String24.h"       // String24 value type + its const char* ctor (0x004a2130)
 #include "LayerMask.h"      // cLayerMask -- EnsureGetcObject's third parameter, per ObjectControl.cpp
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 
 // The public GetcObject entry -- declared with the OWNER's spelling from src/object/ObjectControl.cpp so

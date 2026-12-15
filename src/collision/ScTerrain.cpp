@@ -8,6 +8,7 @@ extern void operator delete(void *p);   // parity
 #include "ScMesh.h"           // scMesh spine (Delete / Allocate / Intersect x2), scColl
 #include "ScSphere.h"         // scSphere {centre, radius}
 #include "CollisionSystem.h"  // scOBox::GetBoundingSphere 0x005069e0
+#include "MathsConstants.h"
 
 struct scTerrain {
     cTerrain2 *m_terrain;   // +0x00  source terrain (Build stores it; GetPmin/GetPmax/Intersect read it)

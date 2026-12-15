@@ -11,6 +11,9 @@
 // consumer copy). Returns are `int` (not bool) so the callers in Story Control.cpp byte-match (they test
 // eax / assign to int) AND the callee bodies below still match.
 #include "CarLockData.h"   // cTrackLockData + cCarLockData spine (Game Data.cpp)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 // ---- sPlayerName (PS2 Game Data.cpp) : a 9-wide-char player-name buffer ----
 #include "PlayerName.h"   // sPlayerName spine value type (20 bytes; ctors defined below)

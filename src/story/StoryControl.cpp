@@ -16,6 +16,9 @@
 #include "GoldenBrick.h"  // cGoldenBrick : cGeneralStatic : cObject -- RegisterGoldenBrick reads cObject::m_objName
 #include "LegoRacer.h"   // cLegoRacer::m_raceResult (+0x6c; InformRaceResult / DoINeedToPlayTheCredits)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 extern "C" void *memset(void *, int, unsigned);
 #pragma intrinsic(memset)

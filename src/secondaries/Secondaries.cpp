@@ -11,6 +11,9 @@ struct cDirectionalLight;
 #include "ControlData.h"
 #include "Lighting.h"   // cLight spine (SwitchLight 0x004bed30, PS2-attested)
 #include "Skeleton.h"   // cSkeleton spine (HeadOverride)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 // cRandStreamView — the Get* pool allocators pick a slot id by stepping its LCG (seed = mul*seed + add).
 struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0x34/+0x38/+0x3c
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter

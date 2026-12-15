@@ -35,6 +35,11 @@ vzVertexPack::vzVertexPack()
     Reset(0, 0, 0);
 }
 
+vzTrianglePack::vzTrianglePack()
+{
+    Reset(0, 0, 0);
+}
+
 // The two pack setters share the PC body also emitted for SetLoadingProgress.
 void vzVertexPack::SetBuffer(cVertexBuffer *vertexBuffer)
 {
@@ -60,6 +65,20 @@ void vzTrianglePack::Build(int baseVertex, int n, int c)
 vzPhysics::vzPhysics(const Vector &p, const Matrix &o, const Vector &s)
     : pos(p), ori(o), scale(s)
 {
+}
+
+// vzPhysics::Transform(Vector&,Matrix&)  (OG 0x00502b80, 0x6f bytes)
+void vzPhysics::Transform(Vector &v, Matrix &m)
+{
+    v.x *= scale.x;
+    v.y *= scale.y;
+    v.z *= scale.z;
+    v *= ori;
+    v.x += pos.x;
+    v.y += pos.y;
+    v.z += pos.z;
+    Matrix local = m;
+    m.GetMatMul(ori, local);
 }
 
 // vzPhysics::InverseTransform(Vector&)  (OG 0x00502bf0, 0x49 bytes; PS2 0x002d4d30)

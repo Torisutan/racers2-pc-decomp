@@ -20,6 +20,7 @@
 #include "Models.h"
 #include "RenderGroup.h"
 #include "VisualizationObjectsInternal.h"
+#include "MathsConstants.h"
 
 extern cModel *pvizModel; // 0x006844d4, PAL pvizModel at 0x003a2820
 extern cRGBA vizColour;   // 0x006844c4
@@ -43,7 +44,14 @@ struct cVizBlk3c {
 
 extern vzPhysics vizPhysics;    // 0x00684400  live block
 extern cVizBlk3c vizDefaultPhysics;    // 0x00684440  saved block
-extern Vector    vizCameraPos;    // 0x00684480  live vector
+Vector vizCameraPos(0.0f, 0.0f, 0.0f);   // 0x00684480  live vector
+
+// Two limits read from the application at start-up; nothing else in the game reads them.
+unsigned int vizMaxIndices = cApplication::GetApp()->GetvizMaxIndices();     // 0x006843e8 [inferred]
+unsigned int vizMaxVertices = cApplication::GetApp()->GetvizMaxVertices();   // 0x006844a8 [inferred]
+
+vzVertexPack vizVertexPack;      // 0x00684490, PAL 0x003d04a0
+vzTrianglePack vizTrianglePack;  // 0x006844b0, PAL 0x003d04c0
 extern Vector    vizDefaultCameraPos;    // 0x006843f0  saved vector
 extern cRGBA     vizDefaultColour; // 0x006844a4  saved colour
 extern int       vizDefaultOutline;// 0x006844d8  saved outline flag
@@ -203,8 +211,6 @@ int vizActive_004e86b0()
 }
 #pragma auto_inline(on)
 
-extern vzVertexPack vizVertexPack;      // 0x00684490, PAL 0x003d04a0
-extern vzTrianglePack vizTrianglePack; // 0x006844b0, PAL 0x003d04c0
 
 // The PAL map names these wrappers. Its vizAddMesh(Vector*,unsigned short*,int,int)
 // inlines both, passing strides of 12 and 6 followed by two zero resets.

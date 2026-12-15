@@ -22,6 +22,7 @@ struct vzPhysics {
 
     vzPhysics(const Vector &p, const Matrix &o, const Vector &s);   // 0x00502b30
     void InverseTransform(Vector &v);                                // 0x00502bf0
+    void Transform(Vector &v, Matrix &m);                            // 0x00502b80
     void Transform(Vector *v);                                       // 0x00502c40
 };
 
@@ -44,6 +45,7 @@ struct vzTrianglePack {
     cPrimitiveBuffer *buffer;   // +0x8
     int               elementCount; // +0xc
 
+    vzTrianglePack();                        // folded with the vertex constructor
     void Reset(int elementCount, unsigned short *tris, int strideBytes); // folded with the vertex Reset
     void SetBuffer(cPrimitiveBuffer *primitiveBuffer); // folded with the vertex SetBuffer
     int  Overflow(int n);                    // 0x00502cc0

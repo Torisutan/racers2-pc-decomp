@@ -7,6 +7,7 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + SfxRemoveAllFromObj (slot 16, vtable +0x40)
 #include "MemorySystem.h"     // cMemorySystem::GetMemorySys / FreeMemory
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
+#include "MathsConstants.h"
 
 
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
@@ -46,6 +47,14 @@ cWorldRain::cWorldRain(sInitRain *pInit, cCamera *cam)
 {
     dropCount = pInit->dropCount;
     camera = cam;
+}
+
+// PC 0x0046d540, PAL cWorldRainManager::cWorldRainManager(sInitRain *). Keep a copy of the spawn block; the
+// per-camera effects are built later by InitialiseObject.
+cWorldRainManager::cWorldRainManager(sInitRain *pInit)
+    : cObject(eObjType(9), pInit, 0), count(0)
+{
+    init = *pInit;
 }
 
 // cWorldRainManager::UpdateObject(float)  (OG 0x0046d6f0, slot 6; PS2 cWorldRainManager::UpdateObject @0x2f3e30)

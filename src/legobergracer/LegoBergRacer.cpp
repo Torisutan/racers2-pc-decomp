@@ -6,6 +6,9 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem (footstep-sound stop)
 #include "Maths.h"            // Quaternion (SetDefaultMode's 0x10-byte orientation temp)
 #include "AnimMaster.h"       // cAnimMaster (m_animMaster: SetManualParameters / FindAnimationID / InitAnimIDIntoSlot)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 extern float g_one52f2d0;     // 0x0052f2d0 (= 1.0f; shared pool constant, see PoolConstants.h)
                               // g_zero52f2f0 (0x0052f2f0) comes in via LegoRacer.h

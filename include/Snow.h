@@ -8,10 +8,14 @@
 #ifndef SNOW_H
 #define SNOW_H
 
-struct sInitSnow {
-    char pad[0x34];
+#include "Object.h"        // cObject, sInitCObject
+#include "ScratchName.h"
+
+struct sInitSnow : sInitCObject {  // 0x3c; same shape as Rain's sInitRain
     int  f34;                      // +0x34  (-> +0xc, masked ~1)
     int  f38;                      // +0x38  (-> +0x4c)
+
+    sInitSnow() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
 };
 struct cCamera;                    // opaque owning camera (cWorldSnow+0x4)
 
@@ -47,6 +51,7 @@ struct cWorldSnow : cEffectRenderer {
     sSnowFlake flakes[15];        // +0x5c..0x1ff  (15 * 0x1c)
 
     cWorldSnow(sInitSnow *pInit, cCamera *cam);   // 0x0046d830 (PS2 0x26b300)
+    ~cWorldSnow() {}
     virtual void Initialise();                    // slot 0  0x0046da20 (PS2 0x26b3c0)
     virtual int  Update();                        // slot 1  0x0046dcd0 (PS2 0x26b780)
     virtual void Render();                        // slot 2  0x0046e340 show/hide the 15 flakes, then draw
@@ -55,29 +60,22 @@ struct cWorldSnow : cEffectRenderer {
 };
 typedef char _chk_cWorldSnow_flakes[((unsigned)&((cWorldSnow *)0)->flakes == 0x5c) ? 1 : -1];
 
-// cEffectChild (sub-effect view: Shutdown@4 + inline dtor) + cObjectG (manager base): shared spine.
-#include "EffectManagerBase.h"
+// cWorldSnowManager — one cWorldSnow per player camera. Vtable 0x00532af4 (slots as cWorldRainManager's).
+struct cWorldSnowManager : cObject {
+    cWorldSnow *children[4];                    // +0x58
+    int         count;                          // +0x68
+    sInitSnow   m_init;                         // +0x6c  copy of the spawn block; InitialiseObject rescales
+                                                //        m_init.f34 by camera count and detail
 
-// cWorldSnowManager — the snow-effect manager. Children @+0x58 / count @+0x68. Size 0xa8. Vtable ~0x532b1c.
-struct cWorldSnowManager : cObjectG {
-    char          pad04[0x58 - 0x04];  // +0x04..0x57
-    cEffectChild *children[4];         // +0x58..0x67
-    int           count;               // +0x68
-    sInitSnow     m_init;              // +0x6c..0xa7  copy of the spawn block (the children are built from it;
-                                       //   InitialiseObject rescales m_init.f34 by camera count and detail)
-
-    virtual void InitialiseObject();          // slot 4 (0x0046e9b0; PS2 0x26cc20)
-    virtual void ShutDownObject();            // slot 7 (0x0046eb00)
-    // Added 39y. Drives the 4 children through cEffectChild::Render (slot 2). NOTE this is the MANAGER's
-    // Render -- distinct from cWorldSnow::Render 0x0046e340, which is the per-camera CHILD's.
-    virtual void Render();                    // 0x0046ead0 (PS2 cWorldSnowManager::Render 0x26ceb0)
-    // REMOVED 2026-09-03: `void *Helper472dd0(); // 0x00472dd0`. It was never a method of this class and
-    // 0x00472dd0 was never a function -- the address is MID-BODY inside cExplosionSmokingDebris (enclosing
-    // start 0x00472d60), so a call there would pop the return address into esi. InitialiseObject's first
-    // call is `call 004A2DD0` = the already byte-DONE static cObjectList::GetpObjList(), declared in
-    // include/ObjectList.h; src/snow/Snow.cpp now calls that. Do not reintroduce this declaration.
-    cWorldSnowManager(sInitSnow *pInit);      // 0x0046e920 (declared-only; complex ctor)
+    cWorldSnowManager(sInitSnow *pInit);        // 0x0046e920
+    virtual void InitialiseObject();            // slot 4   0x0046e9b0 (PS2 0x26cc20)
+    virtual int  ReInitialisable() { return 0; } // slot 5
+    virtual int  UpdateObject(float dt);        // slot 6   folded with cWorldRainManager's at 0x0046d6f0 (PS2 0x26ce40)
+    virtual void ShutDownObject();              // slot 7   0x0046eb00 (PS2 0x26cf20)
+    virtual void Render();                      // slot 12  0x0046ead0 (PS2 0x26ceb0)
 };
+typedef char sInitSnow_size[(sizeof(sInitSnow) == 0x3c) ? 1 : -1];
+typedef char cWorldSnowManager_size[(sizeof(cWorldSnowManager) == 0xa8) ? 1 : -1];
 
 // cRegisterWorldSnow — the snow factory-registry stub.
 struct cRegisterWorldSnow {

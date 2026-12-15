@@ -4,6 +4,7 @@
 #include "AISystem.h"
 #include "Maths.h"   // complete Vector -- TestPosition copies it by value (the OG's 12-byte temp)
 #include "VisualizationObjects.h"   // cRGBA + vizSetOutline/vizSetColour/vizAddSphere (cKillSphere::UpdateObject)
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

@@ -5,6 +5,13 @@
 #include <math.h>
 #include "FlameTrail.h"
 #include "PoolConstants.h"
+#include "MathsConstants.h"
+
+// Trail fade and segment values, worked out from the trail's two base constants. Names [inferred].
+static const float FlameTrailFadeStart = g_three532f14 - g_three532f14 * 0.05f;      // 0x00572688
+static const float FlameTrailFadeTime = g_three532f14 * 0.3f;                        // 0x0057268c
+static const float FlameTrailInvSegmentLength = 1.0f / g_three532f18;                // 0x00572698
+static const float FlameTrailSegmentLengthSq = g_three532f18 * g_three532f18;        // 0x00572694
 
 // OG 0x00475c90; PS2 __ct__18cEffectFlameTrailsFv 0x00359f20.
 // Vector members give every point its implicit constructor; MSVC emits

@@ -15,6 +15,8 @@
 // addressed under src/terrainocclusion/goldens/. Renaming either would cost real edits to fix nothing.
 
 #include "TerrainOcclusion.h"
+#include "File.h"
+#include "MathsConstants.h"
 
 extern void operator delete(void *p);   // 0x004a41b0
 
@@ -35,7 +37,7 @@ cOcclusionDeterminer::~cOcclusionDeterminer()
         ms->FreeMemory(grids[i]);
     }
     cMemorySystem *m1 = cMemorySystem::GetMemorySys();
-    m1->FreeMemory(bufb8);
+    m1->FreeMemory(m_visibilityData);
     cMemorySystem *m2 = cMemorySystem::GetMemorySys();
     m2->FreeMemory(bufac);
     if (buf100 != 0) {
@@ -85,3 +87,52 @@ int cOcclusionDeterminer::GetWorldGridCoordinates(int gx, int gz, Vector *out)
     return 1;
 }
 
+// Version number at the start of an occlusion file. Name [inferred].
+const int OcclusionFileVersion = 3;
+
+// cOcclusionDeterminer::SaveInformation(char*)  (OG 0x004d5e50, 0xd6 bytes)
+// Writes the version, the grid size, the visibility bits and every level of grid records.
+void cOcclusionDeterminer::SaveInformation(char *fileName)
+{
+    int opened;
+    cFile file(fileName, kFileWrite, &opened);
+    int width = m_width;
+    int depth = m_depth;
+    int version = OcclusionFileVersion;
+    file.Write(&version, sizeof(version));
+    file.Write(&m_width, sizeof(m_width));
+    file.Write(&m_depth, sizeof(m_depth));
+    file.Write(m_visibilityData, m_visibilityBytes);
+    for (int level = 0; level < count; level++) {
+        file.Write(grids[level], depth * width * sizeof(cOcclusionGridInfo));
+        width >>= 1;
+        depth >>= 1;
+    }
+}
+
+// cOcclusionDeterminer::LoadInformation(char*)  (OG 0x004d5f30, 0x118 bytes)
+// Fails when the file is missing, has another version or was made for another grid size.
+int cOcclusionDeterminer::LoadInformation(char *fileName)
+{
+    int opened;
+    cFile file(fileName, kFileRead, &opened);
+    if (opened == 0)
+        return 0;
+    int version;
+    file.Read(&version, sizeof(version), 1);
+    if (version != OcclusionFileVersion)
+        return 0;
+    int width;
+    int depth;
+    file.Read(&width, sizeof(width), 1);
+    file.Read(&depth, sizeof(depth), 1);
+    if (width != m_width || depth != m_depth)
+        return 0;
+    file.Read(m_visibilityData, m_visibilityBytes, 1);
+    for (int level = 0; level < count; level++) {
+        file.Read(grids[level], depth * width * sizeof(cOcclusionGridInfo), 1);
+        width >>= 1;
+        depth >>= 1;
+    }
+    return 1;
+}

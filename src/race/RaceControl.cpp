@@ -20,6 +20,9 @@
 #include "Secondaries.h"
 #include "SecondaryEffectsManager.h"
 #include <string.h>
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 int CmdLine_HasArg(char *arg);                  // 0x004b4a60
 

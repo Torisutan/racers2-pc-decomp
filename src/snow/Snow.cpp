@@ -8,6 +8,7 @@
 #include "Particles.h"     // gParticleManager.FreeParticle
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys / FreeMemory
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0)
+#include "MathsConstants.h"
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 extern cCamera *gCurrentCamera;   // 0x00679ef0 (declared per-TU; the type varies across TUs)
@@ -92,6 +93,22 @@ cWorldSnow::cWorldSnow(sInitSnow *pInit, cCamera *cam)
 }
 
 
+// PC 0x0046e920, PS2 cWorldSnowManager::cWorldSnowManager(sInitSnow *). Keep a copy of the spawn block; the
+// per-camera effects are built later by InitialiseObject.
+cWorldSnowManager::cWorldSnowManager(sInitSnow *pInit)
+    : cObject(eObjType(9), pInit, 0), count(0)
+{
+    m_init = *pInit;
+}
+
+// PS2 0x0026ce40; on PC folded with cWorldRainManager::UpdateObject at 0x0046d6f0.
+int cWorldSnowManager::UpdateObject(float dt)
+{
+    for (int i = 0; i < count; i++)
+        children[i]->Update();
+    return 0;
+}
+
 // cWorldSnowManager::Render()  (OG 0x0046ead0, 0x27 bytes; PS2 `Render__18cWorldSnowManagerFv` 0x26ceb0,
 // 104B) -- draw every live per-camera snow child by dispatching cEffectChild::Render (vtable slot 2,
 // `call [eax+8]`) on each.
@@ -126,7 +143,7 @@ void cWorldSnowManager::ShutDownObject()
         children[i]->Shutdown();
         delete children[i];
     }
-    ((cObject *)this)->cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
+    cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
 // cRegisterWorldSnow::MakeGameObj(type, pInit)  (OG 0x0046eb70; PS2 cRegisterWorldSnow @0x26d030) -- allocate
@@ -189,7 +206,7 @@ void cWorldSnowManager::InitialiseObject()
     float f = 1.0f;
 
     cObjectList *list = cObjectList::GetpObjList();
-    ((cObject *)this)->cObject::InitialiseObject();      // 0x004a2f10, already byte-matched
+    cObject::InitialiseObject();      // 0x004a2f10, already byte-matched
 
     count = list->GetNumWorldCameras();
     if (count > 4)
@@ -207,18 +224,9 @@ void cWorldSnowManager::InitialiseObject()
 
     m_init.f34 = FloatToInt(f * (float)n);
 
-    int i = 0;
-    if (count > 0) {
-        cEffectChild **p = children;
-        do {
-            void       *mem   = ::operator new(512);
-            cWorldSnow *child = mem ? new (mem) cWorldSnow(&m_init,
-                                                           (cCamera *)list->GetWorldCamera(i)) : 0;
-            *p = (cEffectChild *)child;
-            ((cEffectChild *)child)->ev0();   // slot 0, dispatched through the fresh child's vtable
-            i++;
-            p++;
-        } while (i < count);
+    for (int i = 0; i < count; ++i) {
+        children[i] = new cWorldSnow(&m_init, (cCamera *)list->GetWorldCamera(i));
+        children[i]->Initialise();
     }
 }
 

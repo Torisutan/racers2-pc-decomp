@@ -9,6 +9,7 @@
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0)
 #include "Particles.h"     // cParticleManager::FreeParticle (0x4bd590) + gParticleManager
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys / FreeMemory (0x4a3ed0 / 0x4a4150)
+#include "MathsConstants.h"
 // FindWaterfallEdges only: Vector / Matrix / Quaternion (Vector::Normalise 0x004a4c80,
 // Vector::operator*= 0x004a4e00, Matrix::operator=(const Quaternion&) 0x004a4d30).
 #include "Maths.h"

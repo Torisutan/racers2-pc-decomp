@@ -34,12 +34,15 @@ struct cOcclusionDeterminer {
     void  *bufac;                      // +0xac  buffer (unconditional free)
     sOcclusionResultTable *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910
     int    unknownb4;                     // +0xb4, not read by this consumer
-    void  *bufb8;                      // +0xb8  buffer (unconditional free)
+    unsigned char *m_visibilityData;   // +0xb8  two bits per cell, for every viewing cell [inferred]
     char   padbc[0xc0 - 0xbc];
     int    count;                      // +0xc0  live grid count
-    char   padc4[0xcc - 0xc4];
+    int    m_visibilityBytes;          // +0xc4  size of m_visibilityData [inferred]
+    char   padc8[0xcc - 0xc8];
     float  m_cellIncrement;            // +0xcc  passed to SetupCornersWithIncrement
-    char   padd0[0xf4 - 0xd0];
+    int    m_width;                    // +0xd0  cells along x [inferred]
+    int    m_depth;                    // +0xd4  cells along z [inferred]
+    char   padd8[0xf4 - 0xd8];
     unsigned int m_levelShift;         // +0xf4  world-grid -> level-0 cell shift (gx >> m_levelShift)
     void  *buff8;                      // +0xf8  buffer (conditional free)
     char   padfc[0x100 - 0xfc];
@@ -51,6 +54,8 @@ struct cOcclusionDeterminer {
     // Point the determiner at the camera being made current. Named by the PS2 twin of cCamera::Use
     // (SetViewpoint__20cOcclusionDeterminerFR7cCamera); thiscall, one pushed arg. [declared-only]
     void SetViewpoint(struct cCamera &cam);   // 0x004d3a60
+    void SaveInformation(char *fileName);     // 0x004d5e50
+    int  LoadInformation(char *fileName);     // 0x004d5f30
     // Fill `out` with the eight world-space corners of grid (gx, gz). [PS2 0x30fa50]
     int  GetWorldGridCoordinates(int gx, int gz, struct Vector *out);   // 0x004d5c30
     // The occlusion-determiner side of the link/relink pair. Both are thiscall with the SAME three pushed

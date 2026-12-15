@@ -1,6 +1,7 @@
 // Thruster Mobile.cpp — cThrusterMobile object-registry factory. PS2 twin Thruster Mobile.cpp. Backend base.
 
 #include "ThrusterMobile.h"
+#include "MathsConstants.h"
 
 // cThrusterMobile::ShutDownObject()  (OG 0x004520d0, 0x40; slot 7) -- run the base teardown, then stop (slot 7)
 // and scalar-delete (slot 0) the two thruster effect sub-objects (@+0x188 then @+0x184).

@@ -2,6 +2,9 @@
 // See include/HudMap.h for the anchor + ICF-fold attribution note.
 
 #include "HudMap.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 // cMapMarker::GetObjectSize()  (OG 0x0042d260, 6B) — sizeof cMapMarker (vtable slot). PS2 twin
 // cMapMarker::GetObjectSize @0x3378b0. `mov eax,imm; ret` is opt/backend-invariant.

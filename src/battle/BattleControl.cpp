@@ -17,6 +17,9 @@
 #include "MessageBox.h"   // cMessageBox::End (the secondary manager's +0x8c box)
 #include "LegoCar.h"   // cLegoCar::chassisHp / f_2b0 (UpdateBattleInfo's score ratio)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 
 void operator delete(void* p);                  // 0x004a41b0
