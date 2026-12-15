@@ -157,7 +157,7 @@ extern void *operator new(unsigned int);  // engine op-new (OG FUN_004a4190)
 void cParticleManager::InitialiseObject()
 {
     cParticle *prev = 0;
-    ParticlePoolPreInit();
+    cObject::InitialiseObject();          // 0x004a2f10 (real base init)
     char *pool = (char *)::operator new(0x65900);
     if (pool != 0) {
         cParticle *p = (cParticle *)pool;
@@ -197,7 +197,7 @@ void cParticleManager::ShutDownObject()
         ::operator delete(poolBase);
         poolBase = 0;
     }
-    ((cObject *)this)->cObject::ShutDownObject();   // 0x004a2fe0
+    cObject::ShutDownObject();            // 0x004a2fe0
 }
 
 

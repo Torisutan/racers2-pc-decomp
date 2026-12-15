@@ -7,7 +7,7 @@
 // gParticleManager @0x0067a318 (FreeParticle already referenced from the Explosion effects).
 //
 // cParticle links: prev @+0x60, next @+0x64.
-// cParticleManager: rendererCount @+0x58, renderers[] @+0x5c, activeHead @+0xa0, freeHead @+0xa4.
+// cParticleManager (: cObject): rendererCount @+0x58, renderers[] @+0x5c, activeHead @+0xa0, freeHead @+0xa4.
 
 struct cEffectRenderer;   // opaque; only pointers are stored
 
@@ -78,41 +78,41 @@ typedef char _chk_cParticle_user58[(sizeof(Vector) == 0xc && (unsigned)&((cParti
 typedef char _chk_cParticle_size[(sizeof(cParticle) == 0x68) ? 1 : -1];
 typedef char _chk_cParticle_fade[((unsigned)&((cParticle *)0)->m_fade == 0x50 && (unsigned)&((cParticle *)0)->m_mode == 0x48) ? 1 : -1];
 
-struct cParticleManager {
-    void            *vtable;         // +0x00
-    int             *lookupTable;    // +0x04  render-group cache lookup table
-    int             *orderTable;     // +0x08  render-group cache order table
-    void            *pool;           // +0x0c  particle pool
-    int              field10;        // +0x10
-    int              field14;        // +0x14
-    int              particleCount;  // +0x18
-    int              cacheSize;      // +0x1c  (low 30 bits = element count)
-    int              cacheActive;    // +0x20
-    int              field24;        // +0x24
-    char             _pad[0x58 - 0x28];
+#include "Object.h"   // cObject base (sizeof 0x58)
+
+// cParticleManager : cObject (rebased 15.12.2026; was a flat view with a `void *vtable` + eight never-read
+// fields at +0x04..+0x24 that overlapped cObject's own members). Evidence: PS2 cParticleManager::__vt
+// 0x0039d0a0 = 2 header + 21 slots = cObject's 20 + GetObjectSize, paired slot-for-slot with PC 0x0053632c
+// (tools/vtable_pair.py; own overrides at 0/4/5/6/7/12/20). PS2 __sinit_Particles.cpp constructs the global;
+// its PC twin, the dynamic initializer 0x004bd280, runs cObject::cObject(eObjType(7), 0, 0) on 0x0067a318,
+// zeroes +0x58 and +0x9c, then stores the vptr 0x0053632c -- i.e. the default ctor below.
+struct cParticleManager : cObject {
+    cParticleManager() : cObject(eObjType(7), 0, 0), rendererCount(0), poolBase(0) {}
+
     int              rendererCount;  // +0x58
     cEffectRenderer *renderers[16];  // +0x5c .. +0x9c
     void            *poolBase;       // +0x9c  particle pool allocation
     cParticle       *activeHead;     // +0xa0
     cParticle       *freeHead;       // +0xa4
+    int              _unka8;         // +0xa8  [untouched; size 0xac = GetObjectSize]
 
     void       RegisterRenderer(cEffectRenderer *r);    // 0x004bd480
     void       UnregisterRenderer(cEffectRenderer *r);  // 0x004bd4a0
     cParticle *GetParticle();                           // 0x004bd4f0
     void       FreeParticle(cParticle *p);              // 0x004bd590
-    void       ShutDownObject();                        // 0x004bd380  (slot 7; PS2 0x2c5ca0) free poolBase@+0x9c + base ShutDownObject
-    void       InitialiseObject();                // 0x004bd2e0  alloc + thread the 4000-particle pool [inferred]
-    int        GetObjectSize();                    // 0x004bd3b0  return 0xac (PS2 cParticleManager::GetObjectSize)
-    int        UpdateObject(float dt);             // 0x004bd3c0  (slot 6; PS2 0x2c5d00) tick every registered renderer
-    void       Render();                           // 0x004bd3f0  (slot 2) open the batch, draw every renderer, close
+    virtual void ShutDownObject();                        // 0x004bd380  (slot 7; PS2 0x2c5ca0) free poolBase@+0x9c + base ShutDownObject
+    virtual void InitialiseObject();                // 0x004bd2e0  alloc + thread the 4000-particle pool [inferred]
+    virtual int  ReInitialisable() { return 0; }  // slot 5 (PS2 multidef 0x2c6090 = header inline; PC ICF 0x00403910)
+    virtual int  GetObjectSize();                    // 0x004bd3b0  return 0xac (PS2 cParticleManager::GetObjectSize)
+    virtual int  UpdateObject(float dt);             // 0x004bd3c0  (slot 6; PS2 0x2c5d00) tick every registered renderer
+    virtual void Render();                           // 0x004bd3f0  (slot 12) open the batch, draw every renderer, close
 };
 
 // The single global particle manager (the effects register as renderers + return particles through it).
 extern cParticleManager gParticleManager;   // 0x0067a318
 
-// Pool-build helpers: pre-init glue (0x004a2f10), plus the shared generic array-element construct helper
-// (0x00401020) and trivial element ctor (0x00409190).
-extern void ParticlePoolPreInit();                                        // 0x004a2f10 [inferred]
+// Pool-build helpers: the shared generic array-element construct helper (0x00401020) and trivial element
+// ctor (0x00409190). (0x004a2f10, once modelled here as a free `ParticlePoolPreInit`, is cObject::InitialiseObject.)
 #include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
 
 #endif // LR2_PARTICLES_H

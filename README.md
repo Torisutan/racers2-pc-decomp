@@ -27,10 +27,10 @@ Byte-identical: **35.6 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,565 (35.6 %) | 185,991 (17.6 %) |
+| Byte-identical with the original | 2,569 (35.6 %) | 186,078 (17.6 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
 | Written, not yet byte-identical | 677 | 317,512 |
-| Not yet written | 3,878 | 528,451 |
+| Not yet written | 3,874 | 528,364 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -205,7 +205,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/parser/AsciiParser.cpp` | 5/6 | 65.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 1/1 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 21/23 | 70.1 % |
-| `src/particles/Particles.cpp` | 5/9 | 25.8 % |
+| `src/particles/Particles.cpp` | 9/13 | 34.1 % |
 | `src/partitioner/scPartitioner.cpp` | 16/16 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
