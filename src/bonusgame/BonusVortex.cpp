@@ -10,6 +10,10 @@
 #include "StoryControl.h"   // g_storyMgr @0x00554484 -- IsBonusVortexActive 0x004112b0
 #include "Random.h"         // cRandomWrapper::GetRandomWrapper 0x004b99b0 (stream a1 @+0x14)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+
+static const float VortexPointAngle = (PI + PI) * 0.0625f;   // 0x0056c340  one sixteenth of a turn [inferred]
 
 // --- TU-local .rdata/.data views used only by InitialiseObject -------------------------------------
 // 0x00530b84 = 3.14159265f. It MUST be an extern float, not a literal: the OG does `FLD [0x00530b84]`

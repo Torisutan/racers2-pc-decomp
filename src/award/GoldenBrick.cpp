@@ -16,6 +16,16 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // under two class names, so a duplicate mangled symbol. Collapsed 2026-07-30 (alias closure).
 #include "LegoBricks.h"   // cGeneralStatic::Construct 0x004a3cd0 (+ the sInitGeneralStatic fwd decl)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+
+// Fade, shard tilt and bobbing values. Names [inferred].
+const float BrickFadeTime = 0.2f;                                    // 0x00530ebc
+static const float BrickFadeRate = 1.0f / BrickFadeTime;             // 0x0056cbf8
+const float BrickShardTiltTurns = 1.0f / 12.0f;                      // 0x00530ed8
+static const float BrickShardTilt = (PI + PI) * BrickShardTiltTurns; // 0x0056cc00
+static const float BrickBobRate = (PI + PI) * 2.0f;                  // 0x0056cbf0
+
 extern int cGoldenBrick_vt;     // 0x00530f3c  primary vtable (scalar-deleting dtor)
 extern int cGoldenBrick_vt58;   // 0x00530eec  secondary interface vtable @+0x58
 

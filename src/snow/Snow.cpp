@@ -9,9 +9,17 @@
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys / FreeMemory
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0)
 #include "MathsConstants.h"
+#include "Random.h"        // cRandomWrapper::GetNonCriticalRandFloat
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 extern cCamera *gCurrentCamera;   // 0x00679ef0 (declared per-TU; the type varies across TUs)
+
+// PC 0x0046d7f0. A random overlay coordinate, just off either screen edge at the extremes (-0.12 to 1.08).
+// Name [inferred]; called on the flake when it restarts.
+float sSnowFlake::RandomPosition()
+{
+    return (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.1f) * 1.2f;
+}
 
 // cWorldSnow::Render()  (OG 0x0046e340, 0x55 = 39 insns, no padding -- the row's size was flagged
 // UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting; vtable slot 2).

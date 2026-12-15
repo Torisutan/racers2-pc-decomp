@@ -26,6 +26,7 @@ struct sSnowFlake {          // 0x1c bytes; its ctor clears the first dword (the
     int   visible;           // +0x14  visibility handed to SetVisibility when the camera matches [inferred name]
     char  pad18[0x1c - 0x18];
 
+    float RandomPosition();  // 0x0046d7f0 [inferred name]
     sSnowFlake() : a(0) {}   // [inferred] same shape as Rain's cScreenRain() : overlay1(0), overlay2(0)
 };
 

@@ -23,6 +23,21 @@
 #include "StoryControl.h"   // RaceData() typed gpRaceData view; cStoryManager award members
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "Maths.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
+
+// Checkpoint arrow: camera offsets for each split-screen layout and offsets from the checkpoint.
+static const Vector CPArrowCamOffsetSingle(0.0f, 11.0f, 20.0f);       // 0x0056bb78
+static const Vector CPArrowCamOffsetVertical(0.0f, 15.0f, 20.0f);     // 0x0056bbd0
+static const Vector CPArrowCamOffsetHorizontal(0.0f, 5.0f, 20.0f);    // 0x0056bbe0
+static const Vector CPArrowCPOffset(0.0f, 7.0f, -3.0f);               // 0x0056bd18
+static const Vector CPArrowCPOffset2(0.0f, 8.0f, 0.0f);               // 0x0056bbc0
+
+const float CPArrowMoveSpeed = 80.0f;                                 // 0x00530744  [inferred]
+static const float CPArrowMoveRate = 1.0f / CPArrowMoveSpeed;         // 0x0056bc70  [inferred]
+const float HUDFadeTime = 1.0f;                                       // 0x00530758  [inferred]
+static const float HUDFadeRate = 1.0f / HUDFadeTime;                  // 0x0056bc78  [inferred]
 
 // 0x00431ef0 [inferred]. The surviving PC copy follows UpdateCPArrow, which calls it.
 float Vector::Dot(const Vector &v) const

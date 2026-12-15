@@ -7,6 +7,14 @@
 
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
+
+// Launch: the hound rises at m_LaunchSpeed and slows to a stop over m_LaunchTime. Names [inferred].
+static const float m_LaunchSpeed = 4.5f;                                // 0x00533570
+static const float m_LaunchDeceleration = -(m_LaunchSpeed / m_LaunchTime);   // 0x00573228
+static const float m_EngineSoundDelay = m_LaunchTime - 1.0f;            // 0x00573790
 
 // cWeaponBloodhound::CheckForTargettingChange(int)  (OG 0x004827c0, 295B; PS2 0x003235b0) -- retarget the
 // bloodhound at the racer in the next occupied lane. Determine a scan direction (`a`): forced to -1 when there

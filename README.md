@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **18.1 %** of game code bytes `#####.........................`  
-Byte-identical: **38.2 %** of game functions `###########...................`
+Byte-identical: **18.2 %** of game code bytes `#####.........................`  
+Byte-identical: **38.7 %** of game functions `############..................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,758 (38.2 %) | 191,628 (18.1 %) |
+| Byte-identical with the original | 2,789 (38.7 %) | 192,652 (18.2 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 659 | 314,481 |
-| Not yet written | 3,703 | 525,845 |
+| Written, not yet byte-identical | 657 | 313,987 |
+| Not yet written | 3,674 | 525,315 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -151,7 +151,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 12/12 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 7/8 | 40.4 % |
 | `src/geyser/Geyser.cpp` | 11/12 | 76.9 % |
-| `src/hud/Hud.cpp` | 28/32 | 77.0 % |
+| `src/hud/Hud.cpp` | 54/58 | 78.7 % |
 | `src/hud/HudMap.cpp` | 15/17 | 10.8 % |
 | `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 16/17 | 92.9 % |
@@ -246,7 +246,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/WalkerSkeleton.cpp` | 6/6 | 100.0 % |
 | `src/skinprocess/SkinProcess.cpp` | 2/4 | 32.2 % |
 | `src/skybox/Skybox.cpp` | 6/6 | 100.0 % |
-| `src/snow/Snow.cpp` | 10/11 | 92.7 % |
+| `src/snow/Snow.cpp` | 11/12 | 93.7 % |
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |
@@ -260,7 +260,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainCollision.cpp` | 5/9 | 15.3 % |
 | `src/terrain/TerrainEditor.cpp` | 2/2 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 15/35 | 8.0 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 1/23 | 1.5 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 5/25 | 5.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 18/21 | 25.5 % |
 | `src/textures/Textures.cpp` | 28/31 | 58.4 % |
