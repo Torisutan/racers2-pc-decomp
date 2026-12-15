@@ -9,6 +9,8 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 #include "FileName.h"   // sDirectoryName + its const char* ctor FUN_004a2320
+#include <math.h>         // sqrt (cAIObject::ApproxCollisionPredict)
+#include "GenMobile.h"     // cGeneralMobile (ApproxCollisionPredict reads its radius, position and velocity)
 #include <stdio.h>        // sprintf (cRegisterAISupervisor::ConvertInitDataToNewFormat)
 #include "InitCObject.h"  // sInitCObject -- the record header ConvertInitDataToNewFormat names
 
@@ -1043,6 +1045,37 @@ void cAISection::InitialiseObject()
 }
 
 // -------------------------------------------------------------------------------------------------
+// cAIObject::ApproxCollisionPredict(Vector&, float)  (OG 0x004b7250, 0x177; PS2 0x002c5000) -- cheap closest-
+// approach test of our mobile's current velocity line against a target sphere at `at`. Returns the miss
+// distance over the combined half-radii (so < 1 means the paths touch); 255 when the target is level with
+// us (no x/z offset), when we are not moving, or when it lies behind the direction of travel.
+float cAIObject::ApproxCollisionPredict(Vector &at, float radius)
+{
+    float mine = m_mobile->m_occlRadius * 0.5f;
+    float theirs = radius * 0.5f;
+    float reach = mine + theirs;
+    Vector off = at;
+    Vector *pos = m_mobile->GetPosition();
+    off.x = off.x - pos->x;
+    off.y = off.y - pos->y;
+    off.z = off.z - pos->z;
+    if (off.x == 0.0f && off.z == 0.0f)
+        return 255.0f;
+    Vector vel = m_mobile->m_vel;
+    if (vel.x == 0.0f && vel.z == 0.0f)
+        return 255.0f;
+    if (vel.Normalise() < 1.0f)
+        return 255.0f;
+    float along = vel.x * off.x + vel.y * off.y + vel.z * off.z;
+    float dist = off.Normalise();
+    if (along < 0.0f)
+        return 255.0f;
+    float miss = dist * dist - along * along;
+    if (miss < 0.01f)
+        return 0.0f / reach;
+    return (float)sqrt(miss) / reach;
+}
+
 // cAISupervisor::GetAverageCurve(cAISection**, int*, const Vector&, int, Vector&, int, Vector)  (OG 0x004b67f0,
 // 0x13f; PS2 0x002c46a0) -- the mean racing-line direction over the current node and the next four (walking
 // forwards or backwards, crossing into the next section through AdvanceSection at the 8-node boundary).

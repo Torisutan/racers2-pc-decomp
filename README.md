@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **17.8 %** of game code bytes `#####.........................`  
+Byte-identical: **17.9 %** of game code bytes `#####.........................`  
 Byte-identical: **35.9 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,587 (35.9 %) | 188,272 (17.8 %) |
+| Byte-identical with the original | 2,592 (35.9 %) | 189,292 (17.9 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 664 | 315,532 |
-| Not yet written | 3,869 | 528,150 |
+| Written, not yet byte-identical | 661 | 314,674 |
+| Not yet written | 3,867 | 527,988 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -83,10 +83,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 17/26 | 40.7 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 12/15 | 27.7 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 34/39 | 36.2 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 11/15 | 47.4 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 35/39 | 40.2 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 12/15 | 54.4 % |
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
-| `src/cinematicdirector/CinematicDirector.cpp` | 16/16 | 100.0 % |
+| `src/cinematicdirector/CinematicDirector.cpp` | 17/17 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 8/12 | 26.7 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
@@ -128,7 +128,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EnsureObjectsLinked.cpp` | 1/1 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 1/1 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 12/14 | 70.9 % |
-| `src/events/ScriptedEventList.cpp` | 21/29 | 55.5 % |
+| `src/events/ScriptedEventList.cpp` | 22/30 | 56.5 % |
 | `src/events2/ScriptedEvents.cpp` | 51/52 | 92.2 % |
 | `src/explosion/ExplosionEffects.cpp` | 18/32 | 18.0 % |
 | `src/explosion/ExplosionManager.cpp` | 16/20 | 30.2 % |
@@ -254,7 +254,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/splines/Splines.cpp` | 6/7 | 14.1 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 2/2 | 100.0 % |
-| `src/story/StoryControl.cpp` | 44/54 | 62.1 % |
+| `src/story/StoryControl.cpp` | 45/54 | 68.4 % |
 | `src/sunshine/Sunshine.cpp` | 5/6 | 22.8 % |
 | `src/surface/SurfaceManager.cpp` | 6/6 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 5/9 | 15.3 % |
