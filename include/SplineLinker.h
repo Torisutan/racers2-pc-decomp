@@ -63,4 +63,13 @@ struct cSplineLinker : cObject {
     void Stop();                                                          // 0x004d7300 [inferred]
 };
 
+#include "ClassRegistration.h"
+
+// cRegisterSplineLinker -- the object-registry factory for cSplineLinker (PC vtable 0x00536b10).
+struct cRegisterSplineLinker : cClassRegistration {
+    cRegisterSplineLinker() : cClassRegistration("cSplineLinker") {}   // 0x004d7340
+    void *MakeGameObj(int version, void *initData);                    // 0x004d7360
+    int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004d7390
+};
+
 #endif // LR2_SPLINELINKER_H

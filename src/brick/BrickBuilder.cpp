@@ -1158,3 +1158,16 @@ void cBrickManager::RemoveBrickFromGrid(int id, int rot, const sBCDGridVector &g
         p += (dimZ - size.b[2]) * dimX;
     }
 }
+
+// cBrickManager::GetWorldPosFromGridPos(Vector&, const sBCDGridVector&) (OG 0x00402820) -- the cell's
+// distance from the origin cell in grid steps, added to the grid's own position. Grid bytes are unsigned.
+void cBrickManager::GetWorldPosFromGridPos(Vector &out, const sBCDGridVector &gv)
+{
+    int x = (unsigned char)gv.x - (unsigned char)originCell.x;
+    int y = (unsigned char)gv.y - (unsigned char)originCell.y;
+    int z = (unsigned char)gv.z - (unsigned char)originCell.z;
+    out = gridPos;
+    out.x += x * gridStepXZ;
+    out.y += y * gridStepY;
+    out.z += z * gridStepXZ;
+}

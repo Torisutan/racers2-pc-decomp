@@ -58,7 +58,9 @@ struct cClassRegister {
 extern cClassRegister g_classRegister;   // 0x0067a1cc
 
 // cRegisterLayerManager — object-registry factory for cLayerManager (PS2 cRegisterLayerManager, Layers.cpp).
-struct cRegisterLayerManager {
+#include "ClassRegistration.h"   // cClassRegistration base
+struct cRegisterLayerManager : cClassRegistration {   // vtable 0x00536be0
+    cRegisterLayerManager();                          // 0x004e64f0 registers "cLayerManager"
     void *MakeGameObj(int version, void *initData);   // 0x004e6510  new(0x288) + cLayerManager ctor
 };
 

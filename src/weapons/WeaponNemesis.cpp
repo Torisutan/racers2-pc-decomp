@@ -5,6 +5,13 @@
 #include "WeaponNemesis.h"
 #include "FileName.h"   // sDirectoryName (128-byte path value type) -- the four SFXFile statics
 #include "String24.h"   // String24 + its two ctors (0x004a2170 / 0x004a2130)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+
+// The tornado's reach, one over it, and the step between the sixteen funnel slices. Names [inferred].
+const float NemesisReach = 30.0f;                    // 0x00533830
+static float NemesisReachScale = 1.0f / NemesisReach;   // 0x005753f8
+static float NemesisSliceAngle = (PI + PI) * 0.0625f;   // 0x00575260
 
 // cWeaponNemesis::GetObjectSize()  (OG 0x00486c30; PS2 cWeaponNemesis::GetObjectSize) -- the object size.
 int cWeaponNemesis::GetObjectSize()

@@ -92,6 +92,15 @@ int scColl::FindPoint(const scVertex *vertex) const
     return -1;
 }
 
+// PC 0x0050bc30. Puts the slot at the head of the free list; both links hold the old head.
+void scColl::ReleaseEdge(int slot)
+{
+    edges[slot].nextFree0 = edgeFreeHead;
+    edges[slot].nextFree1 = edgeFreeHead;
+    edgeFreeHead = slot;
+    --edgeCount;
+}
+
 int scColl::FindEdge(const scVertex *v0, const scVertex *v1) const
 {
     int remaining = edgeCount;

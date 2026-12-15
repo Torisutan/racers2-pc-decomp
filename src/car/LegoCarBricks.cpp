@@ -5,6 +5,8 @@
 #include "Maths.h"   // Vector (override fields are Vectors)
 #include "LegoRacer.h" // cLegoRacer::m_i60 (the racer physics group the bricks follow)
 #include "LegoCar.h" // cLegoCar::racer (+0x1bc) -- the shield-check chain brick->m_manager->m_car->racer
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // cLegoCarBrick::InitialiseObject()  (OG 0x0043f920, 0x48 bytes; PS2 0x002937e0, slot 4) -- run the
 // cGeneralMobile base init, stamp the brick's state field, then hook this brick's render object (+0x48) into
@@ -252,10 +254,24 @@ int cLegoCarBrick::UpdatePhysics()
 #include "PoolConstants.h"   // g_8000_5314b8 and friends
 #include "CollisionSystem.h" // cCollisionSystem::EnableCollisions
 
-// 0x0043eae0 -- PC-ONLY FACTORING. The PS2 twin writes this inline: push the brick into the 16-slot
-// gDetachedBricksManager ring, flagging whatever it evicts with bit 4 so the evicted brick can clean itself
-// up. On PC it is a separate call, so the oracle has NO name for it. TODO: local name, not attested.
-extern "C" void PushDetachedBrick_43eae0(void *brick);   // 0x0043eae0
+// The ring of the last sixteen bricks knocked off the cars (PS2 gDetachedBricksManager). Its functions have
+// no oracle names: PS2 inlines them.  [inferred] names
+struct sDetachedBrickRing {
+    cLegoCarBrick *m_bricks[16];   // +0x00
+    int            m_next;         // +0x40
+
+    sDetachedBrickRing();                   // 0x0043eab0
+    void Reset();                           // 0x0043eac0 [declared-only]
+    // Push a brick in, flagging whatever it evicts with bit 4 so that one can clean itself up.
+    void AddBrick_43eae0(void *brick);      // 0x0043eae0 [declared-only]
+    void RemoveBrick_43eb10(void *brick);   // 0x0043eb10 [declared-only]
+};
+static sDetachedBrickRing gDetachedBricksManager;   // 0x0056d100
+
+sDetachedBrickRing::sDetachedBrickRing()
+{
+    Reset();
+}
 
 // cCarBrickManager::DetatchBrickFromCar(int, float)  (OG 0x0043f560, 0x1af bytes; PS2
 // DetatchBrickFromCar__16cCarBrickManagerFif @0x293240) -- body-confirmed against the twin.
@@ -332,19 +348,9 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     b->m_pendingMask = b->m_pendingMask | 3;
 
     car->shellManager->DetachBrick(idx);
-    PushDetachedBrick_43eae0(b);
+    gDetachedBricksManager.AddBrick_43eae0(b);
     m_brickCount = m_brickCount - 1;
 }
-
-// 0x0043eb10 -- the counterpart of PushDetachedBrick_43eae0 above: take `brick` back OUT of the 16-slot
-// detached-brick ring. __thiscall on a STATIC object at 0x0056d100 (`mov ecx,0x56d100`, an immediate, so the
-// object itself and not a pointer load), which is the ring PushDetachedBrick pushes into. The two live 0x30
-// apart. PS2 writes both inline, so the oracle has NO name for either. TODO: local name, not attested.
-// [ADDRESS-NAMED, no row.]
-struct sDetachedBrickRing {
-    void RemoveBrick_43eb10(void *brick);   // 0x0043eb10
-};
-extern sDetachedBrickRing g_detachedBricks56d100;   // 0x0056d100
 
 // cCarBrickManager::AttatchBrickToCar(int, float)  (OG 0x0043f710, 0x15a; PS2
 // AttatchBrickToCar__16cCarBrickManagerFif @0x00293500, 0x20c) -- the exact inverse of
@@ -382,7 +388,7 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 {
     cLegoCarBrick *brick = m_bricks[idx];
 
-    g_detachedBricks56d100.RemoveBrick_43eb10(brick);
+    gDetachedBricksManager.RemoveBrick_43eb10(brick);
     cCollisionSystem::DisableCollisions(brick->m_collObj);
 
     // Physics group back to the racer's own -- DetatchBrickFromCar sets it to the racer's + 2.

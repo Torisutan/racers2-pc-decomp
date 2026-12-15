@@ -27,6 +27,7 @@ struct sSkidQuad {
     int  inUse;         // +0x44  0 = free slot (StartSkidmark reuses the first free one) [name inferred]
     char _pad48[0x50 - 0x48];
     void Fill(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner);
+    void Close();       // 0x0047a200 (PS2 cWheelTrack::Close) -- clears the record
 };
 
 #include "EffectRenderer.h"   // cEffectRenderer (converted 08.12.2026 from a flat view)
@@ -58,7 +59,7 @@ struct cEffectSkidmarks : cEffectRenderer {
     // const Vector&, const cBGRA&), exactly what the call site had implied. Row banked t270.
     void         AddSkidmark(int handle, const Vector &a, const Vector &b, const cBGRA &c); // 0x0047a820
     // 0x0047a8a0 (PS2 CloseSkidmark__16cEffectSkidmarksFRi 0x002fb330) -- end a trail; takes the handle
-    // BY REFERENCE (callers push &handle). Declared-only here.
+    // BY REFERENCE (callers push &handle).
     void         CloseSkidmark(int &handle);   // 0x0047a8a0
     void         Initialise();                 // 0x0047a3f0 (vtable slot 0) [declared-only]
     void         Shutdown();                   // 0x0047a6d0 (vtable slot 4)

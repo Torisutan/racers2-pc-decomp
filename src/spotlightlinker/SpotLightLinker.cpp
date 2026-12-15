@@ -13,6 +13,7 @@
 // is therefore 2 of ~6 — it is the correct HOME for them, not the whole compiland.
 
 #include "SpotLightLinker.h"
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -47,6 +48,14 @@ cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
       field88(0)
 {
 }
+
+// cRegisterSpotLightLinker::cRegisterSpotLightLinker()  (OG 0x00501d60) -- puts the class in the registry.
+inline cRegisterSpotLightLinker::cRegisterSpotLightLinker()
+    : cClassRegistration((char *)"cSpotLightLinker")
+{
+}
+
+static cRegisterSpotLightLinker gRegisterSpotLightLinker;   // 0x006f9bc8  [inferred] name
 
 // cRegisterSpotLightLinker::MakeGameObj(int, void*)  (OG 0x00501d80, 0x25 bytes; PS2 0x00334170, 0xd0)
 // -- allocate a cSpotLightLinker (0x8c) and construct it from the init data; null on alloc fail.

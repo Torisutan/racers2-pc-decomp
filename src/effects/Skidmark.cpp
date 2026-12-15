@@ -311,3 +311,13 @@ void cEffectSkidmarks::Reset()
         t->s2(1);
     }
 }
+
+// cEffectSkidmarks::CloseSkidmark(int&)  (OG 0x0047a8a0; PS2 0x002fb330) -- end a trail and drop the
+// caller's handle.
+void cEffectSkidmarks::CloseSkidmark(int &handle)
+{
+    if (handle >= 0) {
+        quads[handle].Close();
+        handle = -1;
+    }
+}

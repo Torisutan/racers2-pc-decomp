@@ -2,6 +2,11 @@
 
 #include "WeaponThunderBall.h"
 #include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
+#include "MathsConstants.h"
+
+// The sphere's step around (a sixteenth of a full turn) and down (a sixteenth of a half turn). Names [inferred].
+static float SphereSliceAngle = (PI + PI) * 0.0625f;   // 0x00576f20
+static float SphereStackAngle = PI * 0.0625f;          // 0x00576a48
 
 // cWeaponThunderBall::~cWeaponThunderBall()  (OG 0x0048e550, 0x12 bytes) — restore both vtables (primary
 // 0x00533ed8 @+0, secondary 0x00533e88 @+0x58) then tail-call (jmp) the cGeneralMobile base dtor 0x004bcea0.

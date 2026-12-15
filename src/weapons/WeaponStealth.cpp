@@ -4,6 +4,12 @@
 #include "WeaponStealth.h"
 #include "LegoRacer.h"    // cLegoRacer::m_f70 / m_i80 / m_flags (the bound racer @+0x190)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+
+// One over the steal and fade-up times, worked out at start-up. Names [inferred].
+static float StealthScale = 1.0f / m_StealthTime;   // 0x00576920
+static float FadeUpScale = 1.0f / m_FadeUpTime;     // 0x005766d8
 
 // cWeaponStealth::CalcFadeValue(a, b, t)  (OG 0x0048e360, 0x35 bytes; PS2 same name, 112B)
 // A sinusoidal ease from `a` to `b` as `t` runs 0 -> 1:

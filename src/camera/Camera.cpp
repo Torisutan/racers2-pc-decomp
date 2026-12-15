@@ -17,6 +17,7 @@ void operator delete(void *p);                   // @0x004a41b0
 
 #include "Camera.h"   // cCamera spine (this TU owns the accessor/dtor bodies below)
 #include "Maths.h"    // Vector / Matrix / Quaternion — needed this high up for cCamera::Use's locals and
+#include "MathsConstants.h"
                       // for the renderer vtable view's SetViewTransform signature below
 #include "TerrainOcclusion.h"  // pOcclusionDeter @0x0067bafc + SetViewpoint (cCamera::Use retargets it)
 

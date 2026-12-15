@@ -1,6 +1,11 @@
 // Weapon Icespikes.cpp — cWeaponIcespikes. PS2 twin Weapon Icespikes.cpp / cWeaponIcespikes. Backend base.
 
 #include "WeaponIcespikes.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+
+// The shard-shape table: the corner offsets of each shard triangle.
+Vector cWeaponIcespikes::m_ShardPositions[16][4];   // 0x005741c0  (4 Vectors per shard, 3 used)
 
 // cWeaponIcespikes::GetObjectSize()  (OG 0x00485d20; PS2 cWeaponIcespikes::GetObjectSize) -- the object size.
 int cWeaponIcespikes::GetObjectSize()
@@ -38,10 +43,6 @@ void cWeaponIcespikes::DeactivateWeapon()
 
 extern "C" float sinf(float);
 extern "C" float cosf(float);
-
-// cWeaponIcespikes::m_ShardPositions -- the static shard-shape table, 16 entries of 0xc floats: the three
-// corner offsets of each shard triangle. PS2 attests the symbol name (m_ShardPositions__16cWeaponIcespikes).
-extern Vector m_ShardPositions[16][4];   // 0x005741c0  (stride 0x30: 4 Vectors per shard, 3 used)
 
 // One signed random draw in [-k, +k], with the RNG's enable flag (+0x48) short-circuiting to zero.
 // Written as ONE inline helper on purpose: the OG calls an out-of-line copy (0x0043bcb0) at three sites and

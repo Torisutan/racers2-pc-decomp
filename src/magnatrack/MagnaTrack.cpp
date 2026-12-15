@@ -2,20 +2,19 @@
 
 #include "MagnaTrack.h"
 #include "LegoRacer.h"   // cLegoRacer -- m_flags (+0xd8) / m_surfaceFX.m_surfaceId (+0xf4)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 // The per-frame time delta (runtime-written, UNINIT at load), one dword after
 // cAtomPhysics::PhysicsDeltaTime @0x005790d0 and very likely another of that class's statics. Address-
 // anchored rather than named; declared FLOAT here and in src/firework/FireWorks.cpp so the two references
 // are ONE symbol.  [name unidentified]
 extern float DAT_005790d4;
-// The magna-track strength scale (runtime-written). The PS2 twin has no equivalent factor -- it computes
-// the strength as timer*2 flat -- so this multiply is PC-only.  [name unidentified]
-extern float DAT_0056ecc8;
-// The pooled 1.0f the timer is reset from. The OG LOADS it (`mov eax,[0x00531b04]`) rather than storing an
-// immediate, so it must be referenced as a global -- writing `m_timer = 1.0f` emits a 6-byte immediate store
-// and loses an instruction. NOTE this is a DIFFERENT 1.0f from the pooled g_one52f2d0 @0x0052f2d0 that the
-// clamp compares against; the image holds several.
-extern float DAT_00531b04;
+// How long the effect runs once armed, and its inverse, the strength scale (worked out at load time;
+// PS2 folds it away).  [inferred] names
+static const float MagnaTrackTime = 1.0f;                     // 0x00531b04
+static const float MagnaTrackScale = 1.0f / MagnaTrackTime;   // 0x0056ecc8
 
 // cMagnaTrack::cMagnaTrack()  (OG 0x0044cb80, 0xd; PS2 __11cMagnaTrackFv @0x352770) -- zero the state.
 //
@@ -54,7 +53,7 @@ void cMagnaTrack::Update()
     cLegoRacer *t = m_target;
     if (t->m_surfaceFX.m_surfaceId == 100) {
         t->m_flags = t->m_flags | 4;
-        m_timer = DAT_00531b04;
+        m_timer = MagnaTrackTime;
     }
     if (m_timer != 0.0f) {
         m_timer = m_timer - DAT_005790d4;
@@ -65,7 +64,7 @@ void cMagnaTrack::Update()
         }
         // `t + t`, not `t * 2.0f`: the OG loads the timer FIRST (`fld [ecx]`) and doubles it on the
         // x87 stack. Writing the multiply makes MSVC load the constant 2.0f first instead.
-        m_strength = (m_timer + m_timer) * DAT_0056ecc8;
+        m_strength = (m_timer + m_timer) * MagnaTrackScale;
         if (m_strength > 1.0f)
             m_strength = 1.0f;
     }

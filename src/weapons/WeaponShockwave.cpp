@@ -2,6 +2,8 @@
 
 #include "WeaponShockwave.h"
 #include "Maths.h"    // Vector — the per-vertex position handed to the vertex buffer
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 // Added 2026-10-20 for cWeaponShockwave::InitialiseObject (0x00489b60): its nine function-local
 // statics are String24 and sFileName values (spine value types; the three ctors 0x004a2130 /
 // 0x004a2170 / 0x004a2320 live in src/file/FileSupportGeneric.cpp).
@@ -15,6 +17,9 @@
 #include "Textures.h"          // cMaterial::SetLightColour (RenderDirectly)
 #include "Lighting.h"          // sColour
 #include "ActiveLights.h"      // cActiveLights (RenderDirectly's SetupLights argument)
+
+// A sixteenth of the fire time, worked out at start-up. Name [inferred].
+static float ShockInterval = m_ShockFireTime * 0.0625f;   // 0x00575cec
 
 // cWeaponShockwave::cWeaponShockwave(sInitLegoWeapon*)  (OG 0x00489ae0, 0x5c bytes; PS2 0x2e5510) — run the
 // cLegoWeapon base ctor, then install the sub-effect field/vtable inits (particles @+0x194, ring @+0x5b4),

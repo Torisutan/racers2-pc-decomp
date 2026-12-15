@@ -38,3 +38,5 @@ cSplineLinker::cSplineLinker(sInitSplineLinker *init)
     if (init->flag10)
         m_flags |= 0x10;
 }
+
+cRegisterSplineLinker gRegisterSplineLinker;   // 0x0067bb20

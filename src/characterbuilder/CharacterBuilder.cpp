@@ -13,6 +13,11 @@
 #include "Point.h"          // sPoint
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "Lighting.h"      // sBuilderLightDesc + cAmbientLight/cDirectionalLight SetLightInfo, cLight::SwitchLight
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+
+// Furthest right a part label may start: just short of the right-hand column.
+float g_pt85_570d80 = g_pt9_532730 - 0.05f;   // 0x00570d80
 // placement new: provided by include/CollisionSystem.h (reached via Minifigs.h). Defining it here too
 // is a redefinition (C2084), so this TU relies on that one.
 

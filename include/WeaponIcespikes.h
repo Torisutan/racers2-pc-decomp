@@ -21,6 +21,8 @@ struct sIceShard {
 };
 typedef char _chk_sIceShard[(sizeof(sIceShard) == 0x84) ? 1 : -1];
 struct cWeaponIcespikes : cLegoWeapon {
+    // PS2 m_ShardPositions__16cWeaponIcespikes.
+    static Vector m_ShardPositions[16][4];   // 0x005741c0
     // ⚠ UpdatePhysics ONLY -- deliberately NOT a pair. Secondary (cMobilePhysics) vtable 0x00533764,
     // slot 11 -> `@88@` thunk 0x00486a80 (target 0x00486a70, which also occupies PRIMARY slot 8).
     // PreparePhysics is NOT overridden: primary slot 9 = 0x00473140 and secondary slot 12 = 0x0048d9f0

@@ -118,6 +118,8 @@ struct cCinematicOperator {
     // a raw 23-dword blob (ScriptedEvents.h) until 15.12.2026; its PC load-time initializer 0x0045c630 is
     // `mov ecx,0x0056fa28 / jmp sCinematicShot::sCinematicShot` -- i.e. exactly this declaration's definition.
     static sCinematicShot m_ClearShot;    // 0x0056fa28
+    // The camera every object-bound shot falls back to (the InitShot* bodies store it into m_shot.camera).
+    static cCinematicCamera *m_pNULLCam;  // 0x0056fa88
 };
 
 // Compile-time layout checks (VC6-safe negative-array form).

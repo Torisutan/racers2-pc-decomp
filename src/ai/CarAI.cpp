@@ -12,6 +12,16 @@
 #include "LegoWeapon.h" // cLegoWeapon::m_kind (DoRageUsage)
 #include "RaceData.h"
 #include <math.h>
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
+
+// How close another racer must be to block a lane change, squared below. Name [inferred].
+static const float LaneBlockDistance = 6.0f;   // 0x005320ac
+float g_aiPerceptRangeSq56f7c8 = LaneBlockDistance * LaneBlockDistance;   // 0x0056f7c8
+
+// A target counts as straight ahead within 20 degrees.
+float PickupMaxDotP = (float)cos(20.0f * (PI * (1.0f / 180.0f)));   // 0x0056f7dc
 // Local externs rather than IntConstants.h / WeaponNemesis.h: a same-name/same-type declaration
 // mangles identically, so it costs no symbol and avoids a header that redefines placement new here.
 

@@ -11,6 +11,9 @@
 #include "CollisionSFXHolder.h" // cCollisionSFXManager::StartCollSFX (0x0043ccc0) + its singleton
 #include "Random.h"           // cRandomWrapper::GetRandomWrapper (0x004b99b0) -- LCG inlined by callers
 #include "PoolConstants.h"    // g_five530930 (5.0f) -- the POOLED constant, not a fresh literal
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 // The bounds-check Fatal() text is ONE pooled entry shared by BOTH callers -- the OG pushes
 // 0x00542ad0 at 0x00445463 (DetachBrick) and again at 0x004454c8 (AttachBrick). Homed in
@@ -1989,7 +1992,11 @@ void cLegoCar::CalcWheeliePosOffset(Vector &out, Quaternion &q)
 // part of the vector: VC6 writes it as a plain `mov dword ptr [esi+0xf8],imm32`.
 // Constants read from the image: 0x3ee177c7, 0x3eb4b4b4, 0x3f888888, 0x3f000000.
 // (placement new is already declared in this TU -- do not redeclare it)
-struct cRegisterLegoCar { void *MakeGameObj(int version, void *initData); };
+struct cRegisterLegoCar : cClassRegistration {
+    cRegisterLegoCar() : cClassRegistration("cLegoCar") {}   // inlined in the start-up code 0x00440810
+    void *MakeGameObj(int version, void *initData);          // 0x00440830
+};
+static cRegisterLegoCar gRegisterLegoCar;   // 0x0056d6b8  [inferred] name
 
 void *cRegisterLegoCar::MakeGameObj(int version, void *initData)
 {

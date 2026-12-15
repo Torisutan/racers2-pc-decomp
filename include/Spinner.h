@@ -6,7 +6,22 @@
 
 // cSpinner.cpp — cSpinner object-registry factory (PS2 twin cSpinner.cpp / cRegisterSpinner). Object size 0x90; assigned
 // via ctor disambiguation: object-type tag 0xd (== PS2 objType 0xd00, unique to cSpinner in the 0x90 pair with cAmbientLight). Backend base.
-struct sInitSpinner;
+
+// sInitSpinner -- the cSpinner spawn descriptor, 0x5c bytes (PS2 size of MyInitSpinnerCO, Weapon CorkScrew.cpp).
+// The cSpinner ctor 0x004d73f0 copies axis and speed; the spinner can also slide its parent back and forth.
+// Field names [inferred].
+struct sInitSpinner : sInitCObject {
+    Vector axis;         // +0x34  -> cSpinner::m_axis
+    float  speed;        // +0x40  -> cSpinner::m_spinValue, revolutions per minute
+    Vector slideDir;     // +0x44
+    float  slideRange;   // +0x50
+    float  slideSpeed;   // +0x54
+    float  slideStart;   // +0x58
+    sInitSpinner(const sInitCObject &base, const Vector &a, float s, const Vector &dir, float range, float v, float start)
+        : sInitCObject(base), axis(a), speed(s), slideDir(dir), slideRange(range), slideSpeed(v), slideStart(start) {}
+};
+typedef char _chk_sInitSpinner_size[(sizeof(sInitSpinner) == 0x5c) ? 1 : -1];
+
 struct cSpinner : cObject {
     // 07.12.2026: real cObject base (0x58). Layout from CalculateRotationQuat, PC 0x004d7460 and PS2 0x002fe680
     // agree on every offset: axis +0x58 (Vector::Normalise), spin value +0x64 (written by

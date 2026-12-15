@@ -16,6 +16,7 @@
 #include "LegoWeapon.h"
 #include "GenMobile.h"   // cGeneralMobile base (ShutDownObject 0x004bcef0)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
 
 // The object flags word @+0x08 (bit 2 = collision asleep) is cObject::m_objControl (03.12.2026; was a raw
 // F(0x08) accessor macro).

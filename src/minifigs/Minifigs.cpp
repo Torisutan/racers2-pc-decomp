@@ -16,6 +16,9 @@
 #include "GameControl.h"        // gTheGameManager @0x005543f8 (m_bonusGameMgr @+0xbc)
 #include "BonusGames.h"         // cBonusGameManager::statePhase @+0xf8 (ModeStanding)
 #include "RaceControl.h"        // cRaceManager::m_checkPoints -> cCheckPointSupervisor / cCheckPoint (head-look target)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 extern cControlInterface *g_controlInterface;   // 0x0054a330 (same spelling as include/GameControl.h:29)
 
 // shared pooled float const @0x0052f2f0 (0.0f; the car-hit z threshold — PS2 body compares against 0.0).

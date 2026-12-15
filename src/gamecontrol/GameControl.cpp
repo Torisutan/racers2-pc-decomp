@@ -23,6 +23,9 @@
 #include "ControlGeneric.h" // cController (+0x170 field written by SetHumanInputRecorded)
 #include "FireWorks.h"   // cFireWorkManager::SwitchFireWorks 0x00475b80
 #include "Hud.h"            // cHUDManager (ctor 0x00432e40, size 0x3f4); DestroyTrack shuts down + deletes m_hudMgr
+#include "MathsConstants.h"
+#include "RaceStartConstants.h"
+#include "MiniFigConstants.h"
 
 void operator delete(void* p);                  // 0x004a41b0
 
@@ -35,6 +38,10 @@ void operator delete(void* p);                  // 0x004a41b0
 // Declared `extern` in include/GameControl.h for every consumer.
 extern sInitGameManager g_initGameManager5542c0;   // 0x005542c0
 cGameManager gTheGameManager(&g_initGameManager5542c0);   // 0x005543f8  (LR2.MAP .bss 004325F0, 0x9BC8 bytes)
+
+// Path of the language string files.
+#include "FileName.h"   // sDirectoryName
+sDirectoryName LocalisationFileRootName("Game Data\\Text\\Lego Strings");   // 0x0055dfe0
 
 // gpGameData / gpRaceData -- the two session-window pointers. BOTH are ORACLE-ATTESTED by name and owner:
 // LR2.MAP `003A16E4 4 .sdata gpGameData (Game Control.cpp)` and `003A16E8 4 .sdata gpRaceData

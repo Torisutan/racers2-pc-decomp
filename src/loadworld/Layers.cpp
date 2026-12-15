@@ -30,6 +30,7 @@
 // COMPILE: this places all three of memset, String24 ctors and vptr exactly as the OG has them.
 
 #include "Object.h"   // cObject spine + eObjType + sInitCObject (+ String24)
+#include "MathsConstants.h"
 
 extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)
@@ -84,6 +85,14 @@ cLayerManagerCtorView::cLayerManagerCtorView(sInitLayerManagerView *init)
 #include "LoadWorld.h"   // cLayerManager (the flat spine view) + cLayerMask + String24
 #include <string.h>
 #pragma intrinsic(strcmp, memcpy)
+
+// cRegisterLayerManager::cRegisterLayerManager()  (OG 0x004e64f0) -- puts the class in the registry.
+inline cRegisterLayerManager::cRegisterLayerManager()
+    : cClassRegistration((char *)"cLayerManager")
+{
+}
+
+static cRegisterLayerManager gRegisterLayerManager;   // 0x0067dd20  [inferred] name
 
 // cLayerManager::GetLayerMask(const String24&, cLayerMask&)  (OG 0x004e6610, 0x7c bytes) — linear-scan the 10
 // named layer records (name @+0x198, stride 0x18) for a name match (inline strcmp); on a hit, copy that layer's

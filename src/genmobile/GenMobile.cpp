@@ -2,6 +2,7 @@
 // See include/GenMobile.h for layout/anchors. Backend: base.
 
 #include "GenMobile.h"
+#include "MathsConstants.h"
 
 // cGeneralMobile::~cGeneralMobile()  (OG 0x004bcea0, 0x30 bytes) — MI base dtor. Install cGeneralMobile's
 // own vtables (primary 0x005362b4 @+0, secondary derived 0x00536264 @+0x58), run the fade-out helper
@@ -135,3 +136,11 @@ void cGeneralMobileFadable::Render()
         }
     }
 }
+
+// cRegisterGenMobile -- object-registry factory for cGeneralMobile.
+#include "ClassRegistration.h"
+struct cRegisterGenMobile : cClassRegistration {
+    cRegisterGenMobile() : cClassRegistration("cGeneralMobile") {}   // inlined in the start-up code 0x004bd020
+    void *MakeGameObj(int version, void *initData);                  // 0x004bd040 [declared-only]
+};
+static cRegisterGenMobile gRegisterGenMobile;   // 0x0067a070  [inferred] name

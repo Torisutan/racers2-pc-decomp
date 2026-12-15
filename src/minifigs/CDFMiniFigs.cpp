@@ -13,6 +13,12 @@
 // reconstructed here; the PS2 indirection is not modelled.
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+#include "Minifigs.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+
+// The default minifig descriptor: no racer, no chosen parts.
+static sInitLegoMiniFig fig_init(0, 6, 0, 0, 0, NoName);   // 0x0056cc30
 
 // cRegisterMiniFig's own vtable, 0x00531028. **IT IS EXACTLY FOUR SLOTS, AND THAT IS MEASURED, NOT
 // ASSUMED:** the next dword (0x00531038) is 0x40490fdb = PI, a float constant, not a code pointer -- the

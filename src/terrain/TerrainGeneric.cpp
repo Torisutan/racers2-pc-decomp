@@ -133,6 +133,37 @@ cTerrain2::~cTerrain2()
 // the real dtor stores cTerrain2's vtable 0x536794 @+0 (also installed by the cTerrain2 ctor FUN_004c81e0).
 // (No hand-written body: MSVC auto-emits ??_GcTerrain2@@UAEPAXI@Z from the virtual destructor above.)
 
+void InterpolateHMapPoints(sHMapPoint *out, sHMapPoint **points, int *weights, int count, int centre);   // 0x004cace0
+
+// CreateMipVertex (OG 0x004cab90) -- vertex (x, z) of a coarser mip from the 3x3 block around it in the
+// finer one. Edge vertices only use neighbours along their own edge, so adjoining grids still meet.
+void CreateMipVertex(sMapGrid *grid, sMapGrid *finer, int x, int z)
+{
+    int kernel[3][3] = { { 1, 2, 1 }, { 2, 4, 2 }, { 1, 2, 1 } };
+    sHMapPoint *points[9];
+    int weights[9];
+    int count = 0;
+    int centre = 1;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            int fx = x * 2 + i - 1;
+            int fz = z * 2 + j - 1;
+            if (fx < 0 || fz < 0 || fx >= finer->width || fz >= finer->height)
+                continue;
+            if ((x == 0 || x == grid->width - 1) && i != 1)
+                continue;
+            if ((z == 0 || z == grid->height - 1) && j != 1)
+                continue;
+            if (i == 1 && j == 1)
+                centre = count;
+            points[count] = (sHMapPoint *)finer->points + finer->width * fz + fx;
+            weights[count] = kernel[i][j];
+            count++;
+        }
+    }
+    InterpolateHMapPoints((sHMapPoint *)grid->points + grid->width * z + x, points, weights, count, centre);
+}
+
 // InterpolateHMapHeights (OG 0x004cae70). Both calls in CreateMipEdgeData pass five arguments.
 // The PAL build inlines the weighted average and lists the signature in Terrain Generic.cpp.
 void InterpolateHMapHeights(unsigned short *out, unsigned short *heights, int *weights, int count, int)

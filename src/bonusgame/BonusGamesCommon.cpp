@@ -9,12 +9,16 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
+
+// Every bonus game manager is built from the same spawn record.
+static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
 
 // cBonusGameManager::cBonusGameManager()  (OG FUN_00496700, 0x2f) -- construct the cObject grand-base with
 // type tag eObjType(9)==0x900, the sInitCObject blob @0x578218 and a null cAtomPhysics*, then clear field128
 // and install the manager vtable. eObjType(9) is materialised in-place in cObject's first arg slot (9<<8).
 cBonusGameManager::cBonusGameManager()
-    : cObject(eObjType(9), (sInitCObject *)&DAT_00578218, 0)
+    : cObject(eObjType(9), &init, 0)
     , field128(0)   // 20r: tried in the MEM-INITIALIZER LIST to see whether it precedes the vptr store
 {
 }

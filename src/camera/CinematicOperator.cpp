@@ -6,15 +6,15 @@
 
 #include "CinematicOperator.h"   // cCinematicOperator / sCinematicShot (+ Maths, MobilePhysics, Camera,
                                   // CinematicCamera, CinematicSpline)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 #include "ReverbArea.h"           // g_reverbState @0x005544bc + ListenerHasCutToNewPosition
 #include "CinematicDirector.h"    // SPINE: cCinematicDirector::Instance() 0x0045ba20 + GetViewportState 0x0045c210
 #include <math.h>
 #include "CollisionSystem.h"   // cCollisionObject -> cCollisionShell -> scShape / scOBox (DoFirstPersonView)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
-// The default cinematic camera every object-bound shot falls back to (a cCinematicCamera pointer: the
-// InitShot* bodies load the dword and store it into the shot's camera slot).
-extern cCinematicCamera *g_cinematicDefault;   // 0x0056fa88
 // Was `extern const float g_defaultRadius;` -- the null-object fallback radius is just the shared
 // 0.0f pool constant; `const` also made it its own symbol (@@3MB). Collapsed 2026-07-30.
 extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
@@ -23,13 +23,14 @@ extern float g_two52f8a4;   // 0x0052f8a4 (= 2.0f); the shot-timer bump in Updat
 // The three class-scope world axes (declared in CinematicOperator.h). Each is a ctor-initialised Vector,
 // so VC6 emits one load-time initializer per object, in definition order: 0x0045c5a0 / 0x0045c5d0 /
 // 0x0045c600 (three `mov dword [obj+k],imm32` + ret, 0x1f bytes; jmp thunk 0x10 below each). They follow
-// this TU's shared-header constant cluster (0x0045c4a0..0x0045c570, not reconstructed here) and precede
+// this TU's shared-header constant cluster (0x0045c4a0..0x0045c570) and precede
 // m_ClearShot / m_pNULLCam (0x0045c630 / 0x0045c650). 2026-12-09 Shank-Mods/port1; values match
 // Shank-Mods/racers2 (reference only).
 Vector cCinematicOperator::WORLD_FORWARD_VECTOR(0.0f, 0.0f, 1.0f);   // 0x0056fb18
 Vector cCinematicOperator::WORLD_RIGHT_VECTOR(1.0f, 0.0f, 0.0f);     // 0x0056fa90
 Vector cCinematicOperator::WORLD_UP_VECTOR(0.0f, 1.0f, 0.0f);        // 0x0056fb28
 sCinematicShot cCinematicOperator::m_ClearShot;                       // 0x0056fa28 (load-time init 0x0045c630)
+cCinematicCamera *cCinematicOperator::m_pNULLCam = g_dat_5435c4;      // 0x0056fa88
 
 // sCinematicShot::sCinematicShot()  (PS2 __ct__14sCinematicShotFv @0x27a0b0 / PC 0x45c660). Field-init ctor:
 // mode=10, f38=16.0f, rest zeroed; +0x04 and +0x10 deliberately left uninitialised (the PS2 body skips them).
@@ -72,7 +73,7 @@ void cCinematicOperator::InitShotPathObject()
 // transform and reset the shot's timer field to 0.25.
 void cCinematicOperator::InitShotObjectObject()
 {
-    m_shot.camera = g_cinematicDefault;
+    m_shot.camera = m_pNULLCam;
     shotPos  = m_shot.objPos;
     shotDir  = m_shot.objDir;
     field_d8 = 0.25f;
@@ -82,7 +83,7 @@ void cCinematicOperator::InitShotObjectObject()
 // bump/copy depending on the shot mode.
 void cCinematicOperator::InitShotObjectStatic()
 {
-    m_shot.camera = g_cinematicDefault;
+    m_shot.camera = m_pNULLCam;
     m_shot.target = m_shot.object;
     if (m_shot.mode == 10)
         m_shot.mode = 8;

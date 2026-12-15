@@ -181,12 +181,7 @@ struct scColl {
     }
     cCollisionInfo *AddPointCollision(const scVertex *vertex); // PC 0x0050b910, PAL 0x0022b6a0
     // [inferred] name; PC0x0050bc30, identical stores inline in PAL AddPlaneCollision.
-    void ReleaseEdge(int slot) {
-        edges[slot].nextFree0 = edgeFreeHead;
-        edges[slot].nextFree1 = edgeFreeHead;
-        edgeFreeHead = slot;
-        --edgeCount;
-    }
+    void ReleaseEdge(int slot);
     cCollisionInfo *AddEdgeCollision(const scVertex *v0, const scVertex *v1,
                                      const scTriangle *triangle) { // PAL0x0022b380
         int slot = FindEdge(v0, v1);

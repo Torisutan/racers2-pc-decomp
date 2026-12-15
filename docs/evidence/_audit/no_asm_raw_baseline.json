@@ -48,9 +48,6 @@
   "src/timing/Timing.cpp": {
    "ASM": 3
   },
-  "src/viz/VisualizationObjects.cpp": {
-   "ASM": 21
-  },
   "src/viz/VisualizationObjectsInternal.cpp": {
    "CHARARITH": 1
   },

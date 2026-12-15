@@ -17,6 +17,9 @@
 #include "Foyer.h"   // foyer manager m_committed (CreateMenu / SelectMenuItem)
 #include "GameData.h"     // gpGameData (0x0053e3bc): run-time lock data, settings, saved cars
 #include "CarLockData.h"  // cTrackLockData / cCarLockData unlock queries
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 
 // cTextString (Overlay.cpp) — on-screen text widget; only SetFont is referenced here. Spine owner.
 #include "Overlay.h"   // SetFont(cFont&); cFont stays incomplete here (only a pointer ref is formed)

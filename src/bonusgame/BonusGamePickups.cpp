@@ -4,6 +4,8 @@
 #include "BonusGamePickups.h"
 #include "WeaponsManager.h"   // g_weaponsManager @0x005544a4 -- Render's draw receiver
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // **NAME NOW ATTESTED 2026-08-13 -- this view is cObject::IsVisible().** The PS2 twin of
 // cWeaponPickup::Render (Weapon Pickups.cpp) calls 0x004aa540 as `IsVisible__7cObjectFv`, so the guess

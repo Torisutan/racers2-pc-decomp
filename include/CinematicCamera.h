@@ -72,6 +72,11 @@ struct cRegisterCinematicCamera {
 // Only the ctor is declared: MakeGameObj 0x0045b280 is not rowed at all, so declaring it would
 // overstate what exists.
 #include "ClassRegistration.h"
+
+// Points at this compiland's null camera object (0x0056f888); path shots and
+// cCinematicOperator::m_pNULLCam take it as their default camera. Name TODO.
+extern cCinematicCamera *g_dat_5435c4;   // 0x005435c4
+
 struct cRegisterCinematicTarget : cClassRegistration {
     cRegisterCinematicTarget();      // 0x0045b260  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]

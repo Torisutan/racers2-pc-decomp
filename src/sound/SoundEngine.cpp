@@ -17,6 +17,8 @@ struct cSoundInterface;
 struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_004af380 (__thiscall)
 
 #include "SoundInterface.h"   // cSoundInterface spine (this TU defines the static GetSoundSystem getter)
+#include "SoundEngine.h"      // the concrete sound system and its streaming music player
+#include "MemorySystem.h"
 
 extern void *g_soundInit;         // 0x00653128  (cached FUN_004ee6d0 result)
 extern cSoundInterface *g_soundSystem;   // 0x0065312c  (the singleton; 0 until first init)
@@ -39,4 +41,93 @@ cSoundInterface *cSoundInterface::GetSoundSystem(int quality)
         }
     }
     return g_soundSystem;
+}
+
+void operator delete(void *p);   // 0x004a41b0
+
+// Music streaming, PC-only. (OG 0x004ef520)
+void cPS2SoundInterface::StopStreamingMusic()
+{
+    if (m_musicCreated && m_musicStarted) {
+        m_music->Stop();
+        m_musicStarted = 0;
+    }
+}
+
+// The player lives on the CRT heap, so the engine heap is bypassed while it is freed. (OG 0x004ef5c0)
+void cPS2SoundInterface::ReleaseStreamingMusic()
+{
+    if (m_useStreamingMusic && m_musicCreated) {
+        StopStreamingMusic();
+        cMemorySystem::GetMemorySys()->engineShutdown = 1;
+        delete m_music;
+        cMemorySystem::GetMemorySys()->engineShutdown = 0;
+        m_music = 0;
+        m_musicCreated = 0;
+    }
+}
+
+// OG 0x004f13e0
+cStreamingMusic::cStreamingMusic(const char *path, int loop, IDirectSound8 *device)
+{
+    m_file = INVALID_HANDLE_VALUE;
+    m_extraFile = 0;
+    m_ring = 0;
+    m_extraFormatSize = 0;
+    m_extraFormat = 0;
+    m_device = 0;
+    m_buffer = 0;
+    m_workerEvent = 0;
+    m_workerThread = 0;
+    m_workerState = 1;   // the worker stays out until OpenWaveFile has finished
+    m_workerEvent = CreateEvent(0, FALSE, FALSE, 0);
+    m_workerThread = CreateThread(0, 0, WorkerThread, this, 0, &m_workerThreadId);
+    SetThreadPriority(m_workerThread, THREAD_PRIORITY_HIGHEST);
+    OpenWaveFile(path, loop, device);
+}
+
+// Closes the file, then asks the worker to quit and waits for it. (OG 0x004f1470)
+cStreamingMusic::~cStreamingMusic()
+{
+    CloseWaveFile();
+    if (m_workerThread) {
+        PostThreadMessage(m_workerThreadId, WM_QUIT, 0, 0);
+        WaitForSingleObject(m_workerThread, INFINITE);
+        CloseHandle(m_workerThread);
+        m_workerThread = 0;
+    }
+    if (m_workerEvent) {
+        CloseHandle(m_workerEvent);
+        m_workerEvent = 0;
+    }
+}
+
+// OG 0x004f1800
+int cStreamingMusic::CloseWaveFile()
+{
+    ReleasePlaybackBuffer();
+    if (m_ring) {
+        GlobalFree(m_ring);
+        m_ring = 0;
+    }
+    if (m_extraFormat) {
+        GlobalFree(m_extraFormat);
+        m_extraFormat = 0;
+    }
+    if (m_extraFile) {
+        CloseHandle(m_extraFile);
+        m_extraFile = 0;
+    }
+    if (m_file != INVALID_HANDLE_VALUE) {
+        CloseHandle(m_file);
+        m_file = INVALID_HANDLE_VALUE;
+    }
+    return 1;
+}
+
+// Switches to another file with the same loop flag and device. (OG 0x004f1d10)
+void cStreamingMusic::ChangeFile(const char *path)
+{
+    CloseWaveFile();
+    OpenWaveFile(path, m_loop, m_device);
 }

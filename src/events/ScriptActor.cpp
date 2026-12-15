@@ -10,11 +10,17 @@
 #include "LegoNormalRacer.h"  // cLegoNormalRacer::m_miniFig / SetModeStanding (podium actors)
 #include "CheckPoint.h"       // cCheckPointObjectInfo::m_i3c (race position)
 #include "SplineSkeleton.h"   // cSplineSkeleton::StopMotion 0x004d65a0 (attested)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // Global bodypart-manager singleton pointer (PS2 twin caches iRam0043268c into the CacheFace `this`; PC reads
 // it directly as the guard + the CacheFace receiver). Typed from the confirmed CacheFace call.
 #include "Bodyparts.h"   // cBodypartManager + gBodypartMgr @0x00554494
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+
+// Anim blend window in seconds (SetNextAnim) and its inverse.  [inferred] names
+const float ActorBlendTime = 0.4f;                     // 0x005331b8
+const float ActorBlendScale = 1.0f / ActorBlendTime;   // 0x00572b30
 
 
 // ---------------------------------------------------------------------------
@@ -369,7 +375,6 @@ void cScriptActor::SetNextExpression(int expr, float t)
 
 #include "String24.h"   // String24 -- the anim name is copied in by value
 #include "PoolConstants.h"   // g_zero52f2f0
-extern float g_pt40000001_5331b8;   // 0x005331b8 (= 0.4f) blend-window threshold
 
 // cScriptActor::SetNextAnim(String24&, float, float)  (OG 0x0047c780, 0xe8; PS2
 // SetNextAnim__12cScriptActorFR8String24ff 0x2eae70) -- body-confirmed.

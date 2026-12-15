@@ -23,7 +23,7 @@ struct cBrick;   // opaque
 
 // A cLegoBrickObject receiver view (the bricks the manager owns). Only the methods reached from this TU are
 // declared (masked-reloc thiscalls). Brick state-flags word lives @brick+0x8.
-struct Vector;   // Maths.h — MoveThisBrick's delta (full def included in the .cpp)
+#include "Maths.h"   // Vector (gridPos; MoveThisBrick's delta)
 #include "LegoBricks.h"   // cLegoBrickObject -- the REAL class this TU's brick pointers point at
                          // (the former per-TU `cLegoBrickObject` was a second name for it).
 
@@ -75,7 +75,9 @@ struct cBrickManager : cObject {
     sCarCreationData m_creation;       // +0x1a8
     int            escapeReady;        // +0x49c (set to 1 once the escape list is built)
     int            escapeCount;        // +0x4a0
-    cLegoBrickObject *escapeList[(0x544 - 0x4a4) / 4];   // +0x4a4  (the built escape list; filled from currentBrick)
+    cLegoBrickObject *escapeList[36];  // +0x4a4  (the built escape list; filled from currentBrick)
+    Vector         gridPos;            // +0x534  world position of originCell [inferred]
+    sBCDGridVector originCell;         // +0x540  grid cell that sits at gridPos [inferred]
     unsigned char  dimX;               // +0x544
     unsigned char  dimY;               // +0x545
     unsigned char  dimZ;               // +0x546
@@ -110,7 +112,7 @@ struct cBrickManager : cObject {
     // coordinate. Declared-only; its callers are 0x00401db0 (ApplyBrickPosition) and 0x00402220
     // (PositionCurrentBrickInBestPos). Named from LR2.MAP / PS2 GetGridPosFromWorldPos.
     void GetGridPosFromWorldPos(const Vector &pos, sBCDGridVector &out);   // 0x00402770 [declared-only]
-    void GetWorldPosFromGridPos(Vector &out, const sBCDGridVector &gv);         // 0x00402820 [declared-only]
+    void GetWorldPosFromGridPos(Vector &out, const sBCDGridVector &gv);         // 0x00402820
     void PositionCurrentBrickInBestPos(const Vector &pos, int snap);            // 0x00402220 [declared-only]
     void AddBrickToGrid(int col, int flags, const sBCDGridVector &gv);          // 0x004028b0 [declared-only]
     void ClearBrickManager();                        // 0x00401ee0 (PS2 0x2beef0)

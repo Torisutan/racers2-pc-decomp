@@ -279,7 +279,6 @@ struct cCinematicEvent : cScriptedEvent {
 };
 typedef char _chk_cCinematicEvent_shot[((unsigned)&((cCinematicEvent *)0)->m_shot == 0x10) ? 1 : -1];
 typedef char _chk_cCinematicEvent_owns[((unsigned)&((cCinematicEvent *)0)->m_ownsTarget == 0x78) ? 1 : -1];
-extern int g_dat_5435c4;           // 0x005435c4 [inferred: default target stored into f60 for path-mode shots]
 
 // Owned plain buffer deleted by cCinematicEvent::Shutdown [inferred type — only its deletion is observed].
 // A user-declared (empty) dtor is what makes VC6 keep `delete`'s own null-check instead of folding it into

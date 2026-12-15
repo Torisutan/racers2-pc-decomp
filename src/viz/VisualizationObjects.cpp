@@ -20,31 +20,28 @@
 #include "Models.h"
 #include "RenderGroup.h"
 #include "VisualizationObjectsInternal.h"
+#include "FMemset.h"
 #include "MathsConstants.h"
 
 extern cModel *pvizModel; // 0x006844d4, PAL pvizModel at 0x003a2820
 extern cRGBA vizColour;   // 0x006844c4
 extern int vizOutline;    // 0x006844c8
 
-// The older orientation initializer below still uses this local matrix view.
-struct cVizOri24 {
-    char raw[0x24];
-    void M_4a5290(const Vector &up, const Vector &dir);   // 0x004a5290 (thiscall, callee-cleans)
+// A matrix that starts as the identity. Every identity built in this file has this inlined form. [inferred]
+struct cIdentityMatrix : Matrix {
+    cIdentityMatrix()
+    {
+        int fill = 0;   // a variable, not a literal: retail keeps the fill value in its own stack slot
+        fmemset(this, fill, sizeof(Matrix));
+        m[8] = 1.0f;
+        m[4] = 1.0f;
+        m[0] = 1.0f;
+    }
 };
 
-// The saved transform is still initialized through the recovered runtime initializer below.
-// Its three members are the position, orientation and scale copied by vizSetToDefault.
-struct cVizBlk3c {
-    Vector pos;
-    Matrix ori;
-    Vector scale;
-    void M_502b30(const Vector *pos, const cVizOri24 *ori, const Vector *scale);
-};
-
-
-extern vzPhysics vizPhysics;    // 0x00684400  live block
-extern cVizBlk3c vizDefaultPhysics;    // 0x00684440  saved block
-Vector vizCameraPos(0.0f, 0.0f, 0.0f);   // 0x00684480  live vector
+// The transform, colour and camera position applied to everything added; vizSetToDefault restores them.
+vzPhysics vizPhysics(Vector(0.0f, 0.0f, 0.0f), cIdentityMatrix(), Vector(1.0f, 1.0f, 1.0f));   // 0x00684400
+Vector vizCameraPos(0.0f, 0.0f, 0.0f);   // 0x00684480
 
 // Two limits read from the application at start-up; nothing else in the game reads them.
 unsigned int vizMaxIndices = cApplication::GetApp()->GetvizMaxIndices();     // 0x006843e8 [inferred]
@@ -52,102 +49,13 @@ unsigned int vizMaxVertices = cApplication::GetApp()->GetvizMaxVertices();   // 
 
 vzVertexPack vizVertexPack;      // 0x00684490, PAL 0x003d04a0
 vzTrianglePack vizTrianglePack;  // 0x006844b0, PAL 0x003d04c0
+
+vzPhysics vizDefaultPhysics(Vector(0.0f, 0.0f, 0.0f), cIdentityMatrix(), Vector(1.0f, 1.0f, 1.0f));   // 0x00684440
 extern Vector    vizDefaultCameraPos;    // 0x006843f0  saved vector
 extern cRGBA     vizDefaultColour; // 0x006844a4  saved colour
 extern int       vizDefaultOutline;// 0x006844d8  saved outline flag
 extern int       vizCulling;   // 0x006844cc  live mode word
 extern int       vizDefaultCulling;   // 0x006844dc  saved mode word
-
-// memset as an MSVC intrinsic (no CRT call emitted) -- same idiom as src/file/FileSupportGeneric.cpp's pragma.
-// MOVED HERE 2026-08-20 with cVizOri24, for the same reason: the first body in the file needs it.
-extern "C" void *memset(void *dst, int c, unsigned int n);
-#pragma intrinsic(memset)
-
-// **`fmemset` IS ORACLE-ATTESTED IN THIS COMPILAND** -- LR2.MAP lists it as a real PS2 function (0x90
-// bytes) in Visualization Objects.cpp. On PC it has no standalone address, so it was INLINED into every
-// caller; declaring it here is what lets that inlining be reproduced rather than guessed at.
-//
-// **THIS IS THE 33w EXPERIMENT.** Three bodies in this TU (0x004e85a0 here, vizAddSphere 0x004e8a80 and
-// vizAddMesh 0x004e8900) zero a 0x24 block with VC6's GENERIC memset expansion -- fill value and
-// destination round-tripped through frame slots, the byte splatted across a dword, `shr ecx,2`/`jecxz`/
-// `rep stosd`, `and ecx,3`/`jz`/`rep stosb`. A bare `memset(p, 0, 0x24)` gives the CONSTANT expansion
-// (three instructions) instead. **The size argument is the tell: the OG loads `mov edx,0x24` -- an
-// immediate -- and then STILL computes `shr ecx,2` and `and ecx,3` from it at runtime. A constant size
-// would have been folded to `mov ecx,9`. So the expansion was generated where the size was NOT a
-// constant, i.e. inside a real function, and the constant arrived afterwards by inlining.**
-// **IT IS INLINE ASSEMBLY, AND THE FRAME PROVES IT BEFORE THE FILL LOOP DOES.** The OG builds a `push
-// ebp` frame and tears it down with `mov esp,ebp` / `pop ebp`. VC6 at /O2 addresses locals off ESP and
-// emits no frame pointer unless something forces one -- and the thing that forces one, together with
-// materialising C locals into addressable stack slots so the assembler can name them, is an `__asm`
-// block. That is why every pure-C attempt failed: a named `int fill`, an inlined wrapper and a bare
-// `memset` all constant-fold, and none of them produce a frame pointer.
-//
-// A macro, not a function: MSVC will not inline a function containing `__asm`, and the OG has no call.
-#define FMEMSET(P, C, N)                    \
-    __asm { mov  edx, N            }        \
-    __asm { mov  ecx, C            }        \
-    __asm { and  ecx, 0ffh         }        \
-    __asm { mov  eax, ecx          }        \
-    __asm { shl  ecx, 8            }        \
-    __asm { or   eax, ecx          }        \
-    __asm { shl  ecx, 8            }        \
-    __asm { or   eax, ecx          }        \
-    __asm { shl  ecx, 8            }        \
-    __asm { or   eax, ecx          }        \
-    __asm { mov  ecx, edx          }        \
-    __asm { mov  edi, P            }        \
-    __asm { shr  ecx, 2            }        \
-    __asm { jecxz fms_tail         }        \
-    __asm { rep  stosd             }        \
-    __asm { fms_tail:              }        \
-    __asm { mov  ecx, edx          }        \
-    __asm { and  ecx, 3            }        \
-    __asm { jz   fms_done          }        \
-    __asm { rep  stosb             }        \
-    __asm { fms_done:              }
-
-// vizEntry_004e85a0  (OG 0x004e85a0, 0xa2 bytes, ends 0x004e8642 then FOURTEEN `90`)
-// **THE LOWEST-ADDRESSED BODY IN THIS COMPILAND**, and another one Ghidra's function table does not
-// report -- found by walking the bytes. Nullary, `push ebp` frame, bare `ret` = __cdecl.
-//
-// **ADDRESS-NAMED, NO ORACLE NAME CLAIMED.** The low end of this TU is NOT aligned to the LR2.MAP census
-// (34b and 34c both established that), so guessing `vizReset()` here would be inference dressed as
-// evidence.
-//
-// Pushes an IDENTITY transform at the origin, with unit scale, into the object at 0x00684440:
-//   - a 0x24 block zeroed then 1.0f at +0x00, +0x10, +0x20 -- the DIAGONAL, so a 3x3 identity (33g/33h),
-//     the same shape and the same size as vizAddSphere's, so cVizOri24 is reused rather than re-invented;
-//   - `{0, 0, 0}` at [ebp-0x20] -- the position;
-//   - `{1, 1, 1}` at [ebp-0x14] -- three consecutive 1.0f, a unit SCALE vector (33w).
-//
-// **THE ARGUMENT ORDER IS THE PUSH ORDER, NOT THE LOAD ORDER (32z).** `lea` fills ecx, edx, eax with
-// &scale, &ori and &pos, but they are pushed ecx, edx, eax -- so the LAST push, &pos, is argument 0.
-//
-// **LOCAL DECLARATION ORDER IS LOAD-BEARING HERE (33f).** VC6 puts the first-declared local closest to
-// ebp, and the frame reads -0x14 scale, -0x20 pos, -0x44 ori, with the two inlined `fmemset` parameter
-// slots above them all at -0x04 and -0x08. Declaring scale, then pos, then ori reproduces exactly that.
-void vizEntry_004e85a0()
-{
-    Vector scale(1.0f, 1.0f, 1.0f);
-    cVizOri24 ori;
-    // DECLARED in one order and ASSIGNED in the other, deliberately: the DECLARATION order fixes the
-    // slots (p at [ebp-0x04], c at [ebp-0x08]) and the ASSIGNMENT order fixes the store order, and the OG
-    // stores the zero first. Both are `__asm` operands, so neither can stay in a register -- which is
-    // exactly why the constant zero survives all the way to memory instead of folding away.
-    void *p;
-    int c;
-    c = 0;
-    p = &ori;
-    FMEMSET(p, c, 24h)
-    // The diagonal is written BACKWARDS -- +0x20, +0x10, +0x00. In this function source order has driven
-    // emission order at every step, so this is written the way the OG emits it rather than naturally.
-    ((float *)&ori)[8] = 1.0f;
-    ((float *)&ori)[4] = 1.0f;
-    ((float *)&ori)[0] = 1.0f;
-    Vector pos(0.0f, 0.0f, 0.0f);   // DECLARED LAST ON PURPOSE: its three zero stores belong AFTER the
-                                    // diagonal, and VC6 emits a ctor's stores where the ctor is written
-    vizDefaultPhysics.M_502b30(&pos, &ori, &scale);
-}
 
 // vizResetColour_004e8660  (OG 0x004e8660, 0x19 bytes, ends 0x004e8679 then SEVEN `90`)
 // Reset the saved colour to opaque mid-grey. Six instructions; `ret` with NO stack cleanup and no `this`
@@ -301,55 +209,20 @@ void vizEntry_004e8890(int a, int b, int c, int d, int e, int f, int g, int h)
     }
 }
 
-// The 0x24 (36-byte) orientation object vizAddCylinder builds on its stack, and the maths routine that
-// fills it. ADDRESS-NAMED, SIZE-ONLY: 0x24 is forced by the frame (`lea ecx,[esp+0x24]` receiver with the
-// two vector locals below it in a 0x3c frame), and NO fields are claimed. 0x004a5290 lives in the MATHS
-// compiland (near Quaternion::Normalise 0x004a5310) and is DECLARED-ONLY here -- __thiscall, so it CLEANS
-// ITS OWN two arguments, which is what puts esp back to E-4 before the next call sequence.
-// (The struct itself is now DEFINED AT THE TOP OF THIS FILE -- 0x004e85a0 needs it and is emitted first.)
+// Is the camera inside the shape? Both are defined at the end of the PC file.
+int vizCameraInCylinder(const Vector &from, const Vector &dir, float radius, float length);   // 0x004e8c00
+int vizCameraInSphere(const Vector &centre, float radius);                                     // 0x004e8d60
 
-// 0x004e8c00 -- a 4-argument __cdecl helper returning an int, in THIS compiland (it starts immediately
-// after vizSetToDefault's padding). Declared-only; the call reloc is masked (33c).
-int vizHelper_004e8c00(const Vector &from, const Vector &dir, float radius, float length);
-
-// **THAT FLOOR IS CLOSED (34g/34h): IT WAS THE `FMEMSET` INLINE ASSEMBLY ABOVE.** The note that used to
-// sit here recorded two dead C-side hypotheses -- a named `int fill` and an inlined `vizZero` wrapper,
-// both constant-folded -- and concluded the fill "has to be opaque for a reason the source has not shown
-// yet." The reason was that it is not C. See the FMEMSET comment at the top of this file.
-
-// vizAddMesh  (OG 0x004e8900, 0xd6 bytes, ends 0x004e89d5 then TEN `90`)
-// ORACLE-ATTESTED NAME AND SIGNATURE: `vizAddMesh__FP6VectorPUsii` = (Vector*, unsigned short*, int, int),
-// already declared in include/VisualizationObjects.h. **status.json recorded pc_size 0xe0 -- that is the
-// padded STRIDE, not the size (33o); the bytes end at 0x004e89d5.**
-//
-// **THE `__asm` OPERANDS HERE ARE THE FUNCTION'S OWN DEAD PARAMETER SLOTS, NOT FRESH LOCALS**:
-// `mov [ebp+8],0` parks the fill in `verts` and `mov [ebp+0x10],ecx` parks the destination in `numVerts`,
-// both already consumed by the two calls above. That is 33i's "MSVC reuses dead parameter slots as
-// temporaries" -- and 34g explains WHY it can: they are `__asm` operands, so they must live in memory.
-//
-// Everything else is the 34g shape: a 0x24 identity written diagonal-BACKWARDS (+0x20, +0x10, +0x00),
-// `{1,1,1}` scale declared FIRST and `{0,0,0}` position declared LAST so their stores land in the OG's
-// order, and one `add esp,0x40` paying for every __cdecl call at the end (33c deferred cleanup).
+// vizAddMesh(Vector*, unsigned short*, int, int)  (OG 0x004e8900, 0xd6 bytes) -- a mesh whose vertices are
+// already in world space, so it goes in with an identity transform.
 void vizAddMesh(Vector *verts, unsigned short *tris, int numVerts, int numTris)
 {
     vizSetVertexPack(verts, numVerts, 12);
     vizSetTrianglePack(tris, numTris, 6);
-    Vector scale(1.0f, 1.0f, 1.0f);
-    cVizOri24 ori;
-    verts = 0;                  // [ebp+0x08] -- the dead `verts` slot becomes the FILL value
-    numVerts = (int)&ori;       // [ebp+0x10] -- the dead `numVerts` slot becomes the DESTINATION
-    FMEMSET(numVerts, verts, 24h)
-    ((float *)&ori)[8] = 1.0f;
-    ((float *)&ori)[4] = 1.0f;
-    ((float *)&ori)[0] = 1.0f;
-    Vector pos(0.0f, 0.0f, 0.0f);
-    vizAddMesh(pos, *(const Matrix *)&ori, scale, 0);   // 0x004e8720 -- same overload
+    vizAddMesh(Vector(0.0f, 0.0f, 0.0f), cIdentityMatrix(), Vector(1.0f, 1.0f, 1.0f), 0);
     vizSetVertexPack(0, 0, 0);
     vizSetTrianglePack(0, 0, 0);
 }
-
-// 0x004e8d60 -- the SPHERE's counterpart to vizHelper_004e8c00: 2 args, returns an int, same compiland.
-int vizHelper_004e8d60(const Vector &centre, float radius);
 
 extern int gViz54babc;   // 0x0054babc  [ADDRESS-NAMED] sphere's quad -- a DIFFERENT one from the cylinder's
 extern int gViz54bac0;   // 0x0054bac0
@@ -385,43 +258,21 @@ void vizAddCylinder(const Vector &from, const Vector &dir, float radius, float l
     if (vizActive_004e86b0()) {
         Vector scale(radius, length, radius);
         Vector up(0.0f, 1.0f, 0.0f);
-        cVizOri24 ori;
-        ori.M_4a5290(up, dir);
-        int v = vizHelper_004e8c00(from, dir, radius, length);
+        Matrix ori;
+        ori.CreateReorientationMatrix(up, dir);
+        int v = vizCameraInCylinder(from, dir, radius, length);
         vizEntry_004e8890((int)&from, (int)&ori, (int)&scale,
                           gViz54baa4, gViz6fc160, gViz54baa8, gViz6fc164, v);
     }
 }
 
-// vizAddSphere  (OG 0x004e8a80, 0xb8 bytes, ends 0x004e8b38 then EIGHT `90`)
-// ORACLE-ATTESTED: PS2 `vizAddSphere__FRC6Vectorf`. EBP frame (`push ebp` / `mov ebp,esp` /
-// `sub esp,0x38`), epilogue `mov esp,ebp` / `pop ebp` / bare `ret` -- __cdecl.
-//
-// **THE 0x24 BLOCK IS A 3x3 IDENTITY MATRIX AND THE OFFSETS PROVE IT:** zeroed wholesale, then
-// 0x3f800000 stored at +0x00, +0x10 and +0x20 -- the DIAGONAL. Same 0x24 size as vizAddCylinder's
-// orientation object, so cVizOri24 is reused rather than re-invented.
-//
-// **{radius, radius, radius} IS A UNIFORM SCALE** -- the sphere analogue of the cylinder's
-// {radius, length, radius}. `mov edx,ecx` / `mov eax,ecx` fans the one argument into three registers
-// before the three stores; that is MSVC, not three source reads.
-//
-// **THE FOUR GLOBALS ARE A DIFFERENT QUAD FROM THE CYLINDER'S** (0x54babc/0x54bac0 + 0x6fc178/0x6fc17c
-// vs 0x54baa4/0x54baa8 + 0x6fc160/0x6fc164) -- they are PER-PRIMITIVE, not shared. One `add esp,0x28`
-// pays for both __cdecl calls (0x20 + 0x8).
+// vizAddSphere(const Vector&, float)  (OG 0x004e8a80, 0xb8 bytes) -- the unit sphere scaled to `radius`.
 void vizAddSphere(const Vector &centre, float radius)
 {
     if (vizActive_004e86b0()) {
-        cVizOri24 ori;
-        void *p;
-        int c;
-        c = 0;
-        p = &ori;
-        FMEMSET(p, c, 24h)
-        ((float *)&ori)[8] = 1.0f;
-        ((float *)&ori)[4] = 1.0f;
-        ((float *)&ori)[0] = 1.0f;
+        cIdentityMatrix ori;
         Vector scale(radius, radius, radius);
-        int v = vizHelper_004e8d60(centre, radius);
+        int v = vizCameraInSphere(centre, radius);
         vizEntry_004e8890((int)&centre, (int)&ori, (int)&scale,
                           gViz54babc, gViz6fc178, gViz54bac0, gViz6fc17c, v);
     }
@@ -474,4 +325,20 @@ void vizSetToDefault(int restoreCamera)
             vizCulling = 1;
         }
     }
+}
+
+// vizCameraInSphere(const Vector&, float)  (OG 0x004e8d60, 0x119 bytes) -- bring the camera into the space of
+// the unit sphere and test it there.
+int vizCameraInSphere(const Vector &centre, float radius)
+{
+    if (radius < 0.0001f)
+        return 0;
+    Vector pos = centre;
+    vizPhysics.Transform(&pos);
+    Vector camera = vizCameraPos;
+    vzPhysics sphere(pos, cIdentityMatrix(), Vector(radius, radius, radius));
+    sphere.InverseTransform(camera);
+    if (camera.x * camera.x + camera.y * camera.y + camera.z * camera.z <= 1.0f)
+        return 1;
+    return 0;
 }

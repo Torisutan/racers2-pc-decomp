@@ -41,6 +41,7 @@
 
 #include "Object.h"       // cObject spine base (0x58, polymorphic; ctor FUN_004a2e20)
 #include "String24.h"     // String24 name buffer (ctor-from-const-char* = FUN_004a2130)
+#include "ClassRegistration.h"   // cClassRegistration base of cRegisterSpotLightLinker
 #include "ScratchName.h"  // DAT_553888 — the shared staging name buffer the ctor copies from
 
 struct sInitSpotLightLinker;
@@ -64,7 +65,8 @@ struct sInitSpotLightLinker {
     int  field50;   // +0x50 -> object +0x84
 };
 
-struct cRegisterSpotLightLinker {
+struct cRegisterSpotLightLinker : cClassRegistration {   // vtable 0x005374f8
+    cRegisterSpotLightLinker();                       // 0x00501d60 registers "cSpotLightLinker"
     void *MakeGameObj(int version, void *initData);   // 0x501d80 (PS2 0x334170) new(0x8c) + the ctor above
 };
 

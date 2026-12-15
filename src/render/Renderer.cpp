@@ -52,8 +52,18 @@ struct cRendererShadeMaterial {
 // -----------------------------------------------------------------------------------
 
 #include "Renderer.h"   // cRenderer god-object spine
+#include "File.h"
+#include "PrimitiveBuffer.h"
 #include "Textures.h"   // cMaterialProps (the attested 0x58 record) for the 0x004be050 frame local
 #include <new>
+
+// cPrimitiveBuffer::AddIndicesFromFile(cFile&, int) (OG 0x004be020) -- read `count` 16-bit indices
+// behind the ones already in the buffer.
+void cPrimitiveBuffer::AddIndicesFromFile(cFile &file, int count)
+{
+    file.Read(nextIndex, count * sizeof(unsigned short), 1);
+    nextIndex += count;
+}
 
 // cRenderer::LoadMaterial(const cShadeProps&,int)  (OG 0x004be050, 0x49 bytes code; PS2 0x002F6F30,
 // Renderer.cpp)  -- the cShadeProps overload.
