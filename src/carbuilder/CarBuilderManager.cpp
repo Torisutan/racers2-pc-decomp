@@ -2,6 +2,8 @@
 // PS2 oracle: Car Builder Manager.cpp. See include/CarBuilderManager.h. Backend: base.
 
 #include "CarBuilderManager.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 // ----------------------------------------------------------------------------------------------
 // DATA OWNED BY THE `Car Builder.cpp` COMPILAND (LR2.MAP names all eight below in that TU). No src file
 // exists for Car Builder.cpp yet -- cCarBuilderManager methods from BOTH Car Builder.cpp and
@@ -53,6 +55,10 @@ float CarDisplayInfo[76] = {
 // 0x00467520/0x00467550 byte grids; and after it 0x004676a0/d0/0x00467700 (PI scalars), 0x00467760
 // CarDisplayCarPosition, 0x00467790 CarBuilderAmbLightCol. The two UpDir names follow the ledger rows and
 // the MAP order argument above; binding stays [inferred]. Values match Shank-Mods/racers2 (reference only).
+// Car heading slider: right end of its travel, and the limit just short of it. Names [inferred].
+const float CarHeadingRight = 0.9f;                              // 0x00532908
+static const float CarHeadingLimit = CarHeadingRight - 0.05f;    // 0x00571480
+
 Vector CarBuilderCarPosition;            // 0x00571498  <- stub 0x004674f0 (TODO)
 Vector CarDisplayCarPosition;            // 0x005715e8  <- stub 0x00467760 (TODO)
 Vector TopDownCameraOffset(0.0f, 34.0f, 0.0f);             // 0x00571488  <- stub 0x00467580
@@ -61,6 +67,10 @@ Vector TopDownCameraLookOffsetDisplay(0.0f, 0.0f, 0.0f);   // 0x00571470  <- stu
 Vector TopDownCameraUpDir(-1.0f, 0.0f, 0.0f);              // 0x005714b8  <- stub 0x00467610 [inferred binding]
 Vector ThreeDCameraCircleCentre(0.0f, 5.0f, 0.0f);         // 0x005714d8  <- stub 0x00467640
 Vector ThreeDCameraTargetOffset(0.0f, 2.0f, 0.0f);         // 0x005714c8  <- stub 0x00467670
+// Turning angles of the 3D camera. Names [inferred].
+static const float ThreeDCameraTurnRate = PI * 0.2f;             // 0x005715b8
+static const float ThreeDCameraTurnStep = PI * 0.1f;             // 0x005714ac
+static const float ThreeDCameraTwoTurns = PI * 4.0f;             // 0x005715f4
 Vector ThreeDCameraUpDir(0.0f, 1.0f, 0.0f);                // 0x005715d0  <- stub 0x00467730 [inferred binding]
 
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::GetBrickScale/GetBrickOriIndex/GetBrickOffset

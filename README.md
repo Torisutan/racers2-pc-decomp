@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **18.5 %** of game code bytes `######........................`  
-Byte-identical: **39.9 %** of game functions `############..................`
+Byte-identical: **40.5 %** of game functions `############..................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,881 (39.9 %) | 195,307 (18.5 %) |
+| Byte-identical with the original | 2,924 (40.5 %) | 195,845 (18.5 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
 | Written, not yet byte-identical | 654 | 313,346 |
-| Not yet written | 3,585 | 523,301 |
+| Not yet written | 3,542 | 522,763 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -66,7 +66,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 6/6 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 18/21 | 80.4 % |
 | `src/boulder/BoulderSpitter.cpp` | 4/4 | 100.0 % |
-| `src/brick/BrickBuilder.cpp` | 19/30 | 36.2 % |
+| `src/brick/BrickBuilder.cpp` | 27/38 | 37.0 % |
 | `src/brick/BrickCollision.cpp` | 4/4 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 1/1 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 1/2 | 16.7 % |
@@ -83,12 +83,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 17/26 | 40.7 % |
 | `src/car/LegoWheel.cpp` | 12/16 | 21.9 % |
 | `src/car/Wheel.cpp` | 12/15 | 27.7 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 35/39 | 40.2 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 51/55 | 41.9 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 12/15 | 54.4 % |
 | `src/checkpoint/CheckPoint.cpp` | 19/27 | 27.6 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 17/17 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 4/4 | 100.0 % |
-| `src/circularthing/CircularThing.cpp` | 8/12 | 26.7 % |
+| `src/circularthing/CircularThing.cpp` | 13/17 | 27.9 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 6/8 | 17.3 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
@@ -121,7 +121,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/EffectsManager.cpp` | 7/7 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 14/19 | 20.6 % |
 | `src/effects/FlareFX.cpp` | 6/8 | 43.6 % |
-| `src/effects/Skidmark.cpp` | 8/10 | 90.7 % |
+| `src/effects/Skidmark.cpp` | 9/11 | 91.0 % |
 | `src/effects/Sparkles.cpp` | 4/5 | 48.3 % |
 | `src/effects/Wind.cpp` | 1/1 | 100.0 % |
 | `src/engine/EngineLinking.cpp` | 1/1 | 100.0 % |
@@ -288,7 +288,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponOilslick.cpp` | 3/4 | 24.0 % |
 | `src/weapons/WeaponPickups.cpp` | 14/15 | 88.8 % |
 | `src/weapons/WeaponShockwave.cpp` | 10/14 | 30.3 % |
-| `src/weapons/WeaponSlizer.cpp` | 19/24 | 30.8 % |
+| `src/weapons/WeaponSlizer.cpp` | 32/37 | 34.2 % |
 | `src/weapons/WeaponStealth.cpp` | 10/10 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 8/11 | 38.0 % |
 | `src/weapons/WeaponsManager.cpp` | 24/27 | 85.2 % |

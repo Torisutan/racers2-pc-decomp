@@ -9,6 +9,7 @@
 #include "Overlay.h"   // cOverlay::Free (0x4b2e00) — the elements of the four overlay arrays
 #include "MenuCtor.h"   // cMenuManager -- m_nextMenu / m_depth / m_stack[].item
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
 
 // The overlay/text-string manager singleton (gOverlayMgr @0x00655228; see Overlay.h). Declared locally
 // so this TU does not force a spine edit to Overlay.h. GrabOverlays claims its icon overlays through it.
@@ -28,7 +29,6 @@ extern float g_pt01_52f3bc;         // 0x0052f3bc  (= 0.01f)  spin epsilon (one 
 extern float g_ctRound52f8a0;       // 0x0052f8a0  (= 0.49999f) round-nearest bias
 extern float g_pt30000001_52fa48;   // 0x0052fa48  (= 0.3f)  pulse half-duration
 extern float g_1pt10000002_52fa4c;  // 0x0052fa4c  (= 1.1f)  pulse peak scale
-float g_ctSpinSpeed55e650 = 0.0f;   // 0x0055e650  (= 4.712389f = 1.5*PI)  spin rate
 // THE SEVEN FILE-SCOPE sPoint TABLES. All seven are ORACLE-NAMED (LR2.MAP lists Pos/Size/
 // IconSize/CentreOffset/XAxis/YAxis/ShadowOffsetMult as objects of Circular Thing.cpp, and PS2
 // keeps them in .rodata), and this compiland defines them. But on PC they are NOT constants:
@@ -48,8 +48,7 @@ float g_ctSpinSpeed55e650 = 0.0f;   // 0x0055e650  (= 4.712389f = 1.5*PI)  spin 
 // 0x0053d110..0x0053d134, reached entry 0x0051a33b -> do_cinit 0x0051b175 -> _initterm 0x0051b27b):
 // Pos (0.425016, 0.554), Size (0.684, 0.703), ShadowOffsetMult (0.015, 0.04), XAxis (0.642788, 0.766)
 // = 1.0f*sin40 / 1.0f*cos40, CentreOffset (0.0205, -0.0169), YAxis (0.766, -0.642788), IconSize
-// (0.125, 0.167). The same run also writes an unnamed sPoint at 0x0055e638 = (2*PI, PI/2) [name
-// UNATTESTED -- no LR2.MAP entry, so it stays undefined here] and g_ctSpinSpeed55e650 = 1.5*PI.
+// (0.125, 0.167). The same run also writes gTwoPi (0x0055e638) and the two angles defined below the tables.
 sPoint CircularThingPos;               // 0x0055e610
 sPoint CircularThingSize;              // 0x0055e618
 sPoint CircularThingShadowOffsetMult;  // 0x0055e620
@@ -57,6 +56,10 @@ sPoint CircularThingXAxis;             // 0x0055e628
 sPoint CircularThingCentreOffset;      // 0x0055e630
 sPoint CircularThingYAxis;             // 0x0055e640
 sPoint CircularThingIconSize;          // 0x0055e648
+
+// Phase offset of the ring, and its spin speed in radians per second. Names [inferred].
+float g_ctPhase55e63c = PI * 0.5f;      // 0x0055e63c
+float g_ctSpinSpeed55e650 = PI * 1.5f;  // 0x0055e650
 
 
 // cCircularThing::ReturnOverlays(int,int,int)  (OG 0x004126e0, 0x8b bytes; PS2 0x00317af0) — hand the
