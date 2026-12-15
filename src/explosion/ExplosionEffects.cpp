@@ -25,6 +25,10 @@
 #include "GenMobile.h"     // cGeneralMobileFadable -- the debris boulder @+0x1f4 (GetPosition = cMobilePhysics slot 5)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
 #include "PoolConstants.h"
+#include "RenderObject.h"   // cBoulderObject::Render
+#include "Models.h"   // cBoulderObject::Render
+#include "ActiveLights.h"   // cBoulderObject::Render
+#include "RenderContext.h"   // cBoulderObject::Render
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
 
 // cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
@@ -995,4 +999,31 @@ void cExplosionSmokingDebris::SetupParticleTexture(cParticle *p)
         uv.m_uv[1] = corners[1];
         p->m_tex = uv;
     }
+}
+
+// cBoulderObject::Render()  (OG 0x00472d60, 0xb2; PS2 0x002ee670) -- when on screen: pass the fade to the
+// render object, cache its projected size, force a light recalculation, then draw it straight away when it
+// is fully opaque (fade 0) or queue it on the renderer's depth-sorted list.
+void cBoulderObject::Render()
+{
+    if (((cObject *)this)->IsVisible() == 1) {
+        m_renderObject->m_fadeAmount = (m_fadeAmount);   // parenthesised: VC6 then copies through the FPU (fld/fstp), as the OG does
+        cRenderObject *ro = m_renderObject;
+        float depth = ro->m_depth;
+        float radius = ro->m_model->m_radius;
+        ro->m_shadowSignificance = gpRenderer->GetProjectedSize(radius, depth);
+        m_renderObject->m_activeLights.mask = 0xffffffff;
+        if (m_fadeAmount == 0.0f) {
+            RenderDirectly(0);
+            return;
+        }
+        int z = gpRenderer->GetZOrder(GetPosition());
+        gpRenderer->device->DrawBatch(5, 0, this, z);
+    }
+}
+
+// cBoulderObject::RenderDirectly(void*)  (OG 0x00472e20, 0xf; PS2 0x002ee760) -- draw the model now.
+void cBoulderObject::RenderDirectly(void *ctx)
+{
+    m_renderObject->m_model->RenderDirectly(*m_renderObject);
 }

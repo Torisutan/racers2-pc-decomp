@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **17.9 %** of game code bytes `#####.........................`  
-Byte-identical: **35.9 %** of game functions `###########...................`
+Byte-identical: **36.0 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,592 (35.9 %) | 189,292 (17.9 %) |
+| Byte-identical with the original | 2,594 (36.0 %) | 189,485 (17.9 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 661 | 314,674 |
+| Written, not yet byte-identical | 659 | 314,481 |
 | Not yet written | 3,867 | 527,988 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -130,7 +130,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 12/14 | 70.9 % |
 | `src/events/ScriptedEventList.cpp` | 22/30 | 56.5 % |
 | `src/events2/ScriptedEvents.cpp` | 51/52 | 92.2 % |
-| `src/explosion/ExplosionEffects.cpp` | 18/32 | 18.0 % |
+| `src/explosion/ExplosionEffects.cpp` | 20/32 | 20.8 % |
 | `src/explosion/ExplosionManager.cpp` | 16/20 | 30.2 % |
 | `src/file/FileSupport.cpp` | 20/21 | 96.7 % |
 | `src/file/FileSupportGeneric.cpp` | 24/31 | 35.1 % |
