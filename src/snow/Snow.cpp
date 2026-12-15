@@ -79,29 +79,18 @@ void cWorldSnow::Shutdown()
     gpRenderer->UnloadTexture(field10, 1);
 }
 
-// cEffectRenderer base subobject init (inlined into the derived ctor): install the base vtable and clear
-// field8/fieldc + the 15 flake records. Being forceinline places this member-init BETWEEN the two vtable
-// stores so the base store stays live (same lever as cWorldRain).
-cEffectRenderer::cEffectRenderer()
-{
-    field8 = 0;
-    fieldc = 0;
-    for (int i = 0; i < 15; i++)
-        flakes[i].a = 0;
-}
-
 // cWorldSnow::cWorldSnow(sInitSnow*, cCamera*)  (OG 0x0046d830; PS2 __ct__10cWorldSnow @0x26b300) --
-// base-construct, install cWorldSnow vtable, seed the (even-masked) flake count from pInit->0x34, cache
-// pInit->0x38 and the owning camera.
+// clear the particle buffer/count and the 15 flake overlays (member inits, emitted between the base and the
+// cWorldSnow vptr stores), then seed the (even-masked) particle count from pInit->0x34, cache pInit->0x38
+// and the owning camera.
 cWorldSnow::cWorldSnow(sInitSnow *pInit, cCamera *cam)
+    : field8(0), fieldc(0)
 {
     fieldc = pInit->f34 & ~1;
     field4c = pInit->f38;
     camera = cam;
 }
 
-// Out-of-line so the vtable (and the ctor's vtable-pointer stores) are emitted; not a byte-match target.
-void cWorldSnow::RenderDirectly(void *pView) { (void)pView; }
 
 // cWorldSnowManager::Render()  (OG 0x0046ead0, 0x27 bytes; PS2 `Render__18cWorldSnowManagerFv` 0x26ceb0,
 // 104B) -- draw every live per-camera snow child by dispatching cEffectChild::Render (vtable slot 2,

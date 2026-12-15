@@ -16,37 +16,44 @@ struct sInitSnow {
 struct cCamera;                    // opaque owning camera (cWorldSnow+0x4)
 
 struct cOverlay;
-struct sSnowFlake {          // 0x1c bytes; the base ctor clears the first dword
+struct sSnowFlake {          // 0x1c bytes; its ctor clears the first dword (the 15-step loop in the cWorldSnow ctor)
     cOverlay *a;             // +0x00  the flake overlay (Render shows/hides it, ShutDown frees it)
     char  pad04[0x14 - 0x04];
     int   visible;           // +0x14  visibility handed to SetVisibility when the camera matches [inferred name]
     char  pad18[0x1c - 0x18];
+
+    sSnowFlake() : a(0) {}   // [inferred] same shape as Rain's cScreenRain() : overlay1(0), overlay2(0)
 };
 
-// cEffectRenderer — abstract render-effect base (shared vtbl 0x532a3c). Owns the snow state; its ctor installs
-// the base vtable and clears field8/fieldc + the flake array. (camera/fieldc/field4c are set by the derived ctor.)
-struct cEffectRenderer {
-    cCamera  *camera;             // +0x04  (set by derived ctor)
+// cEffectRenderer: the ONE shared abstract, vtable-only base (EffectRenderer.h, vtable 0x00532a3c).
+// REBASED 15.12.2026: this header used to carry its own cEffectRenderer holding the snow state below plus a
+// __forceinline ctor clearing it. The fields are cWorldSnow's own: VC6 runs member initialisers BETWEEN the
+// base and the derived vptr stores, exactly as the byte-DONE sibling cWorldRain ctor 0x0046b470 shows
+// (base vptr, mem-inits + cScreenRain loop, derived vptr, body), so `: field8(0), fieldc(0)` + the
+// sSnowFlake ctor reproduce the retail ctor 0x0046d830 without a stand-in base.
+#include "EffectRenderer.h"
+
+// cWorldSnow — the per-camera snow effect. PS2 vtable cWorldSnow::__vt 0x0039bb00 = 2 header + 5 slots
+// (cEffectRenderer's five), PC 0x00532ad8.
+struct cWorldSnow : cEffectRenderer {
+    cCamera  *camera;             // +0x04  (set by the ctor)
     int       field8;             // +0x08  particle buffer ptr (freed by Shutdown)
-    int       fieldc;             // +0x0c  particle count (cleared here / set by derived = pInit->0x34 & ~1)
+    int       fieldc;             // +0x0c  particle count (mem-init 0, then pInit->0x34 & ~1)
     int       field10;            // +0x10  texture handle
     int       field14;            // +0x14  texture handle
     char      pad18[0x4c - 0x18]; // +0x18..0x4b
-    int       field4c;            // +0x4c  (set by derived = pInit->0x38)
+    int       field4c;            // +0x4c  (= pInit->0x38)
     char      pad50[0x5c - 0x50]; // +0x50..0x5b
     sSnowFlake flakes[15];        // +0x5c..0x1ff  (15 * 0x1c)
 
-    __forceinline cEffectRenderer();  // installs vtbl @this+0, clears field8/fieldc + flakes[] (inlined)
-    virtual void RenderDirectly(void *pView) = 0;   // pure
-};
-
-// cWorldSnow — the per-camera snow effect (thin derived: installs its vtable + seeds fields/camera).
-struct cWorldSnow : cEffectRenderer {
     cWorldSnow(sInitSnow *pInit, cCamera *cam);   // 0x0046d830 (PS2 0x26b300)
-    virtual void RenderDirectly(void *pView);     // override (cWorldSnow vtable slot)
-    void Shutdown();                              // 0x0046e5c0
-    void Render();                                // 0x0046e340 (slot 2) show/hide the 15 flakes, then draw
+    virtual void Initialise();                    // slot 0  0x0046da20 (PS2 0x26b3c0)
+    virtual int  Update();                        // slot 1  0x0046dcd0 (PS2 0x26b780)
+    virtual void Render();                        // slot 2  0x0046e340 show/hide the 15 flakes, then draw
+    virtual void RenderDirectly(void *pView);     // slot 3  0x0046e3a0 (PS2 0x26c4b0)
+    virtual void Shutdown();                      // slot 4  0x0046e5c0
 };
+typedef char _chk_cWorldSnow_flakes[((unsigned)&((cWorldSnow *)0)->flakes == 0x5c) ? 1 : -1];
 
 // cEffectChild (sub-effect view: Shutdown@4 + inline dtor) + cObjectG (manager base): shared spine.
 #include "EffectManagerBase.h"
