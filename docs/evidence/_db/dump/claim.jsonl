@@ -1,7 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/ai/AISystem.cpp", "lead", null, "2026-12-15T20:03:24", "2026-12-15T22:33:24"]
-["src/carbuilder/CarBuilderManager.cpp", "lead", null, "2026-12-15T20:06:00", "2026-12-15T22:36:00"]
-["src/characterbuilder/CharacterBuilder.cpp", "lead", null, "2026-12-15T20:05:56", "2026-12-15T22:35:56"]
-["src/cinematicdirector/CinematicDirector.cpp", "lead", null, "2026-12-15T20:06:10", "2026-12-15T22:36:10"]
-["src/events/ScriptedEventList.cpp", "lead", null, "2026-12-15T20:05:52", "2026-12-15T22:35:52"]
-["src/story/StoryControl.cpp", "lead", null, "2026-12-15T20:06:03", "2026-12-15T22:36:03"]
