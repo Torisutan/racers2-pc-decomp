@@ -12,6 +12,7 @@
 #include "NPCText.h"        // g_npcTextMgr + StartNPCText
 #include "Point.h"          // sPoint
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "Lighting.h"      // sBuilderLightDesc + cAmbientLight/cDirectionalLight SetLightInfo, cLight::SwitchLight
 // placement new: provided by include/CollisionSystem.h (reached via Minifigs.h). Defining it here too
 // is a redefinition (C2084), so this TU relies on that one.
 
@@ -40,6 +41,38 @@ void cCharacterBuilderManager::ReturnCamera()
         gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraId);
         m_camera = 0;
         m_cameraId = -1;
+    }
+}
+
+// The character builder's light presets: 2 directional records (sBuilderLightDesc, 0x3c each) at 0x00570d88
+// and the packed ambient colour at 0x00570cf8. Data owned elsewhere; declared here like the car builder's.
+extern sBuilderLightDesc g_charBuilderLightTable[2];   // 0x00570d88
+extern int g_charBuilderLightColour570cf8;             // 0x00570cf8  packed ambient colour
+
+// cCharacterBuilderManager::SetUpLights()  (OG 0x00464aa0, 0x107; PS2 0x00271b80) -- the 2-light twin of
+// cCarBuilderManager::SetUpLights: borrow the ambient light (+0x272c/+0x2730) and two directional lights
+// (+0x2734.., ids +0x273c..) from the secondary manager and load each with its preset.
+void cCharacterBuilderManager::SetUpLights()
+{
+    if (m_ambientId == -1)
+        m_ambientId = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambient);
+
+    *(int *)m_ambient->m_colour = g_charBuilderLightColour570cf8;
+    m_ambient->SetLightInfo();
+
+    for (int i = 0; i < 2; i++) {
+        if (m_lightIds[i] == -1) {
+            m_lightIds[i] = gTheGameManager.m_secondaryMgr->GetDirectionalLight(m_lights[i]);
+            sBuilderLightDesc &d = g_charBuilderLightTable[i];
+            d.dir.Normalise();                        // return value (the length) deliberately discarded
+            cDirectionalLight *L = m_lights[i];
+            L->m_ambient = d.ambient;
+            L->m_diffuse = d.diffuse;
+            L->m_specular = d.specular;
+            L->m_direction = d.dir;
+            L->SwitchLight(1);
+            L->SetLightInfo();
+        }
     }
 }
 

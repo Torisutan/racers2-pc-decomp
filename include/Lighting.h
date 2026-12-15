@@ -151,6 +151,16 @@ struct cDirectionalLight : cObject, cLight {
     void SetLightInfo();                 // 0x004bef60 [PS2-attested cDirectionalLight::SetLightInfo()]
 };
 
+// sBuilderLightDesc -- one directional-light preset (0x3c) of the two builders' preset tables (car builder
+// 0x005714e8, 3 records; character builder 0x00570d88, 2 records). Each SetUpLights copies the three colour
+// blocks onto the borrowed light's cLight colours and the normalised direction onto m_direction. [name inferred]
+struct sBuilderLightDesc {
+    sColour ambient;      // +0x00 -> cLight::m_ambient  (light +0x58)
+    sColour diffuse;      // +0x10 -> cLight::m_diffuse  (light +0x68)
+    sColour specular;     // +0x20 -> cLight::m_specular (light +0x78)
+    Vector  dir;          // +0x30 -> cDirectionalLight::m_direction (+0x94; normalised IN PLACE, length discarded)
+};
+
 // cSpotLight : cObject, cLight (rebased 15.12.2026; was method-only). PS2 cSpotLight::__vt 0x0039f6a0 (21 slots,
 // cObject's 20 + GetObjectSize) pairs with PC 0x00537364. Members from SetLightInfo 0x004befe0, which copies
 // each into the D3DLIGHT8 record: +0xac/+0xb4 -> Range/Attenuation1 (an sLightRange, same reads as the point

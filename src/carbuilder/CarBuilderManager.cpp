@@ -441,12 +441,7 @@ struct sLightBlock16 { int d[4]; };
 // +0x94. NOTE the OG's loop induction variable is `&rec.dir` (it walks 0x00571518 -> 0x005715cc, i.e. the
 // dir field of each record), so the three blocks are read at -0x30/-0x20/-0x10 from it -- strength
 // reduction, not a different layout.
-struct sBuilderLightDesc {
-    sColour ambient;      // +0x00 -> cLight::m_ambient  (light +0x58)
-    sColour diffuse;      // +0x10 -> cLight::m_diffuse  (light +0x68)
-    sColour specular;     // +0x20 -> cLight::m_specular (light +0x78)
-    Vector  dir;          // +0x30 -> cDirectionalLight::m_direction (+0x94; normalised IN PLACE, length discarded)
-};
+// (sBuilderLightDesc now lives in include/Lighting.h -- the character builder uses the same record.)
 extern sBuilderLightDesc g_builderLightTable[3];   // 0x005714e8
 extern int g_builderLightColour5714b0;             // 0x005714b0  packed ambient colour
 
@@ -460,6 +455,8 @@ extern int g_builderLightColour5714b0;             // 0x005714b0  packed ambient
 // POINTER array up from +0x27c0 and reaches the slot at `+0xc`. Same 3 pairs, opposite direction.
 //
 // `this->ambient` (+0x27b8) is RE-READ for the SetLightInfo call -- the OG reloads it rather than keeping it.
+// The loop is an INT-indexed `for`: its strength-reduced bound is a SIGNED `cmp edi,&table[3].dir; jl`. A
+// record-pointer do/while gives an unsigned `jb` instead (94.4%); the index form is byte-identical.
 void cCarBuilderManager::SetUpLights()
 {
     if (m_ambientSlot == -1)
@@ -468,23 +465,20 @@ void cCarBuilderManager::SetUpLights()
     *(int *)m_ambient->m_colour = g_builderLightColour5714b0;
     m_ambient->SetLightInfo();
 
-    sBuilderLightDesc *d = g_builderLightTable;
-    int i = 0;
-    do {
+    for (int i = 0; i < 3; i++) {
         if (m_lightSlots[i] == -1) {
             m_lightSlots[i] = gTheGameManager.m_secondaryMgr->GetDirectionalLight(m_lights[i]);
-            d->dir.Normalise();                       // return value (the length) deliberately discarded
+            sBuilderLightDesc &d = g_builderLightTable[i];
+            d.dir.Normalise();                        // return value (the length) deliberately discarded
             cDirectionalLight *L = m_lights[i];
-            L->m_ambient = d->ambient;
-            L->m_diffuse = d->diffuse;
-            L->m_specular = d->specular;
-            L->m_direction = d->dir;
+            L->m_ambient = d.ambient;
+            L->m_diffuse = d.diffuse;
+            L->m_specular = d.specular;
+            L->m_direction = d.dir;
             L->SwitchLight(1);
             L->SetLightInfo();
         }
-        i++;
-        d++;
-    } while (d < g_builderLightTable + 3);
+    }
 }
 
 // cCarBuilderManager::ReturnLights()  (OG 0x00469a30, 0x6d bytes) — hand back to the secondary manager the 3
