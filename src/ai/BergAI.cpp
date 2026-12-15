@@ -41,6 +41,44 @@ void cBergAIObject::StartSequenceInitiated()
 // The two script-event name blocks BergSMASH fires. Content-independent for the match (masked relocs).
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
+// PC 0x00454990, PS2 CheckpointTest__13cBergAIObjectFf; same test as cMechAIObject's. Compare the racer's next
+// checkpoint against its current direction on the racing line and turn round after 1.5s of disagreement.
+void cBergAIObject::CheckpointTest(float dt)
+{
+    cAISection *sec;
+    cCheckPointSupervisor *cps;
+    if (m_supervisor->m_i58 > 0 && (sec = m_section) != 0 &&
+        (cps = gTheGameManager.m_raceMgr->m_checkPoints) != 0) {
+        cCheckPointObjectInfo *info = 0;
+        for (int i = 0; i < cps->m_numObjects; i++) {
+            if (cps->m_objects[i].m_mobile == m_mobile) {
+                info = &cps->m_objects[i];
+                break;
+            }
+        }
+        if (info != 0) {
+            if (info->m_lap > info->m_numLaps) {
+                m_lineDirection = 1;
+            } else if (info->m_nextCheckPoint != 0) {
+                cAISection *fsec = sec;
+                int idx = m_sectionNode;
+                cCheckPoint *cp = cps->m_checkPoints[info->m_nextCheckPoint - 1];
+                Vector at = *cp->GetPosition();
+                m_supervisor->FindWhereIAm(&fsec, &idx, at);
+                int inFront = m_supervisor->IsPointInFront(m_section, m_sectionNode, fsec, idx, m_lineDirection, 0);
+                if ((m_lineDirection == 0 || inFront != 0) && (m_lineDirection != 0 || inFront == 0))
+                    m_directionTime = 0.0f;
+                else
+                    m_directionTime = m_directionTime + dt;
+                if (m_directionTime > 1.5f) {
+                    m_lineDirection = (m_lineDirection == 0);
+                    m_directionTime = 0.0f;
+                }
+            }
+        }
+    }
+}
+
 
 // cBergAIObject::BergSMASH()  (OG 0x00454b00, 0xdb; PS2 BergSMASH__13cBergAIObjectFv 0x35ff30) --
 // body-confirmed. The iceberg's smash attack. During an actual race (g_quitState == 4) with a live race

@@ -6,6 +6,7 @@
 
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303170)
 
+#include "ClassRegistration.h"   // cClassRegistration base
 #include "Renderer.h"        // cRenderer::UnloadTexture (0x4c0ee0)
 #include "Particles.h"       // gParticleManager + FreeParticle (0x4bd590)
 #include "MemorySystem.h"    // cMemorySystem::GetMemorySys (0x4a3ed0) / FreeMemory (0x4a4150)
@@ -58,7 +59,8 @@ struct cGoldenBrick : cGeneralStatic {
 typedef char _chk_cGoldenBrick_size[(sizeof(cGoldenBrick) == 0x128) ? 1 : -1];
 
 // cRegisterGoldenBrick — the object-registry factory for cGoldenBrick (PS2 cRegisterGoldenBrick, Golden Brick.cpp).
-struct cRegisterGoldenBrick {
+struct cRegisterGoldenBrick : cClassRegistration {
+    cRegisterGoldenBrick() : cClassRegistration("cGoldenBrick") {}   // inlined in the start-up code 0x0043b490
     void *MakeGameObj(int version, void *initData);   // 0x0043b4b0  new(0x128) + cGoldenBrick ctor
 };
 

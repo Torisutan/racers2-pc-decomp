@@ -17,6 +17,7 @@
 // cRenderer — ShutDownObject releases the vortex's textures. Singleton pointer at 0x00549dfc.
 #include "Renderer.h"   // cRenderer spine (UnloadTexture)
 #include "RenderQuad.h" // sRenderQuad (the two quad banks)
+#include "ClassRegistration.h"   // cClassRegistration base
 extern cRenderer *gpRenderer;                // *(cRenderer**)0x00549dfc
 
 // sInitBonusVortex -- the spawn descriptor handed to the ctor. Its first 0xdc bytes are exactly an
@@ -96,8 +97,9 @@ typedef char _chk_cBonusVortex_size[(sizeof(cBonusVortex) == 0x3170) ? 1 : -1];
 
 // cRegisterBonusVortex — the factory-registry stub (global instance @0x0056c318, vtable 0x00530ba0). Its
 // MakeGameObj virtual constructs a cBonusVortex from the spawn descriptor and returns it.
-struct cRegisterBonusVortex {
-    virtual cBonusVortex *MakeGameObj(int type, void *pInit);   // 0x00439580
+struct cRegisterBonusVortex : cClassRegistration {
+    cRegisterBonusVortex() : cClassRegistration("cBonusVortex") {}   // inlined in the start-up code 0x00439560
+    void *MakeGameObj(int version, void *pInit);   // 0x00439580
 };
 
 #endif // BONUSVORTEX_H

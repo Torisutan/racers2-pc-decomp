@@ -16,36 +16,17 @@ void cThrusterMobile::ShutDownObject()
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
-// Two vtables for the multiply-inherited cThrusterMobile: primary 0x00531db0 (cGeneralMobile chain @+0)
-// and the secondary cGeneralMobileFadable-subobject vtable 0x00531d60 (@+0x58). Same layout the RealDtor
-// (below) restores; declared here so both the ctor and dtor share them.
-extern int cThrusterMobile_vt;     // 0x00531db0  primary
-extern int cThrusterMobile_vt58;   // 0x00531d60  MI secondary @+0x58
-
-// Local view of the cGeneralMobile base constructor at 0x004bce10: it takes the cObject eObjType tag BY
-// VALUE (built via FUN_00401410, id = category<<8) plus the init descriptor, and is `ret 8` (the two
-// stack args are the {tag, init} pair the caller pushes). Modeled as a plain method like the brick twin.
-struct cGeneralMobileBase {
-    void Construct(eObjType type, sInitThrusterMobile *init);  // 0x004bce10 cGeneralMobile::cGeneralMobile
-};
-
-// cThrusterMobile::cThrusterMobile(sInitThrusterMobile&)  (OG 0x00451cd0, 104B; PS2
-// __ct__15cThrusterMobileFP19sInitThrusterMobile) -- base-construct the cGeneralMobile subobject with an
-// eObjType(9)=0x900 tag (by value) + the init descriptor, clear +0x180, copy 4 init fields
-// (init+0xf0..0xfc -> this+0x18c..0x198), then install both (MI) vtables (primary 0x531db0 @+0,
-// secondary 0x531d60 @+0x58).
-//
-// REIMPLEMENTED floor -- the SAME eObjType-byval ctor floor as cLegoBrickObject (0x00403890): the OG builds
-// the eObjType(9) temp DIRECTLY in the outgoing base-ctor arg slot (`push init; push ecx; mov ecx,esp;
-// push 9; call 401410; mov ecx,this; call 4bce10`), while modeling the base ctor as a plain method makes
-// MSVC materialize the temp in a separate local. Only a real init-list base-ctor triggers the
-// construct-in-arg-slot form, which would require re-homing every field onto a polymorphic cGeneralMobile
-// base (invasive; risks the sibling goldens in this TU). Behaviorally exact. No golden.
-// DECLARED-ONLY as of 2026-08-06: once cThrusterMobile really derives, the `Construct()`-method form stops
-// compiling (cGeneralMobile exposes no ctor a mem-initializer could name, and cObject has no default ctor),
-// and MSVC would emit its own vtable stores on top of the hand-written pair. It was a goldenless
-// eObjType-byval floor either way -- and that floor is NOT fixed by an init-list (disproved on
-// cLegoBrickObject 0x00403890: MSVC still spills the by-value temp to a stack local).
+// cThrusterMobile::cThrusterMobile(sInitThrusterMobile&)  (OG 0x00451cd0, 0x68; PS2
+// __ct__15cThrusterMobileFP19sInitThrusterMobile) -- build the mobile base and copy the effect settings.
+cThrusterMobile::cThrusterMobile(sInitThrusterMobile &init)
+    : cGeneralMobile(eObjType(9), &init),
+      m_markersPlaced(0),
+      m_thrusterFlareColour(init.thrusterFlareColour),
+      m_steamColour(init.steamColour),
+      m_flareColour(init.flareColour),
+      m_flareKind(init.flareKind)
+{
+}
 
 // cRegisterThrusterMobile::MakeGameObj(int, void*)  (OG 0x4522f0, 0x25 bytes) — allocate a cThrusterMobile (0x19c) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterThrusterMobile::MakeGameObj by unique object size 0x19c.

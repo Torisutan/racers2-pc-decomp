@@ -7,6 +7,8 @@ void operator delete(void *p);                    // 0x004a41b0 (DONE in src/mem
 
 #include "Spline.h"
 #include "PrimitiveBuffer.h"   // cPrimitiveBuffer::nextIndex (MakeModel index writes)
+#include "FileName.h"
+#include "MathsConstants.h"
 
 // cRegisterSpline - the object-registry factory for cSpline. Its identity is measured, not guessed: the
 // name literal its ctor pushes (0x0054ab2c) reads "cSpline", and the vtable it stores (0x005369d8) has
@@ -32,6 +34,10 @@ inline cRegisterSpline::cRegisterSpline()
 }
 
 cRegisterSpline RegisterSpline;                   // 0x0067b7a8 (MAP 23694 .bss RegisterSpline, sz 0x1c)
+
+// Model shown for a control point in the editor (PS2 DummyFilename).
+sDirectoryName DummyFilename(
+    "Game Data\\Editor Only\\Control Point\\Models\\1 meter white diamond.MD2");   // 0x0067b7c8
 
 // cSpline::~cSpline() [scalar deleting destructor]  (OG 0x004d0e70, 0x1e bytes; PS2 __dt__7cSplineFv
 // 0x0021A3A0 = MAP 13969) - the MSVC ??_G thunk: run the class dtor body (RealDtor 0x004d0ee0, a masked
@@ -105,6 +111,18 @@ float cSpline::ReCalculateSplineLength()
     m_length = total;
     return total;
 }
+
+// cSpline::AddStartVertices(int&)  (OG 0x004d1f70, 0x48 bytes) - the cross-section that closes the start of
+// an open spline. Not a separate function on PS2.
+void cSpline::AddStartVertices(int &idx) const
+{
+    Vector pos;
+    Vector dir;
+    GetPoint(pos, 0, 0.0f);
+    GetDirection(dir, 0, 0.0f);
+    AddVerticesForCrossSection(idx, pos, dir, m_sections[0].b);
+}
+
 // ================================================================================================
 // cSpline::MakeModel(cModel*)  --  OG 0x004d2670, extent 0x614 (1556 B, 501 instructions), the body
 // ends ret 4 at 0x004d2c81 and lands on the 0x90 pad at 0x004d2c84.
@@ -267,7 +285,7 @@ void cSpline::MakeModel(cModel *pModel)
 
     int idx = 0;
     if (m_closed == 0)
-        Fn4d1f70(&idx);                            // 0x004d1f70 PC-only, UNNAMED [address placeholder]
+        AddStartVertices(idx);
     for (int i = 0; i < m_numSections - 1; i++)
         MakeSectionVertices(idx, i);               // 0x004d1980 (LR2.MAP 13976, ret 8)
     if (m_closed != 0)

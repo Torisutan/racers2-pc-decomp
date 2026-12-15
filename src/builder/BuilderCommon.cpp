@@ -8,6 +8,14 @@
 #include "Secondaries.h"   // cSecondaryManager::ReturnCamera3D (called by ReturnCamera); canonical spine home
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys/GetMemoryHigh (BeginBuild's pool alloc); canonical spine home
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+
+// Where the menus' icon object sits and how its camera looks at it.
+static const Vector IconObjectCentrePos(100.0f, -100.0f, 0.0f);       // 0x00570cc8
+static const Vector IconObjectCamOffset(-6.25f, 5.0f, 0.0f);          // 0x00570cd8
+static const Vector IconObjectCamTargetOffset(0.0f, 0.0f, 0.0f);      // 0x00570c98
+static const Vector IconObjectCamUpDir(0.0f, 1.0f, 0.0f);             // 0x00570c70
 
 // ---- cStaticOverlayManager (a fixed 128-slot bank of static cOverlay sprites) ----
 
@@ -936,9 +944,6 @@ int cScrollingMenu::Update(float dt)
 // header because nothing else in the tree reads them yet.
 extern float  g_IconObjectCamViewPortSize[2];   // 0x00570c58 (x), 0x00570c5c (y)
 extern float  g_IconObjectCamViewPortPos[2];    // 0x00570c88 (x), 0x00570c8c (y)
-extern Vector g_IconObjectCentrePos;            // 0x00570cc8
-extern Vector g_IconObjectCamOffset;            // 0x00570cd8
-extern Vector g_IconObjectCamUp;                // 0x00570c70
 // 0x005326a0 = 80.0f. It MUST be an extern float, not a literal: the OG copies it with
 // `fld [0x5326a0]` + `fstp [ecx+0x1a4]`, and a literal compiles to `mov dword ptr [ecx+0x1a4],imm`
 // instead (the 15g lever). The sibling at 0x00464c20 folds its FOV into a literal -- per-call-site
@@ -991,12 +996,12 @@ void cScrollingMenu::SetUpCamera()
     m_camera->m_fov = 80.0f;
     m_camera->SetCameraActive();
 
-    Vector eye = g_IconObjectCentrePos;
-    Vector at  = g_IconObjectCentrePos;
-    eye.x = g_IconObjectCentrePos.x + g_IconObjectCamOffset.x;
-    eye.y = g_IconObjectCentrePos.y + g_IconObjectCamOffset.y;
-    eye.z = g_IconObjectCentrePos.z + g_IconObjectCamOffset.z;
-    m_camera->PointAtThereFromHere(eye, at, g_IconObjectCamUp);
+    Vector eye = IconObjectCentrePos;
+    Vector at  = IconObjectCentrePos;
+    eye.x = IconObjectCentrePos.x + IconObjectCamOffset.x;
+    eye.y = IconObjectCentrePos.y + IconObjectCamOffset.y;
+    eye.z = IconObjectCentrePos.z + IconObjectCamOffset.z;
+    m_camera->PointAtThereFromHere(eye, at, IconObjectCamUpDir);
 }
 
 // ---------------------------------------------------------------------------------------------

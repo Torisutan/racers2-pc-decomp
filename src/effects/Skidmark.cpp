@@ -3,6 +3,17 @@
 #include "Skidmark.h"
 #include "Textures.h"   // cMaterial (props.m_blendMode @+0x48) -- RenderDirectly's cork-furrow pass
 
+// IsPower2(int)  (OG 0x0047a2b0, 0x20 bytes) -- strip the trailing zero bits; a power of two leaves at most
+// bit 0. Zero counts as a power of two.
+int IsPower2(int value)
+{
+    if (value == 0)
+        return 1;
+    while ((value & 1) == 0)
+        value >>= 1;
+    return (value & ~1) == 0;
+}
+
 // cEffectSkidmarks::Update()  (OG 0x0047a8d0, vtable slot 1; PS2 cEffectSkidmarks::Update) -- advance the tick
 // counter and report success. PS2 body identical (field +0x30).
 int cEffectSkidmarks::Update()

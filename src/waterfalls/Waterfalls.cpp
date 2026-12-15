@@ -504,6 +504,36 @@ cRegisterSteamPoint gRegisterSteamPoint;   // 0x0067b6b8
 // it had GetNormal one slot short at +0x58.)
 #include "VertexBuffer.h"
 
+// PC 0x004cf1f0. Find which edge segment holds the point `distance` along the waterfall's top edge, and how far
+// along that segment it is (0..1).
+void cWaterFall::GetEdgePosition(float distance, int &edge, float &fraction)
+{
+    if (distance < 0.0f)
+        distance = 0.0f;
+    if (distance > totalEdgeLength)
+        distance = totalEdgeLength;
+
+    float end = 0.0f;
+    for (int i = 1; i < recordCount; i++) {
+        end += edges[i].dist;
+        if (end >= distance) {
+            edge = i - 1;
+            float start = end - edges[i].dist;
+            fraction = (distance - start) / (end - start);
+            return;
+        }
+    }
+    edge = 0;
+    fraction = 0.0f;
+}
+
+// PC 0x004d09d0. Make the steam follow a moving body at the given offset.
+void cSteamPoint::AttachToObject(cMobilePhysics *physics, Vector &offset)
+{
+    m_attachPhysics = (cAtomPhysics *)physics;
+    m_attachOffset = offset;
+}
+
 // The edge record is NOT defined in this TU any more. include/Waterfalls.h now carries
 // sWaterfallEdge { x, y, z, nx, ny, nz, dist } -- 7 dwords = 0x1c, no padding -- and types
 // cWaterFall::edges[16] with it, so this file has no private view of the record and no cast.

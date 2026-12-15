@@ -51,7 +51,10 @@ struct cSpline : cObject {
     float CalculateCurveLength(int section, float end, float start, int cacheLength); // 0x004d1aa0 (PS2 0x0021b1d0)
     void  MakeModel(class cModel *pModel);        // 0x004d2670 (PS2 0x0021BFB0; PAV -> class-tagged cModel)
     void  MakeSectionVertices(int &idx, int seg) const;   // 0x004d1980 (LR2.MAP 13976)
-    void  Fn4d1f70(int *pIdx);                    // 0x004d1f70 -- PC-only and UNNAMED [inferred placeholder]
+    void  GetPoint(Vector &out, int section, float t) const;       // 0x004d0f60 (PS2 0x0021a480)
+    void  GetDirection(Vector &out, int section, float t) const;   // 0x004d11c0 (PS2 0x0021a7a0)
+    void  AddVerticesForCrossSection(int &idx, const Vector &pos, const Vector &dir, const Vector &up) const; // 0x004d1fc0 (PS2 0x0021b770)
+    void  AddStartVertices(int &idx) const;       // 0x004d1f70 -- PC-only, name [inferred]
     static short MaterialIndex;                   // 0x0067b798 (LR2.MAP 23190, .sbss size 2)
     static short BitMapNum;                       // 0x0067b7c4 (LR2.MAP 23191, .sbss size 2)
 

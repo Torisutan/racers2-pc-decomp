@@ -1,11 +1,20 @@
 #ifndef LR2_THRUSTERMOBILE_H
 #define LR2_THRUSTERMOBILE_H
 
+#include <stddef.h>      // offsetof (layout guards)
+#include "InitGeneralMobile.h"   // sInitGeneralMobile (0xf0) -- sInitThrusterMobile's base
 #include "GenMobile.h"   // cGeneralMobile spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303760)
 
 // Thruster Mobile.cpp — cThrusterMobile object-registry factory (PS2 twin Thruster Mobile.cpp / cRegisterThrusterMobile). cRegisterThrusterMobile::MakeGameObj
 // correlated to the PS2 factory by unique object size 0x19c. Backend base.
-struct sInitThrusterMobile;
+// The last four words are copied into the object by its constructor. Field names [inferred].
+struct sInitThrusterMobile : sInitGeneralMobile {
+    unsigned int thrusterFlareColour;   // +0xf0  packed R, G, B, A
+    unsigned int steamColour;           // +0xf4
+    unsigned int flareColour;           // +0xf8
+    int          flareKind;             // +0xfc  which flare texture
+};
+typedef char _chk_sInitThrusterMobile_size[(sizeof(sInitThrusterMobile) == 0x100) ? 1 : -1];
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06.** Found by the `83 e9 58 e9` enumeration: cThrusterMobile is the
 // ONLY unrowed DESTRUCTOR thunk in the image (the other 22 unrowed thunks are non-dtor / Phase B).
@@ -16,15 +25,19 @@ struct sInitThrusterMobile;
 struct cThrusterMobile : cGeneralMobile {
     // Own data (2026-12-04). The two thruster effects are cObjects: PS2 ShutDownObject__15cThrusterMobileFv
     // vcalls their slot 7 (ShutDownObject) then deletes them through slot 0. Names [inferred]. Size 0x19c.
-    int      _unk180;            // +0x180  not yet modelled
+    int      m_markersPlaced;    // +0x180  cleared by the constructor
     cObject *m_thrusterA;        // +0x184
     cObject *m_thrusterB;        // +0x188  (torn down first)
-    char     _unk18c[0x19c - 0x18c];
-    cThrusterMobile(sInitThrusterMobile &init);   // 0x451cd0 [declared-only ctor; masked reloc]
+    unsigned int m_thrusterFlareColour;   // +0x18c  the four words of sInitThrusterMobile
+    unsigned int m_steamColour;           // +0x190
+    unsigned int m_flareColour;           // +0x194
+    int          m_flareKind;             // +0x198
+    cThrusterMobile(sInitThrusterMobile &init);   // 0x00451cd0
     void ShutDownObject();       // 0x004520d0 (PS2 ShutDownObject__15cThrusterMobileFv, slot 7)
     void InitialiseObject();     // 0x00451d80 (slot 4) [declared-only; see status.json]
     virtual ~cThrusterMobile();  // 0x00451d60 (+ ??_G 0x00451d40 + adjustor thunk 0x00452350)
 };
+typedef char _chk_cThrusterMobile_flare[(offsetof(cThrusterMobile, m_thrusterFlareColour) == 0x18c) ? 1 : -1];
 typedef char _chk_cThrusterMobile_size[(sizeof(cThrusterMobile) == 0x19c) ? 1 : -1];
 // The cClassRegistration BASE is proved by the file-scope initialiser at 0x00452330: it pushes the string
 // at 0x00543548 ("cThrusterMobile"), sets ecx to the global 0x0056f6e0, calls the shared base ctor

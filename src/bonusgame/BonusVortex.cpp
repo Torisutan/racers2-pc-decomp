@@ -77,13 +77,15 @@ void cBonusVortex::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7
     } while (--n);
 }
 
-// cRegisterBonusVortex::MakeGameObj(type, pInit)  (OG 0x00439580; PS2 @0x362e00) -- the factory hook: allocate
+// cRegisterBonusVortex::MakeGameObj(version, pInit)  (OG 0x00439580; PS2 @0x362e00) -- the factory hook: allocate
 // and construct a cBonusVortex from the spawn descriptor (the ctor self-registers it), returning the object.
-cBonusVortex *cRegisterBonusVortex::MakeGameObj(int type, void *pInit)
+void *cRegisterBonusVortex::MakeGameObj(int version, void *pInit)
 {
-    (void)type;
+    (void)version;
     return new cBonusVortex((sInitBonusVortex *)pInit);
 }
+
+static cRegisterBonusVortex gRegisterBonusVortex;   // 0x0056c318
 
 // cBonusVortex::UpdateObject(float)  (OG 0x00439a20, 0xe2; PS2 0x362510) -- vtable slot 6. Advance the
 // vortex animation: three dt-scaled accumulators, a wrapping ring index, and a five-slot per-blade angle

@@ -119,6 +119,8 @@ struct cWaterFall : cObject {
     // relocs); every one is name-confirmed by the PS2 twin of UpdateObject, which calls them in exactly
     // this order. FindWaterfallEdges was previously the placeholder `Helper4ce7a0`.
     void FindWaterfallEdges(int edge);  // 0x004ce7a0 (PS2 FindWaterfallEdges__10cWaterFallFi)
+    // 0x004cf1f0: edge index and fraction at a distance along the edge.
+    void GetEdgePosition(float distance, int &edge, float &fraction);
     void UpdateModel();                 // 0x004cef80 (PS2 UpdateModel__10cWaterFallFv)
     void UpdateWaterSplashes();         // 0x004cf740 (PS2 UpdateWaterSplashes__10cWaterFallFv)
     void CreateWaterSplashes();         // 0x004cf2b0 (PS2 CreateWaterSplashes__10cWaterFallFv)
@@ -161,7 +163,7 @@ struct cSteamPoint : cObject {
     Vector    m_keyPos;          // +0x8c  Render: gpRenderer->GetZOrder(&m_keyPos) depth key
     char      _unk98[0xd0 - 0x98];
     String24  m_attachName;      // +0xd0  compared against the engine default name (InitialiseObject)
-    char      _unke8[0xf4 - 0xe8];
+    Vector    m_attachOffset;    // +0xe8  offset from the attached body (AttachToObject)
     int       m_enabled;         // +0xf4  drives control bits 3/2 of m_objControl (InitialiseObject)
     cParticle **m_particles;     // +0xf8  heap array "Steam point particles"
     int       m_numParticles;    // +0xfc
@@ -180,6 +182,7 @@ struct cSteamPoint : cObject {
     void ShutDownObject();                // 0x004d0400 (PS2 0x328a00)
     void Render();                        // 0x004d0890 (vtable slot 12; PS2 Render__11cSteamPointFv)
     void RenderDirectly(void *ctx);       // 0x004d0940 (PS2 0x00329230)
+    void AttachToObject(cMobilePhysics *physics, Vector &offset);   // 0x004d09d0
 };
 typedef char _chk_cSteamPoint_name[(offsetof(cSteamPoint, m_attachName) == 0xd0) ? 1 : -1];
 typedef char _chk_cSteamPoint_tex[(offsetof(cSteamPoint, m_texture) == 0x100) ? 1 : -1];

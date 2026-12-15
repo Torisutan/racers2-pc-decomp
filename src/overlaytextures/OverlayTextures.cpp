@@ -2,6 +2,8 @@
 // See include/OverlayTextures.h for layout/anchors. Backend base.
 
 #include "OverlayTextures.h"
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // Shared array-construct helpers for the ctor (reloc-masked): ArrayConstruct (0x00401020) calls the element
 // ctor `count` times; TrivialElementCtor (0x00409190) is the per-slot POD ctor passed to it.
