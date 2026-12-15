@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **17.7 %** of game code bytes `#####.........................`  
+Byte-identical: **17.8 %** of game code bytes `#####.........................`  
 Byte-identical: **35.8 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,580 (35.8 %) | 187,332 (17.7 %) |
+| Byte-identical with the original | 2,581 (35.8 %) | 187,573 (17.8 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 671 | 316,472 |
+| Written, not yet byte-identical | 670 | 316,231 |
 | Not yet written | 3,869 | 528,150 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -250,7 +250,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/sound/SoundEngine.cpp` | 1/64 | 1.2 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 3/4 | 29.7 % |
-| `src/splinelinker/SplineLinker.cpp` | 1/2 | 5.1 % |
+| `src/splinelinker/SplineLinker.cpp` | 2/2 | 100.0 % |
 | `src/splines/Splines.cpp` | 6/7 | 14.1 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 2/2 | 100.0 % |

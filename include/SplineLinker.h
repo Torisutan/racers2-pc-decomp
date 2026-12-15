@@ -21,10 +21,38 @@ struct cGeneralMobile;
 // cObject-derived [inferred, 02.12.2026]: cEventList::ShutDownObject fires its vtable slot 7 (cObject's
 // ShutDownObject slot) then slot 0 (??_G), and Start/End toggle bit 2 of the +8 word -- cObject::m_objControl.
 #include "Object.h"
-struct cSplineLinker : cObject {
-    char  _body58[0x94 - 0x58];   // +0x58  fields no reconstructed body has documented yet
-    float velocity;      // +0x94  set by SetVelocity; role from the oracle name, offset from the bytes
+#include "String24.h"
 
+// sInitSplineLinker -- the spawn descriptor cSplineLinker's ctor (0x004d6b00) reads. Only the fields the
+// ctor copies are spelled; +0x34..+0x63 are not read by it. Names [inferred] from the ctor's use.
+struct sInitSplineLinker : sInitCObject {
+    char  _unk34[0x64 - 0x34];   // +0x34
+    float velocity;              // +0x64  -> cSplineLinker::velocity
+    int   startFlag;             // +0x68  non-zero -> flags = 4 (the value StartMotion sets when told to loop)
+    float fa0;                   // +0x6c  -> +0xa0; non-zero sets flag 2
+    float fa4;                   // +0x70  -> +0xa4; non-zero sets flag 8
+    int   fa8;                   // +0x74  -> +0xa8
+    int   fac;                   // +0x78  -> +0xac
+    int   fb0;                   // +0x7c  -> +0xb0
+    int   flag10;                // +0x80  non-zero sets flag 0x10
+};
+
+struct cSplineLinker : cObject {
+    String24 m_name58;           // +0x58  default-constructed by the ctor (String24() 0x004a2170)
+    String24 m_name70;           // +0x70
+    cSpline *m_spline;           // +0x88  StartMotion's spline argument
+    cGeneralMobile *m_mobile;    // +0x8c  StartMotion's mobile argument
+    float    m_splineLength;     // +0x90  StartMotion copies spline+0x68 here [role inferred]
+    float velocity;      // +0x94  set by SetVelocity; role from the oracle name, offset from the bytes
+    int      m_state;            // +0x98
+    int      m_flags;            // +0x9c  4 / 2 / 8 / 0x10 bits (ctor, StartMotion)
+    float    m_fa0;              // +0xa0
+    float    m_fa4;              // +0xa4
+    int      m_fa8;              // +0xa8
+    int      m_fac;              // +0xac
+    int      m_fb0;              // +0xb0
+
+    cSplineLinker(sInitSplineLinker *init);   // 0x004d6b00 (PS2 0x2c6a70)
     void SetVelocity(float v);   // 0x004d7260 [DONE base, v2 golden]
 
     // DECLARED ONLY -- no body here, and the names are still [inferred]: the ledger rows for these two
