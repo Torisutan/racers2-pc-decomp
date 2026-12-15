@@ -4,6 +4,7 @@
 #include "PoolConstants.h"   // g_one52f2d0 (= 1.0f) -- the numerator of SetTrackSpline's reciprocal
 #include "Maths.h"           // Vector -- SetTrackSpline copies its endpoints WHOLE, not field by field
 #include "Spline.h"          // cSpline::m_sections -- the track endpoints SetTrackSpline caches
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

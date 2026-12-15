@@ -20,6 +20,8 @@
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
 #include "PoolConstants.h"
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
 // needs to exist so MSVC emits the reloc'd vtable store.

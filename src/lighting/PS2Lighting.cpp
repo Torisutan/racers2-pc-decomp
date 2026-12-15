@@ -24,6 +24,7 @@
 #include "PS2Renderer.h"  // gMDRenderer (0x0058b140): pDevice @+0x7b0, the sPCLight pool @+0xc6290
 #include "Lighting.h"
 #include <string.h>
+#include "MathsConstants.h"
 
 // The renderer singleton, device and light records are shared through PS2Renderer.h.
 // Direct3D COM calls use stdcall, including the explicit receiver on the stack.

@@ -2,6 +2,7 @@
 #include "Camera.h"
 #include "RenderObject.h"
 #include "TerrainOcclusion.h"
+#include "MathsConstants.h"
 
 
 // PC 0x004aa540 / PAL 0x00218910: depth range, sphere/box clipping and

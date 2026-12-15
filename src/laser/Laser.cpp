@@ -3,6 +3,7 @@
 
 #include "Laser.h"
 #include "FloatToInt.h"   // FloatToInt__Ff, the engine's round-to-nearest (PS2 inlines its +-0.49999)
+#include "MathsConstants.h"
 
 // cQuadRing::SetAlpha(unsigned char)  (OG 0x004787b0, 0x28 bytes; PS2 0x0035c7c0) — set the alpha byte on
 // all 4 vertex colours (@+0x1f/+0x37/+0x4f/+0x67) of each of the 8 quads (stride 0x70), then the global

@@ -7,6 +7,7 @@
 
 #include "CinematicSpline.h"   // canonical layout (this TU is its LR2.MAP owner)
 #include "Spline.h"            // cSpline : cObject (m_length @+0x68), shared since 03.12.2026
+#include "MathsConstants.h"
 
 // PS2 0x27bbf0 / PC 0x45dc60 (6B). Cached total arc length of the underlying spline.
 float cCinematicSpline::GetLength()

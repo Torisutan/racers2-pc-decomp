@@ -18,6 +18,7 @@
 #include "ClassRegistration.h"   // cClassRegistration + m_vt; base ctor PC 0x004bd200
 #include "Object.h"              // cObject::ShutDownObject  (PC 0x004a2fe0)
 #include "RenderObject.h"        // cRenderObject::ShutDown  (PC 0x004a9b40)
+#include "MathsConstants.h"
 
 // TU-LOCAL VIEWS -- none of these six types is declared in include/ or in any other src/ file (measured:
 // a grep of src/ + include/ for cModelAndSpotLight and for the five cRegisterLight* names returns

@@ -10,6 +10,7 @@
 // include/PartitionerList.h KEEPS ITS NAME: a header need not match a compiland.
 
 #include "PartitionerList.h"
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);          // engine op-new wrapper (OG FUN_004a4190)
 inline void *operator new(unsigned int, void *p) { return p; }   // placement new

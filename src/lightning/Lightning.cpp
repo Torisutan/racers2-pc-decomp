@@ -4,6 +4,7 @@
 #include "Camera.h"        // gCurrentCamera -> m_cullingPlanes (cCullingPlanes)
 #include "Particles.h"     // gParticleManager.FreeParticle (0x4bd590)
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
+#include "MathsConstants.h"
 
 // 0x004fc760. The following thread initializer also reads this TU's PI.
 const float lightningTwoPi = PI + PI;  // 0x006f9a50 [inferred name]

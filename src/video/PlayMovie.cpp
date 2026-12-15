@@ -38,6 +38,7 @@
 // ================================================================================================
 
 #include "FileName.h"   // sFileName -- PlayVideo takes one by const reference (from the mangling)
+#include "MathsConstants.h"
 
 // **MODELLING CHOICE, STATED PLAINLY.** On PS2 the static object is a *derived* cPS2VideoInterface.
 // The PC build certainly has its own derived type, but LR2.MAP never names it, and guessing a

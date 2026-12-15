@@ -13,6 +13,7 @@
 #include "SoundEffect.h"     // cSoundEffect (handles from SfxGetSound)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 + StopSound (slot 15) -- Shutdown
 #include "Particles.h"        // cParticleManager + gParticleManager @0x0067a318; FreeParticle @0x004bd590
+#include "MathsConstants.h"
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 

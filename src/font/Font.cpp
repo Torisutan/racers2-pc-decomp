@@ -3,6 +3,7 @@
 
 #include "Font.h"
 #include "Fonts.h"   // cFont::Load / cFont::DuplicateFont (declared-only; owner is Fonts.cpp)
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);   // engine op-new wrapper (OG 0x004a4190)
 

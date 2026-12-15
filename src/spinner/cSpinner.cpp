@@ -4,6 +4,7 @@
 #include <math.h>
 #include "Maths.h"          // Vector / Quaternion + their Normalise (0x004a4c80 / 0x004a5310)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaTime @0x005790d0 [NAME ATTESTED]
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

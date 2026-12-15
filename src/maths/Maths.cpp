@@ -6,6 +6,7 @@
 
 #include <math.h>    // sqrt -- VC6 /O2 emits the `fsqrt` intrinsic, matching the OG's bare fsqrt
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
+#include "MathsConstants.h"
 
 // PC 0x004a4ce0, PAL 0x002e3980.
 void Vector::LinearInterpolation(const Vector &from, const Vector &to, float t)

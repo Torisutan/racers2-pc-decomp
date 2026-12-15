@@ -7,6 +7,7 @@
 #include "RenderGroup.h"
 #include "Skeleton.h"
 #include "VisualizationObjectsInternal.h"
+#include "MathsConstants.h"
 
 // 0x004e7f10, PAL 0x00227b90. SKN0 stores each array's byte length separately.
 cRenderSkin::cRenderSkin(cModel *m, cFile &file)

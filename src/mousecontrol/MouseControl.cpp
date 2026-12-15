@@ -3,6 +3,7 @@
 
 #include "MouseControl.h"
 #include <string.h>
+#include "MathsConstants.h"
 #pragma intrinsic(memcpy)
 
 // The input-binding record table (each entry 0x14 bytes); the cursor picks one of two "active/inactive" binding

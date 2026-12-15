@@ -6,6 +6,7 @@
 // LR2.MAP + behavior; class anchor is behavioral (no PC string), so [MEDIUM] on the class, HIGH per-method.
 
 #include "Fonts.h"   // cFont -- CANONICAL (oracle name, Fonts.cpp). Was duplicated here as a local
+#include "MathsConstants.h"
                     // `struct cFont { char pad[0x24]; }`; only +0x18/+0x20 are read, and always by raw
                     // offset, so including the real declaration is codegen-neutral.
 #include "Overlay.h"   // cTextString + sPoint (via Point.h) + cBGRA spine defs (attested; owner defs are below)

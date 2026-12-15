@@ -11,6 +11,7 @@
 // src/control/ControlGeneric.cpp with its two sibling timing methods) on the singleton @0x0054a330. This TU
 // used to reach it through a cast-only `cRandSeedView::Seed` view (renamed onto the real class 2026-12-05).
 #include "ControlInterface.h"   // cControlInterface spine (the real type @0x0054a330)
+#include "MathsConstants.h"
 extern cControlInterface *g_controlInterface;   // 0x0054a330  (same name+type as GameControl.h: one symbol)
 
 #include "Random.h"   // cRandqfloat / cRandqUINT32 / cRandomWrapper (this TU is their LR2.MAP owner)

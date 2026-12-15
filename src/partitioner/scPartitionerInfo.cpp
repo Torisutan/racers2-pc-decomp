@@ -5,6 +5,7 @@
 #include "Partitioner.h"       // scPartitioner, g_pPartitioner @0x00679e38
 #include "Maths.h"             // Vector (the query ctors take one by const reference)
 #include <string.h>            // memset — the OG zero-fills the whole 0x34-byte record
+#include "MathsConstants.h"
 
 // scPartitionerInfo::Disable()  (OG 0x004fb690, 0x4a bytes) — unregister from the partitioner (static
 // via the grid, mobile via sweep-and-prune), clear the cached partition state @+0xc..+0x30, and mark

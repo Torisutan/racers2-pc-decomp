@@ -1,6 +1,7 @@
 // Car Smoke.cpp — cEffectCarSmoke. PS2 twin Car Smoke.cpp / cEffectCarSmoke. Backend base.
 
 #include "CarSmoke.h"
+#include "MathsConstants.h"
 
 // The smoke particle texture is ONE shared pool entry with three callers (this TU, cWaterFall and
 // cSteamPoint), homed in src/data/StringConstants.cpp. The text here already matched the OG, so this is

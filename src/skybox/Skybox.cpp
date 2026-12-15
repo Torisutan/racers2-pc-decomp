@@ -3,6 +3,7 @@
 #include "Renderer.h"
 #include "RenderObject.h"
 #include "ClassRegistration.h"
+#include "MathsConstants.h"
 
 void *operator new(unsigned int size);   // 0x004a4190
 

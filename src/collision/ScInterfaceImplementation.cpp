@@ -16,6 +16,7 @@
 // pointer-management registry over cCollisionObject / cCollisionShell (scShell.cpp).
 
 #include "CollisionSystem.h"
+#include "MathsConstants.h"
 
 // g_pPartitioner (0x00679e38) and pCollisionManager (0x00679e30) are DEFINED in
 // src/collision/ScInterface.cpp (dupdef1 adjudication, 2026-10-17): LR2.MAP puts pPartitioner in

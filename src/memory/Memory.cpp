@@ -3,6 +3,7 @@
 // Reconstructed leaf-up; see include/memory.h for layout/anchors.
 
 #include "MemorySystem.h"
+#include "MathsConstants.h"
 
 // Engine error/log sink (OG FUN_004ab2a0, __cdecl). Declaration only — the call target
 // and its string arg are masked in byte-matching.

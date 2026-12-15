@@ -11,6 +11,7 @@ extern "C" unsigned int strlen(const char *s);
 #pragma intrinsic(strcpy, strcat, strlen)
 
 #include "AsciiParser.h"   // cAsciiParser spine (this TU owns the static tokeniser helpers; bodies below)
+#include "MathsConstants.h"
 
 // cAsciiParser::IsWhiteSpace  (OG FUN_0045de00, 0x0045de00, 0x15 bytes)
 int cAsciiParser::IsWhiteSpace(char c)

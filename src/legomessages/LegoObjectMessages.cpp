@@ -6,6 +6,7 @@
 // pool 0x00548ff0..0x005490d4 repeats string for string (07.12.2026).
 
 #include "LegoObjectMessages.h"
+#include "MathsConstants.h"
 
 String24 LRMSG_HitPits("PIT SURFACE CONTACT");
 String24 LRMSG_HitPickup("HIT A PICKUP");

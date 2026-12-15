@@ -1,6 +1,7 @@
 // Dust Puffs.cpp — cEffectDustPuffs. PS2 twin Dust Puffs.cpp / cEffectDustPuffs. Backend base.
 
 #include "DustPuffs.h"
+#include "MathsConstants.h"
 
 // The dust smoke texture, homed in src/data/StringConstants.cpp. This file used to pass
 // "game_data/common/textures/Smoke", which occurs 0 times in the whole image; the OG pushes 0x005473dc at

@@ -3,6 +3,7 @@
 // See include/Localisation.h for the PC cluster map + how the TU was located.
 
 #include "Localisation.h"
+#include "MathsConstants.h"
 
 // strcmp used as an MSVC intrinsic (inline 2-bytes-at-a-time compare), as the OG emits it inside
 // the GetString(String24&) binary search.

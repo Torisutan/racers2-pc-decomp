@@ -12,6 +12,7 @@
 #include "FlareFX.h"      // cEffectFlares     (+0x84, new 0x1818)
 #include "FlameTrail.h"   // cEffectFlameTrails(+0x88, new 0x4440)
 #include "Particles.h"    // gParticleManager @0x0067a318 -- the lazy-init guard reads its cObject `active` bit
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 

@@ -3,6 +3,7 @@
 // See include/LeagueTracks.h for the anchor + layout.
 
 #include "LeagueTracks.h"
+#include "MathsConstants.h"
 
 // cLeagueTracks::cLeagueTracks()  (OG 0x00416b20, 0x57 bytes; PS2 0x00334ec0) — base cMenuItem(-1), then
 // zero/-1 the selector's own fields (+0x48=0, +0x4c=-1, +0xac=0, +0xb8/+0xbc=-1.0f, +0xc0=-1), store this

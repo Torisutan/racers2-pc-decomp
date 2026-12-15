@@ -5,6 +5,7 @@
 
 #include "BaseForceObjects.h"
 #include "Maths.h"   // Vector
+#include "MathsConstants.h"
 
 #include "Object.h"          // cObject::m_objControl (the body owner's flag word)
 #include "MobilePhysics.h"   // cAtomPhysics -- the contacted body: IsMobile (slot 0), GetPosition (slot 5),

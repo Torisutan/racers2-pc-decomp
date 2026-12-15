@@ -11,6 +11,7 @@
 
 // cRenderer::InitialiseGeneric  (FUN_004be0a0) -- non-virtual, __thiscall(this).
 #include "Renderer.h"   // cRenderer spine (InitialiseGeneric)
+#include "MathsConstants.h"
 
 // The render device (D3D8 wrapper); only its Initialise slot (vtable[1]) is needed here.
 #include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)

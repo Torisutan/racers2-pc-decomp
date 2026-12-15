@@ -2,6 +2,7 @@
 
 #include "Fonts.h"
 #include "LegoSpecialChars.h"   // cLegoSpecialCharManager singleton @0x00679b74 (icon-width path)
+#include "MathsConstants.h"
 
 // cFont::GetCharacter(unsigned short, sOverlayProps&, float&)  (OG 0x004c3db0, 0x7a bytes; PS2 0x00230b90) —
 // look up the glyph for `ch` (via the char->glyph table @+0x1c30), copy its UV rect into the overlay props

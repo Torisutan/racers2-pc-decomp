@@ -10,6 +10,7 @@
 #include "Renderer.h"    // cRenderer::UnloadTexture (0x4c0ee0)
 #include "Maths.h"       // Vector (the spawn position copied into +0xc)
 #include "Overlay.h"     // cBGRA (the particle tint stored at +0x24)
+#include "MathsConstants.h"
 extern void Fatal(const char *fmt, ...);   // 0x004ab2a0 (Debug Handling.cpp)
 // The starvation message is a pooled literal, homed in src/data/StringConstants.cpp. Our text was
 // "Not enough Particals to generate a Geyser\n" (0 occurrences in the whole image); the OG pushes

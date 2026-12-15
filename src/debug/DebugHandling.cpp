@@ -7,6 +7,7 @@
 
 #include "File.h"
 #include <stdarg.h>
+#include "MathsConstants.h"
 
 // strlen used as an MSVC intrinsic (inline repne scasb), as the OG emits it.
 extern "C" unsigned int strlen(const char *s);

@@ -6,6 +6,7 @@
 #include "Object.h"       // cObject::m_renderObject (+0x48) -- a flare's parent object
 #include "RenderObject.h" // cRenderObject::m_orientation (+0x8c) / m_position (+0x9c)
 #include "Random.h"     // cRandomWrapper -- the flare rotation seed draws from full stream a1 (@+0x14)
+#include "MathsConstants.h"
 
 // The three flare textures, homed in src/data/StringConstants.cpp. The case -> texture mapping was READ
 // off the OG switch at 0x004770d0 rather than derived from our source: `sub eax,0 / jz 0x0047712e` is

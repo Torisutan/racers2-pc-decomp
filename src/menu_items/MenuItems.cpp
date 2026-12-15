@@ -4,6 +4,7 @@
 #include "MenuItems.h"
 #include "MouseControl.h"     // cMouseControl hit-tests + SetCursorActive — cYesNo/cMenuItem mouse methods
 #include "EdgeControlData.h"  // sEdgeControlData (cMenuItem::UpdateArrows analog/analogEdge masks)
+#include "MathsConstants.h"
 
 // The secondary-controls manager pointer @0x554470; its mouse-control helper lives at +0x7c.
 // 0x00554470 is ONE object; the `((char *)g_secondaryManager)` view is kept as a CAST (a cast-only view adds no symbol).

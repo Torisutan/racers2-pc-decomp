@@ -27,6 +27,7 @@ extern "C" int NPCText_GetObjectSize()
 // the __thiscall passes the same ecx into the base InitialiseObject (FUN_004a2f10). Spine base.
 #include "Object.h"
 #include "NPC.h"      // sJibberInfo gJibberInfo[6] @0x005436e0 (LR2.MAP JibberInfo, NPC.cpp)
+#include "MathsConstants.h"
 
 // A 24-byte name/string key (String24 in the LR2.MAP mangling == sFileName-shaped 24-byte buffer).
 // LoadNPCs constructs these (default ctor FUN_004a2170 = zero; char* ctor FUN_004a2130 = zero+copy).

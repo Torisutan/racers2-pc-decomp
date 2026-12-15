@@ -9,6 +9,7 @@
 #include "PartitionerMobile.h"
 #include "CollisionSystem.h"
 #include "scDebugOutput.h"   // pDebug* pair globals (scDebug Output.cpp)
+#include "MathsConstants.h"
 
 
 // PC 0x00508a10, PAL 0x002cd2c0. Append contacts for one object pair.
