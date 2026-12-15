@@ -80,6 +80,9 @@ SP6_BIN = os.path.join(SP6, "VC98", "Bin")
 # the SP6 front-end and swap only c2.dll.
 FULL_TOOLSETS = {"rtm": RTM_BIN, "sp5": SP5_BIN}
 SP6_INC = os.path.join(SP6, "VC98", "Include")
+# Platform SDK Feb 2003 (last VC6-compatible PSDK): ONLY headers VC98/DX8 lack (ShFolder.h), so it shadows
+# nothing; third on INCLUDE. Provenance: docs/reference/psdk-feb2003/README.md.
+PSDK_INC = os.path.join(ROOT, "docs", "reference", "psdk-feb2003", "Include")
 SP6_LIB = os.path.join(SP6, "VC98", "Lib")
 MSPDB = os.path.join(SP6, "Common", "MSDev98", "Bin", "MSPDB60.DLL")
 PACK = os.path.join(REF, "Vcpp")
@@ -517,7 +520,7 @@ def _include_path(extra_inc: list[str]) -> str:
     without invoking cl.exe -- compile_obj deletes <cache>/build/<basename>.obj, which every variant
     of that basename SHARES, so it can never be exercised speculatively while the build lock is held.
     """
-    dirs = [os.path.join(DX8, "include"), SP6_INC] + [_abs_inc(x) for x in (extra_inc or [])]
+    dirs = [os.path.join(DX8, "include"), SP6_INC, PSDK_INC] + [_abs_inc(x) for x in (extra_inc or [])]
     if os.path.isdir(REPO_INC) and not any(os.path.normcase(x) == os.path.normcase(REPO_INC) for x in dirs):
         dirs.append(REPO_INC)   # LAST: DX8 still shadows VC98, and an explicit --inc still wins
     return os.pathsep.join(dirs)

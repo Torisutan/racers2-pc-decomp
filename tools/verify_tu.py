@@ -425,6 +425,12 @@ def selftest_include() -> int:
         print("SELFTEST BROKEN (rc=2): cannot list include dirs: %r" % (e,), file=sys.stderr)
         return 2
     shadow = sorted(repo & (sdk | dx8))
+    # The PSDK Feb 2003 dir (third) must hold ONLY headers VC98/DX8 lack, or it would change verdicts.
+    psdk = set(n.lower() for n in os.listdir(M.PSDK_INC)) if os.path.isdir(M.PSDK_INC) else set()
+    if psdk & (sdk | dx8):
+        bad.append("psdk-feb2003/Include shadows VC98/DX8 header(s): %s" % ", ".join(sorted(psdk & (sdk | dx8))[:5]))
+    if dirs[2] != M.PSDK_INC:
+        bad.append("psdk-feb2003 include is no longer THIRD")
     if shadow:
         bad.append("include/ shadows SDK/DX8 header(s), so the new default is NOT inert: %s"
                    % ", ".join(shadow[:5]))
