@@ -28,11 +28,14 @@ extern unsigned g_vcol56cb70;         // 0x0056cb70  default -> colA
 extern unsigned g_vcol56c334;         // 0x0056c334  default -> colB
 
 
-// cBonusVortex::cBonusVortex(sInitBonusVortex*)  (OG 0x004395b0; PS2 __ct__12cBonusVortex @0x361bc0) --
-// NOT reconstructed for byte-match (the real ctor installs both vtables and primes the particle buffers),
-// and DECLARED-ONLY now that cBonusVortex really derives from cGeneralStatic: the base has no ctor a
-// derived mem-initializer could name, and the vtable + ??_G + the adjustor{88} thunk are emitted off the
-// destructor definition below instead. MakeGameObj's `new cBonusVortex(...)` still emits a masked-reloc call.
+// cBonusVortex::cBonusVortex(sInitBonusVortex*)  (OG 0x004395b0, 0xb6; PS2 __ct__12cBonusVortex @0x361bc0) --
+// cGeneralStatic base with eObjType(9), the bonus id from the spawn record, slot flag -2, then the member
+// sRenderQuad banks construct (5x16 tornado + 5x6 wisp quads: kind 2, flags 0, four vertices each); the
+// compiler stores both vtables (0x00530c00 @+0, 0x00530bb0 @+0x58) last.
+cBonusVortex::cBonusVortex(sInitBonusVortex *pInit)
+    : cGeneralStatic(eObjType(9), pInit), m_bonusId(pInit->fdc), m_slotFlag(-2), m_fbc(0)
+{
+}
 
 // cBonusVortex::~cBonusVortex()  (OG: no distinct ??1 -- the ??_G at 0x004391c0 calls ~cGeneralStatic
 // 0x004a3db0 directly) -- the body is EMPTY on purpose: MSVC derives the vtable, the scalar-deleting ??_G

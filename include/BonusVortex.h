@@ -59,7 +59,7 @@ struct cBonusVortex : cGeneralStatic {
     sRenderQuad m_wispQuads[5][6];           // +0x2438..0x3157 (mode 2, material texA[j], end vertices faded)
     int  texA[6];                            // +0x3158..0x316f  (6 texture handles)
 
-    cBonusVortex(sInitBonusVortex *pInit);   // 0x004395b0 [declared-only ctor; masked reloc] (documented floor)
+    cBonusVortex(sInitBonusVortex *pInit);   // 0x004395b0
     // --- virtual table, exact PC slot order (cObject supplies slots 0..3) ---
     // ??_G 0x004391c0 + adjustor{88} thunk 0x004bcd80, both from this one declaration. Restores both
     // vtables (0x00530c00 @+0, 0x00530bb0 @+0x58) then tail-jmps ~cGeneralStatic 0x004a3db0.
