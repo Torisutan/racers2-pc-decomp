@@ -33,6 +33,16 @@ struct cController;
 // touched by name. Moved here from StoryControl.h (which re-exports it) because the race record embeds one.
 // The PS2 type name is sBrickCreationWrapper (LR2.MAP SetCarCreationData__10sStoryDataFRC21sBrickCreationWrapperii);
 // sCarCreationData stays as this tree's older spelling of the same record.
+// One placed brick of a creation (0x14 bytes, 36 per wrapper). The element type's own name is NOT in LR2.MAP
+// [name inferred]; its default ctor is attested: every PC site that builds a wrapper (cNetworkControl ctor
+// 0x004935b0, cGameManager ctor 0x00406fa0, cStoryManager ctor 0x00410fc0, cCarBuilderManager::Initialise
+// 0x00467ba0) runs the `eh vector constructor iterator` (size 0x14, count 0x24) with the empty-ctor fold 0x00409190,
+// which is exactly an implicit wrapper ctor (PS2 __ct__21sBrickCreationWrapperFv 0x2b5d40) over this array.
+struct sBrickCreationBrick {
+    sBrickCreationBrick() {}
+    int    _d[5];           // +0x00..+0x13 (contents not reached by a reconstructed body)
+};
+
 struct sBrickCreationWrapper {
     int    m_lead;          // +0x00  0 = empty slot (LoadPreBuiltCars / StoreBuildToSavedSlot)
     int    m_f04;           // +0x04
@@ -41,7 +51,7 @@ struct sBrickCreationWrapper {
     // UpdateCameras reads min.x/max.x and min.z/max.z through cCarDisplay::m_car (PS2 0x270450). Names [inferred].
     Vector m_boundsMin;     // +0x0c
     Vector m_boundsMax;     // +0x18
-    char   _d[0x2f4 - 0x24];
+    sBrickCreationBrick m_bricks[36];   // +0x24..+0x2f3
 };
 typedef sBrickCreationWrapper sCarCreationData;
 typedef char _chk_sCarCreationData_size[(sizeof(sCarCreationData) == 0x2f4) ? 1 : -1];

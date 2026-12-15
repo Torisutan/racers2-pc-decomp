@@ -17,6 +17,18 @@ extern "C" void MyPrintf(const char *fmt, ...);   // 0x004ab3b0 (DebugHandling.c
 // "Server thinks there are %d laps" exactly once at 0x005491d0 (pushed at 0x00494c07).
 extern char g_lapsCountFmt5491d0[];   // 0x005491d0
 
+// cNetworkControl::cNetworkControl(sInitNetworkControl*)  (OG 0x004935b0, 0xc2; PS2 0x303a40) -- cObject base
+// with eObjType(9); idle defaults (neither server nor client: mode 3, server state 0xb, client state 0xd), the
+// default server name, the chat handler, the 8 empty player records, race settings -1 -- and only then the
+// "initialised" flag (stored 0 first by its mem-initializer, then 1 at the very end of the body).
+cNetworkControl::cNetworkControl(sInitNetworkControl *init)
+    : cObject(eObjType(9), init, 0), m_initialised(0), m_netMode(3), m_serverState(0xb), m_clientState(0xd),
+      m_serverName("TEST SERVER"), m_timer(0), m_gameMode(-1), m_raceSetting27f4(-1), m_raceSetting27f8(-1),
+      m_unk2a84(0)
+{
+    m_initialised = 1;
+}
+
 // cNetworkControl::GetMyDataFromGameManager()  (OG 0x00494b20, 0x1a4; PS2
 // GetMyDataFromGameManager__15cNetworkControlFv 0x305980) -- body-confirmed.
 // Find this station's own player record (the 0x334-stride table at +0xe50, matched on the local player
@@ -30,7 +42,7 @@ void cNetworkControl::GetMyDataFromGameManager()
     int idx = FindPlayer(gpNetworkManager->GetLocalPlayerGameID());
 
     m_players[idx].m_character = gpRaceData->m_players[0].m_character;
-    memcpy(m_players[idx].m_appearance, &gpRaceData->m_players[0].m_carData, 0x2f4);
+    memcpy(&m_players[idx].m_carData, &gpRaceData->m_players[0].m_carData, 0x2f4);
     m_players[idx].m_name = gpGameData->m_names[0];
 
     if (m_netMode == 1) {

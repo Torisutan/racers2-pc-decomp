@@ -27,9 +27,9 @@ Byte-identical: **35.7 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,576 (35.7 %) | 186,700 (17.7 %) |
+| Byte-identical with the original | 2,577 (35.7 %) | 186,894 (17.7 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 674 | 317,099 |
+| Written, not yet byte-identical | 673 | 316,905 |
 | Not yet written | 3,870 | 528,155 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -191,7 +191,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/mousecontrol/MouseControl.cpp` | 4/4 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 7/8 | 89.0 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
-| `src/network/NetworkControl.cpp` | 22/25 | 75.8 % |
+| `src/network/NetworkControl.cpp` | 23/25 | 82.8 % |
 | `src/network/NetworkHelper.cpp` | 12/12 | 100.0 % |
 | `src/network/Networking.cpp` | 1/1 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 12/13 | 92.3 % |

@@ -60,6 +60,12 @@ struct cMessageBox {
 #include "PlayerName.h"    // sPlayerName (20-byte name buffer, record +0x04)
 #include "CharacterInfo.h" // sCharacterInfo (record +0x30)
 #include "Object.h"        // cObject grand-base (vptr @+0, size 0x58) -- consumed, NOT edited
+#include "RaceData.h"      // sBrickCreationWrapper (record +0x40)
+
+// The spawn record (PS2 __ct__15cNetworkControlFP19sInitNetworkControl). Passed straight to the cObject base
+// ctor, so it is (or begins with) an sInitCObject; no own field is read by the ctor.
+struct sInitNetworkControl : sInitCObject {
+};
 
 // One LAN player record (0x334 bytes; 8 of them @cNetworkControl+0xe50). Offsets from the PC bodies, layout
 // cross-checked against the PS2 ctor 0x303a40 (sPlayerName ctor on rec+4, zeroes rec+0x30..+0x3c) and
@@ -76,8 +82,9 @@ struct sNetPlayer {
     int         m_deathTime;      // +0x2c  (cNetworkControl+0xe7c) network tick of death (-1 = alive)
     sCharacterInfo m_character;   // +0x30  (cNetworkControl+0xe80) the player's minifig; the PS2 ctor 0x303a40
                                   //        zeroes +0x30..+0x3c = sCharacterInfo's inline zeroing ctor
-    char        m_appearance[0x2f4]; // +0x40 (cNetworkControl+0xe90) car/minifig block, memcpy'd wholesale
-                                     //        (TODO: interior sub-objects, PS2 ctor loops 0x14-byte entries)
+    sBrickCreationWrapper m_carData; // +0x40 (cNetworkControl+0xe90) the player's car, memcpy'd wholesale from
+                                     //        sRaceData's per-player m_carData; its 36-brick array is what the
+                                     //        ctor's vector-ctor loop builds
 };
 typedef char lr2_assert_sNetPlayer_size[sizeof(sNetPlayer) == 0x334 ? 1 : -1];
 
@@ -116,6 +123,7 @@ public:
     // ~cKeyboardBuffer on +0xdc0), chain ~cObject 0x004a2ed0. Inline: the OG has no out-of-line copy, it is
     // expanded into the ??_G below.
     virtual ~cNetworkControl() {}
+    cNetworkControl(sInitNetworkControl *init);   // 0x004935b0 (PS2 0x303a40)
 
     int  GetObjectSize();              // 0x00493680
     int  FindPlayer(int id)
