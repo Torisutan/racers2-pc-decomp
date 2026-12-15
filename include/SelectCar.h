@@ -47,6 +47,7 @@ struct cCarSelect : cMenuItem {
                                                   //   seeded from g_secondaryManager+0x74 into display@+0x19c
     void AddCar(sBrickCreationWrapper *car);      // 0x0042b900  array[count@+0x18c]=car; count++
     void SetCurrCar(int index);                   // 0x0042b920  curr@+0x190=index; display->SetNewCar(...)
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x0042b990 (PS2 0x0031e0b0) slot 4
     int  GetCCData(sBrickCreationWrapper *&out);  // 0x0042bc90  out=array[curr@+0x190]; return curr
     void ShutDown();                              // 0x0042b770  return borrowed camera(+0x194)/lights + delete display
     void End();                                   // 0x0042baa0  base End + return camera/lights + DestroyCar (keeps display)

@@ -86,6 +86,37 @@ void cCarSelect::SetCurrCar(int index)
     m_display->SetNewCar(m_cars[m_curr], DAT_0056b9d0, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
 }
 
+// cCarSelect::Update(int&, const sEdgeControlData&)  (OG 0x0042b990, 0x101; PS2 0x0031e0b0) -- slot 4. Step
+// the selection by the arrow direction, skipping empty car slots, wrapping (f14 != 0) or clamping at the
+// ends, and stop if it comes back round to where it started. On a change, show the new car with the
+// identity orientation and report result 3. Same identity-quaternion temporary as SetCurrCar above.
+int cCarSelect::Update(int &result, const sEdgeControlData &ec)
+{
+    result = -1;
+    if (m_isSubItem)
+        return 0;
+    int dir = UpdateArrows(ec, 1);
+    if (!dir)
+        return 0;
+    int start = m_curr;
+    do {
+        m_curr += dir;
+        if (m_curr < 0) {
+            if (f14)
+                m_curr = m_numCars - 1;
+            else
+                m_curr = 0;
+        }
+        else if (m_curr > m_numCars - 1)
+            m_curr = f14 ? 0 : m_numCars - 1;
+    } while (m_cars[m_curr]->m_lead == 0 && m_curr != start);
+    if (m_curr == start)
+        return 0;
+    m_display->SetNewCar(m_cars[m_curr], DAT_0056b9d0, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
+    result = 3;
+    return 0;
+}
+
 // cCarSelect::GetCCData(sBrickCreationWrapper*&)  (OG 0x0042bc90, 0x19 bytes; PS2 0x0031e450) — copy the
 // current selection's wrapper pointer (element = this + curr*4 + 0x4c) out to `out`, and return the
 // current index @+0x190. Body-confirmed vs PS2 0x31e450 (twin of GetMiniFigInfo).
