@@ -19,7 +19,6 @@
 ["src/car/LegoCar.cpp\r", "lead", null, "2026-12-15T16:53:15", "2026-12-15T19:23:15"]
 ["src/cinematicdirector/CinematicDirector.cpp\r", "lead", null, "2026-12-15T16:53:19", "2026-12-15T19:23:19"]
 ["src/demo/DemoMode.cpp\r", "lead", null, "2026-12-15T16:53:23", "2026-12-15T19:23:23"]
-["src/events/ScriptedEventList.cpp", "lead", null, "2026-12-15T16:51:22", "2026-12-15T19:21:22"]
 ["src/events2/ScriptedEvents.cpp\r", "lead", null, "2026-12-15T16:53:26", "2026-12-15T19:23:26"]
 ["src/foyer/Foyer.cpp\r", "lead", null, "2026-12-15T16:53:30", "2026-12-15T19:23:30"]
 ["src/gamecontrol/GameControl.cpp\r", "lead", null, "2026-12-15T16:53:34", "2026-12-15T19:23:34"]
@@ -34,4 +33,3 @@
 ["src/race/RaceStart.cpp\r", "lead", null, "2026-12-15T16:54:05", "2026-12-15T19:24:05"]
 ["src/racer/LegoRacer.cpp\r", "lead", null, "2026-12-15T16:54:09", "2026-12-15T19:24:09"]
 ["src/story/StoryControl.cpp\r", "lead", null, "2026-12-15T16:54:12", "2026-12-15T19:24:12"]
-["src/trigger/ScriptTrigger.cpp", "lead", null, "2026-12-15T16:54:16", "2026-12-15T19:24:16"]
