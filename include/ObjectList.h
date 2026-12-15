@@ -19,6 +19,10 @@ public:
     ~cObjectList();
 
     static cObjectList *GetpObjList();                  // FUN_004a2dd0 (function-static getter)
+    // The per-frame collidable list ValidatePhysicalAndCollidables rebuilds. STATIC DATA MEMBERS, names
+    // oracle-attested (PS2 MainpCollidableList__11cObjectList / NumCollidableObjects__11cObjectList).
+    static cObject    **MainpCollidableList;            // 0x00578c08
+    static unsigned int NumCollidableObjects;           // 0x00578bfc
     // Filtered accessors over the master list: count / fetch-the-Nth object whose eObjType CATEGORY is 3,
     // whose flag bit0 @+8 is clear and whose @+0x1cc sub-object is non-null. Verified by decompiling
     // 0x004ab1c0 / 0x004ab220: BOTH read the file-scope globals (gObjectList PTR_DAT_005499b0,

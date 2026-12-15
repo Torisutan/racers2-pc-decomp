@@ -138,7 +138,7 @@ void cCarAIObject::SwitchingToAIControl()
     m_cutSceneState = 0;
     for (sAITargetSlot *p = m_targets; p != &m_targets[32]; p++) {
         p->m_distance = 0.0f;
-        p->b = 0;
+        p->m_cosAngle = 0.0f;
         p->c = 0;
     }
     m_numTargets = 0;

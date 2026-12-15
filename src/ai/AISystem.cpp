@@ -10,6 +10,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 #include "FileName.h"   // sDirectoryName + its const char* ctor FUN_004a2320
 #include <math.h>         // sqrt (cAIObject::ApproxCollisionPredict)
+#include "ObjectList.h"    // cObjectList::GetpObjList + the collidable list (PerceiveEnvironment)
 #include "GenMobile.h"     // cGeneralMobile (ApproxCollisionPredict reads its radius, position and velocity)
 #include <stdio.h>        // sprintf (cRegisterAISupervisor::ConvertInitDataToNewFormat)
 #include "InitCObject.h"  // sInitCObject -- the record header ConvertInitDataToNewFormat names
@@ -336,7 +337,7 @@ void cAISupervisor::ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile 
         obj->m_mobile = to;
         for (sAITargetSlot *p = obj->m_targets; p != &obj->m_targets[32]; p++) {
             p->m_distance = 0.0f;
-            p->b = 0;
+            p->m_cosAngle = 0.0f;
             p->c = 0;
         }
         obj->m_numTargets = 0;
@@ -1045,6 +1046,69 @@ void cAISection::InitialiseObject()
 }
 
 // -------------------------------------------------------------------------------------------------
+// cAIObject::PerceiveEnvironment()  (OG 0x004b6fa0, 0x2ac; PS2 0x002c4cd0) -- rebuild the target list: every
+// collidable object with physics and a render object (not ours, not parented to us, and not in category 1)
+// whose squared distance is within m_perceptionRange goes into the next slot with its distance (max 32).
+// Then, against our forward axis (third rotation column, flattened default +z), record the clamped cosine
+// of the angle to each target.
+void cAIObject::PerceiveEnvironment()
+{
+    Vector myPos = *m_mobile->GetPosition();
+    cAtomPhysics *myPhys = m_mobile->m_physics;
+    sAITargetSlot *slot = m_targets;
+    for (sAITargetSlot *p = slot; p != &m_targets[32]; p++) {
+        p->m_distance = 0.0f;
+        p->m_cosAngle = 0.0f;
+        p->c = 0;
+    }
+    m_numTargets = 0;
+    cObjectList *list = cObjectList::GetpObjList();
+    cObject **objs = list->MainpCollidableList;
+    for (int n = list->NumCollidableObjects; n > 0; n--, objs++) {
+        cObject *obj = *objs;
+        cAtomPhysics *phys = obj->m_physics;
+        if (phys == 0 || (unsigned char)(obj->m_objControl >> 13) == 1 || obj->m_renderObject == 0 || phys == myPhys)
+            continue;
+        if (phys->GetpParentPhysics() == (int)myPhys)
+            continue;
+        Vector off = *phys->GetPosition();
+        off.x = off.x - myPos.x;
+        off.y = off.y - myPos.y;
+        off.z = off.z - myPos.z;
+        float dist = off.x * off.x + off.y * off.y + off.z * off.z;
+        if (dist > m_perceptionRange)
+            continue;
+        slot->c = phys;
+        slot->m_distance = (float)sqrt(dist);
+        slot++;
+        if (++m_numTargets >= 32)
+            break;
+    }
+    Matrix *rot = m_mobile->GetRotationMat();
+    Vector fwd(rot->m[2], rot->m[5], rot->m[8]);
+    if (fwd.x == 0.0f && fwd.z == 0.0f)
+        fwd = Vector(0.0f, 0.0f, 1.0f);
+    else
+        fwd.Normalise();
+    sAITargetSlot *t = m_targets;
+    for (int i = m_numTargets; i > 0; i--, t++) {
+        Vector to = *t->c->GetPosition();
+        to.x = to.x - myPos.x;
+        to.y = to.y - myPos.y;
+        to.z = to.z - myPos.z;
+        if (to.x == 0.0f && to.z == 0.0f) {
+            t->m_cosAngle = 0.0f;
+            continue;
+        }
+        float c = (to.x * fwd.x + to.y * fwd.y + to.z * fwd.z) / (float)sqrt(to.x * to.x + to.y * to.y + to.z * to.z);
+        if (c > 1.0f)
+            c = 1.0f;
+        else if (c < -1.0f)
+            c = -1.0f;
+        t->m_cosAngle = c;
+    }
+}
+
 // cAISupervisor::FindNextPoint(cAISection**, int*, const Vector&, Vector&, int, int, cGeneralMobile*)  (OG
 // 0x004b6230, 0x219; PS2 0x002c3f10) -- move (*sec, *idx) along the racing line to the node `pos` should head
 // for. Step node by node (crossing sections through AdvanceSection) for at most 100 steps. While `pos` is

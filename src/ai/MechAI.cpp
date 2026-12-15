@@ -71,7 +71,7 @@ void cMechAIObject::ResetObject()
 
     for (sAITargetSlot *target = m_targets; target != m_targets + 32; ++target) {
         target->m_distance = 0.0f;
-        target->b = 0;
+        target->m_cosAngle = 0.0f;
         target->c = 0;
     }
     m_numTargets = 0;

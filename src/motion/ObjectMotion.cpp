@@ -31,8 +31,6 @@ cContactForceController ContactController;   // 0x0067dd40
 extern unsigned int g_activeCount;    // 0x578c00
 extern cObject    **g_activeList;     // 0x578c04
 // Derived per-frame COLLIDABLE list (same builder).
-extern unsigned int g_collideCount;   // 0x578bfc
-extern cObject    **g_collideList;    // 0x578c08
 
 // cObjectList::StoreOldPQ()  (OG FUN_004e6a00, 42B; PS2 StoreOldPQ__11cObjectListFv 0x217d20) -- walk the
 // per-frame active list and snapshot each object's old position/quaternion via its physics body. Operates
@@ -55,8 +53,8 @@ void cObjectList::StoreOldPQ()
 // End-pointer loop: `end = list + count` -> `lea edi,[esi+eax*4]`; `p != end` -> cmp/jnz.
 void cObjectList::PassPositionInfoToCollisionSystem()
 {
-    cObject **list = g_collideList;
-    cObject **end  = list + g_collideCount;
+    cObject **list = cObjectList::MainpCollidableList;
+    cObject **end  = list + cObjectList::NumCollidableObjects;
     for (cObject **p = list; p != end; p++)
         (*p)->UpdateCollObjectPosition();
 }

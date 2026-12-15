@@ -235,8 +235,6 @@ cObjectList *cObjectList::GetpObjList()
 // Derived per-frame filter lists (rebuilt by ValidatePhysicalAndCollidables).
 extern unsigned int g_activeCount;    // 0x578c00
 extern cObject    **g_activeList;     // 0x578c04
-extern unsigned int g_collideCount;   // 0x578bfc
-extern cObject    **g_collideList;    // 0x578c08
 
 // cObjectList::ValidatePhysicalAndCollidables()  (OG FUN_004a34a0, PS2 0x216ac0) -- walk the master list,
 // (1) collect objects whose physics is active AND flagged (+0x08) into the collidable list, and (2) collect
@@ -245,7 +243,7 @@ extern cObject    **g_collideList;    // 0x578c08
 void cObjectList::ValidatePhysicalAndCollidables()
 {
     g_activeCount = 0;
-    g_collideCount = 0;
+    cObjectList::NumCollidableObjects = 0;
     for (int i = 0; i < (int)gObjectCount; i++) {
         {
             cObject *obj = gObjectList[i];
@@ -255,8 +253,8 @@ void cObjectList::ValidatePhysicalAndCollidables()
                 if (phys->IsMobile(0) != 0)
                     collidable = 1;
                 if (phys->m_collObj != 0 && collidable) {
-                    g_collideList[g_collideCount] = obj;
-                    g_collideCount++;
+                    cObjectList::MainpCollidableList[cObjectList::NumCollidableObjects] = obj;
+                    cObjectList::NumCollidableObjects++;
                 }
             }
             int type = obj->m_objType >> 8;
@@ -321,10 +319,10 @@ void cObjectList::ReallocList(int count)
         gMaxObjects = count;
         if (g_activeList != 0)
             cMemorySystem::GetMemorySys()->FreeMemory(g_activeList);
-        if (g_collideList != 0)
-            cMemorySystem::GetMemorySys()->FreeMemory(g_collideList);
+        if (cObjectList::MainpCollidableList != 0)
+            cMemorySystem::GetMemorySys()->FreeMemory(cObjectList::MainpCollidableList);
         g_activeList  = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main physical List");
-        g_collideList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main collidable List");
+        cObjectList::MainpCollidableList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main collidable List");
         gObjectListDirty = 0;
     }
 }
