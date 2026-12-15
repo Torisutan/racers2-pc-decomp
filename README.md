@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **17.8 %** of game code bytes `#####.........................`  
-Byte-identical: **35.8 %** of game functions `###########...................`
+Byte-identical: **35.9 %** of game functions `###########...................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,585 (35.8 %) | 188,005 (17.8 %) |
+| Byte-identical with the original | 2,587 (35.9 %) | 188,272 (17.8 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 666 | 315,799 |
+| Written, not yet byte-identical | 664 | 315,532 |
 | Not yet written | 3,869 | 528,150 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 4/5 | 64.0 % |
-| `src/ai/AISystem.cpp` | 40/51 | 32.7 % |
+| `src/ai/AISystem.cpp` | 42/51 | 36.4 % |
 | `src/ai/BergAI.cpp` | 4/4 | 100.0 % |
 | `src/ai/CarAI.cpp` | 17/39 | 9.3 % |
 | `src/ai/MechAI.cpp` | 5/6 | 64.4 % |

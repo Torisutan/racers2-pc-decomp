@@ -1043,6 +1043,56 @@ void cAISection::InitialiseObject()
 }
 
 // -------------------------------------------------------------------------------------------------
+// cAISupervisor::RecurseIPIFForward(cAISection*, cAISection*, int)  (OG 0x004b6b30, 0x82; PS2 0x2c4af0) -- does `cur`
+// list `target` among its forward links? Then the answer is `depth`. Otherwise search depth-first through the
+// forward links (ids are 1-based, 0 = empty slot), giving up (9) five levels down.
+int cAISupervisor::RecurseIPIFForward(cAISection *cur, cAISection *target, int depth)
+{
+    int result = -1;
+    int *links = cur->m_links;
+    for (int i = 0; i < 8; i++)
+        if (links[i] == target->m_id)
+            result = 0;
+    if (result == 0)
+        return depth;
+    if (depth == 5)
+        return 9;
+    for (int j = 0; j < 8; j++) {
+        if (links[j] != 0) {
+            cAISection *next = m_sections[links[j] - 1];
+            result = RecurseIPIFForward(next, target, depth + 1);
+            if (result != 9)
+                return result;
+        }
+    }
+    return result;
+}
+
+// cAISupervisor::RecurseIPIFBackward(cAISection*, cAISection*, int)  (OG 0x004b6bc0, 0x89; PS2 0x2c4be0) -- does `cur`
+// list `target` among its backward links? Then the answer is `depth`. Otherwise search depth-first through the
+// backward links (ids are 1-based, 0 = empty slot), giving up (9) five levels down.
+int cAISupervisor::RecurseIPIFBackward(cAISection *cur, cAISection *target, int depth)
+{
+    int result = -1;
+    int *links = cur->m_links2;
+    for (int i = 0; i < 8; i++)
+        if (links[i] == target->m_id)
+            result = 1;
+    if (result == 1)
+        return depth;
+    if (depth == 5)
+        return 9;
+    for (int j = 0; j < 8; j++) {
+        if (links[j] != 0) {
+            cAISection *next = m_sections[links[j] - 1];
+            result = RecurseIPIFBackward(next, target, depth + 1);
+            if (result != 9)
+                return result;
+        }
+    }
+    return result;
+}
+
 // cRegisterAISupervisor::ConvertInitDataToNewFormat(void*,unsigned int&,int,unsigned int)  (OG 0x004b6cb0, 0x35;
 // PS2 0x002c5b70) -- records older than version 2 carry no supervisor name: name it after its layer.
 int cRegisterAISupervisor::ConvertInitDataToNewFormat(void *data, unsigned int &, int version, unsigned int)

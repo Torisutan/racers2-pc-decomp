@@ -133,6 +133,10 @@ struct cAISupervisor : cObject {
     // Depth-limited walk from `cur` to `target` over the section link graph; returns the hop count, or
     // 10000 when unreachable/too deep. PS2 RecurseDistToSection(cAISection*,cAISection*,int,int) 0x2c4510.
     int  RecurseDistToSection(cAISection *cur, cAISection *target, int dist, int depth);  // 0x004b66f0
+    // Link depth (<= 5) from `cur` to a section that names `target` in its forward / backward link list;
+    // 9 when not found. PS2 RecurseIPIFForward/Backward__13cAISupervisorFP10cAISectionT1i 0x2c4af0 / 0x2c4be0.
+    int  RecurseIPIFForward(cAISection *cur, cAISection *target, int depth);   // 0x004b6b30
+    int  RecurseIPIFBackward(cAISection *cur, cAISection *target, int depth);  // 0x004b6bc0
     // 0x004b6450 (PS2 AdvanceSection__13cAISupervisorFRP10cAISectionRC6VectorR6VectoriiP14cGeneralMobile
     // @0x2c4160). Pick the next section to advance into: score each live link of *sec and write the
     // winner back through it. `ret 0x18` = six stack args, which pins the signature.
