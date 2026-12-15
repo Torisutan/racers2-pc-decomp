@@ -351,7 +351,7 @@ cEventList *cEventList::Create(sFileName &name)
         int same = 1;
         for (int j = 0; j < 128; j++) {
             char raw = name.name[j];
-            char b = (*p)->scriptName[j];
+            char b = (*p)->scriptName.name[j];
             char a = raw;
             if (a >= 'a' && a <= 'z') a &= 0xdf;
             if (b >= 'a' && b <= 'z') b &= 0xdf;
@@ -396,7 +396,7 @@ void cEventList::Destroy(sFileName &name)
     int i = 0;
     for (;;) {
         char raw = name.name[i];
-        char b = top->scriptName[i];
+        char b = top->scriptName.name[i];
         char a = raw;
         if (a >= 'a' && a <= 'z') a &= 0xdf;
         if (b >= 'a' && b <= 'z') b &= 0xdf;
@@ -413,6 +413,20 @@ void cEventList::Destroy(sFileName &name)
     top->ShutDownObject();
     delete top;
     m_numLoaded--;
+}
+
+// The list's cObject init block: PS2 LR2.MAP names it `init` (.bss, Scripted Event List.cpp); PC 0x00572de0,
+// built at load time by the dynamic initializer 0x0047ef40: control 10, name "NoName", owner "".
+static sInitCObject init(10, String24("NoName"), String24(""));
+
+// cEventList::cEventList(sFileName&)  (OG 0x0047efa0, 0xd7; PS2 0x2d66a0) -- cObject base with eObjType(7)
+// and the file-static init block; idle state, no actors/sounds/events, skip + fade-on-end enabled, the yes/no
+// scratch cleared, the script's file name copied in, the list named "noname".
+cEventList::cEventList(sFileName &name)
+    : cObject(eObjType(7), &init, 0), m_state(0), m_triggerIndex(0), m_numActors(0), m_numSounds(0),
+      eventCount(0), m_endTime(0), m_skipEnabled(1), m_fadeOnEnd(1), m_cutScene(0), m_restoreRacer(0),
+      m_restoreCamera(0), scriptName(name), m_name("noname"), m_continuationScript(0), m_jumpPoint(0)
+{
 }
 
 // 0x0047f0a0 (PAL 0x002d6830). MSVC emits the scalar deleting destructor at 0x0047f080.

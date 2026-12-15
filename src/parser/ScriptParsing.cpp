@@ -207,7 +207,7 @@ void cEventList::KeywordSound()
     sEventListSound *entry = m_sounds;
     for (int i = 0; i < count; i++) {
         int j = 0;
-        while (entry->name[j] == name.d[j]) {
+        while (entry->name.d[j] == name.d[j]) {
             if (name.d[j] == '\0' || ++j >= 0x18) {
                 struct { cEventList *owner; float time; int index; } init;
                 init.owner = this;
@@ -346,7 +346,7 @@ double cEventList::GetFloat()
 // dispatching each keyword to its handler; free the buffer and close the file at the end.
 void cEventList::Build()
 {
-    cFile f(scriptName, kFileRead, 0);              // FUN_004a21b0 (ctor + open)
+    cFile f(scriptName.name, kFileRead, 0);         // FUN_004a21b0 (ctor + open)
     int size = f.Size();                            // FUN_004a22c0
     cEventList::m_pBuffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size, "cEventList::Build - temp mem buffer");
     f.Read(cEventList::m_pBuffer, size, 1);                 // FUN_004a2290

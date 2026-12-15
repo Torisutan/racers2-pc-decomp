@@ -3,6 +3,7 @@
 
 #include "Maths.h"    // Vector / Quaternion (the restore pose)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+#include "FileName.h" // sFileName + String24 (sound records, script name)
 
 // Scripted Event List.cpp — cEventList, the cObject-derived scripted-cinematic event runtime + parser.
 // PS2 oracle: Scripted Event List.cpp (LR2.MAP). This is a GOD-OBJECT split across several PC .objs
@@ -20,11 +21,12 @@ struct cSoundEffect;
 
 // One SOUND record of the list (8 inline @+0x74, stride 0xa8). Layout read from the ctor 0x0047efa0: per
 // record it default-constructs a String24 @+0 (0x004a2170) and an sFileName @+0x18 (0x004a2360) and zeroes
-// +0xa0. +0xa4 is the emitter pointer StartSound plays / ShutDownObject stops. Kept POD (char buffers, not
-// the ctor-bearing types) so cEventList gains no implicit ctor work. Names [inferred].
+// +0xa0. +0xa4 is the emitter pointer StartSound plays / ShutDownObject stops. Real member types since
+// 15.12.2026 (the cEventList ctor now exists and builds them exactly so). Names [inferred].
 struct sEventListSound {
-    char  name[0x18];               // +0x00  String24 (sound id)
-    char  fileName[0x80];           // +0x18  sFileName (sample file)
+    sEventListSound() : loaded(0) {}
+    String24  name;                 // +0x00  sound id
+    sFileName fileName;             // +0x18  sample file
     int   _unk98[2];                // +0x98  not touched by any reconstructed body yet
     int   loaded;                   // +0xa0  ctor 0
     cSoundEffect  *emitter;         // +0xa4  StartSound / ShutDownObject
@@ -64,9 +66,16 @@ struct cEventList : cObject {
     float m_ffTimer;                // +0xa18  fast-forward hold/ramp timer
     cSplineLinker *m_linkers[2];    // +0xa1c
     float m_linkerSpeed[2];         // +0xa24  per-linker base speed (StartSplineLinker)
-    int   m_yesNo[4];               // +0xa2c  yes/no scratch (ctor / EnterYesNoState 0)
+    // +0xa2c yes/no scratch. Both writers (the ctor 0x0047efa0 and EnterYesNoState 0x00480060) clear it
+    // HIGH INDEX FIRST, and the ctor does so in the member-construction phase (before the +0xa40 copy), so it
+    // is a member with its own clearing ctor. [type name inferred]
+    struct sYesNoScratch {
+        sYesNoScratch() { v[0] = v[1] = v[2] = v[3] = 0; }
+        int &operator[](int i) { return v[i]; }
+        int v[4];
+    } m_yesNo;
     int   m_finish;                 // +0xa3c  how the list ended: 1 skipped, 2 yes, 3 no
-    char  scriptName[0x80];         // +0xa40  script file name (sFileName copy, ctor rep movsd)
+    sFileName scriptName;           // +0xa40  script file name (copied from the ctor's argument: rep movsd)
     String24 m_name;                // +0xac0  list name (ctor "noname"; GetEventList key)
     int   m_continuationScript;     // +0xad8  (ctor 0) story continuation-script id; cScriptTrigger::Activate asks the story manager to play it [name inferred]
     int   m_jumpPoint;              // +0xadc  pending jump-point world (Activate diverts to the foyer)
@@ -114,7 +123,7 @@ struct cEventList : cObject {
     static void Destroy(struct sFileName &name);        // 0x0047f910 (Destroy__10cEventListFR9sFileName)
     static cEventList *Create(struct sFileName &name);  // 0x0047f820 (Create__10cEventListFR9sFileName)
     void  ShutDownObject();                  // 0x0047f330 (PS2 0x2d6d10) teardown: base + actor/event/sound/linker frees
-    cEventList(struct sFileName &name);      // 0x0047efa0 (PS2 0x2d66a0) [declared-only]
+    cEventList(sFileName &name);             // 0x0047efa0 (PS2 0x2d66a0)
     virtual ~cEventList();                   // 0x0047f0a0, scalar deleting destructor 0x0047f080
 
     // --- parser (Script Parsing.cpp / Script Key Value Pairs.cpp) ---
