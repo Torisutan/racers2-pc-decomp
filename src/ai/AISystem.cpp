@@ -1045,6 +1045,67 @@ void cAISection::InitialiseObject()
 }
 
 // -------------------------------------------------------------------------------------------------
+// cAISupervisor::FindNextPoint(cAISection**, int*, const Vector&, Vector&, int, int, cGeneralMobile*)  (OG
+// 0x004b6230, 0x219; PS2 0x002c3f10) -- move (*sec, *idx) along the racing line to the node `pos` should head
+// for. Step node by node (crossing sections through AdvanceSection) for at most 100 steps. While `pos` is
+// outside the last node's narrower half-width (+40) and the next node is closer, keep going; otherwise stop at
+// the first node whose direction (reversed when running backwards) points back at `pos`.
+void cAISupervisor::FindNextPoint(cAISection **sec, int *idx, const Vector &pos, Vector &dir,
+                                  int forwards, int rage, cGeneralMobile *mobile)
+{
+    int node = *idx;
+    cAISection *section = *sec;
+    cAISection *lastSec;
+    int lastNode;
+    for (int i = 0; i < 100; i++) {
+        lastSec = section;
+        lastNode = node;
+        if (forwards) {
+            if (node == 7) {
+                AdvanceSection(section, pos, dir, 1, rage, mobile);
+                node = 0;
+            } else {
+                node++;
+            }
+        } else {
+            if (node == 0) {
+                AdvanceSection(section, pos, dir, 0, rage, mobile);
+                node = 7;
+            } else {
+                node--;
+            }
+        }
+        cAISection::sAINode &last = lastSec->m_nodes[lastNode];
+        float width = last.leftWidth;
+        if (width > last.rightWidth)
+            width = last.rightWidth;
+        Vector off = pos;
+        off.x = off.x - last.pos.x;
+        off.y = off.y - last.pos.y;
+        off.z = off.z - last.pos.z;
+        float dist = off.z * off.z + off.y * off.y + off.x * off.x;
+        if (dist > width * width + 40.0f) {
+            cAISection::sAINode &next = section->m_nodes[node];
+            Vector toNext = pos;
+            toNext.x = toNext.x - next.pos.x;
+            toNext.y = toNext.y - next.pos.y;
+            toNext.z = toNext.z - next.pos.z;
+            if (toNext.z * toNext.z + toNext.y * toNext.y + toNext.x * toNext.x < dist)
+                continue;
+        }
+        Vector along = last.dir;
+        if (!forwards) {
+            along.x = along.x * -1.0f;
+            along.y = along.y * -1.0f;
+            along.z = along.z * -1.0f;
+        }
+        if (along.z * off.z + along.y * off.y + along.x * off.x < 0.0f)
+            break;
+    }
+    *sec = lastSec;
+    *idx = lastNode;
+}
+
 // cAIObject::ApproxCollisionPredict(Vector&, float)  (OG 0x004b7250, 0x177; PS2 0x002c5000) -- cheap closest-
 // approach test of our mobile's current velocity line against a target sphere at `at`. Returns the miss
 // distance over the combined half-radii (so < 1 means the paths touch); 255 when the target is level with
