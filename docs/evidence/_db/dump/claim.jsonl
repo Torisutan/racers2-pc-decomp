@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:EffectRenderer.h", "lead", null, "2026-12-15T13:22:43", "2026-12-15T15:52:43"]
-["hdr:Rain.h", "lead", null, "2026-12-15T13:22:37", "2026-12-15T15:52:37"]
-["src/rain/Rain.cpp", "lead", null, "2026-12-15T13:22:50", "2026-12-15T15:52:50"]
