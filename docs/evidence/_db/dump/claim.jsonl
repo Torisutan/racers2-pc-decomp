@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:LegoWheel.h\r", "lead", null, "2026-12-15T17:58:56", "2026-12-15T20:28:56"]
+["hdr:Wheel.h\r", "lead", null, "2026-12-15T17:58:59", "2026-12-15T20:28:59"]
+["src/car/LegoCar.cpp\r", "lead", null, "2026-12-15T17:59:03", "2026-12-15T20:29:03"]
+["src/car/LegoWheel.cpp", "lead", null, "2026-12-15T17:59:07", "2026-12-15T20:29:07"]
+["src/car/Wheel.cpp", "lead", null, "2026-12-15T17:58:23", "2026-12-15T20:28:23"]

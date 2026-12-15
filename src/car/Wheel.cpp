@@ -69,8 +69,8 @@ int cWheel::PreparePhysics()
         if (car)
             car->m_i1b4 |= m_i238;
     }
-    m_passiveForce.pts[0].CacheWorldRelPos();
-    m_passiveForce.pts[1].CacheWorldRelPos();
+    pts[0].CacheWorldRelPos();
+    pts[1].CacheWorldRelPos();
     return 0;
 }
 
@@ -97,11 +97,11 @@ int cWheel::UpdatePhysics()
         springAxis *= *body->GetRotationMat();
 
         int groundIndex = 0;
-        if (m_passiveForce.pts[0].m_body == body)
+        if (pts[0].m_body == body)
             groundIndex = 1;
-        m_contactOwner = m_passiveForce.pts[groundIndex].m_body->m_owner;
+        m_contactOwner = pts[groundIndex].m_body->m_owner;
         Vector contact;
-        m_passiveForce.pts[groundIndex].GetWorldPos(contact);
+        pts[groundIndex].GetWorldPos(contact);
 
         Vector mount = m_wheelOffset;
         mount *= *body->GetRotationMat();
@@ -117,7 +117,7 @@ int cWheel::UpdatePhysics()
             length = 0.0f;
 
         Vector groundVelocity;
-        m_passiveForce.pts[groundIndex].GetWorldVel(groundVelocity);
+        pts[groundIndex].GetWorldVel(groundVelocity);
         Vector mountVelocity;
         MobilePhysics()->GetOffsetFromParentVelWS(m_wheelOffset, mountVelocity);
         Vector velocity = mountVelocity;
@@ -148,7 +148,7 @@ int cWheel::UpdatePhysics()
         rotation = orientation;
 
         Vector slip;
-        m_passiveForce.GetWorldVelocityDiff(slip);
+        GetWorldVelocityDiff(slip);
         slip.x *= -1.0f;
         slip.y *= -1.0f;
         slip.z *= -1.0f;
@@ -185,7 +185,7 @@ int cWheel::UpdatePhysics()
                           + friction.z * tread.z) * m_radius);
         }
 
-        cMaterialPoint &wheel = m_passiveForce.pts[1 - groundIndex];
+        cMaterialPoint &wheel = pts[1 - groundIndex];
         Vector lever = wheel.m_pos;
         lever.y *= m_forceLeverScale;
         wheel.m_pos = lever;
@@ -201,9 +201,9 @@ int cWheel::UpdatePhysics()
         friction.y *= frictionScale;
         friction.z *= frictionScale;
         if (m_grounded) {
-            m_passiveForce.m_force = normalForce;
-            m_passiveForce.m_force += friction;
-            m_passiveForce.ApplyForce(0);
+            m_force = normalForce;
+            m_force += friction;
+            ApplyForce(0);
         }
 
         MoveTheWheel(length, roadTorque);
@@ -347,18 +347,19 @@ void *cRegisterWheel::MakeGameObj(int version, void *initData)
     return 0;
 }
 
-// cWheel::cWheel(sInitWheel&)  (OG 0x004cc820) -- DOCUMENTED FLOOR, not a match candidate; its only job
-// here is to force MSVC to emit cWheel's vtable so the `@88@` adjustor thunks 0x004cd780/0x004cd790 exist.
-// The eObjType argument 9 is ATTESTED, not guessed: the OG encodes it literally as `6a 09` (push 9) at
-// 0x004cc82d, feeding a stack temp that cGeneralMobileFadable::cGeneralMobileFadable (0x0043f8d0, called at
-// 0x004cc836) takes BY VALUE -- the known eObjType-byval ctor floor family. The OG then constructs a
-// cPassiveForceObject base at +0x18c (`lea ebx,[esi+18ch]` / call 0x004cd7c0), which Wheel.h deliberately
-// does not model, so that part is absent here.
+// cWheel::cWheel(sInitWheel&)  (OG 0x004cc820, 0x107; PS2 0x00221bb0) -- byte-matched 2026-12-15. Build both
+// bases (cGeneralMobileFadable as eObjType 9, then cPassiveForceObject at +0x18c) and copy the wheel's
+// tuning out of the descriptor; the two suspension rates are stored negated.
 // auto_inline(off) is LOAD-BEARING: cRegisterWheel::MakeGameObj above is byte-matched and calls this ctor
 // through placement new, so letting /O2 inline it would destroy that match.
 #pragma auto_inline(off)
 cWheel::cWheel(sInitWheel &init)
-    : cGeneralMobileFadable(eObjType(9), &init)
+    : cGeneralMobileFadable(eObjType(9), &init), m_steerScale(init.steerScale),
+      m_brakeTorqueScale(init.brakeTorqueScale), m_engineTorqueScale(init.engineTorqueScale),
+      m_suspensionAxis(init.suspensionAxis), m_axleAxis(init.axleAxis), m_radius(init.radius),
+      m_springRate(-init.springRate), m_springDamping(-init.springDamping), m_restLength(init.restLength),
+      m_tyreGrip(init.tyreGrip), m_invWheelInertia(init.invWheelInertia),
+      m_forceLeverScale(init.forceLeverScale), m_i238(init.i238)
 {
 }
 #pragma auto_inline(on)

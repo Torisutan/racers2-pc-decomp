@@ -5,7 +5,8 @@
 #define WHEEL_H
 
 #include "GenMobile.h"   // cGeneralMobile spine -- the real base InitialiseObject (0x004bced0)
-#include "BaseForceObjects.h"   // cPassiveForceObject -- the second base at +0x18c (embedded, see below)
+#include "BaseForceObjects.h"   // cPassiveForceObject -- the second base at +0x18c
+#include "InitGeneralMobile.h"  // sInitGeneralMobile -- sInitWheel's head
 
 struct sInitWheel;
 struct cCar;
@@ -16,11 +17,9 @@ struct cCar;
 // then `lea ecx,[esi+0x18c]; call 0x004cd7c0` constructs a SECOND base -- cPassiveForceObject -- at +0x18c.
 // 0x18c = 396 decimal, which is exactly the oracle's `@396@` prefix (@396@__dt__6cWheelFv).
 //
-// ⚠ ONLY THE PRIMARY CHAIN IS MODELLED HERE. cPassiveForceObject is deliberately NOT yet a base: it still
-// models its vptr as an explicit `void *vtable` member (include/BaseForceObjects.h), so making it a base
-// needs the same polymorphic conversion cAtomPhysics had, which is a separate spine change with its own
-// consumers to re-gate. Consequence: the `@396@` thunks cannot be emitted yet, and anything past +0x18c in
-// the layout is unmodelled. The `@88@` thunks only need the +0x58 chain, which IS complete.
+// BOTH BASES ARE MODELLED (2026-12-15): cPassiveForceObject became polymorphic (real virtual dtor), so it is
+// now the real second base at +0x18c instead of an embedded member, and the ctor 0x004cc820 byte-matches
+// with it (three vptr stores: 0x00536864 @+0, 0x00536814 @+0x58, 0x00536810 @+0x18c).
 // REFUTED 2026-10-17 (spine-apply-cwaterfall-cwheel): the claim that cWheel carries no explicit
 // fields is FALSE. Per docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md the class is
 // 0x294 (three-way attested) and has an OWN region +0x1f4..+0x293 = 0xa0 bytes, with one real
@@ -37,7 +36,25 @@ struct cCar;
 // NOTE the oracle spells the ctor arg as a POINTER (`__ct__6cWheelFP10sInitWheel`) while this declaration
 // uses a reference. ABI-identical; left as a reference so the byte-matched cRegisterWheel::MakeGameObj is
 // undisturbed. Flagged, not silently reconciled.
-struct cWheel : cGeneralMobileFadable {
+// sInitWheel -- the cWheel spawn descriptor: an sInitGeneralMobile head (0xf0) plus the tuning the ctor
+// 0x004cc820 copies (each field's destination noted). Names follow the cWheel members they feed.
+struct sInitWheel : sInitGeneralMobile {
+    float  steerScale;          // +0xf0  -> +0x1f8
+    float  brakeTorqueScale;    // +0xf4  -> +0x1fc
+    float  engineTorqueScale;   // +0xf8  -> +0x200
+    Vector suspensionAxis;      // +0xfc  -> +0x204
+    Vector axleAxis;            // +0x108 -> +0x210
+    float  radius;              // +0x114 -> +0x21c
+    float  springRate;          // +0x118 -> +0x220 negated
+    float  springDamping;       // +0x11c -> +0x224 negated
+    float  restLength;          // +0x120 -> +0x228
+    float  forceLeverScale;     // +0x124 -> +0x234
+    float  tyreGrip;            // +0x128 -> +0x22c
+    float  invWheelInertia;     // +0x12c -> +0x230
+    int    i238;                // +0x130 -> +0x238
+};
+
+struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
     virtual int vslot2() { return 0; }         // CanBePutToSleep, PC 0x00403910, PAL 0x00222db0
     // Slots 11/12 of the SECONDARY (cMobilePhysics) vtable 0x00536814 -> the `@88@` thunks
     // 0x004cd780 / 0x004cd790, attested by LR2.MAP as @88@UpdatePhysics__6cWheelFv /
@@ -64,11 +81,7 @@ struct cWheel : cGeneralMobileFadable {
     // at their real offsets instead of +0x5c (the blocker measured above). Extent 0x294 is asserted below.
     // Only the members a reconstructed function reads are NAMED; the rest of the confirmed table stays as
     // gaps until a body needs it (names are repo-local -- no PS2 member names exist).
-    // +0x18c THE SECOND BASE, cPassiveForceObject (`@396@` thunks; ctor 0x004cd7c0 on `lea [esi+18ch]`).
-    // Modelled as an EMBEDDED MEMBER, not a base, because cPassiveForceObject still carries its vptr as an
-    // explicit `void *vtable` field (see the note at the top of this struct). Same offset, same size (0x68),
-    // and retail constructs it right there, so the member ctor call is the retail call, not an addition.
-    cPassiveForceObject m_passiveForce;   // +0x18c..+0x1f3
+    // +0x18c..+0x1f3 is the SECOND BASE, cPassiveForceObject (`@396@` thunks; ctor 0x004cd7c0 on `lea [esi+18ch]`).
     cObject *m_requestedParent;        // +0x1f4 parent applied by PreparePhysics [inferred]
     float m_steerScale;                  // +0x1f8 input to cCar::GetSteerAngle
     float m_brakeTorqueScale;            // +0x1fc input to cCar::GetBrakeTorqueMagnitude
@@ -107,7 +120,7 @@ struct cWheel : cGeneralMobileFadable {
 
 // cWheel extent: GetObjectSize 0x004cc930 is `mov eax,0x294; ret` and MakeGameObj pushes 0x294.
 typedef char cWheel_size_is_0x294[(sizeof(cWheel) == 0x294) ? 1 : -1];
-typedef char cWheel_passive_at_0x18c[((unsigned)&((cWheel *)0)->m_passiveForce == 0x18c) ? 1 : -1];
+typedef char cWheel_passive_at_0x18c[((unsigned)&((cWheel *)0)->pts == 0x18c + 4) ? 1 : -1];   // second base: vptr at +0x18c, pts right after
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 

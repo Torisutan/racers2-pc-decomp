@@ -137,7 +137,7 @@ void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
     cAtomPhysics *other = info->bodyB;
     cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
     if ((!info->bodyA->IsMobile(1) || !other->IsMobile(1)) && m_lastContactFrame != g_tick549bb8) {
-        m_passiveForce.SetupContactPoints(info);
+        SetupContactPoints(info);
         if (m_i2ac == 0) {
             if (info->normal.y < 0.25f)
                 return;
@@ -175,8 +175,8 @@ int cLegoWheel::PreparePhysics()
         m_contactAge = 0;
         car->m_i1b4 |= m_i238;
     }
-    m_passiveForce.pts[0].CacheWorldRelPos();
-    m_passiveForce.pts[1].CacheWorldRelPos();
+    pts[0].CacheWorldRelPos();
+    pts[1].CacheWorldRelPos();
     return 0;
 }
 
@@ -206,9 +206,9 @@ int cLegoWheel::UpdatePhysics()
     springAxis *= *bodyRotation;
     Vector carPosition = *car->MobilePhysics()->GetPosition();
 
-    int groundIndex = m_passiveForce.pts[0].m_body == carBody;
-    cMaterialPoint &ground = m_passiveForce.pts[groundIndex];
-    cMaterialPoint &wheel = m_passiveForce.pts[1 - groundIndex];
+    int groundIndex = pts[0].m_body == carBody;
+    cMaterialPoint &ground = pts[groundIndex];
+    cMaterialPoint &wheel = pts[1 - groundIndex];
     m_contactOwner = ground.m_body->m_owner;
 
     if (surface) {
@@ -277,7 +277,7 @@ int cLegoWheel::UpdatePhysics()
     Matrix wheelRotation;
     wheelRotation = wheelDirection;
     Vector slip;
-    m_passiveForce.GetWorldVelocityDiff(slip);
+    GetWorldVelocityDiff(slip);
     slip.x = -slip.x;
     slip.y = -slip.y;
     slip.z = -slip.z;
@@ -316,10 +316,10 @@ int cLegoWheel::UpdatePhysics()
     wheel.CacheWorldRelPos();
 
     bool rear = m_i238 == 0x40 || m_i238 == 0x80;
-    m_passiveForce.m_force = normalForce;
+    m_force = normalForce;
     if ((car->m_motionLock & 8) != 8)
-        m_passiveForce.m_force += friction;
-    m_passiveForce.ApplyForce(0);
+        m_force += friction;
+    ApplyForce(0);
 
     if (car->m_surfaceProps->m_bit1) {
         cBGRA colour = {200, 200, 200, 32};

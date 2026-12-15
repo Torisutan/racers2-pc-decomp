@@ -3322,6 +3322,7 @@
 [5027712, "src/terrain/TerrainGeneric.cpp", "sp5", null, null, 17.3, 70.4, "FLOOR-NEAR-REJECT", null, "2026-12-05T14:41:00", "PC and PAL packed surface-layer weights, strongest surface, flag voting and fallback. Three iteration/branch shapes measured with portable rounding. See scratch/lap-p4/terrain-surface-blend-final.txt."]
 [5028688, "src/terrain/TerrainGeneric.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 91.7, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T23:05:52", "34 of 34 retail bytes identical with the PAL MAP parameter types. One local branch target renders differently in the skeleton."]
 [5028736, "src/terrain/TerrainGeneric.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T23:03:53", null]
+[5031968, "src/car/Wheel.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-15T18:01:44", null]
 [5032256, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/car/Wheel.cpp:38 F(0x08) = (F(0x08) & 0xffe03fff) | 0x2000;"]
 [5032256, "src/car/Wheel.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T17:09:24", null]
 [5032528, "src/car/Wheel.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T13:21:54", "PC and PAL force-decompiled; two instructions, all bytes confirmed under SP5."]
