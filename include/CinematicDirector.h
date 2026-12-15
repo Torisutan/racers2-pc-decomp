@@ -18,7 +18,7 @@ struct cCinematicDirectorImp;   // the 0xc20 block @+0x58 (include/CinematicDire
 // (Instance/Delete) still go through cDirVtblView: cObject names its slots objSlotN.
 struct cCinematicDirector : cObject {
     cCinematicDirectorImp *m_imp;                   // +0x58
-    cCinematicDirector();                           // 0x0045b920 [declared-only; sets vtable + builds sub-obj]
+    cCinematicDirector();                           // 0x0045b920 (cObject(9, &init, 0) + new imp block)
     virtual ~cCinematicDirector();                  // 0x0045b9d0 (vtable 0x0053241c; compiler-generated ??_G 0x0045b9b0)
     static cCinematicDirector *Instance();          // 0x0045ba20 (Meyers singleton)
     static void Delete();                           // 0x0045ba70 (static teardown of the singleton)

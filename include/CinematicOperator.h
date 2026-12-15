@@ -73,6 +73,7 @@ struct cCinematicOperator {
     // --- methods (addresses / PS2 twins in the .cpp) ---
     // Empty dtor ICF-folded onto the shared `ret` stub 0x00479030; ~cCinematicDirector destroys the 4
     // operators embedded in cCinematicDirectorImp with it. Declared-only.
+    cCinematicOperator();                       // 0x0045c6b0 (PS2 0x0027a110) [declared-only; body not yet reconstructed]
     ~cCinematicOperator();                      // 0x00479030
     int   TimeCondition(float dt);              // 0x0045cad0
     void  InitializeShot();                     // 0x0045ca30

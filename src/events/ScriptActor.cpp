@@ -42,7 +42,7 @@ struct cObjectControl {
 // the second member (lea ecx,[esp+0x14] = L+0x04 = &block.init), which is exactly what the OG pushes.
 struct sScriptActorInitBlock {
     cObjectControl        control;    // +0x00 -- the cObjectControl ctor gets ECX = L+0x00
-    sInitSplineSkeleton   init;       // +0x04 -- passed BY POINTER to 0x004d62b0
+    sInitSplineSkeleton   init;       // +0x04 -- passed BY POINTER to the cSplineSkeleton ctor (SplineSkeleton.h)
 
     // Args are evaluated right-to-left, so the "" temporary (last arg) is built FIRST at L+0x78 and
     // "NoName" second at L+0x90 -- the OG order. Member-init order then gives the OG body order:
