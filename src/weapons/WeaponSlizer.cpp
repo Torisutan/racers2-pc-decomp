@@ -78,10 +78,10 @@ void cWeaponSlizer::FreeTrailParticles()
 }
 
 // The four weapon sounds.
-static sInitSoundEffect FlyInit("SL_FLY", "game data\\sounds\\weapons\\loops\\slfly.vag", "noname");   // 0x00576228
-static sInitSoundEffect BounceInit("SL_BOUNCE", "game data\\sounds\\weapons\\slbounce.vag", "noname");   // 0x00576370
-static sInitSoundEffect FireInit("SL_FIRE", "game data\\sounds\\weapons\\slfire.vag", "noname");   // 0x005760f8
-static sInitSoundEffect ExplodeInit("SL_EXPLODE", "game data\\sounds\\weapons\\slhit.vag", "noname");   // 0x00576580
+static sInitSoundEffect FlyInit("SL_FLY", "game data\\sounds\\weapons\\loops\\slfly.vag", "noname", 1);  // 0x00576228
+static sInitSoundEffect BounceInit("SL_BOUNCE", "game data\\sounds\\weapons\\slbounce.vag", "noname", 1);  // 0x00576370
+static sInitSoundEffect FireInit("SL_FIRE", "game data\\sounds\\weapons\\slfire.vag", "noname", 1);  // 0x005760f8
+static sInitSoundEffect ExplodeInit("SL_EXPLODE", "game data\\sounds\\weapons\\slhit.vag", "noname", 1);  // 0x00576580
 
 // cWeaponSlizer::LoadSounds()  (OG 0x0048d310, 0xcb bytes; PS2 0x002fd270) — preload the 4 slizer sound
 // banks for this weapon (sound slot 13), then load its 4 named sounds (SL_FLY/BOUNCE/FIRE/EXPLODE via sound

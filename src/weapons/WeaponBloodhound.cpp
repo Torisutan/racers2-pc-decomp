@@ -15,6 +15,8 @@
 static const float m_LaunchSpeed = 4.5f;                                // 0x00533570
 static const float m_LaunchDeceleration = -(m_LaunchSpeed / m_LaunchTime);   // 0x00573228
 static const float m_EngineSoundDelay = m_LaunchTime - 1.0f;            // 0x00573790
+// cWeaponBloodhound::m_FlareOffset in LR2.MAP.
+static const Vector m_FlareOffset(0.0f, 0.3f, -2.2f);                  // 0x005736f8
 
 // cWeaponBloodhound::CheckForTargettingChange(int)  (OG 0x004827c0, 295B; PS2 0x003235b0) -- retarget the
 // bloodhound at the racer in the next occupied lane. Determine a scan direction (`a`): forced to -1 when there
