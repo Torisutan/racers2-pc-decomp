@@ -1,5 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Overlay.h", "lead", null, "2026-12-15T15:11:09", "2026-12-15T17:41:09"]
 ["src/actorfactory/ActorFactory.cpp\r", "lead", null, "2026-12-15T15:11:13", "2026-12-15T17:41:13"]
 ["src/ai/BergAI.cpp\r", "lead", null, "2026-12-15T15:11:16", "2026-12-15T17:41:16"]
 ["src/ai/CarAI.cpp\r", "lead", null, "2026-12-15T15:11:20", "2026-12-15T17:41:20"]
@@ -97,7 +96,6 @@
 ["src/selectcar/SelectCar.cpp\r", "lead", null, "2026-12-15T15:16:51", "2026-12-15T17:46:51"]
 ["src/selectracer/SelectRacer.cpp\r", "lead", null, "2026-12-15T15:16:54", "2026-12-15T17:46:54"]
 ["src/snow/Snow.cpp\r", "lead", null, "2026-12-15T15:16:58", "2026-12-15T17:46:58"]
-["src/sound/SoundEngine.cpp", "lead", null, "2026-12-15T15:09:45", "2026-12-15T17:39:45"]
 ["src/specialchars/SpecialChars.cpp\r", "lead", null, "2026-12-15T15:17:02", "2026-12-15T17:47:02"]
 ["src/story/StoryControl.cpp\r", "lead", null, "2026-12-15T15:17:05", "2026-12-15T17:47:05"]
 ["src/sunshine/Sunshine.cpp\r", "lead", null, "2026-12-15T15:17:09", "2026-12-15T17:47:09"]
@@ -111,4 +109,3 @@
 ["src/weapons/WeaponShockwave.cpp\r", "lead", null, "2026-12-15T15:17:37", "2026-12-15T17:47:37"]
 ["src/weapons/WeaponSlizer.cpp\r", "lead", null, "2026-12-15T15:17:40", "2026-12-15T17:47:40"]
 ["src/weapons/WeaponStealth.cpp\r", "lead", null, "2026-12-15T15:17:44", "2026-12-15T17:47:44"]
-["src/weapons/WeaponThunderBall.cpp", "lead", null, "2026-12-15T15:17:47", "2026-12-15T17:47:47"]
