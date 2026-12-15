@@ -1,3 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Laser.h", "port1", "ported registry initializer, unpublished until tools/mirror_templates arrives", "2026-12-10T04:08:43", "2026-12-10T22:08:43"]
-["src/laser/Laser.cpp", "port1", "ported registry initializer, unpublished until tools/mirror_templates arrives", "2026-12-10T04:08:47", "2026-12-10T22:08:47"]
+["hdr:Explosion.h", "lead", null, "2026-12-15T20:47:59", "2026-12-15T23:17:59"]
+["src/effects/EffectsManager.cpp", "lead", null, "2026-12-15T20:48:02", "2026-12-15T23:18:02"]
+["src/explosion/ExplosionEffects.cpp", "lead", null, "2026-12-15T20:47:22", "2026-12-15T23:17:22"]
+["src/explosion/ExplosionManager.cpp", "lead", null, "2026-12-15T20:48:06", "2026-12-15T23:18:06"]

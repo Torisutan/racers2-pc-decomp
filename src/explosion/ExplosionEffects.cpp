@@ -53,7 +53,7 @@ void cExplosionFireball::Initialise()
 // the global manager, then clear the handle. PS2 twin cExplosionFireball::Reinitialise 0x002ebab0.
 void cExplosionFireball::Reinitialise()
 {
-    gParticleManager.FreeParticle((cParticle *)particle);
+    gParticleManager.FreeParticle(particle);
     particle = 0;
 }
 
@@ -62,6 +62,50 @@ void cExplosionFireball::Reinitialise()
 void cExplosionFireball::Shutdown()
 {
     ((cEffectObj *)this)->Reinitialise();
+}
+
+// cExplosionFireball::Init4712c0(const Vector&, float, int, int)  (OG 0x004712c0, 0x18a; PS2 0x002ebcd0) -- arm
+// the fireball: lifetime in physics steps (count * scale ms), a 16.16 cursor stepping through `count` atlas
+// frames over `scale` ms, then claim a particle: 5x5 quad, size 2, full white, additive, at m_pos, slightly
+// pulled toward the camera. Update() then builds the first frame's UVs.
+void cExplosionFireball::Init4712c0(const Vector &pos, float scale, int count, int host)
+{
+    field18 = 0;
+    m_pos = pos;
+    field1c = FloatToInt(((count * scale) * 0.001f) * cAtomPhysics::PhysicsFPS);
+    field20 = 0;
+    int step;
+    if (scale > g_zero52f2f0)
+        step = FloatToInt(cAtomPhysics::PhysicsDeltaMS / scale * g_65536_5325a4);
+    else
+        step = 0;
+    field24 = step;
+    field28 = count << 16;
+    field2c = host;
+    particle = gParticleManager.GetParticle();
+    if (particle != 0) {
+        particle->m_f38 = 5.0f;
+        particle->m_f3c = 5.0f;
+        particle->m_size = 2.0f;
+        unsigned char c = FloatToInt(255.0f);
+        cBGRA tint;
+        tint.a = c;
+        tint.b = c;
+        tint.g = c;
+        tint.r = c;
+        particle->m_tint = tint;
+        particle->m_pos = m_pos;
+        sOverlayUV corners[2] = { {0.0f, 1.0f}, {1.0f, 0.0f} };
+        sParticleTex uv;
+        uv.handle = -1;
+        uv.m_uv[0] = corners[0];
+        uv.m_uv[1] = corners[1];
+        particle->m_tex = uv;
+        particle->m_mode = TRANSPARENCY_ADDITIVE;
+        particle->m_vel = Vector(0.0f, 0.0f, 0.0f);
+        particle->m_depthBias = -0.005f;
+    }
+    Update();
 }
 
 // cExplosionFireball::Render()  (OG 0x00471280, 0x31) — submit the live particle to the device.
@@ -135,7 +179,7 @@ int cExplosionFireball::Update()
     sParticleTex uv;
     uv.handle = 0;
 
-    cParticle *p = (cParticle *)particle;
+    cParticle *p = particle;
     if (p == 0)
         return 0;
 

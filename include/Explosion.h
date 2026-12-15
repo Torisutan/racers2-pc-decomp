@@ -201,7 +201,7 @@ struct cExplosionRenderer : cEffectRenderer {
 // the one virtual dispatch (Shutdown's tail-call) goes through the cEffectObj vtable cast.
 struct cExplosionFireball : cExplosionRenderer {
     cExplosionFireball() {}
-    void *particle;  // +0x08  cParticle* owned while the effect is live
+    cParticle *particle;  // +0x08  owned while the effect is live (Init4712c0 / Update / Reinitialise)
     Vector m_pos;    // +0x0c  [inferred] Render's GetZOrder key (attested Vector by GetZOrder's signature)
     // POSITIONAL NAMES -- nothing attests these six. Read only by Update (0x004711b0): +0x18/+0x1c are
     // a pre-incremented life counter and its limit; +0x20/+0x24/+0x28 are a 16.16 cursor, its per-frame
