@@ -12,6 +12,9 @@
 #include "GenMobile.h"        // cGeneralMobile : cObject (m_renderObject +0x48)
 #include "RenderObject.h"     // cRenderObject::m_position (+0x9c)
 #include "PoolConstants.h"    // g_one52f2d0, g_half52f408, g_pt0125_531680, g_30_53156c
+#include "Textures.h"          // cMaterial::SetLightColour (RenderDirectly)
+#include "Lighting.h"          // sColour
+#include "ActiveLights.h"      // cActiveLights (RenderDirectly's SetupLights argument)
 
 // cWeaponShockwave::cWeaponShockwave(sInitLegoWeapon*)  (OG 0x00489ae0, 0x5c bytes; PS2 0x2e5510) — run the
 // cLegoWeapon base ctor, then install the sub-effect field/vtable inits (particles @+0x194, ring @+0x5b4),
@@ -135,6 +138,31 @@ int cShockwaveRing::Update()
 {
     m_counter = 0;
     return 1;
+}
+
+// cShockwaveRing::RenderDirectly(void*)  (OG 0x0048aa10, 0x123; PS2 0x002e6990) -- slot 3, called back with
+// one queued segment. Clear the queue count, rebuild the ring's vertex buffer for the segment's radius,
+// height and phase, tint the ring material by the segment's value (r = g = a, b = 0), then draw the group
+// unrotated at the segment's position with neutral lighting.
+void cShockwaveRing::RenderDirectly(void *ctx)
+{
+    sSegment *seg = (sSegment *)ctx;
+    cActiveLights lights;
+    lights.direction.x = 0.0f;
+    lights.direction.y = 0.0f;
+    lights.direction.z = 0.0f;
+    lights.mask = 0;
+    m_counter = 0;
+    FillRingVertexBuffer(m_renderGroup->fc, seg->m_radius, seg->m_height, 1, seg->m_phase);
+    float c = seg->m_halfRadius;
+    gpRenderer->GetMaterial(m_material)->SetLightColour(sColour(c, c, 0.0f, c));
+    Quaternion orient(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    gpRenderer->SetWorldMatrix(&orient, &seg->m_position);
+    {
+        Vector centre(0.0f, 0.0f, 0.0f);
+        gpRenderer->SetupLights(&centre, 0.0f, 0, lights);
+    }
+    gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
 }
 
 // cShockwaveRing::Shutdown()  (OG 0x0048ab40, 0x3e bytes) — delete the ring's render group (@+4), then free
