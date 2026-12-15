@@ -31,14 +31,10 @@ struct cScreenRain {
     cScreenRain() : overlay1(0), overlay2(0) {}
 };
 
-// Vtable 0x00532a3c. The default RenderDirectly is folded at 0x00403930.
-struct cEffectRenderer {
-    virtual void Initialise() = 0;
-    virtual void Update() = 0;
-    virtual void Render() = 0;
-    virtual void RenderDirectly(void *) {}
-    virtual void Shutdown() = 0;
-};
+// cEffectRenderer: the ONE shared abstract base (EffectRenderer.h, vtable 0x00532a3c; default RenderDirectly
+// folded at 0x00403930). Unified 15.12.2026 (was a private copy here declaring `void Update()`): the PC
+// cWorldRain::Update 0x0046c360 ends `mov eax,1; ret` (0x0046cabb), i.e. the base's `int Update()`.
+#include "EffectRenderer.h"
 
 struct cWorldRain : cEffectRenderer {
     enum { ScreenDropCount = 32 };
@@ -46,7 +42,7 @@ struct cWorldRain : cEffectRenderer {
     cWorldRain(sInitRain *pInit, cCamera *cam);  // 0x0046b470
     ~cWorldRain() {}
     virtual void Initialise();                  // 0x0046b4d0
-    virtual void Update();                      // 0x0046c360
+    virtual int  Update();                      // 0x0046c360 (returns 1)
     virtual void Render();                      // 0x0046cad0
     virtual void RenderDirectly(void *pView);   // 0x0046cba0
     virtual void Shutdown();                    // 0x0046d2d0
