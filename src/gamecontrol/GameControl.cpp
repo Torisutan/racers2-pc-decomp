@@ -1230,3 +1230,26 @@ int cGameManager::GetObjectSize() { return 0x9be0; }
 // lives in include/Secondaries.h, which TEN TUs include, so the rename would re-gate all ten
 // for a cosmetic change. It is recorded as OWED.
 
+
+// ===== cGameManager::GetLR2DirectoryPath ==============================================================
+// SHGetFolderPathA is not in the VC6 SDK: it ships in the SHFolder redistributable's shfolder.h, declared
+// there exactly like this (dllimport, __stdcall). Import slot 0x0052f1a0; CreateDirectoryA is 0x0052f134.
+#include <windows.h>
+#include <string.h>   // strcat -> inlined (/O2 /Oi) to the OG's scasb + rep-movs append
+extern "C" __declspec(dllimport) HRESULT __stdcall SHGetFolderPathA(HWND hwnd, int csidl, HANDLE hToken,
+                                                                     DWORD dwFlags, LPSTR pszPath);
+#define CSIDL_PERSONAL    0x0005   // shlobj.h
+#define CSIDL_FLAG_CREATE 0x8000   // shfolder.h
+
+// cGameManager::GetLR2DirectoryPath(sDirectoryName&, int)  (OG 0x0040a7d0, 0x91; LR2.MAP-named, PC-only body)
+// -- "<My Documents>\Games\LEGO Racers 2", creating each level on the way when makeDirs is set.
+void cGameManager::GetLR2DirectoryPath(sDirectoryName &dir, int makeDirs)
+{
+    SHGetFolderPathA(0, CSIDL_PERSONAL | CSIDL_FLAG_CREATE, 0, 0, dir.path);
+    strcat(dir.path, "\\Games");
+    if (makeDirs)
+        CreateDirectoryA(dir.path, 0);
+    strcat(dir.path, "\\LEGO Racers 2");
+    if (makeDirs)
+        CreateDirectoryA(dir.path, 0);
+}

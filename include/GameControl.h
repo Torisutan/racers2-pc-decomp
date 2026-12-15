@@ -5,6 +5,7 @@
 #include "Font.h"               // cLegoFontManager -- real DestroyFonts/LoadFonts (0x42d020/0x42cef0)
 
 #include "RaceData.h"   // sRaceData (embedded @+0x80ec) + gpRaceData
+struct sDirectoryName;   // FileName.h (GetLR2DirectoryPath takes one by reference)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
 // Game Control.cpp — cGameManager (the central game/world/session manager). PS2 oracle:
@@ -191,10 +192,9 @@ struct cGameManager : cObject {
     void SetHumanInputRecorded(cLegoRacer *racer, int recorded);   // 0x0040a150
     void SetDefaultPlayerNames();                                  // 0x0040a3d0
     void PlayBootVideos();                                         // 0x0040a440 (from the Secondaries.cpp view)
-    // Writes the user-profile save path. NAME IS REPO-LOCAL: LR2.MAP attests no such member (its
-    // nearest, SetUpLR2Path(), is a different 8-byte no-arg function) and the view carried no PC
-    // address. Kept on cGameManager because the OBJECT is certainly this one. TODO attest.
-    void BuildPath(char *out, int makeDirs);                       // [name repo-local, addr TBD]
+    // "<My Documents>\Games\LEGO Racers 2" into dir, creating both levels when makeDirs. NAME + SIGNATURE
+    // ORACLE-ATTESTED: LR2.MAP:10478 GetLR2DirectoryPath__12cGameManagerFR14sDirectoryNamei (Game Control.cpp).
+    void GetLR2DirectoryPath(sDirectoryName &dir, int makeDirs);   // 0x0040a7d0
     void DestroyFoyer();                                           // 0x00409880
     void DestroyInGameManagers();                                  // 0x004091e0
     void DestroyTrack();                                           // 0x00409e50

@@ -5834,6 +5834,8 @@
 ["0x0040a760", "ps2_addr", "\"\""]
 ["0x0040a7d0", "evidence", "\"ledger cycle F 2026-10-17 from pending-newrow-rows-2026-10-17.json (ledgerfix-newrow-0040a7d0): staged by ledgerfix-newrow-0040a7d0 :: new row in status.json[functions] (0x91 bytes of .text, no row anywhere) | verbatim row spec: \\\"add key 0x0040a7d0, pc_size 0x91, state IDENTIFIED, src src/gamecontrol/GameControl.cpp, ps2_name \\\"cGameManager::GetLR2DirectoryPath(sDirectoryName&, int)\\\", ps2_addr EMPTY (LR2.MAP:10478 sits in the \\\"# Unreferenced symbols:\\\" block whose header is line 8862, so it has NO .text address and NO size; .mwcats twin 10462), owner \\\"Game Control.cpp [oracle name, unreferenced block]\\\". PC shape to match: thiscall with `this` UNUSED (all 5 sites do MOV ECX,0x005543f8 = gTheGameManager, include/GameControl.h:165), RET 8, arg1 = sDirectoryName& (each site builds it with 0x004a2360 = sDirectoryName::sDirectoryName() first), ar\\\" | oracle name cited ONLY from the \\\"# Unreferenced symbols:\\\" block of LR2.MAP (line(s) [10478]; block header line 8862) -> ps2_addr and any ps2 s\""]
 ["0x0040a7d0", "ext_ref", "\"Shank-Mods/racers2@986a27f3 FUNCTION LEGO Racers 2/src/io/files/userdatapath.cpp:16 void GameController::BuildUserDataPath(LegoChar* p_path, LegoBool32 p_createDirectories) (reference only, LGPL-3.0, not dev-form)\""]
+["0x0040a7d0", "match", "\"BYTE-OK via rematch_rows 2026-12-15 (raw-free rewrite)\""]
+["0x0040a7d0", "obj_label", "\"?GetLR2DirectoryPath@cGameManager@@QAEXAAUsDirectoryName@@H@Z\""]
 ["0x0040a7d0", "pc_addr", "\"0x0040a7d0\""]
 ["0x0040a7d0", "pc_size", "\"0x91\""]
 ["0x0040a7d0", "ps2_addr", "\"\""]
