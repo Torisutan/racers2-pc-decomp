@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Laser.h", "port1", "ported registry initializer, unpublished until tools/mirror_templates arrives", "2026-12-10T04:08:43", "2026-12-10T22:08:43"]
+["src/laser/Laser.cpp", "port1", "ported registry initializer, unpublished until tools/mirror_templates arrives", "2026-12-10T04:08:47", "2026-12-10T22:08:47"]
