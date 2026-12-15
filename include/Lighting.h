@@ -105,7 +105,7 @@ typedef char _chk_cLight_size[(sizeof(cLight) == 0x3c) ? 1 : -1];
 // three all call.
 //
 // Since 03.12.2026 these carry the real hierarchy (cObject + cLight, see the cLight LAYOUT note) and the
-// members their SetLightInfo bodies read. cSpotLight stays method-only until its body is reconstructed.
+// members their SetLightInfo bodies read. cSpotLight joined them 15.12.2026.
 // ---------------------------------------------------------------------------------------------
 
 struct cAmbientLight : cObject, cLight {
@@ -151,7 +151,18 @@ struct cDirectionalLight : cObject, cLight {
     void SetLightInfo();                 // 0x004bef60 [PS2-attested cDirectionalLight::SetLightInfo()]
 };
 
-struct cSpotLight {
+// cSpotLight : cObject, cLight (rebased 15.12.2026; was method-only). PS2 cSpotLight::__vt 0x0039f6a0 (21 slots,
+// cObject's 20 + GetObjectSize) pairs with PC 0x00537364. Members from SetLightInfo 0x004befe0, which copies
+// each into the D3DLIGHT8 record: +0xac/+0xb4 -> Range/Attenuation1 (an sLightRange, same reads as the point
+// light's at +0xa0/+0xa8), +0xbc -> Theta (+0x60), +0xc0 -> Phi (+0x64), +0xc4 -> Falloff (+0x50). [names
+// inferred from the D3D fields they feed]
+struct cSpotLight : cObject, cLight {
+    Vector       m_position;      // +0x94  -> D3DLIGHT8::Position
+    Vector       m_direction;     // +0xa0  -> D3DLIGHT8::Direction (SetDirection 0x004ffd40 writes it)
+    sLightRange  m_range;         // +0xac
+    float        m_theta;         // +0xbc  -> D3DLIGHT8::Theta (inner cone)
+    float        m_phi;           // +0xc0  -> D3DLIGHT8::Phi (outer cone)
+    float        m_falloff;       // +0xc4  -> D3DLIGHT8::Falloff
     // 0x004befe0: the only one of the four that supplies BOTH a position (this+0x94) and a direction
     // (this+0xa0), tags the record with 2 (D3DLIGHT_SPOT), and copies the cone parameters read at
     // +0xbc, +0xc0 and +0xc4. One of its callers is cSpotLightLinker::FollowSpline(cSpline*,
@@ -165,6 +176,8 @@ typedef char _chk_pointlight_size[(sizeof(cPointLight) == 0xb0) ? 1 : -1];
 typedef char _chk_light_pos[(offsetof(cPointLight, m_position) == 0x94) ? 1 : -1];
 typedef char _chk_light_rng[(offsetof(cPointLight, m_range) == 0xa0) ? 1 : -1];
 typedef char _chk_light_dir[(offsetof(cDirectionalLight, m_direction) == 0x94) ? 1 : -1];
+typedef char _chk_spot_range[(offsetof(cSpotLight, m_range) == 0xac) ? 1 : -1];
+typedef char _chk_spot_cone[(offsetof(cSpotLight, m_theta) == 0xbc && offsetof(cSpotLight, m_falloff) == 0xc4) ? 1 : -1];
 typedef char _chk_light_amb[(offsetof(cAmbientLight, m_colour) == 0x8c) ? 1 : -1];
 
 #endif // LR2_LIGHTING_H

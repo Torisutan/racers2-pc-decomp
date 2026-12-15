@@ -224,6 +224,28 @@ void cPointLight::SetLightInfo()
     gMDRenderer.CommitLight(m_lightIndex, &m_position, &zero, m_range.range);
 }
 
+// cSpotLight::SetLightInfo()  (OG 0x004befe0, 0xbd bytes, ends `c3` at 0x004bf09c) -- push the spot light's
+// state to the renderer. NAME ORACLE-ATTESTED (LR2.MAP cSpotLight::SetLightInfo() 0x223310, nullary).
+// The point-light twin with the spot additions: tag 2 (D3DLIGHT_SPOT); Range/Attenuation0..2 exactly as the
+// point light (but from the sLightRange at +0xac); then Theta, Phi and Falloff from +0xbc/+0xc0/+0xc4 (no
+// 1.0f literal -- the falloff is a member); and CommitLight gets the REAL position and direction, no zero
+// vector, so there is no local frame beyond `rec` (`push ecx` as the 4-byte slot).
+void cSpotLight::SetLightInfo()
+{
+    D3DLIGHT8 *rec;
+    gMDRenderer.GetD3DLight(m_lightIndex, &rec);
+    LightBind4beef0(rec, this);
+    rec->Type = D3DLIGHT_SPOT;
+    rec->Range = m_range.range;
+    rec->Attenuation0 = 0.0f;
+    rec->Attenuation1 = m_range.attenuation;
+    rec->Attenuation2 = 0.0f;
+    rec->Theta = m_theta;
+    rec->Phi = m_phi;
+    rec->Falloff = m_falloff;
+    gMDRenderer.CommitLight(m_lightIndex, &m_position, &m_direction, m_range.range);
+}
+
 // cAmbientLight::SetLightInfo()  (OG 0x004bedb0, 0x7e) -- unpack the light's colour and upload it.
 //
 // NAME ORACLE-ATTESTED (t672). It was declared cLight::ApplyColour [inferred] until then. That name was

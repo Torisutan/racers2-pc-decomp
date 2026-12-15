@@ -3107,6 +3107,7 @@
 [4976368, "src/lighting/PS2Lighting.cpp", "sp5", null, null, 15.6, 50.0, "FLOOR-NEEDS-ASM", null, "2026-12-05T20:59:05", "PC-only D3D helper with no PS2 twin. Best allowed source is memset(0,sizeof(D3DLIGHT8)) at SP5 27/37 instructions, 15.6% skeleton and 50% CF; aggregate assignment measured 33/37 (8.6%, 0% CF) and value initialization 31/37 (8.8%, 50% CF). The exact target shape requires handwritten assembly, forbidden by Rule 2, so remain IDENTIFIED/raw-free."]
 [4976480, "src/lighting/PS2Lighting.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/lighting/PS2Lighting.cpp:235 auto_inline", "2026-11-27T09:51:12", null]
 [4976480, "src/lighting/PS2Lighting.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:40:29", null]
+[4976608, "src/lighting/PS2Lighting.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-15T14:26:32", null]
 [4978592, "src/lighting/PS2Lighting.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/lighting/PS2Lighting.cpp:189 auto_inline", "2026-11-27T09:51:12", null]
 [4978592, "src/lighting/PS2Lighting.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:40:31", null]
 [4978624, "src/lighting/PS2Lighting.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/lighting/PS2Lighting.cpp:97 auto_inline", "2026-11-27T09:51:12", null]

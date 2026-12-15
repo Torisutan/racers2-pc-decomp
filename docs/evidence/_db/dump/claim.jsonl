@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Lighting.h", "lead", null, "2026-12-15T14:24:52", "2026-12-15T16:54:52"]
+["src/carbuilder/CarBuilderManager.cpp", "lead", null, "2026-12-15T14:24:56", "2026-12-15T16:54:56"]
+["src/lighting/Lighting.cpp", "lead", null, "2026-12-15T14:24:59", "2026-12-15T16:54:59"]
+["src/lighting/PS2Lighting.cpp", "lead", null, "2026-12-15T14:25:03", "2026-12-15T16:55:03"]
+["src/race/RaceStart.cpp", "lead", null, "2026-12-15T14:25:06", "2026-12-15T16:55:06"]
+["src/secondaries/Secondaries.cpp", "lead", null, "2026-12-15T14:25:10", "2026-12-15T16:55:10"]
