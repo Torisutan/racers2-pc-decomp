@@ -33,6 +33,17 @@ struct cLegoMechRacer : cLegoRacer {
     // racer's orientation quaternion out through vtable slot 22, hand it to the walker skeleton @+0x1f4,
     // swap the current mobile from @+0x1e8 to @+0x1f4, then run the standing mode leaf.
     void SetDefaultMode();      // 0x004463b0
+    // cLegoRacer pure-virtual overrides (slots 23..32) the class lacked (open item racer-subclass-overrides,
+    // closed 15.12.2026). PS2 __vt slot names + PC vtable 0x0053175c (tools/vtable_pair.py). Declared-only.
+    void SetPosition(const Vector &pos, int update);                     // slot 23  0x00446640 (PS2 0x00330630)
+    void SetOrientation(const Quaternion &q, int update);                // slot 24  0x0043e710 ICF w/ berg (PS2 0x003306e0)
+    void RepairRacer();                                                  // slot 25  0x004038d0 ICF stub (PS2 0x003317c0)
+    void HitThePits(float dt);                                           // slot 26  0x00403930 ICF stub (PS2 0x003317d0)
+    void TurboBoost(float amount);                                       // slot 27  0x004ef550 ICF (PS2 0x00330620)
+    void StopPlayerMoving(int stop);                                     // slot 29  0x004ef550 ICF (PS2 0x003305f0)
+    void KillPlayerMotion();                                             // slot 30  0x00479030 ICF stub (PS2 0x00330600)
+    void SetIgnorePlayerInputs(int ignore);                              // slot 31  0x00446630 (PS2 0x00330610)
+    void HitRacerWithWeapon(int weapon, float strength, void *source);   // slot 32  0x004466b0 (PS2 0x00330770)
     // 0x00446420 (PS2 0x00330340, 0xd4). ORACLE-ATTESTED. The per-frame standing state: request the
     // running mode when the control edge asks for it, decay the stand-blend @+0x224 toward zero, and push
     // the two animation blends into the walker's anim master @+0x1f8.

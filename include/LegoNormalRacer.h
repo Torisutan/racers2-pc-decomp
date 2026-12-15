@@ -73,6 +73,10 @@ struct cLegoNormalRacer : cLegoRacer {
     // function's callee set and order exactly. cLegoNormalRacer vtable (0x0053180c) slot 27.
     void TurboBoost(float amount);       // 0x00447bb0 (PS2 TurboBoost__16cLegoNormalRacerFf)
     void HitThePits(float dt);           // 0x00447c10 (PS2 0x0032c600)
+    // cLegoRacer pure-virtual overrides (slots 23..32) the class lacked (open item racer-subclass-overrides,
+    // closed 15.12.2026). PS2 __vt slot names + PC vtable 0x0053180c (tools/vtable_pair.py). Declared-only.
+    void SetIgnorePlayerInputs(int ignore);                              // slot 31  0x00446630 (PS2 0x0032c4e0; ICF-shared)
+    void HitRacerWithWeapon(int weapon, float strength, void *source);   // slot 32  0x00447e50 (PS2 0x0032c820)
     void ShutDownObject();               // 0x004474d0 (PS2 0x0032bb20) cObject vtable slot 7
 };
 typedef char _chk_cLegoNormalRacer_car[(offsetof(cLegoNormalRacer, m_car) == 0x1f8) ? 1 : -1];

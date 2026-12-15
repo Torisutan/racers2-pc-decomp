@@ -59,6 +59,16 @@ struct cLegoBergRacer : cLegoRacer {
 
     void SetOrientation(const Quaternion &q, int update);  // 0x0043e710 (PS2 0x00360b90)
     void SetDefaultMode();         // 0x0043e4a0 (PS2 0x00360770) back to on-foot/standing
+    // cLegoRacer pure-virtual overrides (slots 23..32) the class lacked (open item racer-subclass-overrides,
+    // closed 15.12.2026). PS2 __vt slot names + PC vtable 0x005313c4 (tools/vtable_pair.py). Declared-only.
+    void SetPosition(const Vector &pos, int update);                     // slot 23  0x00446640 ICF w/ mech (PS2 0x00360ae0)
+    void RepairRacer();                                                  // slot 25  0x004038d0 ICF stub (PS2 0x00361010)
+    void HitThePits(float dt);                                           // slot 26  0x00403930 ICF stub (PS2 0x00361020)
+    void TurboBoost(float amount);                                       // slot 27  0x004ef550 ICF (PS2 0x00360ad0)
+    void StopPlayerMoving(int stop);                                     // slot 29  0x004ef550 ICF (PS2 0x00360aa0)
+    void KillPlayerMotion();                                             // slot 30  0x00479030 ICF stub (PS2 0x00360ab0)
+    void SetIgnorePlayerInputs(int ignore);                              // slot 31  0x00446630 (PS2 0x00360ac0)
+    void HitRacerWithWeapon(int weapon, float strength, void *source);   // slot 32  0x004c1d20 (PS2 0x00360c20)
     void ChangeBergMode(int mode); // 0x0043e480 (PS2 ChangeBergMode__14cLegoBergRacerFi) mode dispatcher
     void ModeStanding(float dt);   // 0x0043e510 (PS2 0x00360830) idle mode tick
     void InitModeRunning();       // 0x0043e5b0  mode@+0xdc = 10

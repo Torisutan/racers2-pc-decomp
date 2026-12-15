@@ -379,7 +379,6 @@ void cLegoRacer::RemoveSounds()
 
 // --- cLegoRacer::CreateARacer callees / tables (declared-only; every name from the PS2 twin) ---
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
-extern void *__cdecl RacerOpNew(unsigned size);                    // 0x004a4190 operator new
 extern const char g_racerNameFmt[];                                // 0x00542d98  "Player %d"
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 // 0x005544dc is the array include/CinematicGameInterface.h owns; this TU spelled it
@@ -387,14 +386,9 @@ extern const char g_racerNameFmt[];                                // 0x00542d98
 // AND type there, so repeating the extern here costs no symbol and avoids adding a header dependency.
 // g_viewportCameras: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_racerInitBlocks: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-// The three racer subclasses' constructors, all named by the PS2 twin (__ct__16cLegoNormalRacerFP14sInitLegoRacer
-// etc.). THISCALL member constructors: the OG sets the receiver with `mov ecx,<allocation>` and pushes only the
-// init argument. INTERIM uniquely-named views: `new cLegoNormalRacer(init)` is the dev form, but our
-// cLegoMechRacer/cLegoBergRacer models do not yet declare their overrides of cLegoRacer's pure virtuals, so
-// the classes are still abstract here (open item racer-subclass-overrides).
-struct cRacerCtorNormal { cLegoRacer *Ctor(sInitLegoRacer *init); };   // 0x004472c0 cLegoNormalRacer::cLegoNormalRacer
-struct cRacerCtorMech   { cLegoRacer *Ctor(sInitLegoRacer *init); };   // 0x00445ef0 cLegoMechRacer::cLegoMechRacer
-struct cRacerCtorBerg   { cLegoRacer *Ctor(sInitLegoRacer *init); };   // 0x0043e0e0 cLegoBergRacer::cLegoBergRacer
+#include "LegoNormalRacer.h"   // the three concrete subclasses CreateARacer constructs (PS2 __ct__16cLegoNormalRacer..)
+#include "LegoMechRacer.h"
+#include "LegoBergRacer.h"
 
 // cLegoRacer::CreateARacer(int)  (OG 0x004487b0, 0x1ae bytes; PS2 CreateARacer__10cLegoRacerFi 0x00288c20)
 // -- build the racer for session slot `idx`. Fill the per-type init block from the session record (name
@@ -439,23 +433,17 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
     case 5:
     case 6:
         {
-            void *m = RacerOpNew(0x208);
-            if (m != 0)
-                racer = ((cRacerCtorNormal *)m)->Ctor(init);
+            racer = new cLegoNormalRacer(init);
         }
         break;
     case 2:
         {
-            void *m = RacerOpNew(0x228);
-            if (m != 0)
-                racer = ((cRacerCtorMech *)m)->Ctor(init);
+            racer = new cLegoMechRacer(init);
         }
         break;
     case 4:
         {
-            void *m = RacerOpNew(0x228);
-            if (m != 0)
-                racer = ((cRacerCtorBerg *)m)->Ctor(init);
+            racer = new cLegoBergRacer(init);
         }
         break;
     }
