@@ -41,6 +41,14 @@ typedef char _chk_sRacerControlBank_size[(sizeof(sRacerControlBank) == 0x14) ? 1
 // dwords, ResetForcedTexture clears `mode` (dword) and `texture` (WORD) to -1, the ctor 0x004484b0 seeds
 // b6/b7 = 0x0f / 3. Same shape as cLegoMiniFig's pair (Minifigs.cpp).
 struct sRacerForcedTexture {
+    sRacerForcedTexture() {}
+    // The "no override" value cLegoMiniFig's ctor (0x0044f450) seeds: mode/texture -1, b6/b7 = 0x0f / 3.
+    sRacerForcedTexture(int Mode, short Texture, char B6, char B7) : mode(Mode)
+    {
+        texture = Texture;
+        b6 = B6;
+        b7 = B7;
+    }
     int mode;                        // +0x00  -1 = no override, 1 = shield
     union {
         int word1;                   // +0x04  the second dword as SetForcedTexture copies it

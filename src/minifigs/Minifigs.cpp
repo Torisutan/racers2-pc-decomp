@@ -308,8 +308,8 @@ void cLegoMiniFig::ModeInitStanding()
 // 0x00451270, then 3 more).
 void cLegoMiniFig::SetForcedTexture(const int *pair)
 {
-    forcedTex[0] = pair[0];
-    forcedTex[1] = pair[1];
+    forcedTex.mode = pair[0];
+    forcedTex.word1 = pair[1];
 }
 
 void cLegoMiniFig::SetForcedMaterial(int mat)
@@ -320,7 +320,7 @@ void cLegoMiniFig::SetForcedMaterial(int mat)
 // cLegoMiniFig::ResetForcedTexture()  (OG 0x00451280, 0x0b bytes) — clear the forced-texture id @+0x180.
 void cLegoMiniFig::ResetForcedTexture()
 {
-    forcedTex[0] = -1;
+    forcedTex.mode = -1;
 }
 
 // cLegoMiniFig::ResetForcedMaterial()  (OG 0x00451290, 0x0b bytes) — clear the forced-material id @+0x188.
@@ -576,6 +576,17 @@ void cLegoMiniFig::ShutdownShield()
     gm->RemoveFromShieldAnimator(((cObject *)head)->m_renderObject);
     gpRenderer->UnloadTexture(shieldTex, 1);
     gpRenderer->UnloadMaterial(shieldMat);
+}
+
+// cLegoMiniFig::cLegoMiniFig(sInitLegoMiniFig&)  (OG 0x0044f450, 0xdc; PS2 0x0028e9f0). Hand the descriptor
+// to cObject as type 10, copy the mode, racer, four part ids and skeleton name out of it, start at the
+// origin with an identity orientation, and clear the forced texture/material overrides.
+cLegoMiniFig::cLegoMiniFig(sInitLegoMiniFig &init)
+    : cObject(eObjType(10), &init, 0), mode(init.f38), racer(init.racer),
+      initHead(init.head), initFace(init.face), initTorso(init.torso), initLegs(init.legs),
+      skelName(init.f4c), startPos(0.0f, 0.0f, 0.0f), startOrient(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+      forcedTex(-1, -1, 0x0f, 3)
+{
 }
 
 // cLegoMiniFig::~cLegoMiniFig()  (OG 0x0044f560, 0x0b bytes) — restore the vtable (0x00531be4) @+0 then

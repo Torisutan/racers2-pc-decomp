@@ -126,6 +126,7 @@ struct cSkeleton;
 
 struct Vector;
 
+#include "LegoRacer.h"     // sRacerForcedTexture -- cLegoMiniFig::forcedTex (+0x180)
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)  // 0x004aa260 cRenderObject::SetShadowable
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
@@ -215,11 +216,11 @@ struct cLegoMiniFig : cObject {
     float      shieldDuration;          // +0x174
     int        shieldTex;               // +0x178
     int        shieldMat;               // +0x17c
-    int        forcedTex[2];            // +0x180 the 8-byte forced-texture pair (SetForcedTexture)
+    sRacerForcedTexture forcedTex;      // +0x180 the 8-byte forced-texture pair (SetForcedTexture)
     int        forcedMat;               // +0x188
     Vector     hitPos;                  // +0x18c written by cLegoSkeleton::CollisionEffectCallBack
                                         // 0x198 = sizeof (GetObjectSize)
-    cLegoMiniFig(sInitLegoMiniFig &init);   // 0x0044f450 [declared-only] (PS2 __ct__12cLegoMiniFigFR16sInitLegoMiniFig)
+    cLegoMiniFig(sInitLegoMiniFig &init);   // 0x0044f450 (PS2 __ct__12cLegoMiniFigFR16sInitLegoMiniFig)
     void ChangeMiniFigMode(int mode);   // 0x0044f6e0 (thiscall)
     void ForceMinifigPosition(const Vector &pos);   // 0x0044f7c0 (PS2 ForceMinifigPosition 0x0028ef40)
     void DoSeatPositionThing(Vector *pos);          // 0x0044f820 [declared-only] (PS2 0x0028efc0)
