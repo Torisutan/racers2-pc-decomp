@@ -12,7 +12,7 @@ Usage:
   python tools/publish_mirror.py              # gate check, sync, scan, commit, push
   python tools/publish_mirror.py --dry-run    # list what would change, touch nothing
   python tools/publish_mirror.py --no-push    # commit locally only
-  python tools/publish_mirror.py --force      # publish even if the last journal gate is not PASS
+  python tools/publish_mirror.py --force      # publish even if the last local gate does not cover this tree
 """
 import argparse
 import datetime
@@ -246,9 +246,10 @@ def main():
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
 
-    gate = last_gate()
-    if not a.force and (gate is None or "PASS" not in gate["text"]):
-        sys.exit(f"publish_mirror: last journal gate is not PASS ({gate and gate['text'][:80]}); --force to override")
+    import gate_state
+    ok, why = gate_state.check(MIRROR)
+    if not a.force and not a.dry_run and not ok:
+        sys.exit(f"publish_mirror: {why}; --force to override")
 
     # The README is rendered from the dumps, so they must be the ledger as it is NOW (the Stop-hook path does
     # not run session end's dump). <1 s.

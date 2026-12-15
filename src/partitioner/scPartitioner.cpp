@@ -10,12 +10,7 @@
 #include "Partitioner.h"
 #include "PartitionerInfo.h"
 #include "CollisionSystem.h"   // pCollisionManager @0x00679e30
-#include "Maths.h"             // PI @0x0053708c
-
-// File-scope 2*PI global with a dynamic initializer (OG 0x004f5490): TwoPi = PI + PI. PI is an
-// extern const, so the doubling happens at load time. The dead result lives at 0x006e4e7c and is
-// never read back.
-float gTwoPi = PI + PI;         // 0x006e4e7c
+#include "MathsConstants.h"    // gTwoPi: this compiland's copy is 0x006e4e78 (start-up code 0x004f5130)
 
 // g_pPartitioner (0x00679e38) is DEFINED in src/collision/ScInterface.cpp -- LR2.MAP:432 says the
 // object lives in scInterface.cpp, not in this compiland. This TU uses it through the extern in

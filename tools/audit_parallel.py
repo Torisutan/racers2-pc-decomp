@@ -87,6 +87,8 @@ def main():
     t0 = time.time()
     targets = None
     bounds = None
+    import gate_state
+    gated = gate_state.snapshot()                        # what this run checks, by content (publish gate)
     try:
         dirs = sorted(golden_dirs(), key=weight, reverse=True)
         shards = [[] for _ in range(a.j)]
@@ -160,6 +162,8 @@ def main():
     path = a.out or os.path.join(ROOT, 'scratch', 'baseline', f'audit_parallel_{datetime.date.today()}.txt')
     open(path, 'w', encoding='utf-8').write(out + '\n')
     rc = 0 if passed else 1
+    if not (a.no_targets or a.no_boundaries):            # a partial run says nothing about publishing
+        gate_state.record(gated, passed)
     try:
         import journal
         tgt = (' | targets ' + ('CLEAN' if targets[0] == 0 else f'{targets[0]} finding(s)')) if targets is not None else ''

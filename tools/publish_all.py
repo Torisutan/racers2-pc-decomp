@@ -6,8 +6,9 @@ always publish if something's changed. Automatically"). Wired as the project Sto
      AI files differ from the private clone? Nothing changed -> exit at once (silent).
   2. fetch_repos.py first (user rule: fetch the newest repo before doing anything). Conflict -> publish NOTHING.
   3. private AI repo  -> push_ai_repo.py (secret scan; refuses when behind).
-  4. public mirror    -> publish_mirror.py, but ONLY when the last journal gate is PASS **and** no src/ or include/
-     file was modified after that gate (ungated code never goes public; tools/dump-only changes publish at once).
+  4. public mirror    -> publish_mirror.py, but ONLY when the last full gate on THIS machine is PASS **and** every src/ and
+     include/ file still has the content it gated (gate_state.py; ungated code never goes public; tools/dump-only
+     changes publish at once).
 Never raises in --hook mode: prints one JSON line ({"systemMessage": ...}) only when it did or blocked something.
 A lock file (scratch/publish_all.lock) keeps parallel hook runs (several subagents stopping) from colliding.
 """
@@ -43,31 +44,15 @@ def ai_pending():
 
 
 def gate_ok():
-    """(ok, why): last journal gate PASS and no src/include edit after it."""
+    """(ok, why): the last full gate on this machine passed on exactly these src/include contents (tools/gate_state.py)."""
     import user_rulings
     bad = user_rulings.check()
     if bad:
         return False, f"user ruling {bad[0][0]} violated ({bad[0][1]} lacks {bad[0][2]!r}) - restore it (tools/user_rulings.py)"
-    import journal
-    gates = [e for e in journal.entries() if e.get("kind") == "gate"]
-    if not gates or "PASS" not in gates[-1].get("text", ""):
-        return False, "last gate is not PASS"
-    ts = datetime.datetime.strptime(gates[-1]["ts"][:16], "%Y-%m-%d %H:%M").timestamp() + 60
-    import publish_mirror
-    for top in ("src", "include"):
-        for d, dn, fs in os.walk(os.path.join(ROOT, top)):
-            dn[:] = [x for x in dn if x not in ("goldens", "__pycache__")]
-            for f in fs:
-                p = os.path.join(d, f)
-                if os.path.getmtime(p) > ts:
-                    rel = os.path.relpath(p, ROOT).replace("\\", "/")
-                    # A file byte-identical to the mirror clone is PUBLISHED state (gated by whoever pushed it):
-                    # fetch_repos rewrites fetched files, so their mtime alone used to block every publish
-                    # after a fetch (2026-12-04: a collaborator's CheckPoint.cpp held back this tree's tools).
-                    mp = os.path.join(publish_mirror.MIRROR, rel)
-                    if os.path.exists(mp) and open(mp, "rb").read() == open(p, "rb").read():
-                        continue
-                    return False, f"{rel} changed after the last gate ({gates[-1]['ts']}) - run the gate first"
+    import gate_state, publish_mirror
+    ok, why = gate_state.check(publish_mirror.MIRROR)
+    if not ok:
+        return False, why
     rc, out = run("audit_boundaries.py")
     if rc != 0:
         return False, "audit_boundaries: new split/merge/overlap finding(s) - " + (out.strip().splitlines() or ["?"])[-1][:120]

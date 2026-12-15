@@ -6,36 +6,14 @@
   "include/WeaponSlizer.h": {
    "OFFSET": 1
   },
-  "src/ai/AISystem.cpp": {
-   "OFFSET": 22
-  },
   "src/ai/CarAI.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 134
-  },
-  "src/bonusgame/BonusVortex.cpp": {
-   "OFFSET": 18
+   "OFFSET": 2
   },
   "src/bonusgame/SandyBonusGame.cpp": {
-   "OFFSET": 9
-  },
-  "src/brick/BrickBuilder.cpp": {
-   "OFFSET": 5
-  },
-  "src/brick/LegoBricks.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 7
-  },
-  "src/builder/BuilderCommon.cpp": {
-   "OFFSET": 22
+   "OFFSET": 2
   },
   "src/car/LegoCar.cpp": {
-   "ADDR": 61,
-   "CHARARITH": 2,
-   "OFFSET": 61
-  },
-  "src/collision/ScShell.cpp": {
-   "OFFSET": 9
+   "OFFSET": 2
   },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,
@@ -45,8 +23,7 @@
    "ASM": 1
   },
   "src/dinput/DInputFormat.cpp": {
-   "ASM": 13,
-   "OFFSET": 77
+   "ASM": 13
   },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
@@ -54,55 +31,12 @@
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
   },
-  "src/file/IDXFileSystem.cpp": {
-   "OFFSET": 1
-  },
-  "src/gamecontrol/GameControl.cpp": {
-   "OFFSET": 14
-  },
-  "src/hud/HudMap.cpp": {
-   "CHARARITH": 1,
-   "OFFSET": 2
-  },
-  "src/legocheats/LegoCheats.cpp": {
-   "CHARARITH": 1
-  },
-  "src/mech/StomperMech.cpp": {
-   "ASM": 1,
-   "OFFSET": 13
-  },
   "src/memory/Memory.cpp": {
-   "CHARARITH": 6,
-   "OFFSET": 4
-  },
-  "src/menu/Menu.cpp": {
-   "ADDR": 1,
-   "CHARARITH": 14,
-   "OFFSET": 59
-  },
-  "src/menu_box/MenuBox.cpp": {
-   "CHARARITH": 8,
-   "OFFSET": 43
-  },
-  "src/minifigs/Minifigs.cpp": {
-   "CHARARITH": 2,
-   "OFFSET": 13
-  },
-  "src/network/Network.cpp": {
-   "ADDR": 1
-  },
-  "src/overlaytextures/OverlayTextures.cpp": {
-   "OFFSET": 9
-  },
-  "src/particles/Particles.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 1
   },
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
-  },
-  "src/racer/LegoRacer.cpp": {
-   "CHARARITH": 4,
-   "OFFSET": 43
   },
   "src/render/Renderer.cpp": {
    "ASM": 3
@@ -111,24 +45,14 @@
    "ASM": 4,
    "OFFSET": 13
   },
-  "src/splines/Splines.cpp": {
-   "CHARARITH": 4,
-   "OFFSET": 18
-  },
   "src/timing/Timing.cpp": {
    "ASM": 3
-  },
-  "src/uniqueblocks/UniqueModifier.cpp": {
-   "OFFSET": 3
   },
   "src/viz/VisualizationObjects.cpp": {
    "ASM": 21
   },
   "src/viz/VisualizationObjectsInternal.cpp": {
    "CHARARITH": 1
-  },
-  "src/water/Water.cpp": {
-   "OFFSET": 11
   },
   "src/weapons/WeaponSlizer.cpp": {
    "OFFSET": 23

@@ -2,6 +2,7 @@
 
 #include "TGAReader.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys / FreeMemory (0x4a3ed0 / 0x4a4150)
+#include "MathsConstants.h"
 
 // cTGABitmap::ReleaseBitmap()  (OG 0x004f59c0, 0x3e; PS2 ReleaseBitmap__10cTGABitmapFv 0x2111b0) -- return the
 // two owned image buffers (+0x04 then +0x00) to the memory system, clearing each pointer.

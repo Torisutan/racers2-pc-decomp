@@ -23,20 +23,20 @@ matcher compares against.
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **18.5 %** of game code bytes `######........................`  
-Byte-identical: **40.6 %** of game functions `############..................`
+Byte-identical: **40.7 %** of game functions `############..................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,931 (40.6 %) | 195,872 (18.5 %) |
+| Byte-identical with the original | 2,934 (40.7 %) | 195,897 (18.5 %) |
 | Reimplemented, accepted near-match | 95 | 24,672 |
 | Written, not yet byte-identical | 654 | 313,346 |
-| Not yet written | 3,535 | 522,736 |
+| Not yet written | 3,532 | 522,711 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-15)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 50 / 65 / 636
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 49 / 2 / 45
 - PS2 functions paired with their PC counterpart: 3,406
 
 <details><summary>Per source file</summary>
@@ -206,7 +206,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/parser/ScriptKeyValuePairs.cpp` | 1/1 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 21/23 | 70.1 % |
 | `src/particles/Particles.cpp` | 9/13 | 34.1 % |
-| `src/partitioner/scPartitioner.cpp` | 16/16 | 100.0 % |
+| `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 4/9 | 24.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 17/22 | 60.2 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 23/23 | 100.0 % |
@@ -264,7 +264,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 18/21 | 25.5 % |
 | `src/textures/Textures.cpp` | 28/31 | 58.4 % |
-| `src/tgareader/TGAReader.cpp` | 0/1 | 0.0 % |
+| `src/tgareader/TGAReader.cpp` | 2/3 | 24.4 % |
 | `src/thruster/ThrusterMobile.cpp` | 9/10 | 26.8 % |
 | `src/timing/Timing.cpp` | 5/8 | 54.5 % |
 | `src/trigger/ScriptTrigger.cpp` | 4/7 | 66.5 % |
