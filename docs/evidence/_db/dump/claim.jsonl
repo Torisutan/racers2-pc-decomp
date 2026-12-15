@@ -1,8 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:CinematicOperator.h", "lead", null, "2026-12-15T14:59:48", "2026-12-15T17:29:48"]
-["hdr:ScriptedEvents.h", "lead", null, "2026-12-15T14:59:51", "2026-12-15T17:29:51"]
 ["src/bonusgame/SandyBonusGame.cpp\r", "lead", null, "2026-12-15T14:59:55", "2026-12-15T17:29:55"]
 ["src/camera/CinematicOperator.cpp\r", "lead", null, "2026-12-15T14:59:58", "2026-12-15T17:29:58"]
 ["src/cinematicdirector/CinematicDirector.cpp\r", "lead", null, "2026-12-15T15:00:02", "2026-12-15T17:30:02"]
 ["src/events2/ScriptedEvents.cpp\r", "lead", null, "2026-12-15T15:00:05", "2026-12-15T17:30:05"]
-["src/parser/ScriptParsing.cpp", "lead", null, "2026-12-15T15:00:09", "2026-12-15T17:30:09"]
