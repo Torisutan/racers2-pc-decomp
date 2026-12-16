@@ -21,4 +21,7 @@
 struct cClassRegistration;
 extern cClassRegistration *pRegisterSpline;   // 0x0054ab28  (Splines.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterSpline_vt;                    // 0x005369d8
+
 #endif // LR2_SPLINES_H

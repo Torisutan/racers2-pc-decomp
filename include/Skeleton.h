@@ -112,4 +112,7 @@ struct cRegisterSkeleton : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterSkeleton;   // 0x0054a620  (skeleton.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterSkeleton_vt;     // 0x005365a4 -- slots NOT read
+
 #endif // SKELETON_H

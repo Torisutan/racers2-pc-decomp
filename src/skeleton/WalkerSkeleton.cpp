@@ -7,8 +7,6 @@
 #include "RaceStartConstants.h"
 
 struct sSkelBase { void Ctor(sInitSkeleton *init); };   // 0x004c1ee0 shared base ctor (thiscall)
-extern int cWalkerSkeleton_vt;   // 0x00531e78 primary vtable
-extern int cWalkerSkeleton_vt2;  // 0x00531e28 secondary vtable (@+0x58)
 
 // cWalkerSkeleton::cWalkerSkeleton(sInitSkeleton&)  (OG 0x00452460, 0x4a; PS2 __ct__15cWalkerSkeletonFR13sInitSkeleton)
 // -- base-construct, seed +0x2e8=1 and zero five state fields, then install the two (MI) vtables.
@@ -29,10 +27,10 @@ int cWalkerSkeleton::GetObjectSize()
     return 0x39c;
 }
 
-extern float g_30_53156c;   // 0x0053156c (= 30.0f; the reference animation rate)
 
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13) on the footstep sounds
+#include "PoolConstants.h"
 
 // cWalkerSkeleton::ProcessFootsteps(int)  (OG 0x00453210, 0x102; PS2
 // ProcessFootsteps__15cWalkerSkeletonFi 0x34bbd0) -- body-confirmed.

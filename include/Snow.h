@@ -89,4 +89,7 @@ struct cRegisterWorldSnow {
 struct cClassRegistration;
 extern cClassRegistration *pRegisterWorldSnow;   // 0x0054714c  (Snow.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterWorldSnow_vt;      // 0x00532b44 -- slots NOT read
+
 #endif // SNOW_H

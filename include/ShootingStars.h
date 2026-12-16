@@ -53,4 +53,7 @@ typedef char ShootingStarsSizeCheck[(sizeof(cShootingStars) == 0xb4) ? 1 : -1];
 struct cClassRegistration;
 extern cClassRegistration *pRegisterShootingStars;   // 0x005478f8  (Shooting Stars.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterShootingStars_vt;      // 0x005330e4 -- slots NOT read
+
 #endif // LR2_SHOOTINGSTARS_H

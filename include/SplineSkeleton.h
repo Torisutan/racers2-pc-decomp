@@ -103,4 +103,7 @@ struct cRegisterSplineSkeleton : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterSplineSkeleton;   // 0x0054aca4  (SplineSkeleton.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterSplineSkeleton_vt;      // 0x00536aa4
+
 #endif // SPLINESKELETON_H

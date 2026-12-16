@@ -7,6 +7,7 @@
 #include "GenMobile.h"   // cGeneralMobile::ShutDownObject base teardown (0x4bcef0) + operator delete (0x4a41b0)
 #include <math.h>
 #include "MathsConstants.h"
+#include "skeleton.h"
 
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -63,7 +64,6 @@ void *cRegisterSkeleton::MakeGameObj(int version, void *initData)
 //
 // **THE GLOBAL IS AT 0x0067a3f8 -- NOWHERE NEAR the 0x0056ccb0 registry pool that holds cRegisterMiniFig
 // / cRegisterFlare / cRegisterFlareCircle. The registry objects are not pooled together.**
-extern int cRegisterSkeleton_vt;     // 0x005365a4 -- slots NOT read
 
 inline cRegisterSkeleton::cRegisterSkeleton()
     : cClassRegistration((char *)"cSkeleton")

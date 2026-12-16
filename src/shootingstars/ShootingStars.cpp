@@ -5,10 +5,10 @@
 #include "MathsConstants.h"
 
 extern void operator delete(void *p);   // 0x004a41b0
-extern cRenderer *gpRenderer;            // *(cRenderer**)0x00549dfc
 
 // The render group (+0x94) is torn down through its shared teardown helper (0x004a7cc0) before being freed.
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
+#include "Renderer.h"
 
 // cShootingStars::cShootingStars(sInitShootingStars*)  (OG 0x00479060, 0x92; PS2 0x36cfe0) -- keep a copy of
 // the descriptor; the render group and the star array are made by InitialiseObject.
@@ -86,7 +86,6 @@ void cShootingStars::Render()
 // one); the object carries the oracle-attested name.
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
-extern int cRegisterShootingStars_vt;      // 0x005330e4 -- slots NOT read
 
 struct cRegisterShootingStarsReg : cClassRegistration {
     cRegisterShootingStarsReg();

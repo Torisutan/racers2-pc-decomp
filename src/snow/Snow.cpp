@@ -10,9 +10,8 @@
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0)
 #include "MathsConstants.h"
 #include "Random.h"        // cRandomWrapper::GetNonCriticalRandFloat
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
+#include "Camera.h"
 
-extern cCamera *gCurrentCamera;   // 0x00679ef0 (declared per-TU; the type varies across TUs)
 
 // PC 0x0046d7f0. A random overlay coordinate, just off either screen edge at the extremes (-0.12 to 1.08).
 // Name [inferred]; called on the flake when it restarts.
@@ -171,8 +170,6 @@ cWorldSnowManager *cRegisterWorldSnow::MakeGameObj(int type, void *pInit)
 
 // The three .rdata float constants the detail interpolation uses. Addresses read from the OG's masked
 // operands; g_one52f2d0 (= 1.0f) is the same constant already named in PoolConstants.h/BuilderCommon.h.
-extern float g_one52f2d0;   // 0x0052f2d0  (= 1.0f)
-extern float g_fifth52f6e4;     // 0x0052f6e4  high-detail slope
 
 // THE FOUR PLACEHOLDER HELPERS THAT USED TO SIT HERE WERE ALL ALREADY-NAMED FUNCTIONS, AND THREE OF THE
 // FOUR ADDRESSES ENCODED IN THEIR NAMES WERE WRONG (corrected 2026-09-03 by reading the OG call sites in
@@ -275,7 +272,6 @@ void cWorldSnowManager::InitialiseObject()
 // so it is RAISED rather than done here.
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
-extern int cRegisterWorldSnow_vt;      // 0x00532b44 -- slots NOT read
 
 struct cRegisterWorldSnowReg : cClassRegistration {
     cRegisterWorldSnowReg();

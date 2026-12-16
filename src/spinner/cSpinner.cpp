@@ -40,7 +40,6 @@ void cSpinner::ShutDownObject()
 //
 // Corroboration that this is the right class: MakeGameObj immediately after pushes 0x90, which is the
 // object size this header already records for cSpinner.
-extern int cRegisterSpinner_vt;      // 0x00536b84 -- slots NOT read
 
 inline cRegisterSpinner::cRegisterSpinner()
     : cClassRegistration((char *)"cSpinner")

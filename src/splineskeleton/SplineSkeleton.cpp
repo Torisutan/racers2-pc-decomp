@@ -164,7 +164,6 @@ int cRegisterSplineSkeleton::ConvertInitDataToNewFormat(void *data, unsigned int
 // literal the OG passes lives at 0x0054aca8 and reads exactly that, which independently confirms this whole
 // cluster's identification -- then overwrite the base vtable with cRegisterSplineSkeleton's own (0x00536aa4,
 // whose slot 1 is MakeGameObj 0x004d6a00 and slot 3 ConvertInitDataToNewFormat 0x004d6a30).
-extern int cRegisterSplineSkeleton_vt;      // 0x00536aa4
 
 inline cRegisterSplineSkeleton::cRegisterSplineSkeleton()
     : cClassRegistration((char *)"cSplineSkeleton")

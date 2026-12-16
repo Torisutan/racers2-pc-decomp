@@ -107,4 +107,8 @@ typedef char cWalkerSkeleton_seed_at_0x2e8[((unsigned)&((cWalkerSkeleton *)0)->m
 typedef char cWalkerSkeleton_feet_at_0x304[((unsigned)&((cWalkerSkeleton *)0)->m_footsteps == 0x304) ? 1 : -1];
 typedef char cWalkerSkeleton_steps_at_0x33c[((unsigned)&((cWalkerSkeleton *)0)->m_footsteps.m_steps == 0x33c) ? 1 : -1];
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cWalkerSkeleton_vt;   // 0x00531e78 primary vtable
+extern int cWalkerSkeleton_vt2;  // 0x00531e28 secondary vtable (@+0x58)
+
 #endif // WALKERSKELETON_H

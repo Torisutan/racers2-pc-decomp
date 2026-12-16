@@ -11,6 +11,7 @@
 #include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "StringConstants.h"
 
 // Sizes of the parts of a text box: its corners, the speaker's head, the text and the arrow.
 static const sPoint TextBoxCornerSize(0.0225f, 0.0299f);    // 0x0056c028
@@ -474,7 +475,6 @@ void cTextBoxManager::SetTextSpeed(float f)
 // emits `imul`/SIB-scaled forms and misaligns the whole block. UNIQUE extern name because the type --
 // and therefore the mangled symbol -- genuinely differs from that flat view.
 #include "NPC.h"   // sJibberInfo / gJibberInfo (0x005436e0, LR2.MAP `JibberInfo`, NPC.cpp)
-extern char gJibberFmt[];          // 0x00541b50  "%s%d"  (defined at src/data/StringConstants.cpp:15)
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "NPCText.h"               // g_npcTextMgr @0x00554490 -- the sound OWNER arg of the slot-17 vcall
 

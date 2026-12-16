@@ -9,6 +9,7 @@ void operator delete(void *p);                    // 0x004a41b0 (DONE in src/mem
 #include "PrimitiveBuffer.h"   // cPrimitiveBuffer::nextIndex (MakeModel index writes)
 #include "FileName.h"
 #include "MathsConstants.h"
+#include "Splines.h"
 
 // cRegisterSpline - the object-registry factory for cSpline. Its identity is measured, not guessed: the
 // name literal its ctor pushes (0x0054ab2c) reads "cSpline", and the vtable it stores (0x005369d8) has
@@ -26,7 +27,6 @@ struct cRegisterSpline : cClassRegistration {
 // cClassRegistration base ctor with the registry name "cSpline" (literal 0x0054ab2c), then overwrite the
 // base vtable with cRegisterSpline's own (0x005369d8). Same idiom, same size and byte-DONE precedent as
 // src/splineskeleton/SplineSkeleton.cpp:162-170 (cRegisterSplineSkeleton / RegisterSplineSkeleton).
-extern int cRegisterSpline_vt;                    // 0x005369d8
 
 inline cRegisterSpline::cRegisterSpline()
     : cClassRegistration((char *)"cSpline")
@@ -185,7 +185,6 @@ void cDetailLevelCtor(void *self);            // 0x004a8ec0 -- the cSplDetailLev
                                               //   spelled as a free function so it can be passed to
                                               //   ArrayConstruct. Same symbol and spelling as
                                               //   src/ai/AISystem.cpp:716 (same address).
-extern const float g_10000_535458;            // 0x00535458 = 10000.0f; declared the same way in
                                               //   src/ai/AISystem.cpp:704, defined in
                                               //   src/data/PoolConstants.cpp:187. The ROLE is
                                               //   oracle-attested: the PS2 twin stores
