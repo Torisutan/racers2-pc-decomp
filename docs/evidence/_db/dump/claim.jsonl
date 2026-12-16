@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:TerrainOcclusion.h", "lead", null, "2026-12-16T13:22:27", "2026-12-16T15:52:27"]
-["src/camera/Camera.cpp", "lead", null, "2026-12-16T13:22:38", "2026-12-16T15:52:38"]
-["src/data/SingletonPointers.cpp", "lead", null, "2026-12-16T13:22:34", "2026-12-16T15:52:34"]
-["src/object/ObjectRendering.cpp", "lead", null, "2026-12-16T13:22:42", "2026-12-16T15:52:42"]
-["src/terrainocclusion/TerrainOclusion.cpp", "lead", null, "2026-12-16T13:22:30", "2026-12-16T15:52:30"]
