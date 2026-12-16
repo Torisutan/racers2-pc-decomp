@@ -32,6 +32,13 @@ float cMobilePhysics::AccelDueToGravity = DefaultGravity;             // 0x00579
 float cMobilePhysics::PhysicsDampingConst = AccelDueToGravity / MaxPhysicsSpeed;   // 0x00579118
 float cMobilePhysics::DeltaTime = 1.0f / (float)cAtomPhysics::PhysicsFPS;   // 0x005790d4
 
+// PC 0x004a6020, PAL 0x002142f0.
+void cMobilePhysics::ChangeGravity(float g)
+{
+    AccelDueToGravity = g;
+    PhysicsDampingConst = g / MaxPhysicsSpeed;
+}
+
 // PC 0x004a6620, PAL 0x00214a80.
 int cMobilePhysics::StandardPreparePhysics()
 {
@@ -229,6 +236,23 @@ void cMobilePhysics::ResetPhysicsValues()
 {
     if (cApplication::GetApp()->IsEditor() == 0)
         MobilePhysicsGroupValue = 100;
+}
+
+// cAtomPhysics::SetPosition(const Vector&)  (PC 0x004a63b0, PAL 0x00214740). Virtual slot 8.
+void cAtomPhysics::SetPosition(const Vector &p)
+{
+    pos = p;
+    if (m_owner->m_renderObject)
+        m_owner->StoreSubFrameState(pos, quat);
+}
+
+// cAtomPhysics::SetOrientation(const Quaternion&)  (PC 0x004a63f0, PAL 0x002147a0). Virtual slot 9.
+void cAtomPhysics::SetOrientation(const Quaternion &q)
+{
+    quat = q;
+    mat = quat;
+    if (m_owner->m_renderObject)
+        m_owner->StoreSubFrameState(pos, quat);
 }
 
 // cAtomPhysics::GetSurfaceProps()  (PC 0x004a6440, PAL 0x00214810).
@@ -443,3 +467,15 @@ struct cRegisterWorldProperties : cClassRegistration {
 };
 
 cRegisterWorldProperties gRegisterWorldProperties;   // 0x00579148
+
+// cMobilePhysics::LinkToParentPhysics(cAtomPhysics*, int)  (PC 0x004a6bb0, PAL 0x002152d0).
+void cMobilePhysics::LinkToParentPhysics(cAtomPhysics *parent, int flag)
+{
+    if (flag == 0) {
+        m_relPos = *GetPosition();
+        m_relQuat = *GetQuaternion();
+        m_98 = m_physGroup;
+        m_physGroup = parent->GetPhysicsGroup();
+    }
+    m_parentPhysics = (cMobilePhysics *)parent;
+}

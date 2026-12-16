@@ -160,6 +160,68 @@ void scColl::ReleasePointContacts(const scVertex *v0, const scVertex *v1)
     }
 }
 
+// PC 0x0050ca30. Same plane walk as the header-inline form; PAL 0x0022c490.
+int scColl::FindPlaneWithPoint(const scVertex *vertex) const
+{
+    scTriangle *const *plane = planes;
+    for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+        const scTriangle &triangle = **plane;
+        if (triangle.v0 == vertex || triangle.v1 == vertex || triangle.v2 == vertex)
+            return planeCount - remaining;
+    }
+    return -1;
+}
+
+// PC 0x0050ca70, PAL 0x0022c4f0.
+int scColl::FindCoplanarPlane(const Vector &normal) const
+{
+    scTriangle *const *plane = planes;
+    for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+        const Vector &planeNormal = (*plane)->normal;
+        const float dot = planeNormal.z * normal.z + planeNormal.y * normal.y + planeNormal.x * normal.x;
+        if (dot > 0.99f)
+            return planeCount - remaining;
+    }
+    return -1;
+}
+
+// PC 0x0050cad0, PAL 0x0022c570. Walks the triangle's three vertices; for each one frees
+// its point slot and every edge slot that names it.
+void scColl::DeletePlaneLinks(const scTriangle *triangle)
+{
+    scVertex *const *vertex = triangle->vertices;
+    for (int corner = 3; corner > 0; --corner, ++vertex) {
+        int slot = -1;
+        scVertex *const *point = points;
+        for (int remaining = pointCount; remaining > 0; --remaining, ++point) {
+            if (*point == *vertex) {
+                slot = pointCount - remaining;
+                break;
+            }
+        }
+        if (slot >= 0) {
+            pointFreeLinks[slot] = pointFreeHead;
+            pointFreeHead = slot;
+            --pointCount;
+        }
+
+        slot = -1;
+        const scEdge *edge = edges;
+        for (int edgesLeft = edgeCount; edgesLeft > 0; --edgesLeft, ++edge) {
+            if (edge->v0 == *vertex || edge->v1 == *vertex) {
+                slot = edgeCount - edgesLeft;
+                break;
+            }
+        }
+        if (slot >= 0) {
+            edges[slot].nextFree0 = edgeFreeHead;
+            edges[slot].nextFree1 = edgeFreeHead;
+            edgeFreeHead = slot;
+            --edgeCount;
+        }
+    }
+}
+
 // PC0x0050b910, PAL0x0022b6a0.
 cCollisionInfo *scColl::AddPointCollision(const scVertex *vertex)
 {

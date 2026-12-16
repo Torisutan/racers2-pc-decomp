@@ -410,3 +410,16 @@ void cMobilePhysics::ZeroKineticEnergy()
     m_angMomentum = z;   // +0xb4
     m_linMomentum = z;   // +0xa8
 }
+
+// cCamera::PointAtThereFromHere(const Vector&, const Vector&, const Vector&)  (OG 0x004bb120, 0x66 bytes,
+// ret 0xc; PS2 0x00209450) -- the camera's position is set to `from`, its current quaternion is copied,
+// the copy is re-aimed with CreateLineOfSightOri (look = at, eye = from, up = up, axis 0), and the result
+// becomes the new orientation. Returns 1 (mov eax,1 / ret 0xc in the OG; PS2 twin addiu v0,zero,1).
+int cCamera::PointAtThereFromHere(const Vector &from, const Vector &at, const Vector &up)
+{
+    SetPosition(from);
+    Quaternion q = *GetQuaternion();
+    q.CreateLineOfSightOri(at, from, up, 0);
+    SetOrientation(q);
+    return 1;
+}

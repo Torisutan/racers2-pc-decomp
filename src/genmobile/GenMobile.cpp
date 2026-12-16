@@ -4,6 +4,25 @@
 #include "GenMobile.h"
 #include "MathsConstants.h"
 
+// gTheReplayChecker (PC 0x0067a090; LR2.MAP GenMobile.cpp .bss, 0x138) -- the file-scope replay checker. Its
+// load-time initializer (0x004bcdd0 -> 0x004bcde0 ctor call, 0x004bcdf0 atexit of 0x004bce00 dtor call) is
+// compiler-generated from this definition.
+cGeneralMobileReplayChecker gTheReplayChecker;
+
+// cGeneralMobileReplayChecker::cGeneralMobileReplayChecker()  (OG 0x004bcdb0, 0x1c; PS2 0x00303500)
+cGeneralMobileReplayChecker::cGeneralMobileReplayChecker()
+{
+    SetMobileReplayCheckerMode(0);
+    m_unk04 = 0;
+    m_unk10 = 0;
+}
+
+// cGeneralMobileReplayChecker::~cGeneralMobileReplayChecker()  (PS2 0x00303540) -- empty; on PC the
+// out-of-line `ret` folds with every other empty member (0x00479030).
+cGeneralMobileReplayChecker::~cGeneralMobileReplayChecker()
+{
+}
+
 // cGeneralMobile::~cGeneralMobile()  (OG 0x004bcea0, 0x30 bytes) — MI base dtor. Install cGeneralMobile's
 // own vtables (primary 0x005362b4 @+0, secondary derived 0x00536264 @+0x58), run the fade-out helper
 // (0x004aa530, this in ecx), then RESTORE the base secondary interface vtable (0x00531c3c @+0x58, shared by

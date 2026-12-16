@@ -191,15 +191,7 @@ struct scColl {
     int FindEdge(const scVertex *v0, const scVertex *v1) const; // 0x0050bef0, PAL0x0022c440
     int FindPlaneWithEdge(const scVertex *v0, const scVertex *v1) const; // 0x0050bea0, PAL0x0022c3d0
     void ReleasePointContacts(const scVertex *v0, const scVertex *v1); // PC0x0050bf30 [inferred]
-    int FindPlaneWithPoint(const scVertex *vertex) const { // 0x0050ca30, PAL0x0022c490
-        scTriangle *const *plane = planes;
-        for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
-            const scTriangle &triangle = **plane;
-            if (triangle.v0 == vertex || triangle.v1 == vertex || triangle.v2 == vertex)
-                return planeCount - remaining;
-        }
-        return -1;
-    }
+    int FindPlaneWithPoint(const scVertex *vertex) const; // 0x0050ca30, PAL0x0022c490
     cCollisionInfo *AddPointCollision(const scVertex *vertex); // PC 0x0050b910, PAL 0x0022b6a0
     // [inferred] name; PC0x0050bc30, identical stores inline in PAL AddPlaneCollision.
     void ReleaseEdge(int slot);
@@ -230,14 +222,8 @@ struct scColl {
         ReleasePointContacts(v0, v1);
         return &edgeRecords[slot];
     }
-    int FindCoplanarPlane(const Vector &normal) const { // PS2-attested, PAL0x0022c4f0
-        scTriangle *const *plane = planes;
-        for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
-            if ((*plane)->normal.Dot(normal) > 0.99f)
-                return planeCount - remaining;
-        }
-        return -1;
-    }
+    int FindCoplanarPlane(const Vector &normal) const; // 0x0050ca70, PAL0x0022c4f0
+    void DeletePlaneLinks(const scTriangle *triangle); // 0x0050cad0, PAL0x0022c570
     cCollisionInfo *AddPlaneCollision(const scTriangle *triangle) { // PAL0x0022b0b0
         if (planeCount >= 16)
             return 0;

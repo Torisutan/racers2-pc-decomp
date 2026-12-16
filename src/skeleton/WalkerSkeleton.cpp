@@ -108,3 +108,34 @@ void cWalkerSkeleton::SetForwardDirFromQuat(const Quaternion &q)
     float fz = m.m[8];
     fwd->z = fz;
 }
+
+// cWalkerSkeleton::InitialiseWalkingValues(cLegoRacer*, int)  (OG 0x004524c0, 0xe1 bytes, ret 8;
+// PS2 0x0034afd0) -- the walking state is reset to its rest values: the first-contact flag/vector stores
+// (+0x2a8, +0x2ac..+0x2b4 = (0,1,0), +0x2b8 forward = 0, +0x2c4 = (0,1,0) copied into +0x2d0, +0x2dc
+// last contact = 0), the footstep counters (+0x2f0, +0x2f4 = 1.0f, +0x2f8, +0x2fc = 0), the racer
+// (+0x2a4) and the flag argument (+0x2ec).
+void cWalkerSkeleton::InitialiseWalkingValues(struct cLegoRacer *racer, int flag)
+{
+    _unk2a8 = 0;
+    m_surfaceNormal.x = 0.0f;
+    m_surfaceNormal.y = 1.0f;
+    m_surfaceNormal.z = 0.0f;
+    m_forwardDir.x = 0.0f;
+    m_forwardDir.y = 0.0f;
+    m_forwardDir.z = 0.0f;
+    m_unk2c4.x = 0.0f;
+    m_unk2c4.y = 1.0f;
+    m_unk2c4.z = 0.0f;
+    m_unk2d0.x = m_unk2c4.x;
+    m_unk2d0.y = m_unk2c4.y;
+    m_unk2d0.z = m_unk2c4.z;
+    m_lastContact.x = 0.0f;
+    m_lastContact.y = 0.0f;
+    m_lastContact.z = 0.0f;
+    _unk2f0 = 0;
+    _unk2f4 = 1.0f;
+    _unk2f8 = 0;
+    m_footstepFx = 0;
+    m_msgTarget = racer;
+    m_flag2ec = flag;
+}

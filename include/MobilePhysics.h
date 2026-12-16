@@ -359,6 +359,7 @@ struct cMobilePhysics {
     static float AccelDueToGravity;     // 0x005790cc
     static float PhysicsDampingConst;   // 0x00579118
     static float DeltaTime;             // 0x005790d4
+    static void ChangeGravity(float g);  // 0x004a6020
     // NAME BY MAP ORDER: LR2.MAP Rigid Physics.cpp .sdata runs MobilePhysicsGroupValue, NextMobileGroup,
     // cAtomPhysics::UniqueFrameID; PC 0x00549bb0 (=100), 0x00549bb4 (=1, the ctor's ++ group counter),
     // 0x00549bb8 (UniqueFrameID, attested). Re-armed to 100 by ResetPhysicsValues.

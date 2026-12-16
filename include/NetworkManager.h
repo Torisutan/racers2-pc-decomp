@@ -38,6 +38,18 @@ struct cNetSessionView {
     virtual void __stdcall pad58();
     virtual void __stdcall pad5c();
     virtual int  __stdcall EndSession(int);                           // +0x60: calls 0x004b2352/0x004b23eb
+    virtual void __stdcall pad64();
+    virtual void __stdcall pad68();
+    virtual void __stdcall pad6c();
+    virtual void __stdcall pad70();
+    virtual void __stdcall pad74();
+    virtual void __stdcall pad78();
+    virtual void __stdcall pad7c();
+    virtual void __stdcall pad80();
+    virtual void __stdcall pad84();
+    virtual void __stdcall pad88();
+    virtual void __stdcall pad8c();
+    virtual int  __stdcall Slot90Local(int a, int b, int c);          // +0x90 [local]: CloseServer calls it with (0,0,0) (0x004b2370)
 };
 
 // [local view] player record: table at manager+0x0c, count at manager+0x14, stride 0x250 (measured
@@ -46,9 +58,11 @@ struct cNetSessionView {
 struct cNetPlayerRecord {
     int  playerIndex;                  // +0x00 scan key of FUN_004b26f0 ([rec+0] == manager+0x24)
     int  gameId;                       // +0x04 the GameID
-    char _mid[0x28 - 0x08];
+    char playerName[0x20];                  // +0x08..+0x27 name copied in by SetPlayerInfo (31 chars + NUL)
     int  activeState;                  // +0x28 active/host key (0x004b27f0 inlines a ==1 scan)
-    char _tail[0x250 - 0x2c];
+    char _gap2c[0x44 - 0x2c];
+    struct cController* controller;   // +0x44 the controller RegisterController binds to this record
+    char _tail[0x250 - 0x48];
 };
 
 // [local view] sent-message status table embedded at manager+0xc0 (packet s6): +0x00 hand-rolled
@@ -93,7 +107,7 @@ struct cNetworkManager {
     virtual void ConnectToSession(int index);                               // 11 0x004b22c0
     virtual int  CloseSession();                                            // 12 0x004b2340
     virtual int  CloseClient();                                             // 13 0x004b23e0
-    virtual void CloseServer();                                             // 14 0x004b2370
+    virtual int  CloseServer();                                             // 14 0x004b2370
     virtual void ServerIsReady(int ready);                                  // 15 0x004b14f0
     virtual int  IsServerReady();                                           // 16 0x004b1500
     virtual int  GetConnectionStatus();                                     // 17 0x004b1510

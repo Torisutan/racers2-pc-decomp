@@ -38,6 +38,8 @@
 #include "BrickBuilder.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory
 #include "Maths.h"          // Vector (cLegoBrickObject::MoveThisBrick delta) -- MoveSelectedBrick
+#include "FloatToInt.h"      // FloatToInt -- the round-to-nearest float->int the OG fistp sites use (approved helper)
+#include "PoolConstants.h"   // g_one52f2d0 (= 1.0f)
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::FindSeatPosition (0x00405cf0) -- GetCurrentChassisSeatPos
 #include "FileName.h"
 #include "File.h"            // cFile -- LoadInCarCreationData
@@ -1307,4 +1309,24 @@ void cBrickManager::LoadInCarCreationData(const sFileName &name, sBrickCreationW
     cFile file(name.name, kFileRead, 0);
     file.Read(car, sizeof(sBrickCreationWrapper), 1);
     file.CloseFile();
+}
+
+// cBrickManager::GetGridPosFromWorldPos(const Vector&, sBCDGridVector&)  (OG 0x00402770, 0xaf bytes, ret 8;
+// PS2 0x002bfb70) -- the world point is taken relative to the grid origin (gridPos, +0x534..+0x53c), each
+// axis is scaled by the reciprocal of its grid step (1.0 / gridStepXZ for X and Z, 1.0 / gridStepY for Y),
+// rounded to the nearest cell with FloatToInt, and added to the origin cell's byte coordinates (+0x540..+0x542).
+void cBrickManager::GetGridPosFromWorldPos(const Vector& pos, sBCDGridVector& out)
+{
+    Vector p = pos;
+    p.x = p.x - gridPos.x;
+    p.y = p.y - gridPos.y;
+    p.z = p.z - gridPos.z;
+    float invXZ = g_one52f2d0 / gridStepXZ;
+    float invY = g_one52f2d0 / gridStepY;
+    int cellX = FloatToInt(p.x * invXZ);
+    int cellY = FloatToInt(p.y * invY);
+    int cellZ = FloatToInt(p.z * invXZ);
+    out.x = originCell.x + cellX;
+    out.y = originCell.y + cellY;
+    out.z = originCell.z + cellZ;
 }

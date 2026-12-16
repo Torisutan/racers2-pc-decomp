@@ -106,10 +106,22 @@ typedef char cGeneralMobileFadable_size_is_0x18c[(sizeof(cGeneralMobileFadable) 
 
 // GenMobile.cpp. Replay checking is disabled in both retail builds, so the mode
 // setter folds to the empty one-argument routine on PC.
+// SIZE 0x138: LR2.MAP .bss gTheReplayChecker is 0x138 bytes, and on PC the next GenMobile.cpp object (the
+// shared 2*PI constant) starts at 0x0067a1c8 = 0x0067a090 + 0x138. Every member user except the ctor
+// (GenerateFilename, CheckMobile, Read/WriteOutOneUberChunk, ...) is dead-stripped on BOTH builds, so only
+// the two fields the ctor zeroes are touched; their names are not recoverable.
 struct cGeneralMobileReplayChecker {
+    cGeneralMobileReplayChecker();              // 0x004bcdb0 (PS2 0x00303500)
+    ~cGeneralMobileReplayChecker();             // empty; PC ICF-folds it into the 1-byte `ret` 0x00479030 (PS2 0x00303540)
     void SetMobileReplayCheckerMode(int mode); // PC 0x004ef550, PAL 0x00303590
+    char  _unk00[4];      // +0x00 untouched
+    int   m_unk04;        // +0x04 [inferred] zeroed by the ctor; no other user survives
+    char  _unk08[8];      // +0x08 untouched
+    int   m_unk10;        // +0x10 [inferred] zeroed by the ctor; no other user survives
+    char  _unk14[0x124];  // +0x14 untouched (to 0x138)
 };
-extern cGeneralMobileReplayChecker g_mobileReplayChecker; // 0x0067a090 [inferred name]
+typedef char cGeneralMobileReplayChecker_size_is_0x138[(sizeof(cGeneralMobileReplayChecker) == 0x138) ? 1 : -1];
+extern cGeneralMobileReplayChecker gTheReplayChecker; // 0x0067a090 (LR2.MAP GenMobile.cpp .bss; was g_mobileReplayChecker, guessed)
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.

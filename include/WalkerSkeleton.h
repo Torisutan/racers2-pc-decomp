@@ -65,7 +65,7 @@ struct cWalkerSkeleton : cSkeleton {
     virtual int PreparePhysics();           // secondary slot 12 -> @88@ thunk 0x0043e9e0
     cWalkerSkeleton(sInitSkeleton &init);   // 0x00452460 (PS2 __ct__15cWalkerSkeletonFR13sInitSkeleton)
     int GetObjectSize();   // 0x004524b0 (PS2 cWalkerSkeleton::GetObjectSize) -- return 0x39c
-    // 0x004524c0 (PS2 InitialiseWalkingValues__15cWalkerSkeletonFP10cLegoRaceri 0x0034afd0) [declared-only]
+    // 0x004524c0 (PS2 InitialiseWalkingValues__15cWalkerSkeletonFP10cLegoRaceri 0x0034afd0)
     void InitialiseWalkingValues(struct cLegoRacer *racer, int flag);
     void ProcessFootsteps(int leg);   // 0x00453210 (PS2 0x34bbd0)
     // 0x00452a40 (0x39; PS2 0x0034b4a0, Walker Skeleton.cpp) -- build a rotation Matrix from the
@@ -82,10 +82,14 @@ struct cWalkerSkeleton : cSkeleton {
     int            _unk2a8;         // +0x2a8
     Vector         m_surfaceNormal; // +0x2ac  (cLegoBergRacer hands out its address)
     Vector         m_forwardDir;    // +0x2b8  SetForwardDirFromQuat (3rd rotation-matrix column)
-    char           _unk2c4[0x2dc - 0x2c4];  // +0x2c4
+    Vector         m_unk2c4;        // +0x2c4 (InitialiseWalkingValues sets it to (0,1,0); name [inferred])
+    Vector         m_unk2d0;        // +0x2d0 (InitialiseWalkingValues copies m_unk2c4 into it; name [inferred])
     Vector         m_lastContact;   // +0x2dc  last ground contact (cLegoBergRacer hands out its address)
     sWalkerSeed    m_seed2e8;       // +0x2e8  ctor 1 -- carries the six ordered seed stores (see above)
-    char           _unk2ec[0x2fc - 0x2ec];  // +0x2ec
+    int            m_flag2ec;       // +0x2ec (the flag argument of InitialiseWalkingValues)
+    int            _unk2f0;         // +0x2f0
+    float          _unk2f4;         // +0x2f4 (set to 1.0f by InitialiseWalkingValues)
+    int            _unk2f8;         // +0x2f8
     int            m_footstepFx;    // +0x2fc  non-zero: footstep emitters fire
     int            _unk300;         // +0x300
     sWalkerFootsteps m_footsteps;   // +0x304..+0x39b

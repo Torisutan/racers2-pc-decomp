@@ -52,7 +52,7 @@ struct cCamera : cObject, cMobilePhysics {
     // 0x004bb120 (PS2 PointAtThereFromHere__7cCameraFRC6VectorRC6VectorRC6Vector) -- NAMED
     // 2026-08-01 from the cCarBuilderManager::UpdateCameras twin. Aim the camera: eye at `from`,
     // looking at `at`, with `up` as the roll reference.
-    void PointAtThereFromHere(const struct Vector &from, const struct Vector &at,
+    int  PointAtThereFromHere(const struct Vector &from, const struct Vector &at,
                               const struct Vector &up);
     void  InitialiseObject();                  // 0x004ba1c0  (cObject vtable slot 4)
     void  Use();                               // 0x004ba280  make current + push transform to the renderer

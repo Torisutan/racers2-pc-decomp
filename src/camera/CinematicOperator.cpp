@@ -43,6 +43,21 @@ sCinematicShot::sCinematicShot()
     targetOffset.x = 0; targetOffset.y = 0; targetOffset.z = 0; cameraSpline = 0; targetSpline = 0; camera = 0;
 }
 
+// cCinematicOperator::cCinematicOperator()  (OG 0x0045c6b0, 0x48; PS2 0x0027a110). The OG calls the
+// embedded sCinematicShot ctor 0x45c660 after the two member initialisers; the body then sets the timescale
+// and the two (0,0,1) vectors as floats.
+cCinematicOperator::cCinematicOperator()
+    : m_camera(0), _unk08(0), m_shot()
+{
+    m_timeScale = 1.0f;
+    _unkdc[0] = 0.0f;
+    _unkdc[1] = 0.0f;
+    _unkdc[2] = 1.0f;
+    _unkdc[3] = 0.0f;
+    _unkdc[4] = 0.0f;
+    _unkdc[5] = 1.0f;
+}
+
 // PS2 0x27b2e0 / PC 0x45d460 (0x1a B). Bounding radius of a physics object, or the
 // default fallback when null.
 float cCinematicOperator::GetBoundingRadius(const cAtomPhysics* p)

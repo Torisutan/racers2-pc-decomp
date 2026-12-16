@@ -15,7 +15,7 @@ validators accept it. Works for any harness (Claude, Codex, ...): enforcement is
   python tools/task.py owner  <0xADDR>                                       how to spell a global (no task needed)
   python tools/task.py list                                                  this machine's leases
 
-result.json: {"task": id, "rows": {"0x00425460": {"status": "done|floor|blocked", "label": "?Mangled@@..",
+result.json: {"task": id, "rows": {"0x00425460": {"status": "done|floor|blocked|untried", "label": "?Mangled@@..",
               "why": "floor/blocked reason"}}, "evidence": ["ps2 0x320cc0 ..."], "note": "<= 3 lines"}
 
 WHAT SUBMIT ENFORCES: only the task's write-set changed (hashes snapshotted at lease); raw ratchet; boundary
@@ -321,8 +321,8 @@ def candidates(role, tu=None):
             "WHERE f.state = 'IDENTIFIED' AND f.ps2 IS NOT NULL AND (f.golden IS NULL OR f.golden = '') "
             "AND f.size > 0 ORDER BY f.size").fetchall()
         for pc, size, ps2, name, own, src in rows:
-            if done_verdicts.get(pc):          # measured before: a floor or a near-miss is not fresh work
-                continue
+            if done_verdicts.get(pc) not in (None, '', 'REQUEUE'):   # measured/blocked before: not fresh work
+                continue                        # (lead re-opens a wrongly blocked row: match-record --verdict REQUEUE)
             s = src if (src or '').startswith('src/') else tu_src_for(c, own)
             if not s or not os.path.exists(os.path.join(ROOT, s)):
                 continue                        # needs a new TU: discoverer work, not a minimal task
@@ -450,7 +450,7 @@ def render_card(t, hblock):
         L += ['', '## CLASS (from include/)', '```'] + capped(hblock, 70, 'header ' + (class_of(t['rows'][0]['name']) or '')) + ['```']
     L += ['', '## OUTPUT', 'Write result.json, then `python tools/task.py submit %s result.json`:' % t['id'],
           '```json', json.dumps({'task': t['id'], 'rows': {('0x%08x' % r['pc']): {
-              'status': 'done|floor|blocked', 'label': '(optional obj label)', 'why': '(floor/blocked only)'}
+              'status': 'done|floor|blocked|untried', 'label': '(optional obj label)', 'why': '(floor/blocked only)'}
               for r in t['rows'][:2]}, 'evidence': ['ps2 0x... <twin>'], 'note': '<= 3 lines'}, indent=1), '```',
           'More context only if you need it: `task.py more %s asm|ps2|header <C>|owner <0x..>|callers <0x..>|'
           'doc <topic>|ghidra <0x..>` (logged).' % t['id']]
@@ -805,6 +805,8 @@ def cmd_submit(a):
         elif ok and t['role'] == 'raw':
             rc, out = py(os.path.join(HERE, 'rematch_rows.py'), pc, '--promote', '--agent', t['agent'])
             summary.append('%s %s' % (pc, 'DONE' if rc == 0 else 'promote refused'))
+        elif v.get('status') == 'untried':
+            summary.append('%s untried (stays in the queue)' % pc)   # no verdict: candidates() offers it again
         elif v.get('status') == 'blocked':
             # record it, or candidates() hands the same row straight back out (it skips any measured row)
             py(os.path.join(HERE, 'lr2.py'), 'match-record', '--pc', pc, '--verdict', 'BLOCKED', '--src', t['tu'],

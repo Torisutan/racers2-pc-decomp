@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-16 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **27.3 %** of game code bytes `########......................`  
-Byte-identical: **61.2 %** of game functions `##################............`
+Byte-identical: **27.4 %** of game code bytes `########......................`  
+Byte-identical: **61.4 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,417 (61.2 %) | 288,144 (27.3 %) |
+| Byte-identical with the original | 4,431 (61.4 %) | 289,015 (27.4 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 599 | 303,326 |
-| Not yet written | 2,109 | 443,471 |
+| Written, not yet byte-identical | 594 | 302,949 |
+| Not yet written | 2,100 | 442,977 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -73,7 +73,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/LegoBricks.cpp` | 16/17 | 76.2 % |
 | `src/builder/BuilderCommon.cpp` | 66/79 | 50.6 % |
 | `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
-| `src/camera/Camera.cpp` | 31/39 | 34.5 % |
+| `src/camera/Camera.cpp` | 32/39 | 36.5 % |
 | `src/camera/CinematicCamera.cpp` | 9/12 | 29.3 % |
 | `src/camera/CinematicOperator.cpp` | 43/52 | 49.1 % |
 | `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 9/11 | 32.0 % |
 | `src/collision/ScSphere.cpp` | 3/5 | 30.7 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 7/10 | 11.5 % |
+| `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
 | `src/control/ControlGeneric.cpp` | 18/27 | 19.9 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 24/26 | 89.4 % |
@@ -150,7 +150,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamecontrol/GameControl.cpp` | 43/48 | 54.9 % |
 | `src/gamedata/CarLockData.cpp` | 37/40 | 87.7 % |
 | `src/gamedata/GameData.cpp` | 2/2 | 100.0 % |
-| `src/genmobile/GenMobile.cpp` | 17/17 | 100.0 % |
+| `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |
 | `src/geyser/Geyser.cpp` | 15/16 | 79.2 % |
 | `src/hud/Hud.cpp` | 58/61 | 86.2 % |
@@ -192,7 +192,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 15/15 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 19/20 | 90.3 % |
-| `src/network/Network.cpp` | 14/14 | 100.0 % |
+| `src/network/Network.cpp` | 17/17 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 41/42 | 91.7 % |
 | `src/network/NetworkHelper.cpp` | 18/18 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 11/11 | 100.0 % |
@@ -217,7 +217,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/patches/Patches.cpp` | 5/5 | 100.0 % |
 | `src/pause/Pause.cpp` | 20/20 | 100.0 % |
 | `src/pause/PauseMode.cpp` | 15/15 | 100.0 % |
-| `src/physics/RigidPhysics.cpp` | 36/48 | 30.5 % |
+| `src/physics/RigidPhysics.cpp` | 40/48 | 36.7 % |
 | `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |

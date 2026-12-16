@@ -23,6 +23,10 @@
 // __stdcall (the packet inferred __cdecl from the pushed-object form, which both conventions share).
 
 #include "PS2Network.h"   // cNetworkManager (34 virtuals) + its [local view] records + NetworkManager / gpNetworkManager
+#include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
+#include <string.h>
+#pragma intrinsic(strlen)   // the OG inlines strlen as repne scasb
+#pragma intrinsic(strcpy)   // and the strlen + rep-movs copy
 
 
 // 0x004f2fd0 -- the static __stdcall adapter CloseClient registers through interface slot +0x0c.
@@ -192,5 +196,61 @@ void cNetworkManager::GetActiveGameIDs(int* ids, int& outCount)
     outCount = playerCount;
     for (int i = 0; i < playerCount; i++) {
         ids[i] = playerTable[i].gameId;
+    }
+}
+
+// cNetworkManager::SetPlayerInfo(unsigned char*)  (OG 0x004b2730, 0x52 bytes, ret 4) --
+// the local player record (GetLocalPlayerRecord, 0 stack args) and the info pointer must both be
+// non-null; an info string longer than 0x1f chars is truncated in place (info[0x1f] = 0, the
+// `mov byte ptr [edx+1Fh],al` after the first repne scas), then the string is strcpy'd into the
+// record's name at +0x08 (the second strlen + rep movs pair).
+void cNetworkManager::SetPlayerInfo(unsigned char* info)
+{
+    cNetPlayerRecord* rec = this->GetLocalPlayerRecord();
+    if (rec != 0 && info != 0) {
+        if (strlen((const char*)info) > 0x1f) {
+            info[0x1f] = 0;
+        }
+        strcpy(rec->playerName, (const char*)info);
+    }
+}
+
+// cNetworkManager::CloseServer()  (OG 0x004b2370, 0x62 bytes, ret 0) --
+// clear +0x20, then the interface's +0x90 slot with (0,0,0) (0x004b2387..0x004b2391) gates the close:
+// a nonzero result returns 0. Next the same EndSession slot +0x60 (0x004b23a7) and the RegisterCallback
+// slot +0x0c with (0, &CloseClientCallback_004f2fd0, 0) (0x004b23c1); each nonzero result returns 0.
+// Only when all three return 0 is the +0xd8 ServerIsReady flag cleared and 1 returned.
+int cNetworkManager::CloseServer()
+{
+    sessionState20 = 0;
+    if (netIface->Slot90Local(0, 0, 0) != 0) {
+        return 0;
+    }
+    if (netIface->EndSession(0) != 0) {
+        return 0;
+    }
+    if (netIface->RegisterCallback(0, CloseClientCallback_004f2fd0, 0) != 0) {
+        return 0;
+    }
+    serverIsReady = 0;
+    return 1;
+}
+
+// cNetworkManager::RegisterController(int,cController*)  (OG 0x004b2870, 0x68 bytes, ret 8) --
+// scans the player table (count at +0x14, stride 0x250) for the record whose GameID (+0x04) is the
+// index argument; on a hit the controller is stored in the record's +0x44 slot and the controller's
+// +0x178 flag is set to 0 when the index is the local player (GetLocalPlayerGameID, virtual slot
+// +0x60; 0x004b28a6) and to 1 otherwise (0x004b28b0 / 0x004b28b6). Every matching record is updated.
+void cNetworkManager::RegisterController(int index, cController* controller)
+{
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].gameId == index) {
+            playerTable[i].controller = controller;
+            if (index != this->GetLocalPlayerGameID()) {
+                controller->f178 = 1;
+            } else {
+                controller->f178 = 0;
+            }
+        }
     }
 }

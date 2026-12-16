@@ -218,9 +218,10 @@ void cLoadingScreensManager::SetOverlayPositions()
 
     pos.x = LoadingBarSizeSides.x + pos.x;
     sPoint size;
-    // y BEFORE x: measured, 90.4% against 88.5% the other way round (41h).
-    size.y = LSBarHeight();
+    // x before y: PS2 stores size.x (0x48) then size.y (0x4c). The PC OG still defers the pos.x store past the
+    // overlay[5] load and &pos push; that scheduling is not reproduced (see the match floor).
     size.x = g_pt68000001_5309bc * m_progress;
+    size.y = LSBarHeight();
     m_overlays[5]->SetPosition(pos);
     m_overlays[5]->SetSize(size);
 

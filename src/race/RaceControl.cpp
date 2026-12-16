@@ -91,7 +91,7 @@ int cRaceManager::UpdateObject(float dt)
         checkPoints->m_numLaps = laps;
         checkPoints->m_wrapLaps = wrapLaps;
         m_racer = 0;
-        g_mobileReplayChecker.SetMobileReplayCheckerMode(m_restartArg == 0 ? 1 : 2);
+        gTheReplayChecker.SetMobileReplayCheckerMode(m_restartArg == 0 ? 1 : 2);
         if (CmdLine_HasArg("/loadcontroldata")) {
             g_controlInterface->LoadControlData(0, sFileName("ControlData.dat"));
             m_restartArg = 1;
