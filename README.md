@@ -27,9 +27,9 @@ Byte-identical: **61.1 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,406 (61.1 %) | 286,874 (27.2 %) |
+| Byte-identical with the original | 4,409 (61.1 %) | 287,685 (27.2 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 603 | 304,169 |
+| Written, not yet byte-identical | 600 | 303,358 |
 | Not yet written | 2,116 | 443,898 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -153,7 +153,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 17/17 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |
 | `src/geyser/Geyser.cpp` | 15/16 | 79.2 % |
-| `src/hud/Hud.cpp` | 57/61 | 79.7 % |
+| `src/hud/Hud.cpp` | 58/61 | 86.2 % |
 | `src/hud/HudMap.cpp` | 15/17 | 10.8 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
@@ -187,7 +187,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 12/12 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 57/66 | 71.0 % |
+| `src/minifigs/Minifigs.cpp` | 58/66 | 73.8 % |
 | `src/models/Models.cpp` | 30/35 | 34.9 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 15/15 | 100.0 % |
@@ -242,7 +242,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/secondaries/Secondaries.cpp` | 53/71 | 18.1 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 8/8 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 6/6 | 100.0 % |
-| `src/selectcar/SelectCar.cpp` | 41/42 | 91.4 % |
+| `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
 | `src/selectracer/SelectRacer.cpp` | 47/47 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 7/9 | 31.9 % |
