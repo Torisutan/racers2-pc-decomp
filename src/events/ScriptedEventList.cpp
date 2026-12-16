@@ -691,7 +691,7 @@ void cEventList::DeActivate()
     cSplineLinker **linker = m_linkers;
     int n = 2;
     do {
-        (*linker)->Stop();
+        (*linker)->StopMotion();
         linker++;
         n--;
     } while (n != 0);
@@ -832,11 +832,11 @@ void cEventList::StartSplineLinker(int idx, cGeneralMobile *mobile, cSpline *spl
 {
     if (v != 0.0f) {
         m_linkerSpeed[idx] = v;
-        m_linkers[idx]->Start(
+        m_linkers[idx]->StartMotion(
             spline, mobile, a, v * m_speed);
         return;
     }
-    m_linkers[idx]->Stop();
+    m_linkers[idx]->StopMotion();
 }
 
 // cEventList::PushEvents(float, float)  (OG 0x00480210, 0x51 bytes; PS2 0x002d83f0) -- delay every event from time

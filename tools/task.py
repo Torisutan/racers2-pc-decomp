@@ -370,9 +370,10 @@ def cmd_next(a):
     import coord
     if coord.shared('x'):
         held = my_leases()
-        if len(held) >= CAP:
-            say('CAP: %d task lease(s) already held by %s (LR2_TASK_CAP=%d) -- finish or abandon one first:' % (
-                len(held), coord.whoami(), CAP))
+        tasks = {r['purpose'] for r in held}   # one task claims several files (.cpp + hdr:): count tasks
+        if len(tasks) >= CAP:
+            say('CAP: %d open task(s) already held by %s (LR2_TASK_CAP=%d) -- finish or abandon one first:' % (
+                len(tasks), coord.whoami(), CAP))
             for r in held:
                 say('  %s  %s' % (r['target'], r['purpose']))
             return 3
@@ -805,6 +806,9 @@ def cmd_submit(a):
             rc, out = py(os.path.join(HERE, 'rematch_rows.py'), pc, '--promote', '--agent', t['agent'])
             summary.append('%s %s' % (pc, 'DONE' if rc == 0 else 'promote refused'))
         elif v.get('status') == 'blocked':
+            # record it, or candidates() hands the same row straight back out (it skips any measured row)
+            py(os.path.join(HERE, 'lr2.py'), 'match-record', '--pc', pc, '--verdict', 'BLOCKED', '--src', t['tu'],
+               '--tool', 'task.py', '--reason', str(v.get('why', ''))[:200])
             summary.append('%s blocked (%s)' % (pc, str(v.get('why', ''))[:80]))
         elif t['role'] == 'match' and 'FAIL' in line:
             m = re.search(r'skel ([\d.]+)% cf ([\d.]+)%', line)
@@ -813,7 +817,10 @@ def cmd_submit(a):
                '--tool', 'task.py')
             summary.append('%s floor (%s)' % (pc, str(v.get('why') or line)[:80]))
         else:
-            summary.append('%s not recorded (%s)' % (pc, line[:80]))
+            # unmeasurable floor (no obj function etc.): record it anyway, or candidates() re-issues the row
+            py(os.path.join(HERE, 'lr2.py'), 'match-record', '--pc', pc, '--verdict', 'BLOCKED', '--src', t['tu'],
+               '--tool', 'task.py', '--reason', ('unmeasured: %s | %s' % (line, v.get('why', '')))[:200])
+            summary.append('%s blocked, unmeasured (%s)' % (pc, line[:80]))
     py(os.path.join(HERE, 'lr2db.py'), 'sync')
     more = sum(m['lines'] for m in t['more'])
     py(os.path.join(HERE, 'journal.py'), 'log', 'task %s: %s | checks %d, more %d call(s)/%d lines | %s' % (

@@ -9,6 +9,8 @@
 // cSplineLinker pointer read out of its own object at +0xa1c.
 #include "SplineLinker.h"
 #include "MathsConstants.h"
+#include "Spline.h"       // cSpline::m_length @+0x68
+#include "GenMobile.h"     // cGeneralMobile: the cMobilePhysics flags (m_immobile)
 
 // cSplineLinker::SetVelocity(float)  (OG 0x004d7260, 0xd bytes; PS2 0x2c72e0 size 0x8) -- one-line
 // setter, `ret 4` matching the single float argument LR2.MAP gives. The retail body is a raw DWORD
@@ -40,6 +42,42 @@ cSplineLinker::cSplineLinker(sInitSplineLinker *init)
         m_flags |= 0x10;
 }
 
+// cSplineLinker::UpdateObject(float)  (OG 0x004d6e30, 0x2e; PS2 0x002c6f10) -- nothing to do once the
+// stopped bit (0x80 in +0x9c) is set; otherwise step the spline by dt.
+int cSplineLinker::UpdateObject(float dt)
+{
+    if (m_flags & 0x80)
+        return 0;
+    FollowSpline(m_spline, m_mobile, dt);
+    return 1;
+}
+
+// cSplineLinker::StartMotion(cSpline*, cGeneralMobile*, int, float)  (OG 0x004d7270, 0x86; PS2 0x002c72f0)
+// -- latch the spline, mobile and speed, take the flag word from the loop argument, mark the mobile as
+// spline-driven by its immobile bit, and cache the spline's length.
+void cSplineLinker::StartMotion(cSpline *spline, cGeneralMobile *mobile, int a, float v)
+{
+    if (a)
+        m_flags = 4;
+    else
+        m_flags = 0;
+    velocity = v;
+    m_spline = spline;
+    m_mobile = mobile;
+    m_mobile->m_immobile = (m_mobile->IsMobile(0) != 0);
+    m_splineLength = m_spline->m_length;
+    m_state = 0;
+}
+
+// cSplineLinker::StopMotion()  (OG 0x004d7300, 0x21; PS2 0x002c73a0) -- free the mobile's immobile bit
+// and set the stopped bit (0x80) in the flag word.
+void cSplineLinker::StopMotion()
+{
+    if (m_mobile != 0)
+        m_mobile->m_immobile = 0;
+    m_flags = m_flags | 0x80;
+}
+
 cRegisterSplineLinker gRegisterSplineLinker;   // 0x0067bb20
 
 // cRegisterSplineLinker::MakeGameObj(int, void*)  (OG 0x004d7360, 0x25; PS2 0x002c7430) -- build a
@@ -47,4 +85,23 @@ cRegisterSplineLinker gRegisterSplineLinker;   // 0x0067bb20
 void *cRegisterSplineLinker::MakeGameObj(int version, void *initData)
 {
     return new cSplineLinker((sInitSplineLinker *)initData);
+}
+
+// cRegisterSplineLinker::ConvertInitDataToNewFormat(void*, unsigned int&, int, unsigned int)
+// (OG 0x004d7390, 0x3e; PS2 0x002c73e0) -- only version 2 converts; the converted record is 0x84 bytes
+// and the three trailing words are zeroed. Returns 1 on success, 0 otherwise.
+int cRegisterSplineLinker::ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail)
+{
+    switch (version) {
+    case 2:
+        if (avail < 0x84)
+            return 0;
+        size = 0x84;
+        sInitSplineLinker *init = (sInitSplineLinker *)data;
+        init->fa8 = 0;
+        init->fac = 0;
+        init->fb0 = 0;
+        return 1;
+    }
+    return 0;
 }

@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-16 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **27.2 %** of game code bytes `########......................`  
-Byte-identical: **61.1 %** of game functions `##################............`
+Byte-identical: **27.3 %** of game code bytes `########......................`  
+Byte-identical: **61.2 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,409 (61.1 %) | 287,685 (27.2 %) |
+| Byte-identical with the original | 4,417 (61.2 %) | 288,144 (27.3 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 600 | 303,358 |
-| Not yet written | 2,116 | 443,898 |
+| Written, not yet byte-identical | 599 | 303,326 |
+| Not yet written | 2,109 | 443,471 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -141,7 +141,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
 | `src/font/Font.cpp` | 4/6 | 23.9 % |
 | `src/fonts/Fonts.cpp` | 4/5 | 59.9 % |
-| `src/force/BaseForceObjects.cpp` | 6/8 | 51.5 % |
+| `src/force/BaseForceObjects.cpp` | 7/9 | 54.3 % |
 | `src/force/ForceObjects.cpp` | 6/7 | 53.2 % |
 | `src/force/MaterialPoint.cpp` | 7/9 | 51.3 % |
 | `src/foyer/Foyer.cpp` | 35/39 | 73.3 % |
@@ -218,7 +218,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/pause/Pause.cpp` | 20/20 | 100.0 % |
 | `src/pause/PauseMode.cpp` | 15/15 | 100.0 % |
 | `src/physics/RigidPhysics.cpp` | 36/48 | 30.5 % |
-| `src/pits/ThePits.cpp` | 18/18 | 100.0 % |
+| `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
@@ -252,11 +252,11 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 9/9 | 100.0 % |
 | `src/snow/Snow.cpp` | 14/14 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 18/71 | 14.6 % |
+| `src/sound/SoundEngine.cpp` | 19/71 | 14.9 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
-| `src/splinelinker/SplineLinker.cpp` | 7/7 | 100.0 % |
-| `src/splines/Splines.cpp` | 14/15 | 27.0 % |
+| `src/splinelinker/SplineLinker.cpp` | 9/9 | 100.0 % |
+| `src/splines/Splines.cpp` | 15/16 | 29.5 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 10/12 | 58.6 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 8/8 | 100.0 % |
 | `src/story/StoryControl.cpp` | 59/68 | 69.9 % |
@@ -271,7 +271,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/textures/Textures.cpp` | 28/31 | 58.4 % |
 | `src/tgareader/TGAReader.cpp` | 4/5 | 70.9 % |
 | `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |
-| `src/timing/Timing.cpp` | 7/10 | 57.5 % |
+| `src/timing/Timing.cpp` | 9/12 | 69.6 % |
 | `src/trigger/ScriptTrigger.cpp` | 16/19 | 72.8 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 15/15 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/17 | 52.1 % |

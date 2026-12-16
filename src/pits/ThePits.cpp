@@ -4,6 +4,8 @@
 #include "MiniFigConstants.h"
 
 #include "ThePits.h"
+#include "CollisionSystem.h"       // cCollisionInfo
+#include "LegoObjectMessages.h"    // LRMSG_HitPits @0x00576fb0
 
 // cThePits::cThePits(sInitThePits *)  (PC 0x00451b30, inlined on PAL) -- object type 9.
 // auto_inline(off) keeps it out-of-line for MakeGameObj below.
@@ -43,6 +45,20 @@ void cThePits::ShutDownObject()
     cGeneralStatic::ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
 }
 
+// cThePits::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x00451bf0, 0x38 bytes; PS2 0x002d5d00) -- of the
+// two colliding bodies, pick the one that is NOT this pit and tell it (slot 15) "PIT SURFACE CONTACT" with
+// a 0.3f impulse. Always returns 1. Same shape as cBonusVortex::PreventCollisionImpulse.
+int cThePits::PreventCollisionImpulse(cCollisionInfo *info)
+{
+    cObject *other = info->bodyA->m_owner;
+    if (this == other)
+        other = info->bodyB->m_owner;
+
+    float impulse = 0.3f;
+    other->ProcessMessage(LRMSG_HitPits, &impulse);
+    return 1;
+}
+
 // cThePits::InitialiseObject()  (OG 0x00451bb0, 0x28 bytes; PS2 0x002d5c70, vtable slot 4) — run the
 // cGeneralStatic base init, then set the "pits initialised" state flag (bit 3 @+8) if it isn't already.
 void cThePits::InitialiseObject()
@@ -67,7 +83,6 @@ void cThePits::InitialiseObject()
 // `push 0xb4` at start+0x16 / `CALL 0x004a4190`). Same shape as cRegisterGoldenBrick::MakeGameObj 0x0043b4b0,
 // plus the flag-set preamble that the GoldenBrick factory does not have.
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 void *cRegisterThePits::MakeGameObj(int version, void *initData)
 {

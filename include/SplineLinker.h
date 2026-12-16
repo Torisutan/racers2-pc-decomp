@@ -57,12 +57,15 @@ struct cSplineLinker : cObject {
     cSplineLinker(sInitSplineLinker *init);   // 0x004d6b00 (PS2 0x2c6a70)
     void SetVelocity(float v);   // 0x004d7260 [DONE base, v2 golden]
 
-    // DECLARED ONLY -- no body here, and the names are still [inferred]: the ledger rows for these two
-    // addresses carry the oracle names cSplineLinker::StartMotion (0x004d7270) and
-    // cSplineLinker::StopMotion (0x004d7300). Renaming is NOT done here (out of scope for this batch) --
-    // TODO rename, keep the ledger and the code in step in one write.
-    void Start(cSpline *spline, cGeneralMobile *mobile, int a, float v);  // 0x004d7270 [inferred]
-    void Stop();                                                          // 0x004d7300 [inferred]
+    // 0x004d6e30 (PS2 0x002c6f10) -- slot 6 override of cObject::UpdateObject. Returns 0 once the
+    // +0x9c 0x80 "stopped" bit is set, otherwise steps the spline and returns 1.
+    virtual int UpdateObject(float dt);
+    // 0x004d6e60 (PS2 0x002c6f50) -- declared only here; body not reconstructed yet.
+    void FollowSpline(cSpline *spline, cGeneralMobile *mobile, float dt);
+
+    // Oracle names (PS2 cSplineLinker::StartMotion / StopMotion, ledger rows 0x004d7270 / 0x004d7300).
+    void StartMotion(cSpline *spline, cGeneralMobile *mobile, int a, float v);  // 0x004d7270
+    void StopMotion();                                                          // 0x004d7300
 };
 
 #include "ClassRegistration.h"

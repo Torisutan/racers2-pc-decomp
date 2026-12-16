@@ -60,6 +60,7 @@ struct cPassiveForceObject {
     // `flip` negates it, as does being the SECOND contact. PS2 ApplyForce__19cPassiveForceObjectFi.
     void ApplyForce(int flip);     // 0x004cd910
     void GetWorldVelocityDiff(Vector &out); // 0x004cd8c0 (PAL 0x00212530)
+    void GetWorldPositionDiff(Vector &out); // 0x004cd870 (PS2 0x002124c0)
     // 0x004cdb00 (PS2 SetupContactPoints__19cPassiveForceObjectFP14cCollisionInfo) -- declared-only.
     void SetupContactPoints(struct cCollisionInfo *info);
 };

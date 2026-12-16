@@ -32,6 +32,7 @@ extern "C" double sin(double);
 int cOverlayManager::GetObjectSize() { return 0x24950; }
 
 
+
 extern "C" double fabs(double);
 #pragma intrinsic(fabs)
 

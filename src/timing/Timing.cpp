@@ -7,6 +7,8 @@
 
 #include "Timing.h"   // cMDTimer (this TU is its owner)
 #include "MathsConstants.h"
+#include <windows.h>
+#include <mmsystem.h>
 
 
 // THE cMDTimer VTABLE IS 0x00535c74, PROVEN FROM THE CTOR, NOT INFERRED: cMDTimer::cMDTimer opens
@@ -35,6 +37,13 @@
 __int64 cMDTimer::GetVFrame()
 {
     return 0;
+}
+
+// cMDTimer::GetTimeInMilliSeconds  (OG 0x004b2c30, 6 bytes) -- vtable slot 2.
+// The OG slot is the WINMM timeGetTime import thunk itself (`jmp [0x0052f274]`), so the body is the call.
+unsigned int cMDTimer::GetTimeInMilliSeconds()
+{
+    return timeGetTime();
 }
 
 // cMDTimer::GetCPURating  (OG FUN_004b2b60, 0x004b2b60, 4 bytes) -- vtable slot 7.
@@ -90,6 +99,20 @@ void cMDTimer::ResetTimers()
     unsigned __int64 t = ReadTSC();
     m_lastTsc = t;
     m_resetTsc = m_lastTsc;
+}
+
+// cMDTimer::GetTimeInMicroSeconds  (OG FUN_004b2c40, 0x004b2c40, 0x71 bytes) -- vtable slot 3.
+// Elapsed ticks since the ResetTimers baseline split into whole seconds (ticks / frequency) and the
+// remainder converted to microseconds (remainder * 1000000 / frequency). Two out-pointers receive them.
+int cMDTimer::GetTimeInMicroSeconds(unsigned int *pSec, unsigned int *pUsec)
+{
+    unsigned __int64 ticks = ReadTSC() - m_resetTsc;
+    unsigned __int64 secs = ticks / m_frequency;
+    unsigned __int64 rem = ticks - secs * m_frequency;
+    unsigned __int64 usec = (rem * 1000000) / m_frequency;
+    *pSec = (unsigned int)secs;
+    *pUsec = (unsigned int)usec;
+    return (int)usec;
 }
 
 // cMDTimer::GetRelativeTimeInMicroSeconds  (OG FUN_004b2cc0, 0x004b2cc0, 0x41 bytes)  [name inferred]

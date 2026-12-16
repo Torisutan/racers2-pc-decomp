@@ -25,6 +25,9 @@ struct cThePits : cGeneralStatic {
     int   GetObjectSize();   // 0x00451b60 (PS2 cThePits::GetObjectSize) -- return 0xb4
     void  InitialiseObject();           // 0x00451bb0  (slot 4) base init + set state flag bit 3 (@+8)
     void  ShutDownObject();             // 0x00451be0  (slot 7) tail-call the cGeneralStatic base teardown
+    // 0x00451bf0 (PS2 cThePits::PreventCollisionImpulse 0x002d5d00). OVERRIDE of the cAtomPhysics slot-13
+    // virtual reached through the +0x58 subobject; always returns 1 (impulse prevented).
+    int   PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x00451bf0
     // ??1 0x00451b90 + ??_G 0x00451b70 + adjustor{88} thunk 0x00451ca0, all three from this one
     // declaration. Restores both vtables (0x00531cf0 @+0, 0x00531ca0 @+0x58) then tail-jmps ~cGeneralStatic 0x004a3db0.
     virtual ~cThePits();

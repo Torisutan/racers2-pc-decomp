@@ -56,6 +56,7 @@ struct cSpline : cObject {
     // handwritten-sdd-standins open item. Both declared non-virtual, so they add no slot.
     void  RealDtor();                             // 0x004d0ee0 [declared-only; masked reloc]
     void *ScalarDeletingDtor(char flags);         // 0x004d0e70 (vtable slot 0 of 0x005369d8's class)
+    void  InitialiseObject();                     // 0x004d0e90 (PS2 0x0021a2e0) -- overrides cObject slot 4
     float CalculateSplineLength();                // 0x004d1a20 (PS2 0x0021b0f0)
     float ReCalculateSplineLength();              // 0x004d1a70 (PS2 0x0021B180)
     float CalculateCurveLength(int section, float end, float start, int cacheLength); // 0x004d1aa0 (PS2 0x0021b1d0)

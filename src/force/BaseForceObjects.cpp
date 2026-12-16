@@ -34,6 +34,18 @@ void cPassiveForceObject::SetupContactPoints(cCollisionInfo *info)
     }
 }
 
+// PC 0x004cd870, PS2 0x002124c0 (GetWorldPositionDiff__19cPassiveForceObjectFR6Vector).
+// out = position of contact 1 minus position of contact 0.
+void cPassiveForceObject::GetWorldPositionDiff(Vector &out)
+{
+    Vector other;
+    pts[0].GetWorldPos(other);
+    pts[1].GetWorldPos(out);
+    out.x -= other.x;
+    out.y -= other.y;
+    out.z -= other.z;
+}
+
 // PC 0x004cd8c0, PAL 0x00212530.
 void cPassiveForceObject::GetWorldVelocityDiff(Vector &out)
 {

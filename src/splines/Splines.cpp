@@ -65,6 +65,18 @@ void *cSpline::ScalarDeletingDtor(char flags)
     return this;
 }
 
+// cSpline::InitialiseObject()  (OG 0x004d0e90, 0x4b bytes; PS2 0x0021a2e0) -- base init, copy the spawn
+// record's sections into m_sections, then cache the total arc length.
+void cSpline::InitialiseObject()
+{
+    cObject::InitialiseObject();
+    for (int i = 0; i < m_numSections; i++)
+        m_sections[i] = ((sInitSpline *)m_objInit)->sections[i];
+    CalculateSplineLength();
+    m_unk70 = -1;
+    m_unk6c = -1;
+}
+
 // PC 0x004d15e0, PAL 0x0021ad20.
 cCubicSpline::cCubicSpline(int type, float tension)
     : m_type(type), m_tension(tension)
