@@ -340,3 +340,52 @@ struct cModel *cLegoUniqueBlocks::GetUniqueModel(int block, int rotation)
 {
     return m_blocks[block].rot[rotation].model;
 }
+
+#include "File.h"          // cFile
+#include "MemorySystem.h"
+
+// cLegoUniqueBlocks::SetUniqueBlockMask(const sFileName &, int *, int)  (OG 0x00404e70, 0x116 bytes; PS2
+// 0x002bc040) -- a text file names the bricks a place offers: flag them in the caller's table, when there is one,
+// and as belonging to the world, when that is 0..4. Returns 0 without a file name.
+int cLegoUniqueBlocks::SetUniqueBlockMask(const sFileName &file, int *masks, int world)
+{
+    if (file.name[0] == 0)
+        return 0;
+
+    cFile list(file.name, kFileRead, 0);
+    int   size = list.Size();
+    char *buf  = (char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(size + 0x40, "temp buffer for Unique Blocks mask");
+    list.Read(buf, size, 1);
+    list.CloseFile();
+
+    char *p   = buf;
+    char *end = buf + size - 1;
+    *end = 0;
+
+    sUniqueBlockDataFromUBFile line;
+    int done;
+    do {
+        done = ParseUniqueBricksLine(p, end, &line, 1);
+        if (line.name[0] != 0) {
+            int id = GetUniqueIDFromName(line.name);
+            if (id > -1) {
+                if (masks != 0)
+                    masks[id] |= 0xf;
+                if (world >= 0 && world < 5)
+                    m_blocks[id].worldMask |= 1 << world;
+            }
+        }
+    } while (done == 0);
+
+    cMemorySystem::GetMemorySys()->FreeMemory(buf);
+    return 1;
+}
+
+// cLegoUniqueBlocks::SetWorldMask(int, const sFileName &, const sFileName &, const sFileName &)  (OG 0x00404f90,
+// 0x38 bytes; PS2 0x002bc1d0)
+void cLegoUniqueBlocks::SetWorldMask(int world, const sFileName &file1, const sFileName &file2, const sFileName &file3)
+{
+    SetUniqueBlockMask(file1, 0, world);
+    SetUniqueBlockMask(file2, 0, world);
+    SetUniqueBlockMask(file3, 0, world);
+}

@@ -57,6 +57,7 @@ struct cBrickCollisionData {
     unsigned char         *m_voxels[0x200];      // +0x80c
     cBrickCollisionData(cLegoUniqueBlocks *owner);   // 0x004034e0 (PS2 cBrickCollisionData 0x002d3670)
     ~cBrickCollisionData();     // 0x00403510
+    void ReadBrickCollisionData();   // 0x004035d0 (PS2 ReadBrickCollisionData__19cBrickCollisionDataFv)
     static void RotateGridCoords(const sBCDGridVector &dims, sBCDGridVector &out,
                                  const sBCDGridVector &in, int ori);   // 0x00403530 (PS2 0x002d3720; static, __cdecl)
     int GetVoxelFlags(int block, int rot, const sBCDGridVector &pos);   // 0x004036d0 (PS2 0x002d3930)
@@ -135,7 +136,8 @@ extern char gUBDirName[];              // 0x00553948
 // +0x2a4 seat delta at the same strides). Names [inferred].
 struct sUniqueBlockRotation {        // 0x28, four per record (one per 90-degree orientation)
     struct cModel *model;           // +0x00  GetUniqueModel
-    char   _unk04[0x1c - 0x04];
+    Vector boundsMin;               // +0x04  CalcCarBounds, relative to the brick [inferred]
+    Vector boundsMax;               // +0x10  [inferred]
     Vector seatOffset;              // +0x1c  FindSeatPosition seat delta [inferred]
 };
 struct sUniqueBlockRecord {
@@ -189,6 +191,9 @@ public:
     int   GetBrickOriIndex(int idx);    // 0x00404960
     float GetBrickOffset(int idx);      // 0x004049a0
     int   GetWorldMask(int idx);        // 0x004049e0
+    // 0x00404e70 (PS2 0x002bc040), 0x00404f90 (PS2 0x002bc1d0)
+    int   SetUniqueBlockMask(const sFileName &file, int *masks, int world);
+    void  SetWorldMask(int world, const sFileName &file1, const sFileName &file2, const sFileName &file3);
     char* GetName(int idx, int& outType); // 0x00404830  writes type, returns name ptr (record+0x200)
     int   GetUniqueIDFromName(const char* name); // 0x00404870  linear strcmp -> index or -1
     // 0x00404300 (vtable slot 4; PS2 InitialiseObject__17cLegoUniqueBlocksFv 0x2c1dd0) -- read the

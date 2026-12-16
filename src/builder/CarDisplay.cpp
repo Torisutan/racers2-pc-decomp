@@ -80,3 +80,13 @@ void cCarDisplay::DestroyCar()
     m_numBricks = 0;
     m_car = 0;
 }
+
+// cCarDisplay::SetNewCar(sBrickCreationWrapper *, const Vector &, const Quaternion &, int)  (OG 0x0046a8e0, 0x33
+// bytes; PS2 0x00321f00) -- replace the displayed car.
+void cCarDisplay::SetNewCar(sBrickCreationWrapper *car, const Vector &pos, const Quaternion &rot, int flag)
+{
+    if (m_numBricks > 0)
+        DestroyCar();
+    BuildCar(car, pos, rot, flag);
+    m_car = car;
+}

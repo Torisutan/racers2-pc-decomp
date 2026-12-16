@@ -221,6 +221,12 @@ struct cLegoMiniFig : cObject {
     Vector     hitPos;                  // +0x18c written by cLegoSkeleton::CollisionEffectCallBack
                                         // 0x198 = sizeof (GetObjectSize)
     cLegoMiniFig(sInitLegoMiniFig &init);   // 0x0044f450 (PS2 __ct__12cLegoMiniFigFR16sInitLegoMiniFig)
+    // Inlined into the four cActorFactory creators of minifig actors; name [inferred].
+    void SetStartPosition(const Vector &pos, const Quaternion &orient)
+    {
+        startPos = pos;
+        startOrient = orient;
+    }
     void ChangeMiniFigMode(int mode);   // 0x0044f6e0 (thiscall)
     void ForceMinifigPosition(const Vector &pos);   // 0x0044f7c0 (PS2 ForceMinifigPosition 0x0028ef40)
     void DoSeatPositionThing(Vector *pos);          // 0x0044f820 [declared-only] (PS2 0x0028efc0)

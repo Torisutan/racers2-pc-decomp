@@ -33,11 +33,11 @@ cAnimPlayer::cAnimPlayer(int count)
     m_entry = 0;
     m_frameCount = count;
     m_speed = 0;
-    m_time = 0;
-    m_vec24 = Vector(0.0f, 0.0f, 0.0f);
+    m_frame.time = 0;
+    m_frame.rootMove = Vector(0.0f, 0.0f, 0.0f);
     // PS2 0x2d1860 sizes the block from the MEMBER (re-read), not the argument.
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    m_frameQuats = ms->GetMemoryHigh(m_frameCount << 4, "Frame Quat space for animplayer");
+    m_frame.quats = (Quaternion *)ms->GetMemoryHigh(m_frameCount << 4, "Frame Quat space for animplayer");
 }
 // cAnimPlayer::~cAnimPlayer()  (OG 0x004f68a0) -- hand the player's frame/quat block back to the memory
 // system. That block is the one this class's ctor allocates via GetMemoryHigh (see the TODO above), so
@@ -55,13 +55,13 @@ cAnimPlayer::~cAnimPlayer()
     // the OG calls first and then reads through a saved ESI, which is what the `push esi / mov esi,ecx`
     // prologue exists for.
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    ms->FreeMemory(m_frameQuats);
+    ms->FreeMemory(m_frame.quats);
 }
 
 // cAnimPlayer::ResetAnim()  (OG FUN_004f6dc0, 8B)
 void cAnimPlayer::ResetAnim()
 {
-    m_time = 0;
+    m_frame.time = 0;
 }
 
 // cAnimPlayer::Activate(sAnimLoaderEntry*, float, float)  (OG FUN_004f68c0, 37B)
@@ -71,6 +71,6 @@ void cAnimPlayer::Activate(sAnimSlot *entry, float speed, float blend)
     m_entry = entry;
     m_speed = speed;
     m_blend = blend;
-    m_time = 0;
+    m_frame.time = 0;
     m_active = 1;
 }

@@ -296,3 +296,47 @@ void cLegoBrickObject::Deactivate()
     }
     DeselectBrick();
 }
+
+// How long the placement preview takes to fall into place, in seconds. Name [inferred].
+static const float WireframeFallTime = 0.3f;   // 0x0052f314
+
+// cLegoBrickObject::StartFadingWireframeEffect(const Vector &, const Vector &, int)  (OG 0x00403e00, 0x96 bytes;
+// PS2 0x002c1820)
+void cLegoBrickObject::StartFadingWireframeEffect(const Vector &from, const Vector &to, int snapped)
+{
+    m_stateFlags |= 0x100;
+    m_wireframeStart = from;
+    m_wireframeStart.y += m_wireframePos.y;
+    m_wireframeY = m_wireframeStart.y;
+    m_wireframeTargetY = to.y + m_wireframePos.y;
+    m_wireframeFlag = snapped;
+    m_wireframeCount = -1;
+    m_wireframeTime = WireframeFallTime;
+    m_wireframeRate = (m_wireframeTargetY - m_wireframeY) * (1.0f / WireframeFallTime);
+}
+
+// cLegoBrickObject::SetNewWireframeEffectPos(const Vector &, const Vector &, int)  (OG 0x00403ea0, 0xe8 bytes; PS2
+// 0x002c18b0) -- retarget the running effect; near its end it starts over, the other way round.
+void cLegoBrickObject::SetNewWireframeEffectPos(const Vector &from, const Vector &to, int snapped)
+{
+    float rate;
+
+    m_wireframeStart = from;
+    float startY = m_wireframeStart.y + m_wireframePos.y;
+    m_wireframeStart.y = startY;
+    m_wireframeTargetY = to.y + m_wireframePos.y;
+    m_wireframeFlag = snapped;
+    if (m_wireframeTime > WireframeFallTime * 0.1f) {
+        rate = 1.0f / m_wireframeTime;
+    } else {
+        m_wireframeTime = WireframeFallTime;
+        rate = 1.0f / WireframeFallTime;
+        m_wireframeCount--;
+        if (m_wireframeCount < -1)
+            m_wireframeCount = 1;
+    }
+    if (m_wireframeCount == 1)
+        m_wireframeRate = (startY - m_wireframeY) * rate;
+    else
+        m_wireframeRate = (m_wireframeTargetY - m_wireframeY) * rate;
+}

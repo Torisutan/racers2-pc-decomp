@@ -200,3 +200,18 @@ int cSkeleton::PreparePhysics()
         return StandardPreparePhysics();
     return 0;
 }
+
+// cRegisterSkeleton::ConvertInitDataToNewFormat(void *, unsigned int &, int, unsigned int)  (OG 0x004c2dc0, 0x37
+// bytes; PS2 0x00220b80) -- version 0 records were 8 bytes longer; drop the tail.
+int cRegisterSkeleton::ConvertInitDataToNewFormat(void *, unsigned int &size, int version, unsigned int)
+{
+    if (version == 0) {
+        if (size == sizeof(sInitSkeleton) + 8) {
+            size = sizeof(sInitSkeleton);
+            return 1;
+        }
+        if (size == sizeof(sInitSkeleton))
+            return 1;
+    }
+    return 0;
+}

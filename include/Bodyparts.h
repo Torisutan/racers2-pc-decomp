@@ -13,6 +13,7 @@
 // record: +0x80 = flags/textureId ; +0x84 = model (heads). All strides 0x84 (torso/legs/face) or 0x88 (heads).
 
 #include "Object.h"   // cObject base (sizeof 0x58)
+#include "FileName.h" // sFileName
 
 struct cModel;
 
@@ -23,12 +24,12 @@ struct cModel;
 // the 0x84 records' +0x80 handle, and for a head record with flag bit 1 (value 2) it deletes the +0x84
 // cModel, zeroes it and clears the bit.
 struct sBodypartTexture {
-    char  m_name[0x80];     // +0x00
+    sFileName m_name;       // +0x00  (GetSmallerName takes it as a sFileName&)
     int   m_texture;        // +0x80  cRenderer texture handle (CacheX loads/unloads it)
 };
 struct sBodypartHead {
-    char    m_name[0x80];   // +0x00
-    unsigned m_flags;       // +0x80  bit 1 (2) = m_model loaded
+    sFileName m_name;       // +0x00
+    unsigned m_flags;       // +0x80  bit 0 (1) = cache the model, bit 1 (2) = m_model loaded
     cModel *m_model;        // +0x84
 };
 typedef char _chk_sBodypartTexture[(sizeof(sBodypartTexture) == 0x84) ? 1 : -1];
@@ -54,13 +55,13 @@ public:
     int               m_numFaceRows;   // +0x470
     int               m_facesPerRow;   // +0x474  row stride of m_faces (index = row * this + col)
     sBodypartTexture *m_faces;         // +0x478
-    int               _unk47c;         // +0x47c  (probably the variant-1 count) TODO
+    int               m_numHeads1;     // +0x47c  (GetHeadID loops over it)
     sBodypartHead    *m_heads1;        // +0x480  variant-1 heads
-    int               _unk484;         // +0x484  TODO
+    int               m_numTorsos1;    // +0x484  (GetTorsoID loops over it)
     sBodypartTexture *m_torsos1;       // +0x488  variant-1 torsos
-    int               _unk48c;         // +0x48c  TODO
+    int               m_numHeads2;     // +0x48c
     sBodypartHead    *m_heads2;        // +0x490  variant-2 heads
-    int               _unk494;         // +0x494  TODO
+    int               m_numTorsos2;    // +0x494
     sBodypartTexture *m_torsos2;       // +0x498  variant-2 torsos (object size 0x49c = GetObjectSize)
 
     virtual ~cBodypartManager();                // slot  0 (PS2 0x0028dbd0; PC folded into cObject's ??_G 0x004534e0)
@@ -73,6 +74,8 @@ public:
     int GetTorsoTextureID(int a, int variant);  // 0x0044d8c0
     int GetLegTextureID(int i);                  // 0x0044d920
     int GetFaceTextureID(int a, int b);          // 0x0044d940
+    void CacheHeads();                           // 0x0044d970 [inferred name; PS2 inlines it]
+    void TrashHeads();                           // 0x0044d9e0 [inferred name; PS2 inlines it]
     cModel *GetHeadModel(int i);                 // 0x0044da70  (PS2 deletes it as a cModel)
     void CacheFace(int set, int slot, int expr); // 0x0044e190 [DONE base] (called cross-TU by cGameManager)
     // Attested siblings (ps2_query cBodypartManager, owner Minifig Bodyparts.cpp) that a per-TU view in
@@ -86,6 +89,9 @@ public:
     int GetHeadID(char *name, int &out);         // 0x0044db00 (PS2 0x0028d010)
     int GetTorsoID(char *name, int &out);        // 0x0044dcf0 (PS2 0x0028d380)
     int GetLegsID(char *name);                   // 0x0044dec0 (PS2 0x0028d4b0)
+    void GetCharacterInfo(char *name, struct sCharacterInfo &info);   // 0x0044df70 (PS2 0x0028d400)
+    void CacheAllTheThingsThatNeedCaching();     // 0x0044e210 (PS2 0x0028d7b0)
+    void TrashAllTheThingsThatNeedTrashing();    // 0x0044e290 (PS2 0x0028d9e0)
 };
 
 // The 0x00554494 singleton. Three names described it before convergence: a `cPartManager *` view whose
@@ -94,6 +100,8 @@ public:
 // `cMiniFigBodypartCache *` cache view; and a correctly-typed `cBodypartManager *` DAT_ marker.
 // LR2.MAP attests parameters only, never return types, so the `int` returns above are inferred -- the
 // Pick* callers use the value as an opaque part handle.
+void GetSmallerName(char *out, sFileName &file);   // 0x0044daa0 (PS2 GetSmallerName__FPcR9sFileName 0x0028ce70)
+
 typedef char _chk_cBodypartManager_faces[((unsigned)&((cBodypartManager *)0)->m_faces == 0x478) ? 1 : -1];
 typedef char _chk_cBodypartManager_size[(sizeof(cBodypartManager) == 0x49c) ? 1 : -1];
 // gBodypartMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)

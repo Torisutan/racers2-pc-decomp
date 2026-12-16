@@ -74,6 +74,7 @@ struct cCharacterBuilderManager {
     ~cCharacterBuilderManager();
     void Begin(int a);      // 0x004644d0  enter the character builder (PS2 Begin__24cCharacterBuilderManagerFi
                             //             @0x2714b0; PC body uses the +0x274c..+0x27ac field band)
+    void Destroy();         // 0x004647c0 (PS2 Destroy__24cCharacterBuilderManagerFv)
     void ReturnMiniFig();   // 0x00464a60  return borrowed minifig (@+0x271c/+0x2720)
     void ReturnCamera();    // 0x00464d30  return borrowed 3D camera (@+0x2724/+0x2728)
     void SetUpCamera();     // 0x00464c20 (PS2 SetUpCamera__24cCharacterBuilderManagerFv @0x271d90)
@@ -89,6 +90,7 @@ struct cCharacterBuilderManager {
                             //   borrow a minifig, map saved part choices onto the 4 menu tiers
                             //   borrow the 3D camera, set its viewport/FOV, aim it at the minifig
     void ReturnLights();    // 0x00464bb0  return 2 directional lights (@+0x2740 down) + ambient (@+0x272c/+0x2730)
+    int  SelectBodyPart(sScrollingMenuItem &item);   // 0x00465240 (PS2 Fr18sScrollingMenuItem)
     void InitScrollingState(int a, float b);  // 0x00465210  seed the part-scroll animation state fields
     void ApplyBodyPart(struct sScrollingMenuItem &item);  // 0x004653b0 (PS2 ApplyBodyPart__24cCharacterBuilderManagerFR18sScrollingMenuItem @0x272860)
     void End();             // 0x00464700 (PS2 0x00271710)

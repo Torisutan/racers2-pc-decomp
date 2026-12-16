@@ -6,6 +6,7 @@
 #include "Lighting.h"   // cLight::SwitchLight 0x004bed30 plus cAmbientLight/cDirectionalLight::SetLightInfo (all PS2-attested)
 #include "MiniFigConstants.h"
 #include "RGBA.h"
+#include "FloatToInt.h"
 // ----------------------------------------------------------------------------------------------
 // DATA OWNED BY THE `Car Builder.cpp` COMPILAND (LR2.MAP names all eight below in that TU). No src file
 // exists for Car Builder.cpp yet -- cCarBuilderManager methods from BOTH Car Builder.cpp and
@@ -110,12 +111,19 @@ sWheelData::sWheelData()
 // Car heading slider: right end of its travel, and the limit just short of it. Names [inferred].
 const float CarHeadingRight = 0.9f;                              // 0x00532908
 static const float CarHeadingLimit = CarHeadingRight - 0.05f;    // 0x00571480
-// The car's picture in the bricks list: width, top and left edge. The text stands at its right-hand edge.
-// Names [inferred].
-static const float CarBuilder3DWidth = 0.615f;                   // 0x005327c0
+// The two camera windows in fractions of the screen: the top-down view of the car and the 3D view beside it. The
+// text stands at the right-hand edge of the 3D window. Names [inferred].
+static const float CarBuilderTopDownLeft = 0.015f;               // 0x005327b0
+static const float CarBuilderTopDownTop = 0.315f;                // 0x005327b4
+static const float CarBuilderTopDownWidth = 0.585f;              // 0x005327b8
+static const float CarBuilderTopDownHeight = 0.5f;               // 0x005327bc
+static const float CarBuilder3DLeft = 0.615f;                    // 0x005327c0
 static const float CarBuilder3DTop = 0.36f;                      // 0x005327c4
-static const float CarBuilder3DLeft = 0.365f;                    // 0x005327c8
-static const sPoint CarBuilderString3DPos(CarBuilder3DWidth + CarBuilder3DLeft, CarBuilder3DTop - 0.08f);   // 0x005715e0
+static const float CarBuilder3DWidth = 0.365f;                   // 0x005327c8
+static const float CarBuilder3DHeight = 0.455f;                  // 0x005327cc
+static const float CarBuilderTopDownFov = 15.0f;                 // 0x0053291c
+static const float CarBuilder3DFov = 15.0f;                      // 0x00532920
+static const sPoint CarBuilderString3DPos(CarBuilder3DLeft + CarBuilder3DWidth, CarBuilder3DTop - 0.08f);   // 0x005715e0
 static const sPoint CarBuilderStringBricksLeftPos(0.08f, 0.845f);  // 0x00571608
 
 Vector NowhereVec(10000.0f, 10000.0f, 10000.0f);           // 0x005715f8  <- stub 0x004674c0
@@ -861,4 +869,49 @@ void cCarBuilderManager::UpdateCameras(float dt)
     m_cameras[1]->PointAtThereFromHere(orbit, target, ThreeDCameraUp);
 
     m_orbitAngle = dt * m_orbitRate + m_orbitAngle;
+}
+
+// cCarBuilderManager::~cCarBuilderManager()  (OG 0x00467b80, 0x1b bytes; PS2 0x0026d340)
+cCarBuilderManager::~cCarBuilderManager()
+{
+}
+
+// cCarBuilderManager::Destroy()  (OG 0x00468ee0, 0x5f bytes; PS2 0x0026ee40)
+void cCarBuilderManager::Destroy()
+{
+    gpRenderer->UnloadTexture(m_iconTexture, 1);
+    m_menu.Destroy();
+    m_overlays.Destroy();
+    m_carDisplay->ShutDown();
+    delete m_carDisplay;
+    m_brickMgr->ShutDownObject();
+    delete m_brickMgr;
+    FreeWheelModels();
+}
+
+// cCarBuilderManager::SetUpCameras()  (OG 0x00469aa0, 0x16b bytes; PS2 0x0026ffc0) -- borrow the top-down and the 3D
+// camera and give each its window.
+void cCarBuilderManager::SetUpCameras()
+{
+    for (int i = 0; i < 2; i++)
+        m_cameraSlot[i] = gTheGameManager.m_secondaryMgr->GetCamera3D(m_cameras[i]);
+
+    float w = (float)g_screenSize->w;
+    float h = (float)g_screenSize->h;
+
+    cCamera *cam = m_cameras[0];
+    cam->SetDimensions(cRect(FloatToInt(CarBuilderTopDownLeft * w), FloatToInt(CarBuilderTopDownTop * h),
+                             FloatToInt(CarBuilderTopDownWidth * w), FloatToInt(CarBuilderTopDownHeight * h)));
+    cam->SetFov(CarBuilderTopDownFov);
+    cam->SetCameraActive();
+
+    cam = m_cameras[1];
+    cam->SetDimensions(cRect(FloatToInt(CarBuilder3DLeft * w), FloatToInt(CarBuilder3DTop * h),
+                             FloatToInt(CarBuilder3DWidth * w), FloatToInt(CarBuilder3DHeight * h)));
+    cam->SetFov(CarBuilder3DFov);
+    cam->SetCameraActive();
+
+    m_orbitAngle = 0.0f;
+    m_orbitRate = ThreeDCameraTurnRate;
+    UpdateCameras(0.0f);
 }

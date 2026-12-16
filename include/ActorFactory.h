@@ -12,6 +12,8 @@ struct sInitLegoMiniFig;   // oracle-ATTESTED type (LR2.MAP:1237 __ct__16sInitLe
                                         // (included above); the New* fill its head/face/torso/legs part ids.
 extern sInitLegoMiniFig g_sparkyInit;      // 0x00572780  [name: LR2.MAP `InitSparky`, Actor Factory.cpp]
 extern sInitLegoMiniFig g_rocketRacerInit;   // 0x00572a60: the Rocket-Racer spawn descriptor, an Actor Factory.cpp static
+extern sInitLegoMiniFig g_sanisterInit;      // 0x005727e8  [inferred, after InitSparky]
+extern sInitLegoMiniFig g_alienQueenInit;    // 0x00572ac8  [inferred, after InitSparky]
 struct cSkeleton;   // impl-0047c090: NewActor returns the actor model (stored into cScriptActor+0x00,
                     // the same slot SetSkeleton writes). [inferred] return type -- TODO.
 extern sInitSkeleton g_bergInit;   // 0x00572850 (the Berg actor's spawn descriptor)
@@ -36,6 +38,7 @@ struct cActorFactory {
     cLegoMiniFig *m_sanister;        // +0x28  NewSanister
     int           m_sanisterRefs;    // +0x2c
 
+    cActorFactory();                   // 0x0047b5e0 (PS2 __ct__13cActorFactoryFv @0x344f00)
     static cActorFactory *Instance();   // 0x0047b590 (PS2 Instance__13cActorFactory 0x344e60) — local-static singleton
     cSkeleton *NewBerg();              // 0x0047bdf0 (PS2 NewBerg__13cActorFactoryFv) — lazily create + refcount
     cSkeleton *NewBossMech();          // 0x0047b8f0 (PS2 NewBossMech__13cActorFactoryFv @0x345320)
@@ -55,6 +58,8 @@ struct cActorFactory {
     cSkeleton *NewRocketRacer();        // 0x0047bae0 (PS2 NewRocketRacer__13cActorFactoryFv @0x3454f0) -- caches pair 3
                                         // (this+0x18/+0x1c). Returns the actor's MODEL at actor+0x64, NOT the actor; the
                                         // `cSkeleton *` spelling is a byte+header inference [inferred], TODO oracle.
+    cSkeleton *NewAlienQueen();         // 0x0047b990 (PS2 NewAlienQueen__13cActorFactoryFv @0x3453e0)
+    cSkeleton *NewSanister();           // 0x0047be70 (PS2 NewSanister__13cActorFactoryFv @0x3456b0)
     cSkeleton *NewActor(int actorId);   // 0x0047b610 (PS2 NewActor__13cActorFactoryFi @0x344f40) --
                                         // dispatches on (actorId-1) over six creators 0x0047b7d0..
                                         // 0x0047be70, 0 for an out-of-range id; `ret 4`

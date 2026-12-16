@@ -5,7 +5,7 @@
 #define ANIMMASTER_H
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
-#include "Maths.h"    // Vector (cAnimPlayer::m_vec24)
+#include "Maths.h"    // Vector, Quaternion (sAnimFrame)
 
 // An animation slot/element. cAnimMaster holds a pointer array to these @+0x90 (indexed [i]). Only the
 // fields these accessors touch are mapped: +0x00 cleared by StopAnim; +0x0c / +0x10 hold the "manual"
@@ -19,6 +19,16 @@
 // members against THIS struct (its former .cpp-local duplicate is gone). +0x0c/+0x10 are real floats:
 // LR2.MAP attests SetManualParameters(int,float,float,float), SetManualSpeed(int,float),
 // SetAnimBlend(float,int) and Activate(sAnimLoaderEntry*,float,float).
+// One sampled pose: the root's two vectors and one rotation per bone. cAnimPlayer and cAnimMaster each hold one
+// and BlendTwoFrames mixes two of them. Type name from LR2.MAP (BlendTwoFrames__11cAnimMasterFR10sAnimFrameR10
+// sAnimFramefi); field names [inferred].
+struct sAnimFrame {
+    float       time;       // +0x00  play position
+    Vector      rootPos;    // +0x04  -> cSkeleton::m_rootPos
+    Vector      rootMove;   // +0x10  -> cSkeleton::m_rootMove
+    Quaternion *quats;      // +0x1c  one per bone
+};
+
 struct sAnimSlot;   // AnimHandler.h -- PS2 sAnimLoaderEntry, the handler table entry Activate is handed
 struct cAnimPlayer {
     cAnimPlayer(int count);                                 // 0x004f6840  (PS2 0x2D1860)
@@ -31,11 +41,8 @@ struct cAnimPlayer {
     int        m_frameCount;  // +0x08  ctor arg (sizes the +0x30 block: count << 4)
     float      m_speed;       // +0x0c  Activate arg 2 / SetManualParameters x / SetManualSpeed
     float      m_blend;       // +0x10  Activate arg 3 / SetManualParameters y / SetAnimBlend / GetAnimBlend
-    float      m_time;        // +0x14  play position; Activate/ResetAnim zero it, WalkerSkeleton reads it
-    int        _unk18[3];     // +0x18..+0x23  not touched by any reconstructed body (TODO)
-    Vector     m_vec24;       // +0x24  [inferred name] ctor assigns a zeroed Vector temporary (OG builds 12 zero
-                              //        bytes on the stack beside the three member stores); meaning unattested
-    void      *m_frameQuats;  // +0x30  "Frame Quat space for animplayer" (GetMemoryHigh(count << 4))
+    sAnimFrame m_frame;       // +0x14  Activate/ResetAnim zero its time, WalkerSkeleton reads it; quats is the
+                              //        "Frame Quat space for animplayer" block (GetMemoryHigh(count << 4))
 };
 typedef char _chk_cAnimPlayer_size[(sizeof(cAnimPlayer) == 0x34) ? 1 : -1];
 
@@ -59,13 +66,12 @@ struct cSkeleton;
 // not this-in-ecx), so model it as a free function to emit a bare `call`. Declared-only, reloc-masked.
 extern void AnimMaster_FreeHandler();   // 0x004f6410
 
-// LAYOUT (2026-11-27, from the PC ctor 0x004c51b0, Helper4c53a0 0x004c53a0 and every body in this TU):
+// LAYOUT (2026-11-27, from the PC ctor 0x004c51b0, SetupAllAnimsInSkeleton 0x004c53a0 and every body in this TU):
 // cObject base 0x58 (Object.h), then the members below; total 0x1ac = GetObjectSize, asserted after.
 struct cAnimMaster : cObject {
     int           _unk58;           // +0x058  not touched by any reconstructed body (TODO)
     cSkeleton    *m_owner;          // +0x05c  ctor arg; owner+0x1e4 = this
-    int           _unk60[7];        // +0x060..+0x07b  not touched by any reconstructed body (TODO)
-    void         *m_qspace;         // +0x07c  "QSpace for anim master" block (m_animBufSize << 4)
+    sAnimFrame    m_frame;          // +0x060  BlendTwoFrames' output; quats = the "QSpace for anim master" block
     int           m_animBufSize;    // +0x080  copied from owner+0x190, handed to every player ctor
     int           m_mode;           // +0x084  state: UpdateObject runs only in 1/2 (ScriptActor sets 1)
     int           m_runState;       // +0x088  1 once Helper4c5b50 has bound RUN_LOOP
@@ -79,13 +85,14 @@ struct cAnimMaster : cObject {
     cAnimHandler *m_handler;        // +0x0a0  cAnimHandler::GetHandler()
     int           m_numAnims;       // +0x0a4  valid entries of m_animIds
     int           m_animIds[0x40];  // +0x0a8  handler slot index per loaded anim
-    unsigned char *m_animData;      // +0x1a8  ctor arg 2; Helper4c53a0 loads from file when 0, then clears it
+    unsigned char *m_animData;      // +0x1a8  ctor arg 2; SetupAllAnimsInSkeleton loads from file when 0, then clears it
 
 
     void  InitialiseObject();           // 0x004c5230 (PS2 InitialiseObject__11cAnimMasterFv, slot 4)
     void  ShutDownObject();              // 0x004c52e0 (slot 7) free anims/handler + delete 4 players + free @+0x7c + base
     void  FreeAllAnims();                // 0x004c5530 [DONE base] release each active anim via the handler @+0xa0
-    void  Helper4c53a0();                // 0x004c53a0 (declared-only, thiscall)
+    cAnimMaster(cSkeleton *owner, unsigned char *animData);   // 0x004c51b0 (PS2 __ct__11cAnimMasterFP9cSkeletonPUc)
+    void  SetupAllAnimsInSkeleton();     // 0x004c53a0 (PS2 SetupAllAnimsInSkeleton__11cAnimMasterFv) [declared-only]
     void  Helper4c54f0();                // 0x004c54f0 (declared-only, thiscall)
     int   GetObjectSize();   // 0x004c51f0 (PS2 cAnimMaster::GetObjectSize) -- return 0x1ac
     virtual ~cAnimMaster();              // 0x004c5220 (vtable 0x536604 + tail-jmp to ~cObject 0x4a2ed0); its compiler-generated ??_G is 0x004c5200 (slot 0)
@@ -114,7 +121,9 @@ struct cAnimMaster : cObject {
     // the file's existing Helper<addr> convention rather than an invented name.
     void  Helper4c5b50(float dt);                        // 0x004c5b50 [declared-only]
     void  Helper4c5750(float dt, int reset);             // 0x004c5750 [declared-only]
-    void  Helper4c57d0(int reset);                       // 0x004c57d0 [declared-only]
+    void  BlendActiveAnims(int reset);                   // 0x004c57d0 (PS2 BlendActiveAnims__11cAnimMasterFi)
+    void  ApplyFrameToSkeleton(int reset, cAnimPlayer *player);   // 0x004c58c0 (PS2 Fi P11cAnimPlayer)
+    void  BlendTwoFrames(sAnimFrame &frame1, sAnimFrame &frame2, float weight, int reset);   // 0x004c59b0
     void  ResetAnimations();                             // 0x004c5790 (PS2 ResetAnimations__11cAnimMasterFv);
                                                          // named from the PS2 call site in
                                                          // ResetAnimParams__15cSplineSkeletonFv @0x2c6990

@@ -86,7 +86,7 @@ int cLegoStomperMech::UpdateObject(float dt)
         // order is time, rate, 30.0 (`fld [eax+20]` before the branch, then `fld` in each arm, then
         // `fld 30.0`, `fdiv st,st(1)`, `fmul st,st(2)`). Hoisting the rate into its own variable makes
         // MSVC evaluate it FIRST and multiply against memory instead, which is a different shape.
-        float time = entry->m_time;
+        float time = entry->m_frame.time;
         dt = time * (g_30_53156c / (entry->m_entry != 0 ? entry->m_entry->frameRate : g_30_53156c));
         if (m_cycleDone != 0 && dt < m_cycleEnd)
             m_cycleDone = 0;

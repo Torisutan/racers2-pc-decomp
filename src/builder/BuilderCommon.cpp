@@ -253,7 +253,7 @@ void cScrollingMenu::InitIconCarDisplays()
 {
     if (m_f1e84 != 0) {
         for (int i = 0; i < 8; i++) {
-            m_poolB[i] = new cCarDisplay;
+            m_poolB[i] = new cCarDisplay(gTheGameManager.m_secondaryMgr->m_uniqueBlocks);
             m_poolB[i]->Initialise();
         }
     }
@@ -1128,7 +1128,6 @@ float gBuilderRecip_570c7c = g_one52f2d0 / g_pt03_5326ac;
 // Pool scalars this band needs and the tree did not yet name. Value+address names only -- the MAP
 // candidates (LEFT_RIGHT_TIME / UP_DOWN_TIME) are tree-adjacency inference, so they stay TODO.
 extern float g_pt3_5326c0;      // 0x005326c0  (bits 0x3e99999a = 0.3f)  TODO MAP name
-extern float g_pt4_5326c4;      // 0x005326c4  (bits 0x3ecccccd = 0.4f)  TODO MAP name
 extern float g_pt24_5326e4;     // 0x005326e4  (bits 0x3e75c28f = 0.24f) referenced ONLY by FindModelParams
 extern float g_4pt166_5326e0;   // 0x005326e0  (bits 0x40855556 = 4.1666665f) ditto
 extern float g_f55_5326ec;      // 0x005326ec  (bits 0x425c0000 = 55.0f)
@@ -1402,4 +1401,109 @@ void cScrollingMenu::FindModelParams(cModel *model, sMenuItemInternal *item)
     item->spinAngle.x = gAnalogThreshLo * item->spinAngle.x;
     item->spinAngle.y = gAnalogThreshLo * item->spinAngle.y;
     item->spinAngle.z = gAnalogThreshLo * item->spinAngle.z;
+}
+
+// cScrollingMenu::FindCarDisplayOffset(sBrickCreationWrapper *, Vector &)  (OG 0x00463550, 0x61 bytes) -- what moves
+// a car's middle onto its icon: half the sum of the bounds, upside down in y.
+void cScrollingMenu::FindCarDisplayOffset(sBrickCreationWrapper *car, Vector &offset)
+{
+    offset = car->m_boundsMin;
+    offset += car->m_boundsMax;
+    offset.x *= 0.5f;
+    offset.z *= 0.5f;
+    offset.y *= -0.5f;
+}
+
+// cScrollingMenu::ShutDownArrows()  (OG 0x004637a0, 0x4f bytes)
+void cScrollingMenu::ShutDownArrows()
+{
+    for (int i = 1; i >= 0; i--) {
+        m_arrows[i]->Free();
+        m_arrows[i] = 0;
+    }
+    gpRenderer->UnloadTexture(m_arrowPage[1], 1);
+    gpRenderer->UnloadTexture(m_arrowPage[0], 1);
+}
+
+// cScrollingMenu::MoveUp()  (OG 0x00461740, 0x18c bytes) -- MoveDown's counterpart: back to the nearest tier above
+// that still has something to choose from.
+void cScrollingMenu::MoveUp()
+{
+    if (m_activeMove != 0) {
+        if (m_pendingMove == 0)
+            m_pendingMove = 3;
+        return;
+    }
+    int next = m_tiers[m_curTier].id;
+    if (next == -1)
+        return;
+    m_f1ee8 = m_curTier;
+    m_f1ee4 = m_curItem;
+    m_tiers[m_curTier].curItem[m_tiers[m_curTier].curCol] = m_curItem;
+    for (next = m_tiers[m_curTier].id; next != -1; next = m_tiers[next].id) {
+        m_curTier = next;
+        if (m_tiers[next].enabled[m_tiers[next].curCol] > 1)
+            break;
+    }
+    m_curItem = m_tiers[m_curTier].curItem[m_tiers[m_curTier].curCol];
+    MakeSureCurrentItemIsEnabled();
+    m_curText = (m_curText == 0);
+    {
+        int id = m_curItem->textId;
+        if (id != -1) {
+            m_text[m_curText]->SetText(id, 0, 0.0f);
+        } else {
+            m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
+        }
+    }
+    m_text[m_curText]->m_textString->SetVisibility(1);
+    m_activeMove = 3;
+    m_moveTime = g_pt4_5326c4;
+    m_moveRate = 1.0f / g_pt4_5326c4;
+    m_moveSpeed = 1.0f;
+}
+
+// cScrollingMenu::DoMoveUp()  (OG 0x00463120, 0xdd bytes) and cScrollingMenu::DoMoveDown()  (OG 0x00463200, 0xeb
+// bytes) -- the two tiers pass each other. For the first 65% of the move they swing against it, then the old one
+// leaves by the height of one icon and a third while the new one comes in.
+void cScrollingMenu::DoMoveUp()
+{
+    float t = m_moveRate * m_moveTime;
+    float fade;
+    float in;
+    float out;
+
+    if (t > 0.65f) {
+        fade = (t - 0.65f) * (1.0f / (1.0f - 0.65f));
+        in = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 * fade;
+        out = (1.0f - fade) * (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8;
+    } else {
+        fade = (float)sin(t * PI * (1.0f / 0.65f)) * 0.03f;
+        in = -fade;
+        out = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 + fade;
+    }
+    SetTierIconPositions(m_curTier, m_curItem, 0.0f, -in);
+    SetTierIconPositions(m_f1ee8, m_f1ee4, 0.0f, out);
+    DoTextCrossFade(fade);
+}
+
+void cScrollingMenu::DoMoveDown()
+{
+    float t = m_moveRate * m_moveTime;
+    float fade;
+    float in;
+    float out;
+
+    if (t > 0.65f) {
+        fade = (t - 0.65f) * (1.0f / (1.0f - 0.65f));
+        in = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 * fade;
+        out = (1.0f - fade) * (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8;
+    } else {
+        fade = (float)sin(t * PI * (1.0f / 0.65f)) * 0.03f;
+        in = -fade;
+        out = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 + fade;
+    }
+    SetTierIconPositions(m_curTier, m_curItem, 0.0f, in);
+    SetTierIconPositions(m_f1ee8, m_f1ee4, 0.0f, -out);
+    DoTextCrossFade(fade);
 }

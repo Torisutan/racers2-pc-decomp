@@ -77,7 +77,9 @@ struct cSkeleton : cGeneralMobileFadable {
     char           _unk1d0[0x1e4 - 0x1d0];  // +0x1d0
     struct cAnimMaster *m_animMaster;   // +0x1e4  owned anim master (ctor 0; ShutDownObject deletes it;
                                         //         its own m_owner points back here)
-    char           _unk1e8[0x204 - 0x1e8];  // +0x1e8
+    char           _unk1e8[0x1ec - 0x1e8];  // +0x1e8
+    Vector         m_rootPos;       // +0x1ec  cAnimMaster::ApplyFrameToSkeleton: the frame's two root vectors [inferred]
+    Vector         m_rootMove;      // +0x1f8
     sFileName m_skeletonFile;       // +0x204  copied from sInitSkeleton::skeletonFile by the ctor
     cRenderSkin    *m_attachment;   // +0x284  model skin updated before rendering
     Vector         m_externalForce; // +0x288  SetExternalForce
@@ -103,6 +105,7 @@ typedef char cSkeleton_force_at_0x288[((unsigned)&((cSkeleton *)0)->m_externalFo
 struct cRegisterSkeleton : cClassRegistration {
     cRegisterSkeleton();                              // 0x004c2d70  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x004c2d90  new(0x2a4) + cSkeleton ctor
+    int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004c2dc0
 };
 
 #endif // SKELETON_H

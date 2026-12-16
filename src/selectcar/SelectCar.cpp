@@ -52,7 +52,7 @@ void operator delete(void *p);            // 0x004a41b0  (the raw deallocator; d
 void cCarSelect::Initialise(cFont *font)
 {
     this->font = font;
-    m_display = new cCarDisplay;
+    m_display = new cCarDisplay(gTheGameManager.m_secondaryMgr->m_uniqueBlocks);
     m_display->Initialise();
 }
 

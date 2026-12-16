@@ -49,7 +49,7 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
         return;
     {
         cAnimPlayer *player = m_animMaster->m_elems[leg];
-        float time = player->m_time;
+        float time = player->m_frame.time;
         sAnimSlot   *anim   = player->m_entry;
         float rate;
         if (anim != 0)

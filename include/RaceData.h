@@ -41,11 +41,14 @@ struct cController;
 // which is exactly an implicit wrapper ctor (PS2 __ct__21sBrickCreationWrapperFv 0x2b5d40) over this array.
 struct sBrickCreationBrick {
     sBrickCreationBrick() {}
-    int    _d[5];           // +0x00..+0x13 (contents not reached by a reconstructed body)
+    // Read by cBrickManager::CalcCarBounds. Names [inferred].
+    Vector pos;             // +0x00
+    int    uniqueId;        // +0x0c  unique-block id
+    int    rotation;        // +0x10  quarter turns, 0..3
 };
 
 struct sBrickCreationWrapper {
-    int    m_lead;          // +0x00  0 = empty slot (LoadPreBuiltCars / StoreBuildToSavedSlot)
+    int    m_lead;          // +0x00  number of bricks, the chassis last; 0 = empty slot (LoadPreBuiltCars / StoreBuildToSavedSlot)
     int    m_f04;           // +0x04
     int    m_f08;           // +0x08
     // +0x0c / +0x18  the car's bounding box, filled by cBrickManager::CalcCarBounds; cCarBuilderManager::

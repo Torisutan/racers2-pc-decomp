@@ -78,10 +78,7 @@ struct cBrickManager : cObject {
     cLegoBrickObject *escapeList[36];  // +0x4a4  (the built escape list; filled from currentBrick)
     Vector         gridPos;            // +0x534  world position of originCell [inferred]
     sBCDGridVector originCell;         // +0x540  grid cell that sits at gridPos [inferred]
-    unsigned char  dimX;               // +0x544
-    unsigned char  dimY;               // +0x545
-    unsigned char  dimZ;               // +0x546
-    unsigned char  _pad2;              // +0x547
+    sBCDGridVector dims;               // +0x544  grid size in cells
     unsigned int   gridSize;           // +0x548
     unsigned char *grid;               // +0x54c
 
@@ -105,7 +102,7 @@ struct cBrickManager : cObject {
     void RemoveCurrentBrick();                 // 0x004021d0 (PS2 0x2bf390) — remove the selected brick from the grid
     void RemoveBrickFromGrid(int id, int rot, const sBCDGridVector& gv);        // 0x00402a10 [declared-only]
     void FlagCoveredBricks(int id, int rot, const sBCDGridVector& gv, int flag);// 0x00402350 [declared-only]
-    int  CheckBrickCollision(int col, int flags, const sBCDGridVector& pos);  // 0x00402b70 [declared-only]
+    int  CheckBrickCollision(int col, int flags, const sBCDGridVector& pos);  // 0x00402b70
     unsigned FindBestGridPos(int col, int flags, sBCDGridVector& pos, int store); // 0x00402d70 (PS2 0x2c04e0)
     int  PlaceCurrentBrick();                                                   // 0x00402110 (PS2 0x2bf230)
     // 0x00402770 -- inverse of the above: convert a world position into the collision-grid
@@ -123,8 +120,10 @@ struct cBrickManager : cObject {
     // sBrickCreationWrapper is 0x2f4 bytes, cross-confirmed by the PS2 bank stride of 0xbd ints.
     void StoreOutCarCreationData(int save);
     // 0x004031e0 -- fill the creation wrapper's bounding box from the records it already holds.
-    // Declared-only; StoreOutCarCreationData is its only known caller and passes &wrapper (this+0x1a8).
-    void CalcCarBounds(void *wrapper);
+    void CalcCarBounds(sBrickCreationWrapper *car);
+    int  CheckBrickPins(int id, int rot, const sBCDGridVector &pos);    // 0x00402eb0 (PS2 0x2c0770)
+    // 0x00403380 (PS2 0x2c0d30) -- read a .ccd file into a creation record
+    static void LoadInCarCreationData(const sFileName &name, sBrickCreationWrapper *car);
     // Seat position of the currently-selected chassis, optionally offset by the record's own
     // seat delta. PS2 GetCurrentChassisSeatPos__13cBrickManagerFR6Vectori.
     int  GetCurrentChassisSeatPos(Vector &out, int addOffset);   // 0x00401f80

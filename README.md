@@ -20,22 +20,22 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-16 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **25.1 %** of game code bytes `########......................`  
-Byte-identical: **59.2 %** of game functions `##################............`
+Byte-identical: **26.0 %** of game code bytes `########......................`  
+Byte-identical: **59.8 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,269 (59.2 %) | 265,653 (25.1 %) |
+| Byte-identical with the original | 4,312 (59.8 %) | 274,629 (26.0 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
-| Written, not yet byte-identical | 611 | 306,347 |
-| Not yet written | 2,241 | 462,199 |
+| Written, not yet byte-identical | 610 | 306,061 |
+| Not yet written | 2,199 | 453,509 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-15)
+- Last full byte-accuracy gate: PASS (2026-12-16)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
 - PS2 functions paired with their PC counterpart: 3,406
 
@@ -43,18 +43,18 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
-| `src/actorfactory/ActorFactory.cpp` | 12/13 | 67.6 % |
+| `src/actorfactory/ActorFactory.cpp` | 18/18 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 17/17 | 100.0 % |
 | `src/ai/CarAI.cpp` | 33/55 | 10.5 % |
 | `src/ai/MechAI.cpp` | 17/18 | 70.0 % |
-| `src/anim/AnimMaster.cpp` | 20/23 | 66.8 % |
+| `src/anim/AnimMaster.cpp` | 24/27 | 80.1 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
 | `src/award/GoldenBrick.cpp` | 24/26 | 60.5 % |
 | `src/battle/BattleControl.cpp` | 20/22 | 63.2 % |
-| `src/bodyparts/MinifigBodyparts.cpp` | 17/17 | 100.0 % |
+| `src/bodyparts/MinifigBodyparts.cpp` | 26/26 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 16/17 | 53.1 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 26/27 | 85.0 % |
@@ -66,13 +66,13 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 26/29 | 80.9 % |
 | `src/boulder/BoulderSpitter.cpp` | 8/8 | 100.0 % |
-| `src/brick/BrickBuilder.cpp` | 34/45 | 40.1 % |
-| `src/brick/BrickCollision.cpp` | 7/7 | 100.0 % |
-| `src/brick/BrickModifier.cpp` | 5/5 | 100.0 % |
+| `src/brick/BrickBuilder.cpp` | 38/49 | 50.4 % |
+| `src/brick/BrickCollision.cpp` | 8/8 | 100.0 % |
+| `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 3/4 | 26.1 % |
-| `src/brick/LegoBricks.cpp` | 14/15 | 64.4 % |
-| `src/builder/BuilderCommon.cpp` | 61/74 | 45.7 % |
-| `src/builder/CarDisplay.cpp` | 10/11 | 38.9 % |
+| `src/brick/LegoBricks.cpp` | 16/17 | 76.2 % |
+| `src/builder/BuilderCommon.cpp` | 66/79 | 50.6 % |
+| `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
 | `src/camera/Camera.cpp` | 31/39 | 34.5 % |
 | `src/camera/CinematicCamera.cpp` | 9/12 | 29.3 % |
 | `src/camera/CinematicOperator.cpp` | 43/52 | 49.1 % |
@@ -83,8 +83,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 36/43 | 60.4 % |
 | `src/car/LegoWheel.cpp` | 21/25 | 24.1 % |
 | `src/car/Wheel.cpp` | 16/19 | 31.3 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 69/73 | 66.5 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 28/31 | 61.6 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 72/76 | 67.9 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 30/33 | 65.3 % |
 | `src/checkpoint/CheckPoint.cpp` | 24/32 | 32.2 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 19/19 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 16/16 | 100.0 % |
@@ -244,8 +244,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/selectracer/SelectRacer.cpp` | 17/17 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 7/9 | 31.9 % |
-| `src/skeleton/Bone.cpp` | 2/3 | 10.4 % |
-| `src/skeleton/Skeleton.cpp` | 16/16 | 100.0 % |
+| `src/skeleton/Bone.cpp` | 3/4 | 67.0 % |
+| `src/skeleton/Skeleton.cpp` | 17/17 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 18/18 | 100.0 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 9/9 | 100.0 % |
@@ -255,7 +255,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 7/7 | 100.0 % |
 | `src/splines/Splines.cpp` | 14/15 | 27.0 % |
-| `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
+| `src/splineskeleton/SplineSkeleton.cpp` | 10/12 | 58.6 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 8/8 | 100.0 % |
 | `src/story/StoryControl.cpp` | 59/68 | 69.9 % |
 | `src/sunshine/Sunshine.cpp` | 8/9 | 24.0 % |
@@ -273,7 +273,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTrigger.cpp` | 16/19 | 72.8 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 15/15 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/17 | 52.1 % |
-| `src/uniqueblocks/UniqueModifier.cpp` | 7/8 | 52.2 % |
+| `src/uniqueblocks/UniqueModifier.cpp` | 9/10 | 64.2 % |
 | `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
 | `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
 | `src/viz/VisualizationObjects.cpp` | 35/35 | 100.0 % |

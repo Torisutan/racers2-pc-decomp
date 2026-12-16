@@ -18,6 +18,24 @@ extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *lay
 // its address; all that is established is that it reads as an empty C string.
 #include "ScratchName.h"   // the shared staging name buffer @0x00553888
 
+// cSplineSkeleton::cSplineSkeleton(sInitSplineSkeleton *)  (OG 0x004d62b0, 0x9a bytes; PS2 0x002c60a0) - copy the
+// motion parameters out of the spawn blob; the spline and skeleton are looked up later by InitialiseObject.
+cSplineSkeleton::cSplineSkeleton(sInitSplineSkeleton *init)
+    : cObject(7, init, 0),
+      m_spline(0),
+      m_skeleton(0),
+      _unk94(0),
+      m_a0(0.0f, 0.0f, 0.0f),
+      m_ac(init->f64),
+      m_b0(init->f68),
+      m_speedPercent(init->speedPercent),
+      m_animSpeed(init->animSpeed),
+      m_animReset(0)
+{
+    m_speed = 0.0f;
+    m_flags = 2;
+}
+
 // cSplineSkeleton::ResetAnimParams()  (OG 0x004d6aa0, 0x38 bytes; PS2 0x002c6990) - reset the skeleton's
 // animation state: cAnimMaster::ResetAnimations() on the skeleton's anim master (+0x8c ->+0x1e4), seed its
 // +0x8c from our +0xb8, then clear our +0xbc. Body-confirmed vs PS2 0x2c6990: identical call, identical

@@ -52,7 +52,7 @@ struct cSecondaryManager : cObject {
     char _pad68[0x6c - 0x68];    // +0x68
     cCarBuilderManager       *m_carBuilder;       // +0x6c new(0x27e4)
     cCharacterBuilderManager *m_charBuilder;      // +0x70 new(0x27b4)
-    void *m_unk74;               // +0x74  handed to every cCarDisplay ctor (its +0x04); type/role TODO
+    class cLegoUniqueBlocks *m_uniqueBlocks;   // +0x74  handed to every cCarDisplay ctor (its +0x04) [inferred]
     cSecondaryControls       *m_controls;         // +0x78 new(0x48)
     cMouseControl            *m_mouse;            // +0x7c new(0x10) cMouseControl (MouseControl.h) [name inferred]
     cSecondaryBackGroundManager *m_background;    // +0x80 new(0x3c)

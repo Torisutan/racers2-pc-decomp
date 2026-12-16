@@ -74,3 +74,33 @@ unsigned char cBrickCollisionData::GetVoxelFlagsByte(int block, int rot, const s
 {
     return *(unsigned char *)GetVoxelFlags(block, rot, pos);
 }
+
+#include "File.h"     // cFile
+#include <string.h>
+
+// cBrickCollisionData::ReadBrickCollisionData()  (OG 0x004035d0, 0x100 bytes) -- read the collision file of every
+// active block into the one buffer: the block's file name with the extension BCD.
+void cBrickCollisionData::ReadBrickCollisionData()
+{
+    unsigned char *p = (unsigned char *)grid;
+
+    m_numBlocks = owner->m_numBlocks;
+    for (int i = 0; i < m_numBlocks; i++) {
+        if (owner->IsBlockActive(i) == 0) {
+            m_headers[i] = 0;
+            m_voxels[i] = 0;
+        } else {
+            int type;
+            m_headers[i] = (sBlockCollisionHeader *)p;
+            m_voxels[i] = p + sizeof(sBlockCollisionHeader);
+
+            sFileName name = *(sFileName *)owner->GetName(i, type);
+            strcpy((char *)name.GetFileExtension(), "BCD");
+            cFile file(name.name, kFileRead, 0);
+            int size = file.Size();
+            file.Read(m_headers[i], size, 1);
+            file.CloseFile();
+            p += size;
+        }
+    }
+}

@@ -587,3 +587,72 @@ void cCharacterBuilderManager::ApplyBodyPart(sScrollingMenuItem &item)
         break;
     }
 }
+
+// cCharacterBuilderManager::Destroy()  (OG 0x004647c0, 0x79 bytes)
+void cCharacterBuilderManager::Destroy()
+{
+    m_texts[4]->Free();
+    m_texts[3]->Free();
+    m_texts[2]->Free();
+    m_texts[1]->Free();
+    m_texts[0]->Free();
+    m_overlays.Destroy();
+    m_menu.Destroy();
+    m_partOverlays[0]->Free();
+    m_partOverlays[1]->Free();
+    gpRenderer->UnloadTexture(m_iconTex, 1);
+}
+
+// cCharacterBuilderManager::SelectBodyPart(sScrollingMenuItem &)  (OG 0x00465240, 0x159 bytes) -- the player has
+// chosen a head, hat, torso or pair of legs: the figure shows it off and the menu goes one tier down. The last
+// tier either ends the builder or starts again at the heads.
+int cCharacterBuilderManager::SelectBodyPart(sScrollingMenuItem &item)
+{
+    int result = 5;
+
+    switch (item.type) {
+    case 0:
+        m_miniFig->SetNextBuilderAnim("CB_HEAD", 1.0f, 0);
+        m_menu.MoveDown(-1);
+        InitScrollingState(4, g_pt4_5326c4);
+        m_mode++;
+        break;
+    case 1:
+        m_miniFig->SetNextBuilderAnim("CB_HAT", 1.0f, 0);
+        m_menu.MoveDown(-1);
+        InitScrollingState(4, g_pt4_5326c4);
+        m_mode++;
+        break;
+    case 2:
+        m_miniFig->SetNextBuilderAnim("CB_TORSO", 1.0f, 0);
+        m_menu.MoveDown(-1);
+        InitScrollingState(4, g_pt4_5326c4);
+        m_mode++;
+        break;
+    case 3:
+        m_miniFig->SetNextBuilderAnim("CB_LEGS", 0.66f, 0);
+        m_menu.MoveDown(-1);
+        InitScrollingState(4, g_pt4_5326c4);
+        m_mode++;
+        break;
+    case 4:
+        switch (item.value) {
+        case 1:
+            result = 2;
+            m_menu.MoveDown(-1);
+            InitScrollingState(4, g_pt4_5326c4);
+            m_menu.SetDefaultSelection(4, 0, 0);
+            m_mode = 0;
+            break;
+        case 0:
+            result = 0;
+            m_miniFig->SetNextBuilderAnim("CB_FINISHED", 1.0f, 0);
+            _unk27b0 = 0;
+            m_mode++;
+            break;
+        }
+        break;
+    }
+    gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, m_world);
+    return result;
+}

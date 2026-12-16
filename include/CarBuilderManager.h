@@ -89,7 +89,8 @@ public:
     int           m_player;                 // +0x000c player record index (SetUpMiniFig's appearance)
     int           m_subState;               // +0x0010 GetState's out-param
     int           m_i14;                    // +0x0014 zeroed by the ctor
-    int           m_i18[2];                 // +0x0018
+    int           m_i18;                    // +0x0018
+    int           m_i1c;                    // +0x001c Initialise's second argument; m_mode is its bit
     cBrickManager *m_brickMgr;              // +0x0020 the brick manager being built into
     cCarDisplay  *m_carDisplay;             // +0x0024
     int           m_numPreBuiltCars;        // +0x0028 LoadPreBuiltCars: per-world pre-built car ids...
@@ -99,7 +100,7 @@ public:
     cTextString  *m_texts[6];               // +0x0074 [5] = the bricks-left counter (SetBricksLeftText)
     cStaticOverlayManager m_overlays;       // +0x008c (0x404)
     cScrollingMenu m_menu;                  // +0x0490 the scrolling brick menu (ctor arg 800)
-    int           m_i279c;                  // +0x279c
+    int           m_iconTexture;            // +0x279c the blue peg tile loaded by Initialise [inferred]
     int           m_cameraSlot[2];          // +0x27a0 borrowed 3D camera slots (-1 = none)
     cCamera      *m_cameras[2];             // +0x27a8
     float         m_orbitAngle;             // +0x27b0 orbit camera angle (UpdateCameras: cos/sin, += rate*dt) [inferred]
@@ -113,6 +114,9 @@ public:
     cModel      **m_wheelModels;            // +0x27e0 14 stored wheel models (LoadWheelModels)
 
     cCarBuilderManager();                   // 0x00467af0 (PS2 0x0026d220)
+    ~cCarBuilderManager();                  // 0x00467b80 (PS2 0x0026d340)
+    void    Destroy();                      // 0x00468ee0 (PS2 0x0026ee40)
+    void    SetUpCameras();                 // 0x00469aa0 (PS2 0x0026ffc0)
     void    GoBackToScrollingMenu();        // 0x00469630 (PS2 0x0026f9c0)
     void    DisableMenuItems();             // 0x004696e0 (PS2 0x0026fac0)
     void    Begin(int a, int b, int c);     // 0x00467ff0 (PS2 Begin__18cCarBuilderManagerFiii @0x26da20)

@@ -25,6 +25,7 @@ struct cBone {
 
     cBone();                                         // PC folded at 0x00460680
     void Initialise(sInitBone *init, cSkeleton *owner); // 0x004f60f0
+    void CalcBonePos();                              // 0x004f61a0
 };
 
 typedef char sInitBone_size[(sizeof(sInitBone) == 0x20) ? 1 : -1];

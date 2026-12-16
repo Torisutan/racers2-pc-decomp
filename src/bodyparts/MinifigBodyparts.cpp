@@ -1,7 +1,11 @@
 // Minifig Bodyparts.cpp — cBodypartManager clean getters (PC reconstruction).
 // PS2 oracle: Minifig Bodyparts.cpp. See include/Bodyparts.h for layout/anchors. Backend: base.
 
+#include <stdio.h>
+#include <string.h>
 #include "Bodyparts.h"
+#include "CharacterInfo.h"
+#include "Models.h"
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
@@ -14,10 +18,10 @@ int cBodypartManager::GetObjectSize() { return 0x49c; }
 char *cBodypartManager::GetHeadModelName(int a, int variant)
 {
     if (variant == 1)
-        return m_heads1[a].m_name;
+        return m_heads1[a].m_name.name;
     if (variant == 2)
-        return m_heads2[a].m_name;
-    return m_heads[a].m_name;
+        return m_heads2[a].m_name.name;
+    return m_heads[a].m_name.name;
 }
 
 // cBodypartManager::GetTorsoTextureID(int, int)  (OG 0x0044d8c0, 0x58 bytes)
@@ -42,6 +46,31 @@ int cBodypartManager::GetFaceTextureID(int a, int b)
     return m_faces[m_facesPerRow * a + b].m_texture;
 }
 
+// cBodypartManager::CacheHeads()  (OG 0x0044d970, 0x6e bytes; inlined on PS2, name [inferred]) -- load the model of
+// every head marked for caching.
+void cBodypartManager::CacheHeads()
+{
+    for (int i = 0; i < m_numHeads; i++) {
+        if (m_heads[i].m_flags & 1) {
+            m_heads[i].m_model = cModel::Read(m_heads[i].m_name.name, 0, 1, 0);
+            m_heads[i].m_flags |= 2;
+        }
+    }
+}
+
+// cBodypartManager::TrashHeads()  (OG 0x0044d9e0, 0x89 bytes; inlined on PS2, name [inferred]) -- delete the loaded
+// head models, last one first.
+void cBodypartManager::TrashHeads()
+{
+    for (int i = m_numHeads - 1; i >= 0; i--) {
+        if (m_heads[i].m_flags & 2) {
+            delete m_heads[i].m_model;
+            m_heads[i].m_model = 0;
+            m_heads[i].m_flags &= ~2;
+        }
+    }
+}
+
 // cBodypartManager::GetHeadModel(int)  (OG 0x0044da70, 0x2d bytes)
 // Return the head model if the record is loaded (flag &2), else 0.
 cModel *cBodypartManager::GetHeadModel(int i)
@@ -50,6 +79,119 @@ cModel *cBodypartManager::GetHeadModel(int i)
     if (rec->m_flags & 2)
         return rec->m_model;
     return 0;
+}
+
+// GetSmallerName(char *, sFileName &)  (OG 0x0044daa0, 0x52 bytes; PS2 0x0028ce70) -- the file name without its
+// directory and extension.
+void GetSmallerName(char *out, sFileName &file)
+{
+    char *p = strrchr(file.name, '\\');
+    if (p == 0)
+        p = file.name;
+    else
+        p++;
+    strcpy(out, p);
+    p = strrchr(out, '.');
+    if (p != 0)
+        *p = 0;
+}
+
+// cBodypartManager::GetHeadID(char *, int &)  (OG 0x0044db00, 0x1ec bytes; PS2 0x0028cee0) -- find the character's
+// head. The default heads are named after the character alone, the two variant sets "<character> head".
+int cBodypartManager::GetHeadID(char *name, int &variant)
+{
+    char full[64];
+    char small[64];
+    int  i;
+
+    sprintf(full, "%s head", name);
+    for (i = 0; i < m_numHeads; i++) {
+        GetSmallerName(small, m_heads[i].m_name);
+        if (strcmp(small, name) == 0) {
+            variant = 0;
+            return i;
+        }
+    }
+    for (i = 0; i < m_numHeads1; i++) {
+        GetSmallerName(small, m_heads1[i].m_name);
+        if (strcmp(small, full) == 0) {
+            variant = 1;
+            return i;
+        }
+    }
+    for (i = 0; i < m_numHeads2; i++) {
+        GetSmallerName(small, m_heads2[i].m_name);
+        if (strcmp(small, full) == 0) {
+            variant = 2;
+            return i;
+        }
+    }
+    return -1;
+}
+
+// cBodypartManager::GetTorsoID(char *, int &)  (OG 0x0044dcf0, 0x1c7 bytes; PS2 0x0028d100)
+int cBodypartManager::GetTorsoID(char *name, int &variant)
+{
+    char full[64];
+    char small[64];
+    int  i;
+
+    sprintf(full, "%s torso", name);
+    for (i = 0; i < m_numTorsos; i++) {
+        GetSmallerName(small, m_torsos[i].m_name);
+        if (strcmp(small, full) == 0) {
+            variant = 0;
+            return i;
+        }
+    }
+    for (i = 0; i < m_numTorsos1; i++) {
+        GetSmallerName(small, m_torsos1[i].m_name);
+        if (strcmp(small, full) == 0) {
+            variant = 1;
+            return i;
+        }
+    }
+    for (i = 0; i < m_numTorsos2; i++) {
+        GetSmallerName(small, m_torsos2[i].m_name);
+        if (strcmp(small, full) == 0) {
+            variant = 2;
+            return i;
+        }
+    }
+    return -1;
+}
+
+// cBodypartManager::GetLegsID(char *)  (OG 0x0044dec0, 0xae bytes; PS2 0x0028d320)
+int cBodypartManager::GetLegsID(char *name)
+{
+    char full[64];
+    char small[64];
+
+    sprintf(full, "%s legs", name);
+    for (int i = 0; i < m_numLegs; i++) {
+        GetSmallerName(small, m_legs[i].m_name);
+        if (strcmp(small, full) == 0)
+            return i;
+    }
+    return -1;
+}
+
+// cBodypartManager::GetCharacterInfo(char *, sCharacterInfo &)  (OG 0x0044df70, 0x67 bytes; PS2 0x0028d400) -- all
+// four part ids of a character. Only the default torso set goes with a separate face and legs.
+void cBodypartManager::GetCharacterInfo(char *name, sCharacterInfo &info)
+{
+    int variant;
+
+    info.head = GetHeadID(name, variant);
+    info.torso = GetTorsoID(name, variant);
+    if (variant == 0) {
+        info.legs = GetLegsID(name);
+        info.face = info.head;
+    } else if (variant == 1) {
+        info.face = -1;
+    } else {
+        info.face = -2;
+    }
 }
 
 // The shared renderer singleton (@0x00549dfc). CacheFace's texture load/unload used to go through a local
@@ -65,7 +207,7 @@ void cBodypartManager::CacheFace(int set, int slot, int flag)
 {
     int idx = m_facesPerRow * set + slot;
     if (flag != 0) {
-        int tex = gpRenderer->LoadTexture(m_faces[idx].m_name, 0, -1, 1, 1);
+        int tex = gpRenderer->LoadTexture(m_faces[idx].m_name.name, 0, -1, 1, 1);
         m_faces[idx].m_texture = tex;
     } else {
         gpRenderer->UnloadTexture(m_faces[idx].m_texture, 1);
@@ -84,7 +226,7 @@ void cBodypartManager::CacheFace(int set, int slot, int flag)
 void cBodypartManager::CacheLegs(int idx, int flag)
 {
     if (flag != 0) {
-        int tex = gpRenderer->LoadTexture(m_legs[idx].m_name, 0, -1, 1, 1);
+        int tex = gpRenderer->LoadTexture(m_legs[idx].m_name.name, 0, -1, 1, 1);
         m_legs[idx].m_texture = tex;
     } else {
         gpRenderer->UnloadTexture(m_legs[idx].m_texture, 1);
@@ -110,13 +252,13 @@ void cBodypartManager::CacheTorso(int idx, int which, int flag)
 {
     if (flag != 0) {
         if (which == 1) {
-            int tex = gpRenderer->LoadTexture(m_torsos1[idx].m_name, 0, -1, 1, 1);
+            int tex = gpRenderer->LoadTexture(m_torsos1[idx].m_name.name, 0, -1, 1, 1);
             m_torsos1[idx].m_texture = tex;
         } else if (which == 2) {
-            int tex = gpRenderer->LoadTexture(m_torsos2[idx].m_name, 0, -1, 1, 1);
+            int tex = gpRenderer->LoadTexture(m_torsos2[idx].m_name.name, 0, -1, 1, 1);
             m_torsos2[idx].m_texture = tex;
         } else {
-            int tex = gpRenderer->LoadTexture(m_torsos[idx].m_name, 0, -1, 1, 1);
+            int tex = gpRenderer->LoadTexture(m_torsos[idx].m_name.name, 0, -1, 1, 1);
             m_torsos[idx].m_texture = tex;
         }
     } else {
@@ -127,4 +269,46 @@ void cBodypartManager::CacheTorso(int idx, int which, int flag)
         else
             gpRenderer->UnloadTexture(m_torsos[idx].m_texture, 1);
     }
+}
+
+// cBodypartManager::CacheAllTheThingsThatNeedCaching()  (OG 0x0044e210, 0x7e bytes; PS2 0x0028d7b0) -- load the flagged
+// head models and the textures of the last nine torsos, legs and faces (expressions 0, 1 and 6).
+void cBodypartManager::CacheAllTheThingsThatNeedCaching()
+{
+    int i, n;
+
+    CacheHeads();
+    n = m_numTorsos;
+    for (i = n - 9; i < n; i++)
+        CacheTorso(i, 0, 1);
+    n = m_numLegs;
+    for (i = n - 9; i < n; i++)
+        CacheLegs(i, 1);
+    n = m_numFaceRows;
+    for (i = n - 9; i < n; i++) {
+        CacheFace(i, 0, 1);
+        CacheFace(i, 1, 1);
+        CacheFace(i, 6, 1);
+    }
+}
+
+// cBodypartManager::TrashAllTheThingsThatNeedTrashing()  (OG 0x0044e290, 0x89 bytes; PS2 0x0028d9e0) -- the exact
+// reverse of CacheAllTheThingsThatNeedCaching.
+void cBodypartManager::TrashAllTheThingsThatNeedTrashing()
+{
+    int i, n;
+
+    n = m_numFaceRows;
+    for (i = n - 1; i >= n - 9; i--) {
+        CacheFace(i, 6, 0);
+        CacheFace(i, 1, 0);
+        CacheFace(i, 0, 0);
+    }
+    n = m_numLegs;
+    for (i = n - 1; i >= n - 9; i--)
+        CacheLegs(i, 0);
+    n = m_numTorsos;
+    for (i = n - 1; i >= n - 9; i--)
+        CacheTorso(i, 0, 0);
+    TrashHeads();
 }

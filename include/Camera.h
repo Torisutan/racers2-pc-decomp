@@ -57,6 +57,7 @@ struct cCamera : cObject, cMobilePhysics {
     void  InitialiseObject();                  // 0x004ba1c0  (cObject vtable slot 4)
     void  Use();                               // 0x004ba280  make current + push transform to the renderer
     float GetZOrder(const Vector *v);          // 0x004ba370  painter's-order depth key
+    void  SetFov(float fov) { m_fov = fov; }   // [inferred]
     void  SetCameraActive();                   // 0x004ba3b0
     // 0x004ba810 (PS2 SetDimensions__7cCameraF5cRect @0x002086E0) -- set the camera's screen
     // rectangle. The rect is passed BY VALUE on PC (16 bytes, built straight into the outgoing

@@ -112,6 +112,9 @@ extern float cScrollingMenuFadeTextTime;     // 0x005326c8  (PS2 cScrollingMenu:
 // runtime FADD instead of folding, matching the OG's FLD/FADD.
 extern float gBuilderConst_5326b0;           // 0x005326b0  (= 0.07f)
 extern float gBuilderConst_5326a4;           // 0x005326a4  (= 0.08f)
+extern float g_pt4_5326c4;                   // 0x005326c4  (= 0.4f; time of MoveUp / MoveDown)
+extern float gBuilderConst_5326b4;           // 0x005326b4  (= 0.025f; DoMoveUp / DoMoveDown)
+extern float gBuilderConst_5326b8;           // 0x005326b8  (= 1.333333f; ditto)
 extern float g_zero52f2f0;            // 0x0052f2f0  (= 0.0f; AddItem's scale != 0 test)
 extern float gBuilderEps_530658;             // 0x00530658  (= 0.001f; AddItem's scale <= eps test)
 #include "Maths.h"   // Vector -- sMenuItemInternal::spinAngle
@@ -256,6 +259,10 @@ struct cScrollingMenu {
     cScrollingMenu(int a);                   // 0x004609e0
     void BeginBuild();                       // 0x00460a60
     void EndBuild();                         // 0x00460cd0 (PS2 EndBuild__14cScrollingMenuFv 0x00273220)
+    void Destroy();                          // 0x004612a0 (PS2 0x00273c00)
+    void ShutDownArrows();                   // 0x004637a0 (PS2 0x00276ea0)
+    // 0x00463550 (PS2 FindCarDisplayOffset__14cScrollingMenuFP21sBrickCreationWrapperR6Vector)
+    void FindCarDisplayOffset(sBrickCreationWrapper *car, Vector &offset);
     // The four icon/arrow builders EndBuild drives, in the twin's exact order. Declared-only.
     void InitIconOverlays();                 // 0x00462350
     void InitIconObjects();                  // 0x004624c0
@@ -276,7 +283,7 @@ struct cScrollingMenu {
     // which dispatches all four off the pending-move code at +0x1ed4.
     int  MoveLeft();                         // 0x00461410  (PC returns 0/1: xor eax,eax guard epilogue + eax=1 tails)
     int  MoveRight();                        // 0x004615a0  (int return, same reason)
-    void MoveUp();                           // 0x00461740 [declared-only]
+    void MoveUp();                           // 0x00461740
     void MoveDown(int step);                 // 0x004618d0 [declared-only]
     // 0x00461de0 (PS2 Update__14cScrollingMenuFf) -- one frame of the scroll animation.
     int  Update(float dt);
@@ -314,36 +321,33 @@ struct Quaternion;
 struct sBrickCreationWrapper;
 struct cLegoBrickObject;
 struct cGeneralStatic;
+class cLegoUniqueBlocks;
 struct cCarDisplay {
     // ---- DATA (03.12.2026, Select Car.cpp raw cleanup). Size 0xa0 = every `operator new(0xa0)` site.
     // Layout from PS2 Initialise__11cCarDisplayFv 0x003213b0 (36 bricks from cMemorySystem into +0x00; a
     // 9 x 4 grid of `new(0xb4)` cGeneralStatic wheel objects, one row per gLegoWheelModelFileNames entry,
     // into +0x10) and the PC DestroyCar (count at +0x08, both counters zeroed). The inline ctor below is
     // the one both PS2 and PC expand at every `new` site (cCarSelect::Initialise, cScrollingMenu::
-    // InitIconCarDisplays): +4 <- cSecondaryManager+0x74, +8/+0xc = 0. Names [inferred].
+    // InitIconCarDisplays, cCarBuilderManager::Initialise): +4 <- the caller's unique blocks, +8/+0xc = 0. Names
+    // [inferred].
     cLegoBrickObject **m_bricks;       // +0x00  block of 36 brick pointers
-    void              *m_secondary74;  // +0x04  copied from cSecondaryManager::m_unk74 (role TODO)
+    cLegoUniqueBlocks *m_blocks;       // +0x04  the unique-block models the car is built from
     int                m_numBricks;    // +0x08  bricks in use (DestroyCar deactivates them backwards)
     sBrickCreationWrapper *m_car;      // +0x0c  the displayed car's creation data (SetNewCar 0x0046a8e0 stores its arg here)
     cGeneralStatic    *m_wheels[9][4]; // +0x10..+0x9f
-    inline cCarDisplay();              // defined below, after cSecondaryManager is complete
+    cCarDisplay(cLegoUniqueBlocks *blocks) : m_blocks(blocks), m_numBricks(0), m_car(0) {}
 
     void Initialise();     // 0x0046a2e0
     void DestroyCar();     // 0x0046a880
     void ShutDown();       // 0x0046a4a0  (cCarSelect::ShutDown/End teardown)
     // 0x0046a8e0 — swap in a new car build at a position/orientation (Select Car.cpp passes identity rot).
     void SetNewCar(sBrickCreationWrapper *car, const Vector &pos, const Quaternion &rot, int flag);
+    void BuildCar(sBrickCreationWrapper *car, const Vector &pos, const Quaternion &rot, int flag);   // 0x0046a500 (PS2 0x00321840)
 };
-#include "Secondaries.h"   // cSecondaryManager (m_unk74)
+#include "Secondaries.h"   // cSecondaryManager
 #include "GameControl.h"   // gTheGameManager.m_secondaryMgr @0x00554470
 void *operator new(unsigned int n);          // 0x004a4190
 typedef char _chk_cCarDisplay_size[(sizeof(cCarDisplay) == 0xa0) ? 1 : -1];
-// The value-producing store is written FIRST: VC6 sinks it below the two zero stores, which is the OG's
-// emitted order (`load / +8=0 / +0xc=0 / +4=v`) -- the lever cCarSelect::Initialise recorded.
-inline cCarDisplay::cCarDisplay()
-    : m_secondary74(gTheGameManager.m_secondaryMgr->m_unk74), m_numBricks(0), m_car(0)
-{
-}
 
 class cScrollingTextString {
 public:

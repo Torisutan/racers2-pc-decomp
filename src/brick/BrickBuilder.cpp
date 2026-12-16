@@ -40,6 +40,8 @@
 #include "Maths.h"          // Vector (cLegoBrickObject::MoveThisBrick delta) -- MoveSelectedBrick
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::FindSeatPosition (0x00405cf0) -- GetCurrentChassisSeatPos
 #include "FileName.h"
+#include "File.h"            // cFile -- LoadInCarCreationData
+#include <float.h>
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
@@ -535,7 +537,7 @@ int cBrickManager::GetCurrentBrickUniqueID()
 //   pop esi | ret
 //   The pushed 0x53e1a4 is the GetMemory tag "Voxel array for brick builder collision" -- the same
 //   literal include/BrickBuilder.h names as this TU's anchor ("ref 0x004020a2 in InitialiseGrid").
-//   Offsets 0x544/0x545/0x546 are dimX/dimY/dimZ and 0x548/0x54c are gridSize/grid (include/BrickBuilder.h).
+//   Offsets 0x544/0x545/0x546 are dims.x/dims.y/dims.z and 0x548/0x54c are gridSize/grid (include/BrickBuilder.h).
 // The GetMemoryHigh tag string this row passes to the allocator. ADDRESS-NAMED VIEW: the literal 0x0053e1a4
 // is in the golden bytes (`68 a4e15300`) and include/BrickBuilder.h attests its CONTENTS -- "Voxel array for
 // brick builder collision" -- which is also how that header anchors this whole TU. Declared as a file-scope
@@ -544,12 +546,12 @@ extern char g_brickGridTag53e1a4[];   // 0x0053e1a4
 
 // DERIVED-BY-BYTES 2026-10-17 by the lock holder from the v1 golden's .bytes sidecar + the resolved
 // rel32 targets recorded in the golden comment, NOT recovered source. The imul ORDER is pinned by the
-// bytes (al=[+0x546] dimZ, cl=[+0x545] dimY, dl=[+0x544] dimX), the store to gridSize happens BEFORE the
+// bytes (al=[+0x546] dims.z, cl=[+0x545] dims.y, dl=[+0x544] dims.x), the store to gridSize happens BEFORE the
 // allocator calls, and the third call resolves exactly to the next row (ClearGrid at 0x004020c0).
 // Measured against the golden with match_function_2 (no --bless).
 void cBrickManager::InitialiseGrid()
 {
-    gridSize = (unsigned int)dimZ * (unsigned int)dimY * (unsigned int)dimX;
+    gridSize = (unsigned int)dims.z * (unsigned int)dims.y * (unsigned int)dims.x;
     // The allocator handle is taken through a NAMED LOCAL, not nested in the call: nested, VC6 pushes both
     // arguments BEFORE the GetMemorySys() call and reuses the multiply result, so the size is never re-read
     // from +0x548 and the sequence is one instruction short of the golden. Measured 88.4 -> 100.
@@ -831,9 +833,9 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
         ext.z = hdr->extent.x;
     } else
         ext = hdr->extent;
-    pos.y = dimY + ext.y;
+    pos.y = dims.y + ext.y;
     sBCDGridVector work = pos;
-    unsigned char baseRow = dimY;
+    unsigned char baseRow = dims.y;
     work.y--;
     int stop = 0;
     do {
@@ -1102,8 +1104,8 @@ void cBrickManager::GetBrickBounds(int id, int rot, const sBCDGridVector &gv, sB
 //      0x00402956) before the outer entry test, then again in each for-init: the first set is
 //      sBCDGridVector's inline default ctor. Declared at the top of the body it does not match (86.6 pct).
 // Everything else falls out of the plain for-nest: the `test r,r / jbe` guards, the `inc/cmp/mov/jb` back
-// edges, the pointer advanced by the COUNT (`add esi, dimX - xCount` @0x004029b9, `add esi, (dimZ - zCount) *
-// dimX` @0x004029ee) and the `dword load + and 0xff` promotions of a byte local.
+// edges, the pointer advanced by the COUNT (`add esi, dims.x - xCount` @0x004029b9, `add esi, (dims.z - zCount) *
+// dims.x` @0x004029ee) and the `dword load + and 0xff` promotions of a byte local.
 
 void cBrickManager::AddBrickToGrid(int col, int flags, const sBCDGridVector &gv)
 {
@@ -1118,15 +1120,15 @@ void cBrickManager::AddBrickToGrid(int col, int flags, const sBCDGridVector &gv)
 
     cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
-    unsigned char *p = grid + dimX * (bounds.minZ + dimZ * bounds.minY) + bounds.minX;
+    unsigned char *p = grid + dims.x * (bounds.minZ + dims.z * bounds.minY) + bounds.minX;
     sBCDGridVector cur;
     for (cur.y = 0; cur.y < size.y; cur.y++) {
         for (cur.z = 0; cur.z < size.z; cur.z++) {
             for (cur.x = 0; cur.x < size.x; cur.x++)
                 *p++ |= cd->GetVoxelFlagsByte(col, flags, cur);
-            p += dimX - size.x;
+            p += dims.x - size.x;
         }
-        p += (dimZ - size.z) * dimX;
+        p += (dims.z - size.z) * dims.x;
     }
 }
 
@@ -1144,7 +1146,7 @@ void cBrickManager::RemoveBrickFromGrid(int id, int rot, const sBCDGridVector &g
 
     cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
-    unsigned char *p = grid + dimX * (bounds.minZ + dimZ * bounds.minY) + bounds.minX;
+    unsigned char *p = grid + dims.x * (bounds.minZ + dims.z * bounds.minY) + bounds.minX;
     sBCDGridVector cur;
     for (cur.y = 0; cur.y < size.y; cur.y++) {
         for (cur.z = 0; cur.z < size.z; cur.z++) {
@@ -1153,9 +1155,9 @@ void cBrickManager::RemoveBrickFromGrid(int id, int rot, const sBCDGridVector &g
                     *p = 0;
                 p++;
             }
-            p += dimX - size.x;
+            p += dims.x - size.x;
         }
-        p += (dimZ - size.z) * dimX;
+        p += (dims.z - size.z) * dims.x;
     }
 }
 
@@ -1170,4 +1172,142 @@ void cBrickManager::GetWorldPosFromGridPos(Vector &out, const sBCDGridVector &gv
     out.x += x * gridStepXZ;
     out.y += y * gridStepY;
     out.z += z * gridStepXZ;
+}
+
+// cBrickManager::CheckBrickCollision(int, int, const sBCDGridVector &)  (OG 0x00402b70, 0x1f6 bytes; PS2
+// 0x002c0200) -- can a brick go at this grid position? 0 = outside the grid, 1 = overlaps another brick,
+// 2 = sticks out of the top, 3 = fits but is not held by any pin, 4 = fits.
+int cBrickManager::CheckBrickCollision(int id, int rot, const sBCDGridVector &pos)
+{
+    int result = 4;
+    sBrickBounds bounds;
+
+    GetBrickBounds(id, rot, pos, bounds);
+    if (bounds.minX < 0 || bounds.minY < 0 || bounds.minZ < 0)
+        return 0;
+    if (bounds.maxX >= dims.x || bounds.maxZ >= dims.z)
+        return 0;
+    if (bounds.maxY >= dims.y) {
+        bounds.maxY = dims.y - 1;
+        result = 2;
+    }
+
+    sBCDGridVector size;
+    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
+    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
+    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+
+    cBrickCollisionData *cd = uniqueBlocks->m_collision;
+
+    unsigned char *p = grid + dims.x * (bounds.minZ + dims.z * bounds.minY) + bounds.minX;
+    sBCDGridVector cur;
+    for (cur.y = 0; cur.y < size.y; cur.y++) {
+        for (cur.z = 0; cur.z < size.z; cur.z++) {
+            for (cur.x = 0; cur.x < size.x; cur.x++) {
+                if (*p != 0 && cd->GetVoxelFlagsByte(id, rot, cur) != 0)
+                    return 1;
+                p++;
+            }
+            p += dims.x - size.x;
+        }
+        p += (dims.z - size.z) * dims.x;
+    }
+
+    if (result == 4 && CheckBrickPins(id, rot, pos) == 0)
+        result = 3;
+    return result;
+}
+
+// cBrickManager::CheckBrickPins(int, int, const sBCDGridVector &)  (OG 0x00402eb0, 0x1a7 bytes; PS2 0x002c0770) --
+// does at least one hole in the underside of the brick (voxel flag 4) sit on a pin (grid flag 2)?
+int cBrickManager::CheckBrickPins(int id, int rot, const sBCDGridVector &pos)
+{
+    sBrickBounds bounds;
+    sBlockCollisionHeader *rec = uniqueBlocks->m_collision->m_headers[id];
+
+    GetBrickBounds(id, rot, pos, bounds);
+    if (bounds.minY < 0)
+        return 0;
+
+    // On the ground plane the lowest layer has nothing below it.
+    unsigned char firstY = 0;
+    if (bounds.minY == 0)
+        firstY = 1;
+
+    cBrickCollisionData *cd = uniqueBlocks->m_collision;
+    unsigned char *voxels = grid;
+    sBCDGridVector size;
+    if (rot & 1) {
+        size.x = rec->dims.z;
+        size.y = rec->dims.y;
+        size.z = rec->dims.x;
+    } else {
+        size = rec->dims;
+    }
+
+    int pins = 0;
+    int layer = dims.z * dims.x;
+    unsigned char *row = voxels + (dims.x * bounds.minZ + (bounds.minX + (firstY + bounds.minY - 1) * layer));
+    sBCDGridVector cur;
+    for (cur.z = 0; cur.z < size.z; cur.z++) {
+        for (cur.x = 0; cur.x < size.x; cur.x++) {
+            unsigned char *p = row;
+            for (cur.y = firstY; cur.y < size.y; cur.y++) {
+                unsigned char flags = cd->GetVoxelFlagsByte(id, rot, cur);
+                if (flags & 1) {
+                    if ((flags & 4) && (*p & 2))
+                        pins++;
+                    break;
+                }
+                p += layer;
+            }
+            row++;
+        }
+        row += dims.x - size.x;
+    }
+    if (pins > 0)
+        return 1;
+    return 0;
+}
+
+// cBrickManager::CalcCarBounds(sBrickCreationWrapper *)  (OG 0x004031e0, 0x19f bytes; PS2 0x002c0bd0) -- the box
+// around every brick of a creation record.
+void cBrickManager::CalcCarBounds(sBrickCreationWrapper *car)
+{
+    Vector low(FLT_MAX, FLT_MAX, FLT_MAX);
+    Vector high(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
+    for (int i = 0; i < car->m_lead; i++) {
+        Vector lo = uniqueBlocks->m_blocks[car->m_bricks[i].uniqueId].rot[car->m_bricks[i].rotation].boundsMin;
+        lo.x += car->m_bricks[i].pos.x;
+        lo.y += car->m_bricks[i].pos.y;
+        lo.z += car->m_bricks[i].pos.z;
+        Vector hi = uniqueBlocks->m_blocks[car->m_bricks[i].uniqueId].rot[car->m_bricks[i].rotation].boundsMax;
+        hi.x += car->m_bricks[i].pos.x;
+        hi.y += car->m_bricks[i].pos.y;
+        hi.z += car->m_bricks[i].pos.z;
+        if (lo.x < low.x)
+            low.x = lo.x;
+        if (lo.y < low.y)
+            low.y = lo.y;
+        if (lo.z < low.z)
+            low.z = lo.z;
+        if (hi.x > high.x)
+            high.x = hi.x;
+        if (hi.y > high.y)
+            high.y = hi.y;
+        if (hi.z > high.z)
+            high.z = hi.z;
+    }
+    car->m_boundsMin = low;
+    car->m_boundsMax = high;
+}
+
+// cBrickManager::LoadInCarCreationData(const sFileName &, sBrickCreationWrapper *)  (OG 0x00403380, 0x40 bytes;
+// PS2 0x002c0d30)
+void cBrickManager::LoadInCarCreationData(const sFileName &name, sBrickCreationWrapper *car)
+{
+    cFile file(name.name, kFileRead, 0);
+    file.Read(car, sizeof(sBrickCreationWrapper), 1);
+    file.CloseFile();
 }

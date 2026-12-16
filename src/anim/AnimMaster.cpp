@@ -3,6 +3,7 @@
 #include "AnimMaster.h"
 #include "Skeleton.h"     // cSkeleton -- the owner's m_skelFlags / m_animBufSize (skeleton spine 27.11.2026)
 #include "MathsConstants.h"
+#include "Bone.h"         // cBone (the owner's bone array)
 
 extern void *operator new(unsigned int size);                  // 0x004a4190
 
@@ -15,7 +16,7 @@ void cAnimMaster::InitialiseObject()
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10 (real base init)
     m_animBufSize = m_owner->m_animBufSize;
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    m_qspace = ms->GetMemoryHigh(m_animBufSize << 4, "QSpace for anim master");
+    m_frame.quats = (Quaternion *)ms->GetMemoryHigh(m_animBufSize << 4, "QSpace for anim master");
     cAnimPlayer **slot = m_elems;
     int i = 4;
     do {
@@ -24,7 +25,7 @@ void cAnimMaster::InitialiseObject()
         i--;
     } while (i != 0);
     m_handler = cAnimHandler::GetHandler();
-    Helper4c53a0();
+    SetupAllAnimsInSkeleton();
     Helper4c54f0();
     m_mode = 2;
     m_runState = 0;
@@ -60,7 +61,7 @@ int cAnimMaster::UpdateObject(float dt)
             reset = 1;
         }
         Helper4c5750(dt, reset);
-        Helper4c57d0(reset);
+        BlendActiveAnims(reset);
         return 1;
     }
     return 0;
@@ -179,7 +180,7 @@ void cAnimMaster::ShutDownObject()
         i--;
     } while (i != 0);
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    ms->FreeMemory(m_qspace);
+    ms->FreeMemory(m_frame.quats);
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
@@ -302,4 +303,137 @@ int cAnimMaster::FindAnimationID(char *name, int flag)
             return m_animIds[i];
     }
     return -1;
+}
+
+// cAnimMaster::cAnimMaster(cSkeleton *, unsigned char *)  (OG 0x004c51b0, 0x3b bytes; PS2 0x002d0a20)
+cAnimMaster::cAnimMaster(cSkeleton *owner, unsigned char *animData)
+    : cObject(7, 0, 0)
+{
+    m_owner = owner;
+    owner->m_animMaster = this;
+    m_animData = animData;
+}
+
+// cAnimMaster::BlendActiveAnims(int)  (OG 0x004c57d0, 0xe8 bytes; PS2 0x002d1360) -- give the skeleton the pose of
+// the one running player, or the running players' poses mixed by weight.
+void cAnimMaster::BlendActiveAnims(int reset)
+{
+    cAnimPlayer *players[4];
+    float blends[4];
+    int count = 0;
+
+    for (int i = 0; i < 4; i++) {
+        cAnimPlayer *player = m_elems[i];
+        if (player->m_active != 0) {
+            float blend = player->m_blend;
+            if (blend > 0.0f) {
+                blends[count] = blend;
+                players[count] = player;
+                count++;
+            }
+        }
+    }
+
+    if (count == 0)
+        return;
+    if (count == 1) {
+        ApplyFrameToSkeleton(reset, players[0]);
+        return;
+    }
+
+    float total = blends[0];
+    for (int j = 1; j < count; j++) {
+        total += blends[j];
+        float t = 1.0f - 1.0f / total * blends[j];
+        if (j == 1)
+            BlendTwoFrames(players[0]->m_frame, players[1]->m_frame, t, reset);
+        else
+            BlendTwoFrames(m_frame, players[j]->m_frame, t, reset);
+    }
+    ApplyFrameToSkeleton(reset, 0);
+}
+
+// cAnimMaster::ApplyFrameToSkeleton(int, cAnimPlayer *)  (OG 0x004c58c0, 0xeb bytes; PS2 0x002d14f0) -- copy one
+// player's frame, or without a player the blended one, into the skeleton.
+void cAnimMaster::ApplyFrameToSkeleton(int reset, cAnimPlayer *player)
+{
+    Vector pos;
+    Vector move;
+    Quaternion *quats;
+
+    m_owner->m_skelFlags |= 1;
+    cBone *bones = m_owner->m_animBuf;
+    if (player == 0) {
+        pos = m_frame.rootPos;
+        move = m_frame.rootMove;
+        quats = m_frame.quats;
+    } else {
+        pos = player->m_frame.rootPos;
+        move = player->m_frame.rootMove;
+        quats = player->m_frame.quats;
+    }
+    m_owner->m_rootPos = pos;
+    m_owner->m_rootMove = move;
+    if (reset != 0) {
+        int count = m_animBufSize;
+        for (int i = 0; i < count; i++) {
+            bones->localRotation = *quats;
+            bones++;
+            quats++;
+        }
+    }
+}
+
+// cAnimMaster::BlendTwoFrames(sAnimFrame &, sAnimFrame &, float, int)  (OG 0x004c59b0, 0x199 bytes; PS2
+// 0x002d15b0) -- mix two frames into the master's own; `weight` is the first one's share.
+void cAnimMaster::BlendTwoFrames(sAnimFrame &frame1, sAnimFrame &frame2, float weight, int reset)
+{
+    float rest = 1.0f - weight;
+
+    Vector pos;
+    pos.x = weight * frame1.rootPos.x;
+    pos.y = weight * frame1.rootPos.y;
+    pos.z = weight * frame1.rootPos.z;
+    pos.x += rest * frame2.rootPos.x;
+    pos.y += rest * frame2.rootPos.y;
+    pos.z += rest * frame2.rootPos.z;
+
+    Vector move;
+    move.x = weight * frame1.rootMove.x;
+    move.y = weight * frame1.rootMove.y;
+    move.z = weight * frame1.rootMove.z;
+    move.x += rest * frame2.rootMove.x;
+    move.y += rest * frame2.rootMove.y;
+    move.z += rest * frame2.rootMove.z;
+
+    m_frame.rootPos = pos;
+    m_frame.rootMove = move;
+
+    if (reset != 0) {
+        Quaternion *quats1 = frame1.quats;
+        int count = m_animBufSize;
+        Quaternion *out = m_frame.quats;
+        Quaternion *quats2 = frame2.quats;
+
+        if (weight == 1.0f) {
+            for (; count > 0; count--) {
+                *out = *quats1;
+                out++;
+                quats1++;
+            }
+        } else if (weight == 0.0f) {
+            for (; count > 0; count--) {
+                *out = *quats2;
+                out++;
+                quats2++;
+            }
+        } else {
+            for (; count > 0; count--) {
+                out->LinearInterpolatation(*quats1, *quats2, weight);
+                out++;
+                quats1++;
+                quats2++;
+            }
+        }
+    }
 }
