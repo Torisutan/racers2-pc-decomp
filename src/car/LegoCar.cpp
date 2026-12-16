@@ -2259,11 +2259,8 @@ inline sCarWheelInitPack::sCarWheelInitPack()
 // include/Object.h:55 -- the ctor takes TEN).
 #include "ObjectControlWord.h"   // cObjectControl
 
-// The vehicle-kind descriptor table base at 0x0053E3C0. Both lookups in this body index it by
-// `kind * 209` (LEA/LEA + SHL 4 at 0x00440C0E..0x00440C1F and again at 0x00440D2D..0x00440D3E) from a
-// +36Ch byte offset, and the row's dword[0] is the small enum switch A dispatches on. OWNER/TYPE
-// TODO; the same LOW-confidence descriptor is cLegoCar::kindDescriptor (include/LegoCar.h:78).
-extern int g_kindTable53e3c0[];
+// The car's wheel descriptor is its player record's m_wheelData: the OG loads gpRaceData ([0x0053e3c0])
+// and reads [edx + kind*0x344 + 0x36c] = m_players[kind] (+0x4c, stride 0x344) . m_wheelData (+0x320).
 
 #include "SoundInterface.h"  // cSoundInterface::GetSoundSystem(int) -- 0x004AF2F0
 #include "LegoWheel.h"   // cLegoWheel -- the wheel class allocated at 0x00440D0E (0x2C8)
@@ -2324,7 +2321,7 @@ void cLegoCar::InitialiseObject()
 
         // ---- 0x00440BFD..0x00440C2C  pick this car's kind descriptor ----
         int kind = this->racer->m_playerSlot;               // [ebp+000001BCh] -> +0x58, a dword index
-        this->kindDescriptor = (sWheelData *)&g_kindTable53e3c0[kind * 209 + 0xDB];   // 0x00440C26 -> this+0x1D0
+        this->kindDescriptor = gpRaceData->m_players[kind].m_wheelData;   // 0x00440C26 -> this+0x1D0
         this->b_248 = 0;                                    // 0x00440C2C
 
         // ---- 0x00440C32..0x00440E33  the four-wheel loop (EBX = 0..3) ----
@@ -2382,12 +2379,12 @@ void cLegoCar::InitialiseObject()
             *(sCarD6 *)&s_wheelInitPack.wheel.init.d[1] = *(sCarD6 *)&wheelName;  // 0x00440CFD
             *(char *)&s_wheelInitPack.wheel.init.d[4] = (char)(i + '0');          // 0x00440D16
             *(char *)&s_wheelInitPack.wheel.init.d[2] = (char)(kind + '0');       // 0x00440D1E
-            int *desc = &g_kindTable53e3c0[kind * 209 + 0xDB];   // 0x00440D24..0x00440D45 RE-COMPUTES
+            sWheelData *desc = gpRaceData->m_players[kind].m_wheelData;   // 0x00440D24..0x00440D45 RE-COMPUTES
                                                                   // the descriptor instead of reusing
                                                                   // this->kindDescriptor -- retail
                                                                   // shape, keep it.
             *(sCarD32 *)&s_wheelInitPack.wheel.dir =
-                *(sCarD32 *)g_wheelModelNames[*desc];              // 0x00440D55
+                *(sCarD32 *)g_wheelModelNames[desc->m_kind];              // 0x00440D55
 
             cLegoWheel *wheel = (cLegoWheel *) operator new(0x2C8);   // 0x00440D0E/0x00440D57
             this->wheels[i] = wheel ? new (wheel) cLegoWheel(
@@ -2395,7 +2392,7 @@ void cLegoCar::InitialiseObject()
 
             // 0x00440D98..0x00440DBA -- a 20-byte per-wheel record, but ONLY when the descriptor's
             // dword[0] is in 1..8.  This is the ONLY writer of the +0x248 flag outside 0x00440C2C.
-            if (*desc != 0 && *desc <= 8) {
+            if (desc->m_kind != 0 && desc->m_kind <= 8) {
                 this->wheelRecords[i] = operator new(0x14);           // 0x00440DA9
                 this->b_248 = 1;                                      // 0x00440DBA
             }
@@ -2405,7 +2402,7 @@ void cLegoCar::InitialiseObject()
             // `cmp eax,0Ch / ja`) onto the seven state-selector values, through the 13-entry table at
             // 0x004424A4 -- which sits AFTER the body and is NOT part of the extent.
             if (i == 0) {
-                switch (*desc - 1) {
+                switch (desc->m_kind - 1) {
                 case 0:  this->stateSelector = 4; break;   // 0x00440DDD
                 case 1: case 2: case 3:
                 case 4: case 5: case 6:
@@ -2703,7 +2700,7 @@ void cLegoCar::InitialiseObject()
     // Spelled the same way: retail re-reads, so this does too.
     m_physGroup = this->racer->m_i60;                    // 0x00442048/0x0044204B (cMobilePhysics +0x9c)
     int kind2 = this->racer->m_playerSlot;                        // 0x00442057
-    sWheelData *kd = (sWheelData *) &g_kindTable53e3c0[kind2 * 209 + 0xDB];
+    sWheelData *kd = gpRaceData->m_players[kind2].m_wheelData;
     this->f_224 = 0.3f;                                   // 0x00442071
     this->kindDescriptor = kd;                            // 0x0044207D
     *(Vector *) this->rec_208 = kd->m_seat;   // 0x00442086..0x00442099 (3 dwords)
