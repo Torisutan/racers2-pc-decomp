@@ -7,8 +7,8 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 extern void  operator delete(void *p);   // 0x004a41b0
-extern cRenderer *gpRenderer;             // *(cRenderer**)0x00549dfc
 #include "Object.h"   // cObject::RenderDirectly(void*) -- vtable slot 13 at +0x34
+#include "Renderer.h"
 
 // cWaterCourse::cWaterCourse(sInitWaterCourse&)  (OG 0x005004e0, 0x9d) -- keep a copy of the descriptor and
 // size the grid, one step coarser on renderers of detail level 4 and below.
@@ -187,7 +187,6 @@ cWaterCourseGrid::cWaterCourseGrid()
 // Corroboration independent of the codegen: MakeGameObj at +0x20 opens `push 0x4b0` (imm32 form; 0x4b0 is
 // far outside the sign-extended `6a imm8` range), the cWaterCourse object size the already-byte-matched
 // factory 0x00501af0 records.
-extern int cRegisterWaterCourse_vt;      // 0x0053748c -- slots NOT read
 
 inline cRegisterWaterCourse::cRegisterWaterCourse()
     : cClassRegistration((char *)"cWaterCourse")

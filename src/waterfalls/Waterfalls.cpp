@@ -16,8 +16,9 @@
 #include "Models.h"         // cModel / cDetailLevel (FindWaterfallEdges)
 #include "RenderGroup.h"    // cRenderGroup::m_flag5 / fc
 #include "RenderObject.h"   // cRenderObject::m_position (cWaterFall::Render depth key)
+#include "StringConstants.h"
+#include "PoolConstants.h"
 
-extern cRenderer *gpRenderer;   // 0x00549dfc — the render/resource god-object singleton pointer
 
 // The effect textures, homed in src/data/StringConstants.cpp. cWaterFall used to pass
 // "game_data/common/effects/common/waterfalltop" and ".../waterfall"; neither text occurs in the whole
@@ -25,8 +26,6 @@ extern cRenderer *gpRenderer;   // 0x00549dfc — the render/resource god-object
 // (waterfall_effects\water_droplet.tga) at 0x004ce535 for +0x4a0. smoke1.tga is ONE pool entry shared by
 // three callers: cSteamPoint loads the same VA at 0x004d02f9 (its text already matched -- VA-only
 // repoint). Repo-local names, like every pooled literal here.
-extern char g_smoke1_5473a8[];    // 0x005473a8  "game data\common\effects\common\textures\smoke1.tga"
-extern char g_waterDroplet54aaa8[]; // 0x0054aaa8  "game data\common\effects\common\textures\waterfall_effects\water_droplet.tga"
 
 // cWaterFall::InitialiseObject()  (OG 0x004ce500, 0xef; PS2 InitialiseObject__10cWaterFallFv, slot 4) --
 // base-init, load the two effect textures (+0x4a4/+0x4a0), zero the three work arrays (@+0xdc/+0x15c/+0x1dc),
@@ -250,7 +249,6 @@ void cSteamPoint::RenderDirectly(void *ctx)
 #include "Particles.h"   // gParticleManager (VALUE global) + cParticleManager::FreeParticle 0x004bd590
 
 // The per-tick downward velocity bleed applied to a falling water drop.
-extern float g_pt02_52f418;   // 0x0052f418 (= 0.02f)
 
 // cWaterFall::UpdateWaterDrops()  (OG 0x004cfb80, 0x75; PS2 UpdateWaterDrops__10cWaterFallFv
 // 0x327b40) -- body-confirmed. Walk the water-drop particle slots (+0x1dc, count +0x4c4): a live
@@ -445,7 +443,6 @@ void cSteamPoint::Render()
 //
 // **NOT DONE: this TU also owns gRegisterSteamPoint (LR2.MAP 8010), a SECOND registry whose initializer
 // has NOT been located. cRegisterSteamPoint is still a bare struct.**
-extern int cRegisterWaterFall_vt;    // 0x00536958 -- slots NOT read
 
 inline cRegisterWaterFall::cRegisterWaterFall()
     : cClassRegistration((char *)"cWaterFall")
@@ -467,7 +464,6 @@ cRegisterWaterFall gRegisterWaterFall;   // 0x0067b6d8
 // **THE TWO REGISTRY GLOBALS OF THIS TU ARE ADJACENT: 0x0067b6b8 (SteamPoint) and 0x0067b6d8
 // (WaterFall), 0x20 apart. That is a WITHIN-TU fact only -- registries of DIFFERENT TUs remain
 // scattered (0x0056ccb0-trio, 0x0067a3f8, 0x0067bb40, 0x006f9ac0, 0x006f99d0).**
-extern int cRegisterSteamPoint_vt;   // 0x005369bc -- slots NOT read
 
 inline cRegisterSteamPoint::cRegisterSteamPoint()
     : cClassRegistration((char *)"cSteamPoint")

@@ -11,6 +11,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "PoolConstants.h"
 
 // Launch: the hound rises at m_LaunchSpeed and slows to a stop over m_LaunchTime. Names [inferred].
 static const float m_LaunchSpeed = 4.5f;                                // 0x00533570
@@ -191,7 +192,6 @@ void cWeaponBloodhound::ShutDownObject()
 
 #include "Maths.h"   // Vector
 
-extern float g_three52f440;   // 0x0052f440 (= 3.0f) -- squared hit radius
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 

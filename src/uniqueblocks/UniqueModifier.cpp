@@ -12,6 +12,8 @@
 #include "MathsConstants.h"
 
 #include "VertexBuffer.h"   // cVertexBuffer: Open/Close, SetVertex/SetNextVertex, GetVector() (slot 22)
+#include "Renderer.h"
+#include "StringConstants.h"
 
 // cLegoUniqueBlocks::FindSeatPosition(block, seat, out, applyOffset)  (OG 0x00405cf0, 0x1db; PS2 0x2bd770)
 // — zero `out`; bail returning 0 if the block's +0x284 type flag is set. Otherwise walk the seat entry's
@@ -201,11 +203,6 @@ int __cdecl FindStringInString(const char *haystack, const char *needle);   // 0
 // string bodies themselves, not pointers. The CONTENTS are read straight out of the binary, so the names
 // are attested rather than inferred: the pin-type test is "contains PIN but not PINK, or HOLE, or UND"
 // — the PINK exclusion is there to stop the colour name matching the stud name.
-extern char g_strPIN[];        // 0x0053e37c  "PIN"
-extern char g_strPINK[];       // 0x0053e374  "PINK"
-extern char g_strHOLE[];       // 0x0053e36c  "HOLE"
-extern char g_strUND[];        // 0x0053e368  "UND"
-extern char g_strSEAT_POS[];   // 0x0053e380  "SEAT_POS"
 
 // The render god-object @0x549dfc. Slot 69 (vtable +0x114) maps a texture id to its record; the name
 // starts 8 bytes in on PC (PS2 uses +4, and slot +0x11c — the PS2 = PC + 8 rule). Placeholder-virtual view.
@@ -229,7 +226,6 @@ struct cUBRenderer {
 // 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
 // this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
 struct cRenderer;
-extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
 
 // The object held at cRenderGroup+0x0c; slot 12 (vtable +0x30) is invoked when the name matches.
 // PS2 reaches it through a +4 secondary base (MI) and slot +0x38; PC has no such adjust.

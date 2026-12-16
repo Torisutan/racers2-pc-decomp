@@ -202,4 +202,8 @@ struct cRegisterSteamPoint : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterWaterFall;   // 0x0054aaa0  (Waterfalls.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterSteamPoint_vt;   // 0x005369bc -- slots NOT read
+extern int cRegisterWaterFall_vt;    // 0x00536958 -- slots NOT read
+
 #endif // LR2_WATERFALLS_H

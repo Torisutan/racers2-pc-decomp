@@ -107,4 +107,7 @@ struct cRegisterWaterSheet : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterWaterSheet;   // 0x0054b940  (Water.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterWaterSheet_vt;      // 0x00537148 -- slots NOT read
+
 #endif // LR2_WATER_H

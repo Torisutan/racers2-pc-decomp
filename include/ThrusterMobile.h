@@ -52,4 +52,7 @@ struct cRegisterThrusterMobile : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterThrusterMobile;   // 0x00543518  (Thruster Mobile.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterThrusterMobile_vt;                // 0x00531e00 -- slots NOT read
+
 #endif // LR2_THRUSTERMOBILE_H

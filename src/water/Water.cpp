@@ -335,7 +335,6 @@ void cWaterSheet::RenderDirectly(void *)
     gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
 }
 
-extern int cRegisterWaterSheet_vt;      // 0x00537148 -- slots NOT read
 
 inline cRegisterWaterSheet::cRegisterWaterSheet()
     : cClassRegistration((char *)"cWaterSheet")

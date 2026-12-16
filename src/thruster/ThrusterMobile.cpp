@@ -62,7 +62,6 @@ cThrusterMobile::~cThrusterMobile()
 // destination; call 0x004bd200 is the shared base ctor; stored vtable 0x00531e00 is the registry's.
 // ATTRIBUTION: sandwiched between rowed src/thruster functions, corroborated by the oracle -- the PS2
 // owner of every cThrusterMobile symbol is "Thruster Mobile.cpp", this TU.
-extern int cRegisterThrusterMobile_vt;                // 0x00531e00 -- slots NOT read
 
 inline cRegisterThrusterMobile::cRegisterThrusterMobile()
     : cClassRegistration((char *)"cThrusterMobile")

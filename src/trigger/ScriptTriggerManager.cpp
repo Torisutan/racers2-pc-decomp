@@ -5,6 +5,7 @@
 #include "InitCObject.h"      // sInitCObject
 #include "InitSoundEffect.h"  // sInitSoundEffect
 #include "MathsConstants.h"
+#include "PoolConstants.h"
 
 // The fast-forward sound and the manager's own descriptor. All three names are in LR2.MAP.
 static char *FF_SOUND_FILE = "game data\\sounds\\common\\looped\\fastfwrd.vag";       // 0x00548620
@@ -101,7 +102,6 @@ void cTriggerManager::ShutDownObject()
 // PI as a NAMED constant, not a literal. 0x005331e4 lives in THIS TU's own .rdata, immediately before the
 // cTriggerManager vtable at 0x005331f0 -- and writing it as the literal `3.1415927f` lets VC6 fold it into
 // the adjacent `* 0.25f` and emit ONE fmul where the OG emits two. An extern cannot be folded.
-extern float g_3pt14159274_5331e4;   // 0x005331e4 = 3.1415927f
 
 // cTriggerManager::UpdateObject(float)  (OG 0x0047e680, 0xed, vtable slot 6; PS2 0x2d9c30) -- advance the
 // trigger ripple. Accumulate dt into the +0x64 clock, drive a sine off it, fold the ABSOLUTE VALUE of that

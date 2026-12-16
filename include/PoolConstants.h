@@ -217,4 +217,8 @@ extern float g_pt75_533014;   // 0x00533014
 extern float g_pt04_530388;           // 0x00530388  (= 0.04f)  per-line y step
 extern float g_pt69999999_52f6e0;            // 0x0052f6e0  (= 0.7f)   first line's y offset
 
+extern float g_3pt14159274_5331e4;   // 0x005331e4 = 3.1415927f
+
+extern float g_pt02_52f418;   // 0x0052f418 (= 0.02f)
+
 #endif // LR2_POOLCONSTANTS_H

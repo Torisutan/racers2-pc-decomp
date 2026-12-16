@@ -78,7 +78,6 @@ float cWaveFormInvSaw::PhaseEvaluate(float phase)
 // the (f14 - 0.5f) argument in the dead `t` slot ([EBP+8]). 0.5f is the pool scalar g_half52f408.
 #include "FloatToInt.h"   // FloatToInt (attested header inline, fld/fistp)
 
-extern float g_neg1_52f2d4;   // 0x0052f2d4 (= -1.0f), TU-local per the non-shared pool convention
                               // (src/circularthing/CircularThing.cpp:23)
 
 
