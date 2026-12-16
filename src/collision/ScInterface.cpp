@@ -29,7 +29,7 @@
 #include "MobilePhysics.h"
 #include "MathsConstants.h"
 
-ciCollisionSystem *pCollisionSystem;   // OG 0x00679e34
+ciCollisionSystem *pCollisionSystem;   // 0x00679e34
 
 // dupdef1 (2026-10-17): these two globals are DEFINED here because LR2.MAP puts them in this
 // compiland. Both TUs that use them keep only the `extern` (Partitioner.h:61, CollisionSystem.h:54).

@@ -13,7 +13,6 @@
 // and three state slots @+0x4bc/+0x4c0/+0x4c4 zeroed on teardown.
 #include "Renderer.h"      // cRenderer::LoadTexture (0x4c0b70)
 #include "Application.h"   // GetApp (0x49a760)
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 // 0x004a37f0 = PS2 cObject::GetcObject(const String24&, int, cLayerMask*) — a STATIC (cdecl, 3 stacked
 // args, `add esp,0xc`) registry lookup that resolves a named object. Kept under the original local name
 // so the existing InitialiseObject golden and the link spine are undisturbed.

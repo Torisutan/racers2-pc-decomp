@@ -542,7 +542,7 @@ void cLegoWorld::InitialiseGameObjects(float from, float to)
         to = to / (float)m_numObjects;
 
     float progress = from;
-    cLoadingScreensManager *loading = g_loadingScreens;
+    cLoadingScreensManager *loading = gTheGameManager.m_loadingScreensMgr;
     sLayerInfo *layer = m_layers;
     for (int l = m_numLayers; l > 0; l--) {
         cLayerMask mask;

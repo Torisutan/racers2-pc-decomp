@@ -98,12 +98,11 @@ struct sWorldObjectRecord {
 #include "World.h"
 #include "LoadingScreens.h"   // cLoadingScreensManager -- InitialiseGameObjects reports progress through it
 
-// The loading-screens singleton. TYPE is attested; the POINTER's address is NOT pinned here -- the call is a
-// masked reloc so the matcher cannot confirm it, and the PS2 twin reads its `this` from a gp global
-// (0x004326c4). NOTE ALSO that 0x00502a10, which LoadingScreens.h attributes to SetLoadingProgress, has ~40
+// The loading-screens manager InitialiseGameObjects drives is gTheGameManager.m_loadingScreensMgr (+0xd4):
+// the OG loads it with `mov edx,[0x005544cc]` (0x0049b3e7) = 0x005543f8 + 0xd4. The stand-alone
+// g_loadingScreens extern ([address TODO]) was split-variable debt and is gone (16.12.2026). NOTE ALSO that 0x00502a10, which LoadingScreens.h attributes to SetLoadingProgress, has ~40
 // callers including a RENDERER one (FUN_004e8720) that passes shorts, not a progress fraction -- so that
 // address is very likely an ICF FOLD of two identical bodies. The attribution is right for THIS call site.
-extern cLoadingScreensManager *g_loadingScreens;   // [address TODO]
 
 // cLegoWorld : cWorld : cObject (LR2.MAP, Load World.cpp). PC vtable 0x00534ac8 (confirmed sibling #4152).
 // Members from the PS2 ctor 0x26a340 (zeroes +0xdc/+0x32e0/+0x32e4/+0x32f0, constructs the 10 layer names,

@@ -418,7 +418,7 @@ private:
 // and `003A2920 00000004 .sbss pCollisionSystem` -- the 4-byte size corroborates a POINTER, matching the
 // model here. RENAMED 2026-07-30 from the repo-local `g_pCollisionSys` (6 files / 27 sites), on the
 // user's call; metric-neutral, since the type and linkage are unchanged.
-extern ciCollisionSystem *pCollisionSystem;            // OG 0x00679e34 (lazily-built singleton)
+extern ciCollisionSystem *pCollisionSystem;            // 0x00679e34  (lazily-built singleton)
 void InitCollisionSystem();                // OG 0x004b95e0 (PAL 0x00228950)
 
 
