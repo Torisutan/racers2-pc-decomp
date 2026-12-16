@@ -126,7 +126,7 @@ struct scEdge {
                          //        UNION spelling is UNPROVEN -- either renders the same instructions.
     union { scVertex *v1; int nextFree1; }; // +0x04, duplicate link when inactive.
     scTriangle *triangle; // +0x08, AddEdgeCollision stores the optional owning triangle.
-    int       flags;       // +0x0c, AddEdgeCollision initializes newly allocated edges to zero.
+    scTriangle *otherTriangle; // +0x0c, the second triangle on the edge (ComputeDepthAndNormal adds both normals).
     int ComputeDepthAndNormal(scOBox *box, cCollisionInfo *contact); // PC 0x005071c0, PAL 0x00350c50
 };
 
@@ -225,7 +225,7 @@ struct scColl {
         edges[slot].v1 = const_cast<scVertex *>(v1);
         if (triangle) {
             edges[slot].triangle = const_cast<scTriangle *>(triangle);
-            edges[slot].flags = 0;
+            edges[slot].otherTriangle = 0;
         }
         ReleasePointContacts(v0, v1);
         return &edgeRecords[slot];
@@ -282,6 +282,7 @@ struct scMesh {
     // passed straight through by scTerrain::Intersect(scSphere&,scColl&), so it is a value (int).
     int  Intersect(scSphere &s, scColl &c);
     int  Intersect(scSphere &s, const scList16 &list, scColl &c);   // 0x004fb180 (PAL 0x00261240)
+    int  Intersect(scOBox &b, const scList16 &list, scColl &c);     // 0x004fb240 (PAL 0x00261350)
     // 0x004fb380 (PAL 0x00261510)
     int  Intersect(scOBox &b, scColl &c);
     int  RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info);   // 0x004fb460

@@ -23,12 +23,13 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 // order, same lever as cWeaponShockwave's sub-effects).
 #include "EffectRenderer.h"   // cEffectRenderer
 struct cEffectCarSmoke : cEffectRenderer {
-    void *particles[256];  // +0x04 .. +0x403
+    cParticle *particles[256];  // +0x04 .. +0x403
     int   count;           // +0x404  live particle count
     int   tex;             // +0x408  smoke texture handle
     // size 0x40c
 
     int StartSmokeParticle(Vector &pos, float life, unsigned int colour);   // 0x00470430 (PS2 0x002d05f0) [declared-only]
+    void MakeSmokeCloud(Vector &pos);                                       // 0x00470630 (PS2 0x002d0930)
     int MakeSmokeMask(Vector &pos, float life, unsigned int colour);        // 0x004706d0 (PS2 0x002d0a10)
 
     // Inlined at its only construction site (cEffectsManager::InitialiseObject).
@@ -37,7 +38,7 @@ struct cEffectCarSmoke : cEffectRenderer {
     void Initialise();               // slot 0  0x00470110
     int  Update();                   // slot 1  0x00470190 [declared-only]
     void Render();                   // slot 2  0x00470390
-    void RenderDirectly(void *ctx);  // slot 3  0x004703b0 [declared-only]
+    void RenderDirectly(void *ctx);  // slot 3  0x004703b0
     void Shutdown();                 // slot 4  0x00470140
 };
 typedef char _chk_cEffectCarSmoke[(sizeof(cEffectCarSmoke) == 0x40c) ? 1 : -1];

@@ -139,7 +139,7 @@ void scPartitioner::Intersect()
 
 // scPartitioner::GetClosestMobiles(const Vector&, float, void*)  (OG 0x004f53a0) — probe the mobile set
 // with a temporary query record covering the sphere (centre, radius).
-void *scPartitioner::GetClosestMobiles(const Vector &v, float radius, void *out)
+int scPartitioner::GetClosestMobiles(const Vector &v, float radius, void *out)
 {
     scPartitionerInfo info(v, radius);
     return mobile->GetMobilesInArea(&info, out);

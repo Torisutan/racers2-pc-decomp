@@ -888,7 +888,7 @@ void cExplosionSmokingDebris::Reinitialise()
         *flag = *flag & 0xfffffffe ^ 1;
     m_debris->InitialiseObject();
     cBoulderObject *obj = m_debris;
-    obj->m_fadeTimer = 0;
+    obj->m_hitGround = 0;
     obj->m_fadeAmount = 0;
     unsigned *dirty = &m_debris->m_objControl;
     *dirty = *dirty | 0x400000;
@@ -919,7 +919,7 @@ void cExplosionSmokingDebris::ToggleDebrisObject(int on)
             *p = *p & 0xfffffffd;
         cCollisionSystem::EnableCollisions(collObj);
         cBoulderObject *o = m_debris;
-        o->m_fadeTimer = 0;
+        o->m_hitGround = 0;
         o->m_fadeAmount = 0;
         return;
     }
@@ -1186,6 +1186,15 @@ void cBoulderObject::Render()
         int z = gpRenderer->GetZOrder(GetPosition());
         gpRenderer->device->DrawBatch(5, 0, this, z);
     }
+}
+
+// cBoulderObject::CollisionCallBack(cCollisionInfo*,cPhysicsCollInfo&)  (OG 0x00473ae0, 0x2e; PS2 0x002eed50) --
+// note that the boulder has hit something that does not move.
+void cBoulderObject::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
+{
+    cAtomPhysics *other = info->GetOtherBody(m_physics);
+    if (other->IsMobile(0) == 0)
+        m_hitGround = 1;
 }
 
 // cBoulderObject::RenderDirectly(void*)  (OG 0x00472e20, 0xf; PS2 0x002ee760) -- draw the model now.

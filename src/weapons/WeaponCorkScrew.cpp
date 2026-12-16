@@ -2,6 +2,7 @@
 
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "WeaponCorkScrew.h"
+#include "LegoRacer.h"
 #include "LegoWeapon.h"       // DisableCollisions (0x4b9830, __cdecl)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem
 #include "SoundEffect.h"      // cSoundEffect::StopSound
@@ -302,4 +303,41 @@ int cWeaponCorkScrew::PreventCollisionImpulse(cCollisionInfo *info)
     if (other->m_physics->IsMobile(0))
         return !(other->m_physics->flags & 1);
     return 0;
+}
+
+// cWeaponCorkScrew::ActivateWeapon(cLegoRacer*)  (OG 0x004846c0, 0x8d; PS2 0x0031c330)
+void cWeaponCorkScrew::ActivateWeapon(cLegoRacer *racer)
+{
+    cLegoWeapon::ActivateWeapon(racer);
+    SetPhysicsGroup(m_target->m_i60);
+    cCollisionSystem::DisableCollisions(m_collObj);
+    cCollisionSystem::DisableCollisions(sub1f4->m_collObj);
+    cCollisionSystem::DisableCollisions(sub208->m_collObj);
+    m_colour1fc = cBGRA(255, 255, 128, 128);
+    m_colour200 = cBGRA(255, 255, 16, 128);
+    m_phase = 0;
+}
+
+// cWeaponCorkScrew::InitEngineEffect()  (OG 0x00485270, 0x6a; PS2 0x0031d270) -- texture, corners and colour of
+// the eight engine quads; UpdateEngineEffect moves them.
+void cWeaponCorkScrew::InitEngineEffect()
+{
+    int texture = m_engineTex[0];
+    cBGRA colour(255, 255, 255, 255);
+    for (int i = 0; i < 8; i++) {
+        m_quads[i].m_mode = 2;
+        m_quads[i].m_material = texture;
+        m_quads[i].v[0].u = 0.0f;
+        m_quads[i].v[1].u = 1.0f;
+        m_quads[i].v[2].u = 0.0f;
+        m_quads[i].v[3].u = 1.0f;
+        m_quads[i].v[0].v = 1.0f;
+        m_quads[i].v[1].v = 1.0f;
+        m_quads[i].v[2].v = 0.0f;
+        m_quads[i].v[3].v = 0.0f;
+        m_quads[i].v[0].colour = colour;
+        m_quads[i].v[1].colour = colour;
+        m_quads[i].v[2].colour = colour;
+        m_quads[i].v[3].colour = colour;
+    }
 }

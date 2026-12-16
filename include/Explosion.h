@@ -283,7 +283,8 @@ struct cBoulderObject : cGeneralMobile {
     cBoulderObject(eObjType type, sInitGeneralMobile *init); // 0x00473ab0
     virtual void Render(); // Render, PC 0x00472d60 / PS2 0x002ee670
     virtual void RenderDirectly(void *ctx); // PC 0x00472e20
-    float m_fadeTimer;        // +0x180 [inferred], reset by SmokingDebris::Reinitialise
+    virtual void CollisionCallBack(struct cCollisionInfo *info, struct cPhysicsCollInfo &coll); // PC 0x00473ae0 / PS2 0x002eed50
+    int   m_hitGround;        // +0x180 [inferred], set by CollisionCallBack, cleared by SmokingDebris::Reinitialise
     float m_fadeAmount;       // +0x184 [inferred], Render passes it to the render object
 };
 typedef char _chk_cBoulderObject[(sizeof(cBoulderObject) == 0x188) ? 1 : -1];

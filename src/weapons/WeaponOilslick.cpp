@@ -165,3 +165,21 @@ void cWeaponOilslick::InitialiseObject()
         *pf = fl;
     }
 }
+
+// cWeaponOilslick::UseWeapon()  (OG 0x00488b20, 0x4f; PS2 0x003613a0) -- wake the object and leave the slick
+// behind the racer; nothing to drop it on ends the weapon.
+void cWeaponOilslick::UseWeapon()
+{
+    state = 4;
+    f188 = 1;
+    unsigned int *ctl = &m_objControl;
+    if (*ctl & 4)
+        *ctl &= ~4;
+    if (*ctl & 8) {
+        *ctl &= ~8;
+        if ((*ctl & 8) == 0)
+            *ctl |= 0x2000000;
+    }
+    if (DropASplat() == 0)
+        DeactivateWeapon();
+}

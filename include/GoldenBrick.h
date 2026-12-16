@@ -4,6 +4,7 @@
 #ifndef GOLDENBRICK_H
 #define GOLDENBRICK_H
 
+#include "RenderObject.h"    // cRenderObject
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303170)
 
 #include "ClassRegistration.h"   // cClassRegistration base
@@ -17,7 +18,6 @@ struct sInitGoldenBrick;
 
 // A shutdown-able sub-object (@+0xc4): only vtable slot 0 (the scalar-deleting dtor) is vcalled with flag 1.
 struct cModel;
-struct cGBSubObject { virtual ~cGBSubObject(); };   // [name inferred] polymorphic; deleted via its vtable[0] ??_G
 
 // cGoldenBrick — a collectable golden-brick game object (cObject subclass in retail; modelled flat here
 // since the factory/size goldens never touch the base). m_name (+0x10) ends in a digit '1'-'3' giving the
@@ -32,9 +32,12 @@ struct cGoldenBrick : cGeneralStatic {
     int  m_state;                           // +0xb4  fade state (StartFade)
     float m_alpha;                          // +0xb8  fade alpha (StartFade: 1.0 in, 0 out)
     cModel *m_models[2];                    // +0xbc  cached models (ShutDownObject deletes [1] then [0], PS2 shape)
-    cGBSubObject *m_subObject;              // +0xc4  owned; deleted in ShutDownObject
-    char _pad_c8[0x108 - 0xc8];             // +0xc8  (particle pool @+0x118/0x11c, texture @+0x120)
-    int  m_108;                             // +0x108
+    cRenderObject *m_shardObject;           // +0xc4  owned; RenderShard draws with it [inferred]
+    Quaternion m_shardOrient;               // +0xc8  place of the first shard on the ring [inferred]
+    Quaternion m_shardStep;                 // +0xd8  from one shard to the next [inferred]
+    Quaternion m_unkE8;                     // +0xe8  not read by a reconstructed body
+    Quaternion m_shardSpin;                 // +0xf8  turn of each shard about itself [inferred]
+    float m_bobAngle;                       // +0x108  [inferred]
     char _pad_10c[0x118 - 0x10c];           // +0x10c
     int  m_numParticles;                    // +0x118  (PS2 ShutDownObject loop bound)
     struct cParticle **m_particles;         // +0x11c  memory-system block of particle pointers
@@ -53,6 +56,10 @@ struct cGoldenBrick : cGeneralStatic {
     // (src/bonusgame/BonusVortex.cpp, inside that contiguous /Gy- cluster); this stays declared-only.
     void SwitchVisOnOff(int on);            // 0x00439b50 [declared-only; ICF fold, see BonusVortex.cpp]
     void ShutDownObject();                  // 0x0043b8c0 (slot 7 teardown)
+    void Render();                          // 0x0043bce0 (PS2 0x00351d90, slot 12)
+    void RenderShard(const Vector &pos, const Quaternion &orientation, cModel *model);  // 0x0043c060 (PS2 0x003522d0)
+    int  PreventCollisionImpulse(cCollisionInfo *info);   // 0x0043c100 (PS2 0x003523a0, secondary slot 13)
+    void CalculateRotationQuat(Quaternion &quat, const Vector &axis, float angle);   // 0x0043c1a0 (PS2 0x003525d0)
 };
 
 // Layout assertion: the real base plus the own-field span must reproduce GetObjectSize's 0x128 exactly.

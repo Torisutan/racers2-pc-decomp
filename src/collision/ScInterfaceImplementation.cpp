@@ -175,7 +175,7 @@ void ciCollisionSystem::UpdatePosition(cCollisionObject *obj, const Vector &v, c
 
 // ciCollisionSystem::GetClosestMobiles(const Vector&, float, void*)  (OG 0x004f4e70, 0x1d bytes;
 // PS2 0x00228530) -- pure tail-forwarder onto the partitioner singleton (0x004f53a0, byte-DONE).
-void *ciCollisionSystem::GetClosestMobiles(const Vector &v, float radius, void *out)
+int ciCollisionSystem::GetClosestMobiles(const Vector &v, float radius, void *out)
 {
     return g_pPartitioner->GetClosestMobiles(v, radius, out);
 }

@@ -59,6 +59,14 @@ struct sScriptActorInitBlock {
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
+// cScriptActor::cScriptActor()  (OG 0x0047c060, 0x2b bytes; PS2 0x2ea350) -- no model, no actor type, empty names.
+cScriptActor::cScriptActor()
+    : m_skeleton(0),
+      m_actorType(0),
+      m_faceTexturesRequired(0)
+{
+}
+
 // cScriptActor::Initialise()  (OG 0x0047c090, 0x152 bytes; PS2 0x2ea390) -- build the spline-skeleton init
 // blob (packed control word 0x0000000A, the names "NoName" / "" / "" / "", three zero ints and one
 // deliberately untouched dword), news the cSplineSkeleton with it, publishes it at @+0x7c and virtual-calls
@@ -135,11 +143,11 @@ void cScriptActor::StartScript()
     cAnimMaster *am = m_skeleton->m_animMaster;
     am->m_mode = 1;
 
-    am->InitAnimIntoSlot(m_animName, 0);
+    am->InitAnimIntoSlot(m_animName.d, 0);
     float d0 = am->Elem(0)->m_speed;
     m_manualSpeed0 = d0;
     m_animSpeed[0] = 1.0f;
-    am->InitAnimIntoSlot(m_animName, 1);
+    am->InitAnimIntoSlot(m_animName.d, 1);
     float d1 = am->Elem(1)->m_speed;
     m_manualSpeed1 = d1;
     m_animSpeed[1] = 1.0f;
@@ -277,8 +285,8 @@ void cScriptActor::EndScript()
     StopMotion();
 
     cAnimMaster *am = m_skeleton->m_animMaster;
-    am->InitAnimIntoSlot(m_animName, 0);
-    am->InitAnimIntoSlot(m_animName, 1);
+    am->InitAnimIntoSlot(m_animName.d, 0);
+    am->InitAnimIntoSlot(m_animName.d, 1);
     am->SetManualSpeed(0, m_manualSpeed0);   // raw-dword setter (see SetNextAnim note)
     am->SetManualSpeed(1, m_manualSpeed1);
 
@@ -389,7 +397,7 @@ void cScriptActor::SetNextExpression(int expr, float t)
 void cScriptActor::SetNextAnim(String24 &name, float speed, float duration)
 {
     if (m_anim4c < 0.4f) {
-        *(String24 *)m_queuedName = name;   // POD char[0x18] member, see ScriptActor.h
+        m_queuedName = name;
         m_queuedSpeed = speed;
         m_queuedDuration = duration;
         m_anim48 = 1;

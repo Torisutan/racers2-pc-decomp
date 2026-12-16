@@ -64,6 +64,7 @@ struct cWeaponBloodhound : cLegoWeapon {
     void  DeactivateWeapon();          // 0x00482380 (PS2 DeactivateWeapon__17cWeaponBloodhoundFv)
     void  ActivateWeapon(cLegoRacer *racer);      // 0x00482180 (PS2 0x322d80) base activate + cache f190->f60 @+0xf4 + targetting change
     void  CheckForTargettingChange(int a);        // 0x004827c0 (declared-only; masked reloc)
+    int   GetWeaponTarget(cLegoRacer *&racer);    // 0x004834c0 (PS2 0x003245f0, slot 25)
     int   AttackTarget();                         // 0x00483030 (PS2 0x3240a0)
     void  FlyTowardsPoint(struct Vector &to, int mode);   // 0x00483110 [declared-only]
     int   GetObjectSize();              // 0x004819d0 (PS2 cWeaponBloodhound::GetObjectSize) -- return 0x4f0

@@ -216,3 +216,20 @@ void cWeaponThunderBall::Render()
         gpRenderer->device->DrawBatch(5, 0, this, z);
     }
 }
+
+// cWeaponThunderBall::RenderDirectly(void*)  (OG 0x0048fc80, 0x9e; PS2 0x003026f0) -- draw the spinning ball:
+// on the firing racer while it builds up, at the launch point afterwards.
+void cWeaponThunderBall::RenderDirectly(void *)
+{
+    Matrix rotation;
+    rotation.RotAnglesToMatrix(m_rotation);
+
+    Vector position;
+    if (m_i1b4 != 1 && m_stage < 3)
+        position = m_target->m_mobile->m_renderObject->m_position;
+    else
+        position = m_centre;
+
+    gpRenderer->SetWorldMatrix(&rotation, &position);
+    gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
+}

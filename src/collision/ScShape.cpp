@@ -292,72 +292,65 @@ void scShape::Delete()
 void AABB_ExpandMin(Vector *dst, const Vector *src);   // 0x004f9170
 void AABB_ExpandMax(Vector *dst, const Vector *src);   // 0x004f91b0
 
-// The two owned sub-objects that can contribute corners. Declared-only; named by the PS2 twin, which
-// renders these calls as GetPmin__6scOBoxCFv / GetPmin__9scTerrainCFv.
-// scOBox was PROMOTED to include/CollisionSystem.h 2026-08-08d (it is also the box type
-// ciCollisionSystem::GenerateBoundingBoxInternal builds), so the local copy is gone -- keeping both
-// is a C2011 redefinition. GetPmin 0x00506a30 / GetPmax 0x00506b90 now live on the canonical type.
-struct scTerrainBounds { Vector GetPmin() const;   // 0x004faf20
-                        Vector GetPmax() const; };  // 0x004fb080 [inferred sibling]
-
-// scShape::GetPmin() const  (OG 0x004f91f0, 0x14a; PS2 GetPmin__7scShapeCFv 0x261860) --
-// body-confirmed. The minimum corner of everything the shape owns: seed with +1e8 on all three axes,
-// then pull it down against (a) every sphere in the +0x08 array (count +0x10, stride 0x14) using
-// centre - radius, (b) every oriented box in the +0x0c array (count +0x14, stride 0x3c) via
-// scOBox::GetPmin, (c) the scAABBtree at +0x00 if present, using its stored min corner
-// (+0x18..+0x20) minus its extent (+0x24..+0x2c), and (d) the scTerrain at +0x04 if present.
-//
-// **THE 1e8 SEED MUST BE WRITTEN AS A FLOAT LITERAL (`out.x = 1e8f;`), NOT AS AN INTEGER TYPE-PUN
-// (`*(int *)&out.x = 0x4cbebc20;`). DO NOT "RESTORE" THE BIT PATTERN.** Same value, different codegen:
-// three identical INT constants get CSE'd into a register (`mov eax,4CBEBC20h` once, then three 4-byte
-// register stores), while three FLOAT literals each emit their own 8-byte `mov dword ptr [esp+N],imm32`
-// -- which is what the OG does. Measured 25d, base: 61.8 -> 63.0 skeleton and **37.8 -> 63.0
-// register-normalized (+25.2)**, DELETE(og) 4 -> 0, count 106 -> 105.
-// This is the 25b rule (RaceControl AdjustDynamicDifficulty) at its proven site: a constant's
-// materialisation is only observable where the value is stored DIRECTLY TO MEMORY.
+// scShape::GetPmin() const  (OG 0x004f91f0, 0x14a bytes; PS2 0x00261860) -- the minimum corner of everything the
+// shape owns.
 Vector scShape::GetPmin() const
 {
-    const int *p = (const int *)this;
-    Vector out;
-    out.x = 1e8f;
-    out.y = 1e8f;
-    out.z = 1e8f;
-    int i = 0;
-    if (p[4] > 0) {
-        int off = 0;
-        do {
-            const float *s = (const float *)(off + p[2]);
-            Vector c;
-            c.z = s[2] - s[3];
-            c.y = s[1] - s[3];
-            c.x = s[0] - s[3];
-            AABB_ExpandMin(&out, &c);
-            i++;
-            off += 0x14;
-        } while (i < p[4]);
+    Vector out(1e8f, 1e8f, 1e8f);
+    int i;
+    for (i = 0; i < m_numSpheres; i++) {
+        const scSphere &sphere = m_spheres[i];
+        Vector corner(sphere.centre.x - sphere.radius, sphere.centre.y - sphere.radius,
+                      sphere.centre.z - sphere.radius);
+        AABB_ExpandMin(&out, &corner);
     }
-    i = 0;
-    if (p[5] > 0) {
-        int boff = 0;
-        do {
-            Vector b = ((const scOBox *)(p[3] + boff))->GetPmin();
-            AABB_ExpandMin(&out, &b);
-            i++;
-            boff += 0x3c;
-        } while (i < p[5]);
-    }
-    int tree = p[0];
-    if (tree != 0) {
-        Vector c;
-        c.x = *(const float *)(tree + 0x18) - *(const float *)(tree + 0x24);
-        c.y = *(const float *)(tree + 0x1c) - *(const float *)(tree + 0x28);
-        c.z = *(const float *)(tree + 0x20) - *(const float *)(tree + 0x2c);
-        Vector d = c;
-        AABB_ExpandMin(&out, &d);
-    }
-    if (p[1] != 0) {
-        Vector t = ((const scTerrainBounds *)p[1])->GetPmin();
-        AABB_ExpandMin(&out, &t);
-    }
+    for (i = 0; i < m_numBoxes; i++)
+        AABB_ExpandMin(&out, &m_boxes[i].GetPmin());
+    if (m_tree)
+        AABB_ExpandMin(&out, &m_tree->GetPmin());
+    if (m_terrain)
+        AABB_ExpandMin(&out, &m_terrain->GetPmin());
     return out;
+}
+
+// scShape::GetPmax() const  (OG 0x004f9340, 0x14a bytes; PS2 0x00261aa0) -- the maximum corner of everything the
+// shape owns.
+Vector scShape::GetPmax() const
+{
+    Vector out(-1e8f, -1e8f, -1e8f);
+    int i;
+    for (i = 0; i < m_numSpheres; i++) {
+        const scSphere &sphere = m_spheres[i];
+        Vector corner(sphere.centre.x + sphere.radius, sphere.centre.y + sphere.radius,
+                      sphere.centre.z + sphere.radius);
+        AABB_ExpandMax(&out, &corner);
+    }
+    for (i = 0; i < m_numBoxes; i++)
+        AABB_ExpandMax(&out, &m_boxes[i].GetPmax());
+    if (m_tree)
+        AABB_ExpandMax(&out, &m_tree->GetPmax());
+    if (m_terrain)
+        AABB_ExpandMax(&out, &m_terrain->GetPmax());
+    return out;
+}
+
+// scShape::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x004fa210, 0x91 bytes;
+// PS2 0x002632b0) -- the boxes are not tested.
+int scShape::RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info)
+{
+    int hit = 0;
+    for (int i = 0; i < m_numSpheres; i++) {
+        if (m_spheres[i].RayIntersect(origin, direction, info))
+            hit = 1;
+    }
+    if (m_tree || m_terrain) {
+        int meshHit;
+        if (m_tree)
+            meshHit = m_tree->RayIntersect(origin, direction, info);
+        else
+            meshHit = m_terrain->RayIntersect(origin, direction, info);
+        if (meshHit)
+            return 1;
+    }
+    return hit;
 }

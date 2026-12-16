@@ -795,6 +795,7 @@ void OnFootHack(cLegoRacer *racer)
 #include "GameData.h"               // gpRaceData @0x0053e3c0
 #include "Foyer.h"                  // g_fadeHost @0x005544a0
 #include "ScreenFades.h"            // cEffectScreenFades (the fader's real class; m_speed @+0x14)
+#include "ScriptedEvents.h"         // cScriptedEvent (m_time, Stretch): the objects in events[]
 
 // The global replay-speed scalar the event list publishes for other systems to read.
 float g_replaySpeed572b58 = 0.0f;   // 0x00572b58
@@ -845,3 +846,27 @@ void cEventList::StartSplineLinker(int idx, cGeneralMobile *mobile, cSpline *spl
     m_linkers[idx]->Stop();
 }
 
+// cEventList::PushEvents(float, float)  (OG 0x00480210, 0x51 bytes; PS2 0x002d83f0) -- delay every event from time
+// `from` on by `by`, and the end of the list with them.
+void cEventList::PushEvents(float from, float by)
+{
+    int first = FindEventWithTime(from);
+    if (first != -1) {
+        for (int i = first; i < eventCount; i++) {
+            cScriptedEvent *event = (cScriptedEvent *)events[i];
+            event->SetTime(event->GetTime() + by);
+        }
+    }
+    m_endTime += by;
+}
+
+// cEventList::FindEventWithTime(float)  (OG 0x00480300, 0x38 bytes; PS2 0x002d8570) -- index of the first event at or
+// after `time`, -1 if there is none.
+int cEventList::FindEventWithTime(float time)
+{
+    for (int i = 0; i < eventCount; i++) {
+        if (((cScriptedEvent *)events[i])->m_time >= time)
+            return i;
+    }
+    return -1;
+}

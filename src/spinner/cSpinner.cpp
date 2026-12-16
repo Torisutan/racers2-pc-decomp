@@ -49,41 +49,13 @@ inline cRegisterSpinner::cRegisterSpinner()
 
 cRegisterSpinner gRegisterSpinner;   // 0x0067bb40
 
-// cSpinner::CalculateRotationQuat()  (OG 0x004d7460, 0xa1; PS2 0x002FE680, 0xd8) -- turn the spin rate
-// into this step's rotation quaternion. Tail-jumped to by cSpinnerEvent::Execute (byte-DONE, t195),
-// which is why an e8-only caller scan shows only the one e8 call site at 0x004d756a.
-//
-// THE THREE CONSTANTS DECODE AND THE FORMULA EXPLAINS ITSELF: 0x00536b20 is PI, 0x00530f90 is 1/60,
-// and the .data global 0x005790d0 is cAtomPhysics::PhysicsDeltaTime (NAME ATTESTED, MobilePhysics.h).
-// So the angle is rate * 2*PI / 60 * dt -- i.e. the member at +0x64 is a rate in REVOLUTIONS PER
-// MINUTE, converted to radians turned during this physics step.
-//
-// LAYOUT (now real members of cSpinner : cObject, include/Spinner.h, 07.12.2026):
-//   +0x58  Vector     spin axis, normalised in place here
-//   +0x64  float      spin rate, RPM
-//   +0x68  float      angle for this step, radians
-//   +0x6c  Quaternion the rotation, normalised before returning
-//
-// 07.12.2026: de-rawed onto members with PS2-style member-wise quaternion stores (72.2). The 78.0 below
-// came from a `*(Vector *)q = v` type pun with no dev-source evidence, so it was not kept.
-// (history) REIMPLEMENTED, NOT BLESSED: 78.0 percent skeleton, CONTROL FLOW 100 percent, OG 52 insns vs ours 48.
-// THE RESIDUAL HAS ONE ROOT CAUSE WITH THREE CASCADES. The OG reserves 16 bytes of locals -- the Vector
-// copy (12) plus a slot for the cosine (4) -- and ours reserves 12, because VC6 keeps the cosine in ST0
-// and stores it straight to +0x0c instead of spilling it and copying the slot as integers. That one
-// missing slot then shifts the register allocation (the OG parks the quaternion pointer in esi, ours in
-// eax) and drops the OG store-then-reload pair. Six w-placement spellings were tried (late, early,
-// separate declaration and assignment, via a float cast, and member-wise stores instead of the
-// whole-Vector copy); the whole-Vector copy is worth 6 points over member-wise, but NO spelling of `w`
-// moved the frame size.
-//
-// STILL UNRESOLVED, and worth stating precisely rather than hiding: the OG doubles with `fadd st,st`
-// and then multiplies by a SEPARATE 1/60 constant, while we fold the two into one constant. Three
-// arithmetic spellings were compared -- `* 2.0f / 60.0f` (78.0), `(r + r) / 60.0f` (76.5), and a split
-// across two statements (74.5). The scores MOVE, so this axis is live and it is not a floor; it simply
-// has not been solved yet.
+// cSpinner::CalculateRotationQuat()  (OG 0x004d7460, 0xa1 bytes; PS2 0x002fe680, 0xd8) -- turn the spin rate
+// into this step's rotation quaternion. cSpinnerEvent::Execute tail-jumps here after changing the rate. The angle
+// is rate * 2 * PI / 60 * step: the rate is in revolutions per minute.
 void cSpinner::CalculateRotationQuat()
 {
-    m_angle = 3.1415927f * m_spinValue * 2.0f / 60.0f * cAtomPhysics::PhysicsDeltaTime;
+    float halfTurns = PI * m_spinValue;
+    m_angle = cAtomPhysics::PhysicsDeltaTime * ((halfTurns + halfTurns) * (1.0f / 60.0f));
     m_axis.Normalise();
 
     float h = m_angle * 0.5f;
@@ -92,10 +64,71 @@ void cSpinner::CalculateRotationQuat()
     v.x = v.x * s;
     v.y = v.y * s;
     v.z = v.z * s;
-    float w = (float)cos(h);
-    m_rotation.x = v.x;
-    m_rotation.y = v.y;
-    m_rotation.z = v.z;
-    m_rotation.w = w;
+    m_rotation = Quaternion(v, (float)cos(h));
     m_rotation.Normalise();
+}
+
+// cSpinner::cSpinner(sInitSpinner&)  (OG 0x004d73f0, 0x67 bytes; PS2 0x002fe5c0)
+cSpinner::cSpinner(sInitSpinner &init)
+    : cObject(0xd, &init, 0), m_axis(init.axis), m_spinValue(init.speed), m_slideSign(1), m_slidePos(0.0f),
+      m_slideOrigin(0.0f, 0.0f, 0.0f)
+{
+}
+
+// [inferred] Helpers the PC inlines into UpdateObject.
+static inline void Turn(cAtomPhysics *physics, const Quaternion &rotation)
+{
+    Quaternion orientation = *physics->GetQuaternion();
+    orientation *= rotation;
+    orientation.Normalise();
+    physics->SetOrientation(orientation);
+}
+
+static inline void SlideTo(cAtomPhysics *physics, const Vector &origin, const Vector &dir, float distance)
+{
+    Vector position = origin;
+    position.x += dir.x * distance;
+    position.y += dir.y * distance;
+    position.z += dir.z * distance;
+    physics->SetPosition(position);
+}
+
+static inline void Scale(Vector &out, float scale)
+{
+    out.x *= scale;
+    out.y *= scale;
+    out.z *= scale;
+}
+
+// cSpinner::UpdateObject(float)  (OG 0x004d7680, 0x1af bytes; PS2 0x002feaa0) -- turn the parent by this step's
+// rotation, slide it back and forth, and give a mobile parent the matching velocities.
+int cSpinner::UpdateObject(float dt)
+{
+    if (m_objParent) {
+        cAtomPhysics *physics = m_objParent->m_physics;
+        if (physics) {
+            Turn(physics, m_rotation);
+            sInitSpinner *init = (sInitSpinner *)m_objInit;
+            if (m_slideSign) {
+                float step = m_slideSign * init->slideSpeed * dt;
+                m_slidePos += step;
+                if (m_slidePos < 0.0f || m_slidePos > init->slideRange) {
+                    m_slidePos -= step;
+                    m_slideSign = -m_slideSign;
+                }
+                SlideTo(physics, m_slideOrigin, init->slideDir, m_slidePos);
+            }
+            if (m_objParent->m_physics->IsMobile(0)) {
+                cMobilePhysics *mobile = (cMobilePhysics *)physics;
+                Vector &angVel = mobile->m_angVel;
+                Vector &vel = mobile->m_vel;
+                angVel = init->axis;
+                Scale(angVel, init->speed * ((PI + PI) * (1.0f / 60.0f)));
+                vel = init->slideDir;
+                Scale(vel, m_slideSign * init->slideSpeed);
+            }
+            return 1;
+        }
+    }
+    return 1;
 }

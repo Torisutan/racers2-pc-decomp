@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **24.3 %** of game code bytes `#######.......................`  
-Byte-identical: **58.5 %** of game functions `##################............`
+Byte-identical: **25.1 %** of game code bytes `########......................`  
+Byte-identical: **59.2 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,220 (58.5 %) | 256,881 (24.3 %) |
+| Byte-identical with the original | 4,269 (59.2 %) | 265,653 (25.1 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
-| Written, not yet byte-identical | 615 | 307,528 |
-| Not yet written | 2,286 | 469,790 |
+| Written, not yet byte-identical | 611 | 306,347 |
+| Not yet written | 2,241 | 462,199 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -52,7 +52,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
-| `src/award/GoldenBrick.cpp` | 20/22 | 36.9 % |
+| `src/award/GoldenBrick.cpp` | 24/26 | 60.5 % |
 | `src/battle/BattleControl.cpp` | 20/22 | 63.2 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 17/17 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
@@ -95,13 +95,15 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/CollisionPhysics.cpp` | 5/8 | 23.8 % |
 | `src/collision/CollisionSFXHolder.cpp` | 13/13 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 8/8 | 100.0 % |
+| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 2/2 | 100.0 % |
+| `src/collision/ScAABBtreeRayIntersection.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 5/8 | 21.8 % |
 | `src/collision/ScInterface.cpp` | 13/14 | 66.4 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
-| `src/collision/ScMesh.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScOBBox.cpp` | 5/9 | 18.6 % |
+| `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
+| `src/collision/ScOBBox.cpp` | 9/11 | 79.5 % |
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
-| `src/collision/ScShape.cpp` | 5/9 | 11.1 % |
+| `src/collision/ScShape.cpp` | 8/11 | 32.9 % |
 | `src/collision/ScShell.cpp` | 9/11 | 32.0 % |
 | `src/collision/ScSphere.cpp` | 3/5 | 30.7 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
@@ -116,7 +118,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/dinput/DInputController.cpp` | 5/5 | 100.0 % |
 | `src/dinput/DInputFormat.cpp` | 3/9 | 0.7 % |
 | `src/dinput/ForceEffect.cpp` | 7/8 | 89.1 % |
-| `src/effects/CarSmoke.cpp` | 6/6 | 100.0 % |
+| `src/effects/CarSmoke.cpp` | 8/8 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 14/14 | 100.0 % |
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 14/19 | 20.6 % |
@@ -127,10 +129,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 3/3 | 100.0 % |
-| `src/events/ScriptActor.cpp` | 22/24 | 73.0 % |
-| `src/events/ScriptedEventList.cpp` | 34/42 | 58.1 % |
+| `src/events/ScriptActor.cpp` | 23/25 | 73.7 % |
+| `src/events/ScriptedEventList.cpp` | 36/44 | 59.6 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
-| `src/explosion/ExplosionEffects.cpp` | 22/34 | 21.0 % |
+| `src/explosion/ExplosionEffects.cpp` | 23/35 | 21.5 % |
 | `src/explosion/ExplosionManager.cpp` | 26/28 | 38.0 % |
 | `src/file/FileSupport.cpp` | 20/21 | 96.7 % |
 | `src/file/FileSupportGeneric.cpp` | 25/32 | 35.2 % |
@@ -209,8 +211,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 9/11 | 80.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 19/24 | 60.9 % |
-| `src/partitioner/scPartitionerMobile.cpp` | 25/25 | 100.0 % |
-| `src/partitioner/scPartitionerStatic.cpp` | 12/12 | 100.0 % |
+| `src/partitioner/scPartitionerMobile.cpp` | 36/36 | 100.0 % |
+| `src/partitioner/scPartitionerStatic.cpp` | 16/16 | 100.0 % |
 | `src/patches/Patches.cpp` | 5/5 | 100.0 % |
 | `src/pause/Pause.cpp` | 20/20 | 100.0 % |
 | `src/pause/PauseMode.cpp` | 15/15 | 100.0 % |
@@ -250,7 +252,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/snow/Snow.cpp` | 14/14 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 18/71 | 14.6 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
-| `src/spinner/cSpinner.cpp` | 6/7 | 36.6 % |
+| `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 7/7 | 100.0 % |
 | `src/splines/Splines.cpp` | 14/15 | 27.0 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
@@ -281,17 +283,17 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waterfalls/Waterfalls.cpp` | 19/22 | 44.6 % |
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 32/34 | 74.3 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 27/29 | 76.0 % |
-| `src/weapons/WeaponIcespikes.cpp` | 20/23 | 30.8 % |
+| `src/weapons/WeaponBloodhound.cpp` | 33/35 | 75.1 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 29/31 | 78.0 % |
+| `src/weapons/WeaponIcespikes.cpp` | 21/24 | 33.5 % |
 | `src/weapons/WeaponNemesis.cpp` | 18/19 | 18.5 % |
-| `src/weapons/WeaponOilslick.cpp` | 15/16 | 57.5 % |
+| `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
-| `src/weapons/WeaponShockwave.cpp` | 21/25 | 35.3 % |
+| `src/weapons/WeaponShockwave.cpp` | 23/27 | 42.7 % |
 | `src/weapons/WeaponSlizer.cpp` | 57/61 | 61.0 % |
 | `src/weapons/WeaponStealth.cpp` | 24/24 | 100.0 % |
-| `src/weapons/WeaponThunderBall.cpp` | 15/18 | 43.6 % |
-| `src/weapons/WeaponsManager.cpp` | 27/30 | 91.0 % |
+| `src/weapons/WeaponThunderBall.cpp` | 16/19 | 50.6 % |
+| `src/weapons/WeaponsManager.cpp` | 28/31 | 91.2 % |
 | `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
 
 </details>

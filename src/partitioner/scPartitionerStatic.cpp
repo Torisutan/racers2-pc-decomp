@@ -11,6 +11,12 @@
 #include "scDebugOutput.h"   // pDebug* pair globals (scDebug Output.cpp)
 #include "MathsConstants.h"
 
+extern void *operator new(unsigned int size);   // 0x004a4190
+int HighestSetBitIndex(int x);                  // 0x004f90e0, BoundingBox.cpp
+// Raytracing.cpp: walk the grid cells below the segment (x, z) + (dx, dz) and call `visit` for each until it returns 0.
+void Rasterise(float x, float z, float dx, float dz, float originX, float originZ, float sizeX, float sizeZ,
+               int cellsX, int cellsZ, int (*visit)(int, int));   // 0x004f8da0 [declared-only]
+
 
 // PC 0x00508a10, PAL 0x002cd2c0. Append contacts for one object pair.
 int scCollisionManager::Intersect(cCollisionObject *a, cCollisionObject *b)
@@ -165,10 +171,10 @@ void scPartitionerStatic::Add(scPartitionerInfo *info)
     int w = width;
     float scale = cellScale;
 
-    info->cell[0] = FloatToInt((info->minX - originX) * scale - g_half52f408);
-    info->cell[2] = FloatToInt((info->minZ - originZ) * scale - g_half52f408);
-    info->cell[1] = FloatToInt((info->maxX - originX) * scale + g_half52f408);
-    info->cell[3] = FloatToInt((info->maxZ - originZ) * scale + g_half52f408);
+    info->cell[0] = FloatToInt((info->minX - origin.x) * scale - g_half52f408);
+    info->cell[2] = FloatToInt((info->minZ - origin.z) * scale - g_half52f408);
+    info->cell[1] = FloatToInt((info->maxX - origin.x) * scale + g_half52f408);
+    info->cell[3] = FloatToInt((info->maxZ - origin.z) * scale + g_half52f408);
 
     if (info->cell[0] < 0) info->cell[0] = 0;
     if (info->cell[2] < 0) info->cell[2] = 0;
@@ -195,14 +201,6 @@ void scPartitionerStatic::Update(scPartitionerInfo *info)
     Add(info);
 }
 
-// The single call scPartitionerStatic::Intersect makes on itself. 0x00508520 has no oracle symbol and
-// no declaration anywhere in the tree, so it takes a POSITIONAL name here rather than an invented
-// semantic one -- the same convention PartitionerMobile.h:30 uses for Combine507a80. A CAST-ONLY view
-// declares no member of scPartitionerStatic, so that class's 0x24 layout is untouched.
-struct scPartitionerStaticFn {
-    void Fn508520(scPartitionerInfo *info);   // 0x00508520 [declared-only, POSITIONAL -- unattested]
-};
-
 // scPartitionerStatic::Intersect(scPartitionerMobile*)  (OG 0x005088b0, 0x37 bytes) -- walk the mobile
 // set's X-span node list (head @mobile+4) and hand every item to the per-item test at 0x00508520,
 // skipping the three sentinel tags -1/-2/-3 that mark a non-participating entry. The node walk is the
@@ -214,7 +212,119 @@ void scPartitionerStatic::Intersect(scPartitionerMobile *mobile)
         scPartitionerInfo *item = (scPartitionerInfo *)node->item;
         int tag = item->group;
         if (tag != -1 && tag != -2 && tag != -3)
-            ((scPartitionerStaticFn *)this)->Fn508520(item);
+            Intersect(item);
         node = node->next;
     }
+}
+
+// Tags of the static objects one mobile has been tested against.  [inferred] name
+static int TestedTags[512];   // 0x006fd7c4
+
+// scPartitionerStatic::Intersect(scPartitionerInfo*)  (OG 0x00508520, 0x16b bytes; PS2 0x002cc600) -- test the
+// object against every static object in the voxels it covers, each only once.
+void scPartitionerStatic::Intersect(scPartitionerInfo *info)
+{
+    cCollisionObject *object = info->owner;
+    int numTested = 0;
+    float scale = cellScale;
+    int w = width;
+
+    info->cell[0] = FloatToInt((info->minX - origin.x) * scale - g_half52f408);
+    info->cell[2] = FloatToInt((info->minZ - origin.z) * scale - g_half52f408);
+    info->cell[1] = FloatToInt((info->maxX - origin.x) * scale + g_half52f408);
+    info->cell[3] = FloatToInt((info->maxZ - origin.z) * scale + g_half52f408);
+
+    if (info->cell[0] < 0) info->cell[0] = 0;
+    if (info->cell[2] < 0) info->cell[2] = 0;
+    if (info->cell[1] >= w) info->cell[1] = w - 1;
+    if (info->cell[3] >= w) info->cell[3] = w - 1;
+
+    int x1 = info->cell[1];
+    int y0 = info->cell[2];
+    int y1 = info->cell[3];
+    for (int x = info->cell[0]; x < x1; x++)
+        for (int y = y0; y < y1; y++) {
+            for (scNodePtr *node = GetVoxel(x, y)->head; node != 0; node = node->next) {
+                scPartitionerInfo *other = (scPartitionerInfo *)node->item;
+                int tag = other->tag;
+                int *scan = TestedTags;
+                int left;
+                for (left = numTested; left > 0; left--, scan++) {
+                    if (*scan == tag)
+                        break;
+                }
+                if (left == 0) {
+                    numTested++;
+                    *scan = tag;
+                    if (numTested >= 512)
+                        return;
+                    pCollisionManager->Intersect(object, other->owner);
+                }
+            }
+        }
+}
+
+// scPartitionerStatic::scPartitionerStatic(int, const Vector&, float, int, scNodeBuffer*)  (OG 0x00508690, 0xa7 bytes;
+// PS2 0x002cc960) -- a square of width x width voxels around `centre`. Width is a power of two.
+scPartitionerStatic::scPartitionerStatic(int width, const Vector &centre, float half, int b, scNodeBuffer *pool)
+{
+    this->width = width;
+    extent = half + half;
+    cellScale = width / extent;
+    origin = centre;
+    origin.x -= half;
+    origin.z -= half;
+    shift = HighestSetBitIndex(width);
+    this->pool = pool;
+    voxels = new scVoxel[this->width * this->width];
+}
+
+const Vector *pRayPos;
+const Vector *pRayDir;
+cCollisionInfo *pCollInfo;
+int Occluded;
+cCollisionObject *Statics[128];
+cCollisionObject **pLastStatic = Statics;
+cCollisionObject **pMaxStatics = Statics + 128;
+scPartitionerStatic *pPartitionerTested;
+
+// scPartitionerStatic::RayIntersect(scPartitionerInfo*, const Vector&, const Vector&, cCollisionInfo&)
+// (OG 0x005088f0, 0x7f bytes; PS2 0x002cd240) -- walk the voxels below the ray.
+unsigned scPartitionerStatic::RayIntersect(scPartitionerInfo *info, const Vector &a, const Vector &dir,
+                                           cCollisionInfo &ci)
+{
+    pPartitionerTested = this;
+    pRayPos = &a;
+    pRayDir = &dir;
+    pCollInfo = &ci;
+    Occluded = 0;
+    pLastStatic = Statics;
+    pMaxStatics = Statics + 128;
+    Rasterise(a.x, a.z, dir.x, dir.z, origin.x, origin.z, extent, extent, width, width, ProcessRayVoxel);
+    return Occluded;
+}
+
+// Where `object` is in Statics, or 0.  [inferred] name
+inline cCollisionObject **FindStatic(cCollisionObject *object)
+{
+    for (cCollisionObject **scan = Statics; scan != pLastStatic; scan++) {
+        if (*scan == object)
+            return scan;
+    }
+    return 0;
+}
+
+int ProcessRayVoxel(int x, int y)
+{
+    for (scNodePtr *node = pPartitionerTested->GetVoxel(x, y)->head; node != 0; node = node->next) {
+        cCollisionObject *object = ((scPartitionerInfo *)node->item)->owner;
+        if (FindStatic(object) == 0) {
+            if (pLastStatic == pMaxStatics)
+                return 0;
+            *pLastStatic++ = object;
+            if (object->RayIntersect(*pRayPos, *pRayDir, *pCollInfo))
+                Occluded = 1;
+        }
+    }
+    return 1;
 }

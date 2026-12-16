@@ -284,3 +284,17 @@ void cWeaponBloodhound::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo
     f188 = 5;
     other->ProcessMessage(LRMSG_HitByBloodhound, this);
 }
+
+// cWeaponBloodhound::GetWeaponTarget(cLegoRacer*&)  (OG 0x004834c0, 0x42; PS2 0x003245f0) -- the racer being
+// hunted, once the weapon is on its way.
+int cWeaponBloodhound::GetWeaponTarget(cLegoRacer *&racer)
+{
+    if (m_target->m_cameraMode != 1)
+        return 0;
+    if (state <= 2)
+        return 0;
+    if (m_huntTarget == 0)
+        return 0;
+    racer = m_huntTarget;
+    return 1;
+}

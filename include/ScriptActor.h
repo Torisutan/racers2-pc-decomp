@@ -10,20 +10,21 @@ struct cSpline;   // added 39/40a for StartMotion's PS2-attested parameter type
 struct Vector;
 struct cMobilePhysics;   // added 40b for LinkToMobile's PS2-attested parameter type
 struct Quaternion;   // added 42c for SetOrientation's PS2-attested parameter type
+#include "String24.h"
 struct cScriptActor {
     // --- layout (02.12.2026). Stride 0x94 = cEventList's actor array (new[] cookie, End/Start/UpdateActors
     // stepping). Offsets from the Script Actor.cpp bodies; names [inferred] from use. ---
     // Empty inline destructor: PS2 __dt__12cScriptActorFv 0x2d6cc0 is the weak (header) copy, and
     // cEventList::ShutDownObject's `delete[] m_actors` frees through the new[] count cookie (PC: arr-4).
     ~cScriptActor() {}
+    cScriptActor();                 // 0x0047c060 (PS2 0x2ea350)
     cSkeleton *m_skeleton;          // +0x00  SetSkeleton; cEventList::GetActorSkeleton
     int   m_actorType;              // +0x04  factory actor id (Initialise NewActor / Shutdown DeleteActor;
                                     //        7/8 = podium actors, StartScript/SetupPodiumActor)
     struct cLegoMiniFig *m_minifig; // +0x08  the skeleton's minifig (cLegoSkeleton::m_minifig @+0x39c; Shutdown reads curHead)
-    char  m_animName[0x18];         // +0x0c  String24 by value (InitAnimIntoSlot name); kept POD so the
-                                    //        class gains no implicit ctor work (cEventList new[] stride)
+    String24 m_animName;            // +0x0c  InitAnimIntoSlot name
     int   m_faceTexturesRequired;   // +0x24  SetFaceTexturesRequired = 1
-    char  m_queuedName[0x18];       // +0x28  String24 by value: SetNextAnim's queued request
+    String24 m_queuedName;          // +0x28  SetNextAnim's queued request
     float m_queuedSpeed;            // +0x40  SetNextAnim queued speed
     float m_queuedDuration;         // +0x44  SetNextAnim queued duration
     int   m_anim48;                 // +0x48  Initialise 0

@@ -69,9 +69,10 @@ struct cWeaponCorkScrew : cLegoWeapon {
     int               m_collided;   // +0x1a4 set to 1 by CollisionCallBack 0x00485980 (`[ecx+0x14c]` off the
                                     //        +0x58 subobject); meaning beyond "a collision happened": TODO
     char              pad1a8[0x1f4 - 0x1a8];
-    cObject          *sub1f4;    // +0x1f4
+    cGeneralMobile   *sub1f4;    // +0x1f4
     cObject          *sub1f8;    // +0x1f8
-    char              pad1fc[0x204 - 0x1fc];
+    cBGRA             m_colour1fc; // +0x1fc  ActivateWeapon (255, 255, 128, 128) [inferred]
+    cBGRA             m_colour200; // +0x200  ActivateWeapon (255, 255, 16, 128) [inferred]
     int               m_furrow;  // +0x204 cork furrow trail handle, -1 = none (StopFurrow) [inferred name]
     cGeneralMobile   *sub208;    // +0x208
     char              pad20c[0x218 - 0x20c];
@@ -97,6 +98,8 @@ struct cWeaponCorkScrew : cLegoWeapon {
     int   PreventCollisionImpulse(struct cCollisionInfo *info);         // 0x00485990
     float GetTotalWeaponEffectTime();  // 0x00483ad0 (PS2 cWeaponCorkScrew::GetTotalWeaponEffectTime)
     void  ShutDownObject();            // 0x004845b0  slot 7
+    void  ActivateWeapon(cLegoRacer *racer);   // 0x004846c0 (PS2 0x0031c330)
+    void  InitEngineEffect();          // 0x00485270 (PS2 0x0031d270)
     void  DeactivateWeapon();          // 0x00484960
     void  StopFurrow();                // 0x00485240
     void  UpdateEngineEffect();        // 0x004852e0 (PS2 UpdateEngineEffect__16cWeaponCorkScrewFv)

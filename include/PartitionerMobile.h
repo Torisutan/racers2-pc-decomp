@@ -70,6 +70,10 @@ struct scTest {
 // inside MergeMatchingValues(int*,int*,int*,int*,int*), cleans `add esp,0xc`, which pins the arity.
 int FoundValue(int value, int *begin, int *end);
 
+// Write the values of [begin, end) that also occur in [otherBegin, otherEnd) to `out`; returns how many.
+// `out` may be `begin`. LR2.MAP MergeMatchingValues__FPiPiPiPiPi.
+int MergeMatchingValues(int *out, int *begin, int *end, int *otherBegin, int *otherEnd);   // 0x00507dc0
+
 // The per-frame candidate set an axis sweep collects. 0x20 bytes; fields not yet mapped. The name is
 // attested by the PS2 signature scXSpanList::Intersect(scTestList*) (0x002cb9b0). Two instances live
 // in scPartitionerMobile at +0x28 and +0x48, both built by the shared ctor 0x005078c0.
@@ -91,10 +95,11 @@ struct scTestList {
     int         cursor;     // +0x18
     scInfoList *master;     // +0x1c  GetObject/GetInfo forward here
                             // sizeof = 0x20
-    // 0x00507a80 [declared-only, POSITIONAL name -- unattested]. scPartitionerMobile::Intersect calls
-    // it as `tests0.<this>(&tests1)`, i.e. one test list consuming the other after both span lists have
-    // filled them. Non-virtual and declared-only, so the 0x20 layout is unchanged.
-    void Combine507a80(scTestList *other);
+    // 0x00507a80 (PS2 0x002cb3d0). Both lists are sorted by the packed pair; every pair found in both goes to
+    // the collision manager. [declared-only]
+    void Intersect(const scTestList &other) const;
+    int  AddNewTest(int first, int second);         // 0x00507910 (LR2.MAP AddNewTest__10scTestListFii) [declared-only]
+    int  CanCollide(int first, int second);         // 0x00507a00 (LR2.MAP CanCollide__10scTestListFii) [declared-only]
     scTestList(int capacity, scInfoList *master);   // 0x005078c0 [DONE base]  [inferred: arg roles from the
     // The two forwarders to the MASTER scInfoList held at +0x1c: each loads that pointer and passes
     // the index straight through (0x00507bc0 -> scInfoList::GetObject, 0x00507bd0 -> scInfoList::GetInfo).
@@ -111,7 +116,8 @@ struct scXSpanList : scListPtr {
 
     scXSpanList(scInfoList *master, scNodeBuffer *buffer); // 0x00507be0 [DONE base] vtable 0x005375cc
     virtual void Update(scNodePtr *node);        // vtable[1] override -> 0x00508010
-    void AddInfo(scPartitionerInfo *info);       // 0x00508330
+    scNodePtr *AddInfo(scPartitionerInfo *info);   // 0x00508330  returns the node swapped last
+    int   CanCollide(scNodePtr *a, scNodePtr *b);  // 0x00507c20  LR2.MAP CanCollide__11scXSpanListFP9scNodePtrP9scNodePtr [declared-only]
     void Remove(scNodePtr *node);                // 0x00507ca0 (ICF-folded with scZSpanList::Remove)
     // The four bound accessors + the tag accessor read straight out of the scPartitionerInfo that
     // node->item points at; the retail bodies (0x00507c10/0x00507c90/0x00507ce0/0x00507cf0) differ
@@ -120,8 +126,8 @@ struct scXSpanList : scListPtr {
     float GetXmin(scNodePtr *node);              // 0x00507c10  minX (+0x1c)
     float GetXmax(scNodePtr *node);              // 0x00507c90  maxX (+0x24)
     int   GetInfoTag(scNodePtr *node);           // 0x00507d00  tag (+0x8), ICF-folded with scZSpanList::GetInfoTag
-    void Intersect(scTestList *tests);           // [PS2 0x002cb9b0]
-    void Intersect(scPartitionerInfo *info, int *out, int max); // [PS2 0x002cc260]
+    void Intersect(scTestList *tests);           // 0x00507ef0 [PS2 0x002cb9b0]
+    int  Intersect(scPartitionerInfo *info, int *out, int max); // 0x00508290 [PS2 0x002cc260]
 };
 
 // vtable 0x005375d4: [0] = 0x005075e0 (inherits scListPtr::Add), [1] = 0x00508100 (own Update).
@@ -130,13 +136,14 @@ struct scZSpanList : scListPtr {
 
     scZSpanList(scInfoList *master, scNodeBuffer *buffer); // 0x00507cb0 [DONE base] vtable 0x005375d4
     virtual void Update(scNodePtr *node);        // vtable[1] override -> 0x00508100
-    void AddInfo(scPartitionerInfo *info);       // 0x005083e0
+    scNodePtr *AddInfo(scPartitionerInfo *info);   // 0x005083e0
+    int   CanCollide(scNodePtr *a, scNodePtr *b);  // 0x00507c20, ICF-folded with scXSpanList::CanCollide
     void Remove(scNodePtr *node);                // 0x00507ca0 (ICF-folded with scXSpanList::Remove)
     float GetZmin(scNodePtr *node);              // 0x00507ce0  minZ (+0x20)
     float GetZmax(scNodePtr *node);              // 0x00507cf0  maxZ (+0x28)
     int   GetInfoTag(scNodePtr *node);           // 0x00507d00  tag (+0x8), ICF-folded with scXSpanList::GetInfoTag
-    void Intersect(scTestList *tests);           // [PS2 0x002cbc30]
-    void Intersect(scPartitionerInfo *info, int *out, int max); // [PS2 0x002cc150]
+    void Intersect(scTestList *tests);           // 0x00507f80 [PS2 0x002cbc30]
+    int  Intersect(scPartitionerInfo *info, int *out, int max); // 0x005081f0 [PS2 0x002cc150]
 };
 
 struct scPartitionerMobile {
@@ -151,7 +158,9 @@ struct scPartitionerMobile {
 
     scPartitionerMobile(int capacity, scNodeBuffer *pool, scInfoList *master); // 0x00507d10 [DONE base]
     void  Intersect();                                                    // 0x00507d60
-    void *GetMobilesInArea(scPartitionerInfo *info, void *out);           // 0x00507e10
+    // `out` holds its capacity in its first int on entry; filled with the cAtomPhysics * of every mobile whose
+    // square overlaps info's. Returns how many.
+    int   GetMobilesInArea(scPartitionerInfo *info, void *out);           // 0x00507e10
     unsigned RayIntersect(scPartitionerInfo *info, const Vector &a, const Vector &dir,
                           cCollisionInfo &ci);                            // 0x00507e60
 };

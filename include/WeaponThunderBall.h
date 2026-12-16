@@ -73,7 +73,8 @@ struct cWeaponThunderBall : cLegoWeapon {
     cTBColour     m_colourA;       // +0x210
     cTBColour     m_colourB;       // +0x214
     Vector        m_centre;        // +0x218  ball centre (snapshotted from the owner's mobile on fire)
-    char          _pad224[0x24c - 0x224];   // +0x224
+    Vector        m_rotation;      // +0x224  ball rotation angles (RenderDirectly) [inferred]
+    char          _pad230[0x24c - 0x230];   // +0x230
     int           m_soundA;        // +0x24c  sound handle
     int           m_soundB;        // +0x250  sound handle
     cSoundEffect *m_fireSink;      // +0x254  looping fire sound/effect: slot 13 on fire, StopSound'd on shutdown
@@ -93,6 +94,7 @@ struct cWeaponThunderBall : cLegoWeapon {
     int   GetObjectSize();              // 0x0048e510 (PS2 GetObjectSize; ICF fold w/ cKillSphereSupervisor) return 0x258
     float GetTotalWeaponEffectTime();   // 0x0048e520 (PS2 GetTotalWeaponEffectTime) m_ThunderBuildTime + m_ThunderFireTime
     int   RadiusCollisionCheck(int stage, int damage);   // 0x0048f710 (PS2 0x302050)
+    void  RenderDirectly(void *ctx);    // 0x0048fc80 (PS2 0x003026f0)
     void  Render();                     // 0x0048fbf0 (PS2 Render__18cWeaponThunderBallFv 0x302670)
 };
 typedef char _chk_cWeaponThunderBall_size[(sizeof(cWeaponThunderBall) == 0x258) ? 1 : -1];

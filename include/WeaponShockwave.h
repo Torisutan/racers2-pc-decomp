@@ -74,7 +74,7 @@ struct cShockwaveRing : cEffectRenderer {
     struct sSegment {                   // [inferred] record name; fields from Render 0x0048ad00's stores
         Vector m_position;              // +0x00  <- *arg5
         int    m_phase;                 // +0x0c  <- arg4
-        float  m_halfRadius;            // +0x10  <- arg1 * 0.5f
+        float  m_halfColour;            // +0x10  <- arg3 * 0.5f
         float  m_radius;                // +0x14  <- arg1
         float  m_height;                // +0x18  <- arg2
     } m_segments[6];                    // +0x14
@@ -104,7 +104,10 @@ struct cShockwaveParticles : cEffectRenderer {
     cParticle *m_particles[250];        // +0x004  COUNT [inferred]: fills exactly to the live count @+0x3ec
     int        m_numParticles;          // +0x3ec
     int        m_texture;               // +0x3f0  ctor -1; InitialiseObject stores the weapon texture here too
-    char       _pad3f4[0x41c - 0x3f4];  // +0x3f4  (Initialise/Update state; not yet reconstructed)
+    char       _pad3f4[0x400 - 0x3f4];  // +0x3f4  (Initialise/Update state; not yet reconstructed)
+    Vector     m_position;              // +0x400  Render stores it for RenderDirectly [inferred]
+    Vector     m_lastMove;              // +0x40c  what RenderDirectly added to the particles last time [inferred]
+    char       _pad418[0x41c - 0x418];  // +0x418
 
     // 0x0048b2e0 (PS2 Render__19cShockwaveParticlesFR6Vector @0x2e7610) -- non-virtual overload.
     void Render(Vector &pos);

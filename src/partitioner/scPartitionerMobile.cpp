@@ -1,19 +1,110 @@
 // scPartitionerMobile.cpp — the mobile sweep-and-prune (PC reconstruction). PS2 oracle:
-// scPartitionerMobile.cpp. Only the small, confidently-attributed forwarders are reconstructed here;
-// the span-list Intersect/AddInfo/Update bodies are FP/spatial-heavy (see Unimplemented.cpp).
+// scPartitionerMobile.cpp. Not written yet: scTestList::AddNewTest 0x00507910, CanCollide 0x00507a00, Intersect
+// 0x00507a80 and the span lists' CanCollide 0x00507c20.
 // See include/PartitionerMobile.h for layout/anchors. Backend: base.
 
 #include "PartitionerMobile.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh (the scTestList node buffer)
 #include "PartitionerInfo.h"   // scPartitionerInfo: tag @+0x8, minX/minZ/maxX/maxZ @+0x1c/0x20/0x24/0x28
+#include "CollisionSystem.h"   // scCollisionManager, cCollisionObject
 #include "Partitioner.h"      // the complete scInfoList type: scTestList::GetObject/GetInfo forward to it
 #include "MathsConstants.h"
+#include "MobilePhysics.h"   // cAtomPhysics::m_collObj
 
 // The GetMemoryHigh() tag of the scTestList node buffer is a pooled literal, homed in
 // src/data/StringConstants.cpp. ONE CHARACTER differs: ours ended in a COLON ("New scList32:",
 // 0 occurrences image-wide), the image ends in a FULL STOP at 0x0054c0f0 (1 occurrence, pushed at
 // 0x005078d2).
 extern char g_newScList32_54c0f0[];   // 0x0054c0f0
+
+// Exchange two pointers.  [inferred] name
+template <class T> inline void Swap(T *&a, T *&b)
+{
+    (int &)a ^= (int &)b;
+    (int &)b ^= (int &)a;
+    (int &)a ^= (int &)b;
+}
+
+// The bodies that call the small accessors come first: retail calls those accessors, and VC6 inlines any body it
+// has already seen.
+
+// scXSpanList::Intersect(scTestList*)  (OG 0x00507ef0, 0x84 bytes; PS2 0x002cb9b0) -- sweep the axis:
+// collect every pair of mobiles whose X spans overlap and whose groups may collide. Stops when the test list is full.
+void scXSpanList::Intersect(scTestList *tests)
+{
+    tests->count = 0;
+    tests->head = 0xffff;
+    for (scNodePtr *node = head; node != 0; node = node->next) {
+        float max = GetXmax(node);
+        for (scNodePtr *other = node->next; other != 0; other = other->next) {
+            if (GetXmin(other) > max)
+                break;
+            if (CanCollide(node, other)) {
+                if (!tests->AddNewTest(GetInfoTag(node), GetInfoTag(other)))
+                    return;
+            }
+        }
+    }
+}
+
+// scZSpanList::Intersect(scTestList*)  (OG 0x00507f80, 0x84 bytes; PS2 0x002cbc30) -- sweep the axis:
+// collect every pair of mobiles whose Z spans overlap and whose groups may collide. Stops when the test list is full.
+void scZSpanList::Intersect(scTestList *tests)
+{
+    tests->count = 0;
+    tests->head = 0xffff;
+    for (scNodePtr *node = head; node != 0; node = node->next) {
+        float max = GetZmax(node);
+        for (scNodePtr *other = node->next; other != 0; other = other->next) {
+            if (GetZmin(other) > max)
+                break;
+            if (CanCollide(node, other)) {
+                if (!tests->AddNewTest(GetInfoTag(node), GetInfoTag(other)))
+                    return;
+            }
+        }
+    }
+}
+
+// scZSpanList::Intersect(scPartitionerInfo*, int*, int)  (OG 0x005081f0, 0x93 bytes; PS2 0x002cc150) -- collect the
+// physics object of every mobile whose Z span overlaps info's, at most `max` of them. Returns the count.
+int scZSpanList::Intersect(scPartitionerInfo *info, int *out, int max)
+{
+    int *dst = out;
+    int *end = out + max;
+    for (scNodePtr *node = head; node != 0; node = node->next) {
+        float lo = GetZmin(node);
+        float hi = GetZmax(node);
+        if (info->maxZ < lo)
+            break;
+        if (hi >= info->minZ) {
+            if (dst == end)
+                break;
+            *dst++ = (int)((cCollisionObject *)master->GetObject(GetInfoTag(node)))->m_atom;
+        }
+    }
+    return dst - out;
+}
+
+// scXSpanList::Intersect(scPartitionerInfo*, int*, int)  (OG 0x00508290, 0x93 bytes; PS2 0x002cc260) -- collect the
+// physics object of every mobile whose X span overlaps info's, at most `max` of them. Returns the count.
+int scXSpanList::Intersect(scPartitionerInfo *info, int *out, int max)
+{
+    int *dst = out;
+    int *end = out + max;
+    for (scNodePtr *node = head; node != 0; node = node->next) {
+        float lo = GetXmin(node);
+        float hi = GetXmax(node);
+        if (info->maxX < lo)
+            break;
+        if (hi >= info->minX) {
+            if (dst == end)
+                break;
+            *dst++ = (int)((cCollisionObject *)master->GetObject(GetInfoTag(node)))->m_atom;
+        }
+    }
+    return dst - out;
+}
 
 // scTestList::scTestList(int capacity, scInfoList *master)  (OG 0x005078c0, 0x49 bytes) — allocate the sorted
 // test-node buffer (capacity*8 bytes, "high" heap) and seed the list bookkeeping: head sentinel (0xffff), the
@@ -96,7 +187,7 @@ void scPartitionerMobile::Intersect()
 {
     xList.Intersect(&tests0);
     zList.Intersect(&tests1);
-    tests0.Combine507a80(&tests1);
+    tests0.Intersect(tests1);
 }
 
 // The four span-bound accessors and the info-tag accessor (OG 0x00507c10, 0x00507c90, 0x00507ce0,
@@ -299,4 +390,149 @@ int FoundValue(int value, int *begin, int *end)
         }
     }
     return 0;
+}
+
+// MergeMatchingValues(int*,int*,int*,int*,int*)  (OG 0x00507dc0, 0x4b bytes; PS2 0x002cb740)
+int MergeMatchingValues(int *out, int *begin, int *end, int *otherBegin, int *otherEnd)
+{
+    int *dst = out;
+    for (int *scan = begin; scan != end; ++scan) {
+        if (FoundValue(*scan, otherBegin, otherEnd))
+            *dst++ = *scan;
+    }
+    return dst - out;
+}
+
+// scPartitionerMobile::GetMobilesInArea(scPartitionerInfo*, void*)  (OG 0x00507e10, 0x43 bytes; PS2 0x002cb7c0) --
+// query both axes into the caller's buffer, one after the other, and keep what both found.
+int scPartitionerMobile::GetMobilesInArea(scPartitionerInfo *info, void *out)
+{
+    int *first = (int *)out;
+    int max = *first;
+    int count = xList.Intersect(info, first, max);
+    int *second = first + count;
+    int otherCount = zList.Intersect(info, second, max - count);
+    return MergeMatchingValues(first, first, second, second, second + otherCount);
+}
+
+// scPartitionerMobile::RayIntersect(scPartitionerInfo*, const Vector&, const Vector&, cCollisionInfo&)
+// (OG 0x00507e60, 0x8e bytes; PS2 0x002cb8a0) -- cast the ray against every mobile in its square.
+unsigned scPartitionerMobile::RayIntersect(scPartitionerInfo *info, const Vector &a, const Vector &dir,
+                                           cCollisionInfo &ci)
+{
+    int found[256];
+    found[0] = 256;
+    int count = GetMobilesInArea(info, found);
+    unsigned hit = 0;
+    for (int i = 0; i < count; i++) {
+        if (((cAtomPhysics *)found[i])->m_collObj->RayIntersect(a, dir, ci))
+            hit = 1;
+    }
+    return hit;
+}
+
+// scXSpanList::Update(scNodePtr*)  (OG 0x00508010, 0xe2 bytes; PS2 0x002cbe10) -- the object's X moved:
+// bubble it along the list. The nodes stay where they are and trade contents, so the infos' back pointers trade too.
+void scXSpanList::Update(scNodePtr *node)
+{
+    scNodePtr *other = node->next;
+    if (other != 0 && ((scPartitionerInfo *)node->item)->minX > ((scPartitionerInfo *)other->item)->minX) {
+        do {
+            Swap(node->item, other->item);
+            Swap(((scPartitionerInfo *)node->item)->xNode, ((scPartitionerInfo *)other->item)->xNode);
+            node = other;
+            other = other->next;
+        } while (other != 0 && ((scPartitionerInfo *)node->item)->minX > ((scPartitionerInfo *)other->item)->minX);
+        return;
+    }
+    other = node->prev;
+    if (other != 0 && ((scPartitionerInfo *)other->item)->minX > ((scPartitionerInfo *)node->item)->minX) {
+        do {
+            Swap(other->item, node->item);
+            Swap(((scPartitionerInfo *)other->item)->xNode, ((scPartitionerInfo *)node->item)->xNode);
+            node = other;
+            other = other->prev;
+        } while (other != 0 && ((scPartitionerInfo *)other->item)->minX > ((scPartitionerInfo *)node->item)->minX);
+    }
+}
+
+// scZSpanList::Update(scNodePtr*)  (OG 0x00508100, 0xe2 bytes; PS2 0x002cbfb0) -- the object's Z moved:
+// bubble it along the list. The nodes stay where they are and trade contents, so the infos' back pointers trade too.
+void scZSpanList::Update(scNodePtr *node)
+{
+    scNodePtr *other = node->next;
+    if (other != 0 && ((scPartitionerInfo *)node->item)->minZ > ((scPartitionerInfo *)other->item)->minZ) {
+        do {
+            Swap(node->item, other->item);
+            Swap(((scPartitionerInfo *)node->item)->zNode, ((scPartitionerInfo *)other->item)->zNode);
+            node = other;
+            other = other->next;
+        } while (other != 0 && ((scPartitionerInfo *)node->item)->minZ > ((scPartitionerInfo *)other->item)->minZ);
+        return;
+    }
+    other = node->prev;
+    if (other != 0 && ((scPartitionerInfo *)other->item)->minZ > ((scPartitionerInfo *)node->item)->minZ) {
+        do {
+            Swap(other->item, node->item);
+            Swap(((scPartitionerInfo *)other->item)->zNode, ((scPartitionerInfo *)node->item)->zNode);
+            node = other;
+            other = other->prev;
+        } while (other != 0 && ((scPartitionerInfo *)other->item)->minZ > ((scPartitionerInfo *)node->item)->minZ);
+    }
+}
+
+// scXSpanList::AddInfo(scPartitionerInfo*)  (OG 0x00508330, 0xac bytes; PS2 0x002cc370) -- insert at the
+// head, then bubble the object to its place. Returns the node swapped last.
+scNodePtr *scXSpanList::AddInfo(scPartitionerInfo *info)
+{
+    scNodePtr *node = head;
+    if (node == 0) {
+        node = buffer->New(info, head);
+        info->xNode = node;
+        head = node;
+    } else {
+        head = buffer->New(info, head);
+        info->xNode = head;
+        node = head;
+        scNodePtr *other = node->next;
+        if (((scPartitionerInfo *)other->item)->minX <= ((scPartitionerInfo *)node->item)->minX) {
+            do {
+                Swap(other->item, node->item);
+                Swap(((scPartitionerInfo *)other->item)->xNode, ((scPartitionerInfo *)node->item)->xNode);
+                if (other->next == 0)
+                    break;
+                node = other;
+                other = other->next;
+            } while (((scPartitionerInfo *)node->item)->minX > ((scPartitionerInfo *)other->item)->minX);
+        }
+    }
+    return node;
+}
+
+// scZSpanList::AddInfo(scPartitionerInfo*)  (OG 0x005083e0, 0xac bytes; PS2 0x002cc4b0) -- insert at the
+// head, then bubble the object to its place. Returns the node swapped last.
+scNodePtr *scZSpanList::AddInfo(scPartitionerInfo *info)
+{
+    scNodePtr *node = head;
+    if (node == 0) {
+        node = buffer->New(info, head);
+        info->zNode = node;
+        head = node;
+    } else {
+        head = buffer->New(info, head);
+        info->zNode = head;
+        node = head;
+        scNodePtr *other = node->next;
+        if (((scPartitionerInfo *)other->item)->minZ <= ((scPartitionerInfo *)node->item)->minZ) {
+            do {
+                Swap(other->item, node->item);
+                Swap(((scPartitionerInfo *)other->item)->zNode, ((scPartitionerInfo *)node->item)->zNode);
+                if (other->next == 0)
+                    break;
+                node = other;
+                other = other->next;
+            } while (((scPartitionerInfo *)node->item)->minZ > ((scPartitionerInfo *)other->item)->minZ);
+        }
+    }
+    return node;
 }

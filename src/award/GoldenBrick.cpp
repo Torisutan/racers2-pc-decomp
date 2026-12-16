@@ -1,10 +1,12 @@
 // Golden Brick.cpp - cGoldenBrick. PS2 twin Golden Brick.cpp / cGoldenBrick. Backend base.
 
 #include "GoldenBrick.h"
+#include "CollisionSystem.h"   // cCollisionInfo
+#include "Models.h"
+#include <math.h>
 #include "StoryControl.h"   // g_storyMgr @0x554484 + cStoryManager::UnregisterGoldenBrick (0x411230)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 
 // cGoldenBrick base-ctor scaffolding. On PS2 the base is one call cGeneralStatic::cGeneralStatic(eObjType,
@@ -22,6 +24,10 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // Fade, shard tilt and bobbing values. Names [inferred].
 const float BrickFadeTime = 0.2f;                                    // 0x00530ebc
 static const float BrickFadeRate = 1.0f / BrickFadeTime;             // 0x0056cbf8
+const float BrickShardRadius = 1.3f;                                 // 0x00530ec8 [inferred]
+const float BrickShardHeight = 1.5f;                                 // 0x00530ecc [inferred]
+const float BrickBobHeight = 0.2f;                                   // 0x00530ed0 [inferred]
+const float BrickBobStep = 4.0f;                                     // 0x00530ed4 [inferred]
 const float BrickShardTiltTurns = 1.0f / 12.0f;                      // 0x00530ed8
 static const float BrickShardTilt = (PI + PI) * BrickShardTiltTurns; // 0x0056cc00
 static const float BrickBobRate = (PI + PI) * 2.0f;                  // 0x0056cbf0
@@ -42,8 +48,8 @@ cGoldenBrick::cGoldenBrick(sInitGoldenBrick &init)
     : cGeneralStatic(9, (sInitGeneralStatic *)&init)
     , m_state(0)
     , m_alpha(0)
-    , m_subObject(0)
-    , m_108(0)
+    , m_shardObject(0)
+    , m_bobAngle(0)
     , m_124(0)
 {
     m_models[0] = 0;
@@ -71,9 +77,9 @@ void cGoldenBrick::ShutDownObject()
             m_models[j] = 0;
         }
     }
-    if (m_subObject != 0) {
-        delete m_subObject;
-        m_subObject = 0;
+    if (m_shardObject != 0) {
+        delete m_shardObject;
+        m_shardObject = 0;
     }
     if (gTheGameManager.m_storyMgr != 0)
         gTheGameManager.m_storyMgr->UnregisterGoldenBrick(this);
@@ -148,4 +154,89 @@ void cGoldenBrick::StartFade(int fade)
         m_state = 3;
         m_alpha = 0;
     }
+}
+
+#include "LegoObjectMessages.h"   // LRMSG_HitGoldenBrick
+
+// cGoldenBrick::Render()  (OG 0x0043bce0, 0x1f4; PS2 0x00351d90) -- the brick, and the ring of six shards that
+// bob around it; the sparkles are queued for RenderDirectly.
+void cGoldenBrick::Render()
+{
+    if (m_state != 0 && m_renderObject != 0 && IsVisible()) {
+        if (m_alpha > 0.0f)
+            m_renderObject->m_fadeAmount = (m_alpha);
+        m_renderObject->Render();
+
+        Vector centre = *GetPosition();
+        centre.y += BrickShardHeight;
+        Vector offset(0.0f, 0.0f, BrickShardRadius);
+        Matrix rotation;
+        rotation = m_shardOrient;
+        offset *= rotation;
+        Quaternion ring = m_shardOrient;
+        float bob = m_bobAngle;
+        for (int i = 0; i < 6; i++) {
+            Vector pos = centre;
+            pos += offset;
+            pos.y += (float)sin(bob) * BrickBobHeight;
+            Quaternion orientation = ring;
+            orientation *= m_shardSpin;
+            RenderShard(pos, orientation, m_models[i & 1]);
+            if (i == 5)
+                break;
+            rotation = m_shardStep;
+            offset *= rotation;
+            ring *= m_shardStep;
+            bob += BrickBobStep;
+        }
+        int z = gpRenderer->GetZOrder(GetPosition());
+        gpRenderer->device->DrawBatch(5, 0, this, z);
+    }
+}
+
+// cGoldenBrick::RenderShard(const Vector&,const Quaternion&,cModel*)  (OG 0x0043c060, 0x9b; PS2 0x003522d0) --
+// draw one piece of the brick through the shard render object.
+void cGoldenBrick::RenderShard(const Vector &pos, const Quaternion &orientation, cModel *model)
+{
+    cRenderObject *brick = m_renderObject;
+    m_renderObject = m_shardObject;
+    m_renderObject->SetPosition(pos);
+    m_renderObject->SetOrientation(orientation);
+    m_renderObject->m_model = model;
+    if (IsVisible() == 1) {
+        cRenderObject *shard = m_renderObject;
+        float depth = shard->m_depth;
+        float radius = model->m_radius;
+        m_renderObject->m_shadowSignificance = gpRenderer->GetProjectedSize(radius, depth);
+        m_renderObject->m_activeLights.mask = 0xffffffff;
+        model->RenderDirectly(*m_renderObject);
+    }
+    m_renderObject->m_model = 0;
+    m_renderObject = brick;
+}
+
+// cGoldenBrick::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x0043c100, 0x37; PS2 0x003523a0) -- tell whoever
+// touched the brick, and let them pass through it.
+int cGoldenBrick::PreventCollisionImpulse(cCollisionInfo *info)
+{
+    if (m_state == 1) {
+        cObject *other = info->bodyA->m_owner;
+        if (this == other)
+            other = info->bodyB->m_owner;
+        other->ProcessMessage(LRMSG_HitGoldenBrick, this);
+    }
+    return 1;
+}
+
+// cGoldenBrick::CalculateRotationQuat(Quaternion&,const Vector&,float)  (OG 0x0043c1a0, 0x8b; PS2 0x003525d0)
+void cGoldenBrick::CalculateRotationQuat(Quaternion &quat, const Vector &axis, float angle)
+{
+    Vector v = axis;
+    angle *= 0.5f;
+    v.Normalise();
+    float s = (float)sin(angle);
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    quat = Quaternion(v, (float)cos(angle));
 }

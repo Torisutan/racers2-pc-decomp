@@ -68,6 +68,20 @@ int scMesh::Intersect(scSphere &sphere, const scList16 &list, scColl &coll)
     return hit;
 }
 
+// PC 0x004fb240, PAL 0x00261350.
+int scMesh::Intersect(scOBox &box, const scList16 &list, scColl &coll)
+{
+    pTrianglesArray = m_triangles;
+    int hit = 0;
+    for (const scList16::Node *node = list.nodes + list.head.next;
+         node != list.sentinel; node = list.nodes + node->next) {
+        unsigned index = node->value;
+        if (m_triangles[index].Intersect(box, coll))
+            hit = 1;
+    }
+    return hit;
+}
+
 // PC 0x004fb2c0, PAL 0x00261410.
 int scMesh::Intersect(scSphere &sphere, scColl &coll)
 {

@@ -71,6 +71,7 @@ struct cCollisionInfo {
         };
         struct cAtomPhysics *bodies[2]; // indexed by SetupContactPoints on PC and PAL
     };
+    cAtomPhysics *GetOtherBody(cAtomPhysics *body) { return bodyA == body ? bodyB : bodyA; }   // [inferred]
     // +0x28..+0x49 -- 34 BYTES, AN UNPROVEN GAP, and it stays one. Neither evidence run touches it: the
     // ray row's displacement inventory skips from +0x24 straight to +0x4a, and on the scColl side the
     // exhaustive scan over all 11 rowed scColl:: rows found ZERO accesses anywhere in +0x28..+0x49.
@@ -222,6 +223,7 @@ struct scShape {
     int Intersect(scShape *other);              // 0x004f96a0
     int Intersect(scSphere &sphere);            // 0x004f97f0
     int Intersect(scOBox &box);                 // 0x004f9d50
+    int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x004fa210 (PS2 0x002632b0)
     int ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact); // 0x004fa2b0
 };
 
@@ -353,7 +355,7 @@ struct Vector;             // math vector (3 floats) — declared-only, only its
 struct cCollisionSystem {
     virtual ~cCollisionSystem() {}
     virtual int FindCollision(cCollisionInfo *&out) = 0;
-    virtual void *GetClosestMobiles(const Vector &v, float radius, void *out) = 0;
+    virtual int GetClosestMobiles(const Vector &v, float radius, void *out) = 0;
     virtual unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci) = 0;
     virtual void UpdatePosition(cCollisionObject *obj, const Vector &v, const Matrix &m, int group) = 0;
     virtual void UpdateBox(cCollisionObject *obj, int index, const Vector &v, const Quaternion &q) = 0;
@@ -398,7 +400,7 @@ struct ciCollisionSystem : cCollisionSystem {
                       const Quaternion &q);                // 0x004f4c80 (PS2 0x00228250) null-guarded forward
     void    UpdatePosition(cCollisionObject *obj, const Vector &v, const Matrix &m,
                            int group);                     // 0x004f4ca0 (PS2 0x00228280) null-guarded forward
-    void   *GetClosestMobiles(const Vector &v, float radius, void *out);  // 0x004f4e70 (PS2 0x00228530) forward
+    int     GetClosestMobiles(const Vector &v, float radius, void *out);  // 0x004f4e70 (PS2 0x00228530) forward
     unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci); // 0x004f4e90 (PS2 0x00228540) forward
     float RestObject(cCollisionObject *obj, const Vector &dir, float minimumStep); // 0x004f4eb0
 private:

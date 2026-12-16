@@ -57,22 +57,10 @@ static void Unimplemented()
 
 // --- scPartitionerStatic.cpp ------------------------------------------------------------------
 
-scPartitionerStatic::scPartitionerStatic(int a, const Vector &v, float f, int b, scNodeBuffer *pool)
-{                                                                          // 0x00508690
-    Unimplemented();
-}
-
 // scPartitionerStatic::Add 0x00508740 is IMPLEMENTED in scPartitionerStatic.cpp (tick 223).
 // It was stubbed here under the invented name `Insert`; the oracle name is Add.
 
 // scPartitionerStatic::Update 0x00508890 is IMPLEMENTED in scPartitionerStatic.cpp (tick 224).
-
-unsigned scPartitionerStatic::RayIntersect(scPartitionerInfo *info, const Vector &a,
-                                           const Vector &dir, cCollisionInfo &ci)
-{                                                                          // 0x005088f0
-    Unimplemented();
-    return 0;
-}
 
 // --- scPartitionerMobile.cpp ------------------------------------------------------------------
 
@@ -84,28 +72,8 @@ unsigned scPartitionerStatic::RayIntersect(scPartitionerInfo *info, const Vector
 // scXSpanList::scXSpanList(scInfoList*, scNodeBuffer*)  0x00507be0 -- DELETED 2026-10-17 (impl7):
 // real body in src/partitioner/scPartitionerMobile.cpp (byte-DONE, golden scXSpanList.ctor.match).
 
-void scXSpanList::Update(scNodePtr *node)                                  // 0x00508010
-{
-    Unimplemented();
-}
-
-void scXSpanList::AddInfo(scPartitionerInfo *info)                         // 0x00508330
-{
-    Unimplemented();
-}
-
 // scZSpanList::scZSpanList(scInfoList*, scNodeBuffer*)  0x00507cb0 -- DELETED 2026-10-17 (impl7):
 // real body in src/partitioner/scPartitionerMobile.cpp (byte-DONE, golden scZSpanList.ctor.match).
-
-void scZSpanList::Update(scNodePtr *node)                                  // 0x00508100
-{
-    Unimplemented();
-}
-
-void scZSpanList::AddInfo(scPartitionerInfo *info)                         // 0x005083e0
-{
-    Unimplemented();
-}
 
 // scPartitionerMobile::scPartitionerMobile(int, scNodeBuffer*, scInfoList*)  0x00507d10 -- DELETED
 // 2026-10-17 (impl7): real body in src/partitioner/scPartitionerMobile.cpp (byte-DONE, golden
@@ -114,16 +82,3 @@ void scZSpanList::AddInfo(scPartitionerInfo *info)                         // 0x
 
 // scPartitionerMobile::Intersect()  0x00507d60 -- DELETED 2026-10-17 (impl7): real body in
 // src/partitioner/scPartitionerMobile.cpp (byte-DONE, golden _Intersect_scPartitionerMobile__QAEXXZ.match).
-
-void *scPartitionerMobile::GetMobilesInArea(scPartitionerInfo *info, void *out)  // 0x00507e10
-{
-    Unimplemented();
-    return 0;
-}
-
-unsigned scPartitionerMobile::RayIntersect(scPartitionerInfo *info, const Vector &a,
-                                           const Vector &dir, cCollisionInfo &ci)
-{                                                                          // 0x00507e60
-    Unimplemented();
-    return 0;
-}

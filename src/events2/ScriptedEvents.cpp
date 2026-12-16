@@ -5,6 +5,7 @@
 #include "CinematicDirector.h"   // cCinematicDirector::Instance (0x45ba20) + SetViewportShot (0x45bcc0)
 #include "EventList.h"           // cEventList::GetActorSkeleton (0x4801a0)
 #include "EffectsManager.h"     // cEffectsManager::carSmoke (+0x58) -- cSmokeEvent
+#include "CarSmoke.h"           // cEffectCarSmoke::MakeSmokeCloud
 #include "LegoRacer.h"          // cLegoRacer::m_playerSlot (+0x58)
 #include "StoryControl.h"       // RaceData()->m_players[].m_viewport
 #include "GenMobile.h"          // cGeneralMobile (cObject + cMobilePhysics @+0x58): cMobilePositionEvent target
@@ -262,7 +263,7 @@ void cScreenFadeEvent::Execute()
 // cSmokeEvent::Execute()  (OG 0x00480f70, 0x15 bytes) — dialogue mgr (@0x55449c)->+0x58; arg = field@+0x10 + 0x58.
 void cSmokeEvent::Execute()
 {
-    ((cEventTarget *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->carSmoke)->FireSmoke(&m_target->m_position);
+    ((cEffectCarSmoke *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->carSmoke)->MakeSmokeCloud(m_target->m_position);
 }
 
 // cCameraShakeEvent::Execute()  (OG 0x00480cd0, 0x1a bytes) -- effects mgr (@0x55449c)->+0x68, which is

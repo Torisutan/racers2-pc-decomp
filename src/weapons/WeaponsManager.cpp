@@ -480,3 +480,10 @@ void cWeaponsManager::RenderBonusPickup(cBonusPickup *p)
     int z = gpRenderer->GetZOrder(p->GetPosition());
     gpRenderer->device->DrawBatch(4, (int)p, &m_bonusRenderer, z);
 }
+
+// cWeaponsManager::RenderPickupBand(cWeaponPickup*)  (OG 0x004911e0, 0x3a; PS2 0x002e2fe0)
+void cWeaponsManager::RenderPickupBand(cWeaponPickup *p)
+{
+    int z = gpRenderer->GetZOrder(p->GetPosition());
+    gpRenderer->device->DrawBatch(4, (int)p, &m_bandRenderer, z);
+}

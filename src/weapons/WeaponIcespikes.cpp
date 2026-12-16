@@ -77,6 +77,7 @@ static inline float RandJitter(float k)
     return (x + x) - k;
 }
 
+#include "LegoRacer.h"       // cLegoRacer::m_i60
 #include "Renderer.h"        // gpRenderer + cRenderer::device @+0x7c
 #include "RenderContext.h"   // sRenderContext::DrawBatch (slot 0) -- the shared effect-batch entry
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
@@ -210,4 +211,28 @@ sRenderPrimitive::sRenderPrimitive(int kind)
 {
     m_kind = kind;
     m_flags = 0;
+}
+
+// cWeaponIcespikes::UseWeapon()  (OG 0x00485fb0, 0x71; PS2 0x003632f0) -- drop the spike and wake the object;
+// nothing to drop it on ends the weapon.
+void cWeaponIcespikes::UseWeapon()
+{
+    state = 4;
+    if (DropASpike() == 0) {
+        DeactivateWeapon();
+        return;
+    }
+    f188 = 1;
+    unsigned int *ctl = &m_objControl;
+    if (*ctl & 4)
+        *ctl &= ~4;
+    if (*ctl & 8) {
+        *ctl &= ~8;
+        if ((*ctl & 8) == 0)
+            *ctl |= 0x2000000;
+    }
+    if (*ctl & 2)
+        *ctl &= ~2;
+    m_physGroup = m_target->m_i60;
+    WakeWeaponCollision();
 }

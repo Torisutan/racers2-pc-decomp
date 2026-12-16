@@ -57,8 +57,28 @@ struct scAABBtree {
     // pointer @+0) at STRIDE 2 -- `shl eax,1` -- which is the same stride scAABBtree::Read advances the
     // cursor by (`lea eax,[ecx+eax*2]`), then hands the advanced cursor to the mesh at +8.
     int  Write(char *buf, int &total, int mode);   // 0x004facd0
-    int Intersect(scSphere &sphere, scColl &coll); // 0x00509c40
+    // The corners of the box. [inferred], inline in scShape::GetPmin and GetPmax.
+    Vector GetPmin() const
+    {
+        Vector corner = m_centre;
+        corner.x -= m_halfSize.x;
+        corner.y -= m_halfSize.y;
+        corner.z -= m_halfSize.z;
+        return corner;
+    }
+    Vector GetPmax() const
+    {
+        Vector corner = m_centre;
+        corner += m_halfSize;
+        return corner;
+    }
+    int Intersect(scOBox &box, scColl &coll);      // 0x00509a90 (PS2 0x0036e860)
+    int Intersect(scSphere &sphere, scColl &coll); // 0x00509c40 (PS2 0x0036e9d0)
     int Intersect(const Vector &min, const Vector &max) const; // 0x00509d00
+    // Gather the triangles of every branch the ray passes into TriList.
+    void Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050b090 [declared-only]
+    int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050ad20 (PS2 0x0036fbc0)
+    void FindBranchScale(float scale, Vector &out) const; // 0x0050b380 (PS2 0x00370340)
     static scList16 TriList; // 0x006fdfd8, PAL 0x00425c60 (scAABBtree.cpp)
 };
 // Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --
@@ -76,5 +96,8 @@ struct scTerrain {
     int Intersect(const scSphere &sphere);       // 0x004fae40
     int Intersect(scSphere &sphere, scColl &coll); // 0x004fae70
     int Intersect(scOBox &box, scColl &coll);     // 0x004faea0
+    Vector GetPmin() const;                       // 0x004faf20
+    Vector GetPmax() const;                       // 0x004faf40
+    int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x004faf60 [declared-only]
 };
 #endif

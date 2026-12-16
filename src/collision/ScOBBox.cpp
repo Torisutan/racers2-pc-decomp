@@ -23,12 +23,11 @@
 //   0x00506e60 0x2bf  scOBox::BuildBoundingBox(cCollisionObject**,int,const Vector*,const Vector*)
 //   0x00507120 0x42   OBoxExpandMin  [this file, BANKED]
 //   0x00507170 0x42   OBoxExpandMax  [this file, BANKED]
-//   0x005071c0 0x150  PC-ONLY helper [INFERRED]: fills a collision-info record (Vector@+0x0c,
-//                     normal@+0x18, depth@+0x24), normalises, tail-calls FindCollisionDepth. Returns 0/1.
+//   0x005071c0 0x127  scEdge::ComputeDepthAndNormal(scOBox*,cCollisionInfo*)
 //
-// CLUSTER FULLY RESOLVED 2026-08-08q. All 11 oracle symbols are placed and the arithmetic closes
-// exactly: 15 PC functions - 11 oracle symbols = 4 PC-ONLY (0x005054d0, OBoxExpandMin 0x00507120,
-// OBoxExpandMax 0x00507170, 0x005071c0). Every placement rests on PC-order == PS2-order plus the
+// CLUSTER FULLY RESOLVED 2026-08-08q. All 12 oracle symbols are placed and the arithmetic closes
+// exactly: 15 PC functions - 12 oracle symbols = 3 PC-ONLY (0x005054d0, OBoxExpandMin 0x00507120,
+// OBoxExpandMax 0x00507170). Every placement rests on PC-order == PS2-order plus the
 // TERMINATOR ARITY, which is decisive here because the five candidates have five different arg counts:
 //   0x005054d0 0x15b  ret 8     PC-ONLY helper [INFERRED -- no oracle name left]
 //   0x00505630 0x481  ret 8     Intersect(scSphere&,int)                    PS2 0x0034e6a0 1616
@@ -48,6 +47,7 @@ extern "C" double sqrt(double x);   // CRT; MSVC /O2 folds this to a bare FSQRT,
 // scSphere -- the spine type (include/ScSphere.h, 0x14). GetBoundingSphere writes the 3-dword centre and
 // the fsqrt radius @+0x0c. (Was a TU-local 0x10 copy until 2026-12-05.)
 #include "ScSphere.h"
+#include "ScMesh.h"          // scEdge
 
 // 0x005321f8 -- the NEGATIVE companion of g_pt05_52fae0 (== -0.05 at runtime): FindMax brackets each
 // axis projection between the two, so the pair forms a symmetric dead-zone. Address-named; nothing in
@@ -130,56 +130,40 @@ static inline float OBoxFAbs(float f)
     return *(float *)&i;
 }
 
-// scOBox::GetPmin() const  (OG 0x00506a30, 0x159; PS2 0x003504a0) -- the minimum corner of the box's
-// axis-aligned bound: for each component, walk in from the centre by the extent of the oriented box
-// projected onto that axis, sum(|rot[c + 3k]| * halfExtent[k]).
-//
-// TERM ORDER IS x, z, y -- read off the LISTING, not the decompiler (which printed y, z, x). Each
-// component evaluates |m[3+c]|*he.x first, then |m[9+c]|*he.z, then |m[6+c]|*he.y, left-associated.
+// scOBox::GetPmin() const  (OG 0x00506a30, 0x159 bytes; PS2 0x003504a0) -- the minimum corner of the box's
+// axis-aligned bound: the centre less the half extents projected onto each axis.
 Vector scOBox::GetPmin() const
 {
-    // FRAME SHAPE, read off the OG (0x24 = 9 dwords): a local Vector at [esp+0xc..0x14] seeded with the
-    // centre, sum temps at [esp+0x1c]/[esp+0x20], and three fabs temps at [esp]/[esp+4]/[esp+8]. The
-    // subtraction is done IN PLACE on the local (`fld local.c` / `fsub sum` / `fstp local.c`) and the
-    // local is copied to the hidden out-pointer with integer moves at the end.
-    //
-    // TWO SOURCE SHAPES DISCONFIRMED against that reading (both scored WORSE than the form below):
-    //   * naming the three sums as their own locals -> 0x30 frame, 30.5%
-    //   * seeding the local with the centre first, then subtracting in place -> 0x18 frame, 36.8%
-    // So the 0x24 frame is NOT simply "one slot per named local"; MSVC's allocation here does not
-    // follow from the obvious source spellings. Best known form is the direct one, 42.4%.
-    const float *m = (const float *)this;
-    Vector out;
-    out.x = m[0] - (OBoxFAbs(m[3]) * m[0xc] + OBoxFAbs(m[9]) * m[0xe] + OBoxFAbs(m[6]) * m[0xd]);
-    out.y = m[1] - (OBoxFAbs(m[4]) * m[0xc] + OBoxFAbs(m[10]) * m[0xe] + OBoxFAbs(m[7]) * m[0xd]);
-    out.z = m[2] - (OBoxFAbs(m[5]) * m[0xc] + OBoxFAbs(m[11]) * m[0xe] + OBoxFAbs(m[8]) * m[0xd]);
-    return out;
+    Vector extent;
+    extent.x = OBoxFAbs(m_axis[0].x) * m_halfExtent.x + OBoxFAbs(m_axis[1].x) * m_halfExtent.y +
+               OBoxFAbs(m_axis[2].x) * m_halfExtent.z;
+    extent.y = OBoxFAbs(m_axis[0].y) * m_halfExtent.x + OBoxFAbs(m_axis[1].y) * m_halfExtent.y +
+               OBoxFAbs(m_axis[2].y) * m_halfExtent.z;
+    extent.z = OBoxFAbs(m_axis[0].z) * m_halfExtent.x + OBoxFAbs(m_axis[1].z) * m_halfExtent.y +
+               OBoxFAbs(m_axis[2].z) * m_halfExtent.z;
+    Vector corner = m_centre;
+    corner.x -= extent.x;
+    corner.y -= extent.y;
+    corner.z -= extent.z;
+    return corner;
 }
 
-// scOBox::GetPmax() const  (OG 0x00506b90, 0x159; PS2 0x00350550) -- the maximum corner: GetPmin with
-// the projected extent ADDED to the centre instead of subtracted.
-//
-// PINNED FROM THE OG (--dump-og), NOT ASSUMED FROM THE TWIN: the body is instruction-for-instruction
-// GetPmin's shape with `fadd` in place of `fsub`. Same nine `and edx,0x7fffffff` sign-bit clears (so the
-// same OBoxFAbs helper, masking into a SEPARATE output rather than in place), and the SAME x, z, y term
-// order per component -- `[esp+4]*[ecx+48]` (he.x), then `[esp]*[ecx+56]` (he.z), then `[esp+8]*[ecx+52]`
-// (he.y). The accumulate is in place on the local exactly as in GetPmin:
-//   fld [esp+12] / fadd st,st(1) / fstp [esp+12]      <- component 0, sum still in a register
-//   fld [esp+16] / fadd [esp+28]  / fstp [esp+16]     <- components 1 and 2, sums spilled first
-// That first-component-from-register / other-two-from-memory asymmetry is the OG's own scheduling; do
-// not try to regularise it.
-//
-// The two source shapes 27z inherited as DISCONFIRMED on the twin (naming the three sums as their own
-// locals; seeding the local with the centre and then accumulating in place) are NOT retried here -- see
-// GetPmin's comment above. This is the direct form, which is the best known shape for the pair.
+// scOBox::GetPmax() const  (OG 0x00506b90, 0x159 bytes; PS2 0x00350550) -- the maximum corner of the box's
+// axis-aligned bound: the centre plus the half extents projected onto each axis.
 Vector scOBox::GetPmax() const
 {
-    const float *m = (const float *)this;
-    Vector out;
-    out.x = m[0] + (OBoxFAbs(m[3]) * m[0xc] + OBoxFAbs(m[9]) * m[0xe] + OBoxFAbs(m[6]) * m[0xd]);
-    out.y = m[1] + (OBoxFAbs(m[4]) * m[0xc] + OBoxFAbs(m[10]) * m[0xe] + OBoxFAbs(m[7]) * m[0xd]);
-    out.z = m[2] + (OBoxFAbs(m[5]) * m[0xc] + OBoxFAbs(m[11]) * m[0xe] + OBoxFAbs(m[8]) * m[0xd]);
-    return out;
+    Vector extent;
+    extent.x = OBoxFAbs(m_axis[0].x) * m_halfExtent.x + OBoxFAbs(m_axis[1].x) * m_halfExtent.y +
+               OBoxFAbs(m_axis[2].x) * m_halfExtent.z;
+    extent.y = OBoxFAbs(m_axis[0].y) * m_halfExtent.x + OBoxFAbs(m_axis[1].y) * m_halfExtent.y +
+               OBoxFAbs(m_axis[2].y) * m_halfExtent.z;
+    extent.z = OBoxFAbs(m_axis[0].z) * m_halfExtent.x + OBoxFAbs(m_axis[1].z) * m_halfExtent.y +
+               OBoxFAbs(m_axis[2].z) * m_halfExtent.z;
+    Vector corner = m_centre;
+    corner.x += extent.x;
+    corner.y += extent.y;
+    corner.z += extent.z;
+    return corner;
 }
 
 // scOBox::scOBox()  (OG 0x00505300, 0x65) -- zero the centre and the half-extent, leaving the 3x3
@@ -243,4 +227,72 @@ void OBoxExpandMax(Vector *dst, float x, float y, float z)
         dst->y = y;
     if (z > dst->z)
         dst->z = z;
+}
+
+// scOBox::FindCollisionDepth(const Vector&, const Vector&) const  (OG 0x00506cf0, 0x16d bytes; PS2 0x00350600) -- how
+// far `point` has to move along `normal` to leave the box; 0 when it is outside.
+float scOBox::FindCollisionDepth(const Vector &point, const Vector &normal) const
+{
+    const float *extent = &m_halfExtent.x;
+    const Vector *side = m_axis;
+    float depth = 1e7f;
+    int hit = 0;
+    for (int i = 0; i < 3; i++) {
+        Vector axis = *side;
+        if (axis.y * normal.y + axis.x * normal.x + axis.z * normal.z > 0.0f) {
+            axis.x *= -1.0f;
+            axis.y *= -1.0f;
+            axis.z *= -1.0f;
+        }
+        Vector offset = point;
+        offset.x -= m_centre.x;
+        offset.y -= m_centre.y;
+        offset.z -= m_centre.z;
+        float speed = axis.y * normal.y + axis.x * normal.x + axis.z * normal.z;
+        if (speed <= -1e-6f) {
+            float distance = (-*extent - (offset.y * axis.y + offset.z * axis.z + offset.x * axis.x)) / speed;
+            if (distance < depth) {
+                depth = distance;
+                hit = 1;
+            }
+        }
+        extent++;
+        side++;
+    }
+    if (!hit)
+        return 0.0f;
+    if (depth < 0.0f)
+        return 0.0f;
+    return depth;
+}
+
+// [inferred] The PC inlines this into ComputeDepthAndNormal.
+static inline void ScaleNormal(Vector &normal, float scale)
+{
+    normal.x *= scale;
+    normal.y *= scale;
+    normal.z *= scale;
+}
+
+// scEdge::ComputeDepthAndNormal(scOBox*, cCollisionInfo*)  (OG 0x005071c0, 0x127 bytes; PS2 0x00350c50) -- the contact
+// normal is the mean of the two triangles on the edge, or of its two vertices.
+int scEdge::ComputeDepthAndNormal(scOBox *box, cCollisionInfo *contact)
+{
+    if (box == 0)
+        return 0;
+    if (otherTriangle && triangle) {
+        contact->normal = triangle->normal;
+        contact->normal += otherTriangle->normal;
+    } else {
+        contact->normal = v0->m_b;
+        contact->normal += v1->m_b;
+    }
+    float length = (float)sqrt(contact->normal.GetLengthSquared());
+    if (length < 0.0001f)
+        return 0;
+    ScaleNormal(contact->normal, 1.0f / length);
+    ScaleNormal(contact->normal, -1.0f);
+    contact->normalCopy = contact->normal;
+    contact->dist = box->FindCollisionDepth(contact->hitPoint, contact->normal);
+    return 1;
 }

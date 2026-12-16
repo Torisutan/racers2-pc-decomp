@@ -5,9 +5,10 @@
 // (12 functions, 9 data). PC cluster ~0x005084xx-0x005089xx. The grid/Intersect/Add/Update bodies
 // are FP/spatial-heavy and not yet reconstructed; see src/partitioner/Unimplemented.cpp.
 
+#include "Maths.h"
 #include "PartitionerList.h"
 
-struct Vector;
+struct cCollisionObject;
 struct scPartitionerInfo;
 struct scPartitionerMobile;
 struct cCollisionInfo;
@@ -24,11 +25,9 @@ struct scVoxel {
 
 // 0x24 bytes. Layout read off the ctor 0x00508690 (all names [inferred], PS2 map carries no members):
 // origin = v - (f,0,f); extent = 2f; cellScale = width / extent; shift = log2(width) (0x004f90e0);
-// voxels = new scVoxel[width*width]. Add uses originX/originZ + cellScale + width, GetVoxel shift + voxels.
+// voxels = new scVoxel[width*width]. Add uses origin + cellScale + width, GetVoxel shift + voxels.
 struct scPartitionerStatic {
-    float         originX;    // +0x00  centre.x - half
-    float         originY;    // +0x04  centre.y (unused by the grid)
-    float         originZ;    // +0x08  centre.z - half
+    Vector        origin;     // +0x00  centre - (half, 0, half); y is unused by the grid
     float         extent;     // +0x0c  2 * half
     float         cellScale;  // +0x10  width / extent
     int           width;      // +0x14  cells per side
@@ -37,7 +36,7 @@ struct scPartitionerStatic {
     scVoxel      *voxels;     // +0x20  width*width cells
                               // sizeof = 0x24
 
-    scPartitionerStatic(int a, const Vector &v, float f, int b, scNodeBuffer *pool); // 0x00508690
+    scPartitionerStatic(int width, const Vector &centre, float half, int b, scNodeBuffer *pool); // 0x00508690, b unused
     // [2026-09-03 tick 223 CORRECTION] These two carried INVENTED names, GetCell and Insert. The oracle
     // gives scPartitionerStatic exactly twelve method symbols -- Add, AddUnique, GetVoxel, Intersect,
     // RayIntersect, Remove, Update, ctor, dtor and their mwcats aliases -- and neither GetCell nor
@@ -53,9 +52,23 @@ struct scPartitionerStatic {
     void Add(scPartitionerInfo *info);                 // 0x00508740
     void Remove(scPartitionerInfo *info);              // 0x00508840
     void Update(scPartitionerInfo *info);              // 0x00508890
+    void Intersect(scPartitionerInfo *info);           // 0x00508520 (PS2 0x002cc600)
     void Intersect(scPartitionerMobile *mobile);       // 0x005088b0
     unsigned RayIntersect(scPartitionerInfo *info, const Vector &a, const Vector &dir,
                           cCollisionInfo &ci);         // 0x005088f0
 };
+
+// State of the ray query RayIntersect hands to ProcessRayVoxel. Names from LR2.MAP, types [inferred].
+extern const Vector        *pRayPos;              // 0x006fdfc4
+extern const Vector        *pRayDir;              // 0x006fd7bc
+extern cCollisionInfo      *pCollInfo;            // 0x006fdfcc
+extern int                  Occluded;             // 0x006fd7c0  the ray hit something
+extern cCollisionObject    *Statics[128];         // 0x006fd5bc  objects already tried by this ray
+extern cCollisionObject   **pLastStatic;          // 0x0054c100  end of the used part of Statics
+extern cCollisionObject   **pMaxStatics;          // 0x0054c104  end of Statics
+extern scPartitionerStatic *pPartitionerTested;   // 0x006fdfd0
+
+// Rasterise callback: try the ray on the objects of one voxel. Returns 0 to stop.
+int ProcessRayVoxel(int x, int y);                // 0x00508970 (PS2 0x002cd150)
 
 #endif // LR2_PARTITIONERSTATIC_H

@@ -159,7 +159,7 @@ void cShockwaveRing::RenderDirectly(void *ctx)
     lights.mask = 0;
     m_counter = 0;
     FillRingVertexBuffer(m_renderGroup->fc, seg->m_radius, seg->m_height, 1, seg->m_phase);
-    float c = seg->m_halfRadius;
+    float c = seg->m_halfColour;
     gpRenderer->GetMaterial(m_material)->SetLightColour(sColour(c, c, 0.0f, c));
     Quaternion orient(Vector(0.0f, 0.0f, 0.0f), 1.0f);
     gpRenderer->SetWorldMatrix(&orient, &seg->m_position);
@@ -406,4 +406,44 @@ float cWeaponShockwave::CalculateRingColour(float radius)
     if (radius > 20.0f)
         return 1.0f - (radius - 20.0f) * (1.0f / 60.0f);
     return 1.0f - (20.0f - radius) * (1.0f / 15.0f);
+}
+
+// cShockwaveRing::Render(float,float,float,int,const Vector&)  (OG 0x0048ad00, 0x93; PS2 0x002e6d40) -- queue
+// one ring of this frame; a black ring is not drawn.
+void cShockwaveRing::Render(float radius, float height, float colour, int phase, const Vector &pos)
+{
+    float halfColour = colour * 0.5f;
+    sSegment *seg = &m_segments[m_counter];
+    if (halfColour != 0.0f && m_counter < 6) {
+        seg->m_radius = radius;
+        seg->m_halfColour = halfColour;
+        seg->m_phase = phase;
+        seg->m_position = pos;
+        seg->m_height = height;
+        int z = gpRenderer->GetZOrder(&pos);
+        gpRenderer->device->DrawBatch(4, (int)seg, this, z);
+        m_counter++;
+    }
+}
+
+// cShockwaveParticles::RenderDirectly(void*)  (OG 0x0048b330, 0x110; PS2 0x002e7680) -- carry the particles
+// along with the weapon, then draw them.
+void cShockwaveParticles::RenderDirectly(void *ctx)
+{
+    Vector move = m_position;
+    Vector &lastMove = m_lastMove;
+    move.x -= lastMove.x;
+    move.y -= lastMove.y;
+    move.z -= lastMove.z;
+    cParticle **p = m_particles;
+    if (m_numParticles > 0) {
+        gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
+        gpRenderer->SetupParticleRendering(m_texture, (*p)->m_mode, ((*p)->m_f38), ((*p)->m_size));
+        for (int i = 0; i < m_numParticles; i++, p++) {
+            (*p)->m_pos += move;
+            gpRenderer->RenderParticle(**p);
+        }
+        gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
+    }
+    lastMove = move;
 }

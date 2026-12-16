@@ -30,6 +30,8 @@ struct cWeaponOilslick : cLegoWeapon {
     int         _unk208[6];     // +0x208..+0x21f  not touched by any reconstructed body (TODO)
 
     cWeaponOilslick(sInitLegoWeapon *init);   // 0x00488970 (PS2 __ct__15cWeaponOilslickFP15sInitLegoWeapon)
+    void UseWeapon();               // 0x00488b20 (PS2 0x003613a0)
+    int  DropASplat();              // 0x00488d90 [declared-only]
     void DeactivateWeapon();        // 0x00488b70
     int GetObjectSize();   // 0x004889e0 (PS2 cWeaponOilslick::GetObjectSize) -- return 0x220
     // 0x004889f0 (slot 4; PS2 InitialiseObject__15cWeaponOilslickFv 0x3610e0) -- load the slick texture the

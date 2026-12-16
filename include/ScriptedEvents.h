@@ -94,10 +94,6 @@ struct cEventTarget {
     void FireActorLink(int a, void *p);           // OG 0x0047c9c0
     void FireMobileMotion(int a, int b, int c, int d, int e); // OG 0x00480140
     void FireScreenFade(int a, int b);            // OG 0x00478dd0
-    // 0x0047f620 until 2026-09-03 -- a PHANTOM: that address is mid-body inside cEventList::
-    // ProcessStateActive (0x0047f4b0 + 0x178). The true callee is read from the only call site,
-    // cSmokeEvent::Execute 0x00480f70: `00480f80: call 00470630`.
-    void FireSmoke(void *p);                      // OG 0x00470630
     // FireCameraShake DELETED 2026-10-16 (it was: void FireCameraShake(float,float,int); // OG 0x0047ff90).
     // The invented symbol was wrong on ADDRESS, OWNER and 3rd-param TYPE: the only retail caller,
     // cCameraShakeEvent::Execute 0x00480cd0, emits e8 a7 f2 fe ff at 0x00480ce4 = call 0x0046ff90 =
@@ -137,6 +133,8 @@ struct cScriptedEvent {
     cEventList *m_list;   // +0x0c  init.f0 -- the owning event list
     cScriptedEvent(int type, sInitScriptedEvent &init)
         : m_type(type), m_time(init.f4), m_list((cEventList *)init.f0) {}
+    float GetTime() const { return m_time; }       // [inferred], inline in cEventList::PushEvents
+    void  SetTime(float time) { m_time = time; }   // [inferred]
     virtual void Execute() = 0;          // slot 0
     virtual void Initialise() {}         // slot 1  (0x004038d0 in the base table)
     virtual void Shutdown() {}           // slot 2  (0x004038d0)
