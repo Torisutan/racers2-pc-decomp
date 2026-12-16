@@ -118,7 +118,7 @@ extern float gBuilderConst_5326b8;           // 0x005326b8  (= 1.333333f; ditto)
 extern float g_zero52f2f0;            // 0x0052f2f0  (= 0.0f; AddItem's scale != 0 test)
 // The icon-object camera FOV SetUpCamera copies from memory (`fld [0x5326a0]`), this compiland's .rdata.
 extern float g_IconObjectCamFov;      // 0x005326a0  = 80.0f
-extern float gBuilderEps_530658;             // 0x00530658  (= 0.001f; AddItem's scale <= eps test)
+// 0x00530658 (= 0.001f, AddItem's scale <= eps test) is the shared pool float g_thousandth530658 (PoolConstants.h).
 #include "Maths.h"   // Vector -- sMenuItemInternal::spinAngle
 struct cModel;
 struct cCarDisplay;   // defined below (needs cSecondaryManager complete)

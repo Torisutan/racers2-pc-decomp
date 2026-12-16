@@ -89,6 +89,10 @@ ADDR_COMMENT = re.compile(r'//\s*(?:@\s*)?(?:0x)?0*([4-7][0-9A-Fa-f]{5})\b')
 DECL = re.compile(r'^\s*(?:extern\s+|static\s+)?(?:(?:const|volatile|unsigned|signed|struct|class|enum)\s+)*'
                   r'[A-Za-z_][\w:<>,]*(?:\s*\*+\s*|\s+|\s*&\s*)\**\s*([A-Za-z_][\w:]*)\s*'
                   r'(?:\[[^\]]*\]\s*)*(?:=[^;]*)?;')
+# Lines DECL would misread as a declaration: a forward TYPE declaration (`struct sX;   // 0x...` names the
+# type of the object at that address, it declares no variable) and a switch label followed by a plain
+# assignment (`default: world = "sandy";  // 0x...` -- DECL takes `default:` as the type).
+NOT_DECL = re.compile(r'^\s*(?:(?:struct|class|union|enum)\s+[A-Za-z_]\w*\s*;|(?:default|case\b[^:]*):)')
 
 
 # Byte size of a declaration whose type is a primitive, a pointer, or an array of those. None = unknown
@@ -139,7 +143,7 @@ def scan_global_claims(files, sizes=None):
             a = int(m.group(1), 16)
             if a < DATA_LO or '(' in code:
                 continue
-            d = DECL.match(code)
+            d = None if NOT_DECL.match(code) else DECL.match(code)
             if d:
                 n = d.group(1).split('::')[-1]
                 claims[a][n].append('%s:%d' % (rel, i))
@@ -581,7 +585,9 @@ def selftest():
                        'void F(); // 0x00579140 a function, not a claim\n'
                        '    int capacity; // +0x08 member, not a claim\n'
                        '    int stride;   // read by the getter at 0x00579140 -- prose, not a claim\n'
-                       'int Bar; // 0x00560000 same name via qualifier\n')]
+                       'int Bar; // 0x00560000 same name via qualifier\n'
+                       'struct sFwd;   // 0x00579140 a type forward decl, not a claim\n'
+                       '    default: world = "sandy";   // 0x00579140 a label + assignment, not a claim\n')]
     c = scan_global_claims(files)
     assert set(c[0x579140]) == {'g_foo', 'PhysicsFPS'}, c[0x579140]
     assert set(c[0x560000]) == {'Bar'}, 'class qualifier must be dropped'

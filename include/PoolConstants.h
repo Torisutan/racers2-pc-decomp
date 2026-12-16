@@ -19,7 +19,6 @@ extern float gAnalogScale;   // 0x005303d0
 extern float gAnalogThreshLo;   // 0x0052fb14
 extern float gBuilderConst_5326a4;   // 0x005326a4
 extern float gBuilderConst_5326b0;   // 0x005326b0
-extern float gBuilderEps_530658;   // 0x00530658
 extern float gDemoTimerReset;   // 0x0052f4bc
 extern float gFadeTime;   // 0x00530c78
 extern float gModelBBoxInit;   // 0x0053545c

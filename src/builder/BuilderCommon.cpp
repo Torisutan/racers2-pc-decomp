@@ -150,7 +150,7 @@ void cScrollingMenu::AddItem(sInitScrollingMenuItem& init, int col)
 
     if (init.car != 0) {
         item->car = init.car;
-        if (init.scale > gBuilderEps_530658)
+        if (init.scale > g_thousandth530658)
             item->scale = g_one52f2d0 / init.scale;
         else
             item->scale = 1.0f;
