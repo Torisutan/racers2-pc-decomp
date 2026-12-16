@@ -29,8 +29,7 @@ void DeadPlayerCallbackPassthrough(int player, unsigned int time);   // 0x004937
 struct cNCTickSource { char _pad[0x1c]; int tick; };
 // 0x0054a330 is ONE object; this TU's `cNCTickSource` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
-struct cControlInterface;
-extern cControlInterface *g_controlInterface;   // 0x0054a330
+#include "ControlInterface.h"   // g_controlInterface (canonical declaration, rule 9)
 
 // The global random-number wrapper singleton (lazy Meyers init); LoadingComplete seeds its two
 // state words @+0x40/+0x44 (cRandomWrapper::m_netSeed) with the current network frame counter.

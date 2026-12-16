@@ -78,6 +78,10 @@ struct cControlInterface {
     int  GetInputDelay() { return field1c; }   // [inferred]
 };
 
+// The singleton pointer (LR2.MAP: gpControlInterface, owner Control Interface.cpp; confirmed sibling). Declared
+// ONCE here (rule 9). TODO: the source still spells it g_controlInterface -- the attested name is gpControlInterface.
+extern cControlInterface *g_controlInterface;   // 0x0054a330
+
 // cPhysicsTimeInfo -- the 6-word record GetTime fills (PS2-attested type name). Field names [inferred] from
 // GetTime's stores: raw clock sec/usec, elapsed sec/usec since the recorded start, total ticks, elapsed ticks.
 // Both platforms zero all six words in order before every GetTime call (PC 0x004b8520, PS2 0x0021d8d0),

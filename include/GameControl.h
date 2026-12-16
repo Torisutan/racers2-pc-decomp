@@ -28,7 +28,6 @@ struct cMobilePhysics; // opaque here; only ever held as a pointer (tank-track a
 // The control interface singleton (OG @0x0054a330). ReassignController reroutes a racer's controller
 // object; Assign/Unassign call it with mirrored (obj-a, obj-b, c, d) argument order.
 #include "ControlInterface.h"   // cControlInterface spine (ReassignController = 0x004b8010)
-extern cControlInterface *g_controlInterface;          // 0x0054a330
 
 // (The former `cMenuManager2` view is gone: GameControl.cpp calls the real cMenuManager, MenuCtor.h.)
 
