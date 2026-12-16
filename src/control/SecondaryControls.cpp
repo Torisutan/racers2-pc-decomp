@@ -9,8 +9,6 @@
 
 // Pause-button code tables, indexed by device (joystick slot 6, keyboard slot 10). Also walked by
 // Initialise to seed the default per-device mappings (joystick 0x530604..0x53062f, keyboard 0x5305e0..).
-extern unsigned int SecJoystickMappings[];   // 0x0053060c
-extern unsigned int SecKeyboardMappings[];   // 0x005305e0
 // DEFINED HERE: LR2.MAP attests both tables as objects of THIS compiland --
 //   0038C0E0 44 .rodata SecKeyboardMappings (Secondary Controls.cpp)   = 11 dwords
 //   0038C110 28 .rodata SecJoystickMappings (Secondary Controls.cpp)   =  7 dwords
@@ -42,7 +40,6 @@ unsigned int SecKeyboardMappings[11] = { 203, 205, 200, 208, 28, 1, 80, 72, 75, 
 // NOTE: g_inputMgr is actually the cObject* the controls read into (PS2 uVar2); cControlReader::ReadData is
 // cControlInterface::ReadController (FUN_004b8250); g_controlInterface is the cControlInterface* @0x54a330.
 struct cInputDevice;                                          // the cObject* @0x554470
-extern cInputDevice *g_inputMgr;
 struct sCtrlReadBuf { char b0; char b1; short w2; };
 // cControlReader is the cControlInterface @0x54a330 (only the methods this TU calls are modelled).
 struct cControlReader {
@@ -54,9 +51,9 @@ struct cControlReader {
 // 0x0054a330 is ONE object; this TU's `cControlReader` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
 struct cControlInterface;
-extern cControlInterface *g_controlInterface;   // 0x0054a330
 // sEdgeControlData::CalculateEdgeValues (reconstructed in ControlGeneric.cpp) folds a raw frame into edge data.
 #include "EdgeControlData.h"   // sEdgeControlData spine (shared with ControlGeneric.h); oracle CalculateEdgeValues(cControlData&)
+#include "GameControl.h"
 
 // cSecondaryControls::SetControllerActive(int)  (OG FUN_0042b1e0) -- mark controller n active.
 void cSecondaryControls::SetControllerActive(int n)
@@ -110,7 +107,7 @@ unsigned int cSecondaryControls::GetPauseButton(int deviceType) const
 // into that controller's edge data (this + i*0x10 + 4); controller 3's value is also cached at this+0x44.
 void cSecondaryControls::ReadSecondaryControllerData(unsigned int mask)
 {
-    cInputDevice *dev = g_inputMgr;
+    cInputDevice *dev = (cInputDevice *)gTheGameManager.m_secondaryMgr;
     for (int i = 0; i < 4; i++) {
         if (mask & (1 << i)) {
             if (IsControllerActive(i)) {
@@ -156,7 +153,7 @@ unsigned int cSecondaryControls::ReadButtons()
 // scheduling divergence). cObj = *(cObject**)0x554470 (PS2 uVar2). Backend base.
 void cSecondaryControls::Initialise()
 {
-    cInputDevice *cObj = g_inputMgr;
+    cInputDevice *cObj = (cInputDevice *)gTheGameManager.m_secondaryMgr;
 
     if (g_inputManager->GetDevice(0, 3))  SetControllerActive(0);
     if (g_inputManager->GetDevice(1, 3))  SetControllerActive(1);

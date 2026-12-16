@@ -31,4 +31,9 @@ struct cSecondaryControls {
 typedef char cSecondaryControls_edge_at_0x04[((unsigned)&((cSecondaryControls *)0)->m_edge == 0x04) ? 1 : -1];
 typedef char cSecondaryControls_raw_at_0x44[((unsigned)&((cSecondaryControls *)0)->m_ctrl3Raw == 0x44) ? 1 : -1];
 
+// Pause-button code tables, indexed by device (joystick slot 6, keyboard slot 10). NAMES ATTESTED: LR2.MAP
+// SecKeyboardMappings (44 B) / SecJoystickMappings (28 B), .rodata of Secondary Controls.cpp.
+extern unsigned int SecJoystickMappings[7];    // 0x0053060c
+extern unsigned int SecKeyboardMappings[11];   // 0x005305e0
+
 #endif // LR2_SECONDARYCONTROLS_H

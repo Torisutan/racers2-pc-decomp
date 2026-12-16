@@ -3,11 +3,11 @@
 #include "CarSmoke.h"
 #include "MathsConstants.h"
 #include <math.h>
+#include "StringConstants.h"
 
 // The smoke particle texture is ONE shared pool entry with three callers (this TU, cWaterFall and
 // cSteamPoint), homed in src/data/StringConstants.cpp. The text here already matched the OG, so this is
 // a VA-only repoint: the OG pushes 0x005473a8 at 0x00470121, an inline literal costs a TU-private copy.
-extern char g_smoke1_5473a8[];   // 0x005473a8  "game data\common\effects\common\textures\smoke1.tga"
 
 // cEffectCarSmoke::Initialise()  (OG 0x00470110, vtable slot 0; PS2 cEffectCarSmoke::Initialise) -- load the
 // smoke particle texture ("game data\common\effects\common\textures\smoke1...") and clear the live count.

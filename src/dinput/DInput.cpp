@@ -16,6 +16,7 @@
 #include "InputManager.h"   // g_inputManager @0x00549e80 (the shared singleton)
 #include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 #include "MathsConstants.h"
+#include "DirectInput.h"
 
 struct cInputDevice;
 
@@ -488,7 +489,5 @@ cInputFormat::cInputFormat(cGameInput *obj, int kind, unsigned type)
 // NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
 // The owning .obj is settled by CONTAINMENT: this sits between two byte-DONE rows of this file,
 // 0x004ec470 and 0x004ec590.
-extern float g_pi536e60;
-extern float g_twopi6e4560;
 
 void InitConst6e4560() { g_twopi6e4560 = g_pi536e60 + g_pi536e60; }

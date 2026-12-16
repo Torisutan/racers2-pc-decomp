@@ -4,4 +4,9 @@
 // Debug Handling.cpp: the fatal-error printf.
 void Fatal(const char *fmt, ...);   // 0x004ab2a0
 
+// LR2.MAP gDebugFilename (object,global, Debug Handling.cpp .data, 256 B) -- the log file name.
+extern char gDebugFilename[256];   // 0x00549cb4
+// One-time log-truncate guard (no oracle symbol).
+extern int  gLogInited;            // 0x0058b138
+
 #endif // LR2_DEBUGHANDLING_H

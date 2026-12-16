@@ -59,9 +59,10 @@ cControllerMapper *cController::GetMapping(unsigned int index)
 // Device-info singleton (pointer stored at 0x54a330); real device ids at +0x5c / +0x60.
 struct sControlDevInfo { char pad[0x5c]; int dev1; int dev2; };
 #include "ControlInterface.h"   // cControlInterface spine
-extern cControlInterface *g_controlInterface;   // 0x0054a330
 // Device resolver singleton (pointer stored at 0x549e80); virtual slot 4 (vtable+0x10) resolves.
 #include "InputManager.h"   // g_inputManager @0x00549e80 -- GetDevice (virtual slot 4)
+#include "PoolConstants.h"
+#include "GameControl.h"
 
 // GetRealDevice()  (OG FUN_004b7dd0, 0x004b7dd0, 0x5e bytes; PS2 cController::GetRealDevice 0x21cb10)
 // Resolve mapping[0]'s device kind to a concrete device handle. f168 overrides; kind 1/2 read the
@@ -193,9 +194,7 @@ void sEdgeControlData::MergeControlData(const sEdgeControlData &o)
 }
 
 // --- analog decode constants (float globals) ---
-extern float gAnalogScale;   // _DAT_005303d0  (raw stick unit -> normalized)
-extern float gAnalogThreshLo; // _DAT_0052fb14 (dead-zone low edge)
-extern float g_half52f408; // _DAT_0052f408 (dead-zone high edge)
+// g_half52f408 (0x0052f408, dead-zone high edge) -- PoolConstants.h
 
 // sEdgeControlData::CalculateEdgeValues(raw)  (OG FUN_004b92b0, 0x004b92b0, 0xb8 bytes; PS2 0x21f260)
 // Decode a raw input frame into masks and compute the rising edges vs the previous frame. buttons =
@@ -480,11 +479,6 @@ struct sPollIfaceView {
     cInputDeviceView *dev2;      // +0x60
 };
 
-extern float g_one52f2d0;     // 0x0052f2d0  1.0f   (also inline imm32 3f800000 at 0x4b8bf8/0x4b8cb2)
-extern float g_neg1_52f2d4;   // 0x0052f2d4 -1.0f   (also inline imm32 bf800000 at 0x4b8af9/0x4b8c4f)
-extern float g_zero52f2f0;    // 0x0052f2f0  0.0f
-extern float g_half52f408;    // 0x0052f408  0.5f
-extern float g_127_531934;    // 0x00531934  127.0f
 
 // Button bit: m->a <= 7 addresses ctl->f11, m->a >= 8 addresses ctl->f10 at bit (m->a - 8). The OG
 // emits SIX copies of these two blocks (0x4b8aa0/0x4b896c clear-f11, 0x4b8dbb/0x4b8bb5 set-f11,

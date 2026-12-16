@@ -13,6 +13,7 @@
 #include "FMemset.h"   // fmemset -- the engine's fast fill
 #include <dinput.h>   // DIEFFECT (the buffers are force-feedback effect parameter blocks)
 #include "MathsConstants.h"
+#include "PoolConstants.h"
 
 // ---- Curve builder (OG FUN_00473140, 0x00473140, 3B; [inferred]) ----
 // Stub: ignores its args and returns 0 (null descriptor). `xor eax,eax; ret`.
@@ -30,7 +31,6 @@ extern "C" int           *gBtnObj2;    // DAT @0x006e4698 (second object pointer
 extern "C" char           gFmtSpec;    // DAT @0x0054b0fc (format-spec / GUID)
 extern "C" float          gAxisScale;  // DAT @0x0053165c (axis range scale const)
 extern "C" float          gClampHi;    // DAT @0x00536e6c
-extern float g_one52f2d0;   // 0x0052f2d0 (= 1.0f; shared pool constant, see PoolConstants.h)
 extern "C" float          gScaleC;     // DAT @0x00532c1c
 extern "C" float          gC533c9c;    // DAT @0x00533c9c
 extern "C" float          gC531678;    // DAT @0x00531678

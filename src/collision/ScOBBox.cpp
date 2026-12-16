@@ -48,13 +48,11 @@ extern "C" double sqrt(double x);   // CRT; MSVC /O2 folds this to a bare FSQRT,
 // the fsqrt radius @+0x0c. (Was a TU-local 0x10 copy until 2026-12-05.)
 #include "ScSphere.h"
 #include "ScMesh.h"          // scEdge
+#include "PoolConstants.h"
 
 // 0x005321f8 -- the NEGATIVE companion of g_pt05_52fae0 (== -0.05 at runtime): FindMax brackets each
 // axis projection between the two, so the pair forms a symmetric dead-zone. Address-named; nothing in
 // the tree or the oracle attests it. TODO name it when a second writer turns up.
-extern float g_negpt05_5321f8;   // 0x005321f8
-extern float g_zero52f2f0;      // 0x0052f2f0  (= 0.0f, shared pool constant)
-extern float g_pt05_52fae0;     // 0x0052fae0  (== 0.05 at runtime) [inferred; same global CarAI.cpp names]
 
 // scOBox::FindMax(const Vector&, Vector*) const  (OG 0x00505370, 0x160; PS2 0x0034e490) -- the SUPPORT
 // POINT: the box vertex furthest along `dir`. Project `dir` onto each of the three box axes (the rot

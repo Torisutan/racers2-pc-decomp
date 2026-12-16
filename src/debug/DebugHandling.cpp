@@ -52,8 +52,8 @@ void ShowFatalMessageBox(const char *msg)
 }
 
 #include "Application.h"   // cApplication::GetApp() -> DisplayStringToWindow(char*) (slot 34)
+#include "DebugHandling.h"
 
-extern char gDebugFilename[256];   // DAT_00549cb4 -> "DBUG"
 // DEFINED HERE: LR2.MAP attests `gDebugFilename (object,global) found in Debug Handling.cpp` as
 // `.data` 0x374570, 256 BYTES -- a buffer, not a pointer. That settles the type question the link
 // bookkeeping left open (an MSVC data symbol mangles the same for `char x[N]` and `char *x`, so the
@@ -63,7 +63,6 @@ extern char gDebugFilename[256];   // DAT_00549cb4 -> "DBUG"
 // log path.
 char gDebugFilename[256] = "DBUG";   // 0x00549cb4  (LR2.MAP .data 0x374570, 256 bytes)
 
-extern int  gLogInited;            // DAT_0058b138 (one-time log-truncate guard)
 // File-service state getter (returns the constant 3 in this build); see File.cpp. When it reads 3
 // the debug log is suppressed. True name unrecovered -> TODO.
 extern int  FUN_0049ada0(void);
