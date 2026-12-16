@@ -12,7 +12,6 @@
 #include "Particles.h"       // gParticleManager + FreeParticle (0x4bd590)
 #include "MemorySystem.h"    // cMemorySystem::GetMemorySys (0x4a3ed0) / FreeMemory (0x4a4150)
 #include "AwardDisplay.h"    // sModelTracker gModelTracker (0x579168) + DeleteModel (0x4a7a70)
-extern cRenderer *gpRenderer;   // 0x00549dfc
 
 struct sInitGoldenBrick;
 

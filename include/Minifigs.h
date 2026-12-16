@@ -30,7 +30,6 @@
 
 #include "SoundInterface.h"             // cSoundInterface::GetSoundSystem + StopSound (slot 15)
 #include "Renderer.h"                   // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
-extern cRenderer *gpRenderer;            // 0x00549dfc
 
 // cLegoSkeleton — the minifig's animated skeleton (skeleton subclass; LR2.MAP places its methods in
 // Minifigs.cpp). Its GetObjectSize is an ICF multidef fold @0x00445ee0 (`mov eax,0x3a0; ret`), shared by 3

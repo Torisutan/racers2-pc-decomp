@@ -40,6 +40,10 @@ data range >= 0x0052f000, vendored dirs skipped; class qualifiers dropped, so `c
                     header (LR2.MAP compiland); per-TU externs are how one address got several names
   glob_split_use    references (comments stripped) to a baselined split-variable / overlap name, per file: the
                     debt may shrink, never spread (identity name|file; a higher count than the baseline fails)
+  glob_dup_decl     one global (same address AND name) declared in 2+ files of include/ and src/: only its
+                    compiland header may declare it (header named after the defining .cpp / the LR2.MAP compiland
+                    of its confirmed PS2 sibling, else the one declaring header that .cpp includes directly);
+                    the definition in the owning .cpp does not count. Identity `extra-file|name`.
   glob_multiname / glob_inside_var also fail when an address already in the baseline gains a NEW name.
 
   python tools/audit_boundaries.py                  check vs baseline; exit 1 on any NEW finding
@@ -71,7 +75,7 @@ DB = os.path.join(REPO, 'docs', 'evidence', '_db', 'lr2.sqlite')
 
 CHECKS = ('fn_overlap', 'fn_no_terminator', 'fn_interior_call', 'fn_uncovered', 'fn_data_only',
           'glob_multiname', 'glob_multiaddr', 'glob_inside_item', 'glob_inside_var', 'glob_decl_overlap',
-          'glob_noaddr', 'glob_cpp_extern', 'glob_split_use')
+          'glob_noaddr', 'glob_cpp_extern', 'glob_split_use', 'glob_dup_decl')
 # glob_* findings may only be ADDED to the baseline with explicit user approval (--accept ID --approved-by WHO);
 # a check whose key is missing from the baseline is being introduced and is bootstrapped once.
 GUARDED = tuple(k for k in CHECKS if k.startswith('glob_'))
@@ -321,6 +325,112 @@ def header_hint(ident, val):
             '(`python tools/task.py owner 0xADDR`); no such header -> create it, compiland-named')
 
 
+INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+
+
+def scan_decls(files):
+    """[(addr, name, relpath, is_definition)] for every address-commented data declaration. A definition is a
+    non-extern claim in a .c/.cpp file (the one place the global is allowed to appear besides its header)."""
+    out = []
+    for rel, text in files:
+        is_src = rel.endswith(('.c', '.cpp'))
+        for line in text.split('\n'):
+            if '//' not in line:
+                continue
+            code, com = line.split('//', 1)
+            m = ADDR_COMMENT.match('//' + com)
+            if not m:
+                continue
+            a = int(m.group(1), 16)
+            if a < DATA_LO or '(' in code or NOT_DECL.match(code):
+                continue
+            d = DECL.match(code)
+            if d:
+                out.append((a, d.group(1).split('::')[-1], rel, is_src and not EXTERN.match(code)))
+    return out
+
+
+def _stem(name):
+    """'PS2 Rendering.cpp' / 'src/render/Rendering.cpp' -> 'Rendering' (platform prefix, spaces, dirs dropped)."""
+    s = os.path.splitext(os.path.basename(name.replace('\\', '/')))[0]
+    s = re.sub(r'^PS2\s+', '', s)
+    return re.sub(r'[^A-Za-z0-9_]', '', s)
+
+
+def canonical_header(decl_files, owner_cpp, compiland, texts, headers):
+    """The compiland header of one global (rule 9). owner_cpp: the src .cpp that DEFINES it (None if none);
+    compiland: LR2.MAP compiland of its confirmed PS2 sibling (None if none); texts: {relpath: text};
+    headers: set of include/ relpaths. -> (header or None, evidence)."""
+    stems = []
+    if owner_cpp:
+        stems.append((_stem(owner_cpp), 'defined in ' + owner_cpp))
+    if compiland:
+        stems.append((_stem(compiland), 'LR2.MAP compiland ' + compiland))
+    for st, ev in stems:                       # 1. the compiland-named header, already declaring it
+        h = 'include/%s.h' % st
+        if h in decl_files:
+            return h, ev
+    cpps = [owner_cpp] if owner_cpp else []
+    if compiland:                              # the PC file of the PS2 compiland
+        cpps += sorted(r for r in texts if r.startswith('src/') and r.endswith('.cpp') and _stem(r) == _stem(compiland))
+    for cpp in cpps:                           # 2. the NEAREST declaring header in the compiland .cpp's includes
+        seen, level, depth = {cpp}, [cpp], 0
+        while level:
+            depth += 1
+            nxt = []
+            for f in level:
+                for i in INCLUDE_RE.findall(texts.get(f, '')):
+                    h = 'include/' + os.path.basename(i)
+                    if h in headers and h not in seen:
+                        seen.add(h)
+                        nxt.append(h)
+            hit = sorted(h for h in nxt if h in decl_files)
+            if len(hit) == 1:
+                return hit[0], '%s includes it at depth %d (%s)' % (cpp, depth, stems[0][1] if stems else cpp)
+            if hit:
+                break                          # two declarers equally near: no evidence which one is canonical
+            level = nxt
+    for st, ev in stems:                       # 3. the compiland-named header (declaration to be moved there)
+        h = 'include/%s.h' % st
+        if h in headers:
+            return h, ev + '; not declared there yet'
+    return None, (stems[0][1] if stems else 'no definition, no confirmed PS2 sibling')
+
+
+def dup_decl_findings(files, compilands=None):
+    """glob_dup_decl: one global (same address AND name) declared in 2+ files. The only allowed declaration is
+    the one in its compiland header; the definition in the owning .cpp does not count. compilands: {addr: LR2.MAP
+    compiland}. Identity `relpath|name` of every EXTRA declaring file."""
+    files = list(files)
+    texts = dict(files)
+    headers = {r for r in texts if r.startswith('include/')}
+    groups = collections.defaultdict(lambda: {'decl': set(), 'def': set()})
+    for a, n, rel, is_def in scan_decls(files):
+        groups[(a, n)]['def' if is_def else 'decl'].add(rel)
+    out = {}
+    for (a, n), g in groups.items():
+        if len(g['decl']) < 2:
+            continue
+        owner_cpp = sorted(g['def'])[0] if len(g['def']) == 1 else None
+        canon, ev = canonical_header(g['decl'], owner_cpp, (compilands or {}).get(a), texts, headers)
+        for rel in sorted(g['decl'] - {canon}):
+            out['%s|%s' % (rel, n)] = '0x%08x -> %s (%s)' % (
+                a, canon or 'canonical header UNKNOWN', ev)
+    return {'glob_dup_decl': out}
+
+
+def global_compilands():
+    """{pc_addr: LR2.MAP compiland} for every confirmed data-global sibling (and placed variable start)."""
+    if not os.path.exists(DB):
+        return {}
+    con = sqlite3.connect(DB)
+    out = {pc: o for pc, o in con.execute(
+        "SELECT s.pc, p.owner FROM sibling s JOIN ps2_symbol p ON p.addr = s.ps2 "
+        "WHERE s.kind = 'global' AND s.confidence = 'confirmed' AND p.owner LIKE '%.cpp'")}
+    con.close()
+    return out
+
+
 def split_use_findings(files, debt_names):
     """glob_split_use: per (debt name, file) the number of code references (comments stripped)."""
     out = {}
@@ -519,6 +629,7 @@ def measure():
     claims = scan_global_claims(files, sizes)
     res.update(global_findings(claims, sized_data_items(), sibling_variables(files), sizes))
     res.update(extern_findings(files))
+    res.update(dup_decl_findings(files, global_compilands()))
     return res
 
 
@@ -530,7 +641,7 @@ def add_split_use(res, base):
     return res
 
 
-FILE_CHECKS = ('glob_noaddr', 'glob_cpp_extern', 'glob_split_use')
+FILE_CHECKS = ('glob_noaddr', 'glob_cpp_extern', 'glob_split_use', 'glob_dup_decl')
 
 
 def held_by_others():
@@ -630,6 +741,28 @@ def selftest():
         ('include/A.h', 'extern int g_e;\nextern cFoo *gpFoo;   // 0x00560010\n')])
     assert set(ef['glob_noaddr']) == {'src/x/A.cpp|g_b', 'include/A.h|g_e'}, ef['glob_noaddr']
     assert set(ef['glob_cpp_extern']) == {'src/x/A.cpp|g_a', 'src/x/A.cpp|g_b', 'src/x/A.cpp|g_d'}, ef['glob_cpp_extern']
+    # glob_dup_decl: a second header extern fires; the compiland header + the owning .cpp definition does not;
+    # the canonical header is found by the PS2 compiland (Rendering.cpp includes Renderer.h) without a definition
+    ren = ('include/Renderer.h', 'struct cRenderer;\nextern cRenderer *gpRenderer;   // 0x00549dfc\n')
+    cpp = ('src/render/Rendering.cpp', '#include "Renderer.h"\ncRenderer *gpRenderer;   // 0x00549dfc\n')
+    hud = ('include/Hud.h', 'extern cRenderer *gpRenderer;   // 0x00549dfc\nextern int g_other;  // 0x00549e00\n')
+    dd = dup_decl_findings([ren, cpp, hud])['glob_dup_decl']
+    assert set(dd) == {'include/Hud.h|gpRenderer'} and 'include/Renderer.h' in dd['include/Hud.h|gpRenderer'], dd
+    assert not dup_decl_findings([ren, cpp])['glob_dup_decl'], 'canonical header + .cpp definition is not a dup'
+    dd = dup_decl_findings([ren, hud, (cpp[0], '#include "Renderer.h"\n')], {0x00549dfc: 'PS2 Rendering.cpp'})
+    assert set(dd['glob_dup_decl']) == {'include/Hud.h|gpRenderer'}, dd
+    dd = dup_decl_findings([ren, hud, ('src/x/X.cpp', 'extern cRenderer *gpRenderer;   // 0x00549dfc\n'), cpp])
+    assert set(dd['glob_dup_decl']) == {'include/Hud.h|gpRenderer', 'src/x/X.cpp|gpRenderer'}, dd
+    # a compiland-named header that does NOT declare the global loses to the declaring header the .cpp includes
+    dd = dup_decl_findings([ren, cpp, hud, ('include/Rendering.h', 'extern float g_pi;  // 0x00536ba8\n')])
+    assert set(dd['glob_dup_decl']) == {'include/Hud.h|gpRenderer'}, dd
+    # ... also when the .cpp reaches it only through another header (Rendering.cpp -> PS2Renderer.h -> Renderer.h)
+    dd = dup_decl_findings([ren, hud, ('include/PS2Renderer.h', '#include "Renderer.h"\n'),
+                            ('src/render/Rendering.cpp', '#include "PS2Renderer.h"\ncRenderer *gpRenderer;  // 0x00549dfc\n'),
+                            ('include/Rendering.h', 'extern float g_pi;  // 0x00536ba8\n')])
+    assert set(dd['glob_dup_decl']) == {'include/Hud.h|gpRenderer'}, dd
+    assert not dup_decl_findings([ren, ('include/W.h', 'extern cR *gpR2;  // 0x00549dfc\n')])['glob_dup_decl'], \
+        'another NAME at the address is glob_multiname, not a dup'
     # A4: split-use counts code only; a grown count / a new alias at a baselined address regress
     su = split_use_findings([('src/y.cpp', 'g_hud->x = 1; // g_hud in a comment\n/* g_hud */ g_hud2 = g_hud;\n')],
                             {'g_hud'})['glob_split_use']

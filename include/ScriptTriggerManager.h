@@ -20,7 +20,6 @@
 // 13 and 14 (SetFFEffectEnabled on/off) -- are exactly cSoundEffect's SetPitch / StartSound / StopSound.
 // The cTMFFSub view was retired 2026-12-11.
 #include "SoundEffect.h"
-extern cRenderer *gpRenderer;                               // 0x00549dfc gpRenderer
 
 
 struct cLegoRacer;

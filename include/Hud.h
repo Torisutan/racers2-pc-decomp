@@ -7,7 +7,6 @@
 
 #include "Renderer.h"          // cRenderer::UnloadMaterial (0x4c1050)
 #include "SoundInterface.h"    // cSoundInterface::GetSoundSystem + StopSound (slot 15) — cHUD::ShutDownObject
-extern cRenderer *gpRenderer;  // 0x00549dfc
 
 // cHUD::ShutDownObject free-loop targets: the overlay array (null-checked Free) and the text-string array
 // (unconditional Free). These were per-TU view classes cHUDOverlay/cHUDTextStr; each minted a duplicate

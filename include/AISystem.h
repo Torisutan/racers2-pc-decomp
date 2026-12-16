@@ -37,7 +37,6 @@ struct cObjectB {
 
 // cAIQuad::ShutDownObject callees — uniquely-named declared-only views (stay clear of the dup-type ratchet;
 // cRenderer/cRenderObject/cApplication are owned by their own headers). All reloc-masked.
-extern cRenderer *gpRenderer;   // 0x00549dfc  gpRenderer
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 extern short g_AIQuadMaterial;   // 0x00679bc4 (PS2 uGpffff9908) shared quad material handle (16-bit, movsx)
 extern short g_AIQuadTexture;    // 0x00679c44 (PS2 uGpffff990c) shared quad texture handle (16-bit, movsx)
