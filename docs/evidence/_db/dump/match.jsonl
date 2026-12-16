@@ -1938,6 +1938,7 @@
 [4429184, "src/bonusgame/BonusVortex.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:05:16", null]
 [4429184, "src/bonusgame/BonusVortex.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:11:40", null]
 [4429232, "src/bonusgame/BonusVortex.cpp", "base", null, null, 96.2, null, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-15T16:16:54", "real ctor written (cGeneralStatic(eObjType(9),pInit) + 3 mem-inits; sRenderQuad banks construct inline). Sole diff: in both quad loops the OG stores m_kind=2 BEFORE push esi (the vertex-array arg), ours after -- scheduling inside the inline sRenderQuad ctor; same on sp5. Not source-reachable from this TU without touching RenderQuad.h"]
+[4429232, "src/bonusgame/BonusVortex.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "variant_batch", "2026-12-16T15:48:03", null]
 [4430288, "src/bonusgame/BonusVortex.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusVortex.cpp:171 cBonusVortex::objSlot4", "2026-11-27T09:51:12", null]
 [4430288, "src/bonusgame/BonusVortex.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:31:11", null]
 [4430368, "src/bonusgame/BonusVortex.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/bonusgame/BonusVortex.cpp:112 cBonusVortex::objSlot6", "2026-11-27T09:05:49", null]

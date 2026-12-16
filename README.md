@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-16 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **27.1 %** of game code bytes `########......................`  
+Byte-identical: **27.2 %** of game code bytes `########......................`  
 Byte-identical: **61.1 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,405 (61.1 %) | 286,692 (27.1 %) |
+| Byte-identical with the original | 4,406 (61.1 %) | 286,874 (27.2 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 604 | 304,351 |
+| Written, not yet byte-identical | 603 | 304,169 |
 | Not yet written | 2,116 | 443,898 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -60,7 +60,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamePickups.cpp` | 26/27 | 85.0 % |
 | `src/bonusgame/BonusGamesCommon.cpp` | 47/57 | 51.9 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
-| `src/bonusgame/BonusVortex.cpp` | 29/31 | 46.4 % |
+| `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
 | `src/bonusgame/BonusgameAI.cpp` | 12/18 | 6.6 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
