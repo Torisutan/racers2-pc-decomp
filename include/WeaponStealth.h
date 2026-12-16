@@ -31,6 +31,10 @@ struct cWeaponStealth : cLegoWeapon {
     static const float m_FadeDownTime;   // 0x00533d58
     static const float m_StealthTime;    // 0x00533d5c
     static const float m_FadeUpTime;     // 0x00533d60
+    // The fade rates, 1/m_FadeDownTime and 1/m_FadeUpTime, worked out at start-up on PC. LR2.MAP lists both
+    // as UNREF on PS2: GCC folded them into UpdateObject (`* 0.33333334`, `* 2.0`) and dropped the symbols.
+    static const float m_FadeDownTimeInv;   // 0x00576920
+    static const float m_FadeUpTimeInv;     // 0x005766d8
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x1b0 (GetObjectSize). Offsets identical on PS2
     // (UseWeapon/ProcessMessage twins). Names [inferred].
     int             m_stealPhase;     // +0x194  zeroed by UseWeapon and on a successful steal

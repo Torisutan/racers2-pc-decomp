@@ -536,18 +536,19 @@ void DeadPlayerCallbackPassthrough(int player, unsigned int time)
 
 // cNetworkControl::DeadPlayerCallback(int, unsigned int)  (OG 0x00493760, 0x8f bytes; PS2 0x00303cd0) —
 // a player died: find their slot in the 8-entry player table (ids @+0xe50, stride 0x334; -1 when absent),
-// stamp their death time @+0xe7c with the current network tick + `time`, then broadcast a 3-word
-// {0x19, player, deathTime} packet. The tick+time expression is evaluated TWICE (once for the table
+// stamp their death time @+0xe7c with `time` + the control interface's input delay (cControlInterface
+// +0x1c, PS2 +0x18: the same member ReadController subtracts and the dead-player sweep above reads), then
+// broadcast a 3-word {0x19, player, deathTime} packet. The sum is evaluated TWICE (once for the table
 // store, once into the packet) — the OG does not cache it in a local. Body-confirmed vs PS2 0x303cd0
 // (PS2 net-manager slot +0x50 == PC +0x48, the documented PS2 = PC + 8).
 void cNetworkControl::DeadPlayerCallback(int player, unsigned int time)
 {
     int idx = FindPlayer(player);
-    m_players[idx].m_deathTime = ((cNCTickSource *)g_controlInterface)->tick + time;
+    m_players[idx].m_deathTime = g_controlInterface->GetInputDelay() + time;
 
     int msg[3];
     msg[0] = 0x19;
-    msg[2] = ((cNCTickSource *)g_controlInterface)->tick + time;
+    msg[2] = g_controlInterface->GetInputDelay() + time;
     msg[1] = player;
     gpNetworkManager->TransmitMessage((unsigned char *)msg, 0xc, 0x4b, 0, *m_tracker.GetTracker());
 }

@@ -11,9 +11,8 @@ const float cWeaponStealth::m_FadeDownTime = 3.0f;   // 0x00533d58
 const float cWeaponStealth::m_StealthTime = 5.0f;    // 0x00533d5c
 const float cWeaponStealth::m_FadeUpTime = 0.5f;     // 0x00533d60
 
-// Fade rates. Names [inferred].
-static const float FadeDownRate = 1.0f / cWeaponStealth::m_FadeDownTime;   // 0x00576920
-static const float FadeUpRate = 1.0f / cWeaponStealth::m_FadeUpTime;       // 0x005766d8
+const float cWeaponStealth::m_FadeDownTimeInv = 1.0f / m_FadeDownTime;   // 0x00576920
+const float cWeaponStealth::m_FadeUpTimeInv = 1.0f / m_FadeUpTime;       // 0x005766d8
 
 // cWeaponStealth::cWeaponStealth(sInitLegoWeapon*)  (OG 0x0048db50, 0x2a bytes)
 cWeaponStealth::cWeaponStealth(sInitLegoWeapon *init) : cLegoWeapon(init)

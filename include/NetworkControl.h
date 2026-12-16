@@ -24,12 +24,7 @@ extern const char g_serverNameSeed[];// 0x005491c4 (String24 ctor source for the
 extern const char g_serverTestName[];// 0x005491b8 ("TESTNAME")
 void DeadPlayerCallbackPassthrough(int player, unsigned int time);   // 0x00493740 (PS2 DeadPlayerCallbackPassthrough__FiUi)
 
-// The control interface singleton (@0x0054a330); DeadPlayerCallback reads the current network tick at
-// +0x1c (PS2 +0x18 -- the expected layout shift) and stamps the dead player's time with it.
-struct cNCTickSource { char _pad[0x1c]; int tick; };
-// 0x0054a330 is ONE object; this TU's `cNCTickSource` view is kept (it models only the slots/fields this
-// consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
-#include "ControlInterface.h"   // g_controlInterface (canonical declaration, rule 9)
+#include "ControlInterface.h"   // g_controlInterface + its input delay (DeadPlayerCallback, RemoveDeadPlayers)
 
 // The global random-number wrapper singleton (lazy Meyers init); LoadingComplete seeds its two
 // state words @+0x40/+0x44 (cRandomWrapper::m_netSeed) with the current network frame counter.

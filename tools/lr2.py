@@ -20,7 +20,7 @@ WRITE (agents)
   claim <target> --agent A [--ttl MIN] [--purpose P]   target = 0xADDR | cpp:<Name.cpp> | hdr:<H.h> | build
                                  (all but build/status are SHARED across collaborators: tools/coord.py)
   release <target> --agent A
-  ledger-set <addr> [--state S --src P --backend B --flags F --golden G --match TEXT]  (DONE needs BYTE-OK)
+  ledger-set <addr> [--state S --src P --backend B --flags F --golden G --ps2-name N --match TEXT]  (DONE needs BYTE-OK)
   cpp-status <Name.cpp> open|complete|platform|vendored|inlined --note "..."
   sib-add --pc 0x.. [--ps2 0x..] --method M --evidence "..." --agent A   (enters as 'candidate')
   sib-verify <id> confirmed|refuted --agent A [--evidence "..."]        (verifier != finder)
@@ -368,7 +368,10 @@ def cmd_sib_verify(a):
     print(f'#{a.id} -> {a.verdict}')
 
 
-LEDGER_HOT = ('state', 'src', 'backend', 'flags', 'golden')
+LEDGER_HOT = ('state', 'src', 'backend', 'flags', 'golden', 'ps2_name')
+# Every fn COLUMN (lr2db.HOT): a --field write would land in fn_field, which the status.json export prefers
+# over the column, so the DB column and the exported row would disagree. Columns only via dedicated options.
+FN_COLUMNS = ('state', 'ps2_name', 'owner', 'src', 'backend', 'flags', 'golden')
 
 
 def cmd_ledger_set(a):
@@ -403,7 +406,7 @@ def cmd_ledger_set(a):
             con.execute(f'UPDATE fn SET {",".join(sets)}, field_order=? WHERE key=?', (*args, json.dumps(order), key))
         for kv in (a.field or []):
             k, _, v = kv.partition('=')
-            if not k or k in LEDGER_HOT or k in ('pc_addr', 'pc_size', 'ps2_addr', 'match'):
+            if not k or k in LEDGER_HOT or k in FN_COLUMNS or k in ('pc_addr', 'pc_size', 'ps2_addr', 'match'):
                 raise SystemExit(f'--field {k!r}: use the dedicated option / not editable here')
             if k not in order:
                 order.append(k)
@@ -465,6 +468,7 @@ def main():
     p = sp.add_parser('ledger-set'); p.add_argument('addr')
     for o in ('--state', '--src', '--backend', '--flags', '--golden', '--match'):
         p.add_argument(o)
+    p.add_argument('--ps2-name', dest='ps2_name', help='the row\'s name/description field (fn.ps2_name column)')
     p.add_argument('--field', action='append', help='other row field, e.g. --field obj_label=?GetPmin@scTerrain@@QBEPAUVector@@XZ')
     p.set_defaults(f=cmd_ledger_set)
     p = sp.add_parser('cpp-status'); p.add_argument('cpp')
