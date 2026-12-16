@@ -42,8 +42,6 @@ struct Vector;
 // SfxRemoveSound -- and the slot-13 call ProcessPickup/DropAllPickups make is cSoundEffect::StartSound.)
 #include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13)
 
-extern float g_gravityMag5790cc;  // 0x005790cc  gravity magnitude (float; see LegoCar::PreparePhysics)
-
 // The two bonus-game HUD widgets used to be modelled here as one invented `cHUDElement` class with six
 // FUN_ placeholder setters, on the stated grounds that "the exact roles are not recovered from PS2".
 // They WERE recovered -- in include/Overlay.h, and all six addresses already had attested names there.

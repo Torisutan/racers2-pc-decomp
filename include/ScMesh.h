@@ -4,6 +4,7 @@
 // scMesh owns the triangle and vertex arrays used by scTerrain and scAABBtree.
 #include "Maths.h"
 #include "CollisionSystem.h" // cCollisionInfo records in scColl
+#include "MemorySystem.h"   // scList16 takes its array from the high heap
 
 // PAL's array-construction thunk (0x00261220) clears both vectors. The PC caller
 // prepares the two zero vectors in reverse argument order, then copies them
@@ -45,6 +46,26 @@ struct scList16 {
     int count;                // +0x0c
     int capacity;             // +0x10
     int unique;               // +0x14
+
+    // Inlined into the start-up code of scAABBtree::TriList (PC 0x00508da0 / 0x00508e10). An empty list's
+    // head links to the sentinel, entry 0xffff of the array.
+    scList16()
+    {
+        capacity = 500;
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        nodes = (Node *)ms->GetMemoryHigh(capacity * sizeof(Node), "New list of UINT16s.");
+        sentinel = nodes + 0xffff;
+        unique = 1;
+        count = 0;
+        head.next = 0xffff;
+    }
+    ~scList16()
+    {
+        if (nodes != 0) {
+            cMemorySystem *ms = cMemorySystem::GetMemorySys();
+            ms->FreeMemory(nodes);
+        }
+    }
 };
 typedef char scList16_size[(sizeof(scList16) == 0x18) ? 1 : -1];
 

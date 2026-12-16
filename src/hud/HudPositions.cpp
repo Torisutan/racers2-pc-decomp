@@ -12,6 +12,13 @@
 // That is a genuine behavioural difference between the builds, NOT an inlining or attribution artifact.
 
 #include "Hud.h"   // cHUDPositions + sHUDPosition
+#include "MathsConstants.h"
+#include "Point.h"
+
+// Screen border a television may hide, as a fraction of the screen. Names of the two floats [inferred].
+static const float TV_SAFE_AREA = 0.925f;                                   // 0x00530728
+static const float TV_SAFE_MARGIN = (1.0f - TV_SAFE_AREA) * 0.5f;           // 0x0056bb50
+static const sPoint PS2_SCREEN_OFFSET(TV_SAFE_MARGIN, TV_SAFE_MARGIN);      // 0x0056bb48
 
 // cHUDPositions::GetHUDPosition(eHUDPositionType)  (OG 0x0042dd40, 0x0a; PS2
 // GetHUDPosition__13cHUDPositionsF16eHUDPositionType 0x00336f30) -- body-confirmed.

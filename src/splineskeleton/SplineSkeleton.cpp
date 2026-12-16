@@ -112,8 +112,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // PS2 cSplineSkeleton ctor -- eObjType 7 (PS2 0x700), vtable 0x536a54, two String24 ctors at +0x58/+0x70,
 // zeroes +0x88/+0x8c/+0x94/+0xa0/+0xa4/+0xa8, copies init+0x64/+0x68/+0x6c/+0x70 into +0xac/+0xb0/+0xb4/+0xb8,
 // then +0xbc = 0, +0x98 = 0, +0x9c = 2. The NEIGHBOURING factory 0x004d7360 is NOT ours: it calls ctor
-// 0x004d6b00 (eObjType 9, vtable 0x536ac0), a same-size SIBLING class that is still unidentified and stays in
-// src/unknown/tu_004d62b0.cpp.
+// 0x004d6b00 (eObjType 9, vtable 0x536ac0), the same-size cSplineLinker (SplineLinker.cpp).
 void *cRegisterSplineSkeleton::MakeGameObj(int version, void *initData)
 {
     cSplineSkeleton *obj = (cSplineSkeleton *)::operator new(0xc0);

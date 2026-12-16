@@ -63,27 +63,8 @@ int cMouseControl::IsCursorWithinOverlayBounds(const cOverlay *o) const
     return 0;
 }
 
-// TU-scope CursorActivePointOffset -- PC 0x005619d0 / 0x005619d4, the pair of floats that
-// GetCursorPosition adds to the raw cursor position. ORACLE NAME: docs/reference/LR2.MAP:21585
-// `0038C220 00000008 .rodata CursorActivePointOffset (Mouse Control.cpp)` -- 8 bytes, TU-LOCAL.
-// THIS IS NOT A POOL CONSTANT AND NOT A COMPILE-TIME CONSTANT. Both dwords live in `.data` PAST the
-// raw file end (.data is raw-backed only to 0x00554000): read_data_consts.read() returns None there,
-// i.e. the image stores NO value and both dwords are ZERO at load. Their values come from this
-// compiland's static initializer, ledger row 0x00423ea0 (0x15, IDENTIFIED, no src), measured from
-// retail: `c7 05 d0 19 56 00 00 00 c0 3b` mov [0x005619d0],3bc00000h / `c7 05 d4 19 56 00 ab aa aa 3b`
-// mov [0x005619d4],3baaaaabh / `c3` ret. So GetCursorPosition must READ them from memory; baking the
-// literals into the body would claim an instruction sequence the OG does not have.
-// TWO THINGS ARE UNRESOLVED AND LEFT SO HERE, deliberately, rather than papered over:
-//  * There is NO .data address-pinning mechanism anywhere in src/ or include/ (measured: zero hits
-//    for `data_seg`, `#pragma section`, or a linker .def/.rsp), so this static is faithful in NAME,
-//    SIZE, VALUES and ROLE but NOT in address. A per-function diff is unaffected -- the operand is a
-//    6-byte `d9 05 <dir32>` reloc, which the byte layer length-verifies -- but the eventual
-//    standalone link for the 0x005619c0/c8/d0/d8 group is the link-spine owner's call, not this TU's.
-//  * Whether the OG source spelled the object `const` (which is what would make MSVC 6 emit that
-//    separate init function at 0x00423ea0) or a POD with constant initializers is NOT attested.
-//    Defining the values here makes row 0x00423ea0 behaviourally redundant; it stays IDENTIFIED
-//    either way and must NOT be marked body-ed by this row.
-static sPoint CursorActivePointOffset = { 0.005859375f, 0.00520833349f };
+// The pointer's tip, measured from the corner of its picture. Written at load time by 0x00423ea0.
+static const sPoint CursorActivePointOffset(0.005859375f, 0.00520833349f);   // 0x005619d0
 
 // cMouseControl::GetCursorPosition(sPoint &out) const  (OG 0x00424130, 0x2b bytes; PS2 0x00333CA0
 // GetCursorPosition__13cMouseControlCFR6sPoint -- LR2.MAP:18540; PC 43 / PS2 64 B. The `C` in the

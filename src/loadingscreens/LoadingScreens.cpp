@@ -11,6 +11,16 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "SecondaryEffectsManager.h"
 #include "ScreenFades.h"
+#include "Point.h"   // sPoint { float x, y; } -- the argument type of cOverlay::SetPosition / SetSize
+
+// Where the loading bar and the equaliser bricks sit and how big they are, as fractions of the screen.
+// LoadingTop moves them all up or down; its name is [inferred].
+static const float LoadingTop = 0.0f;                                              // 0x005309b8
+static const sPoint LoadingBarPosLeft(0.029296875f, LoadingTop + 0.848958313f);    // 0x0056be80
+static const sPoint LoadingBarSizeSides(0.044921875f, 0.125f);                     // 0x0056be60
+static const sPoint FirstEqualiserBrickPosition(0.60546875f, LoadingTop + 0.677083313f);   // 0x0056be78
+static const sPoint EqualiserBrickSize(0.0625f, 0.0651041642f);                    // 0x0056be68
+static const sPoint LoadingWordSize(0.25f, 0.0416666679f);                         // 0x0056be58
 
 // cLoadingScreensManager::cLoadingScreensManager()  (OG 0x004338c0, 0x22 bytes; PS2 0x0036db90) — zero the
 // header (@+0=0, @+8/@+0xc=0), set the mode/handle @+4 = -1, and clear the 18-entry cOverlay* array @+0x50
@@ -179,21 +189,12 @@ void cLoadingScreensManager::Update(int noElapsed)
 }
 
 // ---------------------------------------------------------------------------------------------------
-#include "Point.h"   // sPoint { float x, y; } -- the argument type of cOverlay::SetPosition / SetSize
-
-// The screen-layout block at 0x0056be60..0x0056be8c. **THESE ARE NOT POOLED CONSTANTS**: they sit past the
-// end of .data's RAW size (0x17000), i.e. in the uninitialised tail, so they are runtime state written
-// somewhere else -- almost certainly a resolution-dependent layout computed at startup. Nothing in the
-// tree names them, so they are ADDRESS-ANCHORED here rather than given invented semantic names.
-float g_ls_origin_x_56be80 = 0.0f;   // 0x0056be80  first overlay's x
-float g_ls_origin_y_56be84 = 0.0f;   // 0x0056be84  shared y for all three
-extern sPoint g_ls_bar_56be60;       // 0x0056be60/64  x advance from the first overlay, and bar height
 extern float g_pt68000001_5309bc;          // 0x005309bc  = 0.68f (a real .rdata constant -- bar full width)
 
 // A float-returning accessor VC6 inlines. **THIS IS THE 41g HYPOTHESIS**: a float RETURN arrives in st0,
 // so an inlined trivial accessor can leave `fld <global>` / `fstp <dest>` where a plain copy would have
 // used a GP register -- which is the one shape the OG uses and a direct assignment never produces.
-static float LSBarHeight() { return g_ls_bar_56be60.y; }
+static float LSBarHeight() { return LoadingBarSizeSides.y; }
 
 // cLoadingScreensManager::SetOverlayPositions()  (OG 0x00433fc0, 0xa0; PS2
 // cLoadingScreensManager::SetOverlayPositions()) -- lay out the loading bar and its five bricks.
@@ -212,11 +213,11 @@ void cLoadingScreensManager::SetOverlayPositions()
 {
     sPoint pos;
 
-    pos.x = g_ls_origin_x_56be80;
-    pos.y = g_ls_origin_y_56be84;
+    pos.x = LoadingBarPosLeft.x;
+    pos.y = LoadingBarPosLeft.y;
     m_overlays[4]->SetPosition(pos);
 
-    pos.x = g_ls_bar_56be60.x + pos.x;
+    pos.x = LoadingBarSizeSides.x + pos.x;
     sPoint size;
     // y BEFORE x: measured, 90.4% against 88.5% the other way round (41h).
     size.y = LSBarHeight();
@@ -230,16 +231,6 @@ void cLoadingScreensManager::SetOverlayPositions()
     for (int i = 0; i < 5; i++)
         SetBrickPositionAndSize(i, m_brickPhase[i]);
 }
-
-// The two 8-byte sPoint objects LR2.MAP names for THIS compiland: PS2 .rodata EqualiserBrickSize
-// 0x0038C940 and FirstEqualiserBrickPosition 0x0038C938 (both 0x8, so one sPoint each). On PC they live in
-// the same screen-layout block as g_ls_bar_56be60 -- 0x0056be68/6c and 0x0056be78/7c, i.e. past .data's
-// raw end -- and are written at load time by two CRT-table initialisers of this SAME compiland, already
-// rowed: 0x00433870 stores `c7 05 68be5600 0000803d` + `c7 05 6cbe5600 5555853d` = (0.0625f, 0.0651041642f),
-// and 0x00433840 stores `c7 05 78be5600 00001b3f` = 0.60546875f plus `fld [0x005309b8]` (= 0.0f) /
-// `fadd [0x005309cc]` (= 0.677083313f) / `fstp [0x0056be7c]` for the y. Values measured, not inferred.
-sPoint g_EqualiserBrickSize_56be68 = { 0.0625f, 0.0651041642f };
-sPoint g_FirstEqualiserBrickPosition_56be78 = { 0.60546875f, 0.677083313f };
 
 // Pooled .rdata constants, defined in src/data/PoolConstants.cpp and declared HERE because this TU cannot
 // reach a spine declaration for them (include/ is out of scope for this batch).
@@ -281,11 +272,11 @@ extern float g_pt01171875_5309c4;   // 0x005309c4 = 0x3c400000 = 0.01171875f (= 
 //       emits a GP `mov eax,[g] / mov [esp+K],eax` pair instead.
 void cLoadingScreensManager::SetBrickPositionAndSize(int index, float phase)
 {
-    sPoint size = g_EqualiserBrickSize_56be68;
-    sPoint pos = g_FirstEqualiserBrickPosition_56be78;
+    sPoint size = EqualiserBrickSize;
+    sPoint pos = FirstEqualiserBrickPosition;
 
-    size.y = (g_EqualiserBrickSize_56be68.y - g_pt015625_5309c0) * phase;
-    pos.x = (g_pt01171875_5309c4 + g_EqualiserBrickSize_56be68.x) * index + g_FirstEqualiserBrickPosition_56be78.x;
+    size.y = (EqualiserBrickSize.y - g_pt015625_5309c0) * phase;
+    pos.x = (g_pt01171875_5309c4 + EqualiserBrickSize.x) * index + FirstEqualiserBrickPosition.x;
     pos.y = pos.y - size.y;
 
     int slot = 2 * index + 9;
@@ -293,7 +284,7 @@ void cLoadingScreensManager::SetBrickPositionAndSize(int index, float phase)
     brick->SetPosition(pos);
     brick->SetSize(size);
 
-    float w = g_EqualiserBrickSize_56be68.x;
+    float w = EqualiserBrickSize.x;
     float h = g_pt015625_5309c0;
     sPoint glowSize;
     glowSize.x = w;

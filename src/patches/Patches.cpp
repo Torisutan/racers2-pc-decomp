@@ -12,6 +12,9 @@
 
 #include "Object.h"            // eObjType (+ its declared-only copy ctor, for the by-value arg)
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+#include "ScratchName.h"         // DAT_553888
+
+static sInitCObject DefaultState(2, String24("NoName"), String24(DAT_553888));   // 0x0067a418
 
 // cRegisterPatch — object-registry factory for cPatch (PS2 cRegisterPatch, Patches.cpp).
 // ORACLE: LR2.MAP attests __vt__14cRegisterPatch and MakeGameObj__14cRegisterPatchFiPv in Patches.cpp.

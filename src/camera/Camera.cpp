@@ -69,7 +69,6 @@ void cCamera::Use()
 
 #include "MobilePhysics.h"   // cMobilePhysics spine -- this TU owns the accessor bodies below
 #include "PoolConstants.h"   // g_zero52f2f0, g_one52f2d0
-float g_timeStep5790d4 = 0.0f;   // 0x005790d4 -- the frame timestep StoreCamVel divides by
 
 // --- cCamera accessors -------------------------------------------------------------------------
 // Constants below are READ FROM THE OG, not remembered: GetObjectSize `b8 50 03 00 00` = 0x350,
@@ -302,7 +301,7 @@ void cCamera::StoreCamVel()
     d.x = d.x - m_oldPos.x;
     d.y = d.y - m_oldPos.y;
     d.z = d.z - m_oldPos.z;
-    float inv = g_one52f2d0 / g_timeStep5790d4;
+    float inv = g_one52f2d0 / cMobilePhysics::DeltaTime;
     d.x = d.x * inv;
     d.y = d.y * inv;
     d.z = d.z * inv;

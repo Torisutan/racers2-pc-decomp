@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **20.3 %** of game code bytes `######........................`  
-Byte-identical: **50.5 %** of game functions `###############...............`
+Byte-identical: **20.7 %** of game code bytes `######........................`  
+Byte-identical: **52.4 %** of game functions `################..............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 3,644 (50.5 %) | 214,376 (20.3 %) |
-| Reimplemented, accepted near-match | 95 | 24,672 |
-| Written, not yet byte-identical | 634 | 309,946 |
-| Not yet written | 2,842 | 507,632 |
+| Byte-identical with the original | 3,778 (52.4 %) | 219,248 (20.7 %) |
+| Reimplemented, accepted near-match | 94 | 22,427 |
+| Written, not yet byte-identical | 633 | 309,890 |
+| Not yet written | 2,710 | 505,061 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -43,7 +43,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
-| `src/actorfactory/ActorFactory.cpp` | 4/5 | 64.0 % |
+| `src/actorfactory/ActorFactory.cpp` | 12/13 | 67.6 % |
 | `src/ai/AISystem.cpp` | 45/54 | 38.3 % |
 | `src/ai/BergAI.cpp` | 17/17 | 100.0 % |
 | `src/ai/CarAI.cpp` | 33/55 | 10.5 % |
@@ -58,7 +58,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 8/9 | 48.2 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 26/27 | 85.0 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 44/54 | 51.0 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 46/56 | 51.2 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 29/31 | 46.4 % |
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 3/3 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 3/4 | 26.1 % |
 | `src/brick/LegoBricks.cpp` | 14/15 | 64.4 % |
-| `src/builder/BuilderCommon.cpp` | 55/68 | 45.3 % |
+| `src/builder/BuilderCommon.cpp` | 59/72 | 45.6 % |
 | `src/builder/CarDisplay.cpp` | 8/9 | 37.2 % |
 | `src/camera/Camera.cpp` | 29/37 | 31.4 % |
 | `src/camera/CinematicCamera.cpp` | 8/11 | 28.8 % |
@@ -83,24 +83,24 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 28/37 | 43.0 % |
 | `src/car/LegoWheel.cpp` | 20/24 | 23.3 % |
 | `src/car/Wheel.cpp` | 14/17 | 27.9 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 53/57 | 42.1 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 55/59 | 42.3 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 24/27 | 56.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 21/29 | 27.8 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 17/17 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 16/16 | 100.0 % |
-| `src/circularthing/CircularThing.cpp` | 13/17 | 27.9 % |
+| `src/circularthing/CircularThing.cpp` | 27/31 | 32.5 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 9/11 | 18.8 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
 | `src/collision/CollisionPhysics.cpp` | 3/6 | 22.9 % |
 | `src/collision/CollisionSFXHolder.cpp` | 12/12 | 100.0 % |
-| `src/collision/ScAABBtree.cpp` | 2/2 | 100.0 % |
+| `src/collision/ScAABBtree.cpp` | 8/8 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 5/8 | 21.8 % |
 | `src/collision/ScInterface.cpp` | 13/14 | 66.4 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 9/9 | 100.0 % |
 | `src/collision/ScOBBox.cpp` | 5/9 | 18.6 % |
-| `src/collision/ScPhysics.cpp` | 0/1 | 0.0 % |
+| `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
 | `src/collision/ScShape.cpp` | 3/7 | 10.5 % |
 | `src/collision/ScShell.cpp` | 9/11 | 32.0 % |
 | `src/collision/ScSphere.cpp` | 2/4 | 29.7 % |
@@ -108,7 +108,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 5/8 | 10.8 % |
 | `src/control/ControlGeneric.cpp` | 18/27 | 19.9 % |
 | `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 3/7 | 11.5 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 14/16 | 71.9 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 15/16 | 60.5 % |
@@ -153,7 +153,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/geyser/Geyser.cpp` | 14/15 | 77.7 % |
 | `src/hud/Hud.cpp` | 54/58 | 78.7 % |
 | `src/hud/HudMap.cpp` | 15/17 | 10.8 % |
-| `src/hud/HudPositions.cpp` | 2/2 | 100.0 % |
+| `src/hud/HudPositions.cpp` | 8/8 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
 | `src/laser/Laser.cpp` | 12/13 | 62.8 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 5/7 | 35.0 % |
@@ -168,7 +168,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/lighting/PS2Lighting.cpp` | 9/11 | 72.8 % |
 | `src/lightning/Lightning.cpp` | 7/13 | 10.2 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
-| `src/loadingscreens/LoadingScreens.cpp` | 6/7 | 80.8 % |
+| `src/loadingscreens/LoadingScreens.cpp` | 16/17 | 83.7 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
 | `src/loadworld/LoadWorld.cpp` | 41/42 | 84.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 9/10 | 84.0 % |
@@ -181,19 +181,19 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
 | `src/menu/Menu.cpp` | 61/71 | 16.6 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
-| `src/menu_box/MenuBox.cpp` | 26/30 | 35.0 % |
-| `src/menu_items/MenuItems.cpp` | 39/49 | 48.9 % |
+| `src/menu_box/MenuBox.cpp` | 46/50 | 41.8 % |
+| `src/menu_items/MenuItems.cpp` | 45/55 | 50.7 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 12/12 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 49/58 | 61.9 % |
-| `src/models/Models.cpp` | 28/33 | 34.8 % |
+| `src/models/Models.cpp` | 30/35 | 34.9 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
-| `src/mousecontrol/MouseControl.cpp` | 6/6 | 100.0 % |
+| `src/mousecontrol/MouseControl.cpp` | 8/8 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 7/8 | 89.0 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 36/37 | 87.5 % |
 | `src/network/NetworkHelper.cpp` | 18/18 | 100.0 % |
-| `src/network/Networking.cpp` | 1/1 | 100.0 % |
+| `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 14/15 | 92.4 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
@@ -211,9 +211,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitionerList.cpp` | 19/24 | 60.9 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 23/23 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 12/12 | 100.0 % |
-| `src/patches/Patches.cpp` | 3/3 | 100.0 % |
-| `src/pause/Pause.cpp` | 15/15 | 100.0 % |
-| `src/physics/RigidPhysics.cpp` | 12/24 | 25.9 % |
+| `src/patches/Patches.cpp` | 5/5 | 100.0 % |
+| `src/pause/Pause.cpp` | 20/20 | 100.0 % |
+| `src/physics/RigidPhysics.cpp` | 26/38 | 28.7 % |
 | `src/pits/ThePits.cpp` | 17/17 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
@@ -225,7 +225,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/render/Renderer.cpp` | 12/24 | 29.2 % |
 | `src/render/Rendering.cpp` | 81/107 | 35.7 % |
-| `src/render/VertexBuffers.cpp` | 14/17 | 65.3 % |
+| `src/render/VertexBuffers.cpp` | 16/19 | 65.7 % |
 | `src/renderobject/RenderObject.cpp` | 7/8 | 81.5 % |
 | `src/reverb/cReverbArea.cpp` | 27/29 | 81.8 % |
 | `src/scfileread/scFileRead.cpp` | 5/6 | 84.4 % |
@@ -237,10 +237,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/secondariesbg/SecondariesBackground.cpp` | 6/6 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 6/6 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 7/9 | 58.9 % |
-| `src/selectracer/SelectRacer.cpp` | 9/9 | 100.0 % |
+| `src/selectracer/SelectRacer.cpp` | 17/17 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 4/11 | 7.9 % |
 | `src/shootingstars/ShootingStars.cpp` | 4/6 | 15.6 % |
-| `src/skeleton/Bone.cpp` | 0/1 | 0.0 % |
+| `src/skeleton/Bone.cpp` | 2/3 | 10.4 % |
 | `src/skeleton/Skeleton.cpp` | 16/16 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 18/18 | 100.0 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
@@ -249,7 +249,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/sound/SoundEngine.cpp` | 7/64 | 7.2 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 6/7 | 36.6 % |
-| `src/splinelinker/SplineLinker.cpp` | 4/4 | 100.0 % |
+| `src/splinelinker/SplineLinker.cpp` | 5/5 | 100.0 % |
 | `src/splines/Splines.cpp` | 12/13 | 19.3 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 9/11 | 51.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 6/6 | 100.0 % |
@@ -270,7 +270,6 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTriggerManager.cpp` | 15/15 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 13/14 | 51.4 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 5/6 | 51.2 % |
-| `src/unknown/tu_004d62b0.cpp` | 1/1 | 100.0 % |
 | `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
 | `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
 | `src/viz/VisualizationObjects.cpp` | 35/35 | 100.0 % |
@@ -282,12 +281,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/LegoWeapons.cpp` | 16/16 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 30/32 | 68.8 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 24/26 | 71.7 % |
-| `src/weapons/WeaponIcespikes.cpp` | 18/21 | 27.5 % |
+| `src/weapons/WeaponIcespikes.cpp` | 20/23 | 30.8 % |
 | `src/weapons/WeaponNemesis.cpp` | 17/18 | 13.9 % |
 | `src/weapons/WeaponOilslick.cpp` | 11/12 | 39.8 % |
 | `src/weapons/WeaponPickups.cpp` | 18/19 | 90.9 % |
 | `src/weapons/WeaponShockwave.cpp` | 20/24 | 32.8 % |
-| `src/weapons/WeaponSlizer.cpp` | 54/58 | 59.8 % |
+| `src/weapons/WeaponSlizer.cpp` | 56/60 | 60.8 % |
 | `src/weapons/WeaponStealth.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 14/17 | 42.0 % |
 | `src/weapons/WeaponsManager.cpp` | 25/28 | 90.4 % |

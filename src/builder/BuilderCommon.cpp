@@ -16,6 +16,8 @@ static const Vector IconObjectCentrePos(100.0f, -100.0f, 0.0f);       // 0x00570
 static const Vector IconObjectCamOffset(-6.25f, 5.0f, 0.0f);          // 0x00570cd8
 static const Vector IconObjectCamTargetOffset(0.0f, 0.0f, 0.0f);      // 0x00570c98
 static const Vector IconObjectCamUpDir(0.0f, 1.0f, 0.0f);             // 0x00570c70
+static const sPoint IconObjectCamViewPortPos(0.0f, 0.13f);            // 0x00570c88
+static const sPoint IconObjectCamViewPortSize(1.0f, 0.12f);           // 0x00570c58
 
 // ---- cStaticOverlayManager (a fixed 128-slot bank of static cOverlay sprites) ----
 
@@ -940,10 +942,6 @@ int cScrollingMenu::Update(float dt)
 // ---------------------------------------------------------------------------------------------
 #include "Camera.h"   // cRect / cCamera / g_screenSize -- SetUpCamera's viewport + aim calls
 
-// The IconObject camera block at 0x00570cxx, named off the PS2 twin. Declared here rather than in a
-// header because nothing else in the tree reads them yet.
-extern float  g_IconObjectCamViewPortSize[2];   // 0x00570c58 (x), 0x00570c5c (y)
-extern float  g_IconObjectCamViewPortPos[2];    // 0x00570c88 (x), 0x00570c8c (y)
 // 0x005326a0 = 80.0f. It MUST be an extern float, not a literal: the OG copies it with
 // `fld [0x5326a0]` + `fstp [ecx+0x1a4]`, and a literal compiles to `mov dword ptr [ecx+0x1a4],imm`
 // instead (the 15g lever). The sibling at 0x00464c20 folds its FOV into a literal -- per-call-site
@@ -987,10 +985,10 @@ void cScrollingMenu::SetUpCamera()
 
     float fw = (float)g_screenSize->w;
     float fh = (float)g_screenSize->h;
-    int rh = FloatToInt(g_IconObjectCamViewPortSize[1] * fh);
-    int rw = FloatToInt(g_IconObjectCamViewPortSize[0] * fw);
-    int ry = FloatToInt(g_IconObjectCamViewPortPos[1]  * fh);
-    int rx = FloatToInt(g_IconObjectCamViewPortPos[0]  * fw);
+    int rh = FloatToInt(IconObjectCamViewPortSize.y * fh);
+    int rw = FloatToInt(IconObjectCamViewPortSize.x * fw);
+    int ry = FloatToInt(IconObjectCamViewPortPos.y * fh);
+    int rx = FloatToInt(IconObjectCamViewPortPos.x * fw);
 
     m_camera->SetDimensions(cRect(rx, ry, rw, rh));
     m_camera->m_fov = 80.0f;

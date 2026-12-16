@@ -15,6 +15,7 @@
 static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
 
 // Tints of the three kinds of dot on the bonus game's map: all opaque white. Names from LR2.MAP.
+static const sPoint MAP_DOT_SIZE(0.02f, 0.026666665f);      // 0x005784a8
 static const cBGRA PLAYER_DOT_COLOUR(255, 255, 255, 255);   // 0x00578254
 static const cBGRA PICKUP_DOT_COLOUR(255, 255, 255, 255);   // 0x00578498
 static const cBGRA TARGET_DOT_COLOUR(255, 255, 255, 255);   // 0x0057849c
@@ -275,9 +276,6 @@ void cBonusGameManager::UpdateCarriedHUDItems()
     }
 }
 
-// The icon size LoadTextures passes by reference to cOverlay::SetSize(const sPoint&).
-extern const sPoint g_size5784a8;    // 0x005784a8  MAP_DOT_SIZE in LR2.MAP
-
 // cBonusGameManager::LoadTextures()  (OG 0x00497f50, 0x113 bytes; PS2 0x00315560) -- vtable slot 24. Load the
 // three shared bonus-game HUD textures, then style the fixed widgets: the arrow (+0x110) and the target
 // (+0x114) get one colour/size/page each, and the 16-entry pickup-icon array behind +0x10c is styled and
@@ -292,15 +290,15 @@ void cBonusGameManager::LoadTextures()
     tex150 = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\pickup.tga", 0, -1, 1, 1);
     tex154 = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\target.tga", 0, -1, 1, 1);
     ((cOverlay *)hud110)->SetColour(PLAYER_DOT_COLOUR);
-    ((cOverlay *)hud110)->SetSize(g_size5784a8);
+    ((cOverlay *)hud110)->SetSize(MAP_DOT_SIZE);
     ((cOverlay *)hud110)->SetTexturePage(tex14c);
     ((cOverlay *)hud114)->SetColour(TARGET_DOT_COLOUR);
-    ((cOverlay *)hud114)->SetSize(g_size5784a8);
+    ((cOverlay *)hud114)->SetSize(MAP_DOT_SIZE);
     ((cOverlay *)hud114)->SetTexturePage(tex154);
     for (int i = 0; i < 16; i++) {
         cOverlay *o = ((cOverlay **)hud10c)[i];
         o->SetColour(PICKUP_DOT_COLOUR);
-        o->SetSize(g_size5784a8);
+        o->SetSize(MAP_DOT_SIZE);
         o->SetTexturePage(tex150);
         o->SetVisibility(0);
     }
@@ -1129,7 +1127,7 @@ int cBonusGameManager::GetNumberOfRacers(int mode)
 // The global is the same 0x005790cc that ArcticBonusGame.cpp's Begin/Restart already store into f15c.
 float cBonusGameManager::BonusGameGravity()
 {
-    return g_gravityMag5790cc;
+    return cMobilePhysics::AccelDueToGravity;
 }
 
 void cBonusGameManager::InitCarriedHUDItems()

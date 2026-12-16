@@ -23,6 +23,7 @@
 #include "ObjectList.h"         // cObjectList spine -- the class this method belongs to
 #include "Application.h"        // cApplication::GetApp() @0x0049a760 + IsEditor (slot 5)
 #include "ControlInterface.h"   // cControlInterface spine (singleton @0x0054a330); field18 @+0x18
+#include "MathsConstants.h"
 
 // The control-interface singleton. Declared here rather than pulled from a header for the same
 // reason ObjectControl.cpp declared it: it is a TU-local extern, and it travels with the body.

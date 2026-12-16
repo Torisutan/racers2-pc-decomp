@@ -25,6 +25,7 @@
 #include "Camera.h"
 #include "PrimitiveBuffer.h" // cPrimitiveBuffer/cPS2PrimitiveBuffer
 #include "VertexBuffer.h"    // cVertexBuffer/cSourceVertexBuffer
+#include "MathsConstants.h"
 
 #include "ShadowInfo.h"     // sShadowInfo (0x38; hoisted 2026-12-04 from the local views here + Shadows.cpp)
 extern void *operator new(unsigned int size);      // engine op-new wrapper (OG 0x004a4190)

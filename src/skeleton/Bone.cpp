@@ -1,5 +1,6 @@
 // bone.cpp
 #include "Bone.h"
+#include "MathsConstants.h"
 
 // PAL 0x0021f3e0. On PC the skeleton array constructor calls the same empty
 // constructor as cStaticOverlayManager (0x00460680).

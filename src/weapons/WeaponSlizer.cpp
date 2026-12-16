@@ -550,3 +550,23 @@ void cWeaponSlizer::InitTrailParticles()
     } while (i != 0);
     m_i2a0 = 0;
 }
+
+// cWeaponSensor::ResetSensorInfo()  (OG 0x0048d830, 0x4d; the PS2 inlines it, name [inferred]) -- forget the
+// last hit.
+void cWeaponSensor::ResetSensorInfo()
+{
+    m_hitNormal = Vector(0.0f, 0.0f, 0.0f);
+    m_hitDist = 3.402823466e+38f;
+    m_hit = 0;
+}
+
+// cWeaponSensor::GetSensorInfo(cCollisionInfo*)  (OG 0x0048d880, 0x42) -- the last hit, if there is one.
+int cWeaponSensor::GetSensorInfo(cCollisionInfo *out)
+{
+    if (m_hit) {
+        out->normal = m_hitNormal;
+        out->dist = m_hitDist;
+        return 1;
+    }
+    return 0;
+}

@@ -183,7 +183,7 @@ struct cAtomPhysics {
     // used to declare the same object as `extern unsigned int g_physicsDeltaTime`, which both invented
     // the name and got the type wrong -- and a different type is a different mangled symbol, so the two
     // spellings were one object counted twice. Unified here 2026-07-31.
-    static float PhysicsDeltaTime;
+    static float PhysicsDeltaTime;   // 0x005790d0
     // Also PS2-attested (Physics30FPSRatio__12cAtomPhysics): the tick length expressed as a multiple of
     // a 30 FPS frame. cLegoMiniFig::UpdateShield bleeds its shield timer by Physics30FPSRatio * (1/30).
     static float Physics30FPSRatio;   // 0x00579128
@@ -351,6 +351,11 @@ struct cMobilePhysics {
     void TryToSleep();                                     // 0x004a6a60, PAL 0x00215130
     static const float MaxPhysicsSpeed;
     static float MaxPhysicsAngSpeed, MaxPhysicsAngSpeedSq, MaxPhysicsSpeedSq;
+    // The current gravity, gravity over the speed limit, and the length of one physics step in seconds.
+    // LR2.MAP names all three in Rigid Physics.cpp.
+    static float AccelDueToGravity;     // 0x005790cc
+    static float PhysicsDampingConst;   // 0x00579118
+    static float DeltaTime;             // 0x005790d4
     // (GetPhysicsGroup / GetpParentPhysics / IsMobile / GetPosition / GetRotationMat / GetQuaternion /
     //  GetOldPQ / SetPosition / SetOrientation / StoreOldPQ were declared here as NON-virtual duplicates;
     //  they are the real vtable slots 0..17 and now live in the virtual block above. 2026-08-06.)

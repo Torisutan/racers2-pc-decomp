@@ -7,7 +7,6 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
 extern int g_tick549bb8;         // 0x00549bb8 PAL cAtomPhysics::UniqueFrameID
 
 static inline float LegoWheelAbs(float value)
@@ -35,9 +34,9 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
     if (car)
         engine = -car->GetEngineTorque(m_engineTorqueScale, speed);
     if (m_grounded == 1)
-        m_f260 = m_f260 + g_timeStep5790d4 * m_invWheelInertia * engine;
+        m_f260 = m_f260 + cMobilePhysics::DeltaTime * m_invWheelInertia * engine;
     speed = m_f260;
-    float spin = speed + g_timeStep5790d4 * m_invWheelInertia * frictionTorque;
+    float spin = speed + cMobilePhysics::DeltaTime * m_invWheelInertia * frictionTorque;
     if (speed >= 0.001f) {
         if (spin < 0.001f)
             spin = -0.001f;
@@ -46,7 +45,7 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
     }
     m_f260 = spin;
 
-    float angle = m_wheelAngle + spin * g_timeStep5790d4;
+    float angle = m_wheelAngle + spin * cMobilePhysics::DeltaTime;
     m_wheelAngle = angle;
     if (angle > PI + PI)
         m_wheelAngle = angle - (PI + PI);

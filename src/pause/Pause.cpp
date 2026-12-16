@@ -10,6 +10,7 @@
 
 #include "InputManager.h"   // g_inputManager @0x00549e80 (Reset = slot 0)
 #include "Pause.h"   // cPauseMode spine (this TU owns the pause-mode methods; bodies below)
+#include "MathsConstants.h"
 
 // FUN_00434150 -- global "current time in seconds" clock (returns on the x87 stack). The OG passes
 // the caller's `this` in ECX at the callsite (fastcall-shaped), so model it with a void* arg.
@@ -36,7 +37,8 @@ cPauseMode::cPauseMode(sInitCObject *init)
 // The global pause-mode object (LR2.MAP: gPauseMode, Pause.cpp). Its compiler-generated dynamic initializer is
 // 0x004bb660 (construct 0x004bb670 + atexit registration 0x004bb6d0 of the teardown 0x004bb6e0). The descriptor:
 // ctl 10, name `Global Pause Mode` (0x0054a3c8), no owner ("" @0x00553888) -- the owner temporary is built first.
-#include "InitCObject.h" g_pauseMode(&sInitCObject(10, String24("Global Pause Mode"), String24("")));   // 0x00679f88
+#include "InitCObject.h"
+cPauseMode g_pauseMode(&sInitCObject(10, String24("Global Pause Mode"), String24("")));   // 0x00679f88
 
 // FUN_004bb740 -- store the pause interface pointer @+0x74.
 void cPauseMode::SetInterface(void *p)

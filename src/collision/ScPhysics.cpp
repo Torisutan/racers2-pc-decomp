@@ -1,5 +1,6 @@
 // scPhysics.cpp, PC 0x004f50e0 and PAL 0x002292e0.
 #include "CollisionSystem.h"
+#include "MathsConstants.h"
 
 scPhysics::scPhysics()
 {

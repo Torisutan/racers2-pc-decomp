@@ -51,8 +51,7 @@ typedef char _chk_sInitSplineSkeleton_size[(sizeof(sInitSplineSkeleton) == 0x74)
 
 struct cSplineSkeleton : cObject {
     // CTOR ADDRESS CORRECTED 2026-10-15: the header used to pin this at 0x004d6b00, which is a
-    // DIFFERENT, still-unidentified sibling class (eObjType 9, vtable 0x00536ac0, lives in
-    // src/unknown/tu_004d62b0.cpp -- see SplineSkeleton.cpp:112-118). Ours is 0x004d62b0: exact body match
+    // DIFFERENT class, cSplineLinker (eObjType 9, vtable 0x00536ac0, SplineLinker.cpp). Ours is 0x004d62b0: exact body match
     // to PS2 __ct__15cSplineSkeletonFP19sInitSplineSkeleton (0x2c60a0, 0x118), eObjType 7, vtable
     // 0x00536a54, and it sits immediately before InitialiseObject 0x004d6350 exactly as the PS2 ctor sits
     // before InitialiseObject 0x2c61c0.

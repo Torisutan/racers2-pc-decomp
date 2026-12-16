@@ -2,6 +2,15 @@
 
 #include "LegoControllerMappings.h"   // sLegoControllerMappings (m_mapping)
 #include "ControllerConfig.h"   // cControllerConfig : cMenuItem; pulls in MenuItems.h (cStringSelect)
+#include "MathsConstants.h"
+
+// The sixteen joypad buttons: string 0x23c, "button", with the number added when it is drawn.
+static sButtonString JoypadLookupTable[16] = {   // 0x0055e658
+    sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c),
+    sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c),
+    sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c),
+    sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c), sButtonString(0, 0x23c)
+};
 
 void operator delete(void *p);   // 0x004a41b0
 
@@ -149,24 +158,12 @@ static sKeyLabelRecord sKeyLabelTable[28] = {   // [inferred] table @0x0055e8e8;
     sKeyLabelRecord( 86,  60,  93,  92,  92,  60,  60,  60,  60,  60)
 };
 
-// sButtonString::sButtonString(char*, int)  (OG 0x004132c0, 0x38; PS2 __ct__13sButtonStringFPci 0x0032b090) --
-// widen the ASCII name into m_name (terminator included) and store the value; a null name gives "".
-// The value is stored at the end of both arms (PS2 0x0032b090 and PC alike); the PC lays the non-null arm first. Moved here
-// 08.12.2026 from the placeholder src/unknown/tu_004132c0.cpp (descriptive cWideText::Init).
-sButtonString::sButtonString(char *name, int value)
-{
-    if (name) {
-        short *d = m_name;
-        char c;
-        do {
-            *d = (short)*name;
-            c = *name;
-            d++;
-            name++;
-        } while (c != 0);
-        m_value = value;
-    } else {
-        m_name[0] = 0;
-        m_value = value;
-    }
-}
+// The two axis directions.
+static sButtonString AxisLookupTable[2] = {   // 0x0055e8a0
+    sButtonString("~~DOWNDIR", -1),
+    sButtonString("~~UPDIR", -1)
+};
+
+// The text size of the controls list and the height of one of its rows. Names [inferred].
+const float ControlsTextSize = 0.75f;                    // 0x0052fa80
+static float ControlsRowHeight = ControlsTextSize * 0.05f;   // 0x0055e898

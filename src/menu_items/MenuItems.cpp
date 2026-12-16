@@ -316,7 +316,7 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     f14 = t10;
     m_value = t3;
 
-    sPoint scaleVec = {0.0f, 0.0f};   // declared FIRST: the OG zeroes this temp before any props field
+    sPoint scaleVec(0.0f, 0.0f);   // declared FIRST: the OG zeroes this temp before any props field
     sTextStringProps props;
     props.f20 = 0;
     props.f2c = 0;
@@ -614,11 +614,21 @@ int cOnOff::Update(int &result, const sEdgeControlData &ec)
 static const float kDialAngleStart = 0.7854f;    // 0x005301e8 (bits 0x3f490ff9 -- NOT pi/4 0x3f490fdb)
 static const float kDialAngleEnd   = -0.7854f;   // 0x005301ec (bits 0xbf490ff9)
 
-// LR2.MAP: "DialOverlayPositions (object,local) found in Menu Items.cpp", 0x20 bytes = 4 sPoints. On PC it
-// is dynamically initialised (8 dword stores to 0x005611e8..0x00561204, ahead of the 0x00561218 and
-// 0x005611e0 initialisers -- the PS2 Positions/Sizes/StringPosition order). SetDotPosition reads [1].y as
-// the dot's orbit radius (PS2 DialOverlayPositions+12). TODO: define it here with its initialiser.
-extern sPoint DialOverlayPositions[4];
+// The dial's four pictures and its text, measured from the dial's centre.
+// SetDotPosition reads [1].y as the dot's orbit radius.
+static const sPoint DialOverlayPositions[4] = {    // 0x005611e8
+    sPoint(0.0f, 0.0f),
+    sPoint(0.0f, -0.0651041642f),
+    sPoint(-0.08594f, -0.1149f),
+    sPoint(0.08594f, -0.1149f)
+};
+static const sPoint DialOverlaySizes[4] = {        // 0x00561218
+    sPoint(0.25f, 0.333333343f),
+    sPoint(0.03125f, 0.0416666679f),
+    sPoint(0.0625f, 0.0833333358f),
+    sPoint(0.0625f, 0.0833333358f)
+};
+static const sPoint DialStringPosition(0.0f, 0.127f);    // 0x005611e0
 
 // cDial::cDial()  (OG 0x00419c80, 0x2b bytes; PS2 __ct__5cDialFv 0x002a80f0) -- base cMenuItem(-1), then zero
 // the value, step and caption and the four overlays. Shape from the PS2 twin: three plain stores, then an
@@ -897,19 +907,7 @@ void cStringSelect::SetClipWindow(const sPoint &a, const sPoint &b)
 // (0x3d000000 and 0x3d2aaaab), but a float division is not a constant-expression to VC6, so the
 // object gets a dynamic initialiser that stores the two folded values. That is the whole reason a
 // POD `sPoint` with literal-looking values needs an initialiser function at all.
-// The TYPE is an inference, the OBJECT is not. Two spellings were tried and rejected against the OG:
-//   `sPoint SliderSize = { 1.0f/32.0f, 1.0f/24.0f };`   -> VC6 STATICALLY initialises it (no `$E` at all)
-//   `sPoint SliderSize = { kW, kH };` with file-scope `static const float` -> dynamic init, but it
-//                                       LOADS from the consts (4 insns) instead of storing immediates
-// Dynamic initialisation AND folded immediates together is the signature of a CONSTRUCTOR called with
-// constant arguments, so the OG type had one. Modelled TU-locally rather than by adding a ctor to the
-// shared POD `sPoint`, which would make it non-POD and change every aggregate init and every local
-// `sPoint p;` in the tree -- including the one in SetMessageText just below.
-struct sSliderSize {
-    float x, y;
-    sSliderSize(float a, float b) { x = a; y = b; }
-};
-sSliderSize SliderSize(1.0f / 32.0f, 1.0f / 24.0f);   // 0x00561208 (.x) / 0x0056120c (.y)
+sPoint SliderSize(1.0f / 32.0f, 1.0f / 24.0f);   // 0x00561208 (.x) / 0x0056120c (.y)
 extern float g_half52f408;     // 0x0052f408  (0.5f, shared)
 extern float g_slider301f8;    // 0x005301f8
 extern float g_scale301f4;     // 0x005301f4  (0.35f, the SetScale arg)

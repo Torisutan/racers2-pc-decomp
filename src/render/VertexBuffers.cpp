@@ -4,6 +4,7 @@
 #include "PS2Renderer.h"
 #include "Application.h"
 #include <string.h>
+#include "MathsConstants.h"
 
 #include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010
 

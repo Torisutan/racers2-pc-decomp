@@ -20,6 +20,7 @@ struct cGeneralMobile;
 
 // cObject-derived [inferred, 02.12.2026]: cEventList::ShutDownObject fires its vtable slot 7 (cObject's
 // ShutDownObject slot) then slot 0 (??_G), and Start/End toggle bit 2 of the +8 word -- cObject::m_objControl.
+#include "Maths.h"   // Vector
 #include "Object.h"
 #include "String24.h"
 
@@ -51,6 +52,7 @@ struct cSplineLinker : cObject {
     int      m_fa8;              // +0xa8
     int      m_fac;              // +0xac
     int      m_fb0;              // +0xb0
+    Vector   m_offset;           // +0xb4  from the spline's start to the mobile [inferred]
 
     cSplineLinker(sInitSplineLinker *init);   // 0x004d6b00 (PS2 0x2c6a70)
     void SetVelocity(float v);   // 0x004d7260 [DONE base, v2 golden]
@@ -71,5 +73,7 @@ struct cRegisterSplineLinker : cClassRegistration {
     void *MakeGameObj(int version, void *initData);                    // 0x004d7360
     int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004d7390
 };
+
+typedef char _chk_cSplineLinker_size[(sizeof(cSplineLinker) == 0xc0) ? 1 : -1];   // MakeGameObj's `push 0xc0`
 
 #endif // LR2_SPLINELINKER_H

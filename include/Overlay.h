@@ -103,7 +103,7 @@ struct cTextString {
     // reads +0x228/+0x234 back as the props' f20/f2c. Modelled as a UNION (2026-11-30) so the copy is a
     // struct assignment and every reader keeps its named field -- same bytes, no layout change.
     union {
-        sTextStringProps props;          // +0x208  the whole-struct view (ReInitialise)
+        struct { sTextStringProps props; };   // +0x208  the whole-struct view (ReInitialise)
         struct {
             cFont *font;                 // +0x208  props.f00 [CONFIRMED]
             cBGRA colour;                // +0x20c  props.f04; read as a dword; .a is the +0x20f byte [CONFIRMED]
@@ -235,7 +235,7 @@ struct sOverlayProps {
 struct cOverlay {
     int state;                       // +0x00  0 free, 3 active (CopyProps); bit1 = visible (SetVisibility)
     union {
-        sOverlayProps props;         // +0x04  whole-struct view (CopyProps)
+        struct { sOverlayProps props; };   // +0x04  whole-struct view (CopyProps)
         struct {
             sPoint pos;              // +0x04  props.pos       top-left (SetPosition/MovePosition/SetSize)
             sPoint farCorner;        // +0x0c  props.far_corner bottom-right

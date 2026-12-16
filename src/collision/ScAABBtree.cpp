@@ -8,6 +8,10 @@ extern void operator delete(void *p);   // 0x004a41b0 (unused here, kept for par
 #include "ScMesh.h"   // scMesh spine (Delete 0x004fb050 / Reset 0x004fb040)   // scMesh::Delete 0x004fb050 / Reset 0x004fb040 (scMesh @+8)
 
 #include "scFileRead.h"   // scAABBtree (shared definition: members @+0/+4/+8 and the subdivision state)
+#include "MathsConstants.h"
+
+// The triangles gathered by the last box query.
+scList16 scAABBtree::TriList;   // 0x006fdfd8
 
 // scAABBtree::~scAABBtree()  (OG 0x00508ec0, 0x12 bytes; PS2 0x269830, non-virtual RealDtor) — Reset this tree
 // (frees its owned heap buffers + clears state) then Delete the embedded scMesh (@+8). this-null-guard +

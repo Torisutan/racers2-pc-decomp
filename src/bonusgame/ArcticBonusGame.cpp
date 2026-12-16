@@ -55,7 +55,7 @@ void cArcticBonusGame::Begin(int arg)
     f64 = f68;
     f70 = 5;
     f94 = 1;
-    f15c = g_gravityMag5790cc;
+    f15c = cMobilePhysics::AccelDueToGravity;
 }
 
 // cArcticBonusGame::Restart()  (OG FUN_00495730, PS2 0x312590) -- base Restart, drop distance by difficulty,
@@ -73,7 +73,7 @@ void cArcticBonusGame::Restart()
     f64 = f68;
     f70 = 5;
     f94 = 1;
-    f15c = g_gravityMag5790cc;
+    f15c = cMobilePhysics::AccelDueToGravity;
 }
 
 // cArcticBonusGame::LoadTextures()  (OG FUN_00495780, PS2 0x312600) -- base LoadTextures, then the two

@@ -3,6 +3,8 @@
 
 #include "SelectRacer.h"
 #include "Secondaries.h"   // cSecondaryManager spine (the Return*/light-return teardown callees)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // The cSecondaryManager singleton pointer this TU borrows lights/camera/minifig from. Loaded as
 // `mov ecx,[0x554470]` in ShutDown/RemoveLights. (A distinct global slot from g_menuManager@0x5544a8;

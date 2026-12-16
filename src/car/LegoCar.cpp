@@ -501,7 +501,6 @@ struct sCarSelfSlots {  // cLegoCar itself, reached by cast so no virtual is add
     virtual void s20() {}
     virtual void SetScale_54(float v);   // slot 21 (+0x54)
 };
-float g_carEnableScale5790d0 = 0.0f;   // 0x005790d0
 
 // cLegoCar::EnableCar()  (OG 0x00444440, 0xe8; PS2 EnableCar__8cLegoCarFv 0x002867a0, 0x25c)
 // -- bring the car back: clear the three "disabled" bits and re-enable collision on the chassis, do the
@@ -536,7 +535,7 @@ void cLegoCar::EnableCar()
     // The physics subobject @+0x58 (cMobilePhysics slots 9 / 8), re-seated from the racer.
     MobilePhysics()->SetOrientation(*racer->GetOrientation());
     MobilePhysics()->SetPosition(*racer->GetPosition());
-    ((sCarSelfSlots *)this)->SetScale_54(g_four5303a4 * g_carEnableScale5790d0);
+    ((sCarSelfSlots *)this)->SetScale_54(g_four5303a4 * cAtomPhysics::PhysicsDeltaTime);
 }
 
 // [inferred] view of an object vcalled on its slot-13 (vtable +0x34) leg. TWO call sites use it, on two
@@ -1202,18 +1201,7 @@ int cLegoCar::UpdatePhysics()
 
 // cLegoCar::PreparePhysics() collaborators.
 //
-// 0x00579118 -- a gravity-DERIVED per-step scale, NOT a timing static (established 2026-08-01 from the
-// gravity-setter API at 0x004a5fe0/0x004a6000/0x004a6020: 0x004a5fe0 sets the gravity global 0x005790cc
-// from the -9.81f default @0x00535380, and 0x00579118 is then computed as gravity / 331.0f (@0x0053537c)).
-// So despite sitting next to cAtomPhysics::PhysicsDeltaMS (0x00579114) / PhysicsFPS (0x00579140), it is
-// one of the gravity-API scalars, not one of the five LR2.MAP timing statics. Stays offset-named until its
-// exact role (gravity per physics step) is attested against the twin.
-float g_physScale579118 = 0.0f;   // 0x00579118  (= gravityMag / 331.0f)
-// 0x005790cc -- the gravity magnitude (float). Also declared in include/BonusGames.h; C externs are
-// unmangled so both spellings name one symbol, and the type is now unified as float in both (a plain
-// float->float copy into cArcticBonusGame::f15c stays a GP-register `mov`, byte-identical to the old
-// int-view copy).
-float g_gravityMag5790cc = 0.0f;   // 0x005790cc
+// cMobilePhysics::PhysicsDampingConst (0x00579118) and AccelDueToGravity (0x005790cc) are Rigid Physics.cpp's.
 // g_gameState554450: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // The manager at 0x005544b4 whose vtable slot 0x74 (slot 29) returns the current gravity scale.
 //
@@ -1281,14 +1269,14 @@ int cLegoCar::PreparePhysics()
         racer->m_magnaTrack.m_up.y = ny;
         racer->m_magnaTrack.m_up.z = nz;
 
-        m_accum108.x = g_physScale579118 * m_angMomentum.x;
-        m_accum108.y = g_physScale579118 * m_angMomentum.y;
-        m_accum108.z = g_physScale579118 * m_angMomentum.z;
-        m_accumFC.x = g_physScale579118 * m_linMomentum.x;
-        m_accumFC.y = g_physScale579118 * m_linMomentum.y;
-        m_accumFC.z = g_physScale579118 * m_linMomentum.z;
+        m_accum108.x = cMobilePhysics::PhysicsDampingConst * m_angMomentum.x;
+        m_accum108.y = cMobilePhysics::PhysicsDampingConst * m_angMomentum.y;
+        m_accum108.z = cMobilePhysics::PhysicsDampingConst * m_angMomentum.z;
+        m_accumFC.x = cMobilePhysics::PhysicsDampingConst * m_linMomentum.x;
+        m_accumFC.y = cMobilePhysics::PhysicsDampingConst * m_linMomentum.y;
+        m_accumFC.z = cMobilePhysics::PhysicsDampingConst * m_linMomentum.z;
 
-        float g = g_gravityMag5790cc * m_mass;
+        float g = cMobilePhysics::AccelDueToGravity * m_mass;
         float along = g * grip;
         m_accumFC.x = along * nx + m_accumFC.x;
         m_accumFC.y = ny * along + m_accumFC.y;
@@ -1298,12 +1286,12 @@ int cLegoCar::PreparePhysics()
     }
 
     if (gTheGameManager.m_gameMode == 6 && racer->m_playerSlot == 0) {
-        m_accum108.x = g_physScale579118 * m_angMomentum.x;
-        m_accum108.y = g_physScale579118 * m_angMomentum.y;
-        m_accum108.z = g_physScale579118 * m_angMomentum.z;
-        m_accumFC.x = g_physScale579118 * m_linMomentum.x;
-        m_accumFC.y = g_physScale579118 * m_linMomentum.y;
-        m_accumFC.z = g_physScale579118 * m_linMomentum.z;
+        m_accum108.x = cMobilePhysics::PhysicsDampingConst * m_angMomentum.x;
+        m_accum108.y = cMobilePhysics::PhysicsDampingConst * m_angMomentum.y;
+        m_accum108.z = cMobilePhysics::PhysicsDampingConst * m_angMomentum.z;
+        m_accumFC.x = cMobilePhysics::PhysicsDampingConst * m_linMomentum.x;
+        m_accumFC.y = cMobilePhysics::PhysicsDampingConst * m_linMomentum.y;
+        m_accumFC.z = cMobilePhysics::PhysicsDampingConst * m_linMomentum.z;
         m_accumFC.y = gTheGameManager.m_bonusGameMgr->BonusGameGravity() * m_mass
                     + m_accumFC.y;
         return 0;
@@ -1809,11 +1797,6 @@ void cLegoCar::SpeedBoost(float amount)
     m_linMomentum += f;
 }
 
-// The shared frame timestep. NOT a new declaration: Camera.cpp, hud.cpp, FireWorks.cpp and
-// MagnaTrack.cpp all already reach 0x005790d4, and the first two already name it g_timeStep5790d4.
-// Spelled the same way here so the tree stays consistent.
-extern float g_timeStep5790d4;   // 0x005790d4
-
 // cLegoCar::SpecialCameraControl(cCamera*, int&)  (OG 0x00443c00, 0xc1; PS2 0x00285de0, 204)
 //
 // Ramp the camera pitch toward a speed-dependent target, then hand the whole thing to the racer's
@@ -1850,13 +1833,13 @@ int cLegoCar::SpecialCameraControl(cCamera *cam, int &mode)
     if (target > f_240) {
         // `fld dt; fmul 10.0; fadd [+0x240]` -- the product is built first and the member added to it,
         // so the member is the RIGHT operand here.
-        f_240 = g_timeStep5790d4 * 10.0f + f_240;
+        f_240 = cMobilePhysics::DeltaTime * 10.0f + f_240;
         if (f_240 > target)
             f_240 = target;
     } else if (target < f_240) {
         // Reversed: `fld dt; fmul 3.0; fsubr [+0x240]`. The product is still built first, so writing
         // `member - product` is what makes VC6 pick FSUBR over FSUB.
-        f_240 = f_240 - g_timeStep5790d4 * 3.0f;
+        f_240 = f_240 - cMobilePhysics::DeltaTime * 3.0f;
         if (f_240 < target)
             f_240 = target;
     }

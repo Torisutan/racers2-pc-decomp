@@ -29,37 +29,22 @@ extern float g_pt01_52f3bc;         // 0x0052f3bc  (= 0.01f)  spin epsilon (one 
 extern float g_ctRound52f8a0;       // 0x0052f8a0  (= 0.49999f) round-nearest bias
 extern float g_pt30000001_52fa48;   // 0x0052fa48  (= 0.3f)  pulse half-duration
 extern float g_1pt10000002_52fa4c;  // 0x0052fa4c  (= 1.1f)  pulse peak scale
-// THE SEVEN FILE-SCOPE sPoint TABLES. All seven are ORACLE-NAMED (LR2.MAP lists Pos/Size/
-// IconSize/CentreOffset/XAxis/YAxis/ShadowOffsetMult as objects of Circular Thing.cpp, and PS2
-// keeps them in .rodata), and this compiland defines them. But on PC they are NOT constants:
-// every one of the seven slots sits in .data (0x0055e610..0x0055e64c) and reads 0x00000000 in the
-// image, and each has WRITE cross-references -- a run of MSVC STATIC-INITIALISER STUBS in
-// 0x004120c0..0x004122c4, just below the 0x004122d0 method cluster this TU models, one stub per
-// table, each computing it from the FP pool constants and storing the result (e.g. 0x004120fc
-// stores 0x3ed9999a = 0.425016f to Pos.x; 0x004122b0/0x004122ba store 0x3c75c28f/0x3d23d70a into
-// ShadowOffsetMult; Pos 0x004120fc+0x00412106, Size 0x0041212c+0x0041213e, XAxis 0x004121dc+
-// 0x004121ee, CentreOffset 0x004121a0+0x004121aa, YAxis 0x0041221c+0x0041222e, IconSize from
-// 0x0041216c). So a plain (zero-initialised) definition IS the OG load-time image, and folding the
-// stub-computed numbers into the declaration would be a fabrication.
-// TODO: the stubs themselves are unreconstructed functions (they are the writer of every value here);
-// until they land, CalcIconPos/GrabOverlays/SetUpFadeIcons read zeros, exactly as the exe does
-// before the CRT global-constructor chain has run. Their bodies + the runtime values each one writes
-// are now evidenced in docs/evidence/circularthing/evidence-sinit-stubs.md (10 stubs, __xt entries
-// 0x0053d110..0x0053d134, reached entry 0x0051a33b -> do_cinit 0x0051b175 -> _initterm 0x0051b27b):
-// Pos (0.425016, 0.554), Size (0.684, 0.703), ShadowOffsetMult (0.015, 0.04), XAxis (0.642788, 0.766)
-// = 1.0f*sin40 / 1.0f*cos40, CentreOffset (0.0205, -0.0169), YAxis (0.766, -0.642788), IconSize
-// (0.125, 0.167). The same run also writes gTwoPi (0x0055e638) and the two angles defined below the tables.
-sPoint CircularThingPos;               // 0x0055e610
-sPoint CircularThingSize;              // 0x0055e618
-sPoint CircularThingShadowOffsetMult;  // 0x0055e620
-sPoint CircularThingXAxis;             // 0x0055e628
-sPoint CircularThingCentreOffset;      // 0x0055e630
-sPoint CircularThingYAxis;             // 0x0055e640
-sPoint CircularThingIconSize;          // 0x0055e648
+// Where the ring sits and how big its parts are, as fractions of the screen. The two floats scale and move the
+// whole ring; their names are [inferred].
+static const float CircularThingScale = 1.0f;   // 0x0052fa30
+static const float CircularThingTop = 0.0f;     // 0x0052fa34
+sPoint CircularThingPos(0.425f, CircularThingTop + 0.554f);                                   // 0x0055e610
+sPoint CircularThingSize(CircularThingScale * 0.684f, CircularThingScale * 0.703f);           // 0x0055e618
+sPoint CircularThingIconSize(CircularThingScale * 0.125f, CircularThingScale * 0.167f);       // 0x0055e648
+sPoint CircularThingCentreOffset(0.0205f, -0.0169f);                                          // 0x0055e630
+// The ring's two axes: it is tilted 40 degrees.
+sPoint CircularThingXAxis(CircularThingScale * 0.6428f, CircularThingScale * 0.766f);         // 0x0055e628
+sPoint CircularThingYAxis(CircularThingScale * 0.766f, CircularThingScale * -0.6428f);        // 0x0055e640
 
 // Phase offset of the ring, and its spin speed in radians per second. Names [inferred].
 float g_ctPhase55e63c = PI * 0.5f;      // 0x0055e63c
 float g_ctSpinSpeed55e650 = PI * 1.5f;  // 0x0055e650
+sPoint CircularThingShadowOffsetMult(0.015f, 0.04f);  // 0x0055e620
 
 
 // cCircularThing::ReturnOverlays(int,int,int)  (OG 0x004126e0, 0x8b bytes; PS2 0x00317af0) — hand the

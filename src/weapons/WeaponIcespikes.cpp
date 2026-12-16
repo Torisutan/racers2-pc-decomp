@@ -4,6 +4,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
+int cWeaponIcespikes::m_shardPositionsReady;   // 0x005740a0
 // The shard-shape table: the corner offsets of each shard triangle.
 Vector cWeaponIcespikes::m_ShardPositions[16][4];   // 0x005741c0  (4 Vectors per shard, 3 used)
 
@@ -162,7 +163,7 @@ void cWeaponIcespikes::ShatterSpike()
     for (int n = 0; n < 0x10; n++) {
         sIceShard *shard = &m_shards[n];
         Vector *shape = m_ShardPositions[n];
-        Vector *centre = &shard->m_quad.v[3].pos;
+        Vector *centre = &shard->m_centre;
         *centre = shape[0];
         centre->x = m_spikePos.x + centre->x;
         centre->y = m_spikePos.y + centre->y;
@@ -183,9 +184,9 @@ void cWeaponIcespikes::ShatterSpike()
             c.x = c.x + RandJitter(0.2f);
             c.y = c.y + RandJitter(0.2f);
             c.z = c.z + RandJitter(0.2f);
-            shard->m_quad.v[i].pos.x = c.x + m_spikePos.x;
-            shard->m_quad.v[i].pos.y = c.y + m_spikePos.y;
-            shard->m_quad.v[i].pos.z = c.z + m_spikePos.z;
+            shard->m_triangle.v[i].pos.x = c.x + m_spikePos.x;
+            shard->m_triangle.v[i].pos.y = c.y + m_spikePos.y;
+            shard->m_triangle.v[i].pos.z = c.z + m_spikePos.z;
         }
         shard->m_angVel.x = RandSigned(3.0f);
         shard->m_angVel.y = RandSigned(6.0f);
@@ -196,11 +197,17 @@ void cWeaponIcespikes::ShatterSpike()
     }
 }
 
-// cWeaponIcespikes::cWeaponIcespikes(sInitLegoWeapon*) -- DOCUMENTED FLOOR, models no reconstructed OG body.
-// Forces MSVC to emit cWeaponIcespikes' vtable so the `@88@` adjustor thunk 0x00486a80 exists to be matched.
-#pragma auto_inline(off)
+// cWeaponIcespikes::cWeaponIcespikes(sInitLegoWeapon*)  (OG 0x00485c90, 0x70) -- the shards build themselves.
 cWeaponIcespikes::cWeaponIcespikes(sInitLegoWeapon *init)
     : cLegoWeapon(init)
 {
+    m_kind = 9;
+    m_shardPositionsReady = 0;
 }
-#pragma auto_inline(on)
+
+// sRenderPrimitive::sRenderPrimitive(int)  (OG 0x00485d00, 0x11; it follows the weapon's ctor, its only caller)
+sRenderPrimitive::sRenderPrimitive(int kind)
+{
+    m_kind = kind;
+    m_flags = 0;
+}

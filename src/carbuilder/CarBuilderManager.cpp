@@ -52,13 +52,14 @@ float CarDisplayInfo[76] = {
 // 0x1f bytes, with its 5-byte jmp thunk 0x10 below). DEFINITION ORDER = STUB ORDER: VC6 emits one
 // initializer per object in definition order. Still TODO, and they must be inserted ABOVE this run in stub
 // order when done (which renumbers the _$E labels pinned on these rows -- re-pin with verify_tu):
-// 0x00467420 scalar, 0x00467450, 0x00467490 sPoint, 0x004674c0 NowhereVec, 0x004674f0 CarBuilderCarPosition,
+// 0x004674c0 NowhereVec, 0x004674f0 CarBuilderCarPosition,
 // 0x00467520/0x00467550 byte grids; and after it 0x004676a0/d0/0x00467700 (PI scalars), 0x00467760
 // CarDisplayCarPosition. The two UpDir names follow the ledger rows and
 // the MAP order argument above; binding stays [inferred]. Values match Shank-Mods/racers2 (reference only).
 // Car heading slider: right end of its travel, and the limit just short of it. Names [inferred].
 const float CarHeadingRight = 0.9f;                              // 0x00532908
 static const float CarHeadingLimit = CarHeadingRight - 0.05f;    // 0x00571480
+static const sPoint CarBuilderStringBricksLeftPos(0.08f, 0.845f);  // 0x00571608
 
 Vector CarBuilderCarPosition;            // 0x00571498  <- stub 0x004674f0 (TODO)
 Vector CarDisplayCarPosition;            // 0x005715e8  <- stub 0x00467760 (TODO)

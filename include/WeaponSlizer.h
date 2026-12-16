@@ -170,9 +170,12 @@ void operator delete(void *p);          // 0x004a41b0
 // Those 8 thunk bytes are emitted by the compiler only when the class really derives; there is no way to
 // spell them by hand. The `@88@` in the oracle's name IS the 0x58 in that SUB.
 struct cWeaponSensor : cGeneralMobile {
-    // OWN DATA (02.12.2026): cGeneralMobile ends at +0x180; object size 0x1a0. Only +0x194 is read
-    // (cWeaponSlizer::PreparePhysics backs off along it from the sensor's world position). [name inferred]
-    char   _unk180[0x194 - 0x180];
+    // OWN DATA (02.12.2026): cGeneralMobile ends at +0x180; object size 0x1a0. The first three are what
+    // GetSensorInfo 0x0048d880 hands out; cWeaponSlizer::PreparePhysics backs off along +0x194 from the
+    // sensor's world position. [names inferred]
+    int    m_hit;                       // +0x180  the ray has hit something
+    Vector m_hitNormal;                 // +0x184
+    float  m_hitDist;                   // +0x190
     Vector m_facing;                    // +0x194
     cWeaponSensor();                    // 0x0048d590 (PS2 __ct__13cWeaponSensorFv 0x2fd410)
     virtual ~cWeaponSensor();           // 0x0048d5e0 (+ ??_G 0x0048d5c0 + adjustor thunk 0x0048da10)
@@ -183,6 +186,7 @@ struct cWeaponSensor : cGeneralMobile {
     // 0x0048d880 (PS2 GetSensorInfo__13cWeaponSensorFP14cCollisionInfo) -- NAMED 2026-08-01 from the
     // PreparePhysics twin. Fills in the sensor's current hit and returns non-zero when there is one.
     int   GetSensorInfo(struct cCollisionInfo *out);
+    void  ResetSensorInfo();            // 0x0048d830 [inferred name]; SetSensorPosition 0x0048d8d0 ends with it
     // PHASE B 2026-08-06 -- the two NON-DESTRUCTOR `@88@` adjustor thunks. Declared virtual on BOTH chains
     // (cObject slots 8/9 + cMobilePhysics slots 11/12), which is what makes MSVC emit the secondary-vtable
     // adjustor. Located by byte-searching .rdata for the consecutive thunk pair: hit 0x00533cd0, minus 0x2c

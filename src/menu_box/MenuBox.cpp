@@ -47,6 +47,18 @@ float g_flt561188 = g_flt5611d0 - g_flt561170;  // 0x00561188  = 0.425f  (init 0
 float g_flt5611a0 = g_flt561188 - g_flt56118c;  // 0x005611a0  = 0.25f   (init 0x00417ae0)
 float g_flt5611b0 = g_flt5611a0 - g_flt56118c;  // 0x005611b0  = 0.075f  (init 0x00417b10)
 
+// Corner and border sizes of each kind of box, as a fraction of the screen.
+static const sPoint MenuBoxStandardCornerSize(0.0625f, 0.083333336f);    // 0x005611d8
+static const sPoint MenuBoxStandardBorderSize(0.04f, 0.04f);             // 0x00561160
+static const sPoint MenuBoxPauseCornerSize(0.125f, 0.16666667f);         // 0x005611b8
+static const sPoint MenuBoxPauseBorderSize(0.1f, 0.1f);                  // 0x00561168
+static const sPoint MenuBoxViewPortCornerSize(0.03125f, 0.041666668f);   // 0x00561198
+static const sPoint MenuBoxViewPortBorderSize(0.01f, 0.01f);             // 0x005611c8
+static const sPoint MenuBoxTabCornerSize(0.0625f, 0.083333336f);         // 0x00561178
+static const sPoint MenuBoxTabBorderSize(0.02f, 0.02f);                  // 0x005611a8
+static const sPoint MenuBoxTabOffset(-0.01f, 0.0f);                      // 0x00561180
+static const sPoint MenuBoxShadowOffsetMult(0.015f, 0.015f);             // 0x00561190
+
 // cOverlay view: only Free() is reached from here (masked reloc to cOverlay::Free 0x004b2e00).
 struct cMBOverlay { void Free(); };
 

@@ -4,6 +4,8 @@
 #include "Bodyparts.h"   // cBodypartManager + gBodypartMgr (0x00554494)
 #include "Maths.h"      // Vector -- the value type NewRocketRacer stages
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 

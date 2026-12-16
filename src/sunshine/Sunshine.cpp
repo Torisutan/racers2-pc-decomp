@@ -67,7 +67,7 @@ extern cOverlayManager gOverlayMgr; // 0x00655228
 // InitialiseObject, 0x0046ec10
 void cSunFlare::InitialiseObject()
 {
-    sOverlayProps props = {0};
+    sOverlayProps props;
     sPoint t;
     sPoint topLeft, bottomRight, uvMin, uvMax;
 

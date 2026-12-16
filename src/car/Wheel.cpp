@@ -9,7 +9,6 @@ extern "C" double cos(double);
 extern "C" double sqrt(double);
 
 extern int g_tick549bb8;         // 0x00549bb8 PAL cAtomPhysics::UniqueFrameID
-extern float g_timeStep5790d4;   // 0x005790d4 PAL cMobilePhysics::DeltaTime
 #include "Maths.h"   // Vector (the +0x240/+0x268 fields are Vector value-type assignments)
 #include "CollisionSystem.h"   // cCollisionInfo::flags (PreventCollisionImpulse) + the engine operator
                                // new (OG 0x004a4190) and placement new, formerly declared locally here
@@ -257,16 +256,16 @@ void cWheel::MoveTheWheel(float length, float roadTorque)
     float frictionTorque = roadTorque - brake;
     if (car)
         engine = -car->GetEngineTorque(m_engineTorqueScale, speed);
-    speed = m_f260 + g_timeStep5790d4 * m_invWheelInertia * engine;
+    speed = m_f260 + cMobilePhysics::DeltaTime * m_invWheelInertia * engine;
     m_f260 = speed;
-    float spin = speed + g_timeStep5790d4 * m_invWheelInertia * frictionTorque;
+    float spin = speed + cMobilePhysics::DeltaTime * m_invWheelInertia * frictionTorque;
     if (speed >= 0.001f && spin < 0.001f)
         spin = -0.001f;
     if (speed <= -0.001f && spin > -0.001f)
         spin = 0.001f;
     m_f260 = spin;
 
-    float angle = m_wheelAngle + spin * g_timeStep5790d4;
+    float angle = m_wheelAngle + spin * cMobilePhysics::DeltaTime;
     m_wheelAngle = angle;
     if (angle > PI + PI)
         m_wheelAngle = angle - (PI + PI);

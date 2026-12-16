@@ -15,14 +15,18 @@ extern int gPhysicsResetFrames;   // DAT_00549bb0
 #include "Object.h"
 #include <math.h>
 
-extern float g_timeStep5790d4;  // 0x005790d4 PAL cMobilePhysics::DeltaTime
-extern float g_physScale579118; // 0x00579118 PAL cMobilePhysics::PhysicsDampingConst
-extern float g_gravityMag5790cc; // 0x005790cc PAL cMobilePhysics::AccelDueToGravity
-
 const float cMobilePhysics::MaxPhysicsSpeed = 331.0f;                 // 0x0053537c
 float cMobilePhysics::MaxPhysicsAngSpeed = 20.0f * PI;                // 0x005790d8
 float cMobilePhysics::MaxPhysicsAngSpeedSq = MaxPhysicsAngSpeed * MaxPhysicsAngSpeed; // 0x00579124
 float cMobilePhysics::MaxPhysicsSpeedSq = MaxPhysicsSpeed * MaxPhysicsSpeed;          // 0x005790dc
+
+// Gravity starts at the default; a world's own value replaces it (ChangeGravity 0x004a6020).
+const float DefaultGravity = -9.81f;                                  // 0x00535380  [inferred]
+float cMobilePhysics::AccelDueToGravity = DefaultGravity;             // 0x005790cc
+float cMobilePhysics::PhysicsDampingConst = AccelDueToGravity / MaxPhysicsSpeed;   // 0x00579118
+float cMobilePhysics::DeltaTime = 1.0f / (float)cAtomPhysics::PhysicsFPS;   // 0x005790d4
+
+float cAtomPhysics::PhysicsDeltaTime;                                 // 0x005790d0
 
 // PC 0x004a6620, PAL 0x00214a80.
 int cMobilePhysics::StandardPreparePhysics()
@@ -31,15 +35,15 @@ int cMobilePhysics::StandardPreparePhysics()
         return AttachedPreparePhysics();
     Vector *force = &m_accumFC;
     Vector *torque = &m_accum108;
-    float damping = g_physScale579118;
+    float damping = PhysicsDampingConst;
     torque->x = damping * m_angMomentum.x;
     torque->y = damping * m_angMomentum.y;
     torque->z = damping * m_angMomentum.z;
-    damping = g_physScale579118;
+    damping = PhysicsDampingConst;
     force->x = damping * m_linMomentum.x;
     force->y = damping * m_linMomentum.y;
     force->z = damping * m_linMomentum.z;
-    force->y += g_gravityMag5790cc * m_mass;
+    force->y += AccelDueToGravity * m_mass;
     if (m_physFlags & 1) {
         *torque = Vector(0.0f, 0.0f, 0.0f);
         *force = Vector(0.0f, 0.0f, 0.0f);
@@ -103,23 +107,23 @@ int cMobilePhysics::StandardUpdatePhysics()
     if ((control & 0x10) || (control & 2) || (m_physFlags & 1))
         return 0;
 
-    float dt = g_timeStep5790d4;
+    float dt = DeltaTime;
     m_pos.x += dt * m_vel.x;
     m_pos.y += dt * m_vel.y;
     m_pos.z += dt * m_vel.z;
-    dt = g_timeStep5790d4;
+    dt = DeltaTime;
     m_linMomentum.x += dt * m_accumFC.x;
     m_linMomentum.y += dt * m_accumFC.y;
     m_linMomentum.z += dt * m_accumFC.z;
-    dt = g_timeStep5790d4;
+    dt = DeltaTime;
     m_angMomentum.x += dt * m_accum108.x;
     m_angMomentum.y += dt * m_accum108.y;
     m_angMomentum.z += dt * m_accum108.z;
 
     Quaternion spin(m_angVel, 0.0f);
     spin *= m_quat;
-    float halfTime = g_timeStep5790d4 * 0.5f;
-    float halfTimeSquared = g_timeStep5790d4 * g_timeStep5790d4 * 0.5f;
+    float halfTime = DeltaTime * 0.5f;
+    float halfTimeSquared = DeltaTime * DeltaTime * 0.5f;
     spin.x *= halfTime;
     spin.y *= halfTime;
     spin.z *= halfTime;
@@ -425,3 +429,13 @@ void cMobilePhysics::SetAttachedQ(const Quaternion &q)
     r.w = s.w;
     r *= q;
 }
+
+#include "ClassRegistration.h"
+
+// cRegisterWorldProperties -- the object-registry factory for cWorldProperties (PC vtable 0x0053543c).
+struct cRegisterWorldProperties : cClassRegistration {
+    cRegisterWorldProperties() : cClassRegistration("cWorldProperties") {}   // 0x004a71e0
+    void *MakeGameObj(int version, void *initData);                          // 0x004a7200 [declared-only]
+};
+
+cRegisterWorldProperties gRegisterWorldProperties;   // 0x00579148

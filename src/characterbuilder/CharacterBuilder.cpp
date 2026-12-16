@@ -431,10 +431,8 @@ extern int g_cbInitOverlayCount;                          // 0x005445f4
 // ---------------------------------------------------------------------------------------------
 // Frame tiling (measured from the retail disassembly of 0x00463f40): the OG's 144-byte frame is
 // ONE 8-byte scratch (B+00) + sTextStringProps (B+08, 52) + sOverlayProps (B+3c, 84) = 144 exactly.
-// The pair-temp, the drop-shadow cBGRA and the name sPoint are the SAME 8 bytes, reused in turn --
-// declaring them as three separate locals costs 20 bytes and shifts every [esp+disp] above them
-// (LOCAL-SLOT-TILING; the idiom proven on 0x0047c090). Uses are disjoint in time.
-union sCBInitScratch { sPoint pt; };
+// The pair-temp, the drop-shadow cBGRA and the name sPoint are the SAME 8 bytes, reused in turn: they are
+// temporaries, so VC6 gives them one slot.
 
 // cCharacterBuilderManager::Initialise(cFont *font)  (OG 0x00463f40, 0x2f8 bytes; PS2
 // Initialise__24cCharacterBuilderManagerFP5cFont @0x270d60) -- body-confirmed against the twin.
@@ -452,13 +450,11 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     BuildScrollingMenu();
 
     sTextStringProps tsp;
-    sCBInitScratch sc;
     tsp.f00 = (int)m_font;
     m_2770 = tsp.f00;
     tsp.f04 = -1;
     tsp.p10.x = 0.0f; tsp.p10.y = 0.0f;
-    sc.pt.x = 1.0f; sc.pt.y = 1.0f;
-    tsp.p18 = sc.pt;
+    tsp.p18 = sPoint(1.0f, 1.0f);
     tsp.f20 = 0;
     tsp.f24 = 0;
     tsp.f28 = 0.71428573f;
@@ -479,9 +475,7 @@ void cCharacterBuilderManager::Initialise(cFont *font)
 
     tsp.f28 = 0.685f;
     m_texts[4] = gOverlayMgr.GetTextString(tsp, -1);
-    sc.pt.x = 0.225f;
-    sc.pt.y = 0.9f;
-    m_texts[4]->SetPosition(sc.pt, -1);
+    m_texts[4]->SetPosition(sPoint(0.225f, 0.9f), -1);
     m_texts[4]->SetLayer(6);
     m_texts[4]->SetScale(0.685f);
 

@@ -6,6 +6,13 @@
 // cTextString::SetPosition(const sPoint&,int) / cMessageBox::Begin(int,const sPoint&,float) — a pure
 // value type. SPINE HEADER: previously defined identically in BuilderCommon.h, MenuItems.h,
 // NetworkControl.h and Overlay.cpp; unified here.
-struct sPoint { float x, y; };
+struct sPoint {
+    float x, y;
+
+    // Inline constructors, so LR2.MAP has no symbol for them. The empty one is the 2-element array helper's
+    // argument (0x00409190); the other stores both floats (start-up code 0x00417b40..0x00417cf0).
+    sPoint() {}
+    sPoint(float px, float py) : x(px), y(py) {}
+};
 
 #endif // LR2_POINT_H

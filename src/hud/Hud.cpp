@@ -779,7 +779,7 @@ void cHUD::UpdateRecordLapDisplay(float dt)
 
 extern "C" double sqrt(double x);   // CRT
 extern float g_2pt2374146_530730;   // 0x00530730  velocity-magnitude -> displayed-speed scale
-extern float g_timeStep5790d4;  // 0x005790d4  shared frame timestep (also 1/dt source in Camera.cpp)
+#include "MobilePhysics.h"   // cMobilePhysics::DeltaTime
 
 // The 0x14-byte texture block a speedo digit overlay carries at +0x30. It MUST be a single POD type: the
 // OG copies it with `mov ecx,5; rep movsd`, i.e. one whole-struct assignment. Writing the five dwords in a
@@ -798,7 +798,7 @@ void cHUD::UpdateSpeedo()
     float speed = (float)sqrt(ownerRacer->m_mobile->m_vel.GetLengthSquared()) * g_2pt2374146_530730;
 
     if (speed < m_shownSpeed || m_shownSpeed < speed)
-        m_speedHold = g_timeStep5790d4 + m_speedHold;
+        m_speedHold = cMobilePhysics::DeltaTime + m_speedHold;
     else
         *(int *)&m_speedHold = 0;
 

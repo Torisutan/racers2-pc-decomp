@@ -6,11 +6,7 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 
-// The per-frame time delta (runtime-written, UNINIT at load), one dword after
-// cAtomPhysics::PhysicsDeltaTime @0x005790d0 and very likely another of that class's statics. Address-
-// anchored rather than named; declared FLOAT here and in src/firework/FireWorks.cpp so the two references
-// are ONE symbol.  [name unidentified]
-extern float DAT_005790d4;
+#include "MobilePhysics.h"   // cMobilePhysics::DeltaTime
 // How long the effect runs once armed, and its inverse, the strength scale (worked out at load time;
 // PS2 folds it away).  [inferred] names
 static const float MagnaTrackTime = 1.0f;                     // 0x00531b04
@@ -56,7 +52,7 @@ void cMagnaTrack::Update()
         m_timer = MagnaTrackTime;
     }
     if (m_timer != 0.0f) {
-        m_timer = m_timer - DAT_005790d4;
+        m_timer = m_timer - cMobilePhysics::DeltaTime;
         if (m_timer < 0.0f) {
             m_timer = 0.0f;
             if (m_target != 0)

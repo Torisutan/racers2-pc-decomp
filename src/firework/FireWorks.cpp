@@ -18,14 +18,8 @@ extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 
 // (cRandomWrapper -- the trail colour draws from the SECOND SHORT stream (b1 @+0x34).)
-// The engine-wide value stamped into every trail particle's +0x4c slot. Read from ~35 sites across the
-// image, so it is NOT owned by this TU; left address-anchored rather than given an invented name.
-// **TYPE CORRECTED 2026-07-31 to float** (was `int`): cMagnaTrack::Update 0x0044cbe0 SUBTRACTS it from a
-// float timer, and it reads UNINIT at load (runtime-written), i.e. a per-frame delta -- it sits one dword
-// after cAtomPhysics::PhysicsDeltaTime @0x005790d0 and is very likely another of that class's statics.
-// A different type is a DIFFERENT mangled symbol, so the two spellings would have been one object counted
-// twice; the store below is a bit-pattern copy, which is codegen-identical either way.  [name unidentified]
-extern float DAT_005790d4;
+// Every trail particle's +0x4c slot is stamped with cMobilePhysics::DeltaTime.
+#include "MobilePhysics.h"
 
 // **VIRTUAL ORDER CORRECTED 2026-08-26 (tick 38j) FROM THE PS2 TWIN.** It previously read
 // Initialise / Render / Shutdown / V3 / Update, which mis-labelled three slots. The vtable at 0x00532ee4
@@ -378,7 +372,7 @@ void cFireWork::SetNextTrailParticle(Vector pos)
     if (p != 0) {
         p->m_tint = col;
         // Store order from PS2 0x348750: f4c, live, f54, user58, pos, vel.
-        p->m_f4c = DAT_005790d4;
+        p->m_f4c = cMobilePhysics::DeltaTime;
         p->m_live = 1;
         p->m_f54 = 0.15f;
         p->m_user58 = 0.0f;
