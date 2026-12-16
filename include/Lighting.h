@@ -163,7 +163,7 @@ struct sBuilderLightDesc {
 };
 
 // cSpotLight : cObject, cLight (rebased 15.12.2026; was method-only). PS2 cSpotLight::__vt 0x0039f6a0 (21 slots,
-// cObject's 20 + GetObjectSize) pairs with PC 0x00537364. Members from SetLightInfo 0x004befe0, which copies
+// cObject's 20 + SetDirection) pairs with PC 0x00537364. Members from SetLightInfo 0x004befe0, which copies
 // each into the D3DLIGHT8 record: +0xac/+0xb4 -> Range/Attenuation1 (an sLightRange, same reads as the point
 // light's at +0xa0/+0xa8), +0xbc -> Theta (+0x60), +0xc0 -> Phi (+0x64), +0xc4 -> Falloff (+0x50). [names
 // inferred from the D3D fields they feed]
@@ -179,6 +179,7 @@ struct cSpotLight : cObject, cLight {
     // +0xbc, +0xc0 and +0xc4. One of its callers is cSpotLightLinker::FollowSpline(cSpline*,
     // cSpotLight*, float) at 0x00501d42, whose own signature names the class.
     void SetLightInfo();                 // 0x004befe0 [PS2-attested cSpotLight::SetLightInfo()]
+    virtual void SetDirection(Vector &dir);   // slot 20  0x004ffd40 (PS2 0x0032c1a0) [declared-only]
 };
 
 #include <stddef.h>   // offsetof (guards only; no code)

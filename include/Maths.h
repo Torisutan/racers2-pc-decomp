@@ -66,6 +66,11 @@ struct Vector {
 
     float Dot(const Vector &v) const;                        // 0x00431ef0 [inferred]
 
+    // Grow a bounding box, one component at a time. Names [inferred]; cCarBrickManager::InitialiseObject and
+    // cRenderObject::Initialise call them.
+    void Min(const Vector &v);                               // 0x0043f1c0
+    void Max(const Vector &v);                               // 0x0043f200
+
     // DELIBERATELY NOT DECLARED — the copy ctor and copy-assign. LR2.MAP lists
     // Vector::Vector(const Vector&) and Vector::operator=(const Vector&), but a compiler emits its
     // IMPLICIT copy ctor / copy-assign as weak symbols too, so their presence does not prove they

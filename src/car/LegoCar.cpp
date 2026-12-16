@@ -2264,11 +2264,7 @@ inline sCarWheelInitPack::sCarWheelInitPack()
 // re-declared here rather than included. TODO: hoist the declaration into a shared header so the two
 // spellings cannot drift (rec2 correction 3 also fixes the "SEVEN-argument" note at
 // include/Object.h:55 -- the ctor takes TEN).
-struct cObjectControl {
-    int head;   // +0x00  the packed value -- 25 bits are used by the ctor's bit-packing
-    cObjectControl(int p1, int p2, int p3, int p4, unsigned char p5,
-                   int p6, unsigned char p7, int p8, int p9, int p10);   // 0x00404150
-};
+#include "ObjectControlWord.h"   // cObjectControl
 
 // The vehicle-kind descriptor table base at 0x0053E3C0. Both lookups in this body index it by
 // `kind * 209` (LEA/LEA + SHL 4 at 0x00440C0E..0x00440C1F and again at 0x00440D2D..0x00440D3E) from a
@@ -2472,7 +2468,7 @@ void cLegoCar::InitialiseObject()
         // `const String24 &`, String24 has no destructor, so the temp costs no code and its
         // frame slot is handed back -- retail proves this at 0x00440E77 (the name temp is
         // built into [esp+078h], the slot the nine "Empty" temps reuse at 0x0044139A etc.).
-        sInitCarBrickManager bmRec(bmCtl.head, String24(g_noName53e178), bmOwner);
+        sInitCarBrickManager bmRec(bmCtl.m_flags, String24(g_noName53e178), bmOwner);
         bmRec.brickSource = brickSource;            // 0x00440ED1 -> REC+0x34
         bmRec.car = this;                           // 0x00440ED8 -> REC+0x38
 

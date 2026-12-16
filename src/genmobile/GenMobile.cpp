@@ -141,6 +141,17 @@ void cGeneralMobileFadable::Render()
 #include "ClassRegistration.h"
 struct cRegisterGenMobile : cClassRegistration {
     cRegisterGenMobile() : cClassRegistration("cGeneralMobile") {}   // inlined in the start-up code 0x004bd020
-    void *MakeGameObj(int version, void *initData);                  // 0x004bd040 [declared-only]
+    void *MakeGameObj(int version, void *initData);                  // 0x004bd040
 };
 static cRegisterGenMobile gRegisterGenMobile;   // 0x0067a070  [inferred] name
+
+// cRegisterGenMobile::MakeGameObj(int, void *)  (PC 0x004bd040, PAL 0x003038e0) -- object type 9. Bit 2 of the
+// control word is forced on for every object this factory spawns.
+#include "InitGeneralMobile.h"
+void *cRegisterGenMobile::MakeGameObj(int version, void *initData)
+{
+    sInitGeneralMobile *init = (sInitGeneralMobile *)initData;
+    if ((init->ctl & 4) != 4)
+        init->ctl |= 4;
+    return new cGeneralMobile(9, init);
+}

@@ -28,6 +28,9 @@ struct cEffectCarSmoke : cEffectRenderer {
     int   tex;             // +0x408  smoke texture handle
     // size 0x40c
 
+    int StartSmokeParticle(Vector &pos, float life, unsigned int colour);   // 0x00470430 (PS2 0x002d05f0) [declared-only]
+    int MakeSmokeMask(Vector &pos, float life, unsigned int colour);        // 0x004706d0 (PS2 0x002d0a10)
+
     // Inlined at its only construction site (cEffectsManager::InitialiseObject).
     cEffectCarSmoke() : count(0) {}
 

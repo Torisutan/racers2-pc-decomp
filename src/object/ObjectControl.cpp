@@ -1,5 +1,6 @@
 #include "Renderer.h"   // cRenderer::UpdateResources 0x004c0910 + gpRenderer
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory (list realloc)
+#include "MathsConstants.h"
 
 // ObjectControl.cpp — cObject (engine object base) + cLayerMask (collision-layer bitset).
 // PS2 twin: Object Control.cpp (LR2.MAP). PC cObject cluster anchored HIGH by vtable 0x535240
@@ -521,12 +522,7 @@ void cObjectList::ShutDownAllObjects()
 
 // cObjectControl — the editor/game object-control state holder. field0 is a byte flag word; bit4 = the
 // "editor sleep all" flag. PS2 twin cObjectControl (Object Control.cpp).
-struct cObjectControl {
-    unsigned int m_flags;   // +0x00 (dword flag word; bit4 = editor-sleep-all)
-
-    unsigned int GetEditorSleepAll();   // FUN_004a3140 (PS2 0x2165c0)
-    void         AdjustStateForGame();  // FUN_004a3150 (PS2 0x2165d0)
-};
+#include "ObjectControlWord.h"   // cObjectControl
 
 // cObjectControl::GetEditorSleepAll()  (OG FUN_004a3140, 0x10 bytes; PS2 0x2165c0) -- return bit4 of the flags.
 unsigned int cObjectControl::GetEditorSleepAll()

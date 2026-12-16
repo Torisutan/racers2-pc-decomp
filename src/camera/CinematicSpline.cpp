@@ -21,4 +21,8 @@ void cCinematicSpline::SetSpline(cSpline *s)
     spline = s;
     s->CalculateSplineLength();
 }
-
+// PC 0x0045dc70, PAL 0x0027bc00 (a bare tail-jump into the spline's own method).
+void cCinematicSpline::GetPointAtDistance(Vector &out, float distance, int &section)
+{
+    spline->GetPointAtDistance(out, distance, section);
+}

@@ -16,6 +16,7 @@
 // this directory, not guessed).
 
 #include "ClassRegistration.h"   // cClassRegistration + m_vt; base ctor PC 0x004bd200
+#include "Lighting.h"            // cSpotLight
 #include "Object.h"              // cObject::ShutDownObject  (PC 0x004a2fe0)
 #include "RenderObject.h"        // cRenderObject::ShutDown  (PC 0x004a9b40)
 #include "MathsConstants.h"
@@ -58,12 +59,19 @@ struct cRegisterAmbientLight : cClassRegistration {
 // cModelAndSpotLight::__vt 0x0039fbb0 (2 header + 21 slots) pairs with PC 0x005373c8 slot-for-slot
 // (tools/vtable_pair.py): own overrides at 0 (~, 0x005000e0), 4, 7 and 20 (SetDirection); every other slot
 // is cObject's. The +0x48 the body reads is therefore cObject::m_renderObject.
-struct cModelAndSpotLight : cObject {
+// 15.12.2026: the base is cSpotLight. The inlined ctor (MakeGameObj 0x004ffde0) fills the whole cSpotLight
+// layout and stores its vtable 0x00537364 before this class's own 0x005373c8; InitialiseObject calls
+// cSpotLight::SetLightInfo on `this`. Own member names [inferred]; the size is the factory's push 0xe4.
+struct cModelAndSpotLight : cSpotLight {
     virtual ~cModelAndSpotLight();                  // slot  0  0x005000e0 (PS2 0x003347d0) [declared-only]
     virtual void InitialiseObject();                // slot  4  0x004fffc0 (PS2 0x003348c0) [declared-only]
     virtual void ShutDownObject();                  // slot  7  0x005000c0
-    virtual void SetDirection(Vector &dir);         // slot 20  0x004fff70 (PS2 0x00334860) [declared-only]
+    virtual void SetDirection(Vector &dir);         // slot 20  0x004fff70 (PS2 0x00334860)
+
+    Quaternion m_modelQuat;   // +0xc8  turns the model along the beam
+    Vector     m_up;          // +0xd8  up vector for m_modelQuat
 };
+typedef char _chk_cModelAndSpotLight_size[(sizeof(cModelAndSpotLight) == 0xe4) ? 1 : -1];
 
 // ---------------------------------------------------------------------------------------------------
 // The five registration ctors. 0x1a each, identical shape, absolute-addressing encoding:
@@ -140,6 +148,15 @@ inline cRegisterModelAndSpotLight::cRegisterModelAndSpotLight()
 }
 
 cRegisterModelAndSpotLight RegisterModelAndSpotLight;   // 0x006f9b40
+
+// cModelAndSpotLight::SetDirection(Vector &)  (PC 0x004fff70, PAL 0x00334860) -- aim the light and turn its
+// model the same way.
+void cModelAndSpotLight::SetDirection(Vector &dir)
+{
+    m_direction = dir;
+    m_modelQuat.CreateDirectionOri(m_direction, m_up, 0);
+    m_renderObject->SetOrientation(m_modelQuat);
+}
 
 // cModelAndSpotLight::ShutDownObject()  (OG 0x005000c0, 0x12 bytes; PS2 0x003349B0, PS2 size 0x2C;
 // MAP 8089 / 18556; retail vtable slot 7.) Run the cObject base teardown, then shut the owned render

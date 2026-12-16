@@ -40,3 +40,10 @@ void cEffectCarSmoke::Shutdown()
     count = 0;
     gpRenderer->UnloadTexture(tex, 1);
 }
+
+// cEffectCarSmoke::MakeSmokeMask(Vector &, float, unsigned int)  (PC 0x004706d0, PAL 0x002d0a10) -- one puff;
+// a plain forward to StartSmokeParticle, which returns 0 when all 256 slots are in use.
+int cEffectCarSmoke::MakeSmokeMask(Vector &pos, float life, unsigned int colour)
+{
+    return StartSmokeParticle(pos, life, colour);
+}

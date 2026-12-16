@@ -68,3 +68,9 @@ int cBrickCollisionData::GetVoxelFlags(int block, int rot, const sBCDGridVector 
          + (int)m_voxels[block]
          + out.x;
 }
+
+// cBrickCollisionData::GetVoxelFlagsByte(int, int, const sBCDGridVector &)  (PC 0x00403770) -- the flags themselves.
+unsigned char cBrickCollisionData::GetVoxelFlagsByte(int block, int rot, const sBCDGridVector &pos)
+{
+    return *(unsigned char *)GetVoxelFlags(block, rot, pos);
+}

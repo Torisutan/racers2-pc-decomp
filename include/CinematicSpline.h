@@ -21,10 +21,10 @@ struct cCinematicSpline {
 
     float GetLength();            // 0x0045dc60 (PS2 0x0027bbf0)
     void  SetSpline(cSpline *s);  // 0x0045dc40 (PS2 SetSpline__16cCinematicSplineFP7cSpline) declared-only
-    // Both ORACLE-ATTESTED (LR2.MAP CinematicSpline.cpp); declared-only. The PC returns the point's address
-    // in eax (callers dereference it), so the return is spelled as a pointer.
+    // Both ORACLE-ATTESTED (LR2.MAP CinematicSpline.cpp); GetPoint returns the point's address
+    // in eax (its caller dereferences it). GetPointAtDistance fills `out` and drops the callee's float.
     struct Vector *GetPoint(float t);                                     // 0x0045db10 (PS2 0x0027ba40)
-    struct Vector *GetPointAtDistance(struct Vector &out, float d, int &seg);  // 0x0045dc70 (PS2 0x0027bc00)
+    void GetPointAtDistance(struct Vector &out, float d, int &seg);  // 0x0045dc70 (PS2 0x0027bc00)
 };
 
 #endif // LR2_CINEMATICSPLINE_H

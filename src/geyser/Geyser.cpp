@@ -249,6 +249,17 @@ void cEffectGeyser::Render()
     } while (i != 0);
 }
 
+// cEffectGeyser::MakeGeyser(const Vector &, const cBGRA &, float)  (PC 0x004780b0) -- start the next geyser. The
+// count goes up before the test, so the eighth one already reports an error.
+void cEffectGeyser::MakeGeyser(const Vector &pos, const cBGRA &colour, float t)
+{
+    cGeyserObject *geyser = m_geysers[m_running];
+    m_running++;
+    if (m_running == 8)
+        Fatal("Trying to allocate Too many Geysers\r\n");
+    geyser->GetParticles(pos, colour, t);
+}
+
 // cGeyserObject::GetParticles(const Vector&, cBGRA, float)  (OG 0x00477e70, 0xa8 bytes; PS2 0x0032e9f0)
 // -- arm the geyser and claim its 128 water particles. Store the spawn position @+0xc, the tint @+0x24
 // and the lifetime @+0x28; mark it running (@+8 = 1), clear the age @+0x2c and set the two rate constants

@@ -10,8 +10,7 @@
 // The DEFINITION nevertheless sat in src/brick/LegoBricks.cpp, so the header named the compiland
 // and the filing ignored it. Found by tools/audit_obj_split.py --by-owner.
 //
-// Only GetModelPointer is reconstructed; the other three bodies of this TU are IDENTIFIED rows
-// with no source yet.
+// ChangeBrickModel 0x004037b0 is the only body of this TU with no source yet.
 
 #include "LegoBricks.h"   // cLegoBrickObject (this method is declared there)
 #include "RenderObject.h" // cRenderObject::m_model (+0x08)
@@ -22,4 +21,18 @@
 void *cLegoBrickObject::GetModelPointer()
 {
     return cObject::m_renderObject->m_model;
+}
+
+// cLegoBrickObject::MoveThisBrick(Vector &)  (PC 0x004037f0, PAL 0x002c0ee0) -- relative move.
+void cLegoBrickObject::MoveThisBrick(Vector &d)
+{
+    Vector pos = *GetPosition();
+    pos += d;
+    SetPosition(pos);
+}
+
+// cLegoBrickObject::PositionThisBrick(Vector &)  (PC 0x00403850, PAL 0x002c0f80) -- absolute move.
+void cLegoBrickObject::PositionThisBrick(Vector &p)
+{
+    SetPosition(p);
 }

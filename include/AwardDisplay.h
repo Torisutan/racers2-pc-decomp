@@ -4,6 +4,7 @@
 #ifndef AWARDDISPLAY_H
 #define AWARDDISPLAY_H
 
+#include "InitGeneralStatic.h"   // sInitGeneralStatic, sFileName
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303170)
 
 #include "Models.h"   // cModelTracker + the attested global gModelTracker @0x00579168
@@ -12,9 +13,19 @@
 
 // 04.12.2026: a real cGeneralStatic subclass (base subobject 0xb4, asserted in LegoBricks.h); own data from the
 // InitialiseObject / ShutDownObject / UpdateObject / IsAwardOn bodies, names [inferred]. Size 0x1c4 = GetObjectSize.
+// The spawn record, read off the inlined ctor (MakeGameObj 0x00439120). Own names [inferred].
+struct sInitAwardDisplay : sInitGeneralStatic {
+    sFileName awardModelFile;       // +0x0dc  -> cAwardDisplay::m_awardModelName
+    int       awardKind;            // +0x15c  -> cAwardDisplay::m_awardKind
+};
+
 struct cAwardDisplay : cGeneralStatic {
-    char   m_modelName[0x80];       // +0x0b4  base model file name (cModel::Read, restored on ShutDown)
-    char   m_awardModelName[0x80];  // +0x134  "award earned" model file name
+    cAwardDisplay(sInitAwardDisplay *init)
+        : cGeneralStatic(9, init), m_modelName(init->modelFile), m_awardModelName(init->awardModelFile),
+          m_awardKind(init->awardKind), m_shown(0) {}
+
+    sFileName m_modelName;          // +0x0b4  base model file name (cModel::Read, restored on ShutDown)
+    sFileName m_awardModelName;     // +0x134  "award earned" model file name
     cModel *m_model;                // +0x1b4  loaded from m_modelName
     cModel *m_awardModel;           // +0x1b8  loaded from m_awardModelName; swapped into the render object when on
     int    m_awardKind;             // +0x1bc  IsAwardOn selector: 0-3 race brick, 4-6 hidden brick, 7 car upgrade
@@ -30,5 +41,12 @@ struct cAwardDisplay : cGeneralStatic {
     int IsAwardOn();             // 0x004392d0 (declared-only; award-active predicate)
 };
 typedef char _chk_cAwardDisplay_size[(sizeof(cAwardDisplay) == 0x1c4) ? 1 : -1];
+
+#include "ClassRegistration.h"   // cClassRegistration
+
+struct cRegisterAwardDisplay : cClassRegistration {
+    cRegisterAwardDisplay();                          // 0x00439100  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x00439120 (PS2 0x002948c0)
+};
 
 #endif // AWARDDISPLAY_H

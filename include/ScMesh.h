@@ -281,6 +281,7 @@ struct scMesh {
     // 0x004fb2c0 (PS2 Intersect__6scMeshFR8scSphereR6scColl 0x00261410). Return value is
     // passed straight through by scTerrain::Intersect(scSphere&,scColl&), so it is a value (int).
     int  Intersect(scSphere &s, scColl &c);
+    int  Intersect(scSphere &s, const scList16 &list, scColl &c);   // 0x004fb180 (PAL 0x00261240)
     // 0x004fb380 (PAL 0x00261510)
     int  Intersect(scOBox &b, scColl &c);
     int  RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info);   // 0x004fb460

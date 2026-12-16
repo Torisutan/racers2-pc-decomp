@@ -177,3 +177,9 @@ sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
     m_refCount = m_refCount + 1;
     return *this;
 }
+
+// sShadowInfo::SetNoOffset()  (PC 0x004c7700, PAL 0x00268690) -- centre the shadow on the model's origin.
+void sShadowInfo::SetNoOffset()
+{
+    m_offset = Vector(0.0f, 0.0f, 0.0f);
+}

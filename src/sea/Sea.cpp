@@ -3,6 +3,7 @@
 #include <math.h>
 #include "Sea.h"
 #include "MobilePhysics.h"   // cAtomPhysics::Physics30FPSRatio and Maths.h PI
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 extern void  operator delete(void *p);                         // 0x004a41b0
@@ -49,6 +50,18 @@ int cSea::UpdateObject(float)
     sinPhase1p015 = 0.15f * sinf(wavePhase + 1.0f);
     return 0;
 }
+
+// cSea::cSea(sInitSea *)  (PC 0x004fdd30) -- the descriptor is built empty and then replaced by the caller's.
+#pragma auto_inline(off)
+cSea::cSea(sInitSea *init) : cObject(9, init, 0)
+{
+    initData = *init;
+    buffer = 0;
+    m_unk1b8 = 0;
+    renderGroup = 0;
+    terrain = 0;
+}
+#pragma auto_inline(on)
 
 // cRegisterSea::MakeGameObj(int, void*), PC 0x004ff880 / PAL 0x0036c2b0.
 void *cRegisterSea::MakeGameObj(int, void *initData)

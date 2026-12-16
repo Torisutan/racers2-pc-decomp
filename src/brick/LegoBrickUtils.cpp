@@ -59,11 +59,7 @@ void cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject *brick)
 // it at runtime ... TODO if that ctor is ever needed out-of-line". **BOTH ARE WRONG**: the mangling gives
 // TEN arguments, and 0x00404150 IS that out-of-line body. Not corrected there in this tick -- Object.h is
 // a very wide header and the fix belongs with the next edit that already pays its gate.
-struct cObjectControl {
-    unsigned int word;                                        // +0x00 the packed state dword
-    cObjectControl(int p1, int p2, int p3, int p4, unsigned char p5,
-                   int p6, unsigned char p7, int p8, int p9, int p10);   // 0x00404150 (`ret 0x28`)
-};
+#include "ObjectControlWord.h"   // cObjectControl
 
 // cObjectControl::cObjectControl(...)  (OG 0x00404150, 0x82; PS2 __ct__14cObjectControlFiiiiUciUciii) --
 // fold ten arguments into the single dword at *this: eight 1-bit flags and two 8-bit fields, MSB-first.
@@ -101,5 +97,5 @@ cObjectControl::cObjectControl(int p1, int p2, int p3, int p4, unsigned char p5,
     v = (v << 1) | (p3 & 1);
     v = (v << 1) | (p1 & 1);
     v = (v << 1) | (p4 & 1);
-    word = v;
+    m_flags = v;
 }

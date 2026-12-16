@@ -18,7 +18,7 @@ void operator delete(void *p);                    // 0x004a41b0 (DONE in src/mem
 // __sinit_Splines.cpp (MAP 21685, @0038D960) -- the PS2 has no counterpart body for row 0x004d0b70.
 struct cRegisterSpline : cClassRegistration {
     cRegisterSpline();
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    void *MakeGameObj(int version, void *initData);   // 0x004d0b90 (PS2 0x0021c820)
 };
 
 // cRegisterSpline::cRegisterSpline()  (OG 0x004d0b70, 0x1a bytes; PS2 twin: none -- ctor inlined into
@@ -34,6 +34,18 @@ inline cRegisterSpline::cRegisterSpline()
 }
 
 cRegisterSpline RegisterSpline;                   // 0x0067b7a8 (MAP 23694 .bss RegisterSpline, sz 0x1c)
+
+void *operator new(unsigned int size);            // engine op-new (0x004a4190)
+
+// cRegisterSpline::MakeGameObj(int, void *)  (PC 0x004d0b90, PAL 0x0021c820). Bit 2 of the control word is
+// forced on for every spline.
+void *cRegisterSpline::MakeGameObj(int version, void *initData)
+{
+    sInitSpline *init = (sInitSpline *)initData;
+    if ((init->ctl & 4) != 4)
+        init->ctl |= 4;
+    return new cSpline(init);
+}
 
 // Model shown for a control point in the editor (PS2 DummyFilename).
 sDirectoryName DummyFilename(
@@ -68,6 +80,23 @@ void cCubicSpline::CreateFirstDerivative()
         m_firstDerivative[i][1] = m_basis[i][1];
         m_firstDerivative[i][2] = 2.0f * m_basis[i][2];
         m_firstDerivative[i][3] = 3.0f * m_basis[i][3];
+    }
+}
+
+// cSpline::MakeSectionVertices(int &, int) const  (PC 0x004d1980, PAL 0x0021af80) -- eight cross-sections per
+// section; the one at its start belongs to the previous section.
+void cSpline::MakeSectionVertices(int &idx, int seg) const
+{
+    for (int i = 1; i <= 8; i++) {
+        float t = i * 0.125f;
+        Vector pos;
+        Vector normal;
+        Vector dir;
+        GetPoint(pos, seg, t);
+        GetNormal(normal, seg, t);
+        GetDirection(dir, seg, t);
+        SquareUpNormal(dir, normal);
+        AddVerticesForCrossSection(idx, pos, dir, normal);
     }
 }
 

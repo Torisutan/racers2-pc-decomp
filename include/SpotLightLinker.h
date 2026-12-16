@@ -44,25 +44,31 @@
 #include "ClassRegistration.h"   // cClassRegistration base of cRegisterSpotLightLinker
 #include "ScratchName.h"  // DAT_553888 — the shared staging name buffer the ctor copies from
 
+struct cSpline;
+struct cSpotLight;
 struct sInitSpotLightLinker;
 
 struct cSpotLightLinker : cObject {
     String24 m_name;    // +0x58  (24 bytes; copied from the shared scratch name buffer @0x553888)
-    int      _gap70[3]; // +0x70..+0x78 (unset by the ctor)
-    int      field7c;   // +0x7c  = init->field4c
-    int      field80;   // +0x80  = 0
-    int      field84;   // +0x84  = init->field50
-    int      field88;   // +0x88  = 0
+    // Names [inferred] from InitialiseObject 0x00501ba0, UpdateObject 0x00501c40 and FollowSpline.
+    cSpline    *m_spline;       // +0x70  the parent object; path the light follows
+    cSpotLight *m_light;        // +0x74  found by m_name
+    float    m_length;          // +0x78  m_spline's length
+    float    m_speed;           // +0x7c  distance per second
+    float    m_distance;        // +0x80  where the light is along the spline
+    float    m_startPercent;    // +0x84  InitialiseObject: m_distance = m_length * this * 0.01f
+    unsigned int m_flags;       // +0x88  0x80 = nothing to move
 
     cSpotLightLinker(sInitSpotLightLinker *init);   // FUN_00501b40 (PS2 symbol is ADDRESS-LESS: inlined there)
+    void FollowSpline(cSpline *spline, cSpotLight *light, float dt);   // 0x00501c70 (PS2 0x00333ff0)
     virtual ~cSpotLightLinker();          // override -> own vtable @0x5374a8 (declared-only here)
 };
 
-// sInitSpotLightLinker — spawn descriptor; the ctor reads two dwords out of it.
-struct sInitSpotLightLinker {
-    char _pad[0x4c];
-    int  field4c;   // +0x4c -> object +0x7c
-    int  field50;   // +0x50 -> object +0x84
+// sInitSpotLightLinker — spawn descriptor. InitialiseObject copies the light's name from +0x34. Names [inferred].
+struct sInitSpotLightLinker : sInitCObject {
+    String24 lightName;     // +0x34
+    float    speed;         // +0x4c -> m_speed
+    float    startPercent;  // +0x50 -> m_startPercent
 };
 
 struct cRegisterSpotLightLinker : cClassRegistration {   // vtable 0x005374f8

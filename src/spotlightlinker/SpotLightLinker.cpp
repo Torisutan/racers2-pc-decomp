@@ -13,6 +13,8 @@
 // is therefore 2 of ~6 — it is the correct HOME for them, not the whole compiland.
 
 #include "SpotLightLinker.h"
+#include "Lighting.h"   // cSpotLight
+#include "Spline.h"     // cSpline
 #include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -40,13 +42,38 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // mov [esi+0x84],ecx; mov [esi+0x88],0; mov [esi],0x5374a8` — every field store precedes the vptr
 // store, which is the init-list position (20r's rule; 20t was the second confirmation).
 cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
-    : cObject(eObjType(9), (sInitCObject *)init, 0),
+    : cObject(eObjType(9), init, 0),
       m_name(DAT_553888),
-      field7c(init->field4c),
-      field80(0),
-      field84(init->field50),
-      field88(0)
+      m_speed(init->speed),
+      m_distance(0),
+      m_startPercent(init->startPercent),
+      m_flags(0)
 {
+}
+
+// cSpotLightLinker::FollowSpline(cSpline *, cSpotLight *, float)  (PC 0x00501c70, PAL 0x00333ff0) -- move along the
+// spline, wrapping at both ends, and point the light at the new place.
+void cSpotLightLinker::FollowSpline(cSpline *spline, cSpotLight *light, float dt)
+{
+    float distance = dt * m_speed + m_distance;
+    if (distance >= m_length)
+        distance -= m_length;
+    else if (distance < 0.0f)
+        distance += m_length;
+
+    Vector dir;
+    int section;
+    spline->GetPointAtDistance(dir, distance, section);
+    m_distance = distance;
+    const Vector &pos = m_light->m_position;   // operator-= is declared out of line, so spelled out
+    dir.x -= pos.x;
+    dir.y -= pos.y;
+    dir.z -= pos.z;
+    if (dir.z * dir.z + dir.y * dir.y + dir.x * dir.x > 0.0f) {
+        dir.Normalise();
+        m_light->SetDirection(dir);
+        m_light->SetLightInfo();
+    }
 }
 
 // cRegisterSpotLightLinker::cRegisterSpotLightLinker()  (OG 0x00501d60) -- puts the class in the registry.

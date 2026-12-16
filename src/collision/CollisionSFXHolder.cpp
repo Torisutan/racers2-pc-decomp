@@ -7,6 +7,12 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
+// PC 0x0043c9d0 / PAL 0x00369670. Object type 9; no sounds until InitialiseObject.
+cCollisionSFXManager::cCollisionSFXManager(sInitCObject *init)
+    : cObject(9, init, 0), m_soundCount(0)
+{
+}
+
 // cCollisionSFXManager::GetObjectSize()  (OG 0x0043ca00; PS2 cCollisionSFXManager::GetObjectSize) -- the object size.
 int cCollisionSFXManager::GetObjectSize()
 {

@@ -8,6 +8,7 @@
 #include "Renderer.h"   // cRenderer::UnloadTexture (0x4c0ee0) + UnloadMaterial (0x4c1050)
 
 #include "FileName.h"
+#include "ScratchName.h"             // DAT_553888
 #include "VisualizationObjects.h"    // cRGBA
 
 // PAL cRegisterSea::MakeGameObj (0x0036c2b0) constructs each name, then copies the
@@ -21,6 +22,9 @@ struct sInitSea : sInitCObject {
     float     waveAmplitude;      // +0x150
     float     outerGridWidth;     // +0x154  extent of the border cells
     cRGBA     colour;             // +0x158  converted to vertex colour during initialisation
+
+    // Inlined into cSea::cSea 0x004fdd30: the base's temporaries, then one String24() and two sFileName().
+    sInitSea() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
 };
 typedef char sInitSea_size_is_0x15c[(sizeof(sInitSea) == 0x15c) ? 1 : -1];
 
@@ -55,7 +59,7 @@ struct cTerrain2;
 struct cSea : cObject {
     sInitSea initData;            // +0x58
     cSeaGrid *buffer;             // +0x1b4  owned cSeaGrid array (freed; RenderDirectly walks gridCount of them)
-    char  pad1b8[0x1bc - 0x1b8];  // +0x1b8..+0x1bb
+    int   m_unk1b8;               // +0x1b8  cleared by the ctor [meaning TODO]
     struct cRenderGroup *renderGroup;  // +0x1bc  render group (torn down + freed; FlushVertexBatch stamps f0/f2 and submits it)
     // +0x1c0 / +0x1c4: the sea's vertex and index buffers. CLASSES PINNED 07.12.2026 BY VTABLE SLOT USE
     // (Sea.cpp): +0x1c0 calls slot 1 Open(4 args) / 2 Close(1) / 7 SetDirectAccess / 11 GetVertexSize (the

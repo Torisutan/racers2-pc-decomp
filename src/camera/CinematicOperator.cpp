@@ -444,9 +444,8 @@ int cCinematicOperator::UpdateShotObjectPath(float dt)
 int cCinematicOperator::UpdateShotPathObject(float dt)
 {
     UpdateCamTargetPosition(dt);
-    Vector *sp;
     Vector cam;
-    int spare;
+    int section;
     if (m_shot.camera->HasTrackSpline()) {
         float t = m_shot.camera->GetTrackPosition(m_targetPos) * pathLen;
         pathScaled = t;
@@ -454,12 +453,11 @@ int cCinematicOperator::UpdateShotPathObject(float dt)
         float adv = (t - pathPos) * dt;
         adv = adv + adv;
         pathPos = adv + pathPos;
-        sp = m_shot.cameraSpline->GetPointAtDistance(cam, pathPos, spare);
+        m_shot.cameraSpline->GetPointAtDistance(cam, pathPos, section);
     } else {
-        sp = m_shot.cameraSpline->GetPoint(m_invEndTime * m_timer);
+        cam = *m_shot.cameraSpline->GetPoint(m_invEndTime * m_timer);
     }
 
-    cam = *sp;
     Vector up(0.0f, 1.0f, 0.0f);
     m_camera->PointAtThereFromHere(cam, m_aimPoint, up);
 

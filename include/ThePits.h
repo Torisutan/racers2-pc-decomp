@@ -4,20 +4,24 @@
 #ifndef THEPITS_H
 #define THEPITS_H
 
+#include "InitGeneralStatic.h"   // sInitGeneralStatic
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base InitialiseObject (0x004a3de0)
 
 // cThePits : cGeneralStatic (primary vtable 0x00531cf0 @+0) + secondary interface (vtable 0x00531ca0
 // @+0x58). Multiple inheritance (PS2 @88@PreventCollisionImpulse thunk). Registered "cThePits", size
 // 0xb4, made via new(0xb4)+ctor 0x00451b30. Base dtor cGeneralStatic::~ = 0x004a3db0.
 void operator delete(void *p);          // 0x004a41b0
-struct sInitThePits;                    // the registry init block handed to MakeGameObj
+// The registry init block handed to MakeGameObj. The ctor passes it unchanged to cGeneralStatic; own members,
+// if any, are never read. [inferred base]
+struct sInitThePits : sInitGeneralStatic {
+};
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method view with a hand-written
 // RealDtor/ScalarDeletingDtor pair and manual vtable stores). Deriving for real is what makes MSVC emit
 // the adjustor thunk at 0x00451ca0 -- `83 e9 58` SUB ECX,0x58 + `e9` JMP 0x00451b70 -- attested by LR2.MAP as
 // @88@__dt__8cThePitsFv, and impossible to write by hand. No layout impact: this view has no explicit
 // fields, everything is reached by `(char *)this + off` casts.
 struct cThePits : cGeneralStatic {
-    cThePits(sInitThePits &init);       // 0x00451b30 [declared-only ctor; masked reloc]
+    cThePits(sInitThePits *init);       // 0x00451b30 (inlined on PAL)
     int   GetObjectSize();   // 0x00451b60 (PS2 cThePits::GetObjectSize) -- return 0xb4
     void  InitialiseObject();           // 0x00451bb0  (slot 4) base init + set state flag bit 3 (@+8)
     void  ShutDownObject();             // 0x00451be0  (slot 7) tail-call the cGeneralStatic base teardown

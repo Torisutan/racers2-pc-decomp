@@ -4,6 +4,19 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 
+inline cRegisterAwardDisplay::cRegisterAwardDisplay()
+    : cClassRegistration((char *)"cAwardDisplay")
+{
+}
+
+cRegisterAwardDisplay gRegisterAwardDisplay;   // 0x0056c2f0
+
+// cRegisterAwardDisplay::MakeGameObj(int, void *)  (PC 0x00439120, PAL 0x002948c0)
+void *cRegisterAwardDisplay::MakeGameObj(int version, void *initData)
+{
+    return new cAwardDisplay((sInitAwardDisplay *)initData);
+}
+
 // cAwardDisplay::GetObjectSize()  (OG 0x004391b0; PS2 cAwardDisplay::GetObjectSize) -- the object size.
 int cAwardDisplay::GetObjectSize()
 {
@@ -26,8 +39,8 @@ int cAwardDisplay::GetObjectSize()
 void cAwardDisplay::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        m_model = cModel::Read(m_modelName, 1, 0, 0);
-        m_awardModel = cModel::Read(m_awardModelName, 1, 0, 0);
+        m_model = cModel::Read(m_modelName.name, 1, 0, 0);
+        m_awardModel = cModel::Read(m_awardModelName.name, 1, 0, 0);
     }
     cGeneralStatic::InitialiseObject();   // cGeneralStatic::InitialiseObject 0x004a3de0
     if (IsAwardOn()) {

@@ -57,13 +57,13 @@ cGeneralStatic::~cGeneralStatic()
 // string, `mov ecx,<object>`, call the cClassRegistration base ctor 0x004bd200, store this class's vtable),
 // the same shape as cRegisterFlare (src/flare/cFlare.cpp). Definition order = initializer order:
 // 0x004a3e10 (thunk 0x004a3e00) then 0x004a3e40 (thunk 0x004a3e30). The two vtables differ (0x0053533c /
-// 0x0053534c), so they are two classes. cRegisterGenStatic::MakeGameObj (0x004a3e60, 0x47) is declared only.
+// 0x0053534c), so they are two classes.
 // 2026-12-09 Shank-Mods/port1; shape matches Shank-Mods/racers2 (reference only).
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
 struct cRegisterGenStatic : cClassRegistration {
     cRegisterGenStatic();
-    void *MakeGameObj(int version, void *initData);   // 0x004a3e60; NOT YET WRITTEN
+    void *MakeGameObj(int version, void *initData);   // 0x004a3e60
 };
 
 inline cRegisterGenStatic::cRegisterGenStatic()
@@ -92,4 +92,14 @@ cGeneralStatic::cGeneralStatic(eObjType type, sInitGeneralStatic *init)
     : cObject(type, init, this), cAtomPhysics(this, &init->atomPhysics)
 {
     CreateRenderObject(init->modelFile, &pos, &quat, 0);
+}
+
+// cRegisterGenStatic::MakeGameObj(int, void *)  (PC 0x004a3e60, PAL 0x003033b0) -- object type 9. Bit 2 of the
+// control word is forced on for every object this factory spawns.
+void *cRegisterGenStatic::MakeGameObj(int version, void *initData)
+{
+    sInitGeneralStatic *init = (sInitGeneralStatic *)initData;
+    if ((init->ctl & 4) != 4)
+        init->ctl |= 4;
+    return new cGeneralStatic(9, init);
 }

@@ -53,6 +53,7 @@ struct cWorldSnow : cEffectRenderer {
 
     cWorldSnow(sInitSnow *pInit, cCamera *cam);   // 0x0046d830 (PS2 0x26b300)
     ~cWorldSnow() {}
+    float RandomOffset();                         // 0x0046d9e0 [inferred name]
     virtual void Initialise();                    // slot 0  0x0046da20 (PS2 0x26b3c0)
     virtual int  Update();                        // slot 1  0x0046dcd0 (PS2 0x26b780)
     virtual void Render();                        // slot 2  0x0046e340 show/hide the 15 flakes, then draw

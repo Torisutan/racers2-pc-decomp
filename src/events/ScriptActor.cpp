@@ -31,11 +31,7 @@ const float ActorBlendScale = 1.0f / ActorBlendTime;   // 0x00572b30
 
 // The one-dword cObjectControl view -- the same view src/brick/LegoBrickUtils.cpp:60 uses. The OG frame
 // proves the footprint: its temp sits at esp+0 and the 0x74-byte blob starts at esp+4 (0x0047c0d4).
-struct cObjectControl {
-    unsigned int word;                                        // +0x00 the packed state dword
-    cObjectControl(int p1, int p2, int p3, int p4, unsigned char p5,
-                   int p6, unsigned char p7, int p8, int p9, int p10);   // 0x00404150 (`ret 0x28`)
-};
+#include "ObjectControlWord.h"   // cObjectControl
 
 // sInitSplineSkeleton (the 0x74-byte blob the cSplineSkeleton ctor 0x004d62b0 takes BY POINTER) is the shared
 // definition in include/SplineSkeleton.h since 03.12.2026 (this TU's flat copy was merged into it; its ctor
@@ -54,7 +50,7 @@ struct sScriptActorInitBlock {
     // "NoName" second at L+0x90 -- the OG order. Member-init order then gives the OG body order:
     // control ctor, ctl store, name04 copy, name1C copy, name34/name4C ctor calls, three int stores.
     sScriptActorInitBlock(const String24 &nameA, const String24 &nameB)
-        : control(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), init(control.word, nameA, nameB) {}
+        : control(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), init(control.m_flags, nameA, nameB) {}
 };
 
 // The spline skeleton is the real cSplineSkeleton (SplineSkeleton.h): new(0xc0) + its ctor, then the virtual

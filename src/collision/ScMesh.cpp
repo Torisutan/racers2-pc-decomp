@@ -52,6 +52,22 @@ static inline float MeshFAbs(float value)
     return *(float *)&magnitude;
 }
 
+// PC 0x004fb180, PAL 0x00261240. As below, for the triangles in `list` only.
+int scMesh::Intersect(scSphere &sphere, const scList16 &list, scColl &coll)
+{
+    pTrianglesArray = m_triangles;
+    int hit = 0;
+    for (const scList16::Node *node = list.nodes + list.head.next;
+         node != list.sentinel; node = list.nodes + node->next) {
+        const scTriangle *triangle = m_triangles + node->value;
+        float distance = triangle->normal.z * sphere.centre.z + triangle->normal.y * sphere.centre.y +
+                         triangle->normal.x * sphere.centre.x - triangle->planeK;
+        if (MeshFAbs(distance) < sphere.radius && triangle->Intersect(sphere, distance, coll))
+            hit = 1;
+    }
+    return hit;
+}
+
 // PC 0x004fb2c0, PAL 0x00261410.
 int scMesh::Intersect(scSphere &sphere, scColl &coll)
 {

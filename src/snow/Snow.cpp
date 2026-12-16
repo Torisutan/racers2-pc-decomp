@@ -21,6 +21,13 @@ float sSnowFlake::RandomPosition()
     return (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.1f) * 1.2f;
 }
 
+// PC 0x0046d9e0. A random distance from the middle of the snow, -25 to 25 units; SetupParticles takes one for each
+// axis of a new particle. Name [inferred].
+float cWorldSnow::RandomOffset()
+{
+    return (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 50.0f;
+}
+
 // cWorldSnow::Render()  (OG 0x0046e340, 0x55 = 39 insns, no padding -- the row's size was flagged
 // UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting; vtable slot 2).
 // Owner "cWorldSnow (Snow.cpp)", read from the row.

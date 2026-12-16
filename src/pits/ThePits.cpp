@@ -5,6 +5,15 @@
 
 #include "ThePits.h"
 
+// cThePits::cThePits(sInitThePits *)  (PC 0x00451b30, inlined on PAL) -- object type 9.
+// auto_inline(off) keeps it out-of-line for MakeGameObj below.
+#pragma auto_inline(off)
+cThePits::cThePits(sInitThePits *init)
+    : cGeneralStatic(9, init)
+{
+}
+#pragma auto_inline(on)
+
 // cThePits::GetObjectSize()  (OG 0x00451b60; PS2 cThePits::GetObjectSize) -- the object size.
 int cThePits::GetObjectSize()
 {
@@ -67,7 +76,7 @@ void *cRegisterThePits::MakeGameObj(int version, void *initData)
         *flags = *flags | 4;
     cThePits *obj = (cThePits *)::operator new(0xb4);
     if (obj != 0)
-        return new (obj) cThePits(*(sInitThePits *)initData);
+        return new (obj) cThePits((sInitThePits *)initData);
     return 0;
 }
 
