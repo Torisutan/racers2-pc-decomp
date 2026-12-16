@@ -1,8 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["hdr:BaseForceObjects.h", "haiku-4", "task:match-BaseForceObjects-1216202107-haiku4", "2026-12-16T19:21:11", "2026-12-16T22:21:11"]
-["hdr:Overlay.h", "haiku-3", "task:match-Overlay-1216202130-haiku3", "2026-12-16T19:21:34", "2026-12-16T22:21:34"]
 ["hdr:Spline.h", "haiku-4", "task:match-Splines-1216202234-haiku4", "2026-12-16T19:22:37", "2026-12-16T22:22:37"]
 ["src/force/BaseForceObjects.cpp", "haiku-4", "task:match-BaseForceObjects-1216202107-haiku4", "2026-12-16T19:21:07", "2026-12-16T22:21:07"]
-["src/overlay/Overlay.cpp", "haiku-3", "task:match-Overlay-1216202130-haiku3", "2026-12-16T19:21:31", "2026-12-16T22:21:31"]
 ["src/splines/Splines.cpp", "haiku-4", "task:match-Splines-1216202234-haiku4", "2026-12-16T19:22:34", "2026-12-16T22:22:34"]
 ["src/timing/Timing.cpp", "haiku-4", "task:match-Timing-1216201857-haiku4", "2026-12-16T19:18:57", "2026-12-16T22:18:57"]
