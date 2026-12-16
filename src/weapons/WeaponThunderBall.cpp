@@ -3,6 +3,7 @@
 #include "WeaponThunderBall.h"
 #include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
 #include "MathsConstants.h"
+#include "Camera.h"
 
 // The sphere's step around (a sixteenth of a full turn) and down (a sixteenth of a half turn). Names [inferred].
 static float SphereSliceAngle = (PI + PI) * 0.0625f;   // 0x00576f20
@@ -195,7 +196,6 @@ int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
 // 0x004d0890 turned out to inline the identical loop. All the load-bearing source shapes and the
 // measured-inert cursor bias are documented in the header.
 #include "CullingPlanes.h"
-extern void *gCurrentCamera;   // 0x00679ef0 (declared cCamera* in src/camera/Camera.cpp; only walked here)
 
 
 // cWeaponThunderBall::Render()  (OG 0x0048fbf0, 0x8a; PS2 Render__18cWeaponThunderBallFv 0x302670) --

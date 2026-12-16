@@ -7,6 +7,7 @@
 #include "String24.h"   // String24(const char*) 0x004a2130 — the LoadSounds sound-name temporaries
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "PoolConstants.h"
 
 // The slizer disk's spawn descriptor (LR2.MAP).
 sInitWeaponSlizer DefaultLWSlizerInit = sInitLegoWeapon(sInitGeneralMobile(   // 0x00576490
@@ -249,7 +250,6 @@ int cWeaponSlizer::PreparePhysics()
 }
 
 #include "Maths.h"   // Vector(float,float,float) -- the ray origin/direction temporaries
-extern float g_10_533bd0;   // 0x00533bd0 (= 10.0f); not in PoolConstants.h, and the OG pushes its VALUE
 
 #define SF (this->cObject::m_objControl)   // the cObject flags word
 

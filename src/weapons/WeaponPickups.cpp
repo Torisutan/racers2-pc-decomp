@@ -17,6 +17,7 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "InitGeneralMobile.h"   // sInitGeneralMobile
 #include "MathsConstants.h"
+#include "PoolConstants.h"
 
 // The spinning brick over a pickup (LR2.MAP).
 static sInitGeneralMobile MyInitSpinBrickGM = sInitGeneralMobile(   // 0x00575920
@@ -92,7 +93,6 @@ void *cRegisterWeaponPickup::MakeGameObj(int version, void *initData)
 // already recorded -- then overwrites the base vtable with cRegisterWeaponPickup's own, 0x00533a8c.
 //
 // `push <name>` comes BEFORE `mov ecx,<global>`: the argument is pushed first, the receiver loaded second.
-extern int cRegisterWeaponPickup_vt;      // 0x00533a8c
 
 inline cRegisterWeaponPickup::cRegisterWeaponPickup()
     : cClassRegistration((char *)"cWeaponPickup")
@@ -364,8 +364,6 @@ void cWeaponPickup::PlayPickupSound()
 // 0x005339e8, so they belong to this TU. They are LOADED (`mov eax,[0x005339e4]`) rather than stored as
 // immediates, which is the signature of an extern const float -- a literal 10.0f would have folded into
 // `mov dword ptr [esi+0xb8],0x41200000`.
-extern const float g_2_5339e0;    // 0x005339e0 = 2.0f
-extern const float g_10_5339e4;  // 0x005339e4 = 10.0f
 
 void cWeaponPickup::SetStatus(int mode)
 {

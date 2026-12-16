@@ -17,7 +17,6 @@
 #include "WeaponIcespikes.h"
 #include "BonusGamePickups.h"   // cBonusPickup
 #include "RenderContext.h"      // sRenderContext::DrawBatch
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // cWeaponPickupBandRenderer — the pickup-band render effect (Weapons Manager.cpp). Two render groups (@+0x54,
 // +0xbc) plus two texture/material pairs (@+0x08/+0x0c and +0x70/+0x74). Its Teardown helper is the shared

@@ -48,4 +48,6 @@ struct cRegisterScriptTrigger {
     void *MakeGameObj(int version, void *initData);   // 0x47ee00  new(0x188) + cScriptTrigger ctor
 };
 
+extern float g_three_53325c;       // 0x0053325c  (= 3.0f) marker height offset
+
 #endif // LR2_SCRIPTTRIGGER_H

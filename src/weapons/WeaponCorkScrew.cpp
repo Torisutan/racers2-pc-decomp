@@ -7,7 +7,6 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem
 #include "SoundEffect.h"      // cSoundEffect::StopSound
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0)
-extern cRenderer *gpRenderer; // *(cRenderer**)0x00549dfc
 
 #include "RenderContext.h"   // sRenderContext::DrawBatch (slot 0) -- the shared effect-batch entry
 #include "Maths.h"           // complete Vector -- GetZOrder takes const Vector*

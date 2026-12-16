@@ -80,7 +80,6 @@ static inline float RandJitter(float k)
 #include "LegoRacer.h"       // cLegoRacer::m_i60
 #include "Renderer.h"        // gpRenderer + cRenderer::device @+0x7c
 #include "RenderContext.h"   // sRenderContext::DrawBatch (slot 0) -- the shared effect-batch entry
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // cWeaponIcespikes::Render()  (OG 0x004864c0, 0x4a bytes; PS2 0x363a40, vtable slot 12) -- draw the ice
 // spikes, but only while the weapon is in state 4 and more than one spike remains. Two spikes to four fall

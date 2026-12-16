@@ -65,7 +65,6 @@ void cWeaponOilslick::ShutDownObject()
 }
 
 #include "Renderer.h"   // sRenderContext (device @+0x7c) + DrawBatch slot 0
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc  (same local-extern form as ShootingStars.cpp)
 
 // cWeaponOilslick::Render()  (OG 0x00488d60, 0x2e bytes) -- enqueue the oil-slick decal, but only while the
 // slick is in state 4 and its +0x188 flag is not 1.

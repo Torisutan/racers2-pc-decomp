@@ -221,4 +221,6 @@ extern float g_3pt14159274_5331e4;   // 0x005331e4 = 3.1415927f
 
 extern float g_pt02_52f418;   // 0x0052f418 (= 0.02f)
 
+extern float g_10_533bd0;   // 0x00533bd0 (= 10.0f); not in PoolConstants.h, and the OG pushes its VALUE
+
 #endif // LR2_POOLCONSTANTS_H

@@ -88,4 +88,7 @@ struct cRegisterWeaponPickup : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004899d0  new(0xd0) + cWeaponPickup ctor
 };
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterWeaponPickup_vt;      // 0x00533a8c
+
 #endif // WEAPONPICKUPS_H
