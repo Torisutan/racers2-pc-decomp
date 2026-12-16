@@ -392,6 +392,28 @@ float cControllerConfig::GetMaxOptionStringWidth()
     return maxWidth;
 }
 
+// cControllerConfig::HighlightOption(int,int)  (OG 0x00416700, 0x80 bytes; PS2 0x0032aaf0)
+// Lit option `option`'s text in the nice red / nice blue colour (red when the active-player word has bit 0
+// set) and flags it with 0x40 (styleFlags b6); off sets the colour to all-ones and clears the flag.
+void cControllerConfig::HighlightOption(int option, int on)
+{
+    cTextString *text = m_optionTexts[option];
+    if (on) {
+        cBGRA colour;
+        if (!(gTheGameManager.m_menuMgr->m_activePlayers & 1)) {
+            colour = NiceBlueColour;
+        } else {
+            colour = NiceRedColour;
+        }
+        text->SetColour(colour);
+        text->styleFlags |= 0x40;
+    } else {
+        cBGRA colour(0xffffffffu);
+        text->SetColour(colour);
+        text->styleFlags &= ~0x40;
+    }
+}
+
 // cControllerConfig::GetMapping(sLegoControllerMappings &)  (OG 0x00416a80, 0x15 bytes; PS2 0x0032af60)
 void cControllerConfig::GetMapping(sLegoControllerMappings &out)
 {

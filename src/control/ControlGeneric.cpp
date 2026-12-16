@@ -350,6 +350,14 @@ void cControlInterface::ReassignController(void *a, void *b, int c, int d)
     GetController(a, (void *)c, 0, 1)->SetIds(b, (void *)d, 1);
 }
 
+// cControlInterface::AddNewMapping(cObject*, int, const cControllerMapper&)  (OG 0x004b8220, 0x22 bytes;
+// PS2 0x0021d0c0). Find-or-(no create) the owner's controller, then append the mapping to it. The
+// mapping ref is pushed FIRST (outer-call argument), the same interleave as ReassignController.
+void cControlInterface::AddNewMapping(void *owner, int mode, const cControllerMapper &m)
+{
+    GetController(owner, (void *)mode, 0, 1)->AddNewMapping(m);
+}
+
 // ---------------------------------------------------------------------------------------------------
 // MOVED HERE FROM src/random/Random.cpp AT t1264 -- the three WALL-CLOCK TIMING methods of the
 // cControlInterface singleton @0x0054a330. LR2.MAP attests all three to Control Generic.cpp:
@@ -426,6 +434,7 @@ int cControlInterface::GetRealTimeInputFrame()
     return ticks / fieldC + 1;
 }
 
+// ---------------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------------
 // cControlInterface::PollInputDevice(cController *, unsigned int)  (OG 0x004b86f0, 0x80d bytes;
 // PS2 cControlInterface::PollInputDevice(cController*,unsigned int) 0x0021dc00, Control Generic.cpp).

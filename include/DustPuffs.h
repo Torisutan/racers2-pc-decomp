@@ -49,6 +49,7 @@ struct cEffectDustPuffs : cEffectRenderer {
     int  FreeParticle(unsigned int index);// 0x00470bb0 (PS2 cEffectDustPuffs::FreeParticle)
     int  UpdateParticle(cParticle *p);    // 0x004708c0 (PS2 0x003001d0)
     cParticle *GetFreeParticle();         // 0x00470c00 (PS2 0x00300760)
+    cParticle *MakeDustParticle(const Vector &pos, const cBGRA &colour, float scale, float alpha);   // 0x00470ad0 (PS2 0x00300540)
 };
 
 #endif // DUSTPUFFS_H

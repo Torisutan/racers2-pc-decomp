@@ -81,3 +81,41 @@ void cFont::DuplicateFont(int mode, cFont &src)
     for (int i = 0; i < m_numTextures; i++)
         gpRenderer->LoadTexture(m_textures[i]);
 }
+
+// FindFirstPixelInCharacter(int,unsigned char*,int,int,int,int)  (OG 0x004c3460, 0xdb bytes; PS2 0x0022fc10,
+// size 236). Scan the character bitmap column by column and return the index of the first column holding a
+// visible pixel, or -1. Bit depth 0x20 is the inline path: a pixel is visible when its alpha byte (+3) is
+// non-zero, and the column and row strides are the arguments * 4. Bit depth 8 is the out-of-line path: a pixel
+// is visible unless its byte is 0xff. Any other depth finds nothing.
+int FindFirstPixelInCharacter(int bitDepth, unsigned char *data, int columnStride, int width, int rowStride, int height)
+{
+    int column = 0;
+    if (bitDepth != 8) {
+        if (bitDepth != 0x20)
+            return -1;
+        int stepX = columnStride * 4;
+        int stepY = rowStride * 4;
+        for (int x = width; x > 0; x--) {
+            unsigned char *p = data;
+            for (int y = height; y > 0; y--) {
+                if (p[3] != 0)
+                    return column;
+                p += stepY;
+            }
+            data += stepX;
+            column++;
+        }
+        return -1;
+    }
+    for (int x = width; x > 0; x--) {
+        unsigned char *p = data;
+        for (int y = height; y > 0; y--) {
+            if (*p != 0xff)
+                return column;
+            p += rowStride;
+        }
+        data += columnStride;
+        column++;
+    }
+    return -1;
+}

@@ -211,3 +211,37 @@ cParticle *cEffectDustPuffs::GetFreeParticle()
     particles[index] = p;
     return p;
 }
+
+// cEffectDustPuffs::MakeDustParticle(const Vector&,const cBGRA&,float,float)  (OG 0x00470ad0, 0xce bytes; PS2
+// 0x00300540). Spawn one dust puff: skipped below detail level 4 (renderer+0x4d0); a null particle from the
+// global pool aborts. The new particle takes the colour (+0x0c and +0x1c), the position (+0x10), the 0.25f
+// size (+0x34), the scale in both +0x38/+0x3c, mode 2, a cleared +0x4c, and the dust texture quad (+0x20).
+// The alpha argument is not read (PS2 leaves $f13 unused).
+cParticle *cEffectDustPuffs::MakeDustParticle(const Vector &pos, const cBGRA &colour, float scale, float alpha)
+{
+    if (gpRenderer->m_detailLevel > 3) {
+        cParticle *p = GetFreeParticle();
+        if (p != 0) {
+            sOverlayUV uv[2];
+            uv[0].v = 0.0f;
+            uv[0].u = 0.0f;
+            uv[1].v = 1.0f;
+            p->m_tint = colour;
+            p->m_colour = colour;
+            p->m_f38 = scale;
+            p->m_f3c = scale;
+            p->m_size = 0.25f;
+            p->m_pos = pos;
+            uv[1].u = 1.0f;
+            p->m_f4c = 0.0f;
+            p->m_mode = (eTransparencyType)2;
+            sParticleTex quad;
+            quad.handle = tex;
+            quad.m_uv[0] = uv[0];
+            quad.m_uv[1] = uv[1];
+            p->m_tex = quad;
+            return p;
+        }
+    }
+    return 0;
+}

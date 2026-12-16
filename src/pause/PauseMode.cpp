@@ -92,6 +92,59 @@ void cLegoPauseController::ShutDown()
     cPauseModeController::ShutDown();
 }
 
+// cLegoPauseController::UpdatePauseMode(float) (PC 0x0040b6a0, PS2 0x002db7d0): the base controller ticks
+// first; a network game hands the frame to its network control, a local game drives the secondary menus.
+void cLegoPauseController::UpdatePauseMode(float dt)
+{
+    cPauseModeController::UpdatePauseMode(dt);
+    if (gTheGameManager.m_networkControl->m_netMode == 3) {
+        cSecondaryManager *secondaries = gTheGameManager.m_secondaryMgr;
+        if (secondaries->m_state == 3 || secondaries->m_state == 4)
+            secondaries->UpdateLoadSave(dt);
+        else
+            secondaries->UpdateMenu(0, dt);
+    } else {
+        gTheGameManager.m_networkControl->UpdateObject(dt);
+    }
+}
+
+// cLegoPauseController::BeginPauseMode(cObject*) (PC 0x0040b6f0, PS2 0x002db870): clear the controls, open
+// the pause menu and put the dark overlay layer over the game.
+void cLegoPauseController::BeginPauseMode(cObject *obj)
+{
+    cPauseModeController::BeginPauseMode(obj);
+    m_controls.buttons = 0;
+    m_controls.buttonEdge = 0;
+    m_controls.analog = 0;
+    m_controls.analogEdge = 0;
+    gTheGameManager.m_secondaryMgr->StartMenu(gTheGameManager.m_gameMode == 3 ? 0x23 : 0x24);
+    if (!m_overlay) {
+        sOverlayProps props;
+        props.pos.x = 0;
+        props.pos.y = 0;
+        props.far_corner.x = 1;
+        props.far_corner.y = 1;
+        props.at10.x = 0;
+        props.at10.y = 0;
+        props.at18.x = 1;
+        props.at18.y = 1;
+        props.colour28 = 0x80ffffff;
+        props.d2c = -1;
+        props.u_min = 0;
+        props.v_min = 1;
+        props.u_max = 1;
+        props.v_max = 0;
+        props.angle40 = 0;
+        props.i44 = 5;
+        props.d48 = 0;
+        props.layer = 0;
+        m_overlay = gOverlayManager.GetOverlay(props);
+    }
+    m_overlay->SetLayer(0);
+    gTheGameManager.m_reverbAreaMgr->EnterPauseMode();
+    g_controlInterface->field68_70[0] = 0;
+}
+
 // cLegoPauseController::EndPauseMode() (PC 0x0040b850, PS2 0x002dba30): the mirror cheat may have been
 // toggled in the pause menu, so pass it on to the renderer and the controls.
 void cLegoPauseController::EndPauseMode()

@@ -11,6 +11,7 @@
 // layout + the 4 leading vtable slots are the owner's (a golden-backed reconstruction); attested
 // pointer params are modelled `void*` exactly as the owner's GetController golden does.
 struct cController;
+struct cControllerMapper;
 
 struct cControlInterface {
     // vtable pointer occupies +0x00
@@ -52,6 +53,9 @@ struct cControlInterface {
     // ReassignController — reroute a racer's controller object. PS2-attested (cObject*,cObject*,int,int);
     // modelled void* like GetController. Declared-only (Assign/Unassign in GameControl.cpp call it).
     void ReassignController(void *a, void *b, int c, int d);   // FUN_004b8010 (PS2 0x21ce00)
+    // cControlInterface::AddNewMapping(cObject*,int,const cControllerMapper&) -- PC 0x004b8220 (0x22 bytes),
+    // PS2 0x0021d0c0. Appends the mapping to the owner's controller (GetController(owner,mode,0,1)).
+    void AddNewMapping(void *owner, int mode, const cControllerMapper &m);
     // cControlInterface::PollInputDevice(cController*,unsigned int) -- PS2-attested (LR2.MAP L14002
     // + the mangled name at L1679). NOT variadic. Decodes one controller's mapping table into
     // f10/f11/f12.  PC 0x004b86f0 (0x80d), PS2 0x0021dc00.

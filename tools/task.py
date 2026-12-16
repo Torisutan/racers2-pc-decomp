@@ -316,17 +316,26 @@ def candidates(role, tu=None):
     groups = {}
     if role == 'match':
         rows = c.execute(
-            "SELECT f.pc, f.size, f.ps2, coalesce(p.name, f.ps2_name), f.owner, f.src FROM fn f "
+            "SELECT f.pc, f.size, f.ps2, coalesce(p.name, f.ps2_name), f.owner, f.src, p.size FROM fn f "
             "LEFT JOIN ps2_symbol p ON p.addr = f.ps2 AND p.kind = 'func' "
             "WHERE f.state = 'IDENTIFIED' AND f.ps2 IS NOT NULL AND (f.golden IS NULL OR f.golden = '') "
             "AND f.size > 0 ORDER BY f.size").fetchall()
-        for pc, size, ps2, name, own, src in rows:
-            if done_verdicts.get(pc) not in (None, '', 'REQUEUE'):   # measured/blocked before: not fresh work
+        deferred = {}
+        for pc, size, ps2, name, own, src, ps2size in rows:
+            v = done_verdicts.get(pc)
+            if v not in (None, '', 'REQUEUE', 'UNTRIED'):   # measured/blocked before: not fresh work
                 continue                        # (lead re-opens a wrongly blocked row: match-record --verdict REQUEUE)
+            if ps2size is not None and ps2size <= 8 and size > 0x10:
+                continue                        # PS2 twin is a stub (jr ra): no statement shape -> not a swarm card
             s = src if (src or '').startswith('src/') else tu_src_for(c, own)
             if not s or not os.path.exists(os.path.join(ROOT, s)):
                 continue                        # needs a new TU: discoverer work, not a minimal task
-            groups.setdefault(s, []).append({'pc': pc, 'size': size, 'ps2': ps2, 'name': name or ''})
+            # an UNTRIED row (an agent passed on it) goes to the back: offered only when no fresh row is left,
+            # so the agent that just passed does not get it straight back
+            (deferred if v == 'UNTRIED' else groups).setdefault(s, []).append(
+                {'pc': pc, 'size': size, 'ps2': ps2, 'name': name or ''})
+        if not groups:
+            groups = deferred
     elif role == 'raw':
         rows = c.execute(
             "SELECT f.pc, f.size, f.ps2, coalesce(p.name, f.ps2_name), f.src FROM fn f "
@@ -806,7 +815,10 @@ def cmd_submit(a):
             rc, out = py(os.path.join(HERE, 'rematch_rows.py'), pc, '--promote', '--agent', t['agent'])
             summary.append('%s %s' % (pc, 'DONE' if rc == 0 else 'promote refused'))
         elif v.get('status') == 'untried':
-            summary.append('%s untried (stays in the queue)' % pc)   # no verdict: candidates() offers it again
+            # UNTRIED: stays queued, but behind every fresh row (candidates() defers it)
+            py(os.path.join(HERE, 'lr2.py'), 'match-record', '--pc', pc, '--verdict', 'UNTRIED', '--src', t['tu'],
+               '--tool', 'task.py', '--reason', str(v.get('why', ''))[:200])
+            summary.append('%s untried (deferred in the queue)' % pc)
         elif v.get('status') == 'blocked':
             # record it, or candidates() hands the same row straight back out (it skips any measured row)
             py(os.path.join(HERE, 'lr2.py'), 'match-record', '--pc', pc, '--verdict', 'BLOCKED', '--src', t['tu'],

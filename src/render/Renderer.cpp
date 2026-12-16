@@ -65,6 +65,52 @@ void cPrimitiveBuffer::AddIndicesFromFile(cFile &file, int count)
     nextIndex += count;
 }
 
+// cPrimitiveBuffer::SetRectangleStripIndices(int,int)  (OG 0x004bdf80, 0x9e bytes; PS2 0x002f6da0)
+// Fills the index stream with a strip covering a width x height grid of rectangles: each row writes
+// `width` vertex pairs, then a degenerate join, then `width` more pairs walking back, then another join.
+void cPrimitiveBuffer::SetRectangleStripIndices(int width, int height)
+{
+    int rowCount = height - 1;
+    int needed = (2 * width + 1) * rowCount;
+    int used = nextIndex - indexBase;
+    int top = 0;
+    int bot = width;
+    if (used < needed) {
+        nextIndex = indexBase + needed;
+    }
+
+    unsigned short *p = indexBase;
+    int rows = rowCount >> 1;
+    if (rows > 0) {
+        int n = rows;
+        do {
+            if (width > 0) {
+                int m = width;
+                do {
+                    *p++ = (unsigned short)top++;
+                    *p++ = (unsigned short)bot++;
+                } while (--m);
+            }
+            p[0] = p[-1];
+            p++;
+
+            int lo = bot - 1;
+            top = width + lo;
+            if (width > 0) {
+                bot = width;
+                do {
+                    *p++ = (unsigned short)lo--;
+                    *p++ = (unsigned short)top--;
+                } while (--bot);
+            }
+            p[0] = p[-1];
+            p++;
+            top++;
+            bot = width + top;
+        } while (--n);
+    }
+}
+
 // cRenderer::LoadMaterial(const cShadeProps&,int)  (OG 0x004be050, 0x49 bytes code; PS2 0x002F6F30,
 // Renderer.cpp)  -- the cShadeProps overload.
 // The cShadeProps entry point is an adapter: it materialises a stack cMaterialProps, seeds three of its
