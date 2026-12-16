@@ -131,8 +131,7 @@ void LoadInCarCreationData(const sFileName &name, sBrickCreationWrapper *out);  
 
 // Per-player default car-creation file paths, indexed by player slot ("Game Data\\Car Builder\\...").
 extern const char *g_defaultCarNames[];   // 0x0053ed7c
-// The shared default wheel-data record every player's race data points at.
-extern int g_defaultWheelData;            // 0x00570e08
+#include "WheelData.h"   // WheelData @0x00570e08 -- every player starts on the first record
 
 
 

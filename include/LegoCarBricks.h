@@ -45,7 +45,7 @@ void operator delete(void *p);                            // 0x004a41b0
 // +0x34 -> +0x5C. Same 0x3C derived-descriptor shape as include/LapTimer.h:43 (sInitLapTimer).
 struct sInitCarBrickManager : sInitCObject {
     void *brickSource;  // +0x34  <- cLegoCar+0x294 -> manager+0x5C. Pointee class TODO (rec2 left open).
-    void *car;          // +0x38  <- the cLegoCar `this` that builds the record -> manager+0x58.
+    struct cLegoCar *car; // +0x38  <- the cLegoCar `this` that builds the record -> manager+0x58.
     // Forwarding ctor, same shape as the sInitLapTimer precedent (include/LapTimer.h:48). The OG
     // fills the base sInitCObject part first (ctl store 0x00440EB4, then the two 24-byte
     // `rep movsd` name/owner copies at 0x00440EBB/0x00440ECD) and only then the two tail dwords
@@ -131,27 +131,35 @@ typedef char _chk_cLegoCarBrick_mgr[((unsigned)&((cLegoCarBrick *)0)->m_manager 
 typedef char _chk_cLegoCarBrick_state[((unsigned)&((cLegoCarBrick *)0)->m_state == 0x1b0) ? 1 : -1];
 typedef char _chk_cLegoCarBrick_size[(sizeof(cLegoCarBrick) == 0x1c0) ? 1 : -1];
 
-// cLegoCar (the car being assembled); the brick manager pings its attach-sound hook. Declared-only view.
-struct cLegoCar_brickView { void PlayAttatchBrickSound(); };   // 0x004447d0 (PS2 cLegoCar::PlayAttatchBrickSound)
+// The last 16 bricks knocked off a car. A brick pushed out of the ring is told to clean itself up. LR2.MAP
+// names the object gDetachedBricksManager (0x44 bytes); the class and its members are [inferred]. The PS2
+// build inlines every method.
+struct cDetachedBricksManager {
+    cLegoCarBrick *m_bricks[16];            // +0x00
+    int            m_next;                  // +0x40  slot the next brick goes into
+
+    cDetachedBricksManager();               // 0x0043eab0
+    void Reset();                           // 0x0043eac0
+    void AddBrick(cLegoCarBrick *brick);    // 0x0043eae0
+    void RemoveBrick(cLegoCarBrick *brick); // 0x0043eb10
+};
+extern cDetachedBricksManager gDetachedBricksManager;   // 0x0056d100
 
 // cCarBrickManager — owns the array of cLegoCarBrick* that fly onto the car during assembly. Each brick
 // carries a state-flags word @+0x1b0 (bit1 = attaching/animating, bit0 = attached, bit2/bit3 = detach state)
 // and a per-brick countdown timer @+0x1b8. Manager fields: car @+0x58, brick count @+0x60, brick* array @+0x64.
 // A cObject subclass (vtable PS2 0x0039c370); only the bookkeeping methods need the field view here.
 struct cCarBrickManager : cObject {
-    cLegoCar_brickView *m_car;              // +0x58  (the cLegoCar; this view only adds the sound hook)
+    struct cLegoCar *m_car;                 // +0x58  the car being assembled
     void  *m_brickSource;                   // +0x5c  sInitCarBrickManager::brickSource
     int    m_brickCount;              // +0x60
     cLegoCarBrick **m_bricks;         // +0x64  (array of brick pointers)
-    int    _unk68[2];                 // +0x68..+0x6f not read by any reconstructed body yet
+    int    _unk68;                    // +0x68  cleared by the ctor
+    int    _unk6c;                    // +0x6c  cleared by the ctor
     int    m_attachedCount;           // +0x70  INT count of attached bricks (`fild` in cLegoCar::FixCar
                                       //        0x00444650 / DamageCar 0x004447f0; AttatchBrickToCar bumps it)
 
-    // 0x0043EB40 (PS2 __ct__16cCarBrickManagerFP20sInitCarBrickManager, LR2.MAP:16474, 0x9C, 0x43 bytes on PC, `ret 4`). DECLARED-ONLY -- the body is rowed but not reconstructed, and the one
-    // PC call site is 0x00440EF5 inside cLegoCar::InitialiseObject. The signature is ATTESTED by the
-    // oracle mangling, and the record it takes is sInitCarBrickManager above (rec2 sections 2 and 4:
-    // the ctor reads [EDI+0x38] -> this+0x58 and [EDI+0x34] -> this+0x5C and nothing past +0x3B).
-    // Additive edit 2026-10-17 (imp4): it changes no layout and no existing call.
+    // 0x0043eb40 (PS2 __ct__16cCarBrickManagerFP20sInitCarBrickManager). Called from cLegoCar::InitialiseObject.
     cCarBrickManager(struct sInitCarBrickManager *init);
 
     int  UpdateObject(float dt);      // 0x0043f430 (PS2 0x00293020) -- tick attach timers, snap+sound when due

@@ -21,6 +21,7 @@
 // gTheGameManager static initialiser.
 
 #include "Maths.h"           // Vector (m_seat)
+#include "WheelData.h"       // sWheelData
 #include "CharacterInfo.h"   // sCharacterInfo (16-byte minifig part selection, embedded by value)
 
 struct cLegoRacer;
@@ -72,7 +73,7 @@ struct sRacePlayerRecord {
     sCarCreationData m_carData;          // +0x020  P: LoadInCarCreationData sink
     Vector           m_seat;             // +0x314  P: (0, 0.1f, -0.4f). PC InitialiseInitRaceData 0x0040ac30 copies
                                          //         it as one Vector from a stack Vector. C: Minifigs / SandyBonusGame
-    void            *m_wheelData;        // +0x320  P: = &WheelData (+ wheel index * 0x28 in SetRaceData)
+    sWheelData      *m_wheelData;        // +0x320  P: = &WheelData (+ wheel index * 0x28 in SetRaceData)
     sCharacterInfo   m_character;        // +0x324  P: zeroed; head/face/torso/legs
     int              m_characterId;      // +0x334  P: = 1
     float            m_upgrades[3];      // +0x338  P: SetRaceData <- cCarUpgradeAwards::GetUpgradeValue(type 0/1/2)

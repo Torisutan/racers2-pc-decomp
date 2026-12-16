@@ -42,7 +42,14 @@ extern cRenderer *gpRenderer;   // 0x00549dfc  gpRenderer
 extern short g_AIQuadMaterial;   // 0x00679bc4 (PS2 uGpffff9908) shared quad material handle (16-bit, movsx)
 extern short g_AIQuadTexture;    // 0x00679c44 (PS2 uGpffff990c) shared quad texture handle (16-bit, movsx)
 
-struct sInitAISupervisor;
+// The spawn record of a cAISupervisor: what its ctor and InitialiseObject copy. Field names [inferred],
+// after the members they fill.
+struct sInitAISupervisor : sInitCObject {
+    int m_i864;                      // +0x34
+    int m_i460;                      // +0x38
+    int m_i45c;                      // +0x3c
+    int m_i58;                       // +0x40
+};
 struct cGeneralMobile;
 struct cAISection;
 struct Vector;   // Maths.h — only referenced (incomplete type suffices for the reference parameter below)
@@ -118,7 +125,7 @@ struct cAISupervisor : cObject {
     int         m_i888;                          // +0x888 cleared by InitialiseObject
     cAIObject  *m_objects[0x20];                 // +0x88c registered AI objects (RegisterObject)
 
-    cAISupervisor(sInitAISupervisor &init);      // 0x004b5ff0 [declared-only ctor; masked reloc]
+    cAISupervisor(sInitAISupervisor &init);      // 0x004b5ff0
     int  GetObjectSize();                        // 0x004b6050 (PS2 cAISupervisor::GetObjectSize) -- return 0x90c
     void InitialiseObject();                     // 0x004b6060  copy init fields + zero the two arrays
     void RegisterAISection(void *sec);           // 0x004b60c0  sections[sec->f5c] = sec
@@ -219,6 +226,7 @@ struct cRegisterKillBox : cClassRegistration {
 #include "String24.h"   // 24-byte name buffer + its const-char* ctor (the supervisor's lookup name)
 extern void *KS_GetcObject(const String24 &name, int layer, void *mask);   // 0x004a37f0 cObject::GetcObject
 #include "Maths.h"   // Vector -- cKillSphere / cKillBox embed their centre
+#include "SplinePoint.h"   // sSplinePoint -- cAIQuad corners
 // 30.11.2026: cObject base + the fields TestPosition / UpdateObject / PointInBox read (centre @+0x58 on
 // both; sphere radius @+0x64 (drawn) and radius^2 @+0x68 (tested); box half-extents @+0x70..+0x78 and
 // the editor-only corner buffer @+0x80, sizeof 0x84 per GetObjectSize). Names [inferred].
@@ -246,7 +254,7 @@ struct cRegisterAIQuad : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004b6d90  new(0xc0) + cAIQuad ctor
 };
 // cAIQuad — AI nav quad (cObject-derived, vtable 0x00535dc0, registered "cAIQuad"@0x549890, ctor 0x004b57f0).
-struct sInitAIQuad;
+struct sInitAIQuad : sInitCObject {};    // only the sInitCObject part is read by the reconstructed bodies
 // 30.11.2026: real cObject base, so ~cAIQuad() is the compiler's (vptr restore + tail-jump to ~cObject),
 // replacing the hand-written RealDtor. The 0x58..0xc0 span is not modelled yet.
 struct cModel;
@@ -254,9 +262,9 @@ struct cAIQuad : cObject {
     // LAYOUT 10.12.2026 from MakeModel 0x004b5a60: the editor debug-quad model it fills (+0x58) and the four
     // corner positions it copies into the vertex buffer (+0x5c/+0x68/+0x74/+0x80). sizeof 0xc0 = GetObjectSize.
     cModel *m_model;                     // +0x58 [name inferred]
-    Vector  m_corners[4];                // +0x5c [name inferred]
+    sSplinePoint m_corners[4];           // +0x5c [name inferred]
     char    _pad8c[0xc0 - 0x8c];
-    cAIQuad(sInitAIQuad &init);          // 0x004b57f0 [declared-only ctor; masked reloc]
+    cAIQuad(sInitAIQuad *init);          // 0x004b57f0 (LR2.MAP takes the record by pointer)
     int   GetObjectSize();               // 0x004b5850 (PS2 cAIQuad::GetObjectSize) -- return 0xc0
     virtual ~cAIQuad();                  // ??_G 0x004b5860 compiler-generated; 0x004b5a50  (virtual via cObject: vtable 0x535dc0 restore + jmp 0x4a2ed0)
     void  ShutDownObject();              // 0x004b59f0 (slot 7) editor-gated render-object teardown + base shutdown
@@ -286,7 +294,7 @@ struct cAISection : cObject {
         unsigned short slowdown;     // +0x20  [inferred] percent used to lower the corner speed limits
         unsigned short _unk22;       // +0x22
     } m_nodes[8];                    // +0xa8..+0x1c7
-    cAISection(sInitAISection &init);            // 0x004b5680 [declared-only ctor; masked reloc]
+    cAISection(sInitAISection &init);            // 0x004b5680
     int GetObjectSize();                         // 0x004b56d0 (PS2 cAISection::GetObjectSize) -- return 0x1c8
     // 0x004b56e0, 0xee bytes (re-derived 06.12.2026): ends at the `c3` at 0x004b57cd. The `jmp` at
     // 0x004b57d0 is the separate static-initializer thunk row (-> 0x004b57e0), not part of this body.

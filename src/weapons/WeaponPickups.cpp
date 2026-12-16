@@ -26,6 +26,11 @@ static sInitGeneralMobile MyInitSpinBrickGM = sInitGeneralMobile(   // 0x0057592
         1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
     "game data\\common\\models\\pickups\\yellow_brick.md2");
 
+// cWeaponPickup::cWeaponPickup(sInitWeaponPickup*)  (OG 0x00489220, 0x2c bytes)
+cWeaponPickup::cWeaponPickup(sInitWeaponPickup *init) : cGeneralStatic(eObjType(9), init)
+{
+}
+
 // cWeaponPickup::Render()  (OG 0x00489980, 0x1a bytes; PS2 0x2e11c0, vtable slot 12) -- draw the pickup's
 // band, but only when the shared cObject visibility/LOD gate says it is on screen.
 //
@@ -74,7 +79,7 @@ void *cRegisterWeaponPickup::MakeGameObj(int version, void *initData)
 {
     cWeaponPickup *obj = (cWeaponPickup *)::operator new(0xd0);
     if (obj != 0)
-        return new (obj) cWeaponPickup(*(sInitWeaponPickup *)initData);
+        return new (obj) cWeaponPickup((sInitWeaponPickup *)initData);
     return 0;
 }
 
@@ -135,9 +140,6 @@ cWeaponPickup::~cWeaponPickup()
 // block. The atexit registrations and their stubs (0x004895a0 / 0x00489590) are deliberately NOT
 // hand-written: the compiler is expected to emit them from the plain block-scope declarations.
 // [ADDRESS-NAMED GLOBALS: the four string literals have no rows and no oracle lines.]
-extern char g_wpFxName[];            // 0x00542a2c -- static #1 (String24)
-extern char g_wpFxDir[];             // 0x00548b64 -- static #2 (sDirectoryName)
-
 // The 0x180 spawn object, identical to BonusGamePickups.cpp's view (SAME ctor 0x004cce10).
 // [TU-LOCAL INVENTED VIEW -- the ctor has no row and no oracle line.]
 
@@ -151,8 +153,8 @@ void cWeaponPickup::InitialiseObject()
         cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
 
         // PS2 0x2e0800: the two function statics are a String24 and an sFileName (__ct__9sFileNameFPCc).
-        static String24 s_fxName(g_wpFxName);
-        static sFileName s_fxFile(g_wpFxDir);
+        static String24 s_fxName("Rev");
+        static sFileName s_fxFile("Game Data\\sounds\\common\\weppick.vag");
 
         // sInitSoundEffect (LR2.MAP ctor; layout 0x118): name, file, owner, flagsD8 = 1, all else default --
         // the default group is String24("Empty"), the temp-then-copy PS2 shows at +0xb0.

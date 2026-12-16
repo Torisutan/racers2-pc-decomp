@@ -45,14 +45,12 @@ void cWeaponNemesis::ShutDownObject()
     do { gpRenderer->UnloadTexture(*q, 1); --q; --j; } while (j != 0);
 }
 
-// cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon*) -- DOCUMENTED FLOOR, models no reconstructed OG body.
-// Forces MSVC to emit cWeaponNemesis' vtable so the `@88@` adjustor thunk 0x00488890 exists to be matched.
-#pragma auto_inline(off)
-cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon *init)
-    : cLegoWeapon(init)
+// cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon*)  (OG 0x00486b90, 0x9e bytes; PS2 0x002ddf10) -- the two
+// loops are the compiler's construction of m_ringQuads and m_whispQuads.
+cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon *init) : cLegoWeapon(init)
 {
+    m_kind = 1;
 }
-#pragma auto_inline(on)
 
 // cWeaponNemesis::DeactivateWeapon()  (OG 0x00487860, 0x47 bytes; PS2 0x002df360, 0xc8) -- raise the two
 // hide/sleep flag bits on the weapon's flags word @+8, run the cLegoWeapon base deactivation, then stop the

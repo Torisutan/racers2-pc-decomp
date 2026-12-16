@@ -41,7 +41,7 @@ struct cLegoNormalRacer : cLegoRacer {
     // to `fld x; fmul k`, but the OG emits `fld [mem]; fmul [arg]`.
     static const float m_WheelieUpTime;      // 0x00531804 (= 5.0f)
 
-    cLegoNormalRacer(sInitLegoRacer *init);   // 0x004472c0 (PS2 __ct__16cLegoNormalRacerFP14sInitLegoRacer 0x0032b8c0) [declared-only]
+    cLegoNormalRacer(sInitLegoRacer *init);   // 0x004472c0 (PS2 __ct__16cLegoNormalRacerFP14sInitLegoRacer 0x0032b8c0)
     void SetModeStanding();              // 0x00447a00 (PS2 0x0032c2b0)
     void SetModeOnFoot();                // 0x00447930 (PS2 0x0032c1d0)
     void SetModeDriving();               // 0x00447990 (PS2 0x0032c240)

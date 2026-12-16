@@ -63,7 +63,7 @@ struct cLegoWheel : cWheel {
     // +0x294..+0x2ab: per-wheel placement written by cLegoCar::InitialiseObject 0x004421E8..0x00442207
     // (dir triple first, then the three scalars). Names [inferred]; roles TODO.
     float  m_f294;                  // +0x294 u
-    int    m_i298;                  // +0x298 per-kind record value
+    float  m_f298;                  // +0x298 sWheelData::m_offset.y
     float  m_f29c;                  // +0x29c v
     Vector m_dir2a0;                // +0x2a0 direction triple
     int   m_i2ac;                   // +0x2ac zeroed by the ctor 0x0044b2f0 and InitialiseObject 0x0044bdc0

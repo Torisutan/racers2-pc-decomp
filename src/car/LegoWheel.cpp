@@ -373,7 +373,7 @@ cLegoTyreMarks::cLegoTyreMarks(float w, float b, float lo, float hi)
 void cLegoTyreMarks::StopSkidding()
 {
     if (handle != -1)
-        ((cEffectSkidmarks *)gTheGameManager.m_effectsMgr->skidmarks)->CloseSkidmark(handle);
+        gTheGameManager.m_effectsMgr->skidmarks->CloseSkidmark(handle);
 }
 
 // cLegoTyreMarks::StopIceCracks()  (OG 0x0044c4d0, 0x1a; PS2 0x00353e40) -- same, for the ice-crack
@@ -381,7 +381,7 @@ void cLegoTyreMarks::StopSkidding()
 void cLegoTyreMarks::StopIceCracks()
 {
     if (iceHandle != -1)
-        ((cEffectSkidmarks *)gTheGameManager.m_effectsMgr->iceCracks)->CloseSkidmark(iceHandle);
+        gTheGameManager.m_effectsMgr->iceCracks->CloseSkidmark(iceHandle);
 }
 
 // 0x0055449c -- the object whose +0x6c holds the cEffectSkidmarks the trail is appended to.
@@ -418,7 +418,7 @@ void cLegoTyreMarks::AddSkidding(const Vector &pos, const Vector &vel, const cBG
     p.y = pos.y;
     p.z = pos.z;
 
-    cEffectSkidmarks *fx = (cEffectSkidmarks *)gTheGameManager.m_effectsMgr->skidmarks;
+    cEffectSkidmarks *fx = gTheGameManager.m_effectsMgr->skidmarks;
 
     p.x = vel.x * 0.1f + p.x;
     p.y = vel.y * 0.1f + p.y;

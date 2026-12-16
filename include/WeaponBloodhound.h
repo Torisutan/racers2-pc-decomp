@@ -21,6 +21,7 @@ extern float m_LaunchTime;   // 0x53356c
 #include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
 #include "BGRA.h"
+#include "RenderQuad.h"   // sRenderTri
 #include "FlareFX.h"   // cEffectFlares::StopFlare 0x00477350 (the trail flare, g_effectsManager->flares)
 
 extern sInitLegoWeapon DefaultLWBloodhoundInit;   // 0x00573580
@@ -31,7 +32,8 @@ struct cWeaponBloodhound : cLegoWeapon {
     // (== PS2 twins); names [inferred]. The gaps are not touched by any reconstructed body yet.
     char        _pad194[0x1e8 - 0x194];   // +0x194
     int         m_flareSlot;              // +0x1e8  cEffectFlares slot of the trail flare, -1 = none
-    char        _pad1ec[0x4b8 - 0x1ec];   // +0x1ec
+    char        _pad1ec[0x1f8 - 0x1ec];   // +0x1ec
+    sRenderTri  m_burst[8];               // +0x1f8  the engine burst triangles [inferred]
     int         m_textures[3];            // +0x4b8..+0x4c0 tracking textures (unloaded high index first)
     char        _pad4c4[0x4cc - 0x4c4];   // +0x4c4
     cLegoRacer *m_huntTarget;             // +0x4cc  the racer being hunted (0 = none)
@@ -51,8 +53,13 @@ struct cWeaponBloodhound : cLegoWeapon {
     // slots 8/9) are not reconstructed, and each thunk's jmp operand is a masked reloc.
     virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x00483510
     virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x00483520
-    // Defined in the .cpp purely to force vtable emission -- a converted BASE alone emits nothing.
-    cWeaponBloodhound(struct sInitLegoWeapon *init);   // oracle __ct__17cWeaponBloodhoundFP15sInitLegoWeapon
+    // The steering limits, worked out by the ctor: the cosine and sine of 4 and of 8 degrees. Names from LR2.MAP
+    // (.sbss); which of the four PC words is which is [inferred] from their order.
+    static float m_BestAngleDot;          // 0x005737b8
+    static float m_BestAngleRemainder;    // 0x005737bc
+    static float m_FastAngleDot;          // 0x005737c0
+    static float m_FastAngleRemainder;    // 0x005737c4
+    cWeaponBloodhound(sInitLegoWeapon *init);   // 0x00481910; oracle __ct__17cWeaponBloodhoundFP15sInitLegoWeapon
     void  ShutDownObject();            // 0x00482100 (slot 7) un-shadow + base + stop 3 sounds + unload 3 textures
     void  DeactivateWeapon();          // 0x00482380 (PS2 DeactivateWeapon__17cWeaponBloodhoundFv)
     void  ActivateWeapon(cLegoRacer *racer);      // 0x00482180 (PS2 0x322d80) base activate + cache f190->f60 @+0xf4 + targetting change

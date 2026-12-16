@@ -21,10 +21,6 @@
 // 0x004aa530 in the same cluster. Cast-only TU view rather than a cObject spine change.
 struct cBPVisGate { int ShouldRender(); };            // 0x004aa540 [INFERRED]
 
-// 0x004917c0 [INFERRED NAME]. The weapons manager's "draw this pickup" entry, reached on g_weaponsManager
-// with the pickup as its single argument. Cast-only view so no symbol is added to the cWeaponsManager spine.
-struct cBPWeaponsDraw { void DrawPickup(cBonusPickup *p); };   // 0x004917c0 [INFERRED]
-
 // cBonusPickup::Render()  (OG 0x00496140, 0x1a bytes) -- draw the pickup, but only when the shared cObject
 // visibility/LOD gate says it is on screen; the actual draw is delegated to the weapons manager.
 //
@@ -37,7 +33,7 @@ struct cBPWeaponsDraw { void DrawPickup(cBonusPickup *p); };   // 0x004917c0 [IN
 void cBonusPickup::Render()
 {
     if (((cBPVisGate *)this)->ShouldRender())
-        ((cBPWeaponsDraw *)gTheGameManager.m_weaponsMgr)->DrawPickup(this);
+        gTheGameManager.m_weaponsMgr->RenderBonusPickup(this);
 }
 
 // cBonusPickup::UpdatePhysics()  (OG 0x004961b0, 0x95; vtable slot 11 via the @88@ thunk 0x004964b0)

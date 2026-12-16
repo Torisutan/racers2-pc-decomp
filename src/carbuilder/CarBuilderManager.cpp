@@ -52,17 +52,67 @@ float CarDisplayInfo[76] = {
 // 0x1f bytes, with its 5-byte jmp thunk 0x10 below). DEFINITION ORDER = STUB ORDER: VC6 emits one
 // initializer per object in definition order. Still TODO, and they must be inserted ABOVE this run in stub
 // order when done (which renumbers the _$E labels pinned on these rows -- re-pin with verify_tu):
-// 0x004674c0 NowhereVec, 0x004674f0 CarBuilderCarPosition,
-// 0x00467520/0x00467550 byte grids; and after it 0x004676a0/d0/0x00467700 (PI scalars), 0x00467760
-// CarDisplayCarPosition. The two UpDir names follow the ledger rows and
+// the 0x00467520/0x00467550 byte grids. The two UpDir names follow the ledger rows and
 // the MAP order argument above; binding stays [inferred]. Values match Shank-Mods/racers2 (reference only).
+#include "WheelData.h"
+
+// One record per chassis; the last one has no data of its own.
+sWheelData WheelData[41] = {   // 0x00570e08
+    sWheelData( 0, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.2f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, -0.05f, 0.0f), Vector(0.8f, 0.0f, 0.8f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, -0.05f, 0.0f), Vector(0.8f, 0.0f, 1.2f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.2f, 0.0f), Vector(0.8f, 0.0f, 1.2f), Vector(0.0f, -0.1f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, -0.05f, 0.0f), Vector(0.8f, 0.0f, 0.8f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.1f, 0.0f), Vector(0.8f, 0.0f, 2.0f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, -0.05f, 0.0f), Vector(0.8f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.0f, 0.0f), Vector(1.4f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 9, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, -0.3f, 0.0f)),
+    sWheelData(11, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, -0.4f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.0f, 0.0f), Vector(0.9f, 0.0f, 1.0f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData(12, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, -0.3f, 0.0f)),
+    sWheelData(12, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, -0.3f, 0.0f)),
+    sWheelData(11, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, -0.4f, 0.0f)),
+    sWheelData(10, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, -0.4f, 0.0f)),
+    sWheelData(12, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, -0.3f, 0.0f)),
+    sWheelData( 1, Vector(0.0f, 0.2f, 0.0f), Vector(1.0f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 1, Vector(0.0f, 0.2f, 0.0f), Vector(1.0f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData(12, Vector(0.0f, 0.0f, 0.0f), Vector(1.6f, 0.0f, 1.5f), Vector(0.0f, -0.3f, 0.0f)),
+    sWheelData( 1, Vector(0.0f, 0.2f, 0.5f), Vector(1.0f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 1, Vector(0.0f, 0.1f, 0.1f), Vector(1.0f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 1, Vector(0.0f, 0.0f, 0.0f), Vector(1.0f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData(12, Vector(0.0f, 0.0f, 0.0f), Vector(1.6f, 0.0f, 1.5f), Vector(0.0f, -0.4f, 0.0f)),
+    sWheelData( 1, Vector(0.0f, 0.1f, 0.0f), Vector(1.0f, 0.0f, 2.2f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, -0.05f, 0.2f), Vector(0.8f, 0.0f, 1.2f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.0f, 0.4f), Vector(0.8f, 0.0f, 1.1f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.5f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData(13, Vector(0.0f, 0.0f, 0.0f), Vector(1.2f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData(13, Vector(0.0f, 0.0f, 0.0f), Vector(1.2f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData(13, Vector(0.0f, 0.0f, 0.0f), Vector(1.2f, 0.0f, 1.6f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.1f, 0.0f), Vector(0.8f, 0.0f, 0.8f), Vector(0.0f, 0.0f, 0.0f)),
+    sWheelData( 2, Vector(0.0f, -0.1f, 0.0f), Vector(0.7f, 0.0f, 0.8f), Vector(0.0f, -0.1f, 0.0f)),
+    sWheelData( 6, Vector(0.0f, -0.1f, 0.0f), Vector(0.7f, 0.0f, 0.8f), Vector(0.0f, -0.1f, 0.0f)),
+    sWheelData( 3, Vector(0.0f, -0.1f, 0.0f), Vector(0.7f, 0.0f, 0.8f), Vector(0.0f, -0.1f, 0.0f)),
+    sWheelData( 7, Vector(0.0f, -0.1f, 0.0f), Vector(0.7f, 0.0f, 0.8f), Vector(0.0f, -0.1f, 0.0f)),
+    sWheelData( 4, Vector(0.0f, -0.1f, 0.0f), Vector(0.7f, 0.0f, 0.8f), Vector(0.0f, -0.1f, 0.0f)),
+    sWheelData( 8, Vector(0.0f, -0.1f, 0.0f), Vector(0.7f, 0.0f, 0.8f), Vector(0.0f, -0.1f, 0.0f)),
+    sWheelData( 5, Vector(0.0f, -0.1f, 0.0f), Vector(0.7f, 0.0f, 0.8f), Vector(0.0f, 0.1f, 0.0f)),
+    sWheelData( 0, Vector(0.0f, 0.0f, -0.825f), Vector(1.1f, 0.0f, 1.275f), Vector(0.0f, 0.0f, 0.0f)),
+};
+
+// sWheelData::sWheelData()  (OG 0x004673e0, 0x22 bytes)
+sWheelData::sWheelData()
+    : m_kind(0), m_offset(0.0f, 0.0f, 0.0f), m_spread(0.0f, 0.0f, 0.0f), m_seat(0.0f, 0.0f, 0.0f)
+{
+}
+
 // Car heading slider: right end of its travel, and the limit just short of it. Names [inferred].
 const float CarHeadingRight = 0.9f;                              // 0x00532908
 static const float CarHeadingLimit = CarHeadingRight - 0.05f;    // 0x00571480
 static const sPoint CarBuilderStringBricksLeftPos(0.08f, 0.845f);  // 0x00571608
 
-Vector CarBuilderCarPosition;            // 0x00571498  <- stub 0x004674f0 (TODO)
-Vector CarDisplayCarPosition;            // 0x005715e8  <- stub 0x00467760 (TODO)
+Vector NowhereVec(10000.0f, 10000.0f, 10000.0f);           // 0x005715f8  <- stub 0x004674c0
+Vector CarBuilderCarPosition(0.0f, -10.0f, 10.0f);         // 0x00571498  <- stub 0x004674f0
 Vector TopDownCameraOffset(0.0f, 34.0f, 0.0f);             // 0x00571488  <- stub 0x00467580
 Vector TopDownCameraLookOffsetBuild(-0.2f, 0.0f, 0.4f);    // 0x005715c0  <- stub 0x004675b0
 Vector TopDownCameraLookOffsetDisplay(0.0f, 0.0f, 0.0f);   // 0x00571470  <- stub 0x004675e0
@@ -74,6 +124,7 @@ static const float ThreeDCameraTurnRate = PI * 0.2f;             // 0x005715b8
 static const float ThreeDCameraTurnStep = PI * 0.1f;             // 0x005714ac
 static const float ThreeDCameraTwoTurns = PI * 4.0f;             // 0x005715f4
 Vector ThreeDCameraUpDir(0.0f, 1.0f, 0.0f);                // 0x005715d0  <- stub 0x00467730 [inferred binding]
+Vector CarDisplayCarPosition(0.0f, 1000.0f, -2000.0f);     // 0x005715e8  <- stub 0x00467760
 static const cRGBA CarBuilderAmbLightCol(100, 100, 100, 255);   // 0x005714b0  the builder's grey ambient light
 
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::GetBrickScale/GetBrickOriIndex/GetBrickOffset

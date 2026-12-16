@@ -12,16 +12,25 @@
 // `jmp cGeneralMobile::ShutDownObject` at 0x451be0) and the renderer (unloads the oilslick texture @+0x194).
 extern cRenderer *gpRenderer;                                 // 0x00549dfc
 
-#include "RenderQuad.h"   // sRenderQuad -- the slick decal handed to DrawBatch(3) (4 x sQuadVertex, stride 0x18)
+#include "RenderQuad.h"      // sRenderPolyHeader
+#include "PolygonVertex.h"   // cPolygonVertex
+
+// The slick decal handed to DrawBatch(3). Unlike the weapons' quad arrays its vertices are cPolygonVertex: the
+// ctor 0x00488970 builds each vertex's one-entry UV array on its own, as the clouds' quad does [inferred name].
+struct sOilslickQuad : sRenderPolyHeader {
+    sOilslickQuad() : sRenderPolyHeader(2) {}
+    cPolygonVertex v[4];      // +0x10
+};
 
 // 04.12.2026: a real cLegoWeapon subclass (base 0x194, as cWeaponStealth). Own data from InitialiseObject /
 // Render / ShutDownObject; names [inferred]. Size 0x220 = GetObjectSize.
 struct cWeaponOilslick : cLegoWeapon {
-    cWeaponOilslick(sInitLegoWeapon *init);   // 0x00488970 [declared-only]
     int         m_texture;      // +0x194  oilslick.tga handle (loaded once; unloaded by ShutDownObject)
-    sRenderQuad m_decal;        // +0x198  the slick quad: m_mode 5, m_material = m_texture, UVs (0,0)(1,0)(0,1)(1,1)
+    sOilslickQuad m_decal;      // +0x198  the slick quad: m_mode 5, m_material = m_texture, UVs (0,0)(1,0)(0,1)(1,1)
     int         _unk208[6];     // +0x208..+0x21f  not touched by any reconstructed body (TODO)
 
+    cWeaponOilslick(sInitLegoWeapon *init);   // 0x00488970 (PS2 __ct__15cWeaponOilslickFP15sInitLegoWeapon)
+    void DeactivateWeapon();        // 0x00488b70
     int GetObjectSize();   // 0x004889e0 (PS2 cWeaponOilslick::GetObjectSize) -- return 0x220
     // 0x004889f0 (slot 4; PS2 InitialiseObject__15cWeaponOilslickFv 0x3610e0) -- load the slick texture the
     // first time through, chain cLegoWeapon::InitialiseObject, then fill the four decal-corner records

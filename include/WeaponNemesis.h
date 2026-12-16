@@ -27,8 +27,7 @@ struct cWeaponNemesis : cLegoWeapon {
     // occupies PRIMARY slot 9). UpdatePhysics is NOT overridden: primary slot 8 = 0x004bcf10 and secondary
     // slot 11 = 0x00433480 are both INHERITED. Thunk occurs ONCE in .rdata -> unambiguous.
     virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x00488890
-    // Defined in the .cpp purely to force vtable emission -- a converted BASE alone emits nothing.
-    cWeaponNemesis(struct sInitLegoWeapon *init);
+    cWeaponNemesis(sInitLegoWeapon *init);   // 0x00486b90 (PS2 0x002ddf10)
     // 0x00486c60 (PS2 cWeaponNemesis::InitialiseObject() 0x002de080). Overrides cLegoWeapon's
     // slot 4 -- the pointer dword at .rdata 0x005338a8 (vtable base 0x00533898 + 0x10) is the ONLY
     // file-backed dword in the image equal to 0x00486c60, i.e. the vtable is its sole entry.

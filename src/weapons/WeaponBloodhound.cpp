@@ -1,5 +1,6 @@
 // Weapon Bloodhound.cpp — cWeaponBloodhound. PS2 twin Weapon Bloodhound.cpp / cWeaponBloodhound. Backend base.
 
+#include <math.h>
 #include "WeaponBloodhound.h"
 #include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData (0x44a520) + IsStealthy (0x44b0a0)
 #include "CheckPoint.h"   // cCheckPointObjectInfo::m_i3c (race position)
@@ -223,17 +224,41 @@ int cWeaponBloodhound::AttackTarget()
 }
 
 
-// cWeaponBloodhound::cWeaponBloodhound(sInitLegoWeapon*) -- DOCUMENTED FLOOR, models no reconstructed OG
-// body. Its only job is to force MSVC to emit cWeaponBloodhound's vtable so the two `@88@` adjustor thunks
-// (0x00483510 / 0x00483520) exist to be matched; a converted base class alone emits nothing.
-// Arg form ATTESTED by LR2.MAP: __ct__17cWeaponBloodhoundFP15sInitLegoWeapon (a POINTER).
-// auto_inline(off) keeps /O2 from folding it into anything byte-matched in this TU.
-#pragma auto_inline(off)
-cWeaponBloodhound::cWeaponBloodhound(sInitLegoWeapon *init)
-    : cLegoWeapon(init)
+float cWeaponBloodhound::m_BestAngleDot;         // 0x005737b8
+float cWeaponBloodhound::m_BestAngleRemainder;   // 0x005737bc
+float cWeaponBloodhound::m_FastAngleDot;         // 0x005737c0
+float cWeaponBloodhound::m_FastAngleRemainder;   // 0x005737c4
+
+// cWeaponBloodhound::cWeaponBloodhound(sInitLegoWeapon*)  (OG 0x00481910, 0xb5 bytes; PS2 0x003221a0) -- the
+// loop is the compiler's construction of m_burst.
+cWeaponBloodhound::cWeaponBloodhound(sInitLegoWeapon *init) : cLegoWeapon(init)
 {
+    m_kind = 3;
+    float degree = PI * (1.0f / 180.0f);
+    m_BestAngleDot = (float)cos(degree * 4.0f);
+    m_BestAngleRemainder = (float)sqrt(1.0f - m_BestAngleDot * m_BestAngleDot);
+    m_FastAngleDot = (float)cos(degree * 8.0f);
+    m_FastAngleRemainder = (float)sqrt(1.0f - m_FastAngleDot * m_FastAngleDot);
 }
-#pragma auto_inline(on)
+
+// cWeaponBloodhound::PreparePhysics()  (OG 0x004828f0, 0xa8 bytes; primary slot 9) -- no force until the hound
+// follows its route; after that only damping.
+int cWeaponBloodhound::PreparePhysics()
+{
+    if (f188 < 3) {
+        m_accumFC = Vector(0.0f, 0.0f, 0.0f);
+        return 0;
+    }
+    float damping = cMobilePhysics::PhysicsDampingConst;
+    m_accum108.x = damping * m_angMomentum.x;
+    m_accum108.y = damping * m_angMomentum.y;
+    m_accum108.z = damping * m_angMomentum.z;
+    damping = cMobilePhysics::PhysicsDampingConst;
+    m_accumFC.x = damping * m_linMomentum.x;
+    m_accumFC.y = damping * m_linMomentum.y;
+    m_accumFC.z = damping * m_linMomentum.z;
+    return 0;
+}
 
 // ---- cWeaponBloodhound's SECONDARY collision interface ------------------------------------------
 // OG 0x00483460 (0x60, `ret 8`); PS2 cWeaponBloodhound::CollisionCallBack(cCollisionInfo*,cPhysicsCollInfo&).

@@ -56,8 +56,12 @@ struct cBonusPickupRenderer {
     virtual void Update();        // slot 1
     virtual void vslot2();
     virtual void vslot3();
-    virtual void Shutdown();      // slot 4
-    char  _unk04[0x9c - 0x04];    // +0x04  no body of this class is reconstructed yet (ctor: +4/+8 = -1, +0x74 = 0)
+    virtual void Shutdown();      // slot 4  0x00491460
+    int   m_material;             // +0x04  (ctor -1)
+    int   m_texture;              // +0x08  (ctor -1)
+    char  _unk0c[0x74 - 0x0c];
+    struct cRenderGroup *m_renderGroup;   // +0x74  (ctor 0)
+    char  _unk78[0x9c - 0x78];
 };
 
 struct cWeaponsManager : cObject {
@@ -76,6 +80,7 @@ struct cWeaponsManager : cObject {
     // RenderPickupBand__15cWeaponsManagerFP13cWeaponPickup -- the mangling also fixes the parameter type.
     // Draws the rotating band/halo around a weapon pickup. Declared-only (masked reloc at its call site).
     void         RenderPickupBand(cWeaponPickup *p);
+    void         RenderBonusPickup(struct cBonusPickup *p);          // 0x004917c0
     void         InitialiseObject();                                 // 0x0048fea0 (slot 4; PS2 0x2e1410) re-init the 2 embedded renderers, base init, init children, blank the active table
     int          UpdateObject(float dt);                             // 0x0048ff80 (slot 6; PS2 0x2e1590) tick the 2 embedded renderers (slot 1), return 1; ignores dt
     void         ShutDownObject();                                   // 0x0048ff30 (slot 7) shut down child array + base + destroy weapons + 2 embedded sub-objs
@@ -84,7 +89,7 @@ struct cWeaponsManager : cObject {
     void         RegisterPickup(cWeaponPickup* pickup);               // 0x004900a0
     void         WeaponIsActive(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490170
     cLegoWeapon* DoesRacerHaveAWeapon(cLegoRacer* racer);             // 0x00490130
-    void         CreateAllWeaponsForThisGame();                      // 0x00490290 [declared-only; PS2/LR2.MAP-attested]
+    void         CreateAllWeaponsForThisGame();                      // 0x00490290 (PS2 0x002e1a00)
     void         WeaponIsStolen(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490210
     void         GiveRacerStolenWeapon(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490250
     void         WeaponIsInactive(cLegoWeapon* weapon, cLegoRacer* racer); // 0x004901b0

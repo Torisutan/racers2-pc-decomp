@@ -8,6 +8,12 @@
 static float SphereSliceAngle = (PI + PI) * 0.0625f;   // 0x00576f20
 static float SphereStackAngle = PI * 0.0625f;          // 0x00576a48
 
+// cWeaponThunderBall::cWeaponThunderBall(sInitLegoWeapon*)  (OG 0x0048e4f0, 0x20 bytes) -- unlike the other
+// weapons it leaves m_kind alone.
+cWeaponThunderBall::cWeaponThunderBall(sInitLegoWeapon *init) : cLegoWeapon(init)
+{
+}
+
 // cWeaponThunderBall::~cWeaponThunderBall()  (OG 0x0048e550, 0x12 bytes) — restore both vtables (primary
 // 0x00533ed8 @+0, secondary 0x00533e88 @+0x58) then tail-call (jmp) the cGeneralMobile base dtor 0x004bcea0.
 // The body is EMPTY on purpose: all 0x12 bytes are compiler-generated from the class shape, and MSVC

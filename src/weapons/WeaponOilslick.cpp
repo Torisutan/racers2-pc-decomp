@@ -5,6 +5,35 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
+// Reach of the slick, squared. Names [inferred].
+const float OilslickRadius = 3.5f;                                           // 0x00533918
+static const float OilslickRadiusSquared = OilslickRadius * OilslickRadius;  // 0x005758d8
+
+// cWeaponOilslick::cWeaponOilslick(sInitLegoWeapon*)  (OG 0x00488970, 0x61 bytes)
+cWeaponOilslick::cWeaponOilslick(sInitLegoWeapon *init) : cLegoWeapon(init)
+{
+    m_kind = 8;
+}
+
+// cWeaponOilslick::DeactivateWeapon()  (OG 0x00488b70, 0x3a bytes) -- stop the weapon, then freeze and hide it.
+void cWeaponOilslick::DeactivateWeapon()
+{
+    cLegoWeapon::DeactivateWeapon();
+    unsigned int *pf = &m_objControl;
+    unsigned int f = *pf;
+    if ((f & 4) != 4) {
+        f |= 4;
+        *pf = f;
+    }
+    f = *pf;
+    if ((f & 8) != 8) {
+        f |= 8;
+        *pf = f;
+        if ((f & 8) == 0)
+            *pf = f | 0x2000000;
+    }
+}
+
 // cWeaponOilslick::GetObjectSize()  (OG 0x004889e0; PS2 cWeaponOilslick::GetObjectSize) -- the object size.
 int cWeaponOilslick::GetObjectSize()
 {
@@ -103,19 +132,19 @@ void cWeaponOilslick::InitialiseObject()
     // seven extra instructions. VC6 only groups by value when the source already groups by value, so the
     // stores have to be written grouped -- zeros together, 1.0f together. Measured both ways.
     m_decal.m_material = m_texture;
-    m_decal.v[0].u = 0;
-    m_decal.v[1].u = 1.0f;
-    m_decal.v[3].u = 1.0f;
-    m_decal.v[2].v = 1.0f;
-    m_decal.v[3].v = 1.0f;
-    m_decal.v[2].u = 0;
-    m_decal.v[0].v = 0;
-    m_decal.v[1].v = 0;
+    m_decal.v[0].m_uv[0].u = 0;
+    m_decal.v[1].m_uv[0].u = 1.0f;
+    m_decal.v[3].m_uv[0].u = 1.0f;
+    m_decal.v[2].m_uv[0].v = 1.0f;
+    m_decal.v[3].m_uv[0].v = 1.0f;
+    m_decal.v[2].m_uv[0].u = 0;
+    m_decal.v[0].m_uv[0].v = 0;
+    m_decal.v[1].m_uv[0].v = 0;
     m_decal.m_mode = 5;
-    m_decal.v[0].colour = c;
-    m_decal.v[1].colour = c;
-    m_decal.v[2].colour = c;
-    m_decal.v[3].colour = c;
+    m_decal.v[0].m_colour = c;
+    m_decal.v[1].m_colour = c;
+    m_decal.v[2].m_colour = c;
+    m_decal.v[3].m_colour = c;
 
     unsigned int *pf = &m_objControl;
     unsigned int fl = *pf;

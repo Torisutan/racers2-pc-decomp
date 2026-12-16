@@ -394,3 +394,16 @@ void cWeaponShockwave::Render()
 
     m_particles.Render(pos);
 }
+
+// cWeaponShockwave::CalculateRingColour(float)  (OG 0x0048ada0, 0x77 bytes; PS2 0x002e6e10) -- the ring's
+// brightness for its radius: black outside 5..80, full at 20, linear on both sides.
+float cWeaponShockwave::CalculateRingColour(float radius)
+{
+    if (radius > 80.0f)
+        return 0.0f;
+    if (radius < 5.0f)
+        return 0.0f;
+    if (radius > 20.0f)
+        return 1.0f - (radius - 20.0f) * (1.0f / 60.0f);
+    return 1.0f - (20.0f - radius) * (1.0f / 15.0f);
+}

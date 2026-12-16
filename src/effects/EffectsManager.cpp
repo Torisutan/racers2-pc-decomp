@@ -57,16 +57,16 @@ void cEffectsManager::InitialiseObject()
         camShaker->Initialise();
 
         cEffectSkidmarks *sk = (cEffectSkidmarks *)::operator new(0x34);
-        skidmarks = (cEffectChild *)(sk != 0 ? new (sk) cEffectSkidmarks(0, 0x200, 0x20) : 0);
-        skidmarks->ev0();
+        skidmarks = sk != 0 ? new (sk) cEffectSkidmarks(0, 0x200, 0x20) : 0;
+        skidmarks->Initialise();
 
         cEffectCorkFurrow *cf = (cEffectCorkFurrow *)::operator new(0x34);
-        corkFurrow = (cEffectChild *)(cf != 0 ? new (cf) cEffectCorkFurrow() : 0);
-        corkFurrow->ev0();
+        corkFurrow = cf != 0 ? new (cf) cEffectCorkFurrow() : 0;
+        corkFurrow->Initialise();
 
         cEffectIceCracks *ic = (cEffectIceCracks *)::operator new(0x34);
-        iceCracks = (cEffectChild *)(ic != 0 ? new (ic) cEffectIceCracks() : 0);
-        iceCracks->ev0();
+        iceCracks = ic != 0 ? new (ic) cEffectIceCracks() : 0;
+        iceCracks->Initialise();
 
         cEffectDustPuffs *dp = (cEffectDustPuffs *)::operator new(0x810);
         dustPuffs = (cEffectChild *)(dp != 0 ? new (dp) cEffectDustPuffs() : 0);
@@ -90,9 +90,9 @@ void cEffectsManager::InitialiseObject()
     }
     cObject::InitialiseObject();
     explosion->Initialise();
-    ((cEffectSkidmarks *)skidmarks)->Reset();
-    ((cEffectSkidmarks *)iceCracks)->Reset();
-    ((cEffectSkidmarks *)corkFurrow)->Reset();
+    skidmarks->Reset();
+    iceCracks->Reset();
+    corkFurrow->Reset();
     ((cEffectDustPuffs *)dustPuffs)->FreeAllParticles();
 }
 

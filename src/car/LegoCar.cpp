@@ -525,7 +525,7 @@ void cLegoCar::EnableCar()
     int n = 4;
     do {
         cLegoWheel *w = *pw;
-        if (kindDescriptor->kindId <= 8)   // descriptor dword[0] = the vehicle-kind enum (U-2)
+        if (kindDescriptor->m_kind <= 8)   // descriptor dword[0] = the vehicle-kind enum (U-2)
             UNLIMP_BIT3(w);
         UNLIMP_TAIL(w);
         pw++;
@@ -2335,7 +2335,7 @@ void cLegoCar::InitialiseObject()
 
         // ---- 0x00440BFD..0x00440C2C  pick this car's kind descriptor ----
         int kind = this->racer->m_playerSlot;               // [ebp+000001BCh] -> +0x58, a dword index
-        this->kindDescriptor = (sCarKindDesc *)&g_kindTable53e3c0[kind * 209 + 0xDB];   // 0x00440C26 -> this+0x1D0
+        this->kindDescriptor = (sWheelData *)&g_kindTable53e3c0[kind * 209 + 0xDB];   // 0x00440C26 -> this+0x1D0
         this->b_248 = 0;                                    // 0x00440C2C
 
         // ---- 0x00440C32..0x00440E33  the four-wheel loop (EBX = 0..3) ----
@@ -2714,18 +2714,18 @@ void cLegoCar::InitialiseObject()
     // Spelled the same way: retail re-reads, so this does too.
     m_physGroup = this->racer->m_i60;                    // 0x00442048/0x0044204B (cMobilePhysics +0x9c)
     int kind2 = this->racer->m_playerSlot;                        // 0x00442057
-    sCarKindDesc *kd = (sCarKindDesc *) &g_kindTable53e3c0[kind2 * 209 + 0xDB];
+    sWheelData *kd = (sWheelData *) &g_kindTable53e3c0[kind2 * 209 + 0xDB];
     this->f_224 = 0.3f;                                   // 0x00442071
     this->kindDescriptor = kd;                            // 0x0044207D
-    *(Vector *) this->rec_208 = kd->v1C;   // 0x00442086..0x00442099 (3 dwords)
+    *(Vector *) this->rec_208 = kd->m_seat;   // 0x00442086..0x00442099 (3 dwords)
 
     // ---- 0x0044209C..0x00442355  PHASE 9: the second counted loop (EBX = 0..3) ----
     // `inc ebx / cmp ebx,4 / mov [esp+14h],ebx / jb 0044209C` at 0x00442348..0x00442350, i.e. a
     // bottom-tested four-trip loop like phase 2's, but with the index spilled to a frame slot.
     for (wheelIdx = 0; wheelIdx < 4; wheelIdx++) {
-        sCarKindDesc *d = this->kindDescriptor;  // 0x0044209C, one load per iteration
+        sWheelData *d = this->kindDescriptor;  // 0x0044209C, one load per iteration
         cLegoWheel *wheel = this->wheels[wheelIdx];            // 0x004420A2 `[ebp+ebx*4+1C0h]`
-        int n = d->kindId;                                        // 0x004420A9
+        int n = d->m_kind;                                        // 0x004420A9
         float u, v;
 
         // 0x004420A9..0x00442124 -- the descriptor range test (`cmp ecx,2 / jl` then `cmp ecx,8 / jg`,
@@ -2737,20 +2737,20 @@ void cLegoCar::InitialiseObject()
         // [esp+20h].
         if (n >= 2 && n <= 8) {
             switch (wheelIdx) {
-            case 0:  u = d->f10 + d->f04; v = d->f18 + d->f0C; break;  // 0x0044210D + 0x00442117
-            case 1:  u = d->f04 - d->f10; v = d->f0C - d->f18; break;  // 0x004420C1 + 0x004420CE
-            case 2:  u = d->f10 + d->f04; v = d->f0C - d->f18; break;  // 0x004420E9
-            default: u = d->f04 - d->f10; v = d->f18 + d->f0C; break;  // 0x004420C1 + 0x00442117
+            case 0:  u = d->m_spread.x + d->m_offset.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x0044210D + 0x00442117
+            case 1:  u = d->m_offset.x - d->m_spread.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420C1 + 0x004420CE
+            case 2:  u = d->m_spread.x + d->m_offset.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420E9
+            default: u = d->m_offset.x - d->m_spread.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x004420C1 + 0x00442117
             }
         } else {
             switch (wheelIdx) {
-            case 0:  u = d->f04 - d->f10; v = d->f18 + d->f0C; break;  // 0x004420E1 -> 0x00442113/117
-            case 1:  u = d->f10 + d->f04; v = d->f18 + d->f0C; break;  // 0x0044210D + 0x00442117
-            case 2:  u = d->f04 - d->f10; v = d->f0C - d->f18; break;  // 0x004420FB
-            default: u = d->f10 + d->f04; v = d->f0C - d->f18; break;  // 0x004420E9
+            case 0:  u = d->m_offset.x - d->m_spread.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x004420E1 -> 0x00442113/117
+            case 1:  u = d->m_spread.x + d->m_offset.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x0044210D + 0x00442117
+            case 2:  u = d->m_offset.x - d->m_spread.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420FB
+            default: u = d->m_spread.x + d->m_offset.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420E9
             }
         }
-        int rec298 = d->i08;                            // 0x0044211D `mov eax,[eax+8]`
+        float rec298 = d->m_offset.y;                            // 0x0044211D `mov eax,[eax+8]`
 
         // 0x00442128..0x004421D7 -- a second FOUR-ARM switch on the index, over the three-dword group
         // that lands BOTH at wheel+0x2A0 and at the globals 0x0056E0CC..0x0056E0D4. In ADDRESS order the
@@ -2773,7 +2773,7 @@ void cLegoCar::InitialiseObject()
         wheel->m_f294 = u;                  // 0x004421F6  (the +0x294 group is WHEEL
                                                         // relative -- ESI = wheels[wheelIdx], see the
                                                         // citation-void note at include/LegoCar.h:152)
-        wheel->m_i298 = rec298;               // 0x00442200
+        wheel->m_f298 = rec298;               // 0x00442200
         wheel->m_f29c = v;                  // 0x00442207
         *(Vector *) &s_wheelInitPack.wheel.phys = dir;   // 0x0044220A..0x00442215 -> 0x0056E0CC = pack+0x34
 
@@ -2804,7 +2804,7 @@ void cLegoCar::InitialiseObject()
         // shadow volumes are on. Retail keeps the constant 1 in EDI (0x0044223D / 0x004422B1) and
         // compares against it; the descriptor count is RE-READ from +0x1D0 (0x004422BC), not cached.
         if (bodyRan == 1) {
-            if (this->kindDescriptor->kindId <= 8) {
+            if (this->kindDescriptor->m_kind <= 8) {
                 if (gpRenderer->UsesShadowVolumes() == 1) {   // 0x004422CF +0x190
                     wheel->m_renderObject
                         ->SetShadowable(1, 0, 1);         // 0x004422E0 -> 0x004AA260
@@ -2824,7 +2824,7 @@ void cLegoCar::InitialiseObject()
         // Both arms merge into the SAME tail at 0x00442340 (`or eax,2000000h` + store).
         wheel->m_physGroup = -4;                     // 0x00442304
         unsigned int wf = wheel->m_objControl;   // 0x00442319
-        if (this->kindDescriptor->kindId > 8) {          // 0x0044230E..0x0044231C, re-read
+        if (this->kindDescriptor->m_kind > 8) {          // 0x0044230E..0x0044231C, re-read
             if ((wf & 8u) == 0) {                         // 0x0044232D..0x00442335
                 wf |= 8u;
                 wheel->m_objControl = wf;    // 0x0044233B

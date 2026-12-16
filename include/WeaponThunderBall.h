@@ -45,6 +45,7 @@ extern float m_ThunderFireTime;    // 0x00533e68 (0.0)
 // cExplBGRA, but with the component ctor ActivateWeapon builds its by-value temporaries with.
 struct cTBColour {
     unsigned char b, g, r, a;
+    cTBColour() {}
     cTBColour(unsigned char b_, unsigned char g_, unsigned char r_, unsigned char a_)
     { b = b_; g = g_; r = r_; a = a_; }
 };
@@ -77,7 +78,7 @@ struct cWeaponThunderBall : cLegoWeapon {
     int           m_soundB;        // +0x250  sound handle
     cSoundEffect *m_fireSink;      // +0x254  looping fire sound/effect: slot 13 on fire, StopSound'd on shutdown
 
-    cWeaponThunderBall(sInitLegoWeapon *init);   // 0x0048e4f0 [declared-only]
+    cWeaponThunderBall(sInitLegoWeapon *init);   // 0x0048e4f0 (PS2 __ct__18cWeaponThunderBallFP15sInitLegoWeapon)
     virtual ~cWeaponThunderBall();      // 0x0048e550 (+ ??_G 0x0048e530 + adjustor thunk 0x0048fd20)
     void  ShutDownObject();             // 0x0048efc0 (slot 7 teardown)
     void  UseWeapon();                  // 0x0048f0d0 (PS2 cWeaponThunderBall::UseWeapon)

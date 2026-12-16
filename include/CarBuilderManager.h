@@ -44,6 +44,7 @@ extern int NumCarsPerWorld[];     // 0x0053ee34  how many cars that world contri
 
 extern Vector TopDownCameraLookOffsetDisplay;   // 0x00571470  look-at offset, car-DISPLAY mode
 extern Vector TopDownCameraOffset;              // 0x00571488  eye offset from the look-at point
+extern Vector NowhereVec;                       // 0x005715f8  far outside the world
 extern Vector CarBuilderCarPosition;            // 0x00571498  where the car sits in BUILD mode
 extern Vector ThreeDCameraTargetOffset;         // 0x005714c8  orbit camera's look-at offset
 extern Vector ThreeDCameraCircleCentre;         // 0x005714d8  orbit camera's circle centre

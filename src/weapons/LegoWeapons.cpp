@@ -32,6 +32,12 @@ sInitLegoWeapon DefaultLegoWeaponInit = sInitGeneralMobile(   // 0x005730b0
         1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
     sFileName("game data\\common\\pickups\\pickup.md2"), 1);
 
+// cLegoWeapon::cLegoWeapon(sInitLegoWeapon*)  (OG 0x004813c0, 0x36 bytes; PS2 __ct__11cLegoWeaponFP15sInitLegoWeapon)
+// -- a class 0xb general mobile that starts idle.
+cLegoWeapon::cLegoWeapon(sInitLegoWeapon *init) : cGeneralMobile(eObjType(0xb), init), state(0)
+{
+}
+
 // The object flags word @+0x08 (bit 2 = collision asleep) is cObject::m_objControl (03.12.2026; was a raw
 // F(0x08) accessor macro).
 

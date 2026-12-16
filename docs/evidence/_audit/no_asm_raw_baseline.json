@@ -3,9 +3,6 @@
   "include/Explosion.h": {
    "CHARARITH": 1
   },
-  "include/WeaponSlizer.h": {
-   "OFFSET": 1
-  },
   "src/ai/CarAI.cpp": {
    "OFFSET": 2
   },

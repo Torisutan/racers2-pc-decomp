@@ -13,8 +13,8 @@
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 extern float m_FadeUpTime;   // 0x533d60
-extern float m_FadeDownTime;   // 0x533d5c
-extern float m_StealthTime;   // 0x533d58
+extern float m_StealthTime;   // 0x533d5c  (5.0; PS2 m_StealthTime = 5.0)
+extern float m_FadeDownTime;   // 0x533d58  (3.0; PS2 m_FadeDownTime = 3.0)
 
 #include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
@@ -41,7 +41,7 @@ struct cWeaponStealth : cLegoWeapon {
     cSoundEffect   *m_fxA;            // +0x1a8  sound/effect handle: slot 13 on arm, 14 on steal; StopSound'd
     cSoundEffect   *m_fxB;            // +0x1ac  sound/effect handle: slot 13 on steal; StopSound'd
 
-    cWeaponStealth(sInitLegoWeapon *init);   // 0x0048db50 [declared-only]
+    cWeaponStealth(sInitLegoWeapon *init);   // 0x0048db50 (PS2 __ct__14cWeaponStealthFP15sInitLegoWeapon)
     virtual ~cWeaponStealth();   // 0x0048dbd0 (+ ??_G 0x0048dbb0 + adjustor thunk 0x0048e460)
     int   GetObjectSize();              // 0x0048db80 (PS2 cWeaponStealth::GetObjectSize) -- return 0x1b0
     float GetTotalWeaponEffectTime();   // 0x0048db90 (PS2 cWeaponStealth::GetTotalWeaponEffectTime) sum of 3 static float(s)
@@ -50,6 +50,7 @@ struct cWeaponStealth : cLegoWeapon {
     // size 8 -- a forwarder there too). Overrides the base only to forward to it unchanged.
     void  ActivateWeapon(cLegoRacer *racer);
     void  UseWeapon();                  // 0x0048e030 (PS2 0x354ea0) arm: state@+0x184=5, zero scratch, poke effect obj @+0x190, vcall @+0x1a8
+    void  DeactivateWeapon();           // 0x0048e090
     void  ProcessMessage(String24 &msg, void *racer);   // 0x0048e3a0 (PS2 0x00355320)
     // 0x0048e360, 0x35 bytes (PS2 cWeaponStealth::CalcFadeValue(float,float,float), 112B). Dead-this:
     // `this` never reaches ecx use; the three floats are read straight off the stack and it ends `ret 0xc`.

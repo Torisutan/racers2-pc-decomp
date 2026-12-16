@@ -15,6 +15,8 @@
 #include "WeaponStealth.h"
 #include "WeaponOilslick.h"
 #include "WeaponIcespikes.h"
+#include "BonusGamePickups.h"   // cBonusPickup
+#include "RenderContext.h"      // sRenderContext::DrawBatch
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // cWeaponPickupBandRenderer — the pickup-band render effect (Weapons Manager.cpp). Two render groups (@+0x54,
@@ -457,4 +459,24 @@ void cWeaponsManager::WeaponInstantAllocator(cLegoRacer *racer, int type)
             return;
         }
     }
+}
+
+// cBonusPickupRenderer::Shutdown()  (OG 0x00491460, 0x45 bytes) -- free the render group, the texture and the
+// material.
+void cBonusPickupRenderer::Shutdown()
+{
+    if (m_renderGroup != 0) {
+        delete m_renderGroup;
+        m_renderGroup = 0;
+    }
+    gpRenderer->UnloadTexture(m_texture, 1);
+    gpRenderer->UnloadMaterial(m_material);
+}
+
+// cWeaponsManager::RenderBonusPickup(cBonusPickup*)  (OG 0x004917c0, 0x3a bytes) -- queue the pickup with the
+// bonus renderer, sorted by its distance.
+void cWeaponsManager::RenderBonusPickup(cBonusPickup *p)
+{
+    int z = gpRenderer->GetZOrder(p->GetPosition());
+    gpRenderer->device->DrawBatch(4, (int)p, &m_bonusRenderer, z);
 }

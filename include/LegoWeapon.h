@@ -81,7 +81,7 @@ struct cLegoWeapon : cGeneralMobile {
     // Note this suppresses cLegoWeapon's implicit default ctor; that is safe because the only derived
     // class with a ctor of its own (cWeaponSlizer) now names this base ctor in its mem-init list, and
     // cWeaponBloodhound / cWeaponIcespikes declare no ctor at all, so none is ever required.
-    cLegoWeapon(sInitLegoWeapon *init);   // 0x004813c0  [declared-only]
+    cLegoWeapon(sInitLegoWeapon *init);   // 0x004813c0
 
     void SelectWeapon();          // 0x004814f0  state = 3
     void SleepWeaponCollision();  // 0x00481450  disable the collision object if present

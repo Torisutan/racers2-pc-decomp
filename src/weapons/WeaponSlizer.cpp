@@ -3,6 +3,7 @@
 #include "InitSoundEffect.h"   // sInitSoundEffect -- the four preload descriptors
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "WeaponSlizer.h"
+#include "LegoRacer.h"   // cLegoRacer::GetControlData (GetLaunchRotation)
 #include "String24.h"   // String24(const char*) 0x004a2130 — the LoadSounds sound-name temporaries
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
@@ -29,25 +30,9 @@ static const float SlizerSlowdownTime = SLIZER_FLIGHT_TIME * 0.8f;            //
 static const float SlizerSlowdownRate = 1.0f / SlizerSlowdownTime;            // 0x00576488
 static const float SlizerLaunchImpulse = SLIZER_TOP_SPEED * 30.0f;            // 0x00576210
 
-// The sound singleton as LoadSounds uses it: slot 13 (+0x34) preloads a sound bank for an owner object,
-// slot 17 (+0x44) loads one named sound owned by an object and returns its handle. Local declared-only view
-// (distinct from the cSoundInterface spine slots) — reloc-masked vcalls.
-
-// cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer*)  (OG 0x0048b850, 0x68 bytes; PS2 0x002fb550) — base-
-// construct the cLegoWeapon, then build the 64-record segment bank @+0x10a4 (stride 0x70): each record
-// gets a mode (@+0)=2, a u16 flag (@+8)=0, and a 4-element x 0x18 inner array (@+0x10) built by the
-// shared element ctor (0x00409190). Finally install both vtables and set +0x180 = 5. The `this` outlives
-// the loop (used for the tail stores) while edi/esi hold the two record induction pointers, so MSVC
-// spills `this` to a stack local (`push ecx`) — matching the OG frame. Same record-bank shape as
-// cExplosionBlastRing::cExplosionBlastRing.
-// t1171: the record LOOP moved OUT of the body and into the MEMBER-INITIALIZER slot (the slot
-// helper lives in include/WeaponSlizer.h); only the tail store `+0x180 = 5` stays in the body, so
-// the pair straddles MSVC's two vptr stores exactly as retail does. The two hand-written vtable
-// stores are gone: since the 2026-08-07 conversion cWeaponSlizer is a real cLegoWeapon subclass
-// and MSVC emits both itself -- writing them here as well was leaving a stale flat-view shape in
-// place, which is most of what the old CONTROL_FLOW 7 / LOGIC 6 diff was measuring.
-cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer *init)
-    : cLegoWeapon(init), m_initSlot(this)
+// cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer*)  (OG 0x0048b850, 0x68 bytes; PS2 0x002fb550) -- the loop is the
+// compiler's construction of the 64 trail quads in m_segments.
+cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer *init) : cLegoWeapon(init)
 {
     m_kind = 5;
 }
@@ -156,17 +141,24 @@ void cWeaponSlizer::UseWeapon()
     m_aimOffset.y = 0.0f;
 }
 
-// The disk sensor's descriptor (LR2.MAP) and the constructor that uses it.
-static sInitGeneralMobile DefaultSensorInit = sInitGeneralMobile(   // 0x00576000
+// cWeaponSlizer::GetLaunchRotation()  (OG 0x0048bee0, 0x23 bytes) -- half a turn while the racer holds the
+// look-back button, so the disk leaves backwards.
+float cWeaponSlizer::GetLaunchRotation()
+{
+    if (m_target->GetControlData(1)->m_buttons[1] & 0x40)
+        return -PI;
+    return 0.0f;
+}
+
+static sInitGeneralMobile DefaultSensorInit(   // 0x00576000
     sInitCObject(2),
     sInitMobilePhysics(
         sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
         1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
     sFileName("game data\\common\\weapons\\slizer disk\\disk sensor.md2"));
 
-// cWeaponSensor::cWeaponSensor()  (OG 0x0048d590; PS2 0x002fd410)
-cWeaponSensor::cWeaponSensor()
-    : cGeneralMobile(eObjType(0xb), &DefaultSensorInit)
+// cWeaponSensor::cWeaponSensor()  (OG 0x0048d590, 0x2a bytes; PS2 0x002fd410)
+cWeaponSensor::cWeaponSensor() : cGeneralMobile(eObjType(0xb), &DefaultSensorInit)
 {
 }
 

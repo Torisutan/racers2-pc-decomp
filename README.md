@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **20.7 %** of game code bytes `######........................`  
-Byte-identical: **52.4 %** of game functions `################..............`
+Byte-identical: **21.0 %** of game code bytes `######........................`  
+Byte-identical: **52.9 %** of game functions `################..............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 3,778 (52.4 %) | 219,248 (20.7 %) |
+| Byte-identical with the original | 3,815 (52.9 %) | 221,630 (21.0 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
 | Written, not yet byte-identical | 633 | 309,890 |
-| Not yet written | 2,710 | 505,061 |
+| Not yet written | 2,673 | 502,679 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-15)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 45
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
 - PS2 functions paired with their PC counterpart: 3,406
 
 <details><summary>Per source file</summary>
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 12/13 | 67.6 % |
-| `src/ai/AISystem.cpp` | 45/54 | 38.3 % |
+| `src/ai/AISystem.cpp` | 50/59 | 40.5 % |
 | `src/ai/BergAI.cpp` | 17/17 | 100.0 % |
 | `src/ai/CarAI.cpp` | 33/55 | 10.5 % |
 | `src/ai/MechAI.cpp` | 17/18 | 70.0 % |
@@ -80,10 +80,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
 | `src/car/LegoCar.cpp` | 53/74 | 20.1 % |
-| `src/car/LegoCarBricks.cpp` | 28/37 | 43.0 % |
+| `src/car/LegoCarBricks.cpp` | 32/41 | 46.0 % |
 | `src/car/LegoWheel.cpp` | 20/24 | 23.3 % |
 | `src/car/Wheel.cpp` | 14/17 | 27.9 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 55/59 | 42.3 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 63/67 | 44.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 24/27 | 56.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 21/29 | 27.8 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 17/17 | 100.0 % |
@@ -161,7 +161,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 25/25 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
-| `src/legonormalracer/LegoNormalRacer.cpp` | 27/29 | 40.3 % |
+| `src/legonormalracer/LegoNormalRacer.cpp` | 28/30 | 41.2 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 14/14 | 100.0 % |
@@ -278,18 +278,18 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/watercourse/WaterCourses.cpp` | 5/8 | 11.6 % |
 | `src/waterfalls/Waterfalls.cpp` | 17/20 | 44.5 % |
 | `src/waveforms/Waveforms.cpp` | 13/14 | 91.1 % |
-| `src/weapons/LegoWeapons.cpp` | 16/16 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 30/32 | 68.8 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 24/26 | 71.7 % |
+| `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
+| `src/weapons/WeaponBloodhound.cpp` | 32/34 | 74.3 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 27/29 | 76.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 20/23 | 30.8 % |
-| `src/weapons/WeaponNemesis.cpp` | 17/18 | 13.9 % |
-| `src/weapons/WeaponOilslick.cpp` | 11/12 | 39.8 % |
-| `src/weapons/WeaponPickups.cpp` | 18/19 | 90.9 % |
-| `src/weapons/WeaponShockwave.cpp` | 20/24 | 32.8 % |
-| `src/weapons/WeaponSlizer.cpp` | 56/60 | 60.8 % |
-| `src/weapons/WeaponStealth.cpp` | 22/22 | 100.0 % |
-| `src/weapons/WeaponThunderBall.cpp` | 14/17 | 42.0 % |
-| `src/weapons/WeaponsManager.cpp` | 25/28 | 90.4 % |
+| `src/weapons/WeaponNemesis.cpp` | 18/19 | 18.5 % |
+| `src/weapons/WeaponOilslick.cpp` | 15/16 | 57.5 % |
+| `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
+| `src/weapons/WeaponShockwave.cpp` | 21/25 | 35.3 % |
+| `src/weapons/WeaponSlizer.cpp` | 57/61 | 61.0 % |
+| `src/weapons/WeaponStealth.cpp` | 24/24 | 100.0 % |
+| `src/weapons/WeaponThunderBall.cpp` | 15/18 | 43.6 % |
+| `src/weapons/WeaponsManager.cpp` | 27/30 | 91.0 % |
 | `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
 
 </details>

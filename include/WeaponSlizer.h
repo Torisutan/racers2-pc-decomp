@@ -34,35 +34,7 @@ extern int g_SlizerTexture0;   // 0x00548c80 (PS2 iGpffff8bd4) shared slizer tex
 extern int g_SlizerTexture1;   // 0x00548c84 (PS2 iGpffff8bd8)
 
 
-#include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
-
-// t1171 -- cWeaponSlizer's 64-record segment-bank LOOP, written from the MEMBER-INITIALIZER slot.
-//
-// The OG ctor 0x0048b850 is INTERLEAVED: the whole 64-iteration record loop runs BEFORE its two
-// vptr stores, and `+0x180 = 5` runs AFTER them. MSVC6 emits vptr stores immediately after the
-// base-ctor call and the constructor BODY after them, so no body-only shape can straddle them --
-// which is why this ctor's byte-match was deliberately traded away on 2026-08-07 to buy the
-// weapons family's `@88@` thunks. **t1168 MEASURED that MSVC6 emits MEMBER INITIALIZERS *BEFORE*
-// the vptr stores**, so the loop goes in a slot and the tail store stays in the body.
-//
-// Raw offsets on purpose: cLegoWeapon is a declared-only view modelling no storage, so the slot
-// asserts NO layout -- it performs exactly the stores the constructor body performed before.
-struct cWeaponSlizerInitSlot {
-    cWeaponSlizerInitSlot(void *self)
-    {
-        char *rec = (char *)self + 0x10a4;
-        int i = 0x40;
-        do {
-            char *arr = rec + 0x10;
-            *(int *)rec = 2;
-            *(unsigned short *)(arr - 8) = 0;
-            ArrayConstruct(arr, 0x18, 4, TrivialElementCtor);
-            rec += 0x70;
-            i--;
-        } while (i != 0);
-    }
-};
-
+#include "RenderQuad.h"   // sRenderQuad
 #include "BGRA.h"
 
 struct cWeaponSensor;
@@ -73,16 +45,6 @@ struct sSlizerTrailPoly {
     char  _unk00[0x34];
     float m_alpha;                 // +0x34
 };
-// One segment-bank record (stride 0x70; 0x40 of them @+0x10a4) as the ctor's init slot builds it:
-// +0 = 2, +8 (u16) = 0, then four 0x18-byte elements from +0x10. [names inferred]
-struct sSlizerSegment {
-    int            m_type;         // +0x00 ctor 2
-    int            _unk04;
-    unsigned short m_08;           // +0x08 ctor 0
-    char           _unk0a[0x10 - 0x0a];
-    char           m_elems[4][0x18];   // +0x10 ArrayConstruct(.., 0x18, 4, TrivialElementCtor)
-};
-
 // The slizer's descriptor; LR2.MAP __ct__13cWeaponSlizerFP17sInitWeaponSlizer. Size 0xf0, so no field of its own.
 // [inferred] constructor: the start-up row 0x0048b540 copies a finished sInitLegoWeapon once more.
 struct sInitWeaponSlizer : sInitLegoWeapon {
@@ -95,10 +57,7 @@ struct cWeaponSlizer : cLegoWeapon {
     int  GetObjectSize();       // 0x0048b8c0 (PS2 cWeaponSlizer::GetObjectSize) -- return 0x2cb8
     // ===== OWN DATA MEMBERS (layout 02.12.2026, WeaponSlizer.cpp raw cleanup; names [inferred]) =====
     Vector        m_aimOffset;     // +0x194 UseWeapon zeroes; PreparePhysics scales it into the target
-    // t1171: the ctor's record loop, in the member-init slot. Storage-less (1 byte); parked in the unread
-    // gap after m_aimOffset -- its position does not reach codegen (the inlined slot body uses `self`).
-    cWeaponSlizerInitSlot m_initSlot;   // +0x1a0
-    char          _unk1a1[0x1bc - 0x1a1];
+    char          _unk1a0[0x1bc - 0x1a0];
     float         m_spring;        // +0x1bc PreparePhysics gain
     Vector        m_v1c0;          // +0x1c0
     Vector        m_sensorHit;     // +0x1cc
@@ -108,7 +67,7 @@ struct cWeaponSlizer : cLegoWeapon {
     cParticle    *m_trailParticles[0x30];   // +0x1e0
     int           m_i2a0;          // +0x2a0
     sSlizerTrailPoly m_trailPolys[0x40];    // +0x2a4..+0x10a3
-    sSlizerSegment   m_segments[0x40];      // +0x10a4..+0x2ca3 (built by m_initSlot)
+    sRenderQuad      m_segments[0x40];      // +0x10a4..+0x2ca3 trail quads, built by the ctor 0x0048b850
     int           m_curTrailPoly;  // +0x2ca4 InitTrailPolys 0; Render skips the record it names
     // +0x2ca8..+0x2cb4 the four sounds LoadSounds 0x0048d310 loads (SL_FIRE, SL_FLY, SL_BOUNCE, 4th).
     cSoundEffect *m_sndFire;       // +0x2ca8
@@ -128,6 +87,7 @@ struct cWeaponSlizer : cLegoWeapon {
     void ShutDownObject();      // 0x0048ba20 (slot 7) sub-obj shutdown + free sounds/particles + 2 global textures + base + delete sub
     void ActivateWeapon(cLegoRacer *racer);      // 0x0048baa0 (PS2 0x2fb980) base-activate + disable both collision objs + init trail
     void InitTrailParticles();  // 0x0048c910 (declared-only; seeds the trail particle array @+0x1e0)
+    float GetLaunchRotation();  // 0x0048bee0
     void UseWeapon();           // 0x0048bae0 (PS2 0x2fb9d0) set weapon state @+0x184=5, zero +0x194/+0x19c/+0x198
     int  PreparePhysics();      // 0x0048c540 (PS2 PreparePhysics__13cWeaponSlizerFv 0x2fc730)
     // 0x0048c340, 0x1fa (PS2 0x2fc4b0), vtable 0x00533c34 slot 12 (+0x30) -- draw the 0x30 trail particles
@@ -148,16 +108,12 @@ typedef char cWeaponSlizer_bounce_at_0x1d8[((unsigned)&((cWeaponSlizer *)0)->m_b
 typedef char cWeaponSlizer_polys_at_0x2a4[((unsigned)&((cWeaponSlizer *)0)->m_trailPolys == 0x2a4) ? 1 : -1];
 typedef char cWeaponSlizer_segs_at_0x10a4[((unsigned)&((cWeaponSlizer *)0)->m_segments == 0x10a4) ? 1 : -1];
 typedef char cWeaponSlizer_snd_at_0x2ca8[((unsigned)&((cWeaponSlizer *)0)->m_sndFire == 0x2ca8) ? 1 : -1];
-typedef char sSlizerSegment_size[(sizeof(sSlizerSegment) == 0x70) ? 1 : -1];
 typedef char sSlizerTrailPoly_size[(sizeof(sSlizerTrailPoly) == 0x38) ? 1 : -1];
 
 // cWeaponSensor : cGeneralMobile (primary vtable 0x00533cf4 @+0) + secondary cGeneralMobileFadable
 // interface (vtable 0x00533ca4 @+0x58). Multiple inheritance. Same TU as cWeaponSlizer (Weapon Slizer.cpp).
 // No-arg ctor 0x0048d590 (PS2 cWeaponSensor() 0x002fd410, eObjType 0xb), pc_size 0x2a; object size 0x1a0,
-// made by cWeaponSlizer factories. CONFIRMED BY BODY 2026-07-21 (stores both vtables, then base ctor
-// 0x004bce10 = cGeneralMobile ctor [inferred]). *** KNOWN INVARIANT FLOOR: cObject eObjType-BY-VALUE
-// base-ctor arg (OG builds the 2-dword temp in the outgoing arg slot; VC6 spills to a frame local and
-// re-pushes). Confirmed 3x elsewhere -- DO NOT re-open. Harvest the FACTORY + dtors + accessors instead. ***
+// made by cWeaponSlizer::InitialiseObject from its own record DefaultSensorInit.
 // Base dtor cGeneralMobile::~ = 0x004bcea0.
 void operator delete(void *p);          // 0x004a41b0
 // **CONVERTED TO REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat view with hand-written `RealDtor()` /
@@ -177,7 +133,7 @@ struct cWeaponSensor : cGeneralMobile {
     Vector m_hitNormal;                 // +0x184
     float  m_hitDist;                   // +0x190
     Vector m_facing;                    // +0x194
-    cWeaponSensor();                    // 0x0048d590 (PS2 __ct__13cWeaponSensorFv 0x2fd410)
+    cWeaponSensor();                    // 0x0048d590 (PS2 0x002fd410)
     virtual ~cWeaponSensor();           // 0x0048d5e0 (+ ??_G 0x0048d5c0 + adjustor thunk 0x0048da10)
     // 0x0048d600 (slot 4; PS2 InitialiseObject__13cWeaponSensorFv 0x2fd510) -- base init, three bitfield
     // sets on the flags word @+0x8, then disable the sensor's collision object @+0x60 and re-arm it as a

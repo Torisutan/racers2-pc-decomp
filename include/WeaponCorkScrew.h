@@ -17,6 +17,7 @@ extern float g_corkBuildTime;   // 0x0053365c (FLD first, 4.5)
 extern float g_corkFireTime;    // 0x00533660 (FADD, 0.0)
 
 struct cCollisionObject;
+struct cSoundEffect;
 
 // The three objects the corkscrew owns (@+0x1f4/+0x1f8/+0x208): its teardown runs their cObject::ShutDownObject
 // (slot 7) and deletes them through the virtual dtor (slot 0, flag 1). +0x208 is also a mobile -- its
@@ -32,24 +33,21 @@ struct cCollisionObject;
 //   ??_GcWeaponCorkScrew@@UAEPAXI@Z 0x00483ae0  scalar deleting dtor (slot 0 of the PRIMARY vtable)
 //   [adjustor{88}] thunk            0x00485a00  `83 e9 58` SUB ECX,0x58 + `e9` JMP 0x00483ae0 = LR2.MAP's
 //                                               @88@__dt__16cWeaponCorkScrewFv.
-// Modelled as a DIRECT cGeneralMobile subclass because that is what the codegen attests: the real dtor's
-// tail-jmp goes to ~cGeneralMobile, so the intervening cLegoWeapon has no destructor of its own.
+// A cLegoWeapon subclass: the ctor 0x00483a50 runs cLegoWeapon's 0x004813c0 first. The real dtor's tail-jmp
+// goes to ~cGeneralMobile, so the intervening cLegoWeapon has no destructor of its own.
 // LAYOUT: the base subobject now occupies +0x00..0x5b, so the old `pad00[0x60]` placeholder shrinks to the
 // 4 bytes that remain before coll60 at +0x60. The static asserts below fail the BUILD if that ever stops
 // being true, rather than silently sliding every field down.
 #include "RenderQuad.h"   // sRenderQuad -- the 0x70 mode-3 quad record
 
-// The corkscrew's own descriptor type, name [inferred] after the MAP's sInitWeaponSlizer: its start-up row
-// 0x00483880 makes the same extra copy of a finished sInitLegoWeapon as the slizer's 0x0048b540.
+// The corkscrew's spawn record. Type name [inferred] after sInitWeaponSlizer: both records are built through a
+// temporary sInitLegoWeapon (PC 0x00483880 and 0x0048b540 have the same extra copy; the bloodhound's has not).
 struct sInitWeaponCorkScrew : sInitLegoWeapon {
     sInitWeaponCorkScrew(const sInitLegoWeapon &init) : sInitLegoWeapon(init) {}
 };
 extern sInitWeaponCorkScrew DefaultLWCorkScrewInit;   // 0x00573fb0
 
-// Base cLegoWeapon: the constructor 0x00483a50 calls cLegoWeapon's 0x004813c0.
 struct cWeaponCorkScrew : cLegoWeapon {
-    cWeaponCorkScrew(sInitLegoWeapon *init);   // 0x00483a50 [declared-only]
-
     // Secondary (cMobilePhysics) vtable 0x00533664 (slot 0 = 0x0042f210 IsMobile), slots 11/12 -> the
     // `@88@` thunks 0x004859e0 / 0x004859f0. A REAL pair: LR2.MAP attests BOTH
     // @88@UpdatePhysics__16cWeaponCorkScrewFv and @88@PreparePhysics__16cWeaponCorkScrewFv, and both
@@ -73,7 +71,8 @@ struct cWeaponCorkScrew : cLegoWeapon {
     char              pad1a8[0x1f4 - 0x1a8];
     cObject          *sub1f4;    // +0x1f4
     cObject          *sub1f8;    // +0x1f8
-    char              pad1fc[0x208 - 0x1fc];
+    char              pad1fc[0x204 - 0x1fc];
+    int               m_furrow;  // +0x204 cork furrow trail handle, -1 = none (StopFurrow) [inferred name]
     cGeneralMobile   *sub208;    // +0x208
     char              pad20c[0x218 - 0x20c];
     // +0x218 the four engine-trail texture handles: UpdateEngineEffect (PS2 0x31d3c0) indexes them by
@@ -81,11 +80,12 @@ struct cWeaponCorkScrew : cLegoWeapon {
     int               m_engineTex[4];  // +0x218..+0x227
     int               m_engineFrame; // +0x228  0..7, UpdateEngineEffect steps it; texture = m_engineTex[frame >> 1]
     sRenderQuad       m_quads[8];    // +0x22c..+0x5ab  the corkscrew segments (DrawBatch mode 3); ends at snd5ac
-    int               snd5ac;    // +0x5ac  sound handle
-    int               snd5b0;    // +0x5b0
-    int               snd5b4;    // +0x5b4
-    int               snd5b8;    // +0x5b8
+    cSoundEffect     *snd5ac;    // +0x5ac
+    cSoundEffect     *snd5b0;    // +0x5b0
+    cSoundEffect     *snd5b4;    // +0x5b4
+    cSoundEffect     *snd5b8;    // +0x5b8
 
+    cWeaponCorkScrew(sInitLegoWeapon *init);   // 0x00483a50 (PS2 0x0031b1f0)
     virtual ~cWeaponCorkScrew();       // 0x00483b00 (+ ??_G 0x00483ae0 + adjustor thunk 0x00485a00)
     int   GetObjectSize();             // 0x00483ac0 (PS2 cWeaponCorkScrew::GetObjectSize) -- return 0x5bc
     // 0x00485980 (PS2 CollisionCallBack__16cWeaponCorkScrewFP14cCollisionInfoR16cPhysicsCollInfo
@@ -97,6 +97,8 @@ struct cWeaponCorkScrew : cLegoWeapon {
     int   PreventCollisionImpulse(struct cCollisionInfo *info);         // 0x00485990
     float GetTotalWeaponEffectTime();  // 0x00483ad0 (PS2 cWeaponCorkScrew::GetTotalWeaponEffectTime)
     void  ShutDownObject();            // 0x004845b0  slot 7
+    void  DeactivateWeapon();          // 0x00484960
+    void  StopFurrow();                // 0x00485240
     void  UpdateEngineEffect();        // 0x004852e0 (PS2 UpdateEngineEffect__16cWeaponCorkScrewFv)
 };
 

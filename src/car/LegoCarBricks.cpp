@@ -7,6 +7,50 @@
 #include "LegoCar.h" // cLegoCar::racer (+0x1bc) -- the shield-check chain brick->m_manager->m_car->racer
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include <string.h>
+
+cDetachedBricksManager gDetachedBricksManager;   // 0x0056d100
+
+// cDetachedBricksManager::cDetachedBricksManager()  (OG 0x0043eab0, 0xc bytes)
+cDetachedBricksManager::cDetachedBricksManager()
+{
+    Reset();
+}
+
+// cDetachedBricksManager::Reset()  (OG 0x0043eac0, 0x15 bytes)
+void cDetachedBricksManager::Reset()
+{
+    m_next = 0;
+    memset(m_bricks, 0, sizeof(m_bricks));
+}
+
+// cDetachedBricksManager::AddBrick(cLegoCarBrick*)  (OG 0x0043eae0, 0x28 bytes) -- flag the brick that loses
+// its slot (bit 4: clean up)
+void cDetachedBricksManager::AddBrick(cLegoCarBrick *brick)
+{
+    if (m_bricks[m_next] != 0)
+        m_bricks[m_next]->m_state |= 0x10;
+    m_bricks[m_next] = brick;
+    m_next = (m_next + 1) & 15;
+}
+
+// cDetachedBricksManager::RemoveBrick(cLegoCarBrick*)  (OG 0x0043eb10, 0x27 bytes). The loop never uses its
+// index: retail tests the next slot sixteen times.
+void cDetachedBricksManager::RemoveBrick(cLegoCarBrick *brick)
+{
+    for (int i = 0; i < 16; i++) {
+        if (m_bricks[m_next] == brick) {
+            m_bricks[m_next] = 0;
+            return;
+        }
+    }
+}
+
+// cCarBrickManager::cCarBrickManager(sInitCarBrickManager*)  (OG 0x0043eb40, 0x43 bytes; PS2 0x00292300)
+cCarBrickManager::cCarBrickManager(sInitCarBrickManager *init)
+    : cObject(eObjType(10), init, 0), m_car(init->car), m_brickSource(init->brickSource), _unk68(0), _unk6c(0)
+{
+}
 
 // cLegoCarBrick::InitialiseObject()  (OG 0x0043f920, 0x48 bytes; PS2 0x002937e0, slot 4) -- run the
 // cGeneralMobile base init, stamp the brick's state field, then hook this brick's render object (+0x48) into
@@ -53,7 +97,7 @@ void cLegoCarBrick::InitialiseObject()
     cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
     this->cObject::m_objControl = (this->cObject::m_objControl & 0xffe01fff) | 0x2000;
     if ((this->cObject::m_objControl & 0x800000) == 0
-        && ((cLegoCar *)m_manager->m_car)->racer->CanHaveShield() == 1)
+        && m_manager->m_car->racer->CanHaveShield() == 1)
         gTheGameManager.AddToShieldAnimator(this->cObject::m_renderObject, 0.0f);
 }
 
@@ -61,7 +105,7 @@ void cLegoCarBrick::InitialiseObject()
 // this brick's render object (+0x48) from it, then run the cGeneralMobile base teardown.
 void cLegoCarBrick::ShutDownObject()
 {
-    if (((cLegoCar *)m_manager->m_car)->racer->CanHaveShield() == 1)
+    if (m_manager->m_car->racer->CanHaveShield() == 1)
         gTheGameManager.RemoveFromShieldAnimator(this->cObject::m_renderObject);
     cGeneralMobile::ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
 }
@@ -254,25 +298,6 @@ int cLegoCarBrick::UpdatePhysics()
 #include "PoolConstants.h"   // g_8000_5314b8 and friends
 #include "CollisionSystem.h" // cCollisionSystem::EnableCollisions
 
-// The ring of the last sixteen bricks knocked off the cars (PS2 gDetachedBricksManager). Its functions have
-// no oracle names: PS2 inlines them.  [inferred] names
-struct sDetachedBrickRing {
-    cLegoCarBrick *m_bricks[16];   // +0x00
-    int            m_next;         // +0x40
-
-    sDetachedBrickRing();                   // 0x0043eab0
-    void Reset();                           // 0x0043eac0 [declared-only]
-    // Push a brick in, flagging whatever it evicts with bit 4 so that one can clean itself up.
-    void AddBrick_43eae0(void *brick);      // 0x0043eae0 [declared-only]
-    void RemoveBrick_43eb10(void *brick);   // 0x0043eb10 [declared-only]
-};
-static sDetachedBrickRing gDetachedBricksManager;   // 0x0056d100
-
-sDetachedBrickRing::sDetachedBrickRing()
-{
-    Reset();
-}
-
 // cCarBrickManager::DetatchBrickFromCar(int, float)  (OG 0x0043f560, 0x1af bytes; PS2
 // DetatchBrickFromCar__16cCarBrickManagerFif @0x293240) -- body-confirmed against the twin.
 //
@@ -288,13 +313,13 @@ sDetachedBrickRing::sDetachedBrickRing()
 // unused and the OG reuses its slot as float scratch.
 void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
 {
-    ((cLegoCar *)m_car)->PlayDetatchBrickSound();
+    m_car->PlayDetatchBrickSound();
 
     cLegoCarBrick *b = m_bricks[idx];
     b->_unk1b4 = 0;
     b->m_state = b->m_state & 0xfffffffe | 4;
     cCollisionSystem::EnableCollisions(b->m_collObj);
-    b->m_physGroup = ((cLegoRacer *)((cLegoCar *)m_car)->racer)->m_i60 + 2;
+    b->m_physGroup = ((cLegoRacer *)m_car->racer)->m_i60 + 2;
 
     cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
     float x = g_zero52f2f0;
@@ -334,7 +359,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
         z = bits.f - g_one52f2d0;
     }
 
-    cLegoCar *car = (cLegoCar *)m_car;
+    cLegoCar *car = m_car;
     z = z - g_half52f408;
     x = x * g_8000_5314b8;
     y = y * g_8000_5314b8;
@@ -348,7 +373,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     b->m_pendingMask = b->m_pendingMask | 3;
 
     car->shellManager->DetachBrick(idx);
-    gDetachedBricksManager.AddBrick_43eae0(b);
+    gDetachedBricksManager.AddBrick(b);
     m_brickCount = m_brickCount - 1;
 }
 
@@ -388,11 +413,11 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 {
     cLegoCarBrick *brick = m_bricks[idx];
 
-    gDetachedBricksManager.RemoveBrick_43eb10(brick);
+    gDetachedBricksManager.RemoveBrick(brick);
     cCollisionSystem::DisableCollisions(brick->m_collObj);
 
     // Physics group back to the racer's own -- DetatchBrickFromCar sets it to the racer's + 2.
-    brick->m_physGroup = ((cLegoRacer *)((cLegoCar *)m_car)->racer)->m_i60;
+    brick->m_physGroup = ((cLegoRacer *)m_car->racer)->m_i60;
 
     brick->m_state &= ~8;
 
@@ -425,7 +450,7 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
         brick->m_timer = dt;
     }
 
-    ((cLegoCar *)m_car)->shellManager->AttachBrick(idx, brick);
+    m_car->shellManager->AttachBrick(idx, brick);
     m_attachedCount = m_attachedCount + 1;
 }
 

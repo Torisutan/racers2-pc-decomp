@@ -52,7 +52,7 @@ void cGameManager::InitialiseInitRaceData()
         LoadInCarCreationData(sFileName(g_defaultCarNames[i]), (sBrickCreationWrapper *)&r.m_carData);
         // Flat sequential tail, in the oracle's source order (PS2 +0x360..+0x38c == PC +0x314..+0x340).
         r.m_seat = startOffset;                // +0x314  (0.0f, 0.1f, -0.4f)
-        r.m_wheelData = &g_defaultWheelData;   // +0x320
+        r.m_wheelData = &WheelData[0];   // +0x320
         r.m_character = sCharacterInfo();      // +0x324
         r.m_characterId = 1;                   // +0x334
         r.m_upgrades[0] = 0.0f;                // +0x338

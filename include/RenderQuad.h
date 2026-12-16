@@ -16,22 +16,37 @@ struct sQuadVertex {
 };
 typedef char _chk_quadvtx[(sizeof(sQuadVertex) == 0x18) ? 1 : -1];
 
-struct sRenderQuad {
-    // PC BlastRing ctor 0x00473b80: kind=2 and the word at +8=0, then four vertices.
-    // PS2 0x002efd40 has the corresponding nested record/vertex construction loops.
-    sRenderQuad() : m_kind(2), m_flags(0) {}
-    int         m_kind;       // +0x00  ctor stores 2 (both owners)
-    int         m_mode;       // +0x04  BlastRing::Initialise 4, cQuadRing::Build 1
-    union {
-        int _unk08;           // +0x08
-        struct {
-            unsigned short m_flags;   // +0x08 [inferred], cleared by construction
-            unsigned short m_unk0a;   // +0x0a [inferred]
-        };
-    };
-    int         m_material;   // +0x0c, material handle
+// The 0x10-byte head every record of this family starts with. The flags word is a member with its own
+// constructor, and the kind comes in as an argument: PC 0x00485d00 (11 bytes) is this constructor out of line,
+// and every inlined copy clears the flags only after the first argument of the vertex-array call is pushed,
+// which plain assignments do not give. Type and member names [inferred].
+struct sRenderPolyFlags {
+    sRenderPolyFlags() : m_bits(0) {}
+    unsigned short m_bits;    // +0x00
+    unsigned short m_unk02;   // +0x02
+};
+
+struct sRenderPolyHeader {
+    sRenderPolyHeader(int kind) : m_kind(kind) {}
+    int              m_kind;       // +0x00  0 = triangle, 2 = quad
+    int              m_mode;       // +0x04  BlastRing::Initialise 4, cQuadRing::Build 1
+    sRenderPolyFlags m_flags;      // +0x08
+    int              m_material;   // +0x0c, material handle
+};
+typedef char _chk_renderpolyheader[(sizeof(sRenderPolyHeader) == 0x10) ? 1 : -1];
+
+// PC cExplosionBlastRing ctor 0x00473b80; PS2 0x002efd40 has the corresponding nested construction loops.
+struct sRenderQuad : sRenderPolyHeader {
+    sRenderQuad() : sRenderPolyHeader(2) {}
     sQuadVertex v[4];         // +0x10
 };
 typedef char _chk_renderquad[(sizeof(sRenderQuad) == 0x70) ? 1 : -1];
+
+// The three-vertex record: the cWeaponBloodhound ctor 0x00481910 builds eight of them at stride 0x58.
+struct sRenderTri : sRenderPolyHeader {
+    sRenderTri() : sRenderPolyHeader(0) {}
+    sQuadVertex v[3];         // +0x10
+};
+typedef char _chk_rendertri[(sizeof(sRenderTri) == 0x58) ? 1 : -1];
 
 #endif // LR2_RENDERQUAD_H

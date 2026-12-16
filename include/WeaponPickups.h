@@ -10,7 +10,10 @@
 // @+0x58). Multiple inheritance. Registered "cWeaponPickup"@0x548b88, size 0xd0, made via new(0xd0)+ctor
 // 0x00489220. Base dtor cGeneralStatic::~ = 0x004a3db0.
 void operator delete(void *p);          // 0x004a41b0
-struct sInitWeaponPickup;
+#include "InitGeneralStatic.h"
+// The ctor passes the record straight on as a sInitGeneralStatic; no member of its own is used [inferred base].
+struct sInitWeaponPickup : sInitGeneralStatic {
+};
 struct cCollisionObject;
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 
@@ -33,7 +36,7 @@ struct cWeaponPickup : cGeneralStatic {
     float           m_bobPhase;    // +0xc8  UpdateFloatingBrick bob phase
     cSoundEffect   *m_sound;       // +0xcc  looping pickup sound (PlayPickupSound slot 13; StopSound on shutdown)
 
-    cWeaponPickup(sInitWeaponPickup &init); // 0x00489220 [declared-only ctor; masked reloc]
+    cWeaponPickup(sInitWeaponPickup *init); // 0x00489220 (PS2 __ct__13cWeaponPickupFP17sInitWeaponPickup)
     void  ShutDownObject();          // 0x004895b0 (PS2 ShutDownObject__13cWeaponPickup... slot 7)
     void  InitialiseObject();        // 0x004892a0 (PS2 0x2e0800; vtable slot 4)
     // The tail helper both arms of InitialiseObject's trailing if/else call, with 0 or 2.

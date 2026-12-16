@@ -3,7 +3,8 @@
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "WeaponCorkScrew.h"
 #include "LegoWeapon.h"       // DisableCollisions (0x4b9830, __cdecl)
-#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15)
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem
+#include "SoundEffect.h"      // cSoundEffect::StopSound
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0)
 extern cRenderer *gpRenderer; // *(cRenderer**)0x00549dfc
 
@@ -13,6 +14,9 @@ extern cRenderer *gpRenderer; // *(cRenderer**)0x00549dfc
 #include "ScratchName.h"     // DAT_553888
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "Skidmark.h"         // cEffectSkidmarks
+#include "EffectsManager.h"   // cEffectsManager::corkFurrow
+#include "GameControl.h"      // gTheGameManager
 
 // Spins the drill tip about its long axis, 600 turns a minute.
 static sInitSpinner MyInitSpinnerCO(sInitCObject(0, String24("NoName"), String24(DAT_553888)),   // 0x00573a80
@@ -31,6 +35,75 @@ sInitWeaponCorkScrew DefaultLWCorkScrewInit = sInitLegoWeapon(sInitGeneralMobile
         sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.0f, 1.0f, 0),
         1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
     sFileName("game data\\common\\weapons\\corkscrew\\models\\corkscrew_rocket.md2")));
+
+// cWeaponCorkScrew::cWeaponCorkScrew(sInitLegoWeapon*)  (OG 0x00483a50, 0x6d bytes; PS2 0x0031b1f0)
+cWeaponCorkScrew::cWeaponCorkScrew(sInitLegoWeapon *init) : cLegoWeapon(init)
+{
+    m_kind = 4;
+    m_engineTex[0] = -1;
+}
+
+// cWeaponCorkScrew::DeactivateWeapon()  (OG 0x00484960, 0xf3 bytes) -- take the drill out of the collision
+// system, hide the weapon and two of its three parts, and stop the engine and furrow sounds.
+void cWeaponCorkScrew::DeactivateWeapon()
+{
+    cCollisionSystem::DisableCollisions(m_collObj);
+    cCollisionSystem::DisableCollisions(sub208->m_collObj);
+    unsigned int *pf = &m_objControl;
+    unsigned int f = *pf;
+    if ((f & 8) != 8) {
+        f |= 8;
+        *pf = f;
+        if ((f & 8) == 0)
+            *pf = f | 0x2000000;
+    }
+    f = *pf;
+    if ((f & 2) != 2) {
+        f |= 2;
+        *pf = f;
+    }
+    pf = &sub1f4->m_objControl;
+    f = *pf;
+    if ((f & 8) != 8) {
+        f |= 8;
+        *pf = f;
+        if ((f & 8) == 0)
+            *pf = f | 0x2000000;
+    }
+    pf = &sub1f4->m_objControl;
+    f = *pf;
+    if ((f & 2) != 2) {
+        f |= 2;
+        *pf = f;
+    }
+    pf = &sub208->m_objControl;
+    f = *pf;
+    if ((f & 8) != 8) {
+        f |= 8;
+        *pf = f;
+        if ((f & 8) == 0)
+            *pf = f | 0x2000000;
+    }
+    pf = &sub208->m_objControl;
+    f = *pf;
+    if ((f & 2) != 2) {
+        f |= 2;
+        *pf = f;
+    }
+    cLegoWeapon::DeactivateWeapon();
+    snd5b0->StopSound();
+    snd5b8->StopSound();
+    m_phase = 0;
+}
+
+// cWeaponCorkScrew::StopFurrow()  (OG 0x00485240, 0x2f bytes) -- close the open furrow trail, if there is one.
+void cWeaponCorkScrew::StopFurrow()
+{
+    if (m_furrow == -1)
+        return;
+    gTheGameManager.m_effectsMgr->corkFurrow->CloseSkidmark(m_furrow);
+    snd5b8->StopSound();
+}
 
 // cWeaponCorkScrew::Render()  (OG 0x00485110, 0x4d bytes; PS2 0x31d180, primary slot 12) -- run the cObject
 // base render unconditionally, then, only while the weapon is in state 3, draw the eight 0x70-byte corkscrew
@@ -83,12 +156,12 @@ cWeaponCorkScrew::~cWeaponCorkScrew()
 // then stop the four active sounds (+0x5b8..+0x5ac) via the sound system.
 void cWeaponCorkScrew::ShutDownObject()
 {
-    cCollisionSystem::DisableCollisions((cCollisionObject *)m_collObj);
+    cCollisionSystem::DisableCollisions(m_collObj);
     cCollisionSystem::DisableCollisions(sub208->m_collObj);
     sub1f8->ShutDownObject();
     sub1f4->ShutDownObject();
     sub208->ShutDownObject();
-    ((cLegoWeapon *)this)->cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
+    cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     gpRenderer->UnloadTexture(m_engineTex[3], 1);
     gpRenderer->UnloadTexture(m_engineTex[2], 1);
     gpRenderer->UnloadTexture(m_engineTex[1], 1);
@@ -100,10 +173,10 @@ void cWeaponCorkScrew::ShutDownObject()
     if (sub1f4 != 0)
         delete sub1f4;
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
-    snd->SfxRemoveSound((cSoundEffect *)snd5b8);
-    snd->SfxRemoveSound((cSoundEffect *)snd5b4);
-    snd->SfxRemoveSound((cSoundEffect *)snd5b0);
-    snd->SfxRemoveSound((cSoundEffect *)snd5ac);
+    snd->SfxRemoveSound(snd5b8);
+    snd->SfxRemoveSound(snd5b4);
+    snd->SfxRemoveSound(snd5b0);
+    snd->SfxRemoveSound(snd5ac);
 }
 
 // cWeaponCorkScrew::GetObjectSize()  (OG 0x00483ac0; PS2 cWeaponCorkScrew::GetObjectSize) -- the object size.

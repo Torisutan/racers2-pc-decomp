@@ -17,6 +17,15 @@
 struct cWeaponsManager;
 // g_weaponsManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
+// cLegoNormalRacer::cLegoNormalRacer(sInitLegoRacer*)  (OG 0x004472c0, 0x2d bytes; PS2 0x0032b8c0)
+cLegoNormalRacer::cLegoNormalRacer(sInitLegoRacer *init)
+    : cLegoRacer(init)
+{
+    m_wheelieTime = 0.0f;
+    m_i200 = 0;
+    m_headlight = 0;
+}
+
 // cLegoNormalRacer::SetModeStanding()  (OG 0x00447a00, 0x34 bytes; PS2 0x0032c2b0)
 // Put the racer into "standing" mode: set the minifig to mode 6, store mode-enum 4 @+0xdc, and hand the
 // on-foot mobile (@+0x1e8) plus the minifig's mobile (@(minifig)+0x64) to ChangeCurrentMobile.

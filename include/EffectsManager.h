@@ -11,6 +11,9 @@
 // The non-cEffectRenderer sub-effects, ticked/rendered/torn down via direct (non-virtual) calls.
 #include "Wind.h"   // cEffectWind spine (Update @0x0047b260)
 struct cEffectCameraShaker;
+struct cEffectSkidmarks;   // the three trails: include/Skidmark.h (owner Skidmark.cpp)
+struct cEffectCorkFurrow;
+struct cEffectIceCracks;
 struct cExplosionManager;  // include/Explosion.h (owner Explosion Manager.cpp)
 struct cEffectGeyser;      // include/Geyser.h (owner Geyser.cpp)
 struct cFireWorkManager;   // include/FireWorks.h (owner FireWorks.cpp)
@@ -26,9 +29,9 @@ struct cEffectsManager : cObject {
     cEffectChild  *sparkles;            // +0x60
     cExplosionManager *explosion;          // +0x64
     cEffectCameraShaker *camShaker;     // +0x68
-    cEffectChild  *skidmarks;           // +0x6c
-    cEffectChild  *corkFurrow;          // +0x70
-    cEffectChild  *iceCracks;           // +0x74
+    cEffectSkidmarks *skidmarks;         // +0x6c
+    cEffectCorkFurrow *corkFurrow;        // +0x70
+    cEffectIceCracks *iceCracks;           // +0x74
     cEffectChild  *dustPuffs;           // +0x78 (torn down via slot 4; not ticked in UpdateObject)
     cEffectGeyser *geyser;              // +0x7c
     cFireWorkManager *firework;            // +0x80

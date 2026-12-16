@@ -7,9 +7,15 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-// One over the steal and fade-up times, worked out at start-up. Names [inferred].
-static float StealthScale = 1.0f / m_StealthTime;   // 0x00576920
-static float FadeUpScale = 1.0f / m_FadeUpTime;     // 0x005766d8
+// Fade rates. Names [inferred].
+static const float FadeDownRate = 1.0f / m_FadeDownTime;   // 0x00576920
+static const float FadeUpRate = 1.0f / m_FadeUpTime;       // 0x005766d8
+
+// cWeaponStealth::cWeaponStealth(sInitLegoWeapon*)  (OG 0x0048db50, 0x2a bytes)
+cWeaponStealth::cWeaponStealth(sInitLegoWeapon *init) : cLegoWeapon(init)
+{
+    m_kind = 7;
+}
 
 // cWeaponStealth::CalcFadeValue(a, b, t)  (OG 0x0048e360, 0x35 bytes; PS2 same name, 112B)
 // A sinusoidal ease from `a` to `b` as `t` runs 0 -> 1:
@@ -52,7 +58,7 @@ int cWeaponStealth::GetObjectSize()
 // components (3 static floats). Names from SLES; addresses are relocs (masked).
 float cWeaponStealth::GetTotalWeaponEffectTime()
 {
-    return m_FadeUpTime + m_FadeDownTime + m_StealthTime;
+    return m_FadeUpTime + m_StealthTime + m_FadeDownTime;
 }
 
 // cWeaponStealth::ShutDownObject()  (OG 0x0048dfe0, 0x30 bytes; PS2 0x00354e30, vtable slot 7) — run the
@@ -95,6 +101,33 @@ void cWeaponStealth::UseWeapon()
     m_i1a0 = 0;
     m_stolen = 0;
     m_fxA->StartSound();
+}
+
+// cWeaponStealth::DeactivateWeapon()  (OG 0x0048e090, 0x88 bytes) -- put the weapon to sleep, make its racer
+// visible again and stop both sounds. The racer is only tested for the first two stores.
+void cWeaponStealth::DeactivateWeapon()
+{
+    unsigned int *pf = &m_objControl;
+    unsigned int f = *pf;
+    if ((f & 8) != 8) {
+        f |= 8;
+        *pf = f;
+        if ((f & 8) == 0)
+            *pf = f | 0x2000000;
+    }
+    f = *pf;
+    if ((f & 2) != 2) {
+        f |= 2;
+        *pf = f;
+    }
+    cLegoWeapon::DeactivateWeapon();
+    if (m_target != 0) {
+        m_target->m_f70 = 0.0f;
+        m_target->m_i80 = 1;
+    }
+    m_target->m_flags &= ~0x80;
+    m_fxA->StopSound();
+    m_fxB->StopSound();
 }
 
 // cWeaponStealth::ProcessMessage(String24&, void*)  (OG 0x0048e3a0, 0xc0 bytes; PS2 0x00355320) — while
