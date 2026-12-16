@@ -9,6 +9,9 @@
 #include "MiniFigConstants.h"
 #include "PoolConstants.h"
 
+int cWeaponSlizer::m_ParticleTextureIndex = -1;   // 0x00548c80
+int cWeaponSlizer::m_PolygonTextureIndex = -1;    // 0x00548c84
+
 // The slizer disk's spawn descriptor (LR2.MAP).
 sInitWeaponSlizer DefaultLWSlizerInit = sInitLegoWeapon(sInitGeneralMobile(   // 0x00576490
     sInitCObject(2),
@@ -112,8 +115,8 @@ void cWeaponSlizer::ShutDownObject()
     m_sensor->ShutDownObject();
     FreeSounds();
     FreeTrailParticles();
-    if (g_SlizerTexture0 != -1) { gpRenderer->UnloadTexture(g_SlizerTexture0, 1); g_SlizerTexture0 = -1; }
-    if (g_SlizerTexture1 != -1) { gpRenderer->UnloadTexture(g_SlizerTexture1, 1); g_SlizerTexture1 = -1; }
+    if (m_ParticleTextureIndex != -1) { gpRenderer->UnloadTexture(m_ParticleTextureIndex, 1); m_ParticleTextureIndex = -1; }
+    if (m_PolygonTextureIndex != -1) { gpRenderer->UnloadTexture(m_PolygonTextureIndex, 1); m_PolygonTextureIndex = -1; }
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     delete m_sensor;
 }
@@ -520,7 +523,7 @@ void cWeaponSlizer::InitTrailParticles()
     t.b = 1.0f;
     t.c = 1.0f;
     t.d = 0;
-    d.tex = g_SlizerTexture0;
+    d.tex = m_ParticleTextureIndex;
     d.t = t;
 
     cParticle **p = m_trailParticles;

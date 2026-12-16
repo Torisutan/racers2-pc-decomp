@@ -9,12 +9,6 @@
 #ifndef WEAPONCORKSCREW_H
 #define WEAPONCORKSCREW_H
 
-// The two effect-time components (static floats); GetTotalWeaponEffectTime returns their sum.
-// Names/mapping inferred from the PS2 add order (m_CorkBuildTime + m_CorkFireTime); addresses are relocs.
-// Corrected 2026-11-30: the OG FLDs 0x0053365c first and PS2 m_CorkBuildTime = 4.5 / m_CorkFireTime = 0.0,
-// so 0x0053365c (4.5) is the build time (tools/reloc_target_check.py ID-CONFLICT, then PS2 data).
-#include "PoolConstants.h"   // g_corkBuildTime, g_corkFireTime (canonical declaration, rule 9)
-
 struct cCollisionObject;
 struct cSoundEffect;
 
@@ -47,6 +41,11 @@ struct sInitWeaponCorkScrew : sInitLegoWeapon {
 extern sInitWeaponCorkScrew DefaultLWCorkScrewInit;   // 0x00573fb0
 
 struct cWeaponCorkScrew : cLegoWeapon {
+    // The two effect-time components; GetTotalWeaponEffectTime returns their sum. LR2.MAP .rodata
+    // cWeaponCorkScrew::m_CorkBuildTime/m_CorkFireTime (PS2 4.5/0.0 == PC .rdata 0x0053365c/0x00533660).
+    // Were the free globals g_corkBuildTime/g_corkFireTime until 16.12.2026 (wrong names).
+    static const float m_CorkBuildTime;   // 0x0053365c
+    static const float m_CorkFireTime;    // 0x00533660
     // Secondary (cMobilePhysics) vtable 0x00533664 (slot 0 = 0x0042f210 IsMobile), slots 11/12 -> the
     // `@88@` thunks 0x004859e0 / 0x004859f0. A REAL pair: LR2.MAP attests BOTH
     // @88@UpdatePhysics__16cWeaponCorkScrewFv and @88@PreparePhysics__16cWeaponCorkScrewFv, and both

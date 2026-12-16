@@ -18,6 +18,9 @@
 #include "EffectsManager.h"   // cEffectsManager::corkFurrow
 #include "GameControl.h"      // gTheGameManager
 
+const float cWeaponCorkScrew::m_CorkBuildTime = 4.5f;   // 0x0053365c
+const float cWeaponCorkScrew::m_CorkFireTime = 0.0f;    // 0x00533660
+
 // Spins the drill tip about its long axis, 600 turns a minute.
 static sInitSpinner MyInitSpinnerCO(sInitCObject(0, String24("NoName"), String24(DAT_553888)),   // 0x00573a80
                                     Vector(0.0f, 0.0f, 1.0f), 600.0f, Vector(0.0f, 0.0f, 0.0f), 0.0f, 0.0f, 0.0f);
@@ -189,7 +192,7 @@ int cWeaponCorkScrew::GetObjectSize()
 // -- total on-screen time = build-up time + fire time. PS2 returns m_CorkBuildTime + m_CorkFireTime.
 float cWeaponCorkScrew::GetTotalWeaponEffectTime()
 {
-    return g_corkBuildTime + g_corkFireTime;
+    return m_CorkBuildTime + m_CorkFireTime;
 }
 
 #include "Maths.h"   // Vector::operator*=(const Matrix&) 0x004a4e00, Matrix

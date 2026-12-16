@@ -90,8 +90,6 @@ extern float gRepeatRoundBias;   // 0x005326f8
 extern float gRepeatWidthThreshold;   // 0x0052fb5c
 extern float gScrollSpeed;   // 0x005326d4
 extern const float gTextBoxDefaultCharTime;   // 0x00530a04
-extern float g_corkBuildTime;   // 0x0053365c
-extern float g_corkFireTime;   // 0x00533660
 // The three SHARED pool scalars: one .rdata object each, formerly carrying a role name per consumer
 // (see the note at the top of src/data/PoolConstants.cpp). Value+address naming, as g_half52f408
 // already did -- a role name here is a fiction, since the OG object is an anonymous compiler constant.

@@ -29,7 +29,6 @@ extern int vtSlizerSub58;   // 0x00533be4 (cObject sub-vtable @+0x58)
 
 // ShutDownObject callees (declared-only, reloc-masked): the renderer that unloads the two shared
 // slizer textures, and the cLegoWeapon base teardown (ICF-folded to 0x00451be0 -> cGeneralStatic::ShutDownObject).
-#include "IntConstants.h"   // g_SlizerTexture0, g_SlizerTexture1 (canonical declaration, rule 9)
 
 
 #include "RenderQuad.h"   // sRenderQuad
@@ -51,6 +50,12 @@ struct sInitWeaponSlizer : sInitLegoWeapon {
 extern sInitWeaponSlizer DefaultLWSlizerInit;   // 0x00576490
 
 struct cWeaponSlizer : cLegoWeapon {
+    // The shared trail textures, -1 = not loaded. LR2.MAP .sdata cWeaponSlizer::m_ParticleTextureIndex/
+    // m_PolygonTextureIndex (PS2 gp-0x742c/gp-0x7428): the PS2 InitTrailParticles reads only the particle one,
+    // as the PC's 0x0048c910 reads only 0x00548c80; ShutDownObject unloads them in the same order on both.
+    // Were the free globals g_SlizerTexture0/g_SlizerTexture1 until 16.12.2026 (wrong names).
+    static int m_ParticleTextureIndex;   // 0x00548c80
+    static int m_PolygonTextureIndex;    // 0x00548c84
     cWeaponSlizer(sInitWeaponSlizer *init);  // 0x0048b850 (ctor: base ctor + 64-record bank build + vtables)
     int  GetObjectSize();       // 0x0048b8c0 (PS2 cWeaponSlizer::GetObjectSize) -- return 0x2cb8
     // ===== OWN DATA MEMBERS (layout 02.12.2026, WeaponSlizer.cpp raw cleanup; names [inferred]) =====

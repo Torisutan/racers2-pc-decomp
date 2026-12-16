@@ -57,8 +57,6 @@ float gRepeatRoundBias = 0.49998998641967773f;   // 0x005326f8  (bits 0x3efffeb0
 float gRepeatWidthThreshold = 9.999999747378752e-05f;   // 0x0052fb5c  (bits 0x38d1b717)
 float gScrollSpeed = -0.125f;   // 0x005326d4  (bits 0xbe000000)
 const float gTextBoxDefaultCharTime = 0.10000000149011612f;   // 0x00530a04  (bits 0x3dcccccd)
-float g_corkBuildTime = 4.5f;   // 0x0053365c  (bits 0x40900000; PS2 m_CorkBuildTime = 4.5)
-float g_corkFireTime = 0.0f;   // 0x00533660  (bits 0x00000000; PS2 m_CorkFireTime = 0.0)
 // The three shared scalars -- one object each (see the collapse note at the top of this file).
 float g_half52f408 = 0.5f;   // 0x0052f408  (bits 0x3f000000)
 float g_one52f2d0 = 1.0f;    // 0x0052f2d0  (bits 0x3f800000)

@@ -10,8 +10,6 @@ extern int gNPCCount2;   // 0x543ccc
 extern int gNPCCount3;   // 0x543cf0
 extern int gNPCCount4;   // 0x543d34
 extern int gNPCCountDef;   // 0x543d38
-extern int g_SlizerTexture0;   // 0x00548c80
-extern int g_SlizerTexture1;   // 0x00548c84
 extern int g_frameStarted;   // 0x005499c0
 extern int g_reverbValue;   // 0x0054225c
 extern int g_scrollIconPropsCount;   // 0x005448c4
