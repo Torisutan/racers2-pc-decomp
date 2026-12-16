@@ -196,7 +196,8 @@ void cTextString::SetVisibility(int v)
 // A shared widechar scratch buffer the string-conversion overloads assemble into (0x00654e20).
 
 // The global localized-string table cTextString::SetText(int) resolves ids through.
-#include "StringTable.h"   // cStringTable [inferred] view + gStringTable (shared with BuilderCommon.h)
+#include "Localisation.h"   // cLocalisationStringsManager::GetString (0x004b78c0); the table is this
+                            // manager's own locMgr (+0x24948 = 0x00679b70)
 
 // cTextString::SetText(int,int,float) — OG FUN_004b3b10; PS2 cTextString::SetText @0x22ebd0. Resolve a string
 // id to widechar text via the global string table, then set it; id -1 sets an empty string.
@@ -208,16 +209,14 @@ void cTextString::SetText(int id, int flags, float f)
         return;
     }
     unsigned short *str;
-    if (gStringTable->GetString(id, str))
+    if (gOverlayManager.locMgr->GetString(id, str))
         SetText(str, flags, f);
 }
 
 // A second shared widechar scratch buffer the CatText overloads assemble into (0x00654c20).
 
-// The special-char manager whose icon codes CatText substitutes. The singleton POINTER at 0x00679b74 is a
-// cLegoSpecialCharManager; its base cSpecialCharManager methods sit at offset 0, so they are reached by
-// cast -- the idiom src/fonts/Fonts.cpp:46 uses for the same object.
-#include "LegoSpecialChars.h"   // g_legoSpecialCharMgr @0x00679b74 + (via SpecialChars.h) cSpecialCharManager
+// The special-char manager whose icon codes CatText substitutes is this manager's own specialMgr
+// (+0x2494c = 0x00679b74, set by RegisterSpecialCharManager(cSpecialCharManager*)).
 
 // TODO-1: the third shared widechar staging buffer, 0x00655020 -- the widechar CatText assembles the
 // concatenated result here. LR2.MAP exports no data symbol for it, so the name below is REPO-LOCAL
@@ -249,7 +248,7 @@ void cTextString::CatText(unsigned short *text, int flags)
     int limit = -1;
     if (specialCount != 0)
         limit = (int)specialIdx[0];
-    cSpecialCharManager *mgr = (cSpecialCharManager *)g_legoSpecialCharMgr;
+    cSpecialCharManager *mgr = gOverlayManager.specialMgr;
     unsigned short w = *p;
     while (w != 0) {
         if (i == limit) {
@@ -299,7 +298,7 @@ void cTextString::CatText(int id, int flags)
     if (id == -1)
         return;
     unsigned short *str;
-    if (gStringTable->GetString(id, str))
+    if (gOverlayManager.locMgr->GetString(id, str))
         CatText(str, flags);
 }
 
@@ -641,7 +640,7 @@ void cOverlayManager::UpdateTextStringLists(const cTextString *ts, int oldLayer,
 // ---- pooled constants + cross-TU views needed by cTextString::Render (0x004b3fd0) ----
 // Pooling is a BYTE issue: an inline `95.0f` immediate and a based-global load of the SAME value differ in
 // the strict skeleton, so every pool slot this body reads is referenced by its retail address, exactly as
-// g_half52f408 above already is. g_pt01_52f3bc / g_three52f440 / g_half52f408 / g_legoSpecialCharMgr are
+// g_half52f408 above already is. g_pt01_52f3bc / g_three52f440 / g_half52f408 / gOverlayManager.specialMgr are
 // EXISTING in-tree names (reused, not re-declared); the three below are UNNAMED pools -- the address-based
 // spelling is deliberate (LR2.MAP does not name a float pool slot), per the packet s5. The three floats
 // are declared in Overlay.h; the NULL-tested dword is gOverlayManager.field_24944 (0x00679b6c).
@@ -714,7 +713,7 @@ void cTextString::Render(cTextureBlends &blends)
 
     font     = this->font;
     colour   = *(int *)&this->colour;          // the 4-byte cBGRA moved as one dword
-    mgr      = (int)g_legoSpecialCharMgr;
+    mgr      = (int)gOverlayManager.specialMgr;
     xcur     = position.x;                     // x origin
     ycur     = position.y;                     // y origin
     p        = text;                           // the inline widechar string

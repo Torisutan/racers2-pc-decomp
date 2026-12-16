@@ -29,8 +29,9 @@ struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0
 #include "Minifigs.h"   // cLegoMiniFig spine (skeleton@+0x64, ChangeMiniFigMode)
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys/FreeMemory (DestroyLanguageStrings)
 #include "Localisation.h"   // cLocalisationStringsManager::LoadLocalisationFile (SetNewLanguage)
-// The localisation-strings manager singleton PTR (SetNewLanguage loads `mov ecx,[0x679b70]`).
-#include "StringTable.h"   // gStringTable @0x00679b70 (was the raw Ghidra name DAT_00679b70)
+// The localisation-strings manager SetNewLanguage loads (`mov ecx,[0x679b70]`) is gOverlayManager.locMgr
+// (+0x24948 of LR2.MAP gOverlayManager @0x00655228, 0x24950 B).
+#include "Overlay.h"
 // gTheGameManager singleton OBJECT @0x5543f8. Consumers cast it to whatever slice they need (LoadWorld.cpp
 // reads it as cSavePathBuilder; here it is a minimal names view). SetDefaultPlayerNames = 0x0040a3d0.
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
@@ -630,7 +631,7 @@ void cSecondaryManager::SetNewLanguage(int lang)
 {
     int handle = 0;
     if (m_frontEndLoaded == 0 || (handle = m_languageStrings[lang]) != 0) {
-        gStringTable->LoadLocalisationFile(lang, (void *)handle, 0x10);
+        gOverlayManager.locMgr->LoadLocalisationFile(lang, (void *)handle, 0x10);
         (&gTheGameManager)->SetDefaultPlayerNames();
     }
 }

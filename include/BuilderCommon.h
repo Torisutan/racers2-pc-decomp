@@ -23,8 +23,9 @@ struct cFont;
 #include "Overlay.h"
 #include "Object.h"   // cObject (m_poolA icon objects; m_objControl flag word)
 
-// String/text table view — GetString(id, &out) resolves a text id to its wide string (FUN_004b78c0).
-#include "StringTable.h"   // cStringTable [inferred] view + gStringTable (shared with Overlay.cpp)
+// The text-id -> wide-string table is cLocalisationStringsManager (GetString 0x004b78c0), reached as
+// gOverlayManager.locMgr (+0x24948 = 0x00679b70; LR2.MAP gOverlayManager 0x24950 B).
+#include "Localisation.h"
 
 extern float gScrollSpeed;                   // 0x005326d4
 extern float gRepeatWidthThreshold;          // 0x0052fb5c

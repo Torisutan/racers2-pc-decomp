@@ -6,15 +6,18 @@
 #include "FileName.h"     // sFileName (128-byte path value type; ctor 0x004a2320)
 #include "Maths.h"        // Vector (value class, 3 floats)
 #include "GameControl.h"  // cGameManager spine (this method is emitted into the Game Data.cpp .obj)
+#include "Overlay.h"      // gOverlayManager.specialMgr (+0x2494c = 0x00679b74)
 
 // sGameData::SetPlayerName(const sPlayerName& name, int i)  (OG 0x0040ad30, 0x30 bytes; PS2 0x00325xxx) —
-// copy the 20-byte name into the table slot @+0x04+i*0x14 (rep movsd), then, if the live name sink exists
-// (@0x679b74), forward the name to it.
+// copy the 20-byte name into the table slot @+0x04+i*0x14 (rep movsd), then, if a special-char manager is
+// registered (gOverlayManager.specialMgr, 0x00679b74), forward the name to it. PS2 0x00324cc4 loads
+// gOverlayManager+0x2494c and calls cLegoSpecialCharManager::SetPlayerName (0x0033eb30) on it unadjusted:
+// the registered manager is the cLegoSpecialCharManager, reached by a single-inheritance downcast.
 void sGameData::SetPlayerName(const sPlayerName &name, int i)
 {
     m_names[i] = name;
-    if (g_legoSpecialCharMgr != 0)
-        g_legoSpecialCharMgr->SetPlayerName(name, i);
+    if (gOverlayManager.specialMgr != 0)
+        ((cLegoSpecialCharManager *)gOverlayManager.specialMgr)->SetPlayerName(name, i);
 }
 
 // cGameManager::InitialiseInitRaceData()  (OG 0x0040ac30, 0xfe bytes; PS2 0x00324b60, 276 bytes) —

@@ -19,7 +19,7 @@ struct sGDName { unsigned short w[10]; };
 // with a method called "SetName"; BOTH names were wrong. It is the cLegoSpecialCharManager singleton and the
 // method is cLegoSpecialCharManager::SetPlayerName -- registering a player name IS registering a special-char
 // replacement string. Corrected 2026-07-31 against LR2.MAP; canonical declaration lives in SpecialChars.h.
-#include "LegoSpecialChars.h"   // cLegoSpecialCharManager + g_legoSpecialCharMgr @0x00679b74
+#include "LegoSpecialChars.h"   // cLegoSpecialCharManager (registered as gOverlayManager.specialMgr)
 
 #include "CarLockData.h"   // cTrackLockData + cCarLockData (Game Data.cpp; no includes of its own)
 

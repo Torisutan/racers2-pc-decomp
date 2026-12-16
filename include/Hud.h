@@ -276,9 +276,8 @@ struct cHUDManager : cObject {
 // STILL OPEN (narrower, and deliberately not guessed): what the returned record actually holds. Callers
 // disagree -- UpdateBonusTimer takes the first dword as a float scale, NPCText reads 8 bytes as a colour
 // pair. Hence sHUDPosition is left opaque and consumers cast at the call site.
-// TRANSITIONAL (split-variable 2026-12-04): storage is a cGameManager member; this extern stays only
-// for TUs still under another collaborator's claim. New code: gTheGameManager.<member>.
-extern cHUDManager *g_hudManager;     // 0x00554480  [name repo-local; type from the attested method]
+// 0x00554480 is gTheGameManager.m_hudMgr (+0x88): the stand-alone g_hudManager extern is gone
+// (split-variable debt closed 2026-12-16).
 // NO SECOND cHUDManager EXISTS. The line this replaces declared 0x00554478 as a second cHUDManager
 // (`g_bgHudManager`, "a DIFFERENT object of the same class (bonus-game HUDs)") -- that identity was
 // INVENTED and it is WRONG. Measured in the retail image: every one of the 8 callers of the attested

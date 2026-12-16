@@ -1,7 +1,9 @@
 // Fonts.cpp — cFont. PS2 twin Fonts.cpp / cFont. Backend base. See include/Fonts.h.
 
 #include "Fonts.h"
-#include "LegoSpecialChars.h"   // cLegoSpecialCharManager singleton @0x00679b74 (icon-width path)
+#include "SpecialChars.h"   // cSpecialCharManager (IsCharASpecialCharIcon / GetSpecialCharIconWidth)
+#include "Renderer.h"       // gpRenderer @0x00549dfc (LoadTexture)
+#include "Overlay.h"        // gOverlayManager.specialMgr (+0x2494c = 0x00679b74), the registered manager
 #include "MathsConstants.h"
 
 // cFont::GetCharacter(unsigned short, sOverlayProps&, float&)  (OG 0x004c3db0, 0x7a bytes; PS2 0x00230b90) —
@@ -40,8 +42,7 @@ int cFont::GetCharacterWidth(unsigned short *text, int &len, float &outWidth)
     }
     // The singleton is read ONCE into a local: the OG keeps it in ebx across both calls (`mov ecx,ebx`
     // twice) rather than re-loading the global.
-    // `this` sits at offset 0, so the base methods are reached by cast (the idiom LegoSpecialChars.h notes).
-    cSpecialCharManager *mgr = (cSpecialCharManager *)g_legoSpecialCharMgr;
+    cSpecialCharManager *mgr = gOverlayManager.specialMgr;
     if (mgr != 0) {
         if (mgr->IsCharASpecialCharIcon(text, len) != 0) {
             outWidth = mgr->GetSpecialCharIconWidth(text, len, this);

@@ -47,9 +47,8 @@ typedef char _chk_lsc_defs[(sizeof(sSCIconDef) == 0x1c && offsetof(sSCIconDef, t
                             sizeof(sSCStringDef) == 0x14 && offsetof(sSCStringDef, stringId) == 0x10) ? 1 : -1];
 typedef char _chk_lsc_manager[(sizeof(cLegoSpecialCharManager) == 0xa4 && offsetof(cLegoSpecialCharManager, m_iconData) == 0x9c) ? 1 : -1];
 
-// The singleton. TYPE is oracle-attested; the POINTER name is REPO-LOCAL (LR2.MAP exports no data symbol for
-// it). Consolidated here 2026-07-31 from include/GameData.h, which declared the same object as
-// `sGDNameSink* g_gdNameSink` -- a duplicate view under two wrong names.
-extern cLegoSpecialCharManager *g_legoSpecialCharMgr;   // 0x00679b74  [name repo-local, type attested]
+// The registered instance lives in gOverlayManager.specialMgr (+0x2494c = 0x00679b74, typed
+// cSpecialCharManager* by RegisterSpecialCharManager); the stand-alone g_legoSpecialCharMgr extern was
+// split-variable debt and is gone (16.12.2026).
 
 #endif // LR2_LEGOSPECIALCHARS_H

@@ -46,7 +46,7 @@ void operator delete(void *p);  // 0x004a41b0
 #include "GameControl.h"
 #include "SecondaryEffectsManager.h"
 #include "ScreenFades.h"
-// g_npcTextMgr @0x00554490 comes from NPCText.h (included above).
+// 0x00554490 (the NPC-text manager) is gTheGameManager.m_npcTextMgr (+0x98).
 
 #include "EventList.h"   // cEventList god-object spine (this TU owns the runtime methods)
 #include "SplineLinker.h"  // cSplineLinker (cObject base: m_objControl flag word)
@@ -279,7 +279,7 @@ int cEventList::ProcessStateYesNo(float dt)
             m_finish = 3;
             DeActivate();
         }
-        g_npcTextMgr->SetTimerSpeed(1.0f);
+        gTheGameManager.m_npcTextMgr->SetTimerSpeed(1.0f);
     }
     return 1;
 }
@@ -303,7 +303,7 @@ void cEventList::EnterYesNoState()
     cTriggerManager::Instance()->SetFFEffectEnabled(0);
     m_ffState = 0;
     SetSpeed(1.0f);
-    g_npcTextMgr->SetTimerSpeed(0);
+    gTheGameManager.m_npcTextMgr->SetTimerSpeed(0);
 }
 
 // cEventList::EnterSparkyMenuState()  (OG 0x004800f0, 0x49 bytes; PS2 0x2d8240) -- switch the list into the
@@ -317,7 +317,7 @@ void cEventList::EnterSparkyMenuState()
     cTriggerManager::Instance()->SetFFEffectEnabled(0);
     m_ffState = 0;
     SetSpeed(1.0f);
-    g_npcTextMgr->SetTimerSpeed(0);
+    gTheGameManager.m_npcTextMgr->SetTimerSpeed(0);
 }
 
 // cEventList::GetEventList(const char*)  (OG 0x0047f990, 0x6e bytes; PS2 0x2d76c0) -- static: scan the global
@@ -569,7 +569,7 @@ void cEventList::ProcessFastForward(float &dt)
     }
 }
 
-#include "Hud.h"         // cHUDManager::SetHUDArrowEnabled (0x004330c0) + g_hudManager @0x00554480
+#include "Hud.h"         // cHUDManager::SetHUDArrowEnabled (0x004330c0) (reached as gTheGameManager.m_hudMgr, +0x88)
 #include "LegoRacer.h"   // cLegoRacer::SetIgnoreControllerInputs (0x0044a550) + BeginCutScene (0x0044a4c0)
 
 // The two constants the cut-scene branch selects between, read from the image. THEY ARE SPELLED
@@ -598,7 +598,7 @@ void cEventList::Activate(cLegoRacer *racer, int a)
 {
     int jumpPoint = m_jumpPoint;
     if (jumpPoint != 0) {
-        g_foyerManager->ActivateJumpPointScript(jumpPoint);
+        gTheGameManager.m_foyerMgr->ActivateJumpPointScript(jumpPoint);
         return;
     }
     if (racer->m_i64 != 1)
@@ -622,7 +622,7 @@ void cEventList::Activate(cLegoRacer *racer, int a)
     m_viewportState = dir->GetViewportState(RaceData()->m_players[m_racer->m_playerSlot].m_viewport);
 
     if (m_cutScene != 0) {
-        g_hudManager->SetHUDArrowEnabled(racer, 0);
+        gTheGameManager.m_hudMgr->SetHUDArrowEnabled(racer, 0);
         float offset;
         if (a != 0)
             offset = g_negpt03333334_533338;
@@ -650,7 +650,7 @@ void cEventList::Activate(cLegoRacer *racer, int a)
     }
 
     gTheGameManager.m_menuMgr->FinishMenu(1);
-    g_npcTextMgr->RemoveNPCText();
+    gTheGameManager.m_npcTextMgr->RemoveNPCText();
     m_bAnyScriptActive = 1;
 
     if (m_control.sleepUpdate)
@@ -685,7 +685,7 @@ void cEventList::DeActivate()
 
     int viewport = RaceData()->m_players[m_racer->m_playerSlot].m_viewport;
     cCinematicDirector::Instance()->SetViewportState(viewport, m_viewportState);
-    g_npcTextMgr->RemoveNPCText();
+    gTheGameManager.m_npcTextMgr->RemoveNPCText();
     End();
 
     cSplineLinker **linker = m_linkers;
@@ -729,7 +729,7 @@ void cEventList::DeActivate()
         }
     }
 
-    g_hudManager->SetHUDArrowEnabled(m_racer, 1);
+    gTheGameManager.m_hudMgr->SetHUDArrowEnabled(m_racer, 1);
     cTriggerManager::Instance()->SetFFEffectEnabled(0);
     m_state = 0;
 
@@ -784,7 +784,7 @@ void OnFootHack(cLegoRacer *racer)
 
 #include "CinematicDirector.h"      // cCinematicDirector::Instance + SetViewportReplaySpeed
 #include "ScriptTriggerManager.h"   // cTriggerManager::Instance + SetFFSoundPitch (0x0047e7c0)
-#include "NPCText.h"                // g_npcTextMgr + cNPCTextManager::SetTimerSpeed
+#include "NPCText.h"                // cNPCTextManager::SetTimerSpeed (receiver gTheGameManager.m_npcTextMgr)
 #include "GameData.h"               // gpRaceData @0x0053e3c0
 #include "Foyer.h"                  // g_fadeHost @0x005544a0
 #include "ScreenFades.h"            // cEffectScreenFades (the fader's real class; m_speed @+0x14)
@@ -815,7 +815,7 @@ void cEventList::SetSpeed(float speed)
     for (int i = 0; i < m_numSounds; i++)
         m_sounds[i].emitter->SetPitch(speed);
     cTriggerManager::Instance()->SetFFSoundPitch(speed);
-    g_npcTextMgr->SetTimerSpeed(speed);
+    gTheGameManager.m_npcTextMgr->SetTimerSpeed(speed);
     int i2 = 0;
     do {
         m_linkers[i2]->SetVelocity(m_linkerSpeed[i2] * m_speed);

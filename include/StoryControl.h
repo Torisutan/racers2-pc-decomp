@@ -57,9 +57,8 @@ public:
 // Singletons AtJumpPointNotTeleporting drives (each a global pointer; calls emit masked relocs).
 struct cFoyerManager;   // fwd -- the real class @0x0055447c (include/Foyer.h owns it; forward-
                        // declared to avoid an include cycle, per the iter-33 rule)
-// TRANSITIONAL (split-variable 2026-12-04): storage is a cGameManager member; this extern stays only
-// for TUs still under another collaborator's claim. New code: gTheGameManager.<member>.
-extern cFoyerManager *g_foyerManager;   // 0x0055447c
+// 0x0055447c is gTheGameManager.m_foyerMgr (+0x84): the stand-alone g_foyerManager extern is gone
+// (split-variable debt closed 2026-12-16; last user was ScriptedEventList.cpp).
 #include "NPCText.h"   // cNPCTextManager -- the real class (StartNPCText 0x0045ffb0 /
                        // RemoveNPCText 0x00460050); the former cNPCTextManager view was a
                        // SECOND TYPE for the SAME NAME at 0x00554490, so it never linked.

@@ -13,22 +13,20 @@
 
 // forward declarations: only the pointer's storage is defined here, so an incomplete type suffices
 struct cCamera;
-struct cLocalisationStringsManager;
 struct cOcclusionDeterminer;
 struct cSoundInterface;
 struct cTriggerManager;
 struct header;
-#include "LegoSpecialChars.h"   // cLegoSpecialCharManager (was a local `struct sGDNameSink;` fwd decl)
 struct sScreenSize;
 
 cCamera *gCurrentCamera = 0;   // 0x00679ef0   (declared src\camera\Camera.cpp:70)
-cLocalisationStringsManager *gStringTable = 0;   // 0x00679b70   (declared include\StringTable.h:13)
 // 0x00679e34 is NOT defined here any more: src/collision/ScInterface.cpp already defines that object
 // as `ciCollisionSystem *pCollisionSystem`, so defining it a second time as `g_csmCollisionSys` gave the
 // standalone build TWO pointers for one OG global (removed 2026-07-30). Both linked, so the unresolved
 // count never flagged it. Before adding a definition here, check the address is not already defined
 // elsewhere -- `python tools/link_gaps.py --aliases` now reports duplicate definitions.
-cLegoSpecialCharManager *g_legoSpecialCharMgr = 0;   // 0x00679b74  (declared include/SpecialChars.h)
+// 0x00679b70 / 0x00679b74 are NOT defined here any more: they are gOverlayManager.locMgr / .specialMgr
+// (+0x24948 / +0x2494c of the 0x24950-byte LR2.MAP object @0x00655228), not stand-alone pointers.
 sScreenSize *g_screenSize = 0;   // 0x0065307c   (declared include\Camera.h:28)
 cSoundInterface *g_soundSystem = 0;   // 0x0065312c   (declared src\sound\SoundEngine.cpp:19)
 cTriggerManager *g_triggerManager = 0;   // 0x00572d08   (declared include\ScriptTriggerManager.h:50)

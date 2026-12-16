@@ -742,7 +742,7 @@ void cScrollingTextString::SetText(int textId, int arg, float f)
         m_textString->SetText(textId, 0, 0);
     } else {
         unsigned short *str;
-        if (gStringTable->GetString(textId, str) == 0)
+        if (gOverlayManager.locMgr->GetString(textId, str) == 0)
             return;
         RepeatString(str, arg, f);
     }
