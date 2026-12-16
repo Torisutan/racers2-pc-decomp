@@ -2,11 +2,11 @@
 
 #include "Sparkles.h"
 #include "MathsConstants.h"
+#include "StringConstants.h"
 
 // The sparkle particle texture, homed in src/data/StringConstants.cpp. This file used to pass
 // "...common\\textures\\sparkle.tga", which occurs 0 times in the whole image: the OG pushes 0x00547a74 at
 // 0x0047a9f1, i.e. it loads star.tga. The class therefore draws the star sprite, not a sparkle one.
-extern char g_star547a74[];   // 0x00547a74  "game data\common\effects\common\textures\star.tga"
 
 // cEffectSparkles::Initialise()  (OG 0x0047a9e0, vtable slot 0; PS2 cEffectSparkles::Initialise) -- load the
 // sparkle particle texture and clear the live count.

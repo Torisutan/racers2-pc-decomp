@@ -2,20 +2,17 @@
 
 #include "DustPuffs.h"
 #include "MathsConstants.h"
+#include "StringConstants.h"
 
 // The dust smoke texture, homed in src/data/StringConstants.cpp. This file used to pass
 // "game_data/common/textures/Smoke", which occurs 0 times in the whole image; the OG pushes 0x005473dc at
 // 0x00470783 and so opens Smoke\smoke001.tga. Repo-local name, like every pooled literal here.
-extern char g_smoke001_5473dc[];   // 0x005473dc  "game data\common\textures\Smoke\smoke001.tga"
 
 // The three Fatal() arguments of Initialise() are pooled literals too, homed in
 // src/data/StringConstants.cpp. Our format string and our __FILE__ literal were BOTH wrong: the
 // single-backslash spelling drops every backslash under MSVC 6.0 (C4129), so the file used to pass
 // "C:DevLego Racers 2Game CodeEffectsDust Puffs.cpp", which occurs 0 times in the whole image, while
 // the image holds "C:\Dev\Lego Racers 2\Game Code\Effects\Dust Puffs.cpp" exactly once at 0x00547434.
-extern char g_fatalFmt54740c[];   // 0x0054740c  "Line : %d\nFile : \"%s\"\nERROR : \"%s\"\n\n"
-extern char g_dustPuffsPath547434[];   // 0x00547434  the __FILE__ literal of this TU
-extern char g_alreadyInitialised54746c[];   // 0x0054746c  the message arg
 
 // OG 0x00470710; PS2 __ct__16cEffectDustPuffsFv 0x002ffef0.
 // The two ring cursors and unloaded texture are member initializers.

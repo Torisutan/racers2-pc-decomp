@@ -335,8 +335,6 @@ int cEffectFlameTrails::IsFlameVertical(Vector d)
 // pointer alias, inline reference helper, backends sp5/rtm/pack/pack5, flags /Og- and /O1) is documented as
 // EXHAUSTED on the sibling's identical x87 store-forwarding floor and was NOT re-run.
 // NOT blessed (below 100%).
-extern float g_pt01_52f3bc;   // 0x0052f3bc  (= 0.01f)  (one definition: src/data/PoolConstants.cpp)
-extern float g_pt4_532f30;    // 0x00532f30  (= 0.4f)   (one definition: src/data/PoolConstants.cpp)
 
 void cEffectFlameTrails::UpdateFlamePoint(Vector &dir, sFlameTrail *tr)
 {

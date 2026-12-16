@@ -21,10 +21,9 @@
 
 // cControlInterface::Initialise  (FUN_004b7c50) -- non-virtual, __thiscall(this, uint, uint).
 #include "ControlInterface.h"   // cControlInterface spine (this TU calls Initialise)
+#include "GameControl.h"
+#include "MobilePhysics.h"
 
-extern cRenderer         *gpRenderer;          // 0x00549dfc
-extern cControlInterface *g_controlInterface;  // 0x0054a330
-extern unsigned int       g_physicsFPS;        // 0x00579140  (cAtomPhysics::PhysicsFPS)
 
 
 // InitialiseEngine()  (OG FUN_004f6310) -- bring up renderer, render device, then the control
@@ -35,6 +34,6 @@ int InitialiseEngine()
         return 0;
     if (g_inputManager->Initialise() == 0)
         return 0;
-    g_controlInterface->Initialise(g_physicsFPS, cApplication::GetApp()->GetInputPhysicsTicks());
+    g_controlInterface->Initialise(cAtomPhysics::PhysicsFPS, cApplication::GetApp()->GetInputPhysicsTicks());
     return 1;
 }

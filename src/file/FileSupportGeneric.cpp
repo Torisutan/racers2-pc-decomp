@@ -18,6 +18,8 @@
 #include "File.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory (archive transfer buffer)
 #include "MathsConstants.h"
+#include "FileSupportGeneric.h"
+#include "StringConstants.h"
 
 // CRT string helpers, used as MSVC intrinsics so the compiler inlines them
 // (memset -> rep stosd, strcpy -> repne scasb + rep movs) exactly as the OG does.
@@ -73,7 +75,6 @@ sDirectoryName::sDirectoryName(const char *s)
 // at 0x004283c5, 0x0042842c, 0x0042943b, 0x00429497, 0x0049b624, 0x0049b680, 0x0049b7b7,
 // 0x0049b81e and 0x004a24a9, the last one inside THIS very function (FUN_004a2480). Homed in
 // src/data/StringConstants.cpp so the text is defined once instead of per TU.
-extern char g_backslash53f9d0[];   // 0x0053f9d0
 
 // sDirectoryName::GetFileName  (OG FUN_004a2480, 0x004a2480, 0x7a bytes)
 // Build a full path in `out`: the directory `path`, a '\\' separator, then the file `name`.
@@ -87,7 +88,6 @@ void sDirectoryName::GetFileName(sFileName &out, const char *name)
 // Third catalog-name pointer: a file-scope global char* (OG 0x005498ec) holding "COMPRESS.INF".
 // (The other two names are inline literals; only this one comes from a global — matching the PS2
 // data symbol gCompressInfName.)
-extern char *gCompressInfName;
 // DEFINED HERE because LR2.MAP attests the owner: `gCompressInfName (object,global) found in File
 // Support Generic.cpp`, `.sdata` 4 bytes. The image value at 0x005498ec is 0x005498f0 and the bytes
 // there are the ASCII "Compress.Inf" -- so the real spelling is MIXED CASE, not the all-caps guess
@@ -378,7 +378,6 @@ extern "C" void Fatal(const char *fmt, ...);
 
 // File-scope name scratch (OG DAT_00578908): RegisterFileForReading copies the incoming name here
 // (inline strcpy) before building the sDirectoryName lookup key. True symbol name unrecovered.
-extern char DAT_00578908[128];
 
 // On-disk catalog record written to FileList.Inf: a 128-byte directory-name followed by the file's
 // archive offset and size (0x88 bytes total). Layout confirmed from the RegisterFileForReading /

@@ -22,10 +22,10 @@
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "ExplosionManager.h"
 
 // cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
 // needs to exist so MSVC emits the reloc'd vtable store.
-extern int vt_cExplosionRenderer;
 // cExplosionBlastRing vtable (PC 0x00532e98).
 
 
@@ -93,7 +93,6 @@ cExplosionManager::cExplosionManager()
 // attested by a DONE row. Pools 3 and 6 are the MEASURED-IMPOSSIBLE pair -- their two vtables are
 // byte-identical in all six slots because every slot is an ICF fold hub, so NO class name may be
 // attached to either (evidence-00473250 section 9, TODO T1).
-extern int vt_cExplPool3;           // 0x00532d98  pool 3  Sparks|CampFire, UNRESOLVED [TODO T1]
 
 // Pools 0/1/5/6: the shared base ctor is called OUT OF LINE and the element's own vptr is stored
 // after it -- precisely what a derived ctor with a class-body body emits, and what the bytes show
@@ -539,7 +538,6 @@ cExplosionBlastRing::cExplosionBlastRing()
 // 0x00579140 is cAtomPhysics::PhysicsFPS. src/engine/InitEngine.cpp declares that address
 // `unsigned int`; the OG converts it here with a plain `fild` (a SIGNED load), so the USE in this
 // function is signed and it is declared `int` locally. Flagged rather than silently unified.
-extern int   g_physicsFPS_579140;
 
 // cExplosionManager::InitiateScreenFlash(unsigned, const Vector*, float, float)
 // (OG 0x00474120, 0x4e) -- claim the screen-flash slot from the pool at +0x5c and arm it.
@@ -561,7 +559,7 @@ void cExplosionManager::InitiateScreenFlash(cBGRA colour, const Vector *at, floa
     cExplosionScreenFlash *sf = (cExplosionScreenFlash *)AddToList(pool);
     if (sf == 0)
         sf = (cExplosionScreenFlash *)ExplosionElement(pool, 0);
-    sf->Init4730e0(colour, 1.0f, 1.0f / (g_physicsFPS_579140 * in), at, out);
+    sf->Init4730e0(colour, 1.0f, 1.0f / (cAtomPhysics::PhysicsFPS * in), at, out);
 }
 
 // cExplosionManager::InitiateBlastRing(const Vector&, float, float, float, float, cBGRA, cBGRA,
@@ -580,7 +578,7 @@ void cExplosionManager::InitiateBlastRing(const Vector &pos, float scale, float 
     cExplosionBlastRing *ring =
         (cExplosionBlastRing *)AddToList(&m_blastRings);
     if (ring != 0)
-        ring->Initiate(pos, scale * 50.0f, radius, g_physicsFPS_579140 * speed, delay,
+        ring->Initiate(pos, scale * 50.0f, radius, cAtomPhysics::PhysicsFPS * speed, delay,
                        60.0f, 0x10, m_ringTex, inner, outer, axis);
 }
 
@@ -603,7 +601,7 @@ void cExplosionManager::InitiateHotFragments(const Vector &pos, float scale, flo
     cExplosionHotFragments *hf =
         (cExplosionHotFragments *)AddToList(&m_hotFragments);
     if (hf != 0)
-        hf->Init4718d0(pos, scale * 0.15f, g_physicsFPS_579140 * speed,
+        hf->Init4718d0(pos, scale * 0.15f, cAtomPhysics::PhysicsFPS * speed,
                        m_texSnowflake, count, colour, life);
 }
 

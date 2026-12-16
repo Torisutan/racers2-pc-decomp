@@ -329,7 +329,12 @@ def check_src(job):
     res = []
     for r in rows:
         hits, variant = [], None
-        for v, coff in objs:
+        # 16.12.2026: the row's OWN pinned (backend, flags) first. Stopping at the first variant with any hit
+        # resolved cExplosionSmokingDebris::ctor (0x00473be0, pinned /Ob2) to the byte-identical
+        # cExplosionRenderer ctor of the non-/Ob2 variant, where the debris ctor is not inlined and so is
+        # no candidate at all -> a false ID-CONFLICT on ??_7cExplosionRenderer once that vtable got a claim.
+        own = (r.get("backend"), r.get("flags"))
+        for v, coff in sorted(objs, key=lambda o: tuple(o[0]) != own):
             if coff is None:
                 continue
             hits = resolve(coff, r["pc"], r["size"] or 0)

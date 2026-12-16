@@ -32,7 +32,6 @@ void operator delete(void *p);  // 0x004a41b0
 
 // Front-end / feedback manager singletons touched by the state-entry helpers. All declared-only (masked calls).
 #include "Secondaries.h"   // cSecondaryManager spine (m_state@+0x58, StartMenu, IsYesNo..., GetLastYesNo...)
-extern cSecondaryManager *g_secondaryManager;                        // 0x00554470
 #include "ScriptTriggerManager.h"   // canonical cTriggerManager (Instance / SetFFEffectEnabled + ShutDownObject)
 #include "NPCText.h"   // cNPCTextManager spine (SetTimerSpeed = FUN_0045fad0)
 // The screen-fade host @0x005544a0. This TU used to model it as its own pair of types --
@@ -58,6 +57,8 @@ extern cSecondaryManager *g_secondaryManager;                        // 0x005544
 #include "Skeleton.h"        // cSkeleton (cObject chain: m_objControl; m_animMaster @+0x1e4)
 #include "Minifigs.h"        // cLegoMiniFig::skeleton
 #include "LegoNormalRacer.h" // cLegoNormalRacer::m_miniFig @+0x1f4
+#include "PoolConstants.h"
+#include "MenuCtor.h"
 
 // The PAL link map places the loaded-list registry and parser state in Scripted Event List.cpp.
 cEventList *cEventList::m_pListsLoaded[64];
@@ -232,7 +233,7 @@ void cEventList::UpdateActors(float dt)
 int cEventList::ProcessStateSparkyMenu(float dt)
 {
     UpdateActors(dt);
-    int menuState = g_secondaryManager->m_state;
+    int menuState = gTheGameManager.m_secondaryMgr->m_state;
     if (menuState != 2 && menuState != 3 && menuState != 4)
         m_state = 2;
     return 1;
@@ -269,7 +270,7 @@ int cEventList::UpdateObject(float dt)
 int cEventList::ProcessStateYesNo(float dt)
 {
     UpdateActors(dt);
-    cSecondaryManager *mgr = g_secondaryManager;   // OG caches the singleton in a callee-saved reg across both calls
+    cSecondaryManager *mgr = gTheGameManager.m_secondaryMgr;   // OG caches the singleton in a callee-saved reg across both calls
     if (mgr->IsYesNoSubMenuActive() == 0) {
         if (mgr->GetLastYesNoSubMenuResult() != 0) {
             m_state = 2;
@@ -293,7 +294,7 @@ void cEventList::EnterYesNoState()
     float pt[2];
     pt[0] = 0.5f;
     pt[1] = 0.65f;
-    g_secondaryManager->StartYesNoSubMenu(pt, 0, -1, -1, -1, -1);
+    gTheGameManager.m_secondaryMgr->StartYesNoSubMenu(pt, 0, -1, -1, -1, -1);
     m_state = 3;
     m_yesNo[3] = 0;
     m_yesNo[2] = 0;
@@ -311,7 +312,7 @@ void cEventList::EnterYesNoState()
 // timer.
 void cEventList::EnterSparkyMenuState()
 {
-    g_secondaryManager->StartMenu(0x2d);
+    gTheGameManager.m_secondaryMgr->StartMenu(0x2d);
     m_state = 4;
     cTriggerManager::Instance()->SetFFEffectEnabled(0);
     m_ffState = 0;
@@ -486,7 +487,7 @@ void cEventList::FlushPositionEvents()
         }
         if (m_skipEnabled != 0) {
             unsigned int buttons =
-                g_secondaryManager->m_controls->ReadButtons() & 0x202;
+                gTheGameManager.m_secondaryMgr->m_controls->ReadButtons() & 0x202;
             if (buttons == 0) {
                 if (m_skipArmed == 0)
                     m_skipArmed = 1;
@@ -510,10 +511,6 @@ void cEventList::FlushPositionEvents()
 // engages, 1.25f the ramp length, 3.0f the top speed multiplier. They are REAL GLOBALS, not compiler
 // pool entries -- the OG computes `3.0f - 1.0f` at RUNTIME (`fld [0x5332e4]; fsub [0x52f2d0]`) instead
 // of folding it to 2.0f, which it could only fail to do if both operands are separate named objects.
-extern float g_one52f2d0;      // 0x0052f2d0 (= 1.0f)   the shared 1.0 this TU's ramp is anchored on
-extern float g_pt25_5332dc;    // 0x005332dc (= 0.25f)  hold time before FF engages
-extern float g_1pt25_5332e0;   // 0x005332e0 (= 1.25f)  ramp length
-extern float g_3_5332e4;    // 0x005332e4 (= 3.0f)   top speed multiplier
 
 // cEventList::ProcessFastForward(float&)  (OG 0x0047fe60, 0x122 bytes; PS2 0x002d7f00) — the press-and-hold
 // fast-forward state machine, driven off bit 0 of the secondary controls. Three states at +0xa10 with a
@@ -526,7 +523,7 @@ extern float g_3_5332e4;    // 0x005332e4 (= 3.0f)   top speed multiplier
 //                 which is applied BOTH to the caller's delta (by reference) and to the list's own speed.
 void cEventList::ProcessFastForward(float &dt)
 {
-    int held = g_secondaryManager->m_controls->ReadButtons() & 1;
+    int held = gTheGameManager.m_secondaryMgr->m_controls->ReadButtons() & 1;
 
     switch (m_ffState) {
     case 0:
@@ -579,16 +576,12 @@ void cEventList::ProcessFastForward(float &dt)
 // ASYMMETRICALLY IN THE OG AND THAT IS SOURCE, NOT NOISE: 0x00533338 is ALREADY NEGATIVE in memory and is
 // loaded straight (`fld`), while 0x005332d8 holds +0.5f and is NEGATED AT RUNTIME (`fld` + `FCHS`) -- so
 // that arm's source writes `-k`.
-extern float g_negpt03333334_533338;   // 0x00533338 (= 0xbd088889, about -0.0333)
-extern float g_pt5_5332d8;        // 0x005332d8 (= 0.5f), used NEGATED
 
 // "A scripted event list is active" is cEventList::m_bAnyScriptActive (class static, EventList.h; LR2.MAP name).
 
 // The menu manager singleton control returns to. [inferred] and .cpp-LOCAL: there is NO Menu.h in the
 // tree -- src/menu/Menu.cpp carries FinishMenu as its own local view -- so a positional view here claims
 // no layout the oracle has not given us.
-struct cMenuFinish { void FinishMenu(int a); };   // 0x0041de70
-extern cMenuFinish *g_menuMgr5544a8;              // 0x005544a8
 
 
 // cEventList::Activate(cLegoRacer*, int)  (OG 0x0047fa00, 0x16f bytes; PS2 0x002d7750) — bind a loaded
@@ -656,7 +649,7 @@ void cEventList::Activate(cLegoRacer *racer, int a)
         }
     }
 
-    g_menuMgr5544a8->FinishMenu(1);
+    gTheGameManager.m_menuMgr->FinishMenu(1);
     g_npcTextMgr->RemoveNPCText();
     m_bAnyScriptActive = 1;
 

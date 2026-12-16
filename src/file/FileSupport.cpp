@@ -10,9 +10,9 @@
 #include "FMemcpy.h"   // fmemcpy -- the block copy
 #include "File.h"
 #include "MemorySystem.h"
+#include "FileSupportGeneric.h"
 
 // File Support Generic.cpp data symbol -> "COMPRESS.INF" (declared extern in File.cpp too).
-extern char *gCompressInfName;
 // File-service state getter (returns the constant 3); true name unrecovered (see File.cpp). TODO.
 extern int FUN_0049ada0(void);
 

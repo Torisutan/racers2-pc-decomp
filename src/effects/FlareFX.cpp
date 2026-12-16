@@ -7,6 +7,8 @@
 #include "RenderObject.h" // cRenderObject::m_orientation (+0x8c) / m_position (+0x9c)
 #include "Random.h"     // cRandomWrapper -- the flare rotation seed draws from full stream a1 (@+0x14)
 #include "MathsConstants.h"
+#include "PoolConstants.h"
+#include "StringConstants.h"
 
 // The three flare textures, homed in src/data/StringConstants.cpp. The case -> texture mapping was READ
 // off the OG switch at 0x004770d0 rather than derived from our source: `sub eax,0 / jz 0x0047712e` is
@@ -14,9 +16,6 @@
 // +0x180c), and the fallthrough is case 2 (push 0x0054779c, +0x1810) -- the store offsets already matched
 // our three cases, so only the texts change. The texts this file passed for cases 1 and 2
 // ("Game Data/Common/Effects/Common/flare1" and ".../flare2") occur 0 times in the whole image.
-extern char g_bhFlare547734[];    // 0x00547734  "game data\common\textures\bh_flare.tga"
-extern char g_lightFlare54775c[]; // 0x0054775c  "Game Data\Common\Effects\Common\Textures\flares\light_flare.tga"
-extern char g_floatyFlare54779c[]; // 0x0054779c  "Game Data\Common\Effects\Common\Textures\flares\floaty_flare.tga"
 
 // cEffectFlares::Initialise()  (OG 0x00476f30, vtable slot 0; PS2 cEffectFlares::Initialise) -- stop the 3
 // flare channels, clear the two housekeeping fields, then clear the particle handle (+0) and +4 field of all
@@ -178,15 +177,11 @@ int cEffectFlares::StartFlare(sInitFlare &init)
 }
 
 #include "Renderer.h"        // cRenderer spine + sRenderContext (device @+0x7c) + GetZOrder
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 
 // The three .rdata constants the alpha computation reads. **They must be EXTERNS, not literals: the
 // OG computes `256.0f / (PI + PI)` AT RUNTIME (`fld` / `fadd st,st` / `fdivr`), which literals would
 // let MSVC constant-fold away -- the 28c block-constant-folding lever, measured here at +25.6.**
-extern float g_3pt14159274_532f54;      // 0x00532f54 (= 3.14159274f)
-extern float g_256_532f60;    // 0x00532f60 (= 256.0f)
-extern float g_half52f408;    // 0x0052f408 (= 0.5f)
 
 // cEffectFlares::Render()  (OG 0x00476ff0, 0xde = 75 insns, no padding -- the row's size was flagged
 // UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting).
