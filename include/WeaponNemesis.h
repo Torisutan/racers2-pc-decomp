@@ -12,10 +12,6 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — ShutDownObject stops 4 sounds
 #include "SoundEffect.h"   // cSoundEffect -- the four handles @+0x4598 (PAL cPS2SoundEffect slots)
 
-extern float m_FadeTime;   // 0x53383c
-extern float m_GrowTime;   // 0x533838
-extern float m_ReleaseTime;   // 0x533834
-
 // **`cWeaponNemesis : cLegoWeapon`, attested 2026-08-07 from .rdata.** Primary vtable 0x00533898, anchored
 // by slot 20 = 0x00486c30 = cWeaponNemesis::GetObjectSize (byte-matched); slot 4 = 0x00486c60, slot 6 =
 // 0x004878b0, slot 7 = 0x00487690, slot 12 = 0x004882e0 all already rowed to this class. Secondary vtable
@@ -26,6 +22,11 @@ struct cWeaponNemesis : cLegoWeapon {
     // occupies PRIMARY slot 9). UpdatePhysics is NOT overridden: primary slot 8 = 0x004bcf10 and secondary
     // slot 11 = 0x00433480 are both INHERITED. Thunk occurs ONCE in .rdata -> unambiguous.
     virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x00488890
+    // The effect phases. LR2.MAP .rodata order m_GrowTime, m_ReleaseTime, m_FadeTime (PS2 0x0038b6c8/d0/d8 =
+    // 2.0/6.0/3.0) == PC .rdata 0x00533834/38/3c = 2.0/6.0/3.0. (Grow/Release were swapped before 16.12.2026.)
+    static const float m_GrowTime;      // 0x00533834
+    static const float m_ReleaseTime;   // 0x00533838
+    static const float m_FadeTime;      // 0x0053383c
     cWeaponNemesis(sInitLegoWeapon *init);   // 0x00486b90 (PS2 0x002ddf10)
     // 0x00486c60 (PS2 cWeaponNemesis::InitialiseObject() 0x002de080). Overrides cLegoWeapon's
     // slot 4 -- the pointer dword at .rdata 0x005338a8 (vtable base 0x00533898 + 0x10) is the ONLY

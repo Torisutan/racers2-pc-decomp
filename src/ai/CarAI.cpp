@@ -5,7 +5,7 @@
 #include "Maths.h"      // Vector, Quaternion::CreateLineOfSightOri
 #include "Random.h"     // cRandomWrapper::GetRandomWrapper (UseNemesis inlines its LCG)
 #include "PoolConstants.h"   // pooled float constants
-#include "WeaponNemesis.h"   // cWeaponNemesis::m_GrowTime @0x00533838 (its compiland header, rule 9)
+#include "WeaponNemesis.h"   // cWeaponNemesis::m_ReleaseTime @0x00533838 (its compiland header, rule 9)
 #include "IntConstants.h"    // DAT_005320b4 (0.1f stored by its bit pattern)
 #include "MobilePhysics.h"   // cAtomPhysics::m_owner in the UseStealth target-state walk
 #include "LegoCar.h"    // cLegoCar -- the driven mobile (racer back-link @+0x1bc, MrHatesHatesYouAll)
@@ -432,16 +432,13 @@ void cCarAIObject::UseBloodhound(int use)
 // cCarAIObject::UseNemesis(int)  (OG 0x004590b0, 0xa2 bytes; PS2 0x280aa0 UseNemesis__12cCarAIObjectFi)
 // Arm the nemesis weapon when the AI holds one (+0x308): set bit 3 of the flag byte @+0x5d, then schedule
 // the release time into +0x2e4. With `fire` clear that is a flat 0.1f; otherwise it is
-// (m_GrowTime - 1.0f) + v*4.0f, where v is a random value in [-range, +range] and range = 1.0f - (+0x24c).
+// (m_ReleaseTime - 1.0f) + v*4.0f, where v is a random value in [-range, +range] and range = 1.0f - (+0x24c).
 // BODY-CONFIRMED vs the PS2 twin, which also shows what the PC INLINES: the twin calls
 // rand__11cRandqfloatFv, while the PC expands the LCG in place -- state = mult*state + inc, then the
 // mantissa trick (mask & state) | bias reinterpreted as a float in [1,2). Reproduced with the same
 // unsigned-int indexing + union idiom Random.h prescribes and cScriptActor::SetNextExpression already uses.
 // The 0.1f store is an INTEGER move of the bit pattern (IntConstants' DAT_005320b4), matching the OG.
-// CONSTANT NOTE: the OG loads 0x00533838, which is cWeaponNemesis::m_GrowTime. The PS2 twin renders that
-// operand as m_ReleaseTime, but the PC mapping is PINNED BY A BYTE-MATCH -- cWeaponNemesis::
-// GetTotalWeaponEffectTime (0x00486c40, DONE) is `m_FadeTime + m_GrowTime + m_ReleaseTime` and its OG
-// encoding loads 0x53383c, 0x533838, 0x533834 in that order. So m_GrowTime it is; the twin differs.
+// The OG loads 0x00533838 = cWeaponNemesis::m_ReleaseTime (6.0), as the PS2 twin says (mapping in WeaponNemesis.h).
 void cCarAIObject::UseNemesis(int fire)
 {
     if (m_heldWeapon != 0) {
@@ -461,7 +458,7 @@ void cCarAIObject::UseNemesis(int fire)
             bits.u = (stream->m_mask & s) | stream->m_biasBits;
             v = (bits.f - 1.0f) * (hi - v) + v;
         }
-        m_weaponTimer = v * 4.0f + (m_GrowTime - 1.0f);
+        m_weaponTimer = v * 4.0f + (cWeaponNemesis::m_ReleaseTime - 1.0f);
     }
 }
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon + g_weaponsManager @0x005544a4

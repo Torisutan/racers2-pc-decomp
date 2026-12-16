@@ -15,8 +15,6 @@ struct cLegoRacer;
 // ShutDownObject callees (declared-only, reloc-masked): render-obj un-shadow + the renderer texture unload.
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)   // 0x004aa260 cRenderObject::SetShadowable
 
-extern float m_LaunchTime;   // 0x53356c
-
 #include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
 #include "BGRA.h"
@@ -27,6 +25,8 @@ extern sInitLegoWeapon DefaultLWBloodhoundInit;   // 0x00573580
 
 struct cWeaponBloodhound : cLegoWeapon {
     static const cBGRA m_EngineColour;    // 0x005737b4
+    // LR2.MAP: .rodata cWeaponBloodhound::m_LaunchTime (PS2 0x0038c038); PC .rdata.
+    static const float m_LaunchTime;      // 0x0053356c
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x4f0 (GetObjectSize). Offsets read off the PC bodies
     // (== PS2 twins); names [inferred]. The gaps are not touched by any reconstructed body yet.
     char        _pad194[0x1e8 - 0x194];   // +0x194

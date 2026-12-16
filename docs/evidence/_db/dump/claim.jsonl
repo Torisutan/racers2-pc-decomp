@@ -1,1 +1,8 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:PoolConstants.h", "lead", "dup-decl-weapon-statics", "2026-12-16T14:32:58", "2026-12-16T17:02:58"]
+["hdr:WeaponBloodhound.h", "lead", "dup-decl-weapon-statics", "2026-12-16T14:32:34", "2026-12-16T17:02:34"]
+["hdr:WeaponNemesis.h", "lead", "dup-decl-weapon-statics", "2026-12-16T14:32:42", "2026-12-16T17:02:42"]
+["src/ai/CarAI.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:32:49", "2026-12-16T17:02:49"]
+["src/data/PoolConstants.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:32:54", "2026-12-16T17:02:54"]
+["src/weapons/WeaponBloodhound.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:32:38", "2026-12-16T17:02:38"]
+["src/weapons/WeaponNemesis.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:32:46", "2026-12-16T17:02:46"]

@@ -14,9 +14,10 @@
 #include "PoolConstants.h"
 
 // Launch: the hound rises at m_LaunchSpeed and slows to a stop over m_LaunchTime. Names [inferred].
+const float cWeaponBloodhound::m_LaunchTime = 1.2f;                     // 0x0053356c
 static const float m_LaunchSpeed = 4.5f;                                // 0x00533570
-static const float m_LaunchDeceleration = -(m_LaunchSpeed / m_LaunchTime);   // 0x00573228
-static const float m_EngineSoundDelay = m_LaunchTime - 1.0f;            // 0x00573790
+static const float m_LaunchDeceleration = -(m_LaunchSpeed / cWeaponBloodhound::m_LaunchTime);   // 0x00573228
+static const float m_EngineSoundDelay = cWeaponBloodhound::m_LaunchTime - 1.0f;            // 0x00573790
 // cWeaponBloodhound::m_FlareOffset in LR2.MAP.
 static const Vector m_FlareOffset(0.0f, 0.3f, -2.2f);                  // 0x005736f8
 const cBGRA cWeaponBloodhound::m_EngineColour = 0xfff88328;            // 0x005737b4  orange

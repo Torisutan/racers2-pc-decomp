@@ -12,6 +12,9 @@
 const float NemesisReach = 30.0f;                    // 0x00533830
 static float NemesisReachScale = 1.0f / NemesisReach;   // 0x005753f8
 static float NemesisSliceAngle = (PI + PI) * 0.0625f;   // 0x00575260
+const float cWeaponNemesis::m_GrowTime = 2.0f;      // 0x00533834
+const float cWeaponNemesis::m_ReleaseTime = 6.0f;   // 0x00533838
+const float cWeaponNemesis::m_FadeTime = 3.0f;      // 0x0053383c
 
 // cWeaponNemesis::GetObjectSize()  (OG 0x00486c30; PS2 cWeaponNemesis::GetObjectSize) -- the object size.
 int cWeaponNemesis::GetObjectSize()
@@ -20,10 +23,11 @@ int cWeaponNemesis::GetObjectSize()
 }
 
 // cWeaponNemesis::GetTotalWeaponEffectTime()  (OG 0x00486c40; PS2 cWeaponNemesis::GetTotalWeaponEffectTime) -- sum of the effect-time
-// components (3 static floats). Names from SLES; addresses are relocs (masked).
+// components (3 static floats). Operand order from the PS2 twin (computes Grow+Release, then +Fade);
+// VC6 loads a `+` chain right to left, matching the OG Fade(0x53383c), Release(0x533838), Grow(0x533834).
 float cWeaponNemesis::GetTotalWeaponEffectTime()
 {
-    return m_FadeTime + m_GrowTime + m_ReleaseTime;
+    return m_GrowTime + m_ReleaseTime + m_FadeTime;
 }
 
 // cWeaponNemesis::ShutDownObject()  (OG 0x00487690, 0x94 bytes; PS2 0x002df080, vtable slot 7) — run the
