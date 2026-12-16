@@ -5,6 +5,7 @@
 // Backend base.
 
 #include "SecondaryControls.h"   // cSecondaryControls — canonical home (this TU owns the method bodies)
+#include "MathsConstants.h"
 
 // Pause-button code tables, indexed by device (joystick slot 6, keyboard slot 10). Also walked by
 // Initialise to seed the default per-device mappings (joystick 0x530604..0x53062f, keyboard 0x5305e0..).

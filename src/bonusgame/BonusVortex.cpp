@@ -34,7 +34,7 @@ extern float g_1_530b98;             // 0x00530b98  = 1.0f  (COPIED from memory,
 // sRenderQuad banks construct (5x16 tornado + 5x6 wisp quads: kind 2, flags 0, four vertices each); the
 // compiler stores both vtables (0x00530c00 @+0, 0x00530bb0 @+0x58) last.
 cBonusVortex::cBonusVortex(sInitBonusVortex *pInit)
-    : cGeneralStatic(eObjType(9), pInit), m_bonusId(pInit->fdc), m_slotFlag(-2), m_fbc(0)
+    : cGeneralStatic(9, pInit), m_bonusId(pInit->fdc), m_slotFlag(-2), m_fbc(0)
 {
 }
 

@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **21.5 %** of game code bytes `######........................`  
-Byte-identical: **54.5 %** of game functions `################..............`
+Byte-identical: **54.6 %** of game functions `################..............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 3,930 (54.5 %) | 227,073 (21.5 %) |
+| Byte-identical with the original | 3,939 (54.6 %) | 227,158 (21.5 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
 | Written, not yet byte-identical | 626 | 309,455 |
-| Not yet written | 2,565 | 497,671 |
+| Not yet written | 2,556 | 497,586 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTerrain.cpp` | 9/9 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 5/8 | 10.8 % |
 | `src/control/ControlGeneric.cpp` | 18/27 | 19.9 % |
-| `src/control/SecondaryControls.cpp` | 7/9 | 34.2 % |
+| `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 14/16 | 71.9 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
@@ -257,7 +257,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/sunshine/Sunshine.cpp` | 8/9 | 24.0 % |
 | `src/surface/SurfaceManager.cpp` | 6/6 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
-| `src/terrain/TerrainEditor.cpp` | 2/2 | 100.0 % |
+| `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 16/35 | 10.3 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 6/25 | 9.2 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
@@ -265,7 +265,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/textures/Textures.cpp` | 28/31 | 58.4 % |
 | `src/tgareader/TGAReader.cpp` | 3/4 | 28.7 % |
 | `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |
-| `src/timing/Timing.cpp` | 5/8 | 54.5 % |
+| `src/timing/Timing.cpp` | 7/10 | 57.5 % |
 | `src/trigger/ScriptTrigger.cpp` | 16/19 | 72.8 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 15/15 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/17 | 52.1 % |
@@ -274,7 +274,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
 | `src/viz/VisualizationObjects.cpp` | 35/35 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 8/10 | 62.7 % |
-| `src/water/Water.cpp` | 8/10 | 59.6 % |
+| `src/water/Water.cpp` | 11/13 | 60.6 % |
 | `src/watercourse/WaterCourses.cpp` | 8/11 | 17.3 % |
 | `src/waterfalls/Waterfalls.cpp` | 17/20 | 44.5 % |
 | `src/waveforms/Waveforms.cpp` | 13/14 | 91.1 % |

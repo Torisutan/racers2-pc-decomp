@@ -131,7 +131,7 @@ struct cPointLight : cObject, cLight {
     virtual void InitialiseObject();             // InitialiseObject, PC 0x0040f740 / PAL 0x002b4130
     // Inlined by both manager initializers; real base and member construction.
     cPointLight(sInitPointLight *init)
-        : cObject(eObjType(9), init, 0), cLight(init->ambient, init->diffuse, init->specular),
+        : cObject(9, init, 0), cLight(init->ambient, init->diffuse, init->specular),
           m_position(init->position), m_range(init->range) {}
     Vector       m_position;      // +0x94  -> D3DLIGHT8::Position
     sLightRange  m_range;         // +0xa0

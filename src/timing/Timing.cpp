@@ -6,6 +6,7 @@
 //   StopTiming FUN_004b2bc0, ReadTSC FUN_004b2c00 (rdtsc helper), GetTimeInMicroSeconds ...
 
 #include "Timing.h"   // cMDTimer (this TU is its owner)
+#include "MathsConstants.h"
 
 
 // THE cMDTimer VTABLE IS 0x00535c74, PROVEN FROM THE CTOR, NOT INFERRED: cMDTimer::cMDTimer opens

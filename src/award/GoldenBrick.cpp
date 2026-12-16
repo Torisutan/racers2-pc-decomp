@@ -39,7 +39,7 @@ extern int cGoldenBrick_vt58;   // 0x00530eec  secondary interface vtable @+0x58
 // stores into two register-allocation regions: the five init-list members are stored BEFORE the vptrs
 // (20r's rule) out of one zeroed register, and the two body assignments AFTER them out of a second.
 cGoldenBrick::cGoldenBrick(sInitGoldenBrick &init)
-    : cGeneralStatic(eObjType(9), (sInitGeneralStatic *)&init)
+    : cGeneralStatic(9, (sInitGeneralStatic *)&init)
     , m_state(0)
     , m_alpha(0)
     , m_subObject(0)

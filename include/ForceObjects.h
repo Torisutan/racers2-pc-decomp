@@ -33,7 +33,7 @@ struct cContactForceController : cObject {
     cForceContact        m_records[0x80];   // +0x58 .. +0x6657
     int                  m_count;           // +0x6658  live record count (cap 0x80)
 
-    cContactForceController() : cObject(eObjType(14), 0, 0) { m_count = 0; }
+    cContactForceController() : cObject(14, 0, 0) { m_count = 0; }
 
     // slot 20 (new): PS2 GetObjectSize__23cContactForceControllerFv is multidef -> inline.
     virtual int GetObjectSize() { return 0x665c; }   // 0x004e6730

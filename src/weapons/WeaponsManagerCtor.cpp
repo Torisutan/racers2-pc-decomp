@@ -72,7 +72,7 @@ struct cWeaponsManagerCtorView : cObject {
 };
 
 cWeaponsManagerCtorView::cWeaponsManagerCtorView(sInitWeaponsManager *init)
-    : cObject(eObjType(7), (sInitCObject *)init, 0)
+    : cObject(7, (sInitCObject *)init, 0)
     , field58(0)
     , field19c(0)
     , sub220((int)g_wmSubAVtable)

@@ -94,7 +94,7 @@ void *cRegisterCarAIObject::MakeGameObj(int version, void *initData)
 // the category and descriptor to cObject; the constructor then clears its controller state and records
 // the next per-class instance index.
 cCarAIObject::cCarAIObject(sInitCObject &init)
-    : cLegoAIObject(eObjType(9), &init)
+    : cLegoAIObject(9, &init)
 {
     ++RefCount;
     m_instanceIndex = RefCount;

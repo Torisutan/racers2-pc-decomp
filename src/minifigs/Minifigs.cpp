@@ -585,7 +585,7 @@ void cLegoMiniFig::ShutdownShield()
 // to cObject as type 10, copy the mode, racer, four part ids and skeleton name out of it, start at the
 // origin with an identity orientation, and clear the forced texture/material overrides.
 cLegoMiniFig::cLegoMiniFig(sInitLegoMiniFig &init)
-    : cObject(eObjType(10), &init, 0), mode(init.f38), racer(init.racer),
+    : cObject(10, &init, 0), mode(init.f38), racer(init.racer),
       initHead(init.head), initFace(init.face), initTorso(init.torso), initLegs(init.legs),
       skelName(init.f4c), startPos(0.0f, 0.0f, 0.0f), startOrient(Vector(0.0f, 0.0f, 0.0f), 1.0f),
       forcedTex(-1, -1, 0x0f, 3)

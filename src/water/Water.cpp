@@ -3,6 +3,7 @@
 #include "ActiveLights.h"   // cActiveLights (SetupLights 4th arg)
 #include "Water.h"
 #include "TextureBlends.h"   // cTextureBlends / cTextureBlend (promoted from a .cpp-local view 03.12.2026)
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

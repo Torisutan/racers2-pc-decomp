@@ -4,6 +4,7 @@
 #include "File.h"
 #include "MemorySystem.h"
 #include "StringConstants.h"
+#include "MathsConstants.h"
 
 // cTerrain2::eInitEditorData (OG 0x004f6df0, PAL 0x00306460).
 void cTerrain2::eInitEditorData()

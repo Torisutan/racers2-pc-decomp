@@ -69,7 +69,7 @@ struct cFoyerStartPos : cObject {
 // `lea edi,[esi+0x68]`. Same mechanism as cWeaponShockwave 0x00489ae0 (tick 20v) -- VC6 clusters the
 // register stores and sinks intervening immediates -- and there, reordering the source made it WORSE.
 cFoyerManager::cFoyerManager(sInitFoyerManager *init)
-    : cObject(eObjType(9), (sInitCObject *)init, 0)
+    : cObject(9, (sInitCObject *)init, 0)
     , m_state(9)
     , m_stateParam(9)
     , field60(-1)
