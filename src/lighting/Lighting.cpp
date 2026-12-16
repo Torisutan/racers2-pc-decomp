@@ -100,7 +100,6 @@ typedef char _chk_cModelAndSpotLight_size[(sizeof(cModelAndSpotLight) == 0xe4) ?
 // the wrapper class is cRegisterLightDir -- the pair is attested per class in MAP, so the name below is
 // never inferred from the string it pushes.
 
-extern int cRegisterLightDir_vt;          // 0x00537334 -- slots NOT read (MakeGameObj is unwritten)
 
 inline cRegisterLightDir::cRegisterLightDir()
     : cClassRegistration((char *)"cDirectionalLight")   // 0x0054b9ec, read from retail .rdata
@@ -135,7 +134,6 @@ int cRegisterLightDir::ConvertInitDataToNewFormat(void *, unsigned int &rInitFla
     return 0;
 }
 
-extern int cRegisterLightPoint_vt;        // 0x00537344
 
 inline cRegisterLightPoint::cRegisterLightPoint()
     : cClassRegistration((char *)"cPointLight")   // 0x0054ba00
@@ -150,7 +148,6 @@ void *cRegisterLightPoint::MakeGameObj(int, void *initData)
     return new cPointLight((sInitPointLight *)initData);
 }
 
-extern int cRegisterLightSpot_vt;         // 0x00537354
 
 inline cRegisterLightSpot::cRegisterLightSpot()
     : cClassRegistration((char *)"cSpotLight")    // 0x0054ba0c
@@ -165,7 +162,6 @@ void *cRegisterLightSpot::MakeGameObj(int, void *initData)
     return new cSpotLight((sInitSpotLight *)initData);
 }
 
-extern int cRegisterModelAndSpotLight_vt; // 0x005373b8
 
 inline cRegisterModelAndSpotLight::cRegisterModelAndSpotLight()
     : cClassRegistration((char *)"cModelAndSpotLight")   // 0x0054ba18
@@ -224,7 +220,6 @@ void cModelAndSpotLight::ShutDownObject()
     m_renderObject->ShutDown();
 }
 
-extern int cRegisterAmbientLight_vt;      // 0x0053741c
 
 inline cRegisterAmbientLight::cRegisterAmbientLight()
     : cClassRegistration((char *)"cAmbientLight")       // 0x0054ba2c

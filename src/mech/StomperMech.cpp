@@ -55,10 +55,10 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 // The effects-manager singleton; its camera-shaker sub-object hangs at +0x68 (cEffectsManager::camShaker).
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "PoolConstants.h"
 
 // The reference animation rate, 30 fps. Same object src/skeleton/WalkerSkeleton.cpp names -- identical
 // spelling and type, so it is one symbol shared, not a duplicate.
-extern float g_30_53156c;     // 0x0053156c (= 30.0f)
 
 
 // cLegoStomperMech::UpdateObject(float)  (OG 0x00493260, 0x152; PS2 UpdateObject__16cLegoStomperMechFf
@@ -131,7 +131,6 @@ int cLegoStomperMech::UpdateObject(float dt)
 // store destination; call 0x004bd200 is the shared base ctor; stored vtable 0x00534290 is the registry's.
 // ATTRIBUTION: sandwiched between rowed src/mech functions, corroborated by the oracle -- the PS2 owner
 // of every cLegoStomperMech symbol is "Stomper Mech.cpp", this TU.
-extern int cRegisterLegoStomperMech_vt;               // 0x00534290 -- slots NOT read
 
 inline cRegisterLegoStomperMech::cRegisterLegoStomperMech()
     : cClassRegistration((char *)"cLegoStomperMech")

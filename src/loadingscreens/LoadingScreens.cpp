@@ -189,7 +189,6 @@ void cLoadingScreensManager::Update(int noElapsed)
 }
 
 // ---------------------------------------------------------------------------------------------------
-extern float g_pt68000001_5309bc;          // 0x005309bc  = 0.68f (a real .rdata constant -- bar full width)
 
 // A float-returning accessor VC6 inlines. **THIS IS THE 41g HYPOTHESIS**: a float RETURN arrives in st0,
 // so an inlined trivial accessor can leave `fld <global>` / `fstp <dest>` where a plain copy would have
@@ -234,8 +233,6 @@ void cLoadingScreensManager::SetOverlayPositions()
 
 // Pooled .rdata constants, defined in src/data/PoolConstants.cpp and declared HERE because this TU cannot
 // reach a spine declaration for them (include/ is out of scope for this batch).
-extern float g_pt015625_5309c0;     // 0x005309c0 = 0x3c800000 = 0.015625f  (= 1/64)  -- one brick HEIGHT
-extern float g_pt01171875_5309c4;   // 0x005309c4 = 0x3c400000 = 0.01171875f (= 3/256) -- the x pitch gap
 
 // cLoadingScreensManager::SetBrickPositionAndSize(int,float)  (OG 0x00434060, 0xe1, `ret 8`; PS2
 // cLoadingScreensManager::SetBrickPositionAndSize(int,float)  (OG 0x00434060, 0xe1, `ret 8`; PS2

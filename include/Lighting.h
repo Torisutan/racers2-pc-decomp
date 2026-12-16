@@ -255,4 +255,11 @@ extern cClassRegistration *pRegisterLightSpot;   // 0x0054b9e0  (Lighting.cpp)
 extern cClassRegistration *pRegisterLightPoint;   // 0x0054b9dc  (Lighting.cpp)
 extern cClassRegistration *pRegisterModelAndSpotLight;   // 0x0054b9e4  (Lighting.cpp)
 
+// Compiler-emitted vtables: address claims only (reloc_target_check).
+extern int cRegisterLightDir_vt;          // 0x00537334 -- slots NOT read (MakeGameObj is unwritten)
+extern int cRegisterLightPoint_vt;        // 0x00537344
+extern int cRegisterLightSpot_vt;         // 0x00537354
+extern int cRegisterModelAndSpotLight_vt; // 0x005373b8
+extern int cRegisterAmbientLight_vt;      // 0x0053741c
+
 #endif // LR2_LIGHTING_H

@@ -25,6 +25,7 @@
 #include "Lighting.h"
 #include <string.h>
 #include "MathsConstants.h"
+#include "PoolConstants.h"
 
 // The renderer singleton, device and light records are shared through PS2Renderer.h.
 // Direct3D COM calls use stdcall, including the explicit receiver on the stack.
@@ -33,7 +34,6 @@
 // (`add esp,8` after the call). Two arguments, leftmost is the resolved record.
 extern void LightBind4beef0(D3DLIGHT8 *light, const cLight *src);
 
-extern float g_pt00392157_53590c;   // 0x0053590c (= 0x3b808081, 1.0f/255.0f), read from the image
 
 
 // cPS2Renderer::CommitLight (0x004bf7c0) writes the range,

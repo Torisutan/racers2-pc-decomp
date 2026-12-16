@@ -13,4 +13,14 @@ int ShaftsMaterialAnimator(cMaterial *material, int mode);       // 0x0045e9e0 (
 int TankTrackMaterialAnimator(cMaterial *material, int mode);    // 0x0045ec40 (PS2 0x00364fe0)
 int PortalMaterialAnimator(cMaterial *material, int mode);       // 0x0045ee90 (PS2 0x00365340)
 
+// NAMES ATTESTED: LR2.MAP Material Animators.cpp .bss/.sbss ShieldLinks (1520 B = 190 x 8), NumShieldLinks, NumTankTrackLinks.
+struct cRenderObject;
+struct sShieldLink {
+    cRenderObject *obj;
+    float rate;
+};
+extern sShieldLink ShieldLinks[190];   // 0x00570490
+extern int         NumShieldLinks;    // 0x00570c20
+extern int            NumTankTrackLinks;   // 0x00570c2c
+
 #endif // LR2_MATERIALANIMATORS_H

@@ -62,4 +62,7 @@ struct cRegisterLegoStomperMech : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterLegoStomperMech;   // 0x005490ec  (Stomper Mech.cpp)
 
+// Compiler-emitted vtable: address claim only (reloc_target_check).
+extern int cRegisterLegoStomperMech_vt;               // 0x00534290 -- slots NOT read
+
 #endif // STOMPERMECH_H

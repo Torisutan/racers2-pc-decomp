@@ -12,13 +12,13 @@ extern void EngineError(const char *msg);
 // 0x004a40b2 and again at 0x004a4132). Homed in src/data/StringConstants.cpp. Our text had a SPACE
 // where the image has a COLON -- "Out of memory mallocing %d bytes" occurs 0 times in the whole
 // image, "Out of memory mallocing:%d bytes" exactly once at 0x00549af8.
-extern char g_oomMallocFmt549af8[];   // 0x00549af8
 
 // CRT free (OG FUN_0051aca8, __cdecl) — used when the engine heap is shut down.
 extern void crtFree(void *p);
 extern void *crtMalloc(unsigned size);                    // OG FUN_0051ab6e (__cdecl CRT malloc)
 extern void  EngineErrorf(const char *fmt, unsigned n);   // OG FUN_004ab3b0 (__cdecl, format+arg)
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
+#include "StringConstants.h"
 
 // cApplication::IsEditor() is virtual at vtable offset +0x14 (confirmed from the
 // FUN_004a40d0/FUN_004a4050 call sites). Dispatched by that offset without modelling the

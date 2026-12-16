@@ -13,6 +13,7 @@
 #include "FileName.h"       // sFileName value type (128B name buffer) — the ctor's source-name copy
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
+#include "StringConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -21,7 +22,6 @@ void operator delete(void *p);
 // The path separator is ONE pooled 2-byte entry at 0x0053f9d0 in the image (nine measured
 // references; see src/file/FileSupportGeneric.cpp). Homed in src/data/StringConstants.cpp so
 // the text is defined once instead of minting a TU-private copy here.
-extern char g_backslash53f9d0[];   // 0x0053f9d0                                 // 0x004a41b0 (engine op-delete)
 
 // cWorld / cLegoWorld are real classes now (include/World.h, include/LoadWorld.h): the ctor's two vptr
 // stores, the cObject base ctor and the String24 layer-name construction are all compiler-emitted.
@@ -412,8 +412,6 @@ int FileExists(const char *name);            // FUN_004a2300 (DONE)
 
 // File-scope char* globals: "Saved Games" sub-dir + the config file name. Dereferenced (compile to
 // `mov edi,[imm32]`), unlike the inline separator literal `mov edi,imm32`.
-extern char *g_savedGamesDir;    // 0x00549788
-extern char *g_configFileName;   // 0x0054978c
 
 // The 16-byte on-disk config record: magic + display triple.
 struct sConfigRecord { int magic; int width; int height; int bpp; };
@@ -466,7 +464,6 @@ void cLegoRacer2Application::LoadConfigFile()
 
 // The on-disk config header magic: a file-scope int laid out immediately before the display triple so a
 // single 16-byte Write emits {magic, width, height, bpp}. 0x00578760.
-extern int g_configMagic;
 
 // cLegoRacer2Application::SaveConfigFile()  (OG FUN_0049b780, slot 1, 0x1b0 bytes, FPO frame 0x98).
 // Twin of LoadConfigFile: mount the catalog, rebuild "<profile>\Games\LEGO Racers 2\<sep>Saved Games",

@@ -11,14 +11,8 @@
 #include "GameControl.h"
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
+#include "MaterialAnimators.h"   // sShieldLink + ShieldLinks / NumShieldLinks / NumTankTrackLinks
 
-struct sShieldLink {
-    cRenderObject *obj;
-    float rate;
-};
-
-extern sShieldLink g_ShieldLinks[190];   // 0x00570490
-extern int         g_ShieldLinkCount;    // 0x00570c20
 
 // The TANK-TRACK link table: a 16-entry array of 16-byte records at 0x00570b18, live count at 0x00570c2c.
 // The stride is proven by the OG's `shl eax,4`; the field offsets by its four stores. +0x08 is written zero
@@ -47,8 +41,7 @@ inline sTankTrackLink::sTankTrackLink()
     id   = -1;
 }
 
-sTankTrackLink        g_TankTrackLinks[16];   // 0x00570b18  -- DEFINITION (was extern)
-extern int            g_TankTrackLinkCount;   // 0x00570c2c
+sTankTrackLink        TankTrackLinks[16];   // 0x00570b18  -- DEFINITION (was extern)
 
 // cGameManager::AddToShieldAnimator(cRenderObject*, float)  (OG 0x0045e930, 0x2c bytes; PS2 0x00364ca0)
 // Append a render object and its animation rate to the shield-animator table, unless it is already full
@@ -56,9 +49,9 @@ extern int            g_TankTrackLinkCount;   // 0x00570c2c
 // stores the rate first -- PC order is the deliverable.
 void cGameManager::AddToShieldAnimator(cRenderObject *obj, float rate)
 {
-    if (g_ShieldLinkCount != 190) {
-        sShieldLink *p = &g_ShieldLinks[g_ShieldLinkCount];
-        ++g_ShieldLinkCount;
+    if (NumShieldLinks != 190) {
+        sShieldLink *p = &ShieldLinks[NumShieldLinks];
+        ++NumShieldLinks;
         p->obj = obj;
         p->rate = rate;
     }
@@ -70,11 +63,11 @@ void cGameManager::AddToShieldAnimator(cRenderObject *obj, float rate)
 // the `else`. Body-confirmed 1:1 against the twin.
 void cGameManager::RemoveFromShieldAnimator(cRenderObject *obj)
 {
-    int n = g_ShieldLinkCount;
+    int n = NumShieldLinks;
     if (n > 0) {
         int i = 0;
-        sShieldLink *p = g_ShieldLinks;
-        sShieldLink *end = &g_ShieldLinks[n];
+        sShieldLink *p = ShieldLinks;
+        sShieldLink *end = &ShieldLinks[n];
         do {
             if (p->obj == obj) {
                 --end;
@@ -87,7 +80,7 @@ void cGameManager::RemoveFromShieldAnimator(cRenderObject *obj)
             ++i;
             ++p;
         } while (i < n);
-        g_ShieldLinkCount = n;
+        NumShieldLinks = n;
     }
 }
 
@@ -103,15 +96,15 @@ void cGameManager::RemoveFromShieldAnimator(cRenderObject *obj)
 // /O2 makes of a `for` (35h/35i). A sibling in the same file transfers vocabulary, not structure (35e), so
 // the guard here follows the OG's own shape rather than the neighbour's.
 //
-// The OG walks a cursor that starts at `&g_ShieldLinks[0].rate` and reads the object back through
+// The OG walks a cursor that starts at `&ShieldLinks[0].rate` and reads the object back through
 // `[eax-4]`; that is MSVC's own strength reduction of the array index, not a source-level base pointer.
 void cGameManager::SetShieldAnimator(cRenderObject *obj, float t)
 {
-    int n = g_ShieldLinkCount;
+    int n = NumShieldLinks;
     int i;
     for (i = 0; i < n; i++) {
-        if (g_ShieldLinks[i].obj == obj)
-            g_ShieldLinks[i].rate = t;
+        if (ShieldLinks[i].obj == obj)
+            ShieldLinks[i].rate = t;
     }
 }
 
@@ -122,9 +115,9 @@ void cGameManager::SetShieldAnimator(cRenderObject *obj, float t)
 // OG's -- +0x00, +0x04, +0x0c, then the zero at +0x08.
 void cGameManager::AddToTankTrackAnimator(cRenderObject *obj, cMobilePhysics *phys, int id)
 {
-    if (g_TankTrackLinkCount != 16) {
-        sTankTrackLink *p = &g_TankTrackLinks[g_TankTrackLinkCount];
-        ++g_TankTrackLinkCount;
+    if (NumTankTrackLinks != 16) {
+        sTankTrackLink *p = &TankTrackLinks[NumTankTrackLinks];
+        ++NumTankTrackLinks;
         p->obj = obj;
         p->phys = phys;
         p->id = id;
@@ -139,11 +132,11 @@ void cGameManager::AddToTankTrackAnimator(cRenderObject *obj, cMobilePhysics *ph
 // the count writeback entirely.
 void cGameManager::RemoveFromTankTrackAnimator(cRenderObject *obj)
 {
-    int n = g_TankTrackLinkCount;
+    int n = NumTankTrackLinks;
     int i = 0;
     if (n > 0) {
-        sTankTrackLink *p = g_TankTrackLinks;
-        sTankTrackLink *end = &g_TankTrackLinks[n];
+        sTankTrackLink *p = TankTrackLinks;
+        sTankTrackLink *end = &TankTrackLinks[n];
         do {
             if (p->obj == obj) {
                 --end;
@@ -155,7 +148,7 @@ void cGameManager::RemoveFromTankTrackAnimator(cRenderObject *obj)
             ++i;
             ++p;
         } while (i < n);
-        g_TankTrackLinkCount = n;
+        NumTankTrackLinks = n;
     }
 }
 
@@ -465,8 +458,6 @@ int __cdecl PortalMaterialAnimator(cMaterial *m, int mode)
     }
     return 1;
 }
-
-#include "MaterialAnimators.h"
 
 // PC 0x0045e2b0, PS2 0x003645d0 -- the first crystal shares the plain crystal's animation.
 int CrystalMaterialAnimator1(cMaterial *material, int mode)

@@ -11,7 +11,6 @@ const float lightningTwoPi = PI + PI;  // 0x006f9a50 [inferred name]
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 extern void  operator delete(void *p);                         // 0x004a41b0
-extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // 0x004fd580. PAL RenderDirectly inlines cLightningThread::Render.

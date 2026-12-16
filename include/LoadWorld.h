@@ -134,4 +134,9 @@ struct cLegoWorld : cWorld {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterLayerManager;   // 0x0054af24  (Layers.cpp)
 
+extern char *g_savedGamesDir;    // 0x00549788
+extern char *g_configFileName;   // 0x0054978c
+
+extern int g_configMagic;   // 0x00578760
+
 #endif
