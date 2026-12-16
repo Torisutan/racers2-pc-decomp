@@ -5,6 +5,29 @@
 #include "Secondaries.h"   // cSecondaryManager spine (the Return*/light-return teardown callees)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "Maths.h"
+#include "Point.h"
+#include "Lighting.h"
+#include "Camera.h"
+#include "FloatToInt.h"
+#include "PoolConstants.h"
+
+// The character of the character-select menu: its picture on the screen, where it stands, the camera and the
+// three lights. Names from LR2.MAP.
+static const sPoint MiniFigViewPortSize(0.3f, 0.5f);                 // 0x0056ba58
+static const float MiniFigCameraFov = 50.0f;                         // 0x0053066c [name inferred]
+static const Vector MiniFigPos(-100.0f, 0.0f, 0.0f);                 // 0x0056ba60
+static const Vector MiniFigCameraPos(-99.6f, 1.5f, 3.0f);            // 0x0056ba48
+static const Vector MiniFigCameraDir(-0.4f, -0.9f, -3.0f);           // 0x0056ba70
+static const cRGBA MiniFigAmbLightCol(150, 150, 150, 255);           // 0x0056ba7c
+static const sColour MiniFigDirLightColAmb(0.5f, 0.5f, 0.5f, 1.0f);     // 0x0056bab0
+static const sColour MiniFigDirLightColDiff(1.0f, 1.0f, 1.0f, 1.0f);    // 0x0056bac0
+static const sColour MiniFigDirLightColSpec(0.5f, 0.5f, 0.5f, 1.0f);    // 0x0056bae0
+static const Vector MiniFigDirLightDir(0.0f, -0.707f, -0.707f);      // 0x0056baf0
+static const sColour MiniFigDirLight2ColAmb(0.5f, 0.5f, 0.5f, 1.0f);    // 0x0056baa0
+static const sColour MiniFigDirLight2ColDiff(1.0f, 1.0f, 1.0f, 1.0f);   // 0x0056ba38
+static const sColour MiniFigDirLight2ColSpec(0.5f, 0.5f, 0.5f, 1.0f);   // 0x0056ba28
+static const Vector MiniFigDirLight2Dir(-0.707f, 0.0f, -0.707f);     // 0x0056bad0
 
 // The cSecondaryManager singleton pointer this TU borrows lights/camera/minifig from. Loaded as
 // `mov ecx,[0x554470]` in ShutDown/RemoveLights. (A distinct global slot from g_menuManager@0x5544a8;
@@ -136,7 +159,7 @@ void cMiniFigSelect::SetCurrMiniFig(int index)
 cMiniFigSelect::cMiniFigSelect()
     : cMenuItem(-1), m_isSubItem(0), m_numMiniFigs(0), m_curr(0), m_camera(0), m_cameraSlot(-1),
       m_miniFig(0), m_miniFigSlot(-1), m_ambientLight(0), m_ambientSlot(-1),
-      m_f11c(0), m_f120(0), m_f124(0), m_f128(0)
+      m_viewPortSize(0.0f, 0.0f), m_viewPortPos(0.0f, 0.0f)
 {
     for (int i = 0; i < 2; i++) {
         m_dirLights[i] = 0;
@@ -187,4 +210,99 @@ int cMiniFigSelect::Update(int &out, const sEdgeControlData &ec)
         out = 3;
     }
     return 0;
+}
+
+// cMiniFigSelect::SetClipWindow(const sPoint &, const sPoint &)  (OG 0x0042c880, 0x87 bytes) -- the picture gets no larger than
+// the clip window.
+void cMiniFigSelect::SetClipWindow(const sPoint &mn, const sPoint &mx)
+{
+    cMenuItem::SetClipWindow(mn, mx);
+    sPoint size = mx;
+    size.x -= mn.x;
+    size.y -= mn.y;
+    if (size.x > m_viewPortSize.x)
+        size.x = m_viewPortSize.x;
+    if (size.y > m_viewPortSize.y)
+        size.y = m_viewPortSize.y;
+    SetUpViewPort(m_viewPortPos, size);
+}
+
+// cMiniFigSelect::FindMenuItemBounds()  (OG 0x0042c910, 0xf8 bytes) -- the arrows and the camera's rectangle on the screen.
+void cMiniFigSelect::FindMenuItemBounds()
+{
+    cMenuItem::FindMenuItemBounds();
+    float width = (float)g_screenSize->w;
+    float height = (float)g_screenSize->h;
+    if (width >= 0.001f && height >= 0.001f) {
+        float xScale = 1.0f / width;
+        float yScale = 1.0f / height;
+        sPoint mn, mx;
+        mn.x = m_camera->m_viewRect.x * xScale;
+        mn.y = m_camera->m_viewRect.y * yScale;
+        mx.x = m_camera->m_viewRect.w * xScale;
+        mx.y = m_camera->m_viewRect.h * yScale;
+        mx += mn;
+        if (mn.x < boundsMin.x)
+            boundsMin.x = mn.x;
+        if (mn.y < boundsMin.y)
+            boundsMin.y = mn.y;
+        if (mx.x > boundsMax.x)
+            boundsMax.x = mx.x;
+        if (mx.y > boundsMax.y)
+            boundsMax.y = mx.y;
+    }
+}
+
+// cMiniFigSelect::SetUpLights()  (OG 0x0042ca50, 0x1e9 bytes)
+void cMiniFigSelect::SetUpLights()
+{
+    if (m_ambientSlot == -1)
+        m_ambientSlot = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambientLight);
+    for (int i = 0; i < 2; i++) {
+        if (m_dirLightSlots[i] == -1) {
+            cSecondaryManager *secondaries = gTheGameManager.m_secondaryMgr;
+            m_dirLightSlots[i] = secondaries->GetDirectionalLight(m_dirLights[i]);
+        }
+    }
+
+    m_ambientLight->m_init.m_colour = MiniFigAmbLightCol;
+    m_ambientLight->SetLightInfo();
+
+    m_dirLights[0]->m_ambient = MiniFigDirLightColAmb;
+    m_dirLights[0]->m_diffuse = MiniFigDirLightColDiff;
+    m_dirLights[0]->m_specular = MiniFigDirLightColSpec;
+    m_dirLights[0]->m_direction = MiniFigDirLightDir;
+    m_dirLights[0]->SwitchLight(1);
+    m_dirLights[0]->SetLightInfo();
+
+    m_dirLights[1]->m_ambient = MiniFigDirLight2ColAmb;
+    m_dirLights[1]->m_diffuse = MiniFigDirLight2ColDiff;
+    m_dirLights[1]->m_specular = MiniFigDirLight2ColSpec;
+    m_dirLights[1]->m_direction = MiniFigDirLight2Dir;
+    m_dirLights[1]->SwitchLight(1);
+    m_dirLights[1]->SetLightInfo();
+}
+
+// cMiniFigSelect::SetUpViewPort(const sPoint &, const sPoint &)  (OG 0x0042cca0, 0x192 bytes) -- centre the camera's rectangle on
+// `position`, and switch the camera off when there is nothing to see.
+void cMiniFigSelect::SetUpViewPort(const sPoint &position, const sPoint &size)
+{
+    if (m_camera != 0) {
+        if (size.x >= 0.01f && size.y >= 0.01f) {
+            sPoint corner = size;
+            corner *= -0.5f;
+            corner += position;
+            float width = (float)g_screenSize->w;
+            float height = (float)g_screenSize->h;
+            m_camera->SetDimensions(cRect(FloatToInt(corner.x * width), FloatToInt(corner.y * height),
+                                          FloatToInt(width * size.x), FloatToInt(height * size.y)));
+            m_camera->SetFov(MiniFigCameraFov);
+            m_camera->SetCameraActive();
+            Vector at = MiniFigCameraPos;
+            at += MiniFigCameraDir;
+            m_camera->PointAtThereFromHere(Vector(MiniFigCameraPos), at, Vector(0.0f, 1.0f, 0.0f));
+        } else {
+            m_camera->m_active = 0;
+        }
+    }
 }

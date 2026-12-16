@@ -4,20 +4,14 @@
 
 #include "LeagueTracks.h"
 #include "MathsConstants.h"
+#include "GameControl.h"     // gTheGameManager
+#include "MenuCtor.h"        // cMenuManager::GetMaxTrackNameWidth
+#include "Secondaries.h"
+#include "PoolConstants.h"
 
-// cLeagueTracks::cLeagueTracks()  (OG 0x00416b20, 0x57 bytes; PS2 0x00334ec0) — base cMenuItem(-1), then
-// zero/-1 the selector's own fields (+0x48=0, +0x4c=-1, +0xac=0, +0xb8/+0xbc=-1.0f, +0xc0=-1), store this
-// class's vtable (@0x52fb44) over the base's, and zero the two 10-entry cTextString* arrays (@+0x5c/+0x84).
-// Twin of cCarSelect::cCarSelect (the OG's vptr store follows the scalar inits = member initializers).
-// Body-confirmed vs PS2 0x334ec0.
-// REIMPLEMENTED near-match FLOOR (no golden), behaviorally exact. 87% under base (best; pack 82.6%). SOLE
-// residual = the OG HOISTS the shared `mov eax,0xbf800000` (-1.0f) constant load to the top (next to the
-// zero reg), before the field stores; VC6 emits it just before the two float stores for every source shape
-// tried (named local, int-store, float-first order). A 1-load scheduling floor, invariant across backends.
-// 2026-12-04: cMenuItem is polymorphic -- the scalars are MEMBER INITIALIZERS (they run before the
-// compiler's vptr store, which is the OG's "late" placement); no hand vptr store.
+// cLeagueTracks::cLeagueTracks()  (OG 0x00416b20, 0x57 bytes; PS2 0x00334ec0)
 cLeagueTracks::cLeagueTracks()
-    : cMenuItem(-1), active(0), selected(-1), fAC(0), fB8(-1.0f), fBC(-1.0f), fC0(-1)
+    : cMenuItem(-1), active(0), selected(-1), m_sizeText(0), m_cursor(-1.0f, -1.0f), m_activeOption(-1)
 {
     for (int i = 0; i < 10; i++) {
         trackName[i] = 0;
@@ -188,5 +182,141 @@ void cLeagueTracks::SetTrackStrings()
         sub->SetPosition(p2, -1);
         p2.y = p1.y;
         HighlightString(i, i == sel);
+    }
+}
+
+// cLeagueTracks::Begin(int, const sPoint &, int)  (OG 0x00416b90, 0x20c bytes; PS2 0x00334f60) -- measure the
+// two columns, then build the ten rows of two strings each.
+void cLeagueTracks::Begin(int item, const sPoint &position, int wrap)
+{
+    cMenuItem::Begin();
+    selection = item;
+    f14 = wrap;
+    selected = -1;
+    pos = position;
+
+    sTextStringProps props;
+    props.f04 = -1;
+    props.f20 = 0;
+    props.f24 = 0;
+    props.f28 = 1.0f;
+    props.f2c = 0;
+    props.f30 = 0;
+    props.p10 = sPoint(0.0f, 0.0f);
+    props.p18 = sPoint(1.0f, 1.0f);
+    props.f00 = (int)font;
+
+    m_sizeText = gOverlayMgr.GetTextString(props, -1);
+    lapWidth = 0.0f;
+    nameWidth = 0.0f;
+    if (m_sizeText != 0) {
+        lapWidth = gTheGameManager.m_menuMgr->GetMaxTrackNameWidth(-1, m_sizeText);
+        lapWidth *= g_leagueRowScale;
+        m_sizeText->SetText((unsigned char *)" 99", 4, 0.0f);
+        nameWidth = m_sizeText->cachedWidth;
+        nameWidth *= g_leagueRowScale;
+        m_sizeText->Free();
+    }
+
+    props.f24 = 9;
+    int i;
+    for (i = 0; i < 10; i++) {
+        trackName[i] = gOverlayMgr.GetTextString(props, -1);
+        lapText[i] = gOverlayMgr.GetTextString(props, -1);
+    }
+
+    sPoint p1 = position;
+    p1.x = p1.x - nameWidth * 0.5f;
+    sPoint p2 = p1;
+    p2.x = lapWidth * 0.5f + p1.x;
+    for (i = 0; i < 10; i++) {
+        trackName[i]->SetPosition(p1, -1);
+        lapText[i]->SetPosition(p2, -1);
+        p1.y = g_pt025_52fb2c + p1.y;
+        p2.y = p1.y;
+    }
+    SetTrackStrings();
+
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+    if (mouse != 0 && mouse->m_active != 0) {
+        mouse->GetCursorPosition(m_cursor);
+        GetMouseActiveOption(m_activeOption, mouse);
+    }
+    FindMenuItemBounds();
+}
+
+// cLeagueTracks::End()  (OG 0x00416da0, 0x45 bytes; PS2 0x00335220)
+void cLeagueTracks::End()
+{
+    for (int i = 9; i >= 0; i--) {
+        if (lapText[i] != 0) {
+            lapText[i]->Free();
+            lapText[i] = 0;
+        }
+        if (trackName[i] != 0) {
+            trackName[i]->Free();
+            trackName[i] = 0;
+        }
+    }
+    cMenuItem::End();
+}
+
+static inline float LeagueTracksAbs(float value)
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// cLeagueTracks::SetClipWindow(const sPoint &, const sPoint &)  (OG 0x00417300, 0x48 bytes; PS2 0x00335970)
+void cLeagueTracks::SetClipWindow(const sPoint &mn, const sPoint &mx)
+{
+    cMenuItem::SetClipWindow(mn, mx);
+    for (int i = 0; i < 10; i++) {
+        if (trackName[i] != 0)
+            trackName[i]->SetClipWindow(mn, mx);
+        if (lapText[i] != 0)
+            lapText[i]->SetClipWindow(mn, mx);
+    }
+}
+
+// cLeagueTracks::FindMenuItemBounds()  (OG 0x00417350, 0xbb bytes; PS2 0x00335a00) -- the height comes from the
+// rows in use, the width from the two column widths.
+void cLeagueTracks::FindMenuItemBounds()
+{
+    boundsMin = sPoint(1.0f, 1.0f);
+    boundsMax = sPoint(0.0f, 0.0f);
+    for (int i = 0; i < 10; i++) {
+        if (trackName[i]->text[0] != 0) {
+            sPoint mn, mx;
+            trackName[i]->GetStringBounds(mn, mx);
+            if (mn.y < boundsMin.y)
+                boundsMin.y = mn.y;
+            if (mx.y > boundsMax.y)
+                boundsMax.y = mx.y;
+        }
+    }
+    float half = (nameWidth + lapWidth) * 0.5f;
+    boundsMin.x = pos.x - half;
+    boundsMax.x = pos.x + half;
+}
+
+// cLeagueTracks::SetNewPosition(const sPoint &)  (OG 0x00417450, 0x100 bytes; PS2 0x00335b70) -- move the table.
+void cLeagueTracks::SetNewPosition(const sPoint &position)
+{
+    if (LeagueTracksAbs(pos.x - position.x) > gRepeatWidthThreshold ||
+        LeagueTracksAbs(pos.y - position.y) > gRepeatWidthThreshold) {
+        pos = position;
+        sPoint p1 = position;
+        sPoint p2 = p1;
+        p1.x -= nameWidth * 0.5f;
+        p2.x += lapWidth * 0.5f;
+        for (int i = 0; i < 10; i++) {
+            trackName[i]->SetPosition(p1, -1);
+            lapText[i]->SetPosition(p2, -1);
+            p1.y = g_pt025_52fb2c + p1.y;
+            p2.y = p1.y;
+        }
+        SetTrackStrings();
+        FindMenuItemBounds();
     }
 }

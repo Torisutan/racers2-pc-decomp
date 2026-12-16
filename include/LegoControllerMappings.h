@@ -16,9 +16,17 @@ struct sLegoControllerMappings {
     int m_player;        // +0x00  \ the three-int header: written by SetDefaultControllerMappings,
     int m_device;        // +0x04  | deliberately left UNINITIALISED by the constructor
     int m_enabled;       // +0x08  /
-    int m_pair[2][2];    // +0x0c  2 entries x 8 bytes
-    int m_action[9][2];  // +0x1c  9 entries x 8 bytes
-    int m_altAction[9][2];  // +0x64  9 entries x 8 bytes
+    // One binding: a joypad axis direction, or a button or key. The type name is attested by
+    // cControllerConfig::GetUnicodeStringFromMapping(eDeviceType, const sLegoControllerMappings::sMapping &).
+    // Member names [inferred].
+    struct sMapping {
+        int axis;        // +0x00  0 = none, else 1 + an AxisLookupTable entry
+        int button;      // +0x04  joypad button or DirectInput key code
+        sMapping() : axis(0), button(0) {}
+    };
+    sMapping m_pair[2];       // +0x0c
+    sMapping m_action[9];     // +0x1c  keyboard bindings
+    sMapping m_altAction[9];  // +0x64  joypad bindings
     sLegoControllerMappings();   // 0x004071f0
 };
 typedef char _chk_sLegoControllerMappings_size[(sizeof(sLegoControllerMappings) == 0xac) ? 1 : -1];

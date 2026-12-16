@@ -27,6 +27,8 @@ extern "C" double sin(double);
 extern "C" double cos(double);
 #pragma intrinsic(sin, cos)
 
+#include "SoundInterface.h"
+#include "PoolConstants.h"
 #include "Menu.h"   // NiceRedColour / NiceBlueColour
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
@@ -76,47 +78,35 @@ void cMenuItem::SetClipWindow(const sPoint &a, const sPoint &b)
     } while (i < 2);
 }
 
-// cMenuItem::UpdateArrows(const sEdgeControlData&, int)  (OG 0x00419940, 0xb8 bytes; PS2 0x2a7e20) — process
-// the item's two arrow overlays (@+0x4/+0x8) for one control frame: no-op (0) unless both arrows exist; if the
-// analog edge (flag ? analogEdge : analog) is pressed return its direction (-1/+1); otherwise, if the cursor is
-// over an arrow and the mouse claims the click, return that arrow's direction. Body-confirmed == PS2.
-// REIMPLEMENTED reg-pressure/structure FLOOR (~50-53% base/pack, behaviorally exact, no golden): the OG is
-// register-starved (uses EBP=0 as BOTH `found` and the null-check constant, spills `result` to a stack slot,
-// keeps the arrow base in EDI across both loops, returns `(edge&1)?-1:1` branchless via neg/sbb). VC6 colors
-// the registers differently + keeps `result` live in a reg for every source shape tried.
+// cMenuItem::UpdateArrows(const sEdgeControlData &, int)  (OG 0x00419940, 0xb8 bytes; PS2 0x002a7e20) -- which way
+// the item is to move, -1, 0 or +1: from the direction buttons, else from a mouse click on one of the two arrows.
+// `flag` != 0 takes only newly pressed buttons.
 int cMenuItem::UpdateArrows(const sEdgeControlData &ec, int flag)
 {
-    int found = 0;
-    cOverlay **arrows = this->arrows;
-    int i = 0;
-    cOverlay **p = arrows;
-    do {
-        if (*p == 0)
+    int i;
+    for (i = 0; i < 2; i++) {
+        if (arrows[i] == 0)
             return 0;
-        i++;
-        p++;
-    } while (i < 2);
+    }
 
     int result = 0;
-    unsigned edge = (flag == 0) ? ec.analog : ec.analogEdge;
-    if ((edge & 3) != 0)
-        return (edge & 1) ? -1 : 1;
-
-    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
-    if (mouse != 0 && mouse->m_active != 0) {
-        int idx = -1;
-        p = arrows;
-        do {
-            if (mouse->IsCursorWithinOverlayBounds(*p) != 0)
-                found = idx;
-            idx += 2;
-            p++;
-        } while (idx < 3);
-        if (found != 0) {
-            mouse->SetCursorActive(1);
-            unsigned claim = (flag == 0) ? mouse->m_buttons : mouse->m_buttonsPressed;
-            if (claim & 1)
-                result = found;
+    unsigned edge = flag ? ec.analogEdge : ec.analog;
+    if (edge & 3) {
+        result = (edge & 1) ? -1 : 1;
+    } else {
+        cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+        if (mouse != 0 && mouse->m_active != 0) {
+            int found = 0;
+            for (i = 0; i < 2; i++) {
+                if (mouse->IsCursorWithinOverlayBounds(arrows[i]) != 0)
+                    found = i * 2 - 1;
+            }
+            if (found != 0) {
+                mouse->SetCursorActive(1);
+                unsigned buttons = flag ? mouse->m_buttonsPressed : mouse->m_buttons;
+                if (buttons & 1)
+                    result = found;
+            }
         }
     }
     return result;
@@ -146,41 +136,23 @@ void cMenuItem::RemoveArrowOverlays()
 }
 #pragma auto_inline(on)
 
-// cSlider::cSlider()  (OG 0x0041a2f0, 0x4b bytes) — FUNCTIONAL FLOOR (not byte-matched/recorded): OG zeros the
-// fields using TWO zero registers (xor eax; xor ecx; mix of eax/ecx stores) — a register-allocation choice
-// the clean single-zero source won't reproduce. Body below is behaviorally exact. (base cMenuItem(-1) +
-// vtable 0x530240 mid-body.)
-// NAME PROOF (measured from the retail image 2026-10-16; this ctor was misnamed cDial::cDial() until
-// then): vtable VA 0x00530240 is stored EXACTLY ONCE in .text, at 0x0041a318 inside this ctor, and this
-// ctor has EXACTLY ONE caller, 0x0041c8bc, whose allocation is `push 0x88; call operator new 0x004a4190`
-// at 0x0041c8aa -- so the class is cSlider (size 0x88). The real cDial is ctor 0x00419c80 / vtable
-// 0x00530220 / size 0x70 (its single allocation pushes 0x70) and is still unimplemented. This is a NAME
-// fix only: every offset below was already correct for cSlider, and none of them moved.
+// cSlider::cSlider()  (OG 0x0041a2f0, 0x4b bytes) -- base cMenuItem(-1), then everything empty.
 cSlider::cSlider()
-    : cMenuItem(-1), f48(0), f4c(0), f50(0), f54(0), f58(0), f5c(0), f64(0), f68(0)
+    : cMenuItem(-1), m_position(0.0f, 0.0f), f50(0), f54(0), f58(0), f5c(0), f64(0), f68(0)
 {
-    texts[0] = 0; texts[1] = 0; texts[2] = 0; overlay[0] = 0;
-    overlay[1] = 0; overlay[2] = 0; overlay[3] = 0;
+    int i;
+    for (i = 0; i < 3; i++)
+        texts[i] = 0;
+    for (i = 0; i < 4; i++)
+        overlay[i] = 0;
 }
 
-// cYesNo::cYesNo()  (OG 0x0041b080, 0x37 bytes) — 94.4%, 18 vs 18, CF 100%. **THE OLD FLOOR NOTE NAMED THE
-// WRONG INSTRUCTION (tick 20y).** It said: "off by ONE insn: OG materialises -1.0f (0xbf800000) into EAX and
-// stores +0x60/+0x64 from it (reg reuse); our build emits an immediate store — an MSVC constant-in-register
-// heuristic that source can't force." Measured, the +0x60/+0x64 pair ALIGNS FINE (the `int nf` local already
-// produces the register form). The ONLY divergence is the POSITION of `mov [esi+0x68],-1`: the OG puts that
-// immediate store between the -1.0f pair and the vptr store, and VC6 puts ours elsewhere. Same displaced-
-// immediate mechanism as cWeaponShockwave 0x00489ae0 (20v) and cFoyerManager 0x0043a2f0 (20x), third sighting.
-// **20y EXPERIMENT: moving `f68 = -1;` ahead of the two nf stores was INERT -- 94.4% and the identical
-// diff both ways** (in 20v the same kind of reorder made the score WORSE, so the behaviour is not even
-// consistently source-sensitive). Reverted to OG source order. The init-list lever cannot apply here: cYesNo
-// has NO declared members, only `F(offset)` raw casts. (base cMenuItem(-1) + vtable 0x53025c mid-body.)
+// cYesNo::cYesNo()  (OG 0x0041b080, 0x37 bytes) -- the cursor starts off the screen, no answer under it.
 cYesNo::cYesNo()
-    : cMenuItem(-1), m_activeOption(-1)
+    : cMenuItem(-1), m_cursor(-1.0f, -1.0f), m_activeOption(-1)
 {
-    float nf = -1.0f;            // materialised once and stored twice (as OG)
-    m_cursor.x = nf;
-    m_cursor.y = nf;
-    texts[0] = 0; texts[1] = 0; texts[2] = 0; texts[3] = 0; texts[4] = 0;
+    for (int i = 0; i < 5; i++)
+        texts[i] = 0;
 }
 
 // cYesNo::~cYesNo()  (OG 0x0041b0c0, 0xb bytes; PS2 __dt__6cYesNoFv 0x002a9a60, out-of-line in Menu Items.cpp)
@@ -279,157 +251,104 @@ void cSlider::SetClipWindow(const sPoint &a, const sPoint &b)
     } while (j != 0);
 }
 
-// cYesNo::Begin(int,const sPoint&,int,int,int,int,int,float,int,int)  (OG 0x0041b0d0, 0x440 bytes;
-// PS2 Begin__6cYesNoFiRC6sPointiiiiifii @0x2a9ae0, PS2 size 0x58C). PS2 is the NAMES/LAYOUT oracle only:
-// the PC body is 0x14C smaller and NO body-identity claim between the two builds is made.
-//
-// SHAPE: base Begin; stash +0x10 = a1 and +0x14 = a10 and +0x48 = a3; build ONE 52-byte sTextStringProps
-// (layer = a9 ? 11 : 9) and make FIVE text strings from it -- @+0x4c "yes", +0x50 the "/" separator, +0x54
-// "no", +0x58/+0x5c the two option labels; clamp each option label to maxWidth and re-SetText it; the two
-// localisation ids a5/a4 default to 2/3 when they arrive as -1; colour the yes/no pair from
-// NiceRedColour / NiceBlueColour (bit 0 of g_menuManager+0x218 SET -> red; the writers of +0x218 are
-// cGameManager::LoadFoyer and cGameManager::LoadTrack) and swap the two cTextString+0x228 styleFlags
-// (0x40 = wobble) between them by the same a3 test; centre the yes "/" no run on `pos`, drop the two
-// option labels 0.05f each, then lay the arrows around the measured pair.
-//
-// THREE CODEGEN FACTS THE OG SHOWS (measured, do not "clean up"):
-//   * MSVC REUSES DEAD ARGUMENT SLOTS as scratch -- a1's slot becomes the 5x GetTextString counter
-//     (0x0041b16a), a3's becomes the 3x position-loop counter (0x0041b3fe) and then the right-hand bound
-//     (0x0041b484), a8's becomes the white cBGRA, then the summed width (0x0041b377), then the width-array
-//     walk pointer (0x0041b3f7), then the left-hand bound (0x0041b471). A reconstruction that declares
-//     fresh locals for each of these gets the displacements wrong.
-//   * the clamp is FCOM/FNSTSW AX/TEST AH,0x41 + JNZ: the scale-down runs ONLY for width > maxWidth --
-//     EQUAL falls through.
-//   * an option label that WAS rescaled gets SetText a SECOND time (0x0041b1e7 / 0x0041b244).
+// cYesNo::Begin(int,const sPoint&,int,int,int,int,int,float,int,int)  (OG 0x0041b0d0, 0x440 bytes; PS2 0x2a9ae0)
+// -- build the five strings (yes, "/", no and two labels), shrink a label that is wider than maxWidth, colour and
+// wobble the current answer, put the labels above the centred yes / no line and the arrows around it.
 void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, int t7,
                    float maxWidth, int layerSelect, int t10)
 {
     cMenuItem::Begin();
-    cTextString **strs = &texts[0];
-
     selection = id;
-    int layer = 9 + ((layerSelect != 0) ? 2 : 0);
     f14 = t10;
     m_value = t3;
 
-    sPoint scaleVec(0.0f, 0.0f);   // declared FIRST: the OG zeroes this temp before any props field
     sTextStringProps props;
+    props.f04 = -1;
     props.f20 = 0;
+    props.f28 = 1.0f;
     props.f2c = 0;
     props.f30 = 0;
-    props.p10.x = 0.0f;
-    props.p10.y = 0.0f;
-    scaleVec.x = 1.0f;
-    scaleVec.y = 1.0f;
-    props.f04 = -1;
-    props.f28 = 1.0f;
-    props.p18 = scaleVec;
+    props.p10 = sPoint(0.0f, 0.0f);
+    props.p18 = sPoint(1.0f, 1.0f);
     props.f00 = (int)font;
+    int layer = layerSelect ? 11 : 9;
     props.f24 = layer;
-
-    cTextString **slot = strs;
-    int n = 5;
-    do {
-        *slot = gOverlayMgr.GetTextString(props, -1);
-        slot++;
-        n--;
-    } while (n != 0);
+    int i;
+    for (i = 0; i < 5; i++)
+        texts[i] = gOverlayMgr.GetTextString(props, -1);
 
     texts[3]->SetScale(1.0f);
     texts[3]->SetText(t6, 8, 0.0f);
-    // The width is HOISTED into a local on purpose: only then does MSVC keep it on the FPU stack, which is
-    // what makes the compare FCOM (not FCOMP) and the divide FDIV ST0,ST1 with a later `fstp st(0)`.
-    float w58 = texts[3]->cachedWidth;
-    if (w58 > maxWidth) {
-        texts[3]->SetScale(maxWidth / w58);
+    float labelWidth = texts[3]->cachedWidth;
+    if (labelWidth > maxWidth) {
+        texts[3]->SetScale(maxWidth / labelWidth);
         texts[3]->SetText(t6, 8, 0.0f);
     }
     texts[4]->SetScale(1.0f);
     texts[4]->SetText(t7, 8, 0.0f);
-    float w5c = texts[4]->cachedWidth;
-    if (w5c > maxWidth) {
-        texts[4]->SetScale(maxWidth / w5c);
+    labelWidth = texts[4]->cachedWidth;
+    if (labelWidth > maxWidth) {
+        texts[4]->SetScale(maxWidth / labelWidth);
         texts[4]->SetText(t7, 8, 0.0f);
     }
 
-    strs[0]->SetText((t5 == -1) ? 2 : t5, 0, 0.0f);
-    texts[1]->SetText((unsigned char *)"/", 0, 0.0f);
-    texts[2]->SetText((t4 == -1) ? 3 : t4, 0, 0.0f);
-
-    // The OG genuinely computes the COMPLEMENT (`not ecx; test cl,1`) -- see the same spelling at
-    // src/nameentry/NameEntry.cpp HighlightUnderString. Bit 0 SET selects RED.
-    cBGRA col;
-    if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
-        col = NiceRedColour;
+    if (t5 == -1)
+        texts[0]->SetText(2, 0, 0.0f);
     else
-        col = NiceBlueColour;
+        texts[0]->SetText(t5, 0, 0.0f);
+    texts[1]->SetText((unsigned char *)"/", 0, 0.0f);
+    if (t4 == -1)
+        texts[2]->SetText(3, 0, 0.0f);
+    else
+        texts[2]->SetText(t4, 0, 0.0f);
 
+    cBGRA colour;
+    if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
+        colour = NiceRedColour;
+    else
+        colour = NiceBlueColour;
     if (t3 != 0) {
-        cBGRA white;
-        strs[0]->SetColour(col);
-        *(int *)&white = -1;
-        texts[2]->SetColour(white);
-        strs[0]->styleFlags = 0x40;
+        texts[0]->SetColour(colour);
+        texts[2]->SetColour(cBGRA(0xffffffff));
+        texts[0]->styleFlags = 0x40;
         texts[2]->styleFlags = 0;
     } else {
-        cBGRA white;
-        *(int *)&white = -1;
-        strs[0]->SetColour(white);
-        texts[2]->SetColour(col);
+        texts[0]->SetColour(cBGRA(0xffffffff));
+        texts[2]->SetColour(colour);
         texts[2]->styleFlags = 0x40;
-        strs[0]->styleFlags = 0;
+        texts[0]->styleFlags = 0;
     }
 
     float widths[3];
     float total = 0.0f;
-    cTextString **q = strs;
-    float *w = widths;
-    int m = 3;
-    do {
-        float wid = (*q)->cachedWidth;
-        *w = wid;
-        total += wid;
-        q++;
-        w++;
-        m--;
-    } while (m != 0);
+    for (i = 0; i < 3; i++) {
+        widths[i] = texts[i]->cachedWidth;
+        total += widths[i];
+    }
 
-    sPoint p;
-    p.x = pos.x;
-    p.y = pos.y;
+    sPoint p = pos;
     if (t6 != -1) {
         texts[3]->SetPosition(p, 9);
-        p.y = p.y + 0.05f;
+        p.y += 0.05f;
     }
     if (t7 != -1) {
         texts[4]->SetPosition(p, 9);
-        p.y = p.y + 0.05f;
+        p.y += 0.05f;
     }
-    p.x = p.x - total * 0.5f;
-    cTextString **r = strs;
-    float *w2 = widths;
-    int k = 3;
-    do {
-        (*r)->SetPosition(p, -1);
-        p.x = p.x + *w2;
-        r++;
-        w2++;
-        k--;
-    } while (k != 0);
+    p.x -= total * 0.5f;
+    for (i = 0; i < 3; i++) {
+        texts[i]->SetPosition(p, -1);
+        p.x += widths[i];
+    }
 
-    // DECLARED IN THIS ORDER -- the OG's slots come out mn @esp+0x28, arrow @esp+0x30, mx @esp+0x38.
-    sPoint mn, arrow, mx;
-    strs[0]->GetStringBounds(mn, mx);
+    // The arrows go around the yes / no pair.
+    sPoint mn, mx;
+    texts[0]->GetStringBounds(mn, mx);
     float left = mn.x;
     texts[2]->GetStringBounds(mn, mx);
     float right = mx.x;
-    // the height term is evaluated FIRST and kept live (OG: fmul, fadd mn.y, ... fstp x, fstp y).
-    float h = strs[0]->GetStringHeight() * 0.5f + mn.y;
-    arrow.x = (left + right) * 0.5f;
-    arrow.y = h;
-    // halfWidth is `arrow.x - left`, NOT a recomputed (right-left)*0.5f: the OG reuses the stored
-    // arrow.x (fld [esp+0x3c]; fsub [esp+0x94]; fstp [esp]) and emits NO second `fmul [0.5]`.
-    SetUpArrowOverlays(arrow, arrow.x - left, layer, 1.0f);
+    sPoint centre((left + right) * 0.5f, texts[0]->GetStringHeight() * 0.5f + mn.y);
+    SetUpArrowOverlays(centre, centre.x - left, layer, 1.0f);
 
     cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
     if (mouse != 0 && mouse->m_active != 0) {
@@ -500,35 +419,12 @@ void cOnOff::End()
     cMenuItem::End();
 }
 
-// cOnOff::FindMaxOnOffStringBounds(sPoint &mn, sPoint &mx)  (OG 0x0041aee0, 0xed bytes)
-//   Measure BOTH captions of the on/off widget and return the union of their bounds. The widget owns a
-//   single text string (+0x4c), so it is re-pointed at each caption in turn, measured, and finally put
-//   back to whichever caption the current state (+0x48) selects.
-//
-// SIZE 0xed: `ret 8` (two args) ending at 0x0041afcc with 3 trailing pad bytes.
-// Calls resolved from the OG: 0x004b3b10 = cTextString::SetText(int, int, float) -- the ID overload,
-// called twice -- and 0x004b3f30 = cTextString::GetStringBounds.
-//
-// The accumulator starts INVERTED (mn = 1,1 / mx = 0,0) so the first caption always replaces it. Those
-// four constants go through stack temps in the OG, which is simply how VC6 assigns a float literal
-// through a reference parameter -- it is not a separate local.
-// PURE COMPARISON: every float op is fcomp/fnstsw/`test ah`, with `<` on the min pair and `>` on the
-// max pair. No fadd/fmul anywhere, which is why this one is tractable while its FindMenuItemBounds
-// siblings are not.
+// cOnOff::FindMaxOnOffStringBounds(sPoint &, sPoint &)  (OG 0x0041aee0, 0xed bytes) -- the box that holds both
+// captions: measure each in turn, then put the current one back.
 void cOnOff::FindMaxOnOffStringBounds(sPoint &mn, sPoint &mx)
 {
-    // Seeds go through an sPoint temp (OG: `mov [esp+0x18],1.0f; mov eax,[esp+0x18]; mov [edi],eax`); the
-    // measured bounds are loop-scoped (PS2 0x2a9740 holds exactly the four floats of a/b). NEAR-OK 90.1:
-    // the OG gives the seed temp the SECOND out-param's slot (+0x18), VC6 here gives it the first (+0x10).
-    // Seeding through b (function-scope a, b) gets the temp slot right but swaps a/b: 77.8. [unevidenced
-    // scoping: the PS2 seeds are direct stores, so the temp's scope is not attested.]
-    sPoint t;
-    t.x = 1.0f;
-    t.y = 1.0f;
-    mn = t;
-    t.x = 0.0f;
-    t.y = 0.0f;
-    mx = t;
+    mn = sPoint(1.0f, 1.0f);
+    mx = sPoint(0.0f, 0.0f);
     for (int i = 0; i < 2; i++) {
         sPoint a, b;
         // `test ebx,ebx; sete cl` -- the caption id is (i == 0), so caption 1 is measured first.
@@ -841,41 +737,29 @@ void cStringSelect::End()
     cMenuItem::End();
 }
 
-// cStringSelect::Update(int &result, const sEdgeControlData &ec)  (OG 0x0041be30, 0x8f bytes)
-//   Step the selected string index at +0x9c by the arrow input, wrapping or clamping against the entry
-//   count at +0x98, and notify only when the index actually moved.
-//
-// SIZE 0x8f: 6 bytes of leading `90` padding after cStringSelect::End, one trailing.
-// Calls resolved from the OG: 0x00419940 = cMenuItem::UpdateArrows(ec, 1), and 0x0041bbc0 = the one-arg
-// helper declared address-named in the header.
-//
-// THE TWO ARMS ARE LOWERED DIFFERENTLY BY THE OG AND ARE WRITTEN TO MATCH:
-//   * low arm (index went negative) -- a real if/else with a STORE IN EACH ARM
-//     (`jz` / `mov [esi+0x9c],ecx` / `jmp` / `mov [esi+0x9c],0`);
-//   * high arm (index past the last) -- BRANCHLESS: `neg eax; sbb eax,eax; not eax; and eax,ecx`, which
-//     is `wrap ? 0 : last`. That idiom is MSVC's lowering of a ternary whose arms are 0 and a register,
-//     so it is written as a ternary here rather than as an if/else.
+// cStringSelect::Update(int &, const sEdgeControlData &)  (OG 0x0041be30, 0x8f bytes) -- step the selection, wrapping
+// when f14 is set.
 int cStringSelect::Update(int &result, const sEdgeControlData &ec)
 {
     result = -1;
     int delta = UpdateArrows(ec, 1);
     if (delta != 0) {
         int oldv = m_selected;
-        int v    = delta + oldv;
-        m_selected = v;
-        if (v < 0) {
+        m_selected += delta;
+        if (m_selected < 0) {
             if (f14)
                 m_selected = m_count - 1;
             else
                 m_selected = 0;
         } else {
             int last = m_count - 1;
-            if (v > last)
+            if (m_selected > last)
                 m_selected = f14 ? 0 : last;
         }
-        if (m_selected != oldv)
+        if (m_selected != oldv) {
             SetText(m_selected);
-        result = 3;
+            result = 3;
+        }
     }
     return 0;
 }
@@ -923,9 +807,7 @@ void cSlider::SetMessageText()
         int idx = FindNearestNotchValue(f54, out);
         texts[2]->SetText((unsigned char *)f68[idx].d, 1, 0);
         texts[2]->SetScale(g_scale301f4);
-        sPoint p;
-        p.x = f48;
-        *(int *)&p.y = *(int *)&f4c;
+        sPoint p = m_position;
         p.y = g_half52f408 * SliderSize.y + g_slider301f8 + p.y;   // ORDER LOAD-BEARING: VC6 emits FLD <right> / FMUL <left>; the OG fld's SliderSize.y (0x0056120c) and fmuls g_half52f408 (0x0052f408)
         texts[2]->SetPosition(p, -1);
     }
@@ -982,9 +864,7 @@ int cSlider::FindNearestNotchValue(float target, float &out)
 //     @+0x5c factor is written LEFTMOST to get the OG's emission order. Commutative, bit-identical.
 void cSlider::SetSliderPosition()
 {
-    sPoint p;
-    *(int *)&p.x = *(int *)&f48;
-    *(int *)&p.y = *(int *)&f4c;
+    sPoint p = m_position;
     p.x = (f5c - g_half52f408) * (f50 - SliderSize.x) + p.x;
     overlay[3]->SetPosition(p);
 }
@@ -1021,7 +901,7 @@ float cSlider::FindMouseSliderVal()
     sPoint cursor;
     mouse->GetCursorPosition(cursor);
     float span = f50 - SliderSize.x;
-    float lo = f48 - span * 0.5f;
+    float lo = m_position.x - span * 0.5f;
     float hi = lo + span;
     if (cursor.x <= lo)
         return 0.0f;
@@ -1133,7 +1013,7 @@ void cNumberSelect::FindMenuItemBounds()
     int saved = m_value;
     m_value = m_hi;
     ConvertValueToText();
-    unsigned char *buf = (unsigned char *)m_buf;
+    unsigned char *buf = m_buf;
     m_text->SetText(buf, 1, 0.0f);
 
     // (width, height) size pair: same width-in-st(1)-then-popped residue as cYesNo (08.12.2026). [inferred]
@@ -1189,22 +1069,11 @@ void cNumberSelect::FindMenuItemBounds()
 
 void cMenuItem::FindMenuItemBounds()
 {
-    // FOUR separate temps, one per write, so each value round-trips its own frame slot.
-    sPoint t0, t1, t2, t3;
-    t0.x = 1.0f; t0.y = 1.0f;
-    boundsMin = t0;
-    t1.x = 0.0f; t1.y = 0.0f;
-    boundsMax = t1;
-    t2.x = 1.0f; t2.y = 1.0f;
-    bounds2Min = t2;
-    t3.x = 0.0f; t3.y = 0.0f;
-    bounds2Max = t3;
+    boundsMin = sPoint(1.0f, 1.0f);
+    boundsMax = sPoint(0.0f, 0.0f);
+    bounds2Min = sPoint(1.0f, 1.0f);
+    bounds2Max = sPoint(0.0f, 0.0f);
 
-    // Exactly TWO slots, from this+4; the counter lives in a stack slot in the OG.
-    // Per PS2 0x2a7fe0 the MIN corner takes the overlay's position and only the MAX corner takes
-    // position + size (the earlier body extended both corners by pos + size -- wrong behaviour).
-    // "sPoint end = pos; end += size" spelled out: sPoint has no methods (PS2: 0 methods). NEAR-OK 95.5:
-    // the residual is the two fadd operand orders (size + pos vs pos + size).
     int n = 2;
     cOverlay **slot = arrows;
     do {
@@ -1214,8 +1083,7 @@ void cMenuItem::FindMenuItemBounds()
             sPoint size;
             ov->GetSize(size);
             sPoint end = pos;
-            end.x += size.x;
-            end.y += size.y;
+            end += size;
             if (pos.x < boundsMin.x)
                 boundsMin.x = pos.x;
             if (pos.y < boundsMin.y)
@@ -1322,4 +1190,154 @@ void cStringSelect::FindMenuItemBounds()
             boundsMax.y = q.y;
     }
     SetText(m_selected);
+}
+
+// cNumberSelect::Begin(int, const sPoint &, int, int, int, int)  (OG 0x0041b8a0, 0x152 bytes; PS2 0x002aa5e0)
+// The arrows appear only when there is more than one value to choose from.
+void cNumberSelect::Begin(int item, const sPoint &position, int value, int lo, int hi, int wrap)
+{
+    cMenuItem::Begin();
+    selection = item;
+    f14 = wrap;
+    m_value = value;
+    m_lo = lo;
+    m_hi = hi;
+
+    sTextStringProps props;
+    props.f04 = -1;
+    props.f20 = 0;
+    props.f28 = 1.0f;
+    props.f2c = 0;
+    props.f30 = 0;
+    props.p10 = sPoint(0.0f, 0.0f);
+    props.p18 = sPoint(1.0f, 1.0f);
+    props.f00 = (int)font;
+    props.f24 = 9;
+    m_text = gOverlayMgr.GetTextString(props, -1);
+    ConvertValueToText();
+    m_text->SetPosition(position, -1);
+    m_text->SetText(m_buf, 1, 0.0f);
+    if (m_lo < m_hi) {
+        FindMenuItemBounds();
+        sPoint centre = boundsMin;
+        centre += boundsMax;
+        centre *= 0.5f;
+        SetUpArrowOverlays(centre, centre.x - boundsMin.x, -1, 1.0f);
+    }
+    FindMenuItemBounds();
+}
+
+// cOnOff::Begin(int, const sPoint &, int, int, int)  (OG 0x0041acd0, 0x16b bytes; PS2 0x002a9410) -- `centred`
+// tells whether the position is the middle of the text or its left edge.
+void cOnOff::Begin(int item, const sPoint &position, int state, int centred, int wrap)
+{
+    cMenuItem::Begin();
+    selection = item;
+    f14 = wrap;
+    m_state = state;
+    int textId = m_state == 0;
+
+    sTextStringProps props;
+    props.f04 = -1;
+    props.f20 = 0;
+    props.f28 = 1.0f;
+    props.f2c = 0;
+    props.f30 = 0;
+    props.p10 = sPoint(0.0f, 0.0f);
+    props.p18 = sPoint(1.0f, 1.0f);
+    props.f00 = (int)font;
+    props.f24 = 9;
+    m_text = gOverlayMgr.GetTextString(props, -1);
+    m_text->SetPosition(position, -1);
+    m_text->SetText(textId, 1, 0.0f);
+    FindMenuItemBounds();
+
+    float width = boundsMax.x - boundsMin.x;
+    sPoint p = position;
+    if (centred == 0) {
+        p.x += width * 0.5f;
+        m_text->SetPosition(p, -1);
+    }
+    sPoint centre = p;
+    centre.y += m_text->GetStringHeight() * 0.5f;
+    SetUpArrowOverlays(centre, width * 0.5f, -1, 1.0f);
+    FindMenuItemBounds();
+}
+
+// cDial::Update(int &, const sEdgeControlData &)  (OG 0x00419ff0, 0xd0 bytes; PS2 0x002a8620) -- turn the dial,
+// and set the music and the sound volume it controls.
+int cDial::Update(int &result, const sEdgeControlData &ec)
+{
+    result = -1;
+    float old = m_value;
+    int delta = UpdateArrows(ec, 0);
+    if (delta != 0)
+        m_value += delta * m_step;
+    if (m_value < 0.0f)
+        m_value = 0.0f;
+    else if (m_value > 1.0f)
+        m_value = 1.0f;
+    if (m_value != old) {
+        SetDotPosition();
+        if (m_soundFlags & 1)
+            cSoundInterface::GetSoundSystem(1)->CdSetVol(m_value, m_value);
+        if (m_soundFlags & 2)
+            cSoundInterface::GetSoundSystem(1)->MasterSetVolume(m_value, m_value);
+        result = 3;
+    }
+    return 0;
+}
+
+static inline float MenuItemAbs(float value)
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// cYesNo::Update(int &, const sEdgeControlData &)  (OG 0x0041b550, 0x19c bytes; PS2 0x002aa120) -- answer with the
+// arrows or the mouse; returns 2 when the mouse has clicked on an answer.
+int cYesNo::Update(int &result, const sEdgeControlData &ec)
+{
+    int status = 0;
+    result = -1;
+    int old = m_value;
+    int direction = UpdateArrows(ec, 1);
+    if (direction == -1)
+        m_value = 1;
+    else if (direction == 1)
+        m_value = 0;
+
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+    if (mouse != 0 && mouse->m_active != 0) {
+        GetMouseActiveOption(m_activeOption, mouse);
+        if (m_activeOption != -1)
+            mouse->SetCursorActive(1);
+        sPoint cursor;
+        mouse->GetCursorPosition(cursor);
+        if (MenuItemAbs(m_cursor.x - cursor.x) > gRepeatWidthThreshold ||
+            MenuItemAbs(m_cursor.y - cursor.y) > gRepeatWidthThreshold) {
+            if (m_activeOption != -1)
+                m_value = m_activeOption;
+            m_cursor = cursor;
+        }
+        if ((mouse->m_buttonsPressed & 1) && m_activeOption != -1) {
+            m_value = m_activeOption;
+            status = 2;
+        }
+    }
+
+    if (m_value != old) {
+        int on = m_value ? 0 : 2;
+        cBGRA colour;
+        if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
+            colour = NiceRedColour;
+        else
+            colour = NiceBlueColour;
+        texts[on]->SetColour(colour);
+        texts[2 - on]->SetColour(cBGRA(0xffffffff));
+        texts[on]->styleFlags = 0x40;
+        texts[2 - on]->styleFlags = 0;
+        result = 3;
+    }
+    return status;
 }

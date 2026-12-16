@@ -40,11 +40,17 @@ struct cCarSelect : cMenuItem {
     int                    m_ambientSlot;      // +0x1a4
     cDirectionalLight     *m_dirLights[2];     // +0x1a8
     int                    m_dirLightSlots[2]; // +0x1b0
-    int                    m_f1b8, m_f1bc, m_f1c0, m_f1c4;   // +0x1b8..+0x1c4 ctor zeroes; not read here. TODO
+    sPoint                 m_viewPortSize;     // +0x1b8 size of the picture, as a fraction of the screen [inferred]
+    sPoint                 m_viewPortPos;      // +0x1c0 its centre [inferred]
 
     cCarSelect();                                 // 0x0042b690  base(-1) + zero-init fields + 2-light loop
     void Initialise(cFont *font);                 // 0x0042b710  store font@+0x18, then new cCarDisplay(0xa0)
                                                   //   seeded from g_secondaryManager+0x74 into display@+0x19c
+    void Begin(int item, const sPoint &position, float scale, int isSubItem, int lit, int wrap);   // 0x0042b7c0 (PS2 0x0031de60)
+    void SetClipWindow(const sPoint &mn, const sPoint &mx);          // 0x0042bb00 (PS2 0x0031e280)
+    void FindMenuItemBounds();                                       // 0x0042bb90 (PS2 0x0031e340)
+    void SetUpLights();                                              // 0x0042bcb0 (PS2 0x0031e470)
+    void SetUpViewPort(const sPoint &position, const sPoint &size);  // 0x0042bf00 (PS2 0x0031e790)
     void AddCar(sBrickCreationWrapper *car);      // 0x0042b900  array[count@+0x18c]=car; count++
     void SetCurrCar(int index);                   // 0x0042b920  curr@+0x190=index; display->SetNewCar(...)
     int  Update(int &result, const sEdgeControlData &ec);   // 0x0042b990 (PS2 0x0031e0b0) slot 4

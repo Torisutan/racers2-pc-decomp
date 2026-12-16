@@ -2,6 +2,8 @@
 // See include/MouseControl.h.
 
 #include "MouseControl.h"
+#include "ControlData.h"     // cControlData -- the raw buttons and axes Update reads
+#include "PoolConstants.h"   // gAnalogScale
 #include <string.h>
 #include "MathsConstants.h"
 #include "Point.h"
@@ -91,4 +93,55 @@ void cMouseControl::GetCursorPosition(sPoint &out) const
     out.y = cur->pos.y;
     out.x += CursorActivePointOffset.x;
     out.y += CursorActivePointOffset.y;
+}
+
+// cMouseControl::End()  (OG 0x00423fd0, 0x1e bytes; PS2 0x00333aa0) -- give the cursor overlay back.
+void cMouseControl::End()
+{
+    if (m_cursor != 0) {
+        m_cursor->Free();
+        m_cursor = 0;
+    }
+    m_active = 0;
+}
+
+// How far one frame of full mouse travel moves the cursor. [name inferred]
+static const float CursorSpeed = 0.25f;   // 0x005303cc
+
+// cMouseControl::Update(const cControlData &)  (OG 0x00423ff0, 0xea bytes; PS2 0x00333ae0) -- move the cursor by
+// the two axes, keep it on the screen, and record the buttons with their fresh presses.
+void cMouseControl::Update(const cControlData &data)
+{
+    if (m_active != 0) {
+        sPoint pos;
+        GetCursorPosition(pos);
+
+        pos.x += (float)data.m_axis[0] * gAnalogScale * CursorSpeed;
+        if (pos.x < 0.0f)
+            pos.x = 0.0f;
+        else if (pos.x > 1.0f)
+            pos.x = 1.0f;
+
+        pos.y += (float)data.m_axis[1] * gAnalogScale * CursorSpeed;
+        if (pos.y < 0.0f)
+            pos.y = 0.0f;
+        else if (pos.y > 1.0f)
+            pos.y = 1.0f;
+
+        SetCursorPosition(pos);
+
+        unsigned oldButtons = m_buttons;
+        m_buttons = (data.m_buttons[0] << 8) | data.m_buttons[1];
+        m_buttonsPressed = ~oldButtons & m_buttons;
+    }
+}
+
+// cMouseControl::SetCursorPosition(const sPoint &)  (OG 0x004240e0, 0x43 bytes; PS2 0x00333c40) -- put the
+// pointer's tip at `position`.
+void cMouseControl::SetCursorPosition(const sPoint &position)
+{
+    sPoint pos = position;
+    pos.x -= CursorActivePointOffset.x;
+    pos.y -= CursorActivePointOffset.y;
+    m_cursor->SetPosition(pos);
 }

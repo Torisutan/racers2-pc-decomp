@@ -15,6 +15,12 @@ struct sPoint {
     sPoint(float px, float py) : x(px), y(py) {}
 
     // [inferred] Scale in place: 0x004ae480 copies a point whole, then scales the copy.
+    sPoint &operator+=(const sPoint &p)
+    {
+        x += p.x;
+        y += p.y;
+        return *this;
+    }
     sPoint &operator*=(float s)
     {
         x *= s;

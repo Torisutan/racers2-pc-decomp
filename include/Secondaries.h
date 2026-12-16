@@ -80,7 +80,8 @@ struct cSecondaryManager : cObject {
     char _pad254[0x4bc - 0x254]; // +0x254
     int  m_i4bc;                 // +0x4bc  read by cMenuManager::CreateMenu case 0x0a as the slider's entry count
                                  //         (<= 1 skips the slider; steps are 1/(n-1)) [meaning TODO]
-    char _pad4c0[0x4d0 - 0x4c0]; // +0x4c0
+    char _pad4c0[0x4cc - 0x4c0]; // +0x4c0
+    int  m_keyboardLayout;       // +0x4cc column of the key label table, set by FindKeyboardLayoutType [name inferred]
     void *m_languageBlock;       // +0x4d0 allocated localisation block
     int   m_languageStrings[9];  // +0x4d4 per-language string handles (end = 0x4f8 = GetObjectSize)
 
@@ -155,6 +156,7 @@ struct cSecondaryManager : cObject {
     //             0x00429400 has no ledger row")
     // Declared-only: no body of the three is reconstructed, so InitialiseObject can name them without
     // inventing one. Non-virtual members -- cannot change layout or any other TU's codegen.
+    unsigned short *GetButtonString(const struct sLegoControllerMappings &mappings, int button);   // 0x00415570 (PS2 0x003295b0)
     void FindKeyboardLayoutType();                   // 0x0042ab00 [declared-only]
     void FindAndStoreAvailableScreenReses();         // 0x0042a870 [declared-only]
     void BeginLoadGame();                            // 0x00429400 [declared-only]

@@ -91,16 +91,15 @@ extern cOverlayManager gOverlayMgr;   // 0x00655228
 // offsets the bodies already use, so NO OFFSET CHANGED in this rename.
 struct cSlider : cMenuItem {
     // (pad00[0x48] removed 2026-11-30: cMenuItem now carries those 0x48 bytes as real fields.)
-    float f48;                  // +0x48  anchor x
-    float f4c;                    // +0x4c  anchor y base
+    sPoint m_position;            // +0x48  anchor: the middle of the track [name inferred]
     float f50;                    // +0x50  SPAN: the width the knob travels. Read ONCE by SetSliderPosition
                             // 0x0041a7c0 and ONCE by FindMouseSliderVal 0x0041ab60; zeroed by ctor 0x0041a2f0.
     float f54;                    // +0x54  current value (nearest-notch target)
     float f58;                    // +0x58  notch step (read inside FindNearestNotchValue)
     float f5c;                    // +0x5c  the knob position along the span. Read ONCE by SetSliderPosition
                             // 0x0041a7c0; zeroed by ctor 0x0041a2f0.
-    int   f60;                    // +0x60  zeroed by the ctor; TYPE/ROLE UNATTESTED (int by its zero store)
-    int   f64;                    // +0x64  zeroed by the ctor; TYPE/ROLE UNATTESTED
+    float f60;                    // +0x60  how far the knob moves per Update towards the value
+    int   f64;                    // +0x64  != 0 while the mouse drags the knob
     struct String24 *f68;         // +0x68  per-notch message texts (String24 array; SetMessageText indexes it by notch)
     // +0x6c..+0x87: three text strings then four overlays. FindMenuItemBounds 0x0041aab0 walks all SEVEN
     // as one pointer run from +0x6c, so the block is a UNION with a 7-slot view (2026-11-30). texts[2]
@@ -116,7 +115,7 @@ struct cSlider : cMenuItem {
         };
         void *subObjects[7];      // +0x6c  the same seven slots as one run
     };
-    cSlider();                                           // 0x0041a2f0 [REIMPL base -- 2-zero-reg floor]
+    cSlider();                                           // 0x0041a2f0
     void End();                                             // 0x0041a760
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041aa50
     // 0x0041aab0, 0xaa bytes. Bare `ret` = no args, and its FIRST call resolves to 0x00419a30 =
@@ -172,7 +171,7 @@ struct cDial : cMenuItem {
     // Overrides, in retail vtable 0x00530220 slot order: 0 FindMenuItemBounds 0x0041a170, 1/2 inherited
     // (Initialise/ShutDown), 3 End, 4 Update 0x00419ff0, 5 SetClipWindow.
     void FindMenuItemBounds();                              // 0x0041a170 [declared-only]
-    int  Update(int &result, const sEdgeControlData &ec);   // 0x00419ff0 (PS2 0x002a8620) [declared-only]
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x00419ff0 (PS2 0x002a8620)
     void End();                                             // 0x00419fa0 (PS2 0x002a8560)
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041a120 (PS2 0x002a8820)
     void SetDotPosition();                                  // 0x0041a0c0 (PS2 0x002a8760)
@@ -188,7 +187,7 @@ struct cYesNo : cMenuItem {
     sPoint       m_cursor;        // +0x60  last cursor position (ctor: -1.0f, -1.0f)
     int          m_activeOption;  // +0x68  GetMouseActiveOption's out (ctor: -1)
     void FindMenuItemBounds();                             // 0x0041b780
-    cYesNo();                                              // 0x0041b080 [REIMPL base — const-in-reg floor]
+    cYesNo();                                              // 0x0041b080
     // 0x0041b0c0 (PS2 __dt__6cYesNoFv 0x002a9a60, an OUT-OF-LINE dtor in Menu Items.cpp): restore vtable
     // 0x0053025c, chain ~cMenuItem. cMenuManager::DestroyUbiquitousMenuItems calls it for `delete m_yesNo`.
     ~cYesNo();
@@ -200,6 +199,7 @@ struct cYesNo : cMenuItem {
     void End();                                             // 0x0041b510
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041b740
     // return (via out) which button the cursor is over: yes (@+0x4c) -> 1, no (@+0x54) -> 0, else -1.
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x0041b550 (PS2 0x002aa120)
     void GetMouseActiveOption(int &out, const cMouseControl *mouse);   // 0x0041b6f0 (PS2 0x2aa3a0)
 };
 
@@ -212,6 +212,7 @@ struct cOnOff : cMenuItem {
     // 0x00296df0 expands it as __ct__9cMenuItemFi(-1) + vtable + `+0x4c = 0`; the PC copy (0x0041c890) stores
     // +0x4c BEFORE the vtable, which is where MSVC6 puts member-initializer stores.
     cOnOff() : cMenuItem(-1), m_text(0) {}
+    void Begin(int item, const sPoint &position, int state, int centred, int wrap);   // 0x0041acd0 (PS2 0x002a9410)
     // 0x0041ae70, 0x64 bytes (PS2 Update__6cOnOffFRiRC16sEdgeControlData 0x002a9680). `ret 8`, eax = 0.
     int  Update(int &result, const sEdgeControlData &ec);
     void End();                                             // 0x0041ae40
@@ -232,10 +233,11 @@ struct cNumberSelect : cMenuItem {
     int          m_lo;            // +0x48
     int          m_hi;            // +0x4c
     int          m_value;         // +0x50
-    char         m_buf[4];        // +0x54  the formatted value, handed to SetText(unsigned char*)
+    unsigned char m_buf[4];       // +0x54  the formatted value, handed to SetText
     cTextString *m_text;          // +0x58
     // INLINE ctor (no __ct__13cNumberSelect in LR2.MAP); PS2 0x00296df0 expands it: base(-1), vtable, +0x58 = 0.
     cNumberSelect() : cMenuItem(-1), m_text(0) {}
+    void Begin(int item, const sPoint &position, int value, int lo, int hi, int wrap);   // 0x0041b8a0 (PS2 0x002aa5e0)
     void End();                                            // 0x0041ba00
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041bab0
     // 0x0041bae0, 0xd5 bytes. Size RE-DERIVED from the bytes 16h: bare `c3` (zero args, matching the

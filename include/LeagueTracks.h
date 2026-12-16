@@ -30,13 +30,18 @@ struct cLeagueTracks : cMenuItem {
     int          stringsBuilt;    // +0x58  set to 1 after SetTrackStrings on activate
     cTextString *trackName[10];   // +0x5c  row name strings
     cTextString *lapText[10];     // +0x84  row second-column strings
-    int          fAC;             // +0xac  ctor 0; role unattested
+    cTextString *m_sizeText;      // +0xac  Begin only: the string both column widths are measured with [name inferred]
     float        lapWidth;        // +0xb0  SetTrackStrings: p2.x = lapWidth/2 + p1.x
     float        nameWidth;       // +0xb4  SetTrackStrings: p1.x = pos.x - nameWidth/2
-    float        fB8, fBC;        // +0xb8  ctor -1.0f; roles unattested
-    int          fC0;             // +0xc0  ctor -1; role unattested
+    sPoint       m_cursor;        // +0xb8  mouse cursor position at the last look [name inferred]
+    int          m_activeOption;  // +0xc0  row under the mouse cursor, -1 = none [name inferred]
 
     cLeagueTracks();                                                 // 0x00416b20
+    void Begin(int item, const sPoint &position, int wrap);          // 0x00416b90 (PS2 0x00334f60)
+    void End();                                                      // 0x00416da0 (PS2 0x00335220)
+    void SetClipWindow(const sPoint &mn, const sPoint &mx);          // 0x00417300 (PS2 0x00335970)
+    void FindMenuItemBounds();                                       // 0x00417350 (PS2 0x00335a00)
+    void SetNewPosition(const sPoint &position);                     // 0x00417450 (PS2 0x00335b70)
     void SetControlsActive(int active);                              // 0x00416fe0
     void GetMouseActiveOption(int &out, const cMouseControl *mouse); // 0x00417410
     void HighlightString(int index, int selected);                   // 0x00417230 (PS2 0x00335840)

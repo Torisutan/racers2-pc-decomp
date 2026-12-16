@@ -5,6 +5,9 @@
 #include "TextBox.h"
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "LegoSpecialChars.h"   // g_legoSpecialCharMgr -- the special strings and icons CopyOverText expands
+#include "EdgeControlData.h"   // sEdgeControlData
+#include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
@@ -16,8 +19,28 @@ static const sPoint TextBoxTextOffset(0.01f, 0.02f);        // 0x0056c2d0
 static const sPoint TextBoxArrowSize(0.0186f, 0.0221f);     // 0x0056bfd0
 static const sPoint TextBoxArrowOffset(0.0f, 0.01f);        // 0x0056bfc8
 
+// cTextBoxManager::cTextBoxManager(sInitTextBoxManager *)  (OG 0x00438e50, 0x2e bytes; PS2 0x00340780)
+cTextBoxManager::cTextBoxManager(sInitTextBoxManager *init)
+    : cObject(9, (sInitCObject *)init, 0)
+{
+    m_boxes[0] = 0;
+}
+
 // cTextBoxManager::GetObjectSize()  (OG 0x00438e80, 6B) — sizeof cTextBoxManager (vtable slot). PS2 twin @0x340ce0.
 int cTextBoxManager::GetObjectSize() { return 0x5c; }
+
+// cTextBox::cTextBox(sInitTextBox *)  (OG 0x00437970, 0x75 bytes; PS2 0x0033eb70) -- a closed box with no
+// speaker, no jibber and no overlays.
+cTextBox::cTextBox(sInitCObject *init)
+    : cObject(9, init, 0), m_active(0), m_npc(-1), m_jibberOnce(0), m_character(0), m_jibberPitch(1.0f),
+      m_jibber(0), m_jibberIndex(-1), m_jibberTime(0.0f), m_extraString(0)
+{
+    int i;
+    for (i = 0; i < 4; i++)
+        m_strings[i] = 0;
+    for (i = 0; i < 11; i++)
+        m_overlays[i] = 0;
+}
 
 // cTextBox::GetObjectSize()  (OG 0x004379f0, 6B) — sizeof cTextBox (vtable slot). PS2 twin @0x340d00.
 int cTextBox::GetObjectSize() { return 0x18e0; }
@@ -115,7 +138,21 @@ void cTextBox::EndJibber()
         (*j)->StopSound();
         *j = 0;
     }
-    m_jibberActive = 0;
+    m_jibberTime = 0.0f;
+}
+
+// cTextBox::CheckForDownPress()  (OG 0x00438be0, 0x5d bytes; PS2 0x003402d0) -- in a running game, non-zero
+// once any human racer presses down.
+int cTextBox::CheckForDownPress()
+{
+    if (gTheGameManager.m_gameMode != 0) {
+        for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+            if (gpRaceData->m_players[i].m_control == 1 &&
+                (((sEdgeControlData *)gpRaceData->m_racers[i]->GetEdgeControlData(0))->analog & 8) != 0)
+                return 1;
+        }
+    }
+    return 0;
 }
 
 // cTextBox::End()  (OG 0x00438540, 0x72 bytes; PS2 0x33fa90) -- fully tear the box down: clear the active flag
@@ -187,7 +224,7 @@ int cTextBox::CheckForButtonString(const unsigned short *text, unsigned short *&
             }
         }
         if (match) {
-            out = ((cTBSecondaryMgr *)gTheGameManager.m_secondaryMgr)->GetButtonString(gpGameData->m_mappings[m_character], i);
+            out = gTheGameManager.m_secondaryMgr->GetButtonString(gpGameData->m_mappings[m_character], i);
             return n;
         }
         i++;
@@ -492,4 +529,111 @@ cSoundEffect *cTextBox::GetRandomJibber(int idx, int &io)
     sprintf(name.d, gJibberFmt, gJibberInfo[jib].fmtName, io + 1);
     void *owner = gTheGameManager.m_npcTextMgr;
     return snd->SfxGetSound(owner, &name);
+}
+
+// cTextBox::StartJibber()  (OG 0x00438c40, 0x47 bytes; PS2 0x00340380) -- replace the running jibber with a new
+// random one, if the speaker has any.
+void cTextBox::StartJibber()
+{
+    EndJibber();
+    if (m_npcType != 1 && m_npc > -1 && gNPCInfoTable[m_npc].jibberBit != -1) {
+        m_jibber = GetRandomJibber(m_npc, m_jibberIndex);
+        m_jibber->SetPitch(m_jibberPitch);
+        m_jibber->StartSound();
+    }
+}
+
+// cTextBox::UpdateJibber(float)  (OG 0x00438cb0, 0xa8 bytes; PS2 0x00340480) -- every 0.05s see whether the
+// jibber has finished playing, and if so follow it with another one.
+void cTextBox::UpdateJibber(float dt)
+{
+    if (m_npcType != 1 && m_npc > -1 && gNPCInfoTable[m_npc].jibberBit != -1) {
+        if (m_jibber != 0) {
+            m_jibberTime += dt;
+            if (m_jibberTime < 0.05f)
+                return;
+            cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
+            int index = m_jibber->GetSoundIndex();
+            if (snd->GetSoundStatus(index) != 0)
+                return;
+            EndJibber();
+        }
+        if (m_jibberOnce == 0) {
+            m_jibber = GetRandomJibber(m_npc, m_jibberIndex);
+            m_jibber->SetPitch(m_jibberPitch);
+            m_jibber->StartSound();
+        }
+    } else {
+        EndJibber();
+    }
+}
+
+// cTextBox::CopyOverText(unsigned short *, unsigned short *, int, int &, int &)  (OG 0x00438940, 0x174 bytes;
+// PS2 0x0033ffd0) -- copy the next chunk of `src`, expanding special strings and keeping the code of a special
+// icon in one piece. Past the soft limit the copy goes on, uncounted, until it is out of the special one or at
+// the hard limit.
+void cTextBox::CopyOverText(unsigned short *src, unsigned short *dst, int max, int &consumed, int &written)
+{
+    unsigned short *p = dst;
+    unsigned short *s = src;
+    int softLimit = max - (max >> 2);
+    int hardLimit = softLimit + 0x10;
+    if (hardLimit >= max)
+        hardLimit = max - 1;
+
+    consumed = 0;
+    written = 0;
+    unsigned short *resume;
+    int len;
+    int iconLeft = 0;
+    int inSpecial = 0;
+    int full = 0;
+    cSpecialCharManager *specialChars = g_legoSpecialCharMgr;
+
+    for (;;) {
+        if (inSpecial) {
+            if (iconLeft > 0) {
+                iconLeft--;
+                if (iconLeft == 0)
+                    inSpecial = 0;
+            } else if (*s == 0) {
+                s = resume;
+                inSpecial = 0;
+            }
+        } else if (*s == 0) {
+            break;
+        }
+
+        if (!inSpecial && specialChars != 0) {
+            if (specialChars->IsCharASpecialCharIcon(s, len)) {
+                inSpecial = 1;
+                iconLeft = len;
+                if (!full)
+                    consumed += len;
+            } else {
+                unsigned short *out = g_tbSpecialString;
+                if (specialChars->IsCharASpecialCharString(s, len, out)) {
+                    inSpecial = 1;
+                    *out = 0;
+                    resume = s + len;
+                    s = g_tbSpecialString;
+                    if (!full)
+                        consumed += len;
+                }
+            }
+        }
+
+        *p++ = *s++;
+        if (full) {
+            if (!inSpecial && p - dst > hardLimit)
+                break;
+        } else {
+            if (!inSpecial)
+                consumed++;
+            written++;
+            if (!inSpecial && written > softLimit)
+                full = 1;
+        }
+    }
+    *p = 0;
 }

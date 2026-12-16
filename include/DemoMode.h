@@ -52,6 +52,7 @@ struct cDemoManager : cObject {
     int          m_demoIndex;   // +0x5c  rolling playlist index into Demos[] (StartDemoRace, mod 5)
     float        m_timer;       // +0x60  idle countdown (reset to gDemoTimerReset = 45.0f)
     cTextString *m_caption;     // +0x64  on-screen demo caption (StateActive creates, Sleep/StartTimer free)
+    cDemoManager();             // 0x00406ab0 (PS2 0x00350e10)
     // State handler for the "menu" phase: a no-op that keeps the demo alive (returns 1 = continue).
     int  StateMenu(float dt);   // 0x00406cd0 (PS2 0x00351190) -- return 1
     // Reset the demo-idle countdown timer @+0x60 to gDemoTimerReset (45.0f).

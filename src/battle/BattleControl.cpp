@@ -24,6 +24,13 @@
 
 void operator delete(void* p);                  // 0x004a41b0
 
+// cBattleManager::cBattleManager(sInitBattleManager *)  (OG 0x00406040, 0x2e bytes; PS2 0x002da850) -- an object
+// of type 9, parked in the idle battle state.
+cBattleManager::cBattleManager(sInitBattleManager *init)
+    : cObject(9, (sInitCObject *)init, 0), m_state(8)
+{
+}
+
 // cBattleManager::~cBattleManager()  (OG 0x004060a0, 0x0b bytes) -- the body is EMPTY: the vtable restore
 // (0x0052f444) and the tail-jump to cObject::~cObject 0x004a2ed0 are compiler-generated from the class shape,
 // and MSVC derives the ??_G scalar deleting dtor (0x00406080) from this one definition.

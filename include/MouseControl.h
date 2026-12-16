@@ -26,6 +26,9 @@ struct cMouseControl {
     // PS2 Initialise__13cMouseControlFv (0x003338b0, 8 bytes = empty). PC has no own address: ICF folds
     // it into the lone `c3` at 0x00479030 that cSecondaryManager calls right after the new.
     void Initialise();
+    void End();                                       // 0x00423fd0 (PS2 0x00333aa0)
+    void Update(const struct cControlData &data);     // 0x00423ff0 (PS2 0x00333ae0)
+    void SetCursorPosition(const sPoint &position);   // 0x004240e0 (PS2 0x00333c40)
 
     int  IsCursorWithinStringBounds(const cTextString *s) const;   // 0x004241a0
     int  IsCursorWithinOverlayBounds(const cOverlay *o) const;     // 0x00424220

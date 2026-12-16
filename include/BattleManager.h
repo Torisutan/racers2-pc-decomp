@@ -64,6 +64,7 @@ public:
     sBattleRecord m_records[8];   // +0x60  indexed like gpRaceData->m_racers[8]
     int           m_c0;           // +0xc0  not yet identified (GetObjectSize = 0xc4)
 
+    cBattleManager(struct sInitBattleManager *init);   // 0x00406040 (PS2 0x002da850)
     void UpdateBattleInfo();                   // 0x00406710 (PS2 0x2db0e0)
     cLegoRacer *GetOpponent(cLegoRacer *racer);   // 0x004067e0 (returns an m_racers[] entry)
     void QuitBattle();                          // 0x00406960

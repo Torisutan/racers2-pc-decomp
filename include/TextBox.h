@@ -34,6 +34,7 @@ struct cTextBoxManager : cObject {
     // 4-byte stride, and GetObjectSize = 0x5c leaves room for exactly ONE slot. [name inferred]
     cTextBox *m_boxes[1];                             // +0x58
 
+    cTextBoxManager(struct sInitTextBoxManager *init);   // 0x00438e50 (PS2 0x00340780)
     virtual ~cTextBoxManager();                       // 0x00438eb0 (??_G 0x00438e90 is compiler-emitted)
     int   GetObjectSize();                            // 0x00438e80
     void  InitialiseObject();                         // 0x00438ec0 (vtable slot 4) — build the pooled cTextBox @+0x58
@@ -53,11 +54,6 @@ struct cTextBoxManager : cObject {
 // The 3 special button-token strings the scan compares against (table @0x00541b1c, end 0x00541b28).
 extern const char *g_tbSpecialStrings[3];   // 0x00541b1c
 struct sLegoControllerMappings;             // opaque; only passed by const-ref
-// The secondary-menu manager singleton (@0x00554470), viewed here only for GetButtonString. Uniquely
-// named (cTB*) so it cannot collide with the cSecondaryManager views in BonusGames.h/CarBuilderManager.h.
-struct cTBSecondaryMgr {
-    unsigned short *GetButtonString(const sLegoControllerMappings &m, int idx);   // 0x00415570
-};
 #include "Secondaries.h"   // cSecondaryManager + g_secondaryManager @0x00554470
 
 // --- cTextBox::SplitUpText support -------------------------------------------------------------
@@ -65,6 +61,7 @@ struct cTBSecondaryMgr {
 // oracle's (LR2.MAP rodata/bss labels), addresses are PC.
 extern float          g_tbLineGap;          // 0x00530a00  added to the per-line height
 extern unsigned short g_tbWord[];           // 0x0056bfd8  the word being accumulated  (PS2 "Word")
+extern unsigned short g_tbSpecialString[];  // 0x0056c234  the special string being copied [inferred]
 extern unsigned short g_tbCharBuffer[];     // 0x0056c030  the 0x100-wide read chunk    (PS2 "CharBuffer")
 // The per-character name table gpGameData indexes (stride 0x14, wide name at +4) -- what "XXX" expands to.
 #include "GameData.h"   // gpGameData @0x0053e3bc -- CANONICAL; do NOT re-declare (it is not a char*)
@@ -77,13 +74,14 @@ extern unsigned short g_tbCharBuffer[];     // 0x0056c030  the 0x100-wide read c
 // 2026-12-02 from this TU's own accesses; names [inferred] from use unless noted. Unread gaps stay padding.
 struct cTextBox : cObject {
     int            m_active;              // +0x058  non-zero while the box is open (End clears; pool scan tests)
-    char           pad05c[0x64 - 0x5c];
+    int            m_npc;                 // +0x05c  speaking NPC, a gNPCInfoTable row; -1 = none [inferred]
+    int            m_jibberOnce;          // +0x060  non-zero: no new jibber when one ends [inferred]
     int            m_npcType;             // +0x064  eNPCType-ish: 2 -> JibberAngry (GetRandomJibber)
     int            m_character;           // +0x068  character index (gpGameData name/mapping rows)
-    char           pad06c[0x70 - 0x6c];
+    float          m_jibberPitch;         // +0x06c  1.0f by default [inferred]
     cSoundEffect  *m_jibber;              // +0x070  current jibber speech object (EndJibber stops + nulls)
     int            m_jibberIndex;         // +0x074  last jibber pick (GetRandomJibber `io`)
-    int            m_jibberActive;        // +0x078  (EndJibber clears)
+    float          m_jibberTime;          // +0x078  time since the last status check (EndJibber clears) [inferred]
     cOverlay      *m_overlays[11];        // +0x07c..+0xa4  freed backward by End/ShutDownObject
     cTextString   *m_extraString;         // +0x0a8
     cTextString   *m_strings[4];          // +0x0ac..+0xb8  freed backward by End/ShutDownObject
@@ -119,6 +117,9 @@ struct cTextBox : cObject {
     // token's button string through `out` and return the matched length. 0 when nothing matches.
     int   CheckForButtonString(const unsigned short *text, unsigned short *&out);
     void  End();                                      // 0x00438540 (PS2 0x33fa90)  full teardown: clear + EndJibber + free
+    void  StartJibber();                              // 0x00438c40 (PS2 0x00340380)
+    void  UpdateJibber(float dt);                     // 0x00438cb0 (PS2 0x00340480)
+    int   CheckForDownPress();                        // 0x00438be0 (PS2 0x003402d0)
     void  EndJibber();                                // 0x00438c90 (PS2 0x340430)  stop the jibber speech object @+0x70
     // 0x00438d60 (PS2 GetRandomJibber__8cTextBoxFiRi @0x3405f0 -- LR2.MAP:4366 symbol row + LR2.MAP:18660
     // .text row, owner Text Box.cpp, size 0x188). Picks the jibber sound for NPC index `idx` and hands it

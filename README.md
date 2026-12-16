@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-16 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **26.0 %** of game code bytes `########......................`  
-Byte-identical: **59.8 %** of game functions `##################............`
+Byte-identical: **27.1 %** of game code bytes `########......................`  
+Byte-identical: **61.0 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,312 (59.8 %) | 274,629 (26.0 %) |
-| Reimplemented, accepted near-match | 94 | 22,427 |
-| Written, not yet byte-identical | 610 | 306,061 |
-| Not yet written | 2,199 | 453,509 |
+| Byte-identical with the original | 4,401 (61.0 %) | 286,367 (27.1 %) |
+| Reimplemented, accepted near-match | 90 | 21,685 |
+| Written, not yet byte-identical | 606 | 304,627 |
+| Not yet written | 2,118 | 443,947 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -53,7 +53,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
 | `src/award/GoldenBrick.cpp` | 24/26 | 60.5 % |
-| `src/battle/BattleControl.cpp` | 20/22 | 63.2 % |
+| `src/battle/BattleControl.cpp` | 21/23 | 65.2 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 26/26 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 16/17 | 53.1 % |
@@ -110,10 +110,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 7/10 | 11.5 % |
 | `src/control/ControlGeneric.cpp` | 18/27 | 19.9 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 16/18 | 88.2 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 24/26 | 89.4 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
-| `src/demo/DemoMode.cpp` | 17/18 | 64.8 % |
+| `src/demo/DemoMode.cpp` | 18/19 | 67.8 % |
 | `src/dinput/DInput.cpp` | 18/20 | 75.6 % |
 | `src/dinput/DInputController.cpp` | 5/5 | 100.0 % |
 | `src/dinput/DInputFormat.cpp` | 3/9 | 0.7 % |
@@ -158,7 +158,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
 | `src/laser/Laser.cpp` | 16/17 | 77.3 % |
-| `src/leaguetracks/LeagueTracks.cpp` | 5/7 | 35.0 % |
+| `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 31/31 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 28/28 | 100.0 % |
@@ -184,17 +184,18 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu/Menu.cpp` | 82/92 | 17.5 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 46/50 | 41.8 % |
-| `src/menu_items/MenuItems.cpp` | 45/55 | 50.7 % |
+| `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 12/12 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 57/66 | 71.0 % |
 | `src/models/Models.cpp` | 30/35 | 34.9 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
-| `src/mousecontrol/MouseControl.cpp` | 12/12 | 100.0 % |
+| `src/mousecontrol/MouseControl.cpp` | 15/15 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 19/20 | 90.3 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 41/42 | 91.7 % |
 | `src/network/NetworkHelper.cpp` | 18/18 | 100.0 % |
+| `src/network/NetworkMenu.cpp` | 11/11 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 14/15 | 92.4 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
@@ -220,6 +221,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/pits/ThePits.cpp` | 18/18 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
+| `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 40/44 | 73.1 % |
@@ -240,8 +242,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/secondaries/Secondaries.cpp` | 53/71 | 18.1 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 8/8 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 6/6 | 100.0 % |
-| `src/selectcar/SelectCar.cpp` | 35/37 | 74.4 % |
-| `src/selectracer/SelectRacer.cpp` | 17/17 | 100.0 % |
+| `src/selectcar/SelectCar.cpp` | 40/42 | 88.0 % |
+| `src/selectracer/SelectRacer.cpp` | 47/47 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 7/9 | 31.9 % |
 | `src/skeleton/Bone.cpp` | 3/4 | 67.0 % |
@@ -265,7 +267,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainGeneric.cpp` | 18/37 | 10.3 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 8/25 | 12.2 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
-| `src/textbox/TextBox.cpp` | 38/41 | 29.8 % |
+| `src/textbox/TextBox.cpp` | 44/47 | 41.8 % |
 | `src/textures/Textures.cpp` | 28/31 | 58.4 % |
 | `src/tgareader/TGAReader.cpp` | 4/5 | 70.9 % |
 | `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |

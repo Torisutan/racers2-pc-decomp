@@ -11,9 +11,13 @@
 #include "MathsConstants.h"
 #include "Point.h"
 #include "Lighting.h"      // sColour, cRGBA
+#include "Camera.h"
+#include "FloatToInt.h"
+#include "PoolConstants.h"
 
 // The car of the car-select menu: its picture on the screen, where it stands, the camera and the three lights.
 static const sPoint CarSelectViewPortSize(0.4f, 0.5f);               // 0x0056b990
+static const float CarSelectCameraFov = 25.0f;                       // 0x0053063c [name inferred]
 static const Vector CarSelectPos(100.0f, 0.0f, 0.0f);                // 0x0056b9d0
 static const Vector CarSelectCameraPos(116.0f, 8.4f, 10.0f);         // 0x0056b9c0
 static const Vector CarSelectCameraDir(-16.2f, -6.0f, -10.0f);       // 0x0056ba10
@@ -64,7 +68,7 @@ void cCarSelect::Initialise(cFont *font)
 // 2026-12-04: scalars are MEMBER INITIALIZERS (before the compiler's vptr store, as in the OG).
 cCarSelect::cCarSelect()
     : cMenuItem(-1), m_isSubItem(0), m_numCars(0), m_curr(0), m_camera(0), m_cameraSlot(-1),
-      m_display(0), m_ambientLight(0), m_ambientSlot(-1), m_f1b8(0), m_f1bc(0), m_f1c0(0), m_f1c4(0)
+      m_display(0), m_ambientLight(0), m_ambientSlot(-1), m_viewPortSize(0.0f, 0.0f), m_viewPortPos(0.0f, 0.0f)
 {
     for (int i = 0; i < 2; i++) {
         m_dirLights[i] = 0;
@@ -188,6 +192,132 @@ void cCarSelect::RemoveLights()
         if (m_dirLightSlots[i] != -1) {
             gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
             m_dirLightSlots[i] = -1;
+        }
+    }
+}
+
+// cCarSelect::Begin(int, const sPoint &, float, int, int, int)  (OG 0x0042b7c0, 0x13f bytes; PS2 0x0031de60) -- borrow the camera, size the
+// picture, and light it when `lit` is set. The arrows go at both sides of it.
+void cCarSelect::Begin(int item, const sPoint &position, float scale, int isSubItem, int lit, int wrap)
+{
+    cMenuItem::Begin();
+    selection = item;
+    f14 = wrap;
+    m_isSubItem = isSubItem;
+    m_numCars = 0;
+    m_curr = 0;
+    m_cameraSlot = gTheGameManager.m_secondaryMgr->GetCamera3D(m_camera);
+
+    m_viewPortSize = CarSelectViewPortSize;
+    m_viewPortSize *= scale;
+    float halfHeight = m_viewPortSize.y * 0.5f;
+    m_viewPortPos = position;
+    m_viewPortPos.y += halfHeight;
+    if (lit)
+        SetUpLights();
+    m_display->m_blocks = gTheGameManager.m_secondaryMgr->m_uniqueBlocks;
+    SetUpViewPort(m_viewPortPos, m_viewPortSize);
+    if (m_isSubItem == 0) {
+        FindMenuItemBounds();
+        sPoint centre = boundsMin;
+        centre += boundsMax;
+        centre *= 0.5f;
+        SetUpArrowOverlays(centre, centre.x - boundsMin.x, -1, 1.0f);
+    }
+    FindMenuItemBounds();
+}
+
+// cCarSelect::SetClipWindow(const sPoint &, const sPoint &)  (OG 0x0042bb00, 0x87 bytes; PS2 0x0031e280) -- the picture gets no larger than
+// the clip window.
+void cCarSelect::SetClipWindow(const sPoint &mn, const sPoint &mx)
+{
+    cMenuItem::SetClipWindow(mn, mx);
+    sPoint size = mx;
+    size.x -= mn.x;
+    size.y -= mn.y;
+    if (size.x > m_viewPortSize.x)
+        size.x = m_viewPortSize.x;
+    if (size.y > m_viewPortSize.y)
+        size.y = m_viewPortSize.y;
+    SetUpViewPort(m_viewPortPos, size);
+}
+
+// cCarSelect::FindMenuItemBounds()  (OG 0x0042bb90, 0xf8 bytes; PS2 0x0031e340) -- the arrows and the camera's rectangle on the screen.
+void cCarSelect::FindMenuItemBounds()
+{
+    cMenuItem::FindMenuItemBounds();
+    float width = (float)g_screenSize->w;
+    float height = (float)g_screenSize->h;
+    if (width >= 0.001f && height >= 0.001f) {
+        float xScale = 1.0f / width;
+        float yScale = 1.0f / height;
+        sPoint mn, mx;
+        mn.x = m_camera->m_viewRect.x * xScale;
+        mn.y = m_camera->m_viewRect.y * yScale;
+        mx.x = m_camera->m_viewRect.w * xScale;
+        mx.y = m_camera->m_viewRect.h * yScale;
+        mx += mn;
+        if (mn.x < boundsMin.x)
+            boundsMin.x = mn.x;
+        if (mn.y < boundsMin.y)
+            boundsMin.y = mn.y;
+        if (mx.x > boundsMax.x)
+            boundsMax.x = mx.x;
+        if (mx.y > boundsMax.y)
+            boundsMax.y = mx.y;
+    }
+}
+
+// cCarSelect::SetUpLights()  (OG 0x0042bcb0, 0x1e9 bytes; PS2 0x0031e470)
+void cCarSelect::SetUpLights()
+{
+    if (m_ambientSlot == -1)
+        m_ambientSlot = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambientLight);
+    for (int i = 0; i < 2; i++) {
+        if (m_dirLightSlots[i] == -1) {
+            cSecondaryManager *secondaries = gTheGameManager.m_secondaryMgr;
+            m_dirLightSlots[i] = secondaries->GetDirectionalLight(m_dirLights[i]);
+        }
+    }
+
+    m_ambientLight->m_init.m_colour = CarSelectAmbLightCol;
+    m_ambientLight->SetLightInfo();
+
+    m_dirLights[0]->m_ambient = CarSelectDirLightColAmb;
+    m_dirLights[0]->m_diffuse = CarSelectDirLightColDiff;
+    m_dirLights[0]->m_specular = CarSelectDirLightColSpec;
+    m_dirLights[0]->m_direction = CarSelectDirLightDir;
+    m_dirLights[0]->SwitchLight(1);
+    m_dirLights[0]->SetLightInfo();
+
+    m_dirLights[1]->m_ambient = CarSelectDirLight2ColAmb;
+    m_dirLights[1]->m_diffuse = CarSelectDirLight2ColDiff;
+    m_dirLights[1]->m_specular = CarSelectDirLight2ColSpec;
+    m_dirLights[1]->m_direction = CarSelectDirLight2Dir;
+    m_dirLights[1]->SwitchLight(1);
+    m_dirLights[1]->SetLightInfo();
+}
+
+// cCarSelect::SetUpViewPort(const sPoint &, const sPoint &)  (OG 0x0042bf00, 0x192 bytes; PS2 0x0031e790) -- centre the camera's rectangle on
+// `position`, and switch the camera off when there is nothing to see.
+void cCarSelect::SetUpViewPort(const sPoint &position, const sPoint &size)
+{
+    if (m_camera != 0) {
+        if (size.x >= 0.01f && size.y >= 0.01f) {
+            sPoint corner = size;
+            corner *= -0.5f;
+            corner += position;
+            float width = (float)g_screenSize->w;
+            float height = (float)g_screenSize->h;
+            m_camera->SetDimensions(cRect(FloatToInt(corner.x * width), FloatToInt(corner.y * height),
+                                          FloatToInt(width * size.x), FloatToInt(height * size.y)));
+            m_camera->SetFov(CarSelectCameraFov);
+            m_camera->SetCameraActive();
+            Vector at = CarSelectCameraPos;
+            at += CarSelectCameraDir;
+            m_camera->PointAtThereFromHere(Vector(CarSelectCameraPos), at, Vector(0.0f, 1.0f, 0.0f));
+        } else {
+            m_camera->m_active = 0;
         }
     }
 }

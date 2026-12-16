@@ -5,6 +5,7 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 #include "InitCObject.h"
+#include "Timing.h"   // gpTimer (the first demo is picked by the clock)
 
 // The object record of the demo manager.
 static sInitCObject init(10, String24("NoName"), String24(""));   // 0x00554280
@@ -15,6 +16,14 @@ static sInitCObject init(10, String24("NoName"), String24(""));   // 0x00554280
 // these are real initialisers: {0,1} {1,1} {2,1} {3,1} {4,1}. StartDemoRace copies the pair into the
 // session at +0xc/+0x10, so the playlist steps the first dword 0..4 and holds the second at 1.
 sDemoEntry Demos[5] = { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 } };   // 0x0053e390
+
+// cDemoManager::cDemoManager()  (OG 0x00406ab0, 0x4a bytes; PS2 0x00350e10) -- asleep, no caption, and the
+// playlist starts at a clock-picked demo.
+cDemoManager::cDemoManager()
+    : cObject(9, &init, 0), m_state(0), m_caption(0)
+{
+    m_demoIndex = (int)gpTimer()->GetTimeInMilliSeconds() % 5;
+}
 
 // cDemoManager::StateMenu(float)  (OG 0x00406cd0, 8 bytes; PS2 0x00351190) -- the menu-phase state handler
 // is a stub that always returns 1 ("stay in this state / keep the demo alive").

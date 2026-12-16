@@ -2,6 +2,10 @@
 
 #include "LegoControllerMappings.h"   // sLegoControllerMappings (m_mapping)
 #include "ControllerConfig.h"   // cControllerConfig : cMenuItem; pulls in MenuItems.h (cStringSelect)
+#include "GameControl.h"   // gTheGameManager
+#include "Secondaries.h"   // cSecondaryManager::GetButtonString, m_keyboardLayout
+#include "MenuCtor.h"      // cMenuManager::m_activePlayers
+#include "Menu.h"          // NiceRedColour / NiceBlueColour
 #include "MathsConstants.h"
 
 // The sixteen joypad buttons: string 0x23c, "button", with the number added when it is drawn.
@@ -96,11 +100,11 @@ int cControllerConfig::HasOtherPlayerAlreadyMappedThisButton(int button, int cod
     if (deviceType != 3) {
         int i;
         for (i = 0; i < 2; i++) {
-            if (m_mapping->m_pair[i][1] == button && m_mapping->m_pair[i][0] == code)
+            if (m_mapping->m_pair[i].button == button && m_mapping->m_pair[i].axis == code)
                 return 1;
         }
         for (i = 0; i < 9; i++) {
-            if (m_mapping->m_action[i][1] == button && m_mapping->m_pair[i][0] == code)
+            if (m_mapping->m_action[i].button == button && m_mapping->m_pair[i].axis == code)
                 return 1;
         }
     }
@@ -232,6 +236,164 @@ static sButtonString AxisLookupTable[2] = {   // 0x0055e8a0
     sButtonString("~~UPDIR", -1)
 };
 
+// cSecondaryManager::GetButtonString(const sLegoControllerMappings &, int)  (OG 0x00415570, 0x3a bytes; PS2
+// 0x003295b0) -- the name of the button bound to an action on the player's own device.
+unsigned short *cSecondaryManager::GetButtonString(const sLegoControllerMappings &mappings, int button)
+{
+    const sLegoControllerMappings::sMapping *actions = mappings.m_device == 3 ? mappings.m_altAction : mappings.m_action;
+    return cControllerConfig::GetUnicodeStringFromMapping(mappings.m_device, actions[button]);
+}
+
 // The text size of the controls list and the height of one of its rows. Names [inferred].
 const float ControlsTextSize = 0.75f;                    // 0x0052fa80
 static float ControlsRowHeight = ControlsTextSize * 0.05f;   // 0x0055e898
+
+// Spacing of the list, in screen fractions. Names [inferred].
+static const float ControlsBottomGap = 0.02f;   // 0x0052fa84
+static const float ControlsColumnGap = 0.1f;    // 0x0052fa88
+
+// The options, top to bottom: nine controls, the settings, and the two exits. Name [inferred].
+static const int OptionStrings[15] = {   // 0x0052fa8c
+    0xa9, 0x33d, 0xe8, 0xe9, 0x1e4, 0x1e5, 0xea, 0xeb, 0xec, 0xed, 0x338, 0x33e, 0x337, 0x39c, 6
+};
+
+// cControllerConfig::Initialise(cFont *)  (OG 0x004157f0, 0xb3 bytes; PS2 0x00329920)
+void cControllerConfig::Initialise(cFont *f)
+{
+    font = f;
+    m_option0 = new cStringSelect;
+    m_option0->Initialise(f);
+    m_option1 = new cStringSelect;
+    m_option1->Initialise(f);
+}
+
+// cControllerConfig::Begin(int, const sPoint &, int, const sLegoControllerMappings &,
+// const sLegoControllerMappings *, int)  (OG 0x00415930, 0x128 bytes; PS2 0x00329ab0)
+void cControllerConfig::Begin(int id, const sPoint &position, int a3, const sLegoControllerMappings &mappings,
+                              const sLegoControllerMappings *otherPlayer, int toggle)
+{
+    cMenuItem::Begin();
+    selection = id;
+    f14 = toggle;
+    m_position = position;
+    m_current = mappings;
+    m_i178 = -1;
+    m_i108 = a3;
+    m_mapping = otherPlayer;
+    m_i188 = 0;
+    m_f148 = 0;
+
+    sTextStringProps props;
+    props.f04 = -1;
+    props.f20 = 0;
+    props.f28 = 1.0f;
+    props.f2c = 0;
+    props.f30 = 0;
+    props.p10 = sPoint(0.0f, 0.0f);
+    props.p18 = sPoint(1.0f, 1.0f);
+    props.f00 = (int)font;
+    props.f24 = 9;
+    props.f28 = ControlsTextSize;
+
+    int i;
+    for (i = 0; i < 15; i++) {
+        if (m_optionTexts[i] == 0)
+            m_optionTexts[i] = gOverlayMgr.GetTextString(props, -1);
+    }
+    for (i = 0; i < 11; i++) {
+        if (m_buttonTexts[i] == 0)
+            m_buttonTexts[i] = gOverlayMgr.GetTextString(props, -1);
+    }
+
+    FindMenuItemBounds();
+    SetUpOptions();
+}
+
+// cControllerConfig::End()  (OG 0x00415a60, 0x72 bytes; PS2 0x00329cf0)
+void cControllerConfig::End()
+{
+    if (m_option1 != 0)
+        m_option1->End();
+    if (m_option0 != 0)
+        m_option0->End();
+
+    int i;
+    for (i = 10; i >= 0; i--) {
+        if (m_buttonTexts[i] != 0) {
+            m_buttonTexts[i]->Free();
+            m_buttonTexts[i] = 0;
+        }
+    }
+    for (i = 14; i >= 0; i--) {
+        if (m_optionTexts[i] != 0) {
+            m_optionTexts[i]->Free();
+            m_optionTexts[i] = 0;
+        }
+    }
+    cMenuItem::End();
+}
+
+// cControllerConfig::SetClipWindow(const sPoint &, const sPoint &)  (OG 0x00416090, 0x9a bytes; PS2 0x0032a590)
+void cControllerConfig::SetClipWindow(const sPoint &a, const sPoint &b)
+{
+    cMenuItem::SetClipWindow(a, b);
+    int i;
+    for (i = 0; i < 15; i++) {
+        if (m_optionTexts[i] != 0)
+            m_optionTexts[i]->SetClipWindow(a, b);
+    }
+    for (i = 0; i < 11; i++) {
+        if (m_buttonTexts[i] != 0)
+            m_buttonTexts[i]->SetClipWindow(a, b);
+    }
+    if (m_option0 != 0 && m_option0->enabled)
+        m_option0->SetClipWindow(a, b);
+    if (m_option1 != 0 && m_option1->enabled)
+        m_option1->SetClipWindow(a, b);
+}
+
+// cControllerConfig::FindMenuItemBounds()  (OG 0x00416130, 0xde bytes; PS2 0x0032a6a0) -- place the two columns
+// side by side around the position and grow the box over them.
+void cControllerConfig::FindMenuItemBounds()
+{
+    bounds2Min = sPoint(1.0f, 1.0f);
+    bounds2Max = sPoint(0.0f, 0.0f);
+    float optionWidth = GetMaxOptionStringWidth();
+    float buttonWidth = GetMaxButtonStringWidth();
+
+    float shift = (optionWidth - buttonWidth) * 0.5f;
+    float gap = ControlsColumnGap * 0.5f;
+    m_optionX = optionWidth * 0.5f + gap - shift;
+    m_buttonX = buttonWidth * 0.5f + gap + shift;
+    boundsMin = m_position;
+    boundsMax = m_position;
+    float left = gap + optionWidth - shift;
+    float right = gap + shift + buttonWidth;
+    boundsMin.x -= left;
+    boundsMax.x += right;
+    boundsMax.y += ControlsRowHeight * 15.0f;
+    boundsMax.y += ControlsBottomGap;
+}
+
+// cControllerConfig::GetMaxOptionStringWidth()  (OG 0x00416780, 0x5f bytes; PS2 0x0032ac00) -- every option's text
+// is measured in the last option's string.
+float cControllerConfig::GetMaxOptionStringWidth()
+{
+    cTextString *text = m_optionTexts[14];
+    float maxWidth = 0.0f;
+    for (int i = 0; i < 15; i++) {
+        text->SetText(OptionStrings[i], 12, 0.0f);
+        if (i == 0)
+            text->CatText((unsigned char *)"1", 1);
+        float width = text->cachedWidth;
+        if (width > maxWidth)
+            maxWidth = width;
+    }
+    return maxWidth;
+}
+
+// cControllerConfig::GetMapping(sLegoControllerMappings &)  (OG 0x00416a80, 0x15 bytes; PS2 0x0032af60)
+void cControllerConfig::GetMapping(sLegoControllerMappings &out)
+{
+    out = m_current;
+}

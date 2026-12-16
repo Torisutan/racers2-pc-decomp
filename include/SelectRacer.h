@@ -35,10 +35,16 @@ struct cMiniFigSelect : cMenuItem {
     int                m_ambientSlot;        // +0x108
     cDirectionalLight *m_dirLights[2];       // +0x10c
     int                m_dirLightSlots[2];   // +0x114
-    int                m_f11c, m_f120, m_f124, m_f128;   // +0x11c..+0x128  ctor zeroes; not read here. TODO
+    sPoint             m_viewPortSize;     // +0x11c size of the picture, as a fraction of the screen [inferred]
+    sPoint             m_viewPortPos;      // +0x124 its centre [inferred]
 
     cMiniFigSelect();                              // 0x0042c410  (PS2 0x0031ea70)
     int  Update(int &out, const sEdgeControlData &ec);  // 0x0042c6d0  (PS2 0x0031ee00)
+    void Begin(int item, const sPoint &position, float scale, int isSubItem, int lit, int wrap);   // 0x0042c510 (PS2 0x0031ebc0) [declared-only]
+    void SetClipWindow(const sPoint &mn, const sPoint &mx);          // 0x0042c880
+    void FindMenuItemBounds();                                       // 0x0042c910
+    void SetUpLights();                                              // 0x0042ca50
+    void SetUpViewPort(const sPoint &position, const sPoint &size);  // 0x0042cca0
     void AddMiniFig(const sCharacterInfo &info);   // 0x0042c670  append info to array@+0x4c, then count++@+0xec
     int  GetMiniFigInfo(sCharacterInfo &out);      // 0x0042ca10  copy out sCharacterInfo[curr@+0xf0], return curr
     void SetCurrMiniFig(int index);                // 0x0042c6b0  store curr@+0xf0, then apply that record's parts

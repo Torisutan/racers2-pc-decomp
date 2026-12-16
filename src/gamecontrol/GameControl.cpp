@@ -1130,32 +1130,6 @@ void cGameManager::CachePlayerExpressions(int expr)
 // SIZE 0x42 RE-DERIVED: `c3` at 0x00407231, then fourteen 0x90 up to ~cGameManager at 0x00407240.
 sLegoControllerMappings::sLegoControllerMappings()
 {
-    int *p = &m_pair[0][0];
-    int i = 2;
-    do {
-        p[0] = 0;
-        p[1] = 0;
-        p += 2;
-        i--;
-    } while (i != 0);
-
-    p = &m_action[0][0];
-    i = 9;
-    do {
-        p[0] = 0;
-        p[1] = 0;
-        p += 2;
-        i--;
-    } while (i != 0);
-
-    p = &m_altAction[0][0];
-    i = 9;
-    do {
-        p[0] = 0;
-        p[1] = 0;
-        p += 2;
-        i--;
-    } while (i != 0);
 }
 
 // cGameManager::SetDefaultControllerMappings(sLegoControllerMappings*, eDeviceType, int)  (OG 0x0040a000,
