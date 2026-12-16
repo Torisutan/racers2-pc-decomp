@@ -27,9 +27,16 @@ struct cEventList;   // EventList.h -- the jump-point script slots (only held by
 // cPositionalObj — a positional cObject in foyer.cpp. GetObjectSize == 0x64 == cObject (0x58) + one
 // Vector, and every positional object this TU reads (trigger objects, hotspots, challenge markers)
 // carries its world position at +0x58 (SetFoyerTargetTrigger/SetFoyerTargetHotSpot copy it out whole).
+struct sInitPositionalObj : sInitCObject {     // [inferred]
+    Vector position;       // +0x34
+};
+struct sInitDirectionalObj : sInitPositionalObj {     // [inferred]
+    Quaternion orientation;   // +0x40
+};
 struct cPositionalObj : cObject {
     Vector m_position;     // +0x58
-    int GetObjectSize();   // 0x0040ed40 (PS2 cPositionalObj::GetObjectSize) -- return 0x64
+    cPositionalObj(sInitPositionalObj *init) : cObject(9, init, 0), m_position(init->position) {}
+    virtual int GetObjectSize();   // 0x0040ed40 (PS2 cPositionalObj::GetObjectSize) -- return 0x64
 };
 
 // cDirectionalObj — a directional cObject in foyer.cpp (derives from the positional base). Its
@@ -41,7 +48,8 @@ struct cDirectionalObj : cPositionalObj {
     // (cMobilePhysics slot 9, SetOrientation(const Quaternion&)), and PS2 cActorPositionEvent::Execute
     // passes the same +0x64 of its marker to SetOrientation__12cScriptActorFRC10Quaternion.
     Quaternion m_orientation;   // +0x64..+0x73
-    int GetObjectSize();   // 0x0040ed50 (PS2 cDirectionalObj::GetObjectSize) -- return 0x74
+    cDirectionalObj(sInitDirectionalObj *init) : cPositionalObj(init), m_orientation(init->orientation) {}
+    virtual int GetObjectSize();   // 0x0040ed50 (PS2 cDirectionalObj::GetObjectSize) -- return 0x74
 };
 
 // cFoyerHotSpot — a foyer hotspot trigger (owner TU src/foyer/Hotspots.cpp: position +0x58, squared

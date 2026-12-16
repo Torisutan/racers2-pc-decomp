@@ -182,7 +182,7 @@ struct cRegisterAISupervisor : cClassRegistration {
 
 // cKillSphereSupervisor — AI System.cpp game object (size 0x258); ctor 0x004b5460, factory 0x004b6f70.
 // Holds two fixed 0x40-slot pointer arrays: spheres[]@+0x58, boxes[]@+0x158.
-struct sInitKillSphereSupervisor;
+struct sInitKillSphereSupervisor : sInitCObject {};
 struct cKillSphere;
 struct cKillBox;
 struct cKillSphereSupervisor : cObject {
@@ -190,7 +190,7 @@ struct cKillSphereSupervisor : cObject {
     cKillSphere *m_spheres[0x40];     // +0x58
     cKillBox    *m_boxes[0x40];       // +0x158
 
-    cKillSphereSupervisor(sInitKillSphereSupervisor &init);  // 0x004b5460 [declared-only ctor; masked reloc]
+    cKillSphereSupervisor(sInitKillSphereSupervisor &init);  // 0x004b5460 (PS2 0x002c2da0)
     void InitialiseObject();          // 0x004b5490  zero both slot arrays + base init
     void ShutDownObject();            // 0x004b54c0  shut down every live entry (slot 7) + base teardown
     void AddSphere(void *s);          // 0x004b5510  store into first empty spheres[] slot
@@ -230,10 +230,23 @@ extern void *KS_GetcObject(const String24 &name, int layer, void *mask);   // 0x
 // 30.11.2026: cObject base + the fields TestPosition / UpdateObject / PointInBox read (centre @+0x58 on
 // both; sphere radius @+0x64 (drawn) and radius^2 @+0x68 (tested); box half-extents @+0x70..+0x78 and
 // the editor-only corner buffer @+0x80, sizeof 0x84 per GetObjectSize). Names [inferred].
+struct sInitKillSphere : sInitCObject {     // [inferred]
+    Vector centre;                   // +0x34
+    float  radius;                   // +0x40
+};
 struct cKillSphere : cObject {
+    cKillSphere(sInitKillSphere *init)
+        : cObject(9, init, 0)
+    {
+        m_centre = init->centre;
+        m_radius = init->radius;
+        m_radiusSq = m_radius * m_radius;
+        m_layer = init->control.m_layer;
+    }
     Vector m_centre;                 // +0x58
     float  m_radius;                 // +0x64  drawn by UpdateObject
     float  m_radiusSq;               // +0x68  tested by cKillSphereSupervisor::TestPosition
+    unsigned char m_layer;           // +0x6c
 
     // 0x004b5020 (slot 4; PS2 InitialiseObject__11cKillSphereFv 0x002c2820). The MIRROR of ShutDownObject:
     // outside the editor it REGISTERS with the supervisor (AddSphere) and sets the active bit; inside the
@@ -254,7 +267,12 @@ struct cRegisterAIQuad : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004b6d90  new(0xc0) + cAIQuad ctor
 };
 // cAIQuad — AI nav quad (cObject-derived, vtable 0x00535dc0, registered "cAIQuad"@0x549890, ctor 0x004b57f0).
-struct sInitAIQuad : sInitCObject {};    // only the sInitCObject part is read by the reconstructed bodies
+struct sInitAIQuad : sInitCObject {
+    Vector corners[4];                   // +0x34 [inferred]
+    Vector direction;                    // +0x64 [inferred]
+    char   _pad70[0x96 - 0x70];
+    short  speed;                        // +0x96  percent; InitialiseObject turns an old 1 into 100 [inferred]
+};
 // 30.11.2026: real cObject base, so ~cAIQuad() is the compiler's (vptr restore + tail-jump to ~cObject),
 // replacing the hand-written RealDtor. The 0x58..0xc0 span is not modelled yet.
 struct cModel;
@@ -263,8 +281,10 @@ struct cAIQuad : cObject {
     // corner positions it copies into the vertex buffer (+0x5c/+0x68/+0x74/+0x80). sizeof 0xc0 = GetObjectSize.
     cModel *m_model;                     // +0x58 [name inferred]
     sSplinePoint m_corners[4];           // +0x5c [name inferred]
-    char    _pad8c[0xc0 - 0x8c];
+    Vector  m_direction;                 // +0x8c  copied from init +0x64 [inferred]
+    char    _pad98[0xc0 - 0x98];
     cAIQuad(sInitAIQuad *init);          // 0x004b57f0 (LR2.MAP takes the record by pointer)
+    void  InitialiseObject();            // 0x004b5880 (PS2 0x002c3390, slot 4)
     int   GetObjectSize();               // 0x004b5850 (PS2 cAIQuad::GetObjectSize) -- return 0xc0
     virtual ~cAIQuad();                  // ??_G 0x004b5860 compiler-generated; 0x004b5a50  (virtual via cObject: vtable 0x535dc0 restore + jmp 0x4a2ed0)
     void  ShutDownObject();              // 0x004b59f0 (slot 7) editor-gated render-object teardown + base shutdown
@@ -323,12 +343,24 @@ struct cRegisterAISection : cClassRegistration {
     cRegisterAISection();                             // 0x004b6d00  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x004b6d20
 };
+struct sInitKillBox : sInitCObject {        // [inferred]
+    Vector centre;                   // +0x34
+    Vector size;                     // +0x40
+};
 struct cKillBox : cObject {
+    cKillBox(sInitKillBox *init)
+        : cObject(9, init, 0), m_corners(0)
+    {
+        m_centre = init->centre;
+        m_size = init->size;
+        m_layer = init->control.m_layer;
+    }
     Vector  m_centre;                // +0x58
-    char    _pad64[0x70 - 0x64];     // +0x64
+    Vector  m_size;                  // +0x64  full extent [inferred]
     Vector  m_halfExtent;            // +0x70  |d| must be below each component (PointInBox)
-    char    _pad7c[0x80 - 0x7c];     // +0x7c
+    unsigned char m_layer;           // +0x7c
     Vector *m_corners;               // +0x80  editor-only corner buffer (UpdateObject draws, ShutDownObject frees)
+    void InitialiseObject();   // 0x004b5150 (PS2 0x002c2a20, slot 4) [declared-only]
     int GetObjectSize();       // 0x004b6f30 (PS2 cKillBox::GetObjectSize)      -- return 0x84
     void ShutDownObject();       // 0x004b52b0 (slot 7) base + (non-editor) RemoveBox + (editor) free the @+0x80 buffer
     // 0x004b5330 (slot 6; PS2 UpdateObject__8cKillBoxFf 0x002c2d00). EDITOR-ONLY, the exact twin of

@@ -2927,3 +2927,15 @@ void cLegoCar::InitialiseObject()
     // 0x00442499..0x004424A3 is the single epilog (pop edi/esi/ebp/ebx, add esp,1300h, ret) and needs
     // no source. Phases 8 and 9 (0x00441F82..0x00442355) remain unwritten between phase 7 and this.
 }
+
+// cLegoCar::StoreSubFrameState(const Vector&,const Quaternion&)  (OG 0x004436e0, 0xa8; PS2 0x00285600) -- the
+// in-between position is kept with the racer's seat offset applied.
+void cLegoCar::StoreSubFrameState(const Vector &pos, const Quaternion &rot)
+{
+    Vector seatPos = pos;
+    Vector offset = racer->m_seatOffset;
+    seatPos += offset;
+    Quaternion seatRot = rot;
+    seatRot *= racer->m_seatOrient;
+    cObject::StoreSubFrameState(seatPos, seatRot);
+}

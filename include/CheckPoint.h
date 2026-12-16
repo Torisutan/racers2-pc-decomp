@@ -39,7 +39,7 @@ struct cCheckPointObjectInfo {
     int    m_nextCheckPoint;       // +0x14  selected outgoing checkpoint ID
     float  m_nextDistance;         // +0x18  distance to that checkpoint (zero on crossing)
     Vector m_toCheckPoint;         // +0x1c  displacement from racer to checkpoint centre
-    int    _unk28;                 // +0x28
+    int    m_dirNormalised;        // +0x28  m_toCheckPoint is a unit vector already (GetCPDir) [inferred]
     int    m_lap;                  // +0x2c  lap count (IncrementLap)
     int    m_numLaps;              // +0x30  RegisterObject copies the supervisor's +0x60
     float  m_lapPosition;          // +0x34  fractional position along the lap
@@ -48,6 +48,7 @@ struct cCheckPointObjectInfo {
     cLapTimer *m_timer;            // +0x40  owning lap timer (RegisterObject: cLapTimerManager::GetLapTimer)
     cCheckPointObjectInfo(cGeneralMobile *mobile = 0, int idx = 0);   // 0x004bca20 (PS2 0x2648f0)
     ~cCheckPointObjectInfo();      // 0x00479030 (ICF-folded empty stub) [declared-only]
+    Vector &GetCPDir();                         // 0x004bca80 (PS2 0x00265940)
     void IncrementLap(int lapLimit, int wrap);  // 0x004bcba0 (PS2 IncrementLap__21cCheckPointObjectInfoFii)
     void ResetInfo();                           // 0x004bcb10 (PS2 0x002659d0)
 };
@@ -116,6 +117,16 @@ struct sInitCheckPoint : sInitGeneralStatic {
     sCheckPointPolygon polygon;         // +0x104
     float radius;                       // +0x198
 };
+// A check point record as version 0 stored it, and the size the converter brings it up to.
+// Struct and member names [inferred]; the sizes are the converter's 0x3c and 0xfc.
+struct sInitCheckPointV0 : sInitCObject {
+    int field34;
+    int field38;
+};
+struct sInitCheckPointV1 : sInitCheckPointV0 {
+    String24 linkNames[8];              // +0x3c
+};
+typedef char _chk_sInitCheckPointV1_size[(sizeof(sInitCheckPointV1) == 0xfc) ? 1 : -1];
 typedef char _chk_sInitCheckPoint_polygon[((unsigned)&((sInitCheckPoint *)0)->polygon == 0x104) ? 1 : -1];
 typedef char _chk_sInitCheckPoint_size[(sizeof(sInitCheckPoint) == 0x19c) ? 1 : -1];
 
@@ -152,6 +163,7 @@ struct cRegisterCheckPoint : cClassRegistration {
     cRegisterCheckPoint();                                     // 0x004bccc0  initializer; "cCheckPoint"
                                                                // @0x0054a424, obj @0x0067a008, vt 0x00536238
     void *MakeGameObj(int version, void *initData);            // 0x004bcce0  new(0x180) + cCheckPoint ctor
+    int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004bcd10
 };
 
 struct cRegisterCheckPointSupervisor : cClassRegistration {
@@ -159,6 +171,7 @@ struct cRegisterCheckPointSupervisor : cClassRegistration {
                                                 //  decoded -- expected at FACTORY-0x20, NOT yet confirmed]
     int GetVersionNum();                        // 0x004ba110  return 3
     void *MakeGameObj(int version, void *initData);           // 0x004bcc40  new(0x368) + supervisor ctor
+    int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004bcc70
 };
 
 #endif // LR2_CHECKPOINT_H

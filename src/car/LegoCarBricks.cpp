@@ -428,9 +428,8 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
 // literally so the dead branch survives; "simplifying" it would drop an instruction the OG has.
 //
 // The tail is the PS2 twin's: plain `m_state &= ~4` then `|= 1` / `|= 2`, compared against a LITERAL 0.0f
-// (the old cached `fl` local + g_zero52f2f0 extern cost the whole tail block). 97.9% sp5: the only residual
-// is that the OG completes the m_physGroup store BEFORE starting the m_state &= ~8 read-modify-write, while
-// VC6 here interleaves them (invariant over 3 spellings; no PS2/MAP setter for the physics group).
+// (the old cached `fl` local + g_zero52f2f0 extern cost the whole tail block). The physics group goes through an
+// inline setter: the OG finishes that store before it starts the m_state &= ~8 read-modify-write.
 void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 {
     cLegoCarBrick *brick = m_bricks[idx];
@@ -439,7 +438,7 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
     cCollisionSystem::DisableCollisions(brick->m_collObj);
 
     // Physics group back to the racer's own -- DetatchBrickFromCar sets it to the racer's + 2.
-    brick->m_physGroup = ((cLegoRacer *)m_car->racer)->m_i60;
+    brick->SetPhysicsGroup(((cLegoRacer *)m_car->racer)->m_i60);
 
     brick->m_state &= ~8;
 

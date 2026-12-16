@@ -13,8 +13,29 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
+#include "RenderObject.h"
+#include "Foyer.h"         // cDirectionalObj
+#include "ClassRegistration.h"
 
 void operator delete(void* p);                  // 0x004a41b0
+
+// The start-grid markers of the world file ("cRaceStartPos" records) are plain directional objects.
+struct cRegisterRaceStartPos : cClassRegistration {
+    cRegisterRaceStartPos() : cClassRegistration("cRaceStartPos") {}
+    void *MakeGameObj(int version, void *initData);   // 0x0040ecb0 (PS2 0x002b58c0)
+};
+
+cRegisterRaceStartPos gRegisterRaceStartPos;   // 0x0055e248
+
+// cRegisterRaceStartPos::MakeGameObj(int, void*)  (OG 0x0040ecb0, 0x87; PS2 0x002b58c0) -- a marker has nothing
+// to update, so make sure it starts with its update switched off.
+void *cRegisterRaceStartPos::MakeGameObj(int version, void *initData)
+{
+    sInitDirectionalObj *init = (sInitDirectionalObj *)initData;
+    if ((init->ctl & 4) != 4)
+        init->ctl |= 4;
+    return new cDirectionalObj(init);
+}
 
 int CmdLine_HasArg(char *arg);                   // 0x004b4a60 [inferred PC name]
 int CmdLine_GetArgValue(char *arg, char *out, int outsize); // 0x004b4a80 [inferred PC name]

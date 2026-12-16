@@ -178,6 +178,7 @@ struct cLegoCar : cCar {
     int  PreparePhysics();
     int  UpdateObject(float dt);             // 0x00442730 UpdateObject, PAL 0x00284040
     cLegoCar(sInitLegoCar *init);        // 0x004408a0 (PS2 __ct__8cLegoCarFP12sInitLegoCar)
+    void StoreSubFrameState(const Vector &pos, const Quaternion &rot);   // 0x004436e0 (PS2 0x00285600, slot 1)
     int  GetObjectSize();                // 0x00440950 (PS2 cLegoCar::GetObjectSize) -- return 0x2d0
     void RepairChassis(float hp);        // 0x00444580
     void RepairTheCarTotally();          // 0x004445a0 (PS2 RepairTheCarTotally__8cLegoCarFv 0x00286a30)

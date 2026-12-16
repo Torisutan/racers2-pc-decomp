@@ -72,7 +72,7 @@ struct cObject {
     // primary-`this` convention and makes the SECONDARY slot an `@88@` adjustor thunk.
     virtual ~cObject();                  // slot  0  (real body PC 0x004a2ed0; ??_G 0x004534e0)
     virtual void StoreSubFrameState(const struct Vector &pos, const struct Quaternion &rot);  // slot  1  PC 0x004a3010 (PS2 0x2163e0)
-    virtual void objVirt2() {}           // slot  2  0x004038d0 stub `ret` (post-link notify)
+    virtual void YouveBeenLinked() {}    // slot  2  0x004038d0 stub `ret` (post-link notify)
     virtual void objVirt3() {}           // slot  3  0x004038d0 stub `ret` (post-unlink notify)
     virtual void InitialiseObject();               // slot  4  0x004a2f10 (PS2 InitialiseObject__7cObjectFv 0x216220)
     virtual int  ReInitialisable() { return 1; }          // slot  5  0x00403920 `mov eax,1; ret`

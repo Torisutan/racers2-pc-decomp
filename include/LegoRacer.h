@@ -284,7 +284,7 @@ typedef char _chk_cLegoRacer_size[(sizeof(cLegoRacer) == 0x1f4) ? 1 : -1];   // 
 // src/racer/LegoRacer.cpp 30.11.2026 so cLegoRacer::ProcessMessage can read the mode through m_ghostCar.
 // Member names [inferred] from GhostLapChecker 0x0044a780 / the ctor 0x0044a590.
 struct sGhostRecord {
-    float    pos[3];          // +0x00
+    Vector   pos;             // +0x00
     cCompressedQuat dir;      // +0x0c  packed orientation (cCompressedQuat::operator= 0x004a5380)
 };
 struct cRacerGhostCar {

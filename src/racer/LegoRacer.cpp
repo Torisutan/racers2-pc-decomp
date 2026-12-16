@@ -235,9 +235,9 @@ void cRacerGhostCar::GhostLapChecker(int store)
         if (idx < 18000) {
             m_numRecords = idx;
             sGhostRecord *rec = &m_records[idx];
-            rec->pos[0] = m_samplePos.x;
-            rec->pos[1] = m_samplePos.y;
-            rec->pos[2] = m_samplePos.z;
+            rec->pos.x = m_samplePos.x;
+            rec->pos.y = m_samplePos.y;
+            rec->pos.z = m_samplePos.z;
             m_records[m_writeIndex].dir = m_sampleDir;
             if (store == 1) {
                 memcpy(ghost->m_records, m_records, sizeof(m_records));
@@ -1155,5 +1155,18 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
     if (msg == LRMSG_HitBonusPickup) {
         if (m_racerControl == 1)
             gTheGameManager.m_bonusGameMgr->ProcessPickup(param);
+    }
+}
+
+// cRacerGhostCar::GenerateGhostDataForFrame()  (OG 0x0044a710, 0x68; PS2 0x0028b540) -- keep every third frame of
+// the race as a ghost record.
+void cRacerGhostCar::GenerateGhostDataForFrame()
+{
+    if (gTheGameManager.m_raceMgr->m_state == 2 && m_writeIndex < 18000) {
+        if (m_frameCount % 3 == 0) {
+            m_records[m_writeIndex].pos = m_samplePos;
+            m_records[m_writeIndex++].dir = m_sampleDir;
+        }
+        m_frameCount++;
     }
 }

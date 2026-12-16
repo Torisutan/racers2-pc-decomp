@@ -30,7 +30,7 @@ extern float g_zero52f2f0;   // 0x0052f2f0  (= 0.0f)
 // (`push ecx / mov ecx,esp / push 9 / call eObjType::eObjType`).
 cPauseMode::cPauseMode(sInitCObject *init)
     : cObject(9, init, 0),
-      f58(0), f5c(0), f60(0), f64(0), f68(0), f6c(0), f70(-1.0f), f74(0)
+      m_active(0), m_pauseRequest(0), m_unpauseRequest(0), m_pausingObj(0), m_restoreSounds(0), m_lastTime(0), m_timeBlock(-1.0f), m_controller(0)
 {
 }
 
@@ -40,36 +40,36 @@ cPauseMode::cPauseMode(sInitCObject *init)
 #include "InitCObject.h"
 cPauseMode g_pauseMode(&sInitCObject(10, String24("Global Pause Mode"), String24("")));   // 0x00679f88
 
-// FUN_004bb740 -- store the pause interface pointer @+0x74.
-void cPauseMode::SetInterface(void *p)
+// cPauseMode::RegisterPMController(cPauseModeController*) (PC 0x004bb740).
+void cPauseMode::RegisterPMController(cPauseModeController *c)
 {
-    f74 = (cPauseInterface *)p;
+    m_controller = c;
 }
 
-// FUN_004bb750 -- clear the pause interface pointer (ignores its stack arg; OG RET 4).
-void cPauseMode::ClearInterface(void *)
+// cPauseMode::UnregisterPMController(cPauseModeController*) (PC 0x004bb750): the argument is not checked.
+void cPauseMode::UnregisterPMController(cPauseModeController *)
 {
-    f74 = 0;
+    m_controller = 0;
 }
 
 // FUN_004bb760 -- register the pause callback object; raise its valid flag @+0x5c.
-void cPauseMode::PauseGame(void *p)
+void cPauseMode::PauseGame(cObject *obj)
 {
-    f5c = 1;
-    f64 = p;
+    m_pauseRequest = 1;
+    m_pausingObj = obj;
 }
 
 // FUN_004bb780 -- register the unpause callback object; raise its valid flag @+0x60.
-void cPauseMode::UnpauseGame(void *p)
+void cPauseMode::UnpauseGame(int restoreSounds)
 {
-    f60 = 1;
-    f68 = p;
+    m_unpauseRequest = 1;
+    m_restoreSounds = restoreSounds;
 }
 
 // FUN_004bb970 -- drop the pause callback (clear its valid flag).
 void cPauseMode::CleanupPossiblePauseLock()
 {
-    f5c = 0;
+    m_pauseRequest = 0;
 }
 
 // FUN_004bb8f0 -- arm a time block: expiry = now + dt.
@@ -112,24 +112,24 @@ extern unsigned int g_frameCounter;
 // that CSE is the compiler's to make, not the source's.
 void cPauseMode::UpdatePauseMode()
 {
-    if (f5c == 1) {
-        f5c = 0;
+    if (m_pauseRequest == 1) {
+        m_pauseRequest = 0;
         Fn4bb7a0();
     }
-    if (f60 == 1) {
-        f60 = 0;
+    if (m_unpauseRequest == 1) {
+        m_unpauseRequest = 0;
         Fn4bb7f0();
     }
-    if (f58 == 0)
+    if (m_active == 0)
         return;
 
     // `fld st0` duplicates the clock read so ONE call feeds both the delta and the new snapshot.
     float now = GetGameTime_00434150(this);
-    float delta = now - f6c;
-    f6c = now;
+    float delta = now - m_lastTime;
+    m_lastTime = now;
 
-    if (f74 != 0)
-        f74->OnTick(delta);
+    if (m_controller != 0)
+        m_controller->UpdatePauseMode(delta);
 
     static cGameLoopTimeController s_timer(0);
 
@@ -138,48 +138,48 @@ void cPauseMode::UpdatePauseMode()
 
 void cPauseMode::SetTimeBlock(float dt)
 {
-    f70 = GetGameTime_00434150(this) + dt;
+    m_timeBlock = GetGameTime_00434150(this) + dt;
 }
 
 // FUN_004bb910 -- is the time block still active? Expires (and disarms) once now passes the window.
 int cPauseMode::IsPauseTimeBlockOn()
 {
-    if (f70 < g_zero52f2f0)
+    if (m_timeBlock < g_zero52f2f0)
         return 0;
     float now = GetGameTime_00434150(this);
-    if (now < f6c) {
-        f70 = -1.0f;
+    if (now < m_lastTime) {
+        m_timeBlock = -1.0f;
         return 0;
     }
-    if (f70 < now) {
-        f70 = -1.0f;
+    if (m_timeBlock < now) {
+        m_timeBlock = -1.0f;
         return 0;
     }
     return 1;
 }
 
-// ---- global-singleton free wrappers (the pause mode lives at 0x679f88) --------------------------
-// The instance is `g_pauseMode`, declared by Pause.h (included above). This TU used to re-declare it
-// locally as `g_PauseMode`; that case-only spelling difference minted a SECOND symbol at 0x00679f88
-// (link-closure alias collapse, 2026-07-30) -- do not re-introduce a local extern here.
-
-// FUN_004bb980 -- set the global pause mode's interface pointer.
-void __fastcall Pause_SetInterface(void *p)
+// cPauseModeController::Initialise() (PC 0x004bb980, PS2 0x2da7a0)
+void cPauseModeController::Initialise()
 {
-    g_pauseMode.SetInterface(p);
+    g_pauseMode.RegisterPMController(this);
 }
 
-// FUN_004bb990 -- clear the global pause mode's interface pointer.
-void __fastcall Pause_ClearInterface(void *p)
+// cPauseModeController::ShutDown() (PC 0x004bb990, PS2 0x2da7b0)
+void cPauseModeController::ShutDown()
 {
-    g_pauseMode.ClearInterface(p);
+    g_pauseMode.UnregisterPMController(this);
 }
 
-// cPauseModeController::BeginPauseMode(cObject*)  (OG 0x004bb9a0, 0x07 bytes; PS2 0x2da7c0) -- record the object
-// that is entering pause (@+0x4). (PS2 stores it @+0 as there is no vtable; the PC controller is polymorphic.)
-void cPauseModeController::BeginPauseMode(void *obj)
+// cPauseModeController::BeginPauseMode(cObject*) (PC 0x004bb9a0, PS2 0x2da7c0)
+void cPauseModeController::BeginPauseMode(cObject *obj)
 {
     m_pausedObj = obj;
+}
+
+// cPauseModeController::EndPauseMode() -- folded by the linker onto the identical 0x005075d0.
+void cPauseModeController::EndPauseMode()
+{
+    m_pausedObj = 0;
 }
 
 // cPauseModeController::UpdatePauseMode(float)  (OG 0x004bb9b0, 0x12 bytes; PS2 0x2da7e0) -- while paused only the
@@ -191,7 +191,7 @@ void cPauseModeController::UpdatePauseMode(float dt)
 // cPauseMode::Fn4bb7a0()  (OG 0x004bb7a0, 0x50 bytes) -- THE PAUSE-APPLY DISPATCHER, the first of
 // the two one-shot callbacks UpdatePauseMode fires. **THE NAME AND THE DECLARATION WERE ALREADY IN THIS
 // FILE** (a cPauseModeDispatch view in 34x/34z; on cPauseMode since 2026-12-04): address-named on purpose, because nothing
-// attests it -- the PS2 inlines this body into UpdatePauseMode, exactly like SetInterface/ClearInterface.
+// attests it -- the PS2 inlines this body into UpdatePauseMode, exactly like RegisterPMController.
 //
 // FIFTEEN bytes of 0x90 leading filler (UnpauseGame ends 0x004bb791); ends `c3` at +0x4f, so the CODE
 // EXTENT is 0x50. **THE 0xa3 HOLE HOLDS TWO FUNCTIONS** -- the release dispatcher Fn4bb7f0 is the second.
@@ -216,16 +216,16 @@ extern cPauseCtrlIface *gp_iface54a330;   // 0x0054a330 (canonically g_controlIn
 
 void cPauseMode::Fn4bb7a0()
 {
-    f6c = GetGameTime_00434150(this);
+    m_lastTime = GetGameTime_00434150(this);
 
-    if (f74 != 0)
-        f74->OnPauseBegin(f64);
+    if (m_controller != 0)
+        m_controller->BeginPauseMode(m_pausingObj);
 
     gp_iface54a330->Fn4b8f40(1);
     cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(1);
     g_inputManager->Reset(0);   // cInputManager slot 0
 
-    f58 = 1;
+    m_active = 1;
 }
 
 // cPauseMode::Fn4bb7f0()  (OG 0x004bb7f0, 0x53 bytes) -- THE PAUSE-RELEASE DISPATCHER, second
@@ -243,18 +243,18 @@ void cPauseMode::Fn4bb7a0()
 // The clock snapshot into +0x6c and the trailing `[esi+0x58] = 0` are the only parts that mirror exactly.
 void cPauseMode::Fn4bb7f0()
 {
-    f6c = GetGameTime_00434150(this);
+    m_lastTime = GetGameTime_00434150(this);
 
-    if (f74 != 0)
-        f74->OnPauseEnd();
+    if (m_controller != 0)
+        m_controller->EndPauseMode();
 
     gp_iface54a330->Fn4b8f40(0);
 
-    if (f68 != 0) {
+    if (m_restoreSounds != 0) {
         cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
         g_inputManager->Reset(1);
     }
 
-    f58 = 0;
+    m_active = 0;
 }
 

@@ -28,7 +28,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // NAME IS [INFERRED], address-anchored: the oracle's AI System.cpp data objects are all anonymous
 // (@1417, @2123, ...), so there is no attested name to take. Defined HERE, before the registration
 // block at the end of the file, because 0x004b57e0 precedes those initialisers in the image.
-sDirectoryName gAIControlPointModel679c48(
+sFileName gAIControlPointModel679c48(
     "Game Data\\Editor Only\\Control Point\\Models\\1 meter white diamond.MD2");   // 0x00679c48
 
 // The corners of a box of side 2 around the origin.
@@ -128,6 +128,12 @@ cAIQuad::~cAIQuad()
 
 extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)
+
+// cKillSphereSupervisor::cKillSphereSupervisor(sInitCObject&)  (OG 0x004b5460, 0x27; PS2 0x002c2da0)
+cKillSphereSupervisor::cKillSphereSupervisor(sInitKillSphereSupervisor &init)
+    : cObject(8, &init, 0)
+{
+}
 
 // cKillSphereSupervisor::InitialiseObject()  (OG 0x004b5490, 0x25 bytes) — zero the two fixed 0x40-slot
 // pointer arrays (spheres@+0x58, boxes@+0x158) then run the cObject base init. Twin: PS2 InitialiseObject
@@ -1435,3 +1441,76 @@ inline cRegisterKillSphereSupervisor::cRegisterKillSphereSupervisor()
 {
 }
 cRegisterKillSphereSupervisor gRegisterKillSphereSupervisor;   // 0x00679be8   init 0x004b6f50
+
+// cRegisterKillSphere::MakeGameObj(int, void*)  (OG 0x004b6df0, 0x7b; PS2 0x002c57d0)
+void *cRegisterKillSphere::MakeGameObj(int version, void *initData)
+{
+    sInitKillSphere *init = (sInitKillSphere *)initData;
+    if ((init->ctl & 4) != 4)
+        init->ctl |= 4;
+    return new cKillSphere(init);
+}
+
+// cRegisterKillBox::MakeGameObj(int, void*)  (OG 0x004b6ea0, 0x90; PS2 0x002c56d0)
+void *cRegisterKillBox::MakeGameObj(int version, void *initData)
+{
+    sInitKillBox *init = (sInitKillBox *)initData;
+    if ((init->ctl & 4) != 4)
+        init->ctl |= 4;
+    return new cKillBox(init);
+}
+
+static inline Vector Difference(const Vector &a, const Vector &b)
+{
+    Vector result = a;
+    result.x -= b.x;
+    result.y -= b.y;
+    result.z -= b.z;
+    return result;
+}
+
+// cAISupervisor::FindWhereIAm(cAISection**,int*,const Vector&)  (OG 0x004b6930, 0x12b; PS2 0x002c4860) --
+// look through every node of every section for one closer than the node the caller is at.
+void cAISupervisor::FindWhereIAm(cAISection **sec, int *idx, const Vector &pos)
+{
+    cAISection *bestSection = *sec;
+    int bestNode = *idx;
+    float best = Difference(pos, bestSection->m_nodes[bestNode].pos).GetLengthSquared();
+    for (int i = 0; i < m_i58; i++) {
+        cAISection *section = m_sections[i];
+        for (int j = 0; j < 8; j++) {
+            float dist = Difference(pos, section->m_nodes[j].pos).GetLengthSquared();
+            if (dist < best) {
+                best = dist;
+                bestNode = j;
+                bestSection = section;
+            }
+        }
+    }
+    *sec = bestSection;
+    *idx = bestNode;
+}
+
+// cAIQuad::InitialiseObject()  (OG 0x004b5880, 0x161; PS2 0x002c3390) -- the editor shows the quad and its
+// control-point marker; both copies of the corners come from the spawn record.
+void cAIQuad::InitialiseObject()
+{
+    if (cApplication::GetApp()->IsEditor()) {
+        sInitAIQuad *init = (sInitAIQuad *)m_objInit;
+        for (int i = 0; i < 4; i++)
+            (Vector &)m_corners[i] = init->corners[i];
+        m_direction = init->direction;
+        m_model = 0;
+        CreateRenderObject(gAIControlPointModel679c48, &Vector(0.0f, 0.0f, 0.0f), &DefaultOrientation, 1);
+        m_model = new cModel;
+        MakeModel();
+        m_renderObject->m_model = m_model;
+    }
+    cObject::InitialiseObject();
+    sInitAIQuad *init = (sInitAIQuad *)m_objInit;
+    for (int i = 0; i < 4; i++)
+        (Vector &)m_corners[i] = init->corners[i];
+    m_direction = init->direction;
+    if (init->speed == 1)
+        init->speed = 100;
+}

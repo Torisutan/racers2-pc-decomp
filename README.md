@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **24.0 %** of game code bytes `#######.......................`  
-Byte-identical: **58.0 %** of game functions `#################.............`
+Byte-identical: **24.3 %** of game code bytes `#######.......................`  
+Byte-identical: **58.5 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,183 (58.0 %) | 253,491 (24.0 %) |
+| Byte-identical with the original | 4,220 (58.5 %) | 256,881 (24.3 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
-| Written, not yet byte-identical | 616 | 307,874 |
-| Not yet written | 2,322 | 472,834 |
+| Written, not yet byte-identical | 615 | 307,528 |
+| Not yet written | 2,286 | 469,790 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 12/13 | 67.6 % |
-| `src/ai/AISystem.cpp` | 57/66 | 42.4 % |
+| `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 17/17 | 100.0 % |
 | `src/ai/CarAI.cpp` | 33/55 | 10.5 % |
 | `src/ai/MechAI.cpp` | 17/18 | 70.0 % |
@@ -61,7 +61,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamesCommon.cpp` | 47/57 | 51.9 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 29/31 | 46.4 % |
-| `src/bonusgame/BonusgameAI.cpp` | 9/15 | 4.6 % |
+| `src/bonusgame/BonusgameAI.cpp` | 12/18 | 6.6 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 26/29 | 80.9 % |
@@ -79,13 +79,13 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
-| `src/car/LegoCar.cpp` | 53/74 | 20.1 % |
-| `src/car/LegoCarBricks.cpp` | 35/43 | 49.9 % |
+| `src/car/LegoCar.cpp` | 54/75 | 20.7 % |
+| `src/car/LegoCarBricks.cpp` | 36/43 | 60.4 % |
 | `src/car/LegoWheel.cpp` | 21/25 | 24.1 % |
-| `src/car/Wheel.cpp` | 14/17 | 27.9 % |
+| `src/car/Wheel.cpp` | 16/19 | 31.3 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 69/73 | 66.5 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 28/31 | 61.6 % |
-| `src/checkpoint/CheckPoint.cpp` | 21/29 | 27.8 % |
+| `src/checkpoint/CheckPoint.cpp` | 24/32 | 32.2 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 19/19 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 16/16 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 27/31 | 32.5 % |
@@ -159,7 +159,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/leaguetracks/LeagueTracks.cpp` | 5/7 | 35.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 31/31 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 25/25 | 100.0 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 28/28 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 28/30 | 41.2 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
@@ -213,14 +213,15 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/partitioner/scPartitionerStatic.cpp` | 12/12 | 100.0 % |
 | `src/patches/Patches.cpp` | 5/5 | 100.0 % |
 | `src/pause/Pause.cpp` | 20/20 | 100.0 % |
+| `src/pause/PauseMode.cpp` | 15/15 | 100.0 % |
 | `src/physics/RigidPhysics.cpp` | 36/48 | 30.5 % |
 | `src/pits/ThePits.cpp` | 18/18 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
-| `src/race/RaceStart.cpp` | 37/41 | 72.3 % |
-| `src/racer/LegoRacer.cpp` | 38/46 | 25.9 % |
+| `src/race/RaceStart.cpp` | 40/44 | 73.1 % |
+| `src/racer/LegoRacer.cpp` | 39/47 | 26.7 % |
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 1/1 | 100.0 % |

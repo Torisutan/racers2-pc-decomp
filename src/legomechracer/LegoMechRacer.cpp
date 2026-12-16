@@ -82,7 +82,6 @@ void cLegoMechRacer::ChangeMechMode(int mode)
 // against MEMORY rather than an immediate, which is what says the source names extern const floats.
 extern float g_zero52f2f0;             // 0x0052f2f0 (= 0.0f, shared pool constant)
 extern float g_one52f2d0;              // 0x0052f2d0 (= 1.0f, shared pool constant)
-extern float g_1pt20000005_5316b4;   // 0x005316b4 (the stand-blend decay rate; name is ours)
 
 // cLegoMechRacer::ModeStanding(float)  (OG 0x00446420, 0x9f bytes, ends 0x004464be; PS2 0x00330340, 0xd4)
 // -- the per-frame standing state. If the control edge asks (bit 8 of the first dword of GetControlData(0)),
@@ -106,7 +105,7 @@ void cLegoMechRacer::ModeStanding(float dt)
     if (edge.m_driving.accelerate)
         ChangeMechMode(7);
     if (m_standBlend > 0.0f) {
-        m_standBlend -= g_1pt20000005_5316b4 * dt;
+        m_standBlend -= m_StandToRunFade * dt;
         if (m_standBlend < 0.0f)
             m_standBlend = 0.0f;
     }
@@ -263,3 +262,54 @@ void cMechSkeleton::ProcessMessage(String24 &msg, void *param)
         m_msgTarget->HitRacerWithWeapon(3, 170.0f, 0);
 }
 
+// cLegoMechRacer::HitRacerWithWeapon(int,float,void*)  (OG 0x004466b0, 0xd; PS2 0x00330770) -- weapons do not
+// hurt the mech: it only shows its shield for five seconds.
+void cLegoMechRacer::HitRacerWithWeapon(int weapon, float strength, void *source)
+{
+    TriggerShield(5.0f);
+}
+
+// cLegoMechRacer::SetPosition(const Vector&,int)  (OG 0x00446640, 0x6e; PS2 0x00330630) -- move the skeleton,
+// and when `update` is set take the racer's own seat position from it.
+void cLegoMechRacer::SetPosition(const Vector &pos, int update)
+{
+    m_skeleton->SetPosition(pos);
+    if (update) {
+        m_position = *m_skeleton->GetPosition();
+        m_position += m_seatOffset;
+    }
+}
+
+// cLegoMechRacer::ModeRunning(float)  (OG 0x004464d0, 0x14a; PS2 0x00330430) -- blend from standing to running,
+// change the animation speed with the pedals and stand still again below the lowest speed.
+void cLegoMechRacer::ModeRunning(float dt)
+{
+    if (m_standBlend < 1.0f) {
+        m_standBlend += m_StandToRunFade * dt;
+        if (m_standBlend > 1.0f)
+            m_standBlend = 1.0f;
+        m_animMaster->SetManualParameters(0, 1.0f, 1.0f - m_standBlend, 0.0f);
+    }
+
+    cControlData edge = *GetControlData(0);
+    if (edge.m_driving.brake) {
+        m_runScale -= m_MechRunScaleAddition * 3.0f;
+    } else if (edge.m_driving.accelerate) {
+        if (m_runScale < m_MechMaxRunScale) {
+            m_runScale += m_MechRunScaleAddition;
+            if (m_runScale > m_MechMaxRunScale)
+                m_runScale = m_MechMaxRunScale;
+        }
+    } else {
+        m_runScale -= m_MechRunScaleAddition * 0.2f;
+    }
+
+    if (m_runScale < m_MechMinRunScale) {
+        m_runScale = m_MechMinRunScale;
+        ChangeMechMode(6);
+    }
+
+    m_animMaster->SetManualParameters(1, m_runScale, m_standBlend, 0.0f);
+    if (m_runScale > 0.0f)
+        m_skeleton->ProcessFootsteps(1);
+}

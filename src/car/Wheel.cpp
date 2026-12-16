@@ -19,6 +19,33 @@ cCar *cWheel::GetpCar()
     return static_cast<cCar *>(m_objParent);
 }
 
+// cWheel::YouveBeenLinked (PC 0x004cca10, PAL 0x00221e00): the link notify keeps the new parent and the
+// mount position relative to it.
+void cWheel::YouveBeenLinked()
+{
+    m_requestedParent = m_objParent;
+    m_wheelOffset = m_relPos;
+}
+
+// cWheel::StoreSpecialContact(cCollisionInfo*) (PC 0x004cca80, PAL 0x00221e90): latch the first contact of
+// the frame between the wheel and a static body; ground steeper than 0.25 does not count as a contact.
+void cWheel::StoreSpecialContact(cCollisionInfo *info)
+{
+    if (m_objParent == 0)
+        return;
+    cAtomPhysics *a = info->bodyA;
+    cAtomPhysics *b = info->bodyB;
+    if (a->IsMobile(0) && b->IsMobile(0))
+        return;
+    if (m_lastContactFrame == g_tick549bb8)
+        return;
+    SetupContactPoints(info);
+    m_contactNormal = info->normal;
+    m_contactDistance = info->dist;
+    if (m_contactNormal.y >= 0.25f)
+        m_lastContactFrame = g_tick549bb8;
+}
+
 // PC 0x004ccb10, PAL 0x00221f70.
 int cWheel::PreparePhysics()
 {

@@ -86,7 +86,7 @@ void cObject::LinkToParent(cObject *parent, int flag)
     }
     m_objParent = parent;
     if (flag == 0)
-        objVirt2();   // slot 2: post-link notify
+        YouveBeenLinked();   // slot 2: post-link notify
 }
 
 // cObject::UnlinkFromParent(int)  (OG FUN_004a3090, 0x43 bytes; PS2 0x2164b0) -- detach this object from its

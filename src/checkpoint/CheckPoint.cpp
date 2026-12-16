@@ -10,6 +10,7 @@ extern float gRepeatWidthThreshold;   // 0x0052fb5c = 0.0001f   // cApplication:
 #include "Maths.h"     // Vector — the tracked position @+0x4 and the zeroed delta @+0x1c
 #include "VisualizationObjects.h"   // vizSetColour/vizAddCylinder + cRGBA (Visualization Objects.cpp)
 #include <math.h>          // sqrt
+#include <stdio.h>         // sprintf
 #include "LapTimer.h"   // cLapTimer::NewLap (called on the object's owning timer @+0x40)
 #include "GenMobile.h"  // cGeneralMobile : cObject, cMobilePhysics (GetPosition = secondary slot 5)
 #include "CollisionSystem.h"
@@ -406,7 +407,7 @@ int cCheckPointSupervisor::UpdateObject(float dt)
             direction.x -= position.x;
             direction.y -= position.y;
             direction.z -= position.z;
-            info._unk28 = 0;
+            info.m_dirNormalised = 0;
             info.m_lapPosition = CalculateLapLinePos(from, next, info.m_nextDistance, crossed);
             if (crossed && next == m_lapCheckPoint)
                 info.IncrementLap(m_numLaps, m_wrapLaps);
@@ -504,7 +505,7 @@ void cCheckPointObjectInfo::IncrementLap(int lapLimit, int wrap)
 // exists) seed the last-checkpoint position(+0x4..+0xc) from its current position (cMobilePosSource@+0x58->GetPos).
 cCheckPointObjectInfo::cCheckPointObjectInfo(cGeneralMobile *mobile, int idx)
     : m_mobile(mobile), m_lastCheckPoint(idx), m_nextCheckPoint(0), m_nextDistance(0),
-      m_toCheckPoint(0, 0, 0), _unk28(0), m_lap(0), m_lapPosition(0), m_flags(0), m_i3c(0), m_timer(0)
+      m_toCheckPoint(0, 0, 0), m_dirNormalised(0), m_lap(0), m_lapPosition(0), m_flags(0), m_i3c(0), m_timer(0)
 {
     if (mobile != 0 && m_mobile != 0) {
         m_lastPos = *static_cast<cMobilePhysics *>(m_mobile)->GetPosition();
@@ -755,3 +756,48 @@ inline cRegisterCheckPointSupervisor::cRegisterCheckPointSupervisor()
 }
 
 cRegisterCheckPointSupervisor gRegisterCheckPointSupervisor;    // 0x0067a028
+
+// cCheckPointObjectInfo::GetCPDir()  (OG 0x004bca80, 0x84; PS2 0x00265940) -- the direction to the next
+// checkpoint: m_toCheckPoint, normalised by its known length on first use.
+Vector &cCheckPointObjectInfo::GetCPDir()
+{
+    if (!m_dirNormalised) {
+        if (m_nextDistance > 0.001f) {
+            float scale = 1.0f / m_nextDistance;
+            Vector &dir = m_toCheckPoint;
+            dir.x *= scale;
+            dir.y *= scale;
+            dir.z *= scale;
+        } else {
+            m_toCheckPoint = Vector(0.0f, 0.0f, 1.0f);
+        }
+        m_dirNormalised = 1;
+    }
+    return m_toCheckPoint;
+}
+
+// cRegisterCheckPointSupervisor::ConvertInitDataToNewFormat(void*,unsigned int&,int,unsigned int)
+// (OG 0x004bcc70, 0x35; PS2 0x00265d30) -- records older than version 2 carry no supervisor name.
+int cRegisterCheckPointSupervisor::ConvertInitDataToNewFormat(void *data, unsigned int &, int version, unsigned int)
+{
+    if (version < 2) {
+        sInitCObject *init = (sInitCObject *)data;
+        sprintf(init->name.d, "CP Supervisor %i", init->control.m_layer);
+        return 1;
+    }
+    return 0;
+}
+
+// cRegisterCheckPoint::ConvertInitDataToNewFormat(void*,unsigned int&,int,unsigned int)
+// (OG 0x004bcd10, 0x69; PS2 0x00265c20) -- version 0 records get eight empty names appended.
+int cRegisterCheckPoint::ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail)
+{
+    if (version == 0 && size == sizeof(sInitCheckPointV0) && avail >= sizeof(sInitCheckPointV1)) {
+        sInitCheckPointV1 *init = (sInitCheckPointV1 *)data;
+        for (int i = 0; i < 8; i++)
+            init->linkNames[i] = String24();
+        size = sizeof(sInitCheckPointV1);
+        return 1;
+    }
+    return 0;
+}

@@ -56,4 +56,12 @@ struct cBonusAIObject : cLegoAIObject {
     void ChaseStuff();                       // 0x004557a0 (PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0)
 };
 
+#include "ClassRegistration.h"   // cClassRegistration
+
+struct cRegisterBonusAIObject : cClassRegistration {
+    cRegisterBonusAIObject() : cClassRegistration("cBonusAIObject") {}   // inlined in the start-up code 0x00454c90
+    void *MakeGameObj(int version, void *initData);   // 0x00454cb0 (PS2 0x002d3590)
+};
+extern cRegisterBonusAIObject gRegisterBonusAIObject;   // 0x0056f788 [inferred]
+
 #endif // BONUSAIOBJECT_H

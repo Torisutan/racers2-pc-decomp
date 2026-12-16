@@ -129,7 +129,6 @@ float g_pt0125_531680 = 0.012500000186264515f;   // 0x00531680  (bits 0x3c4ccccd
 float g_pt25_53169c = 0.25f;   // 0x0053169c  (bits 0x3e800000)
 float g_pt80000001_5316a0 = 0.800000011920929f;   // 0x005316a0  (bits 0x3f4ccccd)
 float g_pt25_5316a4 = 0.25f;   // 0x005316a4  (bits 0x3e800000)
-float g_1pt20000005_5316b4 = 1.2000000476837158f;   // 0x005316b4  (bits 0x3f99999a)
 float g_20_531894 = 20.0f;   // 0x00531894  (bits 0x41a00000)
 float g_negpt40000001_531c8c = -0.4000000059604645f;   // 0x00531c8c  (bits 0xbecccccd)
 float g_negpt05_5321f8 = -0.05000000074505806f;   // 0x005321f8  (bits 0xbd4ccccd)

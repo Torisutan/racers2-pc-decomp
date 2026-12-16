@@ -417,6 +417,7 @@ struct cMobilePhysics {
     Quaternion             m_relQuat;      // +0x88  orientation relative to the parent (SetAttachedQ);
                                            //        Init sets identity (0,0,0,1.0f)
     int                    m_98;           // +0x98  Init seeds from 0x00549bb0; meaning TODO
+    void SetPhysicsGroup(int group) { m_physGroup = group; }   // [inferred]
     int                    m_physGroup;    // +0x9c  GetPhysicsGroup (ctor: running counter 0x00549bb4++)
     unsigned char          m_a0;           // +0xa0  ctor/Init 0; meaning TODO
     unsigned char          m_a1;           // +0xa1  ctor 0; meaning TODO

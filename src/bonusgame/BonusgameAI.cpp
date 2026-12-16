@@ -39,6 +39,14 @@
 
 int cBonusAIObject::BonusAIRefCount;   // 0x0056f7c0
 
+cRegisterBonusAIObject gRegisterBonusAIObject;
+
+// cRegisterBonusAIObject::MakeGameObj(int,void*)  (OG 0x00454cb0, 0x25; PS2 0x002d3590)
+void *cRegisterBonusAIObject::MakeGameObj(int version, void *initData)
+{
+    return new cBonusAIObject(*(sInitCObject *)initData);
+}
+
 // cBonusAIObject::cBonusAIObject(sInitCObject &)  (PC 0x00454ce0)
 cBonusAIObject::cBonusAIObject(sInitCObject &init)
     : cLegoAIObject(9, &init)

@@ -66,7 +66,9 @@ struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
     void InitialiseObject();    // 0x004cc940 (the base init cLegoWheel::InitialiseObject calls)
     // 0x004cca60 (PS2 PreventCollisionImpulse__6cWheelFP14cCollisionInfo). Slot 13 of the SECONDARY
     // vtable 0x00536814 -- an override of the cMobilePhysics virtual (`this` = +0x58 subobject).
+    void YouveBeenLinked();     // 0x004cca10, PAL 0x00221e00
     int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x004cca60
+    void StoreSpecialContact(struct cCollisionInfo *info);      // 0x004cca80, PAL 0x00221e90
     // 0x004cd6a0 (PS2 ZeroKineticEnergy__6cWheelFv 0x00222a90, 92 bytes, oracle owner Wheel.cpp).
     // Slot 19 of the SECONDARY vtable -- an override of the cMobilePhysics virtual (named 30.11.2026),
     // so the body receives `this` = the +0x58 subobject.
