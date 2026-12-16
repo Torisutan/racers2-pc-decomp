@@ -241,9 +241,9 @@ void cSpotLight::SetLightInfo()
     rec->Attenuation0 = 0.0f;
     rec->Attenuation1 = m_range.attenuation;
     rec->Attenuation2 = 0.0f;
-    rec->Theta = m_theta;
-    rec->Phi = m_phi;
-    rec->Falloff = m_falloff;
+    rec->Theta = m_cone.theta;
+    rec->Phi = m_cone.phi;
+    rec->Falloff = m_cone.falloff;
     gMDRenderer.CommitLight(m_lightIndex, &m_position, &m_direction, m_range.range);
 }
 
@@ -270,10 +270,10 @@ void cSpotLight::SetLightInfo()
 void cAmbientLight::SetLightInfo()
 {
     float c[4];
-    c[0] = m_colour.r * g_pt00392157_53590c;
-    c[1] = m_colour.g * g_pt00392157_53590c;
-    c[2] = m_colour.b * g_pt00392157_53590c;
-    c[3] = m_colour.a * g_pt00392157_53590c;
+    c[0] = m_init.m_colour.r * g_pt00392157_53590c;
+    c[1] = m_init.m_colour.g * g_pt00392157_53590c;
+    c[2] = m_init.m_colour.b * g_pt00392157_53590c;
+    c[3] = m_init.m_colour.a * g_pt00392157_53590c;
     gMDRenderer.SetAmbientColour(c);
 }
 

@@ -72,12 +72,13 @@ struct cLight {
     sColour      m_diffuse;       // +0x10 (obj +0x68)
     sColour      m_specular;      // +0x20 (obj +0x78)
     unsigned int m_on;            // +0x30 (obj +0x88)  SwitchLight caches its argument here (PS2 too)
-    cRGBA        m_colour;        // +0x34 (obj +0x8c)  cAmbientLight::SetLightInfo turns it into r, g, b, a floats [inferred]
+    int          unk34;           // +0x34 (obj +0x8c)  not set by the constructor
     int          m_lightIndex;    // +0x38 (obj +0x90)  renderer light slot (PS2 CreateLight writes it)
 
     cLight(const sColour &ambient, const sColour &diffuse, const sColour &specular)
         : m_ambient(ambient), m_diffuse(diffuse), m_specular(specular),
           m_on(0), m_lightIndex(-1) {}
+    ~cLight() { DeleteLight(); }         // inlined in the light destructors (PC 0x0042a330, 0x005000e0)
 
     void CreateLight();                  // PC 0x004bece0, PAL 0x00222e80
     void DeleteLight();                  // PC 0x004bed00, PAL 0x00222f20
@@ -109,7 +110,16 @@ typedef char _chk_cLight_size[(sizeof(cLight) == 0x3c) ? 1 : -1];
 // members their SetLightInfo bodies read. cSpotLight joined them 15.12.2026.
 // ---------------------------------------------------------------------------------------------
 
-struct cAmbientLight : cObject, cLight {
+struct sInitAmbientLight : sInitCObject {
+    cRGBA m_colour;                      // +0x34 [inferred] name
+    sInitAmbientLight(const cRGBA &colour, int ctl) : sInitCObject(ctl), m_colour(colour) {}
+};
+
+// The object keeps a copy of its init data and has no renderer light (PC 0x00500150; size 0x90).
+struct cAmbientLight : cObject {
+    sInitAmbientLight m_init;            // +0x58 [inferred] name; the colour is at +0x8c
+
+    cAmbientLight(sInitAmbientLight *init) : cObject(9, init, 0), m_init(*init) {}
     // 0x004bedb0: reads the PACKED colour byte-by-byte at +0x8c..+0x8f, scales each by the shared
     // constant at 0x0053590c (1/255), builds four floats on the stack and hands them to 0x004dfec0.
     // The caller idiom is "store a packed colour dword at +0x8c, then call this to upload it".
@@ -143,7 +153,23 @@ struct cPointLight : cObject, cLight {
     void SetLightInfo();                 // 0x004bee30 [PS2-attested cPointLight::SetLightInfo()]
 };
 
+struct sInitDirectionalLight : sInitCObject {
+    sColour ambient, diffuse, specular;  // +0x34, +0x44, +0x54
+    Vector direction;                    // +0x64
+};
+
 struct cDirectionalLight : cObject, cLight {
+    cDirectionalLight(sInitDirectionalLight *init)
+        : cObject(9, init, 0), cLight(init->ambient, init->diffuse, init->specular),
+          m_direction(init->direction) { m_direction.Normalise(); }
+    virtual void InitialiseObject()              // 0x0042a2e0 slot 4 (PS2 0x002a6ea0)
+    {
+        if ((m_objControl & 0x800000) == 0)
+            CreateLight();
+        cObject::InitialiseObject();
+        SetLightInfo();
+        SwitchLight(!(m_control.sleepRender | m_control.editorSleepAll));
+    }
     Vector       m_direction;     // +0x94  -> D3DLIGHT8::Direction
     // 0x004bef60: takes the renderer handle at +0x90, resolves this+0x58 (null-guarded), calls
     // 0x004beef0, tags the record with 3 (D3DLIGHT_DIRECTIONAL), then feeds a ZERO vector plus
@@ -171,19 +197,44 @@ struct sBuilderLightDesc {
 // each into the D3DLIGHT8 record: +0xac/+0xb4 -> Range/Attenuation1 (an sLightRange, same reads as the point
 // light's at +0xa0/+0xa8), +0xbc -> Theta (+0x60), +0xc0 -> Phi (+0x64), +0xc4 -> Falloff (+0x50). [names
 // inferred from the D3D fields they feed]
+struct sSpotCone {
+    float theta;            // +0x00  inner cone  -> D3DLIGHT8::Theta
+    float phi;              // +0x04  outer cone  -> D3DLIGHT8::Phi
+    float falloff;          // +0x08  -> D3DLIGHT8::Falloff
+};
+
+struct sInitSpotLight : sInitCObject {
+    sColour ambient, diffuse, specular;  // +0x34, +0x44, +0x54
+    Vector position;                     // +0x64
+    sLightRange range;                   // +0x70
+    Vector direction;                    // +0x80
+    sSpotCone cone;                      // +0x8c [inferred] type name
+};
+
 struct cSpotLight : cObject, cLight {
     Vector       m_position;      // +0x94  -> D3DLIGHT8::Position
     Vector       m_direction;     // +0xa0  -> D3DLIGHT8::Direction (SetDirection 0x004ffd40 writes it)
     sLightRange  m_range;         // +0xac
-    float        m_theta;         // +0xbc  -> D3DLIGHT8::Theta (inner cone)
-    float        m_phi;           // +0xc0  -> D3DLIGHT8::Phi (outer cone)
-    float        m_falloff;       // +0xc4  -> D3DLIGHT8::Falloff
+    sSpotCone    m_cone;          // +0xbc
+
+    cSpotLight(sInitSpotLight *init)
+        : cObject(9, init, 0), cLight(init->ambient, init->diffuse, init->specular),
+          m_position(init->position), m_direction(init->direction), m_range(init->range),
+          m_cone(init->cone) { m_direction.Normalise(); }
+    virtual void InitialiseObject()              // 0x004ffd60 slot 4 (PS2 0x0032cd00)
+    {
+        if ((m_objControl & 0x800000) == 0)
+            CreateLight();
+        cObject::InitialiseObject();
+        SetLightInfo();
+        SwitchLight(!(m_control.sleepRender | m_control.editorSleepAll));
+    }
     // 0x004befe0: the only one of the four that supplies BOTH a position (this+0x94) and a direction
     // (this+0xa0), tags the record with 2 (D3DLIGHT_SPOT), and copies the cone parameters read at
     // +0xbc, +0xc0 and +0xc4. One of its callers is cSpotLightLinker::FollowSpline(cSpline*,
     // cSpotLight*, float) at 0x00501d42, whose own signature names the class.
     void SetLightInfo();                 // 0x004befe0 [PS2-attested cSpotLight::SetLightInfo()]
-    virtual void SetDirection(Vector &dir);   // slot 20  0x004ffd40 (PS2 0x0032c1a0) [declared-only]
+    virtual void SetDirection(Vector &dir) { m_direction = dir; }   // slot 20  0x004ffd40 (PS2 0x0032c1a0)
 };
 
 #include <stddef.h>   // offsetof (guards only; no code)
@@ -193,7 +244,7 @@ typedef char _chk_light_pos[(offsetof(cPointLight, m_position) == 0x94) ? 1 : -1
 typedef char _chk_light_rng[(offsetof(cPointLight, m_range) == 0xa0) ? 1 : -1];
 typedef char _chk_light_dir[(offsetof(cDirectionalLight, m_direction) == 0x94) ? 1 : -1];
 typedef char _chk_spot_range[(offsetof(cSpotLight, m_range) == 0xac) ? 1 : -1];
-typedef char _chk_spot_cone[(offsetof(cSpotLight, m_theta) == 0xbc && offsetof(cSpotLight, m_falloff) == 0xc4) ? 1 : -1];
-typedef char _chk_light_amb[(offsetof(cAmbientLight, m_colour) == 0x8c) ? 1 : -1];
+typedef char _chk_spot_cone[(offsetof(cSpotLight, m_cone) == 0xbc && sizeof(cSpotLight) == 0xc8) ? 1 : -1];
+typedef char _chk_light_amb[(offsetof(cAmbientLight, m_init) == 0x58 && sizeof(cAmbientLight) == 0x90) ? 1 : -1];
 
 #endif // LR2_LIGHTING_H

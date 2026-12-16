@@ -18,6 +18,7 @@
 #include "ClassRegistration.h"   // cClassRegistration + m_vt; base ctor PC 0x004bd200
 #include "Lighting.h"            // cSpotLight
 #include "Object.h"              // cObject::ShutDownObject  (PC 0x004a2fe0)
+#include "FileName.h"            // sFileName
 #include "RenderObject.h"        // cRenderObject::ShutDown  (PC 0x004a9b40)
 #include "MathsConstants.h"
 
@@ -32,23 +33,24 @@
 struct cRegisterLightDir : cClassRegistration {
     cRegisterLightDir();                                                        // 0x004ff9a0
     int ConvertInitDataToNewFormat(void *, unsigned int &, int, unsigned int);  // 0x004ffa90
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    void *MakeGameObj(int version, void *initData);
 };
 struct cRegisterLightPoint : cClassRegistration {
     cRegisterLightPoint();                                                      // 0x004ffad0
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    void *MakeGameObj(int version, void *initData);
 };
 struct cRegisterLightSpot : cClassRegistration {
     cRegisterLightSpot();                                                       // 0x004ffbf0
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    void *MakeGameObj(int version, void *initData);
 };
 struct cRegisterModelAndSpotLight : cClassRegistration {
     cRegisterModelAndSpotLight();                                               // 0x004ffdc0
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    void *MakeGameObj(int version, void *initData);
 };
 struct cRegisterAmbientLight : cClassRegistration {
     cRegisterAmbientLight();                                                    // 0x00500130
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    void *MakeGameObj(int version, void *initData);                             // 0x00500150
+    int ConvertInitDataToNewFormat(void *, unsigned int &, int, unsigned int);  // 0x005001a0
 };
 
 // cModelAndSpotLight is the REGISTERED class (MAP 8088-8092: __vt__18cModelAndSpotLight,
@@ -62,9 +64,14 @@ struct cRegisterAmbientLight : cClassRegistration {
 // 15.12.2026: the base is cSpotLight. The inlined ctor (MakeGameObj 0x004ffde0) fills the whole cSpotLight
 // layout and stores its vtable 0x00537364 before this class's own 0x005373c8; InitialiseObject calls
 // cSpotLight::SetLightInfo on `this`. Own member names [inferred]; the size is the factory's push 0xe4.
+struct sInitModelAndSpotLight : sInitSpotLight {
+    sFileName modelFile;                            // +0x98
+};
+
 struct cModelAndSpotLight : cSpotLight {
-    virtual ~cModelAndSpotLight();                  // slot  0  0x005000e0 (PS2 0x003347d0) [declared-only]
-    virtual void InitialiseObject();                // slot  4  0x004fffc0 (PS2 0x003348c0) [declared-only]
+    cModelAndSpotLight(sInitModelAndSpotLight *init);
+    virtual ~cModelAndSpotLight() { DeleteRenderObject(); }   // slot  0  0x005000e0 (PS2 0x003347d0)
+    virtual void InitialiseObject();                // slot  4  0x004fffc0 (PS2 0x003348c0)
     virtual void ShutDownObject();                  // slot  7  0x005000c0
     virtual void SetDirection(Vector &dir);         // slot 20  0x004fff70 (PS2 0x00334860)
 
@@ -102,6 +109,12 @@ inline cRegisterLightDir::cRegisterLightDir()
 
 cRegisterLightDir RegisterLightDir;   // 0x006f9b60  (MAP 8066 RegisterLightDir; .bss, zero at load)
 
+// PC 0x004ff9c0, PAL 0x00334d10.
+void *cRegisterLightDir::MakeGameObj(int, void *initData)
+{
+    return new cDirectionalLight((sInitDirectionalLight *)initData);
+}
+
 // cRegisterLightDir::ConvertInitDataToNewFormat(void *,unsigned int&,int,unsigned int)
 // (OG 0x004ffa90, 0x27 bytes; PS2 0x00334E80, PS2 size 0x34; MAP 8069 / 18560.) __thiscall with `this`
 // UNUSED (ecx is never read), four stack args, `ret 0x10`. If the int argument is 0 AND the referenced
@@ -131,6 +144,12 @@ inline cRegisterLightPoint::cRegisterLightPoint()
 
 cRegisterLightPoint RegisterLightPoint;   // 0x006f9b00
 
+// PC 0x004ffaf0, PAL 0x00334bd0.
+void *cRegisterLightPoint::MakeGameObj(int, void *initData)
+{
+    return new cPointLight((sInitPointLight *)initData);
+}
+
 extern int cRegisterLightSpot_vt;         // 0x00537354
 
 inline cRegisterLightSpot::cRegisterLightSpot()
@@ -139,6 +158,12 @@ inline cRegisterLightSpot::cRegisterLightSpot()
 }
 
 cRegisterLightSpot RegisterLightSpot;     // 0x006f9b80
+
+// PC 0x004ffc10, PAL 0x003349e0.
+void *cRegisterLightSpot::MakeGameObj(int, void *initData)
+{
+    return new cSpotLight((sInitSpotLight *)initData);
+}
 
 extern int cRegisterModelAndSpotLight_vt; // 0x005373b8
 
@@ -149,6 +174,18 @@ inline cRegisterModelAndSpotLight::cRegisterModelAndSpotLight()
 
 cRegisterModelAndSpotLight RegisterModelAndSpotLight;   // 0x006f9b40
 
+inline cModelAndSpotLight::cModelAndSpotLight(sInitModelAndSpotLight *init)
+    : cSpotLight(init), m_modelQuat(Vector(0.0f, 0.0f, 0.0f), 1.0f)
+{
+    CreateRenderObject(init->modelFile, &m_position, &m_modelQuat, 0);
+}
+
+// PC 0x004ffde0, PAL 0x00334590.
+void *cRegisterModelAndSpotLight::MakeGameObj(int, void *initData)
+{
+    return new cModelAndSpotLight((sInitModelAndSpotLight *)initData);
+}
+
 // cModelAndSpotLight::SetDirection(Vector &)  (PC 0x004fff70, PAL 0x00334860) -- aim the light and turn its
 // model the same way.
 void cModelAndSpotLight::SetDirection(Vector &dir)
@@ -156,6 +193,20 @@ void cModelAndSpotLight::SetDirection(Vector &dir)
     m_direction = dir;
     m_modelQuat.CreateDirectionOri(m_direction, m_up, 0);
     m_renderObject->SetOrientation(m_modelQuat);
+}
+
+// PC 0x004fffc0, PAL 0x003348c0. The up vector must not line up with the beam.
+void cModelAndSpotLight::InitialiseObject()
+{
+    if (m_direction.x <= 0.5f)
+        m_up = Vector(1.0f, 0.0f, 0.0f);
+    else
+        m_up = Vector(0.0f, 1.0f, 0.0f);
+    m_modelQuat.CreateDirectionOri(m_direction, m_up, 0);
+    m_renderObject->SetPosition(m_position);
+    m_renderObject->SetOrientation(m_modelQuat);
+    m_renderObject->Initialise();
+    cSpotLight::InitialiseObject();
 }
 
 // cModelAndSpotLight::ShutDownObject()  (OG 0x005000c0, 0x12 bytes; PS2 0x003349B0, PS2 size 0x2C;
@@ -181,3 +232,24 @@ inline cRegisterAmbientLight::cRegisterAmbientLight()
 }
 
 cRegisterAmbientLight gRegisterAmbientLight;   // 0x006f9b20  (MAP 8093 gRegisterAmbientLight)
+
+// PC 0x00500150, PAL 0x00334240.
+void *cRegisterAmbientLight::MakeGameObj(int, void *initData)
+{
+    return new cAmbientLight((sInitAmbientLight *)initData);
+}
+
+// PC 0x005001a0, PAL 0x00334360. Version 0 stored nothing but the colour.
+int cRegisterAmbientLight::ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
+                                                      unsigned int avail)
+{
+    if (version == 0 && size == sizeof(cRGBA) && avail >= sizeof(sInitAmbientLight)) {
+        sInitAmbientLight *init = (sInitAmbientLight *)data;
+        cRGBA colour = *(cRGBA *)data;
+        *init = sInitAmbientLight(colour, 0);
+        init->name = String24("Ambient Light");
+        size = sizeof(sInitAmbientLight);
+        return 1;
+    }
+    return 0;
+}

@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **23.4 %** of game code bytes `#######.......................`  
-Byte-identical: **57.3 %** of game functions `#################.............`
+Byte-identical: **23.6 %** of game code bytes `#######.......................`  
+Byte-identical: **57.5 %** of game functions `#################.............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,135 (57.3 %) | 247,162 (23.4 %) |
+| Byte-identical with the original | 4,147 (57.5 %) | 249,029 (23.6 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
 | Written, not yet byte-identical | 626 | 309,455 |
-| Not yet written | 2,360 | 477,582 |
+| Not yet written | 2,348 | 475,715 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -164,8 +164,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legonormalracer/LegoNormalRacer.cpp` | 28/30 | 41.2 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
-| `src/lighting/Lighting.cpp` | 15/15 | 100.0 % |
-| `src/lighting/PS2Lighting.cpp` | 9/11 | 72.8 % |
+| `src/lighting/Lighting.cpp` | 25/25 | 100.0 % |
+| `src/lighting/PS2Lighting.cpp` | 11/13 | 74.3 % |
 | `src/lightning/Lightning.cpp` | 8/14 | 10.3 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 18/19 | 84.0 % |

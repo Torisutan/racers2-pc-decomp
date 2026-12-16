@@ -70,7 +70,7 @@ void cCharacterBuilderManager::SetUpLights()
     if (m_ambientId == -1)
         m_ambientId = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambient);
 
-    m_ambient->m_colour = CharacterBuilderAmbLightCol;
+    m_ambient->m_init.m_colour = CharacterBuilderAmbLightCol;
     m_ambient->SetLightInfo();
 
     for (int i = 0; i < 2; i++) {

@@ -535,7 +535,7 @@ void cCarBuilderManager::SetUpLights()
     if (m_ambientSlot == -1)
         m_ambientSlot = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambient);
 
-    m_ambient->m_colour = CarBuilderAmbLightCol;
+    m_ambient->m_init.m_colour = CarBuilderAmbLightCol;
     m_ambient->SetLightInfo();
 
     for (int i = 0; i < 3; i++) {
