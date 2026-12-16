@@ -14,7 +14,6 @@
 
 // cRenderer (@0x00549dfc) — Shutdown returns the dust texture; Render draws through the +0x7c context.
 #include "Renderer.h"   // cRenderer spine (device @+0x7c, UnloadTexture)
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // The shared batch-draw vtable view RenderDirectly vcalls (SetBatchMode/BeginBatch/DrawItem).
 

@@ -44,7 +44,6 @@ typedef char _chk_sFlameTrail_size[(sizeof(sFlameTrail) == 0x220) ? 1 : -1];
 // cRenderer — the resource-manager singleton (*(cRenderer**)0x00549dfc). Shutdown releases the flame trails'
 // 8 textures + material back to it (same singleton as [[render-subsystem]] / cBonusGameManager::FreeTextures).
 #include "Renderer.h"   // cRenderer spine (device @+0x7c, UnloadTexture, UnloadMaterial)
-extern cRenderer *gpRenderer;                // *(cRenderer**)0x00549dfc
 
 // sRenderPrimitive — the 0x3c-byte render primitive Initialise builds at +0x4428 (the trail geometry batch).
 // Its teardown (free owned buffer + destruct two owned sub-buffers) is a shared engine helper owned elsewhere.

@@ -15,7 +15,6 @@
 
 // cRenderer (@0x00549dfc) — Initialise loads the sparkle texture, Shutdown returns it, Render draws through +0x7c.
 #include "Renderer.h"   // cRenderer spine (device @+0x7c, UnloadTexture/LoadTexture)
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 #include "Maths.h"   // Vector — StartSparkle takes the spawn position by reference and assigns it by VALUE
 

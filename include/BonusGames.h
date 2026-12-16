@@ -19,7 +19,6 @@
 // cRenderer — only LoadTexture is needed here (FUN_004c0b70; PS2 cRenderer::LoadTexture(const char*,eMapType,
 // int,int,int)). The renderer singleton pointer lives at 0x00549dfc.
 #include "Renderer.h"   // cRenderer spine (LoadTexture/UnloadTexture)
-extern cRenderer *gpRenderer;      // *(cRenderer**)0x00549dfc
 
 // SetState's two pointer parameters. Incomplete type is enough here; the .cpp that needs the members
 // has the full Maths.h definition. Same spelling as include/BonusGamePickups.h, which owns the class.

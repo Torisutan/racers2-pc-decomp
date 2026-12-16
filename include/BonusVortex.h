@@ -18,7 +18,6 @@
 #include "Renderer.h"   // cRenderer spine (UnloadTexture)
 #include "RenderQuad.h" // sRenderQuad (the two quad banks)
 #include "ClassRegistration.h"   // cClassRegistration base
-extern cRenderer *gpRenderer;                // *(cRenderer**)0x00549dfc
 
 // sInitBonusVortex -- the spawn descriptor handed to the ctor. Its first 0xdc bytes are exactly an
 // sInitGeneralStatic (cGeneralStatic(eObjType, sInitGeneralStatic*) is the base ctor) [inferred: base, not member];

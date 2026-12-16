@@ -10,7 +10,6 @@
 #include "Maths.h"      // Vector -- sInitFlare's leading position (spine owner: Maths.cpp)
 #include "Particles.h"   // cParticleManager + gParticleManager (spine owner: Particles.cpp)
 #include "Renderer.h"     // cRenderer::UnloadTexture (0x4c0ee0)
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 // cRenderer::LoadTexture view (loads a named texture -> handle); uniquely named to avoid touching the spine.
 
 // sInitFlare -- 0x1c-byte descriptor StartFlare takes by reference. UNIFIED 2026-10-16 (queue

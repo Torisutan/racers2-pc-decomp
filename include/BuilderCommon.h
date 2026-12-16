@@ -37,7 +37,6 @@ extern float gRepeatRoundBias;               // 0x005326f8
 
 // cRenderer (Render subsystem) — declared-only; the single global renderer instance.
 #include "Renderer.h"   // cRenderer spine (UnloadTexture)
-extern cRenderer* gpRenderer;     // *(cRenderer**)0x00549dfc
 
 // cOverlayManager is the spine definition in Overlay.h (included above; GetOverlay = 0x004b33b0).
 

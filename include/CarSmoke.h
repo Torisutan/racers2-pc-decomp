@@ -15,7 +15,6 @@
 
 // cRenderer (@0x00549dfc) — Initialise loads the smoke texture, Shutdown returns it, Render draws through +0x7c.
 #include "Renderer.h"   // cRenderer spine (device @+0x7c, UnloadTexture/LoadTexture)
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // cEffectCarSmoke : cEffectRenderer (PS2: the ctor stores the abstract cEffectRenderer vtable, then this one;
 // the PC drops the first store as dead). 256 live-particle slots. Converted 08.12.2026 from a flat view with a
