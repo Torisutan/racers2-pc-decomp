@@ -4,6 +4,10 @@
 #include "Water.h"
 #include "TextureBlends.h"   // cTextureBlends / cTextureBlend (promoted from a .cpp-local view 03.12.2026)
 #include "MathsConstants.h"
+#include "FMemset.h"         // fmemset -- the engine's fast fill
+#include "FloatToInt.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsFPS
+#include "VertexBuffer.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -17,6 +21,65 @@ void *cRegisterWaterSheet::MakeGameObj(int version, void *initData)
         return new (obj) cWaterSheet(*(sInitWaterSheet *)initData);
     return 0;
 }
+
+// cWaterSheet::InitialiseObject()  (OG 0x004f71f0, 0x3c8 bytes; PS2 0x002c7bf0, vtable slot 4) -- build one strip index
+// buffer per LOD, the flat height grid, the material, the vertex buffer and the render group with its texture stages,
+// then let the simulation run for a second so the water starts out moving.
+void cWaterSheet::InitialiseObject()
+{
+    cObject::InitialiseObject();
+
+    int i;
+    for (i = 0; i < 4; i++) {
+        m_lodCountA[i] = ((m_init.m_columns >> i) * 2 + 1) * ((m_init.m_rows - 1) >> i);
+        m_lodCountB[i] = (((m_init.m_rows - 1) >> i) + 1) * (m_init.m_columns >> i);
+        m_buffers[i] = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, m_lodCountA[i]);
+        if (m_buffers[i] != 0 && m_buffers[i]->Open(0, 0, 1) == 1) {
+            m_buffers[i]->SetRectangleStripIndices(m_init.m_columns >> i, ((m_init.m_rows - 1) >> i) + 1);
+            m_buffers[i]->Close(1, 1);
+        }
+    }
+
+    m_cells = new sRipplePair[m_numCells];
+    fmemset(m_cells, 0, m_numCells * sizeof(sRipplePair));
+
+    m_init.m_materialProps.props.m_blendMode = m_init.m_materialProps.props.m_unknown44 < 0.01f ? 0 : 1;
+    m_material = gpRenderer->LoadMaterial(&m_init.m_materialProps, 1);
+
+    m_renderGroup = new cRenderGroup;
+    m_texture0 = -1;
+    m_texture1 = -1;
+    m_vertexBuffer = gpRenderer->CreateVertexBuffer(0xf, m_lodCountB[0], 1, 1);
+    m_vertexBuffer->SetDirectAccess(1);
+    m_renderGroup->SetVertexBuffer(m_vertexBuffer);
+    m_renderGroup->SetPrimitiveBuffer(m_buffers[0]);
+    m_renderGroup->SetNumPrimitives(m_lodCountA[0] - 2);
+    m_renderGroup->SetNumVertices(m_lodCountB[0]);
+    m_texture1 = gpRenderer->LoadTexture(m_init.m_texture.name, 0, -1, 1, 1);
+    m_renderGroup->SetMaterial(m_material);
+    m_renderGroup->m_textureBlends.Clear();
+    m_renderGroup->m_textureBlends.AddBlend(0, m_texture1, 0, 3);
+
+    if (m_init.m_reflection < 0.05f)
+        m_init.m_reflectTexture.name[0] = 0;
+    if (m_init.m_reflectTexture.name[0] != 0) {
+        m_texture0 = gpRenderer->LoadTexture(m_init.m_reflectTexture.name, 9, m_texture1, 1, 1);
+        m_renderGroup->m_textureBlends.AddBlend(9, m_texture0, 1, 0);
+        m_renderGroup->m_textureBlends.AddBlend(6, 0xffff, 0, 0);
+    } else {
+        m_init.m_reflection = 1.0f;
+    }
+    gpRenderer->FinaliseRenderGroup(*m_renderGroup);
+
+    for (i = 0; i < 256; i++)
+        m_reflectTable[i] = (unsigned char)FloatToInt((float)((i * i) >> 8) * m_init.m_reflection);
+
+    for (i = 0; i < cAtomPhysics::PhysicsFPS; i++) {
+        m_visible = 1;
+        UpdateObject(0);
+    }
+}
+
 // cWaterSheet::ShutDownObject()  (OG 0x004f75c0, 0xc3 bytes; PS2 0x002c8120, vtable slot 7) — unless suppressed
 // (flag @+8 bit0), unload the two water textures (@+0xb0/+0xac), tear down + free the render group (@+0xd0, its
 // +0x10 cleared first), free the material (@+0xa8) and the owned buffer (@+0xb8), then shut down the 4 sub-objects
@@ -38,11 +101,11 @@ void cWaterSheet::ShutDownObject()
         if (buf != 0)
             operator delete(buf);
         m_cells = 0;
-        cWaterSub **p = &m_buffers[3];
+        cPrimitiveBuffer **p = &m_buffers[3];
         int i = 4;
         do {
             if (*p != 0) {
-                (*p)->Slot0();
+                (*p)->Delete();
                 *p = 0;
             }
             p--;
@@ -105,9 +168,9 @@ void cWaterSheet::Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd)
             + pairs[rowBase + cr].h;
 
     v = v * 0.25f;
-    v = (v - cell->h) * m_stiffness + cell->v;
+    v = (v - cell->h) * m_init.m_stiffness + cell->v;
     cell->v = v;
-    v = v * m_damping;
+    v = v * m_init.m_damping;
     cell->v = v;
 
     // SPLIT DELIBERATELY. As one expression -- `total = v + cell->h + total` -- VC6 RE-ASSOCIATES it into
@@ -175,14 +238,14 @@ void cWaterSheet::Render()
     // store. The local is kept because it names the value honestly; the 4-byte frame gap
     // (OG `sub esp,20` vs ours 16) is very likely the same missing piece. Do not re-try the plain
     // `= vis` form; try shapes where the tested value and the stored value are not provably equal.
-    int vis = gCurrentCamera->m_cullingPlanes.IsSphereInside(&m_centre, d);
+    int vis = gCurrentCamera->m_cullingPlanes.IsSphereInside(&m_init.m_centre, d);
     if (vis == 1) {
         // DESCRIBE THE DATA (t179 lever): +0x208 is a Vector, and the OG COPIES IT WHOLE -- its frame is
         // 20 bytes for five slots {radius/thr, ratio, x, y, z}, where the three components are ONE
         // 12-byte aggregate that cannot be coalesced with the radius slot. Read as three separate
         // floats, VC6 coalesces the first of them onto radius's slot and the frame comes out 4 bytes
         // short, which was tick 177's first divergence.
-        Vector v = m_centre;
+        Vector v = m_init.m_centre;
         m_visible = vis;
         d = 2.0f;
         Vector *cam = gCurrentCamera->GetPosition();   // cMobilePhysics slot 5
@@ -215,12 +278,10 @@ void cWaterSheet::Render()
         // The LOD index (+0xa4) and the primitive block (+0xd0) are RE-READ for every one of the three
         // stores in the OG -- three `mov ecx,[esi+164]` and three `mov [esi+208]` -- so they stay as
         // member reads here rather than being hoisted into locals.
-        // m_buffers[] are the per-LOD index buffers the render group draws from; cWaterSub is still the
-        // slot-0-only view of that class, hence the pointer cast (TODO: unify with cPrimitiveBuffer).
         m_renderGroup->f0 = (unsigned short)(m_lodCountA[m_lod] - 2);
         m_renderGroup->f2 = (unsigned short)m_lodCountB[m_lod];
-        m_renderGroup->f10 = (cPrimitiveBuffer *)m_buffers[m_lod];
-        if (m_sorted == 0) {
+        m_renderGroup->f10 = m_buffers[m_lod];
+        if (m_init.m_materialProps.props.m_blendMode == 0) {
             RenderDirectly(0);   // cObject slot 13 (virtual) -- the OG dispatches through the vtable
             return;
         }
@@ -268,9 +329,9 @@ void cWaterSheet::RenderDirectly(void *)
     lights.direction.x = 0.0f;
     lights.direction.y = 0.0f;
     lights.direction.z = 0.0f;
-    gpRenderer->SetWorldMatrix(&m_orientation, &m_centre);
-    gpRenderer->SetupLights(&m_centre, m_radius, 0, lights);
-    gpRenderer->SetCustomAlpha(1.0f - m_depthBias);
+    gpRenderer->SetWorldMatrix(&m_init.m_orientation, &m_init.m_centre);
+    gpRenderer->SetupLights(&m_init.m_centre, m_radius, 0, lights);
+    gpRenderer->SetCustomAlpha(1.0f - m_init.m_reflection);
     gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
 }
 

@@ -74,6 +74,7 @@ struct cControlInterface {
     void GetTime(struct cPhysicsTimeInfo &info);
     void GetRealTimePhysicsFrame(unsigned int &sec, unsigned int &usec, unsigned int &ticks);
     int  GetRealTimeInputFrame();
+    int  GetInputDelay() { return field1c; }   // [inferred]
 };
 
 // cPhysicsTimeInfo -- the 6-word record GetTime fills (PS2-attested type name). Field names [inferred] from

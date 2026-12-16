@@ -137,6 +137,7 @@ struct cLegoRacer : cObject {
     // [inferred] Fade accessors: PC car UpdateObject transfers these through x87.
     float GetFadeAmount() const { return m_f70; }
     float GetShieldStrength() const { return m_shieldStrength; }
+    int GetNetworkPlayerId() const { return m_networkPlayerId; }
     float m_f70;                                   // +0x70  ResetGhostCar sets 1.0f for a playback ghost. TODO
     float m_f74;                                   // +0x74  cLegoCar::InitialiseObject copies it to the car (f_21c). Role TODO
     float m_f78;                                   // +0x78  >0 lets the racer carry a shield (CanHaveShield). TODO

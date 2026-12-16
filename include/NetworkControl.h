@@ -74,12 +74,13 @@ struct sInitNetworkControl : sInitCObject {
 struct sNetPlayer {
     int         m_id;             // +0x00  network player id (-1 = empty slot)
     sPlayerName m_name;           // +0x04  (cNetworkControl+0xe54)
-    int         m_unk18;          // +0x18
+    float       m_absentTime;     // +0x18  [inferred] seconds since this player was last in the active-ID list
     int         m_finished;       // +0x1c  (cNetworkControl+0xe6c) race-finished / present flag
     int         m_dataFlags;      // +0x20  (cNetworkControl+0xe70) bit0 = record active; 7 = all data ready
     float       m_timer;          // +0x24  (cNetworkControl+0xe74) per-record timer (aged by ProcessServer)
     int         m_timerArmed;     // +0x28  (cNetworkControl+0xe78)
-    int         m_deathTime;      // +0x2c  (cNetworkControl+0xe7c) network tick of death (-1 = alive)
+    unsigned int m_deathTime;     // +0x2c  (cNetworkControl+0xe7c) network tick of death (-1 = alive); unsigned:
+                                  //        UpdateObject compares it with `ja`
     sCharacterInfo m_character;   // +0x30  (cNetworkControl+0xe80) the player's minifig; the PS2 ctor 0x303a40
                                   //        zeroes +0x30..+0x3c = sCharacterInfo's inline zeroing ctor
     sBrickCreationWrapper m_carData; // +0x40 (cNetworkControl+0xe90) the player's car, memcpy'd wholesale from
@@ -128,10 +129,8 @@ public:
     int  GetObjectSize();              // 0x00493680
     int  FindPlayer(int id)
     {
-        int i;
-        sNetPlayer *p;
-        for (i = 0, p = m_players; i < 8; i++, p++) {
-            if (p->m_id == id)
+        for (int i = 0; i < 8; i++) {
+            if (m_players[i].m_id == id)
                 return i;
         }
         return -1;
@@ -160,7 +159,9 @@ void BroadcastMyName(int dest);                           // 0x004940c0 (PS2 0x0
     void ServerStartingPreRace();      // 0x004943b0
     void ProcessServer(float dt);      // 0x00493c40 (PS2 0x304430) -- per-frame server state machine
     void ServerStartingRace();         // 0x00494420 (declared-only here; RNG/shuffle body, PS2 0x304e50)
-    void Fn494670(float dt);           // 0x00494670 [inferred: per-frame server timer/pump] (declared-only)
+    virtual int UpdateObject(float dt);   // 0x00493a40 (vtable slot 6)
+    void ProcessClient(float dt);      // 0x00493dd0 (PS2 0x304640) [declared-only]
+    void MaintainPlayerData(float dt); // 0x00494670 (PS2 0x305260)
     int  Fn4949a0(float dt);           // 0x004949a0 [inferred: case-3 loading/ready progress check] (declared-only)
     void LoadingComplete();            // 0x00494a50
     void BroadcastSyncPulse();         // 0x00494ae0

@@ -39,6 +39,15 @@ struct cRenderGroup {
     cTextureBlends m_textureBlends;   // +0x14..+0x3b [member name inferred]
 
     cRenderGroup() : f0(0), f2(0), f4(0), f6(0), f8(0), fc(0), f10(0) {}
+
+    // [inferred names] int setters: cWaterSheet::InitialiseObject 0x004f71f0 loads the whole int and stores its low
+    // word, where a direct assignment loads the word.
+    void SetNumPrimitives(int n) { f0 = (unsigned short)n; }
+    void SetNumVertices(int n) { f2 = (unsigned short)n; }
+    void SetMaterial(int material) { f4 = (unsigned short)material; }
+    void SetVertexBuffer(cVertexBuffer *buffer) { fc = buffer; }
+    void SetPrimitiveBuffer(cPrimitiveBuffer *buffer) { f10 = buffer; }
+
     // NON-VIRTUAL, and deliberately so: this struct has no vtable, so `((cRenderGroup *)rg)->~cRenderGroup()`
     // compiles to a DIRECT thiscall to 0x4a7cc0. Eleven TUs used to reach it through a locally invented
     // field-less view (sBandPrim/sBoltPrim/sOccPrim/sRainPrim/sSeaPrim/sSkidRenderPrim/sStarPrim/

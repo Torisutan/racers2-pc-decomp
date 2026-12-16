@@ -28,7 +28,7 @@ struct cMatPropBlock {
             // clear the first two and illuminate the fourth, at +0x30.
             sColour m_colour0, m_colour10, m_colour20, m_lightColour;
             float m_unknown40;  // +0x40  a float: PS2 cGreenHudArrowThing::InitialiseObject 0x33e490 stores 10.0f (0x41200000)
-            int m_unknown44;
+            float m_unknown44;  // +0x44  a float: cWaterSheet::InitialiseObject 0x004f71f0 compares it with 0.01f
             int m_blendMode;    // +0x48
         };
     };

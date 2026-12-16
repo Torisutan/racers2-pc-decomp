@@ -5,6 +5,9 @@
 
 #include "Maths.h"    // Vector members
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+#include "FileName.h"          // sFileName (the two texture paths of sInitWaterSheet)
+#include "Textures.h"          // cMaterialProps
+#include "PrimitiveBuffer.h"   // cPrimitiveBuffer (one index buffer per LOD)
 
 // Water.cpp — cWaterSheet object-registry factory (PS2 twin Water.cpp / cRegisterWaterSheet). cRegisterWaterSheet::MakeGameObj
 // correlated to the PS2 factory by unique object size 0x3a8. Backend base.
@@ -14,9 +17,29 @@ void operator delete(void *p);   // 0x004a41b0
 // the shared render-group teardown helper (@+0xd0), and the 4 sub-objects @+0xbc..+0xc8 (each shut down via vtable slot 0).
 extern cRenderer *gpRenderer;                                                             // 0x00549dfc gpRenderer
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
-struct cWaterSub  { virtual void Slot0(); };   // sub-object; vtable slot 0
 
-struct sInitWaterSheet;
+// The construction record; cWaterSheet keeps a copy at +0xd4. The ctor 0x004f6f70 default-constructs it there (the
+// sInitCObject head with "NoName" and "", two sFileNames, the cMaterialProps defaults), then copies 0x75 dwords over
+// it -> sizeof 0x1d4. Type name PS2-attested (ctor signature); field names [inferred] from use.
+struct sInitWaterSheet : sInitCObject {
+    sFileName      m_texture;        // +0x034
+    sFileName      m_reflectTexture; // +0x0b4  "" = no reflection layer
+    Vector         m_centre;         // +0x134
+    Quaternion     m_orientation;    // +0x140  RenderDirectly passes it to SetWorldMatrix
+    int            m_columns;        // +0x150  given as log2 - 3; the ctor replaces it with the point count
+    int            m_rows;           // +0x154  likewise, plus one
+    float          m_size[2];        // +0x158
+    float          m_uvScale[2];     // +0x160  the ctor divides these by m_size
+    int            _unk168;          // +0x168
+    int            _unk16c;          // +0x16c  copied to cWaterSheet+0x80
+    float          m_damping;        // +0x170  per-step velocity decay
+    cMaterialProps m_materialProps;  // +0x174  m_blendMode 0 = opaque, drawn at once; else the sorted pass
+    float          m_reflection;     // +0x1cc  reflection strength; RenderDirectly draws with alpha 1 - this
+    float          m_stiffness;      // +0x1d0  ripple acceleration factor
+    sInitWaterSheet();               // [declared-only] inlined in the cWaterSheet ctor
+};
+typedef char _chk_sInitWaterSheet_size[(sizeof(sInitWaterSheet) == 0x1d4) ? 1 : -1];
+
 // One cell of the water-height simulation: {height, velocity}, stride 8 (cWaterSheet::m_cells).
 struct sRipplePair { float h, v; };
 
@@ -27,7 +50,8 @@ struct cWaterSheet : cObject {
     float         m_radius;          // +0x068  cull radius, also the LOD distance scale
     int           _unk6c;            // +0x06c
     float         m_totalHeight;     // +0x070  accumulated by the ripple step
-    char          _pad74[0x7c - 0x74];
+    int           m_numCells;        // +0x074  columns * rows
+    int           _unk78;            // +0x078  columns - 1
     int           m_rowShift;        // +0x07c  cell index = col + (row << shift)
     char          _pad80[0x84 - 0x80];
     int           m_lodCountA[4];    // +0x084  per-LOD primitive count (stamped as count - 2)
@@ -38,20 +62,11 @@ struct cWaterSheet : cObject {
     int           m_texture0;        // +0x0b0
     int           m_visible;         // +0x0b4
     sRipplePair  *m_cells;           // +0x0b8
-    cWaterSub    *m_buffers[4];      // +0x0bc  per-LOD buffers (vtable slot 0 = release)
-    char          _padCC[0xd0 - 0xcc];
+    cPrimitiveBuffer *m_buffers[4];  // +0x0bc  per-LOD index buffers
+    cVertexBuffer *m_vertexBuffer;   // +0x0cc
     cRenderGroup *m_renderGroup;     // +0x0d0
-    char          _padD4[0x208 - 0xd4];
-    Vector        m_centre;          // +0x208
-    Quaternion    m_orientation;     // +0x214  [inferred name] RenderDirectly passes it to SetWorldMatrix(const Quaternion*,const Vector*) (slot 11)
-    char          _pad224[0x244 - 0x224];
-    float         m_damping;         // +0x244  per-step velocity decay
-    char          _pad248[0x290 - 0x248];
-    int           m_sorted;          // +0x290  0 = draw immediately, else queue for the sorted pass
-    char          _pad294[0x2a0 - 0x294];
-    float         m_depthBias;       // +0x2a0  RenderDirectly biases depth by 1 - this
-    float         m_stiffness;       // +0x2a4  ripple acceleration factor
-    char          _pad2a8[0x3a8 - 0x2a8];
+    sInitWaterSheet m_init;          // +0x0d4  copy of the construction record
+    unsigned char m_reflectTable[256];   // +0x2a8  (i * i >> 8) * m_reflection
 
     cWaterSheet(sInitWaterSheet &init);   // 0x4f6f70 [declared-only ctor; masked reloc]
     // 0x004f7c90 (0x7a) -- the OUTLINED per-cell ripple step. **ADDRESS-NAMED on purpose:** the PS2 twin
@@ -60,6 +75,7 @@ struct cWaterSheet : cObject {
     // dword args plus `this` (`ret 0x18`). Arguments are (col, row, colLeft, colRight, rowUp, rowDown);
     // the cell index is `col + (row << shift)` with shift @+0x7c over the {h,v} pair array @+0xb8.
     void Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd);   // 0x004f7c90
+    void InitialiseObject();     // 0x004f71f0 (slot 4; PS2 0x2c7bf0)
     void ShutDownObject();       // 0x004f75c0 (slot 7) free render group/textures/material/buffer + 4 sub-objs + base
     virtual ~cWaterSheet();              // ??_G 0x004f71c0 compiler-generated; 0x004f71e0 vptr = 0x005370f4 + tail-jmp ~cObject
     // 0x004f8050 (0x157; vtable slot 12) -- cull, pick a LOD from distance, stamp the per-LOD counts

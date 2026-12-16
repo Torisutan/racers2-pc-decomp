@@ -39,6 +39,7 @@ struct cPrimitiveBuffer {
 
     void StackTriangles(unsigned short *tris, int numTris, int baseVertex,
                         int strideBytes, int reverseWinding); // 0x00502a90
+    void SetRectangleStripIndices(int width, int height);       // 0x004bdf80 (PS2 0x2f6da0) [declared-only]
     void AddIndicesFromFile(cFile &, int);                     // LR2.MAP: Renderer.cpp
 };
 

@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **21.7 %** of game code bytes `######........................`  
+Byte-identical: **21.9 %** of game code bytes `#######.......................`  
 Byte-identical: **54.7 %** of game functions `################..............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 3,943 (54.7 %) | 228,821 (21.7 %) |
+| Byte-identical with the original | 3,946 (54.7 %) | 231,098 (21.9 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
 | Written, not yet byte-identical | 626 | 309,455 |
-| Not yet written | 2,552 | 495,923 |
+| Not yet written | 2,549 | 493,646 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -191,7 +191,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/mousecontrol/MouseControl.cpp` | 8/8 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 7/8 | 89.0 % |
 | `src/network/Network.cpp` | 14/14 | 100.0 % |
-| `src/network/NetworkControl.cpp` | 39/40 | 88.2 % |
+| `src/network/NetworkControl.cpp` | 41/42 | 91.7 % |
 | `src/network/NetworkHelper.cpp` | 18/18 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 14/15 | 92.4 % |
@@ -274,7 +274,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
 | `src/viz/VisualizationObjects.cpp` | 35/35 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 8/10 | 62.7 % |
-| `src/water/Water.cpp` | 11/13 | 60.6 % |
+| `src/water/Water.cpp` | 12/14 | 79.9 % |
 | `src/watercourse/WaterCourses.cpp` | 8/11 | 17.3 % |
 | `src/waterfalls/Waterfalls.cpp` | 17/20 | 44.5 % |
 | `src/waveforms/Waveforms.cpp` | 13/14 | 91.1 % |

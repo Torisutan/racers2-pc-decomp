@@ -15,6 +15,8 @@ int cNetworkControl::GetObjectSize() { return sizeof(cNetworkControl); }   // 0x
 #include <string.h>
 #include "GameData.h"   // gpGameData @0x0053e3bc + gpRaceData @0x0053e3c0 (both oracle-attested)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "LegoRacer.h"     // cLegoRacer::m_networkPlayerId / SetRacerControl
+#include "MenuCtor.h"      // cMenuManager::PopMenu
 extern "C" void MyPrintf(const char *fmt, ...);   // 0x004ab3b0 (DebugHandling.cpp)
 // The lap-count trace is a pooled literal, homed in src/data/StringConstants.cpp. Ours carried a
 // TRAILING NEWLINE the image does not have: "Server thinks there are %d laps\n" occurs 0 times,
@@ -275,7 +277,7 @@ void cNetworkControl::LoadingComplete()
 extern float g_zero52f2f0;             // 0x0052f2f0 (0.0f, shared pool const)
 
 // cNetworkControl::ProcessServer(float)  (OG 0x00493c40, 361B; PS2 0x00304430) — the per-frame server state
-// machine. When active (+0x60>=0) pump the network (Fn494670); age every armed player timer (table @+0xe74,
+// machine. When active (+0x60>=0) pump the network (MaintainPlayerData); age every armed player timer (table @+0xe74,
 // stride 0x334: if the +4 flag is set, add dt to the +0 timer). Then dispatch on the server state (+0x60):
 //   1 = waiting for our own id to appear -> refill our record, shut the provider's listen down (n15), advance
 //       to pre-race-wait (2), remember our id @+0xdb4;
@@ -293,7 +295,7 @@ extern float g_zero52f2f0;             // 0x0052f2f0 (0.0f, shared pool const)
 void cNetworkControl::ProcessServer(float dt)
 {
     if (m_serverState >= 0)
-        Fn494670(dt);
+        MaintainPlayerData(dt);
 
     sNetPlayer *rec = m_players;
     int n = 8;
@@ -355,6 +357,120 @@ void cNetworkControl::ProcessServer(float dt)
         }
         break;
     }
+    }
+}
+
+// cNetworkControl::UpdateObject(float)  (OG 0x00493a40, 0x1f4 bytes; vtable slot 6) -- per-frame driver: pump the
+// network manager and the packet trackers, run down the message-box timeout, hand racers whose player died over to
+// the AI during a race (clearing the player record), then run the server or the client state machine.
+int cNetworkControl::UpdateObject(float dt)
+{
+    static float s_time;   // 0x00578070  only ever added to [inferred name]
+    s_time += dt;
+
+    if (m_initialised == 7 && (m_netMode == 1 || m_netMode == 2)) {
+        gpNetworkManager->Update();
+        m_tracker.UpdateTrackers();
+    }
+
+    if (m_connectTimeout >= 0.0f) {
+        m_connectTimeout -= dt;
+        if (m_connectTimeout <= 0.0f)
+            gTheGameManager.m_secondaryMgr->m_messageBox->End();
+    }
+
+    if ((m_serverState >= 7 && m_serverState < 10) || (m_clientState >= 9 && m_clientState < 12)) {
+        for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+            int idx = FindPlayer(gpRaceData->m_racers[i]->GetNetworkPlayerId());
+            if (m_players[idx].m_deathTime != -1) {
+                if (m_players[idx].m_deathTime <= g_controlInterface->GetRealTimeInputFrame() - g_controlInterface->GetInputDelay()) {
+                    gpRaceData->m_racers[i]->SetRacerControl(2);
+                    m_players[idx].m_deathTime = -1;
+                    fmemset(&m_players[idx], 0, sizeof(sNetPlayer));
+                    m_players[idx].m_id = -1;
+                    m_players[idx].m_timerArmed = 0;
+                    m_players[idx].m_deathTime = -1;
+                }
+            }
+        }
+    }
+
+    if (m_netMode == 1)
+        ProcessServer(dt);
+    else if (m_netMode == 2)
+        ProcessClient(dt);
+    return 1;
+}
+
+// cNetworkControl::MaintainPlayerData(float)  (OG 0x00494670, 0x329 bytes; PS2 0x00305260) -- keep the player records
+// in step with the network manager's active-ID list (not while loading or waiting for the race start). A player
+// missing for 2 seconds is dropped; when a client loses its host it leaves the session in the lobby, or gives the
+// networked racers to the AI and ends the race. An active ID without a record takes the first empty one.
+void cNetworkControl::MaintainPlayerData(float dt)
+{
+    if (m_clientState == 7 || m_serverState == 5 || m_clientState == 8 || m_serverState == 6)
+        return;
+
+    int ids[8];
+    int i, j;
+    gpNetworkManager->GetActiveGameIDs(ids, m_numPlayers);
+
+    if (m_clientState >= 4 || m_serverState >= 2) {
+        for (i = 0; i < 8; i++) {
+            int id = m_players[i].m_id;
+            int found = 0;
+            if (id >= 0) {
+                for (j = 0; j < m_numPlayers; j++) {
+                    if (ids[j] == id)
+                        found = 1;
+                }
+                if (!found) {
+                    m_players[i].m_absentTime += dt;
+                    if (m_players[i].m_absentTime > 2.0f) {
+                        if (id == gpNetworkManager->GetHostPlayerGameID() && m_netMode == 2) {
+                            if (m_clientState == 4) {
+                                StopClient();
+                                gTheGameManager.m_menuMgr->PopMenu(1, 1);
+                                sPoint pt(0.5f, 0.5f);
+                                gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x10c, pt, 0.8f);
+                                m_connectTimeout = 5.0f;
+                            } else {
+                                for (j = 0; j < gpRaceData->m_numRacers; j++) {
+                                    if (gpRaceData->m_racers[j]->m_racerControl == 3)
+                                        gpRaceData->m_racers[j]->SetRacerControl(2);
+                                }
+                                m_forceEndRace = 1;
+                                sPoint pt(0.5f, 0.5f);
+                                gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x10c, pt, 0.8f);
+                                m_connectTimeout = 5.0f;
+                            }
+                        } else if (!((m_serverState >= 7 && m_serverState < 10) ||
+                                     (m_clientState >= 9 && m_clientState < 12))) {
+                            fmemset(&m_players[i], 0, sizeof(sNetPlayer));
+                            m_players[i].m_id = -1;
+                            m_players[i].m_timerArmed = 0;
+                            m_players[i].m_deathTime = -1;
+                        }
+                    }
+                } else {
+                    m_players[i].m_absentTime = 0;
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < m_numPlayers; i++) {
+        if (FindPlayer(ids[i]) == -1) {
+            for (j = 0; j < 8; j++) {
+                if (m_players[j].m_id == -1) {
+                    fmemset(&m_players[j], 0, sizeof(sNetPlayer));
+                    m_players[j].m_id = ids[i];
+                    m_players[j].m_timerArmed = 0;
+                    m_players[i].m_deathTime = -1;
+                    j = 8;
+                }
+            }
+        }
     }
 }
 

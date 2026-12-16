@@ -28,6 +28,16 @@ struct cTextureBlend {
     // 0x004e2730 -- out-of-line member-wise copy (COMDAT in the render-setup TU; caller 0x004e2667 shifts
     // m_blends[i+1] down onto m_blends[i] with it). Declared, so it is a CALL wherever a blend is assigned.
     cTextureBlend &operator=(const cTextureBlend &o);
+
+    // 0x0043b860. Header-inline: five InitialiseObject/Initialise bodies call it in the m_blends[4] construction
+    // loop of `new cRenderGroup`, others pass it to the vector constructor iterator; 0x00479490 expands it.
+    cTextureBlend()
+    {
+        m_mapType = -1;
+        m_state.m_texture = 0xffff;
+        m_state.m_b6 = 0xf;
+        m_state.m_b7 = 3;
+    }
 };
 
 struct cTextureBlends {
@@ -37,22 +47,28 @@ struct cTextureBlends {
     unsigned char  m_b7;        // +0x07 ctor 1    [role unknown]
     cTextureBlend  m_blends[4]; // +0x08
 
-    // Header-inline per LR2.MAP multidef. PC 0x479490 / PAL 0x2c80d0:
-    // four contiguous stages; the PC uses a four-iteration down-counter.
-    cTextureBlends() {
+    // Header-inline per LR2.MAP multidef. PC 0x479490 / PAL 0x2c80d0: the scalars, then the compiler's own
+    // four-stage construction loop.
+    cTextureBlends() : m_mapTypes(0), m_count(0), m_b6(0), m_b7(1) {}
+
+    // [inferred names] Header inlines expanded in cWaterSheet::InitialiseObject 0x004f71f0 (one Clear, three
+    // AddBlend) and cShootingStars::InitialiseObject 0x00479100.
+    void Clear()
+    {
         m_mapTypes = 0;
         m_count = 0;
-        m_b6 = 0;
         m_b7 = 1;
-        cTextureBlend *p = m_blends;
-        int n = 4;
-        do {
-            p->m_mapType = -1;
-            p->m_state.m_texture = 0xffff;
-            p->m_state.m_b6 = 0xf;
-            p->m_state.m_b7 = 3;
-            ++p;
-        } while (--n);
+    }
+    void AddBlend(int mapType, int texture, int b6, int b7)
+    {
+        if (m_count < 4) {
+            cTextureBlend &blend = m_blends[m_count++];
+            blend.m_mapType = mapType;
+            blend.m_state.m_texture = (unsigned short)texture;
+            blend.m_state.m_b6 = (unsigned char)b6;
+            blend.m_state.m_b7 = (unsigned char)b7;
+            m_mapTypes |= 1 << mapType;
+        }
     }
     void RemoveMapType(unsigned int mapType);  // 0x004e2750 [name inferred; inline-header method, no oracle line]
     // [inferred name] PC 0x4a7450..0x4a7472 returns an entry or null before
