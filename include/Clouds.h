@@ -63,4 +63,7 @@ struct cRegisterClouds : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x46b2c0  new(0x1e8) + cClouds ctor
 };
 
+// The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
+extern int cRegisterClouds_vt;   // 0x00532a08
+
 #endif // LR2_CLOUDS_H

@@ -14,7 +14,6 @@
 inline void *operator new(unsigned int, void *p) { return p; }   // placement new
 
 // The base vtable this ctor installs; every derived cRegisterX ctor overwrites it immediately after.
-extern int vt_cClassRegistration;   // 0x00536318
 
 // THE INSERT CALLEE IS ORACLE-NAMED, AND I NEARLY INVENTED A NAME FOR IT. 0x004bd0d0 was first
 // written as `Fn4bd0d0`, justified by "LR2.MAP gives cClassRegister only ObjectFactory, so PS2 must

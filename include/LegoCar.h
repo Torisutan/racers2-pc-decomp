@@ -348,4 +348,11 @@ enum { legocar_size_is_0x2d0 = (sizeof(cLegoCar) == 0x2d0) ? 1 : -1 };
 typedef char cLegoCar_size_is_0x2d0[(sizeof(cLegoCar) == 0x2d0) ? 1 : -1];
 typedef char cLegoCar_racer_at_0x1bc[((unsigned)&((cLegoCar *)0)->racer == 0x1bc) ? 1 : -1];
 
+// Compiler-emitted vtables: address claims only (reloc_target_check); no code reads them.
+extern int cLegoCar_vt;    // 0x00531604 primary vtable
+extern int cLegoCar_vt2;   // 0x005315b4 secondary vtable (@+0x58)
+
+// The boost decay rate UpdateObject reads from memory (defined in LegoCar.cpp).
+extern const float g_boostDecayRate;   // 0x00531580 (= 0.1f)
+
 #endif // LEGOCAR_H

@@ -174,4 +174,8 @@ struct cRegisterCheckPointSupervisor : cClassRegistration {
     int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004bcc70
 };
 
+// The registries' compiler-emitted vtables: address claims only (reloc_target_check); no slots read.
+extern int cRegisterCheckPoint_vt;             // 0x00536238
+extern int cRegisterCheckPointSupervisor_vt;   // 0x00536228
+
 #endif // LR2_CHECKPOINT_H

@@ -2,11 +2,11 @@
 
 #include "Clouds.h"
 #include "MathsConstants.h"
+#include "Renderer.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);                         // 0x004a41b0
-extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 
 // OG 0x0046ae60; the quad member constructor inlined into PAL cCloud
 // 0x002f5930. PC 0x0046aba2 passes cloud+0x24, not the cloud itself.
@@ -114,7 +114,6 @@ int cClouds::UpdateObject(float dt)
 // size this header already recorded from the ALREADY-BYTE-MATCHED factory (0x0046b2c0, DONE).
 #include "ClassRegistration.h"   // (via Clouds.h) cClassRegistration ctor 0x004bd200, declared-only
 
-extern int cRegisterClouds_vt;       // 0x00532a08 -- slots NOT read
 
 inline cRegisterClouds::cRegisterClouds()
     : cClassRegistration((char *)"cClouds")

@@ -4,7 +4,7 @@
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "Application.h"
 // Local extern (same name+type mangles identically; avoids pulling PoolConstants.h into this TU).
-extern float gRepeatWidthThreshold;   // 0x0052fb5c = 0.0001f   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
+#include "PoolConstants.h"   // gRepeatWidthThreshold (0x0052fb5c = 0.0001f)
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown @0x004bcef0
 #include "CheckPoint.h"
 #include "Maths.h"     // Vector — the tracked position @+0x4 and the zeroed delta @+0x1c
@@ -715,7 +715,6 @@ void cCheckPointSupervisor::InitialiseObject()
 // cCheckPoint object size the already-byte-matched factory 0x004bcce0 records.
 //
 // The SIBLING REGISTRY in this same TU is written directly below (37m).
-extern int cRegisterCheckPoint_vt;      // 0x00536238 -- slots NOT read
 
 inline cRegisterCheckPoint::cRegisterCheckPoint()
     : cClassRegistration((char *)"cCheckPoint")
@@ -748,7 +747,6 @@ cRegisterCheckPoint gRegisterCheckPoint;    // 0x0067a008
 // Corroboration independent of the codegen: MakeGameObj at +0x20 opens `push 0x368` (imm32 form; far outside
 // the sign-extended `6a imm8` range), the cCheckPointSupervisor size the byte-matched factory 0x004bcc40
 // records.
-extern int cRegisterCheckPointSupervisor_vt;   // 0x00536228 -- slots NOT read
 
 inline cRegisterCheckPointSupervisor::cRegisterCheckPointSupervisor()
     : cClassRegistration((char *)"cCheckPointSupervisor")

@@ -55,6 +55,11 @@ extern float g_12000_5322e8;   // 0x005322e8 (= 12000.0f)
 extern float g_40_5322ec;   // 0x005322ec (= 40.0f)
 extern float g_20_5324d4;   // 0x005324d4 (= 20.0f)
 extern float g_14_5324d8;   // 0x005324d8 (= 14.0f)
+extern float g_neg1_52f2d4;   // 0x0052f2d4 (= -1.0f)
+extern float g_255_52f89c;   // 0x0052f89c (= 255.0f)
+extern float g_pt5_52fa2c;   // 0x0052fa2c (= 0.5f)
+extern float g_pt30000001_52fa48;   // 0x0052fa48 (= 0.3f)
+extern float g_1pt10000002_52fa4c;   // 0x0052fa4c (= 1.1f)
 extern const float gPitFixTimer;   // 0x00531598
 extern float gRepeatRoundBias;   // 0x005326f8
 extern float gRepeatWidthThreshold;   // 0x0052fb5c

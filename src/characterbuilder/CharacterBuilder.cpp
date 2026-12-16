@@ -36,7 +36,6 @@ float g_pt85_570d80 = g_pt9_532730 - 0.05f;   // 0x00570d80
 // The cSecondaryManager singleton the builder borrows its minifig/camera/lights from (same slot 0x554470
 // as Select Racer/Select Car). Loaded as `mov ecx,[0x554470]`.
 // g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-extern float g_tenth532724;                // 0x00532724  (0.1f, from the float const pool)
 
 // cCharacterBuilderManager::ReturnMiniFig()  (OG 0x00464a60, 0x35 bytes; PS2 0x00271b30) — hand the borrowed
 // 3D minifig (@+0x271c, id @+0x2720) back to the secondary manager (guarded !=-1), clear the ptr, mark free.
@@ -433,8 +432,7 @@ void cCharacterBuilderManager::DrawPartOverlays(float dt)
 // 0x00543f50 is the TABLE ITSELF, not a pointer to it: the OG's Build call site emits
 // `push 543f50h` (an immediate address), which only an array/object declarable at link time gives.
 // Declaring it as a pointer made us emit `mov edx,[543f50h]; push edx` (one extra instruction).
-extern struct sInitOverlayProps g_cbInitOverlayProps[];   // 0x00543f50
-extern int g_cbInitOverlayCount;                          // 0x005445f4
+// (declared in CharacterBuilder.h)
 
 // ---------------------------------------------------------------------------------------------
 // Frame tiling (measured from the retail disassembly of 0x00463f40): the OG's 144-byte frame is
@@ -520,12 +518,7 @@ void cCharacterBuilderManager::Initialise(cFont *font)
 // `add ebx,0x44` for the items -- NOT guessed from the shared descriptor types, which BuilderCommon.h
 // deliberately leaves OPAQUE (forward-declared only). Size-only placeholders: they claim no fields, and
 // the reference handed to AddTier/AddItem is cast to the real opaque type at the call.
-struct sCBTierInit { char raw[0x10]; };
-struct sCBItemInit { char raw[0x44]; };
-extern sCBTierInit g_cbMenuTiers[];     // 0x00544b98
-extern int         g_cbMenuTierCount;   // 0x00544be8
-extern sCBItemInit g_cbMenuItems[];     // 0x00544bf0
-extern int         g_cbMenuItemCount;   // 0x005454f8
+// (declared in CharacterBuilder.h under their LR2.MAP names)
 
 // cCharacterBuilderManager::BuildScrollingMenu()  (OG 0x00464840, 0x76 bytes, `ret` at 0x004648b5 then TEN
 // `90`) -- populate the embedded cScrollingMenu @+0x410 from the two static tables: open the build, add
@@ -534,7 +527,7 @@ extern int         g_cbMenuItemCount;   // 0x005454f8
 //
 // **BOTH COUNTS ARE RE-READ FROM THE GLOBAL EVERY ITERATION** -- the OG reloads [0x544be8] / [0x5454f8] at
 // the bottom of each loop rather than hoisting into a register, which is exactly what a bare
-// `i < g_cbMenuTierCount` condition emits. Hoisting either into a local would DIVERGE.
+// `i < NumCharacterBuilderMenuTiers` condition emits. Hoisting either into a local would DIVERGE.
 //
 // `AddItem`'s two pushes are `push 1` then `push ebx`: right-to-left, so the descriptor is arg1 and the
 // column is arg2.
@@ -542,10 +535,10 @@ void cCharacterBuilderManager::BuildScrollingMenu()
 {
     cScrollingMenu *menu = &m_menu;
     menu->BeginBuild();
-    for (int i = 0; i < g_cbMenuTierCount; i++)
-        menu->AddTier(*(sInitScrollingMenuTier *)&g_cbMenuTiers[i]);
-    for (int j = 0; j < g_cbMenuItemCount; j++)
-        menu->AddItem(*(cScrollingMenu::sInitScrollingMenuItem *)&g_cbMenuItems[j], 1);
+    for (int i = 0; i < NumCharacterBuilderMenuTiers; i++)
+        menu->AddTier(*(sInitScrollingMenuTier *)&CharacterBuilderMenuTiers[i]);
+    for (int j = 0; j < NumCharacterBuilderMenuItems; j++)
+        menu->AddItem(*(cScrollingMenu::sInitScrollingMenuItem *)&CharacterBuilderMenuItems[j], 1);
     menu->SetFont(m_font);
     menu->EndBuild();
 }

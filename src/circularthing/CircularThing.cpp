@@ -21,13 +21,6 @@
 
 // File-scope FP pool constants Update loads by name (declared TU-locally; the OG folds none of these, so
 // each must be its own memory operand rather than a compile-time literal). Addresses in the comment.
-extern float g_pt5_52fa2c;     // 0x0052fa2c  (= 0.5f)  cross-fade duration
-extern float g_255_52f89c;        // 0x0052f89c  (= 255.0f)
-extern float g_neg1_52f2d4;      // 0x0052f2d4  (= -1.0f)
-extern float g_pt01_52f3bc;         // 0x0052f3bc  (= 0.01f)  spin epsilon (one definition: src/data/PoolConstants.cpp)
-extern float g_ctRound52f8a0;       // 0x0052f8a0  (= 0.49999f) round-nearest bias
-extern float g_pt30000001_52fa48;   // 0x0052fa48  (= 0.3f)  pulse half-duration
-extern float g_1pt10000002_52fa4c;  // 0x0052fa4c  (= 1.1f)  pulse peak scale
 // Where the ring sits and how big its parts are, as fractions of the screen. The two floats scale and move the
 // whole ring; their names are [inferred].
 static const float CircularThingScale = 1.0f;   // 0x0052fa30

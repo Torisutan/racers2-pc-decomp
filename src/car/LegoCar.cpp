@@ -20,13 +20,10 @@
 // src/data/StringConstants.cpp. AttachBrick used to pass "Bad Brick Index!" (with an EXCLAMATION
 // MARK), which occurs 0 times in the whole image; the image holds "Bad Brick Index." (a FULL STOP)
 // exactly once, at 0x00542ad0.
-extern char g_badBrickIndex542ad0[];   // 0x00542ad0
 
 extern "C" int strcmp(const char *a, const char *b);   // CRT; /Oi inlines it, no call
 #pragma intrinsic(strcmp)
 
-extern int cLegoCar_vt;    // 0x00531604 primary vtable
-extern int cLegoCar_vt2;   // 0x005315b4 secondary vtable (@+0x58)
 
 // cLegoCar::cLegoCar(sInitLegoCar*)  (OG 0x004408a0, 0xb0; PS2 __ct__8cLegoCarFP12sInitLegoCar) -- base-
 // construct, seed two fields from the init (+0x1bc from init+0x104, +0x294 from init+0x108), zero the state
@@ -50,8 +47,6 @@ cLegoCar::cLegoCar(sInitLegoCar *init)
 
 // Was `extern const float gFloat_52f2f0;`. The `const` made this a SEPARATE symbol (@@3MB, not @@3MA)
 // from the same object's other names -- collapsed 2026-07-30.
-extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
-extern const float gPitFixTimer;    // pit-fix cooldown value @0x00531598 (0.3f)
 
 // The car's sound handles are cSoundEffect (include/SoundEffect.h) -- the four TU-local slot views this
 // file used to carry for them (sCarSoundSlots / sPitFixView / cBrickSoundObj / cCarSoundObjVT) are unified
@@ -63,10 +58,11 @@ extern const float gPitFixTimer;    // pit-fix cooldown value @0x00531598 (0.3f)
 #include "RenderObject.h"
 #include "Terrain2.h"
 #include "MobilePhysics.h"
+#include "ScratchName.h"
+#include "CarBuilderManager.h"
 
 extern "C" double sqrt(double x);
 
-extern const float g_boostDecayRate; // 0x00531580
 
 // cLegoCar::UpdateObject(float), PC 0x00442730, PAL 0x00284040.
 int cLegoCar::UpdateObject(float dt)
@@ -240,7 +236,7 @@ int cLegoCar::UpdateObject(float dt)
     return changed;
 }
 
-extern const float g_boostDecayRate = 0.1f; // 0x00531580
+const float g_boostDecayRate = 0.1f; // 0x00531580 (declared extern in LegoCar.h)
 
 void cLegoCar::FXSmoke()
 {
@@ -2183,14 +2179,11 @@ struct sCarWheelInitPack {
 // The .bss character buffer at 0x00553888 -- ZERO at load time (rec2 section 2; the PS2 counterpart
 // is the "" literal at 0x003A14CC). Owner/identity TODO (rec2 section 9 TODO 2: scan the 321 .text
 // sites holding imm32 0x00553888 for a write). TODO(link): needs a home TU for build_link.py.
-extern char g_buf553888[];
 
 // The .rdata "NoName" default name at 0x0053E178 (bytes 4e 6f 4e 61 6d 65 00 verified in retail).
-extern char g_noName53e178[];
 
 // The 128-byte directory-name template at 0x0056D998 that seeds the wheel-init record. One of TEN
 // such templates this function touches (pkt4 section 6); identity TODO.
-extern sCarD32 g_dirTpl56d998;
 
 // sCarWheelInitPack's constructor -- inlined by the OG across 0x004409C3..0x00440BE8, which is what
 // turns its member stores into absolute-address stores (probe-verified idiom, see the note above).
@@ -2221,15 +2214,15 @@ inline sCarWheelInitPack::sCarWheelInitPack()
     sCarD14 phys;                               // [esp+000000FCh] -- only its first 40 bytes get a
     *(sCarD10 *)&phys = *(sCarD10 *)&rec;       // value: 0x00440A44 `mov ecx,0Ah` / rep movsd
 
-    String24 tName(g_noName53e178);             // 0x00440AC6 -> [esp+00000154h]
+    String24 tName("NoName");             // 0x00440AC6 -> [esp+00000154h]
     *(sCarD6 *)&rec.d[1] = *(sCarD6 *)&tName;   // 0x00440AEB  rec.name  = "NoName"
-    String24 tOwner(g_buf553888);               // 0x00440AD9 -> [esp+0000013Ch]
+    String24 tOwner(DAT_553888);               // 0x00440AD9 -> [esp+0000013Ch]
     *(sCarD6 *)&rec.d[7] = *(sCarD6 *)&tOwner;  // 0x00440AFB  rec.owner = "" (the 0x00553888 buffer)
 
     sCarWheelInit composite;                    // [esp+00000BA0h] .. [esp+00000C8Fh]
     composite.init = rec;                       // 0x00440B0D  `mov ecx,0Dh`
     composite.phys = phys;                      // 0x00440B22  `mov ecx,0Eh`
-    *(sCarD32 *)&composite.dir = *(sCarD32 *)&g_dirTpl56d998;  // 0x00440B35  `mov ecx,20h`
+    *(sCarD32 *)&composite.dir = *(sCarD32 *)g_wheelModelNames[0];  // 0x00440B35  `mov ecx,20h`
     composite.pad = 0;                          // 0x00440B48  the 4-byte tail pad of the 0xF0 record
     wheel = composite;                          // 0x00440B4F  `mov ecx,3Ch` -> the static at 0x0056E098
 
@@ -2394,7 +2387,7 @@ void cLegoCar::InitialiseObject()
                                                                   // this->kindDescriptor -- retail
                                                                   // shape, keep it.
             *(sCarD32 *)&s_wheelInitPack.wheel.dir =
-                *(sCarD32 *)((char *)&g_dirTpl56d998 + *desc * 128);              // 0x00440D55
+                *(sCarD32 *)g_wheelModelNames[*desc];              // 0x00440D55
 
             cLegoWheel *wheel = (cLegoWheel *) operator new(0x2C8);   // 0x00440D0E/0x00440D57
             this->wheels[i] = wheel ? new (wheel) cLegoWheel(
@@ -2440,8 +2433,8 @@ void cLegoCar::InitialiseObject()
         // 0x00440E4A -> S+0xB88) and NOT consumed by it: rec2 section 2 witnesses their slots are
         // distinct from this record's. Which later record reads them is TODO -- they are emitted
         // here purely because the retail ORDER puts them first.
-        String24 tmp1_558(g_noName53e178);          // 0x00440E39 -> [S+0xB58]  TODO consumer
-        String24 tmp2_588(g_buf553888);             // 0x00440E4A -> [S+0xB88]  TODO consumer
+        String24 tmp1_558("NoName");          // 0x00440E39 -> [S+0xB58]  TODO consumer
+        String24 tmp2_588(DAT_553888);             // 0x00440E4A -> [S+0xB88]  TODO consumer
         (void) tmp1_558; (void) tmp2_588;
         void *brickSource = this->brickSource;      // 0x00440E5B `mov ebx,[ebp+00000294h]` -- EBX
                                                     // holds it across every ctor call below.
@@ -2454,7 +2447,7 @@ void cLegoCar::InitialiseObject()
         // T3 then T4, IN THAT ORDER: MSVC evaluates ctor arguments right-to-left, so the OWNER
         // temporary is built first (0x00440E61, slot S+0xB70) and the NAME second (0x00440E72,
         // slot S+0x78) -- the same idiom include/Object.h:62 documents for sInitCObject.
-        String24 bmOwner(g_buf553888);              // -> record.owner = the empty buffer
+        String24 bmOwner(DAT_553888);              // -> record.owner = the empty buffer
         // The name is an UNNAMED temporary in the record ctor call below (see there): retail
         // builds it into the shared 24-byte temp slot [esp+078h] -- the same slot all nine
         // phase-6 "Empty" temps use -- so its lifetime is a full-expression, not a local.
@@ -2468,7 +2461,7 @@ void cLegoCar::InitialiseObject()
         // `const String24 &`, String24 has no destructor, so the temp costs no code and its
         // frame slot is handed back -- retail proves this at 0x00440E77 (the name temp is
         // built into [esp+078h], the slot the nine "Empty" temps reuse at 0x0044139A etc.).
-        sInitCarBrickManager bmRec(bmCtl.m_flags, String24(g_noName53e178), bmOwner);
+        sInitCarBrickManager bmRec(bmCtl.m_flags, String24("NoName"), bmOwner);
         bmRec.brickSource = brickSource;            // 0x00440ED1 -> REC+0x34
         bmRec.car = this;                           // 0x00440ED8 -> REC+0x38
 

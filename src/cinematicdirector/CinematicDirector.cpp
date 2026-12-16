@@ -78,9 +78,9 @@ extern "C" void *memcpy(void *dst, const void *src, unsigned int n);
 // it locally as `const int g_viewportShotTemplate[0x17]`, which -- different name AND different type,
 // including the const -- made it a second symbol. Collapsed onto the header canonical 2026-07-30.
 #include "ScriptedEvents.h"
+#include "CinematicDirector.h"
 #include "CinematicOperator.h"   // cCinematicOperator::m_ClearShot @0x0056fa28 (sCinematicShot)
 
-extern cDirShotPool *g_dirShotPool;              // 0x0056fb34 (cached m_imp->m_shotPool)
 
 // cCinematicDirector::SetViewportState(int viewport, int state)  (OG 0x0045bc10, 0x84 bytes) — set the
 // viewport's state field (+4). On change: state 0 clears the render flag on the bound object and pushes the

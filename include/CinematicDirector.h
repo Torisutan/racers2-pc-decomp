@@ -39,4 +39,8 @@ extern cCinematicDirector *g_cinematicDirector;     // 0x0056f988 (the singleton
 typedef char _chk_cCinDir_imp[((unsigned)&((cCinematicDirector *)0)->m_imp == 0x58) ? 1 : -1];
 typedef char _chk_cCinDir_size[(sizeof(cCinematicDirector) == 0x5c) ? 1 : -1];
 
+struct cDirShotPool;   // CinematicDirectorImp.h
+// The cached m_imp->m_shotPool (no oracle symbol; repo-local name).
+extern cDirShotPool *g_dirShotPool;   // 0x0056fb34
+
 #endif // LR2_CINEMATICDIRECTOR_H

@@ -32,4 +32,7 @@ struct cClassRegistration {
 };
 typedef char _chk_cClassRegistration_size[(sizeof(cClassRegistration) == 0x1c) ? 1 : -1];
 
+// cClassRegistration's compiler-emitted vtable: an address claim only (reloc_target_check).
+extern int vt_cClassRegistration;   // 0x00536318
+
 #endif // LR2_CLASSREGISTRATION_H

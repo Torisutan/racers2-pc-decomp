@@ -6,6 +6,7 @@
 #include "SoundInterface.h"
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "PoolConstants.h"
 
 // PC 0x0043c9d0 / PAL 0x00369670. Object type 9; no sounds until InitialiseObject.
 cCollisionSFXManager::cCollisionSFXManager(sInitCObject *init)
@@ -37,9 +38,6 @@ void cCollisionSFXManager::ShutDownObject()
 // over `fstp st0` + `fld 1.0f` -- exactly `if (t > 1.0f) t = 1.0f;`, with NO lower clamp.
 // 0x00531118 / 0x0053111c are THIS COMPILAND'S OWN .rdata (its vtable starts at the very next dword,
 // 0x00531120); values measured from the retail image. 0x0052f2d0 is the shared pooled 1.0f.
-extern float g_five531118;    // 0x00531118 (= 5.0f)
-extern float g_forty53111c;   // 0x0053111c (= 40.0f)
-extern float g_one52f2d0;     // 0x0052f2d0 (= 1.0f)
 
 float cCollisionSFXManager::CalculateImpactVolume(float volume)
 {
