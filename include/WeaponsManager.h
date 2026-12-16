@@ -133,4 +133,8 @@ typedef char _chk_cWeaponsManager_size[(sizeof(cWeaponsManager) == 0x498) ? 1 : 
 
 void operator delete(void *p);           // 0x004a41b0
 
+// Sub-object vtables the ctor stores as plain values (addresses only; [inferred] names).
+extern int g_wmSubAVtable[];   // 0x005341b8
+extern int g_wmSubBVtable[];   // 0x005341a4
+
 #endif // LR2_WEAPONSMANAGER_H

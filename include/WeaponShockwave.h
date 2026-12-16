@@ -147,4 +147,6 @@ struct cWeaponShockwave : cLegoWeapon {
 };
 typedef char _chk_shockwave_size[(sizeof(cWeaponShockwave) == 0x6bc) ? 1 : -1];
 
+extern int   g_sineTableInit;                             // 0x005790c0 one-shot guard (PS2 iGpffff9a58)
+
 #endif // WEAPONSHOCKWAVE_H

@@ -226,4 +226,6 @@ typedef char _chk_cLegoUniqueBlocks_blocks[(offsetof(cLegoUniqueBlocks, m_blocks
 typedef char _chk_cLegoUniqueBlocks_coll[(offsetof(cLegoUniqueBlocks, m_collision) == 0x27a04) ? 1 : -1];
 typedef char _chk_cLegoUniqueBlocks_size[(sizeof(cLegoUniqueBlocks) == 0x27a10) ? 1 : -1];
 
+extern char g_strTempUbNames[];   // 0x0053e308  "temp buffer for ubnames"
+
 #endif // LR2_UNIQUEBLOCKS_H

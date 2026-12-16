@@ -28,11 +28,11 @@ int FileExists(const char *name);                                        // FUN_
 // the spine header has to come in HERE rather than at its old position further down.
 #include "Terrain2.h"   // sMapGrid + cTerrain2 spine
 #include "SurfaceManager.h"
-extern int gTerrainEdgeParam;         // DAT_0067b68c (EdgeSync argument)
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split across Terrain Generic.cpp / Terrain Collision.cpp)
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+#include "TerrainGeneric.h"
 
 // cRegisterTerrain2 — object-registry factory for cTerrain2 (PS2 cRegisterTerrain2, Terrain Generic.cpp).
 // The cClassRegistration base was added 2026-09-02 so the file-scope initialiser 0x004c8190 could be
@@ -88,7 +88,6 @@ float gTerrain2TwoPi = PI + PI;   // 0x0067b668
 //   mov  dword ptr [0x0067b670],0x00536734  -- the REGISTRY's own vtable at object+0; NO SLOTS READ
 // ORACLE: LR2.MAP attests __vt__17cRegisterTerrain2 and MakeGameObj__17cRegisterTerrain2FiPv in
 // "Terrain Generic.cpp" = this TU. The ctor itself has NO oracle address row (inlined on PS2).
-extern int cRegisterTerrain2_vt;      // 0x00536734 -- slots NOT read
 
 inline cRegisterTerrain2::cRegisterTerrain2()
     : cClassRegistration((char *)"cTerrain2")

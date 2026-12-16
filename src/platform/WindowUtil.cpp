@@ -4,12 +4,12 @@
 // the exact class/owner. Backend base.
 
 #include <windows.h>
+#include "WindowUtil.h"
 
 int  Window_ScreenRectToClient(HWND hwnd, RECT *r);  // FUN_004b4e80 (defined below)
 int  Window_SetWidth(HWND hwnd, int width);          // FUN_004b4c40 (defined below)
 int  Window_SetHeight(HWND hwnd, int height);        // FUN_004b4cd0 (defined below)
 
-extern HWND g_resizeTarget;   // 0x00679b80  (target window shared with the EnumChildWindows callback)
 
 // FUN_004b4b80 -- window outer width.
 int Window_GetWidth(HWND hwnd)

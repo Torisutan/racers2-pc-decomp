@@ -282,18 +282,16 @@ void cWeaponShockwave::InitialiseObject()
 // The global sine lookup table. NEW TO THIS TREE — nothing in include/ or src/ referenced these three
 // addresses before. InitSineTable is __cdecl (the call site pushes both args and does `add esp,8`).
 // InitSineTable(float*, int) 0x004a5e10 is declared in Maths.h (its definition is in src/maths/Maths.cpp).
-extern float g_sineTable[];                               // 0x00578cc0, 0x100 floats (PS2 `Lut` @0x484f70)
-extern int   g_sineTableInit;                             // 0x005790c0 one-shot guard (PS2 iGpffff9a58)
 
 // The lazy-init guard is emitted INLINE at every use, so it is written as an inline function here. It
 // will reappear verbatim in any other trig-using function and is worth recognising on sight.
 inline float SineLut(int i)
 {
     if (g_sineTableInit == 0) {
-        InitSineTable(g_sineTable, 0x100);
+        InitSineTable(Lut, 0x100);
         g_sineTableInit = 1;
     }
-    return g_sineTable[i];
+    return Lut[i];
 }
 
 // The ring's vertex buffer is the real cVertexBuffer (VertexBuffer.h): Open/Close (1/2), SetDirectAccess (7),

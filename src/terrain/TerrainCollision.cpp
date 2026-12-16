@@ -13,6 +13,7 @@
 
 #include <limits.h>
 #include <math.h>
+#include "TerrainCollision.h"
 #pragma intrinsic(sqrt)
 
 static int TerrainCollisionHollowedPoints[90]; // 0x0067a51c
@@ -342,7 +343,6 @@ Vector cTerrain2::GetPmax() const
 #include "Maths.h"   // Vector
 
 // sMapGrid (the +0x90 mip sub-block) now comes from include/Terrain2.h.
-extern signed char DAT_0067a688[];   // the shared mip-edge scratch array
 
 // cTerrain2::GetCornerPoints(int, int, Vector*)  (OG 0x004c3f40, 0x1fa; PS2
 // GetCornerPoints__9cTerrain2FiiP6Vector 0x310110) -- body-confirmed.

@@ -32,6 +32,7 @@
 // the displacement itself from declaration-order source, so I predict no remedy is needed here either.
 
 #include "Object.h"   // cObject spine + eObjType + sInitCObject
+#include "WeaponsManager.h"
 
 struct sInitWeaponsManager;   // forward-declared: passed straight through to the base as its sInitCObject*.
 
@@ -39,8 +40,6 @@ struct sInitWeaponsManager;   // forward-declared: passed straight through to th
 // declared-only extern table, instead of as member objects with an implicit ctor. This separates two
 // explanations of 22d's residual -- "member-object ctors are pinned to declaration order" versus
 // "init-list position is offset-pinned for any store". Declared-only, so the address is a masked reloc.
-extern int g_wmSubAVtable[];   // 0x005341b8
-extern int g_wmSubBVtable[];   // 0x005341a4
 
 // TU-LOCAL view. cObject occupies 0..0x57; own fields run 0x58..0x497, giving sizeof 0x498 = GetObjectSize.
 struct cWeaponsManagerCtorView : cObject {

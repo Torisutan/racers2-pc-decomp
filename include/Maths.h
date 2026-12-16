@@ -233,4 +233,7 @@ void RotVectorAroundAnAxis(Vector &v, const Vector &axis, float angle, unsigned 
 // into `count` floats.
 void InitSineTable(float *table, int count);   // 0x004a5e10
 
+// NAME ATTESTED: LR2.MAP maths.cpp .bss Lut (1024 B = 256 floats): the sine lookup table, filled lazily.
+extern float Lut[256];   // 0x00578cc0
+
 #endif // LR2_MATHS_H

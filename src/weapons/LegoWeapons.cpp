@@ -17,6 +17,7 @@
 #include "GenMobile.h"   // cGeneralMobile base (ShutDownObject 0x004bcef0)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
+#include "LegoWeapons.h"
 
 // The two common weapon descriptors (LR2.MAP, .bss, 0xf0 each). Nothing on PC reads the second.
 sInitLegoWeapon DefaultWeaponInit = sInitGeneralMobile(   // 0x00572fc0
@@ -109,7 +110,6 @@ void cLegoWeapon::InitialiseObject()
 // weapon is armed. A BIT-PATTERN COPY in the OG (`mov eax,[mem]` / `mov [esi+18ch],eax`), so it is declared
 // int and copied through an int view -- typing it float would emit fld/fstp and lose the two movs. Address
 // anchored; not owned by this TU and absent from LR2.MAP.  [name unidentified]
-extern int DAT_00533498;
 
 // cLegoWeapon::ActivateWeapon(cLegoRacer*)  (OG 0x004814b0, 0x3f bytes; PS2 0x2e7b00) -- arm the weapon: enter
 // the live state (2), load the effect timer from the global constant, record the owning racer, tell the weapons

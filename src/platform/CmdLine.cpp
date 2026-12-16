@@ -1,4 +1,5 @@
 // CmdLine.cpp -- PC-only command-line argument parsing (LR2, PC).
+#include "CmdLine.h"
 // Cluster 0x004b49e0-0x004b4b30, adjacent to the WindowUtil helpers (likely the same "PC/Windows
 // Specific.cpp" platform .obj; grouped by concern here). No PS2 oracle -> descriptive LOCAL names +
 // TODO owner. The process command line is cached at g_cmdLine (0x0067a4f0). Backend base.
@@ -8,7 +9,6 @@ extern "C" unsigned int  strlen(const char *s);
 extern "C" void  StrLwr_0052e00a(char *s);            // FUN_0052e00a (in-place lower-case; CRT-ish)
 extern "C" char *StrStr_0051adc0(const char *hay, const char *needle); // FUN_0051adc0 (substring)
 
-extern char *g_cmdLine;   // 0x0067a4f0  cached process command line
 
 // FUN_004b49e0 -- case-insensitive substring search: find `needle` in `haystack`, returning a pointer
 // into the ORIGINAL haystack (the search itself runs on lower-cased 256-byte copies).

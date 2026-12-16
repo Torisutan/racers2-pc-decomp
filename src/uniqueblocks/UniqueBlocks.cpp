@@ -294,7 +294,6 @@ extern void *operator new(unsigned int size);              // 0x004a4190
 inline void *operator new(unsigned int, void *p) { return p; }
 
 // The GetMemoryHigh allocation tag for the whole-file scratch buffer.
-extern char g_strTempUbNames[];   // 0x0053e308  "temp buffer for ubnames"
 
 // cLegoUniqueBlocks::InitialiseObject()  (OG 0x00404300, 0x115, vtable slot 4; PS2 0x2c1dd0) -- chain the
 // cObject base init, clear the record count, then read the unique-bricks text file into one high-heap
