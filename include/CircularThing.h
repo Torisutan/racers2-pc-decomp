@@ -86,6 +86,5 @@ typedef char cCircularThing_size_is_0xac[(sizeof(cCircularThing) == 0xac) ? 1 : 
 typedef char cCircularThing_flag_at_0x80[((unsigned)&((cCircularThing *)0)->m_texturesLoaded == 0x80) ? 1 : -1];
 
 // The round-to-nearest bias the colour conversion adds/subtracts (this compiland's .rdata).
-extern float g_ctRound52f8a0;   // 0x0052f8a0 (= 0.49999f)
 
 #endif // LR2_CIRCULARTHING_H

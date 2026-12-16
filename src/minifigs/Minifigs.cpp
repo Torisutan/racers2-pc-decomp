@@ -59,11 +59,9 @@ static sInitSkeleton MyRamaSkel = sInitSkeleton(   // 0x0056f218
     "game data\\ramas\\rama bodies\\models\\rama body.bsb",
     "game data\\ramas\\rama bodies\\models\\rama body.skn");
 
-extern cControlInterface *g_controlInterface;   // 0x0054a330 (same spelling as include/GameControl.h:29)
 
 // shared pooled float const @0x0052f2f0 (0.0f; the car-hit z threshold — PS2 body compares against 0.0).
 // Was `extern const float gFloat_52f2f0;` -- see the note in src/car/LegoCar.cpp (const mangles as @@3MB).
-extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
 
 // cLegoMiniFig::TellMiniFigAboutCarHit(Vector*)  (OG 0x0044fe60, 0x5d; PS2 0x28f980) -- set the minifig's lean
 // (+0x108 sideways, +0x10c forward) from the car-hit direction: lean right (+0.2) when the hit z (+8) is
@@ -481,8 +479,6 @@ void cLegoMiniFig::UpdateShield()
 
 // Both round-tripped from the image (19y); named here rather than spelled as literals so the addresses
 // stay attached to the values.
-extern float g_minusTen52f8a0;         // 0x0052f8a0 = -10.0f
-extern float g_negpt40000001_531c8c;   // 0x00531c8c = -0.400000006f
 
 // ---------------------------------------------------------------------------------------------------
 // cLegoSkeleton::CollisionEffectCallBack and the three helpers it shares with cLegoWheel/cLegoCarBrick.
@@ -978,8 +974,6 @@ struct sMatQuad {                       // 16-byte aggregate; the default ctor i
 // BY-VALUE embed in the closure, not only on blessed goldens.
 struct sShieldProps { cMaterialProps p; };
 
-extern char g_shieldMatName[];          // 0x005434fc  (SetAnimName)
-extern char g_shieldTexName[];          // 0x00542ea8  (LoadTexture) -- a DIFFERENT string
 
 void cLegoMiniFig::InitialiseShield()
 {

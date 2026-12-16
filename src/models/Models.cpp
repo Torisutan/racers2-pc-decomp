@@ -46,7 +46,6 @@ extern "C" unsigned int strlen(const char *s);
 #include "Renderer.h"   // cRenderer::SetDelayedTextureLoading (Read's delayed-tex bracket)
 #include "File.h"        // cFile (ctor/Read/SeekCurrent/CloseFile/~) — Read streams the .MDL chunks
 #include "CollisionSystem.h"   // cCollisionSystem::FixUpPointers (ReadCollisionData fixes up the loaded shell)
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc (same god-object as gpRenderer; renderer view here)
 #include <string.h>      // (kept for parity with the OG's inline string ops)
 
 extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
@@ -54,14 +53,14 @@ extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
 // cRenderSkin — canonical definition lives in SkinProcess.h (its own TU's home). This was a .cpp-LOCAL
 // duplicate until 2026-08-01; the spine ratchet flagged it as soon as the real header appeared.
 #include "SkinProcess.h"   // cRenderSkin (ctor 0x004e7f10 parses the SKN0 chunk against the model)
+#include "PoolConstants.h"
+#include "StringConstants.h"
 
 // MyPrintf — global debug printf (declared-only, cdecl varargs).
 void MyPrintf(const char *fmt, ...);   // 0x004ab3b0
 
 // The float constant seeding the SKN0 recentre's z-min bound (0x0053545c == 0x4f000000 == 2.1474836e+09).
-extern float gModelBBoxInit;   // 0x0053545c
 // The .MDL debug format string used by the collision-regen path (@0x00549bdc).
-extern char gRegenCollisionFmt[];   // 0x00549bdc
 
 // cModel::ReplaceTexture(oldId, newId)  (OG 0x004a95b0, 0x7e bytes) — PS2 cModel::ReplaceTexture 0x20cb40.
 // For every render group of every detail level, rewrite each texstage slot whose texture id equals oldId
@@ -953,7 +952,6 @@ int cCullingPlanes::IsSphereClipped(const Vector *pos, float radius)
 
 // cModel::RenderShadowVolume(cRenderObject&) const -- PC 0x004a9680,
 // PAL 0x0020cc80. The cCullingPlanes member is header-inline (MAP multidef).
-extern cCamera *gCurrentCamera; // 0x00679ef0
 void cModel::RenderShadowVolume(cRenderObject &object) const
 {
     if (m_shadowInfo) {

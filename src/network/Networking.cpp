@@ -24,10 +24,10 @@
 #include "Application.h"        // cApplication::GetApp() @0x0049a760 + IsEditor (slot 5)
 #include "ControlInterface.h"   // cControlInterface spine (singleton @0x0054a330); field18 @+0x18
 #include "MathsConstants.h"
+#include "GameControl.h"
 
 // The control-interface singleton. Declared here rather than pulled from a header for the same
 // reason ObjectControl.cpp declared it: it is a TU-local extern, and it travels with the body.
-extern cControlInterface *g_controlInterface;   // 0x0054a330
 
 // cObjectList::DoNetworkStoreRecall(unsigned int&)  (OG FUN_004e7ae0, 0x22; PS2 0x215cd0, 0x48) --
 // outside the editor, copy the network-replayed frame value into the control interface (+0x18).

@@ -788,9 +788,6 @@ void cStringSelect::SetClipWindow(const sPoint &a, const sPoint &b)
 // object gets a dynamic initialiser that stores the two folded values. That is the whole reason a
 // POD `sPoint` with literal-looking values needs an initialiser function at all.
 sPoint SliderSize(1.0f / 32.0f, 1.0f / 24.0f);   // 0x00561208 (.x) / 0x0056120c (.y)
-extern float g_half52f408;     // 0x0052f408  (0.5f, shared)
-extern float g_slider301f8;    // 0x005301f8
-extern float g_scale301f4;     // 0x005301f4  (0.35f, the SetScale arg)
 
 // cSlider::SetMessageText()  (OG 0x0041ac50, 0x7e bytes; PS2 0x002a92b0) -- when the slider owns a text-
 // element array (@+0x68), pick the notch nearest the current value (@+0x54) via FindNearestNotchValue,
@@ -817,11 +814,8 @@ void cSlider::SetMessageText()
 // The two pool constants the notch walk runs between. Both are MEMORY operands in the OG (`fld` from
 // 0x0052f2f0, `fcom` against 0x00530258), which per the src/ai/AISystem.cpp precedent means the source
 // names extern const floats rather than writing literals.
-extern float g_zero52f2f0;     // 0x0052f2f0  (= 0.0f, shared pool constant)
-extern float g_one52f2d0;      // 0x0052f2d0  (= 1.0f, shared pool constant -- cSlider::FindMouseSliderVal
                                // returns it as a MEMORY operand, not an immediate; sibling 0x0041a810
                                // spells the same value as an immediate)
-extern float g_1pt00100005_530258;  // 0x00530258  (= 1.001f, the walk's inclusive upper bound)
 
 // cSlider::FindNearestNotchValue(float, float&)  (OG 0x0041abf0, 0x55 bytes; PS2 0x002a91d0) -- walk the
 // notch positions from 0.0 upwards in steps of the notch step (@+0x58) while the position stays <= 1.001,

@@ -8,4 +8,7 @@
 struct cClassRegistration;
 extern cClassRegistration *pRegisterMiniFig;   // 0x00541fec  (CDF MiniFigs.cpp)
 
+// Compiler-emitted vtable: address claim only (reloc_target_check).
+extern int cRegisterMiniFig_vt;      // 0x00531028
+
 #endif // LR2_CDFMINIFIGS_H

@@ -16,6 +16,7 @@
 #include "Minifigs.h"
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "CDFMiniFigs.h"
 
 // The default minifig descriptor: no racer, no chosen parts.
 static sInitLegoMiniFig fig_init(0, 6, 0, 0, 0, NoName);   // 0x0056cc30
@@ -28,7 +29,6 @@ static sInitLegoMiniFig fig_init(0, 6, 0, 0, 0, NoName);   // 0x0056cc30
 //   +0x08  0x00403910   <- a known ICF fold hub
 //   +0x0c  0x0040eca0
 // PS2 gives this vtable size 0x18 against the PC's 0x10; the PC table is genuinely four entries.
-extern int cRegisterMiniFig_vt;      // 0x00531028
 
 struct cRegisterMiniFig : cClassRegistration {
     cRegisterMiniFig();

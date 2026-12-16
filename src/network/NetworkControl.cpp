@@ -17,11 +17,12 @@ int cNetworkControl::GetObjectSize() { return sizeof(cNetworkControl); }   // 0x
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "LegoRacer.h"     // cLegoRacer::m_networkPlayerId / SetRacerControl
 #include "MenuCtor.h"      // cMenuManager::PopMenu
+#include "StringConstants.h"
+#include "PoolConstants.h"
 extern "C" void MyPrintf(const char *fmt, ...);   // 0x004ab3b0 (DebugHandling.cpp)
 // The lap-count trace is a pooled literal, homed in src/data/StringConstants.cpp. Ours carried a
 // TRAILING NEWLINE the image does not have: "Server thinks there are %d laps\n" occurs 0 times,
 // "Server thinks there are %d laps" exactly once at 0x005491d0 (pushed at 0x00494c07).
-extern char g_lapsCountFmt5491d0[];   // 0x005491d0
 
 // cNetworkControl::cNetworkControl(sInitNetworkControl*)  (OG 0x004935b0, 0xc2; PS2 0x303a40) -- cObject base
 // with eObjType(9); idle defaults (neither server nor client: mode 3, server state 0xb, client state 0xd), the
@@ -274,7 +275,6 @@ void cNetworkControl::LoadingComplete()
 
 // ProcessServer's pre-race-wait state calls m_chat.Update() (cChatHandler::Update 0x004952b0) on the
 // embedded chat handler @+0xb74 (the former sB74View is retired: the real type is in NetworkHelper.h).
-extern float g_zero52f2f0;             // 0x0052f2f0 (0.0f, shared pool const)
 
 // cNetworkControl::ProcessServer(float)  (OG 0x00493c40, 361B; PS2 0x00304430) — the per-frame server state
 // machine. When active (+0x60>=0) pump the network (MaintainPlayerData); age every armed player timer (table @+0xe74,

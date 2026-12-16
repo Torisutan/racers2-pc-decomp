@@ -27,9 +27,6 @@
 // which is why those sit just before MoveAllObjects 0x004e67c0 on PC.
 cContactForceController ContactController;   // 0x0067dd40
 
-// Derived per-frame ACTIVE list (built by cObjectList::ValidatePhysicalAndCollidables in Object Control.cpp).
-extern unsigned int g_activeCount;    // 0x578c00
-extern cObject    **g_activeList;     // 0x578c04
 // Derived per-frame COLLIDABLE list (same builder).
 
 // cObjectList::StoreOldPQ()  (OG FUN_004e6a00, 42B; PS2 StoreOldPQ__11cObjectListFv 0x217d20) -- walk the
@@ -37,8 +34,8 @@ extern cObject    **g_activeList;     // 0x578c04
 // on the file-scope active-list globals (dead `this`). Down-counting UNSIGNED counter (OG guard = JBE).
 void cObjectList::StoreOldPQ()
 {
-    cObject         **list = g_activeList;
-    unsigned int      n    = g_activeCount;   // cached: invariant across the physics call -> OG's `jbe` guard
+    cObject         **list = cObjectList::MainpPhysicalList;
+    unsigned int      n    = cObjectList::NumPhysicalObjects;   // cached: invariant across the physics call -> OG's `jbe` guard
     for (unsigned int i = 0; i < n; i++) {    // MSVC strength-reduces to walking-ptr + down-counter
         cAtomPhysics *phys = list[i]->m_physics;   // cAtomPhysics::StoreOldPQ = vtable slot 16
         if (phys != 0)

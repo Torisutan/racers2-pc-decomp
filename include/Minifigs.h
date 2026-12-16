@@ -300,4 +300,7 @@ typedef char cLegoMiniFig_size_check[sizeof(cLegoMiniFig) == 0x198 ? 1 : -1];
 typedef char cLegoMiniFig_skel_check[(unsigned)&((cLegoMiniFig *)0)->skeleton == 0x64 ? 1 : -1];
 typedef char cLegoMiniFig_shield_check[(unsigned)&((cLegoMiniFig *)0)->shieldTimer == 0x170 ? 1 : -1];
 
+extern char g_shieldMatName[];          // 0x005434fc  (SetAnimName)
+extern char g_shieldTexName[];          // 0x00542ea8  (LoadTexture) -- a DIFFERENT string
+
 #endif // LR2_MINIFIGS_H

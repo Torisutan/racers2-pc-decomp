@@ -514,9 +514,9 @@ void cCircularThing::Update(float dt)
             }
             float r = (g_one52f2d0 / g_pt5_52fa2c) * m_fadeTimer * g_255_52f89c;
             if (r > g_zero52f2f0)
-                r = r + g_ctRound52f8a0;
+                r = r + g_minusTen52f8a0;
             else
-                r = r - g_ctRound52f8a0;
+                r = r - g_minusTen52f8a0;
             alpha = (int)r;
             fadeAlpha = (unsigned char)alpha;
 

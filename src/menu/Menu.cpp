@@ -69,6 +69,7 @@ static const sPoint SparkyFoyerMenuPos(0.3f, 0.5f);          // 0x00561720
 #include "ControllerConfig.h"  // cControllerConfig (ctor 0x00415760)
 #include "NetworkMenu.h"       // cLobbyDetailsDisplay (ctor 0x004258d0)
 #include "LeagueTracks.h"      // cLeagueTracks (ctor 0x00416b20)
+#include "PoolConstants.h"
 
 void operator delete(void *p);          // FUN_004a41b0
 void *operator new(unsigned int n);     // FUN_004a4190
@@ -99,8 +100,6 @@ struct sMenuOvStage { int a, b, c, d, e; };
 
 
 // Menu fade half-period threshold (fade advances one phase each g_pt5_530284*g_half52f408 seconds).
-extern float g_pt5_530284; // 0x00530284 (.data, = 0.5f)
-extern float g_half52f408;       // 0x0052f408 (0.5f, shared pool const; per-TU extern per MenuItems.cpp)
 
 // --- CreateMenu (0x0041dec0) support views/externs (2026-10-20 impl run) -------------------
 // Unnamed-but-live pointer globals CreateMenu reads (planck9 TODO-3: writers unknown).
@@ -222,7 +221,6 @@ void cMenuManager::DestroySecondaryOnlyMenuItems()
 // Was `extern "C" float gFloat_52f2f0;`. Same SPELLING as LegoCar.cpp's, but C linkage made it a genuinely
 // different symbol (`_gFloat_52f2f0` vs `?gFloat_52f2f0@@3MB`) -- ONE ADDRESS, ONE NAME, TWO SYMBOLS, which
 // is exactly why this phase counts symbols and not names. Collapsed 2026-07-30.
-extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
 
 
 // cMenuManager::GetMaxTrackNameWidth(int, cTextString*)  (OG 0x00423100, 0xb6; PS2
@@ -1004,7 +1002,6 @@ void cMenuManager::FinishMenu(int p2)
 // ?g_raceMgr@@3PAUcRaceManager@@A, ?g_menuStateObj@@3PADA) so this costs NO extra symbol, and all three are
 // already referenced by other TUs. Same technique as the vt_* externs earlier in this file. (2026-07-30)
 struct sGameData;
-extern sGameData *gpGameData;     // 0x0053e3bc  ORACLE-ATTESTED (LR2.MAP .sdata, Game Control.cpp); GameData.h
 struct cRaceManager;
 // g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_menuStateObj: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
@@ -2132,7 +2129,6 @@ extern float g_f53029c, g_f5302a0, g_f5302a4, g_f5302a8; // .1/.5/.7/.7
 // g_p554470: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_p55447c: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_p554494: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-extern int   g_679fe0;    // 0x00679fe0 gate read as the FIRST thing case 0x28 does [inferred name; role unknown]
 // Per-TU float views of the .rodata/.data layout constants this function adds to the six already
 // declared above. Values deliberately NOT restated -- retail owns them.
 extern float g_f52f3c8, g_f52f440, g_f52fa10, g_f52fa60, g_f52fb1c;
@@ -2697,7 +2693,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         // body and were NOT read this run, so the chain below stops at the 0x23/0x24 arms.
         int v = gpRaceData->m_gameMode, id, item;
         ST(6, 0x16); fA = 1.0f;
-        if (g_679fe0 == 0) goto TAIL;                  // [NAMED GAP 28-gate] role of 0x005679fe0 unknown
+        if (g_pauseMode.m_active == 0) goto TAIL;                  // [NAMED GAP 28-gate] role of 0x005679fe0 unknown
         id = (v == 3) ? 0x33c : (v == 4) ? 0x33b : (v == 2) ? 0x3a3 : 0x239;
         ST(0, id); ST(7, 0x1c);
         item = GetMenuItem(1);

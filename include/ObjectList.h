@@ -23,6 +23,11 @@ public:
     // oracle-attested (PS2 MainpCollidableList__11cObjectList / NumCollidableObjects__11cObjectList).
     static cObject    **MainpCollidableList;            // 0x00578c08
     static unsigned int NumCollidableObjects;           // 0x00578bfc
+    // The per-frame PHYSICAL (active) list, same builder. Names oracle-attested (LR2.MAP Object Control.cpp
+    // .sbss order NumCollidableObjects, NumPhysicalObjects, MainpPhysicalList, MainpCollidableList = PC
+    // 0x578bfc / 0x578c00 / 0x578c04 / 0x578c08).
+    static unsigned int NumPhysicalObjects;             // 0x00578c00
+    static cObject    **MainpPhysicalList;              // 0x00578c04
     // Filtered accessors over the master list: count / fetch-the-Nth object whose eObjType CATEGORY is 3,
     // whose flag bit0 @+8 is clear and whose @+0x1cc sub-object is non-null. Verified by decompiling
     // 0x004ab1c0 / 0x004ab220: BOTH read the file-scope globals (gObjectList PTR_DAT_005499b0,
