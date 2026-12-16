@@ -31,6 +31,12 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 sDirectoryName gAIControlPointModel679c48(
     "Game Data\\Editor Only\\Control Point\\Models\\1 meter white diamond.MD2");   // 0x00679c48
 
+// The corners of a box of side 2 around the origin.
+static Vector pBaseVerts[8] = {   // 0x00679cc8
+    Vector(-1.0f, -1.0f, -1.0f), Vector( 1.0f, -1.0f, -1.0f), Vector( 1.0f, -1.0f,  1.0f), Vector(-1.0f, -1.0f,  1.0f),
+    Vector(-1.0f,  1.0f, -1.0f), Vector( 1.0f,  1.0f, -1.0f), Vector( 1.0f,  1.0f,  1.0f), Vector(-1.0f,  1.0f,  1.0f)
+};
+
 // cAISection::cAISection(sInitAISection&)  (OG 0x004b5680, 0x4e bytes)
 cAISection::cAISection(sInitAISection &init)
     : cObject(9, &init, 0), m_id(init.id), m_sA0(init.sA0), m_sA2(init.sA2), m_fA4(init.fA4)

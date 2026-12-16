@@ -9,6 +9,7 @@ struct sInitFoyerManager;           // opaque init descriptor passed to the mana
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 #include "Object.h"                  // cObject spine base (0x58 bytes, polymorphic; ctor FUN_004a2e20)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
 
 // cFoyerManager — front-end hub, cObject-derived. Own fields begin at 0x58.
 struct cFoyerManager : cObject {

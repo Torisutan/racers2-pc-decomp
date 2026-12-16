@@ -73,7 +73,7 @@ void cLeagueTracks::HighlightString(int index, int selected)
     int highlighted = 0;
     if (selected != 0) {
         highlighted = 1;
-        colour = g_niceRedColour;
+        colour = NiceRedColour;
     } else if (index >= gpRaceData->m_numLeagueRaces) {
         // LOCKED is the fall-through arm: the OG emits `jl` to the white branch, so the comparison
         // must be written `>=` with the dimmed case first. Writing `<` first emits `jge` and diverges.

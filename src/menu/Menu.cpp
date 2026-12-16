@@ -20,10 +20,26 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
-#include "BGRA.h"
+#include "Point.h"
+#include "Menu.h"       // NiceRedColour / NiceBlueColour
 
-// The colour of a menu option that cannot be chosen.
+// Where the menus stand on the screen.
+static const sPoint StandardMenuPos(0.7f, 0.5f);             // 0x00561750
+static const sPoint PauseMenuPos(0.5f, 0.45f);               // 0x00561708
+// Height of one option, height of the title, and the distance from the middle of a menu up to its title.
+// Names [inferred].
+static const float MenuOptionHeight = 0.06f;                 // 0x00530294
+static const float MenuTitleHeight = 0.06f;                  // 0x00530298
+static const float MenuTitleOffset = -(MenuTitleHeight * 0.5f + MenuOptionHeight * 2.5f);   // 0x0056123c
+static const sPoint DefaultHelpTextOutMenuPos(0.5f, 0.95f);  // 0x00561728
+static const sPoint MenuTabOffset(0.04f, 0.02f);             // 0x00561758
+const cBGRA NiceRedColour(0x62, 0x6a, 0xff, 0xff);           // 0x00561714
+const cBGRA NiceBlueColour(0xc8, 0x6a, 0x62, 0xff);          // 0x00561238
 static const cBGRA GreyedOutColour(0xff, 0xff, 0xff, 0x80);  // 0x00561700
+static const cBGRA MenuTitleColours[2] = {                   // 0x00561748
+    cBGRA(0xff, 0xff, 0xff, 0xff), cBGRA(0xd2, 0x78, 0x14, 0xff)
+};
+static const sPoint SparkyFoyerMenuPos(0.3f, 0.5f);          // 0x00561720
 
 // cTextString (Overlay.cpp) — on-screen text widget; only SetFont is referenced here. Spine owner.
 #include "Overlay.h"   // SetFont(cFont&); cFont stays incomplete here (only a pointer ref is formed)
@@ -82,10 +98,6 @@ struct sMenuOvStage { int a, b, c, d, e; };
 #include "ControlInterface.h"   // cControlInterface::ReplayAllowed 0x004b9280
 #include "SoundEffect.h"   // cSoundEffect::StopSound/StartSound (cSecondaryManager::m_sounds entries)   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
-// Menu title/highlight colours (cBGRA dwords). Per-TU externs of the same globals LeagueTracks.h
-// views -- PS2 symbols NiceRedColour / NiceBlueColour.
-extern cBGRA g_niceRedColour;    // 0x00561714
-extern cBGRA g_niceBlueColour;   // 0x00561238
 
 // Menu fade half-period threshold (fade advances one phase each g_pt5_530284*g_half52f408 seconds).
 extern float g_pt5_530284; // 0x00530284 (.data, = 0.5f)
@@ -93,12 +105,6 @@ extern float g_half52f408;       // 0x0052f408 (0.5f, shared pool const; per-TU 
 
 // --- CreateMenu (0x0041dec0) support views/externs (2026-10-20 impl run) -------------------
 // Unnamed-but-live pointer globals CreateMenu reads (planck9 TODO-3: writers unknown).
-// MenuPos globals (LR2.MAP .rodata objects of Menu.cpp; PC values at these VAs):
-extern sPoint g_StandardMenuPos;        // 0x00561750  {x,y}
-extern sPoint g_PauseMenuPos;           // 0x00561708
-extern sPoint g_SparkyFoyerMenuPos;     // 0x00561720
-extern sPoint g_DefaultHelpTextOutMenuPos; // 0x00561728
-extern float g_fM18_56123c;             // 0x0056123c (float -0.18f, .data)
 // String24 default-name table = function-local static of case 0x0a (guard byte 0x00561248).
 // 0x00519f5e = atexit-registration thunk inside the CRT band (declared-only, caller-cleanup).
 // 0x00519f9f = 0x00519f70+0x2f, a 5-arg cdecl helper in the VENDORED blob (declared-only).
@@ -1824,9 +1830,9 @@ void cMenuManager::HighlightItem(int index, int selected)
     cBGRA colour;
     if (selected != 0) {
         if ((~m_activePlayers & 1) == 0)
-            colour = g_niceRedColour;
+            colour = NiceRedColour;
         else
-            colour = g_niceBlueColour;
+            colour = NiceBlueColour;
         item->SetColour(colour);
         if (m_numMenuOptions > 1 && (m_controlFlags & 1) == 0)
             highlight = 1;
@@ -2119,7 +2125,7 @@ void cMenuManager::ModeInitialise(int mode)
 // NOTE the parameter names: with (x, y) the preprocessor also rewrote sp.x / sp.y in the body
 // (sp.(0.5f) = ...) -- MSVC6 reported C2143/C2106 at every POS_ST site. Params must not be member names.
 // [inferred] unnamed .data layout floats read by the prologue (pool rule: local extern here):
-extern float g_f530294, g_f530298, g_f53029c, g_f5302a0, g_f5302a4, g_f5302a8; // 0.06/.06/.1/.5/.7/.7
+extern float g_f53029c, g_f5302a0, g_f5302a4, g_f5302a8; // .1/.5/.7/.7
 // g_p5544c0: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_p554484: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 // g_p5544b0: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
@@ -2132,22 +2138,21 @@ extern int   g_679fe0;    // 0x00679fe0 gate read as the FIRST thing case 0x28 d
 // declared above. Values deliberately NOT restated -- retail owns them.
 extern float g_f52f3c8, g_f52f440, g_f52fa10, g_f52fa60, g_f52fb1c;
 extern float g_f530388, g_f530390, g_f5303a0;
-extern cBGRA g_MenuTitleColours[];  // 0x00561748, indexed by the +0x20 frame guard (TAIL) [inferred]
 struct sYesNoV { void Begin(int,const sPoint&,int,int,int,int,int,float,int,int); }; // cYesNo::Begin 0x0041b0d0
 
 void cMenuManager::CreateMenu(int type, int a1)
 {
     sPoint sp;                       // the staging pair (frame +0x10/+0x14; hottest locals, 152 uses)
     int  id;                         // shared SetText id carrier (cases 0x04/0x06/0x10 merge point)
-    float f30 = g_fM18_56123c;       // -0.18f          (prologue +0x30)
-    float f34 = g_f530298;           //  0.06f slot A   (+0x34)
-    float f40 = g_f530294;           //  0.06f slot B   (+0x40)  -- rule 12: address is the requirement
+    float f30 = MenuTitleOffset;       // -0.18f          (prologue +0x30)
+    float f34 = MenuTitleHeight;           //  0.06f slot A   (+0x34)
+    float f40 = MenuOptionHeight;           //  0.06f slot B   (+0x40)  -- rule 12: address is the requirement
     float f44 = g_f53029c;           //  0.1f           (+0x44)
     float f5c = g_f5302a0;           //  0.5f           (+0x5c)
     float f60 = g_f5302a4;           //  0.7f slot A    (+0x60)
     float f64 = g_f5302a8;           //  0.7f slot B    (+0x64)
-    int   helpX = *(int *)&g_DefaultHelpTextOutMenuPos.x;   // +0xa8
-    int   helpY = *(int *)&g_DefaultHelpTextOutMenuPos.y;   // +0xac
+    int   helpX = *(int *)&DefaultHelpTextOutMenuPos.x;   // +0xa8
+    int   helpY = *(int *)&DefaultHelpTextOutMenuPos.y;   // +0xac
     int   guard;                     // -1 sentinel (+0x20): title-colour guard in the tail
     float fA, fB;                    // x87 staging
     int   depth = m_depth;
@@ -2159,11 +2164,11 @@ void cMenuManager::CreateMenu(int type, int a1)
     m_activePlayers = m_stack[depth - 1].activePlayers;              // lea eax,[depth+depth*4]; mov eax,[esi+eax*4+54h]
                                                // -> row stride 20 B at +0x50, column 1. The tail
                                                // writes the SAME row back at +0x50 + 20*depth.
-    m_menuPos.x = g_StandardMenuPos.x;
-    m_menuPos.y = g_StandardMenuPos.y;
+    m_menuPos.x = StandardMenuPos.x;
+    m_menuPos.y = StandardMenuPos.y;
     if (type >= 0x23 && type <= 0x28) {          // pre-switch range test -- lives OUTSIDE the switch
-        m_menuPos.x = g_PauseMenuPos.x;
-        m_menuPos.y = g_PauseMenuPos.y;
+        m_menuPos.x = PauseMenuPos.x;
+        m_menuPos.y = PauseMenuPos.y;
     }
     m_highlight = -1;                               // highlight
     m_unk1dc = 0; m_unk1ec = 0; m_controlFlags = 0; m_canCancel = 1;   // 0x0041df9d..0x0041dfb5
@@ -2621,7 +2626,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         }
         item = GetMenuItem(0xb);
         if (item) {
-            sp.x = m_menuPos.x - g_f52f3c8; sp.y = m_menuPos.y - g_f530298;
+            sp.x = m_menuPos.x - g_f52f3c8; sp.y = m_menuPos.y - MenuTitleHeight;
             ((sCarSelV *)item)->Begin(-1, sp, 0.5f, 1, 1, 1);
             ((sCarSelV *)item)->AddCar((char *)&rec->m_carData);
             ((sCarSelV *)item)->SetCurrCar(0);
@@ -2636,7 +2641,7 @@ void cMenuManager::CreateMenu(int type, int a1)
         }
         goto TAIL;
     }
-    // ---- pause-menu family 0x23..0x28 (the prologue already swapped in g_PauseMenuPos) ----
+    // ---- pause-menu family 0x23..0x28 (the prologue already swapped in PauseMenuPos) ----
     case 0x23: {
         int v = gpRaceData->m_gameMode;
         ST(6, 0x16); fA = 1.0f;                    // 0x23..0x28 stage +0x2c = 1 (fA family marker)
@@ -2707,7 +2712,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     }
     case 0x2a: {
         int item, id, slot;
-        if (GetRootMenuType() == 0x2d) { sp.x = g_SparkyFoyerMenuPos.x; sp.y = g_SparkyFoyerMenuPos.y; }
+        if (GetRootMenuType() == 0x2d) { sp.x = SparkyFoyerMenuPos.x; sp.y = SparkyFoyerMenuPos.y; }
         else { sp.x = 0.5f; sp.y = 0.45f; }
         m_menuPos = sp;
         { int t = m_saveLoadState;
@@ -2772,7 +2777,7 @@ void cMenuManager::CreateMenu(int type, int a1)
     default:                                           // 0x0041dfb7 `cmp eax,30h / ja 0x0042090f`
         goto TAIL;
     case 0x2d:
-        sp.x = g_SparkyFoyerMenuPos.x; sp.y = g_SparkyFoyerMenuPos.y;
+        sp.x = SparkyFoyerMenuPos.x; sp.y = SparkyFoyerMenuPos.y;
         m_menuPos = sp;
         ST(0, 0x17); ST(1, 0x19); ST(2, 0x23b);
         goto TAIL;
@@ -2831,7 +2836,7 @@ TAIL:
         m_text[6]->SetScale(f5c);
         m_text[6]->SetPosition(p, 1);
         if (guard >= 0)
-            m_text[6]->SetColour(g_MenuTitleColours[guard]);
+            m_text[6]->SetColour(MenuTitleColours[guard]);
         p.y = m_menuPos.y + f34;
         for (int i = 0; i < 5; i++) {
             cTextString *w = m_text[i];

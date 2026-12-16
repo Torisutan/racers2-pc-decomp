@@ -1,6 +1,7 @@
 #include "ScSphere.h"
 #include "CollisionSystem.h"
 #include <math.h>
+#include "MathsConstants.h"
 #pragma intrinsic(sqrt)
 
 // PC 0x00509760, PAL 0x0022a540.

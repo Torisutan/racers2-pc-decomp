@@ -3,6 +3,7 @@
 
 #include "SecondariesBackground.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
 
 // cSecondaryBackGroundManager::Initialise()  (OG 0x004267e0, 0x18 bytes; PS2 0x003114e0) — reset the
 // manager's fields: @+0x2c/+0x30/+0x38 = 0, @+0x20/+0x24/+0x28 = -1 (three free handle slots). Body-confirmed.

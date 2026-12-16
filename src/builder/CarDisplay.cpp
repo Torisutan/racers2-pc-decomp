@@ -9,6 +9,7 @@
 #include "BuilderCommon.h"
 #include "LegoBricks.h"    // cGeneralStatic (m_wheels) + cLegoBrickObject::Deactivate (0x00403d50)
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->FreeMemory (ShutDown stage 3)
+#include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
 

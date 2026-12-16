@@ -2,7 +2,16 @@
 
 #include "NameEntry.h"
 #include "Overlay.h"        // cTextString (the char-grid cells @+0x104) + cOverlay (the special buttons @+0x1cc)
+#include "MathsConstants.h"
+#include "Point.h"
 #include "MouseControl.h"   // canonical cMouseControl cursor hit-tests (0x4241a0 / 0x424220)
+
+// The letter grid, and the three keys in the row below it.
+static const sPoint AlphabetGridGap(0.06f, 0.06f);                      // 0x005619e8
+static const float BottomRowOffset1X = AlphabetGridGap.x * 3.0f;        // 0x005619f0
+static const float BottomRowOffset2X = AlphabetGridGap.x * 1.25f;       // 0x005619f4
+static const sPoint BottomRowSpaceBarSize(0.25f, 0.0416666679f);        // 0x005619e0
+static const sPoint BottomRowButtonSize(0.0625f, 0.0833333358f);        // 0x005619f8
 
 // cNameEntry::GetMouseActiveChar(int&, int&, const cMouseControl*)  (OG 0x00425480, 0xdd bytes; PS2 0x320ce0)
 // Return (via row/col out-refs) the char-grid cell the mouse cursor is over: a 5x10 grid of cTextString* @+0x104
@@ -77,15 +86,10 @@ cNameEntry::cNameEntry()
 }
 
 // The two named highlight colours (PS2 symbols NiceRedColour / NiceBlueColour).
-// 0x00561714 is ONE object; the `g_niceRedColour` view is kept as a CAST (a cast-only view adds no symbol).
-#include "LeagueTracks.h"   // g_niceRedColour @0x00561714
+#include "Menu.h"
+#include "LeagueTracks.h"
 #include "MenuCtor.h"   // cMenuManager::m_activePlayers (+0x218)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
-// 0x00561238 is likewise ONE object. This TU spelled it `g_neNiceBlueColour`, which minted a second
-// symbol there (link-closure alias collapse, 2026-07-30); it now uses the canonical name that
-// src/menu/Menu.cpp declares. Same name AND same type in both TUs == one symbol, so the extern is
-// simply repeated rather than promoted to a header (no attested owning header for it yet -- TODO).
-extern cBGRA g_niceBlueColour;   // 0x00561238
 
 // The cMENU manager singleton POINTER at 0x005544a8 (NOT the secondary manager -- see Secondaries.h).
 // Only its flags word @+0x218 is needed here; bit 0 selects the red highlight over the blue.
@@ -106,9 +110,9 @@ void cNameEntry::HighlightUnderString(int on)
         // directly -- semantically identical to the twin's `(flags & 1) == 0 -> blue`, but the `not` only
         // appears if the source spells it this way.
         if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
-            col = g_niceRedColour;
+            col = NiceRedColour;
         else
-            col = g_niceBlueColour;
+            col = NiceBlueColour;
     }
     if (m_player < 8)
         m_nameStrings[m_player]->SetColour(col);
@@ -149,9 +153,9 @@ void cNameEntry::HighlightActiveChars(int active)
     *(int *)&col = -1;
     if (active != 0) {
         if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
-            col = g_niceRedColour;
+            col = NiceRedColour;
         else
-            col = g_niceBlueColour;
+            col = NiceBlueColour;
     }
     if (m_cursorRow == 5) {
         cOverlay *ov = m_buttons[m_cursorCol];

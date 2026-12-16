@@ -14,8 +14,7 @@
 
 #include "Overlay.h"     // cTextString + cBGRA — HighlightString calls SetColour(const cBGRA&)
 
-// The highlight colour for the selected row (a cBGRA dword @0x00561714, PS2 symbol NiceRedColour).
-extern cBGRA g_niceRedColour;   // 0x00561714
+#include "Menu.h"        // NiceRedColour, the colour of the selected row
 // Player/session table; +0x1a6c is the count of leagues unlocked so far (rows past it are dimmed).
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 

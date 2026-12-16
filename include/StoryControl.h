@@ -166,6 +166,7 @@ typedef char _chk_sStoryData_size[(sizeof(sStoryData) == 0x1e34) ? 1 : -1];
 // A collectable golden-brick game object. cStoryManager tracks up to 3 registered bricks in an array
 // at +0x3c68; each brick's name (+0x10) ends in a digit '1'-'3' giving its hidden-slot index.
 // Unified 2026-07-18 onto the owner header (Golden Brick.cpp); m_name/GoldenBrickCollected live there.
+extern String24 SandyStoryScriptNames[7];   // 0x0055e568
 #include "GoldenBrick.h"   // cGoldenBrick spine (owner: Golden Brick.cpp)
 
 // cStoryManager — big story-progression object. Embeds a cGoldenBrickAwards at +0x1df4, a

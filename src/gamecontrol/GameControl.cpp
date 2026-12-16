@@ -34,10 +34,10 @@ void operator delete(void* p);                  // 0x004a41b0
 // 0x9BC8 zero-initialised VALUE (not a pointer), which corroborates the modelled struct size.
 // It is constructed by a CRT dynamic initialiser: PC 0x00406f50 is `push 0x5542c0; mov ecx,0x5543f8;
 // call 0x00406fa0; ret` = cGameManager::cGameManager(sInitGameManager*) on this object with the
-// descriptor at 0x005542c0 (NO LR2.MAP name found for that descriptor -> address-named).
+// descriptor at 0x005542c0.
 // Declared `extern` in include/GameControl.h for every consumer.
-extern sInitGameManager g_initGameManager5542c0;   // 0x005542c0
-cGameManager gTheGameManager(&g_initGameManager5542c0);   // 0x005543f8  (LR2.MAP .bss 004325F0, 0x9BC8 bytes)
+static sInitGameManager GameManagerInit(sInitCObject(2, String24("Game Manager"), String24("")));   // 0x005542c0
+cGameManager gTheGameManager(&GameManagerInit);   // 0x005543f8  (LR2.MAP .bss 004325F0, 0x9BC8 bytes)
 
 // Path of the language string files.
 #include "FileName.h"   // sDirectoryName

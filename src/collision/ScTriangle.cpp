@@ -2,6 +2,7 @@
 #include "ScSphere.h"
 #include "CollisionSystem.h"
 #include <math.h>
+#include "MathsConstants.h"
 
 #pragma intrinsic(sqrt)
 

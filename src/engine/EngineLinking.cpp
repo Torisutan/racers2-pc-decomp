@@ -7,6 +7,7 @@
 
 // A linkable engine manager: ForceLinking() re-links its pending objects into the world (vtable slot 2).
 #include "Linkable.h"   // cLinkable [inferred] placeholder-virtual interface (shared with Ensure Objects Linked.cpp)
+#include "MathsConstants.h"
 
 // cObject::DontUnlinkMe() -- non-virtual, empty on PC (ICF-folded to the shared stub FUN_00479030). Called on
 // the engine's persistent anchor object so the relink pass does not tear it down. cObject is the spine base.

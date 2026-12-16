@@ -7,6 +7,7 @@
 
 #include "Linkable.h"              // cLinkable [inferred] placeholder-virtual interface (shared with Engine Linking.cpp)
 #include "Object.h"                // cObject spine base (DontUnlinkMe = FUN_00479030, ICF-folded stub)
+#include "MathsConstants.h"
 // The anchored object at 0x005543f8 IS the game-manager singleton (GameControl.h). This TU used to
 // declare its own `cObject gGameLinkAnchor` for the same address -- different name AND type, so a second
 // symbol for one object. Collapsed 2026-07-30. The cast keeps the emitted shape: `mov ecx, offset <it>`.

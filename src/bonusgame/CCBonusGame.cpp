@@ -4,6 +4,7 @@
 
 #include "BonusGames.h"
 #include "BonusGamePickups.h"   // cBonusPickup::IgnoreRacerCollision 0x00496430
+#include "MathsConstants.h"
 
 // cCarCrazeBonusGame::cCarCrazeBonusGame()  (OG FUN_004982c0, 0x1c) -- base-construct, install vtable, point
 // modelPath at the pickup model.

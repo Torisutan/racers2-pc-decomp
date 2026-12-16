@@ -3,6 +3,7 @@
 
 #include "CarBuilderManager.h"
 #include "MathsConstants.h"
+#include "Lighting.h"   // cLight::SwitchLight 0x004bed30 plus cAmbientLight/cDirectionalLight::SetLightInfo (all PS2-attested)
 #include "MiniFigConstants.h"
 #include "RGBA.h"
 // ----------------------------------------------------------------------------------------------
@@ -109,6 +110,12 @@ sWheelData::sWheelData()
 // Car heading slider: right end of its travel, and the limit just short of it. Names [inferred].
 const float CarHeadingRight = 0.9f;                              // 0x00532908
 static const float CarHeadingLimit = CarHeadingRight - 0.05f;    // 0x00571480
+// The car's picture in the bricks list: width, top and left edge. The text stands at its right-hand edge.
+// Names [inferred].
+static const float CarBuilder3DWidth = 0.615f;                   // 0x005327c0
+static const float CarBuilder3DTop = 0.36f;                      // 0x005327c4
+static const float CarBuilder3DLeft = 0.365f;                    // 0x005327c8
+static const sPoint CarBuilderString3DPos(CarBuilder3DWidth + CarBuilder3DLeft, CarBuilder3DTop - 0.08f);   // 0x005715e0
 static const sPoint CarBuilderStringBricksLeftPos(0.08f, 0.845f);  // 0x00571608
 
 Vector NowhereVec(10000.0f, 10000.0f, 10000.0f);           // 0x005715f8  <- stub 0x004674c0
@@ -126,6 +133,14 @@ static const float ThreeDCameraTwoTurns = PI * 4.0f;             // 0x005715f4
 Vector ThreeDCameraUpDir(0.0f, 1.0f, 0.0f);                // 0x005715d0  <- stub 0x00467730 [inferred binding]
 Vector CarDisplayCarPosition(0.0f, 1000.0f, -2000.0f);     // 0x005715e8  <- stub 0x00467760
 static const cRGBA CarBuilderAmbLightCol(100, 100, 100, 255);   // 0x005714b0  the builder's grey ambient light
+static sBuilderLightDesc CarBuilderDirLightInit[3] = {   // 0x005714e8  its three directional lights
+    sBuilderLightDesc(sColour(0.5f, 0.5f, 0.5f, 1.0f), sColour(1.0f, 1.0f, 1.0f, 1.0f),
+                      sColour(0.5f, 0.5f, 0.5f, 1.0f), Vector(0.0f, -1.0f, 0.0f)),
+    sBuilderLightDesc(sColour(0.7f, 0.7f, 0.7f, 1.0f), sColour(1.0f, 1.0f, 1.0f, 1.0f),
+                      sColour(1.0f, 1.0f, 1.0f, 1.0f), Vector(3.0f, -1.0f, 1.0f)),
+    sBuilderLightDesc(sColour(0.5f, 0.5f, 0.5f, 1.0f), sColour(1.0f, 1.0f, 1.0f, 1.0f),
+                      sColour(0.2f, 0.2f, 0.3f, 1.0f), Vector(-1.0f, -1.0f, 0.0f))
+};
 
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::GetBrickScale/GetBrickOriIndex/GetBrickOffset
 #include "BuilderCommon.h"  // cScrollingMenu (the menu @+0x490) + sScrollingMenuItem
@@ -495,18 +510,13 @@ int cCarBuilderManager::GetState(int &out)
     return r;
 }
 
-#include "Lighting.h"   // cLight::SwitchLight 0x004bed30 plus cAmbientLight/cDirectionalLight::SetLightInfo (all PS2-attested)
 
 // A 16-byte light parameter block (the OG copies three of them per light as whole-struct dword pairs).
 struct sLightBlock16 { int d[4]; };
 
-// The builder's light preset TABLE: 3 records of 0x3c bytes at 0x005714e8..0x0057159c. Each record is three
-// 16-byte blocks that land on the light's +0x58/+0x68/+0x78, plus a 12-byte DIRECTION vector that lands on
-// +0x94. NOTE the OG's loop induction variable is `&rec.dir` (it walks 0x00571518 -> 0x005715cc, i.e. the
-// dir field of each record), so the three blocks are read at -0x30/-0x20/-0x10 from it -- strength
-// reduction, not a different layout.
-// (sBuilderLightDesc now lives in include/Lighting.h -- the character builder uses the same record.)
-extern sBuilderLightDesc g_builderLightTable[3];   // 0x005714e8
+// The light preset table is CarBuilderDirLightInit above. NOTE the OG's loop induction variable is `&rec.dir`
+// (it walks 0x00571518 -> 0x005715cc, i.e. the dir field of each record), so the three blocks are read at
+// -0x30/-0x20/-0x10 from it -- strength reduction, not a different layout.
 
 
 // cCarBuilderManager::SetUpLights()  (OG 0x00469920, 0x107 bytes) -- the MIRROR of ReturnLights below:
@@ -531,7 +541,7 @@ void cCarBuilderManager::SetUpLights()
     for (int i = 0; i < 3; i++) {
         if (m_lightSlots[i] == -1) {
             m_lightSlots[i] = gTheGameManager.m_secondaryMgr->GetDirectionalLight(m_lights[i]);
-            sBuilderLightDesc &d = g_builderLightTable[i];
+            sBuilderLightDesc &d = CarBuilderDirLightInit[i];
             d.dir.Normalise();                        // return value (the length) deliberately discarded
             cDirectionalLight *L = m_lights[i];
             L->m_ambient = d.ambient;

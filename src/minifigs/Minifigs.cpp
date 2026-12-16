@@ -19,6 +19,46 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "Skeleton.h"   // sInitSkeleton
+
+// The spawn descriptors of the minifig bodies and of the minifig head.
+static sInitSkeleton MyInitSkel = sInitSkeleton(   // 0x0056f020
+    sInitGeneralMobile(
+        sInitCObject(0),
+        sInitMobilePhysics(
+            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.2f, 0),
+            100.0f, MatDiag(0.01f, 0.01f, 0.01f)),
+        "game data\\characters\\bodies\\models\\minifig body.md2", 1),
+    "game data\\characters\\bodies\\models\\minifig body.bsb",
+    "game data\\characters\\bodies\\models\\minifig body.skn");
+
+static sInitGeneralMobile MyInitHeadGM = sInitGeneralMobile(   // 0x0056f530
+    sInitCObject(2, String24("MiniFigHead")),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    "game data\\characters\\heads\\models\\alexis.md2", 1);
+
+static sInitSkeleton MyMartianSkel = sInitSkeleton(   // 0x0056ed10
+    sInitGeneralMobile(
+        sInitCObject(0),
+        sInitMobilePhysics(
+            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.2f, 0),
+            100.0f, MatDiag(0.01f, 0.01f, 0.01f)),
+        "game data\\aliens\\alien bodies\\models\\alien body.md2", 1),
+    "game data\\aliens\\alien bodies\\models\\alien body.bsb",
+    "game data\\aliens\\alien bodies\\models\\alien body.skn");
+
+static sInitSkeleton MyRamaSkel = sInitSkeleton(   // 0x0056f218
+    sInitGeneralMobile(
+        sInitCObject(0),
+        sInitMobilePhysics(
+            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.2f, 0),
+            100.0f, MatDiag(0.01f, 0.01f, 0.01f)),
+        "game data\\ramas\\rama bodies\\models\\rama body.md2", 1),
+    "game data\\ramas\\rama bodies\\models\\rama body.bsb",
+    "game data\\ramas\\rama bodies\\models\\rama body.skn");
+
 extern cControlInterface *g_controlInterface;   // 0x0054a330 (same spelling as include/GameControl.h:29)
 
 // shared pooled float const @0x0052f2f0 (0.0f; the car-hit z threshold — PS2 body compares against 0.0).

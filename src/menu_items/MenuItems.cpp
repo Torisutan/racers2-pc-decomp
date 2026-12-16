@@ -27,12 +27,8 @@ extern "C" double sin(double);
 extern "C" double cos(double);
 #pragma intrinsic(sin, cos)
 
-// Globals cYesNo::Begin needs that this TU does not already reach. The TU-local `extern cBGRA` spelling is
-// the established precedent (src/menu/Menu.cpp:124-125, src/nameentry/NameEntry.cpp:90-96) -- 0x00561714 and
-// 0x00561238 are ONE object each, named in the PS2 map as NiceRedColour / NiceBlueColour.
+#include "Menu.h"   // NiceRedColour / NiceBlueColour
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-extern cBGRA g_niceRedColour;    // 0x00561714
-extern cBGRA g_niceBlueColour;   // 0x00561238
 
 // cMenuItem::cMenuItem(int)  (OG 0x004196f0, 0x27 bytes) — zero the item's fields, store the id @+0x10,
 // install the vtable @0 (mid-body, after the +0x24 clear, before +0x4/+0x8). Base class -> single vtable.
@@ -291,7 +287,7 @@ void cSlider::SetClipWindow(const sPoint &a, const sPoint &b)
 // (layer = a9 ? 11 : 9) and make FIVE text strings from it -- @+0x4c "yes", +0x50 the "/" separator, +0x54
 // "no", +0x58/+0x5c the two option labels; clamp each option label to maxWidth and re-SetText it; the two
 // localisation ids a5/a4 default to 2/3 when they arrive as -1; colour the yes/no pair from
-// g_niceRedColour / g_niceBlueColour (bit 0 of g_menuManager+0x218 SET -> red; the writers of +0x218 are
+// NiceRedColour / NiceBlueColour (bit 0 of g_menuManager+0x218 SET -> red; the writers of +0x218 are
 // cGameManager::LoadFoyer and cGameManager::LoadTrack) and swap the two cTextString+0x228 styleFlags
 // (0x40 = wobble) between them by the same a3 test; centre the yes "/" no run on `pos`, drop the two
 // option labels 0.05f each, then lay the arrows around the measured pair.
@@ -364,9 +360,9 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     // src/nameentry/NameEntry.cpp HighlightUnderString. Bit 0 SET selects RED.
     cBGRA col;
     if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
-        col = g_niceRedColour;
+        col = NiceRedColour;
     else
-        col = g_niceBlueColour;
+        col = NiceBlueColour;
 
     if (t3 != 0) {
         cBGRA white;

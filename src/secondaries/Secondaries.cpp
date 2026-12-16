@@ -14,6 +14,15 @@ struct cDirectionalLight;
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "Point.h"
+
+// The sounds of the menus, in the order of cSecondaryManager::m_sounds, and the place of the save-game messages.
+static String24 SecSoundNames[10] = {   // 0x00561a40
+    String24("SecSoundSelect"), String24("SecSoundCancel"), String24("SecSoundInvalid"),
+    String24("SecSoundLeftRight"), String24("SecSoundCheatActivated"), String24("SecSoundUpDown"),
+    String24("SecSoundRotate"), String24("SecSoundNewBrick"), String24("SecSoundDelete"), String24("SecSoundCycle")
+};
+static const sPoint MemCardMessageBoxPos(0.5f, 0.5f);   // 0x00561b30
 // cRandStreamView — the Get* pool allocators pick a slot id by stepping its LCG (seed = mul*seed + add).
 struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0x34/+0x38/+0x3c
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter

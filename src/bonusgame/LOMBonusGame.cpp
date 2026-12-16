@@ -3,6 +3,7 @@
 
 #include "BonusGames.h"
 #include "BonusGamePickups.h"   // cBonusPickup::IgnoreRacerCollision 0x00496430 (plan row 39)
+#include "MathsConstants.h"
 
 // cMarsBonusGame::cMarsBonusGame()  (OG FUN_00498420, 0x1c) -- base-construct, install the vtable, point
 // modelPath at the Mars pickup model.

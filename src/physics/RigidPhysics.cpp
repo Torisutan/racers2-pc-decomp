@@ -13,7 +13,14 @@ extern int gPhysicsResetFrames;   // DAT_00549bb0
 #include "MobilePhysics.h"   // cMobilePhysics spine (ResetPhysicsValues = FUN_004a6190)
 #include "SurfaceManager.h"
 #include "Object.h"
+#include "MathsConstants.h"
 #include <math.h>
+
+// The length of a physics step, from the application's frame rate.
+int   cAtomPhysics::PhysicsFPS = cApplication::GetApp()->GetPhysicsFPS();        // 0x00579140
+float cAtomPhysics::PhysicsDeltaTime = 1.0f / (float)cAtomPhysics::PhysicsFPS;   // 0x005790d0
+float cAtomPhysics::PhysicsDeltaMS = 1000.0f / (float)cAtomPhysics::PhysicsFPS;  // 0x00579114
+float cAtomPhysics::Physics30FPSRatio = 30.0f / (float)cAtomPhysics::PhysicsFPS; // 0x00579128
 
 const float cMobilePhysics::MaxPhysicsSpeed = 331.0f;                 // 0x0053537c
 float cMobilePhysics::MaxPhysicsAngSpeed = 20.0f * PI;                // 0x005790d8
@@ -25,8 +32,6 @@ const float DefaultGravity = -9.81f;                                  // 0x00535
 float cMobilePhysics::AccelDueToGravity = DefaultGravity;             // 0x005790cc
 float cMobilePhysics::PhysicsDampingConst = AccelDueToGravity / MaxPhysicsSpeed;   // 0x00579118
 float cMobilePhysics::DeltaTime = 1.0f / (float)cAtomPhysics::PhysicsFPS;   // 0x005790d4
-
-float cAtomPhysics::PhysicsDeltaTime;                                 // 0x005790d0
 
 // PC 0x004a6620, PAL 0x00214a80.
 int cMobilePhysics::StandardPreparePhysics()

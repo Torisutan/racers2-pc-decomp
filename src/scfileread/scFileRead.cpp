@@ -1,6 +1,7 @@
 // scFile Read.cpp — cCollisionShell binary reader (PS2 twin scFile Read.cpp). Backend base.
 
 #include "scFileRead.h"
+#include "MathsConstants.h"
 // scMesh::Read is the shared sub-reader both scShape children forward into (scAABBtree at +8,
 // scTerrain at +4). Included HERE rather than from scFileRead.h so the header's closure -- and
 // therefore the gate blast radius -- stays exactly as it was.

@@ -23,7 +23,6 @@ extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *lay
 // The story-script name table (24-byte names) -- ORACLE NAME (globals index #4377, confirmed: PS2
 // 0x0048c500 SandyStoryScriptNames, Story Control.cpp). Indexed by the story-script id; the jump-point
 // trigger objects and the event lists share these names.
-extern String24 SandyStoryScriptNames[];   // 0x0055e568
 
 // cFoyerManager::DoScreenFade(eFoyerStateType)  (OG 0x0043ab70, 0x2a bytes)
 // Enter the fading state and kick the global screen fader.
@@ -565,7 +564,9 @@ extern char *g_challengeChar[];        // 0x00541c58 -- 4 character names ("poli
 extern char *g_challengeObj[];         // 0x00541c48 -- 4 trigger names ("policemanchallenge" @0x0053eba8)
 extern char *g_challengePos[];         // 0x00541c7c -- 8 marker names, two per character
 extern const int g_challengeSel[][8];  // 0x00530c9c -- per-mode selector rows, stride 0x20
-extern Vector g_foyerOriginPos;        // 0x0056cb80 -- zeroed by the dynamic initializer at 0x0043b1d0
+
+// Where a challenge character waits while its challenge is not offered.
+static Vector Hidden(0.0f, 0.0f, 0.0f);   // 0x0056cb80
 
 void cFoyerManager::SetChallengePositions(int mode)
 {
@@ -585,7 +586,7 @@ void cFoyerManager::SetChallengePositions(int mode)
             node->SetPosition(&marker->m_position);
             node->SetOrientation(&marker->m_orientation);
         } else {
-            character->m_node.SetPosition(&g_foyerOriginPos);
+            character->m_node.SetPosition(&Hidden);
         }
 
         unsigned int want = (sel[1] == 0);

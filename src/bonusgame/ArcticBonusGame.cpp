@@ -3,6 +3,8 @@
 
 #include "BonusGames.h"
 #include "BonusGamePickups.h"   // cBonusPickup::IgnoreRacerCollision 0x00496430 (plan row 39)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // The per-pickup-count gravity scale table BonusGameGravity() indexes, at 0x0054927c. ORACLE-NAMED:
 // LR2.MAP lists `GravityMultiplier (object,global) found in Arctic Bonus Game.cpp`, this compiland.

@@ -8,7 +8,24 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // The default car-display position SetCurrCar hands to cCarDisplay::SetNewCar (a file-scope const Vector).
-extern Vector DAT_0056b9d0;   // 0x0056b9d0
+#include "MathsConstants.h"
+#include "Point.h"
+#include "Lighting.h"      // sColour, cRGBA
+
+// The car of the car-select menu: its picture on the screen, where it stands, the camera and the three lights.
+static const sPoint CarSelectViewPortSize(0.4f, 0.5f);               // 0x0056b990
+static const Vector CarSelectPos(100.0f, 0.0f, 0.0f);                // 0x0056b9d0
+static const Vector CarSelectCameraPos(116.0f, 8.4f, 10.0f);         // 0x0056b9c0
+static const Vector CarSelectCameraDir(-16.2f, -6.0f, -10.0f);       // 0x0056ba10
+static const cRGBA CarSelectAmbLightCol(150, 150, 150, 255);         // 0x0056b968
+static const sColour CarSelectDirLightColAmb(0.5f, 0.5f, 0.5f, 1.0f);   // 0x0056b998
+static const sColour CarSelectDirLightColDiff(1.0f, 1.0f, 1.0f, 1.0f);   // 0x0056b980
+static const sColour CarSelectDirLightColSpec(0.5f, 0.5f, 0.5f, 1.0f);   // 0x0056b970
+static const Vector CarSelectDirLightDir(0.0f, -0.707f, -0.707f);    // 0x0056b9e0
+static const sColour CarSelectDirLight2ColAmb(0.5f, 0.5f, 0.5f, 1.0f);   // 0x0056b958
+static const sColour CarSelectDirLight2ColDiff(1.0f, 1.0f, 1.0f, 1.0f);   // 0x0056b9f0
+static const sColour CarSelectDirLight2ColSpec(0.5f, 0.5f, 0.5f, 1.0f);   // 0x0056b9a8
+static const Vector CarSelectDirLight2Dir(-0.707f, 0.0f, -0.707f);   // 0x0056ba00
 
 // The cSecondaryManager singleton this TU borrows the camera + lights from. Loaded as `mov ecx,[0x554470]`
 // (same distinct global slot as Select Racer.cpp — NOT g_menuManager@0x5544a8; the Return* callees pin it).
@@ -83,7 +100,7 @@ void cCarSelect::AddCar(sBrickCreationWrapper *car)
 void cCarSelect::SetCurrCar(int index)
 {
     m_curr = index;
-    m_display->SetNewCar(m_cars[m_curr], DAT_0056b9d0, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
+    m_display->SetNewCar(m_cars[m_curr], CarSelectPos, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
 }
 
 // cCarSelect::Update(int&, const sEdgeControlData&)  (OG 0x0042b990, 0x101; PS2 0x0031e0b0) -- slot 4. Step
@@ -112,7 +129,7 @@ int cCarSelect::Update(int &result, const sEdgeControlData &ec)
     } while (m_cars[m_curr]->m_lead == 0 && m_curr != start);
     if (m_curr == start)
         return 0;
-    m_display->SetNewCar(m_cars[m_curr], DAT_0056b9d0, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
+    m_display->SetNewCar(m_cars[m_curr], CarSelectPos, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
     result = 3;
     return 0;
 }

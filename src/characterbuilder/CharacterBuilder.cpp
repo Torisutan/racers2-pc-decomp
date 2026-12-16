@@ -16,6 +16,18 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
+// The descriptor of the builder's own minifig.
+static sInitLegoMiniFig fig_init(0, 5, 0, 0, 0, NoName);   // 0x00570d00
+
+// The builder's lights: the ambient colour, a light grey, and the two directional lights.
+static const cRGBA CharacterBuilderAmbLightCol(150, 150, 150, 255);   // 0x00570cf8
+static sBuilderLightDesc CharacterBuilderDirLightInit[2] = {   // 0x00570d88
+    sBuilderLightDesc(sColour(0.5f, 0.5f, 0.5f, 1.0f), sColour(1.0f, 1.0f, 1.0f, 1.0f),
+                      sColour(1.0f, 1.0f, 1.0f, 1.0f), Vector(1.0f, -1.0f, 0.0f)),
+    sBuilderLightDesc(sColour(0.7f, 0.7f, 0.7f, 1.0f), sColour(1.0f, 1.0f, 1.0f, 1.0f),
+                      sColour(1.0f, 1.0f, 1.0f, 1.0f), Vector(-1.0f, 1.0f, -1.0f))
+};
+
 // Furthest right a part label may start: just short of the right-hand column.
 float g_pt85_570d80 = g_pt9_532730 - 0.05f;   // 0x00570d80
 // placement new: provided by include/CollisionSystem.h (reached via Minifigs.h). Defining it here too
@@ -49,10 +61,6 @@ void cCharacterBuilderManager::ReturnCamera()
     }
 }
 
-// The character builder's light presets: 2 directional records (sBuilderLightDesc, 0x3c each) at 0x00570d88
-// (data owned elsewhere; declared here like the car builder's) and the ambient colour, a light grey.
-extern sBuilderLightDesc g_charBuilderLightTable[2];   // 0x00570d88
-static const cRGBA CharacterBuilderAmbLightCol(150, 150, 150, 255);   // 0x00570cf8
 
 // cCharacterBuilderManager::SetUpLights()  (OG 0x00464aa0, 0x107; PS2 0x00271b80) -- the 2-light twin of
 // cCarBuilderManager::SetUpLights: borrow the ambient light (+0x272c/+0x2730) and two directional lights
@@ -68,7 +76,7 @@ void cCharacterBuilderManager::SetUpLights()
     for (int i = 0; i < 2; i++) {
         if (m_lightIds[i] == -1) {
             m_lightIds[i] = gTheGameManager.m_secondaryMgr->GetDirectionalLight(m_lights[i]);
-            sBuilderLightDesc &d = g_charBuilderLightTable[i];
+            sBuilderLightDesc &d = CharacterBuilderDirLightInit[i];
             d.dir.Normalise();                        // return value (the length) deliberately discarded
             cDirectionalLight *L = m_lights[i];
             L->m_ambient = d.ambient;

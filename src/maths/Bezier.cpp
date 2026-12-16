@@ -1,3 +1,5 @@
+#include "MathsConstants.h"
+
 // 0x0050d860  Factorial(int)  (Bezier.cpp)
 float Factorial(int n)
 {

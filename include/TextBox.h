@@ -63,9 +63,6 @@ struct cTBSecondaryMgr {
 // --- cTextBox::SplitUpText support -------------------------------------------------------------
 // Layout constants and the two scratch buffers the word-wrapper works through. Names are the PS2
 // oracle's (LR2.MAP rodata/bss labels), addresses are PC.
-extern float          g_tbTextOffset[2];    // 0x0056c2d0  [0] side inset (counted twice), [1] top inset
-extern float          g_tbHeadOffset;       // 0x0056c020  portrait/head gutter
-extern float          g_tbHeadSize;         // 0x0056c2d8  portrait/head width
 extern float          g_tbLineGap;          // 0x00530a00  added to the per-line height
 extern unsigned short g_tbWord[];           // 0x0056bfd8  the word being accumulated  (PS2 "Word")
 extern unsigned short g_tbCharBuffer[];     // 0x0056c030  the 0x100-wide read chunk    (PS2 "CharBuffer")

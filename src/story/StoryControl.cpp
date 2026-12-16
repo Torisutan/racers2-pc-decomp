@@ -20,6 +20,12 @@
 #include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
 
+// The object and event-list names of the Sandy Bay story scripts and challenges.
+String24 SandyStoryScriptNames[7] = {   // 0x0055e568
+    String24("intro"), String24("intro2"), String24("intro3"), String24("workmanchallenge"),
+    String24("postmanchallenge"), String24("firemanchallenge"), String24("policemanchallenge")
+};
+
 extern "C" void *memset(void *, int, unsigned);
 #pragma intrinsic(memset)
 

@@ -96,7 +96,11 @@ struct cLoadingScreensManager;
 struct cLegoWorld;
 struct cCamera;
 struct cController;
-struct sInitGameManager;          // ctor descriptor (LR2.MAP __ct__12cGameManagerFP16sInitGameManager)
+// The manager's spawn record (LR2.MAP __ct__12cGameManagerFP16sInitGameManager): the object record, nothing more
+// (0x34 bytes copied to 0x005542c0 at start-up).
+struct sInitGameManager : sInitCObject {
+    sInitGameManager(const sInitCObject &init) : sInitCObject(init) {}
+};
 
 // The cCredits roll is allocated by cGameManager::InitialiseObject. InitText
 // uses the floats after the line array and Stop clears count and activeFlag.

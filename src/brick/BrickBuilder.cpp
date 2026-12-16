@@ -40,9 +40,24 @@
 #include "Maths.h"          // Vector (cLegoBrickObject::MoveThisBrick delta) -- MoveSelectedBrick
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::FindSeatPosition (0x00405cf0) -- GetCurrentChassisSeatPos
 #include "FileName.h"
+#include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-// The brick list used in every world (PS2 UniqueBrickNamesGeneric).
+// The brick list of each world, its list of special bricks, and the list used in every world.
+static sFileName UniqueBrickNamesWorldSpecific[5] = {   // 0x00553140
+    sFileName("game data\\objects\\bricks\\UniqueBricksSandy.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksArctic.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksAdventure.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksMars.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksCarCraze.txt")
+};
+static sFileName UniqueBrickNamesWorldSpecificSpecial[5] = {   // 0x005533c0
+    sFileName("game data\\objects\\bricks\\UniqueBricksSpecialSandy.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksSpecialArctic.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksSpecialAdventure.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksSpecialMars.txt"),
+    sFileName("game data\\objects\\bricks\\UniqueBricksSpecialCarCraze.txt")
+};
 sDirectoryName UniqueBrickNamesGeneric("game data\\objects\\bricks\\UniqueBricksGeneric.txt");   // 0x005537e8
 
 // TODO(inc): the original file also pulled in these, at a point AFTER line 671
@@ -888,7 +903,6 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
 //   939: // than fabricated. THAT IS THE NAMED RESIDUAL.
 //   940: // [ADDRESS-NAMED, no rows: 0x00404f90, 0x00403fd0, 0x00401410 (eObjType), 0x004a3cd0.]
 // The five externs at file lines 942-946 survive COMPLETE (frag 874 / 3342091) -- restore them verbatim:
-extern char  g_brickTable553140[];    // 0x00553140, stride 0x80, end 0x005533c0 (5 entries)
 extern char  g_brickHeapTag53e180[];  // 0x0053e180 -- the GetMemoryHigh tag
 extern char  g_brickLit53e178[];      // 0x0053e178
 // g_wheelModelNames is already declared in the tree as char[14][128] @0x0056d998; NOT redeclared here.

@@ -1,5 +1,6 @@
 // Physical Surface Properties.cpp
 #include "SurfaceManager.h"
+#include "MathsConstants.h"
 
 cSurfaceManagerBase *cSurfaceManagerBase::pSurfaceManager; // 0x006843dc
 

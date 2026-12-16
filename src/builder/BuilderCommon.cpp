@@ -1139,12 +1139,7 @@ extern float g_pt002_5326e8;    // 0x005326e8  (bits 0x3b03126f = 0.002f)
 extern float g_three52f440;     // 0x0052f440  (bits 0x40400000 = 3.0f)  already extern in 2 other TUs
 extern float gAnalogThreshLo;   // 0x0052fb14  (bits 0xbf000000 = -0.5f)  canonical extern: include/PoolConstants.h
 
-// cScrollingMenu::ARROW_SIZE (LR2.MAP, Builder Common.cpp, 8 bytes) = PC 0x00570c60 / 0x00570c64.
-// Its load-time value is written by the dynamic initializer 0x00462190 (its OWN ledger row, not this
-// one -- minting a second body for it is forbidden). Both slots are ABOVE 0x00554000, so the image
-// holds NO bytes for them: reading them cold would model as adding zero. Values measured out of the
-// initializer's own immediate operands: 0x3d5bf488 = 0.0537f and 0x3dfaacda = 0.1224f.
-float gArrowSize_570c60[2] = { 0.053700000047683716f, 0.1223999959230423f };
+const sPoint cScrollingMenu::ARROW_SIZE(0.0537f, 0.1224f);   // 0x00570c60
 
 // cScrollingMenu::MoveLeft()  (OG 0x00461410, 0x187 bytes; PS2 name attested MAP:6752, address block ABSENT)
 // -- scroll the carousel one step LEFT.

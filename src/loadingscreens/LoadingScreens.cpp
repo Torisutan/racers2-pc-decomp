@@ -11,6 +11,7 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "SecondaryEffectsManager.h"
 #include "ScreenFades.h"
+#include "MathsConstants.h"
 #include "Point.h"   // sPoint { float x, y; } -- the argument type of cOverlay::SetPosition / SetSize
 
 // Where the loading bar and the equaliser bricks sit and how big they are, as fractions of the screen.

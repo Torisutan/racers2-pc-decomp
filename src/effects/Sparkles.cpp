@@ -1,6 +1,7 @@
 // Sparkles.cpp — cEffectSparkles. PS2 twin Sparkles.cpp / cEffectSparkles. Backend base.
 
 #include "Sparkles.h"
+#include "MathsConstants.h"
 
 // The sparkle particle texture, homed in src/data/StringConstants.cpp. This file used to pass
 // "...common\\textures\\sparkle.tga", which occurs 0 times in the whole image: the OG pushes 0x00547a74 at

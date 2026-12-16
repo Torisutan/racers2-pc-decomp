@@ -192,6 +192,7 @@ struct cScrollingMenu {
     // +0x410) -- none holds one by value and none deletes one, so this declaration generates no new
     // destructor calls anywhere. Verified before adding.
     ~cScrollingMenu();
+    static const sPoint ARROW_SIZE;     // 0x00570c60  size of an arrow icon (LR2.MAP, Builder Common.cpp)
     // Quaternion for a rotation of `deg` degrees about Y. DEAD-THIS on PC (never touches `this`,
     // but still __thiscall -- the OG emits `ret 8` for its two stack args).
     void CalculateRotationQuat(Quaternion &out, int deg);   // 0x004637f0

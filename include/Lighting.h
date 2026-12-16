@@ -160,6 +160,10 @@ struct sBuilderLightDesc {
     sColour diffuse;      // +0x10 -> cLight::m_diffuse  (light +0x68)
     sColour specular;     // +0x20 -> cLight::m_specular (light +0x78)
     Vector  dir;          // +0x30 -> cDirectionalLight::m_direction (+0x94; normalised IN PLACE, length discarded)
+    // [inferred] The start-up code of both tables (0x00463ca0, 0x004677c0) builds each colour and direction as a
+    // temporary and copies it in.
+    sBuilderLightDesc(const sColour &amb, const sColour &diff, const sColour &spec, const Vector &direction)
+        : ambient(amb), diffuse(diff), specular(spec), dir(direction) {}
 };
 
 // cSpotLight : cObject, cLight (rebased 15.12.2026; was method-only). PS2 cSpotLight::__vt 0x0039f6a0 (21 slots,

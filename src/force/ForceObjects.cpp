@@ -3,6 +3,7 @@
 #include "ForceObjects.h"
 #include "Maths.h"   // Vector -- the contact triple and the zeroed triple both move as whole Vectors
 #include "MobilePhysics.h"   // cAtomPhysics::StoreSpecialContact (slot 14) -- the contacted bodies
+#include "MathsConstants.h"
 
 // cContactForceController::ClearAll()  (OG 0x004fbe50, 0xb bytes; PS2 0x002138b0) — reset the active-contact
 // count @+0x6658 to 0. Body-confirmed vs PS2 0x2138b0. Found via tools/worklist.py.

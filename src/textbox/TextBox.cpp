@@ -5,6 +5,16 @@
 #include "TextBox.h"
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+
+// Sizes of the parts of a text box: its corners, the speaker's head, the text and the arrow.
+static const sPoint TextBoxCornerSize(0.0225f, 0.0299f);    // 0x0056c028
+static const sPoint TextBoxHeadSize(0.1104f, 0.1224f);      // 0x0056c2d8
+static const sPoint TextBoxHeadOffset(0.0146f, 0.0182f);    // 0x0056c020
+static const sPoint TextBoxTextOffset(0.01f, 0.02f);        // 0x0056c2d0
+static const sPoint TextBoxArrowSize(0.0186f, 0.0221f);     // 0x0056bfd0
+static const sPoint TextBoxArrowOffset(0.0f, 0.01f);        // 0x0056bfc8
 
 // cTextBoxManager::GetObjectSize()  (OG 0x00438e80, 6B) — sizeof cTextBoxManager (vtable slot). PS2 twin @0x340ce0.
 int cTextBoxManager::GetObjectSize() { return 0x5c; }
@@ -208,7 +218,7 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
         return 0.0f;
 
     cFont *font  = (cFont *)gTheGameManager.m_fontMgr->m_fonts[0];
-    float  avail = ((size.x - (g_tbTextOffset[0] + g_tbTextOffset[0])) - g_tbHeadOffset) - g_tbHeadSize;
+    float  avail = ((size.x - (TextBoxTextOffset.x + TextBoxTextOffset.x)) - TextBoxHeadOffset.x) - TextBoxHeadSize.x;
     float  lineH = font->charHeight * font->scaleY + g_tbLineGap;
     float  spaceW = font->spaceWidth * font->scaleX;
 
@@ -330,7 +340,7 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
     int lines = m_numLines;
     if (m_maxLines < lines)
         lines = m_maxLines;
-    return (float)(lines + 1) * lineH + g_tbTextOffset[1];
+    return (float)(lines + 1) * lineH + TextBoxTextOffset.y;
 }
 
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
