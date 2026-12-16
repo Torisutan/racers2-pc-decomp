@@ -16,7 +16,7 @@
 
 // Was `extern float g_pickupCollectThreshold;` -- IgnoreRacerCollision compares the timer against the
 // shared 0.0f pool constant. Collapsed 2026-07-30.
-extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
+#include "PoolConstants.h"   // g_zero52f2f0 (canonical declaration, rule 9)
 
 #include "Maths.h"   // Vector -- the launch and terrain-bound members are real value Vectors
 

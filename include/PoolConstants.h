@@ -2,8 +2,7 @@
 #define LR2_POOLCONSTANTS_H
 
 // Declarations for the OG FP pool constants defined in src/data/PoolConstants.cpp.
-// Consumers keep their own local `extern float X;` declarations; this header exists so the defining
-// TU sees a declaration too (and so the set has one discoverable home).
+// The ONE declaration of each (rule 9): consumers #include this header, they never re-declare a constant.
 
 extern float g_pt75_52f498;   // 0x0052f498  (= 0.75f)
 extern float g_two52f8a4;   // 0x0052f8a4  (= 2.0f)

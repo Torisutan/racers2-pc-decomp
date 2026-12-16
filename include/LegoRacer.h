@@ -17,7 +17,7 @@ struct Vector;
 struct Quaternion;
 
 
-extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; interest-rating float compares)
+#include "PoolConstants.h"   // g_zero52f2f0 (canonical declaration, rule 9)
 
 // The renderer as ShutdownShield uses it (declared-only view; masked reloc vcalls are direct thiscalls here).
 

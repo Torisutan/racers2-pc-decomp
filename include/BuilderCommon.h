@@ -27,10 +27,7 @@ struct cFont;
 // gOverlayManager.locMgr (+0x24948 = 0x00679b70; LR2.MAP gOverlayManager 0x24950 B).
 #include "Localisation.h"
 
-extern float gScrollSpeed;                   // 0x005326d4
-extern float gRepeatWidthThreshold;          // 0x0052fb5c
-extern float g_one52f2d0;               // 0x0052f2d0
-extern float gRepeatRoundBias;               // 0x005326f8
+#include "PoolConstants.h"   // gScrollSpeed, gRepeatWidthThreshold, g_one52f2d0, gRepeatRoundBias, cScrollingMenuTextYPos, cScrollingMenuTextScale, cScrollingMenuFadeTextTime, gBuilderConst_5326b0, gBuilderConst_5326a4, g_zero52f2f0 (canonical declaration, rule 9)
 
 // cOverlay is the spine definition in Overlay.h (included above). Texture page id at +0x30 (read by
 // cStaticOverlayManager::Destroy via raw offset, since the spine cOverlay is method-only).
@@ -44,8 +41,7 @@ extern float gRepeatRoundBias;               // 0x005326f8
 // 0x00543e48 holds a POINTER to the icon-sheet path (the OG does `mov eax,[0x543e48]`, one deref).
 extern const char *g_scrollIconTexPath;   // 0x00543e48
 extern int   g_scrollIconProps;           // 0x005447f8  the sInitOverlayProps array Build() consumes
-extern int   g_scrollIconPropsCount;      // 0x005448c4
-extern float cScrollingMenuTextYPos;      // 0x005326cc  (PS2 cScrollingMenu::TEXT_Y_POSITION)
+#include "IntConstants.h"   // g_scrollIconPropsCount (canonical declaration, rule 9)
 
 // sInitOverlayProps — the per-item descriptor array cStaticOverlayManager::Build consumes (stride 0x44).
 // LAYOUT DERIVED FROM THE 0x00460690 LISTING ONLY (tick 15n/15o) -- no oracle attests these field names or
@@ -103,18 +99,13 @@ struct cStaticOverlayManager {
 // cScrollingMenu (Builder Common.cpp) — the big scrolling icon/text menu. Only the fields touched by the
 // small accessors reconstructed so far are modelled (by offset); the full struct is left opaque.
 //   +0x1eec cScrollingTextString* m_text[2]  (the two cross-fading caption strings; +0x1eec / +0x1ef0)
-extern float cScrollingMenuTextScale;        // 0x005326d0  (PS2 cScrollingMenu::TEXT_SCALE)
-extern float cScrollingMenuFadeTextTime;     // 0x005326c8  (PS2 cScrollingMenu::FADE_TEXT_TIME = 0.2f)
 // Two cScrollingMenu rodata float constants summed by DoMoveLeft/DoMoveRight (0.07f + 0.08f = 0.15f, which the PS2
 // compiler folded to the 0.15 literal — so no separate PS2 symbol survives). Named by address. TODO: confirm the
 // rodata names (candidates from LR2.MAP: cScrollingMenu::LEFT_RIGHT_TIME etc.). Kept as externs so MSVC keeps the
 // runtime FADD instead of folding, matching the OG's FLD/FADD.
-extern float gBuilderConst_5326b0;           // 0x005326b0  (= 0.07f)
-extern float gBuilderConst_5326a4;           // 0x005326a4  (= 0.08f)
 extern float g_pt4_5326c4;                   // 0x005326c4  (= 0.4f; time of MoveUp / MoveDown)
 extern float gBuilderConst_5326b4;           // 0x005326b4  (= 0.025f; DoMoveUp / DoMoveDown)
 extern float gBuilderConst_5326b8;           // 0x005326b8  (= 1.333333f; ditto)
-extern float g_zero52f2f0;            // 0x0052f2f0  (= 0.0f; AddItem's scale != 0 test)
 // The icon-object camera FOV SetUpCamera copies from memory (`fld [0x5326a0]`), this compiland's .rdata.
 extern float g_IconObjectCamFov;      // 0x005326a0  = 80.0f
 // 0x00530658 (= 0.001f, AddItem's scale <= eps test) is the shared pool float g_thousandth530658 (PoolConstants.h).

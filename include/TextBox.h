@@ -17,7 +17,7 @@ void operator delete(void *p);                        // 0x004a41b0
 
 // Teardown callee views (declared-only, reloc-masked): the cObject base + the pooled cTextBox sub-object @+0x58
 // (its vtable slot 7 = ShutDownObject, slot 0 = scalar deleting dtor).
-extern const float gTextBoxDefaultCharTime;           // 0x00530a04 (0.1f, the default per-char time)
+#include "PoolConstants.h"   // gTextBoxDefaultCharTime (canonical declaration, rule 9)
 // The owned text-string / overlay handles were modelled here as cTBTextString / cTBOverlay; each minted a
 // duplicate mangled name for one real function, so both now use the real classes (alias collapse 2026-07-30).
 #include "Overlay.h"   // cOverlay (Free 0x004b2e00) + cTextString (Free 0x004b3920) -- spine owner
