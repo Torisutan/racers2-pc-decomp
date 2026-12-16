@@ -38,4 +38,22 @@ void vizAddMesh(Vector *verts, unsigned short *tris, int numVerts, int numTris);
 // `from` is the base of the cylinder, `dir` a NORMALISED direction; radius then length.
 void vizAddCylinder(const Vector &from, const Vector &dir, float radius, float length);  // 0x004e89e0 (PS2 0x00211C30)
 
+// NAMES ATTESTED: LR2.MAP Visualization Objects.cpp .sbss.
+struct cModel;
+extern int vizOutline;    // 0x006844c8
+extern int       vizCulling;   // 0x006844cc  live mode word
+extern cModel *pvizModel; // 0x006844d4, PAL pvizModel at 0x003a2820
+extern int       vizDefaultOutline;// 0x006844d8  saved outline flag
+extern int       vizDefaultCulling;   // 0x006844dc  saved mode word
+
+// Material/colour quads the viz shapes use [ADDRESS-NAMED, inferred].
+extern int gViz54baa4;   // 0x0054baa4  [ADDRESS-NAMED] material/colour quad, first pair
+extern int gViz54baa8;   // 0x0054baa8
+extern int gViz54babc;   // 0x0054babc  [ADDRESS-NAMED] sphere's quad -- a DIFFERENT one from the cylinder's
+extern int gViz54bac0;   // 0x0054bac0
+extern int gViz6fc160;   // 0x006fc160  [ADDRESS-NAMED] material/colour quad, second pair
+extern int gViz6fc164;   // 0x006fc164
+extern int gViz6fc178;   // 0x006fc178
+extern int gViz6fc17c;   // 0x006fc17c
+
 #endif // LR2_VISUALIZATIONOBJECTS_H

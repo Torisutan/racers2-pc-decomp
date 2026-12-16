@@ -52,6 +52,9 @@ struct sColourPair {
 // the returned record (an 8-byte colour pair) is retained as a cast: the record's field meaning is still
 // open, since cHUD::UpdateBonusTimer reads its first dword as a float scale instead.
 #include "Hud.h"   // cHUDManager (+ cHUDPositions @+0x64) + g_hudManager @0x00554480
+#include "IntConstants.h"
+#include "PoolConstants.h"
+#include "StringConstants.h"
 
 // The Localisation strings manager singleton (cLocalisationStringsManager*). StartNPCText resolves the
 // String24 key to a wide string via GetString(const String24&, unsigned short*&) = FUN_004b7910.
@@ -62,28 +65,13 @@ struct cLocStringsManager {
 // gLocStringsMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Lead-in slack subtracted from the requested duration when pacing the per-character time (0x52f408).
-extern float g_half52f408;              // _DAT_0052f408
 
 // Default text-render object stashed into renderer by InitialiseObject (dword from 0x55448c).
-extern cTextBoxManager *gDefaultNPCText;   // DAT_0055448c
 
 // Per-category NPC id lists + their entry counts (extern data; content-independent for the match).
-extern int gNPCList0[];   // 0x543c14
-extern int gNPCList1[];   // 0x543c84
-extern int gNPCList2[];   // 0x543cac
-extern int gNPCList3[];   // 0x543cd0
-extern int gNPCList4[];   // 0x543cf4
-extern int gNPCListDef[]; // 0x570c54
-extern int gNPCCount0;    // 0x543c80
-extern int gNPCCount1;    // 0x543ca8
-extern int gNPCCount2;    // 0x543ccc
-extern int gNPCCount3;    // 0x543cf0
-extern int gNPCCount4;    // 0x543d34
-extern int gNPCCountDef;  // 0x543d38
 
 // The per-category jibber table is gJibberInfo (include/NPC.h, LR2.MAP JibberInfo); both loops index it by
 // category bit exactly as the PS2 twins do (LoadNPCs 0x277eb0 upward, DestroyNPCs 0x278150 downward).
-extern char gJibberFmt[];              // 0x541b50  (sprintf format for a per-index sound name)
 
 // Singleton at 0x554488: Prep opens a DestroyNPCs/LoadNPCs pass, Finish closes it.
 struct sNPCLoadHelper {
@@ -94,8 +82,6 @@ struct sNPCLoadHelper {
 #include "OverlayTextures.h"   // g_overlayTexMgr @0x00554488
 
 extern "C" int npc_sprintf(void *dst, const char *fmt, ...);   // FUN_00519f9f (sprintf)
-extern char gVoiceFmtLo[];    // 0x5436b8 "Game Data\Sounds\Voices\%s0%d.vag" (index < 10)
-extern char gVoiceFmtHi[];    // 0x543694 "Game Data\Sounds\Voices\%s%d.vag"  (index >= 10)
 
 // cNPCTextManager — cObject-derived NPC subtitle/jibber manager (sizeof == 0x70, per GetObjectSize).
 // Base cObject body occupies [0..0x57]; own fields follow.
@@ -145,7 +131,7 @@ int cNPCTextManager::GetJibberMask(int type)
 void cNPCTextManager::InitialiseObject()
 {
     cObject::InitialiseObject();
-    renderer = gDefaultNPCText;
+    renderer = gTheGameManager.m_textBoxMgr;
 }
 
 // cNPCTextManager::SetTimerSpeed(float s)  (OG FUN_0045fad0, 0x0045fad0, 0x15 bytes)

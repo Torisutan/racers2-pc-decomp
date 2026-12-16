@@ -115,7 +115,6 @@ struct cMenuMgrView {
     int  m_lastYesNoResult;      // +0x210
     void StartMenu(int menuType, int controllers); void RestartMenu(int controllers, int menuType); void StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e); };   // 0x0041dd50 / RestartMenu 0x0041ddb0 / StartYesNoSubMenu 0x00423640
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-extern int gExitGameRequested;                  // DAT_0067a500 (set by app/main-loop too)
 void operator delete(void *p);                  // 0x004a41b0
 
 // cSecondaryManager::~cSecondaryManager() [scalar deleting destructor]  (??_G, OG 0x00427070, 0x1e bytes)
@@ -167,15 +166,6 @@ cSecondaryManager::~cSecondaryManager()
 void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10 call sites here)
 
 // --- TU-LOCAL EXTERNS (values read from the retail image; names are REPO-LOCAL unless noted) -------
-extern int   g_0056b950;                // 0x0056b950 .bss dword, read 2x + written 2x here. UNNAMED -- TODO T4.
-extern char  g_noName53e178[];          // 0x0053e178 "NoName"          (same symbol name src/car/LegoCar.cpp uses)
-extern char  g_secCcdStore53f974[];     // 0x0053f974 "Secondaries CCD Store"
-extern char  g_besles53f98c[];          // 0x0053f98c "BESLES-"
-extern char  g_num50443_53f994[];       // 0x0053f994 "50443"
-extern char  g_baslus53f99c[];          // 0x0053f99c "BASLUS-"
-extern char  g_num20042_53f9a4[];       // 0x0053f9a4 "20042"
-extern char  g_legoRc2_53f9ac[];        // 0x0053f9ac "LEGO_RC2"
-extern char  g_legoRacers2_53f9b8[];    // 0x0053f9b8 "LEGO RACERS 2"
 // DAT_553888 (0x00553888) is declared further down this file; re-declared here because this
 // body needs it and the existing declaration sits below. Identical type, so it is ONE symbol.
 
@@ -295,7 +285,7 @@ void cSecondaryManager::InitialiseObject()
     // The 13-dword `rep movsd` at 0x00427215 is this assignment; the two String24 temporaries for the
     // ctor arguments are built RIGHT-TO-LEFT by MSVC (0x00553888 first, then "NoName"), then the member
     // initialisers run in declaration order (ctl, name, owner) -- exactly the OG's two 6-dword copies.
-    sInitCObject initObj(0, g_noName53e178, DAT_553888);
+    sInitCObject initObj(0, "NoName", DAT_553888);
     init->object = initObj;
     init->rect.x = 0; init->rect.y = 0; init->rect.w = 0; init->rect.h = 0;
     Quaternion quatQ;
@@ -393,9 +383,8 @@ int cSecondaryManager::GetButtonPressed(unsigned int mask)
 }
 
 // cStoryManager::InformRaceResult(cLegoRacer*)  (0x00411b10) — declared-only cross-TU view (masked reloc);
-// the story-manager singleton is loaded into ecx from a global.
-struct cStoryRaceResult { void InformRaceResult(cLegoRacer *racer); void SaveStoryData(); };  // SaveStoryData 0x411740
-extern cStoryRaceResult *gStoryManager;         // story-manager singleton
+// the story manager is gTheGameManager.m_storyMgr (the OG loads [0x00554484] into ecx).
+#include "StoryControl.h"   // cStoryManager (gTheGameManager.m_storyMgr @0x00554484, +0x8c)
 
 // cSecondaryManager::InformRaceHasFinished()  (OG 0x0042a7e0, 0x7c bytes; PS2 0x2a7580) — scan the race's
 // racer array (story session @0x53e3c0: count@+0x18, racers@+0x28) for the one whose finished-flag
@@ -429,7 +418,7 @@ cLegoRacer *cSecondaryManager::InformRaceHasFinished()
         base->m_leagueRace = base->m_leagueRace + 1;
     }
     else if (base->m_gameMode == 6) {
-        gStoryManager->InformRaceResult(racer);
+        gTheGameManager.m_storyMgr->InformRaceResult(racer);
         return racer;
     }
     return racer;
@@ -741,7 +730,6 @@ void cSecondaryManager::ReturnDirectionalLight(cDirectionalLight *&out, int slot
     ((cDirLightView *)m_dirLights[i])->m_light.SwitchLight(0);
 }
 
-extern int g_LoadSaveDataBuffer[];   // 0x00561b60 (LoadSaveDataBuffer — 0x277c-dword save-data staging area)
 
 // cSecondaryManager::LoadGame()  (OG 0x004293b0, 0x1f bytes; PS2 0x2a5ac0) — enter the load-game state
 // (state@+0x58 = 3, flag@+0x5c = 1) and zero the save-data staging buffer (0x277c dwords, rep stosd). The PS2
@@ -750,7 +738,7 @@ void cSecondaryManager::LoadGame()
 {
     m_state = 3;
     m_stateStarted = 1;
-    int *p = g_LoadSaveDataBuffer;
+    int *p = LoadSaveDataBuffer;
     int i = 0x277c;
     do { *p++ = 0; } while (--i != 0);
 }
@@ -796,8 +784,8 @@ void cSecondaryManager::SaveGame()
     m_state = 4;
     m_stateStarted = 1;
     if (gpRaceData->m_storyActive != 0)
-        gStoryManager->SaveStoryData();
-    int *p = g_LoadSaveDataBuffer;
+        gTheGameManager.m_storyMgr->SaveStoryData();
+    int *p = LoadSaveDataBuffer;
     int i = 0x277c;
     do { *p++ = 0; } while (--i != 0);
 }
@@ -935,7 +923,6 @@ void cSecondaryManager::SetSoundSettings()
 // this one function under two local names (GameControl.cpp's IsLevelNameOverridden, LegoCheats.cpp's
 // cheat-switch probe); it is PC-only with no PS2 oracle, so the name stays descriptive.
 extern "C" int CmdLine_HasArg(const char *sw);   // 0x004b4a60
-extern char g_swSoundQuality_53f9c8[];           // 0x0053f9c8 -- the switch string this setter tests
 
 // cSecondaryManager::SetSoundQuality()  (OG 0x00427970, 0x36 bytes; PS2 0x002A1EB0) -- push the stored
 // sound quality into the sound system, unless a command-line switch forces it to 3.
@@ -1036,7 +1023,6 @@ void cSecondaryManager::SetVideoToPlay(const char *video)
 // ---------------------------------------------------------------------------------------------------
 // cSecondaryManager::GetNumberOfRacersForANormalRace()  (OG 0x00428bf0, 0x58 bytes; PS2 0x2a4a40)
 extern "C" int CmdLine_GetArgInt(const char *sw);   // 0x004b4b30 (src/platform/CmdLine.cpp, PC-only)
-extern char g_swCars_53f9e8[];                      // 0x0053f9e8 = "/cars" (same idiom as the switch above)
 
 // TU-LOCAL VIEW -- see cSecondaryManagerVideoView above for why the spine is not edited.
 
@@ -1132,12 +1118,12 @@ struct sGameDataBlobView { char _d[0x7fbc]; };
 // block-copies the whole object. The names, the buffer identity and the size agree on BOTH sides.
 void cSecondaryManager::CopyDataToSaveToBuffer()
 {
-    *(sGameDataBlobView *)g_LoadSaveDataBuffer = *(const sGameDataBlobView *)gpGameData;
-    *(sStoryData *)(g_LoadSaveDataBuffer + 0x1fef) = gTheGameManager.m_storyMgr->m_loaded;
-    g_LoadSaveDataBuffer[0x1fee] =                    // buffer + 0x7fb8
-        ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer, 0x7fb8);
-    g_LoadSaveDataBuffer[0x277b] =                    // buffer + 0x9dec
-        ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer + 0x1fef, 0x1e30);
+    *(sGameDataBlobView *)LoadSaveDataBuffer = *(const sGameDataBlobView *)gpGameData;
+    *(sStoryData *)(LoadSaveDataBuffer + 0x1fef) = gTheGameManager.m_storyMgr->m_loaded;
+    LoadSaveDataBuffer[0x1fee] =                    // buffer + 0x7fb8
+        ((cSecondaryManager *)this)->CalculateCheckSum(LoadSaveDataBuffer, 0x7fb8);
+    LoadSaveDataBuffer[0x277b] =                    // buffer + 0x9dec
+        ((cSecondaryManager *)this)->CalculateCheckSum(LoadSaveDataBuffer + 0x1fef, 0x1e30);
 }
 
 // cSecondaryManager::CopyLoadedDataFromBuffer()  (OG 0x004285a0, 0x77 bytes; PS2 0x2a3f10)
@@ -1167,19 +1153,19 @@ void cSecondaryManager::CopyDataToSaveToBuffer()
 // role are shared.
 int cSecondaryManager::CopyLoadedDataFromBuffer()
 {
-    if (g_LoadSaveDataBuffer[0x1fed] != 0xf00cf00c)       // buffer + 0x7fb4 -- GATE 1 (magic)
+    if (LoadSaveDataBuffer[0x1fed] != 0xf00cf00c)       // buffer + 0x7fb4 -- GATE 1 (magic)
         return 0;
-    int sum1 = ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer, 0x7fb8);
-    if (g_LoadSaveDataBuffer[0x1fee] != sum1)             // buffer + 0x7fb8 -- GATE 2 (checksum 1)
-        return 0;
-
-    *(sGameDataBlobView *)gpGameData = *(const sGameDataBlobView *)g_LoadSaveDataBuffer;
-
-    int sum2 = ((cSecondaryManager *)this)->CalculateCheckSum(g_LoadSaveDataBuffer + 0x1fef, 0x1e30);
-    if (g_LoadSaveDataBuffer[0x277b] != sum2)             // buffer + 0x9dec -- GATE 3 (checksum 2)
+    int sum1 = ((cSecondaryManager *)this)->CalculateCheckSum(LoadSaveDataBuffer, 0x7fb8);
+    if (LoadSaveDataBuffer[0x1fee] != sum1)             // buffer + 0x7fb8 -- GATE 2 (checksum 1)
         return 0;
 
-    return gTheGameManager.m_storyMgr->SetLoadedStoryData((sStoryData *)(g_LoadSaveDataBuffer + 0x1fef));
+    *(sGameDataBlobView *)gpGameData = *(const sGameDataBlobView *)LoadSaveDataBuffer;
+
+    int sum2 = ((cSecondaryManager *)this)->CalculateCheckSum(LoadSaveDataBuffer + 0x1fef, 0x1e30);
+    if (LoadSaveDataBuffer[0x277b] != sum2)             // buffer + 0x9dec -- GATE 3 (checksum 2)
+        return 0;
+
+    return gTheGameManager.m_storyMgr->SetLoadedStoryData((sStoryData *)(LoadSaveDataBuffer + 0x1fef));
 }
 
 // cControlData::ClearData (OG 0x00427470; PAL 0x0021ccb0, Control Generic.cpp).

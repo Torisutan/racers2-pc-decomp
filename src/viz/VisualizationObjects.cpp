@@ -23,8 +23,6 @@
 #include "FMemset.h"
 #include "MathsConstants.h"
 
-extern cModel *pvizModel; // 0x006844d4, PAL pvizModel at 0x003a2820
-extern int vizOutline;    // 0x006844c8
 
 // A matrix that starts as the identity. Every identity built in this file has this inlined form. [inferred]
 struct cIdentityMatrix : Matrix {
@@ -53,9 +51,6 @@ vzTrianglePack vizTrianglePack;  // 0x006844b0, PAL 0x003d04c0
 vzPhysics vizDefaultPhysics(Vector(0.0f, 0.0f, 0.0f), cIdentityMatrix(), Vector(1.0f, 1.0f, 1.0f));   // 0x00684440
 cRGBA vizDefaultColour(0x80, 0x80, 0x80, 0xff);   // 0x006844a4
 Vector vizDefaultCameraPos(0.0f, 0.0f, 0.0f);     // 0x006843f0
-extern int       vizDefaultOutline;// 0x006844d8  saved outline flag
-extern int       vizCulling;   // 0x006844cc  live mode word
-extern int       vizDefaultCulling;   // 0x006844dc  saved mode word
 
 // vizActive_004e86b0  (OG 0x004e86b0, 0xe bytes, ends 0x004e86be then TWO `90`)
 // The shared gate every viz entry point opens with. ADDRESS-NAMED, NOT ORACLE-NAMED: LR2.MAP lists the
@@ -184,15 +179,7 @@ void vizAddMesh(Vector *verts, unsigned short *tris, int numVerts, int numTris)
     vizSetTrianglePack(0, 0, 0);
 }
 
-extern int gViz54babc;   // 0x0054babc  [ADDRESS-NAMED] sphere's quad -- a DIFFERENT one from the cylinder's
-extern int gViz54bac0;   // 0x0054bac0
-extern int gViz6fc178;   // 0x006fc178
-extern int gViz6fc17c;   // 0x006fc17c
 
-extern int gViz54baa4;   // 0x0054baa4  [ADDRESS-NAMED] material/colour quad, first pair
-extern int gViz54baa8;   // 0x0054baa8
-extern int gViz6fc160;   // 0x006fc160  [ADDRESS-NAMED] material/colour quad, second pair
-extern int gViz6fc164;   // 0x006fc164
 
 // vizAddCylinder  (OG 0x004e89e0, 0x9a bytes, ends 0x004e8a7a then SIX `90`)
 // ORACLE-ATTESTED NAME AND SIGNATURE: PS2 `vizAddCylinder__FRC6VectorRC6Vectorff`. `from` is the base of

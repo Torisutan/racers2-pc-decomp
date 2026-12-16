@@ -12,6 +12,7 @@
 #include "Overlay.h"   // cTextString + sPoint (via Point.h) + cBGRA spine defs (attested; owner defs are below)
 #include "Renderer.h"    // gpRenderer @0x00549dfc (oracle-attested singleton; Render uses its vtable)
 #include "SpecialChars.h"// cSpecialCharManager::SetSpecialCharOverlayInfo 0x004c4fc0 (declared, DONE)
+#include "PoolConstants.h"
 extern "C" double sin(double);
 #pragma intrinsic(sin)   // /Oi: a bare `fsin` with no CRT call -- the OG body has zero libc calls
 
@@ -29,9 +30,7 @@ extern "C" double sin(double);
 // embeds the 128-slot overlay banks, hence the large size). PS2 twin cOverlayManager::GetObjectSize
 // @0x22fc00. `mov eax,imm; ret` is opt/backend-invariant.
 int cOverlayManager::GetObjectSize() { return 0x24950; }
-extern float g_half52f408;                                      // _DAT_0052f408 (0.5)
 
-extern float g_one52f2d0;              // _DAT_0052f2d0 (GetScale fallback)
 
 extern "C" double fabs(double);
 #pragma intrinsic(fabs)
@@ -195,7 +194,6 @@ void cTextString::SetVisibility(int v)
 }
 
 // A shared widechar scratch buffer the string-conversion overloads assemble into (0x00654e20).
-extern unsigned short gTextScratchW[];       // 0x00654e20
 
 // The global localized-string table cTextString::SetText(int) resolves ids through.
 #include "StringTable.h"   // cStringTable [inferred] view + gStringTable (shared with BuilderCommon.h)
@@ -215,7 +213,6 @@ void cTextString::SetText(int id, int flags, float f)
 }
 
 // A second shared widechar scratch buffer the CatText overloads assemble into (0x00654c20).
-extern unsigned short gCatScratchW[];        // 0x00654c20
 
 // The special-char manager whose icon codes CatText substitutes. The singleton POINTER at 0x00679b74 is a
 // cLegoSpecialCharManager; its base cSpecialCharManager methods sit at offset 0, so they are reached by
@@ -225,7 +222,6 @@ extern unsigned short gCatScratchW[];        // 0x00654c20
 // TODO-1: the third shared widechar staging buffer, 0x00655020 -- the widechar CatText assembles the
 // concatenated result here. LR2.MAP exports no data symbol for it, so the name below is REPO-LOCAL
 // (address-derived), NOT an oracle name. Its size is not derivable from any observed body: TODO.
-extern unsigned short g_scratchW655020[];    // 0x00655020
 
 // cTextString::CatText(unsigned short*,int) -- OG 0x004b3bb0, size 0x10a (87 instructions); PS2 twin
 // 0x0022EC80 (LR2.MAP:14334, compiland Overlay.cpp). Re-expands the special-char tokens ALREADY present in
@@ -647,14 +643,8 @@ void cOverlayManager::UpdateTextStringLists(const cTextString *ts, int oldLayer,
 // the strict skeleton, so every pool slot this body reads is referenced by its retail address, exactly as
 // g_half52f408 above already is. g_pt01_52f3bc / g_three52f440 / g_half52f408 / g_legoSpecialCharMgr are
 // EXISTING in-tree names (reused, not re-declared); the three below are UNNAMED pools -- the address-based
-// spelling is deliberate (LR2.MAP does not name a float pool slot), per the packet s5.
-extern float g_pt01_52f3bc;      // 0x0052f3bc = 0.01f   (one definition: src/data/PoolConstants.cpp)
-extern float g_three52f440;      // 0x0052f440 = 3.0f    (existing name, e.g. src/weapons/WeaponBloodhound.cpp:165)
-extern float g_pi535c94;         // 0x00535c94 = 3.14159274f   [UNNAMED pool -- address-based name]
-extern float g_95_0f535d04;      // 0x00535d04 = 95.0f          [UNNAMED pool -- address-based name]
-extern float g_160_0f535d00;     // 0x00535d00 = 160.0f         [UNNAMED pool -- address-based name]
-extern int   g_00679b6c;         // 0x00679b6c -- NULL-test that picks WHICH scale gets doubled. UNNAMED:
-                                 // no declaration anywhere in the tree (packet s5). Name TODO.
+// spelling is deliberate (LR2.MAP does not name a float pool slot), per the packet s5. The three floats
+// are declared in Overlay.h; the NULL-tested dword is gOverlayManager.field_24944 (0x00679b6c).
 
 // The sub-object at sOverlayProps+0x2c. The OG runs 0x0040b840 on it with `lea ecx,[props+0x2c]`, exactly
 // as src/builder/BuilderCommon.cpp:1111 (cOverlayTexRef) and src/menu/Menu.cpp:112 (sMenuOvSub) model it.
@@ -747,7 +737,7 @@ void cTextString::Render(cTextureBlends &blends)
     if (scalingEnabled != 0) {
         // Measured at 0x004b40d5: `cmp [00679b6c],0 / jz` sends the ZERO case to the scaleB doubling and
         // the NON-ZERO case to the scaleA doubling. Which scale is picked is the global's only observed role.
-        if (g_00679b6c == 0) scaleB = scaleB + scaleB;
+        if (gOverlayManager.field_24944 == 0) scaleB = scaleB + scaleB;
         else                 scaleA = scaleA + scaleA;
         scaling = 1;
     }

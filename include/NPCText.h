@@ -71,4 +71,12 @@ struct cNPCTextManager : cObject {
 // for TUs still under another collaborator's claim. New code: gTheGameManager.<member>.
 extern cNPCTextManager *g_npcTextMgr;   // 0x00554490  [name repo-local; class attested]
 
+// Per-world NPC id lists [inferred names].
+extern int gNPCList0[];   // 0x00543c14
+extern int gNPCList1[];   // 0x00543c84
+extern int gNPCList2[];   // 0x00543cac
+extern int gNPCList3[];   // 0x00543cd0
+extern int gNPCList4[];   // 0x00543cf4
+extern int gNPCListDef[]; // 0x00570c54
+
 #endif // LR2_NPCTEXT_H

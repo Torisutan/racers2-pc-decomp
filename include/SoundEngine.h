@@ -189,4 +189,8 @@ struct cPS2SoundInterface : cSoundInterface {
 
 typedef char SoundInterfaceSizeCheck[(sizeof(cPS2SoundInterface) == 0x2a624) ? 1 : -1];
 
+// The lazily-built sound system singleton [inferred names].
+extern void *g_soundInit;         // 0x00653128  (cached FUN_004ee6d0 result)
+extern cSoundInterface *g_soundSystem;   // 0x0065312c  (the singleton; 0 until first init)
+
 #endif // LR2_SOUNDENGINE_H

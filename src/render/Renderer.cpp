@@ -400,8 +400,6 @@ void cRenderer::ShutdownProjectedShadows()
 // NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
 // The owning .obj is settled by CONTAINMENT: this sits between two byte-DONE rows of this file,
 // 0x004bd590 and 0x004bd5f0.
-extern float g_pi536380;
-extern float g_twopi67a3cc;
 
 void InitConst67a3cc() { g_twopi67a3cc = g_pi536380 + g_pi536380; }
 

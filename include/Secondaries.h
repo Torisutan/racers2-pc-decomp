@@ -194,4 +194,18 @@ extern int NumUnlockableCars;    // 0x0053ee64
 // kind*5+track is laps[kind][track-1] folded into the displacement (SelectMenuItem 0x00421974, 0x004287a2).
 extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee68
 
+// Secondaries.cpp globals. LoadSaveDataBuffer NAME ATTESTED (LR2.MAP .bss 40432 B = 0x277c dwords); the rest [inferred].
+extern int LoadSaveDataBuffer[];   // 0x00561b60 (LoadSaveDataBuffer — 0x277c-dword save-data staging area)
+extern int gExitGameRequested;                  // 0x0067a500 [inferred name] (set by app/main-loop too)
+extern int   g_0056b950;                // 0x0056b950 .bss dword, read 2x + written 2x here. UNNAMED -- TODO T4.
+extern char  g_secCcdStore53f974[];     // 0x0053f974 "Secondaries CCD Store"
+extern char  g_besles53f98c[];          // 0x0053f98c "BESLES-"
+extern char  g_num50443_53f994[];       // 0x0053f994 "50443"
+extern char  g_baslus53f99c[];          // 0x0053f99c "BASLUS-"
+extern char  g_num20042_53f9a4[];       // 0x0053f9a4 "20042"
+extern char  g_legoRc2_53f9ac[];        // 0x0053f9ac "LEGO_RC2"
+extern char  g_legoRacers2_53f9b8[];    // 0x0053f9b8 "LEGO RACERS 2"
+extern char g_swSoundQuality_53f9c8[];           // 0x0053f9c8 -- the switch string this setter tests
+extern char g_swCars_53f9e8[];                      // 0x0053f9e8 = "/cars" (same idiom as the switch above)
+
 #endif // LR2_SECONDARIES_H

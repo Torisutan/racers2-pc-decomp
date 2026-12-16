@@ -22,10 +22,8 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "Maths.h"              // Vector
 #include "DustPuffs.h"          // Fatal
 #include <dsound.h>
+#include "IntConstants.h"
 
-extern void *g_soundInit;         // 0x00653128  (cached FUN_004ee6d0 result)
-extern cSoundInterface *g_soundSystem;   // 0x0065312c  (the singleton; 0 until first init)
-extern int   g_soundAtexitOnce;   // 0x00549f50  (1 until the teardown is registered)
 
 extern "C" void sound_atexit_thunk();      // 0x004af2e0
 extern "C" int  atexit(void (*func)());    // 0x00519f5e (CRT atexit)

@@ -69,6 +69,7 @@ typedef char _chk_rnd_pool[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];
 typedef char _chk_rnd_ib[(sizeof(cPS2PrimitiveBuffer) == 0x30) ? 1 : -1];
 typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
+#include "Rendering.h"
 #define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cPS2Renderer, m) == (off)) ? 1 : -1]
 RND_AT(activeWorld, 0x57c);   RND_AT(storedWorld, 0x73c);   RND_AT(worldPending, 0x788);
 RND_AT(adapterInfo, 0x864);   RND_AT(adapterCount, 0x38d4);
@@ -788,7 +789,6 @@ void cPS2Renderer::CommitWorldMatrix()
 // the call is modeled as an extern for CheckArgBit3 (the matcher masks the call reloc).
 
 
-extern float g_colorScale;   // DAT_005325a0 -- byte->float scale (1/255-ish), shared across the 4 channels
 
 // FUN_004df190 (cRenderer vtable slot 48) [inferred -- PC-only, no PS2 twin] -- unpack a packed RGBA
 // color into four floats at this+0xc6278.. (each byte * g_colorScale) and set the enable flag at
@@ -1090,8 +1090,6 @@ cRenderer *gpRenderer;                       // 0x00549dfc
 // gpRenderer above.
 // The owning .obj is settled by CONTAINMENT: this sits between two byte-DONE rows of this file,
 // 0x004dc4c0 and 0x004dc590.
-extern float g_pi536ba8;
-extern float g_twopi67bc74;
 
 void InitConst67bc74() { g_twopi67bc74 = g_pi536ba8 + g_pi536ba8; }
 
@@ -1291,9 +1289,6 @@ extern void FUN_004b46c0(unsigned int a);                  // 0x004b46c0 [inferr
 int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
 int  CmdLine_GetArgInt(char *arg);                         // 0x004b4b30 (src/platform/CmdLine.cpp)
 
-extern HWND         DAT_0067a4a4;   // the focus window handle        [unnamed]
-extern char         DAT_0067a4ac[]; // the render-device name buffer   [unnamed]
-extern unsigned int DAT_0067a4ec;   // operand handed to FUN_004b46c0 [unnamed]
 
 // The oracle-named holder. EMPTY base => the layout is exactly cRenderer's; see the NAMING block.
 
