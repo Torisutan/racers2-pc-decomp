@@ -8,7 +8,7 @@
 
 // The per-pickup-count gravity scale table BonusGameGravity() indexes, at 0x0054927c. ORACLE-NAMED:
 // LR2.MAP lists `GravityMultiplier (object,global) found in Arctic Bonus Game.cpp`, this compiland.
-extern const float GravityMultiplier[];
+#include "ArcticBonusGame.h"   // its declaration (external linkage for the const table)
 // DEFINED HERE because this IS the owner compiland LR2.MAP names. The VALUE is read out of the PC image
 // at 0x0054927c: 24 bytes = 6 floats, exactly LR2.MAP's `.data` size, and the table has no WRITE xref, so
 // the image bytes are real initialisers:
@@ -23,8 +23,7 @@ const float GravityMultiplier[6] = { 1.0f, 1.0f, 0.8f, 0.6f, 0.5f, -0.2f };   //
 // symbol for a pooled literal, so the names are repo-local). The TEXT matters at runtime: an earlier
 // draft passed "ball1.tga"/"ball0.tga", and a whole-image scan for those two returns 0 hits -- the OG
 // opens neither, so the HUD indicator would never have appeared.
-extern char g_balloon5492f8[];      // 0x005492f8  "Game Data\HUD\Bonus Games\PC\balloon.tga"
-extern char g_balloonGrey5492c8[];  // 0x005492c8  "Game Data\HUD\Bonus Games\PC\balloon_grey.tga"
+#include "StringConstants.h"   // g_balloon5492f8 (balloon.tga), g_balloonGrey5492c8 (balloon_grey.tga)
 
 
 // cArcticBonusGame::cArcticBonusGame()  (OG FUN_00495680, 0x1c) -- base-construct, install vtable, point
@@ -134,7 +133,7 @@ float cArcticBonusGame::BonusGameGravity()
 // 0x005343d8 = 0.5f, INTEGER bit-copied into +0x6c (`mov eax,[..]; mov [..],eax`). A literal 0.5f would
 // give an immediate store instead, so this MUST be spelled as a bare `extern float` -- spelling 2 of the
 // three-spelling rule. Arctic's own pooled copy; the base's identical 0.5f lives at 0x0053456c.
-extern float g_pt5_5343d8;   // 0x005343d8
+// Declared in PoolConstants.h (included above).
 
 // The gravity setter at 0x004a6020: writes the magnitude to 0x005790cc and the derived per-step scale
 // (magnitude / 331.0f) to 0x00579118. UNROWED and with no oracle name yet -- LegoCar.cpp:1021 documents

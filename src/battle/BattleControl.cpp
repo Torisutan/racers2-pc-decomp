@@ -145,8 +145,8 @@ void cBattleManager::EndBattle(int destroyTrack)
     gTheGameManager.StopMusic();
 }
 
-// The sentinel the ranking pass starts from: lower than any real score.
-extern float g_neg1100_52f4a4;   // 0x0052f4a4 (= -1100.0f)
+// The sentinel the ranking pass starts from: lower than any real score (g_neg1100_52f4a4, -1100.0f).
+#include "PoolConstants.h"
 
 // cBattleManager::UpdateBattleInfo()  (OG 0x00406710, 0xc1; PS2 UpdateBattleInfo__14cBattleManagerFv
 // 0x2db0e0) -- body-confirmed. Rebuild the battle scoreboard. The per-racer records live at +0x60,

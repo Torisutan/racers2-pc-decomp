@@ -197,8 +197,7 @@ void cBodypartManager::GetCharacterInfo(char *name, sCharacterInfo &info)
 // The shared renderer singleton (@0x00549dfc). CacheFace's texture load/unload used to go through a local
 // cBPRenderer view, which minted duplicate mangled names for cRenderer::LoadTexture/UnloadTexture; it now
 // calls the real class (alias collapse 2026-07-30).
-#include "Renderer.h"   // cRenderer spine -- LoadTexture 0x004c0b70 / UnloadTexture 0x004c0ee0
-extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
+#include "Renderer.h"   // cRenderer spine -- LoadTexture 0x004c0b70 / UnloadTexture 0x004c0ee0 + gpRenderer
 
 // cBodypartManager::CacheFace(int set, int slot, int flag)  (OG 0x0044e190, 0x7b bytes) — for face record
 // `set*rowStride(@+0x474) + slot`: if flag, load its texture (LoadTexture on the record @faces(@+0x478)+idx*0x84)

@@ -24,6 +24,9 @@ extern float gDemoTimerReset;   // 0x0052f4bc
 extern float gFadeTime;   // 0x00530c78
 extern float gModelBBoxInit;   // 0x0053545c
 extern float g_pt02666667_535470;   // 0x00535470 (= 0x3cda740e, ~0.026666667f)
+extern const float g_10000_535458;   // 0x00535458 (= 10000.0f; PS2 role cModel::MAX_RADIUS)
+extern float g_neg1100_52f4a4;   // 0x0052f4a4 (= -1100.0f)
+extern float g_pt5_5343d8;   // 0x005343d8 (= 0.5f)
 extern const float gPitFixTimer;   // 0x00531598
 extern float gRepeatRoundBias;   // 0x005326f8
 extern float gRepeatWidthThreshold;   // 0x0052fb5c

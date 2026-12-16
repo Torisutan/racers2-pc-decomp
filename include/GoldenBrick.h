@@ -71,4 +71,8 @@ struct cRegisterGoldenBrick : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x0043b4b0  new(0x128) + cGoldenBrick ctor
 };
 
+// Compiler-emitted vtables: address claims only (reloc_target_check); no code reads them.
+extern int cGoldenBrick_vt;     // 0x00530f3c  primary vtable (scalar-deleting dtor)
+extern int cGoldenBrick_vt58;   // 0x00530eec  secondary interface vtable @+0x58
+
 #endif // GOLDENBRICK_H

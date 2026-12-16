@@ -32,8 +32,6 @@ const float BrickShardTiltTurns = 1.0f / 12.0f;                      // 0x00530e
 static const float BrickShardTilt = (PI + PI) * BrickShardTiltTurns; // 0x0056cc00
 static const float BrickBobRate = (PI + PI) * 2.0f;                  // 0x0056cbf0
 
-extern int cGoldenBrick_vt;     // 0x00530f3c  primary vtable (scalar-deleting dtor)
-extern int cGoldenBrick_vt58;   // 0x00530eec  secondary interface vtable @+0x58
 
 // cGoldenBrick::cGoldenBrick(sInitGoldenBrick&)  (OG 0x0043b4e0, 0x5a bytes; PS2 0x351300) — construct a
 // collectable golden-brick: run the cGeneralStatic base ctor with eObjType(9)=0x900 + the init data, zero the

@@ -2,6 +2,7 @@
 
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "AISystem.h"
+#include "PoolConstants.h"   // g_zero52f2f0, g_10000_535458
 #include "Maths.h"   // complete Vector -- TestPosition copies it by value (the OG's 12-byte temp)
 #include "VisualizationObjects.h"   // cRGBA + vizSetOutline/vizSetColour/vizAddSphere (cKillSphere::UpdateObject)
 #include "MathsConstants.h"
@@ -118,7 +119,6 @@ void *cRegisterAIQuad::MakeGameObj(int version, void *initData)
 // cAIQuad::~cAIQuad()  (OG 0x004b5a50, 0x0b bytes) — restore the vtable (0x00535dc0) @+0 then tail-call
 // (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so the ??_G thunk
 // emits a real masked-reloc CALL.
-extern int cAIQuad_vt;                // 0x00535dc0
 // 30.11.2026: a REAL destructor -- the compiler emits the vtable restore and the base-dtor tail jump.
 #pragma auto_inline(off)
 cAIQuad::~cAIQuad()
@@ -395,8 +395,7 @@ int cKillBox::GetObjectSize() { return 0x84; }
 // source is a local copy followed by component-wise subtraction -- not three scalar locals.
 //
 // The zero it compares against is the shared pool constant 0x0052f2f0, not an immediate: an fcom
-// against MEMORY means the source names an extern const float, so g_zero52f2f0 is required here.
-extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
+// against MEMORY means the source names an extern const float, so g_zero52f2f0 (PoolConstants.h) is required here.
 
 int cKillBox::PointInBox(const Vector &pos)
 {
@@ -513,9 +512,7 @@ int cKillSphere::UpdateObject(float dt)
 
 // The static triangle-index table for a box, at 0x0054a14c: 36 unsigned shorts = 12 triangles over the 8
 // corners (0,1,2 / 2,3,0 / 6,5,4 / 4,7,6 / ...), read out of the image to confirm the counts below.
-// NAME IS LOCAL AND INFERRED -- the ADDRESS is certain, but the table is anonymous data with no oracle
-// symbol. The push is a masked reloc, so the name costs nothing in the compare.
-extern unsigned short g_vizBoxTriangles[];   // 0x0054a14c [INFERRED NAME]
+// NAME: LR2.MAP `pIndices` (AI System.cpp .data, 72 B = 36 shorts); declared in AISystem.h.
 
 // cKillBox::UpdateObject(float)  (OG 0x004b5330, 0x63 bytes; PS2 0x002c2d00, vtable slot 6) -- EDITOR-ONLY
 // visualisation and the exact twin of cKillSphere::UpdateObject above: identical guards, identical colour,
@@ -541,7 +538,7 @@ int cKillBox::UpdateObject(float dt)
         c.b = 0xff;
         c.a = 0x80;
         vizSetColour(c);
-        vizAddMesh(m_corners, g_vizBoxTriangles, 8, 12);
+        vizAddMesh(m_corners, pIndices, 8, 12);
     }
     return 0;
 }
@@ -685,7 +682,7 @@ void sAIRecord4::Fn4b5fd0(unsigned int a, int b, int c, int d)
 #include "FMemcpy.h"         // fmemcpy -- the 0x18-byte index copy the OG inlines as rep movsd/movsb
 
 extern void *operator new[](unsigned int size);   // engine array op-new (aliases 0x004a4190)
-extern const float g_10000_535458;                 // 0x00535458 = 10000.0f (bits 0x461c4000).
+// g_10000_535458 (0x00535458 = 10000.0f, bits 0x461c4000) is declared in PoolConstants.h.
 // The value+address spelling is this projects pool-constant convention; the ROLE is oracle-attested -- the
 // PS2 twin stores MAX_RADIUS__6cModel into cModel+0x08 from this very slot.
 
@@ -1391,7 +1388,6 @@ int cRegisterAISupervisor::ConvertInitDataToNewFormat(void *data, unsigned int &
 // base + ctor were added THERE rather than re-defined here -- a second definition is a C2011, and the
 // standing rule is to promote/extend the canonical struct, never to shadow it. AISystem.h has 6
 // includers, so all of them are re-gated after this change.
-extern int cRegisterAISupervisor_vt;              // 0x00535e68 -- slots NOT read
 
 inline cRegisterAISupervisor::cRegisterAISupervisor()
     : cClassRegistration((char *)"cAISupervisor")
@@ -1406,11 +1402,6 @@ cRegisterAISupervisor gRegisterAISupervisor;      // 0x00679c28
 // copied forward: the pushed string, the receiver (which is also the store destination), the shared base
 // call 0x004bd200, and the registry vtable. The match score cannot confirm any of them -- 4 of the 5
 // instructions are reloc operands -- so the strings are the identity evidence.
-extern int cRegisterAISection_vt;                 // 0x00535e78
-extern int cRegisterAIQuad_vt;                    // 0x00535e88
-extern int cRegisterKillSphere_vt;                // 0x00535e98
-extern int cRegisterKillBox_vt;                   // 0x00535efc
-extern int cRegisterKillSphereSupervisor_vt;      // 0x00535f60
 
 inline cRegisterAISection::cRegisterAISection()
     : cClassRegistration((char *)"cAISection")

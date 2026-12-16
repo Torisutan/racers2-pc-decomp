@@ -11,8 +11,7 @@
 // matters at runtime: this file used to pass "Game Data\HUD\Bonus Games\PC\barrel1.tga", and the
 // substring "barrel1" occurs 0 times in the whole image -- the OG pushes 0x00549250 ("barrel.tga") at
 // 0x004955a6, read straight out of the retail bytes. Repo-local name, like every pooled literal here.
-extern char g_barrel549250[];   // 0x00549250  "Game Data\HUD\Bonus Games\PC\barrel.tga"
-extern char g_barrel0_549224[];   // 0x00549224  "Game Data\HUD\Bonus Games\PC\barrel0.tga"
+#include "StringConstants.h"   // g_barrel549250 (barrel.tga), g_barrel0_549224 (barrel0.tga)
 
 // cAdventurersBonusGame::cAdventurersBonusGame()  (OG FUN_00495480, 0x1c) -- base-construct, install vtable,
 // point modelPath at the pickup model.

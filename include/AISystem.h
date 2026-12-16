@@ -378,4 +378,17 @@ typedef char _chk_cKillBox_size[(sizeof(cKillBox) == 0x84) ? 1 : -1];
 typedef char _chk_cKillSphere_rsq[(offsetof(cKillSphere, m_radiusSq) == 0x68) ? 1 : -1];
 typedef char _chk_cKillSphereSupervisor_size[(sizeof(cKillSphereSupervisor) == 0x258) ? 1 : -1];
 
+// Compiler-emitted vtables of this TU: address claims only (reloc_target_check maps ??_7Cls@@6B@ to them);
+// no code reads them.
+extern int cAIQuad_vt;                        // 0x00535dc0
+extern int cRegisterAISupervisor_vt;          // 0x00535e68
+extern int cRegisterAISection_vt;             // 0x00535e78
+extern int cRegisterAIQuad_vt;                // 0x00535e88
+extern int cRegisterKillSphere_vt;            // 0x00535e98
+extern int cRegisterKillBox_vt;               // 0x00535efc
+extern int cRegisterKillSphereSupervisor_vt;  // 0x00535f60
+
+// cKillBox::UpdateObject's editor box mesh: 12 triangles over the 8 corners (PS2 .data 0x0037e320, 72 B).
+extern unsigned short pIndices[];             // 0x0054a14c
+
 #endif // AISYSTEM_H

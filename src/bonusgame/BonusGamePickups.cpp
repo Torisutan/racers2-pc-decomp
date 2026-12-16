@@ -199,24 +199,17 @@ struct sMyGenMobInit;   // 0x005780e0 [ORACLE NAME]; defined below, next to the 
 // The two inner types are still UNNAMED, which is why the initializer itself is not reconstructed yet
 // (it stays IDENTIFIED at 0x00495ba0). Only the pieces this TU actually touches are modelled here --
 // a partial view is honest; inventing the middle would not be.
-struct sMyGenMobInit { char raw[0xf0]; };        // opaque: only its ADDRESS is used in this TU
+// Only the +0x6c member is touched in this TU; the rest stays opaque until the two inner types are named.
+struct sMyGenMobInit {
+    char           unk00[0x6c];   // +0x00 sInitCObject + the 56-byte physics part (untouched here)
+    sDirectoryName dirName;       // +0x6c [inferred name] the model directory InitialiseObject publishes
+    unsigned int   flags;         // +0xec [inferred name]
+};
+typedef char _chk_sMyGenMobInit_size[(sizeof(sMyGenMobInit) == 0xf0) ? 1 : -1];
 
 // DEFINED HERE as its single LR2.MAP owner: `myGenMobInit (object,local) found in
 // Bonus Game Pickups.cpp`, PS2 .bss 0xf0 bytes -- zero-initialised. This TU is the only user.
 sMyGenMobInit myGenMobInit;                     // 0x005780e0  (LR2.MAP .bss, 0xf0 bytes)
-extern sMyGenMobInit myGenMobInit;               // 0x005780e0  [ORACLE NAME]
-
-// *** THE +0x6c MEMBER IS DECLARED SEPARATELY ON PURPOSE, AND IT COSTS NOTHING TO SAY WHY. ***
-// `myGenMobInit.dirName = dir;` is the semantically correct spelling and it MEASURES WORSE: VC6 emits
-// `mov edi,0x6c` + a DIR32 relocation to myGenMobInit, where the linked exe carries the RESOLVED VA
-// 0x0057814c. The matcher masks operands >= the image base, so the OG side reads `#` and ours reads
-// `108` -- one bogus divergence, 100.0% -> 99.0%. That is the documented STRICT-reloc-render class,
-// which is EXEMPTABLE but not free: an allowlist entry permanently weakens the check on a 0x150
-// function. **Trading a DIRECTLY-VERIFIED row for an EXEMPTED one to gain a cosmetic spelling is the
-// same bad bargain as trading a byte-match for a near-match**, so the object model lives in this
-// comment and in the ledger, and the code keeps the form the gate can actually check.
-// ARITHMETIC CONFIRMED: 0x005780e0 + 0x6c == 0x0057814c.
-extern sDirectoryName myGenMobInit_dirName;      // 0x0057814c == myGenMobInit + 0x6c
 
 
 // cBonusPickup::InitialiseObject()  (OG 0x00495d30, 0x150 bytes) -- when the 0x800000 object flag is
@@ -234,7 +227,7 @@ void cBonusPickup::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         sDirectoryName dir(gTheGameManager.m_bonusGameMgr->modelPath);
-        myGenMobInit_dirName = dir;      // == myGenMobInit + 0x6c; see the declaration for why
+        myGenMobInit.dirName = dir;      // 0x0057814c == myGenMobInit + 0x6c
 
         // 0x004bce10 = cGeneralMobile(eObjType, sInitGeneralMobile*) (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile);
         // the old "0x004cce10" stand-in address was a typo (that is mid-function). The argument is
@@ -336,7 +329,7 @@ float g_bpInvBobPeriod = 1.0f / g_bpBobPeriod;        // 0x005781f0, dynamic ini
 // [0x005781f0]`. The old `3.141593f * g_bpInvBobPeriod` was byte-identical under the masked relocs but put
 // the operands SWAPPED (fld inv; fmul PI). A literal always goes second in VC6, so the PI loaded FIRST is a
 // named object (this TU's pool copy), and VC6 emits `a * b` as `fld b; fmul a` here -- hence the order.
-extern const float g_pi_534470;   // 0x00534470 (= 3.14159274f, this TU's .rdata)
+// g_pi_534470 (0x00534470 = 3.14159274f, this TU's .rdata) is declared in BonusGamePickups.h.
 
 void cBonusPickup::StateActive(float dt)
 {

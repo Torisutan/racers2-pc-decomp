@@ -116,4 +116,7 @@ typedef char _chk_cBonusPickup_tmax[((unsigned)&((cBonusPickup *)0)->m_terrainMa
 
 void operator delete(void *p);           // 0x004a41b0
 
+// StateActive's bob rate loads PI from this compiland's own .rdata copy (see the .cpp note).
+extern const float g_pi_534470;   // 0x00534470 (= 3.14159274f)
+
 #endif // BONUSGAMEPICKUPS_H
