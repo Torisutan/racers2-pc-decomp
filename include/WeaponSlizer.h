@@ -29,8 +29,7 @@ extern int vtSlizerSub58;   // 0x00533be4 (cObject sub-vtable @+0x58)
 
 // ShutDownObject callees (declared-only, reloc-masked): the renderer that unloads the two shared
 // slizer textures, and the cLegoWeapon base teardown (ICF-folded to 0x00451be0 -> cGeneralStatic::ShutDownObject).
-extern int g_SlizerTexture0;   // 0x00548c80 (PS2 iGpffff8bd4) shared slizer texture handle, -1 == unloaded
-extern int g_SlizerTexture1;   // 0x00548c84 (PS2 iGpffff8bd8)
+#include "IntConstants.h"   // g_SlizerTexture0, g_SlizerTexture1 (canonical declaration, rule 9)
 
 
 #include "RenderQuad.h"   // sRenderQuad

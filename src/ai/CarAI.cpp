@@ -4,7 +4,8 @@
 #include "AISystem.h"   // cAISupervisor::FindWhereIAm (cross-TU call target)
 #include "Maths.h"      // Vector, Quaternion::CreateLineOfSightOri
 #include "Random.h"     // cRandomWrapper::GetRandomWrapper (UseNemesis inlines its LCG)
-#include "PoolConstants.h"   // pooled float constants + cWeaponNemesis::m_GrowTime
+#include "PoolConstants.h"   // pooled float constants
+#include "WeaponNemesis.h"   // cWeaponNemesis::m_GrowTime @0x00533838 (its compiland header, rule 9)
 #include "IntConstants.h"    // DAT_005320b4 (0.1f stored by its bit pattern)
 #include "MobilePhysics.h"   // cAtomPhysics::m_owner in the UseStealth target-state walk
 #include "LegoCar.h"    // cLegoCar -- the driven mobile (racer back-link @+0x1bc, MrHatesHatesYouAll)

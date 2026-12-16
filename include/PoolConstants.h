@@ -100,17 +100,6 @@ extern float g_one52f2d0;    // 0x0052f2d0  (= 1.0f)
 extern float g_zero52f2f0;   // 0x0052f2f0  (= 0.0f)
 extern float g_scale301f4;   // 0x005301f4
 extern float g_slider301f8;   // 0x005301f8
-extern float m_FadeDownTime;   // 0x533d58
-extern float m_FadeTime;   // 0x53383c
-extern float m_FadeUpTime;   // 0x533d60
-extern float m_GrowTime;   // 0x533838
-extern float m_LaunchTime;   // 0x53356c
-extern float m_ReleaseTime;   // 0x533834
-extern float m_ShockBuildTime;   // 0x00533aac  (= 3.0; PS2-checked 2026-11-30)
-extern float m_ShockFireTime;   // 0x00533ab0  (= 4.0)
-extern float m_StealthTime;   // 0x533d5c
-extern float m_ThunderBuildTime;   // 0x00533e64
-extern float m_ThunderFireTime;   // 0x00533e68
 extern float gMinSndWheelSpeed;   // 0x00530928  (= 12.0f)
 extern float g_fifth52f6e4;   // 0x0052f6e4  (= 0.2f)
 extern float g_five530930;   // 0x00530930  (= 5.0f)

@@ -361,11 +361,11 @@ def canonical_header(decl_files, owner_cpp, compiland, texts, headers):
     """The compiland header of one global (rule 9). owner_cpp: the src .cpp that DEFINES it (None if none);
     compiland: LR2.MAP compiland of its confirmed PS2 sibling (None if none); texts: {relpath: text};
     headers: set of include/ relpaths. -> (header or None, evidence)."""
-    stems = []
+    stems = []                                 # LR2.MAP is the oracle: its compiland outranks where WE define it
+    if compiland:                              # (PoolConstants.cpp etc. are project stand-ins, not dev files)
+        stems.append((_stem(compiland), 'LR2.MAP compiland ' + compiland))
     if owner_cpp:
         stems.append((_stem(owner_cpp), 'defined in ' + owner_cpp))
-    if compiland:
-        stems.append((_stem(compiland), 'LR2.MAP compiland ' + compiland))
     for st, ev in stems:                       # 1. the compiland-named header, already declaring it
         h = 'include/%s.h' % st
         if h in decl_files:
@@ -397,10 +397,11 @@ def canonical_header(decl_files, owner_cpp, compiland, texts, headers):
     return None, (stems[0][1] if stems else 'no definition, no confirmed PS2 sibling')
 
 
-def dup_decl_findings(files, compilands=None):
+def dup_decl_findings(files, compilands=None, name_compilands=None):
     """glob_dup_decl: one global (same address AND name) declared in 2+ files. The only allowed declaration is
     the one in its compiland header; the definition in the owning .cpp does not count. compilands: {addr: LR2.MAP
-    compiland}. Identity `relpath|name` of every EXTRA declaring file."""
+    compiland} (confirmed siblings); name_compilands: {PS2 data name (class dropped): compiland} for names that
+    occur ONCE in LR2.MAP. Identity `relpath|name` of every EXTRA declaring file."""
     files = list(files)
     texts = dict(files)
     headers = {r for r in texts if r.startswith('include/')}
@@ -412,7 +413,8 @@ def dup_decl_findings(files, compilands=None):
         if len(g['decl']) < 2:
             continue
         owner_cpp = sorted(g['def'])[0] if len(g['def']) == 1 else None
-        canon, ev = canonical_header(g['decl'], owner_cpp, (compilands or {}).get(a), texts, headers)
+        comp = (compilands or {}).get(a) or (name_compilands or {}).get(n)
+        canon, ev = canonical_header(g['decl'], owner_cpp, comp, texts, headers)
         for rel in sorted(g['decl'] - {canon}):
             out['%s|%s' % (rel, n)] = '0x%08x -> %s (%s)' % (
                 a, canon or 'canonical header UNKNOWN', ev)
@@ -429,6 +431,19 @@ def global_compilands():
         "WHERE s.kind = 'global' AND s.confidence = 'confirmed' AND p.owner LIKE '%.cpp'")}
     con.close()
     return out
+
+
+def name_compilands():
+    """{name: LR2.MAP compiland} for PS2 DATA symbols whose name (class qualifier dropped) occurs exactly once in
+    the MAP -- e.g. cWeaponBloodhound::m_LaunchTime -> 'Weapon Bloodhound.cpp'. Ambiguous names give nothing."""
+    if not os.path.exists(DB):
+        return {}
+    con = sqlite3.connect(DB)
+    seen = collections.defaultdict(set)
+    for n, o in con.execute("SELECT name, owner FROM ps2_symbol WHERE kind = 'data' AND owner LIKE '%.cpp'"):
+        seen[n.split('::')[-1]].add((n, o))
+    con.close()
+    return {k: next(iter(v))[1] for k, v in seen.items() if len(v) == 1}
 
 
 def split_use_findings(files, debt_names):
@@ -629,7 +644,7 @@ def measure():
     claims = scan_global_claims(files, sizes)
     res.update(global_findings(claims, sized_data_items(), sibling_variables(files), sizes))
     res.update(extern_findings(files))
-    res.update(dup_decl_findings(files, global_compilands()))
+    res.update(dup_decl_findings(files, global_compilands(), name_compilands()))
     return res
 
 
@@ -761,6 +776,14 @@ def selftest():
                             ('src/render/Rendering.cpp', '#include "PS2Renderer.h"\ncRenderer *gpRenderer;  // 0x00549dfc\n'),
                             ('include/Rendering.h', 'extern float g_pi;  // 0x00536ba8\n')])
     assert set(dd['glob_dup_decl']) == {'include/Hud.h|gpRenderer'}, dd
+    # the LR2.MAP compiland outranks a project stand-in definer: cWeaponBloodhound::m_LaunchTime is Weapon
+    # Bloodhound.cpp's, so PoolConstants.h is the extra declaration even though PoolConstants.cpp defines it
+    pool = [('include/PoolConstants.h', 'extern float m_LaunchTime;   // 0x0053356c\n'),
+            ('src/data/PoolConstants.cpp', '#include "PoolConstants.h"\nfloat m_LaunchTime = 1.2f;   // 0x0053356c\n'),
+            ('include/WeaponBloodhound.h', 'extern float m_LaunchTime;   // 0x0053356c\n')]
+    dd = dup_decl_findings(pool, {}, {'m_LaunchTime': 'Weapon Bloodhound.cpp'})['glob_dup_decl']
+    assert set(dd) == {'include/PoolConstants.h|m_LaunchTime'}, dd
+    assert set(dup_decl_findings(pool)['glob_dup_decl']) == {'include/WeaponBloodhound.h|m_LaunchTime'}
     assert not dup_decl_findings([ren, ('include/W.h', 'extern cR *gpR2;  // 0x00549dfc\n')])['glob_dup_decl'], \
         'another NAME at the address is glob_multiname, not a dup'
     # A4: split-use counts code only; a grown count / a new alias at a baselined address regress

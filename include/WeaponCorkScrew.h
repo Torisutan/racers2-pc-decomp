@@ -13,8 +13,7 @@
 // Names/mapping inferred from the PS2 add order (m_CorkBuildTime + m_CorkFireTime); addresses are relocs.
 // Corrected 2026-11-30: the OG FLDs 0x0053365c first and PS2 m_CorkBuildTime = 4.5 / m_CorkFireTime = 0.0,
 // so 0x0053365c (4.5) is the build time (tools/reloc_target_check.py ID-CONFLICT, then PS2 data).
-extern float g_corkBuildTime;   // 0x0053365c (FLD first, 4.5)
-extern float g_corkFireTime;    // 0x00533660 (FADD, 0.0)
+#include "PoolConstants.h"   // g_corkBuildTime, g_corkFireTime (canonical declaration, rule 9)
 
 struct cCollisionObject;
 struct cSoundEffect;
