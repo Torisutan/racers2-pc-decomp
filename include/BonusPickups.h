@@ -8,4 +8,7 @@ struct cRegisterBonusPickup {
     void *MakeGameObj(int version, void *initData);   // 0x496450  new(0x1c4) + cBonusPickup ctor
 };
 
+// The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
+extern int cRegisterBonusPickup_vt;     // 0x00534530
+
 #endif // LR2_BONUSPICKUPS_H

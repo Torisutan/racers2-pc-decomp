@@ -12,6 +12,7 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
+#include "PoolConstants.h"
 
 const cBGRA cBonusVortex::VortexColourUndetermined(255, 160, 160, 70);         // 0x0056cb70  blue
 const cBGRA cBonusVortex::VortexColourEasy(160, 255, 160, 70);                 // 0x0056c310  green
@@ -25,8 +26,6 @@ static const float VortexPointAngle = (PI + PI) * 0.0625f;   // 0x0056c340  one 
 // 0x00530b84 = 3.14159265f. It MUST be an extern float, not a literal: the OG does `FLD [0x00530b84]`
 // then `FADD ST0,ST0` (a runtime DOUBLING), and VC6 would const-fold `3.14159f + 3.14159f` to 6.28318f
 // if it were spelled as a literal. An extern cannot be folded, so the doubling survives.
-extern float g_3pt14159274_530b84;              // 0x00530b84  = 3.14159265f
-extern float g_1_530b98;             // 0x00530b98  = 1.0f  (COPIED from memory, not an immediate)
 
 
 // cBonusVortex::cBonusVortex(sInitBonusVortex*)  (OG 0x004395b0, 0xb6; PS2 __ct__12cBonusVortex @0x361bc0) --

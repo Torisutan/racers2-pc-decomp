@@ -115,6 +115,8 @@ extern float g_pt4_5326c4;                   // 0x005326c4  (= 0.4f; time of Mov
 extern float gBuilderConst_5326b4;           // 0x005326b4  (= 0.025f; DoMoveUp / DoMoveDown)
 extern float gBuilderConst_5326b8;           // 0x005326b8  (= 1.333333f; ditto)
 extern float g_zero52f2f0;            // 0x0052f2f0  (= 0.0f; AddItem's scale != 0 test)
+// The icon-object camera FOV SetUpCamera copies from memory (`fld [0x5326a0]`), this compiland's .rdata.
+extern float g_IconObjectCamFov;      // 0x005326a0  = 80.0f
 extern float gBuilderEps_530658;             // 0x00530658  (= 0.001f; AddItem's scale <= eps test)
 #include "Maths.h"   // Vector -- sMenuItemInternal::spinAngle
 struct cModel;
@@ -195,6 +197,7 @@ struct cScrollingMenu {
     // destructor calls anywhere. Verified before adding.
     ~cScrollingMenu();
     static const sPoint ARROW_SIZE;     // 0x00570c60  size of an arrow icon (LR2.MAP, Builder Common.cpp)
+    static const float LEFT_RIGHT_TIME; // 0x005326c0  0.3f, the sideways scroll time (LR2.MAP, PS2 .rodata)
     // Quaternion for a rotation of `deg` degrees about Y. DEAD-THIS on PC (never touches `this`,
     // but still __thiscall -- the OG emits `ret 8` for its two stack args).
     void CalculateRotationQuat(Quaternion &out, int deg);   // 0x004637f0

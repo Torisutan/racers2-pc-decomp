@@ -12,6 +12,9 @@
 #include "LegoNormalRacer.h"  // cLegoNormalRacer::m_car -- the taxi (racer +0x1f8)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "PoolConstants.h"   // this TU's pooled floats (0x00534750..0x0053477c) + g_zero52f2f0
+#include "SandyBonusGame.h"
+#include "BonusGamesCommon.h"
 
 // [inferred] the passenger's transform node (skeleton+0x58), reaching the four slots
 // PutThePassengerByTheStopSign needs.
@@ -226,7 +229,6 @@ void cSandyBonusGame::MakeThePassengerStandUpAgain()
 
 
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
-extern float g_250_53474c;   // 0x0053474c (= 250.0f, a ~15.8 unit radius squared)
 #include "EventList.h"   // cEventList::GetEventList (0x0047f990) -- the CANONICAL spelling
 #include "Maths.h"       // Vector -- the marker position is COPIED as a struct, see the note
 #include "LegoRacer.h"   // cLegoRacer::SetIgnoreControllerInputs (0x0044a550)
@@ -266,9 +268,6 @@ void cSandyBonusGame::StateDrivingWithPassenger(float dt)
 
 // The passenger pick-up wait consts (Sandy Bonus Game.cpp .rdata): the timer threshold @0x534750 (0.0f -- fires
 // on the first update), the NPC-text duration @0x534758 (7.5f), and the per-route NPC-text-type table @0x534760.
-extern float g_zero_534750;   // 0x00534750
-extern float g_7pt5_534758;      // 0x00534758
-extern int   g_sandyPickupNpcType[];   // 0x00534760
 
 // cSandyBonusGame::StatePickingUp(float dt)  (OG 0x00498b60, 273B; PS2 0x003165a0) -- the "collect the marooned
 // minifig" state. State 0 (waiting to reach the passenger): age the +0x1a4 timer by dt; once it passes the
@@ -311,7 +310,6 @@ void cSandyBonusGame::StatePickingUp(float dt)
     }
 }
 
-extern float g_4_53475c;   // 0x0053475c (4.0f)
 
 // cSandyBonusGame::StateDroppingOff(float dt)  (OG 0x00498c80, 296B; PS2 0x003166f0) -- the "deliver the
 // passenger" state, the twin of StatePickingUp but keyed on the drop-off event list @+0x1b0. State 0: age the
@@ -420,7 +418,6 @@ void cSandyBonusGame::PutThePassengerInTheTaxi()
 // This TU's OWN 3.0f, at 0x0053477c -- immediately before the cSandyBonusGame vtable at 0x00534780.
 // cScriptTrigger::Render uses the SAME VALUE from a DIFFERENT address (g_three_53325c @0x0053325c), so each
 // TU carries its own copy; naming it per-TU is what keeps the reloc pointing at the right one.
-extern float g_3_53477c;   // 0x0053477c = 3.0f  (marker height offset)
 
 // cSandyBonusGame::Render()  (OG 0x00499450, 0x8b, vtable slot 12; PS2 0x3171c0) -- while a passenger is
 // held (+0x204 is not the -1 sentinel), draw the overhead marker above them: take the passenger's world
@@ -578,12 +575,9 @@ void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
 // add dt back into f64, so the round clock does not run while the taxi is stopped. Arms 0 and 1 let it
 // run. That is the whole point of doing the subtract before the switch.
 
-extern const float g_bgCountdownTable[];      // 0x0054934c -- 30/25/20/15/13/11/9/7, descending
-extern float g_zero52f2f0;                    // 0x0052f2f0 (= 0.0f; shared pool constant)
 // 0x00534754 = 0.5f, READ FROM THE IMAGE (00 00 00 3f), not inferred. It is a NAMED object rather than
 // a literal by the t283 rule: the OG's `fcom` sits BELOW the member store (`fst [esi+0x1fc]` then
 // `fcom [0x00534754]`), which is where a named extern's load gets pinned; a literal's would hoist above.
-extern const float g_pt5_534754;  // 0x00534754 = 0.5f
 
 int cSandyBonusGame::StateActive(float dt)
 {
@@ -595,7 +589,7 @@ int cSandyBonusGame::StateActive(float dt)
     }
 
     f64 = f64 - dt;
-    if (f64 < g_bgCountdownTable[m_countdownIdx]) {
+    if (f64 < TimeGateValues[m_countdownIdx]) {
         soundRefEC->SetPitch(2.0f);
         soundRefEC->StartSound();
         ++m_countdownIdx;
@@ -812,7 +806,6 @@ extern "C" double atan2(double y, double x);   // intrinsic under /O2 -- compile
 // The old `3.141593f * g_half52f408` literal compiled to the SWAPPED pair (fld half; fmul PI) -- same bytes
 // under the masked relocs, wrong targets. VC6 emits `a * b` here as fld b; fmul a (measured: both orders checked), and a literal always goes second, so the PI the OG loads FIRST
 // must be a named object: this TU's own copy at 0x0053473c.
-extern const float g_pi_53473c;   // 0x0053473c (= 3.14159274f, this TU's .rdata)
 
 void cSandyBonusGame::UpdateMapHUDItems()
 {

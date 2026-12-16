@@ -200,7 +200,7 @@ float g_127_531934 = 127.0f;   // 0x00531934  (bits 0x42fe0000)  -- declared ext
 // externs (Splines, LegoMechRacer, Overlay, WeaponBloodhound, BuilderCommon) never had.
 // MAP-name TODO: 0x005326c0 / 0x005326c4 are the LEFT_RIGHT_TIME / UP_DOWN_TIME candidates by LR2.MAP
 // tree adjacency only -- adjacency is not an attestation, so the slots keep value+address names.
-float g_pt3_5326c0 = 0.30000001192092896f;   // 0x005326c0  (bits 0x3e99999a)
+// 0x005326c0 = cScrollingMenu::LEFT_RIGHT_TIME (confirmed global sibling, PS2 0x0038a470): defined in BuilderCommon.cpp.
 float g_pt4_5326c4 = 0.4000000059604645f;   // 0x005326c4  (bits 0x3ecccccd)
 float g_pt24_5326e4 = 0.23999999463558197f;   // 0x005326e4  (bits 0x3e75c28f)
 float g_4pt166_5326e0 = 4.1666669845581055f;   // 0x005326e0  (bits 0x40855556)

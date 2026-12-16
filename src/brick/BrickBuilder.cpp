@@ -540,9 +540,8 @@ int cBrickManager::GetCurrentBrickUniqueID()
 //   Offsets 0x544/0x545/0x546 are dims.x/dims.y/dims.z and 0x548/0x54c are gridSize/grid (include/BrickBuilder.h).
 // The GetMemoryHigh tag string this row passes to the allocator. ADDRESS-NAMED VIEW: the literal 0x0053e1a4
 // is in the golden bytes (`68 a4e15300`) and include/BrickBuilder.h attests its CONTENTS -- "Voxel array for
-// brick builder collision" -- which is also how that header anchors this whole TU. Declared as a file-scope
-// char array so the emitted operand is the address, exactly as the OG's `push 0x53e1a4`.
-extern char g_brickGridTag53e1a4[];   // 0x0053e1a4
+// brick builder collision" -- which is also how that header anchors this whole TU. Written as the string
+// literal the dev wrote (Rule 9: was an address-named extern view); reloc_target_check proves its VALUE.
 
 // DERIVED-BY-BYTES 2026-10-17 by the lock holder from the v1 golden's .bytes sidecar + the resolved
 // rel32 targets recorded in the golden comment, NOT recovered source. The imul ORDER is pinned by the
@@ -556,7 +555,7 @@ void cBrickManager::InitialiseGrid()
     // arguments BEFORE the GetMemorySys() call and reuses the multiply result, so the size is never re-read
     // from +0x548 and the sequence is one instruction short of the golden. Measured 88.4 -> 100.
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    grid = (unsigned char *)ms->GetMemoryHigh(gridSize, g_brickGridTag53e1a4);
+    grid = (unsigned char *)ms->GetMemoryHigh(gridSize, "Voxel array for brick builder collision");   // 0x0053e1a4
     ClearGrid();
 }
 
@@ -905,8 +904,6 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
 //   939: // than fabricated. THAT IS THE NAMED RESIDUAL.
 //   940: // [ADDRESS-NAMED, no rows: 0x00404f90, 0x00403fd0, 0x00401410 (eObjType), 0x004a3cd0.]
 // The five externs at file lines 942-946 survive COMPLETE (frag 874 / 3342091) -- restore them verbatim:
-extern char  g_brickHeapTag53e180[];  // 0x0053e180 -- the GetMemoryHigh tag
-extern char  g_brickLit53e178[];      // 0x0053e178
 // g_wheelModelNames is already declared in the tree as char[14][128] @0x0056d998; NOT redeclared here.
 // The 14 there independently cross-checks the literal 14 this function stores into the init block.
 /* TODO(0x00403060) -- no surviving body; golden target is NONE (floored REIMPLEMENTED) */

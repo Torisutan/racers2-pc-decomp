@@ -25,7 +25,6 @@ void *cRegisterBoulderSpitter::MakeGameObj(int version, void *initData)
 }
 #include "Renderer.h"        // cRenderer -- the +0x4d0 counter the spawn rate scales against
 #include "PoolConstants.h"   // g_five530930 (5.0f) -- the pooled constant the OG divides by
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // cBoulderSpitter::InitialiseObject()  (OG 0x0046f7d0, 0x6e bytes; PS2 0x36c600, vtable slot 4) -- unless the
 // object is flagged out (+0x8 bit 23), cache the rock model at +0xc0 and, when the renderer's +0x4d0 counter
@@ -84,7 +83,6 @@ void cBoulderSpitter::ShutDownObject()
 // encodes 0x00..0x7f; 0xc4 would become 0xffffffc4. The vein's note "6a imm8 when it fits a byte" is wrong
 // as written: the cut-off is the SIGNED byte range, which is why cSkyBox's 0x5c got `6a 5c` and both this
 // 0xc4 and cThePits' 0xb4 did not.**
-extern int cRegisterBoulderSpitter_vt;      // 0x00532c20 -- slots NOT read
 
 inline cRegisterBoulderSpitter::cRegisterBoulderSpitter()
     : cClassRegistration((char *)"cBoulderSpitter")

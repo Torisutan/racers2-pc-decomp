@@ -10,6 +10,7 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "PoolConstants.h"
 
 // Where the menus' icon object sits and how its camera looks at it.
 static const Vector IconObjectCentrePos(100.0f, -100.0f, 0.0f);       // 0x00570cc8
@@ -946,7 +947,6 @@ int cScrollingMenu::Update(float dt)
 // `fld [0x5326a0]` + `fstp [ecx+0x1a4]`, and a literal compiles to `mov dword ptr [ecx+0x1a4],imm`
 // instead (the 15g lever). The sibling at 0x00464c20 folds its FOV into a literal -- per-call-site
 // choices do not transfer (Rule 6).
-extern float  g_IconObjectCamFov;               // 0x005326a0  = 80.0f
 
 // cScrollingMenu::SetUpCamera()  (OG 0x00460fd0, 0x131; PS2 SetUpCamera__14cScrollingMenuFv @0x273740)
 //
@@ -1107,8 +1107,6 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
 // Declared TU-locally rather than in PoolConstants.h, following this file's own precedent for the
 // 0x00570cxx block: "nothing else in the tree reads them yet". DEFERRED: promote if a second
 // consumer appears.
-extern float g_pt115_5326a8;   // 0x005326a8  = 0.115f
-extern float g_pt03_5326ac;   // 0x005326ac  = 0.03f
 
 // 0x00462130 (0x19): fld [5326a8]; fsub [5326a4]; fdivr [52f2d0]; fstp [570cc0]
 // `fdivr m32` computes m32/st, so the dividend is the 1.0f and the divisor is the difference.
@@ -1126,19 +1124,11 @@ float gBuilderRecip_570c7c = g_one52f2d0 / g_pt03_5326ac;
 // the one this file already uses for this class -- raw byte-offset casts, sMenuItemInternal stays opaque.
 //
 // Pool scalars this band needs and the tree did not yet name. Value+address names only -- the MAP
-// candidates (LEFT_RIGHT_TIME / UP_DOWN_TIME) are tree-adjacency inference, so they stay TODO.
-extern float g_pt3_5326c0;      // 0x005326c0  (bits 0x3e99999a = 0.3f)  TODO MAP name
-extern float g_pt24_5326e4;     // 0x005326e4  (bits 0x3e75c28f = 0.24f) referenced ONLY by FindModelParams
-extern float g_4pt166_5326e0;   // 0x005326e0  (bits 0x40855556 = 4.1666665f) ditto
-extern float g_f55_5326ec;      // 0x005326ec  (bits 0x425c0000 = 55.0f)
-extern float g_f69_5326f0;      // 0x005326f0  (bits 0x428a0000 = 69.0f)
-extern float g_1over128_53166c; // 0x0053166c  (bits 0x3c000000 = 1/128)
-extern float g_pt19_5326bc;     // 0x005326bc  (bits 0x3e428f5c = 0.19f)
-extern float g_pt002_5326e8;    // 0x005326e8  (bits 0x3b03126f = 0.002f)
-extern float g_three52f440;     // 0x0052f440  (bits 0x40400000 = 3.0f)  already extern in 2 other TUs
-extern float gAnalogThreshLo;   // 0x0052fb14  (bits 0xbf000000 = -0.5f)  canonical extern: include/PoolConstants.h
+// candidates: 0x005326c0 is now the confirmed sibling cScrollingMenu::LEFT_RIGHT_TIME; UP_DOWN_TIME stays TODO.
+// The pool scalars are declared in PoolConstants.h.
 
 const sPoint cScrollingMenu::ARROW_SIZE(0.0537f, 0.1224f);   // 0x00570c60
+const float cScrollingMenu::LEFT_RIGHT_TIME = 0.3f;            // 0x005326c0
 
 // cScrollingMenu::MoveLeft()  (OG 0x00461410, 0x187 bytes; PS2 name attested MAP:6752, address block ABSENT)
 // -- scroll the carousel one step LEFT.
@@ -1197,8 +1187,8 @@ int cScrollingMenu::MoveLeft()
             }
             m_arrows[0]->SetTexturePage(m_arrowPage[1]);
             m_activeMove = 1;
-            m_moveTime = g_pt3_5326c0;
-            m_moveRate = 1.0f / g_pt3_5326c0;
+            m_moveTime = LEFT_RIGHT_TIME;
+            m_moveRate = 1.0f / LEFT_RIGHT_TIME;
             if (moved)
                 m_moveSpeed = 2.0f;
             else
@@ -1251,8 +1241,8 @@ int cScrollingMenu::MoveRight()
             }
             m_arrows[1]->SetTexturePage(m_arrowPage[1]);
             m_activeMove = 2;
-            m_moveTime = g_pt3_5326c0;
-            m_moveRate = 1.0f / g_pt3_5326c0;
+            m_moveTime = LEFT_RIGHT_TIME;
+            m_moveRate = 1.0f / LEFT_RIGHT_TIME;
             if (moved)
                 m_moveSpeed = 2.0f;
             else

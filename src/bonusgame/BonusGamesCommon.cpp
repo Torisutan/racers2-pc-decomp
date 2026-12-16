@@ -10,6 +10,8 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
+#include "PoolConstants.h"   // this TU's pooled floats (g_1_534558, g_pt5_53456c, g_10_534570, g_pt01_534564)
+#include "BonusGamesCommon.h"   // TimeGateValues + the intro-script name strings
 
 // Every bonus game manager is built from the same spawn record.
 static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
@@ -163,8 +165,7 @@ struct sBGPollBuf { char a; char b; short c; };                                 
 #include "ControlInterface.h"   // cControlInterface (ReadController 0x004b8250, PS2-attested)  // 0x004b8250
 // 0x0054a330 is ONE object; this TU's `cBGCtrlRead` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
-struct cControlInterface;
-extern cControlInterface *g_controlInterface;   // 0x0054a330
+// g_controlInterface (0x0054a330) is declared in GameControl.h (included above).
 #include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
                             // this TU's former `cBGGlobalObj549` view
 void Fn40a290(int a, int b);                                                      // 0x0040a290 [untracked]
@@ -368,8 +369,7 @@ int cBonusGameManager::StateEndPause(float dt)
 // 0x00534558 -- a float READ FROM MEMORY (`fld [0x534558]` / `fstp [esp]`) and passed as DoFade's time
 // argument. Contrast the -1.0f two calls later, which is pushed as the integer immediate 0xbf800000:
 // a float LITERAL becomes an immediate, so an fld-from-memory means a real named constant. Nothing in
-// the tree or the oracle attests it; address-named. TODO name it when a writer turns up.
-extern float g_1_534558;   // 0x00534558
+// the tree or the oracle attests it; address-named (g_1_534558, PoolConstants.h). TODO name it when a writer turns up.
 
 // Begin/Restart reach the sound system through cSoundInterface (slot 11 MasterPauseSounds, slot 20 vp20(int):
 // PS2 Restart vcalls +0x58 with 2) and the HUD through cHUDManager 0x00433050 (declared in Hud.h, placeholder
@@ -377,10 +377,7 @@ extern float g_1_534558;   // 0x00534558
 
 // The intro-script names Begin picks between, and the "-script" command-line override. Declared as extern
 // arrays (the GameControl.cpp precedent) so this TU pushes the OG's own .rdata addresses rather than
-// emitting duplicate literals.
-extern char s_bonusIntro1[];   // 0x00549488 "bonus_intro_1"
-extern char s_bonusIntro2[];   // 0x00549498 "bonus_intro_2"
-extern char s_scriptOpt[];     // 0x0053eafc "-script"
+// emitting duplicate literals. Declared in BonusGamesCommon.h.
 
 // The same two __cdecl command-line helpers src/gamecontrol/GameControl.cpp already names; re-declared
 // here because they are free functions with no shared header.
@@ -636,13 +633,13 @@ void cBonusGameManager::InitMapHUDItems()
 
 
 
-extern const float g_bgCountdownTable[];   // 0x0054934c -- 30/25/20/15/13/11/9/7, descending
-extern float g_pt5_53456c;        // 0x0053456c = 0.5f (INTEGER-copied into +0x6c)
+// TimeGateValues (LR2.MAP; 0x0054934c, 30/25/20/15/13/11/9/7 descending) is declared in BonusGamesCommon.h;
+// g_pt5_53456c (0x0053456c = 0.5f, INTEGER-copied into +0x6c) in PoolConstants.h.
 
 int cBonusGameManager::StateActive(float dt)
 {
     f64 = f64 - dt;
-    if (f64 < g_bgCountdownTable[m_countdownIdx]) {
+    if (f64 < TimeGateValues[m_countdownIdx]) {
         soundRefEC->SetPitch(2.0f);
         soundRefEC->StartSound();
         ++m_countdownIdx;
@@ -823,8 +820,7 @@ void cBonusGameManager::DropPickup()
 // `vel.y = 10.0f` as a literal compiles to one immediate store (`mov dword ptr [slot],41200000h`), but the
 // OG spends TWO instructions going through the FPU -- `fld [0x00534570]; fstp [esp+0x34]` -- which is the
 // tell for an extern whose value the compiler cannot see. It is the drop's vertical launch speed and,
-// reused in the `fmul`, the half-width of the horizontal random spread.
-extern float g_10_534570;   // 0x00534570 = 10.0f
+// reused in the `fmul`, the half-width of the horizontal random spread (g_10_534570, PoolConstants.h).
 
 #include "LegoNormalRacer.h"   // cLegoNormalRacer::m_car (+0x1f8) -- the player's car
 
@@ -1049,8 +1045,7 @@ void cBonusGameManager::GetMapDotPosition(sPoint &out, const Vector &pos)
 //
 // DIFFED AGAINST ITS BYTE-DONE TWIN UpdateCarriedHUDItems IN THIS FILE: that one also re-reads BOTH the
 // array base (+0x104) and the texture handle on EVERY iteration rather than hoisting them, and the OG
-// here does the same, so the member accesses stay inline.
-extern const float g_pt01_534564;   // 0x00534564 = 0.01f -- the gap between carried-icon slots
+// here does the same, so the member accesses stay inline. The slot gap is g_pt01_534564 (0.01f, PoolConstants.h).
 
 // ---------------------------------------------------------------------------------------------------
 // cBonusGameManager::LoadPickups()  (OG 0x00498120, 0xa9; PS2 LoadPickups__17cBonusGameManagerFv) --

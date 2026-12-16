@@ -51,7 +51,6 @@ void *cRegisterBonusPickup::MakeGameObj(int version, void *initData)
 // the oracle TU and the dst == recv assertion, not on the score.**
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
-extern int cRegisterBonusPickup_vt;     // 0x00534530 -- the registry's own vtable; NO SLOTS READ
 
 struct cRegisterBonusPickupReg : cClassRegistration {
     cRegisterBonusPickupReg();

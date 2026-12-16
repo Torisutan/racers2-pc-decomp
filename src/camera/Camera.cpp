@@ -25,7 +25,6 @@ void operator delete(void *p);                   // @0x004a41b0
 // SetViewport (45) from SetDimensions, DeleteViewport (47) from ~cCamera -- the PS2-attested cPS2Renderer
 // viewport API (the cCamSysMgr/cCamSysMgrAttach views were retired 2026-12-11).
 #include "Renderer.h"   // cRenderer (SetViewMatrix slot 14, SetProjectionMatrix slot 10) + gpRenderer 0x00549dfc
-extern cCamera   *gCurrentCamera;     // 0x00679ef0
 
 // cRenderObject::SetDistanceScalar(float,float) — STATIC on PS2 (the twin passes no `this`), so a free
 // function here; that is what emits the OG's bare `call` + `add esp,8`. [declared-only]

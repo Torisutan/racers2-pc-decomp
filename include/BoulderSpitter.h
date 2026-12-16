@@ -48,4 +48,7 @@ struct cRegisterBoulderSpitter : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x46fa80  new(0xc4) + cBoulderSpitter ctor
 };
 
+// The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
+extern int cRegisterBoulderSpitter_vt;      // 0x00532c20
+
 #endif // LR2_BOULDERSPITTER_H
