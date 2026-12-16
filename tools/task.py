@@ -349,9 +349,20 @@ def candidates(role, tu=None):
 
 
 def my_leases():
+    """This person's OPEN task leases. A submitted/abandoned task (closed.json written) keeps its file claims until
+    its edits reach the mirror -- that still blocks other edits to those files -- but it is no longer open work, so
+    it does not count toward LR2_TASK_CAP (otherwise every agent stalls after one card until the next publish)."""
     import coord
     me = coord.whoami()
-    return [r for r in coord.list_claims() if r['person'] == me and str(r.get('purpose', '')).startswith('task:')]
+    out = []
+    for r in coord.list_claims():
+        purpose = str(r.get('purpose', ''))
+        if r['person'] != me or not purpose.startswith('task:'):
+            continue
+        if os.path.exists(os.path.join(TASKS, purpose[5:], 'closed.json')):
+            continue
+        out.append(r)
+    return out
 
 
 # ---------------------------------------------------------------- commands
