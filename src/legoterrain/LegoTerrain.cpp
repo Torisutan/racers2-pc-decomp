@@ -76,7 +76,6 @@ void cLegoTerrain::ShutDownObject()
 // Corroboration independent of the codegen: MakeGameObj at +0x20 opens `push 0x4af0` (imm32 form; far
 // outside the sign-extended `6a imm8` range), the cLegoTerrain object size the header records -- itself
 // shared with cTerrain2, which is why the header disambiguates this factory by the derived ctor instead.
-extern int cRegisterLegoTerrain_vt;      // 0x00531a14 -- slots NOT read
 
 inline cRegisterLegoTerrain::cRegisterLegoTerrain()
     : cClassRegistration((char *)"cLegoTerrain")

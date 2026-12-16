@@ -10,6 +10,8 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"         // sInitSkeleton
+#include "PoolConstants.h"
+#include "StringConstants.h"
 
 // The berg skeleton's static init descriptor. PS2 .bss `BergInitSkel` (0x1f0) in Lego Berg Racer.cpp;
 // the PS2 twin passes it to the skeleton ctor exactly as PC does.
@@ -23,15 +25,12 @@ static sInitSkeleton BergInitSkel = sInitSkeleton(   // 0x0056cdb8
     "game data\\animation\\theberg\\theberg.bsb",
     "game data\\animation\\theberg\\theberg.skn");
 
-extern float g_one52f2d0;     // 0x0052f2d0 (= 1.0f; shared pool constant, see PoolConstants.h)
                               // g_zero52f2f0 (0x0052f2f0) comes in via LegoRacer.h
-extern float g_tenth52f3c8;   // 0x0052f3c8 (= 0.1f)   ModeRunning's footstep threshold
 
 // The shadow texture SetShadowable asks the renderer for, homed in src/data/StringConstants.cpp. This
 // file used to pass the truncated prefix "game data\\common\\effects"; the OG pushes 0x00542348 at
 // 0x0043e180, the full path to mini_shadow.tga (its only occurrence in the image), so bergs shadow onto a
 // file that does not exist as written. Repo-local name, like every pooled literal here.
-extern char g_miniShadow542348[]; // 0x00542348  "game data\common\effects\shadow\mini_shadow.tga"
 // ModeRunning's two run-scale multipliers are SOURCE LITERALS, not named externs: 3.0f pools to
 // g_three52f440 (0x0052f440) and 0.2f to g_fifth52f6e4 (0x0052f6e4). Writing them as the externs made VC6
 // commute both products and TAIL-MERGE the shared `fmul` -- see the note on ModeRunning below.
@@ -102,9 +101,7 @@ void cLegoBergRacer::ChangeBergMode(int mode)
         InitModeRunning();
 }
 
-extern float gAnalogScale;      // 0x005303d0 (= 1/127) raw stick unit -> normalized; already named in
                                 // include/PoolConstants.h, declared locally per this file's convention
-extern float g_negpt1_52f2f4;  // 0x0052f2f4 (= -0.1f)  the negative steering dead-zone edge
 
 // The base cLegoRacer::UpdateObject(float) 0x00448fc0 (ROWED, src/racer/LegoRacer.cpp) as a DIRECT
 // thiscall. A TU-local view rather than a member on the shared LegoRacer.h spine, per this file's

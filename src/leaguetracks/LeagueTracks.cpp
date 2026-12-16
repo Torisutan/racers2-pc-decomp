@@ -97,8 +97,6 @@ void cLeagueTracks::HighlightString(int index, int selected)
 // `mov eax,[0x52fb30]; push eax` -- a LOAD then a push -- where a literal compiles to `push 3ECCCCCDh`;
 // and it loads the row pitch with `fld [0x52fb2c]` BEFORE its addend. This is the same global-vs-literal
 // question 15i left open on 0x005326a0, and the push form is what makes it decidable here.
-extern float g_leagueRowScale;   // 0x0052fb30 = 0.4f
-extern float g_pt025_52fb2c;   // 0x0052fb2c = 0.025f
 
 // cLeagueTracks::SetTrackStrings()  (OG 0x00417010, 0x200; PS2 SetTrackStrings__13cLeagueTracksFv
 // @0x335580) -- fill the ten league-table rows: a track-name string id per row, the lap count formatted

@@ -85,7 +85,6 @@ void cLegoCheatDetector::Clear()
 // level name. Two unrelated callers passing different strings is the evidence that the general reading is
 // right; renaming it is a follow-up (it would retitle an extern in an already-gated TU).
 extern "C" int IsLevelNameOverridden(char *arg);   // 0x004b4a60
-extern char   *g_cheatCmdLineSwitch;               // 0x0053ecc8
 
 // cLegoCheatDetector::CheckForCheatsActivated()  (OG 0x00417790, 0x10e; PS2 0x00372500) -- match each cheat
 // code against the newest presses. A code is walked LAST record first, newest press first (the ring walks
@@ -268,8 +267,7 @@ void cLegoCheatDetector::Update(cSecondaryControls *ctrls)
 
 // The 16 cheat-code sequences, as a table of pointers @0x0053ec88 (0x40 bytes, ending 0x0053ecc8). Each
 // entry points at an array of sCheatButtonRec terminated by a record whose `button` is negative.
-// TU-LOCAL INVENTED NAME -- no oracle symbol for the table. DECLARED, never defined.
-extern const sCheatCodeRec *g_cheatCodes[];     // 0x0053ec88
+// = cLegoCheatDetector::m_pLegoCheatInits (LegoCheats.h; LR2.MAP name, 64 B).
 
 // cLegoCheatDetector::Initialise()  (OG 0x004175d0, 0x55 bytes, ends `c3` at 0x00417624 then eleven `90`
 // before Clear 0x00417630; PS2 0x00372210 size 0x64) -- seed the 16 cheat-code range slots, then clear
@@ -293,7 +291,7 @@ void cLegoCheatDetector::Initialise()
             m_ranges[i].start = 0;
             m_ranges[i].end = 0;
         } else {
-            const sCheatCodeRec *e = g_cheatCodes[i];
+            const sCheatCodeRec *e = m_pLegoCheatInits[i];
             m_ranges[i].start = e;
             for (; e->button >= 0; e++)
                 ;

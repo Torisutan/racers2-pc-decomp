@@ -77,17 +77,12 @@ struct sRngReseedView {
     int  f48;                // +0x48
 };
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
+#include "StringConstants.h"
 
-extern char DAT_0053e7d4;   // "Foyer" layer name  [inferred]
-extern char DAT_0053e7dc;   // "Explore" layer name  [inferred]
 
 // DestroyTrack helpers (declared-only; addresses masked): the CRT sprintf, the cRaceManager deferred-sound
 // unload (a no-`this` forward on PC), and the 4 track/battle/bonus/static layer-name strings.
 extern "C" int sprintf(char *buf, const char *fmt, ...);
-extern char s_TrackFmt[];   // 0x0053e838 "Track_%d"
-extern char s_Battle[];     // 0x0053e830 "Battle"
-extern char s_Bonus[];      // 0x0053e828 "Bonus"
-extern char s_Static[];     // 0x0053e844 "Static"
 
 // GetWorldName helpers (addresses masked as relocs). FUN_004b4a60 = "is a levelname override set?" (__cdecl,
 // returns int); FUN_004b4a80 = copy the override into a caller buffer (__cdecl). World-name string literals +
@@ -96,13 +91,6 @@ extern "C" char *strcpy(char *dst, const char *src);
 #pragma intrinsic(strcpy)
 extern "C" int  IsLevelNameOverridden(char *nameBuf);          // 0x004b4a60 (__cdecl)
 extern "C" void GetLevelNameOverride(char *nameBuf, char *dst, int n);  // 0x004b4a80 (__cdecl)
-extern char s_levelname[];  // 0x0053e78c  cmdline level-name buffer
-extern char s_world1[];     // 0x0053e784  "arctic"
-extern char s_world2[];     // 0x0053e77c
-extern char s_world3[];     // 0x0053e774
-extern char s_world4[];     // 0x0053e768  "carcraze"
-extern char s_world0[];     // 0x0053e760  "sandy" (default)
-extern char s_worldFmt[];   // 0x0053e740  "Game Data\\Saved Worlds\\%s.wrl" (measured: SPACES, not underscores)
 struct sGCWorldPath { char d[0x80]; sGCWorldPath(); };   // 128-byte path buffer (sDirectoryName), ctor 0x004a2360
 
 // cGameManager::GetWorldName(int)  (OG 0x00408910, 0xdf bytes; PS2 0x2b8880) -- build the save-file world path.
@@ -211,9 +199,9 @@ void cGameManager::DestroyFoyer()
     m_world->ShutdownGameObjects();
 
     if (m_foyerMgr->m_committed != 0)
-        m_world->RemoveLayerMask(String24(&DAT_0053e7dc));
+        m_world->RemoveLayerMask(String24(s_exploreLayer));
     else
-        m_world->RemoveLayerMask(String24(&DAT_0053e7d4));
+        m_world->RemoveLayerMask(String24(s_foyerLayer));
 }
 
 // cGameManager::DestroyInGameManagers()  (OG 0x004091e0, 0xea bytes; PS2 0x2b9360) -- shut down + delete the
@@ -808,9 +796,6 @@ void cGameManager::DestroyCameras()
 // Not declared anywhere else in the tree; address-named.
 // g_loadingScreens5544cc: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
-extern char s_foyerLayer[];       // 0x0053e7d4 "Foyer"
-extern char s_exploreLayer[];     // 0x0053e7dc "Explore"
-extern char s_hudManagerName[];   // 0x0053e7c8 "HUD Manager"
 
 // sInitHUDManager -- the descriptor cHUDManager's ctor takes. NESTED, not flat, and the OG proves it:
 // it builds one local, copies only the 0x34 NAMES BLOCK into a second (`rep movsd ecx=0xd` starting at
@@ -911,10 +896,6 @@ void cGameManager::LoadFoyer()
 // is quoted from another compiland's model, and no offset below is unattested by THIS body. ---------
 #include "Object.h"                 // sInitCObject (ctl +0x00 / name +0x04 / owner +0x1c) + cObject
 
-extern char s_raceManagerName[];     // 0x0053e84c "Race Manager"
-extern char s_aiSupervisorBonus[];   // 0x0053e814 "AI Supervisor Bonus"
-extern char s_aiSupervisorFmt[];     // 0x0053e7fc "AI Supervisor Track %d"
-extern char s_cpSupervisorFmt[];     // 0x0053e7e4 "CP Supervisor Track %d"
 
 struct cLayerMask;   // pointer-only 3rd parameter of the named-object lookup below
 extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0

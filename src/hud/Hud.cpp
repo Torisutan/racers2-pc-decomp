@@ -346,7 +346,6 @@ int cHUD::GetSTNDTHTextID(int place)
 
 void operator delete(void* p);                  // 0x004a41b0
 
-extern int cHUD_vtable;                          // 0x00530788 (cHUD::__vt); reloc-masked in the match
 
 // cHUD::~cHUD()  (real destructor, OG 0x0042e060, 0xa bytes) — reset vptr to cHUD's vtable, tail-call the
 // core-object base dtor. #pragma auto_inline(off) keeps it out-of-line so the ??_G thunk below emits a real
@@ -360,7 +359,6 @@ cHUD::~cHUD()   // 30.11.2026: real dtor -- compiler-emitted vptr restore + base
 // cHUDManager::~cHUDManager()  (OG 0x00432eb0, 0x0b bytes) — restore the vtable (0x00530940) @+0 then
 // tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G thunk
 // emits a real masked-reloc CALL.
-extern int cHUDManager_vtable;                  // 0x00530940 (cHUDManager::__vt)
 #pragma auto_inline(off)
 cHUDManager::~cHUDManager()   // 30.11.2026: real dtor (see ~cHUD)
 {
@@ -663,7 +661,6 @@ void cHUD::UpdateBonusTimer()
 
 // The static scratch buffer the lap counter is formatted into (OG 0x0056bd24). Not a stack local: the OG
 // writes through a pointer initialised straight from this address.
-extern char g_hudLapText[16];   // 0x0056bd24
 
 // cHUD::UpdateLap()  (OG 0x004309c0, 0x10c bytes; PS2 UpdateLap__4cHUDFv 0x33aec0)
 // -- rebuild the lap-counter text and return the current lap. Normally "cur/total"; in the record-attack
@@ -731,8 +728,6 @@ int cHUD::UpdateLap()
 }
 
 // The "new record" banner's on-screen dwell time (OG float @0x0053075c).
-extern float g_3pt82999992_53075c;   // 0x0053075c
-extern float g_zero52f2f0;         // 0x0052f2f0 (= 0.0f; shared pool constant)
 
 // cHUD::UpdateRecordLapDisplay(float)  (OG 0x00430bf0, 0x125 bytes; PS2 0x33b1d0)
 // -- only active in the record-attack sub-state (gpRaceData+8 == 5, the same test SetRecordText uses).
@@ -785,7 +780,6 @@ void cHUD::UpdateRecordLapDisplay(float dt)
 }
 
 extern "C" double sqrt(double x);   // CRT
-extern float g_2pt2374146_530730;   // 0x00530730  velocity-magnitude -> displayed-speed scale
 #include "MobilePhysics.h"   // cMobilePhysics::DeltaTime
 
 // The 0x14-byte texture block a speedo digit overlay carries at +0x30. It MUST be a single POD type: the

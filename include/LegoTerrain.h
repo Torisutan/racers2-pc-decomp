@@ -50,4 +50,7 @@ struct cRegisterLegoTerrain : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterLegoTerrain;   // 0x00542ee0  (Lego Terrain.cpp)
 
+// Compiler-emitted vtable: address claim only (reloc_target_check).
+extern int cRegisterLegoTerrain_vt;      // 0x00531a14 -- slots NOT read
+
 #endif // LR2_LEGOTERRAIN_H

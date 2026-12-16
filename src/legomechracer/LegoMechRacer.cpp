@@ -34,6 +34,7 @@ cLegoMechRacer::cLegoMechRacer(sInitLegoRacer *init)
 }
 
 #include "Maths.h"   // Quaternion -- SetDefaultMode copies the racer orientation into a frame local
+#include "PoolConstants.h"
 
 
 // cLegoMechRacer::SetDefaultMode()  (OG 0x004463b0, 0x57 bytes, ends 0x00446406 then nine `90`;
@@ -80,8 +81,6 @@ void cLegoMechRacer::ChangeMechMode(int mode)
 
 // The two pool constants ModeStanding compares against, plus its decay rate. All are reached by `fld`/`fcomp`
 // against MEMORY rather than an immediate, which is what says the source names extern const floats.
-extern float g_zero52f2f0;             // 0x0052f2f0 (= 0.0f, shared pool constant)
-extern float g_one52f2d0;              // 0x0052f2d0 (= 1.0f, shared pool constant)
 
 // cLegoMechRacer::ModeStanding(float)  (OG 0x00446420, 0x9f bytes, ends 0x004464be; PS2 0x00330340, 0xd4)
 // -- the per-frame standing state. If the control edge asks (bit 8 of the first dword of GetControlData(0)),

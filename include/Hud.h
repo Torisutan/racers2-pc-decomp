@@ -314,4 +314,10 @@ typedef char _chk_cHUD_arrow[(offsetof(cHUD, m_arrow) == 0x1a0) ? 1 : -1];
 typedef char _chk_cHUD_size[(sizeof(cHUD) == 0x208) ? 1 : -1];
 typedef char _chk_cHUDManager_pos[(offsetof(cHUDManager, hudPositions) == 0x64) ? 1 : -1];
 
+// Compiler-emitted vtables: address claims only (reloc_target_check).
+extern int cHUD_vtable;                          // 0x00530788 (cHUD::__vt); reloc-masked in the match
+extern int cHUDManager_vtable;                  // 0x00530940 (cHUDManager::__vt)
+
+extern char g_hudLapText[16];   // 0x0056bd24
+
 #endif // LR2_HUD_H

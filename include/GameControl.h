@@ -276,4 +276,13 @@ typedef char _chk_cGameManager_size[(sizeof(cGameManager) == 0x9be0) ? 1 : -1]; 
 // Metric-neutral: same type and linkage, so identical mangling.
 extern cGameManager gTheGameManager;   // 0x005543f8  [OBJECT, not a pointer]
 
+// String literals this compiland names objects/layers with (.rdata; names [inferred]).
+extern char s_hudManagerName[];   // 0x0053e7c8 "HUD Manager"
+extern char s_foyerLayer[];       // 0x0053e7d4 "Foyer"
+extern char s_exploreLayer[];     // 0x0053e7dc "Explore"
+extern char s_raceManagerName[];     // 0x0053e84c "Race Manager"
+extern char s_aiSupervisorBonus[];   // 0x0053e814 "AI Supervisor Bonus"
+extern char s_aiSupervisorFmt[];     // 0x0053e7fc "AI Supervisor Track %d"
+extern char s_cpSupervisorFmt[];     // 0x0053e7e4 "CP Supervisor Track %d"
+
 #endif // LR2_GAMECONTROL_H
