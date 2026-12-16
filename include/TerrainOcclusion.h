@@ -1,5 +1,5 @@
 // Terrain Oclusion.cpp — cOcclusionDeterminer (per-world terrain visibility/occlusion determiner; a singleton
-// pointed to by pOcclusionDeter @0x0067bafc). PS2 oracle: Terrain Oclusion.cpp / cOcclusionDeterminer (LR2.MAP),
+// pointed to by cOcclusionDeterminer::pOcclusionDeter @0x0067bafc). PS2 oracle: Terrain Oclusion.cpp / cOcclusionDeterminer (LR2.MAP),
 // ctor __ct__20cOcclusionDeterminerFPcR9cTerrain2ii, dtor __dt__20cOcclusionDeterminerFv. Non-polymorphic (the
 // dtor restores no vtable). Owned + torn down by cTerrain2::ShutDownObject (Teardown-then-delete @0x4c900e).
 
@@ -86,8 +86,10 @@ struct cOcclusionDeterminer {
     void RelinkMobile(void *renderInfo, float radius, void *pos);   // 0x004d40a0
                                                                     // <- cObject::LinkToOcclusion AND
                                                                     //    cGeneralMobile::RelinkToOcclusion
-};
 
-extern cOcclusionDeterminer *pOcclusionDeter;   // *(cOcclusionDeterminer**)0x0067bafc — the singleton
+    // The singleton. A STATIC MEMBER, not a free global: LR2.MAP lists
+    // `003A2CC8 00000004 .sbss cOcclusionDeterminer::pOcclusionDeter (Terrain Oclusion.cpp)`.
+    static cOcclusionDeterminer *pOcclusionDeter;   // 0x0067bafc
+};
 
 #endif // LR2_TERRAINOCCLUSION_H

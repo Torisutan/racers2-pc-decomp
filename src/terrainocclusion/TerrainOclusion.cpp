@@ -21,6 +21,9 @@
 
 extern void operator delete(void *p);   // 0x004a41b0
 
+// The static singleton pointer (LR2.MAP .sbss, this compiland); the dtor below clears it.
+cOcclusionDeterminer *cOcclusionDeterminer::pOcclusionDeter;   // 0x0067bafc
+
 // cOcclusionDeterminer::~cOcclusionDeterminer()  (OG 0x004d34d0, 0xbc; PS2 __dt__20cOcclusionDeterminerFv) --
 // tear down + free the render group (+0x1a0), return every live grid buffer (+0x68 array, [count-1..0]) plus the
 // two unconditional buffers (+0xb8/+0xac) and two conditional buffers (+0x100/+0xf8) to the memory system, then

@@ -13,7 +13,6 @@
 
 // forward declarations: only the pointer's storage is defined here, so an incomplete type suffices
 struct cCamera;
-struct cOcclusionDeterminer;
 struct cSoundInterface;
 struct cTriggerManager;
 struct header;
@@ -33,4 +32,5 @@ cTriggerManager *g_triggerManager = 0;   // 0x00572d08   (declared include\Scrip
 header *gpCurr = 0;   // 0x00578c98   (declared include\MemorySystem.h:30)
 header *gpHeaders = 0;   // 0x00578c5c   (declared include\MemorySystem.h:29)
 header *gpHighHeaders = 0;   // 0x00578c58   (declared include\MemorySystem.h:28)
-cOcclusionDeterminer *pOcclusionDeter = 0;   // 0x0067bafc   (declared include\TerrainOcclusion.h:35)
+// 0x0067bafc is NOT defined here: it is the static member cOcclusionDeterminer::pOcclusionDeter, defined in
+// its LR2.MAP compiland (src/terrainocclusion/TerrainOclusion.cpp).

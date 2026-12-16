@@ -19,7 +19,7 @@ int cObject::IsVisible()
     if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(
             &m_renderObject->m_position, m_occlRadius))
         return 0;
-    cOcclusionDeterminer *occlusion = pOcclusionDeter;
+    cOcclusionDeterminer *occlusion = cOcclusionDeterminer::pOcclusionDeter;
     if (occlusion) {
         RelinkToOcclusion(occlusion);
         int table = (signed char)m_occlState;

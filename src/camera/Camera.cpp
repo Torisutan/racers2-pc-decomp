@@ -19,7 +19,7 @@ void operator delete(void *p);                   // @0x004a41b0
 #include "Maths.h"    // Vector / Matrix / Quaternion — needed this high up for cCamera::Use's locals and
 #include "MathsConstants.h"
                       // for the renderer vtable view's SetViewTransform signature below
-#include "TerrainOcclusion.h"  // pOcclusionDeter @0x0067bafc + SetViewpoint (cCamera::Use retargets it)
+#include "TerrainOcclusion.h"  // cOcclusionDeterminer::pOcclusionDeter @0x0067bafc + SetViewpoint (cCamera::Use retargets it)
 
 // The camera's viewport lives in the renderer (gpRenderer): CreateViewport (slot 44) at InitialiseObject,
 // SetViewport (45) from SetDimensions, DeleteViewport (47) from ~cCamera -- the PS2-attested cPS2Renderer
@@ -55,8 +55,8 @@ void cCamera::Use()
         fov = m_altFov;
     gpRenderer->SetProjectionMatrix(fov, m_proj1d0, m_proj1d4, m_viewDist, _unk1ac, m_projMode);   // slot 10
     if (m_affectsWorld != 0) {
-        if (pOcclusionDeter != 0)
-            pOcclusionDeter->SetViewpoint(*this);
+        if (cOcclusionDeterminer::pOcclusionDeter != 0)
+            cOcclusionDeterminer::pOcclusionDeter->SetViewpoint(*this);
         float s;
         if (m_projMode == 1)
             s = 90.0f;
