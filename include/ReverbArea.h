@@ -79,6 +79,7 @@ struct cReverbAreaManager : cObject {
     // flags), which is what the oracle name says and what `SetReverbParams` did not.
     void SetDefaultsAndInitialise(int a, float b, float c);   // 0x0043d7b0 (PS2 0x00356610)
     void ListenerHasCutToNewPosition();   // 0x0043dc30 (PS2 0x356e10)
+    cReverbAreaManager(sInitCObject *init);   // 0x0043d720 (PS2 0x356500)
     void Reset();                         // 0x0043d750 (PS2 0x3565b0)
     int  IsOutsideAllAreas(void *cam);    // 0x0043d830 (PS2 0x3566c0)
     void EnterPauseMode();                // 0x0043dba0 (PS2 0x356c10)

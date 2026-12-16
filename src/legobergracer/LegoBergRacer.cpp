@@ -474,3 +474,7 @@ void cLegoBergRacer::ShutDownObject()
     ShutdownFootsteps();
     delete m_skeleton;
 }
+
+void cLegoBergRacer::HitRacerWithWeapon(int weapon, float strength, void *source)
+{
+}

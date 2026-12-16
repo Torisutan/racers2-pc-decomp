@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-16 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **27.1 %** of game code bytes `########......................`  
-Byte-identical: **61.0 %** of game functions `##################............`
+Byte-identical: **61.1 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,401 (61.0 %) | 286,367 (27.1 %) |
+| Byte-identical with the original | 4,405 (61.1 %) | 286,692 (27.1 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 606 | 304,627 |
-| Not yet written | 2,118 | 443,947 |
+| Written, not yet byte-identical | 604 | 304,351 |
+| Not yet written | 2,116 | 443,898 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -159,7 +159,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
 | `src/laser/Laser.cpp` | 16/17 | 77.3 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
-| `src/legobergracer/LegoBergRacer.cpp` | 31/31 | 100.0 % |
+| `src/legobergracer/LegoBergRacer.cpp` | 32/32 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 28/28 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
@@ -233,7 +233,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/Rendering.cpp` | 84/110 | 41.9 % |
 | `src/render/VertexBuffers.cpp` | 16/19 | 65.7 % |
 | `src/renderobject/RenderObject.cpp` | 12/12 | 100.0 % |
-| `src/reverb/cReverbArea.cpp` | 27/29 | 81.8 % |
+| `src/reverb/cReverbArea.cpp` | 28/30 | 82.3 % |
 | `src/scfileread/scFileRead.cpp` | 7/8 | 85.1 % |
 | `src/scfilewrite/scFileWrite.cpp` | 6/6 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 5/7 | 27.9 % |
@@ -242,11 +242,11 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/secondaries/Secondaries.cpp` | 53/71 | 18.1 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 8/8 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 6/6 | 100.0 % |
-| `src/selectcar/SelectCar.cpp` | 40/42 | 88.0 % |
+| `src/selectcar/SelectCar.cpp` | 41/42 | 91.4 % |
 | `src/selectracer/SelectRacer.cpp` | 47/47 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 7/9 | 31.9 % |
-| `src/skeleton/Bone.cpp` | 3/4 | 67.0 % |
+| `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
 | `src/skeleton/Skeleton.cpp` | 17/17 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 18/18 | 100.0 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |

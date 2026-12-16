@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:ReverbArea.h", "haiku-4", "task:match-cReverbArea-1216162715-haiku4", "2026-12-16T15:27:30", "2026-12-16T18:27:30"]
+["src/legobergracer/LegoBergRacer.cpp", "haiku-1", "task:match-LegoBergRacer-1216162642-haiku1", "2026-12-16T15:26:43", "2026-12-16T18:26:43"]
+["src/reverb/cReverbArea.cpp", "haiku-4", "task:match-cReverbArea-1216162715-haiku4", "2026-12-16T15:27:15", "2026-12-16T18:27:15"]
+["src/weapons/WeaponShockwave.cpp", "haiku-2", "task:match-WeaponShockwave-1216162650-haiku2", "2026-12-16T15:26:50", "2026-12-16T18:26:50"]

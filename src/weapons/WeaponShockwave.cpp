@@ -396,6 +396,15 @@ void cWeaponShockwave::Render()
     m_particles.Render(pos);
 }
 
+// cShockwaveParticles::Render(Vector&)  (OG 0x0048b2e0, 0x44 bytes; PS2 Render__19cShockwaveParticlesFR6Vector
+// @0x002e7610) -- keep the position it is handed, look up its Z order and queue the particle set as one batch.
+void cShockwaveParticles::Render(Vector &pos)
+{
+    m_position = pos;
+    int z = gpRenderer->GetZOrder(&m_position);
+    gpRenderer->device->DrawBatch(4, 0, this, z);
+}
+
 // cWeaponShockwave::CalculateRingColour(float)  (OG 0x0048ada0, 0x77 bytes; PS2 0x002e6e10) -- the ring's
 // brightness for its radius: black outside 5..80, full at 20, linear on both sides.
 float cWeaponShockwave::CalculateRingColour(float radius)

@@ -130,6 +130,14 @@ void cReverbAreaManager::ListenerHasCutToNewPosition()
     m_listenerCut = 1;
 }
 
+// cReverbAreaManager::cReverbAreaManager(sInitCObject*)  (OG 0x0043d720, 0x2e bytes; PS2 0x356500) -- the
+// cObject base ctor (tag 0x0d, no atomics), the manager's own vptr, then Reset().
+cReverbAreaManager::cReverbAreaManager(sInitCObject *init)
+    : cObject(13, init, 0)
+{
+    Reset();
+}
+
 // cReverbAreaManager::Reset()  (OG 0x0043d750, 0x52 bytes; PS2 0x3565b0) -- reset the manager to no-area/default
 // reverb: clear the active flag(+0x58) and blend accumulators(+0x7c/+0x80), seed the target reverb(+0x84) from the
 // default value, clear both camera slots(+0xac) and their area records(+0x8c), then re-arm (+0x88=default, +0xb4=1
