@@ -1,7 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Overlay.h", "lead", null, "2026-12-16T09:06:26", "2026-12-16T11:36:26"]
-["hdr:PoolConstants.h", "lead", null, "2026-12-16T09:00:55", "2026-12-16T11:30:55"]
-["src/data/PoolConstants.cpp", "lead", null, "2026-12-16T09:00:17", "2026-12-16T11:30:17"]
-["src/events2/ScriptedEvents.cpp", "lead", null, "2026-12-16T09:04:53", "2026-12-16T11:34:53"]
-["src/npctext/NPCText.cpp", "lead", null, "2026-12-16T09:05:45", "2026-12-16T11:35:45"]
-["src/textbox/TextBox.cpp", "lead", null, "2026-12-16T09:04:49", "2026-12-16T11:34:49"]
