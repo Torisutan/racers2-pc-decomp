@@ -6,7 +6,9 @@
 // slots 0..3 are null and stay unnamed. PC users: cLegoSkeleton::SetFeedback (9/11/12, and 14/21 via
 // cLegoRacerFeedback), cLegoRacer::ShutDownObject (17/6).
 struct cInputDevice {
-    virtual void vslot0(); virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
+    virtual int  ReadState(int unused);                          // slot 0 [inferred]: cInputManager::Poll
+                                                                 //   (0x004af170) calls it with 1 on every enabled device
+    virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
     virtual int  GetButtonsNum() const;                          // slot 4
     virtual int  GetAxesNum() const;                             // slot 5
     virtual void SwitchForceFeedBack(int on);                    // slot 6

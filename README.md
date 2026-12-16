@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **21.5 %** of game code bytes `######........................`  
-Byte-identical: **54.6 %** of game functions `################..............`
+Byte-identical: **21.7 %** of game code bytes `######........................`  
+Byte-identical: **54.7 %** of game functions `################..............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 3,939 (54.6 %) | 227,158 (21.5 %) |
+| Byte-identical with the original | 3,943 (54.7 %) | 228,821 (21.7 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
 | Written, not yet byte-identical | 626 | 309,455 |
-| Not yet written | 2,556 | 497,586 |
+| Not yet written | 2,552 | 495,923 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -113,7 +113,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 15/16 | 60.5 % |
 | `src/dinput/DInput.cpp` | 18/20 | 75.6 % |
-| `src/dinput/DInputController.cpp` | 4/4 | 100.0 % |
+| `src/dinput/DInputController.cpp` | 5/5 | 100.0 % |
 | `src/dinput/DInputFormat.cpp` | 3/9 | 0.7 % |
 | `src/dinput/ForceEffect.cpp` | 7/8 | 89.1 % |
 | `src/effects/CarSmoke.cpp` | 6/6 | 100.0 % |
@@ -224,7 +224,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/render/Renderer.cpp` | 12/24 | 29.2 % |
-| `src/render/Rendering.cpp` | 81/107 | 35.7 % |
+| `src/render/Rendering.cpp` | 84/110 | 41.9 % |
 | `src/render/VertexBuffers.cpp` | 16/19 | 65.7 % |
 | `src/renderobject/RenderObject.cpp` | 9/10 | 82.1 % |
 | `src/reverb/cReverbArea.cpp` | 27/29 | 81.8 % |

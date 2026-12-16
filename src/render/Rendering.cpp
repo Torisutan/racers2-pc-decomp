@@ -55,6 +55,7 @@
 #include <windows.h>
 #include <d3d8.h>
 #include <string.h>
+#include <math.h>
 #include "Texture.h"   // cPS2Texture -- the element type of the renderer's 800-entry texture array
 
 #include "PS2Renderer.h"
@@ -70,6 +71,9 @@ typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
 #define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cPS2Renderer, m) == (off)) ? 1 : -1]
 RND_AT(activeWorld, 0x57c);   RND_AT(storedWorld, 0x73c);   RND_AT(worldPending, 0x788);
+RND_AT(adapterInfo, 0x864);   RND_AT(adapterCount, 0x38d4);
+RND_AT(nearClipDistance, 0x77c); RND_AT(projectedPixelScale, 0x784);
+RND_AT(projection, 0x5fc);    RND_AT(viewportMatrix, 0x63c); RND_AT(viewportMin, 0x78c); RND_AT(viewportHalfSize, 0x7a4);
 RND_AT(pD3D, 0x7ac);          RND_AT(field_7ec, 0x7ec);     RND_AT(field_7f0, 0x7f0);
 RND_AT(field_810, 0x810);     RND_AT(pCurObject, 0x820);    RND_AT(resourcePool, 0x38d8);
 RND_AT(stageTexPool, 0x22cd8); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
@@ -165,6 +169,92 @@ void cPS2Renderer::FlushRenderStates()
         ResetTextureStages();
         SetRenderPipeline(eRenderPipeline(0));
     }
+}
+
+// [inferred] Cotangent of a half view angle; both projection scales go through it.
+inline float Cot(float angle)
+{
+    float c = (float)cos(angle);
+    float s = (float)sin(angle);
+    return c / s;
+}
+
+// cPS2Renderer::SetProjectionMatrix(float, float, float, float, float, int)  (0x004de2e0, slot 10; PS2 0x00225cb0).
+// cCamera::Use passes (fov or altFov, two view angles, near, far, projection mode). Mode 0 is the flat projection:
+// `scale` sizes both axes and depth is squeezed to 0.0001. field_80c flips the x axis and with it the cull side.
+void cPS2Renderer::SetProjectionMatrix(float scale, float fovX, float fovY, float nearClip, float farClip,
+                                       int perspective)
+{
+    fmemset(&projection, 0, sizeof(projection));
+    nearClipDistance = nearClip;
+    farClipDistance = farClip;
+
+    if (perspective) {
+        float depth = farClip / (farClip - nearClip);
+        projection._11 = Cot(fovX * 0.5f);
+        projection._22 = Cot(fovY * 0.5f);
+        projection._33 = depth;
+        projection._34 = 1.0f;
+        projection._43 = -(depth * nearClip);
+    } else {
+        float aspect = g_screenSize->aspect;
+        projection._11 = aspect * scale;
+        projection._22 = scale;
+        projection._33 = 0.0001f;
+        projection._44 = 1.0f;
+    }
+
+    SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+    projectedPixelScale = projection._11 * (400.0f * ((float)(unsigned int)g_screenSize->w / 640.0f));
+    if (field_80c == 1)
+        projection._11 *= -1.0f;
+    pDevice->SetTransform(D3DTS_PROJECTION, &projection);
+}
+
+// 0x004ad2c0 [inferred; PC-only, no PS2 symbol]. Fill adapterInfo with the display adapters whose HAL device has
+// every capability the renderer needs; Initialise picks one of them.
+int cPS2Renderer::EnumerateAdapters()
+{
+    D3DCAPS8 caps;
+    D3DADAPTER_IDENTIFIER8 identifier;
+    int adapters = pD3D->GetAdapterCount();
+
+    adapterCount = 0;
+    for (int i = 0; i < adapters; i++) {
+        fmemset(&caps, 0, sizeof(caps));
+        fmemset(&identifier, 0, sizeof(identifier));
+        g_hr = pD3D->GetDeviceCaps(i, D3DDEVTYPE_HAL, &caps);
+        if (g_hr == 0) {
+            g_hr = pD3D->GetAdapterIdentifier(i, D3DENUM_NO_WHQL_LEVEL, &identifier);
+            if (g_hr == 0) {
+                sPCAdapterInfo *info = &adapterInfo[adapterCount];
+                const DWORD shade = D3DPSHADECAPS_COLORGOURAUDRGB | D3DPSHADECAPS_ALPHAGOURAUDBLEND;
+                const DWORD ops = D3DTEXOPCAPS_SELECTARG2 | D3DTEXOPCAPS_ADD;
+                const DWORD cull = D3DPMISCCAPS_CULLNONE | D3DPMISCCAPS_CULLCW | D3DPMISCCAPS_CULLCCW;
+                const DWORD compare = D3DPCMPCAPS_LESSEQUAL | D3DPCMPCAPS_ALWAYS;
+                const DWORD srcBlend = D3DPBLENDCAPS_ZERO | D3DPBLENDCAPS_ONE | D3DPBLENDCAPS_SRCALPHA;
+                const DWORD destBlend = D3DPBLENDCAPS_ZERO | D3DPBLENDCAPS_ONE | D3DPBLENDCAPS_SRCCOLOR |
+                                        D3DPBLENDCAPS_INVSRCCOLOR | D3DPBLENDCAPS_INVSRCALPHA;
+                const DWORD texture = D3DPTEXTURECAPS_PERSPECTIVE | D3DPTEXTURECAPS_ALPHA | D3DPTEXTURECAPS_MIPMAP;
+                const DWORD address = D3DPTADDRESSCAPS_WRAP | D3DPTADDRESSCAPS_CLAMP;
+
+                if (adapterCount < 10 && caps.DeviceType == D3DDEVTYPE_HAL &&
+                    (caps.DevCaps & D3DDEVCAPS_HWRASTERIZATION) && (caps.DevCaps & D3DDEVCAPS_DRAWPRIMTLVERTEX) &&
+                    (caps.ShadeCaps & shade) == shade && (caps.TextureOpCaps & ops) == ops &&
+                    (caps.PrimitiveMiscCaps & cull) == cull && (caps.ZCmpCaps & compare) == compare &&
+                    (caps.AlphaCmpCaps & compare) == compare && (caps.SrcBlendCaps & srcBlend) == srcBlend &&
+                    (caps.DestBlendCaps & destBlend) == destBlend && (caps.TextureCaps & texture) == texture &&
+                    (caps.TextureAddressCaps & address) == address) {
+                    info->adapter = i;
+                    info->caps = caps;
+                    strcpy(info->driver, identifier.Driver);
+                    strcpy(info->description, identifier.Description);
+                    adapterCount++;
+                }
+            }
+        }
+    }
+    return 1;
 }
 
 // FUN_004dc210 [inferred -- PC-only DX8 caps query, no PS2 twin] -- ask Direct3D whether `fmt` is a
@@ -319,6 +409,29 @@ void cPS2Renderer::SetViewport(unsigned int viewport, cRect r)
     rec->vp.Height = r.h;
     rec->vp.MinZ = 0.0f;
     rec->vp.MaxZ = 1.0f;
+}
+
+// 0x004ae480 [inferred; PC-only, no PS2 symbol]. SetViewport (slot 46) and SetRenderTarget (slot 60) call it with
+// the rectangle the device just got: keep that in pixels and rebuild the clip-space -> pixel matrix, the last
+// factor of CalculateMatrices (0x004abf00). X/Y/Width/Height are converted as signed ints.
+void cPS2Renderer::ApplyViewport(D3DVIEWPORT8 *vp)
+{
+    viewportMin.x = (float)(int)vp->X;
+    viewportMin.y = (float)(int)vp->Y;
+    viewportSize.x = (float)(int)vp->Width;
+    viewportSize.y = (float)(int)vp->Height;
+    viewportHalfSize = viewportSize;
+    viewportHalfSize *= 0.5f;
+    viewportMax.x = viewportMin.x + viewportSize.x;
+    viewportMax.y = viewportMin.y + viewportSize.y;
+
+    fmemset(&viewportMatrix, 0, sizeof(viewportMatrix));
+    viewportMatrix._11 = viewportHalfSize.x;
+    viewportMatrix._22 = -viewportHalfSize.y;
+    viewportMatrix._33 = 1.0f;
+    viewportMatrix._44 = 1.0f;
+    viewportMatrix._41 = viewportMin.x + viewportHalfSize.x;
+    viewportMatrix._42 = viewportMin.y + viewportHalfSize.y;
 }
 
 // cPS2Renderer::DeleteViewport(unsigned int)  (OG 0x004ae5a0, vtable slot 47; PS2 0x00227090) -- free viewport
@@ -1155,7 +1268,6 @@ struct sInitQueueEntry {
 // in other .objs, so every call below is a masked reloc. The member NAMES are the Ghidra
 // placeholders -- nothing is invented -- and each role comment is read off THIS call site only.
 struct cRendererInitThunks {
-    int  FUN_004ad2c0();                                   // [inferred] adapter/backend probe; 0 = abort
     int  FUN_004ada60(int *w, int *h, int *bpp, int *hz);  // [inferred] select an adapter mode for the
                                                            //   requested (w,h,bpp,hz) and write
                                                            //   this+0x7f8 / +0x7fc / +0x804 / +0x800;
@@ -1307,7 +1419,7 @@ int cPS2Renderer::Initialise()
     // 929-vs-880 instruction surplus. Funnelling reproduces the OG shape (goto is already the
     // idiom used by `created:` below).
     if (pD3D == 0) goto fail;
-    if (th->FUN_004ad2c0() == 0) goto fail;                  // 0x004ac3de
+    if (EnumerateAdapters() == 0) goto fail;                 // 0x004ac3de
 
     n = (int)CF4(0x38d4);                                   // 0x004ac3e9  adapter count
     if (n < 1) goto fail;

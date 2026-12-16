@@ -13,6 +13,14 @@ struct sPoint {
     // argument (0x00409190); the other stores both floats (start-up code 0x00417b40..0x00417cf0).
     sPoint() {}
     sPoint(float px, float py) : x(px), y(py) {}
+
+    // [inferred] Scale in place: 0x004ae480 copies a point whole, then scales the copy.
+    sPoint &operator*=(float s)
+    {
+        x *= s;
+        y *= s;
+        return *this;
+    }
 };
 
 #endif // LR2_POINT_H

@@ -43,7 +43,7 @@ struct cGameController : cInputDevice {
     cControllerElement2  arr2[32];      // +0x1d3c..0x20bb (stride 0x1c)
     int                  field20bc;     // +0x20bc
     int                  field20c0;     // +0x20c0
-    char                 pad20c4[0x50]; // +0x20c4..0x2113
+    DIJOYSTATE           joyState;      // +0x20c4..0x2113 (0x50, the c_dfDIJoystick layout Init() selects)
     int                  field2114;     // +0x2114
     int                  field2118;     // +0x2118  (acquired flag)
     int                  field211c;     // +0x211c
@@ -56,6 +56,8 @@ struct cGameController : cInputDevice {
     void EnumObjectsSetup();                        // FUN_004ee0c0 (__thiscall, no args)
     void PostInit();                                // FUN_004ed950 (__thiscall, no args)
     void ApplyPolled(cGameController *self);        // FUN_004ee190 (__thiscall(self))
+    virtual int ReadState(int unused);              // 0x004edd50 (slot 0 of vtable 0x00536e70)
+    void CalibrateFirstRead();                      // 0x004edf20 [inferred] first non-zero state: scale the axes
 };
 
 // The EnumObjects thunk Init() passes below; defined further down, next to the member it forwards to.
@@ -132,6 +134,45 @@ int cGameController::CountFFActuators(const DIDEVICEOBJECTINSTANCEA *lpddoi)
 int __stdcall ControllerObjectEnumCallback(const void *lpddoi, cGameController *pvRef)
 {
     return pvRef->CountFFActuators((const DIDEVICEOBJECTINSTANCEA *)lpddoi);
+}
+
+// cGameController::ReadState(int)  (0x004edd50; [inferred], slot 0 of vtable 0x00536e70; the keyboard and mouse
+// devices' slot 0 are the other two ReadState bodies, DInput.cpp). Read the joystick state: poll first when both
+// the device and its data format need polling, re-acquire a lost device once, and clear the state when the stick
+// is unplugged.
+int cGameController::ReadState(int)
+{
+    DIDEVCAPS *dst = &caps;
+
+    if (diDevice != 0) {
+        fmemset(dst, 0, sizeof(*dst));
+        dst->dwSize = sizeof(*dst);
+        g_lastHR = diDevice->GetCapabilities(dst);
+        if (g_lastHR == 0 && (dst->dwFlags & DIDC_ATTACHED)) {
+            if ((dst->dwFlags & DIDC_POLLEDDEVICE) && (dst->dwFlags & DIDC_POLLEDDATAFORMAT)) {
+                g_lastHR = diDevice->Poll();
+                if (g_lastHR != 0) {
+                    g_lastHR = diDevice->Acquire();
+                    if (g_lastHR != 0)
+                        goto done;
+                    g_lastHR = diDevice->Poll();
+                    if (g_lastHR != 0)
+                        goto done;
+                }
+            }
+            g_lastHR = diDevice->GetDeviceState(sizeof(joyState), &joyState);
+            if (g_lastHR != 0) {
+                g_lastHR = diDevice->Acquire();
+                if (g_lastHR == 0)
+                    g_lastHR = diDevice->GetDeviceState(sizeof(joyState), &joyState);
+            }
+        } else {
+            fmemset(&joyState, 0, sizeof(joyState));
+        }
+    }
+done:
+    CalibrateFirstRead();
+    return 1;
 }
 
 // cGameController::cGameController()  (OG FUN_004ed8c0, 0x004ed8c0, 118B; [inferred])

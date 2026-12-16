@@ -16,6 +16,7 @@
 #include <d3d8.h>      // IDirect3DDevice8 / D3DLIGHT8 (docs/reference/dx8)
 #include <stddef.h>    // offsetof (layout guards only)
 #include "PrimitiveBuffer.h"
+#include "Point.h"     // sPoint
 
 struct cRenderGroup;
 struct sRenderSetup;
@@ -66,7 +67,8 @@ struct sViewportRec {
 // TextureOpCaps +0x494, blend-stage/texture counts +0x498/+0x49c.
 struct sPCAdapterInfo {
     unsigned int adapter;
-    char _unrecovered04[0x400]; // untouched adapter description data
+    char driver[MAX_DEVICE_IDENTIFIER_STRING];      // +0x004  copied from D3DADAPTER_IDENTIFIER8 by 0x004ad2c0
+    char description[MAX_DEVICE_IDENTIFIER_STRING]; // +0x204
     D3DCAPS8 caps;
 };
 typedef char _chk_adapter_stride[(sizeof(sPCAdapterInfo) == 1240) ? 1 : -1];
@@ -90,7 +92,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetBackgroundColour(int);   // slot   7  -> PC 0x004ae5c0
     virtual int EraseBackSurface(int);   // slot   8  -> PC 0x004dc9b0
     virtual int DisplayBackSurface();   // slot   9  -> PC 0x004dfb20
-    virtual int SetProjectionMatrix(float, float, float, float, float, int);   // slot  10  -> PC 0x004de2e0
+    virtual void SetProjectionMatrix(float scale, float fovX, float fovY, float nearClip, float farClip, int perspective); // slot 10 -> PC 0x004de2e0; PAL 0x225cb0
     virtual int SetWorldMatrix(const Matrix *, const Vector *);   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
     virtual int SetWorldMatrix(const Quaternion *, const Vector *);   // emitted slot 11 -> PC 0x004ddf30
     virtual int SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
@@ -208,11 +210,21 @@ struct cPS2Renderer : cRenderer {
     // DX8 data from Rendering.cpp; field roles remain inferred where noted.
     char              _pad0b[0x57c - 0x4e0];      // +0x4e0
     D3DMATRIX         activeWorld;                 // +0x57c  matrix handed to SetTransform(WORLD) (slot 13)
-    char              _pad0c[0x73c - 0x5bc];      // +0x5bc
+    char              _pad0c[0x5fc - 0x5bc];      // +0x5bc
+    D3DMATRIX         projection;                  // +0x5fc  [inferred] handed to SetTransform(PROJECTION), slot 10
+    D3DMATRIX         viewportMatrix;              // +0x63c  [inferred] clip space -> pixels, built by 0x004ae480
+    char              _pad0c2[0x73c - 0x67c];     // +0x67c
     D3DMATRIX         storedWorld;                 // +0x73c  the stored world matrix slot 13 commits
-    char              _pad0d[0x788 - 0x77c];      // +0x77c
+    float             nearClipDistance;            // +0x77c  [inferred] slot 10; slot 22 clamps its depth to it
+    float             farClipDistance;             // +0x780  [inferred] slot 10
+    float             projectedPixelScale;         // +0x784  [inferred] screen width / 640 * 400 * projection._11
     int               worldPending;                // +0x788  cleared by slot 13 after the commit
-    char              _pad0e[0x7ac - 0x78c];      // +0x78c
+    // The current viewport in pixels, all written by 0x004ae480, which copies size to halfSize as one
+    // two-float object. Names [inferred].
+    sPoint            viewportMin;                 // +0x78c  left, top
+    sPoint            viewportMax;                 // +0x794  right, bottom
+    sPoint            viewportSize;                // +0x79c
+    sPoint            viewportHalfSize;            // +0x7a4
     IDirect3D8       *pD3D;                        // +0x7ac  the IDirect3D8 factory (Direct3DCreate8)
     IDirect3DDevice8 *pDevice;                    // +0x7b0
     char              _pad1a1[0x7c8 - 0x7b4];     // +0x7b4
@@ -229,7 +241,9 @@ struct cPS2Renderer : cRenderer {
     char              _pad1b1[0x81c - 0x818];     // +0x818
     int               field_81c;                   // +0x81c  video RAM bytes (>= 0x9600000 = 150 MB)
     sPCAdapterInfo *pCurObject;                // +0x820  current render object (its +0x444 = flags)
-    char              _pad1c[0x38d8 - 0x824];     // +0x824
+    char              _pad1c[0x864 - 0x824];      // +0x824
+    sPCAdapterInfo    adapterInfo[10];             // +0x864  [inferred] the adapters EnumerateAdapters accepted
+    int               adapterCount;                // +0x38d4 [inferred]
     // +0x38d8 -- 0xa0-stride resource pool. COUNT [inferred]: 800 records end at 0x22cd8, 4 bytes short of
     // the next attested field; only the base and stride are attested (slot 69).
     cPS2Texture       resourcePool[800];          // +0x38d8 .. 0x22cd8  the texture array (see above)
@@ -313,6 +327,7 @@ struct cPS2Renderer : cRenderer {
     void EnableDepthBuffer(int enable);
     void SetDepthWriteAlways();
     int  IsTextureFormatSupported(DWord fmt);
+    int  EnumerateAdapters();                     // 0x004ad2c0 [inferred]
     int  UsesHighResTextures();                   // slot 94 (hi-res eligibility predicate)
     void SetFogEnable(int enable);                // slot 65 (D3DRS_FOGENABLE via write-through cache)
     void SetState34Guarded(int mode);             // slot 34 (D3DRS 0x34, gated by mode==1 && field_24570==1)
@@ -328,7 +343,7 @@ struct cPS2Renderer : cRenderer {
     void SetStageTexPool(int idx, int value);     // slot 71 (this[idx*4+0x22cdc] = value)
     void SetFogColor(sFogColor color);            // slot 66 (D3DRS_FOGCOLOR, low-3-byte swap)
     void SetViewport(int idx);
-    void ApplyViewport(D3DVIEWPORT8 *vp);         // FUN_004ae480 (tail helper; body not in this TU)
+    void ApplyViewport(D3DVIEWPORT8 *vp);         // 0x004ae480 [inferred] (pixel rect + viewportMatrix)
     // tiny vtable accessors (0x4ac030..0x4ac090 cluster). Field meanings unconfirmed -> local names.
     int   Get24570();                             // slot 31
     void *GetResourceSlot(int idx);               // slot 69 (0xa0-stride pool @+0x38d8)

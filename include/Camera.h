@@ -32,7 +32,8 @@ typedef cRect sViewRect;   // legacy local name -- prefer cRect
 struct sScreenSize {
     int w;              // +0x00
     int h;              // +0x04
-    char _pad[0x18 - 0x08];
+    char _pad[0x14 - 0x08];
+    float aspect;       // +0x14  height / width, stored by cPS2Renderer::Initialise (0x004ac130)
     int ditherEnable;   // +0x18  -> SetRenderState(D3DRS_DITHERENABLE)
 };
 extern sScreenSize *g_screenSize;                          // 0x0065307c (screen dimensions)
