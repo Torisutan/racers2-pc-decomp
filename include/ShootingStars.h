@@ -8,6 +8,7 @@
 #include "Renderer.h"   // cRenderer::UnloadMaterial (0x4c1050)
 #include "RenderGroup.h"
 #include "Maths.h"
+#include "ScratchName.h"   // DAT_553888, the shared empty name
 #include "VisualizationObjects.h"
 
 // ORACLE-ATTESTED init-block type: LR2.MAP 13393 carries
@@ -16,6 +17,8 @@
 struct sInitShootingStars : sInitCObject {
     int numStars; // +34, ctor copy and InitialiseObject allocation [inferred]
     float rate;   // +38, InitialiseObject spawn threshold [inferred]
+
+    sInitShootingStars() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
 };
 
 // PAL 0x36cfe0 constructor; UpdateObject at 0x36d060 supplies the field roles.
@@ -35,8 +38,7 @@ struct cShootingStars : cObject {
     int   material;              // +0xa8  material handle (UnloadMaterial)
     cRGBA colour;               // +0xac
     float spawnThreshold;       // +0xb0 [inferred]
-    // 0x00479060 [declared-only]. THE ADDRESS IS INFERRED from the factory's call displacement
-    // (0x00479b8d - 0xb2d); the signature is the oracle's. Nothing else about the body is claimed.
+    // 0x00479060 (PS2 0x36cfe0); the signature is the oracle's.
     cShootingStars(sInitShootingStars *init);
     void InitialiseObject();    // PC 0x00479100, PAL 0x0036cc50
     void ShutDownObject();       // 0x004794d0

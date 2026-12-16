@@ -5,6 +5,7 @@
 #include "Models.h"
 #include "PoolConstants.h"
 #include "Renderer.h"
+#include "MathsConstants.h"
 
 // cRenderObject::~cRenderObject()  (OG 0x004a9870, 0x07 bytes) — store the vtable (0x00530f98) @+0 and
 // return; no cObject base dtor call (cRenderObject is a lightweight root). auto_inline(off) keeps the body

@@ -1,6 +1,7 @@
 // Water Courses.cpp — cWaterCourse object-registry factory. PS2 twin Water Courses.cpp. Backend base.
 
 #include "WaterCourses.h"
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -8,6 +9,23 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);   // 0x004a41b0
 extern cRenderer *gpRenderer;             // *(cRenderer**)0x00549dfc
 #include "Object.h"   // cObject::RenderDirectly(void*) -- vtable slot 13 at +0x34
+
+// cWaterCourse::cWaterCourse(sInitWaterCourse&)  (OG 0x005004e0, 0x9d) -- keep a copy of the descriptor and
+// size the grid, one step coarser on renderers of detail level 4 and below.
+cWaterCourse::cWaterCourse(sInitWaterCourse &init)
+    : cObject(9, &init, 0)
+{
+    m_init = init;
+    rg490 = 0;
+    rg494 = 0;
+    records = 0;
+    if (gpRenderer->m_detailLevel <= 4) {
+        m_init.m_gridDetail--;
+        if (m_init.m_gridDetail < 1)
+            m_init.m_gridDetail = 1;
+    }
+    m_gridSize = (1 << (m_init.m_gridDetail + 2)) + 1;
+}
 
 // cWaterCourse::Render()  (OG 0x00501230, 0x3e = 30 insns, no padding -- pc_size CONFIRMED by byte
 // accounting; vtable slot 2). Owner "Water Courses.cpp", read from the row rather than assumed.

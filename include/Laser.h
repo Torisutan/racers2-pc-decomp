@@ -16,9 +16,15 @@
 #include "RenderQuad.h"
 typedef sRenderQuad sLaserQuad;
 
+// cVectorRing -- eight points round the beam (class PS2-attested, member name [inferred]).
+struct cVectorRing {
+    Vector m_points[8];
+};
+
 struct cQuadRing {
     sLaserQuad    m_quads[8];         // +0x000
     unsigned char m_alpha;            // +0x380
+    void Build(const cVectorRing &start, const cVectorRing &end, const cBGRA &colour);   // 0x00478890 (PS2 0x0035c860)
     void SetAlpha(unsigned char a);   // 0x004787b0
     // 0x004787e0 cQuadRing::Render() -- PS2 0x0035c7f0, body-matched t1078. The per-ring draw, called once per
     // ring by cLaserEffect::Render. Declared-only (reloc-masked at its only use). Its position immediately

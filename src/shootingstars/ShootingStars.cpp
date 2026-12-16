@@ -1,12 +1,23 @@
 // Shooting Stars.cpp — cShootingStars sky effect. PS2 twin Shooting Stars.cpp. Backend base.
 
 #include "ShootingStars.h"
+#include "MathsConstants.h"
 
 extern void operator delete(void *p);   // 0x004a41b0
 extern cRenderer *gpRenderer;            // *(cRenderer**)0x00549dfc
 
 // The render group (+0x94) is torn down through its shared teardown helper (0x004a7cc0) before being freed.
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
+
+// cShootingStars::cShootingStars(sInitShootingStars*)  (OG 0x00479060, 0x92; PS2 0x36cfe0) -- keep a copy of
+// the descriptor; the render group and the star array are made by InitialiseObject.
+cShootingStars::cShootingStars(sInitShootingStars *initData)
+    : cObject(9, initData, 0)
+{
+    init = *initData;
+    renderGroup = 0;
+    buffer = 0;
+}
 
 // cShootingStars::ShutDownObject()  (OG 0x004794d0, 0x61; PS2 ShutDownObject__14cShootingStarsFv 0x36cff0,
 // vtable slot 7) -- tear down + free the render group (+0x94), free the star material (+0xa8), free the owned
@@ -104,9 +115,6 @@ cRegisterShootingStarsReg gRegisterShootingStars;    // 0x00572710
 // The two spellings are codegen-identical here (both push the address), so the match cannot tell them
 // apart; the ORACLE decides, and the pointer form is what is written.
 //
-// The ctor address 0x00479060 is INFERRED from the call displacement (0x00479b8d - 0xb2d) and is UNROWED.
-// It is below cShootingStars::InitialiseObject (0x00479100, rowed IDENTIFIED at 0x387), so it does not
-// land inside a rowed body (37c/37u).
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
@@ -120,29 +128,6 @@ void *cRegisterShootingStars::MakeGameObj(int version, void *initData)
     if (obj != 0)
         return new (obj) cShootingStars((sInitShootingStars *)initData);
     return 0;
-}
-
-// UNNAMED file-scope dynamic initialiser  (OG 0x00479bb0, 0xf bytes; `c3` at 0x00479bbe, ONE `90`, next
-// function at 0x00479bc0). Reached through the CRT thunk at 0x00479ba0 (`e9 0b 00 00 00` + five `90`),
-// the same thunk mechanism as the registry initialiser's -- so this TU emits TWO of them.
-//
-// FOUND BY READING PAST THE FACTORY'S PADDING rather than by any search. It sits contiguously after
-// MakeGameObj + its 11 bytes of padding + the thunk, so it belongs to this same .obj.
-//
-// `FADD ST0,ST0` IS `x + x`, NOT `2.0f * x` -- the 29u/29y distinction. 0x005330f4 was READ FROM THE
-// IMAGE and holds 0x40490fdb = 3.14159274f, i.e. a pi copy DISTINCT from g_pi531038 (src/flare) and
-// g_pi53333c (src/events). The PC computes the full turn at RUNTIME because pi is an extern const it
-// cannot constant-fold -- the same reason BuilderCommon.cpp:841 records.
-//
-// **NEITHER GLOBAL IS ORACLE-NAMED.** LR2.MAP's Shooting Stars.cpp data symbols are @1461, @1462, @1577,
-// @1856 and pRegisterShootingStars -- all compiler-generated locals, none matching a float pair. The
-// names below are OUR address-anchored placeholders, exactly as ScriptedEventList.cpp does for its twin.
-extern float g_3pt14159274_5330f4;       // 0x005330f4 (= 3.14159274f), read from the image
-float g_twopi57272c = 0.0f;    // 0x0057272c (= pi + pi)
-
-void InitConst57272c()
-{
-    g_twopi57272c = g_3pt14159274_5330f4 + g_3pt14159274_5330f4;
 }
 
 #include "Textures.h"

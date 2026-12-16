@@ -17,3 +17,9 @@ void cTGABitmap::ReleaseBitmap()
         buf0 = 0;
     }
 }
+
+// cTGABitmap::~cTGABitmap()  (OG 0x004f5a00, 5; PS2 __dt__10cTGABitmapFv 0x211260)
+cTGABitmap::~cTGABitmap()
+{
+    ReleaseBitmap();
+}

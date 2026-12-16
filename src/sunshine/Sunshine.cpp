@@ -3,6 +3,7 @@
 #include "MobilePhysics.h"
 #include "ObjectList.h"
 #include "Renderer.h"
+#include "MathsConstants.h"
 
 // 0x0046ebc0. The PAL factory inlines this constructor.
 cSunFlare::cSunFlare(sInitSun *init)

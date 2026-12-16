@@ -4,6 +4,7 @@
 #include "Laser.h"
 #include "FloatToInt.h"   // FloatToInt__Ff, the engine's round-to-nearest (PS2 inlines its +-0.49999)
 #include "MathsConstants.h"
+#include "TextureUV.h"
 
 // cQuadRing::SetAlpha(unsigned char)  (OG 0x004787b0, 0x28 bytes; PS2 0x0035c7c0) — set the alpha byte on
 // all 4 vertex colours (@+0x1f/+0x37/+0x4f/+0x67) of each of the 8 quads (stride 0x70), then the global
@@ -50,6 +51,52 @@ void cQuadRing::Render()
         q++;
         n = n - 1;
     } while (n != 0);
+}
+
+// The material and texture corners of every laser quad: untextured, whole texture. Type and names [inferred]; the
+// start-up code 0x00478830 builds the two corners as temporaries.
+struct sLaserTexture {
+    int        material;
+    cTextureUV uvMin;
+    cTextureUV uvMax;
+
+    sLaserTexture(int m, const cTextureUV &tl, const cTextureUV &br) : material(m), uvMin(tl), uvMax(br) {}
+};
+static sLaserTexture gLaserTexture(-1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));   // 0x005726e8
+
+// cQuadRing::Build(const cVectorRing &, const cVectorRing &, const cBGRA &)  (PC 0x00478890, PAL 0x0035c860) -- one quad per step
+// round the beam, between the rings at its two ends.
+void cQuadRing::Build(const cVectorRing &start, const cVectorRing &end, const cBGRA &colour)
+{
+    sLaserQuad *quad = m_quads;
+    for (int i = 0; i < 8; i++, quad++) {
+        int prev = i - 1;
+        if (i == 0)
+            prev = 7;
+        quad->v[0].pos = start.m_points[i];
+        quad->v[1].pos = end.m_points[i];
+        quad->v[2].pos = start.m_points[prev];
+        quad->v[3].pos = end.m_points[prev];
+        cBGRA c = colour;
+        quad->v[0].colour = c;
+        quad->v[1].colour = c;
+        quad->v[2].colour = c;
+        quad->v[3].colour = c;
+        quad->v[0].colour.a = 255;
+        quad->v[1].colour.a = 255;
+        quad->v[2].colour.a = 255;
+        quad->v[3].colour.a = 255;
+        quad->m_material = gLaserTexture.material;
+        quad->v[0].u = gLaserTexture.uvMin.u;
+        quad->v[1].u = gLaserTexture.uvMax.u;
+        quad->v[2].u = gLaserTexture.uvMin.u;
+        quad->v[3].u = gLaserTexture.uvMax.u;
+        quad->v[0].v = gLaserTexture.uvMin.v;
+        quad->v[1].v = gLaserTexture.uvMin.v;
+        quad->v[2].v = gLaserTexture.uvMax.v;
+        quad->v[3].v = gLaserTexture.uvMax.v;
+        quad->m_mode = 1;
+    }
 }
 
 // cLaserEffect::~cLaserEffect()  (OG 0x00478290, 0xb bytes; PS2 0x35c500-family) — restore the vtable and

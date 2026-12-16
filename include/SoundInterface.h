@@ -18,7 +18,7 @@ struct sFileName;
 struct cSoundInterface {
     enum SoundQuality { SoundQuality_unreconstructed };   // cSoundInterface::SoundQuality (enumerators not attested)
 
-    virtual ~cSoundInterface();                                              // slot  0
+    virtual ~cSoundInterface() {}                                            // slot  0
     virtual void Suspend();                                                  // slot  1 (+0x04)
     virtual int  IsSuspended();                                              // slot  2 (+0x08)
     virtual void Restore();                                                  // slot  3 (+0x0c)

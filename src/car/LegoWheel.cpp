@@ -368,6 +368,18 @@ cLegoTyreMarks::cLegoTyreMarks(float w, float b, float lo, float hi)
     hiBound = hi;
 }
 
+// cLegoTyreMarks::FadeRatio(float)  (OG 0x0044c300, 0x36; the PS2 inlines it, so the name is [inferred]) --
+// how far `t` lies between the two bounds: just below zero when under the lower one, never over the upper one.
+float cLegoTyreMarks::FadeRatio(float t)
+{
+    float ratio = (t - loBound) / (hiBound - loBound);
+    if (ratio < 0.0f)
+        ratio = -0.0001f;
+    if (ratio > hiBound)
+        ratio = hiBound;
+    return ratio;
+}
+
 // cLegoTyreMarks::StopSkidding()  (OG 0x0044c4b0, 0x14; PS2 0x00353e00) -- close the skid trail on the
 // effects manager's skidmark effect (+0x6c). CloseSkidmark resets the handle through the reference.
 void cLegoTyreMarks::StopSkidding()

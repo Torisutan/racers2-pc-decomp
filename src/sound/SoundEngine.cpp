@@ -19,6 +19,9 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "SoundInterface.h"   // cSoundInterface spine (this TU defines the static GetSoundSystem getter)
 #include "SoundEngine.h"      // the concrete sound system and its streaming music player
 #include "MemorySystem.h"
+#include "Maths.h"              // Vector
+#include "DustPuffs.h"          // Fatal
+#include <dsound.h>
 
 extern void *g_soundInit;         // 0x00653128  (cached FUN_004ee6d0 result)
 extern cSoundInterface *g_soundSystem;   // 0x0065312c  (the singleton; 0 until first init)
@@ -44,6 +47,30 @@ cSoundInterface *cSoundInterface::GetSoundSystem(int quality)
 }
 
 void operator delete(void *p);   // 0x004a41b0
+
+cSoundOutput *gpSoundOutput = 0;   // 0x00653124
+
+// cPS2SoundInterface::~cPS2SoundInterface()  (PC 0x004af430). The output object lives on the CRT heap.
+cPS2SoundInterface::~cPS2SoundInterface()
+{
+    ReleaseEffects();
+    ReleaseSamples();
+    StopMusic();
+
+    cMemorySystem::GetMemorySys()->engineShutdown = 1;
+    if (gpSoundOutput) {
+        delete gpSoundOutput;
+        gpSoundOutput = 0;
+    }
+    cMemorySystem::GetMemorySys()->engineShutdown = 0;
+}
+
+// Stop the CD track and the streamed file. (OG 0x004eec30)
+void cPS2SoundInterface::StopMusic()
+{
+    CdStopTrack();
+    ReleaseStreamingMusic();
+}
 
 // Music streaming, PC-only. (OG 0x004ef520)
 void cPS2SoundInterface::StopStreamingMusic()
@@ -130,4 +157,70 @@ void cStreamingMusic::ChangeFile(const char *path)
 {
     CloseWaveFile();
     OpenWaveFile(path, m_loop, m_device);
+}
+
+// The DirectSound output classes. Retail keeps each one in its own .obj (0x004ef930.., 0x004f04e0..); no file name is
+// known for them. TODO split.
+// cSoundOutput3D::cSoundOutput3D(HWND)  (OG 0x004ef930)
+cSoundOutput3D::cSoundOutput3D(HWND window)
+{
+    m_unk10 = 0;
+    m_listener = 0;
+    m_unk18 = 0;
+    m_unk20 = 0;
+    m_unk1c = 0;
+    m_primaryBuffer = 0;
+    m_status = 0;
+    m_device = 0;
+    Initialise(window);
+}
+
+// cSoundOutput3D::~cSoundOutput3D()  (OG 0x004ef990, deleting destructor 0x004ef970)
+cSoundOutput3D::~cSoundOutput3D()
+{
+    Release();
+}
+
+// cSoundOutput3D::UpdateListener()  (OG 0x004f03b0) -- move the DirectSound listener to the first listener's object.
+static cPS2SoundInterface *listenerSoundSystem;   // 0x006e47ec
+void cSoundOutput3D::UpdateListener()
+{
+    if (!listenerSoundSystem)
+        listenerSoundSystem = (cPS2SoundInterface *)cSoundInterface::GetSoundSystem(1);
+    if (!listenerSoundSystem->HasListeners())
+        return;
+
+    cSoundListener *listener = &listenerSoundSystem->m_listeners[0];
+    Vector front;
+    Vector up;
+    Vector right;
+    GetSoundOwnerPosition(listener->m_object, &front);
+    if (!m_listener)
+        return;
+    m_listener->SetPosition(front.x, front.y, front.z, DS3D_DEFERRED);
+    GetSoundOwnerVelocity(listener->m_object, &front);
+    m_listener->SetVelocity(front.x, front.y, front.z, DS3D_DEFERRED);
+    GetSoundOwnerAxes(listener->m_object, &right, &up, &front);
+    m_listener->SetOrientation(front.x, front.y, front.z, up.x, up.y, up.z, DS3D_DEFERRED);
+
+    HRESULT result = m_listener->CommitDeferredSettings();
+    if (result != DS_OK) {
+        ReportDirectSoundError(result, "DS3D Get3dbufint failed");
+        Fatal("commit deferred failed");
+    }
+}
+
+// cSoundOutputStereo::cSoundOutputStereo(HWND)  (OG 0x004f04e0)
+cSoundOutputStereo::cSoundOutputStereo(HWND window)
+{
+    m_status = 0;
+    m_primaryBuffer = 0;
+    m_device = 0;
+    Initialise(window);
+}
+
+// cSoundOutputStereo::~cSoundOutputStereo()  (OG 0x004f0530, deleting destructor 0x004f0510)
+cSoundOutputStereo::~cSoundOutputStereo()
+{
+    Release();
 }

@@ -11,7 +11,12 @@
 // scratch pair. The PC has no overscan problem, so it returns the raw table record and is 10 bytes.
 // That is a genuine behavioural difference between the builds, NOT an inlining or attribution artifact.
 
-#include "Hud.h"   // cHUDPositions + sHUDPosition
+#include <stdio.h>
+#include <string.h>
+
+#include "FileName.h"   // sFileName
+#include "GameData.h"   // gpGameData, gpRaceData
+#include "Hud.h"        // cHUDPositions + sHUDPosition
 #include "MathsConstants.h"
 #include "Point.h"
 
@@ -19,6 +24,79 @@
 static const float TV_SAFE_AREA = 0.925f;                                   // 0x00530728
 static const float TV_SAFE_MARGIN = (1.0f - TV_SAFE_AREA) * 0.5f;           // 0x0056bb50
 static const sPoint PS2_SCREEN_OFFSET(TV_SAFE_MARGIN, TV_SAFE_MARGIN);      // 0x0056bb48
+
+// cHUDPositions::InitialiseHUDPositions()  (OG 0x0042d9c0, 0x32 bytes). Bare `ret` = no arguments.
+void cHUDPositions::InitialiseHUDPositions()
+{
+    sFileName name;
+    GetHUDPosFileName(name);
+    ReadHUDPositionsFromFile(name);
+}
+
+// cHUDPositions::GetHUDPosFileName(sFileName &)  (PC 0x0042da00, PAL 0x00336b20) -- the positions file depends on
+// the split-screen mode and on the language. The PS2 MAP lists both 16-byte statics. Languages 2 and 3 have no
+// file of their own.
+void cHUDPositions::GetHUDPosFileName(sFileName &name)
+{
+    static char SplitScreen[16];   // 0x0056bb58
+    static char Language[16];      // 0x0056bb68
+
+    SplitScreen[0] = 0;
+    Language[0] = 0;
+    switch (gpRaceData->m_viewportLayout) {
+    case 1:
+        strcpy(SplitScreen, " SplitH");
+        break;
+    }
+    switch (gpGameData->m_language) {
+    case 0:
+        strcpy(Language, " Danish");
+        break;
+    case 1:
+        strcpy(Language, " Dutch");
+        break;
+    case 4:
+        strcpy(Language, " French");
+        break;
+    case 5:
+        strcpy(Language, " German");
+        break;
+    case 6:
+        strcpy(Language, " Italian");
+        break;
+    case 7:
+        strcpy(Language, " Spanish");
+        break;
+    case 8:
+        strcpy(Language, " Swedish");
+        break;
+    }
+    sprintf(name.name, "game data\\HUD\\Positions\\HUD Positions%s%s.txt", SplitScreen, Language);
+}
+
+// cHUDPositions::ConvertStringToFloat(const char *)  (PC 0x0042dcb0, PAL 0x00336e60) -- reads "123.456"; no sign
+// and no exponent.
+float cHUDPositions::ConvertStringToFloat(const char *text)
+{
+    float whole = 0.0f;
+    while (*text != '.' && *text != 0 && *text >= '0' && *text <= '9') {
+        int digit = *text - '0';
+        whole = whole * 10.0f + digit;
+        text++;
+    }
+    float fraction = 0.0f;
+    float scale = 1.0f;
+    if (*text == '.') {
+        text++;
+        while (*text != 0 && *text >= '0' && *text <= '9') {
+            int digit = *text - '0';
+            scale *= 0.1f;
+            fraction = fraction + digit * scale;
+            text++;
+        }
+    }
+    return fraction + whole;
+}
 
 // cHUDPositions::GetHUDPosition(eHUDPositionType)  (OG 0x0042dd40, 0x0a; PS2
 // GetHUDPosition__13cHUDPositionsF16eHUDPositionType 0x00336f30) -- body-confirmed.
@@ -28,24 +106,3 @@ sHUDPosition *cHUDPositions::GetHUDPosition(int type)
     return &m_positions[type];
 }
 
-#include "FileName.h"   // sDirectoryName -- the 0x80-byte buffer the OG builds on the stack
-
-// The two cHUDPositions methods InitialiseHUDPositions calls. LR2.MAP names this class's five methods
-// (InitialiseHUDPositions, GetHUDPosFileName, ReadHUDPositionsFromFile, ConvertStringToFloat,
-// GetHUDPosition), and the call ORDER here is suggestive -- build a filename, then read the file --
-// but order alone is not evidence, so both take POSITIONAL names rather than a pairing by
-// elimination. A cast-only view adds no member, so cHUDPositions' layout is untouched.
-struct cHUDPositionsFn {
-    void Fn42da00(sDirectoryName &name);   // 0x0042da00 [declared-only, POSITIONAL -- unattested]
-    void Fn42db40(sDirectoryName &name);   // 0x0042db40 [declared-only, POSITIONAL -- unattested]
-};
-
-// cHUDPositions::InitialiseHUDPositions()  (OG 0x0042d9c0, 0x32 bytes) -- default-construct an
-// sDirectoryName on the stack (ctor 0x004a2360, a byte-verified row of src/file/FileSupportGeneric.cpp), then hand
-// it to the two loader methods in turn. Bare `ret` = no arguments, matching include/Hud.h:38.
-void cHUDPositions::InitialiseHUDPositions()
-{
-    sDirectoryName name;
-    ((cHUDPositionsFn *)this)->Fn42da00(name);
-    ((cHUDPositionsFn *)this)->Fn42db40(name);
-}

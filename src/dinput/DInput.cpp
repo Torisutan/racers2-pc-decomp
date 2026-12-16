@@ -15,6 +15,7 @@
 #include "FMemset.h"   // fmemset -- the engine's fast fill
 #include "InputManager.h"   // g_inputManager @0x00549e80 (the shared singleton)
 #include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
+#include "MathsConstants.h"
 
 struct cInputDevice;
 
@@ -484,8 +485,6 @@ cInputFormat::cInputFormat(cGameInput *obj, int kind, unsigned type)
 // fstp [0x006e4560] / ret. 0x00536e60 was READ from the image and holds 0x40490fdb == 3.14159274f, so
 // this precomputes a full turn into 0x006e4560. `fadd st(0),st(0)` is x + x, never x * 2.0f; the PC
 // cannot fold it because pi is an extern const.
-// This TU has TWO adjacent pi copies, 0x00536e60 and 0x00536e64; the second feeds the initialiser at
-// OG 0x004ec660, still unwritten.
 // NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
 // The owning .obj is settled by CONTAINMENT: this sits between two byte-DONE rows of this file,
 // 0x004ec470 and 0x004ec590.
@@ -493,15 +492,3 @@ extern float g_pi536e60;
 extern float g_twopi6e4560;
 
 void InitConst6e4560() { g_twopi6e4560 = g_pi536e60 + g_pi536e60; }
-
-// File-scope constant initialiser (OG 0x004ec660, 0xf bytes) -- fld [0x00536e64] / fadd st(0),st(0) /
-// fstp [0x006e46a8] / ret. 0x00536e64 was READ from the image and holds 0x40490fdb == 3.14159274f. It
-// is the SECOND of this TU's two adjacent pi copies; g_pi536e60 above is the other one and is NOT the
-// same global.
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-// The owning .obj is settled by CONTAINMENT: this sits between 0x004ec630 (DONE) and 0x004ec680
-// (REIMPLEMENTED), both rows of this file.
-extern float g_pi536e64;
-extern float g_twopi6e46a8;
-
-void InitConst6e46a8() { g_twopi6e46a8 = g_pi536e64 + g_pi536e64; }

@@ -70,7 +70,9 @@ struct sGameData {
     // +0xa4..+0xb0 option values the Menu.cpp option pages hand to their widgets. Names [inferred]/TODO.
     int            m_iA4;                  // +0xa4  on/off option (CreateMenu case 0x0c)
     int            m_playerFlagA8[2];      // +0xa8  per-player on/off option
-    int            m_iB0;                  // +0xb0  matched against the NTSC/PAL mode table (CreateMenu)
+    int            m_language;             // +0xb0  [inferred] picks cHUDPositions' file (0 Danish, 1 Dutch, 4 French,
+                                           //        5 German, 6 Italian, 7 Spanish, 8 Swedish; 0x0042da00); the
+                                           //        Menu.cpp option page matches it against its NTSC/PAL table
     // +0xb4  per-player controller bindings (stride 0xac). cGameManager's ctor constructs exactly two at
     //        this+0x1e4 (= +0x130 sGameData + 0xb4); cTextBox::CheckForButtonString / Menu read
     //        gpGameData + player*0xac + 0xb4. Name [inferred].

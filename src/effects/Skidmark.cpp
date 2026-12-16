@@ -2,6 +2,7 @@
 
 #include "Skidmark.h"
 #include "Textures.h"   // cMaterial (props.m_blendMode @+0x48) -- RenderDirectly's cork-furrow pass
+#include "MathsConstants.h"
 
 // IsPower2(int)  (OG 0x0047a2b0, 0x20 bytes) -- strip the trailing zero bits; a power of two leaves at most
 // bit 0. Zero counts as a power of two.
@@ -192,7 +193,7 @@ int cEffectSkidmarks::StartSkidmark(float t, const Vector &a, const Vector &b, c
 }
 
 // --- AddSkidmark support ------------------------------------------------------------------------
-// Three CAST-ONLY views for callees this TU dispatches but nothing declares. All three add no member,
+// Two CAST-ONLY views for callees this TU dispatches but nothing declares. Both add no member,
 // so no layout moves and no header changes -- the gate stays this directory.
 //
 // The 0x64-byte stack local is a **cWheelTrack**: LR2.MAP names that class in Skidmark.cpp
@@ -212,9 +213,15 @@ struct sSkidQuadFn { int Fn47a000(sWheelTrackBuf *track, const Vector &a, const 
                                   const cBGRA &c, cEffectSkidmarks *owner); };
 // 0x00479bc0, a __thiscall on the TRACK taking the +0x1c pointer. Unnamed in the oracle.
 struct sWheelTrackFn { int Fn479bc0(void *p); };
-// 0x0047a810 (0xd bytes) -- nullary __thiscall returning min(+0x0c, +0x10), i.e. the ring cursor clamped
-// by the field above it. No free nullary name is left in cEffectSkidmarks' oracle set, so POSITIONAL.
-struct cEffectSkidmarksFn { int Fn47a810(); };
+
+// cEffectSkidmarks::GetNumRingQuads()  (OG 0x0047a810, 0xd; the PS2 has no such function, name [inferred])
+int cEffectSkidmarks::GetNumRingQuads()
+{
+    int n = writeIndex;
+    if (n > m_ringQuads)
+        n = m_ringQuads;
+    return n;
+}
 
 // cEffectSkidmarks::AddSkidmark(int, const Vector&, const Vector&, const cBGRA&)
 // (OG 0x0047a820, 0x77 bytes; PS2 AddSkidmark__16cEffectSkidmarksFiRC6VectorRC6VectorRC5cBGRA) --
@@ -230,7 +237,7 @@ void cEffectSkidmarks::AddSkidmark(int handle, const Vector &a, const Vector &b,
     if (gpRenderer->m_detailLevel > 5 && handle >= 0) {
         if (((sSkidQuadFn *)&quads[handle])->Fn47a000(&track, a, b, c, this) != 0) {
             if (((sWheelTrackFn *)&track)->Fn479bc0(m_renderGroup) != 0) {
-                int n = ((cEffectSkidmarksFn *)this)->Fn47a810();
+                int n = GetNumRingQuads();
                 m_renderGroup->f0 = (unsigned short)(n + n);
                 m_renderGroup->f2 = (unsigned short)(n * 4);
             }

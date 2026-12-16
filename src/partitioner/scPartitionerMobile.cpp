@@ -7,6 +7,7 @@
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh (the scTestList node buffer)
 #include "PartitionerInfo.h"   // scPartitionerInfo: tag @+0x8, minX/minZ/maxX/maxZ @+0x1c/0x20/0x24/0x28
 #include "Partitioner.h"      // the complete scInfoList type: scTestList::GetObject/GetInfo forward to it
+#include "MathsConstants.h"
 
 // The GetMemoryHigh() tag of the scTestList node buffer is a pooled literal, homed in
 // src/data/StringConstants.cpp. ONE CHARACTER differs: ours ended in a COLON ("New scList32:",

@@ -38,7 +38,7 @@ struct cEffectSkidmarks : cEffectRenderer {
     sSkidQuad   *quads;       // +0x04  quad buffer (0 until Initialise allocates)
     int          quadCount;   // +0x08  live-quad count
     unsigned int writeIndex;  // +0x0c  ring write cursor (GetNewQuadIndex)
-    int          m_ringQuads; // +0x10  quad count Reset replays (x4 vertices); Fn47a810 clamps the cursor by it [inferred]
+    int          m_ringQuads; // +0x10  quad count Reset replays (x4 vertices); GetNumRingQuads clamps the cursor by it [inferred]
     int          quadCapacity;// +0x14  max quads the buffer can hold
     unsigned int indexMask;   // +0x18  ring mask (maxQuads - 1)
     cRenderGroup *m_renderGroup; // +0x1c  the trail geometry (Shutdown destroys it as a cRenderGroup; f0/f2 counts,
@@ -49,6 +49,7 @@ struct cEffectSkidmarks : cEffectRenderer {
     int          type;        // +0x2c  eTrailType (0 skid, 1 cork-furrow, 2 ice-cracks)
     int          frame;       // +0x30  per-tick counter
 
+    int          GetNumRingQuads();            // 0x0047a810 [inferred name] quads written so far, at most m_ringQuads
     int          StartSkidmark(float t, const Vector &a, const Vector &b, const cBGRA &c);  // 0x0047a780
     // 0x0047a820 -- append to an existing trail rather than starting one. Sibling of StartSkidmark,
     // recovered alongside it. CORRECTED 16n: FOUR args, not five. Both arms of the AddSkidding tail push

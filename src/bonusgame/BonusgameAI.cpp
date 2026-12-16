@@ -16,6 +16,8 @@
 #include "GameData.h"       // gpRaceData @0x0053e3c0 -- racer array at +0x28
 #include "PoolConstants.h"  // g_zero52f2f0
 #include "Maths.h"          // Vector
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
 
 // Shared with src/minifigs/Minifigs.cpp: the global that suppresses AI/effect updates. Same name AND
 // same type in both TUs == one symbol, so the extern is repeated rather than promoted (no attested
@@ -34,6 +36,16 @@
 #include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
 #include "GenMobile.h"   // cGeneralMobile : cObject, cMobilePhysics
 #include "MobilePhysics.h"   // cAtomPhysics::GetPosition (slot 5)
+
+int cBonusAIObject::BonusAIRefCount;   // 0x0056f7c0
+
+// cBonusAIObject::cBonusAIObject(sInitCObject &)  (PC 0x00454ce0)
+cBonusAIObject::cBonusAIObject(sInitCObject &init)
+    : cLegoAIObject(9, &init)
+{
+    ++BonusAIRefCount;
+    m_instanceIndex = BonusAIRefCount;
+}
 
 // cBonusAIObject::ChaseStuff()  (OG 0x004557a0, 0x159; PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0) --
 // body-confirmed. While updates are enabled (0x00572f94 == 0) and the retarget timer (+0x2b0) has run

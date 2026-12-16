@@ -26,6 +26,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "LegoWeapon.h"       // cLegoWeapon
 
 // Checkpoint arrow: camera offsets for each split-screen layout and offsets from the checkpoint.
 static const Vector CPArrowCamOffsetSingle(0.0f, 11.0f, 20.0f);       // 0x0056bb78
@@ -1006,4 +1007,30 @@ void cHUD::UpdateTarget()
         }
     }
     overlay->SetVisibility(visible);
+}
+
+const float WeaponIconMinTime = 0.3f;   // 0x0053076c  [inferred]
+
+// cHUD::GetWeaponIconTime(cLegoWeapon*)  (OG 0x00432260, 0x33) -- a sixth of the weapon's effect time,
+// which counts as WeaponIconMinTime at least.
+float cHUD::GetWeaponIconTime(cLegoWeapon *weapon)
+{
+    float time = 0.0f;
+    if (weapon != 0)
+        time = weapon->GetTotalWeaponEffectTime();
+    if (time < WeaponIconMinTime)
+        time = WeaponIconMinTime;
+    return time * (1.0f / 6.0f);
+}
+
+// cHUD::GetWeaponIconFlashTime(cLegoWeapon*)  (OG 0x004322a0, 0x69) -- half of one flash: the flash length
+// closest to twice WeaponIconMinTime that fits a whole number of times into the icon time.
+float cHUD::GetWeaponIconFlashTime(cLegoWeapon *weapon)
+{
+    float flash = WeaponIconMinTime + WeaponIconMinTime;
+    float time = GetWeaponIconTime(weapon);
+    float count = (float)FloatToInt(1.0f / flash * time);
+    if (count < 1e-05f)
+        return 0.0f;
+    return ((time - count * flash) / count + flash) * 0.5f;
 }

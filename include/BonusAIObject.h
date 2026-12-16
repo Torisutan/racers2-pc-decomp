@@ -44,8 +44,14 @@
 // cBonusAIObject — the bonus-game AI chaser. Size 0x2b4, from the ICF-folded GetObjectSize the
 // class reaches at its vtable slot 21.
 struct cBonusAIObject : cLegoAIObject {
-    char  _unk2a8[0x2b0 - 0x2a8];            // +0x2a8
+    int   m_instanceIndex;                   // +0x2a8  ctor: ++BonusAIRefCount
+    int   _unk2ac;                           // +0x2ac
     float m_retargetTimer;                   // +0x2b0  [inferred] ChaseStuff only retargets once it is <= 0
+
+    static int BonusAIRefCount;              // 0x0056f7c0  name [inferred]; how many exist
+
+    cBonusAIObject(sInitCObject &init);          // 0x00454ce0
+    virtual ~cBonusAIObject() { --BonusAIRefCount; }    // deleting destructor 0x00454d40 (PS2 0x002d34f0)
 
     void ChaseStuff();                       // 0x004557a0 (PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0)
 };

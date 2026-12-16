@@ -8,6 +8,7 @@
 // src/events/ScriptedEventList.cpp, whose StartSplineLinker calls SetVelocity through a
 // cSplineLinker pointer read out of its own object at +0xa1c.
 #include "SplineLinker.h"
+#include "MathsConstants.h"
 
 // cSplineLinker::SetVelocity(float)  (OG 0x004d7260, 0xd bytes; PS2 0x2c72e0 size 0x8) -- one-line
 // setter, `ret 4` matching the single float argument LR2.MAP gives. The retail body is a raw DWORD

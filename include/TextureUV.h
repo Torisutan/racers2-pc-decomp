@@ -9,6 +9,7 @@
 struct cTextureUV {
     float u, v;
     cTextureUV() {}
+    cTextureUV(float _u, float _v) : u(_u), v(_v) {}
 };
 
 #endif

@@ -482,3 +482,31 @@ void *cNetworkControl::ScalarDeletingDtor(char flags)
     if (flags & 1) operator delete(this);
     return this;
 }
+
+// Message 0x29 asks one player for part of its data again: 1 = name, 2 = car, 4 = minifig.
+// cNetworkControl::RequestName(unsigned int)  (PC 0x004942f0)
+void cNetworkControl::RequestName(unsigned int player)
+{
+    int msg[2];
+    msg[0] = 0x29;
+    msg[1] = 1;
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, sizeof(msg), 2, player, player);
+}
+
+// cNetworkControl::RequestCar(unsigned int)  (PC 0x00494330)
+void cNetworkControl::RequestCar(unsigned int player)
+{
+    int msg[2];
+    msg[0] = 0x29;
+    msg[1] = 2;
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, sizeof(msg), 2, player, player);
+}
+
+// cNetworkControl::RequestMinifig(unsigned int)  (PC 0x00494370)
+void cNetworkControl::RequestMinifig(unsigned int player)
+{
+    int msg[2];
+    msg[0] = 0x29;
+    msg[1] = 4;
+    gpNetworkManager->TransmitMessage((unsigned char *)msg, sizeof(msg), 2, player, player);
+}

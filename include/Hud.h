@@ -47,6 +47,9 @@ struct cHUDPositions {
     // lists InitialiseHUDPositions__13cHUDPositionsFv in HUD Positions.cpp, and the twin of
     // cHUDManager::InitialiseObject calls it on `this + 0x64` -- i.e. on this embedded table.
     void InitialiseHUDPositions();          // 0x0042d9c0
+    void GetHUDPosFileName(struct sFileName &name);                // 0x0042da00 (PS2 0x00336b20)
+    void ReadHUDPositionsFromFile(const struct sFileName &name);   // 0x0042db40 (PS2 0x00336c90) [declared-only]
+    float ConvertStringToFloat(const char *text);                  // 0x0042dcb0 (PS2 0x00336e60)
 };
 
 // cHUD — modelled flat (the real object is cObject-derived; its vtable sits inside pad00 @+0, installed by
@@ -145,6 +148,10 @@ struct cHUD : cObject {
     // counter. NAME CORROBORATED BY ITS CALLEES, not by the body alone: it calls 0x00410cb0 =
     // cGoldenBrickAwards::GetNumGoldenBricks (byte-DONE) and 0x004b3b70 = cTextString::SetText (byte-DONE).
     void  UpdateGoldenBrick();
+    // The two timings UpdateWeaponIcon 0x00432310 takes for the icon of the weapon in use. The PS2 has no
+    // such functions; names [inferred].
+    float GetWeaponIconTime(struct cLegoWeapon *weapon);       // 0x00432260
+    float GetWeaponIconFlashTime(struct cLegoWeapon *weapon);  // 0x004322a0
     // 0x00430ad0 (PS2 UpdateRaceTimes__4cHUDFv 0x33b040) -- refresh the three race-time readouts.
     // Name corroborated by callees, all byte-matched: cTimerText::cTimerText 0x004c1650,
     // cTimerText::ConvertTimeToText 0x004c16a0, cHUDPositions::GetHUDPosition 0x0042dd40,

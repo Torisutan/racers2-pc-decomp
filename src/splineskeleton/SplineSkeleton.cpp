@@ -5,6 +5,7 @@
 #include "SplineSkeleton.h"
 #include "Maths.h"      // extern const float PI, Vector
 #include "String24.h"   // String24 name buffer + its inlined operator==
+#include "MathsConstants.h"
 
 // cObject::GetcObject(const String24&, int, cLayerMask*) - the by-name object-instance lookup (PS2
 // GetcObject__7cObjectFRC8String24iP10cLayerMask). Compiled __cdecl on PC (three pushed args, `add esp,0xc`
@@ -16,18 +17,6 @@ extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *lay
 // "is this name unset?" comparison temp. Its SOURCE NAME IS UNKNOWN (not in LR2.MAP), so it is named after
 // its address; all that is established is that it reads as an empty C string.
 #include "ScratchName.h"   // the shared staging name buffer @0x00553888
-
-// File-scope 2*PI global with a DYNAMIC initializer (OG 0x004d6af0, 0x0e bytes: `fld <pi>; fadd st,st;
-// fstp [0x0067bb3c]`), reached through the 5-byte jump thunk at 0x004d6ae0. Same shape as scPartitioner.cpp's
-// gTwoPi (0x004f5490) -- `PI` being an extern const is what forces the doubling to run at load time instead
-// of folding to a literal. LR2.MAP lists a `__sinit_SplineSkeleton.cpp` plus two anonymous file-scope objects
-// (@1120/@1360) for this .cpp, which is what these two initializers are. The name is [inferred]: the map does
-// not name the object. NOTE the OG loads its pi from 0x00536ab4 -- this TU's OWN copy of the constant (it sits
-// immediately after this TU's vtables and reads 0x40490fdb) -- not the 0x0053708c copy Maths.h declares; the
-// emitted instruction is identical either way because the operand is a masked reloc, so the spine PI is used
-// rather than inventing a second PI symbol.
-float gSplineSkeletonTwoPi = PI + PI;   // 0x0067bb3c (written once at init, never read back)
-
 
 // cSplineSkeleton::ResetAnimParams()  (OG 0x004d6aa0, 0x38 bytes; PS2 0x002c6990) - reset the skeleton's
 // animation state: cAnimMaster::ResetAnimations() on the skeleton's anim master (+0x8c ->+0x1e4), seed its

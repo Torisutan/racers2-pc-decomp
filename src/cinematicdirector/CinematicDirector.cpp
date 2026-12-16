@@ -2,6 +2,7 @@
 // PS2 oracle: CinematicDirector.cpp. See include/CinematicDirector.h for layout/anchors. Backend base.
 
 #include "CinematicDirectorImp.h"   // cCinematicDirector + its 0xc20 imp block @+0x58
+#include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new

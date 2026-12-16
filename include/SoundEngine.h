@@ -6,6 +6,7 @@
 
 #include <windows.h>
 
+#include "SoundEffect.h"      // cSoundEffect
 #include "SoundInterface.h"
 
 struct IDirectSound8;
@@ -60,19 +61,130 @@ public:
 
 typedef char StreamingMusicSizeCheck[(sizeof(cStreamingMusic) == 0xb0) ? 1 : -1];
 
+// The three pools below. Only their sizes and destructors are known so far; the first class is PS2-attested, the
+// names of the other two are [inferred].
+struct cPS2SoundEffect : cSoundEffect {
+    virtual ~cPS2SoundEffect();      // 0x004b04c0
+    char _unmodelled04[0xd8 - 0x04];
+};
+
+struct cSoundSample {
+    ~cSoundSample();                 // 0x004b0a80
+    char _unmodelled00[0x98];
+};
+
+struct cSoundListener {
+    ~cSoundListener();               // 0x004b1000
+    char  _unmodelled00[0x24];
+    void *m_object;                  // +0x24  the game object that hears
+    char  _unmodelled28[0x34 - 0x28];
+};
+
+// The DirectSound side, PC-only: an abstract class (vtable 0x00536f8c, every slot but the first pure) with one class
+// for each kind of output. All names [inferred].
+struct cSoundOutput {
+    virtual ~cSoundOutput() {}                                                   // slot  0  0x004ef9b0
+    virtual void Initialise(HWND window) = 0;                                    // slot  1
+    virtual void Release() = 0;                                                  // slot  2
+    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags) = 0;   // slot  3
+    virtual void ReleaseBuffer(IDirectSoundBuffer **buffer) = 0;                 // slot  4
+    virtual IDirectSoundBuffer *DuplicateBuffer(IDirectSoundBuffer *buffer) = 0; // slot  5
+    virtual void ReleaseEffect(cPS2SoundEffect *effect) = 0;                     // slot  6
+    virtual void UpdateListener() = 0;                                           // slot  7
+    virtual unsigned int GetSampleRate(const void *wave, unsigned int unused) = 0;   // slot  8
+    virtual int  Play(IDirectSoundBuffer *buffer, unsigned int loop) = 0;        // slot  9
+    virtual int  Stop(IDirectSoundBuffer *buffer) = 0;                           // slot 10
+    virtual int  IsPlaying(IDirectSoundBuffer *buffer) = 0;                      // slot 11
+    virtual int  SetFrequency(IDirectSoundBuffer *buffer, int frequency) = 0;    // slot 12
+    virtual int  Rewind(IDirectSoundBuffer *buffer) = 0;                         // slot 13
+    virtual void UpdateEffect(cPS2SoundEffect *effect) = 0;                      // slot 14
+};
+extern cSoundOutput *gpSoundOutput;   // 0x00653124
+
+// Where a sound's owner is, how fast it moves and which way it faces. Free functions, names [inferred].
+struct Vector;
+void GetSoundOwnerPosition(void *owner, Vector *position);                       // 0x004f11e0
+void GetSoundOwnerVelocity(void *owner, Vector *velocity);                       // 0x004f1240
+void GetSoundOwnerAxes(void *owner, Vector *right, Vector *up, Vector *front);   // 0x004f1270
+void ReportDirectSoundError(HRESULT result, const char *text);                   // 0x005032f0
+
+// 3D sound with a listener, vtable 0x00536f50.
+struct cSoundOutput3D : cSoundOutput {
+    cSoundOutput3D(HWND window);                                                 // 0x004ef930
+    virtual ~cSoundOutput3D();                                                   // 0x004ef990, deleting 0x004ef970
+    virtual void Initialise(HWND window);                                        // 0x004ef9d0
+    virtual void Release();                                                      // 0x004efab0
+    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags);   // 0x004efb20
+    virtual void ReleaseBuffer(IDirectSoundBuffer **buffer);                     // 0x004efd30
+    virtual IDirectSoundBuffer *DuplicateBuffer(IDirectSoundBuffer *buffer);     // 0x004f0e60
+    virtual void ReleaseEffect(cPS2SoundEffect *effect);                         // 0x004efd60
+    virtual void UpdateListener();                                               // 0x004f03b0
+    virtual unsigned int GetSampleRate(const void *wave, unsigned int unused);   // 0x004efdd0
+    virtual int  Play(IDirectSoundBuffer *buffer, unsigned int loop);            // 0x004f0ed0
+    virtual int  Stop(IDirectSoundBuffer *buffer);                               // 0x004efe40
+    virtual int  IsPlaying(IDirectSoundBuffer *buffer);                          // 0x004f0f20
+    virtual int  SetFrequency(IDirectSoundBuffer *buffer, int frequency);        // 0x004efe80
+    virtual int  Rewind(IDirectSoundBuffer *buffer);                             // 0x004f0fb0
+    virtual void UpdateEffect(cPS2SoundEffect *effect);                          // 0x004efee0
+
+    IDirectSound8                 *m_device;          // +0x04
+    IDirectSoundBuffer            *m_primaryBuffer;   // +0x08
+    int                            m_status;          // +0x0c
+    int                            m_unk10;           // +0x10
+    struct IDirectSound3DListener *m_listener;        // +0x14
+    int                            m_unk18;           // +0x18
+    int                            m_unk1c;           // +0x1c
+    int                            m_unk20;           // +0x20
+};
+
+// Plain stereo, vtable 0x00536fcc.
+struct cSoundOutputStereo : cSoundOutput {
+    cSoundOutputStereo(HWND window);                                             // 0x004f04e0
+    virtual ~cSoundOutputStereo();                                               // 0x004f0530, deleting 0x004f0510
+    virtual void Initialise(HWND window);                                        // 0x004f0550
+    virtual void Release();                                                      // 0x004f0690
+    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags);   // 0x004f0c50
+    virtual void ReleaseBuffer(IDirectSoundBuffer **buffer);                     // 0x004efd30 (folded)
+    virtual IDirectSoundBuffer *DuplicateBuffer(IDirectSoundBuffer *buffer);     // 0x004f0e60
+    virtual void ReleaseEffect(cPS2SoundEffect *effect);                         // 0x004f06c0
+    virtual void UpdateListener();                                               // 0x004038d0 (folded, empty)
+    virtual unsigned int GetSampleRate(const void *wave, unsigned int unused);   // 0x004efdd0 (folded)
+    virtual int  Play(IDirectSoundBuffer *buffer, unsigned int loop);            // 0x004f0ed0
+    virtual int  Stop(IDirectSoundBuffer *buffer);                               // 0x004f06f0
+    virtual int  IsPlaying(IDirectSoundBuffer *buffer);                          // 0x004f0f20
+    virtual int  SetFrequency(IDirectSoundBuffer *buffer, int frequency);        // 0x004f0f50
+    virtual int  Rewind(IDirectSoundBuffer *buffer);                             // 0x004f0fb0
+    virtual void UpdateEffect(cPS2SoundEffect *effect);                          // 0x004f0730
+
+    IDirectSound8      *m_device;          // +0x04
+    IDirectSoundBuffer *m_primaryBuffer;   // +0x08
+    int                 m_status;          // +0x0c
+};
+
 // The concrete class the PAL MAP calls cPS2SoundInterface; 0x2a624 bytes on the PC. Only the music
 // members are modelled so far.
 struct cPS2SoundInterface : cSoundInterface {
+    virtual ~cPS2SoundInterface();             // 0x004af430, deleting destructor 0x004af410
+    void ReleaseEffects();                     // 0x004b0300 [inferred]
+    void ReleaseSamples();                     // 0x004b07e0 [inferred]
+    void StopMusic();                          // 0x004eec30 [inferred]
+    int  HasListeners();                       // 0x004b0f90 [inferred]
     void StopStreamingMusic();                 // 0x004ef520 [inferred]
     void ReleaseStreamingMusic();              // 0x004ef5c0 [inferred]
 
-    char             _unmodelled04[0x24868 - 0x04];
+    char             _unmodelled04[0x3c - 0x04];
+    cPS2SoundEffect  m_effects[0x200];         // +0x0003c
+    cSoundSample     m_samples[0x100];         // +0x1b03c
+    char             _unmodelled2483c[0x24868 - 0x2483c];
     int              m_musicStarted;           // +0x24868
     int              m_useStreamingMusic;      // +0x2486c
     int              m_musicCreated;           // +0x24870
     char             _unmodelled24874[0x249f4 - 0x24874];
     cStreamingMusic *m_music;                  // +0x249f4
-    char             _unmodelled249f8[0x2a624 - 0x249f8];
+    char             _unmodelled249f8[0x249fc - 0x249f8];
+    cSoundListener   m_listeners[8];           // +0x249fc
+    int              m_numListeners;           // +0x24b9c
+    char             _unmodelled24ba0[0x2a624 - 0x24ba0];
 };
 
 typedef char SoundInterfaceSizeCheck[(sizeof(cPS2SoundInterface) == 0x2a624) ? 1 : -1];

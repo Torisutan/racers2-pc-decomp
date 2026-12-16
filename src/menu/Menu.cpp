@@ -2302,7 +2302,7 @@ void cMenuManager::CreateMenu(int type, int a1)
                                                ? 0x5302f0 : 0x5302b0));
         int n = cApplication::GetApp()->IsNTSCBuild() ? 257 : 8;   // [TODO confirm 257]
         int k = 0;
-        while (k < n && gpGameData->m_iB0 != *(int *)&tab[k * 2]) k++;
+        while (k < n && gpGameData->m_language != *(int *)&tab[k * 2]) k++;
         if (k == n) k = 0;
         int picks[12];
         for (int i = 0; i < n; i++) picks[i] = (int)tab[i * 2 + 1];   // [TODO picks bounds: OG writes ESP+0xd0..]

@@ -31,6 +31,7 @@
 #include "ActiveLights.h"   // cBoulderObject::Render
 #include "RenderContext.h"   // cBoulderObject::Render
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
+#include "MathsConstants.h"
 
 // cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
 // needs to exist so MSVC emits the reloc'd vtable store.

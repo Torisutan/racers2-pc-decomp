@@ -20,7 +20,8 @@
 //   11 SetObjectDistances(ff) 12 GetSoundIndex() 13 StartSound() 14 StopSound() 15 AllowReverb(i)
 // The PC offsets used by every caller agree index-for-index (slot names applied 07.12.2026, user-approved).
 struct cSoundEffect {
-    virtual void v00(); virtual void SetPriority(unsigned int priority);
+    virtual ~cSoundEffect() {}
+    virtual void SetPriority(unsigned int priority);
     virtual void SetFlags(unsigned int flags);  // slot  2 (+0x08)  0x5C0/0x580/0x1C0/0x180 at init
     virtual void SetOffTimes(float a, float b); virtual void SetOnTimes(float a, float b);
     virtual void SetFadeTimes(float a, float b);

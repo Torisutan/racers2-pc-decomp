@@ -34,12 +34,14 @@ typedef char _chk_cWaterCourseGrid_size[(sizeof(cWaterCourseGrid) == 0x3c) ? 1 :
 // The init record a cWaterCourse is built from. The ctor (0x005004e0) default-constructs it at this+0x58
 // (`lea edi,[ebx+0x58]; call 0x00500290`) and then copies the argument over it with `rep movsd`,
 // ecx = 0x10e dwords -> sizeof == 0x438. Only the fields the PC bodies read are named; names [inferred].
-struct sInitWaterCourse {
-    char  pad000[0x188];          // +0x000..0x187 (not read by the reconstructed bodies)
+// The head is an sInitCObject: the ctor sets it to 0, "NoName" and "" and hands it to cObject::cObject.
+struct sInitWaterCourse : sInitCObject {
+    char  pad034[0x188 - 0x34];   // +0x034..0x187 (not read by the reconstructed bodies)
     int   m_batched;              // +0x188  Render: 0 -> RenderDirectly now, else submit batch 5
     char  pad18c[0x198 - 0x18c];
     float m_scrollSpeed[2];       // +0x198  per-axis UV scroll speed, *0.001 per tick (UpdateObject)
-    char  pad1a0[0x1b0 - 0x1a0];
+    char  pad1a0[0x1ac - 0x1a0];
+    int   m_gridDetail;           // +0x1ac  log2 of the grid resolution, less two; one lower on slow renderers
     int   m_reverse;              // +0x1b0  UpdateObject: nonzero scrolls backwards
     int   count;                  // +0x1b4  grid-record count
     char  pad1b8[0x438 - 0x1b8];
@@ -55,12 +57,12 @@ struct cWaterCourse : cObject {
     cRenderGroup *rg490;          // +0x490  render group 2
     cRenderGroup *rg494;          // +0x494  render group 1
     cWaterCourseGrid *records;    // +0x498  grid-record array (0x3c stride)
-    char  pad49c[0x4a0 - 0x49c];
+    int   m_gridSize;             // +0x49c  grid points along one side [inferred]
     int   m_frame;                // +0x4a0  bumped once per UpdateObject [inferred]
     int   mat4a4;                 // +0x4a4  material
     int   tex4a8;                 // +0x4a8  texture
     int   tex4ac;                 // +0x4ac  texture
-    cWaterCourse(sInitWaterCourse &init);   // 0x5004e0 [declared-only ctor; masked reloc]
+    cWaterCourse(sInitWaterCourse &init);   // 0x005004e0
     void ShutDownObject();        // 0x00500d40
     int  UpdateObject(float dt);  // 0x00500e60 (slot 6; PS2 0x3464d0) scroll every grid record's UV pair
     void Render();                // 0x00501230 (slot 2) submit the water batch, or defer via cObject slot 13

@@ -13,6 +13,9 @@ void operator delete(void *p);  // 0x004a41b0
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include <string.h>
+#include "MathsConstants.h"
+#include "MiniFigConstants.h"
+#include "RaceStartConstants.h"
 #pragma intrinsic(strcmp)   // GetEventList's name compare is MSVC's inline (2-bytes-at-a-time) strcmp
 
 #include "SoundEffect.h"   // cSoundEffect -- the per-actor emitters (StartSound slot 13, SetPitch slot 7)

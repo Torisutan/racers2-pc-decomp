@@ -3,6 +3,10 @@
 
 #include "UniqueBlocks.h"
 #include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70), sModelDelDtor = ~cModel (0x4a7ba0)
+#include "MathsConstants.h"
+
+// The list of every unique brick (PS2 UniqueBrickNamesFile).
+sDirectoryName UniqueBrickNamesFile("game data\\objects\\bricks\\UniqueBricks.txt");   // 0x005538c8
 
 // gModelTracker (0x00579168) now comes from Models.h, included above -- it is declared at its
 // attested home rather than re-declared per TU.
@@ -354,15 +358,3 @@ void cLegoUniqueBlocks::InitialiseObject()
 
     InitialiseUniqueModelBlocks(m_modelMode);
 }
-
-// File-scope constant initialiser (OG 0x00404a30, 0xf bytes) -- fld [0x0052f3e8] / fadd st(0),st(0) /
-// fstp [0x00553a4c] / ret. 0x0052f3e8 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x00553a4c. `fadd st(0),st(0)` is x + x, never x * 2.0f; the PC
-// cannot fold it because pi is an extern const.
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-// The owning .obj is settled by CONTAINMENT: this sits between two byte-DONE rows of this file,
-// 0x004049e0 and 0x00404e00.
-extern float g_pi52f3e8;
-extern float g_twopi553a4c;
-
-void InitConst553a4c() { g_twopi553a4c = g_pi52f3e8 + g_pi52f3e8; }

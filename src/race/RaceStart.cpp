@@ -11,6 +11,7 @@
 #include "PoolConstants.h"
 #include <math.h>
 #include "MathsConstants.h"
+#include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
 
 void operator delete(void* p);                  // 0x004a41b0
@@ -21,16 +22,12 @@ int CmdLine_GetArgValue(char *arg, char *out, int outsize); // 0x004b4a80 [infer
 // Start-light timing and power constants [names inferred].
 static const float kStartScriptDelay = 0.0f;          // 0x0052f7b8
 static const float kStartCountdownDelay = 5.0f;       // 0x0052f7bc, 2 seconds in PAL
-static const float kStartLightInterval = 0.8f;       // 0x0052f7c0
 static float kStartGreenDuration = 4.0f;             // 0x0052f7c4
 static float kStartFadeDuration = 2.0f;              // 0x0052f7c8
 static const float kStartReleaseDuration = 2.0f;      // 0x0052f7cc
-static const float kStartLinePowerWindow = 0.25f;    // 0x0052f7d0
 static const float kMaxStartLinePower = 1.0f;        // 0x0052f7d4
 static const float kMinStartLinePower = 0.25f;       // 0x0052f7d8
 static float kStartLightIntensity = 5.0f;              // 0x0052f7e0
-static const float kIdealStartTime = 3.0f * kStartLightInterval - kStartLightInterval;  // 0x0055e240
-static const float kInvStartLinePowerWindow = 1.0f / kStartLinePowerWindow;             // 0x0055e1b8
 
 // cStartLightsManager::~cStartLightsManager()  (OG 0x0040f3c0, 0x0b bytes) — vtable 0x0052f8ac store + jmp
 // ~cObject (0x004a2ed0), compiler-emitted from the empty body on the real cObject subclass. cStartLights (the
@@ -156,15 +153,15 @@ float cStartLightsManager::CalcCurrPossStartLinePower()
     if (m_sequence == 0)
         return -1.0f;
 
-    float offset = (m_sequence - 1) * kStartLightInterval
-                 + (kStartLightInterval - m_sequenceTimeRemaining) - kIdealStartTime;
-    if (offset < -kStartLinePowerWindow)
+    float offset = (m_sequence - 1) * StartLightTime
+                 + (StartLightTime - m_sequenceTimeRemaining) - StartLightsTotalTime;
+    if (offset < -PowerStartTime)
         return -1.0f;
-    if (offset > kStartLinePowerWindow)
+    if (offset > PowerStartTime)
         return 0.0f;
 
     return (kMaxStartLinePower - kMinStartLinePower)
-         * (kStartLinePowerWindow - (float)fabs(offset)) * kInvStartLinePowerWindow
+         * (PowerStartTime - (float)fabs(offset)) * PowerStartScale
          + kMinStartLinePower;
 }
 
@@ -203,7 +200,7 @@ int cStartLightsManager::UpdateObject(float dt)
     m_sequenceTimeRemaining = dt;
     if (!(dt > 0.0f)) {
         m_sequence++;
-        m_sequenceTimeRemaining = kStartLightInterval;
+        m_sequenceTimeRemaining = StartLightTime;
         cSoundEffect *sound = 0;
         switch (m_sequence) {
         case 1:
@@ -648,7 +645,7 @@ void cStartLightsManager::Begin(int mode)
         static_cast<cPointLight *>(m_lightObject)->m_position = position;
         static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
         m_sequence = 0;
-        m_sequenceTimeRemaining = kStartLightInterval;
+        m_sequenceTimeRemaining = StartLightTime;
         m_lights.Initialise();
         m_lights.SetupLights();
     }

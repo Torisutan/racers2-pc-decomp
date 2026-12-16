@@ -5,6 +5,7 @@
 #include "ScreenFades.h"
 #include "Overlay.h"        // cOverlay::SetVisibility 0x004b2e20 / SetAlpha 0x004b3050 (both byte-DONE)
 #include "PoolConstants.h"  // g_one52f2d0 (1.0f), g_zero52f2f0 (0.0f)
+#include "MathsConstants.h"
 
 // The default fade duration used when the caller passes 0. Copied through a GP register by the OG
 // (`mov eax,[0x00533014] / mov [esi+0xc],eax`), which is VC6's float-to-float copy idiom, not an int.
