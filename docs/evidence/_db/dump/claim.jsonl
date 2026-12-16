@@ -1,6 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:ControlInterface.h", "haiku-3", "task:match-ControlGeneric-1216212337-haiku3", "2026-12-16T20:23:41", "2026-12-16T23:23:41"]
 ["hdr:DustPuffs.h", "haiku-4", "task:match-DustPuffs-1216212338-haiku4", "2026-12-16T20:23:45", "2026-12-16T23:23:45"]
-["src/control/ControlGeneric.cpp", "haiku-3", "task:match-ControlGeneric-1216212337-haiku3", "2026-12-16T20:23:37", "2026-12-16T23:23:37"]
 ["src/effects/DustPuffs.cpp", "haiku-4", "task:match-DustPuffs-1216212338-haiku4", "2026-12-16T20:23:38", "2026-12-16T23:23:38"]
 ["src/fonts/Fonts.cpp", "haiku-4", "task:match-Fonts-1216212943-haiku4", "2026-12-16T20:29:43", "2026-12-16T23:29:43"]
