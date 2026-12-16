@@ -63,7 +63,8 @@ struct cOcclusionGridInfo {
     float  m_radius;         // +0x0c
     Vector m_halfExtent;     // +0x10
     int    m_state;          // +0x1c
-    void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 [declared-only]
+    void SetupCorners(Vector *out);                           // 0x004d5cd0 (PS2 0x0030fb20)
+    void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 (PS2 0x0030fbc0)
 };
 
 // cOcclusionDeterminer::CreateStaticInformation2(cTerrain2&,int,int,int,int)  (OG 0x004d5310, 0x1dd bytes)
@@ -189,4 +190,32 @@ int cOcclusionDeterminer::LoadInformation(char *fileName)
         depth >>= 1;
     }
     return 1;
+}
+
+// PC 0x004d5cd0, PS2 0x0030fb20 -- the cell's eight corners: 0 to 3 at the bottom, 4 to 7 above them.
+void cOcclusionGridInfo::SetupCorners(Vector *out)
+{
+    Vector low(m_center.x - m_halfExtent.x, m_center.y - m_halfExtent.y, m_center.z - m_halfExtent.z);
+    Vector high(m_center.x + m_halfExtent.x, m_center.y + m_halfExtent.y, m_center.z + m_halfExtent.z);
+    out[2] = low;
+    out[5] = high;
+    out[0].x = out[4].x = out[6].x = low.x;
+    out[1].x = out[3].x = out[7].x = high.x;
+    out[4].y = out[6].y = out[7].y = high.y;
+    out[0].y = out[1].y = out[3].y = low.y;
+    out[3].z = out[6].z = out[7].z = low.z;
+    out[0].z = out[1].z = out[4].z = high.z;
+}
+
+// PC 0x004d5da0, PS2 0x0030fbc0 -- the same corners with the top four raised.
+void cOcclusionGridInfo::SetupCornersWithIncrement(Vector *out, float inc)
+{
+    Vector low(m_center.x - m_halfExtent.x, m_center.y - m_halfExtent.y, m_center.z - m_halfExtent.z);
+    Vector high(m_center.x + m_halfExtent.x, m_center.y + m_halfExtent.y, m_center.z + m_halfExtent.z);
+    out[0].x = out[2].x = out[4].x = out[6].x = low.x;
+    out[1].x = out[3].x = out[5].x = out[7].x = high.x;
+    out[4].y = out[5].y = out[6].y = out[7].y = high.y + inc;
+    out[0].y = out[1].y = out[2].y = out[3].y = low.y;
+    out[2].z = out[3].z = out[6].z = out[7].z = low.z;
+    out[0].z = out[1].z = out[4].z = out[5].z = high.z;
 }

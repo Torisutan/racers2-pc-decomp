@@ -2,6 +2,7 @@
 
 #include "TGAReader.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys / FreeMemory (0x4a3ed0 / 0x4a4150)
+#include "DebugHandling.h"   // Fatal
 #include "MathsConstants.h"
 
 // cTGABitmap::ReleaseBitmap()  (OG 0x004f59c0, 0x3e; PS2 ReleaseBitmap__10cTGABitmapFv 0x2111b0) -- return the
@@ -22,4 +23,33 @@ void cTGABitmap::ReleaseBitmap()
 cTGABitmap::~cTGABitmap()
 {
     ReleaseBitmap();
+}
+
+// cTGABitmap::GetBitmapData(int, int)  (PC 0x004f5c40) -- the raw texel: a palette index or a packed colour.
+// Retail reads the rows the same way with and without a palette.
+unsigned int cTGABitmap::GetBitmapData(int x, int y)
+{
+    unsigned char *data;
+    int stride;
+    if (colorMapType == 1) {
+        data = (unsigned char *)buf4;
+        stride = m_width * (bitsPerPixel >> 3);
+    } else {
+        data = (unsigned char *)buf4;
+        stride = m_width * (bitsPerPixel >> 3);
+    }
+    switch (bitsPerPixel >> 3) {
+    case 1:
+        return data[stride * y + x];
+    case 3: {
+        cBGRA colour = *(cBGRA *)&data[stride * y + x];
+        colour.a = 0xff;
+        return *(unsigned int *)&colour;
+    }
+    case 4:
+        return *(unsigned int *)&data[stride * y + x];
+    default:
+        Fatal("Type of bitmap Unknown.");
+        return 0xffffffff;
+    }
 }

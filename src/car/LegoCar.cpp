@@ -96,7 +96,7 @@ int cLegoCar::UpdateObject(float dt)
             cRenderObject *render = m_renderObject;
             render->m_forcedMaterial = (short)racer->m_forcedMaterial;
             render->UpdateForcedMaterialFlag();
-            m_renderObject->SetForcedTexture(racer->m_forcedTexture);
+            m_renderObject->SetForcedTexture((cTextureBlend &)racer->m_forcedTexture);
             m_renderObject->m_flags |= 0x20;
             if (racer->m_shieldDuration > 0.0f)
                 gTheGameManager.SetShieldAnimator(m_renderObject, racer->GetShieldStrength());
@@ -115,7 +115,7 @@ int cLegoCar::UpdateObject(float dt)
             }
             if (racer->CanHaveShield() == 1) {
                 wheel->m_renderObject->SetForcedMaterial((short)racer->m_forcedMaterial);
-                wheel->m_renderObject->SetForcedTexture(racer->m_forcedTexture);
+                wheel->m_renderObject->SetForcedTexture((cTextureBlend &)racer->m_forcedTexture);
                 wheel->m_renderObject->m_flags |= 0x20;
                 if (racer->m_shieldDuration > 0.0f)
                     gTheGameManager.SetShieldAnimator(wheel->m_renderObject, racer->GetShieldStrength());

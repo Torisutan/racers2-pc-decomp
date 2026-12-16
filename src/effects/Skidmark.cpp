@@ -328,3 +328,19 @@ void cEffectSkidmarks::CloseSkidmark(int &handle)
         handle = -1;
     }
 }
+
+// PC 0x0047a2d0, PS2 0x002fa9b0.
+cEffectSkidmarks::cEffectSkidmarks(int trailType, int maxQuads, int growth)
+{
+    type = trailType;
+    frame = 0;
+    quadCapacity = growth;
+    quadCount = 0;
+    writeIndex = 0;
+    m_ringQuads = maxQuads;
+    indexMask = maxQuads - 1;
+    quads = 0;
+    m_renderGroup = 0;
+    if (!IsPower2(maxQuads))
+        FatalError("MaxQuads in Skidmark should be power of 2.");
+}

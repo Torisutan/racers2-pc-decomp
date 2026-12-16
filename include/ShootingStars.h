@@ -43,6 +43,7 @@ struct cShootingStars : cObject {
     void InitialiseObject();    // PC 0x00479100, PAL 0x0036cc50
     void ShutDownObject();       // 0x004794d0
     void Render();               // 0x00479a90 -- enqueue the star batch on the render context
+    void RenderDirectly(void *ctx);   // 0x00479ac0 (PS2 0x0036d8c0)
 };
 typedef char ShootingStarSizeCheck[(sizeof(cShootingStar) == 0x20) ? 1 : -1];
 typedef char ShootingStarsSizeCheck[(sizeof(cShootingStars) == 0xb4) ? 1 : -1];

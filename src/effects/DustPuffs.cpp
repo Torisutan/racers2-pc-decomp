@@ -44,9 +44,9 @@ void cEffectDustPuffs::RenderDirectly(void *ctx)
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
     unsigned int end;
-    unsigned int i = (unsigned int)field804;
-    if ((unsigned int)field808 - i < 512)
-        end = (unsigned int)field808;
+    unsigned int i = field804;
+    if (field808 - i < 512)
+        end = field808;
     else
         end = i + 512;
 
@@ -63,7 +63,7 @@ void cEffectDustPuffs::RenderDirectly(void *ctx)
         }
     }
 
-    for (unsigned int j = (unsigned int)field804; j < end; j++) {
+    for (unsigned int j = field804; j < end; j++) {
         cParticle *q = particles[j & 0x1ff];
         if (ParticleIsValid(q))
             gpRenderer->RenderParticle(*q);
@@ -148,4 +148,69 @@ void cEffectDustPuffs::Initialise()
     field804 = 0;
     field808 = 0;
     gParticleManager.RegisterRenderer((cEffectRenderer *)this);
+}
+
+// PC 0x00470850, PAL 0x00300120. Age the live part of the ring; a finished puff gives its particle back.
+int cEffectDustPuffs::Update()
+{
+    unsigned int end;
+    unsigned int i = field804;
+    if (field808 - i < 512)
+        end = field808;
+    else
+        end = i + 512;
+
+    for (; i < end; i++) {
+        unsigned int index = i & 0x1ff;
+        cParticle *p = particles[index];
+        if (!UpdateParticle(p))
+            FreeParticle(index);
+    }
+    return 1;
+}
+
+static const int DustFadeInFrames = 5;     // [inferred] names
+static const int DustFadeOutFrames = 10;
+
+// PC 0x004708c0, PAL 0x003001d0. Five frames up to full colour, ten down to nothing.
+int cEffectDustPuffs::UpdateParticle(cParticle *p)
+{
+    if (!ParticleIsValid(p))
+        return 0;
+
+    static const float FadeInRate = 1.0f / (float)DustFadeInFrames;     // 0x00571c98 [inferred] names
+    static const float FadeOutRate = 1.0f / (float)DustFadeOutFrames;   // 0x00571c90
+
+    int age = p->m_age;
+    if (age >= DustFadeInFrames + DustFadeOutFrames)
+        return 0;
+
+    float brightness;
+    if (age < DustFadeInFrames)
+        brightness = age * FadeInRate;
+    else
+        brightness = 1.0f - (age - DustFadeInFrames) * FadeOutRate;
+
+    cBGRA colour = p->m_colour;
+    colour *= brightness;
+    p->m_tint = colour;
+    p->m_age++;
+    return 1;
+}
+
+// PC 0x00470c00, PAL 0x00300760. The oldest puff loses its slot when the ring is full.
+cParticle *cEffectDustPuffs::GetFreeParticle()
+{
+    cParticle *p = gParticleManager.GetParticle();
+    if (p == 0)
+        return 0;
+
+    if (field808 >= 0xffffffff)
+        FreeAllParticles();
+
+    unsigned int index = field808++ & 0x1ff;
+    if (ParticleIsValid(particles[index]))
+        FreeParticle(index);
+    particles[index] = p;
+    return p;
 }

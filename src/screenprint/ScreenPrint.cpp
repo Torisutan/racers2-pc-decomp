@@ -4,6 +4,10 @@
 #include "ScreenPrint.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
+#include "DebugHandling.h" // Fatal
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
 
 // cScreenPrint::ShutDownObject()  (OG 0x0045f870, 0x2f bytes; PS2 0x00278410, vtable slot 7) — free the 4 debug
 // text strings (@+0x58..+0x64, walked BACKWARD from +0x64, null-checked, nulled) then run the cObject base teardown.
@@ -140,4 +144,22 @@ void cScreenPrint::InitialiseObject()
         p++;
         i--;
     } while (i != 0);
+}
+
+// PC 0x0045f770, PS2 0x00278280.
+cScreenPrint::cScreenPrint(sInitScreenPrint &init) : cObject(9, &init, 0)
+{
+}
+
+// PC 0x0045f950, PS2 0x002785a0 -- printf into one of the four debug lines.
+void cScreenPrint::PrintSpec(int idx, char *format, ...)
+{
+    char text[0x200];
+    va_list args;
+    va_start(args, format);
+    vsprintf(text, format, args);
+    va_end(args);
+    if (strlen(text) > sizeof(text))
+        Fatal("TempString too small in ScreenPrinter()");
+    SetStringText((unsigned char *)text, idx);
 }

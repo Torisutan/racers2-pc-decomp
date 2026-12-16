@@ -48,7 +48,7 @@ struct sFlareContainer {
     cParticle   *particle;      // +0x00  (StartFlare stores GetParticle(); Shutdown hands it to FreeParticle)
     int          parent;        // +0x04  copied from sInitFlare::f0c (+0x0c)
     float        px, py, pz;    // +0x08..+0x13  parent-relative position (only written when parent != 0)
-    unsigned int colour;        // +0x14
+    cBGRA        colour;        // +0x14  full-brightness colour
 };
 
 // cEffectFlares : cEffectRenderer (converted 08.12.2026 from a flat view with a hand vptr store; same lever as
@@ -81,6 +81,7 @@ struct cEffectFlares : cEffectRenderer {
     // duplicate class `cFlareEffect`. Same object: this header's own flares[256]/field1804
     // layout is exactly what the body indexes.
     void StopFlare(int handle);
+    void SetBrightness(int handle, float brightness);   // 0x004773a0 (PS2 0x0032fa30)
     void PositionFlareAtParent(sFlareContainer *c);  // 0x00477440 (PS2 PositionFlareAtParent, declared-only)
     void Render();                        // 0x00476ff0 -- per-flare alpha from screen angle, then draw
 };

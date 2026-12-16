@@ -228,3 +228,27 @@ void cLaserEffect::Render()
         ring++;
     }
 }
+
+// PC 0x00478a70, PS2 0x0035cb20 -- a unit vector at right angles to v: take the world axis v leans on least and
+// remove the part of it that lies along v.
+void PerpendicularVector(Vector &out, const Vector &v)
+{
+    Vector unit(0.0f, 0.0f, 0.0f);
+    float *least = &unit.x;
+    float smallest = v.x;
+    if (smallest > v.y) {
+        smallest = v.y;
+        least = &unit.y;
+    }
+    if (smallest > v.z)
+        least = &unit.z;
+    *least = 1.0f;
+    float invLength = 1.0f / v.GetLengthSquared();
+    float scale = (unit.z * v.z + unit.y * v.y + unit.x * v.x) * invLength * invLength;
+    Vector along(v.x * scale, v.y * scale, v.z * scale);
+    out = unit;
+    out.x -= along.x;
+    out.y -= along.y;
+    out.z -= along.z;
+    out.Normalise();
+}

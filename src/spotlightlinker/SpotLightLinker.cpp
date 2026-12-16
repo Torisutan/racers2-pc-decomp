@@ -7,10 +7,8 @@
 // ever since while its `src` read ReverbArea.cpp [renamed-from] (that file is cReverbArea.cpp
 // from t1296). See include/SpotLightLinker.h for the full t540 evidence; it is not repeated here.
 //
-// The oracle's SpotLightLinker.cpp carries 13 symbols. Three more of its bodies are rowed but
-// unimplemented (0x00501ba0 InitialiseObject, 0x00501c40 UpdateObject, 0x00501c70 FollowSpline,
-// all IDENTIFIED with no `src`), and the dtor 0x00334110 is unrowed on the PC side. This file
-// is therefore 2 of ~6 — it is the correct HOME for them, not the whole compiland.
+// The oracle's SpotLightLinker.cpp carries 13 symbols; the dtor 0x00334110 is unrowed on the PC side.
+// 0x00501ba0 InitialiseObject is not written yet.
 
 #include "SpotLightLinker.h"
 #include "Lighting.h"   // cSpotLight
@@ -49,6 +47,15 @@ cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
       m_startPercent(init->startPercent),
       m_flags(0)
 {
+}
+
+// cSpotLightLinker::UpdateObject(float)  (OG 0x00501c40, 0x28 bytes; PS2 0x00333fb0)
+int cSpotLightLinker::UpdateObject(float dt)
+{
+    if (m_flags & 0x80)
+        return 0;
+    FollowSpline(m_spline, m_light, dt);
+    return 1;
 }
 
 // cSpotLightLinker::FollowSpline(cSpline *, cSpotLight *, float)  (PC 0x00501c70, PAL 0x00333ff0) -- move along the

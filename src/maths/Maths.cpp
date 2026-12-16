@@ -7,6 +7,7 @@
 #include <math.h>    // sqrt -- VC6 /O2 emits the `fsqrt` intrinsic, matching the OG's bare fsqrt
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 #include "MathsConstants.h"
+#include "FloatToInt.h"
 
 // PC 0x004a4ce0, PAL 0x002e3980.
 void Vector::LinearInterpolation(const Vector &from, const Vector &to, float t)
@@ -478,4 +479,69 @@ void InitSineTable(float *table, int count)
         float a = step * (i * 3.14159265f);   // OG: fild i; fmul pi; fmul step -- this association order
         table[i] = (float)sin(a + a);
     }
+}
+
+// Matrix::CreateSkewSymTransSquared(const Vector&)  (OG 0x004a5080, 0x89; PS2 0x002e3e10)
+Matrix &Matrix::CreateSkewSymTransSquared(const Vector &v)
+{
+    float xx = v.x * v.x;
+    float yy = v.y * v.y;
+    float zz = v.z * v.z;
+    float xy = -(v.y * v.x);
+    float xz = -(v.z * v.x);
+    float yz = -(v.z * v.y);
+    m[0] = zz + yy;
+    m[4] = zz + xx;
+    m[8] = yy + xx;
+    m[1] = m[3] = xy;
+    m[2] = m[6] = xz;
+    m[7] = m[5] = yz;
+    return *this;
+}
+
+// cCompressedQuat::operator=(const Quaternion&)  (OG 0x004a5380, 0xb1; PS2 0x002e4190)
+cCompressedQuat &cCompressedQuat::operator=(const Quaternion &q)
+{
+    x = FloatToInt(q.x * 511.0f);
+    y = FloatToInt(q.y * 511.0f);
+    z = FloatToInt(q.z * 511.0f);
+    w = q.w < 0.0f ? 1 : 0;
+    return *this;
+}
+
+// Quaternion::operator=(const cCompressedQuat&)  (OG 0x004a5440, 0xb7; PS2 0x002e4370) -- w follows from the unit
+// length.
+Quaternion &Quaternion::operator=(const cCompressedQuat &q)
+{
+    x = q.x * (1.0f / 511.0f);
+    y = q.y * (1.0f / 511.0f);
+    z = q.z * (1.0f / 511.0f);
+    float ww = 1.0f - (x * x + y * y + z * z);
+    if (ww <= 0.0f) {
+        ww = 0.0f;
+    } else {
+        ww = (float)sqrt(ww);
+        if (q.w)
+            ww = -ww;
+    }
+    w = ww;
+    Normalise();
+    return *this;
+}
+
+// RotVectorAroundAnAxis(Vector&, const Vector&, float, unsigned int)  (OG 0x004a5d20, 0x9a; PS2 0x002e4e40)
+void RotVectorAroundAnAxis(Vector &v, const Vector &axis, float angle, unsigned int normalise)
+{
+    Vector unit = axis;
+    if (normalise)
+        unit.Normalise();
+    float half = angle * 0.5f;
+    float s = (float)sin(half);
+    unit.x *= s;
+    unit.y *= s;
+    unit.z *= s;
+    Quaternion q(unit, (float)cos(half));
+    Matrix rotation;
+    rotation = q;
+    v *= rotation;
 }

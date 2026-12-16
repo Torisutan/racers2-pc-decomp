@@ -622,3 +622,43 @@ void cShadowRenderCache::Render()
         }
     }
 }
+
+#include "Camera.h"       // gCurrentCamera
+#include "FloatToInt.h"
+
+// PC 0x004bdf00, PAL 0x002f6c90.
+int cRenderer::GetZOrder(const Vector *pos)
+{
+    return GetZOrder(gCurrentCamera->GetZOrder(pos));
+}
+
+// PC 0x004bdf30, PAL 0x002f6cd0. Near depths get most of the 0..8192 sort keys.
+int cRenderer::GetZOrder(float depth)
+{
+    if (*(unsigned int *)&depth & 0x80000000)   // behind the camera: the sign bit
+        return 0;
+    float t = 8192.0f - depth;
+    t = t * t;
+    return FloatToInt(8192.0f - t * t * (1.0f / (8192.0f * 8192.0f * 8192.0f)));
+}
+
+// PC 0x004bec30, PAL 0x002f7f00. The two low detail levels use the smallest mips everywhere, the
+// highest ones the full textures.
+void cRenderer::SetOptions(int detailLevel, int option4d4, int option4d8)
+{
+    m_detailLevel = detailLevel;
+    field_4d4 = option4d4;
+    field_4d8 = option4d8;
+    cRenderObject::ChangeDetailLevel(detailLevel);
+    int level = m_detailLevel;
+    if (level <= 2) {
+        cModel::MipScreenSize = 2147483648.0f;
+        cModel::NoMipping = 1;
+    } else {
+        cModel::MipScreenSize = 0.2f;
+        if (level > 8)
+            cModel::MipScreenSize = 0.0f;
+        cModel::NoMipping = 0;
+    }
+    SetVideoRAMScheme(GetVideoRAMScheme());
+}

@@ -602,7 +602,7 @@ void cLegoCarBrick::CollisionEffectCallBack(cCollisionInfo *info)
 // PC 0x0043ff70. The car body calls this after storing its material override.
 void cRenderObject::UpdateForcedMaterialFlag()
 {
-    if (m_forcedMaterial == -1 && m_forcedTextureType == -1)
+    if (m_forcedMaterial == -1 && m_forcedTexture.m_mapType == -1)
         m_flags &= ~0x10;
     else
         m_flags |= 0x10;

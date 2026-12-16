@@ -16,6 +16,8 @@
 #include "RenderQuad.h"
 typedef sRenderQuad sLaserQuad;
 
+void PerpendicularVector(Vector &out, const Vector &v);   // 0x00478a70 (PS2 0x0035cb20)
+
 // cVectorRing -- eight points round the beam (class PS2-attested, member name [inferred]).
 struct cVectorRing {
     Vector m_points[8];

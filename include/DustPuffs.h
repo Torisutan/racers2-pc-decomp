@@ -30,8 +30,8 @@ struct cEffectDustPuffs : cEffectRenderer {
     // cParticleManager::FreeParticle(cParticle*), which is handed particles[index] directly. Typing the
     // array removes the `(cParticle *)` cast FreeParticle needed only because the array was untyped.
     cParticle *particles[512];  // +0x04 .. +0x803
-    int   field804;        // +0x804
-    int   field808;        // +0x808
+    unsigned int field804;        // +0x804
+    unsigned int field808;        // +0x808
     int   tex;             // +0x80c  dust texture handle (-1 when unloaded)
     // size 0x810
 
@@ -48,6 +48,8 @@ struct cEffectDustPuffs : cEffectRenderer {
     void FreeAllParticles();              // 0x004707c0 (PS2 cEffectDustPuffs::FreeAllParticles)
     int  ParticleIsValid(cParticle *p) const;// 0x00470ba0 (PS2 ParticleIsValid(cParticle*) const) -- p != 0
     int  FreeParticle(unsigned int index);// 0x00470bb0 (PS2 cEffectDustPuffs::FreeParticle)
+    int  UpdateParticle(cParticle *p);    // 0x004708c0 (PS2 0x003001d0)
+    cParticle *GetFreeParticle();         // 0x00470c00 (PS2 0x00300760)
 };
 
 #endif // DUSTPUFFS_H

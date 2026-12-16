@@ -35,6 +35,7 @@ typedef unsigned long DWord;
 
 // ---- cModel::ReadShadowInfo scaffolding (this TU is its LR2.MAP owner) ----
 #include "Models.h"        // cModel (ReadShadowInfo is a cModel method)
+#include "RenderObject.h"  // cBoundingBox
 #include "ShadowInfo.h"    // sShadowInfo (cModel::m_shadowInfo @+0x28)
 #include "File.h"          // cFile::Read / SeekCurrent
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->GetMemoryHigh (shadow face/edge tables)
@@ -182,4 +183,45 @@ sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
 void sShadowInfo::SetNoOffset()
 {
     m_offset = Vector(0.0f, 0.0f, 0.0f);
+}
+
+// PC 0x004c75d0, PAL 0x00268570 -- fit the shadow to a model's box: half extents scaled by (sx, sz), centre on
+// the ground plane.
+void sShadowInfo::SetDimensions(cBoundingBox &box, float sx, float sz)
+{
+    Vector low(2147483647.0f, 2147483647.0f, 2147483647.0f);
+    Vector high(-2147483647.0f, -2147483647.0f, -2147483647.0f);
+    for (int i = 0; i < 8; ++i) {
+        if (low.x > box.m_corners[i].x) low.x = box.m_corners[i].x;
+        if (low.y > box.m_corners[i].y) low.y = box.m_corners[i].y;
+        if (low.z > box.m_corners[i].z) low.z = box.m_corners[i].z;
+        if (high.x < box.m_corners[i].x) high.x = box.m_corners[i].x;
+        if (high.y < box.m_corners[i].y) high.y = box.m_corners[i].y;
+        if (high.z < box.m_corners[i].z) high.z = box.m_corners[i].z;
+    }
+    float halfX = (high.x - low.x) * 0.5f;
+    float halfZ = (high.z - low.z) * 0.5f;
+    m_offset = Vector(halfX + low.x, 0.0f, halfZ + low.z);
+    m_halfX = halfX * sx;
+    m_halfZ = halfZ * sz;
+}
+
+// PC 0x004c7740, PAL 0x002686a0 -- the four ground corners, as a strip.
+void sShadowInfo::GetCorners(Vector *out)
+{
+    out->x = m_offset.x - m_halfX;
+    out->y = 0.0f;
+    out->z = m_offset.z + m_halfZ;
+    out++;
+    out->x = m_offset.x + m_halfX;
+    out->y = 0.0f;
+    out->z = m_offset.z + m_halfZ;
+    out++;
+    out->x = m_offset.x - m_halfX;
+    out->y = 0.0f;
+    out->z = m_offset.z - m_halfZ;
+    out++;
+    out->x = m_offset.x + m_halfX;
+    out->y = 0.0f;
+    out->z = m_offset.z - m_halfZ;
 }

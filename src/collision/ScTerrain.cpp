@@ -19,6 +19,7 @@ struct scTerrain {
     int    Intersect(scSphere &s, scColl &c);    // 0x004fae70
     int    Intersect(scOBox &b, scColl &c);      // 0x004faea0
     void   Build(cTerrain2 *t);                  // 0x004faef0
+    int    RayIntersect(const Vector &from, const Vector &direction, cCollisionInfo &info);   // 0x004faf60
     Vector GetPmin() const;                      // 0x004faf20
     Vector GetPmax() const;                      // 0x004faf40
 };
@@ -80,4 +81,23 @@ Vector scTerrain::GetPmin() const
 Vector scTerrain::GetPmax() const
 {
     return m_terrain->GetPmax();
+}
+
+// PC 0x004faf60, PS2 0x00231390 -- info.dist is the ray's length on entry and the distance to the hit on return.
+int scTerrain::RayIntersect(const Vector &from, const Vector &direction, cCollisionInfo &info)
+{
+    Vector to = from;
+    float t = 1.0f;
+    Vector hit;
+    Vector normal;
+    float length = info.dist;
+    to.x += direction.x * length;
+    to.y += direction.y * length;
+    to.z += direction.z * length;
+    if (!m_terrain->RayOccluded(from, to, t, hit, normal))
+        return 0;
+    info.hitPoint = hit;
+    info.normal = normal;
+    info.dist = t * info.dist;
+    return 1;
 }

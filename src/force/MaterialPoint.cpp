@@ -187,3 +187,35 @@ void cMaterialPoint::InitialiseWR(sInitMaterialPoint *init, int flag)
     }
     f28 = (m_body->IsMobile(0) == 0);
 }
+
+// [inferred] A diagonal matrix with the same value in all three places.
+inline void SetDiagonal(Matrix &matrix, float value)
+{
+    for (unsigned int row = 0; row < 3; row++) {
+        for (unsigned int column = 0; column < 3; column++) {
+            if (row == column)
+                matrix.m[row * 3 + column] = value;
+            else
+                matrix.m[row * 3 + column] = 0.0f;
+        }
+    }
+}
+
+// PC 0x004ce300, PS2 0x00214210 -- how the point answers an impulse: the body's inverse inertia seen from the
+// lever arm, plus its inverse mass. A point with no mobile body does not answer at all.
+void cMaterialPoint::GetEffectiveInvMassMatrix(Matrix &out)
+{
+    if (f28 != 0) {
+        SetDiagonal(out, 0.0f);
+    } else {
+        Vector arm = m_relPos;
+        const cMobilePhysics *body = (const cMobilePhysics *)m_body;   // see GetWorldVel
+        Matrix skew;
+        skew.CreateSkewSymTransSquared(arm);
+        out.GetMatMul(body->m_matD8, skew);
+        float invMass = body->m_invMass;
+        out.m[0] += invMass;
+        out.m[4] += invMass;
+        out.m[8] += invMass;
+    }
+}

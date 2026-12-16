@@ -14,7 +14,6 @@ void operator delete(void *p);                        // 0x004a41b0
 
 struct cObject;
 struct cModel;
-struct sRacerForcedTexture;
 
 extern float g_fadeNear549c74; // 0x00549c74
 extern float g_fadeFar549c78;  // 0x00549c78
@@ -39,8 +38,7 @@ struct cRenderObject {
     Quaternion m_orientation;      // +0x8c
     Vector     m_position;         // +0x9c
     int      m_forcedMaterial;     // +0xa8, -1 disables the material override
-    int      m_forcedTextureType;  // +0xac, map type copied from cTextureBlend
-    sTextureBlendState m_forcedTextureState; // +0xb0, remaining four bytes of that blend
+    cTextureBlend m_forcedTexture; // +0xac, map type -1 disables the texture override
     unsigned int m_flags;          // +0xb4
     float    m_depth;              // +0xb8  depth source without a bbox (cModel::Render) [inferred]
     float    m_shadowSignificance; // +0xbc  cached by RenderShadow
@@ -68,12 +66,13 @@ struct cRenderObject {
     void SetForcedMaterial(int material)
     {
         m_forcedMaterial = material;
-        if (m_forcedMaterial == -1 && m_forcedTextureType == -1)
+        if (m_forcedMaterial == -1 && m_forcedTexture.m_mapType == -1)
             m_flags &= ~0x10;
         else
             m_flags |= 0x10;
     }
-    void  SetForcedTexture(sRacerForcedTexture &texture); // 0x004aa2a0, PAL takes cTextureBlend&
+    void  SetForcedTexture(cTextureBlend &texture);   // 0x004aa2a0 (PS2 0x0020d8e0)
+    static void ChangeDetailLevel(int level);         // 0x004aa300 (PS2 0x0020d980)
     void  SetPosition(const Vector &pos);             // 0x004a9d90  (render-obj pos @+0x9c..+0xa4)
     void  SetOrientation(const Quaternion &rot);      // 0x004a9ff0  (render-obj quat @+0x8c..+0x98)
     // 0x004a9cb0. **NAME ORACLE-ATTESTED 2026-08-13**: the PS2 twin of cGeneralMobileFadable::Render calls

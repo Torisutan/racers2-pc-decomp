@@ -129,6 +129,8 @@ struct Vector {
 // The vector part is a whole Vector: the (Vector, float) ctor below copies it as one object in every weapon
 // descriptor's start-up code (0x00481760, 0x0048b540...), and copying x, y, z one by one lays the temporaries
 // out differently. [inferred] a base, not a member, because the tree reads q.x / q.y / q.z directly.
+struct cCompressedQuat;
+
 struct Quaternion : Vector {
     float w;
     // No destructor: VC6 registers an atexit stub (a lone `ret`, 0x004a70b0) for every function-local static
@@ -164,17 +166,19 @@ struct Quaternion : Vector {
     // The rotation taking `from` onto `to` (LR2.MAP CreateReorientationQuat__10QuaternionFRC6VectorRC6Vector;
     // PS2 0x002e4cb0). [declared-only; return type unattested, void here]
     void CreateReorientationQuat(const Vector &from, const Vector &to);                // 0x004a5b90
-    // Attested in maths.cpp and NOT declared here until reconstructed (no PC addresses, no attested
-    // return types): operator=(const cCompressedQuat&) (0x002e4370).
+    Quaternion &operator=(const cCompressedQuat &q);                                   // 0x004a5440 (PS2 0x002e4370)
 };
 
 // cCompressedQuat -- a Quaternion packed into one dword (10:10:10:2). PS2 maths.cpp attests
 // __as__15cCompressedQuatFRC10Quaternion (0x002e4190) = PC 0x004a5380, which ends `mov eax,ecx; mov [ecx],edx;
 // ret 4` -- one dword written, `this` returned. The ghost recorder (Lego Racer.cpp) stores one per sample.
-// Field name [inferred]; no ctor (the ghost record array is plain data).
+// Field names [inferred]; no ctor (the ghost record array is plain data).
 struct cCompressedQuat {
-    unsigned m_packed;   // +0x00
-    cCompressedQuat &operator=(const Quaternion &q);   // 0x004a5380 [declared-only]
+    int x : 10;   // bits 0-9, times 511
+    int y : 10;   // bits 10-19
+    int z : 10;   // bits 20-29
+    int w : 2;    // bits 30-31, set when w is negative
+    cCompressedQuat &operator=(const Quaternion &q);   // 0x004a5380
 };
 
 // Row-major 3x3. The size is PROVEN, not assumed: operator=(const Quaternion&) at PC 0x004a4d30
@@ -207,6 +211,8 @@ struct Matrix {
     // LR2.MAP `Invert__6MatrixFR6Matrix (maths.cpp)`; PS2 callers pass the destination as `this`
     // (cExplosionSmokingDebris::Initiate: Invert(local, physics+0x130)). Return type unattested.
     void Invert(Matrix &src);                          // 0x004a5150
+    // The square of the skew-symmetric matrix of `v`, negated. PS2 CreateSkewSymTransSquared__6MatrixFRC6Vector.
+    Matrix &CreateSkewSymTransSquared(const Vector &v);   // 0x004a5080 (PS2 0x002e3e10)
     Matrix &operator+=(const Matrix &o);               // 0x004a5110 (PS2 __apl__6MatrixFRC6Matrix 0x002e3e80)
     float Determinant();                               // 0x004a5250 (PS2 Determinant__6MatrixFv 0x002e4010)
     // PS2 CreateReorientationMatrix__6MatrixFRC6VectorRC6Vector 0x002e4070.
@@ -218,6 +224,10 @@ struct Matrix {
     // Determinant (0x002e4010), CreateReorientationMatrix (0x002e4070), TransposedDiagMatMul
     // (0x002e40b0).
 };
+
+// Turn `v` by `angle` radians around `axis`; `normalise` is set when the axis is not of unit length.
+// PS2 RotVectorAroundAnAxis__FR6VectorRC6VectorfUi (maths.cpp, 0x002e4e40).
+void RotVectorAroundAnAxis(Vector &v, const Vector &axis, float angle, unsigned int normalise);   // 0x004a5d20
 
 // InitSineTable(float*, int) -- LR2.MAP InitSineTable__FPfi (maths.cpp, PS2 0x002e5020): one sine period
 // into `count` floats.

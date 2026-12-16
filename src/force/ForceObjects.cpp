@@ -53,3 +53,35 @@ void cContactForceController::AddContacts(cCollisionInfo *info, int count)
         } while (i < count);
     }
 }
+
+// cForceContact::PreparePhysics()  (OG 0x004fba30, 0x7f bytes; PS2 0x00213450) -- unless both bodies sleep, cache
+// what UpdatePhysics needs of the two contact points and the mass matrix, and start from no force.
+int cForceContact::PreparePhysics()
+{
+    if (ForceObjectIsSleeping())
+        return 0;
+    for (int i = 0; i < 2; i++) {
+        pts[i].CacheWorldRelPos();
+        pts[i].CacheAccelVec();
+    }
+    CacheMassMatrix(0);
+    m_bc = 1;
+    m_force = Vector(0.0f, 0.0f, 0.0f);
+    return 0;
+}
+
+// cContactForceController::PreparePhysics()  (OG 0x004fbf50, 0x37 bytes; PS2 0x002139e0)
+int cContactForceController::PreparePhysics()
+{
+    for (int i = 0; i < m_count; i++)
+        m_records[i].PreparePhysics();
+    return 0;
+}
+
+// cContactForceController::UpdatePhysics()  (OG 0x004fbf90, 0x37 bytes; PS2 0x00213a50)
+int cContactForceController::UpdatePhysics()
+{
+    for (int i = 0; i < m_count; i++)
+        m_records[i].UpdatePhysics();
+    return 0;
+}

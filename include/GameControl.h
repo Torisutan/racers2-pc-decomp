@@ -38,11 +38,14 @@ struct cTextString;   // Overlay.h (only held as a pointer here)
 // cScreenPrint : cObject (vtable 0x005325b8; GetObjectSize = 0x68). PS2 screenprint.cpp derives it from
 // cObject too (InitialiseObject/ShutDownObject chain the cObject bodies). The non-virtual views below keep
 // the qualified base calls direct; the retail slots stay the cObject objSlotN entries.
+struct sInitScreenPrint : sInitCObject {};   // [inferred] no field of its own is read
 struct cScreenPrint : cObject { void FixUpFonts();                     // 0x0045f8d0
     // 0x0045f7a0 (slot 4; PS2 InitialiseObject__12cScreenPrintFv 0x278300) -- base init, then build the
     // four debug text strings @+0x58..+0x64 from one sTextStringProps whose p08.y steps by 0.04f per line.
     void InitialiseObject();     // 0x0045f7a0
     void ShutDownObject();       // 0x0045f870 (slot 7) free the 4 text strings @+0x58..+0x64 + base teardown
+    cScreenPrint(sInitScreenPrint &init);          // 0x0045f770 (PS2 0x00278280)
+    void PrintSpec(int idx, char *format, ...);    // 0x0045f950 (PS2 0x002785a0)
     void ClearString(int idx);   // 0x0045f930 (PS2 0x278560) blank string[idx] via SetText(-1,0,0)
     // 0x0045f900 -- set string[idx] to an ASCII text, guarded on a current font existing. THE NAME IS A
     // REPO-LOCAL PLACEHOLDER, NOT ORACLE-ATTESTED: PS2 screenprint.cpp order puts nothing here (its
@@ -256,6 +259,7 @@ struct cGameManager : cObject {
     // row's owner field reads "cGameManager (Material Animators.cpp)" (state IDENTIFIED, own row at
     // 0x0045f6c0). Declared here because ShutDownObject calls it with `this` and the class spine
     // lives in this header.
+    void RegisterMaterialAnimators();                              // 0x0045f610 (PS2 0x00365b10)
     void UnregisterMaterialAnimators();                            // 0x0045f6c0 (PS2 0x00365bd0)
     virtual ~cGameManager();                                      // 0x00407240; compiler ??_G at 0x004071d0
 };

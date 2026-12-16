@@ -465,3 +465,37 @@ int __cdecl PortalMaterialAnimator(cMaterial *m, int mode)
     }
     return 1;
 }
+
+#include "MaterialAnimators.h"
+
+// PC 0x0045e2b0, PS2 0x003645d0 -- the first crystal shares the plain crystal's animation.
+int CrystalMaterialAnimator1(cMaterial *material, int mode)
+{
+    return CrystalMaterialAnimator(material, mode);
+}
+
+// PC 0x0045f610, PS2 0x00365b10.
+void cGameManager::RegisterMaterialAnimators()
+{
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"CRYSTL", CrystalMaterialAnimator);
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"CRYSTL1", CrystalMaterialAnimator1);
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"CRYSTL2", CrystalMaterialAnimator2);
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"SHIELD", ShieldMaterialAnimator);
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"MSHIELD", MechShieldMaterialAnimator);
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"SHAFTS", ShaftsMaterialAnimator);
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"TRACKS", TankTrackMaterialAnimator);
+    gpRenderer->RegisterMaterialAnimator((unsigned char *)"PORTAL", PortalMaterialAnimator);
+}
+
+// PC 0x0045f6c0, PS2 0x00365bd0.
+void cGameManager::UnregisterMaterialAnimators()
+{
+    gpRenderer->UnregisterMaterialAnimator(PortalMaterialAnimator);
+    gpRenderer->UnregisterMaterialAnimator(TankTrackMaterialAnimator);
+    gpRenderer->UnregisterMaterialAnimator(ShaftsMaterialAnimator);
+    gpRenderer->UnregisterMaterialAnimator(MechShieldMaterialAnimator);
+    gpRenderer->UnregisterMaterialAnimator(ShieldMaterialAnimator);
+    gpRenderer->UnregisterMaterialAnimator(CrystalMaterialAnimator2);
+    gpRenderer->UnregisterMaterialAnimator(CrystalMaterialAnimator1);
+    gpRenderer->UnregisterMaterialAnimator(CrystalMaterialAnimator);
+}

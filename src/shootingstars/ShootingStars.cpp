@@ -1,6 +1,7 @@
 // Shooting Stars.cpp — cShootingStars sky effect. PS2 twin Shooting Stars.cpp. Backend base.
 
 #include "ShootingStars.h"
+#include "Camera.h"
 #include "MathsConstants.h"
 
 extern void operator delete(void *p);   // 0x004a41b0
@@ -197,4 +198,14 @@ void cShootingStars::InitialiseObject()
     direction = Vector(1, 0, 0);
     spawnThreshold = 1.0f - init.rate / ((float)cAtomPhysics::PhysicsFPS * 0.25f);
     gpRenderer->FinaliseRenderGroup(*renderGroup);
+}
+
+// PC 0x00479ac0, PAL 0x0036d8c0. The sky stays centred on the camera.
+void cShootingStars::RenderDirectly(void *)
+{
+    if (renderGroup->f0 > 0) {
+        Quaternion identity(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+        gpRenderer->SetWorldMatrix(&identity, &gCurrentCamera->m_eyePos);
+        gpRenderer->ProcessAndRenderGeometry(*renderGroup);
+    }
 }

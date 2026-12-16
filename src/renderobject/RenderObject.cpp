@@ -136,12 +136,13 @@ void cRenderObject::ShutDown()
 //  (3) `fcomp` + `test ah,0x41` + `jnz` tests C0|C3, so the guarded call runs when d > threshold.
 void cRenderObject::RenderShadow()
 {
-    cModel *m = m_model;
-    if (m != 0) {
-        float d = gpRenderer->GetProjectedSize(m->m_radius, m_depth);
+    if (m_model != 0) {
+        float depth = m_depth;
+        float radius = m_model->m_radius;
+        float d = gpRenderer->GetProjectedSize(radius, depth);
         m_shadowSignificance = d;
         if ((m_flags & 2) == 2 && d > g_pt02666667_535470)
-            m->RenderShadowVolume(*this);
+            m_model->RenderShadowVolume(*this);
     }
 }
 
@@ -205,4 +206,27 @@ void SetDistanceScalar(float scalar, float reference)
     } else {
         cRenderObject::DistanceScalar = 0.0f;
     }
+}
+
+// PC 0x004aa2a0, PAL 0x0020d8e0.
+void cRenderObject::SetForcedTexture(cTextureBlend &texture)
+{
+    cTextureBlend &forced = m_forcedTexture;
+    forced.m_mapType = texture.m_mapType;
+    forced.m_state = texture.m_state;
+    gpRenderer->SetTextureCoordModifier(&forced, TEXTURE_MODIFIER_NONE);
+    if (m_forcedMaterial == -1 && m_forcedTexture.m_mapType == -1)
+        m_flags &= ~0x10;
+    else
+        m_flags |= 0x10;
+}
+
+// PC 0x004aa300, PAL 0x0020d980. Higher detail draws further before objects fade out.
+void cRenderObject::ChangeDetailLevel(int level)
+{
+    if (level < 8)
+        g_fadeNear549c74 = (float)(level * 14 + 38);
+    else
+        g_fadeNear549c74 = (float)(level * 300 - 2250);
+    g_fadeFar549c78 = g_fadeNear549c74 + 50.0f;
 }

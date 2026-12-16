@@ -140,7 +140,7 @@ int cEffectFlares::StartFlare(sInitFlare &init)
         LoadFlareTexture(init.type, 1);
 
     *(unsigned int *)&p->m_tint = *(unsigned int *)init.col;
-    slot->colour = *(unsigned int *)init.col;
+    slot->colour = *(cBGRA *)init.col;
     p->m_mode = (eTransparencyType)2;
     p->m_f38 = init.size;
     p->m_size = 1.0f;
@@ -286,4 +286,12 @@ void cEffectFlares::StopFlare(int handle)
         slot->particle = 0;
         field1804 -= 1;
     }
+}
+
+// PC 0x004773a0, PAL 0x0032fa30.
+void cEffectFlares::SetBrightness(int handle, float brightness)
+{
+    cBGRA colour = flares[handle].colour;
+    colour *= brightness;
+    flares[handle].particle->m_tint = colour;
 }

@@ -1080,7 +1080,7 @@ void cModel::RenderDirectly(cRenderObject &object) const
                         group->f4 = (unsigned short)forcedMaterial;
                     }
 
-                    if (object.m_forcedTextureType != -1) {
+                    if (object.m_forcedTexture.m_mapType != -1) {
                         cTextureBlends *blends = &group->m_textureBlends;
                         oldBlends.m_mapTypes = blends->m_mapTypes;
                         oldBlends.m_count = blends->m_count;
@@ -1096,16 +1096,16 @@ void cModel::RenderDirectly(cRenderObject &object) const
                         blends->m_b7 = 1;
                         if (blends->m_count < 4) {
                             short slot = blends->m_count++;
-                            blends->m_blends[slot].m_mapType = object.m_forcedTextureType;
-                            blends->m_blends[slot].m_state = object.m_forcedTextureState;
-                            blends->m_mapTypes |= 1U << (object.m_forcedTextureType & 0x1f);
+                            blends->m_blends[slot].m_mapType = object.m_forcedTexture.m_mapType;
+                            blends->m_blends[slot].m_state = object.m_forcedTexture.m_state;
+                            blends->m_mapTypes |= 1U << (object.m_forcedTexture.m_mapType & 0x1f);
                         }
                         gpRenderer->CreateRenderSetup(*group);
                     }
 
                     gpRenderer->ProcessAndRenderGeometry(*group);
 
-                    if (object.m_forcedTextureType != -1) {
+                    if (object.m_forcedTexture.m_mapType != -1) {
                         cTextureBlends *blends = &group->m_textureBlends;
                         blends->m_mapTypes = oldBlends.m_mapTypes;
                         blends->m_count = oldBlends.m_count;

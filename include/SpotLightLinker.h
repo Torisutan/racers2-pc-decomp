@@ -60,6 +60,7 @@ struct cSpotLightLinker : cObject {
     unsigned int m_flags;       // +0x88  0x80 = nothing to move
 
     cSpotLightLinker(sInitSpotLightLinker *init);   // FUN_00501b40 (PS2 symbol is ADDRESS-LESS: inlined there)
+    virtual int  UpdateObject(float dt);            // 0x00501c40 (PS2 0x00333fb0)
     void FollowSpline(cSpline *spline, cSpotLight *light, float dt);   // 0x00501c70 (PS2 0x00333ff0)
     virtual ~cSpotLightLinker();          // override -> own vtable @0x5374a8 (declared-only here)
 };

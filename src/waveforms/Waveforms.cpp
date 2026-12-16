@@ -147,10 +147,21 @@ float cWaveFormSquare::Evaluate(float t)
     return g_one52f2d0 * f08 + f04;
 }
 
+#include "Random.h"   // cRandomWrapper
+
+// cWaveFormNoise::Evaluate(float)  (OG 0x0047b150, 0x6c; PS2 0x0035D4C0) -- the sine times a random [0,1).
+float cWaveFormNoise::Evaluate(float t)
+{
+    f14 = t * f10 + f0c;
+    int i = FloatToInt(f14 - g_half52f408);
+    f14 = f14 - (float)i;
+    float v = (float)sin(f14 * TWO_PI) * f08 + f04;
+    return cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * v;
+}
+
 // cWaveFormNoise::PhaseEvaluate(float)  (OG 0x0047b1c0, 0x4f; PS2 0x0035D5E0)
 // Sine envelope times a uniform draw from the SECOND full RNG stream (cRandomWrapper +0x14), inlined LCG:
 // state(+0x10) = state * mult(+0) + inc(+4); bits = (state & mask(+0xc)) | bias(+8) -> float in [1,2).
-#include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0
 // OPEN FLOOR (91.7% skeleton, control flow 100%, all backends identical): the OG loads the MULTIPLIER
 // through the unbiased wrapper pointer (mov ecx,[eax+0x14]; add eax,0x14; imul ecx,[eax+0x10]) where VC6
 // here loads the STATE first (mov ecx,[eax+0x24]; add eax,0x14; imul ecx,[eax]). Tried: operand order both
