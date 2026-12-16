@@ -2,8 +2,6 @@
 ["hdr:ControlInterface.h", "haiku-3", "task:match-ControlGeneric-1216212337-haiku3", "2026-12-16T20:23:41", "2026-12-16T23:23:41"]
 ["hdr:DustPuffs.h", "haiku-4", "task:match-DustPuffs-1216212338-haiku4", "2026-12-16T20:23:45", "2026-12-16T23:23:45"]
 ["src/control/ControlGeneric.cpp", "haiku-3", "task:match-ControlGeneric-1216212337-haiku3", "2026-12-16T20:23:37", "2026-12-16T23:23:37"]
-["src/controllerconfig/ControllerConfig.cpp", "haiku-1", "task:match-ControllerConfig-1216213022-haiku1", "2026-12-16T20:30:23", "2026-12-16T23:30:23"]
 ["src/effects/DustPuffs.cpp", "haiku-4", "task:match-DustPuffs-1216212338-haiku4", "2026-12-16T20:23:38", "2026-12-16T23:23:38"]
 ["src/fonts/Fonts.cpp", "haiku-4", "task:match-Fonts-1216212943-haiku4", "2026-12-16T20:29:43", "2026-12-16T23:29:43"]
 ["src/pause/PauseMode.cpp", "haiku-2", "task:match-PauseMode-1216212332-haiku2", "2026-12-16T20:23:32", "2026-12-16T23:23:32"]
-["src/render/Renderer.cpp", "haiku-1", "task:match-Renderer-1216212323-haiku1", "2026-12-16T20:23:24", "2026-12-16T23:23:24"]
