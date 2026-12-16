@@ -62,7 +62,6 @@ struct cRegisterReverbInit : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x0043dd20 (PS2 MakeGameObj__19cRegisterReverbInitFiPv)
 };
 
-extern int cRegisterReverbInit_vt;      // 0x00531298
 
 // The file-scope object `gRegisterReverbInit` @0x0056cd98 and its DYNAMIC INITIALIZER (OG 0x0043dd00,
 // 0x1a bytes, ends 0x0043dd19 then SIX `90`), reached through the 5-byte jump thunk at 0x0043dcf0 (with

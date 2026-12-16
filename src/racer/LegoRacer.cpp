@@ -417,7 +417,6 @@ void cLegoRacer::PlaySound(eRacerSounds snd) const
 
 // --- cLegoRacer::CreateARacer callees / tables (declared-only; every name from the PS2 twin) ---
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
-extern const char g_racerNameFmt[];                                // 0x00542d98  "Player %d"
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 // 0x005544dc is the array include/CinematicGameInterface.h owns; this TU spelled it
 // `g_racerViewportCameras`, minting a second symbol (link-closure alias collapse, 2026-07-30). Same name
@@ -718,20 +717,6 @@ extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a
 #pragma intrinsic(sqrt)
 
 // Pool constants this body needs that include/PoolConstants.h does not declare.
-extern float g_pt4_52f400;              // 0x0052f400 (= 0.4f; a SECOND 0.4 slot, distinct object)
-extern float g_fifty530fa0;             // 0x00530fa0 (= 50.0f)
-extern float g_2pt2374146_53189c;       // 0x0053189c (= 2.2374146f; second slot, cf. g_2pt2374146_530730)
-extern float g_90_531938;               // 0x00531938 (= 90.0f; the COMPARE form, the store is an immediate)
-extern float g_1over130_53193c;         // 0x0053193c (= 1/130)
-extern float g_mpt01_531940;            // 0x00531940 (= -0.01f)
-extern float g_pt66666_531944;          // 0x00531944 (= 0.66666f)
-extern float g_32_531948;               // 0x00531948 (= 32.0f; the COMPARE form)
-extern float g_24_53194c;               // 0x0053194c (= 24.0f)
-extern float g_pt89999998_52f3f4;       // 0x0052f3f4 (= 0.9f)
-extern float g_pt69999999_52f6e0;       // 0x0052f6e0 (= 0.7f)
-extern float g_1pt5_52fa70;             // 0x0052fa70 (= 1.5f)
-extern float g_pt04_530388;             // 0x00530388 (= 0.04f)
-extern float g_three52f440;             // 0x0052f440 (= 3.0f)
 
 #include "Camera.h"          // cCamera + PointAtThereFromHere 0x004bb120
 #include "ReverbArea.h"      // g_reverbState @0x005544bc + cReverbAreaManager::GetReverbArea 0x0043dc40

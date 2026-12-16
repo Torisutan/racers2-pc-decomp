@@ -133,4 +133,7 @@ struct cReverbInit : cObject {
 struct cClassRegistration;
 extern cClassRegistration *pRegisterReverbInit;   // 0x00542268  (cReverbArea.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterReverbInit_vt;      // 0x00531298
+
 #endif // LR2_REVERBAREA_H

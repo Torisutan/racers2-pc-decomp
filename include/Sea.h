@@ -146,4 +146,7 @@ struct cRegisterSea : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterSea;   // 0x0054b9ac  (Sea.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterSea_vt;      // 0x00537304, registration vtable identity for the relocation checker
+
 #endif // LR2_SEA_H

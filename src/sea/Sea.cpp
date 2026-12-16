@@ -7,13 +7,13 @@
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 extern void  operator delete(void *p);                         // 0x004a41b0
-extern cRenderer *gpRenderer;                                  // *(cRenderer**)0x00549dfc
 
 // The render group (+0x1bc) is torn down through its shared teardown helper (0x004a7cc0) before being freed.
 #include "VertexBuffer.h"     // cVertexBuffer -- the +0x1c0 vertex buffer
 #include "PrimitiveBuffer.h"  // cPrimitiveBuffer -- the +0x1c4 index buffer
 #include "Terrain2.h"         // cTerrain2 (+0x248): m_physics, its cAtomPhysics base, m_occlusion
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
+#include "Renderer.h"
 
 // cSea::ShutDownObject()  (OG 0x004fe320, 0x89; PS2 ShutDownObject__4cSeaFv 0x36a6e0, vtable slot 7) -- tear
 // down + free the render group (+0x1bc), unload the two sea textures (+0x1e0 then +0x1dc) and the material
@@ -257,7 +257,6 @@ void cSea::RenderDirectly(void *)
 //
 // Corroboration that this is the right class, independent of the codegen: MakeGameObj immediately after
 // pushes 0x260, the cSea object size this header already records.
-extern int cRegisterSea_vt;      // 0x00537304, registration vtable identity for the relocation checker
 
 inline cRegisterSea::cRegisterSea()
     : cClassRegistration((char *)"cSea")

@@ -9,7 +9,6 @@
 
 // The default fade duration used when the caller passes 0. Copied through a GP register by the OG
 // (`mov eax,[0x00533014] / mov [esi+0xc],eax`), which is VC6's float-to-float copy idiom, not an int.
-extern float g_pt75_533014;   // 0x00533014
 
 // PAL 0x00344a00. The PC shares this state reset at 0x0040b340.
 void cEffectScreenFades::Initialise()

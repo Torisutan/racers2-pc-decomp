@@ -12,9 +12,9 @@
 // used to reach it through a cast-only `cRandSeedView::Seed` view (renamed onto the real class 2026-12-05).
 #include "ControlInterface.h"   // cControlInterface spine (the real type @0x0054a330)
 #include "MathsConstants.h"
-extern cControlInterface *g_controlInterface;   // 0x0054a330  (same name+type as GameControl.h: one symbol)
 
 #include "Random.h"   // cRandqfloat / cRandqUINT32 / cRandomWrapper (this TU is their LR2.MAP owner)
+#include "GameControl.h"
 
 // cRandqfloat::cRandqfloat()  (OG 0x004b9940, 0x37 bytes; PS2 __ct__11cRandqfloatFv, Random.cpp -- inlined
 // into PS2 GetRandomWrapper 0x219d90) -- multiplier 1664525, increment 0x3c6ef35f, bias 1.0f, mantissa mask

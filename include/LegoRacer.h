@@ -314,4 +314,6 @@ extern float             gRacerSoundTime;      // 0x0056ec44  time left, 0 = mus
 extern float             gRacerMusicVolume;    // 0x0056ec48  volume to go back to
 extern const cLegoRacer *gRacerSoundOwner;     // 0x0056ec4c  the racer that counts the time down
 
+extern const char g_racerNameFmt[];                                // 0x00542d98  "Player %d"
+
 #endif // LR2_LEGORACER_H

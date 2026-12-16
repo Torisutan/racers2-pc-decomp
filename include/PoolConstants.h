@@ -195,4 +195,26 @@ extern float g_ten532088;     // 0x00532088  (= 10.0f)
 extern float g_pt95_5321f0;   // 0x005321f0  (= 0.95f)
 extern float g_100_52f4a0;    // 0x0052f4a0  (= 100.0f)
 
+extern float g_99999997952_52f79c;    // 0x0052f79c (= 1e+11f) "no minimum seen yet" sentinel
+extern float g_pt03_52f734;    // 0x0052f734 (= 0.03f)  difficulty step
+extern float g_pt89999998_52f3f4;   // 0x0052f3f4 (= 0.9f)
+
+extern float g_1over130_53193c;         // 0x0053193c (= 1/130)
+extern float g_24_53194c;               // 0x0053194c (= 24.0f)
+extern float g_2pt2374146_53189c;       // 0x0053189c (= 2.2374146f; second slot, cf. g_2pt2374146_530730)
+extern float g_32_531948;               // 0x00531948 (= 32.0f; the COMPARE form)
+extern float g_90_531938;               // 0x00531938 (= 90.0f; the COMPARE form, the store is an immediate)
+extern float g_fifty530fa0;             // 0x00530fa0 (= 50.0f)
+extern float g_mpt01_531940;            // 0x00531940 (= -0.01f)
+extern float g_pt04_530388;             // 0x00530388 (= 0.04f)
+extern float g_pt4_52f400;              // 0x0052f400 (= 0.4f; a SECOND 0.4 slot, distinct object)
+extern float g_pt66666_531944;          // 0x00531944 (= 0.66666f)
+extern float g_pt69999999_52f6e0;       // 0x0052f6e0 (= 0.7f)
+extern float g_pt89999998_52f3f4;       // 0x0052f3f4 (= 0.9f)
+
+extern float g_pt75_533014;   // 0x00533014
+
+extern float g_pt04_530388;           // 0x00530388  (= 0.04f)  per-line y step
+extern float g_pt69999999_52f6e0;            // 0x0052f6e0  (= 0.7f)   first line's y offset
+
 #endif // LR2_POOLCONSTANTS_H

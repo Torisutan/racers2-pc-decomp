@@ -9,6 +9,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "PoolConstants.h"
 
 // cScreenPrint::ShutDownObject()  (OG 0x0045f870, 0x2f bytes; PS2 0x00278410, vtable slot 7) — free the 4 debug
 // text strings (@+0x58..+0x64, walked BACKWARD from +0x64, null-checked, nulled) then run the cObject base teardown.
@@ -81,8 +82,6 @@ int cScreenPrint::UpdateObject(float dt)
     return 0;
 }
 
-extern float g_pt69999999_52f6e0;            // 0x0052f6e0  (= 0.7f)   first line's y offset
-extern float g_pt04_530388;           // 0x00530388  (= 0.04f)  per-line y step
 
 // cScreenPrint::InitialiseObject()  (OG 0x0045f7a0, 0xcb bytes; PS2 0x00278300, vtable slot 4) -- run the
 // cObject base init, then create the four debug text strings into +0x58..+0x64 from a single

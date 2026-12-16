@@ -23,6 +23,7 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
+#include "PoolConstants.h"
 
 int CmdLine_HasArg(char *arg);                  // 0x004b4a60
 
@@ -507,8 +508,6 @@ void cRaceManager::StopRacersAndWeapons()
 
 #include "StoryControl.h"   // g_storyMgr @0x00554484 -- the dynamic-difficulty scalar lives at +0x1e28
 
-extern float g_pt03_52f734;    // 0x0052f734 (= 0.03f)  difficulty step
-extern float g_99999997952_52f79c;    // 0x0052f79c (= 1e+11f) "no minimum seen yet" sentinel
 
 // cRaceManager::AdjustDynamicDifficulty()  (OG 0x0040e490, 0x1ac; PS2 0x2b2760) -- body-confirmed.
 // Rubber-banding. Walk every racer (count gpRaceData+0x18, object array +0x28, per-racer record array
@@ -619,7 +618,6 @@ void cRaceManager::InitialiseObject()
 // `e8 c5590a00` -> 0x004b3e50 cTextString::SetScale (REIMPLEMENTED). The first needs no ecx setup
 // because ecx still holds m_text from the null test; the second RE-READS m_text because the call
 // clobbered ecx -- so the member is written out at each use rather than cached in a local.
-extern float g_pt89999998_52f3f4;   // 0x0052f3f4 (= 0.9f)
 
 struct sTextStringProps;
 

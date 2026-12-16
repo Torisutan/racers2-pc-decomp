@@ -11,6 +11,7 @@
 
 
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
+#include "Camera.h"
 
 // PC 0x0046d2d0, PAL 0x002f3990. The two draw groups share a vertex buffer.
 void cWorldRain::Shutdown()
@@ -93,7 +94,6 @@ void *cRegisterWorldRain::MakeGameObj(int type, void *pInit)
     return new cWorldRainManager((sInitRain *)pInit);
 }
 
-extern cCamera *gCurrentCamera;  // 0x00679ef0
 
 // PC 0x0046cad0, PAL 0x002f3190.
 void cWorldRain::Render()
