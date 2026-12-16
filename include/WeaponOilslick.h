@@ -10,7 +10,6 @@
 
 // ShutDownObject callees (declared-only, reloc-masked): the cLegoWeapon base teardown (ICF-folded to the shared
 // `jmp cGeneralMobile::ShutDownObject` at 0x451be0) and the renderer (unloads the oilslick texture @+0x194).
-extern cRenderer *gpRenderer;                                 // 0x00549dfc
 
 #include "RenderQuad.h"      // sRenderPolyHeader
 #include "PolygonVertex.h"   // cPolygonVertex

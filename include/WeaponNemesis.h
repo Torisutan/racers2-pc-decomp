@@ -11,7 +11,6 @@
 #include "RenderQuad.h"   // sRenderQuad -- the 0x70 quad records (both banks)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — ShutDownObject stops 4 sounds
 #include "SoundEffect.h"   // cSoundEffect -- the four handles @+0x4598 (PAL cPS2SoundEffect slots)
-extern cRenderer *gpRenderer;                               // 0x00549dfc
 
 extern float m_FadeTime;   // 0x53383c
 extern float m_GrowTime;   // 0x533838

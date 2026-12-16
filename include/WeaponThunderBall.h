@@ -6,7 +6,6 @@
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15, vtable +0x3c)
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
-extern cRenderer *gpRenderer; // 0x00549dfc
 void operator delete(void *p);// 0x004a41b0
 
 // Corrected 2026-11-30 (as WeaponCorkScrew.h): OG FLDs 0x00533e64 first; PS2 BuildTime 4.5 / FireTime 0.0.

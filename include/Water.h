@@ -15,7 +15,6 @@ void operator delete(void *p);   // 0x004a41b0
 
 // ShutDownObject callees (declared-only, reloc-masked): the renderer (unload textures @+0xb0/+0xac, material @+0xa8),
 // the shared render-group teardown helper (@+0xd0), and the 4 sub-objects @+0xbc..+0xc8 (each shut down via vtable slot 0).
-extern cRenderer *gpRenderer;                                                             // 0x00549dfc gpRenderer
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // The construction record; cWaterSheet keeps a copy at +0xd4. The ctor 0x004f6f70 default-constructs it there (the

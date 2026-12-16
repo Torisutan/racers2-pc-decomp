@@ -14,7 +14,6 @@ struct cLegoRacer;
 
 // ShutDownObject callees (declared-only, reloc-masked): render-obj un-shadow + the renderer texture unload.
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)   // 0x004aa260 cRenderObject::SetShadowable
-extern cRenderer *gpRenderer;                                           // 0x00549dfc
 
 extern float m_LaunchTime;   // 0x53356c
 
