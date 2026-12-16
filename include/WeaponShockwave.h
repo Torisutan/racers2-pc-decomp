@@ -113,7 +113,7 @@ typedef char _chk_shock_ring[(sizeof(cShockwaveRing) == 0xbc) ? 1 : -1];
 typedef char _chk_shock_parts[(sizeof(cShockwaveParticles) == 0x41c) ? 1 : -1];
 
 struct cWeaponShockwave : cLegoWeapon {
-    cWeaponShockwave(void *init);       // 0x00489ae0 (ctor: base ctor + vtables + field inits)
+    cWeaponShockwave(sInitLegoWeapon *init);       // 0x00489ae0 (ctor: base ctor + vtables + field inits)
     int   GetObjectSize();              // 0x00489b40 (PS2 cWeaponShockwave::GetObjectSize) -- return 0x6bc
     float GetTotalWeaponEffectTime();   // 0x00489b50 (PS2 cWeaponShockwave::GetTotalWeaponEffectTime) sum of 2 static float(s)
     // 0x00489b60, 0x5e4 bytes (PS2 cWeaponShockwave::InitialiseObject() 0x002e55c0 / LR2.MAP:17542).

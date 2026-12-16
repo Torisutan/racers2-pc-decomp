@@ -41,6 +41,7 @@ struct cWeaponStealth : cLegoWeapon {
     cSoundEffect   *m_fxA;            // +0x1a8  sound/effect handle: slot 13 on arm, 14 on steal; StopSound'd
     cSoundEffect   *m_fxB;            // +0x1ac  sound/effect handle: slot 13 on steal; StopSound'd
 
+    cWeaponStealth(sInitLegoWeapon *init);   // 0x0048db50 [declared-only]
     virtual ~cWeaponStealth();   // 0x0048dbd0 (+ ??_G 0x0048dbb0 + adjustor thunk 0x0048e460)
     int   GetObjectSize();              // 0x0048db80 (PS2 cWeaponStealth::GetObjectSize) -- return 0x1b0
     float GetTotalWeaponEffectTime();   // 0x0048db90 (PS2 cWeaponStealth::GetTotalWeaponEffectTime) sum of 3 static float(s)

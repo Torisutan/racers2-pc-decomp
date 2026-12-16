@@ -13,6 +13,12 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 
+const cBGRA cBonusVortex::VortexColourUndetermined(255, 160, 160, 70);         // 0x0056cb70  blue
+const cBGRA cBonusVortex::VortexColourEasy(160, 255, 160, 70);                 // 0x0056c310  green
+const cBGRA cBonusVortex::VortexColourHard(160, 160, 255, 70);                 // 0x0056c33c  red
+const cBGRA cBonusVortex::VortexCircleColourUndetermined(0, 255, 255, 128);    // 0x0056c334  yellow
+const cBGRA cBonusVortex::VortexCircleColourEasy(255, 0, 255, 128);            // 0x0056cb20  magenta
+const cBGRA cBonusVortex::VortexCircleColourHard(255, 255, 0, 128);            // 0x0056c344  cyan
 static const float VortexPointAngle = (PI + PI) * 0.0625f;   // 0x0056c340  one sixteenth of a turn [inferred]
 
 // --- TU-local .rdata/.data views used only by InitialiseObject -------------------------------------
@@ -21,15 +27,6 @@ static const float VortexPointAngle = (PI + PI) * 0.0625f;   // 0x0056c340  one 
 // if it were spelled as a literal. An extern cannot be folded, so the doubling survives.
 extern float g_3pt14159274_530b84;              // 0x00530b84  = 3.14159265f
 extern float g_1_530b98;             // 0x00530b98  = 1.0f  (COPIED from memory, not an immediate)
-
-// The six palette globals selected by the story-manager result. Named by address: these are .data, and
-// nothing in the oracle attests a name for them yet.
-extern unsigned g_vcol56c310;         // 0x0056c310  case 0 -> colA
-extern unsigned g_vcol56cb20;         // 0x0056cb20  case 0 -> colB
-extern unsigned g_vcol56c33c;         // 0x0056c33c  case 1 -> colA
-extern unsigned g_vcol56c344;         // 0x0056c344  case 1 -> colB
-extern unsigned g_vcol56cb70;         // 0x0056cb70  default -> colA
-extern unsigned g_vcol56c334;         // 0x0056c334  default -> colB
 
 
 // cBonusVortex::cBonusVortex(sInitBonusVortex*)  (OG 0x004395b0, 0xb6; PS2 __ct__12cBonusVortex @0x361bc0) --
@@ -197,13 +194,13 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
 
     // `sub eax,<zero reg>` then `dec eax` + `jz` is the catalogued SWITCH descent, with the DEFAULT arm laid
     // out first as the fall-through.
-    unsigned colA, colB;
+    cBGRA colA, colB;
     switch (r) {
-    case 0:  colA = g_vcol56c310; colB = g_vcol56cb20; break;
-    case 1:  colA = g_vcol56c33c; colB = g_vcol56c344; break;
-    default: colA = g_vcol56cb70; colB = g_vcol56c334; break;
+    case 0:  colA = VortexColourEasy; colB = VortexCircleColourEasy; break;
+    case 1:  colA = VortexColourHard; colB = VortexCircleColourHard; break;
+    default: colA = VortexColourUndetermined; colB = VortexCircleColourUndetermined; break;
     }
-    ((unsigned char *)&colA)[3] = 0;                // alpha cleared by a BYTE store, not an AND mask
+    colA.a = 0;                // alpha cleared by a BYTE store, not an AND mask
 
     // 5 x 16 records of 0x70, walked flat from this+0xf8 (cursor 0x20 in). Each record carries a header
     // dword (=1), a texture handle, and FOUR 0x18-stride vertices whose (u,v) are (0,0) (1,0) (0,1) (1,1).
@@ -214,16 +211,16 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
         do {
             p->m_mode = 1;
             p->m_material = texB[0];
-            *(unsigned *)&p->v[0].colour = colA;
+            p->v[0].colour = colA;
             p->v[0].u = 0.0f;
             p->v[0].v = 0.0f;
-            *(unsigned *)&p->v[1].colour = colA;
+            p->v[1].colour = colA;
             p->v[1].u = 1.0f;
             p->v[1].v = 0.0f;
-            *(unsigned *)&p->v[2].colour = colA;
+            p->v[2].colour = colA;
             p->v[2].u = 0.0f;
             p->v[2].v = 1.0f;
-            *(unsigned *)&p->v[3].colour = colA;
+            p->v[3].colour = colA;
             p->v[3].u = 1.0f;
             p->v[3].v = 1.0f;
             p++;
@@ -252,16 +249,16 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
         do {
             e->m_mode = 2;
             e->m_material = texA[j];
-            *(unsigned *)&e->v[0].colour = colB;
+            e->v[0].colour = colB;
             e->v[0].u = 0.0f;
             e->v[0].v = 0.0f;
-            *(unsigned *)&e->v[1].colour = colB;
+            e->v[1].colour = colB;
             e->v[1].u = 1.0f;
             e->v[1].v = 0.0f;
-            *(unsigned *)&e->v[2].colour = colB;
+            e->v[2].colour = colB;
             e->v[2].u = 0.0f;
             e->v[2].v = 1.0f;
-            *(unsigned *)&e->v[3].colour = colB;
+            e->v[3].colour = colB;
             e->v[3].u = 1.0f;
             e->v[3].v = 1.0f;
             if (j == 0) {

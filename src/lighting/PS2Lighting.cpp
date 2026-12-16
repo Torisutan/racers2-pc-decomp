@@ -270,10 +270,10 @@ void cSpotLight::SetLightInfo()
 void cAmbientLight::SetLightInfo()
 {
     float c[4];
-    c[0] = m_colour[0] * g_pt00392157_53590c;
-    c[1] = m_colour[1] * g_pt00392157_53590c;
-    c[2] = m_colour[2] * g_pt00392157_53590c;
-    c[3] = m_colour[3] * g_pt00392157_53590c;
+    c[0] = m_colour.r * g_pt00392157_53590c;
+    c[1] = m_colour.g * g_pt00392157_53590c;
+    c[2] = m_colour.b * g_pt00392157_53590c;
+    c[3] = m_colour.a * g_pt00392157_53590c;
     gMDRenderer.SetAmbientColour(c);
 }
 

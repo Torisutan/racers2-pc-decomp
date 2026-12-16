@@ -17,6 +17,15 @@ static const float m_LaunchDeceleration = -(m_LaunchSpeed / m_LaunchTime);   // 
 static const float m_EngineSoundDelay = m_LaunchTime - 1.0f;            // 0x00573790
 // cWeaponBloodhound::m_FlareOffset in LR2.MAP.
 static const Vector m_FlareOffset(0.0f, 0.3f, -2.2f);                  // 0x005736f8
+const cBGRA cWeaponBloodhound::m_EngineColour = 0xfff88328;            // 0x005737b4  orange
+
+// The hound's spawn descriptor (LR2.MAP).
+sInitLegoWeapon DefaultLWBloodhoundInit = sInitGeneralMobile(   // 0x00573580
+    sInitCObject(10),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    sFileName("game data\\common\\weapons\\bloodhound\\models\\bloodhound_weapon.md2"));
 
 // cWeaponBloodhound::CheckForTargettingChange(int)  (OG 0x004827c0, 295B; PS2 0x003235b0) -- retarget the
 // bloodhound at the racer in the next occupied lane. Determine a scan direction (`a`): forced to -1 when there

@@ -9,18 +9,30 @@
 struct cBGRA {
     unsigned char b, g, r, a;
 
+    // CONSTRUCTORS. Inline, so LR2.MAP has no symbol for them; the PC code proves the three bodies.
+    // Four channels: one byte store each, in member order (cBonusVortex colours 0x00439410..0x00439500). The
+    // parameter order is [inferred] from the member order: the known callers pass constants.
+    // One packed 0xAARRGGBB value: an int is split with shifts (out-of-line copy 0x00474280, callers pass 0 and
+    // 0xffff00), an unsigned is stored whole. The type of the literal picks the overload: cSunFlare's
+    // FlareColours table (0x0046ec10) stores 0xffd08040 as one dword but each 0 as four bytes.
+    cBGRA() {}
+    cBGRA(unsigned char blue, unsigned char green, unsigned char red, unsigned char alpha)
+        : b(blue), g(green), r(red), a(alpha) {}
+    cBGRA(int packed)
+        : b((unsigned char)packed), g((unsigned char)(packed >> 8)), r((unsigned char)(packed >> 16)),
+          a((unsigned char)((unsigned int)packed >> 24)) {}
+    cBGRA(unsigned int packed) { *this = *(cBGRA *)&packed; }
+
     // Scale all four channels by a 0..1 factor. NAME ATTESTED: LR2.MAP __amu__5cBGRAFf (PS2 out-of-line copy
     // 0x00291d50): FloatToInt(f * 255), clamp to 0..255 as unsigned, then r, g, b, a each (ch * v) >> 8 --
     // that channel order is the PS2 body's and the PC inlined sites' (cStartLights::Update 0x0040edb0).
     cBGRA &operator*=(float f)
     {
         unsigned v = FloatToInt(f * 255.0f);
-        if ((v & 0x80000000) == 0) {
-            if (v > 0xff)
-                v = 0xff;
-        } else {
+        if (v & 0x80000000)
             v = 0;
-        }
+        else if (v > 0xff)
+            v = 0xff;
         r = (unsigned char)((r * v) >> 8);
         g = (unsigned char)((g * v) >> 8);
         b = (unsigned char)((b * v) >> 8);

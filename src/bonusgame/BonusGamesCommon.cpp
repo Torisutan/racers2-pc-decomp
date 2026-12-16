@@ -14,6 +14,10 @@
 // Every bonus game manager is built from the same spawn record.
 static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
 
+// Tints of the three kinds of dot on the bonus game's map: all opaque white. Names from LR2.MAP.
+static const cBGRA PLAYER_DOT_COLOUR(255, 255, 255, 255);   // 0x00578254
+static const cBGRA PICKUP_DOT_COLOUR(255, 255, 255, 255);   // 0x00578498
+static const cBGRA TARGET_DOT_COLOUR(255, 255, 255, 255);   // 0x0057849c
 // cBonusGameManager::cBonusGameManager()  (OG FUN_00496700, 0x2f) -- construct the cObject grand-base with
 // type tag eObjType(9)==0x900, the sInitCObject blob @0x578218 and a null cAtomPhysics*, then clear field128
 // and install the manager vtable. eObjType(9) is materialised in-place in cObject's first arg slot (9<<8).
@@ -271,13 +275,8 @@ void cBonusGameManager::UpdateCarriedHUDItems()
     }
 }
 
-// The three shared HUD widget constants LoadTextures passes by reference. Their SOURCE NAMES ARE UNKNOWN
-// (not in LR2.MAP), so they are named after their addresses; only their TYPES are established, by the PS2
-// signatures cOverlay::SetColour(const cBGRA&) and cOverlay::SetSize(const sPoint&).
-extern const cBGRA  g_bgra578254;    // 0x00578254  arrow tint
-extern const cBGRA  g_bgra57849c;    // 0x0057849c  target tint
-extern const cBGRA  g_bgra578498;    // 0x00578498  pickup tint
-extern const sPoint g_size5784a8;    // 0x005784a8  shared icon size
+// The icon size LoadTextures passes by reference to cOverlay::SetSize(const sPoint&).
+extern const sPoint g_size5784a8;    // 0x005784a8  MAP_DOT_SIZE in LR2.MAP
 
 // cBonusGameManager::LoadTextures()  (OG 0x00497f50, 0x113 bytes; PS2 0x00315560) -- vtable slot 24. Load the
 // three shared bonus-game HUD textures, then style the fixed widgets: the arrow (+0x110) and the target
@@ -292,15 +291,15 @@ void cBonusGameManager::LoadTextures()
     tex14c = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\arrow.tga", 0, -1, 1, 1);
     tex150 = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\pickup.tga", 0, -1, 1, 1);
     tex154 = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\target.tga", 0, -1, 1, 1);
-    ((cOverlay *)hud110)->SetColour(g_bgra578254);
+    ((cOverlay *)hud110)->SetColour(PLAYER_DOT_COLOUR);
     ((cOverlay *)hud110)->SetSize(g_size5784a8);
     ((cOverlay *)hud110)->SetTexturePage(tex14c);
-    ((cOverlay *)hud114)->SetColour(g_bgra57849c);
+    ((cOverlay *)hud114)->SetColour(TARGET_DOT_COLOUR);
     ((cOverlay *)hud114)->SetSize(g_size5784a8);
     ((cOverlay *)hud114)->SetTexturePage(tex154);
     for (int i = 0; i < 16; i++) {
         cOverlay *o = ((cOverlay **)hud10c)[i];
-        o->SetColour(g_bgra578498);
+        o->SetColour(PICKUP_DOT_COLOUR);
         o->SetSize(g_size5784a8);
         o->SetTexturePage(tex150);
         o->SetVisibility(0);

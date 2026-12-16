@@ -10,7 +10,7 @@
 //
 // **CORRECTED 2026-08-20:** this header used to say 0x004e86b0 was "the first function in this TU". It is
 // not -- listing the image's function table over 0x004e8400..0x004e8e00 and then WALKING THE BYTES found
-// 0x004e85a0, 0x004e8660 and 0x004e8690 below it, none of which Ghidra's own function table reported.
+// 0x004e85a0 below it, which Ghidra's own function table did not report.
 
 #include <string.h>
 #include "VisualizationObjects.h"
@@ -24,7 +24,6 @@
 #include "MathsConstants.h"
 
 extern cModel *pvizModel; // 0x006844d4, PAL pvizModel at 0x003a2820
-extern cRGBA vizColour;   // 0x006844c4
 extern int vizOutline;    // 0x006844c8
 
 // A matrix that starts as the identity. Every identity built in this file has this inlined form. [inferred]
@@ -41,6 +40,7 @@ struct cIdentityMatrix : Matrix {
 
 // The transform, colour and camera position applied to everything added; vizSetToDefault restores them.
 vzPhysics vizPhysics(Vector(0.0f, 0.0f, 0.0f), cIdentityMatrix(), Vector(1.0f, 1.0f, 1.0f));   // 0x00684400
+cRGBA vizColour(0x80, 0x80, 0x80, 0xff);   // 0x006844c4
 Vector vizCameraPos(0.0f, 0.0f, 0.0f);   // 0x00684480
 
 // Two limits read from the application at start-up; nothing else in the game reads them.
@@ -51,51 +51,11 @@ vzVertexPack vizVertexPack;      // 0x00684490, PAL 0x003d04a0
 vzTrianglePack vizTrianglePack;  // 0x006844b0, PAL 0x003d04c0
 
 vzPhysics vizDefaultPhysics(Vector(0.0f, 0.0f, 0.0f), cIdentityMatrix(), Vector(1.0f, 1.0f, 1.0f));   // 0x00684440
-extern Vector    vizDefaultCameraPos;    // 0x006843f0  saved vector
-extern cRGBA     vizDefaultColour; // 0x006844a4  saved colour
+cRGBA vizDefaultColour(0x80, 0x80, 0x80, 0xff);   // 0x006844a4
+Vector vizDefaultCameraPos(0.0f, 0.0f, 0.0f);     // 0x006843f0
 extern int       vizDefaultOutline;// 0x006844d8  saved outline flag
 extern int       vizCulling;   // 0x006844cc  live mode word
 extern int       vizDefaultCulling;   // 0x006844dc  saved mode word
-
-// vizResetColour_004e8660  (OG 0x004e8660, 0x19 bytes, ends 0x004e8679 then SEVEN `90`)
-// Reset the saved colour to opaque mid-grey. Six instructions; `ret` with NO stack cleanup and no `this`
-// = nullary __cdecl, like the rest of this compiland.
-//
-// **ALSO ABSENT FROM GHIDRA'S FUNCTION TABLE** and reached through a 5-byte `e9` incremental-link
-// TRAMPOLINE at 0x004e8650, which is not part of the body.
-//
-// **THE TARGET IS `vizDefaultColour` @0x006844a4, NOT `vizColour` @0x006844c4** -- two different RGBA
-// objects 0x20 apart. A wrong global is a reloc operand that the byte layer only LENGTH-verifies, so the
-// matcher would have stayed green on the wrong one; the address was checked against the listing first.
-//
-// **THE ALPHA IS STORED FIRST, THEN r/g/b SHARE ONE `mov al,0x80`.** That is the same value-CSE 34b had to
-// defeat for a float zero -- here the OG *does* reuse the register, so plain `unsigned char` assignment is
-// the right spelling. Source order follows the OG: `.a` then `.r`, `.g`, `.b`.
-void vizResetColour_004e8660()
-{
-    vizDefaultColour.a = 0xff;
-    vizDefaultColour.r = 0x80;
-    vizDefaultColour.g = 0x80;
-    vizDefaultColour.b = 0x80;
-}
-
-// vizClearSavedVec_004e8690  (OG 0x004e8690, 0x1f bytes, ends 0x004e86af then ONE `90`)
-// Zero the saved vector. Three constant dword stores and a `ret` with NO stack cleanup = nullary __cdecl.
-//
-// **FOUND BY WALKING THE BYTES, NOT BY THE FUNCTION TABLE**: Ghidra's `functions list` does not report this
-// address at all. It is reached through a 5-byte `e9` INCREMENTAL-LINK TRAMPOLINE at 0x004e8680, which is
-// NOT part of the body -- the function starts at 0x004e8690.
-//
-// ADDRESS-NAMED, NOT ORACLE-NAMED. The LR2.MAP census for this compiland lists `vizReset()` and
-// `vizSetToDefault(int)` in this region, but the low end of the TU is NOT aligned: three previously unknown
-// bodies changed the count, and 0x004e85a0's PC:PS2 ratio against `vizReset()` is 1.27 -- outside every
-// observed band (0.47-0.83). So no oracle name is claimed here.
-void vizClearSavedVec_004e8690()
-{
-    vizDefaultCameraPos.x = 0.0f;
-    vizDefaultCameraPos.y = 0.0f;
-    vizDefaultCameraPos.z = 0.0f;
-}
 
 // vizActive_004e86b0  (OG 0x004e86b0, 0xe bytes, ends 0x004e86be then TWO `90`)
 // The shared gate every viz entry point opens with. ADDRESS-NAMED, NOT ORACLE-NAMED: LR2.MAP lists the

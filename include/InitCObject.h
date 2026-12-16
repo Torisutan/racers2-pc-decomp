@@ -42,7 +42,9 @@ struct sInitCObject {
     };
     String24 name;   // +0x04  the spawned object's name
     String24 owner;  // +0x1c  the owning/parent name
-    sInitCObject(int c, const String24 &n, const String24 &o) : ctl(c), name(n), owner(o) {}
+    // Default names [inferred]: every descriptor's start-up row that is given no name builds "NoName", then "",
+    // in that order (0x00481050, 0x0048b540...). Written out as arguments they come right to left (0x0047e290).
+    sInitCObject(int c, const String24 &n = String24("NoName"), const String24 &o = String24("")) : ctl(c), name(n), owner(o) {}
 };
 
 #endif // LR2_INITCOBJECT_H

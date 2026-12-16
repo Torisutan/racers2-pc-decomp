@@ -438,12 +438,12 @@ void cStartLights::Initialise()
 // containing manager's sequence; the final three sequence values light all six red.
 int cStartLights::Update()
 {
-    if (m_numParticles > 5) {
+    if (m_numParticles >= 6) {
         // Two constant colours, each scaled by the brightness with cBGRA::operator*= (inlined; PS2 shows
         // its two expansions back to back). {b,g,r,a}: the countdown colour is red (PC dword 0xffff0000),
         // the go colour green (0xff00ff00).
-        cBGRA red   = { 0x00, 0x00, 0xff, 0xff };
-        cBGRA green = { 0x00, 0xff, 0x00, 0xff };
+        cBGRA red   = 0xffff0000;
+        cBGRA green = 0xff00ff00;
         red   *= m_brightness;
         green *= m_brightness;
 

@@ -64,9 +64,6 @@ struct cWeaponSlizerInitSlot {
 };
 
 #include "BGRA.h"
-// 0x00576220 -- read once per trail particle into cParticle::m_colour (+0x0c, a cBGRA) by
-// cWeaponSlizer::InitTrailParticles. Unnamed in the oracle, so POSITIONAL.
-extern cBGRA g_col576220;   // 0x00576220
 
 struct cWeaponSensor;
 struct cParticle;
@@ -86,8 +83,15 @@ struct sSlizerSegment {
     char           m_elems[4][0x18];   // +0x10 ArrayConstruct(.., 0x18, 4, TrivialElementCtor)
 };
 
+// The slizer's descriptor; LR2.MAP __ct__13cWeaponSlizerFP17sInitWeaponSlizer. Size 0xf0, so no field of its own.
+// [inferred] constructor: the start-up row 0x0048b540 copies a finished sInitLegoWeapon once more.
+struct sInitWeaponSlizer : sInitLegoWeapon {
+    sInitWeaponSlizer(const sInitLegoWeapon &init) : sInitLegoWeapon(init) {}
+};
+extern sInitWeaponSlizer DefaultLWSlizerInit;   // 0x00576490
+
 struct cWeaponSlizer : cLegoWeapon {
-    cWeaponSlizer(void *init);  // 0x0048b850 (ctor: base ctor + 64-record bank build + vtables)
+    cWeaponSlizer(sInitWeaponSlizer *init);  // 0x0048b850 (ctor: base ctor + 64-record bank build + vtables)
     int  GetObjectSize();       // 0x0048b8c0 (PS2 cWeaponSlizer::GetObjectSize) -- return 0x2cb8
     // ===== OWN DATA MEMBERS (layout 02.12.2026, WeaponSlizer.cpp raw cleanup; names [inferred]) =====
     Vector        m_aimOffset;     // +0x194 UseWeapon zeroes; PreparePhysics scales it into the target
@@ -170,6 +174,7 @@ struct cWeaponSensor : cGeneralMobile {
     // (cWeaponSlizer::PreparePhysics backs off along it from the sensor's world position). [name inferred]
     char   _unk180[0x194 - 0x180];
     Vector m_facing;                    // +0x194
+    cWeaponSensor();                    // 0x0048d590 (PS2 __ct__13cWeaponSensorFv 0x2fd410)
     virtual ~cWeaponSensor();           // 0x0048d5e0 (+ ??_G 0x0048d5c0 + adjustor thunk 0x0048da10)
     // 0x0048d600 (slot 4; PS2 InitialiseObject__13cWeaponSensorFv 0x2fd510) -- base init, three bitfield
     // sets on the flags word @+0x8, then disable the sensor's collision object @+0x60 and re-arm it as a

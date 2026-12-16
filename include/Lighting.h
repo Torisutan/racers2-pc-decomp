@@ -34,6 +34,7 @@
 // +0x00 -> Ambient, +0x10 -> Diffuse, +0x20 -> Specular.
 #include "Maths.h"
 #include "Object.h"
+#include "RGBA.h"
 
 // sColour -- NAME PS2-attested (sColour::sColour(const sColour&), Lighting.cpp; sPS2SrcCol::Set(const
 // sColour&)). Four floats, 16 bytes (the PS2 cLight stride between the three colours).
@@ -71,7 +72,7 @@ struct cLight {
     sColour      m_diffuse;       // +0x10 (obj +0x68)
     sColour      m_specular;      // +0x20 (obj +0x78)
     unsigned int m_on;            // +0x30 (obj +0x88)  SwitchLight caches its argument here (PS2 too)
-    unsigned char m_colour[4];    // +0x34 (obj +0x8c)  packed RGBA cAmbientLight::SetLightInfo unpacks [inferred]
+    cRGBA        m_colour;        // +0x34 (obj +0x8c)  cAmbientLight::SetLightInfo turns it into r, g, b, a floats [inferred]
     int          m_lightIndex;    // +0x38 (obj +0x90)  renderer light slot (PS2 CreateLight writes it)
 
     cLight(const sColour &ambient, const sColour &diffuse, const sColour &specular)

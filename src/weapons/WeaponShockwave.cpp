@@ -25,8 +25,8 @@ static float ShockInterval = m_ShockFireTime * 0.0625f;   // 0x00575cec
 // cLegoWeapon base ctor, then install the sub-effect field/vtable inits (particles @+0x194, ring @+0x5b4),
 // the primary + cObject-sub vtables (@+0, @+0x58), and the shock mode flag (@+0x180 = 2). Body-confirmed vs
 // the PS2 twin (PC omits the PS2-only +0xb0 store + empty sub-object loop).
-cWeaponShockwave::cWeaponShockwave(void *init)
-    : cLegoWeapon((sInitLegoWeapon *)init)
+cWeaponShockwave::cWeaponShockwave(sInitLegoWeapon *init)
+    : cLegoWeapon(init)
 {
     // m_particles / m_ring are built by their inline ctors; both derive from cEffectRenderer (PS2 0x2e5510
     // stores __vt__15cEffectRenderer then the derived vtable). The compiler installs every vptr: the hand

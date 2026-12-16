@@ -37,9 +37,8 @@ struct sInitSoundEffect {
         if (group) m_group = *group;
         else m_group = String24("Empty");
     }
-    // Empty but user-declared: cLegoBergRacer::SetupFootsteps's static registers an atexit dtor
-    // (PC 0x0043e970, a bare `ret`), which VC6 emits only for a type with a non-trivial destructor.
-    ~sInitSoundEffect() {}
+    // No destructor: VC6 registers an atexit stub (a bare `ret`, PC 0x0043e970) for every function-local
+    // static that has a constructor. The file-scope objects (FlyInit 0x0048ce60...) register none.
 };
 typedef char sInitSoundEffect_size_is_0x118[(sizeof(sInitSoundEffect) == 0x118) ? 1 : -1];
 #endif

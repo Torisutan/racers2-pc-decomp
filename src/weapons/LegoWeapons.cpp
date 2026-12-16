@@ -18,6 +18,20 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 
+// The two common weapon descriptors (LR2.MAP, .bss, 0xf0 each). Nothing on PC reads the second.
+sInitLegoWeapon DefaultWeaponInit = sInitGeneralMobile(   // 0x00572fc0
+    sInitCObject(10),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    sFileName("game data\\common\\models\\pickups\\pickup.md2"));
+sInitLegoWeapon DefaultLegoWeaponInit = sInitGeneralMobile(   // 0x005730b0
+    sInitCObject(2),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    sFileName("game data\\common\\pickups\\pickup.md2"), 1);
+
 // The object flags word @+0x08 (bit 2 = collision asleep) is cObject::m_objControl (03.12.2026; was a raw
 // F(0x08) accessor macro).
 

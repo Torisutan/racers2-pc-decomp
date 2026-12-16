@@ -18,6 +18,20 @@ extern cRenderer *gpRenderer; // *(cRenderer**)0x00549dfc
 static sInitSpinner MyInitSpinnerCO(sInitCObject(0, String24("NoName"), String24(DAT_553888)),   // 0x00573a80
                                     Vector(0.0f, 0.0f, 1.0f), 600.0f, Vector(0.0f, 0.0f, 0.0f), 0.0f, 0.0f, 0.0f);
 
+// The drill tip and the corkscrew itself (LR2.MAP names).
+static sInitGeneralMobile MyInitDrillTipGM = sInitGeneralMobile(   // 0x00573eb8
+    sInitCObject(0),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 2.67f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.0f, 0.5f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    "game data\\common\\weapons\\corkscrew\\models\\corkscrew_drill.md2");
+sInitWeaponCorkScrew DefaultLWCorkScrewInit = sInitLegoWeapon(sInitGeneralMobile(   // 0x00573fb0
+    sInitCObject(0),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.0f, 1.0f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    sFileName("game data\\common\\weapons\\corkscrew\\models\\corkscrew_rocket.md2")));
+
 // cWeaponCorkScrew::Render()  (OG 0x00485110, 0x4d bytes; PS2 0x31d180, primary slot 12) -- run the cObject
 // base render unconditionally, then, only while the weapon is in state 3, draw the eight 0x70-byte corkscrew
 // segments starting at +0x22c, each depth-sorted by cRenderer::GetZOrder on the position at segment+0x10.

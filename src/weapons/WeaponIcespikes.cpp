@@ -7,6 +7,14 @@
 // The shard-shape table: the corner offsets of each shard triangle.
 Vector cWeaponIcespikes::m_ShardPositions[16][4];   // 0x005741c0  (4 Vectors per shard, 3 used)
 
+// The icicle's spawn descriptor (LR2.MAP): ten times the mass of the other weapons, a tenth of the inertia.
+sInitLegoWeapon DefaultLWIcespikesInit = sInitGeneralMobile(   // 0x005740a8
+    sInitCObject(10),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        10.0f, MatDiag(0.1f, 0.1f, 0.1f)),
+    sFileName("game data\\arctic\\objects\\models\\bergs_icicle.md2"));
+
 // cWeaponIcespikes::GetObjectSize()  (OG 0x00485d20; PS2 cWeaponIcespikes::GetObjectSize) -- the object size.
 int cWeaponIcespikes::GetObjectSize()
 {

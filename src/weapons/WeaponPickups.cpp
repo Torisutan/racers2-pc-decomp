@@ -15,6 +15,16 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "RaceData.h"         // gpRaceData->m_gameMode (the InitialiseObject tail test)
 #include "WeaponsManager.h"   // cWeaponsManager::RenderPickupBand + g_weaponsManager @0x005544a4
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "InitGeneralMobile.h"   // sInitGeneralMobile
+#include "MathsConstants.h"
+
+// The spinning brick over a pickup (LR2.MAP).
+static sInitGeneralMobile MyInitSpinBrickGM = sInitGeneralMobile(   // 0x00575920
+    sInitCObject(2, String24("PowerupBrick")),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    "game data\\common\\models\\pickups\\yellow_brick.md2");
 
 // cWeaponPickup::Render()  (OG 0x00489980, 0x1a bytes; PS2 0x2e11c0, vtable slot 12) -- draw the pickup's
 // band, but only when the shared cObject visibility/LOD gate says it is on screen.
@@ -125,7 +135,6 @@ cWeaponPickup::~cWeaponPickup()
 // block. The atexit registrations and their stubs (0x004895a0 / 0x00489590) are deliberately NOT
 // hand-written: the compiler is expected to emit them from the plain block-scope declarations.
 // [ADDRESS-NAMED GLOBALS: the four string literals have no rows and no oracle lines.]
-extern char g_wpSpawnName[];         // 0x00575920 -- the spawn object's registered name
 extern char g_wpFxName[];            // 0x00542a2c -- static #1 (String24)
 extern char g_wpFxDir[];             // 0x00548b64 -- static #2 (sDirectoryName)
 
@@ -136,7 +145,7 @@ extern char g_wpFxDir[];             // 0x00548b64 -- static #2 (sDirectoryName)
 void cWeaponPickup::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        m_spawn = new cGeneralMobile(eObjType(8), g_wpSpawnName);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
+        m_spawn = new cGeneralMobile(eObjType(8), &MyInitSpinBrickGM);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 
         cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);

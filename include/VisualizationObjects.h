@@ -16,10 +16,11 @@ void vizSetTrianglePack(unsigned short *indices, int count, int strideBytes);
 void vizReset();                         // PC 0x004e8830, PAL 0x00211a90
 void vizSetToDefault(int restoreCamera);  // PC 0x004e8b80, PAL 0x00211f60
 
-// cRGBA -- the 4-byte colour value type these take. TYPE NAME attested by the mangling (`5cRGBA`); it is a
-// DIFFERENT type from Overlay.h's cBGRA, which has the opposite component order. Field order here follows
-// the name: cCheckPointSupervisor::VisualiseCPLinks fills it 255,255,0,255 (yellow) as bytes +0,+1,+2,+3.
-struct cRGBA { unsigned char r, g, b, a; };
+// cRGBA is the 4-byte colour value type these take. Its field order follows the name:
+// cCheckPointSupervisor::VisualiseCPLinks fills it 255,255,0,255 (yellow) as bytes +0,+1,+2,+3.
+#include "RGBA.h"
+
+extern cRGBA vizColour;                               // 0x006844c4  the current draw colour
 
 void vizSetColour(const cRGBA &c);                    // 0x004e8b40 (PS2 0x00211F00) __cdecl
 // Both ORACLE ATTESTED as free functions by their PS2 manglings, same `__F` (no class) form as the two

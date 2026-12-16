@@ -52,37 +52,6 @@ inline cRegisterSunFlare::cRegisterSunFlare()
 
 cRegisterSunFlare gRegisterSunFlare; // 0x00571c20
 
-struct sFlareColourTable {
-    union Entry {
-        unsigned int  dw;
-        cBGRA colour;
-    } e[cSunFlare::FlareCount];
-    sFlareColourTable() {
-        e[5].dw = 0xffc08040;
-        e[8].dw = 0xffc08040;
-        e[0].dw = 0xffffff80;
-        e[1].dw = 0xffd08040;
-        e[2].dw = 0xffa08040;
-        e[3].colour.b = 0; e[3].colour.g = 0; e[3].colour.r = 0; e[3].colour.a = 0;
-        e[4].dw = 0xffffffb0;
-        e[6].dw = 0xff808020;
-        e[7].dw = 0xff808020;
-        e[9].dw = 0xffffffb0;
-        e[10].colour.b = 0; e[10].colour.g = 0; e[10].colour.r = 0; e[10].colour.a = 0;
-        e[11].dw = 0xffa08040;
-        e[12].dw = 0xffd08040;
-        e[13].dw = 0xff808040;
-        e[14].colour.b = 0; e[14].colour.g = 0; e[14].colour.r = 0; e[14].colour.a = 0;
-        e[15].dw = 0xff808040;
-        e[16].dw = 0xffffffb0;
-        e[17].dw = 0xff808040;
-        e[18].dw = 0xff808020;
-        e[19].colour.b = 0; e[19].colour.g = 0; e[19].colour.r = 0; e[19].colour.a = 0;
-        e[20].dw = 0xff808040;
-    }
-    ~sFlareColourTable() {}
-};
-
 // The PAL map names all three tables in cSunFlare::InitialiseObject.
 static float FlareSizes[cSunFlare::FlareCount] = { // 0x005471a0
     0.33333334f, 0.06666667f, 0.055555556f, 0.0f, 0.013333334f, 0.05f, 0.06666667f,
@@ -123,7 +92,11 @@ void cSunFlare::InitialiseObject()
 
     cObjectList *objList = cObjectList::GetpObjList();
 
-    static sFlareColourTable FlareColours; // 0x00571bc4
+    static cBGRA FlareColours[FlareCount] = { // 0x00571bc4
+        0xffffff80, 0xffd08040, 0xffa08040, 0, 0xffffffb0, 0xffc08040, 0xff808020,
+        0xff808020, 0xffc08040, 0xffffffb0, 0, 0xffa08040, 0xffd08040, 0xff808040,
+        0, 0xff808040, 0xffffffb0, 0xff808040, 0xff808020, 0, 0xff808040
+    };
 
     cObject::InitialiseObject();
 
@@ -147,7 +120,7 @@ void cSunFlare::InitialiseObject()
         sp.x = FlareSizes[i];
         sp.y = FlareSizes[i];
         m_sizes[i] = sp;
-        m_colours[i] = FlareColours.e[i].colour;
+        m_colours[i] = FlareColours[i];
 
         props.pos = topLeft;
         props.far_corner = bottomRight;

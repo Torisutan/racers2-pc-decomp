@@ -121,16 +121,19 @@ struct Vector {
     // 0x004a4c80 (cf. Quaternion::Normalise, proven float by a caller's bare `fstp st0`).
 };
 
-struct Quaternion {
-    float x, y, z, w;
-    // Empty user-declared dtor: the function-local static in cMobilePhysics::GetAttachedQ registers an
-    // atexit thunk that is a lone `ret` (0x004a70b0, 1 byte) -- an empty, non-trivial destructor.
-    ~Quaternion() {}
+// The vector part is a whole Vector: the (Vector, float) ctor below copies it as one object in every weapon
+// descriptor's start-up code (0x00481760, 0x0048b540...), and copying x, y, z one by one lays the temporaries
+// out differently. [inferred] a base, not a member, because the tree reads q.x / q.y / q.z directly.
+struct Quaternion : Vector {
+    float w;
+    // No destructor: VC6 registers an atexit stub (a lone `ret`, 0x004a70b0) for every function-local static
+    // that has a constructor, with or without a destructor. File-scope objects get one only for a real
+    // destructor, and no retail start-up row has it.
     // Inline ctors. LR2.MAP attests __ct__10QuaternionFRC6Vectorf (multidef, Explosion Manager.cpp) -- the
     // axis-part + w constructor; a default ctor must then be declared for the plain `Quaternion q;` locals
     // (no __ct__10QuaternionFv in the MAP => empty inline, nothing emitted).
     Quaternion() {}
-    Quaternion(const Vector &v, float W) : x(v.x), y(v.y), z(v.z), w(W) {}
+    Quaternion(const Vector &v, float W) : Vector(v), w(W) {}
     // Convert a rotation matrix to a quaternion. PC address recovered 2026-07-31 from the twin of
     // cCamera::FlyCamera (__as__10QuaternionFRC6Matrix); the PS2 address 0x002e45d0 was already noted
     // in the comment block below.

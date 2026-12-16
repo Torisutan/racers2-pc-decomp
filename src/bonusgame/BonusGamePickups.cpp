@@ -136,9 +136,7 @@ cBonusPickup::~cBonusPickup()
 // Category 0xa is the eObjType tag, built into a stack temp and passed BY VALUE:
 // `push ecx` reserves the outgoing slot, `mov ecx,esp` points at it, `push 0xa`, `call 0x00401410`.
 // That idiom is reachable here ONLY because include/Object.h already carries eObjType's DECLARED-ONLY
-// copy constructor (added at 20d and gated tree-wide) -- the same mechanism t284 measured, and proved
-// NOT to be safe for cExplBGRA, which has by-value CALLEE rows. eObjType has none, which is why the
-// declaration can live in the shared header there and had to stay TU-local here.
+// copy constructor (added at 20d and gated tree-wide).
 //
 // `mov eax,esi` before the ret is the constructor returning `this` (the t281 tell), not a value.
 cBonusPickup::cBonusPickup(sInitGeneralMobile *init)
@@ -394,49 +392,19 @@ void cBonusPickup::StateActive(float dt)
 //
 // ARGUMENT ORDER IS THE IDENTIFICATION. The landed arm's pushes are, right-to-left, 1.0f / a 4-byte
 // in-place-constructed temp / 0x50 / 3.0f / 0.75f / a Vector* -- exactly
-// `InitiateHotFragments(const Vector &, float, float, int, cExplBGRA, float)`, whose PC address
-// 0x00473fb0 is already byte-DONE in src/explosion. The `push ecx` before `mov ecx,esp` is VC6
-// reserving the outgoing 4-byte cExplBGRA slot and constructing into it through 0x00474280 -- the very
-// idiom include/Explosion.h documents as the reason cExplBGRA exists. The sibling call site in
-// ExplosionManager.cpp:309 spells the same colour `cExplBGRA(0xffff00)`.
+// `InitiateHotFragments(const Vector &, float, float, int, cBGRA, float)`, whose PC address
+// 0x00473fb0 is already byte-DONE in src/explosion. The colour is written as a plain 0xffff00: the implicit
+// conversion calls cBGRA(int) 0x00474280 straight on the outgoing argument (`push ecx; mov ecx,esp`), as in
+// cExplosionManager::Initiate 0x004741d0.
+#include "Explosion.h"
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
-
-// *** WHY include/Explosion.h IS **NOT** INCLUDED HERE, AND WHY THE COLOUR IS A TU-LOCAL VIEW. ***
-// The OG reserves the outgoing 4-byte colour slot and constructs into it (`push ecx; mov ecx,esp;
-// push 0xffff00; call 0x00474280`). Our toolchain only emits that for a class it considers
-// non-trivially-copyable, which one DECLARED-ONLY COPY CONSTRUCTOR is enough to make it. But that
-// property is NOT free where the class also has by-value CALLEE rows: adding it to the canonical
-// cExplBGRA in include/Explosion.h dropped InitiateHotFragments 0x00473fb0 from byte-identical to
-// 44.1% and broke InitiateBlastRing 0x00474010 the same way (MEASURED and REVERTED t284; the gate
-// caught both, and there is a permanent warning at that declaration).
-//
-// **THE OG'S OWN CALLEE BYTES ARE THE TYPE-MODEL ORACLE: they are byte-exact under the
-// TRIVIALLY-COPYABLE model, so the real class does NOT carry a user-declared copy constructor and
-// whatever produces the OG's caller-side in-place construction is still UNIDENTIFIED.**
-//
-// This TU has no cExplBGRA callee rows, so the divergence is confined here with a uniquely-named
-// local view -- the same "dup-ratchet escape" include/Explosion.h itself documents as the reason
-// cExplBGRA exists apart from the canonical cBGRA in Overlay.h, taken one step further. Nothing in
-// src/explosion is touched and no byte-DONE row is put at risk. The call reloc is masked, so the view
-// costs nothing but this comment. **DO NOT "TIDY" THIS BACK INTO Explosion.h.**
-struct sBPHotColour {
-    unsigned char b, g, r, a;
-    sBPHotColour(int packed);                  // 0x00474280 (the real cExplBGRA ctor)
-    sBPHotColour(const sBPHotColour &src);     // declared-only -- this is what buys the in-place shape
-};
 
 // The landed arm reaches the explosion manager through two generic accessors that ICF-folded onto this
 // .obj's own +0xa4/+0x64 getters (see the note above 0x00496120/0x00496130). Cast-only TU views: they
 // add no symbol to the wide cGameManager spine, and both call relocs are masked either way.
 // [TU-LOCAL INVENTED NAMES -- the fold makes the owning class unprovable, exactly as the getter note says.]
-struct sBPExplMgr {
-    // 0x00473fb0, the byte-DONE cExplosionManager::InitiateHotFragments. Same signature as the
-    // canonical declaration in Explosion.h; only the colour type is the local view above.
-    void InitiateHotFragments(const Vector &pos, float scale, float speed, int count,
-                              sBPHotColour colour, float life);
-};
 struct sBPGameMgrOwner { void *GetOwnerA4(); };            // 0x00496120 -> [ecx+0xa4]
-struct sBPExplOwner    { sBPExplMgr *GetExplMgr64(); };    // 0x00496130 -> [ecx+0x64]
+struct sBPExplOwner    { cExplosionManager *GetExplMgr64(); }; // 0x00496130 -> [ecx+0x64]
 
 // 0x00534488 = 1.0f, the air time; 0x005780d0 = 1.0f / it, from the dynamic initializer at 0x00495af0
 // (thunk 0x00495ae0). [LOCAL NAMES -- no oracle symbols.]
@@ -451,7 +419,7 @@ void cBonusPickup::StateInAir(float dt)
         ((sBPExplOwner *)((sBPGameMgrOwner *)&gTheGameManager)->GetOwnerA4())->GetExplMgr64()
             ->InitiateHotFragments(
                 *m_spawn->GetPosition(),
-                0.75f, 3.0f, 0x50, sBPHotColour(0xffff00), 1.0f);
+                0.75f, 3.0f, 0x50, 0xffff00, 1.0f);
         return;
     }
 

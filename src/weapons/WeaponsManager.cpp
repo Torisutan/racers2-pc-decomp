@@ -5,6 +5,16 @@
 #include "Renderer.h"     // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include <string.h>
+#include "WeaponNemesis.h"
+#include "WeaponShockwave.h"
+#include "WeaponThunderBall.h"
+#include "WeaponCorkScrew.h"
+#include "WeaponSlizer.h"
+#include "WeaponBloodhound.h"
+#include "WeaponStealth.h"
+#include "WeaponOilslick.h"
+#include "WeaponIcespikes.h"
 extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 // cWeaponPickupBandRenderer — the pickup-band render effect (Weapons Manager.cpp). Two render groups (@+0x54,
@@ -102,6 +112,82 @@ void cWeaponsManager::DeActivateAllWeapons()
         cLegoWeapon **p = &m_weapons[i];
         if ((*p)->state != 0)
             (*p)->DeactivateWeapon();
+    }
+}
+
+// cWeaponsManager::CreateAllWeaponsForThisGame()  (OG 0x00490290, 0x2e0 bytes; PS2 0x002e1a00) -- the 42 weapon
+// objects of the nine classes, each flagged persistent (0x400000). Five classes share DefaultWeaponInit. The two
+// corkscrews are named "CorkScrew1" and "CorkScrew2" in their descriptor before each is made.
+void cWeaponsManager::CreateAllWeaponsForThisGame()
+{
+    int i;
+    for (i = 0; i < 2; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponNemesis(&DefaultWeaponInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+    for (i = 0; i < 2; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponShockwave(&DefaultWeaponInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+    for (i = 0; i < 4; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponThunderBall(&DefaultWeaponInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+
+    char *numbers[2] = { "1", "2" };
+    for (i = 0; i < 2; i++)
+    {
+        strcpy(DefaultLWCorkScrewInit.name.d, "CorkScrew");
+        strcat(DefaultLWCorkScrewInit.name.d, numbers[i]);
+        cLegoWeapon *weapon = new cWeaponCorkScrew(&DefaultLWCorkScrewInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponSlizer(&DefaultLWSlizerInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+    for (i = 0; i < 4; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponBloodhound(&DefaultLWBloodhoundInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+    for (i = 0; i < 4; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponStealth(&DefaultWeaponInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+    for (i = 0; i < 8; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponOilslick(&DefaultWeaponInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
+    }
+    for (i = 0; i < 8; i++)
+    {
+        cLegoWeapon *weapon = new cWeaponIcespikes(&DefaultLWIcespikesInit);
+        weapon->m_objControl |= 0x400000;
+        m_weapons[m_numWeapons] = weapon;
+        m_numWeapons++;
     }
 }
 

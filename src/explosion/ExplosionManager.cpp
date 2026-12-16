@@ -3,7 +3,7 @@
 // function at or above OG 0x004731f0 is attributed to this compiland by LR2.MAP, which is
 // NOT the same set as "the cExplosionManager class" -- cExplosionBlastRing::ctor,
 // cExplosionSmokingDebris::ctor, cExplosionRenderer::ctor, cExplosionList::GetElementByIndex,
-// cExplosionList::Destroy, ReinitialiseElements and cExplBGRA::ctor live here too, because a
+// cExplosionList::Destroy, ReinitialiseElements and the out-of-line cBGRA(int) live here too, because a
 // ctor is emitted in the TU that instantiates the object. See include/Explosion.h for layout.
 // Backend: base (SP6 9782) /O2 -- pinned by the goldens re-blessed under this path.
 
@@ -555,7 +555,7 @@ extern int   g_physicsFPS_579140;
 // per-step idiom cExplosionBlastRing::Initiate uses, and the reason `fild` appears again (0x00579140
 // is an INTEGER). The OG computes it as `fmul` then `fdivr [pool]`, the reverse-divide with the
 // dividend in memory, which is what a literal 1.0f numerator produces.
-void cExplosionManager::InitiateScreenFlash(unsigned colour, const Vector *at, float in, float out)
+void cExplosionManager::InitiateScreenFlash(cBGRA colour, const Vector *at, float in, float out)
 {
     cExplosionList *pool = &m_screenFlash;
     cExplosionScreenFlash *sf = (cExplosionScreenFlash *)AddToList(pool);
@@ -574,7 +574,7 @@ void cExplosionManager::InitiateScreenFlash(unsigned colour, const Vector *at, f
 // literal 0x10, a POINTER INTO THE MANAGER at +0x7c (`add esi,0x7c` / `push esi`, not a load), and the
 // caller's axis. The two colours are forwarded as raw 32-bit copies.
 void cExplosionManager::InitiateBlastRing(const Vector &pos, float scale, float radius, float speed,
-                                          float delay, cExplBGRA inner, cExplBGRA outer,
+                                          float delay, cBGRA inner, cBGRA outer,
                                           const Vector *axis)
 {
     cExplosionBlastRing *ring =
@@ -584,7 +584,7 @@ void cExplosionManager::InitiateBlastRing(const Vector &pos, float scale, float 
                        60.0f, 0x10, m_ringTex, inner, outer, axis);
 }
 
-// cExplosionManager::InitiateHotFragments(const Vector&, float, float, int, cExplBGRA, float)
+// cExplosionManager::InitiateHotFragments(const Vector&, float, float, int, cBGRA, float)
 // (OG 0x00473fb0, 0x52) -- claim a hot-fragments slot from the pool at +0x1c and, if one was free, arm it.
 //
 // SHAPES PINNED FROM THE BYTES:
@@ -598,7 +598,7 @@ void cExplosionManager::InitiateBlastRing(const Vector &pos, float scale, float 
 //      RECORD (`mov ecx,eax`). Ghidra showed no receiver -- the ninth time this run.
 //  (5) `ret 0x18` = six declared parameters, matching the header signature exactly.
 void cExplosionManager::InitiateHotFragments(const Vector &pos, float scale, float speed,
-                                             int count, cExplBGRA colour, float life)
+                                             int count, cBGRA colour, float life)
 {
     cExplosionHotFragments *hf =
         (cExplosionHotFragments *)AddToList(&m_hotFragments);
@@ -627,25 +627,6 @@ void cExplosionManager::InitiateFireball(const Vector &pos, float scale)
         fb->Init4712c0(pos, 80.0f, 0x10, m_texExplosion);
 }
 
-// cExplBGRA::cExplBGRA(unsigned)  (OG 0x00474280, 0x21) -- unpack a 32-bit colour into the four
-// bytes, low byte first: b, g, r, a. `cExplBGRA(0xffff00)` in Initiate therefore means b=0, g=0xff,
-// r=0xff, a=0 -- yellow, which is what the hot-fragment burst should be.
-//
-// `mov eax,ecx` at entry is the ctor returning `this`; ecx is then REUSED to hold the packed argument.
-//
-// WRAPPED IN auto_inline(off) BECAUSE THE OG KEEPS THIS CTOR OUT OF LINE -- Initiate's three
-// cExplBGRA temporaries are real calls to this address. (Initiate is REIMPLEMENTED with no golden, so
-// nothing byte-verified was at risk either way.)
-#pragma auto_inline(off)
-cExplBGRA::cExplBGRA(int packed)
-{
-    b = (unsigned char)packed;
-    g = (unsigned char)(packed >> 8);
-    r = (unsigned char)(packed >> 16);
-    a = (unsigned char)((unsigned)packed >> 24);
-}
-#pragma auto_inline(on)
-
 // cExplosionManager::Initiate(const Vector&, float, int)  (OG 0x004741d0, 0xaf bytes; PS2
 // Initiate__17cExplosionManagerFRC6Vectorfi 0x002f0ae0) -- the explosion-flag dispatcher: each bit of
 // `flags` fires one effect of the composite explosion. Bit 3 (0x8) is unused in both builds.
@@ -656,13 +637,13 @@ void cExplosionManager::Initiate(const Vector &pos, float scale, int flags)
     if (flags & 1)
         InitiateFireball(pos, scale);
     if (flags & 2)
-        InitiateHotFragments(pos, scale, 3.0f, 1000, cExplBGRA(0xffff00), 1.0f);
+        InitiateHotFragments(pos, scale, 3.0f, 1000, 0xffff00, 1.0f);
     if (flags & 4)
-        InitiateBlastRing(pos, scale, 15.0f, 2.0f, 0.0f, cExplBGRA(0), cExplBGRA(0), 0);
+        InitiateBlastRing(pos, scale, 15.0f, 2.0f, 0.0f, 0, 0, 0);
     if (flags & 0x10)
         InitiateSmokingDebris(pos, scale, 5, 0);
     if (flags & 0x20)
-        InitiateScreenFlash(0xffff8000, 0, 1.0f, 1.0f);
+        InitiateScreenFlash(cBGRA(0xffff8000), 0, 1.0f, 1.0f);
 }
 
 // --- cExplosionManager::InitiateSmokingDebris callees / globals (declared-only cross-TU views) ---

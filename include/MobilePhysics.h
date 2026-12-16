@@ -73,6 +73,11 @@ struct sInitAtomPhysics {
     float      f50;            // +0x1c  float per the MAP's sInitAtomPhysics(const Vector&, const Quaternion&, float, float, int)
     float      m_restitution;  // +0x20
     int        f58;            // +0x24
+
+    sInitAtomPhysics() {}   // cCinematicEvent::MakePhysics 0x004806f0 fills one member by member
+    // Signature from the MAP; parameter names follow the members.
+    sInitAtomPhysics(const Vector &position, const Quaternion &orientation, float f, float restitution, int i)
+        : pos(position), quat(orientation), f50(f), m_restitution(restitution), f58(i) {}
 };
 
 // sInitMobilePhysics -- NAME PS2-attested (__ct__14cMobilePhysicsFP7cObjectPC18sInitMobilePhysics 0x214320;
@@ -84,6 +89,10 @@ struct sInitAtomPhysics {
 struct sInitMobilePhysics : sInitAtomPhysics {
     float   mass;              // +0x28 -> cMobilePhysics::m_mass
     MatDiag inertia;           // +0x2c -> cMobilePhysics::m_inertia (times 1/mass)
+
+    // PS2 __ct__18sInitMobilePhysicsFRC16sInitAtomPhysicsfRC7MatDiag 0x2fdb90
+    sInitMobilePhysics(const sInitAtomPhysics &atom, float m, const MatDiag &i)
+        : sInitAtomPhysics(atom), mass(m), inertia(i) {}
 };
 typedef char _chk_sInitMobilePhysics_size[(sizeof(sInitMobilePhysics) == 0x38) ? 1 : -1];
 

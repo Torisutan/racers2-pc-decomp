@@ -694,10 +694,10 @@ int cExplosionScreenFlash::Update()
 // The position copy is a WHOLE-VECTOR ASSIGNMENT: three INTEGER register moves through a
 // `lea ecx,[esi+0x14]` cursor, with the +0x20 flag store SCHEDULED BETWEEN the second and third
 // element. Fields are reached by offset cast, the same idiom Render() already uses on this class.
-void cExplosionScreenFlash::Init4730e0(unsigned colour, float a, float fadeStep, const Vector *at,
+void cExplosionScreenFlash::Init4730e0(cBGRA colour, float a, float fadeStep, const Vector *at,
                                        float out)
 {
-    overlay->SetColour(*(const cBGRA *)&colour);
+    overlay->SetColour(colour);
     m_level = a;
     m_fadeStep = fadeStep;
     m_range = out;
@@ -994,7 +994,7 @@ void cExplosionSmokingDebris::RenderDirectly(void *ctx)
 // cRandomWrapper LCG, stepped inline here rather than through a helper.
 void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width, float growth,
                                    float stored_aa8,
-                                   float lifetime, int a, int *b, cExplBGRA c1, cExplBGRA c2,
+                                   float lifetime, int a, int *b, cBGRA c1, cBGRA c2,
                                    const Vector *follow)
 {
     m_follow = follow;
@@ -1031,11 +1031,11 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
     m_materials = b;
 
     // **THE ZERO TEST IS A CONSTRUCTED OBJECT, NOT AN INTEGER 0 -- DECODED 34l, NOT YET REPRODUCED.**
-    // The OG builds a zero cExplBGRA on the stack (four byte stores of BL into [ebp+0xc..0xf] -- the
-    // `cExplBGRA(int)` ctor INLINED and constant-folded) and compares the dword against it, TWICE, once
+    // The OG builds a zero cBGRA on the stack (four byte stores of BL into [ebp+0xc..0xf] -- the
+    // `cBGRA(int)` ctor INLINED and constant-folded) and compares the dword against it, TWICE, once
     // per operand: 0x00471ffc for c1 and 0x0047201c for c2, reusing the same dead parameter slot both
     // times. That accounts for 8 of the ~16 instructions ours does not emit.
-    // **PROBED IN 34l WITH ONE SHARED `cExplBGRA z0(0);` TEMPORARY: 56.7 -> 49.6 (ours 119 -> 123 insns).
+    // **PROBED IN 34l WITH ONE SHARED `cBGRA z0(0);` TEMPORARY: 56.7 -> 49.6 (ours 119 -> 123 insns).
     // The stores appear but in the wrong place and the whole tail cascades. DO NOT REPEAT THAT SPELLING.**
     // The OG constructs the temporary TWICE, in two non-overlapping scopes that share one slot -- that is
     // the shape to try next, and it has to be done WITHOUT adding named locals (see the frame note above).

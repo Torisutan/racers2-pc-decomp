@@ -1,0 +1,17 @@
+#ifndef LR2_RGBA_H
+#define LR2_RGBA_H
+
+// cRGBA -- the 4-byte colour in r, g, b, a order. Name attested by the PS2 mangling vizSetColour__FRC5cRGBA. It is
+// a different type from cBGRA (BGRA.h), which has the opposite channel order. Split out of VisualizationObjects.h
+// so that the light classes can embed one.
+struct cRGBA {
+    unsigned char r, g, b, a;
+
+    // Inline, so LR2.MAP has no symbol for them; the start-up code of vizColour (0x004e84a0) and of
+    // CarBuilderAmbLightCol (0x00467790) shows the four byte stores.
+    cRGBA() {}
+    cRGBA(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha)
+        : r(red), g(green), b(blue), a(alpha) {}
+};
+
+#endif // LR2_RGBA_H

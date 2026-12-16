@@ -208,8 +208,7 @@ void cShootingStars::InitialiseObject()
         cMemorySystem::GetMemorySys()->FreeMemory(indices);
         buffer->Close(1, 1);
     }
-    cRGBA starColour = {0, 0xb0, 0xff, 0};
-    colour = starColour;
+    colour = cRGBA(0, 0xb0, 0xff, 0);
     direction = Vector(1, 0, 0);
     spawnThreshold = 1.0f - init.rate / ((float)cAtomPhysics::PhysicsFPS * 0.25f);
     gpRenderer->FinaliseRenderGroup(*renderGroup);

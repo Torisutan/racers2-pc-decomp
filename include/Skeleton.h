@@ -7,20 +7,21 @@
 
 #include "Maths.h"   // Vector / Quaternion (value members below)
 
-// A SIZE-ONLY view of the 0x80-byte block cSkeleton's ctor copies out of sInitSkeleton (+0xf0) into the
-// object (+0x204). It claims NO fields -- only the size, measured from the OG's `rep movsd` count
-// (ecx = 0x20 literal dwords = 0x80 bytes). (Moved here from Skeleton.cpp as `sSkelInitCopy`.)
-struct sSkelInitBlock { char raw[0x80]; };
 #include "InitGeneralMobile.h"   // sInitGeneralMobile (0xf0) -- sInitSkeleton's base
 
 // sInitSkeleton -- the skeleton spawn descriptor (oracle name: __ct__9cSkeletonFR13sInitSkeleton). Its first
 // 0xf0 bytes are the sInitGeneralMobile the cGeneralMobileFadable base ctor receives (cSkeleton passes &init),
-// the same shape as sInitLegoCarBrick : sInitGeneralMobile [inferred: base, not member]. Then the 0x80-byte
-// block cSkeleton's ctor copies. The TOTAL size is not known -- nothing takes sizeof or holds one by value.
+// the same shape as sInitLegoCarBrick : sInitGeneralMobile [inferred: base, not member]. Then two file names;
+// BergInitSkel's start-up row 0x0043dee0 builds them from a .bsb and a .skn path. Size 0x1f0 on both platforms.
+// Field names and constructor are [inferred].
 struct sInitSkeleton : sInitGeneralMobile {
-    sSkelInitBlock skelBlock;       // +0xf0  -> cSkeleton::m_initBlock
+    sFileName skeletonFile;         // +0xf0   .bsb -> cSkeleton::m_skeletonFile
+    sFileName skinFile;             // +0x170  .skn
+
+    sInitSkeleton(const sInitGeneralMobile &mobile, const sFileName &skeleton, const sFileName &skin)
+        : sInitGeneralMobile(mobile), skeletonFile(skeleton), skinFile(skin) {}
 };
-typedef char _chk_sInitSkeleton_block[((unsigned)&((sInitSkeleton *)0)->skelBlock == 0xf0) ? 1 : -1];
+typedef char _chk_sInitSkeleton_size[(sizeof(sInitSkeleton) == 0x1f0) ? 1 : -1];
 
 struct cRenderSkin;
 struct cBone;
@@ -77,7 +78,7 @@ struct cSkeleton : cGeneralMobileFadable {
     struct cAnimMaster *m_animMaster;   // +0x1e4  owned anim master (ctor 0; ShutDownObject deletes it;
                                         //         its own m_owner points back here)
     char           _unk1e8[0x204 - 0x1e8];  // +0x1e8
-    sSkelInitBlock m_initBlock;     // +0x204  0x80 bytes copied from sInitSkeleton+0xf0 by the ctor
+    sFileName m_skeletonFile;       // +0x204  copied from sInitSkeleton::skeletonFile by the ctor
     cRenderSkin    *m_attachment;   // +0x284  model skin updated before rendering
     Vector         m_externalForce; // +0x288  SetExternalForce
     char           _unk294[0x2a4 - 0x294];  // +0x294
@@ -87,7 +88,7 @@ typedef char cSkeleton_size_is_0x2a4[(sizeof(cSkeleton) == 0x2a4) ? 1 : -1];
 typedef char cSkeleton_flags_at_0x18c[((unsigned)&((cSkeleton *)0)->m_skelFlags == 0x18c) ? 1 : -1];
 typedef char cSkeleton_headLook_at_0x1bc[((unsigned)&((cSkeleton *)0)->m_headLook == 0x1bc) ? 1 : -1];
 typedef char cSkeleton_anim_at_0x1e4[((unsigned)&((cSkeleton *)0)->m_animMaster == 0x1e4) ? 1 : -1];
-typedef char cSkeleton_init_at_0x204[((unsigned)&((cSkeleton *)0)->m_initBlock == 0x204) ? 1 : -1];
+typedef char cSkeleton_init_at_0x204[((unsigned)&((cSkeleton *)0)->m_skeletonFile == 0x204) ? 1 : -1];
 typedef char cSkeleton_force_at_0x288[((unsigned)&((cSkeleton *)0)->m_externalForce == 0x288) ? 1 : -1];
 
 // cRegisterSkeleton — object-registry factory for cSkeleton (PS2 cRegisterSkeleton, skeleton.cpp).

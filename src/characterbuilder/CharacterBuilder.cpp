@@ -50,9 +50,9 @@ void cCharacterBuilderManager::ReturnCamera()
 }
 
 // The character builder's light presets: 2 directional records (sBuilderLightDesc, 0x3c each) at 0x00570d88
-// and the packed ambient colour at 0x00570cf8. Data owned elsewhere; declared here like the car builder's.
+// (data owned elsewhere; declared here like the car builder's) and the ambient colour, a light grey.
 extern sBuilderLightDesc g_charBuilderLightTable[2];   // 0x00570d88
-extern int g_charBuilderLightColour570cf8;             // 0x00570cf8  packed ambient colour
+static const cRGBA CharacterBuilderAmbLightCol(150, 150, 150, 255);   // 0x00570cf8
 
 // cCharacterBuilderManager::SetUpLights()  (OG 0x00464aa0, 0x107; PS2 0x00271b80) -- the 2-light twin of
 // cCarBuilderManager::SetUpLights: borrow the ambient light (+0x272c/+0x2730) and two directional lights
@@ -62,7 +62,7 @@ void cCharacterBuilderManager::SetUpLights()
     if (m_ambientId == -1)
         m_ambientId = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambient);
 
-    *(int *)m_ambient->m_colour = g_charBuilderLightColour570cf8;
+    m_ambient->m_colour = CharacterBuilderAmbLightCol;
     m_ambient->SetLightInfo();
 
     for (int i = 0; i < 2; i++) {
@@ -434,7 +434,7 @@ extern int g_cbInitOverlayCount;                          // 0x005445f4
 // The pair-temp, the drop-shadow cBGRA and the name sPoint are the SAME 8 bytes, reused in turn --
 // declaring them as three separate locals costs 20 bytes and shifts every [esp+disp] above them
 // (LOCAL-SLOT-TILING; the idiom proven on 0x0047c090). Uses are disjoint in time.
-union sCBInitScratch { sPoint pt; cBGRA shadow; };
+union sCBInitScratch { sPoint pt; };
 
 // cCharacterBuilderManager::Initialise(cFont *font)  (OG 0x00463f40, 0x2f8 bytes; PS2
 // Initialise__24cCharacterBuilderManagerFP5cFont @0x270d60) -- body-confirmed against the twin.
@@ -469,15 +469,13 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     m_texts[0]->SetLayer(6);
     m_texts[1] = gOverlayMgr.GetTextString(tsp, -1);
     m_texts[1]->SetLayer(5);
-    sc.shadow.b = 0; sc.shadow.g = 0; sc.shadow.r = 0; sc.shadow.a = 0x80;
-    m_texts[1]->SetColour(sc.shadow);
+    m_texts[1]->SetColour(cBGRA(0, 0, 0, 0x80));
 
     m_texts[2] = gOverlayMgr.GetTextString(tsp, -1);
     m_texts[2]->SetLayer(6);
     m_texts[3] = gOverlayMgr.GetTextString(tsp, -1);
     m_texts[3]->SetLayer(5);
-    sc.shadow.b = 0; sc.shadow.g = 0; sc.shadow.r = 0; sc.shadow.a = 0x80;
-    m_texts[3]->SetColour(sc.shadow);
+    m_texts[3]->SetColour(cBGRA(0, 0, 0, 0x80));
 
     tsp.f28 = 0.685f;
     m_texts[4] = gOverlayMgr.GetTextString(tsp, -1);

@@ -39,7 +39,17 @@ struct cCollisionObject;
 // being true, rather than silently sliding every field down.
 #include "RenderQuad.h"   // sRenderQuad -- the 0x70 mode-3 quad record
 
-struct cWeaponCorkScrew : cGeneralMobile {
+// The corkscrew's own descriptor type, name [inferred] after the MAP's sInitWeaponSlizer: its start-up row
+// 0x00483880 makes the same extra copy of a finished sInitLegoWeapon as the slizer's 0x0048b540.
+struct sInitWeaponCorkScrew : sInitLegoWeapon {
+    sInitWeaponCorkScrew(const sInitLegoWeapon &init) : sInitLegoWeapon(init) {}
+};
+extern sInitWeaponCorkScrew DefaultLWCorkScrewInit;   // 0x00573fb0
+
+// Base cLegoWeapon: the constructor 0x00483a50 calls cLegoWeapon's 0x004813c0.
+struct cWeaponCorkScrew : cLegoWeapon {
+    cWeaponCorkScrew(sInitLegoWeapon *init);   // 0x00483a50 [declared-only]
+
     // Secondary (cMobilePhysics) vtable 0x00533664 (slot 0 = 0x0042f210 IsMobile), slots 11/12 -> the
     // `@88@` thunks 0x004859e0 / 0x004859f0. A REAL pair: LR2.MAP attests BOTH
     // @88@UpdatePhysics__16cWeaponCorkScrewFv and @88@PreparePhysics__16cWeaponCorkScrewFv, and both
@@ -56,7 +66,7 @@ struct cWeaponCorkScrew : cGeneralMobile {
     // each depth-sorted by cRenderer::GetZOrder on the position at segment+0x10.
     void Render();
     // (+0x60 coll60 is cMobilePhysics::m_collObj since the skeleton spine run 27.11.2026.)
-    char              pad180[0x1a0 - 0x180];
+    char              pad194[0x1a0 - 0x194];
     int               m_phase;      // +0x1a0  3 = the corkscrew is drawn (Render); [name inferred]
     int               m_collided;   // +0x1a4 set to 1 by CollisionCallBack 0x00485980 (`[ecx+0x14c]` off the
                                     //        +0x58 subobject); meaning beyond "a collision happened": TODO
@@ -92,7 +102,7 @@ struct cWeaponCorkScrew : cGeneralMobile {
 
 // Build-time guards for the layout note above: the base region must end exactly at +0x5c so coll60 lands on
 // +0x60, and the whole object must still be the registered 0x5bc. Negative array size = VC6-era static assert.
-typedef char _chk_cWeaponCorkScrew_base[(sizeof(cGeneralMobile) == 0x180) ? 1 : -1];
+typedef char _chk_cWeaponCorkScrew_base[(sizeof(cLegoWeapon) == 0x194) ? 1 : -1];
 typedef char _chk_cWeaponCorkScrew_sub1f4[((unsigned)&((cWeaponCorkScrew *)0)->sub1f4 == 0x1f4) ? 1 : -1];
 typedef char _chk_cWeaponCorkScrew_size[(sizeof(cWeaponCorkScrew) == 0x5bc) ? 1 : -1];
 

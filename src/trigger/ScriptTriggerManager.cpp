@@ -2,6 +2,14 @@
 // Backend base.
 
 #include "ScriptTriggerManager.h"
+#include "InitCObject.h"      // sInitCObject
+#include "InitSoundEffect.h"  // sInitSoundEffect
+#include "MathsConstants.h"
+
+// The fast-forward sound and the manager's own descriptor. All three names are in LR2.MAP.
+static char *FF_SOUND_FILE = "game data\\sounds\\common\\looped\\fastfwrd.vag";       // 0x00548620
+static sInitSoundEffect FF_SOUND_INIT("FFSND", FF_SOUND_FILE, "noname", 1);         // 0x00572bf0
+static sInitCObject init = sInitCObject(2, String24("NoName"), String24(""));       // 0x00572bb8
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -26,6 +34,12 @@ void cTriggerManager::SetFFEffectEnabled(int enabled)
         m_ffSub->StartSound();
     else
         m_ffSub->StopSound();
+}
+
+// cTriggerManager::cTriggerManager()  (OG 0x0047e2f0, 0x3a bytes)
+cTriggerManager::cTriggerManager()
+    : cObject(eObjType(9), &init, 0), m_ffEnabled(0), m_rippleClock(0.0f), m_ripplePhase(0.0f)
+{
 }
 
 // cTriggerManager::~cTriggerManager()  (OG 0x0047e350, 0x0b bytes) — restore the vtable (0x005331f0) @+0 then

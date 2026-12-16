@@ -324,7 +324,7 @@ int cLegoWheel::UpdatePhysics()
     ApplyForce(0);
 
     if (car->m_surfaceProps->m_bit1) {
-        cBGRA colour = {200, 200, 200, 32};
+        cBGRA colour(200, 200, 200, 32);
         m_tyreMarks.AddSkidding(contact, m_contactNormal, colour, m_f284);
     } else {
         m_tyreMarks.StopSkidding();

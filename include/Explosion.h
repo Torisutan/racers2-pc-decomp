@@ -14,6 +14,7 @@
 // Effect vtable slot layout (byte offsets): +0 Initialise, +4 Update, +8 Render,
 //   +0x10 Shutdown, +0x14 Reinitialise.
 
+#include "BGRA.h"       // cBGRA, passed by value to the Initiate family
 #include "Models.h"     // cModel::ReplaceTexture (0x004a95b0) — the debris model is re-skinned once per burst
 // The global is gpRenderer (ORACLE-ATTESTED). This header used to declare `g_explRenderer` for
 // 0x00549dfc -- a second symbol. The batch VIEW TYPE stays, reached by cast (collapse 2026-07-30).
@@ -81,32 +82,6 @@ struct sActiveEntry {
     cEffectObj *elem;  // +0x04
 };
 
-// cBGRA as the explosion Initiate* family passes it: BY VALUE, built through a real 4-byte constructor
-// at 0x00474280 (the OG reserves the outgoing arg slot with `push ecx`, points ecx at it, and constructs
-// in place). The CANONICAL cBGRA (include/Overlay.h) is a plain POD with no constructor; adding one there
-// would suppress its implicit default ctor and force a re-verify of every TU that includes Overlay.h, so
-// this TU takes a uniquely-named local view instead (the documented dup-ratchet escape).
-struct cExplBGRA {
-    unsigned char b, g, r, a;
-    // 0x00474280. The parameter is SIGNED, and that is BYTE EVIDENCE, not a preference: the OG shifts
-    // it with `sar` for >>8 and >>16. An `unsigned` parameter emits `shr` there and misses by exactly
-    // those two instructions (measured 31s). (>>24 is `shr` in both -- only the low byte survives.)
-    cExplBGRA(int packed);        // 0x00474280
-    // *** DO NOT ADD A DECLARED-ONLY COPY CONSTRUCTOR HERE. MEASURED AND REVERTED t284. ***
-    // `cExplBGRA(const cExplBGRA &);` does buy the CALLER-side shape the Initiate row (0x004741d0) has
-    // wanted since 20n -- it switches MSVC from "build the temp in a stack local and push the loaded
-    // dword" to the OG's "reserve the outgoing slot and construct in place" (`push ecx; mov ecx,esp;
-    // push K; call ctor`), taking Initiate 77.5% -> 97.7% and making cBonusPickup::StateInAir's landed
-    // arm instruction-exact. **But it is not free, and the claim that it only changes call sites is
-    // FALSE.** Making the class non-trivially-copyable also changes how a CALLEE receives it by value:
-    // InitiateHotFragments 0x00473fb0 fell from byte-identical to 44.1% (29 OG insns vs 30 ours, an
-    // extra `push edi` at the head) and InitiateBlastRing 0x00474010 broke the same way. The gate
-    // caught both. **The OG's own callee bytes are the evidence that settles it: they are byte-exact
-    // under the TRIVIALLY-COPYABLE model, so the real class does NOT have a user-declared copy ctor,
-    // and whatever produces the OG's caller-side in-place construction is something else.** Never
-    // trade a byte-identical row for a near-match.
-};
-
 // Explosion effect manager — only the active-list view (first three fields) is modelled here.
 struct cExplosionManager {
     sActiveEntry *active;     // +0x00
@@ -150,14 +125,10 @@ struct cExplosionManager {
     // dispatcher only 175B.
     void InitiateFireball(const Vector &pos, float scale);                        // 0x00473f80
     void InitiateHotFragments(const Vector &pos, float scale, float speed, int count,
-                              cExplBGRA colour, float life);                      // 0x00473fb0
-    // 31p: the colours stay `cExplBGRA` -- Initiate (0x004741d0) constructs both as cExplBGRA
-    // TEMPORARIES through the 0x00474280 ctor, which is the whole reason that view exists. The OG
-    // forwards both values untouched (raw 32-bit pushes), so ONE type must run the length of the
-    // chain; see cExplosionBlastRing::Initiate, whose attested cBGRA it stands in for.
+                              cBGRA colour, float life);                      // 0x00473fb0
     void InitiateBlastRing(const Vector &pos, float scale, float radius, float speed, float delay,
-                           cExplBGRA inner, cExplBGRA outer, const Vector *axis);  // 0x00474010
-    void InitiateScreenFlash(unsigned colour, const Vector *at, float in, float out); // 0x00474120
+                           cBGRA inner, cBGRA outer, const Vector *axis);  // 0x00474010
+    void InitiateScreenFlash(cBGRA colour, const Vector *at, float in, float out); // 0x00474120
     // 0x004741d0 (PS2 Initiate__17cExplosionManagerFRC6Vectorfi 0x002f0ae0) — the flag dispatcher.
     void Initiate(const Vector &pos, float scale, int flags);
 
@@ -249,7 +220,7 @@ struct cExplosionHotFragments : cExplosionRenderer {
     // 0x004718d0 [declared-only, POSITIONAL name -- unattested]. Arms a freshly claimed slot. Seven
     // arguments; InitiateHotFragments supplies scale*0.15f and PhysicsFPS*speed for the two float slots.
     void Init4718d0(const Vector &pos, float scale, float speed, int host, int count,
-                    cExplBGRA colour, float life);
+                    cBGRA colour, float life);
 };
 
 #include "Overlay.h"   // cBGRA -- Initiate takes two BY VALUE (pulled up; the later include is a no-op)
@@ -293,12 +264,8 @@ struct cExplosionBlastRing : cExplosionRenderer {
     // call site at 0x00474010 settles it -- it forwards that slot with a plain 32-bit `push edx`, the
     // way MSVC passes an unchanged float; an int parameter would have forced a conversion. Renamed
     // positionally because nothing is known about it beyond the raw store to +0xaa8.
-    // The two colours are ATTESTED `cBGRA` (`5cBGRA` in the mangling above). They are spelled with the
-    // TU-local cExplBGRA view, which is the same four bytes plus the ctor cBGRA cannot carry: the whole
-    // Initiate* chain forwards these values untouched, so a second type here would invent a conversion
-    // the OG does not perform. The attested name is preserved in this row's ps2_name.
     void Initiate(const Vector &pos, float radius, float width, float growth, float stored_aa8,
-                  float lifetime, int a, int *b, cExplBGRA c1, cExplBGRA c2, const Vector *follow);
+                  float lifetime, int a, int *b, cBGRA c1, cBGRA c2, const Vector *follow);
 };
 typedef char _chk_cExplosionBlastRing[(sizeof(cExplosionBlastRing) == 0xac8) ? 1 : -1];   // manager pool stride
 
@@ -387,7 +354,7 @@ struct cExplosionScreenFlash : cExplosionRenderer {
     // 0x004730e0 [declared-only, POSITIONAL name -- unrowed and unattested]. Arms a screen flash.
     // InitiateScreenFlash supplies a literal 1.0f for the second argument and a per-physics-step fade
     // fraction for the third; the last two are its own `at` and `out` forwarded untouched.
-    void Init4730e0(unsigned colour, float a, float fadeStep, const Vector *at, float out);
+    void Init4730e0(cBGRA colour, float a, float fadeStep, const Vector *at, float out);
 };
 
 #endif // LR2_EXPLOSION_H

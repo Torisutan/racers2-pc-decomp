@@ -8,12 +8,20 @@
 // Layout (partial, from PC disasm): flags @+0x08 (bit 4 = collision asleep), collision object
 // @+0x60, weapon state @+0x184 (0=idle,1,2=active,3=selected), timer @+0x18c, param @+0x190.
 
+#include "InitGeneralMobile.h"   // sInitGeneralMobile
+
 struct cCollisionObject;   // opaque
 struct cLegoRacer;         // opaque
 struct cLegoWeapon;
 // The weapon spawn descriptor handed to every cLegoWeapon subclass ctor. Name ATTESTED by LR2.MAP
-// (`__ct__11cLegoWeaponFP15sInitLegoWeapon`, Lego Weapons.cpp); layout not yet recovered, so opaque.
-struct sInitLegoWeapon;
+// (`__ct__11cLegoWeaponFP15sInitLegoWeapon`, Lego Weapons.cpp). Size 0xf0 on both platforms (DefaultWeaponInit),
+// so it adds no field to sInitGeneralMobile [inferred: base, not member]. The constructor is [inferred] from the
+// start-up rows: all six weapon descriptors copy a finished sInitGeneralMobile, then take this one name.
+struct sInitLegoWeapon : sInitGeneralMobile {
+    sInitLegoWeapon(const sInitGeneralMobile &init) : sInitGeneralMobile(init) { name = String24("Weapon slizer"); }
+};
+// The descriptor five of the nine weapon classes are made from (CreateAllWeaponsForThisGame).
+extern sInitLegoWeapon DefaultWeaponInit;   // 0x00572fc0
 
 // Global game singleton (pointer stored at 0x005544a4) that owns per-weapon target bookkeeping;
 // RemoveTarget's own `this` is unused (it edits the passed weapon's target array). [inferred]

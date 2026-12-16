@@ -39,6 +39,13 @@ typedef char _chk_sInitBonusVortex_fdc[((unsigned)&((sInitBonusVortex *)0)->fdc 
 // cBonusVortex — a spiralling particle effect object. Size 0x3170. Two texture-handle arrays populated by
 // InitialiseObject: texB[16] @+0x23f8 and texA[6] @+0x3158 (both released by ShutDownObject, high index first).
 struct cBonusVortex : cGeneralStatic {
+    // Colours of the vortex and of its circle, by state of the bonus.
+    static const cBGRA VortexColourUndetermined;         // 0x0056cb70
+    static const cBGRA VortexColourEasy;                 // 0x0056c310
+    static const cBGRA VortexColourHard;                 // 0x0056c33c
+    static const cBGRA VortexCircleColourUndetermined;   // 0x0056c334
+    static const cBGRA VortexCircleColourEasy;           // 0x0056cb20
+    static const cBGRA VortexCircleColourHard;           // 0x0056c344
     int  m_bonusId;                          // +0xb4  bonus id (read by cStoryManager::IsBonusVortexActive/Activated)
     int  m_slotFlag;                         // +0xb8  ==1 selects bonus slot 1
     int  m_fbc;                              // +0xbc  PreventCollisionImpulse 0x00439b10 only reacts while it is

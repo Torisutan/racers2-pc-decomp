@@ -4,6 +4,7 @@
 #include "CarBuilderManager.h"
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "RGBA.h"
 // ----------------------------------------------------------------------------------------------
 // DATA OWNED BY THE `Car Builder.cpp` COMPILAND (LR2.MAP names all eight below in that TU). No src file
 // exists for Car Builder.cpp yet -- cCarBuilderManager methods from BOTH Car Builder.cpp and
@@ -53,7 +54,7 @@ float CarDisplayInfo[76] = {
 // order when done (which renumbers the _$E labels pinned on these rows -- re-pin with verify_tu):
 // 0x00467420 scalar, 0x00467450, 0x00467490 sPoint, 0x004674c0 NowhereVec, 0x004674f0 CarBuilderCarPosition,
 // 0x00467520/0x00467550 byte grids; and after it 0x004676a0/d0/0x00467700 (PI scalars), 0x00467760
-// CarDisplayCarPosition, 0x00467790 CarBuilderAmbLightCol. The two UpDir names follow the ledger rows and
+// CarDisplayCarPosition. The two UpDir names follow the ledger rows and
 // the MAP order argument above; binding stays [inferred]. Values match Shank-Mods/racers2 (reference only).
 // Car heading slider: right end of its travel, and the limit just short of it. Names [inferred].
 const float CarHeadingRight = 0.9f;                              // 0x00532908
@@ -72,6 +73,7 @@ static const float ThreeDCameraTurnRate = PI * 0.2f;             // 0x005715b8
 static const float ThreeDCameraTurnStep = PI * 0.1f;             // 0x005714ac
 static const float ThreeDCameraTwoTurns = PI * 4.0f;             // 0x005715f4
 Vector ThreeDCameraUpDir(0.0f, 1.0f, 0.0f);                // 0x005715d0  <- stub 0x00467730 [inferred binding]
+static const cRGBA CarBuilderAmbLightCol(100, 100, 100, 255);   // 0x005714b0  the builder's grey ambient light
 
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::GetBrickScale/GetBrickOriIndex/GetBrickOffset
 #include "BuilderCommon.h"  // cScrollingMenu (the menu @+0x490) + sScrollingMenuItem
@@ -453,7 +455,6 @@ struct sLightBlock16 { int d[4]; };
 // reduction, not a different layout.
 // (sBuilderLightDesc now lives in include/Lighting.h -- the character builder uses the same record.)
 extern sBuilderLightDesc g_builderLightTable[3];   // 0x005714e8
-extern int g_builderLightColour5714b0;             // 0x005714b0  packed ambient colour
 
 
 // cCarBuilderManager::SetUpLights()  (OG 0x00469920, 0x107 bytes) -- the MIRROR of ReturnLights below:
@@ -472,7 +473,7 @@ void cCarBuilderManager::SetUpLights()
     if (m_ambientSlot == -1)
         m_ambientSlot = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambient);
 
-    *(int *)m_ambient->m_colour = g_builderLightColour5714b0;
+    m_ambient->m_colour = CarBuilderAmbLightCol;
     m_ambient->SetLightInfo();
 
     for (int i = 0; i < 3; i++) {

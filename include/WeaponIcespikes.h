@@ -20,6 +20,8 @@ struct sIceShard {
     float       m_spinCos;     // +0x80
 };
 typedef char _chk_sIceShard[(sizeof(sIceShard) == 0x84) ? 1 : -1];
+extern sInitLegoWeapon DefaultLWIcespikesInit;   // 0x005740a8
+
 struct cWeaponIcespikes : cLegoWeapon {
     // PS2 m_ShardPositions__16cWeaponIcespikes.
     static Vector m_ShardPositions[16][4];   // 0x005741c0

@@ -9,6 +9,19 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "Skeleton.h"         // sInitSkeleton
+
+// The berg skeleton's static init descriptor. PS2 .bss `BergInitSkel` (0x1f0) in Lego Berg Racer.cpp;
+// the PS2 twin passes it to the skeleton ctor exactly as PC does.
+static sInitSkeleton BergInitSkel = sInitSkeleton(   // 0x0056cdb8
+    sInitGeneralMobile(
+        sInitCObject(0, String24("BIG BERG RACER")),
+        sInitMobilePhysics(
+            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.8f, 0.1f, 0),
+            1000.0f, MatDiag(0.005f, 0.005f, 0.005f)),
+        "game data\\animation\\theberg\\theberg.md2", 1),
+    "game data\\animation\\theberg\\theberg.bsb",
+    "game data\\animation\\theberg\\theberg.skn");
 
 extern float g_one52f2d0;     // 0x0052f2d0 (= 1.0f; shared pool constant, see PoolConstants.h)
                               // g_zero52f2f0 (0x0052f2f0) comes in via LegoRacer.h
@@ -229,10 +242,6 @@ extern void *operator new(unsigned int size);   // 0x004a4190 (engine op-new wra
 #include "Models.h"           // cModel (m_boundingBox +0x14, m_shadowInfo +0x28)
 #include "ShadowInfo.h"       // sShadowInfo::SetDimensions 0x004c75d0 / SetNoOffset 0x004c7700 (PS2-attested)
 #include "CollisionSystem.h"  // cCollisionSystem::EnableCollisions 0x004b9850 (static)
-
-// The berg skeleton's static init descriptor. PS2 .bss `BergInitSkel` (0x1f0) in Lego Berg Racer.cpp;
-// the PS2 twin passes it to the skeleton ctor exactly as PC does.
-extern sInitSkeleton BergInitSkel;   // 0x0056cdb8
 
 // cLegoBergRacer::InitialiseObject()  (OG 0x0043e100, 0x222 bytes; PS2 0x00360210) -- statement shape
 // from the PS2 twin. On the first call (m_objControl bit 0x800000 clear) create the berg skeleton, flag it

@@ -164,8 +164,6 @@ int cSkeleton::UpdateObject(float dt)
     return 1;
 }
 
-// (The 0x80-byte block's size-only view is sSkelInitBlock in include/Skeleton.h since 27.11.2026.)
-
 // cSkeleton::cSkeleton(sInitSkeleton&)  (OG 0x004c1ee0, ret 4) -- base-construct the cGeneralMobileFadable
 // subobject with an eObjType(9) tag, clear +0x1e4 and +0x18c, copy 0x20 dwords from init+0xf0 to this+0x204,
 // then install both vtables (primary 0x00536550 @+0, secondary 0x00536500 @+0x58).
@@ -176,7 +174,7 @@ int cSkeleton::UpdateObject(float dt)
 // It is reconstructed anyway because DEFINING it is what makes MSVC emit cSkeleton's vtable, and that
 // vtable is what emits the two byte-matched `@88@` thunks 0x00493420 / 0x00493430.
 cSkeleton::cSkeleton(sInitSkeleton &init)
-    : cGeneralMobileFadable(eObjType(9), &init), m_animMaster(0), m_initBlock(init.skelBlock)
+    : cGeneralMobileFadable(eObjType(9), &init), m_animMaster(0), m_skeletonFile(init.skeletonFile)
 {
     m_skelFlags = 0;
     // OG order: m_animMaster store, `rep movsd` copy (ecx = 0x20), m_skelFlags store, then both vptrs --

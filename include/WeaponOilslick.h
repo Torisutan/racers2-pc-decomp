@@ -17,6 +17,7 @@ extern cRenderer *gpRenderer;                                 // 0x00549dfc
 // 04.12.2026: a real cLegoWeapon subclass (base 0x194, as cWeaponStealth). Own data from InitialiseObject /
 // Render / ShutDownObject; names [inferred]. Size 0x220 = GetObjectSize.
 struct cWeaponOilslick : cLegoWeapon {
+    cWeaponOilslick(sInitLegoWeapon *init);   // 0x00488970 [declared-only]
     int         m_texture;      // +0x194  oilslick.tga handle (loaded once; unloaded by ShutDownObject)
     sRenderQuad m_decal;        // +0x198  the slick quad: m_mode 5, m_material = m_texture, UVs (0,0)(1,0)(0,1)(1,1)
     int         _unk208[6];     // +0x208..+0x21f  not touched by any reconstructed body (TODO)

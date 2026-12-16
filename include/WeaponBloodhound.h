@@ -20,9 +20,13 @@ extern float m_LaunchTime;   // 0x53356c
 
 #include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
+#include "BGRA.h"
 #include "FlareFX.h"   // cEffectFlares::StopFlare 0x00477350 (the trail flare, g_effectsManager->flares)
 
+extern sInitLegoWeapon DefaultLWBloodhoundInit;   // 0x00573580
+
 struct cWeaponBloodhound : cLegoWeapon {
+    static const cBGRA m_EngineColour;    // 0x005737b4
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x4f0 (GetObjectSize). Offsets read off the PC bodies
     // (== PS2 twins); names [inferred]. The gaps are not touched by any reconstructed body yet.
     char        _pad194[0x1e8 - 0x194];   // +0x194
