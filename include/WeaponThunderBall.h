@@ -8,10 +8,6 @@
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 void operator delete(void *p);// 0x004a41b0
 
-// Corrected 2026-11-30 (as WeaponCorkScrew.h): OG FLDs 0x00533e64 first; PS2 BuildTime 4.5 / FireTime 0.0.
-extern float m_ThunderBuildTime;   // 0x00533e64 (4.5)
-extern float m_ThunderFireTime;    // 0x00533e68 (0.0)
-
 // cLegoWeapon base ShutDownObject (called qualified via its 0x451be0 thunk); uniquely named view to dodge dup.
 #include "LegoWeapon.h"   // cLegoWeapon base -- ShutDownObject 0x00451be0 (was a local cTBWeaponBaseSD view)   // cLegoWeapon::ShutDownObject 0x00451be0
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
@@ -53,6 +49,9 @@ struct cTBColour {
 // dtor of its own, so the dtor still tail-jmps ~cGeneralMobile). Own data +0x194..+0x257, object size
 // 0x258 (GetObjectSize). Offsets read off the PC bodies (== PS2 twins); names [inferred].
 struct cWeaponThunderBall : cLegoWeapon {
+    // LR2.MAP .rodata cWeaponThunderBall::m_ThunderBuildTime/m_ThunderFireTime (PS2 4.5/0.0 == PC .rdata).
+    static const float m_ThunderBuildTime;   // 0x00533e64
+    static const float m_ThunderFireTime;    // 0x00533e68
     char          _pad194[0x19c - 0x194];   // +0x194
     int           m_i19c;          // +0x19c  zeroed by UseWeapon. TODO
     float         m_radius;        // +0x1a0  blast radius (2.0f on activate; cull + hit sphere)

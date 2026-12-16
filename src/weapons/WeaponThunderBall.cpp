@@ -5,6 +5,9 @@
 #include "MathsConstants.h"
 #include "Camera.h"
 
+const float cWeaponThunderBall::m_ThunderBuildTime = 4.5f;   // 0x00533e64
+const float cWeaponThunderBall::m_ThunderFireTime = 0.0f;    // 0x00533e68
+
 // The sphere's step around (a sixteenth of a full turn) and down (a sixteenth of a half turn). Names [inferred].
 static float SphereSliceAngle = (PI + PI) * 0.0625f;   // 0x00576f20
 static float SphereStackAngle = PI * 0.0625f;          // 0x00576a48

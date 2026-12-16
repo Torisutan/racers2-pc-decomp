@@ -69,13 +69,6 @@ float g_fifth52f6e4 = 0.20000000298023224f;   // 0x0052f6e4  (bits 0x3e4ccccd)
 float g_five530930 = 5.0f;   // 0x00530930  (bits 0x40a00000)
 float g_thirtieth5309d0 = 0.0333333351f;   // 0x005309d0  (bits 0x3d088889, = 1/30)
 float g_slider301f8 = 0.0f;   // 0x005301f8  (bits 0x00000000)
-float m_FadeDownTime = 3.0f;   // 0x533d58  (bits 0x40400000; PS2 m_FadeDownTime = 3.0)
-float m_FadeUpTime = 0.5f;   // 0x533d60  (bits 0x3f000000)
-float m_ShockBuildTime = 3.0f;   // 0x00533aac  (bits 0x40400000; PS2 m_ShockBuildTime = 3.0)
-float m_ShockFireTime = 4.0f;   // 0x00533ab0  (bits 0x40800000; PS2 m_ShockFireTime = 4.0)
-float m_StealthTime = 5.0f;   // 0x533d5c  (bits 0x40a00000; PS2 m_StealthTime = 5.0)
-float m_ThunderBuildTime = 4.5f;   // 0x00533e64  (bits 0x40900000; PS2 m_ThunderBuildTime = 4.5)
-float m_ThunderFireTime = 0.0f;   // 0x00533e68  (bits 0x00000000; PS2 m_ThunderFireTime = 0.0)
 // Flame Trail.cpp UpdateFlamePoint (0x00476dd0) shape constants. Values read out of the retail image at
 // the address in the comment (0x0052f3bc = 0a d7 23 3c, 0x00532f30 = cd cc cc 3e).
 float g_pt01_52f3bc = 0.009999999776482582f;   // 0x0052f3bc  (bits 0x3c23d70a = 0.01f; retail bytes 0a d7 23 3c)

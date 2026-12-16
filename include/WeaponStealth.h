@@ -12,10 +12,6 @@
 
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
-extern float m_FadeUpTime;   // 0x533d60
-extern float m_StealthTime;   // 0x533d5c  (5.0; PS2 m_StealthTime = 5.0)
-extern float m_FadeDownTime;   // 0x533d58  (3.0; PS2 m_FadeDownTime = 3.0)
-
 #include "SoundEffect.h"   // cSoundEffect: StartSound (slot 13) / StopSound (slot 14)
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method-only view; the ??_G was borrowed from the
@@ -31,6 +27,10 @@ extern float m_FadeDownTime;   // 0x533d58  (3.0; PS2 m_FadeDownTime = 3.0)
 // holds no explicit fields (every member access is a `(char *)this + off` cast), so gaining a vptr at +0
 // shifts nothing.
 struct cWeaponStealth : cLegoWeapon {
+    // LR2.MAP .rodata order m_FadeDownTime, m_StealthTime, m_FadeUpTime (PS2 3.0/5.0/0.5 == PC .rdata).
+    static const float m_FadeDownTime;   // 0x00533d58
+    static const float m_StealthTime;    // 0x00533d5c
+    static const float m_FadeUpTime;     // 0x00533d60
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x1b0 (GetObjectSize). Offsets identical on PS2
     // (UseWeapon/ProcessMessage twins). Names [inferred].
     int             m_stealPhase;     // +0x194  zeroed by UseWeapon and on a successful steal

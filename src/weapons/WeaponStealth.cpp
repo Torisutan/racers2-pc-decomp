@@ -7,9 +7,13 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
+const float cWeaponStealth::m_FadeDownTime = 3.0f;   // 0x00533d58
+const float cWeaponStealth::m_StealthTime = 5.0f;    // 0x00533d5c
+const float cWeaponStealth::m_FadeUpTime = 0.5f;     // 0x00533d60
+
 // Fade rates. Names [inferred].
-static const float FadeDownRate = 1.0f / m_FadeDownTime;   // 0x00576920
-static const float FadeUpRate = 1.0f / m_FadeUpTime;       // 0x005766d8
+static const float FadeDownRate = 1.0f / cWeaponStealth::m_FadeDownTime;   // 0x00576920
+static const float FadeUpRate = 1.0f / cWeaponStealth::m_FadeUpTime;       // 0x005766d8
 
 // cWeaponStealth::cWeaponStealth(sInitLegoWeapon*)  (OG 0x0048db50, 0x2a bytes)
 cWeaponStealth::cWeaponStealth(sInitLegoWeapon *init) : cLegoWeapon(init)
@@ -55,10 +59,11 @@ int cWeaponStealth::GetObjectSize()
 }
 
 // cWeaponStealth::GetTotalWeaponEffectTime()  (OG 0x0048db90; PS2 cWeaponStealth::GetTotalWeaponEffectTime) -- sum of the effect-time
-// components (3 static floats). Names from SLES; addresses are relocs (masked).
+// components (3 static floats). Operand order from the PS2 twin (computes FadeDown+Stealth, then +FadeUp);
+// VC6 loads a `+` chain right to left, matching the OG FadeUp(0x533d60), Stealth(0x533d5c), FadeDown(0x533d58).
 float cWeaponStealth::GetTotalWeaponEffectTime()
 {
-    return m_FadeUpTime + m_StealthTime + m_FadeDownTime;
+    return m_FadeDownTime + m_StealthTime + m_FadeUpTime;
 }
 
 // cWeaponStealth::ShutDownObject()  (OG 0x0048dfe0, 0x30 bytes; PS2 0x00354e30, vtable slot 7) — run the

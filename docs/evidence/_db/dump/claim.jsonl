@@ -1,1 +1,8 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:WeaponShockwave.h", "lead", "dup-decl-weapon-statics", "2026-12-16T14:42:24", "2026-12-16T17:12:24"]
+["hdr:WeaponStealth.h", "lead", "dup-decl-weapon-statics", "2026-12-16T14:42:31", "2026-12-16T17:12:31"]
+["hdr:WeaponThunderBall.h", "lead", "dup-decl-weapon-statics", "2026-12-16T14:42:38", "2026-12-16T17:12:38"]
+["src/data/PoolConstants.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:42:45", "2026-12-16T17:12:45"]
+["src/weapons/WeaponShockwave.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:42:27", "2026-12-16T17:12:27"]
+["src/weapons/WeaponStealth.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:42:35", "2026-12-16T17:12:35"]
+["src/weapons/WeaponThunderBall.cpp", "lead", "dup-decl-weapon-statics", "2026-12-16T14:42:42", "2026-12-16T17:12:42"]

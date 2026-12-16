@@ -34,8 +34,6 @@ extern int vtShockwaveRing;        // 0x00533b70 (cShockwaveRing vtable @+0x5b4)
 #include "Maths.h"         // Vector -- cShockwaveRing::sSegment, the Render overloads
 
 
-extern float m_ShockBuildTime;   // 0x00533aac  (= 3.0; PS2-checked 2026-11-30)
-extern float m_ShockFireTime;   // 0x00533ab0  (= 4.0)
 
 
 
@@ -115,6 +113,9 @@ typedef char _chk_shock_ring[(sizeof(cShockwaveRing) == 0xbc) ? 1 : -1];
 typedef char _chk_shock_parts[(sizeof(cShockwaveParticles) == 0x41c) ? 1 : -1];
 
 struct cWeaponShockwave : cLegoWeapon {
+    // LR2.MAP .rodata cWeaponShockwave::m_ShockBuildTime/m_ShockFireTime (PS2 3.0/4.0 == PC .rdata).
+    static const float m_ShockBuildTime;   // 0x00533aac
+    static const float m_ShockFireTime;    // 0x00533ab0
     cWeaponShockwave(sInitLegoWeapon *init);   // 0x00489ae0 (ctor: base ctor + vtables + field inits)
     int   GetObjectSize();              // 0x00489b40 (PS2 cWeaponShockwave::GetObjectSize) -- return 0x6bc
     float GetTotalWeaponEffectTime();   // 0x00489b50 (PS2 cWeaponShockwave::GetTotalWeaponEffectTime) sum of 2 static float(s)
