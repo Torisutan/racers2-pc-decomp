@@ -404,6 +404,13 @@ def cmd_ledger_set(a):
     with con:
         if sets:
             con.execute(f'UPDATE fn SET {",".join(sets)}, field_order=? WHERE key=?', (*args, json.dumps(order), key))
+        if a.clear_ps2:
+            # A refuted PS2 twin: column NULL + verbatim field "" (the encoding of the 2258 twinless rows), together,
+            # so the DB and the exported status.json agree. Also refute the row's legacy sibling, which import derives
+            # from fn.ps2. Log the evidence with journal.py.
+            con.execute('UPDATE fn SET ps2=NULL WHERE key=?', (key,))
+            con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (key, 'ps2_addr', '""'))
+            con.execute("UPDATE sibling SET confidence='refuted' WHERE kind='func' AND pc=? AND confidence='legacy'", (pc,))
         for kv in (a.field or []):
             k, _, v = kv.partition('=')
             if not k or k in LEDGER_HOT or k in FN_COLUMNS or k in ('pc_addr', 'pc_size', 'ps2_addr', 'match'):
@@ -418,7 +425,8 @@ def cmd_ledger_set(a):
                 con.execute('UPDATE fn SET field_order=? WHERE key=?', (json.dumps(order), key))
             con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (key, 'match', json.dumps(a.match, ensure_ascii=False)))
         con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
-    print(f'LEDGER {h(pc)} updated ({", ".join(s.split("=")[0] for s in sets) or "-"}{", match" if a.match else ""}); '
+    print(f'LEDGER {h(pc)} updated ({", ".join(s.split("=")[0] for s in sets) or "-"}{", match" if a.match else ""}'
+          f'{", ps2 twin cleared" if a.clear_ps2 else ""}); '
           f'run: python tools/lr2db.py sync')
 
 
@@ -469,6 +477,7 @@ def main():
     for o in ('--state', '--src', '--backend', '--flags', '--golden', '--match'):
         p.add_argument(o)
     p.add_argument('--ps2-name', dest='ps2_name', help='the row\'s name/description field (fn.ps2_name column)')
+    p.add_argument('--clear-ps2', action='store_true', help='drop a REFUTED PS2 twin (ps2_addr -> "", legacy sibling refuted); journal the evidence')
     p.add_argument('--field', action='append', help='other row field, e.g. --field obj_label=?GetPmin@scTerrain@@QBEPAUVector@@XZ')
     p.set_defaults(f=cmd_ledger_set)
     p = sp.add_parser('cpp-status'); p.add_argument('cpp')
