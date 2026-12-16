@@ -7,8 +7,8 @@
 #include "SoundInterface.h"
 #include "String24.h"
 #include "MathsConstants.h"
+#include "GameControl.h"
 
-extern cControlInterface *g_controlInterface; // 0x0054a330
 
 // cCar::GetObjectSize()  (OG 0x004c7c90; PS2 cCar::GetObjectSize) -- the object size.
 int cCar::GetObjectSize()
@@ -181,7 +181,6 @@ void cCar::ZeroKineticEnergy()
 // ORACLE: LR2.MAP attests __vt__12cRegisterCar and MakeGameObj__12cRegisterCarFiPv in Car.cpp, this TU.
 // The ctor itself has no oracle address row (inlined on PS2), so the name comes from the class, not a
 // symbol. cRegisterCar::MakeGameObj is NOT reconstructed here (PS2 size 0x780 -- a separate target).
-extern int cRegisterCar_vt;      // 0x00536670 -- slots NOT read
 
 inline cRegisterCar::cRegisterCar()
     : cClassRegistration((char *)"cCar")

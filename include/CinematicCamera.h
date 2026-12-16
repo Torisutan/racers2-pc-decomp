@@ -82,4 +82,7 @@ struct cRegisterCinematicTarget : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
 };
 
+// The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
+extern int cRegisterCinematicTarget_vt;   // 0x00532300
+
 #endif // LR2_CINEMATICCAMERA_H

@@ -106,4 +106,7 @@ struct cRegisterCar : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
 };
 
+// The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
+extern int cRegisterCar_vt;   // 0x00536670
+
 #endif // CAR_H

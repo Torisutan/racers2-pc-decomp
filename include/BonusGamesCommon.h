@@ -7,10 +7,10 @@
 // that StateActive (and Sandy's override) index with m_countdownIdx.
 extern const float TimeGateValues[];   // 0x0054934c
 
-// The intro-script names Begin picks between, and the "-script" command-line override: the OG's own
+// The intro-script names Begin picks between, and the "/script" command-line override: the OG's own
 // .rdata strings (no oracle symbol; repo-local names).
 extern char s_bonusIntro1[];   // 0x00549488 "bonus_intro_1"
 extern char s_bonusIntro2[];   // 0x00549498 "bonus_intro_2"
-extern char s_scriptOpt[];     // 0x0053eafc "-script"
+extern char s_scriptOpt[];     // 0x0053eafc "/script" (retail bytes)
 
 #endif // LR2_BONUSGAMESCOMMON_H

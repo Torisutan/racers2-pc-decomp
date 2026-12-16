@@ -102,6 +102,9 @@ struct cAtomPhysics {
     // one is the fixed physics step in MILLISECONDS. cExplosionBlastRing::Initiate divides it by a
     // lifetime to get a per-step 16.16 fixed-point increment. NAMED 2026-08-01.
     static float PhysicsDeltaMS;   // 0x00579114
+    // Static @0x00549bb8, NAME ATTESTED: LR2.MAP `cAtomPhysics::UniqueFrameID` (Rigid Physics.cpp, .sdata,
+    // 4 B) -- the physics frame counter the wheels stamp contacts with and LegoCar throttles on (& 3).
+    static int UniqueFrameID;      // 0x00549bb8
     // Sibling static @0x00579140, NAME ATTESTED: `PhysicsFPS__12cAtomPhysics (object,global) found in
     // Rigid Physics.cpp`. cExplosionSmokingDebris::Initiate multiplies it by 10 or 20 to turn a
     // duration in SECONDS into a count of physics steps. NAMED 2026-08-01.

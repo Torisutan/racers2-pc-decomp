@@ -135,4 +135,7 @@ struct cRegisterWheel : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004cd750  new(0x294) + cWheel ctor
 };
 
+// The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
+extern int cRegisterWheel_vt;   // 0x005368bc
+
 #endif // WHEEL_H

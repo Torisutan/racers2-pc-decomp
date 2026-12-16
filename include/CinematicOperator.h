@@ -130,4 +130,14 @@ typedef char _chk_cCinOp_aim[((unsigned)&((cCinematicOperator *)0)->m_aimPoint =
 typedef char _chk_cCinOp_shotPos[((unsigned)&((cCinematicOperator *)0)->shotPos == 0xc0) ? 1 : -1];
 typedef char _chk_cCinOp_pathLen[((unsigned)&((cCinematicOperator *)0)->pathLen == 0xfc) ? 1 : -1];
 
+// The three per-shot-type member-function tables of this compiland (.rdata, consecutive): initialisers,
+// updaters, and the float-returning zoom functions. Only ZoomFuncs carries an LR2.MAP name (.rodata, 108 B);
+// the first two are repo-local names.
+typedef void  (cCinematicOperator::*InitShotFn)();
+typedef int   (cCinematicOperator::*UpdateShotFn)(float);
+typedef float (cCinematicOperator::*ZoomFn)(float);
+extern InitShotFn   g_initShotTable[];     // 0x005324e0
+extern UpdateShotFn g_updateShotTable[];   // 0x00532508
+extern ZoomFn       ZoomFuncs[];           // 0x00532530
+
 #endif // LR2_CINEMATICOPERATOR_H

@@ -14,11 +14,10 @@
 #include <math.h>
 #include "CollisionSystem.h"   // cCollisionObject -> cCollisionShell -> scShape / scOBox (DoFirstPersonView)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "PoolConstants.h"
 
 // Was `extern const float g_defaultRadius;` -- the null-object fallback radius is just the shared
 // 0.0f pool constant; `const` also made it its own symbol (@@3MB). Collapsed 2026-07-30.
-extern float g_zero52f2f0;   // 0x0052f2f0 (= 0.0f; shared pool constant, see PoolConstants.h)
-extern float g_two52f8a4;   // 0x0052f8a4 (= 2.0f); the shot-timer bump in UpdateShotObjectStatic
 
 // The three class-scope world axes (declared in CinematicOperator.h). Each is a ctor-initialised Vector,
 // so VC6 emits one load-time initializer per object, in definition order: 0x0045c5a0 / 0x0045c5d0 /
@@ -94,7 +93,6 @@ void cCinematicOperator::InitShotObjectStatic()
     field_d8 = 0.25f;
 }
 
-extern float g_1pt5_52fa70;   // 0x0052fa70 (= 1.5f)
 
 // cCinematicOperator::TimeCondition(float dt)  (OG 0x0045cad0, 0x9f bytes; PS2 0x27a440)
 //   Advance the shot timer by dt and report which band it lands in: 0 before m_shot.length, 1 before m_shot.endTime,
@@ -136,11 +134,7 @@ int cCinematicOperator::TimeCondition(float dt)
 // MEMBER function pointer. Decoded entries: 4 -> InitShotObjectStatic 0x0045c920, 5 -> InitShotObjectObject
 // 0x0045c990, 8 -> InitShotPathObject 0x0045c9e0, 10 -> 0x0045d270, 11 -> 0x0045cdc0, every other slot ->
 // 0x00479030 (the shared one-byte `ret` stub). Declared EXTERN with no definition (masked reloc).
-typedef void (cCinematicOperator::*InitShotFn)();
-extern InitShotFn g_initShotTable[];   // 0x005324e0
 
-extern float g_half52f408;   // 0x0052f408 (= 0.5f)
-extern float g_one52f2d0;    // 0x0052f2d0 (= 1.0f) -- the numerator of all three reciprocals
 
 // cCinematicOperator::InitializeShot()  (OG 0x0045ca30, 0x7d bytes) -- set up a shot: run the per-type
 // initialiser, cache the bounding radii of the two subjects, and precompute the reciprocals the per-frame
@@ -171,8 +165,6 @@ void cCinematicOperator::InitializeShot()
 //   [3] 0x0045ced0                     [8] 0x0045d280 UpdateShotPathObject
 //   [4] 0x0045cf70 UpdateShotObjectStatic  [9] 0x0045d3b0
 // 0x00532530 starts the THIRD table (ZoomFuncs, float-returning).
-typedef int (cCinematicOperator::*UpdateShotFn)(float);
-extern UpdateShotFn g_updateShotTable[];   // 0x00532508
 
 // cCinematicOperator::UpdateShotNULL(float)  (OG 0x0045d270, 8 bytes) -- `mov eax,2; ret 4`.
 int cCinematicOperator::UpdateShotNULL(float)
@@ -234,8 +226,6 @@ float cCinematicOperator::CustomSizeZoom(float dist)
          * m_shot.zoomValue;
 }
 
-extern float g_20_5324d4;   // 0x005324d4 (= 20.0f) -- FOV multiplier at the START of a zoom-in
-extern float g_14_5324d8;   // 0x005324d8 (= 14.0f) -- how far it falls, ending at 20-14 = 6
 
 // cCinematicOperator::ZoomInHold(float dist)  (OG 0x0045cc00, 0x4f bytes) -- zoom in over the FIRST HALF of
 // the shot (ramp over m_halfLength via m_invHalfLength), then hold. Branch polarity: the FALL-THROUGH is
@@ -293,11 +283,6 @@ float cCinematicOperator::ZoomOut(float dist)
          * (g_20_5324d4 - g_14_5324d8 * t) * (180.0f / PI);
 }
 
-typedef float (cCinematicOperator::*ZoomFn)(float);
-extern ZoomFn g_zoomFuncs[];         // 0x00532530 -- attested name `ZoomFuncs` (LR2.MAP line 1926)
-extern float  g_20_531894;      // 0x00531894 -- lower FOV clamp
-extern float  g_100_52f4a0;      // 0x0052f4a0 -- upper FOV clamp
-extern float  g_pt01_52f3bc;         // 0x0052f3bc -- per-frame smoothing factor (one definition: src/data/PoolConstants.cpp)
 
 // cCinematicOperator::SetZoom(float dist)  (OG 0x0045cb70, 0x69 bytes) -- the ZoomFuncs dispatcher and the
 // only writer of the camera's field of view: pick the zoom function for m_shot.zoomType, clamp into the
@@ -305,7 +290,7 @@ extern float  g_pt01_52f3bc;         // 0x0052f3bc -- per-frame smoothing factor
 // unless a cut is pending, remember it in zoomFov and push it to camera->m_fov.
 void cCinematicOperator::SetZoom(float dist)
 {
-    float v = (this->*g_zoomFuncs[m_shot.zoomType])(dist);
+    float v = (this->*ZoomFuncs[m_shot.zoomType])(dist);
     if (v < g_20_531894)
         v = g_20_531894;
     else if (v > g_100_52f4a0)

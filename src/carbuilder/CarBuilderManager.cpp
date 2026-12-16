@@ -664,7 +664,6 @@ int cCarBuilderManager::GetChooseBrickState()
 }
 
 extern "C" int BuilderSprintf(char *dst, const char *fmt, ...);   // 0x00519f9f (sprintf-style formatter)
-extern const char g_bricksLeftFmt[];                              // 0x00546f80 (brick-count format string)
 struct cBricksLeftText { void SetText(const char *s, int a, int b); };   // cTextString::SetText (@this+0x88)
 
 // cCarBuilderManager::SetBricksLeftText()  (OG 0x00469fc0, 0x3f bytes) — format the remaining brick count
@@ -673,7 +672,7 @@ struct cBricksLeftText { void SetText(const char *s, int a, int b); };   // cTex
 void cCarBuilderManager::SetBricksLeftText()
 {
     char buf[12];
-    BuilderSprintf(buf, g_bricksLeftFmt, 0x14 - m_brickMgr->numActiveBricks);
+    BuilderSprintf(buf, "x%d", 0x14 - m_brickMgr->numActiveBricks);
     m_texts[5]->SetText((unsigned char *)buf, 8, 0.0f);
 }
 

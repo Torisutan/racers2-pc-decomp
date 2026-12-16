@@ -6,8 +6,8 @@
 #include <math.h>
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "MobilePhysics.h"
 
-extern int g_tick549bb8;         // 0x00549bb8 PAL cAtomPhysics::UniqueFrameID
 
 static inline float LegoWheelAbs(float value)
 {
@@ -137,7 +137,7 @@ void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
 {
     cAtomPhysics *other = info->bodyB;
     cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
-    if ((!info->bodyA->IsMobile(1) || !other->IsMobile(1)) && m_lastContactFrame != g_tick549bb8) {
+    if ((!info->bodyA->IsMobile(1) || !other->IsMobile(1)) && m_lastContactFrame != cAtomPhysics::UniqueFrameID) {
         SetupContactPoints(info);
         if (m_i2ac == 0) {
             if (info->normal.y < 0.25f)
@@ -150,7 +150,7 @@ void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
         Vector normal(info->normal.x, info->normal.y, info->normal.z);
         m_contactNormal = normal;
         m_contactDistance = info->dist;
-        m_lastContactFrame = g_tick549bb8;
+        m_lastContactFrame = cAtomPhysics::UniqueFrameID;
     }
 }
 
@@ -158,7 +158,7 @@ void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
 int cLegoWheel::PreparePhysics()
 {
     cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
-    if (m_lastContactFrame != g_tick549bb8) {
+    if (m_lastContactFrame != cAtomPhysics::UniqueFrameID) {
         if (m_grounded == 0) {
             ++m_contactAge;
             return 0;

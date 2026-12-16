@@ -8,9 +8,9 @@ extern "C" double sin(double);
 extern "C" double cos(double);
 extern "C" double sqrt(double);
 
-extern int g_tick549bb8;         // 0x00549bb8 PAL cAtomPhysics::UniqueFrameID
 #include "Maths.h"   // Vector (the +0x240/+0x268 fields are Vector value-type assignments)
 #include "CollisionSystem.h"   // cCollisionInfo::flags (PreventCollisionImpulse) + the engine operator
+#include "MobilePhysics.h"
                                // new (OG 0x004a4190) and placement new, formerly declared locally here
 
 // PC 0x004cca50, PAL 0x00221e40.
@@ -37,13 +37,13 @@ void cWheel::StoreSpecialContact(cCollisionInfo *info)
     cAtomPhysics *b = info->bodyB;
     if (a->IsMobile(0) && b->IsMobile(0))
         return;
-    if (m_lastContactFrame == g_tick549bb8)
+    if (m_lastContactFrame == cAtomPhysics::UniqueFrameID)
         return;
     SetupContactPoints(info);
     m_contactNormal = info->normal;
     m_contactDistance = info->dist;
     if (m_contactNormal.y >= 0.25f)
-        m_lastContactFrame = g_tick549bb8;
+        m_lastContactFrame = cAtomPhysics::UniqueFrameID;
 }
 
 // PC 0x004ccb10, PAL 0x00221f70.
@@ -61,7 +61,7 @@ int cWheel::PreparePhysics()
     if (!m_objParent)
         return MobilePhysics()->StandardPreparePhysics();
 
-    if (m_lastContactFrame != g_tick549bb8) {
+    if (m_lastContactFrame != cAtomPhysics::UniqueFrameID) {
         if (!m_grounded) {
             ++m_contactAge;
             return 0;
@@ -398,7 +398,6 @@ cWheel::cWheel(sInitWheel &init)
 //
 // Corroboration independent of the codegen: MakeGameObj at +0x20 opens `push 0x294` (imm32 form), the
 // cWheel object size this file's byte-matched factory and cWheel::GetObjectSize both record.
-extern int cRegisterWheel_vt;      // 0x005368bc -- slots NOT read
 
 inline cRegisterWheel::cRegisterWheel()
     : cClassRegistration((char *)"cWheel")

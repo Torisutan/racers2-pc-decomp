@@ -375,7 +375,7 @@ int cBonusGameManager::StateEndPause(float dt)
 // PS2 Restart vcalls +0x58 with 2) and the HUD through cHUDManager 0x00433050 (declared in Hud.h, placeholder
 // name there; PS2 Restart calls GetHUDForRacer__11cHUDManagerFP10cLegoRacer at this point -- see Hud.h note).
 
-// The intro-script names Begin picks between, and the "-script" command-line override. Declared as extern
+// The intro-script names Begin picks between, and the "/script" command-line override. Declared as extern
 // arrays (the GameControl.cpp precedent) so this TU pushes the OG's own .rdata addresses rather than
 // emitting duplicate literals. Declared in BonusGamesCommon.h.
 

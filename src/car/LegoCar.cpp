@@ -62,6 +62,7 @@ extern const float gPitFixTimer;    // pit-fix cooldown value @0x00531598 (0.3f)
 #include "RaceControl.h"
 #include "RenderObject.h"
 #include "Terrain2.h"
+#include "MobilePhysics.h"
 
 extern "C" double sqrt(double x);
 
@@ -1633,7 +1634,6 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
 // `test byte [..],3` read sites suggest. SetFeedback uses it three ways: as a phase gate (act only every
 // fourth tick), as an elapsed-ticks check against +0x290, and as the value stamped back into +0x290.
 // [ADDRESS-NAMED; PENDING USER DECISION]
-extern int g_tick549bb8;   // 0x00549bb8
 
 // cLegoCar::SetFeedback(float)  (OG 0x00445640, 0x34b; PS2 SetFeedback__8cLegoCarFf 0x00287ff0, 996)
 //
@@ -1685,7 +1685,7 @@ void cLegoCar::SetFeedback(float amount)
         fw = sum * fb->m_f00;
     }
 
-    if ((g_tick549bb8 & 3) == 0) {
+    if ((cAtomPhysics::UniqueFrameID & 3) == 0) {
         if (f_2c4 > 0.0f) {
             float v = f_2c4;
             cInputDevice *dev = racer->m_feedback.m_device;
@@ -1705,11 +1705,11 @@ void cLegoCar::SetFeedback(float amount)
                 // ONE store on both paths -- which is why the OG's `jbe` lands ON the store rather than
                 // past it. Written as a local that the guarded branch overwrites.
                 int last = i_290;
-                if (g_tick549bb8 - last > 3) {
+                if (cAtomPhysics::UniqueFrameID - last > 3) {
                     gTheGameManager.m_collisionSfxMgr->StartCollSFX(i_2cc,
                                                        &m_pos,
                                                        f_2c8);
-                    last = g_tick549bb8;
+                    last = cAtomPhysics::UniqueFrameID;
                 }
                 i_290 = last;
                 i_2cc = 0;
@@ -1723,7 +1723,7 @@ void cLegoCar::SetFeedback(float amount)
     // cLegoRacerFeedback::SetRagePower (LR2.MAP header inline; PS2 0x291f20), racer re-read.
     this->racer->m_feedback.SetRagePower(this->racer->m_rageStrength);
 
-    if ((g_tick549bb8 & 3) == 0) {
+    if ((cAtomPhysics::UniqueFrameID & 3) == 0) {
         cInputDevice *d3 = this->racer->m_feedback.m_device;
         if (d3 != 0) {
             float k = lr;
@@ -1741,7 +1741,7 @@ void cLegoCar::SetFeedback(float amount)
             d3->ApplyFriction(w);
         }
 
-        if ((g_tick549bb8 & 3) == 0) {
+        if ((cAtomPhysics::UniqueFrameID & 3) == 0) {
             cInputDevice *d4 = this->racer->m_feedback.m_device;
             if (d4 != 0) {
                 float g = fw;

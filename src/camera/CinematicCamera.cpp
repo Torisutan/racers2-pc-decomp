@@ -29,9 +29,6 @@ int cCinematicCamera::HasTrackSpline()
 // dot product to. All three are compared with `fcom`/`fcomp` against MEMORY, not against an immediate,
 // which is what says the source names extern const floats rather than literals (same reasoning as
 // g_zero52f2f0 in src/ai/AISystem.cpp).
-extern float g_12000_5322e8;   // 0x005322e8
-extern float g_40_5322ec;   // 0x005322ec
-extern float g_zero52f2f0;         // 0x0052f2f0 (= 0.0f; shared pool constant)
 
 // cCinematicCamera::CanFilmPosition(const Vector&)  (OG 0x0045b4c0, 0xbb bytes, ends 0x0045b57a then five
 // `90`; PS2 0x0027bfa0, 0x128) — can this camera film that world point? Take the offset from the camera
@@ -174,7 +171,6 @@ void cCinematicCamera::SetTrackSpline(const cSpline *track)
 // sandwiched initialiser whose oracle owner named a different file, and it was left unrowed.
 //
 // This TU has exactly ONE dynamic initialiser, so there is no `$E` label to mis-pair.
-extern int cRegisterCinematicTarget_vt;             // 0x00532300 -- slots NOT read
 
 inline cRegisterCinematicTarget::cRegisterCinematicTarget()
     : cClassRegistration((char *)"cCinematicTarget")
