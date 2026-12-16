@@ -85,4 +85,10 @@ struct cRegisterCinematicTarget : cClassRegistration {
 // The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
 extern int cRegisterCinematicTarget_vt;   // 0x00532300
 
+// Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
+// LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers
+// the class named in the comment.
+extern cClassRegistration *pRegisterCamera;   // 0x005435bc  (CinematicCamera.cpp, "cCinematicCamera")
+extern cClassRegistration *pRegisterCameraTarget;   // 0x005435c0  (CinematicCamera.cpp, "cCinematicTarget")
+
 #endif // LR2_CINEMATICCAMERA_H

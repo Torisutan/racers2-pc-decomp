@@ -136,4 +136,10 @@ extern cClassRegistration *pRegisterReverbInit;   // 0x00542268  (cReverbArea.cp
 // Compiler-emitted vtable(s): address claims only (reloc_target_check).
 extern int cRegisterReverbInit_vt;      // 0x00531298
 
+// Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
+// LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers
+// the class named in the comment.
+extern cClassRegistration *pRegisterReverbArea;   // 0x00542260  (cReverbArea.cpp, "cReverbArea")
+extern cClassRegistration *pRegisterReverbGateway;   // 0x00542264  (cReverbArea.cpp, "cReverbGateway")
+
 #endif // LR2_REVERBAREA_H

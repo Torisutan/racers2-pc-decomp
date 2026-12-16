@@ -1,12 +1,16 @@
 // EnsureObjectsLinked.cpp -- ForceGameObjectLinking(). PS2 twin: Ensure Objects Linked.cpp (LR2.MAP, 0x00269e40).
 // Node from the AppMainLoop frame-refresh init-walk: FUN_004a3580 calls ForceGameObjectLinking (FUN_0049a490)
 // right after ForceEngineObjectLinking. Same shape as its engine sibling: anchor one persistent object via
-// DontUnlinkMe (ICF-folded to the shared empty stub 0x479030 on PC), then broadcast ForceLinking() (vtable
-// slot 2 / byte 8) to every registered game-side manager singleton. Manager identities are masked in the
-// byte-match, so they are modelled as 31 distinct cLinkable* in the OG call order (distinct to defeat CSE).
+// DontUnlinkMe (ICF-folded to the shared empty stub 0x479030 on PC), then make one virtual call (cClassRegistration slot 2,
+// byte 8) through each LR2.MAP-named registration pointer (pRegisterX / pXAIObj) in the OG call order.
 
-#include "Linkable.h"              // cLinkable [inferred] placeholder-virtual interface (shared with Engine Linking.cpp)
 #include "ClassRegistration.h"
+#include "BergAI.h"
+#include "BonusAIObject.h"
+#include "CarAI.h"
+#include "MechAI.h"
+#include "CinematicCamera.h"
+#include "ScriptTrigger.h"
 #include "HudMap.h"
 #include "AwardDisplay.h"
 #include "GoldenBrick.h"
@@ -35,28 +39,19 @@
 // symbol for one object. Collapsed 2026-07-30. The cast keeps the emitted shape: `mov ecx, offset <it>`.
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
 
-extern cLinkable *gGameLink_00543590;
-extern cLinkable *gGameLink_00543578;
-extern cLinkable *gGameLink_005435bc;
-extern cLinkable *gGameLink_005435c0;
-extern cLinkable *gGameLink_0054868c;
-extern cLinkable *gGameLink_005435a8;
-extern cLinkable *gGameLink_00543560;
-extern cLinkable *gGameLink_00542260;
-extern cLinkable *gGameLink_00542264;
 
 // ForceGameObjectLinking()  (OG FUN_0049a490, PS2 0x00269e40) -- relink all game-side objects.
 void ForceGameObjectLinking()
 {
     ((cObject *)&gTheGameManager)->DontUnlinkMe();
-    gGameLink_00543590->ForceLinking();
-    gGameLink_00543578->ForceLinking();
+    pCarAIObj->GetVersionNum();
+    pBonusAIObj->GetVersionNum();
     pRegisterMapMarker->GetVersionNum();
-    gGameLink_005435bc->ForceLinking();
-    gGameLink_005435c0->ForceLinking();
+    pRegisterCamera->GetVersionNum();
+    pRegisterCameraTarget->GetVersionNum();
     pRegisterAwardDisplay->GetVersionNum();
     pRegisterGoldenBrick->GetVersionNum();
-    gGameLink_0054868c->ForceLinking();
+    pRegisterScriptTrigger->GetVersionNum();
     pRegisterSunFlare->GetVersionNum();
     pRegisterWorldRain->GetVersionNum();
     pRegisterWorldSnow->GetVersionNum();
@@ -66,13 +61,13 @@ void ForceGameObjectLinking()
     pRegisterBonusPickup->GetVersionNum();
     pRegisterThePits->GetVersionNum();
     pRegisterMiniFig->GetVersionNum();
-    gGameLink_005435a8->ForceLinking();
-    gGameLink_00543560->ForceLinking();
+    pMechAIObj->GetVersionNum();
+    pBergAIObj->GetVersionNum();
     pRegisterGeyser->GetVersionNum();
     pRegisterFireWork->GetVersionNum();
     pRegisterThrusterMobile->GetVersionNum();
-    gGameLink_00542260->ForceLinking();
-    gGameLink_00542264->ForceLinking();
+    pRegisterReverbArea->GetVersionNum();
+    pRegisterReverbGateway->GetVersionNum();
     pRegisterFlare->GetVersionNum();
     pRegisterFlareCircle->GetVersionNum();
     pRegisterLaser->GetVersionNum();

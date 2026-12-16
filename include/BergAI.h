@@ -36,4 +36,10 @@ struct cRegisterBergAIObject {
     void *MakeGameObj(int version, void *initData);   // 0x00453450  new(0x2e8) + cBergAIObject ctor
 };
 
+// Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
+// LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers
+// the class named in the comment.
+struct cClassRegistration;
+extern cClassRegistration *pBergAIObj;   // 0x00543560  (Berg AI.cpp, "cBergAIObject")
+
 #endif // BERGAI_H

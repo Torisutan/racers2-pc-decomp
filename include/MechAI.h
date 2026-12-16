@@ -42,4 +42,10 @@ struct cRegisterMechAIObject {
     void *MakeGameObj(int version, void *initData);   // 0x004598e0  new(0x2e0) + cMechAIObject ctor
 };
 
+// Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
+// LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers
+// the class named in the comment.
+struct cClassRegistration;
+extern cClassRegistration *pMechAIObj;   // 0x005435a8  (Mech AI.cpp, "cMechAIObject")
+
 #endif // MECHAI_H

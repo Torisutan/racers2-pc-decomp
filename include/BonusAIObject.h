@@ -64,4 +64,9 @@ struct cRegisterBonusAIObject : cClassRegistration {
 };
 extern cRegisterBonusAIObject gRegisterBonusAIObject;   // 0x0056f788 [inferred]
 
+// Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
+// LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers
+// the class named in the comment.
+extern cClassRegistration *pBonusAIObj;   // 0x00543578  (Bonusgame AI.cpp, "cBonusAIObject")
+
 #endif // BONUSAIOBJECT_H

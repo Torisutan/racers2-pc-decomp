@@ -175,4 +175,10 @@ struct cRegisterCarAIObject {
     void *MakeGameObj(int version, void *initData);   // 0x00455c70  new(0x32c) + cCarAIObject ctor
 };
 
+// Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
+// LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers
+// the class named in the comment.
+struct cClassRegistration;
+extern cClassRegistration *pCarAIObj;   // 0x00543590  (Car AI.cpp, "cCarAIObject")
+
 #endif // CARAI_H
