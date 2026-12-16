@@ -72,7 +72,6 @@ struct cMenuItem {
 
 // The overlay/text-string manager singleton (spine owner Overlay.cpp; same object BuilderCommon.h
 // declares) -- cStringSelect::Begin builds its cTextString through it.
-extern cOverlayManager gOverlayMgr;   // 0x00655228
 
 // cSlider : cMenuItem -- the notch-slider widget. 3 text strings @+0x6c..+0x74, 4 overlays
 // @+0x78..+0x84, notch value/step @+0x54/+0x58, anchor @+0x48/+0x4c, text-element array (0x18 stride)

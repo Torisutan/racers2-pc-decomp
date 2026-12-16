@@ -5,7 +5,8 @@
 #include "TextBox.h"
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
-#include "LegoSpecialChars.h"   // g_legoSpecialCharMgr -- the special strings and icons CopyOverText expands
+#include "LegoSpecialChars.h"   // cSpecialCharManager -- the special strings and icons CopyOverText expands
+#include "Overlay.h"            // gOverlayMgr.specialMgr (+0x2494c, the registered special-char manager)
 #include "EdgeControlData.h"   // sEdgeControlData
 #include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData
 #include "MathsConstants.h"
@@ -463,11 +464,6 @@ void cTextBoxManager::SetTextSpeed(float f)
 // convention). None of them is a new definition.
 #include "Random.h"          // cRandomWrapper::GetRandomWrapper 0x004b99b0 -- the draw is INLINED here
 
-// NPCInfo records (stride 0x14) at 0x00543730 -- the SAME struct spelling and the SAME extern name as
-// src/npctext/NPCText.cpp:96-100, so this mints no second symbol for one object.
-struct sNPCInfo { int jibberBit; char pad[0x10]; };
-extern sNPCInfo gNPCInfoTable[];   // 0x00543730 (LR2.MAP:20732 .data NPCInfo, NPC.cpp, 0x4ec = 63 x 0x14)
-
 // JibberInfo at 0x005436e0 -- 6 records x 12 bytes {count, fmtName, altName}. The 6-record BOUND is
 // ORACLE-ATTESTED: LR2.MAP:20701 `00382BE0 00000048 .data JibberInfo (NPC.cpp)`, 0x48 = 72 = 6*12, so the
 // dword triple at 0x00543728 is NOT a 7th record. Measured rows: 0 Berg, 1 GenFemale, 2 GenMale,
@@ -504,7 +500,7 @@ cSoundEffect *cTextBox::GetRandomJibber(int idx, int &io)
     } else if (idx == 61 || idx == 62) {
         jib = 1 + (gpRaceData->m_players[idx - 61].m_characterId != 0);
     } else {
-        jib = gNPCInfoTable[idx].jibberBit;
+        jib = NPCInfo[idx].jibberBit;
     }
 
     // Count, minus one when the caller supplied a floor so the re-roll cannot land on the same index.
@@ -536,7 +532,7 @@ cSoundEffect *cTextBox::GetRandomJibber(int idx, int &io)
 void cTextBox::StartJibber()
 {
     EndJibber();
-    if (m_npcType != 1 && m_npc > -1 && gNPCInfoTable[m_npc].jibberBit != -1) {
+    if (m_npcType != 1 && m_npc > -1 && NPCInfo[m_npc].jibberBit != -1) {
         m_jibber = GetRandomJibber(m_npc, m_jibberIndex);
         m_jibber->SetPitch(m_jibberPitch);
         m_jibber->StartSound();
@@ -547,7 +543,7 @@ void cTextBox::StartJibber()
 // jibber has finished playing, and if so follow it with another one.
 void cTextBox::UpdateJibber(float dt)
 {
-    if (m_npcType != 1 && m_npc > -1 && gNPCInfoTable[m_npc].jibberBit != -1) {
+    if (m_npcType != 1 && m_npc > -1 && NPCInfo[m_npc].jibberBit != -1) {
         if (m_jibber != 0) {
             m_jibberTime += dt;
             if (m_jibberTime < 0.05f)
@@ -588,7 +584,7 @@ void cTextBox::CopyOverText(unsigned short *src, unsigned short *dst, int max, i
     int iconLeft = 0;
     int inSpecial = 0;
     int full = 0;
-    cSpecialCharManager *specialChars = g_legoSpecialCharMgr;
+    cSpecialCharManager *specialChars = gOverlayMgr.specialMgr;
 
     for (;;) {
         if (inSpecial) {

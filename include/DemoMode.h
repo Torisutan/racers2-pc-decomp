@@ -37,7 +37,6 @@ struct cMenuManager_view { void FinishMenu(int go); };          // 0x0041de70 (P
 // The overlay manager is an OBJECT AT 0x00655228, not a pointer to one: StateActive sets its receiver with
 // `mov ecx,0x655228` (the immediate itself). Declaring it as a pointer would emit `mov ecx,[imm]` — one
 // dereference too many. See the global-singleton lever.
-extern cOverlayManager gOverlayMgr;   // 0x00655228
 #include "RaceControl.h"   // cRaceManager (m_state @+0x58: 3 = the phase the demo caption is shown in)
 // Font/registry singleton the caption's props take their +0x00 field from (that field is its +4).
 struct cDemoFontTable { int _pad0; int f04; };

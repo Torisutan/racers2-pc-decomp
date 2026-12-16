@@ -343,4 +343,8 @@ typedef char _chk_ovl_mgr_flds[(offsetof(cOverlayManager, textBank) == 0x711c &&
                                 offsetof(cOverlayManager, textFree) == 0x248fc &&
                                 offsetof(cOverlayManager, specialMgr) == 0x2494c) ? 1 : -1];
 
+// The singleton (LR2.MAP `gOverlayManager`, .bss, Overlay.cpp, 0x24950 B). Declared HERE, its compiland's
+// header (Rule 9); BuilderCommon.h / DemoMode.h / MenuItems.h carried copies until 16.12.2026.
+extern cOverlayManager gOverlayMgr;   // 0x00655228
+
 #endif // LR2_OVERLAY_H

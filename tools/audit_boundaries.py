@@ -342,14 +342,44 @@ def debt_names(res):
     return {n for n in out if re.match(r'^[A-Za-z_]\w*$', n)}
 
 
-def sibling_variables():
+SIZE_ASSERT = re.compile(r'typedef\s+char\s+\w+\s*\[\s*\(?\s*sizeof\s*\(\s*([A-Za-z_]\w*)\s*\)\s*==\s*'
+                         r'(0x[0-9A-Fa-f]+|\d+)\s*\)?\s*\?')
+BYVAL_DECL = re.compile(r'^\s*(?:extern\s+|static\s+)?(?:struct\s+|class\s+)?([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;'
+                        r'\s*//\s*(?:0x)?0*([4-7][0-9A-Fa-f]{5})\b')
+
+
+def pc_var_sizes(files=None):
+    """{pc_addr: byte size} for globals declared BY VALUE with a class whose PC size the compiler itself
+    pins (`typedef char _chk_X_size[(sizeof(X) == 0x94) ? 1 : -1];`). That is PC-binary evidence: the
+    object at that address is exactly that big here, whatever the PS2 (MWCC, other platform layer) symbol
+    measures. Measured 16.12.2026: PS2 gInput is 0x280 B, the PC cInputManager (DirectInput) 0x94 B, so
+    gpSoundOutput 0x00653124 (SoundEngine.cpp's own global) read as "+0xa4 inside gInput"."""
+    files = list(files) if files is not None else list(tree_files())
+    sz, typ = {}, {}
+    for _rel, text in files:
+        for m in SIZE_ASSERT.finditer(text):
+            sz[m.group(1)] = int(m.group(2), 0)
+        for line in text.split('\n'):
+            m = BYVAL_DECL.match(line)
+            if m:
+                typ.setdefault(int(m.group(3), 16), set()).add(m.group(1))
+    out = {}
+    for a, ts in typ.items():
+        known = {sz[t] for t in ts if t in sz}
+        if len(known) == 1 and len(ts) == 1:   # one type, one pinned size: anything else is not evidence
+            out[a] = known.pop()
+    return out
+
+
+def sibling_variables(files=None):
     """[(pc_start, pc_extent, ps2_name)] for every CONFIRMED data-global sibling with a PS2 size, plus the
     variables tools/derive_var_extents.py placed by reloc voting (control-gated; tagged ` [derived]`; a confirmed
     sibling wins on the same PC start). vtables are excluded on purpose: a PS2 (MWCC) vtable has a different
     header and slot layout, so its size says nothing about the PC extent. The extent is capped at the next
-    variable's PC start (ABI size drift)."""
+    variable's PC start (ABI size drift), and at the PC type's compiler-pinned size (pc_var_sizes)."""
     if not os.path.exists(DB):
         return []
+    pcsz = pc_var_sizes(files)
     con = sqlite3.connect(DB)
     rows = con.execute("SELECT s.pc, p.name, p.size FROM sibling s JOIN ps2_symbol p ON p.addr = s.ps2 "
                        "WHERE s.kind = 'global' AND s.confidence = 'confirmed' AND p.size > 0").fetchall()
@@ -363,7 +393,7 @@ def sibling_variables():
     for pc, name, size in rows:
         i = bisect.bisect_right(starts, pc)
         cap = (starts[i] - pc) if i < len(starts) else size
-        out.append((pc, min(size, cap), name))
+        out.append((pc, min(size, cap, pcsz.get(pc, size)), name))
     return sorted(out)
 
 
@@ -483,7 +513,7 @@ def measure():
     sizes = {}
     files = list(tree_files())
     claims = scan_global_claims(files, sizes)
-    res.update(global_findings(claims, sized_data_items(), sibling_variables(), sizes))
+    res.update(global_findings(claims, sized_data_items(), sibling_variables(files), sizes))
     res.update(extern_findings(files))
     return res
 
@@ -569,6 +599,13 @@ def selftest():
     assert set(f['glob_inside_var']) == {'0x00560000'}, f['glob_inside_var']
     assert not global_findings(c, [], [(0x00560000, 0x10, 'gMgr')])['glob_inside_var'], 'start is not inside'
     assert not global_findings(c, [], [(0x0055fff0, 0x10, 'gMgr')])['glob_inside_var'], 'end is exclusive'
+    # PC-pinned size: a by-value global of a class with a sizeof assert gets that extent; ambiguity is not evidence
+    pz = pc_var_sizes([('m.h', 'struct cM { int a[37]; };\n'
+                                'typedef char _chk_cM_size[(sizeof(cM) == 0x94) ? 1 : -1];\n'
+                                'cM  g_m;   // 0x00653080\n'
+                                'extern cM *gp;   // 0x00653200\n'
+                                'cN  g_n;   // 0x00653300\n')])
+    assert pz == {0x00653080: 0x94}, pz
     # declared sizes and their overlap
     assert decl_size('extern float g_x[4];') == 16 and decl_size('extern cFoo *gp;') == 4
     assert decl_size('extern cFoo gObj;') is None, 'a by-value struct size must never be guessed'

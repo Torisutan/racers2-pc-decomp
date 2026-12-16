@@ -118,7 +118,6 @@ extern float g_one532200;   // 0x00532200  (= 1.0f)
 extern float g_26_5320a4;   // 0x005320a4  (= 26.0f)
 extern float g_20_531894;   // 0x00531894  (= 20.0f)
 extern float g_10_5320a8;   // 0x005320a8  (= 10.0f)
-extern float g_6_5320ac;    // 0x005320ac  (= 6.0f)
 extern float g_pt3_532070;  // 0x00532070  (= 0.3f)
 extern float g_negpt05_5321f8;   // 0x005321f8  (= -0.05f) -- its OWN pooled object, not a negation
 extern float g_pt05_53205c;   // 0x0053205c  (= 0.05f) -- distinct object from g_pt05_52fae0

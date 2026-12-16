@@ -39,7 +39,6 @@ extern float gRepeatRoundBias;               // 0x005326f8
 extern cRenderer* gpRenderer;     // *(cRenderer**)0x00549dfc
 
 // cOverlayManager is the spine definition in Overlay.h (included above; GetOverlay = 0x004b33b0).
-extern cOverlayManager gOverlayMgr;  // 0x00655228
 
 // --- cScrollingMenu::EndBuild globals (declared-only) ---
 // 0x00543e48 holds a POINTER to the icon-sheet path (the OG does `mov eax,[0x543e48]`, one deref).

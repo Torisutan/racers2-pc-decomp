@@ -34,7 +34,7 @@ extern void *operator new(unsigned int size);   // 0x004a4190 engine op-new wrap
 #include "CinematicSpline.h"   // cCinematicSpline::SetSpline 0x0045dc40 (0x30-byte object, m_flag @+0x10)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "TextBox.h"       // cTextBoxManager::GetDefaultTextBoxCharTime (0x00439060)
-#include "StringTable.h"   // gStringTable (cLocalisationStringsManager*, 0x00679b70)
+#include "Overlay.h"        // gOverlayMgr.locMgr (+0x24948, the registered localisation manager)
 #include "Localisation.h"  // cLocalisationStringsManager::GetString (0x004b7910)
 
 // --- ctors: real cScriptedEvent hierarchy (30.11.2026). The compiler emits the base vptr store (kept when
@@ -181,7 +181,7 @@ void cTextBoxEvent::Initialise()
 {
     if (m_duration < 0.0f)
         m_duration = m_list->GetNextEventTime(m_time, 2) - m_duration;
-    cLocalisationStringsManager *strings = gStringTable;
+    cLocalisationStringsManager *strings = gOverlayMgr.locMgr;
     float charTime = gTheGameManager.m_textBoxMgr->GetDefaultTextBoxCharTime();
     unsigned short *text;
     strings->GetString(m_text, text);

@@ -1077,6 +1077,29 @@ def ledger_rows():
     return _retail_state["rows"]
 
 
+_SIBLING_STARTS = None
+
+
+def declared_sibling_base(name: str):
+    """The one claimed address of data symbol `name` IF a confirmed PC<->PS2 global sibling starts there."""
+    global _SIBLING_STARTS
+    import reloc_target_check
+    bases = _reloc_data_claims().get(reloc_target_check.ident_of(name) or "", ())
+    if len(bases) != 1:
+        return None
+    if _SIBLING_STARTS is None:
+        import sqlite3
+        try:
+            con = sqlite3.connect(f"file:{reloc_target_check.DB}?mode=ro", uri=True)
+            _SIBLING_STARTS = {r[0] for r in con.execute(
+                "SELECT pc FROM sibling WHERE kind='global' AND confidence='confirmed'")}
+            con.close()
+        except sqlite3.Error:
+            _SIBLING_STARTS = set()
+    base = next(iter(bases))
+    return base if base in _SIBLING_STARTS else None
+
+
 @functools.lru_cache(maxsize=1)
 def _reloc_data_claims():
     """Use the same declaration and database identities as the gate's target check."""
@@ -1758,6 +1781,18 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
                     base = declared_cross_base(name, raw)
                     if base is not None:
                         cands.append((base, "declared-data-base", True))
+                if (not cands and raw and section == 0 and symbol["sclass"] == IMAGE_SYM_CLASS_EXTERNAL
+                        and not (symbol["type"] & 0x20)):
+                    # 16.12.2026: an UNDEFINED extern data object (declared here, defined elsewhere) used
+                    # at an addend -- `NPCInfo[i].jibberBit` = `[ecx*4+NPCInfo+8]` -- has no anchor in
+                    # this obj at all. Its base is admitted only on TWO independent facts: the codebase's
+                    # ONE address claim for the name (`extern sNPCInfo NPCInfo[63]; // 0x00543728`) AND a
+                    # CONFIRMED PC<->PS2 global sibling starting at that very address (verified against
+                    # the PS2 symbol, not against this operand). Proven=True: base + addend that does not
+                    # reproduce the OG imm32 is a FAILED field, so a wrong member offset fails loudly.
+                    base = declared_sibling_base(name)
+                    if base is not None:
+                        cands.append((base, "declared-sibling-base", True))
                 if (not cands and raw == 0 and callee_index is not None
                         and RELOC_ID_FAIL and RELOC_ID_DIR32):
                     # No anchor exists for this symbol anywhere in this obj, so today this field is
@@ -1972,7 +2007,14 @@ def reloc_upgrade(og_pairs: list, ours_pairs: list, reloc: dict) -> bool:
     for i, ((so, bo), (su, bu)) in enumerate(zip(og_pairs, ours_pairs)):
         rng = closed.get(i, [])
         if so == su:
-            if bo != bu and not reloc_bytes_outside_equal(bo, bu, rng):
+            # 16.12.2026: a MASKED (`#`) same-skeleton pair is decided exactly as the baseline byte
+            # predicate decides it (verify_tu.strict_verdict: masked = length-verified). Demanding a
+            # CLOSED field here too made the upgrade stricter than the check it upgrades: one unrelated
+            # `push offset "NoName"` / `call String24::String24` (unresolved, masked, fine for BYTE-OK)
+            # vetoed rows whose ONLY real differences were proven `init+4` addends -- 45 such rows were
+            # carried by hand-written STRICT-reloc-render exemptions (0x004966a0, 0x0048d410, ...).
+            # A FAILED field anywhere still returns False above.
+            if "#" not in so and bo != bu and not reloc_bytes_outside_equal(bo, bu, rng):
                 return False
         elif bo and bu and bo == bu:
             continue

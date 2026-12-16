@@ -81,13 +81,6 @@ extern int gNPCCount3;    // 0x543cf0
 extern int gNPCCount4;    // 0x543d34
 extern int gNPCCountDef;  // 0x543d38
 
-// Per-NPC info records (0x14 stride) at 0x543730; field0 = the NPC's jibber bit index (-1 = none).
-struct sNPCInfo {
-    int  jibberBit;   // +0x00
-    char pad[0x10];   // +0x04
-};
-extern sNPCInfo gNPCInfoTable[];   // 0x543730
-
 // The per-category jibber table is gJibberInfo (include/NPC.h, LR2.MAP JibberInfo); both loops index it by
 // category bit exactly as the PS2 twins do (LoadNPCs 0x277eb0 upward, DestroyNPCs 0x278150 downward).
 extern char gJibberFmt[];              // 0x541b50  (sprintf format for a per-index sound name)
@@ -139,7 +132,7 @@ int cNPCTextManager::GetJibberMask(int type)
     int *list = (int *)GetNPCList(type, count);
     int mask = 0;
     for (int i = 0; i < count; i++) {
-        int bit = gNPCInfoTable[*list].jibberBit;
+        int bit = NPCInfo[*list].jibberBit;
         if (bit != -1)
             mask |= 1 << bit;
         list++;

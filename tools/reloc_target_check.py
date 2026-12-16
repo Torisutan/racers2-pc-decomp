@@ -95,23 +95,43 @@ def build_claims() -> dict[str, set[int]]:
     claims: dict[str, set[int]] = collections.defaultdict(set)
     decl = re.compile(r"^\s*(?:extern\s+|static\s+|const\s+|volatile\s+|unsigned\s+|signed\s+|struct\s+|"
                       r"class\s+)*[A-Za-z_][\w:<>]*[\s*&]+(?:[A-Za-z_][\w:]*::)?([A-Za-z_]\w*)\s*"
-                      r"(?:\[[^\]]*\]\s*)*(?:=[^;]*)?;")
+                      r"(?:\[[^\]]*\]\s*)*(?:=[^;]*|\((.*)\))?\s*;")
     for base in ("include", "src"):
         for dp, _dn, fns in os.walk(os.path.join(ROOT, base)):
             for fn in fns:
                 if not fn.endswith((".h", ".hpp", ".cpp", ".c")):
                     continue
+                path = os.path.join(dp, fn)
                 try:
-                    text = open(os.path.join(dp, fn), encoding="latin-1").read()
+                    text = open(path, encoding="latin-1").read()
                 except OSError:
                     continue
+                rel = os.path.relpath(path, ROOT).replace("\\", "/")
                 for line in text.splitlines():
                     if "//" not in line:
                         continue
                     code, _sep, comment = line.partition("//")
                     m = decl.match(code)
                     a = ADDR_RE.search(comment)
-                    if m and a and "(" not in code:
+                    if not (m and a):
+                        continue
+                    if m.group(2) is not None:
+                        # 16.12.2026: direct-initialised object `static sInitCObject init(2, String24("NoName"));
+                        # // 0x00578218` -- its claim was dropped by a blanket "no ( in the line" guard, so 19
+                        # BYTE-OK rows reported UNKNOWN. Told apart from a function PROTOTYPE (whose comment is a
+                        # code address) by its arguments: an object's are expressions (a literal, &x, a call),
+                        # a prototype's parameters start with a type name.
+                        args = [x.strip() for x in m.group(2).split(",")]
+                        if not any(x[:1] in "0123456789-+\"'&." or "(" in x for x in args if x):
+                            continue
+                    elif "(" in code:
+                        continue
+                    # A file-scope `static` in a .cpp is local to its object: claim it per file, so the many
+                    # same-named statics (`init`, `s_instance`, ...) of different TUs never collide into
+                    # 'ambiguous'. id_check looks these up for STATIC-class symbols of that TU's object.
+                    if fn.endswith((".cpp", ".c")) and re.match(r"static\s", code):
+                        claims[f"{rel}::{m.group(1)}"].add(int(a.group(1), 16))
+                    else:
                         claims[m.group(1)].add(int(a.group(1), 16))
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     for addr, name in con.execute("select addr, name from pc_global where name is not null and name != ''"):
@@ -202,17 +222,22 @@ def object_extent(coff: dict, secnum: int, value: int) -> int:
 
 # ---------------------------------------------------------------- the check
 
-def check_fields(coff: dict, hit, pc: int, claims: dict, flip_og: bool = False, move_claim: int = 0):
+def check_fields(coff: dict, hit, pc: int, claims: dict, flip_og: bool = False, move_claim: int = 0,
+                 src: str | None = None):
     """Per DIR32 field of one resolved function: dict(kind, status, ...)."""
     secnum, st, en, _name = hit
     sec = coff["sections"][secnum - 1]
     code = sec_bytes(coff, secnum)
     out = []
 
-    def id_check(f, name, addend, og_imm):
-        """Identity: the OG operand (minus addend) must be the ONE address claimed for this symbol."""
+    def id_check(f, name, addend, og_imm, sclass=None):
+        """Identity: the OG operand (minus addend) must be the ONE address claimed for this symbol.
+        A STATIC-class symbol (file-scope `static` of this TU) is looked up in this TU's claims first."""
         ident = ident_of(name)
-        cl = claims.get(ident or "", set())
+        cl = set()
+        if sclass == 3 and src and ident:
+            cl = claims.get(f"{src}::{ident}", set())
+        cl = cl or claims.get(ident or "", set())
         base = (og_imm - addend) & 0xFFFFFFFF
         f["og_base"] = base
         if not cl:
@@ -285,7 +310,7 @@ def check_fields(coff: dict, hit, pc: int, claims: dict, flip_og: bool = False, 
                         fmt = "<f" if n == 4 else "<d"
                         f["why"] = f"ours {struct.unpack(fmt, ours)[0]!r} vs OG {struct.unpack(fmt, theirs)[0]!r}"
         else:
-            id_check(f, name, addend, og_imm)
+            id_check(f, name, addend, og_imm, sym["sclass"])
         out.append(f)
     return out
 
@@ -315,7 +340,7 @@ def check_src(job):
             res.append(dict(pc=r["pc"], key=r["key"], status="UNRESOLVED", fields=[]))
             continue
         coff = variant[1]
-        runs = [(h, check_fields(coff, h, r["pc"], claims)) for h in hits]
+        runs = [(h, check_fields(coff, h, r["pc"], claims, src=src)) for h in hits]
         # byte-identical twins (registrar thunks, ICF-able accessors) differ only in WHAT they point
         # at: the candidate whose targets agree with the OG best is the row's function.
         # A candidate equal to the OG WITHOUT masking outranks every masked one: `mov eax, 30; ret`
@@ -356,7 +381,7 @@ def controls(src: str, results: list, claims: dict):
         coff = M.coff_obj(open(M.compile_obj(os.path.join(ROOT, src), be, fl, []), "rb").read())
         h = next(x for x in resolve(coff, r["pc"], db_rows("pc=?", (r["pc"],))[0]["size"]) if x[3] == r["label"])
         fs = check_fields(coff, h, r["pc"], claims, flip_og=(kind == "VALUE-OK"),
-                          move_claim=4 if kind == "ID-CONFIRMED" else 0)
+                          move_claim=4 if kind == "ID-CONFIRMED" else 0, src=src)
         g = next(x for x in fs if x["off"] == f["off"])
         out[kind] = "FAILS-AS-EXPECTED" if g["status"] in ("VALUE-MISMATCH", "ID-CONFLICT") else "WEAK"
     return out
