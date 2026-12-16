@@ -288,9 +288,9 @@ struct sOverlayProps;
 struct sOverlayNode    { cOverlay    *item; sOverlayNode    *next; };
 struct sTextStringNode { cTextString *item; sTextStringNode *next; };
 
-// cOverlayManager — the overlay/text-string manager singleton (gOverlayMgr @0x00655228; sizeof 0x24950).
+// cOverlayManager — the overlay/text-string manager singleton (gOverlayManager @0x00655228; sizeof 0x24950).
 // PS2 owner: Overlay.cpp. LAYOUT (2026-11-30) from this TU's bodies; only extern declarations of
-// gOverlayMgr exist in the tree (no definition), so the members change no storage. +0x0000..+0x70d7 (the
+// gOverlayManager exist in the tree (no definition), so the members change no storage. +0x0000..+0x70d7 (the
 // overlay bank + node pool) is not reached by any reconstructed body yet and stays padding.
 // REBASED onto cObject 15.12.2026 (was `char _pad0[0x70d8]` from +0): PS2 cOverlayManager::__vt 0x0039b590
 // (21 slots) pairs slot-for-slot with PC 0x00535cac -- own overrides at 0 (~, ??_G 0x004b3330), 6 UpdateObject
@@ -345,6 +345,6 @@ typedef char _chk_ovl_mgr_flds[(offsetof(cOverlayManager, textBank) == 0x711c &&
 
 // The singleton (LR2.MAP `gOverlayManager`, .bss, Overlay.cpp, 0x24950 B). Declared HERE, its compiland's
 // header (Rule 9); BuilderCommon.h / DemoMode.h / MenuItems.h carried copies until 16.12.2026.
-extern cOverlayManager gOverlayMgr;   // 0x00655228
+extern cOverlayManager gOverlayManager;   // 0x00655228
 
 #endif // LR2_OVERLAY_H

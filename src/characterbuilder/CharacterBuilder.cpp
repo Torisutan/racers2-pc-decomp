@@ -469,20 +469,20 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     tsp.f2c = 0;
     tsp.f30 = 0;
 
-    m_texts[0] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[0] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[0]->SetLayer(6);
-    m_texts[1] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[1] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[1]->SetLayer(5);
     m_texts[1]->SetColour(cBGRA(0, 0, 0, 0x80));
 
-    m_texts[2] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[2] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[2]->SetLayer(6);
-    m_texts[3] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[3] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[3]->SetLayer(5);
     m_texts[3]->SetColour(cBGRA(0, 0, 0, 0x80));
 
     tsp.f28 = 0.685f;
-    m_texts[4] = gOverlayMgr.GetTextString(tsp, -1);
+    m_texts[4] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[4]->SetPosition(sPoint(0.225f, 0.9f), -1);
     m_texts[4]->SetLayer(6);
     m_texts[4]->SetScale(0.685f);
@@ -505,8 +505,8 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     op.f[19] = 0.0f;
     op.layer = 0;
 
-    m_partOverlays[0] = gOverlayMgr.GetOverlay(op);
-    m_partOverlays[1] = gOverlayMgr.GetOverlay(op);
+    m_partOverlays[0] = gOverlayManager.GetOverlay(op);
+    m_partOverlays[1] = gOverlayManager.GetOverlay(op);
     m_partOverlays[0]->SetLayer(6);
     m_partOverlays[1]->SetLayer(6);
 

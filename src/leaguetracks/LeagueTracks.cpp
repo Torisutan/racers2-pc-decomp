@@ -206,7 +206,7 @@ void cLeagueTracks::Begin(int item, const sPoint &position, int wrap)
     props.p18 = sPoint(1.0f, 1.0f);
     props.f00 = (int)font;
 
-    m_sizeText = gOverlayMgr.GetTextString(props, -1);
+    m_sizeText = gOverlayManager.GetTextString(props, -1);
     lapWidth = 0.0f;
     nameWidth = 0.0f;
     if (m_sizeText != 0) {
@@ -221,8 +221,8 @@ void cLeagueTracks::Begin(int item, const sPoint &position, int wrap)
     props.f24 = 9;
     int i;
     for (i = 0; i < 10; i++) {
-        trackName[i] = gOverlayMgr.GetTextString(props, -1);
-        lapText[i] = gOverlayMgr.GetTextString(props, -1);
+        trackName[i] = gOverlayManager.GetTextString(props, -1);
+        lapText[i] = gOverlayManager.GetTextString(props, -1);
     }
 
     sPoint p1 = position;

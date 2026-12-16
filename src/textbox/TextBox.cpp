@@ -6,7 +6,7 @@
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "LegoSpecialChars.h"   // cSpecialCharManager -- the special strings and icons CopyOverText expands
-#include "Overlay.h"            // gOverlayMgr.specialMgr (+0x2494c, the registered special-char manager)
+#include "Overlay.h"            // gOverlayManager.specialMgr (+0x2494c, the registered special-char manager)
 #include "EdgeControlData.h"   // sEdgeControlData
 #include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData
 #include "MathsConstants.h"
@@ -584,7 +584,7 @@ void cTextBox::CopyOverText(unsigned short *src, unsigned short *dst, int max, i
     int iconLeft = 0;
     int inSpecial = 0;
     int full = 0;
-    cSpecialCharManager *specialChars = gOverlayMgr.specialMgr;
+    cSpecialCharManager *specialChars = gOverlayManager.specialMgr;
 
     for (;;) {
         if (inSpecial) {

@@ -43,7 +43,6 @@ static const sPoint SparkyFoyerMenuPos(0.3f, 0.5f);          // 0x00561720
 
 // cTextString (Overlay.cpp) — on-screen text widget; only SetFont is referenced here. Spine owner.
 #include "Overlay.h"   // SetFont(cFont&); cFont stays incomplete here (only a pointer ref is formed)
-extern cOverlayManager gOverlayMgr;   // 0x00655228 -- a STATIC OBJECT (`mov ecx,<imm>`), not a pointer
 #include "PlayerName.h" // sPlayerName value type (SelectMenuItem case 0x1f name entry) — registered spine home
 #include "Point.h"      // sPoint value type (StartYesNoSubMenu forwards it to cYesNo::Begin)
 #include "LegoRacer.h"   // cLegoRacer::PlaySound 0x0044abd0 (case 0x30)
@@ -2107,7 +2106,7 @@ void cMenuManager::ModeInitialise(int mode)
     *(int *)&props.rest[10] = 1;
     props.layer = 8;
 
-    m_overlay = gOverlayMgr.GetOverlay(props);
+    m_overlay = gOverlayManager.GetOverlay(props);
     m_overlay->SetVisibility(0);
 }
 

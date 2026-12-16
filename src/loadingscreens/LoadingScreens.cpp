@@ -137,7 +137,6 @@ void cLoadingScreensManager::Begin(int mode)
 // The overlay manager is an OBJECT at 0x00655228, not a pointer to one (the OG sets its receiver with
 // `mov ecx,0x655228`, the immediate itself). Re-declared here with the SAME name and type that
 // BuilderCommon.h / DemoMode.h already use, so it resolves to the SAME symbol rather than a second one.
-extern cOverlayManager gOverlayMgr;   // 0x00655228
 
 // 0x004b3540 -- an UNROWED cOverlayManager sibling ten bytes past SetNumLayersOnTop (0x004b3530), taking
 // one int. Reached through a CAST-ONLY view: a cast adds no symbol, and this keeps Overlay.h (a 57-dir
@@ -182,7 +181,7 @@ void cLoadingScreensManager::Update(int noElapsed)
 
     if (gpRenderer->BeginRendering() == 1) {
         gTheGameManager.m_secondaryMgr->m_camera->Use();
-        ((cOvMgrExtra *)&gOverlayMgr)->Fn4b3540(0);
+        ((cOvMgrExtra *)&gOverlayManager)->Fn4b3540(0);
         gpRenderer->FinishRendering();
         gpRenderer->DisplayBackSurface();
         gpRenderer->EraseBackSurface(7);

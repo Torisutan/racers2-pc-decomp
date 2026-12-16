@@ -275,7 +275,7 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     props.f24 = layer;
     int i;
     for (i = 0; i < 5; i++)
-        texts[i] = gOverlayMgr.GetTextString(props, -1);
+        texts[i] = gOverlayManager.GetTextString(props, -1);
 
     texts[3]->SetScale(1.0f);
     texts[3]->SetText(t6, 8, 0.0f);
@@ -966,7 +966,7 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
     props.f28 = 1.0f;
     props.f2c = 0;
     props.f30 = 0;
-    m_text = gOverlayMgr.GetTextString(props, -1);
+    m_text = gOverlayManager.GetTextString(props, -1);
 
     m_text->SetScale(m_scale);
     SetText(m_selected);
@@ -1213,7 +1213,7 @@ void cNumberSelect::Begin(int item, const sPoint &position, int value, int lo, i
     props.p18 = sPoint(1.0f, 1.0f);
     props.f00 = (int)font;
     props.f24 = 9;
-    m_text = gOverlayMgr.GetTextString(props, -1);
+    m_text = gOverlayManager.GetTextString(props, -1);
     ConvertValueToText();
     m_text->SetPosition(position, -1);
     m_text->SetText(m_buf, 1, 0.0f);
@@ -1247,7 +1247,7 @@ void cOnOff::Begin(int item, const sPoint &position, int state, int centred, int
     props.p18 = sPoint(1.0f, 1.0f);
     props.f00 = (int)font;
     props.f24 = 9;
-    m_text = gOverlayMgr.GetTextString(props, -1);
+    m_text = gOverlayManager.GetTextString(props, -1);
     m_text->SetPosition(position, -1);
     m_text->SetText(textId, 1, 0.0f);
     FindMenuItemBounds();

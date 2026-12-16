@@ -76,7 +76,6 @@ void cMenuManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7
 // The overlay/text-string manager is an OBJECT AT 0x00655228, not a pointer to one -- the OG sets the
 // receiver with `mov ecx,0x655228` (the immediate itself). Declared locally, as BuilderCommon.h /
 // DemoMode.h / MenuItems.h each do.
-extern cOverlayManager gOverlayMgr;   // 0x00655228
 
 // cMenuManager::InitialiseObject()  (slot 4; OG 0x0041c430, 0x94; PS2 InitialiseObject__12cMenuManagerFv
 // @0x00296710, 0xc8) -- run the cObject base init, build one sTextStringProps on the stack, and fill all 14
@@ -133,7 +132,7 @@ void cMenuManager::InitialiseObject()   // = InitialiseObject (cObject vtable sl
     cAIHandle **p = &handles[0];
     int n = 14;
     do {
-        *p = (cAIHandle *)gOverlayMgr.GetTextString(props, -1);
+        *p = (cAIHandle *)gOverlayManager.GetTextString(props, -1);
         p++;
     } while (--n);
 }

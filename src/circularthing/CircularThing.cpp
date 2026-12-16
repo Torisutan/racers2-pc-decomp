@@ -11,9 +11,8 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 
-// The overlay/text-string manager singleton (gOverlayMgr @0x00655228; see Overlay.h). Declared locally
+// The overlay/text-string manager singleton (gOverlayManager @0x00655228; see Overlay.h). Declared locally
 // so this TU does not force a spine edit to Overlay.h. GrabOverlays claims its icon overlays through it.
-extern cOverlayManager gOverlayMgr;   // 0x00655228
 
 // The cMENU manager singleton POINTER at 0x005544a8 (NOT the secondary manager @0x00554470). Update reads
 // the currently-selected menu (+0x1a0) and the selection index (+0x198) from it. Same name/type as
@@ -414,10 +413,10 @@ void cCircularThing::GrabOverlays(int which)
     for (int i = 0; i < 6; i++) {
         if (e[i] >= g_zero52f2f0) {
             if (which == 0) {
-                a[i] = gOverlayMgr.GetOverlay(props);
+                a[i] = gOverlayManager.GetOverlay(props);
                 a[i]->SetLayer(4);
                 a[i]->SetSize(CircularThingIconSize);
-                b[i] = gOverlayMgr.GetOverlay(props);
+                b[i] = gOverlayManager.GetOverlay(props);
                 b[i]->SetLayer(3);
                 b[i]->SetSize(CircularThingIconSize);
                 cBGRA col;
@@ -427,10 +426,10 @@ void cCircularThing::GrabOverlays(int which)
                 col.a = 0x80;
                 b[i]->SetColour(col);
             } else {
-                c[i] = gOverlayMgr.GetOverlay(props);
+                c[i] = gOverlayManager.GetOverlay(props);
                 c[i]->SetLayer(4);
                 c[i]->SetSize(CircularThingIconSize);
-                d[i] = gOverlayMgr.GetOverlay(props);
+                d[i] = gOverlayManager.GetOverlay(props);
                 d[i]->SetLayer(3);
                 d[i]->SetSize(CircularThingIconSize);
                 cBGRA col;
@@ -447,14 +446,14 @@ void cCircularThing::GrabOverlays(int which)
     if (which == 0 && filled > 0) {
         *(int *)&props.f[17] = 1;   // centre pair uses flag 1, not 7
         if (a[6] == 0) {
-            a[6] = gOverlayMgr.GetOverlay(props);
+            a[6] = gOverlayManager.GetOverlay(props);
             a[6]->SetLayer(2);
             a[6]->SetPosition(CircularThingPos);
             a[6]->SetSize(CircularThingSize);
             a[6]->texture = texmgr->m_tex[0xf7];
         }
         if (b[6] == 0) {
-            b[6] = gOverlayMgr.GetOverlay(props);
+            b[6] = gOverlayManager.GetOverlay(props);
             b[6]->SetLayer(1);
             sPoint pos;
             pos.x = CircularThingPos.x + CircularThingSize.x * CircularThingShadowOffsetMult.x;

@@ -1,4 +1,5 @@
 #include "Sunshine.h"
+#include "Overlay.h"   // gOverlayManager (0x00655228, declared in its compiland header)
 #include "ArrayConstruct.h"
 #include "MobilePhysics.h"
 #include "ObjectList.h"
@@ -63,7 +64,6 @@ static int FlareTextures[cSunFlare::FlareCount] = { // 0x005471f4
     0, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 1, 1, 3, 1, 1, 1, 1
 };
 
-extern cOverlayManager gOverlayMgr; // 0x00655228
 
 // InitialiseObject, 0x0046ec10
 void cSunFlare::InitialiseObject()
@@ -133,7 +133,7 @@ void cSunFlare::InitialiseObject()
         props.i44 = 4;
         props.d48 = 1;
 
-        cOverlay *ov = gOverlayMgr.GetOverlay(props);
+        cOverlay *ov = gOverlayManager.GetOverlay(props);
         m_overlays[i] = ov;
         ov->SetVisibility(0);
     }
@@ -152,7 +152,7 @@ void cSunFlare::InitialiseObject()
     props.i44 = 2;
     props.d48 = 0;
 
-    cOverlay *ov2 = gOverlayMgr.GetOverlay(props);
+    cOverlay *ov2 = gOverlayManager.GetOverlay(props);
     m_overlays[FlareCount] = ov2;
     ov2->SetVisibility(0);
 

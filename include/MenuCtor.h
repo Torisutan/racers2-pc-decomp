@@ -46,7 +46,7 @@
 // A per-object owned handle; ShutDownObject releases each via Free (thiscall).
 //
 // **These are cTextString* (include/Overlay.h).** InitialiseObject fills handles[] from
-// `gOverlayMgr.GetTextString(props, -1)` (0x004b3470), whose return type settles it — the
+// `gOverlayManager.GetTextString(props, -1)` (0x004b3470), whose return type settles it — the
 // [inferred] cAIHandle view was built off ShutDownObject alone, which only ever calls Free.
 // **DELIBERATELY NOT RENAMED:** ShutDownObject 0x0041c4d0 is byte-DONE against cAIHandle::Free, and
 // the standing rule is to resolve an inferred view IN PLACE rather than rename byte-DONE source.

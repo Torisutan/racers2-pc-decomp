@@ -80,12 +80,11 @@ void cEffectScreenFades::ScreenFade(int mode, float time)
 }
 
 #include "ArrayConstruct.h"   // ArrayConstruct 0x00401020 / TrivialElementCtor 0x00409190
-extern cOverlayManager gOverlayMgr;   // 0x00655228 -- a STATIC OBJECT (`mov ecx,<imm>`), not a pointer
 
 // cEffectScreenFades::GetOverlay()  (OG 0x00478bf0, 0x10e bytes; PS2 GetOverlay__18cEffectScreenFadesFv,
 // address-less in Screen Fades.cpp because the PS2 build inlined it) -- create the full-screen fade quad
 // on first use: build a local sOverlayProps covering the whole screen in opaque black on layer 10, ask
-// gOverlayMgr for the overlay, and start it hidden.
+// gOverlayManager for the overlay, and start it hidden.
 //
 // FRAME (settled from the bytes): `sub esp,0x5c; push ebx; push esi`, and the pointer handed to GetOverlay
 // is `lea ecx,[esp+0x10]` -- so props sits at E-0x54 and spans exactly 0x54 bytes to E, which is what puts
@@ -133,7 +132,7 @@ void cEffectScreenFades::GetOverlay()
         *(int *)&props.rest[11] = 0;
         props.layer = 0xa;
 
-        m_overlay = gOverlayMgr.GetOverlay(props);
+        m_overlay = gOverlayManager.GetOverlay(props);
         m_overlay->SetVisibility(0);
     }
 }

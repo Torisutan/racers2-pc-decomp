@@ -42,7 +42,7 @@ void cPostRaceInfo::Begin(int id, const sPoint &position)
     switch (gpRaceData->m_gameMode) {
     case 2:
         sPoint pos = position;
-        m_texts[0] = gOverlayMgr.GetTextString(props, -1);
+        m_texts[0] = gOverlayManager.GetTextString(props, -1);
         m_texts[0]->SetScale(PostRaceTextScale);
         int title;
         if (gpRaceData->m_leagueRace < gpRaceData->m_numLeagueRaces)
@@ -56,14 +56,14 @@ void cPostRaceInfo::Begin(int id, const sPoint &position)
         for (int i = 0; i < 2; i++) {
             pos.y += RowHeight;
             pos.x = position.x - NameOffset;
-            *text = gOverlayMgr.GetTextString(props, -1);
+            *text = gOverlayManager.GetTextString(props, -1);
             (*text)->SetScale(PostRaceTextScale);
             (*text)->SetText(gpGameData->m_names[i].name, 1, 0.0f);
             (*text)->SetPosition(pos, -1);
             text++;
 
             pos.x = position.x + WinsOffset;
-            *text = gOverlayMgr.GetTextString(props, -1);
+            *text = gOverlayManager.GetTextString(props, -1);
             (*text)->SetScale(PostRaceTextScale);
             static char buffer[8];   // 0x00561a28  [size inferred: the next object is 8 bytes on]
             sprintf(buffer, "%d", i == 0 ? gpRaceData->m_hostWins : gpRaceData->m_leagueRace - gpRaceData->m_hostWins);

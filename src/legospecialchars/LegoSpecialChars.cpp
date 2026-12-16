@@ -5,7 +5,7 @@
 #include "Localisation.h"
 #include "GameControl.h"
 #include "GameData.h"      // sGameData *gpGameData @0x0053e3bc -- m_names[i] feeds SetPlayerName
-#include "BuilderCommon.h" // cOverlayManager gOverlayMgr @0x00655228 (RegisterSpecialCharManager)
+#include "BuilderCommon.h" // cOverlayManager gOverlayManager @0x00655228 (RegisterSpecialCharManager)
 
 sSCIconDef InitSpecialCharIcons[] = {
     {"~~X", "Game Data\\Frontend\\Ch Builder Bits\\enter.tga", 1.0f, 1.4f},
@@ -143,7 +143,7 @@ void cLegoSpecialCharManager::Initialise()
     for (i = 0; i < 2; ++i)
         SetPlayerName(gpGameData->m_names[i], i);
 
-    gOverlayMgr.RegisterSpecialCharManager(this);
+    gOverlayManager.RegisterSpecialCharManager(this);
 }
 
 // The file-local PI is read at 0x00530994. VC6 emits the initializer at 0x004334b0

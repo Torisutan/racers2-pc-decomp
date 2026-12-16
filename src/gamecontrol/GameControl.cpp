@@ -340,7 +340,6 @@ struct cDirectDtorView { ~cDirectDtorView(); };                             // 0
 // that same `mov ecx,offset` shape. Declared-only externs of this symbol also live in
 // include/BuilderCommon.h:41, DemoMode.h:40 and MenuItems.h:68 (NOT in Overlay.h, which owns only the
 // type -- packet section 7 is wrong on that one detail).
-extern cOverlayManager gOverlayMgr;   // 0x00655228
 
 // cGameManager::ShutDownObject()  (OG 0x00407f40, 0x35e = 862 bytes / 284 instructions; PS2 0x2b79d0
 // -- LR2.MAP 16810, size 0x4EC with an INCLUSIVE end address; vtable 0x0052f528 slot 7, read off the
@@ -536,11 +535,11 @@ void cGameManager::ShutDownObject()
     }
 
     // 24. +0x74 cLocalisationStringsManager -- unregister it from the overlay manager singleton
-    //     (thiscall on &gOverlayMgr, so the callee pops: NO add esp after 0x004b3890), Destroy() its
+    //     (thiscall on &gOverlayManager, so the callee pops: NO add esp after 0x004b3890), Destroy() its
     //     own buffers, delete it via the stub destructor, null. Every use RE-READS the slot -- the
     //     intervening calls invalidate it -- which is why the OG has three loads and two guards here.
     if (m_localisationMgr != 0) {
-        gOverlayMgr.UnregisterLocalisationManager(m_localisationMgr);
+        gOverlayManager.UnregisterLocalisationManager(m_localisationMgr);
         m_localisationMgr->Destroy();
         delete (cDirectDtorView *)m_localisationMgr;
         m_localisationMgr = 0;

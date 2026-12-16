@@ -298,11 +298,11 @@ void cControllerConfig::Begin(int id, const sPoint &position, int a3, const sLeg
     int i;
     for (i = 0; i < 15; i++) {
         if (m_optionTexts[i] == 0)
-            m_optionTexts[i] = gOverlayMgr.GetTextString(props, -1);
+            m_optionTexts[i] = gOverlayManager.GetTextString(props, -1);
     }
     for (i = 0; i < 11; i++) {
         if (m_buttonTexts[i] == 0)
-            m_buttonTexts[i] = gOverlayMgr.GetTextString(props, -1);
+            m_buttonTexts[i] = gOverlayManager.GetTextString(props, -1);
     }
 
     FindMenuItemBounds();

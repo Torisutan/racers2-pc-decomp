@@ -22,7 +22,7 @@
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "Explosion.h"
 #include "Overlay.h"      // sOverlayUV: two floating-point texture coordinates
-#include "MenuItems.h"    // gOverlayMgr (0x00655228) -- cExplosionScreenFlash::Initialise grabs its overlay
+#include "MenuItems.h"    // gOverlayManager (0x00655228) -- cExplosionScreenFlash::Initialise grabs its overlay
 #include "GenMobile.h"     // cGeneralMobileFadable -- the debris boulder @+0x1f4 (GetPosition = cMobilePhysics slot 5)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
 #include "PoolConstants.h"
@@ -624,7 +624,7 @@ void cExplosionScreenFlash::Initialise()
     props.i44 = 3;
     props.d48 = 0;
     props.layer = 0;
-    overlay = gOverlayMgr.GetOverlay(props);
+    overlay = gOverlayManager.GetOverlay(props);
     overlay->SetVisibility(0);
 }
 

@@ -654,7 +654,7 @@ void sCreditsString::FitToScreenWidth()
 
 // ---------------------------------------------------------------------------------------------------
 // sCreditsString::Helper40e360()  (OG 0x0040e360, 0xc6 bytes) -- place one credits line: stack it under
-// the previous line's bottom edge, create its cTextString through gOverlayMgr, clamp the scale, then
+// the previous line's bottom edge, create its cTextString through gOverlayManager, clamp the scale, then
 // SetText / SetVisibility / SetPosition. Body 0x0040e360..0x0040e425; padding from 0x0040e426.
 //
 // FOUR STACK ARGUMENTS (`ret 0x10`). The order is fixed by the push order at the GetTextString call:
@@ -681,7 +681,6 @@ void sCreditsString::FitToScreenWidth()
 //
 // The two dwords from `sub esp,8` are an sPoint seeded from props+0x8/+0xc; the computed Y is written
 // back into it before `lea eax,[esp+8]` hands its address to SetPosition.
-extern cOverlayManager gOverlayMgr;   // 0x00655228 (canonical; include/BuilderCommon.h:41)
 
 void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float yGap, int useGivenY)
 {
@@ -699,7 +698,7 @@ void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float
         y = pt.y;
     }
     pt.y = y + yGap;
-    m_text = gOverlayMgr.GetTextString(props, slot);
+    m_text = gOverlayManager.GetTextString(props, slot);
     if (m_text != 0) {
         // yGap is dead once pt.y consumed it, and the OG reuses ITS home slot for the width -- the
         // 30d-narrowed spill lever, which applies here because both are floats.

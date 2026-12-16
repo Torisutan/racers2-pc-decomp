@@ -619,10 +619,10 @@ cScrollingTextString::cScrollingTextString()
 // next function 0x00463900) -- build this string's cTextString through the overlay manager.
 //
 // **THE WHOLE THING WAS ALREADY SCAFFOLDED; NOTHING NEW WAS MODELLED.** Every piece resolved by grepping
-// the addresses first: 0x00655228 is `gOverlayMgr` (declared in BuilderCommon.h, and reached the way the
+// the addresses first: 0x00655228 is `gOverlayManager` (declared in BuilderCommon.h, and reached the way the
 // 32z tell predicts -- `mov ecx,<immediate>`, an OBJECT not a pointer); 0x004b3470 is
 // `cOverlayManager::GetTextString(const sTextStringProps &, int)` (declared in Overlay.h); and
-// src/bonusgame/BonusgameAI.cpp already calls it as `gOverlayMgr.GetTextString(props, -1)` with the
+// src/bonusgame/BonusgameAI.cpp already calls it as `gOverlayManager.GetTextString(props, -1)` with the
 // same -1 slot.
 //
 // **THE FRAME ARITHMETIC MATCHES BonusgameAI.cpp's RECORDED ANALYSIS EXACTLY: `sub esp,0x3c` = an
@@ -656,7 +656,7 @@ void cScrollingTextString::Initialise()
     props.f30 = 0;
     props.p18 = t;
     m_width = 0.0f;
-    m_textString = gOverlayMgr.GetTextString(props, -1);
+    m_textString = gOverlayManager.GetTextString(props, -1);
 }
 
 // cScrollingTextString::ShutDown()  (OG 0x00463900, 0x15 bytes)
@@ -1078,7 +1078,7 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
 
             // m_count is RE-READ at every use, and the overlay is re-read out of the array rather than
             // kept in a local -- both are what the OG does (Rule 6).
-            m_overlays[m_count] = gOverlayMgr.GetOverlay(props);
+            m_overlays[m_count] = gOverlayManager.GetOverlay(props);
             m_overlays[m_count]->SetLayer(init->layer);
             m_ids[m_count] = init->id;
             m_overlays[m_count]->SetVisibility(0);

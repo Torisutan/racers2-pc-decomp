@@ -10,7 +10,6 @@
 #include "MessageBox.h"   // cMessageBox (the secondary manager's +0x8c box)
 #include "Maths.h"         // PI -- this compiland's private pi slot (0x005301c8) feeds the 2*PI initializer
 
-extern cOverlayManager gOverlayMgr;   // 0x00655228 (per-TU extern, as in BuilderCommon/DemoMode/MenuItems)
 
 // =============================================================================================
 // Menu Box.cpp load-time scalars: the first SEVEN of the seventeen dynamic initializers in the run
@@ -67,7 +66,7 @@ struct cMBOverlay { void Free(); };
 // 0xc8ffffff, layer field 7) and lazily fill each empty slot of the two 9-slot overlay banks: bank A (@this+0x4,
 // requested by a) and its shadow B (@this+0x28); then bank A (@this+0x98, requested by b) and shadow B (@+0xbc).
 // A-slots get SetLayer(*this) [bank1] / SetLayer(7) [bank2]; every shadow B-slot gets SetLayer(5) + a black
-// half-alpha SetColour({0,0,0,0x80}). All overlays come from gOverlayMgr.GetOverlay(props).
+// half-alpha SetColour({0,0,0,0x80}). All overlays come from gOverlayManager.GetOverlay(props).
 //
 // REIMPLEMENTED (not blessed): behaviourally exact, 96.1% skel / 98% CF (base). Every branch, loop, call and
 // field value matches; the residual is MSVC's exact scheduling of the sOverlayProps value-init "dance" -- the
@@ -101,12 +100,12 @@ void cMenuBox::GrabOverlays(int a, int b)
         if (a != 0) {
             for (int i = 0; i < 9; i++) {
                 if (overlaysA[i] == 0) {
-                    overlaysA[i] = gOverlayMgr.GetOverlay(op);
+                    overlaysA[i] = gOverlayManager.GetOverlay(op);
                     overlaysA[i]->SetVisibility(0);
                     overlaysA[i]->SetLayer(overlayLayerForBankA);
                 }
                 if (shadowsA[i] == 0) {
-                    shadowsA[i] = gOverlayMgr.GetOverlay(op);
+                    shadowsA[i] = gOverlayManager.GetOverlay(op);
                     shadowsA[i]->SetVisibility(0);
                     shadowsA[i]->SetLayer(5);
                     cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;
@@ -117,12 +116,12 @@ void cMenuBox::GrabOverlays(int a, int b)
         if (b != 0) {
             for (int i = 0; i < 9; i++) {
                 if (overlaysB[i] == 0) {
-                    overlaysB[i] = gOverlayMgr.GetOverlay(op);
+                    overlaysB[i] = gOverlayManager.GetOverlay(op);
                     overlaysB[i]->SetVisibility(0);
                     overlaysB[i]->SetLayer(7);
                 }
                 if (shadowsB[i] == 0) {
-                    shadowsB[i] = gOverlayMgr.GetOverlay(op);
+                    shadowsB[i] = gOverlayManager.GetOverlay(op);
                     shadowsB[i]->SetVisibility(0);
                     shadowsB[i]->SetLayer(5);
                     cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;

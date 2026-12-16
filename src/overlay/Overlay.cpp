@@ -29,7 +29,6 @@ extern "C" double sin(double);
 // embeds the 128-slot overlay banks, hence the large size). PS2 twin cOverlayManager::GetObjectSize
 // @0x22fc00. `mov eax,imm; ret` is opt/backend-invariant.
 int cOverlayManager::GetObjectSize() { return 0x24950; }
-extern cOverlayManager gOverlayMgr;                              // 0x00655228
 extern float g_half52f408;                                      // _DAT_0052f408 (0.5)
 
 extern float g_one52f2d0;              // _DAT_0052f2d0 (GetScale fallback)
@@ -73,7 +72,7 @@ void cOverlay::CopyProps(const sOverlayProps &props)
 void cOverlay::Free()
 {
     state = 0;
-    gOverlayMgr.UpdateOverlayLists(this, layer, -1);
+    gOverlayManager.UpdateOverlayLists(this, layer, -1);
 }
 
 // cOverlay::SetPosition(const sPoint&) — OG FUN_004b2e40. Move to p, preserving size; flag@+0x4c bit0
@@ -159,7 +158,7 @@ void cOverlay::SetTexturePage(int page)  { texPage = page; }               // FU
 void cOverlay::SetColour(const cBGRA &c) { colour = c; }                   // FUN_004b3040
 void cOverlay::SetAlpha(unsigned char a) { colour.a = a; }                 // FUN_004b3050
 void cOverlay::SetAngle(float angle)     { this->angle = angle; }          // FUN_004b3060
-void cOverlay::SetLayer(int layer)       { gOverlayMgr.UpdateOverlayLists(this, this->layer, layer); this->layer = layer; } // FUN_004b3070
+void cOverlay::SetLayer(int layer)       { gOverlayManager.UpdateOverlayLists(this, this->layer, layer); this->layer = layer; } // FUN_004b3070
 void cOverlay::SetClipWindow(const sPoint &mn, const sPoint &mx)           // FUN_004b3090
 {
     clipMin = mn;
@@ -357,7 +356,7 @@ void cTextString::Free()
 {
     stateFlags = 0;
     text[0] = 0;
-    gOverlayMgr.UpdateTextStringLists(this, layer, -1);
+    gOverlayManager.UpdateTextStringLists(this, layer, -1);
 }
 
 // cTextString::SetClipWindow(const sPoint&, const sPoint&) — OG FUN_004b3ee0. Copy the clip min/max points
@@ -369,10 +368,10 @@ void cTextString::SetClipWindow(const sPoint &mn, const sPoint &mx)
 }
 
 // cTextString::SetLayer(int) — OG FUN_004b3e10. Re-bucket the text-string in the overlay manager (old→new layer),
-// then store the new layer @+0x22c. Same shape as cOverlay::SetLayer, same gOverlayMgr singleton.
+// then store the new layer @+0x22c. Same shape as cOverlay::SetLayer, same gOverlayManager singleton.
 void cTextString::SetLayer(int layer)
 {
-    gOverlayMgr.UpdateTextStringLists(this, this->layer, layer);
+    gOverlayManager.UpdateTextStringLists(this, this->layer, layer);
     this->layer = layer;
 }
 

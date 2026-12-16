@@ -2,6 +2,7 @@
 // Backend base.
 
 #include "ScreenPrint.h"
+#include "Overlay.h"   // gOverlayManager (0x00655228, declared in its compiland header)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "DebugHandling.h" // Fatal
@@ -80,7 +81,6 @@ int cScreenPrint::UpdateObject(float dt)
     return 0;
 }
 
-extern cOverlayManager gOverlayMgr;   // 0x00655228 -- an OBJECT, not a pointer (`mov ecx,0x655228`)
 extern float g_pt69999999_52f6e0;            // 0x0052f6e0  (= 0.7f)   first line's y offset
 extern float g_pt04_530388;           // 0x00530388  (= 0.04f)  per-line y step
 
@@ -139,7 +139,7 @@ void cScreenPrint::InitialiseObject()
     do {
         pt2.y = acc + g_pt69999999_52f6e0;
         props.p08 = pt2;
-        *p = gOverlayMgr.GetTextString(props, -1);
+        *p = gOverlayManager.GetTextString(props, -1);
         acc = acc + g_pt04_530388;
         p++;
         i--;
