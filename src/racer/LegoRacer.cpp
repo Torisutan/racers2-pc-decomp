@@ -13,6 +13,7 @@
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon (0x490130) + g_weaponsManager @0x5544a4
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — RemoveSounds
 #include "LegoWeapon.h"       // cLegoWeapon::m_kind (+0x180) -- GetCinematicInterestRating / IsStealthy
+#include "SoundEffect.h"      // cSoundEffect::StartSound (PlaySound)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
@@ -367,17 +368,51 @@ int cLegoRacer::GetObjectSize() { return 0x1f4; }
 void cLegoRacer::RemoveSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    int *p = &m_sounds[5];
+    cSoundEffect **p = &m_sounds[5];
     int i = 6;
     do {
-        int h = *p;
+        cSoundEffect *h = *p;
         if (h != 0) {
-            ss->SfxRemoveSound((cSoundEffect *)h);
+            ss->SfxRemoveSound(h);
             *p = 0;
         }
         p--;
         i--;
     } while (i != 0);
+}
+
+// cLegoRacer::PlaySound(eRacerSounds) const  (OG 0x0044abd0, 0xf1 bytes; PS2 0x0028bd80) -- start the sound and
+// turn the music down for as long as it lasts
+void cLegoRacer::PlaySound(eRacerSounds snd) const
+{
+    if (m_sounds[snd] != 0)
+        m_sounds[snd]->StartSound();
+
+    float length;
+    switch (snd) {
+    case RacerSoundWin:         length = 3.9f;  break;
+    case RacerSoundLose:        length = 3.6f;  break;
+    case RacerSoundFinalLap:    length = 1.4f;  break;
+    case RacerSoundGoldenBrick: length = 5.0f;  break;
+    case RacerSoundCarBonus:    length = 2.55f; break;
+    default:
+        return;
+    }
+    if (gRacerSoundTime == 0.0f) {
+        gRacerSoundTime = length;
+        cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+        float volume;
+        ss->CdGetVol(volume, volume);
+        gRacerMusicVolume = volume;
+        float quiet = 0.11f;
+        if (volume < 0.11f)
+            quiet = volume;
+        gRacerSoundOwner = this;
+        ss->CdSetVol(quiet, quiet);
+    } else if (length > gRacerSoundTime) {
+        gRacerSoundTime = length;
+        gRacerSoundOwner = this;
+    }
 }
 
 // --- cLegoRacer::CreateARacer callees / tables (declared-only; every name from the PS2 twin) ---
@@ -1093,7 +1128,7 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
 
     if (msg == LRMSG_HitGoldenBrick) {
         if (m_racerControl == 1) {
-            PlaySound((eRacerSounds)4);
+            PlaySound(RacerSoundGoldenBrick);
             gTheGameManager.m_storyMgr->GoldenBrickCollected((cGoldenBrick *)param);
         }
     }

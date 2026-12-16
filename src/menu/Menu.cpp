@@ -1799,7 +1799,7 @@ LAB_004223a5:
     case 0x30:
         if ((-1 < item) && (item < 3)) {
             AwardCarBonus(item);
-            if (gpRaceData->m_racers[0] != 0) gpRaceData->m_racers[0]->PlaySound((cLegoRacer::eRacerSounds)5);
+            if (gpRaceData->m_racers[0] != 0) gpRaceData->m_racers[0]->PlaySound(cLegoRacer::RacerSoundCarBonus);
             FinishMenu(1);
             m_pendingAction = 0xb;
             ret = 0;

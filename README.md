@@ -27,10 +27,10 @@ Byte-identical: **52.9 %** of game functions `################..............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 3,815 (52.9 %) | 221,630 (21.0 %) |
+| Byte-identical with the original | 3,815 (52.9 %) | 221,939 (21.0 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
 | Written, not yet byte-identical | 633 | 309,890 |
-| Not yet written | 2,673 | 502,679 |
+| Not yet written | 2,673 | 502,370 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 12/13 | 67.6 % |
-| `src/ai/AISystem.cpp` | 50/59 | 40.5 % |
+| `src/ai/AISystem.cpp` | 48/57 | 40.3 % |
 | `src/ai/BergAI.cpp` | 17/17 | 100.0 % |
 | `src/ai/CarAI.cpp` | 33/55 | 10.5 % |
 | `src/ai/MechAI.cpp` | 17/18 | 70.0 % |
@@ -58,7 +58,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 8/9 | 48.2 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 26/27 | 85.0 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 46/56 | 51.2 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 47/57 | 51.9 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 29/31 | 46.4 % |
 | `src/bonusgame/BonusgameAI.cpp` | 0/6 | 0.0 % |
@@ -220,7 +220,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 35/39 | 72.2 % |
-| `src/racer/LegoRacer.cpp` | 37/45 | 24.0 % |
+| `src/racer/LegoRacer.cpp` | 38/46 | 25.9 % |
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/render/Renderer.cpp` | 12/24 | 29.2 % |

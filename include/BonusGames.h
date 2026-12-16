@@ -101,7 +101,10 @@ struct Vector;
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
 struct sBonusGameHUDItems {
-    int f0, f4, f8, fc, f10, f14, f18, f1c;
+    int          f0, f4, f8, fc, f10;
+    cOverlay    *f14;
+    cTextString *f18;
+    int          f1c;
 };
 
 #include "Object.h"                 // cObject spine base (0x58, polymorphic; eObjType; ctor FUN_004a2e20)
@@ -147,9 +150,9 @@ struct cBonusGameManager : cObject {
     int           hud10c;                // +0x10c HUD item
     int           hud110;                // +0x110 HUD item
     int           hud114;                // +0x114 HUD item
-    int           hud118;                // +0x118 HUD item
-    int           hud11c;                // +0x11c HUD item
-    int           field120;              // +0x120 (InitScoreHUDItems stores *Get(0x46))
+    cOverlay     *m_scoreOverlay;        // +0x118 HUD item: icon next to the score [inferred name]
+    cTextString  *m_scoreText;           // +0x11c HUD item: "score/wanted" [inferred name]
+    float         m_scoreTextScale;      // +0x120 (InitScoreHUDItems stores *Get(0x46)) [inferred name]
     int           tex124;                // +0x124 HUD item / texture handle (SetUpHUD + FreeTextures)
     int           field128;              // +0x128 (base ctor clears to 0; gates FreeTextures)
     // +0x12c..+0x14b the mini-map cache InitMapHUDItems fills and GetMapDotPosition reads (04.12.2026).
@@ -191,10 +194,10 @@ struct cBonusGameManager : cObject {
     virtual void FreeTextures();         // slot 25 (0x00498070)
     // Slots 26..30: PS2 __vt__17cBonusGameManager (slot 26 = 0 = pure, 27 DropAllPickups, 28 StaticCollision(float),
     // 30 DropPickup) and the PC base vtable 0x00534574 agree slot for slot: 26 = _purecall 0x0051a08f,
-    // 27 = 0x004975b0, 28 = the et 4 hub 0x00403930, 30 = 0x004974f0 (virtualised 2026-12-11).
+    // 27 = 0x004975b0, 28 = the et 4 hub 0x00403930, 30 = 0x004974f0 (virtualised 2026-12-11).
     virtual void ProcessPickup(void *pickup) = 0;   // slot 26 (Arctic 0x004957d0; Mars/CC/Adventurers ICF 0x004984f0; Sandy empty)
     virtual void DropAllPickups();                  // slot 27 (0x004975b0; cSandyBonusGame overrides 0x00499410)
-    virtual void StaticCollision(float dt) {}       // slot 28 (et 4 hub 0x00403930)
+    virtual void StaticCollision(float dt) {}       // slot 28 (et 4 hub 0x00403930)
     // Slot 29 NAMED t316. The Arctic vtable slot 29 holds 0x00495830, which the oracle names
     // BonusGameGravity__16cArcticBonusGameFv (found in Arctic Bonus Game.cpp); the BASE vtable's slot 29
     // holds 0x004954b0, the ICF-folded cBonusGameManager::BonusGameGravity() that the other FIVE vtables

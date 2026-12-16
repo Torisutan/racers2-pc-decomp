@@ -204,7 +204,7 @@ struct cLegoRacer : cObject {
     int  m_cutCamCounter;                          // +0x1c0  (ProcessNormalRacerCamera)
     sRacerForcedTexture m_forcedTexture;           // +0x1c4
     int  m_forcedMaterial;                         // +0x1cc  -1 = none
-    int  m_sounds[6];                              // +0x1d0..+0x1e7  sound handles (RemoveSounds)
+    struct cSoundEffect *m_sounds[6];              // +0x1d0..+0x1e7  indexed by eRacerSounds (slot 0 unused by PlaySound)
     cGeneralMobile *m_mobile;                      // +0x1e8  the racer's current vehicle mobile
     cLegoRacerFeedback m_feedback;                 // +0x1ec  (PS2 SetRagePower(this+0x1ec))
                                                    //   (ChangeCurrentMobile; AI/checkpoint registration key)
@@ -253,8 +253,14 @@ struct cLegoRacer : cObject {
     // this flat view -- the OG's `ret 8` __thiscall shape is what a plain member emits.
     void ProcessMessage(struct String24 &msg, void *param);   // 0x0044a280
     // cLegoRacer::eRacerSounds -- LR2.MAP PlaySound__C10cLegoRacerQ210cLegoRacer12eRacerSounds; the
-    // enumerators are not attested (callers pass 4 and 5).
-    enum eRacerSounds { eRacerSounds_unreconstructed };
+    // enumerators are [inferred] from the callers.
+    enum eRacerSounds {
+        RacerSoundFinalLap = 1,
+        RacerSoundWin,
+        RacerSoundLose,
+        RacerSoundGoldenBrick,
+        RacerSoundCarBonus
+    };
     void PlaySound(eRacerSounds snd) const;                  // 0x0044abd0 (PS2 0x0028bd80)
     // 0x00449750 [declared-only] -- ORACLE-NAMED: PS2 cLegoMiniFig::SpecialCameraControl 0x00290f40 calls
     // ProcessNormalRacerCamera__10cLegoRacerFP7cCameraRiff. ADDED 27.11.2026, non-virtual: no layout change.
@@ -300,5 +306,11 @@ struct cRacerGhostCar {
 };
 typedef char _chk_cRacerGhostCar_mode[(offsetof(cRacerGhostCar, m_mode) == 0x46530) ? 1 : -1];
 typedef char _chk_cRacerGhostCar_size[(sizeof(cRacerGhostCar) == 0x46538) ? 1 : -1];
+
+// The music is turned down while a racer sound plays. Names [inferred]; users 0x0044abd0, cLegoRacer's
+// InitialiseObject and UpdateObject.
+extern float             gRacerSoundTime;      // 0x0056ec44  time left, 0 = music at full volume
+extern float             gRacerMusicVolume;    // 0x0056ec48  volume to go back to
+extern const cLegoRacer *gRacerSoundOwner;     // 0x0056ec4c  the racer that counts the time down
 
 #endif // LR2_LEGORACER_H

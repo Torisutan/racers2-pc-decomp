@@ -77,13 +77,13 @@ void cBonusGameManager::FreeTextures()
 void cBonusGameManager::InitScoreHUDItems()
 {
     cHUDPositions *items = &gTheGameManager.m_hudMgr->hudPositions;
-    ((cTextString *)hud11c)->SetPosition(*(const sPoint *)items->GetHUDPosition(0x45), -1);
-    ((cTextString *)hud11c)->SetFont(*(cFont *)gTheGameManager.m_fontMgr->m_fonts[3]);
-    ((cTextString *)hud11c)->SetLayer(4);
-    field120 = *(int *)items->GetHUDPosition(0x46);
-    ((cOverlay *)hud118)->SetPosition(*(const sPoint *)items->GetHUDPosition(0x43));
-    ((cOverlay *)hud118)->SetSize(*(const sPoint *)items->GetHUDPosition(0x44));
-    ((cOverlay *)hud118)->SetTexturePage(texA);
+    m_scoreText->SetPosition(*(const sPoint *)items->GetHUDPosition(0x45), -1);
+    m_scoreText->SetFont(*(cFont *)gTheGameManager.m_fontMgr->m_fonts[3]);
+    m_scoreText->SetLayer(4);
+    m_scoreTextScale = *(float *)items->GetHUDPosition(0x46);
+    m_scoreOverlay->SetPosition(*(const sPoint *)items->GetHUDPosition(0x43));
+    m_scoreOverlay->SetSize(*(const sPoint *)items->GetHUDPosition(0x44));
+    m_scoreOverlay->SetTexturePage(texA);
 }
 
 // cBonusGameManager::SetUpHUD(items)  (OG FUN_00497a90, 0x6f; PS2 @0x314f60) -- install the shared HUD: copy the
@@ -96,8 +96,8 @@ void cBonusGameManager::SetUpHUD(sBonusGameHUDItems &items)
     hud10c = items.f8;
     hud110 = items.fc;
     hud114 = items.f10;
-    hud118 = items.f14;
-    hud11c = items.f18;
+    m_scoreOverlay = items.f14;
+    m_scoreText = items.f18;
     hud108 = items.f4;
     tex124 = items.f1c;
     LoadTextures();
@@ -943,6 +943,18 @@ void cBonusGameManager::UpdateMapHUDItems()
     ((cOverlay *)hud108)->SetVisibility(1);
 }
 
+#include <stdio.h>       // sprintf
+
+// cBonusGameManager::UpdateScoreHUDText()  (OG 0x00497d20, 0x58) -- "collected/wanted" next to its icon
+void cBonusGameManager::UpdateScoreHUDText()
+{
+    char text[16];
+    sprintf(text, "%d/%d", f74, count);
+    m_scoreText->SetText((unsigned char *)text, 0, 0.0f);
+    m_scoreText->SetScale(m_scoreTextScale);
+    m_scoreOverlay->SetVisibility(1);
+}
+
 // ---------------------------------------------------------------------------------------------------
 // cBonusGameManager::UpdateHUD()  (OG 0x00498100, 0x1e; PS2 UpdateHUD__17cBonusGameManagerFv) -- the
 // per-frame HUD umbrella: refresh the score text, then the mini-map, then the carried-pickup icons.
@@ -1066,7 +1078,6 @@ extern const float g_pt01_534564;   // 0x00534564 = 0.01f -- the gap between car
 // The public GetcObject entry, declared with the OWNER's spelling from src/object/ObjectControl.cpp.
 extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 
 void cBonusGameManager::LoadPickups()
 {
