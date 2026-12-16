@@ -54,4 +54,8 @@ struct cRegisterSurfaceManager : cClassRegistration {
     virtual void *MakeGameObj(int version, void *initData);
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterSurfaceManager;   // 0x0054af40  (Physical Surface Properties.cpp)
+
 #endif

@@ -49,4 +49,8 @@ struct cRegisterAwardDisplay : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x00439120 (PS2 0x002948c0)
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterAwardDisplay;   // 0x00541b64  (Award Display.cpp)
+
 #endif // AWARDDISPLAY_H

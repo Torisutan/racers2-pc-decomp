@@ -59,4 +59,8 @@ struct cRegisterSpinner : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x4d7860  new(0x90) + cSpinner ctor
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterSpinner;   // 0x0054accc  (cSpinner.cpp)
+
 #endif // LR2_SPINNER_H

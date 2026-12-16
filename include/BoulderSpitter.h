@@ -51,4 +51,8 @@ struct cRegisterBoulderSpitter : cClassRegistration {
 // The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
 extern int cRegisterBoulderSpitter_vt;      // 0x00532c20
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterBoulderSpitter;   // 0x00547358  (Boulder Spitter.cpp)
+
 #endif // LR2_BOULDERSPITTER_H

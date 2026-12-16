@@ -178,4 +178,9 @@ struct cRegisterCheckPointSupervisor : cClassRegistration {
 extern int cRegisterCheckPoint_vt;             // 0x00536238
 extern int cRegisterCheckPointSupervisor_vt;   // 0x00536228
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterCheckPoint;   // 0x0054a3e0  (CheckPoint.cpp)
+extern cClassRegistration *pRegisterCheckPointSupervisor;   // 0x0054a3dc  (CheckPoint.cpp)
+
 #endif // LR2_CHECKPOINT_H

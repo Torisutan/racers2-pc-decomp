@@ -24,4 +24,9 @@ struct cFireWorkManager {
     void MakeFireWork(const Vector &pos, float scale);   // 0x00475b40 (PS2 MakeFireWork__16cFireWorkManagerFRC6Vectorf)
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterFireWork;   // 0x005475d0  (FireWorks.cpp)
+
 #endif // LR2_FIREWORKS_H

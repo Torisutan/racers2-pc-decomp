@@ -48,4 +48,9 @@ struct cShootingStars : cObject {
 typedef char ShootingStarSizeCheck[(sizeof(cShootingStar) == 0x20) ? 1 : -1];
 typedef char ShootingStarsSizeCheck[(sizeof(cShootingStars) == 0xb4) ? 1 : -1];
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterShootingStars;   // 0x005478f8  (Shooting Stars.cpp)
+
 #endif // LR2_SHOOTINGSTARS_H

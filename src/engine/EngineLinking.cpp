@@ -7,6 +7,26 @@
 
 // A linkable engine manager: ForceLinking() re-links its pending objects into the world (vtable slot 2).
 #include "Linkable.h"   // cLinkable [inferred] placeholder-virtual interface (shared with Ensure Objects Linked.cpp)
+#include "ClassRegistration.h"
+#include "LoadWorld.h"
+#include "Spinner.h"
+#include "Splines.h"
+#include "SplineLinker.h"
+#include "SpotLightLinker.h"
+#include "SplineSkeleton.h"
+#include "Water.h"
+#include "Waterfalls.h"
+#include "WaterCourses.h"
+#include "SurfaceManager.h"
+#include "Lighting.h"
+#include "GenMobile.h"
+#include "GenStatic.h"
+#include "Skybox.h"
+#include "Skeleton.h"
+#include "CheckPoint.h"
+#include "Wheel.h"
+#include "Sea.h"
+#include "Lightning.h"
 #include "MathsConstants.h"
 
 // cObject::DontUnlinkMe() -- non-virtual, empty on PC (ICF-folded to the shared stub FUN_00479030). Called on
@@ -19,59 +39,35 @@
 // The cast keeps the emitted shape identical: `mov ecx, offset gParticleManager` either way.
 #include "Particles.h"   // cParticleManager + gParticleManager @0x0067a318 (OBJECT, not a pointer)
 
-extern cLinkable *gEngLink_0054af24;
-extern cLinkable *gEngLink_0054accc;
-extern cLinkable *gEngLink_0054ab28;
-extern cLinkable *gEngLink_0054acb8;
-extern cLinkable *gEngLink_0054ba8c;
-extern cLinkable *gEngLink_0054aca4;
-extern cLinkable *gEngLink_0054b940;
-extern cLinkable *gEngLink_0054aaa0;
-extern cLinkable *gEngLink_0054ba5c;
-extern cLinkable *gEngLink_0054af40;
-extern cLinkable *gEngLink_0054b9d8;
-extern cLinkable *gEngLink_0054b9e0;
-extern cLinkable *gEngLink_0054b9dc;
-extern cLinkable *gEngLink_0054b9e4;
 extern cLinkable *gEngLink_0054b9cc;
-extern cLinkable *gEngLink_0054a430;
-extern cLinkable *gEngLink_00549a74;
-extern cLinkable *gEngLink_00549a78;
-extern cLinkable *gEngLink_0054aff4;
-extern cLinkable *gEngLink_0054a620;
-extern cLinkable *gEngLink_0054a3e0;
-extern cLinkable *gEngLink_0054a3dc;
-extern cLinkable *gEngLink_0054aa94;
-extern cLinkable *gEngLink_0054b9ac;
-extern cLinkable *gEngLink_0054b974;
 
 // ForceEngineObjectLinking()  (OG FUN_004e7080, PS2 0x00265d90) -- relink all engine-side objects.
 void ForceEngineObjectLinking()
 {
     ((cObject *)&gParticleManager)->DontUnlinkMe();
-    gEngLink_0054af24->ForceLinking();
-    gEngLink_0054accc->ForceLinking();
-    gEngLink_0054ab28->ForceLinking();
-    gEngLink_0054acb8->ForceLinking();
-    gEngLink_0054ba8c->ForceLinking();
-    gEngLink_0054aca4->ForceLinking();
-    gEngLink_0054b940->ForceLinking();
-    gEngLink_0054aaa0->ForceLinking();
-    gEngLink_0054ba5c->ForceLinking();
-    gEngLink_0054af40->ForceLinking();
-    gEngLink_0054b9d8->ForceLinking();
-    gEngLink_0054b9e0->ForceLinking();
-    gEngLink_0054b9dc->ForceLinking();
-    gEngLink_0054b9e4->ForceLinking();
+    pRegisterLayerManager->GetVersionNum();
+    pRegisterSpinner->GetVersionNum();
+    pRegisterSpline->GetVersionNum();
+    pRegisterSplineLinker->GetVersionNum();
+    pRegisterSpotLightLinker->GetVersionNum();
+    pRegisterSplineSkeleton->GetVersionNum();
+    pRegisterWaterSheet->GetVersionNum();
+    pRegisterWaterFall->GetVersionNum();
+    pRegisterWaterCourse->GetVersionNum();
+    pRegisterSurfaceManager->GetVersionNum();
+    pRegisterLightDir->GetVersionNum();
+    pRegisterLightSpot->GetVersionNum();
+    pRegisterLightPoint->GetVersionNum();
+    pRegisterModelAndSpotLight->GetVersionNum();
     gEngLink_0054b9cc->ForceLinking();
-    gEngLink_0054a430->ForceLinking();
-    gEngLink_00549a74->ForceLinking();
-    gEngLink_00549a78->ForceLinking();
-    gEngLink_0054aff4->ForceLinking();
-    gEngLink_0054a620->ForceLinking();
-    gEngLink_0054a3e0->ForceLinking();
-    gEngLink_0054a3dc->ForceLinking();
-    gEngLink_0054aa94->ForceLinking();
-    gEngLink_0054b9ac->ForceLinking();
-    gEngLink_0054b974->ForceLinking();
+    pRegisterGenMobile->GetVersionNum();
+    pRegisterGenStatic->GetVersionNum();
+    pRegisterMergedGenStatic->GetVersionNum();
+    pRegisterSkyBox->GetVersionNum();
+    pRegisterSkeleton->GetVersionNum();
+    pRegisterCheckPoint->GetVersionNum();
+    pRegisterCheckPointSupervisor->GetVersionNum();
+    pRegisterWheel->GetVersionNum();
+    pRegisterSea->GetVersionNum();
+    pRegisterLightning->GetVersionNum();
 }

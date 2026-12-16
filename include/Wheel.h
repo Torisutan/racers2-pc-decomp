@@ -138,4 +138,8 @@ struct cRegisterWheel : cClassRegistration {
 // The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
 extern int cRegisterWheel_vt;   // 0x005368bc
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterWheel;   // 0x0054aa94  (Wheel.cpp)
+
 #endif // WHEEL_H

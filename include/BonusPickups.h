@@ -11,4 +11,9 @@ struct cRegisterBonusPickup {
 // The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
 extern int cRegisterBonusPickup_vt;     // 0x00534530
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterBonusPickup;   // 0x00549334  (Bonus Game Pickups.cpp)
+
 #endif // LR2_BONUSPICKUPS_H

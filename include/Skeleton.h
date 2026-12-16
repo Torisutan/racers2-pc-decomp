@@ -108,4 +108,8 @@ struct cRegisterSkeleton : cClassRegistration {
     int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004c2dc0
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterSkeleton;   // 0x0054a620  (skeleton.cpp)
+
 #endif // SKELETON_H

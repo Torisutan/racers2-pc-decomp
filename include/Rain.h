@@ -93,4 +93,8 @@ struct cRegisterWorldRain : cClassRegistration {
     virtual void *MakeGameObj(int type, void *pInit);  // 0x0046d7a0
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterWorldRain;   // 0x00546fc4  (Rain.cpp)
+
 #endif // RAIN_H

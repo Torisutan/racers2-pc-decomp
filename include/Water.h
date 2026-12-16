@@ -103,4 +103,8 @@ struct cRegisterWaterSheet : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x4f8290  new(0x3a8) + cWaterSheet ctor
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterWaterSheet;   // 0x0054b940  (Water.cpp)
+
 #endif // LR2_WATER_H

@@ -6,6 +6,28 @@
 // byte-match, so they are modelled as 31 distinct cLinkable* in the OG call order (distinct to defeat CSE).
 
 #include "Linkable.h"              // cLinkable [inferred] placeholder-virtual interface (shared with Engine Linking.cpp)
+#include "ClassRegistration.h"
+#include "HudMap.h"
+#include "AwardDisplay.h"
+#include "GoldenBrick.h"
+#include "Sunshine.h"
+#include "Rain.h"
+#include "Snow.h"
+#include "Clouds.h"
+#include "LegoTerrain.h"
+#include "StomperMech.h"
+#include "BonusPickups.h"
+#include "ThePits.h"
+#include "CDFMiniFigs.h"
+#include "Geyser.h"
+#include "FireWorks.h"
+#include "ThrusterMobile.h"
+#include "cFlare.h"
+#include "Laser.h"
+#include "ReverbArea.h"
+#include "BonusVortex.h"
+#include "BoulderSpitter.h"
+#include "ShootingStars.h"
 #include "Object.h"                // cObject spine base (DontUnlinkMe = FUN_00479030, ICF-folded stub)
 #include "MathsConstants.h"
 // The anchored object at 0x005543f8 IS the game-manager singleton (GameControl.h). This TU used to
@@ -15,35 +37,13 @@
 
 extern cLinkable *gGameLink_00543590;
 extern cLinkable *gGameLink_00543578;
-extern cLinkable *gGameLink_0053fb90;
 extern cLinkable *gGameLink_005435bc;
 extern cLinkable *gGameLink_005435c0;
-extern cLinkable *gGameLink_00541b64;
-extern cLinkable *gGameLink_00541e68;
 extern cLinkable *gGameLink_0054868c;
-extern cLinkable *gGameLink_00547248;
-extern cLinkable *gGameLink_00546fc4;
-extern cLinkable *gGameLink_0054714c;
-extern cLinkable *gGameLink_00546fb8;
-extern cLinkable *gGameLink_00542ee0;
-extern cLinkable *gGameLink_005490ec;
-extern cLinkable *gGameLink_00549334;
-extern cLinkable *gGameLink_00543508;
-extern cLinkable *gGameLink_00541fec;
 extern cLinkable *gGameLink_005435a8;
 extern cLinkable *gGameLink_00543560;
-extern cLinkable *gGameLink_005477e0;
-extern cLinkable *gGameLink_005475d0;
-extern cLinkable *gGameLink_00543518;
 extern cLinkable *gGameLink_00542260;
 extern cLinkable *gGameLink_00542264;
-extern cLinkable *gGameLink_0054220c;
-extern cLinkable *gGameLink_00542210;
-extern cLinkable *gGameLink_005478ec;
-extern cLinkable *gGameLink_00542268;
-extern cLinkable *gGameLink_00541b78;
-extern cLinkable *gGameLink_00547358;
-extern cLinkable *gGameLink_005478f8;
 
 // ForceGameObjectLinking()  (OG FUN_0049a490, PS2 0x00269e40) -- relink all game-side objects.
 void ForceGameObjectLinking()
@@ -51,33 +51,33 @@ void ForceGameObjectLinking()
     ((cObject *)&gTheGameManager)->DontUnlinkMe();
     gGameLink_00543590->ForceLinking();
     gGameLink_00543578->ForceLinking();
-    gGameLink_0053fb90->ForceLinking();
+    pRegisterMapMarker->GetVersionNum();
     gGameLink_005435bc->ForceLinking();
     gGameLink_005435c0->ForceLinking();
-    gGameLink_00541b64->ForceLinking();
-    gGameLink_00541e68->ForceLinking();
+    pRegisterAwardDisplay->GetVersionNum();
+    pRegisterGoldenBrick->GetVersionNum();
     gGameLink_0054868c->ForceLinking();
-    gGameLink_00547248->ForceLinking();
-    gGameLink_00546fc4->ForceLinking();
-    gGameLink_0054714c->ForceLinking();
-    gGameLink_00546fb8->ForceLinking();
-    gGameLink_00542ee0->ForceLinking();
-    gGameLink_005490ec->ForceLinking();
-    gGameLink_00549334->ForceLinking();
-    gGameLink_00543508->ForceLinking();
-    gGameLink_00541fec->ForceLinking();
+    pRegisterSunFlare->GetVersionNum();
+    pRegisterWorldRain->GetVersionNum();
+    pRegisterWorldSnow->GetVersionNum();
+    pRegisterClouds->GetVersionNum();
+    pRegisterLegoTerrain->GetVersionNum();
+    pRegisterLegoStomperMech->GetVersionNum();
+    pRegisterBonusPickup->GetVersionNum();
+    pRegisterThePits->GetVersionNum();
+    pRegisterMiniFig->GetVersionNum();
     gGameLink_005435a8->ForceLinking();
     gGameLink_00543560->ForceLinking();
-    gGameLink_005477e0->ForceLinking();
-    gGameLink_005475d0->ForceLinking();
-    gGameLink_00543518->ForceLinking();
+    pRegisterGeyser->GetVersionNum();
+    pRegisterFireWork->GetVersionNum();
+    pRegisterThrusterMobile->GetVersionNum();
     gGameLink_00542260->ForceLinking();
     gGameLink_00542264->ForceLinking();
-    gGameLink_0054220c->ForceLinking();
-    gGameLink_00542210->ForceLinking();
-    gGameLink_005478ec->ForceLinking();
-    gGameLink_00542268->ForceLinking();
-    gGameLink_00541b78->ForceLinking();
-    gGameLink_00547358->ForceLinking();
-    gGameLink_005478f8->ForceLinking();
+    pRegisterFlare->GetVersionNum();
+    pRegisterFlareCircle->GetVersionNum();
+    pRegisterLaser->GetVersionNum();
+    pRegisterReverbInit->GetVersionNum();
+    pRegisterBonusVortex->GetVersionNum();
+    pRegisterBoulderSpitter->GetVersionNum();
+    pRegisterShootingStars->GetVersionNum();
 }

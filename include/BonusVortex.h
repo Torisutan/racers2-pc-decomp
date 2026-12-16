@@ -109,4 +109,8 @@ struct cRegisterBonusVortex : cClassRegistration {
     void *MakeGameObj(int version, void *pInit);   // 0x00439580
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterBonusVortex;   // 0x00541b78  (Bonus Vortex.cpp)
+
 #endif // BONUSVORTEX_H

@@ -27,4 +27,9 @@ struct cSkyBox : cObject {
 };
 typedef char _chk_cSkyBox_size[(sizeof(cSkyBox) == 0x5c) ? 1 : -1];
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterSkyBox;   // 0x0054aff4  (Skybox.cpp)
+
 #endif // LR2_SKYBOX_H

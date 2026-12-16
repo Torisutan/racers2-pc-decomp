@@ -247,4 +247,12 @@ typedef char _chk_spot_range[(offsetof(cSpotLight, m_range) == 0xac) ? 1 : -1];
 typedef char _chk_spot_cone[(offsetof(cSpotLight, m_cone) == 0xbc && sizeof(cSpotLight) == 0xc8) ? 1 : -1];
 typedef char _chk_light_amb[(offsetof(cAmbientLight, m_init) == 0x58 && sizeof(cAmbientLight) == 0x90) ? 1 : -1];
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterLightDir;   // 0x0054b9d8  (Lighting.cpp)
+extern cClassRegistration *pRegisterLightSpot;   // 0x0054b9e0  (Lighting.cpp)
+extern cClassRegistration *pRegisterLightPoint;   // 0x0054b9dc  (Lighting.cpp)
+extern cClassRegistration *pRegisterModelAndSpotLight;   // 0x0054b9e4  (Lighting.cpp)
+
 #endif // LR2_LIGHTING_H

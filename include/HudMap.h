@@ -19,4 +19,9 @@ struct cMapMarker : cObject {
 };
 typedef char _chk_cMapMarker_size[(sizeof(cMapMarker) == 0x6c) ? 1 : -1];
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterMapMarker;   // 0x0053fb90  (HUD Map.cpp)
+
 #endif // LR2_HUDMAP_H

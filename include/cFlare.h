@@ -69,4 +69,10 @@ struct cFlareCircle : cObject {
 };
 typedef char _chk_cFlareCircle[(sizeof(cFlareCircle) == 0x25c) ? 1 : -1];
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterFlare;   // 0x0054220c  (cFlare.cpp)
+extern cClassRegistration *pRegisterFlareCircle;   // 0x00542210  (cFlare.cpp)
+
 #endif // LR2_CFLARE_H

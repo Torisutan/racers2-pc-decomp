@@ -111,4 +111,9 @@ struct cGeneralMobileReplayChecker {
 };
 extern cGeneralMobileReplayChecker g_mobileReplayChecker; // 0x0067a090 [inferred name]
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterGenMobile;   // 0x0054a430  (GenMobile.cpp)
+
 #endif // LR2_GENMOBILE_H

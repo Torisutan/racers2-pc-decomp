@@ -46,4 +46,8 @@ struct cRegisterLegoTerrain : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x0044b220  new(0x4af0) + cLegoTerrain ctor
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterLegoTerrain;   // 0x00542ee0  (Lego Terrain.cpp)
+
 #endif // LR2_LEGOTERRAIN_H

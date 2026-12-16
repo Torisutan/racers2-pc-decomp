@@ -198,4 +198,8 @@ struct cRegisterSteamPoint : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004d0b10  new(0x150) + cSteamPoint ctor
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterWaterFall;   // 0x0054aaa0  (Waterfalls.cpp)
+
 #endif // LR2_WATERFALLS_H

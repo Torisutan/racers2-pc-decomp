@@ -76,4 +76,8 @@ struct cRegisterSplineLinker : cClassRegistration {
 
 typedef char _chk_cSplineLinker_size[(sizeof(cSplineLinker) == 0xc0) ? 1 : -1];   // MakeGameObj's `push 0xc0`
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterSplineLinker;   // 0x0054acb8  (SplineLinker.cpp)
+
 #endif // LR2_SPLINELINKER_H

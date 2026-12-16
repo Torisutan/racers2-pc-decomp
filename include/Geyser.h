@@ -28,4 +28,9 @@ struct cEffectGeyser {
     void MakeGeyser(const Vector &pos, const cBGRA &colour, float t);
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterGeyser;   // 0x005477e0  (Geyser.cpp)
+
 #endif // LR2_GEYSER_H

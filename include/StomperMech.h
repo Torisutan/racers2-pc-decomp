@@ -58,4 +58,8 @@ struct cRegisterLegoStomperMech : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004933f0  new(0x31c) + cLegoStomperMech ctor
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterLegoStomperMech;   // 0x005490ec  (Stomper Mech.cpp)
+
 #endif // STOMPERMECH_H

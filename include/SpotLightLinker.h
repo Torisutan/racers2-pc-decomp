@@ -77,4 +77,8 @@ struct cRegisterSpotLightLinker : cClassRegistration {   // vtable 0x005374f8
     void *MakeGameObj(int version, void *initData);   // 0x501d80 (PS2 0x334170) new(0x8c) + the ctor above
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterSpotLightLinker;   // 0x0054ba8c  (SpotLightLinker.cpp)
+
 #endif // LR2_SPOTLIGHTLINKER_H

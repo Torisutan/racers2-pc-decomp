@@ -48,4 +48,8 @@ struct cRegisterThrusterMobile : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x4522f0  new(0x19c) + cThrusterMobile ctor
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterThrusterMobile;   // 0x00543518  (Thruster Mobile.cpp)
+
 #endif // LR2_THRUSTERMOBILE_H

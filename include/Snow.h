@@ -84,4 +84,9 @@ struct cRegisterWorldSnow {
     virtual cWorldSnowManager *MakeGameObj(int type, void *pInit);   // 0x0046eb70
 };
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+struct cClassRegistration;
+extern cClassRegistration *pRegisterWorldSnow;   // 0x0054714c  (Snow.cpp)
+
 #endif // SNOW_H

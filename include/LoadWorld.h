@@ -130,4 +130,8 @@ struct cLegoWorld : cWorld {
     int                 m_numLayers;            // +0x32f0 layer-mask stack depth
     sLayerInfo          m_layers[10];           // +0x32f4 .. +0x345c
 };
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterLayerManager;   // 0x0054af24  (Layers.cpp)
+
 #endif

@@ -66,4 +66,8 @@ struct cRegisterClouds : cClassRegistration {
 // The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
 extern int cRegisterClouds_vt;   // 0x00532a08
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterClouds;   // 0x00546fb8  (Clouds.cpp)
+
 #endif // LR2_CLOUDS_H

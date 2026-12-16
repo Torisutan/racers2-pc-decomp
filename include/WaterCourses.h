@@ -79,4 +79,8 @@ struct cRegisterWaterCourse : cClassRegistration {
 };
 
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterWaterCourse;   // 0x0054ba5c  (Water Courses.cpp)
+
 #endif // LR2_WATERCOURSES_H

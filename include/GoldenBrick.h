@@ -75,4 +75,8 @@ struct cRegisterGoldenBrick : cClassRegistration {
 extern int cGoldenBrick_vt;     // 0x00530f3c  primary vtable (scalar-deleting dtor)
 extern int cGoldenBrick_vt58;   // 0x00530eec  secondary interface vtable @+0x58
 
+// Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
+// NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
+extern cClassRegistration *pRegisterGoldenBrick;   // 0x00541e68  (Golden Brick.cpp)
+
 #endif // GOLDENBRICK_H
