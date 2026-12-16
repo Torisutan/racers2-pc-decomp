@@ -24,6 +24,36 @@ extern void operator delete(void *p);   // 0x004a41b0
 // The static singleton pointer (LR2.MAP .sbss, this compiland); the dtor below clears it.
 cOcclusionDeterminer *cOcclusionDeterminer::pOcclusionDeter;   // 0x0067bafc
 
+// File-scope state, every name LR2.MAP `(object,local) found in Terrain Oclusion.cpp` -- hence `static`.
+// PC addresses paired 16.12.2026 from the OG bodies: InvisibleGridCheck 0x004d4ec0 (gpTerrain, the 16-byte
+// gInvisibleGrids records and their count), ExitGridCheck 0x004d3e60 (gpOccluder, gExitCluster,
+// gMaxGridHeight = 2147483648.0f on a cluster change), cTerrain2::RayOccluded 0x004d6160 (stores Occluded,
+// pRayPos, RayDir = to - from, the three out-pointers in argument order t/hit/normal) and ProcessTerrainCell
+// 0x004d60e0 (Occluded = 1, then Normalise through pOcclusionNormal).
+struct sInvisibleGrid {        // [inferred name] gInvisibleGrids element: 0x200 / 32 = 0x10 bytes
+    int x;                     // +0x00  grid x (InvisibleGridCheck's first argument)
+    int z;                     // +0x04  grid z
+    int f8;                    // +0x08  cleared when the record is added [inferred name]
+    int fc;                    // +0x0c  [unread here]
+};
+static cOcclusionDeterminer *gpOccluder;          // 0x0067b854
+static int                   gExitCluster;        // 0x0067b85c
+static cTerrain2            *gpTerrain;           // 0x0067b858
+static float                 gMaxGridHeight;      // 0x0067ba70
+static int                   gNumInvisibleGrids;  // 0x0067ba6c
+static sInvisibleGrid        gInvisibleGrids[32]; // 0x0067b868 (0x200 B)
+static const Vector         *pRayPos;             // 0x0067bae0
+static Vector                RayDir;              // 0x0067baf0
+static float                *pOcclusionDistance;  // 0x0067b864
+static Vector               *pOcclusionNormal;    // 0x0067b848
+static Vector               *pOcclusionPosition;  // 0x0067b84c
+static int                   Occluded;            // 0x0067ba68
+// CompareGridToFrustum 0x004d4520 keeps its own FUNCTION-LOCAL statics (PS2 Corners$1979, init$1980,
+// pCorner$1982, pCornerEnd$1983, ClipFlags$1986, ClipFlagsOr$1987, ClipFlagsAnd$1988); they belong inside
+// that body, not here. PC: Corners 0x0067ba80 (8 Vectors, 0x60), init flag byte 0x0067b860, pCorner
+// 0x0067ba74, pCornerEnd 0x0054ab80 (.data, constant-initialised to Corners + 0x54), ClipFlags 0x0067ba78,
+// ClipFlagsOr 0x0067bae8, ClipFlagsAnd 0x0067b850.
+
 // cOcclusionDeterminer::~cOcclusionDeterminer()  (OG 0x004d34d0, 0xbc; PS2 __dt__20cOcclusionDeterminerFv) --
 // tear down + free the render group (+0x1a0), return every live grid buffer (+0x68 array, [count-1..0]) plus the
 // two unconditional buffers (+0xb8/+0xac) and two conditional buffers (+0x100/+0xf8) to the memory system, then

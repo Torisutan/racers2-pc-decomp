@@ -19,6 +19,9 @@ struct cTGABitmap {
     ~cTGABitmap();          // 0x004f5a00  (PS2 __dt__10cTGABitmapFv 0x211260, ReleaseBitmap inlined there)
     void ReleaseBitmap();   // 0x004f59c0  (PS2 ReleaseBitmap__10cTGABitmapFv 0x2111b0)
     unsigned int GetBitmapData(int x, int y);   // 0x004f5c40
+    // 0x004f5cc0 (PS2 GetPixelColor__10cTGABitmapFii). Returns the colour BY VALUE: PC et 12 = hidden result
+    // pointer + x + y; the PS2 body fills its result pointer the same way.
+    cBGRA GetPixelColor(int x, int y);           // 0x004f5cc0
 };
 
 #endif // LR2_TGAREADER_H

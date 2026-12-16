@@ -86,6 +86,34 @@ cCollisionShell::~cCollisionShell()
 {
 }
 
+// cCollisionObject::cCollisionObject(cCollisionShell*, cAtomPhysics*)  (OG 0x004d7eb0, 0xe2 bytes;
+// PS2 0x002296a0). Member ctors in declaration order (m_physics = scPhysics(), m_partInfo(this)), the
+// scheduled zeroing, then the shell-guarded child registration and the ray/score tail.
+cCollisionObject::cCollisionObject(cCollisionShell *shell, cAtomPhysics *atom)
+    : m_shell(shell), m_unk38(0), m_partInfo(this)
+{
+    m_unk70[0] = 0;
+    m_unk70[1] = 0;
+    m_unk70[2] = 0;
+    m_unk70[3] = 0;
+    m_unk70[4] = 0;
+    m_atom = atom;
+    if (m_shell != 0) {
+        m_children = (cCollisionObject **)m_shell->m_childs.AddCollisionObjects(this, m_numChildren);
+        m_parent = 0;
+        m_childIndex = 0;
+        m_score = 0;
+        if (m_shell != 0 && !m_isRay) {
+            if (m_shell->m_shape.m_terrain != 0)
+                m_score = 100000000;
+            if (m_shell->m_shape.m_tree != 0)
+                m_score += 100000;
+            m_score += m_shell->m_shape.m_numSpheres;
+            m_score += m_shell->m_shape.m_numBoxes * 8;
+        }
+    }
+}
+
 // cCollisionObject::~cCollisionObject()  (OG 0x004d7fa0, 0x50 bytes; PS2 0x229840, non-virtual RealDtor) —
 // if this object owns a child-object array (@+0x8c), Delete every child through the collision system
 // (backward, reloading the base each iteration), op-delete the array, and clear the count (@+0x90); then

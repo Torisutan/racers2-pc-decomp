@@ -20,22 +20,22 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-16 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **27.4 %** of game code bytes `########......................`  
-Byte-identical: **61.4 %** of game functions `##################............`
+Byte-identical: **61.5 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,432 (61.4 %) | 289,049 (27.4 %) |
+| Byte-identical with the original | 4,436 (61.5 %) | 289,357 (27.4 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 594 | 302,949 |
-| Not yet written | 2,099 | 442,943 |
+| Written, not yet byte-identical | 592 | 302,875 |
+| Not yet written | 2,097 | 442,709 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-16)
+- Last full byte-accuracy gate: PASS (2026-12-17)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
 - PS2 functions paired with their PC counterpart: 3,405 of 5,646 (60.3 %)
 
@@ -75,7 +75,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
 | `src/camera/Camera.cpp` | 32/39 | 36.5 % |
 | `src/camera/CinematicCamera.cpp` | 9/12 | 29.3 % |
-| `src/camera/CinematicOperator.cpp` | 43/52 | 49.1 % |
+| `src/camera/CinematicOperator.cpp` | 44/53 | 50.3 % |
 | `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
@@ -150,7 +150,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamecontrol/GameControl.cpp` | 43/48 | 54.9 % |
 | `src/gamedata/CarLockData.cpp` | 37/40 | 87.7 % |
 | `src/gamedata/GameData.cpp` | 2/2 | 100.0 % |
-| `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
+| `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |
 | `src/geyser/Geyser.cpp` | 15/16 | 79.2 % |
 | `src/hud/Hud.cpp` | 58/61 | 86.2 % |
@@ -252,7 +252,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 9/9 | 100.0 % |
 | `src/snow/Snow.cpp` | 14/14 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 19/71 | 14.9 % |
+| `src/sound/SoundEngine.cpp` | 21/71 | 15.7 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 9/9 | 100.0 % |

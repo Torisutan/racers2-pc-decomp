@@ -367,8 +367,8 @@ cHUDManager::~cHUDManager()   // 30.11.2026: real dtor (see ~cHUD)
 
 #include "Textures.h"   // cMatPropBlock / cMaterialProps -- the 0x4c prop block this builds on the stack
 
-// cGreenHudArrowThing::cGreenHudArrowThing(eObjType, void *)  (PC 0x0042f140)
-cGreenHudArrowThing::cGreenHudArrowThing(eObjType type, void *init)
+// cGreenHudArrowThing::cGreenHudArrowThing(eObjType, sInitGeneralMobile *)  (PC 0x0042f140)
+cGreenHudArrowThing::cGreenHudArrowThing(eObjType type, sInitGeneralMobile *init)
     : cGeneralMobileFadable(type, init), m_material(-1), m_cameraRelative(0)
 {
 }

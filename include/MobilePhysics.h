@@ -267,9 +267,24 @@ struct cMobilePhysics {
     // vtable 0x005315b4 +0x10 = 0x00445990 and cLegoWheel's 0x00531a38 +0x10 = 0x0044c630, both oracle-named
     // CollisionEffectCallBack (PS2 rows). Base = the shared `ret 4` stub.
     virtual void        CollisionEffectCallBack(struct cCollisionInfo *info);   // slot  4  0x00403930 stub `ret 4`
-    virtual Vector     *GetPosition() const;                   // slot  5  0x0042f2b0
+    // Slots 5/7 are HEADER INLINES (16.12.2026): LR2.MAP tags GetPosition__14cMobilePhysicsCFv and
+    // GetQuaternion__14cMobilePhysicsCFv `(func,multidef)`, first emitted in Camera.cpp (the PC COMDATs
+    // 0x0042f2b0/0x0042f2f0 sit in Camera.cpp's range), and the cGeneralMobile ctor 0x004bce10 expands both
+    // in place (`test [esi+0xa4]; lea ebp,[esi+0x10]` / `call 0x004a7040`). The parent branch delegates to
+    // the GetAttached* helper with `this` unchanged (see the note in src/camera/Camera.cpp).
+    virtual Vector     *GetPosition() const                    // slot  5  0x0042f2b0
+    {
+        if (m_parentPhysics == 0)
+            return (Vector *)&m_pos;
+        return GetAttachedPos();
+    }
     virtual Matrix     *GetRotationMat() const;                // slot  6  0x0042f2d0
-    virtual Quaternion *GetQuaternion() const;                 // slot  7  0x0042f2f0
+    virtual Quaternion *GetQuaternion() const                  // slot  7  0x0042f2f0
+    {
+        if (m_parentPhysics == 0)
+            return (Quaternion *)&m_quat;
+        return GetAttachedQ();
+    }
     virtual void        SetPosition(const Vector &p);          // slot  8  0x0042f310
     virtual void        SetOrientation(const Quaternion &q);   // slot  9  0x0042f350
     virtual int         GetpParentPhysics();                   // slot 10  0x00496120
@@ -321,6 +336,9 @@ struct cMobilePhysics {
     // SLOT 18 -- and the inline `{}` is load-bearing: retail inlines this to the single guarded vptr store
     // in ~cGeneralMobile / ~cCamera / ~cTerrain2. Making it declared-only breaks all three (56% -> 87.5%).
     virtual ~cMobilePhysics() {}                            // slot 18  0x00451600  ATTESTED __dt__14cMobilePhysicsFv
+    // PS2 __ct__14cMobilePhysicsFP7cObjectPC18sInitMobilePhysics 0x214320 (Rigid Physics.cpp); PC 0x004a6070,
+    // `ret 8`, called by the cGeneralMobile ctor 0x004bce10 as (this+0x58, this, init+0x34). Declared 16.12.2026.
+    cMobilePhysics(cObject *object, const sInitMobilePhysics *init);   // 0x004a6070
     // slot 19 = ZeroKineticEnergy(). STRONG: named from the rowed exemplar cLegoCar::ZeroKineticEnergy
     // 0x004449a0 sitting in this slot; 0x0042f240 is the BASE that 26 of the 30 classes take, and LR2.MAP
     // attests ZeroKineticEnergy__14cMobilePhysicsFv owned by Camera.cpp.

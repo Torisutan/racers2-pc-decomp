@@ -444,8 +444,8 @@ int cCinematicOperator::UpdateShotObjectPath(float dt)
 int cCinematicOperator::UpdateShotPathObject(float dt)
 {
     UpdateCamTargetPosition(dt);
-    Vector cam;
     int section;
+    Vector cam;
     if (m_shot.camera->HasTrackSpline()) {
         float t = m_shot.camera->GetTrackPosition(m_targetPos) * pathLen;
         pathScaled = t;
@@ -458,10 +458,9 @@ int cCinematicOperator::UpdateShotPathObject(float dt)
         cam = *m_shot.cameraSpline->GetPoint(m_invEndTime * m_timer);
     }
 
-    Vector up(0.0f, 1.0f, 0.0f);
-    m_camera->PointAtThereFromHere(cam, m_aimPoint, up);
+    m_camera->PointAtThereFromHere(cam, m_aimPoint, Vector(0.0f, 1.0f, 0.0f));
 
-    up = m_aimPoint;
+    Vector up = m_aimPoint;
     float dx = up.x - cam.x;
     float dy = up.y - cam.y;
     float dz = up.z - cam.z;
@@ -552,6 +551,19 @@ void cCinematicOperator::DoFirstPersonView()
 
     float fov = m_fov;
     m_camera->m_fov = fov;
+}
+
+// cCinematicOperator::ObjectStaticRayCast(Vector &camPos)  (OG 0x0045da90, 0x5e; PS2 0x0027b9b0)
+//   Is the target visible from the camera? Copy the target's position, cast a ray from camPos to it on the
+//   collision system (slot 3, RayIntersect). No hit -> 0. A hit means the first body struck is not the
+//   target, so the answer is "blocked" (1 when the hit body is another object).
+int cCinematicOperator::ObjectStaticRayCast(Vector &camPos)
+{
+    cCollisionInfo info;
+    Vector pos = *m_shot.target->GetPosition();          // vcall, slot 5 (+0x14)
+    if (pCollisionSystem->RayIntersect(camPos, pos, info))
+        return info.bodyA != m_shot.target;
+    return 0;
 }
 
 // 0x0045d480 (PAL 0x0027b300). Follow the target, then apply the shot's offset in its local axes.

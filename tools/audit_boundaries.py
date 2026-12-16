@@ -132,6 +132,9 @@ def decl_size(code):
     return base
 
 
+FILE_STATIC = set()   # (addr, name) of file-scope `static` definitions in a .cpp (filled by scan_global_claims)
+
+
 def scan_global_claims(files, sizes=None):
     """files: iterable of (relpath, text). -> {addr: {name: [relpath:line, ...]}}
     sizes, if a dict is passed, is filled with {addr: {name: declared byte size or None}}."""
@@ -151,6 +154,8 @@ def scan_global_claims(files, sizes=None):
             if d:
                 n = d.group(1).split('::')[-1]
                 claims[a][n].append('%s:%d' % (rel, i))
+                if rel.endswith('.cpp') and code.lstrip().startswith('static '):
+                    FILE_STATIC.add((a, n))
                 if sizes is not None:
                     z = decl_size(code)
                     sizes.setdefault(a, {})
@@ -190,7 +195,10 @@ def global_findings(claims, items, variables=(), sizes=None):
             out['glob_multiname']['0x%08x' % a] = ', '.join(
                 '%s (%s)' % (n, names[n][0]) for n in sorted(names))
     for n, addrs in by_name.items():
-        if len(addrs) > 1:
+        # A file-scope `static` in a .cpp is compiland-local: LR2.MAP attests same-named locals in different
+        # compilands (Occluded / pRayPos are `(object,local)` in both Terrain Oclusion.cpp and
+        # scPartitionerStatic.cpp), so such a definition never collides with another compiland's name.
+        if len([a for a in addrs if (a, n) not in FILE_STATIC]) > 1:
             out['glob_multiaddr'][n] = ', '.join(
                 '0x%08x (%s)' % (a, claims[a][n][0]) for a in sorted(addrs))
     starts = [x[0] for x in items]

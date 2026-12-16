@@ -26,7 +26,7 @@ struct cController {
     int             state;        // +0x00
     void           *p4;           // +0x04
     void           *p8;           // +0x08
-    void           *dataBuffer;   // +0x0c
+    cControlData   *dataBuffer;   // +0x0c  0x4000 samples (0x10000 B), indexed & 0x3fff (typed 16.12.2026, was void *)
     union {
         cControlData sample;      // +0x10, four-byte inline controller sample
         struct {
@@ -49,7 +49,7 @@ struct cController {
     cControllerMapper *GetMapping(unsigned int index);  // FUN_004b7e30
     void AddNewMapping(const cControllerMapper &m);     // FUN_004b7da0
     int  GetRealDevice();                               // FUN_004b7dd0
-    void SetDataRange(const int *val, unsigned lo, unsigned hi); // FUN_004b7f20 [inferred]
+    void AddNewData(cControlData &data, unsigned lo, unsigned hi); // 0x004b7f20 (LR2.MAP AddNewData__11cControllerFR12cControlDataUiUi; was the invented SetDataRange)
     char *GetData(unsigned index);                      // FUN_004b7e40 [inferred]
     char *GetLastUsedData();                                // FUN_004b7eb0 [inferred]
     void SetIds(void *owner, void *mode, int unused);   // FUN_004b7d80 [inferred] (3rd arg ignored)

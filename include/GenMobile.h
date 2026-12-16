@@ -39,6 +39,7 @@ void operator delete(void *p);                        // 0x004a41b0
 //
 // The non-virtual method views are RETAINED deliberately: subclass code chains these bodies with a direct
 // `mov ecx,this; call`, never a vcall, so they must stay callable by name.
+#include "InitGeneralMobile.h"   // sInitGeneralMobile -- the ctors' PS2-attested parameter
 struct cGeneralMobile : cObject, cMobilePhysics {
     // DECLARED-ONLY ON PURPOSE. Both bases declare a virtual destructor, so without this one the two are
     // ambiguous in every derived class. More importantly it is what makes a derived destructor tail-jump:
@@ -53,7 +54,8 @@ struct cGeneralMobile : cObject, cMobilePhysics {
     // **THIS SUPPRESSES cGeneralMobile's IMPLICIT DEFAULT CTOR IN EVERY DEPENDENT TU** -- that is the
     // known cost of the change and why its whole closure is re-gated. Any derived ctor must now carry
     // an explicit mem-initializer.
-    cGeneralMobile(eObjType type, void *init);        // 0x004bce10 (declared-only; masked reloc)
+    // 16.12.2026: the parameter is the PS2-attested sInitGeneralMobile* (was `void *`); body in GenMobile.cpp.
+    cGeneralMobile(eObjType type, sInitGeneralMobile *init);   // 0x004bce10 (PS2 0x003035b0)
     virtual ~cGeneralMobile();                        // ??1 body, declared-only (masked reloc). Slot 0 of this class's PRIMARY vtable 0x005362b4 holds the ??_G 0x00473b10 (ScalarDeletingDtor, declared below), which calls this body; the ??1 address is not a table entry (it occurs nowhere in backed .rdata/.data).
     void  InitialiseObject();                         // 0x004bced0  init render-obj + physics + cObject base (slot 4)
     int   UpdatePhysics();                            // 0x004bcf10  forward to the physics sub-object (@+0x58)
@@ -90,7 +92,7 @@ struct cGeneralMobile : cObject, cMobilePhysics {
 struct cGeneralMobileFadable : cGeneralMobile {
     // 0x0043f8d0 is the copy the linker kept from Lego Car Bricks.cpp: cCar, cSkeleton, cWheel and cLegoCarBrick
     // call it, cGreenHudArrowThing's ctor 0x0042f140 has it inline.
-    cGeneralMobileFadable(eObjType type, void *init)
+    cGeneralMobileFadable(eObjType type, sInitGeneralMobile *init)   // param typed 16.12.2026 (was void *)
         : cGeneralMobile(type, init), m_fadeAmount(0.0f), m_stealth(1), m_fadeCamera(0) {}
     virtual void Render();               // slot 12 = Render 0x004bcf60 (declared-only)
     virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)

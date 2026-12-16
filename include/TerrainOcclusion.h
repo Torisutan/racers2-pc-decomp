@@ -60,6 +60,10 @@ struct cOcclusionDeterminer {
     // Point the determiner at the camera being made current. Named by the PS2 twin of cCamera::Use
     // (SetViewpoint__20cOcclusionDeterminerFR7cCamera); thiscall, one pushed arg. [declared-only]
     void SetViewpoint(struct cCamera &cam);   // 0x004d3a60
+    // PS2 CompareGridToFrustum__20cOcclusionDeterminerFP18cOcclusionGridInfo: returns 0 / 4 / 8 (inside /
+    // outside / straddling), which CreateViewingFrustumInformation stores at grid+0x1c and recurses on 8.
+    int  CompareGridToFrustum(cOcclusionGridInfo *grid);                 // 0x004d4520
+    void CreateViewingFrustumInformation(int level, int x, int z);       // 0x004d48e0 (PS2 ...Fiii; names [inferred])
     // Returns how cell (gx, gz) looks from cell (viewX, viewZ): an eOcclusionState.
     int  CreateStaticInformation2(struct cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ); // 0x004d5310
     void GetPolygons(struct cTerrain2 &terrain, int gx, int gz, int &count);  // 0x004d54f0

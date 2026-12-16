@@ -275,6 +275,13 @@ typedef char _chk_cGameManager_size[(sizeof(cGameManager) == 0x9be0) ? 1 : -1]; 
 // Metric-neutral: same type and linkage, so identical mangling.
 extern cGameManager gTheGameManager;   // 0x005543f8  [OBJECT, not a pointer]
 
+// The language string files (LR2.MAP `(object,global) found in Game Control.cpp`, both): the root directory
+// and the nine 3-letter extensions cSecondaryManager::LoadLanguageStrings 0x0042a550 walks (`edi` +4 per
+// language up to 0x0053e3e8 = the array's end).
+struct sDirectoryName;
+extern sDirectoryName LocalisationFileRootName;    // 0x0055dfe0
+extern char LocalisationFileExtensions[9][4];      // 0x0053e3c4 (PS2 0x37d9e0, 36 B)
+
 // String literals this compiland names objects/layers with (.rdata; names [inferred]).
 extern char s_hudManagerName[];   // 0x0053e7c8 "HUD Manager"
 extern char s_foyerLayer[];       // 0x0053e7d4 "Foyer"

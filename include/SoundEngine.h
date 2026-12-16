@@ -7,6 +7,7 @@
 #include <windows.h>
 
 #include "SoundEffect.h"      // cSoundEffect
+#include "String24.h"         // cPS2SoundEffect's two name members
 #include "SoundInterface.h"
 
 struct IDirectSound8;
@@ -63,10 +64,19 @@ typedef char StreamingMusicSizeCheck[(sizeof(cStreamingMusic) == 0xb0) ? 1 : -1]
 
 // The three pools below. Only their sizes and destructors are known so far; the first class is PS2-attested, the
 // names of the other two are [inferred].
+// The ctor (PS2 __ct__15cPS2SoundEffectFv, Sound Engine.cpp) constructs two String24 members; on PC they sit at
+// +0x4c/+0x64 (0x004b0340 `lea ecx,[esi+0x4c]` / `[esi+0x64]` -> String24::String24 0x004a2170), and the PC
+// body then calls the defaulting method 0x004b03b0, which re-assigns both from a String24 temporary.
 struct cPS2SoundEffect : cSoundEffect {
+    cPS2SoundEffect();               // 0x004b0340
     virtual ~cPS2SoundEffect();      // 0x004b04c0
-    char _unmodelled04[0xd8 - 0x04];
+    void Reset();                    // 0x004b03b0 [inferred name] defaults every field (PC-only body)
+    char     _unmodelled04[0x4c - 0x04];
+    String24 m_name4c;               // +0x4c [inferred name; the PS2 ctor's first String24]
+    String24 m_name64;               // +0x64 [inferred name; the PS2 ctor's second String24]
+    char     _unmodelled7c[0xd8 - 0x7c];
 };
+typedef char cPS2SoundEffect_size[(sizeof(cPS2SoundEffect) == 0xd8) ? 1 : -1];
 
 struct cSoundSample {
     ~cSoundSample();                 // 0x004b0a80

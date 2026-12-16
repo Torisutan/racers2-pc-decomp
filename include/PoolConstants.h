@@ -208,4 +208,12 @@ extern float g_pt02_52f418;   // 0x0052f418 (= 0.02f)
 
 extern float g_10_533bd0;   // 0x00533bd0 (= 10.0f); not in PoolConstants.h, and the OG pushes its VALUE
 
+// Added 16.12.2026 (lead pass over header-blocked rows; values read from the exe):
+extern float g_pt16_531c38;      // 0x00531c38 (= 0.16f)          cLegoMiniFig::ModeCarBuilder 0x004504a0
+extern float g_1over180_530c58;  // 0x00530c58 (= 1/180)          cWalkerSkeleton::SteerWalkerSkeletonByAngle 0x00452a80
+extern float g_8_530478;         // 0x00530478 (= 8.0f)           cTerrain2::SetupDynamicMipDists 0x004cb530
+extern float g_68_5367fc;        // 0x005367fc (= 68.0f)          cTerrain2::SetupDynamicMipDists 0x004cb530
+extern float g_2_5342b8;         // 0x005342b8 (= 2.0f; PS2 literal) cNetworkControl::CheckDataIsPresent 0x004949a0
+extern float g_1em5_52f2f8;      // 0x0052f2f8 (= 1e-5f)          cTerrain2::RayOccluded 0x004d6160
+
 #endif // LR2_POOLCONSTANTS_H

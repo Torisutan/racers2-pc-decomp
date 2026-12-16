@@ -14,13 +14,14 @@ struct cEffectWind {
     int   field18;   // +0x18
     int   field1c;   // +0x1c
     int   field20;   // +0x20
-    char  pad24[0x30 - 0x24];
+    float gust[3];   // +0x24, +0x28, +0x2c  [inferred name]: GetGust output vector
     float gustScale; // +0x30  (5.0f)
     float gustBias;  // +0x34  (0.5f)
     int   field38;   // +0x38
     // size 0x3c
 
     cEffectWind();   // 0x0047b230 (PS2 __ct__11cEffectWind)
+    void GetGust(float amount);   // 0x0047b400 (thiscall, ret 4; PS2 GetGust__11cEffectWindFf 0x2cff90)
     void Update();   // 0x0047b260 (thiscall)
 };
 

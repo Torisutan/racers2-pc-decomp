@@ -232,7 +232,9 @@ void cBonusPickup::InitialiseObject()
         // 0x004bce10 = cGeneralMobile(eObjType, sInitGeneralMobile*) (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile);
         // the old "0x004cce10" stand-in address was a typo (that is mid-function). The argument is
         // &myGenMobInit (0x005780e0), the object's base.
-        m_spawn = new cGeneralMobile(8, &myGenMobInit);
+        // TODO(myGenMobInit-real-type): the cast bridges the partial sMyGenMobInit view above to the
+        // ctor's PS2-attested sInitGeneralMobile* (typed 16.12.2026); retires with that view.
+        m_spawn = new cGeneralMobile(8, (sInitGeneralMobile *)&myGenMobInit);
 
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 

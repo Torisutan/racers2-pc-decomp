@@ -43,7 +43,7 @@ cController::cController(int dev)
     isNull = (dev == 0);
     f178 = 0;
     if (dev != 0) {
-        dataBuffer = cMemorySystem::GetMemorySys()->GetMemoryHigh(0x10000, (char *)"Controller Data");
+        dataBuffer = (cControlData *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x10000, (char *)"Controller Data");
     }
 }
 
@@ -286,7 +286,7 @@ char *cController::GetData(unsigned index)
         static sNullControlData nullData;
         return (char *)&nullData;
     }
-    return (char *)((int *)dataBuffer + (index & 0x3fff));
+    return (char *)&dataBuffer[index & 0x3fff];
 }
 
 // SetIds(owner, mode, unused)  (OG FUN_004b7d80, 0x004b7d80, 0x11 bytes; [inferred])
@@ -313,13 +313,14 @@ char *cController::GetLastUsedData()
     return GetData((unsigned)mapMax);
 }
 
-// SetDataRange(val, lo, hi)  (OG FUN_004b7f20, 0x004b7f20, 0x3e bytes; [inferred] - inlined on PS2)
-// Store *val into the captured-data buffer for every index in [lo,hi] (wrapped to 14 bits). If the
-// range ran past the 0x3fff wrap boundary, invalidate the controller (state=0).
-void cController::SetDataRange(const int *val, unsigned lo, unsigned hi)
+// cController::AddNewData(cControlData&, unsigned, unsigned)  (OG 0x004b7f20, 0x3e bytes; LR2.MAP
+// AddNewData__11cControllerFR12cControlDataUiUi, Control Generic.cpp -- renamed 16.12.2026 from the invented
+// SetDataRange). Store the sample into the captured-data buffer for every frame in [lo,hi] (wrapped to 14
+// bits). If the range ran past the 0x3fff wrap boundary, invalidate the controller (state=0).
+void cController::AddNewData(cControlData &data, unsigned lo, unsigned hi)
 {
     for (; lo <= hi; ++lo) {
-        ((int *)dataBuffer)[lo & 0x3fff] = *val;
+        dataBuffer[lo & 0x3fff] = data;
     }
     if (hi >= 0x4000) {
         state = 0;

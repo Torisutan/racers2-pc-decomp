@@ -63,6 +63,14 @@ cPS2SoundInterface::~cPS2SoundInterface()
     cMemorySystem::GetMemorySys()->engineShutdown = 0;
 }
 
+// cPS2SoundEffect::cPS2SoundEffect()  (PC 0x004b0340; PS2 __ct__15cPS2SoundEffectFv). The base vptr, the two
+// String24 members and the own vptr are compiler-generated (this also emits cSoundEffect's ??_G 0x004b0370);
+// where the PS2 body zeroes three fields, the PC body hands everything to its defaulting method.
+cPS2SoundEffect::cPS2SoundEffect()
+{
+    Reset();
+}
+
 // Stop the CD track and the streamed file. (OG 0x004eec30)
 void cPS2SoundInterface::StopMusic()
 {

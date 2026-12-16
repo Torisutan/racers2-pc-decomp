@@ -295,7 +295,7 @@ struct cHUDManager : cObject {
 // Base: the ctor 0x0042f140 sets cGeneralMobileFadable's three fields, and slot 0 of its vtable 0x00530830 is that
 // class's deleting destructor 0x0042f3a0.
 struct cGreenHudArrowThing : cGeneralMobileFadable {
-    cGreenHudArrowThing(eObjType type, void *init);   // 0x0042f140
+    cGreenHudArrowThing(eObjType type, sInitGeneralMobile *init);   // 0x0042f140 (param typed 16.12.2026, was void *)
 
     int  m_material;             // +0x18c  renderer material handle (InitialiseObject loads, ShutDownObject frees)
     int  m_cameraRelative;       // +0x190  [inferred] Render 0x004332d0: 1 = draw at an offset from the camera

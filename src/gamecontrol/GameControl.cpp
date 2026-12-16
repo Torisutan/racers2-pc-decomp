@@ -42,6 +42,10 @@ cGameManager gTheGameManager(&GameManagerInit);   // 0x005543f8  (LR2.MAP .bss 0
 // Path of the language string files.
 #include "FileName.h"   // sDirectoryName
 sDirectoryName LocalisationFileRootName("Game Data\\Text\\Lego Strings");   // 0x0055dfe0
+// Values read from the PC image (16.12.2026).
+char LocalisationFileExtensions[9][4] = {   // 0x0053e3c4
+    "dan", "dut", "bri", "ame", "fre", "ger", "ita", "spa", "swe"
+};
 
 // gpGameData / gpRaceData -- the two session-window pointers. BOTH are ORACLE-ATTESTED by name and owner:
 // LR2.MAP `003A16E4 4 .sdata gpGameData (Game Control.cpp)` and `003A16E8 4 .sdata gpRaceData

@@ -117,23 +117,13 @@ int cMobilePhysics::IsMobile(int checkMobileFlag) const
 // the jump, so the callee receives `this`, not the parent. Each of the five delegates to its own
 // GetAttached*/SetAttached* helper. Reading the +0xa4 field ONCE (just for the test) is what emits the
 // OG's `mov eax,[ecx+0A4h]; test eax,eax`.
-Vector *cMobilePhysics::GetPosition() const
-{
-    if (m_parentPhysics == 0)
-        return (Vector *)&m_pos;
-    return GetAttachedPos();
-}
+// GetPosition (0x0042f2b0) and GetQuaternion (0x0042f2f0) are header inlines in include/MobilePhysics.h
+// (LR2.MAP multidef); this TU emits their COMDATs through the cMobilePhysics vtable.
 Matrix *cMobilePhysics::GetRotationMat() const
 {
     if (m_parentPhysics == 0)
         return (Matrix *)&m_rotMat;
     return GetAttachedMat();
-}
-Quaternion *cMobilePhysics::GetQuaternion() const
-{
-    if (m_parentPhysics == 0)
-        return (Quaternion *)&m_quat;
-    return GetAttachedQ();
 }
 // Struct assignments, NOT copy loops: the OG emits inline `movs` runs (3 dwords for the Vector, 4 for
 // the Quaternion), which is what a whole-struct assign compiles to.

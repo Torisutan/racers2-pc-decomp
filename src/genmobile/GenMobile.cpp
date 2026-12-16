@@ -2,6 +2,7 @@
 // See include/GenMobile.h for layout/anchors. Backend: base.
 
 #include "GenMobile.h"
+#include "InitGeneralMobile.h"
 #include "MathsConstants.h"
 
 // gTheReplayChecker (PC 0x0067a090; LR2.MAP GenMobile.cpp .bss, 0x138) -- the file-scope replay checker. Its
@@ -21,6 +22,20 @@ cGeneralMobileReplayChecker::cGeneralMobileReplayChecker()
 // out-of-line `ret` folds with every other empty member (0x00479030).
 cGeneralMobileReplayChecker::~cGeneralMobileReplayChecker()
 {
+}
+
+// cGeneralMobile::cGeneralMobile(eObjType, sInitGeneralMobile*)  (OG 0x004bce10, 0x8c; PS2 0x003035b0)
+// cObject gets the whole record and the physics subobject (the `this ? this+0x58 : 0` conversion), the
+// cMobilePhysics base gets init+0x34; then the model is created at the body's own position/orientation.
+// The PS2 twin dispatches GetPosition/GetQuaternion through the +0x58 vtable; the PC inlines both header
+// accessors (`test [esi+0xa4]` twice), arguments evaluated right to left (quaternion first).
+// TODO(rebase-cMobilePhysics-on-cAtomPhysics): the dev source passes plain `this` -- retail is
+// `cMobilePhysics : cAtomPhysics` (MobilePhysics.h TODO). Until that rebase the second cast step stands in for
+// the implicit base conversion; the null-guarded +0x58 adjust comes from the real (cMobilePhysics *) step.
+cGeneralMobile::cGeneralMobile(eObjType type, sInitGeneralMobile *init)
+    : cObject(type, init, (cAtomPhysics *)(cMobilePhysics *)this), cMobilePhysics(this, &init->mobilePhysics)
+{
+    CreateRenderObject(init->modelFile, GetPosition(), GetQuaternion(), init->renderFlag);
 }
 
 // cGeneralMobile::~cGeneralMobile()  (OG 0x004bcea0, 0x30 bytes) — MI base dtor. Install cGeneralMobile's

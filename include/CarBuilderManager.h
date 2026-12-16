@@ -157,6 +157,7 @@ public:
     void    ReturnLights();                 // 0x00469a30 — return the 3 directional lights + 1 ambient light
     void    ReturnCameras();                // 0x00469c10 — return the 2 checked-out 3D cameras
     int     GetChassisIndexFromChassisName(char *name);  // 0x0046a200 — index of `name` in the chassis table
+    void    GetDriverPos(Vector &pos);                   // 0x0046a100 (PS2 GetDriverPos__18cCarBuilderManagerFR6Vector, `ret 4`)
 };
 typedef char _chk_cCarBuilderManager_menu[(offsetof(cCarBuilderManager, m_menu) == 0x490) ? 1 : -1];
 typedef char _chk_cCarBuilderManager_cam[(offsetof(cCarBuilderManager, m_cameraSlot) == 0x27a0) ? 1 : -1];

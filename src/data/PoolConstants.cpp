@@ -204,3 +204,11 @@ float g_mpt01_531940 = -0.009999999776482582f;   // 0x00531940  (bits 0xbc23d70a
 float g_pt66666_531944 = 0.6666600108146667f;   // 0x00531944  (bits 0x3f2aaa3b)
 float g_32_531948 = 32.0f;   // 0x00531948  (bits 0x42000000)
 float g_24_53194c = 24.0f;   // 0x0053194c  (bits 0x41c00000)
+
+// Added 16.12.2026 (see PoolConstants.h):
+float g_pt16_531c38 = 0.1599999964237213f;      // 0x00531c38  (bits 0x3e23d70a)
+float g_1over180_530c58 = 0.0055555556900799274f; // 0x00530c58  (bits 0x3bb60b61)
+float g_8_530478 = 8.0f;                         // 0x00530478  (bits 0x41000000)
+float g_68_5367fc = 68.0f;                       // 0x005367fc  (bits 0x42880000)
+float g_2_5342b8 = 2.0f;                         // 0x005342b8  (bits 0x40000000)
+float g_1em5_52f2f8 = 9.999999747378752e-06f;    // 0x0052f2f8  (bits 0x3727c5ac)
