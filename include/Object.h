@@ -36,11 +36,8 @@
 struct eObjType {
     int id;
     eObjType(int category);          // FUN_00401410 (extern): id = category << 8
-    // EXPERIMENT (20d): a DECLARED-ONLY copy ctor makes eObjType non-trivially-copyable, which in 20c was
-    // exactly what made MSVC construct a small by-value class argument IN the outgoing slot (`mov ecx,esp`
-    // + ctor call) instead of building it elsewhere and pushing the loaded dword. That is the shape the
-    // eObjType-byval ctor floor family describes. Adds no data and no virtual, so it cannot move layout.
-    eObjType(const eObjType &other);
+    // No copy ctor. Callers pass the plain category (`cObject(9, init, 0)`): MSVC then builds the tag in the
+    // outgoing argument slot. A ctor that hands its own tag on pushes the dword (0x0043f8d0, 0x0042f140).
 };
 
 #include "InitCObject.h"   // sInitCObject (moved to its own header 27.11.2026; text unchanged)

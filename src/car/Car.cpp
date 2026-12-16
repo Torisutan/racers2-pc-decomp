@@ -142,7 +142,7 @@ int cCar::GetCameraMode()
 // Primary vtable 0x005366d0 @+0, secondary 0x00536680 @+0x58. auto_inline(off) keeps /O2 from folding it.
 #pragma auto_inline(off)
 cCar::cCar(sInitCar *init)
-    : cGeneralMobileFadable(eObjType(9), init)
+    : cGeneralMobileFadable(9, init)
 {
 }
 #pragma auto_inline(on)

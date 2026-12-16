@@ -34,7 +34,7 @@ sInitLegoWeapon DefaultLegoWeaponInit = sInitGeneralMobile(   // 0x005730b0
 
 // cLegoWeapon::cLegoWeapon(sInitLegoWeapon*)  (OG 0x004813c0, 0x36 bytes; PS2 __ct__11cLegoWeaponFP15sInitLegoWeapon)
 // -- a class 0xb general mobile that starts idle.
-cLegoWeapon::cLegoWeapon(sInitLegoWeapon *init) : cGeneralMobile(eObjType(0xb), init), state(0)
+cLegoWeapon::cLegoWeapon(sInitLegoWeapon *init) : cGeneralMobile(0xb, init), state(0)
 {
 }
 

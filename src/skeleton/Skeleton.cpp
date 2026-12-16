@@ -174,7 +174,7 @@ int cSkeleton::UpdateObject(float dt)
 // It is reconstructed anyway because DEFINING it is what makes MSVC emit cSkeleton's vtable, and that
 // vtable is what emits the two byte-matched `@88@` thunks 0x00493420 / 0x00493430.
 cSkeleton::cSkeleton(sInitSkeleton &init)
-    : cGeneralMobileFadable(eObjType(9), &init), m_animMaster(0), m_skeletonFile(init.skeletonFile)
+    : cGeneralMobileFadable(9, &init), m_animMaster(0), m_skeletonFile(init.skeletonFile)
 {
     m_skelFlags = 0;
     // OG order: m_animMaster store, `rep movsd` copy (ecx = 0x20), m_skelFlags store, then both vptrs --

@@ -48,7 +48,7 @@ void cDetachedBricksManager::RemoveBrick(cLegoCarBrick *brick)
 
 // cCarBrickManager::cCarBrickManager(sInitCarBrickManager*)  (OG 0x0043eb40, 0x43 bytes; PS2 0x00292300)
 cCarBrickManager::cCarBrickManager(sInitCarBrickManager *init)
-    : cObject(eObjType(10), init, 0), m_car(init->car), m_brickSource(init->brickSource), _unk68(0), _unk6c(0)
+    : cObject(10, init, 0), m_car(init->car), m_brickSource(init->brickSource), _unk68(0), _unk6c(0)
 {
 }
 
@@ -202,7 +202,7 @@ void cLegoCarBrick::ClearOverrides()
 // its secondary vtable 0x005314bc is cGeneralMobileFadable's thunk 0x00493440); this ctor is what emits its
 // vtables 0x0053150c / 0x005314bc and the slot-11/12 `@88@` thunks 0x004405f0 / 0x00440600.
 cLegoCarBrick::cLegoCarBrick(sInitLegoCarBrick &init)
-    : cGeneralMobileFadable(eObjType(0xb), &init),
+    : cGeneralMobileFadable(0xb, &init),
       m_manager(init.manager), m_placement(init.placement), m_pendingMask(0), _unk1bc(0)
 {
 }
@@ -477,10 +477,6 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 }
 
 // ---------------------------------------------------------------------------------------------------
-// cGeneralMobileFadable::cGeneralMobileFadable(eObjType, void*)  (OG 0x0043f8d0) -- DEFINED further down
-// (after cRenderObject::UpdateForcedMaterialFlag). Both old blockers are gone: the cGeneralMobile ctor is
-// declared (tick 44a) and the vptr order is fixed by a mem-initialiser list (08.12.2026).
-
 // cLegoCarBrick::PreparePhysics()  (OG 0x0043ffc0, 0x11 bytes; PS2 PreparePhysics__13cLegoCarBrickFv
 // 0x00294030) -- DISCOVERED 2026-08-07 by auditing this TU's rows BY ADDRESS: it occupies slot 9 of
 // cLegoCarBrick's primary vtable 0x0053150c (anchored by slot 20 = GetObjectSize 0x0043f910, verified to
@@ -613,21 +609,3 @@ void cRenderObject::UpdateForcedMaterialFlag()
 }
 
 
-// cGeneralMobileFadable::cGeneralMobileFadable(eObjType, void*)  (OG 0x0043f8d0, 0x3f bytes)
-// UNBLOCKED 2026-08-27 (tick 44a) by the user-approved cGeneralMobile ctor in include/GenMobile.h.
-// The body was fully mapped from the bytes in tick 18a and only ever blocked by VC6 C2512:
-//   mov eax,[esp+8] / push esi / mov esi,ecx / push eax / mov ecx,[esp+0ch] / push ecx / mov ecx,esi
-//   / call 0x004bce10   <- the base ctor, receiving (type, init) PASSED THROUGH, not rebuilt
-//   then +0x184 = 1, and a shared `xor eax,eax` feeding +0x180 = 0 and +0x188 = 0;
-//   the two vptrs 0x005308d0 (+0x00) and 0x00530880 (+0x58); `mov eax,esi` returns this.
-// The eObjType is FORWARDED to the base (`mov ecx,[esp+0ch] / push ecx`: a plain dword push). MEASURED
-// 08.12.2026: that push needs a TRIVIALLY copyable eObjType -- with Object.h's declared copy ctor (inline
-// or not) VC6 calls it (`lea edx / mov ecx,esp / push edx / call`); removing it makes this body byte-
-// identical but regresses 14 banked ctors that build `eObjType(K)` in the outgoing slot (cCar, cSkeleton,
-// cHUD, cBonusPickup, ...). One header cannot give both OG shapes: journal item explosion-objtype-copy.
-// 08.12.2026: real members in a MEM-INITIALISER list -- VC6 then stores the fields before the two vptrs,
-// the OG order (body stores put the vptrs first: the old "vptr-ordering floor").
-cGeneralMobileFadable::cGeneralMobileFadable(eObjType type, void *init)
-    : cGeneralMobile(type, init), m_fadeAmount(0.0f), m_stealth(1), m_fadeCamera(0)
-{
-}

@@ -25,7 +25,7 @@ void cSplineLinker::SetVelocity(float v)
 // no spline or mobile yet, the descriptor's velocity and five tuning fields copied in; then the flag word
 // is built from the descriptor: 4 when it asks to start, plus 2 / 8 for non-zero +0xa0 / +0xa4, plus 0x10.
 cSplineLinker::cSplineLinker(sInitSplineLinker *init)
-    : cObject(eObjType(9), init, 0), m_spline(0), m_mobile(0), velocity(init->velocity),
+    : cObject(9, init, 0), m_spline(0), m_mobile(0), velocity(init->velocity),
       m_fa0(init->fa0), m_fa4(init->fa4), m_fa8(init->fa8), m_fac(init->fac), m_fb0(init->fb0)
 {
     m_state = 0;

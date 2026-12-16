@@ -26,7 +26,7 @@ extern char g_lapsCountFmt5491d0[];   // 0x005491d0
 // default server name, the chat handler, the 8 empty player records, race settings -1 -- and only then the
 // "initialised" flag (stored 0 first by its mem-initializer, then 1 at the very end of the body).
 cNetworkControl::cNetworkControl(sInitNetworkControl *init)
-    : cObject(eObjType(9), init, 0), m_initialised(0), m_netMode(3), m_serverState(0xb), m_clientState(0xd),
+    : cObject(9, init, 0), m_initialised(0), m_netMode(3), m_serverState(0xb), m_clientState(0xd),
       m_serverName("TEST SERVER"), m_timer(0), m_gameMode(-1), m_raceSetting27f4(-1), m_raceSetting27f8(-1),
       m_unk2a84(0)
 {

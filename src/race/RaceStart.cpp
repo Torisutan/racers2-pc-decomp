@@ -38,7 +38,7 @@ cStartLightsManager::~cStartLightsManager()
 
 // cStartOfRace::cStartOfRace(sInitStartOfRace*) (PC 0x00410340, PAL 0x002b4f00)
 cStartOfRace::cStartOfRace(sInitStartOfRace *init)
-    : cObject(eObjType(9), init, 0), m_state(6), m_elapsedTime(0.0f), m_lightsMgr(0)
+    : cObject(9, init, 0), m_state(6), m_elapsedTime(0.0f), m_lightsMgr(0)
 {
 }
 

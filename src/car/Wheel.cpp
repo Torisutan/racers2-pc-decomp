@@ -339,7 +339,7 @@ void *cRegisterWheel::MakeGameObj(int version, void *initData)
 // through placement new, so letting /O2 inline it would destroy that match.
 #pragma auto_inline(off)
 cWheel::cWheel(sInitWheel &init)
-    : cGeneralMobileFadable(eObjType(9), &init), m_steerScale(init.steerScale),
+    : cGeneralMobileFadable(9, &init), m_steerScale(init.steerScale),
       m_brakeTorqueScale(init.brakeTorqueScale), m_engineTorqueScale(init.engineTorqueScale),
       m_suspensionAxis(init.suspensionAxis), m_axleAxis(init.axleAxis), m_radius(init.radius),
       m_springRate(-init.springRate), m_springDamping(-init.springDamping), m_restLength(init.restLength),

@@ -21,7 +21,7 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 // then the compiler stores this class's vptr (0x00532c88). The sub-effect pointers are left for
 // InitialiseObject. 2026-12-09 Shank-Mods/port1 (shape matches Shank-Mods/racers2, reference only).
 cEffectsManager::cEffectsManager(sInitEffectsManager *init)
-    : cObject(eObjType(9), (sInitCObject *)init, 0)
+    : cObject(9, (sInitCObject *)init, 0)
 {
 }
 

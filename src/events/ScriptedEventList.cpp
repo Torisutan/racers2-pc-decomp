@@ -426,7 +426,7 @@ static sInitCObject init(10, String24("NoName"), String24(""));
 // and the file-static init block; idle state, no actors/sounds/events, skip + fade-on-end enabled, the yes/no
 // scratch cleared, the script's file name copied in, the list named "noname".
 cEventList::cEventList(sFileName &name)
-    : cObject(eObjType(7), &init, 0), m_state(0), m_triggerIndex(0), m_numActors(0), m_numSounds(0),
+    : cObject(7, &init, 0), m_state(0), m_triggerIndex(0), m_numActors(0), m_numSounds(0),
       eventCount(0), m_endTime(0), m_skipEnabled(1), m_fadeOnEnd(1), m_cutScene(0), m_restoreRacer(0),
       m_restoreCamera(0), scriptName(name), m_name("noname"), m_continuationScript(0), m_jumpPoint(0)
 {

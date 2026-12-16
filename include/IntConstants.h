@@ -16,7 +16,6 @@ extern int g_frameStarted;   // 0x005499c0
 extern int g_reverbValue;   // 0x0054225c
 extern int g_scrollIconPropsCount;   // 0x005448c4
 extern int g_soundAtexitOnce;   // 0x00549f50
-extern int DAT_00561700;   // 0x00561700  (zero at load; SetColour target in Menu.cpp)
 // g_cdCheckDone: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_INTCONSTANTS_H

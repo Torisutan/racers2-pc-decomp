@@ -21,7 +21,7 @@ cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);  /
 
 // 0x004bb9f0 (PAL 0x00264280). Course IDs are one-based; RegisterCheckPoint uses the supplied ID.
 cCheckPoint::cCheckPoint(sInitCheckPoint &init)
-    : cGeneralStatic(eObjType(9), &init), m_id(init.id), m_linePos(init.linePos),
+    : cGeneralStatic(9, &init), m_id(init.id), m_linePos(init.linePos),
       m_polygon(init.polygon), m_radius(init.radius), m_savedModel(0), m_savedModel2(0)
 {
     for (int i = 3; i >= 0; --i)
@@ -46,7 +46,7 @@ void *cRegisterCheckPoint::MakeGameObj(int version, void *initData)
 
 // 0x004bbf60 (PAL 0x00264850). The eight record constructors are compiler-generated.
 cCheckPointSupervisor::cCheckPointSupervisor(sInitCheckPointSupervisor &init)
-    : cObject(eObjType(9), &init, 0), m_lapTimers(0), m_systemReset(1),
+    : cObject(9, &init, 0), m_lapTimers(0), m_systemReset(1),
       m_numLaps(1), m_wrapLaps(0), m_numCheckPoints(init.numCheckPoints),
       m_lapCheckPoint(init.lapCheckPoint), m_numObjects(0), m_numRacers(0),
       m_numFinished(0), _unk364(0)

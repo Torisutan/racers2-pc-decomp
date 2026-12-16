@@ -27,7 +27,7 @@ static sInitGeneralMobile MyInitSpinBrickGM = sInitGeneralMobile(   // 0x0057592
     "game data\\common\\models\\pickups\\yellow_brick.md2");
 
 // cWeaponPickup::cWeaponPickup(sInitWeaponPickup*)  (OG 0x00489220, 0x2c bytes)
-cWeaponPickup::cWeaponPickup(sInitWeaponPickup *init) : cGeneralStatic(eObjType(9), init)
+cWeaponPickup::cWeaponPickup(sInitWeaponPickup *init) : cGeneralStatic(9, init)
 {
 }
 
@@ -147,7 +147,7 @@ cWeaponPickup::~cWeaponPickup()
 void cWeaponPickup::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        m_spawn = new cGeneralMobile(eObjType(8), &MyInitSpinBrickGM);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
+        m_spawn = new cGeneralMobile(8, &MyInitSpinBrickGM);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 
         cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);

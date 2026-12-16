@@ -29,7 +29,7 @@ extern float g_zero52f2f0;   // 0x0052f2f0  (= 0.0f)
 // time block disarmed (-1.0f). The OG builds the by-value eObjType straight in the outgoing slot
 // (`push ecx / mov ecx,esp / push 9 / call eObjType::eObjType`).
 cPauseMode::cPauseMode(sInitCObject *init)
-    : cObject(eObjType(9), init, 0),
+    : cObject(9, init, 0),
       f58(0), f5c(0), f60(0), f64(0), f68(0), f6c(0), f70(-1.0f), f74(0)
 {
 }

@@ -88,11 +88,10 @@ struct cGeneralMobile : cObject, cMobilePhysics {
 // chain" was right in spirit but imprecise: it is specifically a cGeneralMobile SUBCLASS.
 // Render overrides cObject's virtual slot 12 (body 0x004bcf60 not reconstructed; declared only).
 struct cGeneralMobileFadable : cGeneralMobile {
-    // DECLARED-ONLY base ctor, 0x0043f8d0. ATTESTED as the base-ctor call target of
-    // cSkeleton::cSkeleton 0x004c1ee0 (`e8 d5d9f7ff` -> 0x0043f8d0), and it is `ret 8` = two args:
-    // the by-value eObjType tag plus the init descriptor. Naming it lets derived ctors use a real
-    // mem-initializer instead of a cast-and-call view.
-    cGeneralMobileFadable(eObjType type, void *init);   // 0x0043f8d0
+    // 0x0043f8d0 is the copy the linker kept from Lego Car Bricks.cpp: cCar, cSkeleton, cWheel and cLegoCarBrick
+    // call it, cGreenHudArrowThing's ctor 0x0042f140 has it inline.
+    cGeneralMobileFadable(eObjType type, void *init)
+        : cGeneralMobile(type, init), m_fadeAmount(0.0f), m_stealth(1), m_fadeCamera(0) {}
     virtual void Render();               // slot 12 = Render 0x004bcf60 (declared-only)
     virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)
     // [inferred] The PC 0x0043f8d0 ctor initializes this tail. The PC and PAL car updates

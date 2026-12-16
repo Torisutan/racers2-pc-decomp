@@ -111,7 +111,7 @@ struct sReverbParams { char _pad[0x4c]; int f4c; float f50; float f54; };
 // A real cObject subclass with no own fields (MakeGameObj allocates 0x58). Its inline ctor, inlined into
 // cRegisterReverbInit::MakeGameObj, makes the compiler emit the vtable store (vtable 0x005312a8).
 struct cReverbInit : cObject {
-    cReverbInit(sInitCObject *init) : cObject(eObjType(0xa), init, 0) {}
+    cReverbInit(sInitCObject *init) : cObject(0xa, init, 0) {}
     void ShutDownObject();       // 0x0043dda0 (slot 7) base + restore reverb state + reset the sound reverb
     void InitialiseObject();     // 0x0043dd60 (slot 4) base + push this->0x44 params into the reverb-area manager
 };

@@ -23,7 +23,7 @@ struct sInitSurfaceManager : sInitCObject {       // [inferred type name]
 // at 0x00536d08 implements both and appends GetObjectSize.
 class cSurfaceManagerBase : public cObject {
 public:
-    cSurfaceManagerBase(sInitCObject *init) : cObject(eObjType(9), init, 0)
+    cSurfaceManagerBase(sInitCObject *init) : cObject(9, init, 0)
     {
         pSurfaceManager = this;
     }

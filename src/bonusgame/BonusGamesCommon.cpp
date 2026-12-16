@@ -23,7 +23,7 @@ static const cBGRA TARGET_DOT_COLOUR(255, 255, 255, 255);   // 0x0057849c
 // type tag eObjType(9)==0x900, the sInitCObject blob @0x578218 and a null cAtomPhysics*, then clear field128
 // and install the manager vtable. eObjType(9) is materialised in-place in cObject's first arg slot (9<<8).
 cBonusGameManager::cBonusGameManager()
-    : cObject(eObjType(9), &init, 0)
+    : cObject(9, &init, 0)
     , field128(0)   // 20r: tried in the MEM-INITIALIZER LIST to see whether it precedes the vptr store
 {
 }

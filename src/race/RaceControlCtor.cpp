@@ -2,7 +2,7 @@
 #include "RaceControl.h"
 
 cRaceManager::cRaceManager(sInitRaceManager *init)
-    : cObject(eObjType(9), init, 0)
+    : cObject(9, init, 0)
     , m_state(10)
     , m_elapsedTime(0.0f)
     , m_restartArg(0)

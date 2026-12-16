@@ -403,7 +403,7 @@ void cExplosionManager::Initialise()
             cExplEltSmokingDebris *d = (cExplEltSmokingDebris *)ExplosionElement(l, i);
 
             sprintf(GM.names.name, "Explosion Boulder %d", i);
-            d->renderObj = new cBoulderObject(eObjType(8), (sInitGeneralMobile *)&GM);       // 8 << 8 = 0x800 stored by the ctor
+            d->renderObj = new cBoulderObject(8, (sInitGeneralMobile *)&GM);       // 8 << 8 = 0x800 stored by the ctor
             d->renderObj->InitialiseObject();     // vcall slot 4
             // TODO T5: the bit's name in cGeneralMobile/cObject is NOT established. It is a load/or/
             // store (0x00473835-0x00473840), not `or [mem],imm`, so write it that way.

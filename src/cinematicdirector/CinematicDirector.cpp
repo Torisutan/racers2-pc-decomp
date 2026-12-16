@@ -17,7 +17,7 @@ static sInitCObject init(10, String24("NoName"), String24(""));
 // cCinematicDirector::cCinematicDirector()  (OG 0x0045b920, 0x8b; inlined into Instance on PS2) -- cObject
 // base with eObjType(9) and the file-static init block, then allocate the 0xc20 imp block (its implicit
 // ctor builds the 4 viewport operators and 16 shot records) and clear its shot pool and camera count.
-cCinematicDirector::cCinematicDirector() : cObject(eObjType(9), &init, 0)
+cCinematicDirector::cCinematicDirector() : cObject(9, &init, 0)
 {
     m_imp = new cCinematicDirectorImp;
     m_imp->m_shotPool = 0;

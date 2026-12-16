@@ -18,7 +18,7 @@ struct cWorld : cObject {
     // Inline (no ctor symbol in LR2.MAP); every world is eObjType(1) (=> m_objType 0x100). The name is a
     // MEMBER initialiser, so it is copied before the cWorld vptr store -- exactly the OG order
     // (MSVC6 constructs members before installing the class's own vptr).
-    cWorld(sFileName &name) : cObject(eObjType(1), 0, 0), m_fileName(name) {}
+    cWorld(sFileName &name) : cObject(1, 0, 0), m_fileName(name) {}
     virtual ~cWorld();               // PS2 0x00219cb0 (World.cpp) [declared-only: World.cpp not reconstructed]
     virtual void InitialiseObject();         // slot 4 = cWorld::InitialiseObject PC 0x004e63b0 [declared-only]
 

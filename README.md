@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-15 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **21.4 %** of game code bytes `######........................`  
-Byte-identical: **54.4 %** of game functions `################..............`
+Byte-identical: **21.5 %** of game code bytes `######........................`  
+Byte-identical: **54.5 %** of game functions `################..............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 3,923 (54.4 %) | 226,631 (21.4 %) |
+| Byte-identical with the original | 3,930 (54.5 %) | 227,073 (21.5 %) |
 | Reimplemented, accepted near-match | 94 | 22,427 |
-| Written, not yet byte-identical | 628 | 309,557 |
-| Not yet written | 2,570 | 498,011 |
+| Written, not yet byte-identical | 626 | 309,455 |
+| Not yet written | 2,565 | 497,671 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -73,14 +73,14 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/LegoBricks.cpp` | 14/15 | 64.4 % |
 | `src/builder/BuilderCommon.cpp` | 59/72 | 45.6 % |
 | `src/builder/CarDisplay.cpp` | 8/9 | 37.2 % |
-| `src/camera/Camera.cpp` | 29/37 | 31.4 % |
+| `src/camera/Camera.cpp` | 31/39 | 34.5 % |
 | `src/camera/CinematicCamera.cpp` | 8/11 | 28.8 % |
 | `src/camera/CinematicOperator.cpp` | 43/52 | 49.1 % |
 | `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
 | `src/car/LegoCar.cpp` | 53/74 | 20.1 % |
-| `src/car/LegoCarBricks.cpp` | 34/43 | 48.0 % |
+| `src/car/LegoCarBricks.cpp` | 35/43 | 49.9 % |
 | `src/car/LegoWheel.cpp` | 21/25 | 24.1 % |
 | `src/car/Wheel.cpp` | 14/17 | 27.9 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 63/67 | 44.2 % |
@@ -131,7 +131,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptedEventList.cpp` | 34/42 | 58.1 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 22/34 | 21.0 % |
-| `src/explosion/ExplosionManager.cpp` | 25/28 | 36.9 % |
+| `src/explosion/ExplosionManager.cpp` | 26/28 | 38.0 % |
 | `src/file/FileSupport.cpp` | 20/21 | 96.7 % |
 | `src/file/FileSupportGeneric.cpp` | 25/32 | 35.2 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
@@ -151,7 +151,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 17/17 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |
 | `src/geyser/Geyser.cpp` | 15/16 | 79.2 % |
-| `src/hud/Hud.cpp` | 56/60 | 79.4 % |
+| `src/hud/Hud.cpp` | 57/61 | 79.7 % |
 | `src/hud/HudMap.cpp` | 15/17 | 10.8 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
@@ -179,7 +179,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/Maths.cpp` | 9/30 | 10.1 % |
 | `src/mech/StomperMech.cpp` | 13/13 | 100.0 % |
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
-| `src/menu/Menu.cpp` | 61/71 | 16.6 % |
+| `src/menu/Menu.cpp` | 63/73 | 16.7 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 46/50 | 41.8 % |
 | `src/menu_items/MenuItems.cpp` | 45/55 | 50.7 % |

@@ -4,7 +4,7 @@
 
 // 0x00478f30, PAL 0x0035d990
 cSecondaryEffectsManager::cSecondaryEffectsManager(sInitSecondaryEffectsManager *init)
-    : cObject(eObjType(9), init, 0)
+    : cObject(9, init, 0)
 {
 }
 

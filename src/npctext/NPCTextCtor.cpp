@@ -13,7 +13,7 @@
 // so all three precede the vptr store (20r's rule). Init-list order follows DECLARATION order, which
 // here already matches the OG's store order.
 cNPCTextManager::cNPCTextManager(sInitNPCTextManager *init)
-    : cObject(eObjType(9), (sInitCObject *)init, 0)
+    : cObject(9, (sInitCObject *)init, 0)
     , renderer(0)
     , npcType(-1)
     , field6c(0)

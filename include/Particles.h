@@ -87,7 +87,7 @@ typedef char _chk_cParticle_fade[((unsigned)&((cParticle *)0)->m_fade == 0x50 &&
 // its PC twin, the dynamic initializer 0x004bd280, runs cObject::cObject(eObjType(7), 0, 0) on 0x0067a318,
 // zeroes +0x58 and +0x9c, then stores the vptr 0x0053632c -- i.e. the default ctor below.
 struct cParticleManager : cObject {
-    cParticleManager() : cObject(eObjType(7), 0, 0), rendererCount(0), poolBase(0) {}
+    cParticleManager() : cObject(7, 0, 0), rendererCount(0), poolBase(0) {}
 
     int              rendererCount;  // +0x58
     cEffectRenderer *renderers[16];  // +0x5c .. +0x9c

@@ -7,7 +7,7 @@
 
 // 0x0046ebc0. The PAL factory inlines this constructor.
 cSunFlare::cSunFlare(sInitSun *init)
-    : cObject(eObjType(13), init, 0)
+    : cObject(13, init, 0)
 {
     m_orientation = init->m_orientation;
 }

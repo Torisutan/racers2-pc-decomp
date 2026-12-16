@@ -42,7 +42,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // mov [esi+0x84],ecx; mov [esi+0x88],0; mov [esi],0x5374a8` — every field store precedes the vptr
 // store, which is the init-list position (20r's rule; 20t was the second confirmation).
 cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
-    : cObject(eObjType(9), init, 0),
+    : cObject(9, init, 0),
       m_name(DAT_553888),
       m_speed(init->speed),
       m_distance(0),

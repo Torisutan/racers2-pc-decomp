@@ -239,7 +239,7 @@ void cLegoBrickObject::ShutDownObject()
 // init-list member store precedes the vptr store, a body assignment follows it). The store was never
 // missing, only on the wrong side.
 cLegoBrickObject::cLegoBrickObject(sInitLegoBrickObject &init)
-    : cGeneralStatic(eObjType(9), (sInitGeneralStatic *)&init)
+    : cGeneralStatic(9, (sInitGeneralStatic *)&init)
     , m_modelDup(0)
 {
 }

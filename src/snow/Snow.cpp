@@ -111,7 +111,7 @@ cWorldSnow::cWorldSnow(sInitSnow *pInit, cCamera *cam)
 // PC 0x0046e920, PS2 cWorldSnowManager::cWorldSnowManager(sInitSnow *). Keep a copy of the spawn block; the
 // per-camera effects are built later by InitialiseObject.
 cWorldSnowManager::cWorldSnowManager(sInitSnow *pInit)
-    : cObject(eObjType(9), pInit, 0), count(0)
+    : cObject(9, pInit, 0), count(0)
 {
     m_init = *pInit;
 }

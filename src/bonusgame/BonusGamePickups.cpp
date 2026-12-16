@@ -136,7 +136,7 @@ cBonusPickup::~cBonusPickup()
 //
 // `mov eax,esi` before the ret is the constructor returning `this` (the t281 tell), not a value.
 cBonusPickup::cBonusPickup(sInitGeneralMobile *init)
-    : cGeneralMobile(eObjType(0xa), init)
+    : cGeneralMobile(0xa, init)
 {
     state = 0;
     m_spawn = 0;
@@ -239,7 +239,7 @@ void cBonusPickup::InitialiseObject()
         // 0x004bce10 = cGeneralMobile(eObjType, sInitGeneralMobile*) (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile);
         // the old "0x004cce10" stand-in address was a typo (that is mid-function). The argument is
         // &myGenMobInit (0x005780e0), the object's base.
-        m_spawn = new cGeneralMobile(eObjType(8), &myGenMobInit);
+        m_spawn = new cGeneralMobile(8, &myGenMobInit);
 
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 

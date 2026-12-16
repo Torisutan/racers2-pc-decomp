@@ -19,7 +19,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // cThrusterMobile::cThrusterMobile(sInitThrusterMobile&)  (OG 0x00451cd0, 0x68; PS2
 // __ct__15cThrusterMobileFP19sInitThrusterMobile) -- build the mobile base and copy the effect settings.
 cThrusterMobile::cThrusterMobile(sInitThrusterMobile &init)
-    : cGeneralMobile(eObjType(9), &init),
+    : cGeneralMobile(9, &init),
       m_markersPlaced(0),
       m_thrusterFlareColour(init.thrusterFlareColour),
       m_steamColour(init.steamColour),

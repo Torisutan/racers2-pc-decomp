@@ -70,6 +70,11 @@ void cCamera::Use()
 #include "MobilePhysics.h"   // cMobilePhysics spine -- this TU owns the accessor bodies below
 #include "PoolConstants.h"   // g_zero52f2f0, g_one52f2d0
 
+// The physics record every camera starts with.
+static sInitMobilePhysics CamPhysInit(   // 0x00679eb8
+    sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+    1.0f, MatDiag(1.0f, 1.0f, 1.0f));
+
 // --- cCamera accessors -------------------------------------------------------------------------
 // Constants below are READ FROM THE OG, not remembered: GetObjectSize `b8 50 03 00 00` = 0x350,
 // GetCameraMode `b8 03 00 00 00` = 3, GetPoleParams stores 0xc0800000/0x3fc00000 = -4.0f/1.5f, and

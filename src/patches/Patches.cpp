@@ -53,7 +53,7 @@ void *cRegisterPatch::MakeGameObj(int version, void *initData)
 {
     cPatch *obj = (cPatch *)::operator new(0xb4);
     if (obj != 0)
-        return new (obj) cPatch(eObjType(9), (sInitPatch *)initData);
+        return new (obj) cPatch(9, (sInitPatch *)initData);
     return 0;
 }
 

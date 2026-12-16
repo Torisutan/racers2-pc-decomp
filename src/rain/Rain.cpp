@@ -52,7 +52,7 @@ cWorldRain::cWorldRain(sInitRain *pInit, cCamera *cam)
 // PC 0x0046d540, PAL cWorldRainManager::cWorldRainManager(sInitRain *). Keep a copy of the spawn block; the
 // per-camera effects are built later by InitialiseObject.
 cWorldRainManager::cWorldRainManager(sInitRain *pInit)
-    : cObject(eObjType(9), pInit, 0), count(0)
+    : cObject(9, pInit, 0), count(0)
 {
     init = *pInit;
 }

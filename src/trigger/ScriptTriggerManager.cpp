@@ -38,7 +38,7 @@ void cTriggerManager::SetFFEffectEnabled(int enabled)
 
 // cTriggerManager::cTriggerManager()  (OG 0x0047e2f0, 0x3a bytes)
 cTriggerManager::cTriggerManager()
-    : cObject(eObjType(9), &init, 0), m_ffEnabled(0), m_rippleClock(0.0f), m_ripplePhase(0.0f)
+    : cObject(9, &init, 0), m_ffEnabled(0), m_rippleClock(0.0f), m_ripplePhase(0.0f)
 {
 }
 

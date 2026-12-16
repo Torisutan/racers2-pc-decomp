@@ -60,7 +60,7 @@ struct cLayerManagerCtorView : cObject {
 };
 
 cLayerManagerCtorView::cLayerManagerCtorView(sInitLayerManagerView *init)
-    : cObject(eObjType(9), (sInitCObject *)init, 0)
+    : cObject(9, (sInitCObject *)init, 0)
 {
     for (int i = 0; i < 10; i++) {
         blocks.a[i] = init->blocks[i];

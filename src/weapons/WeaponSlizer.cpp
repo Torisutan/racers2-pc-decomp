@@ -158,7 +158,7 @@ static sInitGeneralMobile DefaultSensorInit(   // 0x00576000
     sFileName("game data\\common\\weapons\\slizer disk\\disk sensor.md2"));
 
 // cWeaponSensor::cWeaponSensor()  (OG 0x0048d590, 0x2a bytes; PS2 0x002fd410)
-cWeaponSensor::cWeaponSensor() : cGeneralMobile(eObjType(0xb), &DefaultSensorInit)
+cWeaponSensor::cWeaponSensor() : cGeneralMobile(0xb, &DefaultSensorInit)
 {
 }
 

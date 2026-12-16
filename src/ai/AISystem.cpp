@@ -33,19 +33,19 @@ sDirectoryName gAIControlPointModel679c48(
 
 // cAISection::cAISection(sInitAISection&)  (OG 0x004b5680, 0x4e bytes)
 cAISection::cAISection(sInitAISection &init)
-    : cObject(eObjType(9), &init, 0), m_id(init.id), m_sA0(init.sA0), m_sA2(init.sA2), m_fA4(init.fA4)
+    : cObject(9, &init, 0), m_id(init.id), m_sA0(init.sA0), m_sA2(init.sA2), m_fA4(init.fA4)
 {
 }
 
 // cAIQuad::cAIQuad(sInitAIQuad*)  (OG 0x004b57f0, 0x5a bytes) -- the corners start at the default point
 cAIQuad::cAIQuad(sInitAIQuad *init)
-    : cObject(eObjType(9), init, 0), m_model(0)
+    : cObject(9, init, 0), m_model(0)
 {
 }
 
 // cAISupervisor::cAISupervisor(sInitAISupervisor&)  (OG 0x004b5ff0, 0x54 bytes)
 cAISupervisor::cAISupervisor(sInitAISupervisor &init)
-    : cObject(eObjType(8), &init, 0), m_i58(init.m_i58), m_i45c(init.m_i45c), m_i460(init.m_i460),
+    : cObject(8, &init, 0), m_i58(init.m_i58), m_i45c(init.m_i45c), m_i460(init.m_i460),
       m_i864(init.m_i864), m_i888(0)
 {
 }

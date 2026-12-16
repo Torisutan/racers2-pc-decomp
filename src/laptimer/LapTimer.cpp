@@ -8,7 +8,7 @@
 
 // cLapTimer::cLapTimer(sInitLapTimer*) (PC 0x004c17b0, inlined in PAL 0x00263c70)
 cLapTimer::cLapTimer(sInitLapTimer *init)
-    : cObject(eObjType(9), init, 0), m_held(1), m_lastLap(0.0f), m_unk70(0),
+    : cObject(9, init, 0), m_held(1), m_lastLap(0.0f), m_unk70(0),
       m_maxLaps(init->maxLaps), m_numLaps(0), m_lapTimes(0),
       m_maxBest(init->maxBest), m_numBest(0), m_bestTimes(0)
 {
@@ -41,7 +41,7 @@ cLapTimer::~cLapTimer()
 
 // cLapTimerManager::cLapTimerManager(sInitCObject*) (PC 0x004c1a10, PAL 0x00263bc0)
 cLapTimerManager::cLapTimerManager(sInitCObject *init)
-    : cObject(eObjType(9), init, 0), m_memStore(0), m_memUsed(0)
+    : cObject(9, init, 0), m_memStore(0), m_memUsed(0)
 {
     for (int i = 0; i < 8; ++i)
         m_timers[i] = 0;

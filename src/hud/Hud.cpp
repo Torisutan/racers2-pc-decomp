@@ -92,7 +92,7 @@ void cHUD::SetRecordText()
 
 // 0x0042dfa0, PAL 0x003378c0. Start with an ended HUD and empty widget slots.
 cHUD::cHUD(sInitHUD *init)
-    : cObject(eObjType(9), init, 0), m_mode(7), m_i5c(0), manager(init->manager),
+    : cObject(9, init, 0), m_mode(7), m_i5c(0), manager(init->manager),
       ownerRacer(0), trackedEntity(0), m_i6c(0), m_arrow(0),
       m_unknown1a4(0), m_unknown1a8(0), m_unknown1b8(0), m_unknown1bc(0),
       m_unknown1c8(0), m_unknown1cc(0), m_unknown1d0(-1), m_unknown1e4(0), m_sound(0)
@@ -368,6 +368,12 @@ cHUDManager::~cHUDManager()   // 30.11.2026: real dtor (see ~cHUD)
 #pragma auto_inline(on)
 
 #include "Textures.h"   // cMatPropBlock / cMaterialProps -- the 0x4c prop block this builds on the stack
+
+// cGreenHudArrowThing::cGreenHudArrowThing(eObjType, void *)  (PC 0x0042f140)
+cGreenHudArrowThing::cGreenHudArrowThing(eObjType type, void *init)
+    : cGeneralMobileFadable(type, init), m_material(-1), m_cameraRelative(0)
+{
+}
 
 // cGreenHudArrowThing::InitialiseObject()  (OG 0x00433160, 0x14e bytes; vtable 0x00530830 slot 4;
 // PS2 0x0033e490) — run the cGeneralMobile base init, then build a material property record on the stack

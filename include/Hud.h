@@ -294,15 +294,20 @@ extern cHUDManager *g_hudManager;     // 0x00554480  [name repo-local; type from
 
 // cGreenHudArrowThing — a small cGeneralMobile-derived HUD arrow (hud.cpp). Carries a material handle
 // @+0x18c. Modelled flat; only the teardown is reconstructed. PS2 hud.cpp (0x33e540..).
-struct cGreenHudArrowThing : cGeneralMobile {   // 03.12.2026: real base (0x180)
-    char _pad180[0x18c - 0x180];
+// Base: the ctor 0x0042f140 sets cGeneralMobileFadable's three fields, and slot 0 of its vtable 0x00530830 is that
+// class's deleting destructor 0x0042f3a0.
+struct cGreenHudArrowThing : cGeneralMobileFadable {
+    cGreenHudArrowThing(eObjType type, void *init);   // 0x0042f140
+
     int  m_material;             // +0x18c  renderer material handle (InitialiseObject loads, ShutDownObject frees)
+    int  m_cameraRelative;       // +0x190  [inferred] Render 0x004332d0: 1 = draw at an offset from the camera
     void InitialiseObject();     // 0x00433160 (slot 4): base init + build/register the material @+0x18c
     void SetZTesting(int enabled);  // 0x00433400: toggle the z-test flag + z value on every mesh vertex
     void ShutDownObject();       // 0x004332b0 (slot 7): free material @+0x18c then base teardown
 };
 
 #include <stddef.h>
+typedef char _chk_cGreenHudArrowThing_size[(sizeof(cGreenHudArrowThing) == 0x194) ? 1 : -1];
 typedef char _chk_cHUD_manager[(offsetof(cHUD, manager) == 0x60) ? 1 : -1];
 typedef char _chk_cHUD_texts[(offsetof(cHUD, m_texts) == 0x70) ? 1 : -1];
 typedef char _chk_cHUD_arrow[(offsetof(cHUD, m_arrow) == 0x1a0) ? 1 : -1];

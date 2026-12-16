@@ -20,6 +20,10 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "BGRA.h"
+
+// The colour of a menu option that cannot be chosen.
+static const cBGRA GreyedOutColour(0xff, 0xff, 0xff, 0x80);  // 0x00561700
 
 // cTextString (Overlay.cpp) — on-screen text widget; only SetFont is referenced here. Spine owner.
 #include "Overlay.h"   // SetFont(cFont&); cFont stays incomplete here (only a pointer ref is formed)
@@ -94,9 +98,6 @@ extern sPoint g_StandardMenuPos;        // 0x00561750  {x,y}
 extern sPoint g_PauseMenuPos;           // 0x00561708
 extern sPoint g_SparkyFoyerMenuPos;     // 0x00561720
 extern sPoint g_DefaultHelpTextOutMenuPos; // 0x00561728
-// 0x00561700 (the greyed-out colour) is ALREADY declared in this TU as `extern int DAT_00561700`
-// (~line 1345). A second name for the same address would mint a second symbol, so CreateMenu's
-// tail casts that declaration to cBGRA instead of adding one here.
 extern float g_fM18_56123c;             // 0x0056123c (float -0.18f, .data)
 // String24 default-name table = function-local static of case 0x0a (guard byte 0x00561248).
 // 0x00519f5e = atexit-registration thunk inside the CRT band (declared-only, caller-cleanup).
@@ -1074,15 +1075,6 @@ void cMenuManager::SetClipWindow(const sPoint &mn, const sPoint &mx)
         w->SetClipWindow(mn, mx);
 }
 
-// The colour value four SetColour calls below used to pass BY RAW ADDRESS (`(void *)0x00561700`) -- an
-// address unmapped in the standalone build, so SetColour would have read bad memory. Defined in
-// src/data/IntConstants.cpp; zero at load (0x00561700 is past .data's raw end 0x00554000). Its sibling
-// call sites in the same switch pass `&local` after storing -1, which is what identifies this as the
-// colour that is 0 where they use -1. Kept as a LOCAL extern rather than including IntConstants.h: a
-// same-name/same-type declaration mangles identically, so it costs no symbol and avoids adding a header
-// to a 31-golden TU (the deliberate vt_cOnOff precedent). Name is the address on purpose -- the ROLE is
-// evidenced, the NAME is not.
-extern int DAT_00561700;
 extern "C" int  ControllerActive(int n);          // cSecondaryControls::IsControllerActive (static-form, case 0x1a)
 
 int cMenuManager::SelectMenuItem()
@@ -1414,11 +1406,11 @@ LAB_004211ff:
             HighlightItem(2, 0);
             HighlightItem(1, 1);
             m_optionDisabled[0] = 1;
-            ((cTextColV *)m_text[0])->SetColour(&DAT_00561700);
+            m_text[0]->SetColour(GreyedOutColour);
             m_optionDisabled[2] = 1;
-            ((cTextColV *)m_text[2])->SetColour(&DAT_00561700);
+            m_text[2]->SetColour(GreyedOutColour);
             m_optionDisabled[3] = 1;
-            ((cTextColV *)m_text[3])->SetColour(&DAT_00561700);
+            m_text[3]->SetColour(GreyedOutColour);
             return ret;
         case 3:
             if (0 < gpRaceData->m_numLeagueRaces) {
@@ -1486,9 +1478,9 @@ LAB_004211ff:
             HighlightItem(4, 0);
             HighlightItem(0, 1);
             m_optionDisabled[4] = 1;
-            ((cTextColV *)m_text[4])->SetColour(&DAT_00561700);
+            m_text[4]->SetColour(GreyedOutColour);
             m_optionDisabled[1] = 1;
-            ((cTextColV *)m_text[1])->SetColour(&DAT_00561700);
+            m_text[1]->SetColour(GreyedOutColour);
             return ret;
         case 5:
             if (gpRaceData->m_mode != 2) { RestartMenu(0, 0x13); return ret; }
@@ -2810,7 +2802,7 @@ void cMenuManager::CreateMenu(int type, int a1)
 TAIL:
     FindNumMenuOptions();
     {
-        cBGRA *grey = (cBGRA *)&DAT_00561700;          // 0x0042092a pushes &0x00561700
+        const cBGRA *grey = &GreyedOutColour;          // 0x0042092a pushes &0x00561700
         cBGRA  plain;                                   // 0x00420935 stores -1 in a local and pushes &local
         int    i;
         *(int *)&plain = -1;
