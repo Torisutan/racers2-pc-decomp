@@ -14,7 +14,6 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 + StopSound (slot 15) -- Shutdown
 #include "Particles.h"        // cParticleManager + gParticleManager @0x0067a318; FreeParticle @0x004bd590
 #include "MathsConstants.h"
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 
 // (cRandomWrapper -- the trail colour draws from the SECOND SHORT stream (b1 @+0x34).)
@@ -472,7 +471,6 @@ void cFireWorkManager::SwitchFireWorks(int enable)
 // TERMINATOR NOT READ; STILL NOT CLASSIFIED, AND NO SIZE IS CLAIMED FOR cFireWork.**
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
-extern int cRegisterFireWork_vt;      // 0x00532ed4 -- slots NOT read
 
 struct cRegisterFireWorkReg : cClassRegistration {
     cRegisterFireWorkReg();

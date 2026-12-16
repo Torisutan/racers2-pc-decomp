@@ -33,13 +33,9 @@
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
 #include "MathsConstants.h"
 
-// cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
-// needs to exist so MSVC emits the reloc'd vtable store.
-extern int vt_cExplosionRenderer;
-// cExplosionSmokingDebris vtable (PC 0x00532eb0).
-extern int vt_cExplosionSmokingDebris;
-// cExplosionBlastRing vtable (PC 0x00532e98).
-extern int vt_cExplosionBlastRing;
+// The effect vtables: vt_cExplosionRenderer in ExplosionManager.h, the two subclasses' in ExplosionEffects.h.
+#include "ExplosionManager.h"
+#include "ExplosionEffects.h"
 
 
 // --- cExplosionFireball small virtuals (repeating template across the effect subclasses) ---
@@ -132,12 +128,6 @@ void cExplosionFireball::Render()
 extern "C" double sqrt(double x);   // intrinsic under /O2 -- compiles to a bare `fsqrt`, no call
 #pragma intrinsic(sqrt)
 #include "Camera.h"   // gCurrentCamera (0x00679ef0) + cCamera::m_affectsWorld (+0x1cc)
-extern float g_zero52f2f0;          // 0x0052f2f0 (= 0.0f, PoolConstants.h)
-extern float g_one52f2d0;           // 0x0052f2d0 (= 1.0f, PoolConstants.h)
-extern float g_24th532d50;          // 0x00532d50 (= 1/24, PoolConstants.cpp) -- ONE consumer file-wide:
-                                    // the `fmul` at 0x00471c52 in cExplosionBlastRing::Render
-extern float g_255_52f89c;          // 0x0052f89c (= 255.0f, PoolConstants.cpp:99) -- per-TU precedent
-                                    // is src/circularthing/CircularThing.cpp:22
 // 0x0052f49c (= 0.25f, PoolConstants.h:56) is NOT declared as an extern here on purpose -- see the
 // commutation lever recorded on cExplosionFireball::Update below; this TU spells it as a LITERAL.
 

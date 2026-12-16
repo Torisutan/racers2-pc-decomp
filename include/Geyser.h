@@ -33,4 +33,7 @@ struct cEffectGeyser {
 struct cClassRegistration;
 extern cClassRegistration *pRegisterGeyser;   // 0x005477e0  (Geyser.cpp)
 
+// Compiler-emitted vtable: address claim only (reloc_target_check); no code reads it.
+extern int cRegisterGeyser_vt;      // 0x00532f70 -- slots NOT read
+
 #endif // LR2_GEYSER_H

@@ -29,4 +29,7 @@ struct cFireWorkManager {
 struct cClassRegistration;
 extern cClassRegistration *pRegisterFireWork;   // 0x005475d0  (FireWorks.cpp)
 
+// Compiler-emitted vtable: address claim only (reloc_target_check); no code reads it.
+extern int cRegisterFireWork_vt;      // 0x00532ed4 -- slots NOT read
+
 #endif // LR2_FIREWORKS_H

@@ -75,4 +75,9 @@ struct cClassRegistration;
 extern cClassRegistration *pRegisterFlare;   // 0x0054220c  (cFlare.cpp)
 extern cClassRegistration *pRegisterFlareCircle;   // 0x00542210  (cFlare.cpp)
 
+// Compiler-emitted vtables: address claims only (reloc_target_check); no code reads them.
+extern int cRegisterFlare_vt;        // 0x00531044
+extern int cRegisterFlareCircle_vt;  // 0x005310a4 -- slots NOT read
+extern int cFlareCircle_vt;          // 0x005310b4 -- cFlareCircle's own vtable; slots NOT read
+
 #endif // LR2_CFLARE_H

@@ -15,8 +15,6 @@ extern void Fatal(const char *fmt, ...);   // 0x004ab2a0 (Debug Handling.cpp)
 // The starvation message is a pooled literal, homed in src/data/StringConstants.cpp. Our text was
 // "Not enough Particals to generate a Geyser\n" (0 occurrences in the whole image); the OG pushes
 // 0x0054788c at 0x00477ed0, i.e. "...the Geyser effect\r\n" -- a CR+LF terminator, not a bare LF.
-extern char g_geyserParticals54788c[];   // 0x0054788c
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 struct cGeyserObject {
     // ROTATION FIXED t539. The declaration now matches the REAL vtable at .rdata 0x00532f80, which was
@@ -80,6 +78,7 @@ void cGeyserObject::Render()
 }
 
 #include "PoolConstants.h"    // g_zero52f2f0 @0x0052f2f0 (= 0.0f) -- the fcomp is against MEMORY, not an imm
+#include "StringConstants.h"
 
 
 // cGeyserObject::RenderDirectly(void *)  (OG 0x00477f50, 0x76 bytes; vtable slot 3 -- VTABLE-ATTESTED at
@@ -328,7 +327,6 @@ void cGeyserObject::GetParticles(const Vector &pos, cBGRA colour, float t)
 // one.
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
-extern int cRegisterGeyser_vt;      // 0x00532f70 -- slots NOT read
 
 struct cRegisterGeyserReg : cClassRegistration {
     cRegisterGeyserReg();

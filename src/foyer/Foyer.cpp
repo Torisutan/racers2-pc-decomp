@@ -13,6 +13,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "foyer.h"
 
 
 // The public GetcObject entry -- declared with the OWNER's spelling from src/object/ObjectControl.cpp so
@@ -387,9 +388,6 @@ int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/pl
 int  CmdLine_GetArgValue(char *arg, char *out, int size);  // 0x004b4a80
 
 // TU-LOCAL, INVENTED NAMES: three parallel tables of `char *`, no oracle symbol for any of them.
-extern char *g_foyerJumpType[];     // 0x00541c0c
-extern char *g_foyerWorldShort[];   // 0x00541c20
-extern char *g_foyerWorldDir[];     // 0x00541c34
 
 void cFoyerManager::GetJumpPointScriptFileName(sFileName &out, int world, int row, int col)
 {
@@ -398,12 +396,12 @@ void cFoyerManager::GetJumpPointScriptFileName(sFileName &out, int world, int ro
         CmdLine_GetArgValue("/levelname", buf, 0x40);
         if (strcmp(buf, "geoff#\\default world") == 0) {
             sprintf(out.name, "Game Data\\scripts\\%s\\Default Jump Point\\%s %s.txt",
-                    g_foyerWorldDir[world], g_foyerWorldShort[row], g_foyerJumpType[col]);
+                    ScriptNameDirs[world], ScriptNamePrefixes[row], ScriptNames[col]);
             return;
         }
     }
     sprintf(out.name, "Game Data\\scripts\\%s\\Jump Point\\%s %s.txt",
-            g_foyerWorldDir[world], g_foyerWorldShort[row], g_foyerJumpType[col]);
+            ScriptNameDirs[world], ScriptNamePrefixes[row], ScriptNames[col]);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -518,11 +516,11 @@ void cFoyerManager::SetBossGate()
 // **THE NAME TABLE IS AT 0x00530c7c, NOT AT THE 0x00530c78 THE OG ADDRESSES.** The OG emits
 // `mov eax,[edx*4 + 0x530c78]`, but 0x00530c78 is `gFadeTime` (0x3f333333 = 0.7f, and this header
 // already declares it there); the eight `char *` markers start one dword later. VC6 folded the `- 1`
-// of `g_challengePos[slot + s - 1]` into the displacement, which is only safe because that read is
+// of `Positions[slot + s - 1]` into the displacement, which is only safe because that read is
 // reachable ONLY when the selector `s` is non-zero -- the `test eax,eax / jz` above it guarantees it.
 // **A FOLDED-CONSTANT DISPLACEMENT CAN POINT AT A DIFFERENT VARIABLE; READ THE TARGET BEFORE NAMING IT.**
 //
-// The eight markers are two per character (`g_challengePos[i*2]` and `[i*2+1]`, e.g.
+// The eight markers are two per character (`Positions[i*2]` and `[i*2+1]`, e.g.
 // "default_policemanpos" at 0x00541c90), and the selector picks 1 or 2. Selector 0 means "no position":
 // that arm passes the file-scope zero Vector at 0x0056cb80 -- the global a dynamic initializer three
 // functions up zeroes -- and makes NO orientation call.
@@ -559,11 +557,7 @@ struct cFoyerChallengeChar : cObject {
 };
 
 // TU-LOCAL, INVENTED NAMES -- no oracle symbol for any of these tables (same status as the three
-// g_foyerJumpType/WorldShort/WorldDir tables above). DECLARED, never defined.
-extern char *g_challengeChar[];        // 0x00541c58 -- 4 character names ("policeman" @0x00541c68)
-extern char *g_challengeObj[];         // 0x00541c48 -- 4 trigger names ("policemanchallenge" @0x0053eba8)
-extern char *g_challengePos[];         // 0x00541c7c -- 8 marker names, two per character
-extern const int g_challengeSel[][8];  // 0x00530c9c -- per-mode selector rows, stride 0x20
+// ScriptNames/WorldShort/WorldDir tables above). DECLARED, never defined.
 
 // Where a challenge character waits while its challenge is not offered.
 static Vector Hidden(0.0f, 0.0f, 0.0f);   // 0x0056cb80
@@ -571,16 +565,16 @@ static Vector Hidden(0.0f, 0.0f, 0.0f);   // 0x0056cb80
 void cFoyerManager::SetChallengePositions(int mode)
 {
     int slot = 0;
-    const int *sel = g_challengeSel[mode];
+    const int *sel = AllStates[mode];
 
     for (int i = 0; i < 4; i++) {
         cFoyerChallengeChar *character =
-            (cFoyerChallengeChar *)EnsureGetcObject(String24(g_challengeChar[i]), 1, 0);
-        cObject *trigger = EnsureGetcObject(String24(g_challengeObj[i]), 1, 0);
+            (cFoyerChallengeChar *)EnsureGetcObject(String24(Racers[i]), 1, 0);
+        cObject *trigger = EnsureGetcObject(String24(Triggers[i]), 1, 0);
 
         int s = sel[0];
         if (s != 0) {
-            String24 nm(g_challengePos[slot + s - 1]);
+            String24 nm(Positions[slot + s - 1]);
             cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(nm, 1, 0);
             cFoyerCharNode *node = &character->m_node;
             node->SetPosition(&marker->m_position);

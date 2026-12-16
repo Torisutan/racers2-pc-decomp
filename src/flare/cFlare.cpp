@@ -4,6 +4,7 @@
 #include "cFlare.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
+#include "PoolConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190, DONE)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -111,7 +112,6 @@ extern "C" double cos(double);
 extern "C" double sin(double);
 #pragma intrinsic(cos, sin)
 
-extern float g_pt1_531104;   // 0x00531104 (= 0.1f). The PS2 twin DIVIDES by 10.0 here; the PC multiplies
                               // by the reciprocal -- the two builds fold this constant in opposite
                               // directions from each other.
 
@@ -200,7 +200,6 @@ void cFlareCircle::InitialiseObject()
 
 // cRegisterFlare's own vtable, 0x00531044. Its slots are deliberately NOT enumerated: .rdata was not
 // read for them, and the initializer only stores the table's address.
-extern int cRegisterFlare_vt;        // 0x00531044
 
 struct cRegisterFlare : cClassRegistration {
     cRegisterFlare();
@@ -273,7 +272,6 @@ void *cRegisterFlare::MakeGameObj(int version, void *initData)
 // are NOT laid out in declaration order.** The three known ones sit on a 0x20 stride
 // (cRegisterMiniFig 0x0056ccb0, cRegisterFlareCircle 0x0056ccd0, cRegisterFlare 0x0056ccf0) even
 // though cClassRegistration is only 0x1c bytes.
-extern int cRegisterFlareCircle_vt;  // 0x005310a4 -- slots NOT read
 
 struct cRegisterFlareCircle : cClassRegistration {
     cRegisterFlareCircle();
@@ -320,7 +318,6 @@ cRegisterFlareCircle gRegisterFlareCircle;   // 0x0056ccd0
 // __cdecl. Both exit tails are separate (`pop edi` / `xor eax,eax` / `pop esi` / `ret 8` at 0x0043c797).
 //
 // **NOT CLAIMED: the calls to 0x00401410 and 0x004a2e20 and the vtable address are masked relocs.**
-extern int cFlareCircle_vt;          // 0x005310b4 -- cFlareCircle's own vtable; slots NOT read
 
 extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)

@@ -52,6 +52,7 @@ void cGeneralMobile::ShutDownObject()
 }
 
 #include "TerrainOcclusion.h"   // cOcclusionDeterminer -- the arg type and the 0x004d40a0 callee
+#include "Camera.h"
 
 // cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer*)  (OG 0x004bcf30, 0x21 bytes; PS2
 // RelinkToOcclusion__14cGeneralMobileFP20cOcclusionDeterminer 0x003037B0) -- hand this mobile's render
@@ -97,7 +98,6 @@ cGeneralMobileFadable::~cGeneralMobileFadable()
 
 #include "RenderObject.h"     // cRenderObject::RenderShadow (0x004a9cb0, name attested this tick)
 #include "PoolConstants.h"    // g_zero52f2f0 (0.0f) / g_one52f2d0 (1.0f) -- both are MEMORY operands here
-extern void *gCurrentCamera;  // 0x00679ef0 (declared cCamera* in src/camera/Camera.cpp; only compared here)
 
 // The render object's own vtable, reached for slot 1 (+0x04). cRenderObject in include/RenderObject.h is a
 // NON-polymorphic method view, and adding virtuals there would change its layout for eleven includers --
