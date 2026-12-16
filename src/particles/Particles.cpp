@@ -32,7 +32,6 @@ int cParticleManager::GetObjectSize()
 #include "Renderer.h"        // cRenderer spine
 #include "RenderCache.h"     // cRenderCache::Render (groupedCache)
 #include "EffectRenderer.h"  // cEffectRenderer::Render / Update
-extern cRenderer *gpRenderer;   // *(cRenderer**)0x00549dfc
 
 
 // cParticleManager::Render()  (OG 0x004bd3f0, 0x8e = 46 insns, no padding -- the row's size was flagged

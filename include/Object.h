@@ -49,6 +49,9 @@ struct cAtomPhysics;                 // opaque physics body           (attested 
 // retail derived vtables). Field interior is NAMED since the 27.11.2026 spine run (see the data block
 // at the end of the struct); offset asserts follow the struct.
 struct cObject {
+    // NAME ATTESTED: LR2.MAP cObject::ObjectsNeedOccluding (Object Control.cpp .sdata, right after
+    // cObjectList::MaxObjects). Armed on every object init.
+    static int ObjectsNeedOccluding;   // 0x005499b8
     cObject(eObjType type, sInitCObject *init, cAtomPhysics *physics);  // FUN_004a2e20 (PS2 0x215d50)
     // Slots 0..3 exist to keep the vptr (and therefore the 0x58 layout) correct; the owner TU defines the
     // real bodies under non-virtual names (RealDtor / StoreSubFrameState). They were declared-only, which

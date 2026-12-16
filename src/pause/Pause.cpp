@@ -22,7 +22,6 @@ extern float __fastcall GetGameTime_00434150(void *self);
 // `const float` as `@@3MB` vs `@@3MA`, so that was a THIRD symbol on the address even though two other
 // TUs already had their own names for it (link-closure alias collapse, 2026-07-30). Non-const now, so
 // all three consumers name one symbol; extern-with-no-initialiser still cannot be constant-folded.
-extern float g_zero52f2f0;   // 0x0052f2f0  (= 0.0f)
 
 // cPauseMode::cPauseMode(sInitCObject*)  (OG 0x004bb6f0, 0x46; PS2 ctor inlined into its static init) --
 // the global pause-mode object: a cObject of type 9 with no physics body, every own field cleared and the
@@ -78,10 +77,12 @@ void cPauseMode::CleanupPossiblePauseLock()
 // here is invented.
 #include "GameLoopTimeController.h"  // cGameLoopTimeController -- the function-local static's class
 #include "SoundInterface.h"          // cSoundInterface::GetSoundSystem(int) @0x004af2f0
+#include "ControlInterface.h"
+#include "GameControl.h"
+#include "ObjectControl.h"
 #include "BuilderCommon.h"           // gOverlayManager (cOverlayManager @0x00655228) -- UpdatePauseMode
 
 // 0x006ff530. Named in src/object/AppMainLoop.cpp; the frame count handed to UpdateSound each tick.
-extern unsigned int g_frameCounter;
 
 // 0x004bb7a0 / 0x004bb7f0 -- the two one-shot callback dispatchers. Both are NULLARY THISCALLS on
 // cPauseMode (the OG leaves the entry `this` in ecx and calls straight through), and both are reached
@@ -205,14 +206,8 @@ void cPauseModeController::UpdatePauseMode(float dt)
 // The three undeclared vtable slots use TU-LOCAL placeholder-virtual views rather than widening a shared
 // header: SoundInterface.h's cSoundSystem view already has a `vp11()` at this exact slot but declares it
 // nullary, and giving it the argument here would re-gate that header's whole closure for one call.
-// The two globals are ADDRESS-ANCHORED on purpose -- 0x0054a330 is `g_controlInterface` in GameControl.h
-// (21 dirs of closure) and 0x00549e80 is `g_inputManager` in InputManager.h, and this file's own
-// 2026-07-30 note warns that a same-address/different-type extern mints a SECOND symbol. These names say
-// the address out loud instead of pretending to be the canonical ones.
-struct cPauseCtrlIface {              // the control interface @0x0054a330
-    void Fn4b8f40(int enable);              // 0x004b8f40 [address-anchored; NOT attested]
-};
-extern cPauseCtrlIface *gp_iface54a330;   // 0x0054a330 (canonically g_controlInterface)
+// The control interface is the real g_controlInterface (GameControl.h) and its PS2-attested
+// cControlInterface::SetPaused (0x004b8f40). 0x00549e80 stays the address-anchored input-manager view.
 
 void cPauseMode::Fn4bb7a0()
 {
@@ -221,7 +216,7 @@ void cPauseMode::Fn4bb7a0()
     if (m_controller != 0)
         m_controller->BeginPauseMode(m_pausingObj);
 
-    gp_iface54a330->Fn4b8f40(1);
+    g_controlInterface->SetPaused(1);
     cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(1);
     g_inputManager->Reset(0);   // cInputManager slot 0
 
@@ -248,7 +243,7 @@ void cPauseMode::Fn4bb7f0()
     if (m_controller != 0)
         m_controller->EndPauseMode();
 
-    gp_iface54a330->Fn4b8f40(0);
+    g_controlInterface->SetPaused(0);
 
     if (m_restoreSounds != 0) {
         cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);

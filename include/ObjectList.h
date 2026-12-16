@@ -23,6 +23,14 @@ public:
     // oracle-attested (PS2 MainpCollidableList__11cObjectList / NumCollidableObjects__11cObjectList).
     static cObject    **MainpCollidableList;            // 0x00578c08
     static unsigned int NumCollidableObjects;           // 0x00578bfc
+    // The master list itself. Names oracle-attested (LR2.MAP Object Control.cpp .sdata StaticBuff,
+    // MainpObjectList, MaxObjects = PC 0x5499ac/b0/b4 in that order; .sbss NumOfWorldObjects first =
+    // 0x578bf8, PhysicalAndCollidablesValid last = 0x578c0c).
+    static int          StaticBuff;                     // 0x005499ac  non-owned/static list flag
+    static cObject    **MainpObjectList;                // 0x005499b0  contiguous cObject* array
+    static int          MaxObjects;                     // 0x005499b4  array capacity
+    static unsigned int NumOfWorldObjects;              // 0x00578bf8  live count
+    static int          PhysicalAndCollidablesValid;    // 0x00578c0c  cleared on every list mutation
     // The per-frame PHYSICAL (active) list, same builder. Names oracle-attested (LR2.MAP Object Control.cpp
     // .sbss order NumCollidableObjects, NumPhysicalObjects, MainpPhysicalList, MainpCollidableList = PC
     // 0x578bfc / 0x578c00 / 0x578c04 / 0x578c08).

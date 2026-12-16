@@ -46,4 +46,7 @@ struct cRegisterThePits : cClassRegistration {
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.
 extern cClassRegistration *pRegisterThePits;   // 0x00543508  (The Pits.cpp)
 
+// Compiler-emitted vtable(s): address claims only (reloc_target_check).
+extern int cRegisterThePits_vt;      // 0x00531d44 -- slots NOT read
+
 #endif // THEPITS_H

@@ -7,7 +7,6 @@
 
 // Physics reset countdown (PS2 cMobilePhysics gp-static; PC DAT_00549bb0). Reset to 100 at the start of a
 // non-editor frame refresh so the rigid-body solver re-settles for that many steps.
-extern int gPhysicsResetFrames;   // DAT_00549bb0
 
 // cMobilePhysics — mobile rigid-body physics. Only the static frame-reset hook is modelled here so far.
 #include "MobilePhysics.h"   // cMobilePhysics spine (ResetPhysicsValues = FUN_004a6190)
@@ -229,7 +228,7 @@ int cMobilePhysics::AttachedPreparePhysics()
 void cMobilePhysics::ResetPhysicsValues()
 {
     if (cApplication::GetApp()->IsEditor() == 0)
-        gPhysicsResetFrames = 100;
+        MobilePhysicsGroupValue = 100;
 }
 
 // cAtomPhysics::GetSurfaceProps()  (PC 0x004a6440, PAL 0x00214810).

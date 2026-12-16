@@ -66,6 +66,7 @@ struct cControlInterface {
     // g_controlInterface -- so both were views of this very class (alias collapse 2026-07-30).
     void ReadController(void *obj, void *data, int a, int b);   // 0x004b8250  [PS2-attested]
     void Shutdown();                           // FUN_004b7d40 [inferred name]
+    void SetPaused(int paused);                // 0x004b8f40 (PS2 SetPaused__17cControlInterfacei 0x0021eeb0)
 
     // The wall-clock timing trio, all PS2-attested (Control Generic.cpp; LR2.MAP):
     //   GetTime__17cControlInterfaceFR16cPhysicsTimeInfo        -> 0x004b8460

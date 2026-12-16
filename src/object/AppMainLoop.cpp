@@ -40,9 +40,8 @@ extern void StoreNetworkState(void *list);   // FUN_004e7ae0 (arg &g_frameCounte
 // and since the type is part of the mangling that was a SECOND symbol for the same object. The dword
 // read here is a bit-copy: the tick length is passed around opaquely as a dword. Unified 2026-07-31.
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0
-extern int          g_frameStarted;       // 0x005499c0  (0 = fresh frame)
-extern int          gObjectListDirty;     // 0x00578c0c
-extern unsigned int g_frameCounter;       // 0x006ff530
+#include "ObjectControl.h"
+#include "IntConstants.h"
 
 // AppMainLoop()  (OG FUN_004a3aa0) -- profile the whole frame, run the fixed-timestep move/update
 // loop, then sound + pause + render, and clear the frame-start flag.
@@ -68,7 +67,7 @@ afterEditor:;
         void *hMove = TimeBar_Start(String24("Move All Time"));
         delta = cAtomPhysics::PhysicsDeltaTime;
         StoreNetworkState(&g_frameCounter);
-        if (gObjectListDirty != 1)
+        if (cObjectList::PhysicalAndCollidablesValid != 1)
             list->ValidatePhysicalAndCollidables();
         list->StoreOldPQ();
         list->MoveAllObjects(delta);
@@ -87,7 +86,7 @@ afterEditor:;
     TimeBar_Stop(hSound);
 
     g_pauseMode.UpdatePauseMode();
-    if (gObjectListDirty != 1)
+    if (cObjectList::PhysicalAndCollidablesValid != 1)
         list->ValidatePhysicalAndCollidables();
     list->RenderAll(frameDelta);
     cApplication::GetApp()->EndAppMainLoop();

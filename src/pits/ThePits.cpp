@@ -97,7 +97,6 @@ void *cRegisterThePits::MakeGameObj(int version, void *initData)
 // (0x22-0x25 separate-ctor, 0x3b-0x4e inlined-ctor, 0x105). It opens `push esi` / `mov esi,[esp+0xc]`
 // rather than `push <sizeof>`, because it does flag work on the init data BEFORE allocating -- see the
 // already-byte-matched body above. Recorded as an observation; the initialiser is unaffected.**
-extern int cRegisterThePits_vt;      // 0x00531d44 -- slots NOT read
 
 inline cRegisterThePits::cRegisterThePits()
     : cClassRegistration((char *)"cThePits")

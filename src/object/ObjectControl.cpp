@@ -23,7 +23,6 @@ struct Quaternion;   // 4 floats (orientation)
 // PREFIX of the image entry -- the whole-image NUL-terminated count of the short form is 0 (it
 // matches only as a substring), while "failed to find the parent object in the list!" counts 1 at
 // 0x00549a04, pushed at 0x004a3441.
-extern char g_parentMissing549a04[];   // 0x00549a04
 
 // cPhysics sub-object (@cObject+0x54). ValidatePhysicalAndCollidables calls its vtable[0] with 0 (a
 // collidable/active query) and reads a flag @+0x08. NOTE: `IsActive` is a DESCRIPTIVE local name for the
@@ -45,6 +44,8 @@ struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24
 
 
 #include "TerrainOcclusion.h"   // cOcclusionDeterminer -- the arg type and the 0x004d3fc0 callee
+#include "GameControl.h"
+#include "StringConstants.h"
 
 // cObject::LinkToOcclusion(cOcclusionDeterminer*)  (OG 0x004a30e0, 0x35 bytes; PS2 0x00216540, 0x4C)
 // -- register this object with the terrain occlusion determiner. Bails out unless the render object at
@@ -117,7 +118,6 @@ void cObject::ShutDownObject()
     }
 }
 
-extern int gObjectsNeedOccluding;   // DAT_005499b8 (cObject::ObjectsNeedOccluding; armed on every init)
 
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 
@@ -134,7 +134,7 @@ extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *lay
 // bit0). `bVar1` (whether this is a fresh init vs a restore) gates the collision-object creation.
 void cObject::InitialiseObject()
 {
-    gObjectsNeedOccluding = 1;
+    cObject::ObjectsNeedOccluding = 1;
     unsigned int flags = (unsigned int)m_objControl;
     int bVar1 = 1;
     if ((flags & 0x800000) == 0x800000) {
@@ -219,11 +219,6 @@ cObject::~cObject()
     cObjectList::GetpObjList()->RemoveObjectFromList(this);
 }
 
-extern int          gStaticBuff;      // DAT_005499ac      cObjectList::StaticBuff (non-owned/static list flag)
-extern cObject   **gObjectList;       // PTR_DAT_005499b0  contiguous cObject* array (MainpObjectList)
-extern int          gMaxObjects;      // DAT_005499b4      cObjectList::MaxObjects (array capacity)
-extern unsigned int gObjectCount;     // DAT_00578bf8      live count
-extern int          gObjectListDirty; // DAT_00578c0c      cache-dirty flag (cleared on mutate)
 
 // GetpObjList()  (OG FUN_004a2dd0) -- the master-list header singleton; the trivial 2-field ctor is
 // inlined into the function-static guard, plus an atexit(dtor) registration.
@@ -243,9 +238,9 @@ void cObjectList::ValidatePhysicalAndCollidables()
 {
     cObjectList::NumPhysicalObjects = 0;
     cObjectList::NumCollidableObjects = 0;
-    for (int i = 0; i < (int)gObjectCount; i++) {
+    for (int i = 0; i < (int)cObjectList::NumOfWorldObjects; i++) {
         {
-            cObject *obj = gObjectList[i];
+            cObject *obj = cObjectList::MainpObjectList[i];
             int collidable = 0;
             cAtomPhysics *phys = obj->m_physics;
             if (phys != 0) {
@@ -263,7 +258,7 @@ void cObjectList::ValidatePhysicalAndCollidables()
             }
         }
     }
-    gObjectListDirty = 1;
+    cObjectList::PhysicalAndCollidablesValid = 1;
 }
 
 extern void Fatal(const char *msg);   // FUN_004ab2a0
@@ -281,7 +276,6 @@ extern void Fatal(const char *msg);   // FUN_004ab2a0
 // copy of this declaration with it). The declaration is KEPT rather than deleted because the comment
 // above it is the evidence for the name/type collision, and orphaning that would lose more than the
 // dead line costs. An unused `extern` emits nothing.
-extern cControlInterface *g_controlInterface;   // 0x0054a330
 
 // cObjectList::DoNetworkStoreRecall [declared-only] -- the body moved to src/network/Networking.cpp
 // at t1262. LR2.MAP attests `DoNetworkStoreRecall__11cObjectListFRUi (func,global) found in
@@ -298,31 +292,31 @@ extern cControlInterface *g_controlInterface;   // 0x0054a330
 // Statement shape from the PS2 twin 0x216630 (08.12.2026): one `StaticBuff || count` guard, and the copy as
 // two walking pointers (src = MainpObjectList, dst = new list) under an int index -- GCC kept exactly that.
 // The earlier (src - dst) byte-offset walk (84.3) was MSVC's strength-reduced OUTPUT written back as source.
-// Now 80.7: the OG reloads gObjectCount into ebp every iteration (ebp double-duty) and addresses the source
+// Now 80.7: the OG reloads cObjectList::NumOfWorldObjects into ebp every iteration (ebp double-duty) and addresses the source
 // as [edx+eax]; ours keeps src in its own register. Flat over pack/base/sp5.
 void cObjectList::ReallocList(int count)
 {
-    if (gStaticBuff != 0 || count != 0) {
+    if (cObjectList::StaticBuff != 0 || count != 0) {
         if (count == 0)
             count = cApplication::GetApp()->GetMaxcObjects();
         int byteSize = count * 4;
         cObject **newList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main Object List");
-        cObject **src = gObjectList;
+        cObject **src = cObjectList::MainpObjectList;
         cObject **dst = newList;
-        for (int i = 0; i < (int)gObjectCount; i++)
+        for (int i = 0; i < (int)cObjectList::NumOfWorldObjects; i++)
             *dst++ = *src++;
-        if (gStaticBuff == 0)
-            cMemorySystem::GetMemorySys()->FreeMemory(gObjectList);
-        gStaticBuff = 0;
-        gObjectList = newList;
-        gMaxObjects = count;
+        if (cObjectList::StaticBuff == 0)
+            cMemorySystem::GetMemorySys()->FreeMemory(cObjectList::MainpObjectList);
+        cObjectList::StaticBuff = 0;
+        cObjectList::MainpObjectList = newList;
+        cObjectList::MaxObjects = count;
         if (cObjectList::MainpPhysicalList != 0)
             cMemorySystem::GetMemorySys()->FreeMemory(cObjectList::MainpPhysicalList);
         if (cObjectList::MainpCollidableList != 0)
             cMemorySystem::GetMemorySys()->FreeMemory(cObjectList::MainpCollidableList);
         cObjectList::MainpPhysicalList  = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main physical List");
         cObjectList::MainpCollidableList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main collidable List");
-        gObjectListDirty = 0;
+        cObjectList::PhysicalAndCollidablesValid = 0;
     }
 }
 
@@ -332,33 +326,33 @@ void cObjectList::ReallocList(int count)
 // out-ranks `obj`, shift the tail up one, drop `obj` in, and bump the count / invalidate the cache.
 void cObjectList::AddObjectToList(const cObject *obj)
 {
-    if (gStaticBuff != 0) {
+    if (cObjectList::StaticBuff != 0) {
         cMemorySystem::GetMemorySys();
         if (cMemorySystem::MemorySystemOK == 1)
             ReallocList(0);
     }
-    if (gObjectCount >= (unsigned)gMaxObjects) {
+    if (cObjectList::NumOfWorldObjects >= (unsigned)cObjectList::MaxObjects) {
         if (cApplication::GetApp()->AllowListRealloc())
-            ReallocList(gMaxObjects + 0x100);
+            ReallocList(cObjectList::MaxObjects + 0x100);
     }
     int i = 0;
-    if ((int)gObjectCount > 0) {
-        cObject **p = gObjectList;
+    if ((int)cObjectList::NumOfWorldObjects > 0) {
+        cObject **p = cObjectList::MainpObjectList;
         do {
             if ((unsigned)(*p)->m_objType > (unsigned)obj->m_objType)
                 break;
             i++;
             p++;
-        } while (i < (int)gObjectCount);
+        } while (i < (int)cObjectList::NumOfWorldObjects);
     }
-    unsigned int n = gObjectCount;
+    unsigned int n = cObjectList::NumOfWorldObjects;
     while ((int)n > i) {
-        gObjectList[n] = gObjectList[n - 1];
+        cObjectList::MainpObjectList[n] = cObjectList::MainpObjectList[n - 1];
         n--;
     }
-    gObjectList[i] = (cObject *)obj;
-    gObjectCount++;
-    gObjectListDirty = 0;
+    cObjectList::MainpObjectList[i] = (cObject *)obj;
+    cObjectList::NumOfWorldObjects++;
+    cObjectList::PhysicalAndCollidablesValid = 0;
 }
 
 // ReInitialiseAllObjects calls pCollisionSystem slot 6 (+0x18 = 0x004f4c50) = cCollisionSystem::ClearAll, the
@@ -381,15 +375,15 @@ void cObjectList::PrepareFrameObjects()
     EnsureHeirarchyOrder();
     cMobilePhysics::ResetPhysicsValues();
     unsigned int i = 0;
-    if (i < gObjectCount) {
+    if (i < cObjectList::NumOfWorldObjects) {
         do {
-            cObject *obj = gObjectList[i];
+            cObject *obj = cObjectList::MainpObjectList[i];
             if (obj->m_objControl & 1) {
                 cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
                 obj->InitialiseObject();
             }
             i++;
-        } while (i < gObjectCount);
+        } while (i < cObjectList::NumOfWorldObjects);
     }
     m_field0 = 1;
     ForceEngineObjectLinking();
@@ -409,9 +403,9 @@ void cObjectList::ReInitialiseAllObjects()
     cMobilePhysics::ResetPhysicsValues();
 
     int i = 0;
-    if ((int)gObjectCount > 0) {
+    if ((int)cObjectList::NumOfWorldObjects > 0) {
         do {
-            cObject *obj = gObjectList[i];
+            cObject *obj = cObjectList::MainpObjectList[i];
             if (obj->ReInitialisable() != 0) {
                 int ok = 1;
                 if ((obj->m_objControl & 1) != 0)
@@ -428,26 +422,25 @@ void cObjectList::ReInitialiseAllObjects()
                 }
             }
             i++;
-        } while (i < (int)gObjectCount);
+        } while (i < (int)cObjectList::NumOfWorldObjects);
     }
 
     i = 0;
-    if ((int)gObjectCount > 0) {
+    if ((int)cObjectList::NumOfWorldObjects > 0) {
         do {
-            cObject *obj = gObjectList[i];
+            cObject *obj = cObjectList::MainpObjectList[i];
             if ((obj->m_objControl & 1) != 0 && obj->ReInitialisable() != 0) {
                 cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
                 obj->InitialiseObject();
             }
             i++;
-        } while (i < (int)gObjectCount);
+        } while (i < (int)cObjectList::NumOfWorldObjects);
     }
 }
 
 // 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
 // this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
 struct cRenderer;
-extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this object)
 
 // cObjectList::BroadcastFrameNotify(float)  (OG FUN_004a36c0, 0x48 bytes) [inferred, PC-factored] -- the
 // per-frame object hook: for every object that is neither hidden (bit2 of flags @+0x08) nor otherwise excluded
@@ -457,11 +450,11 @@ extern cRenderer *gpRenderer;   // 0x00549dfc (the canonical name for this objec
 // one OR'd test to reproduce the OG's single `and/shr/and/or/test` skip check (not two separate branches).
 void cObjectList::BroadcastFrameNotify(float dt)
 {
-    cObject **p = gObjectList;
+    cObject **p = cObjectList::MainpObjectList;
     // Guard reads the count into a scratch reg (there is no call before the test); the loop counter is copied
     // into a callee-saved reg only inside the branch, since the per-object vcall clobbers the caller-saved regs.
-    if (0 < gObjectCount) {
-        unsigned int n = gObjectCount;
+    if (0 < cObjectList::NumOfWorldObjects) {
+        unsigned int n = cObjectList::NumOfWorldObjects;
         do {
             cObject *obj = *p;
             unsigned int flags = obj->m_objControl;
@@ -489,20 +482,20 @@ void cObjectList::BroadcastFrameNotify(float dt)
 void cObjectList::ShutDownAllObjects()
 {
     unsigned int i = 0;
-    unsigned int count = gObjectCount;
+    unsigned int count = cObjectList::NumOfWorldObjects;
     if (0 < count) {
         do {
             unsigned int prevCount = count;
-            cObject *obj = gObjectList[i];
+            cObject *obj = cObjectList::MainpObjectList[i];
             if ((obj->m_objControl & 0x400000) == 0) {
                 obj->ShutDownObject();
-                count = gObjectCount;
+                count = cObjectList::NumOfWorldObjects;
             }
             if (prevCount != count) {
                 int delta = (int)(prevCount - count);
                 int k = 0;
                 if (delta >= 0) {
-                    cObject **q = &gObjectList[i];
+                    cObject **q = &cObjectList::MainpObjectList[i];
                     do {
                         if ((unsigned)((int)i - k) < count && *q == obj) {
                             i -= k;
@@ -546,36 +539,36 @@ void cObjectControl::AdjustStateForGame()
 void cObjectList::EnsureHeirarchyOrder()
 {
     int i = 0;
-    if ((int)gObjectCount <= 0) {
-        gObjectListDirty = 0;
+    if ((int)cObjectList::NumOfWorldObjects <= 0) {
+        cObjectList::PhysicalAndCollidablesValid = 0;
         return;
     }
     do {
-        cObject *obj = gObjectList[i];
+        cObject *obj = cObjectList::MainpObjectList[i];
         cObject *parent = obj->m_objParent;
         int k;
         if (parent != 0 && (unsigned)parent->m_objType <= (unsigned)obj->m_objType) {
             if (i >= 1) {
                 for (int j = 0; j < i; j++)
-                    if (gObjectList[j] == parent)
+                    if (cObjectList::MainpObjectList[j] == parent)
                         goto next;                 // parent already earlier -> ordered
             }
             k = i + 1;
-            if (k < (int)gObjectCount) {
-                for (; k < (int)gObjectCount; k++)
-                    if (gObjectList[k] == parent)
+            if (k < (int)cObjectList::NumOfWorldObjects) {
+                for (; k < (int)cObjectList::NumOfWorldObjects; k++)
+                    if (cObjectList::MainpObjectList[k] == parent)
                         goto reorder;
             }
             Fatal(g_parentMissing549a04);
         reorder:
             i--;
-            gObjectList[i + 1] = parent;
-            gObjectList[k] = obj;
+            cObjectList::MainpObjectList[i + 1] = parent;
+            cObjectList::MainpObjectList[k] = obj;
         }
     next:;
         i++;
-    } while (i < (int)gObjectCount);
-    gObjectListDirty = 0;
+    } while (i < (int)cObjectList::NumOfWorldObjects);
+    cObjectList::PhysicalAndCollidablesValid = 0;
 }
 
 // cObjectList::RemoveObjectFromList(const cObject*)  (OG 0x004a3350, 0x72 bytes) — linear search for
@@ -587,27 +580,27 @@ void cObjectList::EnsureHeirarchyOrder()
 void cObjectList::RemoveObjectFromList(const cObject *obj)
 {
     unsigned int i = 0;
-    cObject **p = gObjectList;
-    if (gObjectCount != 0) {
+    cObject **p = cObjectList::MainpObjectList;
+    if (cObjectList::NumOfWorldObjects != 0) {
         do {
             if (*p == obj)
                 break;
             i++;
             p++;
-        } while (i < gObjectCount);
+        } while (i < cObjectList::NumOfWorldObjects);
     }
     i++;
-    if (gObjectCount <= i) {
-        gObjectCount--;
-        gObjectListDirty = 0;
+    if (cObjectList::NumOfWorldObjects <= i) {
+        cObjectList::NumOfWorldObjects--;
+        cObjectList::PhysicalAndCollidablesValid = 0;
         return;
     }
     do {
-        gObjectList[i - 1] = gObjectList[i];
+        cObjectList::MainpObjectList[i - 1] = cObjectList::MainpObjectList[i];
         i++;
-    } while (i < gObjectCount);
-    gObjectCount--;
-    gObjectListDirty = 0;
+    } while (i < cObjectList::NumOfWorldObjects);
+    cObjectList::NumOfWorldObjects--;
+    cObjectList::PhysicalAndCollidablesValid = 0;
 }
 
 #include "LayerMask.h"   // cLayerMask spine (this TU owns IsLayerOn/FlipLayer; defs below)
@@ -637,14 +630,14 @@ void cLayerMask::FlipLayer(unsigned char nn)
 // via a precomputed (key - name) byte offset so only the name pointer walks.
 // BACKEND = pack (the inline-strncmp loop rotation is pack-specific: base/sp5/rtm rotate it wrong at ~64% CF,
 // pack/pack5 reach CF-100). REG-ALLOC FLOOR: 88.9% skeleton / 100% control-flow on pack. Behaviorally EXACT;
-// the residual is whole-function register coloring (OG parks gObjectCount in ecx + a redundant early xor eax,
+// the residual is whole-function register coloring (OG parks cObjectList::NumOfWorldObjects in ecx + a redundant early xor eax,
 // ours colors count into eax) -- invariant, same class as the other search-loop coloring floors. No golden.
 cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
 {
     unsigned int i = 0;
-    if (i < gObjectCount) {
+    if (i < cObjectList::NumOfWorldObjects) {
       do {
-        cObject *obj = gObjectList[i];
+        cObject *obj = cObjectList::MainpObjectList[i];
         const char *name = obj->m_objName.d;
         int off = (int)((const char *)&key - name);
         int j = 0;
@@ -663,7 +656,7 @@ cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
             return obj;
     next:
         i++;
-      } while (i < gObjectCount);
+      } while (i < cObjectList::NumOfWorldObjects);
     }
     return 0;
 }

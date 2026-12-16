@@ -61,8 +61,6 @@ int cObject::IsVisible()
 //
 // The two file-scope globals are the same ones ObjectControl.cpp views; both functions IGNORE `this`
 // entirely and read only these, which is what ObjectList.h already records.
-extern cObject   **gObjectList;    // PTR_DAT_005499b0  contiguous cObject* array (MainpObjectList)
-extern unsigned int gObjectCount;  // DAT_00578bf8      live count
 
 // cObjectList::GetNumWorldCameras()  (OG 0x004ab1c0, 0x58; PS2 GetNumWorldCameras__11cObjectListFv 0x00219A50)
 // -- count the live world cameras. RENAMED from the repo-local Count() at t231: the oracle attests
@@ -76,8 +74,8 @@ extern unsigned int gObjectCount;  // DAT_00578bf8      live count
 //      uses rather than hoisting it into a local.
 //  (3) THE TWO COMPARISONS DIFFER IN SIGNEDNESS AND THAT IS LOAD-BEARING: the range test is `jl`
 //      (SIGNED, so the masked value is an int) while the loop bound is `jbe`/`jb` (UNSIGNED, so the
-//      counter and gObjectCount are unsigned).
-//  (4) gObjectCount is read into a register as the VERY FIRST instruction, before the guard.
+//      counter and cObjectList::NumOfWorldObjects are unsigned).
+//  (4) cObjectList::NumOfWorldObjects is read into a register as the VERY FIRST instruction, before the guard.
 //  (5) The list base is loaded ONCE and walked with `add edx,4` against a separate counter -- MSVC's
 //      own two-induction-variable form, which it builds from a plain indexed `for` (31b). No cursor
 //      is written by hand.
@@ -98,8 +96,8 @@ extern unsigned int gObjectCount;  // DAT_00578bf8      live count
 void *cObjectList::GetWorldCamera(int index)
 {
     int n = 0;
-    for (unsigned int i = 0; i < gObjectCount; i++) {
-        cObject *o = gObjectList[i];
+    for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
+        cObject *o = cObjectList::MainpObjectList[i];
         if ((int)(o->m_objType & 0xffffff00) >= 0x300) {
             if ((o->m_objType & 0xffffff00) != 0x300)
                 return 0;
@@ -116,12 +114,12 @@ void *cObjectList::GetWorldCamera(int index)
 int cObjectList::GetNumWorldCameras()
 {
     int n = 0;
-    for (unsigned int i = 0; i < gObjectCount; i++) {
-        if ((int)(gObjectList[i]->m_objType & 0xffffff00) >= 0x300) {
-            if ((gObjectList[i]->m_objType & 0xffffff00) != 0x300)
+    for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
+        if ((int)(cObjectList::MainpObjectList[i]->m_objType & 0xffffff00) >= 0x300) {
+            if ((cObjectList::MainpObjectList[i]->m_objType & 0xffffff00) != 0x300)
                 return n;
-            if (!gObjectList[i]->m_control.active
-                && ((cCamera *)gObjectList[i])->m_affectsWorld != 0)
+            if (!cObjectList::MainpObjectList[i]->m_control.active
+                && ((cCamera *)cObjectList::MainpObjectList[i])->m_affectsWorld != 0)
                 n++;
         }
     }

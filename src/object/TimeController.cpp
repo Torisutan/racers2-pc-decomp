@@ -9,9 +9,9 @@
 
 // cControlInterface::Restart(int)  (FUN_004b7c70) -- non-virtual __thiscall on the singleton @0x54a330.
 #include "ControlInterface.h"   // cControlInterface spine (this TU calls Restart)
-extern cControlInterface *g_controlInterface;   // 0x0054a330
 
 #include "GameLoopTimeController.h"   // cGameLoopTimeController spine (this TU owns the ResetTimer body)
+#include "GameControl.h"
 
 // cGameLoopTimeController::ResetTimer(int)  (OG FUN_004a3810)
 void cGameLoopTimeController::ResetTimer(int mode)

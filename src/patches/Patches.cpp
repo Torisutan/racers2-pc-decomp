@@ -13,6 +13,7 @@
 #include "Object.h"            // eObjType (+ its declared-only copy ctor, for the by-value arg)
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 #include "ScratchName.h"         // DAT_553888
+#include "Patches.h"
 
 static sInitCObject DefaultState(2, String24("NoName"), String24(DAT_553888));   // 0x0067a418
 
@@ -68,7 +69,6 @@ void *cRegisterPatch::MakeGameObj(int version, void *initData)
 //   mov  ecx,0x0067a480  -- gRegisterPatch
 //   call 0x004bd200  -- cClassRegistration::cClassRegistration
 //   mov  dword ptr [0x0067a480],0x005365c0  -- the REGISTRY's own vtable at object+0; NO SLOTS READ
-extern int cRegisterPatch_vt;      // 0x005365c0 -- slots NOT read
 
 inline cRegisterPatch::cRegisterPatch()
     : cClassRegistration((char *)"cPatch")

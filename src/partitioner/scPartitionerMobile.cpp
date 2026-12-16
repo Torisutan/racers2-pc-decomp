@@ -10,12 +10,12 @@
 #include "Partitioner.h"      // the complete scInfoList type: scTestList::GetObject/GetInfo forward to it
 #include "MathsConstants.h"
 #include "MobilePhysics.h"   // cAtomPhysics::m_collObj
+#include "StringConstants.h"
 
 // The GetMemoryHigh() tag of the scTestList node buffer is a pooled literal, homed in
 // src/data/StringConstants.cpp. ONE CHARACTER differs: ours ended in a COLON ("New scList32:",
 // 0 occurrences image-wide), the image ends in a FULL STOP at 0x0054c0f0 (1 occurrence, pushed at
 // 0x005078d2).
-extern char g_newScList32_54c0f0[];   // 0x0054c0f0
 
 // Exchange two pointers.  [inferred] name
 template <class T> inline void Swap(T *&a, T *&b)

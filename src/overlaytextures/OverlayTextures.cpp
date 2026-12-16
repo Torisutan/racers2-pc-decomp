@@ -11,6 +11,7 @@
 
 #include "FileName.h"                    // sFileName (128-byte path buffer) — GetPlayerFaceFileName out-param
 #include <string.h>                     // strlen -- VC6 /Oi inlines it as the OG repne scasb (PS2 0x343e90 calls strlen)
+#include "PoolConstants.h"
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 
 // Fn434b00 (OG 0x00434b00, 0x14 bytes) — set a texture record's overlay-quad UV to the default {0, 1.0f,
@@ -53,9 +54,6 @@ cOverlayTextureManager::cOverlayTextureManager()
 // reloc-masked; kept `extern` so MSVC can't fold them and must emit the FADD/FSUBR against the global):
 //   g_pt49000001_52f404 @0x0052f404 — added to X coords / subtracted from Y coords before scaling (a half-texel bias)
 //   g_one52f2d0  @0x0052f2d0 = 1.0f — the V-axis flip base (v = 1.0 - scaledY)
-extern const float g_pt49000001_52f404;   // 0x0052f404
-extern float g_one52f2d0;    // 0x0052f2d0 (== 1.0f)
-extern const float g_pt00390625_5309ec;   // 0x005309ec — per-face-atlas UV scale (used by LoadPlayerFace)
 
 // cOverlayTextureManager::Fn434d90(int a,int b,int c,int d,int slot,float invW,float invH)  (OG 0x00434d90,
 // 0x5f bytes) — fill a texture record's overlay-quad UV rectangle from integer pixel coords a,b,c,d scaled by
