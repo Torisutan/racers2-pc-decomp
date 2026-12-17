@@ -40,7 +40,7 @@ struct cCinematicGameInterfaceLR2 : cCinematicGameInterface {
     virtual void ShutdownGameInterface() {}   // PS2 0x279db0 (8 bytes: empty); PC slot -> shared empty 0x00479030
     virtual int  GetNumViewports();           // 0x0045c360  (*((int *)gpRaceData) == 1) ? 2 : 1  (branchless sbb)
     virtual cCamera *GetViewportCamera(int viewport); // 0x0045c370 (gTheGameManager.m_cameras[viewport])
-    virtual int  BuildShotList(int viewport, int max, sCinematicShot *shots);   // 0x0045c380 [declared-only]
+    virtual int  BuildShotList(int viewport, int max, sCinematicShot *shots);   // 0x0045c380 (PS2 0x00279e00)
     int _unk04;   // +0x04  never touched by a measured body; the object is 8 bytes (new(8) on both builds)
 };
 

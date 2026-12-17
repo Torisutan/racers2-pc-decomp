@@ -27,10 +27,10 @@ Byte-identical: **62.6 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,515 (62.6 %) | 308,608 (29.2 %) |
+| Byte-identical with the original | 4,516 (62.6 %) | 308,877 (29.2 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 584 | 302,339 |
-| Not yet written | 2,025 | 423,632 |
+| Not yet written | 2,024 | 423,363 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -87,7 +87,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/characterbuilder/CharacterBuilder.cpp` | 30/33 | 65.3 % |
 | `src/checkpoint/CheckPoint.cpp` | 24/32 | 32.2 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 22/22 | 100.0 % |
-| `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 16/16 | 100.0 % |
+| `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 27/31 | 32.5 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 9/11 | 18.8 % |

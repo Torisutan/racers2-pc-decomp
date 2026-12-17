@@ -36,3 +36,34 @@ cCamera *cCinematicGameInterfaceLR2::GetViewportCamera(int viewport)
 cCinematicGameInterfaceLR2::cCinematicGameInterfaceLR2()
 {
 }
+
+#include "CinematicOperator.h"   // sCinematicShot + cCinematicOperator::m_ClearShot
+#include "Random.h"              // cRandomWrapper::GetNonCriticalRandFloat (header inline)
+#include "LegoRacer.h"           // cLegoRacer::GetCinematicInterestRating / m_playerSlot / m_mobile
+#include "GenMobile.h"           // cGeneralMobile : cObject, cMobilePhysics -- the +0x58 base the target takes
+
+// cCinematicGameInterfaceLR2::BuildShotList(int,int,sCinematicShot*)  (OG 0x0045c380, 0x10d; PS2 0x00279e00) --
+// one candidate shot per racer, reset from the clear shot: its interest rating (the viewport's own racer is
+// raised to at least 8), the racer's body as the target, a 7.5s end time and a 1.5s first band -- randomised
+// by up to 3s unless the rating is 9. Returns the racer count; `max` is not consulted.
+int cCinematicGameInterfaceLR2::BuildShotList(int viewport, int max, sCinematicShot *shots)
+{
+    float rnd = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 3.0f;
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        cLegoRacer *racer = gpRaceData->m_racers[i];
+        shots[i] = cCinematicOperator::m_ClearShot;
+        int rating = racer->GetCinematicInterestRating();
+        if (viewport == racer->m_playerSlot && rating < 8)
+            rating = 8;
+        // upcast to the vehicle's cMobilePhysics base (+0x58, null-checked); the outer cast stands in for the
+        // not-yet-modelled `cMobilePhysics : cAtomPhysics` base (MobilePhysics.h:124).
+        shots[i].target = (cAtomPhysics *)(cMobilePhysics *)racer->m_mobile;
+        shots[i]._unk04 = rating;
+        shots[i].endTime = 7.5f;
+        if (rating == 9)
+            shots[i].length = 1.5f;
+        else
+            shots[i].length = rnd + 1.5f;
+    }
+    return gpRaceData->m_numRacers;
+}
