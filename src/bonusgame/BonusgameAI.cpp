@@ -55,6 +55,39 @@ cBonusAIObject::cBonusAIObject(sInitCObject &init)
     m_instanceIndex = BonusAIRefCount;
 }
 
+const float BonusMaxSpeed = 18.0f;   // 0x00531fbc [name inferred, after MechMaxSpeed]
+
+// cBonusAIObject::ResetObject()  (OG 0x00454d80, 0x123; PS2 ResetObject__14cBonusAIObjectFv 0x2d2440; slot 20) --
+// back to the first racing-line section, speed threshold from the race difficulty, timers cleared, spawn pose
+// taken from the mobile's current pose, drive buttons released and axes centred.
+void cBonusAIObject::ResetObject()
+{
+    m_perceptionRange = 1600.0f;
+    if (m_supervisor->m_i58 > 0) {
+        m_section = m_supervisor->m_sections[0];
+        m_sectionNode = 0;
+    }
+
+    const float halfSpeed = BonusMaxSpeed * 0.5f;
+    m_speedThreshold = gpRaceData->m_difficulty * halfSpeed + halfSpeed;
+    m_cutSceneDone = 0;
+    m_chaseCooldown = 1.0f;
+    m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+    m_i264 = 0;
+    m_i268 = 0;
+    m_recoverTime = 0.0f;
+    m_retargetTimer = 0.0f;
+    _unk25c = 0;
+    m_i1f8 = m_instanceIndex;
+    m_spawnPos = *m_mobile->GetPosition();
+    m_spawnOri = *m_mobile->GetQuaternion();
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    m_control.m_axis[0] = 0;
+    m_control.m_axis[1] = 0;
+}
+
 // cBonusAIObject::Recovering()  (OG 0x004554e0, 0x128; PS2 Recovering__14cBonusAIObjectFv 0x2d2d60) -- steer back
 // to the current racing-line node: direction = node position - own position (straight ahead when degenerate),
 // normalised; once closer than the narrower side of the node the recovery is done (+0x260 = 1). Give up via

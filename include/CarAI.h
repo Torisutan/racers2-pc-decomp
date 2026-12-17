@@ -46,7 +46,8 @@ struct __declspec(novtable) cLegoAIObject : cAIObject {
     float      m_chaseCooldown;     // +0x258  [inferred] cBonusAIObject::ChaseStuff arms it with 20.0f
     int        _unk25c;             // +0x25c
     int        m_cutSceneDone;      // +0x260  EndCutScene = 1
-    char       _unk264[0x26c - 0x264];
+    int        m_i264;              // +0x264  cBonusAIObject::ResetObject = 0 (PS2 0x2d2440) [meaning TODO]
+    int        m_i268;              // +0x268  cBonusAIObject::ResetObject = 0 (PS2 0x2d2440) [meaning TODO]
     int        m_cutSceneState;     // +0x26c  EndCutScene / SwitchingToAIControl = 0
     cAISection *m_prevSection;      // +0x270  snapshot of m_section before re-localising
     int        m_prevSectionNode;   // +0x274  snapshot of m_sectionNode
