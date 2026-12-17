@@ -210,7 +210,7 @@ struct Matrix {
     Matrix *RotAnglesToMatrix(const Vector &angles);   // 0x004a4f60
     // LR2.MAP `Invert__6MatrixFR6Matrix (maths.cpp)`; PS2 callers pass the destination as `this`
     // (cExplosionSmokingDebris::Initiate: Invert(local, physics+0x130)). Return type unattested.
-    void Invert(Matrix &src);                          // 0x004a5150
+    Matrix &Invert(Matrix &src);                       // 0x004a5150 (returns this: PC `mov eax,this`, PS2 returns param_1)
     // The square of the skew-symmetric matrix of `v`, negated. PS2 CreateSkewSymTransSquared__6MatrixFRC6Vector.
     Matrix &CreateSkewSymTransSquared(const Vector &v);   // 0x004a5080 (PS2 0x002e3e10)
     Matrix &operator+=(const Matrix &o);               // 0x004a5110 (PS2 __apl__6MatrixFRC6Matrix 0x002e3e80)

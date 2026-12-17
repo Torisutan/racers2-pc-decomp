@@ -451,6 +451,65 @@ Matrix &Matrix::operator+=(const Matrix &o)
     return *this;
 }
 
+// Quaternion::CreateReorientationQuat(const Vector&, const Vector&)  (OG 0x004a5b90, 0x18e; PS2
+// CreateReorientationQuat__10QuaternionFRC6VectorRC6Vector 0x002e4cb0) -- the rotation taking unit `from`
+// onto unit `to`: half-angle from the dot product, axis = from x to; for (near-)opposite vectors the axis is
+// from x (0,1,0), or from x (1,0,0) when that degenerates. Constants and statement order from the PS2 twin.
+void Quaternion::CreateReorientationQuat(const Vector &from, const Vector &to)
+{
+    float d = from.z * to.z + from.x * to.x + from.y * to.y;   // PS2 term order
+    float c = (d + 1.0f) * 0.5f;
+    float cosHalf = (float)sqrt(c);
+    float sinHalf = (float)sqrt(1.0f - c);
+    Vector axis;
+    if (d < -0.999f) {
+        Vector up(0.0f, 1.0f, 0.0f);
+        axis.x = from.y * up.z - from.z * up.y;
+        axis.y = from.z * up.x - from.x * up.z;
+        axis.z = from.x * up.y - from.y * up.x;
+        if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f) {
+            Vector side(1.0f, 0.0f, 0.0f);
+            axis.x = from.y * side.z - from.z * side.y;
+            axis.y = from.z * side.x - from.x * side.z;
+            axis.z = from.x * side.y - from.y * side.x;
+        }
+    } else {
+        axis.x = from.y * to.z - from.z * to.y;
+        axis.y = from.z * to.x - from.x * to.z;
+        axis.z = from.x * to.y - from.y * to.x;
+    }
+    if (sinHalf < 1.0e-5f)
+        axis = Vector(0.0f, 0.0f, 0.0f);
+    else
+        axis.Normalise();
+    w = cosHalf;
+    x = axis.x * sinHalf;
+    y = axis.y * sinHalf;
+    z = axis.z * sinHalf;
+}
+
+// Matrix::Invert(Matrix&)  (OG 0x004a5150, 0xfe; PS2 Invert__6MatrixFR6Matrix 0x002e3ee0) -- this = adjugate(src) / det,
+// det == 0 giving the zero matrix. The cyclic index table {0,1,2,0,1} is a local array (PS2 copies it from the
+// static initialiser `_502`); the cofactor is stored, then scaled, exactly as PS2 does.
+Matrix &Matrix::Invert(Matrix &src)
+{
+    float det = src.Determinant();
+    float invDet = 0.0f;
+    if (det != 0.0f)
+        invDet = 1.0f / det;
+    int next[5] = { 0, 1, 2, 0, 1 };
+    for (unsigned int i = 0; i < 3; i++) {
+        int a = next[i + 1] * 3;
+        int b = next[i + 2] * 3;
+        for (unsigned int j = 0; j < 3; j++) {
+            m[j * 3 + i] = src.m[a + next[j + 1]] * src.m[b + next[j + 2]]
+                         - src.m[a + next[j + 2]] * src.m[b + next[j + 1]];
+            m[j * 3 + i] *= invDet;
+        }
+    }
+    return *this;
+}
+
 // Matrix::Determinant()  (OG 0x004a5250, 0x37; PS2 0x002e4010) -- cofactor expansion along the first row.
 // FLOOR 28.6: VC6 emits the m[1] term first whatever the source order (all 6 term orders and a named-cofactor
 // form compile identically); the OG starts with the m[0] term. Same instructions, different schedule.
