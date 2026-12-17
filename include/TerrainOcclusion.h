@@ -64,6 +64,9 @@ struct cOcclusionDeterminer {
     // outside / straddling), which CreateViewingFrustumInformation stores at grid+0x1c and recurses on 8.
     int  CompareGridToFrustum(cOcclusionGridInfo *grid);                 // 0x004d4520
     void CreateViewingFrustumInformation(int level, int x, int z);       // 0x004d48e0 (PS2 ...Fiii; names [inferred])
+    // LR2.MAP GetGridCluster__20cOcclusionDeterminerFii (stripped on PS2: inlined into ExitGridCheck and
+    // SetupVisibleGridList). Scans the +0xf8 records (count +0xfc) for (x, z), returns the record's +0xc or 0.
+    int  GetGridCluster(int x, int z);                                  // 0x004d3e10 (return type, names [inferred])
     // Returns how cell (gx, gz) looks from cell (viewX, viewZ): an eOcclusionState.
     int  CreateStaticInformation2(struct cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ); // 0x004d5310
     void GetPolygons(struct cTerrain2 &terrain, int gx, int gz, int &count);  // 0x004d54f0

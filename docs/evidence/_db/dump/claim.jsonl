@@ -1,3 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Raytracing.h", "lead", null, "2026-12-17T09:19:49", "2026-12-17T11:49:49"]
+["hdr:TerrainOcclusion.h", "lead", null, "2026-12-17T09:20:03", "2026-12-17T11:50:03"]
 ["src/partitioner/scPartitionerMobile.cpp", "lead", null, "2026-12-17T08:10:57", "2026-12-17T10:40:57"]
 ["src/terrainocclusion/TerrainOclusion.cpp", "lead", null, "2026-12-17T09:12:44", "2026-12-17T11:42:44"]
