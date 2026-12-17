@@ -86,6 +86,9 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
 // the third COLUMN, which is the forward axis. Nothing here was invented: the callee, the type and the
 // element layout are all already in the tree.
 #include "Maths.h"   // Matrix (row-major 3x3) + Matrix::operator=(const Quaternion&) @0x004a4d30
+#include "MobilePhysics.h"   // cMobilePhysics::DeltaTime / PhysicsDampingConst / AccelDueToGravity
+#include "LegoRacer.h"   // cLegoRacer::m_flags / m_magnaTrack (PreparePhysics)
+#include <math.h>   // sin / cos
 
 void cWalkerSkeleton::SetForwardDirFromQuat(const Quaternion &q)
 {
@@ -116,26 +119,115 @@ void cWalkerSkeleton::SetForwardDirFromQuat(const Quaternion &q)
 // (+0x2a4) and the flag argument (+0x2ec).
 void cWalkerSkeleton::InitialiseWalkingValues(struct cLegoRacer *racer, int flag)
 {
+    // The three rest vectors are assigned from Vector temporaries: the OG stages (0,1,0) and (0,0,0)
+    // in a stack temp before each member store.
     _unk2a8 = 0;
-    m_surfaceNormal.x = 0.0f;
-    m_surfaceNormal.y = 1.0f;
-    m_surfaceNormal.z = 0.0f;
-    m_forwardDir.x = 0.0f;
-    m_forwardDir.y = 0.0f;
-    m_forwardDir.z = 0.0f;
-    m_unk2c4.x = 0.0f;
-    m_unk2c4.y = 1.0f;
-    m_unk2c4.z = 0.0f;
-    m_unk2d0.x = m_unk2c4.x;
-    m_unk2d0.y = m_unk2c4.y;
-    m_unk2d0.z = m_unk2c4.z;
-    m_lastContact.x = 0.0f;
-    m_lastContact.y = 0.0f;
-    m_lastContact.z = 0.0f;
-    _unk2f0 = 0;
     _unk2f4 = 1.0f;
     _unk2f8 = 0;
-    m_footstepFx = 0;
+    m_surfaceNormal = Vector(0.0f, 1.0f, 0.0f);
+    m_unk2c4 = Vector(0.0f, 1.0f, 0.0f);
+    m_forwardDir = Vector(0.0f, 0.0f, 0.0f);
+    m_unk2d0 = m_unk2c4;
+    _unk2f0 = 0.0f;
     m_msgTarget = racer;
     m_flag2ec = flag;
+    m_lastContact = Vector(0.0f, 0.0f, 0.0f);
+    m_footstepFx = 0;
+}
+
+// cWalkerSkeleton::SteerWalkerSkeletonByAngle(float)  (OG 0x00452a80, 0xa9 bytes, ret 4; PS2 0x0034b4e0)
+// PS2 shape: half the turn this physics step (degrees -> radians, scaled by the step length) makes a
+// quaternion about the up vector (+0x2c4); its matrix rotates the forward direction (+0x2b8).
+void cWalkerSkeleton::SteerWalkerSkeletonByAngle(float angle)
+{
+    angle = angle * (PI * (1.0f / 180.0f)) * cMobilePhysics::DeltaTime * 0.5f;
+    // REQUEUE 86.0: the OG spills the half angle to its arg slot and takes fcos BEFORE fsin (PS2 order:
+    // cosf then sinf); VC6 here keeps it in st(0) and runs fsin first for every spelling tried (cos/sin
+    // locals in either order, cosf/sinf, a halfAngle local, member-wise scale). Journal walker-steer-fcos.
+    Vector axis = m_unk2c4;
+    float c = (float)cos(angle);
+    axis *= (float)sin(angle);
+    Quaternion q(axis, c);
+    Matrix m;
+    m = q;
+    m_forwardDir *= m;
+}
+
+// cWalkerSkeleton::UpdatePhysics()  (OG 0x00452fc0, 0x24b bytes; PS2 0x0034b9f0) -- secondary slot 11.
+// PS2 shape: consume the "drop the force" (0x40000) and external-force (0x20000) flags, stop a slow walker
+// (+0x2a8 bit 8) dead, run the footstep latch (+0x2a8 bits 0/1 -> bit 2 for five steps), then blend the up
+// vector back towards (0,1,0) over a second unless +0x300 asks for a snap, and take the standard step.
+int cWalkerSkeleton::UpdatePhysics()
+{
+    if (m_skelFlags & 0x40000) {
+        m_skelFlags &= ~0x40000;
+        m_accumFC.x = 0.0f;
+        m_accumFC.y = 0.0f;
+        m_accumFC.z = 0.0f;
+    }
+    if (m_skelFlags & 0x20000) {
+        Vector force = m_accumFC;
+        force += m_externalForce;
+        m_accumFC = force;
+        m_skelFlags &= ~0x20000;
+    }
+    if ((_unk2a8 & 8) && m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z < 0.1f) {
+        m_vel = Vector(0.0f, 0.0f, 0.0f);
+        m_linMomentum = Vector(0.0f, 0.0f, 0.0f);
+    }
+    _unk2a8 &= ~4;
+    if (m_footstepFx != 0)
+        m_footstepFx--;
+    if (_unk2a8 & 3) {
+        _unk2a8 |= 4;
+        m_footstepFx = 5;
+    }
+    _unk2a8 &= ~3;
+    if (_unk300 != 0) {
+        m_unk2d0 = m_unk2c4;
+        _unk2f0 = 0.0f;
+    } else {
+        _unk2f0 += cMobilePhysics::DeltaTime;
+        float t = _unk2f0;
+        if (t > 1.0f)
+            t = 1.0f;
+        m_unk2c4.LinearInterpolation(Vector(0.0f, 1.0f, 0.0f), m_unk2d0, t);
+    }
+    _unk300 = 0;
+    return StandardUpdatePhysics();
+}
+
+// cWalkerSkeleton::PreparePhysics()  (OG 0x00452dd0, 0x1e5 bytes; PS2 0x0034b890) -- secondary slot 12.
+// PS2 shape: clear the angular accumulators; a walker flagged (+0x2a8 bit 2) only marks the physics flags.
+// A walker whose racer is magna-tracked (racer flags bit 2) is damped and pulled along the stored up
+// vector by `grip` of its weight, the remainder straight down; everything else takes the standard step.
+int cWalkerSkeleton::PreparePhysics()
+{
+    m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+    m_angVel = Vector(0.0f, 0.0f, 0.0f);
+    m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
+    if (_unk2a8 & 2) {
+        m_skelFlags |= 0x40000;
+        return 0;
+    }
+    {
+        if (m_msgTarget != 0 && (m_msgTarget->m_flags & 4) != 0) {
+            m_accumFC = Vector(0.0f, 0.0f, 0.0f);
+            float grip = m_msgTarget->m_magnaTrack.m_strength;
+            m_accum108.x = cMobilePhysics::PhysicsDampingConst * m_angMomentum.x;
+            m_accum108.y = cMobilePhysics::PhysicsDampingConst * m_angMomentum.y;
+            m_accum108.z = cMobilePhysics::PhysicsDampingConst * m_angMomentum.z;
+            m_accumFC.x = cMobilePhysics::PhysicsDampingConst * m_linMomentum.x;
+            m_accumFC.y = cMobilePhysics::PhysicsDampingConst * m_linMomentum.y;
+            m_accumFC.z = cMobilePhysics::PhysicsDampingConst * m_linMomentum.z;
+            float g = cMobilePhysics::AccelDueToGravity * m_mass;
+            Vector up = m_unk2c4;
+            up *= g * grip;
+            m_accumFC += up;
+            m_accumFC.y += (1.0f - grip) * g;
+            return 0;
+        }
+        StandardPreparePhysics();
+        return 0;
+    }
 }

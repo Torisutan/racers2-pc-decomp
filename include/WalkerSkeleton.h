@@ -67,6 +67,8 @@ struct cWalkerSkeleton : cSkeleton {
     int GetObjectSize();   // 0x004524b0 (PS2 cWalkerSkeleton::GetObjectSize) -- return 0x39c
     // 0x004524c0 (PS2 InitialiseWalkingValues__15cWalkerSkeletonFP10cLegoRaceri 0x0034afd0)
     void InitialiseWalkingValues(struct cLegoRacer *racer, int flag);
+    // 0x00452a80 (PS2 SteerWalkerSkeletonByAngle__15cWalkerSkeletonFf 0x0034b4e0)
+    void SteerWalkerSkeletonByAngle(float angle);
     void ProcessFootsteps(int leg);   // 0x00453210 (PS2 0x34bbd0)
     // 0x00452a40 (0x39; PS2 0x0034b4a0, Walker Skeleton.cpp) -- build a rotation Matrix from the
     // quaternion and store its THIRD COLUMN (m[2], m[5], m[8]) as the forward direction at +0x2b8.
@@ -87,7 +89,7 @@ struct cWalkerSkeleton : cSkeleton {
     Vector         m_lastContact;   // +0x2dc  last ground contact (cLegoBergRacer hands out its address)
     sWalkerSeed    m_seed2e8;       // +0x2e8  ctor 1 -- carries the six ordered seed stores (see above)
     int            m_flag2ec;       // +0x2ec (the flag argument of InitialiseWalkingValues)
-    int            _unk2f0;         // +0x2f0
+    float          _unk2f0;         // +0x2f0  float: UpdatePhysics adds DeltaTime to it and clamps it to 1 as the lerp factor
     float          _unk2f4;         // +0x2f4 (set to 1.0f by InitialiseWalkingValues)
     int            _unk2f8;         // +0x2f8
     int            m_footstepFx;    // +0x2fc  non-zero: footstep emitters fire
