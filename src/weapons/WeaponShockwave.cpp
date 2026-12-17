@@ -288,14 +288,7 @@ void cWeaponShockwave::InitialiseObject()
 
 // The lazy-init guard is emitted INLINE at every use, so it is written as an inline function here. It
 // will reappear verbatim in any other trig-using function and is worth recognising on sight.
-inline float SineLut(int i)
-{
-    if (g_sineTableInit == 0) {
-        InitSineTable(Lut, 0x100);
-        g_sineTableInit = 1;
-    }
-    return Lut[i];
-}
+// SineLut (the lazy Lut lookup) is the header inline in Maths.h.
 
 // The ring's vertex buffer is the real cVertexBuffer (VertexBuffer.h): Open/Close (1/2), SetDirectAccess (7),
 // SetVertex/SetNextVertex (19/20), SetVector(const Vector&) (30), SetTextureCoord(int, const cTextureUV&) (36).

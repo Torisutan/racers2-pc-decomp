@@ -751,3 +751,52 @@ void cWaterFall::FindWaterfallEdges(int edge)
     this->spawnCountC = (int)(spread * 64.0f);
 }
 
+// cWaterFall::UpdateWaterSplashes()  (OG 0x004cf740, 0x1b5; PS2 UpdateWaterSplashes__10cWaterFallFv) -- age the
+// edge particles (fade in over the first 0x8000, out from 0x18000, freed at 0x28000; grow with age and fall)
+// and the splash particles (pulse their size with the sine table).
+void cWaterFall::UpdateWaterSplashes()
+{
+    int i;
+    cParticle **slot;
+    for (i = 0, slot = particlesA; i < spawnCountA; i++, slot++) {
+        cParticle *p = *slot;
+        if (p != 0) {
+            p->m_age += p->m_live;
+            cBGRA colour = m_splashColour;
+            int age = p->m_age;
+            if (age < 0x8000) {
+                unsigned int s = (age * 0x1fe) >> 16;
+                colour.r = (unsigned char)((colour.r * s) >> 8);
+                colour.g = (unsigned char)((colour.g * s) >> 8);
+                colour.b = (unsigned char)((colour.b * s) >> 8);
+                colour.a = (unsigned char)((colour.a * s) >> 8);
+            } else if (age < 0x18000) {
+            } else if (age < 0x28000) {
+                unsigned int s = ((0x28000 - age) * 0xff) >> 16;
+                colour.r = (unsigned char)((colour.r * s) >> 8);
+                colour.g = (unsigned char)((colour.g * s) >> 8);
+                colour.b = (unsigned char)((colour.b * s) >> 8);
+                colour.a = (unsigned char)((colour.a * s) >> 8);
+            } else {
+                gParticleManager.FreeParticle(p);
+                *slot = 0;
+                continue;
+            }
+            p->m_tint = colour;
+            float size = (float)(((age >> 1) + 0x10000) * 3) * (1.0f / 65536.0f);
+            size *= scale;
+            p->m_f38 = size;
+            p->m_f3c = size;
+            p->m_pos.y += p->m_f54;
+        }
+    }
+    for (i = 0, slot = particlesB; i < spawnCountB; i++, slot++) {
+        cParticle *p = *slot;
+        if (p != 0) {
+            p->m_age += p->m_live;
+            float size = (p->m_f54 + SineLut((p->m_age >> 16) & 0xff)) * scale;
+            p->m_f38 = size;
+            p->m_f3c = size;
+        }
+    }
+}

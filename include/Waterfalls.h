@@ -4,6 +4,7 @@
 #include <stddef.h>   // offsetof (layout guards)
 #include "String24.h"
 #include "Maths.h"     // Vector
+#include "BGRA.h"      // cBGRA (m_splashColour)
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 
 // Waterfalls.cpp — cWaterFall / cSteamPoint object-registry factories (PS2 twin Waterfalls.cpp). Each
@@ -103,7 +104,7 @@ struct cWaterFall : cObject {
     int   spawnCountA;               // +0x4bc [CONFIRMED]
     int   spawnCountB;               // +0x4c0 (s*32) and (s*32)&~1 [CONFIRMED]
     int   spawnCountC;               // +0x4c4 (s*64) [CONFIRMED]
-    unsigned char flagsWorking[4];   // +0x4c8 copy of +0xa8, +0x4cb forced 0xff [CONFIRMED]
+    cBGRA m_splashColour;            // +0x4c8 copy of +0xa8, alpha (+0x4cb) forced 0xff [CONFIRMED]; UpdateWaterSplashes fades it per particle [name inferred]
     Vector vecCC;                    // +0x4cc Vector [CONFIRMED]; Render's cull centre
     int   m_isEditor;                // +0x4d8 [inferred] cached GetApp()->IsEditor(); highest dword -> ends 0x4dc [CONFIRMED]
     cWaterFall(sInitWaterFall &init);   // 0x004ce3c0 [declared-only ctor; masked reloc]

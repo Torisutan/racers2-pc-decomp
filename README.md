@@ -27,10 +27,10 @@ Byte-identical: **62.1 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,478 (62.1 %) | 299,560 (28.4 %) |
+| Byte-identical with the original | 4,479 (62.1 %) | 299,997 (28.4 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
 | Written, not yet byte-identical | 597 | 305,879 |
-| Not yet written | 2,050 | 429,502 |
+| Not yet written | 2,049 | 429,065 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -282,7 +282,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/viz/VisualizationObjectsInternal.cpp` | 13/16 | 80.1 % |
 | `src/water/Water.cpp` | 12/14 | 79.9 % |
 | `src/watercourse/WaterCourses.cpp` | 8/11 | 17.3 % |
-| `src/waterfalls/Waterfalls.cpp` | 19/22 | 44.6 % |
+| `src/waterfalls/Waterfalls.cpp` | 20/23 | 49.7 % |
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 34/36 | 78.7 % |

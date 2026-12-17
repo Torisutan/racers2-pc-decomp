@@ -266,5 +266,18 @@ void InitSineTable(float *table, int count);   // 0x004a5e10
 
 // NAME ATTESTED: LR2.MAP maths.cpp .bss Lut (1024 B = 256 floats): the sine lookup table, filled lazily.
 extern float Lut[256];   // 0x00578cc0
+// NAME ATTESTED: LR2.MAP maths.cpp .sbss TableInited -- the one-shot guard of Lut (PS2 iGpffff9a58).
+extern int TableInited;   // 0x005790c0
+
+// The lazy table lookup every trig user inlines (no MAP symbol: a header inline; name [inferred]). PC sites:
+// cWeaponShockwave ring (0x00483xxx) and cWaterFall::UpdateWaterSplashes 0x004cf898.
+inline float SineLut(int i)
+{
+    if (TableInited == 0) {
+        InitSineTable(Lut, 0x100);
+        TableInited = 1;
+    }
+    return Lut[i];
+}
 
 #endif // LR2_MATHS_H
