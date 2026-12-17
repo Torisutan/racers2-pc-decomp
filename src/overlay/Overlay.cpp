@@ -915,3 +915,57 @@ void cTextString::Update(float dt)
         text[charCursor] = 0;
     }
 }
+
+// cTextString::CalcStringWidth()  (OG 0x004b44e0, 0x187 bytes; PS2 0x0022f990; vtable slot +0 of 0x00535CA0)
+// Sums the advance of every code in the inline widechar string: special-char icons through the overlay
+// manager's cSpecialCharManager (code biased by -0xD903, as in Render), a literal space as the font's
+// space advance, a digit under style bit 2 as the fixed (baseline+f24) cell, anything else through
+// cFont::GetCharacterWidth (which also reports how many codes it consumed). Style bit 3 and the
+// scalingEnabled / gOverlayManager.field_24944 pair scale each advance -- the same gates Render reads.
+// Statement shape is the PS2 twin's: one width accumulator, the special-char cursor stepped on a match.
+float cTextString::CalcStringWidth()
+{
+    unsigned short *p = text;
+    cSpecialCharManager *mgr = gOverlayManager.specialMgr;
+    int nextSpecial = -1;
+    int specialIdxPos = 0;
+    if (specialCount != 0)
+        nextSpecial = specialIdx[0];
+    int i = 0;
+    float width = 0.0f;
+    int scaling = 0;
+    float scaleF = 1.0f;
+    if (styleFlags & 8) {
+        scaleF = scale;
+        scaling = 1;
+    }
+    if (scalingEnabled != 0 && gOverlayManager.field_24944 == 0) {
+        scaleF = scaleF * 2.0f;
+        scaling = 1;
+    }
+    while (*p != 0) {
+        int len = 1;
+        float charW;
+        if (i == nextSpecial) {
+            specialIdxPos++;
+            if (specialIdxPos < specialCount)
+                nextSpecial = specialIdx[specialIdxPos];
+            else
+                nextSpecial = -1;
+            if (mgr != 0)
+                charW = mgr->GetSpecialCharIconWidth(*p - 0xD903, font);
+        } else if (*p == 0x20) {
+            charW = font->spaceWidth * font->scaleX;
+        } else if ((styleFlags & 4) && *p >= 0x30 && *p <= 0x39) {
+            charW = (font->baseline + font->f24) * font->scaleX;
+        } else {
+            font->GetCharacterWidth(p, len, charW);
+        }
+        if (scaling)
+            charW = charW * scaleF;
+        width = width + charW;
+        i++;
+        p += len;
+    }
+    return width;
+}

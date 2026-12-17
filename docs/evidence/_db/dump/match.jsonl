@@ -6084,6 +6084,7 @@
 [4931536, "src/overlay/Overlay.cpp", "base", null, null, 24.0, 74.0, "FAIL", "match_function_2", "2026-12-10T22:31:29", "body in Overlay.cpp; far from near"]
 [4932560, "src/overlay/Overlay.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/overlay/Overlay.cpp:776 cTextString::Render", "2026-11-27T09:51:12", null]
 [4932560, "src/overlay/Overlay.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:55:03", null]
+[4932832, "src/overlay/Overlay.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-17T18:05:29", null]
 [4933232, "src/ai/AISystem.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:48:57", null]
 [4933248, "src/ai/AISystem.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:48:56", null]
 [4935408, "src/ai/AISystem.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:58:49", null]
