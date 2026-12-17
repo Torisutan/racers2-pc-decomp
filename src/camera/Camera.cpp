@@ -335,6 +335,55 @@ int cCamera::LookFromObjectCentre(cAtomPhysics *phys)
     return 1;
 }
 
+// cCamera::CameraOnPole(cAtomPhysics*)  (OG 0x004bab60, 0xf1 bytes; PS2 0x00208b70, mode 1) -- sit on a pole
+// fixed to the target: its forward axis (rotation column 2) times the pole length plus its up axis (column 1)
+// times the pole height, from the target's position; face the target's way.
+int cCamera::CameraOnPole(cAtomPhysics *phys)
+{
+    Matrix *rot = phys->GetRotationMat();
+    Vector forward(rot->m[2], rot->m[5], rot->m[8]);
+    Vector up(rot->m[1], rot->m[4], rot->m[7]);
+    float pole, height;
+    GetPoleParams(pole, height);
+    Vector pos;
+    pos.x = forward.x * pole;
+    pos.y = forward.y * pole;
+    pos.z = forward.z * pole;
+    pos.x += up.x * height;
+    pos.y += up.y * height;
+    pos.z += up.z * height;
+    pos += *phys->GetPosition();
+    SetPosition(pos);
+    SetOrientation(*phys->GetQuaternion());
+    return 1;
+}
+
+// cCamera::CameraBackAbove(cAtomPhysics*)  (OG 0x004bac80, 0x153 bytes; PS2 0x00208d20, mode 2) -- sit `back`
+// along the target's forward axis and `above` straight up from it, then look at a point 0.8 above the target.
+int cCamera::CameraBackAbove(cAtomPhysics *phys)
+{
+    Matrix *rot = phys->GetRotationMat();
+    Vector forward(rot->m[2], rot->m[5], rot->m[8]);
+    float back, above;
+    GetBackAndAboveParams(back, above);
+    Vector up(0.0f, 1.0f, 0.0f);
+    Vector pos;
+    pos.x = forward.x * back;
+    pos.y = forward.y * back;
+    pos.z = forward.z * back;
+    pos.x += up.x * above;
+    pos.y += up.y * above;
+    pos.z += up.z * above;
+    pos += *phys->GetPosition();
+    SetPosition(pos);
+    Vector target = *phys->GetPosition();
+    target.y += 0.8f;
+    Quaternion q = *GetQuaternion();
+    q.CreateLineOfSightOri(target, *GetPosition(), Vector(0.0f, 1.0f, 0.0f), 0);
+    SetOrientation(q);
+    return 1;
+}
+
 // cCamera::~cCamera()  (OG 0x004ba160, 0x59 bytes) -- and, from this ONE definition, three more banked
 // symbols: the scalar deleting destructor ??_G 0x004ba140, the `@88@` dtor adjustor thunk 0x004bb1a0 and
 // (via the virtual UpdatePhysics above) 0x004bb190. Only the two statements below are source; MSVC emits
@@ -412,4 +461,25 @@ int cCamera::PointAtThereFromHere(const Vector &from, const Vector &at, const Ve
     q.CreateLineOfSightOri(at, from, up, 0);
     SetOrientation(q);
     return 1;
+}
+
+#include "Application.h"   // cApplication::GetApp / IsEditor (slot 5)
+
+// cRegisterCamera::MakeGameObj(int,void*)  (OG 0x004b9a70, 0x6d bytes; PS2 0x00209730) -- outside the editor
+// only the FIRST camera record is built, with its view rect zeroed and bits 0-4 of +0x60 cleared; later
+// records are refused. The once-flag (0x00679ef4) is unnamed in LR2.MAP: a function-local static here.
+void *cRegisterCamera::MakeGameObj(int version, void *initData)
+{
+    sInitCamera *init = (sInitCamera *)initData;
+    if (!cApplication::GetApp()->IsEditor()) {
+        static int s_cameraMade;
+        if (s_cameraMade)
+            return 0;
+        s_cameraMade = 1;
+        init->rect = cRect(0, 0, 0, 0);
+        init->b0_2 = 0;
+        init->b3 = 0;
+        init->b4 = 0;
+    }
+    return new cCamera(init);
 }

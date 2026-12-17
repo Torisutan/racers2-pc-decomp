@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **28.7 %** of game code bytes `#########.....................`  
-Byte-identical: **62.3 %** of game functions `###################...........`
+Byte-identical: **28.8 %** of game code bytes `#########.....................`  
+Byte-identical: **62.4 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,496 (62.3 %) | 303,404 (28.7 %) |
+| Byte-identical with the original | 4,499 (62.4 %) | 304,093 (28.8 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 595 | 305,521 |
-| Not yet written | 2,033 | 425,654 |
+| Written, not yet byte-identical | 594 | 305,412 |
+| Not yet written | 2,031 | 425,074 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -73,7 +73,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/LegoBricks.cpp` | 16/17 | 76.2 % |
 | `src/builder/BuilderCommon.cpp` | 67/80 | 51.8 % |
 | `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
-| `src/camera/Camera.cpp` | 32/39 | 36.5 % |
+| `src/camera/Camera.cpp` | 35/41 | 44.8 % |
 | `src/camera/CinematicCamera.cpp` | 12/14 | 63.7 % |
 | `src/camera/CinematicOperator.cpp` | 44/53 | 50.3 % |
 | `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
