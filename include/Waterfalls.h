@@ -19,7 +19,24 @@
 // so the existing InitialiseObject golden and the link spine are undisturbed.
 extern int EnsureGetcObject(void *nameField, int a, int b);   // 0x004a37f0
 
-struct sInitWaterFall;
+#include "ScratchName.h"   // DAT_553888 -- the descriptor's default owner name
+// sInitWaterFall -- cWaterFall's spawn descriptor (LR2.MAP __ct__10cWaterFallFP14sInitWaterFall). The object keeps
+// a VERBATIM copy at +0x58 (the ctor's `mov ecx,0x1f / rep movsd`, 0x7c bytes), so the field offsets below are
+// the object's minus 0x58. Same embedded-descriptor shape as sInitSea / cSea::initData. Names [inferred].
+struct sInitWaterFall : sInitCObject {
+    String24 attachNameA;   // +0x34 (object +0x8c)  optional object resolved into cWaterFall::attachA
+    int      edgeCount;     // +0x4c (object +0xa4)  passed to FindWaterfallEdges
+    cRGBA    colour;        // +0x50 (object +0xa8)  splash colour, converted to cWaterFall::m_splashColour
+    float    f_ac;          // +0x54 (object +0xac)  clamped 0..1 (UpdateWaterDrops), ROLE TODO
+    float    f_b0;          // +0x58 (object +0xb0)  texture scroll u step
+    float    f_b4;          // +0x5c (object +0xb4)  texture scroll v step
+    String24 attachNameB;   // +0x60 (object +0xb8)  optional cWaterSheet resolved into cWaterFall::attachB
+    float    scale;         // +0x78 (object +0xd0)  particle size scale
+
+    // Inlined into cWaterFall::cWaterFall 0x004ce3c0: the base's temporaries, then the two String24().
+    sInitWaterFall() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
+};
+typedef char _chk_sInitWaterFall_size[(sizeof(sInitWaterFall) == 0x7c) ? 1 : -1];
 struct cParticle;
 struct cWaterFall : cObject {
     // LAYOUT APPLIED 2026-10-17 from docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md.
@@ -43,17 +60,7 @@ struct cWaterFall : cObject {
     // +0x58..+0xd3 is a VERBATIM 0x7c-byte inline copy of the sInitWaterFall ctor argument: the ctor does
     // `MOV ECX,0x1F` + `REP MOVSD` into [EBX+0x58] (0x004ce454/0x004ce463), and PS2 agrees object =
     // descriptor + 0x58 on every sampled field. The named rows below are READS OUT OF THAT COPY.
-    int   ctl;                       // +0x058 sInitCObject head [CONFIRMED 0x004ce428]
-    char  nameA[0x18];               // +0x05c String24 (6-dword copy, 0x004ce42b/30) [CONFIRMED]
-    char  nameB[0x18];               // +0x074 String24 [CONFIRMED 0x004ce436/3e]
-    char  attachNameA[0x18];         // +0x08c String24, default-ctored 0x004a2170 [CONFIRMED]
-    int   edgeCount;                 // +0x0a4 passed to FindWaterfallEdges [CONFIRMED]
-    unsigned char flags[4];          // +0x0a8 byte ops 0x004ce47d/48d/499/4a5 [CONFIRMED]
-    float f_ac;                      // +0x0ac float CONFIRMED (0x004ceec9 clamp ladder), ROLE TODO
-    float f_b0;                      // +0x0b0 [CONFIRMED 0x004cefca]
-    float f_b4;                      // +0x0b4 [CONFIRMED 0x004cefd0]
-    char  attachNameB[0x18];         // +0x0b8 String24 -- ends at +0x0d0 exactly [CONFIRMED]
-    float scale;                     // +0x0d0 [CONFIRMED FMUL 0x004cf49b]
+    sInitWaterFall m_init;           // +0x058 the descriptor copy (0x7c bytes, ends +0x0d4)
     cObject *attachA;                // +0x0d4 from EnsureGetcObject 0x004a37f0 [CONFIRMED]; Render reads its +0x48 m_renderObject
     struct cWaterSheet *attachB;     // +0x0d8 [CONFIRMED 0x004ce5ba]; Render calls cWaterSheet::GetZOrder 0x004f81b0 on it
     cParticle *particlesA[32];       // +0x0dc REP STOSD ECX=0x20; freed via 0x004bd590 [CONFIRMED] (edge bank, count +0x4bc)
@@ -107,7 +114,7 @@ struct cWaterFall : cObject {
     cBGRA m_splashColour;            // +0x4c8 copy of +0xa8, alpha (+0x4cb) forced 0xff [CONFIRMED]; UpdateWaterSplashes fades it per particle [name inferred]
     Vector vecCC;                    // +0x4cc Vector [CONFIRMED]; Render's cull centre
     int   m_isEditor;                // +0x4d8 [inferred] cached GetApp()->IsEditor(); highest dword -> ends 0x4dc [CONFIRMED]
-    cWaterFall(sInitWaterFall &init);   // 0x004ce3c0 [declared-only ctor; masked reloc]
+    cWaterFall(sInitWaterFall *init);   // 0x004ce3c0 (PS2 0x003257c0)
     void InitialiseObject();            // 0x004ce500 (PS2 InitialiseObject__10cWaterFallFv, slot 4)
     void FreeParticles();               // 0x004ce640 [DONE base; PS2 FreeParticles__10cWaterFallFv]
     void ShutDownObject();              // 0x004ce5f0 (PS2 0x325c70)
@@ -161,14 +168,18 @@ struct cSteamPoint : cObject {
     // `push 0x150`. Names [inferred] unless noted; the unknown spans are never read by the bodies here.
     char      _unk58[0x8c - 0x58];
     Vector    m_keyPos;          // +0x8c  Render: gpRenderer->GetZOrder(&m_keyPos) depth key
-    char      _unk98[0xd0 - 0x98];
+    char      _unk98[0xc4 - 0x98];
+    float     m_emitSpeed;       // +0xc4  scales m_emitVel (UpdatePosAndOri) [name inferred]
+    char      _unkc8[0xd0 - 0xc8];
     String24  m_attachName;      // +0xd0  compared against the engine default name (InitialiseObject)
     Vector    m_attachOffset;    // +0xe8  offset from the attached body (AttachToObject)
     int       m_enabled;         // +0xf4  drives control bits 3/2 of m_objControl (InitialiseObject)
     cParticle **m_particles;     // +0xf8  heap array "Steam point particles"
     int       m_numParticles;    // +0xfc
     int       m_texture;         // +0x100 smoke1.tga
-    char      _unk104[0x124 - 0x104];
+    char      _unk104[0x10c - 0x104];
+    Vector    m_emitVel;         // +0x10c emission velocity: m_emitDir rotated by the body, * m_emitSpeed [inferred]
+    Vector    m_emitDir;         // +0x118 local emission direction [inferred]
     Vector    m_pos;             // +0x124 cull centre (Render)
     float     m_radius;          // +0x130 cull radius (Render)
     char      _unk134[0x14c - 0x134];
@@ -183,6 +194,7 @@ struct cSteamPoint : cObject {
     void Render();                        // 0x004d0890 (vtable slot 12; PS2 Render__11cSteamPointFv)
     void RenderDirectly(void *ctx);       // 0x004d0940 (PS2 0x00329230)
     void AttachToObject(cMobilePhysics *physics, Vector &offset);   // 0x004d09d0
+    void UpdatePosAndOri();               // 0x004d0a00 (PS2 0x00329320)
 };
 typedef char _chk_cSteamPoint_name[(offsetof(cSteamPoint, m_attachName) == 0xd0) ? 1 : -1];
 typedef char _chk_cSteamPoint_tex[(offsetof(cSteamPoint, m_texture) == 0x100) ? 1 : -1];

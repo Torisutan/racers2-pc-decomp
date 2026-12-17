@@ -27,6 +27,27 @@
 // three callers: cSteamPoint loads the same VA at 0x004d02f9 (its text already matched -- VA-only
 // repoint). Repo-local names, like every pooled literal here.
 
+// cWaterFall::cWaterFall(sInitWaterFall*)  (OG 0x004ce3c0, 0x13a; PS2 0x003257c0) -- base cObject of category 9;
+// the embedded descriptor is built empty and then replaced by the caller's (the cSea shape), and the run-time
+// state starts cleared: no attached objects, no particles or edges, the splash colour taken from the descriptor
+// with full alpha.
+cWaterFall::cWaterFall(sInitWaterFall *init) : cObject(9, init, 0)
+{
+    m_init = *init;
+    attachA = 0;
+    attachB = 0;
+    accumB0 = 0;
+    accumB4 = 0;
+    m_splashColour = cBGRA(m_init.colour);   // FLOOR: OG converts straight into the member (no temp)
+    vecCC = Vector(0.0f, 0.0f, 0.0f);
+    radius = 0;
+    spawnCountC = 0;
+    spawnCountB = 0;
+    spawnCountA = 0;
+    recordCount = 0;
+    m_splashColour.a = 0xff;
+}
+
 // cWaterFall::InitialiseObject()  (OG 0x004ce500, 0xef; PS2 InitialiseObject__10cWaterFallFv, slot 4) --
 // base-init, load the two effect textures (+0x4a4/+0x4a0), zero the three work arrays (@+0xdc/+0x15c/+0x1dc),
 // resolve the two optional named objects (+0xd4/+0xd8 from the +0x8c/+0xb8 name fields), run the setup helper,
@@ -44,15 +65,15 @@ void cWaterFall::InitialiseObject()
     for (i = 0x20; i != 0; i--) *p++ = 0;
     p = particlesC;
     for (i = 0x40; i != 0; i--) *p++ = 0;
-    if (attachNameA[0] != '\0')
-        attachA = (cObject *)EnsureGetcObject(attachNameA, 1, 0);
+    if (m_init.attachNameA.d[0] != '\0')
+        attachA = (cObject *)EnsureGetcObject(&m_init.attachNameA, 1, 0);
     else
         attachA = 0;
-    if (attachNameB[0] != '\0')
-        attachB = (cWaterSheet *)EnsureGetcObject(attachNameB, 1, 0);
+    if (m_init.attachNameB.d[0] != '\0')
+        attachB = (cWaterSheet *)EnsureGetcObject(&m_init.attachNameB, 1, 0);
     else
         attachB = 0;
-    FindWaterfallEdges(edgeCount);
+    FindWaterfallEdges(m_init.edgeCount);
     m_isEditor = cApplication::GetApp()->IsEditor();
 }
 
@@ -72,21 +93,21 @@ int cWaterFall::UpdateObject(float dt)
     // Same shape as InitialiseObject's pair: non-empty-name case FIRST so the EnsureGetcObject call is
     // the `jz` fall-through, matching the OG's branch layout.
     if (prevSource == 0 || m_isEditor != 0) {
-        if (attachNameA[0] != '\0')
-            attachA = (cObject *)EnsureGetcObject(attachNameA, 1, 0);
+        if (m_init.attachNameA.d[0] != '\0')
+            attachA = (cObject *)EnsureGetcObject(&m_init.attachNameA, 1, 0);
         else
             attachA = 0;
     }
     if (attachB == 0 || m_isEditor != 0) {
-        if (attachNameB[0] != '\0')
-            attachB = (cWaterSheet *)EnsureGetcObject(attachNameB, 1, 0);
+        if (m_init.attachNameB.d[0] != '\0')
+            attachB = (cWaterSheet *)EnsureGetcObject(&m_init.attachNameB, 1, 0);
         else
             attachB = 0;
     }
 
     if (prevSource != attachA) {
         FreeParticles();
-        FindWaterfallEdges(edgeCount);
+        FindWaterfallEdges(m_init.edgeCount);
     }
     if (attachA != 0) {
         UpdateModel();
@@ -140,7 +161,7 @@ void *cRegisterWaterFall::MakeGameObj(int version, void *initData)
 {
     cWaterFall *obj = (cWaterFall *)::operator new(0x4dc);
     if (obj != 0)
-        return new (obj) cWaterFall(*(sInitWaterFall *)initData);
+        return new (obj) cWaterFall((sInitWaterFall *)initData);
     return 0;
 }
 
@@ -530,6 +551,25 @@ void cSteamPoint::AttachToObject(cMobilePhysics *physics, Vector &offset)
     m_attachOffset = offset;
 }
 
+// cSteamPoint::UpdatePosAndOri()  (OG 0x004d0a00, 0xd7; PS2 0x00329320) -- follow the attached body: the key
+// position is the attach offset rotated into the body's frame plus its position (also the cull centre), and
+// the emission velocity is the local direction rotated the same way, scaled by the emission speed.
+void cSteamPoint::UpdatePosAndOri()
+{
+    Vector &pos = m_keyPos;
+    Quaternion *q = m_attachPhysics->GetQuaternion();
+    Matrix rot;
+    pos = m_attachOffset;
+    rot = *q;
+    pos *= rot;
+    pos += *m_attachPhysics->GetPosition();
+    m_pos = pos;
+    m_emitVel = m_emitDir;
+    rot = *q;
+    m_emitVel *= rot;
+    m_emitVel *= m_emitSpeed;
+}
+
 // The edge record is NOT defined in this TU any more. include/Waterfalls.h now carries
 // sWaterfallEdge { x, y, z, nx, ny, nz, dist } -- 7 dwords = 0x1c, no padding -- and types
 // cWaterFall::edges[16] with it, so this file has no private view of the record and no cast.
@@ -743,8 +783,8 @@ void cWaterFall::FindWaterfallEdges(int edge)
     // what a nested ternary over a member costs under MSVC6 -- the value is NOT stored back.
     spread = ((this->totalEdgeLength >= 50.0f) ? 50.0f
               : ((this->totalEdgeLength <= 10.0f) ? 10.0f : this->totalEdgeLength))
-           * ((this->f_ac >= 1.0f) ? 1.0f
-              : ((this->f_ac <= 0.0f) ? 0.0f : this->f_ac))
+           * ((m_init.f_ac >= 1.0f) ? 1.0f
+              : ((m_init.f_ac <= 0.0f) ? 0.0f : m_init.f_ac))
            * 0.02f;
     this->spawnCountA = (int)(spread * 32.0f) & ~1;   // forced EVEN
     this->spawnCountB = (int)(spread * 32.0f);        // recomputed, NOT masked
@@ -784,7 +824,7 @@ void cWaterFall::UpdateWaterSplashes()
             }
             p->m_tint = colour;
             float size = (float)(((age >> 1) + 0x10000) * 3) * (1.0f / 65536.0f);
-            size *= scale;
+            size *= m_init.scale;
             p->m_f38 = size;
             p->m_f3c = size;
             p->m_pos.y += p->m_f54;
@@ -794,7 +834,7 @@ void cWaterFall::UpdateWaterSplashes()
         cParticle *p = *slot;
         if (p != 0) {
             p->m_age += p->m_live;
-            float size = (p->m_f54 + SineLut((p->m_age >> 16) & 0xff)) * scale;
+            float size = (p->m_f54 + SineLut((p->m_age >> 16) & 0xff)) * m_init.scale;
             p->m_f38 = size;
             p->m_f3c = size;
         }
@@ -819,25 +859,25 @@ void cWaterFall::UpdateModel()
 
     float du, dv;
     int offset;
-    switch (edgeCount) {
+    switch (m_init.edgeCount) {
     case 0:
-        du = f_b0;
-        dv = f_b4;
+        du = m_init.f_b0;
+        dv = m_init.f_b4;
         offset = vb->GetTextureCoordsOffset();
         break;
     case 1:
-        du = f_b0;
-        dv = f_b4;
+        du = m_init.f_b0;
+        dv = m_init.f_b4;
         offset = vb->GetTextureCoordsOffset() + 4;
         break;
     case 2:
-        du = -f_b0;
-        dv = -f_b4;
+        du = -m_init.f_b0;
+        dv = -m_init.f_b4;
         offset = vb->GetTextureCoordsOffset();
         break;
     case 3:
-        du = -f_b0;
-        dv = -f_b4;
+        du = -m_init.f_b0;
+        dv = -m_init.f_b4;
         offset = vb->GetTextureCoordsOffset() + 4;
         break;
     }

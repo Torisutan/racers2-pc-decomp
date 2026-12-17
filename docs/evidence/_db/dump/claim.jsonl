@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Waterfalls.h", "doedel", "task:match-Waterfalls-1217232727-doedel", "2026-12-17T22:27:31", "2026-12-18T01:27:31"]
+["src/waterfalls/Waterfalls.cpp", "doedel", "task:match-Waterfalls-1217232727-doedel", "2026-12-17T22:27:27", "2026-12-18T01:27:27"]

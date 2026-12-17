@@ -77,9 +77,6 @@
   "src/viz/VisualizationObjectsInternal.cpp": {
    "CHARARITH": 2
   },
-  "src/waterfalls/Waterfalls.cpp": {
-   "CHARARITH": 2
-  },
   "src/weapons/WeaponBloodhound.cpp": {
    "RAWCAST": 1
   },
