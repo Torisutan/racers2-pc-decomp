@@ -8,6 +8,8 @@
 #include "CinematicSpline.h"   // canonical layout (this TU is its LR2.MAP owner)
 #include "Spline.h"            // cSpline : cObject (m_length @+0x68), shared since 03.12.2026
 #include "MathsConstants.h"
+#include "MobilePhysics.h"     // cAtomPhysics::GetRotationMat / GetPosition (SetLastCPPosition)
+#include "PoolConstants.h"     // g_two52f8a4 (2.0f)
 
 // PS2 0x27bbf0 / PC 0x45dc60 (6B). Cached total arc length of the underlying spline.
 float cCinematicSpline::GetLength()
@@ -25,4 +27,24 @@ void cCinematicSpline::SetSpline(cSpline *s)
 void cCinematicSpline::GetPointAtDistance(Vector &out, float distance, int &section)
 {
     spline->GetPointAtDistance(out, distance, section);
+}
+
+// cCinematicSpline::SetLastCPPosition()  (OG 0x0045db50, 0xed bytes; PS2 0x0027baa0) -- put the spline's last
+// control point 7 units behind the followed body and 2 above it (plus the body's own tilt), then re-measure
+// the last curve and the whole spline.
+void cCinematicSpline::SetLastCPPosition()
+{
+    int last = spline->m_numSections - 1;
+    Matrix rot = *m_follow->GetRotationMat();
+    Vector pos = *m_follow->GetPosition();
+    pos.y += 2.0f;
+    Vector dir(rot.m[2], rot.m[5], rot.m[8]);
+    Vector off(0.0f, 2.0f, 0.0f);
+    dir *= -7.0f;
+    off += dir;
+    pos += off;
+    cSpline *s = spline;
+    s->m_sections[last].a = pos;
+    s->CalculateCurveLength(last - 1, 1.0f, 0.0f, 1);
+    s->ReCalculateSplineLength();
 }

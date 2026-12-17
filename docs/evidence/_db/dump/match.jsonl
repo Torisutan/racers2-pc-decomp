@@ -3457,6 +3457,7 @@
 [4577936, "src/camera/CinematicOperator.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-16T22:57:41", null]
 [4578032, "src/camera/CinematicSpline.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:29:31", null]
 [4578048, "src/camera/CinematicSpline.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:29:31", null]
+[4578128, "src/camera/CinematicSpline.cpp", "sp5", null, null, 0.7, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T20:27:32", null]
 [4578416, "src/camera/CinematicSpline.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:22:35", null]
 [4578448, "src/parser/AsciiParser.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:32:09", null]
 [4578464, "src/parser/AsciiParser.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:32:09", null]
