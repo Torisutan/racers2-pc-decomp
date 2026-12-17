@@ -14,6 +14,9 @@
 #include "LegoRacer.h"          // cLegoRacer fields (ShutDownObject, ModeInitDriving, UpdatePhysics)
 #include "StoryControl.h"       // RaceData() -- the typed gpRaceData view (player records)
 #include "GameControl.h"        // gTheGameManager @0x005543f8 (m_bonusGameMgr @+0xbc)
+#include "Secondaries.h"        // cSecondaryManager::m_carBuilder (ModeCarBuilder)
+#include "CarBuilderManager.h"  // cCarBuilderManager::GetDriverPos
+#include "Random.h"             // cRandomWrapper::GetNonCriticalRandFloat (ModeInitBuilder)
 #include "BonusGames.h"         // cBonusGameManager::statePhase @+0xf8 (ModeStanding)
 #include "RaceControl.h"        // cRaceManager::m_checkPoints -> cCheckPointSupervisor / cCheckPoint (head-look target)
 #include "MathsConstants.h"
@@ -821,6 +824,59 @@ void cLegoMiniFig::ModeInitCarBuilder()
     skeleton->SetPosition(origin);   // cMobilePhysics slot 8 (physics base @+0x58)
     PositionFigHead();
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
+}
+
+// cLegoMiniFig::ModeInitBuilder()  (OG 0x0044fec0, 0x1a1; PS2 ModeInitBuilder__12cLegoMiniFigFv) -- enter
+// mode 3: idle anim in slot 0, figure at the origin, builder anim state reset, blink/look timers seeded
+// and a random head-look target. Statement order is the PS2 twin's (PositionFigHead inlined there).
+void cLegoMiniFig::ModeInitBuilder()
+{
+    mode = 3;
+    cAnimMaster *am = skeleton->m_animMaster;
+    am->m_mode = 1;
+    am->InitAnimIntoSlot("IDLE_LOOP", 0);
+    am->SetManualParameters(0, 1.0f, 0.0f, 0.0f);
+    am->SetManualParameters(1, 1.0f, 1.0f, 0.0f);
+    am->SetManualBlend(0.0f);
+
+    Vector v(0.0f, 0.0f, 0.0f);
+    skeleton->SetPosition(v);
+    PositionFigHead();
+
+    _unk148 = 0;
+    pendingAnim = 0;
+    builderSlot = 1;
+    builderFade = 100.0f;
+    headLook = 0;
+    SetNextBuilderAnim("IDLE_LOOP", 1.0f, 1);
+
+    blinkState = 0;
+    blinkTimer = 0.0f;
+    blinkTime = 1.0f;
+    lookTimer = 0.0f;
+    lookTime = 1.3f;
+
+    float r1 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+    float r2 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+    cLegoSkeleton *sk = skeleton;
+    v.x = r2 * 0.5f - 0.25f;
+    v.y = r1 * 0.3f - 0.25f;
+    v.z = 1.0f;
+    sk->m_headTarget = v;
+    sk->m_headBlend = 1.0f;
+    cCollisionSystem::DisableCollisions(skeleton->m_collObj);
+}
+
+// cLegoMiniFig::ModeCarBuilder(float)  (OG 0x004504a0, 0x5b; PS2 ModeCarBuilder__12cLegoMiniFigFf) -- the
+// mode-4 tick: sit the figure at the car builder's driver seat, nudged up 0.16 and back 0.1, then re-seat
+// the head (PS2 inlines PositionFigHead; the PC calls it).
+void cLegoMiniFig::ModeCarBuilder(float dt)
+{
+    Vector pos;
+    gTheGameManager.m_secondaryMgr->m_carBuilder->GetDriverPos(pos);
+    pos += Vector(0.0f, 0.16f, -0.1f);
+    skeleton->SetPosition(pos);
+    PositionFigHead();
 }
 
 // cLegoSkeleton::cLegoSkeleton(sInitSkeleton&) -- DOCUMENTED FLOOR, models no reconstructed OG body.

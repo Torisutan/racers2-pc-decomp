@@ -209,7 +209,15 @@ struct cLegoMiniFig : cObject {
     float      builderFadeRate;         // +0x13c
     char      *pendingAnim;             // +0x140
     int        builderSlot;             // +0x144 active anim slot (0/1)
-    int        _unk148[9];              // +0x148
+    int        _unk148;                 // +0x148  zeroed by ModeInitBuilder; no reader measured
+    // builder-mode blink and look-around timers (ModeInitBuilder 0x0044fec0 seeds them, PS2 ModeBuilder ticks
+    // them) [inferred names]:
+    int        blinkState;              // +0x14c  1 = eyes shut; the GetFaceTextureID expression arg
+    float      blinkTimer;              // +0x150
+    float      blinkTime;               // +0x154  next toggle at; re-rolled per toggle
+    int        _unk158[3];              // +0x158
+    float      lookTimer;               // +0x164
+    float      lookTime;                // +0x168  next head-target re-roll at
     int        headLook;                // +0x16c last HeadOverride target
     float      shieldTimer;             // +0x170
     float      shieldDuration;          // +0x174
@@ -277,6 +285,7 @@ void PickHead(int index);           // 0x0044f570  [declared-only] (PS2 PickHead
     void PickExpression(int index);     // 0x0044f650
     void ModeInitDriving();             // 0x0044f960 (PS2 ModeInitDriving__12cLegoMiniFigFv 0x0028f1d0)
     void ModeInitCarBuilder();          // 0x004503e0 (PS2 ModeInitCarBuilder__12cLegoMiniFigFv 0x002900f0)
+    void ModeCarBuilder(float dt);      // 0x004504a0 (PS2 ModeCarBuilder__12cLegoMiniFigFf)
     void ModeInitOnFoot();              // 0x00450500 [declared-only] (PS2 ModeInitOnFoot 0x00290300)
     void ModeInitBuilder();             // 0x0044fec0 [declared-only] (PS2 ModeInitBuilder 0x0028f9d0)
     void ModeInitNoAnimation();         // 0x00450c10 (PS2 ModeInitNoAnimation 0x00290bb0) sets mode=5, DisableCollisions

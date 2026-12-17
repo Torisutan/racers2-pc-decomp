@@ -27,10 +27,10 @@ Byte-identical: **62.0 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,471 (62.0 %) | 297,915 (28.2 %) |
+| Byte-identical with the original | 4,472 (62.0 %) | 298,006 (28.2 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 594 | 304,440 |
-| Not yet written | 2,060 | 432,586 |
+| Written, not yet byte-identical | 595 | 304,857 |
+| Not yet written | 2,058 | 432,078 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -187,7 +187,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 12/12 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 58/66 | 73.8 % |
+| `src/minifigs/Minifigs.cpp` | 59/68 | 70.4 % |
 | `src/models/Models.cpp` | 30/35 | 34.9 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 15/15 | 100.0 % |
