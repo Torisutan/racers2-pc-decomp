@@ -45,6 +45,35 @@ struct scPartitionerInfo {
     // 2026-07-29 from cCollisionObject::Update(const Vector&,const Matrix&,const int&) 0x004d7ff0, which
     // calls SetGroup then this, back to back, on the record embedded at cCollisionObject+0x3c.
     void Update();                   // 0x004fb7a0
+
+    // Whether two records' groups may collide. Header inline: PS2 keeps an out-of-line copy
+    // CanCollide__17scPartitionerInfoCFP17scPartitionerInfo 0x002cbb90 (shape below) with a multidef local static;
+    // PC has no copy, only inlined bodies in scXSpanList::CanCollide 0x00507c20 and scTestList::CanCollide
+    // 0x00507a00. Return type int [inferred].
+    int CanCollide(scPartitionerInfo *other) const
+    {
+        static const int CollideTable[6][6] = {    // PC 0x0053753c, PS2 0x00387920 (identical bytes)
+            { 0, 0, 1, 0, 1, 0 },
+            { 0, 0, 0, 1, 0, 1 },
+            { 1, 0, 0, 1, 0, 1 },
+            { 0, 1, 1, 0, 0, 1 },
+            { 1, 0, 0, 0, 0, 1 },
+            { 0, 1, 1, 1, 1, 1 },
+        };
+        int g = group;
+        int og = other->group;
+        if (g == og)
+            return 0;
+        if (g < -4)
+            g = -4;
+        else if (g > 1)
+            g = 1;
+        if (og < -4)
+            og = -4;
+        else if (og > 1)
+            og = 1;
+        return CollideTable[g + 4][og + 4];
+    }
 };
 
 #endif // LR2_PARTITIONERINFO_H
