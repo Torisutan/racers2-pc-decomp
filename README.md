@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **27.7 %** of game code bytes `########......................`  
+Byte-identical: **27.9 %** of game code bytes `########......................`  
 Byte-identical: **61.8 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,456 (61.8 %) | 292,995 (27.7 %) |
+| Byte-identical with the original | 4,459 (61.8 %) | 294,299 (27.9 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 586 | 301,514 |
-| Not yet written | 2,083 | 440,432 |
+| Written, not yet byte-identical | 588 | 302,470 |
+| Not yet written | 2,078 | 438,172 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -175,7 +175,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/loadworld/LoadWorld.cpp` | 41/42 | 84.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 9/10 | 84.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
-| `src/materialanimators/MaterialAnimators.cpp` | 14/17 | 22.4 % |
+| `src/materialanimators/MaterialAnimators.cpp` | 17/22 | 39.0 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 14/30 | 26.3 % |

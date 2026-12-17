@@ -322,9 +322,12 @@ struct cPortalRenderObject {
 
 #include "Textures.h"      // cMaterial / cMatPropBlock (the 0x4c prop block mode 2 initialises)
 #include "Maths.h"         // Vector / Matrix -- only as the argument types of Matrix::RotAnglesToMatrix
+#include "Random.h"        // cRandomWrapper::GetNonCriticalRandFloat (ShaftsMaterialAnimator)
 #include <string.h>        // memcpy / strcmp
 
-extern "C" double sin(double);
+#include <math.h>          // sin / sqrt (the real CRT header, not a hand declaration)
+#include "FloatToInt.h"    // FloatToInt (TankTrackMaterialAnimator)
+#include "MobilePhysics.h" // cMobilePhysics::m_vel / GetRotationMat (TankTrackMaterialAnimator)
 #pragma intrinsic(sin)          // the OG has NO call at any of the three sine sites -- bare `fsin`
 #pragma intrinsic(strcmp)       // and the name compare is the inline 2-bytes-at-a-time walk
 
@@ -459,10 +462,180 @@ int __cdecl PortalMaterialAnimator(cMaterial *m, int mode)
     return 1;
 }
 
+// CrystalMaterialAnimator(cMaterial*,int)  (OG 0x0045e090, 0x1e5; PS2 0x003643d0)
+// PS2 shape: three guarded function-local statics (matrix, translation, rotation; PS2 also guards the
+// Intensity float, VC6 folds its zero into .bss), mode 0 hands the matrix/translation pair to the renderer
+// for map types 1 and 9, mode 1 spins the rotation, rebuilds the matrix and pulses the first two colour
+// groups from one sine.
+int CrystalMaterialAnimator(cMaterial *material, int mode)
+{
+    static Matrix RotationMatrix;                       // 0x00570418
+    static Vector Translation(0.0f, 0.0f, 0.0f);        // 0x005703c0
+    static Vector Rotation(0.0f, 0.0f, 0.0f);           // 0x00570a88
+    static float  Intensity = 0.0f;                     // 0x00570c18
+
+    if (mode == 0) {
+        gpRenderer->SetMapTypeTransform((eMapType)1, RotationMatrix, Translation);
+        gpRenderer->SetMapTypeTransform((eMapType)9, RotationMatrix, Translation);
+        return 1;
+    }
+    if (mode == 1) {
+        Rotation.x += 0.0013f;
+        Rotation.y += 0.0025f;
+        Rotation.z += 0.004f;
+        RotationMatrix.RotAnglesToMatrix(Rotation);
+        Intensity += (PI + PI) / (float)(cAtomPhysics::PhysicsFPS * 8);
+        float s = (float)sin(Intensity);
+        float a = s * 0.15f + 0.45f;
+        material->props.m_colour0 = sColour(a, a, a, a);
+        s *= 0.5f;
+        s += 0.5f;
+        material->props.m_colour10 = sColour(s, s, s, s);
+    }
+    return 1;
+}
+
 // PC 0x0045e2b0, PS2 0x003645d0 -- the first crystal shares the plain crystal's animation.
 int CrystalMaterialAnimator1(cMaterial *material, int mode)
 {
     return CrystalMaterialAnimator(material, mode);
+}
+
+// CrystalMaterialAnimator2(cMaterial*,int)  (OG 0x0045e2d0, 0x1e1; PS2 0x003645e0)
+// The plain crystal with a slower pulse (PhysicsFPS * 16) and a 0.3/0.7 second colour group: the PS2
+// twin is the same body statement for statement, so it keeps CrystalMaterialAnimator's compound form.
+int CrystalMaterialAnimator2(cMaterial *material, int mode)
+{
+    static Matrix RotationMatrix;                       // 0x00570388
+    static Vector Translation(0.0f, 0.0f, 0.0f);        // 0x00570350
+    static Vector Rotation(0.0f, 0.0f, 0.0f);           // 0x00570ac0
+    static float  Intensity = 0.0f;                     // 0x00570c1c
+
+    if (mode == 0) {
+        gpRenderer->SetMapTypeTransform((eMapType)1, RotationMatrix, Translation);
+        gpRenderer->SetMapTypeTransform((eMapType)9, RotationMatrix, Translation);
+        return 1;
+    }
+    if (mode == 1) {
+        Rotation.x += 0.0013f;
+        Rotation.y += 0.0025f;
+        Rotation.z += 0.004f;
+        RotationMatrix.RotAnglesToMatrix(Rotation);
+        Intensity += (PI + PI) / (float)(cAtomPhysics::PhysicsFPS * 16);
+        float s = (float)sin(Intensity);
+        float a = s * 0.15f + 0.45f;
+        material->props.m_colour0 = sColour(a, a, a, a);
+        s *= 0.3f;
+        s += 0.7f;
+        material->props.m_colour10 = sColour(s, s, s, s);
+    }
+    return 1;
+}
+
+// MechShieldMaterialAnimator(cMaterial*,int)  (OG 0x0045e7a0, 0x152; PS2 0x00364b20)
+// PS2 shape: mode 0 takes the renderer's current object, hands over the map transform, then gives the
+// material the rate of the first shield link naming that object; mode 1 spins the rotation.
+int MechShieldMaterialAnimator(cMaterial *material, int mode)
+{
+    static Matrix RotationMatrix;                       // 0x00570440
+    static Vector Translation(0.0f, 0.0f, 0.0f);        // 0x005703e0
+    static Vector Rotation(0.0f, 0.0f, 0.0f);           // 0x005703f8
+
+    if (mode == 0) {
+        cRenderObject *obj = gpRenderer->currentObject;
+        gpRenderer->SetMapTypeTransform((eMapType)1, RotationMatrix, Translation);
+        sShieldLink *link = ShieldLinks;
+        for (int i = 0; i < NumShieldLinks; i++, link++) {
+            if (link->obj == obj) {
+                float rate = link->rate;
+                material->props.m_unknown44 = rate;
+                return 1;
+            }
+        }
+    } else if (mode == 1) {
+        Rotation.x += 0.03f;
+        Rotation.y += 0.05f;
+        Rotation.z += 0.02f;
+        RotationMatrix.RotAnglesToMatrix(Rotation);
+    }
+    return 1;
+}
+
+// ShaftsMaterialAnimator(cMaterial*,int)  (OG 0x0045e9e0, 0x214; PS2 0x00364da0)
+// PS2 shape: four guarded statics (Angle, AngleDelta, Scale, Emissive -- VC6 folds the two constant ones
+// into .bss/.data), mode 0 clears the first two colour groups and lights the fourth with Emissive, mode 1
+// advances the angle and, once per turn, re-rolls the flicker scale from the non-critical random stream.
+int ShaftsMaterialAnimator(cMaterial *material, int mode)
+{
+    static float   Angle = 0.0f;                                                 // 0x00570c28
+    static float   AngleDelta = (PI * 0.5f) / ((float)cAtomPhysics::PhysicsFPS * 2.0f);   // 0x00570348
+    static float   Scale = 0.25f;                                                // 0x0054363c
+    static sColour Emissive;                                                     // 0x00570a98
+
+    if (mode == 0) {
+        material->props.m_colour0 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        material->props.m_colour10 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        material->props.m_lightColour = Emissive;
+    } else if (mode == 1) {
+        Angle += AngleDelta;
+        if (Angle > PI + PI) {
+            Angle -= PI + PI;
+            if (0.8f < cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat())
+                Scale = 0.4f;
+            else
+                Scale = 0.25f * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+        }
+        float e = (float)sin(Angle) * Scale + 0.5f;
+        Emissive = sColour(e, e, 0.0f, 0.0f);
+    }
+    return 1;
+}
+
+// TankTrackMaterialAnimator(cMaterial*,int)  (OG 0x0045ec40, 0x1a8; PS2 0x00364fe0)
+// PS2 shape: mode 1 only flags an update; the next mode 0 first advances every link's 16.16 track offset
+// (f8) by the vehicle's forward speed -- the velocity's component along the body's third matrix column,
+// clamped to +-0.6 -- then, for the link of the object being rendered, sets its texture's animation frame.
+int TankTrackMaterialAnimator(cMaterial *material, int mode)
+{
+    static int Update = 0;                              // 0x00570c30
+
+    if (mode == 0) {
+        cRenderObject *obj = gpRenderer->currentObject;
+        if (Update == 1) {
+            sTankTrackLink *link = TankTrackLinks;
+            for (int i = 0; i < NumTankTrackLinks; i++, link++) {
+                Vector vel = link->phys->m_vel;
+                float lenSq = vel.GetLengthSquared();
+                float speed;
+                if (lenSq > 0.001f) {
+                    Matrix *m = link->phys->GetRotationMat();
+                    float len = (float)sqrt(lenSq);
+                    vel *= 1.0f / len;
+                    speed = len * (vel.x * m->m[2] + vel.y * m->m[5] + vel.z * m->m[8]) * 0.02f;
+                    if (speed > 0.6f)
+                        speed = 0.6f;
+                    else if (speed < -0.6f)
+                        speed = -0.6f;
+                } else {
+                    speed = 0.0f;
+                }
+                link->f8 += FloatToInt(speed * 65536.0f);
+            }
+            Update = 0;
+        }
+        sTankTrackLink *link = TankTrackLinks;
+        for (int i = 0; i < NumTankTrackLinks; i++, link++) {
+            if (link->obj == obj) {
+                sTextureBind *bind = gpRenderer->GetTextureBind(link->id, 1);
+                if (bind)
+                    bind->tex->SetAnimationFrame(link->f8);
+                return 1;
+            }
+        }
+    } else if (mode == 1) {
+        Update = 1;
+    }
+    return 1;
 }
 
 // PC 0x0045f610, PS2 0x00365b10.

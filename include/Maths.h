@@ -220,6 +220,13 @@ struct MatDiag {
 struct Matrix {
     float m[9];
 
+    // EMPTY user ctor, like Vector(). Evidence: a function-local `static Matrix` is guarded on BOTH
+    // platforms with nothing stored -- PS2 CrystalMaterialAnimator 0x003643d0 sets init_1424 for its
+    // RotationMatrix, PC 0x0045e090 sets guard bit 1 and registers an atexit stub (lone `ret` 0x0045e2a0).
+    // Neither compiler guards a static of a type without a constructor. No __ct__6MatrixFv in LR2.MAP:
+    // an empty inline is never emitted out of line (same as Quaternion()). 17.12.2026.
+    Matrix() {}
+
     // 0x004a4d30. The attested name is operator=(const Quaternion&) (PS2 0x002e39f0); an earlier
     // reconstruction invented `FromQuaternion` for it. Returns void, not Matrix& -- the OG sets no
     // return value.

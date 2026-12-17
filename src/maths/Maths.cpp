@@ -256,11 +256,11 @@ void Quaternion::CreateDirectionOri(const Vector &direction, Vector &up, int axi
             return;
     }
 
-    Matrix rotation = {{
-        right.x, up.x, direction.x,
-        right.y, up.y, direction.y,
-        right.z, up.z, direction.z
-    }};
+    // Element stores, not an aggregate initialiser: Matrix has a user ctor (Maths.h).
+    Matrix rotation;
+    rotation.m[0] = right.x; rotation.m[1] = up.x; rotation.m[2] = direction.x;
+    rotation.m[3] = right.y; rotation.m[4] = up.y; rotation.m[5] = direction.y;
+    rotation.m[6] = right.z; rotation.m[7] = up.z; rotation.m[8] = direction.z;
     *this = rotation;
 }
 
