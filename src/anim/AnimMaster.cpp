@@ -4,6 +4,9 @@
 #include "Skeleton.h"     // cSkeleton -- the owner's m_skelFlags / m_animBufSize (skeleton spine 27.11.2026)
 #include "MathsConstants.h"
 #include "Bone.h"         // cBone (the owner's bone array)
+#include "File.h"         // cFile -- SetupAllAnimsInSkeleton reads the skeleton file
+#include "String24.h"     // String24(const char*) 0x004a2130
+#include <string.h>       // strlen / strcpy (inlined repne scasb / rep movs)
 
 extern void *operator new(unsigned int size);                  // 0x004a4190
 
@@ -135,6 +138,60 @@ void cAnimMaster::ResetAnimations()
 int cAnimMaster::GetObjectSize()
 {
     return 0x1ac;
+}
+
+// The animation-list blob SetupAllAnimsInSkeleton reads (the skeleton file's contents, or the buffer handed
+// to the ctor): +0x18 the number of animations, +0x1c the byte offset of a table of 0x20-byte name records.
+// Both binaries read exactly these two fields (PS2 0x2d0d20 lw +0x18/+0x1c, PC 0x004c540a/0x004c5417) and
+// step the table by 0x20. Type and field names [inferred]: no oracle symbol; the first 0x18 bytes are untouched here.
+struct sAnimListHeader {
+    int  unknown[6];     // +0x00  not read by this compiland
+    int  numAnims;       // +0x18  -> cAnimMaster::m_numAnims
+    int  entryOffset;    // +0x1c  byte offset of the sAnimListEntry table from the blob start
+};
+struct sAnimListEntry {
+    char name[0x20];     // +0x00  animation name, handed to String24(const char*)
+};
+
+// cAnimMaster::SetupAllAnimsInSkeleton()  (OG 0x004c53a0, 0x150; PS2 SetupAllAnimsInSkeleton__11cAnimMasterFv
+// 0x2d0d20) -- with no ctor-supplied blob, read the owner skeleton's file into a temporary buffer; then
+// register every listed animation with the handler, using the skeleton file's directory (up to and incl.
+// the last '\\') as the search path. A temporary buffer is freed again; the blob pointer is cleared.
+// Statement shape from the PS2 twin (strlen + last-backslash scan, cut = 0 / last + 1, strcpy + truncate,
+// String24 temp per entry).
+void cAnimMaster::SetupAllAnimsInSkeleton()
+{
+    unsigned char *data = m_animData;
+    if (data == 0) {
+        cFile file(m_owner->m_skeletonFile.name, kFileRead, 0);
+        int size = file.Size();
+        data = (unsigned char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "ANIMMASTER buffer");
+        file.Read(data, size, 1);
+    }
+    m_numAnims = ((sAnimListHeader *)data)->numAnims;
+    sAnimListEntry *entry = (sAnimListEntry *)(data + ((sAnimListHeader *)data)->entryOffset);
+
+    int len = strlen(m_owner->m_skeletonFile.name);
+    int last = 0;
+    for (int i = 0; i < len; i++) {
+        if (m_owner->m_skeletonFile.name[i] == '\\')
+            last = i;
+    }
+    int cut = 0;
+    if (last > 0)
+        cut = last + 1;
+    char path[256];
+    strcpy(path, m_owner->m_skeletonFile.name);
+    path[cut] = 0;
+
+    for (int j = 0; j < m_numAnims; j++) {
+        String24 name(entry->name);
+        m_animIds[j] = m_handler->SetupAnimation(path, &name, 0);
+        entry++;
+    }
+    if (m_animData == 0)
+        cMemorySystem::GetMemorySys()->FreeMemory(data);
+    m_animData = 0;
 }
 
 // cAnimMaster::Helper4c54f0()  (OG 0x004c54f0, 0x37) -- the mirror image of FreeAllAnims directly below:
