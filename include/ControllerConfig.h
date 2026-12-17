@@ -13,6 +13,8 @@
 #include "MenuItems.h"   // cMenuItem base + cStringSelect (the two option widgets)
 
 #include "LegoControllerMappings.h"   // sLegoControllerMappings (embedded at +0x58)
+#include "Overlay.h"        // gOverlayManager.locMgr (sButtonString::GetString)
+#include "Localisation.h"   // cLocalisationStringsManager::GetString(int, unsigned short*&)
 
 // sButtonString -- one entry of the JoypadLookupTable / KeyboardLookupTable / AxisLookupTable (LR2.MAP, all in
 // Controller Config.cpp): a 16-wide-char button name plus an int. LR2.MAP `__ct__13sButtonStringFPci
@@ -34,6 +36,34 @@ struct sButtonString {
         } else
             m_name[0] = 0;
         m_value = value;
+    }
+    // The entry's display string. LR2.MAP has no out-of-line GetString__13sButtonStringF11eDeviceTypeii, only its
+    // `UnicodeString$localstatic3$...` (object,multidef) => header inline; body from its PS2 inlining in
+    // GetUnicodeStringFromMapping 0x003295d0. Joypad (3) "button" strings 0x23c / 0x390 get the 1-based button
+    // number appended. deviceType modelled as int like the rest of this header; the 3rd int is never read by the
+    // inlined body (role unknown). Parameter names [inferred].
+    unsigned short *GetString(int deviceType, int button, int)
+    {
+        static unsigned short UnicodeString[128];   // 0x006ff400 (PS2 0x0048a300, 0x100)
+        unsigned short *string = m_name;
+        if (m_value != -1) {
+            unsigned short *text = 0;
+            gOverlayManager.locMgr->GetString(m_value, text);
+            string = text;
+            if ((m_value == 0x23c || m_value == 0x390) && deviceType == 3 && button != -1) {
+                unsigned short *d = UnicodeString;
+                while ((*d++ = *text++) != 0)
+                    ;
+                d[-1] = ' ';
+                int number = button + 1;
+                if (number > 9)
+                    *d++ = (unsigned short)(number / 10 % 10 + '0');
+                *d = (unsigned short)(number % 10 + '0');
+                d[1] = 0;
+                string = UnicodeString;
+            }
+        }
+        return string;
     }
 };
 struct cControllerConfig : cMenuItem {
