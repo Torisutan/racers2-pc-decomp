@@ -27,7 +27,8 @@ enum eOcclusionState {
 };
 struct cOcclusionGridInfo;        // 0x20-byte per-cell record (Terrain Oclusion.cpp)
 struct cOcclusionDeterminer {
-    char   pad00[0x10];
+    struct cTerrain2 *m_terrain;       // +0x00  the terrain it judges (ExitGridCheck 0x004d3e60 GetGridInfo on it) [name inferred]
+    char   pad04[0x10 - 0x04];
     // Layout from GetWorldGridCoordinates (PC 0x004d5c30 / PS2 0x30fa50, identical offsets). Names [inferred].
     Vector     m_position;             // +0x10  world translation added to every corner
     char       pad1c[0x34 - 0x1c];

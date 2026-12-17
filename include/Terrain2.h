@@ -66,7 +66,10 @@ struct sGridInfo {
     sMapGrid mip;
     char padB0[0x118 - 0xb0];
     signed char terrainLayers[4]; // +0x118 indices into cTerrain2's surface map, -1 terminates
-    char pad11c[4];
+    char pad11c[2];
+    unsigned char flag11e : 1;    // +0x11e bit 0 [unread here]
+    unsigned char kind : 7;       // +0x11e bits 1-7: 7 = never occluded (InvisibleGridCheck 0x004d4ec0) [name inferred]
+    char pad11f;
 };
 typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
 

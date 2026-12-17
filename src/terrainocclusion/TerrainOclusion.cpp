@@ -15,6 +15,8 @@
 // addressed under src/terrainocclusion/goldens/. Renaming either would cost real edits to fix nothing.
 
 #include "TerrainOcclusion.h"
+#include "PoolConstants.h"   // g_1em5_52f2f8, g_one52f2d0 (RayOccluded)
+#include "Raytracing.h"   // RayTriangleIntersect 0x004f8470 (RayIntersectCell)
 #include "Terrain2.h"
 #include "File.h"
 #include "MathsConstants.h"
@@ -251,4 +253,90 @@ void cOcclusionGridInfo::SetupCornersWithIncrement(Vector *out, float inc)
     out[0].y = out[1].y = out[2].y = out[3].y = low.y;
     out[2].z = out[3].z = out[6].z = out[7].z = low.z;
     out[0].z = out[1].z = out[4].z = out[5].z = high.z;
+}
+
+// InvisibleGridCheck(int,int)  (OG 0x004d4ec0, 0x74 bytes; PS2 0x0030edd0) -- remember a grid cell the ray
+// walk found hidden: skip cells of kind 7 and cells already listed, keep at most 32. Always reports 1 (go on).
+int InvisibleGridCheck(int x, int z)
+{
+    sGridInfo *grid = (sGridInfo *)gpTerrain->GetGridInfo(x, z);
+    if (grid->kind != 7 && gNumInvisibleGrids < 32) {
+        for (int i = 0; i < gNumInvisibleGrids; i++) {
+            if (gInvisibleGrids[i].x == x && gInvisibleGrids[i].z == z)
+                return 1;
+        }
+        gInvisibleGrids[gNumInvisibleGrids].x = x;
+        gInvisibleGrids[gNumInvisibleGrids].z = z;
+        gInvisibleGrids[gNumInvisibleGrids].f8 = 0;
+        gNumInvisibleGrids++;
+    }
+    return 1;
+}
+
+// RayIntersectCell  (OG 0x004d6050, 0x6e bytes; PC-only name from the Raytracing.h note) -- a terrain cell is
+// two triangles over its four corners, (0,1,2) and (2,1,3); report whether the ray hits either. The two
+// trailing out-arguments reach RayTriangleIntersect as (normal, hit): ProcessTerrainCell later Normalises
+// the one it passed last, pOcclusionNormal.
+static int RayIntersectCell(Vector *corners, const Vector &pos, const Vector &dir, float &t, Vector &hit,
+                            Vector &normal)
+{
+    if (RayTriangleIntersect(pos, dir, corners[0], corners[1], corners[2], t, normal, hit))
+        return 1;
+    return RayTriangleIntersect(pos, dir, corners[2], corners[1], corners[3], t, normal, hit) != 0;
+}
+
+// ProcessTerrainCell(int,int)  (OG 0x004d60e0, 0x77 bytes; PS2 0x0030fec0) -- the Rasterise callback of
+// RayOccluded: test the ray against one terrain cell; on a hit flag Occluded, normalise the hit normal and
+// stop the walk (0), else keep walking (1).
+int ProcessTerrainCell(int x, int z)
+{
+    Vector corners[4];
+    if (gpTerrain->GetCornerPoints(x, z, corners)
+        && RayIntersectCell(corners, *pRayPos, RayDir, *pOcclusionDistance, *pOcclusionPosition, *pOcclusionNormal)) {
+        Occluded = 1;
+        pOcclusionNormal->Normalise();
+        return 0;
+    }
+    return 1;
+}
+
+// ExitGridCheck(int,int)  (OG 0x004d3e60, 0x9c bytes; PS2 0x0030d920) -- Rasterise callback for the exit
+// walk over the occlusion grid: over kind-7 terrain track the highest cell top seen and go on; otherwise
+// go on only while the cell stays in the exit cluster, and reset the height when it leaves it.
+int ExitGridCheck(int x, int z)
+{
+    sGridInfo *grid = (sGridInfo *)gpOccluder->m_terrain->GetGridInfo(x << gpOccluder->m_levelShift, z << gpOccluder->m_levelShift);
+    if (grid->kind == 7) {
+        cOcclusionGridInfo *info = &gpOccluder->grids[0][(z << gpOccluder->m_rowShift) + x];
+        float top = info->m_halfExtent.y + info->m_center.y;
+        if (gMaxGridHeight < top)
+            gMaxGridHeight = top;
+    }
+    else if (gpOccluder->GetGridCluster(x, z) != gExitCluster) {
+        gMaxGridHeight = 2147483648.0f;
+        return 0;
+    }
+    return 1;
+}
+
+// cTerrain2::RayOccluded(const Vector&,const Vector&,float&,Vector&,Vector&)  (OG 0x004d6160, 0x12e bytes;
+// PS2 0x0030ffd0) -- does the terrain block the segment from -> to? Parks the ray and the three out-arguments
+// in the file statics, then walks the heightmap cells under the segment with ProcessTerrainCell.
+int cTerrain2::RayOccluded(const Vector &from, const Vector &to, float &t, Vector &hit, Vector &normal)
+{
+    Occluded = 0;
+    pRayPos = &from;
+    RayDir = to;
+    RayDir -= from;
+    pOcclusionDistance = &t;
+    pOcclusionNormal = &normal;
+    pOcclusionPosition = &hit;
+    gpTerrain = this;
+    if (RayDir.GetLengthSquared() < g_1em5_52f2f8)
+        return 0;
+    float invX = g_one52f2d0 / m_scale.x;
+    float invZ = g_one52f2d0 / m_scale.z;
+    Rasterise(from.x * invX + m_centerX, from.z * invZ + m_centerZ, RayDir.x * invX, RayDir.z * invZ,
+              m_dimX, m_dimZ, ProcessTerrainCell);
+    return Occluded;
 }

@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Terrain2.h", "doedel", "task:match-TerrainOclusion-1217213329-doedel", "2026-12-17T20:33:33", "2026-12-17T23:33:33"]
+["hdr:TerrainOcclusion.h", "doedel", "task:match-TerrainOclusion-1217213329-doedel", "2026-12-17T20:33:37", "2026-12-17T23:33:37"]
+["src/terrainocclusion/TerrainOclusion.cpp", "doedel", "task:match-TerrainOclusion-1217213329-doedel", "2026-12-17T20:33:29", "2026-12-17T23:33:29"]
