@@ -419,7 +419,7 @@ void cCinematicEvent::Initialise()
     case 7: case 8: case 9:
         m_shot.cameraSpline = (cCinematicSpline *)MakePath(m_objectRef);
         m_ownsCameraSpline = 1;
-        m_shot.camera = (cCinematicCamera *)g_dat_5435c4;
+        m_shot.camera = gpNULLCamera;
         break;
     }
 

@@ -7,16 +7,12 @@
 #include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // cRegisterCinematicCamera::MakeGameObj(int, void*)  (OG 0x45b220, 0x25 bytes) — allocate a cCinematicCamera (0xa4) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterCinematicCamera::MakeGameObj by unique object size 0xa4.
 void *cRegisterCinematicCamera::MakeGameObj(int version, void *initData)
 {
-    cCinematicCamera *obj = (cCinematicCamera *)::operator new(0xa4);
-    if (obj != 0)
-        return new (obj) cCinematicCamera(*(sInitCinematicCamera *)initData);
-    return 0;
+    return new cCinematicCamera((sInitCinematicCamera *)initData);
 }
 
 // cCinematicCamera::HasTrackSpline() (OG 0x0045b3c0, PS2 0x0027a340).
@@ -28,7 +24,9 @@ int cCinematicCamera::HasTrackSpline()
 // The two squared-distance thresholds CanFilmPosition brackets against, and the shared zero it compares the
 // dot product to. All three are compared with `fcom`/`fcomp` against MEMORY, not against an immediate,
 // which is what says the source names extern const floats rather than literals (same reasoning as
-// g_zero52f2f0 in src/ai/AISystem.cpp).
+// g_zero52f2f0 in src/ai/AISystem.cpp). The two bounds are the class constants (discovery CinematicCamera.md).
+const float cCinematicCamera::MAX_DISTANCE_TO_CAMERA = 12000.0f;   // 0x005322e8 (bits 0x463b8000)
+const float cCinematicCamera::MIN_DISTANCE_TO_CAMERA = 40.0f;      // 0x005322ec (bits 0x42200000)
 
 // cCinematicCamera::CanFilmPosition(const Vector&)  (OG 0x0045b4c0, 0xbb bytes, ends 0x0045b57a then five
 // `90`; PS2 0x0027bfa0, 0x128) — can this camera film that world point? Take the offset from the camera
@@ -57,7 +55,7 @@ int cCinematicCamera::CanFilmPosition(const Vector &pos)
 
     float dist2 = d.z * d.z + d.x * d.x + dy * dy;
     int ok;
-    if (dist2 > g_12000_5322e8 || dist2 < g_40_5322ec) {
+    if (dist2 > MAX_DISTANCE_TO_CAMERA || dist2 < MIN_DISTANCE_TO_CAMERA) {
         ok = 0;
     } else {
         d.y = 0.0f;
@@ -177,4 +175,4 @@ inline cRegisterCinematicTarget::cRegisterCinematicTarget()
 {
 }
 
-cRegisterCinematicTarget gRegisterCinematicTarget;  // 0x0056f930
+cRegisterCinematicTarget register_target;  // 0x0056f930 (NAME ATTESTED: PS2 register_target)

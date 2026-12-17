@@ -7,14 +7,32 @@
 // correlated to the PS2 factory by unique object size 0xa4. Backend base.
 void operator delete(void *p);   // 0x004a41b0
 
-struct sInitCinematicCamera;
-struct Vector;   // GetTrackPosition takes one by const reference; a reference needs no definition here
 
 // The camera's owned spline wrapper (0x30 bytes) hung off cCinematicCamera+0x7c. Its constructor only zeroes
 // the field @+0x10 -- MSVC inlines that, which is why the OG shows a bare `[p+0x10] = 0` under a null guard.
 #include "CinematicSpline.h"   // canonical cCinematicSpline (owner src/camera/CinematicSpline.cpp)
 
 #include "Maths.h"   // Vector (data members below)
+
+// Spawn records (discovery docs/ai/discovery/CinematicCamera.md). Type names ATTESTED by the PS2 ctor
+// manglings (__ct__16cCinematicCameraFP20sInitCinematicCamera, __ct__16cCinematicTargetFP20sInitCinematicTarget);
+// layouts measured from both ctors + the null-camera sinit 0x0045b780; field names [inferred];
+// `: sInitCObject` vs a first member is [inferred] (tree idiom, same pointer either way).
+struct sInitCinematicCamera : sInitCObject {     // 0x54
+    Vector     pos;     // +0x34 -> cCinematicCamera::m_position
+    Quaternion quat;    // +0x40 -> Matrix::operator=(const Quaternion&) for the facing
+    int        a0;      // +0x50 -> cCinematicCamera::m_a0 (1 = do not register with cCinematicDirector)
+};
+struct sInitCinematicTarget : sInitCObject {     // >= 0x40 (only +0x34 is read; total size unattested)
+    Vector pos;         // +0x34 -> cCinematicTarget::m_position
+};
+
+// cCinematicTarget -- the second class this compiland registers (new(0x64)); cObject + one Vector, no
+// virtuals of its own (vtable 0x00532368 = PS2 0x0039bd20 holds cObject's slots only).
+struct cCinematicTarget : cObject {              // 0x64
+    Vector m_position;  // +0x58 [inferred name]
+    cCinematicTarget(sInitCinematicTarget *init);   // 0x0045b6f0 (.cpp ctor; PS2 inlined it, PC did not) [declared-only]
+};
 
 // cObject-derived (02.12.2026): the ctor 0x45b2b0 calls cObject::cObject(eObjType(9), init, 0) and stores
 // vtable 0x00532310. Its first own virtuals follow cObject's 20 slots: slot 20 (0x00532360) = 0x0045b4c0
@@ -31,7 +49,14 @@ struct cCinematicCamera : cObject {
     float  m_trackInvLenSq;   // +0x9c  1 / |delta|^2
     int    m_a0;              // +0xa0  ctor: init+0x50
 
-    cCinematicCamera(sInitCinematicCamera &init);   // 0x45b2b0 [declared-only ctor; masked reloc]
+    // PS2 __ct__16cCinematicCameraFP20sInitCinematicCamera: a POINTER (was declared as a reference). Base
+    // cObject(9, init, 0) directly; vtable 0x00532310 = PS2 cCinematicCamera::__vt 0x0039bd80 (22 slots).
+    cCinematicCamera(sInitCinematicCamera *init);   // 0x0045b2b0 (PS2 0x0027bc10) [declared-only]
+    void InitialiseObject();                          // slot 4  0x0045b3d0 (overrides cObject)
+    virtual int ReInitialisable() { return 0; }       // slot 5  PS2 multidef 0x0027c3e0 = header inline
+    // Squared-distance bounds CanFilmPosition brackets against (compared from memory, so named consts).
+    static const float MAX_DISTANCE_TO_CAMERA;        // 0x005322e8 (= 12000.0f; PS2 cCinematicCamera::MAX_DISTANCE_TO_CAMERA)
+    static const float MIN_DISTANCE_TO_CAMERA;        // 0x005322ec (= 40.0f; PS2 symbol dead-stripped, name per MAP)
     virtual int CanFilmPosition(const Vector &pos);   // slot 20  0x0045b4c0 (body below in the .cpp)
     virtual int HasTrackSpline();                     // slot 21  0x0045b3c0 (PS2 0x0027a340)
     void SetSpline(cSpline *s);     // 0x0045b580 (PS2 0x0027c0d0) new(0x30) wrapper then forward
@@ -73,17 +98,16 @@ struct cRegisterCinematicCamera {
 // overstate what exists.
 #include "ClassRegistration.h"
 
-// Points at this compiland's null camera object (0x0056f888); path shots and
-// cCinematicOperator::m_pNULLCam take it as their default camera. Name TODO.
-extern cCinematicCamera *g_dat_5435c4;   // 0x005435c4
+// Points at this compiland's null camera object (0x0056f888, a cNULLCinematicCamera); path shots and
+// cCinematicOperator::m_pNULLCam take it as their default camera. NAME ATTESTED: PS2 gpNULLCamera.
+extern cCinematicCamera *gpNULLCamera;   // 0x005435c4
 
 struct cRegisterCinematicTarget : cClassRegistration {
     cRegisterCinematicTarget();      // 0x0045b260  the file-scope initializer
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+    // vtable slot 1, 0x0045b280: a header inline (PS2 multidef), emitted as the COMDAT of the vtable the
+    // file-scope initializer stores. The cCinematicTarget ctor stays a call (it is out-of-line on PC).
+    void *MakeGameObj(int version, void *initData) { return new cCinematicTarget((sInitCinematicTarget *)initData); }
 };
-
-// The registry's compiler-emitted vtable: an address claim only (reloc_target_check); no slots read.
-extern int cRegisterCinematicTarget_vt;   // 0x00532300
 
 // Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
 // LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers
