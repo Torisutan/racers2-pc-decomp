@@ -6522,6 +6522,7 @@
 [4985168, null, "base", null, null, 73.6, 77.8, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=7, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4985168, "src/textures/Textures.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T15:42:50", "PC/PAL forward table scan, real RemoveUpdateCallback call and whole entry assignment; SP5 55/55"]
 [4986176, "src/textures/Textures.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 65.0, 100.0, "REQUEUE", "match_function_2", "2026-12-17T13:43:51", "regalloc: OG keeps res in ebx and the suffix cursor in res's arg slot; ours the reverse"]
+[4986176, "src/textures/Textures.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-17T21:01:02", null]
 [4986416, "src/laptimer/LapTimer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:17:20", null]
 [4986432, "src/laptimer/LapTimer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:17:20", null]
 [4986496, "src/laptimer/LapTimer.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T14:02:46", "SetBlankTime__10cTimerTextFUc in LR2.MAP, 8/8 instructions."]

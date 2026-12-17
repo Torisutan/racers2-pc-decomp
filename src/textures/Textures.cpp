@@ -326,11 +326,13 @@ void cRenderer::SetDefaultEnvironmentMap(const cModelResources &res, int flag)
         while (j < res.m_numTextures) {
             cTexture *tex = GetTexture(res.GetTexture(j));
             if (tex != 0) {
-                int len = strlen(tex->m_name);
+                char *name = tex->m_name;
+                int len = strlen(name);
+                name += len;
                 if (len > 7) {
                     int k;
                     for (k = 0; k < 4; k++)
-                        if (tex->m_name[len - 7 + k] != pSuffixes[i][k])
+                        if (name[k - 7] != pSuffixes[i][k])
                             break;
                     if (k == 4) {
                         m_envMapTextures[i] = res.GetTexture(j);
