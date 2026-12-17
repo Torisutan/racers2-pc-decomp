@@ -27,10 +27,10 @@ Byte-identical: **62.3 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,494 (62.3 %) | 303,209 (28.7 %) |
+| Byte-identical with the original | 4,495 (62.3 %) | 303,327 (28.7 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 596 | 305,598 |
-| Not yet written | 2,034 | 425,772 |
+| Not yet written | 2,033 | 425,654 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -154,7 +154,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |
 | `src/geyser/Geyser.cpp` | 15/16 | 79.2 % |
 | `src/hud/Hud.cpp` | 58/61 | 86.2 % |
-| `src/hud/HudMap.cpp` | 15/17 | 10.8 % |
+| `src/hud/HudMap.cpp` | 16/18 | 16.7 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
 | `src/laser/Laser.cpp` | 17/17 | 100.0 % |

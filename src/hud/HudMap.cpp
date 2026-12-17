@@ -108,3 +108,29 @@ void cHUD::UpdateMap()
         }
     }
 }
+
+#include "PoolConstants.h"   // g_zero52f2f0 / g_half52f408 (the shared 0.0f / 0.5f pool slots)
+
+// cHUDManager::CalcMapPosition(Vector&,sPoint&)  (OG 0x0042d5f0, 0xeb bytes; PS2 0x00337320) -- world (x,z)
+// relative to map corner 1, rotated by the CalcMapParameters transform, scaled to the map, clamped to
+// [0, size] per axis, then made relative to the map centre.
+void cHUDManager::CalcMapPosition(Vector &world, sPoint &out)
+{
+    sPoint d(world.x, world.z);
+    d.x -= m_mapOriginX;
+    d.y -= m_mapOriginZ;
+    out.x = d.x * m_mapRotA + d.y * m_mapRotB;
+    out.y = d.x * m_mapRotB - d.y * m_mapRotA;
+    out.x *= m_mapScaleX;
+    out.y *= m_mapScaleY;
+    if (out.x < g_zero52f2f0)
+        out.x = 0.0f;
+    else if (out.x > m_mapWidth)
+        out.x = m_mapWidth;
+    if (out.y < g_zero52f2f0)
+        out.y = 0.0f;
+    else if (out.y > m_mapHeight)
+        out.y = m_mapHeight;
+    out.x -= m_mapWidth * g_half52f408;
+    out.y -= m_mapHeight * g_half52f408;
+}
