@@ -1230,6 +1230,38 @@ float cAIObject::ApproxCollisionPredict(Vector &at, float radius)
     return (float)sqrt(miss) / reach;
 }
 
+// cAIObject::FindQuadrant(const Vector&, const Vector&, const Vector&)  (OG 0x004b73d0, 0x15d; PS2
+// FindQuadrant__9cAIObjectFRC6VectorRC6VectorRC6Vector 0x002c5220) -- split the plane round `up` into four
+// 90-degree quadrants centred on `axes`: rotate the normalised axis by +-45 degrees about `up` and classify
+// `to` by the signs of its projections on the two diagonals. 4 = on a diagonal. The PC evaluates the angle at
+// run time (fld PI; fmul 1/180; fmul 45), the PS2 has it folded (0x3f490fdb). Local names [inferred].
+// The 45 is a namespace-scope const float, not a literal: the OG multiplies by an .rdata 45.0f (0x00535f70,
+// read only here) AFTER PI * (1/180), unfolded -- VC6 treats such consts like PI (fld from memory), while two
+// literals would fold into one. Name [inferred]; MWCC folds it, so the PS2 has no symbol.
+const float QuadrantHalfAngle = 45.0f;
+
+int cAIObject::FindQuadrant(const Vector &axes, const Vector &to, const Vector &up)
+{
+    float angle = PI * (1.0f / 180.0f) * QuadrantHalfAngle;
+    Vector dir = axes;
+    dir.Normalise();
+    Vector left = dir;
+    Vector right = dir;
+    RotVectorAroundAnAxis(right, up, angle, 0);
+    RotVectorAroundAnAxis(left, up, -angle, 0);
+    float dRight = right.x * to.x + right.y * to.y + right.z * to.z;
+    float dLeft = left.x * to.x + left.y * to.y + left.z * to.z;
+    if (dRight > 0.0f && dLeft > 0.0f)
+        return 0;
+    if (dRight > 0.0f && dLeft < 0.0f)
+        return 1;
+    if (dRight < 0.0f && dLeft < 0.0f)
+        return 2;
+    if (dRight < 0.0f && dLeft > 0.0f)
+        return 3;
+    return 4;
+}
+
 // cAISupervisor::GetAverageCurve(cAISection**, int*, const Vector&, int, Vector&, int, Vector)  (OG 0x004b67f0,
 // 0x13f; PS2 0x002c46a0) -- the mean racing-line direction over the current node and the next four (walking
 // forwards or backwards, crossing into the next section through AdvanceSection at the 8-node boundary).
