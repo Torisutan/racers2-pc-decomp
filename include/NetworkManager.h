@@ -10,46 +10,65 @@
 // Field offsets are MEASURED from the retail bodies (see the notes on each); the helper view types are the
 // [local view] records those bodies index. Their names are [local] proposals, never ps2_names.
 
-// [local view] the object at cNetworkManager+0x04; __stdcall virtuals, slot numbers = measured call
-// displacements. No instance is ever created here, so MSVC emits no vtable for this view.
-struct cNetSessionView {
-    virtual void __stdcall pad00();
-    virtual void __stdcall pad04();
-    virtual void __stdcall pad08();
-    virtual int  __stdcall RegisterCallback(int a, void* cb, int c);  // +0x0c: call at 0x004b2405
-    virtual void __stdcall pad10();
-    virtual void __stdcall CancelEnumeration(int handle, int reason); // +0x14: call at 0x004b1f93
-    virtual void __stdcall pad18();
-    virtual void __stdcall pad1c();
-    virtual void __stdcall pad20();
-    virtual void __stdcall pad24();
-    virtual void __stdcall pad28();
-    virtual void __stdcall pad2c();
-    virtual void __stdcall pad30();
-    virtual void __stdcall pad34();
-    virtual void __stdcall pad38();
-    virtual void __stdcall pad3c();
-    virtual void __stdcall pad40();
-    virtual void __stdcall pad44();
-    virtual void __stdcall pad48();
-    virtual void __stdcall pad4c();
-    virtual void __stdcall pad50();
-    virtual void __stdcall pad54();
-    virtual void __stdcall pad58();
-    virtual void __stdcall pad5c();
-    virtual int  __stdcall EndSession(int);                           // +0x60: calls 0x004b2352/0x004b23eb
-    virtual void __stdcall pad64();
-    virtual void __stdcall pad68();
-    virtual void __stdcall pad6c();
-    virtual void __stdcall pad70();
-    virtual void __stdcall pad74();
-    virtual void __stdcall pad78();
-    virtual void __stdcall pad7c();
-    virtual void __stdcall pad80();
-    virtual void __stdcall pad84();
-    virtual void __stdcall pad88();
-    virtual void __stdcall pad8c();
-    virtual int  __stdcall Slot90Local(int a, int b, int c);          // +0x90 [local]: CloseServer calls it with (0,0,0) (0x004b2370)
+// The transport is DirectPlay 8 from the DX8 SDK (docs/ai/discovery/Network.md s0): +0x04 is the
+// IDirectPlay8Peer and +0x08 the IDirectPlay8LobbiedApplication that Initialise 0x004b1550 creates with
+// CoCreateInstance (CLSID/IID bytes = the SDK GUIDs; every call displacement + arg count = dplay8.h).
+// Forward-declared here so the header does not drag windows.h into every includer; the bodies that call
+// through them (src/network/Network.cpp) include <dplay8.h>.
+struct IDirectPlay8Peer;
+struct IDirectPlay8LobbiedApplication;
+struct IDirectPlay8Address;
+
+// Public out-records (type names ATTESTED by the LR2.MAP manglings; layouts measured, field names [inferred]).
+struct sNetworkStatistics {            // 0x10, GetStatistics 0x004b28e0
+    int sendQueueMessages;             // +0x00 IDirectPlay8Peer::GetSendQueueInfo pdwNumMsgs
+    int sendQueueBytes;                // +0x04 GetSendQueueInfo pdwNumBytes
+    int receiveQueueMessages;          // +0x08 m_incoming.count
+    int receiveQueueBytes;             // +0x0c m_incoming.bytesUsed - m_incoming.bytesHeld
+};
+
+struct cNetworkDeviceDescription {      // 0x80, GetDevices stride 0x004b24ba
+    char name[0x80];
+};
+
+struct cNetworkProviderDescription {    // 0x84, GetServiceProviders stride 0x004b2538
+    char name[0x80];
+    int  flags80;                      // [inferred] copied from provider record +0x90
+};
+
+struct cNetworkSessionDescription {     // 0x8c, GetSessions 0x004b25cf.. (NetworkControl m_serverList = [5])
+    char name[0x80];
+    int  maxPlayers;                   // DPN_APPLICATION_DESC dwMaxPlayers of the session record
+    int  currentPlayers;               // dwCurrentPlayers
+    int  reserved88;                   // always 0
+};
+
+// Internal records (defined in src/network/Network.cpp: they hold SDK types). [inferred] names.
+struct cNetDeviceRecord;               // 0x90: GUID guid; char name[0x80]          (EnumerateDevices)
+struct cNetProviderRecord;             // 0x9c: GUID guid; char name[0x80]; int f90, f94, f98
+struct cNetSessionRecord;              // 0xd0: DPN_APPLICATION_DESC; 2 x IDirectPlay8Address*; char name[0x80]
+
+// [inferred] incoming-message ring buffer embedded at manager+0x9c (0x24 B; packet s4). Methods have
+// ledger rows, PC-only, no PS2 symbol: names [inferred].
+struct cNetRingBuffer {
+    int   guard;                       // +0x00 spin test-and-set
+    char* base;                        // +0x04
+    char* read;                        // +0x08
+    char* write;                       // +0x0c
+    char* end;                         // +0x10
+    int   size;                        // +0x14
+    int   bytesUsed;                   // +0x18
+    int   bytesHeld;                   // +0x1c bytes held by the last Pop
+    int   count;                       // +0x20 message count
+    int   Pop(void** msg);             // [inferred] 0x004f40d0, returns 1/0
+};
+
+// [inferred] 64-entry sent-message tracker embedded at manager+0xf0 (0x140 B; packet s4). Same shape as
+// cPacketTracker but NOT it (0x40 entries, `== 1` test).
+struct cNetMessageTracker {
+    unsigned int ids[0x40];            // +0x000
+    char         inUse[0x40];          // +0x100
+    void Update();                     // [inferred] 0x004f48c0
 };
 
 // [local view] player record: table at manager+0x0c, count at manager+0x14, stride 0x250 (measured
@@ -68,13 +87,16 @@ struct cNetPlayerRecord {
 // [local view] sent-message status table embedded at manager+0xc0 (packet s6): +0x00 hand-rolled
 // test-and-set guard (s6.2), +0x04 items, +0x08 capacity, +0x0c used; 16 B records, u16 id at +0,
 // u32 status at +8. Both helpers have ledger rows (IDENTIFIED, names unrecoverable).
+// +0x10: the eviction limit Expire compares `used` against (0x004f3dd0; discovery Network.md s4).
 struct cNetMsgStatusTable {
     int guard;
     int items;
     int capacity;
     int used;
+    int limit;                                     // +0x10 [inferred name]
     unsigned int GetStatus(unsigned short msgId);  // [local] FUN_004f3d00
     void FreeEntry(unsigned short msgId);          // [local] FUN_004f3d60
+    void Expire();                                 // [inferred] 0x004f3dd0 (timeGetTime eviction)
 };
 
 // [local view] pending-message table embedded at manager+0x70 (packet s6): +0x00 guard (same
@@ -92,29 +114,30 @@ struct cNetPendingTable {
 struct cNetworkManager {
     // --- 34 virtuals, PS2 __vt__15cNetworkManager order == PC vtable 0x00535be8 (every slot's PC row carries
     // the PS2 name; verified 2026-12-11). Signatures are the LR2.MAP manglings; return types from the PC bodies
-    // and callers. Bodies without a reconstruction are declared-only.
-    virtual void Initialise(struct sNetworkConfiguration &config, void (*handler)(void *, int, int));  // 0
+    // and callers; void/int per the PS2 stub bodies 0x00321f80..0x003221a0 (li v0 / nop; discovery Network.md s7).
+    // Bodies without a reconstruction are declared-only.
+    virtual int  Initialise(struct sNetworkConfiguration &config, void (*handler)(void *, int, int));  // 0
     virtual void SetDeadPlayerCallback(void (*cb)(int, unsigned int));      // 1  0x004b14e0
     virtual void Shutdown();                                                // 2
-    virtual void EnumerateDevices(int a);                                   // 3
-    virtual void GetDevices(struct cNetworkDeviceDescription *out, int &count);     // 4
-    virtual void GetServiceProviders(struct cNetworkProviderDescription *out, int &count);  // 5
-    virtual void SelectServiceProvider(int a, int b, signed char **c);      // 6
+    virtual int  EnumerateDevices(int provider);                            // 3  0x004b1db0
+    virtual int  GetDevices(struct cNetworkDeviceDescription *out, int &count);     // 4
+    virtual int  GetServiceProviders(struct cNetworkProviderDescription *out, int &count);  // 5
+    virtual int  SelectServiceProvider(int a, int b, signed char **c);      // 6
     virtual void EnumerateSessions();                                       // 7
     virtual void CancelSessionEnumeration();                                // 8  0x004b1f80
-    virtual void GetSessions(struct cNetworkSessionDescription *out, int &count);   // 9
+    virtual int  GetSessions(struct cNetworkSessionDescription *out, int &count);   // 9
     virtual int  CreateSession(unsigned char *name);                        // 10 0x004b2160
-    virtual void ConnectToSession(int index);                               // 11 0x004b22c0
+    virtual int  ConnectToSession(int index);                               // 11 0x004b22c0
     virtual int  CloseSession();                                            // 12 0x004b2340
     virtual int  CloseClient();                                             // 13 0x004b23e0
     virtual int  CloseServer();                                             // 14 0x004b2370
     virtual void ServerIsReady(int ready);                                  // 15 0x004b14f0
     virtual int  IsServerReady();                                           // 16 0x004b1500
     virtual int  GetConnectionStatus();                                     // 17 0x004b1510
-    virtual void TransmitMessage(unsigned char *msg, int len, int type, int dest, unsigned int &tracker);  // 18 0x004f3670
+    virtual int  TransmitMessage(unsigned char *msg, int len, int type, int dest, unsigned int &tracker);  // 18 0x004f3670
     virtual unsigned int GetMessageStatus(unsigned int msgId);              // 19 0x004f37d0
     virtual void FreeMessage(unsigned int msgId);                           // 20 0x004f37f0
-    virtual void Update();                                                  // 21 0x004b2410
+    virtual int  Update();                                                  // 21 0x004b2410
     virtual void SetPlayerInfo(unsigned char *info);                        // 22 0x004b2730
     virtual void GetStatistics(struct sNetworkStatistics &stats);           // 23 0x004b28e0
     virtual int  GetLocalPlayerGameID();                                    // 24 0x004b27d0
@@ -128,31 +151,53 @@ struct cNetworkManager {
     virtual int  AreWeBroadcastingControlData();                            // 32 0x004b1520
     virtual void SetBroadcastingControlData(int data);                      // 33 0x004b1530
 
-    cNetSessionView* netIface;                      // +0x04  pushed as arg0 by every virtual call
-    int   pad08;                                    // +0x08
+    // Data members: PC-only (the PS2 instance is the vptr alone), so every name is [inferred]; offsets are
+    // measured (discovery docs/ai/discovery/Network.md "Class model"). Object size 0x230 (next static 0x00654998).
+    IDirectPlay8Peer* m_pPeer;                      // +0x04  CoCreateInstance 0x004b164e
+    IDirectPlay8LobbiedApplication* m_pLobbiedApp;  // +0x08  CoCreateInstance 0x004b1670
     cNetPlayerRecord* playerTable;                  // +0x0c  packet s5.1
-    int   pad10;                                    // +0x10
+    int   m_maxPlayers;                             // +0x10  config+0; Host desc.dwMaxPlayers
     int   playerCount;                              // +0x14  packet s5.1
-    int   pad18[2];                                 // +0x18..+0x1f
+    int   pad18;                                    // +0x18  ctor 0, meaning unidentified
+    int   m_lobbyLaunched;                          // +0x1c  = (lobby handle != 0) 0x004b16d0
     int   sessionState20;                           // +0x20 cleared by CloseSession store at 0x004b2348
-    int   localPlayerIndex;                         // +0x24  packet s5.1
-    int   pad28;                                    // +0x28
+    int   localPlayerIndex;                         // +0x24  packet s5.1; the local DPNID (GetSendQueueInfo arg)
+    void (*m_messageHandler)(void *, int, int);     // +0x28  Initialise 2nd arg (0x004b157b)
     void (*deadPlayerCallback)(int, unsigned int);   // +0x2c  the cNetworkControl dead-player hook
-    int   pad30[6];                                 // +0x30..+0x47
-    int   enumHandle48;                             // +0x48 enumeration handle, cleared at 0x004b1f96
-    int   pad4c[9];                                 // +0x4c..+0x6f
-    cNetPendingTable pendingTable;                  // +0x70
-    int   pad80[16];                                // +0x80..+0xbf
+    cNetProviderRecord* m_providers;                // +0x30  stride 0x9c, "Network service providers"
+    int   m_maxProviders;                           // +0x34  config+0xc
+    int   m_numProviders;                           // +0x38  GetServiceProviders 0x004b24fa
+    int   m_selectedProvider;                       // +0x3c  -1 = none (ctor); CreateSession/ConnectToSession guard
+    IDirectPlay8Address* m_pHostAddress;            // +0x40  EnumHosts pAddrHost 0x004b1f4f
+    IDirectPlay8Address* m_pDeviceAddress;          // +0x44  EnumHosts pDeviceInfo; Host prgpDeviceInfo
+    unsigned int enumHandle48;                      // +0x48 EnumHosts DPNHANDLE, cleared at 0x004b1f96
+    int   m_enumGeneration;                         // +0x4c  ++ as EnumHosts pvUserContext 0x004b1f2b
+    cNetSessionRecord* m_sessions;                  // +0x50  stride 0xd0, "Network sessions"
+    int   m_maxSessions;                            // +0x54  config+4
+    int   m_numSessions;                            // +0x58  ConnectToSession / GetSessions
+    unsigned int m_connectHandle;                   // +0x5c  Connect phAsyncHandle
+    cNetDeviceRecord* m_devices;                    // +0x60  stride 0x90, "Network devices"
+    int   m_maxDevices;                             // +0x64  config+8
+    int   m_numDevices;                             // +0x68  EnumerateDevices
+    int   pad6c;                                    // +0x6c  ctor 0, meaning unidentified
+    cNetPendingTable pendingTable;                  // +0x70  (0x28 B; the view models +0x00..+0x0f)
+    int   pad80[6];                                 // +0x80..+0x97 rest of the pending table (Init 0x004f3820)
+    short pad98;                                    // +0x98  = 0x10 in the ctor (0x004b148a), meaning unidentified
+    short pad9a;                                    // +0x9a
+    cNetRingBuffer m_incoming;                      // +0x9c  incoming-message ring buffer
     cNetMsgStatusTable msgTable;                    // +0xc0
-    int   padd0[2];                                 // +0xd0..+0xd7
+    int   m_sessionsLock;                           // +0xd4  spin guard, GetSessions 0x004b258a
     int   serverIsReady;                            // +0xd8  set by StartServer, cleared by StopServer
     int   bcDataDC;                                 // +0xdc  store displacement of 0x004b153e
-    int   padE0[2];                                 // +0xe0..+0xe7
+    int   padE0[2];                                 // +0xe0..+0xe7 not touched by the measured rows
     int   bcFlagE8;                                 // +0xe8  zeroed at 0x004b1534; TODO name/semantics
+    int   padEC;                                    // +0xec
+    cNetMessageTracker m_tracker;                   // +0xf0  (0x140 B, ends at 0x230)
 
     // helpers this batch CALLS but does not own (bodies are other IDENTIFIED ledger rows):
     cNetPlayerRecord* GetLocalPlayerRecord();       // [local] FUN_004b26f0, thiscall 0 args (s5.1/s7)
-    void* FUN_004f3010(void* a, int b, int c, int d); // NO ledger row (packet s8.1) -- address-tagged placeholder
+    void ProcessMessage(void *msg);                 // [inferred] 0x004f3100 (0x40a B, switch on msg type)
+    long FUN_004f3010(void* a, unsigned long b, void* c, int d); // NO ledger row (packet s8.1) -- address-tagged placeholder
 };
 
 #endif // LR2_NETWORKMANAGER_H

@@ -22,11 +22,35 @@
 // follows ANY call through the object at +0x04 -- the callee pops, so the interface virtuals are
 // __stdcall (the packet inferred __cdecl from the pushed-object form, which both conventions share).
 
+#include <windows.h>
+#include <dplay8.h>       // IDirectPlay8Peer at cNetworkManager+0x04 (discovery docs/ai/discovery/Network.md s0)
 #include "PS2Network.h"   // cNetworkManager (34 virtuals) + its [local view] records + NetworkManager / gpNetworkManager
 #include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
 #include <string.h>
 #pragma intrinsic(strlen)   // the OG inlines strlen as repne scasb
 #pragma intrinsic(strcpy)   // and the strlen + rep-movs copy
+
+// Internal records of the manager's tables (discovery Network.md "Class model"; names [inferred], layouts
+// measured from the PC bodies -- PC-only, the PS2 build has no DirectPlay).
+struct cNetDeviceRecord {              // 0x90, m_devices: EnumerateDevices 0x004b1db0
+    GUID guid;
+    char name[0x80];
+};
+
+struct cNetProviderRecord {            // 0x9c, m_providers: GetServiceProviders reads +0x10/+0x90
+    GUID guid;
+    char name[0x80];
+    int  f90;
+    int  f94;                          // unidentified
+    int  f98;                          // unidentified
+};
+
+struct cNetSessionRecord {             // 0xd0, m_sessions: ConnectToSession 0x004b22fa/0x004b2310
+    DPN_APPLICATION_DESC appDesc;      // +0x00 (0x48)
+    IDirectPlay8Address* pHostAddr;    // +0x48
+    IDirectPlay8Address* pDeviceAddr;  // +0x4c
+    char name[0x80];                   // +0x50 GetSessions strcpy source
+};
 
 
 // 0x004f2fd0 -- the static __stdcall adapter CloseClient registers through interface slot +0x0c.
@@ -34,9 +58,12 @@
 // the queue work order so CloseClient's push lands as a relocation. OG bytes at 0x004f2fd0 repack
 // the 3 callback args, mov ecx,0x00654768 (the singleton; vptr store at 0x004b14cd) and call the
 // rowless member 0x004f3010 with a constant 4th arg 0.
-static void __stdcall CloseClientCallback_004f2fd0(void* a, int b, int c)
+// Discovery 2026-12-17 (Network.md s0): this is the PFNDPNMESSAGEHANDLER that Initialise (0x004b1684),
+// CloseClient and CloseServer pass to IDirectPlay8Peer::Initialize, not a close callback; it lives in PC
+// compiland B (0x004f2fb0..). Name kept until that compiland is split out (TODO, [inferred]).
+static HRESULT WINAPI CloseClientCallback_004f2fd0(PVOID a, DWORD b, PVOID c)
 {
-    NetworkManager.FUN_004f3010(a, b, c, 0);
+    return NetworkManager.FUN_004f3010(a, b, c, 0);
 }
 
 
@@ -75,7 +102,7 @@ void cNetworkManager::SetBroadcastingControlData(int data)
 void cNetworkManager::CancelSessionEnumeration()
 {
     if (enumHandle48 != 0) {
-        netIface->CancelEnumeration(enumHandle48, 2);
+        m_pPeer->CancelAsyncOperation(enumHandle48, DPNCANCEL_ENUM);
         enumHandle48 = 0;
     }
 }
@@ -87,7 +114,7 @@ void cNetworkManager::CancelSessionEnumeration()
 int cNetworkManager::CloseSession()
 {
     sessionState20 = 0;
-    if (netIface->EndSession(0) != 0) {
+    if (m_pPeer->Close(0) != 0) {
         return 0;
     }
     serverIsReady = 0;
@@ -101,10 +128,10 @@ int cNetworkManager::CloseSession()
 // returned 0.
 int cNetworkManager::CloseClient()
 {
-    if (netIface->EndSession(0) != 0) {
+    if (m_pPeer->Close(0) != 0) {
         return 0;
     }
-    return netIface->RegisterCallback(0, CloseClientCallback_004f2fd0, 0) == 0;
+    return m_pPeer->Initialize(NULL, CloseClientCallback_004f2fd0, 0) == 0;
 }
 
 // cNetworkManager::GetLocalPlayerGameID()  (OG 0x004b27d0, 0x10 bytes, ret 0) --
@@ -223,13 +250,13 @@ void cNetworkManager::SetPlayerInfo(unsigned char* info)
 int cNetworkManager::CloseServer()
 {
     sessionState20 = 0;
-    if (netIface->Slot90Local(0, 0, 0) != 0) {
+    if (m_pPeer->TerminateSession(NULL, 0, 0) != 0) {
         return 0;
     }
-    if (netIface->EndSession(0) != 0) {
+    if (m_pPeer->Close(0) != 0) {
         return 0;
     }
-    if (netIface->RegisterCallback(0, CloseClientCallback_004f2fd0, 0) != 0) {
+    if (m_pPeer->Initialize(NULL, CloseClientCallback_004f2fd0, 0) != 0) {
         return 0;
     }
     serverIsReady = 0;
