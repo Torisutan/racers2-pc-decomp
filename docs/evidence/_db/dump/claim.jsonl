@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:CDFMiniFigs.h", "looper", null, "2026-12-17T22:41:55", "2026-12-18T01:11:55"]
+["src/minifigs/CDFMiniFigs.cpp", "looper", null, "2026-12-17T22:41:52", "2026-12-18T01:11:52"]
+["src/parser/ScriptParsing.cpp", "looper", null, "2026-12-17T22:38:14", "2026-12-18T01:08:14"]

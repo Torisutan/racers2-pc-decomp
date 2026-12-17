@@ -20,10 +20,6 @@
 #include "GameControl.h"   // gTheGameManager.m_bodypartMgr
 #include "Bodyparts.h"     // cBodypartManager::GetHeadID / GetTorsoID / GetLegsID
 
-// The character-name table the descriptor's index selects (PS2 MiniFigCharacters; PC 0x00541f10: "alexis
-// sanister", "rocket racer", "postman", ...).
-extern char *MiniFigCharacters[];   // 0x00541f10
-
 // The level-file record a minifig is spawned from (PS2 MakeGameObj__16cRegisterMiniFigFiPv reads exactly these
 // fields). [inferred] type and field names.
 struct sInitMiniFig : sInitCObject {
