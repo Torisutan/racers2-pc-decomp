@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:BonusAIObject.h", "looper", null, "2026-12-17T20:35:17", "2026-12-17T23:05:17"]
-["hdr:CarAI.h", "looper", null, "2026-12-17T20:35:45", "2026-12-17T23:05:45"]
-["src/bonusgame/BonusgameAI.cpp", "looper", null, "2026-12-17T20:35:13", "2026-12-17T23:05:13"]
