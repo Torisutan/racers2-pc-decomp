@@ -42,9 +42,8 @@ def asm_raw_names(paths):
                     os.path.relpath(os.path.join(dp, f), ROOT).replace('\\', '/')
                 for m in re.finditer(r'^\s*#\s*define\s+(\w+)[^\n]*$', t, re.M):
                     body = m.group(0)
-                    for k, rx in A.PATTERNS.items():
-                        if rx.search(body):
-                            names[scope][m.group(1)] = 'ASM' if k == 'ASM' else 'RAW'
+                    for k in A.line_kinds(body):
+                        names[scope][m.group(1)] = 'ASM' if k == 'ASM' else 'RAW'
     return names
 
 
@@ -83,9 +82,7 @@ def header_inline_raw():
         for i, line in enumerate(lines):
             if line.lstrip().startswith('#'):
                 continue                      # macros handled separately
-            for k, rx in A.PATTERNS.items():
-                if not rx.search(line):
-                    continue
+            for k in A.line_kinds(line):
                 for j in range(i, max(-1, i - 40), -1):
                     m = re.search(r'([A-Za-z_~]\w*)\s*\([^;]*\)\s*(const)?\s*(:[^;{]*)?\{', lines[j])
                     if not m and j + 1 < len(lines) and lines[j + 1].strip().startswith('{'):
@@ -198,9 +195,8 @@ def main():
         macros_here = local
         hits = []
         for ln, line in enumerate(lines, 1):
-            for k, rx in A.PATTERNS.items():
-                if rx.search(line):
-                    hits.append((ln, 'ASM' if k == 'ASM' else 'RAW', line.strip()[:100]))
+            for k in A.line_kinds(line):
+                hits.append((ln, 'ASM' if k == 'ASM' else 'RAW', line.strip()[:100]))
             if macro_rx:
                 mm = macro_rx.search(line)
                 if mm and not line.lstrip().startswith('#'):

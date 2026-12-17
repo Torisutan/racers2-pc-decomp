@@ -22,7 +22,8 @@ N_TU = 12
 #   P1 raw-cleanup queue -> P2 SPINE class models (journal open items below, in this order)
 #   -> P3 byte-match IDENTIFIED rows with a PS2 twin (smallest TUs first);
 #   background: FLOOR-NEAR-REJECT re-check via auto_pipeline when its last report is stale;
-#   P4 (stricter raw audit) needs an owner ruling first - never started by "continue".
+#   P4 (stricter raw audit): OWNER RULING 17.12.2026 = approved (widen ADDRLIT/RAWCAST, raise baseline once,
+#   clean the sites, strict-gate promotions). Its new hits flow into the P1 raw queue like any FLOOR-RAW row.
 SPINE = ["fadable-fields", "legocar-initdesc", "class-cleanups", "hud-arrays", "brickbuilder-uniqueblocks",
          "berg-leftovers", "se-leftovers"]
 P4_ITEMS = ["raw-audit-gap", "ratchet-addr-lit"]
@@ -167,8 +168,8 @@ def render() -> str:
          f"- Never start work someone else claimed (shared claims below; `lr2 claim` refuses it anyway). "
          "Do NOT hand-work FLOOR-NEAR-REJECT floors (the background pipeline owns them) unless they fall out "
          f"of a pass in the same TU. FLOOR-RAW rows open in total (incl. no golden yet): {raw_all}.",
-         ("- P4 (stricter raw audit: " + ", ".join(f"`{x}`" for x in p4_open) + ") waits for an owner ruling; "
-          "never start it from `continue`.") if p4_open else "- P4 (stricter raw audit): done.",
+         ("- P4 (stricter raw audit: " + ", ".join(f"`{x}`" for x in p4_open) + ") approved by the owner 17.12.2026: "
+          "the widened ratchet is live; clean the new FLOOR-RAW rows through P1.") if p4_open else "- P4 (stricter raw audit): done.",
          "",
          "## Numbers",
          "- ledger: " + " · ".join(f"{k} {v}" for k, v in ledger.items()),

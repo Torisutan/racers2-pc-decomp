@@ -251,7 +251,7 @@ def body_is_clean(src, label, pc):
         return None, f"definition not found: {ex}"
     # the auditor's OWN patterns + comment stripping, so this check and the ratchet cannot drift apart
     hits = [f"{k}: {line.strip()[:100]}" for line in A.strip_comments(text[s:e]).split("\n")
-            for k, rx in A.PATTERNS.items() if rx.search(line)]
+            for k in A.line_kinds(line)]
     # STRICTER than the ratchet: a bare image-address literal (0x00401000..0x006fffff) used as a VALUE,
     # e.g. `*(int *)b = 0x535488;` (a vptr stored as an int) -- audit_no_asm_raw only sees casted ones.
     hits += [f"ADDR-LIT: {line.strip()[:100]}" for line in A.strip_comments(text[s:e]).split("\n")
@@ -366,8 +366,26 @@ def main():
                                "--field", f"obj_label={used}",
                                "--match", f"BYTE-OK via rematch_rows {time.strftime('%Y-%m-%d')} (raw-free rewrite)"])
                 if rc == 0:
+                    # promote-strict-gap (owner ruling 17.12.2026): the matcher can PASS a row by closing
+                    # global+addend displacements with reloc arithmetic that the gate's strict_verdict
+                    # does not accept (0x438d60 GetRandomJibber, 98.8% STRICT). The gate only audits DONE
+                    # rows, so the row is flipped, its TU is audited exactly as the gate does, and a
+                    # failure rolls the row straight back -- a promotion can never leave the gate red.
+                    rc2, out2 = _py([os.path.join(HERE, "audit_bytematch.py"), "--src", src, "--quiet"],
+                                    env={"LR2_AGENT": a.agent + "-strict"})
+                    if rc2 != 0:
+                        tail = [l for l in out2.strip().splitlines() if f"{pc:08x}" in l.lower()] or \
+                               out2.strip().splitlines()[-1:]
+                        _py([lr2, "match-record", "--pc", f"0x{pc:x}", "--verdict", "STRICT", "--src", src,
+                             "--backend", cfg["backend"], "--flags", cfg["flags"], "--tool", "rematch_rows"])
+                        _py([lr2, "ledger-set", f"0x{pc:x}", "--state", state,
+                             "--match", f"STRICT via rematch_rows {time.strftime('%Y-%m-%d')}: matcher PASS but "
+                                        f"gate strict_verdict fails -- {(tail[0] if tail else '')[:100]}"])
+                        line += "  NOT PROMOTED: gate strict_verdict " + (tail[0] if tail else "")[:100]
+                        print(line)
+                        continue
                     promoted += 1
-                    line += "  -> DONE"
+                    line += "  -> DONE (gate strict_verdict BYTE-OK)"
                 else:
                     line += "  ledger-set failed: " + out.strip()[-120:]
         print(line)

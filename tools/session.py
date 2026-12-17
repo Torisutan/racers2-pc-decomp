@@ -39,7 +39,7 @@ HARD RULES (full text: AGENTS.md, routed docs under docs/ai/):
      floor; every lever needs dev-source evidence (docs/ai/claude-core.md "Dev-source fidelity").
   1. Bare "continue" = STATE.md "Next action" ladder: P1 raw-cleanup queue -> P2 spine class models (open
      items in order) -> P3 byte-match IDENTIFIED rows with a PS2 twin (smallest TUs first); plus the
-     background floor re-check when due. P4 (stricter raw audit) only after an owner ruling.
+     background floor re-check when due. P4 (stricter raw audit) approved 17.12.2026: its rows are in P1.
   2. NO asm, NO raw: no __asm/_emit/naked, no hard-coded addresses, no (char*)this+N, no hand vptr stores,
      no padNN blobs for members you touch. Model real classes/members in include/. Asm/raw-only = FLOOR, not DONE.
   3. Byte-identical is the proof of done; NEAR-OK only via tools/accept_near.py. Compiler: VC6 SP5 (`--backend sp5`)

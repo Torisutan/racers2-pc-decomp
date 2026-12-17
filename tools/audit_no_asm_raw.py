@@ -7,6 +7,9 @@ Scans src/ and include/ (*.c *.cpp *.h *.hpp *.inl) for
            reinterpret_cast<...>(0x...), *(T*)0x...
   OFFSET   raw offset pointer arithmetic: (char*)p + N, (unsigned char*)p + N, (BYTE*)p + N, (int)p + N,
            and this/self reinterpreted as a primitive array: (int *)this, (char *)self
+  CHARARITH byte arithmetic on any char*-cast pointer expression
+  ADDRLIT  a bare int-literal image address (0x00400000..0x006fffff) in code            (P4, 17.12.2026)
+  RAWCAST  primitive-pointer cast of a non-this operand (*o, &x, f()) plus/minus an offset (P4, 17.12.2026)
 Comments are stripped first. Vendored code (src/crt, src/vendor*, paths containing 'ogg'/'vorbis') is
 reported separately and does not gate (statically linked third-party code is an accepted floor).
 
@@ -38,7 +41,23 @@ PATTERNS = {
     # not already fire on the line (see scan), so no line is counted twice.
     'CHARARITH': re.compile(r'\(\s*(?:const\s+)?(?:unsigned\s+)?char\s*\*\s*\)\s*\(?\s*\**[A-Za-z_][\w.\[\]]*'
                             r'(?:->[\w.\[\]]+)*\s*\)?\s*[+-]\s*[\w(]'),
+    # P4 (owner ruling 17.12.2026, open items ratchet-addr-lit / raw-audit-gap). Counted only where none of the
+    # patterns above fired on the line (see scan), so the widening adds hits without re-counting old ones.
+    # ADDRLIT: a bare integer image address in CODE (comments are stripped first, so `// 0x004b3540` is fine):
+    # 0x00400000..0x006fffff written as an int is a hard-coded address however it is used.
+    'ADDRLIT': re.compile(r'(?<![\w.])0x0{0,2}[4-6][0-9A-Fa-f]{5}\b'),
+    # RAWCAST: offset arithmetic on a reinterpreted pointer the older patterns miss -- a cast to a primitive
+    # pointer of any width (short/WORD/float/long/u16/u32/...) applied to a NON-this operand that may be
+    # dereferenced (*o), address-taken (&x) or a call result (f(), p->g()), followed by +/- an offset.
+    'RAWCAST': re.compile(r'\(\s*(?:const\s+)?(?:unsigned\s+|signed\s+)?'
+                          r'(?:char|short|int|long|float|double|BYTE|WORD|DWORD|u8|u16|u32|uint8_t|uint16_t|uint32_t)'
+                          r'\s*\*+\s*\)\s*\(?\s*[&*]*\s*(?!this\b|self\b)[A-Za-z_]\w*'
+                          r'(?:\s*\([^()]*\))?(?:(?:->|\.)\w+(?:\s*\([^()]*\))?|\[[^\]]*\])*\s*\)?\s*[+-]\s*'
+                          # a LITERAL offset only: a runtime offset (vertex stride, descriptor field) is data;
+                          # a constant one is a field the class should model.
+                          r'(?:0x[0-9A-Fa-f]+|\d+)\b(?!\s*[*\[])'),
 }
+LATE_KINDS = ('ADDRLIT', 'RAWCAST')
 VENDORED = re.compile(r'(^|/)(src/crt|src/vendor[^/]*)(/|$)|ogg|vorbis', re.I)
 # USER-APPROVED asm exceptions: dev-attested helpers whose PC body IS inline asm. Each entry names its
 # ruling. Skipped by the scan (so the ratchet and rematch_rows/demote_asm_raw never see them), so a call
@@ -51,9 +70,37 @@ APPROVED_ASM = {
 }
 
 
+def _is_addr(lit):
+    # A power of two is a flag bit (m_objControl |= 0x400000) and a whole-MB value is a size
+    # (GetMemoryHigh(0x400000)); neither is an image address.
+    v = int(lit, 16)
+    return not (v & (v - 1) == 0 or v % 0x100000 == 0)
+
+
 def strip_comments(t):
     t = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), t, flags=re.S)
     return re.sub(r'//[^\n]*', '', t)
+
+
+def line_kinds(line):
+    """The finding kinds ONE comment-stripped line counts as. Single source for every tool that judges
+    raw-ness (scan, demote_asm_raw, rematch_rows): use this, never PATTERNS directly, or the filters
+    below (CHARARITH/late-kind de-duplication, ADDRLIT's flag-bit/size exclusion) drift apart."""
+    kinds = []
+    for k, rx in PATTERNS.items():
+        if k == 'CHARARITH' and PATTERNS['OFFSET'].search(line):
+            continue
+        if k in LATE_KINDS and any(PATTERNS[o].search(line) for o in PATTERNS if o not in LATE_KINDS):
+            continue
+        if k == 'RAWCAST' and PATTERNS['ADDRLIT'].search(line):
+            continue
+        if k == 'ADDRLIT':
+            if any(_is_addr(m.group(0)) for m in rx.finditer(line)):
+                kinds.append(k)
+            continue
+        if rx.search(line):
+            kinds.append(k)
+    return kinds
 
 
 def scan(paths):
@@ -73,11 +120,8 @@ def scan(paths):
                 except OSError:
                     continue
                 for i, line in enumerate(t.split('\n'), 1):
-                    for k, rx in PATTERNS.items():
-                        if k == 'CHARARITH' and PATTERNS['OFFSET'].search(line):
-                            continue
-                        if rx.search(line):
-                            out.append((rel, i, k, line.strip()[:120]))
+                    for k in line_kinds(line):
+                        out.append((rel, i, k, line.strip()[:120]))
     return out
 
 
