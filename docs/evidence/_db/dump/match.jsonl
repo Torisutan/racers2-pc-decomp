@@ -633,6 +633,7 @@
 [4263280, null, "sp5", null, null, 94.1, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 1/9 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
 [4263360, null, "sp5", null, null, 94.7, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 1/10 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
 [4263536, null, "sp5", null, null, 93.3, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 1/8 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
+[4263872, "src/story/StoryControl.cpp", "sp5", null, null, null, null, "BYTE-OK", null, "2026-12-17T10:13:05", "StoryControl: member ctors (awards Reset, locks LockAll) per PS2 0x34c2c0"]
 [4264160, "src/story/StoryControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/story/StoryControl.cpp:659 cStoryManager::StartAdventure", "2026-11-27T09:05:49", null]
 [4264160, "src/story/StoryControl.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:28:02", "raw cleanup 27.11.2026"]
 [4264208, "src/story/StoryControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/story/StoryControl.cpp:684 cStoryManager::SetStoryRaceDifficulty", "2026-11-27T09:05:49", null]

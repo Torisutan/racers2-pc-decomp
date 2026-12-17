@@ -663,6 +663,18 @@ void cStoryManager::TeleportToWorld(int world)
     gTheGameManager.m_pendingWorld = 0;
 }
 
+// cStoryManager::cStoryManager()  (OG 0x00410fc0, 0x120)  PS2 __ct__13cStoryManagerFv 0x34c2c0.
+// The members (two sStoryData: sPlayerName[2], sCharacterInfo[2], the 2x5 brick wrappers, the award and
+// lock members) are built by their own ctors; the body is the PS2's: clear the 3 brick slots, then the
+// lead word of both story-data copies.
+cStoryManager::cStoryManager()
+{
+    for (int i = 0; i < 3; i++)
+        m_registeredBricks[i] = 0;
+    m_current.m_field0 = 0;
+    m_loaded.m_field0 = 0;
+}
+
 // cStoryManager::StartAdventure()  (OG 0x004110e0, 0x24 bytes)  PS2 0x34ce00
 void cStoryManager::StartAdventure()
 {

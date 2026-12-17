@@ -19,6 +19,9 @@ struct cGoldenBrickAwards {
     int m_race;     // +0x00  race grid
     int m_hidden;   // +0x04  hidden grid
 
+    // Inline default ctor: PS2 cStoryManager ctor 0x34c2c0 calls Reset__18cGoldenBrickAwardsFv on each
+    // embedded instance (+0x1df4 of both sStoryData); PC 0x00410fc0 calls 0x00410c30 there.
+    cGoldenBrickAwards() { Reset(); }
     int  HasGoldenBrickRace(int track, int slot) const;    // FUN_00410d70  PS2 0x34c0b0
     int  HasGoldenBrickHidden(int track, int slot) const;  // FUN_00410dc0  PS2 0x34c0d0
     void AwardGoldenBrickRace(int track, int slot);        // FUN_00410d40  (set-twin of HasGoldenBrickRace)
@@ -41,7 +44,10 @@ class cCarUpgradeAwards {
 public:
     int m_bits;   // +0x00 packed award bits
 
-    void Reset();                                   // PS2 0x34c150  stub (inlined on PC)
+    // Inline default ctor: PS2 cStoryManager ctor 0x34c2c0 zeroes +0x1dfc of both sStoryData (Reset inlined);
+    // PC 0x00410fc0 calls Reset there (ICF-folded with cCarLockData::LockAll at 0x0040b340).
+    cCarUpgradeAwards() { Reset(); }
+    void Reset();                                  // PS2 0x34c150  stub; PC out-of-line, ICF-folded into 0x0040b340
     int  GetCarUpgradeFromWorld(int world) const;   // FUN_00410de0  PS2 0x34c0f0 (this unused; world->type map)
     int  HasCarUpgrade(int type) const;             // FUN_00410e70  PS2 0x34c160
     int  HasCarUpgradeForWorld(int world) const;    // FUN_00410eb0  PS2 0x34c190
@@ -177,6 +183,8 @@ public:
     sStoryData m_loaded;    // +0x1e34 (0x1e34) -- the loaded/saved slot (SaveStoryData / SetLoadedStoryData)
     cGoldenBrick* m_registeredBricks[3];   // +0x3c68 hidden golden bricks registered by slot (Register/
                                            //   Unregister/GoldenBrickCollected, ActivateCheat)
+
+    cStoryManager();                                  // 0x00410fc0  PS2 __ct__13cStoryManagerFv 0x34c2c0
 
     // 0x00411eb0 (PS2 ActivateCheat__13cStoryManagerFi) -- declared-only. Returns non-zero when the
     // story layer has consumed the cheat, in which case cLegoCheatDetector does not apply it itself.

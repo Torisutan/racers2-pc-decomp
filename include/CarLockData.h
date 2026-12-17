@@ -7,6 +7,9 @@
 // both declared-only so the byte-match is unaffected).
 struct cCarLockData {
     unsigned bits0;                  // +0x00
+    // Inline default ctor: PS2 cStoryManager ctor 0x34c2c0 runs LockAll on each embedded cCarLockData (+0x1e24
+    // of both sStoryData); PC 0x00410fc0 / cGameManager ctor 0x00406fa0 call 0x0040b340 there.
+    cCarLockData() { LockAll(); }
     void LockAll();                  // 0x0040b340
     void UnlockAll();                // 0x0040b350
     void UnlockCar(int x);           // 0x0040b360
@@ -22,6 +25,10 @@ struct cTrackLockData {
     unsigned bits1;      // +0x04  bonus bits
     int      m_worldOrder[5]; // +0x08  world unlock-order list (-1 = free); UnlockWorld/Merge append
     unsigned m_visited;       // +0x1c  world-visited bitmask (SetWorldVisited / HasWorldBeenVisited)
+
+    // Inline default ctor: PS2 cStoryManager ctor 0x34c2c0 calls LockAll__14cTrackLockDataFv on each
+    // embedded cTrackLockData (+0x1e04 of both sStoryData); PC 0x00410fc0 / 0x00406fa0 call 0x0040b000.
+    cTrackLockData() { LockAll(); }
 
     void UnlockAllBonuses();                  // FUN_0040b040  PS2 0x325240
     void UnlockAllTracksForUnlockedWorlds(int all, int bonuses); // FUN_0040b2c0  PS2 0x3255e0
