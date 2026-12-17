@@ -6735,6 +6735,7 @@
 [5039808, "src/waterfalls/Waterfalls.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/waterfalls/Waterfalls.cpp:67 cWaterFall::UpdateObject", "2026-11-27T09:05:49", null]
 [5039808, "src/waterfalls/Waterfalls.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T08:16:47", null]
 [5040032, null, "base", null, null, 35.8, 90.8, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=77, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
+[5042048, "src/waterfalls/Waterfalls.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 84.7, null, "REQUEUE", "match_function_2", "2026-12-17T15:18:23", "UV-scroll wrap: OG keeps the 0x7fffffff mask as an immediate and stores the accumulator after the WFAbs bit ops; ours hoists the mask into ecx (then vptr-reg phase shift). +=/local/assign-in-abs variants and base/pack/rtm no help"]
 [5042672, "src/waterfalls/Waterfalls.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:02:51", null]
 [5044032, "src/waterfalls/Waterfalls.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T15:09:39", null]
 [5045120, "src/waterfalls/Waterfalls.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/waterfalls/Waterfalls.cpp:267 cWaterFall::UpdateWaterDrops", "2026-11-27T09:05:49", null]

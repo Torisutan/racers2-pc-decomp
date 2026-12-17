@@ -800,3 +800,81 @@ void cWaterFall::UpdateWaterSplashes()
         }
     }
 }
+
+// cWaterFall::UpdateModel()  (OG 0x004cef80, 0x259; PS2 UpdateModel__10cWaterFallFv) -- scroll the waterfall
+// model's texture coordinates: pick the scroll direction/axis from edgeCount, accumulate the per-frame offsets
+// (wrapping every 8 units, and taking the wrap back out of this frame's step), then add the step to the first
+// UV set (and the second one when the buffer has two) of every vertex of the LOD-1 detail level.
+void cWaterFall::UpdateModel()
+{
+    cModel *model = attachA->m_renderObject->m_model;
+    cDetailLevel *level = 0;
+    for (int i = 0; i < model->m_detailCount; i++) {
+        if (model->m_detailLevels[i].f0 == 1) {
+            level = &model->m_detailLevels[i];
+            break;
+        }
+    }
+    cVertexBuffer *vb = (level != 0 ? level->groups : 0)->fc;
+
+    float du, dv;
+    int offset;
+    switch (edgeCount) {
+    case 0:
+        du = f_b0;
+        dv = f_b4;
+        offset = vb->GetTextureCoordsOffset();
+        break;
+    case 1:
+        du = f_b0;
+        dv = f_b4;
+        offset = vb->GetTextureCoordsOffset() + 4;
+        break;
+    case 2:
+        du = -f_b0;
+        dv = -f_b4;
+        offset = vb->GetTextureCoordsOffset();
+        break;
+    case 3:
+        du = -f_b0;
+        dv = -f_b4;
+        offset = vb->GetTextureCoordsOffset() + 4;
+        break;
+    }
+
+    float wrap = 8.0f;
+    accumB0 = accumB0 + du;
+    if (WFAbs(accumB0) > 8.0f) {
+        if (accumB0 < 0.0f)
+            wrap = -8.0f;
+        accumB0 -= wrap;
+        du -= wrap;
+    }
+    wrap = 8.0f;
+    accumB4 = accumB4 + dv;
+    if (WFAbs(accumB4) > 8.0f) {
+        if (accumB4 < 0.0f)
+            wrap = -8.0f;
+        accumB4 -= wrap;
+        dv -= wrap;
+    }
+
+    if (vb->Open(0, 0, 1, 0) != 1)
+        return;
+    float *uv = (float *)(vb->GetVertexOffset(0) + offset);
+    int stride = vb->GetVertexSize();
+    int n;
+    if (vb->GetNumTextureCoords() > 1) {
+        for (n = vb->GetNumVertices(); n > 0; n--) {
+            uv[0] += du;
+            uv[2] += dv;
+            uv = (float *)((char *)uv + stride);
+        }
+    } else {
+        for (n = vb->GetNumVertices(); n > 0; n--) {
+            uv[0] += du;
+            uv = (float *)((char *)uv + stride);
+        }
+    }
+    vb->Close(1);
+}
