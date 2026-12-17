@@ -24,6 +24,36 @@ struct sFileName;
 
 #define TF m_objControl   // the cObject flags word this function rewrites
 
+// cScriptTrigger::cScriptTrigger(sInitScriptTrigger*)  (OG 0x0047e8d0, 0xf9 bytes; PS2 0x002d5e60) -- copy the
+// trigger sphere and the two event-list names from the spawn data, then the same control-word updates
+// InitialiseObject makes; a trigger whose radius is under 0.1 starts disabled.
+cScriptTrigger::cScriptTrigger(sInitScriptTrigger *init)
+    : cObject(0xb, init, 0),
+      m_pos(init->pos),
+      m_radiusSq(init->radius * init->radius),
+      m_onEnterName(init->onEnterName),
+      m_fallbackName(init->fallbackName),
+      m_activeList(0),
+      m_fired(0),
+      m_enabled(init->enabled),
+      m_showMarker(0)
+{
+    if ((TF & 8) != 0) {
+        TF = TF & 0xfffffff7;
+        if ((TF & 8) == 0)
+            TF = TF | 0x2000000;
+    }
+    if ((TF & 2) != 2)
+        TF = TF | 2;
+    if (m_radiusSq < 0.1f)
+        m_enabled = 0;
+    {
+        int b = (m_enabled == 0);
+        if ((int)((TF >> 2) & 1) != b)
+            TF = (TF & 0xfffffffb) | ((b & 1) << 2);
+    }
+}
+
 // cScriptTrigger::InitialiseObject()  (OG 0x0047e9d0, 0xa1 bytes; PS2 0x2d6070, vtable slot 4) -- unless the
 // object is flagged out (+0x8 bit 23), create the on-enter event list from the name at +0x68 (handle to
 // +0xe8) and the fallback list from the name at +0xec (handle to +0x16c), clearing +0x178 when the on-enter
@@ -103,7 +133,7 @@ void *cRegisterScriptTrigger::MakeGameObj(int version, void *initData)
 {
     cScriptTrigger *obj = (cScriptTrigger *)::operator new(0x188);
     if (obj != 0)
-        return new (obj) cScriptTrigger(*(sInitScriptTrigger *)initData);
+        return new (obj) cScriptTrigger((sInitScriptTrigger *)initData);
     return 0;
 }
 // cScriptTrigger::ShutDownObject()  (OG 0x0047ea80, 0x22 bytes; slot 7; PS2 0x002d61a0) — run the cObject

@@ -9,7 +9,18 @@ struct cEventList;
 
 // Script Trigger.cpp — cScriptTrigger object-registry factory (PS2 twin Script Trigger.cpp / cRegisterScriptTrigger). cRegisterScriptTrigger::MakeGameObj
 // correlated to the PS2 factory by unique object size 0x188. Backend base.
-struct sInitScriptTrigger;
+#include "InitCObject.h"   // sInitCObject (0x34)
+
+// The spawn descriptor (PS2 __ct__14cScriptTriggerFP18sInitScriptTrigger). Offsets from the ctor 0x0047e8d0;
+// field names [inferred] from the members they seed.
+struct sInitScriptTrigger : sInitCObject {
+    Vector    pos;            // +0x34  -> m_pos
+    float     radius;         // +0x40  -> m_radiusSq (squared)
+    sFileName onEnterName;    // +0x44  -> m_onEnterName
+    sFileName fallbackName;   // +0xc4  -> m_fallbackName
+    int       enabled;        // +0x144 -> m_enabled
+};
+typedef char _chk_sInitScriptTrigger_enabled[((unsigned)&((sInitScriptTrigger *)0)->enabled == 0x144) ? 1 : -1];
 
 // cEventList::Destroy(sFileName&) — a STATIC event-list member (__cdecl, no this) that removes the named
 // event-list from the global registry. Declared-only view; the matcher masks the reloc. (PS2
@@ -30,7 +41,7 @@ struct cScriptTrigger : cObject {
     int         m_enabled;         // +0x178 init+0x144; 0 when the on-enter list has no valid trigger object
     int         m_showMarker;      // +0x17c Render draws the debug marker only when non-zero (ctor 0)
     int         m_f180, m_f184;    // +0x180 not touched by ctor/bodies; roles unattested
-    cScriptTrigger(sInitScriptTrigger &init);   // 0x47e8d0 [declared-only ctor; masked reloc]
+    cScriptTrigger(sInitScriptTrigger *init);   // 0x0047e8d0 (PS2 0x002d5e60)
     // 0x0047e9d0 (slot 4; PS2 InitialiseObject__14cScriptTriggerFv 0x2d6070) -- unless flagged out
     // (+0x8 bit 23), create the on-enter (+0x68 -> +0xe8) and fallback (+0xec -> +0x16c) event lists; then
     // the cObject base init; then three bitfield updates on the flags word at +0x8.

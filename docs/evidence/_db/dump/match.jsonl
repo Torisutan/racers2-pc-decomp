@@ -4540,6 +4540,7 @@
 [4712576, "src/trigger/ScriptTrigger.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:09:48", null]
 [4712608, "src/trigger/ScriptTrigger.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:09:49", null]
 [4712624, "src/trigger/ScriptTrigger.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:09:49", null]
+[4712656, "src/trigger/ScriptTrigger.cpp", "sp5", null, null, 1.0, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T21:14:06", null]
 [4712912, "src/trigger/ScriptTrigger.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/trigger/ScriptTrigger.cpp:47 TF", "2026-11-27T09:51:12", null]
 [4712912, "src/trigger/ScriptTrigger.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T22:52:41", null]
 [4713088, "src/trigger/ScriptTrigger.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/trigger/ScriptTrigger.cpp:112 cScriptTrigger::ShutDownObject", "2026-11-27T09:05:49", null]
