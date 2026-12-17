@@ -93,8 +93,8 @@ void cHUD::SetRecordText()
 // 0x0042dfa0, PAL 0x003378c0. Start with an ended HUD and empty widget slots.
 cHUD::cHUD(sInitHUD *init)
     : cObject(9, init, 0), m_mode(7), m_i5c(0), manager(init->manager),
-      ownerRacer(0), trackedEntity(0), m_i6c(0), m_arrow(0),
-      m_unknown1a4(0), m_unknown1a8(0), m_unknown1b8(0), m_unknown1bc(0),
+      ownerRacer(0), trackedEntity(0), m_camera(0), m_arrow(0),
+      m_unknown1a4(0), m_unknown1a8(0), m_unknown1b8(0), m_rage(0),
       m_unknown1c8(0), m_unknown1cc(0), m_unknown1d0(-1), m_unknown1e4(0), m_sound(0)
 {
     for (int i = 0; i < 17; ++i)
@@ -356,6 +356,22 @@ cHUD::~cHUD()   // 30.11.2026: real dtor -- compiler-emitted vptr restore + base
 }
 #pragma auto_inline(on)
 
+// sInitHUDManager -- cHUDManager's spawn descriptor (LR2.MAP __ct__11cHUDManagerFP15sInitHUDManager), as the
+// ctor reads it: the sInitCObject handed to the base, then the dword at +0x34 it copies into m_mapMode.
+// TU-LOCAL: src/gamecontrol/GameControl.cpp keeps its own (builder-side) view of the same descriptor.
+struct sInitHUDManager : sInitCObject {
+    int mapMode;   // +0x34  -> cHUDManager::m_mapMode [name inferred]
+};
+
+// cHUDManager::cHUDManager(sInitHUDManager*)  (OG 0x00432e40, 0x3a; PS2 0x0033de40) -- base cObject of
+// category 9, take the map mode from the descriptor, start with no HUDs.
+cHUDManager::cHUDManager(sInitHUDManager *init)
+    : cObject(9, init, 0), m_mapMode(init->mapMode)
+{
+    for (int i = 0; i < 2; i++)
+        m_huds[i] = 0;
+}
+
 // cHUDManager::~cHUDManager()  (OG 0x00432eb0, 0x0b bytes) — restore the vtable (0x00530940) @+0 then
 // tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G thunk
 // emits a real masked-reloc CALL.
@@ -405,6 +421,114 @@ void cGreenHudArrowThing::ShutDownObject()
 {
     gpRenderer->UnloadMaterial(m_material);
     cGeneralMobile::ShutDownObject();  // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
+}
+
+#include "Camera.h"   // gCurrentCamera: m_eyePos (+0x188) / m_eyeQuat (+0x194)
+
+#include "Secondaries.h"   // gTheGameManager.m_secondaryMgr->m_cheatDetector
+#include "LegoCheats.h"    // cLegoCheatDetector::activeCheats (+0x178)
+#include <math.h>
+
+// cHUD::CalcScreenPosOfObject(cObject*,sPoint&,float&)  (OG 0x00432c30, 0x159; PS2 0x0033dad0) -- make the
+// HUD's camera current, and if the object is on screen and has a body, take it into camera space. Behind or
+// level with the eye -> 0. Otherwise project to 0..1 screen coordinates (x mirrored under cheat bit 0x800)
+// and return the camera distance.
+int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
+{
+    m_camera->Use();
+    if (obj->IsVisible() == 0 || obj->m_physics == 0)
+        return 0;
+    Vector rel = *obj->m_physics->GetPosition();
+    Vector *eye = m_camera->GetPosition();
+    rel.x -= eye->x;
+    rel.y -= eye->y;
+    rel.z -= eye->z;
+    Matrix inv;
+    inv.Transpose(*m_camera->GetRotationMat());
+    Vector v = rel;
+    v *= inv;
+    if (fabs(v.z) < 0.0001)
+        return 0;
+    float invZ = 1.0f / v.z;
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x800)
+        v.x *= -1.0f;
+    pt.x = v.x * m_screenScaleX * invZ + 0.5f;
+    pt.y = 0.5f - v.y * m_screenScaleY * invZ;
+    dist = rel.GetLength();   // OG INLINES this multidef header function (BLOCKED: see result.json)
+    return 1;
+}
+
+#include "RaceControl.h"   // gTheGameManager.m_raceMgr->m_checkPoints
+
+// cHUD::StartHUD(cLegoRacer*)  (OG 0x0042f490, 0x168; PS2 0x00339320) -- attach the HUD to a racer: in a bonus
+// game on the race map, find the racer's checkpoint record (none -> do nothing); take the racer's camera and
+// its overlay type, point the arrow's fade test at it, reset the speedo, derive the projection scales from the
+// camera's fields of view, and in a two-racer game load the record lap.
+void cHUD::StartHUD(cLegoRacer *racer)
+{
+    if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4) {
+        cCheckPointSupervisor *sup = gTheGameManager.m_raceMgr->m_checkPoints;
+        if (sup == 0)
+            return;
+        cCheckPointObjectInfo *info = 0;
+        for (int i = 0; i < sup->m_numObjects; i++) {
+            if (sup->m_objects[i].m_mobile == racer->m_mobile) {
+                info = &sup->m_objects[i];
+                break;
+            }
+        }
+        trackedEntity = info;
+    }
+    ownerRacer = racer;
+    m_camera = racer->m_camera;
+    SetOverlayCameraType(m_camera->_unk1c8);
+    cGreenHudArrowThing *arrow = m_arrow;
+    if (arrow != 0) {
+        arrow->m_fadeCamera = m_camera;
+        arrow->m_stealth = 0;
+    }
+    m_shownSpeed = 0.0f;
+    m_speedHold = 1.0f;
+    m_screenScaleX = 0.5f / (float)tan(m_camera->m_proj1d0 * 0.5f);
+    m_screenScaleY = 0.5f / (float)tan(m_camera->m_proj1d4 * 0.5f);
+    m_mode = 0;
+    m_i5c = 0;
+    m_rage = ownerRacer->m_rage;
+    m_unknown1a4 = 0;
+    m_unknown1a8 = 0;
+    if (RaceData()->m_gameMode == 5) {
+        m_bestLap = gpGameData->m_bestTimes.GetBestLapTime(RaceData()->m_world, RaceData()->m_track)->time;
+        m_recordTimer = -1.0f;
+    }
+    m_unknown1d0 = -1;
+    if (m_objControl & 4)
+        m_objControl &= ~4;
+}
+
+// cGreenHudArrowThing::Render()  (OG 0x004332d0, 0x126; PS2 0x0033e580) -- draw the arrow when it is
+// unstealthed-for-this-camera and on screen. Camera-relative arrows are drawn without the z-test, moved for
+// the one Render to the eye plus the camera's forward axis (column 2 of its orientation), then put back.
+void cGreenHudArrowThing::Render()
+{
+    if ((m_stealth != 0 || gCurrentCamera == m_fadeCamera) && IsVisible() == 1) {
+        if (m_cameraRelative == 1) {
+            SetZTesting(0);
+            Vector saved = m_renderObject->m_bbox->m_centre;
+            Matrix rot;
+            rot = gCurrentCamera->m_eyeQuat;
+            Vector forward(rot.m[2], rot.m[5], rot.m[8]);
+            Vector pos = gCurrentCamera->m_eyePos;
+            pos.x += forward.x;
+            pos.y += forward.y;
+            pos.z += forward.z;
+            m_renderObject->m_bbox->m_centre = pos;
+            m_renderObject->Render();
+            m_renderObject->m_bbox->m_centre = saved;
+        } else {
+            SetZTesting(1);
+            m_renderObject->Render();
+        }
+    }
 }
 
 // cGreenHudArrowThing::SetZTesting(int)  (OG 0x00433400, 0x80 bytes; PS2 0x0033e6b0) — walk every mesh in the

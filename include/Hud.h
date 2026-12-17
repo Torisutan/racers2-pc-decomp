@@ -83,7 +83,7 @@ struct cHUD : cObject {
     // +0x68 RETYPED 03.12.2026: it is the racer's cCheckPointObjectInfo -- UpdateRaceTimes/UpdateLap read its
     // +0x40 lap timer and +0x2c lap, and HUD Map compares it against the supervisor's info array entries.
     struct cCheckPointObjectInfo *trackedEntity;   // +0x68
-    int          m_i6c;                      // +0x6c  [not yet read by any modelled body]
+    struct cCamera *m_camera;                // +0x6c  the HUD's viewport camera (CalcScreenPosOfObject Use()s it) [name inferred]
     // 02.12.2026 (Hud.cpp raw cleanup): the two widget arrays ClearHUD / SetOverlayCameraType / ShutDownObject
     // walk (17 text strings, 59 overlays; both sparse, null-checked). Fixed slot roles are read off the bodies:
     // text 1..3 car upgrades, 5 bonus timer, 5/7/9 race times, 10 lap, 11 position, 12/13 record holder/time,
@@ -91,14 +91,14 @@ struct cHUD : cObject {
     // 16 target, 18.. one map blip per session racer (HUD Map.cpp). Names [inferred].
     cTextString *m_texts[17];                // +0x70
     cOverlay    *m_overlays[59];             // +0xb4
-    cObject     *m_arrow;                    // +0x1a0 the green HUD arrow (cGreenHudArrowThing); ClearHUD hides it
+    struct cGreenHudArrowThing *m_arrow;     // +0x1a0 the green HUD arrow; ClearHUD hides it, StartHUD aims its fade camera
     // Individual ctor-initialized words in PC 0x42dfa0 / PAL 0x3378c0.
     // [inferred] Roles and signedness remain to be established by their consumers.
     int          m_unknown1a4;
     int          m_unknown1a8;
     char         _pad1ac[0x1b8 - 0x1ac];
     int          m_unknown1b8;
-    int          m_unknown1bc;
+    float        m_rage;                     // +0x1bc the racer's rage level, copied by StartHUD [name inferred]
     float        m_bestLap;                  // +0x1c0 best lap this race (<0 = none yet)  (UpdateRecordLapDisplay)
     float        m_recordTimer;              // +0x1c4 "new record" banner countdown (<0 = banner down)
     int          m_unknown1c8;              // [inferred] ctor clears
@@ -110,7 +110,8 @@ struct cHUD : cObject {
     float        m_shownSpeed;               // +0x1f4 the speed the speedo displays (hysteresis)  (UpdateSpeedo)
     float        m_speedHold;                // +0x1f8 time the real speed has differed from m_shownSpeed
     int          m_sound;                    // +0x1fc the HUD's looping sound handle (ShutDownObject stops it)
-    char         _pad200[0x208 - 0x200];     // +0x200 (GetObjectSize = 0x208)
+    float        m_screenScaleX;             // +0x200 projected x scale (CalcScreenPosOfObject) [name inferred]
+    float        m_screenScaleY;             // +0x204 projected y scale (GetObjectSize = 0x208)
 
     // 0x0042f490 (PS2 StartHUD__4cHUDFP10cLegoRacer) -- ORACLE-ATTESTED name and signature. Declared-only
     // here; the call site in cHUDManager::StartHUDOfMode7 0x00433050 is a masked reloc.
@@ -214,6 +215,8 @@ struct cLegoRacer;   // forward (only its identity is compared)
 // Collapsed 2026-07-30 (alias closure).
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr @0x00554488
 
+struct sInitHUDManager;   // defined TU-locally (Hud.cpp, GameControl.cpp) until unified -- journal sinithudmanager-unify
+
 struct cHUDManager : cObject {
     // RE-ATTRIBUTED 2026-08-01. This was declared as `cHUD::SetUpCarUpgrades` -- wrong CLASS and an
     // invented NAME. LR2.MAP attests TWO distinct methods of this name:
@@ -264,7 +267,7 @@ struct cHUDManager : cObject {
     // BonusGames cHUD view) -- four mangled names for it. Collapsed here 2026-07-30.
     void  ClearAllHUDs();                   // 0x00433090  [PS2-attested cHUDManager::ClearAllHUDs]
     int   GetObjectSize();                  // 0x00432e80
-    cHUDManager(struct sInitHUDManager *init);   // 0x00432e40 [declared-only] (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
+    cHUDManager(struct sInitHUDManager *init);          // 0x00432e40 (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
     virtual ~cHUDManager();                 // ??_G 0x00432e90 compiler-generated; 0x00432eb0 (virtual via cObject)
 };
 typedef char _chk_cHUDManager_size[(sizeof(cHUDManager) == 0x3f4) ? 1 : -1];   // GetObjectSize 0x00432e80 = 0x3f4
@@ -312,6 +315,7 @@ struct cGreenHudArrowThing : cGeneralMobileFadable {
     int  m_material;             // +0x18c  renderer material handle (InitialiseObject loads, ShutDownObject frees)
     int  m_cameraRelative;       // +0x190  [inferred] Render 0x004332d0: 1 = draw at an offset from the camera
     void InitialiseObject();     // 0x00433160 (slot 4): base init + build/register the material @+0x18c
+    void Render();               // 0x004332d0 (PS2 0x0033e580)
     void SetZTesting(int enabled);  // 0x00433400: toggle the z-test flag + z value on every mesh vertex
     void ShutDownObject();       // 0x004332b0 (slot 7): free material @+0x18c then base teardown
 };

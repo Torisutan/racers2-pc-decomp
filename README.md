@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **29.2 %** of game code bytes `#########.....................`  
-Byte-identical: **62.5 %** of game functions `###################...........`
+Byte-identical: **62.6 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,512 (62.5 %) | 308,041 (29.2 %) |
+| Byte-identical with the original | 4,514 (62.6 %) | 308,393 (29.2 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 584 | 302,339 |
-| Not yet written | 2,028 | 424,199 |
+| Not yet written | 2,026 | 423,847 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -153,7 +153,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |
 | `src/geyser/Geyser.cpp` | 15/16 | 79.2 % |
-| `src/hud/Hud.cpp` | 58/61 | 86.2 % |
+| `src/hud/Hud.cpp` | 60/63 | 87.1 % |
 | `src/hud/HudMap.cpp` | 16/18 | 16.7 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
