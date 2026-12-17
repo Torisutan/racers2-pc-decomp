@@ -53,3 +53,21 @@ unsigned int cTGABitmap::GetBitmapData(int x, int y)
         return 0xffffffff;
     }
 }
+
+// cTGABitmap::GetPixelColor(int, int)  (PC 0x004f5cc0, 0x7b; PS2 GetPixelColor__10cTGABitmapFii 0x211590) --
+// the texel as a colour: a palette entry (+0x00) for 8-bit images, the packed texel for 24/32-bit ones.
+cBGRA cTGABitmap::GetPixelColor(int x, int y)
+{
+    switch (bitsPerPixel >> 3) {
+    case 4:
+    case 3:
+        return cBGRA(GetBitmapData(x, y));
+    case 1: {
+        cBGRA colour = ((cBGRA *)buf0)[GetBitmapData(x, y)];
+        return colour;
+    }
+    default:
+        Fatal("Type of bitmap Unknown.");
+        return cBGRA(0xff, 0xff, 0xff, 0xff);
+    }
+}
