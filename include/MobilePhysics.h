@@ -307,6 +307,8 @@ struct cMobilePhysics : cAtomPhysics {
     // Physics.cpp`. Recompute the derived velocity/angular-velocity after the raw vectors at
     // +0xa8/+0xb4 have been written directly. NAMED 2026-08-01.
     void UpdateVelAndw();
+    // LR2.MAP GetVel__14cMobilePhysicsFv (func,multidef): a header inline; PS2 body eturn this + 0xc0.
+    Vector &GetVel() { return m_vel; }
     // The base mobile-physics step methods (Rigid Physics.cpp), reached non-virtually. ATTESTED by
     // LR2.MAP (InitMobilePhysics__14cMobilePhysicsFP7cObject / StandardPreparePhysics__14cMobilePhysicsFv
     // / StandardUpdatePhysics__14cMobilePhysicsFv). cGeneralMobile's InitialiseObject/Prepare/Update

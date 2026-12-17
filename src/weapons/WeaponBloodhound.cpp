@@ -299,3 +299,31 @@ int cWeaponBloodhound::GetWeaponTarget(cLegoRacer *&racer)
     racer = m_huntTarget;
     return 1;
 }
+
+// cWeaponBloodhound::UpdatePhysics()  (OG 0x004829a0, 0x154; PS2 UpdatePhysics__17cWeaponBloodhoundFv) --
+// while the missile is launching (state past 3, sub-state 2) it inherits its owner's vehicle velocity plus
+// speed * launch direction, with the force/torque accumulators and the angular state cleared. Then the
+// ordinary mobile integration (PS2 inlines cGeneralMobile::UpdatePhysics here; the PC calls it).
+// Levers (journaled, weak): the OG tests the sub-state with sub eax,2 / jne (a switch; PS2 shows an if),
+// and loads the speed before the velocity copy; the velocity goes through the attested GetVel() inline.
+int cWeaponBloodhound::UpdatePhysics()
+{
+    if (state >= 4) {
+        switch (f188) {
+        case 2: {
+            Vector &vel = GetVel();
+            float speed = m_launchSpeed;
+            vel = m_target->m_mobile->GetVel();
+            vel.x += speed * m_launchDir.x;
+            vel.y += speed * m_launchDir.y;
+            vel.z += speed * m_launchDir.z;
+            m_accumFC = Vector(0.0f, 0.0f, 0.0f);
+            m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+            m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
+            m_angVel = Vector(0.0f, 0.0f, 0.0f);
+            break;
+        }
+        }
+    }
+    return cGeneralMobile::UpdatePhysics();
+}

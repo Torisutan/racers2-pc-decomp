@@ -29,7 +29,11 @@ struct cWeaponBloodhound : cLegoWeapon {
     static const float m_LaunchTime;      // 0x0053356c
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x4f0 (GetObjectSize). Offsets read off the PC bodies
     // (== PS2 twins); names [inferred]. The gaps are not touched by any reconstructed body yet.
-    char        _pad194[0x1e8 - 0x194];   // +0x194
+    char        _pad194[0x1d8 - 0x194];   // +0x194
+    // UpdatePhysics 0x004829a0 (PS2 twin): while launching, the missile's velocity is the owner's vehicle
+    // velocity plus speed * direction. [inferred names]
+    float       m_launchSpeed;            // +0x1d8
+    Vector      m_launchDir;              // +0x1dc
     int         m_flareSlot;              // +0x1e8  cEffectFlares slot of the trail flare, -1 = none
     char        _pad1ec[0x1f8 - 0x1ec];   // +0x1ec
     sRenderTri  m_burst[8];               // +0x1f8  the engine burst triangles [inferred]
@@ -50,7 +54,7 @@ struct cWeaponBloodhound : cLegoWeapon {
     // @88@PreparePhysics__17cWeaponBloodhoundFv. Both occur ONCE in .rdata, so the attribution is
     // unambiguous. Declared-only: the real bodies (0x004829a0 / 0x004828f0, which also occupy PRIMARY
     // slots 8/9) are not reconstructed, and each thunk's jmp operand is a masked reloc.
-    virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x00483510
+    virtual int UpdatePhysics();     // 0x004829a0 (PS2 UpdatePhysics__17cWeaponBloodhoundFv); secondary slot 11 -> @88@ thunk 0x00483510
     virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x00483520
     // The steering limits, worked out by the ctor: the cosine and sine of 4 and of 8 degrees. Names from LR2.MAP
     // (.sbss); which of the four PC words is which is [inferred] from their order.

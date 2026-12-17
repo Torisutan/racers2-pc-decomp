@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **28.3 %** of game code bytes `########......................`  
-Byte-identical: **62.0 %** of game functions `###################...........`
+Byte-identical: **62.1 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,476 (62.0 %) | 298,935 (28.3 %) |
+| Byte-identical with the original | 4,477 (62.1 %) | 299,275 (28.3 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
 | Written, not yet byte-identical | 597 | 305,879 |
-| Not yet written | 2,052 | 430,127 |
+| Not yet written | 2,051 | 429,787 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -285,7 +285,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waterfalls/Waterfalls.cpp` | 19/22 | 44.6 % |
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 33/35 | 75.1 % |
+| `src/weapons/WeaponBloodhound.cpp` | 34/36 | 78.7 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 29/31 | 78.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 21/24 | 33.5 % |
 | `src/weapons/WeaponNemesis.cpp` | 18/19 | 18.5 % |
