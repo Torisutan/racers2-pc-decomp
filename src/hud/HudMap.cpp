@@ -14,27 +14,13 @@
 // positioning method" — it is cHUDManager::CalcMapParameters (body-confirmed against PS2
 // CalcMapParameters__11cHUDManagerFv @0x336fd0), which sprintf-formats marker names to look the four
 // map-corner objects up by name. The string reference is real; the label was not. cFoyerHotSpot recorded as alias.
-int cMapMarker::GetObjectSize() { return 0x6c; }
+// Now the header inline (LR2.MAP multidef): emitted here as the COMDAT of cMapMarker's vtable, which the
+// inline cMapMarker ctor inside cRegisterMapMarker::MakeGameObj instantiates.
 
-// cRegisterMapMarker -- the object-registry factory object for "cMapMarker" (PS2 __vt__18cRegisterMapMarker).
-// Its load-time initializer (OG 0x0042d1c0, 0x1a; jmp thunk 0x0042d1b0) is the inlined ctor: push the class
-// name (string @0x0053fb94), `mov ecx,<object>`, call the cClassRegistration base ctor 0x004bd200, then store
-// this class's vtable (0x005306b4). Same 26-byte shape as cRegisterFlare (src/flare/cFlare.cpp) and
-// cRegisterGeyser. MakeGameObj (0x0042d1e0, 0x76) is declared only -- not yet written.
-// 2026-12-09 Shank-Mods/port1; shape matches Shank-Mods/racers2 (reference only).
-#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
-
-struct cRegisterMapMarker : cClassRegistration {
-    cRegisterMapMarker();
-    void *MakeGameObj(int version, void *initData);   // 0x0042d1e0; NOT YET WRITTEN
-};
-
-inline cRegisterMapMarker::cRegisterMapMarker()
-    : cClassRegistration((char *)"cMapMarker")
-{
-}
-
-cRegisterMapMarker gRegisterMapMarker;   // 0x0056bb08
+// cRegisterMapMarker (include/HudMap.h). Its load-time initializer (OG 0x0042d1c0, 0x1a; jmp thunk 0x0042d1b0)
+// is the inlined ctor: push the class name (string @0x0053fb94), `mov ecx,<object>`, call the
+// cClassRegistration base ctor 0x004bd200, then store this class's vtable (0x005306b4).
+cRegisterMapMarker RegisterMapMarker;   // 0x0056bb08 (NAME ATTESTED: PS2 RegisterMapMarker, via pRegisterMapMarker)
 
 #include "Hud.h"          // cHUD + cHUDManager
 #include "Point.h"        // sPoint

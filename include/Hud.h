@@ -231,6 +231,17 @@ struct cHUDManager : cObject {
     int           m_numHUDs;                // +0x60
     cHUDPositions hudPositions;             // +0x64  the HUD layout table (0x36c bytes)
     int           m_mapMode;               // +0x3d0 0 = race map (CalcMapParameters + HUD texture set index) [inferred]
+    // The mini-map transform: sole writer CalcMapParameters 0x0042d270, reader CalcMapPosition 0x0042d5f0
+    // (PS2 reads the same offsets). Names [inferred] from the CalcMapParameters arithmetic (discovery
+    // docs/ai/discovery/HudMap.md); corner1/corner3 = the "cMapMarker" corner objects.
+    float         m_mapRotA;               // +0x3d4 (dX*diag2 - dZ*diag1) / (dX^2 + dZ^2)
+    float         m_mapRotB;               // +0x3d8 (dZ*diag2 + dX*diag1) / (dX^2 + dZ^2)
+    float         m_mapOriginX;            // +0x3dc corner1 position.x
+    float         m_mapOriginZ;            // +0x3e0 corner1 position.z
+    float         m_mapWidth;              // +0x3e4 HUD position (0x42 or 0xf).x, aspect-fitted; clamp max x
+    float         m_mapHeight;             // +0x3e8 .y, aspect-fitted; clamp max y
+    float         m_mapScaleX;             // +0x3ec m_mapWidth / diag2
+    float         m_mapScaleY;             // +0x3f0 m_mapHeight / diag1
     // 0x0042d5f0 (PS2 CalcMapPosition__11cHUDManagerFR6VectorR6sPoint) -- world position -> map point.
     void CalcMapPosition(Vector &world, struct sPoint &out);
 
@@ -256,6 +267,7 @@ struct cHUDManager : cObject {
     cHUDManager(struct sInitHUDManager *init);   // 0x00432e40 [declared-only] (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
     virtual ~cHUDManager();                 // ??_G 0x00432e90 compiler-generated; 0x00432eb0 (virtual via cObject)
 };
+typedef char _chk_cHUDManager_size[(sizeof(cHUDManager) == 0x3f4) ? 1 : -1];   // GetObjectSize 0x00432e80 = 0x3f4
 
 // The HUD-manager singleton POINTER. The name is REPO-LOCAL (LR2.MAP carries no data symbol for it --
 // Game Control.cpp's .sdata holds only gpGameData/gpRaceData, so the PS2 build likely kept it inside
