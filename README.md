@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **27.5 %** of game code bytes `########......................`  
+Byte-identical: **27.6 %** of game code bytes `########......................`  
 Byte-identical: **61.6 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,441 (61.6 %) | 290,398 (27.5 %) |
+| Byte-identical with the original | 4,448 (61.6 %) | 291,687 (27.6 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 589 | 302,236 |
-| Not yet written | 2,095 | 442,307 |
+| Written, not yet byte-identical | 586 | 301,514 |
+| Not yet written | 2,091 | 441,740 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -46,7 +46,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/actorfactory/ActorFactory.cpp` | 18/18 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 17/17 | 100.0 % |
-| `src/ai/CarAI.cpp` | 33/55 | 10.5 % |
+| `src/ai/CarAI.cpp` | 34/55 | 11.9 % |
 | `src/ai/MechAI.cpp` | 17/18 | 70.0 % |
 | `src/anim/AnimMaster.cpp` | 24/27 | 80.1 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
@@ -74,7 +74,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/builder/BuilderCommon.cpp` | 66/79 | 50.6 % |
 | `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
 | `src/camera/Camera.cpp` | 32/39 | 36.5 % |
-| `src/camera/CinematicCamera.cpp` | 9/12 | 29.3 % |
+| `src/camera/CinematicCamera.cpp` | 10/12 | 50.6 % |
 | `src/camera/CinematicOperator.cpp` | 44/53 | 50.3 % |
 | `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
@@ -110,7 +110,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
 | `src/control/ControlGeneric.cpp` | 19/28 | 20.4 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 24/27 | 86.6 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 25/27 | 89.7 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 18/19 | 67.8 % |
@@ -192,7 +192,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
 | `src/mousecontrol/MouseControl.cpp` | 15/15 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 19/20 | 90.3 % |
-| `src/network/Network.cpp` | 17/17 | 100.0 % |
+| `src/network/Network.cpp` | 19/19 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 41/42 | 91.7 % |
 | `src/network/NetworkHelper.cpp` | 18/18 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 11/11 | 100.0 % |
@@ -233,7 +233,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/Rendering.cpp` | 84/110 | 41.9 % |
 | `src/render/VertexBuffers.cpp` | 16/19 | 65.7 % |
 | `src/renderobject/RenderObject.cpp` | 12/12 | 100.0 % |
-| `src/reverb/cReverbArea.cpp` | 28/30 | 82.3 % |
+| `src/reverb/cReverbArea.cpp` | 30/32 | 83.1 % |
 | `src/scfileread/scFileRead.cpp` | 7/8 | 85.1 % |
 | `src/scfilewrite/scFileWrite.cpp` | 6/6 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 5/7 | 27.9 % |

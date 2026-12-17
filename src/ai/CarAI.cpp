@@ -306,9 +306,7 @@ void cCarAIObject::BeginCutScene(Vector &from, Vector &to)
     dir.Normalise();
     dir.x = dir.x * 15.0f;
     dir.z = dir.z * 15.0f;
-    m_cutSceneTarget.x = m_cutSceneTarget.x - dir.x;
-    m_cutSceneTarget.y = m_cutSceneTarget.y - dir.y;
-    m_cutSceneTarget.z = m_cutSceneTarget.z - dir.z;
+    m_cutSceneTarget -= dir;
     m_cutSceneActive = 1;
     m_cutSceneState = 1;
     m_state = 9;

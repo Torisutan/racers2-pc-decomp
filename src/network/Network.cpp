@@ -27,6 +27,7 @@
 #include "PS2Network.h"   // cNetworkManager (34 virtuals) + its [local view] records + NetworkManager / gpNetworkManager
 #include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
 #include <string.h>
+#include "FMemclear.h"     // fmemclear (owner-approved asm helper, LR2.MAP fmemclear__FPvi)
 #pragma intrinsic(strlen)   // the OG inlines strlen as repne scasb
 #pragma intrinsic(strcpy)   // and the strlen + rep-movs copy
 
@@ -240,6 +241,56 @@ void cNetworkManager::SetPlayerInfo(unsigned char* info)
         }
         strcpy(rec->playerName, (const char*)info);
     }
+}
+
+// The DirectPlay application GUID {69E5D608-7FA4-11D2-90DC-00409503B8D0}, .rdata just before the vtable
+// 0x00535be8; read only here (CreateSession / EnumerateSessions). No PS2 twin (no DirectPlay there). Name [inferred].
+static const GUID g_guidApp = { 0x69e5d608, 0x7fa4, 0x11d2, { 0x90, 0xdc, 0x00, 0x40, 0x95, 0x03, 0xb8, 0xd0 } };  // 0x00535bd8
+
+// cNetworkManager::EnumerateSessions()  (OG 0x004b1ee0, 0x9a bytes, ret 0; PS2 stub 0x00321ff0 is void)
+// -- cancel any running enumeration (virtual slot 8), clear the session count and start an asynchronous EnumHosts
+// for this game's GUID, tagged with the next enumeration generation. The descriptor is zeroed with fmemclear.
+void cNetworkManager::EnumerateSessions()
+{
+    DPN_APPLICATION_DESC desc;
+    CancelSessionEnumeration();
+    fmemclear(&desc, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.guidApplication = g_guidApp;
+    m_numSessions = 0;
+    m_pPeer->EnumHosts(&desc, m_pHostAddress, m_pDeviceAddress, NULL, 0, INFINITE, 0, INFINITE,
+                       (void *)++m_enumGeneration, &enumHandle48, 0);
+}
+
+// cNetworkManager::CreateSession(unsigned char*)  (OG 0x004b2160, 0x15b bytes, ret 4; PS2 stub 0x00322020 returns 0)
+// -- host a session: name the local peer "UNINITIALISED", then Host() on the selected device. Both descriptor
+// blocks are zeroed with the inlined fmemclear (owner-approved asm helper). docs/ai/discovery/Network.md s2.
+int cNetworkManager::CreateSession(unsigned char *name)
+{
+    WCHAR session[0x100];
+    WCHAR player[0x18];
+    DPN_APPLICATION_DESC desc;
+    DPN_PLAYER_INFO info;
+    if (m_selectedProvider == -1)
+        return 0;
+    fmemclear(&info, sizeof(info));
+    info.dwSize = sizeof(info);
+    info.dwInfoFlags = DPNINFO_NAME;
+    MultiByteToWideChar(CP_ACP, 0, "UNINITIALISED", -1, player, 0x2f);
+    info.pwszName = player;
+    if (m_pPeer->SetPeerInfo(&info, NULL, NULL, DPNSETPEERINFO_SYNC) != 0)
+        return 0;
+    fmemclear(&desc, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.guidApplication = g_guidApp;
+    desc.dwMaxPlayers = m_maxPlayers;
+    MultiByteToWideChar(CP_ACP, 0, (char *)name, -1, session, 0x1ff);
+    desc.pwszSessionName = session;
+    if (m_pPeer->Host(&desc, &m_pDeviceAddress, 1, NULL, NULL, NULL, 0) != 0)
+        return 0;
+    sessionState20 = 2;
+    serverIsReady = 0;
+    return 1;
 }
 
 // cNetworkManager::CloseServer()  (OG 0x004b2370, 0x62 bytes, ret 0) --

@@ -36,7 +36,11 @@ struct sInitCObject {
     union {
         int ctl;                          // +0x00  packed cObjectControl value (see above) -- as the ctor builds it
         struct {
-            unsigned int m_bits0_4 : 5;   // bits 0..4  (bit 0 active; rest unattested)
+            unsigned int m_bits0_1 : 2;   // bits 0..1  (bit 0 active; bit 1 unattested)
+            unsigned int m_bit2    : 1;   // bit 2      cObjectControl ctor p3 (0x00404150); forced on by
+                                          //            cRegisterReverbGateway::MakeGameObj (PC 0x0043cf4a,
+                                          //            PS2 0x00357280 `(b&7)>>2 != 1`). Meaning [unknown].
+            unsigned int m_bits3_4 : 2;   // bits 3..4  (unattested)
             unsigned int m_layer   : 8;   // bits 5..12 collision/visibility layer (cLayerMask index)
             unsigned int m_bits13  : 19;  // bits 13..31 (unattested)
         } control;                        // +0x00  the same word, field view

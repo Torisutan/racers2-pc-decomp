@@ -140,14 +140,10 @@ float cCinematicCamera::GetTrackPosition(const Vector &pos)
 void cCinematicCamera::SetTrackSpline(const cSpline *track)
 {
     // 07.12.2026: endpoints are the first two sections' start points (cSpline::m_sections, stride 0x20).
-    // BYTE-IDENTICAL (verified) when the subtraction is `m_trackDelta -= m_trackStart;` through an INLINE
-    // Vector::operator-= -- blocked on open item vector-subassign-inline, so the components stay spelled out.
     m_trackSpline = track;
     m_trackStart = track->m_sections[0].a;
     m_trackDelta = track->m_sections[1].a;
-    m_trackDelta.x -= m_trackStart.x;
-    m_trackDelta.y -= m_trackStart.y;
-    m_trackDelta.z -= m_trackStart.z;
+    m_trackDelta -= m_trackStart;   // inline Vector::operator-= (Maths.h)
 
     m_trackInvLenSq = g_one52f2d0 / m_trackDelta.GetLengthSquared();
 }

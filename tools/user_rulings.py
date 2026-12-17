@@ -49,11 +49,23 @@ RULINGS = [
         "date": "15.12.2026 (\"fmemset: yes, same rules as fmemcpy\")",
         "ruling": "fmemset (LR2.MAP fmemset__FPvii, multidef header inline) keeps its inline-asm body: byte spread "
                   "over a dword, then `shr ecx,2 / jecxz / rep stosd / and ecx,3 / jz / rep stosb`. Third approved "
-                  "asm exception, same rules as fmemcpy. fmemclear is NOT covered.",
+                  "asm exception, same rules as fmemcpy. fmemclear has its own ruling below.",
         "pins": {
             "include/FMemset.h": ["__asm", "jecxz", "rep   stosd", "rep   stosb"],
             "tools/audit_no_asm_raw.py": ["'include/FMemset.h':"],
             "tools/user_rulings.py": ['"id": "fmemset-asm-helper"'],
+        },
+    },
+    {
+        "id": "fmemclear-asm-helper",
+        "date": "17.12.2026 (\"fmemclear approved helper\")",
+        "ruling": "fmemclear (LR2.MAP fmemclear__FPvi, multidef header inline) keeps its inline-asm body: "
+                  "`mov edx,n / mov eax,0 / mov ecx,edx / mov edi,dst / shr ecx,2 / jecxz / rep stosd / and ecx,3 / "
+                  "jz / rep stosb`. Fourth approved asm exception, same rules as fmemcpy/fmemset.",
+        "pins": {
+            "include/FMemclear.h": ["__asm", "jecxz", "rep   stosd", "rep   stosb"],
+            "tools/audit_no_asm_raw.py": ["'include/FMemclear.h':"],
+            "tools/user_rulings.py": ['"id": "fmemclear-asm-helper"'],
         },
     },
 ]

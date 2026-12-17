@@ -17,8 +17,28 @@
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem — cReverbInit::ShutDownObject resets the reverb
 
+#include "InitCObject.h"
+#include "LayerMask.h"
+
+struct cReverbGateway;
+// The cReverbArea the gateway is registered with (looked up by the descriptor's owner name).
+cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
+
+// sInitReverbGateway -- the gateway's spawn descriptor, as cRegisterReverbGateway::MakeGameObj reads it
+// (PC 0x0043cf40, PS2 0x00357280). Type and field names [inferred]; offsets measured from both bodies.
+struct sInitReverbGateway : sInitCObject {
+    Vector     position;   // +0x34
+    Quaternion orient;     // +0x40  -> Matrix: column 0 = width axis, 1 = height axis, 2 = -normal
+    float      width;      // +0x50
+    float      height;     // +0x54
+    int        mode;       // +0x58
+};
+
 // Both gateway factories lay out the rectangle in this order. Field names are [inferred].
 struct cReverbGateway : cObject {
+    // Inlined into cRegisterReverbGateway::MakeGameObj on both platforms (PS2 0x00357280: cObject ctor, vptr,
+    // then this body). The vptr store follows the three mem-initialisers (PC 0x0043cfbc).
+    inline cReverbGateway(sInitReverbGateway *init);
     virtual ~cReverbGateway();
     int Contains(const Vector &pos);
     int IsCrossed(const Vector &from, const Vector &delta, const Vector &to, float &side); // 0x0043d2d0
@@ -48,6 +68,40 @@ struct cReverbArea : cObject {
 };
 typedef char cReverbArea_size_is_0x8c[(sizeof(cReverbArea) == 0x8c) ? 1 : -1];
 typedef char _chk_cReverbArea_type[((unsigned)&((cReverbArea *)0)->m_reverbType == 0x60) ? 1 : -1];
+
+// cReverbGateway's inline ctor (declared above) -- defined after cReverbArea, which it registers with.
+inline cReverbGateway::cReverbGateway(sInitReverbGateway *init)
+    : cObject(9, init, 0), m_position(init->position), m_mode(init->mode), m_maxDistanceSquared(-1.0f)
+{
+    Matrix m;
+    m = init->orient;
+    Vector side(m.m[0], m.m[3], m.m[6]);
+    side *= init->width * 0.5f;
+    Vector up(m.m[1], m.m[4], m.m[7]);
+    up *= init->height * 0.5f;
+    m_normal = Vector(m.m[2], m.m[5], m.m[8]);
+    m_normal *= -1.0f;
+    m_corners[0] = m_position;
+    m_corners[0] += up;
+    m_corners[1] = m_corners[0];
+    m_corners[0] -= side;
+    m_corners[1] += side;
+    m_corners[2] = m_position;
+    m_corners[2] -= up;
+    m_corners[3] = m_corners[2];
+    m_corners[2] += side;
+    m_corners[3] -= side;
+    Vector reach = m_corners[0];
+    reach -= m_position;
+    reach *= 1.5f;
+    m_maxDistanceSquared = reach.Dot(reach) + 5.0f;
+    if (init->owner.d[0] != 0) {
+        cLayerMask layer((unsigned char)init->control.m_layer);
+        cReverbArea *area = (cReverbArea *)EnsureGetcObject(init->owner, 1, &layer);
+        area->m_gateways[area->m_numGateways] = this;
+        area->m_numGateways++;
+    }
+}
 
 struct cCamera;
 

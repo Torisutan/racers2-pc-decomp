@@ -13,7 +13,8 @@
 // The transport is DirectPlay 8 from the DX8 SDK (docs/ai/discovery/Network.md s0): +0x04 is the
 // IDirectPlay8Peer and +0x08 the IDirectPlay8LobbiedApplication that Initialise 0x004b1550 creates with
 // CoCreateInstance (CLSID/IID bytes = the SDK GUIDs; every call displacement + arg count = dplay8.h).
-// Forward-declared here so the header does not drag windows.h into every includer; the bodies that call
+// Forward-declared here so the header does not drag windows.h into every includer (tried 17.12.2026: <dplay8.h>
+// here leaks mmsystem's PlaySound->PlaySoundA macro into Menu.cpp's cLegoRacer::PlaySound); the bodies that call
 // through them (src/network/Network.cpp) include <dplay8.h>.
 struct IDirectPlay8Peer;
 struct IDirectPlay8LobbiedApplication;
@@ -173,7 +174,7 @@ struct cNetworkManager {
     int   m_selectedProvider;                       // +0x3c  -1 = none (ctor); CreateSession/ConnectToSession guard
     IDirectPlay8Address* m_pHostAddress;            // +0x40  EnumHosts pAddrHost 0x004b1f4f
     IDirectPlay8Address* m_pDeviceAddress;          // +0x44  EnumHosts pDeviceInfo; Host prgpDeviceInfo
-    unsigned int enumHandle48;                      // +0x48 EnumHosts DPNHANDLE, cleared at 0x004b1f96
+    unsigned long enumHandle48;                     // +0x48 EnumHosts DPNHANDLE (dplay8.h: typedef DWORD), cleared at 0x004b1f96
     int   m_enumGeneration;                         // +0x4c  ++ as EnumHosts pvUserContext 0x004b1f2b
     cNetSessionRecord* m_sessions;                  // +0x50  stride 0xd0, "Network sessions"
     int   m_maxSessions;                            // +0x54  config+4

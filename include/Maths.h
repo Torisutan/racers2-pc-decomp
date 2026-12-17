@@ -57,12 +57,28 @@ struct Vector {
         return *this;
     }
 
-    // PC 0x0043d230 subtracts three components in place and leaves this in EAX.
-    // The operator spelling is [inferred] from its add counterpart and the gateway corner calculations.
-    Vector &operator-=(const Vector &v);                     // 0x0043d230
-    // PC 0x0043d1d0 scales three components in place (`fld [esp+4]; mov eax,ecx; 3x fmul/fstp; ret 4`).
-    // PS2 inlines it per component (cExplosionSmokingDebris::Initiate 0x2eda00), so the name is [inferred].
-    Vector &operator*=(float s);                             // 0x0043d1d0
+    // -= and *= are header inlines exactly like +=. PC 0x0043d1d0 (*=), 0x0043d200 (+=), 0x0043d230 (-=) are
+    // the COMDAT copies VC6 emitted for cRegisterReverbGateway::MakeGameObj 0x0043cf40, laid out right after
+    // it in its first-call order (*= at 0x0043d080, += 0x0043d0a0, -= 0x0043d0c1; then the cLayerMask ctor
+    // 0x0043d260 called at 0x0043d191). Every out-of-line caller is a LARGE function (0x43cf40 648 B,
+    // ScShell 0x4d8460 890 B, CheckPoint 0x4bbb70 999 B, TerrainOclusion 0x4d5720 1212 B, Models 0x4a8140
+    // 3324 B) while small ones inline them (CarAI 0x4594f0, CinematicCamera 0x45b5d0): VC6's per-function
+    // inline budget runs out (0x43cf40 itself inlines *= early and calls it later). Operator spellings
+    // [inferred] (PS2 inlines both; no MAP entry).
+    Vector &operator-=(const Vector &v)
+    {
+        x -= v.x;
+        y -= v.y;
+        z -= v.z;
+        return *this;
+    }
+    Vector &operator*=(float s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        return *this;
+    }
 
     float Dot(const Vector &v) const;                        // 0x00431ef0 [inferred]
 

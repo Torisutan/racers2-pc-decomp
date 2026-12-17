@@ -10,15 +10,6 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
-// 0x0043d230 [inferred]. The PC gateway constructor calls this copy four times.
-Vector &Vector::operator-=(const Vector &v)
-{
-    x -= v.x;
-    y -= v.y;
-    z -= v.z;
-    return *this;
-}
-
 // t1295 DEPARTURE NOTE [renamed-from]: cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker*)
 // (0x00501b40) and cRegisterSpotLightLinker::MakeGameObj(int,void*) (0x00501d80) USED TO BE DEFINED
 // HERE and now live in src/spotlightlinker/SpotLightLinker.cpp. t540 proved by vtable that they are
@@ -77,6 +68,26 @@ inline cRegisterReverbInit::cRegisterReverbInit()
 }
 
 cRegisterReverbInit gRegisterReverbInit;   // 0x0056cd98
+
+// cRegisterReverbGateway -- the factory for cReverbGateway (LR2.MAP MakeGameObj__22cRegisterReverbGatewayFiPv,
+// cReverbArea.cpp). TU-local like cRegisterReverbInit.
+struct cRegisterReverbGateway : cClassRegistration {
+    void *MakeGameObj(int version, void *initData);   // 0x0043cf40 (PS2 0x00357280)
+};
+
+// cRegisterReverbGateway::MakeGameObj(int, void*)  (OG 0x0043cf40, 0x288 bytes, ret 8; PS2 0x00357280) --
+// force control bit 2 on in the descriptor, then allocate 0xa8 and run the inline cReverbGateway ctor. Its
+// Vector *=/+=/-= calls past VC6's inline budget are what emit the out-of-line copies 0x0043d1d0/200/230.
+void *cRegisterReverbGateway::MakeGameObj(int version, void *initData)
+{
+    sInitReverbGateway *init = (sInitReverbGateway *)initData;
+    if (init->control.m_bit2 != 1)
+        init->control.m_bit2 = 1;
+    void *mem = ::operator new(0xa8);
+    if (mem != 0)
+        return new (mem) cReverbGateway(init);
+    return 0;
+}
 
 // cRegisterReverbInit::MakeGameObj(int, void*)  (OG 0x0043dd20, 0x3b bytes, ends 0x0043dd5b then FOUR `90`;
 // PS2 MakeGameObj__19cRegisterReverbInitFiPv) -- allocate a cReverbInit (0x58 = the cObject base size, this
