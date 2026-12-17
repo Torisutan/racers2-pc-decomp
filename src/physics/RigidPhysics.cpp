@@ -539,3 +539,38 @@ void cMobilePhysics::LinkToParentPhysics(cAtomPhysics *parent, int flag)
     }
     m_parentPhysics = (cMobilePhysics *)parent;
 }
+
+// cMobilePhysics::UnlinkFromParentPhysics(int)  (PC 0x004a6c30, 0x1ce; PAL UnlinkFromParentPhysics__14cMobilePhysicsFi
+// 0x215390) -- unless keepPose, take the world pose from the (still parented) getters, clear both accumulators,
+// restore the group, convert the parent-relative velocity into momentum, inherit the parent's angular velocity
+// (if it is mobile) and turn it back into angular momentum; then drop the parent link. PC calls StoreCurrentInvI /
+// UpdateVelAndw where PAL inlines them.
+void cMobilePhysics::UnlinkFromParentPhysics(int keepPose)
+{
+    if (keepPose == 0) {
+        m_pos = *GetPosition();
+        m_quat = *GetQuaternion();
+        m_rotMat = m_quat;
+        m_accumFC = m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+        m_physGroup = m_98;
+        Vector velWS;
+        GetOffsetFromParentVelWS(m_relPos, velWS);
+        float mass = m_mass;
+        m_linMomentum.x = mass * velWS.x;
+        m_linMomentum.y = mass * velWS.y;
+        m_linMomentum.z = mass * velWS.z;
+        m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
+        StoreCurrentInvI();
+        cMobilePhysics *parent = (cMobilePhysics *)GetpParentPhysics();
+        if (parent->IsMobile(0) == 0)
+            m_angVel = Vector(0.0f, 0.0f, 0.0f);
+        else
+            m_angVel = parent->m_angVel;
+        Matrix inv;
+        inv.Invert(m_matD8);
+        m_angMomentum = m_angVel;
+        m_angMomentum *= inv;
+        UpdateVelAndw();
+    }
+    m_parentPhysics = 0;
+}
