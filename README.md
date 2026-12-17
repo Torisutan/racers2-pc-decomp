@@ -27,9 +27,9 @@ Byte-identical: **62.1 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,479 (62.1 %) | 300,693 (28.5 %) |
+| Byte-identical with the original | 4,480 (62.1 %) | 300,891 (28.5 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 601 | 306,472 |
+| Written, not yet byte-identical | 600 | 306,274 |
 | Not yet written | 2,045 | 427,776 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -222,7 +222,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
-| `src/race/RaceControl.cpp` | 32/35 | 37.8 % |
+| `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 40/44 | 73.1 % |
 | `src/racer/LegoRacer.cpp` | 39/47 | 26.7 % |

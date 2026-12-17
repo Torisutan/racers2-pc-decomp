@@ -63,9 +63,6 @@
   "src/partitioner/scPartitionerInfo.cpp": {
    "RAWCAST": 4
   },
-  "src/race/RaceControl.cpp": {
-   "RAWCAST": 1
-  },
   "src/render/Renderer.cpp": {
    "ASM": 3
   },

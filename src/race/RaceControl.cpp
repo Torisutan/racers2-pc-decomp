@@ -682,7 +682,7 @@ void sCreditsString::FitToScreenWidth()
 
 void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float yGap, int useGivenY)
 {
-    sPoint pt = *(const sPoint *)((const char *)&props + 8);
+    sPoint pt = props.p08;
     float y;
     if (useGivenY == 0) {
         // written out at each use, NOT cached: the OG consumes [esi-4] as the call receiver and then
