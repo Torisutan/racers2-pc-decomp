@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **28.1 %** of game code bytes `########......................`  
-Byte-identical: **61.9 %** of game functions `###################...........`
+Byte-identical: **28.2 %** of game code bytes `########......................`  
+Byte-identical: **62.0 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,467 (61.9 %) | 297,266 (28.1 %) |
+| Byte-identical with the original | 4,470 (62.0 %) | 297,808 (28.2 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
 | Written, not yet byte-identical | 593 | 304,332 |
-| Not yet written | 2,065 | 433,343 |
+| Not yet written | 2,062 | 432,801 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -193,7 +193,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/mousecontrol/MouseControl.cpp` | 15/15 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 19/20 | 90.3 % |
 | `src/network/Network.cpp` | 27/27 | 100.0 % |
-| `src/network/NetworkControl.cpp` | 41/42 | 91.7 % |
+| `src/network/NetworkControl.cpp` | 44/45 | 92.6 % |
 | `src/network/NetworkHelper.cpp` | 18/18 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 11/11 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |

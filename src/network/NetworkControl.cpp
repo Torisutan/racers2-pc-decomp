@@ -579,6 +579,75 @@ void cNetworkControl::BroadcastMyName(int dest)
     gpNetworkManager->TransmitMessage((unsigned char *)&msg, 0x1c, dest != -1 ? 3 : 0x4b, dest, *m_tracker.GetTracker());
 }
 
+// The car and minifig broadcasts follow BroadcastMyName's layout: type tag, payload, "direct" flag. Send()
+// gets literal sizes 0x2fc (4 + sizeof(sBrickCreationWrapper) 0x2f4 + 4) and 0x18 (4 + 0x10 + 4).
+struct sBroadcastCarMsg {
+    sBroadcastCarMsg(int t) : type(t) {}
+    int                   type;
+    sBrickCreationWrapper car;
+    int                   direct;
+};
+
+struct sBroadcastMinifigMsg {
+    sBroadcastMinifigMsg(int t) : type(t) {}
+    int            type;
+    sCharacterInfo minifig;   // its inline ctor zeroes it (both builds store four zeros first)
+    int            direct;
+};
+
+// cNetworkControl::BroadcastMyCar(int)  (OG 0x00494170, 0xae; PS2 0x00304b80) -- BroadcastMyName with the
+// player's car record (+0xe90) as the payload and message tag 2.
+void cNetworkControl::BroadcastMyCar(int dest)
+{
+    sBroadcastCarMsg msg(2);
+    int i = FindPlayer(gpNetworkManager->GetLocalPlayerGameID());
+    msg.direct = (dest != -1);
+    msg.car = m_players[i].m_carData;
+    gpNetworkManager->TransmitMessage((unsigned char *)&msg, 0x2fc, dest != -1 ? 3 : 0x4b, dest, *m_tracker.GetTracker());
+}
+
+// cNetworkControl::BroadcastMyMinifig(int)  (OG 0x00494220, 0xc2; PS2 0x00304c90) -- the same with the
+// player's minifig (+0xe80) and tag 3.
+void cNetworkControl::BroadcastMyMinifig(int dest)
+{
+    sBroadcastMinifigMsg msg(3);
+    int i = FindPlayer(gpNetworkManager->GetLocalPlayerGameID());
+    msg.direct = (dest != -1);
+    msg.minifig = m_players[i].m_character;
+    gpNetworkManager->TransmitMessage((unsigned char *)&msg, 0x18, dest != -1 ? 3 : 0x4b, dest, *m_tracker.GetTracker());
+}
+
+// cNetworkControl::CheckDataIsPresent(float)  (OG 0x004949a0, 0xae; PS2 0x00305710) -- every 2 seconds,
+// ask each remote player for whichever of name/car/minifig (m_dataFlags bits 0/1/2) has not arrived;
+// returns 1 only when nothing had to be asked for. The PS2 inlines the three Request* senders.
+int cNetworkControl::CheckDataIsPresent(float dt)
+{
+    int ret = 0;
+    m_timer -= dt;
+    if (m_timer < 0.0f) {
+        ret = 1;
+        m_timer = g_2_5342b8;   // PS2 literal 2.0f; the PC copies it from its pooled .rdata slot
+        for (int i = 0; i < 8; i++) {
+            int id = m_players[i].m_id;
+            if (id != -1 && id != gpNetworkManager->GetLocalPlayerGameID()) {
+                if ((m_players[i].m_dataFlags & 1) == 0) {
+                    RequestName(id);
+                    ret = 0;
+                }
+                if ((m_players[i].m_dataFlags & 2) == 0) {
+                    RequestCar(id);
+                    ret = 0;
+                }
+                if ((m_players[i].m_dataFlags & 4) == 0) {
+                    RequestMinifig(id);
+                    ret = 0;
+                }
+            }
+        }
+    }
+    return ret;
+}
+
 // cNetworkControl::~cNetworkControl() [scalar deleting destructor]  (OG 0x00493690, 0x31 bytes) -- MSVC
 // ??_G. ANCHORED BY THE .rdata VTABLE: it is slot 0 of 0x005342bc, and that vtable is provably
 // cNetworkControl's (slot 6 = cNetworkControl::UpdateObject 0x00493a40). That entry is the ONLY dword in

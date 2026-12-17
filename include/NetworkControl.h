@@ -139,6 +139,9 @@ public:
 // that is set when a specific destination was given. First of three same-shape siblings
 // (BroadcastMyCar 0x00494170, BroadcastMyMinifig 0x00494220).
 void BroadcastMyName(int dest);                           // 0x004940c0 (PS2 0x00304a70)
+    void BroadcastMyCar(int dest);                            // 0x00494170 (PS2 0x00304b80)
+    void BroadcastMyMinifig(int dest);                        // 0x00494220 (PS2 0x00304c90)
+    int  CheckDataIsPresent(float dt);                        // 0x004949a0 (PS2 0x00305710)
     // CheckDataIsPresent 0x004949a0 asks again for whatever a player has not sent yet. Names [inferred].
     void RequestName(unsigned int player);      // 0x004942f0
     void RequestCar(unsigned int player);       // 0x00494330
