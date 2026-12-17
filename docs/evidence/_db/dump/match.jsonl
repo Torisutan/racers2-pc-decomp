@@ -1218,6 +1218,7 @@
 [4341408, "src/mousecontrol/MouseControl.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:09:43", null]
 [4341408, "src/mousecontrol/MouseControl.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:30:33", null]
 [4341408, "src/mousecontrol/MouseControl.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:16:16", null]
+[4341440, "src/mousecontrol/MouseControl.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-17T21:49:19", "needs Overlay.h: OG default-constructs an sOverlayProps whose cTextureRect.m_uv[2] runs the VC6 vector ctor iterator 0x00401020 with the trivial ICF ctor 0x00409190, i.e. sOverlayUV has an empty user "]
 [4341712, "src/mousecontrol/MouseControl.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:13:06", null]
 [4341744, "src/mousecontrol/MouseControl.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:13:06", null]
 [4341984, "src/mousecontrol/MouseControl.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:13:06", null]
