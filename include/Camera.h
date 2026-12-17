@@ -4,6 +4,7 @@
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 #include "MobilePhysics.h"   // cMobilePhysics -- the ATTESTED secondary MI base @+0x58 (the `88` in @88@)
 #include "CullingPlanes.h"
+#include "ClassRegistration.h"   // cClassRegistration -- base of cRegisterCamera
 
 // cCamera — the in-race camera object (Camera.cpp). PS2 oracle: Camera.cpp / cCamera (GetCameraMode,
 // SpecialCameraControl, UpdateObject, ... + the accessors below). Method-only view (owner addresses
@@ -25,6 +26,26 @@ struct cRect {
     cRect(int x_, int y_, int w_, int h_) : x(x_), y(y_), w(w_), h(h_) {}
 };
 typedef cRect sViewRect;   // legacy local name -- prefer cRect
+
+// sInitCamera -- the cCamera spawn record, 0x68 B. TYPE NAME + FIELD TYPES ATTESTED: LR2.MAP
+// __ct__7cCameraFP11sInitCamera (Camera.cpp) and the header-inline (multidef) ctor PS2 0x002b9ff0
+// `sInitCamera(const sInitCObject&, cRect, Quaternion, Vector, unsigned int, int, int, unsigned char, int, float)`.
+// Moved here 2026-12-17 from a TU-local copy in Secondaries.cpp (discovery docs/ai/discovery/Camera.md).
+// Field NAMES are [inferred] (no oracle). +0x60 bitfields LSB-first (PS2 ctor masks F8/F7/EF/9F/80); all
+// declared with 4-byte types so MSVC keeps the five in the one dword (a 1-byte type would open a new unit).
+// TODO: the PS2 inline ctor is not modelled yet (the PC callers build the record field by field).
+struct sInitCamera {
+    sInitCObject object;   // +0x00 0x34 B -> cObject ctor
+    cRect        rect;     // +0x34 -> cCamera +0x1b0 view rect
+    Quaternion   quat;     // +0x44 -> +0x194, SetOrientation
+    Vector       pos;      // +0x54 -> +0x188, SetPosition
+    unsigned int b0_2 : 3; // +0x60 bits 0-2 (ctor param 5, unsigned int; unused by the cCamera ctor)
+    int          b3   : 1; // bit 3 (param 6)
+    int          b4   : 1; // bit 4 (param 7)
+    unsigned int b5_6 : 2; // bits 5-6 (param 8 is `unsigned char`; 4-byte type here, see above)
+    int          b7   : 1; // bit 7 (param 9) -> cCamera +0x314 projection mode
+    float        f64;      // +0x64 (param 10) -> cCamera +0x31c alternate fov
+};
 // The 0x0065307c pointee. It is WIDER than a screen size: +0x18 is the dither-enable setting that
 // Rendering.cpp passes to SetRenderState(0x1a == D3DRS_DITHERENABLE) on <=16-bit modes. The name is a
 // narrow legacy reading kept because ~40 read sites already use it; LR2.MAP attests neither the struct
@@ -49,6 +70,7 @@ extern sScreenSize *g_screenSize;                          // 0x0065307c (screen
 // to ~cObject 0x004a2ed0). Deriving for real is what makes MSVC emit the adjustor thunk at 0x004bb1a0
 // (`83 e9 58` SUB ECX,0x58 + `e9` JMP 0x004ba140), attested as @88@__dt__7cCameraFv and unwritable by hand.
 struct cCamera : cObject, cMobilePhysics {
+    cCamera(sInitCamera *init);                // 0x004b9e40 (PS2 0x00207a90; LR2.MAP L399) [declared-only]
     // 0x004bb120 (PS2 PointAtThereFromHere__7cCameraFRC6VectorRC6VectorRC6Vector) -- NAMED
     // 2026-08-01 from the cCarBuilderManager::UpdateCameras twin. Aim the camera: eye at `from`,
     // looking at `at`, with `up` as the roll reference.
@@ -150,6 +172,17 @@ typedef char _chk_cCamera_vp[((unsigned)&((cCamera *)0)->m_viewport == 0x1c4) ? 
 typedef char _chk_cCamera_fwd[((unsigned)&((cCamera *)0)->m_forward == 0x308) ? 1 : -1];
 typedef char _chk_cCamera_vel[((unsigned)&((cCamera *)0)->m_velSuppress == 0x348) ? 1 : -1];
 typedef char _chk_cCamera_size[(sizeof(cCamera) == 0x350) ? 1 : -1];   // GetObjectSize 0x004ba100 = 0x350
+typedef char _chk_sInitCamera_size[(sizeof(sInitCamera) == 0x68) ? 1 : -1];
+
+// cRegisterCamera -- the object-registry factory for cCamera (PS2 cRegisterCamera, Camera.cpp; vtable PC
+// 0x00535ff0 = PS2 0x0039ab40, sib #4126). File-scope instance RegisterCamera 0x00679e98 (PS2 .bss
+// 0x003bf3e0, sib #39883), built by the initializer 0x004b9a50. Same pattern as cRegisterAISupervisor.
+struct cRegisterCamera : cClassRegistration {
+    cRegisterCamera();                                // 0x004b9a50  the file-scope initializer
+    void *MakeGameObj(int version, void *initData);   // 0x004b9a70  (PS2 0x00209730)
+    int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
+                                     unsigned int avail);   // 0x004b9ae0 (PS2 0x00209810)
+};
 
 extern cCamera *gCurrentCamera;   // 0x00679ef0 (defined src/data/SingletonPointers.cpp; set by cCamera::Use 0x004ba280)
 

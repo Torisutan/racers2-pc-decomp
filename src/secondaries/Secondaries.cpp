@@ -203,26 +203,14 @@ struct cSecCtrlNew {
 // The 0x10 object at this+0x7c is the cMouseControl (include/MouseControl.h, 2026-12-04): its inline ctor
 // zeroes the four dwords; MenuItems.cpp reads it as g_secondaryManager->m_mouse.
 
-// The cCamera init block. PC layout proven by the copy length + the write map (packet section 3b):
-// 13 dwords (= sizeof sInitCObject) copied into +0x00, then the writes at SP1+0x70..0xa0 fill
-// +0x34..+0x64, and the ctor receives exactly this address (0x004272d0 `lea ecx,[esp+3Ch]` + push).
-// The type NAME is LR2.MAP-attested (L399 __ct__7cCameraFP11sInitCamera, L3036/L16825 the sInitCamera
-// ctor) but NO header defines it. TODO T6: field names above +0x34 are unattested -- offset-numbered.
+// The cCamera init block sInitCamera now lives in include/Camera.h (discovery docs/ai/discovery/Camera.md,
+// 2026-12-17). PC layout proven by the copy length + the write map (packet section 3b): 13 dwords
+// (= sizeof sInitCObject) copied into +0x00, then the writes at SP1+0x70..0xa0 fill +0x34..+0x64, and the
+// ctor receives exactly this address (0x004272d0 `lea ecx,[esp+3Ch]` + push).
 // +0x60 is a BITFIELD group: the OG reads the dword at +0x60 BEFORE its first write (first write is
 // 0x004272b1, 0x69 bytes after the read at 0x00427248), masks it with AND F8/F7/EF/9F and OR 80, and
 // stores it back -- so the retail flag byte is (garbage AND 0x08) OR 0x80, NOT provably 0x80. Do not
 // "initialise" it: that changes observed behaviour (TODO T5).
-struct sInitCamera {
-    sInitCObject object;   // +0x00 0x34 B {ctl, name, owner} -- ctl = 0, name = "NoName", owner = ""
-    cRect        rect;     // +0x34 four dwords, all 0
-    Quaternion   quat;     // +0x44 x/y/z = 0.0f, w = 1.0f (3F800000h)
-    Vector       pos;      // +0x54 three dwords, all 0.0f
-    union {
-        unsigned int raw;
-        struct { unsigned int b0_2 : 3, b3 : 1, b4 : 1, b5_6 : 2, b7 : 1, hi : 23; } bits;
-    } flags;               // +0x60 the read-modify-write above
-    float        f64;      // +0x64 = 0.01f (3C23D70Ah)
-};
 
 // Sized new-views for the sub-managers. Size + ctor address each come from the OG push/new pair at the
 // site listed in the body below. cLegoCheatDetector needs NO view: LegoCheats.h already lays it out to
@@ -289,11 +277,11 @@ void cSecondaryManager::InitialiseObject()
     Vector posV;
     posV.x = 0.0f; posV.y = 0.0f; posV.z = 0.0f;
     init->pos = posV;
-    init->flags.bits.b0_2 = 0;    // AND AL,0F8h
-    init->flags.bits.b3 = 0;      // AND AL,0F7h
-    init->flags.bits.b4 = 0;      // AND AL,0EFh
-    init->flags.bits.b5_6 = 0;    // AND AL,9Fh
-    init->flags.bits.b7 = 1;      // OR  AL,80h
+    init->b0_2 = 0;    // AND AL,0F8h
+    init->b3 = 0;      // AND AL,0F7h
+    init->b4 = 0;      // AND AL,0EFh
+    init->b5_6 = 0;    // AND AL,9Fh
+    init->b7 = 1;      // OR  AL,80h
     init->f64 = 0.01f;
 
     // B11 -- new(0x350) + cCamera(sInitCamera*) 0x004b9e40, stored at this+0x110. The vcall is cObject
