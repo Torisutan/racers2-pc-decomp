@@ -53,7 +53,11 @@ struct cEventList : cObject {
     int   m_skipEnabled;            // +0x9c8  skip button honoured (ctor 1)
     int   m_fadeOnEnd;              // +0x9cc  DeActivate fades when set (ctor 1)
     int   m_skipArmed;              // +0x9d0  skip edge detector (latched while released)
-    int   _unk9d4[5];               // +0x9d4  not touched by any reconstructed body yet
+    // +0x9d4/+0x9e4: two directional markers (position @+0x58, orientation @+0x64) ProcessStateActive 0x0047f4b0
+    // moves the racer (+0x9d4) and its vehicle mobile (+0x9e4) to when the pre-roll ends. Names [inferred].
+    struct cDirectionalObj *m_racerStart;    // +0x9d4
+    int   _unk9d8[3];               // +0x9d8  not touched by any reconstructed body yet
+    struct cDirectionalObj *m_mobileStart;   // +0x9e4
     int   m_cutScene;               // +0x9e8  list runs as a cut-scene (ctor 0)
     int   m_restoreRacer;           // +0x9ec  DeActivate puts the racer back to its mode (ctor 0)
     int   m_restoreCamera;          // +0x9f0  DeActivate restores the two camera targets (ctor 0)

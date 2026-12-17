@@ -863,3 +863,61 @@ int cEventList::FindEventWithTime(float time)
     }
     return -1;
 }
+
+// cEventList::StretchEvents(float,float,float)  (OG 0x00480270, 0x89 bytes; PS2 0x002d8470) -- from the event
+// at `start` up to (not including) the first one at or after `oldEnd`, rescale each event's time from
+// [start, oldEnd) into [start, newEnd) and let the event stretch its own durations by the same factor.
+void cEventList::StretchEvents(float start, float oldEnd, float newEnd)
+{
+    int i = FindEventWithTime(start);
+    if (i == -1)
+        return;
+    float scale = (newEnd - start) / (oldEnd - start);
+    do {
+        cScriptedEvent *event = (cScriptedEvent *)events[i];
+        float time = event->m_time;
+        if (time >= oldEnd)
+            break;
+        event->m_time = (time - start) * scale + start;
+        event->Stretch(scale);
+        i++;
+    } while (i < eventCount);
+}
+
+// cEventList::ProcessStateActive(float)  (OG 0x0047f4b0, 0x178 bytes; PS2 0x002d6f50) -- the script clock starts
+// negative (a pre-roll). While it is, count it up; the frame it reaches zero, remember where the racer was (if
+// the camera is to be restored), put the racer -- and, for a racer restore, its vehicle -- on the start
+// markers, freeze the player and fade in. Afterwards: fast-forward handling, advance the clock, tick the
+// actors and flush the position events.
+int cEventList::ProcessStateActive(float dt)
+{
+    if (m_clock < g_zero52f2f0) {
+        m_clock += dt;
+        if (m_clock < g_zero52f2f0)
+            return 1;
+        if (m_restoreCamera) {
+            m_restorePos = *m_racer->GetPosition();
+            m_restoreQuat = *m_racer->GetOrientation();
+        }
+        m_racer->SetPosition(m_racerStart->m_position, 0);
+        m_racer->SetOrientation(m_racerStart->m_orientation, 0);
+        m_racer->FreezePlayer(1);
+        if (m_restoreRacer) {
+            if (m_racerMode != 2)
+                ((cLegoNormalRacer *)m_racer)->SetModeStanding();
+            cGeneralMobile *mobile = m_racer->m_mobile;
+            mobile->SetPosition(m_mobileStart->m_position);
+            mobile->SetOrientation(m_mobileStart->m_orientation);
+            if ((mobile->m_objControl & 2) != 2)
+                mobile->m_objControl |= 2;
+        }
+        gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(1, 0);
+        m_state = 1;
+        return 1;
+    }
+    ProcessFastForward(dt);
+    m_clock += dt;
+    UpdateActors(dt);
+    FlushPositionEvents();
+    return 1;
+}
