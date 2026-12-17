@@ -51,7 +51,7 @@ struct cCinematicCamera : cObject {
 
     // PS2 __ct__16cCinematicCameraFP20sInitCinematicCamera: a POINTER (was declared as a reference). Base
     // cObject(9, init, 0) directly; vtable 0x00532310 = PS2 cCinematicCamera::__vt 0x0039bd80 (22 slots).
-    cCinematicCamera(sInitCinematicCamera *init);   // 0x0045b2b0 (PS2 0x0027bc10) [declared-only]
+    cCinematicCamera(sInitCinematicCamera *init);   // 0x0045b2b0 (PS2 0x0027bc10)
     void InitialiseObject();                          // slot 4  0x0045b3d0 (overrides cObject)
     virtual int ReInitialisable() { return 0; }       // slot 5  PS2 multidef 0x0027c3e0 = header inline
     // Squared-distance bounds CanFilmPosition brackets against (compared from memory, so named consts).

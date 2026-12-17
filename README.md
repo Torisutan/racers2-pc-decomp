@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **28.6 %** of game code bytes `#########.....................`  
-Byte-identical: **62.2 %** of game functions `###################...........`
+Byte-identical: **62.3 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,490 (62.2 %) | 302,360 (28.6 %) |
+| Byte-identical with the original | 4,492 (62.3 %) | 302,600 (28.6 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 597 | 305,945 |
-| Not yet written | 2,037 | 426,274 |
+| Not yet written | 2,035 | 426,034 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -74,7 +74,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/builder/BuilderCommon.cpp` | 67/80 | 51.8 % |
 | `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
 | `src/camera/Camera.cpp` | 32/39 | 36.5 % |
-| `src/camera/CinematicCamera.cpp` | 10/12 | 50.6 % |
+| `src/camera/CinematicCamera.cpp` | 12/14 | 63.7 % |
 | `src/camera/CinematicOperator.cpp` | 44/53 | 50.3 % |
 | `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |

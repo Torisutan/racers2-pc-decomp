@@ -5,6 +5,11 @@
 #include "Maths.h"           // Vector -- SetTrackSpline copies its endpoints WHOLE, not field by field
 #include "Spline.h"          // cSpline::m_sections -- the track endpoints SetTrackSpline caches
 #include "MathsConstants.h"
+#include "CinematicDirector.h" // cCinematicDirector::Instance / RegisterCamera
+#include "ReverbArea.h"        // EnsureGetcObject 0x004a37f0 (the one shared declaration)
+#include <stdio.h>             // sprintf
+#include <stdlib.h>            // atoi
+#include <string.h>            // strchr
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
@@ -172,3 +177,65 @@ inline cRegisterCinematicTarget::cRegisterCinematicTarget()
 }
 
 cRegisterCinematicTarget register_target;  // 0x0056f930 (NAME ATTESTED: PS2 register_target)
+
+// cCinematicCamera::cCinematicCamera(sInitCinematicCamera*)  (OG 0x0045b2b0, 0x104 bytes; PS2 0x0027bc10)
+// Face along the init rotation's z column; look-at = position + that facing; then flatten the facing to the
+// horizontal plane and normalise it. The three control-word setters are cObject inlines, written out as the
+// PS2 twin has them (set bit 2; set bit 3 with its dead `or 0x2000000`, cf. LegoCar.cpp GO_LIMP_FLAGS; set bit 1).
+cCinematicCamera::cCinematicCamera(sInitCinematicCamera *init)
+    : cObject(9, init, 0), m_spline(0), m_trackSpline(0), m_a0(init->a0)
+{
+    Matrix m;
+    m = init->quat;
+    float x = m.m[2];
+    float y = m.m[5];
+    float z = m.m[8];
+    Vector &dir = m_direction;
+    dir.x = x;
+    dir.y = y;
+    dir.z = z;
+    m_position = init->pos;
+    m_lookAt = init->pos;
+    m_lookAt += m_direction;
+    m_direction.y = 0.0f;
+    m_direction.Normalise();
+
+    unsigned int f = m_objControl;
+    if ((f & 4) != 4)
+        m_objControl = f | 4;
+    f = m_objControl;
+    if ((f & 8) != 8) {
+        f = f | 8;
+        m_objControl = f;
+        if (!(f & 8))
+            m_objControl = f | 0x2000000;
+    }
+    f = m_objControl;
+    if ((f & 2) != 2)
+        m_objControl = f | 2;
+}
+
+// cCinematicCamera::InitialiseObject()  (OG 0x0045b3d0, 0xce bytes; PS2 0x0027be50, slot 4)
+// Unless already initialised (control bit 23): register with the director (m_a0 == 0), then find this
+// camera's spline and track by the number after the space in its own name ("cine_spline%i"/"cine_track%i").
+void cCinematicCamera::InitialiseObject()
+{
+    if (!(m_objControl & 0x800000)) {
+        if (m_a0 == 0) {
+            cCinematicDirector *director = cCinematicDirector::Instance();
+            director->RegisterCamera(this);
+        }
+        char *space = strchr(m_objName.d, ' ');
+        int n = space ? atoi(space + 1) : 0;
+        char name[0x40];
+        sprintf(name, "cine_spline%i", n);
+        cObject *obj = EnsureGetcObject(String24(name), 0, 0);
+        if (obj)
+            SetSpline((cSpline *)obj);
+        sprintf(name, "cine_track%i", n);
+        obj = EnsureGetcObject(String24(name), 0, 0);
+        if (obj)
+            SetTrackSpline((const cSpline *)obj);
+    }
+    cObject::InitialiseObject();
+}
