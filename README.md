@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **28.5 %** of game code bytes `#########.....................`  
+Byte-identical: **28.6 %** of game code bytes `#########.....................`  
 Byte-identical: **62.2 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,485 (62.2 %) | 301,561 (28.5 %) |
-| Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 597 | 305,879 |
-| Not yet written | 2,043 | 427,501 |
+| Byte-identical with the original | 4,490 (62.2 %) | 302,360 (28.6 %) |
+| Reimplemented, accepted near-match | 91 | 22,047 |
+| Written, not yet byte-identical | 597 | 305,945 |
+| Not yet written | 2,037 | 426,274 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -45,9 +45,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 18/18 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
-| `src/ai/BergAI.cpp` | 18/19 | 69.4 % |
-| `src/ai/CarAI.cpp` | 34/55 | 11.9 % |
-| `src/ai/MechAI.cpp` | 18/20 | 56.2 % |
+| `src/ai/BergAI.cpp` | 19/20 | 70.2 % |
+| `src/ai/CarAI.cpp` | 35/55 | 12.3 % |
+| `src/ai/MechAI.cpp` | 19/21 | 57.4 % |
 | `src/anim/AnimMaster.cpp` | 24/27 | 80.1 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
@@ -110,7 +110,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
 | `src/control/ControlGeneric.cpp` | 19/28 | 20.4 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 26/28 | 89.8 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 26/29 | 88.9 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 18/19 | 67.8 % |
@@ -166,7 +166,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legonormalracer/LegoNormalRacer.cpp` | 28/30 | 41.2 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
-| `src/lighting/Lighting.cpp` | 25/25 | 100.0 % |
+| `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 11/13 | 74.3 % |
 | `src/lightning/Lightning.cpp` | 8/14 | 10.3 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
@@ -275,7 +275,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTrigger.cpp` | 16/19 | 72.8 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 15/15 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/17 | 52.1 % |
-| `src/uniqueblocks/UniqueModifier.cpp` | 10/11 | 72.1 % |
+| `src/uniqueblocks/UniqueModifier.cpp` | 11/12 | 79.2 % |
 | `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
 | `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
 | `src/viz/VisualizationObjects.cpp` | 35/35 | 100.0 % |
@@ -292,7 +292,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
 | `src/weapons/WeaponShockwave.cpp` | 23/27 | 42.7 % |
-| `src/weapons/WeaponSlizer.cpp` | 57/61 | 61.0 % |
+| `src/weapons/WeaponSlizer.cpp` | 57/62 | 57.4 % |
 | `src/weapons/WeaponStealth.cpp` | 24/24 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 16/19 | 50.6 % |
 | `src/weapons/WeaponsManager.cpp` | 28/31 | 91.2 % |

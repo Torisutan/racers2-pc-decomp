@@ -25,8 +25,13 @@ void *cRegisterMechAIObject::MakeGameObj(int version, void *initData)
 {
     cMechAIObject *obj = (cMechAIObject *)::operator new(sizeof(cMechAIObject));
     if (obj != 0)
-        return new (obj) cMechAIObject(*(sInitMechAIObject *)initData);
+        return new (obj) cMechAIObject(*(sInitCObject *)initData);
     return 0;
+}
+
+// cMechAIObject::cMechAIObject(sInitCObject&)  (OG 0x00459910, 0x2f; PS2 __ct__13cMechAIObjectFR12sInitCObject) -- an AI object of type 9.
+cMechAIObject::cMechAIObject(sInitCObject &init) : cLegoAIObject(9, &init)
+{
 }
 
 // cMechAIObject::InitialiseObject (OG 0x00459950; PAL 0x00331800).

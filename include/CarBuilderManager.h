@@ -96,7 +96,8 @@ public:
     int           m_numPreBuiltCars;        // +0x0028 LoadPreBuiltCars: per-world pre-built car ids...
     int           m_numGarageCars;          // +0x002c ...then the occupied saved-car records
     int           m_i30;                    // +0x0030
-    int           m_cars[16];               // +0x0034 car ids / saved-record pointers (pre-built first)
+    sBrickCreationWrapper *m_cars[16];      // +0x0034 the world's pre-built cars, then the non-empty saved ones (LoadPreBuiltCars;
+                                            //         GetDriverPos reads m_cars[m_i30]->m_bricks[m_lead-1])
     cTextString  *m_texts[6];               // +0x0074 [5] = the bricks-left counter (SetBricksLeftText)
     cStaticOverlayManager m_overlays;       // +0x008c (0x404)
     cScrollingMenu m_menu;                  // +0x0490 the scrolling brick menu (ctor arg 800)

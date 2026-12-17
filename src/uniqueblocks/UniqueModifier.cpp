@@ -420,3 +420,66 @@ void cLegoUniqueBlocks::CentreUniqueModel(sUniqueBlockData *data)
     data->rot[0].boundsMin = mn;
     data->rot[0].boundsMax = mx;
 }
+
+#include "FloatToInt.h"
+extern "C" double fabs(double);
+#pragma intrinsic(fabs)
+
+// cLegoUniqueBlocks::GetPointOnGridFromRenderGroup(cRenderGroup*, Vector&)  (OG 0x00405ab0, 0x240; PS2
+// 0x002bd360) -- bound the group's vertices; per horizontal axis the extent must be a near-whole number of
+// grid cells (snap to the min corner) or under 0.9 of one (snap to the centre + half a cell).
+int cLegoUniqueBlocks::GetPointOnGridFromRenderGroup(cRenderGroup *rg, Vector &out)
+{
+    cVertexBuffer *vb = rg->fc;
+    int n = vb->GetNumVertices();
+    if (n != 0) {
+        Vector mn(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
+        Vector mx(-3.4028235e+38f, -3.4028235e+38f, -3.4028235e+38f);
+        vb->Open(0, n, 0, 0);
+        for (int i = 0; i < n; i++) {
+            vb->SetVertex(i);
+            Vector *v = vb->GetVector();
+            if (v->x < mn.x)
+                mn.x = v->x;
+            if (v->y < mn.y)
+                mn.y = v->y;
+            if (v->z < mn.z)
+                mn.z = v->z;
+            if (v->x > mx.x)
+                mx.x = v->x;
+            if (v->y > mx.y)
+                mx.y = v->y;
+            if (v->z > mx.z)
+                mx.z = v->z;
+        }
+        vb->Close(0);
+        Vector centre = mn;
+        centre += mx;
+        centre *= 0.5f;
+        Vector size = mx;
+        size -= mn;
+        float cells = size.x * (1.0f / m_gridSize);
+        if (!(cells < 0.02f)) {
+            if (cells < 0.9f)
+                out.x = centre.x + m_gridSize * 0.5f;
+            else {
+                if (!(fabs(cells - FloatToInt(cells)) < 0.05f))
+                    return 0;
+                out.x = mn.x;
+            }
+            out.y = mx.y;
+            float cellsZ = size.z * (1.0f / m_gridSize);
+            if (!(cellsZ < 0.02f)) {
+                if (cellsZ < 0.9f)
+                    out.z = centre.z + m_gridSize * 0.5f;
+                else {
+                    if (!(fabs(cellsZ - FloatToInt(cellsZ)) < 0.05f))
+                        return 0;
+                    out.z = mn.z;
+                }
+                return 1;
+            }
+        }
+    }
+    return 0;
+}

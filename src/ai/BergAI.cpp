@@ -8,6 +8,11 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
+// cBergAIObject::cBergAIObject(sInitCObject&)  (OG 0x00453480, 0x2f; PS2 __ct__13cBergAIObjectFR12sInitCObject) -- an AI object of type 9.
+cBergAIObject::cBergAIObject(sInitCObject &init) : cLegoAIObject(9, &init)
+{
+}
+
 // cBergAIObject::GetObjectSize()  (OG 0x004534d0; PS2 cBergAIObject::GetObjectSize) -- the object size.
 int cBergAIObject::GetObjectSize()
 {
@@ -20,7 +25,7 @@ void *cRegisterBergAIObject::MakeGameObj(int version, void *initData)
 {
     cBergAIObject *obj = (cBergAIObject *)::operator new(0x2e8);
     if (obj != 0)
-        return new (obj) cBergAIObject(*(sInitBergAIObject *)initData);
+        return new (obj) cBergAIObject(*(sInitCObject *)initData);
     return 0;
 }
 

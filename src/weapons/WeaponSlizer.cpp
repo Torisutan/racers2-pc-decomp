@@ -565,3 +565,71 @@ int cWeaponSensor::GetSensorInfo(cCollisionInfo *out)
     }
     return 0;
 }
+
+// cWeaponSlizer::UpdatePhysics()  (OG 0x0048c740, 0x138; PS2 UpdatePhysics__13cWeaponSlizerFv 0x2fc8e0) -- while
+// homing (state 4), ease the velocity toward the drive velocity, integrate the position, and move the sensor
+// one step ahead of it.
+int cWeaponSlizer::UpdatePhysics()
+{
+    if (state == 4) {
+        Vector d = m_v1c0;
+        d -= m_vel;
+        Vector &vel = GetVel();
+        float k = DeltaTime * 10.0f;
+        vel.x += k * d.x;
+        vel.y += k * d.y;
+        vel.z += k * d.z;
+        pos.x += DeltaTime * vel.x;
+        pos.y += DeltaTime * vel.y;
+        pos.z += DeltaTime * vel.z;
+        m_linMomentum = vel;
+        Vector ahead = pos;
+        ahead.x += DeltaTime * vel.x;
+        ahead.y += DeltaTime * vel.y;
+        ahead.z += DeltaTime * vel.z;
+        m_sensor->SetSensorPosition(ahead, m_v1b0, vel);
+        return 1;
+    }
+    return 0;
+}
+
+#include "LegoBricks.h"   // cGeneralStatic -- the non-mobile body the sensor ray may touch
+
+static inline float SensorAbs(float value)
+{
+    *(int *)&value &= 0x7fffffff;
+    return value;
+}
+
+// cWeaponSensor::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x0048d6c0, 0x16a; PS2 0x002fd680) -- cMobilePhysics
+// slot 13. The sensor never takes an impulse; when it touches a static body that does not veto the contact,
+// keep the hit nearest the ray (smallest |y| in sensor space) and its normal turned to face along the ray.
+int cWeaponSensor::PreventCollisionImpulse(cCollisionInfo *info)
+{
+    if (info->bodyA->m_owner == this) {
+        cObject *other = info->bodyB->m_owner;
+        if (other->m_physics->IsMobile(0) == 0 &&
+            ((cGeneralStatic *)other)->PreventCollisionImpulse(info) != 1) {
+            m_hit++;
+            Vector p = info->hitPoint;
+            Quaternion &q = quat;
+            Quaternion inv = q;
+            inv.x = -q.x;
+            inv.y = -q.y;
+            inv.z = -q.z;
+            inv.w = q.w;
+            Matrix m;
+            m = inv;
+            p *= m;
+            float d = SensorAbs(p.y);
+            if (m_hitDist > d) {
+                m_hitDist = d;
+                m_hitNormal = info->normal;
+                Vector &n = m_hitNormal;
+                if (n.x * m_facing.x + n.y * m_facing.y + n.z * m_facing.z < 0.0f)
+                    n *= -1.0f;
+            }
+        }
+    }
+    return 1;
+}

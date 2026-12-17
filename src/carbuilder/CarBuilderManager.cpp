@@ -408,7 +408,7 @@ void cCarBuilderManager::LoadPreBuiltCars()
     if (first <= last) {
         sBrickCreationWrapper **src = &gTheGameManager.m_secondaryMgr->m_carCreationData[first];
         for (int c = first; c <= last; c++, src++) {
-            m_cars[n] = (int)*src;
+            m_cars[n] = *src;
             n++;
             m_numPreBuiltCars++;
         }
@@ -416,7 +416,7 @@ void cCarBuilderManager::LoadPreBuiltCars()
     sCarCreationData *rec = gpGameData->m_savedCars[m_world];
     for (int i = 0; i < 8; i++, rec++) {
         if (rec->m_lead != 0) {
-            m_cars[n] = (int)rec;
+            m_cars[n] = rec;
             n++;
             m_numGarageCars++;
         }
@@ -442,7 +442,7 @@ void cCarBuilderManager::LoadPreBuiltCars()
 void cCarBuilderManager::ClearPreBuiltCars()
 {
     int n = m_numPreBuiltCars + m_numGarageCars;
-    int *arr = m_cars;
+    sBrickCreationWrapper **arr = m_cars;
     while (n > 0) {
         --n;
         arr[n] = 0;
@@ -913,4 +913,37 @@ void cCarBuilderManager::SetUpCameras()
     m_orbitAngle = 0.0f;
     m_orbitRate = ThreeDCameraTurnRate;
     UpdateCameras(0.0f);
+}
+
+// cCarBuilderManager::GetDriverPos(Vector&)  (OG 0x0046a100, 0xf6; PS2 GetDriverPos__18cCarBuilderManagerFR6Vector)
+// -- where the minifig driver sits: the chassis seat of the car being built (the menu's selected pre-built car,
+// else the brick manager's current chassis), or of the car on display, offset to the scene's car position;
+// NowhereVec when there is no seat.
+void cCarBuilderManager::GetDriverPos(Vector &pos)
+{
+    int found = 0;
+    if (m_subState & 4) {
+        sScrollingMenuItem item;
+        m_menu.GetCurrentSelection(item);
+        if (item.type == 0xb && item.car != 0) {
+            sBrickCreationBrick &chassis = item.car->m_bricks[item.car->m_lead - 1];
+            found = m_brickMgr->uniqueBlocks->FindSeatPosition(chassis.uniqueId, chassis.rotation, pos, 1);
+        } else {
+            found = m_brickMgr->GetCurrentChassisSeatPos(pos, 1);
+        }
+        pos.x += CarBuilderCarPosition.x;
+        pos.y += CarBuilderCarPosition.y;
+        pos.z += CarBuilderCarPosition.z;
+    } else if (m_i30 > -1) {
+        sBrickCreationWrapper *car = m_cars[m_i30];
+        if (car != 0) {
+            sBrickCreationBrick &chassis = car->m_bricks[car->m_lead - 1];
+            found = m_brickMgr->uniqueBlocks->FindSeatPosition(chassis.uniqueId, chassis.rotation, pos, 1);
+            pos.x += CarDisplayCarPosition.x;
+            pos.y += CarDisplayCarPosition.y;
+            pos.z += CarDisplayCarPosition.z;
+        }
+    }
+    if (found == 0)
+        pos = NowhereVec;
 }

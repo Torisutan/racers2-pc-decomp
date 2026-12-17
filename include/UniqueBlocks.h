@@ -140,7 +140,8 @@ typedef char _chk_sUniqueBlockData_scale[(offsetof(sUniqueBlockData, scale) == 0
 class cLegoUniqueBlocks : public cObject {
 public:
     // LAYOUT 03.12.2026; sizeof 0x27a10 = GetObjectSize. Names [inferred].
-    char   _unk58[0x60 - 0x58];
+    float  m_gridSize;              // +0x058 GetPointOnGridFromRenderGroup: grid pitch [inferred]
+    int    _unk5c;
     sFileName m_ubFileName;         // +0x060 the unique-bricks text file InitialiseObject opens [inferred type]
     char   _unkE0[0x1f0 - 0xe0];
     int    m_modelMode;             // +0x1f0 passed to InitialiseUniqueModelBlocks
@@ -196,6 +197,7 @@ public:
     // 0x00404e00. `sub esp,0x24`. That is a dedicated-run target, not a loop pick -- noted so the size does
     // not have to be re-derived, and so it is not mistaken for a cheap one.
     void  InitialiseUniqueModelBlocks(int mode);   // 0x00404a40
+    int   GetPointOnGridFromRenderGroup(struct cRenderGroup *rg, Vector &out);   // 0x00405ab0 (PS2 0x002bd360)
     void  CentreUniqueModel(sUniqueBlockData *data);   // 0x00405820 (PS2 CentreUniqueModel__17cLegoUniqueBlocksFP16sUniqueBlockData)
     void  ShutDownUniqueModelBlocks();    // 0x00404e00 (release the loaded unique-block models) [DONE base]
     // Dead-this member (never touches `this`, but still thiscall — the OG emits `ret 4` for the one arg).

@@ -6,7 +6,7 @@
 
 #include "CarAI.h"  // cLegoAIObject
 
-struct sInitMechAIObject;
+// (the ctor takes the plain sInitCObject: LR2.MAP __ct__13cMechAIObjectFR12sInitCObject)
 
 // The PAL factory at 0x003337f0 constructs cObject, cAIObject, cLegoAIObject and
 // cMechAIObject in order. Member names below describe their measured uses.
@@ -24,7 +24,7 @@ struct cMechAIObject : cLegoAIObject {
     float m_weaponTime;             // +0x2d8  UpdateObject expires the weapon flag
     char _unk2dc[4];
 
-    cMechAIObject(sInitMechAIObject &init);  // 0x00459910
+    cMechAIObject(sInitCObject &init);  // 0x00459910 (PS2 __ct__13cMechAIObjectFR12sInitCObject)
     virtual void InitialiseObject();                // 0x00459950 InitialiseObject, folded with Berg
     virtual int UpdateObject(float dt);         // 0x00459ad0 UpdateObject
     virtual void ResetObject();             // 0x004599a0

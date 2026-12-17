@@ -1325,6 +1325,26 @@ def func_identical_in_retail(coff: dict, sec: dict, value: int, va: int, upto: i
     for i in range(n):
         if not skip[i] and ob[i] != rb[i]:
             return False
+    # Bytes equal modulo reloc fields is not yet IDENTITY: two functions can differ ONLY in what their
+    # relocations name (measured 2026-12-17: once the AI base chain inlined, ??0cBonusAIObject compiled to
+    # the OG cCarAIObject ctor 0x00455ca0 byte for byte except its vtable and refcount fields, so the
+    # signature "located" the Bonus ctor at the Car ctor and a DONE caller was reported RELOC-FAIL). A DIR32
+    # field whose data symbol has exactly ONE declared address (the gate's own claims) must hold that
+    # address + our addend in retail; if it holds something else, this is a different function.
+    claims = None
+    for rva, si, rt in sec["relocs"]:
+        if rt != COFF_DIR32 or not (value <= rva and rva + 4 <= end):
+            continue
+        if claims is None:
+            import reloc_target_check
+            claims, ident_of = _reloc_data_claims(), reloc_target_check.ident_of
+        bases = claims.get(ident_of(coff["symbols"][si]["name"]) or "", ())
+        if len(bases) != 1:
+            continue
+        o = rva - value
+        want = (next(iter(bases)) + int.from_bytes(ob[o:o + 4], "little")) & 0xffffffff
+        if int.from_bytes(rb[o:o + 4], "little") != want:
+            return False
     return True
 
 

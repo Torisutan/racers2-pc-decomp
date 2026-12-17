@@ -60,7 +60,8 @@ struct cWeaponSlizer : cLegoWeapon {
     int  GetObjectSize();       // 0x0048b8c0 (PS2 cWeaponSlizer::GetObjectSize) -- return 0x2cb8
     // ===== OWN DATA MEMBERS (layout 02.12.2026, WeaponSlizer.cpp raw cleanup; names [inferred]) =====
     Vector        m_aimOffset;     // +0x194 UseWeapon zeroes; PreparePhysics scales it into the target
-    char          _unk1a0[0x1bc - 0x1a0];
+    char          _unk1a0[0x1b0 - 0x1a0];
+    Vector        m_v1b0;          // +0x1b0 UpdatePhysics hands it to SetSensorPosition as the 2nd vector
     float         m_spring;        // +0x1bc PreparePhysics gain
     Vector        m_v1c0;          // +0x1c0
     Vector        m_sensorHit;     // +0x1cc
@@ -145,7 +146,11 @@ struct cWeaponSensor : cGeneralMobile {
     // 0x0048d880 (PS2 GetSensorInfo__13cWeaponSensorFP14cCollisionInfo) -- NAMED 2026-08-01 from the
     // PreparePhysics twin. Fills in the sensor's current hit and returns non-zero when there is one.
     int   GetSensorInfo(struct cCollisionInfo *out);
+    // 0x0048d8d0 (PS2 SetSensorPosition__13cWeaponSensorFRC6VectorRC6VectorRC6Vector) [declared-only]
+    void  SetSensorPosition(const Vector &pos, const Vector &v2, const Vector &vel);
     void  ResetSensorInfo();            // 0x0048d830 [inferred name]; SetSensorPosition 0x0048d8d0 ends with it
+    // 0x0048d6c0 (PS2 PreventCollisionImpulse__13cWeaponSensorFP14cCollisionInfo 0x2fd680) -- cMobilePhysics slot 13.
+    int   PreventCollisionImpulse(struct cCollisionInfo *info);
     // PHASE B 2026-08-06 -- the two NON-DESTRUCTOR `@88@` adjustor thunks. Declared virtual on BOTH chains
     // (cObject slots 8/9 + cMobilePhysics slots 11/12), which is what makes MSVC emit the secondary-vtable
     // adjustor. Located by byte-searching .rdata for the consecutive thunk pair: hit 0x00533cd0, minus 0x2c

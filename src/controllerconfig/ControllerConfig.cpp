@@ -431,11 +431,10 @@ void cControllerConfig::HighlightOption(int option, int on)
     cTextString *text = m_optionTexts[option];
     if (on) {
         cBGRA colour;
-        if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0) {   // Menu.cpp:1828's form (not/test dl,1)
+        if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
             colour = NiceRedColour;
-        } else {
+        else
             colour = NiceBlueColour;
-        }
         text->SetColour(colour);
         text->styleFlags |= 0x40;
     } else {
@@ -449,4 +448,15 @@ void cControllerConfig::HighlightOption(int option, int on)
 void cControllerConfig::GetMapping(sLegoControllerMappings &out)
 {
     out = m_current;
+}
+
+// cControllerConfig::cControllerConfig()  (OG 0x00415760, 0x82; PS2 __ct__17cControllerConfigFv 0x003297c0) -- the
+// m_current mapping arrays (inline sLegoControllerMappings ctor), then the widget pointers and both text tables.
+cControllerConfig::cControllerConfig() : cMenuItem(-1), m_i108(0), m_option0(0), m_option1(0)
+{
+    int i;
+    for (i = 0; i < 15; i++)
+        m_optionTexts[i] = 0;
+    for (i = 0; i < 11; i++)
+        m_buttonTexts[i] = 0;
 }

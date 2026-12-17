@@ -4,7 +4,7 @@
 #ifndef BERGAI_H
 #define BERGAI_H
 
-struct sInitBergAIObject;
+// (the ctor takes the plain sInitCObject: LR2.MAP __ct__13cBergAIObjectFR12sInitCObject)
 
 // Pool float constants (bit patterns, stored via integer moves): 0.8f and 2.0f.
 extern float DAT_00531edc;   // 0x00531edc  (= 0.8f, bits 0x3f4ccccd)
@@ -25,7 +25,7 @@ struct cBergAIObject : cLegoAIObject {
     int   m_smashing;              // +0x2e0  cleared by BergSMASH
     float m_smashCooldown;         // +0x2e4  start 2.0; BergSMASH winds it down by 0.05, clamped at 1.0
 
-    cBergAIObject(sInitBergAIObject &init);   // 0x00453480 [declared-only ctor; masked reloc]
+    cBergAIObject(sInitCObject &init);   // 0x00453480 (PS2 __ct__13cBergAIObjectFR12sInitCObject)
     int  GetObjectSize();          // 0x004534d0 (PS2 cBergAIObject::GetObjectSize) -- return 0x2e8
     void StartSequenceInitiated(); // 0x00453620 (PS2 0x35e100)  arm start-sequence timers @+0x2a8=0.8f, +0x2e4=2.0f
     void CheckpointTest(float dt); // 0x00454990 (PS2 CheckpointTest__13cBergAIObjectFf)

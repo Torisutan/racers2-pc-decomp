@@ -74,10 +74,16 @@ struct sAITargetSlot {
 // object (cAISupervisor::RegisterObject stores `this` there); +0x68/+0x6c are the (section, node) pair
 // handed to cAISupervisor::FindWhereIAm / FindNextPoint / IsPointInFront. Names [inferred].
 struct cAISupervisor;
-struct cAIObject : cObject {
+// __declspec(novtable) (17.12.2026, ai-base-ctor-inline / carai-novtable-bases): the PC exe holds vtables only
+// for the four leaf AI classes (Berg 0x00531f30, Bonus 0x00531fd4, Car 0x00532180, Mech 0x0053226c) and none
+// for cAIObject or cLegoAIObject, while PS2 has __vt__9cAIObject / __vt__13cLegoAIObject. The PC ctors
+// (0x00453480/0x00455ca0/0x00459910) call ClearData with no base vptr stored first, and the Car dtor stores
+// only its own vptr, where the PS2 dtor stores all three. The category stays a plain int down the chain,
+// so the eObjType tag is built once in cObject's argument slot (same as the DONE `cObject(9, init, 0)` callers).
+struct __declspec(novtable) cAIObject : cObject {
     // The AI-family bases pass their object category and spawn descriptor through to cObject.
     // This inline constructor is used by cLegoAIObject's base chain; no separate PC body is present.
-    cAIObject(eObjType type, sInitCObject *init);
+    cAIObject(int type, sInitCObject *init);
     cGeneralMobile *m_mobile;                   // +0x58  the mobile this AI drives (GetAIObject's key)
     cControlData    m_control;                  // +0x5c  PAL Mech factory calls ClearData here
     cAISupervisor  *m_supervisor;               // +0x60
@@ -103,7 +109,7 @@ struct cAIObject : cObject {
 
 // PS2 inlines this into every factory (cRegisterCarAIObject::MakeGameObj 0x281500): cObject ctor, the
 // cAIObject vptr, then ClearData on the controller block, before the derived vptrs.
-inline cAIObject::cAIObject(eObjType type, sInitCObject *init)
+inline cAIObject::cAIObject(int type, sInitCObject *init)
     : cObject(type, init, 0)
 {
     m_control.ClearData();

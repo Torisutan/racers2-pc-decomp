@@ -26,8 +26,9 @@ struct cLegoWeapon;   // opaque here; DoWeaponUsage takes the weapon handle
 // The two PC bodies under this class's name are header-inline COMDATs on MSVC: 0x004534b0 landed in the
 // Berg AI.cpp cluster, 0x00455d10 in the Car AI.cpp one (PS2 order matches cCarAIObject::HasAIReachedTarget
 // there) -- labels kept as recorded; TODO re-attribute by address.
-struct cLegoAIObject : cAIObject {
-    cLegoAIObject(eObjType type, sInitCObject *init) : cAIObject(type, init) {}
+// novtable + int category: see cAIObject (AISystem.h) for the PC evidence.
+struct __declspec(novtable) cLegoAIObject : cAIObject {
+    cLegoAIObject(int type, sInitCObject *init) : cAIObject(type, init) {}
     int        m_i1f8;              // +0x1f8
     Vector     m_spawnPos;          // +0x1fc  IAmStuckHelpMe: node position raised 2.0 in Y
     Quaternion m_spawnOri;          // +0x208  IAmStuckHelpMe: line-of-sight orientation
