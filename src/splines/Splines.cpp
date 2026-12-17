@@ -453,3 +453,61 @@ void cSpline::MakeModel(cModel *pModel)
 }
 
 #undef SPL_G0
+
+// cSpline::GetPoint(Vector&, int, float) const  (OG 0x004d0f60, 0x25f; PS2 GetPoint__7cSplineCFR6Vectorif
+// 0x0021a480) -- the point at parameter t of `section`: a straight lerp for a linear section, else the
+// cubic blend of the four control points prev/section/next/next2 with weights from the basis matrix.
+void cSpline::GetPoint(Vector &out, int section, float t) const
+{
+    int next = section + 1;
+    if (next >= m_numSections) {
+        if (m_closed)
+            next = 0;
+        else
+            next = m_numSections - 1;
+    }
+    if (m_sections[section].m_flags & 1) {
+        out = m_sections[next].a;
+        out -= m_sections[section].a;
+        out *= t;
+        out += m_sections[section].a;
+    } else {
+        int prev;
+        if (section > 0)
+            prev = section - 1;
+        else if (m_closed)
+            prev = m_numSections - 1;
+        else
+            prev = 0;
+        int next2 = next + 1;
+        if (next2 >= m_numSections) {
+            if (m_closed)
+                next2 = 0;
+            else
+                next2 = m_numSections - 1;
+        }
+        float w0 = m_cubic->m_basis[0][0];
+        float w1 = m_cubic->m_basis[1][0];
+        float w2 = m_cubic->m_basis[2][0];
+        float w3 = m_cubic->m_basis[3][0];
+        if (t != 0.0f) {
+            float t2 = t * t;
+            float t3 = t2 * t;
+            w0 += m_cubic->m_basis[0][1] * t + m_cubic->m_basis[0][2] * t2 + m_cubic->m_basis[0][3] * t3;
+            w1 += m_cubic->m_basis[1][1] * t + m_cubic->m_basis[1][2] * t2 + m_cubic->m_basis[1][3] * t3;
+            w2 += m_cubic->m_basis[2][1] * t + m_cubic->m_basis[2][2] * t2 + m_cubic->m_basis[2][3] * t3;
+            w3 += m_cubic->m_basis[3][1] * t + m_cubic->m_basis[3][2] * t2 + m_cubic->m_basis[3][3] * t3;
+        }
+        out = m_sections[prev].a;
+        out *= w0;
+        out.x += w1 * m_sections[section].a.x;
+        out.y += w1 * m_sections[section].a.y;
+        out.z += w1 * m_sections[section].a.z;
+        out.x += w2 * m_sections[next].a.x;
+        out.y += w2 * m_sections[next].a.y;
+        out.z += w2 * m_sections[next].a.z;
+        out.x += w3 * m_sections[next2].a.x;
+        out.y += w3 * m_sections[next2].a.y;
+        out.z += w3 * m_sections[next2].a.z;
+    }
+}

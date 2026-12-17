@@ -37,7 +37,7 @@ struct cSplSection {
     Vector a;          // +0x00
     Vector b;          // +0x0c
     float  m_length;   // +0x18  cached section arc length (ReCalculateSplineLength sums it)
-    char   pad1c[4];   // +0x1c
+    int    m_flags;    // +0x1c  bit 0: the section is a straight line (GetPoint lerps a->next a) [inferred]
 };
 typedef char _chk_cSplSection_size[(sizeof(cSplSection) == 0x20) ? 1 : -1];
 

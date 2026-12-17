@@ -6767,6 +6767,7 @@
 [5049456, "src/splines/Splines.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:04:36", null]
 [5049456, "src/splines/Splines.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:25:22", null]
 [5050000, "src/splines/Splines.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-16T19:23:46", null]
+[5050208, "src/splines/Splines.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 76.2, null, "REQUEUE", "match_function_2", "2026-12-17T14:59:58", "cubic branch regalloc: OG spills section<<5 to [esp+18h] and keeps next2 in edi; ours keeps esi, spills next2. Linear branch matches. decl-order/ternary/if-shape variants no change"]
 [5051872, "src/splines/Splines.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/splines/Splines.cpp:110 cCubicSpline", "2026-11-27T09:05:49", null]
 [5051872, "src/splines/Splines.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T22:40:47", null]
 [5052368, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/splines/Splines.cpp:133 char *e = (char *)this + 4;"]
