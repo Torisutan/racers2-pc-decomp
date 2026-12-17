@@ -211,7 +211,8 @@ struct sOverlayProps {
             sPoint         far_corner;     // +0x08 position + glyph size [PROVEN far corner] -- NOT the position (see include/Fonts.h correction)
             sPoint         at10;           // +0x10 FCOMP partners of +0x00/+0x04 [floats PROVEN 0x004df2cd/0x004df344; semantics UNPROVEN, so position-named]
             sPoint         at18;           // +0x18 FCOMP partners of +0x08/+0x0c [floats PROVEN 0x004df351/0x004df35e; semantics UNPROVEN, so position-named]
-            float          pad_20_24[2];   // +0x20 PADDING - UNPROVEN GAP: no row reads it. Sole claim is the sInitOverlayProps.uv0 arrow (BuilderCommon.h:59)
+            sPoint         tileSize;       // +0x20 [inferred] tile step: cOverlayManager::RenderOverlay 0x004b3540 (PS2 0x0022e2d0) repeats a
+                                           //       flags4c==2 overlay across its rect in steps of this pair. (Was pad_20_24; sInitOverlayProps.uv0 arrow, BuilderCommon.h:59)
             unsigned int   colour28;       // +0x28 COLOUR dword, lands in vertex diffuse [PROVEN: mov [ESI+0x28] 0x004df5fa -> 0x004df645]. Channel ORDER UNPROVEN. Byte views INSIDE it: +0x29/+0x2a never read individually; +0x2b read as `cmp byte [ESI+0x2b],0xff` 0x004df393
             union {
                 cTextureRect textureRect;  // +0x2c  handle and two UV corners
@@ -321,6 +322,7 @@ struct cOverlayManager : cObject {
     void UpdateOverlayLists(const cOverlay *ov, int oldLayer, int newLayer);        // 0x004b33f0
     void UpdateTextStringLists(const cTextString *ts, int oldLayer, int newLayer);  // 0x004b34b0
     void SetNumLayersOnTop(int n);                                     // 0x004b3530
+    void RenderOverlay(int onTop);                                     // 0x004b3540 (PS2 RenderOverlay__15cOverlayManagerFi 0x0022e2d0)
     void RegisterLocalisationManager(cLocalisationStringsManager *m);   // 0x004b3880
     void UnregisterLocalisationManager(cLocalisationStringsManager *m); // 0x004b3890
     void RegisterSpecialCharManager(cSpecialCharManager *m);           // 0x004b38b0

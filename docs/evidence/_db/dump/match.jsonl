@@ -6039,6 +6039,7 @@
 [4928624, "src/overlay/Overlay.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T14:02:38", null]
 [4928688, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/overlay/Overlay.cpp:630 int **head = (int **)((char *)this + 0x248fc);"]
 [4928688, "src/overlay/Overlay.cpp", "pack5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T10:28:19", null]
+[4928832, "src/overlay/Overlay.cpp", "sp5", null, null, 0.8, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T18:25:53", null]
 [4929664, "src/overlay/Overlay.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/overlay/Overlay.cpp:182 cOverlayManager::RegisterLocalisationManager", "2026-11-27T09:05:49", null]
 [4929664, "src/overlay/Overlay.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:54:23", null]
 [4929680, "src/overlay/Overlay.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/overlay/Overlay.cpp:188 cOverlayManager::UnregisterLocalisationManager", "2026-11-27T09:05:49", null]

@@ -13,6 +13,8 @@
 #include "Renderer.h"    // gpRenderer @0x00549dfc (oracle-attested singleton; Render uses its vtable)
 #include "SpecialChars.h"// cSpecialCharManager::SetSpecialCharOverlayInfo 0x004c4fc0 (declared, DONE)
 #include "PoolConstants.h"
+#include "Camera.h"       // gCurrentCamera @0x00679ef0 (RenderOverlay reads its camera type / m_affectsWorld)
+#include "TextureBlends.h"// cTextureBlends (RenderOverlay builds one on the stack)
 extern "C" double sin(double);
 #pragma intrinsic(sin)   // /Oi: a bare `fsin` with no CRT call -- the OG body has zero libc calls
 
@@ -181,6 +183,89 @@ void cOverlayManager::UnregisterLocalisationManager(cLocalisationStringsManager 
 {
     if (locMgr == m)
         locMgr = 0;
+}
+
+// cOverlayManager::RenderOverlay(int)  (OG 0x004b3540, 0x33b bytes; PS2 0x0022e2d0)
+// Draws the layer lists: onTop == 0 renders the layers below the top numLayersOnTop, onTop != 0 only those
+// top layers (nothing when there are none). Overlays and text strings are drawn only for the current
+// camera's type (type 3 = whenever the camera affects the world), only when visible; overlays are culled
+// against their clip window, and a flags4c == 2 overlay is tiled across its rect in tileSize steps.
+// Each list walk is capped (300 overlays / 200 text strings per layer). Pipeline 9..10 brackets the pass
+// with the Z buffer off. eRenderPipeline has no enumerators for 9/10 yet (RenderEnums.h TODO).
+void cOverlayManager::RenderOverlay(int onTop)
+{
+    int last = 15 - numLayersOnTop;
+    int first = 0;
+    if (onTop) {
+        if (numLayersOnTop == 0)
+            return;
+        first = 16 - numLayersOnTop;
+        last = 15;
+    }
+    int camType = gCurrentCamera->_unk1c8;
+    if (camType == -1)
+        return;
+    cTextureBlends blends;
+    blends.Clear();
+    blends.AddBlend(0, 0, 0, 0);
+    gpRenderer->SetRenderPipeline((eRenderPipeline)9);
+    gpRenderer->SetZBuffer(0);
+    for (int layer = first; layer <= last; layer++) {
+        sOverlayNode *node = overlayLayers[layer];
+        int i;
+        for (i = 0; i < 300; i++) {
+            if (node == 0)
+                break;
+            cOverlay *ov = node->item;
+            if (ov->cameraType == 3) {
+                if (!gCurrentCamera->m_affectsWorld)
+                    goto nextOverlay;
+            } else if (ov->cameraType != camType) {
+                goto nextOverlay;
+            }
+            if (!(ov->state & 2))
+                goto nextOverlay;
+            if (ov->farCorner.x < ov->clipMin.x || ov->farCorner.y < ov->clipMin.y ||
+                ov->pos.x > ov->clipMax.x || ov->pos.y > ov->clipMax.y)
+                goto nextOverlay;
+            blends.m_blends[0].m_state.m_texture = (unsigned short)ov->texPage;
+            if (ov->flags4c != 2) {
+                gpRenderer->RenderOverlay(ov->props, blends);
+            } else {
+                sOverlayProps props = ov->props;
+                float endX = props.far_corner.x - props.tileSize.x * 0.5f;
+                float endY = props.far_corner.y - props.tileSize.y * 0.5f;
+                for (float x = ov->pos.x; x < endX; x += props.tileSize.x) {
+                    for (float y = ov->pos.y; y < endY; y += props.tileSize.y) {
+                        props.pos.x = x;
+                        props.pos.y = y;
+                        props.far_corner = sPoint(x + props.tileSize.x, y + props.tileSize.y);
+                        gpRenderer->RenderOverlay(props, blends);
+                    }
+                }
+            }
+        nextOverlay:
+            node = node->next;
+        }
+        sTextStringNode *tnode = textLayers[layer];
+        for (i = 0; i < 200; i++) {
+            if (tnode == 0)
+                break;
+            cTextString *ts = tnode->item;
+            if (ts->scalingEnabled == 3) {
+                if (!gCurrentCamera->m_affectsWorld)
+                    goto nextText;
+            } else if (ts->scalingEnabled != camType) {
+                goto nextText;
+            }
+            if ((ts->stateFlags & 2) && ts->text[0] != 0)
+                ts->Render(blends);
+        nextText:
+            tnode = tnode->next;
+        }
+    }
+    gpRenderer->SetRenderPipeline((eRenderPipeline)10);
+    gpRenderer->SetZBuffer(1);
 }
 
 // cOverlayManager::RegisterSpecialCharManager(cSpecialCharManager*) — OG FUN_004b38b0. Store the special-char

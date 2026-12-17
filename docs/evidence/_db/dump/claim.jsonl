@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Overlay.h", "lead", "task:match-Overlay-1217191932-lead", "2026-12-17T18:19:36", "2026-12-17T21:19:36"]
+["src/overlay/Overlay.cpp", "lead", "task:match-Overlay-1217191932-lead", "2026-12-17T18:19:32", "2026-12-17T21:19:32"]
