@@ -134,7 +134,7 @@ struct cRenderer {
     virtual int UploadCubeTexture(int, int, int, int) = 0;   // slot  59  -> PC 0x004d9dc0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int SetRenderTarget(int) = 0;   // slot  60  -> PC 0x004dfd80 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int RenderOverlay(struct sOverlayProps &, struct cTextureBlends &) = 0;   // slot  61  -> PC 0x004df260 (PS2 cPS2Renderer::RenderOverlay(sOverlayProps&,cTextureBlends&); caller 0x004b4361/74 pushes both)
-    virtual int RenderTerrain(int) = 0;   // slot  62  -> PC 0x004ea690 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RenderTerrain(struct cTerrain2 *terrain) = 0;   // slot  62  -> PC 0x004ea690 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int GetTerrainGeometry(int, int, int, int, int, int) = 0;   // slot  63  -> PC 0x004eb9d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
     virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int) = 0; // slot 64; PAL 0x226850
     virtual int SetFog(int) = 0;   // slot  65  -> PC 0x004dc6e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]

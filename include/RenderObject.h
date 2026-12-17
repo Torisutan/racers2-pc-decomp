@@ -11,12 +11,11 @@ void operator delete(void *p);                        // 0x004a41b0
 #include "Maths.h"   // Vector / Quaternion by value (position, orientation, bbox)
 #include "ActiveLights.h"
 #include "TextureBlends.h" // cTextureBlend forced override at +0xac
+#include "FileName.h"      // sFileName m_modelName @+0x0c (discovery TerrainGeneric.md)
 
 struct cObject;
 struct cModel;
 
-extern float g_fadeNear549c74; // 0x00549c74
-extern float g_fadeFar549c78;  // 0x00549c78
 
 struct cRenderObject {
     // DATA HEAD (named 27.11.2026, cObject spine run). PS2 ctor
@@ -31,10 +30,17 @@ struct cRenderObject {
     // owned, bit1 = shadowable, bit2 = shadow registered, bit3 = sphere clipped), the fade band
     // +0xc4/+0xc8/+0xcc (8192.0f = disabled), and `new cBoundingBox` (0x74) into +0xd0.
     virtual ~cRenderObject();   // slot 0  (0x004a9870: vptr store + ret; no base)
+    // PS2 __ct__13cRenderObjectFP7cObjectRC9sFileNamePC6VectorPC10Quaterniont (0x003076a0) is LR2.MAP multidef =
+    // a header inline; its PC COMDAT copy is 0x004c8e90 (in TerrainGeneric.obj). Body + mem-init order in
+    // docs/ai/discovery/TerrainGeneric.md -- TODO write it in-class (the +0xb4 flags bitfield question is open).
+    cRenderObject(struct cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot, int ownsModel);
+    // Default fade distances (LR2.MAP Render Object.cpp; were g_fadeNear549c74 / g_fadeFar549c78).
+    static float DefaultFadeFront;   // 0x00549c74 (= 150.0f)
+    static float DefaultFadeBack;    // 0x00549c78 (= 200.0f)
     virtual void Render();      // slot 1  0x004a9bd0 (PS2 Render__13cRenderObjectFv 0x0020d340; vtable 0x00530f9c)
     cObject *m_owner;    // +0x04  owning game object (ctor param 1)
     cModel  *m_model;    // +0x08  the rendered model instance
-    char     _pad0c[0x8c - 0x0c];   // +0x0c  (model file name etc.; not read by reconstructed bodies)
+    sFileName m_modelName;          // +0x0c  0x80 B, built by the ctor from its name arg [name inferred]
     Quaternion m_orientation;      // +0x8c
     Vector     m_position;         // +0x9c
     int      m_forcedMaterial;     // +0xa8, -1 disables the material override

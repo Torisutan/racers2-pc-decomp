@@ -12,8 +12,7 @@
 
 // --- profiling / timebar ---------------------------------------------------------------------------
 #include "String24.h"   // 24-byte fixed name buffer (spine value type; char* ctor FUN_004a2130)
-extern void *TimeBar_Start(const String24 &tag);              // FUN_004e71c0
-extern void  TimeBar_Stop(void *handle);                      // FUN_004e77f0
+#include "TimerBars.h"   // TimeBar_Start 0x004e71c0 / TimeBar_Stop 0x004e77f0 (PS2-attested signatures)
 extern void  FPUSetLowPrecisionMode();                        // FUN_004e7b10
 
 // --- master object list ----------------------------------------------------------------------------
@@ -47,7 +46,7 @@ extern void StoreNetworkState(void *list);   // FUN_004e7ae0 (arg &g_frameCounte
 // loop, then sound + pause + render, and clear the frame-start flag.
 void AppMainLoop()
 {
-    void *hTotal = TimeBar_Start(String24("Total Time"));
+    sTimeBarHandle *hTotal = TimeBar_Start(String24("Total Time"));
     if (cApplication::GetApp()->DoNotProcessAppMainLoop())
         return;
 
@@ -64,7 +63,7 @@ afterEditor:;
 
     unsigned int frameDelta;
     while (s_loopTimer.UpdateNewFrame(frameDelta)) {
-        void *hMove = TimeBar_Start(String24("Move All Time"));
+        sTimeBarHandle *hMove = TimeBar_Start(String24("Move All Time"));
         delta = cAtomPhysics::PhysicsDeltaTime;
         StoreNetworkState(&g_frameCounter);
         if (cObjectList::PhysicalAndCollidablesValid != 1)
@@ -73,7 +72,7 @@ afterEditor:;
         list->MoveAllObjects(delta);
         TimeBar_Stop(hMove);
 
-        void *hUpdate = TimeBar_Start(String24("Update All Time"));
+        sTimeBarHandle *hUpdate = TimeBar_Start(String24("Update All Time"));
         list->BroadcastFrameNotify(delta);
         if (cApplication::GetApp()->IsEditor())
             list->PrepareFrameObjects();
@@ -81,7 +80,7 @@ afterEditor:;
         TimeBar_Stop(hUpdate);
     }
 
-    void *hSound = TimeBar_Start(String24("Update Sound Time"));
+    sTimeBarHandle *hSound = TimeBar_Start(String24("Update Sound Time"));
     cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(g_frameCounter);
     TimeBar_Stop(hSound);
 

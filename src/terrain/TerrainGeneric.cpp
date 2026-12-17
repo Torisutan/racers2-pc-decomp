@@ -34,6 +34,24 @@ int FileExists(const char *name);                                        // FUN_
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 #include "TerrainGeneric.h"
 
+// cRenderTerrain -- the terrain's render object (discovery docs/ai/discovery/TerrainGeneric.md). All its
+// symbols are LR2.MAP multidef under cTerrain2::InitialiseObject and no other compiland names it, so it is a
+// class of this TU with in-class bodies [placement inferred: Terrain2.h is equally possible]. 0xe8 B:
+// cTerrain2::InitialiseObject does new(0xe8) + the inline ctor, stores it in cObject::m_renderObject (+0x48).
+// Vtable 0x005367f0 = PS2 0x0039ede0 (sib #39900), 2 slots; slot 0 ICF-folds onto ??_GcRenderObject, so no
+// user-declared dtor.
+#include "RenderObject.h"
+#include "TimerBars.h"     // TimeBar_Start / TimeBar_Stop (Render)
+struct cRenderTerrain : cRenderObject {
+    cTerrain2 *m_terrain;   // +0xe4 [name inferred]
+    // TODO (matcher): the inline ctor `: cRenderObject(terrain, sFileName(""), &Vector(0,0,0), &Quaternion(0,0,0,1), 0),
+    // m_terrain(terrain)` lands with cRenderObject's in-class ctor; see the packet's Class model.
+    // slot 1, 0x004c8f90 (PS2 0x0030c340; multidef = in-class): h = TimeBar_Start(String24(<m_terrain name>));
+    // gpRenderer->RenderTerrain(m_terrain); TimeBar_Stop(h);
+    void Render();
+};
+typedef char _chk_cRenderTerrain_size[(sizeof(cRenderTerrain) == 0xe8) ? 1 : -1];
+
 // cRegisterTerrain2 — object-registry factory for cTerrain2 (PS2 cRegisterTerrain2, Terrain Generic.cpp).
 // The cClassRegistration base was added 2026-09-02 so the file-scope initialiser 0x004c8190 could be
 // emitted; MakeGameObj below never reads `this` (it is ::operator new + placement new), so the added base

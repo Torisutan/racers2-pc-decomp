@@ -167,8 +167,8 @@ void cRenderObject::SetShadowable(int a, const char *b, int c)
 
 // The distance-fade band, as two separate named globals (distinct addresses -- never aliased even though
 // both are plain floats). Their declarations live in RenderObject.h; the pooled 1.0f is in PoolConstants.h.
-float g_fadeNear549c74 = 150.0f;   // 0x00549c74  (= 150.0f)
-float g_fadeFar549c78 = 200.0f;    // 0x00549c78  (= 200.0f)
+float cRenderObject::DefaultFadeFront = 150.0f;   // 0x00549c74  (= 150.0f; LR2.MAP)
+float cRenderObject::DefaultFadeBack = 200.0f;    // 0x00549c78  (= 200.0f; LR2.MAP)
 
 // cRenderObject::SetFading(int)  (OG 0x004aa360, 0x57) -- arm or disable distance fading. Fade mode 1 loads
 // the real band (near 150, far 200) and precomputes the reciprocal of its width at +0xc4; anything else
@@ -186,9 +186,9 @@ float g_fadeFar549c78 = 200.0f;    // 0x00549c78  (= 200.0f)
 void cRenderObject::SetFading(int fade)
 {
     if (fade == 1) {
-        m_fadeFar = g_fadeFar549c78;
-        m_fadeNear = g_fadeNear549c74;
-        m_fadeScale = g_one52f2d0 / (g_fadeFar549c78 - g_fadeNear549c74);
+        m_fadeFar = DefaultFadeBack;
+        m_fadeNear = DefaultFadeFront;
+        m_fadeScale = g_one52f2d0 / (DefaultFadeBack - DefaultFadeFront);
     } else {
         m_fadeScale = 0.0f;
         m_fadeNear = 8192.0f;
@@ -225,8 +225,8 @@ void cRenderObject::SetForcedTexture(cTextureBlend &texture)
 void cRenderObject::ChangeDetailLevel(int level)
 {
     if (level < 8)
-        g_fadeNear549c74 = (float)(level * 14 + 38);
+        cRenderObject::DefaultFadeFront = (float)(level * 14 + 38);
     else
-        g_fadeNear549c74 = (float)(level * 300 - 2250);
-    g_fadeFar549c78 = g_fadeNear549c74 + 50.0f;
+        cRenderObject::DefaultFadeFront = (float)(level * 300 - 2250);
+    cRenderObject::DefaultFadeBack = cRenderObject::DefaultFadeFront + 50.0f;
 }
