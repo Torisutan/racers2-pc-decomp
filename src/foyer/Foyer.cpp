@@ -13,6 +13,10 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+
+// The registration object (PS2 .bss RegisterFoyerStartPos 0x004282c0, sib #39906): its ctor is the dynamic
+// initializer 0x0043a1e0 (jmp thunk 0x0043a1d0), the first code of foyer.obj. Discovery Foyer.md.
+cRegisterFoyerStartPos RegisterFoyerStartPos;   // 0x0056cb90
 #include "foyer.h"
 
 

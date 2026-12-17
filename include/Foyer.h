@@ -60,11 +60,35 @@ struct cFoyerHotSpot : cPositionalObj {
     int   m_type;          // +0x68  slot in cFoyerManager::m_hotSpots[]
 };
 
-// cFoyerStartPos — a foyer start-position marker. GetObjectSize == 0x78 (src/foyer/FoyerCtor.cpp)
-// == cDirectionalObj (0x74) + its slot index @+0x74 (Register/UnregisterStartPos bounds it to [0,13)).
-// Base inferred from the sizes. TODO: PS2 RTTI/vtable confirmation.
+// cFoyerStartPos — a foyer start-position marker, 0x78. Chain ATTESTED (discovery docs/ai/discovery/Foyer.md):
+// MakeGameObj stores the cPositionalObj (0x0052f848), cDirectionalObj (0x00530e00) and cFoyerStartPos (0x00530dac)
+// vtables in turn, and the PS2 dtor unwinds cFoyerStartPos -> cDirectionalObj -> cPositionalObj -> cObject.
+// No PS2 ctor symbol exists = inline header ctor. Record/field names [inferred].
+// NB: src/foyer/FoyerCtor.cpp still re-defines this type as `: cObject` (journal foyer-ctor-merge).
+struct sInitFoyerStartPos : sInitDirectionalObj {
+    int slot;                                       // +0x50 -> m_slot
+};
 struct cFoyerStartPos : cDirectionalObj {
-    int   m_slot;          // +0x74  slot in cFoyerManager::m_startPos[]
+    int   m_slot;          // +0x74  slot in cFoyerManager::m_startPos[] (Register/UnregisterStartPos, [0,13))
+    cFoyerStartPos(sInitFoyerStartPos *init) : cDirectionalObj(init), m_slot(init->slot) {}
+    virtual int  GetObjectSize() { return 0x78; }   // 0x0043a2a0 -- MAP multidef => in-class
+    virtual void InitialiseObject();                // 0x0043a2b0 (MAP global; body in foyer.cpp)
+    virtual void ShutDownObject();                  // 0x0043a2d0 (MAP global; body in foyer.cpp)
+};
+
+// cRegisterFoyerStartPos — the object-registry factory (file-scope RegisterFoyerStartPos 0x0056cb90, defined in
+// Foyer.cpp; ctor inlined into the dynamic initializer 0x0043a1e0). MakeGameObj is MAP multidef = in-class; same
+// byte-identical shape as RaceStart.cpp's factories.
+#include "ClassRegistration.h"
+struct cRegisterFoyerStartPos : cClassRegistration {
+    cRegisterFoyerStartPos() : cClassRegistration((char *)"cFoyerStartPos") {}
+    void *MakeGameObj(int version, void *initData)  // 0x0043a200 (PS2 0x00296200)
+    {
+        sInitFoyerStartPos *init = (sInitFoyerStartPos *)initData;
+        if ((init->ctl & 4) != 4)
+            init->ctl |= 4;
+        return new cFoyerStartPos(init);
+    }
 };
 
 // The screen fader is gTheGameManager.m_secondaryFxMgr->m_effect (cSecondaryEffectsManager +0x58 ->
