@@ -1456,3 +1456,35 @@ atM:
     }
     return 1;
 }
+
+// cCarAIObject::StartSequenceInitiated()  (OG 0x00456010, 0xdc; PS2 0x0027c9a0; slot 23) -- the start lights
+// have begun: arm the AI's start delay. A skilled AI (a random draw under m_skill) gets the doubled base delay
+// jittered by a random +-0.25; otherwise base + 0.25. The rage limit resets to 10.
+void cCarAIObject::StartSequenceInitiated()
+{
+    float base = g_startDelay532054 * 2.0f;
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    float value;
+    if (random->m_randomEnabled == 0) {
+        value = g_zero52f2f0;
+    } else {
+        unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
+        random->a0.m_state = state;
+        union { unsigned int bits; float value; } result;
+        result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
+        value = result.value - g_one52f2d0;
+    }
+    if (value < m_skill) {
+        random = cRandomWrapper::GetRandomWrapper();
+        float jitter;
+        if (random->m_randomEnabled == 0) {
+            jitter = g_neg1_52f2d4;
+        } else {
+            jitter = random->a0.GetScaledRand(2.0f) - g_one52f2d0;
+        }
+        m_stateTimer = g_startJitter532058 * jitter + base;
+    } else {
+        m_stateTimer = g_startJitter532058 + base;
+    }
+    m_rageLimit = g_startRageLimit53208c;
+}

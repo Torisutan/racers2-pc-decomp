@@ -11,6 +11,10 @@
 // The minimum forward dot-product a pickup must have before the AI will divert to collect it.
 // PS2 attests the symbol as PickupMaxDotP; it lives in .data, so it is a TUNABLE.
 extern float PickupMaxDotP;      // 0x0056f7dc
+// The start-sequence timing constants (Car AI.cpp .rdata; read by StartSequenceInitiated). Names [inferred].
+extern float g_startDelay532054;        // 0x00532054  (= 0.8f) doubled into the base delay
+extern float g_startJitter532058;       // 0x00532058  (= 0.25f) random +-jitter on it
+extern float g_startRageLimit53208c;    // 0x0053208c  (= 10.0f) -> m_rageLimit
 #include "Maths.h"      // Vector / Quaternion members
 #include "AISystem.h"   // cAIObject base (canonical; do NOT re-declare it here)
 struct cLegoWeapon;   // opaque here; DoWeaponUsage takes the weapon handle
@@ -125,6 +129,7 @@ struct cCarAIObject : cLegoAIObject {
     void UseSlizer(int use);          // 0x00458e60
     void UseShockwave(int use);       // 0x00459160
     void SwitchingToAIControl();      // 0x00458cf0 (PS2 0x280500)
+    void StartSequenceInitiated();    // 0x00456010 (PS2 0x0027c9a0; slot 23 override)
     void MrHatesHatesYouAll();        // 0x00459460 (PS2 0x280f30)
     void UseStealth(int use);         // 0x00459040 (PS2 0x2809f0)
     void UseBloodhound(int use);      // 0x00458fc0 (PS2 0x280940)  set weapon bit @+0x5d |= 8, timer @+0x2e4 = 0.1f
