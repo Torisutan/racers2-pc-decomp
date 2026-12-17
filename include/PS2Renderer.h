@@ -134,7 +134,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetTransparencyOverride(int);   // slot  51  -> PC 0x004df230
     virtual int RemoveTransparencyOverride();   // slot  52  -> PC 0x004df250
     virtual int CreateTexture(int, int, int, int, int, int, int);   // slot  53  -> PC 0x004d9f20
-    virtual int CreateMipMaps(int, int, int);   // slot  54  -> PC 0x004da5e0
+    virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &);   // slot  54  -> PC 0x004da5e0
     virtual int CreateNormalMap(int, int);   // slot  55  -> PC 0x004db650
     virtual int UploadTexture(int, int, int, int);   // slot  56  -> PC 0x004d9cb0
     virtual int RemoveTexture(int);   // slot  57  -> PC 0x004da1e0
@@ -149,7 +149,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetFogColour(int);   // slot  66  -> PC 0x004dc740
     virtual int SetFogRange(int, int);   // slot  67  -> PC 0x004dc790
     virtual int GetAdditionalVertexFlags(int);   // slot  68  -> PC 0x004aeb50
-    virtual int GetTexture(int);   // slot  69  -> PC 0x004ac040
+    virtual struct cTexture *GetTexture(int);   // slot  69  -> PC 0x004ac040
     virtual int CreateAVIVideoFile(int, int);   // slot  70  -> PC 0x004ea460
     virtual int SetupTextureRedirection(int, int);   // slot  71  -> PC 0x004db900
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier); // slot 72 -> PC 0x004dfd10; PAL 0x227700
@@ -208,7 +208,7 @@ struct cPS2Renderer : cRenderer {
     void CommitLight(int id, const Vector *pos, const Vector *dir, float range);  // 0x004bf7c0
 
     // DX8 data from Rendering.cpp; field roles remain inferred where noted.
-    char              _pad0b[0x57c - 0x4e0];      // +0x4e0
+    char              _pad0b[0x57c - 0x4fc];      // +0x4fc (cRenderer now ends at +0x4fc: env-map tail)
     D3DMATRIX         activeWorld;                 // +0x57c  matrix handed to SetTransform(WORLD) (slot 13)
     char              _pad0c[0x5fc - 0x5bc];      // +0x5bc
     D3DMATRIX         projection;                  // +0x5fc  [inferred] handed to SetTransform(PROJECTION), slot 10

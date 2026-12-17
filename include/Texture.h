@@ -54,6 +54,7 @@ struct cTexture : cBaseTexture {
     };
     // True when `name`/`hash`/`type` all match this in-use texture. __thiscall.
     int IsTextureTheSame(const char *name, unsigned int hash, int type);   // 0x004bffd0
+    int LoadMIPFile(const char *name, struct cTGABitmap &bitmap);           // 0x004bfa60 (PS2 LoadMIPFile__8cTextureFPCcR10cTGABitmap)
     int IsAnimated();                                  // 0x00403910  base: return 0 (vtable slot 4)
     int Initialise(const char *name) { return 1; }      // PAL 0x00210b20
     int Load();                                       // PC 0x004bfd70

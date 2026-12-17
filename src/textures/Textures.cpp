@@ -5,6 +5,13 @@
 #include "FloatToInt.h"
 #include "Textures.h"
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS
+#include "Models.h"          // cModelResources (SetDefaultEnvironmentMap)
+#include "TGAReader.h"       // cTGABitmap::LoadFile / ReleaseBitmap (LoadMIPFile)
+#include "FMemcpy.h"         // fmemcpy (owner-approved inline-asm copy)
+#include <string.h>
+
+// LR2.MAP: MIPExtention (.rodata, Textures.cpp), spelled as attested.
+static const char MIPExtention[] = ".MIP";   // 0x005363c0
 
 // strcmp / strcpy inlined as MSVC intrinsics (unrolled compare / strlen + rep movs, as the OG does).
 extern "C" int strcmp(const char *a, const char *b);
@@ -34,6 +41,26 @@ void cMaterialProps::SetAnimName(char *name)
 int cTexture::UsesDefaultSkyBox()
 {
     return (m_texFlagsLo >> 1) & 1;
+}
+
+// cTexture::LoadMIPFile(const char*, cTGABitmap&)  (OG 0x004bfa60, 0xe4 bytes; PS2 twin)
+// PS2 shape: build "<name minus its 4-char extension>.MIP"; load it if present. Otherwise load the source
+// TGA, have the renderer build the MIP file from it, drop the bitmap and load the fresh MIP file.
+int cTexture::LoadMIPFile(const char *name, cTGABitmap &bitmap)
+{
+    char mipName[132];
+    int len = strlen(name);
+    fmemcpy(mipName, name, len + 1);
+    strcpy(&mipName[len - 4], MIPExtention);
+    if (!bitmap.LoadFile(mipName, 0)) {
+        if (!bitmap.LoadFile(name, 0))
+            return 0;
+        gpRenderer->CreateMipMaps(name, MIPExtention, bitmap);
+        bitmap.ReleaseBitmap();
+        if (!bitmap.LoadFile(mipName, 0))
+            return 0;
+    }
+    return 1;
 }
 
 // cTexture::Initialise(name, type, flag)  (OG 0x004bfce0, 0x8d bytes)
@@ -287,6 +314,41 @@ void cRenderer::SetDelayedTextureLoading(int flag)
     }
 }
 
+// cRenderer::SetDefaultEnvironmentMap(const cModelResources&, int)  (OG 0x004c1540, 0xee; PS2 twin)
+// PS2 shape: for each cube face suffix (pSuffixes, a function-local static), scan the model's textures for
+// a name whose 4 chars before the 3-char extension match it; keep the first hit. A missing face clears
+// the "env map present" flag and gives up; all six found stores the argument and sets the flag.
+void cRenderer::SetDefaultEnvironmentMap(const cModelResources &res, int flag)
+{
+    static char *pSuffixes[6] = { "_FR.", "_BK.", "_UP.", "_DN.", "_LF.", "_RT." };   // 0x0054a524
+    for (int i = 0; i < 6; i++) {
+        int j = 0;
+        while (j < res.m_numTextures) {
+            cTexture *tex = GetTexture(res.GetTexture(j));
+            if (tex != 0) {
+                int len = strlen(tex->m_name);
+                if (len > 7) {
+                    int k;
+                    for (k = 0; k < 4; k++)
+                        if (tex->m_name[len - 7 + k] != pSuffixes[i][k])
+                            break;
+                    if (k == 4) {
+                        m_envMapTextures[i] = res.GetTexture(j);
+                        break;
+                    }
+                }
+            }
+            j++;
+        }
+        if (j == res.m_numTextures) {
+            field_4dc = 0;
+            return;
+        }
+    }
+    m_envMapFlag = flag;
+    field_4dc = 1;
+}
+
 // cRenderer::LoadTexture(int idx)  (OG 0x004c0ec0) — bump the refcount of the (idx, maptype=1)
 // texture-bind handle, if the index is valid and a live bind exists. Twin of PS2 LoadTexture__9cRendererFi
 // @SLES 0x20faf0. Compiled __stdcall (no `this` used): resolves the handle via GetTextureBind_ii
@@ -304,6 +366,59 @@ void __stdcall LoadTexture_i(int idx)
     }
 }
 } // extern "C"
+
+// cRenderer::UnloadTexture(int, int)  (OG 0x004c0ee0, 0x16b; PS2 UnloadTexture__9cRendererFii)
+// PS2 shape: drop one reference of the (idx, maptype) bind. At zero a loaded texture leaves the animated
+// list, the default environment map (which is then no longer complete) and the name-hash table, and is
+// removed; then the bind is swap-removed with the last one, whose animated-list entry follows it.
+void cRenderer::UnloadTexture(int idx, int maptype)
+{
+    if (idx == -1)
+        return;
+    sTextureBind *bind = GetTextureBind(idx, maptype);
+    if (bind == 0)
+        return;
+    if (--bind->refcount != 0)
+        return;
+    cBaseTexture *tex = bind->tex;
+    if (tex->m_inUse) {
+        if (tex->IsAnimated()) {
+            for (int i = 0; i < releaseCount; i++) {
+                if (releaseList[i] == bind) {
+                    releaseCount--;
+                    releaseList[i] = releaseList[releaseCount];
+                    break;
+                }
+            }
+        }
+        if (field_4dc == 1) {
+            for (int i = 0; i < 6; i++) {
+                if (m_envMapTextures[i] == tex->field4) {
+                    field_4dc = 0;
+                    break;
+                }
+            }
+        }
+        if (m_textureHash[tex->m_hash] == tex)
+            m_textureHash[tex->m_hash] = 0;
+        tex->Remove();
+        bind = GetTextureBind(idx, maptype);
+        bind->tex->m_inUse = 0;
+    }
+    sTextureBind *last = &binds[bindCount - 1];
+    if (bind < last) {
+        *bind = *last;
+        if (last->tex->IsAnimated()) {
+            for (int i = 0; i < releaseCount; i++) {
+                if (releaseList[i] == last) {
+                    releaseList[i] = bind;
+                    break;
+                }
+            }
+        }
+    }
+    bindCount--;
+}
 
 // PC 0x4c0510; LR2.MAP Allocate(const cMaterialProps&,int).
 // PC and PAL LoadMaterial copy four RGBA groups, then the three scalar words.

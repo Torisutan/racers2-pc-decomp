@@ -126,7 +126,7 @@ struct cRenderer {
     virtual int SetTransparencyOverride(int) = 0;   // slot  51  -> PC 0x004df230 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int RemoveTransparencyOverride() = 0;   // slot  52  -> PC 0x004df250
     virtual int CreateTexture(int, int, int, int, int, int, int) = 0;   // slot  53  -> PC 0x004d9f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (7) is measured]
-    virtual int CreateMipMaps(int, int, int) = 0;   // slot  54  -> PC 0x004da5e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
+    virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &) = 0;   // slot  54  -> PC 0x004da5e0 [types: PS2 CreateMipMaps__12cPS2RendererFPCcPCcR10cTGABitmap; PC caller cTexture::LoadMIPFile pushes (name, ".MIP", bitmap)]
     virtual int CreateNormalMap(int, int) = 0;   // slot  55  -> PC 0x004db650 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int UploadTexture(int, int, int, int) = 0;   // slot  56  -> PC 0x004d9cb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int RemoveTexture(int) = 0;   // slot  57  -> PC 0x004da1e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
@@ -141,7 +141,7 @@ struct cRenderer {
     virtual int SetFogColour(int) = 0;   // slot  66  -> PC 0x004dc740 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetFogRange(int, int) = 0;   // slot  67  -> PC 0x004dc790 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int GetAdditionalVertexFlags(int) = 0;   // slot  68  -> PC 0x004aeb50 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int GetTexture(int) = 0;   // slot  69  -> PC 0x004ac040 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual struct cTexture *GetTexture(int) = 0;   // slot  69 (returns the texture record: SetDefaultEnvironmentMap strlen()s its name at +8)  -> PC 0x004ac040 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int CreateAVIVideoFile(int, int) = 0;   // slot  70  -> PC 0x004ea460 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int SetupTextureRedirection(int, int) = 0;   // slot  71  -> PC 0x004db900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier) = 0; // slot 72 -> PC 0x004dfd10; PAL 0x227700
@@ -203,7 +203,8 @@ struct cRenderer {
     sMatAnimEntry  *animators;             // +0xa8   registered material animators (stride 0xc)
     int             animatorCount;         // +0xac
     int             delayedFlag;           // +0xb0   delayed-texture-loading enabled
-    unsigned int    field_b4[0x100];       // +0xb4  256 dwords cleared by InitialiseGeneric
+    struct cTexture *m_textureHash[0x100]; // +0xb4  textures by name hash (cBaseTexture::m_hash): cleared by InitialiseGeneric,
+                                           // filled by CreateTGATexture, emptied by UnloadTexture (PS2 +0xb0). [name inferred]
     // Projected-shadow resources (Initialise/ShutdownProjectedShadows, Renderer.cpp). Names [inferred]:
     // PS2 twin uses the same four slots 4 bytes lower (+0x4b0 group, +0x4b4 LoadMaterial result,
     // +0x4b8 LoadTexture result, +0x4bc refcount bumped on every Initialise, dropped by Shutdown).
@@ -220,10 +221,16 @@ struct cRenderer {
     int             m_detailLevel;         // +0x4d0
     int             field_4d4;             // +0x4d4  initialized by InitialiseGeneric
     int             field_4d8;             // +0x4d8  initialized by InitialiseGeneric
-    int             field_4dc;             // +0x4dc  initialized by InitialiseGeneric
+    int             field_4dc;             // +0x4dc  initialized by InitialiseGeneric; SetDefaultEnvironmentMap sets it 1 when all six cube faces were found, else 0
+    // +0x4e0..+0x4f8 (Textures.cpp): the default environment cube map. SetDefaultEnvironmentMap 0x004c1540 stores one
+    // texture id per face suffix (_FR/_BK/_UP/_DN/_LF/_RT) and its int argument; PS2 twin 0x4dc/0x4f4 (vptr last there).
+    // The class ends here: cPS2Renderer's first member is at +0x4fc.  [names inferred]
+    int             m_envMapTextures[6];   // +0x4e0
+    int             m_envMapFlag;          // +0x4f8
 
     // --- Textures.cpp (texture/material manager) ---
     void UpdateResources();                              // 0x004c0910 (PS2 0x0020f0e0)
+    void SetDefaultEnvironmentMap(const struct cModelResources &res, int flag);   // 0x004c1540 (PS2 SetDefaultEnvironmentMap__9cRendererFRC15cModelResourcesi)
 // Find-or-claim an animated-texture slot in the 32 x 0x194 table @+0x94.
 struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);  // 0x004c09a0 (PS2 0x0020f1f0)
     void RegisterMaterialAnimator(unsigned char *name, cMaterialAnimator fn); // 0x004c10d0 (PS2 0x0020ff40)
@@ -248,7 +255,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     // signature is (const cMaterialProps&, int); the declared pointer spelling is left as-is --
     // a separate param-type question, and both call sites pass a pointer.
     int   LoadMaterial(struct cMaterialProps *props, int flag);            // 0x004c0770
-    void  UnloadTexture(int handle, int b);              // 0x004c0ee0 (a.k.a. FreeTexture)
+    void  UnloadTexture(int idx, int maptype);           // 0x004c0ee0 (PS2 UnloadTexture__9cRendererFii)
     void  UnloadMaterial(int mat);                         // 0x004c1050
     void  SetDelayedTextureLoading(int flag);            // 0x004c14f0
 

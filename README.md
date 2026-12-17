@@ -27,10 +27,10 @@ Byte-identical: **61.9 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,465 (61.9 %) | 296,675 (28.1 %) |
+| Byte-identical with the original | 4,467 (61.9 %) | 297,266 (28.1 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 592 | 304,094 |
-| Not yet written | 2,068 | 434,172 |
+| Written, not yet byte-identical | 593 | 304,332 |
+| Not yet written | 2,065 | 433,343 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -268,7 +268,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrainocclusion/TerrainOclusion.cpp` | 8/25 | 12.2 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 44/47 | 41.8 % |
-| `src/textures/Textures.cpp` | 28/31 | 58.4 % |
+| `src/textures/Textures.cpp` | 30/34 | 60.6 % |
 | `src/tgareader/TGAReader.cpp` | 4/5 | 70.9 % |
 | `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |
 | `src/timing/Timing.cpp` | 9/12 | 69.6 % |

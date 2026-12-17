@@ -206,7 +206,7 @@ int cRenderer::InitialiseGeneric()
 
     delayedFlag = 0;
     field_4dc = 0;
-    unsigned int *clear = field_b4;
+    cTexture **clear = m_textureHash;
     int count = 0x100;
     do {
         *clear = 0;
