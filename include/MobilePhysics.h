@@ -439,7 +439,8 @@ struct cMobilePhysics {
     float                  m_f58;          // +0x58  copied from init+0x24 by the ctor
     Vector                 m_oldPos;       // +0x5c  StoreOldPQ / GetOldPQ
     Quaternion             m_oldQuat;      // +0x68  StoreOldPQ / GetOldPQ
-    void                  *m_initData;     // +0x78  the init descriptor (ctor arg 2; Init re-reads pos/quat)
+    const sInitMobilePhysics *m_initData;  // +0x78  the init descriptor (ctor arg 2; InitMobilePhysics 0x004a61d0
+                                           //        re-reads pos +0x00, quat +0x0c, mass +0x28)
     Vector                 m_relPos;       // +0x7c  offset from the parent (Get/SetAttachedPos); Init zeroes
     Quaternion             m_relQuat;      // +0x88  orientation relative to the parent (SetAttachedQ);
                                            //        Init sets identity (0,0,0,1.0f)

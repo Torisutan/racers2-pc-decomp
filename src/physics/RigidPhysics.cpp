@@ -238,6 +238,51 @@ void cMobilePhysics::ResetPhysicsValues()
         MobilePhysicsGroupValue = 100;
 }
 
+// 0x004a61b0 (0x1d) -- advance the group counter, wrapping 499 -> 100. PS2 inlines this into
+// InitMobilePhysics (0x214590 tail); the PC keeps it out of line. Name [inferred], file-local.
+static void NextMobilePhysicsGroupValue()
+{
+    if (++cMobilePhysics::MobilePhysicsGroupValue > 499)
+        cMobilePhysics::MobilePhysicsGroupValue = 100;
+}
+
+// cMobilePhysics::InitMobilePhysics(cObject*)  (OG 0x004a61d0, 0x1d1; PS2 InitMobilePhysics__14cMobilePhysicsFP7cObject
+// 0x214590) -- clear the momenta/derived vectors and accumulators, rebuild the inverse inertia and velocities,
+// reset the parent link to identity, take a new physics group, and (if built from an init descriptor) reload
+// the pose from it; a body heavier than 999999.9 takes its immobile bit from slot 0.
+void cMobilePhysics::InitMobilePhysics(cObject *owner)
+{
+    Vector zero(0.0f, 0.0f, 0.0f);
+    m_physFlags &= ~2;
+    m_linMomentum = zero;
+    m_angMomentum = zero;
+    m_vel = zero;
+    m_angVel = zero;
+    m_accumFC = zero;
+    m_accum108 = zero;
+    StoreCurrentInvI();
+    UpdateVelAndw();
+    m_relPos = Vector(0.0f, 0.0f, 0.0f);
+    m_relQuat = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    m_physGroup = MobilePhysicsGroupValue;
+    m_98 = MobilePhysicsGroupValue;
+    m_parentPhysics = 0;
+    NextMobilePhysicsGroupValue();
+    if (m_initData) {
+        if (m_initData->mass > 999999.9f) {
+            int immobile = 1;
+            if (IsMobile(0) == 0)
+                immobile = 0;
+            m_immobile = immobile;
+        }
+        m_pos = m_initData->pos;
+        m_quat = m_initData->quat;
+        m_rotMat = m_quat;
+        m_a0 = 0;
+        StoreCurrentInvI();
+    }
+}
+
 // cAtomPhysics::SetPosition(const Vector&)  (PC 0x004a63b0, PAL 0x00214740). Virtual slot 8.
 void cAtomPhysics::SetPosition(const Vector &p)
 {

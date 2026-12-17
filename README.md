@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **27.4 %** of game code bytes `########......................`  
-Byte-identical: **61.5 %** of game functions `##################............`
+Byte-identical: **27.5 %** of game code bytes `########......................`  
+Byte-identical: **61.6 %** of game functions `##################............`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,438 (61.5 %) | 289,870 (27.4 %) |
+| Byte-identical with the original | 4,441 (61.6 %) | 290,398 (27.5 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 590 | 302,362 |
-| Not yet written | 2,097 | 442,709 |
+| Written, not yet byte-identical | 588 | 301,863 |
+| Not yet written | 2,096 | 442,680 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -217,7 +217,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/patches/Patches.cpp` | 5/5 | 100.0 % |
 | `src/pause/Pause.cpp` | 20/20 | 100.0 % |
 | `src/pause/PauseMode.cpp` | 15/15 | 100.0 % |
-| `src/physics/RigidPhysics.cpp` | 40/48 | 36.7 % |
+| `src/physics/RigidPhysics.cpp` | 43/49 | 48.2 % |
 | `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
