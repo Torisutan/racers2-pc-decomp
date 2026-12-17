@@ -7587,3 +7587,4 @@
 [5298240, "src/maths/Bezier.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:11:24", null]
 [5298256, "src/maths/Bezier.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:11:24", null]
 [5298272, "src/maths/Bezier.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T17:50:22", "14/14 instructions, 39 bytes. Verified the relocated 1.0f constant against the PC executable."]
+[5298320, "src/maths/Bezier.cpp", "sp5", null, null, 0.6, 0.9, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T21:22:02", null]
