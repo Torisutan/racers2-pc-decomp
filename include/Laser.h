@@ -43,12 +43,31 @@ void operator delete(void *p);        // 0x004a41b0 (engine op delete, __cdecl)
 // read off PS2 cLaserEffect::InitialiseObject 0x0035c020 (beam start/end/axis, colour, the waveform init
 // block it hands cWaveForm::Factory, `new cQuadRing[+0xb0]` into +0xc0, +0xc4 = 0) and the PC bodies below.
 // Size 0xc8 = cRegisterLaser::MakeGameObj's allocation.
-struct sInitLaser;
+#include "RGBA.h"   // cRGBA (the init block's colour, r,g,b,a order)
+
+// sInitLaser -- the init block cRegisterLaser::MakeGameObj hands the ctor (type name LR2.MAP
+// __ct__12cLaserEffectFP10sInitLaser). Layout read off the ctor in BOTH binaries (PS2 0x35bd40, PC 0x00478110):
+// sInitCObject base (0x34), two Vectors, a dword copied to both +0x8c and the waveform type, a 4-byte colour
+// whose bytes land r,g,b,a into the cBGRA (+0x50 -> +0x92, +0x51 -> +0x91, +0x52 -> +0x90, +0x53 -> +0x93),
+// the four waveform parameters, the fade time (0 => no decay) and the four ring settings. Field names [inferred].
+struct sInitLaser : sInitCObject {
+    Vector m_start;          // +0x34  -> cLaserEffect::m_start
+    Vector m_end;            // +0x40  -> cLaserEffect::m_end
+    int    m_waveType;       // +0x4c  -> cLaserEffect::m_waveType and m_waveInit.type
+    cRGBA  m_colour;         // +0x50  -> cLaserEffect::m_colour (channel by channel)
+    float  m_waveParams[4];  // +0x54  -> m_waveInit.f04..f10
+    float  m_fadeTime;       // +0x64  decay = 255 / (fadeTime * numRings), 0 = none
+    int    m_numRings;       // +0x68
+    int    m_ringSegments;   // +0x6c
+    float  m_radius;         // +0x70
+    float  m_twist;          // +0x74
+};
+typedef char _chk_initlaser_size[(sizeof(sInitLaser) == 0x78) ? 1 : -1];
 
 struct cLaserEffect : cObject {
     // 0x00478110 (PS2 __ct__12cLaserEffectFP10sInitLaser @0x35bd40) -- eObjType(9) base ctor, then copy the
     // beam endpoints/colour/timing out of the init block, derive the direction (end - start) and Normalise
-    // it, and precompute the fade step as 255.0 / (duration * +0xb0). [declared-only: eObjType-byval floor]
+    // it, and precompute the fade step as 255.0 / (duration * +0xb0).
     cLaserEffect(sInitLaser *init);
     void ShutDownObject();       // 0x00478620 (slot 7): base teardown + scalar-delete sub @+0xa8 + delete +0xc0
     int  UpdateObject(float dt);  // 0x00478650 (PS2 0x35c5b0, vtable slot 6)
@@ -60,7 +79,7 @@ struct cLaserEffect : cObject {
     Vector        m_start;               // +0x68  beam start
     Vector        m_end;                 // +0x74  beam end
     Vector        m_axis;                // +0x80  normalised (end - start), the ring axis
-    char          _pad8c[4];             // +0x8c
+    int           m_waveType;            // +0x8c  ctor: init->m_waveType (also m_waveInit.type) [inferred]
     cBGRA         m_colour;              // +0x90  handed to cQuadRing::Build
     sInitWaveForm m_waveInit;            // +0x94  -> cWaveForm::Factory
     cWaveForm    *m_waveForm;            // +0xa8  alpha curve sampled by UpdateObject

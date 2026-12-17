@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:BGRA.h", "looper", null, "2026-12-17T19:50:01", "2026-12-17T22:20:01"]
+["hdr:Laser.h", "looper", null, "2026-12-17T19:49:12", "2026-12-17T22:19:12"]
+["src/laser/Laser.cpp", "looper", null, "2026-12-17T19:48:16", "2026-12-17T22:18:16"]

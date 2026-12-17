@@ -5,6 +5,7 @@
 // include/Overlay.h 30.11.2026 so headers that EMBED one (LegoRacer.h's surface-FX record) need not pull in
 // the overlay spine. Layout unchanged.
 #include "FloatToInt.h"
+#include "RGBA.h"         // cRGBA -- the cBGRA(const cRGBA&) conversion
 
 struct cBGRA {
     unsigned char b, g, r, a;
@@ -22,6 +23,10 @@ struct cBGRA {
         : b((unsigned char)packed), g((unsigned char)(packed >> 8)), r((unsigned char)(packed >> 16)),
           a((unsigned char)((unsigned int)packed >> 24)) {}
     cBGRA(unsigned int packed) { *this = *(cBGRA *)&packed; }
+    // From an r,g,b,a colour, channel by channel in the SOURCE's order: cLaserEffect's ctor (PC 0x00478110, PS2
+    // 0x35bd40) copies sInitLaser's cRGBA into its cBGRA member as r, g, b, a stores (+0x92, +0x91, +0x90, +0x93)
+    // in both binaries. Inline, so no LR2.MAP symbol; the form (ctor vs a hand copy) is [inferred].
+    cBGRA(const cRGBA &c) { r = c.r; g = c.g; b = c.b; a = c.a; }
 
     // Scale all four channels by a 0..1 factor. NAME ATTESTED: LR2.MAP __amu__5cBGRAFf (PS2 out-of-line copy
     // 0x00291d50): FloatToInt(f * 255), clamp to 0..255 as unsigned, then r, g, b, a each (ch * v) >> 8 --

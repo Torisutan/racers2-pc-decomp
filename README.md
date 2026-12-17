@@ -27,9 +27,9 @@ Byte-identical: **62.3 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,493 (62.3 %) | 302,862 (28.7 %) |
+| Byte-identical with the original | 4,494 (62.3 %) | 303,209 (28.7 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 597 | 305,945 |
+| Written, not yet byte-identical | 596 | 305,598 |
 | Not yet written | 2,034 | 425,772 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -157,7 +157,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/HudMap.cpp` | 15/17 | 10.8 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
-| `src/laser/Laser.cpp` | 16/17 | 77.3 % |
+| `src/laser/Laser.cpp` | 17/17 | 100.0 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 32/32 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |

@@ -6,6 +6,36 @@
 #include "MathsConstants.h"
 #include "TextureUV.h"
 
+// cLaserEffect::cLaserEffect(sInitLaser*)  (OG 0x00478110, 0x15b; PS2 __ct__12cLaserEffectFP10sInitLaser 0x35bd40)
+// -- category-9 cObject, then copy the beam out of the init block in the PS2 twin's order: endpoints, wave
+// type, colour (channel by channel: the init colour is r,g,b,a, the member cBGRA), ring settings; the axis is
+// end - start, normalised; then the waveform init block; finally the per-ring alpha decay
+// 255 / (fadeTime * numRings), rounded by FloatToInt (PS2 inlines its +-0.49999), or 0 with no fade time.
+cLaserEffect::cLaserEffect(sInitLaser *init)
+    : cObject(9, init, 0),
+      m_start(init->m_start),
+      m_end(init->m_end),
+      m_waveType(init->m_waveType),
+      m_colour(init->m_colour),
+      m_numRings(init->m_numRings),
+      m_ringSegments(init->m_ringSegments),
+      m_radius(init->m_radius),
+      m_twist(init->m_twist)
+{
+    m_axis = m_end;
+    m_axis -= m_start;
+    m_axis.Normalise();
+    m_waveInit.type = init->m_waveType;
+    m_waveInit.f04 = init->m_waveParams[0];
+    m_waveInit.f08 = init->m_waveParams[1];
+    m_waveInit.f0c = init->m_waveParams[2];
+    m_waveInit.f10 = init->m_waveParams[3];
+    if (init->m_fadeTime != 0.0f)
+        m_decay = FloatToInt(255.0f / (init->m_fadeTime * m_numRings));
+    else
+        m_decay = 0;
+}
+
 // cQuadRing::SetAlpha(unsigned char)  (OG 0x004787b0, 0x28 bytes; PS2 0x0035c7c0) — set the alpha byte on
 // all 4 vertex colours (@+0x1f/+0x37/+0x4f/+0x67) of each of the 8 quads (stride 0x70), then the global
 // alpha @+0x380. Body-confirmed vs PS2 0x35c7c0. PC walks a byte ptr from +0x37 with relative offsets.
