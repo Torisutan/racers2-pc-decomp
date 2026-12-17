@@ -25,7 +25,9 @@ struct cCinematicGameInterface {
     virtual void ShutdownGameInterface() = 0;                               // slot 2
     virtual int  GetNumViewports() = 0;                                     // slot 3
     virtual cCamera *GetViewportCamera(int viewport) = 0;                   // slot 4 (InitOperators stores it into cCinematicOperator::m_camera)
-    virtual void BuildShotList(int a, int b, sCinematicShot *shots) = 0;    // slot 5 (return type [inferred])
+    // slot 5: fills `shots` (at most `max`) for a viewport and returns how many it wrote -- SelectShot 0x0045c010
+    // stores the result as its shot count (+0xc10). Parameter names [inferred].
+    virtual int  BuildShotList(int viewport, int max, sCinematicShot *shots) = 0;
 };
 
 // The LR2 implementation (vtable 0x00532488). Its ??_G 0x0045c340 is compiler-generated from the inline virtual
@@ -38,7 +40,7 @@ struct cCinematicGameInterfaceLR2 : cCinematicGameInterface {
     virtual void ShutdownGameInterface() {}   // PS2 0x279db0 (8 bytes: empty); PC slot -> shared empty 0x00479030
     virtual int  GetNumViewports();           // 0x0045c360  (*((int *)gpRaceData) == 1) ? 2 : 1  (branchless sbb)
     virtual cCamera *GetViewportCamera(int viewport); // 0x0045c370 (gTheGameManager.m_cameras[viewport])
-    virtual void BuildShotList(int a, int b, sCinematicShot *shots);   // 0x0045c380 [declared-only]
+    virtual int  BuildShotList(int viewport, int max, sCinematicShot *shots);   // 0x0045c380 [declared-only]
     int _unk04;   // +0x04  never touched by a measured body; the object is 8 bytes (new(8) on both builds)
 };
 

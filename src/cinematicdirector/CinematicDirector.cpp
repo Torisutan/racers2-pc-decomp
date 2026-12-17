@@ -281,3 +281,59 @@ int cCinematicDirectorImp::RangeForDistanceSquared(float distSq)
         return 1;
     return 2;
 }
+
+// cCinematicDirectorImp::IsNewCamera(int,sCinematicShot*)  (OG 0x0045bda0, 0x25 bytes; inlined on PS2) -- a
+// shot cuts only when its camera is not the one the viewport is already filming through.
+int cCinematicDirectorImp::IsNewCamera(int viewport, sCinematicShot *shot)
+{
+    cCinematicCamera *current = m_viewports[viewport].m_shot.camera;
+    if (current && current == shot->camera)
+        return 0;
+    return 1;
+}
+
+// cCinematicDirectorImp::SortShots()  (OG 0x0045bfb0, 0x5e bytes; inlined on PS2) -- insertion sort of the
+// shot pointers, highest _unk04 first.
+void cCinematicDirectorImp::SortShots()
+{
+    for (int i = 1; i < m_numShots; i++) {
+        sCinematicShot *shot = m_shotPtrs[i];
+        int j = i;
+        while (j > 0 && shot->_unk04 > m_shotPtrs[j - 1]->_unk04) {
+            m_shotPtrs[j] = m_shotPtrs[j - 1];
+            j--;
+        }
+        m_shotPtrs[j] = shot;
+    }
+}
+
+// cCinematicDirectorImp::SelectShot(int)  (OG 0x0045c010, 0xee bytes; PS2 0x002797e0) -- ask the game for the
+// candidate shots of a viewport, best first, and cut to the first one that has (or finds) a camera other than
+// the current one. With a shot already running only better ones may interrupt it; a type 10 or 8 shot ends
+// the search. When nothing is chosen fall back to the object-bound shot.
+void cCinematicDirectorImp::SelectShot(int viewport)
+{
+    m_numShots = m_gameInterface->BuildShotList(viewport, 16, m_shots);
+    SortShots();
+    for (int i = 0; i < m_numShots; i++) {
+        sCinematicShot *shot = m_shotPtrs[i];
+        if (m_shotAdvanced == 1 && shot->_unk04 <= m_viewports[viewport].m_shot._unk04)
+            return;
+        cCinematicCamera *camera = shot->camera;
+        if (!camera)
+            camera = FindCameraForShot(shot);
+        if (camera) {
+            shot->camera = camera;
+            SetShotParameters(shot);
+            if (IsNewCamera(viewport, shot)) {
+                m_viewports[viewport].m_shot = *shot;
+                m_viewports[viewport].InitializeShot();
+                return;
+            }
+        }
+        if (shot->_unk04 == 10 || shot->_unk04 == 8)
+            break;
+    }
+    if (!m_shotAdvanced || m_shotPtrs[0]->_unk04 == 10)
+        SelectObjectBoundShot(viewport);
+}

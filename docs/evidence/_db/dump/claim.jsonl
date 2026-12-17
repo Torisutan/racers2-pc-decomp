@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:CinematicDirectorImp.h", "doedel", "task:match-CinematicDirector-1217215250-doedel", "2026-12-17T20:52:54", "2026-12-17T23:52:54"]
+["hdr:CinematicGameInterface.h", "doedel", null, "2026-12-17T20:46:28", "2026-12-17T23:16:28"]
+["src/cinematicdirector/CinematicDirector.cpp", "doedel", "task:match-CinematicDirector-1217215250-doedel", "2026-12-17T20:52:50", "2026-12-17T23:52:50"]

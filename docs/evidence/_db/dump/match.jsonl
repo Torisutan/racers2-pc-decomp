@@ -3314,6 +3314,7 @@
 [4570304, "src/cinematicdirector/CinematicDirector.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:07:24", null]
 [4570352, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/cinematicdirector/CinematicDirector.cpp:284 while (i < *(int *)(*(char **)((char *)this + 0x58) + 0x404)) {"]
 [4570352, "src/cinematicdirector/CinematicDirector.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:07:48", null]
+[4571152, "src/cinematicdirector/CinematicDirector.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-17T20:54:07", null]
 [4571392, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/cinematicdirector/CinematicDirector.cpp:251 char *slot = (char *)this + viewport * 0x100;"]
 [4571392, "src/cinematicdirector/CinematicDirector.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:07:49", null]
 [4571488, "src/cinematicdirector/CinematicDirector.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/cinematicdirector/CinematicDirector.cpp:224 cCinematicDirectorImp::SetShotParameters", "2026-11-27T09:05:49", null]
