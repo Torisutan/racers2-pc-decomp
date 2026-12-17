@@ -17,6 +17,20 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "CDFMiniFigs.h"
+#include "GameControl.h"   // gTheGameManager.m_bodypartMgr
+#include "Bodyparts.h"     // cBodypartManager::GetHeadID / GetTorsoID / GetLegsID
+
+// The character-name table the descriptor's index selects (PS2 MiniFigCharacters; PC 0x00541f10: "alexis
+// sanister", "rocket racer", "postman", ...).
+extern char *MiniFigCharacters[];   // 0x00541f10
+
+// The level-file record a minifig is spawned from (PS2 MakeGameObj__16cRegisterMiniFigFiPv reads exactly these
+// fields). [inferred] type and field names.
+struct sInitMiniFig : sInitCObject {
+    int        character;   // +0x34  index into MiniFigCharacters
+    Vector     pos;         // +0x38  -> cLegoMiniFig::startPos
+    Quaternion orient;      // +0x44  -> cLegoMiniFig::startOrient
+};
 
 // The default minifig descriptor: no racer, no chosen parts.
 static sInitLegoMiniFig fig_init(0, 6, 0, 0, 0, NoName);   // 0x0056cc30
@@ -32,9 +46,7 @@ static sInitLegoMiniFig fig_init(0, 6, 0, 0, 0, NoName);   // 0x0056cc30
 
 struct cRegisterMiniFig : cClassRegistration {
     cRegisterMiniFig();
-    // 0x0043c470 -- NOT YET WRITTEN. Per include/Minifigs.h the body is new(0x198) + cLegoMiniFig ctor
-    // 0x0044f450. Declared here so the class shape is honest about what the vtable slot points at.
-    void *MakeGameObj(int version, void *initData);
+    void *MakeGameObj(int version, void *initData);   // 0x0043c470 (PS2 0x00321220)
 };
 
 // The dynamic initializer for the file-scope registry object  (OG 0x0043c590, 0x1a bytes; `ret` at
@@ -57,3 +69,30 @@ inline cRegisterMiniFig::cRegisterMiniFig()
 }
 
 cRegisterMiniFig RegisterMiniFig;   // 0x0056ccb0
+
+// cRegisterMiniFig::MakeGameObj(int,void*)  (OG 0x0043c470, 0x105 bytes; PS2 0x00321220) -- fill the shared
+// descriptor from the level record: its layer and name, the character's head/torso part ids, and -- for a
+// character whose parts are all stock (flag 0) -- the face (= head) and legs too; otherwise mark the face
+// -1/-2 by the flag. Build the figure and hand it its start position and orientation.
+void *cRegisterMiniFig::MakeGameObj(int version, void *initData)
+{
+    sInitMiniFig *init = (sInitMiniFig *)initData;
+    cBodypartManager *parts = gTheGameManager.m_bodypartMgr;
+    char *character = MiniFigCharacters[init->character];
+    int flag;
+    unsigned char layer = init->control.m_layer;
+    fig_init.control.m_layer = layer;
+    fig_init.f4c = init->name;
+    fig_init.head = parts->GetHeadID(character, flag);
+    fig_init.torso = parts->GetTorsoID(character, flag);
+    if (flag == 0) {
+        fig_init.face = fig_init.head;
+        fig_init.legs = parts->GetLegsID(character);
+    } else {
+        fig_init.face = (flag == 1) ? -1 : -2;
+    }
+    cLegoMiniFig *fig = new cLegoMiniFig(fig_init);
+    fig->startPos = init->pos;
+    fig->startOrient = init->orient;
+    return fig;
+}

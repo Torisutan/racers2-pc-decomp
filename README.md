@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **29.1 %** of game code bytes `#########.....................`  
+Byte-identical: **29.2 %** of game code bytes `#########.....................`  
 Byte-identical: **62.5 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,511 (62.5 %) | 307,780 (29.1 %) |
+| Byte-identical with the original | 4,512 (62.5 %) | 308,041 (29.2 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 584 | 302,339 |
-| Not yet written | 2,029 | 424,460 |
+| Not yet written | 2,028 | 424,199 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -186,7 +186,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_box/MenuBox.cpp` | 47/50 | 50.8 % |
 | `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
-| `src/minifigs/CDFMiniFigs.cpp` | 12/12 | 100.0 % |
+| `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 59/68 | 70.4 % |
 | `src/models/Models.cpp` | 30/35 | 34.9 % |
 | `src/motion/ObjectMotion.cpp` | 4/6 | 8.5 % |
