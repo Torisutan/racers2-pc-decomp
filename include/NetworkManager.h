@@ -62,6 +62,7 @@ struct cNetRingBuffer {
     int   bytesHeld;                   // +0x1c bytes held by the last Pop
     int   count;                       // +0x20 message count
     int   Pop(void** msg);             // [inferred] 0x004f40d0, returns 1/0
+    void  Shutdown();                  // [inferred] 0x004f3eb0: guard, FreeMemory(base), base = 0 (cNetworkManager::Shutdown)
 };
 
 // [inferred] 64-entry sent-message tracker embedded at manager+0xf0 (0x140 B; packet s4). Same shape as
@@ -101,6 +102,7 @@ struct cNetMsgStatusTable {
     unsigned int GetStatus(unsigned short msgId);  // [local] FUN_004f3d00
     void FreeEntry(unsigned short msgId);          // [local] FUN_004f3d60
     void Expire();                                 // [inferred] 0x004f3dd0 (timeGetTime eviction)
+    void Shutdown(IDirectPlay8Peer* peer);         // [inferred] 0x004f3ba0: cancels each live entry, then peer slot +0x14 (CancelAsyncOperation(0, 4)), frees items
 };
 
 // [local view] pending-message table embedded at manager+0x70 (packet s6): +0x00 guard (same
@@ -111,6 +113,7 @@ struct cNetPendingTable {
     void* base;
     int   count;
     void ReleasePendingMessage(unsigned short msgId, int flag); // [local] FUN_004f3a90, 2nd arg unread (s5.4)
+    void Shutdown();                                             // [inferred] 0x004f3930: guard, free +0x08 and +0x04 blocks
 };
 
 // Field offsets beyond +0x2c/+0xd8 are cited inline; all measured from the 2026-10-18 row bodies.
@@ -179,7 +182,7 @@ struct cNetworkManager {
     cNetSessionRecord* m_sessions;                  // +0x50  stride 0xd0, "Network sessions"
     int   m_maxSessions;                            // +0x54  config+4
     int   m_numSessions;                            // +0x58  ConnectToSession / GetSessions
-    unsigned int m_connectHandle;                   // +0x5c  Connect phAsyncHandle
+    unsigned long m_connectHandle;                  // +0x5c  Connect phAsyncHandle (DPNHANDLE = DWORD)
     cNetDeviceRecord* m_devices;                    // +0x60  stride 0x90, "Network devices"
     int   m_maxDevices;                             // +0x64  config+8
     int   m_numDevices;                             // +0x68  EnumerateDevices
@@ -190,7 +193,8 @@ struct cNetworkManager {
     short pad9a;                                    // +0x9a
     cNetRingBuffer m_incoming;                      // +0x9c  incoming-message ring buffer
     cNetMsgStatusTable msgTable;                    // +0xc0
-    int   m_sessionsLock;                           // +0xd4  spin guard, GetSessions 0x004b258a
+    volatile int m_sessionsLock;                    // +0xd4  spin guard, GetSessions 0x004b258a: the wait loop re-loads it
+                                                    //        each pass (0x004b2594), which only a volatile field does
     int   serverIsReady;                            // +0xd8  set by StartServer, cleared by StopServer
     int   bcDataDC;                                 // +0xdc  store displacement of 0x004b153e
     // StopForData's wait state (0x004f4720..; polled + re-requested by 0x004f47c0) [inferred names]:

@@ -24,6 +24,9 @@
 
 #include <windows.h>
 #include <dplay8.h>       // IDirectPlay8Peer at cNetworkManager+0x04 (discovery docs/ai/discovery/Network.md s0)
+#include <dplobby8.h>     // IDirectPlay8LobbiedApplication at +0x08 (Shutdown: Close = slot +0x24, Release = +0x08)
+#include "MemorySystem.h" // cMemorySystem::GetMemorySys()->GetMemory / FreeMemory (0x004a40d0 / 0x004a4150)
+#include "FMemcpy.h"      // fmemcpy (owner-approved asm helper): EnumerateDevices' 16-byte GUID copy
 #include "PS2Network.h"   // cNetworkManager (34 virtuals) + its [local view] records + NetworkManager / gpNetworkManager
 #include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
 #include <string.h>
@@ -312,6 +315,162 @@ int cNetworkManager::CloseServer()
     }
     serverIsReady = 0;
     return 1;
+}
+
+// cNetworkManager::Shutdown()  (OG 0x004b1700, 0xdd bytes, ret 0; PS2 stub 0x00321fa0 is void) --
+// close + release the lobby interface, then (only while the peer exists) tear down the three message tables,
+// close the session (virtual slot 12, 0x004b174b), release both addresses and the peer; finally free the four
+// tables Initialise allocated (providers, players, sessions, devices: the free order at 0x004b177a..0x004b17d7).
+void cNetworkManager::Shutdown()
+{
+    if (m_pLobbiedApp != NULL) {
+        m_pLobbiedApp->Close(0);
+        m_pLobbiedApp->Release();
+        m_pLobbiedApp = NULL;
+    }
+    if (m_pPeer != NULL) {
+        m_incoming.Shutdown();
+        msgTable.Shutdown(m_pPeer);
+        pendingTable.Shutdown();
+        CloseSession();
+        if (m_pDeviceAddress != NULL) {
+            m_pDeviceAddress->Release();
+            m_pDeviceAddress = NULL;
+        }
+        if (m_pHostAddress != NULL) {
+            m_pHostAddress->Release();
+            m_pHostAddress = NULL;
+        }
+        m_pPeer->Release();
+        m_pPeer = NULL;
+    }
+    if (m_providers != NULL) {
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        ms->FreeMemory(m_providers);
+        m_providers = NULL;
+    }
+    if (playerTable != NULL) {
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        ms->FreeMemory(playerTable);
+        playerTable = NULL;
+    }
+    if (m_sessions != NULL) {
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        ms->FreeMemory(m_sessions);
+        m_sessions = NULL;
+    }
+    if (m_devices != NULL) {
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        ms->FreeMemory(m_devices);
+        m_devices = NULL;
+    }
+}
+
+// cNetworkManager::EnumerateDevices(int)  (OG 0x004b1db0, 0x126 bytes, ret 4; PS2 stub 0x00321fb0 returns 1)
+// -- enumerate the devices of service provider `provider` into a temporary DPN_SERVICE_PROVIDER_INFO block
+// and copy each GUID (inlined fmemcpy, 0x004b1e58) + narrowed name into the device table. Network.md s1.
+int cNetworkManager::EnumerateDevices(int provider)
+{
+    DWORD size = m_maxDevices * sizeof(DPN_SERVICE_PROVIDER_INFO);
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    DPN_SERVICE_PROVIDER_INFO *buf = (DPN_SERVICE_PROVIDER_INFO *)ms->GetMemory(size, "Temporary network devices");
+    DWORD count;
+    if (m_pPeer->EnumServiceProviders(&m_providers[provider].guid, NULL, buf, &size, &count, 0) != 0) {
+        cMemorySystem::GetMemorySys()->FreeMemory(buf);
+        return 0;
+    }
+    m_numDevices = count;
+    for (int i = 0; i < m_numDevices; i++) {
+        fmemcpy(&m_devices[i].guid, &buf[i].guid, sizeof(GUID));
+        WideCharToMultiByte(CP_ACP, 0, buf[i].pwszName, -1, m_devices[i].name, sizeof(m_devices[i].name) - 1, NULL, NULL);
+    }
+    cMemorySystem::GetMemorySys()->FreeMemory(buf);
+    return 1;
+}
+
+// cNetworkManager::ConnectToSession(int)  (OG 0x004b22c0, 0x73 bytes, ret 4; PS2 stub 0x00322050 returns 0)
+// -- stop enumerating (virtual slot 8), then Connect() to session `index`; only DPNSUCCESS_PENDING
+// (cmp eax,0x15800e at 0x004b2319) counts as success. Network.md s3.
+int cNetworkManager::ConnectToSession(int index)
+{
+    CancelSessionEnumeration();
+    if (m_selectedProvider == -1)
+        return 0;
+    if (index >= m_numSessions)
+        return 0;
+    cNetSessionRecord *session = &m_sessions[index];
+    if (m_pPeer->Connect(&session->appDesc, session->pHostAddr, session->pDeviceAddr,
+                         NULL, NULL, NULL, 0, NULL, NULL, &m_connectHandle, 0) != DPNSUCCESS_PENDING)
+        return 0;
+    sessionState20 = 1;
+    return 1;
+}
+
+// cNetworkManager::Update()  (OG 0x004b2410, 0x58 bytes, ret 0; PS2 stub 0x003220d0 returns 1) --
+// drain the incoming ring buffer into ProcessMessage (rotated while: Pop at 0x004b2422 and 0x004b243f),
+// then age the sent-message tracker and the status table. Network.md s4.
+int cNetworkManager::Update()
+{
+    void *msg;
+    while (m_incoming.Pop(&msg) == 1)
+        ProcessMessage(msg);
+    m_tracker.Update();
+    msgTable.Expire();
+    return 1;
+}
+
+// cNetworkManager::GetDevices(cNetworkDeviceDescription*,int&)  (OG 0x004b2470, 0x7f bytes, ret 8; PS2 stub returns 1)
+// -- clamp the caller's capacity to the device count, copy the names, report whether all fitted (setge).
+int cNetworkManager::GetDevices(cNetworkDeviceDescription *out, int &count)
+{
+    count = (m_numDevices < count) ? m_numDevices : count;
+    for (int i = 0; i < count; i++)
+        strcpy(out[i].name, m_devices[i].name);
+    return count >= m_numDevices;
+}
+
+// cNetworkManager::GetServiceProviders(cNetworkProviderDescription*,int&)  (OG 0x004b24f0, 0x8d bytes, ret 8)
+// -- same clamp/copy/report as GetDevices over the provider table, plus the record's +0x90 word (0x004b254d).
+int cNetworkManager::GetServiceProviders(cNetworkProviderDescription *out, int &count)
+{
+    count = (m_numProviders < count) ? m_numProviders : count;
+    for (int i = 0; i < count; i++) {
+        strcpy(out[i].name, m_providers[i].name);
+        out[i].flags80 = m_providers[i].f90;
+    }
+    return count >= m_numProviders;
+}
+
+// cNetworkManager::GetSessions(cNetworkSessionDescription*,int&)  (OG 0x004b2580, 0xe8 bytes, ret 8) --
+// the session table is filled by the DirectPlay callback thread, so it is read under the +0xd4 spin guard
+// (wait while 1, take, ..., release at 0x004b264c). Copies name + max/current players; reserved88 = 0.
+int cNetworkManager::GetSessions(cNetworkSessionDescription *out, int &count)
+{
+    while (m_sessionsLock == 1)
+        ;
+    m_sessionsLock = 1;
+    count = (m_numSessions < count) ? m_numSessions : count;
+    for (int i = 0; i < count; i++) {
+        strcpy(out[i].name, m_sessions[i].name);
+        out[i].maxPlayers = m_sessions[i].appDesc.dwMaxPlayers;
+        out[i].currentPlayers = m_sessions[i].appDesc.dwCurrentPlayers;
+        out[i].reserved88 = 0;
+    }
+    m_sessionsLock = 0;
+    return count >= m_numSessions;
+}
+
+// cNetworkManager::GetStatistics(sNetworkStatistics&)  (OG 0x004b28e0, 0x5a bytes, ret 4; PS2 stub is void)
+// -- the peer's send queue for the local player, plus the incoming ring buffer's count and net bytes. s5.
+void cNetworkManager::GetStatistics(sNetworkStatistics &stats)
+{
+    DWORD numMsgs = 0;
+    DWORD numBytes = 0;
+    m_pPeer->GetSendQueueInfo(localPlayerIndex, &numMsgs, &numBytes, 0);
+    stats.sendQueueMessages = numMsgs;
+    stats.sendQueueBytes = numBytes;
+    stats.receiveQueueMessages = m_incoming.count;
+    stats.receiveQueueBytes = m_incoming.bytesUsed - m_incoming.bytesHeld;
 }
 
 // cNetworkManager::RegisterController(int,cController*)  (OG 0x004b2870, 0x68 bytes, ret 8) --
