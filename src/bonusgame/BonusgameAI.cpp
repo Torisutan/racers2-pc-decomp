@@ -55,6 +55,28 @@ cBonusAIObject::cBonusAIObject(sInitCObject &init)
     m_instanceIndex = BonusAIRefCount;
 }
 
+// cBonusAIObject::Recovering()  (OG 0x004554e0, 0x128; PS2 Recovering__14cBonusAIObjectFv 0x2d2d60) -- steer back
+// to the current racing-line node: direction = node position - own position (straight ahead when degenerate),
+// normalised; once closer than the narrower side of the node the recovery is done (+0x260 = 1). Give up via
+// PinkMe after 5 s of recovering. Always accelerate, never brake or reverse.
+void cBonusAIObject::Recovering()
+{
+    cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+    m_steeringDirection = node->pos;
+    m_steeringDirection -= *m_mobile->GetPosition();
+    if (m_steeringDirection.GetLengthSquared() < 0.001f)
+        m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+    float dist = m_steeringDirection.Normalise();
+    if (dist < (node->rightWidth > node->leftWidth ? node->leftWidth : node->rightWidth))
+        m_cutSceneDone = 1;
+    m_recoverTime += cMobilePhysics::DeltaTime;
+    if (m_recoverTime > 5.0f)
+        PinkMe();
+    m_control.m_driving.accelerate = 1;
+    m_control.m_driving.brake = 0;
+    m_control.m_driving.reverse = 0;
+}
+
 // cBonusAIObject::ChaseStuff()  (OG 0x004557a0, 0x159; PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0) --
 // body-confirmed. While updates are enabled (0x00572f94 == 0) and the retarget timer (+0x2b0) has run
 // out, latch the player's chase target (racer[0]->+0x1e8->+0x54) into +0x284, then compare the squared
