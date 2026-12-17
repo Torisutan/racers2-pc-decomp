@@ -47,8 +47,8 @@ struct __declspec(novtable) cLegoAIObject : cAIObject {
     float      m_targetDistance;    // +0x25c  [inferred] cBonusAIObject::Following: last normalised distance to the
                                     //         tracked target (cooldown only runs down while it grows)
     int        m_cutSceneDone;      // +0x260  EndCutScene = 1
-    int        m_i264;              // +0x264  cBonusAIObject::ResetObject = 0 (PS2 0x2d2440) [meaning TODO]
-    int        m_i268;              // +0x268  cBonusAIObject::ResetObject = 0 (PS2 0x2d2440) [meaning TODO]
+    float      m_currentSpeed;      // +0x264  [inferred] cBonusAIObject::DecideWhereToGo brakes while it exceeds m_speedThreshold
+    float      m_airTime;           // +0x268  [inferred] DecideWhereToGo: accumulates dt while no wheel is grounded
     int        m_cutSceneState;     // +0x26c  EndCutScene / SwitchingToAIControl = 0
     cAISection *m_prevSection;      // +0x270  snapshot of m_section before re-localising
     int        m_prevSectionNode;   // +0x274  snapshot of m_sectionNode

@@ -36,6 +36,7 @@
 #include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
 #include "GenMobile.h"   // cGeneralMobile : cObject, cMobilePhysics
 #include "MobilePhysics.h"   // cAtomPhysics::GetPosition (slot 5)
+#include <math.h>   // acos
 #include "LegoCar.h"   // cLegoCar::racer (+0x1bc), cCar::RequestKillMotion (slot 21)
 
 int cBonusAIObject::BonusAIRefCount;   // 0x0056f7c0
@@ -56,7 +57,9 @@ cBonusAIObject::cBonusAIObject(sInitCObject &init)
     m_instanceIndex = BonusAIRefCount;
 }
 
+const float LineSteerDamping = 0.7f;   // 0x00531fb8 [name inferred] DecideWhereToGo keeps 30% of the line offset
 const float BonusMaxSpeed = 18.0f;   // 0x00531fbc [name inferred, after MechMaxSpeed]
+const float MaxAirTime = 0.6f;   // 0x00531fc0 [name inferred] DecideWhereToGo: airborne this long => brake, centre
 
 // cBonusAIObject::ResetObject()  (OG 0x00454d80, 0x123; PS2 ResetObject__14cBonusAIObjectFv 0x2d2440; slot 20) --
 // back to the first racing-line section, speed threshold from the race difficulty, timers cleared, spawn pose
@@ -74,8 +77,8 @@ void cBonusAIObject::ResetObject()
     m_cutSceneDone = 0;
     m_chaseCooldown = 1.0f;
     m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
-    m_i264 = 0;
-    m_i268 = 0;
+    m_currentSpeed = 0.0f;
+    m_airTime = 0.0f;
     m_recoverTime = 0.0f;
     m_retargetTimer = 0.0f;
     m_targetDistance = 0.0f;
@@ -121,6 +124,113 @@ void cBonusAIObject::Following(float dt)
     m_control.SetButton(4, 0);
     if (dist < 4.0f)
         m_control.SetButton(1, 0);
+}
+
+// cBonusAIObject::DecideWhereToGo(float)  (OG 0x00455070, 0x46e; PS2 DecideWhereToGo__14cBonusAIObjectFf 0x2d27c0)
+// -- steer in the ground plane: the wanted direction is the racing line's averaged curve while racing the line
+// (state 1), else the steering direction. The angle to the car's heading (0..1 per quarter turn) gets its sign
+// from the car's right axis; on the line it is pulled towards the line by 30% of the lateral offset over the side
+// width. Brake above the speed threshold and when airborne for over 0.6 s (which also centres the wheel).
+void cBonusAIObject::DecideWhereToGo(float dt)
+{
+    cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+    Vector dir;
+    if (m_cutSceneDone == 1) {
+        Matrix *m = m_mobile->GetRotationMat();
+        Vector heading;
+        float hx = m->m[2];
+        heading.x = hx;
+        float hy = m->m[5];
+        heading.y = hy;
+        float hz = m->m[8];
+        heading.z = hz;
+        m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), 1, dir, 0, heading);
+    } else {
+        dir = m_steeringDirection;
+    }
+
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector axis;
+    float ax = m->m[2];
+    axis.x = ax;
+    float ay = m->m[5];
+    axis.y = ay;
+    float az = m->m[8];
+    axis.z = az;
+    axis.y = 0.0f;
+    dir.y = 0.0f;
+    if (dir.GetLengthSquared() < 0.001f)
+        dir = Vector(0.0f, 0.0f, 1.0f);
+    if (axis.GetLengthSquared() < 0.001f)
+        axis = Vector(0.0f, 0.0f, 1.0f);
+    axis.Normalise();
+    dir.Normalise();
+
+    float angle = dir.y * axis.y + dir.x * axis.x + dir.z * axis.z;
+    if (angle > 1.0f)
+        angle = 1.0f;
+    else if (angle < -1.0f)
+        angle = -1.0f;
+    angle = (float)acos(angle) / (90.0f * (PI * (1.0f / 180.0f)));
+
+    m = m_mobile->GetRotationMat();
+    float rx = m->m[0];
+    axis.x = rx;
+    float ry = m->m[3];
+    axis.y = ry;
+    float rz = m->m[6];
+    axis.z = rz;
+    axis.y = 0.0f;
+    if (axis.GetLengthSquared() < 0.001f)
+        axis = Vector(1.0f, 0.0f, 0.0f);
+    axis.Normalise();
+    if (dir.y * axis.y + dir.x * axis.x + dir.z * axis.z < 0.0f)
+        angle = -angle;
+
+    if (m_cutSceneDone == 1) {
+        axis = node->pos;
+        axis -= *m_mobile->GetPosition();
+        axis.y = 0.0f;
+        Vector tangent = node->dir;
+        Vector up(0.0f, 1.0f, 0.0f);
+        Vector lateral;
+        lateral.z = up.x * tangent.y - up.y * tangent.x;
+        lateral.x = up.y * tangent.z - up.z * tangent.y;
+        lateral.y = up.z * tangent.x - up.x * tangent.z;
+        lateral.Normalise();
+        float offset = lateral.y * axis.y + lateral.x * axis.x + lateral.z * axis.z;
+        if (offset >= 0.0f) {
+            offset /= node->leftWidth;
+            angle += offset - LineSteerDamping * offset;
+        } else {
+            offset = -offset;
+            offset /= node->rightWidth;
+            angle -= offset - LineSteerDamping * offset;
+        }
+        m_control.SetButton(2, 0);
+        m_control.SetButton(1, 1);
+        m_control.SetButton(4, 0);
+        m_chaseCooldown = 0.0f;
+        if (m_currentSpeed > m_speedThreshold)
+            m_control.SetButton(2, 1);
+    }
+
+    if (static_cast<cLegoCar *>(m_mobile)->m_groundedWheels == 0) {
+        m_airTime += dt;
+        if (m_airTime > MaxAirTime) {
+            angle = 0.0f;
+            m_control.SetButton(2, 1);
+        }
+    } else {
+        m_airTime = 0.0f;
+    }
+
+    float steer = angle;
+    if (angle < -1.0f)
+        steer = -1.0f;
+    else if (angle > 1.0f)
+        steer = 1.0f;
+    m_control.m_axis[0] = (signed char)(steer * 127.0f);
 }
 
 // cBonusAIObject::PinkMe()  (OG 0x00455900, 0x1d5; PS2 PinkMe__14cBonusAIObjectFv 0x2d32c0; slot 24) -- put the

@@ -55,6 +55,7 @@ struct cBonusAIObject : cLegoAIObject {
 
     virtual void ResetObject();              // slot 20  0x00454d80 (PS2 ResetObject__14cBonusAIObjectFv 0x2d2440)
     virtual void PinkMe();                   // slot 24  0x00455900 (PS2 PinkMe__14cBonusAIObjectFv 0x2d32c0)
+    void DecideWhereToGo(float dt);          // 0x00455070 (PS2 DecideWhereToGo__14cBonusAIObjectFf 0x2d27c0)
     void Following(float dt);                // 0x00455610 (PS2 Following__14cBonusAIObjectFf 0x2d2ee0)
     void Recovering();                       // 0x004554e0 (PS2 Recovering__14cBonusAIObjectFv 0x2d2d60)
     void ChaseStuff();                       // 0x004557a0 (PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0)
