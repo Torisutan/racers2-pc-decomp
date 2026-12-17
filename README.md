@@ -27,10 +27,10 @@ Byte-identical: **62.1 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,480 (62.1 %) | 300,891 (28.5 %) |
+| Byte-identical with the original | 4,484 (62.1 %) | 301,414 (28.5 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 600 | 306,274 |
-| Not yet written | 2,045 | 427,776 |
+| Written, not yet byte-identical | 597 | 305,879 |
+| Not yet written | 2,044 | 427,648 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -110,7 +110,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
 | `src/control/ControlGeneric.cpp` | 19/28 | 20.4 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 25/27 | 89.7 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 26/28 | 89.8 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 18/19 | 67.8 % |
@@ -133,7 +133,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptedEventList.cpp` | 36/44 | 59.6 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 23/35 | 21.5 % |
-| `src/explosion/ExplosionManager.cpp` | 24/28 | 34.0 % |
+| `src/explosion/ExplosionManager.cpp` | 26/28 | 38.0 % |
 | `src/file/FileSupport.cpp` | 20/21 | 96.7 % |
 | `src/file/FileSupportGeneric.cpp` | 25/32 | 35.2 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
@@ -279,7 +279,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
 | `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
 | `src/viz/VisualizationObjects.cpp` | 35/35 | 100.0 % |
-| `src/viz/VisualizationObjectsInternal.cpp` | 12/16 | 72.2 % |
+| `src/viz/VisualizationObjectsInternal.cpp` | 13/16 | 80.1 % |
 | `src/water/Water.cpp` | 12/14 | 79.9 % |
 | `src/watercourse/WaterCourses.cpp` | 8/11 | 17.3 % |
 | `src/waterfalls/Waterfalls.cpp` | 20/23 | 49.7 % |

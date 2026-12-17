@@ -296,7 +296,9 @@ def main():
             or VPTR_STORE.search("    m_vptrCount = 1;") or VPTR_STORE.search("    p = &m_vtx;")
             or not CHAR_ARITH.search("Vector *dst = (Vector *)((char *)shell->m_shape.m_spheres + index * 0x14);")
             or CHAR_ARITH.search('    : cClassRegistration((char *)"cFlare")')
-            or CHAR_ARITH.search("    Foo((char *)name, n + 1);")):
+            or CHAR_ARITH.search("    Foo((char *)name, n + 1);")
+            # runtime-stride pools are NOT raw (owner ruling 17.12.2026, CHARARITH narrowed to literals)
+            or CHAR_ARITH.search("    return (char *)base + stride * idx;")):
         print("WEAK: audit_no_asm_raw patterns no longer flag the control line -- refusing to run")
         return 2
     # macro control (09.12.2026; the old ScriptedEvents.h F()/VPTR() control was de-rawed away):

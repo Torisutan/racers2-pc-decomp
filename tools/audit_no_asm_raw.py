@@ -39,8 +39,16 @@ PATTERNS = {
     # `(char *)obj + n`. Added 03.12.2026 (user-approved baseline raise, open item raw-audit-charcast-ratchet):
     # OFFSET missed these, so UpdateBox 0x4d8300 was harvested as raw-free. Counted only where OFFSET did
     # not already fire on the line (see scan), so no line is counted twice.
+    # NARROWED 17.12.2026 (owner ruling): only a LITERAL offset or a LITERAL element size counts --
+    # `(char *)p + 0x58`, `(char *)p->m_arr + i * 0x14`. Those stand in for a member / typed array the class
+    # should model. A RUNTIME offset (`+ stride`, `+ stride * idx`, `+ size`) is a pool or vertex stream of
+    # runtime element size: no member exists to model, the PS2 twins step the same way, so it is not raw
+    # (same split as RAWCAST). Every pre-narrowing hit (8) was runtime-only.
     'CHARARITH': re.compile(r'\(\s*(?:const\s+)?(?:unsigned\s+)?char\s*\*\s*\)\s*\(?\s*\**[A-Za-z_][\w.\[\]]*'
-                            r'(?:->[\w.\[\]]+)*\s*\)?\s*[+-]\s*[\w(]'),
+                            r'(?:->[\w.\[\]]+)*\s*\)?\s*[+-]\s*'
+                            r'(?:(?:0x[0-9A-Fa-f]+|\d+)\b(?!\s*\*\s*[A-Za-z_(])'          # + 0x58
+                            r'|[^;,]*?\*\s*(?:0x[0-9A-Fa-f]+|\d+)\b'                       # + i * 0x14
+                            r'|(?:0x[0-9A-Fa-f]+|\d+)\s*\*)'),                             # + 0x14 * i
     # P4 (owner ruling 17.12.2026, open items ratchet-addr-lit / raw-audit-gap). Counted only where none of the
     # patterns above fired on the line (see scan), so the widening adds hits without re-counting old ones.
     # ADDRLIT: a bare integer image address in CODE (comments are stripped first, so `// 0x004b3540` is fine):

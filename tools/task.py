@@ -572,9 +572,19 @@ def label_candidates(name, labels):
     return [l for l in labels if any(l.startswith(p) for p in pre)]
 
 
+def og_lst_args(pc):
+    # A linear-sweep DESYNC at this address (match_function_2 warns "OG SLICE DESYNC") is fixed by an aligned
+    # listing from tools/og_reslice.py in scratch/og_lst/<pc>.lst -- fetch_repos.py already re-blesses through
+    # it. Without this the check/submit compared against a slice missing its first instruction (17.12.2026,
+    # cControllerConfig::HighlightOption 0x00416700: byte-identical, reported as a FAIL).
+    lst = os.path.join(ROOT, 'scratch', 'og_lst', '%08x.lst' % pc)
+    return ['--og-lst', lst] if os.path.exists(lst) else []
+
+
 def match_row(src, label, r):
     rc, out = py(os.path.join(HERE, 'match_function_2.py'), '--src', src, '--func', label, '--og-va',
-                 '0x%x' % r['pc'], '--og-size', '0x%x' % r['size'], '--backend', BACKEND, '--json')
+                 '0x%x' % r['pc'], '--og-size', '0x%x' % r['size'], '--backend', BACKEND, '--json',
+                 *og_lst_args(r['pc']))
     try:
         j = json.loads(out[out.index('{'):])
     except ValueError:
@@ -877,7 +887,8 @@ def cmd_submit(a):
         if ok and t['role'] == 'match':
             lab = r['label']
             rc, out = py(os.path.join(HERE, 'match_function_2.py'), '--src', t['tu'], '--func', lab, '--og-va', pc,
-                         '--og-size', '0x%x' % r['size'], '--backend', BACKEND, '--brief', '--bless')
+                         '--og-size', '0x%x' % r['size'], '--backend', BACKEND, '--brief', '--bless',
+                         *og_lst_args(r['pc']))
             gm = re.search(r'blessed golden v2 .*-> (\S+)', out)
             if rc != 0 or not gm:
                 say('REJECTED: bless failed for %s: %s' % (pc, out.splitlines()[-1] if out else ''))

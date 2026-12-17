@@ -431,10 +431,10 @@ void cControllerConfig::HighlightOption(int option, int on)
     cTextString *text = m_optionTexts[option];
     if (on) {
         cBGRA colour;
-        if (!(gTheGameManager.m_menuMgr->m_activePlayers & 1)) {
-            colour = NiceBlueColour;
-        } else {
+        if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0) {   // Menu.cpp:1828's form (not/test dl,1)
             colour = NiceRedColour;
+        } else {
+            colour = NiceBlueColour;
         }
         text->SetColour(colour);
         text->styleFlags |= 0x40;
