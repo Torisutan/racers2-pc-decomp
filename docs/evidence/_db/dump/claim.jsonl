@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:MobilePhysics.h", "looper", null, "2026-12-17T23:32:25", "2026-12-18T02:02:25"]
-["src/physics/RigidPhysics.cpp", "looper", null, "2026-12-17T23:31:39", "2026-12-18T02:01:39"]
