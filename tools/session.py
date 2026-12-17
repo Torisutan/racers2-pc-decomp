@@ -330,4 +330,9 @@ def main():
 
 
 if __name__ == "__main__":
+    # The Windows console is cp1252: printing the STATE.md "Next action" lines ("≤", "→") crashed start
+    # after its fetch/sync, so the session never saw its next action or claims (17.12.2026).
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

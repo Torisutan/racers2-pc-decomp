@@ -303,6 +303,45 @@ def retire_orphan_goldens():
     return out
 
 
+RAW_BASELINE = "docs/evidence/_audit/no_asm_raw_baseline.json"
+
+
+def adopt_upstream_raw_baseline(repo, dry):
+    """The raw ratchet baseline is GENERATED locally and never synced (GENERATED above), so a collaborator's raise
+    that came WITH their code (vzVertexPack::Build stride walk, Waterfalls.cpp: CHARARITH 1->2 / 0->2, 17.12.2026)
+    never arrived and every local submit failed the ratchet on code nobody here wrote. Every fetch: for each file
+    whose local copy is byte-identical to the mirror's HEAD, RAISE a local count to the mirror baseline's value.
+    Raise only: the mirror baseline omits counts this tree legitimately has (VisualizationObjects.cpp ASM 21), and
+    lowering is the local ratchet's own job (--write-baseline). A file changed here keeps the strict local count."""
+    import json
+    if not os.path.isdir(os.path.join(repo, ".git")):
+        return []
+    upb = blob(repo, "HEAD", RAW_BASELINE)
+    path = os.path.join(ROOT, RAW_BASELINE)
+    if upb is None or not os.path.exists(path):
+        return []
+    up = json.loads(upb.decode("utf-8")).get("counts", {})
+    doc = json.load(open(path, encoding="utf-8"))
+    local = doc.setdefault("counts", {})
+    out = []
+    for rel, kinds in sorted(up.items()):
+        if not rel.startswith(("src/", "include/")):
+            continue
+        dst = os.path.join(ROOT, rel)
+        if not os.path.exists(dst) or norm(open(dst, "rb").read()) != norm(blob(repo, "HEAD", rel)):
+            continue
+        have = local.setdefault(rel, {})
+        for k, v in sorted(kinds.items()):
+            if v > have.get(k, 0):
+                out.append(f"{rel} {k} {have.get(k, 0)}->{v}")
+                have[k] = v
+        if not have:
+            del local[rel]
+    if out and not dry:
+        json.dump(doc, open(path, "w", encoding="utf-8"), indent=1, sort_keys=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true")
@@ -379,6 +418,17 @@ def main():
         for m in regen_goldens(missing_goldens()) + retire_orphan_goldens():
             print("    " + m)
             notes.append(m)
+    mirror = next(r for t, r, _ in REPOS if t == "mirror")         # every fetch: upstream ratchet raises
+    try:
+        raised = adopt_upstream_raw_baseline(mirror, a.dry)
+    except (RuntimeError, OSError, ValueError) as e:
+        print(f"[mirror] raw-baseline adopt ERROR {e}")
+        raised = []
+    for m in raised:
+        print(f"    raw-baseline {m}  (upstream raise, file identical to mirror)")
+    if raised and not a.dry:
+        import journal
+        journal.add("ratchet", "raw baseline: adopted upstream raise(s): " + ", ".join(raised), by="fetch_repos")
     if need_sync and not a.dry:
         py(os.path.join(HERE, "lr2db.py"), "sync")                # export status.json + re-render STATE.md
     if applied and not a.dry:
