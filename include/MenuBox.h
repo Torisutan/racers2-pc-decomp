@@ -25,8 +25,9 @@ struct cMenuBox {
     int   boxMode;                   // +0x04c eMenuBoxMode, -1 = unused [CONFIRMED]
     void *owner;                     // +0x050 typed by +0x04c; POINTEE TODO
     int   fadeMode;                  // +0x054 eMenuBoxFadeMode 0..4 [CONFIRMED]
-    float rateX;                     // +0x058 [CONFIRMED float]
-    float rateY;                     // +0x05c [CONFIRMED float]
+    sPoint rate;                     // +0x058 shrink/grow rate, NAME INFERRED. sPoint (was rateX/rateY, 17.12.2026):
+                                     // PS2 SetUpShrinkGrow 0x319790 does +58/+5c = (a,b); -= (c,d); *= k pairwise, and
+                                     // PC Initialise 0x417d40 builds a 9th {0,0} temp for it (sPoint(0,0) assignment).
     float timer;                     // +0x060 [CONFIRMED float]
     int   cachedMenuType;            // +0x064 int CONFIRMED, NAME INFERRED
     int   activeStyle;               // +0x068 -1 = none; 2 pause, 3 viewport/tab, else standard

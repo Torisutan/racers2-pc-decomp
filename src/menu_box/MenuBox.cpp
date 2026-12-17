@@ -135,38 +135,30 @@ void cMenuBox::GrabOverlays(int a, int b)
 // cMenuBox::Initialise()  (OG 0x00417d40, 0xe1; PS2 Initialise__8cMenuBoxFv 0x3189b0) -- body-confirmed.
 // Reset the box: the four handle fields (+0x4c, +0x64, +0x68, +0x6c) to -1 and both state blocks
 // (+0x50..+0x94 and +0xe0..+0x104) to 0. Written in the TWIN'S SEQUENTIAL FIELD ORDER -- the PC's
-// interleaved store schedule is /O2 reordering of exactly this, not a different source shape.
+// interleaved store schedule is /O2 reordering of exactly this, not a different source shape. The nine
+// point members are assigned from sPoint(0,0) temporaries: the OG builds nine {0,0} stack temps (sp5).
 void cMenuBox::Initialise()
 {
     boxMode = -1;
     owner = 0;
     fadeMode = 0;
-    rateX = 0;
-    rateY = 0;
+    rate = sPoint(0.0f, 0.0f);
     timer = 0;
     cachedMenuType = -1;
     activeStyle = -1;
     pendingStyle = -1;
-    posCur.x = 0;
-    posCur.y = 0;
-    posTarget.x = 0;
-    posTarget.y = 0;
-    sizeCur.x = 0;
-    sizeCur.y = 0;
-    sizeTarget.x = 0;
-    sizeTarget.y = 0;
+    posCur = sPoint(0.0f, 0.0f);
+    posTarget = sPoint(0.0f, 0.0f);
+    sizeCur = sPoint(0.0f, 0.0f);
+    sizeTarget = sPoint(0.0f, 0.0f);
     intCur = 0;
     intTarget = 0;
     tabEnabled = 0;
     tabEnabledTarget = 0;
-    tabOriginCur.x = 0;
-    tabOriginCur.y = 0;
-    tabOriginTarget.x = 0;
-    tabOriginTarget.y = 0;
-    tabSizeCur.x = 0;
-    tabSizeCur.y = 0;
-    tabSizeTarget.x = 0;
-    tabSizeTarget.y = 0;
+    tabOriginCur = sPoint(0.0f, 0.0f);
+    tabOriginTarget = sPoint(0.0f, 0.0f);
+    tabSizeCur = sPoint(0.0f, 0.0f);
+    tabSizeTarget = sPoint(0.0f, 0.0f);
 }
 
 // cMenuBox::ReturnOverlays()  (OG 0x004181c0, 0x4f bytes) -- free both 9-slot overlay banks (@+0xb8 and @+0x24). Each
@@ -225,12 +217,6 @@ void cMenuBox::ClearMenuBox()
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
-// NOTE: cMenuBox::Initialise 0x417d40 is NOT a flat field-init — the OG builds a {0,0} stack point and
-// passes it to sub-setters (call-heavy; the Ghidra decompile inlined those into apparent field stores).
-// cMenuBox itself is the FP/call-heavy half of this TU; the clean surface is cMenuBoxManager. Deferred.
-// RE-TESTED 2026-07-25 (PRIME LESSON re-test): the Ghidra decompile LOOKS like 30 flat dword stores, but
-// --dump-og confirms the note: `sub esp,8` + repeated `mov [esp]/[esp+4]/[esp+8],eax` stack-point builds
-// interleaved with the field stores (or edx,-1 / xor eax,eax feeding both). Still deferred — genuinely call-heavy.
 
 // cMenuBoxManager::Initialise()  (OG 0x00419410, 0x59 bytes) — reset the manager's scalar state, then lazily
 // create + initialise the 6 cMenuBox slots (allocate 0x108, construct, initialise); finally seed box[1]'s
