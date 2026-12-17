@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **28.4 %** of game code bytes `#########.....................`  
-Byte-identical: **62.0 %** of game functions `###################...........`
+Byte-identical: **28.5 %** of game code bytes `#########.....................`  
+Byte-identical: **62.1 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,473 (62.0 %) | 299,626 (28.4 %) |
+| Byte-identical with the original | 4,479 (62.1 %) | 300,693 (28.5 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 607 | 307,539 |
+| Written, not yet byte-identical | 601 | 306,472 |
 | Not yet written | 2,045 | 427,776 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -64,7 +64,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusgameAI.cpp` | 12/18 | 6.6 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
-| `src/bonusgame/SandyBonusGame.cpp` | 25/29 | 79.5 % |
+| `src/bonusgame/SandyBonusGame.cpp` | 26/29 | 80.9 % |
 | `src/boulder/BoulderSpitter.cpp` | 8/8 | 100.0 % |
 | `src/brick/BrickBuilder.cpp` | 38/49 | 50.4 % |
 | `src/brick/BrickCollision.cpp` | 8/8 | 100.0 % |
@@ -180,7 +180,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 14/30 | 26.3 % |
 | `src/mech/StomperMech.cpp` | 13/13 | 100.0 % |
-| `src/memory/Memory.cpp` | 12/20 | 20.5 % |
+| `src/memory/Memory.cpp` | 14/20 | 36.5 % |
 | `src/menu/Menu.cpp` | 82/92 | 17.5 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 47/50 | 50.8 % |
@@ -203,14 +203,14 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/ObjectControl.cpp` | 22/28 | 64.1 % |
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
-| `src/overlay/Overlay.cpp` | 44/51 | 73.3 % |
+| `src/overlay/Overlay.cpp` | 46/51 | 91.9 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 22/36 | 13.1 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 29/31 | 71.1 % |
 | `src/particles/Particles.cpp` | 9/13 | 34.1 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
-| `src/partitioner/scPartitionerInfo.cpp` | 8/11 | 64.8 % |
+| `src/partitioner/scPartitionerInfo.cpp` | 9/11 | 80.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 19/24 | 60.9 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 36/36 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 16/16 | 100.0 % |

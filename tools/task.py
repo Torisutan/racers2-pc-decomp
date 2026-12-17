@@ -588,7 +588,9 @@ def check_rows(t, overrides):
         rc, txt = py(os.path.join(HERE, 'rematch_rows.py'), *['0x%x' % r['pc'] for r in t['rows']])
         for r in t['rows']:
             line = next((l for l in txt.splitlines() if ('%08x' % r['pc']) in l.lower()), 'no output for this row')
-            out[r['pc']] = (('PASS' in line and 'RAW' not in line.upper().replace('FLOOR-RAW', '')), line.strip()[:200])
+            # proven = matcher PASS AND the body is raw-free. Testing for the absence of "RAW" (the old form)
+            # rejected every row, since rematch_rows always prints `raw-free=True|False` (fixed 17.12.2026).
+            out[r['pc']] = ((' PASS ' in line and 'raw-free=True' in line), line.strip()[:200])
         return out
     try:
         labels = obj_labels(t['tu'])

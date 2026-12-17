@@ -222,10 +222,15 @@ def main():
                 j -= 1
             window = '\n'.join(blk)
             ann = {int(x, 16) for x in re.findall(r'\b0x(00[45][0-9A-Fa-f]{5})\b', window)}
-            cand = [(pc, st) for pc, quals, st in rlist if pc in ann]
-            if not cand:
-                cand = [(pc, st) for pc, quals, st in rlist if qual in quals or
-                        any(q.endswith('::' + qual) or qual.endswith(q) for q in quals)]
+            # NAME FIRST. A header comment routinely cites SIBLING rows' addresses ("skips three sibling rows
+            # (0x004b43d0, 0x004b44e0, ...)" above cTextString::Render), so an annotation address is only
+            # trusted when it agrees with the name, or when the name finds nothing and the comment cites
+            # exactly ONE row. Fixed 17.12.2026 after Render's raw line demoted Update + CalcStringWidth.
+            byname = [(pc, st) for pc, quals, st in rlist if qual in quals or
+                      any(q.endswith('::' + qual) or qual.endswith(q) for q in quals)]
+            annc = [(pc, st) for pc, quals, st in rlist if pc in ann]
+            both = [x for x in annc if x in byname]
+            cand = both or byname or (annc if len(annc) == 1 else [])
             if not cand:
                 # 2nd pass: method name inside a golden file name of the same TU (views / PC-only helpers
                 # whose source name differs from the ledger's PS2 name)

@@ -43,8 +43,7 @@
   },
   "src/memory/Memory.cpp": {
    "CHARARITH": 1,
-   "OFFSET": 1,
-   "RAWCAST": 3
+   "OFFSET": 1
   },
   "src/menu/Menu.cpp": {
    "ADDRLIT": 7

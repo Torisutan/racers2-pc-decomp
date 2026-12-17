@@ -20,11 +20,6 @@ extern void  EngineErrorf(const char *fmt, unsigned n);   // OG FUN_004ab3b0 (__
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "StringConstants.h"
 
-// cApplication::IsEditor() is virtual at vtable offset +0x14 (confirmed from the
-// FUN_004a40d0/FUN_004a4050 call sites). Dispatched by that offset without modelling the
-// full cApplication vtable. __fastcall passes `self` in ECX, matching __thiscall for a
-// single-argument call (VC6 rejects the __thiscall keyword on a function-pointer typedef).
-typedef int (__fastcall *tIsEditor)(void *self);
 
 // Cached singleton pointer (OG DAT_00578ca0). File-scope, zero-initialized.
 static cMemorySystem *pMemSys;
@@ -41,8 +36,6 @@ extern void *GetSystemMemory(unsigned size, unsigned align);   // 0x004e7b90 [de
 // assigns both, so a plain zero-initialised definition is the OG shape -- not a stub.
 void     *gpHeapStart;             // 0x00578c64  (PS2 .sbss 0x003A279C)
 unsigned  gHeapSize;               // 0x00578c68  (PS2 .sbss 0x003A27A0)
-// cApplication::memGetHeapSize() is virtual at vtable offset +0x4c on the GetApp() object.
-typedef unsigned (__fastcall *tMemGetHeapSize)(void *self);
 
 // cMemorySystem::cMemorySystem  (OG FUN_004a3f80, 0x004a3f80, 177 bytes)
 // Allocate the engine heap (size from cApplication::memGetHeapSize, retrying smaller on
@@ -55,8 +48,7 @@ cMemorySystem::cMemorySystem()
     engineShutdown = 0;
     gpCurr = 0;
 
-    void *app = cApplication::GetApp();
-    unsigned size = (*(tMemGetHeapSize *)(*(char **)app + 0x4c))(app);
+    unsigned size = cApplication::GetApp()->memGetHeapSize();   // slot 19 (+0x4c)
     heapStart = 0;
     void *mem;
     // NOTE: the OG keeps this retry loop FLAT (call/cmp/store/jnz-exit/sub/jmp-back); every
@@ -374,8 +366,7 @@ void *cMemorySystem::GetMemory(unsigned size, char *name)
     EnterFunction();
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 0);
-    void *app = cApplication::GetApp();
-    if ((*(tIsEditor *)(*(char **)app + 0x14))(app)) {   // IsEditor
+    if (cApplication::GetApp()->IsEditor()) {   // slot 5 (+0x14)
         if (p != 0) goto done;
         EngineError("Out of memory");
     } else {
@@ -478,8 +469,7 @@ void *cMemorySystem::GetMemoryHigh(unsigned size, char *name)
     EnterFunction();
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 1);
-    void *app = cApplication::GetApp();
-    if ((*(tIsEditor *)(*(char **)app + 0x14))(app)) {   // IsEditor
+    if (cApplication::GetApp()->IsEditor()) {   // slot 5 (+0x14)
         if (p != 0) goto done;
         EngineError("Out of memory");
     } else {
