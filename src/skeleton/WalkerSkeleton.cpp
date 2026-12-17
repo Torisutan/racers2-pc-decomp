@@ -140,10 +140,11 @@ void cWalkerSkeleton::InitialiseWalkingValues(struct cLegoRacer *racer, int flag
 // quaternion about the up vector (+0x2c4); its matrix rotates the forward direction (+0x2b8).
 void cWalkerSkeleton::SteerWalkerSkeletonByAngle(float angle)
 {
-    angle = angle * (PI * (1.0f / 180.0f)) * cMobilePhysics::DeltaTime * 0.5f;
+    angle = angle * PI * (1.0f / 180.0f) * cMobilePhysics::DeltaTime * 0.5f;   // OG order: fld PI; fmul 1/180; fmul angle
     // REQUEUE 86.0: the OG spills the half angle to its arg slot and takes fcos BEFORE fsin (PS2 order:
     // cosf then sinf); VC6 here keeps it in st(0) and runs fsin first for every spelling tried (cos/sin
-    // locals in either order, cosf/sinf, a halfAngle local, member-wise scale). Journal walker-steer-fcos.
+    // locals in either order, cosf/sinf, a halfAngle local, member-wise scale; 17.12.2026 also: trig before the
+    // axis copy, sin in source first, Quaternion fields by hand). Journal walker-steer-fcos.
     Vector axis = m_unk2c4;
     float c = (float)cos(angle);
     axis *= (float)sin(angle);

@@ -3071,6 +3071,7 @@
 [4532864, "src/skeleton/WalkerSkeleton.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-16T20:07:44", "needs the two undeclared float constants 0x00530c58 and 0x00531e10 named in include/PoolConstants.h or the walker header (PS2 folds them into one literal 0x3c8efa35 = 0.0174533 deg-to-rad); the naming"]
 [4532864, null, null, null, null, null, null, "REQUEUE", "lead", "2026-12-16T23:22:49", "lead pass 16.12: 0x00530c58 = g_1over180_530c58 (PoolConstants.h), 0x00531e10 = PI (Maths.h per-TU copy)"]
 [4532864, "src/skeleton/WalkerSkeleton.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 86.0, 100.0, "REQUEUE", "match_function_2", "2026-12-17T13:30:06", null]
+[4532864, "src/skeleton/WalkerSkeleton.cpp", "sp5", null, null, 0.9, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T19:42:51", null]
 [4533712, "src/skeleton/WalkerSkeleton.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 57.3, 72.7, "REQUEUE", "match_function_2", "2026-12-17T13:30:07", null]
 [4534208, "src/skeleton/WalkerSkeleton.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 71.1, 100.0, "REQUEUE", "match_function_2", "2026-12-17T13:30:08", null]
 [4534800, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/skeleton/WalkerSkeleton.cpp:70 char *t = (char *)this;"]
