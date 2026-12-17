@@ -2,6 +2,8 @@
 #define LR2_SECONDARIES_H
 
 #include "Object.h"   // cObject::RealDtor 0x004a2ed0 (the real base destructor body)
+#include "FileName.h"  // sFileName m_videoToPlay @+0x90 (PS2 ctor __ct__9sFileNameFv(this+0x90))
+#include "NVRsystem.h" // cNVRInterface::sResource (pNVRResource)
 
 // cSecondaryManager — the cObject-derived "secondary objects" manager singleton (g_menuManager
 // @0x00554470, size 0x4f8). PS2 oracle: Secondaries.cpp (ctor/dtor/InitialiseObject/ShutDownObject/
@@ -30,8 +32,31 @@ struct sBrickCreationWrapper;
 struct cLegoRacer;
 struct cSoundEffect;   // SoundEffect.h
 
+// The spawn record (LR2.MAP __ct__17cSecondaryManagerFP21sInitSecondaryManager). Only the sInitCObject part
+// exists: the PS2 caller cGameManager::InitialiseObject 0x002b5ef0 copies 13 dwords and the ctor hands the
+// record straight to cObject (discovery docs/ai/discovery/Secondaries.md s1). Converting ctor [inferred],
+// same form as sInitRaceManager.
+struct sInitSecondaryManager : sInitCObject {
+    sInitSecondaryManager(const sInitCObject &base) : sInitCObject(base) {}
+};
+
+// [inferred] one entry of the screen-resolution table at +0x264 (PS2 FindAndStoreAvailableScreenReses
+// 0x2a7670: stride 0xc, cap 0x32, depth 16/32). Type name unattested.
+struct sScreenRes {
+    int width;
+    int height;
+    int depth;
+};
+
 struct cSecondaryManager : cObject {
+    cSecondaryManager(sInitSecondaryManager *init);   // 0x00426f20 (PS2 0x002a0e20): cObject(9, init, 0) + 7 mem-inits
     ~cSecondaryManager();      // 0x00427090 (virtual via ~cObject; ??_G 0x00427070 compiler-emitted)
+    // Virtual overrides (vtable 0x005304e0 = PS2 0x0039c7f0, 21 slots; discovery Secondaries.md "Class model").
+    // ReInitialisable / GetObjectSize are LR2.MAP (func,multidef) = header inlines.
+    virtual int  ReInitialisable() { return 0; }      // slot 5  (ICF stub 0x00403910; PS2 0x2a7a80)
+    int  UpdateObject(float dt);                      // slot 6  0x00427a00 (PS2 0x2a1f70) [declared-only]
+    void ShutDownObject();                            // slot 7  0x00427480 (PS2 0x2a16d0) [declared-only]
+    virtual int  GetObjectSize() { return 0x4f8; }    // slot 20 0x00427060 (PS2 0x2a7a90) -- the first new slot
     // 0x00427910 (0x51) and 0x00427970 (0x36), both zero-arg, both attested only in LR2.MAP's
     // MANGLED section (SetSoundSettings__17cSecondaryManagerFv line 4542,
     // SetSoundQuality__17cSecondaryManagerFv line 5988). Their identity is pinned by a both-ends
@@ -59,7 +84,7 @@ struct cSecondaryManager : cObject {
     cMenuBoxManager          *m_menuBox;          // +0x84 new(0x28)
     cCircularThing           *m_circularThing;    // +0x88 new(0xac)
     cMessageBox              *m_messageBox;       // +0x8c new(0x8)
-    char  m_videoToPlay[0x80];   // +0x90 SetVideoToPlay sprintf target (PS2 twin block-copies 0x80 bytes)
+    sFileName m_videoToPlay;     // +0x90 SetVideoToPlay sprintf target (PS2 twin block-copies 0x80 bytes)
     cCamera           *m_camera;            // +0x110 the front-end camera, new(0x350)
     cCamera           *m_cameras3D[3];      // +0x114 3D-camera pool objects
     int                m_camera3DIds[3];    // +0x120 3D-camera pool handles (-1 = free)
@@ -73,14 +98,21 @@ struct cSecondaryManager : cObject {
                                             // PlayMenuSound StartSound()s one, ActivateCheat Stop+Starts [4])
     cLegoCheatDetector *m_cheatDetector;    // +0x17c new(0x17c)
     sBrickCreationWrapper *m_carCreationData[46];  // +0x180 one 756-byte CCD block per default car
-    char _pad238[0x240 - 0x238]; // +0x238
+    char _pad238[0x23c - 0x238]; // +0x238 untouched by every body
+    int  m_i23c;                 // +0x23c ctor 0 [meaning unidentified]
     int  m_memoryCardSlot;       // +0x240
-    char _pad244[0x250 - 0x244]; // +0x244
+    int  m_i244;                 // +0x244 ctor 0 [meaning unidentified]
+    int  m_i248;                 // +0x248 ctor 0
+    int  m_i24c;                 // +0x24c ctor 0
     int  m_memCardResult;        // +0x250 cleared by CheckMemCardSpace
-    char _pad254[0x4bc - 0x254]; // +0x254
-    int  m_i4bc;                 // +0x4bc  read by cMenuManager::CreateMenu case 0x0a as the slider's entry count
-                                 //         (<= 1 skips the slider; steps are 1/(n-1)) [meaning TODO]
-    char _pad4c0[0x4cc - 0x4c0]; // +0x4c0
+    char _pad254[0x258 - 0x254]; // +0x254 untouched by every body
+    int  m_i258[3];              // +0x258 ctor loop of 3 zero stores [meaning unidentified]
+    sScreenRes m_screenReses[50];   // +0x264 FindAndStoreAvailableScreenReses table
+    int  m_numScreenReses;       // +0x4bc its count (cap 50); cMenuManager::CreateMenu case 0x0a reads it
+                                 //        as the slider's entry count (<= 1 skips the slider)
+    int  m_i4c0;                 // +0x4c0 ctor 0 [meaning unidentified; int vs float unknown]
+    int  m_i4c4;                 // +0x4c4 ctor 0
+    int  m_i4c8;                 // +0x4c8 ctor 0
     int  m_keyboardLayout;       // +0x4cc column of the key label table, set by FindKeyboardLayoutType [name inferred]
     void *m_languageBlock;       // +0x4d0 allocated localisation block
     int   m_languageStrings[9];  // +0x4d4 per-language string handles (end = 0x4f8 = GetObjectSize)
@@ -89,7 +121,6 @@ struct cSecondaryManager : cObject {
     void StartCharacterBuilder(int a);                         // 0x00429730 (state 6)
     void StartCarBuilder(int a, int b);                        // 0x00429750 (state 7)
     int  GetButtonPressed(unsigned int mask);                  // 0x00429060 (any of 3 controllers hits mask?)
-    int  GetObjectSize();                                      // 0x00427060 (ret 0x4f8, vtable slot 16)
     int  CalculateCheckSum(const void *data, int len);         // 0x00428620 (dead-this)
     void LoadSounds(int mode);                                // 0x004276e0 (PS2 0x2a1b60) [declared-only]
     void RemoveSounds();                                      // 0x004278d0 (PS2 0x2a1dc0)
@@ -197,14 +228,8 @@ extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee68
 // Secondaries.cpp globals. LoadSaveDataBuffer NAME ATTESTED (LR2.MAP .bss 40432 B = 0x277c dwords); the rest [inferred].
 extern int LoadSaveDataBuffer[];   // 0x00561b60 (LoadSaveDataBuffer — 0x277c-dword save-data staging area)
 extern int gExitGameRequested;                  // 0x0067a500 [inferred name] (set by app/main-loop too)
-extern int   g_0056b950;                // 0x0056b950 .bss dword, read 2x + written 2x here. UNNAMED -- TODO T4.
+extern cNVRInterface::sResource *pNVRResource;   // 0x0056b950 (PS2 .sbss 0x003a2a24, Secondaries.cpp; sib #39878)
 extern char  g_secCcdStore53f974[];     // 0x0053f974 "Secondaries CCD Store"
-extern char  g_besles53f98c[];          // 0x0053f98c "BESLES-"
-extern char  g_num50443_53f994[];       // 0x0053f994 "50443"
-extern char  g_baslus53f99c[];          // 0x0053f99c "BASLUS-"
-extern char  g_num20042_53f9a4[];       // 0x0053f9a4 "20042"
-extern char  g_legoRc2_53f9ac[];        // 0x0053f9ac "LEGO_RC2"
-extern char  g_legoRacers2_53f9b8[];    // 0x0053f9b8 "LEGO RACERS 2"
 extern char g_swSoundQuality_53f9c8[];           // 0x0053f9c8 -- the switch string this setter tests
 extern char g_swCars_53f9e8[];                      // 0x0053f9e8 = "/cars" (same idiom as the switch above)
 

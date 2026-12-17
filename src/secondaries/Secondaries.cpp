@@ -148,7 +148,7 @@ cSecondaryManager::~cSecondaryManager()
 //       FindKeyboardLayoutType 0x0042ab00 and FindAndStoreAvailableScreenReses 0x0042a870.
 //   B2..B5 the product-serial stamp. cApplication vtable slot 31 (0x00486a70 = `mov eax,1; ret`) is
 //       CONSTANT 1, so the BASLUS arm is live and the BESLES arm at 0x00427106 is DEAD IN RETAIL yet
-//       still occupies bytes that must be emitted. Both arms funnel g_0056b950 through the same
+//       still occupies bytes that must be emitted. Both arms funnel pNVRResource through the same
 //       ret-0x18 stub 0x004c1d00, so the global is provably 0 after this body.
 //   B6/B7 two new()+zero objects (this+0x78 size 0x48 with a 4-byte sub-object at +0x44 built by
 //       0x00427470; this+0x7c size 0x10, 4 dwords) then the ICF-folded empty stub 0x00479030.
@@ -179,16 +179,10 @@ void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10
 // includer of those headers, which is out of scope for this row.
 
 
-// The 0x0067a3e0 function-local-static object. TODO T4: class unnamed. Getter 0x004c1d30 is the MSVC
-// local-static guard (`... mov eax,0x0067a3e0; ret`). CONSTRUCTION table 0x0053648c (the dtor installs
-// 0x005364c0, whose slots are purecall thunks -- reading THAT table would have "proved" a purecall).
-// SLOT 2 = 0x004c1d00 = `33 C0 C2 18 00` = xor eax,eax; ret 0x18 -> SIX stack args, callee-cleans, 0.
-struct cSerialQueryView {
-    virtual void v00();
-    virtual void v01();
-    virtual int  Fn4c1d00(const char *a, const char *b, const char *c, int d, int e, const char *f);
-};
-extern cSerialQueryView *Fn4c1d30();    // 0x004c1d30 -- the guard getter for the 0x0067a3e0 static
+// The product-serial stamp goes through cNVRInterface (include/NVRsystem.h; discovery Secondaries.md s6):
+// 0x004c1d30 = cNVRInterface::GetNVRSystem() (its local static 0x0067a3e0 = PS2 NVRInterface$2128) and
+// vtable slot 2 = CreateResource (PC impl 0x004c1d00 `xor eax,eax; ret 0x18`). The six strings are
+// literals (PS2 holds them as compiler literal symbols @2020/@2023/@2024), not globals.
 
 // cSecondaryControls is the 0x48 object at this+0x78. SecondaryControls.h models only the methods
 // (sizeof there = 4), so this sized view carries the OG layout: 0x44 POD bytes then the +0x44
@@ -257,13 +251,13 @@ void cSecondaryManager::InitialiseObject()
     // retail; the OG nevertheless emits it (0x00427106..0x0042713b). The two arms differ ONLY in the
     // first two strings: BASLUS-/20042 (live) vs BESLES-/50443 (dead).
     if (cApplication::GetApp()->IsNTSCBuild()) {
-        if (g_0056b950 == 0)
-            g_0056b950 = Fn4c1d30()->Fn4c1d00(g_baslus53f99c, g_num20042_53f9a4, g_legoRc2_53f9ac,
-                                              0x9df0, 0xc, g_legoRacers2_53f9b8);
+        if (pNVRResource == 0)
+            pNVRResource = cNVRInterface::GetNVRSystem()->CreateResource((signed char *)"BASLUS-",
+                (signed char *)"20042", (signed char *)"LEGO_RC2", 0x9df0, 0xc, (signed char *)"LEGO RACERS 2");
     } else {
-        if (g_0056b950 == 0)
-            g_0056b950 = Fn4c1d30()->Fn4c1d00(g_besles53f98c, g_num50443_53f994, g_legoRc2_53f9ac,
-                                              0x9df0, 0xc, g_legoRacers2_53f9b8);
+        if (pNVRResource == 0)
+            pNVRResource = cNVRInterface::GetNVRSystem()->CreateResource((signed char *)"BESLES-",
+                (signed char *)"50443", (signed char *)"LEGO_RC2", 0x9df0, 0xc, (signed char *)"LEGO RACERS 2");
     }
 
     // B6 -- new(0x48) at this+0x78, then cSecondaryControls::Initialise 0x0042af70 on the stored value.
@@ -489,8 +483,9 @@ int cSecondaryManager::GetDirectionalLight(cDirectionalLight *&out)
     return m_dirLightIds[i];
 }
 
-// cSecondaryManager::GetObjectSize() — OG FUN_00427060 (vtable slot 16). PS2 twin 0x2A7A90.
-int cSecondaryManager::GetObjectSize() { return 0x4f8; }
+// cSecondaryManager::GetObjectSize() — OG FUN_00427060 (vtable slot 20, not 16). PS2 twin 0x2A7A90.
+// Now the header inline (LR2.MAP multidef, vtable slot 20; discovery Secondaries.md s1): emitted here as the
+// COMDAT of the vtable this TU instantiates.
 
 // cSecondaryManager::IsYesNoSubMenuActive() — OG FUN_00427e90.
 int cSecondaryManager::IsYesNoSubMenuActive() { return ((cMenuMgrView *)gTheGameManager.m_menuMgr)->m_yesNoSubMenuActive; }
@@ -1018,7 +1013,7 @@ void cSecondaryManager::SetVideoToPlay(const char *video)
     const char *path;
     path = DAT_553888;
     ((cGameManagerPathView *)&gTheGameManager)->Fn40a600(&path, 0);
-    sprintf(m_videoToPlay, "%s%s", path, video);
+    sprintf(m_videoToPlay.name, "%s%s", path, video);
 }
 
 // ---------------------------------------------------------------------------------------------------
