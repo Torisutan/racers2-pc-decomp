@@ -382,6 +382,7 @@ struct cMobilePhysics {
     // cAtomPhysics::UniqueFrameID; PC 0x00549bb0 (=100), 0x00549bb4 (=1, the ctor's ++ group counter),
     // 0x00549bb8 (UniqueFrameID, attested). Re-armed to 100 by ResetPhysicsValues.
     static int MobilePhysicsGroupValue; // 0x00549bb0
+    static int NextMobileGroup;         // 0x00549bb4 (PS2 NextMobileGroup__14cMobilePhysics; initial 1; ctor ++)
     // (GetPhysicsGroup / GetpParentPhysics / IsMobile / GetPosition / GetRotationMat / GetQuaternion /
     //  GetOldPQ / SetPosition / SetOrientation / StoreOldPQ were declared here as NON-virtual duplicates;
     //  they are the real vtable slots 0..17 and now live in the virtual block above. 2026-08-06.)

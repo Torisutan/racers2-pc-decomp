@@ -460,10 +460,25 @@ void cMobilePhysics::SetAttachedQ(const Quaternion &q)
 
 #include "ClassRegistration.h"
 
+// cWorldProperties -- the world-gravity object (discovery docs/ai/discovery/RigidPhysics.md). NAME of the
+// ctor 0x004a7190 ATTESTED (LR2.MAP stripped-function list); cObject-derived, 0x58, no members and no
+// virtuals of its own (vtable 0x005353ec = cObject's slots). Only this TU uses these types, so they stay here
+// [inferred placement]. sInitWorldProperties: only +0x34 is read; field name + total size [inferred].
+struct sInitWorldProperties : sInitCObject {
+    float gravity;                                    // +0x34 -> cMobilePhysics::ChangeGravity
+};
+struct cWorldProperties : cObject {                   // 0x58
+    cWorldProperties(sInitWorldProperties *init);     // 0x004a7190: cObject(9, init, 0) { ChangeGravity(init->gravity); } [declared-only]
+};
+
 // cRegisterWorldProperties -- the object-registry factory for cWorldProperties (PC vtable 0x0053543c).
+// MakeGameObj is LR2.MAP multidef = defined in the class body; it calls the out-of-line ctor (no hand vptr).
 struct cRegisterWorldProperties : cClassRegistration {
     cRegisterWorldProperties() : cClassRegistration("cWorldProperties") {}   // 0x004a71e0
-    void *MakeGameObj(int version, void *initData);                          // 0x004a7200 [declared-only]
+    void *MakeGameObj(int version, void *initData)                           // 0x004a7200 (PS2 0x00215c00)
+    {
+        return new cWorldProperties((sInitWorldProperties *)initData);
+    }
 };
 
 cRegisterWorldProperties gRegisterWorldProperties;   // 0x00579148
