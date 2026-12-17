@@ -8,12 +8,13 @@
 // from t1296). See include/SpotLightLinker.h for the full t540 evidence; it is not repeated here.
 //
 // The oracle's SpotLightLinker.cpp carries 13 symbols; the dtor 0x00334110 is unrowed on the PC side.
-// 0x00501ba0 InitialiseObject is not written yet.
 
 #include "SpotLightLinker.h"
 #include "Lighting.h"   // cSpotLight
 #include "Spline.h"     // cSpline
 #include "MathsConstants.h"
+#include "ReverbArea.h"   // EnsureGetcObject 0x004a37f0 (the one shared declaration)
+#include "PoolConstants.h" // g_pt01_52f3bc (0.01f)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -47,6 +48,24 @@ cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
       m_startPercent(init->startPercent),
       m_flags(0)
 {
+}
+
+// cSpotLightLinker::InitialiseObject()  (OG 0x00501ba0, 0x96 bytes; PS2 0x00333eb0)
+// Take the light's name from the spawn descriptor. The default (scratch) name means no light: flag 0x80 and
+// UpdateObject does nothing. Otherwise find the light, follow the parent spline from startPercent of its length.
+void cSpotLightLinker::InitialiseObject()
+{
+    cObject::InitialiseObject();
+    m_name = ((sInitSpotLightLinker *)m_objInit)->lightName;
+    String24 noLight(DAT_553888);
+    if (m_name == noLight) {
+        m_flags |= 0x80;
+        return;
+    }
+    m_light = (cSpotLight *)EnsureGetcObject(m_name, 1, 0);
+    m_spline = (cSpline *)m_objParent;
+    m_length = m_spline->m_length;
+    m_distance = m_length * m_startPercent * g_pt01_52f3bc;
 }
 
 // cSpotLightLinker::UpdateObject(float)  (OG 0x00501c40, 0x28 bytes; PS2 0x00333fb0)

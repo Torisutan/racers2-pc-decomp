@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **28.5 %** of game code bytes `#########.....................`  
-Byte-identical: **62.1 %** of game functions `###################...........`
+Byte-identical: **62.2 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,484 (62.1 %) | 301,414 (28.5 %) |
+| Byte-identical with the original | 4,485 (62.2 %) | 301,561 (28.5 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
 | Written, not yet byte-identical | 597 | 305,879 |
-| Not yet written | 2,044 | 427,648 |
+| Not yet written | 2,043 | 427,501 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -144,7 +144,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/force/BaseForceObjects.cpp` | 7/9 | 54.3 % |
 | `src/force/ForceObjects.cpp` | 6/7 | 53.2 % |
 | `src/force/MaterialPoint.cpp` | 7/9 | 51.3 % |
-| `src/foyer/Foyer.cpp` | 35/39 | 73.3 % |
+| `src/foyer/Foyer.cpp` | 36/40 | 74.9 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 4/5 | 40.0 % |
 | `src/gamecontrol/GameControl.cpp` | 43/48 | 54.9 % |
