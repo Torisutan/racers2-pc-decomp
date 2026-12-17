@@ -55,7 +55,17 @@ typedef char cReverbGateway_size_is_0xa8[(sizeof(cReverbGateway) == 0xa8) ? 1 : 
 // ShutDownObject restores the reverb-state field and resets the sound-system reverb (vtable slot 10).
 // cReverbArea -- one reverb zone (cObject subclass, size 0x8c; ctor 0x0043ce00, vtable 0x00531188). Only the
 // fields this TU reads are modelled. [names inferred]
+// sInitReverbArea -- the area's spawn descriptor (PS2 MakeGameObj__19cRegisterReverbAreaFiPv copies +0x34..+0x40
+// straight into +0x58..+0x64). Type and field names [inferred].
+struct sInitReverbArea : sInitCObject {
+    float reverbParamA;    // +0x34
+    float reverbParamB;    // +0x38
+    int   reverbType;      // +0x3c
+    int   belowTerrain;    // +0x40
+};
+
 struct cReverbArea : cObject {
+    cReverbArea(sInitReverbArea *init);   // 0x0043ce00 (PS2 inlines it into MakeGameObj; PC calls it)
     float m_reverbParamA;   // +0x58  pushed to the sound system (MasterSetReverb arg 1) on entry
     float m_reverbParamB;   // +0x5c  MasterSetReverb arg 2
     int  m_reverbType;      // +0x60  becomes the manager's current reverb type on entry

@@ -75,6 +75,38 @@ struct cRegisterReverbGateway : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x0043cf40 (PS2 0x00357280)
 };
 
+// cReverbArea::cReverbArea(sInitReverbArea*)  (OG 0x0043ce00, 0x5b bytes, ret 4; PS2 inlines it into
+// MakeGameObj__19cRegisterReverbAreaFiPv 0x00357800) -- copy the four descriptor fields, no gateways yet, and
+// append the area to the reverb-area manager's list. The field copies precede the vptr store on PC, so they
+// are mem-initialisers.
+cReverbArea::cReverbArea(sInitReverbArea *init)
+    : cObject(9, init, 0), m_reverbParamA(init->reverbParamA), m_reverbParamB(init->reverbParamB),
+      m_reverbType(init->reverbType), m_belowTerrain(init->belowTerrain), m_numGateways(0)
+{
+    cReverbAreaManager *mgr = gTheGameManager.m_reverbAreaMgr;
+    mgr->m_areas[mgr->m_numAreas] = this;
+    mgr->m_numAreas++;
+}
+
+// cRegisterReverbArea -- the factory for cReverbArea (LR2.MAP MakeGameObj__19cRegisterReverbAreaFiPv,
+// cReverbArea.cpp). TU-local like its two siblings.
+struct cRegisterReverbArea : cClassRegistration {
+    void *MakeGameObj(int version, void *initData);   // 0x0043ced0 (PS2 0x00357800)
+};
+
+// cRegisterReverbArea::MakeGameObj(int, void*)  (OG 0x0043ced0, 0x38 bytes, ret 8; PS2 0x00357800) -- force
+// control bit 2 on in the descriptor (as the gateway factory does), then allocate 0x8c and construct the area.
+void *cRegisterReverbArea::MakeGameObj(int version, void *initData)
+{
+    sInitReverbArea *init = (sInitReverbArea *)initData;
+    if (init->control.m_bit2 != 1)
+        init->control.m_bit2 = 1;
+    void *mem = ::operator new(0x8c);
+    if (mem != 0)
+        return new (mem) cReverbArea(init);
+    return 0;
+}
+
 // cRegisterReverbGateway::MakeGameObj(int, void*)  (OG 0x0043cf40, 0x288 bytes, ret 8; PS2 0x00357280) --
 // force control bit 2 on in the descriptor, then allocate 0xa8 and run the inline cReverbGateway ctor. Its
 // Vector *=/+=/-= calls past VC6's inline budget are what emit the out-of-line copies 0x0043d1d0/200/230.

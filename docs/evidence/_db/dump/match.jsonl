@@ -2229,6 +2229,8 @@
 [4443568, "src/reverb/cReverbArea.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:11:44", null]
 [4443600, "src/reverb/cReverbArea.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:11:45", null]
 [4443616, "src/reverb/cReverbArea.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:11:45", null]
+[4443648, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-17T23:50:57", "field copies as mem-initialisers (precede the vptr store); manager append as two statements (PC reloads the count)"]
+[4443856, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-17T23:48:05", "PS2 0x357800 shape = cRegisterReverbGateway sibling; cReverbArea(sInitReverbArea*) ctor 0x43ce00 declared"]
 [4443968, "src/reverb/cReverbArea.cpp", "sp5", null, null, 45.4, 89.5, "REQUEUE", "match_function_2", "2026-12-17T11:48:14", "cReverbArea: MakeGameObj written (PS2 0x357280 shape); counts 194/194 but VC6 inlines normal*=-1 and first += that the OG calls (budget point differs); journal reverb-gateway-budget"]
 [4444624, "src/reverb/cReverbArea.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T11:48:12", "cReverbArea: compiler-emitted COMDAT copy of inline Vector::operator*= (called by MakeGameObj 0x43cf40 past VC6 inline budget)"]
 [4444672, "src/reverb/cReverbArea.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T11:48:14", "cReverbArea: compiler-emitted COMDAT copy of inline Vector::operator+= (called by MakeGameObj 0x43cf40)"]
