@@ -120,3 +120,107 @@ void cBergAIObject::BergSMASH()
     if (c < g_one52f2d0)
         m_smashCooldown = 1.0f;
 }
+
+// The percept classes ExaminePerception tries, in order: checkpoints (5), then obstacles (0).
+// LR2.MAP: PerceptPriority (object,local) .rodata, 8 bytes, this compiland.
+static const int PerceptPriority[2] = { 5, 0 };   // 0x00531f18
+
+// cBergAIObject::ExaminePerception()  (OG 0x00454070, 0x172; PS2 ExaminePerception__13cBergAIObjectFv) --
+// when the driven mobile is a racer (type 3): bubble-sort the perceived targets by descending cosAngle,
+// then walk them once per PerceptPriority class (checkpoints / obstacles), tracking each in turn and
+// handing the first in-range one to its interaction; if none takes, restore the tracked percept.
+void cBergAIObject::ExaminePerception()
+{
+    if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && m_numTargets != 0) {
+        if (m_numTargets > 1) {
+            int swapped;
+            do {
+                swapped = 0;
+                for (int i = 0; i < m_numTargets - 1; i++) {
+                    if (m_targets[i].m_cosAngle < m_targets[i + 1].m_cosAngle) {
+                        sAITargetSlot tmp = m_targets[i + 1];
+                        swapped = 1;
+                        m_targets[i + 1] = m_targets[i];
+                        m_targets[i] = tmp;
+                    }
+                }
+            } while (swapped);
+        }
+        cAtomPhysics *saved = m_tracked;
+        int done;
+        int p = 0;
+        do {
+            done = 0;
+            int i = 0;
+            while (i < m_numTargets) {
+                unsigned int objControl = m_targets[i].c->m_owner->m_objControl;
+                m_tracked = m_targets[i].c;
+                char type = (char)(objControl >> 13);
+                if (type == PerceptPriority[p]) {
+                    switch (type) {
+                    case 5:
+                        if (m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                            done = DoCheckpointInteraction();
+                        break;
+                    case 0:
+                        if (m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                            done = DoObstacleAvoid();
+                        break;
+                    default:
+                        done = 0;
+                        break;
+                    }
+                }
+                if (done)
+                    i = m_numTargets;
+                else
+                    i++;
+            }
+            if (done)
+                p = 2;
+            else
+                p++;
+        } while (p < 2);
+        if (!done)
+            m_tracked = saved;
+    }
+}
+
+// cBergAIObject::PinkMe()  (OG 0x00454790, 0x1ff; PS2 PinkMe__13cBergAIObjectFv; slot 24) -- put the Berg
+// back on the track: at the racer's own pose when one was recorded (+0x218), else in campaign mode on the
+// current racing-line node (raised 2.0, facing along the line), else at the stored spawn pose (raised 2.0).
+// Then stop it dead, enter state 1, end any cut-scene and release the drive buttons.
+void cBergAIObject::PinkMe()
+{
+    Vector pos;
+    Vector up(0.0f, 1.0f, 0.0f);
+    Quaternion ori(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    if (m_i218 != 0) {
+        pos = m_racerPosition;
+        ori = m_racerOrientation;
+    } else if (gTheGameManager.m_gameMode == 4 && m_supervisor->m_i58 > 0 && m_section != 0) {
+        cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+        pos = node->pos;
+        pos.y += 2.0f;
+        Vector dir = node->dir;
+        if (m_lineDirection == 0) {
+            dir.x = -dir.x;
+            dir.y = -dir.y;
+            dir.z = -dir.z;
+        }
+        Vector zero(0.0f, 0.0f, 0.0f);
+        ori.CreateLineOfSightOri(dir, zero, up, 0);
+    } else {
+        pos = m_spawnPos;
+        pos.y += 2.0f;
+        ori = m_spawnOri;
+    }
+    m_mobile->SetPosition(pos);
+    m_mobile->SetOrientation(ori);
+    m_mobile->ZeroKineticEnergy();
+    m_state = 1;
+    m_cutSceneState = 0;
+    m_control.m_driving.accelerate = 0;
+    m_control.m_driving.brake = 0;
+    m_control.m_driving.reverse = 0;
+}

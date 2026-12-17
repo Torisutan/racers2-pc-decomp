@@ -31,6 +31,9 @@ struct cMechAIObject : cLegoAIObject {
     virtual int GetObjectSize();            // 0x00459940
     virtual void StartSequenceInitiated();  // 0x00459ab0
     virtual void PinkMe();                  // 0x0045ae60
+    void ExaminePerception();               // 0x0045a740 (PS2 ExaminePerception__13cMechAIObjectFv)
+    int  DoObstacleAvoid();                 // 0x0045a8c0 [declared-only]
+    int  DoCheckpointInteraction();         // 0x0045ab70 [declared-only]
     void CheckpointTest(float dt);          // 0x0045b060, PAL 0x00333580
 };
 typedef char _chk_cMechAIObject_stateTime[(offsetof(cMechAIObject, m_stateTime) == 0x2a8) ? 1 : -1];

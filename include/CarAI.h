@@ -4,9 +4,10 @@
 #ifndef CARAI_H
 #define CARAI_H
 
-// The percept-type dispatch order ExaminePerception walks: six int entries, each a percept type,
-// tried in table order so earlier entries win. PS2 attests the symbol as PerceptPriority.
-extern int PerceptPriority[6];   // 0x005320b8
+// PerceptPriority (the percept-type order ExaminePerception walks) is FILE-STATIC in each AI compiland:
+// LR2.MAP lists three PerceptPriority (object,local) .rodata tables (Car AI.cpp 0x18 B, Mech/Berg AI.cpp 8 B;
+// PC 0x005320b8 / 0x00532254 / 0x00531f18). Each lives as a static const int in its own .cpp -- Car AI.cpp's
+// 6-entry table at 0x005320b8 is defined there when its ExaminePerception is written. (Was a shared extern here.)
 // The minimum forward dot-product a pickup must have before the AI will divert to collect it.
 // PS2 attests the symbol as PickupMaxDotP; it lives in .data, so it is a TUNABLE.
 extern float PickupMaxDotP;      // 0x0056f7dc
