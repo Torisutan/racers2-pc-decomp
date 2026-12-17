@@ -27,9 +27,9 @@ Byte-identical: **62.4 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,501 (62.4 %) | 305,115 (28.9 %) |
+| Byte-identical with the original | 4,502 (62.4 %) | 305,511 (28.9 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 592 | 304,390 |
+| Written, not yet byte-identical | 591 | 303,994 |
 | Not yet written | 2,031 | 425,074 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -61,7 +61,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamesCommon.cpp` | 47/57 | 51.9 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
-| `src/bonusgame/BonusgameAI.cpp` | 12/18 | 6.6 % |
+| `src/bonusgame/BonusgameAI.cpp` | 13/18 | 19.2 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 26/29 | 80.9 % |

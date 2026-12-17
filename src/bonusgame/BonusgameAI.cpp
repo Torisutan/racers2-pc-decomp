@@ -77,7 +77,7 @@ void cBonusAIObject::ResetObject()
     m_i268 = 0;
     m_recoverTime = 0.0f;
     m_retargetTimer = 0.0f;
-    _unk25c = 0;
+    m_targetDistance = 0.0f;
     m_i1f8 = m_instanceIndex;
     m_spawnPos = *m_mobile->GetPosition();
     m_spawnOri = *m_mobile->GetQuaternion();
@@ -86,6 +86,40 @@ void cBonusAIObject::ResetObject()
     m_control.SetButton(4, 0);
     m_control.m_axis[0] = 0;
     m_control.m_axis[1] = 0;
+}
+
+// cBonusAIObject::Following(float)  (OG 0x00455610, 0x18c; PS2 Following__14cBonusAIObjectFf 0x2d2ee0) -- steer at
+// the tracked target. While the gap keeps growing the chase cooldown runs down; once it is spent, or the target
+// leaves the forward quadrant, give up (state +0x260 = 7, retarget in 10 s). Accelerate unless within 4 units.
+void cBonusAIObject::Following(float dt)
+{
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector axes;
+    float ax = m->m[2];
+    axes.x = ax;
+    float ay = m->m[5];
+    axes.y = ay;
+    float az = m->m[8];
+    axes.z = az;
+    m_steeringDirection = *m_tracked->GetPosition();
+    m_steeringDirection -= *m_mobile->GetPosition();
+    if (m_steeringDirection.GetLengthSquared() < 0.001f)
+        m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+    float dist = m_steeringDirection.Normalise();
+    if (dist > m_targetDistance)
+        m_chaseCooldown -= dt;
+    m_targetDistance = dist;
+    int quadrant = FindQuadrant(axes, m_steeringDirection, Vector(0.0f, 1.0f, 0.0f));
+    if (m_chaseCooldown < 0.0f || quadrant != 0) {
+        m_recoverTime = 0.0f;
+        m_retargetTimer = 10.0f;
+        m_cutSceneDone = 7;
+    }
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    if (dist < 4.0f)
+        m_control.SetButton(1, 0);
 }
 
 // cBonusAIObject::Recovering()  (OG 0x004554e0, 0x128; PS2 Recovering__14cBonusAIObjectFv 0x2d2d60) -- steer back

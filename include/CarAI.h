@@ -44,7 +44,8 @@ struct __declspec(novtable) cLegoAIObject : cAIObject {
     float      m_f250;              // +0x250
     float      m_speedThreshold;    // +0x254  Mech DecideWhereToGo compares the mobile's speed against it
     float      m_chaseCooldown;     // +0x258  [inferred] cBonusAIObject::ChaseStuff arms it with 20.0f
-    int        _unk25c;             // +0x25c
+    float      m_targetDistance;    // +0x25c  [inferred] cBonusAIObject::Following: last normalised distance to the
+                                    //         tracked target (cooldown only runs down while it grows)
     int        m_cutSceneDone;      // +0x260  EndCutScene = 1
     int        m_i264;              // +0x264  cBonusAIObject::ResetObject = 0 (PS2 0x2d2440) [meaning TODO]
     int        m_i268;              // +0x268  cBonusAIObject::ResetObject = 0 (PS2 0x2d2440) [meaning TODO]
