@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-17 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **27.9 %** of game code bytes `########......................`  
-Byte-identical: **61.8 %** of game functions `###################...........`
+Byte-identical: **28.1 %** of game code bytes `########......................`  
+Byte-identical: **61.9 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,459 (61.8 %) | 294,299 (27.9 %) |
+| Byte-identical with the original | 4,464 (61.9 %) | 296,450 (28.1 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
-| Written, not yet byte-identical | 588 | 302,470 |
-| Not yet written | 2,078 | 438,172 |
+| Written, not yet byte-identical | 589 | 302,853 |
+| Not yet written | 2,072 | 435,638 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -279,7 +279,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
 | `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
 | `src/viz/VisualizationObjects.cpp` | 35/35 | 100.0 % |
-| `src/viz/VisualizationObjectsInternal.cpp` | 8/10 | 62.7 % |
+| `src/viz/VisualizationObjectsInternal.cpp` | 13/16 | 80.1 % |
 | `src/water/Water.cpp` | 12/14 | 79.9 % |
 | `src/watercourse/WaterCourses.cpp` | 8/11 | 17.3 % |
 | `src/waterfalls/Waterfalls.cpp` | 19/22 | 44.6 % |

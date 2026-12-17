@@ -10,6 +10,195 @@
 // PC entry shared by the two SetBuffer methods.
 
 #include "VisualizationObjectsInternal.h"
+#include "DebugHandling.h"   // Fatal
+#include <math.h>            // sin / cos
+#include <string.h>          // memcpy
+#include "RGBA.h"            // cRGBA (Build's colour argument)
+#include "BGRA.h"            // cBGRA (the vertex colour Build writes)
+#include "TextureUV.h"       // cTextureUV
+
+// VizCubeGeneric(Vector*,int&,unsigned short*,int&)  (OG 0x00501e70, 0x17f; PS2 twin VizCubeGeneric)
+// PS2 shape: a function-local static table of the 8 unit-cube corners (guarded dynamic init: Vector has
+// a ctor) and a constant 36-entry index table, both copied out.
+// FLOOR-NEEDS-ASM: the OG copies the index table with an inline-asm dword copy (ebp frame, the dword count
+// spilled to the dead numVerts arg slot, bare mov ecx/edi/esi + rep movsd, no tail) -- not one of the
+// owner-approved helpers (FloatToInt, fmemcpy). memcpy is the closest C spelling; journal viz-cube-dwordcopy.
+int VizCubeGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices)
+{
+    static Vector V[8] = {                              // 0x006fb838
+        Vector(-1.0f, -1.0f, -1.0f), Vector( 1.0f, -1.0f, -1.0f),
+        Vector( 1.0f, -1.0f,  1.0f), Vector(-1.0f, -1.0f,  1.0f),
+        Vector(-1.0f,  1.0f, -1.0f), Vector( 1.0f,  1.0f, -1.0f),
+        Vector( 1.0f,  1.0f,  1.0f), Vector(-1.0f,  1.0f,  1.0f),
+    };
+    static unsigned short I[36] = {                     // 0x0054bacc
+        0, 1, 2,  2, 3, 0,  6, 5, 4,  7, 6, 4,  2, 6, 7,  2, 7, 3,
+        4, 5, 1,  0, 4, 1,  5, 6, 2,  5, 2, 1,  4, 3, 7,  0, 3, 4,
+    };
+    numIndices = 36;
+    numVerts = 8;
+    for (int i = 0; i < numVerts; i++)
+        v[i] = V[i];
+    memcpy(indices, I, numIndices * sizeof(unsigned short));
+    return 1;
+}
+
+// VizConeGeneric(Vector*,int&,unsigned short*,int&)  (OG 0x00502000, 0x17a; PS2 0x002d3ea0 region)
+// PS2 shape: an 8-step ring in the XZ plane, then the apex and the base centre after a capacity check
+// (10 vertices), then 8 x 6 indices -- a side triangle and a base triangle per step -- each batch
+// checked against the 48-index capacity.
+int VizConeGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices)
+{
+    numVerts = 0;
+    numIndices = 0;
+    float angle = 0.0f;
+    for (numVerts = 0; numVerts < 8; numVerts++) {
+        v[numVerts] = Vector((float)cos(angle), 0.0f, (float)sin(angle));
+        angle += PI * 0.25f;
+    }
+    if (numVerts + 2 > 10)
+        Fatal("Wrong Number Of Vertices.");
+    v[numVerts++] = Vector(0.0f, 1.0f, 0.0f);
+    v[numVerts++] = Vector(0.0f, 0.0f, 0.0f);
+    for (int i = 0; i < 8; i++) {
+        if (numIndices + 6 > 48)
+            Fatal("Wrong Number Of Indices.");
+        indices[numIndices++] = i;
+        indices[numIndices++] = (i + 1) % 8;
+        indices[numIndices++] = 8;
+        indices[numIndices++] = (i + 1) % 8;
+        indices[numIndices++] = i;
+        indices[numIndices++] = 9;
+    }
+    return 1;
+}
+
+// VizSphereGeneric(Vector*,int&,unsigned short*,int&)  (OG 0x00502180, 0x1b3; PS2 twin VizSphereGeneric)
+// PS2 shape: 9 latitude rings of 16 vertices (sin of the latitude hoisted out of the ring loop), each
+// vertex checked against the 144-vertex capacity, then 8 x 16 quads as two triangles each, checked
+// against the 0xc00-index capacity.
+int VizSphereGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices)
+{
+    float lonStep = (PI + PI) / 16.0f;
+    float latStep = PI / 8.0f;
+    int i, j;
+    numVerts = 0;
+    numIndices = 0;
+    for (i = 0; i <= 8; i++) {
+        float lat = i * latStep;
+        float r = (float)sin(lat);
+        for (j = 0; j < 16; j++) {
+            float lon = j * lonStep;
+            v[numVerts] = Vector((float)sin(lon) * r, (float)-cos(lat), (float)-cos(lon) * r);
+            numVerts++;
+            if (numVerts > 144)
+                Fatal("Wrong Number Of Vertices.");
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        for (j = 0; j < 16; j++) {
+            int j1 = (j + 1) % 16;
+            if (numIndices + 6 > 0xc00)
+                Fatal("Too Many Indices in VizSphere.");
+            indices[numIndices++] = i * 16 + j;
+            indices[numIndices++] = (i + 1) * 16 + j1;
+            indices[numIndices++] = i * 16 + j1;
+            indices[numIndices++] = i * 16 + j;
+            indices[numIndices++] = (i + 1) * 16 + j;
+            indices[numIndices++] = (i + 1) * 16 + j1;
+        }
+    }
+    return 1;
+}
+
+// VizArrowGeneric(Vector*,int&,unsigned short*,int&)  (OG 0x00502340, 0x206; PS2 twin VizArrowGeneric)
+// PS2 shape: build a cone and a cube into local arrays, squash the cone into the arrow head (y 0.8..1.0)
+// and the cube into the shaft, append both, copy the cone indices and rebase the cube's. The range check
+// tests indices[i], not the entry just written -- that is the twin's code, kept as is.
+int VizArrowGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices)
+{
+    Vector         coneVerts[10];
+    unsigned short coneIndices[48];
+    Vector         cubeVerts[8];
+    unsigned short cubeIndices[36];
+    int coneNumVerts = 0;
+    int coneNumIndices = 0;
+    int cubeNumVerts = 0;
+    int cubeNumIndices = 0;
+    int i;
+
+    VizConeGeneric(coneVerts, coneNumVerts, coneIndices, coneNumIndices);
+    VizCubeGeneric(cubeVerts, cubeNumVerts, cubeIndices, cubeNumIndices);
+
+    numVerts = 0;
+    for (i = 0; i < coneNumVerts; i++) {
+        coneVerts[i].x *= 0.05f;
+        coneVerts[i].y *= 0.2f;
+        coneVerts[i].z *= 0.05f;
+        coneVerts[i] += Vector(0.0f, 0.8f, 0.0f);
+        v[numVerts++] = coneVerts[i];
+    }
+    int cubeBase = numVerts;
+    for (i = 0; i < cubeNumVerts; i++) {
+        cubeVerts[i].x *= 0.01f;
+        cubeVerts[i].y *= 0.4f;
+        cubeVerts[i].z *= 0.01f;
+        cubeVerts[i] += Vector(0.0f, 0.4f, 0.0f);
+        v[numVerts++] = cubeVerts[i];
+    }
+
+    numIndices = 0;
+    for (i = 0; i < coneNumIndices; i++)
+        indices[numIndices++] = coneIndices[i];
+    for (i = 0; i < cubeNumIndices; i++) {
+        indices[numIndices] = cubeBase + cubeIndices[i];
+        if (indices[i] > numVerts)
+            Fatal("Wrong Index.");
+        numIndices++;
+    }
+    return 1;
+}
+
+// VizCylinderGeneric(Vector*,int&,unsigned short*,int&)  (OG 0x00502550, 0x236; PS2 twin VizCylinderGeneric)
+// PS2 shape: a 16-step bottom ring with its copy lifted by 1.0 as the top ring, then the two cap centres,
+// then 16 side quads and 16 x 2 cap triangles, each batch checked against the 0xc0-index capacity.
+int VizCylinderGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices)
+{
+    numVerts = 0;
+    numIndices = 0;
+    float angle = 0.0f;
+    int i;
+    for (numVerts = 0; numVerts < 16; numVerts++) {
+        v[numVerts] = Vector((float)cos(angle), 0.0f, (float)sin(angle));
+        v[numVerts + 16] = v[numVerts];
+        v[numVerts + 16] += Vector(0.0f, 1.0f, 0.0f);
+        angle += PI * 0.125f;
+    }
+    numVerts += 16;
+    v[numVerts++] = Vector(0.0f, 0.0f, 0.0f);
+    v[numVerts++] = Vector(0.0f, 1.0f, 0.0f);
+    for (i = 0; i < 16; i++) {
+        if (numIndices + 6 > 0xc0)
+            Fatal("Too Many Indices in VizCylinder.");
+        indices[numIndices++] = (i + 1) % 16;
+        indices[numIndices++] = i;
+        indices[numIndices++] = i + 16;
+        indices[numIndices++] = i + 16;
+        indices[numIndices++] = (i + 1) % 16 + 16;
+        indices[numIndices++] = (i + 1) % 16;
+    }
+    for (i = 0; i < 16; i++) {
+        if (numIndices + 6 > 0xc0)
+            Fatal("Too Many Indices in VizCylinder.");
+        indices[numIndices++] = i;
+        indices[numIndices++] = (i + 1) % 16;
+        indices[numIndices++] = 32;
+        indices[numIndices++] = (i + 1) % 16 + 16;
+        indices[numIndices++] = i + 16;
+        indices[numIndices++] = 33;
+    }
+    return 1;
+}
 
 // vzVertexPack::Reset(int,Vector*,int)  (OG 0x005028d0, 0x17 bytes; PS2 0x002d4800)
 // ICF-folded with vzTrianglePack::Reset(int,unsigned short*,int) -- identical bodies.
@@ -26,6 +215,35 @@ void vzTrianglePack::Reset(int n, unsigned short *indices, int stride)
     elementCount = n;
     tris = indices;
     strideBytes = stride;
+}
+
+// vzVertexPack::Build(int,cRGBA,vzPhysics*,vzPhysics*)  (OG 0x005028f0, 0xfe; PS2 0x002d4810)
+// PS2 shape: open the buffer for the pack, swap the colour into vertex (BGRA) order once, then per vertex
+// copy it out of the strided source, apply the optional local transform and the world transform, and
+// write position, colour and a zero UV.
+void vzVertexPack::Build(int firstVertex, cRGBA colour, vzPhysics *world, vzPhysics *local)
+{
+    if (buffer->Open(firstVertex, elementCount, 1, 0) == 1) {
+        cBGRA bgra;
+        bgra.r = colour.r;
+        bgra.g = colour.g;
+        bgra.b = colour.b;
+        bgra.a = colour.a;
+        Vector *src = verts;
+        buffer->SetVertex(firstVertex);
+        for (int i = 0; i < elementCount; i++) {
+            Vector p = *src;
+            if (local)
+                local->Transform(&p);
+            world->Transform(&p);
+            buffer->SetVector(p);
+            buffer->SetColour(bgra);
+            buffer->SetTextureCoord(0, cTextureUV(0.0f, 0.0f));
+            buffer->SetNextVertex();
+            src = (Vector *)((char *)src + strideBytes);
+        }
+        buffer->Close(1);
+    }
 }
 
 // vzVertexPack::vzVertexPack()  (OG 0x005029f0, 0x12 bytes; PS2 0x002d47b0)

@@ -43,7 +43,7 @@
    "ASM": 3
   },
   "src/viz/VisualizationObjectsInternal.cpp": {
-   "CHARARITH": 1
+   "CHARARITH": 2
   },
   "src/weapons/WeaponSlizer.cpp": {
    "OFFSET": 23

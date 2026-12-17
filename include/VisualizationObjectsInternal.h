@@ -52,4 +52,12 @@ struct vzTrianglePack {
     void Build(int baseVertex, int n, int c);   // 0x00502a20
 };
 
+// The generic unit meshes (LR2.MAP Viz*Generic__FP6VectorRiPUsRi): fill a vertex and an index array and
+// return their counts through the two references.
+int VizCubeGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices);       // 0x00501e70
+int VizConeGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices);       // 0x00502000
+int VizSphereGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices);     // 0x00502180
+int VizArrowGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices);      // 0x00502340
+int VizCylinderGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices);   // 0x00502550
+
 #endif // LR2_VISUALIZATIONOBJECTSINTERNAL_H
