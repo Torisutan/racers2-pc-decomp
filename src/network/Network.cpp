@@ -167,6 +167,47 @@ void cNetworkManager::FreeMessage(unsigned int msgId)
     pendingTable.ReleasePendingMessage(msgId, 0);
 }
 
+// cNetworkManager::RequestControlData(cController*, unsigned int)  (OG 0x004f4450, 0x6b; vtable slot 29)
+// PS2 0x?: an empty stub there (the PS2 build has no networking), so the PC body is the only evidence.
+// Ask the player owning `controller` to resend `frame`: message tag -1000, then the frame.
+void cNetworkManager::RequestControlData(cController *controller, unsigned int frame)
+{
+    int msg[2];
+    msg[0] = -1000;
+    msg[1] = frame;
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].controller == controller) {
+            unsigned int tracker;
+            TransmitMessage((unsigned char *)msg, 8, 2, playerTable[i].gameId, tracker);
+            return;
+        }
+    }
+}
+
+// cNetworkManager::IsFrameAvailable(cController*, unsigned int)  (OG 0x004f46a0, 0x6c; vtable slot 30)
+// PS2: a `return 1` stub. Has `frame` arrived from the player owning `controller`? Unknown controllers
+// never block (1); otherwise scan the 64-entry received-frame ring from the top.
+int cNetworkManager::IsFrameAvailable(cController *controller, unsigned int frame)
+{
+    int available = 1;
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].controller == controller) {
+            available = 0;
+            unsigned int *received = &playerTable[i].receivedFrames[0x3f];
+            int j = 0x3f;
+            do {
+                if (*received == frame) {
+                    available = 1;
+                    break;
+                }
+                received--;
+            } while (j--);
+            break;
+        }
+    }
+    return available;
+}
+
 // cNetworkManager::IsServerReady()  (OG 0x004b1500, 0x7 bytes, ret 0) --
 // mov eax,[ecx+0D8h] / ret: the GETTER of the +0xd8 flag whose SETTER is slot 15 (0x004b14f0). t1224
 // corrected this row off CloseServer onto IsServerReady on exactly this reading -- the body is a bare
