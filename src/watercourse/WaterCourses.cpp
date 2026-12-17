@@ -194,3 +194,23 @@ inline cRegisterWaterCourse::cRegisterWaterCourse()
 }
 
 cRegisterWaterCourse gRegisterWaterCourse;    // 0x006f9ba8
+
+#include <math.h>   // pow (VC6 _CIpow 0x0051b2a0)
+
+// cWaterCourse::GetBezierPoint(sInitWaterCourse&,Vector&,float&,float)  (OG 0x00501460, 0x116; PS2 0x00346d80) --
+// the point and width at t along the Bezier curve over the descriptor's control points (Bezier.cpp's
+// GetBezierPoint, with the width blended alongside).
+void cWaterCourse::GetBezierPoint(sInitWaterCourse &init, Vector &pos, float &width, float t)
+{
+    int n = init.count - 1;
+    pos = Vector(0.0f, 0.0f, 0.0f);
+    width = 0.0f;
+    for (int i = 0; i < n + 1; i++) {
+        float weight = Factorial(n) / Factorial(i) / Factorial(n - i);
+        weight = weight * (float)pow(t, i) * (float)pow(1.0f - t, n - i);
+        pos.x += init.points[i].pos.x * weight;
+        pos.y += init.points[i].pos.y * weight;
+        pos.z += init.points[i].pos.z * weight;
+        width += init.points[i].width * weight;
+    }
+}

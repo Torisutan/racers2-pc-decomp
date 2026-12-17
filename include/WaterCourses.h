@@ -35,6 +35,17 @@ typedef char _chk_cWaterCourseGrid_size[(sizeof(cWaterCourseGrid) == 0x3c) ? 1 :
 // (`lea edi,[ebx+0x58]; call 0x00500290`) and then copies the argument over it with `rep movsd`,
 // ecx = 0x10e dwords -> sizeof == 0x438. Only the fields the PC bodies read are named; names [inferred].
 // The head is an sInitCObject: the ctor sets it to 0, "NoName" and "" and hands it to cObject::cObject.
+#include "Maths.h"   // Vector (sWaterCoursePoint::pos)
+// One control point of the course's centre-line curve (stride 0x14; 32 of them fill +0x1b8..+0x438).
+// GetBezierPoint reads pos and width. Names [inferred].
+struct sWaterCoursePoint {
+    Vector pos;     // +0x00
+    float  f0c;     // +0x0c  (not read by GetBezierPoint)
+    float  width;   // +0x10  blended like the position
+};
+
+float Factorial(int n);   // 0x0050d860 (Bezier.cpp; no header of its own yet)
+
 struct sInitWaterCourse : sInitCObject {
     char  pad034[0x188 - 0x34];   // +0x034..0x187 (not read by the reconstructed bodies)
     int   m_batched;              // +0x188  Render: 0 -> RenderDirectly now, else submit batch 5
@@ -44,7 +55,7 @@ struct sInitWaterCourse : sInitCObject {
     int   m_gridDetail;           // +0x1ac  log2 of the grid resolution, less two; one lower on slow renderers
     int   m_reverse;              // +0x1b0  UpdateObject: nonzero scrolls backwards
     int   count;                  // +0x1b4  grid-record count
-    char  pad1b8[0x438 - 0x1b8];
+    sWaterCoursePoint points[32]; // +0x1b8  centre-line control points (first `count` used)
     sInitWaterCourse();           // 0x00500290 [declared-only]
 };
 typedef char _chk_sInitWaterCourse_size[(sizeof(sInitWaterCourse) == 0x438) ? 1 : -1];
@@ -64,6 +75,7 @@ struct cWaterCourse : cObject {
     int   tex4ac;                 // +0x4ac  texture
     cWaterCourse(sInitWaterCourse &init);   // 0x005004e0
     void ShutDownObject();        // 0x00500d40
+    static void GetBezierPoint(sInitWaterCourse &init, Vector &pos, float &width, float t);   // 0x00501460 (PS2 0x00346d80)
     int  UpdateObject(float dt);  // 0x00500e60 (slot 6; PS2 0x3464d0) scroll every grid record's UV pair
     void Render();                // 0x00501230 (slot 2) submit the water batch, or defer via cObject slot 13
 };

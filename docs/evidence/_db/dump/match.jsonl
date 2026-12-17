@@ -7458,6 +7458,7 @@
 [5246560, "src/watercourse/WaterCourses.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T15:11:26", null]
 [5247536, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/watercourse/WaterCourses.cpp:29 if (*(int *)((char *)this + 0x1e0) == 0) {"]
 [5247536, "src/watercourse/WaterCourses.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 21.4, 100.0, "FLOOR-REGALLOC", "match_function_2", "2026-12-07T15:11:20", "07.12.2026 de-rawed (m_batched); same instructions, OG keeps this in esi (push esi prologue) where ours uses edx -- regalloc"]
+[5248096, "src/watercourse/WaterCourses.cpp", "sp5", null, null, 0.9, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T23:00:11", null]
 [5249728, "src/watercourse/WaterCourses.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:25:56", null]
 [5249728, "src/watercourse/WaterCourses.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:38:13", null]
 [5249744, "src/watercourse/WaterCourses.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:25:57", null]
