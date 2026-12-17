@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:CarAI.h", "looper", null, "2026-12-17T19:21:20", "2026-12-17T21:51:20"]
+["src/ai/CarAI.cpp", "looper", null, "2026-12-17T19:21:17", "2026-12-17T21:51:17"]
