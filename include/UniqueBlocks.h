@@ -78,28 +78,11 @@ struct cBrickCollisionData {
 };
 typedef char _chk_cBrickCollisionData_size[(sizeof(cBrickCollisionData) == 0x100c) ? 1 : -1];
 
-// sUniqueBlockData -- a 0x80-byte name followed by the type + three brick attributes.
-//
-// NOTE: THIS IS **Unique Modifier.cpp**'s TYPE, NOT THIS TU'S. The oracle uses the two names in disjoint
-// places and never mixes them:
-//     sUniqueBlockData*             -> cLegoUniqueBlocks::RotateUniqueModel / GridAlignUniqueModel /
-//                                      CentreUniqueModel      (owner: Unique Modifier.cpp)
-//     sUniqueBlockDataFromUBFile*&  -> cLegoUniqueBlocks::ParseUniqueBricksLine / AddName
-//                                                             (owner: Unique Blocks.cpp)
-// So the runtime model record and the parsed-file record are genuinely DISTINCT types that happen to
-// share a 0x90 shape. AddName used to be declared with THIS type, which forced its caller to write
-// `AddName(*(const sUniqueBlockData *)&nm)` -- a cast whose only job was to bridge the wrong signature.
-// AddName now takes the FromUBFile type the oracle gives it, and that cast is gone.
-//
-// Kept (unused here) because it is a real oracle type: whoever reconstructs Unique Modifier.cpp needs it,
-// and deleting it would lose the record of why two near-identical structs exist.
-struct sUniqueBlockData {
-    int   name[0x20];   // +0x00  0x80-byte name (copied to record+0x200)
-    int   type;         // +0x80  -> record+0x284
-    int   brickScale;   // +0x84  -> record+0x328
-    int   oriIndex;     // +0x88  -> record+0x32c
-    int   brickOffset;  // +0x8c  -> record+0x330
-};
+// sUniqueBlockData is the runtime record below (renamed from the inferred sUniqueBlockRecord, 17.12.2026):
+// LR2.MAP mangles CentreUniqueModel/RotateUniqueModel/GridAlignUniqueModel as taking sUniqueBlockData*, and
+// the PC caller InitialiseUniqueModelBlocks passes &m_blocks[i] (lea edi,[ebx-8Ch] with ebx = this+0x288+i*0x13c).
+// CentreUniqueModel reads its +0x8c model and writes +0x90/+0x9c bounds = rot[0]. The 0x90-byte struct that
+// held this name before was never used by any code.
 
 
 // sUniqueBlockDataFromUBFile -- the record ParseUniqueBricksLine fills in from one line of the .ub text
@@ -140,7 +123,7 @@ struct sUniqueBlockRotation {        // 0x28, four per record (one per 90-degree
     Vector boundsMax;               // +0x10  [inferred]
     Vector seatOffset;              // +0x1c  FindSeatPosition seat delta [inferred]
 };
-struct sUniqueBlockRecord {
+struct sUniqueBlockData {
     int    active;                  // +0x000 (AddName: 0) -> IsBlockActive
     char   name[0x80];              // +0x004 model path (AddName memcpy 0x80) -> GetName
     int    _unk84;                  // +0x084 never written by AddName
@@ -151,8 +134,8 @@ struct sUniqueBlockRecord {
     float  offset;                  // +0x134 GetBrickOffset
     int    worldMask;               // +0x138 GetWorldMask (AddName: 0)
 };
-typedef char _chk_sUniqueBlockRecord_size[(sizeof(sUniqueBlockRecord) == 0x13c) ? 1 : -1];
-typedef char _chk_sUniqueBlockRecord_scale[(offsetof(sUniqueBlockRecord, scale) == 0x12c) ? 1 : -1];
+typedef char _chk_sUniqueBlockData_size[(sizeof(sUniqueBlockData) == 0x13c) ? 1 : -1];
+typedef char _chk_sUniqueBlockData_scale[(offsetof(sUniqueBlockData, scale) == 0x12c) ? 1 : -1];
 
 class cLegoUniqueBlocks : public cObject {
 public:
@@ -163,7 +146,7 @@ public:
     int    m_modelMode;             // +0x1f0 passed to InitialiseUniqueModelBlocks
     int    m_useCollision;          // +0x1f4 non-zero -> build the cBrickCollisionData
     int    m_numBlocks;             // +0x1f8
-    sUniqueBlockRecord m_blocks[0x200];   // +0x1fc (0x200 records end at +0x279fc)
+    sUniqueBlockData m_blocks[0x200];   // +0x1fc (0x200 records end at +0x279fc)
     int    _unk279fc[2];
     cBrickCollisionData *m_collision;     // +0x27a04
     int    _unk27a08[2];
@@ -213,6 +196,7 @@ public:
     // 0x00404e00. `sub esp,0x24`. That is a dedicated-run target, not a loop pick -- noted so the size does
     // not have to be re-derived, and so it is not mistaken for a cheap one.
     void  InitialiseUniqueModelBlocks(int mode);   // 0x00404a40
+    void  CentreUniqueModel(sUniqueBlockData *data);   // 0x00405820 (PS2 CentreUniqueModel__17cLegoUniqueBlocksFP16sUniqueBlockData)
     void  ShutDownUniqueModelBlocks();    // 0x00404e00 (release the loaded unique-block models) [DONE base]
     // Dead-this member (never touches `this`, but still thiscall — the OG emits `ret 4` for the one arg).
     int   UniquePinTypeTextureExists(struct cRenderGroup *rg);   // 0x00405a00 (PS2 0x002bd260)

@@ -151,6 +151,7 @@
 [4214672, "src/uniqueblocks/UniqueModifier.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:03:40", null]
 [4214736, "src/uniqueblocks/UniqueModifier.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/uniqueblocks/UniqueModifier.cpp:355 cLegoUniqueBlocks::GetUniqueModel", "2026-11-27T09:05:49", null]
 [4214736, "src/uniqueblocks/UniqueModifier.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:33:56", null]
+[4216864, "src/uniqueblocks/UniqueModifier.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T17:35:12", null]
 [4217344, "src/uniqueblocks/UniqueModifier.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/uniqueblocks/UniqueModifier.cpp:265 cLegoUniqueBlocks::UniquePinTypeTextureExists", "2026-11-27T09:05:49", null]
 [4217344, "src/uniqueblocks/UniqueModifier.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:33:58", null]
 [4218096, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/uniqueblocks/UniqueModifier.cpp:84 if (*(int *)((char *)this + blockOff + 0x284) != 0)"]

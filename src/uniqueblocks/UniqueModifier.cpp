@@ -69,10 +69,10 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
     // IS what EDI holds, but giving it a live range this way relocates the early-exit block. A
     // spelling is needed that spans the zero WITHOUT moving the branch. Do not re-try this exact form.
     // RAW-FREE 10.12.2026: the +0x284 / +0x1fc+0x8c / +0x2a4 offsets are m_blocks[block].type,
-    // .rot[seat].model and .rot[seat].seatOffset (sUniqueBlockRecord). Measured: the raw byte-offset
+    // .rot[seat].model and .rot[seat].seatOffset (sUniqueBlockData). Measured: the raw byte-offset
     // spelling scored 45.5%, every typed spelling 33.9..40.7% (record reference best); the tick-14s
     // "split base" notes below describe that retired raw form.
-    sUniqueBlockRecord &rec = m_blocks[block];
+    sUniqueBlockData &rec = m_blocks[block];
     if (rec.type != 0)
         return 0;
 
@@ -174,7 +174,7 @@ void cLegoUniqueBlocks::ShutDownUniqueModelBlocks()
 {
     int i = m_numBlocks - 1;                      // last record index (N - 1)
     if (i >= 0) {
-        sUniqueBlockRecord *rec = &m_blocks[i];
+        sUniqueBlockData *rec = &m_blocks[i];
         int n = i + 1;                            // record count (N)
         do {
             for (int k = 3; k >= 0; k--) {
@@ -384,4 +384,39 @@ void cLegoUniqueBlocks::SetWorldMask(int world, const sFileName &file1, const sF
     SetUniqueBlockMask(file1, 0, world);
     SetUniqueBlockMask(file2, 0, world);
     SetUniqueBlockMask(file3, 0, world);
+}
+
+// cLegoUniqueBlocks::CentreUniqueModel(sUniqueBlockData*)  (OG 0x00405820, 0x17a; PS2 0x002bcf60) -- the
+// bounding box of the record's unrotated model: walk every vertex of every render group of detail level 0.
+void cLegoUniqueBlocks::CentreUniqueModel(sUniqueBlockData *data)
+{
+    Vector mn(9999.9f, 9999.9f, 9999.9f);
+    Vector mx(-9999.9f, -9999.9f, -9999.9f);
+    cModel *model = data->rot[0].model;
+    int count = model->m_detailLevels->groupCount;
+    for (int i = 0; i < count; i++) {
+        cVertexBuffer *vb = model->m_detailLevels->groups[i].fc;
+        vb->Open(0, vb->GetNumVertices(), 0, 0);
+        vb->SetVertex(0);
+        int n = vb->GetNumVertices();
+        for (int j = 0; j < n; j++) {
+            Vector *v = vb->GetVector();
+            if (v->x < mn.x)
+                mn.x = v->x;
+            if (v->x > mx.x)
+                mx.x = v->x;
+            if (v->y < mn.y)
+                mn.y = v->y;
+            if (v->y > mx.y)
+                mx.y = v->y;
+            if (v->z < mn.z)
+                mn.z = v->z;
+            if (v->z > mx.z)
+                mx.z = v->z;
+            vb->SetNextVertex();
+        }
+        vb->Close(0);
+    }
+    data->rot[0].boundsMin = mn;
+    data->rot[0].boundsMax = mx;
 }
