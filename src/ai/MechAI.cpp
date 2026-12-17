@@ -202,7 +202,7 @@ void cMechAIObject::ExaminePerception()
 
 // cMechAIObject::PinkMe()  (OG 0x0045ae60, 0x1ff; PS2 PinkMe__13cMechAIObjectFv; slot 24; same body as the Berg twin) -- put the Mech
 // back on the track: at the racer's own pose when one was recorded (+0x218), else in campaign mode on the
-// current racing-line node (raised 2.0, facing along the line), else at the stored spawn pose (raised 2.0).
+// current racing-line node (raised 10.0, facing along the line), else at the stored spawn pose (raised 2.0).
 // Then stop it dead, enter state 1, end any cut-scene and release the drive buttons.
 void cMechAIObject::PinkMe()
 {
@@ -215,7 +215,7 @@ void cMechAIObject::PinkMe()
     } else if (gTheGameManager.m_gameMode == 4 && m_supervisor->m_i58 > 0 && m_section != 0) {
         cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
         pos = node->pos;
-        pos.y += 2.0f;
+        pos.y += 10.0f;   // PS2 0x333330: node y + 10.0 (the spawn-pose branch below uses 2.0)
         Vector dir = node->dir;
         if (m_lineDirection == 0) {
             dir.x = -dir.x;
@@ -234,7 +234,7 @@ void cMechAIObject::PinkMe()
     m_mobile->ZeroKineticEnergy();
     m_state = 1;
     m_cutSceneState = 0;
-    m_control.m_driving.accelerate = 0;
-    m_control.m_driving.brake = 0;
-    m_control.m_driving.reverse = 0;
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
 }

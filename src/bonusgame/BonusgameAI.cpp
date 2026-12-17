@@ -72,9 +72,9 @@ void cBonusAIObject::Recovering()
     m_recoverTime += cMobilePhysics::DeltaTime;
     if (m_recoverTime > 5.0f)
         PinkMe();
-    m_control.m_driving.accelerate = 1;
-    m_control.m_driving.brake = 0;
-    m_control.m_driving.reverse = 0;
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
 }
 
 // cBonusAIObject::ChaseStuff()  (OG 0x004557a0, 0x159; PS2 ChaseStuff__14cBonusAIObjectFv 0x2d30d0) --

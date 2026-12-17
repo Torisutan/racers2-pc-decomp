@@ -23,6 +23,18 @@ struct cControlData {
     signed char   m_axis[2];      // +0x02  analog axes, [-127, 127]
     void ClearData();                  // 0x00427470, PAL 0x0021ccb0
     void SetAxis(int axis, float v);   // 0x00448750
+    // Set or clear one driving button bit (byte 1). NAME AND SIGNATURE [inferred] -- no LR2.MAP symbol (always
+    // inlined). Evidence is PC codegen only (lever flagged in journal aibits-unmerged): consecutive bit writes in
+    // the OG are separate read-modify-write byte stores chained through registers (cBonusAIObject::Recovering
+    // 0x004554e0: mov dl,[+0x5d]; or dl,bl; mov [..],dl; and cl,0xfd; ...; the `1` shared with another store).
+    // Plain bitfield or |=/&= statements are merged into one store by VC6; this inline keeps them apart.
+    void SetButton(unsigned char mask, int on)
+    {
+        if (on)
+            m_buttons[1] |= mask;
+        else
+            m_buttons[1] &= ~mask;
+    }
 };
 typedef char _chk_cControlData_size[(sizeof(cControlData) == 4) ? 1 : -1];
 

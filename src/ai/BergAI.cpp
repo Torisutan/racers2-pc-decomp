@@ -225,7 +225,7 @@ void cBergAIObject::PinkMe()
     m_mobile->ZeroKineticEnergy();
     m_state = 1;
     m_cutSceneState = 0;
-    m_control.m_driving.accelerate = 0;
-    m_control.m_driving.brake = 0;
-    m_control.m_driving.reverse = 0;
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
 }
