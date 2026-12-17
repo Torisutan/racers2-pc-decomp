@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-18 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **29.2 %** of game code bytes `#########.....................`  
+Byte-identical: **29.3 %** of game code bytes `#########.....................`  
 Byte-identical: **62.6 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,516 (62.6 %) | 308,877 (29.2 %) |
+| Byte-identical with the original | 4,517 (62.6 %) | 309,433 (29.3 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 584 | 302,339 |
+| Written, not yet byte-identical | 583 | 301,783 |
 | Not yet written | 2,024 | 423,363 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -207,7 +207,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/overlaytextures/OverlayTextures.cpp` | 22/36 | 13.1 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
-| `src/parser/ScriptParsing.cpp` | 29/31 | 71.1 % |
+| `src/parser/ScriptParsing.cpp` | 30/31 | 92.3 % |
 | `src/particles/Particles.cpp` | 9/13 | 34.1 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 9/11 | 80.7 % |

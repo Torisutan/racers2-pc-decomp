@@ -56,7 +56,7 @@ struct cEventList : cObject {
     // +0x9d4/+0x9e4: two directional markers (position @+0x58, orientation @+0x64) ProcessStateActive 0x0047f4b0
     // moves the racer (+0x9d4) and its vehicle mobile (+0x9e4) to when the pre-roll ends. Names [inferred].
     struct cDirectionalObj *m_racerStart;    // +0x9d4
-    int   _unk9d8[3];               // +0x9d8  not touched by any reconstructed body yet
+    Vector m_racerStartDir;         // +0x9d8  [inferred] KeywordGlobal: m_racerStart's orientation, matrix column 2 (forward)
     struct cDirectionalObj *m_mobileStart;   // +0x9e4
     int   m_cutScene;               // +0x9e8  list runs as a cut-scene (ctor 0)
     int   m_restoreRacer;           // +0x9ec  DeActivate puts the racer back to its mode (ctor 0)
@@ -132,6 +132,10 @@ struct cEventList : cObject {
 
     // --- parser (Script Parsing.cpp / Script Key Value Pairs.cpp) ---
     int  ValueForKey(int category);          // 0x0047cb60 (PS2 0x2dde30; def in ScriptKeyValuePairs.cpp)
+    // Token helpers. Inlined on PS2 (no name); __thiscall members by the PC call sites, which load ecx = this
+    // before each call (KeywordGlobal 0x0047d650: mov ecx,ebp; call). Names [inferred]. Owner-approved 18.12.2026.
+    int  ScriptTokenNotEnd();                // 0x0047cee0 [inferred] next token is not "$end"
+    cObject *ScriptReadName(int category);   // 0x0047cf50 [inferred] read a token, resolve it to the named object
     int  GetValue(int category);    // FUN_0047d000 [inferred]
     int  GetInt();                    // FUN_0047cfd0 [inferred]
     double GetFloat();                // FUN_0047cfa0 [inferred]
@@ -155,6 +159,7 @@ struct cEventList : cObject {
     void KeywordSubtitle();                  // FUN_0047dc30 (PS2 0x2DD400)
     void KeywordSound();                     // FUN_0047db60 (PS2 0x2DD2F0)
     void KeywordGlobal();                    // FUN_0047d650 (PS2 0x2DCA20)
+    void KeywordSetSound();                  // FUN_0047d8e0 (PS2 0x2DCF70)
     void KeywordActor();                     // FUN_0047d100 (PS2 0x2DBE30)
     void KeywordCinematic();                 // FUN_0047d420 (PS2 0x2DC3F0)
     void KeywordMobile();                    // FUN_0047dee0 (PS2 0x2DD940)

@@ -23,22 +23,14 @@ extern void *operator new(unsigned int size);
 #include "AsciiParser.h"   // cAsciiParser spine (GetNextString)
 #include "EventList.h"     // cEventList (parser-state statics m_pCurrent/m_pEnd/m_Keyword/... used from here on)
 #include "ScriptActor.h"   // cScriptActor -- the m_actors table GetActor scans
+#include "Skeleton.h"      // cSkeleton (KeywordGlobal: an actor's skeleton, resolved by name)
+#include "Foyer.h"         // cDirectionalObj (KeywordGlobal: the racer/mobile start markers)
 
 extern "C" int strcmp(const char *, const char *);
 #pragma intrinsic(strcmp)
 
 // --- parser state: cEventList class statics (LR2.MAP m_pBuffer/m_pCurrent/m_pEnd/m_Keyword/m_TimeStamp;
 // declared in EventList.h, defined in Scripted Event List.cpp, their oracle owner) ---
-
-// [inferred] ScriptTokenNotEnd  (OG FUN_0047cee0, 0x0047cee0, 0x6c bytes; inlined on PS2 — no name)
-// Read the next token; return true while it is NOT the "$end" block terminator (the OG literal at
-// 0x00548610 is "$end" -- was "$$" here until tools/reloc_target_check.py VALUE-MISMATCH, 2026-11-30). Used as the read loop
-// guard by the keyword handlers.
-int ScriptTokenNotEnd()
-{
-    cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
-    return strcmp(cEventList::m_Keyword, "$end") != 0;
-}
 
 // The keyword lookup tables + cEventList::ValueForKey now live in their own TU
 // (src/parser/ScriptKeyValuePairs.cpp = the OG "Script Key Value Pairs.cpp" .obj). This TU only
@@ -50,6 +42,16 @@ int ScriptTokenNotEnd()
 // ARE members, so the calls thread `this` through ecx exactly as the OG does.
 #include "EventList.h"   // cEventList god-object spine (this TU owns the parser/Keyword methods + layout)
 #include "ScriptedEvents.h"   // cScriptedEvent (m_type +4, m_time +8): the objects in cEventList::events[]
+
+// [inferred] cEventList::ScriptTokenNotEnd  (OG FUN_0047cee0, 0x0047cee0, 0x6c bytes; inlined on PS2 — no name)
+// Read the next token; return true while it is NOT the "$end" block terminator (the OG literal at
+// 0x00548610 is "$end" -- was "$$" here until tools/reloc_target_check.py VALUE-MISMATCH, 2026-11-30). Used as the read loop
+// guard by the keyword handlers. A __thiscall member: callers load ecx = this (KeywordGlobal 0x0047d650).
+int cEventList::ScriptTokenNotEnd()
+{
+    cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
+    return strcmp(cEventList::m_Keyword, "$end") != 0;
+}
 
 // cEventList::__NewEvent  (OG FUN_0047ccd0, 0x0047ccd0, 0x21 bytes; inlined on PS2 — no name)
 // Append an event-object pointer to the list.
@@ -252,11 +254,11 @@ void cEventList::KeywordSubtitle()
 }
 
 // Cross-TU name registry (0x4a---- TU): resolve/register a name within a category, returning an id.
-extern int RegisterName(void *name, int category, int zero);   // FUN_004a37f0 (__cdecl)
+extern cObject *RegisterName(void *name, int category, int zero);   // FUN_004a37f0 (__cdecl; PC-factored cObject::GetcObject entry)
 
-// [inferred] ScriptReadName  (OG FUN_0047cf50, 0x0047cf50, 0x42 bytes; inlined on PS2 — no name):
-// read a token, build a name object, resolve it to an id within `category`. __stdcall(int)->int.
-int __stdcall ScriptReadName(int category)
+// [inferred] cEventList::ScriptReadName  (OG FUN_0047cf50, 0x0047cf50, 0x42 bytes; inlined on PS2 — no name):
+// read a token, build a name object, resolve it to an id within `category`. __thiscall member (callers load ecx = this).
+cObject *cEventList::ScriptReadName(int category)
 {
     sNameBuf name;                         // no ctor call; built inline by Set below
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
@@ -269,7 +271,7 @@ struct sScriptEventSmoke { char data[0x14]; sScriptEventSmoke(void *); };
 // cEventList::KeywordSmoke  (OG FUN_0047de20, 0x0047de20, 0x54 bytes; SMOKE effect).
 void cEventList::KeywordSmoke()
 {
-    struct { cEventList *owner; float time; int val; } init;
+    struct { cEventList *owner; float time; cObject *val; } init;
     init.owner = this;
     init.time = cEventList::m_TimeStamp;
     init.val = ScriptReadName(1);
@@ -283,7 +285,7 @@ struct sScriptEventRenderSleep { char data[0x18]; sScriptEventRenderSleep(void *
 // cEventList::KeywordSpinner  (OG FUN_0047de80, 0x0047de80, 0x5e bytes; $spinner, Build case 0x22).
 void cEventList::KeywordSpinner()
 {
-    struct { cEventList *owner; float time; int name; float f; } init;
+    struct { cEventList *owner; float time; cObject *name; float f; } init;
     init.owner = this;
     init.time = cEventList::m_TimeStamp;
     init.name = ScriptReadName(1);
@@ -294,7 +296,7 @@ void cEventList::KeywordSpinner()
 // cEventList::KeywordRenderSleep  (OG FUN_0047e080, 0x0047e080, 0x5e bytes; $rendersleep, case 0x28).
 void cEventList::KeywordRenderSleep()
 {
-    struct { cEventList *owner; float time; int name; int val; } init;
+    struct { cEventList *owner; float time; cObject *name; int val; } init;
     init.time = cEventList::m_TimeStamp;
     init.owner = this;
     init.name = ScriptReadName(1);
@@ -311,6 +313,80 @@ void cEventList::KeywordJibber()
     init.owner = this;
     init.keyword = GetValue(8);
     __NewEvent(new sScriptEventC(&init));
+}
+
+// cEventList::KeywordGlobal  (OG FUN_0047d650, 0x0047d650, 0x22c bytes; PS2 KeywordGlobal__10cEventListFv 0x2dca20)
+// The $global block: list-wide settings read until "$end". PS2 tests the keywords as an if-chain in the reverse
+// order; the PC switch lays the cases out in this (source) order. +0x68 holds the trigger object if the name resolves, else the matching actor's index.
+void cEventList::KeywordGlobal()
+{
+    while (ScriptTokenNotEnd()) {
+        switch (ValueForKey(1)) {
+        case 0x18:
+            cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 1, 1, 1);
+            m_name = String24(cEventList::m_Keyword);
+            break;
+        case 8:
+            m_endTime = (float)GetFloat();
+            break;
+        case 9: {
+            m_cutScene = 1;
+            m_racerStart = (cDirectionalObj *)ScriptReadName(1);
+            Matrix mat;
+            mat = m_racerStart->m_orientation;
+            float x = mat.m[2];
+            m_racerStartDir.x = x;
+            float y = mat.m[5];
+            m_racerStartDir.y = y;
+            float z = mat.m[8];
+            m_racerStartDir.z = z;
+            break;
+        }
+        case 10:
+            m_restoreRacer = 1;
+            m_mobileStart = (cDirectionalObj *)ScriptReadName(1);
+            break;
+        case 0x11: {
+            cSkeleton *skel = (cSkeleton *)ScriptReadName(0);
+            m_actors[m_numActors].SetSkeleton(skel);
+            if (skel == 0)
+                m_actors[m_numActors].m_actorType = ValueForKey(5);
+            cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
+            if (strcmp(cEventList::m_Keyword, "CB_IDLE") != 0)
+                m_actors[m_numActors].m_animName = String24(cEventList::m_Keyword);
+            else
+                m_actors[m_numActors].m_animName = String24("IDLE_LOOP");
+            m_numActors++;
+            break;
+        }
+        case 0x13:
+            KeywordSetSound();
+            break;
+        case 0x1c:
+            m_restoreCamera = 1;
+            break;
+        case 0x21:
+            m_continuationScript = GetValue(6);
+            break;
+        case 0x27:
+            m_skipEnabled = 0;
+            break;
+        case 0x0e:
+            m_triggerIndex = (unsigned int)ScriptReadName(0);
+            if (m_triggerIndex == 0)
+                m_triggerIndex = GetActor();
+            break;
+        case 0x2a:
+            m_jumpPoint = GetInt();
+            break;
+        case 0x2b:
+            m_fadeOnEnd = 0;
+            break;
+        default:
+            UnknownKeyword();
+            break;
+        }
+    }
 }
 
 // cEventList::ValueForKey is DEFINED in src/parser/ScriptKeyValuePairs.cpp (its real OG .obj --
