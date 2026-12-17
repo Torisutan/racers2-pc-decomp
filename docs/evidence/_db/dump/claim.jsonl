@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:ControllerConfig.h", "lead", null, "2026-12-17T11:12:14", "2026-12-17T13:42:14"]
+["src/controllerconfig/ControllerConfig.cpp", "lead", null, "2026-12-17T11:11:14", "2026-12-17T13:41:14"]

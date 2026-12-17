@@ -45,21 +45,24 @@ struct sButtonString {
     unsigned short *GetString(int deviceType, int button, int)
     {
         static unsigned short UnicodeString[128];   // 0x006ff400 (PS2 0x0048a300, 0x100)
-        unsigned short *string = m_name;
-        if (m_value != -1) {
-            unsigned short *text = 0;
-            gOverlayManager.locMgr->GetString(m_value, text);
-            string = text;
+        unsigned short *string = 0;
+        if (m_value == -1)
+            string = m_name;
+        else {
+            gOverlayManager.locMgr->GetString(m_value, string);
             if ((m_value == 0x23c || m_value == 0x390) && deviceType == 3 && button != -1) {
-                unsigned short *d = UnicodeString;
-                while ((*d++ = *text++) != 0)
-                    ;
-                d[-1] = ' ';
                 int number = button + 1;
+                unsigned short *s = string;
+                unsigned short *d = UnicodeString;
+                do {
+                    *d++ = *s;
+                } while (*s++ != 0);
+                *--d = ' ';
+                d++;
                 if (number > 9)
                     *d++ = (unsigned short)(number / 10 % 10 + '0');
-                *d = (unsigned short)(number % 10 + '0');
-                d[1] = 0;
+                *d++ = (unsigned short)(number % 10 + '0');
+                *d = 0;
                 string = UnicodeString;
             }
         }

@@ -244,6 +244,37 @@ unsigned short *cSecondaryManager::GetButtonString(const sLegoControllerMappings
     return cControllerConfig::GetUnicodeStringFromMapping(mappings.m_device, actions[button]);
 }
 
+// cControllerConfig::GetUnicodeStringFromMapping(eDeviceType, const sMapping &)  (OG 0x004155b0, 0x175; PS2
+// 0x003295d0) -- the name of a bound button, key or axis direction. Body = the PS2 twin (button entries through
+// the inline sButtonString::GetString), plus the PC-only tail: an empty name falls back to the keyboard-layout
+// label of the key (sKeyLabelTable, 28 records). docs/ai/discovery/ControllerConfig.md.
+unsigned short *cControllerConfig::GetUnicodeStringFromMapping(int deviceType,
+                                                              const sLegoControllerMappings::sMapping &mapping)
+{
+    sButtonString *table = deviceType == 3 ? JoypadLookupTable : KeyboardLookupTable;
+    int button = mapping.button;
+    int axis = mapping.axis;
+    unsigned short *string = 0;
+    if (axis != 0) {
+        sButtonString &entry = AxisLookupTable[axis - 1];
+        unsigned short *text = 0;
+        if (entry.m_value == -1)
+            text = entry.m_name;
+        else
+            gOverlayManager.locMgr->GetString(entry.m_value, text);
+        string = text;
+    } else if (table != 0) {
+        string = table[button].GetString(deviceType, button, 0);
+    }
+    if (string == 0 || *string == 0) {
+        int layout = gTheGameManager.m_secondaryMgr->m_keyboardLayout;
+        for (int i = 0; i < 28; i++)
+            if (sKeyLabelTable[i].key == button)
+                return &sKeyLabelTable[i].label[layout].ch;
+    }
+    return string;
+}
+
 // The text size of the controls list and the height of one of its rows. Names [inferred].
 const float ControlsTextSize = 0.75f;                    // 0x0052fa80
 static float ControlsRowHeight = ControlsTextSize * 0.05f;   // 0x0055e898
