@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-18 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **29.3 %** of game code bytes `#########.....................`  
+Byte-identical: **29.4 %** of game code bytes `#########.....................`  
 Byte-identical: **62.6 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,518 (62.6 %) | 310,067 (29.3 %) |
+| Byte-identical with the original | 4,519 (62.6 %) | 310,122 (29.4 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 583 | 301,783 |
-| Not yet written | 2,023 | 422,729 |
+| Not yet written | 2,022 | 422,674 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -253,6 +253,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skybox/Skybox.cpp` | 9/9 | 100.0 % |
 | `src/snow/Snow.cpp` | 14/14 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 21/71 | 15.7 % |
+| `src/sound/cSound.cpp` | 1/1 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 9/9 | 100.0 % |

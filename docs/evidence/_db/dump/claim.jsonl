@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:cSound.h", "looper", null, "2026-12-17T23:41:11", "2026-12-18T02:11:11"]
+["src/sound/cSound.cpp", "looper", null, "2026-12-17T23:41:08", "2026-12-18T02:11:08"]
