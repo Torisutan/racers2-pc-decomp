@@ -74,14 +74,17 @@ struct cNetMessageTracker {
 // [local view] player record: table at manager+0x0c, count at manager+0x14, stride 0x250 (measured
 // scale in 0x004b26f0, packet s5.1). +0x04 = GameID: both oracle-named getters (0x004b27d0,
 // 0x004b27f0) return *(rec+4) from a scan hit (packet s5.1).
-struct cNetPlayerRecord {
-    int  playerIndex;                  // +0x00 scan key of FUN_004b26f0 ([rec+0] == manager+0x24)
-    int  gameId;                       // +0x04 the GameID
-    char playerName[0x20];                  // +0x08..+0x27 name copied in by SetPlayerInfo (31 chars + NUL)
-    int  activeState;                  // +0x28 active/host key (0x004b27f0 inlines a ==1 scan)
-    char _gap2c[0x44 - 0x2c];
-    struct cController* controller;   // +0x44 the controller RegisterController binds to this record
-    char _tail[0x250 - 0x48];
+struct cNetPlayerRecord {                 // 0x250, POD (no ctor/dtor); layout: discovery docs/ai/discovery/NetworkB.md
+    unsigned long dpnid;                  // +0x000 DPNID (GetLocalPlayerRecord key == manager+0x24) [inferred name]
+    int           gameId;                 // +0x004 the GameID (rec->gameId = m_nextGameId++ 0x004f322a)
+    char          playerName[0x20];       // +0x008 name copied in by SetPlayerInfo (31 chars + NUL)
+    int           isHost;                 // +0x028 DPNPLAYER_HOST (0x004f3236; GetHostPlayerGameID scans ==1) [inferred]
+    char          _gap2c[0x44 - 0x2c];    // +0x02c untouched by every measured body
+    struct cController* controller;       // +0x044 the controller RegisterController binds to this record
+    unsigned int  receivedFrames[0x40];   // +0x048 frames received from this player (writer 0x004f44c0; -1 on create)
+    unsigned int  sentFrames[0x40];       // +0x148 frames sent/relayed for this player (0x004f4190, 0x004f44c0)
+    int           sentCursor;             // +0x248 wraps at 0x40
+    int           receivedCursor;         // +0x24c wraps at 0x40
 };
 
 // [local view] sent-message status table embedded at manager+0xc0 (packet s6): +0x00 hand-rolled
@@ -158,7 +161,7 @@ struct cNetworkManager {
     cNetPlayerRecord* playerTable;                  // +0x0c  packet s5.1
     int   m_maxPlayers;                             // +0x10  config+0; Host desc.dwMaxPlayers
     int   playerCount;                              // +0x14  packet s5.1
-    int   pad18;                                    // +0x18  ctor 0, meaning unidentified
+    int   m_nextGameId;                             // +0x18  rec->gameId = m_nextGameId++ (0x004f322a) [inferred name]
     int   m_lobbyLaunched;                          // +0x1c  = (lobby handle != 0) 0x004b16d0
     int   sessionState20;                           // +0x20 cleared by CloseSession store at 0x004b2348
     int   localPlayerIndex;                         // +0x24  packet s5.1; the local DPNID (GetSendQueueInfo arg)
@@ -189,15 +192,17 @@ struct cNetworkManager {
     int   m_sessionsLock;                           // +0xd4  spin guard, GetSessions 0x004b258a
     int   serverIsReady;                            // +0xd8  set by StartServer, cleared by StopServer
     int   bcDataDC;                                 // +0xdc  store displacement of 0x004b153e
-    int   padE0[2];                                 // +0xe0..+0xe7 not touched by the measured rows
-    int   bcFlagE8;                                 // +0xe8  zeroed at 0x004b1534; TODO name/semantics
+    // StopForData's wait state (0x004f4720..; polled + re-requested by 0x004f47c0) [inferred names]:
+    unsigned int m_stopFrame;                       // +0xe0  frame being waited for
+    struct cController* m_stopController;           // +0xe4
+    cNetPlayerRecord* m_stopPlayer;                 // +0xe8  zeroed by SetBroadcastingControlData 0x004b1534; DESTROY_PLAYER clears it on a match
     int   padEC;                                    // +0xec
     cNetMessageTracker m_tracker;                   // +0xf0  (0x140 B, ends at 0x230)
 
     // helpers this batch CALLS but does not own (bodies are other IDENTIFIED ledger rows):
     cNetPlayerRecord* GetLocalPlayerRecord();       // [local] FUN_004b26f0, thiscall 0 args (s5.1/s7)
     void ProcessMessage(void *msg);                 // [inferred] 0x004f3100 (0x40a B, switch on msg type)
-    long FUN_004f3010(void* a, unsigned long b, void* c, int d); // NO ledger row (packet s8.1) -- address-tagged placeholder
+    long HandleMessage(void* a, unsigned long b, void* c, int d); // [inferred] 0x004f3010 DirectPlay message entry (compiland B; NetworkB.md) -- placeholder
 };
 
 #endif // LR2_NETWORKMANAGER_H

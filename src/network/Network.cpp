@@ -63,7 +63,7 @@ struct cNetSessionRecord {             // 0xd0, m_sessions: ConnectToSession 0x0
 // compiland B (0x004f2fb0..). Name kept until that compiland is split out (TODO, [inferred]).
 static HRESULT WINAPI CloseClientCallback_004f2fd0(PVOID a, DWORD b, PVOID c)
 {
-    return NetworkManager.FUN_004f3010(a, b, c, 0);
+    return NetworkManager.HandleMessage(a, b, c, 0);
 }
 
 
@@ -92,7 +92,7 @@ void cNetworkManager::ServerIsReady(int ready)
 // The +0xe8 zeroing is unconditional and precedes the data store; statement order mirrors that.
 void cNetworkManager::SetBroadcastingControlData(int data)
 {
-    bcFlagE8 = 0;
+    m_stopPlayer = 0;
     bcDataDC = data;
 }
 
@@ -195,7 +195,7 @@ int cNetworkManager::AreWeBroadcastingControlData()
 }
 
 // cNetworkManager::GetHostPlayerGameID()  (OG 0x004b27f0, 0x33 bytes, ret 0) --
-// scans the +0x0c player table for the record whose +0x28 activeState == 1 and returns that record's
+// scans the +0x0c player table for the record whose +0x28 isHost == 1 and returns that record's
 // +0x04 GameID; no hit, or a non-positive +0x14 count, returns 0. Arity per the row's evidence:
 // LR2.MAP gives 0 argument bytes and the LAST-ret walk measures ret 0 at 0x004b2822 (t1223's first-ret
 // walk reported the garbage ret 61564 from an instruction interior). cNetworkControl::
@@ -203,7 +203,7 @@ int cNetworkManager::AreWeBroadcastingControlData()
 int cNetworkManager::GetHostPlayerGameID()
 {
     for (int i = 0; i < playerCount; i++) {
-        if (playerTable[i].activeState == 1) {
+        if (playerTable[i].isHost == 1) {
             return playerTable[i].gameId;
         }
     }
