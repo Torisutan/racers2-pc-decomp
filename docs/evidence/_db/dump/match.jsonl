@@ -898,6 +898,7 @@
 [4291856, "src/menu_box/MenuBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:53:55", null]
 [4291904, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_box/MenuBox.cpp:98 #define B(o)  (*(int *)((char *)this + (o)))"]
 [4291904, "src/menu_box/MenuBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 25.0, 100.0, "FLOOR-NEEDS-HEADER", "match_function_2", "2026-12-10T06:15:20", null]
+[4291904, null, null, null, null, null, null, "REQUEUE", "lead", "2026-12-17T09:46:55", "block stale: sPoint now has inline ctors (include/Point.h sPoint() / sPoint(float,float)); rewrite the ten 8-byte state pairs as zero sPoint temporaries (see notes: dead 8-byte stack temp x10) and re-match from PS2 0x3189b0"]
 [4292160, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_box/MenuBox.cpp:429 *(int *)((char *)this + 0x4c) = mode;"]
 [4292160, "src/menu_box/MenuBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 77.5, 97.3, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T06:15:20", null]
 [4292560, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_box/MenuBox.cpp:50 cOverlay **pB = (cOverlay **)((char *)this + 0x28);"]
