@@ -25,6 +25,9 @@ extern void *operator new(unsigned int size);
 #include "ScriptActor.h"   // cScriptActor -- the m_actors table GetActor scans
 #include "Skeleton.h"      // cSkeleton (KeywordGlobal: an actor's skeleton, resolved by name)
 #include "Foyer.h"         // cDirectionalObj (KeywordGlobal: the racer/mobile start markers)
+#include "SoundInterface.h"  // cSoundInterface::GetSoundSystem, SfxAddSound / SfxGetSound (KeywordSetSound)
+#include "InitSoundEffect.h" // sInitSoundEffect (KeywordSetSound)
+#include "ScratchName.h"    // DAT_553888, the shared scratch name buffer (the init record's owner name)
 
 extern "C" int strcmp(const char *, const char *);
 #pragma intrinsic(strcmp)
@@ -387,6 +390,45 @@ void cEventList::KeywordGlobal()
             break;
         }
     }
+}
+
+// cEventList::KeywordSetSound  (OG FUN_0047d8e0, 0x0047d8e0, 0x27a bytes; PS2 KeywordSetSound__10cEventListFv 0x2dcf70)
+// A $global sound: the next sound record takes the id token, then its keywords until "$end" (owner object,
+// file, flag 0x15); it is then registered with the sound system (owner = the list when none is named) and its
+// effect fetched back. The init record is sInitSoundEffect (sibling: cWeaponPickups 0x2e0800 builds it alike).
+void cEventList::KeywordSetSound()
+{
+    sEventListSound *sound = &m_sounds[m_numSounds++];
+    cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
+    sound->name = String24(cEventList::m_Keyword);
+
+    while (ScriptTokenNotEnd()) {
+        switch (ValueForKey(1)) {
+        case 0x15:
+            sound->loaded = 1;
+            break;
+        case 0x16: {
+            cObject *owner = ScriptReadName(0);
+            sound->owner = owner ? owner : this;
+            sound->hasOwner = owner != 0;
+            break;
+        }
+        case 0x14:
+            cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 1, 1, 1);
+            sound->fileName = sFileName(cEventList::m_Keyword);
+            break;
+        default:
+            UnknownKeyword();
+            break;
+        }
+    }
+
+    cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
+    sInitSoundEffect init(sound->name, sound->fileName, String24(DAT_553888), 1);
+    init.m_flagsD8 = sound->hasOwner;
+    init.m_flagsF0 = sound->loaded;
+    sys->SfxAddSound(&init, sound->owner, 0);
+    sound->emitter = sys->SfxGetSound(sound->owner, &sound->name);
 }
 
 // cEventList::ValueForKey is DEFINED in src/parser/ScriptKeyValuePairs.cpp (its real OG .obj --

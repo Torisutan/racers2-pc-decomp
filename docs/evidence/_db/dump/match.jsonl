@@ -4520,6 +4520,7 @@
 [4706480, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/parser/ScriptParsing.cpp:171 int count = *(int *)((char *)this + 0x9b8);"]
 [4706480, "src/parser/ScriptParsing.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T13:12:57", null]
 [4707920, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-17T23:10:44", "PS2 0x2dca20 keywords as a switch (PC case layout = reverse of PS2 if-chain); named float locals for the matrix column copy"]
+[4708576, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-17T23:20:35", "PS2 0x2dcf70 shape; sInitSoundEffect as cWeaponPickups sibling; sound record +0x98 owner/+0x9c hasOwner typed"]
 [4709216, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/parser/ScriptParsing.cpp:226 int count = *(int *)((char *)this + 0x5b4);"]
 [4709216, "src/parser/ScriptParsing.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 54.7, 69.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T07:00:39", null]
 [4710704, "src/trigger/ScriptTriggerManager.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:41:02", null]

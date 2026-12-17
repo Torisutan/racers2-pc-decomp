@@ -27,8 +27,9 @@ struct sEventListSound {
     sEventListSound() : loaded(0) {}
     String24  name;                 // +0x00  sound id
     sFileName fileName;             // +0x18  sample file
-    int   _unk98[2];                // +0x98  not touched by any reconstructed body yet
-    int   loaded;                   // +0xa0  ctor 0
+    cObject *owner;                 // +0x98  KeywordSetSound: the named owner object, else the list itself
+    int   hasOwner;                 // +0x9c  KeywordSetSound: owner named (-> sInitSoundEffect flagsD8)
+    int   loaded;                   // +0xa0  ctor 0; KeywordSetSound keyword 0x15 sets 1 (-> sInitSoundEffect flagsF0)
     cSoundEffect  *emitter;         // +0xa4  StartSound / ShutDownObject
 };
 
