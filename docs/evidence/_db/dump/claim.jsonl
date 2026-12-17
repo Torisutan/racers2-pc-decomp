@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["cpp:NetworkB#discover", "disc-netb", "discover", "2026-12-17T07:30:49", "2026-12-17T10:00:49"]
+["src/network/Network.cpp", "lead", null, "2026-12-17T07:30:25", "2026-12-17T10:00:25"]
