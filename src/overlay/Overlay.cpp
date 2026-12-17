@@ -200,6 +200,60 @@ void cTextString::SetVisibility(int v)
 #include "Localisation.h"   // cLocalisationStringsManager::GetString (0x004b78c0); the table is this
                             // manager's own locMgr (+0x24948 = 0x00679b70)
 
+// cTextString::SetText(unsigned short*,int,float)  (OG 0x004b3980, 0x18d bytes; PS2 0x0022e9a0)
+// Copies the widechar text into the inline buffer: special-char strings recognised by the overlay manager's
+// cSpecialCharManager are either expanded by it in place (IsCharASpecialCharString advances the output) or
+// collapsed to one icon code 0xD903+index whose buffer position is recorded in specialIdx[]; line feeds are
+// dropped. Resets the typewriter state, optionally starts the string empty (style bit 4) and turns the
+// wobble period into an angular rate (bit 5), then re-anchors the position for the OLD alignment bits.
+// `p` is a copy of the argument declared before `out`: MSVC then keeps p in EDI and gives the dead arg-1
+// home to the address-taken `out` (OG [esp+20h]); with out declared first the frame grows by a slot.
+void cTextString::SetText(unsigned short *s, int flags, float f)
+{
+    unsigned short *p = s;
+    unsigned short *out = text;
+    int done = 0;
+    int oldStyle = styleFlags;
+    styleFlags = flags;
+    charPeriod = f;
+    animTime = 0.0f;
+    charCursor = 0;
+    specialCount = 0;
+    stateFlags |= 2;
+    if (styleFlags & 0x10) {
+        *out = 0;
+        out++;
+    }
+    if ((styleFlags & 0x20) && f != 0.0f)
+        charPeriod = g_pi535c94 * 2.0f / f;
+    cSpecialCharManager *mgr = gOverlayManager.specialMgr;
+    do {
+        int len = 1;
+        if (mgr == 0 || !mgr->IsCharASpecialCharString(p, len, out)) {
+            int idx = -1;
+            if (mgr != 0)
+                idx = mgr->GetSpecialCharIconIndex(p, len);
+            if (idx > -1) {
+                specialIdx[specialCount++] = out - text;
+                *out = idx + 0xD903;
+                out++;
+            } else if (*p != 0x0A) {
+                *out = *p;
+                out++;
+            }
+        }
+        if (*p == 0)
+            done = 1;
+        p += len;
+    } while (!done);
+    sPoint pos = position;
+    if (oldStyle & 1)
+        pos.x += cachedWidth * 0.5f;
+    else if (oldStyle & 2)
+        pos.x += cachedWidth;
+    SetPosition(pos, flags);
+}
+
 // cTextString::SetText(int,int,float) — OG FUN_004b3b10; PS2 cTextString::SetText @0x22ebd0. Resolve a string
 // id to widechar text via the global string table, then set it; id -1 sets an empty string.
 void cTextString::SetText(int id, int flags, float f)
