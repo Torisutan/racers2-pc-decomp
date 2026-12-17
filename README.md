@@ -27,9 +27,9 @@ Byte-identical: **62.3 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,495 (62.3 %) | 303,327 (28.7 %) |
+| Byte-identical with the original | 4,496 (62.3 %) | 303,404 (28.7 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 596 | 305,598 |
+| Written, not yet byte-identical | 595 | 305,521 |
 | Not yet written | 2,033 | 425,654 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -264,7 +264,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 18/37 | 10.3 % |
+| `src/terrain/TerrainGeneric.cpp` | 19/37 | 10.8 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 8/25 | 12.2 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 44/47 | 41.8 % |

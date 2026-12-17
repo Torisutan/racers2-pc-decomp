@@ -42,6 +42,7 @@ int FileExists(const char *name);                                        // FUN_
 // user-declared dtor.
 #include "RenderObject.h"
 #include "TimerBars.h"     // TimeBar_Start / TimeBar_Stop (Render)
+#include "Renderer.h"      // gpRenderer->RenderTerrain (Render)
 struct cRenderTerrain : cRenderObject {
     cTerrain2 *m_terrain;   // +0xe4 [name inferred]
     // TODO (matcher): the inline ctor `: cRenderObject(terrain, sFileName(""), &Vector(0,0,0), &Quaternion(0,0,0,1), 0),
@@ -51,6 +52,17 @@ struct cRenderTerrain : cRenderObject {
     void Render();
 };
 typedef char _chk_cRenderTerrain_size[(sizeof(cRenderTerrain) == 0xe8) ? 1 : -1];
+
+// cRenderTerrain::Render()  (OG 0x004c8f90, 0x4d bytes; PS2 0x0030c340) -- time the terrain draw under the
+// terrain object's own name. MAP multidef says in-class, but the inline ctor is not reconstructed yet, so
+// nothing would emit an in-class body: defined here, in its only TU, for the same code.
+void cRenderTerrain::Render()
+{
+    String24 name(m_terrain->m_objName.d);
+    sTimeBarHandle *bar = TimeBar_Start(name);
+    gpRenderer->RenderTerrain(m_terrain);
+    TimeBar_Stop(bar);
+}
 
 // cRegisterTerrain2 — object-registry factory for cTerrain2 (PS2 cRegisterTerrain2, Terrain Generic.cpp).
 // The cClassRegistration base was added 2026-09-02 so the file-scope initialiser 0x004c8190 could be
