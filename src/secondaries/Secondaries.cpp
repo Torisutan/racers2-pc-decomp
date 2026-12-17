@@ -35,6 +35,7 @@ struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0
 // gTheGameManager singleton OBJECT @0x5543f8. Consumers cast it to whatever slice they need (LoadWorld.cpp
 // reads it as cSavePathBuilder; here it is a minimal names view). SetDefaultPlayerNames = 0x0040a3d0.
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
+#include "Renderer.h"   // gpRenderer->SetOptions (SetUpStuffAfterLoadingGameData)
 #include "GameData.h"      // gpGameData @0x0053e3bc -- holds the stored sound settings at +0x98/+0x9c
 
 #include "Secondaries.h"   // cSecondaryManager spine (this TU owns most methods + the hand-managed dtor)
@@ -493,7 +494,7 @@ void cSecondaryManager::RequestExitGame() { gExitGameRequested = 1; }
 // The name is the ORACLE'S, verbatim, from LR2.MAP's Secondaries.cpp roster -- it sits immediately after
 // DoCDCheck(int) there, and 0x0042ac90 (already rowed as DoCDCheck) sits immediately before this on PC.
 // Static, like the other cheap members here: the body never touches `this` and ends in a bare `ret`.
-extern "C" __declspec(dllimport) unsigned long __stdcall GetDriveTypeA(const char *rootPath);
+#include <windows.h>   // GetDriveTypeA (KERNEL32), GetKeyboardLayoutNameA (USER32) -- the real SDK declarations
 
 int cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego()
 {
@@ -1161,4 +1162,156 @@ void cControlData::ClearData()
         m_axis[i] = 0;
     m_buttons[0] = 0;
     m_buttons[1] = 0;
+}
+
+// cSecondaryManager::SetUpStuffAfterLoadingGameData()  (OG 0x00429580, 0x94 bytes; PS2 0x002a5ba0) -- push the
+// freshly loaded game data out to the systems that mirror it: re-register both player names, the sound
+// settings and quality, the renderer options, and the language (the registry's choice wins when it has one).
+void cSecondaryManager::SetUpStuffAfterLoadingGameData()
+{
+    for (int i = 0; i < 2; i++)
+        gpGameData->SetPlayerName(gpGameData->m_names[i], i);
+    SetSoundSettings();
+    SetSoundQuality();
+    gpRenderer->SetOptions(gpGameData->m_numRacersSetting, gpGameData->m_i210, gpGameData->m_i214);
+    int language;
+    if (gTheGameManager.RegistryLanguage(0, &language))
+        gpGameData->m_language = language;
+    SetNewLanguage(gpGameData->m_language);
+}
+
+// cSecondaryManager::LoadLanguageStrings()  (OG 0x0042a550, 0x103 bytes; PS2 0x002a7220) -- once, read every
+// localisation file this build ships into one 0xea600-byte block, each language in its own 0x1d4c0-byte slot;
+// a language left out keeps a null handle. Only language 3 is loaded on an NTSC build, all others otherwise.
+void cSecondaryManager::LoadLanguageStrings()
+{
+    if (m_languageBlock == 0) {
+        sFileName fileName;
+        m_languageBlock = cMemorySystem::GetMemorySys()->GetMemoryHigh(0xea600, "Language strings store");
+        int languages = 8;
+        if (!cApplication::GetApp()->IsNTSCBuild())
+            languages = ~8;
+        char *block = (char *)m_languageBlock;
+        for (int i = 0; i < 9; i++) {
+            if (!(languages & (1 << i))) {
+                m_languageStrings[i] = 0;
+            } else {
+                sprintf(fileName.name, "%s.%s", LocalisationFileRootName.path, LocalisationFileExtensions[i]);
+                cFile file(fileName.name, kFileRead, 0);
+                int size = file.Size();
+                file.Read(block, size, 1);
+                file.CloseFile();
+                m_languageStrings[i] = (int)block;
+                block += 0x1d4c0;
+            }
+        }
+    }
+}
+
+// ===== cSecondaryManager::FindKeyboardLayoutType ======================================================
+
+// cSecondaryManager::FindKeyboardLayoutType()  (OG 0x0042ab00, 0x132 bytes; PS2 0x002a7a50 is a stub) -- pick the
+// column of the key-label table from the active Windows keyboard layout: parse its 8-hex-digit name and map the
+// primary language; anything unparsable or unknown keeps the default (2, UK English).
+void cSecondaryManager::FindKeyboardLayoutType()
+{
+    char name[KL_NAMELENGTH];
+    m_keyboardLayout = 2;
+    if (!GetKeyboardLayoutName(name))
+        return;
+    int id = 0;
+    char *p = name;
+    for (int i = 0; i < 8; i++, p++) {
+        char c = *p;
+        int digit;
+        if (c >= '0' && c <= '9')
+            digit = c - '0';
+        else if (c >= 'a' && c <= 'f')
+            digit = c - 'a' + 10;
+        else if (c >= 'A' && c <= 'F')
+            digit = c - 'A' + 10;
+        else
+            return;
+        id = id * 16 + digit;
+    }
+    switch (id & 0x3ff) {
+    case LANG_ENGLISH:
+        m_keyboardLayout = ((id & 0xfc00) == (SUBLANG_ENGLISH_US << 10)) ? 3 : 2;
+        return;
+    case LANG_DANISH:
+        m_keyboardLayout = 0;
+        return;
+    case LANG_DUTCH:
+        m_keyboardLayout = 1;
+        return;
+    case LANG_FRENCH:
+        m_keyboardLayout = 4;
+        return;
+    case LANG_GERMAN:
+    case LANG_GREEK:
+        m_keyboardLayout = 5;
+        return;
+    case LANG_ITALIAN:
+        m_keyboardLayout = 6;
+        return;
+    case LANG_CATALAN:
+    case LANG_SPANISH:
+    case LANG_BASQUE:
+        m_keyboardLayout = 7;
+        return;
+    case LANG_SWEDISH:
+        m_keyboardLayout = 8;
+        return;
+    default:
+        m_keyboardLayout = 2;
+        return;
+    }
+}
+
+// cSecondaryManager::cSecondaryManager(sInitSecondaryManager*)  (OG 0x00426f20, 0x13d bytes; PS2 0x002a0e20) -- the
+// front-end manager starts in state 9 with every pool handle free (-1), every pointer and table cleared, the
+// memory-card slot 1 and the UK keyboard column (2).
+cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
+    : cObject(9, init, 0),
+      m_state(9),
+      m_stateStarted(0),
+      m_pendingMenu(-1),
+      m_frontEndLoaded(0),
+      m_uniqueBlocks(0),
+      m_controls(0),
+      m_mouse(0),
+      m_miniFig(0),
+      m_miniFigId(-1),
+      m_ambientLight(0),
+      m_ambientLightId(-1),
+      m_cheatDetector(0),
+      m_i23c(0),
+      m_memoryCardSlot(1),
+      m_i244(0),
+      m_i248(0),
+      m_i24c(0),
+      m_memCardResult(0),
+      m_numScreenReses(0),
+      m_i4c0(0),
+      m_keyboardLayout(2),
+      m_languageBlock(0)
+{
+    int i;
+    memset(m_carCreationData, 0, sizeof(m_carCreationData));
+    for (i = 0; i < 3; i++) {
+        m_cameras3D[i] = 0;
+        m_camera3DIds[i] = -1;
+    }
+    for (i = 0; i < 3; i++) {
+        m_dirLights[i] = 0;
+        m_dirLightIds[i] = -1;
+    }
+    memset(m_sounds, 0, sizeof(m_sounds));
+    m_videoToPlay.name[0] = 0;
+    m_i258[0] = 0;
+    m_i258[1] = 0;
+    m_i258[2] = 0;
+    m_i4c4 = 0;
+    m_i4c8 = 0;
+    memset(m_languageStrings, 0, sizeof(m_languageStrings));
 }

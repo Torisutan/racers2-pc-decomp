@@ -136,6 +136,8 @@ struct cSecondaryManager : cObject {
     void ReturnMiniFig(cLegoMiniFig *&out, int i);             // 0x004291e0
     int  GetMiniFig(cLegoMiniFig *&out);                       // 0x00429180 (RNG-pick a minifig id @+0x130)
     void SetNewLanguage(int lang);                             // 0x0042a6b0 (load loc file + default names)
+    void SetUpStuffAfterLoadingGameData();                     // 0x00429580 (PS2 0x002a5ba0)
+    void LoadLanguageStrings();                                // 0x0042a550 (PS2 0x002a7220)
     void DestroyLanguageStrings();                             // 0x0042a660 (clear the +0x4d4 table, free +0x4d0)
     void LoadStuffNeededForCDCheck();                          // 0x0042a6f0 (PS2 0x2a7430)
     void Begin();                                              // 0x004279b0 (PS2 0x2a1ef0)
