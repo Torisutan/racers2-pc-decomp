@@ -3958,6 +3958,7 @@
 [4628544, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:629 cCarBuilderManager::GetChooseBrickState", "2026-11-27T09:05:49", null]
 [4628544, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T09:35:53", null]
 [4628736, "src/carbuilder/CarBuilderManager.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 85.0, null, "REQUEUE", "match_function_2", "2026-12-17T18:38:38", "PS2-shape body 85.0, CF matches; OG loads m_brickMgr (ecx=[edi+20]) before reading the chassis brick fields through a pointer (lea eax,&m_bricks[lead-1]; [eax+0c]/[eax+10]) - ours folds the rotation load; suspect an unmodelled inline wrapper (cBrickManager/sBrickCreationWrapper chassis accessor)"]
+[4628736, "src/carbuilder/CarBuilderManager.cpp", "sp5", null, null, 0.8, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T21:08:05", null]
 [4628992, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:573 cCarBuilderManager::GetChassisIndexFromChassisName", "2026-11-27T09:05:49", null]
 [4628992, "src/carbuilder/CarBuilderManager.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:58:26", null]
 [4629056, "src/builder/CarDisplay.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:10:38", null]
