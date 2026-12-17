@@ -189,23 +189,19 @@ void cNetworkManager::RequestControlData(cController *controller, unsigned int f
 // never block (1); otherwise scan the 64-entry received-frame ring from the top.
 int cNetworkManager::IsFrameAvailable(cController *controller, unsigned int frame)
 {
-    int available = 1;
     for (int i = 0; i < playerCount; i++) {
         if (playerTable[i].controller == controller) {
-            available = 0;
             unsigned int *received = &playerTable[i].receivedFrames[0x3f];
             int j = 0x3f;
             do {
-                if (*received == frame) {
-                    available = 1;
-                    break;
-                }
+                if (*received == frame)
+                    return 1;
                 received--;
             } while (j--);
-            break;
+            return 0;
         }
     }
-    return available;
+    return 1;
 }
 
 // cNetworkManager::IsServerReady()  (OG 0x004b1500, 0x7 bytes, ret 0) --
