@@ -36,6 +36,7 @@
 #include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
 #include "GenMobile.h"   // cGeneralMobile : cObject, cMobilePhysics
 #include "MobilePhysics.h"   // cAtomPhysics::GetPosition (slot 5)
+#include "LegoCar.h"   // cLegoCar::racer (+0x1bc), cCar::RequestKillMotion (slot 21)
 
 int cBonusAIObject::BonusAIRefCount;   // 0x0056f7c0
 
@@ -120,6 +121,39 @@ void cBonusAIObject::Following(float dt)
     m_control.SetButton(4, 0);
     if (dist < 4.0f)
         m_control.SetButton(1, 0);
+}
+
+// cBonusAIObject::PinkMe()  (OG 0x00455900, 0x1d5; PS2 PinkMe__14cBonusAIObjectFv 0x2d32c0; slot 24) -- put the
+// chaser back on the current racing-line node (raised 2.0, facing along the line), which also becomes its spawn
+// pose. A car also moves its racer and asks to kill its motion over four physics steps; anything else just has
+// its kinetic energy zeroed. Then end the recovery (+0x260 = 1), end any cut-scene, release the drive buttons.
+void cBonusAIObject::PinkMe()
+{
+    Quaternion ori(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+    m_spawnPos = node->pos;
+    m_spawnPos.y += 2.0f;
+    Vector dir = node->dir;
+    m_spawnOri.CreateLineOfSightOri(dir, Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 1.0f, 0.0f), 0);
+    Vector pos = m_spawnPos;
+    ori = m_spawnOri;
+    if ((unsigned char)(m_mobile->m_objControl >> 13) != 3) {
+        m_mobile->SetPosition(pos);
+        m_mobile->SetOrientation(ori);
+        m_mobile->ZeroKineticEnergy();
+    } else {
+        cLegoCar *car = static_cast<cLegoCar *>(m_mobile);
+        car->racer->SetPosition(pos, 0);
+        car->racer->SetOrientation(ori, 0);
+        car->SetPosition(pos);
+        car->SetOrientation(ori);
+        car->RequestKillMotion(cAtomPhysics::PhysicsDeltaTime * 4.0f);
+    }
+    m_cutSceneDone = 1;
+    m_cutSceneState = 0;
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
 }
 
 // cBonusAIObject::Recovering()  (OG 0x004554e0, 0x128; PS2 Recovering__14cBonusAIObjectFv 0x2d2d60) -- steer back
