@@ -4,6 +4,7 @@
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "BuilderCommon.h"
 #include "Maths.h"        // Quaternion + the extern const PI (CalculateRotationQuat)
+#include "RenderObject.h"   // cRenderObject::m_model (Destroy)
 #include <string.h>       // strcmp -> inlined by /O2 /Oi to the 2-byte-at-a-time compare (FindOverlayByName)
 #include "Secondaries.h"   // cSecondaryManager::ReturnCamera3D (called by ReturnCamera); canonical spine home
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys/GetMemoryHigh (BeginBuild's pool alloc); canonical spine home
@@ -1110,7 +1111,7 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
 
 // 0x00462130 (0x19): fld [5326a8]; fsub [5326a4]; fdivr [52f2d0]; fstp [570cc0]
 // `fdivr m32` computes m32/st, so the dividend is the 1.0f and the divisor is the difference.
-float gBuilderRecip_570cc0 = g_one52f2d0 / (g_pt115_5326a8 - gBuilderConst_5326a4);
+float gBuilderRecip_570cc0 = g_one52f2d0 / (cScrollingMenu::ENLARGED_ICON_SIZE - gBuilderConst_5326a4);
 
 // 0x00462160 (0x13): fld [52f2d0]; fdiv [5326ac]; fstp [570c7c]
 float gBuilderRecip_570c7c = g_one52f2d0 / g_pt03_5326ac;
@@ -1129,6 +1130,8 @@ float gBuilderRecip_570c7c = g_one52f2d0 / g_pt03_5326ac;
 
 const sPoint cScrollingMenu::ARROW_SIZE(0.0537f, 0.1224f);   // 0x00570c60
 const float cScrollingMenu::LEFT_RIGHT_TIME = 0.3f;            // 0x005326c0
+const float cScrollingMenu::ENLARGED_ICON_SIZE = 0.115f;        // 0x005326a8
+const float cScrollingMenu::ICON_Y_POSITION = 0.19f;            // 0x005326bc
 
 // cScrollingMenu::MoveLeft()  (OG 0x00461410, 0x187 bytes; PS2 name attested MAP:6752, address block ABSENT)
 // -- scroll the carousel one step LEFT.
@@ -1496,4 +1499,84 @@ void cScrollingMenu::DoMoveDown()
     SetTierIconPositions(m_curTier, m_curItem, 0.0f, in);
     SetTierIconPositions(m_f1ee8, m_f1ee4, 0.0f, -out);
     DoTextCrossFade(fade);
+}
+
+// cScrollingMenu::CheckMouseActivation(cMouseControl*)  (OG 0x00461cc0, 0x11d; PS2 twin) -- which hot spot the
+// cursor is on: 1 = left arrow, 2 = right arrow, 3 = the enlarged centre icon (only when clicked), else 0.
+int cScrollingMenu::CheckMouseActivation(cMouseControl *mouse)
+{
+    int ret;
+    if (mouse == 0 || mouse->m_active == 0)
+        return 0;
+    if (mouse != 0)
+        mouse->SetCursorActive(0);
+    ret = 0;
+    int i = 0;
+    unsigned int clicked = mouse->m_buttonsPressed & 1;
+    cOverlay **arrow = m_arrows;
+    do {
+        if (mouse->IsCursorWithinOverlayBounds(*arrow)) {
+            mouse->SetCursorActive(1);
+            if (clicked != 0)
+                ret = (i != 0) + 1;
+        }
+        i++;
+        arrow++;
+    } while (i < 2);
+    float left = 0.5f - ENLARGED_ICON_SIZE * 0.5f;
+    float right = left + ENLARGED_ICON_SIZE;
+    float top = ICON_Y_POSITION - ENLARGED_ICON_SIZE * 0.5f;
+    float bottom = top + ENLARGED_ICON_SIZE;
+    sPoint cursor;
+    mouse->GetCursorPosition(cursor);
+    if (cursor.x >= left && cursor.x <= right && cursor.y >= top && cursor.y <= bottom) {
+        mouse->SetCursorActive(1);
+        if (clicked != 0)
+            ret = 3;
+    }
+    return ret;
+}
+
+// cScrollingMenu::Destroy()  (OG 0x004612a0, 0x169; PS2 Destroy__14cScrollingMenuFv 0x00273c00) -- tear the menu
+// down: restore the icon background page, empty the overlay bank, then free the car displays, icon objects,
+// tier icons, item models/textures and caption strings, and release the item pool. The PC calls
+// cStaticOverlayManager::FindOverlayByName / Destroy where PS2 inlines them.
+void cScrollingMenu::Destroy()
+{
+    cOverlay *bg = m_bank.FindOverlayByName("icon_background");
+    bg->SetTexturePage(m_iconBgPage);
+    m_bank.Destroy();
+    ShutDownArrows();
+    int i;
+    for (i = 7; i >= 0; i--) {
+        if (m_poolB[i] != 0) {
+            m_poolB[i]->ShutDown();
+            delete m_poolB[i];
+            m_poolB[i] = 0;
+        }
+    }
+    for (i = 0x31; i >= 0; i--) {
+        if (m_poolA[i] != 0) {
+            m_poolA[i]->m_renderObject->m_model = m_f1ebc;
+            m_poolA[i]->ShutDownObject();
+            delete m_poolA[i];
+            m_poolA[i] = 0;
+        }
+    }
+    for (i = 0; i < 0x20; i++)
+        m_tierIcons[i]->Free();
+    gpRenderer->UnloadTexture(m_iconTex, 1);
+    sMenuItemInternal *pool = m_itemPool;
+    for (i = m_itemCursor - 1; i >= 0; i--) {
+        sMenuItemInternal *item = &pool[i];
+        if (item->model != 0 && gModelTracker.DeleteModel(item->model))
+            item->model = 0;
+        if (item->texPage > -1)
+            gpRenderer->UnloadTexture(item->texPage, 1);
+    }
+    for (i = 1; i >= 0; i--) {
+        m_text[i]->ShutDown();
+        delete m_text[i];
+    }
+    cMemorySystem::GetMemorySys()->FreeMemory(m_itemPool);
 }

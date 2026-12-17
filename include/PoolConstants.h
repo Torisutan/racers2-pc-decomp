@@ -37,9 +37,9 @@ extern float g_4_53475c;   // 0x0053475c (= 4.0f)
 extern float g_7pt5_534758;   // 0x00534758 (= 7.5f)
 extern float g_zero_534750;   // 0x00534750 (= 0.0f)
 extern const float g_pt5_534754;   // 0x00534754 (= 0.5f)
-extern float g_pt115_5326a8;   // 0x005326a8 (= 0.115f)
+// 0x005326a8 is cScrollingMenu::ENLARGED_ICON_SIZE (BuilderCommon.h).
 extern float g_pt03_5326ac;   // 0x005326ac (= 0.03f)
-extern float g_pt19_5326bc;   // 0x005326bc (= 0.19f)
+// 0x005326bc is cScrollingMenu::ICON_Y_POSITION (BuilderCommon.h).
 extern float g_4pt166_5326e0;   // 0x005326e0 (= 4.1666665f)
 extern float g_pt24_5326e4;   // 0x005326e4 (= 0.24f)
 extern float g_pt002_5326e8;   // 0x005326e8 (= 0.002f)

@@ -122,7 +122,6 @@ float g_negpt05_5321f8 = -0.05000000074505806f;   // 0x005321f8  (bits 0xbd4cccc
 float g_1pt5_532234 = 1.5f;   // 0x00532234  (bits 0x3fc00000)
 float g_20_5324d4 = 20.0f;   // 0x005324d4  (bits 0x41a00000)
 float g_14_5324d8 = 14.0f;   // 0x005324d8  (bits 0x41600000)
-float g_pt115_5326a8 = 0.11500000208616257f;   // 0x005326a8  (bits 0x3deb851f)
 float g_pt03_5326ac = 0.029999999329447746f;   // 0x005326ac  (bits 0x3cf5c28f)
 // The Explosion Effects.cpp pool PI. Declared in PoolConstants.h since the class-recon pass but never
 // DEFINED, so every consumer was an unresolved external. Its eight disp32 consumers are all in the
@@ -186,7 +185,6 @@ float g_4pt166_5326e0 = 4.1666669845581055f;   // 0x005326e0  (bits 0x40855556)
 float g_f55_5326ec = 55.0f;   // 0x005326ec  (bits 0x425c0000)
 float g_f69_5326f0 = 69.0f;   // 0x005326f0  (bits 0x428a0000)
 float g_1over128_53166c = 0.0078125f;   // 0x0053166c  (bits 0x3c000000)
-float g_pt19_5326bc = 0.1899999976158142f;   // 0x005326bc  (bits 0x3e428f5c)
 float g_pt002_5326e8 = 0.0020000000949949026f;   // 0x005326e8  (bits 0x3b03126f)
 float g_three52f440 = 3.0f;   // 0x0052f440  (bits 0x40400000)
 // Added 2026-10-21 for cLegoRacer::ProcessNormalRacerCamera 0x00449750 (src/racer/LegoRacer.cpp).

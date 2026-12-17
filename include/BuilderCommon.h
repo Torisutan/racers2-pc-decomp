@@ -14,6 +14,7 @@
 struct cFont;
 
 #include "Point.h"   // sPoint (spine value type)
+#include "MouseControl.h"   // cMouseControl (CheckMouseActivation)
 
 // cTextString (Overlay.cpp) — DONE elsewhere; declared-only here so calls emit clean relocs.
 // Position lives at +0x210 (x) / +0x214 (y); string width at +0x250.
@@ -189,6 +190,9 @@ struct cScrollingMenu {
     ~cScrollingMenu();
     static const sPoint ARROW_SIZE;     // 0x00570c60  size of an arrow icon (LR2.MAP, Builder Common.cpp)
     static const float LEFT_RIGHT_TIME; // 0x005326c0  0.3f, the sideways scroll time (LR2.MAP, PS2 .rodata)
+    static const float ENLARGED_ICON_SIZE; // 0x005326a8  0.115f (LR2.MAP; PS2 .rodata 0x0038a458 holds 0x3deb851f)
+    static const float ICON_Y_POSITION;    // 0x005326bc  0.19f  (LR2.MAP; PS2 .rodata 0x0038a468 holds 0x3e428f5c)
+    int CheckMouseActivation(cMouseControl *mouse);   // 0x00461cc0 (PS2 CheckMouseActivation__14cScrollingMenuFP13cMouseControl)
     // Quaternion for a rotation of `deg` degrees about Y. DEAD-THIS on PC (never touches `this`,
     // but still __thiscall -- the OG emits `ret 8` for its two stack args).
     void CalculateRotationQuat(Quaternion &out, int deg);   // 0x004637f0
@@ -210,7 +214,7 @@ struct cScrollingMenu {
     int  m_numTexts;                    // +0x1ea8  [inferred] used prefix of m_poolC
     cOverlay *m_arrows[2];              // +0x1eac  the two arrow icons (Show/Hide 2-slot loops)
     int  m_arrowPage[2];                // +0x1eb4  [inferred] arrow texture pages (+0x1eb4 / +0x1eb8)
-    int  m_f1ebc;                       // +0x1ebc
+    cModel *m_f1ebc;                    // +0x1ebc  model Destroy restores into each icon object's m_renderObject->m_model
     cCamera *m_camera;                  // +0x1ec0  borrowed 3D camera (SetUpCamera / ReturnCamera)
     int  m_f1ec4;                       // +0x1ec4  camera slot from GetCamera3D (-1 = none)
     sMenuItemInternal *m_curItem;       // +0x1ec8  current item (was m_f1ec8)
@@ -349,6 +353,9 @@ public:
     float        m_scale;        // +0x08
 
     cScrollingTextString();                            // 0x00463870
+    // PS2-ATTESTED __dt__20cScrollingTextStringFv (Destroy deletes both m_text[]). Empty on PC: ICF-folded
+    // onto the shared 1-byte `c3` at 0x00479030, so DECLARED-ONLY (masked reloc), like ~cStaticOverlayManager.
+    ~cScrollingTextString();
     void Initialise();                                 // 0x00463880 (same-TU callee; declared-only)
     void ShutDown();                                   // 0x00463900
     void SetFontAndSize(cFont* font, float size);      // 0x004639a0
