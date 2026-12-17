@@ -5,6 +5,7 @@
 // (viewport count/camera queries + shot-list build). PS2 oracle: CinematicGameInterfaceLR2.cpp. PC cluster
 // ~0x0045c340-0x0045c400; vtable 0x005324a0. Home TU: src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp.
 struct sCinematicShot;
+struct cCamera;
 
 // 0x0053e3c0 is gpRaceData (ORACLE-ATTESTED: LR2.MAP .sdata 003A16E8, Game Control.cpp -- see
 // include/GameData.h for the full derivation). This header used to call it `g_cameraStateTable` (`int *`),
@@ -23,7 +24,7 @@ struct cCinematicGameInterface {
     virtual void InitGameInterface() = 0;                                   // slot 1
     virtual void ShutdownGameInterface() = 0;                               // slot 2
     virtual int  GetNumViewports() = 0;                                     // slot 3
-    virtual int  GetViewportCamera(int viewport) = 0;                       // slot 4
+    virtual cCamera *GetViewportCamera(int viewport) = 0;                   // slot 4 (InitOperators stores it into cCinematicOperator::m_camera)
     virtual void BuildShotList(int a, int b, sCinematicShot *shots) = 0;    // slot 5 (return type [inferred])
 };
 
@@ -36,8 +37,9 @@ struct cCinematicGameInterfaceLR2 : cCinematicGameInterface {
     virtual void InitGameInterface() {}       // PS2 0x279da0 (8 bytes: empty); PC slot -> shared empty 0x00479030
     virtual void ShutdownGameInterface() {}   // PS2 0x279db0 (8 bytes: empty); PC slot -> shared empty 0x00479030
     virtual int  GetNumViewports();           // 0x0045c360  (*((int *)gpRaceData) == 1) ? 2 : 1  (branchless sbb)
-    virtual int  GetViewportCamera(int viewport); // 0x0045c370
+    virtual cCamera *GetViewportCamera(int viewport); // 0x0045c370 (gTheGameManager.m_cameras[viewport])
     virtual void BuildShotList(int a, int b, sCinematicShot *shots);   // 0x0045c380 [declared-only]
+    int _unk04;   // +0x04  never touched by a measured body; the object is 8 bytes (new(8) on both builds)
 };
 
 #endif // LR2_CINEMATICGAMEINTERFACE_H

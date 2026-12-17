@@ -27,10 +27,10 @@ Byte-identical: **62.0 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,472 (62.0 %) | 298,006 (28.2 %) |
+| Byte-identical with the original | 4,474 (62.0 %) | 298,195 (28.2 %) |
 | Reimplemented, accepted near-match | 90 | 21,685 |
 | Written, not yet byte-identical | 595 | 304,857 |
-| Not yet written | 2,058 | 432,078 |
+| Not yet written | 2,056 | 431,889 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -86,7 +86,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/carbuilder/CarBuilderManager.cpp` | 72/76 | 67.9 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 30/33 | 65.3 % |
 | `src/checkpoint/CheckPoint.cpp` | 24/32 | 32.2 % |
-| `src/cinematicdirector/CinematicDirector.cpp` | 19/19 | 100.0 % |
+| `src/cinematicdirector/CinematicDirector.cpp` | 21/21 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 16/16 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 27/31 | 32.5 % |
 | `src/classregister/ClassRegister.cpp` | 2/2 | 100.0 % |

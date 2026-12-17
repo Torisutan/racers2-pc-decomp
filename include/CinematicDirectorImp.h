@@ -14,22 +14,15 @@
 //   * +0xc14 "shot advanced" flag, +0xc18/+0xc1c default-zoom table row/column -- UpdateObject/SetShotParameters.
 // Names [inferred] unless marked attested.
 #include "CinematicDirector.h"
+#include "CinematicGameInterface.h"   // cCinematicGameInterface(LR2) @+0
 #include "CinematicOperator.h"   // cCinematicOperator (0x100) + sCinematicShot (0x5c) + cCinematicCamera
 
 extern int g_cinematicZoomTable[];   // 0x00543610 (default per-shot zoom, indexed [m_zoomRow*3 + m_zoomCol])
 
-// The 8-byte polymorphic object stored at imp+0 (ctor 0x0045c330): InitialiseObject ticks slot 1 once and
-// caches it @0x0056fb34; ShutDownObject calls slot 2 then scalar-deletes it (slot 0). [inferred names]
-struct cDirShotPool {
-    cDirShotPool();                  // 0x0045c330 [declared-only]
-    virtual ~cDirShotPool();         // slot 0 (??_G; declared-only)
-    virtual void Update();           // slot 1 (+4)
-    virtual void Shutdown();         // slot 2 (+8)
-    int _unk04;                      // +0x04 (size 8 from operator new(8))
-};
-
 struct cCinematicDirectorImp {
-    cDirShotPool       *m_shotPool;        // +0x000
+    // +0x000: the game interface (PS2 InitialiseObject: new(8) + __ct__26cCinematicGameInterfaceLR2Fv; InitOperators
+    // calls its GetNumViewports / GetViewportCamera). Was the stand-in view cDirShotPool. [inferred member name]
+    cCinematicGameInterface *m_gameInterface;
     cCinematicOperator  m_viewports[4];    // +0x004 (stride 0x100)
     int                 m_numViewports;    // +0x404
     cCinematicCamera   *m_cameras[0x40];   // +0x408
@@ -42,12 +35,13 @@ struct cCinematicDirectorImp {
     int                 m_zoomRow;         // +0xc18
     int                 m_zoomCol;         // +0xc1c
 
-    void Init();                                    // 0x0045bb90 [declared-only]
+    void InitOperators();                           // 0x0045bb90 (PS2 InitOperators__21cCinematicDirectorImpFv 0x279030)
     void SetShotParameters(sCinematicShot *shot);   // 0x0045c160
     void SelectObjectBoundShot(int viewport);       // 0x0045c100 (PS2 0x279aa0)
     // 0x0045c010. NAME ORACLE-ATTESTED 2026-08-13: the PS2 twin of cCinematicDirector::UpdateObject calls it
     // as SelectShot__21cCinematicDirectorImpFi. Declared-only; the call site is a masked reloc.
     void SelectShot(int viewport);                  // 0x0045c010
+    int  RangeForDistanceSquared(float distSq);     // 0x0045c1d0 (PS2 0x279ce0) 0 near / 1 mid / 2 far
 };
 
 typedef char _chk_cCDI_vp[((unsigned)&((cCinematicDirectorImp *)0)->m_viewports == 0x4) ? 1 : -1];

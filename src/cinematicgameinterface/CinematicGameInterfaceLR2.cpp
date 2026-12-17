@@ -25,9 +25,9 @@ int cCinematicGameInterfaceLR2::GetNumViewports()
 
 // cCinematicGameInterfaceLR2::GetViewportCamera(int)  (OG 0x0045c370, 0x0b bytes; PS2 0x279de0) — the camera id
 // bound to viewport `viewport`, read from the global per-viewport array.
-int cCinematicGameInterfaceLR2::GetViewportCamera(int viewport)
+cCamera *cCinematicGameInterfaceLR2::GetViewportCamera(int viewport)
 {
-    return ((int *)gTheGameManager.m_cameras)[viewport];
+    return gTheGameManager.m_cameras[viewport];
 }
 
 // cCinematicGameInterfaceLR2::cCinematicGameInterfaceLR2()  (OG 0x0045c330, 9 bytes; PS2 0x279d80) -- install the LR2

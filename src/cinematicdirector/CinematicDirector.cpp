@@ -20,7 +20,7 @@ static sInitCObject init(10, String24("NoName"), String24(""));
 cCinematicDirector::cCinematicDirector() : cObject(9, &init, 0)
 {
     m_imp = new cCinematicDirectorImp;
-    m_imp->m_shotPool = 0;
+    m_imp->m_gameInterface = 0;
     m_imp->m_numCameras = 0;
 }
 
@@ -42,9 +42,9 @@ cCinematicDirector::~cCinematicDirector()
 void cCinematicDirector::ShutDownObject()
 {
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    m_imp->m_shotPool->Shutdown();
-    delete m_imp->m_shotPool;
-    m_imp->m_shotPool = 0;
+    m_imp->m_gameInterface->ShutdownGameInterface();
+    delete m_imp->m_gameInterface;
+    m_imp->m_gameInterface = 0;
 }
 
 // cCinematicDirector::Instance()  (OG 0x0045ba20, 0x45 bytes) — Meyers singleton: on first call, allocate
@@ -119,15 +119,28 @@ void cCinematicDirector::SetViewportState(int viewport, int state)
 void cCinematicDirector::InitialiseObject()
 {
     if (!(m_objControl & 0x800000)) {
-        void *mem = ::operator new(8);
-        m_imp->m_shotPool = mem ? new (mem) cDirShotPool() : 0;
-        m_imp->m_shotPool->Update();                // slot 1
-        g_dirShotPool = m_imp->m_shotPool;
+        m_imp->m_gameInterface = new cCinematicGameInterfaceLR2;
+        m_imp->m_gameInterface->InitGameInterface();      // slot 1
+        g_dirShotPool = m_imp->m_gameInterface;
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10 (real base init)
-    m_imp->Init();
+    m_imp->InitOperators();
     for (int i = 0; i < 16; i++)
         m_imp->m_shotPtrs[i] = &m_imp->m_shots[i];
+}
+
+// cCinematicDirectorImp::InitOperators()  (OG 0x0045bb90, 0x7d; PS2 0x00279030) -- ask the game interface
+// how many viewports there are, then give each viewport operator its camera, a cleared shot and state 0.
+// PS2 shape: one operator pointer walked by +1, the count re-read every pass.
+void cCinematicDirectorImp::InitOperators()
+{
+    m_numViewports = m_gameInterface->GetNumViewports();
+    cCinematicOperator *op = m_viewports;
+    for (int i = 0; i < m_numViewports; i++, op++) {
+        op->m_camera = m_gameInterface->GetViewportCamera(i);
+        op->m_shot = cCinematicOperator::m_ClearShot;
+        op->m_viewportState = 0;
+    }
 }
 
 // cCinematicDirector::SetViewportShot(int shot, sCinematicShot*)  (OG 0x0045bcc0, 0x2f bytes) — install a shot
@@ -255,4 +268,16 @@ int cCinematicDirector::UpdateObject(float dt)
         }
     }
     return result;
+}
+
+// cCinematicDirectorImp::RangeForDistanceSquared(float)  (OG 0x0045c1d0, 0x40; PS2 0x00279ce0) -- bucket a
+// squared camera distance against fractions of cCinematicCamera::MAX_DISTANCE_TO_CAMERA: 0 near, 1 mid, 2 far.
+// Early returns (weak lever, journaled): the PS2 decompile's ret-variable form compiles to a dead mov ecx,2.
+int cCinematicDirectorImp::RangeForDistanceSquared(float distSq)
+{
+    if (distSq < cCinematicCamera::MAX_DISTANCE_TO_CAMERA * 0.6f)
+        return 0;
+    if (distSq < cCinematicCamera::MAX_DISTANCE_TO_CAMERA * 0.85f)
+        return 1;
+    return 2;
 }
