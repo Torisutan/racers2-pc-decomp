@@ -669,8 +669,8 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f
 // @0x0053e474, KEY_ALL_ACCESS, and the second argument selects between two value-name strings
 // @0x0053e49c / @0x0053e4a8). **UNATTESTED: LR2.MAP names nothing at this address, so it keeps an
 // ADDRESS-BASED placeholder rather than an invented name.** __stdcall is not a guess -- the caller
-// pushes two arguments and never cleans them (its only `add esp,4` belongs to GetSoundSystem).
-void __stdcall Fn40a600(const char **paths, int which);
+// pushes two arguments and never cleans them (callee-cleaned thiscall) (its only `add esp,4` belongs to GetSoundSystem).
+// (now declared as cGameManager::Fn40a600 in GameControl.h -- the callers pass `this` in ecx)
 
 // 0x0049a390 -- ORACLE-ATTESTED. LR2.MAP 704-710 ("PS2 Play Movie.c") gives
 // `GetVideoPlayer__15cVideoInterfaceFv`, the local static object `VideoInterface$1644`, and the player
@@ -723,6 +723,48 @@ void cGameManager::PlayBootVideos()
     s_timer.ResetTimer(0);
 
     snd->Restore();
+}
+
+int CmdLine_HasArg(char *arg);   // 0x004b4a60 (src/platform/CmdLine.cpp; no header yet -- as Foyer.cpp / RaceControl.cpp)
+
+// cGameManager::PlayMusic(eMusicType,int)  (OG 0x0040a290, 0x106 bytes; PS2 0x002bb630) -- unless "/nomusic":
+// stream "<install>game data\music\<name>" where the name is the race world's (types 1 and 4), "bonus"
+// (type 3) or "menu"; start at track `track` when positive, then apply the music volume to both channels.
+void cGameManager::PlayMusic(int type, int track)
+{
+    if (CmdLine_HasArg("/nomusic"))
+        return;
+    cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
+    sFileName file;
+    const char *path[1];
+    path[0] = DAT_553888;
+    Fn40a600(path, 0);
+    const char *name;
+    switch (type) {
+    case 1:
+    case 4:
+        switch (gpRaceData->m_world) {
+        case 1: name = s_world1; break;
+        case 2: name = s_world2; break;
+        case 3: name = s_world3; break;
+        case 4: name = "xalax"; break;
+        default: name = "sandybay"; break;
+        }
+        break;
+    case 3:
+        name = "bonus";
+        break;
+    default:
+        name = "menu";
+        break;
+    }
+    sprintf(file.name, "%sgame data\\music\\%s", path[0], name);
+    snd->CdStopTrack();
+    snd->CdSetStreamingMusic(file, 1);
+    if (track > 0)
+        snd->CdPlayTrack(track);
+    float volume = gpGameData->m_soundSetting98;
+    snd->CdSetVol(volume, volume);
 }
 
 // cGameManager::SetCamerasActive()  (OG 0x004095b0, 0x21 bytes; PS2 0x2ba3f0) -- activate each of the

@@ -215,7 +215,10 @@ struct cGameManager : cObject {
     // src/gamecontrol/GameControl.cpp. Non-virtual here (hides cObject's non-virtual base view, which
     // the body chains to as cObject::ShutDownObject()).
     void ShutDownObject();                                        // 0x00407f40 (PS2 0x2b79d0)
-    void PlayMusic(int type, int phase);                           // 0x0040a290 (PS2 0x002bb630)
+    void PlayMusic(int type, int track);                           // 0x0040a290 (PS2 0x002bb630)
+    // 0x0040a600: PC-only install-path lookup (registry). A MEMBER: every caller loads ecx with the manager
+    // (Secondaries.cpp passes &gTheGameManager). UNATTESTED name, so an address placeholder.
+    void Fn40a600(const char **paths, int which);                 // 0x0040a600
     void StopMusic();                                              // 0x0040a3b0
     void AssignController(cLegoRacer *racer);                      // 0x00409fc0
     void UnassignController(cLegoRacer *racer);                    // 0x00409fe0

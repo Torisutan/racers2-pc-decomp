@@ -971,7 +971,8 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f
 // `mov ecx,0x5543f8` immediately before the call -- the same dead-this shape include/GameControl.h
 // documents for SetShieldAnimator 0x0045e9b0. GameControl.cpp, where ECX is already live as `this`,
 // keeps its own free-__stdcall declaration; neither declaration is oracle-attested (TODO).
-struct cGameManagerPathView { void Fn40a600(const char **paths, int which); };   // 0x0040a600
+// 17.12.2026: now the real member cGameManager::Fn40a600 (include/GameControl.h) -- the view is gone, and
+// GameControl.cpp's free-__stdcall declaration with it (both callers there also set ecx = this).
 
 // TU-LOCAL VIEW, NOT A NEW CLASS. cSecondaryManager is owned by this compiland (LR2.MAP) but declared on
 // the include/Secondaries.h spine, which 39 directories transitively include; adding one member there
@@ -1000,7 +1001,7 @@ void cSecondaryManager::SetVideoToPlay(const char *video)
 {
     const char *path;
     path = DAT_553888;
-    ((cGameManagerPathView *)&gTheGameManager)->Fn40a600(&path, 0);
+    gTheGameManager.Fn40a600(&path, 0);
     sprintf(m_videoToPlay.name, "%s%s", path, video);
 }
 
