@@ -235,9 +235,9 @@ int cWeaponSlizer::PreparePhysics()
             v.x = v.x + d * f.x;
             v.y = v.y + d * f.y;
             v.z = v.z + d * f.z;
-            v.x = v.x - m_pos.x;
-            v.y = v.y - m_pos.y;
-            v.z = v.z - m_pos.z;
+            v.x = v.x - pos.x;
+            v.y = v.y - pos.y;
+            v.z = v.z - pos.z;
             v.Normalise();
             float k = m_spring;
             m_v1c0.x = k * v.x;

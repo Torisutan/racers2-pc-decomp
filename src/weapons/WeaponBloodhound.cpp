@@ -214,9 +214,9 @@ int cWeaponBloodhound::AttackTarget()
     aim.y = aim.y + 1.5f;
     FlyTowardsPoint(aim, 1);
     Vector d = aim;
-    d.x -= m_pos.x;
-    d.y -= m_pos.y;
-    d.z -= m_pos.z;
+    d.x -= pos.x;
+    d.y -= pos.y;
+    d.z -= pos.z;
     if (d.x * d.x + d.y * d.y + d.z * d.z < g_three52f440) {
         f188 = 5;
         m_huntTarget->ProcessMessage(LRMSG_HitByBloodhound, this);

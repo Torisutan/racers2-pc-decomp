@@ -233,27 +233,27 @@ void cWeaponCorkScrew::UpdateEngineEffect()
 
         Vector v = Vector(nw, w, z);
         v *= m;
-        m_quads[i].v[0].pos.x = v.x + m_pos.x;
-        m_quads[i].v[0].pos.y = v.y + m_pos.y;
-        m_quads[i].v[0].pos.z = v.z + m_pos.z;
+        m_quads[i].v[0].pos.x = v.x + pos.x;
+        m_quads[i].v[0].pos.y = v.y + pos.y;
+        m_quads[i].v[0].pos.z = v.z + pos.z;
 
         v = Vector(w, w, z);
         v *= m;
-        m_quads[i].v[1].pos.x = v.x + m_pos.x;
-        m_quads[i].v[1].pos.y = v.y + m_pos.y;
-        m_quads[i].v[1].pos.z = v.z + m_pos.z;
+        m_quads[i].v[1].pos.x = v.x + pos.x;
+        m_quads[i].v[1].pos.y = v.y + pos.y;
+        m_quads[i].v[1].pos.z = v.z + pos.z;
 
         v = Vector(nw, nw, z);
         v *= m;
-        m_quads[i].v[2].pos.x = v.x + m_pos.x;
-        m_quads[i].v[2].pos.y = v.y + m_pos.y;
-        m_quads[i].v[2].pos.z = v.z + m_pos.z;
+        m_quads[i].v[2].pos.x = v.x + pos.x;
+        m_quads[i].v[2].pos.y = v.y + pos.y;
+        m_quads[i].v[2].pos.z = v.z + pos.z;
 
         v = Vector(w, nw, z);
         v *= m;
-        m_quads[i].v[3].pos.x = v.x + m_pos.x;
-        m_quads[i].v[3].pos.y = v.y + m_pos.y;
-        m_quads[i].v[3].pos.z = v.z + m_pos.z;
+        m_quads[i].v[3].pos.x = v.x + pos.x;
+        m_quads[i].v[3].pos.y = v.y + pos.y;
+        m_quads[i].v[3].pos.z = v.z + pos.z;
         z = z - (float)((r & 0x1f) + 0x10) * 0.00390625f;
         w = w - 0.09f;
     }

@@ -107,7 +107,7 @@ int cMobilePhysics::IsMobile(int checkMobileFlag) const
 {
     if (checkMobileFlag == 0)
         return 1;
-    return ~m_physFlags & 1;
+    return ~flags & 1;
 }
 // THE PARENT BRANCH DELEGATES TO A SIBLING HELPER, IT DOES NOT RECURSE. Two wrong readings were tried and
 // measured before the bytes settled it: calling the same method through the parent pointer emits a VIRTUAL
@@ -122,7 +122,7 @@ int cMobilePhysics::IsMobile(int checkMobileFlag) const
 Matrix *cMobilePhysics::GetRotationMat() const
 {
     if (m_parentPhysics == 0)
-        return (Matrix *)&m_rotMat;
+        return (Matrix *)&mat;
     return GetAttachedMat();
 }
 // Struct assignments, NOT copy loops: the OG emits inline `movs` runs (3 dwords for the Vector, 4 for
@@ -136,7 +136,7 @@ int cMobilePhysics::GetOldPQ(Vector &pos, Quaternion &q) const
 void cMobilePhysics::SetPosition(const Vector &p)
 {
     if (m_parentPhysics == 0)
-        m_pos = p;
+        pos = p;
     else
         SetAttachedPos(p);
 }
@@ -145,8 +145,8 @@ void cMobilePhysics::SetPosition(const Vector &p)
 void cMobilePhysics::SetOrientation(const Quaternion &q)
 {
     if (m_parentPhysics == 0) {
-        m_quat = q;
-        m_rotMat = m_quat;
+        quat = q;
+        mat = quat;
     } else {
         SetAttachedQ(q);
     }
@@ -291,7 +291,7 @@ void cCamera::StoreCamVel()
         m_velSuppress = m_velSuppress - 1;
         return;
     }
-    Vector d = m_pos;
+    Vector d = pos;
     d.x = d.x - m_oldPos.x;
     d.y = d.y - m_oldPos.y;
     d.z = d.z - m_oldPos.z;

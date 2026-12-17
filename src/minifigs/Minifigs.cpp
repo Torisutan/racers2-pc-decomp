@@ -328,8 +328,8 @@ void cLegoMiniFig::ModeInitStanding()
     unsigned int on = 1;
     if (node->IsMobile(0) == 0)
         on = 0;
-    unsigned int *nf = &node->m_physFlags;
-    *nf = (*nf & ~1u) | (on & 1);
+    int *nf = &node->flags;
+    *nf = (*nf & ~1) | (on & 1);
 
     unsigned int *sf = &skeleton->m_objControl;
     if ((*sf & 2) != 2)

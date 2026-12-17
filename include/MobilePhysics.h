@@ -130,7 +130,7 @@ struct cAtomPhysics {
     // static type is cAtomPhysics -- cObject::m_physics) now dispatch through a real member.
     virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x00403900 (static body: 0)
     virtual int         GetPhysicsGroup();                     // slot  1
-    virtual int         vslot2();                              // CanBePutToSleep, PAL 0x00209610
+    virtual int         CanBePutToSleep();                     // slot  2  0x00403920 (PS2 0x00209610, attested)
     virtual void        GetSurfacePropsAtPos(sPhysicalSurfaceProps &out,
                                              const Vector &pos, float r);   // slot 3  0x004a6460
     virtual void        CollisionEffectCallBack(struct cCollisionInfo *info);   // slot 4 (stub `ret 4`)
@@ -221,7 +221,13 @@ struct cAtomPhysics {
     // the vtable block above since 30.11.2026.
 };
 
-struct cMobilePhysics {
+// REBASED 17.12.2026: `cMobilePhysics : cAtomPhysics`, ATTESTED three ways (docs/ai/discovery/RigidPhysics.md):
+// PS2 ctor 0x00214320 / PC 0x004a6070 store cAtomPhysics::__vt 0x00531c3c, run the inline cAtomPhysics init ctor
+// body, then store 0x00535398; PS2 __dt__14cMobilePhysicsFv 0x00207f60 restores both vptrs; PS2 cMobilePhysics::__vt
+// 0x0039aae0 takes cAtomPhysics's entries in slots 2,3,4,11-15 (not overridden, so not redeclared here).
+// The +0x04..+0x5b prefix (m_owner, m_collObj, flags/m_immobile, quat, pos, mat, f50, m_restitution, f58) is the
+// inherited cAtomPhysics part; the old flat duplicate (m_physFlags/m_quat/m_pos/m_rotMat/m_f50/m_f58) is gone.
+struct cMobilePhysics : cAtomPhysics {
     // Parent linking (PS2 LinkToParentPhysics__14cMobilePhysicsFP12cAtomPhysicsi / UnlinkFromParentPhysics__14cMobilePhysicsFi;
     // bodies src/physics/RigidPhysics.cpp). Called by cObject::LinkToParent / UnlinkFromParent.
     void LinkToParentPhysics(cAtomPhysics *parent, int flag);   // 0x004a6bb0
@@ -239,12 +245,6 @@ struct cMobilePhysics {
     // four-witness note on the vtable block. The old text is kept only as a warning that this header
     // asserted an unverified blocker for weeks.
     //
-    // TODO (structural, not byte-affecting): the oracle implies `cMobilePhysics : cAtomPhysics` --
-    // LinkToParentPhysics__14cMobilePhysicsFP12cAtomPhysicsi takes one, and GetOldPQ / GetPhysicsGroup /
-    // GetpParentPhysics are declared on BOTH, i.e. overrides. Not modelled as inheritance yet because
-    // cAtomPhysics above carries a full 0x5c PC layout including an EXPLICIT `void *vt` member that
-    // src/events2/ScriptedEvents.cpp writes through directly; making it a base would collide the vptr
-    // with that field. Byte-neutral either way -- both land the subobject at +0x58.
     // ================= THE 20-SLOT VIRTUAL TABLE, IN ATTESTED ORDER =================
     // ATTESTED FOUR WAYS 2026-08-06 (see docs/ai/phaseb-loop-prompt.md), not inferred:
     //   (1) cGeneralMobile secondary vtable 0x00536264   (2) cWeaponSlizer secondary 0x00533be4
@@ -259,14 +259,7 @@ struct cMobilePhysics {
     // 0x00403910 `xor eax,eax; ret` · 0x00403920 `mov eax,1; ret` · 0x00403930 `ret 4`.
     virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x0042f210
     virtual int         GetPhysicsGroup();                     // slot  1  0x0042f230
-    virtual int         vslot2();                              // CanBePutToSleep, default 0x00403920
-    // slot 3 = 0x004a6460 = cAtomPhysics::GetSurfacePropsAtPos (inherited unchanged; named 30.11.2026)
-    virtual void        GetSurfacePropsAtPos(sPhysicalSurfaceProps &out,
-                                             const Vector &pos, float r);   // slot  3  0x004a6460
-    // slot 4 = CollisionEffectCallBack(cCollisionInfo*). NAMED 30.11.2026 from .rdata: cLegoCar's secondary
-    // vtable 0x005315b4 +0x10 = 0x00445990 and cLegoWheel's 0x00531a38 +0x10 = 0x0044c630, both oracle-named
-    // CollisionEffectCallBack (PS2 rows). Base = the shared `ret 4` stub.
-    virtual void        CollisionEffectCallBack(struct cCollisionInfo *info);   // slot  4  0x00403930 stub `ret 4`
+    // slots 2 CanBePutToSleep / 3 GetSurfacePropsAtPos / 4 CollisionEffectCallBack: inherited from cAtomPhysics (PS2 cMobilePhysics::__vt 0x0039aae0 holds the cAtomPhysics entries 0x209610/0x214830/0x209620).
     // Slots 5/7 are HEADER INLINES (16.12.2026): LR2.MAP tags GetPosition__14cMobilePhysicsCFv and
     // GetQuaternion__14cMobilePhysicsCFv `(func,multidef)`, first emitted in Camera.cpp (the PC COMDATs
     // 0x0042f2b0/0x0042f2f0 sit in Camera.cpp's range), and the cGeneralMobile ctor 0x004bce10 expands both
@@ -275,62 +268,23 @@ struct cMobilePhysics {
     virtual Vector     *GetPosition() const                    // slot  5  0x0042f2b0
     {
         if (m_parentPhysics == 0)
-            return (Vector *)&m_pos;
+            return (Vector *)&pos;
         return GetAttachedPos();
     }
     virtual Matrix     *GetRotationMat() const;                // slot  6  0x0042f2d0
     virtual Quaternion *GetQuaternion() const                  // slot  7  0x0042f2f0
     {
         if (m_parentPhysics == 0)
-            return (Quaternion *)&m_quat;
+            return (Quaternion *)&quat;
         return GetAttachedQ();
     }
     virtual void        SetPosition(const Vector &p);          // slot  8  0x0042f310
     virtual void        SetOrientation(const Quaternion &q);   // slot  9  0x0042f350
     virtual int         GetpParentPhysics();                   // slot 10  0x00496120
-    // Slots 11/12 are THE Phase-B THUNK SLOTS. Base impl is the shared stub 0x00403910
-    // (`xor eax,eax; ret`) -- so they return **int** and take no args. cGeneralMobile's overrides
-    // (0x004bcf10 / 0x004bcf20) are themselves 8-byte forward thunks `add ecx,0x58; jmp Standard*`, pure
-    // tail-jmps that never touch eax, which is why typing them `int` is codegen-neutral.
-    // NAMED AS PLACEHOLDERS ON PURPOSE (2026-08-06). These ARE UpdatePhysics/PreparePhysics, but naming
-    // them so here would auto-OVERRIDE cGeneralMobile's same-signature members (C++ makes an override
-    // implicit) and MSVC would then compile those to take the SECONDARY `this` -- dropping the `add ecx,88`
-    // that OG 0x004bcf10 / 0x004bcf20 have, breaking two byte-DONE goldens. Retail avoids that because it
-    // ALSO declares them on the PRIMARY chain: cGeneralMobile's primary vtable 0x005362b4 holds 0x004bcf10
-    // at SLOT 8 and 0x004bcf20 at SLOT 9. Living in BOTH vtables is what forces the primary-`this`
-    // convention and makes the secondary slot an adjustor thunk -- exactly the destructor's pattern.
-    // ⇒ Phase B PREREQUISITE: declare these virtual on cObject at primary slots 8/9 first. Until then,
-    // placeholders keep the 20-slot SHAPE (and the dtor at slot 18) correct at zero risk.
-    // ALSO declared on the PRIMARY chain (cObject slots 8/9) -- load-bearing, not redundant. A virtual in
-    // BOTH vtables is what makes MSVC compile the override with the PRIMARY `this` (the `add ecx,88` in
-    // 0x004bcf10/0x004bcf20) and fill THIS secondary slot with an `@88@` adjustor thunk.
-    virtual int         UpdatePhysics();                       // slot 11  -> @88@ thunk 0x00433480
-    virtual int         PreparePhysics();                      // slot 12  -> @88@ thunk 0x00433490
-    // ⚠⚠ SLOTS 13/14/15/19 ARE IDENTIFIED BUT DELIBERATELY LEFT AS `vslotN` PLACEHOLDERS. 2026-09-02 the
-    // image-wide slot sweep named all four (evidence per slot below) and they were briefly RENAMED here.
-    // That regressed a byte-matched golden and was reverted the same tick: the derived classes declare
-    // these methods NON-VIRTUALLY (Wheel.h, LegoWheel.h, Car.h), so a base virtual of the same name and
-    // signature silently turns a derived member into an OVERRIDE -- `?ZeroKineticEnergy@cLegoCar@@QAEXXZ`
-    // resolved as `UAEXXZ` and fell 100% -> 89.5%. Car.h states the rule: "declaring it virtual here
-    // would shift cCar's layout". THE NAME BELONGS IN THIS COMMENT, NOT IN THE DECLARATION.
-    //
-    // NAMED VIRTUAL 30.11.2026 (U-1 resolution), with the ORACLE parameter types. Overrides receive
-    // `this` = this +0x58 subobject (no thunk), which is what the "negative this offsets" in their retail
-    // bodies are. A derived class only overrides once its declaration uses the same signature
-    // (cCollisionInfo* / cPhysicsCollInfo&) -- classes still declaring `void *` merely HIDE these, so the
-    // conversion is per class and cannot silently flip a golden.
-    // slot 13 = PreventCollisionImpulse(cCollisionInfo*). STRONG: 18 of 30 classes take this stub and TWO
-    // ROWED, NAMED overrides agree -- cLegoCar 0x00444d30 and cWeaponIcespikes 0x00486a20.
-    virtual int         PreventCollisionImpulse(struct cCollisionInfo *info);   // slot 13  0x00403900 stub `xor eax,eax; ret 4`
-    // slot 14 = StoreSpecialContact(cCollisionInfo*). WEAKER -- by ELIMINATION, no attested occupant: 28
-    // classes take this stub and its only two overrides (cLegoWheel 0x0044bf50 / cWheel 0x004cca80) carry
-    // no oracle name. Both classes' oracle lists leave exactly StoreSpecialContact once slot 13 is spoken
-    // for. [name inferred by elimination]
-    virtual void        StoreSpecialContact(struct cCollisionInfo *info);       // slot 14  0x00403930 stub `ret 4`
-    // slot 15 = CollisionCallBack(cCollisionInfo*,cPhysicsCollInfo&), from ONE rowed exemplar,
-    // cLegoCar::CollisionCallBack 0x00444a00 (25 classes take the stub). All six oracle overrides rowed.
-    virtual void        CollisionCallBack(struct cCollisionInfo *info,
-                                          struct cPhysicsCollInfo &coll);       // slot 15  0x004038e0 stub `ret 8`
+    // slots 11 UpdatePhysics / 12 PreparePhysics / 13 PreventCollisionImpulse / 14 StoreSpecialContact /
+    // 15 CollisionCallBack: inherited from cAtomPhysics (PS2 0x0039aae0 = cAtomPhysics entries 0x209720/0x209630/
+    // 0x209640/0x209650/0x209660). Slots 11/12 are ALSO declared on cObject (primary slots 8/9): that, not who
+    // introduces them here, is what makes cGeneralMobile's overrides take the primary `this` + `@88@` thunks.
     virtual void        StoreOldPQ();                          // slot 16  0x0042f190
     virtual int         GetOldPQ(Vector &pos, Quaternion &q) const;  // slot 17  0x0042f1d0
     // SLOT 18 -- and the inline `{}` is load-bearing: retail inlines this to the single guarded vptr store
@@ -415,28 +369,10 @@ struct cMobilePhysics {
     // cGeneralMobile's ctor 0x004bce10 on this+0x58) writes up to +0x124 (inverse mass), and every
     // cGeneralMobile subclass starts its own fields at object +0x180 = 0x58 + 0x128 (cSkeleton +0x18c,
     // cLegoWeapon +0x184, cBonusPickup +0x180, cCamera +0x180).
-    // The +0x00..+0x5b prefix IS retail cAtomPhysics: the ctor first installs 0x00531c3c (cAtomPhysics's
-    // vtable, cf. cFadableBase_vt58) over an INLINED cAtomPhysics ctor, then 0x00535398. Retail is therefore
-    // `cMobilePhysics : cAtomPhysics`; it is modelled FLAT here (prefix duplicated, same offsets as the
-    // cAtomPhysics struct above) because the two classes' vtables are modelled incompatibly -- see the TODO
-    // at the top of this struct. Member NAMES are repo-local (no PS2 member names exist); each one states
-    // the attested use. Offsets are relative to the cMobilePhysics subobject (object offset = +0x58).
-    cObject               *m_owner;        // +0x04  owning game object (ctor arg 1)
-    struct cCollisionObject *m_collObj;    // +0x08  collision object (ctor 0; enabled/disabled by owners,
-                                           //        ObjectMotion calls ->Update(pos, rot, state) on it)
-    // +0x0c  bit0 = immobile (IsMobile = ~flags & 1), bit1 cleared by Init. The bit-0 BITFIELD view is what
-    // cSandyBonusGame's passenger edits use: the OG narrows them to `and al,0xfe` / bitfield merges, which a
-    // dword mask on m_physFlags does not reproduce (03.12.2026, layout-neutral anonymous union).
-    union {
-        unsigned int       m_physFlags;
-        struct { unsigned int m_immobile : 1; };
-    };
-    Quaternion             m_quat;         // +0x10  orientation (GetQuaternion when unparented)
-    Vector                 m_pos;          // +0x20  position    (GetPosition when unparented)
-    Matrix                 m_rotMat;       // +0x2c  rotation matrix derived from m_quat (SetOrientation)
-    float                  m_f50;          // +0x50  copied from init+0x1c by the ctor
-    float                  m_restitution;  // +0x54  same cAtomPhysics field
-    float                  m_f58;          // +0x58  copied from init+0x24 by the ctor
+    // The +0x00..+0x5b prefix is the cAtomPhysics base (see the note above the struct).
+    // Member NAMES are repo-local (no PS2 member names exist); each one states the attested use.
+    // +0x04..+0x5b: inherited cAtomPhysics part (m_owner, m_collObj, flags/m_immobile, quat, pos, mat, f50,
+    // m_restitution, f58).  cMobilePhysics's own members start at +0x5c (PS2 and PC offsets agree from here).
     Vector                 m_oldPos;       // +0x5c  StoreOldPQ / GetOldPQ
     Quaternion             m_oldQuat;      // +0x68  StoreOldPQ / GetOldPQ
     const sInitMobilePhysics *m_initData;  // +0x78  the init descriptor (ctor arg 2; InitMobilePhysics 0x004a61d0
@@ -465,7 +401,7 @@ struct cMobilePhysics {
 
 // Compile-time layout checks (VC6-safe negative-array form).
 typedef char cMobilePhysics_size_is_0x128[(sizeof(cMobilePhysics) == 0x128) ? 1 : -1];
-typedef char cMobilePhysics_quat_at_0x10[((unsigned)&((cMobilePhysics *)0)->m_quat == 0x10) ? 1 : -1];
+typedef char cMobilePhysics_quat_at_0x10[((unsigned)&((cMobilePhysics *)0)->quat == 0x10) ? 1 : -1];
 typedef char cMobilePhysics_oldpos_at_0x5c[((unsigned)&((cMobilePhysics *)0)->m_oldPos == 0x5c) ? 1 : -1];
 typedef char cMobilePhysics_parent_at_0xa4[((unsigned)&((cMobilePhysics *)0)->m_parentPhysics == 0xa4) ? 1 : -1];
 typedef char cMobilePhysics_matd8_at_0xd8[((unsigned)&((cMobilePhysics *)0)->m_matD8 == 0xd8) ? 1 : -1];

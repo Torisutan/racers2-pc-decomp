@@ -191,6 +191,14 @@ struct MatDiag {
     // PS2 __ct__7MatDiagFfff (multidef; emitted in Lego Car.cpp, Lego Car Bricks.cpp, the weapon TUs ...):
     // stores the three diagonal terms in order. cRegisterLegoCar::MakeGameObj builds one into sInitLegoCar.
     MatDiag(float a, float b, float c) { m[0] = a; m[1] = b; m[2] = c; }
+    // Empty default ctor (like Vector's): required by C++ because cMobilePhysics (+0x114 m_inertia) and
+    // sInitMobilePhysics hold a MatDiag by value and have user ctors (PS2 0x00214320 / 0x002fdb90); CW emits no
+    // symbol for an empty inline ctor, so the MAP's lone __ct__7MatDiagFfff is consistent. [necessity, 17.12.2026]
+    MatDiag() {}
+    // Scale in place [inferred name/signature]: PC 0x004a6070 scales m_inertia through one 	his (eax) with the
+    // factor loaded once (fld [esi+0x124]; fld st0/fmul/fstp x3), as PS2 0x00214320 does; per-component *= reloads.
+    // Never out of line (always inlined), so the MAP's silence is expected. 17.12.2026.
+    MatDiag &operator*=(float s) { m[0] *= s; m[1] *= s; m[2] *= s; return *this; }
 };
 
 struct Matrix {

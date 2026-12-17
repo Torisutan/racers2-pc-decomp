@@ -55,7 +55,7 @@ struct sInitWheel : sInitGeneralMobile {
 };
 
 struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
-    virtual int vslot2() { return 0; }         // CanBePutToSleep, PC 0x00403910, PAL 0x00222db0
+    virtual int CanBePutToSleep() { return 0; }   // PC 0x00403910, PAL 0x00222db0
     // Slots 11/12 of the SECONDARY (cMobilePhysics) vtable 0x00536814 -> the `@88@` thunks
     // 0x004cd780 / 0x004cd790, attested by LR2.MAP as @88@UpdatePhysics__6cWheelFv /
     // @88@PreparePhysics__6cWheelFv. Both inherit the primary and secondary virtual slots.

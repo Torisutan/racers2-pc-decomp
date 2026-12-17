@@ -500,12 +500,12 @@ void cCinematicEvent::Execute()
 {
     cCinematicDirector *dir = cCinematicDirector::Instance();
     int shot = RaceData()->m_players[m_list->m_racer->m_playerSlot].m_viewport;
-    // The skeleton is a cGeneralMobile; its +0x58 cMobilePhysics base IS the retail cAtomPhysics (retail
-    // cMobilePhysics : cAtomPhysics, not modelled as a base here), so the null-checked upcast is the OG's `skel ? skel+0x58 : 0`.
+    // The skeleton is a cGeneralMobile; its +0x58 cMobilePhysics base derives from cAtomPhysics, so the implicit
+    // null-checked upcast is the OG's `skel ? skel+0x58 : 0`.
     if ((unsigned int)m_objectRef < 0xc)
-        m_shot.object = (cAtomPhysics *)(cMobilePhysics *)(cGeneralMobile *)m_list->GetActorSkeleton((int)m_objectRef);
+        m_shot.object = (cGeneralMobile *)m_list->GetActorSkeleton((int)m_objectRef);
     if ((unsigned int)m_targetRef < 0xc)
-        m_shot.target = (cAtomPhysics *)(cMobilePhysics *)(cGeneralMobile *)m_list->GetActorSkeleton((int)m_targetRef);
+        m_shot.target = (cGeneralMobile *)m_list->GetActorSkeleton((int)m_targetRef);
     dir->SetViewportShot(shot, &m_shot);
 }
 

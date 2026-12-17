@@ -39,6 +39,29 @@ void cMobilePhysics::ChangeGravity(float g)
     PhysicsDampingConst = g / MaxPhysicsSpeed;
 }
 
+// Rigid Physics.cpp .sdata run (LR2.MAP order; PC .data 0x00549bb0.., initial values read from the PC image).
+int cMobilePhysics::MobilePhysicsGroupValue = 100;    // 0x00549bb0
+int cMobilePhysics::NextMobileGroup = 1;              // 0x00549bb4 (PS2 NextMobileGroup__14cMobilePhysics 0x003a1260)
+int cAtomPhysics::UniqueFrameID = 0x40000000;         // 0x00549bb8
+
+// PC 0x004a6070 (`ret 8`), PS2 __ct__14cMobilePhysicsFP7cObjectPC18sInitMobilePhysics 0x00214320. Both inline the
+// header cAtomPhysics(cObject*, const sInitAtomPhysics*) ctor (vptr 0x00531c3c) before installing 0x00535398;
+// statement order is the PS2 body's (docs/ai/discovery/RigidPhysics.md).
+cMobilePhysics::cMobilePhysics(cObject *object, const sInitMobilePhysics *init)
+    : cAtomPhysics(object, init)
+{
+    m_a0 = 0;
+    m_a1 = 0;
+    m_physGroup = NextMobileGroup;
+    NextMobileGroup++;
+    m_mass = init->mass;
+    m_invMass = 1.0f / m_mass;
+    m_inertia = init->inertia;
+    m_inertia *= m_invMass;
+    m_initData = init;
+    InitMobilePhysics(object);
+}
+
 // PC 0x004a6620, PAL 0x00214a80.
 int cMobilePhysics::StandardPreparePhysics()
 {
@@ -55,7 +78,7 @@ int cMobilePhysics::StandardPreparePhysics()
     force->y = damping * m_linMomentum.y;
     force->z = damping * m_linMomentum.z;
     force->y += AccelDueToGravity * m_mass;
-    if (m_physFlags & 1) {
+    if (flags & 1) {
         *torque = Vector(0.0f, 0.0f, 0.0f);
         *force = Vector(0.0f, 0.0f, 0.0f);
     }
@@ -66,8 +89,8 @@ int cMobilePhysics::StandardPreparePhysics()
 void cMobilePhysics::StoreCurrentInvI()
 {
     Matrix inverse;
-    inverse.TransposedDiagMatMul(m_inertia, m_rotMat);
-    m_matD8.GetMatMul(m_rotMat, inverse);
+    inverse.TransposedDiagMatMul(m_inertia, mat);
+    m_matD8.GetMatMul(mat, inverse);
 }
 
 // PC 0x004a64c0, PAL 0x002148f0.
@@ -115,13 +138,13 @@ int cMobilePhysics::StandardUpdatePhysics()
         return AttachedUpdatePhysics();
     CheckIfObjectCanSleepNow();
     unsigned control = m_owner->m_objControl;
-    if ((control & 0x10) || (control & 2) || (m_physFlags & 1))
+    if ((control & 0x10) || (control & 2) || (flags & 1))
         return 0;
 
     float dt = DeltaTime;
-    m_pos.x += dt * m_vel.x;
-    m_pos.y += dt * m_vel.y;
-    m_pos.z += dt * m_vel.z;
+    pos.x += dt * m_vel.x;
+    pos.y += dt * m_vel.y;
+    pos.z += dt * m_vel.z;
     dt = DeltaTime;
     m_linMomentum.x += dt * m_accumFC.x;
     m_linMomentum.y += dt * m_accumFC.y;
@@ -132,7 +155,7 @@ int cMobilePhysics::StandardUpdatePhysics()
     m_angMomentum.z += dt * m_accum108.z;
 
     Quaternion spin(m_angVel, 0.0f);
-    spin *= m_quat;
+    spin *= quat;
     float halfTime = DeltaTime * 0.5f;
     float halfTimeSquared = DeltaTime * DeltaTime * 0.5f;
     spin.x *= halfTime;
@@ -140,29 +163,29 @@ int cMobilePhysics::StandardUpdatePhysics()
     spin.z *= halfTime;
     spin.w *= halfTime;
     float accelerationTime = m_invMass * halfTimeSquared;
-    m_pos.x += accelerationTime * m_accumFC.x;
-    m_pos.y += accelerationTime * m_accumFC.y;
-    m_pos.z += accelerationTime * m_accumFC.z;
+    pos.x += accelerationTime * m_accumFC.x;
+    pos.y += accelerationTime * m_accumFC.y;
+    pos.z += accelerationTime * m_accumFC.z;
 
     Vector angular = m_accum108;
     angular *= m_matD8;
     Quaternion spinChange(angular, 0.0f);
-    spinChange *= m_quat;
+    spinChange *= quat;
     float spinTime = halfTimeSquared * 0.5f;
     spinChange.x *= spinTime;
     spinChange.y *= spinTime;
     spinChange.z *= spinTime;
     spinChange.w *= spinTime;
-    m_quat.x += spinChange.x;
-    m_quat.y += spinChange.y;
-    m_quat.z += spinChange.z;
-    m_quat.w += spinChange.w;
-    m_quat.x += spin.x;
-    m_quat.y += spin.y;
-    m_quat.z += spin.z;
-    m_quat.w += spin.w;
-    m_quat.Normalise();
-    m_rotMat = m_quat;
+    quat.x += spinChange.x;
+    quat.y += spinChange.y;
+    quat.z += spinChange.z;
+    quat.w += spinChange.w;
+    quat.x += spin.x;
+    quat.y += spin.y;
+    quat.z += spin.z;
+    quat.w += spin.w;
+    quat.Normalise();
+    mat = quat;
     StoreCurrentInvI();
     UpdateVelAndw();
     return 1;
@@ -171,7 +194,7 @@ int cMobilePhysics::StandardUpdatePhysics()
 // PC 0x004a6710. Inlined at the start of PAL StandardUpdatePhysics.
 void cMobilePhysics::CheckIfObjectCanSleepNow()
 {
-    if (m_physFlags & 2) {
+    if (flags & 2) {
         float vz = m_vel.z;
         float vy = m_vel.y;
         float vx = m_vel.x;
@@ -186,13 +209,13 @@ void cMobilePhysics::CheckIfObjectCanSleepNow()
             }
         }
     }
-    m_physFlags &= ~2;
+    flags &= ~2;
 }
 
 // PC 0x004a6a60, PAL 0x00215130.
 void cMobilePhysics::TryToSleep()
 {
-    if (vslot2() != 0) {
+    if (CanBePutToSleep() != 0) {
         float vz = m_vel.z;
         float vy = m_vel.y;
         float vx = m_vel.x;
@@ -202,7 +225,7 @@ void cMobilePhysics::TryToSleep()
             float wx = m_angVel.x;
             float speed = wx * wx + wy * wy + wz * wz;
             if (speed < 5.0f) {
-                m_physFlags |= 2;
+                flags |= 2;
                 return;
             }
             if (speed < 50.0f) {
@@ -217,7 +240,7 @@ void cMobilePhysics::TryToSleep()
             }
         }
     }
-    m_physFlags &= ~2;
+    flags &= ~2;
 }
 
 int cMobilePhysics::AttachedUpdatePhysics()
@@ -253,7 +276,7 @@ static void NextMobilePhysicsGroupValue()
 void cMobilePhysics::InitMobilePhysics(cObject *owner)
 {
     Vector zero(0.0f, 0.0f, 0.0f);
-    m_physFlags &= ~2;
+    flags &= ~2;
     m_linMomentum = zero;
     m_angMomentum = zero;
     m_vel = zero;
@@ -275,9 +298,9 @@ void cMobilePhysics::InitMobilePhysics(cObject *owner)
                 immobile = 0;
             m_immobile = immobile;
         }
-        m_pos = m_initData->pos;
-        m_quat = m_initData->quat;
-        m_rotMat = m_quat;
+        pos = m_initData->pos;
+        quat = m_initData->quat;
+        mat = quat;
         m_a0 = 0;
         StoreCurrentInvI();
     }
@@ -548,9 +571,9 @@ void cMobilePhysics::LinkToParentPhysics(cAtomPhysics *parent, int flag)
 void cMobilePhysics::UnlinkFromParentPhysics(int keepPose)
 {
     if (keepPose == 0) {
-        m_pos = *GetPosition();
-        m_quat = *GetQuaternion();
-        m_rotMat = m_quat;
+        pos = *GetPosition();
+        quat = *GetQuaternion();
+        mat = quat;
         m_accumFC = m_accum108 = Vector(0.0f, 0.0f, 0.0f);
         m_physGroup = m_98;
         Vector velWS;

@@ -59,15 +59,15 @@ int cBonusPickup::UpdatePhysics()
 {
     int r = cMobilePhysics::StandardUpdatePhysics();
 
-    if (m_terrainMin.x + 3.0f > m_pos.x)
-        m_pos.x = m_terrainMin.x + 3.0f;
-    else if (m_terrainMax.x - 3.0f < m_pos.x)
-        m_pos.x = m_terrainMax.x - 3.0f;
+    if (m_terrainMin.x + 3.0f > pos.x)
+        pos.x = m_terrainMin.x + 3.0f;
+    else if (m_terrainMax.x - 3.0f < pos.x)
+        pos.x = m_terrainMax.x - 3.0f;
 
-    if (m_terrainMin.z + 3.0f > m_pos.z)
-        m_pos.z = m_terrainMin.z + 3.0f;
-    else if (m_terrainMax.z - 3.0f < m_pos.z)
-        m_pos.z = m_terrainMax.z - 3.0f;
+    if (m_terrainMin.z + 3.0f > pos.z)
+        pos.z = m_terrainMin.z + 3.0f;
+    else if (m_terrainMax.z - 3.0f < pos.z)
+        pos.z = m_terrainMax.z - 3.0f;
 
     return r;
 }
@@ -351,11 +351,11 @@ void cBonusPickup::StateActive(float dt)
     if (m_bobPhase > g_bpBobPeriod)
         m_bobPhase = m_bobPhase - g_bpBobPeriod;
 
-    Vector pos = m_pos;
+    Vector bobPos = pos;
     float rate = g_bpInvBobPeriod * g_pi_534470;
     float ang = rate * m_bobPhase;
-    pos.y = (float)sin(ang + ang) * 0.2f + pos.y;
-    m_spawn->SetPosition(pos);
+    bobPos.y = (float)sin(ang + ang) * 0.2f + bobPos.y;
+    m_spawn->SetPosition(bobPos);
 }
 
 // ---------------------------------------------------------------------------------------------------

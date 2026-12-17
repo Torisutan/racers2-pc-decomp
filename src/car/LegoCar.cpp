@@ -1549,7 +1549,7 @@ void cLegoCar::CollisionEffectCallBack(cCollisionInfo *info)
 
     sPhysicalSurfaceProps props;   // inline ctor seeds {1.0f, 0, 0, 0,0,0,0, 0, bits 0/1/0}
 
-    other->GetSurfacePropsAtPos(props, m_pos, 1.0f);
+    other->GetSurfacePropsAtPos(props, pos, 1.0f);
 
     if (props.m_surfaceId > 0)
         i_2cc = props.m_surfaceId;
@@ -1703,7 +1703,7 @@ void cLegoCar::SetFeedback(float amount)
                 int last = i_290;
                 if (cAtomPhysics::UniqueFrameID - last > 3) {
                     gTheGameManager.m_collisionSfxMgr->StartCollSFX(i_2cc,
-                                                       &m_pos,
+                                                       &pos,
                                                        f_2c8);
                     last = cAtomPhysics::UniqueFrameID;
                 }

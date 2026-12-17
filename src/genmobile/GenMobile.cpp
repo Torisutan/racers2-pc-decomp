@@ -29,11 +29,10 @@ cGeneralMobileReplayChecker::~cGeneralMobileReplayChecker()
 // cMobilePhysics base gets init+0x34; then the model is created at the body's own position/orientation.
 // The PS2 twin dispatches GetPosition/GetQuaternion through the +0x58 vtable; the PC inlines both header
 // accessors (`test [esi+0xa4]` twice), arguments evaluated right to left (quaternion first).
-// TODO(rebase-cMobilePhysics-on-cAtomPhysics): the dev source passes plain `this` -- retail is
-// `cMobilePhysics : cAtomPhysics` (MobilePhysics.h TODO). Until that rebase the second cast step stands in for
-// the implicit base conversion; the null-guarded +0x58 adjust comes from the real (cMobilePhysics *) step.
+// Plain `this`: cMobilePhysics : cAtomPhysics (rebased 17.12.2026), so the implicit derived->base conversion
+// is the null-guarded +0x58 adjust.
 cGeneralMobile::cGeneralMobile(eObjType type, sInitGeneralMobile *init)
-    : cObject(type, init, (cAtomPhysics *)(cMobilePhysics *)this), cMobilePhysics(this, &init->mobilePhysics)
+    : cObject(type, init, this), cMobilePhysics(this, &init->mobilePhysics)
 {
     CreateRenderObject(init->modelFile, GetPosition(), GetQuaternion(), init->renderFlag);
 }
