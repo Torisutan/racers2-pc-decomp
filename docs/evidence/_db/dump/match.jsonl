@@ -6713,6 +6713,7 @@
 [5023824, "src/terrain/TerrainGeneric.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/terrain/TerrainGeneric.cpp:179 cTerrain2::GetGridInfo", "2026-11-27T09:05:49", null]
 [5023824, "src/terrain/TerrainGeneric.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:46:17", null]
 [5024656, "src/terrain/TerrainGeneric.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:54:35", null]
+[5024992, "src/terrain/TerrainGeneric.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-17T20:06:17", "needs sHMapPoint bitfields in include/Terrain2.h (not in a free-function write-set): PS2 writes layerWeights nibble by nibble and the flag top bit alone (PC: the xor/and 0x7f bitfield-insert at the en"]
 [5025392, "src/terrain/TerrainGeneric.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T23:05:51", "62 of 62 retail bytes identical with the PAL MAP parameter types, including the unused fifth argument."]
 [5026624, null, "base", null, null, 52.8, 97.1, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=14, T4 insert+delete<=3, T5 skeleton>=90"]
 [5026928, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/terrain/TerrainGeneric.cpp:436 int   n       = *(int *)((char *)this + 0x1c4);"]

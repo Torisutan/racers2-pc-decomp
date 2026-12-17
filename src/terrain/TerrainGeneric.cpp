@@ -162,7 +162,40 @@ cTerrain2::~cTerrain2()
 // the real dtor stores cTerrain2's vtable 0x536794 @+0 (also installed by the cTerrain2 ctor FUN_004c81e0).
 // (No hand-written body: MSVC auto-emits ??_GcTerrain2@@UAEPAXI@Z from the virtual destructor above.)
 
-void InterpolateHMapPoints(sHMapPoint *out, sHMapPoint **points, int *weights, int count, int centre);   // 0x004cace0
+// InterpolateHMapPoints(sHMapPoint*,sHMapPoint**,int*,int,int)  (OG 0x004cace0, 0x182 bytes; PS2 0x00309b20)
+// Weighted average of `count` heightmap points into `out`: height, the three normal bytes and the four
+// 4-bit layer weights; the top flag bit is taken from the centre point.
+void InterpolateHMapPoints(sHMapPoint *out, sHMapPoint **points, int *weights, int count, int centre)
+{
+    int height = 0;
+    int total = 0;
+    int n0 = 0, n1 = 0, n2 = 0;
+    int w0 = 0, w1 = 0, w2 = 0, w3 = 0;
+    for (int i = 0; i < count; i++) {
+        int w = weights[i];
+        sHMapPoint *p = points[i];
+        total += w;
+        height += p->height * w;
+        n0 += p->normal[0] * w;
+        n1 += p->normal[1] * w;
+        n2 += p->normal[2] * w;
+        unsigned short lw = p->layerWeights;
+        w0 += (lw & 0xf) * w;
+        w1 += ((lw >> 4) & 0xf) * w;
+        w2 += ((lw >> 8) & 0xf) * w;
+        w3 += (lw >> 12) * w;
+    }
+    out->height = (unsigned short)(height / total);
+    out->normal[0] = (signed char)(n0 / total);
+    out->normal[1] = (signed char)(n1 / total);
+    out->normal[2] = (signed char)(n2 / total);
+    int lw = w3 / total;
+    lw = (lw << 4) | ((w2 / total) & 0xf);
+    lw = (lw << 4) | ((w1 / total) & 0xf);
+    lw = (lw << 4) | ((w0 / total) & 0xf);
+    out->layerWeights = (unsigned short)lw;
+    out->flags = (out->flags & 0x7f) | (points[centre]->flags & 0x80);
+}
 
 // CreateMipVertex (OG 0x004cab90) -- vertex (x, z) of a coarser mip from the 3x3 block around it in the
 // finer one. Edge vertices only use neighbours along their own edge, so adjoining grids still meet.

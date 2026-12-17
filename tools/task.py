@@ -471,14 +471,22 @@ def cmd_next(a):
         if rc != 0:
             continue                             # BUSY: someone else's TU
         write = [tu]
-        hdr, hblock = header_block(class_of(rows[0]['name']))
-        if hdr:
+        # 17.12.2026: the header of EVERY row's class, not just rows[0]'s. A task mixing classes (cRenderTerrain
+        # in the .cpp + three cTerrain2/cRenderObject rows) used to get no header at all, so every row needing
+        # a member was unworkable. The card still shows the first class that has a header.
+        hblock, hdrs = [], []
+        for r in rows:
+            h, hb = header_block(class_of(r['name']))
+            if h and h not in hdrs:
+                hdrs.append(h)
+                hblock = hblock or hb
+        for hdr in hdrs:
             rc, _ = py(os.path.join(HERE, 'lr2.py'), 'claim', 'hdr:' + os.path.basename(hdr), '--agent', a.agent,
                        '--ttl', str(TTL), '--purpose', 'task:%s' % tid)
             if rc == 0:
                 write.append(hdr)
         t = {'id': tid, 'role': a.role, 'agent': a.agent, 'tu': tu, 'rows': rows, 'write': write,
-             'claims': [tu] + (['hdr:' + os.path.basename(hdr)] if hdr in write else []),
+             'claims': [tu] + ['hdr:' + os.path.basename(h) for h in write[1:]],
              'leased': now().isoformat(), 'checks': 0, 'more': [], 'snapshot': snapshot(),
              'verify_fail_before': verify_failures(tu)[0]}   # pre-existing verify_tu failures are not the task's
         save(t)
