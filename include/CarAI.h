@@ -83,7 +83,8 @@ struct cCarAIObject : cLegoAIObject {
     int        m_instanceIndex;     // +0x2a8  ctor: ++RefCount
     int        m_i2ac;              // +0x2ac  branch-choice mode passed to FindNextPoint and GetAverageCurve
     int        m_forwards;          // +0x2b0  0 = running the racing line backwards (negate node dir)
-    char       _unk2b4[0x2bc - 0x2b4];
+    int        m_i2b4;              // +0x2b4
+    int        m_i2b8;              // +0x2b8  ResetObject clears it
     int        m_i2bc;              // +0x2bc
     union { float m_stateTimer; int m_stateTimerBits; };   // +0x2c0
     float      m_lastFollowDistance; // +0x2c4  [inferred] previous distance to the tracked target
@@ -92,7 +93,7 @@ struct cCarAIObject : cLegoAIObject {
     union { float m_f2d0; int m_i2d0; };                   // +0x2d0
     union { float m_checkpointDt; int m_checkpointDtBits; };   // +0x2d4
     union { float m_stuckTimer; int m_stuckTimerBits; };   // +0x2d8
-    int        _unk2dc;             // +0x2dc
+    int        m_i2dc;              // +0x2dc  ResetObject clears it
     float      m_aheadDist;         // +0x2e0  accumulates time while aligned, used by DoRageUsage
     union { float m_weaponTimer; int m_weaponTimerBits; }; // +0x2e4  weapon release time
     union { float m_f2e8; int m_i2e8; };                   // +0x2e8

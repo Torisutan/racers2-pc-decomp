@@ -958,6 +958,97 @@ static const float WorldOneCoastSpeed = 15.0f;  // 0x00532098
 static const float WorldOneBrakeSpeed = 25.0f;  // 0x0053209c
 static const float MaxCornerSpeed = 60.0f;      // 0x005320a0
 
+// AIProfiles -- PS2 LR2.MAP `.rodata AIProfiles (Car AI.cpp)`, 0xa0 bytes = eight 5-float rows, PC 0x005320d0
+// (right after the 6-int PerceptPriority at 0x005320b8). ResetObject picks row m_instanceIndex - 1 (racer
+// slots are 1-based). Row type and field names [inferred]; each field lands in the cLegoAIObject member named
+// beside it, the 1st and 4th scaled by the race difficulty.
+struct sAIProfile {
+    float m_f240;          // -> +0x240 (x difficulty)
+    float m_targetDist;    // -> +0x244
+    float m_f248;          // -> +0x248
+    float m_skill;         // -> +0x24c (x difficulty)
+    float m_f250;          // -> +0x250
+};
+static const sAIProfile AIProfiles[8] = {   // 0x005320d0
+    { 0.9f, 0.9f, 0.9f, 0.9f, 0.9f },
+    { 0.3f, 0.8f, 0.6f, 0.9f, 0.9f },
+    { 0.4f, 0.8f, 0.6f, 0.8f, 0.6f },
+    { 0.9f, 0.5f, 0.2f, 0.4f, 0.5f },
+    { 0.8f, 0.4f, 0.6f, 0.8f, 0.8f },
+    { 0.9f, 0.3f, 0.6f, 0.6f, 0.6f },
+    { 0.8f, 0.8f, 0.8f, 0.8f, 0.8f },
+    { 0.6f, 0.9f, 0.8f, 0.8f, 0.8f },
+};
+
+// cCarAIObject::ResetObject()  (OG 0x00455d80, 0x28f bytes; PS2 ResetObject__12cCarAIObjectFv 0x0027c6b0) --
+// vtable slot 20. Back to the start of the racing line with every timer, percept and control cleared; the
+// corner speed limit scales with the race difficulty, the personality comes from AIProfiles by racer slot,
+// and the spawn point/orientation are taken from where the car stands now. Statement order = the PS2 twin's.
+void cCarAIObject::ResetObject()
+{
+    cLegoCar *mobile = (cLegoCar *)m_mobile;
+    if ((unsigned char)(mobile->m_objControl >> 0xd) == 3)
+        m_i324 = mobile->racer->m_i64 == 5;
+    m_perceptionRange = 2100.0f;
+    if (m_supervisor->m_i58 > 0) {
+        m_section = m_supervisor->m_sections[0];
+        m_sectionNode = 0;
+    }
+    const float halfSpeed = MaxCornerSpeed * 0.5f;
+    m_speedThreshold = halfSpeed * gpRaceData->m_difficulty + halfSpeed;
+    m_state = 0;
+    m_stateTimer = 10000.0f;
+    m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+    m_forwards = 1;
+    m_i2ac = 0;
+    m_speed = 0.0f;
+    m_velocity = Vector(0.0f, 0.0f, 0.0f);
+    m_stuckTimer = 0.0f;
+    m_lastFollowDistance = 0.0f;
+    m_i2dc = 0;
+    m_aheadDist = 0.0f;
+    m_f2d0 = 0.0f;
+    m_weaponTimer = 0.0f;
+    m_f2e8 = 0.0f;
+    m_checkpointDt = 0.0f;
+    m_i2b8 = 0;
+    m_cutSceneState = 1;
+    m_fireAfterFollowing = 0;
+    m_reachedTarget = 1;
+    m_recoverTimer = 0.0f;
+    m_trackOffset = 0.0f;
+    m_pathOffset = 10001.0f;
+    m_desiredPathOffset = 0.0f;
+    m_rage = 0.0f;
+    m_rageLimit = 10000.0f;
+    m_snapped = 0;
+    m_i218 = 0;
+    m_i238 = 0;
+    m_tracked = 0;
+    m_m328 = 0;
+    m_i1f8 = m_instanceIndex;
+    for (sAITargetSlot *p = m_targets; p != &m_targets[32]; p++) {
+        p->m_distance = 0.0f;
+        p->m_cosAngle = 0.0f;
+        p->c = 0;
+    }
+    m_numTargets = 0;
+    m_f240 = AIProfiles[m_instanceIndex - 1].m_f240 * gpRaceData->m_difficulty;
+    m_targetDist = AIProfiles[m_instanceIndex - 1].m_targetDist;
+    m_f248 = AIProfiles[m_instanceIndex - 1].m_f248;
+    m_skill = AIProfiles[m_instanceIndex - 1].m_skill * gpRaceData->m_difficulty;
+    m_f250 = AIProfiles[m_instanceIndex - 1].m_f250;
+    m_control.m_axis[0] = 0;
+    m_control.m_axis[1] = 0;
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    Vector *pos = m_mobile->GetPosition();
+    m_spawnPos = *pos;
+    m_pathOffsetStart = *pos;
+    m_spawnOri = *m_mobile->GetQuaternion();
+}
+
 // cCarAIObject::DecideWhereToGo(float) (OG 0x00456a00, 0x852 bytes; PAL 0x0027d600).
 void cCarAIObject::DecideWhereToGo(float dt)
 {
