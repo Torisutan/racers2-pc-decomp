@@ -28,8 +28,8 @@ Byte-identical: **63.2 %** of game functions `###################...........`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 4,562 (63.2 %) | 315,588 (29.9 %) |
-| Reimplemented, accepted near-match | 92 | 22,326 |
-| Written, not yet byte-identical | 582 | 301,690 |
+| Reimplemented, accepted near-match | 93 | 22,858 |
+| Written, not yet byte-identical | 581 | 301,158 |
 | Not yet written | 1,979 | 417,022 |
 | **Game code total** | **7,215** | **1,056,626** |
 

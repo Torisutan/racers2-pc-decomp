@@ -609,9 +609,10 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
                 float speed;
                 if (lenSq > 0.001f) {
                     Matrix *m = link->phys->GetRotationMat();
+                    Vector fwd(m->m[2], m->m[5], m->m[8]);
                     float len = (float)sqrt(lenSq);
                     vel *= 1.0f / len;
-                    speed = len * (vel.x * m->m[2] + vel.y * m->m[5] + vel.z * m->m[8]) * 0.02f;
+                    speed = len * (fwd.x * vel.x + fwd.y * vel.y + fwd.z * vel.z) * 0.02f;
                     if (speed > 0.6f)
                         speed = 0.6f;
                     else if (speed < -0.6f)

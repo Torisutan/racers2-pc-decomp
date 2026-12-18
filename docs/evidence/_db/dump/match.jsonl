@@ -3516,6 +3516,7 @@
 [4581280, "src/materialanimators/MaterialAnimators.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T12:47:47", null]
 [4581728, null, "base", null, null, 72.4, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=4, T5 skeleton>=90"]
 [4581856, "src/materialanimators/MaterialAnimators.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 98.5, 100.0, "REQUEUE", "match_function_2", "2026-12-17T12:47:48", null]
+[4581856, "src/materialanimators/MaterialAnimators.cpp", "sp5", null, null, 98.5, 100.0, "NEAR-OK", "accept_near", "2026-12-18T15:23:56", "NEAR-OK policy 27.11.2026: skel 98.5 regnorm 98.5 cf 100.0 changed 2/132 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4582416, "src/materialanimators/MaterialAnimators.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:12:26", null]
 [4582416, "src/materialanimators/MaterialAnimators.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:28:38", null]
 [4582432, "src/materialanimators/MaterialAnimators.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:12:26", null]
