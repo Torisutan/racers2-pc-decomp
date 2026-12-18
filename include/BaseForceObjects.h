@@ -79,6 +79,7 @@ struct cReactiveForceObject : cPassiveForceObject {
     Matrix m_transform;   // +0x68
     Matrix m_invTransform;   // +0x8c  filled by CacheMassMatrix(1)  [inferred] name
     void CacheMassMatrix(int invert);   // 0x004cdd00 (PS2 0x212b50)
+    void GetWorldAccelDiff(Vector &out);   // 0x004cdc10 (PS2 GetWorldAccelDiff__20cReactiveForceObjectFR6Vector 0x212a10)
 };
 typedef char _chk_reactive_transform[(sizeof(cPassiveForceObject) == 0x68) ? 1 : -1];
 

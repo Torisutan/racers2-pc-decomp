@@ -27,10 +27,10 @@ Byte-identical: **62.7 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,525 (62.7 %) | 310,552 (29.4 %) |
+| Byte-identical with the original | 4,527 (62.7 %) | 310,693 (29.4 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 583 | 301,783 |
-| Not yet written | 2,016 | 422,244 |
+| Not yet written | 2,014 | 422,103 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -141,7 +141,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
 | `src/font/Font.cpp` | 4/6 | 23.9 % |
 | `src/fonts/Fonts.cpp` | 4/5 | 59.9 % |
-| `src/force/BaseForceObjects.cpp` | 7/9 | 54.3 % |
+| `src/force/BaseForceObjects.cpp` | 9/11 | 59.0 % |
 | `src/force/ForceObjects.cpp` | 6/7 | 53.2 % |
 | `src/force/MaterialPoint.cpp` | 7/9 | 51.3 % |
 | `src/foyer/Foyer.cpp` | 36/40 | 74.9 % |

@@ -165,6 +165,16 @@ cPassiveForceObject::cPassiveForceObject()
     pts[1].Initialise(0);
 }
 
+// cReactiveForceObject::GetWorldAccelDiff(Vector&)  (OG 0x004cdc10, 0x45 bytes; PS2 0x212a10) -- the
+// world acceleration of contact 0 minus that of contact 1.
+void cReactiveForceObject::GetWorldAccelDiff(Vector &out)
+{
+    pts[0].GetWorldAcceleration(out);
+    Vector other;
+    pts[1].GetWorldAcceleration(other);
+    out -= other;
+}
+
 // cReactiveForceObject::GetWorldForceToProduceAccelerationInDirection(Vector&, const Vector&, const Vector&)
 // (OG 0x004cdc60, 0x92 bytes; PS2 0x212a80
 //  GetWorldForceToProduceAccelerationInDirection__20cReactiveForceObjectFR6VectorRC6VectorRC6Vector)
@@ -188,4 +198,16 @@ void cReactiveForceObject::GetWorldForceToProduceAccelerationInDirection(Vector 
     out.x = f * dir.x;
     out.y = f * dir.y;
     out.z = f * dir.z;
+}
+
+// cReactiveForceObject::CacheMassMatrix(int)  (OG 0x004cdd00, 0x48 bytes; PS2 0x212b50) -- the summed
+// effective inverse mass matrix of both contacts; with `invert`, also cache its inverse @+0x8c.
+void cReactiveForceObject::CacheMassMatrix(int invert)
+{
+    pts[0].GetEffectiveInvMassMatrix(m_transform);
+    Matrix other;
+    pts[1].GetEffectiveInvMassMatrix(other);
+    m_transform += other;
+    if (invert)
+        m_invTransform.Invert(m_transform);
 }
