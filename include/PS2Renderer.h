@@ -103,18 +103,22 @@ struct sPCTransforms {
     int       valid;            // +0x24c (+0x788) the combined matrices are current; the world/view/projection setters clear it
 
     // 0x004ddad0 [inferred name]: out = a * b (row-major 4x4). Never reads `this` (thiscall, ret 0xc).
-    // Body proven by the inlined copies in CalculateMatrices (0x004abf00): our sp5 expansion is instruction-for-
-    // instruction the OG's. OPEN: ProcessPoint (0x004dd9f0) / SetRenderPipeline (0x004e0560) CALL the out-of-line
-    // copy instead; VC6 sp5 inlines it there under both in-class and define-after-use forms (journal 18.12.2026).
-    void Multiply(D3DMATRIX *out, const D3DMATRIX *a, const D3DMATRIX *b)
+    // Defined out of line in Rendering.cpp right after ProcessPoint (the OG emits it there, 0x004ddad0, and
+    // ProcessPoint / SetRenderPipeline (0x004e0560) CALL it). CalculateMatrices (0x004abf00) carries inlined
+    // copies instead: OPEN, see journal `pctransforms-multiply-outofline`.
+    void Multiply(D3DMATRIX *out, const D3DMATRIX *a, const D3DMATRIX *b);
+
+    // [inferred name] Rebuilds the combined matrices when stale. A member of the block itself: ProcessPoint and
+    // SetRenderPipeline hold `this+0x53c` in one register and address the matrix arguments off it (+0x40..+0x1c0),
+    // which is the inlined `this` of this method; CalculateMatrices (0x004abf00) forwards here.
+    void Calculate()
     {
-        for (int i = 0; i < 4; i++)
-            for (int j = 0; j < 4; j++) {
-                out->m[i][j] = a->m[i][0] * b->m[0][j];
-                out->m[i][j] += a->m[i][1] * b->m[1][j];
-                out->m[i][j] += a->m[i][2] * b->m[2][j];
-                out->m[i][j] += a->m[i][3] * b->m[3][j];
-            }
+        if (valid == 0) {
+            Multiply(&worldView, &world, &view);
+            Multiply(&worldViewProjection, &worldView, &projection);
+            Multiply(&worldToScreen, &worldViewProjection, &viewport);
+            valid = 1;
+        }
     }
 };
 typedef char _chk_pctransforms_size[(sizeof(sPCTransforms) == 0x250) ? 1 : -1];
@@ -151,12 +155,7 @@ struct cPS2Renderer : cRenderer {
     // SetRenderPipeline expand it in place (no virtual call), each with Multiply left out of line.
     virtual void CalculateMatrices()
     {
-        if (transforms.valid == 0) {
-            transforms.Multiply(&transforms.worldView, &transforms.world, &transforms.view);
-            transforms.Multiply(&transforms.worldViewProjection, &transforms.worldView, &transforms.projection);
-            transforms.Multiply(&transforms.worldToScreen, &transforms.worldViewProjection, &transforms.viewport);
-            transforms.valid = 1;
-        }
+        transforms.Calculate();
     }
     virtual int DoesMapTypeUseAlphaChannel(int);   // slot  27  -> PC 0x004e1f20
     virtual int DoesMapTypeHaveCoordSet(int);   // slot  28  -> PC 0x004e1f50

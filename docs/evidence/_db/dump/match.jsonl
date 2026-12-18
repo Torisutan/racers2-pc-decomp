@@ -7027,6 +7027,8 @@
 [5100096, "src/render/Rendering.cpp", "sp5", null, null, 38.0, 73.3, "FLOOR-NEEDS-ASM", null, "2026-12-05T16:33:06", "Typed PC counter snapshots and reports; PAL227710 is zeroing stub. PC has generic guarded inline memset/memcpy expansions. Standard memcpy 52/163 (111 emitted), snapshot assignment47/163 (98), member loops46/163 (121); no asm/raw introduced."]
 [5100096, "src/render/Rendering.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:13:53", null]
 [5101824, "src/render/Rendering.cpp", "sp5", null, null, 46.6, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-18T12:13:54", null]
+[5102064, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T13:37:17", null]
+[5102288, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T13:37:17", null]
 [5102384, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T10:59:57", null]
 [5103744, "src/render/Rendering.cpp", "sp5", null, null, 55.6, 100.0, "REQUEUE", "match_function_2", "2026-12-18T11:18:05", null]
 [5104352, "src/render/Rendering.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T02:27:46", null]
