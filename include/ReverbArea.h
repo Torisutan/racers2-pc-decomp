@@ -66,6 +66,8 @@ struct sInitReverbArea : sInitCObject {
 
 struct cReverbArea : cObject {
     cReverbArea(sInitReverbArea *init);   // 0x0043ce00 (PS2 inlines it into MakeGameObj; PC calls it)
+    // Inline (defined in cReverbArea.cpp): its body is expanded into the scalar deleting dtor 0x0043ce60.
+    virtual ~cReverbArea();
     float m_reverbParamA;   // +0x58  pushed to the sound system (MasterSetReverb arg 1) on entry
     float m_reverbParamB;   // +0x5c  MasterSetReverb arg 2
     int  m_reverbType;      // +0x60  becomes the manager's current reverb type on entry

@@ -88,6 +88,20 @@ cReverbArea::cReverbArea(sInitReverbArea *init)
     mgr->m_numAreas++;
 }
 
+// cReverbArea::~cReverbArea() / cReverbGateway::~cReverbGateway()  (PS2 __dt__11cReverbAreaFv 0x00356fe0,
+// __dt__14cReverbGatewayFv 0x00357730) -- a dying area or gateway resets the reverb-area manager (PS2 inlines
+// cReverbAreaManager::Reset; the PC calls it). Inline: the PC has no standalone body, only the scalar deleting
+// destructors 0x0043ce60 / 0x0043d290 that expand them.
+inline cReverbArea::~cReverbArea()
+{
+    gTheGameManager.m_reverbAreaMgr->Reset();
+}
+
+inline cReverbGateway::~cReverbGateway()
+{
+    gTheGameManager.m_reverbAreaMgr->Reset();
+}
+
 // cRegisterReverbArea -- the factory for cReverbArea (LR2.MAP MakeGameObj__19cRegisterReverbAreaFiPv,
 // cReverbArea.cpp). TU-local like its two siblings.
 struct cRegisterReverbArea : cClassRegistration {

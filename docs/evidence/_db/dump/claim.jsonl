@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:ReverbArea.h", "looper", null, "2026-12-17T23:57:16", "2026-12-18T02:27:16"]
+["src/reverb/cReverbArea.cpp", "looper", null, "2026-12-17T23:57:13", "2026-12-18T02:27:13"]
