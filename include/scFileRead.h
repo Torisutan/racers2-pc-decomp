@@ -34,6 +34,23 @@
 // @+8 (ScAABBtree.cpp's ~scAABBtree / Reset delete it at this+8). Names [inferred]. The subdivision state
 // up to +0xb4 is modelled below; the tail of the 0x100-byte record (+0xb4.. 2D corner pairs written by
 // GetSubdivisionInfo cases 3/5/6) is not yet -- no TU takes sizeof(scAABBtree) or embeds it by value.
+// scBranch / scStack -- the AABB-tree traversal records (PS2 manglings P8scBranch / P7scStack, scAABBtree AABBox
+// Intersection.cpp). A branch is a node index, its scale and its split-plane position(s); the stack is a
+// 256-entry ring (Subdivide1D: entry = m_entries[++m_count & 0xff], stride 0x10) with its top at +0x1004.
+// Field names [inferred].
+struct scBranch {
+    unsigned short m_node;     // +0x00  index into scAABBtree::m_nodes
+    unsigned short m_scale;    // +0x02
+    float          m_pos[3];   // +0x04  split position(s); Subdivide1D uses [0]
+};
+struct scStack {
+    scBranch     m_entries[256];  // +0x0000
+    int          m_1000;          // +0x1000  (not touched by Subdivide1D)
+    scBranch    *m_top;           // +0x1004  next free entry
+    int          m_1008;          // +0x1008  (not touched by Subdivide1D)
+    unsigned int m_count;         // +0x100c  pushes so far (ring index = m_count & 0xff)
+};
+
 struct scAABBtree {
     unsigned short *m_nodes;        // +0x00  [inferred element type: 2-byte stride]
     int             m_numNodes;     // +0x04
@@ -48,6 +65,8 @@ struct scAABBtree {
     int             m_numAxes;      // +0x98  popcount of m_axisFlags
     Vector          m_min;          // +0x9c  centre - halfSize
     Vector          m_max;          // +0xa8  centre + halfSize
+    float           m_cornerPairs[8]; // +0xb4  2D corner pairs (GetSubdivisionInfo cases 3/5/6) [inferred]
+    float           m_axisStep[3];  // +0xd4  per-split-axis child step: Subdivide1D scales it by 1/(2*branch scale) [inferred]
 
     ~scAABBtree();                 // 0x00508ec0  (PS2 __dt__10scAABBtreeFv; non-virtual)
     void Reset();                  // 0x00508e50  (PS2 Reset__10scAABBtreeFv)
@@ -79,6 +98,9 @@ struct scAABBtree {
     void Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050b090 [declared-only]
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050ad20 (PS2 0x0036fbc0)
     void FindBranchScale(float scale, Vector &out) const; // 0x0050b380 (PS2 0x00370340)
+    // PS2 Subdivide1D__10scAABBtreeCFffPC8scBranchP7scStack 0x0036f7b0: push the children of a 1D-split branch that
+    // overlap [lo, hi] onto the traversal stack.
+    void Subdivide1D(float lo, float hi, const struct scBranch *branch, struct scStack *stack) const; // 0x0050abf0
     static scList16 TriList; // 0x006fdfd8, PAL 0x00425c60 (scAABBtree.cpp)
 };
 // Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --

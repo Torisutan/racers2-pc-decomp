@@ -29,8 +29,8 @@ Byte-identical: **62.9 %** of game functions `###################...........`
 |---|---:|---:|
 | Byte-identical with the original | 4,538 (62.9 %) | 312,066 (29.5 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 586 | 302,362 |
-| Not yet written | 2,000 | 420,151 |
+| Written, not yet byte-identical | 587 | 302,633 |
+| Not yet written | 1,999 | 419,880 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -95,7 +95,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/CollisionPhysics.cpp` | 5/8 | 23.8 % |
 | `src/collision/CollisionSFXHolder.cpp` | 13/13 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 8/8 | 100.0 % |
-| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 2/2 | 100.0 % |
+| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 2/3 | 69.2 % |
 | `src/collision/ScAABBtreeRayIntersection.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 5/8 | 21.8 % |
 | `src/collision/ScInterface.cpp` | 13/14 | 66.4 % |

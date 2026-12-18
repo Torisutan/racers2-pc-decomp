@@ -51,3 +51,37 @@ int scAABBtree::Intersect(scSphere &sphere, scColl &coll)
         return 0;
     return m_mesh.Intersect(sphere, TriList, coll);
 }
+
+// scAABBtree::Subdivide1D(float, float, const scBranch*, scStack*)  (OG 0x0050abf0, 0x10f bytes; PS2 0x0036f7b0) --
+// push the children of a branch split along one axis that overlap [lo, hi]: low child (bit 0) if lo is at or
+// below the split, high child (bit 1) if hi is at or above it.
+void scAABBtree::Subdivide1D(float lo, float hi, const scBranch *branch, scStack *stack) const
+{
+    int want = 7;
+    if (branch->m_pos[0] < lo)
+        want = 6;
+    else if (hi < branch->m_pos[0])
+        want = 5;
+    int children = m_nodes[branch->m_node];
+    want &= children;
+    if (want) {
+        const unsigned short *child = &m_nodes[branch->m_node + 1];
+        int scale = branch->m_scale * 2;
+        scBranch *top = stack->m_top;
+        int bit = 1;
+        for (int i = 0; i < 2; i++) {
+            if (children & bit) {
+                if (want & bit) {
+                    top->m_pos[0] = branch->m_pos[0] + (1.0f / scale) * m_axisStep[i];
+                    top->m_scale = scale;
+                    top->m_node = branch->m_node + *child;
+                    stack->m_count++;
+                    stack->m_top = &stack->m_entries[stack->m_count & 0xff];
+                    top = stack->m_top;
+                }
+                child++;
+            }
+            bit <<= 1;
+        }
+    }
+}
