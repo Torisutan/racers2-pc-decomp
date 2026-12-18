@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:ControlInterface.h", "looper", null, "2026-12-18T12:20:56", "2026-12-18T14:50:56"]
-["src/control/ControlGeneric.cpp", "looper", null, "2026-12-18T12:20:17", "2026-12-18T14:50:17"]
-["src/pause/PauseMode.cpp", "looper", null, "2026-12-18T12:20:59", "2026-12-18T14:50:59"]
