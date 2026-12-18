@@ -94,12 +94,12 @@ struct cRenderer {
     virtual void FinaliseRenderGroup(cRenderGroup &) = 0; // slot 18 -> PC 0x004e9db0
     virtual void ProcessAndRenderGeometry(cRenderGroup &) = 0; // slot 19 -> PC 0x004dd460; PAL 0x2040b0
     virtual void ProcessAndRenderGeometryNoSetup(cRenderGroup &) = 0;   // slot  20  -> PC 0x004dd900 (LR2.MAP signature)
-    virtual int ProcessPoint(int, int) = 0;   // slot  21  -> PC 0x004dd9f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual int ProcessPoint(const Vector &, Vector &) = 0;   // slot  21  -> PC 0x004dd9f0 (PS2 cPS2Renderer::ProcessPoint(const Vector&,Vector&), int)
     virtual float GetProjectedSize(float, float) = 0; // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
     virtual int TransformVector(int, int) = 0;   // slot  23  -> PC 0x004ddb70 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual float TransformAndProject(const Vector &, Vector &) = 0;   // slot  24  -> PC 0x004ddc00 (PS2 cPS2Renderer::TransformAndProject(const Vector&,Vector&); ret 8; result left in ST0)
-    virtual int TransformProjectAndScale(int, int) = 0;   // slot  25  -> PC 0x004ddce0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int CalculateMatrices() = 0;   // slot  26  -> PC 0x004abf00
+    virtual float TransformProjectAndScale(const Vector &, Vector &) = 0;   // slot  25  -> PC 0x004ddce0 (PS2 0x311fe0; ProcessPoint fcomps its ST0 result)
+    virtual void CalculateMatrices() = 0;   // slot  26  -> PC 0x004abf00 (PS2 void; PC body ends in a bare ret)
     virtual int DoesMapTypeUseAlphaChannel(int) = 0;   // slot  27  -> PC 0x004e1f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int DoesMapTypeHaveCoordSet(int) = 0;   // slot  28  -> PC 0x004e1f50 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int DoesMapTypeModifyVertices(int) = 0;   // slot  29  -> PC 0x004e1f80 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]

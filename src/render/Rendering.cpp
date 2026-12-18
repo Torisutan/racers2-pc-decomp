@@ -72,10 +72,9 @@ typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
 #include "Rendering.h"
 #define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cPS2Renderer, m) == (off)) ? 1 : -1]
-RND_AT(activeWorld, 0x57c);   RND_AT(storedWorld, 0x73c);   RND_AT(worldPending, 0x788);
+RND_AT(transforms, 0x53c);
 RND_AT(adapterInfo, 0x864);   RND_AT(adapterCount, 0x38d4);
-RND_AT(nearClipDistance, 0x77c); RND_AT(projectedPixelScale, 0x784);
-RND_AT(projection, 0x5fc);    RND_AT(viewportMatrix, 0x63c); RND_AT(viewportMin, 0x78c); RND_AT(viewportHalfSize, 0x7a4);
+RND_AT(viewportMin, 0x78c); RND_AT(viewportHalfSize, 0x7a4);
 RND_AT(pD3D, 0x7ac);          RND_AT(field_7ec, 0x7ec);     RND_AT(field_7f0, 0x7f0);
 RND_AT(field_810, 0x810);     RND_AT(pCurObject, 0x820);    RND_AT(resourcePool, 0x38d8);
 RND_AT(stageTexPool, 0x22cd8); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
@@ -187,30 +186,30 @@ inline float Cot(float angle)
 void cPS2Renderer::SetProjectionMatrix(float scale, float fovX, float fovY, float nearClip, float farClip,
                                        int perspective)
 {
-    fmemset(&projection, 0, sizeof(projection));
-    nearClipDistance = nearClip;
-    farClipDistance = farClip;
+    fmemset(&transforms.projection, 0, sizeof(transforms.projection));
+    transforms.nearClipDistance = nearClip;
+    transforms.farClipDistance = farClip;
 
     if (perspective) {
         float depth = farClip / (farClip - nearClip);
-        projection._11 = Cot(fovX * 0.5f);
-        projection._22 = Cot(fovY * 0.5f);
-        projection._33 = depth;
-        projection._34 = 1.0f;
-        projection._43 = -(depth * nearClip);
+        transforms.projection._11 = Cot(fovX * 0.5f);
+        transforms.projection._22 = Cot(fovY * 0.5f);
+        transforms.projection._33 = depth;
+        transforms.projection._34 = 1.0f;
+        transforms.projection._43 = -(depth * nearClip);
     } else {
         float aspect = g_screenSize->aspect;
-        projection._11 = aspect * scale;
-        projection._22 = scale;
-        projection._33 = 0.0001f;
-        projection._44 = 1.0f;
+        transforms.projection._11 = aspect * scale;
+        transforms.projection._22 = scale;
+        transforms.projection._33 = 0.0001f;
+        transforms.projection._44 = 1.0f;
     }
 
     SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
-    projectedPixelScale = projection._11 * (400.0f * ((float)(unsigned int)g_screenSize->w / 640.0f));
+    transforms.projectedPixelScale = transforms.projection._11 * (400.0f * ((float)(unsigned int)g_screenSize->w / 640.0f));
     if (field_80c == 1)
-        projection._11 *= -1.0f;
-    pDevice->SetTransform(D3DTS_PROJECTION, &projection);
+        transforms.projection._11 *= -1.0f;
+    pDevice->SetTransform(D3DTS_PROJECTION, &transforms.projection);
 }
 
 // 0x004ad2c0 [inferred; PC-only, no PS2 symbol]. Fill adapterInfo with the display adapters whose HAL device has
@@ -462,13 +461,13 @@ void cPS2Renderer::ApplyViewport(D3DVIEWPORT8 *vp)
     viewportMax.x = viewportMin.x + viewportSize.x;
     viewportMax.y = viewportMin.y + viewportSize.y;
 
-    fmemset(&viewportMatrix, 0, sizeof(viewportMatrix));
-    viewportMatrix._11 = viewportHalfSize.x;
-    viewportMatrix._22 = -viewportHalfSize.y;
-    viewportMatrix._33 = 1.0f;
-    viewportMatrix._44 = 1.0f;
-    viewportMatrix._41 = viewportMin.x + viewportHalfSize.x;
-    viewportMatrix._42 = viewportMin.y + viewportHalfSize.y;
+    fmemset(&transforms.viewport, 0, sizeof(transforms.viewport));
+    transforms.viewport._11 = viewportHalfSize.x;
+    transforms.viewport._22 = -viewportHalfSize.y;
+    transforms.viewport._33 = 1.0f;
+    transforms.viewport._44 = 1.0f;
+    transforms.viewport._41 = viewportMin.x + viewportHalfSize.x;
+    transforms.viewport._42 = viewportMin.y + viewportHalfSize.y;
 }
 
 // cPS2Renderer::DeleteViewport(unsigned int)  (OG 0x004ae5a0, vtable slot 47; PS2 0x00227090) -- free viewport
@@ -844,9 +843,9 @@ void cPS2Renderer::GetPerformanceStats(sGraphicsPerformance &stats)
 // reads the projection's x scale directly and flips its sign in mirrored mode (field_80c == 1).
 float cPS2Renderer::GetProjectedSize(float size, float depth)
 {
-    if (depth < nearClipDistance)
-        depth = nearClipDistance;
-    float scale = projection._11;
+    if (depth < transforms.nearClipDistance)
+        depth = transforms.nearClipDistance;
+    float scale = transforms.projection._11;
     if (field_80c == 1)
         scale = -scale;
     return size * (scale / depth);
@@ -922,9 +921,9 @@ int cPS2Renderer::SunIsVisibleAt(int, int, int)
 // (IDirect3DDevice8::SetTransform, D3DTS_WORLD, device slot 37 / +0x94), then clear this+0x788.
 void cPS2Renderer::CommitWorldMatrix()
 {
-    memcpy(&activeWorld, &storedWorld, 0x40);
-    pDevice->SetTransform(D3DTS_WORLD, &activeWorld);
-    worldPending = 0;
+    memcpy(&transforms.world, &transforms.storedWorld, 0x40);
+    pDevice->SetTransform(D3DTS_WORLD, &transforms.world);
+    transforms.valid = 0;
 }
 
 // cPS2Renderer::SetWorldMatrix(const Matrix*,const Vector*)  (0x004de080, emitted slot 12; PS2 0x226560).
@@ -932,7 +931,7 @@ void cPS2Renderer::CommitWorldMatrix()
 // matrix with 0/0/0/1, push it as D3DTS_WORLD and clear the pending flag. (PS2 also builds the inverse.)
 void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position)
 {
-    D3DMATRIX *world = &activeWorld;
+    D3DMATRIX *world = &transforms.world;
     world->_11 = rotation->m[0];
     world->_12 = rotation->m[3];
     world->_13 = rotation->m[6];
@@ -950,7 +949,7 @@ void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position
     world->_14 = 0.0f;
     world->_44 = 1.0f;
     pDevice->SetTransform(D3DTS_WORLD, world);
-    worldPending = 0;
+    transforms.valid = 0;
 }
 
 // A free helper (FUN_004e6380, a __cdecl thunk to FUN_004e1c80(0x18)); its identity is unconfirmed, so

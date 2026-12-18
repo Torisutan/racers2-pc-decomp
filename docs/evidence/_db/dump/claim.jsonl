@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:PS2Renderer.h", "looper", null, "2026-12-18T12:36:41", "2026-12-18T15:06:41"]
+["hdr:Renderer.h", "looper", null, "2026-12-18T12:41:15", "2026-12-18T15:11:15"]
+["src/render/Rendering.cpp", "looper", null, "2026-12-18T12:36:37", "2026-12-18T15:06:37"]

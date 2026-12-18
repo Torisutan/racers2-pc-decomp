@@ -83,6 +83,45 @@ typedef char _chk_adapter_caps[(offsetof(sPCAdapterInfo, caps) == 0x404) ? 1 : -
 union uXformWord { float f; int i; }; // retained for the unrelated scalar field_c7a2c
 struct sXformSlot { int active; D3DMATRIX matrix; };
 
+// [inferred] PC-only transform block embedded at cPS2Renderer+0x53c (no PS2 twin: PS2 keeps its VU0 matrices
+// loose at +0x830..+0x9f0 with the dirty flag at +0xab8). Evidence it is ONE object: ProcessPoint (0x004dd9f0)
+// and SetRenderPipeline (0x004e0560) take `lea reg,[this+0x53c]`, pass it as ECX to Multiply, address the
+// three matrices AND the valid flag off that same register (+0x40.. / +0x24c). Field names [inferred].
+struct sPCTransforms {
+    D3DMATRIX envMapTransform;  // +0x000 (+0x53c) camera-rotation texture matrix, built by SetViewMatrix; 0x004dfb60 hands it to SetTransform(TEXTUREn)
+    D3DMATRIX world;            // +0x040 (+0x57c) handed to SetTransform(WORLD) (slots 12/13)
+    D3DMATRIX view;             // +0x080 (+0x5bc) handed to SetTransform(VIEW), SetViewMatrix
+    D3DMATRIX projection;       // +0x0c0 (+0x5fc) handed to SetTransform(PROJECTION), slot 10
+    D3DMATRIX viewport;         // +0x100 (+0x63c) clip space -> pixels, built by 0x004ae480
+    D3DMATRIX worldView;        // +0x140 (+0x67c) world * view (TransformVector reads it)
+    D3DMATRIX worldViewProjection; // +0x180 (+0x6bc) worldView * projection
+    D3DMATRIX worldToScreen;    // +0x1c0 (+0x6fc) worldViewProjection * viewport
+    D3DMATRIX storedWorld;      // +0x200 (+0x73c) the stored world matrix slot 13 commits
+    float     nearClipDistance; // +0x240 (+0x77c) slot 10; slot 22 clamps its depth to it
+    float     farClipDistance;  // +0x244 (+0x780) slot 10
+    float     projectedPixelScale; // +0x248 (+0x784) screen width / 640 * 400 * projection._11
+    int       valid;            // +0x24c (+0x788) the combined matrices are current; the world/view/projection setters clear it
+
+    // 0x004ddad0 [inferred name]: out = a * b (row-major 4x4). Never reads `this` (thiscall, ret 0xc).
+    // Body proven by the inlined copies in CalculateMatrices (0x004abf00): our sp5 expansion is instruction-for-
+    // instruction the OG's. OPEN: ProcessPoint (0x004dd9f0) / SetRenderPipeline (0x004e0560) CALL the out-of-line
+    // copy instead; VC6 sp5 inlines it there under both in-class and define-after-use forms (journal 18.12.2026).
+    void Multiply(D3DMATRIX *out, const D3DMATRIX *a, const D3DMATRIX *b)
+    {
+        for (int i = 0; i < 4; i++)
+            for (int j = 0; j < 4; j++) {
+                out->m[i][j] = a->m[i][0] * b->m[0][j];
+                out->m[i][j] += a->m[i][1] * b->m[1][j];
+                out->m[i][j] += a->m[i][2] * b->m[2][j];
+                out->m[i][j] += a->m[i][3] * b->m[3][j];
+            }
+    }
+};
+typedef char _chk_pctransforms_size[(sizeof(sPCTransforms) == 0x250) ? 1 : -1];
+typedef char _chk_pctransforms_world[(offsetof(sPCTransforms, world) == 0x40) ? 1 : -1];
+typedef char _chk_pctransforms_wts[(offsetof(sPCTransforms, worldToScreen) == 0x1c0) ? 1 : -1];
+typedef char _chk_pctransforms_valid[(offsetof(sPCTransforms, valid) == 0x24c) ? 1 : -1];
+
 struct cPS2Renderer : cRenderer {
     virtual int Initialise();   // slot   0  -> PC 0x004ac130
     virtual void Shutdown();   // slot   1  -> PC 0x004ad060 (PC: OG `ret` leaves eax unset)
@@ -103,12 +142,22 @@ struct cPS2Renderer : cRenderer {
     virtual void FinaliseRenderGroup(cRenderGroup &); // slot 18 -> PC 0x004e9db0
     virtual void ProcessAndRenderGeometry(cRenderGroup &); // slot 19 -> PC 0x004dd460; PAL 0x2040b0
     virtual void ProcessAndRenderGeometryNoSetup(cRenderGroup &);   // slot  20  -> PC 0x004dd900
-    virtual int ProcessPoint(int, int);   // slot  21  -> PC 0x004dd9f0
+    virtual int ProcessPoint(const Vector &, Vector &);   // slot  21  -> PC 0x004dd9f0; PS2 0x311d90
     virtual float GetProjectedSize(float, float); // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
     virtual int TransformVector(int, int);   // slot  23  -> PC 0x004ddb70
     virtual float TransformAndProject(const Vector &, Vector &);   // slot  24  -> PC 0x004ddc00
-    virtual int TransformProjectAndScale(int, int);   // slot  25  -> PC 0x004ddce0
-    virtual int CalculateMatrices();   // slot  26  -> PC 0x004abf00
+    virtual float TransformProjectAndScale(const Vector &, Vector &);   // slot  25  -> PC 0x004ddce0
+    // slot 26 -> PC 0x004abf00; PS2 0x312080 (PS2 Rendering Support.cpp). Header inline on PC: ProcessPoint and
+    // SetRenderPipeline expand it in place (no virtual call), each with Multiply left out of line.
+    virtual void CalculateMatrices()
+    {
+        if (transforms.valid == 0) {
+            transforms.Multiply(&transforms.worldView, &transforms.world, &transforms.view);
+            transforms.Multiply(&transforms.worldViewProjection, &transforms.worldView, &transforms.projection);
+            transforms.Multiply(&transforms.worldToScreen, &transforms.worldViewProjection, &transforms.viewport);
+            transforms.valid = 1;
+        }
+    }
     virtual int DoesMapTypeUseAlphaChannel(int);   // slot  27  -> PC 0x004e1f20
     virtual int DoesMapTypeHaveCoordSet(int);   // slot  28  -> PC 0x004e1f50
     virtual int DoesMapTypeModifyVertices(int);   // slot  29  -> PC 0x004e1f80
@@ -208,17 +257,8 @@ struct cPS2Renderer : cRenderer {
     void CommitLight(int id, const Vector *pos, const Vector *dir, float range);  // 0x004bf7c0
 
     // DX8 data from Rendering.cpp; field roles remain inferred where noted.
-    char              _pad0b[0x57c - 0x4fc];      // +0x4fc (cRenderer now ends at +0x4fc: env-map tail)
-    D3DMATRIX         activeWorld;                 // +0x57c  matrix handed to SetTransform(WORLD) (slot 13)
-    char              _pad0c[0x5fc - 0x5bc];      // +0x5bc
-    D3DMATRIX         projection;                  // +0x5fc  [inferred] handed to SetTransform(PROJECTION), slot 10
-    D3DMATRIX         viewportMatrix;              // +0x63c  [inferred] clip space -> pixels, built by 0x004ae480
-    char              _pad0c2[0x73c - 0x67c];     // +0x67c
-    D3DMATRIX         storedWorld;                 // +0x73c  the stored world matrix slot 13 commits
-    float             nearClipDistance;            // +0x77c  [inferred] slot 10; slot 22 clamps its depth to it
-    float             farClipDistance;             // +0x780  [inferred] slot 10
-    float             projectedPixelScale;         // +0x784  [inferred] screen width / 640 * 400 * projection._11
-    int               worldPending;                // +0x788  cleared by slot 13 after the commit
+    char              _pad0b[0x53c - 0x4fc];      // +0x4fc (cRenderer now ends at +0x4fc: env-map tail)
+    sPCTransforms     transforms;                  // +0x53c .. +0x78c  (see sPCTransforms above)
     // The current viewport in pixels, all written by 0x004ae480, which copies size to halfSize as one
     // two-float object. Names [inferred].
     sPoint            viewportMin;                 // +0x78c  left, top
