@@ -1143,6 +1143,34 @@ void cLegoRacer::ProcessMessage(String24 &msg, void *param)
     }
 }
 
+// cRacerGhostCar::OverlayGhostDataForFrame(cLegoRacer*)  (OG 0x0044a5f0, PS2 0x0028b380) -- play the ghost back:
+// on every stored frame take the record as is, in between interpolate between the last two records; at the
+// end of the recording stop. The final record is spaced by m_lap frames instead of 3.
+void cRacerGhostCar::OverlayGhostDataForFrame(cLegoRacer *racer)
+{
+    if (m_writeIndex == m_numRecords) {
+        m_state = 0;
+        racer->m_f70 = 1.0f;
+    } else {
+        int step = (m_writeIndex >= m_numRecords - 1) ? m_lap : 3;
+        if (m_frameCount % step == 0) {
+            m_samplePos = m_records[m_writeIndex].pos;
+            m_sampleDir = m_records[m_writeIndex].dir;
+            m_writeIndex++;
+        } else {
+            Quaternion to;
+            to = m_records[m_writeIndex].dir;
+            Quaternion from;
+            from = m_records[m_writeIndex - 1].dir;
+            float t = (float)(int)(m_frameCount % step) / (float)step;
+            m_samplePos.LinearInterpolation(m_records[m_writeIndex].pos, m_records[m_writeIndex - 1].pos, t);
+            m_sampleDir.LinearInterpolatation(to, from, t);
+            racer->m_f70 = 0.75f;
+        }
+        m_frameCount++;
+    }
+}
+
 // cRacerGhostCar::GenerateGhostDataForFrame()  (OG 0x0044a710, 0x68; PS2 0x0028b540) -- keep every third frame of
 // the race as a ghost record.
 void cRacerGhostCar::GenerateGhostDataForFrame()

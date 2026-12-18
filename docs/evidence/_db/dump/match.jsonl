@@ -2724,6 +2724,7 @@
 [4498832, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T15:27:38", null]
 [4498880, "src/racer/LegoRacer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/racer/LegoRacer.cpp:233 cRacerGhostCar::ResetGhostCar", "2026-11-27T09:05:49", null]
 [4498880, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T15:27:39", null]
+[4498928, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T08:29:15", "OverlayGhostDataForFrame from PS2 0x28b380; step as ?: (PC cmp/jc arm order), Quaternion temps from cCompressedQuat"]
 [4499216, "src/racer/LegoRacer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:44:02", null]
 [4499328, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/racer/LegoRacer.cpp:250 if (*(int *)((char *)this + 0x46530) == 1) {"]
 [4499328, "src/racer/LegoRacer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 41.1, 85.7, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T06:47:42", null]
