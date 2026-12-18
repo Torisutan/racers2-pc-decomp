@@ -7055,6 +7055,7 @@
 [5136176, "src/unknown/tu_004e2850.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:10:23", null]
 [5137248, "src/unknown/tu_004e2850.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T17:53:12", "Real cache member aliases the original map mask to the accepted map mask slot; PC-only caller4e24f0 and offsets2c80 prove identity; SP5 five of five exact."]
 [5137280, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T15:45:39", "Real cache member / renderer wrapper; exact SP5 instructions. PC-only; see TextureCapabilities.md."]
+[5137328, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T07:51:20", "cWorld::InitialiseObject from PS2 0x219b60; function-local static temp buffer; unsigned char layer local as in DONE LoadLayerMask"]
 [5137600, "src/loadworld/Layers.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:53:35", null]
 [5137616, "src/loadworld/Layers.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:53:33", null]
 [5137632, "src/loadworld/Layers.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:53:34", null]

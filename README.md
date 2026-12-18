@@ -27,10 +27,10 @@ Byte-identical: **62.8 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,533 (62.8 %) | 311,242 (29.5 %) |
+| Byte-identical with the original | 4,534 (62.8 %) | 311,508 (29.5 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 583 | 301,783 |
-| Not yet written | 2,008 | 421,554 |
+| Not yet written | 2,007 | 421,288 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
