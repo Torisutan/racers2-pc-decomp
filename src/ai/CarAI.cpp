@@ -260,6 +260,50 @@ void cCarAIObject::Recovering()
     m_control.SetButton(4, 0);
 }
 
+// cCarAIObject::DoMoveToPoint(float)  (OG 0x004595c0, 0x1f0 bytes; PS2 DoMoveToPoint__12cCarAIObjectFf 0x00281100)
+// -- drive to the cut-scene point: the pulled-back target while a cut scene runs (speed limits 17/12), the
+// `from` point otherwise (12/7). Aim flat at it, accelerate, swerve around anything perceived ahead and
+// nearer than the point, brake above the upper limit and coast above the lower one. Arriving ends the cut
+// scene, or (outside one) stops the car and reports the target reached.
+void cCarAIObject::DoMoveToPoint(float)
+{
+    float brakeSpeed, coastSpeed;
+    if (m_cutSceneActive) {
+        m_steeringDirection = m_cutSceneTarget;
+        coastSpeed = 12.0f;
+        brakeSpeed = 17.0f;
+    } else {
+        m_steeringDirection = m_cutSceneFrom;
+        coastSpeed = 7.0f;
+        brakeSpeed = 12.0f;
+    }
+    Vector pos = *m_mobile->GetPosition();
+    m_steeringDirection -= Vector(pos.x, 0.0f, pos.z);
+    if (m_steeringDirection.GetLengthSquared() < 0.001f)
+        m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+    float dist = m_steeringDirection.Normalise();
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    for (int i = 0; i < m_numTargets; i++) {
+        if (m_targets[i].m_cosAngle > PickupMaxDotP && m_targets[i].m_distance < dist) {
+            m_tracked = m_targets[i].c;
+            DoObstacleAvoid();
+        }
+    }
+    if (m_speed > brakeSpeed)
+        m_control.SetButton(2, 1);
+    else if (m_speed > coastSpeed)
+        m_control.SetButton(1, 0);
+    if (m_cutSceneActive) {
+        if (dist < 8.0f)
+            m_cutSceneActive = 0;
+    } else if (dist < 4.0f) {
+        m_control.SetButton(2, 1);
+        m_reachedTarget = 1;
+    }
+}
+
 // cCarAIObject::IAmStuckHelpMe()  (OG 0x00458540, 0x131 bytes; PS2 0x27fae0) -- in campaign mode (global
 // @0x554450 == 4) with a valid supervisor/section and the session state (@0x554474 +0x58) in [2,6], teleport
 // the car onto the current section node: copy its position (@+0x1fc, raised 2.0 in Y), build a line-of-sight

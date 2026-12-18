@@ -3242,6 +3242,7 @@
 [4559968, "src/ai/CarAI.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:26:33", null]
 [4560112, "src/ai/CarAI.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 79.3, 100.0, "FLOOR-NEEDS-HEADER", "match_function_2", "2026-12-07T13:31:55", "07.12.2026: written from PS2 0x281000 (raw-free). Byte-identical (verified) once Vector::operator-= is the header inline (PS2 MAP has no out-of-line -=, unlike multidef +=); blocked on open item vector-subassign-inline (0x43d230 copy is emitted by the unwritten cReverbGateway ctor)."]
 [4560112, "src/ai/CarAI.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T11:48:08", "CarAI: m_cutSceneTarget -= dir through inline Vector::operator-= (Maths.h, 17.12)"]
+[4560320, "src/ai/CarAI.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T17:05:17", "new body from PS2 0x281100; flat aim via -= Vector(x,0,z)"]
 [4560816, "src/ai/MechAI.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:58:13", null]
 [4560816, "src/ai/MechAI.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:50:50", null]
 [4560816, "src/ai/MechAI.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:19:05", null]
