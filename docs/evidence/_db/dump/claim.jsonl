@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:PS2Renderer.h", "pctx", null, "2026-12-18T13:51:26", "2026-12-18T16:21:26"]
+["hdr:Renderer.h", "pctx", null, "2026-12-18T13:51:29", "2026-12-18T16:21:29"]
+["src/render/Rendering.cpp", "pctx", null, "2026-12-18T13:51:22", "2026-12-18T16:21:22"]

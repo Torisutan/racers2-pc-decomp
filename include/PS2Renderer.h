@@ -330,10 +330,11 @@ struct cPS2Renderer : cRenderer {
     sXformSlot        xformSlots[10];              // +0xc70a4  stride 0x44; 10 fill exactly to 0xc734c
     DWord             rsShadow[172];              // +0xc734c  renderStateShadow[]  (ends 0xc75fc)
     DWord             samplerDirty[8];            // +0xc75fc  per-stage sampler dirty markers
-    DWord             cachedStreamVB;             // +0xc761c  cached SetStreamSource vertex buffer
+    IDirect3DVertexBuffer8 *cachedStreamVB;       // +0xc761c  cached SetStreamSource vertex buffer
     DWord             cachedVShader;              // +0xc7620  cached SetVertexShader/FVF handle
     DWord             tssShadow[8 * 32];          // +0xc7624  textureStageStateShadow[] (ends 0xc7a24)
-    char              _pad3a[0xc7a2c - 0xc7a24];  // +0xc7a24
+    int               field_c7a24;                // +0xc7a24 [role unknown] SetRenderPipeline(8) resets it to -1
+    char              _pad3a[0xc7a2c - 0xc7a28];  // +0xc7a28
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
     char              _pad3b[0xc7ec4 - 0xc7a30];  // +0xc7a30
     int               field_c7ec4;                // +0xc7ec4, render-setup cache mode
@@ -341,11 +342,12 @@ struct cPS2Renderer : cRenderer {
     char              _unknownC7ecc[0xc7ed4 - 0xc7ecc];
     int               field_c7ed4;                // +0xc7ed4, gates immediate hardware-buffer creation
     char              _pad3c[0xc7eec - 0xc7ed8];
-    int               field_c7eec;                 // +0xc7eec  slot 86 getter
-    int               _unknownC7ef0;
+    cPS2VertexBuffer *field_c7eec;                 // +0xc7eec  slot 86 getter; Initialise creates it (12000 vertices);
+                                                   //           SetRenderPipeline(3) binds its D3D buffer, size and m_storage->fvf
+    cPS2PrimitiveBuffer *field_c7ef0;              // +0xc7ef0  Initialise: 3000-quad index list; SetRenderPipeline(3) binds it
     int               particleVertexCount;         // +0xc7ef4 [inferred]
     IDirect3DVertexBuffer8 *particleVB;              // +0xc7ef8
-    int               _unknownC7efc;
+    cPS2PrimitiveBuffer *field_c7efc;              // +0xc7efc  Initialise: 512-quad index list; SetRenderPipeline(5) binds it
     BYTE             *particleData;                // +0xc7f00 Lock output
 
 
@@ -363,6 +365,7 @@ struct cPS2Renderer : cRenderer {
     void FlushParticles(); // 0x004df760 [inferred]
     void SetRenderState(DWord state, DWord value);
     void SetTextureStageState(DWord stage, DWord type, DWord value);
+    void SetStreamSource(IDirect3DVertexBuffer8 *vb, UINT stride, DWord fvf); // 0x004e0d40 [inferred]
     void SetTexCoordTransformStages(int mode);
     void ResetTextureStages();
     void FlushRenderStates();
@@ -408,7 +411,7 @@ struct cPS2Renderer : cRenderer {
     unsigned int GetFormatBitDepth(unsigned int fmt);
     void FUN_004ec2c0(int mode);   // 0x004ec2c0 [inferred] PC-only, no PS2 twin: 1 = Initialise builds a resource, 0 = Shutdown releases it
     DWord GetClampedObjMin();                     // slot 77 (min of pCurObject dims, capped at 0x400)
-    int   GetC7eec();                             // slot 86 (int getter @+0xc7eec)
+    cPS2VertexBuffer *GetC7eec();                 // slot 86 (getter @+0xc7eec)
     int   DefaultQuery6Arg(int, int, int, int, int, int);  // slot 87 (stub -> 0, 6 args)
     DWord Set80c(DWord v);                        // slot 95 (store @+0x80c, returns v)
     DWord Set810(DWord v);                        // slot 96 (store @+0x810, returns v)
@@ -424,6 +427,27 @@ inline void cPS2Renderer::SetTextureStageState(DWord stage, DWord type, DWord va
     if (*p != value) {
         *p = value;
         pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)type, value);
+    }
+}
+// 0x004e0d40 [inferred name] -- write-through cache for stream 0 and the FVF shader. Inline for the same reason:
+// SetRenderPipeline expands it for pipeline 3 and calls the out-of-line copy (0x004e0d40, emitted right after it)
+// for pipeline 5; ProcessAndRenderGeometry and RenderLineList (vb == 0) carry expansions too. A cached non-null
+// buffer returns before the shader check.
+inline void cPS2Renderer::SetStreamSource(IDirect3DVertexBuffer8 *vb, UINT stride, DWord fvf)
+{
+    if (vb == 0) {
+        cachedStreamVB = vb;
+        if (cachedVShader != fvf) {
+            cachedVShader = fvf;
+            pDevice->SetVertexShader(fvf);
+        }
+    } else if (cachedStreamVB != vb) {
+        cachedStreamVB = vb;
+        pDevice->SetStreamSource(0, vb, stride);
+        if (cachedVShader != fvf) {
+            cachedVShader = fvf;
+            pDevice->SetVertexShader(fvf);
+        }
     }
 }
 

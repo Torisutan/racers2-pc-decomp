@@ -1086,7 +1086,7 @@ DWord cPS2Renderer::GetClampedObjMin()
 }
 
 // FUN_004ac0d0 (slot 86) -- int getter for the field at this+0xc7eec.
-int cPS2Renderer::GetC7eec()
+cPS2VertexBuffer *cPS2Renderer::GetC7eec()
 {
     return field_c7eec;
 }
@@ -2064,6 +2064,130 @@ void cPS2Renderer::RenderLineList(Vector *points, int count)
     g_particleDrawResult = pDevice->DrawPrimitiveUP(D3DPT_LINELIST, count / 2, points, sizeof(Vector));
     SetZBufferBias(0);
     SetRenderState(D3DRS_LIGHTING, 1);
+}
+
+// cPS2Renderer::SetRenderPipeline(eRenderPipeline)  (0x004e0560, slot 73; PS2 0x00227190, PS2 Renderer Setup.cpp).
+// PS2 shape: END_CURRENT (14) maps the open pipeline (odd) to its closing one (+1), anything else returns
+// without recording; then one switch over the pipeline; every handled path records it. The PC adds the 9/10 pair
+// and cases 11..13; PS2 Begin/FinishParticleRendering (PS2 Particles.cpp, another TU) are cases 5/6 written in
+// place. The SetRenderState / SetStreamSource expansions vs calls are the inline budget, not the source.
+void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
+{
+    static eRenderPipeline currentPipeline;   // 0x0067bd70 [inferred name] PS2 gp-0x6860 (guarded local)
+    static DWord stencilRef;                  // 0x0067bd74 [inferred name] PC-only, pipelines 11/12
+
+    if (pipeline == RENDER_PIPELINE_END_CURRENT) {
+        switch (currentPipeline) {
+        case 1: pipeline = (eRenderPipeline)2; break;
+        case 3: pipeline = (eRenderPipeline)4; break;
+        case 5: pipeline = (eRenderPipeline)6; break;
+        case 7: pipeline = (eRenderPipeline)8; break;
+        case 9: pipeline = (eRenderPipeline)10; break;
+        default: return;
+        }
+    }
+
+    switch (pipeline) {
+    case 1:
+        SetZBuffer(0);
+        if (field_c7ec8 == 0)
+            SetStencilWrites(0);
+        SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+        SetRenderState(D3DRS_SPECULARENABLE, 0);
+        SetRenderState(D3DRS_LIGHTING, 0);
+        PrepareMovieTexture(-1);
+        break;
+    case 2:
+        SetRenderState(D3DRS_LIGHTING, 1);
+        SetZBuffer(1);
+        break;
+    case 3: {
+        cPS2VertexBuffer *vb = field_c7eec;
+        SetStreamSource((IDirect3DVertexBuffer8 *)vb->GetHardwareBuffer(), vb->GetVertexSize(), vb->m_storage->fvf);
+        pDevice->SetIndices((IDirect3DIndexBuffer8 *)field_c7ef0->GetHardwareBuffer(), 0);
+        PrepareMovieTexture(-1);
+        SetRenderState(D3DRS_SPECULARENABLE, 0);
+        SetRenderState(D3DRS_LIGHTING, 0);
+        SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        if (field_c7ec8 == 0) {
+            SetRenderState(D3DRS_STENCILENABLE, 1);
+            SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+            SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+            SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+            SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
+        }
+        SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+        SetRenderState(D3DRS_ALPHATESTENABLE, 0);
+        SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+        SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        break;
+    }
+    case 4:
+        if (field_c7ec8 == 0) {
+            SetRenderState(D3DRS_STENCILENABLE, 0);
+            SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+            SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+            SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+            SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+        }
+        SetRenderState(D3DRS_LIGHTING, 1);
+        break;
+    case RENDER_PIPELINE_BEGIN_PARTICLES:
+        SetNoWorldMatrix();
+        SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        SetRenderState(D3DRS_SPECULARENABLE, 0);
+        SetRenderState(D3DRS_LIGHTING, 0);
+        SetStreamSource(particleVB, 0x20, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
+        cPS2Renderer::CalculateMatrices();
+        pDevice->SetIndices((IDirect3DIndexBuffer8 *)field_c7efc->GetHardwareBuffer(), 0);
+        particleVB->Lock(0, 0x10000, &particleData, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
+        break;
+    case RENDER_PIPELINE_END_PARTICLES:
+        FlushParticles();
+        particleVB->Unlock();
+        SetRenderState(D3DRS_LIGHTING, 1);
+        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        break;
+    case 7:
+        SetRenderState(D3DRS_SPECULARENABLE, 0);
+        SetRenderState(D3DRS_LIGHTING, 0);
+        SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        SetNoWorldMatrix();
+        PrepareMovieTexture(-1);
+        break;
+    case 8:
+        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        SetRenderState(D3DRS_LIGHTING, 1);
+        field_c7a24 = -1;
+        break;
+    case 9:
+        SetZBuffer(0);
+        SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+        break;
+    case 10:
+        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        SetZBuffer(1);
+        break;
+    case 11:
+        field_c7ec8 = 1;
+        stencilRef = 0;
+        SetRenderState(D3DRS_STENCILENABLE, 1);
+        SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+        SetRenderState(D3DRS_STENCILREF, stencilRef);
+        SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+        SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+        SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+        SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+        break;
+    case 12:
+        SetRenderState(D3DRS_STENCILREF, ++stencilRef);
+        break;
+    case 13:
+        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+        break;
+    }
+    currentPipeline = pipeline;
 }
 
 // cPS2Renderer::RenderShadowVolume(int)  (0x004dffb0, slot 84; PS2 0x227780 is a void stub). Two-pass stencil
