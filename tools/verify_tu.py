@@ -1692,7 +1692,10 @@ def main() -> int:
                 key = (s, be, fl, label)
                 pool[key] = (os.path.basename(s), M.skels_legacy(insns))
                 obj_lines_for[key] = lines
-                triples_of[key] = insns
+                # v2 goldens pin a trailing switch table as dd/db lines (tools/jumptable.py): render ours the
+                # same way from this obj's relocations. No-op for every function without such a table; the
+                # legacy (v1) skeleton above keeps the raw decode, so v1 verdicts cannot move.
+                triples_of[key] = M.JT.retile_obj(insns, M.coff_obj(obj_of[(s, be, fl)]), label)
                 src_of[key] = s
             if not a.quiet:
                 print(f"  cc {os.path.basename(s):<34} backend={be:<5} flags={fl}")

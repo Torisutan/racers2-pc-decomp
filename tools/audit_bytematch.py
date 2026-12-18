@@ -484,6 +484,8 @@ def main() -> int:
                     continue
                 try:
                     og_tr = M.extract_va_range(og_lines, va, size)
+                    # Trailing switch tables -> checked dd/db lines (tools/jumptable.py); no-op otherwise.
+                    og_tr = M.JT.retile_retail(og_tr, va, size, M.retail_read)
                 except SystemExit:
                     _finding("SLICE", f"no OG instructions at {info['va']}")
                     continue
@@ -501,7 +503,10 @@ def main() -> int:
                 # the trailing `ret`, e.g. cCarBuilderManager::ReturnMiniFig 0x34 vs 0x35) or, for a
                 # jump-table function, the obj decodes the table as trailing garbage. Extra candidates
                 # are harmless: strict_verdict below is the real test.
-                cands = [k for k in pool if legacy[k][:len(og_legacy)] == og_legacy]
+                # A re-rendered table tail (dd/db lines) exists only on the retiled side, so candidates
+                # are found by the CODE prefix; the strict verdict below still compares the whole extent.
+                og_code = M.skels_legacy([t for t in og_tr if not M.JT.is_table_line(t)])
+                cands = [k for k in pool if legacy[k][:len(og_code)] == og_code]
                 # DETERMINISTIC CANDIDATE ORDER (hk-fix-pool-order-candidate-credit). `pool` is a dict in
                 # COMPILE order, and every choice below used to inherit it: which BYTE-OK candidate is
                 # named, which one the relocation loop verifies first, whose FixupCtx feeds the FIXUP
@@ -525,6 +530,8 @@ def main() -> int:
                     tr = pool[c]
                     base = tr[0][0]
                     ours_tr = [t for t in tr if t[0] - base < size]
+                    if c[:3] in obj_of:            # the same table rendering from the obj's relocations
+                        ours_tr = M.JT.retile_obj(ours_tr, M.coff_obj(obj_of[c[:3]]), c[3], size)
                     ours_pairs = M.normalize_all(ours_tr)
                     # check_fixups walks the RAW triples index-aligned with the compared pairs, so it is
                     # only sound when normalize_all dropped nothing on either side. If it did, the index

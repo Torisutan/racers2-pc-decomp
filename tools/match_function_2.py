@@ -58,6 +58,11 @@ except ImportError:               # imported by a tool that did not put tools/ o
     import ledger_vendor as LV
 
 try:
+    import jumptable as JT        # inline switch tables -> checked dd/db data lines
+except ImportError:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import jumptable as JT
+try:
     import winexec as WX          # Wine launcher for macOS/Linux (identity on Windows)
 except ImportError:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -2350,7 +2355,10 @@ def main() -> int:
         og_pairs = normalize_all([(int(m.group(1), 16), m.group(2).replace(" ", "").lower(), m.group(3))
                                   for m in map(INSN.match, open(a.og_lst, encoding="utf-8")) if m])
     elif a.og_va and a.og_size:
-        og_pairs = normalize_all(extract_va_range(og_disasm_cached(), int(a.og_va, 16), int(a.og_size, 16)))
+        _va, _sz = int(a.og_va, 16), int(a.og_size, 16)
+        # Inline switch tables inside the extent -> checked dd/db data lines (tools/jumptable.py).
+        og_pairs = normalize_all(JT.retile_retail(extract_va_range(og_disasm_cached(), _va, _sz), _va, _sz,
+                                                  retail_read))
 
     if a.dump_og:
         if og_pairs is None:
@@ -2434,6 +2442,8 @@ def main() -> int:
     obj = compile_obj(a.src, a.backend, a.flags, a.inc)
     og_size = int(a.og_size, 16) if a.og_size else None
     ours_triples = extract_obj_func(disasm(obj, a.backend), a.func, og_size)
+    # The same table rendering on our side, from the obj's own DIR32 relocations (tools/jumptable.py).
+    ours_triples = JT.retile_obj(ours_triples, coff_obj(open(obj, "rb").read()), a.func, og_size)
     # Match the OURS normalization to the golden's format so a v1 golden keeps passing under the
     # legacy (all-masked) skeleton it was blessed with, while v2/live get the strict skeleton + bytes.
     ours_pairs = normalize_all_legacy(ours_triples) if legacy_mode else normalize_all(ours_triples)
