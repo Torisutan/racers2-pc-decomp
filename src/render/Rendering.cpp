@@ -2021,3 +2021,22 @@ void cPS2Renderer::FlushParticles()
         particleVB->Lock(0, 0x10000, &particleData, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
     }
 }
+
+// cPS2Renderer::RenderLineList(Vector*,int)  (0x004e02d0, slot 78; PS2 0x227740 is a void stub). Draw `count`
+// points as `count / 2` unlit, untextured, unblended position-only lines with z-bias 2, then restore bias and
+// lighting.
+void cPS2Renderer::RenderLineList(Vector *points, int count)
+{
+    cachedStreamVB = 0;
+    if (cachedVShader != D3DFVF_XYZ) {
+        cachedVShader = D3DFVF_XYZ;
+        pDevice->SetVertexShader(D3DFVF_XYZ);
+    }
+    PrepareMovieTexture(-1);
+    SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    SetRenderState(D3DRS_LIGHTING, 0);
+    SetZBufferBias(2);
+    g_particleDrawResult = pDevice->DrawPrimitiveUP(D3DPT_LINELIST, count / 2, points, sizeof(Vector));
+    SetZBufferBias(0);
+    SetRenderState(D3DRS_LIGHTING, 1);
+}

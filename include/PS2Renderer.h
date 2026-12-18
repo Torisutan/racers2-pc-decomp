@@ -158,7 +158,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetCustomAlpha(float);   // slot  75  -> PC 0x004ac070
     virtual void GetPerformanceStats(sGraphicsPerformance &); // slot 76, PC 0x004ac080
     virtual int GetMaxTextureSize();   // slot  77  -> PC 0x004ac0a0
-    virtual int RenderLineList(int, int);   // slot  78  -> PC 0x004e02d0
+    virtual void RenderLineList(Vector *, int);   // slot  78  -> PC 0x004e02d0
     virtual int RenderTriangleList(int, int);   // slot  79  -> PC 0x004e03d0
     virtual int RenderPolygon(int);   // slot  80  -> PC 0x004e0db0
     virtual void SetupParticleRendering(int, eTransparencyType, float, float); // slot 81, PC 0x004df6b0
