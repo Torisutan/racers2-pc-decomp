@@ -3485,6 +3485,7 @@
 [4577936, "src/camera/CinematicOperator.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-16T22:57:41", null]
 [4578032, "src/camera/CinematicSpline.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:29:31", null]
 [4578048, "src/camera/CinematicSpline.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:29:31", null]
+[4578064, null, "sp5", null, null, 90.9, 100.0, "REQUEUE", null, "2026-12-18T08:36:27", "GetPoint from PS2 0x27ba40 (m_point Vector @+0x04 modelled). Only residue: OG loads spline->m_length then fmul t (after the arg-slot push); ours loads t first in both operand orders. x87 operand-order residue."]
 [4578128, "src/camera/CinematicSpline.cpp", "sp5", null, null, 0.7, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T20:27:32", null]
 [4578416, "src/camera/CinematicSpline.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:22:35", null]
 [4578448, "src/parser/AsciiParser.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:32:09", null]

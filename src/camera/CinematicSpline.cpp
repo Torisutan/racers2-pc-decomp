@@ -23,6 +23,17 @@ void cCinematicSpline::SetSpline(cSpline *s)
     spline = s;
     s->CalculateSplineLength();
 }
+// cCinematicSpline::GetPoint(float)  (OG 0x0045db10, PS2 0x0027ba40) -- the point at fraction t of the spline's
+// length (re-placing the last control point first when a body is followed).
+Vector *cCinematicSpline::GetPoint(float t)
+{
+    if (m_flag)
+        SetLastCPPosition();
+    int section;
+    spline->GetPointAtDistance(m_point, spline->m_length * t, section);
+    return &m_point;
+}
+
 // PC 0x0045dc70, PAL 0x0027bc00 (a bare tail-jump into the spline's own method).
 void cCinematicSpline::GetPointAtDistance(Vector &out, float distance, int &section)
 {

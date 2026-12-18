@@ -29,8 +29,8 @@ Byte-identical: **62.9 %** of game functions `###################...........`
 |---|---:|---:|
 | Byte-identical with the original | 4,538 (62.9 %) | 312,066 (29.5 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 585 | 302,310 |
-| Not yet written | 2,001 | 420,203 |
+| Written, not yet byte-identical | 586 | 302,362 |
+| Not yet written | 2,000 | 420,151 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -76,7 +76,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/Camera.cpp` | 35/41 | 44.8 % |
 | `src/camera/CinematicCamera.cpp` | 12/14 | 63.7 % |
 | `src/camera/CinematicOperator.cpp` | 44/53 | 50.3 % |
-| `src/camera/CinematicSpline.cpp` | 5/5 | 100.0 % |
+| `src/camera/CinematicSpline.cpp` | 5/6 | 57.7 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
 | `src/car/LegoCar.cpp` | 54/75 | 20.7 % |
