@@ -7,6 +7,7 @@
 #include "MathsConstants.h"
 
 #include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010
+#include "RenderGroup.h"     // cRenderGroup (FinaliseRenderGroup)
 
 // 0x004e9f20. The index-buffer wrapper owns one IDirect3DIndexBuffer8 reference.
 void cPS2PrimitiveBuffer::ReleaseHardwareBuffer()
@@ -27,6 +28,18 @@ void sPCBufferAllocation::Release()
         memory->FreeMemory(data);
         data = 0;
     }
+}
+
+// 0x004e9db0 cPS2Renderer::FinaliseRenderGroup(cRenderGroup&) -- PS2 0x2274e0 is an empty platform stub; the
+// PC body builds the bump-map directions for a group whose blend mask has map type 3, flags the group when its
+// vertex buffer reports bit 2, then creates the render setup (slots 33 / 32).
+void cPS2Renderer::FinaliseRenderGroup(cRenderGroup &group)
+{
+    if (group.m_textureBlends.m_mapTypes & 8)
+        CreateBumpMapDirections(group);
+    if (group.fc->GetFlags() & 4)
+        group.m_flag9 = 1;
+    CreateRenderSetup(group);
 }
 
 // 0x004e9df0; PAL 0x227860 is a platform stub.
