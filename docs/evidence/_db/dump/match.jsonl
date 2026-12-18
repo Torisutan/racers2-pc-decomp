@@ -2161,6 +2161,7 @@
 [4437216, null, "base", null, null, 85.1, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=3, T5 skeleton>=90"]
 [4438208, "src/award/GoldenBrick.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/award/GoldenBrick.cpp:51 cGoldenBrick::ShutDownObject", "2026-11-27T09:05:49", null]
 [4438208, "src/award/GoldenBrick.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:43:42", null]
+[4438400, "src/award/GoldenBrick.cpp", "sp5", null, null, 89.0, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-18T18:43:24", "new body (ring spin + renormalise, bob, sparkle emitter over m_particles ring, aging, fade switch); 227/227 insns; residue: azimuth (PI+PI) spill order before rand(), GetNonCriticalRandFloat a1 addressing (OG direct +0x14 offsets), UV temp layout"]
 [4439216, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/award/GoldenBrick.cpp:134 int *s = (int *)this;"]
 [4439216, "src/award/GoldenBrick.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T22:33:36", null]
 [4439264, "src/award/GoldenBrick.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:49:07", null]

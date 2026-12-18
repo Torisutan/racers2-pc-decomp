@@ -138,6 +138,85 @@ float cRandqfloat::rand()
     return result.value - 1.0f;
 }
 
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS / Physics30FPSRatio
+#include "FloatToInt.h"
+
+// cGoldenBrick::UpdateObject(float)  (OG 0x0043b980, 0x328; PS2 UpdateObject__12cGoldenBrickFf 0x00351890; slot 6)
+// -- while the brick is active: turn the shard ring by its per-frame step (renormalising every 0x2000 frames),
+// advance the bob angle, and for every elapsed sparkle interval recycle the next particle of the ring buffer
+// onto a random point of a 1.5-unit sphere round the brick; age every sparkle; then run the fade (3 = in,
+// 2 = out).
+int cGoldenBrick::UpdateObject(float dt)
+{
+    if (m_state != 0) {
+        m_shardOrient *= m_unkE8;
+        if (++m_124 >= 0x2000) {
+            m_shardOrient.Normalise();
+            m_124 = 0;
+        }
+        m_bobAngle += BrickBobRate * dt;
+        if (m_bobAngle > PI + PI)
+            m_bobAngle -= PI + PI;
+        m_emitTimer += cAtomPhysics::PhysicsDeltaMS;
+        while (m_emitTimer > m_emitInterval) {
+            m_emitTimer -= m_emitInterval;
+            cParticle **slot = &m_particles[m_nextParticle];
+            if (++m_nextParticle == m_numParticles)
+                m_nextParticle = 0;
+            if (*slot == 0)
+                *slot = gParticleManager.GetParticle();
+            cParticle *p = *slot;
+            if (p != 0) {
+                cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+                float azimuth = (PI + PI) * random->a1.rand();
+                float elevation = (PI + PI) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                float s = (float)sin(elevation);
+                Vector offset((float)sin(azimuth) * s * 1.5f, (float)cos(elevation) * -1.5f,
+                              (float)cos(azimuth) * s * 1.5f);
+                offset += *GetPosition();
+                sOverlayUV uvA = { 1.0f, 0.0f };
+                sOverlayUV uvB = { 0.0f, 1.0f };
+                p->m_pos = offset;
+                p->m_f38 = 0.25f;
+                p->m_f3c = 0.25f;
+                p->m_size = 0.5f;
+                p->m_colour = cBGRA(0xffffff00u);
+                p->m_mode = (eTransparencyType)4;
+                sParticleTex tex;
+                tex.handle = m_texture;
+                tex.m_uv[0] = uvB;
+                tex.m_uv[1] = uvA;
+                p->m_age = 0x800000;
+                p->m_tex = tex;
+                p->m_live = p->m_age / FloatToInt(cAtomPhysics::Physics30FPSRatio * 50.0f);
+            }
+        }
+        cParticle **pp = m_particles;
+        for (int i = 0; i < m_numParticles; i++, pp++) {
+            if (*pp != 0)
+                (*pp)->m_age -= (*pp)->m_live;
+        }
+        switch (m_state) {
+        case 3:
+            m_alpha += BrickFadeRate * dt;
+            if (m_alpha > 1.0f) {
+                m_state = 0;
+                m_alpha = 1.0f;
+                SwitchVisOnOff(0);
+            }
+            break;
+        case 2:
+            m_alpha -= BrickFadeRate * dt;
+            if (m_alpha < 0.0f) {
+                m_state = 1;
+                m_alpha = 0.0f;
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
 // cGoldenBrick::StartFade(int fade)  (OG 0x0043c140, 0x42 bytes; PS2 0x003524d0) — begin a fade: fade in (fade!=0)
 // makes the brick visible (helper sets the vis bits), state @+0xb4 = 2, alpha @+0xb8 = 1.0f; fade out (fade==0)
 // sets state @+0xb4 = 3 and clears the alpha @+0xb8. The vis-bit helper is cGoldenBrick::SwitchVisOnOff(int)

@@ -37,7 +37,9 @@ struct cGoldenBrick : cGeneralStatic {
     Quaternion m_unkE8;                     // +0xe8  not read by a reconstructed body
     Quaternion m_shardSpin;                 // +0xf8  turn of each shard about itself [inferred]
     float m_bobAngle;                       // +0x108  [inferred]
-    char _pad_10c[0x118 - 0x10c];           // +0x10c
+    float m_emitTimer;                      // +0x10c  physics ms banked toward the next sparkle [inferred]
+    float m_emitInterval;                   // +0x110  ms between sparkles [inferred]
+    int  m_nextParticle;                    // +0x114  ring cursor into m_particles [inferred]
     int  m_numParticles;                    // +0x118  (PS2 ShutDownObject loop bound)
     struct cParticle **m_particles;         // +0x11c  memory-system block of particle pointers
     int  m_texture;                         // +0x120  texture handle (UnloadTexture)
@@ -55,6 +57,7 @@ struct cGoldenBrick : cGeneralStatic {
     // (src/bonusgame/BonusVortex.cpp, inside that contiguous /Gy- cluster); this stays declared-only.
     void SwitchVisOnOff(int on);            // 0x00439b50 [declared-only; ICF fold, see BonusVortex.cpp]
     void ShutDownObject();                  // 0x0043b8c0 (slot 7 teardown)
+    int  UpdateObject(float dt);            // 0x0043b980 (PS2 0x00351890, slot 6)
     void Render();                          // 0x0043bce0 (PS2 0x00351d90, slot 12)
     void RenderShard(const Vector &pos, const Quaternion &orientation, cModel *model);  // 0x0043c060 (PS2 0x003522d0)
     int  PreventCollisionImpulse(cCollisionInfo *info);   // 0x0043c100 (PS2 0x003523a0, secondary slot 13)
