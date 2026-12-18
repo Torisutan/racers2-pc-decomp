@@ -57,7 +57,7 @@ int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, in
             }
             if (grid == 0) {
                 grid = (sGridInfo *)GetHeightMapGrid(x, z);
-                mip = &grid->mip;
+                mip = &grid->mip[0];
                 mip->SetMipEdges(NullMip);
             }
             const sHMapPoint &point = ((const sHMapPoint *)mip->points)
@@ -380,10 +380,10 @@ int cTerrain2::GetCornerPoints(int gx, int gz, Vector *out)
     } else {
         gx = gx - grid->originX;
         gz = gz - grid->originZ;
-        grid->mip.SetMipEdges(DAT_0067a688);
-        int row0 = grid->mip.width * gz + gx;
-        sHMapPoint *base = (sHMapPoint *)grid->mip.points;
-        int row1 = (gz + 1) * (int)grid->mip.width + gx;
+        grid->mip[0].SetMipEdges(DAT_0067a688);
+        int row0 = grid->mip[0].width * gz + gx;
+        sHMapPoint *base = (sHMapPoint *)grid->mip[0].points;
+        int row1 = (gz + 1) * (int)grid->mip[0].width + gx;
         h00 = &base[row0];
         h10 = &base[row0 + 1];
         h01 = &base[row1];

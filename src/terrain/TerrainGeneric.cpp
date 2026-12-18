@@ -226,6 +226,44 @@ void CreateMipVertex(sMapGrid *grid, sMapGrid *finer, int x, int z)
     InterpolateHMapPoints((sHMapPoint *)grid->points + grid->width * z + x, points, weights, count, centre);
 }
 
+#include "MemorySystem.h"   // cMemorySystem::GetMemorySys 0x004a3ed0 / GetMemoryHigh 0x004a4050
+
+// cTerrain2::CreateMipLevels()  (OG 0x004ca6a0, 0x1a3; PS2 CreateMipLevels__9cTerrain2Fv 0x3093a0) -- build mip
+// levels 1..3 of every grid, each half the previous one's resolution, out of one shared point block per level.
+// Stops at the first level whose source (judged on grid 0) has 4 cells or fewer; m_numGridBufsB is the level count.
+void cTerrain2::CreateMipLevels()
+{
+    int level;
+    for (level = 1; level < 4; level++) {
+        sMapGrid *src = &m_grids[0].mip[level - 1];
+        if ((src->width - 1) * (src->height - 1) <= 4)
+            break;
+        if (level >= m_maxMipLevels)
+            m_maxMipLevels = level + 1;
+        int width = (src->width - 1) / 2 + 1;
+        int height = (src->height - 1) / 2 + 1;
+        sHMapPoint *points = (sHMapPoint *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
+            width * height * m_numGrids * sizeof(sHMapPoint), "MipX sHMapPoint Data");
+        sGridInfo *grid = m_grids;
+        for (int g = 0; g < m_numGrids; g++, grid++) {
+            sMapGrid *mip = &grid->mip[level];
+            mip->width = width;
+            mip->height = height;
+            mip->points = (int)points;
+            mip->src = 0;
+            for (int e = 0; e < 4; e++) {
+                mip->srcOff1[e] = 0;
+                mip->srcOff0[e] = 0;
+            }
+            for (int x = 0; x < width; x++)
+                for (int z = 0; z < height; z++)
+                    CreateMipVertex(mip, &grid->mip[level - 1], x, z);
+            points += width * height;
+        }
+    }
+    m_numGridBufsB = level;
+}
+
 // InterpolateHMapHeights (OG 0x004cae70). Both calls in CreateMipEdgeData pass five arguments.
 // The PAL build inlines the weighted average and lists the signature in Terrain Generic.cpp.
 void InterpolateHMapHeights(unsigned short *out, unsigned short *heights, int *weights, int count, int)
@@ -310,7 +348,7 @@ unsigned short *cTerrain2::GetHeightmapPoint(int a, int b) const
     sGridInfo *g = (sGridInfo *)GetHeightMapGrid(a, b);
     int dx = a - g->originX;
     int dz = b - g->originZ;
-    sMapGrid *m = &g->mip;
+    sMapGrid *m = &g->mip[0];
     m->SetMipEdges((signed char *)&gTerrainEdgeParam);
     return (unsigned short *)(m->points + (m->width * dz + dx) * 8);
 }

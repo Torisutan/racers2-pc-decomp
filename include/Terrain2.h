@@ -63,8 +63,8 @@ struct sGridInfo {
     char pad1c[0x80 - 0x1c];
     Vector bmax;
     char pad8c[0x90 - 0x8c];
-    sMapGrid mip;
-    char padB0[0x118 - 0xb0];
+    sMapGrid mip[4];              // +0x90 mip levels 0..3 (level n+1 built from level n by CreateMipLevels)
+    char pad110[0x118 - 0x110];
     signed char terrainLayers[4]; // +0x118 indices into cTerrain2's surface map, -1 terminates
     char pad11c[2];
     unsigned char flag11e : 1;    // +0x11e bit 0 [unread here]
@@ -110,7 +110,8 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_numGrids;                    // +0x1c4 grid-info element count (SetupMipDists)
     int            m_gridSpanX, m_gridSpanZ;        // +0x1c8/+0x1cc sample extents [inferred]
     struct sGridInfo *m_grids;                    // +0x1d0 grid-info array (stride 0x120; ShutDownObject deletes it)
-    char           _unk1d4[0x1dc - 0x1d4];
+    int            m_maxMipLevels;                // +0x1d4 one past the highest mip level any grid built (CreateMipLevels) [inferred name]
+    char           _unk1d8[0x1dc - 0x1d8];
     float          m_mipDists[4];                 // +0x1dc squared mip switch distances, each level 2x the last (SetupDynamicMipDists) [inferred name]
     float          m_mipNegHalfDiag;              // +0x1ec -(m_mipMaxDiag / 2)  (SetupMipDists)
     float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
@@ -143,6 +144,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
 
     cTerrain2(sInitTerrain2 &init);               // 0x004c81e0 [declared-only ctor; masked reloc]
     void  InitialiseObject();                     // 0x004c84c0 (PS2 0x306b70, vtable slot 4) [declared-only]
+    void  CreateMipLevels();                      // 0x004ca6a0 (PS2 CreateMipLevels__9cTerrain2Fv 0x3093a0)
     void  CalcSurfaceNormal(Vector &normal, int x, int z);   // 0x004c9260 (PS2 CalcSurfaceNormal__9cTerrain2FR6Vectorii 0x307b80)
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
     void  ApplyOffsetHeights();                   // 0x004cbb80 (PAL 0x0030b150)
