@@ -83,8 +83,8 @@ struct cRenderer {
     virtual int EraseBackSurface(int) = 0;   // slot   8  -> PC 0x004dc9b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int DisplayBackSurface() = 0;   // slot   9  -> PC 0x004dfb20
     virtual void SetProjectionMatrix(float, float, float, float, float, int) = 0;  // slot  10  -> PC 0x004de2e0 [naming: PS2 cPS2Renderer override; arg types from the PC body, which sets no return value]
-    virtual int SetWorldMatrix(const Matrix *, const Vector *) = 0;   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
-    virtual int SetWorldMatrix(const Quaternion *, const Vector *) = 0;   // emitted slot 11 -> PC 0x004ddf30
+    virtual void SetWorldMatrix(const Matrix *, const Vector *) = 0;   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group; PS2 0x226560 void)
+    virtual void SetWorldMatrix(const Quaternion *, const Vector *) = 0;   // emitted slot 11 -> PC 0x004ddf30 (PS2 0x2266c0 void)
     virtual int SetNoWorldMatrix() = 0;   // slot  13  -> PC 0x004de110
     virtual int SetViewMatrix(const Matrix *, const Vector *) = 0;   // slot  14  -> PC 0x004de160 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual void SetupLights(const Vector *, float, int, cActiveLights &) = 0; // slot 15 -> PC 0x004bf150; PAL 0x223560

@@ -875,6 +875,32 @@ void cPS2Renderer::CommitWorldMatrix()
     worldPending = 0;
 }
 
+// cPS2Renderer::SetWorldMatrix(const Matrix*,const Vector*)  (0x004de080, emitted slot 12; PS2 0x226560).
+// Transpose the rotation into the active D3D world matrix, put the position in the fourth row, close the
+// matrix with 0/0/0/1, push it as D3DTS_WORLD and clear the pending flag. (PS2 also builds the inverse.)
+void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position)
+{
+    D3DMATRIX *world = &activeWorld;
+    world->_11 = rotation->m[0];
+    world->_12 = rotation->m[3];
+    world->_13 = rotation->m[6];
+    world->_21 = rotation->m[1];
+    world->_22 = rotation->m[4];
+    world->_23 = rotation->m[7];
+    world->_31 = rotation->m[2];
+    world->_32 = rotation->m[5];
+    world->_33 = rotation->m[8];
+    world->_41 = position->x;
+    world->_42 = position->y;
+    world->_43 = position->z;
+    world->_34 = 0.0f;
+    world->_24 = 0.0f;
+    world->_14 = 0.0f;
+    world->_44 = 1.0f;
+    pDevice->SetTransform(D3DTS_WORLD, world);
+    worldPending = 0;
+}
+
 // A free helper (FUN_004e6380, a __cdecl thunk to FUN_004e1c80(0x18)); its identity is unconfirmed, so
 // the call is modeled as an extern for CheckArgBit3 (the matcher masks the call reloc).
 

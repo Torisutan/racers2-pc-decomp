@@ -93,8 +93,8 @@ struct cPS2Renderer : cRenderer {
     virtual int EraseBackSurface(int);   // slot   8  -> PC 0x004dc9b0
     virtual int DisplayBackSurface();   // slot   9  -> PC 0x004dfb20
     virtual void SetProjectionMatrix(float scale, float fovX, float fovY, float nearClip, float farClip, int perspective); // slot 10 -> PC 0x004de2e0; PAL 0x225cb0
-    virtual int SetWorldMatrix(const Matrix *, const Vector *);   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
-    virtual int SetWorldMatrix(const Quaternion *, const Vector *);   // emitted slot 11 -> PC 0x004ddf30
+    virtual void SetWorldMatrix(const Matrix *, const Vector *);   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
+    virtual void SetWorldMatrix(const Quaternion *, const Vector *);   // emitted slot 11 -> PC 0x004ddf30
     virtual int SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
     virtual int SetViewMatrix(const Matrix *, const Vector *);   // slot  14  -> PC 0x004de160
     virtual void SetupLights(const Vector *, float, int, cActiveLights &); // slot 15 -> PC 0x004bf150; PAL 0x223560
