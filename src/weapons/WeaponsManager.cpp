@@ -105,9 +105,9 @@ int cWeaponsManager::WeaponBlackBoxAllocator(cLegoRacer *racer)
     cRandomWrapper *rnd = cRandomWrapper::GetRandomWrapper();
     float roll = (rnd->m_randomEnabled == 0) ? 0.0f : rnd->a0.GetScaledRand(100.0f);
 
-    int tries = 0;
     int kind = 0;
     cLegoWeapon *weapon = 0;
+    int tries = 0;
     while (1) {
         if (roll < spread.m_percent[kind] && spread.m_percent[kind] != 0.0f) {
             for (int i = 0; i < m_numWeapons; i++) {
