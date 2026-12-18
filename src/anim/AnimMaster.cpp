@@ -161,12 +161,14 @@ struct sAnimListEntry {
 // String24 temp per entry).
 void cAnimMaster::SetupAllAnimsInSkeleton()
 {
-    unsigned char *data = m_animData;
-    if (data == 0) {
+    unsigned char *data;
+    if (m_animData == 0) {
         cFile file(m_owner->m_skeletonFile.name, kFileRead, 0);
         int size = file.Size();
         data = (unsigned char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "ANIMMASTER buffer");
         file.Read(data, size, 1);
+    } else {
+        data = m_animData;
     }
     m_numAnims = ((sAnimListHeader *)data)->numAnims;
     sAnimListEntry *entry = (sAnimListEntry *)(data + ((sAnimListHeader *)data)->entryOffset);
@@ -177,12 +179,13 @@ void cAnimMaster::SetupAllAnimsInSkeleton()
         if (m_owner->m_skeletonFile.name[i] == '\\')
             last = i;
     }
-    int cut = 0;
     if (last > 0)
-        cut = last + 1;
+        last++;
+    else
+        last = 0;
     char path[256];
     strcpy(path, m_owner->m_skeletonFile.name);
-    path[cut] = 0;
+    path[last] = 0;
 
     for (int j = 0; j < m_numAnims; j++) {
         String24 name(entry->name);
