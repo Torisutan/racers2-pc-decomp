@@ -1278,6 +1278,7 @@
 [4351968, "src/secondariesbg/SecondariesBackground.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:22:11", null]
 [4352000, "src/secondariesbg/SecondariesBackground.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondariesbg/SecondariesBackground.cpp:50 cSecondaryBackGroundManager::ShutDown", "2026-11-27T09:05:49", null]
 [4352000, "src/secondariesbg/SecondariesBackground.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:22:12", null]
+[4352560, null, "sp5", null, null, 0.0, 0.0, "REQUEUE", null, "2026-12-18T08:42:45", "Begin (PS2 0x3118e0) builds a local sOverlayProps through its real default ctor (PC ArrayConstruct(+0x30,8,2,0x409190) + sPoint pair temporaries) -- blocked on journal overlayprops-ctor/overlayprops-members (sOverlayProps restructure). Not written."]
 [4352864, "src/secondariesbg/SecondariesBackground.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondariesbg/SecondariesBackground.cpp:61 cSecondaryBackGroundManager::End", "2026-11-27T09:05:49", null]
 [4352864, "src/secondariesbg/SecondariesBackground.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:22:13", null]
 [4352944, "src/secondariesbg/SecondariesBackground.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondariesbg/SecondariesBackground.cpp:23 cSecondaryBackGroundManager::SetMode", "2026-11-27T09:05:49", null]
