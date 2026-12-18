@@ -60,19 +60,20 @@ void scAABBtree::Subdivide1D(float lo, float hi, const scBranch *branch, scStack
     int want = 7;
     if (branch->m_pos[0] < lo)
         want = 6;
-    else if (hi < branch->m_pos[0])
+    else if (branch->m_pos[0] > hi)
         want = 5;
     int children = m_nodes[branch->m_node];
     want &= children;
     if (want) {
         const unsigned short *child = &m_nodes[branch->m_node + 1];
         int scale = branch->m_scale * 2;
+        float step = 1.0f / scale;
         scBranch *top = stack->m_top;
         int bit = 1;
         for (int i = 0; i < 2; i++) {
             if (children & bit) {
                 if (want & bit) {
-                    top->m_pos[0] = branch->m_pos[0] + (1.0f / scale) * m_axisStep[i];
+                    top->m_pos[0] = branch->m_pos[0] + step * m_axisStep[i];
                     top->m_scale = scale;
                     top->m_node = branch->m_node + *child;
                     stack->m_count++;
