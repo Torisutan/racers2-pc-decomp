@@ -117,7 +117,7 @@ struct cPS2Renderer : cRenderer {
     virtual void CreateBumpMapDirections(cRenderGroup &); // slot 33 -> PC 0x004de460
     virtual int SetStencilBuffer(int);   // slot  34  -> PC 0x004dee20
     virtual int SetStencilWrites(int);   // slot  35  -> PC 0x004dee90
-    virtual int SetStencilTestOp(int);   // slot  36  -> PC 0x004deed0
+    virtual void SetStencilTestOp(eStencilTestOp);   // slot  36  -> PC 0x004deed0
     virtual int SetStencilWriteOp(int, int, int);   // slot  37  -> PC 0x004deff0
     virtual int SetZBuffer(int);   // slot  38  -> PC 0x004dc7f0
     virtual int SetZBufferBias(int);   // slot  39  -> PC 0x004dc8c0

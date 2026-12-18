@@ -28,6 +28,19 @@ enum eRenderType { RENDER_TYPE_0 = 0, RENDER_TYPE_1 = 1, RENDER_TYPE_2 = 2 };   
 // Enumerator spelling is inferred.
 enum eTextureModifier { TEXTURE_MODIFIER_NONE = 0 };
 
+// LR2.MAP names the type (cPS2Renderer::SetStencilTestOp(eStencilTestOp)). PC 0x004deed0 accepts 0..7 and
+// maps value i to D3DCMPFUNC i + 1, so the order is NEVER..ALWAYS; enumerator spellings are [inferred].
+enum eStencilTestOp {
+    STENCIL_TEST_NEVER = 0,
+    STENCIL_TEST_LESS = 1,
+    STENCIL_TEST_EQUAL = 2,
+    STENCIL_TEST_LESSEQUAL = 3,
+    STENCIL_TEST_GREATER = 4,
+    STENCIL_TEST_NOTEQUAL = 5,
+    STENCIL_TEST_GREATEREQUAL = 6,
+    STENCIL_TEST_ALWAYS = 7
+};
+
 // LR2.MAP names the primitive-type enum; the PS2 GetNumIndices switch accepts
 // six values (0..5). The original enumerator spellings are not in the map.
 enum ePrimitiveType {

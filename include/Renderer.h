@@ -108,7 +108,7 @@ struct cRenderer {
     virtual void CreateBumpMapDirections(cRenderGroup &) = 0; // slot 33 -> PC 0x004de460
     virtual int SetStencilBuffer(int) = 0;   // slot  34  -> PC 0x004dee20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetStencilWrites(int) = 0;   // slot  35  -> PC 0x004dee90 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int SetStencilTestOp(int) = 0;   // slot  36  -> PC 0x004deed0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void SetStencilTestOp(eStencilTestOp) = 0;   // slot  36  -> PC 0x004deed0 (LR2.MAP signature; PS2 0x2275b0 void stub)
     virtual int SetStencilWriteOp(int, int, int) = 0;   // slot  37  -> PC 0x004deff0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
     virtual int SetZBuffer(int) = 0;   // slot  38  -> PC 0x004dc7f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetZBufferBias(int) = 0;   // slot  39  -> PC 0x004dc8c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]

@@ -575,6 +575,67 @@ void cPS2Renderer::SetStencilOp(int which, int mode, int ref)
     pDevice->SetRenderState((D3DRENDERSTATETYPE)which, v);
 }
 
+// cPS2Renderer::SetStencilTestOp(eStencilTestOp)  (0x004deed0, slot 36; PS2 0x2275b0 is a void stub) --
+// set D3DRS_STENCILFUNC (0x38) to D3DCMP_(op + 1) through the render-state shadow cache, gated on
+// field_24570 == 1. Same case shape as SetStencilOp below.
+void cPS2Renderer::SetStencilTestOp(eStencilTestOp op)
+{
+    int v;
+
+    if (field_24570 != 1)
+        return;
+
+    switch (op) {
+    case STENCIL_TEST_NEVER:
+        if (rsShadow[0x38] == 1)
+            return;
+        rsShadow[0x38] = 1;
+        pDevice->SetRenderState((D3DRENDERSTATETYPE)0x38, 1);
+        return;
+    case STENCIL_TEST_LESS:
+        v = 2;
+        if (rsShadow[0x38] == 2)
+            return;
+        break;
+    case STENCIL_TEST_EQUAL:
+        v = 3;
+        if (rsShadow[0x38] == 3)
+            return;
+        break;
+    case STENCIL_TEST_LESSEQUAL:
+        v = 4;
+        if (rsShadow[0x38] == 4)
+            return;
+        break;
+    case STENCIL_TEST_GREATER:
+        v = 5;
+        if (rsShadow[0x38] == 5)
+            return;
+        break;
+    case STENCIL_TEST_NOTEQUAL:
+        v = 6;
+        if (rsShadow[0x38] == 6)
+            return;
+        break;
+    case STENCIL_TEST_GREATEREQUAL:
+        if (rsShadow[0x38] == 7)
+            return;
+        rsShadow[0x38] = 7;
+        pDevice->SetRenderState((D3DRENDERSTATETYPE)0x38, 7);
+        return;
+    case STENCIL_TEST_ALWAYS:
+        v = 8;
+        if (rsShadow[0x38] == 8)
+            return;
+        break;
+    default:
+        return;
+    }
+
+    rsShadow[0x38] = v;
+    pDevice->SetRenderState((D3DRENDERSTATETYPE)0x38, v);
+}
+
 // FUN_004dee90 (cRenderer vtable slot 35) [inferred -- PC-only DX8, no PS2 twin] -- when field_24570==1,
 // reset the per-stage texture-filter state (own vtable slot 37) for stages 0, 1 and 2. Ignores its arg.
 void cPS2Renderer::ResetTexFilters(int)
@@ -737,6 +798,22 @@ float cPS2Renderer::GetProjectedSize(float size, float depth)
     if (field_80c == 1)
         scale = -scale;
     return size * (scale / depth);
+}
+
+// cPS2Renderer::SetTextureCoordModifier(cTextureBlend*,eTextureModifier)  (0x004dfd10, slot 72; PAL 0x227700
+// is an empty platform stub). Picks the stage's coordinate-generation nibble (high 4 bits of m_b6): map
+// type 1 -> 3; map type 9 -> 1 when modifier 1 is asked for and the bound texture has flag bit 3, else 3;
+// anything else -> 0.
+void cPS2Renderer::SetTextureCoordModifier(cTextureBlend *blend, eTextureModifier modifier)
+{
+    int coord = 0;
+    if (blend->m_mapType == 1 || blend->m_mapType == 9) {
+        if (blend->m_mapType == 9 && resourcePool[(short)blend->m_state.m_texture].m_bit3 == 1)
+            coord = (modifier == 1) ? 0x10 : 0x30;
+        else
+            coord = 0x30;
+    }
+    blend->m_state.m_b6 = (blend->m_state.m_b6 & 0xf) | coord;
 }
 
 // PC-only statistics implementation (0x004dd240); PAL slot76 is a zeroing stub.
