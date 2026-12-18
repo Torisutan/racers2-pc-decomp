@@ -564,17 +564,13 @@ void cWeaponSensor::SetSensorPosition(const Vector &pos, const Vector &dir, cons
     Vector side(vel.y * up.z - vel.z * up.y, vel.z * up.x - vel.x * up.z, vel.x * up.y - vel.y * up.x);
     side.Normalise();
 
+    float d = dir.x * side.x + dir.y * side.y + dir.z * side.z;
     m_facing = dir;
-    float d = m_facing.z * side.z + m_facing.x * side.x + m_facing.y * side.y;
-    m_facing.x = m_facing.x - d * side.x;
-    m_facing.y = m_facing.y - d * side.y;
-    m_facing.z = m_facing.z - d * side.z;
+    m_facing -= Vector(side.x * d, side.y * d, side.z * d);
     m_facing.Normalise();
 
     this->pos = pos;
-    this->pos.x = this->pos.x + m_facing.x * 2.0f;
-    this->pos.y = this->pos.y + m_facing.y * 2.0f;
-    this->pos.z = this->pos.z + m_facing.z * 2.0f;
+    this->pos += Vector(m_facing.x * 2.0f, m_facing.y * 2.0f, m_facing.z * 2.0f);
     quat.CreateReorientationQuat(up, m_facing);
     ResetSensorInfo();
 }
