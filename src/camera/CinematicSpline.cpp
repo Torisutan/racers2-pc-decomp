@@ -30,7 +30,7 @@ Vector *cCinematicSpline::GetPoint(float t)
     if (m_flag)
         SetLastCPPosition();
     int section;
-    spline->GetPointAtDistance(m_point, spline->m_length * t, section);
+    spline->GetPointAtDistance(m_point, spline->GetLength() * t, section);
     return &m_point;
 }
 

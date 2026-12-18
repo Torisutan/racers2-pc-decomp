@@ -16795,6 +16795,7 @@
 ["0x0045db00", "pc_size", "\"0xf\""]
 ["0x0045db00", "ps2_addr", "\"\""]
 ["0x0045db10", "evidence", "\"FOUND 2026-08-07 as the spline callee of cCinematicOperator::UpdateShotFixedPath 0x0045ced0 (call at 0x0045cf00 resolving to 0x0045db10, made with ecx = [operator+0x68] and one float argument). NAME PINNED BY ARITY against cCinematicSpline's oracle list: GetPoint(float) takes exactly one float and the call site immediately dereferences the returned pointer as a Vector (mov ecx,[eax]; mov edx,[eax+4]; mov eax,[eax+8]), whereas GetPointAtDistance takes THREE args (Vector&, float, int&), SetLastCPPosition and GetLength take none, and SetSpline takes a cSpline*. Corroborated by POSITION: PS2 order is GetPoint 0x27BA40 < SetLastCPPosition 0x27BAA0 < SetSpline 0x27BBE0 < GetLength 0x27BBF0 < GetPointAtDistance 0x27BC00, and on PC 0x0045db10 likewise precedes the already-rowed GetLength 0x0045dc60.\""]
+["0x0045db10", "match", "\"100.0 BYTE-OK, 2026-12-18\""]
 ["0x0045db10", "name", "\"cCinematicSpline::GetPoint(float)\""]
 ["0x0045db10", "pc_addr", "\"0x0045db10\""]
 ["0x0045db10", "pc_size", "\"0x34\""]

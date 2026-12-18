@@ -68,6 +68,10 @@ struct cSpline : cObject {
     void  GetNormal(Vector &out, int section, float t) const;      // 0x004d1390 (PS2 0x0021aa10) [declared-only]
     void  AddVerticesForCrossSection(int &idx, const Vector &pos, const Vector &dir, const Vector &up) const; // 0x004d1fc0 (PS2 0x0021b770)
     void  AddStartVertices(int &idx) const;       // 0x004d1f70 -- PC-only, name [inferred]
+    // Header inline (no PS2 symbol, so name [inferred]): cCinematicSpline::GetPoint 0x0045db10 reads
+    // m_length through it -- the OG loads m_length first, after the arg pushes, which no direct
+    // member read in any matched golden does.
+    float GetLength() const { return m_length; }
     static short MaterialIndex;                   // 0x0067b798 (LR2.MAP 23190, .sbss size 2)
     static short BitMapNum;                       // 0x0067b7c4 (LR2.MAP 23191, .sbss size 2)
 
