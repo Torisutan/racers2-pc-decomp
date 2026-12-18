@@ -41,16 +41,26 @@ struct sInitActorLinkEvent {
 
 struct sBlk6 { int a[6]; };   // 24-byte struct-copy -> REP MOVSD
 
-struct sBlk3 { int a[3]; };   // 12-byte struct-copy -> three inline mov pairs (NOT rep movsd)
-
 // sInitCinematicEvent — LR2.MAP names cCinematicEvent's init record distinctly from sInitScriptedEvent,
 // and it is genuinely larger (out to +0x48). The first three fields line up with every other event's.
+struct cEventList;
 struct sInitCinematicEvent {
-    int f0, f4, f8, fc, f10, f14, f18, f1c, f20;
-    sBlk3 f24, f30;
-    Vector targetOffset;              // +0x3c  copied into sCinematicShot
-    int f48;
-    // 0x00480440 -- LR2.MAP attests `sInitCinematicEvent::sInitCinematicEvent()` in Scripted Events.cpp,
+    // Typed from the writer (cEventList::KeywordCinematic, PS2 0x2dc3f0: atof into +0x10/+0x1c/+0x48, three-float
+    // vectors into +0x24/+0x30/+0x3c) and the reader (cCinematicEvent's ctor copies each into the matching
+    // sCinematicShot field). Names follow those shot fields [inferred].
+    cEventList *owner;                // +0x00  shared with sInitScriptedEvent
+    float  time;                      // +0x04
+    int    type;                      // +0x08  -> sCinematicShot::type
+    int    zoomType;                  // +0x0c  -> zoomType
+    float  zoomValue;                 // +0x10  -> zoomValue
+    int    object;                    // +0x14  actor slot (< 0xc) or cObject* -> cCinematicEvent::m_objectRef
+    int    target;                    // +0x18  same, -> m_targetRef
+    float  endTime;                   // +0x1c  -> endTime
+    int    mode;                      // +0x20  -> mode
+    Vector objPos;                    // +0x24  -> objPos
+    Vector objDir;                    // +0x30  -> objDir
+    Vector targetOffset;              // +0x3c  -> targetOffset
+    float  f38;                       // +0x48  -> sCinematicShot::f38 (default 16.0f)    // 0x00480440 -- LR2.MAP attests `sInitCinematicEvent::sInitCinematicEvent()` in Scripted Events.cpp,
     // bracketed one-to-one between cSoundEvent::Execute and cCinematicEvent::cCinematicEvent. It leaves
     // f0/f4/f10/f20 UNTOUCHED, which is why they are not assigned in the body. Size-neutral (no virtuals);
     // nothing in the tree aggregate-initialises this struct -- it is only ever taken by reference -- so

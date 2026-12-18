@@ -4533,6 +4533,8 @@
 [4706416, "src/parser/ScriptParsing.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T21:09:28", null]
 [4706480, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/parser/ScriptParsing.cpp:171 int count = *(int *)((char *)this + 0x9b8);"]
 [4706480, "src/parser/ScriptParsing.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T13:12:57", null]
+[4707360, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T09:04:39", "KeywordCinematic from PS2 0x2dc3f0; sInitCinematicEvent retyped (float/Vector fields, names from sCinematicShot [inferred]); code slice 0x1ec (jump table follows)"]
+[4707360, null, "sp5", null, null, 100.0, 100.0, "REQUEUE", null, "2026-12-18T09:10:50", "CODE byte-identical over [0x47d420,+0x1ec) (149 insns); row pc_size 0x22a includes the trailing 62-byte jump table (0x47d60c..0x47d649), so full-size bless fails on table data and a 0x1ec golden is TARGET-SHORT. Needs owner call on pc_size / table pinning."]
 [4707920, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-17T23:10:44", "PS2 0x2dca20 keywords as a switch (PC case layout = reverse of PS2 if-chain); named float locals for the matrix column copy"]
 [4708576, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-17T23:20:35", "PS2 0x2dcf70 shape; sInitSoundEffect as cWeaponPickups sibling; sound record +0x98 owner/+0x9c hasOwner typed"]
 [4709216, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/parser/ScriptParsing.cpp:226 int count = *(int *)((char *)this + 0x5b4);"]

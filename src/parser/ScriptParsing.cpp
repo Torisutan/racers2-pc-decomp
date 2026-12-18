@@ -44,7 +44,8 @@ extern "C" int strcmp(const char *, const char *);
 // don't dereference `this` (they operate on the file-scope parser state + keyword tables), but they
 // ARE members, so the calls thread `this` through ecx exactly as the OG does.
 #include "EventList.h"   // cEventList god-object spine (this TU owns the parser/Keyword methods + layout)
-#include "ScriptedEvents.h"   // cScriptedEvent (m_type +4, m_time +8): the objects in cEventList::events[]
+#include "ScriptedEvents.h"   // sInitCinematicEvent
+#include "PoolConstants.h"   // gRepeatWidthThreshold (0x0052fb5c = 0.0001f)   // cScriptedEvent (m_type +4, m_time +8): the objects in cEventList::events[]
 
 // [inferred] cEventList::ScriptTokenNotEnd  (OG FUN_0047cee0, 0x0047cee0, 0x6c bytes; inlined on PS2 — no name)
 // Read the next token; return true while it is NOT the "$end" block terminator (the OG literal at
@@ -296,6 +297,74 @@ void cEventList::KeywordSpinner()
     __NewEvent(new sScriptEventSpinner(&init));
 }
 
+// |x| as the OG spells it: clear bit 31 of the float's own stack slot (`fabs()` would emit the x87 fabs).
+static inline float ScriptAbs(float v)
+{
+    int bits = *(int *)&v & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// Cinematic event object (0x7c bytes; ctor cCinematicEvent::cCinematicEvent(sInitCinematicEvent&) 0x00480480).
+struct sScriptEventCinematic { char data[0x7c]; sScriptEventCinematic(sInitCinematicEvent *); };
+
+// cEventList::KeywordCinematic  (OG FUN_0047d420, 0x0047d420, 0x22a bytes; PS2 0x2dc3f0; $cinematic, Build case 0x05).
+// Fill a cinematic init record from sub-keywords until $end; a zero direction defaults to the position.
+void cEventList::KeywordCinematic()
+{
+    sInitCinematicEvent init;
+    init.time = cEventList::m_TimeStamp;
+    init.owner = this;
+    while (ScriptTokenNotEnd()) {
+        switch (ValueForKey(1)) {
+        case 0x06: {
+            init.type = GetValue(3);
+            int object = (int)ScriptReadName(0);
+            if (object == 0)
+                object = GetActor();
+            init.object = object;
+            if (init.type != 4) {
+                int target = (int)ScriptReadName(0);
+                if (target == 0)
+                    target = GetActor();
+                init.target = target;
+            }
+            break;
+        }
+        case 0x07:
+            init.zoomType = GetValue(2);
+            if (init.zoomType == 6 || init.zoomType == 8)
+                init.zoomValue = (float)GetFloat();
+            break;
+        case 0x08:
+            init.endTime = (float)GetFloat();
+            break;
+        case 0x23:
+            init.f38 = (float)GetFloat();
+            break;
+        case 0x0b:
+            init.mode = 9;
+            GetVector(&init.objPos.x);
+            break;
+        case 0x0c:
+            GetVector(&init.objDir.x);
+            break;
+        case 0x0d:
+            GetVector(&init.targetOffset.x);
+            break;
+        default:
+            UnknownKeyword();
+            break;
+        }
+    }
+    int zero = 0;
+    if (ScriptAbs(0.0f - init.objDir.x) <= gRepeatWidthThreshold &&
+        ScriptAbs(0.0f - init.objDir.y) <= gRepeatWidthThreshold &&
+        ScriptAbs(0.0f - init.objDir.z) <= gRepeatWidthThreshold)
+        zero = 1;
+    if (zero)
+        init.objDir = init.objPos;
+    __NewEvent(new sScriptEventCinematic(&init));
+}
 // Mobile event objects built by $mobile (ctors in Scripted Events.cpp). PS2 init-record names
 // sInitMobilePositionEvent / sInitMobileMotionEvent / sInitMobileFadeEvent (from the ctor manglings).
 struct sInitMobilePositionEvent { cEventList *owner; float time; cObject *mobile; cObject *source; };

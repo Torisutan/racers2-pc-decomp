@@ -314,18 +314,18 @@ void operator delete(void *p);   // 0x004a41b0
 // on its own once the assignments are written in ascending field order.
 sInitCinematicEvent::sInitCinematicEvent()
 {
-    f8  = 0;
-    fc  = 1;
-    f14 = 0;
-    f18 = 0;
-    f1c = 0;
+    type     = 0;
+    zoomType = 1;
+    object   = 0;
+    target   = 0;
+    endTime  = 0.0f;
     // Zero the three vectors one component at a time.
-    f24.a[0] = 0; f24.a[1] = 0; f24.a[2] = 0;
-    f30.a[0] = 0; f30.a[1] = 0; f30.a[2] = 0;
+    objPos.x = 0.0f; objPos.y = 0.0f; objPos.z = 0.0f;
+    objDir.x = 0.0f; objDir.y = 0.0f; objDir.z = 0.0f;
     targetOffset.x = 0.0f; targetOffset.y = 0.0f; targetOffset.z = 0.0f;
     // 0x41800000 = 16.0f. Declared int in the header, but the stored bit pattern is a float constant, and
     // a compile-time float store emits `mov dword ptr [eax+0x48],41800000h` -- not an FPU store.
-    *(float *)&f48 = 16.0f;
+    f38 = 16.0f;
 }
 
 // cCinematicEvent::cCinematicEvent(sInitCinematicEvent&)  (OG 0x00480480, 0xb8 bytes; PS2 0x002d8680, 476B)
@@ -339,18 +339,18 @@ sInitCinematicEvent::sInitCinematicEvent()
 cCinematicEvent::cCinematicEvent(sInitCinematicEvent &init)
     : cScriptedEvent(0x1, *(sInitScriptedEvent *)&init),   // f0/f4 share sInitScriptedEvent's layout
       m_shot(cCinematicOperator::m_ClearShot),
-      m_objectRef((cObject *)init.f14), m_targetRef((cObject *)init.f18),
+      m_objectRef((cObject *)init.object), m_targetRef((cObject *)init.target),
       m_ownsCameraSpline(0), m_ownsTarget(0)
 {
-    m_shot.type = init.f8;
-    m_shot.zoomType = init.fc;
-    *(int *)&m_shot.zoomValue = init.f10;
-    *(int *)&m_shot.endTime = init.f1c;
-    *(sBlk3 *)&m_shot.objPos = init.f24;
-    *(sBlk3 *)&m_shot.objDir = init.f30;
+    m_shot.type = init.type;
+    m_shot.zoomType = init.zoomType;
+    m_shot.zoomValue = init.zoomValue;
+    m_shot.endTime = init.endTime;
+    m_shot.objPos = init.objPos;
+    m_shot.objDir = init.objDir;
     m_shot.targetOffset = init.targetOffset;
-    m_shot.mode = init.f20;
-    *(int *)&m_shot.f38 = init.f48;
+    m_shot.mode = init.mode;
+    m_shot.f38 = init.f38;
 }
 
 // cAtomPhysics (the 0x5c-byte body MakePhysics allocates and constructs INLINE) is a SPINE type — its full

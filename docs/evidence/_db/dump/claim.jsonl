@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:ScriptedEvents.h", "looper", null, "2026-12-18T09:02:30", "2026-12-18T11:32:30"]
+["src/events2/ScriptedEvents.cpp", "looper", null, "2026-12-18T09:02:33", "2026-12-18T11:32:33"]
