@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-18 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **30.1 %** of game code bytes `#########.....................`  
+Byte-identical: **30.2 %** of game code bytes `#########.....................`  
 Byte-identical: **63.3 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,566 (63.3 %) | 318,328 (30.1 %) |
+| Byte-identical with the original | 4,567 (63.3 %) | 319,058 (30.2 %) |
 | Reimplemented, accepted near-match | 96 | 23,958 |
-| Written, not yet byte-identical | 574 | 297,318 |
+| Written, not yet byte-identical | 573 | 296,588 |
 | Not yet written | 1,979 | 417,022 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -46,7 +46,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/actorfactory/ActorFactory.cpp` | 18/18 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 20/20 | 100.0 % |
-| `src/ai/CarAI.cpp` | 36/55 | 15.6 % |
+| `src/ai/CarAI.cpp` | 37/55 | 20.5 % |
 | `src/ai/MechAI.cpp` | 20/21 | 85.2 % |
 | `src/anim/AnimMaster.cpp` | 25/27 | 94.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |

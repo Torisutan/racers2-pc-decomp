@@ -1257,6 +1257,122 @@ void cCarAIObject::Following(float dt)
     m_control.m_buttons[1] &= ~4;
 }
 
+// The percept classes ExaminePerception tries, in order. LR2.MAP: PerceptPriority (object,local) .rodata,
+// 0x18 bytes, Car AI.cpp.
+static const int PerceptPriority[6] = { 2, 5, 3, 4, 6, 0 };   // 0x005320b8
+
+// cCarAIObject::ExaminePerception()  (OG 0x004577b0, 0x2da; PS2 ExaminePerception__12cCarAIObjectFv 0x0027e7c0)
+// -- the Mech/Berg body with the racer's six percept classes: when the driven mobile is a racer (type 3),
+// bubble-sort the perceived targets by descending cosAngle, then walk them once per PerceptPriority class and
+// hand the first one that takes to its interaction (pickups, checkpoints, other cars, obstacles -- class 4
+// only when a draw falls under the racer's m_f250, class 6 only in state 9 and never "taking"). If none takes
+// the tracked percept is restored; if a new one took and it is a racer, it may become the new m_m328.
+void cCarAIObject::ExaminePerception()
+{
+    if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && m_numTargets != 0) {
+        if (m_numTargets > 1) {
+            m_heldWeapon = 0;
+            int swapped;
+            do {
+                swapped = 0;
+                for (int i = 0; i < m_numTargets - 1; i++) {
+                    if (m_targets[i].m_cosAngle < m_targets[i + 1].m_cosAngle) {
+                        sAITargetSlot tmp = m_targets[i + 1];
+                        swapped = 1;
+                        m_targets[i + 1] = m_targets[i];
+                        m_targets[i] = tmp;
+                    }
+                }
+            } while (swapped);
+        }
+        cAtomPhysics *saved = m_tracked;
+        int found = -1;
+        int done;
+        int p = 0;
+        do {
+            done = 0;
+            int i = 0;
+            while (i < m_numTargets) {
+                unsigned int objControl = m_targets[i].c->m_owner->m_objControl;
+                m_tracked = m_targets[i].c;
+                char type = (char)(objControl >> 13);
+                if (type == PerceptPriority[p]) {
+                    switch (type) {
+                    case 4: {
+                        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+                        float r;
+                        if (random->m_randomEnabled == 0) {
+                            r = 0.0f;
+                        } else {
+                            cRandqfloat *stream = &random->a0;
+                            stream->m_state = stream->m_mult * stream->m_state + stream->m_inc;
+                            union { unsigned int u; float f; } bits;
+                            bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
+                            r = bits.f - 1.0f;
+                        }
+                        if (r < m_f250 && m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                            done = DoObstacleAvoid();
+                        break;
+                    }
+                    case 0:
+                        if (m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                            done = DoObstacleAvoid();
+                        break;
+                    case 3:
+                        if (m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                            done = DoCarInteraction();
+                        break;
+                    case 5:
+                        if (m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                            done = DoCheckpointInteraction();
+                        break;
+                    case 2:
+                        if (m_targets[i].m_cosAngle > PickupMaxDotP)
+                            done = DoPowerupCollect();
+                        break;
+                    case 6:
+                        if (m_state == 9 && m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                            DoObstacleAvoid();
+                    default:
+                        done = 0;
+                        break;
+                    }
+                }
+                if (done) {
+                    found = i;
+                    i = m_numTargets;
+                } else {
+                    i++;
+                }
+            }
+            if (done)
+                p = 6;
+            else
+                p++;
+        } while (p < 6);
+        if (!done) {
+            m_tracked = saved;
+        } else if (m_tracked != saved) {
+            m_m328 = 0;
+            if ((unsigned char)(m_targets[found].c->m_owner->m_objControl >> 13) == 3) {
+                cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+                float r;
+                if (random->m_randomEnabled == 0) {
+                    r = 0.0f;
+                } else {
+                    cRandqfloat *stream = &random->a0;
+                    stream->m_state = stream->m_state * stream->m_mult + stream->m_inc;
+                    union { unsigned int u; float f; } bits;
+                    bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
+                    r = bits.f - 1.0f;
+                }
+                if (r < m_f250)
+                    m_m328 = (cGeneralMobile *)m_tracked->m_owner;
+            }
+        }
+    }
+}
+
 // cCarAIObject::UpdateObject(float)  (OG 0x004560f0, 0x8e2 bytes; PS2 UpdateObject__12cCarAIObjectFf
 // 0x0027cac0 0xB40, MAP:16245) -- cCarAIObject vtable 0x00532180 SLOT 6 (0x00532198).
 //
