@@ -6795,6 +6795,7 @@
 [5027120, "src/terrain/TerrainGeneric.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-16T20:27:31", "needs globals 0x00530478 and 0x005367fc declared with // 0xADDR in the owning header (PoolConstants.h area), outside the write-set"]
 [5027120, null, null, null, null, null, null, "REQUEUE", "lead", "2026-12-16T23:22:49", "lead pass 16.12: 8.0f = g_8_530478, 68.0f = g_68_5367fc (PoolConstants.h)"]
 [5027120, "src/terrain/TerrainGeneric.cpp", null, null, null, null, null, "UNTRIED", "task.py", "2026-12-17T20:00:40", ""]
+[5027120, "src/terrain/TerrainGeneric.cpp", "sp5", null, null, 65.2, 58.8, "REQUEUE", "match_function_2", "2026-12-18T12:30:01", null]
 [5027456, "src/terrain/TerrainGeneric.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/terrain/TerrainGeneric.cpp:186 cTerrain2::GetHeightMapGrid", "2026-11-27T09:05:49", null]
 [5027456, "src/terrain/TerrainGeneric.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:46:18", null]
 [5027536, "src/terrain/TerrainGeneric.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T14:36:09", null]

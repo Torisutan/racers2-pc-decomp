@@ -110,7 +110,8 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_numGrids;                    // +0x1c4 grid-info element count (SetupMipDists)
     int            m_gridSpanX, m_gridSpanZ;        // +0x1c8/+0x1cc sample extents [inferred]
     struct sGridInfo *m_grids;                    // +0x1d0 grid-info array (stride 0x120; ShutDownObject deletes it)
-    char           _unk1d4[0x1ec - 0x1d4];
+    char           _unk1d4[0x1dc - 0x1d4];
+    float          m_mipDists[4];                 // +0x1dc squared mip switch distances, each level 2x the last (SetupDynamicMipDists) [inferred name]
     float          m_mipNegHalfDiag;              // +0x1ec -(m_mipMaxDiag / 2)  (SetupMipDists)
     float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
     float          m_mipMaxFlat;                  // +0x1f4 largest XZ grid diagonal (SetupMipDists)

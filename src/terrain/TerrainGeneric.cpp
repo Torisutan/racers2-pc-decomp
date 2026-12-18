@@ -614,6 +614,30 @@ void cTerrain2::SetupMipDists()
     SetupDynamicMipDists();
 }
 
+// cTerrain2::SetupDynamicMipDists()  (OG 0x004cb530, 0xf3; PS2 0x30a740, inlined there into SetupMipDists).
+// The base mip distance is the larger of the projected horizontal grid scale (at the detail level's field of
+// view) and 1.1 x half the largest grid diagonal; each further level doubles it, and all four are squared.
+void cTerrain2::SetupDynamicMipDists()
+{
+    float scale = (m_scale.z < m_scale.x) ? m_scale.x : m_scale.z;
+    float projected = gpRenderer->GetProjectedSize(scale, 1.0f);
+    int detail = gpRenderer->m_detailLevel;
+    float fov;
+    if (detail < 8)
+        fov = 68.0f - (float)(8 - detail) * 8.0f;
+    else
+        fov = (float)(detail - 8) * 30.0f + 68.0f;
+    float dist = projected / (2.0f / fov);
+    float base = m_mipMaxDiag * 0.5f * 1.1f;
+    if (base <= dist)
+        base = dist;
+    m_mipDists[0] = base;
+    int i;
+    for (i = 1; i < 4; i++)
+        m_mipDists[i] = m_mipDists[i - 1] * 2.0f;
+    for (i = 0; i < 4; i++)
+        m_mipDists[i] = m_mipDists[i] * m_mipDists[i];
+}
 // cTerrain2::ApplyOffsetHeights (OG 0x004cbb80, PAL 0x0030b150).
 void cTerrain2::ApplyOffsetHeights()
 {
