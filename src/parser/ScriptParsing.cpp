@@ -296,6 +296,58 @@ void cEventList::KeywordSpinner()
     __NewEvent(new sScriptEventSpinner(&init));
 }
 
+// Mobile event objects built by $mobile (ctors in Scripted Events.cpp). PS2 init-record names
+// sInitMobilePositionEvent / sInitMobileMotionEvent / sInitMobileFadeEvent (from the ctor manglings).
+struct sInitMobilePositionEvent { cEventList *owner; float time; cObject *mobile; cObject *source; };
+struct sInitMobileMotionEvent   { cEventList *owner; float time; int linker; cObject *mobile; cObject *spline; int mode; float duration; };
+struct sInitMobileFadeEvent     { cEventList *owner; float time; cObject *mobile; int fade; };
+struct sScriptEventMobilePosition { char data[0x18]; sScriptEventMobilePosition(sInitMobilePositionEvent *); }; // 0x00480dc0
+struct sScriptEventMobileMotion   { char data[0x24]; sScriptEventMobileMotion(sInitMobileMotionEvent *); };     // 0x00480d40
+struct sScriptEventMobileFade     { char data[0x18]; sScriptEventMobileFade(sInitMobileFadeEvent *); };         // 0x00480fd0
+
+// cEventList::KeywordMobile  (OG FUN_0047dee0, 0x0047dee0, 0x13a bytes; PS2 0x2dd940; $mobile, Build case 0x25).
+// Name the mobile, then read sub-keywords until $end: position (0x19), motion (0x1a), fade (0x1e).
+void cEventList::KeywordMobile()
+{
+    cObject *mobile = ScriptReadName(1);
+    while (ScriptTokenNotEnd()) {
+        switch (ValueForKey(1)) {
+        case 0x19: {
+            sInitMobilePositionEvent init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.mobile = mobile;
+            init.source = ScriptReadName(1);
+            __NewEvent(new sScriptEventMobilePosition(&init));
+            break;
+        }
+        case 0x1a: {
+            sInitMobileMotionEvent init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.linker = GetInt();
+            init.mobile = mobile;
+            init.spline = ScriptReadName(1);
+            init.mode = GetInt();
+            init.duration = (float)GetFloat();
+            __NewEvent(new sScriptEventMobileMotion(&init));
+            break;
+        }
+        case 0x1e: {
+            sInitMobileFadeEvent init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.mobile = mobile;
+            init.fade = GetInt();
+            __NewEvent(new sScriptEventMobileFade(&init));
+            break;
+        }
+        default:
+            UnknownKeyword();
+            break;
+        }
+    }
+}
 // cEventList::KeywordRenderSleep  (OG FUN_0047e080, 0x0047e080, 0x5e bytes; $rendersleep, case 0x28).
 void cEventList::KeywordRenderSleep()
 {
