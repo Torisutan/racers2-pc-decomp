@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:WeaponsManager.h", "looper", null, "2026-12-18T08:04:43", "2026-12-18T10:34:43"]
+["src/weapons/WeaponsManager.cpp", "looper", null, "2026-12-18T08:04:40", "2026-12-18T10:34:40"]

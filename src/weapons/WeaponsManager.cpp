@@ -88,6 +88,56 @@ void cWeaponsManager::ShutDownObject()
     m_bandRenderer.Shutdown();
 }
 
+#include "RaceData.h"     // gpRaceData (game mode, racer count)
+#include "LegoRacer.h"    // cLegoRacer m_checkPointInfo / m_racerControl
+#include "CheckPoint.h"   // cCheckPointObjectInfo race position (m_i3c)
+
+// cWeaponsManager::FindProbabilitySpread(sLegoWeaponProbSpread&, cLegoRacer*)  (OG 0x004906f0, PS2 0x002e2040)
+// -- the weapon percentages for a racer: fixed spreads in game modes 3 and 5, otherwise the row for the
+// racer's race position in the table for this racer count; AI racers get kind 1's share moved onto kind 3.
+void cWeaponsManager::FindProbabilitySpread(sLegoWeaponProbSpread &spread, cLegoRacer *racer)
+{
+    for (int i = 0; i < 7; i++)
+        spread.m_percent[i] = 0.0f;
+
+    switch (gpRaceData->m_gameMode) {
+    default: {
+        int row = racer->m_checkPointInfo->m_i3c - 1;
+        for (int j = 0; j < 7; j++) {
+            if (gpRaceData->m_numRacers <= 4)
+                spread.m_percent[j] = gWeaponPercentagesFourRacers[row][j];
+            else if (gpRaceData->m_numRacers <= 6)
+                spread.m_percent[j] = gWeaponPercentagesSixRacers[row][j];
+            else
+                spread.m_percent[j] = gWeaponPercentages[row][j];
+        }
+        if (racer->m_racerControl == 2) {
+            spread.m_percent[3] = spread.m_percent[3] + spread.m_percent[1];
+            spread.m_percent[1] = 0.0f;
+        }
+        break;
+    }
+    case 3:
+        spread.m_percent[0] = 20.0f;
+        spread.m_percent[1] = 0.0f;
+        spread.m_percent[4] = 30.0f;
+        spread.m_percent[5] = 15.0f;
+        spread.m_percent[3] = 25.0f;
+        spread.m_percent[2] = 0.0f;
+        spread.m_percent[6] = 10.0f;
+        break;
+    case 5:
+        spread.m_percent[0] = 0.0f;
+        spread.m_percent[1] = 0.0f;
+        spread.m_percent[4] = 0.0f;
+        spread.m_percent[5] = 0.0f;
+        spread.m_percent[3] = 100.0f;
+        spread.m_percent[2] = 0.0f;
+        spread.m_percent[6] = 0.0f;
+        break;
+    }
+}
+
 
 
 // cWeaponsManager::DeActivateAllWeapons()  (OG 0x004907f0, 0x31 bytes, BARE `ret` at 0x00490820 -- nullary

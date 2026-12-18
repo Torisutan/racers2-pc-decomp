@@ -26,6 +26,18 @@ struct cWeaponsManager;
 
 struct cWeaponPickup;
 
+// sLegoWeaponProbSpread (PS2 mangling R21sLegoWeaponProbSpread): one percentage per weapon kind, 7 kinds
+// (FindProbabilitySpread clears and fills 7 floats; its caller walks them with a wrap at 7). Field [inferred].
+struct sLegoWeaponProbSpread {
+    float m_percent[7];
+};
+
+// The per-race-position weapon percentage tables (PS2 names; rows indexed by position-1, 7 floats each).
+// FindProbabilitySpread picks one by racer count: <5 FourRacers, <7 SixRacers, else the 8-racer table.
+extern float gWeaponPercentages[8][7];             // 0x00533f58
+extern float gWeaponPercentagesSixRacers[6][7];    // 0x00534038
+extern float gWeaponPercentagesFourRacers[4][7];   // 0x005340e0
+
 // The two EMBEDDED renderers (LAYOUT 02.12.2026, WeaponsManager.cpp raw cleanup). Both classes are
 // ORACLE-ATTESTED by their vtables: the cWeaponsManager ctor stores 0x005341b8 (= PS2
 // __vt__25cWeaponPickupBandRenderer, slot 0 0x00490830 = its Initialise) at +0x220 and 0x005341a4
