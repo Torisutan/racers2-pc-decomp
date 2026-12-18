@@ -27,10 +27,10 @@ Byte-identical: **63.1 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,555 (63.1 %) | 314,383 (29.8 %) |
+| Byte-identical with the original | 4,556 (63.1 %) | 314,471 (29.8 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 586 | 302,581 |
-| Not yet written | 1,983 | 417,615 |
+| Not yet written | 1,982 | 417,527 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -231,7 +231,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 1/1 | 100.0 % |
 | `src/render/Renderer.cpp` | 15/27 | 34.1 % |
-| `src/render/Rendering.cpp` | 92/118 | 47.0 % |
+| `src/render/Rendering.cpp` | 93/119 | 47.3 % |
 | `src/render/VertexBuffers.cpp` | 17/20 | 66.8 % |
 | `src/renderobject/RenderObject.cpp` | 12/12 | 100.0 % |
 | `src/reverb/cReverbArea.cpp` | 34/36 | 85.5 % |

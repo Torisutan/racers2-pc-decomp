@@ -2,6 +2,7 @@
 #define LR2_TEXTURE_H
 
 struct IDirect3DTexture8;
+struct IDirect3DBaseTexture8;
 
 // cBaseTexture: seven virtuals shared by ordinary and animated textures.
 // The PC vptr is at +0; the renderer handle and packed flags follow at +4/+6.
@@ -76,8 +77,7 @@ struct cTexture : cBaseTexture {
 //   +0x98  cleared with it by the ctor [role unknown]
 //   +0x9c  flag word; the ctor clears bits 1..3 only
 struct cPS2Texture : cTexture {
-    IDirect3DTexture8 *m_d3dTexture;                   // +0x94
-    int                m_i98;                          // +0x98
+    IDirect3DBaseTexture8 *m_d3dTextures[2];           // +0x94 [inferred] released as a pair by RemoveTexture 0x4da1e0; [1] is the bound one
     unsigned int       m_bit0 : 1;                     // +0x9c bit 0  (not touched by the ctor)
     unsigned int       m_bit1 : 1;                     //        bit 1
     unsigned int       m_bit2 : 1;                     //        bit 2

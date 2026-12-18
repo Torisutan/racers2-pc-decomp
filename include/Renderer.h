@@ -130,7 +130,7 @@ struct cRenderer {
     virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &) = 0;   // slot  54  -> PC 0x004da5e0 [types: PS2 CreateMipMaps__12cPS2RendererFPCcPCcR10cTGABitmap; PC caller cTexture::LoadMIPFile pushes (name, ".MIP", bitmap)]
     virtual int CreateNormalMap(int, int) = 0;   // slot  55  -> PC 0x004db650 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int UploadTexture(int, int, int, int) = 0;   // slot  56  -> PC 0x004d9cb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
-    virtual int RemoveTexture(int) = 0;   // slot  57  -> PC 0x004da1e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void RemoveTexture(int) = 0;   // slot  57  -> PC 0x004da1e0 (LR2.MAP; PC/PS2 both return nothing)
     virtual int AreCubeTexturesAvailable() = 0;   // slot  58  -> PC 0x004aeb30
     virtual int UploadCubeTexture(int, int, int, int) = 0;   // slot  59  -> PC 0x004d9dc0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int SetRenderTarget(int) = 0;   // slot  60  -> PC 0x004dfd80 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]

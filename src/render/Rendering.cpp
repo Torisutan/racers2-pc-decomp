@@ -1240,8 +1240,8 @@ cPS2Texture::cPS2Texture()
     m_bit1 = 0;
     m_bit2 = 0;
     m_bit3 = 0;
-    m_d3dTexture = 0;
-    m_i98 = 0;
+    m_d3dTextures[0] = 0;
+    m_d3dTextures[1] = 0;
 }
 
 // The render/resource-manager singleton pointer @0x00549dfc. NAME IS ORACLE-ATTESTED: LR2.MAP
@@ -2056,4 +2056,22 @@ void cPS2Renderer::RenderShadowVolume(int count)
     SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
     if (field_c7ec8 == 0)
         SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
+}
+
+// cPS2Renderer::RemoveTexture(int)  (0x004da1e0, slot 57; PS2 0x35d950 frees VRAM instead). Release both D3D
+// textures of a resource slot, as cube or plain textures by the slot's m_bit3.
+void cPS2Renderer::RemoveTexture(int texture)
+{
+    if (texture != -1) {
+        cPS2Texture &tex = resourcePool[texture];
+        for (int i = 0; i < 2; i++) {
+            if (tex.m_d3dTextures[i] != 0) {
+                if (tex.m_bit3 == 1)
+                    ((IDirect3DCubeTexture8 *)tex.m_d3dTextures[i])->Release();
+                else
+                    ((IDirect3DTexture8 *)tex.m_d3dTextures[i])->Release();
+                tex.m_d3dTextures[i] = 0;
+            }
+        }
+    }
 }

@@ -137,7 +137,7 @@ struct cPS2Renderer : cRenderer {
     virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &);   // slot  54  -> PC 0x004da5e0
     virtual int CreateNormalMap(int, int);   // slot  55  -> PC 0x004db650
     virtual int UploadTexture(int, int, int, int);   // slot  56  -> PC 0x004d9cb0
-    virtual int RemoveTexture(int);   // slot  57  -> PC 0x004da1e0
+    virtual void RemoveTexture(int);   // slot  57  -> PC 0x004da1e0
     virtual int AreCubeTexturesAvailable();   // slot  58  -> PC 0x004aeb30
     virtual int UploadCubeTexture(int, int, int, int);   // slot  59  -> PC 0x004d9dc0
     virtual int SetRenderTarget(int);   // slot  60  -> PC 0x004dfd80
@@ -316,7 +316,7 @@ struct cPS2Renderer : cRenderer {
     {
         if (samplerDirty[stage] != texture) {
             samplerDirty[stage] = texture;
-            pDevice->SetTexture(stage, (IDirect3DBaseTexture8 *)resourcePool[texture].m_i98);
+            pDevice->SetTexture(stage, resourcePool[texture].m_d3dTextures[1]);
         }
     }
 
