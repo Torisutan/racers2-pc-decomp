@@ -726,6 +726,19 @@ void cPS2Renderer::GetPerformanceStats(sGraphicsPerformance &stats)
     performance.Read(stats);
 }
 
+// cPS2Renderer::GetProjectedSize(float,float)  (0x004ddb30, slot 22; PS2 0x002267c0). Screen size of an
+// object of `size` at `depth`, the depth clamped to the near clip. PS2 scales by |proj| / (h/2); the PC
+// reads the projection's x scale directly and flips its sign in mirrored mode (field_80c == 1).
+float cPS2Renderer::GetProjectedSize(float size, float depth)
+{
+    if (depth < nearClipDistance)
+        depth = nearClipDistance;
+    float scale = projection._11;
+    if (field_80c == 1)
+        scale = -scale;
+    return size * (scale / depth);
+}
+
 // PC-only statistics implementation (0x004dd240); PAL slot76 is a zeroing stub.
 // Names of the report and sampling timestamp are [inferred].
 static sGraphicsPerformance g_graphicsPerformance; // 0x0067bc78
