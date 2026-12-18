@@ -3,9 +3,6 @@
   "include/CullingPlanes.h": {
    "RAWCAST": 4
   },
-  "include/Explosion.h": {
-   "CHARARITH": 1
-  },
   "src/ai/CarAI.cpp": {
    "OFFSET": 2
   },
@@ -35,14 +32,10 @@
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },
-  "src/explosion/ExplosionManager.cpp": {
-   "CHARARITH": 2
-  },
   "src/lightning/Lightning.cpp": {
    "RAWCAST": 12
   },
   "src/memory/Memory.cpp": {
-   "CHARARITH": 1,
    "OFFSET": 1
   },
   "src/menu/Menu.cpp": {
@@ -73,9 +66,6 @@
   },
   "src/timing/Timing.cpp": {
    "ASM": 3
-  },
-  "src/viz/VisualizationObjectsInternal.cpp": {
-   "CHARARITH": 2
   },
   "src/weapons/WeaponBloodhound.cpp": {
    "RAWCAST": 1
