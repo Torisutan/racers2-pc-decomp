@@ -74,7 +74,7 @@ struct cRenderer {
     // For slots 73, 81 and 82, the PC race-light draw and the PAL override signatures establish
     // the pipeline type, the particle setup arguments and the particle reference.
     virtual int Initialise() = 0;   // slot   0  -> PC 0x004ac130
-    virtual int Shutdown() = 0;   // slot   1  -> PC 0x004ad060
+    virtual void Shutdown() = 0;   // slot   1  -> PC 0x004ad060
     virtual int SetLoadingState(int) = 0;   // slot   2  -> PC 0x004dbab0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int BeginRendering() = 0;   // slot   3  -> PC 0x004dd130
     virtual int FinishRendering() = 0;   // slot   4  -> PC 0x004dd230

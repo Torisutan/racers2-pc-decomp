@@ -1452,6 +1452,7 @@ extern void FPUSetLowPrecisionMode();                      // FUN_004e7b10. The 
                                                            //   one -- reused so the address keeps ONE
                                                            //   symbol instead of minting a second.
 extern void FUN_004e7b30();                                // 0x004e7b30 [inferred] its sibling
+extern void FUN_004e7b40();                                // 0x004e7b40 [inferred] restores the saved FPU control word (Shutdown)
 extern void FUN_004b46c0(unsigned int a);                  // 0x004b46c0 [inferred] fed DAT_0067a4ec
 
 int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
@@ -2056,6 +2057,42 @@ void cPS2Renderer::RenderShadowVolume(int count)
     SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
     if (field_c7ec8 == 0)
         SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
+}
+
+// cPS2Renderer::Shutdown()  (0x004ad060, slot 1; PS2 0x227450 is a void stub). Release every live vertex
+// and index buffer, the 16 viewports, the D3D device and factory, restore the FPU and cursor, free the
+// display-settings block.
+void cPS2Renderer::Shutdown()
+{
+    int i;
+    FUN_004ec2c0(0);
+    for (i = 0; i < 5000; i++) {
+        cVertexBuffer *vb = &vertexBuffers[i];
+        if (vertexBuffers[i].m_storage != 0)
+            vb->Delete();
+    }
+    for (i = 0; i < 5000; i++) {
+        cPrimitiveBuffer *ib = &indexBuffers[i];
+        if (indexBuffers[i].m_allocated)
+            ib->Delete();
+    }
+    for (i = 0; i < 16; i++)
+        DeleteViewport(i);
+    if (pDevice != 0) {
+        pDevice->Release();
+        pDevice = 0;
+    }
+    if (pD3D != 0) {
+        pD3D->Release();
+        pD3D = 0;
+    }
+    FUN_004e7b40();
+    if (field_7f4 == 1)
+        ShowCursor(1);
+    if (g_screenSize != 0) {
+        delete g_screenSize;
+        g_screenSize = 0;
+    }
 }
 
 // cPS2Renderer::RemoveTexture(int)  (0x004da1e0, slot 57; PS2 0x35d950 frees VRAM instead). Release both D3D

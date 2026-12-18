@@ -85,7 +85,7 @@ struct sXformSlot { int active; D3DMATRIX matrix; };
 
 struct cPS2Renderer : cRenderer {
     virtual int Initialise();   // slot   0  -> PC 0x004ac130
-    virtual int Shutdown();   // slot   1  -> PC 0x004ad060
+    virtual void Shutdown();   // slot   1  -> PC 0x004ad060 (PC: OG `ret` leaves eax unset)
     virtual int SetLoadingState(int);   // slot   2  -> PC 0x004dbab0
     virtual int BeginRendering();   // slot   3  -> PC 0x004dd130
     virtual int FinishRendering();   // slot   4  -> PC 0x004dd230
@@ -232,7 +232,8 @@ struct cPS2Renderer : cRenderer {
     char              _pad1a2[0x7ec - 0x7cc];     // +0x7cc
     int               field_7ec;                   // +0x7ec  capability query result (slot 97 getter)
     DWord             field_7f0;                   // +0x7f0  caps word; slot 102 tests bit 5 (inverted)
-    char              _pad1a3[0x804 - 0x7f4];     // +0x7f4
+    int               field_7f4;                   // +0x7f4 [inferred] 1 = full-screen device (Initialise 0x004ac663 sets it); Shutdown re-shows the cursor
+    char              _pad1a3[0x804 - 0x7f8];     // +0x7f8
     DWord             displayFormat;               // +0x804  cached adapter display D3DFORMAT
     int               field_808;                   // +0x808  compared < 0x11 (fog-table select) in Flush
     DWord             field_80c;                   // +0x80c  != 0 -> depth-bias mode in Flush; slot 95 setter
@@ -366,6 +367,7 @@ struct cPS2Renderer : cRenderer {
     // (GetScreenResolution 0x004ad5c0, Initialise 0x004ac130) loads ecx = this before the call; the body
     // never reads it.
     unsigned int GetFormatBitDepth(unsigned int fmt);
+    void FUN_004ec2c0(int mode);   // 0x004ec2c0 [inferred] PC-only, no PS2 twin: 1 = Initialise builds a resource, 0 = Shutdown releases it
     DWord GetClampedObjMin();                     // slot 77 (min of pCurObject dims, capped at 0x400)
     int   GetC7eec();                             // slot 86 (int getter @+0xc7eec)
     int   DefaultQuery6Arg(int, int, int, int, int, int);  // slot 87 (stub -> 0, 6 args)
