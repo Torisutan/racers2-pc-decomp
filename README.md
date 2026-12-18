@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-18 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **29.9 %** of game code bytes `#########.....................`  
+Byte-identical: **30.0 %** of game code bytes `#########.....................`  
 Byte-identical: **63.2 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,562 (63.2 %) | 315,588 (29.9 %) |
+| Byte-identical with the original | 4,563 (63.2 %) | 316,809 (30.0 %) |
 | Reimplemented, accepted near-match | 94 | 23,154 |
-| Written, not yet byte-identical | 580 | 300,862 |
+| Written, not yet byte-identical | 579 | 299,641 |
 | Not yet written | 1,979 | 417,022 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -110,7 +110,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
 | `src/control/ControlGeneric.cpp` | 19/28 | 20.4 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 26/29 | 88.9 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 27/29 | 98.8 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 18/19 | 67.8 % |

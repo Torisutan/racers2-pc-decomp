@@ -808,6 +808,7 @@
 [4282976, "src/controllerconfig/ControllerConfig.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:13:29", null]
 [4284560, "src/controllerconfig/ControllerConfig.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:13:29", null]
 [4284720, "src/controllerconfig/ControllerConfig.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:13:32", null]
+[4284944, "src/controllerconfig/ControllerConfig.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T16:00:54", "new body: PS2 0x32a7b0 shape (switch rows, map select, two HighlightOption calls) + PC-only device blocks"]
 [4286208, "src/controllerconfig/ControllerConfig.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-16T20:29:49", "OG slice desync: the cached linear sweep for 0x416700 starts at 0x416701, so task.py check cannot prove it. Needs the OG listing re-disassembled from the exe (outside the write-set). Best attempt is w"]
 [4286208, null, null, null, null, null, null, "REQUEUE", "lead", "2026-12-17T09:38:00", "discovery ControllerConfig: no identity gap; real extent 0x416700..0x41677f (0x80). Desync = SetUpOptions jump table 0x4166d8..0x4166fb + 4 nop pad; use --og-lst / re-slice from the exe (see packet)"]
 [4286208, "src/controllerconfig/ControllerConfig.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T18:08:28", null]

@@ -406,6 +406,167 @@ void cControllerConfig::FindMenuItemBounds()
     boundsMax.y += ControlsBottomGap;
 }
 
+// cControllerConfig::SetUpOptions()  (OG 0x00416210, 0x4c5 bytes; PS2 0x0032a7b0) -- clear every row, then lay
+// the list out top to bottom: the player row (its number appended) with the device select, the PC-only
+// vibration toggle (device 3) or the two pad-pair rows (device 1), the nine action rows (keyboard or joypad
+// table, PS2 shape: switch over the row's text id), the two exits; finally move the highlight onto the first
+// non-empty option. The device select and the two device-specific blocks are PC-only (the PS2 twin has no
+// device choice). Local names [inferred].
+void cControllerConfig::SetUpOptions()
+{
+    int device = m_current.m_device;
+    int i;
+    for (i = 0; i < 15; i++)
+        m_optionTexts[i]->SetText(-1, 0, 0.0f);
+    for (i = 0; i < 11; i++)
+        m_buttonTexts[i]->SetText(-1, 0, 0.0f);
+
+    float optionX = m_position.x - m_optionX;
+    float buttonX = m_position.x + m_buttonX;
+    sPoint pos(optionX, m_position.y);
+    pos.y += ControlsBottomGap;
+    pos.y += ControlsRowHeight;
+
+    unsigned short number[2];
+    number[0] = (unsigned short)(m_i108 + '1');
+    number[1] = 0;
+    cTextString *text = m_optionTexts[0];
+    text->SetText(0xa9, 13, 0.0f);
+    text->CatText(number, 1);
+    text->SetPosition(pos, -1);
+
+    pos.x = buttonX;
+    int texts[3];
+    int values[3];
+    int count = 0;
+    int selected = 0;
+    for (i = 0; i < 3; i++) {
+        switch (i) {
+        case 0:
+            if (m_mapping->m_device == 3 && m_mapping->m_player == 0)
+                break;
+            if (m_current.m_device == 3 && m_current.m_player == 0)
+                selected = count;
+            texts[count] = 0xe4;
+            values[count] = 1;
+            count++;
+            break;
+        case 1:
+            if (m_mapping->m_device == 3 && m_mapping->m_player == 1)
+                break;
+            if (m_current.m_device == 3 && m_current.m_player == 1)
+                selected = count;
+            texts[count] = 0xe4;
+            values[count] = 2;
+            count++;
+            break;
+        case 2:
+            if (m_current.m_device == 1)
+                selected = count;
+            texts[count] = 0xe5;
+            values[count] = -1;
+            count++;
+            break;
+        }
+    }
+    if (m_option0->enabled)
+        m_option0->End();
+    m_option0->Begin(-1, pos, texts, count, selected, values, 1, ControlsTextSize, m_promptWidth, 1);
+    if (m_option1->enabled)
+        m_option1->End();
+
+    if (device == 3) {
+        pos.y += ControlsRowHeight;
+        pos.x = optionX;
+        text = m_optionTexts[1];
+        text->SetText(0x33d, 9, 0.0f);
+        text->SetPosition(pos, -1);
+        pos.x = buttonX;
+        int onOff[2];
+        onOff[0] = 0xe6;
+        onOff[1] = 0xe7;
+        m_option1->Begin(-1, pos, onOff, 2, m_current.m_enabled == 0, 0, 1, ControlsTextSize, m_promptWidth, 1);
+    } else if (device == 1) {
+        for (i = 0; i < 2; i++) {
+            int row, button, id;
+            if (i == 0) {
+                row = 2;
+                button = 0;
+                id = 0xe8;
+            } else {
+                row = 3;
+                button = 1;
+                id = 0xe9;
+            }
+            text = m_optionTexts[row];
+            text->SetText(id, 9, 0.0f);
+            pos.y += ControlsRowHeight;
+            pos.x = optionX;
+            text->SetPosition(pos, -1);
+            unsigned short *name = GetUnicodeStringFromMapping(1, m_current.m_pair[i]);
+            text = m_buttonTexts[button];
+            if (name != 0)
+                text->SetText(name, 9, 0.0f);
+            pos.x = buttonX;
+            text->SetPosition(pos, -1);
+        }
+    }
+
+    sLegoControllerMappings::sMapping *map = device == 1 ? m_current.m_action : m_current.m_altAction;
+    for (i = 0; i < 9; i++) {
+        sLegoControllerMappings::sMapping *mapping = &map[i];
+        int id;
+        switch (i) {
+        case 0: id = 0xea; break;
+        case 1: id = 0xeb; break;
+        case 2: id = 0xec; break;
+        case 3: id = 0xed; break;
+        case 4: id = 0x338; break;
+        case 5: id = 0x33e; break;
+        case 6: id = 0x337; break;
+        case 7: id = 0x1e4; break;
+        case 8: id = 0x1e5; break;
+        default: id = -1; break;
+        }
+        text = m_optionTexts[4 + i];
+        text->SetText(id, 9, 0.0f);
+        pos.y += ControlsRowHeight;
+        pos.x = optionX;
+        text->SetPosition(pos, -1);
+        unsigned short *name = GetUnicodeStringFromMapping(device, *mapping);
+        text = m_buttonTexts[2 + i];
+        if (name != 0)
+            text->SetText(name, 13, 0.0f);
+        pos.x = buttonX;
+        text->SetPosition(pos, -1);
+    }
+
+    text = m_optionTexts[13];
+    text->SetText(0x39c, 9, 0.0f);
+    pos.y += ControlsRowHeight;
+    pos.x = optionX;
+    text->SetPosition(pos, -1);
+    text = m_optionTexts[14];
+    text->SetText(6, 9, 0.0f);
+    pos.y += ControlsRowHeight;
+    pos.x = optionX;
+    text->SetPosition(pos, -1);
+
+    while (m_optionTexts[m_f148]->text[0] == 0) {
+        m_f148++;
+        if (m_f148 >= 15)
+            m_f148 = 0;
+    }
+    for (i = 0; i < 15; i++) {
+        if (m_optionTexts[i]->text[0] != 0) {
+            if (i == m_f148)
+                HighlightOption(i, 1);
+            else
+                HighlightOption(i, 0);
+        }
+    }
+}
+
 // cControllerConfig::GetMaxOptionStringWidth()  (OG 0x00416780, 0x5f bytes; PS2 0x0032ac00) -- every option's text
 // is measured in the last option's string.
 float cControllerConfig::GetMaxOptionStringWidth()
