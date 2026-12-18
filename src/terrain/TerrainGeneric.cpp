@@ -252,6 +252,31 @@ int AddHeightAndOffset(const unsigned short &height, short offset)
     return result;
 }
 
+#include "DebugHandling.h"   // Fatal 0x004ab2a0
+
+// cTerrain2::CalcSurfaceNormal(Vector&,int,int)  (OG 0x004c9260, 0x103; PS2 CalcSurfaceNormal__9cTerrain2FR6Vectorii
+// 0x307b80) -- the surface normal at heightmap sample (x, z) from central differences of the neighbouring heights
+// (an edge sample stands in for its missing neighbour), scaled into world units and normalised. A normal that
+// points down is a fatal data error.
+void cTerrain2::CalcSurfaceNormal(Vector &normal, int x, int z)
+{
+    sHMapPoint *p = &m_heightMap[z * m_dimX + x];
+    int h = p->height;
+    int left = (x == 0) ? h : p[-1].height;
+    int up = (z == 0) ? h : p[-m_dimZ].height;
+    int right = (x == m_dimX - 1) ? h : p[1].height;
+    int down = (z == m_dimZ - 1) ? h : p[m_dimZ].height;
+    // The two tangents across the sample (x and z), crossed z-tangent x x-tangent; the zero terms fold away.
+    Vector tx(m_scale.x + m_scale.x, (float)(right - left) * m_scale.y, 0.0f);
+    Vector tz(0.0f, (float)(down - up) * m_scale.y, m_scale.z + m_scale.z);
+    normal.z = tx.y * tz.x - tx.x * tz.y;
+    normal.x = tx.z * tz.y - tz.z * tx.y;
+    normal.y = tz.z * tx.x - tz.x * tx.z;
+    normal.Normalise();
+    if (normal.y < 0.0f)
+        Fatal("Negative y?");
+}
+
 // cTerrain2::GetGridInfo(int,int)  — OG FUN_004ca850 (34B).
 // Returns &gridInfo[(width*a + b)] with element stride 0x120.
 int cTerrain2::GetGridInfo(int a, int b)
