@@ -27,10 +27,10 @@ Byte-identical: **62.8 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,530 (62.8 %) | 311,015 (29.4 %) |
+| Byte-identical with the original | 4,532 (62.8 %) | 311,058 (29.4 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 584 | 301,826 |
-| Not yet written | 2,010 | 421,738 |
+| Written, not yet byte-identical | 583 | 301,783 |
+| Not yet written | 2,009 | 421,738 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -220,7 +220,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/physics/RigidPhysics.cpp` | 43/49 | 48.2 % |
 | `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
-| `src/platform/PlatformSpecificAccelerator.cpp` | 1/2 | 54.3 % |
+| `src/platform/PlatformSpecificAccelerator.cpp` | 3/3 | 100.0 % |
 | `src/platform/WindowUtil.cpp` | 10/11 | 81.6 % |
 | `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |

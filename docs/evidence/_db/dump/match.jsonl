@@ -7242,6 +7242,8 @@
 [5201248, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T07:07:17", "PS2 0x31aa60: function-local static singleton"]
 [5201312, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T07:07:18", "compiler ??_G of the inline virtual dtor (PS2 __dt__28cPlatformSpecificAcceleratorFv)"]
 [5201312, null, "sp5", null, null, 100.0, 100.0, "REQUEUE", null, "2026-12-18T07:12:34", "??_G body byte-identical over its real 0x20 bytes, but the row's pc_size 0x2b also spans the static's atexit dtor thunk 0x4f5dc0 (mov [0x6e4e88],vt_base; ret -- a separate compiler function, referenced by GetPlatformSpecificAccelerator's push 0x4f5dc0). Needs a row split (owner/tool decision)."]
+[5201312, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T07:25:36", "compiler ??_G of the inline virtual dtor; row split to its real 0x20 (owner-approved)"]
+[5201344, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T07:25:36", "compiler atexit dtor (_$E2) of the function-local static in GetPlatformSpecificAccelerator"]
 [5202128, "src/skeleton/Bone.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:16:44", null]
 [5202128, "src/skeleton/Bone.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:05:28", null]
 [5202144, "src/skeleton/Bone.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:16:44", null]

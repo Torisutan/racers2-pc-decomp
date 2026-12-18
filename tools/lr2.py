@@ -21,6 +21,7 @@ WRITE (agents)
                                  (all but build/status are SHARED across collaborators: tools/coord.py)
   release <target> --agent A
   ledger-set <addr> [--state S --src P --backend B --flags F --golden G --ps2-name N --match TEXT]  (DONE needs BYTE-OK)
+  row-split <addr> --at A --name N --evidence E   split a row whose span swallows a separate function (retail-checked)
   cpp-status <Name.cpp> open|complete|platform|vendored|inlined --note "..."
   sib-add --pc 0x.. [--ps2 0x..] --method M --evidence "..." --agent A   (enters as 'candidate')
   sib-verify <id> confirmed|refuted --agent A [--evidence "..."]        (verifier != finder)
@@ -430,6 +431,47 @@ def cmd_ledger_set(a):
           f'run: python tools/lr2db.py sync')
 
 
+def cmd_row_split(a):
+    """Split one ledger row at --at into a head (same key, shortened) and a NEW tail row. Owner-approved
+    18.12.2026 (row 0x004f5da0 swallowed the separate atexit thunk 0x004f5dc0). Guards, all on the retail
+    image (check_staged_sizes.Oracle): the head must end on a real terminator at --at, the tail on one at the
+    old end; --at must lie strictly inside the row; no row may already start at --at; a DONE head is refused
+    (its golden pins the old window)."""
+    import check_staged_sizes as CSS
+    pc, at = addr(a.addr), addr(a.at)
+    con = rw()
+    rows = con.execute('SELECT key, size, state, owner, field_order FROM fn WHERE pc=?', (pc,)).fetchall()
+    if len(rows) != 1:
+        raise SystemExit(f'{len(rows)} ledger rows at {h(pc)} (need exactly 1)')
+    key, size, state, owner, order = rows[0]
+    end = pc + (size or 0)
+    if not (pc < at < end):
+        raise SystemExit(f'REFUSED: {h(at)} is not strictly inside [{h(pc)}, {h(end)})')
+    if state == 'DONE':
+        raise SystemExit('REFUSED: the head row is DONE; its golden pins the old window')
+    if con.execute('SELECT 1 FROM fn WHERE pc=?', (at,)).fetchone():
+        raise SystemExit(f'REFUSED: a row already starts at {h(at)}')
+    oc = CSS.Oracle()
+    for e in (at, end):
+        code, spec, note = oc.terminator(e)
+        if code in ('noterm', 'uncl'):
+            raise SystemExit(f'REFUSED: no instruction terminator ends at {h(e)} ({note})')
+    head, tail = at - pc, end - at
+    tkey = f'0x{at:08x}'
+    nord = con.execute('SELECT COALESCE(MAX(ord), 0) + 1 FROM fn').fetchone()[0]
+    torder = ['pc_addr', 'pc_size', 'ps2_name', 'ps2_addr', 'owner', 'state', 'notes']
+    with con:
+        con.execute('UPDATE fn SET size=? WHERE key=?', (head, key))
+        con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (key, 'pc_size', json.dumps(f'0x{head:x}')))
+        con.execute('INSERT INTO fn(key, ord, pc, ps2, size, state, ps2_name, owner, src, backend, flags, golden, field_order) '
+                    'VALUES(?,?,?,NULL,?,?,?,?,NULL,NULL,NULL,NULL,?)',
+                    (tkey, nord, at, tail, 'IDENTIFIED', a.name, owner, json.dumps(torder)))
+        for f, v in (('pc_addr', tkey), ('pc_size', f'0x{tail:x}'), ('ps2_addr', ''), ('notes', a.evidence)):
+            con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (tkey, f, json.dumps(v, ensure_ascii=False)))
+        con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
+    print(f'SPLIT {h(pc)}: head size 0x{head:x}, new row {tkey} size 0x{tail:x} ({a.name}); run: python tools/lr2db.py sync')
+
+
 def cmd_cpp_status(a):
     con = rw()
     with con:
@@ -480,6 +522,8 @@ def main():
     p.add_argument('--clear-ps2', action='store_true', help='drop a REFUTED PS2 twin (ps2_addr -> "", legacy sibling refuted); journal the evidence')
     p.add_argument('--field', action='append', help='other row field, e.g. --field obj_label=?GetPmin@scTerrain@@QBEPAUVector@@XZ')
     p.set_defaults(f=cmd_ledger_set)
+    p = sp.add_parser('row-split'); p.add_argument('addr'); p.add_argument('--at', required=True)
+    p.add_argument('--name', required=True); p.add_argument('--evidence', required=True); p.set_defaults(f=cmd_row_split)
     p = sp.add_parser('cpp-status'); p.add_argument('cpp')
     p.add_argument('status', choices=['open', 'complete', 'platform', 'vendored', 'inlined'])
     p.add_argument('--note', required=True); p.set_defaults(f=cmd_cpp_status)
