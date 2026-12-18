@@ -12,6 +12,8 @@
 #include "LegoRacer.h"
 #include "LegoWeapon.h" // cLegoWeapon::m_kind (DoRageUsage)
 #include "RaceData.h"
+#include "Minifigs.h"    // cLegoSkeleton::m_minifig -> cLegoMiniFig::racer (PinkMe)
+#include "Camera.h"      // cCamera::m_velSuppress (PinkMe)
 #include <math.h>
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
@@ -1383,6 +1385,79 @@ int cCarAIObject::DoCarInteraction()
         m_desiredPathOffset = 0.0f;
     }
     return ret;
+}
+
+// cCarAIObject::PinkMe()  (OG 0x004586b0, 0x3b6; PS2 PinkMe__12cCarAIObjectFv 0x0027fc90; slot 24) -- put the car
+// back on the track. In game mode 4 (unless a teleport is latched) at the racer's own recorded pose when there
+// is one, else (clearing the latch) at the spawn pose. A target inside the car's own radius is pushed out to
+// it; a target inside a kill sphere falls back to the path-offset start; without a racer pose it is raised
+// 2.0 unless that puts it in a kill sphere. A racer car is placed through its racer and repaired, anything
+// else directly; then re-localise on the racing line, stop, and tell the chase camera to skip two frames.
+void cCarAIObject::PinkMe()
+{
+    Vector pos;
+    Quaternion ori;
+    if (gTheGameManager.m_gameMode == 4 && m_snapped == 0) {
+        if (m_i218 != 0) {
+            pos = m_racerPosition;
+            ori = m_racerOrientation;
+        } else {
+            pos = m_spawnPos;
+            ori = m_spawnOri;
+        }
+    } else {
+        pos = m_spawnPos;
+        ori = m_spawnOri;
+        m_snapped = 0;
+    }
+    float radius = m_mobile->m_occlRadius;
+    Vector d = pos;
+    d -= *m_mobile->GetPosition();
+    float lenSq = d.Dot(d);
+    if (radius < 100.0f && lenSq < radius * radius) {
+        d = pos;
+        d -= *m_mobile->GetPosition();
+        d.Normalise();
+        d *= radius;
+        pos += d;
+    }
+    cKillSphereSupervisor *kill = gTheGameManager.m_killSphereSupervisor;
+    if (kill != 0 && kill->TestPosition(pos))
+        pos = m_pathOffsetStart;
+    if (m_i218 == 0) {
+        pos.y += 2.0f;
+        if (kill != 0 && kill->TestPosition(pos))
+            pos.y -= 2.0f;
+    }
+    cLegoRacer *racer;
+    if ((unsigned char)(m_mobile->m_objControl >> 13) != 3) {
+        m_mobile->SetPosition(pos);
+        m_mobile->SetOrientation(ori);
+        m_mobile->ZeroKineticEnergy();
+        racer = ((cLegoSkeleton *)m_mobile)->m_minifig->racer;
+    } else {
+        cLegoCar *car = static_cast<cLegoCar *>(m_mobile);
+        racer = car->racer;
+        racer->SetPosition(pos, 0);
+        racer->SetOrientation(ori, 0);
+        car->SetPosition(pos);
+        car->SetOrientation(ori);
+        car->RequestKillMotion(cAtomPhysics::PhysicsDeltaTime * 4.0f);
+        car->PinkEffectRepair();
+    }
+    if (gTheGameManager.m_gameMode == 4 && m_supervisor->m_i58 > 0 && m_section != 0) {
+        m_prevSection = m_section;
+        m_prevSectionNode = m_sectionNode;
+        m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+    }
+    m_state = 1;
+    m_cutSceneState = 0;
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    cCamera *camera = racer->m_camera;
+    if (camera != 0)
+        camera->m_velSuppress = 2;
 }
 
 // The percept classes ExaminePerception tries, in order. LR2.MAP: PerceptPriority (object,local) .rodata,

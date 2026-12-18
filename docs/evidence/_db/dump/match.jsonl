@@ -3216,6 +3216,7 @@
 [4556096, "src/ai/CarAI.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:26:27", null]
 [4556416, "src/ai/CarAI.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/ai/CarAI.cpp:116 cCarAIObject::IsTrackAIIsCrapAt", "2026-11-27T09:05:49", null]
 [4556416, "src/ai/CarAI.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:26:28", null]
+[4556464, "src/ai/CarAI.cpp", "sp5", null, null, 54.6, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-18T18:33:21", "new body (Mech/Bonus PinkMe shape + kill-sphere fallback, racer/skeleton branch, camera velSuppress); CF 100%, 278/279 insns; residue = stack-slot order of pos/d/ori + ebp push placement (positional cascade)"]
 [4557424, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/CarAI.cpp:496 char *t = (char *)this;"]
 [4557424, "src/ai/CarAI.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T12:33:29", null]
 [4557792, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/CarAI.cpp:372 char *t = (char *)this;"]
