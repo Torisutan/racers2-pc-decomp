@@ -4,6 +4,8 @@
 #include "SecondariesBackground.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
+#include "RaceData.h"   // gpRaceData (GetNextMenuBackGround)
+#include "MenuCtor.h"   // cMenuManager::m_nextMenu (GetNextMenuBackGround)
 
 // cSecondaryBackGroundManager::Initialise()  (OG 0x004267e0, 0x18 bytes; PS2 0x003114e0) — reset the
 // manager's fields: @+0x2c/+0x30/+0x38 = 0, @+0x20/+0x24/+0x28 = -1 (three free handle slots). Body-confirmed.
@@ -81,4 +83,65 @@ cSecondaryBackGroundManager::cSecondaryBackGroundManager()
 {
     for (int i = 0; i < 8; i++)
         m_overlays[i] = 0;
+}
+
+// cSecondaryBackGroundManager::GetNextMenuBackGround()  (OG 0x00426c00, 0x66 bytes; PS2 0x00311bc0) -- which
+// background the next menu (cMenuManager::m_nextMenu) uses: 1 in split screen (unless the next menu is 1) and
+// in story mode, else per menu type; the 0x1b..0x22 menus key off the race game mode. -1 = none.
+int cSecondaryBackGroundManager::GetNextMenuBackGround()
+{
+    int nextMenu = gTheGameManager.m_menuMgr->m_nextMenu;
+    if (gpRaceData->m_mode == 1 && nextMenu != 1)
+        return 1;
+    if (gpRaceData->m_storyActive)
+        return 1;
+    switch (nextMenu) {
+    case 1: return 0;
+    case 2: return 0;
+    case 3: return 1;
+    case 4: return 2;
+    case 5: return 3;
+    case 6: return 3;
+    case 7: return 3;
+    case 8: return 3;
+    case 9: return 3;
+    case 10: return 3;
+    case 0xb: return 3;
+    case 0xc: return 3;
+    case 0xd: return 3;
+    case 0xe: return 3;
+    case 0xf: return 3;
+    case 0x10: return 3;
+    case 0x11: return 3;
+    case 0x12: return 3;
+    case 0x13: return 1;
+    case 0x14: return 1;
+    case 0x15: return 1;
+    case 0x16: return 1;
+    case 0x17: return 1;
+    case 0x18: return 2;
+    case 0x19: return 0;
+    case 0x1a: return 0;
+    case 0x1b:
+    case 0x1c:
+    case 0x1d:
+    case 0x1e:
+    case 0x1f:
+    case 0x20:
+    case 0x21:
+    case 0x22:
+        switch (gpRaceData->m_gameMode) {
+        case 0:  return 0;
+        case 2:  return 0;
+        case 3:  return 3;
+        case 4:  return 3;
+        case 5:  return 2;
+        case -1: return 2;
+        default: return -1;
+        }
+    case 0x2a: return 3;
+    case 0x2b: return 3;
+    case 0x2c: return 3;
+    default: return -1;
+    }
 }

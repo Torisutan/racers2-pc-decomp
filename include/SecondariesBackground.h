@@ -33,6 +33,7 @@ struct cSecondaryBackGroundManager {
     void SetMode(int mode);  // 0x00426bb0  store the mode @+0x2c; mode 0 also clears the background (+0x30=0).
                              //             Body-confirmed vs PS2 SetMode__27cSecondaryBackGroundManagerFi @0x311b10.
     void ClearBackGround();  // 0x00426bd0 (PS2 0x311b50)  free the 8 background overlay slots, reset handles.
+    int  GetNextMenuBackGround();  // 0x00426c00 (PS2 0x311bc0)  background index for the next menu (-1 = none)
     void End();              // 0x00426b60 (PS2 0x311a90)  if active: reverse-free 8 overlays, clear flag, unload textures.
 };
 

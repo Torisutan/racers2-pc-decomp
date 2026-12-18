@@ -1282,6 +1282,7 @@
 [4352944, "src/secondariesbg/SecondariesBackground.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:22:14", null]
 [4352976, "src/secondariesbg/SecondariesBackground.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondariesbg/SecondariesBackground.cpp:43 cSecondaryBackGroundManager::ClearBackGround", "2026-11-27T09:05:49", null]
 [4352976, "src/secondariesbg/SecondariesBackground.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:22:16", null]
+[4353024, null, "sp5", null, null, 89.9, 90.0, "REQUEUE", null, "2026-12-18T06:47:14", "PS2 0x311bc0 switch written with per-case returns (PS2 case order). OG keeps three separate 'mov eax,1; ret' (split-screen, story, switch) and lays merged switch bodies out 1,3,inner,0,2,-1; VC6 folds our switch's return 1 into the early return (-1 insn) and orders 0,3,inner,2,-1. Grouped labels give a byte-index table (83.6); bg-local + breaks 50.0."]
 [4353344, "src/secondaries/Secondaries.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:53:32", null]
 [4353344, "src/secondaries/Secondaries.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:56:31", null]
 [4353344, "src/secondaries/Secondaries.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:32:07", null]
