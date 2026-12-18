@@ -55,9 +55,21 @@ struct cDirectionalObj : cPositionalObj {
 // cFoyerHotSpot — a foyer hotspot trigger (owner TU src/foyer/Hotspots.cpp: position +0x58, squared
 // radius +0x64). Its hotspot type -- the manager's m_hotSpots[] slot -- is @+0x68 (Register/Unregister).
 // Base inferred from the layout (position @+0x58 == cPositionalObj). TODO: PS2 RTTI/vtable confirmation.
+// Base CONFIRMED 18.12.2026: PS2 MakeGameObj__21cRegisterFoyerHotSpotFiPv 0x002964b0 stores __vt__14cPositionalObj
+// then __vt__13cFoyerHotSpot (PC 0x0052f848 / 0x00530fc4). Record field names [inferred].
+struct sInitFoyerHotSpot : sInitPositionalObj {
+    float radius;          // +0x40  squared into m_radiusSq
+    int   type;            // +0x44 -> m_type
+};
 struct cFoyerHotSpot : cPositionalObj {
     float m_radiusSq;      // +0x64
     int   m_type;          // +0x68  slot in cFoyerManager::m_hotSpots[]
+    // No PS2 ctor symbol: inline, expanded into cRegisterFoyerHotSpot::MakeGameObj on both platforms.
+    cFoyerHotSpot(sInitFoyerHotSpot *init)
+        : cPositionalObj(init), m_radiusSq(init->radius * init->radius), m_type(init->type) {}
+    void InitialiseObject();                            // 0x0043c2f0 (body in Hotspots.cpp)
+    void ShutDownObject();                              // 0x0043c310
+    int  CheckObjectActivation(const Vector &p) const;  // 0x0043c330
 };
 
 // cFoyerStartPos — a foyer start-position marker, 0x78. Chain ATTESTED (discovery docs/ai/discovery/Foyer.md):

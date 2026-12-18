@@ -27,10 +27,10 @@ Byte-identical: **62.7 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,523 (62.7 %) | 310,367 (29.4 %) |
+| Byte-identical with the original | 4,524 (62.7 %) | 310,475 (29.4 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 583 | 301,783 |
-| Not yet written | 2,018 | 422,429 |
+| Not yet written | 2,017 | 422,321 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -146,7 +146,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/force/MaterialPoint.cpp` | 7/9 | 51.3 % |
 | `src/foyer/Foyer.cpp` | 36/40 | 74.9 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
-| `src/foyer/Hotspots.cpp` | 4/5 | 40.0 % |
+| `src/foyer/Hotspots.cpp` | 5/6 | 62.9 % |
 | `src/gamecontrol/GameControl.cpp` | 44/49 | 56.7 % |
 | `src/gamedata/CarLockData.cpp` | 37/40 | 87.7 % |
 | `src/gamedata/GameData.cpp` | 2/2 | 100.0 % |

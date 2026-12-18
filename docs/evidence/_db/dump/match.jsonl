@@ -2161,6 +2161,7 @@
 [4440480, "src/award/GoldenBrick.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:49:07", null]
 [4440624, "src/foyer/Hotspots.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:10:35", null]
 [4440640, "src/foyer/Hotspots.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:10:35", null]
+[4440704, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T00:05:19", "PS2 0x2964b0: new cFoyerHotSpot(init) with inline cPositionalObj->cFoyerHotSpot ctor chain (Foyer.h); Hotspots.cpp TU-local views retired"]
 [4440880, null, "base", null, null, 98.6, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 1/37 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
 [4440992, "src/minifigs/CDFMiniFigs.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:52:07", null]
 [4440992, "src/minifigs/CDFMiniFigs.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:30:07", null]
