@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-18 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **29.6 %** of game code bytes `#########.....................`  
-Byte-identical: **62.9 %** of game functions `###################...........`
+Byte-identical: **63.0 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,541 (62.9 %) | 312,986 (29.6 %) |
+| Byte-identical with the original | 4,544 (63.0 %) | 312,998 (29.6 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 586 | 302,581 |
-| Not yet written | 1,997 | 419,012 |
+| Not yet written | 1,994 | 419,000 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -70,7 +70,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickCollision.cpp` | 8/8 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 3/4 | 26.1 % |
-| `src/brick/LegoBricks.cpp` | 16/17 | 76.2 % |
+| `src/brick/LegoBricks.cpp` | 19/20 | 76.4 % |
 | `src/builder/BuilderCommon.cpp` | 67/80 | 51.8 % |
 | `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
 | `src/camera/Camera.cpp` | 35/41 | 44.8 % |
