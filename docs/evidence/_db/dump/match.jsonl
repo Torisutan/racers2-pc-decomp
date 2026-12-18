@@ -3207,6 +3207,7 @@
 [4552304, "src/ai/CarAI.cpp", "sp5", null, null, 0.8, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T22:48:22", null]
 [4552624, "src/ai/CarAI.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T17:24:04", "Mech twin shape + 6-class PerceptPriority (PS2 MAP), 7-case switch, a0 draw"]
 [4553392, "src/ai/CarAI.cpp", "sp5", null, null, 93.8, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-18T17:35:49", "new body from PC listing + PS2 0x27ec40 shape (0.5f + urgency / 2.0f, up-cross side, ternary angle); residue: VC6 factors 0.5+u*0.5, cross/dot operand order, 50-deg constant folded"]
+[4554192, "src/ai/CarAI.cpp", "sp5", null, null, 63.2, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-18T17:45:07", "new body from PC listing (905 vs 909 B, CF 100%); residue: epilogue/return-block layout after DoObstacleAvoid (OG shared mov eax,edi exit), first LCG draw operand order, myDir lenSq load order"]
 [4555104, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/CarAI.cpp:658 char *t = (char *)this;"]
 [4555104, "src/ai/CarAI.cpp", "base", null, null, 99.3, 100.0, "NEAR-OK", "accept_near", "2026-12-06T13:00:31", "NEAR-OK policy 27.11.2026: skel 99.3 regnorm 99.3 cf 100.0 changed 2/149 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4555584, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/ai/CarAI.cpp:782 char *t = (char *)this;"]

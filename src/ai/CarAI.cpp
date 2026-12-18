@@ -1310,6 +1310,81 @@ int cCarAIObject::DoObstacleAvoid()
     }
     return 1;
 }
+// cCarAIObject::DoCarInteraction()  (OG 0x00457dd0, 0x38d; PS2 DoCarInteraction__12cCarAIObjectFv 0x0027f070)
+// -- react to the tracked car, unless already easing between path offsets. A stealthed racer (racer +0x80 set)
+// is ignored. If a collision is predicted within the next second and the dice (m_f240) allow it: closing fast
+// (> 26 within 20, or > 10 within 5) means a full avoid (and remember it via +0x308); closing slowly from
+// close behind (< 10 within 6) means switch lanes -- away from the side we are already on, or at random.
+int cCarAIObject::DoCarInteraction()
+{
+    int ret = 0;
+    float gap = m_desiredPathOffset - m_pathOffset;
+    if (gap > 0.05f || gap < -0.05f)
+        return 0;
+    if ((unsigned char)(m_mobile->m_objControl >> 0xd) == 3 &&
+        ((cLegoCar *)m_tracked->m_owner)->racer->m_i80 == 0)
+        return 0;
+    Vector at = *m_tracked->GetPosition();
+    float radius = m_tracked->m_owner->m_renderObject->m_model->m_radius;
+    float t = ApproxCollisionPredict(at, radius);
+    m_velocity = m_mobile->m_vel;
+    Vector myDir = m_mobile->m_vel;
+    if (myDir.GetLengthSquared() > 0.001f)
+        myDir.Normalise();
+    Vector theirDir = ((cGeneralMobile *)m_tracked->m_owner)->m_vel;
+    float closing = m_speed - (myDir.x * theirDir.x + theirDir.y * myDir.y + theirDir.z * myDir.z);
+    if (!(theirDir.GetLengthSquared() < 0.001f))
+        theirDir.Normalise();
+    if (t < 1.0) {
+        Vector mp = *m_mobile->GetPosition();
+        at -= mp;
+        float dist = at.Normalise();
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        float r;
+        if (random->m_randomEnabled == 0) {
+            r = 0.0f;
+        } else {
+            cRandqfloat *stream = &random->a0;
+            stream->m_state = stream->m_state * stream->m_mult + stream->m_inc;
+            union { unsigned int u; float f; } bits;
+            bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
+            r = bits.f - 1.0f;
+        }
+        if (!(r < m_f240)) {
+            if ((closing > 26.0f && dist < 20.0f) || (closing > 10.0f && dist < 5.0f)) {
+                ret = DoObstacleAvoid();
+                if (ret)
+                    m_heldWeapon = 1;
+            } else if (closing > 0.0f && closing < 10.0f && dist < LaneBlockDistance) {
+                if (m_desiredPathOffset > 0.05f) {
+                    m_desiredPathOffset = g_pt3_532070;
+                } else if (m_desiredPathOffset < -0.05f) {
+                    m_desiredPathOffset = -g_pt3_532070;
+                } else {
+                    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+                    float r;
+                    if (random->m_randomEnabled == 0) {
+                        r = 0.0f;
+                    } else {
+                        cRandqfloat *stream = &random->a0;
+                        stream->m_state = stream->m_mult * stream->m_state + stream->m_inc;
+                        union { unsigned int u; float f; } bits;
+                        bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
+                        r = bits.f - 1.0f;
+                    }
+                    if (r > 0.5f)
+                        m_desiredPathOffset = g_pt3_532070;
+                    else
+                        m_desiredPathOffset = -g_pt3_532070;
+                }
+            }
+        }
+    } else {
+        m_desiredPathOffset = 0.0f;
+    }
+    return ret;
+}
+
 // The percept classes ExaminePerception tries, in order. LR2.MAP: PerceptPriority (object,local) .rodata,
 // 0x18 bytes, Car AI.cpp.
 static const int PerceptPriority[6] = { 2, 5, 3, 4, 6, 0 };   // 0x005320b8
