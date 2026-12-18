@@ -601,8 +601,8 @@ void cExplosionManager::InitiateHotFragments(const Vector &pos, float scale, flo
     cExplosionHotFragments *hf =
         (cExplosionHotFragments *)AddToList(&m_hotFragments);
     if (hf != 0)
-        hf->Init4718d0(pos, scale * 0.15f, cAtomPhysics::PhysicsFPS * speed,
-                       m_texSnowflake, count, colour, life);
+        hf->Initiate(pos, scale * 0.15f, cAtomPhysics::PhysicsFPS * speed,
+                     m_texSnowflake, count, colour, life);
 }
 
 // cExplosionManager::InitiateFireball(const Vector&, float)  (OG 0x00473f80, 0x2e) -- claim a fireball

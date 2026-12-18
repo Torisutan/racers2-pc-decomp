@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Explosion.h", "pctx", null, "2026-12-18T16:34:27", "2026-12-18T19:04:27"]
+["hdr:Random.h", "pctx", null, "2026-12-18T16:36:19", "2026-12-18T19:06:19"]
+["src/explosion/ExplosionEffects.cpp", "pctx", null, "2026-12-18T16:32:54", "2026-12-18T19:02:54"]
+["src/explosion/ExplosionManager.cpp", "pctx", null, "2026-12-18T16:34:31", "2026-12-18T19:04:31"]

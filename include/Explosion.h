@@ -204,7 +204,7 @@ struct cExplosionHotFragments : cExplosionRenderer {
     int   count;           // +0xfa8  live particle count
     // UNATTESTED NAMES, read only by Update (0x004714d0) -- the roles come from that body: +0xfb8 is
     // bumped by 1.0f every tick and compared against +0xfbc, and +0xfc0 accumulates +0xfc4.
-    char  padfac[0xc];     // +0xfac .. +0xfb7
+    Vector m_pos;          // +0xfac  burst centre (Initiate copies it into every fragment) [name inferred]
     float age;             // +0xfb8
     float life;            // +0xfbc
     float fade;            // +0xfc0
@@ -217,10 +217,10 @@ struct cExplosionHotFragments : cExplosionRenderer {
     void Render();         // 0x004715d0, PS2 0x002ec1a0
     void RenderDirectly(void *); // 0x004716e0, PS2 0x002ec270
     void Shutdown();       // 0x004718c0 (ICF), PS2 0x002ec590
-    // 0x004718d0 [declared-only, POSITIONAL name -- unattested]. Arms a freshly claimed slot. Seven
-    // arguments; InitiateHotFragments supplies scale*0.15f and PhysicsFPS*speed for the two float slots.
-    void Init4718d0(const Vector &pos, float scale, float speed, int host, int count,
-                    cBGRA colour, float life);
+    // 0x004718d0, PS2 Initiate__22cExplosionHotFragmentsFRC6VectorffiiG5cBGRAf 0x002ec5a0 (types attested,
+    // parameter names [inferred] from the body). InitiateHotFragments supplies scale*0.15f and PhysicsFPS*speed.
+    void Initiate(const Vector &pos, float speed, float life, int host, int count,
+                  cBGRA colour, float size);
 };
 
 #include "Overlay.h"   // cBGRA -- Initiate takes two BY VALUE (pulled up; the later include is a no-op)

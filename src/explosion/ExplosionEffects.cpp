@@ -860,6 +860,64 @@ void cExplosionHotFragments::Reinitialise()
     count = 0;
 }
 
+// cExplosionHotFragments::Initiate(const Vector&,float,float,int,int,cBGRA,float)  (OG 0x004718d0, 0x2a3;
+// PS2 0x002ec5a0) -- arm the burst: centre, tint (forced opaque), lifetime and shimmer rate, then claim up to
+// `count` particles (fewer below detail level 8, never over the 1000 slots). Each fragment is a `size` quad at
+// the centre flying out along a random direction on the sphere at `speed`, plus a per-axis jitter of a fifth
+// of the speed. Same velocity construction as cExplosionSmokingDebris::Initiate below.
+void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life, int host, int count,
+                                      cBGRA colour, float size)
+{
+    float jitter = speed * 0.2f;
+    m_pos = pos;
+    size = size * 0.25f;
+    this->life = life;
+    m_colour = colour;
+    m_colour.a = 0xff;
+    age = 0;
+    fade = 0;
+    fadeRate = g_pi532d3c * g_four5303a4 * cAtomPhysics::PhysicsDeltaTime;
+    if (gpRenderer->m_detailLevel < 8)
+        count = FloatToInt((1.0f - (8 - gpRenderer->m_detailLevel) * 0.09f) * count);
+    if (count > 1000)
+        count = 1000;
+
+    int i;
+    cParticle **slot = particles;
+    for (i = 0; i < count; i++) {
+        cParticle *p = gParticleManager.GetParticle();
+        *slot = p;
+        if (p == 0)
+            break;
+        cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
+        float oy = cRandomWrapper::GetRandomWrapper()->a1.rand() * jitter;
+        float ox = cRandomWrapper::GetRandomWrapper()->a1.rand() * jitter;
+        float oz = w->a1.rand() * jitter;
+        (*slot)->m_f38 = size;
+        (*slot)->m_f3c = size;
+        (*slot)->m_size = 0.05f;
+        (*slot)->m_pos = m_pos;
+        sOverlayUV corners[2] = { {0.0f, 1.0f}, {1.0f, 0.0f} };
+        sParticleTex uv;
+        uv.handle = host;
+        uv.m_uv[0] = corners[0];
+        uv.m_uv[1] = corners[1];
+        (*slot)->m_tex = uv;
+        (*slot)->m_mode = TRANSPARENCY_ADDITIVE;
+        float azim = (g_pi532d3c + g_pi532d3c) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+        float polar = (g_pi532d3c + g_pi532d3c) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+        float sp = sin(polar);
+        Vector vel(sin(azim) * sp * speed, -(cos(polar) * speed), cos(azim) * sp * speed);
+        vel.x = ox + vel.x;
+        vel.y = oy + vel.y;
+        vel.z = oz + vel.z;
+        (*slot)->m_vel = vel;
+        slot++;
+    }
+    this->count = i;
+    ((cEffectObj *)this)->Update();
+}
+
 // cExplosionSmokingDebris::Reinitialise()  (OG 0x00472120, 0x88 bytes; PS2 0x002ed380) — free and null all 110
 // pooled particles (@+0x8), then restart the debris render object (@+0x1f4): make it visible (flag bit0 @+0x8),
 // re-init it (vtable slot 4), reset its timers (@+0x180/+0x184), mark it dirty (bit22 @+0x8), and re-toggle it on.
