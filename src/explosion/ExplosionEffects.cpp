@@ -509,7 +509,7 @@ void cExplosionBlastRing::Render()
     int material = m_materials[cur];        // fetched ONCE per frame
     float angStep = (g_pi532d3c + g_pi532d3c) * g_24th532d50;
     float outer = m_width + m_radius;
-    float half = g_half52f408 * m_maxRadius;   // OG: fld [ecx+a98] THEN fmul the pool 0.5f
+    float half = m_maxRadius * g_half52f408;   // OG: fld [ecx+a98] THEN fmul the pool 0.5f
     Vector ring[50];
 
     if (m_follow != 0)                   // a follow-target refreshes the centre in place
@@ -520,20 +520,14 @@ void cExplosionBlastRing::Render()
     Vector *p = ring;
     int i = 25;                                     // 25 angles x 2 radii = a CLOSED ring (v25 == v0)
     do {
+        // PS2 0x2ecb20 renders the ring update as Vector += with a literal 0.0 y (pfVar2[1] = pfVar2[1] + 0.0):
+        // the inline operator+= is what keeps the OG's y self-moves (mov esi,[eax-8] / mov [eax-8],esi).
         float sn = sin(angle);
-        *p = *centre; p++;                          // the cursor advances BEFORE the in-place updates,
-        p[-1].y = p[-1].y;                          // so every write below is [cursor-disp] (note (3))
         *p = *centre; p++;
         float cs = cos(angle);
-        float sri = sn * m_radius;
-        float cri = cs * m_radius;     // the two COSINE products are SPILLED ([ebp-10]/[ebp-28])
-        p[-2].x = p[-2].x + sri;                    // while the two SINE products stay on the x87 stack, so
-        p[-2].z = p[-2].z + cri;                    // four frame slots and the drain depend on this shape
-        float sro = sn * outer;
-        float cro = cs * outer;
-        p[-1].y = p[-1].y;
-        p[-1].x = p[-1].x + sro;
-        p[-1].z = p[-1].z + cro;
+        p[-1] += Vector(sn * m_radius, 0.0f, cs * m_radius);
+        *p = *centre; p++;
+        p[-1] += Vector(sn * outer, 0.0f, cs * outer);
         angle = angle + angStep;
         i--;
     } while (i != 0);
@@ -702,14 +696,6 @@ void cExplosionScreenFlash::Init4730e0(cBGRA colour, float a, float fadeStep, co
 
 // --- cExplosionHotFragments small virtuals (particle-array variants of the template) ---
 
-// The motion fields of a hot-fragment particle. TU-LOCAL and POSITIONAL: cParticle is a spine type
-// whose body is modelled as `char _pad[0x60]`, and nothing attests these names -- the roles come
-// only from cExplosionHotFragments::Update's arithmetic (a velocity integrated into a position).
-struct sFragMotion {
-    float vx, vy, vz;   // +0x00 .. +0x08
-    float pad0c;        // +0x0c
-    float px, py, pz;   // +0x10 .. +0x18
-};
 
 // cExplosionHotFragments::RenderDirectly(void*)  (OG 0x004716e0, 0x1d9; PS2 0x002ec270) -- draw every hot
 // fragment in one particle batch. Brightness envelope over the burst: the first quarter of `life` fades a
@@ -808,20 +794,12 @@ int cExplosionHotFragments::Update()
     cParticle **q = particles;
     if (count > 0) {
         do {
-            sFragMotion *m = (sFragMotion *)*q;
+            cParticle *m = *q;
             j++;
             q++;
-            m->px = m->px + m->vx;
-            m->py = m->vy + m->py;
-            m->pz = m->vz + m->pz;
-            sFragMotion *d = (sFragMotion *)q[-1];
-            d->vx = d->vx * 0.99f;
-            d->vy = d->vy * 0.99f;
-            d->vz = d->vz * 0.99f;
-            sFragMotion *g = (sFragMotion *)q[-1];
-            g->vx = g->vx;
-            g->vy = g->vy - 0.0005f;
-            g->vz = g->vz;
+            m->m_pos += m->m_vel;
+            q[-1]->m_vel *= 0.99f;
+            q[-1]->m_vel += Vector(0.0f, -0.0005f, 0.0f);   // PS2: the x/z + 0.0 survive as self-moves
         } while (j < count);
     }
     fade = fadeRate + fade;
