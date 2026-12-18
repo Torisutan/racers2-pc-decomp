@@ -930,6 +930,7 @@
 [4293216, "src/menu_box/MenuBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T18:53:59", null]
 [4295072, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_box/MenuBox.cpp:171 *(int *)((char *)this + 0x64) = -1;"]
 [4295072, "src/menu_box/MenuBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T04:40:54", null]
+[4296656, null, "sp5", null, null, 58.9, 100.0, "REQUEUE", null, "2026-12-18T07:40:04", "PS2 0x319df0 if-chain written; same block layout and tail duplication as the OG, but regalloc differs: OG pushes ESI and reads the +0x218 flag as a byte into DL (keeping next in EAX), ours reads the dword into EAX ('not al'). Score is low only because of that one-push shift."]
 [4298016, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_box/MenuBox.cpp:308 int **item = (int **)((char *)mm + 0x26c);"]
 [4298016, "src/menu_box/MenuBox.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 65.8, 71.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T06:15:20", null]
 [4298448, "src/menu_items/MenuItems.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:32:17", null]

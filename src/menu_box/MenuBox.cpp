@@ -516,3 +516,27 @@ void cMenuBox::Begin(int mode, void *arg)
     GrabOverlays(grab, param);
     SetClipWindow();
 }
+
+// cMenuBox::GetNextMenuType(int&, int&)  (OG 0x00418fd0, 0xb3 bytes; PS2 0x00319df0) -- classify the menu
+// manager's next menu (owner is the cMenuManager for this box mode) into a box style, and hand back its
+// +0x1dc value. Shape from the PS2 twin's if-chain.
+void cMenuBox::GetNextMenuType(int &type, int &arg)
+{
+    cMenuManager *menu = (cMenuManager *)owner;
+    int next = menu->m_nextMenu;
+    if (next >= 1 && next <= 0x22) {
+        if (menu->m_activePlayers & 1)
+            type = 0;
+        else
+            type = 1;
+    } else if ((next >= 0x23 && next <= 0x28) || next == 0x29) {
+        type = 2;
+    } else if (next == 0x2b || next == 0x2d || next == 0x2e || next == 0x2f || next == 0x30) {
+        type = 0;
+    } else if (next == 0x2a) {
+        type = 0;
+    } else {
+        type = -1;
+    }
+    arg = menu->m_unk1dc;
+}
