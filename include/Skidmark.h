@@ -29,6 +29,25 @@ struct sSkidQuad {
     void Close();       // 0x0047a200 (PS2 cWheelTrack::Close) -- clears the record
 };
 
+// cWheelTrack -- one wheel's trail-strip builder (LR2.MAP Skidmark.cpp: __ct__11cWheelTrackFv,
+// CalculateDirections, GenerateStrip). Layout from the ctor (PC 0x00479e80, PS2 0x002fa650 -- 0x50 bytes
+// touched: an int, a 2-Vector array (PS2 array-ctor loop), a cBGRA, three Vectors, three ints). Member
+// names [inferred].
+#include "Maths.h"
+#include "BGRA.h"
+struct cWheelTrack {
+    int    m_numPoints;    // +0x00
+    Vector m_points[2];    // +0x04
+    cBGRA  m_colour;       // +0x1c
+    Vector m_dirA;         // +0x20
+    Vector m_dirB;         // +0x2c
+    Vector m_dirC;         // +0x38
+    int    m_44;           // +0x44
+    int    m_48;           // +0x48
+    int    m_4c;           // +0x4c
+    cWheelTrack();         // 0x00479e80 (PS2 0x002fa650)
+};
+
 #include "EffectRenderer.h"   // cEffectRenderer (converted 08.12.2026 from a flat view)
 struct cEffectSkidmarks : cEffectRenderer {
     // CORRECTED 2026-07-29: +0x04 is the QUAD BUFFER POINTER, not a count — StartSkidmark walks it as

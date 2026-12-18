@@ -27,10 +27,10 @@ Byte-identical: **62.8 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,528 (62.8 %) | 310,798 (29.4 %) |
+| Byte-identical with the original | 4,529 (62.8 %) | 310,964 (29.4 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 583 | 301,783 |
-| Not yet written | 2,013 | 421,998 |
+| Not yet written | 2,012 | 421,832 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -123,7 +123,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 14/19 | 20.6 % |
 | `src/effects/FlareFX.cpp` | 9/11 | 50.7 % |
-| `src/effects/Skidmark.cpp` | 14/16 | 92.4 % |
+| `src/effects/Skidmark.cpp` | 15/17 | 93.5 % |
 | `src/effects/Sparkles.cpp` | 6/7 | 50.1 % |
 | `src/effects/Wind.cpp` | 3/3 | 100.0 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |

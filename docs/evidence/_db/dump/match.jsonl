@@ -4365,6 +4365,7 @@
 [4692800, "src/shootingstars/ShootingStars.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:27:48", null]
 [4692896, "src/effects/Skidmark.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:36:02", null]
 [4692912, "src/effects/Skidmark.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:36:01", null]
+[4693632, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T07:00:16", "PS2 0x2fa650: member-order body assignments with Vector/cBGRA temporaries; cWheelTrack layout from the ctor"]
 [4694704, "src/effects/Skidmark.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:05:33", null]
 [4694736, "src/effects/Skidmark.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:27:41", null]
 [4694832, "src/effects/Skidmark.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/effects/Skidmark.cpp:312 cEffectSkidmarks::Reset", "2026-11-27T09:05:49", null]

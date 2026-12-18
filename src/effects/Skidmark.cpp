@@ -344,3 +344,19 @@ cEffectSkidmarks::cEffectSkidmarks(int trailType, int maxQuads, int growth)
     if (!IsPower2(maxQuads))
         FatalError("MaxQuads in Skidmark should be power of 2.");
 }
+
+// cWheelTrack::cWheelTrack()  (OG 0x00479e80, 0xa6 bytes; PS2 0x002fa650) -- zero every field, in member
+// order (the PS2 runs the empty Vector array ctor first, then the body).
+cWheelTrack::cWheelTrack()
+{
+    m_numPoints = 0;
+    m_points[0] = Vector(0.0f, 0.0f, 0.0f);
+    m_points[1] = Vector(0.0f, 0.0f, 0.0f);
+    m_colour = cBGRA(0, 0, 0, 0);
+    m_dirA = Vector(0.0f, 0.0f, 0.0f);
+    m_dirB = Vector(0.0f, 0.0f, 0.0f);
+    m_dirC = Vector(0.0f, 0.0f, 0.0f);
+    m_44 = 0;
+    m_48 = 0;
+    m_4c = 0;
+}
