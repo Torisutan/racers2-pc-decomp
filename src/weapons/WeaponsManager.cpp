@@ -91,6 +91,44 @@ void cWeaponsManager::ShutDownObject()
 #include "RaceData.h"     // gpRaceData (game mode, racer count)
 #include "LegoRacer.h"    // cLegoRacer m_checkPointInfo / m_racerControl
 #include "CheckPoint.h"   // cCheckPointObjectInfo race position (m_i3c)
+#include "Random.h"       // cRandomWrapper (a0 stream, m_randomEnabled)
+#include "LegoWeapon.h"   // cLegoWeapon m_kind / state / ActivateWeapon
+
+// cWeaponsManager::WeaponBlackBoxAllocator(cLegoRacer*)  (OG 0x004905a0, PS2 0x002e1e40) -- roll 0..100 and
+// walk the racer's percentage spread from the rolled kind on (wrapping at 7), taking the first idle weapon of
+// a kind whose share exceeds what is left of the roll; gives up after 21 steps.
+int cWeaponsManager::WeaponBlackBoxAllocator(cLegoRacer *racer)
+{
+    sLegoWeaponProbSpread spread;
+    FindProbabilitySpread(spread, racer);
+
+    cRandomWrapper *rnd = cRandomWrapper::GetRandomWrapper();
+    float roll = (rnd->m_randomEnabled == 0) ? 0.0f : rnd->a0.GetScaledRand(100.0f);
+
+    int tries = 0;
+    int kind = 0;
+    cLegoWeapon *weapon = 0;
+    while (1) {
+        if (roll < spread.m_percent[kind] && spread.m_percent[kind] != 0.0f) {
+            for (int i = 0; i < m_numWeapons; i++) {
+                cLegoWeapon *w = m_weapons[i];
+                if (w->m_kind == kind + 1 && w->state == 0) {
+                    weapon = w;
+                    break;
+                }
+            }
+        }
+        roll -= spread.m_percent[kind];
+        if (weapon)
+            break;
+        if (++kind >= 7)
+            kind = 0;
+        if (++tries > 20)
+            return 0;
+    }
+    weapon->ActivateWeapon(racer);
+    return 1;
+}
 
 // cWeaponsManager::FindProbabilitySpread(sLegoWeaponProbSpread&, cLegoRacer*)  (OG 0x004906f0, PS2 0x002e2040)
 // -- the weapon percentages for a racer: fixed spreads in game modes 3 and 5, otherwise the row for the
