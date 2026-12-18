@@ -19,6 +19,7 @@
 // All field OFFSETS are exact (each owner's method bodies depend on them). Helper types are
 // FORWARD-DECLARED (only ever used as pointers here).
 #include "RenderEnums.h"
+#include "RGBA.h"          // cRGBA, by value in slot 7 SetBackgroundColour
 #include "RenderCache.h"
 #include "RenderContext.h"   // legacy DrawBatch view of the +0x7c sorted-cache pointer
 
@@ -79,7 +80,7 @@ struct cRenderer {
     virtual int FinishRendering() = 0;   // slot   4  -> PC 0x004dd230
     virtual int SyncDraw();   // slot   5  -> PC 0x004038d0
     virtual int FilterScreen();   // slot   6  -> PC 0x004038d0
-    virtual int SetBackgroundColour(int) = 0;   // slot   7  -> PC 0x004ae5c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void SetBackgroundColour(cRGBA) = 0;   // slot   7  -> PC 0x004ae5c0 (LR2.MAP signature; PS2 0x227460 void stub)
     virtual int EraseBackSurface(int) = 0;   // slot   8  -> PC 0x004dc9b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int DisplayBackSurface() = 0;   // slot   9  -> PC 0x004dfb20
     virtual void SetProjectionMatrix(float, float, float, float, float, int) = 0;  // slot  10  -> PC 0x004de2e0 [naming: PS2 cPS2Renderer override; arg types from the PC body, which sets no return value]
@@ -164,7 +165,7 @@ struct cRenderer {
     virtual int GetPlatformSpecificGeometry(int, int, int) = 0;   // slot  89  -> PC 0x004abdd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
     virtual void SetMapTypeTransform(eMapType, Matrix &, Vector &) = 0;   // slot 90, PC 0x004e18a0; PAL 0x00207260
     virtual int GetNumScreenResolutions() = 0;   // slot  91  -> PC 0x004ad5a0
-    virtual int GetScreenResolution(int, int, int, int, int) = 0;   // slot  92  -> PC 0x004ad5c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (5) is measured]
+    virtual void GetScreenResolution(int, int &, int &, int &, int &) = 0;   // slot  92  -> PC 0x004ad5c0 (LR2.MAP signature; PS2 0x2253c0 void)
     virtual int SetScreenResolution(int, int, int, int) = 0;   // slot  93  -> PC 0x004ad640 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int UseHighResolutionTextures();   // slot  94  -> PC 0x004dc4c0
     virtual int SetMirrored(int);   // slot  95  -> PC 0x004ac0f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]

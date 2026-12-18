@@ -52,6 +52,7 @@
 
 #include "FMemcpy.h"   // fmemcpy -- the OG copies with the jecxz-guarded rep movsd/movsb helper
 #include "FMemset.h"   // fmemset -- the engine's fast fill
+#include "FMemclear.h" // fmemclear -- the zero-fill twin (GetScreenResolution)
 #include <windows.h>
 #include <d3d8.h>
 #include <string.h>
@@ -395,6 +396,41 @@ void cPS2Renderer::SetTexCoordTransformStages(int mode)
     } while (stage < 8);
 }
 
+// cPS2Renderer::SetBackgroundColour(cRGBA)  (OG 0x004ae5c0, slot 7; PS2 0x227460 is a void stub). Build the
+// background material: the colour (bytes / 255) as diffuse, ambient and specular with alpha 1, a white
+// emissive term and a specular power of 5.
+void cPS2Renderer::SetBackgroundColour(cRGBA colour)
+{
+    D3DMATERIAL8 *mat = &backgroundMaterial;
+    memset(mat, 0, sizeof(D3DMATERIAL8));
+    mat->Ambient.r = mat->Diffuse.r = mat->Specular.r = colour.r * (1.0f / 255.0f);
+    mat->Ambient.g = mat->Diffuse.g = mat->Specular.g = colour.g * (1.0f / 255.0f);
+    mat->Ambient.b = mat->Diffuse.b = mat->Specular.b = colour.b * (1.0f / 255.0f);
+    mat->Ambient.a = mat->Diffuse.a = mat->Specular.a = 1.0f;
+    mat->Emissive.r = 1.0f;
+    mat->Emissive.g = 1.0f;
+    mat->Emissive.b = 1.0f;
+    mat->Emissive.a = 1.0f;
+    mat->Power = 5.0f;
+}
+
+// cPS2Renderer::CreateViewport(cRect)  (OG 0x004ae360, vtable slot 44; PS2 0x00226f60) -- claim the first
+// free viewport slot, define it from the rectangle (own slot 45) and return its index; -1 when all 16 are
+// taken (the PS2 build has 4 slots and returns 0).
+unsigned int cPS2Renderer::CreateViewport(cRect r)
+{
+    int i;
+    for (i = 0; i < 16; i++) {
+        if (viewports[i].header == 0)
+            break;
+    }
+    if (i == 16)
+        return (unsigned int)-1;
+    viewports[i].header = 1;
+    SetViewport(i, r);
+    return i;
+}
+
 // cPS2Renderer::SetViewport(unsigned int, cRect)  (OG 0x004ae3d0, vtable slot 45; PS2 0x00227010) --
 // define viewports[idx].vp: zero the whole D3DVIEWPORT8, then set the X/Y/Width/Height rectangle from
 // the args and a fixed depth range (MinZ 0.0, MaxZ 1.0). SetViewport (slot 46) later hands this to the
@@ -733,9 +769,25 @@ void cPS2Renderer::SetViewport(int idx)
     ApplyViewport(&rec->vp);
 }
 
-// FUN_004ad540 -- D3DFORMAT -> bit-depth lookup (dense switch over 0x14..0x1e). Pure leaf, no `this`.
+// cPS2Renderer::GetScreenResolution(int,int&,int&,int&,int&)  (0x004ad5c0, slot 92; PS2 0x002253c0). Report
+// display mode `mode` of the current adapter. PS2 returns its one fixed screen (width, height, depth) and 0
+// for the last; the PC enumerates the adapter's modes and returns the refresh rate there. Names of the
+// out-params [inferred].
+void cPS2Renderer::GetScreenResolution(int mode, int &width, int &height, int &depth, int &refresh)
+{
+    D3DDISPLAYMODE dm;
+    fmemclear(&dm, sizeof(dm));
+    pD3D->EnumAdapterModes(pCurObject->adapter, mode, &dm);
+    width = dm.Width;
+    height = dm.Height;
+    refresh = dm.RefreshRate;
+    depth = GetFormatBitDepth(dm.Format);
+}
+
+// FUN_004ad540 -- D3DFORMAT -> bit-depth lookup (dense switch over 0x14..0x1e). A member (callers pass
+// ecx = this) whose body never reads `this`.
 //   D3DFMT_R8G8B8(0x14)=24; A8R8G8B8/X8R8G8B8(0x15/0x16)=32; the 16-bit formats(0x17-0x1b,0x1e)=16.
-unsigned int __stdcall GetFormatBitDepth(unsigned int fmt)
+unsigned int cPS2Renderer::GetFormatBitDepth(unsigned int fmt)
 {
     unsigned int r = 0;
     switch (fmt) {

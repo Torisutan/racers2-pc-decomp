@@ -89,7 +89,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetLoadingState(int);   // slot   2  -> PC 0x004dbab0
     virtual int BeginRendering();   // slot   3  -> PC 0x004dd130
     virtual int FinishRendering();   // slot   4  -> PC 0x004dd230
-    virtual int SetBackgroundColour(int);   // slot   7  -> PC 0x004ae5c0
+    virtual void SetBackgroundColour(cRGBA);   // slot   7  -> PC 0x004ae5c0
     virtual int EraseBackSurface(int);   // slot   8  -> PC 0x004dc9b0
     virtual int DisplayBackSurface();   // slot   9  -> PC 0x004dfb20
     virtual void SetProjectionMatrix(float scale, float fovX, float fovY, float nearClip, float farClip, int perspective); // slot 10 -> PC 0x004de2e0; PAL 0x225cb0
@@ -172,7 +172,7 @@ struct cPS2Renderer : cRenderer {
     virtual int GetPlatformSpecificGeometry(int, int, int);   // slot  89  -> PC 0x004abdd0
     virtual void SetMapTypeTransform(eMapType, Matrix &, Vector &);   // slot  90  -> PC 0x004e18a0
     virtual int GetNumScreenResolutions();   // slot  91  -> PC 0x004ad5a0
-    virtual int GetScreenResolution(int, int, int, int, int);   // slot  92  -> PC 0x004ad5c0
+    virtual void GetScreenResolution(int, int &, int &, int &, int &);   // slot  92  -> PC 0x004ad5c0
     virtual int SetScreenResolution(int, int, int, int);   // slot  93  -> PC 0x004ad640
 
     // ---- non-virtual PC/DX8 members reached directly on gMDRenderer ----
@@ -266,7 +266,9 @@ struct cPS2Renderer : cRenderer {
         DWord field_24598;                        // +0x24598 D3DRS_AMBIENT
         struct { unsigned char b, g, r, a; } ambientBGRA;
     };
-    char              _pad2b[0x245e8 - 0x2459c];  // +0x2459c
+    char              _pad2b[0x245a0 - 0x2459c];  // +0x2459c
+    D3DMATERIAL8      backgroundMaterial;          // +0x245a0 [inferred name] slot 7 SetBackgroundColour fills it
+    char              _pad2b2[0x245e8 - 0x245e4]; // +0x245e4
     cPCPerformanceCounters performance;            // +0x245e8 .. 0x25148
     cRenderSetupCache renderSetupCache;              // +0x25148
     cTextureBlends    textureBlends;              // +0x28740 .. 0x28768
@@ -359,6 +361,10 @@ struct cPS2Renderer : cRenderer {
     int  Predicate100();                          // slot 100 (caps-bit + mode + 2 thresholds -> bool)
     DWord GetObjFlagBit11();                      // slot 58 (bit 11 of pCurObject->field_440)
     DWord GetAdapterModeCount();                  // slot 91 (pD3D->GetAdapterModeCount forwarder)
+    // 0x004ad540 [inferred name, PC-only] D3DFORMAT -> bits per pixel. A non-virtual MEMBER: every PC caller
+    // (GetScreenResolution 0x004ad5c0, Initialise 0x004ac130) loads ecx = this before the call; the body
+    // never reads it.
+    unsigned int GetFormatBitDepth(unsigned int fmt);
     DWord GetClampedObjMin();                     // slot 77 (min of pCurObject dims, capped at 0x400)
     int   GetC7eec();                             // slot 86 (int getter @+0xc7eec)
     int   DefaultQuery6Arg(int, int, int, int, int, int);  // slot 87 (stub -> 0, 6 args)
