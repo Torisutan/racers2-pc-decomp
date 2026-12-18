@@ -2040,3 +2040,20 @@ void cPS2Renderer::RenderLineList(Vector *points, int count)
     SetZBufferBias(0);
     SetRenderState(D3DRS_LIGHTING, 1);
 }
+
+// cPS2Renderer::RenderShadowVolume(int)  (0x004dffb0, slot 84; PS2 0x227780 is a void stub). Two-pass stencil
+// shadow volume over the bound buffers when the stencil buffer is in use: front faces decrement, back faces
+// increment (cull order flipped in mirrored mode); `count` vertices, count / 2 triangles.
+void cPS2Renderer::RenderShadowVolume(int count)
+{
+    if (field_24570 != 1)
+        return;
+    g_particleDrawResult = pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, count, 0, count >> 1);
+    SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CCW : D3DCULL_CW);
+    if (field_c7ec8 == 0)
+        SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
+    g_particleDrawResult = pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, count, 0, count >> 1);
+    SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+    if (field_c7ec8 == 0)
+        SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
+}

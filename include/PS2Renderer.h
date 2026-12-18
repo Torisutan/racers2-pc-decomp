@@ -164,7 +164,7 @@ struct cPS2Renderer : cRenderer {
     virtual void SetupParticleRendering(int, eTransparencyType, float, float); // slot 81, PC 0x004df6b0
     virtual void RenderParticle(cParticle &);   // slot 82, PC 0x004df7d0
     virtual void RenderParticleSetup(cParticle &);   // slot  83  -> PC 0x004df6e0
-    virtual int RenderShadowVolume(int);   // slot  84  -> PC 0x004dffb0
+    virtual void RenderShadowVolume(int);   // slot  84  -> PC 0x004dffb0
     virtual int RenderShadow();   // slot  85  -> PC 0x004e00d0
     virtual int GetShadowBuffer();   // slot  86  -> PC 0x004ac0d0
     virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int);   // slot  87  -> PC 0x004ac0e0
@@ -297,7 +297,8 @@ struct cPS2Renderer : cRenderer {
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
     char              _pad3b[0xc7ec4 - 0xc7a30];  // +0xc7a30
     int               field_c7ec4;                // +0xc7ec4, render-setup cache mode
-    char              _unknownC7ec8[0xc7ed4 - 0xc7ec8];
+    int               field_c7ec8;                // +0xc7ec8 [role unknown] non-zero: slot 84 leaves D3DRS_STENCILPASS alone
+    char              _unknownC7ecc[0xc7ed4 - 0xc7ecc];
     int               field_c7ed4;                // +0xc7ed4, gates immediate hardware-buffer creation
     char              _pad3c[0xc7eec - 0xc7ed8];
     int               field_c7eec;                 // +0xc7eec  slot 86 getter

@@ -157,7 +157,7 @@ struct cRenderer {
     virtual void SetupParticleRendering(int, eTransparencyType, float, float) = 0; // slot 81, PC 0x004df6b0
     virtual void RenderParticle(cParticle &) = 0;   // slot 82, PC 0x004df7d0
     virtual void RenderParticleSetup(cParticle &) = 0;   // slot 83, PC 0x004df6e0; PAL 0x002ca180
-    virtual int RenderShadowVolume(int) = 0;   // slot  84  -> PC 0x004dffb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void RenderShadowVolume(int) = 0;   // slot  84  -> PC 0x004dffb0 (LR2.MAP signature; PS2 0x227780 void stub)
     virtual int RenderShadow() = 0;   // slot  85  -> PC 0x004e00d0
     virtual int GetShadowBuffer() = 0;   // slot  86  -> PC 0x004ac0d0
     virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int) = 0;   // slot  87  -> PC 0x004ac0e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
