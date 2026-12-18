@@ -225,6 +225,41 @@ void cCarAIObject::UpdateLockedState()
     }
 }
 
+// cCarAIObject::Recovering()  (OG 0x00457430, 0x231 bytes; PS2 Recovering__12cCarAIObjectFv 0x0027e370) --
+// steer back onto the racing line: aim at the current node, and once inside the node's narrower half-width
+// drop back to following (state 1). Between one and four widths out, blend the aim toward the supervisor's
+// average curve, fully curve-ward at the edge of the node. Accelerate, no brake or reverse.
+// Same node/aim shape as cBonusAIObject::Recovering (BonusgameAI.cpp).
+void cCarAIObject::Recovering()
+{
+    m_stuckTimer += cMobilePhysics::DeltaTime * 0.3f;
+    if (m_supervisor->m_i58 > 0 && m_section != 0) {
+        cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+        m_steeringDirection = node->pos;
+        m_steeringDirection -= *m_mobile->GetPosition();
+        if (m_steeringDirection.GetLengthSquared() < 0.001f)
+            m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+        float dist = m_steeringDirection.Normalise();
+        float width = node->rightWidth > node->leftWidth ? node->leftWidth : node->rightWidth;
+        if (dist < width) {
+            m_state = 1;
+            m_stuckTimer = 0.0f;
+        } else if (width * 4.0f > dist) {
+            float t = (dist - width) / (width * 3.0f);
+            Matrix *m = m_mobile->GetRotationMat();
+            Vector curve;
+            m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_forwards,
+                                          curve, 0, Vector(m->m[2], m->m[5], m->m[8]));
+            curve *= 1.0f - t;
+            m_steeringDirection *= t;
+            m_steeringDirection += curve;
+        }
+    }
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+}
+
 // cCarAIObject::IAmStuckHelpMe()  (OG 0x00458540, 0x131 bytes; PS2 0x27fae0) -- in campaign mode (global
 // @0x554450 == 4) with a valid supervisor/section and the session state (@0x554474 +0x58) in [2,6], teleport
 // the car onto the current section node: copy its position (@+0x1fc, raised 2.0 in Y), build a line-of-sight
