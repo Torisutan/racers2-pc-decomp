@@ -93,7 +93,7 @@ struct cRenderer {
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int) = 0; // slot 17; PAL 0x223bf0
     virtual void FinaliseRenderGroup(cRenderGroup &) = 0; // slot 18 -> PC 0x004e9db0
     virtual void ProcessAndRenderGeometry(cRenderGroup &) = 0; // slot 19 -> PC 0x004dd460; PAL 0x2040b0
-    virtual int ProcessAndRenderGeometryNoSetup(int) = 0;   // slot  20  -> PC 0x004dd900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void ProcessAndRenderGeometryNoSetup(cRenderGroup &) = 0;   // slot  20  -> PC 0x004dd900 (LR2.MAP signature)
     virtual int ProcessPoint(int, int) = 0;   // slot  21  -> PC 0x004dd9f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual float GetProjectedSize(float, float) = 0; // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
     virtual int TransformVector(int, int) = 0;   // slot  23  -> PC 0x004ddb70 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
