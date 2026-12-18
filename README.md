@@ -27,9 +27,9 @@ Byte-identical: **63.2 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,561 (63.2 %) | 315,563 (29.9 %) |
+| Byte-identical with the original | 4,562 (63.2 %) | 315,588 (29.9 %) |
 | Reimplemented, accepted near-match | 92 | 22,326 |
-| Written, not yet byte-identical | 583 | 301,715 |
+| Written, not yet byte-identical | 582 | 301,690 |
 | Not yet written | 1,979 | 417,022 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -230,9 +230,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 1/1 | 100.0 % |
-| `src/render/Renderer.cpp` | 15/27 | 34.1 % |
+| `src/render/Renderer.cpp` | 15/24 | 35.9 % |
 | `src/render/Rendering.cpp` | 96/122 | 49.1 % |
-| `src/render/VertexBuffers.cpp` | 17/20 | 66.8 % |
+| `src/render/VertexBuffers.cpp` | 18/23 | 62.1 % |
 | `src/renderobject/RenderObject.cpp` | 12/12 | 100.0 % |
 | `src/reverb/cReverbArea.cpp` | 34/36 | 85.5 % |
 | `src/scfileread/scFileRead.cpp` | 7/8 | 85.1 % |

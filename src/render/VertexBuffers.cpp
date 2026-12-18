@@ -4,10 +4,22 @@
 #include "PS2Renderer.h"
 #include "Application.h"
 #include <string.h>
+#include "FMemcpy.h"
 #include "MathsConstants.h"
 
 #include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010
 #include "RenderGroup.h"     // cRenderGroup (FinaliseRenderGroup)
+
+// 0x004e9ef0 [inferred PC-only name, after sPCVertexStorage::CreateHardwareBuffer]. Create the 16-bit
+// write-only index buffer on first use; always reports success.
+int cPS2PrimitiveBuffer::CreateHardwareBuffer()
+{
+    if (m_d3dBuffer != 0)
+        return 1;
+    gMDRenderer.pDevice->CreateIndexBuffer(numIndices * 2, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16,
+                                           D3DPOOL_DEFAULT, &m_d3dBuffer);
+    return 1;
+}
 
 // 0x004e9f20. The index-buffer wrapper owns one IDirect3DIndexBuffer8 reference.
 void cPS2PrimitiveBuffer::ReleaseHardwareBuffer()
@@ -18,6 +30,16 @@ void cPS2PrimitiveBuffer::ReleaseHardwareBuffer()
     }
 }
 
+// 0x004e9f40 [inferred PC-only name, after sPCVertexStorage::Upload]. Copy the CPU indices into the
+// hardware buffer (the engine's fmemcpy, inlined).
+void cPS2PrimitiveBuffer::Upload()
+{
+    BYTE *data;
+    if (m_d3dBuffer->Lock(0, numIndices * 2, &data, 0) == D3D_OK) {
+        fmemcpy(data, indexBase, numIndices * 2);
+        m_d3dBuffer->Unlock();
+    }
+}
 // 0x004ea3e0 [inferred]. Shared CPU index storage releases its allocation on
 // the last reference, after notifying the application resource tracker.
 void sPCBufferAllocation::Release()

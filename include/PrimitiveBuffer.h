@@ -56,7 +56,9 @@ struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
     virtual void *GetHardwareBuffer();
 
     cPS2PrimitiveBuffer();
+    int CreateHardwareBuffer();         // PC 0x004e9ef0 [inferred]
     void ReleaseHardwareBuffer();       // PC 0x004e9f20 [inferred]
+    void Upload();                      // PC 0x004e9f40 [inferred]
 
     IDirect3DIndexBuffer8 *m_d3dBuffer;    // +0x18
     unsigned short *m_savedIndexBase;      // +0x1c

@@ -34866,6 +34866,7 @@
 ["0x004e9ef0", "ps2_addr", "\"\""]
 ["0x004e9f20", "evidence", "\"ledger cycle E 2026-10-17 from : classB-half2-rows-2026-10-17 (classb2) | ATTRIBUTION BASIS: pool 0x0054b040..0x0054b0c0 (D3D buffer text, 2 outside refs both inside banked Renderer.cpp rows 0x004ea690 and 0x004eb676 -- verified) | size: check_staged_sizes.py PASS (term ret, padnext pad) | confidence LOW | placeholder: (renderer helper @0x4e9f20 [inferred: cRenderer D3D vertex-buffer band (0x004e93f2..0x004ea690); no LR2.MAP symbol for this body] -- NOT an attestation)\""]
 ["0x004e9f20", "ext_ref", "\"Shank-Mods/racers2@986a27f3 FUNCTION LEGO Racers 2/src/render/buffers/rendererbufferobjects.cpp:217 void RendererIndexBuffer::ReleaseDeviceBuffer() (reference only, LGPL-3.0, not dev-form)\""]
+["0x004e9f20", "match", "\"BYTE-OK\""]
 ["0x004e9f20", "pc_addr", "\"0x004e9f20\""]
 ["0x004e9f20", "pc_size", "\"0x19\""]
 ["0x004e9f20", "ps2_addr", "\"\""]
