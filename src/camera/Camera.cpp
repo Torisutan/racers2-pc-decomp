@@ -529,3 +529,36 @@ void *cRegisterCamera::MakeGameObj(int version, void *initData)
     }
     return new cCamera(init);
 }
+
+// cRegisterCamera::ConvertInitDataToNewFormat(void*,unsigned int&,int,unsigned int)  (OG 0x004b9ae0, 0x256;
+// PS2 0x00209810) -- version-0 records named "Camera" / "Camera (N)" are renamed to "Camera N"; a record
+// already carrying a new-style name converts as-is, anything else is refused.
+#include <string.h>          // strcmp (VC6 /O2 expands it inline)
+#include "InitCObject.h"     // sInitCObject::name (String24)
+int cRegisterCamera::ConvertInitDataToNewFormat(void *data, unsigned int &, int version, unsigned int)
+{
+    if (version != 0)
+        return 0;
+    sInitCObject *init = (sInitCObject *)data;
+    if (strcmp(init->name.d, "Camera") == 0) {
+        init->name = String24("Camera 1");
+        return 1;
+    } else if (strcmp(init->name.d, "Camera (2)") == 0) {
+        init->name = String24("Camera 2");
+        return 1;
+    } else if (strcmp(init->name.d, "Camera (3)") == 0) {
+        init->name = String24("Camera 3");
+        return 1;
+    } else if (strcmp(init->name.d, "Camera (4)") == 0) {
+        init->name = String24("Camera 4");
+        return 1;
+    } else if (strcmp(init->name.d, "Camera 1") == 0)
+        return 1;
+    else if (strcmp(init->name.d, "Camera 2") == 0)
+        return 1;
+    else if (strcmp(init->name.d, "Camera 3") == 0)
+        return 1;
+    else if (strcmp(init->name.d, "Camera 4") == 0)
+        return 1;
+    return 0;
+}

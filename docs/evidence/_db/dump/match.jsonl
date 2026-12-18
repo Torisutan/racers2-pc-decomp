@@ -6339,6 +6339,7 @@
 [4954736, "src/camera/Camera.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-16T20:09:37", "MakeGameObj needs the undeclared static flag at 0x00679ef4 named in its owning header, the sInitCamera member names for +0x34..+0x44, and the cApplication virtual slot +0x14 identity; none are atteste"]
 [4954736, null, null, null, null, null, null, "REQUEUE", "lead", "2026-12-17T06:54:39", "discovery Camera.cpp: sInitCamera moved to Camera.h; cCamera(sInitCamera*) + cRegisterCamera : cClassRegistration declared; 0x00679ef4 = function-local `static int CamInited = 0;` in MakeGameObj (PS2 CamInited$localstatic3$MakeGameObj); cApplication slot +0x14 = IsEditor() const. PS2 shape in Camera.md"]
 [4954736, "src/camera/Camera.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-17T20:16:57", null]
+[4954848, "src/camera/Camera.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T16:25:31", "new body: PS2 0x209810 else-if strcmp chain, String24 rename"]
 [4955456, "src/camera/Camera.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:50:13", null]
 [4955472, "src/camera/Camera.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:50:12", null]
 [4956448, "src/camera/Camera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/Camera.cpp:141 cCamera::GetTargetCameraMode", "2026-11-27T09:05:49", null]
