@@ -142,7 +142,7 @@ struct cNetworkManager {
     virtual int  IsServerReady();                                           // 16 0x004b1500
     virtual int  GetConnectionStatus();                                     // 17 0x004b1510
     virtual int  TransmitMessage(unsigned char *msg, int len, int type, int dest, unsigned int &tracker);  // 18 0x004f3670
-    virtual unsigned int GetMessageStatus(unsigned int msgId);              // 19 0x004f37d0
+    virtual int GetMessageStatus(unsigned int msgId);                       // 19 0x004f37d0 (signed: PS2 0x3063c0 slt, PC UpdateTrackers jle; owner-approved 18.12.2026)
     virtual void FreeMessage(unsigned int msgId);                           // 20 0x004f37f0
     virtual int  Update();                                                  // 21 0x004b2410
     virtual void SetPlayerInfo(unsigned char *info);                        // 22 0x004b2730

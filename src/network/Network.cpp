@@ -153,7 +153,7 @@ int cNetworkManager::GetLocalPlayerGameID()
 // cNetworkManager::GetMessageStatus(unsigned int)  (OG 0x004f37d0, 0x13 bytes, ret 4) --
 // mov eax,[esp+4] / add ecx,0xc0 / push eax / call FUN_004f3d00 [local] / ret 4. The plain dword
 // load of the argument proves the row's unsigned-int parameter (a short parameter would movzx).
-unsigned int cNetworkManager::GetMessageStatus(unsigned int msgId)
+int cNetworkManager::GetMessageStatus(unsigned int msgId)
 {
     return msgTable.GetStatus(msgId);
 }
