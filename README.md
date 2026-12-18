@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-18 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **29.4 %** of game code bytes `#########.....................`  
+Byte-identical: **29.5 %** of game code bytes `#########.....................`  
 Byte-identical: **62.8 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,532 (62.8 %) | 311,058 (29.4 %) |
+| Byte-identical with the original | 4,533 (62.8 %) | 311,242 (29.5 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
 | Written, not yet byte-identical | 583 | 301,783 |
-| Not yet written | 2,009 | 421,738 |
+| Not yet written | 2,008 | 421,554 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -157,7 +157,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/HudMap.cpp` | 16/18 | 16.7 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
-| `src/laser/Laser.cpp` | 17/17 | 100.0 % |
+| `src/laser/Laser.cpp` | 18/18 | 100.0 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 32/32 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |

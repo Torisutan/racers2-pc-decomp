@@ -4324,6 +4324,7 @@
 [4687904, "src/laser/Laser.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:36:25", null]
 [4687920, "src/laser/Laser.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:36:25", null]
 [4688016, "src/laser/Laser.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:36:25", null]
+[4688304, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T07:32:53", "PS2 0x35ca20 loop; step = this TU's TWO_PI/8 held in a local (OG computes it before PerpendicularVector)"]
 [4688496, "src/laser/Laser.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:27:44", null]
 [4688736, "src/laser/Laser.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-10T04:06:16", null]
 [4688784, "src/laser/Laser.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-10T04:06:13", null]

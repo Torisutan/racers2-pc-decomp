@@ -94,6 +94,22 @@ struct sLaserTexture {
 };
 static sLaserTexture gLaserTexture(-1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));   // 0x005726e8
 
+// cVectorRing::Build(const Vector&, const Vector&, float)  (OG 0x004789b0, 0xb8 bytes; PS2 0x0035ca20) --
+// eight points round `axis` at `radius` about `centre`: a perpendicular rotated by i/8 of a turn. The PC
+// step is this TU's start-up TWO_PI times 0.125 (the PS2 folds it to 0.7853982).
+void cVectorRing::Build(const Vector &centre, const Vector &axis, float radius)
+{
+    float step = TWO_PI / 8.0f;
+    Vector perp;
+    PerpendicularVector(perp, axis);
+    for (int i = 0; i < 8; i++) {
+        m_points[i] = perp;
+        RotVectorAroundAnAxis(m_points[i], axis, (float)i * step, 0);
+        m_points[i] *= radius;
+        m_points[i] += centre;
+    }
+}
+
 // cQuadRing::Build(const cVectorRing &, const cVectorRing &, const cBGRA &)  (PC 0x00478890, PAL 0x0035c860) -- one quad per step
 // round the beam, between the rings at its two ends.
 void cQuadRing::Build(const cVectorRing &start, const cVectorRing &end, const cBGRA &colour)

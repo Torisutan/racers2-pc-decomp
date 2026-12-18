@@ -21,6 +21,7 @@ void PerpendicularVector(Vector &out, const Vector &v);   // 0x00478a70 (PS2 0x0
 // cVectorRing -- eight points round the beam (class PS2-attested, member name [inferred]).
 struct cVectorRing {
     Vector m_points[8];
+    void Build(const Vector &centre, const Vector &axis, float radius);   // 0x004789b0 (PS2 0x0035ca20)
 };
 
 struct cQuadRing {
