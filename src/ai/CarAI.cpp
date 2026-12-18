@@ -1257,6 +1257,59 @@ void cCarAIObject::Following(float dt)
     m_control.m_buttons[1] &= ~4;
 }
 
+// cCarAIObject::DoObstacleAvoid()  (OG 0x00457ab0, 0x312; PS2 DoObstacleAvoid__12cCarAIObjectFv 0x0027ec40) --
+// above 10 units/s, predict a collision with the tracked percept; when one is due within the next second,
+// steer away from it: take the racing-line curve (or the car's heading off the line), rotate it about the
+// up axis by 25..50 degrees -- more the sooner the hit -- to the side away from the obstacle, and hold that
+// for 0.21 s (state 2, or 10 from the lock-on state 9). At speed, ease off / brake as the hit gets closer.
+static const float AvoidSteerTime = 0.21f;   // 0x00532078 [name inferred]
+
+int cCarAIObject::DoObstacleAvoid()
+{
+    if (m_speed < 10.0f)
+        return 0;
+    Vector delta = *m_tracked->GetPosition();
+    float urgency = m_tracked->m_owner->m_occlRadius;
+    float t = ApproxCollisionPredict(delta, urgency);
+    if (t > 1.0f)
+        return 0;
+    urgency = 1.0f - t;
+    delta = *m_tracked->GetPosition();
+    delta -= *m_mobile->GetPosition();
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector heading(m->m[2], m->m[5], m->m[8]);
+    Vector curve;
+    if (m_state == 1 && m_supervisor->m_i58 > 0 && m_section != 0)
+        m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_forwards, curve,
+                                      0, heading);
+    else
+        curve = heading;
+    Vector up(0.0f, 1.0f, 0.0f);
+    Vector side;
+    side.z = up.x * delta.y - up.y * delta.x;
+    side.y = up.z * delta.x - up.x * delta.z;
+    side.x = up.y * delta.z - up.z * delta.y;
+    if (side.GetLengthSquared() < 0.001f)
+        side = Vector(0.0f, 1.0f, 0.0f);
+    else
+        side.Normalise();
+    float angle = (side.x * curve.x + curve.y * side.y + curve.z * side.z < 0.0f) ? -(PI * (1.0f / 180.0f) * 50.0f)
+                                                                                 : PI * (1.0f / 180.0f) * 50.0f;
+    RotVectorAroundAnAxis(curve, up, angle * (0.5f + urgency / 2.0f), 0);
+    m_steeringDirection = curve;
+    m_state = (m_state == 9) ? 10 : 2;
+    m_stateTimer = AvoidSteerTime;
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    if (m_speed > DefaultBrakeSpeed) {
+        if (urgency > 0.5f)
+            m_control.SetButton(1, 0);
+        if (urgency > 0.8f)
+            m_control.SetButton(2, 1);
+    }
+    return 1;
+}
 // The percept classes ExaminePerception tries, in order. LR2.MAP: PerceptPriority (object,local) .rodata,
 // 0x18 bytes, Car AI.cpp.
 static const int PerceptPriority[6] = { 2, 5, 3, 4, 6, 0 };   // 0x005320b8
