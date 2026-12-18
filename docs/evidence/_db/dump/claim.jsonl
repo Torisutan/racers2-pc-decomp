@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["build", "looper", null, "2026-12-18T10:12:07", "2026-12-18T12:42:07"]
-["hdr:Spline.h", "looper", null, "2026-12-18T10:11:45", "2026-12-18T12:41:45"]
-["src/camera/CinematicSpline.cpp", "looper", null, "2026-12-18T10:11:41", "2026-12-18T12:41:41"]
