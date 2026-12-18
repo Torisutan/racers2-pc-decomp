@@ -13,6 +13,20 @@
 struct cController;
 struct cControllerMapper;
 
+// cPhysicsTimeInfo -- the 6-word record GetTime fills (PS2-attested type name). Field names [inferred] from
+// GetTime's stores: raw clock sec/usec, elapsed sec/usec since the recorded start, total ticks, elapsed ticks.
+// Both platforms zero all six words in order before every GetTime call (PC 0x004b8520, PS2 0x0021d8d0),
+// i.e. an inline zeroing default ctor.
+struct cPhysicsTimeInfo {
+    cPhysicsTimeInfo() : m_sec(0), m_usec(0), m_elapsedSec(0), m_elapsedUsec(0), m_ticks(0), m_elapsedTicks(0) {}
+    int m_sec;            // +0x00
+    int m_usec;           // +0x04
+    int m_elapsedSec;     // +0x08
+    int m_elapsedUsec;    // +0x0c
+    int m_ticks;          // +0x10
+    int m_elapsedTicks;   // +0x14
+};
+
 struct cControlInterface {
     // vtable pointer occupies +0x00
     // The +0x08/+0x0c/+0x64/+0x74..+0x94 fields carry this object's WALL-CLOCK TIMING state. Learned from
@@ -30,13 +44,12 @@ struct cControlInterface {
     int             field20_28[3]; // +0x20..0x2b
     cController    *controllers[14]; // +0x2c..0x63
     int             field64;     // +0x64  timing: 1 = report the frozen snapshot instead of live elapsed
-    int             field68_70[3]; // +0x68..0x73
-    int             field74;     // +0x74  timing: frozen snapshot, elapsed seconds   (GetTime, field64 == 1)
-    int             field78;     // +0x78  timing: frozen snapshot, elapsed microseconds
-    int             field7c;     // +0x7c
-    int             field80;     // +0x80  timing: frozen snapshot, elapsed ticks
+    int             field68;     // +0x68  (Pause Mode stores 0 / the mirror flag)
+    // +0x6c..+0x83 [inferred name]: the GetTime snapshot SetPaused(1) takes (PC 0x004b8f40 passes this+0x6c to
+    // GetTime); GetTime reports its elapsed fields while field64 == 1, SetPaused(0) moves the start by the pause.
+    cPhysicsTimeInfo m_pausedTime;
     int             field84;     // +0x84  timing: recorded start, seconds
-    int             field88;     // +0x88  timing: recorded start, microseconds
+    unsigned        field88;     // +0x88  timing: recorded start, microseconds (both builds compare it unsigned)
     int             field8c_90[2]; // +0x8c..0x93
     int             field94;     // +0x94  timing: recorded start, ticks
 
@@ -86,18 +99,6 @@ struct cControlInterface {
 // ONCE here (rule 9). TODO: the source still spells it g_controlInterface -- the attested name is gpControlInterface.
 extern cControlInterface *g_controlInterface;   // 0x0054a330
 
-// cPhysicsTimeInfo -- the 6-word record GetTime fills (PS2-attested type name). Field names [inferred] from
-// GetTime's stores: raw clock sec/usec, elapsed sec/usec since the recorded start, total ticks, elapsed ticks.
-// Both platforms zero all six words in order before every GetTime call (PC 0x004b8520, PS2 0x0021d8d0),
-// i.e. an inline zeroing default ctor.
-struct cPhysicsTimeInfo {
-    cPhysicsTimeInfo() : m_sec(0), m_usec(0), m_elapsedSec(0), m_elapsedUsec(0), m_ticks(0), m_elapsedTicks(0) {}
-    int m_sec;            // +0x00
-    int m_usec;           // +0x04
-    int m_elapsedSec;     // +0x08
-    int m_elapsedUsec;    // +0x0c
-    int m_ticks;          // +0x10
-    int m_elapsedTicks;   // +0x14
-};
+
 
 #endif // LR2_CONTROLINTERFACE_H

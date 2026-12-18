@@ -396,9 +396,9 @@ void cControlInterface::GetTime(cPhysicsTimeInfo &info)
     GetClock_4b2960()->GetRawTime(&info.m_sec, &info.m_usec);
     info.m_ticks = info.m_sec * field8 + (unsigned)(info.m_usec * field8) / 1000000;
     if (field64 == 1) {
-        info.m_elapsedSec = field74;
-        info.m_elapsedUsec = field78;
-        info.m_elapsedTicks = field80;
+        info.m_elapsedSec = m_pausedTime.m_elapsedSec;
+        info.m_elapsedUsec = m_pausedTime.m_elapsedUsec;
+        info.m_elapsedTicks = m_pausedTime.m_elapsedTicks;
     } else {
         info.m_elapsedSec = info.m_sec;
         info.m_elapsedUsec = info.m_usec;
@@ -435,6 +435,34 @@ int cControlInterface::GetRealTimeInputFrame()
     return ticks / fieldC + 1;
 }
 
+// cControlInterface::SetPaused(int)  (OG 0x004b8f40, 0xeb bytes; PS2 0x0021eeb0). Pausing snapshots the clock
+// into m_pausedTime (GetTime then reports that frozen elapsed time); un-pausing moves the recorded start
+// (field84/88/94) forward by the paused span, borrowing/carrying microseconds like GetTime.
+void cControlInterface::SetPaused(int paused)
+{
+    if (field64 != paused) {
+        if (paused == 1) {
+            GetTime(m_pausedTime);
+        } else {
+            cPhysicsTimeInfo now;
+            GetTime(now);
+            now.m_usec -= m_pausedTime.m_usec;
+            while (now.m_usec & 0x80000000) {
+                now.m_usec += 1000000;
+                now.m_sec--;
+            }
+            now.m_sec -= m_pausedTime.m_sec;
+            field88 += now.m_usec;
+            while (field88 >= 1000000) {
+                field88 -= 1000000;
+                field84++;
+            }
+            field84 += now.m_sec;
+            field94 += now.m_ticks - m_pausedTime.m_ticks;
+        }
+        field64 = paused;
+    }
+}
 // ---------------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------------
 // cControlInterface::PollInputDevice(cController *, unsigned int)  (OG 0x004b86f0, 0x80d bytes;
@@ -826,7 +854,7 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
             }
         }
     }
-    if (field68_70[0] == 1) {
+    if (field68 == 1) {
         float steer = (float)out.m_axis[0] * (1.0f / 127.0f) * -1.0f;
         if (steer < -1.0f)
             steer = -1.0f;

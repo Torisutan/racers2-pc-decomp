@@ -142,7 +142,7 @@ void cLegoPauseController::BeginPauseMode(cObject *obj)
     }
     m_overlay->SetLayer(0);
     gTheGameManager.m_reverbAreaMgr->EnterPauseMode();
-    g_controlInterface->field68_70[0] = 0;
+    g_controlInterface->field68 = 0;
 }
 
 // cLegoPauseController::EndPauseMode() (PC 0x0040b850, PS2 0x002dba30): the mirror cheat may have been
@@ -157,6 +157,6 @@ void cLegoPauseController::EndPauseMode()
     g_pauseMode.SetTimeBlock(0.3f);
     int mirrored = (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats >> 11) & 1;
     gpRenderer->SetMirrored(mirrored);
-    g_controlInterface->field68_70[0] = mirrored;
+    g_controlInterface->field68 = mirrored;
     cPauseModeController::EndPauseMode();
 }
