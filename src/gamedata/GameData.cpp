@@ -20,6 +20,26 @@ void sGameData::SetPlayerName(const sPlayerName &name, int i)
         ((cLegoSpecialCharManager *)gOverlayManager.specialMgr)->SetPlayerName(name, i);
 }
 
+// cGameManager::InitialiseRaceData()  (OG 0x0040abc0, 0x69 bytes; PS2 0x00324a90) -- reset the embedded
+// race/session block (m_raceData @+0x80ec) to its defaults, in the PS2 store order.
+void cGameManager::InitialiseRaceData()
+{
+    m_raceData.m_mode = 0;
+    m_raceData.m_gameMode = 0;
+    m_raceData.m_world = 0;
+    m_raceData.m_track = 1;
+    m_raceData.m_numLaps = 1;
+    m_raceData.m_numRacers = 1;
+    m_raceData.m_difficulty = 1.0f;
+    m_raceData.m_catchUp = 0;
+    for (int i = 0; i < 8; i++)
+        m_raceData.m_racers[i] = 0;
+    m_raceData.m_terrain = 0;
+    m_raceData.m_viewportLayout = 0;
+    m_raceData.m_numLeagueRaces = 0;
+    m_raceData.m_leagueRace = 0;
+}
+
 // cGameManager::InitialiseInitRaceData()  (OG 0x0040ac30, 0xfe bytes; PS2 0x00324b60, 276 bytes) —
 // seed the 8 per-player race-data records (sRacePlayerRecord, stride 0x344 @+0x4c) with defaults.
 // All-integer: the float constants 0.1f / -0.4f are materialised as bit patterns, no x87 at all. The seat

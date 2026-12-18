@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:GameControl.h", "looper", null, "2026-12-18T06:53:32", "2026-12-18T09:23:32"]
+["src/gamedata/GameData.cpp", "looper", null, "2026-12-18T06:53:29", "2026-12-18T09:23:29"]

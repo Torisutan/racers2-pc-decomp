@@ -197,6 +197,7 @@ struct cGameManager : cObject {
     char *GetWorldName(int world);                                 // 0x00408910 (PS2 0x2b8880)
     void SetHumanInputRecorded(cLegoRacer *racer, int recorded);   // 0x0040a150
     void SetDefaultPlayerNames();                                  // 0x0040a3d0
+    void InitialiseRaceData();                                     // 0x0040abc0 (PS2 0x00324a90)
     void PlayBootVideos();                                         // 0x0040a440 (from the Secondaries.cpp view)
     // PC-only Win32 registry helper (no PS2 twin, no MAP symbol -> NAME [inferred]): opens/creates
     // HKCU "Software\LEGO media\games\LEGO Racers 2" and writes (write != 0, 0 <= *language < 9) or reads the
