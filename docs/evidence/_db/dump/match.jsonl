@@ -5224,6 +5224,7 @@
 [4773568, "src/weapons/WeaponSlizer.cpp", "sp5", null, null, 96.4, 100.0, "NEAR-OK", "accept_near", "2026-12-17T18:00:59", "NEAR-OK policy 27.11.2026: skel 96.4 regnorm 96.4 cf 100.0 changed 5/111 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 4, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
 [4773936, "src/weapons/WeaponSlizer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:14:57", null]
 [4774016, "src/weapons/WeaponSlizer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:14:57", null]
+[4774096, null, "sp5", null, null, 31.8, 75.0, "REQUEUE", null, "2026-12-18T08:21:57", "SetSensorPosition from PS2 0x2fd890 with explicit component math: OG frame 0x24 holds up(0,1,0), side, and a 3rd Vector temp (d*side, stored x/y then subtracted) => the dev used inline Vector binary operators (cross with up, operator*(float), -=) that Maths.h does not model; same open question as journal bonusai-decide-fpu. Not attested in LR2.MAP (inlines aren't emitted)."]
 [4774448, "src/weapons/WeaponSlizer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponSlizer.cpp:186 cWeaponSlizer::PreparePhysics", "2026-11-27T09:05:49", null]
 [4774448, "src/weapons/WeaponSlizer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:49:33", null]
 [4774480, "src/weapons/WeaponStealth.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:51:22", null]

@@ -29,8 +29,8 @@ Byte-identical: **62.9 %** of game functions `###################...........`
 |---|---:|---:|
 | Byte-identical with the original | 4,537 (62.9 %) | 311,781 (29.5 %) |
 | Reimplemented, accepted near-match | 91 | 22,047 |
-| Written, not yet byte-identical | 584 | 302,034 |
-| Not yet written | 2,003 | 420,764 |
+| Written, not yet byte-identical | 585 | 302,310 |
+| Not yet written | 2,002 | 420,488 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -294,7 +294,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
 | `src/weapons/WeaponShockwave.cpp` | 23/27 | 42.7 % |
-| `src/weapons/WeaponSlizer.cpp` | 57/62 | 57.4 % |
+| `src/weapons/WeaponSlizer.cpp` | 57/63 | 54.9 % |
 | `src/weapons/WeaponStealth.cpp` | 24/24 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 16/19 | 50.6 % |
 | `src/weapons/WeaponsManager.cpp` | 29/33 | 83.7 % |

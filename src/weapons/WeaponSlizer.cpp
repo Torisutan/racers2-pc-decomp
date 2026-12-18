@@ -555,6 +555,30 @@ void cWeaponSensor::ResetSensorInfo()
     m_hit = 0;
 }
 
+// cWeaponSensor::SetSensorPosition(const Vector&, const Vector&, const Vector&)  (OG 0x0048d8d0, PS2 0x002fd890)
+// -- face the sensor along `dir` with its sideways component (across `vel` and world up) removed, place it two
+// units ahead of `pos`, turn it from up onto that facing, and forget the last hit.
+void cWeaponSensor::SetSensorPosition(const Vector &pos, const Vector &dir, const Vector &vel)
+{
+    Vector up(0.0f, 1.0f, 0.0f);
+    Vector side(vel.y * up.z - vel.z * up.y, vel.z * up.x - vel.x * up.z, vel.x * up.y - vel.y * up.x);
+    side.Normalise();
+
+    m_facing = dir;
+    float d = m_facing.z * side.z + m_facing.x * side.x + m_facing.y * side.y;
+    m_facing.x = m_facing.x - d * side.x;
+    m_facing.y = m_facing.y - d * side.y;
+    m_facing.z = m_facing.z - d * side.z;
+    m_facing.Normalise();
+
+    this->pos = pos;
+    this->pos.x = this->pos.x + m_facing.x * 2.0f;
+    this->pos.y = this->pos.y + m_facing.y * 2.0f;
+    this->pos.z = this->pos.z + m_facing.z * 2.0f;
+    quat.CreateReorientationQuat(up, m_facing);
+    ResetSensorInfo();
+}
+
 // cWeaponSensor::GetSensorInfo(cCollisionInfo*)  (OG 0x0048d880, 0x42) -- the last hit, if there is one.
 int cWeaponSensor::GetSensorInfo(cCollisionInfo *out)
 {
