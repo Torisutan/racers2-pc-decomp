@@ -157,7 +157,8 @@ struct cCamera : cObject, cMobilePhysics {
     int      m_projMode;                       // +0x314  Use: SetProjection mode; nonzero picks m_fov, 1 = 90-degree distance scale
     int      _unk318;                          // +0x318
     float    m_altFov;                         // +0x31c  Use: the fov when m_projMode == 0
-    char     _gap320[0x330 - 0x320];
+    float    m_flySpeed;                       // +0x320  FlyCamera: ramps +0.002/frame while a move button is held, 0 otherwise [name inferred]
+    Vector   m_flyAngles;                      // +0x324  FlyCamera: rotation angles fed to RotAnglesToMatrix (x += axis 1, y -= axis 0) [name inferred]
     Vector   m_eyeOffset;                      // +0x330  StoreSubFrameState adds it to the eye position
     char     _gap33c[0x348 - 0x33c];
     int      m_velSuppress;                    // +0x348  frames StoreCamVel skips (a cinematic cut sets 2)

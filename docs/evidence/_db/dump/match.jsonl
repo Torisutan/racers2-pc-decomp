@@ -6369,6 +6369,7 @@
 [4959360, "src/camera/Camera.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-16T20:09:37", "CameraBackAbove is 0x153 bytes (105-line OG, 119-line PS2 twin) and needs g_pt8_52f3f8 and the back/above params; not attempted in this card."]
 [4959360, null, null, null, null, null, null, "REQUEUE", "lead", "2026-12-17T06:54:38", "discovery Camera.cpp: g_pt8_52f3f8 is the pooled literal 0.8f (PS2 immediate; 8 TUs share it) -> write 0.8f; params via virtual GetBackAndAboveParams; up (0,1,0) rebuilt before CreateLineOfSightOri (Camera.md)"]
 [4959360, "src/camera/Camera.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-17T20:17:00", null]
+[4959712, "src/camera/Camera.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T16:14:41", "new body from PS2 0x208f30; header m_flySpeed/m_flyAngles at +0x320/+0x324"]
 [4960544, "src/camera/Camera.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-16T20:09:36", null]
 [4960656, "src/camera/Camera.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/camera/Camera.cpp:290 cCamera::UpdatePhysics", "2026-11-27T09:05:49", null]
 [4960656, "src/camera/Camera.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:13:04", null]

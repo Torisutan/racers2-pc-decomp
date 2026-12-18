@@ -384,6 +384,52 @@ int cCamera::CameraBackAbove(cAtomPhysics *phys)
     return 1;
 }
 
+// cCamera::FlyCamera()  (OG 0x004bade0, 0x1a9 bytes; PS2 FlyCamera__7cCameraFv 0x00208f30, mode 3) -- free-fly
+// debug camera driven by this object's own controller: button bits 0/1 move along the forward axis with a
+// ramping speed, the two analog axes turn the stored rotation angles. Shape from the PS2 twin.
+#include "ControlInterface.h"   // g_controlInterface->ReadController
+#include "ControlData.h"        // cControlData (4-byte raw controller frame)
+int cCamera::FlyCamera()
+{
+    cControlData data;
+    for (int i = 0; i < 2; i++)
+        data.SetAxis(i, 0.0f);
+    data.m_buttons[0] = 0;
+    data.m_buttons[1] = 0;
+    g_controlInterface->ReadController(this, &data, 0, 0);
+    float yaw = data.m_axis[0] * (1.0f / 127.0f) * (1.0f / 64.0f);
+    float pitch = data.m_axis[1] * (1.0f / 127.0f) * (1.0f / 64.0f);
+    int forwardHeld = data.m_driving.accelerate;
+    int backHeld = data.m_driving.brake;
+    Matrix *rot = GetRotationMat();
+    Vector forward(rot->m[2], rot->m[5], rot->m[8]);
+    float speed = 0.0f;
+    if (forwardHeld)
+        speed = 1.0f;
+    if (backHeld)
+        speed -= 1.0f;
+    if (speed != 0.0f)
+        m_flySpeed += 0.002f;
+    else
+        m_flySpeed = 0.0f;
+    speed *= m_flySpeed;
+    Vector pos = *GetPosition();
+    pos.x += forward.x * speed;
+    pos.y += forward.y * speed;
+    pos.z += forward.z * speed;
+    SetPosition(pos);
+    m_flyAngles.y -= yaw;
+    m_flyAngles.x += pitch;
+    Matrix m;
+    m.RotAnglesToMatrix(m_flyAngles);
+    Matrix t;
+    t.Transpose(m);
+    Quaternion q;
+    q = t;
+    SetOrientation(q);
+    return 1;
+}
+
 // cCamera::~cCamera()  (OG 0x004ba160, 0x59 bytes) -- and, from this ONE definition, three more banked
 // symbols: the scalar deleting destructor ??_G 0x004ba140, the `@88@` dtor adjustor thunk 0x004bb1a0 and
 // (via the virtual UpdatePhysics above) 0x004bb190. Only the two statements below are source; MSVC emits
