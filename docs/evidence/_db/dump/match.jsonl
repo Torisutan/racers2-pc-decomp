@@ -5476,6 +5476,7 @@
 [4804352, "src/network/NetworkHelper.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:12:20", null]
 [4805472, "src/network/NetworkHelper.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/network/NetworkHelper.cpp:168 cPacketTracker::GetTracker", "2026-11-27T09:05:49", null]
 [4805472, "src/network/NetworkHelper.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:48:47", "raw cleanup 27.11.2026"]
+[4805520, null, "sp5", null, null, 96.8, 100.0, "REQUEUE", null, "2026-12-18T00:11:59", "only diff: OG jle (signed) vs ours jbe on GetMessageStatus(...) > 1; NetworkManager.h types the slot-19 return unsigned int. PS2 0x3063c0 compares signed too. Fix = return int, which re-labels DONE row 0x4f37d0 (owner decision)."]
 [4805600, "src/bonusgame/AdventurersBonusGame.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:09:49", null]
 [4805600, "src/bonusgame/AdventurersBonusGame.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:20:09", null]
 [4805616, "src/bonusgame/AdventurersBonusGame.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:09:49", null]
