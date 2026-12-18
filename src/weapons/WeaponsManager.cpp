@@ -110,9 +110,10 @@ int cWeaponsManager::WeaponBlackBoxAllocator(cLegoRacer *racer)
     int tries = 0;
     while (1) {
         if (roll < spread.m_percent[kind] && spread.m_percent[kind] != 0.0f) {
+            int weaponKind = kind + 1;
             for (int i = 0; i < m_numWeapons; i++) {
                 cLegoWeapon *w = m_weapons[i];
-                if (w->m_kind == kind + 1 && w->state == 0) {
+                if (w->m_kind == weaponKind && w->state == 0) {
                     weapon = w;
                     break;
                 }

@@ -23639,6 +23639,7 @@
 ["0x00490570", "pc_size", "\"0x24\""]
 ["0x00490570", "ps2_addr", "\"0x002e1dd0\""]
 ["0x004905a0", "evidence", "\"NEW ROW AT t681 FROM THE HEADER-JOIN VEIN (addresses declared in include/ with an address comment but ABSENT from status.json). include/WeaponsManager.h declares this address as WeaponBlackBoxAllocator(cLegoRacer*), and LR2.MAP carries cWeaponsManager::WeaponBlackBoxAllocator(cLegoRacer*) at 0x002E1E40 size 0x188 in Weapons Manager.cpp, with the full name occurring EXACTLY ONCE in the map, so the join is unambiguous. The CLASS does not rest on inference: the same header carries the mangled note __15cWeaponsManagerF, whose length prefix matches the class name exactly. ARITY CONFIRMED FROM THE PC TERMINATOR: c2 04 00 = ret 4, i.e. 1 stack dword(s), matching the signature. Ratio 0.640. EXTENT MEASURED WITH THE TAIL WALKER BOUNDED BY GHIDRA FUNCTION ENTRIES (the t677 fix).\""]
+["0x004905a0", "match", "\"BYTE-OK\""]
 ["0x004905a0", "og_size", "\"0xfb\""]
 ["0x004905a0", "pc_addr", "\"0x004905a0\""]
 ["0x004905a0", "pc_size", "\"0xfb\""]
