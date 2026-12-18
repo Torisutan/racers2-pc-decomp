@@ -24,11 +24,15 @@ struct cClassRegistration {
 
     cClassRegistration(char *name);     // 0x004bd200
 
-    virtual char *GetName();                                  // slot 0  0x0040ec90 [declared-only]
+    // Slots 0/2/3 are HEADER INLINES (18.12.2026): LR2.MAP tags GetName__18cClassRegistrationFv,
+    // GetVersionNum__18cClassRegistrationFv and ConvertInitDataToNewFormat__18cClassRegistrationFPvRUiiUi
+    // `(func,multidef)`; the PC COMDATs 0x0040ec90 (`lea eax,[ecx+4]; ret`) and 0x0040eca0
+    // (`xor eax,eax; ret 0x10`) sit inside Race Start.cpp's range; GetVersionNum folds onto 0x00403910.
+    virtual char *GetName() { return m_name.d; }              // slot 0  0x0040ec90
     virtual void *MakeGameObj(int version, void *initData) = 0;   // slot 1  (_purecall in the base)
-    virtual int   GetVersionNum();                            // slot 2  0x00403910 base (returns 0) [decl-only]
+    virtual int   GetVersionNum() { return 0; }               // slot 2  0x00403910 (ICF fold)
     virtual int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
-                                             unsigned int avail);   // slot 3  0x0040eca0 [declared-only]
+                                             unsigned int avail) { return 0; }   // slot 3  0x0040eca0
 };
 typedef char _chk_cClassRegistration_size[(sizeof(cClassRegistration) == 0x1c) ? 1 : -1];
 
