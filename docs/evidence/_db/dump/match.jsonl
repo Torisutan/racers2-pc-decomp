@@ -6836,6 +6836,7 @@
 [5027712, "src/terrain/TerrainGeneric.cpp", "sp5", null, null, 17.3, 70.4, "FLOOR-NEAR-REJECT", null, "2026-12-05T14:41:00", "PC and PAL packed surface-layer weights, strongest surface, flag voting and fallback. Three iteration/branch shapes measured with portable rounding. See scratch/lap-p4/terrain-surface-blend-final.txt."]
 [5028688, "src/terrain/TerrainGeneric.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 91.7, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T23:05:52", "34 of 34 retail bytes identical with the PAL MAP parameter types. One local branch target renders differently in the skeleton."]
 [5028736, "src/terrain/TerrainGeneric.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T23:03:53", null]
+[5029680, "src/terrain/TerrainGeneric.cpp", "base", null, null, 98.8, 100.0, "NEAR-OK", "accept_near", "2026-12-20T16:50:00", "NEAR-OK policy 27.11.2026: skel 98.8 regnorm 98.8 cf 100.0 changed 4/302 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 4, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [5031936, "src/car/Wheel.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:18:16", null]
 [5031936, "src/car/Wheel.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:23:15", null]
 [5031952, "src/car/Wheel.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:18:17", null]

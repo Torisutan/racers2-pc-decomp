@@ -690,6 +690,95 @@ void sMapGrid::SetMipEdges(signed char *edges)
 
 // (0x004c8010 / 0x004c8020 are cCar::GetSteerAngle / GetBrakeTorqueMagnitude -- LR2.MAP Car.cpp; src/car/Car.cpp)
 
+#include "File.h"           // cFile (kFileWrite, Write)
+#include "VertexBuffer.h"   // cVertexBuffer (the mip4 blocks' vertices)
+
+// cTerrain2::WriteTerrainData()  (OG 0x004cbf30, 0x3d0; PS2 WriteTerrainData__9cTerrain2Fv 0x0030b6d0) -- save the
+// built terrain to "<dataDir>\TerrData.tdf" so later loads can skip the build: the 'TDF1' tag, the counts and
+// the height scale, the mip point blocks (level 0 is m_buf4ae4, the rest hang off grid 0) and edge-source blocks,
+// then the grid array and the grid list with every pointer made relative to its block for the write and put
+// back after it, and last every mip4 block's vertices (position, normal, first UV).
+void cTerrain2::WriteTerrainData()
+{
+    sFileName name;
+    dataDir.GetFileName(name, "TerrData.tdf");
+    cFile file(name.name, kFileWrite, 0);
+
+    int tag = 0x31464454;   // 'TDF1'
+    file.Write(&tag, 4);
+    file.Write(&m_numTextures, 4);
+    file.Write(&m_dimX, 4);
+    file.Write(&m_dimZ, 4);
+    float heightScale = m_scale.y / m_unscaled.y;
+    file.Write(&heightScale, 4);
+    file.Write(&m_numGridBufsB, 4);
+    file.Write(&m_maxMipLevels, 4);
+    file.Write(&m_numGridBufsA, 4);
+
+    int points[4];
+    int i, j;
+    for (i = 0; i < 4; i++)
+        points[i] = 0;
+    points[0] = (int)m_buf4ae4;
+    file.Write(m_buf4ae4, (m_dimX / m_gridRows + 1) * (m_dimZ / m_gridCols + 1) * m_numGrids * 8);
+    for (i = 1; i < m_numGridBufsB; i++) {
+        sMapGrid &prev = m_grids->mip[i - 1];
+        points[i] = m_grids->mip[i].points;
+        file.Write((void *)points[i], ((prev.width - 1) / 2 + 1) * ((prev.height - 1) / 2 + 1) * m_numGrids * 8);
+    }
+
+    int srcs[4];
+    for (i = 0; i < 4; i++)
+        srcs[i] = 0;
+    for (i = 0; i < 4; i++) {
+        if (i + 1 >= m_maxMipLevels)
+            break;
+        srcs[i] = m_grids->mip[i].src;
+        file.Write((void *)srcs[i], (m_grids->mip[i].width + m_grids->mip[i].height) * m_numGrids * 4);
+    }
+
+    for (i = 0; i < m_maxMipLevels; i++) {
+        int src = srcs[i];
+        int point = points[i];
+        sGridInfo *grid = m_grids;
+        for (j = 0; j < m_numGrids; j++, grid++) {
+            sMapGrid &mip = grid->mip[i];
+            mip.points -= point;
+            mip.src -= src;
+        }
+    }
+    file.Write(m_grids, m_numGrids * sizeof(sGridInfo));
+    for (i = 0; i < m_maxMipLevels; i++) {
+        int src = srcs[i];
+        int point = points[i];
+        sGridInfo *grid = m_grids;
+        for (j = 0; j < m_numGrids; j++, grid++) {
+            sMapGrid &mip = grid->mip[i];
+            mip.points += point;
+            mip.src += src;
+        }
+    }
+
+    int base = (int)m_grids;
+    for (i = 0; i < m_numGrids; i++)
+        m_gridList[i] = (sGridInfo *)((int)m_gridList[i] - base);
+    file.Write(m_gridList, m_numGrids * 4);
+    base = (int)m_grids;
+    for (i = 0; i < m_numGrids; i++)
+        m_gridList[i] = (sGridInfo *)((int)m_gridList[i] + base);
+
+    for (i = 0; i < 0x100; i++) {
+        cVertexBuffer *vb = m_mips[i].m_group.fc;
+        vb->SetVertex(0);
+        for (j = 0; j < vb->GetNumVertices(); j++) {
+            file.Write(vb->GetVector(), 12);
+            file.Write(vb->GetNormal(), 12);
+            file.Write(vb->GetTextureCoord(0), 8);
+            vb->SetNextVertex();
+        }
+    }
+}
+
 // cTerrain2::DataFileExists() — OG FUN_004cc7b0 (60B).
 // Build "<dataDir>\TerrData.tdf" into a scratch buffer, then test whether the file exists.
 int cTerrain2::DataFileExists()
@@ -770,7 +859,7 @@ void cTerrain2::ShutDownObject()
                 --nd;
             } while (nd != 0);
         }
-        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(m_buf4a7c); }
+        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(m_gridList); }
         { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(m_buf4ae4); }
         operator delete(m_grids);
         int ne = m_numTextures;

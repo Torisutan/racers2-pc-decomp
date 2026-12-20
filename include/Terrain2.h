@@ -130,7 +130,8 @@ struct cTerrain2 : cObject, cAtomPhysics {
                                                   //         debris model with (-1 = none); ShutDownObject unloads it [inferred]
     char           _unk4a5c[0x4a78 - 0x4a5c];
     sHMapPoint    *m_heightMap;                   // +0x4a78  one point per heightmap sample
-    void          *m_buf4a7c;                     // +0x4a7c heap block (FreeMemory) [meaning TODO]
+    sGridInfo    **m_gridList;                    // +0x4a7c m_numGrids pointers into m_grids (WriteTerrainData stores
+                                                  //         them relative to m_grids) [inferred name]; heap block
     void          *m_collShell;                   // +0x4a80 collision shell (must exist at shutdown; cCollisionSystem frees it by ref)
     struct cOcclusionDeterminer *m_occlusion;     // +0x4a84 owned occlusion determiner
     short         *m_heightOffsets;               // +0x4a88  signed ModData.hmd samples
@@ -166,6 +167,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     // Non-zero when the ground blocks the line from `from` to `to`; `t` is the fraction to test up to.
     int   RayOccluded(const Vector &from, const Vector &to, float &t, Vector &hit, Vector &normal); // 0x004d6160 (PS2 0x30ffd0)
     int   DataFileExists();                       // FUN_004cc7b0  (PS2 0x30C280)
+    void  WriteTerrainData();                     // 0x004cbf30 (PS2 WriteTerrainData__9cTerrain2Fv 0x30b6d0)
     void  GetVertexPos(int gx, int gz, unsigned short h, Vector &out); // FUN_004ca630 (PS2 0x309300)
     Vector GetPmin() const;                       // FUN_004c4140  (PS2 0x310430)  [Terrain Collision.cpp]
     Vector GetPmax() const;                       // FUN_004c41a0  (PS2 0x3104B0)  [Terrain Collision.cpp]
