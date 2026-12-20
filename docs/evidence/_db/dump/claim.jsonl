@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x004c8160", "doedel", "repin stale _$E thunk label (+7 shift)", "2026-12-20T16:49:22", "2026-12-20T19:19:22"]
-["0x004c8180", "doedel", "repin stale _$E thunk label (+7 shift)", "2026-12-20T16:49:27", "2026-12-20T19:19:27"]
-["0x004cbf30", "doedel", "write cTerrain2::WriteTerrainData", "2026-12-20T16:43:32", "2026-12-20T19:13:32"]
-["hdr:Terrain2.h", "doedel", "WriteTerrainData decl + m_buf4a7c type", "2026-12-20T16:45:19", "2026-12-20T19:15:19"]
-["src/terrain/TerrainGeneric.cpp", "doedel", "WriteTerrainData", "2026-12-20T16:43:36", "2026-12-20T19:13:36"]
