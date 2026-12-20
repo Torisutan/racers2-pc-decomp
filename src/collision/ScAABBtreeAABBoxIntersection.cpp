@@ -57,23 +57,24 @@ int scAABBtree::Intersect(scSphere &sphere, scColl &coll)
 // below the split, high child (bit 1) if hi is at or above it.
 void scAABBtree::Subdivide1D(float lo, float hi, const scBranch *branch, scStack *stack) const
 {
+    float pos = branch->m_pos[0];
     int want = 7;
-    if (branch->m_pos[0] < lo)
-        want = 6;
-    else if (branch->m_pos[0] > hi)
-        want = 5;
+    if (pos < lo)
+        want &= 6;
+    else if (pos > hi)
+        want &= 5;
     int children = m_nodes[branch->m_node];
     want &= children;
     if (want) {
         const unsigned short *child = &m_nodes[branch->m_node + 1];
         int scale = branch->m_scale * 2;
         float step = 1.0f / scale;
+        const float *axisStep = m_axisStep;
         scBranch *top = stack->m_top;
-        int bit = 1;
-        for (int i = 0; i < 2; i++) {
+        for (int bit = 1, n = 2; n > 0; n--, bit <<= 1, axisStep++) {
             if (children & bit) {
                 if (want & bit) {
-                    top->m_pos[0] = branch->m_pos[0] + step * m_axisStep[i];
+                    top->m_pos[0] = branch->m_pos[0] + step * *axisStep;
                     top->m_scale = scale;
                     top->m_node = branch->m_node + *child;
                     stack->m_count++;
@@ -82,7 +83,6 @@ void scAABBtree::Subdivide1D(float lo, float hi, const scBranch *branch, scStack
                 }
                 child++;
             }
-            bit <<= 1;
         }
     }
 }
