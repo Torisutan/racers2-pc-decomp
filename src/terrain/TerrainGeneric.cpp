@@ -168,22 +168,20 @@ void InterpolateHMapPoints(sHMapPoint *out, sHMapPoint **points, int *weights, i
         n0 += p->normal[0] * w;
         n1 += p->normal[1] * w;
         n2 += p->normal[2] * w;
-        unsigned short lw = p->layerWeights;
-        w0 += (lw & 0xf) * w;
-        w1 += ((lw >> 4) & 0xf) * w;
-        w2 += ((lw >> 8) & 0xf) * w;
-        w3 += (lw >> 12) * w;
+        w0 += p->weight0 * w;
+        w1 += p->weight1 * w;
+        w2 += p->weight2 * w;
+        w3 += p->weight3 * w;
     }
     out->height = (unsigned short)(height / total);
     out->normal[0] = (signed char)(n0 / total);
     out->normal[1] = (signed char)(n1 / total);
     out->normal[2] = (signed char)(n2 / total);
-    int lw = w3 / total;
-    lw = (lw << 4) | ((w2 / total) & 0xf);
-    lw = (lw << 4) | ((w1 / total) & 0xf);
-    lw = (lw << 4) | ((w0 / total) & 0xf);
-    out->layerWeights = (unsigned short)lw;
-    out->flags = (out->flags & 0x7f) | (points[centre]->flags & 0x80);
+    out->weight0 = w0 / total;
+    out->weight1 = w1 / total;
+    out->weight2 = w2 / total;
+    out->weight3 = w3 / total;
+    out->topFlag = points[centre]->topFlag;
 }
 
 // CreateMipVertex (OG 0x004cab90) -- vertex (x, z) of a coarser mip from the 3x3 block around it in the
@@ -596,10 +594,10 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
                     break;
                 int weight4;
                 switch (i) {
-                case 0: weight4 = point->layerWeights & 15; break;
-                case 1: weight4 = (point->layerWeights >> 4) & 15; break;
-                case 2: weight4 = (point->layerWeights >> 8) & 15; break;
-                default: weight4 = point->layerWeights >> 12; break;
+                case 0: weight4 = point->weight0; break;
+                case 1: weight4 = point->weight1; break;
+                case 2: weight4 = point->weight2; break;
+                default: weight4 = point->weight3; break;
                 }
                 float weight = (float)weight4;
                 sPhysicalSurfaceProps *material = cSurfaceManagerBase::pSurfaceManager->GetpSurface(m_surfaceIds[layer]);

@@ -22,8 +22,15 @@ struct sInitTerrain2 : sInitCObject {
 struct sHMapPoint {
     unsigned short height;
     signed char normal[3];
-    unsigned char flags;
-    unsigned short layerWeights;   // four 4-bit weights
+    // Bitfields, as both builds treat them: PS2 InterpolateHMapPoints 0x00309b20 stores the four layer weights
+    // nibble by nibble (byte 6 low/high, byte 7 low/high) and the top flag bit alone; PC 0x004cace0 copies that
+    // bit with VC6's xor/and/xor bitfield insert. Names [inferred].
+    unsigned char flags : 7;       // bit 0: the point is hollow (TerrainCollision)
+    unsigned char topFlag : 1;
+    unsigned short weight0 : 4;    // layer weights, one per surface layer (GetSurfacePropsCoverage)
+    unsigned short weight1 : 4;
+    unsigned short weight2 : 4;
+    unsigned short weight3 : 4;
 };
 typedef char sHMapPoint_size_is_8[(sizeof(sHMapPoint) == 8) ? 1 : -1];
 

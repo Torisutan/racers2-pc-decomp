@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004cace0", "doedel", "InterpolateHMapPoints with sHMapPoint bitfields", "2026-12-20T20:41:38", "2026-12-20T23:11:38"]
+["hdr:Terrain2.h", "doedel", "sHMapPoint bitfields", "2026-12-20T20:41:45", "2026-12-20T23:11:45"]
+["src/terrain/TerrainGeneric.cpp", "doedel", "InterpolateHMapPoints", "2026-12-20T20:41:42", "2026-12-20T23:11:42"]
