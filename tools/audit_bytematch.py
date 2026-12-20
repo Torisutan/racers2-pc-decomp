@@ -753,10 +753,38 @@ def main() -> int:
     # sidecar). Neither fails the gate. TARGET-SHORT / TARGET-LONG / STRICT / BYTEDIFF / SLICE / NOLABEL
     # / NOINFO / ZEROFN all do -- a golden whose pinned length disagrees with its own row is an
     # incomplete oracle and must never ride through as a pass.
+    # RETIRED goldens (tools/retire_golden.py, owner decision 2026-12-20) sit in goldens/_retired/, which
+    # the sweep above never lists. That is only sound while their row is NOT gated: a DONE/REIMPLEMENTED
+    # row whose golden is retired has no live oracle, so it FAILS here (RETIRED-DONE). Scoped to the
+    # directories this run audits, so a sharded gate reports each entry once.
+    _reg_p = os.path.join(M.ROOT, "docs", "evidence", "_audit", "retired_goldens.json")
+    if os.path.exists(_reg_p):
+        _scope = [os.path.relpath(u[0], M.ROOT).replace("\\", "/").lower().rstrip("/") + "/" for u in units
+                  if os.path.isdir(u[0])]
+        _scope += [os.path.relpath(os.path.dirname(u), M.ROOT).replace("\\", "/").lower() + "/"
+                   for u in a.src]
+        _rows = json.load(open(os.path.join(M.ROOT, "docs", "evidence", "_audit", "status.json"),
+                               encoding="utf-8")).get("functions", {})
+        _state = {}
+        for _k, _r in _rows.items():
+            if _k.startswith("0x"):
+                _state[int(_k, 16)] = _r.get("state")
+        for _g, _e in sorted(json.load(open(_reg_p, encoding="utf-8")).items()):
+            if not any(_g.startswith(s) for s in _scope):
+                continue
+            _st = _state.get(int(_e["pc"], 16))
+            if _st in ("DONE", "REIMPLEMENTED"):
+                counts["RETIRED-DONE"] += 1
+                print(f"  RETIRED-DONE {_e['golden']}  row {_e['pc']} is {_st} but its golden is retired "
+                      f"-> restore it (tools/retire_golden.py restore) so the gate checks it")
+            else:
+                print(f"  RETIRED  {_e['golden']}  (row {_e['pc']} {_st}; {_e['date']} {_e['agent']}: "
+                      f"{_e['reason']})")
     bad = sum(v for k, v in counts.items() if k not in ("EXEMPT", "UNVERIF"))
     print(f"\nBYTE-OK {n_ok}   " + "   ".join(
         f"{k} {counts.get(k, 0)}" for k in ("STRICT", "BYTEDIFF", "TARGET-SHORT", "TARGET-LONG",
-        "SLICE", "NOLABEL", "NOINFO", "ZEROFN", "RELOC-FAIL", "UNOWNED", "UNVERIF", "EXEMPT")))
+        "SLICE", "NOLABEL", "NOINFO", "ZEROFN", "RELOC-FAIL", "UNOWNED", "RETIRED-DONE", "UNVERIF",
+        "EXEMPT")))
     # A CHECK THAT CANNOT FAIL IS NOT A CHECK. Examining zero goldens used to print "GATE: PASS" --
     # exactly the green light a mis-typed path produced (t291: `--dir <a file>` skipped its target and
     # passed). Nothing examined is UNVERIFIED, not clean.

@@ -40,11 +40,9 @@ static const float CPArrowMoveRate = 1.0f / CPArrowMoveSpeed;         // 0x0056b
 const float HUDFadeTime = 1.0f;                                       // 0x00530758  [inferred]
 static const float HUDFadeRate = 1.0f / HUDFadeTime;                  // 0x0056bc78  [inferred]
 
-// 0x00431ef0 [inferred]. The surviving PC copy follows UpdateCPArrow, which calls it.
-float Vector::Dot(const Vector &v) const
-{
-    return v.z * z + v.y * y + v.x * x;
-}
+// 0x00431ef0 -- Vector::Dot's out-of-line COMDAT copy. Dot is a header inline (include/Maths.h); this .obj
+// emits the copy only once cHUD::UpdateCPArrow (0x004310a0, its lone caller here) is written. Until then the
+// row is IDENTIFIED and its golden retired (tools/retire_golden.py restore --pc 0x00431ef0 alongside it).
 
 // A 20-byte position-icon record: cHUD::UpdateRacePosition copies one (indexed by finishing place) out of
 // the overlay-texture manager's table @g_overlayTexMgr+0x25c into the position-icon overlay's +0x30.

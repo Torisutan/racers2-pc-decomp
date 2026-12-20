@@ -80,7 +80,14 @@ struct Vector {
         return *this;
     }
 
-    float Dot(const Vector &v) const;                        // 0x00431ef0 [inferred]
+    // Header inline (name [inferred]). PC 0x00431ef0 is its one out-of-line COMDAT copy, laid out after
+    // cHUD::UpdateCPArrow: big callers (cSpline::AddVerticesForCrossSection and ~20 other sites) call it
+    // once VC6's inline budget is spent, small ones inline it -- the operator+= pattern. Owner OK
+    // 2026-12-20; the row's golden is retired until UpdateCPArrow is written (tools/retire_golden.py).
+    float Dot(const Vector &v) const
+    {
+        return v.z * z + v.y * y + v.x * x;
+    }
 
     // Grow a bounding box, one component at a time. Names [inferred]; cCarBrickManager::InitialiseObject and
     // cRenderObject::Initialise call them.

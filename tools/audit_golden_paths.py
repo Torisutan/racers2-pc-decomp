@@ -33,6 +33,7 @@ import sys
 
 LEDGER = 'docs/evidence/_audit/status.json'
 EXEMPT = 'docs/evidence/_audit/strict_exempt.json'
+RETIRED = 'docs/evidence/_audit/retired_goldens.json'
 
 
 def norm(p):
@@ -84,7 +85,15 @@ def audit(ledger=LEDGER, exempt=EXEMPT, walk_root='src'):
                 ondisk.add(norm(os.path.join(root, f)))
 
     orphans = sorted(ondisk - claimed)
-    missing = sorted((p, claim_owner.get(p)) for p in (claimed - ondisk))
+    # A golden moved to goldens/_retired/ by tools/retire_golden.py is not MISSING while its retired
+    # file is there: the registry says where it is and why (the gate guards the row's state).
+    retired = {}
+    try:
+        retired = {norm(k): v for k, v in json.load(open(RETIRED)).items()}
+    except IOError:
+        pass
+    missing = sorted((p, claim_owner.get(p)) for p in (claimed - ondisk)
+                     if not (p in retired and os.path.isfile(retired[p].get('retired_to', ''))))
     try:
         keys = json.load(open(exempt))
     except IOError:
