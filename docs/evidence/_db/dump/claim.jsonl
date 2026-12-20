@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x00476220", "doedel", "write FlameTrails RenderDirectly", "2026-12-20T16:08:31", "2026-12-20T18:38:31"]
-["hdr:FlameTrail.h", "doedel", "RenderDirectly: cRenderGroup primitive, point side vector", "2026-12-20T16:13:31", "2026-12-20T18:43:31"]
-["hdr:PoolConstants.h", "doedel", "FlameTrail RenderDirectly pool slots", "2026-12-20T16:15:09", "2026-12-20T18:45:09"]
-["src/data/PoolConstants.cpp", "doedel", "FlameTrail RenderDirectly pool slots", "2026-12-20T16:15:06", "2026-12-20T18:45:06"]
-["src/effects/FlameTrail.cpp", "doedel", "RenderDirectly", "2026-12-20T16:08:35", "2026-12-20T18:38:35"]
