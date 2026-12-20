@@ -187,7 +187,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int   BuildCollisionVertices(struct scTerrain &t, int minX, int minZ, int maxX, int maxZ,
                                  float minHeight); // PC 0x004c46e0, PAL 0x00310b00
     void  BuildCollisionTriangles(struct scTerrain &t, int width, int depth,
-                                  float minHeight); // PC 0x004c4970, PAL 0x00310e80 [declared-only]
+                                  float minHeight); // PC 0x004c4970, PAL 0x00310e80
 };
 
 // Build-time guard for the layout note above: the base subobject must be exactly 0x5c so dataDir keeps its

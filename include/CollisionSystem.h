@@ -270,7 +270,7 @@ struct cCollisionObject {
     // Two LR2.MAP-attested Update overloads, adjacent in scShell.cpp. The Vector/Matrix one stores the new
     // transform then recurses into the children; the scPhysics one is what it recurses THROUGH.
     void Update(const Vector &pos, const Matrix &mat, const int &group);        // OG 0x004d7ff0
-    void Update(const scPhysics &a, const scPhysics &b, const int &group);      // OG 0x004d8090 [declared-only]
+    void Update(const scPhysics &a, const scPhysics &b, const int &group);      // OG 0x004d8090
     // OG 0x004d8300 (PS2 0x00229E80; LR2.MAP:7458 UpdateBox__16cCollisionObjectFiRC6VectorRC10Quaternion).
     // Writes slot `index` of the shell's packed OBB array (shell @this+0x00, array @shell+0x0c, count
     // @shell+0x14, stride 0x14) with the three floats of `v`. The Quaternion is IGNORED on BOTH
@@ -396,7 +396,7 @@ struct ciCollisionSystem : cCollisionSystem {
     int    FreeMemoryInternal(cCollisionShell *&shell);            // 0x004f4e10
     int    FindCollision(cCollisionInfo *&out);                     // 0x004f4e40
     void   GenerateBoundingBoxInternal(cCollisionShell *&shell, cCollisionObject **objs,
-                                       int count, const Vector *mn, const Vector *mx); // 0x004f4ff0 [declared-only]
+                                       int count, const Vector *mn, const Vector *mx); // 0x004f4ff0
     // Leaf rows banked 2026-10-17 (batch impl-tier1-collision-7rows-251b). All five ignore `this`.
     void    ClearAll();                                    // 0x004f4c50 (PS2 0x00228200) master-list walk -> Disable
     void    UpdateBox(cCollisionObject *obj, int index, const Vector &v,

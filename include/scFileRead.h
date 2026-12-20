@@ -75,7 +75,7 @@ struct scAABBtree {
     ~scAABBtree();                 // 0x00508ec0  (PS2 __dt__10scAABBtreeFv; non-virtual)
     void Reset();                  // 0x00508e50  (PS2 Reset__10scAABBtreeFv)
     int  Read(int cursor);          // 0x004fa9a0  (PS2 0x00268d60, 0x64)
-    void GetSubdivisionInfo();      // 0x00508ee0  (PS2 0x002698d0, 0x4f4) [declared-only]
+    void GetSubdivisionInfo();      // 0x00508ee0  (PS2 0x002698d0, 0x4f4)
     // 0x004facd0 (PS2 Write__10scAABBtreeFPcRii 0x00269400, 0x120). Copies the node array (count @+4,
     // pointer @+0) at STRIDE 2 -- `shl eax,1` -- which is the same stride scAABBtree::Read advances the
     // cursor by (`lea eax,[ecx+eax*2]`), then hands the advanced cursor to the mesh at +8.
@@ -124,6 +124,6 @@ struct scTerrain {
     int Intersect(scOBox &box, scColl &coll);     // 0x004faea0
     Vector GetPmin() const;                       // 0x004faf20
     Vector GetPmax() const;                       // 0x004faf40
-    int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x004faf60 [declared-only]
+    int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x004faf60
 };
 #endif

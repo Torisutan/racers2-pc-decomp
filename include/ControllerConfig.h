@@ -81,11 +81,11 @@ struct cControllerConfig : cMenuItem {
     void End();                                             // 0x00415a60 (PS2 0x00329cf0)
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x00416090 (PS2 0x0032a590)
     void FindMenuItemBounds();                              // 0x00416130 (PS2 0x0032a6a0)
-    void SetUpOptions();                                    // 0x00416210 [declared-only]
-    void HighlightOption(int option, int on);               // 0x00416700 (PS2 0x0032aaf0) [declared-only]
+    void SetUpOptions();                                    // 0x00416210
+    void HighlightOption(int option, int on);               // 0x00416700 (PS2 0x0032aaf0)
     float GetMaxOptionStringWidth();                        // 0x00416780 (PS2 0x0032ac00)
     float GetMaxButtonStringWidth();                        // 0x004167e0 (PS2 0x0032ac90) [declared-only]
-    // 0x004155b0 (PS2 0x003295d0) [declared-only] -- the name of a bound button, key or axis direction.
+    // 0x004155b0 (PS2 0x003295d0) -- the name of a bound button, key or axis direction.
     static unsigned short *GetUnicodeStringFromMapping(int deviceType, const sLegoControllerMappings::sMapping &mapping);
     // 0x00416a80 (PS2 GetMapping__17cControllerConfigFR23sLegoControllerMappings)
     void GetMapping(sLegoControllerMappings &out);
@@ -112,7 +112,7 @@ struct cControllerConfig : cMenuItem {
     cStringSelect *m_option1;              // +0x180
     float          m_promptWidth;          // +0x184  widest PromptStrings entry (GetMaxButtonStringWidth) [name inferred]
     int            m_i188;                 // +0x188  Begin clears it; role TODO [name inferred]
-    cControllerConfig();                   // 0x00415760 (PS2 __ct__17cControllerConfigFv 0x003297c0) [declared-only]
+    cControllerConfig();                   // 0x00415760 (PS2 __ct__17cControllerConfigFv 0x003297c0)
 };
 
 // Attested size: `push 0x18c; call operator new` in cMenuManager::CreateSecondaryOnlyMenuItems 0x0041c890.

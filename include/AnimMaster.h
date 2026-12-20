@@ -92,7 +92,7 @@ struct cAnimMaster : cObject {
     void  ShutDownObject();              // 0x004c52e0 (slot 7) free anims/handler + delete 4 players + free @+0x7c + base
     void  FreeAllAnims();                // 0x004c5530 [DONE base] release each active anim via the handler @+0xa0
     cAnimMaster(cSkeleton *owner, unsigned char *animData);   // 0x004c51b0 (PS2 __ct__11cAnimMasterFP9cSkeletonPUc)
-    void  SetupAllAnimsInSkeleton();     // 0x004c53a0 (PS2 SetupAllAnimsInSkeleton__11cAnimMasterFv) [declared-only]
+    void  SetupAllAnimsInSkeleton();     // 0x004c53a0 (PS2 SetupAllAnimsInSkeleton__11cAnimMasterFv)
     void  Helper4c54f0();                // 0x004c54f0 (declared-only, thiscall)
     int   GetObjectSize();   // 0x004c51f0 (PS2 cAnimMaster::GetObjectSize) -- return 0x1ac
     virtual ~cAnimMaster();              // 0x004c5220 (vtable 0x536604 + tail-jmp to ~cObject 0x4a2ed0); its compiler-generated ??_G is 0x004c5200 (slot 0)
@@ -104,8 +104,8 @@ struct cAnimMaster : cObject {
     // Resolve an animation NAME to its id (PS2 FindAnimationID__11cAnimMasterFPci), then bind an already
     // resolved id into a slot (PS2 InitAnimIDIntoSlot__11cAnimMasterFii) — the id-taking counterpart of
     // InitAnimIntoSlot. Both declared-only here; named from the PS2 twin of cLegoMiniFig::ModeInitDriving.
-    int   FindAnimationID(char *name, int flag);         // 0x004c5560 [declared-only]
-    void  InitAnimIDIntoSlot(int animId, int slot);      // 0x004c5640 [declared-only]
+    int   FindAnimationID(char *name, int flag);         // 0x004c5560
+    void  InitAnimIDIntoSlot(int animId, int slot);      // 0x004c5640
     // 0x004c5680 -- ORACLE-ATTESTED (t236): `StopAnim__11cAnimMasterFi`. The old `StopAnim` was a
     // structural description of the body (it zeroes Elem(i)->m_active), not a name; zeroing that field
     // is how the class STOPS an animation.
@@ -119,8 +119,8 @@ struct cAnimMaster : cObject {
     // The three thiscall callees UpdateObject drives, resolved from its own call displacements
     // (0x004c5363+0x7ed, 0x004c538b+0x3c5, 0x004c5393+0x43d). Declared-only; UNATTRIBUTED, so they keep
     // the file's existing Helper<addr> convention rather than an invented name.
-    void  Helper4c5b50(float dt);                        // 0x004c5b50 [declared-only]
-    void  Helper4c5750(float dt, int reset);             // 0x004c5750 [declared-only]
+    void  Helper4c5b50(float dt);                        // 0x004c5b50
+    void  Helper4c5750(float dt, int reset);             // 0x004c5750
     void  BlendActiveAnims(int reset);                   // 0x004c57d0 (PS2 BlendActiveAnims__11cAnimMasterFi)
     void  ApplyFrameToSkeleton(int reset, cAnimPlayer *player);   // 0x004c58c0 (PS2 Fi P11cAnimPlayer)
     void  BlendTwoFrames(sAnimFrame &frame1, sAnimFrame &frame2, float weight, int reset);   // 0x004c59b0

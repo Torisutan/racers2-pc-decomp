@@ -133,7 +133,7 @@ public:
     void    SetUpMiniFig();                 // 0x004697a0 (PS2 SetUpMiniFig__18cCarBuilderManagerFv @0x26fc00)
     // PC-ONLY outlined helper: clears the (+0x28 + +0x2c) car-list slots at +0x30 backward and zeroes both
     // counts. PS2 INLINES this as End's trailing loop, so there is no PS2 symbol — the name is [inferred].
-    void    ClearPreBuiltCars();            // 0x00467f50 [declared-only]
+    void    ClearPreBuiltCars();            // 0x00467f50
     void    MakeTickMenuItem(int a, cScrollingMenu::sInitScrollingMenuItem &out);   // 0x00469450 (fill the tick-icon menu item)
     void    MakePreBuiltCarMenuItem(int a, int b, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out);  // 0x004694b0
     void    MakeGarageCarMenuItem(int a, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out);           // 0x00469530

@@ -100,8 +100,8 @@ struct cBrickManager : cObject {
     int  DeactivateCurrentBrick();             // 0x00401bd0 (PS2 0x002beae0)
     void CycleThruActiveBricks(int dir);       // 0x00401cb0 (declared-only here)
     void RemoveCurrentBrick();                 // 0x004021d0 (PS2 0x2bf390) — remove the selected brick from the grid
-    void RemoveBrickFromGrid(int id, int rot, const sBCDGridVector& gv);        // 0x00402a10 [declared-only]
-    void FlagCoveredBricks(int id, int rot, const sBCDGridVector& gv, int flag);// 0x00402350 [declared-only]
+    void RemoveBrickFromGrid(int id, int rot, const sBCDGridVector& gv);        // 0x00402a10
+    void FlagCoveredBricks(int id, int rot, const sBCDGridVector& gv, int flag);// 0x00402350
     int  CheckBrickCollision(int col, int flags, const sBCDGridVector& pos);  // 0x00402b70
     unsigned FindBestGridPos(int col, int flags, sBCDGridVector& pos, int store); // 0x00402d70 (PS2 0x2c04e0)
     int  PlaceCurrentBrick();                                                   // 0x00402110 (PS2 0x2bf230)
@@ -110,8 +110,8 @@ struct cBrickManager : cObject {
     // (PositionCurrentBrickInBestPos). Named from LR2.MAP / PS2 GetGridPosFromWorldPos.
     void GetGridPosFromWorldPos(const Vector &pos, sBCDGridVector &out);   // 0x00402770 [declared-only]
     void GetWorldPosFromGridPos(Vector &out, const sBCDGridVector &gv);         // 0x00402820
-    void PositionCurrentBrickInBestPos(const Vector &pos, int snap);            // 0x00402220 [declared-only]
-    void AddBrickToGrid(int col, int flags, const sBCDGridVector &gv);          // 0x004028b0 [declared-only]
+    void PositionCurrentBrickInBestPos(const Vector &pos, int snap);            // 0x00402220
+    void AddBrickToGrid(int col, int flags, const sBCDGridVector &gv);          // 0x004028b0
     void ClearBrickManager();                        // 0x00401ee0 (PS2 0x2beef0)
     void DeselectCurrentBrick();                     // 0x00401b80 (PS2 0x2bea90)
     // 0x00403060 (PS2 StoreOutCarCreationData__13cBrickManagerFi) -- pack the active bricks into the

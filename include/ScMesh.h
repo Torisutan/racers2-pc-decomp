@@ -306,7 +306,7 @@ struct scMesh {
     // under scFile Read.cpp, this TU, and its arity (one scVertex*) matches the OG's `ret 4`.
     // Walks the triangle array (count @+0xc, stride 0x1c) rebasing each triangle's vertex pointers.
     // ADDITIVE and NON-VIRTUAL, so it cannot move a layout.
-    void ResetTriangleIndices(scVertex *v);   // 0x004faa50 [declared-only]
+    void ResetTriangleIndices(scVertex *v);   // 0x004faa50
 };
 
 #endif // LR2_SCMESH_H

@@ -281,7 +281,7 @@ struct cScrollingMenu {
     int  MoveLeft();                         // 0x00461410  (PC returns 0/1: xor eax,eax guard epilogue + eax=1 tails)
     int  MoveRight();                        // 0x004615a0  (int return, same reason)
     void MoveUp();                           // 0x00461740
-    void MoveDown(int step);                 // 0x004618d0 [declared-only]
+    void MoveDown(int step);                 // 0x004618d0
     // 0x00461de0 (PS2 Update__14cScrollingMenuFf) -- one frame of the scroll animation.
     int  Update(float dt);
     void SetFont(cFont* font);               // 0x00461260

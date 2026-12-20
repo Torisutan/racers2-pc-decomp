@@ -146,7 +146,7 @@ struct cWeaponSensor : cGeneralMobile {
     // 0x0048d880 (PS2 GetSensorInfo__13cWeaponSensorFP14cCollisionInfo) -- NAMED 2026-08-01 from the
     // PreparePhysics twin. Fills in the sensor's current hit and returns non-zero when there is one.
     int   GetSensorInfo(struct cCollisionInfo *out);
-    // 0x0048d8d0 (PS2 SetSensorPosition__13cWeaponSensorFRC6VectorRC6VectorRC6Vector) [declared-only]
+    // 0x0048d8d0 (PS2 SetSensorPosition__13cWeaponSensorFRC6VectorRC6VectorRC6Vector)
     void  SetSensorPosition(const Vector &pos, const Vector &v2, const Vector &vel);
     void  ResetSensorInfo();            // 0x0048d830 [inferred name]; SetSensorPosition 0x0048d8d0 ends with it
     // 0x0048d6c0 (PS2 PreventCollisionImpulse__13cWeaponSensorFP14cCollisionInfo 0x2fd680) -- cMobilePhysics slot 13.

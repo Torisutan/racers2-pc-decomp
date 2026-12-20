@@ -61,7 +61,7 @@ struct cMenuItem {
     cMenuItem(int a);                                       // 0x004196f0
     ~cMenuItem();                                           // 0x00419730  non-virtual; compiler restores vt_cMenuItem @+0
     void Begin();                                           // 0x00419740
-    void RemoveArrowOverlays();                             // 0x00419910 [declared-only]
+    void RemoveArrowOverlays();                             // 0x00419910
     int  UpdateArrows(const sEdgeControlData &ec, int flag);// 0x00419940 (PS2 0x2a7e20)
     // 0x00419780 (PS2 SetUpArrowOverlays__9cMenuItemFRC6sPointfif) -- place the up/down arrows.
     void SetUpArrowOverlays(const sPoint &p, float halfWidth, int layer, float scale);

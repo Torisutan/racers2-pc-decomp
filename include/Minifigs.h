@@ -236,7 +236,7 @@ struct cLegoMiniFig : cObject {
     }
     void ChangeMiniFigMode(int mode);   // 0x0044f6e0 (thiscall)
     void ForceMinifigPosition(const Vector &pos);   // 0x0044f7c0 (PS2 ForceMinifigPosition 0x0028ef40)
-    void DoSeatPositionThing(Vector *pos);          // 0x0044f820 [declared-only] (PS2 0x0028efc0)
+    void DoSeatPositionThing(Vector *pos);          // 0x0044f820 (PS2 0x0028efc0)
     void SetNextBuilderAnim(char *anim, float speed, int head);  // 0x00450300 (PS2 0x0028ffe0)
     void TellMiniFigAboutCarHit(Vector *hit);  // 0x0044fe60
     int  GetObjectSize();               // 0x0044f530  return 0x198 (vtable slot +0x50)
@@ -279,7 +279,7 @@ struct cLegoMiniFig : cObject {
     // BOTH resolved by tracing which cBodypartManager getter each calls: 0x0044f570->GetHeadModel,
     // 0x0044f690->GetFaceTextureID (so the SetUpMiniFig counts are +0x458=head, +0x470=face).
 void PickFace(int index);           // 0x0044f690  (PS2 PickFace 0x0028ed20; GetFaceTextureID)
-void PickHead(int index);           // 0x0044f570  [declared-only] (PS2 PickHead 0x0028eb70; GetHeadModel)
+void PickHead(int index);           // 0x0044f570  (PS2 PickHead 0x0028eb70; GetHeadModel)
     void PickTorso(int category, int index); // 0x0044f5d0
     void PickLegs(int index);           // 0x0044f610
     void PickExpression(int index);     // 0x0044f650
@@ -287,15 +287,15 @@ void PickHead(int index);           // 0x0044f570  [declared-only] (PS2 PickHead
     void ModeInitCarBuilder();          // 0x004503e0 (PS2 ModeInitCarBuilder__12cLegoMiniFigFv 0x002900f0)
     void ModeCarBuilder(float dt);      // 0x004504a0 (PS2 ModeCarBuilder__12cLegoMiniFigFf)
     void ModeInitOnFoot();              // 0x00450500 [declared-only] (PS2 ModeInitOnFoot 0x00290300)
-    void ModeInitBuilder();             // 0x0044fec0 [declared-only] (PS2 ModeInitBuilder 0x0028f9d0)
+    void ModeInitBuilder();             // 0x0044fec0 (PS2 ModeInitBuilder 0x0028f9d0)
     void ModeInitNoAnimation();         // 0x00450c10 (PS2 ModeInitNoAnimation 0x00290bb0) sets mode=5, DisableCollisions
-    void ModeInitStanding();            // 0x00450c30 [declared-only] (PS2 ModeInitStanding 0x00290be0) sets mode=6, IDLE_LOOP
+    void ModeInitStanding();            // 0x00450c30 (PS2 ModeInitStanding 0x00290be0) sets mode=6, IDLE_LOOP
     // 0x00450d10 (PS2 cLegoMiniFig::ModeStanding(float) 0xb8) -- the mode-6 per-frame tick. Non-virtual and
     // introduces a NEW name on this class: cLegoMiniFig has NO base, so nothing can be hidden. (The
     // ModeStanding on cLegoBergRacer/cLegoMechRacer are unrelated classes.) `dt` is accepted and UNUSED --
     // the OG's `ret 4` reserves the slot but the body never reads it.
     void ModeStanding(float dt);        // 0x00450d10
-    // 0x0044f920 [declared-only] — PS2 cLegoMiniFig::PositionFigHead() 0x0028f170. The PS2 build INLINES
+    // 0x0044f920 — PS2 cLegoMiniFig::PositionFigHead() 0x0028f170. The PS2 build INLINES
     // its body (GetHeadPosAndOrient + two placement vcalls on the +0x68 sub-object) into every caller;
     // the PC build keeps it out of line, so ModeInitCarBuilder is a plain `call` where the twin is not.
     void PositionFigHead();

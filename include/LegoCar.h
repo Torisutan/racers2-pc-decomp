@@ -337,7 +337,7 @@ struct cCarShellManager {
     void ShutDownObject();               // 0x004453f0 (PS2 0x00287d50)
     void DetachBrick(int idx);           // 0x00445450 (PS2 0x00287df0)
     void AttachBrick(int idx, cLegoCarBrick *brick);   // 0x004454b0 (PS2 0x00287e70)
-    void SetShellSize();                 // 0x00445560 (PS2 0x00287f60) [declared-only]
+    void SetShellSize();                 // 0x00445560 (PS2 0x00287f60)
 };
 
 // COMPILE-TIME EXTENT GUARD (spine-apply-legocar-csea-lay3): Table A tiles the retail extent exactly,

@@ -47,7 +47,7 @@ struct cCheckPointObjectInfo {
     int    m_i3c;                  // +0x3c  race position, one-based; zero before the first ranking pass
     cLapTimer *m_timer;            // +0x40  owning lap timer (RegisterObject: cLapTimerManager::GetLapTimer)
     cCheckPointObjectInfo(cGeneralMobile *mobile = 0, int idx = 0);   // 0x004bca20 (PS2 0x2648f0)
-    ~cCheckPointObjectInfo();      // 0x00479030 (ICF-folded empty stub) [declared-only]
+    ~cCheckPointObjectInfo();      // 0x00479030 (ICF-folded empty stub)
     Vector &GetCPDir();                         // 0x004bca80 (PS2 0x00265940)
     void IncrementLap(int lapLimit, int wrap);  // 0x004bcba0 (PS2 IncrementLap__21cCheckPointObjectInfoFii)
     void ResetInfo();                           // 0x004bcb10 (PS2 0x002659d0)

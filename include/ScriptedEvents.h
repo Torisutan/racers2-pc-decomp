@@ -282,8 +282,8 @@ struct cCinematicEvent : cScriptedEvent {
     void Shutdown();                // 0x00480800 (PS2 0x2d8be0)  slot 2
     void Execute();                 // 0x00480540 (PS2 0x2d8860)  slot 0
     void Stretch(float s);          // 0x00480860 (PS2 Stretch__15cCinematicEventFf, inlined there) slot 3
-    int  MakePath(void *obj);       // 0x004807d0 (PS2 MakePath__15cCinematicEventFP7cObject) [declared-only]
-    int  MakePhysics(void *obj);    // 0x004806f0 (PS2 MakePhysics__15cCinematicEventFP7cObject) [declared-only]
+    int  MakePath(void *obj);       // 0x004807d0 (PS2 MakePath__15cCinematicEventFP7cObject)
+    int  MakePhysics(void *obj);    // 0x004806f0 (PS2 MakePhysics__15cCinematicEventFP7cObject)
 };
 typedef char _chk_cCinematicEvent_shot[((unsigned)&((cCinematicEvent *)0)->m_shot == 0x10) ? 1 : -1];
 typedef char _chk_cCinematicEvent_owns[((unsigned)&((cCinematicEvent *)0)->m_ownsTarget == 0x78) ? 1 : -1];

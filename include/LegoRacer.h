@@ -263,7 +263,7 @@ struct cLegoRacer : cObject {
         RacerSoundCarBonus
     };
     void PlaySound(eRacerSounds snd) const;                  // 0x0044abd0 (PS2 0x0028bd80)
-    // 0x00449750 [declared-only] -- ORACLE-NAMED: PS2 cLegoMiniFig::SpecialCameraControl 0x00290f40 calls
+    // 0x00449750 -- ORACLE-NAMED: PS2 cLegoMiniFig::SpecialCameraControl 0x00290f40 calls
     // ProcessNormalRacerCamera__10cLegoRacerFP7cCameraRiff. ADDED 27.11.2026, non-virtual: no layout change.
     // Return type int as in the reconstruction (src/racer/LegoRacer.cpp sRacerCamOwner view).
     int  ProcessNormalRacerCamera(struct cCamera *cam, int &mode, float pitch, float speed);

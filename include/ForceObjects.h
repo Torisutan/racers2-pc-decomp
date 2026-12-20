@@ -41,7 +41,7 @@ struct cContactForceController : cObject {
     // slot 20 (new): PS2 GetObjectSize__23cContactForceControllerFv is multidef -> inline.
     virtual int GetObjectSize() { return 0x665c; }   // 0x004e6730
     // Overrides of cObject slots 9/8 (LR2.MAP PreparePhysics/UpdatePhysics__23cContactForceControllerFv,
-    // PC rows 0x004fbf50 / 0x004fbf90). [declared-only]
+    // PC rows 0x004fbf50 / 0x004fbf90).
     int  PreparePhysics();  // 0x004fbf50
     int  UpdatePhysics();   // 0x004fbf90
     void ClearAll();       // 0x004fbe50  clear the active-contact count @+0x6658

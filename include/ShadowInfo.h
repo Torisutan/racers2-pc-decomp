@@ -45,9 +45,9 @@ struct sShadowInfo {
     }
 
     sShadowInfo &operator=(const sShadowInfo &o);                    // 0x004c6d60
-    void SetDimensions(cBoundingBox &box, float sx, float sz);       // 0x004c75d0 [declared-only]
+    void SetDimensions(cBoundingBox &box, float sx, float sz);       // 0x004c75d0
     void SetNoOffset();                                              // 0x004c7700
-    void GetCorners(Vector *out);                                    // 0x004c7740 [declared-only]
+    void GetCorners(Vector *out);                                    // 0x004c7740
 };
 
 #endif

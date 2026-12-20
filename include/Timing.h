@@ -27,7 +27,7 @@ struct cMDTimer : cTimer {
     void StartTiming();                               // slot 0  0x004b2b90
     unsigned __int64 StopTiming();                    // slot 1  0x004b2bc0
     unsigned int GetTimeInMilliSeconds();             // slot 2  -> the timeGetTime import (see cpp)
-    int GetTimeInMicroSeconds(unsigned int *, unsigned int *); // slot 3  0x004b2c40 [declared-only]
+    int GetTimeInMicroSeconds(unsigned int *, unsigned int *); // slot 3  0x004b2c40
     __int64 GetRelativeTimeInMicroSeconds();          // slot 4  0x004b2cc0 (PS2 stubs it, PC uses rdtsc)
     void ResetTimers();                               // slot 5  0x004b2b70
     __int64 GetVFrame();                              // slot 6  0x004b2b50

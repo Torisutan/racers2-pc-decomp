@@ -232,7 +232,7 @@ struct cGameManager : cObject {
     void DestroyCameras();                                         // 0x00409550
     void CachePlayerExpressions(int expr);                         // 0x0040a250
     void ResetCameraViewports();                                   // 0x00409440 (PS2 ResetCameraViewports__12cGameManagerFv)
-    void LoadFoyer();                                              // 0x004095e0 (PS2 0x2ba450) [declared-only]
+    void LoadFoyer();                                              // 0x004095e0 (PS2 0x2ba450)
     // 0x00409950. LR2.MAP:16831 claims size 0x770 (the PS2 size); the PC extent is 0x4FA -- PC WINS.
     void LoadTrack();                                                // 0x00409950 (PS2 0x2ba910)
     void SetDefaultControllerMappings(void *m, int device, int player);  // 0x0040a000

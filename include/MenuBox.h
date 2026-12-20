@@ -47,8 +47,8 @@ struct cMenuBox {
     sPoint tabSizeCur;               // +0x0f8 x +0x0f8, y +0x0fc [CONFIRMED]
     sPoint tabSizeTarget;            // +0x100 x +0x100, y +0x104 [CONFIRMED]
     // +0x108 == sizeof, exactly the `push 0x108` above.
-    cMenuBox();          // 0x00417d10 [declared-only]
-    void Initialise();   // 0x00417d40 [declared-only]
+    cMenuBox();          // 0x00417d10
+    void Initialise();   // 0x00417d40
     void ClearMenuBox(); // 0x004189a0
     void GrabOverlays(int a, int b);  // 0x00417fd0 (PS2 GrabOverlays__8cMenuBoxFii) -- lazily create the two overlay banks
     void ReturnOverlays();  // 0x004181c0 [DONE base]

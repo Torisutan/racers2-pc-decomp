@@ -40,7 +40,7 @@ struct cMaterialPoint {
     void GetWorldPos(Vector &out);                // 0x004cde60 (PAL 0x00213da0)
     void CacheWorldRelPos();                     // 0x004cdec0 (PAL 0x00213e40)
     void CacheAccelVec();                        // 0x004cdff0 [declared-only]
-    void GetEffectiveInvMassMatrix(Matrix &out); // 0x004ce300 [declared-only]
+    void GetEffectiveInvMassMatrix(Matrix &out); // 0x004ce300
     // 0x004ce1c0 (PS2 GetWorldAcceleration__14cMaterialPointFR6Vector @0x2140b0). NOT const --
     // the mangling has no C before the F, unlike GetWorldVel above.
     void GetWorldAcceleration(struct Vector &out);

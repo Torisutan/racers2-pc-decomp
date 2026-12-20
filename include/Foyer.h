@@ -149,14 +149,14 @@ public:
     void ActivateJumpPointScript(int world);     // 0x0043b000 (PS2 0x295b00)
     void DestroyJumpPointScripts(int world);     // 0x0043ae20 (PS2 0x00295940)
     void LoadJumpPointScripts(int world);        // 0x0043ad60 (PS2 0x00295830)
-    // 0x0043aec0 [declared-only] — builds the script file name for grid cell (world,row,col).
+    // 0x0043aec0 — builds the script file name for grid cell (world,row,col).
     void GetJumpPointScriptFileName(sFileName &out, int world, int row, int col);
 
     // 0x0043b070 (PS2 0x00295bc0). Oracle-attested name; identity settled by THREE independent
     // signals (PS2->PC order across 16 consecutive rowed methods, the bare `ret` = no arguments, and
     // the "boss_barrier"/"boss_barrier2" strings it looks up). Additive non-virtual.
     void SetBossGate();
-    // 0x0043b1f0 (PS2 0x00295e40, 0x22c) [declared-only] -- the SetBossGate neighbour; `ret 4` = one
+    // 0x0043b1f0 (PS2 0x00295e40, 0x22c) -- the SetBossGate neighbour; `ret 4` = one
     // argument, matching the oracle's SetChallengePositions(int). Not yet reconstructed.
     void SetChallengePositions(int mode);
 

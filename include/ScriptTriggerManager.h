@@ -33,7 +33,7 @@ struct cTriggerManager : cObject {
     static cTriggerManager *Instance();     // FUN_0047e360 Meyers singleton
     static void Delete();                   // FUN_0047e3b0 (static) shut down + scalar-delete the singleton, null it
     void SetFFEffectEnabled(int enabled);   // FUN_0047e770 thiscall [declared-only]
-    void SetFFSoundPitch(float pitch);      // 0x0047e7c0 thiscall [declared-only]
+    void SetFFSoundPitch(float pitch);      // 0x0047e7c0 thiscall
     // 0x0047e680 (vtable slot 6; PS2 UpdateObject__15cTriggerManagerFf 0x2d9c30) -- advance the trigger
     // ripple: accumulate dt into +0x64, drive a sine off it, fold the |result| into the +0x68 phase wrapped
     // to [0,1), then scroll the three trigger overlays (+0x6c..+0x74) a third of a cycle apart. Returns 1.

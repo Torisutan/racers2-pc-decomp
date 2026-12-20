@@ -39,7 +39,7 @@ struct cMouseControl {
     // The body agrees from three directions: it writes two floats through the out-param, ends in
     // `ret 4` (one stack arg), and adds the pair of floats at 0x005619d0/0x005619d4 -- which the
     // oracle names CursorActivePointOffset in this same compiland.
-    void GetCursorPosition(sPoint &out) const;                     // 0x00424130 [declared-only]
+    void GetCursorPosition(sPoint &out) const;                     // 0x00424130
 };
 
 #endif // LR2_MOUSECONTROL_H

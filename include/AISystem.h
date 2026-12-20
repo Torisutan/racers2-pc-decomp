@@ -102,7 +102,7 @@ struct __declspec(novtable) cAIObject : cObject {
     // cCarAIObject::DoCheckpointInteraction twin. Cheap time-to-impact estimate against a target at
     // `at` with the given radius; the caller clamps the result to 1.0 and treats <0.8 as 'will miss'.
     float ApproxCollisionPredict(Vector &at, float radius);
-    // 0x004b6fa0 (PS2 PerceiveEnvironment__9cAIObjectFv, 0x2ac bytes) [declared-only]. Full percept
+    // 0x004b6fa0 (PS2 PerceiveEnvironment__9cAIObjectFv, 0x2ac bytes). Full percept
     // sweep; cCarAIObject::UpdateObject drives it once every 250 frames.
     void PerceiveEnvironment();
 };
@@ -219,11 +219,11 @@ struct cRegisterKillSphereSupervisor : cClassRegistration {
 // IDENTIFIED with no src, i.e. not yet reconstructed, so declaring them would overstate what exists.
 struct cRegisterKillSphere : cClassRegistration {
     cRegisterKillSphere();                            // 0x004b6dd0  "cKillSphere" / 0x00679bc8 / vt 0x00535e98
-    void *MakeGameObj(int version, void *initData);   // 0x004b6df0  vtable slot 1 [declared-only]
+    void *MakeGameObj(int version, void *initData);   // 0x004b6df0  vtable slot 1
 };
 struct cRegisterKillBox : cClassRegistration {
     cRegisterKillBox();                               // 0x004b6e80  "cKillBox" / 0x00679b88 / vt 0x00535efc
-    void *MakeGameObj(int version, void *initData);   // 0x004b6ea0  vtable slot 1 [declared-only]
+    void *MakeGameObj(int version, void *initData);   // 0x004b6ea0  vtable slot 1
 };
 
 // cKillSphere — a kill-volume game object. On ShutDownObject (outside the editor) it finds the supervisor by

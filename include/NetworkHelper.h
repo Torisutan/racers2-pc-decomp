@@ -50,7 +50,7 @@ struct cPacketTracker {
     unsigned int m_trackers[0x80];   // +0x000
     char m_inUse[0x80];      // +0x200
     unsigned int *GetTracker();   // 0x00495360 (PS2 0x00306380) -- the free entry, 0 when full; fed to TransmitMessage's unsigned int&
-    void UpdateTrackers();        // 0x00495390 (PS2 0x003063c0) [declared-only]
+    void UpdateTrackers();        // 0x00495390 (PS2 0x003063c0)
 };
 
 typedef char lr2_assert_cKeyboardBuffer_size[sizeof(cKeyboardBuffer) == 0x8c ? 1 : -1];
