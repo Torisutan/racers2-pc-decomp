@@ -20,22 +20,22 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-18 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-20 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **30.2 %** of game code bytes `#########.....................`  
 Byte-identical: **63.3 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,567 (63.3 %) | 319,058 (30.2 %) |
+| Byte-identical with the original | 4,568 (63.3 %) | 319,442 (30.2 %) |
 | Reimplemented, accepted near-match | 96 | 23,958 |
 | Written, not yet byte-identical | 573 | 296,588 |
-| Not yet written | 1,979 | 417,022 |
+| Not yet written | 1,978 | 416,638 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-18)
+- Last full byte-accuracy gate: PASS (2026-12-20)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
 - PS2 functions paired with their PC counterpart: 3,404 of 5,646 (60.3 %)
 
@@ -183,7 +183,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
 | `src/menu/Menu.cpp` | 82/92 | 17.5 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
-| `src/menu_box/MenuBox.cpp` | 47/50 | 50.8 % |
+| `src/menu_box/MenuBox.cpp` | 48/51 | 57.4 % |
 | `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
 | `src/messagebox/MessageBox.cpp` | 3/4 | 29.3 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |

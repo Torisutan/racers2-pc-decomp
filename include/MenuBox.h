@@ -68,7 +68,8 @@ struct cMenuBox {
     void Begin(int mode, void *arg);  // 0x00417e40  (PS2 cMenuBox::Begin(eMenuBoxMode, void*))
     void Update(float dt);            // 0x00418280  (PS2 cMenuBox::Update(float))
     void SetUpShrinkGrow(int mode);   // 0x00418a10  (PS2 cMenuBox::SetUpShrinkGrow(eMenuBoxFadeMode))
-    void GetNextMenuType(int &type, int &arg);   // 0x00418fd0  (PS2 GetNextMenuType__8cMenuBoxFRiRi 0x00319df0)
+    int  GetNextMenuType(int &type, int &arg);   // 0x00418fd0  (PS2 GetNextMenuType__8cMenuBoxFRiRi 0x00319df0)
+                                                 // returns the next menu type: Update 0x004182a3 compares eax with +0x64
     void Fn418260();     // 0x00418260 [DONE base] 19B wrapper: +0x4c=-1, +0x54=0, tail-call ClearMenuBox.
                          // PC-ONLY -- the PS2 twin INLINES this whole body, so it has no PS2 name. Keep
                          // the placeholder; do NOT bless `ClearMenuBox` on it (that is 0x004189a0).

@@ -680,21 +680,28 @@ void cTerrain2::SetupMipDists()
 // cTerrain2::SetupDynamicMipDists()  (OG 0x004cb530, 0xf3; PS2 0x30a740, inlined there into SetupMipDists).
 // The base mip distance is the larger of the projected horizontal grid scale (at the detail level's field of
 // view) and 1.1 x half the largest grid diagonal; each further level doubles it, and all four are squared.
+// FLOOR 78.6 (sp5): PS2 0x30a740 shape (detail >= 8 arm first, base > dist select, 0.5 then 1.1 as two
+// multiplies). Residue: the OG selects the scale on the FP stack (fld x; fld z; fcompp) and spills it for
+// the push; VC6 copies the chosen member through eax. No attested Max helper (MAP) to explain it.
+// [unevidenced] `base *= 1.1f` as its own statement: the single-expression form folds 0.5*1.1 into one fmul
+// under VC6; the PS2 has two mul.s, but nothing attests the split -- revisit if a dev-form spelling turns up.
 void cTerrain2::SetupDynamicMipDists()
 {
-    float scale = (m_scale.z < m_scale.x) ? m_scale.x : m_scale.z;
-    float projected = gpRenderer->GetProjectedSize(scale, 1.0f);
-    int detail = gpRenderer->m_detailLevel;
-    float fov;
-    if (detail < 8)
-        fov = 68.0f - (float)(8 - detail) * 8.0f;
+    float scale;
+    if (m_scale.z < m_scale.x)
+        scale = m_scale.x;
     else
-        fov = (float)(detail - 8) * 30.0f + 68.0f;
+        scale = m_scale.z;
+    float projected = gpRenderer->GetProjectedSize(scale, 1.0f);
+    float fov;
+    if (gpRenderer->m_detailLevel >= 8)
+        fov = (float)(gpRenderer->m_detailLevel - 8) * 30.0f + 68.0f;
+    else
+        fov = 68.0f - (float)(8 - gpRenderer->m_detailLevel) * 8.0f;
     float dist = projected / (2.0f / fov);
-    float base = m_mipMaxDiag * 0.5f * 1.1f;
-    if (base <= dist)
-        base = dist;
-    m_mipDists[0] = base;
+    float base = m_mipMaxDiag * 0.5f;
+    base *= 1.1f;
+    m_mipDists[0] = (base > dist) ? base : dist;
     int i;
     for (i = 1; i < 4; i++)
         m_mipDists[i] = m_mipDists[i - 1] * 2.0f;

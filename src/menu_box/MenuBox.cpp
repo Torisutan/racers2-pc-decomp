@@ -517,10 +517,58 @@ void cMenuBox::Begin(int mode, void *arg)
     SetClipWindow();
 }
 
+// cMenuBox::SetUpShrinkGrow(eMenuBoxFadeMode)  (OG 0x00418a10, 0x180 bytes; PS2 0x00319790) -- pick the
+// target/current size pair and speed for the fade mode, then rate = (target - current) * speed. Modes 3/4 first
+// snap a collapsed axis to its target; mode 3 also promotes the pending box state. Switch shape from the PS2
+// twin; the 0.01f compare constant is inline there (literal-float-pool lever).
+void cMenuBox::SetUpShrinkGrow(int mode)
+{
+    sPoint target;
+    sPoint current;
+    float speed;
+    switch (mode) {
+    case 1:
+        target = sPoint(0.0f, tabSizeCur.y);
+        current = tabSizeCur;
+        speed = 1.0f / g_flt561170;
+        break;
+    case 2:
+        target = sPoint(sizeCur.x, 0.0f);
+        current = sizeCur;
+        speed = 1.0f / g_flt56118c;
+        break;
+    case 3:
+        if (sizeCur.y < 0.01f)
+            sizeCur.x = sizeTarget.x;
+        target = sizeTarget;
+        current = sizeCur;
+        speed = 1.0f / g_flt56118c;
+        activeStyle = pendingStyle;
+        posCur = posTarget;
+        intCur = intTarget;
+        tabEnabled = tabEnabledTarget;
+        tabOriginCur = tabOriginTarget;
+        break;
+    case 4:
+        if (tabSizeCur.x < 0.01f)
+            tabSizeCur.y = tabSizeTarget.y;
+        target = tabSizeTarget;
+        current = tabSizeCur;
+        speed = 1.0f / g_flt561170;
+        break;
+    default:
+        return;
+    }
+    rate = target;
+    rate.x -= current.x;
+    rate.y -= current.y;
+    rate *= speed;
+}
+
 // cMenuBox::GetNextMenuType(int&, int&)  (OG 0x00418fd0, 0xb3 bytes; PS2 0x00319df0) -- classify the menu
 // manager's next menu (owner is the cMenuManager for this box mode) into a box style, and hand back its
 // +0x1dc value. Shape from the PS2 twin's if-chain.
-void cMenuBox::GetNextMenuType(int &type, int &arg)
+int cMenuBox::GetNextMenuType(int &type, int &arg)
 {
     cMenuManager *menu = (cMenuManager *)owner;
     int next = menu->m_nextMenu;
@@ -539,4 +587,5 @@ void cMenuBox::GetNextMenuType(int &type, int &arg)
         type = -1;
     }
     arg = menu->m_unk1dc;
+    return next;
 }
