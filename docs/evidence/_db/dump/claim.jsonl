@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x004b73d0", "doedel", "improve FindQuadrant", "2026-12-20T20:51:31", "2026-12-20T23:21:31"]
-["src/ai/AISystem.cpp", "doedel", "FindQuadrant", "2026-12-20T20:51:34", "2026-12-20T23:21:34"]
