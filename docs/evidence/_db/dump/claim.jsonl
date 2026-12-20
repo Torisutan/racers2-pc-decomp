@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x00505ae0", "doedel", "match", "2026-12-20T14:23:19", "2026-12-20T16:53:19"]
+["hdr:CollisionSystem.h", "doedel", "scOBox::Overlap decl", "2026-12-20T14:23:23", "2026-12-20T16:53:23"]
+["src/collision/ScOBBox.cpp", "doedel", "match scOBox::Overlap 0x00505ae0", "2026-12-20T14:23:16", "2026-12-20T16:53:16"]
