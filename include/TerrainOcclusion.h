@@ -92,6 +92,9 @@ struct cOcclusionDeterminer {
     void  *buf100;                     // +0x100 buffer (conditional free)
     char   pad104[0x1a0 - 0x104];
     void  *rg1a0;                      // +0x1a0 render group (Teardown + delete)
+    char   pad1a4[0x1ac - 0x1a4];
+    struct cSourceVertexBuffer *m_gridVertices;    // +0x1ac  one terrain grid's vertices (GetPolygons) [inferred]
+    struct cSourceVertexBuffer *m_polygonVertices; // +0x1b0  four corners per quad of the cell (GetPolygons) [inferred]
 
     ~cOcclusionDeterminer();           // 0x004d34d0  __dt__20cOcclusionDeterminerFv
     // LR2.MAP GetGridInfo__20cOcclusionDeterminerFiii (multidef = in-class; PS2 copy 0x0030d360, PC inlines it).

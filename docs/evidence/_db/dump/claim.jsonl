@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004d54f0", "doedel", "write GetPolygons", "2026-12-20T19:50:36", "2026-12-20T22:20:36"]
+["hdr:TerrainOcclusion.h", "doedel", "GetPolygons decl", "2026-12-20T19:50:44", "2026-12-20T22:20:44"]
+["hdr:VertexBuffer.h", "doedel", "cSourceVertexBuffer::GetVector(int) for GetPolygons", "2026-12-20T19:51:42", "2026-12-20T22:21:42"]
+["src/terrainocclusion/TerrainOclusion.cpp", "doedel", "GetPolygons", "2026-12-20T19:50:40", "2026-12-20T22:20:40"]

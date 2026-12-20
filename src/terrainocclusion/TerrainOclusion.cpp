@@ -381,6 +381,39 @@ int ProcessTerrainCell(int x, int z)
     return 1;
 }
 
+#include "VertexBuffer.h"   // cSourceVertexBuffer -- SetVertex / SetVector / SetNextVertex / GetVector(int)
+
+// cOcclusionDeterminer::GetPolygons(cTerrain2&,int,int,int&)  (OG 0x004d54f0, 0x228; PS2 0x0030f520) -- gather
+// the ground of level-0 cell (gx, gz): every terrain grid in the cell is read at mip 0 into m_gridVertices,
+// and each of its quads is written to m_polygonVertices as four corners (x,z) (x+1,z) (x,z+1) (x+1,z+1);
+// `count` receives the number of quads. IsPolygonBackFacing then reads them back four at a time.
+void cOcclusionDeterminer::GetPolygons(cTerrain2 &terrain, int gx, int gz, int &count)
+{
+    gx <<= m_levelShift;
+    gz <<= m_levelShift;
+    count = 0;
+    m_polygonVertices->SetVertex(0);
+    for (int i = 0; i < m_gridsPerCell; i++) {
+        for (int j = 0; j < m_gridsPerCell; j++) {
+            int width, height;
+            terrain.GetGridVertices(m_gridVertices, 0, gx + j, gz + i, width, height);
+            for (int z = 0; z < height - 1; z++) {
+                for (int x = 0; x < width - 1; x++) {
+                    m_polygonVertices->SetVector(*m_gridVertices->GetVector(z * width + x));
+                    m_polygonVertices->SetNextVertex();
+                    m_polygonVertices->SetVector(*m_gridVertices->GetVector(z * width + x + 1));
+                    m_polygonVertices->SetNextVertex();
+                    m_polygonVertices->SetVector(*m_gridVertices->GetVector((z + 1) * width + x));
+                    m_polygonVertices->SetNextVertex();
+                    m_polygonVertices->SetVector(*m_gridVertices->GetVector((z + 1) * width + x + 1));
+                    m_polygonVertices->SetNextVertex();
+                    count++;
+                }
+            }
+        }
+    }
+}
+
 // ExitGridCheck(int,int)  (OG 0x004d3e60, 0x9c bytes; PS2 0x0030d920) -- Rasterise callback for the exit
 // walk over the occlusion grid: over kind-7 terrain track the highest cell top seen and go on; otherwise
 // go on only while the cell stays in the exit cluster, and reset the height when it leaves it.
