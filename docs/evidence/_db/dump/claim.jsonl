@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x00458be0", "doedel", "carai-scale-reload retry", "2026-12-20T21:09:38", "2026-12-20T23:39:38"]
-["0x00458e70", "doedel", "carai-scale-reload retry", "2026-12-20T21:09:34", "2026-12-20T23:39:34"]
-["0x00458fe0", "doedel", "carai-scale-reload retry", "2026-12-20T21:09:41", "2026-12-20T23:39:41"]
-["src/ai/CarAI.cpp", "doedel", "carai-scale-reload", "2026-12-20T21:09:45", "2026-12-20T23:39:45"]
