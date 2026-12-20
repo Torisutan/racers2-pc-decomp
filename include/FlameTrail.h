@@ -20,14 +20,15 @@ struct sFlameTrailPoint {
     Vector m_position;                  // +0x00 [inferred]; implicit point constructor
     float  m_length;                    // +0x0c [inferred] segment length (StartANewTrail: 0 / len / 3.0 clamp;
                                         //        the continuation sums it x0.25 / x0.05 into the trail's UVs)
-    float  _f10[3];                     // +0x10..+0x1b  not yet modelled
+    Vector m_side;                      // +0x10 [inferred] half-width offset across the trail: RenderDirectly
+                                        //        emits pos, pos+side (y lifted), pos-side for each point
     float  m_width;                     // +0x1c [inferred] 3.0, halved for a half-width trail
 };
 struct sFlameTrail {
     sFlameTrailPoint m_points[16];      // +0x000 (16 * 0x20; implicit point-array construction)
     int              m_state;           // +0x200 1 = live, 2 = closed
     short            m_count;           // +0x204 points in use
-    unsigned short   m_mode;            // +0x206
+    short            m_mode;            // +0x206 (RenderDirectly reads it signed: movsx)
     float            f208;              // +0x208
     float            f20c;              // +0x20c
     float            f210;              // +0x210
@@ -45,11 +46,10 @@ typedef char _chk_sFlameTrail_size[(sizeof(sFlameTrail) == 0x220) ? 1 : -1];
 // 8 textures + material back to it (same singleton as [[render-subsystem]] / cBonusGameManager::FreeTextures).
 #include "Renderer.h"   // cRenderer spine (device @+0x7c, UnloadTexture, UnloadMaterial)
 
-// sRenderPrimitive — the 0x3c-byte render primitive Initialise builds at +0x4428 (the trail geometry batch).
-// Its teardown (free owned buffer + destruct two owned sub-buffers) is a shared engine helper owned elsewhere.
-struct sRenderPrimitive {
-    void Teardown();   // FUN_004a7cc0 (extern, owned elsewhere)
-};
+// The trail geometry batch Initialise builds at +0x4428 is a cRenderGroup: Shutdown destroys it through
+// ~cRenderGroup (0x4a7cc0), RenderDirectly fills its vertex buffer (+0xc), sets its vertex/triangle counts
+// and hands it to cRenderer::ProcessAndRenderGeometry (slot 19).
+#include "RenderGroup.h"
 
 #include "EffectRenderer.h"
 
@@ -59,7 +59,7 @@ struct cEffectFlameTrails : cEffectRenderer {
     int               field4;           // +0x04
     sFlameTrail       trails[32];       // +0x08..0x4407  (32 * 0x220)
     int               textures[8];      // +0x4408..0x4427 (8 texture handles, freed high->low by Shutdown)
-    sRenderPrimitive *primitive;        // +0x4428 (built by Initialise; was field4428)
+    cRenderGroup     *primitive;        // +0x4428 (built by Initialise; was field4428)
     int               material;         // +0x442c (created by Initialise; freed by Shutdown)
     int               field4430;        // +0x4430
     int               field4434;        // +0x4434

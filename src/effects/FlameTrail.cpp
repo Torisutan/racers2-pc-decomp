@@ -40,10 +40,9 @@ void cEffectFlameTrails::Render()
 // singleton gpRenderer (0x00549dfc).
 void cEffectFlameTrails::Shutdown()
 {
-    sRenderPrimitive *prim = primitive;
+    cRenderGroup *prim = primitive;
     if (prim) {
-        prim->Teardown();
-        ::operator delete(prim);
+        delete prim;
         primitive = 0;
     }
     int *p = &textures[7];
@@ -76,8 +75,115 @@ void cEffectFlameTrails::Reset()
     field443c = 0;
 }
 
-// Out-of-line so the vtable (and the ctor's vtable-pointer stores) are emitted; not a byte-match target.
-void cEffectFlameTrails::RenderDirectly(void *pView) { (void)pView; }
+#include "ActiveLights.h"   // cActiveLights (SetupLights' 4th argument)
+#include "VertexBuffer.h"   // cVertexBuffer (the group's +0xc buffer: Open/SetVector/SetColour/...)
+#include "TextureUV.h"      // cTextureUV
+#include "BGRA.h"           // cBGRA::operator*= (inlined colour fade)
+
+// MIN/MAX as macros [inferred names]: both builds evaluate the winning operand TWICE (PC re-runs the
+// compare chain, PS2 re-runs the c.olt/c.ole ladder), which only a macro expansion produces.
+#define MIN(a, b)   (((a) < (b)) ? (a) : (b))
+#define MAX(a, b)   (((a) > (b)) ? (a) : (b))
+
+// cEffectFlameTrails::RenderDirectly(void*)  (OG 0x00476220, 0x491; PS2 RenderDirectly__18cEffectFlameTrailsFPv
+// 0x0035a650) -- draw every live trail as a triangle strip of three vertices per point.
+//
+// When a trail was added since the last draw (+0x443c == 1) the remaining-length value (f210) is rebuilt
+// for every trail chain: walk from each chain's newest trail back through m_prev, summing 0.2 * segment
+// length from the last point down. Then, for each trail with at least two points, open the render group's
+// vertex buffer for count*3 vertices and emit per point: the centre (top UV), centre+side lifted by the
+// trail height, centre-side (bottom UV). The colour fades over the point's last FlameTrailFadeTime of life
+// and with the trail's run-in (f20c, grows 0.05/len) and run-out (f210, shrinks 0.2/len); the height
+// follows the same two values clamped below at 0.5, scaled by m_mode * 0.75. Close the buffer, store the
+// counts in the group, draw it.
+void cEffectFlameTrails::RenderDirectly(void *)
+{
+    cVertexBuffer *vb = primitive->fc;
+    cActiveLights lights;
+    int i;
+
+    lights.mask = -1;
+    lights.direction.x = 0.0f;
+    lights.direction.y = 0.0f;
+    lights.direction.z = 0.0f;
+    cTextureUV uvTop(0.0f, 0.0f);
+    cTextureUV uvBottom(0.0f, 0.9f);
+
+    if (field443c == 1) {
+        field443c = 0;
+        sFlameTrail *trail;
+        for (i = 0, trail = trails; i < field4; i++, trail++) {
+            if (trail->m_next == 0) {
+                float length = 0.0f;
+                for (sFlameTrail *t = trail; t; t = t->m_prev) {
+                    for (int j = t->m_count - 1; j > 0; j--)
+                        length += g_fifth532f3c * t->m_points[j].m_length;
+                    t->f210 = length;
+                }
+            }
+        }
+    }
+
+    lights.mask = 0;
+    {
+        Vector centre(0.0f, 0.0f, 0.0f);
+        gpRenderer->SetupLights(&centre, 0.0f, 0, lights);
+    }
+    gpRenderer->SetNoWorldMatrix();
+
+    sFlameTrail *trail = trails;
+    for (i = 0; i < field4; i++, trail++) {
+        if (trail->m_count >= 2 && vb->Open(0, trail->m_count * 3, 1, 1) == 1) {
+            uvTop.u = uvBottom.u = trail->f208;
+            float runIn = trail->f20c;
+            float runOut = trail->f210;
+            float scale = g_pt75_532f24 * trail->m_mode;
+            vb->SetVertex(0);
+
+            sFlameTrailPoint *pt = trail->m_points;
+            for (int j = trail->m_count - 1; j >= 0; j--) {
+                float fade = (pt->m_width < FlameTrailFadeTime) ? (1.0f / FlameTrailFadeTime) * pt->m_width : 1.0f;
+                fade *= MIN(MIN(runIn, runOut), 1.0f);
+                float height = scale * MIN(MIN(runIn, MAX(runOut, 0.5f)), 1.0f);
+                cBGRA colour(0xffffffff);
+                colour *= fade;
+                Vector &pos = pt->m_position;
+                Vector side = pt->m_side;
+
+                vb->SetVector(pos);
+                vb->SetColour(colour);
+                vb->SetTextureCoord(0, uvTop);
+                vb->SetNextVertex();
+
+                Vector v(pos.x + side.x, pos.y + height, pos.z + side.z);
+                vb->SetVector(v);
+                vb->SetColour(colour);
+                vb->SetTextureCoord(0, uvBottom);
+                vb->SetNextVertex();
+
+                v.x = pos.x - side.x;
+                v.z = pos.z - side.z;
+                vb->SetVector(v);
+                vb->SetColour(colour);
+                vb->SetTextureCoord(0, uvBottom);
+                vb->SetNextVertex();
+
+                pt++;
+                uvTop.u += g_pt25_532f34 * pt->m_length;
+                uvBottom.u = uvTop.u;
+                if (j > 0) {
+                    runIn += g_pt05_532f38 * pt->m_length;
+                    runOut -= g_fifth532f3c * pt->m_length;
+                }
+            }
+
+            vb->Close(1);
+            primitive->f2 = trail->m_count * 3;
+            primitive->f0 = (trail->m_count - 1) * 4;
+            gpRenderer->ProcessAndRenderGeometry(*primitive);
+        }
+    }
+}
 
 // cEffectFlameTrails::DropTrail(Vector&, Vector&, cAtomPhysics*, int)  (OG 0x004766c0, 0xfc bytes;
 // PS2 DropTrail__18cEffectFlameTrailsFR6VectorR6VectorP12cAtomPhysicsi @0x35acf0) -- the per-frame
@@ -159,7 +265,7 @@ void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *
     sFlameTrail *tr = &trails[n];
     field4 = n + 1;
     tr->m_state = 1;
-    tr->m_mode = (unsigned short)((half != 1) + 1);
+    tr->m_mode = (short)((half != 1) + 1);
     tr->m_phys = phys;
     tr->f208 = 0.0f;
     tr->f20c = 0.0f;

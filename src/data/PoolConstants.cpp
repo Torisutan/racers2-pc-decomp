@@ -71,6 +71,9 @@ float g_slider301f8 = 0.0f;   // 0x005301f8  (bits 0x00000000)
 // the address in the comment (0x0052f3bc = 0a d7 23 3c, 0x00532f30 = cd cc cc 3e).
 float g_pt01_52f3bc = 0.009999999776482582f;   // 0x0052f3bc  (bits 0x3c23d70a = 0.01f; retail bytes 0a d7 23 3c)
 float g_pt4_532f30 = 0.4f;     // 0x00532f30  (bits 0x3ecccccd)
+// Flame Trail.cpp RenderDirectly (0x00476220). Retail bytes 00 00 40 3f / cd cc 4c 3e.
+float g_pt75_532f24 = 0.75f;   // 0x00532f24  (bits 0x3f400000)
+float g_fifth532f3c = 0.20000000298023224f;   // 0x00532f3c  (bits 0x3e4ccccd)
 float g_neg1_52f2d4 = -1.0f;   // 0x0052f2d4  (bits 0xbf800000)
 float g_negpt1_52f2f4 = -0.10000000149011612f;   // 0x0052f2f4  (bits 0xbdcccccd)
 float g_pt89999998_52f3f4 = 0.8999999761581421f;   // 0x0052f3f4  (bits 0x3f666666)

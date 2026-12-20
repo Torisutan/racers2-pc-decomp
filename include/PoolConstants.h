@@ -129,6 +129,8 @@ extern float g_three532f14;   // 0x00532f14  (= 3.0f)  default trail width
 extern float g_three532f18;   // 0x00532f18  (= 3.0f)  maximum segment length
 extern float g_pt25_532f34;   // 0x00532f34  (= 0.25f) per-point U advance
 extern float g_pt05_532f38;   // 0x00532f38  (= 0.05f) per-point V advance
+extern float g_pt75_532f24;   // 0x00532f24  (= 0.75f) RenderDirectly trail-height scale per m_mode
+extern float g_fifth532f3c;   // 0x00532f3c  (= 0.2f)  RenderDirectly run-out per unit segment length
 extern float g_tenth52f3c8;    // 0x0052f3c8  (= 0.1f)
 // 65536.0 -- the scale that turns a per-step fraction into a 16.16 fixed-point increment.
 extern float g_65536_5325a4;   // 0x005325a4  (= 65536.0f)
