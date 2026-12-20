@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x00431ef0", "doedel", "demote until UpdateCPArrow", "2026-12-20T15:25:00", "2026-12-20T17:55:00"]
-["hdr:Maths.h", "doedel", "Vector::Dot header inline (owner OK)", "2026-12-20T15:24:52", "2026-12-20T17:54:52"]
-["src/collision/ScOBBox.cpp", "doedel", "use Vector::Dot", "2026-12-20T15:25:20", "2026-12-20T17:55:20"]
-["src/hud/Hud.cpp", "doedel", "Dot move", "2026-12-20T15:24:56", "2026-12-20T17:54:56"]
