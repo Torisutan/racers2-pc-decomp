@@ -6955,6 +6955,7 @@
 [5057696, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:59:19", null]
 [5057696, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:02:02", null]
 [5057696, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:33:02", null]
+[5059984, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 79.4, 97.2, "STRICT", "match_function_2", "2026-12-20T16:04:27", null]
 [5062240, "src/terrainocclusion/TerrainOclusion.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-16T22:52:43", "needs globals 0x0067b854/0x0067b85c/0x0067ba70 declared in an owning header (UNDECLARED); outside WRITE-SET"]
 [5062240, null, null, null, null, null, null, "REQUEUE", "lead", "2026-12-16T23:22:50", "lead pass 16.12: file statics gpOccluder/gExitCluster/gMaxGridHeight defined in TerrainOclusion.cpp"]
 [5062240, "src/terrainocclusion/TerrainOclusion.cpp", "sp5", null, null, 1.0, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T20:38:20", null]

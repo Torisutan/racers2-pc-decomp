@@ -57,13 +57,16 @@ struct sMapGrid {
 // which a 0x128-byte cMobilePhysics would overlap. So the base region is cAtomPhysics-sized.
 // The cAtomPhysics base now models the inline destructor and the surface query in slot 3.
 
+// One corner of a grid's box: CreateGridInfo (PS2 0x00308020) fills eight of these through GetVertexPos at a
+// 0x10 stride and never writes the last word; SetupGridInformation 0x004d3590 reads them back the same way.
+struct sGridCorner {
+    Vector pos;
+    float  _unk0c;
+};
 struct sGridInfo {
     char pad0[0xc];
     short originX, originZ;
-    Vector bmin;
-    char pad1c[0x80 - 0x1c];
-    Vector bmax;
-    char pad8c[0x90 - 0x8c];
+    sGridCorner corners[8];       // +0x10..+0x8f; [0] is the low corner, [7] the high one [inferred]
     sMapGrid mip[4];              // +0x90 mip levels 0..3 (level n+1 built from level n by CreateMipLevels)
     char pad110[0x118 - 0x110];
     signed char terrainLayers[4]; // +0x118 indices into cTerrain2's surface map, -1 terminates

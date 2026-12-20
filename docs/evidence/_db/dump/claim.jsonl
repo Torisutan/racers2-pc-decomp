@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004d3590", "doedel", "write SetupGridInformation", "2026-12-20T15:58:37", "2026-12-20T18:28:37"]
+["hdr:Terrain2.h", "doedel", "SetupGridInformation: grid corners, occlusion GetGridInfo inline", "2026-12-20T16:00:34", "2026-12-20T18:30:34"]
+["hdr:TerrainOcclusion.h", "doedel", "SetupGridInformation: grid corners, occlusion GetGridInfo inline", "2026-12-20T16:00:38", "2026-12-20T18:30:38"]
+["src/terrain/TerrainGeneric.cpp", "doedel", "SetupGridInformation: grid corners, occlusion GetGridInfo inline", "2026-12-20T16:00:41", "2026-12-20T18:30:41"]
+["src/terrainocclusion/TerrainOclusion.cpp", "doedel", "SetupGridInformation", "2026-12-20T15:58:41", "2026-12-20T18:28:41"]

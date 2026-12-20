@@ -824,9 +824,9 @@ void cTerrain2::SetupMipDists()
     float maxDiag = 0.0f;
     float maxFlat = g_zero52f2f0;
     for (int i = 0; i < m_numGrids; i++) {
-        float ex = m_grids[i].bmax.x - m_grids[i].bmin.x;
-        float ey = m_grids[i].bmax.y - m_grids[i].bmin.y;
-        float ez = m_grids[i].bmax.z - m_grids[i].bmin.z;
+        float ex = m_grids[i].corners[7].pos.x - m_grids[i].corners[0].pos.x;
+        float ey = m_grids[i].corners[7].pos.y - m_grids[i].corners[0].pos.y;
+        float ez = m_grids[i].corners[7].pos.z - m_grids[i].corners[0].pos.z;
         float zz = ez * ez;
         float xx = ex * ex;
         float d = (float)sqrt(ey * ey + xx + zz);

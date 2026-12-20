@@ -25,7 +25,18 @@ enum eOcclusionState {
     kOcclusionGroundHidden = 1,   // only what stands on it can be seen
     kOcclusionHidden       = 2    // nothing can be seen
 };
-struct cOcclusionGridInfo;        // 0x20-byte per-cell record (Terrain Oclusion.cpp)
+// cOcclusionGridInfo (PS2 SetupCornersWithIncrement__18cOcclusionGridInfoFP6Vectorf): one grid cell's
+// record. cOcclusionDeterminer::grids[0] is an array of them -- both binaries index it `* 0x20` -- and
+// SetupCornersWithIncrement seeds `out` with the cell's eight local-space corners. Field names [inferred].
+// SetupGridInformation 0x004d3590 builds the centre/half-extent pair from a min (+0) / max (+0x10) box.
+struct cOcclusionGridInfo {
+    Vector m_center;         // +0x00
+    float  m_radius;         // +0x0c
+    Vector m_halfExtent;     // +0x10
+    int    m_state;          // +0x1c
+    void SetupCorners(Vector *out);                           // 0x004d5cd0 (PS2 0x0030fb20)
+    void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 (PS2 0x0030fbc0)
+};
 struct cOcclusionDeterminer {
     struct cTerrain2 *m_terrain;       // +0x00  the terrain it judges (ExitGridCheck 0x004d3e60 GetGridInfo on it) [name inferred]
     char   pad04[0x10 - 0x04];
@@ -49,7 +60,9 @@ struct cOcclusionDeterminer {
     float  m_cellIncrement;            // +0xcc  passed to SetupCornersWithIncrement
     int    m_width;                    // +0xd0  cells along x [inferred]
     int    m_depth;                    // +0xd4  cells along z [inferred]
-    char   padd8[0xf4 - 0xd8];
+    char   padd8[0xe8 - 0xd8];
+    int    m_gridsPerCell;             // +0xe8  terrain grids along each side of a level-0 cell [inferred]
+    char   padec[0xf4 - 0xec];
     unsigned int m_levelShift;         // +0xf4  world-grid -> level-0 cell shift (gx >> m_levelShift)
     void  *buff8;                      // +0xf8  buffer (conditional free)
     char   padfc[0x100 - 0xfc];
@@ -58,6 +71,12 @@ struct cOcclusionDeterminer {
     void  *rg1a0;                      // +0x1a0 render group (Teardown + delete)
 
     ~cOcclusionDeterminer();           // 0x004d34d0  __dt__20cOcclusionDeterminerFv
+    // LR2.MAP GetGridInfo__20cOcclusionDeterminerFiii (multidef = in-class; PS2 copy 0x0030d360, PC inlines it).
+    cOcclusionGridInfo *GetGridInfo(int level, int x, int z)
+    {
+        return &grids[level][x + (z << (m_rowShift - level))];
+    }
+    void SetupGridInformation(struct cTerrain2 &terrain);   // 0x004d3590 (PS2 0x0030cec0)
     // Point the determiner at the camera being made current. Named by the PS2 twin of cCamera::Use
     // (SetViewpoint__20cOcclusionDeterminerFR7cCamera); thiscall, one pushed arg. [declared-only]
     void SetViewpoint(struct cCamera &cam);   // 0x004d3a60

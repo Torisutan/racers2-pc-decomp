@@ -87,20 +87,101 @@ cOcclusionDeterminer::~cOcclusionDeterminer()
     pOcclusionDeter = 0;
 }
 
+#include <math.h>   // sqrt -- VC6's fsqrt intrinsic
+
+// cOcclusionDeterminer::SetupGridInformation(cTerrain2&)  (OG 0x004d3590, 0x4c9; PS2 0x0030cec0) -- bound
+// every occlusion cell. Level 0: the box around the eight corners of each terrain grid the cell covers.
+// Each higher level: the box around the 2x2 cells below it. Then every box becomes centre, half-extent
+// and bounding radius.
+void cOcclusionDeterminer::SetupGridInformation(cTerrain2 &terrain)
+{
+    int x, z, i, j, k, level;
+    cOcclusionGridInfo *info = grids[0];
+    for (z = 0; z < m_depth; z++) {
+        for (x = 0; x < m_width; x++) {
+            info->m_center.x = 2147483648.0f;
+            info->m_center.y = 2147483648.0f;
+            info->m_center.z = 2147483648.0f;
+            info->m_halfExtent.x = -2147483648.0f;
+            info->m_halfExtent.y = -2147483648.0f;
+            info->m_halfExtent.z = -2147483648.0f;
+            for (j = 0; j < m_gridsPerCell; j++) {
+                for (i = 0; i < m_gridsPerCell; i++) {
+                    sGridInfo *grid = terrain.GetGridInfo(x * m_gridsPerCell + i, z * m_gridsPerCell + j);
+                    for (k = 0; k < 8; k++) {
+                        if (info->m_center.x > grid->corners[k].pos.x)
+                            info->m_center.x = grid->corners[k].pos.x;
+                        if (info->m_center.y > grid->corners[k].pos.y)
+                            info->m_center.y = grid->corners[k].pos.y;
+                        if (info->m_center.z > grid->corners[k].pos.z)
+                            info->m_center.z = grid->corners[k].pos.z;
+                        if (info->m_halfExtent.x < grid->corners[k].pos.x)
+                            info->m_halfExtent.x = grid->corners[k].pos.x;
+                        if (info->m_halfExtent.y < grid->corners[k].pos.y)
+                            info->m_halfExtent.y = grid->corners[k].pos.y;
+                        if (info->m_halfExtent.z < grid->corners[k].pos.z)
+                            info->m_halfExtent.z = grid->corners[k].pos.z;
+                    }
+                }
+            }
+            info++;
+        }
+    }
+
+    for (level = 1; level < count; level++) {
+        info = grids[level];
+        for (z = 0; z < m_depth >> level; z++) {
+            for (x = 0; x < m_width >> level; x++) {
+                info->m_center.x = 2147483648.0f;
+                info->m_center.y = 2147483648.0f;
+                info->m_center.z = 2147483648.0f;
+                info->m_halfExtent.x = -2147483648.0f;
+                info->m_halfExtent.y = -2147483648.0f;
+                info->m_halfExtent.z = -2147483648.0f;
+                for (j = 0; j < 2; j++) {
+                    for (i = 0; i < 2; i++) {
+                        cOcclusionGridInfo *child = GetGridInfo(level - 1, x * 2 + i, z * 2 + j);
+                        if (info->m_center.x > child->m_center.x)
+                            info->m_center.x = child->m_center.x;
+                        if (info->m_center.y > child->m_center.y)
+                            info->m_center.y = child->m_center.y;
+                        if (info->m_center.z > child->m_center.z)
+                            info->m_center.z = child->m_center.z;
+                        if (info->m_halfExtent.x < child->m_halfExtent.x)
+                            info->m_halfExtent.x = child->m_halfExtent.x;
+                        if (info->m_halfExtent.y < child->m_halfExtent.y)
+                            info->m_halfExtent.y = child->m_halfExtent.y;
+                        if (info->m_halfExtent.z < child->m_halfExtent.z)
+                            info->m_halfExtent.z = child->m_halfExtent.z;
+                    }
+                }
+                info++;
+            }
+        }
+    }
+
+    for (level = 0; level < count; level++) {
+        info = grids[level];
+        for (z = 0; z < m_depth >> level; z++) {
+            for (x = 0; x < m_width >> level; x++) {
+                Vector half = info->m_halfExtent;
+                half -= info->m_center;
+                Vector centre = info->m_center;
+                half *= 0.5f;
+                centre += half;
+                info->m_center = centre;
+                info->m_halfExtent = half;
+                info->m_radius = (float)sqrt(half.x * half.x + half.y * half.y + half.z * half.z);
+                info++;
+            }
+        }
+    }
+}
+
 #include "Maths.h"   // Vector / Matrix / Quaternion -- Matrix::operator=(Quaternion),
                      // Vector::operator*=(const Matrix&) 0x004a4e00
 
-// cOcclusionGridInfo (PS2 SetupCornersWithIncrement__18cOcclusionGridInfoFP6Vectorf): one grid cell's
-// record. cOcclusionDeterminer::grids[0] is an array of them -- both binaries index it `* 0x20` -- and
-// SetupCornersWithIncrement seeds `out` with the cell's eight local-space corners. Field names [inferred].
-struct cOcclusionGridInfo {
-    Vector m_center;         // +0x00
-    float  m_radius;         // +0x0c
-    Vector m_halfExtent;     // +0x10
-    int    m_state;          // +0x1c
-    void SetupCorners(Vector *out);                           // 0x004d5cd0 (PS2 0x0030fb20)
-    void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 (PS2 0x0030fbc0)
-};
+// (cOcclusionGridInfo now lives in TerrainOcclusion.h: the class's inline GetGridInfo(level, x, z) needs it.)
 
 // cOcclusionDeterminer::CreateStaticInformation2(cTerrain2&,int,int,int,int)  (OG 0x004d5310, 0x1dd bytes)
 // Tests rays between the top corners of the two cells, first raised and then at ground level. When one
