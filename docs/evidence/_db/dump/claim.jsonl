@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x00508ee0", "doedel", "match", "2026-12-20T15:04:53", "2026-12-20T17:34:53"]
+["hdr:scFileRead.h", "doedel", "decl", "2026-12-20T15:04:57", "2026-12-20T17:34:57"]
+["src/collision/ScAABBtree.cpp", "doedel", "GetSubdivisionInfo 0x508ee0", "2026-12-20T15:04:49", "2026-12-20T17:34:49"]

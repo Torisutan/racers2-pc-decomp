@@ -45,3 +45,100 @@ void scAABBtree::Reset()
     m_max.y = 0;
     m_max.z = 0;
 }
+
+// scAABBtree::GetSubdivisionInfo()  (OG 0x00508ee0, 0x6e0; PS2 0x002698d0) -- work out how this box is split
+// into children. An axis is worth splitting unless the box is more than six times longer along its longest
+// axis than along this one; bit 4/2/1 of m_axisFlags = x/y/z. Two split axes give four children (and their
+// 2D corners), anything else falls back to the full eight-way split.
+void scAABBtree::GetSubdivisionInfo()
+{
+    m_min.x = m_centre.x - m_halfSize.x;
+    m_min.y = m_centre.y - m_halfSize.y;
+    m_min.z = m_centre.z - m_halfSize.z;
+    m_max.x = m_centre.x + m_halfSize.x;
+    m_max.y = m_centre.y + m_halfSize.y;
+    m_max.z = m_centre.z + m_halfSize.z;
+
+    float longest = (m_halfSize.x > m_halfSize.y) ? m_halfSize.x : m_halfSize.y;
+    if (longest < m_halfSize.z)
+        longest = m_halfSize.z;
+
+    int splitX = (longest / m_halfSize.x < 6.0f) ? 1 : 0;
+    int splitY = (longest / m_halfSize.y < 6.0f) ? 1 : 0;
+    int splitZ = (longest / m_halfSize.z < 6.0f) ? 1 : 0;
+
+    m_axisFlags = 0;
+    m_numAxes = 0;
+    if (splitX) {
+        m_axisFlags |= 4;
+        m_numAxes++;
+    }
+    if (splitY) {
+        m_axisFlags |= 2;
+        m_numAxes++;
+    }
+    if (splitZ) {
+        m_axisFlags |= 1;
+        m_numAxes++;
+    }
+
+    // The corners are read through a reference, as on PS2 ($a2 = this+0x24): every corner store may alias
+    // it, so each one reloads the half-size -- the OG's fld-per-corner shape.
+    const Vector &size = m_halfSize;
+    switch (m_axisFlags) {
+    case 0:
+        return;
+
+    case 6:     // x and y
+        m_numCorners = 4;
+        m_corners[0] = Vector(-size.x, -size.y, 0.0f);
+        m_corners[1] = Vector(size.x, -size.y, 0.0f);
+        m_corners[2] = Vector(-size.x, size.y, 0.0f);
+        m_corners[3] = Vector(size.x, size.y, 0.0f);
+        m_cornerPairs[0] = sPoint(-size.x, -size.y);
+        m_cornerPairs[1] = sPoint(size.x, -size.y);
+        m_cornerPairs[2] = sPoint(-size.x, size.y);
+        m_cornerPairs[3] = sPoint(size.x, size.y);
+        break;
+
+    case 5:     // x and z
+        m_numCorners = 4;
+        m_corners[0] = Vector(-size.x, 0.0f, -size.z);
+        m_corners[1] = Vector(size.x, 0.0f, -size.z);
+        m_corners[2] = Vector(-size.x, 0.0f, size.z);
+        m_corners[3] = Vector(size.x, 0.0f, size.z);
+        m_cornerPairs[0] = sPoint(-size.x, -size.z);
+        m_cornerPairs[1] = sPoint(size.x, -size.z);
+        m_cornerPairs[2] = sPoint(-size.x, size.z);
+        m_cornerPairs[3] = sPoint(size.x, size.z);
+        break;
+
+    case 3:     // y and z
+        m_numCorners = 4;
+        m_corners[0] = Vector(0.0f, -size.y, -size.z);
+        m_corners[1] = Vector(0.0f, size.y, -size.z);
+        m_corners[2] = Vector(0.0f, -size.y, size.z);
+        m_corners[3] = Vector(0.0f, size.y, size.z);
+        m_cornerPairs[0] = sPoint(-size.y, -size.z);
+        m_cornerPairs[1] = sPoint(size.y, -size.z);
+        m_cornerPairs[2] = sPoint(-size.y, size.z);
+        m_cornerPairs[3] = sPoint(size.y, size.z);
+        break;
+
+    case 1:
+    case 2:
+    case 4:
+    case 7:     // one axis or all three: split all three
+        m_axisFlags = 7;
+        m_numCorners = 8;
+        m_corners[0] = Vector(-size.x, -size.y, -size.z);
+        m_corners[1] = Vector(size.x, -size.y, -size.z);
+        m_corners[2] = Vector(-size.x, size.y, -size.z);
+        m_corners[3] = Vector(size.x, size.y, -size.z);
+        m_corners[4] = Vector(-size.x, -size.y, size.z);
+        m_corners[5] = Vector(size.x, -size.y, size.z);
+        m_corners[6] = Vector(-size.x, size.y, size.z);
+        m_corners[7] = Vector(size.x, size.y, size.z);
+        break;
+    }
+}

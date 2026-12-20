@@ -3,6 +3,7 @@
 // scFile Read.cpp — cCollisionShell / scShape binary readers. cCollisionShell canonical in CollisionSystem.h.
 #include "CollisionSystem.h"
 #include "ScMesh.h"    // scMesh -- embedded by value in scAABBtree @+8
+#include "Point.h"     // sPoint -- the 2D corner pairs @+0xb4
 
 // scShape MOVED to include/CollisionSystem.h (03.12.2026) with its data members: cCollisionShell embeds
 // it by value. scShape::Write 0x004fab80 is the mirror of scShape::Read (0x100 block at +0, 0x14 block at
@@ -65,7 +66,10 @@ struct scAABBtree {
     int             m_numAxes;      // +0x98  popcount of m_axisFlags
     Vector          m_min;          // +0x9c  centre - halfSize
     Vector          m_max;          // +0xa8  centre + halfSize
-    float           m_cornerPairs[8]; // +0xb4  2D corner pairs (GetSubdivisionInfo cases 3/5/6) [inferred]
+    // +0xb4  the four 2D corners of a two-axis split (GetSubdivisionInfo cases 3/5/6). sPoint, not float[8]:
+    // PC 0x00508ee0 builds each one in a 2-float stack temporary and copies it whole -- sPoint(x, y) then the
+    // implicit copy-assign -- and sPoint is the engine's only 2-float value type. Name [inferred].
+    sPoint          m_cornerPairs[4];
     float           m_axisStep[3];  // +0xd4  per-split-axis child step: Subdivide1D scales it by 1/(2*branch scale) [inferred]
 
     ~scAABBtree();                 // 0x00508ec0  (PS2 __dt__10scAABBtreeFv; non-virtual)

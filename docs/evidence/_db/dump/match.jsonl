@@ -7673,6 +7673,7 @@
 [5279312, "src/collision/ScAABBtree.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:12:19", null]
 [5279424, "src/collision/ScAABBtree.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScAABBtree.cpp:23 scAABBtree", "2026-11-27T09:48:06", null]
 [5279424, "src/collision/ScAABBtree.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:12:20", null]
+[5279456, "src/collision/ScAABBtree.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-20T15:07:52", null]
 [5281264, "src/collision/ScSphere.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:11:14", null]
 [5281280, "src/collision/ScSphere.cpp", "sp5", null, null, 25.2, 80.0, "FLOOR-NEAR-REJECT", "match_function_2.py", "2026-12-05T14:56:57", "PC 00509600 PAL 0022a350. Three measured SP5 source shapes. Chosen 128/118 from PC separate guards and PAL sphere contact calculation. Residual includes frame/x87 evaluation and vector copy scheduling; NEAR rejected. Controlled overlap and separation verified."]
 [5281632, "src/collision/ScSphere.cpp", "sp5", null, null, 95.2, 100.0, "FLOOR-NEAR-REJECT", null, "2026-12-05T17:39:56", "Both twins; exact12-byte frame; 20 return/coefficient/literal/reference/local shapes measured, best156/159 instructions; residual x87 spill lifetime, no unsupported volatile or flags"]

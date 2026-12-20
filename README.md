@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-20 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **30.2 %** of game code bytes `#########.....................`  
+Byte-identical: **30.4 %** of game code bytes `#########.....................`  
 Byte-identical: **63.3 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,568 (63.3 %) | 319,442 (30.2 %) |
+| Byte-identical with the original | 4,569 (63.3 %) | 321,202 (30.4 %) |
 | Reimplemented, accepted near-match | 96 | 23,958 |
 | Written, not yet byte-identical | 573 | 296,588 |
-| Not yet written | 1,978 | 416,638 |
+| Not yet written | 1,977 | 414,878 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -94,7 +94,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
 | `src/collision/CollisionPhysics.cpp` | 5/8 | 23.8 % |
 | `src/collision/CollisionSFXHolder.cpp` | 13/13 | 100.0 % |
-| `src/collision/ScAABBtree.cpp` | 8/8 | 100.0 % |
+| `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
 | `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 2/3 | 69.2 % |
 | `src/collision/ScAABBtreeRayIntersection.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 5/8 | 21.8 % |
