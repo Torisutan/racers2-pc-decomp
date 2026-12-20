@@ -72,11 +72,28 @@ struct cSourceVertexBuffer {
         size10 = 0x20;
         m_data = 0;
     }
+    // A self-owning buffer: format it, then take the vertex memory from the high heap under the class's
+    // own tag (literal 0x0054a1f8 "cSourceVertexBuffer") -- the destructor below frees exactly this. Inline:
+    // LR2.MAP has no constructor symbol. PC cSpline::AddVerticesForCrossSection 0x004d1fc0 and its PS2 twin
+    // store nothing before Setup and set m_ownsData = 1 after the allocation. [inferred]
+    cSourceVertexBuffer(unsigned int flags, int vertices, int uvCount, int align)
+    {
+        Setup(flags, vertices, uvCount, align);
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        m_data = (char *)ms->GetMemoryHigh(field1a * size10, (char *)"cSourceVertexBuffer");
+        m_ownsData = 1;
+    }
     ~cSourceVertexBuffer()
     {
         if (m_ownsData != 0 && m_data != 0)
-            cMemorySystem::GetMemorySys()->FreeMemory(m_data);
+        {
+            cMemorySystem *ms = cMemorySystem::GetMemorySys();
+            ms->FreeMemory(m_data);
+        }
     }
+    void SetVector(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset00) = v; }
+    void SetNormal(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset04) = v; }
+    void SetTextureCoord(int i, int t, const cTextureUV &uv) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = uv; }
     void Setup(unsigned int flags, int vertices, int uvCount, int align); // PC 0x4b5f10
 };
 

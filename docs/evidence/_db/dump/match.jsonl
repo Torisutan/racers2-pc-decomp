@@ -6941,6 +6941,7 @@
 [5053040, "src/splines/Splines.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/splines/Splines.cpp:157 cSpline::ReCalculateSplineLength", "2026-11-27T09:05:49", null]
 [5053040, "src/splines/Splines.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:17:27", null]
 [5054320, "src/splines/Splines.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:04:38", null]
+[5054400, "src/splines/Splines.cpp", "sp5", null, null, 99.0, 100.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-20T15:22:40", null]
 [5056112, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/splines/Splines.cpp:400 char *self = (char *)this;"]
 [5056112, "src/splines/Splines.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 26.2, 0.0, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-07T16:23:13", "07.12.2026 memcpy -> fmemcpy (OG shows the jecxz-guarded rep movsd/movsb helper; user-approved asm, include/FMemcpy.h); 26.2 now, rest is unrelated shape (large body)"]
 [5056112, "src/splines/Splines.cpp", "base", null, null, 23.4, 81.4, "FLOOR-NEAR-REJECT", "match_function_2", "2026-12-10T23:23:19", "real CreateVertexBuffer/CreatePrimitiveBuffer; 4th CVB arg evidenced by OG push 0 @0x4d2a67 (skel 26.2->23.4)"]

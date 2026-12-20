@@ -511,3 +511,50 @@ void cSpline::GetPoint(Vector &out, int section, float t) const
         out.z += w3 * m_sections[next2].a.z;
     }
 }
+// cSpline::AddVerticesForCrossSection(int&, const Vector&, const Vector&, const Vector&) const  (OG 0x004d1fc0,
+// 0x6ab; PS2 0x0021b770) -- one cross-section of the spline's preview ribbon: eight vertices, four either side
+// of `pos` along dir x up (half a unit out), alternately facing up and down, appended to group 0's vertex
+// buffer at `idx`. The side vector is written z, x, y -- the OG's store order (PC and PS2 agree).
+// FLOOR 99.0 (2026-12-20, all backends): two lea/push vs fsubp pairs in the cross product swap; no source
+// form tried (statement orders, ctor, assignment, helpers, named length) reproduces VC6's interleave.
+#include "TextureUV.h"
+void cSpline::AddVerticesForCrossSection(int &idx, const Vector &pos, const Vector &dir, const Vector &up) const
+{
+    Vector side;
+    side.z = dir.x * up.y - dir.y * up.x;
+    side.x = dir.y * up.z - dir.z * up.y;
+    side.y = dir.z * up.x - dir.x * up.z;
+    if (side.Dot(side) == 0.0f)
+        side = Vector(0.0f, 1.0f, 0.0f);
+    else
+        side.Normalise();
+    side *= 0.5f;
+
+    cSourceVertexBuffer vb(0xb, 8, 2, 4);
+    vb.SetVector(0, Vector(pos.x + side.x, pos.y + side.y, pos.z + side.z));
+    vb.SetNormal(0, up);
+    vb.SetTextureCoord(0, 0, cTextureUV(0.0f, 1.0f));
+    vb.SetVector(1, Vector(pos.x + side.x, pos.y + side.y, pos.z + side.z));
+    vb.SetNormal(1, Vector(-up.x, -up.y, -up.z));
+    vb.SetTextureCoord(1, 0, cTextureUV(0.89f, 0.88f));
+    vb.SetVector(2, Vector(pos.x + side.x, pos.y + side.y, pos.z + side.z));
+    vb.SetNormal(2, up);
+    vb.SetTextureCoord(2, 0, cTextureUV(0.0f, 0.0f));
+    vb.SetVector(3, Vector(pos.x + side.x, pos.y + side.y, pos.z + side.z));
+    vb.SetNormal(3, Vector(-up.x, -up.y, -up.z));
+    vb.SetTextureCoord(3, 0, cTextureUV(0.88f, 0.88f));
+    vb.SetVector(4, Vector(pos.x - side.x, pos.y - side.y, pos.z - side.z));
+    vb.SetNormal(4, up);
+    vb.SetTextureCoord(4, 0, cTextureUV(1.0f, 1.0f));
+    vb.SetVector(5, Vector(pos.x - side.x, pos.y - side.y, pos.z - side.z));
+    vb.SetNormal(5, Vector(-up.x, -up.y, -up.z));
+    vb.SetTextureCoord(5, 0, cTextureUV(0.89f, 0.89f));
+    vb.SetVector(6, Vector(pos.x - side.x, pos.y - side.y, pos.z - side.z));
+    vb.SetNormal(6, up);
+    vb.SetTextureCoord(6, 0, cTextureUV(1.0f, 0.0f));
+    vb.SetVector(7, Vector(pos.x - side.x, pos.y - side.y, pos.z - side.z));
+    vb.SetNormal(7, Vector(-up.x, -up.y, -up.z));
+    vb.SetTextureCoord(7, 0, cTextureUV(0.88f, 0.89f));
+    ((cSplModel *)m_model)->detail->groups->fc->AddVertices(vb, idx);
+    idx += 8;
+}

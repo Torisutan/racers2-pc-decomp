@@ -29,8 +29,8 @@ Byte-identical: **63.3 %** of game functions `###################...........`
 |---|---:|---:|
 | Byte-identical with the original | 4,569 (63.3 %) | 321,202 (30.4 %) |
 | Reimplemented, accepted near-match | 96 | 23,958 |
-| Written, not yet byte-identical | 573 | 296,588 |
-| Not yet written | 1,977 | 414,878 |
+| Written, not yet byte-identical | 574 | 298,295 |
+| Not yet written | 1,976 | 413,171 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -258,7 +258,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 9/9 | 100.0 % |
-| `src/splines/Splines.cpp` | 15/16 | 29.5 % |
+| `src/splines/Splines.cpp` | 15/17 | 16.6 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 10/12 | 58.6 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 8/8 | 100.0 % |
 | `src/story/StoryControl.cpp` | 60/68 | 75.1 % |
