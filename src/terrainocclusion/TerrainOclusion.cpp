@@ -259,7 +259,7 @@ void cOcclusionGridInfo::SetupCornersWithIncrement(Vector *out, float inc)
 // walk found hidden: skip cells of kind 7 and cells already listed, keep at most 32. Always reports 1 (go on).
 int InvisibleGridCheck(int x, int z)
 {
-    sGridInfo *grid = (sGridInfo *)gpTerrain->GetGridInfo(x, z);
+    sGridInfo *grid = gpTerrain->GetGridInfo(x, z);
     if (grid->kind != 7 && gNumInvisibleGrids < 32) {
         for (int i = 0; i < gNumInvisibleGrids; i++) {
             if (gInvisibleGrids[i].x == x && gInvisibleGrids[i].z == z)
@@ -305,7 +305,7 @@ int ProcessTerrainCell(int x, int z)
 // go on only while the cell stays in the exit cluster, and reset the height when it leaves it.
 int ExitGridCheck(int x, int z)
 {
-    sGridInfo *grid = (sGridInfo *)gpOccluder->m_terrain->GetGridInfo(x << gpOccluder->m_levelShift, z << gpOccluder->m_levelShift);
+    sGridInfo *grid = gpOccluder->m_terrain->GetGridInfo(x << gpOccluder->m_levelShift, z << gpOccluder->m_levelShift);
     if (grid->kind == 7) {
         cOcclusionGridInfo *info = &gpOccluder->grids[0][(z << gpOccluder->m_rowShift) + x];
         float top = info->m_halfExtent.y + info->m_center.y;

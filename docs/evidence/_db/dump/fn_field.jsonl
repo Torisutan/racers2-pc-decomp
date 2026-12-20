@@ -32214,7 +32214,7 @@
 ["0x004ca850", "backend_note", "\"non-discriminating; all 5 pass\""]
 ["0x004ca850", "evidence", "\"docs/ai/kickoff-terrain.md; status.json terrain_generic_note\""]
 ["0x004ca850", "match", "\"BYTE-OK via rematch_rows 2026-12-03 (raw-free rewrite)\""]
-["0x004ca850", "obj_label", "\"?GetGridInfo@cTerrain2@@QAEHHH@Z\""]
+["0x004ca850", "obj_label", "\"?GetGridInfo@cTerrain2@@QAEPAUsGridInfo@@HH@Z\""]
 ["0x004ca850", "pc_addr", "\"0x004ca850\""]
 ["0x004ca850", "pc_size", "\"0x22\""]
 ["0x004ca850", "ps2_addr", "\"0x00309610\""]

@@ -256,6 +256,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     // signature is (const cMaterialProps&, int); the declared pointer spelling is left as-is --
     // a separate param-type question, and both call sites pass a pointer.
     int   LoadMaterial(struct cMaterialProps *props, int flag);            // 0x004c0770
+    int   LoadMaterial(const struct cShadeProps &props, int flag);         // 0x004be050 (PS2 LoadMaterial__9cRendererFRC11cShadePropsi)
     void  UnloadTexture(int idx, int maptype);           // 0x004c0ee0 (PS2 UnloadTexture__9cRendererFii)
     void  UnloadMaterial(int mat);                         // 0x004c1050
     void  SetDelayedTextureLoading(int flag);            // 0x004c14f0

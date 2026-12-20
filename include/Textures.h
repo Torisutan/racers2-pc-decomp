@@ -83,8 +83,12 @@ typedef char _chk_cMultiFrameTexture_size[(sizeof(cMultiFrameTexture) == 0x194) 
 // cMaterialProps::SetAnimName, an 8B stub), so the method name is [inferred].
 // LR2.MAP names this 0x1c-byte input record. PC cRenderer::LoadMaterial's frame lays it out as seven
 // dwords; the meanings remain unattributed, so these field names are neutral.
+// The three middle words are colours: cTerrain2::CreateMip4Accels 0x004c9fa0 fills each from a byte-wise
+// cBGRA temporary (0 / 0x70707070 / 0), and no reader takes them as ints.
+#include "BGRA.h"
 struct cShadeProps {
-    int f00, f04, f08, f0c;
+    int   f00;
+    cBGRA f04, f08, f0c;
     float f10, f14, f18;
 };
 

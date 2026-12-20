@@ -54,8 +54,9 @@ struct cRenderGroup {
     // sTBRenderPrim/sWCPrim/sWaterPrim::Teardown, cTerrRGDtor::Dtor) -- eleven duplicate mangled names for
     // this one function, all collapsed here 2026-07-30. Include this header and cast; do not re-invent one.
     // CAVEAT: 0x4a7cc0 is an ICF-FOLD HUB. Other TUs' same-shaped dtors fold onto it WITHOUT being
-    // cRenderGroup -- notably terrain's sTerrMip4Accel (0x48 bytes, vs 0x3c here), whose array stride is
-    // load-bearing. A shared address alone does NOT make something a cRenderGroup; the TYPE must agree too.
+    // cRenderGroup. A shared address alone does NOT make something a cRenderGroup; the TYPE must agree too.
+    // (terrain's 0x48-byte sTerrMip4Accel is not one of them: it CONTAINS a cRenderGroup at +8, per its PS2
+    // ctor 0x306b20 / dtor 0x306ac0, so ~cTerrain2 reaches 0x4a7cc0 through that member.)
     ~cRenderGroup();                                                   // 0x4a7cc0 (declared-only; masked reloc)
     cRenderGroup &CopyWithOffset(const cRenderGroup &o, const Vector3 &off); // 0x4a9300 (FP floor, declare-only)
     cRenderGroup &operator=(const cRenderGroup &o);                    // 0x4a9580

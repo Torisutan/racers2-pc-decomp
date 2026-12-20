@@ -128,7 +128,7 @@ cRegisterTerrain2 gRegisterTerrain2;    // 0x0067b670
 
 // cTerrain2::~cTerrain2()  (OG 0x004c9210, 0x48 bytes) — MI dtor. Install cTerrain2's vtables (primary
 // 0x00536794 @+0, derived secondary 0x00536744 @+0x58), destroy the embedded sTerrMip4Accel[256] array
-// @+0x200 (stride 0x48, ending +0x4a00) in REVERSE via the thiscall element dtor 0x004a7cc0, then RESTORE
+// @+0x1f8 (stride 0x48; ~cRenderGroup 0x004a7cc0 on each record's group at +8) in REVERSE, then RESTORE
 // the base secondary interface vtable (0x00531c3c @+0x58) via the branchless `this ? this+0x58 : 0`
 // null-guard, then CALL the cObject base dtor 0x004a2ed0. Combines the array-destruction + null-guard
 // levers proven on cCheckPointSupervisor + cGeneralMobile. auto_inline(off) keeps it out-of-line.
@@ -136,24 +136,13 @@ cRegisterTerrain2 gRegisterTerrain2;    // 0x0067b670
 // no longer named here: since 2026-08-06 cTerrain2 REALLY derives from cObject + cMobilePhysics, so MSVC
 // emits both vptr stores and the null-guarded secondary restore itself.
 
-// Embedded terrain mip/accel record (0x48 bytes); its dtor is the thiscall sub-object cleanup 0x004a7cc0.
-// DO NOT "COLLAPSE" THIS ONTO cRenderGroup, even though it shares that address. 0x4a7cc0 is an ICF-fold hub:
-// this is a DISTINCT 0x48-byte type whose same-shaped dtor merely folded onto cRenderGroup's (which is 0x3c).
-// RealDtor below walks an ARRAY of these, so the size is load-bearing -- retyping would turn `sub edi,0x48`
-// into `sub edi,0x3c` and break the byte match. (The eleven genuine aliases of 0x4a7cc0 were collapsed
-// 2026-07-30; this one was excluded on purpose. Address agreement is necessary, not sufficient.)
-// (sTerrMip4Accel itself now lives in include/Terrain2.h as the element type of cTerrain2::m_mips.)
+// The sTerrMip4Accel[256] teardown is the compiler's: each record holds a real cRenderGroup at +8 (PS2
+// sTerrMip4Accel ctor 0x306b20 / dtor 0x306ac0), so destroying the member array calls ~cRenderGroup 0x004a7cc0
+// on +0x200, +0x248, ... in reverse -- byte-identical to the old hand-written loop, which is gone.
 
 #pragma auto_inline(off)
 cTerrain2::~cTerrain2()
 {
-    sTerrMip4Accel *p = m_mips + 0x100;
-    int i = 0x100;
-    do {
-        --p;                                      // sub edi,0x48
-        p->Dtor();                                // mov ecx,edi; call 0x4a7cc0
-        --i;
-    } while (i != 0);
 }
 #pragma auto_inline(on)
 
@@ -227,6 +216,182 @@ void CreateMipVertex(sMapGrid *grid, sMapGrid *finer, int x, int z)
 }
 
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys 0x004a3ed0 / GetMemoryHigh 0x004a4050
+#include "FMemcpy.h"           // fmemcpy -- the engine's header-inline fast copy (the OG's rep movs/jecxz runs)
+#include "PrimitiveBuffer.h"   // cPrimitiveBuffer -- the shared strip index buffer
+#include "VertexBuffer.h"      // cVertexBuffer -- each block's vertices
+#include "Textures.h"          // cShadeProps -- the blocks' material
+#include "DebugHandling.h"     // Fatal 0x004ab2a0
+#include <string.h>
+
+// cTerrain2::CreateMip4Accels(cFile*)  (OG 0x004c9fa0, 0x68d; PS2 0x00308980) -- the far-distance terrain:
+// cut the heightmap into 16x16 blocks and give each one a cRenderGroup of (dim/128+1)^2 vertices drawn as
+// one zig-zag triangle strip. The strip's indices are the same for every block, so one index buffer is
+// built and shared. Each vertex comes from `file` (position, normal, UV records) when one is given, else
+// it is sampled from mip level 3 of the grid that holds it.
+void cTerrain2::CreateMip4Accels(cFile *file)
+{
+    int cellsX = m_gridRows / 16;
+    int cellsZ = m_gridCols / 16;
+    sTerrMip4Accel *accel = m_mips;
+    int i, j;
+    for (i = 0; i < 16; i++) {
+        for (j = 0; j < 16; j++) {
+            accel->m_x0 = i * cellsX;
+            accel->m_z0 = j * cellsZ;
+            accel->m_x1 = accel->m_x0 + cellsX;
+            accel->m_z1 = accel->m_z0 + cellsZ;
+            accel++;
+        }
+    }
+
+    int vertsX = m_dimX / 16 / 8 + 1;
+    int vertsZ = m_dimZ / 16 / 8 + 1;
+    int numIndices = (vertsX * 2 + 1) * (vertsZ - 1) - 1;
+    cPrimitiveBuffer *indexBuffer = gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, numIndices);
+    unsigned short *indices =
+        (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(numIndices * 2, "Temp Mip4Accel PrimBuffer");
+    unsigned short *index = indices;
+    int count = 0;
+    int a = 0;
+    int b = vertsX;
+    int strips;
+    for (strips = vertsZ >> 1; strips > 0; strips--) {
+        int n;
+        for (n = 0; n < vertsX; n++) {
+            *index++ = a++;
+            *index++ = b++;
+            count += 2;
+        }
+        *index = index[-1];
+        index++;
+        count++;
+        a = (unsigned short)(b - 1);
+        b = (unsigned short)(a + vertsX);
+        for (n = 0; n < vertsX; n++) {
+            *index++ = a--;
+            *index++ = b--;
+            count += 2;
+        }
+        if (strips == 1) {
+            *index = index[-1];
+            index++;
+            count++;
+        }
+        a = (unsigned short)(b + 1);
+        b = (unsigned short)(a + vertsX);
+    }
+    if (count != numIndices)
+        Fatal("Wrong amount of indices allocated");
+    indexBuffer->Open(0, 0, 1);
+    fmemcpy(indexBuffer->nextIndex, indices, numIndices * 2);
+    indexBuffer->nextIndex += numIndices;
+    indexBuffer->Close(1, 1);
+    cMemorySystem::GetMemorySys()->FreeMemory(indices);
+
+    cShadeProps shade;
+    shade.f04 = cBGRA(0, 0, 0, 0);
+    shade.f08 = cBGRA(0x70, 0x70, 0x70, 0x70);
+    shade.f0c = cBGRA(0, 0, 0, 0);
+    shade.f00 = 0;
+    shade.f10 = 0;
+    shade.f14 = 0;
+    shade.f18 = 0;
+    m_baseMaterial = gpRenderer->LoadMaterial(shade, 0);
+
+    // The PS2 loads this texture into m_mipTexture; the PC builds the name and stops there.
+    char name[128];
+    strcpy(name, "TerrainMipped.tga");
+    sFileName fileName;
+    dataDir.GetFileName(fileName, name);
+
+    char *data = 0;
+    void *fileData = 0;
+    if (file != 0) {
+        int size = vertsZ * vertsX * 0x100 * 0x20;
+        data = (char *)cMemorySystem::GetMemorySys()->GetMemory(size, "Temporary file Mip4 data");
+        file->Read(data, size, 1);
+        fileData = data;
+    }
+
+    int numVerts = vertsZ * vertsX;
+    int numPrims = numIndices - 2;
+    accel = m_mips;
+    for (i = 0; i < 0x100; i++, accel++) {
+        sTerrMip4Accel &mip = *accel;
+        mip.m_group.SetNumVertices(numVerts);
+        mip.m_group.f0 = numPrims;
+        mip.m_group.SetMaterial(m_baseMaterial);
+        mip.m_group.SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, mip.m_group.f2, 1, 0));
+        mip.m_group.SetPrimitiveBuffer(indexBuffer);
+        mip.m_group.m_textureBlends.Clear();
+        mip.m_group.m_textureBlends.AddBlend(0, m_mipTexture, 0, 0);
+
+        cVertexBuffer *vb = mip.m_group.fc;
+        vb->Open(0, 0, 1, 0);
+        vb->SetVertex(0);
+        int x, z;
+        for (x = 0; x < vertsX; x++) {
+            for (z = 0; z < vertsZ; z++) {
+                if (file == 0) {
+                    int gridX = mip.m_x0;
+                    int gridZ = mip.m_z0;
+                    int px = x;
+                    int pz = z;
+                    sGridInfo *grid;
+                    int found;
+                    do {
+                        grid = GetGridInfo(gridX, gridZ);
+                        found = 1;
+                        if (px >= grid->mip[3].width) {
+                            gridX++;
+                            px = px - grid->mip[3].width + 1;
+                            found = 0;
+                        }
+                        if (pz >= grid->mip[3].height) {
+                            gridZ++;
+                            pz = pz - grid->mip[3].height + 1;
+                            found = 0;
+                        }
+                    } while (!found);
+                    sHMapPoint *point = (sHMapPoint *)grid->mip[3].points + grid->mip[3].width * pz + px;
+                    int sx = grid->originX + px * 8;
+                    int sz = grid->originZ + pz * 8;
+                    Vector pos;
+                    GetVertexPos(sx, sz, point->height, pos);
+                    vb->SetVector(pos);
+                    Vector normal;
+                    normal.x = point->normal[0] * 127.0f;
+                    normal.y = point->normal[1] * 127.0f;
+                    normal.z = point->normal[2] * 127.0f;
+                    normal.Normalise();
+                    vb->SetNormal(normal);
+                    cTextureUV uv((float)sx / m_dimX, (float)sz / m_dimZ);
+                    vb->SetTextureCoord(0, uv);
+                } else {
+                    Vector pos;
+                    Vector normal;
+                    cTextureUV uv;
+                    fmemcpy(&pos, data, sizeof(pos));
+                    data += sizeof(pos);
+                    fmemcpy(&normal, data, sizeof(normal));
+                    data += sizeof(normal);
+                    fmemcpy(&uv, data, sizeof(uv));
+                    data += sizeof(uv);
+                    vb->SetVector(pos);
+                    vb->SetNormal(normal);
+                    vb->SetTextureCoord(0, uv);
+                }
+                vb->SetNextVertex();
+            }
+        }
+        vb->Close(1);
+        gpRenderer->FinaliseRenderGroup(mip.m_group);
+    }
+
+    if (file != 0)
+        cMemorySystem::GetMemorySys()->FreeMemory(fileData);
+}
+
 
 // cTerrain2::CreateMipLevels()  (OG 0x004ca6a0, 0x1a3; PS2 CreateMipLevels__9cTerrain2Fv 0x3093a0) -- build mip
 // levels 1..3 of every grid, each half the previous one's resolution, out of one shared point block per level.
@@ -317,9 +482,9 @@ void cTerrain2::CalcSurfaceNormal(Vector &normal, int x, int z)
 
 // cTerrain2::GetGridInfo(int,int)  — OG FUN_004ca850 (34B).
 // Returns &gridInfo[(width*a + b)] with element stride 0x120.
-int cTerrain2::GetGridInfo(int a, int b)
+sGridInfo *cTerrain2::GetGridInfo(int a, int b)
 {
-    return (int)&m_grids[m_gridCols * a + b];
+    return &m_grids[m_gridCols * a + b];
 }
 
 // cTerrain2::GetHeightMapGrid(int,int) const — OG FUN_004cb680 (66B).
@@ -575,14 +740,14 @@ void cTerrain2::ShutDownObject()
         cTerrCollSys::FreeMemory(&m_collShell);
         int i;
         for (i = 1; i < 0x100; i++)
-            m_mips[i].m_primitiveBuffer = 0;
+            m_mips[i].m_group.f10 = 0;
         for (i = 0xff; i >= 0; i--) {
-            m_mips[i].m_vertexBuffer->Delete();
-            m_mips[i].m_vertexBuffer = 0;
+            m_mips[i].m_group.fc->Delete();
+            m_mips[i].m_group.fc = 0;
         }
         gpRenderer->UnloadMaterial(m_baseMaterial);
-        m_mips[0].m_primitiveBuffer->Delete();
-        m_mips[0].m_primitiveBuffer = 0;
+        m_mips[0].m_group.f10->Delete();
+        m_mips[0].m_group.f10 = 0;
         int ic = m_numGridBufsA - 1;
         if (ic >= 0) {
             int off = ic * 0x20;

@@ -7,6 +7,7 @@
 // cTerrain2 spans Terrain Generic.cpp, Terrain Collision.cpp and Terrain Editor.cpp.
 // The PC factory allocates 0x4af0 bytes for the object.
 #include "FileName.h"   // sDirectoryName dataDir @+0xb4
+struct cFile;
 #include "Maths.h"      // Vector (GetVertexPos out param; GetPmin/GetPmax return by value)
 
 // The cTerrain2 init block, on the tree's sInitX : sInitCObject chain (cf. sInitGeneralStatic, sInitHUD).
@@ -80,14 +81,12 @@ typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
 // record 0 and only nulls +0x10 of records 1..255: a per-mip vertex buffer and ONE shared index buffer. Both
 // types are cRenderGroup's at the same offsets; slot 0 = Delete() in both interfaces, and the PS2 calls go
 // through vptr +4 / +0x14, exactly where the PS2 ABI puts those two classes' vptrs.
-struct cVertexBuffer;
-struct cPrimitiveBuffer;
+#include "RenderGroup.h"
 struct sTerrMip4Accel {
-    char _pad00[0x0c];
-    cVertexBuffer    *m_vertexBuffer;     // +0x0c [inferred] owned per mip
-    cPrimitiveBuffer *m_primitiveBuffer;  // +0x10 [inferred] shared; record 0 owns it
-    char _pad14[0x48 - 0x14];
-    void Dtor();                          // 0x004a7cc0 (declared-only)
+    short        m_x0, m_z0;       // +0x00 first heightmap cell of this 16x16 block [inferred names]
+    short        m_x1, m_z1;       // +0x04 one past its last cell
+    cRenderGroup m_group;          // +0x08 the block's vertices + the shared strip index buffer
+    int          _unk44;           // +0x44
 };
 struct cTerrain2 : cObject, cAtomPhysics {
     sDirectoryName dataDir;                       // +0xb4  (source directory for terrain data)
@@ -116,13 +115,13 @@ struct cTerrain2 : cObject, cAtomPhysics {
     float          m_mipNegHalfDiag;              // +0x1ec -(m_mipMaxDiag / 2)  (SetupMipDists)
     float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
     float          m_mipMaxFlat;                  // +0x1f4 largest XZ grid diagonal (SetupMipDists)
-    char           _unk1f8[0x200 - 0x1f8];        // +0x1f8 (+0x1f8 unmodelled)
-    sTerrMip4Accel m_mips[0x100];                 // +0x200 .. +0x4a00 (~cTerrain2 destroys them in reverse)
-    char           _unk4a00[0x4a08 - 0x4a00];
+    sTerrMip4Accel m_mips[0x100];                 // +0x1f8 .. +0x49f8 16x16 blocks (CreateMip4Accels)
+    char           _unk49f8[0x4a08 - 0x49f8];
     struct cRenderGroup *m_renderGroup;           // +0x4a08 (ShutDownObject: ~cRenderGroup + delete)
     int            m_groupMaterial;               // +0x4a0c UnloadMaterial (last)
     int            m_baseMaterial;                // +0x4a10 UnloadMaterial (first)
-    int            _unk4a14;
+    int            m_mipTexture;                  // +0x4a14 blend texture of every mip4 block (PS2 CreateMip4Accels loads
+                                                  //         TerrainMipped.tga into it; the PC never writes it there) [inferred name]
     int            m_textures[0x10];              // +0x4a18 .. +0x4a57 (m_numTextures used)
     int            m_debrisTexture;               // +0x4a58 texture id the explosion manager re-skins its default
                                                   //         debris model with (-1 = none); ShutDownObject unloads it [inferred]
@@ -152,7 +151,8 @@ struct cTerrain2 : cObject, cAtomPhysics {
     void  eWriteDataToDisk(int mode);             // 0x004f6eb0 (PS2 0x306590) [TerrainEditor.cpp slice]
     // ??1 0x004c9210 + ??_G 0x0044b190 + adjustor{88} thunk 0x004cc7f0, all three from this declaration.
     virtual ~cTerrain2();
-    int   GetGridInfo(int a, int b);              // FUN_004ca850  (PS2 0x309610)
+    sGridInfo *GetGridInfo(int a, int b);         // FUN_004ca850  (PS2 0x309610)
+    void  CreateMip4Accels(cFile *file);          // 0x004c9fa0 (PS2 0x00308980)
     int   GetHeightMapGrid(int a, int b) const;   // FUN_004cb680  (PS2 0x30A920)
     void  SetupMipDists();                        // 0x004cb470 (PS2 0x30a660) -- tail-calls the next
     void  SetupDynamicMipDists();                 // 0x004cb530 (PS2 0x30a740) [declared-only]
@@ -190,7 +190,7 @@ typedef char _chk_cTerrain2_dataDirAt[((unsigned)&((cTerrain2 *)0)->dataDir == 0
 typedef char _chk_cTerrain2_dataDir[(sizeof(cTerrain2) >= 0x174) ? 1 : -1];
 typedef char _chk_cTerrain2_size[(sizeof(cTerrain2) == 0x4af0) ? 1 : -1];
 typedef char _chk_cTerrain2_grids[((unsigned)&((cTerrain2 *)0)->m_grids == 0x1d0) ? 1 : -1];
-typedef char _chk_cTerrain2_mips[((unsigned)&((cTerrain2 *)0)->m_mips == 0x200) ? 1 : -1];
+typedef char _chk_cTerrain2_mips[((unsigned)&((cTerrain2 *)0)->m_mips == 0x1f8) ? 1 : -1];
 typedef char _chk_cTerrain2_heightMap[((unsigned)&((cTerrain2 *)0)->m_heightMap == 0x4a78) ? 1 : -1];
 typedef char _chk_cTerrain2_offsets[((unsigned)&((cTerrain2 *)0)->m_heightOffsets == 0x4a88) ? 1 : -1];
 typedef char _chk_cTerrain2_preOffset[((unsigned)&((cTerrain2 *)0)->m_preOffsetHeights == 0x4a8c) ? 1 : -1];
