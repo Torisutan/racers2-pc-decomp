@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x00486080", "doedel", "write Icespikes UpdateObject", "2026-12-20T16:22:34", "2026-12-20T18:52:34"]
-["hdr:WeaponIcespikes.h", "doedel", "UpdateObject fields", "2026-12-20T16:25:32", "2026-12-20T18:55:32"]
-["src/weapons/WeaponIcespikes.cpp", "doedel", "UpdateObject", "2026-12-20T16:22:37", "2026-12-20T18:52:37"]
