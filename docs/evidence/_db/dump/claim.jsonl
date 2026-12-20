@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x0045ec40", "doedel", "improve TankTrackMaterialAnimator", "2026-12-20T20:16:45", "2026-12-20T22:46:45"]
-["src/materialanimators/MaterialAnimators.cpp", "doedel", "TankTrack", "2026-12-20T20:16:49", "2026-12-20T22:46:49"]
