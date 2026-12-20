@@ -1756,6 +1756,7 @@
 [4401888, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:1038 cHUD::UpdateTarget", "2026-11-27T09:05:49", null]
 [4401888, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:30:38", null]
 [4402224, "src/hud/Hud.cpp", null, null, null, null, null, "BLOCKED", "task.py", "2026-12-17T22:15:13", "OG inlines Vector::GetLength (LR2.MAP multidef header inline; Maths.h declares it out-of-line 0x004403a0): its tail keeps y/z as x87 values and pops them with fstp st(2)/fstp st(0). Everything before "]
+[4402224, "src/hud/Hud.cpp", "sp5", null, null, 99.0, 100.0, "NEAR-OK", "accept_near", "2026-12-20T22:10:32", "NEAR-OK policy 27.11.2026: skel 99.0 regnorm 99.0 cf 100.0 changed 2/103 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4402576, "src/hud/Hud.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/hud/Hud.cpp:159 cHUD::ClearHUD", "2026-11-27T09:05:49", null]
 [4402576, "src/hud/Hud.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T17:48:46", null]
 [4402752, "src/hud/Hud.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "task.py", "2026-12-17T22:15:12", null]

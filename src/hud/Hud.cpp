@@ -452,7 +452,7 @@ int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
         v.x *= -1.0f;
     pt.x = v.x * m_screenScaleX * invZ + 0.5f;
     pt.y = 0.5f - v.y * m_screenScaleY * invZ;
-    dist = rel.GetLength();   // OG INLINES this multidef header function (BLOCKED: see result.json)
+    dist = rel.GetLength();   // header inline (Maths.h), expanded here; NEAR-OK: one y/z x87 load-order swap
     return 1;
 }
 

@@ -1,5 +1,6 @@
 #ifndef LR2_MATHS_H
 #define LR2_MATHS_H
+#include <math.h>   // sqrt (intrinsic under /O2) -- Vector::GetLength
 
 // maths.cpp — the engine's math value types + constants. PS2 oracle: maths.cpp (28 functions, 3 data),
 // which owns Vector, Matrix, Quaternion, MatDiag and cCompressedQuat. PC obj 0x004a4c80-0x004a6070.
@@ -118,7 +119,13 @@ struct Vector {
     // is evidenced by the body at 0x004403a0: sqrt(x*x + y*y + z*z) left as the single value on the x87
     // stack, exactly as for Normalise above. `multidef` is why the PC emits a copy into Lego Car
     // Bricks.cpp as well as wherever else it is used.
-    float GetLength() const;                                                             // 0x004403a0
+    // HEADER INLINE (2026-12-20): `multidef` = defined in the class header. cHUD::CalcScreenPosOfObject
+    // 0x00432c30 expands it in place (fsqrt tail, y/z popped with fstp st(2)/fstp st(0)); the out-of-line
+    // COMDAT copy 0x004403a0 is what the non-inlined call sites reach.
+    float GetLength() const                                                              // 0x004403a0
+    {
+        return (float)sqrt(GetLengthSquared());
+    }
 
     // In-place transform by the TRANSPOSE of a matrix. ADDED 2026-11-27: the PS2 twin of
     // vzPhysics::InverseTransform (0x002d4d30) renders the call at PC 0x00502c16 as

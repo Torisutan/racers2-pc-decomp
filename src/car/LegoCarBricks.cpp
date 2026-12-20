@@ -513,8 +513,6 @@ void cLegoCarBrick::ManageTextureAnimation(int on, cLegoCar *car)
     car->ManageTextureAnimation(on, this->cObject::m_renderObject);
 }
 
-extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a bare FSQRT, no call
-#pragma intrinsic(sqrt)
 
 // Vector::GetLength() const  (OG 0x004403a0, 0x21; PS2 0x00291fc0, 48)
 //
@@ -528,10 +526,7 @@ extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a
 // i.e. z, y, x, the REVERSE of source order -- and then squares them register-to-register (`fld st0;
 // fmul st1`, `fld st2; fmul st3; faddp`, `fld st3; fmul st4; faddp`). That hoist is what squaring does:
 // each component is read twice, so VC6 keeps it in a register rather than re-loading it.
-float Vector::GetLength() const
-{
-    return (float)sqrt(x * x + y * y + z * z);
-}
+// (now the header inline in include/Maths.h; this TU emits its COMDAT copy for 0x004402b0's call)
 
 // ---------------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------------
