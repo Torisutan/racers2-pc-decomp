@@ -642,6 +642,60 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
     out.m_bit1 = noSkid < skid;
 }
 
+// cTerrain2::CreateMipEdges()  (OG 0x004caeb0, 0x243; PS2 CreateMipEdges__9cTerrain2Fv 0x309d70) -- give
+// every mip level below the coarsest its edge stitching data. Per level one "Terrain Edge Mip Data" block
+// holds, for each grid, its right column and bottom row twice (bank 0 for a neighbour at the same level,
+// bank 1 for one a level coarser); a grid's left/top edges point at the neighbour's right/bottom runs, as
+// offsets from its own block (-1 where it has no neighbour). Each grid then fills its runs from the next
+// level (CreateMipEdgeData). m_numGridBufsA ends as the number of levels given a block, which
+// ShutDownObject frees. The PC keeps a GetGridInfo(x, z) call whose result is unused; PS2 inlines it away.
+void cTerrain2::CreateMipEdges()
+{
+    int level;
+    for (level = 0; level < 4; level++) {
+        sGridInfo *grids = m_grids;
+        if (level + 1 >= m_maxMipLevels)
+            break;
+        int width = grids[0].mip[level].width;
+        int height = grids[0].mip[level].height;
+        int run = width + height;
+        int stride = run * 2;
+        int size = m_numGrids * stride * sizeof(unsigned short);
+        unsigned short *data = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
+            size, "Terrain Edge Mip Data");
+        int n = 0;
+        for (int x = 0; x < m_gridRows; x++) {
+            for (int z = 0; z < m_gridCols; z++, n++) {
+                sGridInfo *grid = &m_grids[n];
+                sGridInfo *info = GetGridInfo(x, z);
+                sMapGrid *left = 0;
+                sMapGrid *top = 0;
+                if (x > 0)
+                    left = &GetGridInfo(x - 1, z)->mip[level];
+                if (z > 0)
+                    top = &GetGridInfo(x, z - 1)->mip[level];
+                sMapGrid *mip = &grid->mip[level];
+                mip->srcOff0[0] = mip->srcOff0[1] = mip->srcOff1[0] = mip->srcOff1[1] = -1;
+                mip->src = (int)(data + n * stride);
+                mip->srcOff0[2] = 0;
+                mip->srcOff0[3] = height;
+                mip->srcOff1[2] = run;
+                mip->srcOff1[3] = run + height;
+                if (left) {
+                    mip->srcOff0[0] = ((unsigned short *)left->src + left->srcOff0[2]) - (unsigned short *)mip->src;
+                    mip->srcOff1[0] = ((unsigned short *)left->src + left->srcOff1[2]) - (unsigned short *)mip->src;
+                }
+                if (top) {
+                    mip->srcOff0[1] = ((unsigned short *)top->src + top->srcOff0[3]) - (unsigned short *)mip->src;
+                    mip->srcOff1[1] = ((unsigned short *)top->src + top->srcOff1[3]) - (unsigned short *)mip->src;
+                }
+                mip->CreateMipEdgeData(&grid->mip[level + 1]);
+            }
+        }
+    }
+    m_numGridBufsA = level;
+}
+
 // sMapGrid::CreateMipEdgeData(sMapGrid *coarse)  (OG 0x004cb100, 0x235; PS2 0x0030a050) -- fill this grid's
 // right (2) and bottom (3) edge runs in the source buffer: bank 0 (srcOff0) with its own edge heights, bank 1
 // (srcOff1) with the heights the edge must take to meet a neighbour drawn one mip level coarser -- every even

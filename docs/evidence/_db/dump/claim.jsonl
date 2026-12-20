@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004caeb0", "doedel", "write cTerrain2::CreateMipEdges", "2026-12-20T19:38:38", "2026-12-20T22:08:38"]
+["hdr:Terrain2.h", "doedel", "CreateMipEdges decl", "2026-12-20T19:38:46", "2026-12-20T22:08:46"]
+["src/terrain/TerrainGeneric.cpp", "doedel", "CreateMipEdges", "2026-12-20T19:38:42", "2026-12-20T22:08:42"]

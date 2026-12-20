@@ -149,6 +149,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     cTerrain2(sInitTerrain2 &init);               // 0x004c81e0 [declared-only ctor; masked reloc]
     void  InitialiseObject();                     // 0x004c84c0 (PS2 0x306b70, vtable slot 4) [declared-only]
     void  CreateMipLevels();                      // 0x004ca6a0 (PS2 CreateMipLevels__9cTerrain2Fv 0x3093a0)
+    void  CreateMipEdges();                       // 0x004caeb0 (PS2 CreateMipEdges__9cTerrain2Fv 0x309d70)
     void  CalcSurfaceNormal(Vector &normal, int x, int z);   // 0x004c9260 (PS2 CalcSurfaceNormal__9cTerrain2FR6Vectorii 0x307b80)
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
     void  ApplyOffsetHeights();                   // 0x004cbb80 (PAL 0x0030b150)
