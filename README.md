@@ -27,9 +27,9 @@ Byte-identical: **63.4 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,576 (63.4 %) | 325,094 (30.8 %) |
+| Byte-identical with the original | 4,577 (63.4 %) | 325,180 (30.8 %) |
 | Reimplemented, accepted near-match | 100 | 27,512 |
-| Written, not yet byte-identical | 563 | 290,849 |
+| Written, not yet byte-identical | 562 | 290,763 |
 | Not yet written | 1,976 | 413,171 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -46,7 +46,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/actorfactory/ActorFactory.cpp` | 18/18 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 20/20 | 100.0 % |
-| `src/ai/CarAI.cpp` | 37/55 | 20.5 % |
+| `src/ai/CarAI.cpp` | 38/55 | 21.1 % |
 | `src/ai/MechAI.cpp` | 21/21 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 25/27 | 94.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |

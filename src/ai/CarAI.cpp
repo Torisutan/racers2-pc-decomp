@@ -125,10 +125,13 @@ int cCarAIObject::IsTrackAIIsCrapAt()
 void cCarAIObject::UseCorkscrew(int use)
 {
     StandardProjectileUsage();
-    if (use != 0 && m_control.m_driving.useWeapon == 0 &&
-        g_one532084 * m_targetDist + g_one532084 * g_pt75_52f498 < m_aheadDist) {
-        m_control.m_driving.useWeapon = 1;
-        m_weaponTimerBits = 0x3f800000;
+    if (use != 0 && m_control.m_driving.useWeapon == 0) {
+        float ahead = g_one532084 * m_targetDist;
+        float margin = g_one532084 * 0.75f;
+        if (ahead + margin < m_aheadDist) {
+            m_control.SetButton(8, 1);
+            m_weaponTimerBits = 0x3f800000;
+        }
     }
 }
 
@@ -562,23 +565,26 @@ void cCarAIObject::DoRageUsage()
         ((cLegoCar *)m_mobile)->racer);
     if (w != 0 && w->m_kind == 4 && m_control.m_driving.useWeapon != 0) {
         cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float value = g_zero52f2f0;
+        float value = 0.0f;
         if (random->m_randomEnabled != 0) {
             unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
             random->a0.m_state = state;
             union { unsigned int bits; float value; } result;
             result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
-            value = result.value - g_one52f2d0;
+            value = result.value - 1.0f;
         }
         if (value < 0.2f)
             m_control.m_driving.useWeapon = 0;
     }
-    if (m_i2bc == 0) {
-        if (g_one532084 * g_half52f408 + g_one532084 * m_targetDist < m_aheadDist &&
-            m_skill * g_half52f408 < ((cLegoCar *)m_mobile)->racer->m_rage)
+    if (m_i2bc != 0) {
+        if (m_aheadDist < g_one532084)
+            m_i2bc = 0;
+    } else {
+        float ahead = g_one532084 * m_targetDist;
+        float margin = g_one532084 * 0.5f;
+        if (ahead + margin < m_aheadDist &&
+            ((cLegoCar *)m_mobile)->racer->m_rage > m_skill * 0.5f)
             m_i2bc = 1;
-    } else if (m_aheadDist < g_one532084) {
-        m_i2bc = 0;
     }
     if (m_i2bc != 0) {
         m_control.m_driving.flag4 = 1;
