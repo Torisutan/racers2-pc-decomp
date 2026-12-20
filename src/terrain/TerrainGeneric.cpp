@@ -642,6 +642,56 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
     out.m_bit1 = noSkid < skid;
 }
 
+// sMapGrid::CreateMipEdgeData(sMapGrid *coarse)  (OG 0x004cb100, 0x235; PS2 0x0030a050) -- fill this grid's
+// right (2) and bottom (3) edge runs in the source buffer: bank 0 (srcOff0) with its own edge heights, bank 1
+// (srcOff1) with the heights the edge must take to meet a neighbour drawn one mip level coarser -- every even
+// sample straight from `coarse`, every odd one the even-weighted average of the two coarse samples either side.
+// The interior bank-1 samples are raised by one (`++`). All stored edge levels start at 0.
+void sMapGrid::CreateMipEdgeData(sMapGrid *coarse)
+{
+    int i;
+    edge[0] = edge[1] = edge[2] = edge[3] = 0;
+
+    for (i = 0; i < height; i++)
+        ((unsigned short *)src)[srcOff0[2] + i] = ((sHMapPoint *)points)[(i + 1) * width - 1].height;
+    for (i = 0; i < width; i++)
+        ((unsigned short *)src)[srcOff0[3] + i] = ((sHMapPoint *)points)[(height - 1) * width + i].height;
+
+    unsigned short *right = (unsigned short *)src + srcOff1[2];
+    for (i = 0; i < height; i += 2) {
+        right[i] = ((sHMapPoint *)coarse->points)[(i / 2 + 1) * coarse->width - 1].height;
+        if (i != 0 && i + 2 < height)
+            right[i]++;
+    }
+    for (i = 1; i < height; i += 2) {
+        int weights[2];
+        unsigned short heights[2];
+        weights[0] = 1;
+        weights[1] = 1;
+        heights[0] = ((sHMapPoint *)coarse->points)[(i / 2 + 1) * coarse->width - 1].height;
+        heights[1] = ((sHMapPoint *)coarse->points)[((i + 1) / 2 + 1) * coarse->width - 1].height;
+        InterpolateHMapHeights(&right[i], heights, weights, 2, 1);
+        right[i]++;
+    }
+
+    unsigned short *bottom = (unsigned short *)src + srcOff1[3];
+    for (i = 0; i < width; i += 2) {
+        bottom[i] = ((sHMapPoint *)coarse->points)[(coarse->height - 1) * coarse->width + i / 2].height;
+        if (i != 0 && i + 2 < width)
+            bottom[i]++;
+    }
+    for (i = 1; i < width; i += 2) {
+        int weights[2];
+        unsigned short heights[2];
+        weights[0] = 1;
+        weights[1] = 1;
+        heights[0] = ((sHMapPoint *)coarse->points)[(coarse->height - 1) * coarse->width + i / 2].height;
+        heights[1] = ((sHMapPoint *)coarse->points)[(coarse->height - 1) * coarse->width + (i + 1) / 2].height;
+        InterpolateHMapHeights(&bottom[i], heights, weights, 2, 1);
+        bottom[i]++;
+    }
+}
+
 // sMapGrid::SetMipEdges(signed char *edges)  (OG 0x004cb340, 0x121 bytes; PS2 0x30a470) — re-stitch the four
 // shared mip-edges of this grid cell when a neighbour's edge mip level changed. `edges` points at 4 signed bytes
 // {left,top,right,bottom}; each is compared with the stored level (@+0x1c). For each edge that changed, pick the

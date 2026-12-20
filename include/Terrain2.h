@@ -40,6 +40,7 @@ struct sMapGrid {
     short       srcOff1[4];           // +0x14  source offset per edge when level!=0 {left,top,right,bottom}
     signed char edge[4];              // +0x1c  stored edge mip levels {left,top,right,bottom}
     void SetMipEdges(signed char *edges);   // FUN_004cb340 (289B; PS2 sMapGrid::SetMipEdges @0x30a470)
+    void CreateMipEdgeData(sMapGrid *coarse);   // 0x004cb100 (PS2 CreateMipEdgeData__8sMapGridP8sMapGrid 0x30a050)
 };
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06.** cTerrain2 is `cTerrain2 : cObject, cMobilePhysics` -- the same
