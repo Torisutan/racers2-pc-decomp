@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x0042a870", "doedel", "write FindAndStoreAvailableScreenReses", "2026-12-20T19:08:51", "2026-12-20T21:38:51"]
-["hdr:Secondaries.h", "doedel", "mark FindAndStoreAvailableScreenReses defined", "2026-12-20T19:13:36", "2026-12-20T21:43:36"]
-["src/secondaries/Secondaries.cpp", "doedel", "FindAndStoreAvailableScreenReses", "2026-12-20T19:09:01", "2026-12-20T21:39:01"]
