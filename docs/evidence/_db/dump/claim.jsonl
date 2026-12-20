@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x004cb100", "doedel", "write sMapGrid::CreateMipEdgeData", "2026-12-20T19:18:31", "2026-12-20T21:48:31"]
-["hdr:Terrain2.h", "doedel", "declare sMapGrid::CreateMipEdgeData", "2026-12-20T19:19:31", "2026-12-20T21:49:31"]
-["src/terrain/TerrainGeneric.cpp", "doedel", "CreateMipEdgeData", "2026-12-20T19:18:34", "2026-12-20T21:48:34"]
