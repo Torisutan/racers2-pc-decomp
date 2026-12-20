@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x0044b190", "doedel", "pin obj_label (ambiguity)", "2026-12-20T21:34:37", "2026-12-21T00:04:37"]
+["0x004c8e90", "doedel", "cRenderObject ctor", "2026-12-20T21:31:29", "2026-12-21T00:01:29"]
+["hdr:RenderObject.h", "doedel", "m_flags bitfield view", "2026-12-20T21:32:36", "2026-12-21T00:02:36"]
+["src/terrain/TerrainGeneric.cpp", "doedel", "cRenderObject ctor", "2026-12-20T21:31:32", "2026-12-21T00:01:32"]

@@ -45,7 +45,20 @@ struct cRenderObject {
     Vector     m_position;         // +0x9c
     int      m_forcedMaterial;     // +0xa8, -1 disables the material override
     cTextureBlend m_forcedTexture; // +0xac, map type -1 disables the texture override
-    unsigned int m_flags;          // +0xb4
+    // +0xb4 flag word. Bitfields in the original: the PS2 ctor 0x003076a0 inserts bits 0..5 one at a time
+    // (lw/and/or/sw each), the PC ctor 0x004c8e90 merges them (and ~0x37; xor ownsModel&1; or 8). The rest
+    // of the tree masks m_flags directly, so both views share the word. Bit names [inferred] from the uses.
+    union {
+        unsigned int m_flags;
+        struct {
+            unsigned int ownsModel : 1;         // bit 0  ShutDown frees the model
+            unsigned int shadowable : 1;        // bit 1
+            unsigned int shadowRegistered : 1;  // bit 2
+            unsigned int sphereClip : 1;        // bit 3  set by the ctor
+            unsigned int forcedOverride : 1;    // bit 4  SetForcedMaterial / SetForcedTexture
+            unsigned int bit5 : 1;              // bit 5  cleared by the ctor [role unknown]
+        } m_flagBits;
+    };
     float    m_depth;              // +0xb8  depth source without a bbox (cModel::Render) [inferred]
     float    m_shadowSignificance; // +0xbc  cached by RenderShadow
     float    m_fadeAmount;         // +0xc0, cObject::IsVisible computes the fade fraction

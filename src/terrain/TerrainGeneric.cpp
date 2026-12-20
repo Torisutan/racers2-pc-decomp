@@ -64,6 +64,34 @@ void cRenderTerrain::Render()
     TimeBar_Stop(bar);
 }
 
+// cRenderObject::cRenderObject(cObject*, const sFileName&, const Vector*, const Quaternion*, int)  (OG 0x004c8e90,
+// 0xf6 bytes; PS2 0x003076a0) -- LR2.MAP multidef, i.e. a header inline whose out-of-line COMDAT copy lands in
+// this obj (cTerrain2::InitialiseObject calls it from the nested cRenderTerrain ctor; every other site inlines
+// it). Defined here until that inline ctor is reconstructed, as cRenderTerrain::Render above. Member order
+// from the PS2 stores: owner, no model, name, orientation, position, no material/texture override, flags
+// (owned model, sphere clip), no fade, the default fade band, no box, lights to be recalculated.
+cRenderObject::cRenderObject(cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot,
+                             int ownsModel)
+    : m_owner(owner), m_model(0), m_modelName(name), m_orientation(*rot), m_position(*pos),
+      m_forcedMaterial(-1)
+{
+    m_flagBits.ownsModel = ownsModel;
+    m_flagBits.shadowable = 0;
+    m_flagBits.shadowRegistered = 0;
+    m_flagBits.sphereClip = 1;
+    m_flagBits.forcedOverride = 0;
+    m_flagBits.bit5 = 0;
+    m_fadeAmount = 0.0f;
+    m_fadeScale = 1.0f / (DefaultFadeBack - DefaultFadeFront);
+    m_fadeNear = DefaultFadeFront;
+    m_fadeFar = DefaultFadeBack;
+    m_bbox = 0;
+    m_activeLights.mask = 0xffffffff;
+    m_activeLights.direction.x = 0.0f;
+    m_activeLights.direction.y = 0.0f;
+    m_activeLights.direction.z = 0.0f;
+}
+
 // cRegisterTerrain2 — object-registry factory for cTerrain2 (PS2 cRegisterTerrain2, Terrain Generic.cpp).
 // The cClassRegistration base was added 2026-09-02 so the file-scope initialiser 0x004c8190 could be
 // emitted; MakeGameObj below never reads `this` (it is ::operator new + placement new), so the added base
