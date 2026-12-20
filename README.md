@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-20 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **30.7 %** of game code bytes `#########.....................`  
+Byte-identical: **30.8 %** of game code bytes `#########.....................`  
 Byte-identical: **63.4 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,575 (63.4 %) | 324,822 (30.7 %) |
+| Byte-identical with the original | 4,576 (63.4 %) | 325,094 (30.8 %) |
 | Reimplemented, accepted near-match | 100 | 27,512 |
-| Written, not yet byte-identical | 564 | 291,121 |
+| Written, not yet byte-identical | 563 | 290,849 |
 | Not yet written | 1,976 | 413,171 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -47,7 +47,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 20/20 | 100.0 % |
 | `src/ai/CarAI.cpp` | 37/55 | 20.5 % |
-| `src/ai/MechAI.cpp` | 20/21 | 85.2 % |
+| `src/ai/MechAI.cpp` | 21/21 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 25/27 | 94.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |

@@ -60,7 +60,8 @@ void cMechAIObject::ResetObject()
     }
 
     const float halfSpeed = MechMaxSpeed * 0.5f;
-    m_speedThreshold = gpRaceData->m_difficulty * halfSpeed + halfSpeed;
+    float scaled = gpRaceData->m_difficulty * halfSpeed;
+    m_speedThreshold = scaled + halfSpeed;
     m_state = 0;
     m_stateTime = 10000.0f;
     m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
@@ -84,9 +85,9 @@ void cMechAIObject::ResetObject()
         target->c = 0;
     }
     m_numTargets = 0;
-    m_control.m_buttons[1] &= ~1;
-    m_control.m_buttons[1] &= ~2;
-    m_control.m_buttons[1] &= ~4;
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
     m_control.m_axis[0] = 0;
     m_control.m_axis[1] = 0;
 }

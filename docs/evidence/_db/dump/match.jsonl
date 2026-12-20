@@ -3302,6 +3302,7 @@
 [4561232, "src/ai/MechAI.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/ai/MechAI.cpp:56 cMechAIObject::InitialiseObject", "2026-11-27T09:05:49", null]
 [4561232, "src/ai/MechAI.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T22:07:35", null]
 [4561312, "src/ai/MechAI.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 79.4, 100.0, "FLOOR-NEAR-REJECT", "accept_near", "2026-12-04T22:09:40", "PC 0x004599a0 and PAL 0x00331870 reset the first racing-line section when present, speed threshold, state, timers, direction, 32 targets and control flags. VC6 reassociates the difficulty expression and combines three button clears. The isolated production-code fixture checks sections present/absent, three difficulties and all target slots."]
+[4561312, "src/ai/MechAI.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-20T21:04:53", null]
 [4561584, "src/ai/MechAI.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/ai/MechAI.cpp:68 cMechAIObject::StartSequenceInitiated", "2026-11-27T09:05:49", null]
 [4561584, "src/ai/MechAI.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T22:09:15", null]
 [4564800, "src/ai/MechAI.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-17T14:27:57", null]
