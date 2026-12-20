@@ -109,6 +109,113 @@ void cHUD::UpdateMap()
     }
 }
 
+#include <stdio.h>    // sprintf
+#include <math.h>     // sqrt
+#include "Terrain2.h" // cTerrain2::GetPmin / GetPmax
+
+extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
+
+// cHUDManager::CalcMapParameters()  (OG 0x0042d270, 0x371; PS2 CalcMapParameters__11cHUDManagerFv 0x00336fd0)
+// -- derive the mini-map transform. The level places up to four cMapMarker objects named "cMapMarker1",
+// "cMapMarker2", ...; the ones belonging to this track are filed by their 1-based corner number. Corners
+// 1..3 span the map: 1 is the origin, 1->2 one edge and 2->3 the other (the terrain's bounding box stands in
+// when a marker is missing). From the two edge lengths and the 1->3 diagonal come the rotation terms
+// CalcMapPosition applies; the HUD map box (layout record 0x42, or 0x0f in game mode 5) is then shrunk to
+// the edges' aspect, the split-screen layouts squashing or stretching it, and the scales follow.
+void cHUDManager::CalcMapParameters()
+{
+    cMapMarker *corners[4] = { 0, 0, 0, 0 };
+    int i = 0;
+    int found;
+
+    do {
+        char name[24] = "cMapMarker";
+        sprintf(name, "cMapMarker%d", i + 1);
+        cMapMarker *marker = (cMapMarker *)EnsureGetcObject(String24(name), 0, 0);
+        if (marker && marker->m_track == gpRaceData->m_track)
+            corners[marker->m_corner - 1] = marker;
+        i++;
+        if (i >= 20)
+            break;
+        found = 1;
+        for (int j = 0; j < 4; j++) {
+            if (!corners[j]) {
+                found = 0;
+                break;
+            }
+        }
+    } while (!found);
+
+    Vector c1, c2, c3;
+    c1.x = 0.0f; c1.z = 0.0f;
+    c2.x = 1.0f; c2.z = 1.0f;
+    c3.x = 2.0f; c3.z = 2.0f;
+    cTerrain2 *terrain = (cTerrain2 *)gpRaceData->m_terrain;
+    if (terrain) {
+        c1 = terrain->GetPmin();
+        c3 = terrain->GetPmax();
+        c2.x = c1.x;
+        c2.z = c3.z;
+    }
+    if (corners[0])
+        c1 = corners[0]->m_position;
+    if (corners[1])
+        c2 = corners[1]->m_position;
+    if (corners[2])
+        c3 = corners[2]->m_position;
+
+    // flatten onto the map plane
+    c1.y = 0.0f;
+    c2.y = 0.0f;
+    c3.y = 0.0f;
+    m_mapOriginX = c1.x;
+    m_mapOriginZ = c1.z;
+
+    // The two edge lengths. The OG's sqrt sequences end `fsqrt; fstp st(3); fstp st(0); fstp st(0)` and spill
+    // edge.z (`fst`) before squaring it -- the shape of an INLINED Vector::GetLength() on a fresh temporary
+    // each, i.e. the source most likely read `(c3 - c2).GetLength()`. Here GetLength is the out-of-line
+    // 0x004403a0 (LegoCarBricks / LegoWheel / Minifigs call it), and Maths.h has no binary operator-, so
+    // both are spelled out; the residue (that shuffle and the spill) is the accepted floor.
+    Vector edge = c3;
+    edge -= c2;
+    float width = (float)sqrt(edge.x * edge.x + edge.y * edge.y + edge.z * edge.z);
+    Vector edge2 = c1;
+    edge2 -= c2;
+    float height = (float)sqrt(edge2.x * edge2.x + edge2.y * edge2.y + edge2.z * edge2.z);
+
+    float dx = c3.x - c1.x;
+    float dz = c3.z - c1.z;
+    float invDiag = 1.0f / (dx * dx + dz * dz);
+    m_mapRotA = (dx * width - dz * height) * invDiag;
+    m_mapRotB = (dz * width + dx * height) * invDiag;
+
+    float aspect = height / width;
+    // One lookup + copy per branch, as the PS2 twin has it; VC6 merges the tails into one call.
+    if (gTheGameManager.m_gameMode != 5) {
+        sHUDPosition *box = hudPositions.GetHUDPosition(0x0f);
+        m_mapWidth = box->x;
+        m_mapHeight = box->y;
+    } else {
+        sHUDPosition *box = hudPositions.GetHUDPosition(0x42);
+        m_mapWidth = box->x;
+        m_mapHeight = box->y;
+    }
+
+    float boxAspect = m_mapHeight / m_mapWidth;
+    float squash = 0.75f;
+    if (gpRaceData->m_viewportLayout == 1)
+        squash *= 0.5f;
+    else if (gpRaceData->m_viewportLayout == 2)
+        squash *= 2.0f;
+    if (squash * boxAspect < aspect)
+        m_mapWidth = squash * m_mapHeight / aspect;
+    else
+        m_mapHeight = aspect * m_mapWidth / squash;
+
+    m_mapScaleX = m_mapWidth / width;
+    m_mapScaleY = m_mapHeight / height;
+}
+
 #include "PoolConstants.h"   // g_zero52f2f0 / g_half52f408 (the shared 0.0f / 0.5f pool slots)
 
 // cHUDManager::CalcMapPosition(Vector&,sPoint&)  (OG 0x0042d5f0, 0xeb bytes; PS2 0x00337320) -- world (x,z)
