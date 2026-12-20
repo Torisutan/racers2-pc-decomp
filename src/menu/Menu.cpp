@@ -2060,6 +2060,97 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData &edge)
     }
 }
 
+// cMenuManager::SetUpNetworkSessionsMenu()  (OG 0x00422d60, 0x1ed; PS2 0x0029fcf0) -- refill the five
+// session lines from the network control's server list: an empty slot shows NoSessionName ("----------"),
+// greyed and disabled. The highlighted line's text is remembered first, so the highlight follows that session
+// to its new line; failing that it goes to the first valid option. A line keeps its text only when it is the
+// remembered session on its old line. NoSessionName is an LR2.MAP function static (NoSessionName$5664).
+void cMenuManager::SetUpNetworkSessionsMenu()
+{
+    static char NoSessionName[] = "----------";
+    unsigned short oldName[24];
+    unsigned short name[24];
+    int oldItem;
+    int newItem;
+    int found;
+    int i;
+
+    if (m_depth == 0)
+        oldItem = -1;
+    else
+        oldItem = m_stack[m_depth - 1].item;
+    newItem = -1;
+    if (oldItem >= 0 && oldItem <= 4) {
+        unsigned short *src = m_text[oldItem]->text;
+        unsigned short *dst = oldName;
+        unsigned short c;
+        do {
+            c = *src;
+            *dst = c;
+            src++;
+            dst++;
+        } while (c);
+    } else {
+        oldName[0] = 0;
+        newItem = oldItem;
+    }
+
+    cNetworkControl *network = gTheGameManager.m_networkControl;
+    found = 0;
+    for (i = 0; i < 5; i++) {
+        char *session = i < network->m_numServers ? &network->m_serverList[i * 0x8c] : 0;
+        if (!session)
+            session = NoSessionName;
+        char *src = session;
+        unsigned short *dst = name;
+        do {
+            *dst++ = (unsigned char)*src;
+        } while (*src++);
+
+        int same = 1;
+        if (!found && session != NoSessionName) {
+            unsigned short *a = name;
+            unsigned short *b = oldName;
+            for (;;) {
+                if (*a++ != *b) {
+                    same = 0;
+                    break;
+                }
+                if (*b++ == 0) {
+                    newItem = i;
+                    found = 1;
+                    break;
+                }
+            }
+        }
+
+        cBGRA colour;
+        if (session != NoSessionName) {
+            m_optionDisabled[i] = 0;
+            colour = cBGRA(0xff, 0xff, 0xff, 0xff);
+        } else {
+            m_optionDisabled[i] = 1;
+            colour = GreyedOutColour;
+        }
+        if (!same || oldItem != i) {
+            m_text[i]->SetText(name, 1, 0.0f);
+            m_text[i]->SetColour(colour);
+        }
+    }
+
+    if (newItem == -1) {
+        for (i = 0; i <= 5; i++) {
+            if (IsOptionValid(i)) {
+                newItem = i;
+                break;
+            }
+        }
+    }
+    m_stack[m_depth - 1].item = newItem;
+    HighlightItem(oldItem, 0);
+    HighlightItem(newItem, 1);
+}
+
 // cMenuManager::ModeInitialise(eMenuMode)  (OG 0x0041c500, 0x172 bytes) -- bring up a menu mode: load the
 // mode's overlay textures, build its items, start the menu-box sub-object, then create the scrolling
 // overlay @+0x268 from a locally-built sOverlayProps and hide it.

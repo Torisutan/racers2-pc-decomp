@@ -1160,6 +1160,7 @@
 [4336432, "src/menu/Menu.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:34:35", "raw cleanup 27.11.2026"]
 [4336736, "src/menu/Menu.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/menu/Menu.cpp:2299 cMenuManager::UpdateDynamicMenuOptions", "2026-11-27T09:05:49", null]
 [4336736, "src/menu/Menu.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:34:35", "raw cleanup 27.11.2026"]
+[4336992, "src/menu/Menu.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-20T20:09:01", null]
 [4337488, null, "sp5", null, null, 76.2, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4337488, "src/menu/Menu.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-04T11:46:55", null]
 [4337568, null, "sp5", null, null, 42.9, 75.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=3, T5 skeleton>=90"]

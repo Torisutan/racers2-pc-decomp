@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-20 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **30.6 %** of game code bytes `#########.....................`  
+Byte-identical: **30.7 %** of game code bytes `#########.....................`  
 Byte-identical: **63.4 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,572 (63.4 %) | 323,652 (30.6 %) |
+| Byte-identical with the original | 4,573 (63.4 %) | 324,145 (30.7 %) |
 | Reimplemented, accepted near-match | 100 | 27,512 |
-| Written, not yet byte-identical | 567 | 292,291 |
+| Written, not yet byte-identical | 566 | 291,798 |
 | Not yet written | 1,976 | 413,171 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -181,7 +181,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/Maths.cpp` | 14/30 | 26.3 % |
 | `src/mech/StomperMech.cpp` | 13/13 | 100.0 % |
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
-| `src/menu/Menu.cpp` | 82/92 | 17.5 % |
+| `src/menu/Menu.cpp` | 83/92 | 19.3 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 48/51 | 57.4 % |
 | `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
