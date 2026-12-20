@@ -400,6 +400,56 @@ int ExitGridCheck(int x, int z)
     return 1;
 }
 
+#include "FloatToInt.h"   // FloatToInt -- the approved round-to-nearest helper (the OG's fld/fistp pair)
+
+// cOcclusionDeterminer::GetOcclusionLink(const Vector&,float,cOcclusionLink&)  (OG 0x004d40a0, 0x233; PS2
+// 0x0030dc60) -- find the smallest grid cell that holds a sphere, so an object can look its visibility up.
+// The point is moved into the determiner's frame, its level-0 cell found; then, level by level (x and z halve
+// each time), the first cell whose box contains the sphere -- the box's top raised by m_cellIncrement --
+// becomes the link: that level and the cell's two-bit slot in the level's result table. Returns 0 (link left
+// at level -2) when the determiner is inactive, the point is off the grid, or no level contains it.
+int cOcclusionDeterminer::GetOcclusionLink(const Vector &pos, float radius, cOcclusionLink &link)
+{
+    link.m_level = -2;
+    link.m_shift = 0;
+    link.m_index = 0;
+    if (m_active != 1)
+        return 0;
+
+    Vector p = pos;
+    if (m_transformed == 1) {
+        p -= m_position;
+        p *= m_rotation;
+    }
+    p -= m_offset;
+    int x = FloatToInt(p.x * m_invCellX - 0.5f);
+    int z = FloatToInt(p.z * m_invCellZ - 0.5f);
+    if (x < 0 || z < 0 || x >= m_width || z >= m_depth)
+        return 0;
+
+    p.x -= m_cellOrigin.x;
+    p.z -= m_cellOrigin.z;
+    float minX = p.x - radius;
+    float maxX = p.x + radius;
+    float minZ = p.z - radius;
+    float maxZ = p.z + radius;
+    float maxY = p.y + radius;
+    for (int level = 0; level < count; level++, x >>= 1, z >>= 1) {
+        cOcclusionGridInfo *grid = GetGridInfo(level, x, z);
+        Vector lo(grid->m_center.x - grid->m_halfExtent.x, grid->m_center.y - grid->m_halfExtent.y, grid->m_center.z - grid->m_halfExtent.z);
+        Vector hi(grid->m_center.x + grid->m_halfExtent.x, grid->m_center.y + grid->m_halfExtent.y, grid->m_center.z + grid->m_halfExtent.z);
+        if (minX >= lo.x && maxX <= hi.x && minZ >= lo.z && maxZ <= hi.z &&
+            maxY >= lo.y && hi.y + m_cellIncrement >= maxY) {
+            int cell = (z << bufac[level].m_rowShift) + x;
+            link.m_level = level;
+            link.m_shift = (cell & 3) << 1;
+            link.m_index = cell >> 2;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // cTerrain2::RayOccluded(const Vector&,const Vector&,float&,Vector&,Vector&)  (OG 0x004d6160, 0x12e bytes;
 // PS2 0x0030ffd0) -- does the terrain block the segment from -> to? Parks the ray and the three out-arguments
 // in the file statics, then walks the heightmap cells under the segment with ProcessTerrainCell.

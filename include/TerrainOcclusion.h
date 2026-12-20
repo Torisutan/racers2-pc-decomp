@@ -37,19 +37,40 @@ struct cOcclusionGridInfo {
     void SetupCorners(Vector *out);                           // 0x004d5cd0 (PS2 0x0030fb20)
     void SetupCornersWithIncrement(Vector *out, float inc);   // 0x004d5da0 (PS2 0x0030fbc0)
 };
+// cOcclusionLink (PS2 GetOcclusionLink__20cOcclusionDeterminerFRC6VectorfR14cOcclusionLink): where an object's
+// visibility lives -- the level whose result table holds it, the bit shift and the byte index of its two-bit
+// state in that table. It is exactly cObject's +0x4c block (m_occlState / m_occl4d / m_occl4e), which
+// cObject::IsVisible reads back as states[index] >> shift. Field names [inferred].
+struct cOcclusionLink {
+    signed char    m_level;      // +0  -2 = not linked (GetOcclusionLink's default), else a grid level
+    unsigned char  m_shift;      // +1  (cell & 3) * 2
+    short          m_index;      // +2  cell >> 2
+};
+// One record of the +0xac per-level table (8 bytes; both builds read only the signed byte at +5, the row
+// shift of that level's result table). Names [inferred].
+struct sOcclusionLevelInfo {
+    int         m_unknown0;
+    signed char m_unknown4;
+    signed char m_rowShift;      // +5  cell index = x + (z << m_rowShift)
+    short       m_unknown6;
+};
+
 struct cOcclusionDeterminer {
     struct cTerrain2 *m_terrain;       // +0x00  the terrain it judges (ExitGridCheck 0x004d3e60 GetGridInfo on it) [name inferred]
-    char   pad04[0x10 - 0x04];
+    int    m_active;                   // +0x04  GetOcclusionLink does nothing unless this is 1 [inferred]
+    int    m_transformed;              // +0x08  1: world points are first moved into the terrain's frame [inferred]
+    char   pad0c[0x10 - 0x0c];
     // Layout from GetWorldGridCoordinates (PC 0x004d5c30 / PS2 0x30fa50, identical offsets). Names [inferred].
     Vector     m_position;             // +0x10  world translation added to every corner
-    char       pad1c[0x34 - 0x1c];
+    Vector     m_offset;               // +0x1c  subtracted after the rotation (GetOcclusionLink) [inferred]
+    Vector     m_cellOrigin;           // +0x28  x/z of the level-0 grid boxes' frame (GetOcclusionLink) [inferred]
     Quaternion m_orientation;          // +0x34  world rotation (Matrix = Quaternion per corner)
-    char       pad44[0x68 - 0x44];
+    Matrix     m_rotation;             // +0x44  inverse placement rotation; GetOcclusionLink applies it with *= [inferred]
     // Per-level grid-info arrays; grids[0] is indexed as cOcclusionGridInfo records (stride 0x20). Sixteen
     // slots: +0xa8 is NOT a seventeenth pointer but the z-shift both binaries read as a shift count.
     cOcclusionGridInfo *grids[16];     // +0x68..+0xa7 (grids[0..count-1] freed by the dtor)
     unsigned int m_rowShift;           // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
-    void  *bufac;                      // +0xac  buffer (unconditional free)
+    sOcclusionLevelInfo *bufac;        // +0xac  per-level table (unconditional free; record type above)
     sOcclusionResultTable *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910
     int    unknownb4;                     // +0xb4, not read by this consumer
     unsigned char *m_visibilityData;   // +0xb8  two bits per cell, for every viewing cell [inferred]
@@ -60,7 +81,9 @@ struct cOcclusionDeterminer {
     float  m_cellIncrement;            // +0xcc  passed to SetupCornersWithIncrement
     int    m_width;                    // +0xd0  cells along x [inferred]
     int    m_depth;                    // +0xd4  cells along z [inferred]
-    char   padd8[0xe8 - 0xd8];
+    char   padd8[0xe0 - 0xd8];
+    float  m_invCellX;                 // +0xe0  1 / level-0 cell size along x (GetOcclusionLink) [inferred]
+    float  m_invCellZ;                 // +0xe4  ... along z [inferred]
     int    m_gridsPerCell;             // +0xe8  terrain grids along each side of a level-0 cell [inferred]
     char   padec[0xf4 - 0xec];
     unsigned int m_levelShift;         // +0xf4  world-grid -> level-0 cell shift (gx >> m_levelShift)
@@ -83,6 +106,7 @@ struct cOcclusionDeterminer {
     // PS2 CompareGridToFrustum__20cOcclusionDeterminerFP18cOcclusionGridInfo: returns 0 / 4 / 8 (inside /
     // outside / straddling), which CreateViewingFrustumInformation stores at grid+0x1c and recurses on 8.
     int  CompareGridToFrustum(cOcclusionGridInfo *grid);                 // 0x004d4520
+    int  GetOcclusionLink(const Vector &pos, float radius, cOcclusionLink &link);   // 0x004d40a0 (PS2 0x0030dc60)
     void CreateViewingFrustumInformation(int level, int x, int z);       // 0x004d48e0 (PS2 ...Fiii; names [inferred])
     // LR2.MAP GetGridCluster__20cOcclusionDeterminerFii (stripped on PS2: inlined into ExitGridCheck and
     // SetupVisibleGridList). Scans the +0xf8 records (count +0xfc) for (x, z), returns the record's +0xc or 0.

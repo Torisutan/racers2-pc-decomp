@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004d40a0", "doedel", "write cOcclusionDeterminer::GetOcclusionLink", "2026-12-20T19:26:31", "2026-12-20T21:56:31"]
+["hdr:TerrainOcclusion.h", "doedel", "map GetOcclusionLink fields", "2026-12-20T19:27:59", "2026-12-20T21:57:59"]
+["src/terrainocclusion/TerrainOclusion.cpp", "doedel", "GetOcclusionLink", "2026-12-20T19:26:35", "2026-12-20T21:56:35"]
