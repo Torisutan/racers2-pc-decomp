@@ -38,7 +38,7 @@ extern "C" int strcmp(const char *a, const char *b);   // CRT; /Oi inlines it, n
 cLegoCar::cLegoCar(sInitLegoCar *init)
     : cCar(init),
       racer(init->m_racer), m_surfaceProps(0), f_1f4(0), i_204(0), flags_214(0), f_218(0), f_21c(0),
-      bestSpeed(0), bestSlip(0), i_264(0), f_268(0), i_290(0), brickSource(init->m_brickSource),
+      bestSpeed(0), bestSlip(0), skidLevel(0), f_268(0), i_290(0), brickSource(init->m_brickSource),
       shellManager(0), f_2c4(0), f_2c8(0), i_2cc(0)
 {
     for (int i = 0; i < 4; i++)
@@ -354,6 +354,92 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
     MobilePhysics()->SetOrientation(orientation);
 }
 
+// cLegoCar::ProcessSounds()  (OG 0x00444db0, 0x3af; PS2 ProcessSounds__8cLegoCarFv 0x002874d0) -- per-frame
+// car audio. Sound 0 (engine) and sound 1 (second engine layer) get a pitch from the best wheel speed and a
+// volume per drive state (+0x228); sound 2 is the skid, whose level ramps up while the best wheel slips and
+// decays after (wheel kind 13 has none); sound 3 is the rage loop, faded in and out by f_268 as the racer's
+// rage strength comes and goes, with sound 4 the one-shot sting when the rage starts.
+// The PS2 twin is an earlier tuning (its state-0 volumes still come from f_224); the PC listing decides.
+// Every divisor below is a reciprocal in the TU's own .rdata (1/80 0x00531680 ... 1/1024 0x00531668):
+// VC6 turns `x / k` into a multiply by a pooled 1/k, the PS2 keeps the div.s.
+// The f_224 volume terms are TWO statements (product, then `/ 5.0f + ...`): written as one expression VC6
+// folds 0.1f * (1/5) into one constant, while the OG keeps both multiplies (fmul 0.1, fmul 0.2).
+void cLegoCar::ProcessSounds()
+{
+    float vol1 = 0.8f;
+    float speed = bestSpeed;
+    float slip = bestSlip;
+    float skid = skidLevel;
+    float revs = speed / 80.0f;
+    float vol0 = 0.8f - revs;
+
+    if (stateSelector == 1 || stateSelector == 2) {
+        soundObjects[0]->SetPitch(speed / 85.0f + 0.75f);
+        soundObjects[1]->SetPitch(revs + 0.6f);
+    } else if (stateSelector == 0) {
+        revs = speed / 90.0f;
+        soundObjects[0]->SetPitch(revs + 0.7f);
+        soundObjects[1]->SetPitch(revs + 0.3f);
+    } else if (stateSelector == 6) {
+        vol0 = 0.0f;
+        vol1 = f_224 * 0.1f;
+        vol1 = vol1 / 5.0f + speed / 60.0f;
+        soundObjects[0]->SetPitch(speed / 85.0f + 0.8f);
+        soundObjects[1]->SetPitch(speed / 90.0f + 0.5f);
+    } else {
+        if (stateSelector == 5) {
+            vol0 = f_224 * 0.2f;
+            vol0 = vol0 / 5.0f + speed / 200.0f;
+            vol1 = f_224 * 0.1f;
+            vol1 = vol1 / 5.0f + speed / 128.0f;
+        }
+        soundObjects[0]->SetPitch(speed / 85.0f + 0.8f);
+        soundObjects[1]->SetPitch(revs + 0.5f);
+    }
+    soundObjects[0]->SetVol(vol0, vol0);
+    soundObjects[1]->SetVol(vol1, vol1);
+    soundObjects[0]->StartSound();
+    soundObjects[1]->StartSound();
+
+    if (kindDescriptor->m_kind != 13) {
+        if (slip >= 3.0f) {
+            if (skid < 0.6f)
+                skid += 0.1f;
+            else
+                skid = 0.6f;
+            soundObjects[2]->SetPitch((slip - 3.0f) / 1024.0f + 0.8f);
+            float vol = skid + 0.4f;
+            soundObjects[2]->SetVol(vol, vol);
+            soundObjects[2]->StartSound();
+        } else if (skid <= 0.0f) {
+            soundObjects[2]->StopSound();
+        } else {
+            skid -= 0.2f;
+        }
+    }
+    skidLevel = skid;
+
+    float rage = racer->m_rageStrength;
+    if (rage > 0.0f) {
+        if (f_268 == 0.0f && rage > 0.25f)
+            soundObjects[4]->StartSound();
+        f_268 += 0.1f;
+        if (f_268 > 1.0f)
+            f_268 = 1.0f;
+    } else {
+        f_268 -= 0.1f;
+        if (f_268 < 0.0f)
+            f_268 = 0.0f;
+    }
+    if (f_268 > 0.0f) {
+        soundObjects[3]->StartSound();
+        float vol = f_268 * 0.7f;
+        soundObjects[3]->SetVol(vol, vol);
+    } else {
+        soundObjects[3]->StopSound();
+    }
+}
+
 // cLegoCar::StopSounds()  (OG 0x00445160, 0x46; PS2 StopSounds__8cLegoCarFv 0x00287a10, 0x88)
 // -- silence the car: call slot 14 on each of its five sound handles, then clear the sound-state word.
 //
@@ -377,7 +463,7 @@ void cLegoCar::StopSounds()
     soundObjects[3]->StopSound();
     soundObjects[5]->StopSound();   // [4] (+0x27c) skipped -- the OG's own choice, see above
 
-    i_264 = 0;
+    skidLevel = 0;
 }
 
 // The three-flag "go limp" block DisableCar applies to the car and then to each of its four wheels. The OG

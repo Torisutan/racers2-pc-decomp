@@ -105,7 +105,9 @@ struct cLegoCar : cCar {
                                   // 0x00444280 stores the float max (fstp) or a plain 0 (cleared 0x0044428d);
                                   // used as a call arg 0x00444dbe. Was `int i_25c` -- retyped 30.11.2026.
     float bestSlip;               // +0x260 float best-wheel slip (fstp 0x0044435a, cleared 0x0044431b) HIGH
-    int   i_264;                  // +0x264 int (StopSounds 0x0044519a; read 0x00444dde) MED
+    float skidLevel;              // +0x264 skid-sound level: ProcessSounds ramps it 0.1/frame to 0.6 while the best
+                                  //        wheel slips >= 3, decays 0.2/frame after (fld/fadd/fcomp -- a FLOAT, was
+                                  //        `int i_264`); the skid volume is level + 0.4 [name inferred]
     float f_268;                  // +0x268 float, 1.0f at 0x004450dc (volume/scale) MED-HIGH
     struct cSoundEffect *soundObjects[9]; // +0x26c..+0x28c NINE sound-object pointers, each from a call [edx+44h] in
                                   // InitialiseObject 0x00441cc5..0x00441d69. STORE order is 270,26c,274,278,
