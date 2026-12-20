@@ -408,6 +408,85 @@ cLegoRacer *cSecondaryManager::InformRaceHasFinished()
     return racer;
 }
 
+// cSecondaryManager::FindAndStoreAvailableScreenReses()  (OG 0x0042a870, 0x245; PS2 0x002a7670) -- build the
+// options menu's screen-resolution table (+0x264, 50 entries, count +0x4bc): every 16/32-bit display mode the
+// renderer reports that is 640x480 or smaller, or one of 800x600 / 1024x768, or -- with more than 24MB of
+// texture memory (or an unknown amount) -- 1280x1024 / 1600x1200. Kept sorted by width, height, then depth,
+// without duplicates; when the table is full and starts below 640 wide, the smallest entry drops out instead.
+void cSecondaryManager::FindAndStoreAvailableScreenReses()
+{
+    m_numScreenReses = 0;
+    int numModes = gpRenderer->GetNumScreenResolutions();
+    for (int i = 0; i < numModes; i++) {
+        sScreenRes res;
+        int refresh;
+        gpRenderer->GetScreenResolution(i, res.width, res.height, res.depth, refresh);
+        if (res.depth != 16 && res.depth != 32)
+            continue;
+
+        int lowMemory = 0;
+        int memory = gpRenderer->GetTextureMemory();
+        if (memory != 0 && memory <= 24)
+            lowMemory = 1;
+
+        if ((res.width <= 640 && res.height <= 480) ||
+            (res.width == 800 && res.height == 600) ||
+            (res.width == 1024 && res.height == 768) ||
+            (!lowMemory && res.width == 1280 && res.height == 1024) ||
+            (!lowMemory && res.width == 1600 && res.height == 1200)) {
+            int grow = 1;
+            if (m_numScreenReses >= 50 && m_screenReses[0].width < 640)
+                grow = 0;
+
+            int add = 1;
+            int j;
+            for (j = 0; j < m_numScreenReses; j++) {
+                sScreenRes &r = m_screenReses[j];
+                if (res.width == r.width && res.height == r.height && res.depth == r.depth) {
+                    add = 0;
+                    break;
+                }
+                if (res.width < r.width ||
+                    (res.width == r.width && (res.height < r.height ||
+                                              (res.height == r.height && res.depth < r.depth))))
+                    break;
+            }
+            if (!add)
+                continue;
+            if (!grow)
+                j--;
+            if (j < 0 || j >= 50)
+                continue;
+
+            sScreenRes *dst, *src;
+            int n, step;
+            if (grow) {
+                int last = m_numScreenReses;
+                if (last >= 50)
+                    last = 49;
+                n = last - j;
+                dst = &m_screenReses[last];
+                src = dst - 1;
+                step = -1;
+            } else {
+                dst = &m_screenReses[0];
+                src = dst + 1;
+                n = j;
+                step = 1;
+            }
+            for (int k = 0; k < n; k++) {
+                *dst = *src;
+                dst += step;
+                src += step;
+            }
+            m_screenReses[j] = res;
+            m_numScreenReses++;
+            if (m_numScreenReses > 50)
+                m_numScreenReses = 50;
+        }
+    }
+}
+
 // cSecondaryManager::ReturnCamera3D(cCamera*&, int)  (OG 0x00429130, 0x4d bytes) — find the 3D-camera slot
 // (ids @+0x120, 3 of them) holding `slot`; free it (id = -1), null the caller's handle, and clear the camera
 // object's active flag (@+0x1c0). Objects live @+0x114.

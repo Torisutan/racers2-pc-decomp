@@ -191,7 +191,7 @@ struct cSecondaryManager : cObject {
     // inventing one. Non-virtual members -- cannot change layout or any other TU's codegen.
     unsigned short *GetButtonString(const struct sLegoControllerMappings &mappings, int button);   // 0x00415570 (PS2 0x003295b0)
     void FindKeyboardLayoutType();                   // 0x0042ab00 [declared-only]
-    void FindAndStoreAvailableScreenReses();         // 0x0042a870 [declared-only]
+    void FindAndStoreAvailableScreenReses();         // 0x0042a870 (defined in Secondaries.cpp)
     void BeginLoadGame();                            // 0x00429400 [declared-only]
 };
 
