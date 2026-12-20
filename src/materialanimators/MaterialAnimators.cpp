@@ -612,7 +612,7 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
                     Vector fwd(m->m[2], m->m[5], m->m[8]);
                     float len = (float)sqrt(lenSq);
                     vel *= 1.0f / len;
-                    speed = len * (fwd.x * vel.x + fwd.y * vel.y + fwd.z * vel.z) * 0.02f;
+                    speed = len * vel.Dot(fwd) * 0.02f;
                     if (speed > 0.6f)
                         speed = 0.6f;
                     else if (speed < -0.6f)

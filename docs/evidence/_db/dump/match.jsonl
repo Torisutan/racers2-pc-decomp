@@ -3543,6 +3543,7 @@
 [4582432, "src/materialanimators/MaterialAnimators.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:12:26", null]
 [4582432, "src/materialanimators/MaterialAnimators.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:28:32", null]
 [4582464, "src/materialanimators/MaterialAnimators.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 87.3, 100.0, "REQUEUE", "match_function_2", "2026-12-17T12:47:48", null]
+[4582464, "src/materialanimators/MaterialAnimators.cpp", "base", null, null, 91.3, 97.6, "FLOOR-NEAR-REJECT 91.3", "match_function_2", "2026-12-20T20:19:10", null]
 [4582960, null, "base", null, null, 80.0, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=5, T5 skeleton>=90"]
 [4583056, null, "base", null, null, 64.7, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=56, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4584976, "src/materialanimators/MaterialAnimators.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:29:11", null]
