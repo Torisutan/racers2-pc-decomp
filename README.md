@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-20 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **30.8 %** of game code bytes `#########.....................`  
-Byte-identical: **63.4 %** of game functions `###################...........`
+Byte-identical: **63.5 %** of game functions `###################...........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,577 (63.4 %) | 325,180 (30.8 %) |
+| Byte-identical with the original | 4,580 (63.5 %) | 325,834 (30.8 %) |
 | Reimplemented, accepted near-match | 100 | 27,512 |
-| Written, not yet byte-identical | 562 | 290,763 |
-| Not yet written | 1,976 | 413,171 |
+| Written, not yet byte-identical | 561 | 290,633 |
+| Not yet written | 1,974 | 412,647 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -110,7 +110,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
 | `src/control/ControlGeneric.cpp` | 19/28 | 20.4 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 27/29 | 98.8 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 28/29 | 99.9 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 18/19 | 67.8 % |
@@ -147,7 +147,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/Foyer.cpp` | 36/40 | 74.9 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 5/6 | 62.9 % |
-| `src/gamecontrol/GameControl.cpp` | 44/49 | 56.7 % |
+| `src/gamecontrol/GameControl.cpp` | 46/51 | 60.0 % |
 | `src/gamedata/CarLockData.cpp` | 37/40 | 87.7 % |
 | `src/gamedata/GameData.cpp` | 3/3 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |

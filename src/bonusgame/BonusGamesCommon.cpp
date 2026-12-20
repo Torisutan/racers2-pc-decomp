@@ -525,9 +525,7 @@ int cBonusGameManager::CheckForNewRecordTime()
         // register across the SetBestBonusTime call (push ebp ... mov eax,ebp / pop ebp). Assigning it
         // at the bottom instead collapses to a plain `mov eax,1` in the tail.
         result = 1;
-        sBestTime t;
-        *(sPlayerName *)t.holderName = gpGameData->m_names[0];   // the 20-byte player-1 name (GameData.h)
-        t.time = elapsed;
+        sBestTime t(gpGameData->m_names[0], elapsed);   // the 20-byte player-1 name, then the time
         gpGameData->m_bestTimes.SetBestBonusTime(gpRaceData->m_world, f7c, t);
     }
     return result;

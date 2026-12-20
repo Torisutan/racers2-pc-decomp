@@ -1140,22 +1140,24 @@ void cGameManager::CachePlayerExpressions(int expr)
     }
 }
 
-// sLegoControllerMappings is defined in include/LegoControllerMappings.h (embedded in sGameData at +0xb4).
-
-// sLegoControllerMappings::sLegoControllerMappings()  (OG 0x004071f0, 0x42; PS2 0x74) -- zero the three
-// binding arrays and nothing else. Three back-to-back down-counted loops clearing 8-byte entries, sharing
-// one `xor edi,edi` as the zero source; returns `this` and takes no stack argument (`c3`).
-//
-// NAME PINNED FOUR WAYS. (1) LR2.MAP's Game Control.cpp lists sLegoControllerMappings::sLegoControllerMappings()
-// immediately before cGameManager::~cGameManager(), and this address immediately precedes the PC
-// ~cGameManager at 0x00407240. (2) Its ONLY caller, inside cGameManager's ctor at 0x00407089, constructs an
-// array of TWO at this+0x1e4 with stride 0xac -- matching the span this body clears (0x0c..0xab). (3)
-// SetDefaultControllerMappings fills precisely the fields this ctor skips and clears precisely the arrays
-// this ctor clears. (4) cGameManager really does take sLegoControllerMappings* in that setter, per LR2.MAP.
-//
-// SIZE 0x42 RE-DERIVED: `c3` at 0x00407231, then fourteen 0x90 up to ~cGameManager at 0x00407240.
-sLegoControllerMappings::sLegoControllerMappings()
+// cGameManager::cGameManager(sInitGameManager*)  (OG 0x00406fa0, 0x1f9; PS2 0x002b5a50) -- the singleton's
+// constructor (run by the CRT initialiser 0x00406f50 on gTheGameManager). PS2 statement shape: cObject base
+// (eObjType 9), then the mem-initialisers in declaration order -- every sub-manager slot zeroed EXCEPT +0xa8
+// (secondary effects), +0xc8 (demo) and +0xcc (font), which neither build stores -- world index -1, then the
+// embedded sGameData / sRaceData member construction, then a body loop clearing the three cameras (PS2
+// 0x2b5cd8: index loop i < 3).
+cGameManager::cGameManager(sInitGameManager *init)
+    : cObject(9, init, 0),
+      m_gameMode(0), m_stateStarted(0), m_pendingWorld(-1), m_notRunningOffCD(0), m_bootVideosPlayed(0),
+      m_pauseDetector(0), m_pauseController(0), m_localisationMgr(0), m_secondaryMgr(0), m_raceMgr(0),
+      m_battleMgr(0), m_foyerMgr(0), m_hudMgr(0), m_storyMgr(0), m_overlayTextureMgr(0), m_textBoxMgr(0),
+      m_npcTextMgr(0), m_bodypartMgr(0), m_uniqueBlocks(0), m_effectsMgr(0), m_weaponsMgr(0), m_menuMgr(0),
+      m_specialCharMgr(0), m_networkControl(0), m_bonusGameMgr(0), m_killSphereSupervisor(0),
+      m_reverbAreaMgr(0), m_collisionSfxMgr(0), m_loadingScreensMgr(0), m_credits(0), m_world(0),
+      m_worldIndex(-1)
 {
+    for (int i = 0; i < 3; i++)
+        m_cameras[i] = 0;
 }
 
 // cGameManager::SetDefaultControllerMappings(sLegoControllerMappings*, eDeviceType, int)  (OG 0x0040a000,

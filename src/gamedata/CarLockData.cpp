@@ -18,7 +18,7 @@
 // ---- sPlayerName (PS2 Game Data.cpp) : a 9-wide-char player-name buffer ----
 #include "PlayerName.h"   // sPlayerName spine value type (20 bytes; ctors defined below)
 
-// ---- cBestTimes (PS2 Game Data.cpp) : two flat arrays of 24-byte sBestTime records; lap[world*5+track-1]
+// ---- cBestTimes (PS2 Game Data.cpp) : three 25-slot arrays of 24-byte sBestTime records; lap[world*5+track-1]
 // @+0 (50 slots) then bonus[world*2+bonus] @+0x4b0. Spine type promoted to GameData.h 2026-08-04 (shared
 // with cHUD::SetRecordText); the method bodies below still live here. ----
 #include "GameData.h"   // sBestTime + cBestTimes spine (Game Data.cpp)

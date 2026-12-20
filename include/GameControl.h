@@ -190,7 +190,7 @@ struct cGameManager : cObject {
     sRaceData                    m_raceData;
     cScreenPrint                *m_screenPrint;        // +0x9bdc (PS2 +0x9bc4) cScreenPrint
 
-    cGameManager(sInitGameManager *init);                          // 0x00406fa0 (PS2 0x002b5a50) [declared-only]
+    cGameManager(sInitGameManager *init);                          // 0x00406fa0 (PS2 0x002b5a50)
 
     int  GetObjectSize();                                          // 0x004071c0 (vtable slot 20) -- return 0x9be0 (PS2 0x9bc8)
     void DestroyWorld();                                           // 0x00408850 (PS2 0x2b8750)

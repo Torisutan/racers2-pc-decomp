@@ -17,8 +17,8 @@
 // Every field below cites the PS2 write that pins it ("P:" = PS2 body evidence, "C:" = PC consumer).
 //
 // Kept DELIBERATELY LIGHT (value types only) because GameControl.h embeds it in cGameManager and is
-// included almost everywhere. No member has a constructor, so embedding adds no construction work to the
-// gTheGameManager static initialiser.
+// included almost everywhere. The member ctors (sBrickCreationBrick, sCharacterInfo) are inline and are
+// expanded by cGameManager::cGameManager 0x00406fa0 (byte-identical 2026-12-20).
 
 #include "Maths.h"           // Vector (m_seat)
 #include "WheelData.h"       // sWheelData

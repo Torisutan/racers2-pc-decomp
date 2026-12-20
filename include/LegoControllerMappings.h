@@ -27,7 +27,10 @@ struct sLegoControllerMappings {
     sMapping m_pair[2];       // +0x0c
     sMapping m_action[9];     // +0x1c  keyboard bindings
     sMapping m_altAction[9];  // +0x64  joypad bindings
-    sLegoControllerMappings();   // 0x004071f0
+    // Header inline (LR2.MAP __ct__23sLegoControllerMappingsFv is multidef): cControllerConfig's ctor 0x00415760
+    // expands its three loops in place, while cGameManager's ctor 0x00406fa0 calls the out-of-line COMDAT
+    // copy 0x004071f0 (Game Control.obj) once per element.
+    sLegoControllerMappings() {}   // 0x004071f0
 };
 typedef char _chk_sLegoControllerMappings_size[(sizeof(sLegoControllerMappings) == 0xac) ? 1 : -1];
 

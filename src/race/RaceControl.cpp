@@ -157,9 +157,7 @@ int cRaceManager::UpdateObject(float dt)
                 float previous = times.GetBestLapTime(gpRaceData->m_world, gpRaceData->m_track)->time;
                 if (previous < 0.0f || lastLap < previous) {
                     sGameData *game = gpGameData;
-                    sBestTime record;
-                    memcpy(record.holderName, &game->m_names[0], sizeof(record.holderName));
-                    record.time = lastLap;
+                    sBestTime record(game->m_names[0], lastLap);
                     game->m_bestTimes.SetBestLapTime(gpRaceData->m_world, gpRaceData->m_track, record);
                 }
             }

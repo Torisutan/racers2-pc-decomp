@@ -24,8 +24,8 @@ struct sGDName { unsigned short w[10]; };
 #include "CarLockData.h"   // cTrackLockData + cCarLockData (Game Data.cpp; no includes of its own)
 
 // cBestTimes (PS2 Game Data.cpp) — the best-lap/best-bonus record table, embedded at gpGameData+0x244
-// (reached there by cHUD::SetRecordText). Two flat arrays of 24-byte sBestTime records: lap[world*5+track-1]
-// @+0 (50 slots) then bonus[world*2+bonus] @+0x4b0. The method bodies live in src/gamedata/CarLockData.cpp
+// (reached there by cHUD::SetRecordText). Three 25-slot arrays of 24-byte sBestTime records: lap[world*5+track-1]
+// @+0, an unread block @+0x258, then bonus[world*2+bonus] @+0x4b0 (layout below). The method bodies live in src/gamedata/CarLockData.cpp
 // (Game Data.cpp @0x40b000 cluster); this is the shared spine so cHUD::SetRecordText and CarLockData.cpp use
 // one type (promoted here 2026-08-04, collapsing the two former TU-local copies).
 //
@@ -34,13 +34,26 @@ struct sGDName { unsigned short w[10]; };
 // rec.time (@+0x14) to cTimerText. cBestTimes uses sBestTime only opaquely (fixed 0x18 stride), so the
 // field split is byte-neutral for its methods.
 struct sBestTime {
-    unsigned short holderName[10];   // +0x00  who set the record (widechar)
-    float          time;             // +0x14  the recorded time
+    sPlayerName holderName;          // +0x00  who set the record (widechar, 20 bytes)
+    float       time;                // +0x14  the recorded time; -1 = no record yet
+    // Default ctor (2026-12-20): PC 0x004071a0 (PC-only out-of-line copy, Game Control.cpp) = sPlayerName()
+    // on +0 then time = -1.0f (0xbf800000); PS2 cBestTimes::cBestTimes() 0x2b5d70 inlines exactly that per
+    // element (jal sPlayerName::sPlayerName, lui 0xbf80 / sw +0x14).
+    sBestTime() : time(-1.0f) {}
+    // Record ctor [inferred form]: the two record writers (RaceControl / BonusGamesCommon) build a record
+    // from a player name and a time WITHOUT running the default ctor (no sPlayerName() call on either
+    // platform) -- a name copy (20-byte struct copy) then the time.
+    sBestTime(const sPlayerName &name, float t) : holderName(name), time(t) {}
 };                                   // 0x18 bytes
 
+// cBestTimes: THREE 25-record arrays (0x708 bytes, +0x244..+0x94c in sGameData). PS2 cBestTimes::cBestTimes()
+// 0x2b5d70 runs three element loops of 0x258 bytes each (+0, +0x258, +0x4b0 .. +0x708); PC cGameManager ctor
+// 0x00406fa0 constructs the same three blocks of 25 (one inline loop, two vector-ctor-iterator calls over
+// 0x004071a0). 25 = 5 worlds x 5 tracks (lap[world*5+track-1]). The ctor is implicit (no out-of-line PC copy).
 struct cBestTimes {
-    sBestTime lap[50];        // +0x000
-    sBestTime bonus[20];      // +0x4b0
+    sBestTime lap[25];        // +0x000
+    sBestTime times258[25];   // +0x258  no reader found yet [name inferred]
+    sBestTime bonus[25];      // +0x4b0  bonus[world*2+bonus]
 
     void       SetBestLapTime(int world, int track, const sBestTime &t);   // 0x0040af60  PS2 0x325050
     void       SetBestBonusTime(int world, int bonus, const sBestTime &t); // 0x0040af90  PS2 0x3250b0
@@ -84,10 +97,7 @@ struct sGameData {
     int            _unk21c;                // +0x21c
     cTrackLockData m_runtimeTrackLock;     // +0x220 (0x20 bytes)
     cCarLockData   m_runtimeCarLock;       // +0x240 (4 bytes)
-    cBestTimes     m_bestTimes;            // +0x244 (0x690 bytes; cHUD::SetRecordText)
-    // [inferred] two saved builder characters, PAL SetUpMiniFig 0x271950.
-    // PC Menu Begin iterates exactly two records at +0x7f6c, stride 0x10.
-    char _unrecovered8d4[0x94c - 0x8d4];
+    cBestTimes     m_bestTimes;            // +0x244 (0x708 bytes; cHUD::SetRecordText)
     // +0x94c  the saved-car (garage) bank: 8 sCarCreationData records per world, 5 worlds (0x17a0 per world,
     //        0x2f4 per record; exactly fills +0x94c..+0x7f6c). PS2 LoadPreBuiltCars 0x26d890 walks it with
     //        the 0xbd-int record stride; PC LoadPreBuiltCars/StoreBuildToSavedSlot by world*0x17a0. Name [inferred].
