@@ -35,7 +35,8 @@ struct sIceShard {
     sRenderTriangle m_triangle;   // +0x00
     Vector      m_centre;      // +0x58
     char        _unk64[0x70 - 0x64];
-    Vector      m_angVel;      // +0x70  random (+/-3, +/-6, +/-3)
+    Vector      m_velocity;    // +0x70  random (+/-3, +/-6, +/-3); UpdateObject moves the shard by it and adds
+                               //        gravity to .y, so it is LINEAR (was m_angVel) [inferred]
     float       m_spinSin;     // +0x7c
     float       m_spinCos;     // +0x80
 };
@@ -66,14 +67,17 @@ struct cWeaponIcespikes : cLegoWeapon {
     // state 4 with more than one spike left: 2..4 spikes fall back to the plain cObject::Render, 5 or more
     // draws the 16-element spike batch at +0x198 (stride 0x84).
     void  Render();
+    int   UpdateObject(float dt);      // 0x00486080 (PS2 UpdateObject__16cWeaponIcespikesFf 0x003634f0)
 
     static int m_shardPositionsReady;  // 0x005740a0  the first InitialiseObject 0x00485d40 fills the shard
                                        // table and sets it [inferred name]
     int        _unk194;                // +0x194
     sIceShard  m_shards[16];           // +0x198  (16 x 0x84)
-    char       _unk9d8[0x9e8 - 0x9d8]; // +0x9d8
+    float      m_height;               // +0x9d8  spike height above m_basePos: grows, holds, shrinks [inferred]
+    Vector     m_basePos;              // +0x9dc  ground position; jittered while growing [inferred]
     Vector     m_spikePos;             // +0x9e8  spike world position (ShatterSpike adds it to every corner) [inferred]
-    int        _unk9f4;                // +0x9f4  (object size 0x9f8, GetObjectSize)
+    cBGRA      m_colour;               // +0x9f4  shard fade colour, copied to every shard vertex [inferred]
+                                       //         (object size 0x9f8, GetObjectSize)
 };
 typedef char _chk_cWeaponIcespikes_size[(sizeof(cWeaponIcespikes) == 0x9f8) ? 1 : -1];
 

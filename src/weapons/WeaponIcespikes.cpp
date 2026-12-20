@@ -77,6 +77,119 @@ static inline float RandJitter(float k)
     return (x + x) - k;
 }
 
+#include "FloatToInt.h"      // FloatToInt (the shard fade)
+
+// The spike's timing and size. File-scope consts: the PS2 build folds every one of them to an immediate,
+// VC6 keeps them as .rdata objects and loads them (so `1.0f / IceSpikeGrowTime` is divided at run time).
+// Names [inferred]; values read from the retail image.
+static const float IceSpikeGrowTime = 0.5f;      // 0x0053373c
+static const float IceSpikeStandTime = 5.0f;     // 0x00533740
+static const float IceSpikeShrinkTime = 2.0f;    // 0x00533744
+static const float IceSpikeShardTime = 1.4f;     // 0x00533748
+static const float IceSpikeHeight = 5.0f;        // 0x0053374c
+
+static inline float RandWobble(float k)
+{
+    cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
+    if (w->m_randomEnabled == 0)
+        return 0.0f;
+    return 2.0f * w->a0.GetScaledRand(k) - k;
+}
+
+// cWeaponIcespikes::UpdateObject(float)  (OG 0x00486080, 0x430; PS2 UpdateObject__16cWeaponIcespikesFf
+// 0x003634f0) -- the dropped spike's life, once the weapon is in use (state 4+). f188 is the phase:
+//   2  grow:   the height rises to IceSpikeHeight over IceSpikeGrowTime while the base wobbles in x/z;
+//   3  stand:  wait IceSpikeStandTime;
+//   4  shrink: the height falls back over IceSpikeShrinkTime, then the weapon is deactivated;
+//   5  shattered (ShatterSpike): the stump sinks twice as fast, the shards fade out over the second half
+//      of IceSpikeShrinkTime and each one drifts by its velocity (gravity on .y), spinning about x round
+//      its centre; deactivated after IceSpikeShardTime.
+// Any other phase restarts the grow. The weapon's own m_vel serves as the per-shard step (both builds).
+int cWeaponIcespikes::UpdateObject(float dt)
+{
+    cLegoWeapon::UpdateObject(dt);
+    if (state >= 4) {
+        m_spikePos = m_basePos;
+        m_spikePos.y += m_height;
+        switch (f188) {
+        case 2:
+            timer += dt;
+            m_height = IceSpikeHeight * (1.0f / IceSpikeGrowTime * timer);
+            if (timer > IceSpikeGrowTime) {
+                timer = 0.0f;
+                f188 = 3;
+                m_height = IceSpikeHeight;
+            }
+            m_basePos.x += RandWobble(0.05f);
+            m_basePos.z += RandWobble(0.05f);
+            break;
+        case 3:
+            timer += dt;
+            if (timer > IceSpikeStandTime) {
+                timer = 0.0f;
+                f188 = 4;
+            }
+            break;
+        case 4:
+            timer += dt;
+            m_height = IceSpikeHeight * (1.0f - 1.0f / IceSpikeShrinkTime * timer);
+            if (timer > IceSpikeShrinkTime)
+                DeactivateWeapon();
+            break;
+        case 5: {
+            timer += dt;
+            m_height = IceSpikeHeight * (1.0f - 2.0f / IceSpikeShrinkTime * timer);
+            if (m_height < 0.0f)
+                m_height = 0.0f;
+            if (timer > IceSpikeShardTime)
+                DeactivateWeapon();
+            float fade = 2.0f - 2.0f / IceSpikeShrinkTime * timer;
+            if (fade > 1.0f)
+                fade = 1.0f;
+            unsigned char c = (unsigned char)FloatToInt(fade * 255.0f);
+            cBGRA col;
+            col.a = c;
+            col.b = c;
+            col.g = c;
+            col.r = c;
+            m_colour = col;
+
+            for (int n = 0; n < 0x10; n++) {
+                sIceShard *shard = &m_shards[n];
+                m_vel = shard->m_velocity;
+                m_vel *= dt;
+                Vector centre = shard->m_centre;
+                float cosA = shard->m_spinCos;
+                float sinA = shard->m_spinSin;
+                for (int i = 0; i < 3; i++) {
+                    Vector p = shard->m_triangle.v[i].pos;
+                    p -= shard->m_centre;
+                    float y = p.y;
+                    p.y = p.y * cosA - p.z * sinA;
+                    p.z = p.z * cosA + y * sinA;
+                    p += centre;
+                    p += m_vel;
+                    shard->m_triangle.v[i].pos = p;
+                }
+                shard->m_centre += m_vel;
+                shard->m_velocity.y += cMobilePhysics::AccelDueToGravity * dt;
+                cBGRA colour = m_colour;
+                shard->m_triangle.v[0].colour = colour;
+                shard->m_triangle.v[1].colour = colour;
+                shard->m_triangle.v[2].colour = colour;
+            }
+            break;
+        }
+        default:
+            timer = 0.0f;
+            f188 = 2;
+            break;
+        }
+        SetPosition(m_spikePos);
+    }
+    return 1;
+}
+
 #include "LegoRacer.h"       // cLegoRacer::m_i60
 #include "Renderer.h"        // gpRenderer + cRenderer::device @+0x7c
 #include "RenderContext.h"   // sRenderContext::DrawBatch (slot 0) -- the shared effect-batch entry
@@ -188,9 +301,9 @@ void cWeaponIcespikes::ShatterSpike()
             shard->m_triangle.v[i].pos.y = c.y + m_spikePos.y;
             shard->m_triangle.v[i].pos.z = c.z + m_spikePos.z;
         }
-        shard->m_angVel.x = RandSigned(3.0f);
-        shard->m_angVel.y = RandSigned(6.0f);
-        shard->m_angVel.z = RandSigned(3.0f);
+        shard->m_velocity.x = RandSigned(3.0f);
+        shard->m_velocity.y = RandSigned(6.0f);
+        shard->m_velocity.z = RandSigned(3.0f);
         float a = RandSigned(0.08f);
         shard->m_spinSin = sinf(a);
         shard->m_spinCos = cosf(a);
