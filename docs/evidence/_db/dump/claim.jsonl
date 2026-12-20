@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004f46a0", "doedel", "IsFrameAvailable", "2026-12-20T21:40:37", "2026-12-21T00:10:37"]
+["src/network/Network.cpp", "doedel", "IsFrameAvailable", "2026-12-20T21:40:41", "2026-12-21T00:10:41"]
