@@ -139,6 +139,7 @@ struct cBrickManager : cObject {
     // three early rejects, 1 on success). Its one caller discards the result, which is why the
     // declared-only version could get away with void -- but the definition cannot.
     int  ChangeBrickToNewUniqueBlock(int id, int rotation);  // 0x004016c0 (PS2 0x2be300)
+    int  ActivateANewBrick(int id, int rotation);            // 0x00401830 (PS2 0x2be4e0) 0 = no free brick
 };
 
 #endif // LR2_BRICKBUILDER_H

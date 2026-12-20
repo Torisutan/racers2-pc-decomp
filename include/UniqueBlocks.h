@@ -150,7 +150,10 @@ public:
     sUniqueBlockData m_blocks[0x200];   // +0x1fc (0x200 records end at +0x279fc)
     int    _unk279fc[2];
     cBrickCollisionData *m_collision;     // +0x27a04
-    int    _unk27a08[2];
+    int    _unk27a08;
+    int    m_numModelBlocks;        // +0x27a0c InitialiseUniqueModelBlocks snapshots m_numBlocks here (0x00404b9e);
+                                    //          the brick manager's block-ID range (ChangeBrickToNewUniqueBlock,
+                                    //          ActivateANewBrick) [name inferred]
 
     // 0x00404450 (PS2 ParseUniqueBricksLine__17cLegoUniqueBlocksFRPcPcP26sUniqueBlockDataFromUBFilei)
     // Parse one line of the unique-bricks text file; returns non-zero once the cursor has reached `end`.

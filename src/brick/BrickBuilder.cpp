@@ -195,14 +195,135 @@ int cBrickManager::ChangeBrickToNewUniqueBlock(int id, int rotation)
 //   golden   : (none)
 //   NEVER IMPLEMENTED -- absent from the compiled-obj label list, so it was declared-only in the lost file
 // ===========================================================================
-/* TODO(0x00401830) -- no surviving body, and none is EXPECTED: the obj label list
- * (corpus frag 342/343, abs_off 1104391 / 1106196) enumerates 26 function labels for this
- * TU and ActivateANewBrick is NOT one of them. The 26 labels match exactly the other 26
- * rows, so this row was [declared-only] in the lost file: no definition, no golden, no floor.
- * Do not write a body here unless the plan is a fresh Tier-2 evidence+implementation run
- * (0x343 = 835 bytes -- the largest row in the file).
- */
-// (no definition -- the lost file carried only the include/BrickBuilder.h declaration)
+#include "WheelData.h"          // WheelData[41] @0x00570e08
+#include "GameControl.h"        // gTheGameManager
+#include "Secondaries.h"        // cSecondaryManager::m_carBuilder
+#include "CarBuilderManager.h"  // GetChassisIndexFromChassisName 0x0046a200
+// WRITTEN 2026-12-20 (fresh Tier-2 run from the OG slice + PS2 twin; the "declared-only" note above was about
+// the earlier reconstruction's obj, not the retail one, which holds this body between its two neighbours).
+// cBrickManager::ActivateANewBrick(int id, int rotation)  (OG 0x00401830, 0x343; PS2 0x002be4e0) -- take the
+// first idle brick off the list, make it the selected one and activate it. A CHASSIS block (type 0, the
+// gBrickDirNames[0] directory) also becomes the settled brick, and the 9x4 wheel grid is put to sleep and
+// then -- for chassis that have wheels (WheelData kind <= 8) -- the four wheels of that chassis' kind are
+// placed at the corners of its wheel base (kinds 2..8 use one corner order, the others the mirrored one),
+// odd wheels unturned and even ones flipped 180 degrees about Y, and woken. Finally the brick is given the
+// requested block, or the next one that fits, wrapping round the block list, for up to 100 tries.
+// Returns 0 only when every brick on the list is already active.
+int cBrickManager::ActivateANewBrick(int id, int rotation)
+{
+    for (int i = 0; i < brickListCount; i++) {
+        if (brickList[i]->m_stateFlags & 0x10)
+            continue;
+
+        if (currentBrickIndex > -1)
+            currentBrick->DeselectBrick();
+        currentBrickIndex = i;
+        currentBrick = brickList[i];
+        currentBrick->Activate();
+
+        if (uniqueBlocks->m_blocks[id].type == 0) {
+            fadingBrickIdx = currentBrickIndex;
+            field_19c = currentBrick;
+
+            int type;
+            sFileName name = *(sFileName *)uniqueBlocks->GetName(id, type);
+            sWheelData *wheels = &WheelData[gTheGameManager.m_secondaryMgr->m_carBuilder->GetChassisIndexFromChassisName(name.name)];
+            Vector offset = uniqueBlocks->m_blocks[id].rot[rotation].seatOffset;
+
+            int j, k;
+            for (j = 0; j < 9; j++) {
+                for (k = 0; k < 4; k++) {
+                    cLegoBrickObject *wheel = brickArray[j * 4 + k];
+                    unsigned int *pf = &wheel->m_objControl;
+                    unsigned int f = *pf;
+                    if ((f & 8) != 8) {
+                        f |= 8;
+                        *pf = f;
+                        if ((f & 8) == 0)
+                            *pf = f | 0x2000000;
+                    }
+                }
+            }
+
+            if (wheels->m_kind <= 8) {
+                Quaternion flipped(Vector(0.0f, 1.0f, 0.0f), 0.0f);
+                Quaternion straight(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+                for (k = 0; k < 4; k++) {
+                    Vector pos;
+                    if (wheels->m_kind >= 2 && wheels->m_kind <= 8) {
+                        switch (k) {
+                        case 0:
+                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
+                            break;
+                        default:
+                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
+                            break;
+                        case 2:
+                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
+                            break;
+                        case 3:
+                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
+                            break;
+                        }
+                    } else {
+                        switch (k) {
+                        default:
+                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
+                            break;
+                        case 1:
+                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
+                            break;
+                        case 2:
+                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
+                            break;
+                        case 3:
+                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
+                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
+                            break;
+                        }
+                    }
+                    pos.y = wheels->m_offset.y;
+                    pos += gridPos;
+                    pos += offset;
+
+                    cLegoBrickObject *wheel = brickArray[wheels->m_kind * 4 + k];
+                    wheel->SetPosition(pos);
+                    if (k & 1)
+                        wheel->SetOrientation(straight);
+                    else
+                        wheel->SetOrientation(flipped);
+
+                    unsigned int *pf = &wheel->m_objControl;
+                    unsigned int f = *pf;
+                    if ((f & 8) != 0) {
+                        f &= ~8;
+                        *pf = f;
+                        if ((f & 8) == 0)
+                            *pf = f | 0x2000000;
+                    }
+                }
+            }
+        }
+
+        int tries = 0;
+        while (tries <= 100 && !ChangeBrickToNewUniqueBlock(id, rotation)) {
+            id++;
+            tries++;
+            if (id >= uniqueBlocks->m_numModelBlocks)
+                id = 0;
+        }
+        numActiveBricks++;
+        return 1;
+    }
+    return 0;
+}
 
 // ===========================================================================
 // ROW 0x00401b80  size 0x41  state DONE
