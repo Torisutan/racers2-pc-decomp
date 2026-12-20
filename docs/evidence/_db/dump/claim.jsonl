@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x004d1fc0", "doedel", "match", "2026-12-20T15:13:41", "2026-12-20T17:43:41"]
-["hdr:Spline.h", "doedel", "decl", "2026-12-20T15:13:44", "2026-12-20T17:43:44"]
-["hdr:VertexBuffer.h", "doedel", "ctor -> cPS2VertexBuffer", "2026-12-20T15:16:35", "2026-12-20T17:46:35"]
-["src/splines/Splines.cpp", "doedel", "AddVerticesForCrossSection 0x4d1fc0", "2026-12-20T15:13:37", "2026-12-20T17:43:37"]
