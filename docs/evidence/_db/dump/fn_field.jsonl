@@ -32219,6 +32219,8 @@
 ["0x004ca850", "pc_size", "\"0x22\""]
 ["0x004ca850", "ps2_addr", "\"0x00309610\""]
 ["0x004ca880", "evidence", "\"THIS ONE WAS ALREADY PINNED BEFORE THE COMPILAND WAS OPENED, BY A CROSS-TU EDGE ESTABLISHED AT t606. Closing Terrain Oclusion.cpp identified cOcclusionDeterminer::GetPolygons(cTerrain2&,int,int,int&) at PC 0x004d54f0, and that body makes exactly ONE external call, to 0x004ca880, while its PS2 twin 0x0030f520 makes exactly ONE, to 0x00309640. The pairing was not assumed: the neighbouring 0x004ca850 is already rowed BYTE-DONE as cTerrain2::GetGridInfo(int,int) with PS2 address 0x00309610, so both members of the pair sit at the SAME +0x30 offset from a correspondence that was already established and byte-verified. 0x00309640 is GetGridVertices. ARITY CONFIRMS IT INDEPENDENTLY AND EXACTLY: terminates ret 0x18 -- SIX stack argument dwords -- and the signature (cSourceVertexBuffer*, int, int, int, int&, int&) has SIX. GAP POSITION AGREES: it is the first unrowed PC entry after the 0x00309610 -> 0x004ca850 anchor, and GetGridVertices is the first unrowed oracle entry after it. EXTENT 0x004ca880..0x004cab8b then a 5-byte pad. RATIO 0x30b/0x2f8 = 1.03, mid-band. NOT CLAIMED: no byte-level match, no golden implied.\""]
+["0x004ca880", "match", "\"BYTE-OK via rematch_rows 2026-12-20 (raw-free rewrite)\""]
+["0x004ca880", "obj_label", "\"?GetGridVertices@cTerrain2@@QAEXPAUcSourceVertexBuffer@@HHHAAH1@Z\""]
 ["0x004ca880", "og_size", "\"0x30b\""]
 ["0x004ca880", "pc_addr", "\"0x004ca880\""]
 ["0x004ca880", "pc_size", "\"0x30b\""]

@@ -168,6 +168,8 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int   RayOccluded(const Vector &from, const Vector &to, float &t, Vector &hit, Vector &normal); // 0x004d6160 (PS2 0x30ffd0)
     int   DataFileExists();                       // FUN_004cc7b0  (PS2 0x30C280)
     void  WriteTerrainData();                     // 0x004cbf30 (PS2 WriteTerrainData__9cTerrain2Fv 0x30b6d0)
+    // 0x004ca880 (PS2 GetGridVertices__9cTerrain2FP19cSourceVertexBufferiiiRiRi 0x309640)
+    void  GetGridVertices(struct cSourceVertexBuffer *vb, int mip, int x, int z, int &width, int &height);
     void  GetVertexPos(int gx, int gz, unsigned short h, Vector &out); // FUN_004ca630 (PS2 0x309300)
     Vector GetPmin() const;                       // FUN_004c4140  (PS2 0x310430)  [Terrain Collision.cpp]
     Vector GetPmax() const;                       // FUN_004c41a0  (PS2 0x3104B0)  [Terrain Collision.cpp]

@@ -487,6 +487,42 @@ sGridInfo *cTerrain2::GetGridInfo(int a, int b)
     return &m_grids[m_gridCols * a + b];
 }
 
+// cTerrain2::GetGridVertices(cSourceVertexBuffer*,int,int,int,int&,int&)  (OG 0x004ca880, 0x30b; PS2 0x00309640)
+// -- write the world positions of one grid's height points into `vb`, from its cursor reset to vertex 0, and
+// hand back the point-grid size. mip -1 asks for just the four corners (mip level 0's), in the order (0,0),
+// (w-1,0), (0,h-1), (w-1,h-1); otherwise every point of that mip level, row by row, each step covering
+// 1 << mip heightmap cells. Positions are centred on the heightmap middle and scaled per axis (GetVertexPos).
+void cTerrain2::GetGridVertices(cSourceVertexBuffer *vb, int mip, int x, int z, int &width, int &height)
+{
+    sGridInfo *grid = GetGridInfo(x, z);
+    int level = mip < 0 ? 0 : mip;
+    sMapGrid &map = grid->mip[level];
+    sHMapPoint *points = (sHMapPoint *)map.points;
+    int ox = grid->originX - (m_dimX >> 1);
+    int oz = grid->originZ - (m_dimZ >> 1);
+    width = map.width;
+    height = map.height;
+    vb->SetVertex(0);
+
+    if (mip == -1) {
+        vb->SetVector(Vector(ox * m_scale.x, ((sHMapPoint *)map.points)[0].height * m_scale.y, oz * m_scale.z));
+        vb->SetNextVertex();
+        vb->SetVector(Vector((ox + width - 1) * m_scale.x, ((sHMapPoint *)map.points)[width - 1].height * m_scale.y, oz * m_scale.z));
+        vb->SetNextVertex();
+        vb->SetVector(Vector(ox * m_scale.x, ((sHMapPoint *)map.points)[(height - 1) * width].height * m_scale.y, (oz + height - 1) * m_scale.z));
+        vb->SetNextVertex();
+        vb->SetVector(Vector((ox + width - 1) * m_scale.x, ((sHMapPoint *)map.points)[height * width - 1].height * m_scale.y, (oz + height - 1) * m_scale.z));
+    } else {
+        for (int j = 0; j < height; j++) {
+            for (int i = 0; i < width; i++) {
+                vb->SetVector(Vector(((i << level) + ox) * m_scale.x, points->height * m_scale.y, ((j << level) + oz) * m_scale.z));
+                points++;
+                vb->SetNextVertex();
+            }
+        }
+    }
+}
+
 // cTerrain2::GetHeightMapGrid(int,int) const — OG FUN_004cb680 (66B).
 // Maps (a,b) through the grid dims to a grid cell pointer.
 int cTerrain2::GetHeightMapGrid(int a, int b) const

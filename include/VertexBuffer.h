@@ -93,6 +93,12 @@ struct cSourceVertexBuffer {
     }
     void SetVector(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset00) = v; }
     void SetNormal(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset04) = v; }
+    // The write cursor (+0x24). cTerrain2::GetGridVertices 0x004ca880 expands all three INLINE and non-virtual
+    // on a plain cSourceVertexBuffer (cursor = m_data; store at cursor + offset00; cursor += size10). Inline-only,
+    // so LR2.MAP has no symbols; the names are the cVertexBuffer interface's, which cPS2VertexBuffer overrides.
+    void SetVertex(int i) { m_currentVertex = m_data + i * size10; }
+    void SetNextVertex() { m_currentVertex += size10; }
+    void SetVector(const Vector &v) { *(Vector *)(m_currentVertex + offset00) = v; }
     void SetTextureCoord(int i, int t, const cTextureUV &uv) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = uv; }
     void Setup(unsigned int flags, int vertices, int uvCount, int align); // PC 0x4b5f10
 };

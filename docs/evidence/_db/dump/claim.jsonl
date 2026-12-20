@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004ca880", "doedel", "write cTerrain2::GetGridVertices", "2026-12-20T18:59:32", "2026-12-20T21:29:32"]
+["hdr:Terrain2.h", "doedel", "declare GetGridVertices", "2026-12-20T19:00:54", "2026-12-20T21:30:54"]
+["hdr:VertexBuffer.h", "doedel", "cSourceVertexBuffer cursor inlines (GetGridVertices)", "2026-12-20T19:00:50", "2026-12-20T21:30:50"]
+["src/terrain/TerrainGeneric.cpp", "doedel", "GetGridVertices", "2026-12-20T18:59:36", "2026-12-20T21:29:36"]
