@@ -435,6 +435,62 @@ int cControlInterface::GetRealTimeInputFrame()
     return ticks / fieldC + 1;
 }
 
+// cControlInterface::PollInputDevices(int)  (OG 0x004b85a0, 0x14e bytes; PS2 0x0021d940). Under the interface lock:
+// when the real-time input frame has moved on (or nothing was captured yet) the frames since the last poll are new;
+// on new frames or `force` refresh the two devices, poll the input system and decode every live controller, then
+// append the new frames to each real controller's buffer. Returns whether there were new frames.
+// The controller-sample reset is cControlData::ClearData's body (the PS2 inlines that same-TU function); the PC
+// keeps its out-of-line copy in Secondaries.cpp, so it is spelled out here -- TODO: make ClearData a header inline.
+int cControlInterface::PollInputDevices(int force)
+{
+    unsigned int lock = LockControlInterface();
+    if (lock == 0)
+        return 0;
+    unsigned int frame = GetRealTimeInputFrame();
+    int newData;
+    unsigned int first;
+    unsigned int last;
+    int numFrames;
+    if (frame > (unsigned int)field4 || field4 == -1) {
+        newData = 1;
+        last = frame;
+        if (field4 == -1)
+            first = 0;
+        else
+            first = field4 + 1;
+        numFrames = frame - first + 1;
+    } else {
+        newData = 0;
+        numFrames = 0;
+    }
+    field4 = frame;
+    int i;
+    if (newData | force) {
+        m_device1 = g_inputManager->GetDevice(0, 1);
+        m_device2 = g_inputManager->GetDevice(0, 2);
+        g_inputManager->Poll();
+        for (i = 0; i < count; i++) {
+            cController *c = controllers[i];
+            if (c->f178 == 0) {
+                for (int j = 0; j < 2; j++)
+                    c->sample.m_axis[j] = 0;
+                c->sample.m_buttons[0] = 0;
+                c->sample.m_buttons[1] = 0;
+                PollInputDevice(c, numFrames);
+            }
+        }
+    }
+    if (newData == 1) {
+        for (i = 0; i < count; i++) {
+            cController *c = controllers[i];
+            if (c->deviceId == 1 && c->isNull == 0 && c->f178 == 0)
+                c->AddNewData(c->sample, first, last);
+        }
+    }
+    UnlockControlInterface(lock);
+    return newData;
+}
+
 // cControlInterface::SetPaused(int)  (OG 0x004b8f40, 0xeb bytes; PS2 0x0021eeb0). Pausing snapshots the clock
 // into m_pausedTime (GetTime then reports that frozen elapsed time); un-pausing moves the recorded start
 // (field84/88/94) forward by the paused span, borrowing/carrying microseconds like GetTime.
@@ -458,7 +514,8 @@ void cControlInterface::SetPaused(int paused)
                 field84++;
             }
             field84 += now.m_sec;
-            field94 += now.m_ticks - m_pausedTime.m_ticks;
+            now.m_ticks -= m_pausedTime.m_ticks;
+            field94 += now.m_ticks;
         }
         field64 = paused;
     }

@@ -12,6 +12,7 @@
 // pointer params are modelled `void*` exactly as the owner's GetController golden does.
 struct cController;
 struct cControllerMapper;
+struct cInputDevice;
 
 // cPhysicsTimeInfo -- the 6-word record GetTime fills (PS2-attested type name). Field names [inferred] from
 // GetTime's stores: raw clock sec/usec, elapsed sec/usec since the recorded start, total ticks, elapsed ticks.
@@ -42,7 +43,11 @@ struct cControlInterface {
     int             field18;     // +0x18  current physics tick for the reader
     int             field1c;     // +0x1c  input delay in cells for network reads
     int             field20_28[3]; // +0x20..0x2b
-    cController    *controllers[14]; // +0x2c..0x63
+    cController    *controllers[12]; // +0x2c..0x5b
+    // +0x5c/+0x60 [inferred names]: PollInputDevices 0x004b85a0 (PS2 0x21d940) stores g_inputManager->GetDevice(0, 1)
+    // and GetDevice(0, 2) here each poll; PollInputDevice reads them as the key-1 / key-2 devices. Not controllers.
+    cInputDevice   *m_device1;   // +0x5c
+    cInputDevice   *m_device2;   // +0x60
     int             field64;     // +0x64  timing: 1 = report the frozen snapshot instead of live elapsed
     int             field68;     // +0x68  (Pause Mode stores 0 / the mirror flag)
     // +0x6c..+0x83 [inferred name]: the GetTime snapshot SetPaused(1) takes (PC 0x004b8f40 passes this+0x6c to
