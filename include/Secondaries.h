@@ -162,6 +162,7 @@ struct cSecondaryManager : cObject {
     void CheckMemCardSpace();                                  // 0x004293d0 (PS2 0x2a5b20)
     void UpdateMenu(struct sEdgeControlData *controls, float dt);   // 0x00427eb0 [declared-only]
     void UpdateLoadSave(float dt);                             // 0x00428270 [declared-only]
+    int  ChooseAIPlayers(struct sCharacterInfo *characters, int *cars);   // 0x00428e40 (PS2 0x2a4fa0; param names [inferred])
     void ResetCameraViewport();                                // 0x0042aac0
     cLegoRacer *InformRaceHasFinished();                        // 0x0042a7e0
     // thiscall (dead-this): ScriptedEventList's ProcessStateYesNo golden passes the singleton in ecx to

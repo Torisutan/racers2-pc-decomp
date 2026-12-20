@@ -1363,6 +1363,7 @@
 [4359712, null, "base", null, null, 47.6, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=3, T5 skeleton>=90"]
 [4361200, "src/secondaries/Secondaries.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondaries/Secondaries.cpp:1078 cSecondaryManagerRaceView::GetNumberOfRacersForANormalRace", "2026-11-27T09:05:49", null]
 [4361200, "src/secondaries/Secondaries.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:32:36", "raw cleanup 27.11.2026"]
+[4361792, "src/secondaries/Secondaries.cpp", "base", null, null, 65.4, 98.4, "FLOOR-NEAR-REJECT 65.4", "match_function_2", "2026-12-20T20:01:30", null]
 [4362336, "src/secondaries/Secondaries.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondaries/Secondaries.cpp:361 cSecondaryManager::GetButtonPressed", "2026-11-27T09:05:49", null]
 [4362336, "src/secondaries/Secondaries.cpp", "pack", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:32:31", "raw cleanup 27.11.2026"]
 [4362416, null, "base", null, null, 97.4, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 2/39 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]

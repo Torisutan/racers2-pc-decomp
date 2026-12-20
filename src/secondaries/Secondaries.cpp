@@ -349,6 +349,82 @@ void cSecondaryManager::InitialiseObject()
     BeginLoadGame();                        // 0x00429400
 }
 
+#include "NPC.h"            // NPCInfo @0x00543728 -- the NPC records (name +0xc, car +0x10)
+#include "CharacterInfo.h"  // sCharacterInfo -- the minifig a racer wears
+#include "Bodyparts.h"      // cBodypartManager::GetCharacterInfo 0x0044df70
+#include "RaceData.h"       // gpRaceData @0x0053e3c0 -- world, game mode, track, racers
+
+// cSecondaryManager::ChooseAIPlayers(sCharacterInfo*,int*)  (OG 0x00428e40, 0x20c; PS2 0x002a4fa0) -- dress
+// the computer racers: each AI slot i takes an NPC by world -- the generic line-up in order, Xalax's racers on
+// world 4, and in adventure races the world's boss (0x1f / 0x35 on track 5) or the track's rival (8..11) --
+// and gets that NPC's minifig and car; an NPC with no car (-2) takes one of the world's cars in turn. Then,
+// on world 3 with cheat bit 9 on, every human racer is dressed as NPC 5 in car 0x1a and 1 is returned
+// (0 otherwise). Both static tables are LR2.MAP function statics (GenericRacerNPCs$3393 / XalaxRacerNPCs$3394).
+int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
+{
+    static int GenericRacerNPCs[8] = { 0, 5, 2, 1, 3, 7, 6, 4 };
+    static int XalaxRacerNPCs[8] = { 53, 54, 55, 56, 57, 58, 59, 60 };
+    cBodypartManager *bodyparts = gTheGameManager.m_bodypartMgr;
+    int firstCar = FirstCarsPerWorld[gpRaceData->m_world];
+    int numCars = NumCarsPerWorld[gpRaceData->m_world];
+    int i;
+    int *generic = GenericRacerNPCs;
+    int *xalax = XalaxRacerNPCs;
+
+    for (i = 0; i < gpRaceData->m_numRacers; i++, generic++, xalax++) {
+        if (gpRaceData->m_players[i].m_control != 2)
+            continue;
+        int npc;
+        switch (gpRaceData->m_world) {
+        case 2:
+            if (gpRaceData->m_gameMode == 6 && gpRaceData->m_track == 5)
+                npc = 0x1f;
+            else
+                npc = *generic;
+            break;
+        case 4:
+            if (gpRaceData->m_gameMode == 6 && gpRaceData->m_track == 5)
+                npc = 0x35;
+            else
+                npc = *xalax;
+            break;
+        default:
+            if (gpRaceData->m_gameMode == 6) {
+                switch (gpRaceData->m_track) {
+                case 4:  npc = 11; break;
+                case 3:  npc = 10; break;
+                case 2:  npc = 9;  break;
+                default: npc = 8;  break;
+                }
+            } else {
+                npc = *generic;
+            }
+            break;
+        case 1:
+        case 3:
+            npc = *generic;
+            break;
+        }
+        bodyparts->GetCharacterInfo(NPCInfo[npc].name, characters[i]);
+        cars[i] = NPCInfo[npc].field_10;
+        if (cars[i] == -2)
+            cars[i] = firstCar + i % numCars;
+    }
+
+    if (gpRaceData->m_world == 3 && (m_cheatDetector->activeCheats & 0x200)) {
+        sCharacterInfo info;
+        bodyparts->GetCharacterInfo(NPCInfo[5].name, info);
+        for (i = 0; i < gpRaceData->m_numRacers; i++) {
+            if (gpRaceData->m_players[i].m_control == 1) {
+                characters[i] = info;
+                cars[i] = 0x1a;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+
 // cSecondaryManager::GetButtonPressed(unsigned int)  (OG 0x00429060, 0x49 bytes; PS2 0x2a5340) — poll all 3
 // secondary controllers via the cSecondaryControls sub-object (@this+0x78): refresh their edge data, then
 // return 1 as soon as an active controller's edge-button field (@+4) intersects `mask`, else 0. Body-confirmed

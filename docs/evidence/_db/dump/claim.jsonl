@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x00428e40", "doedel", "write ChooseAIPlayers", "2026-12-20T19:57:30", "2026-12-20T22:27:30"]
+["hdr:Secondaries.h", "doedel", "ChooseAIPlayers decl", "2026-12-20T19:58:50", "2026-12-20T22:28:50"]
+["src/secondaries/Secondaries.cpp", "doedel", "ChooseAIPlayers", "2026-12-20T19:57:34", "2026-12-20T22:27:34"]
