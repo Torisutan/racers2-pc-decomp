@@ -72,8 +72,9 @@ void cBonusAIObject::ResetObject()
         m_sectionNode = 0;
     }
 
-    const float halfSpeed = BonusMaxSpeed * 0.5f;
-    m_speedThreshold = gpRaceData->m_difficulty * halfSpeed + halfSpeed;
+    float halfSpeed = BonusMaxSpeed * 0.5f;
+    float scaled = gpRaceData->m_difficulty * halfSpeed;
+    m_speedThreshold = scaled + halfSpeed;
     m_cutSceneDone = 0;
     m_chaseCooldown = 1.0f;
     m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);

@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x00454d80", "doedel", "ResetObject", "2026-12-20T20:56:31", "2026-12-20T23:26:31"]
+["src/bonusgame/BonusgameAI.cpp", "doedel", "ResetObject", "2026-12-20T20:56:35", "2026-12-20T23:26:35"]
