@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Maths.h", "doedel", "Vector::Dot -> header inline (owner OK)", "2026-12-20T14:51:55", "2026-12-20T17:21:55"]
-["src/hud/Hud.cpp", "doedel", "Dot move", "2026-12-20T14:51:59", "2026-12-20T17:21:59"]
