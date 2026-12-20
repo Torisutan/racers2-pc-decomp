@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x004864c0", "doedel", "repin Render obj_label to virtual mangling (ledger-set ran before claim: cap slip)", "2026-12-20T16:37:16", "2026-12-20T19:07:16"]
-["tools/match_function_2.py", "doedel", "fix: js/jns/jo/jno missing from JCC -> obj branch targets unmasked", "2026-12-20T16:38:03", "2026-12-20T19:08:03"]
