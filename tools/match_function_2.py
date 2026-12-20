@@ -182,7 +182,13 @@ JCC = {"je": "jz", "jz": "jz", "jne": "jnz", "jnz": "jnz",
        "jbe": "jbe", "jna": "jbe", "ja": "ja", "jnbe": "ja",
        "jl": "jl", "jnge": "jl", "jge": "jge", "jnl": "jge",
        "jle": "jle", "jng": "jle", "jg": "jg", "jnle": "jg",
-       "jp": "jp", "jpe": "jp", "jnp": "jnp", "jpo": "jnp"}
+       "jp": "jp", "jpe": "jp", "jnp": "jnp", "jpo": "jnp",
+       # BUG FIXED 2026-12-20: the sign/overflow branches were missing, so they never entered CF_MNEM and
+       # their TARGETS were not masked -- the obj printed a section offset (`js 1070`) against the exe's
+       # masked VA (`js #`): a phantom diff on every js/jns, an off-by-N masked-operand count in
+       # accept_near T6, and the branch missing from the control-flow spine. Found on
+       # cEffectFlameTrails::RenderDirectly 0x00476220 (`0f 88 9d 02 00 00` both sides, byte-identical).
+       "js": "js", "jns": "jns", "jo": "jo", "jno": "jno"}
 
 # Numbers >= this are treated as image VAs (resolved addresses -> masked). Default PE image
 # base; everything below (struct offsets, small immediates, obj section offsets in non-branch
