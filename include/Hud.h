@@ -214,6 +214,7 @@ struct cLegoRacer;   // forward (only its identity is compared)
 // and cOverlayTextureManager::RemoveHUDTextures (0x00434b20) is already declared AND defined in this tree.
 // Collapsed 2026-07-30 (alias closure).
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr @0x00554488
+#include "Point.h"             // sPoint (cHUDManager::m_mapOrigin)
 
 struct sInitHUDManager;   // defined TU-locally (Hud.cpp, GameControl.cpp) until unified -- journal sinithudmanager-unify
 
@@ -239,8 +240,7 @@ struct cHUDManager : cObject {
     // docs/ai/discovery/HudMap.md); corner1/corner3 = the "cMapMarker" corner objects.
     float         m_mapRotA;               // +0x3d4 (dX*diag2 - dZ*diag1) / (dX^2 + dZ^2)
     float         m_mapRotB;               // +0x3d8 (dZ*diag2 + dX*diag1) / (dX^2 + dZ^2)
-    float         m_mapOriginX;            // +0x3dc corner1 position.x
-    float         m_mapOriginZ;            // +0x3e0 corner1 position.z
+    sPoint        m_mapOrigin;             // +0x3dc corner1 position x, z
     float         m_mapWidth;              // +0x3e4 HUD position (0x42 or 0xf).x, aspect-fitted; clamp max x
     float         m_mapHeight;             // +0x3e8 .y, aspect-fitted; clamp max y
     float         m_mapScaleX;             // +0x3ec m_mapWidth / diag2

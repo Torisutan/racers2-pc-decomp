@@ -168,8 +168,8 @@ void cHUDManager::CalcMapParameters()
     c1.y = 0.0f;
     c2.y = 0.0f;
     c3.y = 0.0f;
-    m_mapOriginX = c1.x;
-    m_mapOriginZ = c1.z;
+    m_mapOrigin.x = c1.x;
+    m_mapOrigin.y = c1.z;
 
     // The two edge lengths. The OG's sqrt sequences end `fsqrt; fstp st(3); fstp st(0); fstp st(0)` and spill
     // edge.z (`fst`) before squaring it -- the shape of an INLINED Vector::GetLength() on a fresh temporary
@@ -224,20 +224,19 @@ void cHUDManager::CalcMapParameters()
 void cHUDManager::CalcMapPosition(Vector &world, sPoint &out)
 {
     sPoint d(world.x, world.z);
-    d.x -= m_mapOriginX;
-    d.y -= m_mapOriginZ;
-    out.x = d.x * m_mapRotA + d.y * m_mapRotB;
+    d -= m_mapOrigin;
+    out.x = m_mapRotB * d.y + m_mapRotA * d.x;
     out.y = d.x * m_mapRotB - d.y * m_mapRotA;
     out.x *= m_mapScaleX;
     out.y *= m_mapScaleY;
-    if (out.x < g_zero52f2f0)
+    if (out.x < 0.0f)
         out.x = 0.0f;
     else if (out.x > m_mapWidth)
         out.x = m_mapWidth;
-    if (out.y < g_zero52f2f0)
+    if (out.y < 0.0f)
         out.y = 0.0f;
     else if (out.y > m_mapHeight)
         out.y = m_mapHeight;
-    out.x -= m_mapWidth * g_half52f408;
-    out.y -= m_mapHeight * g_half52f408;
+    out.x -= m_mapWidth * 0.5f;
+    out.y -= m_mapHeight * 0.5f;
 }

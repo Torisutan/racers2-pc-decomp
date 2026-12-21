@@ -296,6 +296,8 @@ int cCinematicDirectorImp::IsNewCamera(int viewport, sCinematicShot *shot)
 // shot pointers, highest _unk04 first.
 void cCinematicDirectorImp::SortShots()
 {
+    if (m_numShots <= 1)
+        return;
     for (int i = 1; i < m_numShots; i++) {
         sCinematicShot *shot = m_shotPtrs[i];
         int j = i;

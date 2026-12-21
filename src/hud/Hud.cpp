@@ -458,6 +458,13 @@ int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
 
 #include "RaceControl.h"   // gTheGameManager.m_raceMgr->m_checkPoints
 
+// Clears one bit of a control word if it is set. Name [inferred].
+static inline void ClearFlag(unsigned int &flags, unsigned int bit)
+{
+    if (flags & bit)
+        flags &= ~bit;
+}
+
 // cHUD::StartHUD(cLegoRacer*)  (OG 0x0042f490, 0x168; PS2 0x00339320) -- attach the HUD to a racer: in a bonus
 // game on the race map, find the racer's checkpoint record (none -> do nothing); take the racer's camera and
 // its overlay type, point the arrow's fade test at it, reset the speedo, derive the projection scales from the
@@ -465,33 +472,24 @@ int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
 void cHUD::StartHUD(cLegoRacer *racer)
 {
     if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4) {
-        cCheckPointSupervisor *sup = gTheGameManager.m_raceMgr->m_checkPoints;
-        if (sup == 0)
+        cCheckPointSupervisor *checkPoints = gTheGameManager.m_raceMgr->m_checkPoints;
+        if (checkPoints == 0)
             return;
-        cCheckPointObjectInfo *info = 0;
-        for (int i = 0; i < sup->m_numObjects; i++) {
-            if (sup->m_objects[i].m_mobile == racer->m_mobile) {
-                info = &sup->m_objects[i];
-                break;
-            }
-        }
-        trackedEntity = info;
+        cGeneralMobile *mobile = racer->m_mobile;
+        trackedEntity = checkPoints->GetObjectInfo(mobile);
     }
     ownerRacer = racer;
     m_camera = racer->m_camera;
     SetOverlayCameraType(m_camera->_unk1c8);
-    cGreenHudArrowThing *arrow = m_arrow;
-    if (arrow != 0) {
-        arrow->m_fadeCamera = m_camera;
-        arrow->m_stealth = 0;
-    }
+    if (m_arrow)
+        m_arrow->ShowInCameraOnly(m_camera);
     m_shownSpeed = 0.0f;
     m_speedHold = 1.0f;
     m_screenScaleX = 0.5f / (float)tan(m_camera->m_proj1d0 * 0.5f);
     m_screenScaleY = 0.5f / (float)tan(m_camera->m_proj1d4 * 0.5f);
     m_mode = 0;
     m_i5c = 0;
-    m_rage = ownerRacer->m_rage;
+    m_rage = ownerRacer->GetRage();
     m_unknown1a4 = 0;
     m_unknown1a8 = 0;
     if (RaceData()->m_gameMode == 5) {
@@ -499,8 +497,7 @@ void cHUD::StartHUD(cLegoRacer *racer)
         m_recordTimer = -1.0f;
     }
     m_unknown1d0 = -1;
-    if (m_objControl & 4)
-        m_objControl &= ~4;
+    ClearFlag(m_objControl, 4);   // bit 2: update again
 }
 
 // cGreenHudArrowThing::Render()  (OG 0x004332d0, 0x126; PS2 0x0033e580) -- draw the arrow when it is

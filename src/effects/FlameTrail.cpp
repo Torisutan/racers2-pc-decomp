@@ -75,6 +75,53 @@ void cEffectFlameTrails::Reset()
     field443c = 0;
 }
 
+// cEffectFlameTrails::Update()  (OG 0x00476090, 0x144; PS2 Update__18cEffectFlameTrailsFv 0x35a3d0) -- step the
+// texture animation, burn every trail point's width down by the physics step and drop each trail that has
+// burnt out: the last trail takes its slot, and links to either are patched first.
+int cEffectFlameTrails::Update()
+{
+    float dt = cAtomPhysics::PhysicsDeltaTime;
+    field4430 += field4434;
+    if (field4430 >= field4438)
+        field4430 -= field4438;
+    int texture = textures[field4430 >> 16];
+    primitive->m_textureBlends.m_blends[0].m_state.m_texture = (unsigned short)texture;
+
+    sFlameTrail *tr = trails;
+    for (int i = 0; i < field4; i++, tr++) {
+        int alive = 0;
+        for (int j = 0; j < tr->m_count; j++) {
+            float &width = tr->m_points[j].m_width;
+            width -= dt;
+            if (*(unsigned int *)&width & 0x80000000)   // the sign bit: burnt out
+                width = 0.0f;
+            alive |= *(int *)&width;
+        }
+        if (alive == 0) {
+            if (field4 > 1) {
+                sFlameTrail *last = &trails[field4 - 1];
+                for (int k = 0; k < field4; k++) {
+                    if (&trails[k] != tr) {
+                        if (trails[k].m_prev == tr)
+                            trails[k].m_prev = 0;
+                        else if (trails[k].m_prev == last)
+                            trails[k].m_prev = tr;
+                        if (trails[k].m_next == tr)
+                            trails[k].m_next = 0;
+                        else if (trails[k].m_next == last)
+                            trails[k].m_next = tr;
+                    }
+                }
+                *tr = *last;
+            }
+            i--;
+            field4--;
+            tr--;
+        }
+    }
+    return 1;
+}
+
 #include "ActiveLights.h"   // cActiveLights (SetupLights' 4th argument)
 #include "VertexBuffer.h"   // cVertexBuffer (the group's +0xc buffer: Open/SetVector/SetColour/...)
 #include "TextureUV.h"      // cTextureUV

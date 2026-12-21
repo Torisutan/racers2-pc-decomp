@@ -189,6 +189,7 @@ struct cLegoRacer : cObject {
     Vector     m_camUp;                            // +0x174  last accepted up-vector
     Vector     m_camPos;                           // +0x180  smoothed camera position (read back from the camera)
     int        m_i18c;                             // +0x18c  not touched by any modelled body. TODO
+    float GetRage() const { return m_rage; }       // [inferred] (cHUD::StartHUD 0x0042f490)
     float m_rage;                                  // +0x190  rage level [0,1] (UpdateRage / CheckRage)
     float m_rageStrength;                          // +0x194  0.5 at full rage, else 0.25 (CheckRage)
     float m_rageRequest;                           // +0x198  per-frame request; cinematic rating 6

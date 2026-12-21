@@ -340,3 +340,64 @@ void cLegoBrickObject::SetNewWireframeEffectPos(const Vector &from, const Vector
     else
         m_wireframeRate = (m_wireframeTargetY - m_wireframeY) * rate;
 }
+
+#include <math.h>   // fabs
+#include "PoolConstants.h"   // g_pt01_52f3bc
+
+// cLegoBrickObject::UpdateObject(float)  (OG 0x00403a50, 0x19a bytes; PS2 0x002c1120) -- hide the brick while
+// flag 0x80 is set, run the wireframe fall (bounce between the start and the target height, WireframeFallTime per
+// leg, m_wireframeCount legs) and keep the render object on the brick's model.
+int cLegoBrickObject::UpdateObject(float dt)
+{
+    unsigned int *pf = &m_objControl;
+    if (m_stateFlags & 0x80) {
+        unsigned int f = *pf;
+        if ((f & 8) != 8) {
+            f |= 8;
+            *pf = f;
+            if ((f & 8) == 0)
+                *pf = f | 0x2000000;
+        }
+    } else {
+        unsigned int f = *pf;
+        if ((f & 8) != 0) {
+            f &= ~8;
+            *pf = f;
+            if ((f & 8) == 0)
+                *pf = f | 0x2000000;
+        }
+    }
+
+    if (m_stateFlags & 0x100) {
+        int snapped = m_wireframeFlag;
+        if (snapped && fabs(m_wireframeY - m_wireframeTargetY) < 0.01f) {
+            m_wireframeCount = 1;
+            m_wireframeTime = WireframeFallTime;
+        } else {
+            float step = dt;
+            if (step > m_wireframeTime)
+                step = m_wireframeTime;
+            m_wireframeTime -= step;
+            if (m_wireframeCount) {
+                m_wireframeY += step * m_wireframeRate;
+                float target = (m_wireframeCount == 1) ? m_wireframeStart.y : m_wireframeTargetY;
+                if ((target - m_wireframeY) * m_wireframeRate < 0.0f)
+                    m_wireframeY = target;
+            }
+            if (m_wireframeTime < g_pt01_52f3bc) {
+                m_wireframeCount--;
+                if (m_wireframeCount < -1)
+                    m_wireframeCount = 1;
+                m_wireframeTime = WireframeFallTime;
+                if (m_wireframeCount && !snapped) {
+                    float target = (m_wireframeCount == 1) ? m_wireframeStart.y : m_wireframeTargetY;
+                    m_wireframeRate = (target - m_wireframeY) * (1.0f / WireframeFallTime);
+                }
+            }
+        }
+    }
+
+    if (m_renderObject->m_model != m_model)
+        m_renderObject->m_model = (cModel *)m_model;
+    return 1;
+}

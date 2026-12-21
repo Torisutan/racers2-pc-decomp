@@ -113,34 +113,24 @@ void cLegoPauseController::UpdatePauseMode(float dt)
 void cLegoPauseController::BeginPauseMode(cObject *obj)
 {
     cPauseModeController::BeginPauseMode(obj);
-    m_controls.buttons = 0;
-    m_controls.buttonEdge = 0;
-    m_controls.analog = 0;
-    m_controls.analogEdge = 0;
-    gTheGameManager.m_secondaryMgr->StartMenu(gTheGameManager.m_gameMode == 3 ? 0x23 : 0x24);
+    m_controls.buttons = m_controls.buttonEdge = m_controls.analog = m_controls.analogEdge = 0;
+    gTheGameManager.m_secondaryMgr->StartMenu(gTheGameManager.m_gameMode == 3 ? 0x24 : 0x23);
     if (!m_overlay) {
         sOverlayProps props;
-        props.corner[0].x = 0;
-        props.corner[0].y = 0;
-        props.corner[1].x = 1;
-        props.corner[1].y = 1;
-        props.clip[0].x = 0;
-        props.clip[0].y = 0;
-        props.clip[1].x = 1;
-        props.clip[1].y = 1;
-        props.colour = 0x80ffffff;
+        props.clip[0] = sPoint(0.0f, 0.0f);
+        props.clip[1] = sPoint(1.0f, 1.0f);
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = sPoint(1.0f, 1.0f);
+        props.colour = cBGRA(0xff, 0xff, 0xff, 0x80);
         props.texture.m_handle = -1;
-        props.texture.m_uv[0].u = 0;
-        props.texture.m_uv[0].v = 1;
-        props.texture.m_uv[1].u = 1;
-        props.texture.m_uv[1].v = 0;
-        props.angle = 0;
+        props.texture.m_uv[0].u = 0.0f;
+        props.texture.m_uv[0].v = 1.0f;
+        props.texture.m_uv[1].u = 1.0f;
+        props.texture.m_uv[1].v = 0.0f;
         props.i44 = 5;
-        props.flags = 0;
-        props.layer = 0;
         m_overlay = gOverlayManager.GetOverlay(props);
+        m_overlay->SetLayer(0);
     }
-    m_overlay->SetLayer(0);
     gTheGameManager.m_reverbAreaMgr->EnterPauseMode();
     g_controlInterface->field68 = 0;
 }

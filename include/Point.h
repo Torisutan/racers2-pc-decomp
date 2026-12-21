@@ -21,6 +21,12 @@ struct sPoint {
         y += p.y;
         return *this;
     }
+    sPoint &operator-=(const sPoint &p)   // [inferred] (cHUDManager::CalcMapPosition 0x0042d5f0)
+    {
+        x -= p.x;
+        y -= p.y;
+        return *this;
+    }
     sPoint &operator*=(float s)
     {
         x *= s;

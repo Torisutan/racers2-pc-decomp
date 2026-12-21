@@ -536,8 +536,15 @@ struct sInitWorldProperties : sInitCObject {
     float gravity;                                    // +0x34 -> cMobilePhysics::ChangeGravity
 };
 struct cWorldProperties : cObject {                   // 0x58
-    cWorldProperties(sInitWorldProperties *init);     // 0x004a7190: cObject(9, init, 0) { ChangeGravity(init->gravity); } [declared-only]
+    cWorldProperties(sInitWorldProperties *init);     // 0x004a7190
 };
+
+// cWorldProperties::cWorldProperties(sInitWorldProperties*)  (OG 0x004a7190, 0x35 bytes) -- set the world's gravity.
+cWorldProperties::cWorldProperties(sInitWorldProperties *init)
+    : cObject(9, init, 0)
+{
+    cMobilePhysics::ChangeGravity(init->gravity);
+}
 
 // cRegisterWorldProperties -- the object-registry factory for cWorldProperties (PC vtable 0x0053543c).
 // MakeGameObj is LR2.MAP multidef = defined in the class body; it calls the out-of-line ctor (no hand vptr).
@@ -574,14 +581,17 @@ void cMobilePhysics::UnlinkFromParentPhysics(int keepPose)
         pos = *GetPosition();
         quat = *GetQuaternion();
         mat = quat;
-        m_accumFC = m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+        Vector zero(0.0f, 0.0f, 0.0f);
+        m_accum108 = zero;
+        m_accumFC = zero;
         m_physGroup = m_98;
         Vector velWS;
         GetOffsetFromParentVelWS(m_relPos, velWS);
         float mass = m_mass;
-        m_linMomentum.x = mass * velWS.x;
-        m_linMomentum.y = mass * velWS.y;
-        m_linMomentum.z = mass * velWS.z;
+        Vector &momentum = m_linMomentum;
+        momentum.x = mass * velWS.x;
+        momentum.y = mass * velWS.y;
+        momentum.z = mass * velWS.z;
         m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
         StoreCurrentInvI();
         cMobilePhysics *parent = (cMobilePhysics *)GetpParentPhysics();

@@ -69,6 +69,14 @@ void cCamera::Use()
 #include "MobilePhysics.h"   // cMobilePhysics spine -- this TU owns the accessor bodies below
 #include "PoolConstants.h"   // g_zero52f2f0, g_one52f2d0
 
+// cRegisterCamera::cRegisterCamera()  (OG 0x004b9a50, 0x1a bytes) -- the 0x1a registration idiom for "cCamera".
+inline cRegisterCamera::cRegisterCamera()
+    : cClassRegistration((char *)"cCamera")
+{
+}
+
+cRegisterCamera RegisterCamera;   // 0x00679e98
+
 // The physics record every camera starts with.
 static sInitMobilePhysics CamPhysInit(   // 0x00679eb8
     sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
@@ -239,37 +247,18 @@ void cCamera::SetDimensions(cRect r)
     m_viewRect = r;
 }
 
-// cCamera::StoreSubFrameState(const Vector &pos, const Quaternion &quat)
-//   OG 0x004ba870, 0xb7 bytes; PS2 0x00208760/0xB8. Name AND signature attested (LR2.MAP 7484 + 13677);
-//   the terminator `c2 08 00` = two pushed args confirms the signature from the binary.
-// The body is STRAIGHT-LINE and its 0x30 frame is fully accounted for by Vector(12) + Matrix(36) = 48.
-// The scaled position is ONE Vector local (contiguous slots, then rewritten in place) -- `Vector p = pos;`
-// then three in-place `+=`. The operator is ADD: `d8 /0` is fadd and `d8 /1` is fmul, so +0x330..+0x338 is
-// a position OFFSET, not a scale. The call at 0x004ba8c2 is 0x004a4d30 = Matrix::operator=(const
-// Quaternion&). The three trailing flds read the Matrix at +8/+0x14/+0x20 = m[2],m[5],m[8] = column 2.
-// PARKED at 88.0% skeleton / 100% control-flow, 50 vs 50 insns -- a REGISTER-ALLOCATION FLOOR (all five
-// backends return exactly 88.0%). Rejected levers, do not retry: naming m[5]/m[8] as locals (-> 76.0),
-// swapping the +0x188/+0x194 store order (-> 66.0).
+// cCamera::StoreSubFrameState(const Vector &pos, const Quaternion &quat)  (OG 0x004ba870, 0xb7 bytes; PS2
+// 0x00208760) -- keep this frame's eye position (plus the camera's eye offset), eye orientation and view direction.
 void cCamera::StoreSubFrameState(const Vector &pos, const Quaternion &quat)
 {
     Vector p = pos;
-    p.x += m_eyeOffset.x;
-    p.y += m_eyeOffset.y;
-    p.z += m_eyeOffset.z;
+    p += m_eyeOffset;
 
     Matrix m;
     m = quat;
-
-    // NAMED LOCAL, load-bearing: the OG issues `fld [m+8]` IMMEDIATELY after the operator= call and only
-    // then copies the quaternion, so the first column element is read into a local up here.
-    float fwd = m.m[2];
-
     m_eyeQuat = quat;
     m_eyePos = p;
-
-    m_forward.x = fwd;
-    m_forward.y = m.m[5];
-    m_forward.z = m.m[8];
+    m_forward.Set(m.m[2], m.m[5], m.m[8]);
 }
 
 // cCamera::StoreCamVel()  (OG 0x004ba9f0, 0x9a bytes; PS2 StoreCamVel__7cCameraFv 0x00208980)
@@ -381,6 +370,31 @@ int cCamera::CameraBackAbove(cAtomPhysics *phys)
     Quaternion q = *GetQuaternion();
     q.CreateLineOfSightOri(target, *GetPosition(), Vector(0.0f, 1.0f, 0.0f), 0);
     SetOrientation(q);
+    return 1;
+}
+
+// cCamera::PointAtObjectFromHost(cAtomPhysics*, cAtomPhysics*)  (OG 0x004baf90, 0x183 bytes; PS2 0x00209210,
+// mode 4) -- sit at the host (offset by m_hostOffset in the host's axes unless the host is this camera) and turn
+// towards the object, at the required interpolant.
+int cCamera::PointAtObjectFromHost(cAtomPhysics *host, cAtomPhysics *object)
+{
+    Vector position = *host->GetPosition();
+    m_host->m_physics->GetPosition();   // result unused, as in the OG
+    if (host != this) {
+        Vector offset = m_hostOffset;
+        Matrix rotation;
+        rotation = *host->GetQuaternion();
+        offset *= rotation;
+        position += offset;
+    }
+    SetPosition(position);
+    Vector target = *object->GetPosition();
+    Quaternion from = *GetQuaternion();
+    Quaternion to = *GetQuaternion();
+    from.CreateLineOfSightOri(target, position, Vector(0.0f, 1.0f, 0.0f), 0);
+    float t = GetRequiredQuatInterpolant();
+    from.LinearInterpolatation(from, to, t);
+    SetOrientation(from);
     return 1;
 }
 

@@ -47,15 +47,9 @@ sCinematicShot::sCinematicShot()
 // embedded sCinematicShot ctor 0x45c660 after the two member initialisers; the body then sets the timescale
 // and the two (0,0,1) vectors as floats.
 cCinematicOperator::cCinematicOperator()
-    : m_camera(0), _unk08(0), m_shot()
+    : m_camera(0), _unk08(0), m_shot(), m_timeScale(1.0f),
+      m_axisDC(0.0f, 0.0f, 1.0f), m_axisE8(0.0f, 0.0f, 1.0f)
 {
-    m_timeScale = 1.0f;
-    _unkdc[0] = 0.0f;
-    _unkdc[1] = 0.0f;
-    _unkdc[2] = 1.0f;
-    _unkdc[3] = 0.0f;
-    _unkdc[4] = 0.0f;
-    _unkdc[5] = 1.0f;
 }
 
 // PS2 0x27b2e0 / PC 0x45d460 (0x1a B). Bounding radius of a physics object, or the

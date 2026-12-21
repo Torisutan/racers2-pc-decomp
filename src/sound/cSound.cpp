@@ -20,8 +20,17 @@ struct sInitSound : sInitCObject {
 };
 
 struct cRegisterSound : cClassRegistration {
+    cRegisterSound();                                 // 0x004ff910  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x004ff930 (PS2 0x00349c90)
 };
+
+// cRegisterSound::cRegisterSound()  (OG 0x004ff910, 0x1a bytes) -- the 0x1a registration idiom for "Sound".
+inline cRegisterSound::cRegisterSound()
+    : cClassRegistration((char *)"Sound")
+{
+}
+
+cRegisterSound gRegisterSound;   // 0x006f9ae0 [inferred name]
 
 // cRegisterSound::MakeGameObj(int,void*)  (OG 0x004ff930, 0x37 bytes; PS2 0x00349c90) -- a sound record
 // creates no object: if it names a sound, register it with the sound system (no owner, flags 1); the

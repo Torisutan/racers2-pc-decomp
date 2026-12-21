@@ -100,6 +100,8 @@ struct cGeneralMobileFadable : cGeneralMobile {
     // propagate its values from the racer to the chassis and each wheel.
     // [inferred] Fade scalar propagated to the chassis and all four wheels.
     void SetFadeAmount(float amount) { m_fadeAmount = amount; }
+    // [inferred] Seen only through this camera (cHUD::StartHUD 0x0042f490).
+    void ShowInCameraOnly(struct cCamera *camera) { m_fadeCamera = camera; m_stealth = 0; }
     float m_fadeAmount;      // +0x180
     int   m_stealth;         // +0x184
     struct cCamera *m_fadeCamera; // +0x188 [inferred], matched against the active camera by Render

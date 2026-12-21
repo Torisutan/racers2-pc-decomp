@@ -81,6 +81,14 @@ struct cCheckPointSupervisor : cObject {
     int  GetObjectSize();                       // 0x004bbff0  return 0x368
     void ShutDownObject();                      // 0x004bc110 (slot 7) editor-gated sub-obj shutdown + base + sub-obj delete
     void RegisterCheckPoint(cCheckPoint *cp);   // 0x004bc580  checkpoints[cp->id] = cp
+    // [inferred] The record of a registered object, or 0 (inlined in cHUD::StartHUD 0x0042f490).
+    cCheckPointObjectInfo *GetObjectInfo(cGeneralMobile *mobile)
+    {
+        for (int i = 0; i < m_numObjects; i++)
+            if (m_objects[i].m_mobile == mobile)
+                return &m_objects[i];
+        return 0;
+    }
     cCheckPointObjectInfo *RegisterObject(cGeneralMobile *obj, int flag);  // 0x004bc5a0  find-or-append the object's info record
     void ResetCheckPointSystem();               // 0x004bc160 (PS2 0x264c50) reset every object-info record + flags
     static int VisualisationOn;                 // PAL map names this class static

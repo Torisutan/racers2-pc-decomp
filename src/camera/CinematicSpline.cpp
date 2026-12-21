@@ -40,22 +40,31 @@ void cCinematicSpline::GetPointAtDistance(Vector &out, float distance, int &sect
     spline->GetPointAtDistance(out, distance, section);
 }
 
+// The third column of a rotation: the way it faces. [inferred]
+static inline Vector GetFront(const Matrix &rotation)
+{
+    return Vector(rotation.m[2], rotation.m[5], rotation.m[8]);
+}
+
+// Seven units behind something that faces `front`, and two above. [inferred]
+static inline Vector GetPlaceBehind(const Vector &front)
+{
+    return Vector(-front.x * 7.0f, 2.0f - front.y * 7.0f, -front.z * 7.0f);
+}
+
 // cCinematicSpline::SetLastCPPosition()  (OG 0x0045db50, 0xed bytes; PS2 0x0027baa0) -- put the spline's last
-// control point 7 units behind the followed body and 2 above it (plus the body's own tilt), then re-measure
-// the last curve and the whole spline.
+// control point 7 units behind the followed body and 2 above it, then re-measure the last curve and the spline.
 void cCinematicSpline::SetLastCPPosition()
 {
-    int last = spline->m_numSections - 1;
-    Matrix rot = *m_follow->GetRotationMat();
-    Vector pos = *m_follow->GetPosition();
-    pos.y += 2.0f;
-    Vector dir(rot.m[2], rot.m[5], rot.m[8]);
-    Vector off(0.0f, 2.0f, 0.0f);
-    dir *= -7.0f;
-    off += dir;
-    pos += off;
-    cSpline *s = spline;
-    s->m_sections[last].a = pos;
-    s->CalculateCurveLength(last - 1, 1.0f, 0.0f, 1);
-    s->ReCalculateSplineLength();
+    int numSections = spline->m_numSections;
+    Matrix rotation = *m_follow->GetRotationMat();
+    Vector position = *m_follow->GetPosition();
+    position.y += 2.0f;
+    Vector front = GetFront(rotation);
+    position += GetPlaceBehind(front);
+    cSpline *path = spline;
+    int last = numSections - 1;
+    path->m_sections[last].a = position;
+    path->CalculateCurveLength(last - 1, 1.0f, 0.0f, 1);
+    path->ReCalculateSplineLength();
 }

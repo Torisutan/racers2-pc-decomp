@@ -156,6 +156,14 @@ struct cAtomPhysics {
     // gLegoCollisionEffects atexit teardown 0x00451630 and ~cGeneralStatic 0x004a3db0 all inline the bare
     // vptr re-stamp. (PS2 has __dt__12cAtomPhysicsFv out-of-line in Rigid Physics.cpp; CodeWarrior's choice.)
     virtual ~cAtomPhysics() {}
+    // Hold the body still (only one that IsMobile can be held) or let it go. [inferred] name; inlined in
+    // cSplineLinker::StartMotion 0x004d7270 / StopMotion 0x004d7300.
+    void SetImmobile(int immobile)
+    {
+        if (immobile && !IsMobile(0))
+            immobile = 0;
+        m_immobile = immobile;
+    }
     // Default ctor, PS2-ATTESTED by __sinit_Minifigs.cpp constructing `cAtomPhysics gLegoCollisionEffects`
     // (0x004280b0, 0x5c B): vptr, owner = 0, collision object = 0, flag bits 0 and 1 cleared -- and nothing
     // else. PC: the dyninit 0x004515d0 for the same global at 0x0056f638.

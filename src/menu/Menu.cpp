@@ -83,10 +83,6 @@ void *operator new(unsigned int n);     // FUN_004a4190
 // (declared-only) per the cross-TU convention; link-symbol reconciliation to the home type is a phase0 task.
 // The local cOverlayTexMgr view is retired: both calls go through the typed g_overlayTexMgr now.
 
-// The receiver of 0x0040b840, taken on &props.rest[3]. NO row and NO oracle line -- ADDRESS-NAMED.
-// The 5-dword staging block the OG `rep movsd`-copies into props.rest[3..7].
-struct sMenuOvStage { int a, b, c, d, e; };
-
 // Menu font-manager pointer (cGameManager font slot @gTheGameManager+0xcc; +4/+8 hold two cFont*).
 #include "CarBuilderManager.h"   // NumCarsPerWorld / FirstCarsPerWorld (car-select arm)
 #include "Secondaries.h"   // g_secondaryManager @0x00554470 (this TU also includes it lower down, after
@@ -2151,17 +2147,8 @@ void cMenuManager::SetUpNetworkSessionsMenu()
 }
 
 // cMenuManager::ModeInitialise(eMenuMode)  (OG 0x0041c500, 0x172 bytes) -- bring up a menu mode: load the
-// mode's overlay textures, build its items, start the menu-box sub-object, then create the scrolling
-// overlay @+0x268 from a locally-built sOverlayProps and hide it.
-//
-// FRAME (settled from the bytes, 16r): `sub esp,0x78; push ebx; push esi` then `push edi` BEFORE the first
-// call, so every body offset is relative to E-0x84. **props sits at [esp+0x30] = E-0x54 and sOverlayProps
-// is 0x54, so it spans exactly E-0x54..E** -- confirmed because the two stores made while `push edx` is
-// pending land on props+0x48 and props+0x50, and props+0x50 IS `int layer` in include/Overlay.h.
-//
-// The sPoint members take CONSTRUCTED TEMPORARIES (`props.pNN = sPoint(a, b)`), which is what produces the
-// `mov [scratch],imm; mov reg,[scratch]; mov [member],reg` triples the row mis-read as a scheduling floor.
-// rest[] starts at +0x20, so rest[2] is props+0x28 and rest[3..7] is the 5-dword `rep movsd` destination.
+// mode's overlay textures, build its items, start the menu box, then create the scrolling overlay @+0x268
+// from a local sOverlayProps and hide it.
 void cMenuManager::ModeInitialise(int mode)
 {
     gTheGameManager.m_overlayTextureMgr->LoadMenuTextures(mode);
@@ -2169,26 +2156,9 @@ void cMenuManager::ModeInitialise(int mode)
     gTheGameManager.m_secondaryMgr->m_menuBox->Begin((mode != 0) + 1);
 
     sOverlayProps props;
-    props.colour = 0xffffffff;
-
-    // TWO scratch temporaries, alternating: the OG uses two scratch pairs ([esp+0x0c]/[esp+0x10] and
-    // [esp+0x14]/[esp+0x18]) and its frame is 8 bytes larger than a single temporary produces.
-    sPoint t0, t1;
-    t0.x = 0.0f; t0.y = 0.0f; props.corner[0] = t0;
-    t1.x = 0.0f; t1.y = 0.0f; props.corner[1] = t1;
-    t0.x = 0.0f; t0.y = 0.0f; props.clip[0] = t0;
-    t1.x = 1.0f; t1.y = 1.0f; props.clip[1] = t1;
-
-    sMenuOvStage stage;
-    stage.a = -1;
-    stage.b = 0;
-    stage.c = 0;
-    stage.d = 0;
-    stage.e = 0;
-    *(sMenuOvStage *)&props.texture.m_handle = stage;
-
-    props.angle = 0.0f;
-    props.i44 = 0.0f;
+    props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] = sPoint(0.0f, 0.0f);
+    props.texture = cTextureRect(-1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
     props.flags = 1;
     props.layer = 8;
 

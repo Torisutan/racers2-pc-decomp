@@ -48,6 +48,7 @@ struct Vector {
     // bare return. Do not "helpfully" zero the fields.
     Vector() {}
     Vector(float X, float Y, float Z) : x(X), y(Y), z(Z) {}
+    void Set(float X, float Y, float Z) { x = X; y = Y; z = Z; }   // [inferred]
 
     // PC 0x0043d200, PAL 0x00262240. Both return the vector they update.
     Vector &operator+=(const Vector &v)

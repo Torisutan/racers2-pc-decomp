@@ -64,8 +64,8 @@ void cSplineLinker::StartMotion(cSpline *spline, cGeneralMobile *mobile, int a, 
     velocity = v;
     m_spline = spline;
     m_mobile = mobile;
-    m_mobile->m_immobile = (m_mobile->IsMobile(0) != 0);
-    m_splineLength = m_spline->m_length;
+    mobile->SetImmobile(1);
+    m_splineLength = m_spline->GetLength();
     m_state = 0;
 }
 
@@ -73,9 +73,9 @@ void cSplineLinker::StartMotion(cSpline *spline, cGeneralMobile *mobile, int a, 
 // and set the stopped bit (0x80) in the flag word.
 void cSplineLinker::StopMotion()
 {
-    if (m_mobile != 0)
-        m_mobile->m_immobile = 0;
-    m_flags = m_flags | 0x80;
+    if (m_mobile)
+        m_mobile->SetImmobile(0);
+    m_flags |= 0x80;
 }
 
 cRegisterSplineLinker gRegisterSplineLinker;   // 0x0067bb20

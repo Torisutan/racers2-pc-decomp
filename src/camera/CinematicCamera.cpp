@@ -13,6 +13,15 @@
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
+// cRegisterCinematicCamera::cRegisterCinematicCamera()  (OG 0x0045b200, 0x1a bytes) -- the 0x1a registration
+// idiom: pushes "cCinematicCamera" and builds the registry object 0x0056f868 (PS2 register_camera).
+inline cRegisterCinematicCamera::cRegisterCinematicCamera()
+    : cClassRegistration((char *)"cCinematicCamera")
+{
+}
+
+cRegisterCinematicCamera register_camera;   // 0x0056f868
+
 // cRegisterCinematicCamera::MakeGameObj(int, void*)  (OG 0x45b220, 0x25 bytes) — allocate a cCinematicCamera (0xa4) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterCinematicCamera::MakeGameObj by unique object size 0xa4.
 void *cRegisterCinematicCamera::MakeGameObj(int version, void *initData)
@@ -33,41 +42,19 @@ int cCinematicCamera::HasTrackSpline()
 const float cCinematicCamera::MAX_DISTANCE_TO_CAMERA = 12000.0f;   // 0x005322e8 (bits 0x463b8000)
 const float cCinematicCamera::MIN_DISTANCE_TO_CAMERA = 40.0f;      // 0x005322ec (bits 0x42200000)
 
-// cCinematicCamera::CanFilmPosition(const Vector&)  (OG 0x0045b4c0, 0xbb bytes, ends 0x0045b57a then five
-// `90`; PS2 0x0027bfa0, 0x128) — can this camera film that world point? Take the offset from the camera
-// position (+0x58/+0x5c/+0x60), reject it if the squared length falls outside [min, max], then flatten the
-// offset to the horizontal plane, normalise it, and require a non-negative dot with the camera forward
-// (+0x64/+0x68/+0x6c).
-//
-// REIMPLEMENTED (behaviourally exact, NO golden) -- best 76.7% skeleton, 59 OG vs 61 ours. Term ORDER is
-// recovered correctly (the OG squares dz, then dx, then dy, and the dot runs z, y, x -- the same ordering
-// already matched in src/ai/AISystem.cpp), but the residue is genuine FPU-STACK SCHEDULING: the OG keeps
-// the y-difference live in st and re-reads it with `fld st(1)` / `fmul st,st(2)`, where VC6 gives us one
-// extra `fld st(1)`. Writing the y-difference as a separate float local that never reaches memory (which is
-// what the OG's register-only treatment suggests) compiles to the IDENTICAL 76.7% -- so this is not a
-// variable-placement problem and no source spelling tried moves it. See the tick 26 entry in
-// docs/ai/phaseb-class-recon-loop.md.
-//
-// The first bound uses FCOM (value stays live for the second test) and the second uses FCOMP (pops), which
-// is exactly two successive `if` tests on one local. Vector::Normalise returns float and the OG discards it
-// with a bare `fstp st0`, so the call is a plain statement here.
+// cCinematicCamera::CanFilmPosition(const Vector&)  (OG 0x0045b4c0, 0xbb bytes; PS2 0x0027bfa0) -- can this
+// camera film that world point? Reject it outside [MIN, MAX] squared distance, then require it to lie in front
+// of the camera on the horizontal plane.
 int cCinematicCamera::CanFilmPosition(const Vector &pos)
 {
-    Vector d = pos;
-    d.x -= m_position.x;
-    float dy = d.y - m_position.y;
-    d.z -= m_position.z;
-
-    float dist2 = d.z * d.z + d.x * d.x + dy * dy;
-    int ok;
-    if (dist2 > MAX_DISTANCE_TO_CAMERA || dist2 < MIN_DISTANCE_TO_CAMERA) {
-        ok = 0;
-    } else {
-        d.y = 0.0f;
-        d.Normalise();
-        ok = d.z * m_direction.z + d.y * m_direction.y + d.x * m_direction.x >= g_zero52f2f0;
-    }
-    return ok;
+    Vector offset = pos;
+    offset -= m_position;
+    float distanceSquared = offset.GetLengthSquared();
+    if (distanceSquared > MAX_DISTANCE_TO_CAMERA || distanceSquared < MIN_DISTANCE_TO_CAMERA)
+        return 0;
+    offset.y = 0.0f;
+    offset.Normalise();
+    return offset.Dot(m_direction) >= 0.0f;
 }
 
 // cCinematicCamera::ShutDownObject()  (OG 0x0045b4a0, 0x1a bytes; PS2 0x0027bf60, vtable slot 7) — run the
@@ -105,29 +92,16 @@ int cCinematicCamera::GetSpline()
 }
 
 // cCinematicCamera::GetTrackPosition(const Vector&)  (OG 0x0045b660, 0x8f bytes) -- project a world point
-// onto the bound track and return where it falls along it, clamped to [0,1]. This is the direct CONSUMER of
-// what SetTrackSpline precomputed below: endpoint A @+0x84..+0x8c, the delta @+0x90..+0x98, and
-// 1/|delta|^2 @+0x9c.
-// LOAD-BEARING CLAMP SHAPE: the OG's two bounds are NOT symmetric -- the low bound is an EARLY RETURN of
-// the constant, while the high bound ASSIGNS and falls through to the shared return. Writing both as
-// assignments, or both as returns, would not pin the OG's branch arms (26c).
+// onto the bound track (start +0x84, delta +0x90, 1/|delta|^2 +0x9c) and return where it falls, clamped to [0,1].
 float cCinematicCamera::GetTrackPosition(const Vector &pos)
 {
-    // THE 12-BYTE FRAME IS A BY-VALUE COPY OF THE PARAMETER, not of the differences. The OG stores
-    // v.x/v.y/v.z into [esp],[esp+4],[esp+8] UNMODIFIED and only then flds each slot and fsubs the
-    // endpoint -- so the local is the vector itself. (The 2026-08-15 experiment named the
-    // DIFFERENCES, which the x87 stack keeps in registers -- that is why it was inert.)
-    // The three differences go into a Vector built in one go: the OG computes all three before the
-    // first multiply (held on the x87 stack), which the constructor form reproduces; scalar locals let
-    // VC6 compute each difference late. Residue: one fld scheduled one slot later.
-    Vector d = pos;
-    Vector e(d.x - m_trackStart.x, d.y - m_trackStart.y, d.z - m_trackStart.z);
-    float t = (e.x * m_trackDelta.x + e.y * m_trackDelta.y + e.z * m_trackDelta.z) * m_trackInvLenSq;
-
-    if (t < g_zero52f2f0)
-        return g_zero52f2f0;
-    if (t > g_one52f2d0)
-        t = g_one52f2d0;
+    Vector offset = pos;
+    offset -= m_trackStart;
+    float t = offset.Dot(m_trackDelta) * m_trackInvLenSq;
+    if (t < 0.0f)
+        return 0.0f;
+    if (t > 1.0f)
+        return 1.0f;
     return t;
 }
 
@@ -178,6 +152,29 @@ inline cRegisterCinematicTarget::cRegisterCinematicTarget()
 
 cRegisterCinematicTarget register_target;  // 0x0056f930 (NAME ATTESTED: PS2 register_target)
 
+// Adds `other` into `v`. [inferred]
+static inline void Add(Vector &v, const Vector &other)
+{
+    v.x += other.x;
+    v.y += other.y;
+    v.z += other.z;
+}
+
+// The three control-word setters both constructors run (stop updating, stop rendering, set bit 1), written as
+// the PS2 twin's cObject inlines are. Name [inferred].
+static inline void SleepForGood(cObject *object)
+{
+    if (object->m_control.sleepUpdate != 1)
+        object->m_control.sleepUpdate = 1;
+    if (object->m_control.sleepRender != 1) {
+        object->m_control.sleepRender = 1;
+        if (object->m_control.sleepRender == 0)
+            object->m_objControl |= 0x2000000;
+    }
+    if (object->m_control.flag1 != 1)
+        object->m_control.flag1 = 1;
+}
+
 // cCinematicCamera::cCinematicCamera(sInitCinematicCamera*)  (OG 0x0045b2b0, 0x104 bytes; PS2 0x0027bc10)
 // Face along the init rotation's z column; look-at = position + that facing; then flatten the facing to the
 // horizontal plane and normalise it. The three control-word setters are cObject inlines, written out as the
@@ -187,32 +184,13 @@ cCinematicCamera::cCinematicCamera(sInitCinematicCamera *init)
 {
     Matrix m;
     m = init->quat;
-    float x = m.m[2];
-    float y = m.m[5];
-    float z = m.m[8];
-    Vector &dir = m_direction;
-    dir.x = x;
-    dir.y = y;
-    dir.z = z;
-    m_position = init->pos;
-    m_lookAt = init->pos;
-    m_lookAt += m_direction;
+    m_direction.Set(m.m[2], m.m[5], m.m[8]);
+    m_lookAt = m_position = init->pos;
+    Add(m_lookAt, m_direction);
     m_direction.y = 0.0f;
     m_direction.Normalise();
 
-    unsigned int f = m_objControl;
-    if ((f & 4) != 4)
-        m_objControl = f | 4;
-    f = m_objControl;
-    if ((f & 8) != 8) {
-        f = f | 8;
-        m_objControl = f;
-        if (!(f & 8))
-            m_objControl = f | 0x2000000;
-    }
-    f = m_objControl;
-    if ((f & 2) != 2)
-        m_objControl = f | 2;
+    SleepForGood(this);
 }
 
 // cCinematicCamera::InitialiseObject()  (OG 0x0045b3d0, 0xce bytes; PS2 0x0027be50, slot 4)
@@ -239,3 +217,19 @@ void cCinematicCamera::InitialiseObject()
     }
     cObject::InitialiseObject();
 }
+
+// cCinematicTarget::cCinematicTarget(sInitCinematicTarget*)  (OG 0x0045b6f0, 0x81 bytes)
+cCinematicTarget::cCinematicTarget(sInitCinematicTarget *init)
+    : cObject(9, init, 0), m_position(init->pos)
+{
+    SleepForGood(this);
+}
+
+// cNULLCinematicCamera::cNULLCinematicCamera()  (OG 0x0045b780, 0xc6 bytes) -- built from a default record.
+cNULLCinematicCamera::cNULLCinematicCamera()
+    : cCinematicCamera(&sInitCinematicCamera())
+{
+}
+
+cNULLCinematicCamera gNULLCamera;                 // 0x0056f888
+cCinematicCamera *gpNULLCamera = &gNULLCamera;    // 0x005435c4

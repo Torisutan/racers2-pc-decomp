@@ -38,6 +38,7 @@ struct cWeaponNemesis : cLegoWeapon {
     // the premise that it was an anonymous data-table callback. It is a plain cWeaponNemesis method --
     // LR2.MAP names it, and it sits between this class's ShutDownObject (0x00487690) and UpdateObject
     // (0x004878b0). Note it HIDES cLegoWeapon::DeactivateWeapon, which the body calls through a base cast.
+    void  UseWeapon();                 // 0x00487730 (PS2 0x002df170)
     void  DeactivateWeapon();          // 0x00487860
     int   GetObjectSize();              // 0x00486c30 (PS2 cWeaponNemesis::GetObjectSize) -- return 0x45a8
     float GetTotalWeaponEffectTime();   // 0x00486c40 (PS2 cWeaponNemesis::GetTotalWeaponEffectTime) sum of 3 static float(s)
@@ -47,7 +48,17 @@ struct cWeaponNemesis : cLegoWeapon {
     // runs the sRenderQuad construction loop over EXACTLY +0x1dc..+0x32dc and +0x331c..+0x457c, and
     // InitialiseObject (PS2 0x002de080) fills them as 7 rows x 16 and 7 rows x 6 (row strides 0x700 /
     // 0x2a0). Dimensions from those loops; names [inferred].
-    char           _unk194[0x1dc - 0x194];
+    // +0x194..+0x1d8: what UseWeapon 0x00487730 sets up. Names [inferred].
+    int            m_i194;                // +0x194  UseWeapon 0
+    Vector         m_origin;              // +0x198  UseWeapon: the racer's position, raised 2.0 in y
+    float          m_f1a4;                // +0x1a4  UseWeapon 0
+    float          m_growRate;            // +0x1a8  UseWeapon 0.4f / m_GrowTime
+    float          m_f1ac;                // +0x1ac  UseWeapon 0
+    float          m_f1b0;                // +0x1b0  UseWeapon 0
+    float          m_f1b4;                // +0x1b4  UseWeapon 0
+    float          m_f1b8;                // +0x1b8  UseWeapon 0
+    float          m_f1bc;                // +0x1bc  UseWeapon 0
+    float          m_angles[7];           // +0x1c0  UseWeapon: one random angle in [0, 2pi) per ring row
     sRenderQuad    m_ringQuads[7][16];    // +0x1dc   material m_textures[0]
     int            m_textures[16];        // +0x32dc  texture bank (ShutDownObject unloads high index first)
     sRenderQuad    m_whispQuads[7][6];    // +0x331c  material m_whispTextures[col]

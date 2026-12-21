@@ -20,6 +20,8 @@ static const sPoint CursorOverlaySize(0.048828125f, 0.0833333358f); // 0x005619c
 // byte-DONE rows of src/overlay/Overlay.cpp, and both declared (sPoint &mn, sPoint &mx) const, which is
 // exactly the two-out-param shape the two hit tests below push.
 #include "Overlay.h"
+#include "SecondaryControls.h"   // cSecondaryControls::IsControllerActive (Begin)
+#include "Secondaries.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
 // cMouseControl::Initialise()  (PS2 0x003338b0, 8 bytes = bare return). No PC address of its own: ICF
@@ -93,6 +95,27 @@ void cMouseControl::GetCursorPosition(sPoint &out) const
     out.y = cur->props.corner[0].y;
     out.x += CursorActivePointOffset.x;
     out.y += CursorActivePointOffset.y;
+}
+
+// cMouseControl::Begin()  (OG 0x00423ec0, 0x103 bytes; PS2 0x003338d0) -- the cursor is live when controller 3
+// (the mouse) is active; create its overlay at the start position from the cursor texture record, shown only
+// while live.
+void cMouseControl::Begin()
+{
+    m_active = gTheGameManager.m_secondaryMgr->m_controls->IsControllerActive(3) != 0;
+    cOverlayTextureManager *texMgr = gTheGameManager.m_overlayTextureMgr;
+
+    sOverlayProps props;
+    props.clip[0] = sPoint(0.0f, 0.0f);
+    props.clip[1] = sPoint(1.0f, 1.0f);
+    props.corner[0] = CursorStartPos;
+    props.corner[1] = CursorStartPos;
+    props.corner[1] += CursorOverlaySize;
+    props.texture = texMgr->m_tex[0x10d];
+    props.layer = 15;
+
+    m_cursor = gOverlayManager.GetOverlay(props);
+    m_cursor->SetVisibility(m_active);
 }
 
 // cMouseControl::End()  (OG 0x00423fd0, 0x1e bytes; PS2 0x00333aa0) -- give the cursor overlay back.

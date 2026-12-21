@@ -160,7 +160,7 @@ struct cCamera : cObject, cMobilePhysics {
     float    m_flySpeed;                       // +0x320  FlyCamera: ramps +0.002/frame while a move button is held, 0 otherwise [name inferred]
     Vector   m_flyAngles;                      // +0x324  FlyCamera: rotation angles fed to RotAnglesToMatrix (x += axis 1, y -= axis 0) [name inferred]
     Vector   m_eyeOffset;                      // +0x330  StoreSubFrameState adds it to the eye position
-    char     _gap33c[0x348 - 0x33c];
+    Vector   m_hostOffset;                     // +0x33c  PointAtObjectFromHost: the eye in the host's axes [inferred]
     int      m_velSuppress;                    // +0x348  frames StoreCamVel skips (a cinematic cut sets 2)
     int      _unk34c;                          // +0x34c
     // [names inferred from use; offsets from Camera.cpp / Secondaries.cpp / CinematicOperator.cpp bodies]

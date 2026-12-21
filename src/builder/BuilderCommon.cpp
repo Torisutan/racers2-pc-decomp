@@ -248,6 +248,53 @@ cScrollingMenu::~cScrollingMenu()
     // m_bank is destroyed implicitly: ~cStaticOverlayManager (0x00479030) is the tail call.
 }
 
+// cScrollingMenu::InitIconOverlays()  (OG 0x00462350, 0x16e bytes; PS2 0x2755f0) -- create the 32 tier-icon
+// overlays: one icon-sized white sprite each, layer 2, hidden, no texture page yet.
+void cScrollingMenu::InitIconOverlays()
+{
+    sOverlayProps props;
+    props.clip[0] = sPoint(0.0f, 0.0f);
+    props.clip[1] = sPoint(1.0f, 1.0f);
+    props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] = sPoint(gBuilderConst_5326a4, gBuilderConst_5326a4 * ASPECT_RATIO);
+    props.colour = cBGRA(0xff, 0xff, 0xff, 0xff);
+    props.flags = 1;
+    props.texture.m_handle = -1;
+    props.texture.m_uv[0] = cTextureUV(0.0f, 1.0f);
+    props.texture.m_uv[1] = cTextureUV(1.0f, 0.0f);
+    props.i44 = 7;
+
+    for (int i = 0; i < 0x20; i++) {
+        cOverlay *ov = gOverlayManager.GetOverlay(props);
+        ov->SetLayer(2);
+        ov->SetVisibility(0);
+        ov->SetTexturePage(-1);
+        m_tierIcons[i] = ov;
+    }
+}
+
+#include "InitGeneralStatic.h"
+#include "LegoBricks.h"   // cGeneralStatic
+
+// cScrollingMenu::InitIconObjects()  (OG 0x004624c0, 0x1ba bytes; PS2 0x00275430) -- when enabled, make the 50
+// icon objects (plain 1x1 bricks, hidden) and remember the brick model they start with.
+void cScrollingMenu::InitIconObjects()
+{
+    if (m_f1e5c != 0) {
+        sInitGeneralStatic init(sInitCObject(0xe),
+                                sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+                                                 0.0f, 0.0f, 0),
+                                sFileName("Game Data\\Objects\\bricks\\square\\1X1 red.MD2"));
+        for (int i = 0; i < 0x32; i++) {
+            m_poolA[i] = new cGeneralStatic(9, &init);
+            m_poolA[i]->InitialiseObject();
+            unsigned int &ctl = m_poolA[i]->m_objControl;
+            ctl |= 0x400000;
+        }
+        m_f1ebc = m_poolA[0]->m_renderObject->m_model;
+    }
+}
+
 // cScrollingMenu::InitIconCarDisplays()  (OG 0x00462680, 0x54 bytes; PS2 0x275780) — when enabled
 // (m_f1e84 != 0), allocate 8 cCarDisplay objects (0xa0 each) into m_poolB, seed each (+4 from the menu-mgr
 // singleton @0x554470 +0x74, +8/+0xc = 0), and Initialise it. Body-confirmed = PS2 InitIconCarDisplays.

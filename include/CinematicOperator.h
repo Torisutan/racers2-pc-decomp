@@ -65,7 +65,8 @@ struct cCinematicOperator {
     Vector   shotPos;          // +0xc0
     Vector   shotDir;          // +0xcc
     float    field_d8;         // +0xd8
-    float    _unkdc[6];        // +0xdc  (PS2 ctor: two (0,0,1) vectors)
+    Vector   m_axisDC;         // +0xdc  ctor (0,0,1) [inferred name]
+    Vector   m_axisE8;         // +0xe8  ctor (0,0,1) [inferred name]
     float    pathScaled;       // +0xf4
     float    pathPos;          // +0xf8  track position (GetTrackPosition)
     float    pathLen;          // +0xfc  spline length (GetLength)

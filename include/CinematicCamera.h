@@ -22,6 +22,10 @@ struct sInitCinematicCamera : sInitCObject {     // 0x54
     Vector     pos;     // +0x34 -> cCinematicCamera::m_position
     Quaternion quat;    // +0x40 -> Matrix::operator=(const Quaternion&) for the facing
     int        a0;      // +0x50 -> cCinematicCamera::m_a0 (1 = do not register with cCinematicDirector)
+
+    // The null camera's record (built on the stack by cNULLCinematicCamera's ctor 0x0045b780).
+    sInitCinematicCamera()
+        : sInitCObject(0), pos(0.0f, 0.0f, 0.0f), quat(Vector(0.0f, 0.0f, 0.0f), 1.0f), a0(1) {}
 };
 struct sInitCinematicTarget : sInitCObject {     // >= 0x40 (only +0x34 is read; total size unattested)
     Vector pos;         // +0x34 -> cCinematicTarget::m_position
@@ -31,7 +35,7 @@ struct sInitCinematicTarget : sInitCObject {     // >= 0x40 (only +0x34 is read;
 // virtuals of its own (vtable 0x00532368 = PS2 0x0039bd20 holds cObject's slots only).
 struct cCinematicTarget : cObject {              // 0x64
     Vector m_position;  // +0x58 [inferred name]
-    cCinematicTarget(sInitCinematicTarget *init);   // 0x0045b6f0 (.cpp ctor; PS2 inlined it, PC did not) [declared-only]
+    cCinematicTarget(sInitCinematicTarget *init);   // 0x0045b6f0 (.cpp ctor; PS2 inlined it, PC did not)
 };
 
 // cObject-derived (02.12.2026): the ctor 0x45b2b0 calls cObject::cObject(eObjType(9), init, 0) and stores
@@ -82,7 +86,10 @@ struct cCinematicCamera : cObject {
     void ShutDownObject();          // 0x0045b4a0 (slot 7) base teardown + free the owned block @+0x7c
 };
 typedef char _chk_cCinematicCamera_size[(sizeof(cCinematicCamera) == 0xa4) ? 1 : -1];   // MakeGameObj new(0xa4)
-struct cRegisterCinematicCamera {
+#include "ClassRegistration.h"
+
+struct cRegisterCinematicCamera : cClassRegistration {
+    cRegisterCinematicCamera();      // 0x0045b200  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x45b220  new(0xa4) + cCinematicCamera ctor
 };
 
@@ -97,6 +104,13 @@ struct cRegisterCinematicCamera {
 // Only the ctor is declared: MakeGameObj 0x0045b280 is not rowed at all, so declaring it would
 // overstate what exists.
 #include "ClassRegistration.h"
+
+// The camera used while no placed one is: it can film nothing and has no track (vtable 0x005323b8).
+struct cNULLCinematicCamera : cCinematicCamera {
+    cNULLCinematicCamera();          // 0x0045b780
+    virtual int CanFilmPosition(const Vector &pos) { return 0; }
+    virtual int HasTrackSpline() { return 0; }
+};
 
 // Points at this compiland's null camera object (0x0056f888, a cNULLCinematicCamera); path shots and
 // cCinematicOperator::m_pNULLCam take it as their default camera. NAME ATTESTED: PS2 gpNULLCamera.

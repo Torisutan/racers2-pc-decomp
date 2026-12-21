@@ -12,6 +12,11 @@ struct sInitGeneralStatic : sInitCObject {
     // A MEMBER, not a second base: the PS2 ctor 0x302f10 reads init+0x34.. with no null-guarded conversion.
     sInitAtomPhysics atomPhysics;       // +0x34 [inferred name]
     sFileName modelFile;                // +0x5c  passed to CreateRenderObject
+
+    // [inferred] The sInitGeneralMobile pattern: three copied parts. cScrollingMenu::InitIconObjects 0x004624c0
+    // builds the three temporaries and copies them in (13, 10 and 32 dwords).
+    sInitGeneralStatic(const sInitCObject &object, const sInitAtomPhysics &atom, sFileName model)
+        : sInitCObject(object), atomPhysics(atom), modelFile(model) {}
 };
 typedef char _chk_sInitGeneralStatic_size[(sizeof(sInitGeneralStatic) == 0xdc) ? 1 : -1];
 

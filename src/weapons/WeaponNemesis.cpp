@@ -56,6 +56,49 @@ cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon *init) : cLegoWeapon(init)
     m_kind = 1;
 }
 
+#include "LegoRacer.h"     // cLegoRacer::GetPosition
+#include "Random.h"        // cRandomWrapper + cRandqfloat::GetScaledRand (header inline)
+#include "PoolConstants.h" // g_zero52f2f0
+
+// cWeaponNemesis::UseWeapon()  (OG 0x00487730, 0x12d; PS2 0x002df170) -- launch the tornado: show the weapon,
+// wake its collision, start it 2.0 above the racer and give each ring row a random starting angle.
+void cWeaponNemesis::UseWeapon()
+{
+    state = 5;
+    unsigned int *pf = &m_objControl;
+    unsigned int f = *pf;
+    if ((f & 8) != 0) {
+        f &= ~8;
+        *pf = f;
+        if ((f & 8) == 0)
+            *pf = f | 0x2000000;
+    }
+    f = *pf;
+    if ((f & 2) != 0) {
+        f &= ~2;
+        *pf = f;
+    }
+    f188 = 1;
+    m_i194 = 0;
+    m_origin = *m_target->GetPosition();
+    m_f1a4 = 0;
+    m_f1b4 = 0;
+    m_f1b8 = 0;
+    m_origin.y += 2.0f;
+    m_f1bc = 0;
+    m_f1ac = 0;
+    m_f1b0 = 0;
+    m_growRate = 0.4f / m_GrowTime;
+    for (int i = 6; i >= 0; i--) {
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        float range = PI + PI;
+        m_angles[i] = random->m_randomEnabled == 0 ? g_zero52f2f0 : random->a0.GetScaledRand(range);
+    }
+    _unk4594 = 1;
+    m_sounds[0]->StartSound();
+    m_sounds[1]->StartSound();
+}
+
 // cWeaponNemesis::DeactivateWeapon()  (OG 0x00487860, 0x47 bytes; PS2 0x002df360, 0xc8) -- raise the two
 // hide/sleep flag bits on the weapon's flags word @+8, run the cLegoWeapon base deactivation, then stop the
 // sub-object at +0x459c through its vtable slot 14.

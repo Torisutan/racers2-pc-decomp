@@ -274,6 +274,27 @@ void vizSetToDefault(int restoreCamera)
     }
 }
 
+// vizCameraInCylinder(const Vector&, const Vector&, float, float)  (OG 0x004e8c00, 0x153 bytes; PS2 0x002120a0)
+// -- bring the camera into the space of the unit cylinder (y 0..1, radius 1) and test it there. The
+// direction becomes a quaternion with w 1.0f, is normalised and turned into the cylinder's orientation.
+int vizCameraInCylinder(const Vector &from, const Vector &dir, float radius, float length)
+{
+    if (radius < 0.0001f || length < 0.0001f)
+        return 0;
+    Vector pos = from;
+    Quaternion rot(dir, 1.0f);
+    rot.Normalise();
+    Matrix ori;
+    ori = rot;
+    vizPhysics.Transform(pos, ori);
+    Vector camera = vizCameraPos;
+    vzPhysics cylinder(pos, ori, Vector(radius, length, radius));
+    cylinder.InverseTransform(camera);
+    if (camera.y >= 0.0f && camera.y <= 1.0f && camera.x * camera.x + camera.z * camera.z <= 1.0f)
+        return 1;
+    return 0;
+}
+
 // vizCameraInSphere(const Vector&, float)  (OG 0x004e8d60, 0x119 bytes) -- bring the camera into the space of
 // the unit sphere and test it there.
 int vizCameraInSphere(const Vector &centre, float radius)

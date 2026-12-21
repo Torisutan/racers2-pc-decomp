@@ -81,6 +81,7 @@ struct cLegoBrickObject : cGeneralStatic {
     void SelectBrick();              // 0x00403da0 (PS2 0x002c1720) -- set flag bit 0x20 @+0xb4
     void EndFadingWireframeEffect(); // 0x00403f90 (PS2 0x002c19a0) -- clear flag bit 0x100 @+0xb4
     void InitialiseObject();         // 0x004039c0 (PS2 0x002c10a0) -- reset state + fetch model + Deactivate
+    int  UpdateObject(float dt);     // 0x00403a50 (vtable slot 6) -- hide/show + the wireframe-fade tick
     void Render();                   // 0x00403bf0 (vtable 0x0052f368 slot 12) -- the wireframe-fade pass
     void ShutDownObject();           // 0x00403a30 (PS2 0x002c1100) -- restore model slot + chain base ShutDown
     void *GetModelPointer();         // 0x004037e0 (Brick Modifier.cpp; declared only) -- *(*(this+0x48)+8)
