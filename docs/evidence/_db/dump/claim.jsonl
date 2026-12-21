@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:GenMobile.h", "lead-sib", "inline ~cGeneralMobileFadable (MAP multidef)", "2026-12-21T16:36:11", "2026-12-21T19:06:11"]
+["hdr:LegoWheel.h", "lead-sib", "inline dtor (MAP multidef)", "2026-12-21T16:35:12", "2026-12-21T19:05:12"]
+["src/car/LegoWheel.cpp", "lead-sib", "P3 cLegoWheel ctor/dtor", "2026-12-21T16:34:28", "2026-12-21T19:04:28"]
+["src/genmobile/GenMobile.cpp", "lead-sib", "inline dtor", "2026-12-21T16:36:15", "2026-12-21T19:06:15"]

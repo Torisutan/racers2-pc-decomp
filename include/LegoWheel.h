@@ -43,7 +43,9 @@ struct cLegoWheel : cWheel {
     // SECONDARY (cMobilePhysics) vtable 0x00531a38 (+0x34 = 0x0044c040, read 30.11.2026): an OVERRIDE of
     // the cMobilePhysics virtual, so `this` is the +0x58 subobject (the body never reads it).
     int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x0044c040
-    virtual ~cLegoWheel();                 // ??_E `@88@` thunk 0x0044ca30 -> ??_G 0x0044b360
+    // Header inline: LR2.MAP lists __dt__10cLegoWheelFv as multidef (copy in Lego Car.cpp); the OG ??_G 0x0044b360
+    // inlines it together with the inline base dtors (cWheel, cPassiveForceObject, cGeneralMobileFadable).
+    virtual ~cLegoWheel() {}               // ??_E `@88@` thunk 0x0044ca30 -> ??_G 0x0044b360
     cLegoWheel(struct sInitWheel &init);   // 0x0044b2f0 -- defined in the .cpp to emit the vtable
     int GetObjectSize();   // 0x0044b350 (PS2 cLegoWheel::GetObjectSize) -- return 0x2c8
     void InitialiseObject();   // 0x0044bdc0  base cWheel::InitialiseObject + zero @+0x2ac

@@ -88,28 +88,16 @@ void cLegoWheel::InitialiseObject()
 }
 
 // cLegoWheel::cLegoWheel(sInitWheel&)  (OG 0x0044b2f0, ret 4) -- base-construct the cWheel subobject
-// (call 0x004cc820), seed the 0x2b0 sub-object with four float params, clear +0x2ac, then install the three
-// vtables (primary 0x00531a88 @+0, secondary 0x00531a38 @+0x58, third 0x00531a34 @+0x18c).
-//
-// **DOCUMENTED FLOOR, no golden.** Two reasons it cannot byte-match yet: (1) the +0x18c cPassiveForceObject
-// base is not modelled (see Wheel.h), so its vptr store is absent; (2) cWheel's own ctor uses the known
-// eObjType-by-value construct-in-arg-slot form. It is defined ONLY because defining it is what makes MSVC
-// emit cLegoWheel's vtable, which is what emits the byte-matched `@88@` thunks 0x0044ca10 / 0x0044ca20.
+// (call 0x004cc820), seed the cLegoTyreMarks member with four float params, clear +0x2ac; MSVC installs the
+// three vtables (primary 0x00531a88 @+0, secondary 0x00531a38 @+0x58, cPassiveForceObject 0x00531a34 @+0x18c).
+// Defining it here is also what emits cLegoWheel's vtable and its `@88@`/`@396@` thunks.
 cLegoWheel::cLegoWheel(sInitWheel &init)
     : cWheel(init), m_i2ac(0), m_tyreMarks(0.3f, 0.8f, 8.0f, 15.0f)
 {
 }
 
-// cLegoWheel::~cLegoWheel()  -- EMPTY ON PURPOSE, and it models no OG body.
-// Its only job is to make MSVC emit the destructor triple so the `@88@` adjustor thunk
-// ??_EcLegoWheel@@WFI@AEPAXI@Z (OG 0x0044ca30, attested by LR2.MAP as @88@__dt__10cLegoWheelFv)
-// exists to be matched. The ??1/??_G it drags along are FLOORS -- see LegoWheel.h for why.
-// Do NOT delete this definition: without it the vtable and the thunk are never emitted.
-#pragma auto_inline(off)
-cLegoWheel::~cLegoWheel()
-{
-}
-#pragma auto_inline(on)
+// ~cLegoWheel() is a header inline (LegoWheel.h; LR2.MAP __dt__10cLegoWheelFv is multidef): its ??_G
+// 0x0044b360 inlines it with the inline base dtors.
 
 // t1298 DEPARTURE NOTE [renamed-from]: cObjectControl::cObjectControl(...) (0x00404150) USED TO BE
 // DEFINED HERE and now lives in src/brick/LegoBrickUtils.cpp. It never belonged to this TU: the
