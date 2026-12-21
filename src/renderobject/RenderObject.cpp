@@ -137,7 +137,7 @@ void cRenderObject::Render()
         } else {
             gpRenderer->SetupLights(&m_position, model->GetRadius(), model->m_solidShadow, m_activeLights);
         }
-        if ((m_flags & 2) == 2 && m_shadowSignificance > g_pt02666667_535470)
+        if (m_flagBits.shadowable == 1 && m_shadowSignificance > 0.026666667f)
             m_model->RenderShadowVolume(*this);
         m_model->Render(*this);
     }

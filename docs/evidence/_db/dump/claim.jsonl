@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/minifigs/Minifigs.cpp", "lead-sib", "P3 ModeInitBuilder", "2026-12-21T15:01:27", "2026-12-21T17:31:27"]
+["src/renderobject/RenderObject.cpp", "lead-sib", "P3 Render 0x4a9bd0", "2026-12-21T15:00:06", "2026-12-21T17:30:06"]
+["src/skeleton/WalkerSkeleton.cpp", "lead-sib", "P3 WalkerSkeleton", "2026-12-21T15:02:34", "2026-12-21T17:32:34"]
