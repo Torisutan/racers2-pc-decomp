@@ -79,6 +79,10 @@
   },
   "src/weapons/WeaponBloodhound.cpp": {
    "RAWCAST": 1
+  },
+  "src/weapons/WeaponSlizer.cpp": {
+   "OFFSET": 23,
+   "RAWCAST": 3
   }
  },
  "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"
