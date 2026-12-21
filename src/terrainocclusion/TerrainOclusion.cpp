@@ -468,6 +468,49 @@ void cOcclusionDeterminer::SetupVisibleGridList(const Vector &viewer)
 }
 
 #include "FloatToInt.h"   // FloatToInt -- the approved round-to-nearest helper (the OG's fld/fistp pair)
+#include "Camera.h"       // cCamera -- m_eyePos / m_eyeQuat / m_cameraPlanes (CreateViewingFrustumInformation)
+
+// cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera&)  (OG 0x004d46a0, 0x236; PS2 0x0030e3f0) --
+// bring the camera's five view planes into the determiner's frame (rotate normals and points by the camera
+// orientation times the inverse placement, then offset the points by the eye, itself moved into the frame), then
+// classify every cell of the coarsest level against them, recursing one level down into the straddling ones (8).
+// Statement order is the PS2 twin's; the cell cursor is the header-inline GetGridInfo(level, 0, 0).
+int cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera &cam)
+{
+    int level = count - 1;
+    int width = m_width >> level;
+    int depth = m_depth >> level;
+    cOcclusionGridInfo *info = GetGridInfo(level, 0, 0);
+    int nextLevel = level - 1;
+    Vector eye = cam.m_eyePos;
+    Matrix view;
+    view = cam.m_eyeQuat;
+    eye -= m_position;
+    eye *= m_rotation;
+    Matrix toFrame;
+    toFrame.GetMatMul(view, m_rotation);
+    m_frustum.m_numPlanes = 5;
+    m_frustum.m_normalEnd = &m_frustum.m_normal[m_frustum.m_numPlanes];
+    for (int i = 0; i < m_frustum.m_numPlanes; i++) {
+        Vector normal = cam.m_cameraPlanes.m_normal[i];
+        Vector point = cam.m_cameraPlanes.m_point[i];
+        normal *= toFrame;
+        point *= toFrame;
+        point += eye;
+        m_frustum.m_normal[i] = normal;
+        m_frustum.m_point[i] = point;
+    }
+    for (int z = 0; z < depth; z++) {
+        for (int x = 0; x < width; x++) {
+            int result = CompareGridToFrustum(info);
+            if (result == 8 && nextLevel >= 0)
+                CreateViewingFrustumInformation(nextLevel, x, z);
+            info->m_state = result;
+            info++;
+        }
+    }
+    return 1;
+}
 
 // cOcclusionDeterminer::GetOcclusionLink(const Vector&,float,cOcclusionLink&)  (OG 0x004d40a0, 0x233; PS2
 // 0x0030dc60) -- find the smallest grid cell that holds a sphere, so an object can look its visibility up.

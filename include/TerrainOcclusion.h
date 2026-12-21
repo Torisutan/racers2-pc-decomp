@@ -9,6 +9,7 @@
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys / FreeMemory (0x4a3ed0 / 0x4a4150)
 
 #include "Maths.h"   // Vector / Quaternion (the determiner's world placement)
+#include "CullingPlanes.h"   // cCullingPlanes -- m_frustum @+0x108
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // [inferred] cObject::IsVisible indexes eight-byte records, then packed two-bit
@@ -104,7 +105,10 @@ struct cOcclusionDeterminer {
     int    m_numGridCells;             // +0xfc
     sOcclusionLevelInfo **m_visibleGrids; // +0x100
     int    m_numVisibleGrids;          // +0x104
-    char   pad108[0x1a0 - 0x108];
+    // +0x108: the viewer's frustum in the terrain's frame, a cCullingPlanes (normals +0x108, points +0x150, end
+    // cursor +0x198, count +0x19c = 5), built by CreateViewingFrustumInformation(cCamera&) 0x004d46a0 and tested
+    // by CompareGridToFrustum 0x004d4520. Name [inferred].
+    cCullingPlanes m_frustum;          // +0x108
     void  *rg1a0;                      // +0x1a0 render group (Teardown + delete)
     char   pad1a4[0x1ac - 0x1a4];
     struct cSourceVertexBuffer *m_gridVertices;    // +0x1ac  one terrain grid's vertices (GetPolygons) [inferred]
@@ -124,6 +128,7 @@ struct cOcclusionDeterminer {
     // outside / straddling), which CreateViewingFrustumInformation stores at grid+0x1c and recurses on 8.
     int  CompareGridToFrustum(cOcclusionGridInfo *grid);                 // 0x004d4520
     int  GetOcclusionLink(const Vector &pos, float radius, cOcclusionLink &link);   // 0x004d40a0 (PS2 0x0030dc60)
+    int  CreateViewingFrustumInformation(struct cCamera &cam);           // 0x004d46a0 (PS2 0x0030e3f0)
     void CreateViewingFrustumInformation(int level, int x, int z);       // 0x004d48e0 (PS2 ...Fiii; names [inferred])
     // LR2.MAP GetGridCluster__20cOcclusionDeterminerFii (stripped on PS2: inlined into ExitGridCheck and
     // SetupVisibleGridList). Scans the +0xf8 records (count +0xfc) for (x, z), returns the record's +0xc or 0.

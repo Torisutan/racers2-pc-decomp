@@ -151,7 +151,10 @@ struct cCamera : cObject, cMobilePhysics {
     int      m_affectsWorld;                   // +0x1cc  Use retargets the occlusion determiner when set
     float    m_proj1d0;                        // +0x1d0  SetProjectionMatrix float args 2/3 (PS2 signature: 5 floats + int)
     float    m_proj1d4;                        // +0x1d4
-    char     _gap1d8[0x270 - 0x1d8];
+    // +0x1d8: a second cCullingPlanes (0x98 B, ends exactly at +0x270): the planes in CAMERA space. PS2/PC
+    // cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera&) reads its normals @+0x1d8 and points @+0x220,
+    // rotates both into the occluder's frame and offsets the points by the eye. Name [inferred].
+    cCullingPlanes m_cameraPlanes;             // +0x1d8
     cCullingPlanes m_cullingPlanes;            // +0x270, PAL/PC cModel::RenderShadowVolume
     Vector   m_forward;                        // +0x308  view forward axis = rotation-matrix column 2 (StoreSubFrameState; GetZOrder)
     int      m_projMode;                       // +0x314  Use: SetProjection mode; nonzero picks m_fov, 1 = 90-degree distance scale

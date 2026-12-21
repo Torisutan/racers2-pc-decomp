@@ -36,11 +36,18 @@ extern int vtSlizerSub58;   // 0x00533be4 (cObject sub-vtable @+0x58)
 
 struct cWeaponSensor;
 struct cParticle;
-// One trail-poly record (stride 0x38; 0x40 of them @+0x2a4). InitTrailPolys clears +0x34, Render draws the
-// records whose +0x34 is > 0 (fade/alpha). Rest unmodelled. [names inferred]
+// One trail-poly record (stride 0x38; 0x40 of them @+0x2a4). Layout from PS2 UpdateTrail 0x2fcd00 / PC 0x0048ca50:
+// each frame the current slot takes the slizer's position and a side direction (up x velocity, normalised,
+// x1.8); every live slot then fades its alpha by dt and widens by dt*0.35, and its two edges are rebuilt as
+// pos -/+ dir*width. Render 0x0048c340 draws edgeA/edgeB of a slot and its predecessor as one quad.
+// InitTrailPolys clears m_alpha. Field names [inferred].
 struct sSlizerTrailPoly {
-    char  _unk00[0x34];
-    float m_alpha;                 // +0x34
+    Vector m_pos;                  // +0x00 the slizer's position when the slot was laid
+    Vector m_edgeA;                // +0x0c m_pos - m_dir * m_width
+    Vector m_edgeB;                // +0x18 m_pos + m_dir * m_width
+    Vector m_dir;                  // +0x24 side direction, 1.8 long
+    float  m_width;                // +0x30 1.0 when laid, grows by dt*0.35
+    float  m_alpha;                // +0x34 1.0 when laid, falls by dt; 0 = slot dead
 };
 // The slizer's descriptor; LR2.MAP __ct__13cWeaponSlizerFP17sInitWeaponSlizer. Size 0xf0, so no field of its own.
 // [inferred] constructor: the start-up row 0x0048b540 copies a finished sInitLegoWeapon once more.
@@ -84,6 +91,7 @@ struct cWeaponSlizer : cLegoWeapon {
     // 0x0048c880 (PS2 CollisionCallBack__13cWeaponSlizerFP14cCollisionInfoR16cPhysicsCollInfo). OVERRIDE of
     // cMobilePhysics slot 15 -- was a TU-local `cSlizerCollisionIface` view until 30.11.2026.
     void CollisionCallBack(struct cCollisionInfo *info, struct cPhysicsCollInfo &coll);   // 0x0048c880
+    void UpdateTrail(float dt); // 0x0048ca50 (PS2 0x2fcd00) -- lay the next trail slot, age particles and slots
     void InitTrailPolys();      // 0x0048c9f0 -- zero the 0x40 trail-poly slots (@+0x2d8, stride 0x38) + @+0x2ca4
     void FreeTrailParticles();  // 0x0048ca20 -- hand the 0x30 trail particles (@+0x1e0) back to gParticleManager
     void FreeSounds();          // 0x0048d3e0 -- ask the sound system to free every sound owned by this weapon

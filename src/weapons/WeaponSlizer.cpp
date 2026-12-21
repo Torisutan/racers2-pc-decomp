@@ -75,6 +75,78 @@ void cWeaponSlizer::FreeTrailParticles()
     } while (i != 0);
 }
 
+// cWeaponSlizer::UpdateTrail(float)  (OG 0x0048ca50, 0x3f4; PS2 0x2fcd00) -- advance to the next trail slot and
+// particle, launch that particle forward from just below the slizer, lay the slot at the slizer's position
+// with a side direction (up x velocity), then age every particle (fade, tint, grow, drift) and every slot
+// (fade; while alive widen and rebuild its two edges). Statement order is the PS2 twin's.
+void cWeaponSlizer::UpdateTrail(float dt)
+{
+    m_curTrailPoly = (m_curTrailPoly + 1) % 0x40;
+    sSlizerTrailPoly *poly = &m_trailPolys[m_curTrailPoly];
+    cParticle *particle = m_trailParticles[++m_i2a0 % 0x30];
+    Matrix rot;
+    rot = quat;
+    if (particle) {
+        Vector forward(rot.m[2], rot.m[5], rot.m[8]);
+        Vector start = pos;
+        start.y -= 0.5f;
+        start += forward;
+        particle->m_pos = start;
+        forward.y += 0.81525f;
+        particle->m_vel = forward;
+        particle->m_visible = 1;
+        particle->m_f4c = 0.0125f;
+        particle->m_fade = 1.0f;
+    }
+    Vector side(rot.m[4] * m_vel.z - rot.m[7] * m_vel.y,
+                rot.m[7] * m_vel.x - rot.m[1] * m_vel.z,
+                rot.m[1] * m_vel.y - rot.m[4] * m_vel.x);
+    side.Normalise();
+    side *= 1.8f;
+    poly->m_pos = pos;
+    poly->m_dir = side;
+    poly->m_width = 1.0f;
+    poly->m_alpha = 1.0f;
+
+    cParticle **pp = m_trailParticles;
+    for (int i = 0; i < 0x30; i++, pp++) {
+        cParticle *p = *pp;
+        if (p) {
+            p->m_fade -= dt * 1.5f;
+            if (p->m_fade < 0.0f)
+                p->m_fade = 0.0f;
+            cBGRA colour = SLIZER_PARTICLE_COLOUR;
+            colour *= p->m_fade;
+            p->m_tint = colour;
+            p->m_f4c += dt * 0.8f;
+            p->m_f38 = p->m_f4c;
+            p->m_f3c = p->m_f4c;
+            Vector step = p->m_vel;
+            step *= dt * 4.0f;
+            p->m_pos += step;
+            p->m_f40 = FloatToInt(m_aimOffset.y * 0.2f * (256.0f / TWO_PI)) & 0xff;
+        }
+    }
+
+    sSlizerTrailPoly *slot = m_trailPolys;
+    for (int j = 0; j < 0x40; j++, slot++) {
+        slot->m_alpha -= dt * 1.0f;
+        if (slot->m_alpha < 0.0f) {
+            slot->m_alpha = 0.0f;
+        } else {
+            slot->m_width -= dt * -0.35f;
+            if (slot->m_width < 0.0f)
+                slot->m_width = 0.0f;
+            Vector offset = slot->m_dir;
+            offset *= slot->m_width;
+            slot->m_edgeA = slot->m_pos;
+            slot->m_edgeA -= offset;
+            slot->m_edgeB = slot->m_pos;
+            slot->m_edgeB += offset;
+        }
+    }
+}
+
 // The four sounds LoadSounds registers (LR2.MAP names).
 static sInitSoundEffect FlyInit("SL_FLY", "game data\\sounds\\weapons\\loops\\slfly.vag", "noname", 1);   // 0x00576228
 static sInitSoundEffect BounceInit("SL_BOUNCE", "game data\\sounds\\weapons\\slbounce.vag", "noname", 1);   // 0x00576370
