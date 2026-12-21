@@ -342,6 +342,7 @@ def sync(con):
         print(f'sync: DB -> status.json ({n_sib} legacy siblings)')
     else:
         print('sync: up to date')
+    derive_spans(con)   # spans follow the current sibling set (cheap; no db_dirty change)
     try:  # docs/ai/STATE.md is generated from the DB; keep it fresh on every sync
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import state_doc
@@ -394,6 +395,13 @@ def derive_pc(con):
     con.execute("DELETE FROM pc_func WHERE extent_src='ledger'")
     con.execute("INSERT OR IGNORE INTO pc_func(addr,size,name,extent_src,is_thunk) "
                 "SELECT pc, size, ps2_name, 'ledger', 0 FROM fn WHERE pc IS NOT NULL")
+    return derive_spans(con)
+
+
+def derive_spans(con):
+    """Compiland PC span (bound_src 'rows*') from the CURRENT legacy/confirmed siblings. 21.12.2026: also run on
+    every sync -- before, only `import-ghidra pc` refreshed it, so newly confirmed pairs never widened a span and
+    sibling cards kept refusing in-file pairs as 'pc outside the compiland span'."""
     # densest cluster of sibling PCs (gap < 0x2000): header-inline outliers (Vector::Vector, accessors
     # emitted in another .obj on PC) would otherwise blow the span up to the whole image.
     GAP = 0x2000

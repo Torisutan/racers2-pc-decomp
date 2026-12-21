@@ -20,7 +20,7 @@ WRITE (agents)
   claim <target> --agent A [--ttl MIN] [--purpose P]   target = 0xADDR | cpp:<Name.cpp> | hdr:<H.h> | build
                                  (all but build/status are SHARED across collaborators: tools/coord.py)
   release <target> --agent A
-  ledger-set <addr> [--state S --src P --backend B --flags F --golden G --ps2-name N --match TEXT]  (DONE needs BYTE-OK)
+  ledger-set <addr> [--state S --src P --backend B --flags F --golden G --ps2-name N --owner O --match TEXT]  (DONE needs BYTE-OK)
   row-split <addr> --at A --name N --evidence E   split a row whose span swallows a separate function (retail-checked)
   cpp-status <Name.cpp> open|complete|platform|vendored|inlined --note "..."
   sib-add --pc 0x.. [--ps2 0x..] --method M --evidence "..." --agent A   (enters as 'candidate')
@@ -369,7 +369,7 @@ def cmd_sib_verify(a):
     print(f'#{a.id} -> {a.verdict}')
 
 
-LEDGER_HOT = ('state', 'src', 'backend', 'flags', 'golden', 'ps2_name')
+LEDGER_HOT = ('state', 'src', 'backend', 'flags', 'golden', 'ps2_name', 'owner')
 # Every fn COLUMN (lr2db.HOT): a --field write would land in fn_field, which the status.json export prefers
 # over the column, so the DB column and the exported row would disagree. Columns only via dedicated options.
 FN_COLUMNS = ('state', 'ps2_name', 'owner', 'src', 'backend', 'flags', 'golden')
@@ -519,6 +519,8 @@ def main():
     for o in ('--state', '--src', '--backend', '--flags', '--golden', '--match'):
         p.add_argument(o)
     p.add_argument('--ps2-name', dest='ps2_name', help='the row\'s name/description field (fn.ps2_name column)')
+    p.add_argument('--owner', help='compiland owner (fn.owner): "X.cpp" or "<description> (X.cpp)"; sync maps it to the '
+                                   'legacy sibling owner, which sets the compiland PC span')
     p.add_argument('--clear-ps2', action='store_true', help='drop a REFUTED PS2 twin (ps2_addr -> "", legacy sibling refuted); journal the evidence')
     p.add_argument('--field', action='append', help='other row field, e.g. --field obj_label=?GetPmin@scTerrain@@QBEPAUVector@@XZ')
     p.set_defaults(f=cmd_ledger_set)
