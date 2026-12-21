@@ -342,16 +342,12 @@ int cRaceManager::UpdateObject(float dt)
 // PAL 0x002b2ed0. PC folds this with the identical cBattleManager helper.
 int cRaceManager::CheckHumanRacersForButtonPress(int button)
 {
-    int i = 0;
-    if (gpRaceData->m_numRacers > 0) {
-        do {
-            if (gpRaceData->m_players[i].m_control == 1) {
-                const cControlData *ctrl = gpRaceData->m_racers[i]->GetControlData(1);
-                if (button & ((ctrl->m_buttons[0] << 8) | ctrl->m_buttons[1]))
-                    return 1;
-            }
-            i++;
-        } while (i < gpRaceData->m_numRacers);
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        if (gpRaceData->m_players[i].m_control == 1) {
+            const cControlData *ctrl = gpRaceData->m_racers[i]->GetControlData(1);
+            if (button & ((ctrl->m_buttons[0] << 8) | ctrl->m_buttons[1]))
+                return 1;
+        }
     }
     return gTheGameManager.m_secondaryMgr->GetButtonPressed(1);
 }

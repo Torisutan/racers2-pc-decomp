@@ -93,20 +93,18 @@ extern "C" int npc_sprintf(void *dst, const char *fmt, ...);   // FUN_00519f9f (
 // the stack args); jump-table switch over categories 0..4 with a default. Byte-match target.
 void *__stdcall cNPCTextManager::GetNPCList(int type, int &count)
 {
-    // FUNCTIONAL FLOOR (behaviorally exact): OG holds `type` in eax and `&count` in ecx; our
-    // toolchain inverts the pair (type->ecx, &count->eax) — a register-role transposition invariant
-    // across all 5 backends and source shapes (default in/out of switch, local-for-type, drop
-    // count=0). Control-flow is 100%; residual is purely the eax<->ecx coloring + one case store
-    // schedule. No golden (sub-100%).
+    // PS2 twin shape: a result local filled per case, one return at the end.
+    void *list;
     count = 0;
     switch (type) {
-    case 0: count = gNPCCount0; return gNPCList0;
-    case 1: count = gNPCCount1; return gNPCList1;
-    case 2: count = gNPCCount2; return gNPCList2;
-    case 3: count = gNPCCount3; return gNPCList3;
-    case 4: count = gNPCCount4; return gNPCList4;
-    default: count = gNPCCountDef; return gNPCListDef;
+    case 0: list = gNPCList0; count = gNPCCount0; break;
+    case 1: list = gNPCList1; count = gNPCCount1; break;
+    case 2: list = gNPCList2; count = gNPCCount2; break;
+    case 3: list = gNPCList3; count = gNPCCount3; break;
+    case 4: list = gNPCList4; count = gNPCCount4; break;
+    default: list = gNPCListDef; count = gNPCCountDef; break;
     }
+    return list;
 }
 
 // cNPCTextManager::GetJibberMask(int type)  (OG FUN_00460130, 0x00460130, 0x53 bytes)

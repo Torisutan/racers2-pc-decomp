@@ -90,24 +90,15 @@ int cBattleManager::GetFightPosition(cLegoRacer *racer)
 // `button` mask; else fall through to the secondary manager's all-controllers poll. The per-racer control mask
 // is a BIG-ENDIAN u16 read from GetControlData(1) (ctrl[0]<<8 | ctrl[1]). The session base + count are RELOADED
 // from gpRaceData on every iteration (aliased across GetControlData). Dead `this`.
-// FUNCTIONAL FLOOR (base reg-norm 78.2%, CF 70.6%; pack lifts reg-norm to 88.1%, CF ~71%) -- behaviorally
-// exact. Same SESSION-SCAN REGISTER-ALLOCATION floor as siblings GetOpponent (72%) / GetFightPosition (46%):
-// the OG uses the record-offset regs (poff/roff) as the address BASE and the reloaded session pointer as the
-// index (`[ebx+eax]`), while VC6 makes the pointer the base (`[eax+ebx]`), and the OG inlines the fallback
-// GetButtonPressed call+ret where VC6 tail-merges it. Not source-steerable.
+// Counted loop as in the PS2 twin (a hand-lowered do-while was the old session-scan "register floor").
 int cBattleManager::CheckHumanRacersForButtonPress(int button)
 {
-    int i = 0;
-    if (gpRaceData->m_numRacers > 0) {
-        do {
-            if (gpRaceData->m_players[i].m_control == 1) {
-                unsigned char *ctrl = (unsigned char *)
-                    gpRaceData->m_racers[i]->GetControlData(1);
-                if (button & ((ctrl[0] << 8) | ctrl[1]))
-                    return 1;
-            }
-            i++;
-        } while (i < gpRaceData->m_numRacers);
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        if (gpRaceData->m_players[i].m_control == 1) {
+            unsigned char *ctrl = (unsigned char *)gpRaceData->m_racers[i]->GetControlData(1);
+            if (button & ((ctrl[0] << 8) | ctrl[1]))
+                return 1;
+        }
     }
     return gTheGameManager.m_secondaryMgr->GetButtonPressed(1);
 }

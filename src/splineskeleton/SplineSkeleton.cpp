@@ -73,18 +73,11 @@ void cSplineSkeleton::StartMotion()
 // with both the skeleton (+0x8c) and the spline (+0x88) present, clear bit 0 of the skeleton sub-object's
 // flags and set flag bit 0x20 in +0x9c. Body-confirmed vs PS2 0x2c6540 (same guard, same two bit ops; the
 // PS2 twin reaches the sub-object at skeleton+0x50 and its flag byte at +0x8, PC at +0x54 / +0xc).
-// REIMPLEMENTED FLOOR (66.7%, functionally exact, 10 of 14 instructions identical): a register-role swap in
-// the bit-clear. The OG moves the sub-object pointer into EDX and loads the flag word into EAX, which lets it
-// narrow the mask to `and al,0FEh` (2 bytes); every shape tried here keeps the pointer in EAX (reusing the
-// skeleton's register) and the value in EDX, so the mask stays 32-bit. Not steerable: 5 source shapes (named
-// guard local / inline expression / explicit load-mask-store / statement swap / bitfield container typed
-// unsigned char|short|int -- the last probed in isolation) and all 5 back-ends give the identical 66.7%.
-// Same floor class as the CalculateCheckSum accumulator/counter swap. Not blessed.
+// The bit clear is the inlined cAtomPhysics::SetImmobile(0), as in cSplineLinker::StopMotion.
 void cSplineSkeleton::StopMotion()
 {
     if (m_skeleton != 0 && m_spline != 0) {
-        cAtomPhysics *s = m_skeleton->m_physics;
-        s->m_immobile = 0;
+        m_skeleton->m_physics->SetImmobile(0);
         m_flags |= 0x20;
     }
 }

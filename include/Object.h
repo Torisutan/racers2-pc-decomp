@@ -141,7 +141,7 @@ struct cObject {
     // The packed spelling remains for consumers awaiting the shared control type.
     union {
         unsigned int m_objControl;     // +0x08
-        struct {
+        struct sControlBits {          // [inferred] struct name; the real class is cObjectControl (open item objcontrol-class)
             unsigned int active : 1;
             unsigned int flag1 : 1;
             unsigned int sleepUpdate : 1;
@@ -149,6 +149,14 @@ struct cObject {
             unsigned int editorSleepAll : 1;
             unsigned int layer : 8;
             unsigned int flags13_31 : 19;
+
+            // [inferred] name: the update-bit twin of the MAP-attested cObjectControl::SetSleepingRender(int).
+            // Same "store only on change" test, seen inlined in cCinematicCamera and cLapTimerManager::GetLapTimer.
+            void SetSleepingUpdate(int sleep)
+            {
+                if (sleepUpdate != (unsigned int)sleep)
+                    sleepUpdate = sleep;
+            }
         } m_control;
     };
     unsigned int   m_objSavedControl;// +0x0c  control word snapshot (InitialiseObject restores/saves it)

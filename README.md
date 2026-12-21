@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **33.3 %** of game code bytes `##########....................`  
-Byte-identical: **66.7 %** of game functions `####################..........`
+Byte-identical: **66.8 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,815 (66.7 %) | 351,368 (33.3 %) |
+| Byte-identical with the original | 4,819 (66.8 %) | 351,756 (33.3 %) |
 | Reimplemented, accepted near-match | 107 | 29,235 |
-| Written, not yet byte-identical | 490 | 281,827 |
+| Written, not yet byte-identical | 486 | 281,439 |
 | Not yet written | 1,803 | 394,196 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -53,7 +53,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
 | `src/award/GoldenBrick.cpp` | 24/26 | 60.5 % |
-| `src/battle/BattleControl.cpp` | 21/23 | 65.2 % |
+| `src/battle/BattleControl.cpp` | 22/23 | 77.9 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 26/26 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 16/17 | 53.1 % |
@@ -156,7 +156,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/Hud.cpp` | 61/65 | 84.6 % |
 | `src/hud/HudMap.cpp` | 17/19 | 26.4 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
-| `src/laptimer/LapTimer.cpp` | 17/18 | 92.9 % |
+| `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
 | `src/laser/Laser.cpp` | 18/18 | 100.0 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 32/32 | 100.0 % |
@@ -197,7 +197,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/network/NetworkHelper.cpp` | 19/19 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 11/11 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
-| `src/npctext/NPCText.cpp` | 14/15 | 92.4 % |
+| `src/npctext/NPCText.cpp` | 15/15 | 100.0 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
 | `src/object/ObjectControl.cpp` | 23/28 | 68.6 % |
@@ -259,7 +259,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 11/11 | 100.0 % |
 | `src/splines/Splines.cpp` | 22/24 | 46.4 % |
-| `src/splineskeleton/SplineSkeleton.cpp` | 10/12 | 58.6 % |
+| `src/splineskeleton/SplineSkeleton.cpp` | 11/12 | 63.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 60/68 | 75.1 % |
 | `src/sunshine/Sunshine.cpp` | 8/9 | 24.0 % |

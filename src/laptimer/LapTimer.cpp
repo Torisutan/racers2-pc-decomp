@@ -111,8 +111,7 @@ cLapTimer *cLapTimerManager::GetLapTimer(int maxLaps, int maxBest)
             timer->m_lapTime.whole = timer->m_lapTime.fraction = 0.0f;
             timer->m_numBest = 0;
             timer->m_numLaps = 0;
-            if (timer->m_control.sleepUpdate)
-                timer->m_control.sleepUpdate = 0;
+            timer->m_control.SetSleepingUpdate(0);
             return timer;
         }
     }
