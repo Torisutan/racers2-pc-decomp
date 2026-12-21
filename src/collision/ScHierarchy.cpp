@@ -54,22 +54,22 @@ scChilds::~scChilds()
 // names all three callees (operator new, cCollisionSystem::Add, cCollisionObject::Update).
 void **scChilds::AddCollisionObjects(cCollisionObject *parent, int &outCount)
 {
-    int n = m_numPhysics;
-    if (n == 0) {
+    if (m_numPhysics == 0) {
         outCount = 0;
         return 0;
     }
-    outCount = n;
-    void **arr = (void **)operator new(n * 4);
+    outCount = m_numPhysics;
+    cCollisionObject **arr = new cCollisionObject *[outCount];
     for (int i = 0; i < m_numPhysics; i++) {
-        cCollisionObject *obj = (cCollisionObject *)cCollisionSystem::Add(m_shells[m_index[i]], parent->m_atom);
-        arr[i] = obj;
+        cAtomPhysics *atom = parent->m_atom;
+        arr[i] = (cCollisionObject *)cCollisionSystem::Add(m_shells[m_index[i]], atom);
+        cCollisionObject *obj = arr[i];
         obj->m_parent = parent;
         obj->m_childIndex = i;
         int group = parent->m_partInfo.group;
-        obj->Update(parent->m_physics, m_physics[i], group);
+        arr[i]->Update(parent->m_physics, m_physics[i], group);
     }
-    return arr;
+    return (void **)arr;
 }
 
 // ---------------------------------------------------------------------------------------------------

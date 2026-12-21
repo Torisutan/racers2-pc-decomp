@@ -1,8 +1,5 @@
 {
  "counts": {
-  "src/bonusgame/BonusGamesCommon.cpp": {
-   "RAWCAST": 1
-  },
   "src/bonusgame/SandyBonusGame.cpp": {
    "OFFSET": 2
   },

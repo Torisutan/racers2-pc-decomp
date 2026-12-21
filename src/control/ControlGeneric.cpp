@@ -200,36 +200,25 @@ void sEdgeControlData::MergeControlData(const sEdgeControlData &o)
 // Decode a raw input frame into masks and compute the rising edges vs the previous frame. buttons =
 // big-endian 16-bit of raw[0..1]; analog X/Y are signed sticks scaled + dead-zoned into direction bits
 // (1=left,2=right,4=up,8=down). Edge masks are (~prev & current).
-// FLOOR ~61.5% (behaviorally exact). x87 + frame-slot-reuse residual: the OG keeps x on the FPU stack
-// across the X-branches and spills y to the DEAD `raw`-param stack slot [esp+0xc] (one slot, reused for
-// the FILD int-scratch AND the y spill -> zero extra frame); MSVC reserves a fresh slot (push ecx),
-// shifting every [esp+X] and cascading. Invariant across sp5/base/rtm (61.5%) + pack/pack5 (58.6%).
+// Statement order from the PS2 twin 0x21f260.
 void sEdgeControlData::CalculateEdgeValues(cControlData &rawFrame)
 {
-    // Oracle sig is cControlData&; the PC body reads it as a raw byte frame (one-pointer ABI, unchanged).
-    const unsigned char *raw = (const unsigned char *)&rawFrame;
     unsigned oldButtons = buttons;
     unsigned oldAnalog = analog;
-    buttons = (raw[0] << 8) | raw[1];
-    float x = (float)(signed char)raw[2] * gAnalogScale;
+    buttons = rawFrame.GetButtons();
+    float x = rawFrame.GetAxis(0);
+    float y = rawFrame.GetAxis(1);
     analog = 0;
-    float y = (float)(signed char)raw[3] * gAnalogScale;
-    if (gAnalogThreshLo <= x) {
-        if (g_half52f408 < x) {
-            analog = 2;
-        }
-    } else {
-        analog = 1;
-    }
-    if (gAnalogThreshLo <= y) {
-        if (y > g_half52f408) {
-            analog |= 8;
-        }
-    } else {
+    if (x < -0.5f)
+        analog |= 1;
+    else if (x > 0.5f)
+        analog |= 2;
+    if (y < -0.5f)
         analog |= 4;
-    }
-    analogEdge = ~oldAnalog & analog;
+    else if (y > 0.5f)
+        analog |= 8;
     buttonEdge = ~oldButtons & buttons;
+    analogEdge = ~oldAnalog & analog;
 }
 
 // cControlInterface::ReplayAllowed()  (OG FUN_004b9280, 0x004b9280, 0x21 bytes; PS2 0x21f210)

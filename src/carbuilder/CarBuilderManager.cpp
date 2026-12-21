@@ -746,42 +746,32 @@ void cCarBuilderManager::GoBackToScrollingMenu()
 void cCarBuilderManager::DisableMenuItems()
 {
     int count = m_brickMgr->numActiveBricks;
-    int i = 0;
-    int firstEnable = 0;
-    int restEnable = 0;
+    int none = 0;
+    int some = 0;
     if (count == 0)
-        firstEnable = 1;
-    else if (count > 0 && count < 0x14)
-        restEnable = 1;
+        none = 1;
+    else if (count > 0 && count < 20)
+        some = 1;
 
-    do {
-        int en = firstEnable;
-        if (i != 0)
-            en = restEnable;
-        m_menu.SetItemEnabled(2, i, en, 0);
-        i++;
-    } while (i < 6);
+    for (int i = 0; i < 6; i++)
+        m_menu.SetItemEnabled(2, i, i == 0 ? none : some, 0);
 
-    m_menu.SetDefaultSelection(2, count != 0, 0);
+    if (none)
+        m_menu.SetDefaultSelection(2, 0, 0);
+    else
+        m_menu.SetDefaultSelection(2, 1, 0);
 
-    // HOISTED out of the loop and written as an if: the OG computes this once
-    // (`xor ebx,ebx; cmp ebp,2; jl; mov ebx,1`) before the tier walk.
-    int enable999 = 0;
+    int many = 0;
     if (count >= 2)
-        enable999 = 1;
-
-    int tier = 2;
-    do {
+        many = 1;
+    for (int tier = 2; tier < 9; tier++) {
         if (tier != 3) {
-            int col = 0;
-            if (m_mode == -1)
-                col = m_world;
+            int col = (m_mode == -1) ? m_world : 0;
             if (tier == 2)
                 col = 0;
-            m_menu.SetItemEnabled(tier, 999, enable999, col);
+            m_menu.SetItemEnabled(tier, 999, many, col);
         }
-        tier++;
-    } while (tier < 9);
+    }
 }
 #include "PoolConstants.h"
 #include <math.h>

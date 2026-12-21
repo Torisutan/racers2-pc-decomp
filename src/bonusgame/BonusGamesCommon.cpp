@@ -158,38 +158,31 @@ int cBonusGameManager::StateIntro(float dt)
     return 0;
 }
 
-// StatePressWhenReady scaffolding (unique local view names): the control-interface poll (FUN_004b8250, receiver
-// is the global control interface @0x54a330, obj = the bonus manager's controller @this+0xe0), the global
-// sub-object @0x549e80 whose vtable slot 0 is pinged, and the "arm" sound/effect FUN_0040a290.
-struct sBGPollBuf { char a; char b; short c; };                                   // 4-byte input-poll buffer
+// Used by StatePressWhenReady.
 #include "ControlInterface.h"   // cControlInterface (ReadController 0x004b8250, PS2-attested)  // 0x004b8250
-// 0x0054a330 is ONE object; this TU's `cBGCtrlRead` view is kept (it models only the slots/fields this
-// consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
 // g_controlInterface (0x0054a330) is declared in GameControl.h (included above).
 #include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
-                            // this TU's former `cBGGlobalObj549` view
-void Fn40a290(int a, int b);                                                      // 0x0040a290 [untracked]
+
 
 // cBonusGameManager::StatePressWhenReady(dt)  (OG FUN_00497300, 0xbe bytes) -- phase 1: poll the
 // controller (zeroed 4-byte buffer). With NO input, arm the readiness latch (+0x158=1) the first such frame.
-// Once armed, the first frame WITH input fires: play the arm effect (0040a290(3,1)), ping the global sub-object,
+// Once armed, the first frame WITH input fires: play music 3, reset the input manager,
 // go to phase 2 (Active), unfreeze the player and clear the NPC prompt. `dt` is unused.
 int cBonusGameManager::StatePressWhenReady(float dt)
 {
-    sBGPollBuf cd;
-    cd.c = 0;
-    cd.a = 0;
-    cd.b = 0;
-    g_controlInterface->ReadController(racer, &cd, 0, 1);
-    unsigned rest = *(unsigned int *)((char *)&cd + 1);   // overlapping dword read at offset 1 (b/c)
-    int input = ((unsigned char)cd.a << 8) | (rest & 0xff);
-    if (input == 0) {
-        if (field158 == 0) {
-            field158 = 1;
-            return 1;
-        }
-    } else if (field158 != 0) {
-        Fn40a290(3, 1);
+    cControlData data;
+    for (int i = 0; i < 2; i++)
+        data.m_axis[i] = 0;
+    data.m_buttons[0] = 0;
+    data.m_buttons[1] = 0;
+    g_controlInterface->ReadController(racer, &data, 0, 1);
+    unsigned pressed = data.GetButtons();
+    if (!pressed && !field158) {
+        field158 = 1;
+        return 1;
+    }
+    if (pressed && field158) {
+        gTheGameManager.PlayMusic(3, 1);
         g_inputManager->Reset(1);
         statePhase = 2;
         racer->FreezePlayer(0);

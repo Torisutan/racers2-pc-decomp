@@ -46,6 +46,22 @@ struct sDirectoryName {
     sDirectoryName(const char *s);    // FUN_004a2320  zero, then copy s (ICF twin of sFileName(const char*))
 
     void GetFileName(sFileName &out, const char *name);  // FUN_004a2480  out = path + "\\" + name
+
+    // Compares the whole buffer a dword at a time. Name [inferred]; PS2 cFileCat::FileExists 0x00202020 shows the
+    // inlined result flag.
+    int operator==(const sDirectoryName &other) const
+    {
+        const int *p = (const int *)path;
+        const int *q = (const int *)other.path;
+        const int *end = p + sizeof(path) / sizeof(int);
+        while (p < end) {
+            if (*p != *q)
+                return 0;
+            p++;
+            q++;
+        }
+        return 1;
+    }
 };
 
 #endif // LR2_FILENAME_H

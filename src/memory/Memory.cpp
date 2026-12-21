@@ -50,27 +50,19 @@ cMemorySystem::cMemorySystem()
 
     unsigned size = cApplication::GetApp()->memGetHeapSize();   // slot 19 (+0x4c)
     heapStart = 0;
-    void *mem;
-    // NOTE: the OG keeps this retry loop FLAT (call/cmp/store/jnz-exit/sub/jmp-back); every
-    // vendored toolchain PEELS the first iteration instead (~7 extra insns), identically for
-    // for(;;)+break, while-with-call-condition, backward-goto, forward-goto-exit, and
-    // field-condition shapes, across ALL 6 backends (incl. sp5fe-pack) — so the peel is in the
-    // shared C1XX lowering / a sub-version canonicalization the OG's build didn't do.
-    // Irreducible; everything else in the ctor byte-matches.
-    for (;;) {
-        mem = GetSystemMemory(size, 16);
-        heapStart = mem;
-        if (mem != 0)
+    while (1) {
+        heapStart = GetSystemMemory(size, 16);
+        if (heapStart)
             break;
         size -= 0x2000;
     }
-    gpHeapStart = mem;
+    gpHeapStart = heapStart;
     gHeapSize = size;
     heapSize = size;
     field08 = (unsigned)heapStart;
     heapEnd = (char *)heapStart + size;
     blockCount = 1;
-    InternalBlockInit((unsigned char *)heapStart, (unsigned char *)heapEnd, size);
+    InternalBlockInit((unsigned char *)heapStart, (unsigned char *)heapEnd, heapSize);
 
     header *h = (header *)heapStart;
     gpHighHeaders = h;
@@ -81,9 +73,9 @@ cMemorySystem::cMemorySystem()
     freeSpace = h->size;
 
     void *reserved = InternalMalloc(size - 0x810, 1);
-    if (reserved != 0) {
+    if (reserved) {
         InternalFree(reserved);
-        cMemorySystem::MemorySystemOK = 1;
+        MemorySystemOK = 1;
     }
 }
 

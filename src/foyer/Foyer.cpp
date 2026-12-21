@@ -283,38 +283,26 @@ void cFoyerManager::EndFoyer()
 // counterpart of DestroyJumpPointScripts below: build every jump-point script EXCEPT those belonging to
 // `world`, over the same 5x5 grid of handles at this+0xec. Body-confirmed 1:1 against the twin, which names
 // all three callees (__ct__9sFileNameFv, GetJumpPointScriptFileName, Create__10cEventListFR9sFileName).
-// Mirror image of the sibling: both loops run FORWARD from 0 and the row pointer walks by +5 dwords.
+// Mirror image of the sibling: both loops run FORWARD from 0.
 // The per-row column count is NOT constant -- row 4 has 5 scripts and the others 4, but when `world` is
 // non-zero only the single row 0 runs and it has just 1.
 void cFoyerManager::LoadJumpPointScripts(int world)
 {
-    sFileName name;                       // one ctor, hoisted above the loops in both builds
-    int rows = (world != 0) ? 1 : 5;
-    int row = 0;
-    if (rows > 0) {
-        cEventList **slotRow = m_jumpScripts[0];
-        do {
-            if (row != world) {
-                int count = 1;
-                if (world == 0) {
-                    count = 5;
-                    if (row != 4)
-                        count = 4;
-                }
-                int col = 0;
-                cEventList **slot = slotRow;
-                if (count > 0) {
-                    do {
-                        GetJumpPointScriptFileName(name, world, row, col);
-                        *slot = cEventList::Create(name);
-                        col++;
-                        slot++;
-                    } while (col < count);
-                }
+    int rows = world ? 1 : 5;
+    sFileName name;
+    for (int row = 0; row < rows; row++) {
+        if (row != world) {
+            int count = 1;
+            if (world == 0) {
+                count = 5;
+                if (row != 4)
+                    count = 4;
             }
-            row++;
-            slotRow += 5;
-        } while (row < rows);
+            for (int col = 0; col < count; col++) {
+                GetJumpPointScriptFileName(name, world, row, col);
+                m_jumpScripts[row][col] = cEventList::Create(name);
+            }
+        }
     }
 }
 

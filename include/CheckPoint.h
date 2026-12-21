@@ -144,6 +144,16 @@ struct cCheckPoint : cGeneralStatic {
     int    m_links[4];                          // +0xbc  linked checkpoint ids (0 = none)
     float  m_linkWeights[4];                    // +0xcc  per-link decay (CalculateLapLinePos)
     float  m_linePos;                           // +0xdc  position along the lap line
+    // Weight of the link to checkpoint `id`. Name and inline form [inferred] from CalculateLapLinePos 0x004bc7a0
+    // (PS2 0x002654b0 has the same scan inlined).
+    float GetLinkWeight(int id) const
+    {
+        int i;
+        for (i = 0; i < 4; i++)
+            if (m_links[i] == id)
+                break;
+        return m_linkWeights[i];
+    }
     sCheckPointPolygon m_polygon;               // +0xe0
     float  m_radius;                            // +0x174
     cModel *m_savedModel;                       // +0x178 render model saved at init, restored at shutdown

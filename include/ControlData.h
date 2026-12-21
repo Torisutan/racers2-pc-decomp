@@ -23,6 +23,10 @@ struct cControlData {
     signed char   m_axis[2];      // +0x02  analog axes, [-127, 127]
     void ClearData();                  // 0x00427470, PAL 0x0021ccb0
     void SetAxis(int axis, float v);   // 0x00448750
+    // Both [inferred], always inlined: sEdgeControlData::CalculateEdgeValues 0x004b92b0 (PS2 0x0021f260) and
+    // cBonusGameManager::StatePressWhenReady 0x00497300 pack the two button bytes the same way.
+    unsigned GetButtons() const { return (m_buttons[0] << 8) | m_buttons[1]; }
+    float GetAxis(int axis) const { return (float)m_axis[axis] * (1.0f / 127.0f); }
     // Set or clear one driving button bit (byte 1). NAME AND SIGNATURE [inferred] -- no LR2.MAP symbol (always
     // inlined). Evidence is PC codegen only (lever flagged in journal aibits-unmerged): consecutive bit writes in
     // the OG are separate read-modify-write byte stores chained through registers (cBonusAIObject::Recovering

@@ -216,13 +216,12 @@ void cPointLight::SetLightInfo()
     gMDRenderer.GetD3DLight(m_lightIndex, &rec);
     LightBind4beef0(rec, this);
     rec->Type = D3DLIGHT_POINT;
-    Vector zero(0.0f, 0.0f, 0.0f);
     rec->Range = m_range.range;
     rec->Attenuation0 = 0.0f;
     rec->Attenuation1 = m_range.attenuation;
     rec->Attenuation2 = 0.0f;
     rec->Falloff = 1.0f;
-    gMDRenderer.CommitLight(m_lightIndex, &m_position, &zero, m_range.range);
+    gMDRenderer.CommitLight(m_lightIndex, &m_position, &Vector(0.0f, 0.0f, 0.0f), m_range.range);
 }
 
 // cSpotLight::SetLightInfo()  (OG 0x004befe0, 0xbd bytes, ends `c3` at 0x004bf09c) -- push the spot light's

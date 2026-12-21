@@ -149,33 +149,16 @@ extern int DiskFileExists(const char *name);
 // leading 128 bytes and is compared dword-by-dword.
 int cFileCat::FileExists(const char *name)
 {
-    if (state >= 2 && (field48 & 1) == 0) {
-        Initialise(0);
-        sDirectoryName tmp(name);
-        PathToUpper(tmp.path);
-        int count = field24;
-        sFileCatEntry *rec = field20;
-        int i = 0;
-        while (i < count) {
-            int *p = (int *)tmp.path;
-            int *q = (int *)rec->name.path;
-            // Dword compare of the 128-byte names (PS2 0x00202020 shape). Residual (80.9%, was 84.6% with a
-            // hand-built byte delta that 08.12.2026 removed as raw): the OG holds the record as a delta off
-            // the temp ([ecx+eax]) and loads both dwords into registers before the compare.
-            while (*p == *q) {
-                p++;
-                q++;
-                if ((char *)p >= tmp.path + 0x80)
-                    return 1;
-            }
-            ++i;
-            rec++;
-            if (i >= count)
-                break;
-        }
-        return 0;
-    }
-    return DiskFileExists(name);
+    if (state < 2 || (field48 & 1))
+        return DiskFileExists(name);
+
+    Initialise(0);
+    sDirectoryName tmp(name);
+    PathToUpper(tmp.path);
+    for (int i = 0; i < field24; i++)
+        if (tmp == field20[i].name)
+            return 1;
+    return 0;
 }
 
 // cFileCat::ReadData  (OG FUN_004a2ba0, 0x004a2ba0, 0x79 bytes)

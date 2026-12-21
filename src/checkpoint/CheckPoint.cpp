@@ -565,27 +565,20 @@ float cCheckPointSupervisor::CalculateLapLinePos(int from, int to, float t, int 
 {
     float r;
     if (from == 0) {
-        r = 1.0f - t * gRepeatWidthThreshold;
+        r = 1.0f - t * 0.0001f;
         if (r < 0.0f)
-            return 0.0f;
+            r = 0.0f;
     } else {
         r = m_checkPoints[to - 1]->m_linePos;
-        if (flag == 0) {
+        if (!flag) {
             if (to == m_lapCheckPoint)
                 r = 1.0f;
             cCheckPoint *cp = m_checkPoints[from - 1];
-            int i = 0;
-            int *p = cp->m_links;
-            do {
-                if (*p == to)
-                    break;
-                i++;
-                p++;
-            } while (i < 4);
-            float s = 1.0f - cp->m_linkWeights[i] * t;
+            float start = cp->m_linePos;
+            float s = 1.0f - cp->GetLinkWeight(to) * t;
             if (s < 0.0f)
                 s = 0.0f;
-            r = (r - cp->m_linePos) * s + cp->m_linePos;
+            r = (r - start) * s + start;
         }
     }
     return r;
