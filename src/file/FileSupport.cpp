@@ -302,7 +302,9 @@ void cCompressedArchive::DecodeBlock(int index)
     }
 }
 
-// ReadDecompressed  (OG FUN_004a49f0, 0x97 bytes)  __stdcall free function
+// cFile::ReadDecompressed  (OG FUN_004a49f0, 0x97 bytes) -- a __thiscall member that never touches 	his:
+// cFile::InternalRead calls it with ecx=this still live and shares the 4-arg push with the __thiscall
+// InternalReadFile call (only possible when both calls have the same convention). [name inferred, PC-only]
 // Copy `size` bytes of the decompressed GAMEDATA.GTC image starting at byte `offset` into `buf`,
 // walking the 0x20000-byte blocks: decode each block on demand, then copy the in-block slice.
 // The 4th arg (a leftover count from cFile::InternalRead) is unused. Returns 1.
@@ -313,7 +315,7 @@ void cCompressedArchive::DecodeBlock(int index)
 // the locals it references (the store-then-reload of n/buf/dst around the movs). The dead `buf`
 // param is reused as the per-block source cursor so it homes in the [ebp+8] arg slot as in the OG
 // (a separate `src` local gets the n/src spill slots byte-swapped). Byte-identical (--bytes PASS).
-extern "C" int __stdcall ReadDecompressed(void *buf, int size, int offset, int /*count*/)
+int cFile::ReadDecompressed(void *buf, int size, int offset, int /*count*/)
 {
     int          blockIdx  = offset >> 17;                     // offset / 0x20000
     unsigned int within    = (unsigned int)offset & 0x1ffff;   // offset within the current block
@@ -340,15 +342,9 @@ extern "C" int __stdcall ReadDecompressed(void *buf, int size, int offset, int /
 }
 
 // cFile::InternalRead  (OG FUN_004a4a90, 0x30 bytes)
-// Dispatch a read: archive files (isArchive @+0x14) go through the GTC decompressor
-// (ReadDecompressed, always reports success); loose files read straight from the OS handle
-// (InternalReadFile). Both take the same (buf, size, offset, count) args.
-// FUNCTIONAL FLOOR (behaviorally exact; 16/16 insns). The OG hoists the shared 4-arg push ahead of
-// the branch using only eax/edx (keeping ecx=this live for the __thiscall InternalReadFile call),
-// so both the __stdcall ReadDecompressed and __thiscall InternalReadFile calls share it. Our compile
-// branches first and uses ecx as scratch in the archive branch (where `this` is unneeded), which
-// prevents the branch-head merge. That is MSVC's register-allocation / code-motion choice across the
-// two differing calling conventions -- not reproducible from C (tried if/else and single-return).
+// Dispatch a read: archive files (isArchive @+0x14) go through the GTC decompressor (ReadDecompressed, always
+// reports success); loose files read straight from the OS handle (InternalReadFile). Both are cFile members taking
+// the same (buf, size, offset, count), so VC6 hoists the shared pushes ahead of the branch.
 int cFile::InternalRead(void *buf, int size, int offset, int count)
 {
     if (isArchive) {

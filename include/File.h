@@ -70,6 +70,7 @@ struct cFile {
     // Loose-file read leaf: ReadFile(hFile, buf, size, &bytesRead, 0); return bytesRead==size.
     // Extra args (offset,count) are ignored (the file is pre-positioned by Seek). __thiscall.
     // Name inferred (PC-specific; no PS2 symbol -- PS2 has no loose/archive split). TODO confirm.
+    int  ReadDecompressed(void *buf, int size, int offset, int count);
     int  InternalReadFile(void *buf, int size, int offset, int count);  // FUN_004a4ac0
     int  Write(const void *buf, int size);        // FUN_004a4b00 (WriteFile; returns all-written)
     int  Seek(int offset);                        // FUN_004a4740 (clamp to +/-Size; SetFilePointer; ret pos, 0 on fail)
