@@ -338,25 +338,13 @@ void Vector::operator*=(const Matrix &mat)
     x = nx;
 }
 
-// Matrix::Transpose(const Matrix&) — PS2 0x2e3dc0, PC FUN_004a5040 (0x4a5040, 0x32B).
-// Pure copy 3x3 transpose: dst[i][j] = src[j][i]. Returns dst (this).
-// REIMPL FLOOR: behaviorally exact & 100% control-flow, but a register-alloc tiebreak
-// swaps the dst-walker/src-inner regs (OG dst=edx/src=esi; ours dst=esi/src=edx) — a
-// 6-byte residual invariant across all 5 backends, decl-order, and *d++ forms.
+// Matrix::Transpose(const Matrix&) -- PS2 0x2e3dc0, PC 0x004a5040 (0x32 bytes). 3x3 transpose into this;
+// returns this. Plain nested index loops per the PS2 twin (VC6 strength-reduces them to the two walkers).
 Matrix* Matrix::Transpose(const Matrix& src)
 {
-    float* d = m;                  // dst walker (continuous)
-    const float* scol = src.m;     // src column base
-    int i = 3;
-    do {
-        const float* s = scol;
-        int j = 3;
-        do {
-            *d++ = *s;
-            s += 3;
-        } while (--j);
-        scol++;
-    } while (--i);
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+            m[i * 3 + j] = src.m[j * 3 + i];
     return this;
 }
 
@@ -515,9 +503,9 @@ Matrix &Matrix::Invert(Matrix &src)
 // form compile identically); the OG starts with the m[0] term. Same instructions, different schedule.
 float Matrix::Determinant()
 {
-    return (m[4] * m[8] - m[5] * m[7]) * m[0]
-         + (m[5] * m[6] - m[3] * m[8]) * m[1]
-         + (m[3] * m[7] - m[4] * m[6]) * m[2];
+    return m[0] * (m[4] * m[8] - m[5] * m[7])
+         + m[1] * (m[5] * m[6] - m[3] * m[8])
+         + m[2] * (m[3] * m[7] - m[4] * m[6]);
 }
 
 // Matrix::CreateReorientationMatrix(const Vector&, const Vector&)  (OG 0x004a5290, 0x2c; PS2 0x002e4070) --

@@ -7205,6 +7205,7 @@
 [4869888, "src/maths/Maths.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-05T17:05:04", "PAL two bottom-tested loops and independent inner output cursor; PC scalar dot accumulation; 39/39 instructions, zero relocation fields; scratch/race-solo/MatrixTransposedFirst.md"]
 [4869984, null, "pack", null, null, 43.8, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=9, T4 insert+delete<=3, T5 skeleton>=90"]
 [4870208, null, "pack", null, null, 75.0, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=3, T5 skeleton>=90"]
+[4870208, "src/maths/Maths.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T18:16:53", "PS2 nested index loops"]
 [4870272, "src/maths/Maths.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:31:00", null]
 [4870416, "src/maths/Maths.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:31:00", null]
 [4870480, "src/maths/Maths.cpp", "sp5", null, null, 83.8, 100.0, "FLOOR-NEAR-REJECT", null, "2026-12-17T10:35:34", "Maths: first write 83.8, a/b spill-slot + inner-load order regalloc"]
