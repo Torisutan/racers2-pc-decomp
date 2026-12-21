@@ -8,6 +8,7 @@ The journal (docs/ai/journal.jsonl) is merged across collaborators, so it is als
   python tools/inbox.py            unseen conversation entries, then marks them seen (session.py start runs this)
   python tools/inbox.py --peek     same, without marking
   python tools/inbox.py pending    every question to you that you have not replied to yet (one line each)
+  python tools/inbox.py --fetch    include what collaborators pushed since your last session start (loop ticks)
 
 Token budget: one line when nothing is new; otherwise a header + at most --max lines of <= 150 chars.
 Seen-state is local: scratch/inbox_seen_<person>.json (never published).
@@ -69,17 +70,54 @@ def line(tag: str, e) -> str:
     return s if len(s) <= WIDTH else s[:WIDTH - 1] + "…"
 
 
+AI_REPO = os.environ.get("LR2_AI_REPO", os.path.join(os.path.dirname(ROOT), "racers2-pc-decomp-ai"))
+
+
+def remote_entries() -> list:
+    """The collaborators' journal as pushed (AI repo upstream), read with `git fetch` + `git show`: touches no
+    working tree, so it never conflicts with fetch_repos.py, which merges it for real at session start."""
+    import subprocess
+    def git(*a):
+        return subprocess.run(["git", "-C", AI_REPO, *a], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=30)
+    if git("fetch", "--quiet").returncode != 0:
+        raise RuntimeError("git fetch failed")
+    r = git("show", "@{u}:docs/ai/journal.jsonl")
+    if r.returncode != 0:
+        raise RuntimeError("no upstream journal")
+    out = []
+    for ln in r.stdout.splitlines():
+        try:
+            out.append(json.loads(ln))
+        except ValueError:
+            pass
+    return out
+
+
+def merged(local: list, remote: list) -> list:
+    have = {key(e) for e in local}
+    return sorted(local + [e for e in remote if key(e) not in have], key=lambda e: e.get("ts", ""))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?", default="new", choices=["new", "pending"])
     ap.add_argument("--peek", action="store_true")
     ap.add_argument("--max", type=int, default=6)
+    ap.add_argument("--fetch", action="store_true",
+                    help="also read the collaborators' pushed journal (git fetch of the AI repo, ~1-3 s); "
+                         "use at every loop tick, session.py start already merges it")
     a = ap.parse_args()
     me = journal.person()
     if not me:
         print("inbox: no person id (LR2_PERSON or scratch/lr2_person.txt)")
         return 0
     es = journal.entries()
+    if a.fetch:
+        try:
+            es = merged(es, remote_entries())
+        except Exception as ex:  # offline etc.: the local view is still useful
+            print(f"inbox: fetch skipped ({ex}); local journal only")
     questions, answers = conversation(me, es)
     if a.cmd == "pending":
         replied = {e.get("id") for e in es if e.get("kind") in ("reply", "close") and e.get("person") == me}

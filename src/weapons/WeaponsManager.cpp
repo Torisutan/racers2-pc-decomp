@@ -332,26 +332,17 @@ cLegoWeapon* cWeaponsManager::DoesRacerHaveAWeapon(cLegoRacer* racer)
     return 0;
 }
 
-// cWeaponsManager::WeaponIsStolen(cLegoWeapon*, cLegoRacer*)  (OG 0x00490210, 0x38 bytes)
-// Find the weapon in the active list and clear its racer slot.
-// FUNCTIONAL FLOOR (65%, behaviorally exact): the search-loop-then-indexed-store shape needs one more
-// live register than the OG's tight esi(n)/edi(weapon)/eax(i)/edx(p) allocation, so our build spills n
-// into a 3rd callee-saved (ebx) and reorders the guard. Register-alloc floor (do-while + i-before-guard
-// got the sibling DoesRacerHaveAWeapon to byte-PASS, but the store variants keep the extra reg).
+// cWeaponsManager::WeaponIsStolen(cLegoWeapon*, cLegoRacer*)  (OG 0x00490210, 0x39 bytes; PS2 0x002e1960)
+// Find the weapon in the active list and clear its racer slot. Statement shape from the PS2 twin: a plain
+// counted for over m_numActive, indexed compare, store + return on the hit (the earlier hand-rotated do-while
+// with a pointer walk was the 65% 'regalloc floor'; the PS2 form is byte-identical).
 void cWeaponsManager::WeaponIsStolen(cLegoWeapon* weapon, cLegoRacer* racer)
 {
-    int n = m_numActive;
-    int i = 0;
-    if (n > 0) {
-        cLegoWeapon** p = &m_active[0].weapon;
-        do {
-            if (*p == weapon) {
-                m_active[i].racer = 0;
-                return;
-            }
-            i++;
-            p += 2;
-        } while (i < n);
+    for (int i = 0; i < m_numActive; i++) {
+        if (m_active[i].weapon == weapon) {
+            m_active[i].racer = 0;
+            return;
+        }
     }
 }
 

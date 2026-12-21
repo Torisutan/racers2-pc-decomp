@@ -6722,6 +6722,7 @@
 [4784432, "src/weapons/WeaponsManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:37:40", null]
 [4784560, null, "base", null, null, 69.2, 54.5, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=4, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4784656, null, "base", null, null, 55.0, 44.4, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
+[4784656, "src/weapons/WeaponsManager.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T19:19:33", "PS2 0x2e1960 statement shape: counted for + indexed store/return"]
 [4784720, null, "base", null, null, 52.4, 44.4, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T3 changed<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4784784, "src/weapons/WeaponsManager.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:48:22", null]
 [4785520, "src/weapons/WeaponsManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponsManager.cpp:139 cWeaponsManager::DestroyAllWeaponsForThisGame", "2026-11-27T09:05:49", null]
