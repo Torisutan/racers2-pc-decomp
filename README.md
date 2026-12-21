@@ -27,9 +27,9 @@ Byte-identical: **66.6 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,806 (66.6 %) | 350,768 (33.2 %) |
+| Byte-identical with the original | 4,807 (66.6 %) | 350,797 (33.2 %) |
 | Reimplemented, accepted near-match | 106 | 29,150 |
-| Written, not yet byte-identical | 500 | 282,512 |
+| Written, not yet byte-identical | 499 | 282,483 |
 | Not yet written | 1,803 | 394,196 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 7/8 | 66.6 % |
 | `src/gamecontrol/GameControl.cpp` | 46/51 | 60.0 % |
-| `src/gamedata/CarLockData.cpp` | 37/40 | 87.7 % |
+| `src/gamedata/CarLockData.cpp` | 38/40 | 90.2 % |
 | `src/gamedata/GameData.cpp` | 3/3 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |

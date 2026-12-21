@@ -191,19 +191,15 @@ void cTrackLockData::UnlockTrack(int a, int b)
     bits0 |= 1 << (a * 5 + 4 + b);
 }
 
-// LockAll  (OG FUN_0040b000, 29B) — bits0/bits1 = 0, the 5 track slots = -1, the bonus slot = 0.
-// REIMPL FLOOR (9.1%, CF-100%): pure register-ROLE swap of the two constants — the OG parks 0 in eax and -1 in
-// edx (`xor eax,eax; or edx,-1`), VC6 here does the reverse (0->edx, -1->eax) regardless of store order or backend.
-// The store structure is byte-for-byte identical apart from the eax<->edx operand. Not steerable. Not blessed.
+// LockAll  (OG 0x0040b000, 29B; PS2 0x00325160) — bits0/bits1 = 0, the 5 track slots = -1, the bonus slot = 0.
+// Statement shape from the PS2 twin: the slots are set in a counted loop (VC6 unrolls it). Writing the five
+// stores out by hand swapped the eax/edx roles of the two constants (the old 9.1% 'register floor').
 void cTrackLockData::LockAll()
 {
     bits0 = 0;
     bits1 = 0;
-    m_worldOrder[0] = -1;
-    m_worldOrder[1] = -1;
-    m_worldOrder[2] = -1;
-    m_worldOrder[3] = -1;
-    m_worldOrder[4] = -1;
+    for (int i = 0; i < 5; i++)
+        m_worldOrder[i] = -1;
     m_visited = 0;
 }
 

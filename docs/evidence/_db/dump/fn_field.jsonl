@@ -6775,7 +6775,7 @@
 ["0x0040afe0", "ps2_addr", "\"0x00325140\""]
 ["0x0040b000", "evidence", "\"status.json gamedata_cpp_note\""]
 ["0x0040b000", "floor_class", "\"const-materialization\""]
-["0x0040b000", "match", "\"NEAR 27%. Mixed-constant init (0,0,-1x5,0) -- imm-vs-reg floor: OG materializes 0(xor eax) + -1(or edx) in regs; MSVC emits immediate stores (invariant across shapes/backends). memset trick only works for all-zero.\""]
+["0x0040b000", "match", "\"BYTE-OK\""]
 ["0x0040b000", "notes", "\"Tier 1/2. floor.\""]
 ["0x0040b000", "pc_addr", "\"0x0040b000\""]
 ["0x0040b000", "pc_size", "\"0x1d\""]
