@@ -340,6 +340,7 @@
 [4221728, "src/demo/DemoMode.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T20:50:05", null]
 [4221744, "src/demo/DemoMode.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/demo/DemoMode.cpp:130 cDemoManager::UpdateObject", "2026-11-27T09:05:49", null]
 [4221744, "src/demo/DemoMode.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T20:50:21", null]
+[4221744, "src/demo/DemoMode.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T19:56:21", null]
 [4221824, "src/demo/DemoMode.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/demo/DemoMode.cpp:118 cDemoManager::StateCountdown", "2026-11-27T09:05:49", null]
 [4221824, "src/demo/DemoMode.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T11:05:44", null]
 [4221872, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/demo/DemoMode.cpp:31 cTextString *caption = *(cTextString **)((char *)this + 0x64);"]
