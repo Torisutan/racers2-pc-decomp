@@ -6,6 +6,9 @@
   "include/Explosion.h": {
    "CHARARITH": 1
   },
+  "src/ai/CarAI.cpp": {
+   "OFFSET": 2
+  },
   "src/bonusgame/BonusGamesCommon.cpp": {
    "RAWCAST": 1
   },
@@ -34,6 +37,9 @@
   },
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
+  },
+  "src/lightning/Lightning.cpp": {
+   "RAWCAST": 12
   },
   "src/memory/Memory.cpp": {
    "CHARARITH": 1,
