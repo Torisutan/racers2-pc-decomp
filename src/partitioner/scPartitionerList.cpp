@@ -162,16 +162,16 @@ void scListPtr::Remove(void *item)
 }
 
 // scListPtr::Remove(scNodePtr*)  (OG 0x00507740, 0x26 bytes) — remove a known node from the list.
-// FUNCTIONAL FLOOR (88%, behaviorally exact): same head==0 early-out block rotation as
-// scNodeBuffer::Delete(void*,scNodePtr*&) — the OG places the body out-of-line (jnz body; ret),
-// ours inlines it (jz ret; body). Not source-controllable.
-void scListPtr::Remove(scNodePtr *node)
+// Returns 0 on an empty list, else buffer->Delete's result: the PS2 twin 0x002cabd0 returns 0/1, and the OG
+// leaves the value in eax on both paths. With the void return this was recorded as an 88% 'block-rotation
+// floor'; the int return is what places the body out of line (jnz body; ret).
+int scListPtr::Remove(scNodePtr *node)
 {
     if (head == 0)
-        return;
+        return 0;
     if (node == head)
         head = head->next;
-    buffer->Delete(node);
+    return buffer->Delete(node);
 }
 
 // scNodeBuffer::Reset()  (OG 0x00507410, 0x09 bytes) — empty the free list + in-use count.

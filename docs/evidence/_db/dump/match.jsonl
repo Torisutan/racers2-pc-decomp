@@ -10814,6 +10814,7 @@
 [5272992, null, "base", null, null, 91.7, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 2/12 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [5273200, null, "base", null, null, 97.3, 93.8, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T2 length |delta|<=1, T4 insert+delete<=3, T6 same calls & reloc operands"]
 [5273408, null, "base", null, null, 88.0, 66.7, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T5 skeleton>=90"]
+[5273408, "src/partitioner/scPartitionerList.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T20:01:02", "int return (PS2 0x2cabd0 returns 0/1): 88 floor was the void signature"]
 [5273488, "src/partitioner/scPartitionerMobile.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:36:32", null]
 [5273504, "src/partitioner/scPartitionerMobile.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T01:36:33", null]
 [5273568, null, "base", null, null, 84.6, 50.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T5 skeleton>=90"]
