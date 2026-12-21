@@ -44,7 +44,9 @@ struct cBergAIObject : cLegoAIObject {
 typedef char _chk_cBergAIObject_size[(sizeof(cBergAIObject) == 0x2e8) ? 1 : -1];
 
 // cRegisterBergAIObject — object-registry factory for cBergAIObject (PS2 cRegisterBergAIObject, Berg AI.cpp).
-struct cRegisterBergAIObject {
+#include "ClassRegistration.h"
+struct cRegisterBergAIObject : cClassRegistration {
+    cRegisterBergAIObject() : cClassRegistration((char *)"cBergAIObject") {}
     void *MakeGameObj(int version, void *initData);   // 0x00453450  new(0x2e8) + cBergAIObject ctor
 };
 

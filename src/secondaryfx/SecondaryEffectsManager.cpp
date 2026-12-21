@@ -1,6 +1,7 @@
 // Secondary Effects Manager.cpp
 #include "SecondaryEffectsManager.h"
 #include "ScreenFades.h"
+#include "MathsConstants.h"
 
 // 0x00478f30, PAL 0x0035d990
 cSecondaryEffectsManager::cSecondaryEffectsManager(sInitSecondaryEffectsManager *init)

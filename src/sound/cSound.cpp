@@ -9,6 +9,7 @@
 #include "InitSoundEffect.h"     // sInitSoundEffect: the sound description that follows it
 #include "SoundInterface.h"      // cSoundInterface::GetSoundSystem / SfxAddSound
 #include "cSound.h"
+#include "MathsConstants.h"
 
 extern "C" unsigned int strlen(const char *);
 #pragma intrinsic(strlen)

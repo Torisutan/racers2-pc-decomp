@@ -14,6 +14,7 @@
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 #include "ScratchName.h"         // DAT_553888
 #include "Patches.h"
+#include "MathsConstants.h"
 
 static sInitCObject DefaultState(2, String24("NoName"), String24(DAT_553888));   // 0x0067a418
 

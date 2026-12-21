@@ -538,7 +538,7 @@ void cGreenHudArrowThing::SetZTesting(int enabled)
         cRenderGroup *g = dl->groups;
         for (int n = dl->groupCount; n > 0; n--) {
             g->m_noZTest = enabled == 0;
-            g->f4 = m_material;
+            g->SetMaterial(m_material);
             g++;
         }
     }

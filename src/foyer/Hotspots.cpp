@@ -52,8 +52,12 @@ int cFoyerHotSpot::CheckObjectActivation(const Vector &p) const
 // cRegisterFoyerHotSpot -- the object-registry factory for cFoyerHotSpot (LR2.MAP MakeGameObj__21cRegisterFoyerHotSpotFiPv,
 // Hotspots.cpp). TU-local like the other registration classes.
 struct cRegisterFoyerHotSpot : cClassRegistration {
+    cRegisterFoyerHotSpot() : cClassRegistration((char *)"cFoyerHotSpot") {}
     void *MakeGameObj(int version, void *initData);   // 0x0043c280 (PS2 0x002964b0)
 };
+
+// The registration object; its inline ctor is the load-time initializer 0x0043c260. Name [inferred].
+cRegisterFoyerHotSpot gRegisterFoyerHotSpot;   // 0x0056cc08
 
 // cRegisterFoyerHotSpot::MakeGameObj(int,void*)  (OG 0x0043c280, 0x6c bytes, ret 8; PS2 0x002964b0) -- allocate
 // 0x6c and run the inline cPositionalObj -> cFoyerHotSpot ctor chain.

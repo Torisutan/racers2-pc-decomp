@@ -13,6 +13,9 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
+// The registration object; its inline ctor is the load-time initializer. Name [inferred].
+cRegisterMechAIObject gRegisterMechAIObject;   // 0x0056f828
+
 // cMechAIObject::GetObjectSize()  (OG 0x00459940; PS2 cMechAIObject::GetObjectSize) -- the object size.
 int cMechAIObject::GetObjectSize()
 {

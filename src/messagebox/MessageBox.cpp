@@ -103,29 +103,13 @@ void cMessageBox::SetClipWindow(const sPoint &mn, const sPoint &mx)
 // C0 (less-than) bit, so those two are `<`; `test ah,0x41` with a JNZ skips on C0|C3 (less or equal),
 // so those two are `>`.
 //
-// REIMPLEMENTED, NOT BLESSED: 89.3 percent skeleton, control flow 100 percent, OG 75 insns vs ours 75.
-// THE ENTIRE RESIDUAL IS EIGHT INSTRUCTIONS AND ONE STACK SLOT. The frame is 16 bytes -- exactly two
-// sPoints -- and the loop's pair lands correctly at +0 and +8. The degenerate branch's temp lands at
-// +0 where the OG puts it at +8, so its four store/reload pairs read `[esp]`/`[esp+4]` instead of
-// `[esp+8]`/`[esp+12]`. Nothing else differs anywhere in the function.
-//
-// VC6 GIVES SLOT +0 TO THE FIRST LOCAL IT SEES USED, and this branch is emitted first, so its temp
-// always wins +0. For the OG's layout the loop's `a` must be allocated first while this branch's temp
-// takes +8 -- which no arrangement of declaration order or scope reproduces. FIVE variants were
-// compared (temp inner vs function scope, both declaration orders, and reusing the loop's own `b`) and
-// ALL FIVE scored an IDENTICAL 89.3 percent. Per the false-floor rule, five identical scores mean the
-// source-shape hypothesis is wrong, not that it needs more permutations -- so this is recorded, not
-// guessed at further. A 2-element array WAS tried and is worse (63.6 percent: it forces an ebp frame).
+// The degenerate path assigns two sPoint(x, y) temporaries; VC6 places them after the loop's pair
+// (frame +8), as the OG does.
 void cMessageBox::GetBounds(sPoint &mn, sPoint &mx)
 {
     if (m_str[0] == 0) {
-        sPoint t;
-        t.x = 1.0f;
-        t.y = 1.0f;
-        mn = t;
-        t.x = 0.0f;
-        t.y = 0.0f;
-        mx = t;
+        mn = sPoint(1.0f, 1.0f);
+        mx = sPoint(0.0f, 0.0f);
         return;
     }
 

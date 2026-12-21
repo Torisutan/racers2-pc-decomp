@@ -1641,7 +1641,7 @@ int cCarAIObject::UpdateObject(float dt)
     if ((unsigned char)(m_mobile->m_objControl >> 0xd) == 3)
         notSession2 = (((cLegoCar *)m_mobile)->racer->m_racerControl != 2);
     else
-        notSession2 = (*(int *)(*(char **)(*(char **)((char *)m_mobile + 0x39c) + 0x5c) + 0x68) != 2);
+        notSession2 = (((cLegoSkeleton *)m_mobile)->m_minifig->racer->m_racerControl != 2);
 
     // A2 -- while the rage accumulator is armed (@+0x324), decay it and hate everyone when it overruns.
     if (m_i324) {
@@ -1935,7 +1935,7 @@ atM:
     if ((unsigned char)(m2->m_objControl >> 0xd) == 3)
         sessFlag = m2->racer->m_flags;
     else
-        sessFlag = *(int *)(*(char **)(*(char **)((char *)m2 + 0x39c) + 0x5c) + 0xd8);
+        sessFlag = ((cLegoSkeleton *)m2)->m_minifig->racer->m_flags;
     if ((((sessFlag & 1) == 1 && m_state != 0) ||
          cEventList::m_bAnyScriptActive != 0)) {
         m_control.m_axis[0] = 0;

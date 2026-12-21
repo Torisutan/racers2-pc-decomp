@@ -41,7 +41,9 @@ typedef char _chk_cMechAIObject_direction[(offsetof(cMechAIObject, m_lineDirecti
 typedef char _chk_cMechAIObject_size[(sizeof(cMechAIObject) == 0x2e0) ? 1 : -1];
 
 // cRegisterMechAIObject — object-registry factory for cMechAIObject (PS2 cRegisterMechAIObject, Mech AI.cpp).
-struct cRegisterMechAIObject {
+#include "ClassRegistration.h"
+struct cRegisterMechAIObject : cClassRegistration {
+    cRegisterMechAIObject() : cClassRegistration((char *)"cMechAIObject") {}
     void *MakeGameObj(int version, void *initData);   // 0x004598e0  new(0x2e0) + cMechAIObject ctor
 };
 

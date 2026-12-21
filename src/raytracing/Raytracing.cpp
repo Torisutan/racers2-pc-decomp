@@ -2,6 +2,7 @@
 
 #include "Raytracing.h"
 #include "FloatToInt.h"
+#include "MathsConstants.h"
 
 static const float MinDirection = 0.001f;   // [inferred] name: a smaller step counts as parallel to the axis
 

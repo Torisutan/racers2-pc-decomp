@@ -150,6 +150,8 @@ cActorFactory *cActorFactory::Instance()
     return &instance;
 }
 
+sInitLegoMiniFig g_rocketRacerInit(0, 6, 0, 0, 0, NoName);   // 0x00572a60
+
 // cActorFactory::NewRocketRacer()  (OG 0x0047bae0, 0x11e bytes; PS2 0x003454f0) -- hand out the shared Rocket Racer,
 // creating him on first use: look up his body parts, build the figure at the origin and return its skeleton.
 cSkeleton *cActorFactory::NewRocketRacer()
@@ -169,6 +171,8 @@ cSkeleton *cActorFactory::NewRocketRacer()
     m_rocketRefs++;
     return m_rocketRacer->skeleton;
 }
+
+sInitLegoMiniFig g_sparkyInit(0, 6, 0, 0, 0, NoName);   // 0x00572780
 
 // cActorFactory::NewSparky()  (OG 0x0047b7d0, 0x118 bytes; PS2 0x00345200) -- hand out the shared Sparky, creating him
 // on first use.
@@ -191,6 +195,8 @@ cSkeleton *cActorFactory::NewSparky()
     return m_sparky->skeleton;
 }
 
+sInitLegoMiniFig g_alienQueenInit(0, 6, 0, 0, 0, NoName);   // 0x00572ac8
+
 // cActorFactory::NewAlienQueen()  (OG 0x0047b990, 0x112 bytes; PS2 0x003453e0) -- hand out the shared Alien Queen,
 // creating it on first use. She has no separate face part.
 cSkeleton *cActorFactory::NewAlienQueen()
@@ -209,6 +215,8 @@ cSkeleton *cActorFactory::NewAlienQueen()
     m_alienQueenRefs++;
     return m_alienQueen->skeleton;
 }
+
+sInitLegoMiniFig g_sanisterInit(0, 6, 0, 0, 0, NoName);   // 0x005727e8
 
 // cActorFactory::NewSanister()  (OG 0x0047be70, 0x11e bytes; PS2 0x003456b0) -- hand out the shared Sam Sanister,
 // creating him on first use.

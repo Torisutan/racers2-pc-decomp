@@ -1,6 +1,7 @@
 // scAABBtree Ray Intersection.cpp - scAABBtree ray queries. PC 0x0050ad20-0x0050b451. Backend: base.
 
 #include "scFileRead.h"    // scAABBtree
+#include "MathsConstants.h"
 
 // scAABBtree::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x0050ad20, 0x31 bytes;
 // PS2 0x0036fbc0) -- gather the triangles along the ray, then keep the nearest hit.

@@ -216,22 +216,22 @@ void cLightningThread::UpdateVertexBuffer()
         Vector *q = points;
         if (n > 0) {
             do {
-                *(float *)(p + 0) = q->x + offsetA.x;
+                ((Vector *)p)->x = q->x + offsetA.x;
                 q++;                          // advanced EARLY, mid-vertex, as the OG does
-                *(float *)(p + 4) = offsetA.y + q[-1].y;
-                *(float *)(p + 8) = q[-1].z + offsetA.z;
+                ((Vector *)p)->y = offsetA.y + q[-1].y;
+                ((Vector *)p)->z = q[-1].z + offsetA.z;
                 p += stride;
-                *(float *)(p + 0) = q[-1].x - offsetA.x;
-                *(float *)(p + 4) = q[-1].y - offsetA.y;
-                *(float *)(p + 8) = q[-1].z - offsetA.z;
+                ((Vector *)p)->x = q[-1].x - offsetA.x;
+                ((Vector *)p)->y = q[-1].y - offsetA.y;
+                ((Vector *)p)->z = q[-1].z - offsetA.z;
                 p += stride;
-                *(float *)(p + 0) = q[-1].x + offsetB.x;
-                *(float *)(p + 4) = offsetB.y + q[-1].y;
-                *(float *)(p + 8) = offsetB.z + q[-1].z;
+                ((Vector *)p)->x = q[-1].x + offsetB.x;
+                ((Vector *)p)->y = offsetB.y + q[-1].y;
+                ((Vector *)p)->z = offsetB.z + q[-1].z;
                 p += stride;
-                *(float *)(p + 0) = q[-1].x - offsetB.x;
-                *(float *)(p + 4) = q[-1].y - offsetB.y;
-                *(float *)(p + 8) = q[-1].z - offsetB.z;
+                ((Vector *)p)->x = q[-1].x - offsetB.x;
+                ((Vector *)p)->y = q[-1].y - offsetB.y;
+                ((Vector *)p)->z = q[-1].z - offsetB.z;
                 p += stride;
             } while (--n);
         }

@@ -4,6 +4,7 @@
 #include "Maths.h"   // Vector -- the contact triple and the zeroed triple both move as whole Vectors
 #include "MobilePhysics.h"   // cAtomPhysics::StoreSpecialContact (slot 14) -- the contacted bodies
 #include "MathsConstants.h"
+#include "ClassRegistration.h"   // cClassRegistration -- the two registration objects at the end
 
 // cContactForceController::ClearAll()  (OG 0x004fbe50, 0xb bytes; PS2 0x002138b0) — reset the active-contact
 // count @+0x6658 to 0. Body-confirmed vs PS2 0x2138b0. Found via tools/worklist.py.
@@ -85,3 +86,18 @@ int cContactForceController::UpdatePhysics()
         m_records[i].UpdatePhysics();
     return 0;
 }
+
+// The two registration objects at the end of this TU (load-time initializers 0x004fbfe0 / 0x004fc010).
+// Their vtables 0x00537208 / 0x00537218 hold the shared return-0 stub 0x004038f0 in the MakeGameObj slot.
+// Class names from the registered strings; object names [inferred].
+struct cRegisterForceSpring : cClassRegistration {
+    cRegisterForceSpring() : cClassRegistration((char *)"cForceSpring") {}
+    void *MakeGameObj(int version, void *initData) { return 0; }
+};
+cRegisterForceSpring gRegisterForceSpring;       // 0x006f99b0
+
+struct cRegisterForceUniJoint : cClassRegistration {
+    cRegisterForceUniJoint() : cClassRegistration((char *)"cForceUniJoint") {}
+    void *MakeGameObj(int version, void *initData) { return 0; }
+};
+cRegisterForceUniJoint gRegisterForceUniJoint;   // 0x006f9990

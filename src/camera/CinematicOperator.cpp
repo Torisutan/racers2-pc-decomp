@@ -52,6 +52,17 @@ cCinematicOperator::cCinematicOperator()
 {
 }
 
+// The shot-scale tables (PS2 start_scale 0x0038A5E0 / end_scale 0x0038A640, eight Vectors each; values
+// read off the load-time initializers 0x0045c710 / 0x0045c820, which store them in this order).
+static Vector start_scale[8] = {   // 0x0056f9c0
+    Vector(0.0f, 2.0f, 8.0f),  Vector(8.0f, 2.0f, 8.0f),   Vector(8.0f, 2.0f, 0.0f),   Vector(8.0f, 2.0f, -8.0f),
+    Vector(0.0f, 2.0f, -8.0f), Vector(-8.0f, 2.0f, -8.0f), Vector(-8.0f, 2.0f, 0.0f),  Vector(-8.0f, 2.0f, 8.0f),
+};
+static Vector end_scale[8] = {     // 0x0056fab8
+    Vector(0.0f, 1.7f, 5.0f),  Vector(-8.0f, 1.7f, 5.0f),  Vector(5.0f, 1.7f, 0.0f),   Vector(-8.0f, 1.7f, -5.0f),
+    Vector(0.0f, 1.7f, -5.0f), Vector(8.0f, 1.7f, -5.0f),  Vector(-5.0f, 1.7f, 0.0f),  Vector(8.0f, 1.7f, 5.0f),
+};
+
 // PS2 0x27b2e0 / PC 0x45d460 (0x1a B). Bounding radius of a physics object, or the
 // default fallback when null.
 float cCinematicOperator::GetBoundingRadius(const cAtomPhysics* p)

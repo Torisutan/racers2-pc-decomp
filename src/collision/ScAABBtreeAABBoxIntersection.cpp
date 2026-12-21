@@ -2,6 +2,7 @@
 
 #include "scFileRead.h"    // scAABBtree
 #include "ScSphere.h"
+#include "MathsConstants.h"
 
 // [inferred] PC clears the binary32 sign bit; PAL uses the scalar ABS operation.
 static inline float TreeFAbs(float value)
