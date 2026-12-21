@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Object.h", "lead-sib", "split cObjectControl bits 13-20 (CheckPoint InitialiseObject)", "2026-12-21T19:34:43", "2026-12-21T22:04:43"]
-["src/checkpoint/CheckPoint.cpp", "lead-sib", "P3", "2026-12-21T19:34:46", "2026-12-21T22:04:46"]
