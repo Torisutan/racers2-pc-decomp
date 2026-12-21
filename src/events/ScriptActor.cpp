@@ -306,33 +306,17 @@ void cScriptActor::EndScript()
 // list (@0x53e3c0: count@+0x18, pointer array@+0x28) for the racer whose mobile flag (@+0x120 ->+0x3c) matches the
 // wanted podium mode (2 if this->f4==7 else 3); bind that racer's skeleton (@+0x1f4 ->+0x64) into this->f0 and
 // stand it up. Body-confirmed == PS2 SetupPodiumActor (PC +0x1f4 == PS2 +0x1f8, racer -4 shift).
-// REIMPL, pack 84.9%/CF-80% (tick 22l). The OLD comment here called this a "whole-function register-COLORING
-// divergence ... regardless of source shape/backend" at 41.7%. THAT CLAIM IS DISPROVED: moving the array-base
-// initialisation inside the `if (count > 0)` guard -- where the OG computes it (`lea edx,[ecx+0x28]` AFTER the
-// `jle`) -- moved the score 41.7 -> 84.9, and register-normalized moved with it (41.7 -> 84.9), so the residual
-// was never colouring. A source-shape change was worth 43.2 points.
-// WHAT REMAINS (named, not ground): the OG DUPLICATES its epilogue -- `pop edi/esi/ebp/ebx; ret` appears twice,
-// once for the loop-exhaustion path at 0x0047ca3d and once for the found/early-out path at 0x0047ca52 -- while
-// VC6 tail-merges to a single epilogue and reaches it with a `jmp`. Plus one scheduling difference on the
-// `mov ecx,[gpRaceData]` / `mov esi,[ecx+0x18]` pair. 38 insns vs 35. Not blessed.
+// Plain counted for, re-reading gpRaceData (PS2 shape); the found arm returns from inside the loop.
 void cScriptActor::SetupPodiumActor()
 {
-    sRaceData *g = gpRaceData;
-    int mode = (m_actorType != 7) + 2;
-    int count = g->m_numRacers;
-    int i = 0;
-    if (count > 0) {
-        cLegoRacer **p = g->m_racers;   // 22l: the OG computes the base INSIDE the guard (lea after the jle)
-        do {
-            cLegoNormalRacer *racer = (cLegoNormalRacer *)*p;
-            if (racer->m_checkPointInfo->m_i3c == mode) {
-                m_skeleton = racer->m_miniFig->skeleton;
-                racer->SetModeStanding();
-                return;
-            }
-            i++;
-            p++;
-        } while (i < count);
+    int mode = m_actorType == 7 ? 2 : 3;
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        cLegoNormalRacer *racer = (cLegoNormalRacer *)gpRaceData->m_racers[i];
+        if (racer->m_checkPointInfo->m_i3c == mode) {
+            m_skeleton = racer->m_miniFig->skeleton;
+            racer->SetModeStanding();
+            return;
+        }
     }
 }
 

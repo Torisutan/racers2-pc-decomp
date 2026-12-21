@@ -62,40 +62,29 @@ void cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject *brick)
 #include "ObjectControlWord.h"   // cObjectControl
 
 // cObjectControl::cObjectControl(...)  (OG 0x00404150, 0x82; PS2 __ct__14cObjectControlFiiiiUciUciii) --
-// fold ten arguments into the single dword at *this: eight 1-bit flags and two 8-bit fields, MSB-first.
+// store ten arguments into the control bitfields: eight 1-bit flags and two 8-bit fields.
 //
 // SIZE 0x82 CONFIRMED: `ret 0x28` at 0x004041cf, fourteen `90` bytes, next function at 0x004041e0.
 // **`ret 0x28` is itself the parameter count** -- 40 bytes of stack args = TEN dwords, with `this` in ECX.
 //
-// THE BIT LAYOUT, read off the shift chain (each `shl` moves the accumulator up before the next OR):
-//   bit 0 = p4, 1 = p1, 2 = p3, 3 = p2, 4 = p6, 5..12 = p5, 13..20 = p7, 22 = p8, 23 = p9, 25 = p10.
-// Bits 21 and 24 are never written -- the `shl 2` at the head and the `shl 9`/`shl 8` pair leave two gaps.
-// The ARGUMENT order and the FIELD order do not correspond (the chain consumes p10, p9, p8, p7, p5, p6,
-// p2, p3, p1, p4), which is why this is written as an explicit accumulator rather than as a bitfield
-// struct: no plausible field declaration order reproduces that consumption sequence.
+// THE BIT LAYOUT: bit 0 = p4, 1 = p1, 2 = p3, 3 = p2, 4 = p6, 5..12 = p5, 13..20 = p7, 22 = p8, 23 = p9, 25 = p10;
+// 21, 24, 26..27 and 28..31 are set to 0. Plain bitfield stores in declaration order (PS2): VC6 merges them into the
+// MSB-first shift chain and leaves the dead read of the old word in the prologue.
 cObjectControl::cObjectControl(int p1, int p2, int p3, int p4, unsigned char p5,
                                int p6, unsigned char p7, int p8, int p9, int p10)
 {
-    // *** UNRESOLVED, 4.7% -- THE ARITHMETIC IS RIGHT, THE PROLOGUE IS NOT. *** The OG opens
-    // `push ecx; ... mov eax,ecx; mov ecx,[eax]; mov [esp],ecx` and closes `pop ecx` -- FIVE instructions
-    // that copy the object's own dword into a 4-byte stack local which is then NEVER READ. Every bit of the
-    // result comes from the arguments (the gaps at bits 21/24 fall out of the shift chain, not from
-    // preserved state), so the copy really is dead, and nothing tried here makes VC6 emit it:
-    //   * no local at all                    -> 45 vs 40 insns, the five are simply absent
-    //   * `cWheelStateWord t = *this;`       -> BYTE-IDENTICAL output; VC6 eliminates the copy, because a
-    //                                           one-member POD struct copy is just a dword move.
-    // **The 4.7% score is misleading and should not be read as "nothing matches":** the body is a uniform
-    // mov/and/shl/or pattern repeated ten times, so a five-instruction offset at the head misaligns every
-    // subsequent instruction. CF is 100% and the counts differ by exactly those five.
-    unsigned int v = p10 & 1;
-    v = (v << 2) | (p9 & 1);
-    v = (v << 1) | (p8 & 1);
-    v = (v << 9) | (p7 & 0xff);
-    v = (v << 8) | (p5 & 0xff);
-    v = (v << 1) | (p6 & 1);
-    v = (v << 1) | (p2 & 1);
-    v = (v << 1) | (p3 & 1);
-    v = (v << 1) | (p1 & 1);
-    v = (v << 1) | (p4 & 1);
-    m_flags = v;
+    active = p4;
+    flag1 = p1;
+    sleepUpdate = p3;
+    sleepRender = p2;
+    editorSleepAll = p6;
+    layer = p5;
+    flags13_20 = p7;
+    flag21 = 0;
+    flag22 = p8;
+    flag23 = p9;
+    flag24 = 0;
+    flag25 = p10;
+    flags26_27 = 0;
+    flags28_31 = 0;
 }

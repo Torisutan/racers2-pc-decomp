@@ -100,19 +100,18 @@ int scChilds::Read(int base)
 {
     if (m_numShells == 0)
         return base;
-    m_physics = (scPhysics *)base;
-    base = m_numPhysics * sizeof(scPhysics) + base;
-    m_index = (int *)base;
-    base = base + m_numPhysics * sizeof(int);
-    m_shells = (cCollisionShell **)base;
-    base = base + m_numShells * sizeof(cCollisionShell *);
-    int i = 0;
-    do {
-        m_shells[i] = (cCollisionShell *)base;
-        base = m_shells[i]->Read((char *)base);
-        i++;
-    } while (i < m_numShells);
-    return base;
+    int p = base;
+    m_physics = (scPhysics *)p;
+    p += m_numPhysics * sizeof(scPhysics);
+    m_index = (int *)p;
+    p += m_numPhysics * sizeof(int);
+    m_shells = (cCollisionShell **)p;
+    p += m_numShells * sizeof(cCollisionShell *);
+    for (int i = 0; i < m_numShells; i++) {
+        m_shells[i] = (cCollisionShell *)p;
+        p = m_shells[i]->Read((char *)p);
+    }
+    return p;
 }
 
 

@@ -15,22 +15,12 @@
 extern void *operator new(unsigned int size);          // engine op-new wrapper (OG FUN_004a4190)
 inline void *operator new(unsigned int, void *p) { return p; }   // placement new
 
-// scNodeBuffer::scNodeBuffer(int)  (OG 0x005073a0, 0x62 bytes) — store capacity, allocate the node pool,
-// placement-construct each node, then reset the free list. Pool is null on allocation failure.
-// FUNCTIONAL FLOOR (87.1%, behaviorally exact): the array placement-ctor loop guard (OG uses a
-// `count-1 < 0` form) and the fail-path pool store (OG reuses the zeroed alloc register vs our
-// immediate) are MSVC array-new codegen choices; not source-controllable (down-counter form was worse).
+// scNodeBuffer::scNodeBuffer(int)  (OG 0x005073a0, 0x62 bytes; PS2 0x002ca5c0) — store the capacity, allocate the
+// node pool with array new (its loop and null test are compiler-generated), then reset the free list.
 scNodeBuffer::scNodeBuffer(int count)
 {
     capacity = count;
-    scNodePtr *mem = (scNodePtr *)::operator new(count * 0xc);
-    if (mem != 0) {
-        for (int i = 0; i < count; i++)
-            new (&mem[i]) scNodePtr();
-        pool = mem;
-    } else {
-        pool = 0;
-    }
+    pool = new scNodePtr[capacity];
     Reset();
 }
 

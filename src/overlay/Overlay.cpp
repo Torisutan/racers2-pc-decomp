@@ -375,14 +375,14 @@ void cTextString::SetText(unsigned short *s, int flags, float f)
 void cTextString::SetText(int id, int flags, float f)
 {
     if (id == -1) {
-        id = 0;
-        SetText((unsigned short *)&id, flags, f);
-        return;
+        unsigned short empty = 0;
+        SetText(&empty, flags, f);
+    } else {
+        cLocalisationStringsManager *loc = gOverlayManager.locMgr;
+        unsigned short *str;
+        if (loc->GetString(id, str))
+            SetText(str, flags, f);
     }
-    unsigned short *str;
-    cLocalisationStringsManager *loc = gOverlayManager.locMgr;
-    if (loc->GetString(id, str))
-        SetText(str, flags, f);
 }
 
 // A second shared widechar scratch buffer the CatText overloads assemble into (0x00654c20).

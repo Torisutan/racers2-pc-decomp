@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **35.1 %** of game code bytes `###########...................`  
-Byte-identical: **70.3 %** of game functions `#####################.........`
+Byte-identical: **35.2 %** of game code bytes `###########...................`  
+Byte-identical: **70.4 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,071 (70.3 %) | 371,191 (35.1 %) |
+| Byte-identical with the original | 5,076 (70.4 %) | 371,684 (35.2 %) |
 | Reimplemented, accepted near-match | 106 | 28,857 |
-| Written, not yet byte-identical | 444 | 276,314 |
+| Written, not yet byte-identical | 439 | 275,821 |
 | Not yet written | 1,594 | 380,264 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -69,7 +69,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickBuilder.cpp` | 38/49 | 50.4 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
-| `src/brick/LegoBrickUtils.cpp` | 3/4 | 26.1 % |
+| `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
 | `src/builder/BuilderCommon.cpp` | 73/82 | 58.9 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
@@ -97,7 +97,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
 | `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 4/5 | 69.9 % |
 | `src/collision/ScAABBtreeRayIntersection.cpp` | 4/4 | 100.0 % |
-| `src/collision/ScHierarchy.cpp` | 5/8 | 21.8 % |
+| `src/collision/ScHierarchy.cpp` | 6/8 | 34.0 % |
 | `src/collision/ScInterface.cpp` | 13/14 | 66.4 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
@@ -129,7 +129,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 3/3 | 100.0 % |
-| `src/events/ScriptActor.cpp` | 23/25 | 73.7 % |
+| `src/events/ScriptActor.cpp` | 24/25 | 79.1 % |
 | `src/events/ScriptedEventList.cpp` | 38/46 | 62.4 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 24/35 | 26.1 % |
@@ -203,7 +203,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/ObjectControl.cpp` | 24/28 | 72.8 % |
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
-| `src/overlay/Overlay.cpp` | 52/53 | 97.8 % |
+| `src/overlay/Overlay.cpp` | 53/53 | 100.0 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 22/36 | 13.1 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
@@ -211,7 +211,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/particles/Particles.cpp` | 13/15 | 62.7 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 10/11 | 93.3 % |
-| `src/partitioner/scPartitionerList.cpp` | 21/24 | 70.6 % |
+| `src/partitioner/scPartitionerList.cpp` | 22/24 | 79.9 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 36/36 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 16/16 | 100.0 % |
 | `src/patches/Patches.cpp` | 9/9 | 100.0 % |
