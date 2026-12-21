@@ -5,6 +5,7 @@
 #include "LegoBricks.h"   // cGeneralStatic view (declared-only receiver; m_renderObj sub-object @+0x48)
 
 #include "RenderObject.h"   // cRenderObject spine (ShutDown 0x004a9b40 / Initialise 0x004a9880)
+#include "MathsConstants.h"
 
 // Base init/teardown callees (declared-only, reloc-masked thiscalls).
 

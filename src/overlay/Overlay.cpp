@@ -29,6 +29,8 @@ extern "C" double sin(double);
 // cOverlayManager singleton (object at 0x655228); its UpdateOverlayLists re-buckets an overlay by layer.
 // cOverlayManager is the spine definition in Overlay.h (included above); its method bodies are below.
 
+cOverlayManager gOverlayManager(&sInitCObject(11, String24("Global Overlay Manager"), String24("")));   // 0x00655228
+
 // cOverlayManager::GetObjectSize()  (OG 0x004b3320, 6B) — sizeof cOverlayManager (vtable slot; the class
 // embeds the 128-slot overlay banks, hence the large size). PS2 twin cOverlayManager::GetObjectSize
 // @0x22fc00. `mov eax,imm; ret` is opt/backend-invariant.

@@ -53,10 +53,10 @@ float CarDisplayInfo[76] = {
 // 2026-12-09 (Shank-Mods/port1): the seven camera stubs 0x00467580..0x00467670 + 0x00467730 are now
 // reconstructed as the ctor-initialised Vectors below (each body: three `mov dword [obj+k],imm32` + ret,
 // 0x1f bytes, with its 5-byte jmp thunk 0x10 below). DEFINITION ORDER = STUB ORDER: VC6 emits one
-// initializer per object in definition order. Still TODO, and they must be inserted ABOVE this run in stub
-// order when done (which renumbers the _$E labels pinned on these rows -- re-pin with verify_tu):
-// the 0x00467520/0x00467550 byte grids. The two UpDir names follow the ledger rows and
+// initializer per object in definition order. The two byte grids 0x00467520/0x00467550
+// stand in the run in stub order. The two UpDir names follow the ledger rows and
 // the MAP order argument above; binding stays [inferred]. Values match Shank-Mods/racers2 (reference only).
+#include "UniqueBlocks.h"   // sBCDGridVector
 #include "WheelData.h"
 
 // One record per chassis; the last one has no data of its own.
@@ -129,6 +129,9 @@ static const sPoint CarBuilderStringBricksLeftPos(0.08f, 0.845f);  // 0x00571608
 
 Vector NowhereVec(10000.0f, 10000.0f, 10000.0f);           // 0x005715f8  <- stub 0x004674c0
 Vector CarBuilderCarPosition(0.0f, -10.0f, 10.0f);         // 0x00571498  <- stub 0x004674f0
+// The build grid in cells and its centre cell (Car Builder.cpp).
+sBCDGridVector CarBuilderGridSize(10, 27, 17);             // 0x005714a8  <- stub 0x00467520
+sBCDGridVector CarBuilderGridCentre(5, 0, 8);              // 0x00571610  <- stub 0x00467550
 Vector TopDownCameraOffset(0.0f, 34.0f, 0.0f);             // 0x00571488  <- stub 0x00467580
 Vector TopDownCameraLookOffsetBuild(-0.2f, 0.0f, 0.4f);    // 0x005715c0  <- stub 0x004675b0
 Vector TopDownCameraLookOffsetDisplay(0.0f, 0.0f, 0.0f);   // 0x00571470  <- stub 0x004675e0

@@ -8,6 +8,7 @@
 #include "Models.h"          // cModelResources (SetDefaultEnvironmentMap)
 #include "TGAReader.h"       // cTGABitmap::LoadFile / ReleaseBitmap (LoadMIPFile)
 #include "FMemcpy.h"         // fmemcpy (owner-approved inline-asm copy)
+#include "MathsConstants.h"
 #include <string.h>
 
 // LR2.MAP: MIPExtention (.rodata, Textures.cpp), spelled as attested.

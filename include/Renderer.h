@@ -286,7 +286,5 @@ typedef char _chk_cRenderer_generic_tail[((unsigned)&((cRenderer *)0)->field_4dc
 // per-TU names (gRenderer / g_renderer / gAIQuadRenderer / gSkyRenderer / ...) for this one global.
 extern cRenderer *gpRenderer;                            // 0x00549dfc
 
-extern float g_pi536380;      // 0x00536380 (= pi) [inferred name]
-extern float g_twopi67a3cc;    // 0x0067a3cc (= pi + pi, set at init) [inferred name]
 
 #endif // LR2_RENDERER_H

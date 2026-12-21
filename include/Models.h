@@ -144,12 +144,14 @@ struct cModelFileInfo {
     cModel *model;
     char name[128];
     int refcount;
+    cModelFileInfo() : model(0), refcount(0) {}   // [inferred] inlined in the start-up code 0x004a7b70
     int IsModelSame(const char *name);  // PC 0x4a7900, PAL 0x20a3d0
     void StoreNewRecord(cModel *model, const char *name); // PC 0x4a79a0, PAL Read inline
 };
 struct cModelTracker {
     int         count;          // +0x00
     cModelFileInfo entries[512];   // +0x04, PAL Read / PC StoreNewModel scan 0x200 slots
+    cModelTracker() : count(0) {}   // [inferred] inlined in the start-up code 0x004a7b70
     cModel *GetLoadedModelPointer(const char *name); // PC 0x4a79e0
     void StoreNewModel(cModel *model, const char *name); // PC 0x4a7a30
     void AddNewReference(cModel *model); // PC 0x4a7b20

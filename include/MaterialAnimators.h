@@ -18,6 +18,7 @@ struct cRenderObject;
 struct sShieldLink {
     cRenderObject *obj;
     float rate;
+    sShieldLink() : obj(0), rate(0.0f) {}   // [inferred] the start-up loop 0x0045e500 clears both members of all 190
 };
 extern sShieldLink ShieldLinks[190];   // 0x00570490
 extern int         NumShieldLinks;    // 0x00570c20

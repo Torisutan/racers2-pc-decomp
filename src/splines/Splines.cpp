@@ -52,6 +52,8 @@ void *cRegisterSpline::MakeGameObj(int version, void *initData)
     return new cSpline(init);
 }
 
+cCubicSpline gMySpline(3, 1.2f);                  // 0x0067b710 (MAP, 0x88 bytes)
+
 Quaternion DefaultOrientation(Vector(0.0f, 0.0f, 0.0f), 1.0f);   // 0x0067b700
 
 // Model shown for a control point in the editor (PS2 DummyFilename).

@@ -209,7 +209,7 @@ void vizAddCylinder(const Vector &from, const Vector &dir, float radius, float l
         ori.CreateReorientationMatrix(up, dir);
         int v = vizCameraInCylinder(from, dir, radius, length);
         vizEntry_004e8890((int)&from, (int)&ori, (int)&scale,
-                          gViz54baa4, gViz6fc160, gViz54baa8, gViz6fc164, v);
+                          (int)vizCylinderVertices, vizCylinderNumVertices, (int)vizCylinderIndices, vizCylinderNumIndices, v);
     }
 }
 
@@ -221,7 +221,7 @@ void vizAddSphere(const Vector &centre, float radius)
         Vector scale(radius, radius, radius);
         int v = vizCameraInSphere(centre, radius);
         vizEntry_004e8890((int)&centre, (int)&ori, (int)&scale,
-                          gViz54babc, gViz6fc178, gViz54bac0, gViz6fc17c, v);
+                          (int)vizSphereVertices, vizSphereNumVertices, (int)vizSphereIndices, vizSphereNumIndices, v);
     }
 }
 

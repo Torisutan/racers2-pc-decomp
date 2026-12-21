@@ -30,6 +30,7 @@ struct cLayerManager : cObject {
 // cClassRegister — global object registry (singleton this = 0x0067a1cc). ObjectFactory spawns a game
 // object from a world descriptor. Declared-only.
 struct cClassRegister {
+    cClassRegister() {}   // [inferred] empty, as the start-up code 0x004bd0c0 of g_classRegister shows
     // PARAMETER TYPES ARE THE ORACLE'S, not ours: LR2.MAP demangles
     // ObjectFactory__14cClassRegisterFRC8String24iPvi = (const String24&, int, void*, int), PS2
     // 0x00230ec0. The first parameter was written `void *name` until 2026-09-03 -- and a wrong

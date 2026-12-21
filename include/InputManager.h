@@ -21,6 +21,7 @@ struct IDirectInput8A;
 struct cInputDevice;   // full declaration: include/InputDevice.h
 
 struct cInputManager {
+    cInputManager() : di(0), count(0) {}         // [inferred] inlined in the start-up code 0x004aece0
     virtual int Reset(int mode);                 // slot 0, 0x004af000
     virtual int Initialise();                    // slot 1, 0x004aed30
     virtual void ShutDown();                     // slot 2, 0x004af050 [inferred]

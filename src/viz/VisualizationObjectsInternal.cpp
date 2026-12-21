@@ -16,6 +16,39 @@
 #include "RGBA.h"            // cRGBA (Build's colour argument)
 #include "BGRA.h"            // cBGRA (the vertex colour Build writes)
 #include "TextureUV.h"       // cTextureUV
+#include "MathsConstants.h"
+
+// Room for the generic unit meshes. Names [inferred]; the sizes are the capacities the builders check.
+static Vector CubeVertices[8];   // 0x006fc100
+static unsigned short CubeIndices[36];   // 0x006fb5a4
+static Vector CylinderVertices[34];   // 0x006fb5f0
+static unsigned short CylinderIndices[192];   // 0x006fbf78
+static Vector SphereVertices[144];   // 0x006fb8a0
+static unsigned short SphereIndices[3072];   // 0x006f9da0
+static Vector ConeVertices[10];   // 0x006f9cc0
+static unsigned short ConeIndices[48];   // 0x006f9d38
+static Vector ArrowVertices[18];   // 0x006f9be8
+static unsigned short ArrowIndices[84];   // 0x006fb78c
+Vector *vizCubeVertices = CubeVertices;   // 0x0054bab4
+unsigned short *vizCubeIndices = CubeIndices;   // 0x0054bab8
+int vizCubeNumVertices;   // 0x006fc170
+int vizCubeNumIndices;   // 0x006fc174
+Vector *vizCylinderVertices = CylinderVertices;   // 0x0054baa4
+unsigned short *vizCylinderIndices = CylinderIndices;   // 0x0054baa8
+int vizCylinderNumVertices;   // 0x006fc160
+int vizCylinderNumIndices;   // 0x006fc164
+Vector *vizSphereVertices = SphereVertices;   // 0x0054babc
+unsigned short *vizSphereIndices = SphereIndices;   // 0x0054bac0
+int vizSphereNumVertices;   // 0x006fc178
+int vizSphereNumIndices;   // 0x006fc17c
+Vector *vizConeVertices = ConeVertices;   // 0x0054bac4
+unsigned short *vizConeIndices = ConeIndices;   // 0x0054bac8
+int vizConeNumVertices;   // 0x006fc180
+int vizConeNumIndices;   // 0x006fc184
+Vector *vizArrowVertices = ArrowVertices;   // 0x0054baac
+unsigned short *vizArrowIndices = ArrowIndices;   // 0x0054bab0
+int vizArrowNumVertices;   // 0x006fc168
+int vizArrowNumIndices;   // 0x006fc16c
 
 // VizCubeGeneric(Vector*,int&,unsigned short*,int&)  (OG 0x00501e70, 0x17f; PS2 twin VizCubeGeneric)
 // PS2 shape: a function-local static table of the 8 unit-cube corners (guarded dynamic init: Vector has
@@ -199,6 +232,13 @@ int VizCylinderGeneric(Vector *v, int &numVerts, unsigned short *indices, int &n
     }
     return 1;
 }
+
+// Build the generic unit meshes at start-up. Nothing reads the results. Names [inferred].
+static int CubeBuilt = VizCubeGeneric(vizCubeVertices, vizCubeNumVertices, vizCubeIndices, vizCubeNumIndices);   // 0x006fb5a0
+static int CylinderBuilt = VizCylinderGeneric(vizCylinderVertices, vizCylinderNumVertices, vizCylinderIndices, vizCylinderNumIndices);   // 0x006fbf60
+static int SphereBuilt = VizSphereGeneric(vizSphereVertices, vizSphereNumVertices, vizSphereIndices, vizSphereNumIndices);   // 0x006fc0f8
+static int ConeBuilt = VizConeGeneric(vizConeVertices, vizConeNumVertices, vizConeIndices, vizConeNumIndices);   // 0x006f9d98
+static int ArrowBuilt = VizArrowGeneric(vizArrowVertices, vizArrowNumVertices, vizArrowIndices, vizArrowNumIndices);   // 0x006fb788
 
 // vzVertexPack::Reset(int,Vector*,int)  (OG 0x005028d0, 0x17 bytes; PS2 0x002d4800)
 // ICF-folded with vzTrianglePack::Reset(int,unsigned short*,int) -- identical bodies.

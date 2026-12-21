@@ -3,8 +3,6 @@
 #ifndef LR2_RENDERING_H
 #define LR2_RENDERING_H
 
-extern float g_pi536ba8;      // 0x00536ba8 (= pi) [inferred name]
-extern float g_twopi67bc74;    // 0x0067bc74 (= pi + pi, set at init) [inferred name]
 extern "C" void    *gHwnd;          // 0x0067a4a0 the main window handle         [inferred]
 extern HWND         DAT_0067a4a4;   // 0x0067a4a4 the focus window handle        [unnamed]
 extern char         DAT_0067a4ac[]; // 0x0067a4ac the render-device name buffer   [unnamed]

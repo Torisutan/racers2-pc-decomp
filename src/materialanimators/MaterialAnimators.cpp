@@ -41,6 +41,7 @@ inline sTankTrackLink::sTankTrackLink()
     id   = -1;
 }
 
+sShieldLink           ShieldLinks[190];     // 0x00570490
 sTankTrackLink        TankTrackLinks[16];   // 0x00570b18  -- DEFINITION (was extern)
 
 // cGameManager::AddToShieldAnimator(cRenderObject*, float)  (OG 0x0045e930, 0x2c bytes; PS2 0x00364ca0)

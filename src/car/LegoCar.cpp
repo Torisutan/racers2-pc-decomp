@@ -25,6 +25,24 @@ extern "C" int strcmp(const char *a, const char *b);   // CRT; /Oi inlines it, n
 #pragma intrinsic(strcmp)
 
 
+// The wheel model of each wheel kind; the last five kinds use the buggy wheel.
+sFileName gLegoWheelModelFileNames[14] = {   // 0x0056d998
+    sFileName("Game Data\\Arctic\\Cars\\Models\\buggy_wheel.MD2"),
+    sFileName("Game Data\\objects\\bricks\\adventures\\wheel jeep.MD2"),
+    sFileName("Game Data\\objects\\bricks\\car_craze\\wheels\\chill_wheel.MD2"),
+    sFileName("Game Data\\objects\\bricks\\car_craze\\wheels\\freeze_wheel.MD2"),
+    sFileName("Game Data\\objects\\bricks\\car_craze\\wheels\\lightor_wheel.MD2"),
+    sFileName("Game Data\\objects\\bricks\\car_craze\\wheels\\warrior_wheel.MD2"),
+    sFileName("Game Data\\objects\\bricks\\car_craze\\wheels\\duster_wheel.MD2"),
+    sFileName("Game Data\\objects\\bricks\\car_craze\\wheels\\ghost_wheel.MD2"),
+    sFileName("Game Data\\objects\\bricks\\car_craze\\wheels\\snake_wheel.MD2"),
+    sFileName("Game Data\\Arctic\\Cars\\Models\\buggy_wheel.MD2"),
+    sFileName("Game Data\\Arctic\\Cars\\Models\\buggy_wheel.MD2"),
+    sFileName("Game Data\\Arctic\\Cars\\Models\\buggy_wheel.MD2"),
+    sFileName("Game Data\\Arctic\\Cars\\Models\\buggy_wheel.MD2"),
+    sFileName("Game Data\\Arctic\\Cars\\Models\\buggy_wheel.MD2"),
+};
+
 // cLegoCar::cLegoCar(sInitLegoCar*)  (OG 0x004408a0, 0xb0; PS2 __ct__8cLegoCarFP12sInitLegoCar) -- base-
 // construct, seed two fields from the init (+0x1bc from init+0x104, +0x294 from init+0x108), zero the state
 // fields, then install the two (MI) vtables and zero the +0x1c0 quad.

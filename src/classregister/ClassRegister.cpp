@@ -10,9 +10,12 @@
 #include "ClassRegistration.h"   // cClassRegistration (m_vt @+0, m_name @+4)
 #include "String24.h"            // String24 + its two ctors (0x004a2170 / 0x004a2130, both rowed)
 #include "LoadWorld.h"           // cClassRegister + g_classRegister @0x0067a1cc
+#include "MathsConstants.h"
 #include <string.h>              // _stricmp
 
 inline void *operator new(unsigned int, void *p) { return p; }   // placement new
+
+cClassRegister g_classRegister;   // 0x0067a1cc
 
 cClassRegistration *cClassRegister::m_classes[81];
 unsigned int cClassRegister::m_numClasses;

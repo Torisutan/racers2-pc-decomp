@@ -19,6 +19,7 @@
 #include "CollisionSystem.h"
 #include "MobilePhysics.h"
 #include "Object.h"
+#include "MathsConstants.h"
 
 // THE contact-force controller (PS2 .bss `ContactController` 0x3d0670, 0x665c, Object Motion.cpp). Defining it
 // here is what emits, in THIS .obj, its dynamic initializer (PC 0x004e66a0/0x004e66c0), the atexit

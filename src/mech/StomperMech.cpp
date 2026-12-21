@@ -4,6 +4,7 @@
 #include "StomperMech.h"
 #include "FloatToInt.h"
 #include "AnimMaster.h"
+#include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)

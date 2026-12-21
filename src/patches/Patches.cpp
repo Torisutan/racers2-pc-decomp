@@ -15,8 +15,12 @@
 #include "ScratchName.h"         // DAT_553888
 #include "Patches.h"
 #include "MathsConstants.h"
+#include "MobilePhysics.h"       // sInitAtomPhysics
 
 static sInitCObject DefaultState(2, String24("NoName"), String24(DAT_553888));   // 0x0067a418
+
+static sInitAtomPhysics DefaultPatchAtomPhysics(   // 0x0067a450
+    Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1.0f, 1.0f, 0);
 
 // cRegisterPatch — object-registry factory for cPatch (PS2 cRegisterPatch, Patches.cpp).
 // ORACLE: LR2.MAP attests __vt__14cRegisterPatch and MakeGameObj__14cRegisterPatchFiPv in Patches.cpp.

@@ -143,6 +143,8 @@ void cModelTracker::AddNewReference(cModel *model)
     ++entries[i].refcount;
 }
 
+cModelTracker gModelTracker;   // 0x00579168
+
 // cModel::FinaliseRenderGroups()  (OG 0x004a9020, 0x50 bytes) — PS2 cModel::FinaliseRenderGroups 0x20c010.
 // For every render group of every detail level, hand the group record to the manager (slot 18) to finalise
 // its platform buffers. detailCount@+0x20 is re-read each outer pass (aliased across the manager vcall).

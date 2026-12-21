@@ -9,6 +9,17 @@
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
+// The Berg actor's descriptor (LR2.MAP InitBerg).
+sInitSkeleton g_bergInit = sInitSkeleton(   // 0x00572850
+    sInitGeneralMobile(
+        sInitCObject(2),
+        sInitMobilePhysics(
+            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 5.0f, 0.3f, 0),
+            100.0f, MatDiag(0.01f, 0.01f, 0.01f)),
+        "game data\\animation\\theberg\\theberg.md2", 1),
+    "game data\\animation\\theberg\\theberg.bsb",
+    "game data\\animation\\martian\\martian.skn");
+
 // cActorFactory::NewBerg()  (OG 0x0047bdf0, 0x4d; PS2 NewBerg__13cActorFactoryFv) -- lazily construct the Berg
 // actor (@+0x20) on first request: new(0x2a4) + ctor(g_bergInit), run its slot-4 init, set flag 0x400000; then
 // bump the refcount (+0x24) and return the actor.

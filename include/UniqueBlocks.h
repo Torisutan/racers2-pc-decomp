@@ -34,6 +34,8 @@ class cLegoUniqueBlocks;   // owner (defined below)
 struct sBCDGridVector {
     unsigned char x, y, z, w;
     sBCDGridVector() { x = 0; y = 0; z = 0; }
+    // [inferred] Car Builder.cpp's grid constants (start-up code 0x00467520, 0x00467550) set the same three bytes.
+    sBCDGridVector(unsigned char gx, unsigned char gy, unsigned char gz) { x = gx; y = gy; z = gz; }
 };   // 4 bytes
 
 // sBlockCollisionHeader [inferred name] -- the head of one block's collision file as

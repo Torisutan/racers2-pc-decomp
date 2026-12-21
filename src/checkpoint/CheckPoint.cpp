@@ -16,6 +16,7 @@
 #include "CollisionSystem.h"
 #include "LayerMask.h"
 #include "RenderObject.h"   // cRenderObject::m_model (+0x08)
+#include "MathsConstants.h"
 
 
 cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);  // 0x004a37f0

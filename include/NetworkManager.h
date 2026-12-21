@@ -80,6 +80,7 @@ struct cNetRingBuffer {
     int   bytesUsed;                   // +0x18
     int   bytesHeld;                   // +0x1c bytes held by the last Pop
     int   count;                       // +0x20 message count
+    cNetRingBuffer() : guard(0), base(0), size(0), bytesUsed(0), bytesHeld(0), count(0) {}   // [inferred]
     void  Initialise(int bytes);       // [inferred] 0x004f3e70
     void  Shutdown();                  // [inferred] 0x004f3eb0: guard, FreeMemory(base), base = 0 (cNetworkManager::Shutdown)
     int   Reserve(int bytes, int* used);   // [inferred] 0x004f3ef0: adds bytes to *used if the buffer has room
@@ -151,6 +152,7 @@ struct cNetMsgStatusTable {
     int capacity;
     int used;
     int limit;                                     // +0x10 [inferred name]
+    cNetMsgStatusTable() : guard(0), items(0), capacity(0), used(0) {}   // [inferred]
     void Initialise(int numItems);                 // [inferred] 0x004f3b40
     void Shutdown(IDirectPlay8Peer* peer);         // [inferred] 0x004f3ba0: cancels each live entry, then every send, frees items
     cNetMsgStatus* Allocate(unsigned short msgId); // [inferred] 0x004f3c20, 0 when full
@@ -196,6 +198,7 @@ struct cNetPendingTable {
     int             numMedium;                     // +0x20
     int             numLarge;                      // +0x24
     unsigned short  lastId;                        // +0x28 id of the newest packet; 0x10 in the ctor (0x004b148a)
+    cNetPendingTable() : guard(0), memory(0), slots(0), count(0), lastId(0x10) {}   // [inferred]
     void Initialise(int numPackets, int maxSize, int typicalSize);   // [inferred] 0x004f3820
     void Shutdown();                                             // [inferred] 0x004f3930: guard, free +0x08 and +0x04 blocks
     cNetPacket* CreatePacket(const void* data, int size);        // [inferred] 0x004f3980, 0 when no buffer is free
@@ -206,6 +209,13 @@ struct cNetPendingTable {
 // Field offsets beyond +0x2c/+0xd8 are cited inline; all measured from the 2026-10-18 row bodies.
 
 struct cNetworkManager {
+    // Inlined in NetworkManager's start-up code 0x004b1410. Every store comes before the vptr store, so they are
+    // member initialisers, not body statements.
+    cNetworkManager()
+        : m_pPeer(0), m_pLobbiedApp(0), playerTable(0), playerCount(0), m_nextGameId(0), m_lobbyLaunched(0),
+          sessionState20(0), m_messageHandler(0), m_providers(0), m_numProviders(0), m_selectedProvider(-1),
+          m_pHostAddress(0), m_pDeviceAddress(0), enumHandle48(0), m_enumGeneration(0), m_connectHandle(0),
+          m_devices(0), m_numDevices(0), pad6c(0), m_sessionsLock(0), serverIsReady(0) {}
     // --- 34 virtuals, PS2 __vt__15cNetworkManager order == PC vtable 0x00535be8 (every slot's PC row carries
     // the PS2 name; verified 2026-12-11). Signatures are the LR2.MAP manglings; return types from the PC bodies
     // and callers; void/int per the PS2 stub bodies 0x00321f80..0x003221a0 (li v0 / nop; discovery Network.md s7).

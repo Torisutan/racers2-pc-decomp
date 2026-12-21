@@ -71,6 +71,7 @@ typedef char _chk_rnd_ib[(sizeof(cPS2PrimitiveBuffer) == 0x30) ? 1 : -1];
 typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
 #include "Rendering.h"
+#include "MathsConstants.h"   // TWO_PI: start-up code 0x004dc580 -> 0x0067bc74
 #define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cPS2Renderer, m) == (off)) ? 1 : -1]
 RND_AT(transforms, 0x53c);
 RND_AT(adapterInfo, 0x864);   RND_AT(adapterCount, 0x38d4);
@@ -1325,17 +1326,6 @@ cPS2Texture::cPS2Texture()
 // definition belongs here. It previously existed only as ~28 invented per-TU extern names
 // (gRenderer / g_renderer / gAIQuadRenderer / gSkyRenderer / ...), none of them oracle-attested.
 cRenderer *gpRenderer;                       // 0x00549dfc
-
-// File-scope constant initialiser (OG 0x004dc580, 0xf bytes) -- fld [0x00536ba8] / fadd st(0),st(0) /
-// fstp [0x0067bc74] / ret. 0x00536ba8 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067bc74. `fadd st(0),st(0)` is x + x, never x * 2.0f; the PC
-// cannot fold it because pi is an extern const.
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders, unlike
-// gpRenderer above.
-// The owning .obj is settled by CONTAINMENT: this sits between two byte-DONE rows of this file,
-// 0x004dc4c0 and 0x004dc590.
-
-void InitConst67bc74() { g_twopi67bc74 = g_pi536ba8 + g_pi536ba8; }
 
 // ---------------------------------------------------------------------------------------------
 #include "FloatToInt.h"   // FloatToInt (attested header inline, fld/fistp)

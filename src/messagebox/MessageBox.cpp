@@ -3,6 +3,7 @@
 // oracle's eight-function inventory.
 
 #include "MessageBox.h"
+#include "MathsConstants.h"
 
 // cMessageBox::cMessageBox()  (OG 0x004239f0, 0xc; PS2 __ct__11cMessageBoxFv 0x00336420, 0x10) --
 // zero the two leading dwords.

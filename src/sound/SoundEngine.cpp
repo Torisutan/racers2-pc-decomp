@@ -30,6 +30,7 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "ReverbArea.h"         // EnsureGetcObject
 #include "FloatToInt.h"
 #include "IntConstants.h"
+#include "MathsConstants.h"
 
 
 extern "C" void sound_atexit_thunk();      // 0x004af2e0

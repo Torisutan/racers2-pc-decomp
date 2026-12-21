@@ -16,6 +16,7 @@
 #include "scFileRead.h"
 
 #include "FMemcpy.h"   // fmemcpy -- attested multidef header inline; PC body is the approved inline asm
+#include "MathsConstants.h"
 
 // scMesh::Write(char*, int&, int)  (OG 0x004fad40, 0x99; PS2 0x00269530) -- serialise the mesh's two
 // arrays into the output buffer: the triangles (count @+0xc, stride 0x1c, pointer @+0) followed by the

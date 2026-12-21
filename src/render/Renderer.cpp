@@ -55,6 +55,7 @@ struct cRendererShadeMaterial {
 #include "File.h"
 #include "PrimitiveBuffer.h"
 #include "Textures.h"   // cMaterialProps (the attested 0x58 record) for the 0x004be050 frame local
+#include "MathsConstants.h"   // TWO_PI: start-up code 0x004bd5e0 -> 0x0067a3cc
 #include <new>
 
 // cPrimitiveBuffer::AddIndicesFromFile(cFile&, int) (OG 0x004be020) -- read `count` 16-bit indices
@@ -471,16 +472,6 @@ void cRenderer::ShutdownProjectedShadows()
 
 #include "Particles.h"   // cParticleManager -- these are its methods by SPELLING; the oracle
                          // calls the class cRenderCache. See the note above.
-
-// File-scope constant initialiser (OG 0x004bd5e0, 0xf bytes) -- fld [0x00536380] / fadd st(0),st(0) /
-// fstp [0x0067a3cc] / ret. 0x00536380 was READ from the image and holds 0x40490fdb == 3.14159274f, so
-// this precomputes a full turn into 0x0067a3cc. `fadd st(0),st(0)` is x + x, never x * 2.0f; the PC
-// cannot fold it because pi is an extern const.
-// NEITHER GLOBAL IS ORACLE-NAMED -- both names below are our address-anchored placeholders.
-// The owning .obj is settled by CONTAINMENT: this sits between two byte-DONE rows of this file,
-// 0x004bd590 and 0x004bd5f0.
-
-void InitConst67a3cc() { g_twopi67a3cc = g_pi536380 + g_pi536380; }
 
 // 0x004bd5f0; MAP Initialise__12cRenderCacheFiiii, inlined into PAL
 // InitialiseGeneric. Existing ASM zeroing fixture remains unaccepted.

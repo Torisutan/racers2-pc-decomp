@@ -33,8 +33,11 @@
 #include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
 #include <string.h>
 #include "FMemclear.h"     // fmemclear (owner-approved asm helper, LR2.MAP fmemclear__FPvi)
+#include "MathsConstants.h"
 #pragma intrinsic(strlen)   // the OG inlines strlen as repne scasb
 #pragma intrinsic(strcpy)   // and the strlen + rep-movs copy
+
+cNetworkManager NetworkManager;   // 0x00654768
 
 // Internal records of the manager's tables (discovery Network.md "Class model"; names [inferred], layouts
 // measured from the PC bodies -- PC-only, the PS2 build has no DirectPlay).
