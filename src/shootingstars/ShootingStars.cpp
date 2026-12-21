@@ -166,7 +166,7 @@ void cShootingStars::InitialiseObject()
     if (newBlends.m_count < 4) {
         cTextureBlend &blend = newBlends.m_blends[newBlends.m_count++];
         blend.m_mapType = 0;
-        blend.m_state.m_texture = 0xffff;
+        blend.m_state.m_texture = -1;
         blend.m_state.m_b6 = 0;
         blend.m_state.m_b7 = 0;
         newBlends.m_mapTypes |= 1;

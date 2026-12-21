@@ -263,16 +263,9 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     m_value = t3;
 
     sTextStringProps props;
-    props.f04 = -1;
-    props.f20 = 0;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
-    props.p10 = sPoint(0.0f, 0.0f);
-    props.p18 = sPoint(1.0f, 1.0f);
-    props.f00 = (int)font;
+    props.font = font;
     int layer = layerSelect ? 11 : 9;
-    props.f24 = layer;
+    props.layer = layer;
     int i;
     for (i = 0; i < 5; i++)
         texts[i] = gOverlayManager.GetTextString(props, -1);
@@ -310,13 +303,13 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
     if (t3 != 0) {
         texts[0]->SetColour(colour);
         texts[2]->SetColour(cBGRA(0xffffffff));
-        texts[0]->styleFlags = 0x40;
-        texts[2]->styleFlags = 0;
+        texts[0]->props.styleFlags = 0x40;
+        texts[2]->props.styleFlags = 0;
     } else {
         texts[0]->SetColour(cBGRA(0xffffffff));
         texts[2]->SetColour(colour);
-        texts[2]->styleFlags = 0x40;
-        texts[0]->styleFlags = 0;
+        texts[2]->props.styleFlags = 0x40;
+        texts[0]->props.styleFlags = 0;
     }
 
     float widths[3];
@@ -951,15 +944,8 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
     m_scale = c;
 
     sTextStringProps props;
-    props.f00 = (int)font;
-    props.f04 = -1;
-    props.p10.x = 0; props.p10.y = 0;
-    props.p18.x = 1.0f; props.p18.y = 1.0f;
-    props.f20 = 0;
-    props.f24 = 9;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
+    props.font = font;
+    props.layer = 9;
     m_text = gOverlayManager.GetTextString(props, -1);
 
     m_text->SetScale(m_scale);
@@ -1011,7 +997,7 @@ void cNumberSelect::FindMenuItemBounds()
     m_text->SetText(buf, 1, 0.0f);
 
     // (width, height) size pair: same width-in-st(1)-then-popped residue as cYesNo (08.12.2026). [inferred]
-    sPoint mn = m_text->position;
+    sPoint mn = m_text->props.position;
     sPoint sz;
     sz.x = m_text->cachedWidth;
     sPoint mx = mn;
@@ -1118,7 +1104,7 @@ void cYesNo::FindMenuItemBounds()
     for (int i = 0; i < 5; i++) {
         cTextString *t = texts[i];
         if (t->text[0] != 0) {
-            sPoint p = t->position;
+            sPoint p = t->props.position;
             sPoint sz;
             sz.x = t->cachedWidth;
             sPoint q = p;
@@ -1163,7 +1149,7 @@ void cStringSelect::FindMenuItemBounds()
 
     for (int i = 0; i < m_count; i++) {
         SetText(i);
-        sPoint p = m_text->position;
+        sPoint p = m_text->props.position;
         float h = m_text->GetStringHeight();
         float w = m_text->cachedWidth;
         if (w < m_refWidth) {
@@ -1198,15 +1184,8 @@ void cNumberSelect::Begin(int item, const sPoint &position, int value, int lo, i
     m_hi = hi;
 
     sTextStringProps props;
-    props.f04 = -1;
-    props.f20 = 0;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
-    props.p10 = sPoint(0.0f, 0.0f);
-    props.p18 = sPoint(1.0f, 1.0f);
-    props.f00 = (int)font;
-    props.f24 = 9;
+    props.font = font;
+    props.layer = 9;
     m_text = gOverlayManager.GetTextString(props, -1);
     ConvertValueToText();
     m_text->SetPosition(position, -1);
@@ -1232,15 +1211,8 @@ void cOnOff::Begin(int item, const sPoint &position, int state, int centred, int
     int textId = m_state == 0;
 
     sTextStringProps props;
-    props.f04 = -1;
-    props.f20 = 0;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
-    props.p10 = sPoint(0.0f, 0.0f);
-    props.p18 = sPoint(1.0f, 1.0f);
-    props.f00 = (int)font;
-    props.f24 = 9;
+    props.font = font;
+    props.layer = 9;
     m_text = gOverlayManager.GetTextString(props, -1);
     m_text->SetPosition(position, -1);
     m_text->SetText(textId, 1, 0.0f);
@@ -1329,8 +1301,8 @@ int cYesNo::Update(int &result, const sEdgeControlData &ec)
             colour = NiceBlueColour;
         texts[on]->SetColour(colour);
         texts[2 - on]->SetColour(cBGRA(0xffffffff));
-        texts[on]->styleFlags = 0x40;
-        texts[2 - on]->styleFlags = 0;
+        texts[on]->props.styleFlags = 0x40;
+        texts[2 - on]->props.styleFlags = 0;
         result = 3;
     }
     return status;

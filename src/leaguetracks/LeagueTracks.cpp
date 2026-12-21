@@ -85,11 +85,11 @@ void cLeagueTracks::HighlightString(int index, int selected)
     sub->SetColour(colour);
 
     if (highlighted) {
-        name->styleFlags |= 0x40;
-        sub->styleFlags |= 0x40;
+        name->props.styleFlags |= 0x40;
+        sub->props.styleFlags |= 0x40;
     } else {
-        name->styleFlags &= ~0x40u;
-        sub->styleFlags &= ~0x40u;
+        name->props.styleFlags &= ~0x40u;
+        sub->props.styleFlags &= ~0x40u;
     }
 }
 
@@ -194,15 +194,7 @@ void cLeagueTracks::Begin(int item, const sPoint &position, int wrap)
     pos = position;
 
     sTextStringProps props;
-    props.f04 = -1;
-    props.f20 = 0;
-    props.f24 = 0;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
-    props.p10 = sPoint(0.0f, 0.0f);
-    props.p18 = sPoint(1.0f, 1.0f);
-    props.f00 = (int)font;
+    props.font = font;
 
     m_sizeText = gOverlayManager.GetTextString(props, -1);
     lapWidth = 0.0f;
@@ -216,7 +208,7 @@ void cLeagueTracks::Begin(int item, const sPoint &position, int wrap)
         m_sizeText->Free();
     }
 
-    props.f24 = 9;
+    props.layer = 9;
     int i;
     for (i = 0; i < 10; i++) {
         trackName[i] = gOverlayManager.GetTextString(props, -1);

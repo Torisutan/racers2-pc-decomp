@@ -83,18 +83,8 @@ void cMenuManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7
 //
 // SIZE 0x94 CONFIRMED: `ret` at 0x0041c4c3, twelve `90` bytes, ShutDownObject at 0x0041c4d0.
 //
-// *** THE ROW CALLED THIS A FLOOR ("reg-alloc + stack-struct floor") BUT RECORDED NO SCORE -- IT WAS NEVER
-// ATTEMPTED. *** The "stack-descriptor" is a plain sTextStringProps and the "create loop" is the ordinary
-// pointer-walk do/while this TU's own ShutDownObject already uses.
-//
-// FRAME ARITHMETIC IS EXACT AND IDENTIFIES BOTH LOCALS: `sub esp,0x3c` = 8 (an sPoint temp at S+0x8) +
-// 0x34 (sizeof sTextStringProps at S+0x10). Nothing else.
-//
-// *** THIS SITE ASSIGNS **BOTH** PAIRS THROUGH THE ADDRESS-TAKEN TEMP, AND LEAVES p08 UNSET. *** Overlay.h
-// records that the whole-pair-from-temp vs component-wise choice is MEASURED PER SITE (StateActive:
-// p08+p18 via temp, p10 component; Initialise: p18 via temp, p10 component; Begin: both component). Here
-// the listing shows `mov [tmp],imm; mov reg,[tmp]; mov [field],reg` for p10 AND p18, reusing the SAME
-// 8-byte temp -- and +0x08/+0x0c are never written at all, so p08 is genuinely left uninitialised.
+// The props are the inline sTextStringProps defaults plus font and layer (font = 0 is stored after the
+// default block, so it is a statement of its own here).
 //
 // THE HANDLES ARE cTextString*. MenuCtor.h models handles[] as `cAIHandle *` from an [inferred] view built
 // off ShutDownObject alone; GetTextString's return type settles what they really are. NOT renamed here --
@@ -109,25 +99,8 @@ void cMenuManager::InitialiseObject()   // = InitialiseObject (cObject vtable sl
     cObject::InitialiseObject();
 
     sTextStringProps props;
-    sPoint t;
-
-    // MEASURED: moving `props.f00 = 0;` to AFTER `props.p18 = t;` -- the obvious fix for the one remaining
-    // ordering diff -- collapses the whole block: 90.0% -> 46.6%, CF 100% -> 66.7%, 40 insns -> 33. VC6
-    // folds the two pair assignments together once f00 no longer separates them. Declaration order is
-    // correct; the residual is scheduling, not source order.
-    props.f00 = 0;
-    props.f04 = -1;
-    t.x = 0.0f;
-    t.y = 0.0f;
-    props.p10 = t;
-    t.x = 1.0f;
-    t.y = 1.0f;
-    props.p18 = t;
-    props.f20 = 0;
-    props.f24 = 9;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
+    props.font = 0;
+    props.layer = 9;
 
     cAIHandle **p = &handles[0];
     int n = 14;

@@ -226,7 +226,7 @@ int cRaceManager::UpdateObject(float dt)
         if (credits != 0 && credits->activeFlag == 0) {
             credits->InitText();
             credits->activeFlag = 1;
-            float dy = credits->firstLineY + 1.0f - credits->lines[0]->position.y;
+            float dy = credits->firstLineY + 1.0f - credits->lines[0]->props.position.y;
             cTextString **line = credits->lines;
             for (int i = 0; i < credits->count; i++) {
                 sPoint movement;
@@ -636,7 +636,7 @@ float sCreditsString::Helper40e430()
 {
     if (m_text == 0)
         return g_zero52f2f0;                                   // `fld [0x0052f2f0]`, not `fldz`
-    return m_text->GetStringHeight() + m_text->position.y;
+    return m_text->GetStringHeight() + m_text->props.position.y;
 }
 
 void sCreditsString::FitToScreenWidth()
@@ -680,7 +680,7 @@ void sCreditsString::FitToScreenWidth()
 
 void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float yGap, int useGivenY)
 {
-    sPoint pt = props.p08;
+    sPoint pt = props.position;
     float y;
     if (useGivenY == 0) {
         // written out at each use, NOT cached: the OG consumes [esi-4] as the call receiver and then
@@ -689,7 +689,7 @@ void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float
             y = g_zero52f2f0;
         else
             y = this[-1].m_text->GetStringHeight()
-              + this[-1].m_text->position.y;
+              + this[-1].m_text->props.position.y;
     } else {
         y = pt.y;
     }

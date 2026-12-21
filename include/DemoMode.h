@@ -38,10 +38,7 @@ struct cMenuManager_view { void FinishMenu(int go); };          // 0x0041de70 (P
 // `mov ecx,0x655228` (the immediate itself). Declaring it as a pointer would emit `mov ecx,[imm]` — one
 // dereference too many. See the global-singleton lever.
 #include "RaceControl.h"   // cRaceManager (m_state @+0x58: 3 = the phase the demo caption is shown in)
-// Font/registry singleton the caption's props take their +0x00 field from (that field is its +4).
-struct cDemoFontTable { int _pad0; int f04; };
-// 0x005544c4 is ONE object; the `((cDemoFontTable *)g_legoFontMgr)` view is kept as a CAST (a cast-only view adds no symbol).
-#include "Font.h"   // g_legoFontMgr @0x005544c4
+#include "Font.h"   // cLegoFontManager (the caption font is m_fonts[1])
 
 // cDemoManager's own vtable @0x0052f4c0 is compiler-generated from the class (single inheritance: cDemoManager : cObject).
 

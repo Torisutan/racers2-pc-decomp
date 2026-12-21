@@ -19,9 +19,6 @@
    "OFFSET": 2,
    "RAWCAST": 1
   },
-  "src/characterbuilder/CharacterBuilder.cpp": {
-   "RAWCAST": 1
-  },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,
    "ASM": 1
@@ -37,9 +34,6 @@
   },
   "src/explosion/ExplosionManager.cpp": {
    "CHARARITH": 2
-  },
-  "src/lightning/Lightning.cpp": {
-   "RAWCAST": 12
   },
   "src/memory/Memory.cpp": {
    "CHARARITH": 1,

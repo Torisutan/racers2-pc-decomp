@@ -667,45 +667,12 @@ cScrollingTextString::cScrollingTextString()
 // cScrollingTextString::Initialise()  (OG 0x00463880, 0x7d bytes; bare `ret` at 0x004638fc, three `90`,
 // next function 0x00463900) -- build this string's cTextString through the overlay manager.
 //
-// **THE WHOLE THING WAS ALREADY SCAFFOLDED; NOTHING NEW WAS MODELLED.** Every piece resolved by grepping
-// the addresses first: 0x00655228 is `gOverlayManager` (declared in BuilderCommon.h, and reached the way the
-// 32z tell predicts -- `mov ecx,<immediate>`, an OBJECT not a pointer); 0x004b3470 is
-// `cOverlayManager::GetTextString(const sTextStringProps &, int)` (declared in Overlay.h); and
-// src/bonusgame/BonusgameAI.cpp already calls it as `gOverlayManager.GetTextString(props, -1)` with the
-// same -1 slot.
-//
-// **THE FRAME ARITHMETIC MATCHES BonusgameAI.cpp's RECORDED ANALYSIS EXACTLY: `sub esp,0x3c` = an
-// 8-byte sPoint temp at S+0x8 plus sizeof(sTextStringProps) == 0x34 at S+0x10.** Nothing else is on the
-// frame. `lea ecx,[esp+0x10]` takes the props address, confirming the split.
-//
-// **AND Overlay.h ALREADY RECORDS THE PER-SITE PAIR CHOICE FOR THIS EXACT FUNCTION -- "Initialise: p18
-// via temp, p10 component" -- WHICH THE BYTES CONFIRM INDEPENDENTLY:** p10.x and p10.y are two separate
-// stores of the CSE'd zero, while p18.x/p18.y are loaded back out of the 8-byte temp after it is filled
-// with 1.0f, i.e. a whole-pair assignment. p08 is never written at all, so it is left uninitialised --
-// deliberately not zeroed here.
-//
-// The zero is CSE'd into edi and reused for every zero field including the float ones (34b/34c/34r).
+// The props are the inline sTextStringProps defaults, unchanged.
 void cScrollingTextString::Initialise()
 {
     sTextStringProps props;
-    sPoint            t;
-
-    props.p10.y = 0.0f;
-    t.x = 0.0f;
-    t.y = 0.0f;
-    props.p10.x = 0.0f;
-    t.x = 1.0f;
-    t.y = 1.0f;
-    props.f00 = 0;
-    props.f04 = -1;
-    props.f20 = 0;
-    props.f24 = 0;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
-    props.p18 = t;
-    m_width = 0.0f;
     m_textString = gOverlayManager.GetTextString(props, -1);
+    m_width = 0.0f;
 }
 
 // cScrollingTextString::ShutDown()  (OG 0x00463900, 0x15 bytes)
@@ -729,7 +696,7 @@ void cScrollingTextString::SetFontAndSize(cFont* font, float size)
 // advance the text position by `delta`, clamp x against +/- m_width, push to cTextString.
 void cScrollingTextString::ScrollBy(float* delta)
 {
-    sPoint p = m_textString->position;
+    sPoint p = m_textString->props.position;
     p.x += delta[0];
     p.y += delta[1];
     if (-m_width >= p.x)
@@ -794,7 +761,7 @@ void cScrollingTextString::SetText(int textId, int arg, float f)
             return;
         RepeatString(str, arg, f);
     }
-    sPoint p = m_textString->position;
+    sPoint p = m_textString->props.position;
     p.x = 0.0f;
     m_textString->SetPosition(p, 0xffffffff);
     m_textString->SetScale(m_scale);

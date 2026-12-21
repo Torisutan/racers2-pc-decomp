@@ -90,56 +90,27 @@ int cScreenPrint::UpdateObject(float dt)
 // SIZE 0xcb RE-DERIVED AND CONFIRMED: `ret` at 0x0045f86a, five `90` bytes, next function
 // cScreenPrint::ShutDownObject at the 16-byte-aligned 0x0045f870.
 //
-// NOT the sInitCObject descriptor vein: `sub esp,0x44` with no String24 constructor and no operator new.
-// The frame is one 0x34-byte sTextStringProps plus four loose float slots.
-//
-// THE STORE-RELOAD "DANCE" IS THE sPoint PAIR ASSIGNMENT documented in include/Overlay.h: assigning a whole
-// 8-byte pair from an address-taken temp emits `mov [tmp],imm; mov reg,[tmp]; mov [field],reg` per
-// component, while component-wise assignment emits direct stores. Measured per field here:
-//   p10 and p18 go through ONE temp (`pt`)  -- the OG reloads ecx/edx from the temp slots for p18;
-//   p08 goes through a SECOND temp (`pt2`)  -- its .x is loop-invariant, so the OG hoists it into ebx;
-//   f00/f04/f20/f24/f28/f2c/f30 are direct stores.
+// The props block starts from the inline sTextStringProps default ctor (PS2 0x00278300 expands it too).
 void cScreenPrint::InitialiseObject()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
 
     sTextStringProps props;
-    sPoint pt;
     sPoint pt2;
     float  acc;
 
-    // FIELD ORDER MEASURED, NOT ASSUMED. Three orderings were tried (14b):
-    //   (a) OG's literal store order (pt2 / pt=0 / p10 / pt=1 / f04 / f20 / f28 / f2c / f30 / p18 / f00 /
-    //       f24) -> 54.9% skeleton, CF 66.7%, 48 vs 54 insns;
-    //   (b) the int-zero fields FIRST, then the pair temps -> 57.9%, **CF 100.0%**, 53 vs 54;
-    //   (c) (a) again with f04 moved -> identical to (a).
-    // (b) wins and is what is kept. The reason is the ZERO REGISTER: the OG materialises `xor eax,eax`
-    // once at the top and feeds every zero store from it, including the pair temp's. Grouping the integer
-    // zeros first is what makes VC6 create that register; with the float zeros first it emits
-    // `mov dword ptr [slot],0` immediates and then has to reload them for the pair copy.
     pt2.x = 0.1f;
-    props.f00 = 0;
-    props.f20 = 0;
-    props.f2c = 0;
-    props.f30 = 0;
-    pt.x = 0.0f;
-    pt.y = 0.0f;
-    props.p10 = pt;
-    pt.x = 1.0f;
-    pt.y = 1.0f;
-    props.f04 = -1;
-    props.f28 = 1.0f;
-    props.p18 = pt;
-    props.f24 = 0xe;
+    props.font = 0;
+    props.layer = 0xe;
     acc = 0.0f;
 
     cTextString **p = m_strings;
     int i = 4;
     do {
-        pt2.y = acc + g_pt69999999_52f6e0;
-        props.p08 = pt2;
+        pt2.y = acc + 0.7f;
+        props.position = pt2;
         *p = gOverlayManager.GetTextString(props, -1);
-        acc = acc + g_pt04_530388;
+        acc = acc + 0.04f;
         p++;
         i--;
     } while (i != 0);

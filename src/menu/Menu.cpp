@@ -1828,9 +1828,9 @@ void cMenuManager::HighlightItem(int index, int selected)
         item->SetColour(colour);
     }
     if (highlight)
-        item->styleFlags |= 0x40;
+        item->props.styleFlags |= 0x40;
     else
-        item->styleFlags &= ~0x40;
+        item->props.styleFlags &= ~0x40;
 }// cMenuManager::SetMenuClipWindow(const sPoint&, const sPoint&)  (OG 0x004236a0, 109B; PS2 0x002a0900) --
 // clip the whole menu to [mn,mx]: apply cTextString::SetClipWindow to the first 8 tab-text widgets (@+0x230),
 // then to every eligible item widget (@+0x26c array, 18 slots) via its virtual slot 5. An item is eligible

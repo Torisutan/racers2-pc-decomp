@@ -450,3 +450,10 @@ void cShockwaveParticles::RenderDirectly(void *ctx)
     }
     lastMove = move;
 }
+
+// cParticle::SetTint(cBGRA)  (OG 0x0048b0c0, 0xa bytes; no PS2 twin, no MAP name: [inferred]) -- store the
+// particle's byte colour @+0x1c.
+void cParticle::SetTint(cBGRA tint)
+{
+    m_tint = tint;
+}

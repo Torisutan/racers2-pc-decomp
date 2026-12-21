@@ -9,6 +9,7 @@
 #include "MathsConstants.h"
                     // `struct cFont { char pad[0x24]; }`; only +0x18/+0x20 are read, and always by raw
                     // offset, so including the real declaration is codegen-neutral.
+#include <string.h>
 #include "Overlay.h"   // cTextString + sPoint (via Point.h) + cBGRA spine defs (attested; owner defs are below)
 #include "Renderer.h"    // gpRenderer @0x00549dfc (oracle-attested singleton; Render uses its vtable)
 #include "SpecialChars.h"// cSpecialCharManager::SetSpecialCharOverlayInfo 0x004c4fc0 (declared, DONE)
@@ -165,6 +166,36 @@ void cOverlay::SetClipWindow(const sPoint &mn, const sPoint &mx)           // FU
     props.clip[1] = mx;
 }
 
+// cOverlayManager::cOverlayManager(sInitCObject*)  (OG 0x004b30c0, 0x25b; PS2 0x0022db40). The 300 overlays and
+// 200 text strings run their inline ctors; then each pool is threaded into its free list (node i holds item i
+// and points at node i+1, the last node ends the list) and the 16 layer heads start empty.
+cOverlayManager::cOverlayManager(sInitCObject *init)
+    : cObject(9, init, 0), numLayersOnTop(0), field_24944(1), locMgr(0), specialMgr(0)
+{
+    int i;
+    sOverlayNode *node = overlayNodes;
+    for (i = 0; i < 300; i++) {
+        node->item = &overlayBank[i];
+        node->next = node + 1;
+        node++;
+    }
+    overlayNodes[299].next = 0;
+    overlayFree = overlayNodes;
+    for (i = 0; i < 16; i++)
+        overlayLayers[i] = 0;
+
+    sTextStringNode *tnode = textNodes;
+    for (i = 0; i < 200; i++) {
+        tnode->item = &textBank[i];
+        tnode->next = tnode + 1;
+        tnode++;
+    }
+    textNodes[199].next = 0;
+    textFree = textNodes;
+    for (i = 0; i < 16; i++)
+        textLayers[i] = 0;
+}
+
 // ---- cOverlayManager small accessors (PS2-confirmed by exact mangled symbols; same field offsets on both
 // platforms) ----
 
@@ -226,7 +257,7 @@ void cOverlayManager::RenderOverlay(int onTop)
             if (ov->props.corner[1].x < ov->props.clip[0].x || ov->props.corner[1].y < ov->props.clip[0].y ||
                 ov->props.corner[0].x > ov->props.clip[1].x || ov->props.corner[0].y > ov->props.clip[1].y)
                 goto nextOverlay;
-            blends.m_blends[0].m_state.m_texture = (unsigned short)ov->props.texture.m_handle;
+            blends.m_blends[0].m_state.m_texture = (short)ov->props.texture.m_handle;
             if (ov->props.flags != 2) {
                 gpRenderer->RenderOverlay(ov->props, blends);
             } else {
@@ -250,10 +281,10 @@ void cOverlayManager::RenderOverlay(int onTop)
             if (tnode == 0)
                 break;
             cTextString *ts = tnode->item;
-            if (ts->scalingEnabled == 3) {
+            if (ts->props.scalingEnabled == 3) {
                 if (!gCurrentCamera->m_affectsWorld)
                     goto nextText;
-            } else if (ts->scalingEnabled != camType) {
+            } else if (ts->props.scalingEnabled != camType) {
                 goto nextText;
             }
             if ((ts->stateFlags & 2) && ts->text[0] != 0)
@@ -296,19 +327,19 @@ void cTextString::SetText(unsigned short *s, int flags, float f)
     unsigned short *p = s;
     unsigned short *out = text;
     int done = 0;
-    int oldStyle = styleFlags;
-    styleFlags = flags;
-    charPeriod = f;
+    int oldStyle = props.styleFlags;
+    props.styleFlags = flags;
+    props.charPeriod = f;
     animTime = 0.0f;
     charCursor = 0;
     specialCount = 0;
     stateFlags |= 2;
-    if (styleFlags & 0x10) {
+    if (props.styleFlags & 0x10) {
         *out = 0;
         out++;
     }
-    if ((styleFlags & 0x20) && f != 0.0f)
-        charPeriod = g_pi535c94 * 2.0f / f;
+    if ((props.styleFlags & 0x20) && f != 0.0f)
+        props.charPeriod = g_pi535c94 * 2.0f / f;
     cSpecialCharManager *mgr = gOverlayManager.specialMgr;
     do {
         int len = 1;
@@ -329,7 +360,7 @@ void cTextString::SetText(unsigned short *s, int flags, float f)
             done = 1;
         p += len;
     } while (!done);
-    sPoint pos = position;
+    sPoint pos = props.position;
     if (oldStyle & 1)
         pos.x += cachedWidth * 0.5f;
     else if (oldStyle & 2)
@@ -415,7 +446,7 @@ void cTextString::CatText(unsigned short *text, int flags)
         *out = *t;
         out++;
     } while (*t++ != 0);
-    SetText(g_scratchW655020, styleFlags, charPeriod);
+    SetText(g_scratchW655020, props.styleFlags, props.charPeriod);
 }
 
 // cTextString::CatText(unsigned char*,int) — OG FUN_004b3d00; PS2 0x22ee50. Widen ASCII into the CatText
@@ -458,26 +489,26 @@ void cTextString::SetText(unsigned char *s, int flags, float f)
 // the full width.
 void cTextString::SetPosition(const sPoint &pos, int align)
 {
-    position.x = pos.x;
-    position.y = pos.y;
+    props.position.x = pos.x;
+    props.position.y = pos.y;
     if (align != -1)
-        styleFlags = (styleFlags & ~3) | align;
+        props.styleFlags = (props.styleFlags & ~3) | align;
     // The half is the LITERAL 0.5f (PS2 twin: `* 0.5` inline). Spelled as the extern g_half52f408 it was an
     // ~85% "FP-stack floor": VC6 orders x87 operands differently for a named global than for a __real
     // constant. The literal pools to the same 0x0052f408 (reloc-addend verified).
     float w = CalcStringWidth();
     cachedWidth = w;
-    int flags = styleFlags;
+    int flags = props.styleFlags;
     if (flags & 1)
-        position.x -= w * 0.5f;
+        props.position.x -= w * 0.5f;
     else if (flags & 2)
-        position.x = position.x - w;
+        props.position.x = props.position.x - w;
 }
 
 // cTextString::MovePosition(const sPoint&) — OG FUN_004b3dc0. Add a delta to the position @+0x210/+0x214.
 void cTextString::MovePosition(const sPoint &d)
 {
-    position += d;
+    props.position += d;
 }
 
 // cTextString::Free() — OG FUN_004b3920. Clear the flags@+0x204 and truncate the inline string (@+4 = 0), then
@@ -486,33 +517,33 @@ void cTextString::Free()
 {
     stateFlags = 0;
     text[0] = 0;
-    gOverlayManager.UpdateTextStringLists(this, layer, -1);
+    gOverlayManager.UpdateTextStringLists(this, props.layer, -1);
 }
 
 // cTextString::SetClipWindow(const sPoint&, const sPoint&) — OG FUN_004b3ee0. Copy the clip min/max points
 // to +0x218 / +0x220.
 void cTextString::SetClipWindow(const sPoint &mn, const sPoint &mx)
 {
-    clipMin = mn;
-    clipMax = mx;
+    props.clip[0] = mn;
+    props.clip[1] = mx;
 }
 
 // cTextString::SetLayer(int) — OG FUN_004b3e10. Re-bucket the text-string in the overlay manager (old→new layer),
 // then store the new layer @+0x22c. Same shape as cOverlay::SetLayer, same gOverlayManager singleton.
 void cTextString::SetLayer(int layer)
 {
-    gOverlayManager.UpdateTextStringLists(this, this->layer, layer);
-    this->layer = layer;
+    gOverlayManager.UpdateTextStringLists(this, props.layer, layer);
+    props.layer = layer;
 }
 
 // cTextString::SetColour(const cBGRA&) — OG FUN_004b3df0. Copy the 4-byte colour to +0x20c.
-void cTextString::SetColour(const cBGRA &c) { colour = c; }
+void cTextString::SetColour(const cBGRA &c) { props.colour = c; }
 
 // cTextString::SetAlpha(unsigned char) — OG FUN_004b3e00. Alpha = the 4th byte of the colour (+0x20f).
-void cTextString::SetAlpha(unsigned char a) { colour.a = a; }
+void cTextString::SetAlpha(unsigned char a) { props.colour.a = a; }
 
 // cTextString::SetFont(cFont&) — OG FUN_004b3e40. Store the font pointer at +0x208.
-void cTextString::SetFont(cFont &f) { font = &f; }
+void cTextString::SetFont(cFont &f) { props.font = &f; }
 
 // cTextString::SetScale(float) — OG FUN_004b3e50. Store the scale @+0x230, then flag it as an explicit
 // (non-default) scale (style bit 8 @+0x228) when it differs from the default by more than 0.01f,
@@ -522,25 +553,25 @@ void cTextString::SetScale(float scale)
     // Both constants are LITERALS, as on PS2 (`1.0 - scale`, and the epsilon 0x3f847ae140000000 = 0.01f
     // widened to double). The extern spellings (g_one52f2d0 / a double global at 0x0052f3c0) cost the
     // store schedule; the literals pool to the same retail slots.
-    this->scale = scale;
+    props.scale = scale;
     if (fabs(1.0f - scale) < 0.01f)
-        styleFlags &= ~8;
+        props.styleFlags &= ~8;
     else
-        styleFlags |= 8;
+        props.styleFlags |= 8;
     cachedWidth = CalcStringWidth();
 }
 
 // cTextString::GetScale() const — OG FUN_004b3ea0. Style flag 8 => explicit scale @+0x230, else default.
 float cTextString::GetScale() const
 {
-    if ((unsigned char)styleFlags & 8) return scale;
+    if ((unsigned char)props.styleFlags & 8) return props.scale;
     return g_one52f2d0;
 }
 
 // cTextString::GetStringHeight() const — OG FUN_004b3ec0. font.charHeight * font.scaleY * scale.
 float cTextString::GetStringHeight() const
 {
-    return GetScale() * (font->charHeight * font->scaleY);
+    return GetScale() * (props.font->charHeight * props.font->scaleY);
 }
 
 // cTextString::GetNumChars() const — OG FUN_004b3f10. Length of the inline wchar string @+4 (cap 0x100).
@@ -575,8 +606,8 @@ void cTextString::GetStringBounds(sPoint &mn, sPoint &mx) const
         mx = tmp;
         return;
     }
-    mn = position;
-    mx = position;
+    mn = props.position;
+    mx = props.position;
     mx.x = cachedWidth + mx.x;
     mx.y = GetStringHeight() + mx.y;
 }
@@ -654,7 +685,7 @@ cTextString *cOverlayManager::GetTextString(const sTextStringProps &props, int s
     sTextStringNode *pool = textFree;
     if (pool == 0)
         return 0;
-    UpdateTextStringLists(pool->item, -1, props.f24);
+    UpdateTextStringLists(pool->item, -1, props.layer);
     cTextString *ts = pool->item;
     ts->ReInitialise(slot, props);
     return ts;
@@ -690,8 +721,8 @@ void cTextString::ReInitialise(int slot, const sTextStringProps &props)
     // the OG keeps ONE base -- `this` -- and uses absolute displacements throughout.
     this->props = props;
     stateFlags = 3;
-    SetText(slot, styleFlags, charPeriod);
-    SetPosition(position, styleFlags);
+    SetText(slot, this->props.styleFlags, this->props.charPeriod);
+    SetPosition(this->props.position, this->props.styleFlags);
 }
 
 // cOverlayManager::UpdateOverlayLists(const cOverlay*, int oldLayer, int newLayer)  (OG 0x004b33f0, 0x7f bytes; PS2
@@ -844,11 +875,11 @@ void cTextString::Render(cTextureBlends &blends)
     props.angle = 0.0f; props.flags = 0.0f; props.cameraType = 0.0f;   // +0x40/+0x48/+0x4c
     props.layer = 0;
 
-    font     = this->font;
-    colour   = *(int *)&this->colour;          // the 4-byte cBGRA moved as one dword
+    font     = this->props.font;
+    colour   = *(int *)&this->props.colour;          // the 4-byte cBGRA moved as one dword
     mgr      = (int)gOverlayManager.specialMgr;
-    xcur     = position.x;                     // x origin
-    ycur     = position.y;                     // y origin
+    xcur     = this->props.position.x;                     // x origin
+    ycur     = this->props.position.y;                     // y origin
     p        = text;                           // the inline widechar string
     idx      = 0;
     scCursor = 0;
@@ -860,13 +891,13 @@ void cTextString::Render(cTextureBlends &blends)
     digitW  = (font->baseline + font->f24) * font->scaleX;
 
     // Style bit 3: BOTH scale locals become this+0x230. [inferred: the bit gates the substitution]
-    if ((styleFlags >> 3) & 1) {
-        scaleA = scale;
-        scaleB = scale;
+    if ((this->props.styleFlags >> 3) & 1) {
+        scaleA = this->props.scale;
+        scaleB = this->props.scale;
     }
     // The unnamed global 0x00679b6c picks WHICH scale is doubled. scaling_active drives the rest of the body.
     int scaling = 0;
-    if (scalingEnabled != 0) {
+    if (this->props.scalingEnabled != 0) {
         // Measured at 0x004b40d5: `cmp [00679b6c],0 / jz` sends the ZERO case to the scaleB doubling and
         // the NON-ZERO case to the scaleA doubling. Which scale is picked is the global's only observed role.
         if (gOverlayManager.field_24944 == 0) scaleB = scaleB + scaleB;
@@ -883,12 +914,12 @@ void cTextString::Render(cTextureBlends &blends)
     if (specialCount != 0) curSpecial = specialIdx[0];
 
     // Clip rect staged ONCE, straight into props+0x10..+0x1c.
-    props.clip[0].x = clipMin.x; props.clip[0].y = clipMin.y;
-    props.clip[1].x = clipMax.x; props.clip[1].y = clipMax.y;
+    props.clip[0].x = this->props.clip[0].x; props.clip[0].y = this->props.clip[0].y;
+    props.clip[1].x = this->props.clip[1].x; props.clip[1].y = this->props.clip[1].y;
 
     // Style bit 6: a sine wobble, quantised to an int and then TRUNCATED TO A BYTE through two slots.
     // [inferred] phase at +0x248. sin(PI * phase * 3.0) * 95.0 + 160.0.
-    if (styleFlags & 0x40) {
+    if (this->props.styleFlags & 0x40) {
         // The float goes through a NAMED local, not a temporary: the OG stores it to its own slot
         // ([ebp-0x94], `fstp` then a fresh `fld`) before quantising. An expression temporary would be
         // consumed on the FP stack and the two-instruction round trip would disappear.
@@ -905,7 +936,7 @@ void cTextString::Render(cTextureBlends &blends)
         if (ch == 0) break;
         code = (int)ch & 0xFFFF;
         if (code == 0x0A) { ycur += lineH;  continue; }   // line feed advances Y
-        if (code == 0x0D) { xcur = position.x; continue; } // carriage return resets X
+        if (code == 0x0D) { xcur = this->props.position.x; continue; } // carriage return resets X
         if (code == 0x20) { xcur += spaceW; continue; }   // space advances X
 
         props.colour = colour;        // props+0x28 = colour -- a RAW DWORD move, not a conversion
@@ -914,9 +945,9 @@ void cTextString::Render(cTextureBlends &blends)
 
         // Style bit 5: a second trig path that jitters Y by a QUARTER-CELL INDEX -- note the addend is an
         // INTEGER (the OG emits `fiadd dword ptr [ebp-28h]` against an `index*4`), which is why `wob` is int.
-        if ((unsigned char)styleFlags & 0x20) {
+        if ((unsigned char)this->props.styleFlags & 0x20) {
             wobble = idx * 4;                  // the SAME [ebp-0x28] the bit-6 tail uses
-            float a = animTime * charPeriod + (float)wobble;
+            float a = animTime * this->props.charPeriod + (float)wobble;
             a = (float)sin(a) * g_pt01_52f3bc;
             if (scaling) a *= scaleA;
             props.corner[0].y = a + ycur;
@@ -934,7 +965,7 @@ void cTextString::Render(cTextureBlends &blends)
             // The manager path bias-adjusts the code by -0xD903 (0x004b4254: add eax,0FFFF26FDh).
             ((cSpecialCharManager *)mgr)->SetSpecialCharOverlayInfo(code - 0xD903, this, props, advance);
         } else {
-            if (this->font->GetCharacter(ch, props, advance) != 1) continue;
+            if (this->props.font->GetCharacter(ch, props, advance) != 1) continue;
         }
 
         if (scaling) {
@@ -953,7 +984,7 @@ void cTextString::Render(cTextureBlends &blends)
         }
 
         // Style bit 2 plus a digit code: advance the line and halve the run-on.
-        if (((unsigned char)styleFlags & 4) && ch >= 0x30 && ch <= 0x39) {
+        if (((unsigned char)this->props.styleFlags & 4) && ch >= 0x30 && ch <= 0x39) {
             xcur += digitW;
             float d = (digitW - advance) * g_half52f408;
             props.corner[0].x = props.corner[0].x + props.corner[0].x;
@@ -1021,7 +1052,7 @@ void cTextString::Render(cTextureBlends &blends)
 // is INFERRED (T2); every access below is by the offset this body attests, so neither is a layout risk.
 void cTextString::Update(float dt)
 {
-    int style = styleFlags;
+    int style = props.styleFlags;
     int k;
     if ((style & 0x70) == 0)
         return;
@@ -1032,10 +1063,10 @@ void cTextString::Update(float dt)
         return;
     if (text[charCursor + 1] == 0)
         return;
-    while (animTime > charPeriod) {
+    while (animTime > props.charPeriod) {
         if (text[charCursor + 1] == 0)
             return;
-        animTime = animTime - charPeriod;
+        animTime = animTime - props.charPeriod;
         text[charCursor] = text[charCursor + 1];
         charCursor = charCursor + 1;
         if (0 < specialCount) {
@@ -1067,11 +1098,11 @@ float cTextString::CalcStringWidth()
     float width = 0.0f;
     int scaling = 0;
     float scaleF = 1.0f;
-    if (styleFlags & 8) {
-        scaleF = scale;
+    if (props.styleFlags & 8) {
+        scaleF = props.scale;
         scaling = 1;
     }
-    if (scalingEnabled != 0 && gOverlayManager.field_24944 == 0) {
+    if (props.scalingEnabled != 0 && gOverlayManager.field_24944 == 0) {
         scaleF = scaleF * 2.0f;
         scaling = 1;
     }
@@ -1085,13 +1116,13 @@ float cTextString::CalcStringWidth()
             else
                 nextSpecial = -1;
             if (mgr != 0)
-                charW = mgr->GetSpecialCharIconWidth(*p - 0xD903, font);
+                charW = mgr->GetSpecialCharIconWidth(*p - 0xD903, props.font);
         } else if (*p == 0x20) {
-            charW = font->spaceWidth * font->scaleX;
-        } else if ((styleFlags & 4) && *p >= 0x30 && *p <= 0x39) {
-            charW = (font->baseline + font->f24) * font->scaleX;
+            charW = props.font->spaceWidth * props.font->scaleX;
+        } else if ((props.styleFlags & 4) && *p >= 0x30 && *p <= 0x39) {
+            charW = (props.font->baseline + props.font->f24) * props.font->scaleX;
         } else {
-            font->GetCharacterWidth(p, len, charW);
+            props.font->GetCharacterWidth(p, len, charW);
         }
         if (scaling)
             charW = charW * scaleF;

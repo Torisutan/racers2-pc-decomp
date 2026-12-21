@@ -15,7 +15,7 @@
 // (cTextureBlend::operator= 0x004e2730, cTextureBlends::RemoveMapType 0x004e2750): a 4-byte struct
 // assignment is exactly that single `mov`, member-wise stores would be three.
 struct sTextureBlendState {
-    unsigned short m_texture;   // +0x00 texture handle, 0xffff = none (cTextString::Render reads stage 0's)
+    short          m_texture;   // +0x00 texture handle, -1 = none (cTextString::Render reads stage 0's); signed: movsx loads 0x004dfd28, 0x00405a91
     unsigned char  m_b6;        // +0x02 ctor 0xf  [role unknown]
     unsigned char  m_b7;        // +0x03 ctor 3    [role unknown]
 };
@@ -34,7 +34,7 @@ struct cTextureBlend {
     cTextureBlend()
     {
         m_mapType = -1;
-        m_state.m_texture = 0xffff;
+        m_state.m_texture = -1;
         m_state.m_b6 = 0xf;
         m_state.m_b7 = 3;
     }
@@ -64,7 +64,7 @@ struct cTextureBlends {
         if (m_count < 4) {
             cTextureBlend &blend = m_blends[m_count++];
             blend.m_mapType = mapType;
-            blend.m_state.m_texture = (unsigned short)texture;
+            blend.m_state.m_texture = (short)texture;
             blend.m_state.m_b6 = (unsigned char)b6;
             blend.m_state.m_b7 = (unsigned char)b7;
             m_mapTypes |= 1 << mapType;

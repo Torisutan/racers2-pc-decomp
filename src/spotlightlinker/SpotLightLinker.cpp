@@ -53,6 +53,8 @@ cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
 // cSpotLightLinker::InitialiseObject()  (OG 0x00501ba0, 0x96 bytes; PS2 0x00333eb0)
 // Take the light's name from the spawn descriptor. The default (scratch) name means no light: flag 0x80 and
 // UpdateObject does nothing. Otherwise find the light, follow the parent spline from startPercent of its length.
+// The length is read through cSpline::GetLength() (header inline): the OG keeps the epilogue pops after the
+// fst of m_length, which a direct member read does not give (owner ruling 21.12, item 12).
 void cSpotLightLinker::InitialiseObject()
 {
     cObject::InitialiseObject();
@@ -64,7 +66,7 @@ void cSpotLightLinker::InitialiseObject()
     }
     m_light = (cSpotLight *)EnsureGetcObject(m_name, 1, 0);
     m_spline = (cSpline *)m_objParent;
-    m_length = m_spline->m_length;
+    m_length = m_spline->GetLength();
     m_distance = m_length * m_startPercent * g_pt01_52f3bc;
 }
 

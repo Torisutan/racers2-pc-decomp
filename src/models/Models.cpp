@@ -72,9 +72,9 @@ void cModel::ReplaceTexture(int oldId, int newId)
         cRenderGroup *group = m_detailLevels[i].groups;
         for (; n > 0; --n, ++group) {
             for (int j = group->m_textureBlends.m_count - 1; j >= 0; --j) {
-                unsigned short &texture = group->m_textureBlends.m_blends[j].m_state.m_texture;
-                if (oldId == -1 || (short)texture == oldId)
-                    texture = (unsigned short)newId;
+                short &texture = group->m_textureBlends.m_blends[j].m_state.m_texture;
+                if (oldId == -1 || texture == oldId)
+                    texture = (short)newId;
             }
         }
     }
@@ -685,9 +685,9 @@ void cModel::ReadModel(const char *name, cFile &f, int b, int c)
                         cTextureBlend *stage = &group->m_textureBlends.m_blends[k];
                         if (gpRenderer->DoesMapTypeModifyVertices(stage->m_mapType) == 1)
                             anyValid = 1;
-                        if (stage->m_state.m_texture != 0xffff)
-                            stage->m_state.m_texture = (unsigned short)m_resources.GetTexture(
-                                (short)stage->m_state.m_texture);
+                        if (stage->m_state.m_texture != -1)
+                            stage->m_state.m_texture = (short)m_resources.GetTexture(
+                                stage->m_state.m_texture);
                     }
                     if (anyValid)
                         colourFlag = 1;
@@ -1020,7 +1020,7 @@ void cModel::Render(cRenderObject &obj)
                 key = 0;
                 cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
                 if (blend != 0) {
-                    int id = (short)blend->m_state.m_texture;
+                    int id = blend->m_state.m_texture;
                     if (id != -1) key = id;
                 }
                 cache = gpRenderer->groupedCache;

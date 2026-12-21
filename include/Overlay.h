@@ -32,28 +32,35 @@ struct cFont;    // font metrics block (0x24 bytes)
 // keeps the mangled name oracle-correct (?Render@cTextString@@QAEXAAVcTextureBlends@@@Z).
 struct cTextureBlends;
 
-// sTextStringProps — MOVED ABOVE cTextString 2026-11-30 (cTextString now embeds one at +0x208; see there).
-// The full note on its layout is kept with the definition.
 // sTextStringProps — the 52-byte creation-properties block cOverlayManager::GetTextString takes by const
-// reference (PS2 GetTextString__15cOverlayManagerFRC16sTextStringPropsi). LAYOUT is evidence (LR2.MAP +
-// three call sites: cDemoManager::StateActive, cCharacterBuilderManager::Initialise, cStringSelect::Begin).
-// RESOLVED 2026-08-01: the three dword-PAIRS at +0x08/+0x10/+0x18 are 8-byte VALUE-TYPE (sPoint) members.
-// A BUILDER that assigns a whole pair from an address-taken temp (`p18 = temp`) reproduces the store-reload
-// "dance" (`mov [tmp],imm; mov reg,[tmp]; mov [field],reg` per component, scratch reused round-robin) that
-// the flat floats could not; a builder that sets .x/.y component-wise emits direct stores. Which form each
-// site uses is MEASURED per site (StateActive: p08+p18 via temp, p10 component; Initialise: p18 via temp,
-// p10 component; Begin: p10+p18 component). This is why the earlier sPoint attempt "scored worse": it used
-// an NRV MAKER returning by value (control-flow noise), not a plain address-taken temp. Non-pair fields
-// (f00/f04/f20/f24/f28/f2c/f30) stay loose since only they were ever stored directly.
-// Observed values: f00 = (font table)+4, f04 = -1, p08 = {0.5,0.8}, p10 = {0,0}, p18 = {1,1}, f20 = 0,
-// f24 = 9, f28 = 0.5f (site-dependent), f2c = 0, f30 = 0.
+// reference (PS2 GetTextString__15cOverlayManagerFRC16sTextStringPropsi); cTextString keeps its own copy at
+// +0x208 (cTextString::ReInitialise 0x004b38c0 assigns the whole block). Member names [inferred].
+// The default constructor is inline (PS2 cTextString::cTextString 0x0022ddc0 and the menu builders expand it):
+// the PC cOverlayManager ctor 0x004b30c0 stores colour -1 before the 2-element sPoint array helper call on +0x218
+// (so clip is an sPoint[2]), and every builder stores the remaining defaults in body order styleFlags, layer,
+// scale, charPeriod, scalingEnabled, clip[0], clip[1], font (cLeagueTrackSelect::Begin keeps all of them).
 struct sTextStringProps {
-    int   f00; int   f04;
-    sPoint p08;              // f08/f0c -- 8-byte value-type PAIR (see note above)
-    sPoint p10;              // f10/f14 -- 8-byte value-type PAIR
-    sPoint p18;              // f18/f1c -- 8-byte value-type PAIR
-    int   f20; int   f24;
-    float f28; int   f2c; int   f30;
+    cFont *font;                 // +0x00
+    cBGRA  colour;               // +0x04  read as a dword; .a is the +0x07 byte
+    sPoint position;             // +0x08
+    sPoint clip[2];              // +0x10  clip window: top left, bottom right
+    int    styleFlags;           // +0x20  b0-1 align, b3 scaleIsOne, b4 typewriter, b5 per-char y jitter,
+                                 //        b6 wobble, 0x70 = any animation
+    int    layer;                // +0x24
+    float  scale;                // +0x28
+    float  charPeriod;           // +0x2c
+    int    scalingEnabled;       // +0x30  camera type (cOverlayManager::RenderOverlay: 3 = any)
+
+    sTextStringProps() : font(0), colour(0xffffffff)
+    {
+        styleFlags = 0;
+        layer = 0;
+        scale = 1.0f;
+        charPeriod = 0.0f;
+        scalingEnabled = 0;
+        clip[0] = sPoint(0.0f, 0.0f);
+        clip[1] = sPoint(1.0f, 1.0f);
+    }
 };
 
 // One overlay-quad UV corner. The cOverlayTextureManager ctor builds each record's 2-element corner pool with
@@ -105,32 +112,17 @@ struct cTextString {
     // Non-virtual, empty, header-inline dtor: PS2 __dt__11cTextStringFv 0x0022dd70 only re-stores
     // __vt__11cTextString (no slot in the 3-entry vtable), and PC ??_GcOverlayManager 0x004b3330 inlines it
     // as the 200-slot reverse loop storing 0x00535ca0 over textBank.
+    // Inline ctor (PS2 cTextString::cTextString 0x0022ddc0; the PC cOverlayManager ctor 0x004b30c0 expands it
+    // for each of the 200 bank slots: state word, props defaults, vptr, cached width, empty string).
+    cTextString() : stateFlags(0), cachedWidth(0.0f) { text[0] = 0; }
     ~cTextString() {}
     virtual float CalcStringWidth();                // slot 0  0x004b44e0 (PS2 0x22F990); returns the width (`fld` at ret)
     virtual void  Update(float dt);                  // slot 1  0x004b43d0 (PS2 0x22F870) -- see the note below
     virtual void  Render(cTextureBlends &blends);    // slot 2  0x004b3fd0 (PS2 0x22F210) [void inferred]
     unsigned short text[0x100];          // +0x004  the inline widechar string, 0x200 B [CONFIRMED]
     int   stateFlags;                    // +0x204  bit1 = visible [CONFIRMED]
-    // +0x208..+0x23b is the widget's OWN COPY of its sTextStringProps: cTextString::ReInitialise 0x004b38c0
-    // assigns the whole 0x34-byte struct here (`lea edi,[ebx+0x208]` / `mov ecx,13` / `rep movsd`) and then
-    // reads +0x228/+0x234 back as the props' f20/f2c. Modelled as a UNION (2026-11-30) so the copy is a
-    // struct assignment and every reader keeps its named field -- same bytes, no layout change.
-    union {
-        struct { sTextStringProps props; };   // +0x208  the whole-struct view (ReInitialise)
-        struct {
-            cFont *font;                 // +0x208  props.f00 [CONFIRMED]
-            cBGRA colour;                // +0x20c  props.f04; read as a dword; .a is the +0x20f byte [CONFIRMED]
-            sPoint position;             // +0x210  props.p08 [CONFIRMED]
-            sPoint clipMin;              // +0x218  props.p10 [CONFIRMED]
-            sPoint clipMax;              // +0x220  props.p18 [CONFIRMED]
-            int   styleFlags;            // +0x228  props.f20; b0-1 align, b3 scaleIsOne, b4 typewriter,
-                                         //         b5 per-char y jitter, b6 wobble, 0x70 = any animation
-            int   layer;                 // +0x22c  props.f24 [CONFIRMED]
-            float scale;                 // +0x230  props.f28 [CONFIRMED]
-            float charPeriod;            // +0x234  props.f2c; float CONFIRMED, NAME TODO
-            int   scalingEnabled;        // +0x238  props.f30; int CONFIRMED, name INFERRED
-        };
-    };
+    // +0x208..+0x23b is the widget's own copy of its creation properties (ReInitialise assigns it whole).
+    sTextStringProps props;              // +0x208
     unsigned char specialIdx[8];         // +0x23c  byte array CONFIRMED; LENGTH 8 INFERRED (the gap
                                          //         before +0x244) TODO
     int   specialCount;                  // +0x244  [CONFIRMED]
@@ -234,26 +226,24 @@ struct cLocalisationStringsManager;
 struct cSpecialCharManager;
 struct sOverlayProps;
 
-// (sTextStringProps is defined above cTextString, which embeds one.)
-
 // One node of the manager's singly-linked overlay / text-string bucket lists: {item, next}. The list
 // walkers compare node+0 against the item and follow node+4 (UpdateOverlayLists / UpdateTextStringLists).
 struct sOverlayNode    { cOverlay    *item; sOverlayNode    *next; };
 struct sTextStringNode { cTextString *item; sTextStringNode *next; };
 
 // cOverlayManager — the overlay/text-string manager singleton (gOverlayManager @0x00655228; sizeof 0x24950).
-// PS2 owner: Overlay.cpp. LAYOUT (2026-11-30) from this TU's bodies; only extern declarations of
-// gOverlayManager exist in the tree (no definition), so the members change no storage. +0x0000..+0x70d7 (the
-// overlay bank + node pool) is not reached by any reconstructed body yet and stays padding.
+// PS2 owner: Overlay.cpp. Layout from this TU's bodies and the ctor 0x004b30c0 (300 overlays + 300 nodes,
+// 200 text strings + 200 nodes, 16 layer heads each).
 // REBASED onto cObject 15.12.2026 (was `char _pad0[0x70d8]` from +0): PS2 cOverlayManager::__vt 0x0039b590
 // (21 slots) pairs slot-for-slot with PC 0x00535cac -- own overrides at 0 (~, ??_G 0x004b3330), 6 UpdateObject
-// and 20 GetObjectSize; the rest are cObject's. Real ctor (PC 0x004b3??..0x004b3318, ret 4) not yet written.
+// and 20 GetObjectSize; the rest are cObject's.
 struct cOverlayManager : cObject {
-    char             _unk58[0x70d8 - 0x58]; // +0x00058  overlay bank + node pool (not reached by a reconstructed body)
+    cOverlay         overlayBank[300];     // +0x00058  stride 0x58 (ctor 0x004b30c0) [inferred name]
+    sOverlayNode     overlayNodes[300];    // +0x06778  list node pool, one per overlay [inferred name]
     sOverlayNode    *overlayFree;          // +0x070d8  free list (layer -1)
     sOverlayNode    *overlayLayers[16];    // +0x070dc  per-layer lists (ends 0x711c)
     cTextString      textBank[200];        // +0x0711c  stride 0x254 (UpdateObject); ends 0x242bc
-    char             _pad1[0x248fc - 0x242bc];
+    sTextStringNode  textNodes[200];       // +0x242bc  list node pool, one per text string [inferred name]
     sTextStringNode *textFree;             // +0x248fc  free list (layer -1)
     sTextStringNode *textLayers[16];       // +0x24900  per-layer lists (ends 0x24940)
     int              numLayersOnTop;       // +0x24940  (SetNumLayersOnTop)
@@ -261,6 +251,7 @@ struct cOverlayManager : cObject {
     cLocalisationStringsManager *locMgr;   // +0x24948  (Register/UnregisterLocalisationManager)
     cSpecialCharManager *specialMgr;       // +0x2494c  (RegisterSpecialCharManager)
 
+    cOverlayManager(sInitCObject *init);                               // 0x004b30c0 (PS2 0x0022db40)
     cTextString *GetTextString(const sTextStringProps &props, int slot);  // 0x004b3470
     cOverlay  *GetOverlay(const sOverlayProps &props);                  // 0x004b33b0
     // ORACLE NAMES (LR2.MAP, Overlay.cpp), corrected 2026-07-31 -- both were carrying the invented
@@ -287,7 +278,7 @@ struct cOverlayManager : cObject {
 #include <stddef.h>
 typedef char _chk_ovl_tex_rect[(sizeof(cTextureRect) == 0x14 && offsetof(sOverlayProps, texture) == 0x2c && sizeof(sOverlayProps) == 0x54) ? 1 : -1];
 typedef char _chk_ovl_ts_size [(sizeof(cTextString) == 0x254) ? 1 : -1];
-typedef char _chk_ovl_ts_props[(offsetof(cTextString, props) == 0x208 && offsetof(cTextString, scalingEnabled) == 0x238) ? 1 : -1];
+typedef char _chk_ovl_ts_props[(offsetof(cTextString, props) == 0x208 && offsetof(cTextString, specialIdx) == 0x23c) ? 1 : -1];
 typedef char _chk_ovl_ov_size [(sizeof(cOverlay) == 0x58) ? 1 : -1];
 typedef char _chk_ovl_mgr_size[(sizeof(cOverlayManager) == 0x24950) ? 1 : -1];
 typedef char _chk_ovl_mgr_flds[(offsetof(cOverlayManager, textBank) == 0x711c &&

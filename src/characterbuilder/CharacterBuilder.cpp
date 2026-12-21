@@ -456,16 +456,9 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     BuildScrollingMenu();
 
     sTextStringProps tsp;
-    tsp.f00 = (int)m_font;
-    m_2770 = tsp.f00;
-    tsp.f04 = -1;
-    tsp.p10.x = 0.0f; tsp.p10.y = 0.0f;
-    tsp.p18 = sPoint(1.0f, 1.0f);
-    tsp.f20 = 0;
-    tsp.f24 = 0;
-    tsp.f28 = 0.71428573f;
-    tsp.f2c = 0;
-    tsp.f30 = 0;
+    tsp.font = m_font;
+    m_2770 = tsp.font;
+    tsp.scale = 0.71428573f;
 
     m_texts[0] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[0]->SetLayer(6);
@@ -479,7 +472,7 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     m_texts[3]->SetLayer(5);
     m_texts[3]->SetColour(cBGRA(0, 0, 0, 0x80));
 
-    tsp.f28 = 0.685f;
+    tsp.scale = 0.685f;
     m_texts[4] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[4]->SetPosition(sPoint(0.225f, 0.9f), -1);
     m_texts[4]->SetLayer(6);

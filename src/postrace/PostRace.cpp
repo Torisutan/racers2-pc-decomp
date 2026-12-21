@@ -29,15 +29,8 @@ void cPostRaceInfo::Begin(int id, const sPoint &position)
     selection = id;
 
     sTextStringProps props;
-    props.f04 = -1;
-    props.f20 = 0;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
-    props.p10 = sPoint(0.0f, 0.0f);
-    props.p18 = sPoint(1.0f, 1.0f);
-    props.f00 = (int)font;
-    props.f24 = 9;
+    props.font = font;
+    props.layer = 9;
 
     switch (gpRaceData->m_gameMode) {
     case 2:

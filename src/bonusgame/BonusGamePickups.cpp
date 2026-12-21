@@ -169,47 +169,25 @@ int cBonusPickup::UpdateObject(float dt)
     return 0;
 }
 
-#include "FileName.h"            // sDirectoryName (0x80 = the rep movsd count of 32 dwords)
+#include "FileName.h"            // sFileName (0x80 = the rep movsd count of 32 dwords)
+#include "InitGeneralMobile.h"   // sInitGeneralMobile -- myGenMobInit's type
 #include "CollisionSystem.h"      // cCollisionSystem::DisableCollisions 0x004b9830
 #include "GenMobile.h"            // cGeneralMobile::InitialiseObject 0x004bced0 (the base)
 #include "BonusGames.h"           // cBonusGameManager::modelPath (+0xdc)
 #include "RaceData.h"             // gpRaceData @0x0053e3c0 -> m_terrain (+0x48)
 #include "Terrain2.h"             // cTerrain2::GetPmin 0x004c4140 / GetPmax 0x004c41a0
 
-struct sMyGenMobInit;   // 0x005780e0 [ORACLE NAME]; defined below, next to the globals it lives among
-
 // g_bonusOwner5544b4: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
-// *** myGenMobInit -- ORACLE-NAMED, and it replaces two WRONG declarations (t293 evidence, t294 fix). ***
-// This file used to declare `extern char g_bonusPickupName[]; // 0x005780e0` and
-// `extern sDirectoryName g_bonusPickupDir; // 0x0057814c` as if they were two unrelated globals. They
-// are ONE object: LR2.MAP lists `myGenMobInit (object,local) found in Bonus Game Pickups.cpp`, and it
-// is the file-scope sInitGeneralMobile that this class's constructor takes a POINTER to -- which t287
-// pinned independently from the mangling `__ct__12cBonusPickupFP18sInitGeneralMobile`. The old
-// declarations were wrong on the NAME, on the TYPE, and on the OBJECT BOUNDARY, and **none of the three
-// was visible to the byte gate**: the only uses are an address push and a rep movsd destination, both
-// masked relocs. A green golden validates CODEGEN, not naming.
-//
-// LAYOUT decoded from the initializer at 0x00495ba0 and its rep movsd runs (count x4 == size):
-//   +0x00  52 B   int, then TWO String24s          (4 + 24 + 24 = 52 EXACTLY; two 6-dword runs)
-//   +0x34  56 B   a 40-byte sub-object + four 1.0f (10-dword copy then four stores)
-//   +0x6c  128 B  sDirectoryName                   (0x20 dwords = 0x80)
-//   +0xec  4 B    flags                            (0x005781cc)
-//   total  240 B = 0xf0, spanning 0x005780e0..0x005781cf
-// The two inner types are still UNNAMED, which is why the initializer itself is not reconstructed yet
-// (it stays IDENTIFIED at 0x00495ba0). Only the pieces this TU actually touches are modelled here --
-// a partial view is honest; inventing the middle would not be.
-// Only the +0x6c member is touched in this TU; the rest stays opaque until the two inner types are named.
-struct sMyGenMobInit {
-    char           unk00[0x6c];   // +0x00 sInitCObject + the 56-byte physics part (untouched here)
-    sDirectoryName dirName;       // +0x6c [inferred name] the model directory InitialiseObject publishes
-    unsigned int   flags;         // +0xec [inferred name]
-};
-typedef char _chk_sMyGenMobInit_size[(sizeof(sMyGenMobInit) == 0xf0) ? 1 : -1];
-
-// DEFINED HERE as its single LR2.MAP owner: `myGenMobInit (object,local) found in
-// Bonus Game Pickups.cpp`, PS2 .bss 0xf0 bytes -- zero-initialised. This TU is the only user.
-sMyGenMobInit myGenMobInit;                     // 0x005780e0  (LR2.MAP .bss, 0xf0 bytes)
+// myGenMobInit (LR2.MAP: object, local, Bonus Game Pickups.cpp; 0xf0 bytes) -- the descriptor of the
+// pickup's visible spawn mobile. InitialiseObject fills in the model file before each use. The compiler
+// emits its start-up initializer 0x00495ba0 (jump thunk 0x00495b90); the values are read off that body.
+static sInitGeneralMobile myGenMobInit(   // 0x005780e0
+    sInitCObject(2),
+    sInitMobilePhysics(
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+    "");
 
 
 // cBonusPickup::InitialiseObject()  (OG 0x00495d30, 0x150 bytes) -- when the 0x800000 object flag is
@@ -221,20 +199,19 @@ sMyGenMobInit myGenMobInit;                     // 0x005780e0  (LR2.MAP .bss, 0x
 // SIZE 0x150 CONFIRMED 16v (bare `c3` at 0x00495e7f, `add esp,0x8c` balancing the head). The `jnz` at
 // 0x00495d46 targets 0x00495de8, so the GATE covers only the first block.
 //
-// sDirectoryName is 0x80 bytes, which is exactly the `mov ecx,32; rep movsd` count -- the struct size
-// confirms the copy rather than being assumed.
+// sFileName is 0x80 bytes, which is exactly the `mov ecx,32; rep movsd` count -- the struct size
+// confirms the copy rather than being assumed. The local's type is [inferred]: sFileName(const char*) and
+// sDirectoryName(const char*) are one folded body (0x004a2320); sFileName is the member's type.
 void cBonusPickup::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        sDirectoryName dir(gTheGameManager.m_bonusGameMgr->modelPath);
-        myGenMobInit.dirName = dir;      // 0x0057814c == myGenMobInit + 0x6c
+        sFileName file(gTheGameManager.m_bonusGameMgr->modelPath);
+        myGenMobInit.modelFile = file;
 
         // 0x004bce10 = cGeneralMobile(eObjType, sInitGeneralMobile*) (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile);
         // the old "0x004cce10" stand-in address was a typo (that is mid-function). The argument is
         // &myGenMobInit (0x005780e0), the object's base.
-        // TODO(myGenMobInit-real-type): the cast bridges the partial sMyGenMobInit view above to the
-        // ctor's PS2-attested sInitGeneralMobile* (typed 16.12.2026); retires with that view.
-        m_spawn = new cGeneralMobile(8, (sInitGeneralMobile *)&myGenMobInit);
+        m_spawn = new cGeneralMobile(8, &myGenMobInit);
 
         m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
 

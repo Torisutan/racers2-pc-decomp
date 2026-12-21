@@ -31,7 +31,7 @@ inline cRegisterSound::cRegisterSound()
 {
 }
 
-cRegisterSound gRegisterSound;   // 0x006f9ae0 [inferred name]
+cRegisterSound gRegisterSound;   // 0x006f9ae0 LR2.MAP name (owner ruling 21.12)
 
 // cRegisterSound::MakeGameObj(int,void*)  (OG 0x004ff930, 0x37 bytes; PS2 0x00349c90) -- a sound record
 // creates no object: if it names a sound, register it with the sound system (no owner, flags 1); the

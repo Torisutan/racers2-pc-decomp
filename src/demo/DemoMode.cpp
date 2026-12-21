@@ -48,28 +48,17 @@ int cDemoManager::StateActive(float dt)
 
     if (caption == 0 && racing) {
         sTextStringProps props;
-        sPoint pt;
-        props.f00 = 0;
-        props.f20 = 0;
-        props.f2c = 0;
-        props.f30 = 0;
-        pt.x = 1.0f; pt.y = 1.0f;
-        props.p18 = pt;
-        props.p10.y = 0;
-        props.p10.x = 0;
-        pt.x = 0.5f; pt.y = 0.8f;
-        props.p08 = pt;
-        props.f04 = -1;
-        props.f24 = 9;
-        props.f28 = 0.5f;
-        props.f00 = ((cDemoFontTable *)gTheGameManager.m_fontMgr)->f04;
+        props.layer = 9;
+        props.position = sPoint(0.5f, 0.8f);
+        props.scale = 0.5f;
+        props.font = gTheGameManager.m_fontMgr->m_fonts[1];
 
         caption = gOverlayManager.GetTextString(props, -1);
         m_caption = caption;
         caption->SetText(0x2b, 9, 0.0f);
         (m_caption)->SetVisibility(1);
-    } else if (caption != 0 && !racing) {
-        caption->SetVisibility(0);
+    } else if (m_caption != 0 && !racing) {
+        m_caption->SetVisibility(0);
     }
     return 1;
 }
@@ -146,8 +135,8 @@ int cDemoManager::UpdateObject(float dt)
     switch (m_state) {
     case 0: return 0;
     case 1: return StateCountdown(dt);
-    case 2: return StateActive(dt);
-    case 3: return StateMenu(dt);
+    case 2: return StateMenu(dt);    // retail call 0x00406b51 -> 0x00406cd0
+    case 3: return StateActive(dt);  // retail call 0x00406b5e -> 0x00406bb0
     default: return 0;
     }
 }

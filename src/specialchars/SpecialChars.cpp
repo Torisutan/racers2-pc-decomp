@@ -139,7 +139,7 @@ void cSpecialCharManager::SetSpecialCharOverlayInfo(int index, cTextString* text
 {
     sSpecialCharIcon* icon = m_icons[index];
     float scale = text->GetScale();
-    cFont* font = text->font;
+    cFont* font = text->props.font;
     float lineHeight = font->charHeight * font->scaleY;
     float iconHeight = lineHeight * icon->heightScale;
     width = iconHeight * icon->aspectRatio;

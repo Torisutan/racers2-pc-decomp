@@ -232,7 +232,7 @@ void cHUD::SetOverlayCameraType(int type)
     int j = 17;
     do {
         if (*t != 0)
-            (*t)->scalingEnabled = type;   // the same camera-type word; cTextString::Render doubles a scale when != 0
+            (*t)->props.scalingEnabled = type;   // the same camera-type word; cTextString::Render doubles a scale when != 0
         t++;
     } while (--j);
 }

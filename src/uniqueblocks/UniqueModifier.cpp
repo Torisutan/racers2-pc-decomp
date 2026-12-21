@@ -251,7 +251,7 @@ int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup *rg)
             // No `rec` variable: the OG holds nothing across the loop and RECOMPUTES the slot address
             // here, so this stays a separate join-point block the way the twin's goto does.
             cTextureBlend *rec = &rg->m_textureBlends.m_blends[i];
-            id = rec != 0 ? (short)rec->m_state.m_texture : -1;
+            id = rec != 0 ? rec->m_state.m_texture : -1;
             goto have_id;
         }
         i++;
@@ -279,7 +279,7 @@ int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *rg)
     while (i < count) {
         if (rg->m_textureBlends.m_blends[i].m_mapType == 0) {
             cTextureBlend *rec = &rg->m_textureBlends.m_blends[i];
-            id = rec != 0 ? (short)rec->m_state.m_texture : -1;
+            id = rec != 0 ? rec->m_state.m_texture : -1;
             goto have_id;
         }
         i++;

@@ -2118,6 +2118,58 @@ def golden_row_va(gpath: str):
     return None
 
 
+def mask_static_reloc_literals(obj_bytes, func: str, ours_triples: list, ours_pairs: list) -> list:
+    """Mask OUR bare literals that are really DIR32 relocation addends against a STATIC symbol.
+
+    A file-scope or function-local static (`static T x;`, `$S1572`) is referenced through its section
+    symbol, so dumpbin prints the field as the section offset (`mov edi,18h`) where the linked exe holds
+    the VA (masked to `#` as >= image base). Owner ruling 21.12.2026 #14: mask these like any other
+    reloc operand; reloc_target_check still verifies where they point. Only a field that carries a DIR32
+    relocation to a storage-class STATIC symbol, inside an instruction whose skeleton shows its addend
+    as exactly ONE bare literal, is masked: nothing without a relocation behind it changes."""
+    if len(ours_triples) != len(ours_pairs) or not ours_triples:
+        return ours_pairs
+    try:
+        coff = coff_obj(obj_bytes)
+    except (OSError, ValueError, struct.error):
+        return ours_pairs
+    sym = next((s for s in coff["symbols"] if s["name"] == func and s["secnum"] > 0), None)
+    if sym is None:
+        return ours_pairs
+    sec, value = _sym_function(coff, sym)
+    if sec is None:
+        return ours_pairs
+    data, base_addr = coff["data"], ours_triples[0][0]
+    spans = []
+    for k, (addr, b, _t) in enumerate(ours_triples):
+        disp = len(b.replace(" ", "")) // 2
+        tl = ours_triples[k + 1][0] - addr if k + 1 < len(ours_triples) else disp
+        if tl <= 0 or tl > 15:
+            tl = disp
+        spans.append((value + (addr - base_addr), tl))
+    out = list(ours_pairs)
+    for rva, symidx, rtype in sec["relocs"]:
+        if rtype != COFF_DIR32 or symidx >= len(coff["symbols"]):
+            continue
+        if coff["symbols"][symidx]["sclass"] != 3:          # IMAGE_SYM_CLASS_STATIC
+            continue
+        i = next((k for k, (s, n) in enumerate(spans) if s <= rva and rva + 4 <= s + n), None)
+        if i is None:
+            continue
+        addend = struct.unpack_from("<i", data, sec["ptrraw"] + rva)[0]
+        skel, b = out[i]
+        head, sep, tail = skel.rpartition(" |")
+        if not sep:
+            continue
+        hits = [m for m in re.finditer(r"(?<![\w#])-?\d+(?![\w])", head)
+                if int(m.group(0)) in (addend, addend & 0xffffffff)]
+        if len(hits) != 1:
+            continue
+        m = hits[0]
+        out[i] = (f"{head[:m.start()]}#{head[m.end():]} |{tail}", b)
+    return out
+
+
 def report(og_pairs: list, ours_pairs: list, brief: bool = False, as_json: bool = False,
            reloc: dict | None = None, provenance: dict | None = None) -> bool:
     og = [p[0] for p in og_pairs]
@@ -2453,6 +2505,8 @@ def main() -> int:
     # Match the OURS normalization to the golden's format so a v1 golden keeps passing under the
     # legacy (all-masked) skeleton it was blessed with, while v2/live get the strict skeleton + bytes.
     ours_pairs = normalize_all_legacy(ours_triples) if legacy_mode else normalize_all(ours_triples)
+    if not legacy_mode:     # static-symbol reloc addends rendered as bare literals (owner ruling 21.12 #14)
+        ours_pairs = mask_static_reloc_literals(open(obj, "rb").read(), a.func, ours_triples, ours_pairs)
     if a.dump_ours:
         print("\n".join(f"{b:<24} {s}" for s, b in ours_pairs))
         return 0

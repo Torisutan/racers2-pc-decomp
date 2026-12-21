@@ -73,6 +73,8 @@ struct cParticle {
     int        _unk5c;
     cParticle *prev;   // +0x60
     cParticle *next;   // +0x64
+
+    void SetTint(cBGRA tint);   // 0x0048b0c0 [inferred] name; defined in Weapon Shockwave.cpp (owner ruling 21.12)
 };
 typedef char _chk_cParticle_user58[(sizeof(Vector) == 0xc && (unsigned)&((cParticle *)0)->m_user58 == 0x58) ? 1 : -1];
 typedef char _chk_cParticle_size[(sizeof(cParticle) == 0x68) ? 1 : -1];

@@ -67,7 +67,7 @@ struct cRegisterBonusAIObject : cClassRegistration {
     cRegisterBonusAIObject() : cClassRegistration("cBonusAIObject") {}   // inlined in the start-up code 0x00454c90
     void *MakeGameObj(int version, void *initData);   // 0x00454cb0 (PS2 0x002d3590)
 };
-extern cRegisterBonusAIObject gRegisterBonusAIObject;   // 0x0056f788 [inferred]
+extern cRegisterBonusAIObject gRegisterBonusAIObject;   // 0x0056f788 LR2.MAP name (owner ruling 21.12)
 
 // Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
 // LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers

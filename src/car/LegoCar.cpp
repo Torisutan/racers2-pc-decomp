@@ -1697,7 +1697,7 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
                     gTheGameManager.AddToTankTrackAnimator(
                         obj,
                         (cMobilePhysics *)this,
-                        *(short *)&elem->m_textureBlends.m_blends[0].m_state);
+                        elem->m_textureBlends.m_blends[0].m_state.m_texture);
                 } else {
                     gTheGameManager.RemoveFromTankTrackAnimator(obj);
                 }

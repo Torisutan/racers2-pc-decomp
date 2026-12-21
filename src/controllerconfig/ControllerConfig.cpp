@@ -315,16 +315,9 @@ void cControllerConfig::Begin(int id, const sPoint &position, int a3, const sLeg
     m_f148 = 0;
 
     sTextStringProps props;
-    props.f04 = -1;
-    props.f20 = 0;
-    props.f28 = 1.0f;
-    props.f2c = 0;
-    props.f30 = 0;
-    props.p10 = sPoint(0.0f, 0.0f);
-    props.p18 = sPoint(1.0f, 1.0f);
-    props.f00 = (int)font;
-    props.f24 = 9;
-    props.f28 = ControlsTextSize;
+    props.font = font;
+    props.layer = 9;
+    props.scale = ControlsTextSize;
 
     int i;
     for (i = 0; i < 15; i++) {
@@ -597,11 +590,11 @@ void cControllerConfig::HighlightOption(int option, int on)
         else
             colour = NiceBlueColour;
         text->SetColour(colour);
-        text->styleFlags |= 0x40;
+        text->props.styleFlags |= 0x40;
     } else {
         cBGRA colour(0xffffffffu);
         text->SetColour(colour);
-        text->styleFlags &= ~0x40;
+        text->props.styleFlags &= ~0x40;
     }
 }
 

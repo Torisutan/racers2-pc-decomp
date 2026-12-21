@@ -92,7 +92,7 @@ inline cRegisterLayerManager::cRegisterLayerManager()
 {
 }
 
-static cRegisterLayerManager gRegisterLayerManager;   // 0x0067dd20  [inferred] name
+static cRegisterLayerManager gRegisterLayerManager;   // 0x0067dd20  LR2.MAP name (owner ruling 21.12)
 
 // cLayerManager::GetLayerMask(const String24&, cLayerMask&)  (OG 0x004e6610, 0x7c bytes) — linear-scan the 10
 // named layer records (name @+0x198, stride 0x18) for a name match (inline strcmp); on a hit, copy that layer's

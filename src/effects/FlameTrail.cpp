@@ -85,7 +85,7 @@ int cEffectFlameTrails::Update()
     if (field4430 >= field4438)
         field4430 -= field4438;
     int texture = textures[field4430 >> 16];
-    primitive->m_textureBlends.m_blends[0].m_state.m_texture = (unsigned short)texture;
+    primitive->m_textureBlends.m_blends[0].m_state.m_texture = (short)texture;
 
     sFlameTrail *tr = trails;
     for (int i = 0; i < field4; i++, tr++) {

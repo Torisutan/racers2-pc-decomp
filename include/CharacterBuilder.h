@@ -54,7 +54,7 @@ struct cCharacterBuilderManager {
     int                    m_texPage;         // +0x2764  current part texture page
     int                    m_prevTexPage;     // +0x2768
     int                    m_iconTex;         // +0x276c  LoadTexture handle
-    int                    m_2770;            // +0x2770  (Initialise: the text-props first word)
+    cFont                 *m_2770;            // +0x2770  (Initialise: copy of the text-props font)
     cTextString           *m_texts[5];        // +0x2774
     int                    m_torsoBase;       // +0x2788  first unlocked torso - 8
     int                    m_legsBase;        // +0x278c

@@ -945,7 +945,7 @@ void cPS2Renderer::SetTextureCoordModifier(cTextureBlend *blend, eTextureModifie
 {
     int coord = 0;
     if (blend->m_mapType == 1 || blend->m_mapType == 9) {
-        if (blend->m_mapType == 9 && resourcePool[(short)blend->m_state.m_texture].m_bit3 == 1)
+        if (blend->m_mapType == 9 && resourcePool[blend->m_state.m_texture].m_bit3 == 1)
             coord = (modifier == 1) ? 0x10 : 0x30;
         else
             coord = 0x30;
@@ -2010,7 +2010,7 @@ created:
     rec = rg->m_textureBlends.m_blends;                         // 0x004acc31  the loop walks a POINTER and
     for (i = 0; i < 4; i++) {                                //   counts down -- 0x004acc36..0x004acc4c
         rec->m_mapType = -1;                                    //   lea/mov ecx,4 + add eax,8 + dec/jnz,
-        rec->m_state.m_texture  = 0xffff;                                //   with the base register aimed at +6 so
+        rec->m_state.m_texture  = -1;                                    //   with the base register aimed at +6 so
         rec->m_state.m_b6     = 0xf;                                   //   the two byte stores stay 3 bytes long.
         rec->m_state.m_b7     = 3;
         rec++;

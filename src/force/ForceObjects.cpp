@@ -89,7 +89,7 @@ int cContactForceController::UpdatePhysics()
 
 // The two registration objects at the end of this TU (load-time initializers 0x004fbfe0 / 0x004fc010).
 // Their vtables 0x00537208 / 0x00537218 hold the shared return-0 stub 0x004038f0 in the MakeGameObj slot.
-// Class names from the registered strings; object names [inferred].
+// Class names from the registered strings; gRegisterX object names are LR2.MAP's (owner ruling 21.12).
 struct cRegisterForceSpring : cClassRegistration {
     cRegisterForceSpring() : cClassRegistration((char *)"cForceSpring") {}
     void *MakeGameObj(int version, void *initData) { return 0; }

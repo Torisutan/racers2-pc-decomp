@@ -393,7 +393,8 @@ int cCinematicOperator::UpdateShotFixedObject(float dt)
 
 // cCinematicOperator::UpdateShotObjectObject(float dt)  (OG 0x0045d0a0, 0xb4; PS2 0x27AD30)
 //   BOTH endpoints move: the camera position comes from GetObjectBoundCameraPosition, then the same aim +
-//   SetZoom tail. (Backend-swept 16g: base/sp5/rtm 99.2%, residual `fst` is source-shape/scheduling.)
+//   SetZoom tail. dz is also written back to up.z: the OG `fst [up.z]` keeps it on the x87 stack for the
+//   square (owner ruling 21.12, item 12: a float assigned then reused).
 int cCinematicOperator::UpdateShotObjectObject(float dt)
 {
     UpdateCamTargetPosition(dt);
@@ -406,6 +407,7 @@ int cCinematicOperator::UpdateShotObjectObject(float dt)
     float dx = up.x - camPos.x;
     float dy = up.y - camPos.y;
     float dz = up.z - camPos.z;
+    up.z = dz;
     SetZoom((float)sqrt(dz * dz + dy * dy + dx * dx));
     return TimeCondition(dt);
 }
@@ -474,38 +476,38 @@ int cCinematicOperator::UpdateShotPathObject(float dt)
 }
 
 // cCinematicOperator::UpdateShotObjectStatic(float dt)  (OG 0x0045cf70, 0x12a; PS2 UpdateShotObjectStatic)
-//   OBJECT camera, STATIC subject: THREE exits, two nested conditions and a state latch. m_shot.mode == 8
-//   means "already in first person": take the early-out. Otherwise compute the bound camera position; in
+//   OBJECT camera, STATIC subject: one exit, two nested conditions and a state latch. m_shot.mode == 8
+//   means "already in first person". Otherwise compute the bound camera position; in
 //   viewport state 1, if the ray cast from it is blocked, extend the shot by 2 s, latch mode 8, flag a cut
-//   and switch to the first-person view.
+//   and switch to the first-person view. Else aim + SetZoom, with dz written back to up.z as in
+//   UpdateShotObjectObject.
 int cCinematicOperator::UpdateShotObjectStatic(float dt)
 {
     if (m_shot.mode == 8) {
         DoFirstPersonView();
-        return TimeCondition(dt);
+    } else {
+        UpdateCamTargetPosition(dt);
+        Vector cam;
+        GetObjectBoundCameraPosition(cam, dt);
+
+        // `push 0; call Instance; mov ecx,eax; call GetViewportState` is MSVC pushing the ARGUMENT before it
+        // computes the receiver -- one expression, not two calls with a stray 0.
+        if (cCinematicDirector::Instance()->GetViewportState(0) == 1 && ObjectStaticRayCast(cam)) {
+            m_shot.endTime += 2.0f;
+            m_shot.mode = 8;
+            m_cut = 1;
+            DoFirstPersonView();
+        } else {
+            Vector up(0.0f, 1.0f, 0.0f);
+            m_camera->PointAtThereFromHere(cam, m_aimPoint, up);
+            up = m_aimPoint;
+            float dx = up.x - cam.x;
+            float dy = up.y - cam.y;
+            float dz = up.z - cam.z;
+            up.z = dz;
+            SetZoom((float)sqrt(dz * dz + dy * dy + dx * dx));
+        }
     }
-
-    UpdateCamTargetPosition(dt);
-    Vector cam;
-    GetObjectBoundCameraPosition(cam, dt);
-
-    // `push 0; call Instance; mov ecx,eax; call GetViewportState` is MSVC pushing the ARGUMENT before it
-    // computes the receiver -- one expression, not two calls with a stray 0.
-    if (cCinematicDirector::Instance()->GetViewportState(0) == 1 && ObjectStaticRayCast(cam)) {
-        m_shot.endTime = m_shot.endTime + g_two52f8a4;
-        m_shot.mode = 8;
-        m_cut = 1;
-        DoFirstPersonView();
-        return TimeCondition(dt);
-    }
-
-    Vector up(0.0f, 1.0f, 0.0f);
-    m_camera->PointAtThereFromHere(cam, m_aimPoint, up);
-    up = m_aimPoint;
-    float dx = up.x - cam.x;
-    float dy = up.y - cam.y;
-    float dz = up.z - cam.z;
-    SetZoom((float)sqrt(dz * dz + dy * dy + dx * dx));
     return TimeCondition(dt);
 }
 
