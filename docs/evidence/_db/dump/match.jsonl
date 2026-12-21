@@ -6386,6 +6386,7 @@
 [4770336, "src/weapons/WeaponSlizer.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponSlizer.cpp:65 cWeaponSlizer::FreeTrailParticles", "2026-11-27T09:05:49", null]
 [4770336, "src/weapons/WeaponSlizer.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:47:31", null]
 [4770384, "src/weapons/WeaponSlizer.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 81.8, 100.0, "REQUEUE", "match_function_2", "2026-12-21T14:32:11", "PS2 0x2fcd00 shape on the new sSlizerTrailPoly model (pos/edgeA/edgeB/dir/width/alpha); OG frame 0x60 vs ours 0x54 (one Vector more); explicit up-column local inert"]
+[4770384, "src/weapons/WeaponSlizer.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 88.6, 100.0, "REQUEUE", "match_function_2", "2026-12-21T16:10:17", "81.8 -> 88.6: 0.0125 is a named const float at .rdata 0x533bb4 (OG loads it through a register, next to SLIZER_SPIN_TIME 0x533bb0; name [inferred]) and the up column is read before the particle test (OG loads m01/m11/m21 before 'test edi'). Residue: OG frame 0x60 vs 0x54, one more 12-byte local"]
 [4771408, "src/weapons/WeaponSlizer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T23:47:49", null]
 [4771408, "src/weapons/WeaponSlizer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:34:46", null]
 [4771408, "src/weapons/WeaponSlizer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T05:11:52", null]

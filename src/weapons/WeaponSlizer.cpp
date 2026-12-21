@@ -23,6 +23,7 @@ sInitWeaponSlizer DefaultLWSlizerInit = sInitLegoWeapon(sInitGeneralMobile(   //
 // Slizer flight: launched at top speed, slowing to its end speed over most of the flight.
 // SLIZER_CARRIED_OFFSET and SLIZER_PARTICLE_COLOUR are in LR2.MAP; the other names are [inferred].
 const float SLIZER_SPIN_TIME = 0.6f;                                          // 0x00533bb0
+const float SLIZER_PARTICLE_START_SIZE = 0.0125f;                             // 0x00533bb4 [inferred]
 static const float SlizerSpinRate = 1.0f / SLIZER_SPIN_TIME;                  // 0x00576218
 static const Vector SLIZER_CARRIED_OFFSET(0.0f, 1.5f, 0.0f);                  // 0x00576360
 static const cBGRA SLIZER_PARTICLE_COLOUR = 0xfff0e020;                       // 0x00576220  yellow
@@ -86,6 +87,7 @@ void cWeaponSlizer::UpdateTrail(float dt)
     cParticle *particle = m_trailParticles[++m_i2a0 % 0x30];
     Matrix rot;
     rot = quat;
+    Vector up(rot.m[1], rot.m[4], rot.m[7]);
     if (particle) {
         Vector forward(rot.m[2], rot.m[5], rot.m[8]);
         Vector start = pos;
@@ -95,12 +97,12 @@ void cWeaponSlizer::UpdateTrail(float dt)
         forward.y += 0.81525f;
         particle->m_vel = forward;
         particle->m_visible = 1;
-        particle->m_f4c = 0.0125f;
+        particle->m_f4c = SLIZER_PARTICLE_START_SIZE;
         particle->m_fade = 1.0f;
     }
-    Vector side(rot.m[4] * m_vel.z - rot.m[7] * m_vel.y,
-                rot.m[7] * m_vel.x - rot.m[1] * m_vel.z,
-                rot.m[1] * m_vel.y - rot.m[4] * m_vel.x);
+    Vector side(up.y * m_vel.z - up.z * m_vel.y,
+                up.z * m_vel.x - up.x * m_vel.z,
+                up.x * m_vel.y - up.y * m_vel.x);
     side.Normalise();
     side *= 1.8f;
     poly->m_pos = pos;
