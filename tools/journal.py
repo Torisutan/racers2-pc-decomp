@@ -8,22 +8,39 @@ Store: docs/ai/journal.jsonl (append-only, one JSON object per line):
   python tools/journal.py log  "text"                 free-form note
   python tools/journal.py open <id> "text"            open item (id: short slug, e.g. vptr-cMenuItem)
   python tools/journal.py close <id> ["text"]         resolve it
+  python tools/journal.py ask <id> "question" [--to P] open item addressed to a person (default: the owner)
+  python tools/journal.py reply <id> "answer" [--close] answer any open item (yours or a collaborator's)
   python tools/journal.py list [--open] [-n 20]
-Every write regenerates STATE.md (cheap, DB read-only).
+Every write regenerates STATE.md (cheap, DB read-only). Conversations are read with tools/inbox.py
+(session.py start prints its unseen entries).
 """
 import argparse, datetime, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, "docs", "ai", "journal.jsonl")
+PERSON_FILE = os.path.join(ROOT, "scratch", "lr2_person.txt")
+OWNER = "Torisutan"   # project owner: `ask` without --to goes here
 
 
-def add(kind: str, text: str, id: str = "", by: str = "", regen: bool = True) -> None:
+def person() -> str:
+    """The person writing (LR2_PERSON, else scratch/lr2_person.txt); '' when unknown. No network."""
+    p = os.environ.get("LR2_PERSON", "").strip()
+    if not p and os.path.exists(PERSON_FILE):
+        p = open(PERSON_FILE, encoding="utf-8").read().strip()
+    return p
+
+
+def add(kind: str, text: str, id: str = "", by: str = "", regen: bool = True, **extra) -> None:
     rec = {"ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "kind": kind, "text": text.strip()}
     if id:
         rec["id"] = id
     by = by or os.environ.get("LR2_AGENT", "")
     if by:
         rec["by"] = by
+    who = person()
+    if who:
+        rec["person"] = who
+    rec.update({k: v for k, v in extra.items() if v})
     with open(PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     if regen:
@@ -62,11 +79,29 @@ def open_items(es=None) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["log", "open", "close", "list"])
+    ap.add_argument("cmd", choices=["log", "open", "close", "ask", "reply", "list"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--open", action="store_true", help="list: open items only")
+    ap.add_argument("--to", default=OWNER, help="ask: the person the question is for")
+    ap.add_argument("--close", action="store_true", help="reply: also resolve the item")
     ap.add_argument("-n", type=int, default=20)
     a = ap.parse_args()
+    if a.cmd == "ask":
+        if len(a.args) < 2:
+            ap.error("ask needs <id> <question>")
+        if any(e["id"] == a.args[0] for e in open_items()):
+            ap.error(f"open item {a.args[0]} already exists")
+        add("open", " ".join(a.args[1:]), id=a.args[0], to=a.to)
+        return 0
+    if a.cmd == "reply":
+        if len(a.args) < 2:
+            ap.error("reply needs <id> <answer>")
+        if not any(e.get("id") == a.args[0] for e in entries() if e.get("kind") == "open"):
+            ap.error(f"no item {a.args[0]} to reply to")
+        add("reply", " ".join(a.args[1:]), id=a.args[0], regen=not a.close)
+        if a.close and any(e["id"] == a.args[0] for e in open_items()):
+            add("close", "answered (see reply)", id=a.args[0])
+        return 0
     if a.cmd == "log":
         if not a.args:
             ap.error("log needs text")
