@@ -29,6 +29,55 @@ void *cRegisterBergAIObject::MakeGameObj(int version, void *initData)
     return 0;
 }
 
+#include "RaceData.h"   // gpRaceData
+
+// Berg reset halves this speed before applying the race difficulty.
+static const float BergMaxSpeed = 42.0f;   // 0x00531f0c [name inferred]
+
+// cBergAIObject::ResetObject (OG 0x00453500; PAL 0x0035dff0). Same reset as cMechAIObject's, plus the smash timers.
+void cBergAIObject::ResetObject()
+{
+    m_perceptionRange = 1400.0f;
+    if (m_supervisor->m_i58 > 0) {
+        m_section = m_supervisor->m_sections[0];
+        m_sectionNode = 0;
+    }
+
+    const float halfSpeed = BergMaxSpeed * 0.5f;
+    float scaled = gpRaceData->m_difficulty * halfSpeed;
+    m_speedThreshold = scaled + halfSpeed;
+    m_state = 0;
+    m_windUpTimer = 10000.0f;
+    m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+    m_lineDirection = 1;
+    m_speed = 0.0f;
+    m_stuckTime = 0.0f;
+    m_reset2ac = 0;
+    m_reset2c4 = 0;
+    m_directionTime = 0.0f;
+    m_weaponTime = 0.0f;
+    m_checkpointElapsed = 0.0f;
+    m_cutSceneState = 1;
+    m_reachedTarget = 1;
+    m_recoverTimer = 0.0f;
+    m_smashing = 0;
+    m_smashCooldown = 10000.0f;
+    m_tracked = 0;
+    m_i1f8 = 1;
+
+    for (sAITargetSlot *target = m_targets; target != m_targets + 32; ++target) {
+        target->m_distance = 0.0f;
+        target->m_cosAngle = 0.0f;
+        target->c = 0;
+    }
+    m_numTargets = 0;
+    m_control.SetButton(1, 0);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    m_control.m_axis[0] = 0;
+    m_control.m_axis[1] = 0;
+}
+
 // cBergAIObject::StartSequenceInitiated()  (OG 0x00453620, 0x18 bytes; PS2 0x0035e100) — arm the Berg's start-of-
 // sequence timers: the wind-up time (@+0x2a8 = 0.8f) and the release time (@+0x2e4 = 2.0f), both pooled float consts.
 void cBergAIObject::StartSequenceInitiated()

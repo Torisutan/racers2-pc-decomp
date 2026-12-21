@@ -50,6 +50,7 @@ struct cSkeleton : cGeneralMobileFadable {
                                         // skeleton.cpp; LR2.MAP:14011 + (func,global) LR2.MAP:2758) -- clear/set
                                         // the display bit 8 @+8 and bit 2 @+0x18c. Non-virtual: the PC caller
                                         // 0x0044f6e0 (cLegoMiniFig::ChangeMiniFigMode) calls it DIRECTLY.
+    virtual void PreRenderFunc();       // 0x004c1e70  slot 11: skin the attached model
     int  UpdateObject(float dt);        // 0x004c1da0 (PS2 0x21f640, vtable slot 6)
     void RefreshSkeletonForNewFrame();  // 0x004c22c0 [declared-only]
     void CalculateHeadPoint(float dt);  // 0x004c2790 [declared-only]

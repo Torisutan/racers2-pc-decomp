@@ -186,21 +186,19 @@ void cCarAIObject::MrHatesHatesYouAll()
 // cCarAIObject::UseStealth(int)  (OG 0x00459040, 0x70 bytes; PS2 0x2809f0) -- when `use` is clear just latch
 // the stealth flag (bit 8) + store the stealth power (@+0x2e4). Otherwise scan the current section list
 // (@+0x1f4 count, elements @+0x74 stride 0xc) and, on the first entry whose state bitfield ((.+8 >> 0xd) & 0xff)
-// is 3 or 4, latch + store and break out. Body-confirmed == PS2.
-// FLOOR (REIMPLEMENTED, no golden): 98.6% skeleton, 100% control-flow. The only residual is a single redundant
-// `mov esi,[this+0x1f4]` reload the OG keeps in the found branch; every source shape (cached local / PS2-style
-// member reads / volatile) and backend (base/sp5/rtm/pack) has MSVC CSE it away against the loop-entry read.
+// is 3 or 4, latch + store and break out. Body-confirmed == PS2. The button goes through cControlData::SetButton
+// (the inline is what makes the OG re-read +0x1f4 in the found branch).
 void cCarAIObject::UseStealth(int use)
 {
     if (use == 0) {
-        m_control.m_driving.useWeapon = 1;
+        m_control.SetButton(8, 1);
         m_weaponTimerBits = DAT_005320b4;
         return;
     }
     for (int i = 0; i < m_numTargets; i++) {
         unsigned int v = (m_targets[i].c->m_owner->m_objControl >> 0xd) & 0xff;
         if (v == 3 || v == 4) {
-            m_control.m_driving.useWeapon = 1;
+            m_control.SetButton(8, 1);
             m_weaponTimerBits = DAT_005320b4;
             i = m_numTargets;
         }
@@ -1238,16 +1236,12 @@ void cCarAIObject::DecideWhereToGo(float dt)
 // cCarAIObject::Following(float) (OG 0x00457670, 0x140 bytes; PAL 0x0027e630).
 void cCarAIObject::Following(float dt)
 {
-    Vector &direction = m_steeringDirection;
-    direction = *m_tracked->GetPosition();
-    const Vector &position = *m_mobile->GetPosition();
-    direction.x -= position.x;
-    direction.y -= position.y;
-    direction.z -= position.z;
-    if (direction.GetLengthSquared() < 0.001f)
-        direction = Vector(0.0f, 0.0f, 1.0f);
+    m_steeringDirection = *m_tracked->GetPosition();
+    m_steeringDirection -= *m_mobile->GetPosition();
+    if (m_steeringDirection.GetLengthSquared() < 0.001f)
+        m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
 
-    float distance = direction.Normalise();
+    float distance = m_steeringDirection.Normalise();
     if (distance > m_lastFollowDistance || m_fireAfterFollowing)
         m_stateTimer -= dt;
     m_lastFollowDistance = distance;
@@ -1255,14 +1249,14 @@ void cCarAIObject::Following(float dt)
         m_state = 1;
         m_cutSceneState = 0;
         if (m_fireAfterFollowing) {
-            m_control.m_driving.useWeapon = 1;
+            m_control.SetButton(8, 1);
             m_weaponTimerBits = DAT_005320b4;
             m_fireAfterFollowing = 0;
         }
     }
-    m_control.m_buttons[1] |= 1;
-    m_control.m_buttons[1] &= ~2;
-    m_control.m_buttons[1] &= ~4;
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
 }
 
 // cCarAIObject::DoObstacleAvoid()  (OG 0x00457ab0, 0x312; PS2 DoObstacleAvoid__12cCarAIObjectFv 0x0027ec40) --

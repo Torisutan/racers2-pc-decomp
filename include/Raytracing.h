@@ -9,6 +9,8 @@ int Rasterise(float x, float y, float dx, float dy, int cellsX, int cellsY, Rast
 // The line in world units over a grid that starts at (originX, originY) and measures sizeX by sizeY.
 int Rasterise(float x, float y, float dx, float dy, float originX, float originY, float sizeX, float sizeY,
               int cellsX, int cellsY, RasteriseCallback callback);                                       // 0x004f8da0
+int Clip(float &x, float &y, float &dx, float &dy, float sizeX, float sizeY);                            // 0x004f8ab0
+int ClipAxis(float position, float direction, float size, float &start, float &end);                     // 0x004f8c40
 
 struct Vector;
 // Ray (pos, dir) against triangle (a, b, c); on a hit returns non-zero with t, the hit point and the normal.

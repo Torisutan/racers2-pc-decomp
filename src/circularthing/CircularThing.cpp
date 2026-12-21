@@ -242,9 +242,9 @@ int cCircularThing::SetUpIconsForMenu(int menu)
     for (i = 0; i < 6; i++) {
         if (e[i] != -1.0f) {
             if (a[i] != 0)
-                a[i]->texture = tbl->m_tex[ids[i]];
+                a[i]->props.texture = tbl->m_tex[ids[i]];
             if (b[i] != 0)
-                b[i]->texture = tbl->m_tex[ids[i]];
+                b[i]->props.texture = tbl->m_tex[ids[i]];
             if (a[i] != 0) {
                 sPoint pos;
                 pos.x = 0.5f;
@@ -335,14 +335,14 @@ void cCircularThing::SetUpFadeIcons(int menu)
             a[p]->GetSize(size);
             c[p]->SetSize(size);
 
-            sPoint pos = a[p]->pos;
+            sPoint pos = a[p]->props.corner[0];
             sPoint half = size;
             half.x = half.x * g_half52f408;
             half.y = half.y * g_half52f408;
             pos.x = pos.x + half.x;
             pos.y = pos.y + half.y;
             c[p]->SetPosition(pos);
-            c[p]->texture = a[p]->texture;
+            c[p]->props.texture = a[p]->props.texture;
 
             d[p]->SetSize(size);
             sPoint shadow = size;
@@ -351,7 +351,7 @@ void cCircularThing::SetUpFadeIcons(int menu)
             pos.x = pos.x + shadow.x;
             pos.y = pos.y + shadow.y;
             d[p]->SetPosition(pos);
-            d[p]->texture = a[p]->texture;
+            d[p]->props.texture = a[p]->props.texture;
         }
         p = p + 1;
         n = n - 1;
@@ -380,26 +380,26 @@ void cCircularThing::GrabOverlays(int which)
     cOverlayTextureManager *texmgr = gTheGameManager.m_overlayTextureMgr;   // m_tex[0xf7] = the centre icon
 
     sOverlayProps props;
-    props.f[0] = 0.0f;
-    props.f[1] = 0.0f;
-    props.f[2] = 0.0f;
-    props.f[3] = 0.0f;
-    props.f[4] = 0.0f;
-    props.f[5] = 0.0f;
-    props.f[6] = 1.0f;
-    props.f[7] = 1.0f;
-    props.f[8] = 0.0f;
-    props.f[9] = 0.0f;
-    *(int *)&props.f[10] = -1;
-    props.f[11] = 0.0f;
-    props.f[12] = 0.0f;
-    props.f[13] = 0.0f;
-    props.f[14] = 0.0f;
-    props.f[15] = 0.0f;
-    props.f[16] = 0.0f;
-    *(int *)&props.f[17] = 7;
-    *(int *)&props.f[18] = 1;
-    props.f[19] = 0.0f;
+    props.corner[0].x = 0.0f;
+    props.corner[0].y = 0.0f;
+    props.corner[1].x = 0.0f;
+    props.corner[1].y = 0.0f;
+    props.clip[0].x = 0.0f;
+    props.clip[0].y = 0.0f;
+    props.clip[1].x = 1.0f;
+    props.clip[1].y = 1.0f;
+    props.tileSize.x = 0.0f;
+    props.tileSize.y = 0.0f;
+    props.colour = 0xffffffff;
+    props.texture.m_handle = 0.0f;
+    props.texture.m_uv[0].u = 0.0f;
+    props.texture.m_uv[0].v = 0.0f;
+    props.texture.m_uv[1].u = 0.0f;
+    props.texture.m_uv[1].v = 0.0f;
+    props.angle = 0.0f;
+    props.i44 = 7;
+    props.flags = 1;
+    props.cameraType = 0.0f;
     props.layer = 0;
 
     int filled = 0;
@@ -437,13 +437,13 @@ void cCircularThing::GrabOverlays(int which)
     }
 
     if (which == 0 && filled > 0) {
-        *(int *)&props.f[17] = 1;   // centre pair uses flag 1, not 7
+        props.i44 = 1;   // centre pair uses flag 1, not 7
         if (a[6] == 0) {
             a[6] = gOverlayManager.GetOverlay(props);
             a[6]->SetLayer(2);
             a[6]->SetPosition(CircularThingPos);
             a[6]->SetSize(CircularThingSize);
-            a[6]->texture = texmgr->m_tex[0xf7];
+            a[6]->props.texture = texmgr->m_tex[0xf7];
         }
         if (b[6] == 0) {
             b[6] = gOverlayManager.GetOverlay(props);
@@ -459,7 +459,7 @@ void cCircularThing::GrabOverlays(int which)
             col.r = 0;
             col.a = 0x80;
             b[6]->SetColour(col);
-            b[6]->texture = texmgr->m_tex[0xf7];
+            b[6]->props.texture = texmgr->m_tex[0xf7];
         }
     }
 }

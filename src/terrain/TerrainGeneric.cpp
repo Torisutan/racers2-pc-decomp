@@ -495,12 +495,12 @@ void cTerrain2::CalcSurfaceNormal(Vector &normal, int x, int z)
     int up = (z == 0) ? h : p[-m_dimZ].height;
     int right = (x == m_dimX - 1) ? h : p[1].height;
     int down = (z == m_dimZ - 1) ? h : p[m_dimZ].height;
-    // The two tangents across the sample (x and z), crossed z-tangent x x-tangent; the zero terms fold away.
-    Vector tx(m_scale.x + m_scale.x, (float)(right - left) * m_scale.y, 0.0f);
-    Vector tz(0.0f, (float)(down - up) * m_scale.y, m_scale.z + m_scale.z);
-    normal.z = tx.y * tz.x - tx.x * tz.y;
-    normal.x = tx.z * tz.y - tz.z * tx.y;
-    normal.y = tz.z * tx.x - tz.x * tx.z;
+    // The two tangents across the sample (x and z); the normal is their cross product with the zero terms left out.
+    Vector across(m_scale.x * 2.0f, (right - left) * m_scale.y, 0.0f);
+    Vector along(0.0f, (down - up) * m_scale.y, m_scale.z * 2.0f);
+    normal.z = -(across.x * along.y);
+    normal.x = -(along.z * across.y);
+    normal.y = along.z * across.x;
     normal.Normalise();
     if (normal.y < 0.0f)
         Fatal("Negative y?");

@@ -1073,7 +1073,7 @@ void cMenuItem::FindMenuItemBounds()
     do {
         cOverlay *ov = *slot;
         if (ov != 0) {
-            sPoint pos = ov->pos;
+            sPoint pos = ov->props.corner[0];
             sPoint size;
             ov->GetSize(size);
             sPoint end = pos;

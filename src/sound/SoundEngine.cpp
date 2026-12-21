@@ -22,6 +22,11 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "Maths.h"              // Vector
 #include "DustPuffs.h"          // Fatal
 #include <dsound.h>
+#include <string.h>
+#include "Application.h"        // cApplication::GetPhysicsFPS
+#include "Object.h"             // a sound's owner is a cObject
+#include "MobilePhysics.h"
+#include "FloatToInt.h"
 #include "IntConstants.h"
 
 
@@ -45,6 +50,7 @@ cSoundInterface *cSoundInterface::GetSoundSystem(int quality)
 }
 
 void operator delete(void *p);   // 0x004a41b0
+void MyPrintf(const char *fmt, ...);   // 0x004ab3b0
 
 cSoundOutput *gpSoundOutput = 0;   // 0x00653124
 
@@ -63,10 +69,623 @@ cPS2SoundInterface::~cPS2SoundInterface()
     cMemorySystem::GetMemorySys()->engineShutdown = 0;
 }
 
-// cPS2SoundEffect::cPS2SoundEffect()  (PC 0x004b0340; PS2 __ct__15cPS2SoundEffectFv). The base vptr, the two
-// String24 members and the own vptr are compiler-generated (this also emits cSoundEffect's ??_G 0x004b0370);
-// where the PS2 body zeroes three fields, the PC body hands everything to its defaulting method.
+// ---- the sound system ----
+
+inline float Clamp(float value, float low, float high)   // [inferred]
+{
+    if (value >= low) {
+        if (value > high)
+            value = high;
+    } else {
+        value = low;
+    }
+    return value;
+}
+
+// cPS2SoundInterface::cPS2SoundInterface(int)  (OG 0x004af380)
+cPS2SoundInterface::cPS2SoundInterface(int reverbType)
+{
+    Initialise();
+}
+
+// Makes the output for the wanted quality and falls back to a simpler one; the output object lives on the CRT heap.
+// (OG 0x004af4e0)
+void cPS2SoundInterface::Initialise()
+{
+    m_unk1c = 12;
+    m_mediaStreamOpen = 0;
+    m_useStreamingMusic = 0;
+    m_musicStarted = 0;
+    m_unk24860 = 0;
+    m_musicVolume = 0.0f;
+    m_music = 0;
+    m_musicCreated = 0;
+    m_suspended = 0;
+    m_noOutput = 0;
+    m_numListeners = 0;
+    MasterSetReverb(0.0f, 0.0f);
+    m_frameTime = GetSoundFrameTime();
+
+    cMemorySystem::GetMemorySys()->engineShutdown = 1;
+    switch (m_quality) {
+    case 0:
+        gpSoundOutput = new cSoundOutputBasic((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0) {
+            m_noOutput = 1;
+            if (gpSoundOutput) {
+                delete gpSoundOutput;
+                gpSoundOutput = 0;
+            }
+        }
+        break;
+    case 1:
+        gpSoundOutput = new cSoundOutputStereo((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0)
+            SetQuality((SoundQuality)0);
+        break;
+    case 2:
+        gpSoundOutput = new cSoundOutput3D((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0)
+            SetQuality((SoundQuality)1);
+        break;
+    case 3:
+        m_noOutput = 1;
+        if (gpSoundOutput) {
+            delete gpSoundOutput;
+            gpSoundOutput = 0;
+        }
+        break;
+    default:
+        gpSoundOutput = new cSoundOutputStereo((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0)
+            SetQuality((SoundQuality)0);
+        break;
+    }
+    cMemorySystem::GetMemorySys()->engineShutdown = 0;
+
+    ResetEffects();
+    ResetSamples();
+    ResetListeners();
+    MasterSetVolume(1.0f, 1.0f);
+    MasterSetReverb(0.0f, 0.0f);
+    m_unk18 = -1;
+    MasterPauseSounds(0);
+}
+
+// OG 0x004af6c0
+void cPS2SoundInterface::GetQuality(SoundQuality &q)
+{
+    q = m_quality;
+}
+
+// Restarting the system makes the new kind of output. (OG 0x004af6d0)
+void cPS2SoundInterface::SetQuality(SoundQuality q)
+{
+    if (m_quality != q) {
+        m_quality = q;
+        if (m_noOutput == 0 && gpSoundOutput->m_status != 0)
+            Suspend();
+        Restore();
+    }
+}
+
+// OG 0x004af790
+void cPS2SoundInterface::MasterGetVolume(float &left, float &right)
+{
+    left = m_masterVolLeft;
+    right = m_masterVolRight;
+}
+
+// OG 0x004af7b0
+void cPS2SoundInterface::MasterSetReverb(float a, float b)
+{
+    m_reverbChanged = 1;
+    m_reverbRoom = a * 4000.0f - 2000.0f;
+    m_reverbDecay = b * 0.1f;
+}
+
+// OG 0x004af7e0
+void cPS2SoundInterface::MasterPauseSounds(int pause)
+{
+    m_paused = pause != 0;
+    if (m_music)
+        m_music->Pause(pause);
+}
+
+// OG 0x004af810
+void cPS2SoundInterface::UpdateSoundSystem(int frames)
+{
+    if (m_noOutput == 0 && m_suspended == 0) {
+        m_frameTime = GetSoundFrameTime();
+        UpdateEffects();
+        StopFinishedEffects();
+        UpdateActiveEffects();
+        gpSoundOutput->UpdateListener();
+        if (m_mediaStreamOpen)
+            UpdateMediaStream();
+    }
+}
+
+// OG 0x004af860
+void cPS2SoundInterface::StopFinishedEffects()
+{
+    for (int i = 0; i < 0x200; i++) {
+        cPS2SoundEffect *effect = &m_effects[i];
+        if (effect->m_inUse && effect->m_paused == 0 && (effect->m_stopped == 0 || effect->m_started == 0)) {
+            int restart = (effect->m_flags >> 10) & 1;
+            gpSoundOutput->Stop(effect->m_buffer);
+            if (restart)
+                effect->m_started = 1;
+            else
+                effect->m_stopped = 1;
+        }
+    }
+}
+
+// Hands changes of pitch and start requests to the output. (OG 0x004af8d0)
+void cPS2SoundInterface::UpdateActiveEffects()
+{
+    cPS2SoundEffect *effect = m_firstActive;
+    while (effect) {
+        IDirectSoundBuffer *buffer = effect->m_buffer;
+        int loop = (effect->m_flags >> 10) & 1;
+        if (effect->m_unk3c) {
+            if ((effect->m_flags & 0x400) == 0)
+                gpSoundOutput->Rewind(buffer);
+            effect->m_unk3c = 0;
+        }
+        if (effect->m_frequency)
+            gpSoundOutput->SetFrequency(buffer, FloatToInt(effect->m_frequency * effect->m_pitch));
+        if (effect->m_started) {
+            gpSoundOutput->Play(buffer, loop);
+            effect->m_started = 0;
+        }
+        effect = effect->m_nextActive;
+    }
+}
+
+// OG 0x004b01e0
+void cPS2SoundInterface::SfxRemoveSound(cSoundEffect *sound)
+{
+    if (sound)
+        ((cPS2SoundEffect *)sound)->Release();
+}
+
+// OG 0x004b01f0
+void cPS2SoundInterface::SfxRemoveAllFromObj(void *obj)
+{
+    if (obj) {
+        for (int i = 0; i < 0x200; i++) {
+            cPS2SoundEffect *effect = &m_effects[i];
+            if (effect->m_owner == obj)
+                effect->Release();
+        }
+    }
+}
+
+// OG 0x004b0220
+cSoundEffect *cPS2SoundInterface::SfxGetSound(void *owner, String24 *name)
+{
+    if (owner) {
+        for (int i = 0; i < 0x200; i++) {
+            cPS2SoundEffect *effect = &m_effects[i];
+            if (effect->m_inUse && effect->m_owner == owner && effect->m_name == *name)
+                return effect;
+        }
+    }
+    return 0;
+}
+
+// OG 0x004b0290
+int cPS2SoundInterface::GetSoundStatus(int which)
+{
+    DWORD status;
+    if (m_effects[which].m_buffer->GetStatus(&status) != DS_OK)
+        Fatal("Invalid Parameter");
+    status &= 0xff;
+    return status & DSBSTATUS_PLAYING;
+}
+
+// OG 0x004b02d0
+void cPS2SoundInterface::ResetEffects()
+{
+    for (int i = 0; i < 0x200; i++) {
+        cPS2SoundEffect *effect = &m_effects[i];
+        effect->Reset();
+        effect->m_index = i;
+    }
+}
+
+// OG 0x004b0300
+void cPS2SoundInterface::ReleaseEffects()
+{
+    for (int i = 0; i < 0x200; i++)
+        m_effects[i].Release();
+}
+
+// OG 0x004b0320
+cPS2SoundEffect *cPS2SoundInterface::GetFreeEffect()
+{
+    for (int i = 0; i < 0x200; i++) {
+        cPS2SoundEffect *effect = &m_effects[i];
+        if (effect->m_inUse == 0)
+            return effect;
+    }
+    return 0;
+}
+
+// ---- one sound ----
+
+// OG 0x004b0340
 cPS2SoundEffect::cPS2SoundEffect()
+{
+    Reset();
+}
+
+// OG 0x004b04c0
+cPS2SoundEffect::~cPS2SoundEffect()
+{
+    Release();
+}
+
+// OG 0x004b04e0
+void cPS2SoundEffect::Release()
+{
+    ReleaseBuffer();
+    Reset();
+}
+
+// The last effect of a sample frees it. (OG 0x004b0500)
+void cPS2SoundEffect::ReleaseBuffer()
+{
+    if (m_buffer) {
+        gpSoundOutput->ReleaseEffect(this);
+        m_buffer = 0;
+        if (m_sample) {
+            m_sample->m_refCount--;
+            if (m_sample->m_refCount == 0) {
+                m_sample->Release();
+                m_sample = 0;
+            }
+        }
+    }
+}
+
+// OG 0x004b0550
+int cPS2SoundEffect::GetSoundIndex()
+{
+    return m_index;
+}
+
+// OG 0x004b0560
+void cPS2SoundEffect::SetPosition(float x, float y, float z)
+{
+    m_position.x = x;
+    m_position.y = y;
+    m_position.z = z;
+}
+
+// OG 0x004b0580
+void cPS2SoundEffect::SetVelocity(float x, float y, float z)
+{
+    m_velocity.x = x;
+    m_velocity.y = y;
+    m_velocity.z = z;
+}
+
+// OG 0x004b05a0
+void cPS2SoundEffect::SetDirection(float x, float y, float z)
+{
+    m_direction.x = x;
+    m_direction.y = y;
+    m_direction.z = z;
+}
+
+// Only the second distance is kept. (OG 0x004b05c0)
+void cPS2SoundEffect::SetObjectDistances(float a, float b)
+{
+    m_minDistance = b;
+}
+
+// OG 0x004b05d0
+void cPS2SoundEffect::SetPriority(unsigned int priority)
+{
+    m_flags = (m_flags & ~0xf) | priority;
+}
+
+// OG 0x004b05f0
+void cPS2SoundEffect::SetFlags(unsigned int flags)
+{
+    m_flags = (m_flags & 0xf) | flags;
+}
+
+// OG 0x004b0610
+void cPS2SoundEffect::SetOffTimes(float a, float b)
+{
+    m_offTimeA = a;
+    m_offTimeB = b;
+}
+
+// OG 0x004b0630
+void cPS2SoundEffect::SetOnTimes(float a, float b)
+{
+    m_onTimeA = a;
+    m_onTimeB = b;
+}
+
+// OG 0x004b0650
+void cPS2SoundEffect::SetFadeTimes(float a, float b)
+{
+    m_fadeTimeA = a;
+    m_fadeTimeB = b;
+}
+
+// OG 0x004b0700
+void cPS2SoundEffect::SetPitch(float pitch)
+{
+    m_pitch = Clamp(pitch, 0.0f, 4.0f);
+}
+
+// OG 0x004b0750
+void cPS2SoundEffect::StartSound()
+{
+    m_flags |= 0x10;
+    m_stopped = 0;
+    m_started = 1;
+    m_unk3c = 1;
+}
+
+// OG 0x004b0780
+void cPS2SoundEffect::StopSound()
+{
+    m_flags &= ~0x10;
+}
+
+// OG 0x004b0790
+void cPS2SoundEffect::AllowReverb(int allow)
+{
+    if (allow)
+        m_flags |= 0x100;
+    else
+        m_flags &= ~0x100;
+}
+
+// ---- the loaded samples ----
+
+// OG 0x004b07c0
+void cPS2SoundInterface::ResetSamples()
+{
+    for (int i = 0; i < 0x100; i++)
+        m_samples[i].Reset();
+}
+
+// OG 0x004b07e0
+void cPS2SoundInterface::ReleaseSamples()
+{
+    for (int i = 0; i < 0x100; i++)
+        m_samples[i].Release();
+}
+
+// OG 0x004b0800
+cSoundSample *cPS2SoundInterface::FindSample(const char *name)
+{
+    for (int i = 0; i < 0x100; i++) {
+        cSoundSample *sample = &m_samples[i];
+        if (sample->m_inUse && strcmp(sample->m_fileName.name, name) == 0)
+            return sample;
+    }
+    return 0;
+}
+
+// OG 0x004b0870
+cSoundSample *cPS2SoundInterface::GetFreeSample()
+{
+    for (int i = 0; i < 0x100; i++) {
+        cSoundSample *sample = &m_samples[i];
+        if (sample->m_inUse == 0)
+            return sample;
+    }
+    return 0;
+}
+
+// OG 0x004b0a20
+cSoundSample::cSoundSample()
+{
+    Reset();
+}
+
+// OG 0x004b0a40
+void cSoundSample::Reset()
+{
+    m_inUse = 0;
+    m_refCount = 0;
+    m_fileName.SetName("");
+    m_dataSize = 0;
+    m_data = 0;
+    m_buffer = 0;
+    m_unk94 = 0;
+}
+
+// OG 0x004b0a80
+cSoundSample::~cSoundSample()
+{
+    Release();
+}
+
+// OG 0x004b0a90
+void cSoundSample::Release()
+{
+    if (m_buffer) {
+        gpSoundOutput->ReleaseBuffer(&m_buffer);
+        m_buffer = 0;
+    }
+    FreeData();
+    Reset();
+}
+
+// The file's bytes live on the CRT heap. (OG 0x004b0bd0)
+void cSoundSample::FreeData()
+{
+    if (m_data) {
+        cMemorySystem::GetMemorySys()->engineShutdown = 1;
+        delete m_data;
+        cMemorySystem::GetMemorySys()->engineShutdown = 0;
+        m_data = 0;
+        m_dataSize = 0;
+    }
+}
+
+// ---- the listeners ----
+
+// OG 0x004b0c20
+void cPS2SoundInterface::ListenerAdd(const String24 *name, void *listener)
+{
+    cSoundListener *entry = GetFreeListener();
+    if (entry) {
+        entry->m_name = *name;
+        entry->m_inUse = 1;
+        entry->m_object = listener;
+        m_numListeners++;
+    }
+}
+
+// OG 0x004b0c60
+void cPS2SoundInterface::ListenerRemove(void *listener)
+{
+    cSoundListener *entry = FindListener(listener);
+    if (entry) {
+        entry->m_inUse = 0;
+        if (--m_numListeners < 0)
+            Fatal("Invalid amount of listeners <0");
+    }
+}
+
+// OG 0x004b0ca0
+void cPS2SoundInterface::ListenerPause(void *listener, int pause)
+{
+    cSoundListener *entry = FindListener(listener);
+    if (entry)
+        entry->m_paused = pause;
+}
+
+// OG 0x004b0cc0
+void cPS2SoundInterface::ListenerReverb(void *listener, int reverb)
+{
+    cSoundListener *entry = FindListener(listener);
+    if (entry)
+        entry->m_reverb = reverb;
+}
+
+// OG 0x004b0d80
+void cPS2SoundInterface::ResetListeners()
+{
+    for (int i = 0; i < 8; i++) {
+        cSoundListener *listener = &m_listeners[i];
+        listener->Reset();
+        listener->m_index = i;
+    }
+}
+
+// OG 0x004b0da0
+cSoundListener *cPS2SoundInterface::GetFreeListener()
+{
+    for (int i = 0; i < 8; i++) {
+        cSoundListener *listener = &m_listeners[i];
+        if (listener->m_inUse == 0)
+            return listener;
+    }
+    return 0;
+}
+
+// OG 0x004b0dc0
+cSoundListener *cPS2SoundInterface::FindListener(void *object)
+{
+    for (int i = 0; i < 8; i++) {
+        cSoundListener *listener = &m_listeners[i];
+        if (listener->m_inUse && listener->m_object == object)
+            return listener;
+    }
+    return 0;
+}
+
+// The place of the listener nearest to `position`. (OG 0x004b0df0)
+void cPS2SoundInterface::GetNearestListenerPosition(const Vector *position, Vector *result)
+{
+    Vector nearest;
+    float nearestDistance = 900001000.0f;
+    for (int i = 0; i < 8; i++) {
+        cSoundListener *listener = &m_listeners[i];
+        Vector offset = *position;
+        if (listener->m_inUse && listener->m_paused == 0 && listener->m_object) {
+            Vector place;
+            GetSoundOwnerPosition(listener->m_object, &place);
+            offset.x -= place.x;
+            offset.y -= place.y;
+            offset.z -= place.z;
+            float distance = offset.GetLengthSquared();
+            if (distance < nearestDistance) {
+                nearest = place;
+                nearestDistance = distance;
+            }
+        }
+    }
+    *result = nearest;
+}
+
+// OG 0x004b0ed0
+void cPS2SoundInterface::GetNearestListener(const Vector *position, cSoundListener **result)
+{
+    float nearestDistance = 1.0e9f;
+    for (int i = 0; i < 8; i++) {
+        cSoundListener *listener = &m_listeners[i];
+        Vector offset = *position;
+        if (listener->m_inUse && listener->m_paused == 0 && listener->m_object) {
+            Vector place;
+            GetSoundOwnerPosition(listener->m_object, &place);
+            offset.x -= place.x;
+            offset.y -= place.y;
+            offset.z -= place.z;
+            float distance = offset.GetLengthSquared();
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                *result = listener;
+            }
+        }
+    }
+}
+
+// OG 0x004b0f90
+int cPS2SoundInterface::HasListeners()
+{
+    return m_numListeners > 0;
+}
+
+// OG 0x004b0fa0
+cSoundListener::cSoundListener()
+{
+    Reset();
+}
+
+// OG 0x004b0fc0
+void cSoundListener::Reset()
+{
+    m_inUse = 0;
+    m_paused = 0;
+    m_name = "";
+    m_object = 0;
+    m_reverb = 0;
+    m_volLeft = 0.0f;
+    m_volRight = 0.0f;
+}
+
+// OG 0x004b1000
+cSoundListener::~cSoundListener()
+{
+    Release();
+}
+
+// OG 0x004b1010
+void cSoundListener::Release()
 {
     Reset();
 }
@@ -158,6 +777,81 @@ int cStreamingMusic::CloseWaveFile()
     return 1;
 }
 
+// OG 0x004f1860
+int cStreamingMusic::Play(int from, int volume)
+{
+    if (m_buffer && m_playing == 0) {
+        FillBuffer(1);
+        m_wasPlaying = 1;
+        m_playing = 1;
+        m_buffer->SetCurrentPosition(0);
+        m_buffer->Play(0, 0, DSBPLAY_LOOPING);
+    }
+    return 1;
+}
+
+// OG 0x004f18c0
+int cStreamingMusic::StopBuffer()
+{
+    if (m_playing == 1) {
+        if (m_buffer)
+            m_buffer->Stop();
+        m_wasPlaying = 0;
+        m_playing = 0;
+    }
+    return 1;
+}
+
+// OG 0x004f1900
+int cStreamingMusic::Pause(int pause)
+{
+    if (pause == 1) {
+        m_wasPlaying = m_playing;
+        if (m_playing == 1) {
+            if (m_buffer)
+                m_buffer->Stop();
+            m_playing = 0;
+        }
+    } else if (m_wasPlaying == 1) {
+        Play(0, -1);
+    }
+    return 1;
+}
+
+// Back to the first sample. (OG 0x004f1970)
+int cStreamingMusic::Rewind()
+{
+    if (m_ring) {
+        m_ring->m_unk00 = 0;
+        m_ring->m_unk04 = 0;
+        m_ring->m_unk08 = 0;
+        if (m_filePosition != m_dataOffset)
+            SetFilePointer(m_file, m_dataOffset, 0, FILE_BEGIN);
+        return 1;
+    }
+    return 0;
+}
+
+// OG 0x004f19b0
+int cStreamingMusic::Stop()
+{
+    StopBuffer();
+    Rewind();
+    return 1;
+}
+
+// OG 0x004f1bc0
+void cStreamingMusic::ReleasePlaybackBuffer()
+{
+    Stop();
+    while (m_workerState == 1)
+        ;
+    if (m_buffer) {
+        m_buffer->Release();
+        m_buffer = 0;
+    }
+}
+
 // Switches to another file with the same loop flag and device. (OG 0x004f1d10)
 void cStreamingMusic::ChangeFile(const char *path)
 {
@@ -185,6 +879,104 @@ cSoundOutput3D::cSoundOutput3D(HWND window)
 cSoundOutput3D::~cSoundOutput3D()
 {
     Release();
+}
+
+// OG 0x004efab0
+void cSoundOutput3D::Release()
+{
+    if (m_primaryBuffer) {
+        if (m_unk18)
+            m_unk18->Release();
+        if (m_listener)
+            m_listener->Release();
+        if (m_unk20)
+            m_unk20->Release();
+        if (m_unk1c)
+            m_unk1c->Release();
+        m_primaryBuffer->Release();
+        m_primaryBuffer = 0;
+    }
+    if (m_device) {
+        m_device->Release();
+        m_device = 0;
+    }
+}
+
+// OG 0x004efd30
+void cSoundOutput3D::ReleaseBuffer(IDirectSoundBuffer **buffer)
+{
+    if (*buffer) {
+        Stop(*buffer);
+        (*buffer)->Release();
+        *buffer = 0;
+    }
+}
+
+// OG 0x004efd60
+void cSoundOutput3D::ReleaseEffect(cPS2SoundEffect *effect)
+{
+    if (effect->m_buffer) {
+        Stop(effect->m_buffer);
+        if (effect->m_unkc8) {
+            effect->m_unkc8->Release();
+            effect->m_unkc8 = 0;
+        }
+        if (effect->m_buffer3D) {
+            effect->m_buffer3D->Release();
+            effect->m_buffer3D = 0;
+        }
+        effect->m_buffer->Release();
+        effect->m_buffer = 0;
+    }
+}
+
+// OG 0x004efdd0
+unsigned int cSoundOutput3D::GetSampleRate(const void *wave, unsigned int unused)
+{
+    WAVEFORMATEX *header = 0;
+    unsigned char *data = 0;
+    int size = 0;
+    if (DSParseWaveResource(wave, &header, &data, &size, 0) && header && data && size > 0)
+        return header->nSamplesPerSec;
+    return 0;
+}
+
+// OG 0x004efe40
+int cSoundOutput3D::Stop(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    if (cSoundOutput3D::IsPlaying(buffer) && buffer->Stop() != DS_OK)
+        return 0;
+    return 1;
+}
+
+// OG 0x004efe80
+int cSoundOutput3D::SetFrequency(IDirectSoundBuffer *buffer, int frequency)
+{
+    int result = 1;
+    if (buffer == 0)
+        return 0;
+    if (frequency < DSBFREQUENCY_MIN)
+        frequency = DSBFREQUENCY_MIN;
+    else if (frequency > DSBFREQUENCY_MAX)
+        frequency = DSBFREQUENCY_MAX;
+    if (buffer->SetFrequency(frequency) != DS_OK) {
+        Fatal("DXS_SetBufferFrequency:IDirectSoundBuffer_SetFrequency, frequency=%d", frequency);
+        result = 0;
+    }
+    return result;
+}
+
+// OG 0x004f02f0
+void cSoundOutput3D::Create3DBuffer(cPS2SoundEffect *effect)
+{
+    if (effect->m_owner && effect->m_buffer->QueryInterface(IID_IDirectSound3DBuffer, (void **)&effect->m_buffer3D) == DS_OK) {
+        if (effect->m_minDistance > effect->m_maxDistance || effect->m_maxDistance < 0.0f || effect->m_minDistance < 0.0f)
+            MyPrintf("Sound Distance weirdness: min %f \tmax %f OBJECT %s", effect->m_minDistance, effect->m_maxDistance, effect->m_unk4c.d);
+        effect->m_buffer3D->SetMinDistance(effect->m_minDistance, DS3D_DEFERRED);
+        effect->m_buffer3D->SetMaxDistance(effect->m_maxDistance, DS3D_DEFERRED);
+    }
 }
 
 // cSoundOutput3D::UpdateListener()  (OG 0x004f03b0) -- move the DirectSound listener to the first listener's object.
@@ -229,4 +1021,188 @@ cSoundOutputStereo::cSoundOutputStereo(HWND window)
 cSoundOutputStereo::~cSoundOutputStereo()
 {
     Release();
+}
+
+// OG 0x004f0690
+void cSoundOutputStereo::Release()
+{
+    if (m_primaryBuffer) {
+        m_primaryBuffer->Release();
+        m_primaryBuffer = 0;
+    }
+    if (m_device) {
+        m_device->Release();
+        m_device = 0;
+    }
+}
+
+// OG 0x004f06c0
+void cSoundOutputStereo::ReleaseEffect(cPS2SoundEffect *effect)
+{
+    if (effect->m_buffer) {
+        cSoundOutputStereo::Stop(effect->m_buffer);
+        effect->m_buffer->Release();
+        effect->m_buffer = 0;
+    }
+}
+
+// OG 0x004f06f0
+int cSoundOutputStereo::Stop(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    if (IsPlaying(buffer) && buffer->Stop() != DS_OK)
+        return 0;
+    return 1;
+}
+
+// cSoundOutputBasic::cSoundOutputBasic(HWND)  (OG 0x004f0aa0)
+cSoundOutputBasic::cSoundOutputBasic(HWND window)
+{
+    m_status = 0;
+    m_primaryBuffer = 0;
+    m_device = 0;
+    Initialise(window);
+}
+
+// cSoundOutputBasic::~cSoundOutputBasic()  (OG 0x004f0af0, deleting destructor 0x004f0ad0)
+cSoundOutputBasic::~cSoundOutputBasic()
+{
+    Release();
+}
+
+// OG 0x004f0e30
+void cSoundOutputBasic::ReleaseBuffer(IDirectSoundBuffer **buffer)
+{
+    if (*buffer) {
+        cSoundOutputBasic::Stop(*buffer);
+        (*buffer)->Release();
+        *buffer = 0;
+    }
+}
+
+// OG 0x004f0e60
+IDirectSoundBuffer *cSoundOutputBasic::DuplicateBuffer(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    if (m_device->DuplicateSoundBuffer(buffer, &buffer) != DS_OK)
+        return 0;
+    m_device->Compact();
+    return buffer;
+}
+
+// OG 0x004f0ea0
+void cSoundOutputBasic::ReleaseEffect(cPS2SoundEffect *effect)
+{
+    if (effect->m_buffer) {
+        Stop(effect->m_buffer);
+        effect->m_buffer->Release();
+        effect->m_buffer = 0;
+    }
+}
+
+// OG 0x004f0ed0
+int cSoundOutputBasic::Play(IDirectSoundBuffer *buffer, unsigned int loop)
+{
+    if (buffer == 0)
+        return 0;
+    if (cSoundOutputBasic::IsPlaying(buffer) == 0 && buffer->Play(0, 0, loop ? DSBPLAY_LOOPING : 0) != DS_OK)
+        return 0;
+    return 1;
+}
+
+// OG 0x004f0f20
+int cSoundOutputBasic::IsPlaying(IDirectSoundBuffer *buffer)
+{
+    DWORD status;
+    if (buffer == 0)
+        return 0;
+    if (buffer->GetStatus(&status) != DS_OK)
+        return 0;
+    return status & DSBSTATUS_PLAYING;
+}
+
+// OG 0x004f0f50
+int cSoundOutputBasic::SetFrequency(IDirectSoundBuffer *buffer, int frequency)
+{
+    int result = 1;
+    DWORD current;
+    if (buffer == 0)
+        return 0;
+    if (frequency < DSBFREQUENCY_MIN)
+        frequency = DSBFREQUENCY_MIN;
+    else if (frequency > DSBFREQUENCY_MAX)
+        frequency = DSBFREQUENCY_MAX;
+    if (buffer->GetFrequency(&current) != DS_OK || current != frequency) {
+        if (buffer->SetFrequency(frequency) != DS_OK)
+            result = 0;
+    }
+    return result;
+}
+
+// OG 0x004f0fb0
+int cSoundOutputBasic::Rewind(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    return buffer->SetCurrentPosition(0) == DS_OK;
+}
+
+// ---- the objects that make and hear sounds ----
+
+// OG 0x004f11c0
+int SoundOwnerHasBody(void *owner)
+{
+    if (owner == 0)
+        return 0;
+    return ((cObject *)owner)->m_physics != 0;
+}
+
+// OG 0x004f11e0
+void GetSoundOwnerPosition(void *owner, Vector *position)
+{
+    if (SoundOwnerHasBody(owner)) {
+        Vector place = *((cObject *)owner)->m_physics->GetPosition();
+        position->x = place.x;
+        position->y = place.y;
+        position->z = place.z;
+    } else {
+        position->x = 0.0f;
+        position->y = 0.0f;
+        position->z = 0.0f;
+    }
+}
+
+// OG 0x004f1240
+void GetSoundOwnerVelocity(void *owner, Vector *velocity)
+{
+    if (owner)
+        *velocity = ((cMobilePhysics *)((cObject *)owner)->m_physics)->m_vel;
+}
+
+// OG 0x004f1270
+void GetSoundOwnerAxes(void *owner, Vector *right, Vector *up, Vector *front)
+{
+    if (owner) {
+        Matrix rotation = *((cObject *)owner)->m_physics->GetRotationMat();
+        float x = rotation.m[0], y = rotation.m[3], z = rotation.m[6];
+        right->x = x;
+        right->y = y;
+        right->z = z;
+        x = rotation.m[1], y = rotation.m[4], z = rotation.m[7];
+        up->x = x;
+        up->y = y;
+        up->z = z;
+        x = rotation.m[2], y = rotation.m[5], z = rotation.m[8];
+        front->x = x;
+        front->y = y;
+        front->z = z;
+    }
+}
+
+// OG 0x004f12e0
+float GetSoundFrameTime()
+{
+    return 1.0f / cApplication::GetApp()->GetPhysicsFPS();
 }

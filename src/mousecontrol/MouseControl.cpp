@@ -34,7 +34,7 @@ void cMouseControl::Initialise()
 void cMouseControl::SetCursorActive(int active)
 {
     if (m_active != 0)
-        m_cursor->texture = gTheGameManager.m_overlayTextureMgr->m_tex[active ? 0x10c : 0x10d];
+        m_cursor->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[active ? 0x10c : 0x10d];
 }
 
 // The two cursor hit tests. THE OG BODIES ARE BYTE-FOR-BYTE THE SAME EXCEPT FOR ONE CALL TARGET
@@ -89,8 +89,8 @@ void cMouseControl::GetCursorPosition(sPoint &out) const
 {
     const cOverlay *cur = m_cursor;
 
-    out.x = cur->pos.x;
-    out.y = cur->pos.y;
+    out.x = cur->props.corner[0].x;
+    out.y = cur->props.corner[0].y;
     out.x += CursorActivePointOffset.x;
     out.y += CursorActivePointOffset.y;
 }

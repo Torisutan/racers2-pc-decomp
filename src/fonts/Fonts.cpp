@@ -13,14 +13,14 @@
 int cFont::GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth)
 {
     sFontGlyph &g = glyphs[charMap[ch]];
-    props.textureRect.m_handle = g.texture;
-    props.u_min = g.u;
-    props.v_min = g.v;
-    props.u_max = g.du + g.u;
-    props.v_max = g.dv + g.v;
+    props.texture.m_handle = g.texture;
+    props.texture.m_uv[0].u = g.u;
+    props.texture.m_uv[0].v = g.v;
+    props.texture.m_uv[1].u = g.du + g.u;
+    props.texture.m_uv[1].v = g.dv + g.v;
     outWidth = (baseline + g.width) * scaleX;
-    props.far_corner.x = g.width * scaleX + props.pos.x;
-    props.far_corner.y = g.height * scaleY + props.pos.y;
+    props.corner[1].x = g.width * scaleX + props.corner[0].x;
+    props.corner[1].y = g.height * scaleY + props.corner[0].y;
     return 1;
 }
 
@@ -82,40 +82,46 @@ void cFont::DuplicateFont(int mode, cFont &src)
         gpRenderer->LoadTexture(m_textures[i]);
 }
 
-// FindFirstPixelInCharacter(int,unsigned char*,int,int,int,int)  (OG 0x004c3460, 0xdb bytes; PS2 0x0022fc10,
-// size 236). Scan the character bitmap column by column and return the index of the first column holding a
-// visible pixel, or -1. Bit depth 0x20 is the inline path: a pixel is visible when its alpha byte (+3) is
-// non-zero, and the column and row strides are the arguments * 4. Bit depth 8 is the out-of-line path: a pixel
-// is visible unless its byte is 0xff. Any other depth finds nothing.
-int FindFirstPixelInCharacter(int bitDepth, unsigned char *data, int columnStride, int width, int rowStride, int height)
+// FindFirstPixelInCharacter(int, unsigned char *, int, int, int, int)  (OG 0x004c3460; PS2 0x0022fc10) -- index of the
+// first line of a character cell that has a drawn pixel, -1 for an empty cell. A line can be a row or a column: the
+// caller passes the step from line to line and from pixel to pixel.
+int FindFirstPixelInCharacter(int bitsPerPixel, unsigned char *pixels, int lineStep, int numLines, int pixelStep,
+                              int numPixels)
 {
-    int column = 0;
-    if (bitDepth != 8) {
-        if (bitDepth != 0x20)
-            return -1;
-        int stepX = columnStride * 4;
-        int stepY = rowStride * 4;
-        for (int x = width; x > 0; x--) {
-            unsigned char *p = data;
-            for (int y = height; y > 0; y--) {
-                if (p[3] != 0)
-                    return column;
-                p += stepY;
+    int line = 0;
+    switch (bitsPerPixel)
+    {
+    case 8:
+        while (numLines-- > 0)
+        {
+            unsigned char *pixel = pixels;
+            int count = numPixels;
+            while (count-- > 0)
+            {
+                if (*pixel != 0xff)
+                    return line;
+                pixel += pixelStep;
             }
-            data += stepX;
-            column++;
+            pixels += lineStep;
+            line++;
         }
-        return -1;
-    }
-    for (int x = width; x > 0; x--) {
-        unsigned char *p = data;
-        for (int y = height; y > 0; y--) {
-            if (*p != 0xff)
-                return column;
-            p += rowStride;
+        break;
+    case 32:
+        lineStep *= 4;
+        while (numLines-- > 0)
+        {
+            unsigned char *pixel = pixels;
+            int count = numPixels;
+            while (count-- > 0)
+            {
+                if (pixel[3] != 0)
+                    return line;
+                pixel += pixelStep * 4;
+            }
+            pixels += lineStep;
+            line++;
         }
-        data += columnStride;
-        column++;
+        break;
     }
     return -1;
 }

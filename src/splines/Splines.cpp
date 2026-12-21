@@ -10,6 +10,10 @@ void operator delete(void *p);                    // 0x004a41b0 (DONE in src/mem
 #include "FileName.h"
 #include "MathsConstants.h"
 #include "Splines.h"
+#include "SplinePoint.h"
+#include "Application.h"       // cApplication::IsEditor
+#include "RenderObject.h"
+#include "Renderer.h"
 
 // cRegisterSpline - the object-registry factory for cSpline. Its identity is measured, not guessed: the
 // name literal its ctor pushes (0x0054ab2c) reads "cSpline", and the vtable it stores (0x005369d8) has
@@ -47,22 +51,23 @@ void *cRegisterSpline::MakeGameObj(int version, void *initData)
     return new cSpline(init);
 }
 
+Quaternion DefaultOrientation(Vector(0.0f, 0.0f, 0.0f), 1.0f);   // 0x0067b700
+
 // Model shown for a control point in the editor (PS2 DummyFilename).
 sDirectoryName DummyFilename(
     "Game Data\\Editor Only\\Control Point\\Models\\1 meter white diamond.MD2");   // 0x0067b7c8
 
-// cSpline::~cSpline() [scalar deleting destructor]  (OG 0x004d0e70, 0x1e bytes; PS2 __dt__7cSplineFv
-// 0x0021A3A0 = MAP 13969) - the MSVC ??_G thunk: run the class dtor body (RealDtor 0x004d0ee0, a masked
-// reloc to a not-yet-implemented sibling IN THIS SAME compiland), then operator delete(this) iff the
-// hidden deleting flag has bit 0 set; returns `this`. The PS2 __dt__ decompiles as the same deleting
-// dtor (`if (0 < param_2) __dl__FPv(this)`), so the delete arm is attested on BOTH platforms. Writing
-// this as a plain destructor drops the `test byte [esp+8],1` scalar form -- the shape is the proven
-// in-tree one (src/cinematicdirector/CinematicDirector.cpp:63, src/anim/AnimMaster.cpp:199, both 0x1e).
-void *cSpline::ScalarDeletingDtor(char flags)
+// PC 0x004d0ee0, deleting destructor 0x004d0e70, PAL 0x0021a3a0. Only the editor shows splines as models.
+cSpline::~cSpline()
 {
-    RealDtor();
-    if (flags & 1) operator delete(this);
-    return this;
+    if (cApplication::GetApp()->IsEditor() && m_renderObject) {
+        m_renderObject->ShutDown();
+        DeleteRenderObject();
+        gpRenderer->UnloadMaterial(MaterialIndex);
+        gpRenderer->UnloadTexture(BitMapNum, 1);
+    }
+    delete m_cubic;
+    delete m_sections;
 }
 
 // cSpline::InitialiseObject()  (OG 0x004d0e90, 0x4b bytes; PS2 0x0021a2e0) -- base init, copy the spawn
@@ -454,9 +459,28 @@ void cSpline::MakeModel(cModel *pModel)
 
 #undef SPL_G0
 
-// cSpline::GetPoint(Vector&, int, float) const  (OG 0x004d0f60, 0x25f; PS2 GetPoint__7cSplineCFR6Vectorif
-// 0x0021a480) -- the point at parameter t of `section`: a straight lerp for a linear section, else the
-// cubic blend of the four control points prev/section/next/next2 with weights from the basis matrix.
+static inline void Subtract(Vector &v, const Vector &other)   // [inferred]
+{
+    v.x -= other.x;
+    v.y -= other.y;
+    v.z -= other.z;
+}
+
+static inline void Scale(Vector &v, float scale)   // [inferred]
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+
+static inline void AddScaled(Vector &v, const Vector &other, float scale)   // [inferred]
+{
+    v.x += other.x * scale;
+    v.y += other.y * scale;
+    v.z += other.z * scale;
+}
+
+// The point at `t` (0 to 1) between control point `section` and the next one. (PC 0x004d0f60, PAL 0x0021a480)
 void cSpline::GetPoint(Vector &out, int section, float t) const
 {
     int next = section + 1;
@@ -468,48 +492,236 @@ void cSpline::GetPoint(Vector &out, int section, float t) const
     }
     if (m_sections[section].m_flags & 1) {
         out = m_sections[next].a;
-        out -= m_sections[section].a;
-        out *= t;
+        Subtract(out, m_sections[section].a);
+        Scale(out, t);
         out += m_sections[section].a;
-    } else {
-        int prev;
-        if (section > 0)
-            prev = section - 1;
-        else if (m_closed)
-            prev = m_numSections - 1;
-        else
-            prev = 0;
-        int next2 = next + 1;
-        if (next2 >= m_numSections) {
-            if (m_closed)
-                next2 = 0;
-            else
-                next2 = m_numSections - 1;
-        }
-        float w0 = m_cubic->m_basis[0][0];
-        float w1 = m_cubic->m_basis[1][0];
-        float w2 = m_cubic->m_basis[2][0];
-        float w3 = m_cubic->m_basis[3][0];
-        if (t != 0.0f) {
-            float t2 = t * t;
-            float t3 = t2 * t;
-            w0 += m_cubic->m_basis[0][1] * t + m_cubic->m_basis[0][2] * t2 + m_cubic->m_basis[0][3] * t3;
-            w1 += m_cubic->m_basis[1][1] * t + m_cubic->m_basis[1][2] * t2 + m_cubic->m_basis[1][3] * t3;
-            w2 += m_cubic->m_basis[2][1] * t + m_cubic->m_basis[2][2] * t2 + m_cubic->m_basis[2][3] * t3;
-            w3 += m_cubic->m_basis[3][1] * t + m_cubic->m_basis[3][2] * t2 + m_cubic->m_basis[3][3] * t3;
-        }
-        out = m_sections[prev].a;
-        out *= w0;
-        out.x += w1 * m_sections[section].a.x;
-        out.y += w1 * m_sections[section].a.y;
-        out.z += w1 * m_sections[section].a.z;
-        out.x += w2 * m_sections[next].a.x;
-        out.y += w2 * m_sections[next].a.y;
-        out.z += w2 * m_sections[next].a.z;
-        out.x += w3 * m_sections[next2].a.x;
-        out.y += w3 * m_sections[next2].a.y;
-        out.z += w3 * m_sections[next2].a.z;
+        return;
     }
+
+    int previous;
+    if (section > 0)
+        previous = section - 1;
+    else if (m_closed)
+        previous = m_numSections - 1;
+    else
+        previous = 0;
+    int afterNext = next + 1;
+    if (afterNext >= m_numSections) {
+        if (m_closed)
+            afterNext = 0;
+        else
+            afterNext = m_numSections - 1;
+    }
+
+    float w0 = m_cubic->m_basis[0][0];
+    float w1 = m_cubic->m_basis[1][0];
+    float w2 = m_cubic->m_basis[2][0];
+    float w3 = m_cubic->m_basis[3][0];
+    if (t != 0.0f) {
+        float t2 = t * t;
+        float t3 = t2 * t;
+        w0 += m_cubic->m_basis[0][3] * t3 + m_cubic->m_basis[0][2] * t2 + m_cubic->m_basis[0][1] * t;
+        w1 += m_cubic->m_basis[1][3] * t3 + m_cubic->m_basis[1][2] * t2 + m_cubic->m_basis[1][1] * t;
+        w2 += m_cubic->m_basis[2][3] * t3 + m_cubic->m_basis[2][2] * t2 + m_cubic->m_basis[2][1] * t;
+        w3 += m_cubic->m_basis[3][3] * t3 + m_cubic->m_basis[3][2] * t2 + m_cubic->m_basis[3][1] * t;
+    }
+    out = m_sections[previous].a;
+    Scale(out, w0);
+    AddScaled(out, m_sections[section].a, w1);
+    AddScaled(out, m_sections[next].a, w2);
+    AddScaled(out, m_sections[afterNext].a, w3);
+}
+
+// The first derivative at `t`, not of unit length. (PC 0x004d11c0, PAL 0x0021a7a0)
+void cSpline::GetDirection(Vector &out, int section, float t) const
+{
+    int next = section + 1;
+    if (next >= m_numSections) {
+        if (m_closed)
+            next = 0;
+        else
+            next = m_numSections - 1;
+    }
+    if (m_sections[section].m_flags & 1) {
+        out = m_sections[next].a;
+        Subtract(out, m_sections[section].a);
+        return;
+    }
+
+    int previous;
+    if (section > 0)
+        previous = section - 1;
+    else if (m_closed)
+        previous = m_numSections - 1;
+    else
+        previous = 0;
+    int afterNext = next + 1;
+    if (afterNext >= m_numSections) {
+        if (m_closed)
+            afterNext = 0;
+        else
+            afterNext = m_numSections - 1;
+    }
+
+    float t2 = t * t;
+    float w0 = m_cubic->m_firstDerivative[0][3] * t2 + m_cubic->m_firstDerivative[0][2] * t + m_cubic->m_firstDerivative[0][1];
+    float w1 = m_cubic->m_firstDerivative[1][3] * t2 + m_cubic->m_firstDerivative[1][2] * t + m_cubic->m_firstDerivative[1][1];
+    float w2 = m_cubic->m_firstDerivative[2][3] * t2 + m_cubic->m_firstDerivative[2][2] * t + m_cubic->m_firstDerivative[2][1];
+    float w3 = m_cubic->m_firstDerivative[3][3] * t2 + m_cubic->m_firstDerivative[3][2] * t + m_cubic->m_firstDerivative[3][1];
+    out = m_sections[previous].a;
+    Scale(out, w0);
+    AddScaled(out, m_sections[section].a, w1);
+    AddScaled(out, m_sections[next].a, w2);
+    AddScaled(out, m_sections[afterNext].a, w3);
+}
+
+// PC 0x004d1610, PAL 0x0021ad50. Each row holds the weights of one control point for 1, t, t^2 and t^3.
+void cCubicSpline::CreateBasisMatrix()
+{
+    switch (m_type) {
+    case 1:   // B-spline
+        m_basis[0][0] = 0.166667f;
+        m_basis[0][1] = -0.5f;
+        m_basis[0][2] = 0.5f;
+        m_basis[0][3] = -0.166667f;
+        m_basis[1][0] = 0.666667f;
+        m_basis[1][1] = 0.0f;
+        m_basis[1][2] = -1.0f;
+        m_basis[1][3] = 0.5f;
+        m_basis[2][0] = 0.166667f;
+        m_basis[2][1] = 0.5f;
+        m_basis[2][2] = 0.5f;
+        m_basis[2][3] = -0.5f;
+        m_basis[3][0] = 0.0f;
+        m_basis[3][1] = 0.0f;
+        m_basis[3][2] = 0.5f;
+        m_basis[3][3] = 0.166667f;
+        break;
+    case 2:   // Catmull-Rom
+        m_basis[0][0] = 0.0f;
+        m_basis[0][1] = -0.5f;
+        m_basis[0][2] = 1.0f;
+        m_basis[0][3] = -0.5f;
+        m_basis[1][0] = 1.0f;
+        m_basis[1][1] = 0.0f;
+        m_basis[1][2] = -2.5f;
+        m_basis[1][3] = 1.5f;
+        m_basis[2][0] = 0.0f;
+        m_basis[2][1] = 0.5f;
+        m_basis[2][2] = 2.0f;
+        m_basis[2][3] = -1.5f;
+        m_basis[3][0] = 0.0f;
+        m_basis[3][1] = 0.0f;
+        m_basis[3][2] = -0.5f;
+        m_basis[3][3] = 0.5f;
+        break;
+    case 4:   // Bezier
+        m_basis[0][0] = 1.0f;
+        m_basis[0][1] = -3.0f;
+        m_basis[0][2] = 3.0f;
+        m_basis[0][3] = -1.0f;
+        m_basis[1][0] = 0.0f;
+        m_basis[1][1] = 3.0f;
+        m_basis[1][2] = -6.0f;
+        m_basis[1][3] = 3.0f;
+        m_basis[2][0] = 0.0f;
+        m_basis[2][1] = 0.0f;
+        m_basis[2][2] = 3.0f;
+        m_basis[2][3] = -3.0f;
+        m_basis[3][0] = 0.0f;
+        m_basis[3][1] = 0.0f;
+        m_basis[3][2] = 0.0f;
+        m_basis[3][3] = 1.0f;
+        break;
+    default: {   // cardinal, shaped by the tension
+        float t = m_tension;
+        m_basis[0][0] = 0.0f;
+        m_basis[0][1] = -1.0f / t;
+        m_basis[0][2] = 2.0f / t;
+        m_basis[0][3] = -1.0f / t;
+        m_basis[1][0] = 1.0f;
+        m_basis[1][1] = 0.0f;
+        m_basis[1][2] = 1.0f / t - 3.0f;
+        m_basis[1][3] = 2.0f - 1.0f / t;
+        m_basis[2][0] = 0.0f;
+        m_basis[2][1] = 1.0f / t;
+        m_basis[2][2] = 3.0f - 2.0f / t;
+        m_basis[2][3] = 1.0f / t - 2.0f;
+        m_basis[3][0] = 0.0f;
+        m_basis[3][1] = 0.0f;
+        m_basis[3][2] = -1.0f / t;
+        m_basis[3][3] = 1.0f / t;
+        break;
+    }
+    }
+    CreateFirstDerivative();
+}
+
+// PC 0x004d1d90, PAL 0x0021b4c0. Finds the point that lies `distance` along the curve: first its section, then
+// the place in it by measuring up to six guesses. Returns the place in the section, 0 to 1.
+float cSpline::GetPointAtDistance(Vector &out, float distance, int &section)
+{
+    if (distance > m_length) {
+        if (m_closed)
+            distance -= m_length;
+        else
+            distance = m_length;
+    } else if (distance < 0.0f) {
+        if (m_closed)
+            distance += m_length;
+        else
+            distance = 0.0f;
+    }
+
+    int sections = m_numSections;
+    float total = 0.0f;
+    float start;
+    int i = 0;
+    if (!m_closed)
+        sections--;
+    while (total <= distance) {
+        start = total;
+        total += m_sections[i].m_length;
+        i++;
+        if (i == sections)
+            break;
+    }
+    i--;
+
+    float rest = distance - start;
+    float scale = 1.0f / m_sections[i].m_length;
+    float t = scale * rest;
+    float lastT;
+    float length = rest;
+    float error = 0.0f;
+    for (int guess = 0; guess < 6; guess++) {
+        float lastError = error;
+        error = rest - length;
+        if (guess < 2) {
+            lastT = t;
+            t = error * scale + t;
+        } else {
+            float newT;
+            if (error == lastError) {
+                newT = (lastT + t) * 0.5f;
+            } else {
+                float ratio = error / lastError;
+                newT = (t - lastT * ratio) / (1.0f - ratio);
+            }
+            lastT = t;
+            t = newT;
+        }
+        if (t < 0.0f)
+            t = 0.0f;
+        else if (t > 1.0f)
+            t = 1.0f;
+        length = CalculateCurveLength(i, t, 0.0f, 0);
+        if (length <= rest + 0.01f && length >= rest - 0.01f)
+            break;
+    }
+    GetPoint(out, i, t);
+    section = i;
+    return t;
 }
 // cSpline::AddVerticesForCrossSection(int&, const Vector&, const Vector&, const Vector&) const  (OG 0x004d1fc0,
 // 0x6ab; PS2 0x0021b770) -- one cross-section of the spline's preview ribbon: eight vertices, four either side

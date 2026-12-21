@@ -6,6 +6,7 @@
 #include "Maths.h"      // Vector -- GetReverbArea's oracle parameter type, and its two out-Vectors
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "Camera.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -72,6 +73,7 @@ cRegisterReverbInit gRegisterReverbInit;   // 0x0056cd98
 // cRegisterReverbGateway -- the factory for cReverbGateway (LR2.MAP MakeGameObj__22cRegisterReverbGatewayFiPv,
 // cReverbArea.cpp). TU-local like cRegisterReverbInit.
 struct cRegisterReverbGateway : cClassRegistration {
+    cRegisterReverbGateway() : cClassRegistration((char *)"cReverbGateway") {}
     void *MakeGameObj(int version, void *initData);   // 0x0043cf40 (PS2 0x00357280)
 };
 
@@ -105,8 +107,10 @@ inline cReverbGateway::~cReverbGateway()
 // cRegisterReverbArea -- the factory for cReverbArea (LR2.MAP MakeGameObj__19cRegisterReverbAreaFiPv,
 // cReverbArea.cpp). TU-local like its two siblings.
 struct cRegisterReverbArea : cClassRegistration {
+    cRegisterReverbArea() : cClassRegistration((char *)"cReverbArea") {}
     void *MakeGameObj(int version, void *initData);   // 0x0043ced0 (PS2 0x00357800)
 };
+cRegisterReverbArea gRegisterReverbArea;          // 0x0056cd58
 
 // cRegisterReverbArea::MakeGameObj(int, void*)  (OG 0x0043ced0, 0x38 bytes, ret 8; PS2 0x00357800) -- force
 // control bit 2 on in the descriptor (as the gateway factory does), then allocate 0x8c and construct the area.
@@ -120,6 +124,8 @@ void *cRegisterReverbArea::MakeGameObj(int version, void *initData)
         return new (mem) cReverbArea(init);
     return 0;
 }
+cRegisterReverbGateway gRegisterReverbGateway;    // 0x0056cd38
+
 
 // cRegisterReverbGateway::MakeGameObj(int, void*)  (OG 0x0043cf40, 0x288 bytes, ret 8; PS2 0x00357280) --
 // force control bit 2 on in the descriptor, then allocate 0xa8 and run the inline cReverbGateway ctor. Its
@@ -348,6 +354,71 @@ void cReverbAreaManager::SetDefaultsAndInitialise(int a, float b, float c)
 // 0x004c4200 -- a __thiscall on the object behind gpRaceData+0x48 (the pointer the body has just
 // null-checked), taking the query point and TWO out-Vectors. Positional: the oracle names nothing at this
 // address, and only the SECOND out-parameter is read here (its .y), so even its role is half-observed.
+// cReverbAreaManager::HasJumped(int, Vector)  (OG 0x0043d870) [inferred]
+int cReverbAreaManager::HasJumped(int slot, Vector pos)
+{
+    const Vector &last = m_listenerPos[slot];
+    float dx = pos.x - last.x;
+    float dy = pos.y - last.y;
+    float dz = pos.z - last.z;
+    if (dx * dx + dy * dy + dz * dz > 4.0f)
+        return 1;
+    return 0;
+}
+
+// cReverbAreaManager::UpdateObject(float)  (OG 0x0043d8d0): follows each listener through the gateways. A
+// listener that jumped is looked up by position instead.
+int cReverbAreaManager::UpdateObject(float dt)
+{
+    if (gTheGameManager.m_gameMode < 3)
+        return 0;
+    if (m_gatewayCount > 0) {
+        m_gatewayCount--;
+        if (m_gatewayCount != 0)
+            return 1;
+        m_listenerCut = 1;
+    }
+
+    int numCameras = cObjectList::GetpObjList()->GetNumWorldCameras();
+    for (int i = 0; i < numCameras; i++) {
+        cCamera *camera = (cCamera *)cObjectList::GetpObjList()->GetWorldCamera(i);
+        const Vector &cameraPos = *camera->GetPosition();
+        Vector pos = cameraPos;
+        if (m_listenerCut == 0 && !HasJumped(i, cameraPos)) {
+            Vector delta = pos;
+            delta.x -= m_listenerPos[i].x;
+            delta.y -= m_listenerPos[i].y;
+            delta.z -= m_listenerPos[i].z;
+            int   crossed = 0;
+            int   area = -1;
+            float side = 0.0f;
+            if (m_listenerArea[i] != 0) {
+                crossed = m_listenerArea[i]->IsCrossed(m_listenerPos[i], delta, pos, side);
+            } else {
+                for (area = 0; area < m_numAreas; area++) {
+                    if (m_areas[area]->IsCrossed(m_listenerPos[i], delta, pos, side)) {
+                        crossed = 1;
+                        break;
+                    }
+                }
+            }
+            if (crossed) {
+                if (side > 0.0f) {
+                    if (area >= 0)
+                        EnterArea(i, m_areas[area]);
+                } else {
+                    LeaveArea(i, 0);
+                }
+            }
+        } else {
+            SetReverbArea(i, &pos);
+        }
+        m_listenerPos[i] = pos;
+    }
+    m_listenerCut = 0;
+    return 1;
+}
+
 struct sRaceDataObjFn { void Fn4c4200(const Vector &pos, Vector &out1, Vector &out2); };
 
 // cReverbAreaManager::GetReverbArea(const Vector&)  (OG 0x0043dc40, 0x84 bytes; PS2

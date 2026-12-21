@@ -15,17 +15,23 @@ extern float DAT_00531f00;   // 0x00531f00  (= 2.0f, bits 0x40000000)
 // Own fields from StartSequenceInitiated / BergSMASH (names [inferred]). Size 0x2e8 = GetObjectSize.
 struct cBergAIObject : cLegoAIObject {
     float m_windUpTimer;           // +0x2a8  start-sequence wind-up (0.8)
-    int   _unk2ac;                 // +0x2ac  not yet modelled
+    // +0x2ac..+0x2dc: ResetObject clears the same words as cMechAIObject::ResetObject; names as there [inferred].
+    unsigned int m_reset2ac;       // +0x2ac
     int   m_state;                 // +0x2b0  PinkMe sets 1 (the same slot as cMechAIObject::m_state) [inferred]
-    int   _unk2b4;                 // +0x2b4  not yet modelled
+    float m_speed;                 // +0x2b4
     float m_directionTime;         // +0x2b8  accumulated disagreement in CheckpointTest
-    char  _unk2bc[0x2d4 - 0x2bc];  // +0x2bc..+0x2d3 not yet modelled
+    float m_checkpointElapsed;     // +0x2bc
+    float m_stuckTime;             // +0x2c0
+    unsigned int m_reset2c4;       // +0x2c4
+    Vector m_velocityDirection;    // +0x2c8
     int   m_lineDirection;         // +0x2d4  direction passed to IsPointInFront (as cMechAIObject)
-    char  _unk2d8[0x2e0 - 0x2d8];  // +0x2d8..+0x2df not yet modelled
+    float m_weaponTime;            // +0x2d8
+    int   _unk2dc;                 // +0x2dc  not yet modelled
     int   m_smashing;              // +0x2e0  cleared by BergSMASH
     float m_smashCooldown;         // +0x2e4  start 2.0; BergSMASH winds it down by 0.05, clamped at 1.0
 
     cBergAIObject(sInitCObject &init);   // 0x00453480 (PS2 __ct__13cBergAIObjectFR12sInitCObject)
+    void ResetObject();            // 0x00453500 (PS2 0x35dff0)
     int  GetObjectSize();          // 0x004534d0 (PS2 cBergAIObject::GetObjectSize) -- return 0x2e8
     void StartSequenceInitiated(); // 0x00453620 (PS2 0x35e100)  arm start-sequence timers @+0x2a8=0.8f, +0x2e4=2.0f
     void CheckpointTest(float dt); // 0x00454990 (PS2 CheckpointTest__13cBergAIObjectFf)

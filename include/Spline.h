@@ -52,10 +52,7 @@ struct sInitSpline : sInitCObject {
 
 struct cSpline : cObject {
     cSpline(sInitSpline *init);                   // 0x004d0c80 (PS2 0x00219f90) [declared-only]
-    // Hand-written ??_G stand-in kept from the TU-local view (src/splines/Splines.cpp); see the
-    // handwritten-sdd-standins open item. Both declared non-virtual, so they add no slot.
-    void  RealDtor();                             // 0x004d0ee0 [declared-only; masked reloc]
-    void *ScalarDeletingDtor(char flags);         // 0x004d0e70 (vtable slot 0 of 0x005369d8's class)
+    virtual ~cSpline();                           // 0x004d0ee0, deleting 0x004d0e70 (PS2 0x0021a3a0)
     void  InitialiseObject();                     // 0x004d0e90 (PS2 0x0021a2e0) -- overrides cObject slot 4
     float CalculateSplineLength();                // 0x004d1a20 (PS2 0x0021b0f0)
     float ReCalculateSplineLength();              // 0x004d1a70 (PS2 0x0021B180)
@@ -64,7 +61,7 @@ struct cSpline : cObject {
     void  MakeSectionVertices(int &idx, int seg) const;   // 0x004d1980 (LR2.MAP 13976)
     void  GetPoint(Vector &out, int section, float t) const;       // 0x004d0f60 (PS2 0x0021a480)
     void  GetDirection(Vector &out, int section, float t) const;   // 0x004d11c0 (PS2 0x0021a7a0)
-    float GetPointAtDistance(Vector &out, float distance, int &section) const;  // 0x004d1d90 (PS2 0x0021b4c0) [declared-only]
+    float GetPointAtDistance(Vector &out, float distance, int &section);  // 0x004d1d90 (PS2 0x0021b4c0) [declared-only]
     void  GetNormal(Vector &out, int section, float t) const;      // 0x004d1390 (PS2 0x0021aa10) [declared-only]
     void  AddVerticesForCrossSection(int &idx, const Vector &pos, const Vector &dir, const Vector &up) const; // 0x004d1fc0 (PS2 0x0021b770)
     void  AddStartVertices(int &idx) const;       // 0x004d1f70 -- PC-only, name [inferred]

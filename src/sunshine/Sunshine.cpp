@@ -72,23 +72,20 @@ void cSunFlare::InitialiseObject()
     sPoint t;
     sPoint topLeft, bottomRight, uvMin, uvMax;
 
-    ArrayConstruct(&props.pos, 8, 2, TrivialElementCtor);
-    ArrayConstruct(&props.at10, 8, 2, TrivialElementCtor);
-    props.colour28 = -1;
-    props.d2c = 0;
-    ArrayConstruct(&props.u_min, 8, 2, TrivialElementCtor);
+    props.colour = -1;
+    props.texture.m_handle = 0;
 
     t.x = 0.0f; t.y = 0.0f;
-    props.pos = t;
+    props.corner[0] = t;
     t.x = 0.0f; t.y = 0.0f;
-    props.far_corner = t;
-    props.at10.x = 0.0f;
-    props.at10.y = 0.0f;
+    props.corner[1] = t;
+    props.clip[0].x = 0.0f;
+    props.clip[0].y = 0.0f;
     t.x = 1.0f; t.y = 1.0f;
-    props.at18 = t;
-    props.angle40 = 0.0f;
+    props.clip[1] = t;
+    props.angle = 0.0f;
     props.i44 = 0;
-    props.d48 = 0;
+    props.flags = 0;
     props.layer = 0;
 
     cObjectList *objList = cObjectList::GetpObjList();
@@ -123,15 +120,15 @@ void cSunFlare::InitialiseObject()
         m_sizes[i] = sp;
         m_colours[i] = FlareColours[i];
 
-        props.pos = topLeft;
-        props.far_corner = bottomRight;
-        props.colour28 = 0;
-        props.d2c = m_textures[FlareTextures[i]];
-        props.u_min = uvMin.x; props.v_min = uvMin.y;
-        props.u_max = uvMax.x; props.v_max = uvMax.y;
-        props.angle40 = 0.0f;
+        props.corner[0] = topLeft;
+        props.corner[1] = bottomRight;
+        props.colour = 0;
+        props.texture.m_handle = m_textures[FlareTextures[i]];
+        props.texture.m_uv[0].u = uvMin.x; props.texture.m_uv[0].v = uvMin.y;
+        props.texture.m_uv[1].u = uvMax.x; props.texture.m_uv[1].v = uvMax.y;
+        props.angle = 0.0f;
         props.i44 = 4;
-        props.d48 = 1;
+        props.flags = 1;
 
         cOverlay *ov = gOverlayManager.GetOverlay(props);
         m_overlays[i] = ov;
@@ -140,17 +137,17 @@ void cSunFlare::InitialiseObject()
 
     sPoint u;
 
-    u.x = 0.0f; u.y = 0.0f; props.pos = u;
-    u.x = 1.0f; u.y = 1.0f; props.far_corner = u;
+    u.x = 0.0f; u.y = 0.0f; props.corner[0] = u;
+    u.x = 1.0f; u.y = 1.0f; props.corner[1] = u;
     u.x = 0.0f; u.y = 0.0f;
-    props.u_min = u.x; props.v_min = u.y;
+    props.texture.m_uv[0].u = u.x; props.texture.m_uv[0].v = u.y;
     u.x = 1.0f; u.y = 1.0f;
-    props.u_max = u.x; props.v_max = u.y;
-    props.colour28 = 0;
-    props.d2c = -1;
-    props.angle40 = 0.0f;
+    props.texture.m_uv[1].u = u.x; props.texture.m_uv[1].v = u.y;
+    props.colour = 0;
+    props.texture.m_handle = -1;
+    props.angle = 0.0f;
     props.i44 = 2;
-    props.d48 = 0;
+    props.flags = 0;
 
     cOverlay *ov2 = gOverlayManager.GetOverlay(props);
     m_overlays[FlareCount] = ov2;

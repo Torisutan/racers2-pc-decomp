@@ -283,7 +283,7 @@ void cStaticOverlayManager::Destroy()
     for (int i = 0; i < m_count; i++) {
         m_ids[i] = 0;
         m_overlays[i]->SetVisibility(0);
-        gpRenderer->UnloadTexture(m_overlays[i]->texPage, 1);
+        gpRenderer->UnloadTexture(m_overlays[i]->props.texture.m_handle, 1);
         m_overlays[i]->Free();
         m_overlays[i] = 0;
     }
@@ -777,7 +777,7 @@ void cScrollingMenu::EndBuild()
 
     m_bank.Build((sInitOverlayProps *)&g_scrollIconProps, g_scrollIconPropsCount);
     cOverlay *bg = m_bank.FindOverlayByName("icon_background");
-    m_iconBgPage = bg->texPage;
+    m_iconBgPage = bg->props.texture.m_handle;
 
     sPoint pos;
     pos.y = cScrollingMenuTextYPos;
@@ -1008,7 +1008,6 @@ void cScrollingMenu::SetUpCamera()
 // before the loop. A real constructor cannot be bound to a fixed address, and the matcher masks call
 // reloc operands, so it is modelled as a declared-only Init() -- that emits the same
 // `lea ecx,<addr>; call <masked reloc>` shape the OG has.
-struct cOverlayTexRef { void Init(); };   // 0x0040b840 [declared-only]
 
 // cStaticOverlayManager::Build(sInitOverlayProps*, int)  (OG 0x00460690, 0x20b; PS2 0x2729e0) -- build one
 // cOverlay per descriptor: fill a local sOverlayProps, load the texture, ask the overlay manager for a
@@ -1037,8 +1036,7 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
     sOverlayProps props;
 
     m_count = 0;
-    props.colour28 = 0xffffffff;
-    ((cOverlayTexRef *)&props.textureRect)->Init();
+    props.colour = 0xffffffff;
 
     // 16t MEASURED BOTH VARIANTS OF THE SECOND-TEMPORARY LEVER, BOTH REJECTED:
     //   * a second temp with SEQUENTIAL lifetime is INERT -- VC6 coalesces it into this slot, frame stays 92.
@@ -1047,35 +1045,35 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
     sPoint tmp;
     tmp.x = 0.0f;
     tmp.y = 0.0f;
-    props.p00 = tmp;
-    props.p08 = tmp;
-    props.p10 = tmp;
+    props.corner[0] = tmp;
+    props.corner[1] = tmp;
+    props.clip[0] = tmp;
     tmp.x = 1.0f;
     tmp.y = 1.0f;
-    props.p18 = tmp;
-    props.angle40 = 0.0f;
+    props.clip[1] = tmp;
+    props.angle = 0.0f;
     props.i44 = 0;
-    props.d48 = 0;
-    props.f[19] = 0.0f;   // +0x4c
+    props.flags = 0;
+    props.cameraType = 0.0f;   // +0x4c
     props.layer = 0;
 
     if (count > 0) {
         do {
             // Read before the LoadTexture call, exactly as the OG orders it.
-            props.u_min = init->uv1x;
-            props.v_min = init->uv1y;
-            props.u_max = init->uv2x;
-            props.v_max = init->uv2y;
-            *(cBGRA *)&props.colour28 = init->colour;
-            props.textureRect.m_handle = gpRenderer->LoadTexture(init->texName, 0, -1, 1, 1);
+            props.texture.m_uv[0].u = init->uv1x;
+            props.texture.m_uv[0].v = init->uv1y;
+            props.texture.m_uv[1].u = init->uv2x;
+            props.texture.m_uv[1].v = init->uv2y;
+            props.colour = init->colour;
+            props.texture.m_handle = gpRenderer->LoadTexture(init->texName, 0, -1, 1, 1);
 
-            props.p00 = init->pos;
-            props.p08 = init->size;
-            props.rest[0] = init->uv0.x;   // +0x20
-            props.rest[1] = init->uv0.y;   // +0x24
-            props.angle40 = init->angle;
+            props.corner[0] = init->pos;
+            props.corner[1] = init->size;
+            props.tileSize.x = init->uv0.x;   // +0x20
+            props.tileSize.y = init->uv0.y;   // +0x24
+            props.angle = init->angle;
             props.i44 = init->d38;
-            props.d48 = init->d3c;
+            props.flags = init->d3c;
 
             // m_count is RE-READ at every use, and the overlay is re-read out of the array rather than
             // kept in a local -- both are what the OG does (Rule 6).

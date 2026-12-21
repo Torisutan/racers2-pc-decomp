@@ -143,10 +143,10 @@ void cSpecialCharManager::SetSpecialCharOverlayInfo(int index, cTextString* text
     float lineHeight = font->charHeight * font->scaleY;
     float iconHeight = lineHeight * icon->heightScale;
     width = iconHeight * icon->aspectRatio;
-    props.pos.y += scale * (lineHeight - iconHeight) * 0.5f;
-    props.far_corner.x = props.pos.x + width;
-    props.far_corner.y = props.pos.y + iconHeight;
-    props.textureRect = icon->rect;
+    props.corner[0].y += scale * (lineHeight - iconHeight) * 0.5f;
+    props.corner[1].x = props.corner[0].x + width;
+    props.corner[1].y = props.corner[0].y + iconHeight;
+    props.texture = icon->rect;
 }
 
 // The file-local PI is read at 0x005365ec. VC6 emits the initializer at 0x004c4ea0

@@ -84,7 +84,6 @@ void *operator new(unsigned int n);     // FUN_004a4190
 // The local cOverlayTexMgr view is retired: both calls go through the typed g_overlayTexMgr now.
 
 // The receiver of 0x0040b840, taken on &props.rest[3]. NO row and NO oracle line -- ADDRESS-NAMED.
-struct sMenuOvSub { void Init_40b840(); };            // 0x0040b840 (declared-only, thiscall no-arg)
 // The 5-dword staging block the OG `rep movsd`-copies into props.rest[3..7].
 struct sMenuOvStage { int a, b, c, d, e; };
 
@@ -2170,16 +2169,15 @@ void cMenuManager::ModeInitialise(int mode)
     gTheGameManager.m_secondaryMgr->m_menuBox->Begin((mode != 0) + 1);
 
     sOverlayProps props;
-    *(int *)&props.rest[2] = -1;
-    ((sMenuOvSub *)&props.rest[3])->Init_40b840();
+    props.colour = 0xffffffff;
 
     // TWO scratch temporaries, alternating: the OG uses two scratch pairs ([esp+0x0c]/[esp+0x10] and
     // [esp+0x14]/[esp+0x18]) and its frame is 8 bytes larger than a single temporary produces.
     sPoint t0, t1;
-    t0.x = 0.0f; t0.y = 0.0f; props.p00 = t0;
-    t1.x = 0.0f; t1.y = 0.0f; props.p08 = t1;
-    t0.x = 0.0f; t0.y = 0.0f; props.p10 = t0;
-    t1.x = 1.0f; t1.y = 1.0f; props.p18 = t1;
+    t0.x = 0.0f; t0.y = 0.0f; props.corner[0] = t0;
+    t1.x = 0.0f; t1.y = 0.0f; props.corner[1] = t1;
+    t0.x = 0.0f; t0.y = 0.0f; props.clip[0] = t0;
+    t1.x = 1.0f; t1.y = 1.0f; props.clip[1] = t1;
 
     sMenuOvStage stage;
     stage.a = -1;
@@ -2187,11 +2185,11 @@ void cMenuManager::ModeInitialise(int mode)
     stage.c = 0;
     stage.d = 0;
     stage.e = 0;
-    *(sMenuOvStage *)&props.rest[3] = stage;
+    *(sMenuOvStage *)&props.texture.m_handle = stage;
 
-    props.rest[8] = 0.0f;
-    props.rest[9] = 0.0f;
-    *(int *)&props.rest[10] = 1;
+    props.angle = 0.0f;
+    props.i44 = 0.0f;
+    props.flags = 1;
     props.layer = 8;
 
     m_overlay = gOverlayManager.GetOverlay(props);

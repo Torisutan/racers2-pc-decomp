@@ -130,7 +130,7 @@ struct cReverbAreaManager : cObject {
     int          m_defaultType;       // +0x84  SetDefaultsAndInitialise a / g_reverbValue
     int          m_curType;           // +0x88  current reverb type (GetReverbType; cReverbInit restores it)
     cReverbArea *m_listenerArea[2];   // +0x8c  area each listener is in (0 = none)
-    int          _unk94[6];           // +0x94
+    Vector       m_listenerPos[2];    // +0x94  where each listener was at the last update [inferred]
     cCamera     *m_listeners[2];      // +0xac  world cameras (SetDefaultsAndInitialise snapshots them)
     int          m_listenerCut;       // +0xb4
     int          m_gatewayCount;      // +0xb8  reset to 8
@@ -146,6 +146,8 @@ struct cReverbAreaManager : cObject {
     void SetDefaultsAndInitialise(int a, float b, float c);   // 0x0043d7b0 (PS2 0x00356610)
     void ListenerHasCutToNewPosition();   // 0x0043dc30 (PS2 0x356e10)
     cReverbAreaManager(sInitCObject *init);   // 0x0043d720 (PS2 0x356500)
+    int  UpdateObject(float dt);            // 0x0043d8d0 (slot 6)
+    int  HasJumped(int slot, Vector pos); // 0x0043d870 [inferred]: moved more than two units since the last update
     void Reset();                         // 0x0043d750 (PS2 0x3565b0)
     int  IsOutsideAllAreas(void *cam);    // 0x0043d830 (PS2 0x3566c0)
     void EnterPauseMode();                // 0x0043dba0 (PS2 0x356c10)

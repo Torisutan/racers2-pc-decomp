@@ -113,7 +113,7 @@ void cHUD::UpdateRacePosition()
         }
         else
             place = trackedEntity->m_i3c;
-        m_overlays[13]->texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + place];   // +0x25c = record 30
+        m_overlays[13]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + place];   // +0x25c = record 30
         m_overlays[13]->SetVisibility(1);
         int id = this->GetSTNDTHTextID(place);
         m_texts[11]->SetText(id, 8, 0.0f);
@@ -224,7 +224,7 @@ void cHUD::SetOverlayCameraType(int type)
     int i = 59;
     do {
         if (*o != 0)
-            (*o)->cameraType = type;
+            (*o)->props.cameraType = type;
         o++;
     } while (--i);
 
@@ -685,7 +685,7 @@ void cHUD::SetUpCarUpgrades()
             }
             if (awards.HasCarUpgrade(type) == 0)
                 tex++;
-            m_overlays[idx]->texture = gTheGameManager.m_overlayTextureMgr->m_tex[tex];
+            m_overlays[idx]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[tex];
             m_overlays[idx]->SetVisibility(1);
             j++;
         } while (j < 3);
@@ -952,7 +952,7 @@ void cHUD::UpdateSpeedo()
     int c = 2;
     cOverlay **p = &m_overlays[12];
     do {
-        (*p)->texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + digit % 10];   // +0x25c = record 30
+        (*p)->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + digit % 10];   // +0x25c = record 30
         (*p)->SetVisibility(1);
         if (c <= 0)
             break;

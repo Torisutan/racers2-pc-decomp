@@ -61,41 +61,15 @@ static const sPoint MenuBoxShadowOffsetMult(0.015f, 0.015f);             // 0x00
 // cOverlay view: only Free() is reached from here (masked reloc to cOverlay::Free 0x004b2e00).
 struct cMBOverlay { void Free(); };
 
-// cMenuBox::GrabOverlays(int a, int b)  (OG 0x00417fd0, 0x1e4 bytes; PS2 GrabOverlays__8cMenuBoxFii @0x00318be0)
-// -- if either bank is requested, build a common sOverlayProps (all-zero geometry, unit scale @p18, colour
-// 0xc8ffffff, layer field 7) and lazily fill each empty slot of the two 9-slot overlay banks: bank A (@this+0x4,
-// requested by a) and its shadow B (@this+0x28); then bank A (@this+0x98, requested by b) and shadow B (@+0xbc).
-// A-slots get SetLayer(*this) [bank1] / SetLayer(7) [bank2]; every shadow B-slot gets SetLayer(5) + a black
-// half-alpha SetColour({0,0,0,0x80}). All overlays come from gOverlayManager.GetOverlay(props).
-//
-// REIMPLEMENTED (not blessed): behaviourally exact, 96.1% skel / 98% CF (base). Every branch, loop, call and
-// field value matches; the residual is MSVC's exact scheduling of the sOverlayProps value-init "dance" -- the
-// documented props-builder floor. LEVER captured: the sPoint pairs must be WHOLE-pair assignments from ONE
-// reused, rebuilt `pt` temp (p10 as a whole pair, not component, jumped 77->94.7%); the tail colour f[10] is
-// stored LAST. What remains is a zero-store encoding split (`mov [f],imm` vs `mov [f],ebx`) and the second
-// pair batch's sub-instruction interleave, neither steerable from C. See DemoMode.cpp for the same idiom.
+// cMenuBox::GrabOverlays(int a, int b)  (OG 0x00417fd0, 0x1e7 bytes; PS2 GrabOverlays__8cMenuBoxFii @0x00318be0)
+// -- fill the empty slots of the requested overlay banks: the nine pieces of the box and their shadows (a), the nine
+// pieces of the tab and theirs (b). Shadows go on layer 5 in half-transparent black.
 void cMenuBox::GrabOverlays(int a, int b)
 {
     if (a != 0 || b != 0) {
         sOverlayProps op;
-        *(int *)&op.f[10] = -1;
-        *(int *)&op.f[11] = 0;
-        ArrayConstruct((char *)&op + 0x30, 8, 2, TrivialElementCtor);
-        sPoint pt;
-        pt.x = 0.0f; pt.y = 0.0f;
-        op.p08 = pt;
-        op.p00 = pt;
-        pt.x = 1.0f; pt.y = 1.0f;
-        op.p18 = pt;
-        pt.x = 0.0f; pt.y = 0.0f;
-        op.p10 = pt;
-        cBGRA propCol; propCol.b = 0xff; propCol.g = 0xff; propCol.r = 0xff; propCol.a = 0xc8;
-        *(int *)&op.f[16] = 0;
-        *(int *)&op.f[18] = 0;
-        *(int *)&op.f[19] = 0;
-        op.layer = 0;
-        *(int *)&op.f[17] = 7;
-        *(cBGRA *)&op.f[10] = propCol;
+        op.i44 = 7;
+        op.colour = cBGRA(0xff, 0xff, 0xff, 0xc8);
 
         if (a != 0) {
             for (int i = 0; i < 9; i++) {
@@ -108,8 +82,7 @@ void cMenuBox::GrabOverlays(int a, int b)
                     shadowsA[i] = gOverlayManager.GetOverlay(op);
                     shadowsA[i]->SetVisibility(0);
                     shadowsA[i]->SetLayer(5);
-                    cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;
-                    shadowsA[i]->SetColour(c);
+                    shadowsA[i]->SetColour(cBGRA(0, 0, 0, 0x80));
                 }
             }
         }
@@ -124,8 +97,7 @@ void cMenuBox::GrabOverlays(int a, int b)
                     shadowsB[i] = gOverlayManager.GetOverlay(op);
                     shadowsB[i]->SetVisibility(0);
                     shadowsB[i]->SetLayer(5);
-                    cBGRA c; c.b = 0; c.g = 0; c.r = 0; c.a = 0x80;
-                    shadowsB[i]->SetColour(c);
+                    shadowsB[i]->SetColour(cBGRA(0, 0, 0, 0x80));
                 }
             }
         }

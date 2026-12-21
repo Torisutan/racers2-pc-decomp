@@ -9,10 +9,19 @@
 #include "SoundEffect.h"      // cSoundEffect
 #include "String24.h"         // cPS2SoundEffect's two name members
 #include "SoundInterface.h"
+#include "Maths.h"            // Vector
+#include "String24.h"
+#include "FileName.h"         // sFileName
 
 struct IDirectSound8;
 struct IDirectSoundBuffer;
-struct sStreamingMusicRing;   // decoded-sample ring header, allocated per file
+struct IDirectSound3DBuffer;
+// Head of the decoded-sample ring, allocated per file. Rewind clears the first three words.
+struct sStreamingMusicRing {
+    unsigned int m_unk00;
+    unsigned int m_unk04;
+    unsigned int m_unk08;
+};
 
 // 0xb0 bytes. A worker thread refills the looping DirectSound buffer.
 class cStreamingMusic {
@@ -23,7 +32,12 @@ public:
     int  OpenWaveFile(const char *path, int loop, IDirectSound8 *device); // 0x004f14e0
     int  CloseWaveFile();                                                 // 0x004f1800
     void ReleasePlaybackBuffer();                                         // 0x004f1bc0
+    int  Play(int from, int volume);                                      // 0x004f1860
+    int  StopBuffer();                                                    // 0x004f18c0
+    int  Rewind();                                                        // 0x004f1970
+    int  FillBuffer(int restart);                                         // 0x004f19d0
     int  Stop();                                                          // 0x004f19b0
+    int  Pause(int pause);                                                // 0x004f1900
     void ChangeFile(const char *path);                                    // 0x004f1d10
 
     static DWORD WINAPI WorkerThread(void *music);                        // 0x004f1320
@@ -51,8 +65,8 @@ public:
     DWORD                m_workerThreadId;     // +0x88
     unsigned int         m_playCursor;         // +0x8c
     volatile long        m_workerState;        // +0x90  shared with the worker; 1 keeps the worker out of the buffer
-    int                  m_playing;            // +0x94
-    int                  m_wasPlaying;         // +0x98
+    volatile int         m_playing;            // +0x94  read by the worker
+    volatile int         m_wasPlaying;         // +0x98
     int                  m_loop;               // +0x9c
     unsigned int         m_blockHeaderSize;    // +0xa0
     unsigned int         m_samplesPerBlockTwice; // +0xa4
@@ -62,32 +76,103 @@ public:
 
 typedef char StreamingMusicSizeCheck[(sizeof(cStreamingMusic) == 0xb0) ? 1 : -1];
 
-// The three pools below. Only their sizes and destructors are known so far; the first class is PS2-attested, the
-// names of the other two are [inferred].
-// The ctor (PS2 __ct__15cPS2SoundEffectFv, Sound Engine.cpp) constructs two String24 members; on PC they sit at
-// +0x4c/+0x64 (0x004b0340 `lea ecx,[esi+0x4c]` / `[esi+0x64]` -> String24::String24 0x004a2170), and the PC
-// body then calls the defaulting method 0x004b03b0, which re-assigns both from a String24 temporary.
+struct sInitSoundEffect;
+
+// The three pools below. The first class and its virtuals are PS2-attested; the names of the other two, of every
+// non-virtual method and of the data members are [inferred].
+
+// One loaded sound file, shared by the effects that play it.
+struct cSoundSample {
+    cSoundSample();                  // 0x004b0a20
+    ~cSoundSample();                 // 0x004b0a80
+    void Reset();                    // 0x004b0a40
+    void Release();                  // 0x004b0a90
+    void FreeData();                 // 0x004b0bd0
+
+    int                 m_refCount;  // +0x00
+    sFileName           m_fileName;  // +0x04
+    int                 m_inUse;     // +0x84
+    unsigned int        m_dataSize;  // +0x88
+    char               *m_data;      // +0x8c
+    IDirectSoundBuffer *m_buffer;    // +0x90
+    int                 m_unk94;     // +0x94
+};
+
 struct cPS2SoundEffect : cSoundEffect {
     cPS2SoundEffect();               // 0x004b0340
     virtual ~cPS2SoundEffect();      // 0x004b04c0
-    void Reset();                    // 0x004b03b0 [inferred name] defaults every field (PC-only body)
-    char     _unmodelled04[0x4c - 0x04];
-    String24 m_name4c;               // +0x4c [inferred name; the PS2 ctor's first String24]
-    String24 m_name64;               // +0x64 [inferred name; the PS2 ctor's second String24]
-    char     _unmodelled7c[0xd8 - 0x7c];
-};
-typedef char cPS2SoundEffect_size[(sizeof(cPS2SoundEffect) == 0xd8) ? 1 : -1];
+    virtual void SetPriority(unsigned int priority);        // 0x004b05d0
+    virtual void SetFlags(unsigned int flags);              // 0x004b05f0
+    virtual void SetOffTimes(float a, float b);             // 0x004b0610
+    virtual void SetOnTimes(float a, float b);              // 0x004b0630
+    virtual void SetFadeTimes(float a, float b);            // 0x004b0650
+    virtual void SetVol(float left, float right);           // 0x004b0670
+    virtual void SetPitch(float pitch);                     // 0x004b0700
+    virtual void SetPosition(float x, float y, float z);    // 0x004b0560
+    virtual void SetVelocity(float x, float y, float z);    // 0x004b0580
+    virtual void SetDirection(float x, float y, float z);   // 0x004b05a0
+    virtual void SetObjectDistances(float a, float b);      // 0x004b05c0
+    virtual int  GetSoundIndex();                           // 0x004b0550
+    virtual void StartSound();                              // 0x004b0750
+    virtual void StopSound();                               // 0x004b0780
+    virtual void AllowReverb(int allow);                    // 0x004b0790
+    void Reset();                    // 0x004b03b0
+    void Release();                  // 0x004b04e0
+    void ReleaseBuffer();            // 0x004b0500
 
-struct cSoundSample {
-    ~cSoundSample();                 // 0x004b0a80
-    char _unmodelled00[0x98];
+    Vector              m_velocity;  // +0x04
+    Vector              m_position;  // +0x10
+    Vector              m_direction; // +0x1c
+    int                 m_index;     // +0x28
+    int                 m_inUse;     // +0x2c
+    int                 m_started;   // +0x30
+    int                 m_stopped;   // +0x34
+    int                 m_paused;    // +0x38
+    int                 m_unk3c;     // +0x3c  set by StartSound
+    int                 m_unk40;     // +0x40
+    void               *m_owner;     // +0x44
+    int                 m_unk48;     // +0x48
+    String24            m_unk4c;     // +0x4c
+    String24            m_name;      // +0x64
+    float               m_pitch;     // +0x7c  0..4
+    float               m_volLeft;   // +0x80
+    float               m_volRight;  // +0x84
+    float               m_maxDistance;   // +0x88  150 at first
+    float               m_minDistance;   // +0x8c  30 at first
+    float               m_offTimeA;  // +0x90
+    float               m_offTimeB;  // +0x94
+    float               m_onTimeA;   // +0x98
+    float               m_onTimeB;   // +0x9c
+    float               m_fadeTimeA; // +0xa0
+    float               m_fadeTimeB; // +0xa4
+    int                 m_unka8;     // +0xa8
+    int                 m_unkac;     // +0xac
+    int                 m_unkb0;     // +0xb0
+    float               m_unkb4;     // +0xb4
+    unsigned int        m_flags;     // +0xb8  low four bits = priority
+    cSoundSample       *m_sample;    // +0xbc
+    IDirectSoundBuffer *m_buffer;    // +0xc0
+    IDirectSound3DBuffer *m_buffer3D;    // +0xc4
+    IUnknown           *m_unkc8;     // +0xc8  a second interface of the buffer
+    int                 m_frequency; // +0xcc
+    cPS2SoundEffect    *m_nextActive;    // +0xd0
+    int                 m_unkd4;     // +0xd4
 };
 
 struct cSoundListener {
+    cSoundListener();                // 0x004b0fa0
     ~cSoundListener();               // 0x004b1000
-    char  _unmodelled00[0x24];
-    void *m_object;                  // +0x24  the game object that hears
-    char  _unmodelled28[0x34 - 0x28];
+    void Reset();                    // 0x004b0fc0
+    void Release();                  // 0x004b1010
+
+    int      m_inUse;                // +0x00
+    int      m_paused;               // +0x04
+    int      m_index;                // +0x08
+    String24 m_name;                 // +0x0c
+    void    *m_object;               // +0x24  the game object that hears
+    float    m_volLeft;              // +0x28
+    float    m_volRight;             // +0x2c
+    int      m_reverb;               // +0x30
 };
 
 // The DirectSound side, PC-only: an abstract class (vtable 0x00536f8c, every slot but the first pure) with one class
@@ -108,14 +193,21 @@ struct cSoundOutput {
     virtual int  SetFrequency(IDirectSoundBuffer *buffer, int frequency) = 0;    // slot 12
     virtual int  Rewind(IDirectSoundBuffer *buffer) = 0;                         // slot 13
     virtual void UpdateEffect(cPS2SoundEffect *effect) = 0;                      // slot 14
+
+    IDirectSound8      *m_device;          // +0x04
+    IDirectSoundBuffer *m_primaryBuffer;   // +0x08
+    int                 m_status;          // +0x0c  set once the output works
 };
 extern cSoundOutput *gpSoundOutput;   // 0x00653124
 
 // Where a sound's owner is, how fast it moves and which way it faces. Free functions, names [inferred].
-struct Vector;
+int  SoundOwnerHasBody(void *owner);                                             // 0x004f11c0
 void GetSoundOwnerPosition(void *owner, Vector *position);                       // 0x004f11e0
 void GetSoundOwnerVelocity(void *owner, Vector *velocity);                       // 0x004f1240
 void GetSoundOwnerAxes(void *owner, Vector *right, Vector *up, Vector *front);   // 0x004f1270
+float GetSoundFrameTime();                                                       // 0x004f12e0
+// Finds the format and the samples of a .wav image. The DirectX SDK's dsutil.c has the same helper. [inferred]
+int  DSParseWaveResource(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, void *unused);   // 0x00502fc0
 void ReportDirectSoundError(HRESULT result, const char *text);                   // 0x005032f0
 
 // 3D sound with a listener, vtable 0x00536f50.
@@ -136,15 +228,13 @@ struct cSoundOutput3D : cSoundOutput {
     virtual int  SetFrequency(IDirectSoundBuffer *buffer, int frequency);        // 0x004efe80
     virtual int  Rewind(IDirectSoundBuffer *buffer);                             // 0x004f0fb0
     virtual void UpdateEffect(cPS2SoundEffect *effect);                          // 0x004efee0
+    void Create3DBuffer(cPS2SoundEffect *effect);                                // 0x004f02f0
 
-    IDirectSound8                 *m_device;          // +0x04
-    IDirectSoundBuffer            *m_primaryBuffer;   // +0x08
-    int                            m_status;          // +0x0c
     int                            m_unk10;           // +0x10
     struct IDirectSound3DListener *m_listener;        // +0x14
-    int                            m_unk18;           // +0x18
-    int                            m_unk1c;           // +0x1c
-    int                            m_unk20;           // +0x20
+    IUnknown                      *m_unk18;           // +0x18
+    IUnknown                      *m_unk1c;           // +0x1c
+    IUnknown                      *m_unk20;           // +0x20
 };
 
 // Plain stereo, vtable 0x00536fcc.
@@ -165,16 +255,65 @@ struct cSoundOutputStereo : cSoundOutput {
     virtual int  SetFrequency(IDirectSoundBuffer *buffer, int frequency);        // 0x004f0f50
     virtual int  Rewind(IDirectSoundBuffer *buffer);                             // 0x004f0fb0
     virtual void UpdateEffect(cPS2SoundEffect *effect);                          // 0x004f0730
+};
 
-    IDirectSound8      *m_device;          // +0x04
-    IDirectSoundBuffer *m_primaryBuffer;   // +0x08
-    int                 m_status;          // +0x0c
+// The simplest output, used when stereo fails; vtable 0x0053700c.
+struct cSoundOutputBasic : cSoundOutput {
+    cSoundOutputBasic(HWND window);                                              // 0x004f0aa0
+    virtual ~cSoundOutputBasic();                                                // 0x004f0af0, deleting 0x004f0ad0
+    virtual void Initialise(HWND window);                                        // 0x004f0b10
+    virtual void Release();                                                      // 0x004f0690 (folded)
+    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags);   // 0x004f0c50 (folded)
+    virtual void ReleaseBuffer(IDirectSoundBuffer **buffer);                     // 0x004f0e30
+    virtual IDirectSoundBuffer *DuplicateBuffer(IDirectSoundBuffer *buffer);     // 0x004f0e60
+    virtual void ReleaseEffect(cPS2SoundEffect *effect);                         // 0x004f0ea0
+    virtual void UpdateListener();                                               // 0x004038d0 (folded, empty)
+    virtual unsigned int GetSampleRate(const void *wave, unsigned int unused);   // 0x004efdd0 (folded)
+    virtual int  Play(IDirectSoundBuffer *buffer, unsigned int loop);            // 0x004f0ed0
+    virtual int  Stop(IDirectSoundBuffer *buffer);                               // 0x004efe40 (folded)
+    virtual int  IsPlaying(IDirectSoundBuffer *buffer);                          // 0x004f0f20
+    virtual int  SetFrequency(IDirectSoundBuffer *buffer, int frequency);        // 0x004f0f50
+    virtual int  Rewind(IDirectSoundBuffer *buffer);                             // 0x004f0fb0
+    virtual void UpdateEffect(cPS2SoundEffect *effect);                          // 0x004f0fd0
 };
 
 // The concrete class the PAL MAP calls cPS2SoundInterface; 0x2a624 bytes on the PC. Only the music
 // members are modelled so far.
 struct cPS2SoundInterface : cSoundInterface {
+    cPS2SoundInterface(int reverbType);        // 0x004af380
     virtual ~cPS2SoundInterface();             // 0x004af430, deleting destructor 0x004af410
+    virtual void GetQuality(SoundQuality &q);                                // 0x004af6c0
+    virtual void SetQuality(SoundQuality q);                                 // 0x004af6d0
+    virtual void UpdateSoundSystem(int frames);                              // 0x004af810
+    virtual void MasterSetVolume(float left, float right);                   // 0x004af710
+    virtual void MasterGetVolume(float &left, float &right);                 // 0x004af790
+    virtual void MasterSetReverb(float a, float b);                          // 0x004af7b0
+    virtual void MasterPauseSounds(int pause);                               // 0x004af7e0
+    virtual void SfxRemoveSound(cSoundEffect *sound);                        // 0x004b01e0
+    virtual void SfxRemoveAllFromObj(void *obj);                             // 0x004b01f0
+    virtual cSoundEffect *SfxGetSound(void *owner, String24 *name);          // 0x004b0220
+    virtual int  GetSoundStatus(int which);                                  // 0x004b0290
+    virtual void ListenerAdd(const String24 *name, void *listener);          // 0x004b0c20
+    virtual void ListenerRemove(void *listener);                             // 0x004b0c60
+    virtual void ListenerPause(void *listener, int pause);                   // 0x004b0ca0
+    virtual void ListenerReverb(void *listener, int reverb);                 // 0x004b0cc0
+    virtual void ListenerVol(void *listener, float left, float right);       // 0x004b0ce0
+
+    void Initialise();                         // 0x004af4e0 [inferred]
+    void UpdateEffects();                      // 0x004af980 [inferred]
+    void StopFinishedEffects();                // 0x004af860 [inferred]
+    void UpdateActiveEffects();                // 0x004af8d0 [inferred]
+    int  UpdateMediaStream();                  // 0x004ee900 [inferred]
+    void ResetEffects();                       // 0x004b02d0 [inferred]
+    cPS2SoundEffect *GetFreeEffect();          // 0x004b0320 [inferred]
+    void ResetSamples();                       // 0x004b07c0 [inferred]
+    cSoundSample *FindSample(const char *name);   // 0x004b0800 [inferred]
+    cSoundSample *GetFreeSample();             // 0x004b0870 [inferred]
+    void ResetListeners();                     // 0x004b0d80 [inferred]
+    cSoundListener *GetFreeListener();         // 0x004b0da0 [inferred]
+    cSoundListener *FindListener(void *object);   // 0x004b0dc0 [inferred]
+    void GetNearestListenerPosition(const Vector *position, Vector *result);      // 0x004b0df0 [inferred]
+    void GetNearestListener(const Vector *position, cSoundListener **result);     // 0x004b0ed0 [inferred]
     void ReleaseEffects();                     // 0x004b0300 [inferred]
     void ReleaseSamples();                     // 0x004b07e0 [inferred]
     void StopMusic();                          // 0x004eec30 [inferred]
@@ -182,19 +321,35 @@ struct cPS2SoundInterface : cSoundInterface {
     void StopStreamingMusic();                 // 0x004ef520 [inferred]
     void ReleaseStreamingMusic();              // 0x004ef5c0 [inferred]
 
-    char             _unmodelled04[0x3c - 0x04];
+    char             _unmodelled04[0x08 - 0x04];
+    int              m_suspended;              // +0x00008 [inferred]
+    SoundQuality     m_quality;                // +0x0000c
+    int              m_noOutput;               // +0x00010 [inferred] no sound output could be made
+    float            m_frameTime;              // +0x00014 [inferred]
+    int              m_unk18;                  // +0x00018
+    int              m_unk1c;                  // +0x0001c
+    cPS2SoundEffect *m_firstActive;            // +0x00020 [inferred]
+    float            m_masterVolLeft;          // +0x00024
+    float            m_masterVolRight;         // +0x00028
+    float            m_reverbRoom;             // +0x0002c [inferred] -2000..2000
+    float            m_reverbDecay;            // +0x00030 [inferred]
+    int              m_reverbChanged;          // +0x00034 [inferred]
+    int              m_paused;                 // +0x00038
     cPS2SoundEffect  m_effects[0x200];         // +0x0003c
     cSoundSample     m_samples[0x100];         // +0x1b03c
-    char             _unmodelled2483c[0x24868 - 0x2483c];
+    char             _unmodelled2483c[0x24860 - 0x2483c];
+    int              m_unk24860;               // +0x24860
+    int              m_unk24864;               // +0x24864
     int              m_musicStarted;           // +0x24868
     int              m_useStreamingMusic;      // +0x2486c
     int              m_musicCreated;           // +0x24870
     char             _unmodelled24874[0x249f4 - 0x24874];
     cStreamingMusic *m_music;                  // +0x249f4
-    char             _unmodelled249f8[0x249fc - 0x249f8];
+    float            m_musicVolume;            // +0x249f8 [inferred]
     cSoundListener   m_listeners[8];           // +0x249fc
     int              m_numListeners;           // +0x24b9c
-    char             _unmodelled24ba0[0x2a624 - 0x24ba0];
+    int              m_mediaStreamOpen;        // +0x24ba0 [inferred]
+    char             _unmodelled24ba4[0x2a624 - 0x24ba4];
 };
 
 typedef char SoundInterfaceSizeCheck[(sizeof(cPS2SoundInterface) == 0x2a624) ? 1 : -1];

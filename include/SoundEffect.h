@@ -9,7 +9,7 @@
 // The concrete PAL cPS2SoundEffect table at 0x0039d430 names the virtuals used
 // by StartCollSFX: SetVol +0x20, SetPosition +0x28 and StartSound +0x3c.
 // PAL's two table header words account for the difference from the PC offsets.
-// DECLARED-ONLY, no ctor: no vtable is emitted by any TU that includes this.
+// Every slot but the destructor is pure: the PC vtable 0x00535b8c holds _purecall in slots 1..15.
 
 #ifndef LR2_SOUNDEFFECT_H
 #define LR2_SOUNDEFFECT_H
@@ -21,19 +21,20 @@
 // The PC offsets used by every caller agree index-for-index (slot names applied 07.12.2026, user-approved).
 struct cSoundEffect {
     virtual ~cSoundEffect() {}
-    virtual void SetPriority(unsigned int priority);
-    virtual void SetFlags(unsigned int flags);  // slot  2 (+0x08)  0x5C0/0x580/0x1C0/0x180 at init
-    virtual void SetOffTimes(float a, float b); virtual void SetOnTimes(float a, float b);
-    virtual void SetFadeTimes(float a, float b);
-    virtual void SetVol(float left, float right);  // slot 6 (+0x18)
-    virtual void SetPitch(float pitch);       // slot  7 (+0x1c)  0 or 1.0f at init
-    virtual void SetPosition(float x, float y, float z);  // slot 8 (+0x20)
-    virtual void SetVelocity(float x, float y, float z);  // slot 9 (+0x24)
-    virtual void SetDirection(float x, float y, float z); // slot 10 (+0x28)
-    virtual void SetObjectDistances(float a, float b);    // slot 11 (+0x2c)
-    virtual int  GetSoundIndex();                         // slot 12 (+0x30)
-    virtual void StartSound();               // slot 13 (+0x34)
-    virtual void StopSound();                // slot 14 (+0x38)
+    virtual void SetPriority(unsigned int priority) = 0;
+    virtual void SetFlags(unsigned int flags) = 0;  // slot  2 (+0x08)  0x5C0/0x580/0x1C0/0x180 at init
+    virtual void SetOffTimes(float a, float b) = 0; virtual void SetOnTimes(float a, float b) = 0;
+    virtual void SetFadeTimes(float a, float b) = 0;
+    virtual void SetVol(float left, float right) = 0;  // slot 6 (+0x18)
+    virtual void SetPitch(float pitch) = 0;       // slot  7 (+0x1c)  0 or 1.0f at init
+    virtual void SetPosition(float x, float y, float z) = 0;  // slot 8 (+0x20)
+    virtual void SetVelocity(float x, float y, float z) = 0;  // slot 9 (+0x24)
+    virtual void SetDirection(float x, float y, float z) = 0; // slot 10 (+0x28)
+    virtual void SetObjectDistances(float a, float b) = 0;    // slot 11 (+0x2c)
+    virtual int  GetSoundIndex() = 0;                         // slot 12 (+0x30)
+    virtual void StartSound() = 0;               // slot 13 (+0x34)
+    virtual void StopSound() = 0;                // slot 14 (+0x38)
+    virtual void AllowReverb(int allow) = 0;     // slot 15 (+0x3c)
 };
 
 #endif // LR2_SOUNDEFFECT_H

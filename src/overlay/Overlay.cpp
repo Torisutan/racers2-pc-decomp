@@ -74,7 +74,7 @@ void cOverlay::CopyProps(const sOverlayProps &props)
 void cOverlay::Free()
 {
     state = 0;
-    gOverlayManager.UpdateOverlayLists(this, layer, -1);
+    gOverlayManager.UpdateOverlayLists(this, props.layer, -1);
 }
 
 // cOverlay::SetPosition(const sPoint&) — OG FUN_004b2e40. Move to p, preserving size; flag@+0x4c bit0
@@ -84,31 +84,31 @@ void cOverlay::Free()
 // extern g_half52f408 VC6 swaps the fld/fmul operands.
 void cOverlay::SetPosition(const sPoint &p)
 {
-    sPoint size = farCorner;
-    size.x -= pos.x;
-    size.y -= pos.y;
-    pos = p;
-    farCorner = p;
-    if ((unsigned char)flags4c & 1) {
+    sPoint size = props.corner[1];
+    size.x -= props.corner[0].x;
+    size.y -= props.corner[0].y;
+    props.corner[0] = p;
+    props.corner[1] = p;
+    if ((unsigned char)props.flags & 1) {
         sPoint half = size;
         half.x *= 0.5f;
         half.y *= 0.5f;
-        pos.x -= half.x;
-        pos.y -= half.y;
-        farCorner.x += half.x;
-        farCorner.y += half.y;
+        props.corner[0].x -= half.x;
+        props.corner[0].y -= half.y;
+        props.corner[1].x += half.x;
+        props.corner[1].y += half.y;
         return;
     }
-    farCorner.x += size.x;
-    farCorner.y += size.y;
+    props.corner[1].x += size.x;
+    props.corner[1].y += size.y;
 }
 
 void cOverlay::MovePosition(const sPoint &d)                              // FUN_004b2f00
 {
-    pos.x       = pos.x + d.x;
-    pos.y       = d.y + pos.y;
-    farCorner.x = farCorner.x + d.x;
-    farCorner.y = d.y + farCorner.y;
+    props.corner[0].x       = props.corner[0].x + d.x;
+    props.corner[0].y       = d.y + props.corner[0].y;
+    props.corner[1].x = props.corner[1].x + d.x;
+    props.corner[1].y = d.y + props.corner[1].y;
 }
 // cOverlay::SetSize(const sPoint&) — OG FUN_004b2f30. Resize each axis whose requested extent is >= 0:
 // top-left anchored (flag@+0x4c bit0 clear) just moves the far edge; centred (bit0 set) grows both edges
@@ -117,54 +117,54 @@ void cOverlay::SetSize(const sPoint &s)
 {
     if (s.x >= 0.0f) {
         float d;
-        if ((unsigned char)flags4c & 1) {
-            d = (s.x - (farCorner.x - pos.x)) * g_half52f408;
-            pos.x = pos.x - d;
-            d = d + farCorner.x;
+        if ((unsigned char)props.flags & 1) {
+            d = (s.x - (props.corner[1].x - props.corner[0].x)) * g_half52f408;
+            props.corner[0].x = props.corner[0].x - d;
+            d = d + props.corner[1].x;
         } else {
-            d = pos.x + s.x;
+            d = props.corner[0].x + s.x;
         }
-        farCorner.x = d;
+        props.corner[1].x = d;
     }
     if (s.y >= 0.0f) {
         float d;
-        if ((unsigned char)flags4c & 1) {
-            d = (s.y - (farCorner.y - pos.y)) * g_half52f408;
-            pos.y = pos.y - d;
-            d = d + farCorner.y;
+        if ((unsigned char)props.flags & 1) {
+            d = (s.y - (props.corner[1].y - props.corner[0].y)) * g_half52f408;
+            props.corner[0].y = props.corner[0].y - d;
+            d = d + props.corner[1].y;
         } else {
-            d = pos.y + s.y;
+            d = props.corner[0].y + s.y;
         }
-        farCorner.y = d;
+        props.corner[1].y = d;
     }
 }
 
 // Byte-identical on sp5 since the cOverlay members replaced the raw-offset macros (re-measured 2026-12-06).
 void cOverlay::GetSize(sPoint &out) const                                 // FUN_004b2fb0
 {
-    out.x = farCorner.x - pos.x;
-    out.y = farCorner.y - pos.y;
+    out.x = props.corner[1].x - props.corner[0].x;
+    out.y = props.corner[1].y - props.corner[0].y;
 }
 void cOverlay::GetOverlayBounds(sPoint &mn, sPoint &mx) const             // FUN_004b2fd0
 {
-    mn = pos;
-    mx = farCorner;
+    mn = props.corner[0];
+    mx = props.corner[1];
 }
 void cOverlay::SetTexture(const cTextureUV &a, const cTextureUV &b, int page) // FUN_004b3000
 {
-    if (page != -1) texPage = page;
-    uvMin = a;
-    uvMax = b;
+    if (page != -1) props.texture.m_handle = page;
+    props.texture.m_uv[0] = a;
+    props.texture.m_uv[1] = b;
 }
-void cOverlay::SetTexturePage(int page)  { texPage = page; }               // FUN_004b3030
-void cOverlay::SetColour(const cBGRA &c) { colour = c; }                   // FUN_004b3040
-void cOverlay::SetAlpha(unsigned char a) { colour.a = a; }                 // FUN_004b3050
-void cOverlay::SetAngle(float angle)     { this->angle = angle; }          // FUN_004b3060
-void cOverlay::SetLayer(int layer)       { gOverlayManager.UpdateOverlayLists(this, this->layer, layer); this->layer = layer; } // FUN_004b3070
+void cOverlay::SetTexturePage(int page)  { props.texture.m_handle = page; }               // FUN_004b3030
+void cOverlay::SetColour(const cBGRA &c) { props.colour = c; }                   // FUN_004b3040
+void cOverlay::SetAlpha(unsigned char a) { props.colour.a = a; }                 // FUN_004b3050
+void cOverlay::SetAngle(float angle)     { props.angle = angle; }          // FUN_004b3060
+void cOverlay::SetLayer(int layer)       { gOverlayManager.UpdateOverlayLists(this, props.layer, layer); props.layer = layer; } // FUN_004b3070
 void cOverlay::SetClipWindow(const sPoint &mn, const sPoint &mx)           // FUN_004b3090
 {
-    clipMin = mn;
-    clipMax = mx;
+    props.clip[0] = mn;
+    props.clip[1] = mx;
 }
 
 // ---- cOverlayManager small accessors (PS2-confirmed by exact mangled symbols; same field offsets on both
@@ -217,29 +217,29 @@ void cOverlayManager::RenderOverlay(int onTop)
             if (node == 0)
                 break;
             cOverlay *ov = node->item;
-            if (ov->cameraType == 3) {
+            if (ov->props.cameraType == 3) {
                 if (!gCurrentCamera->m_affectsWorld)
                     goto nextOverlay;
-            } else if (ov->cameraType != camType) {
+            } else if (ov->props.cameraType != camType) {
                 goto nextOverlay;
             }
             if (!(ov->state & 2))
                 goto nextOverlay;
-            if (ov->farCorner.x < ov->clipMin.x || ov->farCorner.y < ov->clipMin.y ||
-                ov->pos.x > ov->clipMax.x || ov->pos.y > ov->clipMax.y)
+            if (ov->props.corner[1].x < ov->props.clip[0].x || ov->props.corner[1].y < ov->props.clip[0].y ||
+                ov->props.corner[0].x > ov->props.clip[1].x || ov->props.corner[0].y > ov->props.clip[1].y)
                 goto nextOverlay;
-            blends.m_blends[0].m_state.m_texture = (unsigned short)ov->texPage;
-            if (ov->flags4c != 2) {
+            blends.m_blends[0].m_state.m_texture = (unsigned short)ov->props.texture.m_handle;
+            if (ov->props.flags != 2) {
                 gpRenderer->RenderOverlay(ov->props, blends);
             } else {
                 sOverlayProps props = ov->props;
-                float endX = props.far_corner.x - props.tileSize.x * 0.5f;
-                float endY = props.far_corner.y - props.tileSize.y * 0.5f;
-                for (float x = ov->pos.x; x < endX; x += props.tileSize.x) {
-                    for (float y = ov->pos.y; y < endY; y += props.tileSize.y) {
-                        props.pos.x = x;
-                        props.pos.y = y;
-                        props.far_corner = sPoint(x + props.tileSize.x, y + props.tileSize.y);
+                float endX = props.corner[1].x - props.tileSize.x * 0.5f;
+                float endY = props.corner[1].y - props.tileSize.y * 0.5f;
+                for (float x = ov->props.corner[0].x; x < endX; x += props.tileSize.x) {
+                    for (float y = ov->props.corner[0].y; y < endY; y += props.tileSize.y) {
+                        props.corner[0].x = x;
+                        props.corner[0].y = y;
+                        props.corner[1] = sPoint(x + props.tileSize.x, y + props.tileSize.y);
                         gpRenderer->RenderOverlay(props, blends);
                     }
                 }
@@ -791,7 +791,6 @@ void cOverlayManager::UpdateTextStringLists(const cTextString *ts, int oldLayer,
 // deliberate -- minting a third spelling would be a fourth invented name for one 0x0040b840 call.
 // PROMOTION of this view into include/Overlay.h is the real fix and is NOT done here (spine change ->
 // dependent re-verification), TODO.
-struct cOverlayTexRef { void Init(); };    // 0x0040b840 (row: "ICF fold hub -- nullary ctor zeroing one dword")
 
 
 // cTextString::Render(cTextureBlends&)  (OG 0x004b3fd0, 0x3f1 bytes; PS2 0x22F210 (0x654); vtable slot +2)
@@ -839,16 +838,15 @@ void cTextString::Render(cTextureBlends &blends)
     unsigned char wobbleB;                     // [ebp-0x29] the low-byte copy (write-only in the OG)
 
     // props+0x28 = -1 BEFORE the sub-object ctor at props+0x2c -- order is measurable, do not swap.
-    *(int *)&props.rest[2] = -1;
-    ((cOverlayTexRef *)&props.rest[3])->Init();               // 0x0040b840 on props+0x2c
+    props.colour = 0xffffffff;
 
     xcur = 1.0f;  ycur = 1.0f;                 // both start at 1.0f and are then re-anchored below
     scaleA = 1.0f; scaleB = 1.0f;
-    props.p00.x = 0.0f; props.p00.y = 0.0f;
-    props.p08.x = 0.0f; props.p08.y = 0.0f;
-    props.p10.x = 0.0f; props.p10.y = 0.0f;
-    props.p18.x = 1.0f; props.p18.y = 1.0f;    // the pair MSVC leaves at 1.0 until the per-char refresh
-    props.rest[8] = 0.0f; props.rest[10] = 0.0f; props.rest[11] = 0.0f;   // +0x40/+0x48/+0x4c
+    props.corner[0].x = 0.0f; props.corner[0].y = 0.0f;
+    props.corner[1].x = 0.0f; props.corner[1].y = 0.0f;
+    props.clip[0].x = 0.0f; props.clip[0].y = 0.0f;
+    props.clip[1].x = 1.0f; props.clip[1].y = 1.0f;    // the pair MSVC leaves at 1.0 until the per-char refresh
+    props.angle = 0.0f; props.flags = 0.0f; props.cameraType = 0.0f;   // +0x40/+0x48/+0x4c
     props.layer = 0;
 
     font     = this->font;
@@ -890,8 +888,8 @@ void cTextString::Render(cTextureBlends &blends)
     if (specialCount != 0) curSpecial = specialIdx[0];
 
     // Clip rect staged ONCE, straight into props+0x10..+0x1c.
-    props.p10.x = clipMin.x; props.p10.y = clipMin.y;
-    props.p18.x = clipMax.x; props.p18.y = clipMax.y;
+    props.clip[0].x = clipMin.x; props.clip[0].y = clipMin.y;
+    props.clip[1].x = clipMax.x; props.clip[1].y = clipMax.y;
 
     // Style bit 6: a sine wobble, quantised to an int and then TRUNCATED TO A BYTE through two slots.
     // [inferred] phase at +0x248. sin(PI * phase * 3.0) * 95.0 + 160.0.
@@ -904,7 +902,7 @@ void cTextString::Render(cTextureBlends &blends)
         wobble = (int)wobbleF;                 // fistp dword ptr [ebp-28h]
         wobbleB = (unsigned char)wobble;       // the low-byte copy, never read back
     }
-    *(int *)&props.rest[9] = 7;                 // props+0x44 = 7 -- stored as an INTEGER (mov dword,7);
+    props.i44 = 7;                 // props+0x44 = 7 -- stored as an INTEGER (mov dword,7);
                                                // the "layer field 7" that src/menu_box/MenuBox.cpp documents
 
     for (;; p++, idx++) {
@@ -915,9 +913,9 @@ void cTextString::Render(cTextureBlends &blends)
         if (code == 0x0D) { xcur = position.x; continue; } // carriage return resets X
         if (code == 0x20) { xcur += spaceW; continue; }   // space advances X
 
-        *(int *)&props.rest[2] = colour;        // props+0x28 = colour -- a RAW DWORD move, not a conversion
-        props.p00.x   = xcur;                  // props+0x00 = x
-        props.p00.y   = ycur;                  // props+0x04 = y
+        props.colour = colour;        // props+0x28 = colour -- a RAW DWORD move, not a conversion
+        props.corner[0].x   = xcur;                  // props+0x00 = x
+        props.corner[0].y   = ycur;                  // props+0x04 = y
 
         // Style bit 5: a second trig path that jitters Y by a QUARTER-CELL INDEX -- note the addend is an
         // INTEGER (the OG emits `fiadd dword ptr [ebp-28h]` against an `index*4`), which is why `wob` is int.
@@ -926,7 +924,7 @@ void cTextString::Render(cTextureBlends &blends)
             float a = animTime * charPeriod + (float)wobble;
             a = (float)sin(a) * g_pt01_52f3bc;
             if (scaling) a *= scaleA;
-            props.p00.y = a + ycur;
+            props.corner[0].y = a + ycur;
         }
 
         // Special character? `idx` is compared against the pending index, then the cursor advances.
@@ -951,32 +949,32 @@ void cTextString::Render(cTextureBlends &blends)
             // Store order read straight off 0x004b42a0..0x004b42cb: dy is written UNSCALED first, then
             // re-read and multiplied by scaleA, while dx (multiplied by scaleB) is held on the FP stack
             // across both -- the OG even discards a value with a second fstp st(0).
-            float dx = props.p08.x - props.p00.x;
-            props.p08.y = props.p08.y - props.p00.y;
+            float dx = props.corner[1].x - props.corner[0].x;
+            props.corner[1].y = props.corner[1].y - props.corner[0].y;
             dx = dx * scaleB;
-            props.p08.y = props.p08.y * scaleA;
-            props.p08.x = props.p00.x + dx;
-            props.p08.y = props.p08.y + props.p00.y;
+            props.corner[1].y = props.corner[1].y * scaleA;
+            props.corner[1].x = props.corner[0].x + dx;
+            props.corner[1].y = props.corner[1].y + props.corner[0].y;
         }
 
         // Style bit 2 plus a digit code: advance the line and halve the run-on.
         if (((unsigned char)styleFlags & 4) && ch >= 0x30 && ch <= 0x39) {
             xcur += digitW;
             float d = (digitW - advance) * g_half52f408;
-            props.p00.x = props.p00.x + props.p00.x;
-            props.p08.x = props.p08.x + d;
+            props.corner[0].x = props.corner[0].x + props.corner[0].x;
+            props.corner[1].x = props.corner[1].x + d;
         } else {
             xcur = advance + xcur;
         }
 
         // Four-way clip cull: any miss skips the draw for this character.
-        if (props.p08.x < props.p10.x) continue;
-        if (props.p08.y < props.p10.y) continue;
-        if (props.p00.x > props.p18.x) continue;
-        if (props.p00.y > props.p18.y) continue;
+        if (props.corner[1].x < props.clip[0].x) continue;
+        if (props.corner[1].y < props.clip[0].y) continue;
+        if (props.corner[0].x > props.clip[1].x) continue;
+        if (props.corner[0].y > props.clip[1].y) continue;
 
         // THE DRAW. The glyph code the callee filled into props+0x2c goes into the CALLER's blend block.
-        *(unsigned short *)((char *)&blends + 0x0C) = *(unsigned short *)&props.rest[3];
+        *(unsigned short *)((char *)&blends + 0x0C) = *(unsigned short *)&props.texture.m_handle;
         gpRenderer->RenderOverlay(props, blends);   // slot 61 (+0xF4)
     }
 }

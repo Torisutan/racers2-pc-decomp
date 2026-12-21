@@ -486,21 +486,20 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     m_texts[4]->SetScale(0.685f);
 
     sOverlayProps op;
-    op.f[0] = 0.0f;
-    op.f[1] = 0.0f;
-    op.f[2] = 0.25f;
-    op.f[3] = cScrollingMenu::ASPECT_RATIO * 0.25f;
-    op.f[4] = 0.0f;
-    op.f[5] = 0.0f;
-    op.f[6] = 1.0f;
-    op.f[7] = 1.0f;
-    *(int *)&op.f[10] = -1;
-    *(int *)&op.f[11] = -1;
-    ArrayConstruct((char *)&op + 0x30, 8, 2, TrivialElementCtor);
-    op.f[16] = 0.0f;
-    op.f[17] = 0.0f;
-    op.f[18] = 0.0f;
-    op.f[19] = 0.0f;
+    op.corner[0].x = 0.0f;
+    op.corner[0].y = 0.0f;
+    op.corner[1].x = 0.25f;
+    op.corner[1].y = cScrollingMenu::ASPECT_RATIO * 0.25f;
+    op.clip[0].x = 0.0f;
+    op.clip[0].y = 0.0f;
+    op.clip[1].x = 1.0f;
+    op.clip[1].y = 1.0f;
+    op.colour = 0xffffffff;
+    op.texture.m_handle = -1;
+    op.angle = 0.0f;
+    op.i44 = 0.0f;
+    op.flags = 0.0f;
+    op.cameraType = 0.0f;
     op.layer = 0;
 
     m_partOverlays[0] = gOverlayManager.GetOverlay(op);

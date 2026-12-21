@@ -64,10 +64,19 @@ struct sOverlayUV {
 };
 
 // One texture record (stride 0x14): the renderer texture handle plus the quad's two UV corners {u0,v0,u1,v1}.
-// SetNewSpecialCharIconTexture names cTextureRect in LR2.MAP. The overlay holds one at +0x30.
+// SetNewSpecialCharIconTexture names cTextureRect in LR2.MAP. The default constructor is the out-of-line copy at
+// PC 0x0040b840 (handle = 0); where it is expanded in place VC6 calls the array helper for the two corners.
 struct cTextureRect {
     int        m_handle;                          // +0x00  cRenderer texture handle
-    sOverlayUV m_uv[2];                           // +0x04
+    cTextureUV m_uv[2];                           // +0x04
+
+    cTextureRect() : m_handle(0) {}               // 0x0040b840
+    // [inferred] Takes the corners by reference: callers build both as temporaries before the record.
+    cTextureRect(int handle, const cTextureUV &uv0, const cTextureUV &uv1) : m_handle(handle)
+    {
+        m_uv[0] = uv0;
+        m_uv[1] = uv1;
+    }
 };
 
 typedef cTextureRect sOverlayTexture;
@@ -168,103 +177,42 @@ struct cTextString {
     // (declared virtual at the top of the class, slot 1; body in src/overlay/Overlay.cpp)
 };
 
-// sOverlayProps — overlay creation properties. PROMOTED here 2026-08-01 from a .cpp-adjacent definition in
-// SpecialChars.h that declared it `float f[16]` (0x40) -- too SMALL. Two independent pieces of evidence put
-// the size at 0x54: cOverlayManager::GetOverlay reads the layer at +0x50 (which is why it had to reach it
-// through a byte-offset cast, `*(int *)((char *)&props + 0x50)` -- a cast that existed only because the
-// declared type could not express the field), and cTimeBar::cTimeBar 0x004e74c0 writes the block from +0x00
-// UPDATE 2026-10-18: the size is now TOOLCHAIN-PROVEN at 0x54 (negative-array typedef asserts, controls
-// 0x50/0x58 refuse to compile) and the PROVEN fields are named in the third view of the union below.
-// through +0x50 before every GetOverlay call. Indices 0..15 are unchanged, so existing users are unaffected.
-// Field NAMES stay neutral apart from `layer`, which two call sites agree on; naming the rest would be
-// inventing meaning from one site.
-// The first four dword-PAIRS (+0x00..+0x1f) are 8-byte value-type members (sPoint): every BUILDER of a
-// local sOverlayProps assigns them whole from a temporary, which MSVC lowers to the store-reload "dance"
-// (`mov [tmp],imm; mov reg,[tmp]; mov [field],reg` per component) rather than a direct field store -- the
-// same construction-codegen signature that caps every props builder when the pairs are typed as loose
-// floats. Modelled as a UNION so READERS that index the flat `f[n]` view (SpecialChars.cpp, and Fonts.cpp
-// via a raw float*) are byte-for-byte UNCHANGED, while builders can assign the named pairs.
+// sOverlayProps — overlay creation properties, 0x54 bytes. cOverlayManager::GetOverlay copies the block whole into
+// the overlay it hands out. The default constructor is inline (no LR2.MAP symbol): cOverlayManager's constructor
+// 0x004b30c0 runs it for each of the 300 overlays, and every local block in a menu or effect starts with it (two
+// two-element point arrays, colour -1, the texture record, then the default values). Member names [inferred].
 struct sOverlayProps {
-    union {
-        float f[20];   // +0x00..+0x4f  flat view (readers)
-        struct {
-            sPoint p00;   // f[0]/f[1]   +0x00
-            sPoint p08;   // f[2]/f[3]   +0x08
-            sPoint p10;   // f[4]/f[5]   +0x10
-            sPoint p18;   // f[6]/f[7]   +0x18
-            float  rest[12]; // f[8]..f[19]  +0x20..+0x4f (incl. the +0x30 UV-pair array region)
-        };
-        // ---- PROVEN VIEW (added 2026-10-18). Same 0x50 bytes; f[]/rest[] above are UNCHANGED because
-        // blessed builders (BuilderCommon, Menu, MenuBox, Overlay, ScreenFades) index them by dword.
-        // Evidence: docs/evidence/render/evidence-004df260-renderoverlay-soverlayprops-layout-2026-10-18-ovl1.md
-        // (cRenderer vtable slot 61 = 0x004df260, plus cFont::GetCharacter 0x004c3db0).
-        // sizeof(sOverlayProps) == 0x54 is PROVEN by the VC6 TOOLCHAIN (negative-array typedef asserts,
-        // recorded in docs/evidence/_audit/verify-soverlayprops-2026-10-18-ovl1.log; the WRONG sizes 0x50
-        // and 0x58 both FAIL to compile), and independently by the whole-struct copy attestation
-        // `mov ecx,0x15` 0x004df368 + `rep movsd` 0x004df371 = 21 dwords passed on as ONE pointer.
-        // BYTE-RANGE CAVEAT: three "gaps" the packet lists -- +0x29/+0x2a, +0x3d..+0x3f, +0x45..+0x47 --
-        // are the UPPER BYTES of the proven dwords at +0x28/+0x3c/+0x44. They are NOT free space and must
-        // not be modelled as sequential members. SetSpecialCharOverlayInfo copies the icon texture
-        // rectangle into +0x2c..+0x3f on both PC and PAL.
-        struct {                                  // +0x00..+0x4f, exactly 0x50 bytes
-            sPoint         pos;            // +0x00 quad POSITION pair [PROVEN: fld [ESI] 0x004df2cb, fld [ESI+4] 0x004df341; GetCharacter READS +0x00/+0x04]
-            sPoint         far_corner;     // +0x08 position + glyph size [PROVEN far corner] -- NOT the position (see include/Fonts.h correction)
-            sPoint         at10;           // +0x10 FCOMP partners of +0x00/+0x04 [floats PROVEN 0x004df2cd/0x004df344; semantics UNPROVEN, so position-named]
-            sPoint         at18;           // +0x18 FCOMP partners of +0x08/+0x0c [floats PROVEN 0x004df351/0x004df35e; semantics UNPROVEN, so position-named]
-            sPoint         tileSize;       // +0x20 [inferred] tile step: cOverlayManager::RenderOverlay 0x004b3540 (PS2 0x0022e2d0) repeats a
-                                           //       flags4c==2 overlay across its rect in steps of this pair. (Was pad_20_24; sInitOverlayProps.uv0 arrow, BuilderCommon.h:59)
-            unsigned int   colour28;       // +0x28 COLOUR dword, lands in vertex diffuse [PROVEN: mov [ESI+0x28] 0x004df5fa -> 0x004df645]. Channel ORDER UNPROVEN. Byte views INSIDE it: +0x29/+0x2a never read individually; +0x2b read as `cmp byte [ESI+0x2b],0xff` 0x004df393
-            union {
-                cTextureRect textureRect;  // +0x2c  handle and two UV corners
-                struct {
-                    unsigned int d2c;
-                    float u_min, v_min;
-                    float u_max, v_max;
-                };
-            };
-            float          angle40;        // +0x40 rotation angle [PROVEN: fld [ESI+0x40] 0x004df3e4 + fchs + fsin 0x004df3eb / fcos 0x004df40c]; radians [inferred]
-            int            i44;            // +0x44 selector int, 7 special-cased [PROVEN int: cmp 0x004df38e, forwarded to vtable slot 50]; NAME UNPROVEN, position-named (+0x45..+0x47 = upper bytes)
-            unsigned int   d48;            // +0x48 PADDING - UNPROVEN: untouched by 0x004df260. Sole claim is the sInitOverlayProps.d3c arrow (BuilderCommon.h:71)
-            unsigned char  pad_4c_4f[4];   // +0x4c PADDING - UNPROVEN GAP: nothing reads these 4 bytes. (The packet said +0x4c..0x53; +0x50..+0x53 is `layer`, attested below.)
-        };                                  // 0x50 -- +0x50 is `layer`, which lives outside the union
-    };
-    int   layer;   // +0x50  requested layer (GetOverlay passes it to UpdateOverlayLists)
+    sPoint          corner[2];      // +0x00  top left, bottom right
+    sPoint          clip[2];        // +0x10  clip window: top left, bottom right
+    sPoint          tileSize;       // +0x20  tile step of a flags == 2 overlay (cOverlayManager::RenderOverlay)
+    cBGRA           colour;         // +0x28
+    sOverlayTexture texture;        // +0x2c
+    float           angle;          // +0x40
+    int             i44;            // +0x44  mode, 7 special-cased by cRenderer::RenderOverlay
+    int             flags;          // +0x48  bit0 = centre-anchored (cOverlay::SetPosition / SetSize), 2 = tiled
+    int             cameraType;     // +0x4c  cHUD::SetOverlayCameraType; 3 = any world camera
+    int             layer;          // +0x50
+
+    sOverlayProps() : colour(0xffffffff)
+    {
+        corner[0] = corner[1] = sPoint(0.0f, 0.0f);
+        clip[0] = sPoint(0.0f, 0.0f);
+        clip[1] = sPoint(1.0f, 1.0f);
+        angle = 0.0f;
+        i44 = 0;
+        flags = 0;
+        cameraType = 0;
+        layer = 0;
+    }
 };
 
 // cOverlay — sibling sprite widget (Overlay.cpp). Every name/address below is LR2.MAP-attested + PS2-ordered.
-// LAYOUT (2026-11-30): a state word at +0x00, then the overlay's OWN COPY of its sOverlayProps at +0x04 --
-// CopyProps 0x004b2de0 assigns the whole 0x54-byte struct there (`rep movsd`, literal count 0x15). The
-// field view below is that same block, named by what the cOverlay methods do with each slot; offsets in
-// the comments are cOverlay offsets (= props offset + 4). Nothing holds a cOverlay by value and the
-// manager reaches them only through list nodes, so adding the layout changes no allocation.
+// A state word, then the overlay's own copy of its properties (CopyProps 0x004b2de0 assigns the whole block).
 struct cOverlay {
     int state;                       // +0x00  0 free, 3 active (CopyProps); bit1 = visible (SetVisibility)
-    union {
-        struct { sOverlayProps props; };   // +0x04  whole-struct view (CopyProps)
-        struct {
-            sPoint pos;              // +0x04  props.pos       top-left (SetPosition/MovePosition/SetSize)
-            sPoint farCorner;        // +0x0c  props.far_corner bottom-right
-            sPoint clipMin;          // +0x14  props.at10      (SetClipWindow)
-            sPoint clipMax;          // +0x1c  props.at18      (SetClipWindow)
-            int    pad24[2];         // +0x24  props.pad_20_24 (unread here)
-            cBGRA  colour;           // +0x2c  props.colour28  (SetColour; .a = +0x2f, SetAlpha)
-            union {
-                struct {
-            int    texPage;          // +0x30  props.d2c       (SetTexturePage / SetTexture)
-            cTextureUV uvMin;        // +0x34  props.u_min/v_min (SetTexture)
-            cTextureUV uvMax;        // +0x3c  props.u_max/v_max (SetTexture)
-                };
-                sOverlayTexture texture;   // +0x30  the whole record (cHUD copies one in from the table)
-            };
-            float  angle;            // +0x44  props.angle40   (SetAngle)
-            int    i48;              // +0x48  props.i44       (unread here)
-            unsigned int flags4c;    // +0x4c  props.d48       bit0 = centre-anchored (SetPosition/SetSize)
-            int    cameraType;       // +0x50  props.pad_4c_4f -- cHUD::SetOverlayCameraType (PS2-attested name) stamps
-                                     //        it on every HUD overlay; name [inferred] from that writer
-            int    layer;            // +0x54  props.layer     (SetLayer / Free)
-        };
-    };
+    sOverlayProps props;             // +0x04
 
+    cOverlay() : state(0) {}
     void CopyProps(const sOverlayProps &props);            // 0x004b2de0 (copy props in + mark active) [inferred]
     void Free();                                            // 0x004b2e00
     void SetVisibility(int v);                              // 0x004b2e20
@@ -337,13 +285,10 @@ struct cOverlayManager : cObject {
 
 // Layout guards (2026-11-30). Negative array size = the VC6-era static assert; header-only, no code.
 #include <stddef.h>
-typedef char _chk_ovl_tex_rect[(sizeof(cTextureRect) == 0x14 && offsetof(sOverlayProps, textureRect) == 0x2c) ? 1 : -1];
+typedef char _chk_ovl_tex_rect[(sizeof(cTextureRect) == 0x14 && offsetof(sOverlayProps, texture) == 0x2c && sizeof(sOverlayProps) == 0x54) ? 1 : -1];
 typedef char _chk_ovl_ts_size [(sizeof(cTextString) == 0x254) ? 1 : -1];
 typedef char _chk_ovl_ts_props[(offsetof(cTextString, props) == 0x208 && offsetof(cTextString, scalingEnabled) == 0x238) ? 1 : -1];
 typedef char _chk_ovl_ov_size [(sizeof(cOverlay) == 0x58) ? 1 : -1];
-typedef char _chk_ovl_ov_flds [(offsetof(cOverlay, colour) == 0x2c && offsetof(cOverlay, texPage) == 0x30 &&
-                                offsetof(cOverlay, angle) == 0x44 && offsetof(cOverlay, flags4c) == 0x4c &&
-                                offsetof(cOverlay, layer) == 0x54) ? 1 : -1];
 typedef char _chk_ovl_mgr_size[(sizeof(cOverlayManager) == 0x24950) ? 1 : -1];
 typedef char _chk_ovl_mgr_flds[(offsetof(cOverlayManager, textBank) == 0x711c &&
                                 offsetof(cOverlayManager, textFree) == 0x248fc &&

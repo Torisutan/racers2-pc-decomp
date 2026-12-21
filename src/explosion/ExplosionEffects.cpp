@@ -590,24 +590,13 @@ void cExplosionBlastRing::Render()
 void cExplosionScreenFlash::Initialise()
 {
     sOverlayProps props;
-    props.pos.x = 0.0f;
-    props.pos.y = 0.0f;
-    props.far_corner.x = 1.0f;
-    props.far_corner.y = 1.0f;
-    props.at10.x = 0.0f;
-    props.at10.y = 0.0f;
-    props.at18.x = 1.0f;
-    props.at18.y = 1.0f;
-    props.colour28 = 0xffff8000;
-    props.d2c = 0xffffffff;
-    props.u_min = 0.0f;
-    props.v_min = 1.0f;
-    props.u_max = 1.0f;
-    props.v_max = 0.0f;
-    props.angle40 = 0.0f;
+    props.colour = 0xffff8000;
+    props.flags = 0;
+    props.cameraType = 3;
+    props.texture = cTextureRect(-1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] = sPoint(1.0f, 1.0f);
     props.i44 = 3;
-    props.d48 = 0;
-    props.layer = 0;
     overlay = gOverlayManager.GetOverlay(props);
     overlay->SetVisibility(0);
 }

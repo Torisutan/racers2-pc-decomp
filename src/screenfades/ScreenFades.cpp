@@ -106,30 +106,16 @@ void cEffectScreenFades::GetOverlay()
 {
     if (m_overlay == 0) {
         sOverlayProps props;
-        *(int *)&props.rest[2] = -1;
-        *(int *)&props.rest[3] = 0;
-        ArrayConstruct(&props.rest[4], 8, 2, TrivialElementCtor);
-
-        sPoint t;
-        t.x = 0.0f; t.y = 0.0f; props.p10 = t;
-        t.x = 1.0f; t.y = 1.0f; props.p18 = t;
-        t.x = 0.0f; t.y = 0.0f; props.p00 = t;
-        t.x = 1.0f; t.y = 1.0f; props.p08 = t;
-
-        cBGRA col;
-        col.b = 0; col.g = 0; col.r = 0; col.a = 0xff;
-        *(cBGRA *)&props.rest[2] = col;
-
-        *(int *)&props.rest[3] = -1;
-        *(int *)&props.rest[4] = 0;
-        props.rest[5] = 1.0f;
-        props.rest[6] = 1.0f;
-        *(int *)&props.rest[7] = 0;
-        *(int *)&props.rest[8] = 0;
-        *(int *)&props.rest[9] = 7;
-        *(int *)&props.rest[10] = 0;
-        *(int *)&props.rest[11] = 0;
-        props.layer = 0xa;
+        props.colour = cBGRA(0, 0, 0, 0xff);
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = sPoint(1.0f, 1.0f);
+        props.texture.m_handle = -1;
+        props.texture.m_uv[0].u = 0.0f;
+        props.texture.m_uv[0].v = 1.0f;
+        props.texture.m_uv[1].u = 1.0f;
+        props.texture.m_uv[1].v = 0.0f;
+        props.i44 = 7;
+        props.layer = 10;
 
         m_overlay = gOverlayManager.GetOverlay(props);
         m_overlay->SetVisibility(0);

@@ -56,6 +56,32 @@ void cSecondaryBackGroundManager::ShutDown()
     }
 }
 
+// cSecondaryBackGroundManager::Begin()  (OG 0x00426a30, 0x123 bytes; PS2 0x003118e0) -- load the background textures
+// and lay out the eight background overlays: two sets of four, each overlay a quarter of the screen, all hidden.
+void cSecondaryBackGroundManager::Begin()
+{
+    if (m_texturesLoaded == 0) {
+        m_texturesLoaded = 1;
+        gTheGameManager.m_overlayTextureMgr->LoadSecondaryBackGroundTextures();
+
+        sOverlayProps props;
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = sPoint(0.5f, 0.5f);
+        props.i44 = 7;
+        props.layer = 0;
+
+        for (int i = 0; i < 8; i++) {
+            m_overlays[i] = gOverlayManager.GetOverlay(props);
+            m_overlays[i]->SetVisibility(0);
+
+            sPoint pos;
+            pos.x = (i & 1) ? 0.5f : 0.0f;
+            pos.y = (i & 2) ? 0.5f : 0.0f;
+            m_overlays[i]->SetPosition(pos);
+        }
+    }
+}
+
 // cSecondaryBackGroundManager::End()  (OG 0x00426b60, 0x41 bytes; PS2 0x00311a90) — if a background is active
 // (flag @+0x38): free the 8 overlay slots (@+0x1c..+0x00, walked backward, via cOverlay::Free), clear the flag,
 // then unload the background textures through the overlay-texture manager.

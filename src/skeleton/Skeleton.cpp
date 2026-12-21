@@ -2,6 +2,7 @@
 
 #include "Skeleton.h"
 #include "SkinProcess.h"
+#include "PlatformSpecificAccelerator.h"
 #include "Maths.h"       // Vector (SetExternalForce)
 #include "AnimMaster.h"   // cAnimMaster (virtual ShutDownObject slot 7 + virtual dtor) -- the owned m_animMaster
 #include "GenMobile.h"   // cGeneralMobile::ShutDownObject base teardown (0x4bcef0) + operator delete (0x4a41b0)
@@ -11,6 +12,25 @@
 
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
+
+// cSkeleton::PreRenderFunc()  (OG 0x004c1e70) -- skin the attached model if the skeleton moved since the last draw.
+// The platform accelerator gets the first try; when it returns 0 the skin does the work itself.
+void cSkeleton::PreRenderFunc()
+{
+    m_skelFlags |= 0x4000;
+    if ((m_skelFlags & 0x2000) && (m_skelFlags & 0x1000) && (m_skelFlags & 4) != 1)
+    {
+        if (m_attachment)
+        {
+            if (!GetPlatformSpecificAccelerator()->SkeletalPreRender(m_attachment))
+            {
+                m_attachment->ProcessBlendVertices();
+                m_attachment->UpdateModel();
+            }
+        }
+        m_skelFlags &= ~0x2000;
+    }
+}
 
 // cSkeleton::SetExternalForce(Vector&)  (OG 0x004c24b0, 0x30 bytes; PS2 0x0021ffc0) — store the external
 // force vector @+0x288 (3 dwords) and set the "external force active" flag bit 0x20000 @+0x18c. Body-confirmed
