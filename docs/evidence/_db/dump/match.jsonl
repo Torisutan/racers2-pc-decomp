@@ -5725,6 +5725,8 @@
 [4719072, "src/events/ScriptedEventList.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:53:38", null]
 [4719120, "src/events/ScriptedEventList.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:51:18", null]
 [4719216, "src/events/ScriptedEventList.cpp", "sp5", null, null, 1.0, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-17T21:30:17", null]
+[4719216, "src/events/ScriptedEventList.cpp", "base", null, null, 98.0, 100.0, "NEAR-OK", "accept_near", "2026-12-21T16:53:19", "NEAR-OK policy 27.11.2026: skel 98.0 regnorm 98.0 cf 100.0 changed 2/49 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
+[4719216, "src/events/ScriptedEventList.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 98.0, 100.0, "NEAR-OK", "accept_near", "2026-12-21T16:53:25", "sp5: one load scheduled differently (vtable load for Stretch), 49/49 insns; PS2 loop shape 91.8%"]
 [4719360, "src/events/ScriptedEventList.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:51:18", null]
 [4719424, "src/events/ScriptedEventList.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/events/ScriptedEventList.cpp:870 Helper480340", "2026-11-27T09:05:49", null]
 [4719424, "src/events/ScriptedEventList.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T14:53:39", null]
