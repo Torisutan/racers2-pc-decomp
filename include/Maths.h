@@ -242,6 +242,16 @@ struct Matrix {
     // an empty inline is never emitted out of line (same as Quaternion()). 17.12.2026.
     Matrix() {}
 
+    // [inferred] One element by value, and one axis of a rotation: cWeaponCorkScrew::UseWeapon 0x00484750 and
+    // cWeaponSlizer::Launch 0x0048bb00 copy the racer's axes out through the FPU.
+    float Get(int row, int column) const { return m[row * 3 + column]; }
+    void GetColumn(int column, Vector &v) const
+    {
+        v.x = Get(0, column);
+        v.y = Get(1, column);
+        v.z = Get(2, column);
+    }
+
     // 0x004a4d30. The attested name is operator=(const Quaternion&) (PS2 0x002e39f0); an earlier
     // reconstruction invented `FromQuaternion` for it. Returns void, not Matrix& -- the OG sets no
     // return value.

@@ -11,6 +11,19 @@ const float cWeaponStealth::m_FadeDownTime = 3.0f;   // 0x00533d58
 const float cWeaponStealth::m_StealthTime = 5.0f;    // 0x00533d5c
 const float cWeaponStealth::m_FadeUpTime = 0.5f;     // 0x00533d60
 
+// How the racer fades out: pairs of a time (of m_FadeDownTime) and how much is gone by then, flickering on the
+// way, and the end time. Name [inferred].
+static const float StealthFadeSteps[15] = {   // 0x00533d64
+    0.0f,   0.0f,
+    0.0f,   0.85f,
+    0.167f, 0.5f,
+    0.333f, 0.95f,
+    0.5f,   0.75f,
+    0.667f, 1.0f,
+    0.833f, 0.9f,
+    1.0f
+};
+
 const float cWeaponStealth::m_FadeDownTimeInv = 1.0f / m_FadeDownTime;   // 0x00576920
 const float cWeaponStealth::m_FadeUpTimeInv = 1.0f / m_FadeUpTime;       // 0x005766d8
 
@@ -99,10 +112,10 @@ void cWeaponStealth::UseWeapon()
     f188 = 0;
     m_target->m_f70 = 0.0f;
     m_target->m_flags |= 0x80;
-    m_stealPhase = 0;
-    m_i198 = 0;
-    m_stealTime = 0.0f;
-    m_i1a0 = 0;
+    m_timer = 0.0f;
+    m_fadeStep = 0;
+    m_fadeFrom = 0.0f;
+    m_fadeTo = 0.0f;
     m_stolen = 0;
     m_fxA->StartSound();
 }
@@ -161,11 +174,110 @@ void cWeaponStealth::ProcessMessage(String24 &msg, void *racer)
     cLegoRacer *owner = m_target;
     m_stolen = stolen;
     f188 = 2;
-    m_stealPhase = 0;
+    m_timer = 0.0f;
     float snapshot = owner->m_f70;   // a float local: the OG copies through the FPU (fld/fstp)
-    m_stealTime = snapshot;
-    m_i1a0 = 0;
+    m_fadeFrom = snapshot;
+    m_fadeTo = 0.0f;
     owner->m_i80 = 1;
     m_fxA->StopSound();
     m_fxB->StartSound();
+}
+
+#include "InitSoundEffect.h"   // sInitSoundEffect
+
+// cWeaponStealth::InitialiseObject()  (OG 0x0048dbf0, 0x3af bytes; PS2 0x00354840) -- load the hum that goes with
+// being invisible and the sound of a theft; every time, start hidden and idle.
+void cWeaponStealth::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+
+        String24 SFXName1("Stealth Loop");
+        String24 SFXName2("Stealth Steal");
+        static sFileName SFXFile1("Game Data\\sounds\\weapons\\loops\\Stealth.vag");
+        static sFileName SFXFile2("Game Data\\sounds\\weapons\\Ststeal.vag");
+        static sInitSoundEffect SFXLoop(SFXName1, SFXFile1, m_objName, 1);
+        static sInitSoundEffect SFXSteal(SFXName2, SFXFile2, m_objName, 1);
+
+        sound->SfxAddSound(&SFXLoop, this, 0);
+        sound->SfxAddSound(&SFXSteal, this, 0);
+        m_fxA = sound->SfxGetSound(this, &SFXName1);
+        m_fxB = sound->SfxGetSound(this, &SFXName2);
+
+        m_fxA->SetVol(0.85f, 0.85f);
+        m_fxA->SetPitch(1.0f);
+        m_fxA->SetFlags(0x5c0);
+        m_fxA->StopSound();
+        m_fxB->SetVol(1.0f, 1.0f);
+        m_fxB->SetPitch(1.0f);
+        m_fxB->SetFlags(0x1c0);
+        m_fxB->StopSound();
+    }
+    cLegoWeapon::InitialiseObject();
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    m_control.SetFlag1(1);
+}
+
+// cWeaponStealth::UpdateObject(float)  (OG 0x0048e120, 0x239 bytes; PS2 0x00355000) -- stay with the racer. Phase 0
+// fades the racer out step by step, phase 1 waits for the time to run out, phase 2 brings the racer back and hands
+// over the stolen weapon, if there is one.
+int cWeaponStealth::UpdateObject(float dt)
+{
+    int updated = cLegoWeapon::UpdateObject(dt);
+    if (state >= 5) {
+        SetPosition(*m_target->GetPosition());
+        switch (f188) {
+        case 0:
+            m_timer += dt;
+            while (m_timer > m_FadeDownTime * StealthFadeSteps[m_fadeStep * 2 + 2]) {
+                m_fadeStep++;
+                if (m_fadeStep > 6) {
+                    f188 = 1;
+                    m_timer = 0.0f;
+                    m_fadeTo = StealthFadeSteps[13];
+                    m_fadeFrom = StealthFadeSteps[13];
+                    break;
+                }
+                m_fadeFrom = StealthFadeSteps[m_fadeStep * 2 - 1];
+                m_fadeTo = StealthFadeSteps[m_fadeStep * 2 + 1];
+                if (m_fadeStep == 6) {
+                    cLegoRacer *racer = m_target;
+                    racer->ShowInCameraOnly(racer->m_camera);
+                }
+            }
+            if (m_fadeStep <= 6) {
+                float t = (m_FadeDownTimeInv * m_timer - StealthFadeSteps[m_fadeStep * 2])
+                    / (StealthFadeSteps[m_fadeStep * 2 + 2] - StealthFadeSteps[m_fadeStep * 2]);
+                m_target->m_f70 = CalcFadeValue(m_fadeFrom, m_fadeTo, t);
+            }
+            break;
+
+        case 1:
+            m_timer += dt;
+            if (m_timer > m_StealthTime) {
+                f188 = 2;
+                m_timer = 0.0f;
+                m_fadeFrom = m_target->GetFadeAmount();
+                m_fadeTo = 0.0f;
+                m_target->m_i80 = 1;
+            }
+            break;
+
+        case 2: {
+            m_timer += dt;
+            float fade = CalcFadeValue(m_fadeFrom, m_fadeTo, m_timer * m_FadeUpTimeInv);
+            if (m_timer > m_FadeUpTime) {
+                fade = 0.0f;
+                DeactivateWeapon();
+                if (m_stolen != 0)
+                    m_stolen->StealWeaponFinish(m_target);
+            }
+            m_target->m_f70 = fade;
+            break;
+        }
+        }
+        return 1;
+    }
+    return updated;
 }

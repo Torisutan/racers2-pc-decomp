@@ -2,6 +2,7 @@
 
 #include "ActiveLights.h"   // cActiveLights (SetupLights 4th arg)
 #include "Water.h"
+#include <stdlib.h>   // __max
 #include "TextureBlends.h"   // cTextureBlends / cTextureBlend (promoted from a .cpp-local view 03.12.2026)
 #include "MathsConstants.h"
 #include "FMemset.h"         // fmemset -- the engine's fast fill
@@ -20,6 +21,56 @@ void *cRegisterWaterSheet::MakeGameObj(int version, void *initData)
     if (obj != 0)
         return new (obj) cWaterSheet(*(sInitWaterSheet *)initData);
     return 0;
+}
+
+// cWaterSheet::cWaterSheet(sInitWaterSheet&)  (OG 0x004f6f70, 0x243 bytes; PS2 0x002c74d0) -- keep a copy of the
+// descriptor, one step coarser on slow renderers and one finer on fast ones, and work out the grid from it.
+cWaterSheet::cWaterSheet(sInitWaterSheet &init) : cObject(9, &init, 0)
+{
+    m_init = init;
+    if (gpRenderer->m_detailLevel <= 3) {
+        if (m_init.m_columns > 1 && m_init.m_rows > 1) {
+            m_init.m_columns--;
+            m_init.m_rows--;
+            m_init.m_stiffness *= 0.5f;
+        }
+    } else if (gpRenderer->m_detailLevel > 9) {
+        if (m_init.m_columns < 4 && m_init.m_rows < 4) {
+            m_init.m_columns++;
+            m_init.m_rows++;
+            m_init.m_stiffness *= 2.0f;
+        }
+    }
+
+    m_init.m_columns = 1 << (m_init.m_columns + 3);
+    m_init.m_rows = (1 << (m_init.m_rows + 3)) + 1;
+    m_dropTimer = m_init._unk16c;
+    m_aspect = (float)m_init.m_columns / m_init.m_rows;
+    m_numCells = m_init.m_rows * m_init.m_columns;
+    _unk78 = m_init.m_columns - 1;
+    m_rowShift = 0;
+    int columns = m_init.m_columns;
+    while (!(columns & 1)) {
+        columns >>= 1;
+        m_rowShift++;
+    }
+
+    m_width = init.m_size[0];
+    m_uvPerUnit[0] = init.m_uvScale[0] / init.m_size[0];
+    m_length = init.m_size[1];
+    m_uvPerUnit[1] = init.m_uvScale[1] / init.m_size[1];
+    float half = __max(m_width, m_length) * 0.5f;
+    m_radius = (float)sqrt(half * half * 2.0f);
+
+    for (int i = 0; i < 4; i++) {
+        m_lodCountA[i] = 0;
+        m_lodCountB[i] = 0;
+        m_buffers[i] = 0;
+    }
+    m_cells = 0;
+    m_vertexBuffer = 0;
+    m_renderGroup = 0;
+    m_lod = -1;
 }
 
 // cWaterSheet::InitialiseObject()  (OG 0x004f71f0, 0x3c8 bytes; PS2 0x002c7bf0, vtable slot 4) -- build one strip index
@@ -198,6 +249,42 @@ void cWaterSheet::Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd)
 // encoding is `68 a8 03 00 00`, the imm32 form, because 0x3a8 does not fit the SIGN-EXTENDED `6a imm8`
 // range at all (37h).
 // ---- TU-local views + globals for cWaterSheet::Render ---------------------------------------
+#include "Random.h"
+
+// cWaterSheet::Drop()  (OG 0x004f7690, 0x212 bytes; PS2 0x002c8200) -- let a drop fall somewhere along the sheet's
+// long side, or on either edge when it is about square: push the cell and the eight around it down.
+void cWaterSheet::Drop()
+{
+    unsigned int alongRow;
+    if (m_aspect > 2.0f)
+        alongRow = 1;
+    else if (m_aspect < 0.5f)
+        alongRow = 0;
+    else
+        alongRow = cRandomWrapper::GetRandomWrapper()->b1.Rand();
+
+    int col, row;
+    if (alongRow & 1) {
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        col = FloatToInt(random->GetNonCriticalRandFloat(m_init.m_columns - 3.1f) + 1.1f);
+        row = 2;
+    } else {
+        col = 2;
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        row = FloatToInt(random->GetNonCriticalRandFloat(m_init.m_rows - 3.1f) + 1.1f);
+    }
+
+    m_cells[((row - 1) << m_rowShift) + col - 1].v -= m_init.m_dropDepth;
+    m_cells[((row - 1) << m_rowShift) + col].v -= m_init.m_dropDepth;
+    m_cells[((row - 1) << m_rowShift) + col + 1].v -= m_init.m_dropDepth;
+    m_cells[(row << m_rowShift) + col - 1].v -= m_init.m_dropDepth;
+    m_cells[(row << m_rowShift) + col].v -= m_init.m_dropDepth;
+    m_cells[(row << m_rowShift) + col + 1].v -= m_init.m_dropDepth;
+    m_cells[((row + 1) << m_rowShift) + col - 1].v -= m_init.m_dropDepth;
+    m_cells[((row + 1) << m_rowShift) + col].v -= m_init.m_dropDepth;
+    m_cells[((row + 1) << m_rowShift) + col + 1].v -= m_init.m_dropDepth;
+}
+
 #include "Camera.h"   // gCurrentCamera (cCamera*, 0x00679ef0): m_cullingPlanes @+0x270, cMobilePhysics @+0x58
 
 // 0x004aa730 -- RESOLVED 2026-09-02 (tick 178). Tick 177 left this address-named because the oracle has
@@ -342,3 +429,32 @@ inline cRegisterWaterSheet::cRegisterWaterSheet()
 }
 
 cRegisterWaterSheet gRegisterWaterSheet;    // 0x006e4eb0
+
+// cRegisterWaterSheet::ConvertInitDataToNewFormat(void*, unsigned int&, int, unsigned int)  (OG 0x004f82c0, 0x185
+// bytes; PS2 0x002c94f0) -- turn a version 1 record into the current one, in place, if the buffer has room.
+int cRegisterWaterSheet::ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int bufferSize)
+{
+    if (version == 1 && bufferSize >= sizeof(sInitWaterSheet)) {
+        size = sizeof(sInitWaterSheet);
+        sInitWaterSheetVersion1 old = *(sInitWaterSheetVersion1 *)data;
+        sInitWaterSheet *init = (sInitWaterSheet *)data;
+        init->_unk16c = old._unk14c;
+        init->m_uvScale[0] = old.m_uvScale;
+        init->m_uvScale[1] = old.m_uvScale;
+        init->m_texture = old.m_texture;
+        init->m_columns = old.m_columns;
+        init->m_rows = old.m_rows;
+        init->m_materialProps.Convert(old.m_shadeProps);
+        init->m_orientation = old.m_orientation;
+        init->m_centre = old.m_centre;
+        init->m_reflectTexture = old.m_reflectTexture;
+        init->m_stiffness = old.m_stiffness;
+        init->m_reflection = old.m_reflection;
+        init->m_damping = old.m_damping;
+        init->m_dropDepth = old.m_dropDepth;
+        init->m_size[0] = old.m_width;
+        init->m_size[1] = old.m_length;
+        return 1;
+    }
+    return 0;
+}

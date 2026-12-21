@@ -3,6 +3,10 @@
 
 #include <stddef.h>   // offsetof (layout guards)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
+#include "EffectRenderer.h"
+#include "Maths.h"
+#include "Lighting.h"        // sColour
+#include "RenderGroup.h"
 
 // Weapons Manager.cpp — cWeaponsManager: holds the active-weapon pair list and the pickup array.
 // PS2 oracle: Weapons Manager.cpp. PC cluster 0x0048fdd0-0x00490820 (vtable 0x00534150). Anchored via
@@ -43,37 +47,52 @@ extern float gWeaponPercentagesFourRacers[4][7];   // 0x005340e0
 // __vt__25cWeaponPickupBandRenderer, slot 0 0x00490830 = its Initialise) at +0x220 and 0x005341a4
 // (slot 0 0x00491220 = cBonusPickupRenderer::Initialise) at +0x2f8. The ctor's -1/0 stores land
 // exactly on the band renderer's material/texture pairs (+0x08/+0x0c, +0x70/+0x74) and render groups
-// (+0x54, +0xbc). PC slots exercised: 0 Initialise (InitialiseObject), 1 Update (UpdateObject),
-// 4 Shutdown (ShutDownObject); slots 2/3 are the PS2's RenderDirectly/Render in an unattested order.
-struct cWeaponPickupBandRenderer {
-    virtual void Initialise();    // slot 0  0x00490830
-    virtual void Update();        // slot 1  0x00490e50
-    virtual void vslot2();        // slot 2  RenderDirectly / Render [order TODO]
-    virtual void vslot3();        // slot 3
-    virtual void Shutdown();      // slot 4  0x00490dc0
-    int   _unk04;                 // +0x04
-    int   mat8;                   // +0x08  material (ctor -1)
-    int   texC;                   // +0x0c  texture  (ctor -1)
-    char  _unk10[0x54 - 0x10];
-    void *rg54;                   // +0x54  render group 2 (ctor 0)
-    char  _unk58[0x70 - 0x58];
-    int   mat70;                  // +0x70  material (ctor -1)
-    int   tex74;                  // +0x74  texture  (ctor -1)
-    char  _unk78[0xbc - 0x78];
-    void *rgBC;                   // +0xbc  render group 1 (ctor 0)
-    char  _unkC0[0xd8 - 0xc0];    // +0xc0  (0xd8 = the +0x220..+0x2f8 slot)
+// (+0x54, +0xbc). Both tables are cEffectRenderer's five slots; slot 2 (Render) is the shared empty stub.
+
+// One spinning, hue-cycling layer around a weapon pickup: the band itself and the shell outside it. Update
+// 0x00490e50 runs the same steps over both at stride 0x68. All names [inferred].
+struct sPickupBandLayer {
+    int           m_material;       // +0x00  (ctor -1)
+    int           m_texture;        // +0x04  (ctor -1)
+    int           m_hue;            // +0x08  degrees, 16.16; wraps at 360
+    int           m_hueStep;        // +0x0c  added every physics step
+    Vector        m_angles;         // +0x10
+    Vector        m_angleStep;      // +0x1c  added every physics step
+    Matrix        m_rotation;       // +0x28
+    cRenderGroup *m_renderGroup;    // +0x4c  (ctor 0)
+    struct cMaterial *m_lightMaterial;  // +0x50  the record of m_material
+    sColour       m_colour;         // +0x54
+    float         m_brightness;     // +0x64
 };
-struct cBonusPickupRenderer {
+struct cWeaponPickupBandRenderer : cEffectRenderer {
+    virtual void Initialise();    // slot 0  0x00490830
+    virtual int  Update();        // slot 1  0x00490e50
+    virtual void Render() {}      // slot 2
+    virtual void RenderDirectly(void *ctx);   // slot 3  0x00491040
+    virtual void Shutdown();      // slot 4  0x00490dc0
+    int              m_numSegments;   // +0x04  Initialise 32: segments round the band [inferred]
+    sPickupBandLayer m_band;          // +0x08
+    sPickupBandLayer m_shell;         // +0x70
+};
+struct cBonusPickupRenderer : cEffectRenderer {
     virtual void Initialise();    // slot 0  0x00491220
-    virtual void Update();        // slot 1
-    virtual void vslot2();
-    virtual void vslot3();
+    virtual int  Update();        // slot 1  0x004914b0
+    virtual void Render() {}      // slot 2
+    virtual void RenderDirectly(void *ctx);   // slot 3  0x00491650
     virtual void Shutdown();      // slot 4  0x00491460
-    int   m_material;             // +0x04  (ctor -1)
-    int   m_texture;              // +0x08  (ctor -1)
-    char  _unk0c[0x74 - 0x0c];
-    struct cRenderGroup *m_renderGroup;   // +0x74  (ctor 0)
-    char  _unk78[0x9c - 0x78];
+    int           m_material;       // +0x04  (ctor -1)
+    int           m_texture;        // +0x08  (ctor -1)
+    // Names from here on [inferred]; the shell turns the other way and half the hue circle behind.
+    int           m_hue;            // +0x0c  degrees, 16.16; wraps at 360
+    int           m_hueStep;        // +0x10
+    Vector        m_angles;         // +0x14
+    Vector        m_angleStep;      // +0x20
+    Matrix        m_rotation;       // +0x2c
+    Matrix        m_backRotation;   // +0x50
+    cRenderGroup *m_renderGroup;    // +0x74  (ctor 0)
+    struct cMaterial *m_lightMaterial;  // +0x78  the record of m_material
+    sColour       m_colour;         // +0x7c
+    sColour       m_backColour;     // +0x8c
 };
 
 struct cWeaponsManager : cObject {

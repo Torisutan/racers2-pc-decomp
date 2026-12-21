@@ -6,6 +6,7 @@
 #include "Maths.h"    // Vector members
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 #include "FileName.h"          // sFileName (the two texture paths of sInitWaterSheet)
+#include "ScratchName.h"       // DAT_553888
 #include "Textures.h"          // cMaterialProps
 #include "PrimitiveBuffer.h"   // cPrimitiveBuffer (one index buffer per LOD)
 
@@ -29,13 +30,13 @@ struct sInitWaterSheet : sInitCObject {
     int            m_rows;           // +0x154  likewise, plus one
     float          m_size[2];        // +0x158
     float          m_uvScale[2];     // +0x160  the ctor divides these by m_size
-    int            _unk168;          // +0x168
+    float          m_dropDepth;      // +0x168  Drop pushes nine cells down by it [inferred]
     int            _unk16c;          // +0x16c  copied to cWaterSheet+0x80
     float          m_damping;        // +0x170  per-step velocity decay
     cMaterialProps m_materialProps;  // +0x174  m_blendMode 0 = opaque, drawn at once; else the sorted pass
     float          m_reflection;     // +0x1cc  reflection strength; RenderDirectly draws with alpha 1 - this
     float          m_stiffness;      // +0x1d0  ripple acceleration factor
-    sInitWaterSheet();               // [declared-only] inlined in the cWaterSheet ctor
+    sInitWaterSheet() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}   // inlined in the cWaterSheet ctor
 };
 typedef char _chk_sInitWaterSheet_size[(sizeof(sInitWaterSheet) == 0x1d4) ? 1 : -1];
 
@@ -45,14 +46,16 @@ struct sRipplePair { float h, v; };
 // 03.12.2026: a real cObject subclass (size 0x3a8 = MakeGameObj). Members are the offsets the PC bodies
 // below read; names [inferred] from use (the PS2 twin's InitialiseObject/Render read the same offsets).
 struct cWaterSheet : cObject {
-    char          _pad58[0x68 - 0x58];
+    float         m_width;           // +0x058  the descriptor's m_size [inferred]
+    float         m_length;          // +0x05c
+    float         m_uvPerUnit[2];    // +0x060  texture repeats per unit of width and length [inferred]
     float         m_radius;          // +0x068  cull radius, also the LOD distance scale
-    int           _unk6c;            // +0x06c
+    float         m_aspect;          // +0x06c  length over width [inferred]; Drop picks the edge to disturb by it
     float         m_totalHeight;     // +0x070  accumulated by the ripple step
     int           m_numCells;        // +0x074  columns * rows
     int           _unk78;            // +0x078  columns - 1
     int           m_rowShift;        // +0x07c  cell index = col + (row << shift)
-    char          _pad80[0x84 - 0x80];
+    int           m_dropTimer;       // +0x080  steps since the last drop; UpdateObject compares it with m_init._unk16c [inferred]
     int           m_lodCountA[4];    // +0x084  per-LOD primitive count (stamped as count - 2)
     int           m_lodCountB[4];    // +0x094  per-LOD vertex count
     int           m_lod;             // +0x0a4
@@ -81,6 +84,7 @@ struct cWaterSheet : cObject {
     // into the primitive block, then draw immediately or queue for the sorted pass.
     void  Render();
     // 0x004f7d10 (0x333) -- rebuild the vertex buffer for the current LOD. [declared-only]
+    void  Drop();                // 0x004f7690 (PS2 0x002c8200)
     void  UpdateVertexBuffer();
     // 0x004f81b0 (0x12) -- the sort key for this sheet, derived from the render device's depth
     // parameters: `(device->field1c - 1) << device->field14`. NON-VIRTUAL (absent from the class
@@ -97,7 +101,29 @@ typedef char _chk_watersheet_size[(sizeof(cWaterSheet) == 0x3a8) ? 1 : -1];
 // cRegisterWaterSheet derives from cClassRegistration: its file-scope initializer 0x004f8270 runs the base
 // ctor with the name "cWaterSheet" (@0x0054b944) and then overwrites the base vtable with its own
 // (0x00537148). The registry object itself is gRegisterWaterSheet @0x006e4eb0.
+// The version 1 record: one point per cell for the UVs, the old material settings, and the length and rows added
+// at the end. Read by ConvertInitDataToNewFormat 0x004f82c0; names [inferred] from where each field goes.
+struct sInitWaterSheetVersion1 : sInitCObject {
+    sFileName   m_texture;         // +0x034
+    sFileName   m_reflectTexture;  // +0x0b4
+    Vector      m_centre;          // +0x134
+    int         m_columns;         // +0x140
+    float       m_width;           // +0x144
+    float       m_dropDepth;       // +0x148
+    int         _unk14c;           // +0x14c
+    float       m_damping;         // +0x150
+    cShadeProps m_shadeProps;      // +0x154
+    float       m_reflection;      // +0x170
+    float       m_stiffness;       // +0x174
+    Quaternion  m_orientation;     // +0x178
+    float       m_uvScale;         // +0x188
+    int         m_rows;            // +0x18c
+    float       m_length;          // +0x190
+};
+typedef char _chk_sInitWaterSheetVersion1_size[(sizeof(sInitWaterSheetVersion1) == 0x194) ? 1 : -1];
+
 struct cRegisterWaterSheet : cClassRegistration {
+    int  ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int bufferSize);  // 0x004f82c0 (PS2 0x002c94f0)
     cRegisterWaterSheet();                            // 0x004f8270  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x4f8290  new(0x3a8) + cWaterSheet ctor
 };

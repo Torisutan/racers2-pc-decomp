@@ -11,6 +11,7 @@
 #include "MathsConstants.h"
 #include "Random.h"        // cRandomWrapper::GetNonCriticalRandFloat
 #include "Camera.h"
+#include "Point.h"
 
 
 // PC 0x0046d7f0. A random overlay coordinate, just off either screen edge at the extremes (-0.12 to 1.08).
@@ -284,3 +285,20 @@ inline cRegisterWorldSnowReg::cRegisterWorldSnowReg()
 }
 
 cRegisterWorldSnowReg gRegisterWorldSnow;    // 0x00571ba0
+
+// sSnowFlake::Reset(float)  (OG 0x0046d880, 0x152 bytes; name [inferred]) -- put a flake somewhere new on the screen
+// with a new size, angle, life and turning speed. `aspect` keeps it square.
+void sSnowFlake::Reset(float aspect)
+{
+    float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.03f + 0.05f;
+    a->SetPosition(sPoint(RandomPosition(), RandomPosition()));
+    a->SetSize(sPoint(size, size * aspect));
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    float turn = PI * 2.0f;
+    a->SetAngle(random->a1.GetScaledRand(turn));
+    m_life = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 100.0f + 150.0f);
+    m_turn = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - 1.0f;
+    m_i08 = 0;
+    m_i04 = 0;
+    m_i0c = 0;
+}

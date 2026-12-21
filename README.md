@@ -20,24 +20,24 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **38.8 %** of game code bytes `############..................`  
-Byte-identical: **71.8 %** of game functions `######################........`
+Byte-identical: **39.8 %** of game code bytes `############..................`  
+Byte-identical: **72.1 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,182 (71.8 %) | 410,334 (38.8 %) |
+| Byte-identical with the original | 5,203 (72.1 %) | 420,876 (39.8 %) |
 | Reimplemented, accepted near-match | 108 | 29,161 |
 | Written, not yet byte-identical | 398 | 265,621 |
-| Not yet written | 1,527 | 351,510 |
+| Not yet written | 1,506 | 340,968 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 19
-- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,434
 
 <details><summary>Per source file</summary>
 
@@ -133,7 +133,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptedEventList.cpp` | 40/46 | 68.1 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 24/35 | 26.1 % |
-| `src/explosion/ExplosionManager.cpp` | 26/28 | 38.0 % |
+| `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 26/32 | 41.6 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
@@ -152,7 +152,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 10/11 | 52.3 % |
-| `src/geyser/Geyser.cpp` | 17/17 | 100.0 % |
+| `src/geyser/Geyser.cpp` | 18/18 | 100.0 % |
 | `src/hud/Hud.cpp` | 63/67 | 87.2 % |
 | `src/hud/HudMap.cpp` | 17/19 | 26.4 % |
 | `src/hud/HudPositions.cpp` | 10/10 | 100.0 % |
@@ -252,7 +252,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/WalkerSkeleton.cpp` | 19/22 | 38.6 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 10/10 | 100.0 % |
-| `src/snow/Snow.cpp` | 14/14 | 100.0 % |
+| `src/snow/Snow.cpp` | 15/15 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 130/141 | 72.0 % |
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
@@ -273,7 +273,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/textbox/TextBox.cpp` | 47/49 | 53.0 % |
 | `src/textures/Textures.cpp` | 33/35 | 67.9 % |
 | `src/tgareader/TGAReader.cpp` | 6/6 | 100.0 % |
-| `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |
+| `src/thruster/ThrusterMobile.cpp` | 11/12 | 48.4 % |
 | `src/timing/MultimediaTimer.cpp` | 14/14 | 100.0 % |
 | `src/timing/Timing.cpp` | 9/12 | 69.6 % |
 | `src/trigger/ScriptTrigger.cpp` | 18/19 | 77.0 % |
@@ -284,22 +284,22 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/video/PlayMovie.cpp` | 3/6 | 21.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
-| `src/water/Water.cpp` | 12/13 | 82.1 % |
-| `src/watercourse/WaterCourses.cpp` | 8/11 | 17.3 % |
+| `src/water/Water.cpp` | 15/16 | 90.0 % |
+| `src/watercourse/WaterCourses.cpp` | 11/14 | 44.3 % |
 | `src/waterfalls/Waterfalls.cpp` | 21/24 | 51.8 % |
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 34/36 | 78.7 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 29/31 | 78.0 % |
-| `src/weapons/WeaponIcespikes.cpp` | 22/24 | 36.1 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 30/32 | 81.3 % |
+| `src/weapons/WeaponIcespikes.cpp` | 23/25 | 44.7 % |
 | `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
 | `src/weapons/WeaponShockwave.cpp` | 24/29 | 42.1 % |
-| `src/weapons/WeaponSlizer.cpp` | 59/65 | 56.3 % |
-| `src/weapons/WeaponStealth.cpp` | 24/24 | 100.0 % |
+| `src/weapons/WeaponSlizer.cpp` | 61/67 | 62.6 % |
+| `src/weapons/WeaponStealth.cpp` | 26/26 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 17/19 | 61.4 % |
-| `src/weapons/WeaponsManager.cpp` | 32/33 | 97.9 % |
+| `src/weapons/WeaponsManager.cpp` | 37/38 | 98.9 % |
 | `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |
 

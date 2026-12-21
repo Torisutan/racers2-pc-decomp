@@ -37,10 +37,10 @@ struct cWeaponStealth : cLegoWeapon {
     static const float m_FadeUpTimeInv;     // 0x005766d8
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x1b0 (GetObjectSize). Offsets identical on PS2
     // (UseWeapon/ProcessMessage twins). Names [inferred].
-    int             m_stealPhase;     // +0x194  zeroed by UseWeapon and on a successful steal
-    int             m_i198;           // +0x198  zeroed by UseWeapon. TODO role
-    float           m_stealTime;      // +0x19c  owner racer's m_f70 snapshot at steal time
-    int             m_i1a0;           // +0x1a0  zeroed by UseWeapon / steal. TODO role
+    float           m_timer;          // +0x194  seconds into the current phase; UseWeapon and a steal zero it [inferred name]
+    int             m_fadeStep;       // +0x198  place in StealthFadeSteps while fading out; UseWeapon 0 [inferred name]
+    float           m_fadeFrom;       // +0x19c  CalcFadeValue goes from here ... [inferred names]
+    float           m_fadeTo;         // +0x1a0  ... to here
     cLegoWeapon    *m_stolen;         // +0x1a4  the weapon latched by ProcessMessage (0 = none yet)
     cSoundEffect   *m_fxA;            // +0x1a8  sound/effect handle: slot 13 on arm, 14 on steal; StopSound'd
     cSoundEffect   *m_fxB;            // +0x1ac  sound/effect handle: slot 13 on steal; StopSound'd
@@ -55,6 +55,8 @@ struct cWeaponStealth : cLegoWeapon {
     void  ActivateWeapon(cLegoRacer *racer);
     void  UseWeapon();                  // 0x0048e030 (PS2 0x354ea0) arm: state@+0x184=5, zero scratch, poke effect obj @+0x190, vcall @+0x1a8
     void  DeactivateWeapon();           // 0x0048e090
+    void  InitialiseObject();           // 0x0048dbf0 (PS2 0x00354840) slot 4
+    int   UpdateObject(float dt);       // 0x0048e120 (PS2 0x00355000) slot 6
     void  ProcessMessage(String24 &msg, void *racer);   // 0x0048e3a0 (PS2 0x00355320)
     // 0x0048e360, 0x35 bytes (PS2 cWeaponStealth::CalcFadeValue(float,float,float), 112B). Dead-this:
     // `this` never reaches ecx use; the three floats are read straight off the stack and it ends `ret 0xc`.

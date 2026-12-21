@@ -17,6 +17,7 @@
 #include "Skidmark.h"         // cEffectSkidmarks
 #include "EffectsManager.h"   // cEffectsManager::corkFurrow
 #include "GameControl.h"      // gTheGameManager
+#include "WeaponSlizer.h"     // cWeaponSensor
 
 const float cWeaponCorkScrew::m_CorkBuildTime = 4.5f;   // 0x0053365c
 const float cWeaponCorkScrew::m_CorkFireTime = 0.0f;    // 0x00533660
@@ -342,4 +343,44 @@ void cWeaponCorkScrew::InitEngineEffect()
         m_quads[i].v[2].colour = colour;
         m_quads[i].v[3].colour = colour;
     }
+}
+
+// cWeaponCorkScrew::UseWeapon()  (OG 0x00484750, 0x202 bytes; PS2 0x0031c3b0) -- let the drill go along the
+// racer's facing with the racer's own momentum, wake its parts, and start its sounds.
+void cWeaponCorkScrew::UseWeapon()
+{
+    state = 4;
+    m_i19c = 0;
+    m_driveSpeed = 50.0f;
+    m_phase = 1;
+    m_control.SetSleepingRender(0);
+    m_control.SetFlag1(0);
+    sub1f4->m_control.SetSleepingRender(0);
+    sub1f4->m_control.SetFlag1(0);
+    sub208->m_control.SetFlag1(0);
+    sub208->m_control.SetSleepingUpdate(0);
+    m_f1d8 = 0.0f;
+    m_f1d0 = 0.0f;
+    m_f1d4 = 2.0f;
+
+    Matrix rot;
+    rot = *m_target->GetOrientation();
+    m_up.x = rot.Get(0, 1);
+    m_up.y = rot.Get(1, 1);
+    m_up.z = rot.Get(2, 1);
+    m_drive.x = rot.Get(0, 2);
+    m_drive.y = rot.Get(1, 2);
+    m_drive.z = rot.Get(2, 2);
+    m_drive *= 1500.0f;
+    m_linMomentum = m_target->m_mobile->GetVel() *= m_mass;
+
+    cCollisionSystem::EnableCollisions(GetCollisionObject());
+    cCollisionSystem::EnableCollisions(sub208->GetCollisionObject());
+    m_groundUp = m_up;
+    m_i1f0 = 0;
+    snd5ac->StartSound();
+    snd5b0->StartSound();
+    snd5b0->SetVol(0.0f, 0.0f);
+    m_engineFrame = 0;
+    m_i1a8 = 0;
 }

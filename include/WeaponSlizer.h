@@ -56,6 +56,10 @@ struct sInitWeaponSlizer : sInitLegoWeapon {
 };
 extern sInitWeaponSlizer DefaultLWSlizerInit;   // 0x00576490
 
+// The trail texture files; names [inferred].
+extern const char *SlizerParticleTextureName;   // 0x00548c78
+extern const char *SlizerPolygonTextureName;    // 0x00548c7c
+
 struct cWeaponSlizer : cLegoWeapon {
     // The shared trail textures, -1 = not loaded. LR2.MAP .sdata cWeaponSlizer::m_ParticleTextureIndex/
     // m_PolygonTextureIndex (PS2 gp-0x742c/gp-0x7428): the PS2 InitTrailParticles reads only the particle one,
@@ -64,11 +68,16 @@ struct cWeaponSlizer : cLegoWeapon {
     static int m_ParticleTextureIndex;   // 0x00548c80
     static int m_PolygonTextureIndex;    // 0x00548c84
     cWeaponSlizer(sInitWeaponSlizer *init);  // 0x0048b850 (ctor: base ctor + 64-record bank build + vtables)
+    void InitialiseObject();    // 0x0048b8d0 (PS2 0x002fb620) slot 4: textures, sounds, ray sensor, trail quads
     int  GetObjectSize();       // 0x0048b8c0 (PS2 cWeaponSlizer::GetObjectSize) -- return 0x2cb8
     // ===== OWN DATA MEMBERS (layout 02.12.2026, WeaponSlizer.cpp raw cleanup; names [inferred]) =====
-    Vector        m_aimOffset;     // +0x194 UseWeapon zeroes; PreparePhysics scales it into the target
-    char          _unk1a0[0x1b0 - 0x1a0];
-    Vector        m_v1b0;          // +0x1b0 UpdatePhysics hands it to SetSensorPosition as the 2nd vector
+    float         m_flightTime;    // +0x194 seconds armed, then seconds in flight; UseWeapon 0
+    float         m_spinAngle;     // +0x198 one turn every SLIZER_SPIN_TIME
+    float         m_spinTime;      // +0x19c
+    int           m_launched;      // +0x1a0 InitialiseObject 0, Launch 1
+    Vector        m_forward;       // +0x1a4 Launch: the racer's forward axis, then turned and scaled to the impulse
+    Vector        m_v1b0;          // +0x1b0 UpdatePhysics hands it to SetSensorPosition as the 2nd vector; Launch
+                                   //        takes the racer's up axis, UpdateObject eases it to m_sensorHit
     float         m_spring;        // +0x1bc PreparePhysics gain
     Vector        m_v1c0;          // +0x1c0
     Vector        m_sensorHit;     // +0x1cc
@@ -100,6 +109,7 @@ struct cWeaponSlizer : cLegoWeapon {
     void ActivateWeapon(cLegoRacer *racer);      // 0x0048baa0 (PS2 0x2fb980) base-activate + disable both collision objs + init trail
     void InitTrailParticles();  // 0x0048c910 (declared-only; seeds the trail particle array @+0x1e0)
     float GetLaunchRotation();  // 0x0048bee0
+    void Launch();              // 0x0048bb00 (PS2 0x002fb9f0)
     void UseWeapon();           // 0x0048bae0 (PS2 0x2fb9d0) set weapon state @+0x184=5, zero +0x194/+0x19c/+0x198
     int  PreparePhysics();      // 0x0048c540 (PS2 PreparePhysics__13cWeaponSlizerFv 0x2fc730)
     // 0x0048c340, 0x1fa (PS2 0x2fc4b0), vtable 0x00533c34 slot 12 (+0x30) -- draw the 0x30 trail particles

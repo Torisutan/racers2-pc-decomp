@@ -153,6 +153,13 @@ struct cOcclusionDeterminer {
     // The singleton. A STATIC MEMBER, not a free global: LR2.MAP lists
     // `003A2CC8 00000004 .sbss cOcclusionDeterminer::pOcclusionDeter (Terrain Oclusion.cpp)`.
     static cOcclusionDeterminer *pOcclusionDeter;   // 0x0067bafc
+
+    // [inferred] name; inlined in cWaterCourse::RenderDirectly 0x00501270.
+    int IsHidden(const cOcclusionLink &link) const
+    {
+        int level = link.m_level;
+        return level >= 0 && ((m_resultTables[level].states[link.m_index] >> link.m_shift) & 3) == kOcclusionHidden;
+    }
 };
 
 #endif // LR2_TERRAINOCCLUSION_H

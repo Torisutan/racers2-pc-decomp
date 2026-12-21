@@ -73,8 +73,8 @@ struct cLegoBergRacer : cLegoRacer {
     void ModeStanding(float dt);   // 0x0043e510 (PS2 0x00360830) idle mode tick
     void InitModeRunning();       // 0x0043e5b0  mode@+0xdc = 10
     void InitModeStanding();      // 0x0043e500  mode@+0xdc = 9
-    int  GetSurfaceNormal();      // 0x0043e9c0  &(subobj@+0x1f4)->[+0x2ac]
-    int  GetLastGroundContact();  // 0x0043e9b0  &(subobj@+0x1f4)->[+0x2dc]
+    const Vector &GetSurfaceNormal();      // 0x0043e9c0  &(subobj@+0x1f4)->[+0x2ac]
+    const Vector &GetLastGroundContact();  // 0x0043e9b0  &(subobj@+0x1f4)->[+0x2dc]
     void ShutdownFootsteps();     // 0x0043e980 (PS2 0x360f20)  stop the footstep sound
     void SetupFootsteps();        // 0x0043e770 (PS2 0x00360c40) create the looping footstep sound
 void ShutDownObject();        // 0x0043e330 (PS2 0x00360490) cObject vtable slot 7

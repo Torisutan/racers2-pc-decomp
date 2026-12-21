@@ -71,6 +71,27 @@ cGeyserObject::cGeyserObject()
 {
 }
 
+// cGeyserObject::Initialise()  (OG 0x004775a0, 0x200 bytes; PS2 0x0032dd80) -- load the four water textures, each
+// used upside down or mirrored in its own way, and start with no particles.
+void cGeyserObject::Initialise()
+{
+    cParticle **slot = m_particles;
+    m_life = 0.0f;
+    m_age = 0;
+    m_textures[0] = gpRenderer->LoadTexture("game data\\common\\textures\\geyser01.tga", 0, -1, 1, 1);
+    m_frames[0] = cTextureRect(m_textures[0], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    m_textures[1] = gpRenderer->LoadTexture("game data\\common\\textures\\geyser02.tga", 0, -1, 1, 1);
+    m_frames[1] = cTextureRect(m_textures[1], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    m_textures[2] = gpRenderer->LoadTexture("game data\\common\\textures\\geyser03.tga", 0, -1, 1, 1);
+    m_frames[2] = cTextureRect(m_textures[2], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    m_textures[3] = gpRenderer->LoadTexture("game data\\common\\textures\\geyser04.tga", 0, -1, 1, 1);
+    m_frames[3] = cTextureRect(m_textures[3], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    for (int i = 0; i < 0x80; i++)
+        slot[i] = 0;
+    m_active = 0;
+    gParticleManager.RegisterRenderer(this);
+}
+
 // cGeyserObject::Render()  (OG 0x00477f20, 0x2e bytes; vtable slot 2 of the cEffectRenderer family) -- when the
 // geyser owns particles (@+0x38), dispatch the batch through the renderer context (cRenderer+0x7c) vtable slot 0,
 // passing the value the renderer derives from this geyser's spawn position (@+0xc).

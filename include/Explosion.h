@@ -28,8 +28,15 @@ struct cExplosionList {
     int   capacity;    // +0x08
     int   activeCount; // +0x0c
 
-    void *GetElementByIndex(int idx);   // 0x00473b30  base+stride*idx, or 0 if idx>=capacity  [inferred]
-    void  Destroy();                    // 0x00473ec0  Shutdown() every element, free the pool   [inferred]
+    // Header inlines, like GetElement: cExplosionManager::Shutdown 0x00473c80 expands Destroy five times and calls the
+    // copies 0x00473ec0 and 0x00473b30 once its inline budget is spent.
+    void *GetElementByIndex(int idx)    // 0x00473b30  base+stride*idx, or 0 if idx>=capacity  [inferred]
+    {
+        if (idx >= capacity)
+            return 0;
+        return (char *)base + stride * idx;
+    }
+    inline void Destroy();              // 0x00473ec0  Shutdown() every element, free the pool   [inferred]
     inline struct cEffectObj *GetElement();  // PS2 GetElement__14cExplosionListFv 0x002f04e0 (multidef =
                                              // header inline); claim the first free element. Defined below.
 };
@@ -57,6 +64,18 @@ struct cEffectObj {
     virtual void Reinitialise();   // slot 5  (+0x14)
     int active_flag;               // +0x04  set to 0 when returned to its pool
 };
+
+inline void cExplosionList::Destroy()
+{
+    if (base != 0) {
+        for (int i = capacity - 1; i >= 0; i--) {
+            cEffectObj *element = (cEffectObj *)GetElementByIndex(i);
+            element->Shutdown();
+        }
+        ::operator delete(base);
+        base = 0;
+    }
+}
 
 // cExplosionList::GetElement()  (PS2 0x002f04e0, LR2.MAP "multidef" -> header inline; PC inlines it into
 // cExplosionManager::AddToList 0x00473f00). Statement shape copied from the PS2 twin: early-out when the

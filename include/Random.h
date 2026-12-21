@@ -51,6 +51,12 @@ struct cRandqUINT32 {
     unsigned int m_state;            // +0x08
     cRandqUINT32();                  // 0x004b9980 (Random.cpp)
     ~cRandqUINT32();
+    // [inferred] name; inlined in cWaterSheet::Drop 0x004f7690.
+    unsigned int Rand()
+    {
+        m_state = m_mult * m_state + m_inc;
+        return m_state;
+    }
 };
 
 struct cRandomWrapper {
@@ -72,6 +78,8 @@ struct cRandomWrapper {
         b.u = (r.m_mask & r.m_state) | r.m_biasBits;
         return b.f - 1.0f;
     }
+    // [inferred] overload: 0 up to `scale`; inlined in cWaterSheet::Drop 0x004f7690.
+    float GetNonCriticalRandFloat(float scale) { return a1.GetScaledRand(scale); }
 };
 typedef char _chk_cRandomWrapper_size[(sizeof(cRandomWrapper) == 0x4c) ? 1 : -1];
 

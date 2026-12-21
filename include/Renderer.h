@@ -176,6 +176,9 @@ struct cRenderer {
     virtual int UsingHardwareTransformation();   // slot 102  -> PC 0x004ac120
     // 0x004be460 (PS2 ConvertHSVToBGR__9cRendererFiii) -- 10-bit fixed-point HSV -> packed BGRA.
     cBGRA ConvertHSVToBGR(int h, int s, int v);
+    // 0x004be8d0 (LR2.MAP signature). Parameter names and the void return [inferred] from
+    // cBonusPickupRenderer::Initialise 0x00491220.
+    void        MakeSphere(cRenderGroup *&group, int material, int texture, int detail, float radius, float tiling);
     // 0x004bdf00. **NAME NOW ORACLE-ATTESTED** (2026-08-13): the PS2 twin of cWeaponCorkScrew::Render calls
     // it as `GetZOrder__9cRendererFPC6Vector`, which also fixes the parameter type (`PC6Vector` = const
     // Vector *). It had been carried as the invented placeholder `PrepareBatch4bdf00` -- a name containing

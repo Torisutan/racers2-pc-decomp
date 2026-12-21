@@ -22,11 +22,15 @@ struct cCamera;                    // opaque owning camera (cWorldSnow+0x4)
 struct cOverlay;
 struct sSnowFlake {          // 0x1c bytes; its ctor clears the first dword (the 15-step loop in the cWorldSnow ctor)
     cOverlay *a;             // +0x00  the flake overlay (Render shows/hides it, ShutDown frees it)
-    char  pad04[0x14 - 0x04];
+    int   m_i04;             // +0x04  Reset 0
+    int   m_i08;             // +0x08  Reset 0
+    int   m_i0c;             // +0x0c  Reset 0
+    int   m_life;            // +0x10  Reset 150 to 250 [inferred]
     int   visible;           // +0x14  visibility handed to SetVisibility when the camera matches [inferred name]
-    char  pad18[0x1c - 0x18];
+    float m_turn;            // +0x18  Reset -1 to 1 [inferred]
 
     float RandomPosition();  // 0x0046d7f0 [inferred name]
+    void  Reset(float aspect);   // 0x0046d880 [inferred name]
     sSnowFlake() : a(0) {}   // [inferred] same shape as Rain's cScreenRain() : overlay1(0), overlay2(0)
 };
 

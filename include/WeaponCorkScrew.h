@@ -10,6 +10,7 @@
 #define WEAPONCORKSCREW_H
 
 struct cCollisionObject;
+struct cWeaponSensor;   // WeaponSlizer.h
 struct cSoundEffect;
 
 // The three objects the corkscrew owns (@+0x1f4/+0x1f8/+0x208): its teardown runs their cObject::ShutDownObject
@@ -62,18 +63,30 @@ struct cWeaponCorkScrew : cLegoWeapon {
     // each depth-sorted by cRenderer::GetZOrder on the position at segment+0x10.
     void Render();
     // (+0x60 coll60 is cMobilePhysics::m_collObj since the skeleton spine run 27.11.2026.)
-    char              pad194[0x1a0 - 0x194];
+    char              pad194[0x19c - 0x194];
+    int               m_i19c;       // +0x19c  UseWeapon 0
     int               m_phase;      // +0x1a0  3 = the corkscrew is drawn (Render); [name inferred]
     int               m_collided;   // +0x1a4 set to 1 by CollisionCallBack 0x00485980 (`[ecx+0x14c]` off the
                                     //        +0x58 subobject); meaning beyond "a collision happened": TODO
-    char              pad1a8[0x1f4 - 0x1a8];
+    int               m_i1a8;       // +0x1a8  UseWeapon 0
+    // Launch state, set by UseWeapon from the racer's axes. Names [inferred].
+    Vector            m_up;         // +0x1ac
+    Vector            m_groundUp;   // +0x1b8  starts as m_up
+    Vector            m_drive;      // +0x1c4  the facing times the launch impulse
+    float             m_f1d0;       // +0x1d0  UseWeapon 0
+    float             m_f1d4;       // +0x1d4  UseWeapon 2
+    float             m_f1d8;       // +0x1d8  UseWeapon 0
+    Vector            m_furrowUp;   // +0x1dc  PreparePhysics 0x00485520 copies m_groundUp here
+    float             m_driveSpeed; // +0x1e8  UseWeapon 50; PreparePhysics makes the wanted velocity this long
+    char              pad1ec[0x1f0 - 0x1ec];
+    int               m_i1f0;       // +0x1f0  UseWeapon 0
     cGeneralMobile   *sub1f4;    // +0x1f4
     cObject          *sub1f8;    // +0x1f8
     cBGRA             m_colour1fc; // +0x1fc  ActivateWeapon (255, 255, 128, 128) [inferred]
     cBGRA             m_colour200; // +0x200  ActivateWeapon (255, 255, 16, 128) [inferred]
     int               m_furrow;  // +0x204 cork furrow trail handle, -1 = none (StopFurrow) [inferred name]
-    cGeneralMobile   *sub208;    // +0x208
-    char              pad20c[0x218 - 0x20c];
+    cWeaponSensor    *sub208;    // +0x208
+    Vector            m_wantedVel;  // +0x20c  UpdatePhysics eases the velocity to it [inferred]
     // +0x218 the four engine-trail texture handles: UpdateEngineEffect (PS2 0x31d3c0) indexes them by
     // frame >> 1, ShutDownObject unloads all four. [name inferred]
     int               m_engineTex[4];  // +0x218..+0x227
@@ -97,6 +110,7 @@ struct cWeaponCorkScrew : cLegoWeapon {
     float GetTotalWeaponEffectTime();  // 0x00483ad0 (PS2 cWeaponCorkScrew::GetTotalWeaponEffectTime)
     void  ShutDownObject();            // 0x004845b0  slot 7
     void  ActivateWeapon(cLegoRacer *racer);   // 0x004846c0 (PS2 0x0031c330)
+    void  UseWeapon();                 // 0x00484750 (PS2 0x0031c3b0)
     void  InitEngineEffect();          // 0x00485270 (PS2 0x0031d270)
     void  DeactivateWeapon();          // 0x00484960
     void  StopFurrow();                // 0x00485240

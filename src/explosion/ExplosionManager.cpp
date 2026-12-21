@@ -29,16 +29,6 @@
 // cExplosionBlastRing vtable (PC 0x00532e98).
 
 
-// cExplosionList::GetElementByIndex(int)  (OG 0x00473b30, 0x1a bytes) — bounds-checked index
-// getter into the pool. Guard operand order matches OG (`idx >= capacity`). Name [inferred];
-// on PS2 this accessor is inlined into cExplosionManager::Initialise.
-void *cExplosionList::GetElementByIndex(int idx)
-{
-    if (idx >= capacity)
-        return 0;
-    return (char *)base + stride * idx;
-}
-
 // The inline form of cExplosionList::GetElementByIndex used at the manager's foreach call sites
 // (early-return guard so the inlined layout is `jl compute; xor; jmp`, matching OG).
 static __inline cEffectObj *ExplosionElement(cExplosionList *l, int i)
@@ -57,18 +47,6 @@ void cExplosionManager::ReinitialiseElements(int count, cExplosionList *list)
 {
     for (int i = 0; i < count; i++)
         ExplosionElement(list, i)->Reinitialise();
-}
-
-// cExplosionList::Destroy()  (OG 0x00473ec0, 0x3e bytes) — reverse-iterate, Shutdown() each
-// element, free the pool, null the base. Name [inferred].
-void cExplosionList::Destroy()
-{
-    if (base != 0) {
-        for (int i = capacity; --i >= 0; )
-            ExplosionElement(this, i)->Shutdown();
-        ::operator delete(base);
-        base = 0;
-    }
 }
 
 // cExplosionManager::cExplosionManager()  (OG 0x004731f0, 0x1c; PS2 __ct__17cExplosionManagerFv 0x2eedd0) —
@@ -486,6 +464,39 @@ int cExplosionManager::Update()
         } while (p < end);
     }
     return 0;
+}
+
+// cExplosionManager::Shutdown()  (OG 0x00473c80, 0x235 bytes; PS2 0x002effa0) -- give the boulders their own model
+// back and delete them with their sounds, free the textures, then take down every pool and the active list.
+void cExplosionManager::Shutdown()
+{
+    cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+    int i;
+    for (i = 31; i >= 0; i--) {
+        cExplosionSmokingDebris *debris = (cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(i);
+        sound->SfxRemoveSound(debris->m_sound);
+        debris->m_debris->m_renderObject->m_model = m_debrisModel;
+        debris->m_debris->ShutDownObject();
+        delete debris->m_debris;
+        debris->m_debris = 0;
+    }
+    for (i = 15; i >= 0; i--)
+        gpRenderer->UnloadTexture(m_ringTex[i], 1);
+    gpRenderer->UnloadTexture(m_texSnowflake, 1);
+    gpRenderer->UnloadTexture(m_texFireball, 1);
+    gpRenderer->UnloadTexture(m_texExplosion, 1);
+    m_pool6.Destroy();
+    m_screenFlash.Destroy();
+    m_smokingDebris.Destroy();
+    m_pool3.Destroy();
+    m_blastRings.Destroy();
+    m_hotFragments.Destroy();
+    m_fireballs.Destroy();
+    if (active != 0) {
+        ::operator delete(active);
+        active = 0;
+    }
+    m_reskinned = 0;
 }
 
 // cExplosionManager::AddToList(cExplosionList*)  (OG 0x00473f00, ~0x70 bytes) — scan `list`

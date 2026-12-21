@@ -163,6 +163,11 @@ struct cCamera : cObject, cMobilePhysics {
     // rotates both into the occluder's frame and offsets the points by the eye. Name [inferred].
     cCullingPlanes m_cameraPlanes;             // +0x1d8
     cCullingPlanes m_cullingPlanes;            // +0x270, PAL/PC cModel::RenderShadowVolume
+    // [inferred] name; inlined in cWaterCourse::RenderDirectly 0x00501270, where the radius is copied for it.
+    int IsSphereInside(const Vector *centre, float radius)
+    {
+        return m_cullingPlanes.IsSphereInside(centre, radius);
+    }
     Vector   m_forward;                        // +0x308  view forward axis = rotation-matrix column 2 (StoreSubFrameState; GetZOrder)
     int      m_projMode;                       // +0x314  Use: SetProjection mode; nonzero picks m_fov, 1 = 90-degree distance scale
     int      _unk318;                          // +0x318

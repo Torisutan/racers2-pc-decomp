@@ -9,23 +9,26 @@
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys / FreeMemory (0x4a3ed0 / 0x4a4150)
 
 // A water-course grid record (0x3c bytes): +0x00 owned object (destroyed via vtable slot 0), +0x04 memory buffer.
-struct sWCRecordObj { virtual void Destroy(); };   // record +0x00 object, vtable slot 0
+#include "TextureUV.h"
+#include "TerrainOcclusion.h"   // cOcclusionLink
+#include "VertexBuffer.h"
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // cWaterCourseGrid — a small grid record cleared by its ctor (byte @+0x08 = 0xff sentinel, rest zeroed).
 struct cWaterCourseGrid {
-    sWCRecordObj  *m_object;  // +0x00  owned object, destroyed via its vtable slot 0 (ShutDownObject) [inferred]
-    void          *m_buffer;  // +0x04  memory-system buffer, freed by ShutDownObject [inferred]
-    unsigned char  f08;    // +0x08  (ctor sets 0xff)
-    unsigned char  f09;    // +0x09
-    unsigned short f0a;    // +0x0a
-    char           pad0c[0x10 - 0x0c];  // +0x0c
-    float          m_u;    // +0x10  scrolled UV offset, wraps at 8.0 (UpdateObject) [inferred]
-    char           pad14[0x18 - 0x14];  // +0x14
-    float          m_v;    // +0x18  scrolled UV offset, wraps at 8.0 (UpdateObject) [inferred]
-    char           pad1c[0x34 - 0x1c];  // +0x1c..+0x33
-    int            f34;    // +0x34
-    int            f38;    // +0x38
+    cVertexBuffer *m_vertexBuffer;   // +0x00  m_size x m_size vertices around m_centre
+    float         *m_heights;        // +0x04  the resting height of each row's first vertex; memory-system buffer
+    cOcclusionLink m_occlusionLink;  // +0x08  level -1 until RenderDirectly links the grids
+    // The scrolled origin of both texture layers; the v halves wrap at 8.0 (UpdateObject). Names [inferred].
+    cTextureUV     m_uv[2];          // +0x0c
+    int            _unk1c;           // +0x1c
+    float          m_uvLength;       // +0x20  v covered by the grid; UpdateUVCoords divides it by the row count [inferred]
+    int            m_size;           // +0x24  grid points along one side
+    Vector         m_centre;         // +0x28  (CentreGeometry)
+    float          m_radius;         // +0x34  1.2 x half the diagonal (CentreGeometry)
+    int            f38;              // +0x38
+    void CentreGeometry(Vector &offset);                              // 0x00501880 (PS2 0x00347220)
+    void UpdateUVCoords(int wave, int grid, int frame, float scale);  // 0x00500f30 (PS2 0x003465e0) [declared-only]
     cWaterCourseGrid();    // 0x00500d20
 };
 typedef char _chk_cWaterCourseGrid_size[(sizeof(cWaterCourseGrid) == 0x3c) ? 1 : -1];
@@ -47,11 +50,14 @@ struct sWaterCoursePoint {
 float Factorial(int n);   // 0x0050d860 (Bezier.cpp; no header of its own yet)
 
 struct sInitWaterCourse : sInitCObject {
-    char  pad034[0x188 - 0x34];   // +0x034..0x187 (not read by the reconstructed bodies)
+    char  pad034[0x134 - 0x34];   // +0x034..0x133 (not read by the reconstructed bodies)
+    Vector m_position;            // +0x134  RenderDirectly draws the editor geometry here [inferred]
+    char  pad140[0x188 - 0x140];
     int   m_batched;              // +0x188  Render: 0 -> RenderDirectly now, else submit batch 5
     char  pad18c[0x198 - 0x18c];
     float m_scrollSpeed[2];       // +0x198  per-axis UV scroll speed, *0.001 per tick (UpdateObject)
-    char  pad1a0[0x1ac - 0x1a0];
+    float m_waveSize;             // +0x1a0  UpdateUVCoords gets a tenth of it [inferred]
+    char  pad1a4[0x1ac - 0x1a4];
     int   m_gridDetail;           // +0x1ac  log2 of the grid resolution, less two; one lower on slow renderers
     int   m_reverse;              // +0x1b0  UpdateObject: nonzero scrolls backwards
     int   count;                  // +0x1b4  grid-record count
@@ -75,8 +81,9 @@ struct cWaterCourse : cObject {
     int   tex4ac;                 // +0x4ac  texture
     cWaterCourse(sInitWaterCourse &init);   // 0x005004e0
     void ShutDownObject();        // 0x00500d40
-    static void GetBezierPoint(sInitWaterCourse &init, Vector &pos, float &width, float t);   // 0x00501460 (PS2 0x00346d80)
+    void GetBezierPoint(sInitWaterCourse &init, Vector &pos, float &width, float t);   // 0x00501460 (PS2 0x00346d80)
     int  UpdateObject(float dt);  // 0x00500e60 (slot 6; PS2 0x3464d0) scroll every grid record's UV pair
+    void RenderDirectly(void *ctx);   // 0x00501270 (slot 13; PS2 0x00346b60)
     void Render();                // 0x00501230 (slot 2) submit the water batch, or defer via cObject slot 13
 };
 typedef char _chk_cWaterCourse_size[(sizeof(cWaterCourse) == 0x4b0) ? 1 : -1];

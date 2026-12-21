@@ -6,6 +6,11 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include <string.h>
+#include <math.h>
+#include "Textures.h"           // cMaterial
+#include "VertexBuffer.h"
+#include "RenderObject.h"       // cRenderObject::m_fadeAmount
+#include "WeaponPickups.h"
 #include "WeaponNemesis.h"
 #include "WeaponShockwave.h"
 #include "WeaponThunderBall.h"
@@ -30,24 +35,68 @@
 // (+0x0c/+0x08), then tear down + free render group 2 (+0x54).
 void cWeaponPickupBandRenderer::Shutdown()
 {
-    void *rg = rgBC;
-    if (rg != 0) {
-        ((cRenderGroup *)rg)->~cRenderGroup();
-        operator delete(rg);
-        rgBC = 0;
+    if (m_shell.m_renderGroup != 0) {
+        delete m_shell.m_renderGroup;
+        m_shell.m_renderGroup = 0;
     }
-    gpRenderer->UnloadTexture(tex74, 1);
-    gpRenderer->UnloadMaterial(mat70);
-    gpRenderer->UnloadTexture(texC, 1);
-    gpRenderer->UnloadMaterial(mat8);
-    void *rg2 = rg54;
-    if (rg2 != 0) {
-        ((cRenderGroup *)rg2)->~cRenderGroup();
-        operator delete(rg2);
-        rg54 = 0;
+    gpRenderer->UnloadTexture(m_shell.m_texture, 1);
+    gpRenderer->UnloadMaterial(m_shell.m_material);
+    gpRenderer->UnloadTexture(m_band.m_texture, 1);
+    gpRenderer->UnloadMaterial(m_band.m_material);
+    if (m_band.m_renderGroup != 0) {
+        delete m_band.m_renderGroup;
+        m_band.m_renderGroup = 0;
     }
 }
 
+// cWeaponPickupBandRenderer::Update()  (OG 0x00490e50, 0x1f0 bytes; PS2 0x002e2ab0) -- one physics step for the
+// band and the shell: advance the hue, turn, and take the new colour. The two fade in and out a quarter turn
+// apart.
+int cWeaponPickupBandRenderer::Update()
+{
+    m_band.m_hue += m_band.m_hueStep;
+    if (m_band.m_hue >= 360 << 16)
+        m_band.m_hue -= 360 << 16;
+    m_band.m_angles += m_band.m_angleStep;
+    m_band.m_rotation.RotAnglesToMatrix(m_band.m_angles);
+    m_band.m_colour = gpRenderer->ConvertHSVToBGR(m_band.m_hue >> 16, 0x3ff, 0x3ff);
+    m_band.m_lightMaterial->SetLightColour(m_band.m_colour);
+
+    m_shell.m_hue += m_shell.m_hueStep;
+    if (m_shell.m_hue >= 360 << 16)
+        m_shell.m_hue -= 360 << 16;
+    m_shell.m_angles += m_shell.m_angleStep;
+    m_shell.m_rotation.RotAnglesToMatrix(m_shell.m_angles);
+    m_shell.m_colour = gpRenderer->ConvertHSVToBGR(m_shell.m_hue >> 16, 0x3ff, 0x3ff);
+    m_shell.m_brightness = (float)sin(m_shell.m_angles.y) * 0.25f + 0.75f;
+    m_band.m_brightness = (float)cos(m_shell.m_angles.y) * 0.25f + 0.75f;
+    return 1;
+}
+
+// cWeaponPickupBandRenderer::RenderDirectly(void*)  (OG 0x00491040, 0x19a bytes; PS2 0x002e2e30) -- draw one
+// weapon pickup's glow: the shell twice, once turned with each layer, then the band. Everything dims with the
+// pickup's own fade.
+void cWeaponPickupBandRenderer::RenderDirectly(void *ctx)
+{
+    cWeaponPickup *pickup = (cWeaponPickup *)ctx;
+    float fade = pickup->m_renderObject->m_fadeAmount;
+    float visible = 1.0f - fade;
+
+    sColour colour = m_shell.m_colour;
+    colour *= visible * m_shell.m_brightness;
+    m_shell.m_lightMaterial->SetLightColour(colour);
+    gpRenderer->SetWorldMatrix(&m_shell.m_rotation, pickup->GetPosition());
+    gpRenderer->ProcessAndRenderGeometry(*m_shell.m_renderGroup);
+
+    colour = m_band.m_colour;
+    colour *= visible * m_band.m_brightness;
+    m_shell.m_lightMaterial->SetLightColour(colour);
+    gpRenderer->SetWorldMatrix(&m_band.m_rotation, pickup->GetPosition());
+    gpRenderer->ProcessAndRenderGeometry(*m_shell.m_renderGroup);
+
+    m_band.m_lightMaterial->props.m_unknown44 = fade;
+    gpRenderer->ProcessAndRenderGeometry(*m_band.m_renderGroup);
+}
 
 // cWeaponsManager::GetObjectSize()  (OG 0x0048fe60, vtable slot 20; PS2 cWeaponsManager::GetObjectSize) -- size.
 int cWeaponsManager::GetObjectSize()
@@ -545,6 +594,87 @@ void cBonusPickupRenderer::Shutdown()
     }
     gpRenderer->UnloadTexture(m_texture, 1);
     gpRenderer->UnloadMaterial(m_material);
+}
+
+// cBonusPickupRenderer::Initialise()  (OG 0x00491220, 0x23d bytes; PS2 0x002e3090) -- set the hue and the spin
+// going (five seconds round the hue circle, two for the spin), load the material and texture, and make the
+// glow: a sphere squashed to an ellipsoid.
+void cBonusPickupRenderer::Initialise()
+{
+    cMaterialProps material;
+
+    m_hue = 180 << 16;
+    m_angles = Vector(0.0f, 0.0f, 0.0f);
+    m_hueStep = (360 << 16) / (cAtomPhysics::PhysicsFPS * 5);
+    m_angleStep = Vector(0.0f, PI * 2.0f, PI);
+    m_angleStep *= 1.0f / (cAtomPhysics::PhysicsFPS * 2.0f);
+
+    material.props.m_colour0     = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_colour10    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_colour20    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_lightColour = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_unknown40   = 0.0f;
+    material.props.m_unknown44   = 0.5f;
+    material.props.m_blendMode   = 2;
+    m_material = gpRenderer->LoadMaterial(&material, 0);
+    m_lightMaterial = gpRenderer->GetMaterial(m_material);
+    m_texture = gpRenderer->LoadTexture("game data\\common\\textures\\bonus game pickup.tga", 0, -1, 1, 1);
+
+    gpRenderer->MakeSphere(m_renderGroup, m_material, m_texture, gpRenderer->m_detailLevel < 5 ? 6 : 8, 1.34f, 2.5f);
+    cVertexBuffer *buffer = m_renderGroup->fc;
+    if (buffer->Open(0, 0, 0, 0) == 1) {
+        buffer->SetVertex(0);
+        int count = buffer->GetNumVertices();
+        for (int i = 0; i < count; i++) {
+            buffer->GetVector()->x *= 1.5f;
+            buffer->GetVector()->y *= 0.8f;
+            buffer->GetVector()->z *= 1.5f;
+            buffer->SetNextVertex();
+        }
+        buffer->Close(1);
+    }
+    gpRenderer->FinaliseRenderGroup(*m_renderGroup);
+    Update();
+}
+
+// cBonusPickupRenderer::Update()  (OG 0x004914b0, 0x192 bytes; PS2 0x002e33d0) -- one physics step: advance the
+// hue, turn, and take the colours of the front and the back, which is half the hue circle on and turns the
+// other way.
+int cBonusPickupRenderer::Update()
+{
+    m_hue += m_hueStep;
+    if (m_hue >= 360 << 16)
+        m_hue -= 360 << 16;
+    int backHue = m_hue + (180 << 16);
+    if (backHue >= 360 << 16)
+        backHue -= 360 << 16;
+    m_angles += m_angleStep;
+    m_rotation.RotAnglesToMatrix(m_angles);
+    m_backRotation.RotAnglesToMatrix(Vector(m_angles.x, -m_angles.y, m_angles.z));
+    m_colour = gpRenderer->ConvertHSVToBGR(m_hue >> 16, 0x3ff, 0x3ff);
+    m_backColour = gpRenderer->ConvertHSVToBGR(backHue >> 16, 0x3ff, 0x3ff);
+    return 1;
+}
+
+// cBonusPickupRenderer::RenderDirectly(void*)  (OG 0x00491650, 0x167 bytes; PS2 0x002e3720) -- draw one bonus
+// pickup's glow, dimmed by the pickup's own fade.
+void cBonusPickupRenderer::RenderDirectly(void *ctx)
+{
+    cBonusPickup *pickup = (cBonusPickup *)ctx;
+    float fade = pickup->m_renderObject->m_fadeAmount;
+    float visible = 1.0f - fade;
+
+    sColour colour = m_colour;
+    colour *= visible;
+    m_lightMaterial->SetLightColour(colour);
+    gpRenderer->SetWorldMatrix(&m_rotation, pickup->GetPosition());
+    gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
+
+    colour = m_backColour;
+    colour *= visible;
+    m_lightMaterial->SetLightColour(colour);
+    gpRenderer->SetWorldMatrix(&m_backRotation, pickup->GetPosition());
+    gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
 }
 
 // cWeaponsManager::RenderBonusPickup(cBonusPickup*)  (OG 0x004917c0, 0x3a bytes) -- queue the pickup with the

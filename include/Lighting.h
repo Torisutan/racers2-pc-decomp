@@ -35,6 +35,7 @@
 #include "Maths.h"
 #include "Object.h"
 #include "RGBA.h"
+#include "BGRA.h"
 
 // sColour -- NAME PS2-attested (sColour::sColour(const sColour&), Lighting.cpp; sPS2SrcCol::Set(const
 // sColour&)). Four floats, 16 bytes (the PS2 cLight stride between the three colours).
@@ -47,6 +48,15 @@ struct sColour {
     // [inferred] Per-component scale followed by a colour copy in PC 0x410229.
     sColour &operator*=(float scale) {
         r *= scale; g *= scale; b *= scale; a *= scale;
+        return *this;
+    }
+    // [inferred] From a byte colour, each channel scaled to 0..1: inlined where cWeaponPickupBandRenderer::Update
+    // 0x00490e50 and cBonusPickupRenderer::Update 0x004914b0 store ConvertHSVToBGR's result.
+    sColour &operator=(const cBGRA &colour) {
+        r = colour.r * (1.0f / 255.0f);
+        g = colour.g * (1.0f / 255.0f);
+        b = colour.b * (1.0f / 255.0f);
+        a = colour.a * (1.0f / 255.0f);
         return *this;
     }
     // PAL 0x003347a0 copies four words; PC light construction also copies words.

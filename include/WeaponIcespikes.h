@@ -57,7 +57,7 @@ struct cWeaponIcespikes : cLegoWeapon {
     float GetTotalWeaponEffectTime();  // 0x00485d30 (PS2 cWeaponIcespikes::GetTotalWeaponEffectTime) -- return 1.0f
     void  ActivateWeapon(cLegoRacer *racer);   // 0x00488b00 (PS2 0x003632c0)
     void  UseWeapon();                         // 0x00485fb0 (PS2 0x003632f0)
-    int   DropASpike();                        // 0x00486510 [declared-only]
+    int   DropASpike();                        // 0x00486510 (PS2 0x00363ae0)
     void  DeactivateWeapon();                  // 0x00486030 (PS2 0x00363410)
     void  ShatterSpike();              // 0x00486700 (PS2 ShatterSpike__16cWeaponIcespikesFv)
     // 0x00486a20 (PS2 PreventCollisionImpulse__16cWeaponIcespikesFP14cCollisionInfo). Override of
@@ -71,7 +71,7 @@ struct cWeaponIcespikes : cLegoWeapon {
 
     static int m_shardPositionsReady;  // 0x005740a0  the first InitialiseObject 0x00485d40 fills the shard
                                        // table and sets it [inferred name]
-    int        _unk194;                // +0x194
+    int        m_texture;              // +0x194  icecrystal.tga
     sIceShard  m_shards[16];           // +0x198  (16 x 0x84)
     float      m_height;               // +0x9d8  spike height above m_basePos: grows, holds, shrinks [inferred]
     Vector     m_basePos;              // +0x9dc  ground position; jittered while growing [inferred]

@@ -84,6 +84,7 @@ static const float IceSpikeStandTime = 5.0f;     // 0x00533740
 static const float IceSpikeShrinkTime = 2.0f;    // 0x00533744
 static const float IceSpikeShardTime = 1.4f;     // 0x00533748
 static const float IceSpikeHeight = 5.0f;        // 0x0053374c
+static const float IceSpikeSinkDepth = 2.0f;     // 0x00533750
 
 static inline float RandWobble(float k)
 {
@@ -344,4 +345,36 @@ void cWeaponIcespikes::UseWeapon()
         *ctl &= ~2;
     m_physGroup = m_target->m_i60;
     WakeWeaponCollision();
+}
+
+#include "LegoBergRacer.h"   // cLegoBergRacer::GetLastGroundContact / GetSurfaceNormal
+
+// cWeaponIcespikes::DropASpike()  (OG 0x00486510, 0x1c2 bytes; PS2 0x00363ae0) -- plant the spike under the berg
+// where it last touched the ground, sunk by its own height, and stand it along the ground's normal. Only the
+// berg can, and only within eight metres of the ground.
+int cWeaponIcespikes::DropASpike()
+{
+    cLegoBergRacer *berg = (cLegoBergRacer *)m_target;
+    if (berg->m_i64 != 4)
+        return 0;
+
+    Vector bergPos = *berg->GetPosition();
+    Vector contact = berg->GetLastGroundContact();
+    Vector normal = berg->GetSurfaceNormal();
+    Vector away = bergPos;
+    away -= contact;
+    if (away.GetLengthSquared() > 64.0f)
+        return 0;
+
+    m_basePos = contact;
+    m_basePos.y -= IceSpikeHeight + IceSpikeSinkDepth;
+    m_height = 0.0f;
+    SetPosition(m_basePos);
+
+    static Vector eye(0.0f, 0.0f, 0.0f);    // 0x005744d0
+    static Vector look(0.0f, 0.0f, 1.0f);   // 0x005744c0
+    Quaternion stand;
+    stand.CreateLineOfSightOri(look, eye, normal, 0);
+    SetOrientation(stand);
+    return 1;
 }

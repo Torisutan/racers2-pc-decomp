@@ -56,6 +56,47 @@ cThrusterMobile::~cThrusterMobile()
 }
 #pragma auto_inline(on)
 
+#include <string.h>
+#include "Renderer.h"
+#include "RenderObject.h"
+#include "Models.h"          // cModel / cDetailLevel
+#include "RenderGroup.h"
+#include "VertexBuffer.h"
+#include "Textures.h"        // cTexture / cMaterial
+#include "FileName.h"
+
+// cThrusterMobile::GetEffectPosition(Vector&, char*)  (OG 0x00452110, 0x1d9 bytes; PS2 0x00355980) -- find the
+// marker in the model whose texture carries `name`, give back its middle, and make the marker itself invisible.
+int cThrusterMobile::GetEffectPosition(Vector &position, char *name)
+{
+    position = Vector(0.0f, 0.0f, 0.0f);
+    cModel *model = m_renderObject->m_model;
+    int count = model->m_detailLevels->groupCount;
+    for (int i = 0; i < count; i++) {
+        cRenderGroup *group = &model->m_detailLevels->groups[i];
+        cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
+        int texture = blend ? blend->m_state.m_texture : -1;
+        sFileName file(gpRenderer->GetTexture(texture)->m_name);
+        String24 small;
+        file.GetSmallerName(small);
+        if (strcmp(name, small.d) == 0) {
+            cVertexBuffer *buffer = group->fc;
+            int vertices = buffer->GetNumVertices();
+            buffer->Open(0, vertices, 0, 0);
+            buffer->SetVertex(0);
+            for (int j = 0; j < vertices; j++) {
+                position += *buffer->GetVector();
+                buffer->SetNextVertex();
+            }
+            buffer->Close(0);
+            gpRenderer->GetMaterial((short)group->f4)->props.m_unknown44 = 2.0f;
+            position *= 1.0f / vertices;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // cRegisterThrusterMobile::cRegisterThrusterMobile()  (OG 0x00452330, 0x1a bytes) -- the 0x1a registration
 // idiom. DECODED OPERANDS carry the identity (4 of 5 insns are masked relocs, so the score validates
 // codegen only): string 0x00543548 reads "cThrusterMobile"; receiver 0x0056f6e0 is also the store

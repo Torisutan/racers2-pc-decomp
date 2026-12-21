@@ -9,6 +9,8 @@
 #include "MiniFigConstants.h"
 #include "PoolConstants.h"
 
+const char *SlizerParticleTextureName = "game data\\common\\effects\\common\\textures\\star.tga";   // 0x00548c78
+const char *SlizerPolygonTextureName = "game data\\common\\effects\\common\\textures\\disc trail\\trail01.tga";   // 0x00548c7c
 int cWeaponSlizer::m_ParticleTextureIndex = -1;   // 0x00548c80
 int cWeaponSlizer::m_PolygonTextureIndex = -1;    // 0x00548c84
 
@@ -46,6 +48,46 @@ cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer *init) : cLegoWeapon(init)
 int cWeaponSlizer::GetObjectSize()
 {
     return 0x2cb8;
+}
+
+// cWeaponSlizer::InitialiseObject()  (OG 0x0048b8d0, 0x14f bytes; PS2 0x002fb620) -- the first time, load the
+// two trail textures and the sounds and make the ray sensor; every time, start hidden and idle and set up the
+// trail quads.
+void cWeaponSlizer::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        if (m_ParticleTextureIndex == -1)
+            m_ParticleTextureIndex = gpRenderer->LoadTexture(SlizerParticleTextureName, (eMapType)0, -1, 1, 1);
+        if (m_PolygonTextureIndex == -1)
+            m_PolygonTextureIndex = gpRenderer->LoadTexture(SlizerPolygonTextureName, (eMapType)0, -1, 1, 1);
+        LoadSounds();
+        m_sensor = new cWeaponSensor;
+        m_sensor->m_objControl |= 0x400000;
+    }
+    cLegoWeapon::InitialiseObject();
+    m_sensor->InitialiseObject();
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    m_control.SetFlag1(1);
+    m_control.SetFlags13_20(4);
+
+    int texture = m_PolygonTextureIndex;
+    for (int i = 0; i < 0x40; i++) {
+        sRenderQuad *quad = &m_segments[i];
+        quad->m_material = texture;
+        quad->v[0].u = 0.0f;
+        quad->v[1].u = 1.0f;
+        quad->v[2].u = 0.0f;
+        quad->v[3].u = 1.0f;
+        quad->v[0].v = 1.0f;
+        quad->v[1].v = 1.0f;
+        quad->v[2].v = 0.0f;
+        quad->v[3].v = 0.0f;
+        quad->m_mode = 2;
+    }
+    for (int j = 0; j < 0x30; j++)
+        m_trailParticles[j] = 0;
+    m_launched = 0;
 }
 
 // cWeaponSlizer::InitTrailPolys()  (OG 0x0048c9f0, 0x22 bytes) — zero the trail-poly array: 0x40 slots at
@@ -126,7 +168,7 @@ void cWeaponSlizer::UpdateTrail(float dt)
             Vector step = p->m_vel;
             step *= dt * 4.0f;
             p->m_pos += step;
-            p->m_f40 = FloatToInt(m_aimOffset.y * 0.2f * (256.0f / TWO_PI)) & 0xff;
+            p->m_f40 = FloatToInt(m_spinAngle * 0.2f * (256.0f / TWO_PI)) & 0xff;
         }
     }
 
@@ -214,9 +256,60 @@ void cWeaponSlizer::ActivateWeapon(cLegoRacer *racer)
 void cWeaponSlizer::UseWeapon()
 {
     state = 5;
-    m_aimOffset.x = 0.0f;
-    m_aimOffset.z = 0.0f;
-    m_aimOffset.y = 0.0f;
+    m_flightTime = 0.0f;
+    m_spinTime = 0.0f;
+    m_spinAngle = 0.0f;
+}
+
+// cWeaponSlizer::Launch()  (OG 0x0048bb00, 0x2fc bytes; PS2 0x002fb9f0) -- let the disk go from above the racer,
+// along the racer's facing (or straight back) and on top of the racer's own momentum.
+void cWeaponSlizer::Launch()
+{
+    Matrix *racerRot = m_target->m_mobile->GetRotationMat();
+    racerRot->GetColumn(2, m_forward);
+    racerRot->GetColumn(1, m_v1b0);
+    m_vel = m_forward;
+    float angle = GetLaunchRotation();
+    if (angle != 0.0f)
+        RotVectorAroundAnAxis(m_forward, m_v1b0, angle, 0);
+
+    m_forward *= SlizerLaunchImpulse * DeltaTime;
+    m_linMomentum = m_target->m_mobile->GetVel() *= m_mass;
+    m_linMomentum += m_forward;
+    m_vel = m_linMomentum;
+    m_v1c0 = m_linMomentum;
+
+    pos = *m_target->GetPosition();
+    Vector offset = SLIZER_CARRIED_OFFSET;
+    Matrix rot;
+    rot = *m_target->GetOrientation();
+    offset *= rot;
+    pos += offset;
+    SetOrientation(*m_target->GetOrientation());
+    m_sensorHit = m_v1b0;
+
+    m_control.SetSleepingRender(0);
+    m_control.SetFlag1(0);
+    m_sensor->m_control.SetFlag1(0);
+    m_launched = 1;
+    state = 4;
+    cCollisionSystem::EnableCollisions(GetCollisionObject());
+    cCollisionSystem::EnableCollisions(m_sensor->GetCollisionObject());
+    SetPhysicsGroup(m_target->m_i60);
+    m_sensor->SetPhysicsGroup(m_target->m_i60);
+
+    Vector ahead = pos;
+    Vector &vel = GetVel();
+    float step = DeltaTime;
+    ahead.x += step * vel.x;
+    ahead.y += step * vel.y;
+    ahead.z += step * vel.z;
+    m_sensor->SetSensorPosition(ahead, m_v1b0, vel);
+    m_bounceCount = 0;
+    m_flightTime = 0.0f;
+    m_spring = SLIZER_TOP_SPEED;
+    m_sndFire->StartSound();
+    m_sndFly->StartSound();
 }
 
 // Launch angle for each combination of the four direction bits: 1 left, 2 right, 4 forwards, 8 backwards. Nothing

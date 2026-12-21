@@ -191,16 +191,16 @@ void cLegoBergRacer::InitModeStanding()
 // cLegoBergRacer::GetSurfaceNormal()  (OG 0x0043e9c0, 0xc bytes; PS2 0x00360f70) — return the address of the
 // surface-normal field (@+0x2ac) inside the physics/contact sub-object (ptr @+0x1f4). Body-confirmed vs PS2
 // 0x360f70 (PS2 reads +0x1f8; PC +0x1f4 -- layout diff, identical operation).
-int cLegoBergRacer::GetSurfaceNormal()
+const Vector &cLegoBergRacer::GetSurfaceNormal()
 {
-    return (int)&m_skeleton->m_surfaceNormal;
+    return m_skeleton->m_surfaceNormal;
 }
 
 // cLegoBergRacer::GetLastGroundContact()  (OG 0x0043e9b0, 0xc bytes; PS2 0x00360f60) — return the address of
 // the last-ground-contact field (@+0x2dc) inside the same sub-object (@+0x1f4). Body-confirmed vs PS2 0x360f60.
-int cLegoBergRacer::GetLastGroundContact()
+const Vector &cLegoBergRacer::GetLastGroundContact()
 {
-    return (int)&m_skeleton->m_lastContact;
+    return m_skeleton->m_lastContact;
 }
 
 // cLegoBergRacer::ShutdownFootsteps()  (OG 0x0043e980, 0x23 bytes; PS2 0x360f20) -- stop the racer's looping

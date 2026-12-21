@@ -63,13 +63,13 @@ void cWaterCourse::ShutDownObject()
         if (n >= 1) {
             cWaterCourseGrid *rec = &records[n - 1];
             do {
-                sWCRecordObj *o = rec->m_object;
-                if (o != 0)
-                    o->Destroy();
-                if (rec->m_buffer != 0) {
+                cVertexBuffer *buffer = rec->m_vertexBuffer;
+                if (buffer != 0)
+                    buffer->Delete();
+                if (rec->m_heights != 0) {
                     cMemorySystem *ms = cMemorySystem::GetMemorySys();
-                    ms->FreeMemory(rec->m_buffer);
-                    rec->m_buffer = 0;
+                    ms->FreeMemory(rec->m_heights);
+                    rec->m_heights = 0;
                 }
                 rec--;
             } while (--n);
@@ -131,17 +131,17 @@ int cWaterCourse::UpdateObject(float dt)
         cWaterCourseGrid &rec = records[i];
 
         if (m_init.m_reverse == 0) {
-            rec.m_u = m_init.m_scrollSpeed[0] * 0.001f + rec.m_u;
-            rec.m_v = m_init.m_scrollSpeed[1] * 0.001f + rec.m_v;
+            rec.m_uv[0].v = m_init.m_scrollSpeed[0] * 0.001f + rec.m_uv[0].v;
+            rec.m_uv[1].v = m_init.m_scrollSpeed[1] * 0.001f + rec.m_uv[1].v;
         } else {
-            rec.m_u = rec.m_u - m_init.m_scrollSpeed[0] * 0.001f;
-            rec.m_v = rec.m_v - m_init.m_scrollSpeed[1] * 0.001f;
+            rec.m_uv[0].v = rec.m_uv[0].v - m_init.m_scrollSpeed[0] * 0.001f;
+            rec.m_uv[1].v = rec.m_uv[1].v - m_init.m_scrollSpeed[1] * 0.001f;
         }
 
-        if (rec.m_u >= 8.0f)
-            rec.m_u -= 8.0f;
-        if (rec.m_v >= 8.0f)
-            rec.m_v -= 8.0f;
+        if (rec.m_uv[0].v >= 8.0f)
+            rec.m_uv[0].v -= 8.0f;
+        if (rec.m_uv[1].v >= 8.0f)
+            rec.m_uv[1].v -= 8.0f;
 
         rec.f38 = 0;
     }
@@ -162,12 +162,12 @@ void *cRegisterWaterCourse::MakeGameObj(int version, void *initData)
 // zero the grid record, seeding the +0x08 sentinel byte to 0xff.
 cWaterCourseGrid::cWaterCourseGrid()
 {
-    m_object = 0;
-    m_buffer = 0;
-    f08 = 0xff;
-    f09 = 0;
-    f0a = 0;
-    f34 = 0;
+    m_vertexBuffer = 0;
+    m_heights = 0;
+    m_occlusionLink.m_level = -1;
+    m_occlusionLink.m_shift = 0;
+    m_occlusionLink.m_index = 0;
+    m_radius = 0.0f;
     f38 = 0;
 }
 
@@ -206,11 +206,96 @@ void cWaterCourse::GetBezierPoint(sInitWaterCourse &init, Vector &pos, float &wi
     pos = Vector(0.0f, 0.0f, 0.0f);
     width = 0.0f;
     for (int i = 0; i < n + 1; i++) {
-        float weight = Factorial(n) / Factorial(i) / Factorial(n - i);
-        weight = weight * (float)pow(t, i) * (float)pow(1.0f - t, n - i);
+        float weight = Factorial(n);
+        weight /= Factorial(i);
+        weight /= Factorial(n - i);
+        weight *= (float)pow(t, i);
+        weight *= (float)pow(1.0f - t, n - i);
         pos.x += init.points[i].pos.x * weight;
         pos.y += init.points[i].pos.y * weight;
         pos.z += init.points[i].pos.z * weight;
         width += init.points[i].width * weight;
+    }
+}
+
+#include "Application.h"   // cApplication::GetApp / IsEditor
+#include "Camera.h"        // gCurrentCamera
+
+// cWaterCourse::RenderDirectly(void*)  (OG 0x00501270, 0x1ef bytes; PS2 0x00346b60) -- link the grids to the
+// occlusion table the first time, then draw every grid that is on screen and not hidden, waves and all; the
+// editor also gets the course's own geometry.
+void cWaterCourse::RenderDirectly(void *ctx)
+{
+    float waveSize = m_init.m_waveSize * 0.1f;
+    cOcclusionDeterminer *occlusion = cOcclusionDeterminer::pOcclusionDeter;
+    if (occlusion && records->m_occlusionLink.m_level == -1) {
+        cWaterCourseGrid *grid = records;
+        for (int i = 0; i < m_init.count; i++, grid++)
+            occlusion->GetOcclusionLink(grid->m_centre, grid->m_radius, grid->m_occlusionLink);
+    }
+
+    cWaterCourseGrid *grid = records;
+    for (int i = 0; i < m_init.count; i++, grid++) {
+        if (!gCurrentCamera->IsSphereInside(&grid->m_centre, grid->m_radius))
+            continue;
+        if (occlusion && occlusion->IsHidden(grid->m_occlusionLink))
+            continue;
+        grid->UpdateUVCoords(0, i, m_frame, waveSize);
+        rg494->fc = grid->m_vertexBuffer;
+        Quaternion level(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+        gpRenderer->SetWorldMatrix(&level, &grid->m_centre);
+        gpRenderer->ProcessAndRenderGeometry(*rg494);
+    }
+    rg494->fc = 0;
+
+    if (cApplication::GetApp()->IsEditor()) {
+        Quaternion level(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+        gpRenderer->SetWorldMatrix(&level, &m_init.m_position);
+        gpRenderer->ProcessAndRenderGeometry(*rg490);
+    }
+}
+
+// cWaterCourseGrid::CentreGeometry(Vector&)  (OG 0x00501880, 0x238 bytes; PS2 0x00347220) -- move the vertices so
+// that they lie around their own middle, note the resting height of each row, and keep the middle (moved by
+// `offset`) and a radius for culling.
+void cWaterCourseGrid::CentreGeometry(Vector &offset)
+{
+    Vector min(2147483648.0f, 2147483648.0f, 2147483648.0f);
+    Vector max(-2147483648.0f, -2147483648.0f, -2147483648.0f);
+    int count = m_vertexBuffer->GetNumVertices();
+    if (m_vertexBuffer->Open(0, 0, 0, 0) == 1) {
+        m_vertexBuffer->SetVertex(0);
+        for (int i = 0; i < count; i++) {
+            Vector *v = m_vertexBuffer->GetVector();
+            if (min.x > v->x)
+                min.x = v->x;
+            if (min.y > v->y)
+                min.y = v->y;
+            if (min.z > v->z)
+                min.z = v->z;
+            if (max.x < v->x)
+                max.x = v->x;
+            if (max.y < v->y)
+                max.y = v->y;
+            if (max.z < v->z)
+                max.z = v->z;
+            m_vertexBuffer->SetNextVertex();
+        }
+
+        max -= min;
+        max *= 0.5f;
+        min += max;
+        m_vertexBuffer->SetVertex(0);
+        for (i = 0; i < count; i++) {
+            *m_vertexBuffer->GetVector() -= min;
+            m_vertexBuffer->SetNextVertex();
+        }
+        for (int row = 0; row < m_size; row++)
+            m_heights[row] = m_vertexBuffer->GetVector(m_size * row)->y;
+
+        m_centre = min;
+        m_centre += offset;
+        m_radius = max.GetLength() * 1.2f;
+        m_vertexBuffer->Close(1);
     }
 }
